@@ -821,6 +821,12 @@ export const de: Messages = {
   "assistant.approvals.approved": "Freigegeben.",
   "assistant.approvals.rejected": "Abgelehnt. Klorn lernt daraus.",
   "assistant.approvals.failed": "Das hat nicht geklappt. Die Liste ist aktualisiert.",
+  "assistant.chatSend.edit": "In Freigaben bearbeiten",
+  "assistant.chatSend.sending": "Wird gesendet.",
+  "assistant.chatSend.rejected": "Abgelehnt. Es wurde nichts gesendet.",
+  "assistant.chatSend.failed": "Die E-Mail konnte nicht gesendet werden.",
+  "assistant.approvals.unknown":
+    "Es kam keine Antwort, daher ist unklar, ob es geklappt hat. Sieh in Aktivität nach, bevor du es noch einmal versuchst.",
   "assistant.reject.title": "Ablehnen?",
   "assistant.reject.body":
     "Es wird nichts ausgeführt. Ein Grund hilft Klorn, beim nächsten Mal besser vorzuschlagen.",

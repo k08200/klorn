@@ -798,6 +798,12 @@ export const en = {
   "assistant.approvals.approved": "Approved.",
   "assistant.approvals.rejected": "Rejected. Klorn will learn from it.",
   "assistant.approvals.failed": "That didn't go through. The list is refreshed.",
+  "assistant.chatSend.edit": "Edit in Approvals",
+  "assistant.chatSend.sending": "On its way.",
+  "assistant.chatSend.rejected": "Rejected. Nothing was sent.",
+  "assistant.chatSend.failed": "The email couldn't be sent.",
+  "assistant.approvals.unknown":
+    "No answer came back, so it may or may not have gone through. Check Activity before trying again.",
   "assistant.reject.title": "Reject this?",
   "assistant.reject.body": "Nothing will run. A reason helps Klorn propose better next time.",
   "assistant.reject.reason": "Reason (optional)",

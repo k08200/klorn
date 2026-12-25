@@ -799,6 +799,12 @@ export const es: Messages = {
   "assistant.approvals.approved": "Aprobado.",
   "assistant.approvals.rejected": "Rechazado. Klorn aprenderá de ello.",
   "assistant.approvals.failed": "No se completó. La lista se ha actualizado.",
+  "assistant.chatSend.edit": "Editar en Aprobaciones",
+  "assistant.chatSend.sending": "Se está enviando.",
+  "assistant.chatSend.rejected": "Rechazado. No se ha enviado nada.",
+  "assistant.chatSend.failed": "No se ha podido enviar el correo.",
+  "assistant.approvals.unknown":
+    "No ha llegado respuesta, así que no se sabe si se ha hecho. Míralo en Actividad antes de volver a intentarlo.",
   "assistant.reject.title": "¿Rechazar esto?",
   "assistant.reject.body":
     "No se ejecutará nada. Un motivo ayuda a Klorn a proponer mejor la próxima vez.",

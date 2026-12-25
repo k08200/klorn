@@ -15,6 +15,7 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { isApiError } from "../../api/client";
 import { holdApproval, releaseApproval } from "../../api/held-approvals";
 import { qk, useInboxes, usePendingApprovals } from "../../api/queries";
 import { hk } from "../../api/queries-hub";
@@ -40,13 +41,14 @@ import {
 } from "../mail/compose";
 import { sendableAccounts } from "../mail/model";
 import { type ApprovalModel, approvalModel } from "./model";
+import { sendPhase } from "./send-card-model";
 
 /** A confirmed mail send waits this long, cancellable, before it goes out. */
 export const SEND_UNDO_MS = 10_000;
 /** Any other approval waits this long, cancellable. */
 export const ACT_UNDO_MS = 5_000;
 
-function useDecisions() {
+export function useDecisions() {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
@@ -54,6 +56,7 @@ function useDecisions() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: qk.approvals }),
       queryClient.invalidateQueries({ queryKey: hk.receipt }),
+      queryClient.invalidateQueries({ queryKey: hk.chatActions() }),
     ]);
   const drop = (id: string) =>
     queryClient.setQueryData(qk.approvals, (prev: unknown) =>
@@ -66,14 +69,32 @@ function useDecisions() {
     approve: async (model: ApprovalModel): Promise<boolean> => {
       setBusy(model.id);
       try {
-        await getServices().ep.assistant.approve(model.id);
-        hapticSuccess();
+        const answer = await getServices().ep.assistant.approve(model.id);
         drop(model.id);
-        notify(t(model.sendsMail ? "assistant.approvals.sent" : "assistant.approvals.approved"));
+        // Approved is not yet sent: the server may hold or retry the mail, or
+        // the mail provider may have refused it.
+        const phase = model.sendsMail ? sendPhase("EXECUTED", answer.result) : null;
+        if (phase === "failed") {
+          notify(t("assistant.chatSend.failed"), "error");
+          void refresh();
+          return false;
+        }
+        hapticSuccess();
+        notify(
+          t(
+            phase === "sending"
+              ? "assistant.chatSend.sending"
+              : phase
+                ? "assistant.approvals.sent"
+                : "assistant.approvals.approved",
+          ),
+        );
         void refresh();
         return true;
-      } catch {
-        notify(t("assistant.approvals.failed"), "error");
+      } catch (err) {
+        // No answer: it may have gone through, so never say that it did not.
+        const lost = isApiError(err) && err.isOffline;
+        notify(t(lost ? "assistant.approvals.unknown" : "assistant.approvals.failed"), "error");
         void refresh();
         return false;
       } finally {
@@ -235,7 +256,7 @@ function ApprovalCard({
   );
 }
 
-function RejectSheet({
+export function RejectSheet({
   model,
   onClose,
   onConfirm,
@@ -505,7 +526,7 @@ interface Deferred {
  * Approvals that wait before they go out. The card leaves at once; `cancel`
  * puts it back, the window's end (or leaving the app / this screen) commits it.
  */
-function useDeferredApprovals(commit: (model: ApprovalModel) => Promise<unknown>) {
+export function useDeferredApprovals(commit: (model: ApprovalModel) => Promise<unknown>) {
   const waiting = useRef(new Map<string, Deferred>());
   const commitRef = useRef(commit);
   commitRef.current = commit;
@@ -604,7 +625,7 @@ function useDeferredApprovals(commit: (model: ApprovalModel) => Promise<unknown>
 
 // ── Confirm a mail send ─────────────────────────────────────────────────────
 
-function ConfirmApprovalSheet({
+export function ConfirmApprovalSheet({
   model,
   from,
   onClose,
@@ -614,7 +635,8 @@ function ConfirmApprovalSheet({
   model: ApprovalModel | null;
   from: { email: string | null } | null;
   onClose: () => void;
-  onEdit: (model: ApprovalModel) => void;
+  /** Absent in the chat, whose card links to Approvals for that. */
+  onEdit?: (model: ApprovalModel) => void;
   onSend: (model: ApprovalModel) => void;
 }) {
   const { t } = useI18n();
@@ -638,7 +660,7 @@ function ConfirmApprovalSheet({
             <MailGlyph name="send" size={18} />
             {t("assistant.approvals.send")}
           </button>
-          {mail ? (
+          {mail && onEdit ? (
             <button
               type="button"
               className="button button--quiet confirm-approval__edit"

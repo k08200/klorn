@@ -458,6 +458,12 @@ export function endpoints(api: ApiClient) {
       /** routes/chat-pending-actions.ts GET /pending-actions — Approvals. */
       pendingActions: (o?: RequestOptions) =>
         api.get<PendingActionsResponse>("/api/chat/pending-actions", o),
+      /** routes/chat-pending-actions.ts GET /conversations/:id/pending-actions — decided ones too. */
+      conversationActions: (id: string, o?: RequestOptions) =>
+        api.get<PendingActionsResponse>(
+          `/api/chat/conversations/${encodeURIComponent(id)}/pending-actions`,
+          o,
+        ),
       /** routes/briefing GET /status — the stored briefing; reading it runs no model. */
       briefingStatus: (o?: RequestOptions) => api.get<BriefingStatus>("/api/briefing/status", o),
       /** routes/chat-pending-actions.ts POST /:id/approve — runs the action (a send mints a receipt). */

@@ -782,6 +782,12 @@ export const ko: Messages = {
   "assistant.approvals.approved": "승인했어요.",
   "assistant.approvals.rejected": "거절했어요. Klorn이 다음에 참고할게요.",
   "assistant.approvals.failed": "처리하지 못했어요. 목록을 새로 고쳤어요.",
+  "assistant.chatSend.edit": "승인에서 수정",
+  "assistant.chatSend.sending": "보내는 중이에요.",
+  "assistant.chatSend.rejected": "거절했어요. 보내지 않았어요.",
+  "assistant.chatSend.failed": "메일을 보내지 못했어요.",
+  "assistant.approvals.unknown":
+    "응답을 받지 못해서 처리됐는지 알 수 없어요. 다시 하기 전에 활동에서 확인해 주세요.",
   "assistant.reject.title": "거절할까요?",
   "assistant.reject.body": "아무것도 실행되지 않아요. 이유를 남기면 다음 제안이 더 나아져요.",
   "assistant.reject.reason": "이유 (선택)",

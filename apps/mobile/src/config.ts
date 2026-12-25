@@ -25,6 +25,9 @@ export const DEVICE_CALENDAR = import.meta.env.VITE_DEVICE_CALENDAR === "1";
 /** Assistant → earlier conversations (screens/assistant/ChatHistorySheet.tsx). Off until switched on. */
 export const CHAT_HISTORY = import.meta.env.VITE_CHAT_HISTORY === "1";
 
+/** A prepared mail can be sent from the chat (screens/assistant/SendCards.tsx). Off until switched on. */
+export const CHAT_SEND = import.meta.env.VITE_CHAT_SEND === "1";
+
 /**
  * Star, Archive and Move to trash in Mail's menus (screens/mail/mailbox-actions.ts).
  * They change the user's real mailbox, so they ship off until switched on;

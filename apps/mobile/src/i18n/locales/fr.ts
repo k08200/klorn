@@ -813,6 +813,12 @@ export const fr: Messages = {
   "assistant.approvals.approved": "Approuvé.",
   "assistant.approvals.rejected": "Refusé. Klorn en tiendra compte.",
   "assistant.approvals.failed": "Cela n'a pas abouti. La liste est actualisée.",
+  "assistant.chatSend.edit": "Modifier dans Approbations",
+  "assistant.chatSend.sending": "Envoi en cours.",
+  "assistant.chatSend.rejected": "Refusé. Rien n'a été envoyé.",
+  "assistant.chatSend.failed": "L'e-mail n'a pas pu être envoyé.",
+  "assistant.approvals.unknown":
+    "Aucune réponse reçue : impossible de savoir si c'est fait. Vérifiez dans Activité avant de réessayer.",
   "assistant.reject.title": "Refuser ceci ?",
   "assistant.reject.body":
     "Rien ne sera exécuté. Une raison aide Klorn à mieux proposer la prochaine fois.",

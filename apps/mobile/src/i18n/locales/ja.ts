@@ -793,6 +793,12 @@ export const ja: Messages = {
   "assistant.approvals.approved": "承認しました。",
   "assistant.approvals.rejected": "却下しました。Klornが次回に活かします。",
   "assistant.approvals.failed": "処理できませんでした。一覧を更新しました。",
+  "assistant.chatSend.edit": "承認で編集",
+  "assistant.chatSend.sending": "送信しています。",
+  "assistant.chatSend.rejected": "却下しました。送信していません。",
+  "assistant.chatSend.failed": "メールを送信できませんでした。",
+  "assistant.approvals.unknown":
+    "応答がなかったため、処理されたか分かりません。もう一度試す前にアクティビティで確認してください。",
   "assistant.reject.title": "却下しますか？",
   "assistant.reject.body": "何も実行されません。理由を残すと次の提案がよくなります。",
   "assistant.reject.reason": "理由（任意）",

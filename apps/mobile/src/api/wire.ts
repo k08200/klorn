@@ -267,6 +267,8 @@ export interface ChatMessageWire {
     eventDraft?: unknown;
     /** A mail clean-up to confirm or undo: read it through readMailCard (screens/assistant). */
     mailActionDraft?: unknown;
+    /** The mail this reply proposes to send: read through pendingActionIdsOf. */
+    pendingActionIds?: unknown;
     turnError?: string;
     /** Why the turn stopped, as ChatTurnResponse.errorCode (stored by the API; absent on older servers). */
     turnErrorCode?: string;
