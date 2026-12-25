@@ -12,6 +12,7 @@ import type {
   InboxProvider,
   LiveTier,
 } from "@klorn/contract";
+import { SEARCH_MAX_CHARS, searchScope } from "../../../components/mail/search-model";
 import { CORE_TIERS } from "../../../lib/tiers";
 
 /** What the list is scoped to: one live lane, or every lane. */
@@ -133,8 +134,13 @@ export function rangeIds(ids: readonly string[], fromId: string | null, toId: st
   return ids.slice(Math.min(from, to), Math.max(from, to) + 1);
 }
 
-/** Path and query for the reader's context in the view it was opened from. */
-export function readerContextPath(emailId: string, view: ListView): string {
+/**
+ * Path and query for the reader's context in the view it was opened from.
+ * `operators` (MAIL_V3) sends a search the way the list did (`q`, every lane),
+ * so previous / next walk its results. The lane's own params stay beside it: a
+ * server that does not know `q` reads those.
+ */
+export function readerContextPath(emailId: string, view: ListView, operators = false): string {
   const params = new URLSearchParams();
   params.set("tier", view.lane);
   if (view.account !== ALL_ACCOUNTS) params.set("inbox", view.account);
@@ -142,6 +148,7 @@ export function readerContextPath(emailId: string, view: ListView): string {
   if (view.filter !== "none" && view.filter !== "threads") params.set("filter", view.filter);
   const search = view.search.trim();
   if (search) params.set("search", search);
+  if (operators && searchScope(view) !== null) params.set("q", search.slice(0, SEARCH_MAX_CHARS));
   return `/api/email/${encodeURIComponent(emailId)}/reader-context?${params.toString()}`;
 }
 
