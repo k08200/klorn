@@ -11,8 +11,10 @@
 import type { IncomingMessage, Server } from "node:http";
 import type { DesktopAlertKind, DesktopMailToast, NotificationPresentation } from "@klorn/contract";
 import { WebSocket, WebSocketServer } from "ws";
+import { trackSocket, WS_CLOSE_SESSION_ENDED } from "./auth/open-sockets.js";
 import {
   checkSessionActive,
+  hashToken,
   isDemoAccessEnabled,
   reportSessionCheckFailure,
   verifiedPayload,
@@ -52,7 +54,7 @@ let wss: WebSocketServer | null = null;
  * the HTTP path's retryable 503 SESSION_CHECK_UNAVAILABLE, in socket form. Clients
  * reconnect with backoff on it and never treat it as a sign-out.
  */
-export const WS_CLOSE_SESSION_ENDED = 4001;
+export { WS_CLOSE_SESSION_ENDED };
 export const WS_CLOSE_SESSION_CHECK_UNAVAILABLE = 1013;
 /** Close reason for 1013. Fixed text: no database error ever reaches it. */
 const SESSION_CHECK_UNAVAILABLE_REASON = "Couldn't verify your session right now. Try again.";
@@ -79,7 +81,9 @@ export function extractWsSubprotocolToken(header: string | string[] | undefined)
   return parts[idx + 1] ?? null;
 }
 
-type SocketAuth = { ok: true; userId: string } | { ok: false; code: number; reason: string };
+type SocketAuth =
+  | { ok: true; userId: string; tokenHash: string | null }
+  | { ok: false; code: number; reason: string };
 
 /**
  * Authenticate a new socket. The JWT rides the Sec-WebSocket-Protocol
@@ -101,7 +105,7 @@ async function authenticateSocket(req: IncomingMessage, url: URL): Promise<Socke
         reason: "Authentication required — offer the auth subprotocol",
       };
     }
-    return { ok: true, userId: "demo-user" };
+    return { ok: true, userId: "demo-user", tokenHash: null };
   }
   const payload = verifiedPayload(token);
   if (!payload)
@@ -133,7 +137,7 @@ async function authenticateSocket(req: IncomingMessage, url: URL): Promise<Socke
       reason: SESSION_CHECK_UNAVAILABLE_REASON,
     };
   }
-  return { ok: true, userId: payload.userId };
+  return { ok: true, userId: payload.userId, tokenHash: hashToken(token) };
 }
 
 /** Initialize WebSocket server attached to existing HTTP server */
@@ -186,7 +190,7 @@ export function initWebSocket(server: Server): WebSocketServer {
     // so registering it now would leak a client and its desktop presence.
     if (ws.readyState !== WebSocket.OPEN) return;
     ws.off("error", onEarlyError);
-    const { userId } = auth;
+    const { userId, tokenHash } = auth;
     const clientId = `${userId}-${clientType}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     const client: WsClient = {
@@ -198,6 +202,11 @@ export function initWebSocket(server: Server): WebSocketServer {
     };
 
     clients.set(clientId, client);
+    const untrack = trackSocket({
+      userId,
+      tokenHash,
+      close: (code, reason) => ws.close(code, reason),
+    });
     if (desktopApp) desktopPresence.connected(userId, clientId, desktopApp, Date.now());
     console.log(`[WS] Client connected: ${clientId} (${clientType})`);
 
@@ -232,6 +241,7 @@ export function initWebSocket(server: Server): WebSocketServer {
     });
 
     ws.on("close", () => {
+      untrack();
       clients.delete(clientId);
       desktopPresence.disconnected(userId, clientId, Date.now());
       console.log(`[WS] Client disconnected: ${clientId}`);

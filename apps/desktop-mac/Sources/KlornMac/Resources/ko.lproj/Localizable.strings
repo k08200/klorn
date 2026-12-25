@@ -1476,3 +1476,27 @@
 "sidebar.v2.menu.planUsage" = "요금제 및 사용량";
 "sidebar.v2.menu.help" = "도움말";
 "reading.loadFailed" = "메일을 열지 못했어요.";
+
+/* Enter on a sign-in code banner (EnterCode.swift) */
+"enter.action" = "입력";
+"enter.banner.body" = "이 알림에서 인증번호를 바로 입력하거나 복사할 수 있어요.";
+"enter.thisApp" = "지금 앱";
+"enter.entered.title" = "인증번호를 입력했어요";
+"enter.check.title" = "인증번호를 확인하세요";
+"enter.check.body" = "번호가 모두 제대로 들어갔는지 확인하지 못했어요.";
+"enter.not.title" = "인증번호를 입력하지 않았어요";
+"enter.changed.body" = "입력을 마치기 전에 페이지가 바뀌었어요.";
+"enter.strayed.body" = "입력하는 중에 커서가 옮겨 갔어요. 다른 창이나 칸에 숫자가 들어갔는지 확인하세요.";
+"enter.replaced.body" = "다른 인증번호로 넘어갔어요. 이 번호는 복사해 넣을 수 있어요.";
+"enter.replaced.midway" = "입력하는 중에 다른 인증번호로 넘어갔어요. 입력 칸에 이 번호의 숫자가 남아 있는지 확인하세요.";
+"enter.other.body" = "지금 페이지는 %@, 인증번호를 보낸 곳은 %@입니다.";
+"enter.ask.title" = "“%@”에 인증번호를 입력할까요?";
+"enter.ask.body" = "보낸 곳의 사이트가 맞는지 Klorn이 확인할 수 없어요.";
+"enter.copied.title" = "인증번호를 복사했어요";
+"enter.copied.paste" = "입력 칸을 누르고 붙여넣으세요.";
+"enter.copied.clear" = "입력 칸을 비운 뒤 붙여넣으세요.";
+"enter.noField.body" = "인증번호 칸을 누른 뒤 다시 입력을 누르세요.";
+"enter.unreadable.body" = "Klorn이 이 페이지의 주소를 읽을 수 없어요.";
+"enter.otherKind.body" = "이 칸에는 Klorn이 입력하지 않아요. 번호를 복사해 넣으세요.";
+"enter.closed.body" = "지금은 Klorn이 입력할 수 없어요. 번호를 복사해 넣으세요.";
+"enter.permission.body" = "자동으로 입력하려면 시스템 설정 ▸ 개인정보 보호 및 보안 ▸ 손쉬운 사용에서 Klorn을 켜세요.";

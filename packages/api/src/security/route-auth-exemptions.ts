@@ -78,7 +78,7 @@ export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>>
   },
   "POST /api/auth/logout": {
     kind: "own-token",
-    why: "Deletes only the device row of the presented token; must succeed for an already-ended session.",
+    why: "Deletes only the device row of the presented token and the alerts registered with it; must succeed for an already-ended session.",
   },
   "GET /api/auth/google/login": {
     kind: "oauth-flow",

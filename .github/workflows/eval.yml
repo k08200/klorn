@@ -66,6 +66,15 @@ on:
         type: choice
         options: ["v2 v3", "v2", "v3"]
         default: "v2 v3"
+      quote_request:
+        # The model read of quote requests (mail/quote-request-model-read.ts) on
+        # its made-up fixtures, 3 runs. "all": every set, stops at $1 (about
+        # $0.40 expected). "fresh": the newest blind English set alone, stops at
+        # $0.40 (about $0.10 expected). Dispatch only; never on a pull request.
+        description: "Measure the quote-request model read instead of the gate"
+        type: choice
+        options: ["off", "all", "fresh"]
+        default: "off"
   pull_request:
     paths:
       # The classifier now lives under src/judge/ (module slice 7, see
@@ -100,7 +109,7 @@ concurrency:
 jobs:
   llm-eval:
     name: LLM judge accuracy — Claude Haiku 5.5 (overall ≥80%, PUSH recall ≥90%, SILENT precision ≥90%)
-    if: github.event_name != 'workflow_dispatch' || inputs.lane_bench == 'off'
+    if: github.event_name != 'workflow_dispatch' || (inputs.lane_bench == 'off' && inputs.quote_request == 'off')
     runs-on: ubuntu-latest
     # The Anthropic secrets are set per step, only on the steps that call the
     # API — never on checkout, setup or install.
@@ -304,3 +313,47 @@ jobs:
           name: lane-bench-${{ inputs.lane_bench }}
           path: packages/api/lane-bench-out
           retention-days: 30
+
+  # The quote-request model read against its bar (at least 90% of requests
+  # listed, at most 1% of non-requests, per language). Report-only for the
+  # flag: the job is red when the bar is missed, and gates nothing.
+  quote-request:
+    name: Quote-request model read — Claude Haiku 5.5 (dispatch only)
+    if: github.event_name == 'workflow_dispatch' && inputs.quote_request != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LLM_PROVIDER_ORDER: anthropic
+      DATABASE_URL: "postgresql://eval:eval@localhost:5432/eval"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma types
+        run: cd packages/api && npx prisma generate
+
+      - name: Measure
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Optional: only for a key not scoped to a workspace.
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          SETS: ${{ inputs.quote_request }}
+        run: |
+          set -o pipefail
+          cd packages/api
+          if [ "$SETS" = fresh ]; then args="--sets=fresh --cap-usd=0.4"; else args="--cap-usd=1"; fi
+          npx tsx scripts/quote-request-model-bench.ts --runs=3 $args | tee quote-request.md
+
+      - name: Report
+        if: always()
+        run: cat packages/api/quote-request.md >> "$GITHUB_STEP_SUMMARY" || true

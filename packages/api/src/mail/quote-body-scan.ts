@@ -3,6 +3,8 @@ import { escapeLikePattern } from "../db-like.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { TimeoutError, withTimeout } from "../with-timeout.js";
 import { QUOTE_BODY_SEARCH_TERMS } from "./customer-reply-deadline.js";
+import { MAX_WIDE_MAIL_IDS } from "./quote-request-shortlist.js";
+import { wideShortlistIds } from "./quote-request-wide-search.js";
 
 /**
  * Which of a user's mails name a quote in their BODY, remembered per process.
@@ -52,25 +54,30 @@ async function scan(
   receivedSince: Date,
   shared: readonly object[],
   previous: Scan | undefined,
+  wide: boolean,
 ): Promise<Scan> {
   const startedAt = Date.now();
   const last = previous && startedAt < previous.rebuildAt ? previous : undefined;
   if (last?.ids === null) return last;
-  const read = prisma.emailMessage.findMany({
-    where: {
-      userId,
-      receivedAt: { gte: receivedSince },
-      ...(last ? { updatedAt: { gte: new Date(last.scannedAt - OVERLAP_MS) } } : {}),
-      AND: [...shared, quoteBodyMatch],
-    },
-    take: MAX_QUOTE_BODY_IDS + 1,
-    select: { id: true },
-  });
+  const most = wide ? MAX_WIDE_MAIL_IDS : MAX_QUOTE_BODY_IDS;
+  const updatedSince = last && new Date(last.scannedAt - OVERLAP_MS);
+  const read = wide
+    ? wideShortlistIds(userId, receivedSince, updatedSince, most + 1)
+    : prisma.emailMessage.findMany({
+        where: {
+          userId,
+          receivedAt: { gte: receivedSince },
+          ...(updatedSince ? { updatedAt: { gte: updatedSince } } : {}),
+          AND: [...shared, quoteBodyMatch],
+        },
+        take: most + 1,
+        select: { id: true },
+      });
   try {
     const rows = await withTimeout(read, SCAN_TIMEOUT_MS, "quote body scan");
     const ids = new Set([...(last?.ids ?? []), ...rows.map(({ id }) => id)]);
     return {
-      ids: ids.size > MAX_QUOTE_BODY_IDS ? null : ids,
+      ids: ids.size > most ? null : ids,
       scannedAt: startedAt,
       rebuildAt: last?.rebuildAt ?? startedAt + REBUILD_MS,
     };
@@ -91,17 +98,22 @@ async function scan(
  * and must hold only conditions that never turn from false to true without a
  * write to the row. Calls for one user run one after another; a failed scan
  * rejects and leaves nothing behind, so the next call reads everything again.
+ * `wide` scans body, subject and preview with the wider terms of
+ * quote-request-shortlist.ts, always without bulk mail, and is remembered
+ * apart, so a user moving in or out of that flag never reads the other's ids.
  */
 export async function quoteBodyMailIds(
   userId: string,
   receivedSince: Date,
   shared: readonly object[] = [],
+  wide = false,
 ): Promise<string[] | null> {
-  const previous = scans.get(userId);
+  const key = wide ? `${userId}\u0000wide` : userId;
+  const previous = scans.get(key);
   const next = (async () =>
-    scan(userId, receivedSince, shared, await previous?.catch(() => undefined)))();
-  scans.delete(userId);
-  scans.set(userId, next);
+    scan(userId, receivedSince, shared, await previous?.catch(() => undefined), wide))();
+  scans.delete(key);
+  scans.set(key, next);
   if (scans.size > MAX_QUOTE_BODY_USERS) {
     const oldest = scans.keys().next().value;
     if (oldest !== undefined) scans.delete(oldest);
@@ -110,7 +122,7 @@ export async function quoteBodyMailIds(
     const { ids } = await next;
     return ids && [...ids];
   } catch (err) {
-    if (scans.get(userId) === next) scans.delete(userId);
+    if (scans.get(key) === next) scans.delete(key);
     throw err;
   }
 }
