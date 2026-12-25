@@ -31,6 +31,7 @@ import {
   isNoReplyAddress,
   looksLikeEmailAddress,
 } from "./outbound-message.js";
+import { SendOutcomeUnknownError, sendOutcomeIsOpen } from "./providers/send-outcome-unknown.js";
 import type { CreateDraftInput, SendMailOptions } from "./providers/types.js";
 
 // The recipient helpers and the MIME builder moved to ./outbound-message.ts so
@@ -1624,6 +1625,25 @@ export async function readThread(
   return { error: "Conversation not found in any connected inbox." };
 }
 
+/**
+ * Whether a failed `messages.send` may still have delivered the mail. The library
+ * refreshes an expired token before the send, inside the same call: a failure of
+ * that request (another URL), or an auth error raised without any request, came
+ * before the mail left.
+ */
+function gmailSendMayHaveLeft(err: unknown): boolean {
+  const { config, response } = (err ?? {}) as {
+    config?: { url?: unknown };
+    response?: { status?: number };
+  };
+  if (config?.url === undefined) {
+    if (response === undefined && isGoogleAuthError(err)) return false;
+  } else if (!/\/messages\/send(?:$|\?)/.test(String(config.url))) {
+    return false;
+  }
+  return sendOutcomeIsOpen(err, response?.status);
+}
+
 export async function sendEmail(
   userId: string,
   to: string,
@@ -1658,11 +1678,16 @@ export async function sendEmail(
 
   let res: { data: { id?: string | null; threadId?: string | null } };
   try {
-    res = await gmail.users.messages.send({
-      userId: "me",
-      requestBody: { raw, ...(options?.threadId ? { threadId: options.threadId } : {}) },
-    });
+    res = await gmail.users.messages.send(
+      {
+        userId: "me",
+        requestBody: { raw, ...(options?.threadId ? { threadId: options.threadId } : {}) },
+      },
+      // The client does not repeat a POST by default; pinned, since a repeat is a second mail.
+      { retry: false },
+    );
   } catch (err) {
+    if (gmailSendMayHaveLeft(err)) throw new SendOutcomeUnknownError({ cause: err });
     if (isGoogleAuthError(err)) {
       await markInboxForReconnect(userId, options?.linkedInboxAccountId);
       return { error: "Gmail not connected. Please reconnect your Google account." };

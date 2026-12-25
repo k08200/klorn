@@ -29,6 +29,7 @@ import { checkExtraRecipients } from "../mail/outbound-message.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { imapRefusal, isImapFamily } from "../mail/providers/error-semantics.js";
 import { logProviderSoftFailure } from "../mail/providers/log-soft-failure.js";
+import { SEND_OUTCOME_UNKNOWN_MESSAGE } from "../mail/providers/send-outcome-unknown.js";
 import type { MailAttachment } from "../mail/providers/types.js";
 import { holdSend, sendDelayFor } from "../mail/send-queue.js";
 import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
@@ -141,9 +142,6 @@ function providerActionFailure(verb: "Delete" | "Archive" | "Undo", err: unknown
 
 const UNDO_ACCOUNT_UNKNOWN =
   "Could not find the account this mail belongs to. Reconnect it in Settings, then try again.";
-
-const SEND_OUTCOME_UNKNOWN_MESSAGE =
-  "The message may already have been sent. Check Sent Items before retrying.";
 
 /** Longest id accepted for a linked inbox (ids are UUIDs; the cap only bounds input). */
 const MAX_LINKED_INBOX_ID_LENGTH = 128;

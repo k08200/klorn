@@ -785,7 +785,8 @@ describe("laneFromFactsV3 — properties", () => {
       const d = laneFromFactsV3(input);
       if (input.facts.addressedTo === "me_direct" && input.facts.asks.length > 0) {
         // v3.3 files what the extractor itself calls a promotion, call to action or not.
-        if (d.policyVersion === "v3.3" && input.facts.kind === "promotion") continue;
+        if (policyRules(d.policyVersion).promotionNeverAsks && input.facts.kind === "promotion")
+          continue;
         expect(d.lane, `case ${i}`).not.toBe("SILENT");
       }
     }
@@ -800,7 +801,9 @@ describe("laneFromFactsV3 — properties", () => {
       }
       if (i % 2 === 0 && d.pushCandidate) {
         // v3.3 also lets a relayed ask due inside the window interrupt.
-        const allowed = d.policyVersion === "v3.3" ? ["risk", "ask_due_soon"] : ["risk"];
+        const allowed = policyRules(d.policyVersion).relayedAskMayPush
+          ? ["risk", "ask_due_soon"]
+          : ["risk"];
         expect(allowed, `case ${i}`).toContain(d.reasons[0].code);
       }
     }
@@ -926,11 +929,14 @@ describe("laneFromFactsV3 — v3.3 (opt-in: lane benchmark fixes)", () => {
     ).not.toBe("PUSH");
   });
 
-  it("a due ask interrupts only when the mail is written to the user, not when they are copied", () => {
+  it("a due ask interrupts a copied user too, unless the mail asks someone else by name", () => {
     const due = facts({ asks: [replyAsk(inHours(2))] });
     expect(v33(due).lane).toBe("PUSH");
-    expect(v33({ ...due, addressedTo: "me_cc" }).lane).toBe("QUEUE");
-    expect(decide({ ...due, addressedTo: "me_cc" }).lane).toBe("PUSH"); // v3.1 unchanged
+    const copied = facts({ ...due, addressedTo: "me_cc" });
+    expect(v33(copied).lane).toBe("PUSH");
+    expect(v33(copied, { asksSomeoneElse: true }).lane).toBe("QUEUE");
+    expect(v33(due, { asksSomeoneElse: true }).lane).toBe("PUSH"); // written to the user
+    expect(decide(copied, { asksSomeoneElse: true }).lane).toBe("PUSH"); // v3.1 unchanged
     // A trusted risk still reaches a copied user.
     const review = {
       kind: "review" as const,
@@ -944,7 +950,7 @@ describe("laneFromFactsV3 — v3.3 (opt-in: lane benchmark fixes)", () => {
       risk: ["payment_failed"],
       asks: [review],
     });
-    expect(v33(risk, trusted).lane).toBe("PUSH");
+    expect(v33(risk, { ...trusted, asksSomeoneElse: true }).lane).toBe("PUSH");
   });
 
   it("keeps the safety floors: phishing and spam never interrupt", () => {
