@@ -38,6 +38,8 @@ export interface WaitingMail {
   receivedAt: string | null;
   /** ISO deadline, when one was read from the mail. */
   dueAt: string | null;
+  /** false: the mail does not give the deadline's hour, so only the day is said. */
+  dueTimeKnown?: boolean;
   overdue: boolean;
 }
 
@@ -110,7 +112,7 @@ function isMailItem(
  */
 export function peopleWaiting(
   items: readonly NeedsYouItem[],
-  due: readonly Pick<DueSoonItem, "emailId" | "dueAt" | "dueBucket">[],
+  due: readonly Pick<DueSoonItem, "emailId" | "dueAt" | "dueBucket" | "dueTimeKnown">[],
   clock: { now: Date; timeZone: string },
 ): PersonWaiting[] {
   const dueByMail = new Map(due.flatMap((d) => (d.emailId ? [[d.emailId, d] as const] : [])));
@@ -130,6 +132,8 @@ export function peopleWaiting(
       inboxLabel: item.inboxLabel,
       receivedAt: deadline ? null : item.at,
       dueAt: (deadline ? item.at : null) ?? known?.dueAt ?? null,
+      ...(deadline && { dueTimeKnown: item.dueTimeKnown }),
+      ...(!deadline && known && { dueTimeKnown: known.dueTimeKnown }),
       overdue: item.overdue || known?.dueBucket === "overdue",
     };
     const person = people.get(address);
@@ -288,7 +292,7 @@ const isEndOfDay = (at: Date, timeZone: string) =>
 
 /** The line under a face: the deadline when there is one, else when it came. */
 export function whenWords(
-  mail: Pick<WaitingMail, "dueAt" | "overdue" | "receivedAt">,
+  mail: Pick<WaitingMail, "dueAt" | "dueTimeKnown" | "overdue" | "receivedAt">,
   locale: string,
   clock: Clock,
 ): TimeWords | null {
@@ -297,7 +301,7 @@ export function whenWords(
   if (due && !Number.isNaN(due.getTime())) {
     const days = daysFromToday(due, clock);
     if (days < 0) return { key: "peopleHome.when.overdue", urgent: true };
-    if (days === 0 && isEndOfDay(due, clock.timeZone)) {
+    if (days === 0 && (mail.dueTimeKnown === false || isEndOfDay(due, clock.timeZone))) {
       return { key: "peopleHome.when.dueTodayOnly", urgent: true };
     }
     if (days === 0) {

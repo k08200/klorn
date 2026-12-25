@@ -70,6 +70,7 @@ import {
   unifiedHomeEnabled,
   unsubscribeActionsOpenTo,
   vaultExportOpenTo,
+  webForwardOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
 import { isDatabaseError, withDbRetry } from "../db-retry.js";
@@ -867,6 +868,10 @@ export function authRoutes(app: FastifyInstance) {
           // and the From / undo-send compose only when this is true — the same
           // answer the MAIL_V3 routes give this user.
           mailV3: mailV3OpenTo(user.id),
+          // Server-driven client flag (WEB_FORWARD_ENABLED): Settings lists the
+          // Forward key only when this is true. The button itself follows each
+          // mail's own `canForward`.
+          webForward: webForwardOpenTo(user.id),
           // Server-driven client flag (UNIFIED_HOME, productization plan P6):
           // the web makes Today the home and switches to the unified nav only
           // when this is true.

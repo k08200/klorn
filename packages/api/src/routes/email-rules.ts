@@ -100,8 +100,12 @@ export async function registerEmailRulesRoutes(app: FastifyInstance) {
   // static segment never competes with /rules/:id.
   app.get("/rules/pins", { preHandler: requireAuth }, async (request) => {
     const uid = getUserId(request);
-    const pins = await listTierPins(uid);
-    return { pins };
+    const [pins, blocks] = await Promise.all([
+      listTierPins(uid),
+      prisma.senderBlock.findMany({ where: { userId: uid }, select: { pinRuleId: true } }),
+    ]);
+    const ofBlocks = new Set(blocks.map((block) => block.pinRuleId));
+    return { pins: pins.map((pin) => (ofBlocks.has(pin.id) ? { ...pin, blocked: true } : pin)) };
   });
 
   // POST /api/email/rules/compile — one foreground LLM call per request,

@@ -11,6 +11,7 @@ import type {
   CalendarBusyDaysResponse,
   CalendarRsvpAnswer,
   CalendarRsvpStatus,
+  CancelHeldSendResponse,
   ChatConversationListResponse,
   ComposeDraftRequest,
   ComposeDraftResponse,
@@ -32,10 +33,13 @@ import type {
   ForwardEmailRequest,
   ForwardEmailResponse,
   GoogleDriveAccountsResponse,
+  HeldSendResponse,
+  HeldSendStatusResponse,
   InboxesResponse,
   LaneOverrideByEmailResponse,
   LaneOverrideUndoResponse,
   LiveTier,
+  MobileUpdateResponse,
   NeedsYouResponse,
   OrgMembersResponse,
   OrgViewResponse,
@@ -71,6 +75,7 @@ import type {
   EmailSubscriptionUnsubscribeResponse,
   EventDraftWire,
   ExchangeCodeResponse,
+  ForwardPreviewWire,
   ImapConnectResponse,
   ImapStatusWire,
   LinkCompleteResponse,
@@ -120,6 +125,8 @@ export function endpoints(api: ApiClient) {
       /** routes/auth.ts GET /providers — which sign-in buttons this deployment has. */
       providers: (o?: RequestOptions) =>
         api.get<AuthProvidersResponse>("/api/auth/providers", { anonymous: true, ...o }),
+      /** routes/mobile-update.ts GET /update — is this installed version too old? */
+      mobileUpdate: () => api.get<MobileUpdateResponse>("/api/mobile/update", { anonymous: true }),
       /** routes/auth.ts POST /login */
       login: (email: string, password: string) =>
         api.post<LoginResponse>("/api/auth/login", { email, password }, { anonymous: true }),
@@ -329,7 +336,10 @@ export function endpoints(api: ApiClient) {
        * account (the server reads linkedInboxAccountId from the row), threaded.
        */
       sendReply: (id: string, body: string) =>
-        api.post<SendMailResponse>(`/api/email/${encodeURIComponent(id)}/reply`, { body }),
+        api.post<SendMailResponse | HeldSendResponse>(
+          `/api/email/${encodeURIComponent(id)}/reply`,
+          { body },
+        ),
       /** routes/email-replies.ts POST /:id/gmail-draft — keep it as a draft in the account. */
       saveReplyDraft: (id: string, draft: { to: string; subject: string; body: string }) =>
         api.post<SavedDraftResponse>(`/api/email/${encodeURIComponent(id)}/gmail-draft`, draft),
@@ -339,14 +349,16 @@ export function endpoints(api: ApiClient) {
        * the caller's linked inboxes (404 if it is not theirs, never a silent
        * primary send; 501 when that provider cannot send from Klorn).
        */
-      send: (mail: SendEmailRequest) => api.post<SendMailResponse>("/api/email/send", mail),
+      send: (mail: SendEmailRequest) =>
+        api.post<SendMailResponse | HeldSendResponse>("/api/email/send", mail),
       /**
        * routes/email-mutations.ts POST /compose — a mail with files
        * (multipart: to, subject, body, linkedInboxAccountId | inReplyToEmailId,
        * cc / bcc as JSON lists, confirmedHash; `files` parts). The files are in
        * the hash (sha256 each): 409 when what arrived is not what was shown.
        */
-      sendWithFiles: (form: FormData) => api.post<SendMailResponse>("/api/email/compose", form),
+      sendWithFiles: (form: FormData) =>
+        api.post<SendMailResponse | HeldSendResponse>("/api/email/compose", form),
       /**
        * routes/email-compose-draft.ts POST /compose-draft (COMPOSE_V2) — an AI
        * draft for a new mail from the user's request. Drafts only, sends nothing.
@@ -356,10 +368,27 @@ export function endpoints(api: ApiClient) {
       /**
        * routes/email-forward.ts POST /:id/forward (COMPOSE_V2; dark 404 while
        * off) — from the mail's own inbox, always against a forward_external
-       * receipt; 409 when the server's hash differs from `confirmedHash`.
+       * receipt; 409 when the server's hash differs from `confirmedHash`,
+       * or the stored text from `confirmedTextHash`.
        */
-      forward: (id: string, body: ForwardEmailRequest) =>
-        api.post<ForwardEmailResponse>(`/api/email/${encodeURIComponent(id)}/forward`, body),
+      forward: (id: string, body: ForwardEmailRequest & { confirmedTextHash?: string }) =>
+        api.post<ForwardEmailResponse | HeldSendResponse>(
+          `/api/email/${encodeURIComponent(id)}/forward`,
+          body,
+        ),
+      /** GET on the same path (WEB_FORWARD): the subject and text that would leave, and their hash. */
+      forwardPreview: (id: string, o?: RequestOptions) =>
+        api.get<ForwardPreviewWire>(`/api/email/${encodeURIComponent(id)}/forward`, o),
+      /**
+       * routes/email-outbox.ts (MAIL_V3) — a send answered 202 is held for the
+       * user's delay: where it is, and taking it back (409 once it is leaving).
+       */
+      held: {
+        status: (id: string) =>
+          api.get<HeldSendStatusResponse>(`/api/email/outbox/${encodeURIComponent(id)}`),
+        cancel: (id: string) =>
+          api.post<CancelHeldSendResponse>(`/api/email/outbox/${encodeURIComponent(id)}/cancel`),
+      },
       /**
        * routes/email-recipients.ts GET /recipients — the composer's address
        * suggestions. Dark (404) unless COMPOSE_V2_ENABLED; the composer then

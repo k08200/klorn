@@ -51,6 +51,15 @@ function dailyCap(priority: CallPriority): number {
   return priority === "foreground" ? LLM_USER_FOREGROUND_DAILY_CAP : LLM_USER_BACKGROUND_DAILY_CAP;
 }
 
+/**
+ * How many more calls the lane judge can make today: what is left of the
+ * user's background count, with the judge's headroom while its reserve is on.
+ */
+export function judgeCallsLeft(userId: string): number {
+  const used = getWindow(userId, Date.now()).daily.background;
+  return Math.max(0, dailyCapFor("background", true) - used);
+}
+
 /** The daily count a call may reach, including the lane judge's headroom. */
 function dailyCapFor(priority: CallPriority, reserved: boolean | undefined): number {
   const judgeHeadroom = reserved === true && JUDGE_BUDGET_RESERVE_CENTS > 0;
@@ -117,7 +126,12 @@ export class UserRateLimitedError extends Error {
  */
 export function checkAndRecordUserCall(
   userId: string,
-  options: { cost?: number; priority?: CallPriority; reserved?: boolean } = {},
+  options: {
+    cost?: number;
+    priority?: CallPriority;
+    reserved?: boolean;
+    ownDailyLimit?: boolean;
+  } = {},
 ): void {
   const cost = options.cost ?? 1;
   const priority = options.priority ?? "foreground";
@@ -139,12 +153,12 @@ export function checkAndRecordUserCall(
   // see, cannot make it unlimited. Reserve off leaves the count exactly as it
   // was.
   const cap = dailyCapFor(priority, options.reserved);
-  if (w.daily[priority] + cost > cap) {
+  if (!options.ownDailyLimit && w.daily[priority] + cost > cap) {
     throw new UserRateLimitedError("daily", Math.max(0, w.dailyResetAt - now), priority);
   }
 
   for (let i = 0; i < cost; i++) w.recent.push(now);
-  w.daily[priority] += cost;
+  if (!options.ownDailyLimit) w.daily[priority] += cost;
 }
 
 // Small random delay added to each re-check so a burst of parked waiters
@@ -160,6 +174,12 @@ export interface AwaitSlotOptions {
   priority?: CallPriority;
   /** A new-mail judge call: see checkAndRecordUserCall. */
   reserved?: boolean;
+  /**
+   * The caller holds a daily limit of its own, so the call is neither checked
+   * against nor counted in the shared daily count: it can never take a call from
+   * mail sorting. The per-minute window still applies. Never waits.
+   */
+  ownDailyLimit?: boolean;
   /**
    * Max time a background call may park for an RPM slot, counted from its turn
    * (a user's earlier background calls go first, see awaitUserCallSlot).
@@ -190,7 +210,7 @@ export async function awaitUserCallSlot(
 ): Promise<void> {
   const priority = options.priority ?? "foreground";
   const maxWaitMs = options.maxWaitMs ?? LLM_BACKGROUND_RPM_MAX_WAIT_MS;
-  if (priority === "foreground" || maxWaitMs <= 0) {
+  if (priority === "foreground" || maxWaitMs <= 0 || options.ownDailyLimit) {
     checkAndRecordUserCall(userId, options);
     return;
   }
