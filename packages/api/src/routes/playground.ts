@@ -30,6 +30,7 @@ import {
   PLAYGROUND_FACTS_MAX_CALLS,
   playgroundFactsMaxCalls,
 } from "../judge/v3/playground-facts.js";
+import { asksDeadline } from "../judge/v3/policy.js";
 import { JUDGE_MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
 import type { ProviderCredentials } from "../providers/index.js";
@@ -278,7 +279,7 @@ async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, bod
   }
   const useFacts = isPlaygroundFactsEnabled();
   // Read once per sort: the reserve and the sort must agree on the extra call.
-  const deadlineQuestion = useFacts && judgeV3LivePolicyVersion() === "v3.3";
+  const deadlineQuestion = useFacts && asksDeadline(judgeV3LivePolicyVersion());
   const chargedDay = takeDemoBudget(
     useFacts ? demoFactsReserve(deadlineQuestion) : DEMO_CLASSIFY_COST_FRACTIONAL_CENTS,
   );

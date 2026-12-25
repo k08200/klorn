@@ -43,6 +43,14 @@ import {
 import { type FactsV1, parseFactsV1 } from "./facts-schema.js";
 import { judgeV3LivePolicyVersion } from "./flags.js";
 import {
+  applyKindAnswer,
+  buildKindPrompt,
+  KIND_CHECK_SYSTEM,
+  type KindQuestion,
+  openKindQuestion,
+} from "./kind-refine.js";
+import { asksDeadline, asksKind } from "./policy.js";
+import {
   deterministicPreFacts,
   MAX_RECIPIENT_HEADER_CHARS,
   type PreFactSignals,
@@ -131,6 +139,12 @@ export interface ExtractFactsOptions {
    * facts prompt is the same either way.
    */
   refineDue?: boolean;
+  /**
+   * The v3.4 kind questions (kind-refine.ts). Unset: on exactly when
+   * JUDGE_V3_POLICY_VERSION selects v3.4. A mail gets at most one extra call:
+   * when its kind is asked, its deadline is not.
+   */
+  refineKind?: boolean;
   /**
    * Epoch ms after which nobody can wait for that question any more: it is not
    * started, or its answer is not awaited, and the facts already paid for are
@@ -401,11 +415,23 @@ export async function extractFacts(
   const dated = enforceDateWindow(verified.facts, input.receivedAt);
   const merged = mergeWithPreFacts(dated.facts, pre);
   const issues = [...parsed.issues, ...dated.issues];
-  // One place decides: selecting policy v3.3 always means the measured thing,
+  // One place decides: selecting policy v3.3 or v3.4 always means the measured thing,
   // whichever path extracts (new mail, live judge, sampled shadow, playground).
-  const refine = options.refineDue ?? judgeV3LivePolicyVersion() === "v3.3";
+  const version = judgeV3LivePolicyVersion();
+  const refine = options.refineDue ?? asksDeadline(version);
   if (!refine) return finish(merged, answer, pre, issues, verified.check);
-  const refined = await refineDue(merged, input, pre, options);
+  const automated = pre.signals.automatedSender || pre.signals.autoSubmitted;
+  const question =
+    (options.refineKind ?? asksKind(version))
+      ? openKindQuestion(merged, mailText(input), {
+          automatedSender: automated,
+          senderAuthenticated: input.senderAuthenticated,
+          spam: pre.signals.spam,
+        })
+      : null;
+  const refined = question
+    ? await refineKind(merged, question, input, options)
+    : await refineDue(merged, input, pre, options);
   const paid = { ...answer, usage: addUsage(answer.usage, refined.usage) };
   const signals = refined.asksSomeoneElse
     ? { ...pre.signals, asksSomeoneElse: true as const }
@@ -438,10 +464,24 @@ async function refineDue(
     senderAuthenticated,
     spam: pre.signals.spam,
   });
-  if (!question || options.abandoned?.()) return unchanged;
+  if (!question) return unchanged;
+  return askSafely(facts, options, () => askDeadline(facts, input, question, options));
+}
+
+/**
+ * Runs one extra question under the promises above: not started once nobody
+ * waits, not awaited past `refineUntil`, and any failure leaves the facts.
+ */
+async function askSafely(
+  facts: FactsV1,
+  options: ExtractFactsOptions,
+  ask: () => Promise<Refined>,
+): Promise<Refined> {
+  const unchanged: Refined = { facts, usage: null };
+  if (options.abandoned?.()) return unchanged;
   const msLeft = options.refineUntil === undefined ? null : options.refineUntil - Date.now();
   if (msLeft !== null && msLeft <= 0) return unchanged;
-  const asking = askDeadline(facts, input, question, options).catch(
+  const asking = ask().catch(
     (err: unknown): Refined => ({
       facts,
       usage: err instanceof EmptyAnswerError ? err.usage : null,
@@ -477,7 +517,7 @@ async function askDeadline(
   question: DeadlineQuestion,
   options: ExtractFactsOptions,
 ): Promise<Refined> {
-  const mail = { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
+  const mail = mailText(input);
   const tz = validTimeZone(input.userTimeZone);
   const receivedLocal =
     canonicalMailDate(input.dateHeader, input.receivedAt) ??
@@ -499,19 +539,19 @@ async function askDeadline(
     options,
   );
   const paid: Refined = { facts, usage: answer.usage };
-  const parsed = parseDeadlineAnswer(answer.raw);
+  const parsed = parseShortAnswer(answer.raw);
   if (!parsed) return paid;
   const haystack = deadlineHaystack(mail);
   // The address without its domain: "lumibook.example" names a company, not the user.
   const ownNames = recipient === null ? [] : [recipient.replace(/@[^\s>]*/g, " ")];
-  if (recipient !== null && asksSomeoneElse(parsed, haystack, ownNames)) {
+  if (recipient !== null && asksSomeoneElse(parsed, haystack, ownNames, input.to ?? "")) {
     return { ...paid, asksSomeoneElse: true };
   }
   const deadline = question === "deadline" ? deadlineFromAnswer(parsed, haystack) : null;
   return deadline ? { ...paid, facts: applyDeadline(facts, input.receivedAt, deadline) } : paid;
 }
 
-function parseDeadlineAnswer(raw: string): Record<string, unknown> | null {
+function parseShortAnswer(raw: string): Record<string, unknown> | null {
   if (raw.length > MAX_ANSWER_CHARS) return null;
   try {
     const parsed: unknown = parseLlmJson(raw);
@@ -521,4 +561,37 @@ function parseDeadlineAnswer(raw: string): Record<string, unknown> | null {
   } catch {
     return null;
   }
+}
+
+function mailText(input: FactsMailInput) {
+  return { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
+}
+
+/** v3.4 (kind-refine.ts), under the same promises as the deadline question. */
+function refineKind(
+  facts: FactsV1,
+  question: KindQuestion,
+  input: FactsMailInput,
+  options: ExtractFactsOptions,
+): Promise<Refined> {
+  return askSafely(facts, options, async () => {
+    const answer = await completeWith(
+      {
+        model: options.model ?? factsModel(),
+        messages: [
+          { role: "system", content: KIND_CHECK_SYSTEM },
+          { role: "user", content: buildKindPrompt(question, mailText(input)) },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0,
+        max_tokens: 100,
+      },
+      options,
+    );
+    const parsed = parseShortAnswer(answer.raw);
+    return {
+      facts: parsed ? applyKindAnswer(facts, question, parsed) : facts,
+      usage: answer.usage,
+    };
+  });
 }
