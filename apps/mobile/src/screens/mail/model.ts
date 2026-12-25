@@ -397,7 +397,7 @@ async function sha256Hex(text: string | ArrayBuffer): Promise<string> {
 
 /** The server's caps on one message (routes/email-mutations.ts). */
 export const MAX_ATTACHMENTS = 10;
-export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 
 /**
  * The name a file leaves with: what the server's multipart parser keeps (the

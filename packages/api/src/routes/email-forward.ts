@@ -28,6 +28,7 @@ import { getUserId, requireAuth } from "../auth.js";
 import { requireEntitled } from "../billing/entitlement-guard.js";
 import { COMPOSE_V2_FLAGS, WEB_FORWARD_FLAGS } from "../config.js";
 import { prisma } from "../db.js";
+import { TURN_WAIT_MS, takeAttachmentTurn } from "../mail/attachment-turn.js";
 import {
   buildForwardBody,
   canForwardFrom,
@@ -42,11 +43,7 @@ import {
   MAX_FORWARD_NOTE_LENGTH,
   sendForward,
 } from "../mail/forward.js";
-import {
-  enterLargeForward,
-  isLargeForward,
-  LARGE_FORWARD_WAIT_MS,
-} from "../mail/large-mail-gate.js";
+import { ATTACHMENTS_BUSY } from "../mail/mail-upload.js";
 import { checkExtraRecipients, checkSendRecipient } from "../mail/outbound-message.js";
 import { canSendFrom } from "../mail/providers/dispatch.js";
 import {
@@ -58,7 +55,7 @@ import {
   requestedSendId,
   sendDelayFor,
 } from "../mail/send-queue.js";
-import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
+import { receiptUnavailable } from "../mail/send-receipt.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
 
@@ -75,7 +72,7 @@ const UNSUPPORTED: { error: string; code: ForwardErrorCode } = {
   code: "FORWARD_UNSUPPORTED",
 };
 const BUSY: { error: string; code: ForwardErrorCode } = {
-  error: "Another large forward is being sent. Nothing was sent; try again in a minute.",
+  error: ATTACHMENTS_BUSY.error,
   code: "FORWARD_BUSY",
 };
 /** Graph takes a message of about 4 MB, which base64 fills with 3 MB of files. */
@@ -298,12 +295,17 @@ export function emailForwardRoutes(opts: {
         ) {
           return reply.code(413).send(OUTLOOK_TOO_LARGE);
         }
-        const large = isLargeForward(sizes.map((file) => file.size));
-        const leave = large ? await enterLargeForward(LARGE_FORWARD_WAIT_MS) : null;
-        if (large && !leave) return reply.code(503).send(BUSY);
+        const bytes = sizes.some((file) => file.size === null)
+          ? null
+          : sizes.reduce((sum, file) => sum + (file.size ?? 0), 0);
+        const release = await takeAttachmentTurn(bytes, { waitMs: TURN_WAIT_MS });
+        if (!release) {
+          console.warn("[MAIL] attachments busy");
+          return reply.code(503).header("retry-after", "60").send(BUSY);
+        }
         try {
           // The same request may have been the one in front.
-          const meanwhile = large && sendId ? await replayRequestedSend(uid, sendId) : null;
+          const meanwhile = sendId ? await replayRequestedSend(uid, sendId) : null;
           if (meanwhile) return sendReplay(reply, meanwhile);
           return await forwardNow(reply, {
             userId: uid,
@@ -314,7 +316,7 @@ export function emailForwardRoutes(opts: {
             attachmentCount,
           });
         } finally {
-          leave?.();
+          release();
         }
       },
     );
@@ -392,7 +394,7 @@ async function forwardNow(
   switch (outcome.kind) {
     case "receipt_unavailable": {
       const code: ForwardErrorCode = "FORWARD_NOT_RECORDED";
-      return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE, code });
+      return reply.code(503).send({ ...receiptUnavailable("forward"), code });
     }
     case "outcome_unknown":
       return outcomeUnknown(reply);

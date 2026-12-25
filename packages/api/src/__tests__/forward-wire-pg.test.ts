@@ -70,9 +70,9 @@ import { signToken } from "../auth.js";
 import { webForwardOpenTo } from "../config.js";
 import { encryptToken } from "../crypto-tokens.js";
 import { prisma } from "../db.js";
+import { takeAttachmentTurn } from "../mail/attachment-turn.js";
 import { canForwardFrom, type ForwardPayload, forwardPayloadHash } from "../mail/forward.js";
 import { IMAP_PROVIDERS } from "../mail/imap-providers.js";
-import { enterLargeForward } from "../mail/large-mail-gate.js";
 import { cancelHeldSend, flushHeldSend } from "../mail/send-queue.js";
 import { emailRoutes } from "../routes/email.js";
 import { emailForwardRoutes } from "../routes/email-forward.js";
@@ -475,7 +475,19 @@ describePg("a forward from the web, from the route to the wire", () => {
       `/${naver.mail.id}/reply`,
       { body: "b" },
     );
-    expect([send.statusCode, answer.statusCode]).toEqual([501, 501]);
+    const form = new FormData();
+    for (const [name, value] of Object.entries({ to: TO, subject: "s", body: "b" })) {
+      form.set(name, value);
+    }
+    form.set("linkedInboxAccountId", naver.linked?.id ?? "");
+    const composed = await callRoute(
+      registerEmailMutationsRoutes,
+      naver.token,
+      "POST",
+      "/compose",
+      form,
+    );
+    expect([send.statusCode, answer.statusCode, composed.statusCode]).toEqual([501, 501, 501]);
     expect(await prisma.heldSend.count({ where: { userId: naver.user.id } })).toBe(0);
   });
 
@@ -540,7 +552,7 @@ describePg("a forward from the web, from the route to the wire", () => {
       where: { id: s.file.id },
       data: { size: fileBytes.length },
     });
-    const inFront = await enterLargeForward();
+    const inFront = await takeAttachmentTurn(null);
     const waiting = call(s.token, s.mail.id, { to: TO, attachmentIds: [s.file.id] });
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(await prisma.heldSend.count({ where: { userId: s.user.id } })).toBe(0);

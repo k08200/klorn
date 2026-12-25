@@ -26,14 +26,6 @@ export function holdFiles(files: readonly MailAttachment[]): HeldFiles {
   }));
 }
 
-export function heldFiles(files: HeldFiles): MailAttachment[] {
-  return files.map((f) => ({
-    filename: f.filename,
-    mimeType: f.mimeType,
-    content: Buffer.from(f.contentBase64, "base64"),
-  }));
-}
-
 /**
  * Create the row (its payload's `attachments` empty of bytes), then fill the
  * bytes in one statement from a temporary table, all in one transaction: the row
@@ -66,11 +58,12 @@ export async function createHeldWithPieces(
   );
 }
 
-/** Whether the row was stored as a large forward (send-queue.ts sets `large`). */
-export async function isLargeHeld(id: string): Promise<boolean> {
-  const rows = await prisma.$queryRaw<Array<{ large: boolean | null }>>`
-    SELECT (payload->>'large')::boolean AS large FROM "HeldSend" WHERE id = ${id} AND kind = 'forward'`;
-  return rows[0]?.large === true;
+/** A held mail's file bytes, or 0 when it carries none; a row from before `fileBytes` is measured. */
+export async function heldFileBytes(id: string): Promise<number> {
+  const [row] = await prisma.$queryRaw<Array<{ bytes: number | null }>>`
+    SELECT COALESCE((payload->>'fileBytes')::float8, octet_length(payload::text)::float8) AS bytes
+    FROM "HeldSend" WHERE id = ${id} AND kind IN ('compose', 'forward')`;
+  return row?.bytes ?? 0;
 }
 
 /** A large row's payload with its files as bytes, read piece by piece; null when it is gone. */

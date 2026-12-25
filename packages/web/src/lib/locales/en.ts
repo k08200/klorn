@@ -940,6 +940,7 @@ const en: Record<string, string> = {
   "settings.rules.deleteConfirm.message": "Remove the pin for {pin}?",
   "settings.rules.deleted": "Rule removed.",
   "settings.rules.deleteFailed": "Could not remove the rule.",
+  "settings.rules.blockedPin": "Blocked below",
   "settings.integration.google.desc":
     "Reads Gmail and Calendar signals and connects them to meeting prep.",
   "settings.integration.notion.desc": "Prepares page search, document drafts, and database access.",
@@ -2416,6 +2417,7 @@ const en: Record<string, string> = {
   "mailV2.reader.replied.one": "You've replied once",
   "mailV2.reader.replied.many": "You've replied {count} times",
   "mailV2.reader.starred": "Starred",
+  "mailV2.reader.inSpam": "In Spam",
   "mailV2.reader.whyLane": "Why this lane:",
   "mailV2.reader.why": "Why: {reason}",
   "mailV2.reader.draftWithKlorn": "Draft with Klorn",
@@ -3222,6 +3224,10 @@ const en: Record<string, string> = {
   "compose.discard.confirm": "Discard",
   "compose.discard.keep": "Keep writing",
   "compose.error.sendFailed": "Send failed ({status}).",
+  "compose.error.filesBusy":
+    "Other mail with attachments is being sent right now. Nothing was sent. Your mail is still here; try again in a minute.",
+  "compose.error.filesSlow":
+    "The files took too long to upload. Nothing was sent. Your mail is still here; try again.",
   "compose.error.network": "Could not reach the server. Check your connection and try again.",
   "notif.toast.approveFailed": "Could not approve this action. Try again shortly.",
   "notif.toast.rejectFailed": "Could not reject this action. Try again shortly.",
@@ -3687,9 +3693,11 @@ const en: Record<string, string> = {
   "playground.reason.risk.security_alert": "It warns about the security of an account.",
   "playground.reason.ask_due_soon": "It asks you for something with a close deadline.",
   "playground.reason.ask_due_soon.due": "It asks you for something. The deadline is {due}.",
+  "playground.reason.ask_due_soon.today": "It asks you for something. The deadline is today.",
   "playground.reason.addressed_to_me": "It is addressed to you, not to a mailing list.",
   "playground.reason.ask": "It asks you for something.",
   "playground.reason.ask.due": "It asks you for something. The deadline is {due}.",
+  "playground.reason.ask.today": "It asks you for something. The deadline is today.",
   "playground.reason.thread_turn_mine": "The sender is waiting for your reply.",
   "playground.reason.transaction_action": "A payment or an order needs something from you.",
   "playground.reason.kind": "The type of email decided the lane.",
@@ -4234,6 +4242,7 @@ const en: Record<string, string> = {
   "senderBlock.unblock.title": "Unblock {target}?",
   "senderBlock.unblock.desc": "New mail from this sender is sorted as usual again.",
   "senderBlock.unblock.restore": "Also bring back the mail this block moved",
+  "senderBlock.unblock.restoreCount": "Also bring back the mail this block moved ({count})",
   "senderBlock.unblock.restore.desc": "Mail moved in the last 30 days goes back to your inbox.",
   "senderBlock.unblocked": "Unblocked {target}.",
   "senderBlock.unblocked.restoring":
@@ -4247,6 +4256,13 @@ const en: Record<string, string> = {
   "senderBlock.sheet.domain.unavailable": "The whole domain",
   "senderBlock.sheet.replacesPin": "Blocking replaces any pin you set for this sender or domain.",
   "senderBlock.sheet.where": "Move their mail to",
+  "senderBlock.sheet.newMail.spam": "New mail goes to Spam on its own from now on.",
+  "senderBlock.sheet.newMail.trash": "New mail goes to Trash on its own from now on.",
+  "senderBlock.sheet.newMail.archive": "New mail is archived on its own from now on.",
+  "senderBlock.sheet.warn.customer":
+    "This looks like a customer. Quote requests and replies from them would be moved too.",
+  "senderBlock.sheet.warn.shared":
+    "Many kinds of mail can come from this address. Sign-in codes, receipts and alerts would be moved too.",
   "senderBlock.sheet.apply": "Also move the mail already here",
   "senderBlock.sheet.existing": "{count} mails in Klorn now",
   "senderBlock.sheet.existing.newest":

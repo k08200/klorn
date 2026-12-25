@@ -42,6 +42,7 @@ import {
   normalizeAttachmentMime,
   safeAttachmentFilename,
 } from "./attachment-digest.js";
+import { MAX_MAIL_FILES_BYTES } from "./attachment-turn.js";
 import { coercePlainBody, htmlToPlainText } from "./email-text.js";
 import { isImapMessageId } from "./imap-message-id.js";
 import { canSendFrom, mailActionsFor } from "./providers/dispatch.js";
@@ -208,11 +209,8 @@ export function forwardPayloadHash(payload: ForwardPayload, message?: ForwardMes
 
 /** Most files one forward carries (POST /compose's cap). */
 export const MAX_FORWARD_ATTACHMENTS = 10;
-/**
- * Raw-byte total. Under /compose's 25 MB: a forward holds its files in the
- * server's memory several times over, and the server has 1 GB.
- */
-export const MAX_FORWARD_ATTACHMENT_BYTES = 20 * 1024 * 1024;
+/** Raw-byte total, the same as a new mail's. */
+export const MAX_FORWARD_ATTACHMENT_BYTES = MAX_MAIL_FILES_BYTES;
 
 const ATTACHMENT_FETCH_FAILED =
   "An attachment could not be read from your mailbox. Nothing was sent.";

@@ -41,6 +41,7 @@ import { CANCELLED_LAST_ERROR, withdrawApproval } from "../agentcore/withdrawn-a
 import { db, prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
+import { SMALL_MAIL_BYTES, takeAttachmentTurn } from "./attachment-turn.js";
 import {
   type ForwardedEmail,
   type ForwardOutcome,
@@ -50,12 +51,10 @@ import {
 import {
   createHeldWithPieces,
   type HeldFiles,
-  heldFiles,
+  heldFileBytes,
   holdFiles,
-  isLargeHeld,
   readHeldPieces,
 } from "./held-files.js";
-import { enterLargeForward, isLargeForward } from "./large-mail-gate.js";
 import { mailV3OpenTo } from "./mail-v3-flag.js";
 import {
   loadFollowedMessage,
@@ -66,6 +65,7 @@ import {
 } from "./manual-send.js";
 import type { MailAttachment } from "./providers/types.js";
 import { sendReplyToEmail } from "./reply-send.js";
+import { receiptUnavailable } from "./send-receipt.js";
 
 export const SEND_DELAY_MAX_SECONDS = 30;
 export const SEND_DELAY_DEFAULT_SECONDS = 10;
@@ -96,6 +96,8 @@ export interface HeldComposePayload {
   subject: string;
   body: string;
   attachments: HeldFiles;
+  /** What the files weigh; absent on rows held before attachments took turns. */
+  fileBytes?: number;
   /** COMPOSE_V2: the answered mail, Cc / Bcc; absent on rows held before it. */
   originalEmailId?: string;
   cc?: string[];
@@ -117,8 +119,7 @@ export interface HeldForwardPayload {
   attachments: HeldFiles;
   attachmentCount: number;
   bindContent: boolean;
-  /** Stored and read in pieces, and sent one at a time (held-files.ts, large-mail-gate.ts). */
-  large?: true;
+  fileBytes: number;
 }
 
 /** A send delay the user may store: an integer 0–30, or null (the default). */
@@ -211,6 +212,22 @@ export async function holdSend(input: {
   };
 }
 
+/** Files above this go to the database in pieces (held-files.ts). */
+const IN_PIECES_BYTES = 1024 * 1024;
+
+/** What a held row stores of its files; `inPieces` = their bytes are filled in after it. */
+function storedFiles(files: readonly MailAttachment[]): {
+  inPieces: boolean;
+  stored: { fileBytes: number; attachments: HeldFiles };
+} {
+  const fileBytes = files.reduce((sum, file) => sum + file.content.length, 0);
+  const inPieces = fileBytes > IN_PIECES_BYTES;
+  const attachments = inPieces
+    ? files.map(({ filename, mimeType }) => ({ filename, mimeType, contentBase64: "" }))
+    : holdFiles(files);
+  return { inPieces, stored: { fileBytes, attachments } };
+}
+
 /**
  * The row id of one forward the user asked for. The same request (the client's
  * id and everything it sends) always gives the same id, and the id is the primary
@@ -272,25 +289,15 @@ export async function holdForward(input: {
   userId: string;
   id: string | null;
   linkedInboxAccountId: string | null;
-  payload: Omit<HeldForwardPayload, "attachments" | "large">;
+  payload: Omit<HeldForwardPayload, "attachments" | "fileBytes">;
   files: readonly MailAttachment[];
   delaySeconds: number;
 }): Promise<HeldSendWire> {
   const { userId, linkedInboxAccountId, files, delaySeconds } = input;
   const id = input.id ?? randomUUID();
-  const large = isLargeForward(files.map((file) => file.content.length));
+  const { inPieces, stored } = storedFiles(files);
+  const payload: HeldForwardPayload = { ...input.payload, ...stored };
   const sendAt = new Date(Date.now() + delaySeconds * 1000);
-  const payload: HeldForwardPayload = large
-    ? {
-        ...input.payload,
-        attachments: files.map(({ filename, mimeType }) => ({
-          filename,
-          mimeType,
-          contentBase64: "",
-        })),
-        large: true,
-      }
-    : { ...input.payload, attachments: holdFiles(files) };
   const data = {
     id,
     userId,
@@ -301,13 +308,45 @@ export async function holdForward(input: {
     sendAt,
   };
   try {
-    if (large) await createHeldWithPieces(data, files);
+    if (inPieces) await createHeldWithPieces(data, files);
     else await prisma.heldSend.create({ data, select: { id: true } });
   } catch (err) {
     const first = isDuplicateId(err) ? await replayRequestedSend(userId, id) : null;
     if (first?.kind !== "held") throw err;
     return first.wire;
   }
+  scheduleTimer(id, sendAt, () => flushHeldSend(id));
+  return { held: true, outboxId: id, sendAt: sendAt.toISOString(), delaySeconds };
+}
+
+/** Hold a new mail with its files, as `holdSend` holds the rest. */
+export async function holdCompose(input: {
+  userId: string;
+  linkedInboxAccountId: string | null;
+  payload: Omit<HeldComposePayload, "attachments" | "fileBytes">;
+  files: readonly MailAttachment[];
+  delaySeconds: number;
+}): Promise<HeldSendWire> {
+  const { userId, linkedInboxAccountId, files, delaySeconds } = input;
+  const { inPieces, stored } = storedFiles(files);
+  const payload: HeldComposePayload = { ...input.payload, ...stored };
+  if (!inPieces) {
+    return holdSend({ userId, kind: "compose", linkedInboxAccountId, payload, delaySeconds });
+  }
+  const id = randomUUID();
+  const sendAt = new Date(Date.now() + delaySeconds * 1000);
+  await createHeldWithPieces(
+    {
+      id,
+      userId,
+      kind: "compose" satisfies HeldSendKind,
+      linkedInboxAccountId,
+      payload: payload as unknown as Prisma.InputJsonValue,
+      status: "HELD",
+      sendAt,
+    },
+    files,
+  );
   scheduleTimer(id, sendAt, () => flushHeldSend(id));
   return { held: true, outboxId: id, sendAt: sendAt.toISOString(), delaySeconds };
 }
@@ -384,6 +423,7 @@ function settledFromManual(outcome: ManualSendOutcome | ForwardOutcome): Settled
     case "sent":
       return { status: "SENT", result: outcome.response, errorCode: null };
     case "receipt_unavailable":
+      receiptUnavailable("held");
       return { status: "FAILED", result: null, errorCode: "RECEIPT_UNAVAILABLE" };
     case "outcome_unknown":
       return { status: "FAILED", result: null, errorCode: "OUTCOME_UNKNOWN" };
@@ -412,7 +452,6 @@ async function stillOwnsInbox(userId: string, linkedId: string | null): Promise<
 
 async function executeHeld(row: {
   id: string;
-  large: boolean;
   userId: string;
   kind: string;
   linkedInboxAccountId: string | null;
@@ -446,7 +485,9 @@ async function executeHeld(row: {
     );
   }
   if (row.kind === "compose") {
-    const p = row.payload as HeldComposePayload;
+    const stored = await readHeldPieces<HeldComposePayload>(row.id);
+    if (!stored) return { status: "FAILED", result: null, errorCode: "SEND_FAILED" };
+    const p = stored.payload;
     const original = p.originalEmailId
       ? await reloadAnsweredEmail(userId, p.originalEmailId)
       : null;
@@ -460,21 +501,20 @@ async function executeHeld(row: {
         bcc: p.bcc,
         original,
         linkedId,
-        attachments: heldFiles(p.attachments),
+        attachments: stored.attachments,
       }),
     );
   }
   if (row.kind === "forward") {
-    const pieces = row.large ? await readHeldPieces<HeldForwardPayload>(row.id) : null;
-    const p = pieces?.payload ?? (row.payload as HeldForwardPayload);
-    const attachments =
-      pieces?.attachments ?? heldFiles((row.payload as HeldForwardPayload).attachments);
+    const stored = await readHeldPieces<HeldForwardPayload>(row.id);
+    if (!stored) return { status: "FAILED", result: null, errorCode: "SEND_FAILED" };
+    const p = stored.payload;
     return settledFromManual(
       await sendForward({
         userId,
         mail: { ...p.mail, linkedInboxAccountId: linkedId },
         payload: p.request,
-        message: { subject: p.subject, body: p.body, attachments },
+        message: { subject: p.subject, body: p.body, attachments: stored.attachments },
         bindContent: p.bindContent,
         attachmentCount: p.attachmentCount,
       }),
@@ -503,6 +543,7 @@ async function executeHeld(row: {
     case "not_found":
       return { status: "FAILED", result: null, errorCode: "EMAIL_NOT_FOUND" };
     case "receipt_unavailable":
+      receiptUnavailable("held");
       return { status: "FAILED", result: null, errorCode: "RECEIPT_UNAVAILABLE" };
     case "outcome_unknown":
       return { status: "FAILED", result: null, errorCode: "OUTCOME_UNKNOWN" };
@@ -522,13 +563,11 @@ export async function flushHeldSend(
   id: string,
   options: { now?: Date; force?: boolean } = {},
 ): Promise<"sent" | "failed" | "skipped"> {
-  // A large forward waits for its turn before the claim: a row that waited as
-  // SENDING would be taken for one cut off mid-send.
-  const queued = await prisma.heldSend.findUnique({ where: { id }, select: { kind: true } });
-  const large = queued?.kind === "forward" && (await isLargeHeld(id));
-  const release = large ? await enterLargeForward() : null;
+  // Its turn comes before the claim: a mail that waited is still HELD, so it can
+  // be taken back until it really starts to leave.
+  const release = await takeAttachmentTurn(await heldFileBytes(id));
   try {
-    return await flushClaimed(id, large, options);
+    return await flushClaimed(id, options);
   } finally {
     release?.();
   }
@@ -536,7 +575,6 @@ export async function flushHeldSend(
 
 async function flushClaimed(
   id: string,
-  large: boolean,
   options: { now?: Date; force?: boolean },
 ): Promise<"sent" | "failed" | "skipped"> {
   const now = options.now ?? new Date();
@@ -546,20 +584,25 @@ async function flushClaimed(
   });
   if (claim.count === 0) return "skipped";
   clearTimer(id);
-  const row = await prisma.heldSend.findUnique({
+  const head = await prisma.heldSend.findUnique({
     where: { id },
-    select: { userId: true, kind: true, linkedInboxAccountId: true, payload: !large },
+    select: { userId: true, kind: true, linkedInboxAccountId: true },
   });
-  if (!row) return "skipped";
+  if (!head) return "skipped";
   let settled: Settled;
   try {
-    settled = await executeHeld({ ...row, id, large });
+    // A payload with files is read piece by piece (executeHeld).
+    const payload =
+      head.kind === "compose" || head.kind === "forward"
+        ? null
+        : (await prisma.heldSend.findUnique({ where: { id }, select: { payload: true } }))?.payload;
+    settled = await executeHeld({ ...head, id, payload });
   } catch (err) {
     // A receipt mismatch or an unexpected provider error: nothing more is
     // known than that this send did not complete here. Not retried.
     captureDbFailure("[SEND-QUEUE] held send threw", err, {
       tags: { scope: "email.send-queue.flush" },
-      extra: { userId: row.userId, kind: row.kind },
+      extra: { userId: head.userId, kind: head.kind },
     });
     settled = { status: "FAILED", result: null, errorCode: "SEND_FAILED" };
   }
@@ -723,12 +766,23 @@ export async function flushDueHeldSends(
     take: FLUSH_BATCH,
     select: { id: true },
   });
-  let flushed = 0;
-  for (const row of due) {
-    const outcome = await flushHeldSend(row.id, { now, force: options.force });
-    if (outcome !== "skipped") flushed += 1;
+  // Two lines, each one mail after the other: a mail with files may have to wait
+  // for its turn, and the ones without must not wait behind it.
+  const plain: string[] = [];
+  const withFiles: string[] = [];
+  for (const { id } of due) {
+    ((await heldFileBytes(id)) > SMALL_MAIL_BYTES ? withFiles : plain).push(id);
   }
-  return flushed;
+  const flushEach = async (ids: readonly string[]) => {
+    let flushed = 0;
+    for (const id of ids) {
+      const outcome = await flushHeldSend(id, { now, force: options.force });
+      if (outcome !== "skipped") flushed += 1;
+    }
+    return flushed;
+  };
+  const [first, second] = await Promise.all([flushEach(plain), flushEach(withFiles)]);
+  return first + second;
 }
 
 /** Mark rows cut off mid-send FAILED/OUTCOME_UNKNOWN; they are never resent. */
