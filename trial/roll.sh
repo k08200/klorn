@@ -1,5 +1,5 @@
 . "$(dirname "$0")/lib.sh"; HERE=$PWD; M=20261224140000_brief_language; REPO=ghcr.io/k08200/klorn-api
-MAIN=9bc00058a912371831cf17111b58d0e8ec032db9; docker pull -q $IMG; docker pull -q $REPO:prod-$MAIN || { echo "no image for main $MAIN"; exit 1; }
+MAIN=911175fe42bce0a42cb66f92cefd2bcc5b6928b4; docker pull -q $IMG; docker pull -q $REPO:prod-$MAIN || { echo "no image for main $MAIN"; exit 1; }
 # the real image of PR 2126 brought up to current main, built the way the deploy workflow does
 git fetch -q origin pull/2126/head; P=$(git rev-parse FETCH_HEAD); git -c user.name=t -c user.email=t worktree add -q --detach /tmp/pr $MAIN; ( cd /tmp/pr && git -c user.name=t -c user.email=t merge -q --no-edit $P ) || { echo "FAIL 2126 does not merge into main"; exit 1; }
 PRC=$(git -C /tmp/pr rev-parse HEAD); echo "main $MAIN, 2126 $P, merged $PRC"; git -C /tmp/pr diff --stat $OLD HEAD -- packages/api/prisma/migrations
@@ -15,9 +15,9 @@ exec $REAL.real "\$@"
 X
 chmod +x $REAL; echo good > /tmp/pull
 mkdir -p /opt/klorn /root/next; cp deploy/oracle/Caddyfile /opt/klorn/; git show $OLD:deploy/oracle/compose.yml > /root/next/compose.old.yml; cp deploy/oracle/compose.yml deploy/oracle/klorn-{journald,rsyslog}.conf deploy/oracle/klorn-logs.{service,timer} /root/next/
-h(){ sha256sum $1 | cut -d' ' -f1; }; HL=$(h /root/next/compose.old.yml); HN=$(h /root/next/compose.yml); install -m 700 trial/next2.sh trial/manual-back-vm.sh trial/compose-back.sh /root/next/
+h(){ sha256sum $1 | cut -d' ' -f1; }; HL=$(h /root/next/compose.old.yml); HN=$(h /root/next/compose.yml); install -m 700 trial/next2.sh trial/manual-back-vm.sh trial/compose-back.sh trial/set_edit.py /root/next/
 ml(){ git -C /tmp/pr ls-tree --name-only $1:packages/api/prisma/migrations | grep -E "^[0-9]{14}_" > /root/next/migrations.txt; }; ml $PRC
-cd /opt/klorn; envfile klorn | sed 's/^DATABASE_URL=\(.*\)/DATABASE_URL="\1"/' > api.env
+cd /opt/klorn; envfile klorn | sed 's/^DATABASE_URL=\(.*\)/DATABASE_URL="\1"/' > api.env; chmod 600 api.env; cp -p api.env /root/api.env.first; EN=$(h api.env)
 docker network create klorn_default --label com.docker.compose.network=default --label com.docker.compose.project=klorn >/dev/null
 docker run -d --name pg --network klorn_default -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=klorn $PG >/dev/null; sleep 6
 q(){ docker exec -i pg psql -U postgres -d $1 -At -c "$2"; }
@@ -25,7 +25,7 @@ row(){ q klorn "set session_replication_role=replica; insert into \"ActionOutbox
 said(){ grep -q "$1" /root/next.status; }
 cols(){ q klorn "select count(*) from information_schema.columns where column_name='language' and table_name in ('ThreadBrief','ContactDossier')"; }
 reset(){ docker rm -f klorn-api-1 >/dev/null 2>&1; q postgres "select pg_terminate_backend(pid) from pg_stat_activity where datname in ('klorn','base') and pid<>pg_backend_pid()" >/dev/null; [ -n "$(q postgres "select 1 from pg_database where datname='base'")" ] && { q postgres "drop database klorn" >/dev/null; q postgres "create database klorn template base" >/dev/null; }
- cp /root/next/compose.old.yml compose.yml; printf 'API_IMAGE_TAG=prod-%s\nAUTO_UPDATE=off\nAPI_DOMAINS=http://localhost\n' $OLD > .env; docker compose up -d >/dev/null 2>&1; healthy klorn-api-1 150 || no "reset"; started=$(docker inspect -f '{{.State.StartedAt}}' klorn-api-1); }
+ rm -f /root/next/settings.txt; cp -p /root/api.env.first api.env; cp /root/next/compose.old.yml compose.yml; printf 'API_IMAGE_TAG=prod-%s\nAUTO_UPDATE=off\nAPI_DOMAINS=http://localhost\n' $OLD > .env; docker compose up -d >/dev/null 2>&1; healthy klorn-api-1 150 || no "reset"; started=$(docker inspect -f '{{.State.StartedAt}}' klorn-api-1); }
 go(){ rm -f /root/next.status; systemd-run --wait --collect --setenv=ASK_WAIT=8 --unit=klorn-next -q /root/next/next2.sh "$@"; local r=$?; sed 's/^/   /' /root/next.status; return $r; }
 tag(){ grep -q "^API_IMAGE_TAG=prod-$1$" .env; }; drv(){ docker inspect -f '{{.HostConfig.LogConfig.Type}}' klorn-api-1; }; same(){ [ "$(docker inspect -f '{{.State.StartedAt}}' klorn-api-1)" = "$started" ]; }
 lock(){ docker exec -d pg psql -U postgres -d klorn -c "begin; lock table \"ContactDossier\" in access share mode; select pg_sleep($1)"; }
@@ -50,4 +50,13 @@ echo "=== by hand while a send is in progress"; reset; row w4 IN_PROGRESS 1; SET
 echo "=== migration fails, OK given"; reset; echo good > /tmp/pull; lock 60; go $NEWC $OLD $HL $HN rollback-ok; t "resolved" said "after resolve: rolled-back"; t "went back" said "OLD VERSION HEALTHY"; t "old version back after --rolled-back" healthy klorn-api-1 5; t "old tag" tag $OLD; t "no column left behind" [ "$(cols)" = 0 ]
 echo "=== the image holds a migration the list did not show"; reset; echo good > /tmp/pull; ml $MAIN; go $NEWC $OLD $HL $HN; t "seen in the image" said "GOING BACK: the image holds a new migration"; t "went back" said "OLD VERSION HEALTHY"; t "old tag" tag $OLD; t "database untouched" [ "$(cols)" = 0 ]; ml $PRC
 echo "=== script killed in the middle of the pull"; reset; echo hang > /tmp/pull; systemd-run --unit=klorn-next --collect -q /root/next/next2.sh $NEWC $OLD $HL $HN rollback-ok; for i in $(seq 40); do grep -q STOPPED /root/next.status && break; sleep 1; done; /root/next/manual-back-vm.sh $OLD $HL; t "by hand after a kill: old version healthy" [ $? = 0 ]
+S(){ printf 'WEB_FORWARD_ENABLED=cohort\nQUOTE_REQUEST_MODEL_READ_ENABLED=cohort\nJUDGE_V3_POLICY_VERSION=v3.7\n' > /root/next/settings.txt; }
+pe(){ docker exec klorn-api-1 printenv $1; }; same_env(){ [ "$(h api.env)" = $EN ]; }
+echo "=== settings: refused before the stop"; reset; ml $MAIN; echo plain > /tmp/pull; echo SENDER_BLOCK_ENABLED=cohort > /root/next/settings.txt; go $MAIN $OLD $HL $HN; t "refused" said "NOTHING DONE: settings"; t "API untouched" same; t "api.env untouched" same_env
+S; echo SENDER_BLOCK_ENABLED=true >> api.env; go $MAIN $OLD $HL $HN; t "a forbidden switch in the file is refused" said "NOTHING DONE: settings"; t "API untouched" same
+echo "=== settings: one restart for both"; reset; S; go $MAIN $OLD $HL $HN; t "ends well" [ $? = 0 ]; t "all three live" said "SETTINGS LIVE: 3"; t "policy version" [ "$(pe JUDGE_V3_POLICY_VERSION)" = v3.7 ]; t "forward" [ "$(pe WEB_FORWARD_ENABLED)" = cohort ]; t "still root only" [ "$(stat -c %a:%U api.env)" = 600:root ]; t "one start only" [ "$(docker inspect -f '{{.RestartCount}}' klorn-api-1)" = 0 ]
+/root/next/manual-back-vm.sh $OLD $HL; t "by hand: old version healthy" [ $? = 0 ]; t "by hand: settings back" same_env; t "old policy version" [ "$(pe JUDGE_V3_POLICY_VERSION)" = v3.5 ]; t "no forward" [ -z "$(pe WEB_FORWARD_ENABLED)" ]
+echo "=== settings: api.env changed after the update"; reset; S; go $MAIN $OLD $HL $HN; echo LATER=1 >> api.env; /root/next/manual-back-vm.sh $OLD $HL | tee /tmp/mb; t "old version healthy" grep -q "OLD VERSION HEALTHY" /tmp/mb; t "says so" grep -q "REPORT: api.env was changed" /tmp/mb; t "later change kept" grep -q LATER=1 api.env
+echo "=== settings: new version crashes"; reset; S; echo brokenmain > /tmp/pull; go $MAIN $OLD $HL $HN; t "went back" said "OLD VERSION HEALTHY"; t "settings back" same_env; t "old policy version" [ "$(pe JUDGE_V3_POLICY_VERSION)" = v3.5 ]
+echo "=== settings: pull fails"; reset; S; echo fail > /tmp/pull; go $MAIN $OLD $HL $HN; t "went back" said "OLD VERSION HEALTHY"; t "settings back" same_env
 exit $bad

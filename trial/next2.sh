@@ -4,6 +4,8 @@
 # Files expected in /root/next: compose.yml and the four klorn-journald/rsyslog/logs files of the new commit.
 # Send counts (supervisor, 2026-12-25): a send that failed once under the old code must not be picked up twice.
 #   ASK_WAIT = seconds to wait for /root/next.answer ("old") before the old version is started anyway.
+# Settings: when /root/next/settings.txt is there, set_edit.py writes them into api.env between stop and start (one restart
+# for both). Every way back puts the old api.env back first: the old version never starts with the new settings.
 # Any migration the database does not have is refused, before the stop (/root/next/migrations.txt, the folder names
 # of the new commit) and again from the image itself. "rollback-ok" = a migration is planned, and the founder agreed
 # beforehand that a failed one may be marked rolled back.
@@ -30,7 +32,7 @@ off(){ once node -e "$(sql "$1")" | tail -1; }                                  
 names(){ docker exec -w /app/packages/api klorn-api-1 node -e "const{PrismaClient}=require('@prisma/client');const p=new PrismaClient();p.\$queryRawUnsafe('select migration_name m from _prisma_migrations where finished_at is not null and rolled_back_at is null').then(r=>{console.log(r.map(x=>x.m).join('\n'));return p.\$disconnect()}).catch(()=>process.exit(1))" 2>/dev/null | sort -u; }
 mem(){ echo "free $(free -m | awk '/^Mem/{print $7}') MB, swap used $(free -m | awk '/^Swap/{print $3}') MB, journald $(awk '/VmRSS/{print int($2/1024)}' /proc/$(pidof systemd-journald)/status) MB"; }
 mig(){ once node -e "$Q" | tail -1; }
-back(){ say "GOING BACK: $1"; docker stop -t 30 klorn-api-1 >/dev/null 2>&1; cp -p /root/env.bak-$T $D/.env; cp -p /root/compose.bak-$T $D/compose.yml
+back(){ say "GOING BACK: $1"; docker stop -t 30 klorn-api-1 >/dev/null 2>&1; cp -p /root/env.bak-$T $D/.env; cp -p /root/compose.bak-$T $D/compose.yml; cp -p /root/api.env.bak-$T $D/api.env
   local c=$(off "$RUNNING"); say "sends in progress: ${c:-unknown}, waiting after the stop: ${AFTER:-not counted}"
   if [ "$c" != 0 ] || [ "${AFTER:-0}" != 0 ]; then
     rm -f /root/next.answer; say "ASK THE SUPERVISOR: the old version could send these again. Old version starts in ${ASK_WAIT:-600} s, or when /root/next.answer says old"
@@ -58,7 +60,8 @@ for f in klorn-journald.conf klorn-rsyslog.conf klorn-logs.service klorn-logs.ti
 names > $F/applied.txt; [ $(wc -l < $F/applied.txt) -gt 200 ] || stopnow "cannot read the applied migrations"
 [ $(wc -l < $F/migrations.txt) -gt 200 ] || stopnow "migrations.txt is missing or short"
 x=$(sort -u $F/migrations.txt | comm -13 $F/applied.txt - | tr '\n' ' '); [ -z "$x" ] || [ "$RB" = rollback-ok ] || stopnow "new migration: $x"
-cp -p $D/.env /root/env.bak-$T && cp -p $D/compose.yml /root/compose.bak-$T || stopnow "no copy of the settings"
+if [ -e $F/settings.txt ]; then x=$(python3 -I $F/set_edit.py $D/api.env $F/settings.txt check 2>&1) || stopnow "settings: $x"; say "settings: $(echo "$x" | tr '\n' ';')"; else say "no settings to change"; fi
+rm -f $F/api.env.old $F/api.env.new.sha; cp -p $D/api.env /root/api.env.bak-$T && cp -p $D/api.env $F/api.env.old && cp -p $D/.env /root/env.bak-$T && cp -p $D/compose.yml /root/compose.bak-$T || stopnow "no copy of the settings"
 # log rule: harmless for the running version, so before the stop
 install -d -m 0700 /root/klorn-logs; find /root -maxdepth 1 -type f \( -name 'klorn-api-*.log.gz' -o -name 'klorn-api-*.log' \) -exec mv -n {} /root/klorn-logs/ \;
 L=/root/klorn-logs/klorn-api-${O:0:8}-$T.log.gz; docker logs -t klorn-api-1 2>&1 | gzip > $L && gzip -t $L || stopnow "log not saved"
@@ -79,9 +82,11 @@ docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $I:$NEW | gr
 docker run --rm --log-driver none --network none --entrypoint ls $I:$NEW -1 /app/packages/api/prisma/migrations 2>/dev/null | grep -E '^[0-9]{14}_' | sort -u > $F/image.txt; [ $(wc -l < $F/image.txt) -gt 200 ] || back "cannot read the migrations in the image"
 x=$(comm -13 $F/applied.txt $F/image.txt | tr '\n' ' '); [ -z "$x" ] || [ "$RB" = rollback-ok ] || back "the image holds a new migration: $x"
 sed -i "s/^API_IMAGE_TAG=.*/API_IMAGE_TAG=$NEW/" $D/.env; install -m 0644 $F/compose.yml $D/compose.yml
+if [ -e $F/settings.txt ]; then python3 -I $F/set_edit.py $D/api.env $F/settings.txt on >/dev/null 2>&1 || back "settings not written"; h $D/api.env > $F/api.env.new.sha; say "settings written"; fi
 cd $D && docker compose up -d >/dev/null 2>&1 || back "compose up failed"
 wait_for $N 300 || { docker logs -t klorn-api-1 2>&1 | gzip > /root/klorn-logs/klorn-api-${N:0:8}-failed-$T.log.gz; back "new version exited (failed migration, crash) or not healthy in 5 min"; }
 say "HEALTHY ${N:0:8} restarts=$(docker inspect -f '{{.RestartCount}}' klorn-api-1) log=$(docker inspect -f '{{.HostConfig.LogConfig.Type}}' klorn-api-1) migration=$(docker exec -w /app/packages/api klorn-api-1 node -e "$Q" 2>/dev/null | tail -1)"
+if [ -e $F/settings.txt ]; then x=$(docker exec klorn-api-1 printenv | grep -cxFf $F/settings.txt); [ "$x" = "$(grep -c = $F/settings.txt)" ] && say "SETTINGS LIVE: $x" || say "REPORT: only ${x:-0} of $(grep -c = $F/settings.txt) settings are live"; fi
 say "after: $(mem)"
 [ "$AFTER" = 0 ] || say "REPORT: $AFTER failed send(s) were waiting when the new version started"
 say DONE
