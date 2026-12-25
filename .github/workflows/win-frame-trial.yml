@@ -15,7 +15,7 @@ jobs:
         os: [windows-latest, windows-11-arm]
     name: Frame on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -32,7 +32,7 @@ jobs:
         run: powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop-win/scripts/desktop-ready.ps1
       - name: Use the window
         shell: pwsh
-        timeout-minutes: 24
+        timeout-minutes: 30
         run: ./apps/desktop-win/scripts/frame-check.ps1 -Exe (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe) -Out "$env:RUNNER_TEMP/frame"
       - name: The clock back
         if: always()

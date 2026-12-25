@@ -83,9 +83,10 @@ function Flyout($before) {
 function Start-Klorn($chrome) {
   $env:KLORN_WIN_CHROME = $chrome
   $script:app = Start-Process -FilePath $Exe -PassThru
-  $h = [IntPtr]::Zero
-  foreach ($i in 1..40) { Start-Sleep -Milliseconds 500; $h = [F]::All($app.Id) | Where-Object { [F]::Txt($_) -eq 'Klorn' -and [F]::GetWindow($_, 4) -eq [IntPtr]::Zero } | Select-Object -First 1; if ($h) { break } }
-  if (-not $h) { throw "no Klorn window ($chrome)" }
+  $h = [IntPtr]::Zero; $since = Get-Date
+  foreach ($i in 1..180) { Start-Sleep -Milliseconds 500; $h = [F]::All($app.Id) | Where-Object { [F]::Txt($_) -eq 'Klorn' -and [F]::GetWindow($_, 4) -eq [IntPtr]::Zero } | Select-Object -First 1; if ($h) { break } }
+  if (-not $h) { Shot 'no-window'; $app.Refresh(); throw "no Klorn window ($chrome) after 90 s; ended $($app.HasExited), answers $($app.Responding)" }
+  $script:took = ((Get-Date) - $since).TotalSeconds; if ($took -gt 8) { Note "slow start: $([math]::Round($took, 1)) s" }
   Start-Sleep -Seconds 8
   [void][F]::SetWindowPos($h, 0, 120, 60, 900, 600, 0x4); [void][F]::SetForegroundWindow($h); Start-Sleep 1
   $h
@@ -103,6 +104,15 @@ Keys @(0x1B); Stop-Process -Name StartMenuExperienceHost, SearchHost, WWAHost, U
 Note "a larger screen: $([F]::Screen(1920, 1080))"; Start-Sleep 3
 $work = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; $full = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 Note "screen $full, work area $work"
+
+# ---- the very first start, several times ----
+$data = "$env:LOCALAPPDATA/ai.klorn.desktop.win"
+foreach ($round in 1..6) {
+  if (Test-Path $data) { Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue }
+  $h = Start-Klorn 'custom'; $c = Client $h; $w = Rect $h
+  Say "first start $round" ($took -lt 20 -and ($c.t - $w.t) -le 2) "window after $([math]::Round($took, 1)) s, client starts $($c.t - $w.t) px down"; Stop-Klorn
+}
+$Error.Clear()
 
 # ---- Klorn's own bar ----
 $h = Start-Klorn 'custom'
