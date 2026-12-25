@@ -64,7 +64,7 @@ on:
       lane_pipelines:
         description: "Lane benchmark only: which pipelines to run (v2, v3, or both)"
         type: choice
-        options: ["v2 v3", "v2", "v3"]
+        options: ["v2 v3", "v2", "v3", "v2 v31 v34"]
         default: "v2 v3"
   pull_request:
     paths:
