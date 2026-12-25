@@ -114,7 +114,7 @@ switch ($Do) {
   'caption' { $h = Get-Main; $r = [W+R]::new(); [void][W]::DwmGetWindowAttribute($h, 9, [ref]$r, 16); $p = [W+P]::new(); [void][W]::ClientToScreen($h, [ref]$p); "$($p.y - $r.t)" }
   'size' { $h = Get-Main; [void][W]::SetWindowPos($h, 0, 100, 60, [int]$A, [int]$B, 4); Start-Sleep 1 }
   'type' { [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1 }
-  'keys' { [void][W]::SetForegroundWindow((Get-Main)); [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1 }
+  'keys' { $h = Get-Main; [W]::Front($h); $was = [W]::Holder(); [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1; "keys went to $was" }
   'resolution' { [W]::Screen([uint32]$A, [uint32]$B).Split(';')[0]; Start-Sleep 3 }
   'scale' { [W]::Scale([int]$A); Start-Sleep 3 }
   'under-maximize' {

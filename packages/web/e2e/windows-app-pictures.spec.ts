@@ -5,7 +5,7 @@
  * is answered here and no host name resolves, so nothing real is contacted.
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, join } from "node:path";
@@ -331,7 +331,7 @@ test("the search in the bar takes typing and Escape", async () => {
   );
   await settle(page);
   shot("fresh-light-6-dialog");
-  help("keys", "{ESC}");
+  console.log(`note Escape: ${help("keys", "{ESC}")}`);
   await expect(dialog).toBeHidden();
 });
 
@@ -425,14 +425,15 @@ test("the page follows Windows' dark mode while Klorn runs", async () => {
 // knows no session: it is asked by whatever opens the link.
 test("a file downloads for real", async () => {
   const name = `klorn-made-up-${Date.now()}.txt`;
-  let asked = 0;
+  const asked: string[] = [];
   let session = false;
+  let since = Date.now();
   const storage = createServer((request, response) => {
     if (!request.url?.startsWith("/signed/")) {
       response.writeHead(404).end();
       return;
     }
-    asked++;
+    asked.push(`${request.method} at ${Date.now() - since} ms`);
     session ||= Boolean(request.headers.cookie ?? request.headers.authorization);
     response.writeHead(200, {
       "content-type": "application/octet-stream",
@@ -469,14 +470,19 @@ test("a file downloads for real", async () => {
     );
     await go(page, "/files", name);
     await answerFirstQuestion(page);
+    since = Date.now();
     await page.getByRole("button", { name: `Download ${name}`, exact: true }).click();
     const saved = join(process.env.USERPROFILE ?? "", "Downloads", name);
     await expect.poll(() => existsSync(saved), { timeout: 40_000 }).toBe(true);
     await expect.poll(() => readFileSync(saved, "utf8")).toBe("made-up file");
+    // One click, one file: no second copy beside it.
+    await page.waitForTimeout(5000);
+    const stem = name.replace(".txt", "");
+    expect(readdirSync(dirname(saved)).filter((other) => other.startsWith(stem))).toEqual([name]);
     expect(page.url()).toBe("https://app.klorn.ai/files");
     await expect(bar(page)).toBeVisible();
   } finally {
-    console.log(`note storage asked ${asked} times, with a session: ${session}`);
+    console.log(`note storage asked [${asked.join(", ")}], with a session: ${session}`);
     help("screen", `${OUT}/download.png`);
     storage.close();
     for (const image of ["msedge.exe", "chrome.exe"])
