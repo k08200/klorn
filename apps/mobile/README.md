@@ -280,7 +280,9 @@ tab → background the app.
   is hidden until the feature exists (`VITE_DEVICE_CALENDAR=1` shows it).
 - Mail: Star, Archive and Move to trash are in the row menu and the reader's
   More menu only when built with `VITE_MAILBOX_ACTIONS=1` (off in releases, on
-  in mock mode). They change the user's real mailbox.
+  in mock mode). They change the user's real mailbox. Archive and trash also
+  need `MAIL_CLEANUP_ENABLED` on the server (`/me` `mailCleanup`): they go
+  through `POST /api/email/actions`, which records them and can undo them.
 
 ### Push payload (what the server sends)
 
@@ -496,7 +498,9 @@ Calendar · Assistant · Files · push:
   검토하기; each opens the app and snoozes / dismisses / opens the approval;
   the channel shows as "PUSH mail" with importance high in system settings;
   killed app → nothing (documented above).
-- RevenueCat purchase / restore / manage with `VITE_REVENUECAT_IOS_KEY` /
+- (Needs `MOBILE_PURCHASES_ENABLED` on the server: while it is off Plans offers
+  nothing and RevenueCat is never contacted.)
+  RevenueCat purchase / restore / manage with `VITE_REVENUECAT_IOS_KEY` /
   `_ANDROID_KEY` set (release builds get them from `mobile-release.yml`); the
   offer card's length / price per period from the real package; plan refresh
   after the webhook.
