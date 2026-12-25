@@ -27,7 +27,12 @@ const ask = (due: string | null = null) => ({
 const alertFacts = { ...base, risk: ["security_alert" as const], asks: [ask()] };
 const KNOWN = { ...NEW_SENDER, inboundCount: 12, firstSeenAt: "2026-08-01T00:00:00.000Z" };
 const known: Partial<PolicyInput> = { relationship: KNOWN, senderAuthenticated: true };
-const clean = { linkHosts: "own", wantsSecretByReply: false } as const;
+const clean = {
+  linkHosts: "own",
+  htmlLinkHosts: "own",
+  wantsSecretByReply: false,
+  asksToCall: false,
+} as const;
 const decide = (facts: FactsV1, over: Partial<PolicyInput> = {}) =>
   laneFromFactsV3({ facts, relationship: NEW_SENDER, decidedAt: AT, version: "v3.6", ...over });
 const lane = (facts: FactsV1, over: Partial<PolicyInput> = {}) => decide(facts, over).lane;
