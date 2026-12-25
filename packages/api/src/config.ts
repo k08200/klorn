@@ -1125,6 +1125,17 @@ export function peopleHomeOpenTo(userId: string): boolean {
   return shellV3OpenTo(userId) && featureOpenTo(userId, PEOPLE_HOME_FLAGS);
 }
 
+// "Enter" on a sign-in code notification (Windows and Mac apps): one click types
+// the code into the field the cursor was in. OFF by default (repo doctrine);
+// `cohort` opens it only to ROLLOUT_COHORT_USER_IDS. While closed the routes
+// that tell an app to offer it answer the default 404 and the notification keeps
+// Copy code alone. Read per call: a flip needs no redeploy.
+export const CODE_ENTER_FLAG = "CODE_ENTER";
+export const CODE_ENTER_FLAGS = [CODE_ENTER_FLAG] as const;
+export function codeEnterLive(): boolean {
+  return flagMode(CODE_ENTER_FLAG) !== "off";
+}
+
 export function appleLoginEnabled(): boolean {
   return ["true", "1", "yes", "on"].includes(
     (process.env.APPLE_LOGIN_ENABLED ?? "").trim().toLowerCase(),

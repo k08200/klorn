@@ -14,6 +14,7 @@ import { useMe } from "../../api/queries";
 import { hk, useChatMessages, useConversations } from "../../api/queries-hub";
 import { type ChatMessageWire, createDraftOf } from "../../api/wire";
 import { getServices } from "../../app/services";
+import { CHAT_HISTORY } from "../../config";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useSpeechInput } from "../../platform/speech";
 import { Icon } from "../../ui/Icon";
@@ -21,6 +22,7 @@ import { PlansLink } from "../../ui/PlansLink";
 import { ProblemState, SkeletonRows } from "../../ui/StateView";
 import { EventDraftCard } from "../calendar/EventDraftCard";
 import { isKnownZone } from "../today/model";
+import { ChatHistorySheet } from "./ChatHistorySheet";
 import { onAssistantRequest, takeAssistantRequest } from "./handoff";
 import { MailActionCard } from "./MailActionCard";
 import { readMailCard } from "./mail-card-model";
@@ -87,11 +89,16 @@ function Message({
 export function ChatThread({
   variant = "page",
   newChat = false,
+  historyOpen = false,
+  onHistory,
   onNavigate,
 }: {
   variant?: "page" | "sheet";
   /** Start a new conversation instead of resuming the latest one. */
   newChat?: boolean;
+  /** The list of earlier conversations is open; the host owns the button on a page. */
+  historyOpen?: boolean;
+  onHistory?: (open: boolean) => void;
   /** Runs when a link in the thread (See plans) is followed; the side sheet closes itself with it. */
   onNavigate?: () => void;
 }) {
@@ -107,8 +114,12 @@ export function ChatThread({
   const messages = useChatMessages(activeId);
   const [input, setInput] = useState("");
   const [contextEmailId, setContextEmailId] = useState<string | null>(null);
-  const [pending, setPending] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  // The turn being answered, and the conversation it belongs to: another one can
+  // be opened meanwhile, and must not show it.
+  const [turn, setTurn] = useState<{ text: string; id: string | null } | null>(null);
+  const pending = turn && turn.id === activeId ? turn.text : null;
+  const [failedIn, setFailedIn] = useState<{ id: string | null } | null>(null);
+  const failed = failedIn !== null && failedIn.id === activeId;
   // Replies that stopped at the daily allowance in this session, by the server's
   // reply text: the fallback for a server that stores no code on the message.
   const [capped, setCapped] = useState<ReadonlyMap<string, ChatCapNotice>>(new Map());
@@ -142,21 +153,23 @@ export function ChatThread({
   /** `fromBox`: the text is the composer's own. A chip or "Ask again" leaves the box as it is. */
   const send = async (raw: string, fromBox = false) => {
     const text = raw.trim();
-    if (!text || pending) return;
-    setFailed(false);
-    setPending(text);
+    if (!text || turn) return;
+    let id = activeId;
+    setFailedIn(null);
+    setTurn({ text, id });
     if (fromBox) setInput("");
     try {
       const { ep } = getServices();
-      let id = activeId;
       if (!id) {
         const created = await ep.assistant.createConversation();
         id = created.id;
-        setChosen(id);
+        setTurn({ text, id });
+        // Unless an earlier conversation was opened while this one was being made.
+        setChosen((prev) => prev ?? created.id);
       }
-      const turn = await ep.assistant.send(id, text, contextEmailId);
-      const notice = chatCapNotice(turn.errorCode);
-      if (notice) setCapped((prev) => new Map(prev).set(turn.reply, notice));
+      const answer = await ep.assistant.send(id, text, contextEmailId);
+      const notice = chatCapNotice(answer.errorCode);
+      if (notice) setCapped((prev) => new Map(prev).set(answer.reply, notice));
       setContextEmailId(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: hk.messages(id) }),
@@ -165,9 +178,9 @@ export function ChatThread({
     } catch {
       // Never eat the user's words: back into the box.
       setInput((prev) => (prev.trim() ? prev : text));
-      setFailed(true);
+      setFailedIn({ id });
     } finally {
-      setPending(null);
+      setTurn(null);
     }
   };
 
@@ -189,13 +202,23 @@ export function ChatThread({
         aria-busy={loading || undefined}
       >
         {variant === "page" ? null : (
-          <button type="button" className="chat__new" onClick={() => setChosen(null)}>
-            <Icon name="plus" size={16} strokeWidth={2} />
-            {t("assistant.chat.new")}
-          </button>
+          <div className="chat__tools">
+            <button type="button" className="chat__new" onClick={() => setChosen(null)}>
+              <Icon name="plus" size={16} strokeWidth={2} />
+              {t("assistant.chat.new")}
+            </button>
+            {CHAT_HISTORY && onHistory ? (
+              <button type="button" className="chat__new" onClick={() => onHistory(true)}>
+                <Icon name="clock" size={16} strokeWidth={2} />
+                {t("assistant.history.title")}
+              </button>
+            ) : null}
+          </div>
         )}
         {loadFailed ? (
           <ProblemState kind="error" onRetry={() => void conversations.refetch()} compact />
+        ) : messages.isError && !messages.data ? (
+          <ProblemState kind="error" onRetry={() => void messages.refetch()} compact />
         ) : loading ? (
           <SkeletonRows rows={2} />
         ) : shown.length === 0 && !pending ? (
@@ -251,7 +274,7 @@ export function ChatThread({
               key={key}
               type="button"
               className="chat-composer__chip"
-              disabled={!!pending}
+              disabled={!!turn}
               onClick={() => void send(t(key))}
             >
               {t(key)}
@@ -291,11 +314,7 @@ export function ChatThread({
               </button>
             ) : null}
           </label>
-          <button
-            type="submit"
-            className="chat-composer__send"
-            disabled={!input.trim() || !!pending}
-          >
+          <button type="submit" className="chat-composer__send" disabled={!input.trim() || !!turn}>
             <Icon name="arrowUp" size={20} strokeWidth={2.2} label={t("assistant.chat.send")} />
           </button>
         </div>
@@ -303,6 +322,18 @@ export function ChatThread({
           <span className="chat-composer__context">{t("assistant.chat.aboutMail")}</span>
         ) : null}
       </form>
+      {CHAT_HISTORY && onHistory ? (
+        <ChatHistorySheet
+          open={historyOpen}
+          activeId={activeId}
+          onClose={() => onHistory(false)}
+          onChoose={(id) => {
+            setChosen(id);
+            // The mail a question was about belongs to the thread it came with.
+            if (id !== activeId) setContextEmailId(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

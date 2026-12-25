@@ -4,6 +4,7 @@
  * copy action, for 10 minutes after the mail arrived, while it is in the inbox.
  */
 
+import type { CodeEnterResponse } from "@klorn/contract";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import {
@@ -11,6 +12,7 @@ import {
   VERIFICATION_CODE_TTL_MS,
   verificationCodeExpiry,
 } from "../mail/verification-code.js";
+import { codeEnterSites } from "./code-enter-sites.js";
 import { evaluateNotificationGate } from "./notification-prefs.js";
 
 /** A code is announced only this soon after Klorn first saw the mail. */
@@ -67,6 +69,23 @@ export interface ReadCode {
   code: string;
   expiresAt: string;
   mail: { id: string; gmailId: string; createdAt: Date };
+}
+
+/**
+ * Where the code of this mail may be typed (CODE_ENTER), never the code. Null
+ * when it has no live code, as for a foreign mail.
+ */
+export async function readCodeEnterSites(
+  userId: string,
+  id: string,
+  now = new Date(),
+): Promise<CodeEnterResponse | null> {
+  const mail = await prisma.emailMessage.findFirst({
+    where: { ...liveMail(userId, now), id },
+    select: { ...SELECT, from: true, dmarcPass: true },
+  });
+  if (!mail || verificationCodeExpiry(mail, now) === null) return null;
+  return codeEnterSites(mail);
 }
 
 /** Fetch on the user's explicit copy action; stale, foreign, and unrecognized mail look alike. */

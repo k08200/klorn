@@ -156,11 +156,7 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
             {hub ? t("nav.v2.chat") : t("nav.assistant")}
           </h1>
           {/* The hub page's empty thread already says what to ask. */}
-          {!hub && (
-            <p className="mt-2 text-role-body text-ink-mid">
-              Ask about your mail, calendar, and briefing
-            </p>
-          )}
+          {!hub && <p className="mt-2 text-role-body text-ink-mid">{t("chat.subtitle")}</p>}
         </div>
         {hub ? (
           // Beside the list (≥ 42rem of chat), its own New chat is the one.
