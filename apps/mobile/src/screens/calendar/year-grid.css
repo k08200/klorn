@@ -45,11 +45,11 @@
 
 .year__day {
   position: relative;
-  height: calc(20 * var(--u));
+  height: calc(22 * var(--u));
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: calc(11 * var(--u));
+  font-size: var(--type-footnote);
   font-variant-numeric: tabular-nums;
   color: var(--ink-mid);
 }
