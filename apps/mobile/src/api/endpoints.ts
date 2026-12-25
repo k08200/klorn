@@ -49,6 +49,7 @@ import {
   MAIL_ACTION_CARD,
   type UndoAnswer,
 } from "../screens/assistant/mail-card-model";
+import type { EventPatch } from "../screens/calendar/edit-model";
 import { type ApiClient, ApiError, type RequestOptions } from "./client";
 import type {
   ApproveActionResponse,
@@ -468,11 +469,17 @@ export function endpoints(api: ApiClient) {
       event: (id: string, o?: RequestOptions) =>
         api.get<CalendarEventWire>(`/api/calendar/${encodeURIComponent(id)}`, o),
       /**
-       * routes/calendar.ts POST / — the only calendar write besides answering an
-       * invitation (`answer`), sent after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
+       * routes/calendar.ts POST / — a new event, sent after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
        */
       create: (draft: EventDraftWire) =>
         api.post<CalendarEventWire>("/api/calendar", saveBodyOf(draft)),
+      /** routes/calendar.ts PATCH /:id — only the changed fields; emails no guests (Pro). */
+      update: (id: string, patch: EventPatch) =>
+        api
+          .request<CalendarEventWire>("PATCH", `/api/calendar/${encodeURIComponent(id)}`, patch)
+          .then((r) => r.data),
+      /** routes/calendar.ts DELETE /:id — from the Google calendar too (Pro). */
+      remove: (id: string) => api.del<null>(`/api/calendar/${encodeURIComponent(id)}`),
       /**
        * routes/calendar-rsvp.ts GET /:id/rsvp — whether the event takes an answer
        * and the user's current one (404 while CALENDAR_RSVP_ENABLED is off).
