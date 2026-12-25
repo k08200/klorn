@@ -1003,6 +1003,19 @@ export const fr: Messages = {
   "accounts.calendar.alsoLinked": "L'agenda de ce compte est aussi connecté.",
   "accounts.calendar.manage": "Agenda",
 
+  "firstRun.step": "Étape {n} sur {total}",
+  "firstRun.connect.title": "Connectez votre messagerie",
+  "firstRun.connect.body":
+    "Klorn répartit vos e-mails en cinq couloirs et ne vous alerte que pour ceux qui ne peuvent pas attendre.",
+  "firstRun.connect.go": "Connecter un compte e-mail",
+  "firstRun.sorting.title": "Vos e-mails, en cinq couloirs",
+  "firstRun.sorting.reading":
+    "Vos e-mails arrivent. La première fois peut prendre quelques minutes ; inutile d'attendre ici.",
+  "firstRun.sorting.noCount":
+    "Les nombres ne peuvent pas s'afficher pour l'instant. Commencez, vous les verrez dans Mail.",
+  "firstRun.sorting.count.one": "{count} e-mail réparti jusqu'ici.",
+  "firstRun.sorting.count.other": "{count} e-mails répartis jusqu'ici.",
+  "firstRun.sorting.go": "Ouvrir Klorn",
   "push.priming.title": "Ne sonne que quand ça compte",
   "push.priming.body":
     "Klorn vous prévient pour les e-mails PUSH, et MEETING pour la planification. QUEUE, INFO et SILENT attendent en silence dans E-mail.",

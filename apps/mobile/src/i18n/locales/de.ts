@@ -1012,6 +1012,19 @@ export const de: Messages = {
   "accounts.calendar.alsoLinked": "Der Kalender dieses Kontos ist ebenfalls verbunden.",
   "accounts.calendar.manage": "Kalender",
 
+  "firstRun.step": "Schritt {n} von {total}",
+  "firstRun.connect.title": "Verbinde deine E-Mails",
+  "firstRun.connect.body":
+    "Klorn verteilt deine E-Mails auf fünf Spuren und meldet sich nur bei denen, die nicht warten können.",
+  "firstRun.connect.go": "E-Mail-Konto verbinden",
+  "firstRun.sorting.title": "Deine E-Mails in fünf Spuren",
+  "firstRun.sorting.reading":
+    "Deine E-Mails kommen gerade an. Beim ersten Mal kann das ein paar Minuten dauern; du musst hier nicht warten.",
+  "firstRun.sorting.noCount":
+    "Die Zahlen lassen sich gerade nicht anzeigen. Du kannst loslegen und sie später unter Mail sehen.",
+  "firstRun.sorting.count.one": "Bisher {count} E-Mail verteilt.",
+  "firstRun.sorting.count.other": "Bisher {count} E-Mails verteilt.",
+  "firstRun.sorting.go": "Klorn öffnen",
   "push.priming.title": "Meldet sich nur, wenn es zählt",
   "push.priming.body":
     "Klorn benachrichtigt dich bei PUSH-Mails – und bei MEETING für Terminabsprachen. QUEUE, INFO und SILENT warten still in Mail.",

@@ -982,6 +982,17 @@ export const ja: Messages = {
   "accounts.calendar.alsoLinked": "このアカウントのカレンダーも接続されています。",
   "accounts.calendar.manage": "カレンダーを管理",
 
+  "firstRun.step": "ステップ {n} / {total}",
+  "firstRun.connect.title": "メールアカウントを接続してください",
+  "firstRun.connect.body": "メールを5つのレーンに分け、待てないメールだけお知らせします。",
+  "firstRun.connect.go": "メールアカウントを接続",
+  "firstRun.sorting.title": "メールを5つのレーンに分けます",
+  "firstRun.sorting.reading":
+    "メールを取り込んでいます。最初は数分かかることがありますが、ここで待つ必要はありません。",
+  "firstRun.sorting.noCount": "今は件数を表示できません。先に始めて、メールで確認してください。",
+  "firstRun.sorting.count.one": "これまでに{count}通を分けました。",
+  "firstRun.sorting.count.other": "これまでに{count}通を分けました。",
+  "firstRun.sorting.go": "Klornを始める",
   "push.priming.title": "本当に必要なときだけ鳴ります",
   "push.priming.body":
     "通知するのはPUSHのメールと、日程調整のMEETINGのメールだけです。QUEUE・INFO・SILENTはメールで静かに待ちます。",

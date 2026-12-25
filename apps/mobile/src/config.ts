@@ -23,6 +23,12 @@ export const MOCK_API = import.meta.env.VITE_KLORN_MOCK === "1";
 export const DEVICE_CALENDAR = import.meta.env.VITE_DEVICE_CALENDAR === "1";
 
 /**
+ * The first run for a user with no mail account (screens/first-run): connect,
+ * then see the lanes fill. Off until tried with a real new account.
+ */
+export const FIRST_RUN = import.meta.env.VITE_FIRST_RUN === "1";
+
+/**
  * Star, Archive and Move to trash in Mail's menus (screens/mail/mailbox-actions.ts).
  * They change the user's real mailbox, so they ship off until switched on;
  * archive and trash also need MAIL_CLEANUP_ENABLED on the server.

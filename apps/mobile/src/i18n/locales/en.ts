@@ -983,6 +983,19 @@ export const en = {
   "accounts.calendar.alsoLinked": "This account's calendar is connected too.",
   "accounts.calendar.manage": "Calendar",
 
+  "firstRun.step": "Step {n} of {total}",
+  "firstRun.connect.title": "Connect your mail",
+  "firstRun.connect.body":
+    "Klorn sorts your mail into five lanes and only rings for the mail that can't wait.",
+  "firstRun.connect.go": "Connect a mail account",
+  "firstRun.sorting.title": "Your mail, in five lanes",
+  "firstRun.sorting.reading":
+    "Your mail is coming in. The first time can take a few minutes; you don't have to wait here.",
+  "firstRun.sorting.noCount":
+    "The numbers can't be shown right now. You can start and come back to them in Mail.",
+  "firstRun.sorting.count.one": "{count} email sorted so far.",
+  "firstRun.sorting.count.other": "{count} emails sorted so far.",
+  "firstRun.sorting.go": "Open Klorn",
   "push.priming.title": "Only rings when it matters",
   "push.priming.body":
     "Klorn notifies you for PUSH mail — and MEETING, for scheduling. QUEUE, INFO and SILENT wait quietly in Mail.",

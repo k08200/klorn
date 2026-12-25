@@ -278,6 +278,9 @@ tab → background the app.
   signed download link) or the mail. Upload: `<input type=file>` → Klorn Drive.
 - Accounts: only Outlook is marked beta; the device calendar row
   is hidden until the feature exists (`VITE_DEVICE_CALENDAR=1` shows it).
+- First run: a user with no mail account first connects one, then sees the five
+  lanes fill, only when built with `VITE_FIRST_RUN=1` (off in releases; mock and
+  dev builds: `?firstrun=1`). The notification question waits until it is closed.
 - Mail: Star, Archive and Move to trash are in the row menu and the reader's
   More menu only when built with `VITE_MAILBOX_ACTIONS=1` (off in releases, on
   in mock mode). They change the user's real mailbox. Archive and trash also

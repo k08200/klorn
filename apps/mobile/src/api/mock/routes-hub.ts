@@ -58,6 +58,8 @@ interface HubState {
   decisionLog: Array<[string, string]>;
   messages: ChatMessageWire[] | null;
   conversations: Array<{ id: string; title: string | null; updatedAt: string }> | null;
+  /** An account was connected in this session (the noAccounts scenario then has mail). */
+  connected: boolean;
   removedInboxes: Set<string>;
   removedCalendars: Set<string>;
   removedDrive: Set<string>;
@@ -80,6 +82,7 @@ function freshState(): HubState {
     decisionLog: [],
     messages: null,
     conversations: null,
+    connected: false,
     removedInboxes: new Set(),
     removedCalendars: new Set(),
     removedDrive: new Set(),
@@ -97,6 +100,9 @@ const state = freshState();
 if (typeof window !== "undefined") {
   (window as unknown as { __klornHubMock?: unknown }).__klornHubMock = state;
 }
+
+/** The noAccounts scenario has mail once an account was connected in this session. */
+export const accountConnected = () => state.connected;
 
 function json(status: number, body: unknown): Response {
   return new Response(status === 204 ? null : JSON.stringify(body), {
@@ -523,7 +529,11 @@ export function handleHub(req: HubRequest): Response | null {
       url: `https://accounts.example/oauth?mock=${encodeURIComponent(pathname)}`,
     });
   }
+  if (pathname === "/api/auth/init-sync" && method === "POST") {
+    return json(200, { synced: true, calendar: 0, contacts: 0, emails: 0 });
+  }
   if (pathname === "/api/auth/link/complete" && method === "POST") {
+    state.connected = true;
     return json(200, { next: "/settings?inbox=success" });
   }
   if (pathname === "/api/auth/outlook/linked-inboxes") {
@@ -547,6 +557,7 @@ export function handleHub(req: HubRequest): Response | null {
         message: "로그인하지 못했어요. 앱 전용 비밀번호를 확인해 주세요.",
       });
     }
+    state.connected = true;
     return json(200, { ok: true, email: body.email, firstSync: true });
   }
   const linkedInbox = pathname.match(/^\/api\/auth\/(google|outlook)\/linked-inboxes\/([^/]+)$/);
