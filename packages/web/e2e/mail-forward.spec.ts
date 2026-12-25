@@ -8,6 +8,7 @@ import {
   listMail,
   mailbox,
   type Reply,
+  shot,
   signedInUser,
   signIn,
   test,
@@ -18,8 +19,6 @@ import {
  * says can be forwarded, F opens it but never while typing or with the sheet open,
  * the address fields have visible names, and a send whose answer was lost says so
  * and is sent again under the same request id.
- *
- * Runs locally with Chromium; CI runs it only once the web e2e workflow exists.
  */
 
 const PATH = "/api/email/e-1/forward";
@@ -121,6 +120,7 @@ test("a lost answer says the mail may have gone, and Send again repeats the same
   const send = sheet(page).getByRole("button", { name: "Send" });
   await send.click();
   await expect(sheet(page).getByText(/may have been sent/)).toBeVisible();
+  await shot(page, "desktop-en-light-forward-unclear");
   await send.click();
   await expect(sheet(page)).toHaveCount(0);
   const [first, second] = api.writes(PATH).map((call) => call.body as { requestId: string });
