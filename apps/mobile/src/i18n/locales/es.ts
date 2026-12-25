@@ -359,6 +359,12 @@ export const es: Messages = {
   "mail.forward.notePlaceholder": "Añade una nota (opcional)",
   "mail.forward.original": "Se reenvía",
   "mail.forward.attachmentsLeft": "{count} adjunto(s) no se incluirán",
+  "mail.forward.text": "El correo original que se incluye",
+  "mail.forward.plain":
+    "El original se envía exactamente como el texto de abajo, sin formato ni imágenes integradas.",
+  "mail.forward.partial": "Solo se envía la primera parte, la que Klorn tiene guardada.",
+  "mail.forward.file":
+    "No se pudo leer un archivo adjunto y no se envió nada. Quítalo o inténtalo de nuevo.",
   "mail.forward.changed":
     "Lo que se iba a reenviar cambió después de confirmarlo, así que no se envió nada. Revísalo de nuevo.",
   "mail.compose.cc": "Cc",
@@ -442,6 +448,18 @@ export const es: Messages = {
   "reader.send.notConnected":
     "La cuenta de envío no está conectada. No se envió nada; vuelve a conectarla en Cuentas.",
   "reader.send.accountGone": "Esa cuenta ya no está conectada. No salió nada; elige otra cuenta.",
+  "reader.held.title": "Se enviará enseguida",
+  "reader.held.countdown": "Se envía en {count} s",
+  "reader.held.spoken": "Aún no se ha enviado. Todavía puedes deshacerlo.",
+  "reader.held.subtitle": "Puedes deshacerlo hasta entonces. Se envía aunque cierres esto.",
+  "reader.held.undo": "Deshacer envío",
+  "reader.held.cancelling": "Deshaciendo…",
+  "reader.held.close": "Cerrar",
+  "reader.held.cancelled": "No se ha enviado. Tu texto sigue aquí.",
+  "reader.held.tooLate": "Ya estaba saliendo y no se puede deshacer. Comprobando el resultado.",
+  "reader.held.cancelFailed": "No se pudo deshacer. Inténtalo de nuevo.",
+  "reader.held.failed": "No se envió: {subject}",
+  "reader.held.open": "Abrir",
   "reader.receipt.title": "Enviado",
   "reader.receipt.sent": "Enviado a las {time}",
   "reader.receipt.label": "Recibo",

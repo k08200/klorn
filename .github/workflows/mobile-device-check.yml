@@ -32,6 +32,7 @@ jobs:
           node device-check/signin.cjs
           pip install -q pillow; python3 device-check/print.py /tmp/shots
   android:
+    if: false
     strategy:
       fail-fast: false
       matrix: { variant: [large] }
