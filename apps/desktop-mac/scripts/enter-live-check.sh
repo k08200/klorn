@@ -21,7 +21,7 @@ trap 'kill $server; pkill -f "$root/chrome"; sleep 1; rm -rf "$root"' EXIT
 show() {
   if [ "$1" = "Google Chrome" ]; then
     "/Applications/$1.app/Contents/MacOS/$1" --user-data-dir="$root/chrome" --no-first-run \
-      --no-default-browser-check --use-mock-keychain "$2" >/dev/null 2>&1 &
+      --no-default-browser-check --use-mock-keychain ${3:+"$3"} "$2" >/dev/null 2>&1 &
     sleep 1
     limit 10 osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $(target "$1")) to true"
   else
@@ -33,29 +33,91 @@ target() {
 }
 sleep 1
 failed=0
+fail() { echo "FAIL $*"; failed=1; }
+new_window() {
+  if [ "$1" = "Google Chrome" ]; then
+    show "$1" "$2" --new-window
+  else
+    limit 10 osascript -e "tell application \"System Events\"
+      set frontmost of process \"$1\" to true
+      delay 0.5
+      keystroke \"n\" using command down
+    end tell"
+    sleep 1
+    show "$1" "$2"
+  fi
+}
+# Types into the page in front; sets out, got (the digits the page holds).
+enter() {
+  out=$(perl -e 'alarm shift; exec @ARGV' 30 "$bin" --enter-live-check "$@" 2>&1)
+  status=$?
+  got=$(echo "$out" | sed -n 's/.*|v=\([0-9-]*\)|.*/\1/p' | tr -d '-')
+}
+open_page() { show "$1" "http://localhost:8765/?p=$2&n=$RANDOM"; sleep 2; }
+
 for browser in "Google Chrome" "Safari"; do
-  [ -d "/Applications/$browser.app" ] || { echo "$browser: not installed"; continue; }
+  [ -d "/Applications/$browser.app" ] || { fail "$browser: not installed"; continue; }
   echo "opening $browser"
   show "$browser" "http://localhost:8765/?p=text"
   sleep 8
-  for page in text password number tel placeholder format submit iframe srcdoc box-input box-key box-keycode box-slow; do
-    show "$browser" "http://localhost:8765/?p=$page&n=$RANDOM"
-    sleep 2
-    pid=$(target "$browser")
-    out=$(perl -e 'alarm shift; exec @ARGV' 20 "$bin" --enter-live-check "$pid" $code 2>&1)
-    status=$?
-    got=$(echo "$out" | sed -n 's/.*|v=\([0-9-]*\)|.*/\1/p' | tr -d '-')
+  for page in text number tel placeholder format submit iframe srcdoc blank part part-edit \
+    box-input box-key box-keycode box-slow \
+    password search textarea box-password data filled leave; do
+    open_page "$browser" $page
+    enter "$(target "$browser")" $code
     host=localhost
-    [ "$page" = iframe ] && host=127.0.0.1
-    # The field's own page, and every digit there; "unsure" only where the page
-    # moves on by itself, or where a number field may hide the first zero.
-    if [ $status -eq 0 ] && [ "$got" = "$code" ] && [[ "$out" == *"host=$host "* ]] &&
-      { [[ "$out" == all* ]] || { [[ "$page" =~ ^(submit|number)$ ]] && [[ "$out" == unsure* ]]; }; }; then
-      echo "ok   $browser/$page: $out"
-    else
-      echo "FAIL $browser/$page (exit $status, pid ${pid:-none}): $out"
-      failed=1
-    fi
+    [ $page = iframe ] && host=127.0.0.1
+    # What the app has to say, and the digits the page has to hold.
+    want=all digits=$code
+    case $page in
+      submit) want=unsure ;;                 # the page moves on by itself
+      number) want="(all|unsure)" ;;         # it may hide the first zero
+      password | search | textarea | box-password) want=otherKind digits= ;;
+      data) want=unreadable digits= host= ;; # a frame without a site's address
+      filled) want="stopped\\(clear: true\\)" digits=7 ;;
+      leave) want="(stopped\\(clear: true\\)|otherPlace)" digits= ;;
+    esac
+    ok=1
+    [ $status -eq 0 ] && [ "$got" = "$digits" ] && [[ "$out" =~ ^$want\  ]] || ok=0
+    [ -z "$host" ] || [[ "$out" == *"host=$host "* ]] || ok=0
+    # The page it moved to, not the one it left.
+    [ $page != leave ] || [[ "$out" == *"KTEST|landed|"* ]] || ok=0
+    if [ $ok -eq 1 ]; then echo "ok   $browser/$page: $out"; else fail "$browser/$page (exit $status): $out"; fi
   done
+done
+
+# Another window comes to the front at different moments of the typing: of the
+# other browser, then of the same one. "none" is the control: all is typed.
+for pair in "Google Chrome:Safari" "Safari:Google Chrome" "Google Chrome:Google Chrome" "Safari:Safari"; do
+  browser=${pair%%:*} other=${pair##*:} partial=0
+  for delay in none 0 100 200 350; do
+    page=other-$RANDOM
+    new_window "$other" "http://localhost:8765/?p=$page"
+    sleep 1
+    new_window "$browser" "http://localhost:8765/?p=text&n=$RANDOM"
+    sleep 2
+    enter "$(target "$browser")" $code "$(target "$other")" $page $delay
+    line="$browser, a window of $other in front after $delay ms: $out"
+    if [ $status -eq 0 ]; then echo "ok   $line"; else fail "$line"; fi
+    [[ "$out" =~ arrived=[0-9]{1,5}\  ]] && partial=1
+  done
+  # Else no change came while digits were going in, and this proved nothing.
+  [ $partial -eq 1 ] || fail "$browser, $other: the focus never changed between two digits"
+done
+
+# Input methods, where this Mac has them. Nothing goes through a Japanese one.
+keyboard() { "$bin" --enter-live-check keyboard "$1"; }
+for source in com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese com.apple.inputmethod.SCIM.ITABC \
+  com.apple.inputmethod.Korean.2SetKorean com.apple.keylayout.ABC; do
+  open_page Safari text
+  keyboard $source || { echo "skip $source: could not be switched on"; continue; }
+  enter "$(target Safari)" $code
+  want="stopped(clear: false)" digits=
+  case $source in *Korean* | *ABC) want=all digits=$code ;; esac
+  if [ $status -eq 0 ] && [ "$got" = "$digits" ] && [[ "$out" == "$want "* ]]; then
+    echo "ok   $source: $out"
+  else
+    fail "$source (exit $status): $out"
+  fi
 done
 exit $failed

@@ -26,6 +26,9 @@ on:
       # test-check-provision-profile.sh checks the release's signing order.
       - ".github/workflows/desktop-release.yml"
 
+permissions:
+  contents: read
+
 concurrency:
   group: desktop-${{ github.ref }}
   cancel-in-progress: true
@@ -56,7 +59,7 @@ jobs:
       # "Enter" on a sign-in code banner types into other apps
       # (EnterTyping.swift): made-up digits into Chrome and Safari test pages.
       - name: Type into real browsers
-        timeout-minutes: 8
+        timeout-minutes: 25
         run: apps/desktop-mac/scripts/enter-live-check.sh
 
       # The same harness through the ASSEMBLED Klorn.app, as desktop-release.yml

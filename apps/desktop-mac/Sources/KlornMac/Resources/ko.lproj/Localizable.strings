@@ -1483,4 +1483,6 @@
 "enter.copied.clear" = "입력 칸을 비운 뒤 붙여넣으세요.";
 "enter.noField.body" = "인증번호 칸을 누른 뒤 다시 입력을 누르세요.";
 "enter.unreadable.body" = "Klorn이 이 페이지의 주소를 읽을 수 없어요.";
+"enter.otherKind.body" = "이 칸에는 Klorn이 입력하지 않아요. 번호를 복사해 넣으세요.";
+"enter.closed.body" = "지금은 Klorn이 입력할 수 없어요. 번호를 복사해 넣으세요.";
 "enter.permission.body" = "자동으로 입력하려면 시스템 설정 ▸ 개인정보 보호 및 보안 ▸ 손쉬운 사용에서 Klorn을 켜세요.";

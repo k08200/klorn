@@ -1,3 +1,4 @@
+import ApplicationServices
 import Foundation
 
 // MARK: - "Enter" on a sign-in code banner (the server's CODE_ENTER)
@@ -45,7 +46,14 @@ struct EnterPage: Equatable, Sendable {
     }
 }
 
-/// Where the code would go: the app, and its page or else its window.
+/// One window of another app, as Accessibility knows it.
+struct EnterWindow: Equatable, @unchecked Sendable {
+    /// Immutable and only compared here; read on EnterTyping's own thread.
+    let element: AXUIElement
+    static func == (a: Self, b: Self) -> Bool { CFEqual(a.element, b.element) }
+}
+
+/// Where the code would go: one window of an app, and the page in it.
 struct EnterPlace: Equatable, Sendable {
     let pid: pid_t
     /// The app's name as macOS knows it.
@@ -53,14 +61,19 @@ struct EnterPlace: Equatable, Sendable {
     let page: EnterPage?
     /// The app is a browser, but no address could be read for the field.
     var unreadable = false
-    /// The window's title: tells two windows apart, and is never shown. A web
-    /// page chooses it, so it says nothing about where the user is.
-    let window: String
+    /// A plain one-line field. Klorn types into no other kind: not search,
+    /// password or multi-line fields.
+    var plain = true
+    let window: EnterWindow
+    /// The window's title; never shown. A web page chooses it, so it says
+    /// nothing about where the user is.
+    let title: String
 
-    /// A page is known by its host (titles change); anything else by its title.
+    /// The same window, and the same page in it (its title may change) or, for
+    /// an app of its own, the same title.
     func isSame(as other: EnterPlace) -> Bool {
-        pid == other.pid && page == other.page && unreadable == other.unreadable
-            && (page != nil || window == other.window)
+        pid == other.pid && window == other.window && page == other.page
+            && unreadable == other.unreadable && (page != nil || title == other.title)
     }
 
     /// What the banners call it.
@@ -93,6 +106,8 @@ enum EnterTyped: Equatable, Sendable {
     case otherPlace
     /// The field is gone; nothing was typed.
     case noField
+    /// A kind of field Klorn does not type into; nothing was typed.
+    case otherKind
 }
 
 /// Reading the field in front and typing into it; a seam, so the self-check
@@ -115,6 +130,8 @@ enum EnterOutcome: Equatable, Sendable {
     /// A browser page without a readable address.
     case unreadable
     case noField, noPermission
+    /// A search, password or multi-line field.
+    case otherKind
     /// The server does not offer Enter (any more), or did not answer.
     case closed
     /// The typing stopped: the code is on the clipboard.
@@ -131,7 +148,8 @@ enum EnterOutcome: Equatable, Sendable {
         case .unreadable: (L("enter.not.title"), L("enter.unreadable.body"), .verification)
         case .noField: (L("enter.not.title"), L("enter.noField.body"), .verificationEnter)
         case .noPermission: (L("enter.not.title"), L("enter.permission.body"), .verificationEnter)
-        case .closed: (L("enter.not.title"), L("verification.banner.body"), .verification)
+        case .otherKind: (L("enter.not.title"), L("enter.otherKind.body"), .verification)
+        case .closed: (L("enter.not.title"), L("enter.closed.body"), .verification)
         case .copied(let clearFirst):
             (L("enter.copied.title"), L(clearFirst ? "enter.copied.clear" : "enter.copied.paste"), nil)
         }
@@ -148,6 +166,16 @@ final class EnterOffers {
     private static let promptedKey = "klorn.enter.askedAccessibility"
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    /// The newest click: an older one still waiting for an answer types nothing.
+    private(set) var click = 0
+    /// One code is typed at a time.
+    var typing = false
+
+    func newClick() -> Int {
+        click += 1
+        return click
+    }
 
     func ask(_ emailID: String, about place: EnterPlace) { asked[emailID] = place }
     /// One yes, one use.
@@ -166,10 +194,10 @@ final class EnterOffers {
 extension APIClient {
     /// Where this mail's code may be typed. nil: offer Copy code alone (the
     /// default 404 while CODE_ENTER is closed, a gone code, or no answer).
-    func codeEnterSites(emailID: String) async -> EnterSites? {
+    func codeEnterSites(emailID: String, within seconds: TimeInterval = 3) async -> EnterSites? {
         guard VerificationAlert.id(from: VerificationAlert.prefix + emailID) != nil else { return nil }
         return try? await get(
-            VerificationAlert.path + "/" + emailID + "/enter", timeout: 3, as: EnterSites.self)
+            VerificationAlert.path + "/" + emailID + "/enter", timeout: seconds, as: EnterSites.self)
     }
 
     /// Enter refused another site: a count, with no name in it.

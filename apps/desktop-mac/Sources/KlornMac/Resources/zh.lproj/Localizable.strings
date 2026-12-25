@@ -1483,4 +1483,6 @@
 "enter.copied.clear" = "请先清空输入框，再粘贴。";
 "enter.noField.body" = "请点击验证码输入框，然后再次选择“填入”。";
 "enter.unreadable.body" = "Klorn 无法读取此页面的地址。";
+"enter.otherKind.body" = "Klorn 不会在这类输入框中填入，请复制后粘贴。";
+"enter.closed.body" = "Klorn 现在无法填入此验证码，请复制后粘贴。";
 "enter.permission.body" = "如需自动填入，请在系统设置 ▸ 隐私与安全性 ▸ 辅助功能中允许 Klorn。";

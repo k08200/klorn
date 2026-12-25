@@ -3498,15 +3498,25 @@ final class AppModel {
               automation.allowsInterrupt(for: .emailUrgent) else { return }
         let now = Date()
         verificationSeen = verificationSeen.filter { $0.value > now }
+        var fresh: [VerificationAlert] = []
         for alert in response.items.prefix(5) {
             guard let expiry = alert.expiration, expiry > now,
                   VerificationAlert.id(from: VerificationAlert.prefix + alert.id) != nil,
                   verificationSeen[alert.id] == nil else { continue }
             verificationSeen[alert.id] = expiry
-            // Enter only while the server offers it (CODE_ENTER).
-            let sites = await api.codeEnterSites(emailID: alert.id)
-            guard isCurrent(session) else { return }
-            pushNotifier.post(alert.banner(enter: sites != nil))
+            fresh.append(alert)
+        }
+        // Enter only while the server offers it (CODE_ENTER). All are asked at
+        // once, and an answer that takes over a second leaves Copy code alone.
+        let client = api
+        await withTaskGroup(of: (VerificationAlert, Bool).self) { group in
+            for alert in fresh {
+                group.addTask { (alert, await client.codeEnterSites(emailID: alert.id, within: 1) != nil) }
+            }
+            for await (alert, enter) in group {
+                guard isCurrent(session) else { return }
+                pushNotifier.post(alert.banner(enter: enter))
+            }
         }
     }
 
@@ -3540,11 +3550,14 @@ final class AppModel {
         emailID: String, front: pid_t?, to pasteboard: NSPasteboard = .general
     ) async -> String? {
         let session = sessionGeneration
+        let click = enterOffers.newClick()
+        // Every wait below can outlive this click: signed out, or a newer one.
+        func isLive() -> Bool { isCurrent(session) && phase == .signedIn && click == enterOffers.click }
         let agreed = enterOffers.takeAsked(emailID)
         func say(_ outcome: EnterOutcome) { pushNotifier.post(outcome.banner(emailID: emailID)) }
         // Asked on every click: closing CODE_ENTER stops banners already shown.
         let sites = await api.codeEnterSites(emailID: emailID)
-        guard isCurrent(session), phase == .signedIn else { return nil }
+        guard isLive() else { return nil }
         guard let sites else { say(.closed); return nil }
         guard codeTyper.isAllowed() else {
             if enterOffers.shouldPrompt() { codeTyper.askPermission() }
@@ -3553,11 +3566,13 @@ final class AppModel {
         }
         guard let front, front != ProcessInfo.processInfo.processIdentifier,
               let place = await codeTyper.look(at: front) else {
-            if isCurrent(session) { say(.noField) }
+            if isLive() { say(.noField) }
             return nil
         }
-        guard isCurrent(session) else { return nil }
-        switch EnterVerdict.of(place, sites: sites, agreed: agreed) {
+        guard isLive() else { return nil }
+        let verdict = EnterVerdict.of(place, sites: sites, agreed: agreed)
+        guard place.plain || verdict == .refuse else { say(.otherKind); return nil }
+        switch verdict {
         case .type: break
         case .ask:
             enterOffers.ask(emailID, about: place)
@@ -3573,15 +3588,21 @@ final class AppModel {
         }
         // Read only now: the place has passed.
         let code = try? await api.verificationCode(emailID: emailID)
-        guard isCurrent(session), phase == .signedIn else { return nil }
+        // A click before this one may still be typing.
+        while enterOffers.typing, isLive() { try? await Task.sleep(for: .milliseconds(20)) }
+        guard isLive() else { return nil }
         guard let code else { return L("verification.banner.unavailable") }
+        let offers = enterOffers
+        offers.typing = true
         let typed = await codeTyper.type(code, into: place)
+        offers.typing = false
         guard isCurrent(session) else { return nil }
         switch typed {
         case .all: say(.entered(place.label))
         case .unsure: say(.checkIt)
         case .otherPlace: say(.pageChanged)
         case .noField: say(.noField)
+        case .otherKind: say(.otherKind)
         case .stopped(let clear):
             guard keepOnClipboard(code, pasteboard) else { return L("verification.banner.unavailable") }
             say(.copied(clearFirst: clear))

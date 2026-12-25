@@ -226,13 +226,19 @@ background, so the app in front keeps the focus and is the target:
   code, reading each digit back from the field before the next;
 - another host under the sender's domain (strangers publish pages on many:
   `sites.google.com`), http, a native app, or a sender that proves no site: the
-  banner asks first, and the next click agrees to that place only;
+  banner asks first, and the next click agrees to that page in that window only;
 - any other site: nothing is typed, copied or fetched. The banner names both
   and offers Copy code, and the server counts it without a name;
 - a browser page without a readable address: the same, without a count;
+- a search, password or multi-line field: nothing is typed, and the banner
+  offers Copy code;
 - no text field: the banner offers Enter and Copy code again;
 - the typing stops: the code is copied as Copy code does and the banner says to
   paste it, after clearing the field if digits were in.
+
+One code is typed at a time, and a click still waiting for the server gives way
+to a newer one. While a Japanese, Chinese or Vietnamese input method is on, the
+code is copied instead: it could keep or change the digits.
 
 The server is asked again on every click, so closing `CODE_ENTER` also stops
 the banners already shown.
@@ -241,7 +247,8 @@ Typing needs macOS's **Accessibility** permission. macOS's prompt for it is
 raised by the first Enter click, once, never at launch; until it is given,
 the banner says where to allow Klorn and offers Copy code. The page's address is
 compared on this Mac and sent nowhere. Klorn never presses Return.
-`scripts/enter-live-check.sh` types made-up digits into Chrome and Safari.
+`scripts/enter-live-check.sh` types made-up digits into Chrome and Safari,
+also while another window comes to the front.
 
 ### Keyboard
 

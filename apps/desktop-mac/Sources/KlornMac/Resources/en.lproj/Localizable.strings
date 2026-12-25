@@ -1483,4 +1483,6 @@
 "enter.copied.clear" = "Clear the field, then paste.";
 "enter.noField.body" = "Click the field for the code, then choose Enter again.";
 "enter.unreadable.body" = "Klorn can't read the address of this page.";
+"enter.otherKind.body" = "Klorn doesn't type into this kind of field. Copy the code instead.";
+"enter.closed.body" = "Klorn can't enter this code now. Copy it instead.";
 "enter.permission.body" = "To have Klorn type the code, allow Klorn in System Settings ▸ Privacy & Security ▸ Accessibility.";

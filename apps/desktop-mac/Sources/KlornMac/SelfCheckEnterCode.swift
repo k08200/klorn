@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import Foundation
 
 // Self-check for "Enter" on a sign-in code banner (EnterCode.swift), run by
@@ -12,22 +13,39 @@ final class FakeCodeTyper: CodeTyping, @unchecked Sendable {
     var answer: EnterTyped = .all
     private(set) var typed: [String] = []
     private(set) var prompts = 0
+    /// Runs while a code is being typed, which then takes a while.
+    var during: (@MainActor @Sendable () async -> Void)?
+    private var active = 0
+    private(set) var mostAtOnce = 0
 
     func isAllowed() -> Bool { allowed }
     func askPermission() { prompts += 1 }
     func look(at pid: pid_t) async -> EnterPlace? { place }
     func type(_ code: String, into place: EnterPlace) async -> EnterTyped {
         typed.append(code)
+        active += 1
+        mostAtOnce = max(mostAtOnce, active)
+        if let during {
+            self.during = nil
+            await during()
+        }
+        active -= 1
         return answer
     }
 }
+
+@MainActor private final class SecondClick { var task: Task<String?, Never>? }
 
 @MainActor
 func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     var results: [(String, Bool)] = []
     func check(_ name: String, _ cond: Bool) { results.append((name, cond)) }
     func at(_ address: String?, window: String = "w") -> EnterPlace {
-        EnterPlace(pid: 7, app: "Notes", page: EnterPage(address.flatMap(URL.init(string:))), window: window)
+        // Any two different elements do for two windows.
+        let number = pid_t(1000 + window.unicodeScalars.reduce(0) { $0 + Int($1.value) })
+        return EnterPlace(
+            pid: 7, app: "Notes", page: EnterPage(address.flatMap(URL.init(string:))),
+            window: EnterWindow(element: AXUIElementCreateApplication(number)), title: window)
     }
 
     // MARK: which page
@@ -55,7 +73,9 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
               .allSatisfy { say($0) == .refuse && say($0, agreed: at($0)) == .refuse })
     check("a sender that proves no site is asked about, and the yes is for that place only",
           say("https://shop.example/", nobody) == .ask
-          && say("https://shop.example/b", nobody, agreed: at("https://shop.example/a", window: "z")) == .type
+          && say("https://shop.example/b", nobody, agreed: at("https://shop.example/a")) == .type
+          && say("https://shop.example/", nobody, agreed: at("https://shop.example/", window: "z")) == .ask
+          && say("https://shop.example/", nobody, agreed: at("http://shop.example/")) == .ask
           && say("https://evil.example/", nobody, agreed: at("https://shop.example/")) == .ask
           && EnterVerdict.of(at(nil, window: "Notes"), sites: nobody, agreed: at(nil, window: "Notes")) == .type
           && EnterVerdict.of(at(nil, window: "Notes"), sites: nobody, agreed: at(nil, window: "Mail")) == .ask)
@@ -76,6 +96,21 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
           && ![("", "0"), ("4", "048"), ("0", "04"), ("48", "480"), ("48.5", "485"), ("0", "")]
               .contains { enterNumberShows($0.0, digits: $0.1) })
 
+    let otherKinds: [(String?, String?, Bool)] = [
+        (kAXTextAreaRole, nil, true), (kAXTextFieldRole, kAXSecureTextFieldSubrole, true),
+        (kAXTextFieldRole, kAXSearchFieldSubrole, true), (kAXTextFieldRole, nil, false), (nil, nil, true),
+    ]
+    check("only plain one-line fields are typed into, and only when macOS says what they are",
+          [kAXTextFieldRole, kAXComboBoxRole, kAXIncrementorRole]
+              .allSatisfy { enterFieldIsPlain(role: $0, subrole: nil, subroleKnown: true) }
+          && !otherKinds.contains { enterFieldIsPlain(role: $0.0, subrole: $0.1, subroleKnown: $0.2) })
+    check("a keyboard that may keep or change a digit is not typed through",
+          enterKeyboardFits(isLayout: true, isASCII: false, language: "ru")
+          && enterKeyboardFits(isLayout: false, isASCII: true, language: "ja")
+          && enterKeyboardFits(isLayout: false, isASCII: false, language: "ko")
+          && !["ja", "zh-Hans", "zh-Hant", "vi", nil]
+              .contains { enterKeyboardFits(isLayout: false, isASCII: false, language: $0) })
+
     // MARK: the click
 
     let emailID = "f92dc8e4-2242-4a25-8a1f-643932627047"
@@ -93,10 +128,11 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     let typer = FakeCodeTyper()
     var model: AppModel!
     var posted: FakePushNotifier!
-    func start(sites: String = #"{"sender":"github.com","hosts":["github.com","www.github.com"]}"#, status: Int = 200) {
+    func start(sites: String = #"{"sender":"github.com","hosts":["github.com","www.github.com"]}"#, status: Int = 200,
+               hold: Set<String> = []) {
         let base = SessionStubProtocol.reset([
             codePath: .init(body: #"{"code":"004219"}"#), sitesPath: .init(status: status, body: sites),
-        ]).replacingOccurrences(of: "http://", with: "https://")
+        ], hold: hold).replacingOccurrences(of: "http://", with: "https://")
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [SessionStubProtocol.self]
         let token = InMemoryTokenStore(token: "token-A")
@@ -187,12 +223,58 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
           typedNow().isEmpty && run.copied == nil && run.banner?.body == L("enter.unreadable.body")
           && SessionStubProtocol.calls(mismatchPath).isEmpty)
 
+    start()
+    typer.place?.plain = false
+    run = await click()
+    check("in another kind of field nothing is typed, copied or fetched, and Copy code is offered",
+          typedNow().isEmpty && run.copied == nil && SessionStubProtocol.calls(codePath).isEmpty
+          && run.banner?.body == L("enter.otherKind.body") && run.banner?.category == .verification)
+
+    // Two banners. The second mail's code is another one.
+    let otherID = "0b7c6a55-1f3e-4a52-9d0e-2f5c8d1a7b63"
+    let otherSites = "GET " + VerificationAlert.path + "/" + otherID + "/enter"
+    let otherCode = "POST " + VerificationAlert.path + "/" + otherID
+    func addOther() {
+        SessionStubProtocol.set(otherSites, .init(body: #"{"sender":"github.com","hosts":["github.com"]}"#))
+        SessionStubProtocol.set(otherCode, .init(body: #"{"code":"7310"}"#))
+    }
+    start(hold: [codePath])
+    addOther()
+    typedBefore = typer.typed.count
+    let clicked = model!
+    let older = Task { await clicked.enterVerificationCode(emailID: emailID, front: 7, to: pasteboard) }
+    for _ in 0..<200 where SessionStubProtocol.parked(codePath) == 0 { try? await Task.sleep(for: .milliseconds(10)) }
+    let waited = SessionStubProtocol.parked(codePath) == 1
+    _ = await model.enterVerificationCode(emailID: otherID, front: 7, to: pasteboard)
+    SessionStubProtocol.release(codePath)
+    _ = await older.value
+    check("a click still waiting for an answer types nothing once another banner was clicked",
+          waited && typedNow() == ["7310"])
+
+    start()
+    addOther()
+    typedBefore = typer.typed.count
+    let busy = model!
+    let newer = SecondClick()
+    typer.during = {
+        newer.task = Task { await busy.enterVerificationCode(emailID: otherID, front: 7, to: pasteboard) }
+        for _ in 0..<200 where SessionStubProtocol.calls(otherCode).isEmpty {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        try? await Task.sleep(for: .milliseconds(200))
+    }
+    _ = await click()
+    _ = await newer.task?.value
+    check("a click made while a code is typed waits for the end of it",
+          typedNow() == ["004219", "7310"] && typer.mostAtOnce == 1)
+
     var endings: [(EnterTyped, String, Bool)] = []
     endings.append((.stopped(clear: true), L("enter.copied.clear"), true))
     endings.append((.stopped(clear: false), L("enter.copied.paste"), true))
     endings.append((.unsure, L("enter.check.body"), false))
     endings.append((.otherPlace, L("enter.changed.body"), false))
     endings.append((.noField, L("enter.noField.body"), false))
+    endings.append((.otherKind, L("enter.otherKind.body"), false))
     var ended = true
     for (answer, body, copies) in endings {
         start()
@@ -207,7 +289,23 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     run = await click()
     check("once the server closes Enter, a banner already shown types and copies nothing by itself",
           typer.typed.count == typedBeforeClosed && run.copied == nil && run.banner?.category == .verification
+          && run.banner?.body == L("enter.closed.body")
           && SessionStubProtocol.calls(codePath).isEmpty)
+
+    var silent = true
+    for reply in [SessionStubProtocol.Reply(status: 500), .init(cancelled: true), .init(body: "not json")] {
+        start()
+        SessionStubProtocol.set(sitesPath, reply)
+        let before = typer.typed.count
+        let run = await click()
+        silent = silent && typer.typed.count == before && run.copied == nil
+            && run.banner?.category == .verification && SessionStubProtocol.calls(codePath).isEmpty
+    }
+    start()
+    typedBefore = typer.typed.count
+    _ = await click()
+    check("without a proper answer from the server Enter types, copies and fetches nothing; with one it types",
+          silent && typedNow() == ["004219"])
 
     start()
     SessionStubProtocol.set(codePath, .init(status: 404))
@@ -218,7 +316,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
 
     let every: [EnterOutcome] = [
         .entered("a.com"), .checkIt, .pageChanged, .ask("a.com"), .refused(page: "a.com", sender: "b.com"),
-        .unreadable, .noField, .noPermission, .closed, .copied(clearFirst: false), .copied(clearFirst: true),
+        .unreadable, .noField, .noPermission, .otherKind, .closed, .copied(clearFirst: false), .copied(clearFirst: true),
     ]
     check("no banner holds a digit of the code", every.allSatisfy {
         let banner = $0.banner(emailID: emailID)
@@ -244,7 +342,8 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     let keys = ["enter.action", "enter.banner.body", "enter.thisApp", "enter.entered.title", "enter.check.title",
                 "enter.check.body", "enter.not.title", "enter.changed.body", "enter.other.body", "enter.ask.title",
                 "enter.ask.body", "enter.copied.title", "enter.copied.paste", "enter.copied.clear",
-                "enter.permission.body", "enter.noField.body", "enter.unreadable.body"]
+                "enter.permission.body", "enter.noField.body", "enter.otherKind.body", "enter.closed.body",
+                "enter.unreadable.body"]
     check("the Enter strings exist in every locale", L10n.shipped.allSatisfy { locale in
         let file = sourceDir.appendingPathComponent("Resources/\(locale).lproj/Localizable.strings")
         let strings = (try? String(contentsOf: file, encoding: .utf8)) ?? ""

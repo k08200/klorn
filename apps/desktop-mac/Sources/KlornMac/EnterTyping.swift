@@ -1,12 +1,15 @@
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import Foundation
+import os
 
 // Typing a sign-in code into the app in front (EnterCode.swift decides).
 //
-// Only an empty text field is typed into, and each digit is read back from it
-// before the next goes out: the first that does not arrive, or a focus that
-// moves to another app or page, stops the typing. Events are posted to the
+// Only an empty, plain one-line field is typed into, and each digit is read back
+// from it before the next goes out: the first that does not arrive, a field that
+// cannot be read, or a focus that moves to another app, window or page, stops
+// the typing. While an input method would take the digits, none is sent. Events are posted to the
 // target's process alone, so a digit never lands in another app. The Return
 // key is never sent. No title, address or digit is logged.
 
@@ -23,7 +26,22 @@ struct SystemCodeTyper: CodeTyping {
     }
 
     func type(_ code: String, into place: EnterPlace) async -> EnterTyped {
-        await Self.offMain { TargetApp(pid: place.pid).type(code, into: place) }
+        guard await Self.keyboardTypesDigits() else { return .stopped(clear: false) }
+        return await Self.offMain { TargetApp(pid: place.pid).type(code, into: place) }
+    }
+
+    /// Whether a digit key gives that digit now. A Japanese or Chinese input
+    /// method can hold it back or change it, Vietnamese ones read digits as
+    /// accents; the Korean one passes digits on. Main thread: macOS asks for it.
+    @MainActor static func keyboardTypesDigits() -> Bool {
+        guard let source = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue() else { return false }
+        func read(_ key: CFString) -> AnyObject? {
+            TISGetInputSourceProperty(source, key).map { Unmanaged<AnyObject>.fromOpaque($0).takeUnretainedValue() }
+        }
+        return enterKeyboardFits(
+            isLayout: read(kTISPropertyInputSourceType) as? String == kTISTypeKeyboardLayout as String,
+            isASCII: read(kTISPropertyInputSourceIsASCIICapable) as? Bool == true,
+            language: (read(kTISPropertyInputSourceLanguages) as? [String])?.first)
     }
 
     /// Accessibility calls wait for the other app: never on the main thread,
@@ -47,6 +65,19 @@ func enterNumberShows(_ value: String, digits: String) -> Bool {
     !digits.isEmpty && value == (digits.drop { $0 == "0" }.isEmpty ? "0" : String(digits.drop { $0 == "0" }))
 }
 
+/// A plain keyboard layout, an input method in its Latin mode, or Korean. Pure.
+func enterKeyboardFits(isLayout: Bool, isASCII: Bool, language: String?) -> Bool {
+    isLayout || isASCII || language?.split(separator: "-").first == "ko"
+}
+
+/// Whether Klorn types into this kind of field: one line, not a search or
+/// password field, and only when macOS says what it is. Pure.
+func enterFieldIsPlain(role: String?, subrole: String?, subroleKnown: Bool) -> Bool {
+    guard let role, subroleKnown else { return false }
+    return [kAXTextFieldRole, kAXComboBoxRole, kAXIncrementorRole].contains(role)
+        && ![kAXSecureTextFieldSubrole, kAXSearchFieldSubrole].contains(subrole)
+}
+
 /// Another app through the Accessibility API. Used on one background thread.
 private final class TargetApp {
     private let pid: pid_t
@@ -66,10 +97,17 @@ private final class TargetApp {
 
     // MARK: reading
 
-    private func value(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+    /// An attribute; `known` is false when the app did not answer.
+    private func read(_ element: AXUIElement, _ name: String) -> (value: CFTypeRef?, known: Bool) {
         var out: CFTypeRef?
-        return AXUIElementCopyAttributeValue(element, name as CFString, &out) == .success ? out : nil
+        switch AXUIElementCopyAttributeValue(element, name as CFString, &out) {
+        case .success: return (out, true)
+        case .noValue, .attributeUnsupported: return (nil, true)
+        default: return (nil, false)
+        }
     }
+
+    private func value(_ element: AXUIElement, _ name: String) -> CFTypeRef? { read(element, name).value }
 
     private func element(_ element: AXUIElement, _ name: String) -> AXUIElement? {
         guard let found = value(element, name), CFGetTypeID(found) == AXUIElementGetTypeID() else { return nil }
@@ -89,22 +127,27 @@ private final class TargetApp {
         return writable.boolValue ? focused : nil
     }
 
-    private func text(_ field: AXUIElement) -> String {
-        switch value(field, kAXValueAttribute) {
-        case let text as String: text
-        case let number as NSNumber: number.stringValue
-        default: ""
+    /// What the field holds; nil when that cannot be read, which is never
+    /// taken for an empty field.
+    private func text(_ field: AXUIElement) -> String? {
+        let (value, known) = read(field, kAXValueAttribute)
+        switch value {
+        case let text as String: return text
+        case let number as NSNumber: return number.stringValue
+        case nil where known && (self.value(field, kAXNumberOfCharactersAttribute) as? Int) == 0: return ""
+        default: return nil
         }
     }
 
-    private func isSecure(_ field: AXUIElement) -> Bool {
-        value(field, kAXSubroleAttribute) as? String == kAXSecureTextFieldSubrole
+    private func isPlain(_ field: AXUIElement) -> Bool {
+        let subrole = read(field, kAXSubroleAttribute)
+        return enterFieldIsPlain(
+            role: value(field, kAXRoleAttribute) as? String,
+            subrole: subrole.value as? String, subroleKnown: subrole.known)
     }
 
     private func holds(_ field: AXUIElement, _ digits: String) -> Bool {
-        let text = text(field)
-        // A password field only shows how many characters it holds.
-        if isSecure(field) { return text.count == digits.count }
+        guard let text = text(field) else { return false }
         return enterFieldShows(text, digits: digits)
             || (isNumber(field) && enterNumberShows(text, digits: digits))
     }
@@ -116,29 +159,42 @@ private final class TargetApp {
     /// False when only a number was read, without the zeros the code starts with.
     private func zerosSeen(_ field: AXUIElement, _ digits: String) -> Bool {
         guard isNumber(field), digits.count > 1, digits.first == "0" else { return true }
-        return enterFieldShows(text(field), digits: digits)
+        return text(field).map { enterFieldShows($0, digits: digits) } == true
             || (value(field, kAXNumberOfCharactersAttribute) as? Int) == digits.count
     }
 
     /// The innermost web area with an address of its own decides: a frame's, not
     /// the page's that shows the frame. A frame written into its page
     /// (about:srcdoc, about:blank) has none and counts as that page. A browser
-    /// field without any readable address is `unreadable`, never a guess.
-    private func place(of field: AXUIElement) -> EnterPlace {
+    /// field without any readable address is `unreadable`, never a guess, and so
+    /// is one where the app did not answer. nil without a window.
+    private func place(of field: AXUIElement) -> EnterPlace? {
+        guard let window = element(field, kAXWindowAttribute) ?? element(app, kAXFocusedWindowAttribute)
+        else { return nil }
         var page: EnterPage?
+        var answered = true
         var at = field
         for _ in 0..<256 {
-            guard let parent = element(at, kAXParentAttribute) else { break }
-            at = parent
-            guard value(at, kAXRoleAttribute) as? String == "AXWebArea" else { continue }
-            let url = value(at, kAXURLAttribute) as? URL
+            let above = read(at, kAXParentAttribute)
+            answered = above.known
+            guard let parent = above.value, CFGetTypeID(parent) == AXUIElementGetTypeID() else { break }
+            at = parent as! AXUIElement
+            let role = read(at, kAXRoleAttribute)
+            answered = role.known
+            guard answered else { break }
+            guard role.value as? String == "AXWebArea" else { continue }
+            let address = read(at, kAXURLAttribute)
+            answered = address.known
+            let url = address.value as? URL
             page = EnterPage(url)
             guard page == nil, let url, ["about:srcdoc", "about:blank"].contains(url.absoluteString) else { break }
         }
         let running = NSRunningApplication(processIdentifier: pid)
         return EnterPlace(
             pid: pid, app: running?.localizedName ?? "", page: page,
-            unreadable: page == nil && Self.isBrowser(running?.bundleURL), window: windowTitle())
+            unreadable: page == nil && (!answered || Self.isBrowser(running?.bundleURL)),
+            plain: isPlain(field), window: EnterWindow(element: window),
+            title: value(window, kAXTitleAttribute) as? String ?? "")
     }
 
     func windowTitle() -> String {
@@ -177,17 +233,35 @@ private final class TargetApp {
     }
 
     func place(within seconds: Double) -> EnterPlace? {
-        findField(within: seconds).map(place(of:))
+        findField(within: seconds).flatMap(place(of:))
     }
 
     #if DEBUG
+    /// This app's window that shows this test page, and whether it is in front.
+    private func window(showing page: String) -> AXUIElement? {
+        (value(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).first { title(of: $0).contains("KTEST|\(page)|") }
+    }
+    func isInFront(_ page: String) -> Bool { isFront && windowTitle().contains("KTEST|\(page)|") }
+    func title(showing page: String) -> String { window(showing: page).map(title(of:)) ?? "" }
+
+    var focusedWindow: AXUIElement? { element(app, kAXFocusedWindowAttribute) }
+    func title(of window: AXUIElement) -> String { value(window, kAXTitleAttribute) as? String ?? "" }
+
+    /// Bring that window to the front as another program would.
+    func show(_ page: String) {
+        AXUIElementSetAttributeValue(app, kAXFrontmostAttribute as CFString, kCFBooleanTrue)
+        guard let window = window(showing: page), !isInFront(page) else { return }
+        AXUIElementSetAttributeValue(window, kAXMainAttribute as CFString, kCFBooleanTrue)
+        AXUIElementPerformAction(window, kAXRaiseAction as CFString)
+    }
+
     /// What a number field tells about its text (made-up digits only).
     func numberReport() -> String {
         guard let field = field(), isNumber(field) else { return "" }
         var names: CFArray?
         AXUIElementCopyAttributeNames(field, &names)
         let inside = (value(field, kAXChildrenAttribute) as? [AXUIElement] ?? []).map {
-            "\(value($0, kAXRoleAttribute) as? String ?? "?")=\(text($0))"
+            "\(value($0, kAXRoleAttribute) as? String ?? "?")=\(text($0) ?? "-")"
         }
         return "value=\(String(describing: value(field, kAXValueAttribute))) "
             + "description=\(value(field, kAXValueDescriptionAttribute) as? String ?? "-") "
@@ -226,8 +300,10 @@ private final class TargetApp {
     /// Type the code into the focused, empty field, one digit at a time.
     func type(_ code: String, into place: EnterPlace) -> EnterTyped {
         guard var field = findField(within: 1) else { return .noField }
-        guard self.place(of: field).isSame(as: place) else { return .otherPlace }
-        guard text(field).isEmpty else { return .stopped(clear: true) }
+        guard let here = self.place(of: field), here.isSame(as: place) else { return .otherPlace }
+        guard here.plain else { return .otherKind }
+        guard let already = text(field) else { return .stopped(clear: false) }
+        guard already.isEmpty else { return .stopped(clear: true) }
         guard keysReleased() else { return .stopped(clear: false) }
         var held = ""
         // Whether the page has one box per digit; the first digit tells.
@@ -246,10 +322,13 @@ private final class TargetApp {
                 return next != nil
             }
             if boxes, !moved { return .stopped(clear: true) }
-            boxes = boxes || moved
             if let next {
-                guard self.place(of: next).isSame(as: place) else { return .otherPlace }
-                guard text(next).isEmpty else { return .stopped(clear: true) }
+                guard let there = self.place(of: next), there.isSame(as: place) else { return .otherPlace }
+                // Boxes move on from the first digit; later it is another field.
+                guard n == 0 || boxes, there.plain, text(next)?.isEmpty == true else {
+                    return .stopped(clear: true)
+                }
+                boxes = true
                 field = next
                 held = ""
             }
@@ -259,16 +338,28 @@ private final class TargetApp {
 }
 
 #if DEBUG
-/// `KlornMac --enter-live-check <pid> [code]`: types made-up digits into the
-/// app in front and prints how it went and what its window's title says
-/// arrived (scripts/enter-live-check.sh, run by the Desktop workflow).
+/// `KlornMac --enter-live-check …`: types made-up digits into the app in front
+/// and prints how it went and what its window's title says arrived
+/// (scripts/enter-live-check.sh, run by the Desktop workflow).
+///
+/// - `<pid> <code>`: the page in front.
+/// - `<pid> <code> <other pid> <other page> <ms>`: the same while a window with
+///   another test page comes to the front after that time, of another app or
+///   (the same pid) of this one. `none` leaves it where it is, as a control.
+/// - `keyboard <input source>`: switches the keyboard's input source.
 enum EnterLiveCheck {
-    static func run(_ arguments: [String]) -> Never {
-        guard let pid = arguments.first.flatMap({ pid_t($0) }) else { exit(2) }
+    @MainActor static func run(_ arguments: [String]) -> Never {
+        if arguments.count == 2, arguments[0] == "keyboard" { exit(select(arguments[1]) ? 0 : 1) }
+        guard arguments.count >= 2, let pid = pid_t(arguments[0]) else { exit(2) }
+        let code = arguments[1]
         guard AXIsProcessTrusted() else { print("no accessibility permission"); exit(3) }
         let target = TargetApp(pid: pid)
         guard let place = target.place(within: 5) else { print("no field"); exit(1) }
-        let typed = target.type(arguments.dropFirst().first ?? "048159", into: place)
+        if place.unreadable { print("unreadable title=\(target.windowTitle())"); exit(0) }
+        if arguments.count == 5, let other = pid_t(arguments[2]) {
+            focusChange(target, place, code: code, other: other, page: arguments[3], delay: UInt32(arguments[4]))
+        }
+        let typed = SystemCodeTyper.keyboardTypesDigits() ? target.type(code, into: place) : .stopped(clear: false)
         usleep(400_000)
         // Asked of the window: the field is gone once a page has moved on.
         let title = TargetApp(pid: pid).windowTitle()
@@ -276,6 +367,78 @@ enum EnterLiveCheck {
         let number = target.numberReport()
         if !number.isEmpty { print("     number field: \(number)") }
         exit(0)
+    }
+
+    /// Whatever comes to the front must get no digit, the typing must end soon
+    /// after with a stop, and the result may say "all" only when all arrived.
+    /// Then the other field is typed into: it had the focus and takes digits.
+    private static func focusChange(
+        _ target: TargetApp, _ place: EnterPlace, code: String, other: pid_t, page: String, delay: UInt32?
+    ) -> Never {
+        guard let window = target.focusedWindow else { print("no window"); exit(1) }
+        let jumped = DispatchSemaphore(value: 0)
+        let frontAt = OSAllocatedUnfairLock(initialState: UInt64.max)
+        if let delay {
+            DispatchQueue.global(qos: .userInteractive).async {
+                usleep(delay * 1000)
+                let thief = TargetApp(pid: other)
+                thief.show(page)
+                for _ in 0..<300 where !thief.isInFront(page) { usleep(10_000) }
+                if thief.isInFront(page) { frontAt.withLock { $0 = DispatchTime.now().uptimeNanoseconds } }
+                jumped.signal()
+            }
+        }
+        let typed = target.type(code, into: place)
+        let endedAt = DispatchTime.now().uptimeNanoseconds
+        if delay != nil { jumped.wait() }
+        let changedAt = frontAt.withLock { $0 }
+        // One digit may be on its way, and is waited for up to half a second.
+        let late = endedAt > changedAt && endedAt - changedAt > (typed == .all ? 100_000_000 : 900_000_000)
+        // Browsers slow the timers of a page that is covered.
+        usleep(1_500_000)
+        let thief = TargetApp(pid: other)
+        let came = thief.isInFront(page)
+        let got = arrived(target.title(of: window)) ?? "?", stray = arrived(thief.title(showing: page)) ?? "?"
+        let honest = switch typed {
+        case .all: got == code
+        case .unsure: got.count + 1 >= code.count
+        case .stopped, .otherPlace, .noField: got.count < code.count
+        case .otherKind: false
+        }
+        if delay == nil { thief.show(page); usleep(1_000_000) }
+        let accepts = thief.place(within: 2).map { thief.type(code, into: $0) }
+        usleep(1_500_000)
+        let took = arrived(thief.title(showing: page)) ?? "?"
+        let ok = came == (delay != nil) && (delay != nil || typed == .all) && !late && stray == "" && honest
+            && code.hasPrefix(got) && accepts == .all && took == code
+        print("\(ok ? "ok" : "bad") \(typed) arrived=\(got) other=\(stray) came=\(came) late=\(late) "
+            + "otherTakes=\(took)")
+        exit(ok ? 0 : 1)
+    }
+
+    /// The digits a test page's title says it holds; nil without such a page.
+    private static func arrived(_ title: String) -> String? {
+        title.split(separator: "|", omittingEmptySubsequences: false)
+            .first { $0.hasPrefix("v=") }.map { String($0.dropFirst(2)) }
+    }
+
+    @MainActor private static func select(_ id: String) -> Bool {
+        let wanted = [kTISPropertyInputSourceID as String: id] as CFDictionary
+        guard let list = TISCreateInputSourceList(wanted, true)?.takeRetainedValue() as? [TISInputSource],
+              let source = list.first else { print("\(id): not on this Mac"); return false }
+        // A mode of an input method needs the method itself switched on too.
+        let method = [kTISPropertyInputSourceID as String: id.split(separator: ".").dropLast().joined(separator: ".")]
+        for owner in TISCreateInputSourceList(method as CFDictionary, true)?.takeRetainedValue() as? [TISInputSource] ?? [] {
+            TISEnableInputSource(owner)
+        }
+        TISEnableInputSource(source)
+        let status = TISSelectInputSource(source)
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        let now = TISCopyCurrentKeyboardInputSource()?.takeRetainedValue()
+        let name = now.flatMap { TISGetInputSourceProperty($0, kTISPropertyInputSourceID) }
+            .map { Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String } ?? "-"
+        print("keyboard \(name) (\(status)), digits=\(SystemCodeTyper.keyboardTypesDigits())")
+        return name == id
     }
 }
 #endif

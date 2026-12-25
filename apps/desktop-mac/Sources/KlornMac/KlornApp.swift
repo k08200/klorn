@@ -19,7 +19,7 @@ enum Entry {
         }
         #if DEBUG
         if let i = CommandLine.arguments.firstIndex(of: "--enter-live-check") {
-            EnterLiveCheck.run(Array(CommandLine.arguments.dropFirst(i + 1)))
+            MainActor.assumeIsolated { EnterLiveCheck.run(Array(CommandLine.arguments.dropFirst(i + 1))) }
         }
         #endif
         // Design tooling: render the real surfaces to PNG and exit. Screen
