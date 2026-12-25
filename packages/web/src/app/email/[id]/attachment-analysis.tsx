@@ -175,12 +175,12 @@ export function AttachmentAnalysis({
 
   return (
     <section className="mt-5 rounded-card border border-line bg-surface-raised p-4">
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="text-role-caption font-semibold uppercase tracking-wider text-ink-dim">
           {t("emailDetail.attachment.title")}
         </h2>
-        <div className="flex items-center gap-2">
-          <span className="text-role-caption text-ink-dim">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="whitespace-nowrap text-role-caption text-ink-dim">
             {t("emailDetail.attachment.fileCount", { count: String(attachments.length) })}
           </span>
           <button
@@ -235,7 +235,7 @@ export function AttachmentAnalysis({
                 {attachmentStatusLabel(t, attachment.analysisStatus)}
               </span>
               {attachmentNeedsManualReview(t, attachment) && (
-                <span className="rounded border border-rose-400/25 bg-rose-400/10 px-1.5 py-0.5 text-role-caption text-rose-200">
+                <span className="rounded border border-state-warn-line bg-state-warn-bg px-1.5 py-0.5 text-role-caption text-state-warn-ink">
                   {t("emailDetail.attachment.sourceReview")}
                 </span>
               )}
@@ -290,7 +290,7 @@ export function AttachmentAnalysis({
               </p>
             )}
             {attachmentNeedsManualReview(t, attachment) && (
-              <p className="mt-2 text-role-caption leading-relaxed text-rose-200/80">
+              <p className="mt-2 text-role-caption leading-relaxed text-ink-2">
                 {attachmentManualReviewReason(t, attachment)}
               </p>
             )}
@@ -301,7 +301,9 @@ export function AttachmentAnalysis({
                     key={`${attachment.id}-${index}`}
                     className="flex gap-1.5 text-role-caption text-ink-mid"
                   >
-                    <span className="text-slate-300">•</span>
+                    <span aria-hidden="true" className="text-ink-3">
+                      •
+                    </span>
                     <span>{point}</span>
                   </li>
                 ))}
@@ -547,7 +549,7 @@ function AttachmentCorrectionForm({
                 onClick={() =>
                   setFields((prev) => prev.filter((_, itemIndex) => itemIndex !== index))
                 }
-                className="rounded border border-line px-2 py-1.5 text-role-caption text-ink-dim transition hover:border-rose-400/30 hover:text-rose-200 focus-ring"
+                className="rounded border border-line px-2 py-1.5 text-role-caption text-ink-dim transition hover:border-state-danger-line hover:text-state-danger-ink focus-ring"
               >
                 {t("common.delete")}
               </button>
@@ -555,7 +557,7 @@ function AttachmentCorrectionForm({
           ))}
         </div>
       </div>
-      {error && <p className="mt-1 text-role-caption text-rose-300">{error}</p>}
+      {error && <p className="mt-1 text-role-caption text-state-danger-ink">{error}</p>}
       <div className="mt-2 flex justify-end">
         <button
           type="button"
