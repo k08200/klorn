@@ -43,6 +43,13 @@ async function openCompose(page: Page) {
   await expect(card(page)).toBeVisible();
 }
 
+/** The older dialog asks once more before it sends. */
+const confirmSend = (page: Page) =>
+  page
+    .getByRole("dialog", { name: "Send this email?" })
+    .getByRole("button", { name: "Send", exact: true })
+    .click();
+
 async function write(page: Page, body: string) {
   await field(page, "Recipient").fill("dana@example.com");
   await field(page, "Subject").fill("Renewal");
@@ -82,7 +89,9 @@ for (const [name, mailV3] of [
 
     test("a refusal to wait keeps the mail with its file, and it can be sent again", async ({
       page,
+      consoleGuard,
     }) => {
+      consoleGuard.allow(/503/);
       let tries = 0;
       await openMail(page, mailV3, (call) => {
         if (call.path !== "/api/email/compose") return undefined;
@@ -97,13 +106,13 @@ for (const [name, mailV3] of [
         .locator('input[type="file"]')
         .setInputFiles({ name: "terms.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
       await button(page, "Send").click();
-      if (!mailV3) await page.getByRole("button", { name: "Approve & send" }).click();
+      if (!mailV3) await confirmSend(page);
       await expect(card(page).getByText("Your mail is still here")).toBeVisible();
       await expect(field(page, "Message")).toHaveValue("With a file");
       await expect(button(page, "Remove terms.txt")).toBeVisible();
       await shot(page, `files-busy-${mailV3 ? "card" : "dialog"}`);
       await button(page, "Send").click();
-      if (!mailV3) await page.getByRole("button", { name: "Approve & send" }).click();
+      if (!mailV3) await confirmSend(page);
       await expect(card(page)).toBeHidden();
       expect(tries).toBe(2);
     });

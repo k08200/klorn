@@ -4,6 +4,7 @@ import {
   LARGE_MAIL_BYTES,
   type Release,
   SHARED_ROOM_BYTES,
+  SMALL_MAILS_AT_ONCE,
   TURN_LIMIT_MS,
   takeAttachmentTurn,
 } from "../mail/attachment-turn.js";
@@ -72,6 +73,15 @@ describe("takeAttachmentTurn", () => {
     await ask(20 * MB);
     expect((await ask(2000)).state).toBe("started");
     expect((await ask(0)).state).toBe("started");
+  });
+
+  it("holds back the small ones only when there are very many", async () => {
+    const turns = [];
+    for (let i = 0; i <= SMALL_MAILS_AT_ONCE; i += 1) turns.push(await ask(2000));
+    expect(turns.filter((t) => t.state === "started")).toHaveLength(SMALL_MAILS_AT_ONCE);
+    turns[0].end();
+    await settle();
+    expect(turns.at(-1)?.state).toBe("started");
   });
 
   it("refuses the one that waited too long and lets those behind it go on", async () => {

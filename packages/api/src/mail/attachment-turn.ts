@@ -13,8 +13,10 @@ export const MAX_MAIL_FILES_BYTES = 20 * MB;
 export const LARGE_MAIL_BYTES = 5 * MB;
 /** What smaller ones may add up to at the same moment. */
 export const SHARED_ROOM_BYTES = 10 * MB;
-/** A mail this small needs no turn. */
-export const FREE_MAIL_BYTES = MB / 4;
+/** A mail this small never waits behind files. */
+export const SMALL_MAIL_BYTES = MB / 4;
+/** How many small ones may be handled at the same moment. */
+export const SMALL_MAILS_AT_ONCE = 40;
 /** How long a request waits for its turn before it is told to try again. */
 export const TURN_WAIT_MS = 20_000;
 /** How long the client may take to send its files once it has its turn. */
@@ -29,33 +31,45 @@ interface Waiter {
   start: () => void;
 }
 
-const waiting: Waiter[] = [];
-let inUse = 0;
-
-/** What a mail takes of the room; an unknown size counts as large. */
-function costOf(bytes: number | null): number {
-  if (bytes === null || !(bytes <= LARGE_MAIL_BYTES)) return SHARED_ROOM_BYTES;
-  return bytes <= FREE_MAIL_BYTES ? 0 : bytes;
+interface Room {
+  readonly capacity: number;
+  inUse: number;
+  readonly waiting: Waiter[];
 }
 
-function startNext(): void {
-  while (waiting.length > 0 && inUse + waiting[0].cost <= SHARED_ROOM_BYTES) {
+const room = (capacity: number): Room => ({ capacity, inUse: 0, waiting: [] });
+/** Counted in bytes. */
+const files = room(SHARED_ROOM_BYTES);
+/** Counted in mails: they never wait behind files, only behind each other. */
+const small = room(SMALL_MAILS_AT_ONCE);
+
+/** Where a mail goes and what it takes there; an unknown size counts as large. */
+function placeOf(bytes: number | null): { place: Room; cost: number } {
+  if (bytes === null || !(bytes <= LARGE_MAIL_BYTES)) {
+    return { place: files, cost: SHARED_ROOM_BYTES };
+  }
+  return bytes <= SMALL_MAIL_BYTES ? { place: small, cost: 1 } : { place: files, cost: bytes };
+}
+
+function startNext(place: Room): void {
+  const { waiting, capacity } = place;
+  while (waiting.length > 0 && place.inUse + waiting[0].cost <= capacity) {
     waiting.shift()?.start();
   }
 }
 
-function occupy(cost: number, limitMs: number): Release {
-  inUse += cost;
+function occupy(place: Room, cost: number, limitMs: number): Release {
+  place.inUse += cost;
   let held = true;
   const release = () => {
     if (!held) return;
     held = false;
     clearTimeout(limit);
-    inUse -= cost;
-    startNext();
+    place.inUse -= cost;
+    startNext(place);
   };
   const limit = setTimeout(() => {
-    console.warn("[MAIL] a mail with attachments kept its turn too long; the next one goes on");
+    console.warn("[MAIL] a mail kept its turn too long; the next one goes on");
     release();
   }, limitMs);
   limit.unref?.();
@@ -67,10 +81,10 @@ export function takeAttachmentTurn(
   bytes: number | null,
   { waitMs, limitMs = TURN_LIMIT_MS }: { waitMs?: number; limitMs?: number } = {},
 ): Promise<Release | null> {
-  const cost = costOf(bytes);
-  if (cost === 0) return Promise.resolve(() => {});
-  if (waiting.length === 0 && inUse + cost <= SHARED_ROOM_BYTES) {
-    return Promise.resolve(occupy(cost, limitMs));
+  const { place, cost } = placeOf(bytes);
+  const { waiting } = place;
+  if (waiting.length === 0 && place.inUse + cost <= place.capacity) {
+    return Promise.resolve(occupy(place, cost, limitMs));
   }
   return new Promise((resolve) => {
     let timer: NodeJS.Timeout | undefined;
@@ -78,7 +92,7 @@ export function takeAttachmentTurn(
       cost,
       start: () => {
         clearTimeout(timer);
-        resolve(occupy(cost, limitMs));
+        resolve(occupy(place, cost, limitMs));
       },
     };
     waiting.push(waiter);
@@ -87,7 +101,7 @@ export function takeAttachmentTurn(
       waiting.splice(waiting.indexOf(waiter), 1);
       resolve(null);
       // It may have been the one the rest were waiting behind.
-      startNext();
+      startNext(place);
     }, waitMs);
   });
 }
