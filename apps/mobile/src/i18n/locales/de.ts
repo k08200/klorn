@@ -366,6 +366,12 @@ export const de: Messages = {
   "mail.forward.notePlaceholder": "Notiz hinzufügen (optional)",
   "mail.forward.original": "Weitergeleitet wird",
   "mail.forward.attachmentsLeft": "{count} Anhang/Anhänge werden nicht mitgesendet",
+  "mail.forward.text": "Die ursprüngliche Mail, die mitgeht",
+  "mail.forward.plain":
+    "Das Original geht genau als der Text unten raus, ohne Formatierung und eingebettete Bilder.",
+  "mail.forward.partial": "Nur der Anfang, den Klorn gespeichert hat, geht mit.",
+  "mail.forward.file":
+    "Ein Anhang konnte nicht gelesen werden, es wurde nichts gesendet. Lass ihn weg oder versuch es noch einmal.",
   "mail.forward.changed":
     "Der weiterzuleitende Inhalt hat sich nach deiner Bestätigung geändert, daher wurde nichts gesendet. Bitte prüfe ihn erneut.",
   "mail.compose.cc": "Cc",
@@ -454,6 +460,20 @@ export const de: Messages = {
     "Das Absenderkonto ist nicht verbunden. Es wurde nichts gesendet – verbinde es unter Konten neu.",
   "reader.send.accountGone":
     "Dieses Konto ist nicht mehr verbunden. Es wurde nichts verschickt – wähle ein anderes Konto.",
+  "reader.held.title": "Wird gleich gesendet",
+  "reader.held.countdown": "Wird in {count} s gesendet",
+  "reader.held.spoken": "Noch nicht gesendet. Du kannst es noch zurücknehmen.",
+  "reader.held.subtitle":
+    "Bis dahin kannst du es zurücknehmen. Die Mail geht auch raus, wenn du das hier schließt.",
+  "reader.held.undo": "Senden zurücknehmen",
+  "reader.held.cancelling": "Wird zurückgenommen…",
+  "reader.held.close": "Schließen",
+  "reader.held.cancelled": "Nicht gesendet. Dein Text ist noch da.",
+  "reader.held.tooLate":
+    "Die Mail war schon unterwegs und lässt sich nicht zurücknehmen. Das Ergebnis wird geprüft.",
+  "reader.held.cancelFailed": "Zurücknehmen hat nicht geklappt. Versuch es noch einmal.",
+  "reader.held.failed": "Nicht gesendet: {subject}",
+  "reader.held.open": "Öffnen",
   "reader.receipt.title": "Gesendet",
   "reader.receipt.sent": "Gesendet um {time}",
   "reader.receipt.label": "Beleg",
