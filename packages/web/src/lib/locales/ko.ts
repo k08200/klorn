@@ -933,6 +933,7 @@ const ko: Record<string, string> = {
   "settings.rules.deleteConfirm.message": "{pin} 핀을 삭제할까요?",
   "settings.rules.deleted": "규칙을 삭제했습니다.",
   "settings.rules.deleteFailed": "규칙을 삭제하지 못했습니다.",
+  "settings.rules.blockedPin": "아래에서 차단함",
   "settings.integration.google.desc": "Gmail과 캘린더 신호를 읽어 미팅 준비에 연결합니다.",
   "settings.integration.notion.desc": "페이지 검색, 문서 초안, 데이터베이스 액세스를 준비합니다.",
   "settings.chip.comingSoon": "준비 중",
@@ -2402,6 +2403,7 @@ const ko: Record<string, string> = {
   "mailV2.reader.replied.one": "1번 답장함",
   "mailV2.reader.replied.many": "{count}번 답장함",
   "mailV2.reader.starred": "별표",
+  "mailV2.reader.inSpam": "스팸함에 있음",
   "mailV2.reader.whyLane": "이 레인인 이유:",
   "mailV2.reader.why": "이유: {reason}",
   "mailV2.reader.draftWithKlorn": "Klorn으로 초안 작성",
@@ -3183,6 +3185,10 @@ const ko: Record<string, string> = {
   "compose.discard.confirm": "삭제",
   "compose.discard.keep": "계속 쓰기",
   "compose.error.sendFailed": "보내지 못했습니다 ({status}).",
+  "compose.error.filesBusy":
+    "지금 첨부 파일이 있는 다른 메일을 보내는 중입니다. 아직 보내지 않았습니다. 쓰던 메일은 그대로 있으니 1분 뒤에 다시 보내세요.",
+  "compose.error.filesSlow":
+    "파일을 올리는 데 너무 오래 걸렸습니다. 아직 보내지 않았습니다. 쓰던 메일은 그대로 있으니 다시 보내세요.",
   "compose.error.network": "서버에 연결하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
   "notif.toast.approveFailed": "이 작업을 승인하지 못했습니다. 잠시 후 다시 시도하세요.",
   "notif.toast.rejectFailed": "이 작업을 거절하지 못했습니다. 잠시 후 다시 시도하세요.",
@@ -4196,6 +4202,7 @@ const ko: Record<string, string> = {
   "senderBlock.unblock.title": "{target} 차단을 해제할까요?",
   "senderBlock.unblock.desc": "이 발신자의 새 메일은 다시 평소처럼 분류됩니다.",
   "senderBlock.unblock.restore": "이 차단으로 옮긴 메일도 되돌리기",
+  "senderBlock.unblock.restoreCount": "이 차단으로 옮긴 메일 {count}통도 되돌리기",
   "senderBlock.unblock.restore.desc": "최근 30일 동안 옮긴 메일이 받은편지함으로 돌아갑니다.",
   "senderBlock.unblocked": "{target} 차단을 해제했습니다.",
   "senderBlock.unblocked.restoring":
@@ -4209,6 +4216,13 @@ const ko: Record<string, string> = {
   "senderBlock.sheet.domain.unavailable": "도메인 전체",
   "senderBlock.sheet.replacesPin": "차단하면 이 발신자나 도메인에 둔 핀이 차단 핀으로 바뀝니다.",
   "senderBlock.sheet.where": "메일을 옮길 곳",
+  "senderBlock.sheet.newMail.spam": "앞으로 오는 새 메일은 자동으로 스팸함으로 갑니다.",
+  "senderBlock.sheet.newMail.trash": "앞으로 오는 새 메일은 자동으로 휴지통으로 갑니다.",
+  "senderBlock.sheet.newMail.archive": "앞으로 오는 새 메일은 자동으로 보관됩니다.",
+  "senderBlock.sheet.warn.customer":
+    "고객일 수 있는 발신자입니다. 견적 요청과 답장도 함께 옮겨집니다.",
+  "senderBlock.sheet.warn.shared":
+    "여러 종류의 메일이 함께 오는 주소입니다. 로그인 코드, 영수증, 알림도 함께 옮겨집니다.",
   "senderBlock.sheet.apply": "이미 받은 메일도 옮기기",
   "senderBlock.sheet.existing": "현재 Klorn에 {count}통",
   "senderBlock.sheet.existing.newest": "현재 Klorn의 최신 {count}통 (더 오래된 메일은 다시 실행)",

@@ -324,7 +324,7 @@ export const ja: Messages = {
   "mail.attach.remove": "{name} を外す",
   "mail.attach.type": "この形式のファイルは送信できません。",
   "mail.attach.tooManyFiles": "添付できるファイルは {max} 個までです。",
-  "mail.attach.tooLarge": "添付ファイルは合計 25 MB までです。",
+  "mail.attach.tooLarge": "添付ファイルは合計 20 MB までです。",
   "mail.attach.readFailed": "ファイルを読み込めませんでした。もう一度選んでください。",
   "mail.attach.fromDrive": "Klorn ドライブ",
   "mail.attach.driveTitle": "Klorn ドライブから添付",
@@ -333,7 +333,7 @@ export const ja: Messages = {
   "mail.attach.driveFailed": "ファイルを読み込めませんでした。もう一度お試しください。",
   "mail.attach.driveType": "送信できない形式",
   "mail.attach.driveCount": "ファイル数の上限",
-  "mail.attach.driveSize": "合計 25 MB 超過",
+  "mail.attach.driveSize": "合計 20 MB 超過",
   "mail.attach.shareOff": "共有したファイルはまだ添付できないため、テキストだけを移しました。",
   "mail.attach.changed":
     "確認後に送信内容が変わったため、送信しませんでした。もう一度確認してください。",

@@ -433,6 +433,20 @@ describe("selectDueSoon — what Today lists and the bundle names", () => {
     expect(items[0].emailId).toBe("mail-today");
   });
 
+  it("a mail that says 'right now' is due today, ahead of the rest, not overdue", () => {
+    const rows = [
+      row({ id: "missed", dueAt: at(-1), evidenceText: null }),
+      row({ id: "later", dueAt: at(3) }),
+      row({ id: "now", dueAt: at(-0.1), evidenceText: "I'm downstairs right now" }),
+    ];
+    const items = selectDueSoon(rows, NOW, SEOUL, { includeSuggested: true });
+    expect(items.map((i) => [i.id, i.dueBucket])).toEqual([
+      ["now", "today"],
+      ["later", expect.any(String)],
+      ["missed", "overdue"],
+    ]);
+  });
+
   it("says whether a row's words give its hour", () => {
     const known = (over: Partial<DueSoonRow>) =>
       selectDueSoon([row({ id: "x", dueAt: at(5), dedupKey: "ask:x", ...over })], NOW, SEOUL, {

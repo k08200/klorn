@@ -24,7 +24,7 @@ import type { InboxesResponse } from "@klorn/contract";
 import { useQuery } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api";
-import { isEntitlementRefusal } from "../../lib/entitlement";
+import { apiErrorField, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { isPlainEscape } from "../../lib/modal-stack";
 import { queryKeys } from "../../lib/query-keys";
@@ -44,6 +44,7 @@ import {
   markComposeDraftSending,
   openComposeDraft,
 } from "./compose-draft-store";
+import { fileRefusalKey, MAX_MAIL_FILES, MAX_MAIL_FILES_BYTES } from "./compose-limits";
 import { FromPicker } from "./from-picker";
 import { holdSend } from "./held-send-store";
 import {
@@ -54,8 +55,6 @@ import {
   LAST_FROM_STORAGE_KEY,
 } from "./mail-v3-model";
 
-const MAX_ATTACHMENTS = 10;
-const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const INBOXES_STALE_MS = 5 * 60 * 1000;
 
 interface ComposeV3Props {
@@ -145,8 +144,8 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   }, []);
 
   const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
-  const tooMany = files.length > MAX_ATTACHMENTS;
-  const overSize = totalBytes > MAX_TOTAL_BYTES;
+  const tooMany = files.length > MAX_MAIL_FILES;
+  const overSize = totalBytes > MAX_MAIL_FILES_BYTES;
   const fromUsable = options.length === 0 || options.some((o) => o.value === from && !o.disabled);
   const canSend =
     to.trim() !== "" &&
@@ -225,8 +224,10 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
         if (!mounted.current) toast(t("compose.toast.kept"), "info");
         return;
       }
-      captureClientError(err, { scope: "email.v3.compose" });
-      const message = serverErrorMessage(err, t("compose.error.network"));
+      const refusal = fileRefusalKey(apiErrorField(err, "code"));
+      // Waiting for a turn is no fault: no Sentry event.
+      if (!refusal) captureClientError(err, { scope: "email.v3.compose" });
+      const message = refusal ? t(refusal) : serverErrorMessage(err, t("compose.error.network"));
       setError(message);
       if (!mounted.current) toast(message, "error");
     }
@@ -242,7 +243,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
       for (const file of incoming) {
         if (!merged.some((m) => m.name === file.name && m.size === file.size)) merged.push(file);
       }
-      return merged.slice(0, MAX_ATTACHMENTS + 1);
+      return merged.slice(0, MAX_MAIL_FILES + 1);
     });
   };
 
@@ -356,14 +357,14 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
           )}
           {tooMany && (
             <p className="m-0 text-role-caption text-state-danger-ink">
-              {t("compose.tooMany", { count: String(MAX_ATTACHMENTS) })}
+              {t("compose.tooMany", { count: String(MAX_MAIL_FILES) })}
             </p>
           )}
           {overSize && (
             <p className="m-0 text-role-caption text-state-danger-ink">
               {t("compose.overSize", {
                 size: formatBytes(totalBytes),
-                limit: formatBytes(MAX_TOTAL_BYTES),
+                limit: formatBytes(MAX_MAIL_FILES_BYTES),
               })}
             </p>
           )}

@@ -269,7 +269,7 @@ function EmailDetailView() {
   const [unsubscribeTarget, setUnsubscribeTarget] = useState<SenderRef | null>(null);
   // PR4: More → "Block sender…" confirms in its own sheet (user.senderBlock, v2 reader only).
   const [blockEmailId, setBlockEmailId] = useState<string | null>(null);
-  const reader = useReaderContext(id, mailV2);
+  const reader = useReaderContext(id, mailV2, mailV3);
   const doneFeedback = useDoneFeedback();
   const [email, setEmail] = useState<EmailDetail | null>(null);
   const [nextEmail, setNextEmail] = useState<NextEmailSummary | null>(null);
@@ -662,6 +662,7 @@ function EmailDetailView() {
       const params = new URLSearchParams();
       if (undoAction) appendUndoParams(params, undoAction, email);
       const target = reader.context?.olderId ?? reader.context?.newerId ?? null;
+      refreshList();
       leave(readerLeaveHref(target, params));
       return;
     }
@@ -751,6 +752,8 @@ function EmailDetailView() {
       });
     }
     const target = reader.context?.olderId ?? reader.context?.newerId ?? null;
+    // The list stays on screen beside the reader: its row and counts go now.
+    refreshList();
     leave(readerLeaveHref(target, params));
   };
   const undoHandedBatch = async (handoff: BatchHandoff) => {

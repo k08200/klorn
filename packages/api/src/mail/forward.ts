@@ -32,6 +32,7 @@ import { recordContactEngagement } from "../learning/contact-engagement.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { openAttachmentSource } from "./attachment-bytes.js";
 import { normalizeAttachmentMime, safeAttachmentFilename } from "./attachment-digest.js";
+import { MAX_MAIL_FILES_BYTES } from "./attachment-turn.js";
 import { coercePlainBody, htmlToPlainText } from "./email-text.js";
 import { mailActionsFor } from "./providers/dispatch.js";
 import { SendOutcomeUnknownError } from "./providers/send-outcome-unknown.js";
@@ -119,8 +120,8 @@ export function forwardPayloadHash(payload: ForwardPayload): string {
 
 /** Most files one forward carries (POST /compose's cap). */
 export const MAX_FORWARD_ATTACHMENTS = 10;
-/** Raw-byte total, under Gmail's 25 MB message ceiling as /compose enforces it. */
-export const MAX_FORWARD_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+/** Raw-byte total, the same as a new mail's. */
+export const MAX_FORWARD_ATTACHMENT_BYTES = MAX_MAIL_FILES_BYTES;
 
 export type ForwardAttachments =
   | { ok: true; attachments: MailAttachment[] }
