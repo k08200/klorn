@@ -404,3 +404,15 @@
 .blocked__error {
   color: var(--state-danger-ink);
 }
+
+/* ── Profile and data ───────────────────────────────────────────────────── */
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.profile-form > p {
+  margin: 0;
+}
