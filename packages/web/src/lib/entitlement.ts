@@ -62,6 +62,14 @@ export function isAlreadySubscribedRefusal(err: unknown): boolean {
   return parsed?.status === 409 && bodyField(parsed.body, "code") === "ALREADY_SUBSCRIBED";
 }
 
+/**
+ * An approved send whose outcome nobody knows (502 SEND_OUTCOME_UNKNOWN, api
+ * routes/chat-pending-actions.ts): say "check Sent", never "failed, try again".
+ */
+export function isSendOutcomeUnknown(err: unknown): boolean {
+  return bodyField(parseApiError(err)?.body, "code") === "SEND_OUTCOME_UNKNOWN";
+}
+
 /** BYOK save refusal: the coded one, or the uncoded one an older API sends. */
 export function isByokEntitlementRefusal(err: unknown): boolean {
   if (isEntitlementRefusal(err)) return true;

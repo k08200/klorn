@@ -161,6 +161,7 @@ export function decideLiveLane(input: LiveDecisionInput): LiveDecision {
     relationship,
     spam: flag(signals?.spam) ?? hasSpamLabel(input.email.labels),
     automatedSender: flag(signals?.automatedSender) ?? isAutomatedSender(input.email.from || ""),
+    asksSomeoneElse: flag(signals?.asksSomeoneElse) ?? false,
     senderAuthenticated,
     decidedAt: input.decidedAt,
     version: input.policyVersion,

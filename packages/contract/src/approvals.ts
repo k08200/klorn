@@ -12,8 +12,8 @@ export type ApprovalOutcome =
   | "DONE"
   /**
    * The last attempt did not succeed. For a mail this does NOT prove that
-   * nothing went out (an earlier attempt's answer may have been lost): tell the
-   * user to check Sent before sending again.
+   * nothing went out (on older rows an earlier attempt's answer may have been
+   * lost): tell the user to check Sent before sending again.
    */
   | "FAILED"
   /** A send whose answer was lost: it may have gone out. */
@@ -56,7 +56,7 @@ export type ApproveErrorCode =
   | "DRAFT_CHANGED"
   /** 400 / 409: decided before, perhaps by an approval whose answer was lost. */
   | "ACTION_ALREADY_DECIDED"
-  /** 500: the send may have gone out. */
+  /** 502: the answer to the send was lost; it may have gone out. */
   | "SEND_OUTCOME_UNKNOWN"
   /** 500: the attempt failed; see `FAILED` above for what that proves. */
   | "ACTION_FAILED"

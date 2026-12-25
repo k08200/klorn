@@ -5,9 +5,10 @@ import {
   draftVersion,
   EDITED_SENT_RESULT,
   expiredResult,
+  LEGACY_SEND_OUTCOME_UNKNOWN_RESULT,
 } from "../agentcore/approval-outcome.js";
 import { SUPERSEDED_RESULT } from "../agentcore/superseded-proposal.js";
-import { SEND_OUTCOME_UNKNOWN_TEXT } from "../agentcore/tool-failure.js";
+import { SEND_OUTCOME_UNKNOWN_MESSAGE } from "../mail/providers/send-outcome-unknown.js";
 
 describe("approvalOutcome", () => {
   it.each([
@@ -17,7 +18,8 @@ describe("approvalOutcome", () => {
     ["EXECUTED", "Event created", "DONE"],
     ["EXECUTED", '{"error":"Gmail not connected","needsReconnect":true}', "FAILED"],
     ["EXECUTED", '{"unsupported":true}', "FAILED"],
-    ["FAILED", SEND_OUTCOME_UNKNOWN_TEXT, "UNKNOWN"],
+    ["FAILED", SEND_OUTCOME_UNKNOWN_MESSAGE, "UNKNOWN"],
+    ["FAILED", LEGACY_SEND_OUTCOME_UNKNOWN_RESULT, "UNKNOWN"],
     ["FAILED", "Tool failed: internal error", "FAILED"],
     ["REJECTED", "User rejected without reason", "REJECTED"],
     ["REJECTED", `Rejected: ${EDITED_SENT_RESULT}`, "REJECTED"],

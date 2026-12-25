@@ -25,7 +25,6 @@ import {
 import { chatDraftEditOpenTo } from "../agentcore/chat-flags.js";
 import { validateSendProposal } from "../agentcore/chat-mail-send.js";
 import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js";
-import { SEND_OUTCOME_UNKNOWN_TEXT } from "../agentcore/tool-failure.js";
 import { isUndoProposal } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
@@ -563,10 +562,10 @@ export async function chatRoutes(app: FastifyInstance) {
         return { success: true, result: outcome.result, autoAllowed: !!autoAllow };
       }
       if (outcome.kind === "dead") {
-        const unknown = outcome.error === SEND_OUTCOME_UNKNOWN_TEXT;
+        // 502 for a send whose answer was lost: it may be out. 500: it failed.
         return reply
-          .code(500)
-          .send(approveError(outcome.error, unknown ? "SEND_OUTCOME_UNKNOWN" : "ACTION_FAILED"));
+          .code(outcome.code ? 502 : 500)
+          .send(approveError(outcome.error, outcome.code ?? "ACTION_FAILED"));
       }
       // retry | lost — execution is durably queued; the worker will finish it.
       return { success: true, queued: true, autoAllowed: !!autoAllow };

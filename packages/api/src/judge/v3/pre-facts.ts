@@ -69,6 +69,11 @@ export interface PreFactSignals {
   otherRecipients: number | null;
   /** DMARC pass for the From domain; null when no verdict exists. */
   senderAuthenticated: boolean | null;
+  /**
+   * Not a header signal: policy v3.3's question (due-refine.ts) found that a mail
+   * the user is only copied on asks someone else by name. Absent otherwise.
+   */
+  asksSomeoneElse?: true;
 }
 
 export interface PreFacts {

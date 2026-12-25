@@ -8,16 +8,23 @@
  * so no client has to match English text and old rows get a code too.
  *
  * FAILED means the last attempt did not succeed. For a mail it does not prove
- * that nothing went out: an attempt whose answer was lost and was then retried
- * can end here too. What each code promises: packages/contract/src/approvals.ts.
+ * that nothing went out: before a send was at-most-once (action-outbox.ts), an
+ * attempt whose answer was lost was retried and could end here too. What each code promises: packages/contract/src/approvals.ts.
  */
 import { createHash } from "node:crypto";
 import type { ApprovalOutcome } from "@klorn/contract";
+import { SEND_OUTCOME_UNKNOWN_MESSAGE } from "../mail/providers/send-outcome-unknown.js";
 import { SUPERSEDED_RESULT } from "./superseded-proposal.js";
-import { SEND_OUTCOME_UNKNOWN_TEXT } from "./tool-failure.js";
 
 /** `PendingAction.result` when the user sent their own edit of the draft. */
 export const EDITED_SENT_RESULT = "Edited and sent by the user";
+/** What older rows stored for a send whose answer was lost. Read only, never written. */
+export const LEGACY_SEND_OUTCOME_UNKNOWN_RESULT =
+  "Tool failed: the message may already have been sent; check Sent Items before retrying.";
+const UNKNOWN_RESULTS: ReadonlySet<string | null> = new Set([
+  SEND_OUTCOME_UNKNOWN_MESSAGE,
+  LEGACY_SEND_OUTCOME_UNKNOWN_RESULT,
+]);
 /** `PendingAction.result` when a held send was cancelled before it left. */
 export const CANCELLED_RESULT = "Cancelled before sending";
 const EXPIRED_PREFIX = "Auto-expired after ";
@@ -49,7 +56,7 @@ export function approvalOutcome(row: { status: string; result: string | null }):
       if (result === CANCELLED_RESULT) return "CANCELLED";
       return result?.startsWith(EXPIRED_PREFIX) ? "EXPIRED" : "REJECTED";
     default:
-      return result === SEND_OUTCOME_UNKNOWN_TEXT ? "UNKNOWN" : "FAILED";
+      return UNKNOWN_RESULTS.has(result) ? "UNKNOWN" : "FAILED";
   }
 }
 

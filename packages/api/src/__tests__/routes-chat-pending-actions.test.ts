@@ -464,8 +464,11 @@ describe("POST /api/chat/pending-actions/:actionId/approve — execution idempot
       payload: {},
     });
 
-    expect(res.statusCode).toBe(500);
-    expect(res.json().code).toBe("SEND_OUTCOME_UNKNOWN");
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toEqual({
+      error: "The message may already have been sent. Check Sent Items before retrying.",
+      code: "SEND_OUTCOME_UNKNOWN",
+    });
     expect(approvalOutcome(row)).toBe("UNKNOWN");
     expect(executeToolCallSpy).toHaveBeenCalledTimes(1);
     await app.close();
