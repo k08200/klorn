@@ -109,7 +109,7 @@ function readSite(dir) {
   for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !/\.(html|js|txt)$/.test(entry.name)) continue;
     const path = join(entry.parentPath ?? entry.path, entry.name);
-    files[relative(dir, path)] = readFileSync(path, "utf8");
+    files[relative(dir, path).replaceAll("\\", "/")] = readFileSync(path, "utf8");
   }
   return files;
 }

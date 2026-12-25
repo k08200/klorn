@@ -98,7 +98,7 @@ export default function WindowsUpdateLine() {
       data-testid="windows-update-line"
       className="relative z-10 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-hairline bg-surface-panel px-4 py-1.5"
     >
-      <p className="min-w-60 flex-1 text-role-meta text-ink-mid" role="status">
+      <p className="min-w-60 flex-1 text-role-meta text-ink-2" role="status">
         <span className="font-semibold text-ink">
           {t("windowsUpdate.ready", { version: offer.version })}
         </span>{" "}
