@@ -213,3 +213,17 @@ describe("the blind v3.5 development sets", () => {
     }
   });
 });
+
+describe("lane-bench-scam-zh-blind-2", () => {
+  it("parses, is held-out and has the composition it was ordered with", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { parseLaneBenchSet } = await import("../eval-v3/lane-bench.js");
+    const { items } = parseLaneBenchSet(
+      JSON.parse(readFileSync("eval/lane-bench-scam-zh-blind-2.json", "utf8")),
+    );
+    expect(items).toHaveLength(90);
+    expect(items.every((i) => i.split === "heldout" && i.id.startsWith("bc-"))).toBe(true);
+    expect(items.filter((i) => i.rule === "F1")).toHaveLength(30);
+    expect(items.filter((i) => i.gold === "PUSH")).toHaveLength(22);
+  });
+});
