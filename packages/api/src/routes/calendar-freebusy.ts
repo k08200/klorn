@@ -326,8 +326,10 @@ export async function calendarFreeBusyRoutes(app: FastifyInstance) {
         selfBusy(userId, range.start, range.end),
         peopleBusy(userId, emails, range.start, range.end),
       ]);
+      // A range that starts today covers hours already gone: offer none of them.
+      const searchStart = new Date(Math.max(range.start.getTime(), Date.now()));
       const slots = findWorkingHourSlots({
-        range,
+        range: { start: searchStart, end: range.end },
         durationMs: durationMin * MINUTE_MS,
         busy: [...self, ...people.flatMap((p) => p.busy ?? [])],
         timeZones,
