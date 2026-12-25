@@ -21,6 +21,8 @@ public static class Q {
   [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
   public struct R { public int l, t, r, b; }
   [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  // The notification on screen, or zero: Windows keeps the window, hidden, between two.
+  public static IntPtr Toast(){ IntPtr h=IntPtr.Zero; while((h=FindWindowEx(IntPtr.Zero,h,"Windows.UI.Core.CoreWindow",null))!=IntPtr.Zero){ int c; DwmGetWindowAttribute(h,14,out c,4); R r; GetWindowRect(h,out r); var t=new System.Text.StringBuilder(99); GetWindowText(h,t,99); if(c==0&&t.ToString()=="New notification"&&r.b-r.t>1) return h; } return IntPtr.Zero; }
   public static uint Owner(string c){ uint p=0; var h=FindWindowEx(IntPtr.Zero,IntPtr.Zero,c,null); if(h!=IntPtr.Zero) GetWindowThreadProcessId(h,out p); return p; }
   // Also the windows of Windows' own surfaces, which EnumWindows leaves out.
   public static string All(){ var o=""; IntPtr h=IntPtr.Zero; while((h=FindWindowEx(IntPtr.Zero,h,null,null))!=IntPtr.Zero){ if(!IsWindowVisible(h)) continue; int c; DwmGetWindowAttribute(h,14,out c,4); var n=new System.Text.StringBuilder(99); GetClassName(h,n,99); var t=new System.Text.StringBuilder(99); GetWindowText(h,t,99); R r; GetWindowRect(h,out r); if(r.r-r.l>1) o+="    ["+n+"] '"+t+"' "+r.l+","+r.t+" "+(r.r-r.l)+"x"+(r.b-r.t)+" cloaked "+c+"\n"; } return o; }
@@ -60,12 +62,12 @@ foreach ($round in 1..3) {
   foreach ($c in 'UserOOBEWindowClass', 'Shell_OOBEProxy') { $o = [Q]::Owner($c); if ($o) { $n = (Get-Process -Id $o).Name; "$c belongs to $n"; if ($n -ne 'explorer') { Stop-Process -Id $o -Force -ErrorAction Continue } } }
   Get-Process | Where-Object Name -match 'WWAHost|UserOOBE|CloudExp' | Stop-Process -Force -ErrorAction Continue; Start-Sleep 2
 }
-Try-All 'first setup closed'
-Stop-Service w32time -ErrorAction SilentlyContinue; Set-Date (Get-Date).AddHours(3) | Out-Null
-Start-Process explorer 'shell:AppsFolder\Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy!App'; Start-Sleep 5
-"host $(@(Get-Process ShellExperienceHost -ErrorAction SilentlyContinue).Count)"
-Try-All 'later, with the host'
-foreach ($k in @(0x5B, 0), @(0x4E, 0), @(0x4E, 2), @(0x5B, 2)) { [Q]::keybd_event($k[0], 0, $k[1], 0); Start-Sleep -Milliseconds 60 }
-Start-Sleep 4; "host after Win+N $(@(Get-Process ShellExperienceHost -ErrorAction SilentlyContinue).Count)"
-foreach ($k in @(0x1B, 0), @(0x1B, 2)) { [Q]::keybd_event($k[0], 0, $k[1], 0) }; Start-Sleep 2
-Try-All 'after the notification center was open'
+Start-Sleep 5; "oobe left: $([Q]::Owner('UserOOBEWindowClass'))"
+foreach ($c in 1..5) {
+  if ($c -eq 4) { "new shell"; Stop-Process -Name explorer -Force; Start-Sleep 10; if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 } }
+  $t0 = Get-Date; Send-Toast $c; $h = [IntPtr]::Zero
+  foreach ($i in 1..60) { $h = [Q]::Toast(); if ($h -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 100 }
+  "== toast $c : state $(State), $(if ($h -ne [IntPtr]::Zero) { "on screen after $([int]((Get-Date) - $t0).TotalMilliseconds) ms" } else { 'not on screen' })"
+  if ($h -ne [IntPtr]::Zero) { Start-Sleep 1; foreach ($e in $ae::FromHandle($h).FindAll('Descendants', $all)) { "  $($e.Current.ControlType.ProgrammaticName) '$($e.Current.Name)' $($e.Current.BoundingRectangle)" } }
+  Start-Sleep 9
+}
