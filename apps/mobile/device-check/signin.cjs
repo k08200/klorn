@@ -12,7 +12,6 @@ const wait = (t) => new Promise((r) => setTimeout(r, t));
   for (const u of ["https://api.klorn.ai/api/health", "https://api.klorn.ai/api/auth/providers", "https://klorn.ai/"]) console.log("RESULT fetch", u, JSON.stringify(await p.evaluate(async (x) => { const t = performance.now(); try { const r = await fetch(x); return [r.status, (await r.text()).slice(0, 160), Math.round(performance.now() - t)]; } catch (e) { return ["ERR", String(e), e?.code, Math.round(performance.now() - t)]; } }, u)));
   console.log("RESULT net", sh("ping -c 1 -W 3 api.klorn.ai; ip -6 route | head -3; getprop net.dns1; dumpsys connectivity | grep -m2 -iE 'VALIDATED'").slice(0, 900));
   console.log("LOGCAT", sh("logcat -d | grep -iE 'CapacitorHttp|SSL|UnknownHost|ConnectException|Timeout|Capacitor/Console' | tail -25").slice(0, 3500));
-  await p.reload(); await wait(8000);
   await shot("1-welcome"); console.log("RESULT welcome", JSON.stringify(await p.evaluate(() => document.body.innerText.slice(0, 500))));
   console.log("RESULT return address", sh("cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'ai.klorn.app://oauth-callback?code=x'").trim().replace(/\n/g, " "));
   await p.getByRole("button", { name: /Google/ }).click(); await wait(12000); await shot("2-google");

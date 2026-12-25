@@ -57,6 +57,14 @@ public class MainActivity extends BridgeActivity {
         getTheme().applyStyle(R.style.AppTheme_NoActionBar, true);
         super.onConfigurationChanged(newConfig);
         if (bridge != null) bridge.getWebView().dispatchConfigurationChanged(newConfig);
+        android.util.TypedValue v = new android.util.TypedValue();
+        boolean f = getTheme().resolveAttribute(android.R.attr.isLightTheme, v, true);
+        android.util.Log.i("KLORNDARK", "found " + f + " light " + v.data + " night " + (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK));
+        bridge.getWebView().postDelayed(() -> {
+            android.webkit.WebSettings w = bridge.getWebView().getSettings();
+            w.setMinimumLogicalFontSize(w.getMinimumLogicalFontSize() == 8 ? 7 : 8);
+            android.util.Log.i("KLORNDARK", "settings touched");
+        }, 5000);
     }
 
     /**
