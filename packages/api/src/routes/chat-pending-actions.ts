@@ -10,11 +10,18 @@
  */
 
 import { createHash } from "node:crypto";
+import type { ApprovalClientFields, ApproveErrorCode } from "@klorn/contract";
 import type { ActionStatus, Prisma } from "@prisma/client";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { claimAndRunOutboxRow, enqueueAction, type OutboxRow } from "../agentcore/action-outbox.js";
 import { resolveActionTarget } from "../agentcore/action-target.js";
 import { PRE_APPROVABLE_TOOLS } from "../agentcore/agent-logic.js";
+import {
+  approvalOutcome,
+  draftVersion,
+  EDITED_SENT_RESULT,
+  replyTargetOf,
+} from "../agentcore/approval-outcome.js";
 import { chatDraftEditOpenTo } from "../agentcore/chat-flags.js";
 import { validateSendProposal } from "../agentcore/chat-mail-send.js";
 import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js";
@@ -32,7 +39,6 @@ import {
 import { upsertAttentionForPendingAction } from "../judge/attention-mirror.js";
 import { noteReplyIfSent } from "../judge/user-outcome.js";
 import { recipientFromToolArgs, recordFeedback } from "../learning/feedback.js";
-import { SEND_OUTCOME_UNKNOWN_MESSAGE } from "../mail/providers/send-outcome-unknown.js";
 import { chatSendHoldUntil, scheduleHeldChatSend } from "../mail/send-queue.js";
 import { logDbFailure } from "../report-db-failure.js";
 
@@ -70,17 +76,6 @@ function mintReceiptForToolArgs(input: {
   // here is a no-op until those tools land. The doctrine list still locks
   // them, so adding them later requires only this case + the executor case.
   return null;
-}
-
-/**
- * A send whose outcome nobody knows is stored as FAILED (the enum has no other
- * end state) with that one sentence as its result; `outcome` lets a client show it
- * as "may have been sent" instead of "failed".
- */
-function outcomeCodeOf(action: { status: string; result: string | null }) {
-  return action.status === "FAILED" && action.result === SEND_OUTCOME_UNKNOWN_MESSAGE
-    ? { outcome: "UNKNOWN" as const }
-    : {};
 }
 
 const idParamSchema = {
@@ -123,6 +118,72 @@ const draftEditBodySchema = {
     body: { type: "string", maxLength: 40_000 },
   },
 } as const;
+
+/** The user confirmed one text and the stored draft is another: nothing is claimed or sent. */
+class DraftChangedError extends Error {}
+
+/** A refusal of the approve route, with the code clients act on. */
+const approveError = (error: string, code: ApproveErrorCode) => ({ error, code });
+
+const DRAFT_CHANGED = approveError(
+  "The draft changed after it was shown. Read it again before sending.",
+  "DRAFT_CHANGED",
+);
+
+interface ListedAction {
+  status: string;
+  toolName: string;
+  toolArgs: unknown;
+  result: string | null;
+}
+
+/**
+ * What a client needs to show a proposal truthfully, next to the stored row:
+ * how it ended (`outcome`), which text it shows (`draftVersion`, sent back with
+ * the approval) and the account a mail leaves from (`fromInbox`: "primary" or a
+ * linked inbox id), found the way the executor finds it.
+ */
+async function clientFields(userId: string, actions: readonly ListedAction[]) {
+  const targets = [
+    ...new Set(
+      actions.flatMap((a) =>
+        a.toolName === "send_email" ? (replyTargetOf(a.toolArgs) ?? []) : [],
+      ),
+    ),
+  ];
+  // Null = could not be read: the account is then unknown, and the list still loads.
+  const answered =
+    targets.length > 0
+      ? await prisma.emailMessage
+          .findMany({
+            where: { userId, OR: [{ id: { in: targets } }, { gmailId: { in: targets } }] },
+            select: { id: true, gmailId: true, linkedInboxAccountId: true },
+          })
+          .catch((err: unknown) => {
+            logDbFailure("[PENDING-ACTION] sending account read failed", err, { ids: { userId } });
+            return null;
+          })
+      : [];
+  const inboxOf = new Map(
+    (answered ?? []).flatMap((m) => {
+      const inbox = m.linkedInboxAccountId ?? "primary";
+      return [
+        [m.gmailId, inbox],
+        [m.id, inbox],
+      ] as const;
+    }),
+  );
+  return (action: ListedAction): ApprovalClientFields => {
+    const sends = action.toolName === "send_email";
+    const target = sends ? replyTargetOf(action.toolArgs) : null;
+    return {
+      outcome: approvalOutcome(action),
+      draftVersion: draftVersion(action.toolName, action.toolArgs),
+      fromInbox:
+        !sends || (target && !answered) ? null : ((target && inboxOf.get(target)) ?? "primary"),
+    };
+  };
+}
 
 /** A short digest of a draft's content for the audit trail — never the content itself. */
 function draftDigest(args: { to: string; subject: string; body: string }): string {
@@ -209,6 +270,7 @@ export async function chatRoutes(app: FastifyInstance) {
           conversation: { select: { id: true, title: true } },
         },
       })) as PendingActionRow[];
+      const fields = await clientFields(userId, actions);
 
       // Resolve a human-readable target label for each action (title/name instead of raw UUID).
       const enriched = await Promise.all(
@@ -232,7 +294,7 @@ export async function chatRoutes(app: FastifyInstance) {
             targetLabel,
             reasoning: a.reasoning,
             result: a.result,
-            ...outcomeCodeOf(a),
+            ...fields(a),
             createdAt: a.createdAt.toISOString(),
           };
         }),
@@ -272,6 +334,7 @@ export async function chatRoutes(app: FastifyInstance) {
         where: { conversationId: id },
         orderBy: { createdAt: "desc" },
       })) as ActionRow[];
+      const fields = await clientFields(userId, actions);
 
       // Include resolved targetLabel so the chat preview can show the real
       // task/note/contact name instead of the raw UUID.
@@ -286,7 +349,7 @@ export async function chatRoutes(app: FastifyInstance) {
           } catch {
             // Malformed toolArgs — leave label null
           }
-          return { ...a, ...outcomeCodeOf(a), targetLabel };
+          return { ...a, targetLabel, ...fields(a) };
         }),
       );
 
@@ -310,15 +373,17 @@ export async function chatRoutes(app: FastifyInstance) {
         return reply.code(404).send({ error: "Action not found" });
       }
       if (action.status !== "PENDING") {
-        return reply.code(400).send({ error: `Action already ${action.status.toLowerCase()}` });
+        return reply
+          .code(400)
+          .send(
+            approveError(`Action already ${action.status.toLowerCase()}`, "ACTION_ALREADY_DECIDED"),
+          );
       }
       // A receipt undo once wrote `undo_<tool>` proposals that nothing can
       // execute (agentcore/undo-proposal.ts). Refused before anything is claimed
       // or run, with words instead of the executor's "Unknown function".
       if (isUndoProposal(action.toolName)) {
-        return reply
-          .code(410)
-          .send({ error: RETIRED_UNDO_PROPOSAL, code: "UNDO_PROPOSAL_RETIRED" });
+        return reply.code(410).send(approveError(RETIRED_UNDO_PROPOSAL, "UNDO_PROPOSAL_RETIRED"));
       }
       // archive_email / delete_email were offered to the agent with no
       // executor behind them; a row written then can never run. Refused the
@@ -326,13 +391,24 @@ export async function chatRoutes(app: FastifyInstance) {
       if (isRetiredAgentMailTool(action.toolName)) {
         return reply
           .code(410)
-          .send({ error: RETIRED_AGENT_MAIL_TOOL, code: "AGENT_MAIL_TOOL_RETIRED" });
+          .send(approveError(RETIRED_AGENT_MAIL_TOOL, "AGENT_MAIL_TOOL_RETIRED"));
       }
 
       // toolArgs is JSONB post-#332 (already parsed), but legacy rows can
       // still be JSON strings.
       const parseArgs = (raw: unknown) => (typeof raw === "string" ? JSON.parse(raw) : (raw ?? {}));
       let toolArgs = parseArgs(action.toolArgs);
+
+      // The version of the draft the user confirmed. Another device may have edited
+      // it since; a client that sends none (the web, older apps), or the null the
+      // list gives for anything but a mail, approves the stored draft, as before.
+      const confirmed = (request.body as { draftVersion?: unknown } | null)?.draftVersion ?? null;
+      if (confirmed !== null && typeof confirmed !== "string") {
+        return reply.code(400).send({ error: "draftVersion must be a string or null" });
+      }
+      const isAnotherDraft = (args: unknown) =>
+        confirmed !== null && draftVersion(action.toolName, args) !== confirmed;
+      if (isAnotherDraft(toolArgs)) return reply.code(409).send(DRAFT_CHANGED);
 
       // Undo send (MAIL_V3, mail/send-queue.ts): a send_email is held for the
       // user's delay — written due at the end of the hold, run then, and
@@ -345,8 +421,8 @@ export async function chatRoutes(app: FastifyInstance) {
       // commit atomically. A crash after this point can't drop the action —
       // the worker picks the QUEUED row up. The CAS (PENDING→EXECUTED) still
       // prevents concurrent double-approve.
-      const claimed = await prisma.$transaction(async (tx) => {
-        const claim = await (
+      const claim = async (tx: Prisma.TransactionClient) => {
+        const won = await (
           tx.pendingAction as unknown as {
             updateMany: (a: unknown) => Promise<{ count: number }>;
           }
@@ -356,7 +432,7 @@ export async function chatRoutes(app: FastifyInstance) {
           where: { id: actionId, userId, status: "PENDING" },
           data: { status: "EXECUTED", updatedAt: new Date() },
         });
-        if (claim.count === 0) return false;
+        if (won.count === 0) return false;
         // The draft as claimed: an edit (PATCH, PENDING only) that landed after
         // the read above is what the user approved, so it is what runs and what
         // the receipt pins. After the claim no edit can land any more.
@@ -366,6 +442,8 @@ export async function chatRoutes(app: FastifyInstance) {
           }
         ).findUnique({ where: { id: actionId } })) as { toolArgs: unknown } | null;
         if (claimedRow) toolArgs = parseArgs(claimedRow.toolArgs);
+        // An edit landed in between: throwing undoes the claim.
+        if (isAnotherDraft(toolArgs)) throw new DraftChangedError();
         // Floor: mint the receipt from the bytes the user just approved — the
         // final content, edits included. It is persisted on both the
         // PendingAction and the outbox row so a replay (worker retry) verifies
@@ -395,9 +473,21 @@ export async function chatRoutes(app: FastifyInstance) {
           });
         }
         return true;
-      }, INTERACTIVE_TX_OPTIONS); // interactive form required (claim.count gates the enqueue); pool-sized options per #845
+      };
+      let claimed: boolean;
+      try {
+        // Interactive form required (the claim's count gates the enqueue); pool-sized options per #845.
+        claimed = await prisma.$transaction(claim, INTERACTIVE_TX_OPTIONS);
+      } catch (err) {
+        if (err instanceof DraftChangedError) return reply.code(409).send(DRAFT_CHANGED);
+        throw err;
+      }
       if (!claimed) {
-        return reply.code(409).send({ error: "Action already processed by another request" });
+        return reply
+          .code(409)
+          .send(
+            approveError("Action already processed by another request", "ACTION_ALREADY_DECIDED"),
+          );
       }
 
       // Decision side-effect: surface the item as EXECUTED (claimed) in the
@@ -472,10 +562,10 @@ export async function chatRoutes(app: FastifyInstance) {
         return { success: true, result: outcome.result, autoAllowed: !!autoAllow };
       }
       if (outcome.kind === "dead") {
-        if (outcome.code) {
-          return reply.code(502).send({ error: outcome.error, code: outcome.code });
-        }
-        return reply.code(500).send({ error: outcome.error });
+        // 502 for a send whose answer was lost: it may be out. 500: it failed.
+        return reply
+          .code(outcome.code ? 502 : 500)
+          .send(approveError(outcome.error, outcome.code ?? "ACTION_FAILED"));
       }
       // retry | lost — execution is durably queued; the worker will finish it.
       return { success: true, queued: true, autoAllowed: !!autoAllow };
@@ -696,7 +786,7 @@ export async function chatRoutes(app: FastifyInstance) {
         where: { id: actionId, userId, status: "PENDING" },
         data: {
           status: "REJECTED",
-          result: "Edited and sent by the user",
+          result: EDITED_SENT_RESULT,
           rejectionReason: null,
         },
       });

@@ -23,6 +23,7 @@ import {
 } from "./facts-extractor.js";
 import { type StoreFactsInput, saveAttentionFacts } from "./facts-store.js";
 import { isJudgeV3ShadowEnabled, judgeV3LivePolicyVersion } from "./flags.js";
+import { readsMissingVerdict } from "./policy.js";
 import type { RelationshipSnapshot } from "./relationship.js";
 import { loadRelationshipSnapshot, SENT_EVIDENCE_WHERE } from "./relationship-loader.js";
 import { type BudgetVerdict, shadowBudgetVerdict, withShadowSlot } from "./shadow-budget.js";
@@ -51,12 +52,12 @@ export interface ShadowMail {
 /**
  * The From verdict of a mailbox that reports DKIM and DMARC results. A result
  * that says neither pass nor fail ("none", "unknown", absent) is no verdict
- * (null), not a failure. Under policy v3.3 only: the versions before it read
+ * (null), not a failure. From policy v3.3 on: the versions before it read
  * anything but a full pass as failed, and were measured that way.
  */
 export function senderVerdict(authentication: MailAuthentication): boolean | null {
   if (isAuthenticatedSender(authentication)) return true;
-  if (judgeV3LivePolicyVersion() !== "v3.3") return false;
+  if (!readsMissingVerdict(judgeV3LivePolicyVersion())) return false;
   return authentication.dmarc === "fail" ? false : null;
 }
 

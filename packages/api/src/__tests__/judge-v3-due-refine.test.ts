@@ -104,9 +104,31 @@ describe("stripQuotedReply", () => {
     expect(stripQuotedReply(form)).toBe(form);
   });
 
-  it("keeps prose that starts like an attribution", () => {
-    const prose = "On 8 December we agreed on the price.\nCan you send it today?";
+  it.each([
+    "New booking request\n\nFrom: Kim Taylor\nSubject: Table for six\nDate: 12 December\n\nWe are outside, can you open up?",
+    "새 예약 문의\n\n보낸 사람: 김민서\n날짜: 2026년 12월 12일\n제목: 단체 예약\n\n지금 문 앞이에요",
+    "新预约\n\n发件人：陈立\n日期：12月12日\n主题：包间\n\n我现在在门口",
+  ])("keeps a form whose Date: line is the booking's, not a sent time", (form) => {
+    expect(stripQuotedReply(form)).toBe(form);
+  });
+
+  it.each([
+    "On 8 December we agreed on the price.\nCan you send it today?",
+    "On 8 Dec the customer wrote:\nthe gate is locked, can you open it now?",
+    "On 8 Dec we had the same outage. It is back.\nThe customer just wrote:\nnobody can pay",
+    "Am 8. Dezember schrieb der Kunde:\ndie Tür ist zu",
+  ])("keeps prose that starts like an attribution", (prose) => {
     expect(stripQuotedReply(prose)).toBe(prose);
+  });
+
+  it("keeps a reply written below or between marked quotes", () => {
+    const at = "On Tue, 8 Dec 2026 at 10:02, Dana <dana@northwind.example> wrote:";
+    expect(stripQuotedReply(`${at}\n> is it open?\n\nNo, I'm locked out right now.`)).toBe(
+      "No, I'm locked out right now.",
+    );
+    expect(stripQuotedReply(`Hi,\n\n${at}\n\n> first?\nYes.\n> second?\nNo.`)).toBe(
+      "Hi,\n\nYes.\nNo.",
+    );
   });
 
   it("leaves a mail without a quoted reply alone", () => {
@@ -623,10 +645,56 @@ describe("extractFacts and the deadline question", () => {
 describe("asksSomeoneElse", () => {
   it.each([
     ["긴급 (민수 씨 확인)", "민수 씨, 지금 바로 보내 주세요.", "민수"],
-    ["紧急:李雷,今天必须续上", "李雷, 请你马上处理。", "李雷"],
     ["URGENT — Mark, sign it", "Mark, within the next hour", "Mark"],
   ])("finds the name in %s", (subject, body, asked) => {
     const hay = deadlineHaystack({ subject, body });
     expect(asksSomeoneElse({ asked, asked_is_cc: false }, hay, ["jiwoo"])).toBe(true);
+  });
+
+  const veto = (asked: string, own: string[], to?: string) =>
+    asksSomeoneElse(
+      { asked, asked_is_cc: false },
+      deadlineHaystack({ subject: "x", body: `${asked}, please do it now.` }),
+      own,
+      to,
+    );
+
+  it.each([
+    ["민수", ["minsu"]],
+    ["민수님", ["Min-soo Kim minsoo.kim"]],
+    ["김민수 님", ["minsu.kim"]],
+    ["민수님", ["김민수"]],
+    ["지우 씨", ["jiwoo"]],
+    ["하은", ["haeun"]],
+    ["Minsu", ["김민수"]],
+    ["李雷", ["lei.li"]],
+    ["李雷", ["李雷 lilei"]],
+    ["Lei", ["李雷"]],
+  ])("the user's own name in any script is not someone else: %s for %j", (asked, own) => {
+    expect(veto(asked, own)).toBe(false);
+  });
+
+  it.each([
+    "team",
+    "Platform team",
+    "all",
+    "everyone",
+    "whoever",
+    "on-call",
+    "팀",
+    "개발팀",
+    "여러분",
+    "담당자님",
+    "大家",
+    "运维团队",
+    "值班同事们",
+  ])("a group or nobody is not a name: %s", (asked) => {
+    expect(veto(asked, ["jiwoo"])).toBe(false);
+  });
+
+  it("a name in characters is someone else's only when the addressee carries it", () => {
+    expect(veto("李雷", ["jiwoo"])).toBe(false);
+    expect(veto("李雷", ["jiwoo"], "李雷 <lei.li@acme.example>")).toBe(true);
+    expect(veto("王芳", ["李雷"])).toBe(true);
   });
 });

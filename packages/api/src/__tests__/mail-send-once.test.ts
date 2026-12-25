@@ -143,6 +143,7 @@ import {
   drainActionOutbox,
   type OutboxRow,
 } from "../agentcore/action-outbox.js";
+import { approvalOutcome } from "../agentcore/approval-outcome.js";
 import { mintReceipt, sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { cancelHeldSend, heldSendStatus } from "../mail/send-queue.js";
 
@@ -355,6 +356,7 @@ describe("the mail left but Klorn could not record it", () => {
       status: "REJECTED",
       result: "Cancelled before sending",
     });
+    expect(approvalOutcome(store.pending.get("pa-1") as never)).toBe("CANCELLED");
     expect(store.messages).toHaveLength(0);
     expect(gmailApi.delivered).toHaveLength(0);
   });
