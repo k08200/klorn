@@ -324,7 +324,7 @@ The page draws the `custom` bar, so it is used only while the page is there: a
 page that shows no bar within two seconds (no network, a server that does not
 answer) gets Windows' own title bar until one does (`src/bar.rs`). The main
 window stays on `app.klorn.ai`; any other web address opens in the system
-browser, except the pages of a sign-in that started at the API (Naver, Apple).
+browser.
 
 With Windows' high-contrast mode on at start both fall back to `system`; the
 custom bar's CSS also follows `forced-colors`. Before Windows 11 `custom` falls

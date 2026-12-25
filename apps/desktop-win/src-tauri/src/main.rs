@@ -179,9 +179,8 @@ fn main() {
             // Only the web app belongs in this window: elsewhere the shell's
             // IPC is refused, and with it the bar's buttons.
             let opener = app.handle().clone();
-            let stay = windows::Stay::default();
             builder = builder.on_navigation(move |url| {
-                if stay.here(url) {
+                if windows::stays_in_app(url) {
                     return true;
                 }
                 if let Err(err) = opener.opener().open_url(url.as_str(), None::<&str>) {
