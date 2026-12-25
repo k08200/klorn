@@ -11,12 +11,19 @@
  *
  * The lane a "yes" would give is worked out from the same facts and sent with
  * the first answer, so a "yes" costs no model call and is never sent back or
- * stored. A mail suspected of fraud never gets the question.
+ * stored.
+ *
+ * A visitor can be wrong about an address, so the question is not offered where
+ * a wrong "yes" would help a scam: a mail suspected of fraud, one that leads to
+ * another domain than the sender's, one that wants a code or a password by
+ * reply, and a sender on a public mailbox (no service writes from one).
  */
 
 import type { LiveTier } from "@klorn/contract";
 import { parseAddress } from "../../mail/email-address.js";
+import { isPublicMailboxDomain } from "../../mail/public-mailbox-domains.js";
 import { dynamicFlag } from "../../ops/feature-flags.js";
+import { linkHostsOf, wantsSecretByReply } from "./mail-links.js";
 import {
   laneFromFactsV3,
   type PolicyDecision,
@@ -50,7 +57,21 @@ const CHECKABLE_ADDRESS_RE = /^[a-z0-9._%+-]{1,64}@(?:[a-z0-9-]{1,63}\.){1,8}[a-
 
 export function checkableAddress(from: string): string | null {
   const address = parseAddress(from).trim();
-  return CHECKABLE_ADDRESS_RE.test(address) ? address : null;
+  if (!CHECKABLE_ADDRESS_RE.test(address)) return null;
+  return isPublicMailboxDomain(address.slice(address.indexOf("@") + 1).toLowerCase())
+    ? null
+    : address;
+}
+
+export interface PastedMail {
+  from: string;
+  subject: string;
+  body: string | null;
+}
+
+function leadsElsewhere(mail: PastedMail): boolean {
+  const text = `${mail.subject}\n${mail.body ?? ""}`;
+  return linkHostsOf(mail.from, text) === "foreign" || wantsSecretByReply(text);
 }
 
 export interface SenderQuestion {
@@ -63,13 +84,13 @@ export interface SenderQuestion {
 
 /** The question for this mail, or null when the answer would not change its lane. */
 export function senderQuestionFor(
-  from: string,
+  mail: PastedMail,
   input: PolicyInput & { decidedAt: Date },
   shown: PolicyDecision,
 ): SenderQuestion | null {
   if (input.facts.risk.includes("phishing_suspect")) return null;
-  const address = checkableAddress(from);
-  if (!address) return null;
+  const address = checkableAddress(mail.from);
+  if (!address || leadsElsewhere(mail)) return null;
   const known = laneFromFactsV3({
     ...input,
     relationship: knownSender(input.decidedAt),

@@ -65,6 +65,31 @@ test.describe("playground: the question about the sender", () => {
     expect(calls()).toBe(1);
   });
 
+  test("the note's live region is there, empty, before the answer fills it", async ({ page }) => {
+    await sortWith(page);
+    const note = page
+      .getByRole("region", { name: en["playground.result.label"] })
+      .getByRole("status");
+    await expect(note).toHaveCount(1);
+    await expect(note).toHaveText("");
+    await button(page, "yes").click();
+    await expect(note).toHaveText(en["playground.sender.after.yes"].replace("{address}", ADDRESS));
+  });
+
+  test("a report about a result that rests on the answer says so", async ({ page }) => {
+    const reports: Array<Record<string, unknown>> = [];
+    await page.route("**/api/playground/feedback", async (route) => {
+      reports.push(route.request().postDataJSON() as Record<string, unknown>);
+      await route.fulfill({ status: 200, json: { ok: true } });
+    });
+    await sortWith(page);
+    await button(page, "yes").click();
+    await page.getByRole("button", { name: "Info", exact: true }).click();
+    await expect.poll(() => reports.length).toBe(1);
+    expect(reports[0]).toMatchObject({ predictedTier: "PUSH", source: "facts:sender-yes" });
+    expect(JSON.stringify(reports[0])).not.toContain(ADDRESS);
+  });
+
   test("not sure keeps the result", async ({ page }) => {
     await sortWith(page);
     await button(page, "unsure").click();
