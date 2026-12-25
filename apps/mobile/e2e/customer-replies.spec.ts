@@ -18,6 +18,15 @@ test("the block is absent while no customer is waiting", async ({ page }) => {
   await expect(block(page)).toHaveCount(0);
 });
 
+test("a deadline shows an hour only when the mail names one", async ({ page }) => {
+  await phone(page, "customerReplies");
+  const rows = block(page).getByRole("listitem");
+  // "오늘 중으로": the day alone.
+  await expect(rows.nth(0).locator("time")).toHaveText(/^\d+월 \d+일$/);
+  // "오늘 오후 5시까지": the day and the hour.
+  await expect(rows.nth(1).locator("time")).toHaveText(/^\d+월 \d+일 (오전|오후) \d+:\d{2}$/);
+});
+
 test("a Gmail thread and a Naver mail can be marked done; other rows cannot", async ({ page }) => {
   await phone(page, "customerReplies");
   const section = block(page);
