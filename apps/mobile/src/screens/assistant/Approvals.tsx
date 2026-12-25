@@ -74,7 +74,7 @@ function useDecisions() {
         void refresh();
         return true;
       } catch (err) {
-        const unknown = isApiError(err) && err.code === "SEND_OUTCOME_UNKNOWN";
+        const unknown = isApiError(err) && err.serverCode === "SEND_OUTCOME_UNKNOWN";
         notify(t(unknown ? "reader.send.unknown" : "assistant.approvals.failed"), "error");
         void refresh();
         return false;
