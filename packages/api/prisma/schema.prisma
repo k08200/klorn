@@ -1764,6 +1764,10 @@ model PushSubscription {
   // the old endpoint's silence is not evidence against the new one. NULL =
   // since createdAt.
   endpointSince      DateTime?
+  // The signed-in session (Device.id) that registered this row last; ending it
+  // deletes the row (auth/end-sessions.ts). No foreign key: an id whose Device
+  // is gone matches nothing. NULL = registered before this column existed.
+  sessionId          String?
 
   @@index([userId])
   @@index([userId, deviceId])
@@ -1786,6 +1790,10 @@ model DevicePushToken {
   // iOS only: this build registers the KLORN_PUSH_CODE category (Copy code).
   // Sent by the app at registration; false = the categories it already knows.
   codeActions  Boolean  @default(false)
+  // The signed-in session (Device.id) that registered this row last; ending it
+  // deletes the row (auth/end-sessions.ts). No foreign key: an id whose Device
+  // is gone matches nothing. NULL = registered before this column existed.
+  sessionId    String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

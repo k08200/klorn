@@ -30,7 +30,14 @@ vi.mock("../db.js", () => {
     }),
   };
   const user = { findUnique: vi.fn(async () => ({ plan: state.plan, role: state.role })) };
-  const prisma = { device, user };
+  const none = { deleteMany: vi.fn(async () => ({ count: 0 })) };
+  const prisma = {
+    device,
+    user,
+    devicePushToken: none,
+    pushSubscription: none,
+    $transaction: async (work: Promise<unknown>[]) => Promise.all(work),
+  };
   return { prisma, db: prisma };
 });
 

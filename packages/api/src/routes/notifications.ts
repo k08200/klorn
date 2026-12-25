@@ -1,6 +1,6 @@
 import type { CodeEnterResponse, NotificationListResponse } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
-import { getUserId, requireAuth } from "../auth.js";
+import { getUserId, requestSessionId, requireAuth } from "../auth.js";
 import {
   clearNotifications,
   getNotifications,
@@ -483,6 +483,7 @@ export async function notificationRoutes(app: FastifyInstance) {
     // Label for settings → "Where you get alerts": derived browser/OS only.
     const { browser, os } = parseClientPlatform(request.headers["user-agent"]);
 
+    const sessionId = await requestSessionId(request);
     await prisma.pushSubscription.upsert({
       where: { endpoint },
       create: {
@@ -494,9 +495,11 @@ export async function notificationRoutes(app: FastifyInstance) {
         deviceId,
         browser,
         os,
+        sessionId,
       },
       update: {
         userId,
+        sessionId,
         p256dh: keys.p256dh,
         auth: keys.auth,
         origin: normalizedOrigin,
@@ -667,10 +670,17 @@ export async function notificationRoutes(app: FastifyInstance) {
       );
     }
 
+    const row = {
+      userId,
+      platform,
+      dataMessages: posts,
+      codeActions: copiesCodes,
+      sessionId: await requestSessionId(request),
+    };
     await prisma.devicePushToken.upsert({
       where: { token },
-      create: { userId, token, platform, dataMessages: posts, codeActions: copiesCodes },
-      update: { userId, platform, dataMessages: posts, codeActions: copiesCodes },
+      create: { token, ...row },
+      update: row,
     });
     console.log(`[PUSH-DEVICE] Registered ${platform} token for user ${userId}`);
     return reply.code(201).send({ success: true });
