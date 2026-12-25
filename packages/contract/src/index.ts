@@ -13,6 +13,7 @@
 
 export type * from "./answer-choices.js";
 export type * from "./api-keys.js";
+export type * from "./approvals.js";
 export type * from "./attention-v3.js";
 export type * from "./auth-providers.js";
 export type * from "./briefing.js";
