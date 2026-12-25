@@ -156,11 +156,17 @@ switch ($Do) {
       Start-Sleep -Milliseconds 100
     }
     if (-not $r) { throw 'that notification is not on screen' }
-    [void][W]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 250
-    [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [W]::mouse_event(4, 0, 0, 0, 0)
+    $holder = [W]::Holder(); [void][W]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); [W]::mouse_event(1, 1, 0, 0, 0); Start-Sleep -Milliseconds 350
+    [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 90; [W]::mouse_event(4, 0, 0, 0, 0)
     $more = ''; if ($env:KLORN_WATCH) { $more = Watch-Start }
-    Start-Sleep -Milliseconds 200; [void][W]::SetCursorPos(8, 8)
-    "pressed at $([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)$more"
+    Start-Sleep -Milliseconds 500; $left = Get-Toast; $still = [bool]($left -and (($left.texts -join ' ') -match $B)); [void][W]::SetCursorPos(8, 8)
+    "holder before $holder; still there: $still; pressed at $([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)$more"
+  }
+  # Until the last case's notification is gone, and nothing of the machine's own lies on top.
+  'quiet' {
+    [void][W]::SetCursorPos(8, 8); [W]::mouse_event(1, 1, 0, 0, 0); $free = 0; $n = 0
+    while ($free -lt 6 -and $n -lt 250) { $n++; if ([W]::Toast() -eq [IntPtr]::Zero) { $free++ } else { $free = 0 }; Start-Sleep -Milliseconds 200 }
+    "quiet after $n looks, holder $([W]::Holder())"
   }
   'away' { [void][W]::SetCursorPos(8, 8); 'away' }
   'front' {
