@@ -67,7 +67,7 @@ for browser in "Google Chrome" "Safari"; do
   show "$browser" "http://localhost:8765/?p=text"
   sleep 8
   for page in text number tel placeholder format submit iframe srcdoc blank part part-edit \
-    box-input box-key box-keycode box-slow box-open box-still box-tall hop to-password to-password-late \
+    box-input box-key box-keycode box-slow box-open box-still box-tall hop hop-password to-password to-password-late \
     password search textarea box-password data filled leave; do
     open_page "$browser" $page
     enter "$(target "$browser")" $code
@@ -82,7 +82,7 @@ for browser in "Google Chrome" "Safari"; do
       data) want=unreadable digits= host= ;; # a frame without a site's address
       box-open | box-still) want="stopped\\(clear: true\\)" digits=0 ;; # never all in one box
       box-tall) want=unsure digits= ;;
-      hop | to-password*) want=strayed digits= ;;
+      hop* | to-password*) want=strayed digits= ;;
       filled) want="stopped\\(clear: true\\)" digits=7 ;;
       leave) want="(stopped\\(clear: true\\)|otherPlace)" digits= ;;
     esac
@@ -92,7 +92,7 @@ for browser in "Google Chrome" "Safari"; do
     # The page it moved to, not the one it left.
     [ $page != leave ] || [[ "$out" == *"KTEST|landed|"* ]] || ok=0
     # One digit in the other field, none after it.
-    [ $page != hop ] || [[ "$out" == *"|v=0/4|"* ]] || ok=0
+    [[ $page != hop* ]] || [[ "$out" == *"|v=0/4|"* ]] || ok=0
     # Never a second digit after the focus moved.
     [[ $page != to-password* ]] || [[ "$out" =~ \|v=(04/[0-9]?|048/)\| ]] || ok=0
     if [ $ok -eq 1 ]; then echo "ok   $browser/$page: $out"; else fail "$browser/$page (exit $status): $out"; fi

@@ -84,6 +84,13 @@ func enterFieldHasFocus(_ answer: EnterFocusAnswer, window: Bool?, field: Bool?)
     }
 }
 
+/// How a digit ends that its field does not show. With the focus in another
+/// window of the app or another text field by now it may have gone there,
+/// whatever that one shows: a password field never tells. Pure.
+func enterDigitNotShown(otherWindow: Bool, otherField: Bool, last: Bool) -> EnterTyped {
+    otherWindow || otherField ? .strayed : last ? .unsure : .stopped(clear: true)
+}
+
 /// The one element of a tree that says it has the focus. A window, page, frame
 /// or plain group around it (`holder`) may say so too. Anything else that does,
 /// also around it, makes it two; then, as with none or with one that did not
@@ -545,10 +552,9 @@ private final class TargetApp {
         element(app, kAXFocusedWindowAttribute).map { EnterWindow(element: $0) != place.window } == true
     }
 
-    /// Whether another field has the focus now and shows this digit.
-    private func wentElsewhere(_ digit: Character, than field: AXUIElement) -> Bool {
-        guard let now = self.field(), !CFEqual(now, field) else { return false }
-        return text(now)?.contains(digit) == true
+    /// Whether another text field has the focus now, of any kind.
+    private func hasOtherField(than field: AXUIElement) -> Bool {
+        self.field().map { !CFEqual($0, field) } == true
     }
 
     /// Where the focus went when it is not in this field any more: another
@@ -609,7 +615,8 @@ private final class TargetApp {
             held.append(digit)
             let last = n + 1 == code.count
             guard wait(0.5, { holds(field, held) }) else {
-                return hasOtherWindow(than: place) || wentElsewhere(digit, than: field) ? .strayed : last ? .unsure : .stopped(clear: true)
+                return enterDigitNotShown(
+                    otherWindow: hasOtherWindow(than: place), otherField: hasOtherField(than: field), last: last)
             }
             if last {
                 let shown = zerosSeen(field, held) && filled.allSatisfy { holds($0.field, $0.digits) }

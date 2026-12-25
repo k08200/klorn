@@ -1,6 +1,7 @@
 import AppKit
 import ApplicationServices
 import Foundation
+import UserNotifications
 
 // Self-check for "Enter" on a sign-in code banner (EnterCode.swift), run by
 // `KlornMac --self-check`. Nothing here types into another app: the typing sits
@@ -120,6 +121,16 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     // Another window has the focus from the third digit on.
     let windows = [true, true, false, false, false, false]
     let typedUntil = windows.prefix { enterFieldHasFocus(.none, window: $0, field: true) }.count
+    check("a digit its field does not show may be in another field or window, whatever that one shows", {
+        let moved = [(true, false), (false, true), (true, true)]
+        return moved.allSatisfy { window, field in
+            [true, false].allSatisfy {
+                enterDigitNotShown(otherWindow: window, otherField: field, last: $0) == .strayed
+            }
+        }
+            && enterDigitNotShown(otherWindow: false, otherField: false, last: false) == .stopped(clear: true)
+            && enterDigitNotShown(otherWindow: false, otherField: false, last: true) == .unsure
+    }())
     check("a focused window that changes between two digits ends the typing", typedUntil == 2)
     // A window (0) with a page (1) that holds two fields (2, 3) and a frame (4) with a third (5).
     func onlyFocused(_ focused: [Bool?], around: (role: String?, editable: Bool) = (kAXGroupRole, false)) -> Int? {
@@ -433,6 +444,12 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
           && first.map(\.identifier) == [VerificationAlert.prefix + otherID]
           && first.map(\.category) == [.verificationEnter]
           && posted.replaced.count == 1 && posted.posted.count == 2)
+
+    let added = SystemPushNotifier.replacement(
+        for: VerificationAlert(id: emailID, expiresAt: "2026-12-05T12:00:00.000Z").banner(enter: true))
+    check("the banner with Enter is shown again, without a sound",
+          added.sound == nil && added.interruptionLevel == .active
+          && added.categoryIdentifier == BannerCategory.verificationEnter.rawValue)
 
     // MARK: the button
 

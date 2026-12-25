@@ -1476,7 +1476,7 @@
 "enter.not.title" = "인증번호를 입력하지 않았어요";
 "enter.changed.body" = "입력을 마치기 전에 페이지가 바뀌었어요.";
 "enter.strayed.body" = "입력하는 중에 커서가 옮겨 갔어요. 다른 창이나 칸에 숫자가 들어갔는지 확인하세요.";
-"enter.replaced.body" = "다른 인증번호를 먼저 입력했어요. 이 번호는 복사해 넣을 수 있어요.";
+"enter.replaced.body" = "다른 인증번호로 넘어갔어요. 이 번호는 복사해 넣을 수 있어요.";
 "enter.replaced.midway" = "입력하는 중에 다른 인증번호로 넘어갔어요. 입력 칸에 이 번호의 숫자가 남아 있는지 확인하세요.";
 "enter.other.body" = "지금 페이지는 %@, 인증번호를 보낸 곳은 %@입니다.";
 "enter.ask.title" = "“%@”에 인증번호를 입력할까요?";

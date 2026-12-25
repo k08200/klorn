@@ -441,14 +441,19 @@ final class SystemPushNotifier: PushNotifying {
         for wait in [0, 300, 700] {
             try? await Task.sleep(for: .milliseconds(wait))
             guard await NotificationCenterCalls.isDelivered(banner.identifier) else { continue }
-            let content = Self.content(for: banner, entitled: false)
-            content.sound = nil
-            content.interruptionLevel = .passive
             // Its `shown` receipt went out with the first one.
-            NotificationCenterCalls.add(
-                UNNotificationRequest(identifier: banner.identifier, content: content, trigger: nil), receipts: nil)
+            NotificationCenterCalls.add(UNNotificationRequest(
+                identifier: banner.identifier, content: Self.replacement(for: banner), trigger: nil), receipts: nil)
             return
         }
+    }
+
+    /// Silent, but not `.passive`: macOS presents a replaced notification again
+    /// at its own level, and a passive one goes to the list without a banner.
+    nonisolated static func replacement(for banner: PushBanner) -> UNMutableNotificationContent {
+        let content = content(for: banner, entitled: false)
+        content.sound = nil
+        return content
     }
 
     /// What a banner posts: no notification center involved, so the

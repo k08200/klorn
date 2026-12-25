@@ -9,7 +9,7 @@ const show = () => {
   if (r.textContent === "sent") return;
   const held = [...document.querySelectorAll("input,textarea")].map((i) => i.value);
   // More than one digit in a box for one is not a code that arrived.
-  const v = held.join(p === "two" || p === "hop" || p.startsWith("to-password") || p.startsWith("box") && held.some((h) => h.length > 1) ? "/" : "");
+  const v = held.join(p === "two" || p.startsWith("hop") || p.startsWith("to-password") || p.startsWith("box") && held.some((h) => h.length > 1) ? "/" : "");
   document.title = `KTEST|${p}|v=${v}|k=${keys.join(",")}|`;
 };
 const add = (cls, type) => {
@@ -101,10 +101,10 @@ if (p === "iframe") {
     if (a.value.length === 2) setTimeout(() => b.focus(), p === "to-password" ? 0 : 60);
   });
   show();
-} else if (p === "two" || p === "hop") {
-  const a = add("", "text"), b = add("", "text");
+} else if (p === "two" || p.startsWith("hop")) {
+  const a = add("", "text"), b = add("", p === "hop-password" ? "password" : "text");
   // The focus moves on while the second digit goes in.
-  if (p === "hop") a.addEventListener("keydown", () => { if (a.value.length === 1) b.focus(); });
+  if (p !== "two") a.addEventListener("keydown", () => { if (a.value.length === 1) b.focus(); });
   show();
 } else {
   const i = add("", ["password", "number", "tel", "search", "textarea"].includes(p) ? p : "text");
