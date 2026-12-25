@@ -432,7 +432,7 @@ async function toast(text: string, wait = 20): Promise<Toast | null> {
   console.log(`note notification "${text}": ${said}`);
   // Refused for this machine's own reason: that proves nothing about the case.
   if (said.includes("administrator")) throw new Error("the app says the window has higher rights");
-  return said === "none" ? null : (JSON.parse(said) as Toast);
+  return said.startsWith("none") ? null : (JSON.parse(said) as Toast);
 }
 async function expectToast(text: string): Promise<Toast> {
   const seen = await toast(text);

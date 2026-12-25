@@ -75,7 +75,8 @@ static WATCHING: AtomicBool = AtomicBool::new(false);
 
 /// Windows' own surfaces that come to the front around a toast click, and the
 /// desktop. Store apps are not among them: theirs is ApplicationFrameWindow.
-const SHELL_CLASSES: [&str; 12] = [
+const SHELL_CLASSES: [&str; 13] = [
+    "ApplicationManager_DesktopShellWindow",
     "Windows.UI.Core.CoreWindow",
     "XamlExplorerHostIslandWindow",
     "TopLevelWindowForOverflowXamlIsland",

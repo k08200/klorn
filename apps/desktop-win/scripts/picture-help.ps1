@@ -138,9 +138,9 @@ switch ($Do) {
   # Waits up to B seconds for a notification holding the text A: what it says and offers. Digits never leave here.
   'toast' {
     $end = (Get-Date).AddSeconds([int]$B); $t = $null
-    while ((Get-Date) -lt $end) { $t = Get-Toast; if ($t -and (($t.texts -join ' ') -match $A)) { break }; $t = $null; Start-Sleep -Milliseconds 150 }
+    while ((Get-Date) -lt $end) { $t = Get-Toast; if ($t -and (($t.texts -join ' ') -match $A)) { break }; if ($t) { $other = ($t.texts -join ' | ') -replace '\d{4,}', '######' }; $t = $null; Start-Sleep -Milliseconds 150 }
     if ($t) { Set-Over }
-    if ($t) { @{ texts = @($t.texts | ForEach-Object { $_ -replace '\d{4,}', '######' }); buttons = @($t.buttons | ForEach-Object { $_.Current.Name }) } | ConvertTo-Json -Compress } else { 'none' }
+    if ($t) { @{ texts = @($t.texts | ForEach-Object { $_ -replace '\d{4,}', '######' }); buttons = @($t.buttons | ForEach-Object { $_.Current.Name }) } | ConvertTo-Json -Compress } else { "none$(if ($other) { ", instead: $other" })" }
   }
   # A real mouse click on the notification's button A, the notification holding the text B.
   'press' {
@@ -158,9 +158,10 @@ switch ($Do) {
     if (-not $r) { throw 'that notification is not on screen' }
     $holder = [W]::Holder(); [void][W]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); [W]::mouse_event(1, 1, 0, 0, 0); Start-Sleep -Milliseconds 350
     [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 90; [W]::mouse_event(4, 0, 0, 0, 0)
+    $after = @(foreach ($i in 1..40) { [W]::Holder() -replace "'.*'", ''; Start-Sleep -Milliseconds 20 }) | Select-Object -Unique
     $more = ''; if ($env:KLORN_WATCH) { $more = Watch-Start }
     Start-Sleep -Milliseconds 500; $left = Get-Toast; $still = [bool]($left -and (($left.texts -join ' ') -match $B)); [void][W]::SetCursorPos(8, 8)
-    "holder before $holder; still there: $still; pressed at $([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)$more"
+    "holder before $holder; after [$($after -join ', ')]; still there: $still; pressed at $([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)$more"
   }
   # Until the last case's notification is gone, and nothing of the machine's own lies on top.
   'quiet' {
