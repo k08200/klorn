@@ -1,0 +1,74 @@
+# Trial branch only: how long the first start on a fresh machine takes, and where.
+name: Windows cold start trial
+on:
+  push:
+    branches: ["trial/win-cold"]
+permissions:
+  contents: read
+jobs:
+  cold:
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [before, failed, now]
+        round: [1, 2, 3, 4]
+        include:
+          - { code: before, ref: origin-main }
+          - { code: failed, ref: 6f30efcc764cf6ff4ecd127395acbfc16cd98669 }
+          - { code: now, ref: 9b6b6e81 }
+    name: ${{ matrix.code }} ${{ matrix.round }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: This code
+        shell: pwsh
+        env:
+          REF: ${{ matrix.ref }}
+        run: |
+          if ($env:REF -eq 'origin-main') { git checkout -q origin/main } else { git checkout -q $env:REF }
+          git log -1 --format='%h %s'
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: apps/desktop-win/src-tauri
+          shared-key: cold
+      - name: Build
+        working-directory: apps/desktop-win/src-tauri
+        run: cargo build
+      - name: Start
+        shell: pwsh
+        run: |
+          Add-Type @"
+          using System; using System.Text; using System.Runtime.InteropServices;
+          public static class C {
+            public delegate bool E(IntPtr h, IntPtr l);
+            [DllImport("user32.dll")] static extern bool EnumWindows(E c, IntPtr l);
+            [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+            public static int Seen(uint pid){ int s=0; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); var t=new StringBuilder(64); GetWindowText(h,t,64); if(p==pid&&t.ToString()=="Klorn"){ s|=1; if(IsWindowVisible(h)) s|=2; } return true; }, IntPtr.Zero); return s; }
+          }
+          "@
+          $exe = (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe).Path
+          $env:KLORN_WIN_CHROME = 'custom'
+          foreach ($n in 1..2) {
+            $t = [Diagnostics.Stopwatch]::StartNew(); $app = Start-Process $exe -PassThru
+            $made = $web = $shown = $null
+            while ($t.Elapsed.TotalSeconds -lt 120 -and -not $shown) {
+              $at = [math]::Round($t.Elapsed.TotalSeconds, 1); $s = [C]::Seen($app.Id)
+              if (-not $made -and ($s -band 1)) { $made = $at }
+              if (-not $web -and (Get-Process msedgewebview2 -ErrorAction SilentlyContinue)) { $web = $at }
+              if ($s -band 2) { $shown = $at }
+              Start-Sleep -Milliseconds 100
+            }
+            $app.Refresh()
+            Write-Host "RESULT ${{ matrix.code }} ${{ matrix.round }} start $n`: window made $made s, WebView2 running $web s, window shown $shown s, ended $($app.HasExited)"
+            Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue; Start-Sleep 5
+            Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+          }
