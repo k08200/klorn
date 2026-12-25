@@ -1,5 +1,5 @@
 . "$(dirname "$0")/lib.sh"; HERE=$PWD; M=20261224140000_brief_language; REPO=ghcr.io/k08200/klorn-api
-MAIN=3d4fcd4ea776654cfe0b364c25091433a7ab8361; docker pull -q $IMG; docker pull -q $REPO:prod-$MAIN || { echo "no image for main $MAIN"; exit 1; }
+MAIN=e4a6ff55f843ce3eb33a46ca649e5bf4ce92e4e0; docker pull -q $IMG; docker pull -q $REPO:prod-$MAIN || { echo "no image for main $MAIN"; exit 1; }
 # the real image of PR 2126 brought up to current main, built the way the deploy workflow does
 git fetch -q origin pull/2126/head; P=$(git rev-parse FETCH_HEAD); git -c user.name=t -c user.email=t worktree add -q --detach /tmp/pr $MAIN; ( cd /tmp/pr && git -c user.name=t -c user.email=t merge -q --no-edit $P ) || { echo "FAIL 2126 does not merge into main"; exit 1; }
 PRC=$(git -C /tmp/pr rev-parse HEAD); echo "main $MAIN, 2126 $P, merged $PRC"; git -C /tmp/pr diff --stat $OLD HEAD -- packages/api/prisma/migrations
