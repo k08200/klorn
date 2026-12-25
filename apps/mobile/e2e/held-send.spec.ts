@@ -74,6 +74,27 @@ test("sheet closed: says sent only once it has left", async ({ page }) => {
   expect((await mockState(page)).sent).toHaveLength(1);
 });
 
+test("left while the user was in another app: the result is still there on return", async ({
+  page,
+}) => {
+  const show = (state: "visible" | "hidden") =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "visibilityState", { configurable: true, get: () => value });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await sendNew(page, "heldSend");
+  await sheet(page, "곧 보내요").getByRole("button", { name: "닫기" }).last().click();
+  await show("hidden");
+  const note = page.locator(".snackbar").filter({ hasText: "보냈어요" });
+  await expect(note).toBeVisible({ timeout: 15_000 });
+  // Longer than a note stays up while someone is looking.
+  await page.waitForTimeout(5500);
+  await expect(note).toBeVisible();
+  await show("visible");
+  await expect(note).toBeVisible();
+  await expect(note).toHaveCount(0, { timeout: 7000 });
+});
+
 test("reply and forward are held the same way", async ({ page }) => {
   await open(page, "/mail/email-att-push-1", "heldSend");
   await page.getByRole("button", { name: "고쳐 쓰기" }).click();
