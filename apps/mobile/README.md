@@ -283,6 +283,10 @@ tab → background the app.
 - First run: a user with no mail account first connects one, then sees the five
   lanes fill, only when built with `VITE_FIRST_RUN=1` (off in releases; mock and
   dev builds: `?firstrun=1`). The notification question waits until it is closed.
+- Calendar: Edit and Delete are on an event's page only when built with
+  `VITE_EVENT_EDIT=1` (off in releases, on in mock mode). They change the
+  user's real calendar (`PATCH` / `DELETE /api/calendar/:id`, Pro) and email no
+  guests; a linked calendar's event stays view only.
 - Today: the "Customers to reply to" block and its "Mark as done" exist only
   when built with `VITE_CUSTOMER_REPLIES=1` (off in releases, on in mock mode).
   Without it Today is unchanged and the list is never requested.

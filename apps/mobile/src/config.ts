@@ -32,6 +32,12 @@ export const CHAT_HISTORY = import.meta.env.VITE_CHAT_HISTORY === "1";
 export const FIRST_RUN = import.meta.env.VITE_FIRST_RUN === "1";
 
 /**
+ * Edit and Delete on a calendar event (screens/calendar/EventActions.tsx). They
+ * change the user's real calendar, so they ship off until tried on one.
+ */
+export const EVENT_EDIT = import.meta.env.VITE_EVENT_EDIT === "1";
+
+/**
  * Star, Archive and Move to trash in Mail's menus (screens/mail/mailbox-actions.ts).
  * They change the user's real mailbox, so they ship off until switched on;
  * archive and trash also need MAIL_CLEANUP_ENABLED on the server.
