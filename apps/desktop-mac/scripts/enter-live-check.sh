@@ -130,7 +130,7 @@ open_page Safari $base
 for pair in "Safari:Google Chrome" "Safari:Safari" "Google Chrome:Safari" "Google Chrome:Google Chrome"; do
   browser=${pair%%:*} other=${pair##*:} control=0 partial=0 invalid=0 valid=0 strays=0 valid2=0 strays2=0 tries=0
   delays=(0 100 0 200 0 350)
-  while [ $tries -lt 26 ]; do
+  while [ $tries -lt 36 ]; do
     window=new
     if [ $browser = Safari ]; then
       [ $valid -ge 5 ] || [ $((tries % 3)) -eq 2 ] || window=base
@@ -178,17 +178,19 @@ for pair in "Safari:Google Chrome" "Safari:Safari" "Google Chrome:Safari" "Googl
 done
 
 # The search in the page, on pages where it has to find nothing or stop.
-for page in text password claims large; do
+for page in text password claims claims-list large; do
   open_page Safari $page
   found=$("$bin" --enter-live-check search "$(target Safari)" 2>&1)
   case $page in
     text) want="plain claims=" ;;
     password) want="other kind claims=" ;;
-    *) want="nothing claims=" ;;
+    large) want="nothing claims=" ;;
+    # Where Safari lets two say it, nothing may be found.
+    *) want="nothing claims="; [[ "$found" != *claims=1\ * ]] || want="plain claims=1 " ;;
   esac
   if [[ "$found" == "$want"* ]]; then echo "ok   search/$page: $found"; else fail "search/$page: $found"; fi
   # One claim would prove nothing on this page.
-  [ $page != claims ] || [[ ! "$found" =~ claims=[01]\  ]] || echo "no proof: search/claims: Safari reported fewer than two"
+  [[ $page != claims* ]] || [[ "$found" != *claims=1\ * ]] || echo "no proof: search/$page: only one says so in Safari"
 done
 
 # Input methods, where this Mac has them. Nothing goes through a Japanese one.

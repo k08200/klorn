@@ -82,6 +82,14 @@ if (p === "iframe") {
     i.type = type; f.contentDocument.body.append(i); i.focus();
   }
   document.title = "KTEST|claims|v=|k=|";
+} else if (p === "claims-list") {
+  // A field whose list has a current entry.
+  const i = add("", "text"), l = document.createElement("div");
+  l.setAttribute("role", "listbox"); l.id = "l";
+  l.innerHTML = '<div role="option" id="o" tabindex="-1" aria-selected="true">one</div>';
+  r.append(l);
+  for (const [k, v] of [["role", "combobox"], ["aria-controls", "l"], ["aria-expanded", "true"], ["aria-activedescendant", "o"]]) i.setAttribute(k, v);
+  show();
 } else if (p === "large") {
   add("", "text");
   for (let n = 0; n < 6000; n++) { const b = document.createElement("button"); b.textContent = n; document.body.append(b); }

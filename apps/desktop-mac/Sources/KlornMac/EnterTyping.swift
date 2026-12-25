@@ -91,14 +91,20 @@ func enterFieldHasFocus(_ answer: EnterFocusAnswer, window: Bool?, field: Bool?)
 func enterOnlyFocused(_ tree: [(parent: Int?, focused: Bool?, holder: Bool)]) -> Int? {
     guard tree.allSatisfy({ $0.focused != nil }) else { return nil }
     let claims = tree.indices.filter { tree[$0].focused == true }
+    let innermost = enterInnermostFocused(tree)
+    guard innermost.count == 1, claims.allSatisfy({ $0 == innermost[0] || tree[$0].holder }) else { return nil }
+    return innermost[0]
+}
+
+/// The elements that say they have the focus and hold no other that does. Pure.
+func enterInnermostFocused(_ tree: [(parent: Int?, focused: Bool?, holder: Bool)]) -> [Int] {
+    let claims = tree.indices.filter { tree[$0].focused == true }
     var around: Set<Int> = []
     for claim in claims {
         var at = tree[claim].parent
         while let parent = at, around.insert(parent).inserted { at = tree[parent].parent }
     }
-    let innermost = claims.filter { !around.contains($0) }
-    guard innermost.count == 1, claims.allSatisfy({ $0 == innermost[0] || tree[$0].holder }) else { return nil }
-    return innermost[0]
+    return claims.filter { !around.contains($0) }
 }
 
 /// Whether an element only holds others: never one that takes text itself, and
@@ -134,6 +140,7 @@ private final class TargetApp {
     /// window; and whether that was ever needed (for the browser checks).
     private var selfNamed: (field: AXUIElement, window: AXUIElement)?
     private(set) var usedSelfNamed = false
+    var goesBySelfNamed: Bool { usedSelfNamed || selfNamed != nil }
 
     init(pid: pid_t) {
         self.pid = pid
@@ -217,7 +224,7 @@ private final class TargetApp {
         var tree: [(parent: Int?, focused: Bool?, holder: Bool)] = [], elements: [(element: AXUIElement, inPage: Bool)] = []
         var pages = 0
         func result(_ field: AXUIElement?) -> (field: AXUIElement?, seen: Int, claims: Int) {
-            (field, tree.count, tree.filter { $0.focused == true }.count)
+            (field, tree.count, enterInnermostFocused(tree).count)
         }
         while let at = open.popLast() {
             guard tree.count < 3000, Date() < until else { return result(nil) }
@@ -392,6 +399,7 @@ private final class TargetApp {
         let started = Date()
         let (field, seen, claims) = pageFocus(in: window)
         let kind = field.map { isPlain($0) ? "plain" : "other kind" } ?? "nothing"
+        // `claims`: apart from what only stands around another one.
         return "\(kind) claims=\(claims) seen=\(seen) ms=\(Int(Date().timeIntervalSince(started) * 1000)) "
             + "app names one=\(appFocus().element != nil)"
     }
@@ -671,6 +679,8 @@ enum EnterLiveCheck {
                 jumped.signal()
             }
         }
+        // The way the field was found, before another window can change it.
+        let bySelf = target.goesBySelfNamed
         let typed = target.type(code, into: place)
         let endedAt = DispatchTime.now().uptimeNanoseconds
         if delay != nil { jumped.wait() }
@@ -698,7 +708,7 @@ enum EnterLiveCheck {
             && (one || ["", "?"].contains(stray))
         let counts = came == (delay != nil) && got != "?" && (one || (stray == "" && accepts == .all && took == code))
         print("\(!right ? "bad" : counts ? "ok" : "no proof") \(typed) arrived=\(got) other=\(stray) came=\(came) "
-            + "late=\(late) named=\(target.usedSelfNamed ? "field" : "app") otherTakes=\(took)")
+            + "late=\(late) named=\(bySelf || target.usedSelfNamed ? "field" : "app") otherTakes=\(took)")
         exit(!right ? 1 : counts ? 0 : 4)
     }
 
