@@ -19,6 +19,7 @@ const batchCreate = vi.hoisted(() => vi.fn(async (_args: unknown) => ({ id: "led
 // The mailto unsubscribe leaves from the user's account; it must be recorded as
 // an unsubscribe, never as mail the user wrote to that list.
 const recordSentMock = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => {}));
+
 import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.js";
 
 vi.mock("../mail/sent-messages.js", () => ({

@@ -79,9 +79,7 @@ export function chatActionCard(action: ChatPendingAction): ChatActionCard | null
   if (action.toolName !== "send_email") return null;
   const args = argsOf(action.toolArgs);
   const phase =
-    action.outcome === "UNKNOWN"
-      ? "unknown"
-      : actionPhase(action.status, action.result);
+    action.outcome === "UNKNOWN" ? "unknown" : actionPhase(action.status, action.result);
   return {
     kind: "send",
     id: action.id,

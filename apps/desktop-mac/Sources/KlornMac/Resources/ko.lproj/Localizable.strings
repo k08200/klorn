@@ -1271,6 +1271,7 @@
 "assistant.v2.card.phase.pending" = "초안 — 아직 안 보냄";
 "assistant.v2.card.phase.rejected" = "버림";
 "assistant.v2.card.phase.running" = "보내는 중…";
+"assistant.v2.card.phase.unknown" = "확인 필요";
 "assistant.v2.card.reply" = "답장 초안";
 "assistant.v2.card.reviewEvent" = "캘린더에서 확인";
 "assistant.v2.card.eventSaved" = "캘린더에 저장됨";

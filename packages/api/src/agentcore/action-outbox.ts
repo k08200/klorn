@@ -59,6 +59,7 @@ import {
   type ToolFailureCode,
   TRANSIENT_TOOL_FAILURE_CODES,
   toolFailure,
+  toolFailureText,
 } from "./tool-failure.js";
 
 export type OutboxStatus = "QUEUED" | "IN_PROGRESS" | "COMPLETED" | "DEAD";
@@ -74,6 +75,11 @@ const DRAIN_BATCH = 25;
 // maxAttempts — a tool that hard-crashes the process can't loop forever.
 // Not so for NEVER_REPEATED_TOOLS: their stale rows end as "outcome unknown".
 const STALE_IN_PROGRESS_MS = 5 * 60 * 1000;
+// A row that ended this long ago with its proposal still "sending": the write
+// to the proposal failed (settleUnreportedEnds). Looked for this far back.
+const UNREPORTED_AFTER_MS = 60 * 1000;
+const UNREPORTED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+const UNREPORTED_SCAN = 500;
 
 /** Tools whose repeat reaches another person: never re-run once an attempt may have acted. */
 const NEVER_REPEATED_TOOLS = ["send_email"];
@@ -215,6 +221,16 @@ function outboxFailure(err: unknown): OutboxFailure {
     stored: klornWritten ? `${code}: ${error}` : `${code} (${failureFacts(err)})`,
     code,
   };
+}
+
+/** The failure a DEAD row stored, read back from its `lastError` (formatOutboxError, outboxFailure). */
+function storedFailure(lastError: string | null | undefined): OutboxFailure {
+  const stored = (lastError ?? "").replace(/^\[[a-z-]+\] attempt \d+\/\d+: /, "");
+  const [, code, sentence] = /^([A-Z_]+)(?:: ([\s\S]+)| \(.*\))$/.exec(stored) ?? [];
+  if (isToolFailureCode(code)) {
+    return { shown: sentence ?? toolFailureText(code), stored, code };
+  }
+  return { shown: stored || toolFailureText("INTERNAL_ERROR"), stored, code: null };
 }
 
 interface OutboxRowInput {
@@ -471,6 +487,32 @@ async function settleStaleSends(staleCutoff: Date, now: Date): Promise<number> {
 }
 
 /**
+ * Rows that ended while the write to their proposal failed: without this the
+ * proposal reads "sending" for ever. The end is in the row, so nothing re-runs.
+ */
+async function settleUnreportedEnds(now: Date): Promise<void> {
+  const ended = (await db.actionOutbox.findMany({
+    where: {
+      status: { in: ["DEAD", "COMPLETED"] },
+      nextAttemptAt: { gte: new Date(now.getTime() - UNREPORTED_WINDOW_MS) },
+      updatedAt: { lte: new Date(now.getTime() - UNREPORTED_AFTER_MS) },
+    },
+    orderBy: { nextAttemptAt: "desc" },
+    take: UNREPORTED_SCAN,
+  })) as Array<OutboxRow & { lastError?: string | null; result?: string | null }>;
+  if (ended.length === 0) return;
+  const waiting = (await db.pendingAction.findMany({
+    where: { id: { in: ended.map((r) => r.pendingActionId) }, status: "EXECUTED", result: null },
+    select: { id: true },
+  })) as Array<{ id: string }>;
+  const ids = new Set(waiting.map((p) => p.id));
+  for (const row of ended.filter((r) => ids.has(r.pendingActionId))) {
+    if (row.status === "COMPLETED") await onOutboxCompleted(row, row.result ?? "");
+    else await onOutboxDead(row, storedFailure(row.lastError));
+  }
+}
+
+/**
  * Drain due outbox rows. Each row is claimed with an atomic CAS
  * (QUEUED → IN_PROGRESS, attempts incremented) so that concurrent workers —
  * or the inline fast-path racing the worker — can never execute the same row
@@ -488,6 +530,12 @@ export async function drainActionOutbox(now: Date = new Date()): Promise<{
   // stranded. Reset to QUEUED (eligible now); attempts already counted.
   const staleCutoff = new Date(now.getTime() - STALE_IN_PROGRESS_MS);
   const settledSends = await settleStaleSends(staleCutoff, now);
+  // Never in the way of the queue itself.
+  await settleUnreportedEnds(now).catch((err) =>
+    captureDbFailure("[OUTBOX] settling unreported rows failed", err, {
+      tags: { scope: "action-outbox.unreported" },
+    }),
+  );
   const reclaim = await db.actionOutbox.updateMany({
     where: {
       status: "IN_PROGRESS",

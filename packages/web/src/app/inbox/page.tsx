@@ -219,7 +219,9 @@ function CommandCenterView() {
       }
       captureClientError(err, { scope: "inbox.approve", actionId });
       toast(
-        t(isSendOutcomeUnknown(err) ? "chat.action.sendUnknown" : "inboxLegacy.toast.approveFailed"),
+        t(
+          isSendOutcomeUnknown(err) ? "chat.action.sendUnknown" : "inboxLegacy.toast.approveFailed",
+        ),
         "error",
       );
     } finally {

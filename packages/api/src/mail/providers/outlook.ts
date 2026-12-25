@@ -466,19 +466,18 @@ async function prepareReplyDraft(
 }
 
 /**
- * Send the prepared draft. A rejection (4xx) means nothing was sent, so the draft goes.
- * A 5xx, a timeout or a network error means nobody knows, so the draft stays (it may be
- * the sent copy) and the caller gets SendOutcomeUnknownError.
+ * Send the prepared draft. When nothing was sent (sendOutcomeIsOpen says how that is
+ * known), the draft goes. Otherwise nobody knows, so the draft stays (it may be the sent
+ * copy) and the caller gets SendOutcomeUnknownError.
  */
 async function sendReplyDraft(ctx: OutlookCtx, draft: ReplyDraft): Promise<GraphCallResult> {
   try {
     return await graphCall(ctx, "POST", `${draft.path}/send`);
   } catch (err) {
-    if (err instanceof GraphHttpError && err.graphStatus < 500) {
-      await discardDraft(ctx, draft);
-      throw err;
-    }
-    throw new SendOutcomeUnknownError({ cause: err });
+    const status = err instanceof GraphHttpError ? err.graphStatus : undefined;
+    if (sendOutcomeIsOpen(err, status)) throw new SendOutcomeUnknownError({ cause: err });
+    await discardDraft(ctx, draft);
+    throw err;
   }
 }
 

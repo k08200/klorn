@@ -164,15 +164,14 @@ describe("sendEmail / createDraft / getReplyHeaders", () => {
   });
 
   const refused = (code: string) =>
-    Object.assign(new TypeError("fetch failed"), { cause: Object.assign(new Error(code), { code }) });
+    Object.assign(new TypeError("fetch failed"), {
+      cause: Object.assign(new Error(code), { code }),
+    });
 
   it.each([
     ["a 503", () => fetchMock.mockResolvedValue(graphResponse({}, 503))],
     ["a reset", () => fetchMock.mockRejectedValue(refused("ECONNRESET"))],
-    [
-      "a timeout",
-      () => fetchMock.mockRejectedValue(new DOMException("timed out", "TimeoutError")),
-    ],
+    ["a timeout", () => fetchMock.mockRejectedValue(new DOMException("timed out", "TimeoutError"))],
   ])("sendEmail: %s leaves the outcome open", async (_name, arrange) => {
     arrange();
     await expect(

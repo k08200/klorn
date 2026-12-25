@@ -1271,6 +1271,7 @@
 "assistant.v2.card.phase.pending" = "Draft — not sent";
 "assistant.v2.card.phase.rejected" = "Discarded";
 "assistant.v2.card.phase.running" = "Sending…";
+"assistant.v2.card.phase.unknown" = "Not confirmed";
 "assistant.v2.card.reply" = "Reply draft";
 "assistant.v2.card.reviewEvent" = "Review in Calendar";
 "assistant.v2.card.eventSaved" = "Saved to calendar";

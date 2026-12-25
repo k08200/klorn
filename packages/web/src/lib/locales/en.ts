@@ -1092,7 +1092,8 @@ const en: Record<string, string> = {
   "chat.action.status.rejected": "Cancelled",
   "chat.action.status.failed": "Failed",
   "chat.action.status.unknown": "Not confirmed",
-  "chat.action.sendUnknown": "This email may already have been sent. Check your Sent folder before trying again.",
+  "chat.action.sendUnknown":
+    "This email may already have been sent. Check your Sent folder before trying again.",
   "chat.action.send.title": "Send this email?",
   "chat.action.send.to": "To",
   "chat.action.send.subject": "Subject",

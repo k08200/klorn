@@ -110,6 +110,13 @@ function klornWritten(err: unknown): ToolFailure | null {
   return null;
 }
 
+/** The fixed sentence for a stored code (action-outbox.ts settles a proposal from it). */
+export function toolFailureText(code: ToolFailureCode): string {
+  if (code === "SEND_OUTCOME_UNKNOWN") return SEND_OUTCOME_UNKNOWN_MESSAGE;
+  const text = (CLASSIFICATION as Readonly<Record<string, string | undefined>>)[code];
+  return `Tool failed: ${text ?? CLASSIFICATION.INTERNAL_ERROR}`;
+}
+
 export function toolFailure(err: unknown): ToolFailure {
   const own = klornWritten(err);
   if (own !== null) return own;

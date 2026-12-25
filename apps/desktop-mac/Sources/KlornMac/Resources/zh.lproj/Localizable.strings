@@ -1271,6 +1271,7 @@
 "assistant.v2.card.phase.pending" = "草稿 — 尚未发送";
 "assistant.v2.card.phase.rejected" = "已放弃";
 "assistant.v2.card.phase.running" = "正在发送…";
+"assistant.v2.card.phase.unknown" = "待确认";
 "assistant.v2.card.reply" = "回复草稿";
 "assistant.v2.card.reviewEvent" = "在日历中查看";
 "assistant.v2.card.eventSaved" = "已保存到日历";

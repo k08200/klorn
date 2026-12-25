@@ -16,6 +16,8 @@ const store = vi.hoisted(() => ({
   messages: [] as Array<{ content: string }>,
   /** Fail the next N ActionOutbox `update` calls whose data has this status. */
   failWrites: { status: "", times: 0 },
+  /** Fail the next N PendingAction `update` calls. */
+  failReports: 0,
 }));
 const gmailApi = vi.hoisted(() => ({
   delivered: [] as string[],
@@ -29,8 +31,9 @@ vi.mock("../db.js", () => {
     Object.entries(where).every(([key, want]) => {
       const have = row[key];
       if (want === null || typeof want !== "object") return have === want;
-      const cond = want as { lte?: Date; gt?: Date; notIn?: unknown[]; in?: unknown[] };
+      const cond = want as { lte?: Date; gte?: Date; gt?: Date; notIn?: unknown[]; in?: unknown[] };
       if (cond.lte) return (have as Date) <= cond.lte;
+      if (cond.gte) return (have as Date) >= cond.gte;
       if (cond.gt) return (have as Date) > cond.gt;
       if (cond.notIn) return !cond.notIn.includes(have);
       if (cond.in) return cond.in.includes(have);
@@ -55,8 +58,15 @@ vi.mock("../db.js", () => {
       }),
     },
     pendingAction: {
-      update: vi.fn(async (a: { where: { id: string }; data: Where }) =>
-        Object.assign(store.pending.get(a.where.id) as Where, a.data),
+      update: vi.fn(async (a: { where: { id: string }; data: Where }) => {
+        if (store.failReports > 0) {
+          store.failReports -= 1;
+          throw Object.assign(new Error("Can't reach database server"), { code: "P1001" });
+        }
+        return Object.assign(store.pending.get(a.where.id) as Where, a.data);
+      }),
+      findMany: vi.fn(async (a: { where: Where }) =>
+        [...store.pending.values()].filter((r) => matches(r, a.where)),
       ),
       findUnique: vi.fn(async (a: { where: { id: string } }) => store.pending.get(a.where.id)),
     },
@@ -197,6 +207,7 @@ beforeEach(() => {
   store.pending.clear();
   store.messages.length = 0;
   store.failWrites = { status: "", times: 0 };
+  store.failReports = 0;
   gmailApi.delivered.length = 0;
   gmailApi.options.length = 0;
   gmailApi.answer.mockReset();
@@ -286,6 +297,36 @@ describe("the mail left but Klorn could not record it", () => {
     await drainForADay();
     expect(gmailApi.delivered).toHaveLength(1);
     expectShownAsMaybeSent();
+  });
+
+  it("a proposal the database would not take is settled on a later pass", async () => {
+    store.failReports = 1;
+    gmailApi.answer.mockResolvedValue(gaxiosError("Bad gateway", { status: 502 }));
+    await claimAndRunOutboxRow(approvedSend());
+    expect(store.pending.get("pa-1")).toMatchObject({ status: "EXECUTED", result: null });
+    await drainForADay();
+    expect(gmailApi.delivered).toHaveLength(1);
+    expectShownAsMaybeSent();
+  });
+
+  it("the same for a refused send and for one that went out", async () => {
+    store.failReports = 1;
+    gmailApi.answer.mockRejectedValueOnce(gaxiosError("Invalid Credentials", { status: 401 }));
+    await claimAndRunOutboxRow(approvedSend());
+    await drainForADay();
+    expect(store.pending.get("pa-1")).toMatchObject({
+      status: "FAILED",
+      result: expect.stringContaining("reconnect"),
+    });
+
+    store.failReports = 1;
+    await claimAndRunOutboxRow(approvedSend());
+    await drainForADay();
+    expect(store.pending.get("pa-1")).toMatchObject({
+      status: "EXECUTED",
+      result: expect.stringContaining("g1"),
+    });
+    expect(gmailApi.delivered).toHaveLength(1);
   });
 
   it("a worker that died between the send and the record is not replayed", async () => {
