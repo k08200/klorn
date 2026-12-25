@@ -41,6 +41,12 @@ func enterFieldShows(_ text: String, digits: String) -> Bool {
     !text.contains(where: \.isLetter) && text.filter(\.isNumber) == digits
 }
 
+/// Whether a number field's value is these digits. Chrome reports a number, not
+/// the text: "048" reads as 48, so leading zeros are not in it. Pure.
+func enterNumberShows(_ value: String, digits: String) -> Bool {
+    !digits.isEmpty && value == (digits.drop { $0 == "0" }.isEmpty ? "0" : String(digits.drop { $0 == "0" }))
+}
+
 /// Another app through the Accessibility API. Used on one background thread.
 private final class TargetApp {
     private let pid: pid_t
@@ -98,7 +104,20 @@ private final class TargetApp {
     private func holds(_ field: AXUIElement, _ digits: String) -> Bool {
         let text = text(field)
         // A password field only shows how many characters it holds.
-        return isSecure(field) ? text.count == digits.count : enterFieldShows(text, digits: digits)
+        if isSecure(field) { return text.count == digits.count }
+        return enterFieldShows(text, digits: digits)
+            || (isNumber(field) && enterNumberShows(text, digits: digits))
+    }
+
+    private func isNumber(_ field: AXUIElement) -> Bool {
+        value(field, kAXRoleAttribute) as? String == kAXIncrementorRole
+    }
+
+    /// False when only a number was read, without the zeros the code starts with.
+    private func zerosSeen(_ field: AXUIElement, _ digits: String) -> Bool {
+        guard isNumber(field), digits.count > 1, digits.first == "0" else { return true }
+        return enterFieldShows(text(field), digits: digits)
+            || (value(field, kAXNumberOfCharactersAttribute) as? Int) == digits.count
     }
 
     /// The innermost web area with an address of its own decides: a frame's, not
@@ -161,6 +180,22 @@ private final class TargetApp {
         findField(within: seconds).map(place(of:))
     }
 
+    #if DEBUG
+    /// What a number field tells about its text (made-up digits only).
+    func numberReport() -> String {
+        guard let field = field(), isNumber(field) else { return "" }
+        var names: CFArray?
+        AXUIElementCopyAttributeNames(field, &names)
+        let inside = (value(field, kAXChildrenAttribute) as? [AXUIElement] ?? []).map {
+            "\(value($0, kAXRoleAttribute) as? String ?? "?")=\(text($0))"
+        }
+        return "value=\(String(describing: value(field, kAXValueAttribute))) "
+            + "description=\(value(field, kAXValueDescriptionAttribute) as? String ?? "-") "
+            + "length=\(String(describing: value(field, kAXNumberOfCharactersAttribute))) "
+            + "inside=\(inside) names=\((names as? [String] ?? []).joined(separator: ","))"
+    }
+    #endif
+
     // MARK: typing
 
     /// The top row's key codes; the text on the event makes the digit whatever
@@ -204,7 +239,7 @@ private final class TargetApp {
             held.append(digit)
             let last = n + 1 == code.count
             guard wait(0.5, { holds(field, held) }) else { return last ? .unsure : .stopped(clear: true) }
-            if last { break }
+            if last { return zerosSeen(field, held) ? .all : .unsure }
             var next: AXUIElement?
             let moved = wait(n == 0 ? 0.25 : boxes ? 0.8 : 0.03) {
                 next = self.field().flatMap { CFEqual($0, field) ? nil : $0 }
@@ -238,6 +273,8 @@ enum EnterLiveCheck {
         // Asked of the window: the field is gone once a page has moved on.
         let title = TargetApp(pid: pid).windowTitle()
         print("\(typed) host=\(place.page?.host ?? "-") title=\(title)")
+        let number = target.numberReport()
+        if !number.isEmpty { print("     number field: \(number)") }
         exit(0)
     }
 }

@@ -70,6 +70,11 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
           enterFieldShows("481-592", digits: "481592") && enterFieldShows("4 8 1", digits: "481")
           && !["", "48159", "4815922", "a481592", "481592ㅂ", "048159"]
               .contains { enterFieldShows($0, digits: "481592") })
+    check("a number field shows the digits without their first zeros, never other digits",
+          enterNumberShows("48", digits: "048") && enterNumberShows("0", digits: "00")
+          && enterNumberShows("480", digits: "480")
+          && ![("", "0"), ("4", "048"), ("0", "04"), ("48", "480"), ("48.5", "485"), ("0", "")]
+              .contains { enterNumberShows($0.0, digits: $0.1) })
 
     // MARK: the click
 

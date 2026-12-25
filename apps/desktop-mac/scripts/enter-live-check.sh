@@ -47,9 +47,10 @@ for browser in "Google Chrome" "Safari"; do
     got=$(echo "$out" | sed -n 's/.*|v=\([0-9-]*\)|.*/\1/p' | tr -d '-')
     host=localhost
     [ "$page" = iframe ] && host=127.0.0.1
-    # The field's own page, and every digit there; "unsure" only where the page moves on by itself.
+    # The field's own page, and every digit there; "unsure" only where the page
+    # moves on by itself, or where a number field may hide the first zero.
     if [ $status -eq 0 ] && [ "$got" = "$code" ] && [[ "$out" == *"host=$host "* ]] &&
-      { [[ "$out" == all* ]] || { [ "$page" = submit ] && [[ "$out" == unsure* ]]; }; }; then
+      { [[ "$out" == all* ]] || { [[ "$page" =~ ^(submit|number)$ ]] && [[ "$out" == unsure* ]]; }; }; then
       echo "ok   $browser/$page: $out"
     else
       echo "FAIL $browser/$page (exit $status, pid ${pid:-none}): $out"
