@@ -3,12 +3,16 @@
  * stages a mail passes before Today lists it under "Customers to reply":
  * the database shortlist and the text reader).
  *
- * `dev.json` is the set the wider rules were written against. `heldout.json`
- * was written by a separate pass that never saw the rules, the search terms or
- * the reported misses, and is only ever scored. `mixed.json` is a made-up
- * mailbox in realistic proportion (receipts, suppliers, pitches, staff,
- * personal mail, a few requests), written blind as well; it measures how many
- * mails the shortlist lets through. `reported.json` holds the example
+ * `dev.json` is the set the wider rules were written against. `blind1.json`
+ * and `blind2.json` were each written by a separate pass that never saw the
+ * rules, the search terms or the reported misses; each was scored once, then
+ * opened and the rules corrected against it, so they are development sets
+ * now. `heldout.json` was written the same way after that, scored once and
+ * never opened: do not read it to change the rules, or it stops measuring
+ * anything. `mixed.json` is a made-up mailbox in realistic proportion
+ * (receipts, suppliers, pitches, staff, personal mail, a few requests),
+ * written blind as well; it measures how many mails the shortlist lets
+ * through. `reported.json` holds the example
  * sentences the problem was reported with. Every mail is synthetic.
  *
  * Print the tables: pnpm --filter @klorn/api bench:quote-request
@@ -19,8 +23,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type RequestCaseLanguage = "en" | "ko";
-export type RequestCaseSet = "dev" | "heldout" | "mixed" | "reported";
-export const REQUEST_CASE_SETS = ["dev", "heldout", "mixed", "reported"] as const;
+export type RequestCaseSet = "dev" | "blind1" | "blind2" | "heldout" | "mixed" | "reported";
+export const REQUEST_CASE_SETS = [
+  "dev",
+  "blind1",
+  "blind2",
+  "heldout",
+  "mixed",
+  "reported",
+] as const;
 
 export interface RequestCase {
   id: string;

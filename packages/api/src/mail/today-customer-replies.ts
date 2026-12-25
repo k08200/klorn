@@ -12,12 +12,18 @@ import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { Semaphore } from "../semaphore.js";
 import { localDateKey, localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import { classifyCustomerRequest, QUOTE_SHORT_SEARCH_TERMS } from "./customer-reply-deadline.js";
+import { QUOTE_SHORT_SEARCH_TERMS } from "./customer-reply-deadline.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
 import { deliversQuote, readQuoteMessage } from "./gmail-quote-delivery.js";
 import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
+import { readCustomerRequestFor } from "./quote-request-model-read.js";
+import {
+  quoteRequestWideOpenTo,
+  wideQuoteBodyMatch,
+  wideQuoteMatches,
+} from "./quote-request-wide.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
 
@@ -218,8 +224,12 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
       },
     }));
   const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);
-  const quoteIds = await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL);
-  const quoteBody = quoteIds ? { id: { in: quoteIds } } : quoteBodyMatch;
+  // QUOTE_REQUEST_WIDE_ENABLED: the wider shortlist (quote-request-wide.ts).
+  const wide = quoteRequestWideOpenTo(userId);
+  const quoteIds = await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL, wide);
+  const bodyMatch = wide ? wideQuoteBodyMatch : quoteBodyMatch;
+  const quoteBody = quoteIds ? { id: { in: quoteIds } } : bodyMatch;
+  const shortMatches = wide ? wideQuoteMatches : quoteMatches;
   const rows = await prisma.emailMessage.findMany({
     where: {
       userId,
@@ -238,7 +248,7 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
           OR: [
             { category: "customer" },
             ...customerMatches,
-            { OR: [quoteBody, ...quoteMatches], NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
+            { OR: [quoteBody, ...shortMatches], NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
           ],
         },
       ],
@@ -266,6 +276,7 @@ function replySender(
 }
 
 interface RequestRow {
+  id: string;
   threadId: string | null;
   from: string;
   subject: string;
@@ -288,18 +299,20 @@ const MASS_MAIL_TEXT = /unsubscribe|수신\s*거부|退订/i;
  * there the text itself must not offer to unsubscribe, unless the sender is a
  * known customer.
  */
-function readRequest(row: RequestRow, byLabel: ReadonlyMap<string, string>, timeZone: string) {
+function readRequest(
+  row: RequestRow,
+  byLabel: ReadonlyMap<string, string>,
+  timeZone: string,
+  userId?: string,
+) {
   if (isBulkMail(row)) return null;
   if (row.labels.some((label) => EXCLUDED_LABELS.includes(label))) return null;
   const identity = replySender(row, byLabel);
   if (!identity) return null;
   if (!row.threadId && identity.quoteOnly && MASS_MAIL_TEXT.test(row.body ?? "")) return null;
-  const request = classifyCustomerRequest(
-    row.body || row.snippet || row.subject,
-    row.receivedAt,
-    timeZone,
-    identity.quoteOnly,
-  );
+  // Without a user, or with both flags closed to them, this is
+  // classifyCustomerRequest alone.
+  const request = readCustomerRequestFor(row, row.receivedAt, timeZone, identity.quoteOnly, userId);
   if (!request) return null;
   if (request.kind === "undated" && row.labels.includes("CATEGORY_PROMOTIONS")) return null;
   const quote = request.kind === "undated" || request.due.quote;
@@ -333,8 +346,9 @@ function toCandidate(
   timeZone: string,
   now: Date,
   end: Date,
+  userId?: string,
 ): Candidate | null {
-  const read = readRequest(row, byLabel, timeZone);
+  const read = readRequest(row, byLabel, timeZone, userId);
   if (!read) return null;
   const { identity, request, quote } = read;
   // A user-set deadline wins over the parsed one (or its absence) on quotes.
@@ -414,7 +428,7 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
   const add = (row: CandidateRow) => {
-    const candidate = toCandidate(row, byLabel, timeZone, now, end);
+    const candidate = toCandidate(row, byLabel, timeZone, now, end, userId);
     if (!candidate) return;
     const thread = threads.get(candidate.threadKey) ?? {
       threadId: row.threadId,
@@ -806,7 +820,7 @@ export async function setQuoteManualDeadline(
   // A Gmail request is tracked by its thread; an IMAP mail has none.
   const gmail = row.threadId !== null && inboxes.gmail.includes(row.linkedInboxAccountId);
   if (!imap && !gmail) return false;
-  const read = readRequest(row, labelIndex(labels), timeZone);
+  const read = readRequest(row, labelIndex(labels), timeZone, userId);
   if (!read?.quote) return false;
   // Recheck ownership, mailbox and open state on the very row just read, and,
   // in the same statement, that the row's mailbox is still connected (the
@@ -921,7 +935,7 @@ export async function setCustomerReplyDone(
   const byLabel = labelIndex(labels);
   const open = mails
     .filter((mail) => {
-      const candidate = toCandidate(mail, byLabel, timeZone, now, end);
+      const candidate = toCandidate(mail, byLabel, timeZone, now, end, userId);
       return candidate !== null && !candidate.deferred;
     })
     .map(({ id }) => id);
