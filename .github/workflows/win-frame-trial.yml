@@ -30,7 +30,7 @@ jobs:
       - name: Use the window
         shell: pwsh
         timeout-minutes: 10
-        run: ./apps/desktop-win/scripts/frame-check.ps1 -Exe apps/desktop-win/src-tauri/target/debug/Klorn.exe -Out "$env:RUNNER_TEMP/frame"
+        run: ./apps/desktop-win/scripts/frame-check.ps1 -Exe (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe) -Out "$env:RUNNER_TEMP/frame"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
