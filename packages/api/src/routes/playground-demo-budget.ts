@@ -8,9 +8,8 @@
  * no new table). The database answers with the day's total, so a second
  * instance, or the old one during a deploy, is counted too.
  *
- * The first sort after a start reads the total once. A database that cannot be
- * read does not close the playground: counting starts at 0, as it did before
- * this file, and the next write that succeeds brings the real total back.
+ * The first sort after a start reads the total once. Until that has worked,
+ * free sorts are refused: Klorn pays for them, and an unknown total is not 0.
  * A crash loses at most a minute.
  */
 
@@ -34,7 +33,7 @@ interface Day {
 }
 
 let days = new Map<string, Day>();
-let loading: { day: string; done: Promise<void> } | null = null;
+let loading: { day: string; done: Promise<boolean> } | null = null;
 let timer: ReturnType<typeof setTimeout> | null = null;
 
 const dayKey = (now: Date): string => now.toISOString().slice(0, 10);
@@ -56,7 +55,7 @@ const totalOf = (rows: unknown): number => {
   return Number.isFinite(spent) && spent > 0 ? spent : 0;
 };
 
-async function load(key: string): Promise<void> {
+async function load(key: string): Promise<boolean> {
   try {
     const { prisma } = await import("../db.js");
     const rows = await prisma.$queryRaw`
@@ -64,21 +63,26 @@ async function load(key: string): Promise<void> {
       FROM "AnalyticsEvent" WHERE "id" = ${`${PLAYGROUND_DAY_EVENT}:${key}`}`;
     const day = dayOf(key);
     day.saved = Math.max(day.saved, totalOf(rows));
+    return true;
   } catch (err) {
     logDbFailure("[PLAYGROUND] today's spending not read", err);
+    // The next sort asks again.
+    if (loading?.day === key) loading = null;
+    return false;
   }
 }
 
-/** Reads today's total once per start and day. Never throws; waits briefly. */
-export async function loadDemoBudget(now = new Date()): Promise<void> {
+/** Reads today's total once per start and day; false while it is unknown. Never throws; waits briefly. */
+export async function loadDemoBudget(now = new Date()): Promise<boolean> {
   const key = dayKey(now);
   if (loading?.day !== key) loading = { day: key, done: load(key) };
   let giveUp: ReturnType<typeof setTimeout> | undefined;
-  const waited = new Promise<void>((resolve) => {
-    giveUp = setTimeout(resolve, LOAD_TIMEOUT_MS);
+  const waited = new Promise<boolean>((resolve) => {
+    giveUp = setTimeout(() => resolve(false), LOAD_TIMEOUT_MS);
   });
-  await Promise.race([loading.done, waited]);
+  const known = await Promise.race([loading.done, waited]);
   clearTimeout(giveUp);
+  return known;
 }
 
 /** Reserves money for one sort: the day charged, or null when the budget does not cover it. */

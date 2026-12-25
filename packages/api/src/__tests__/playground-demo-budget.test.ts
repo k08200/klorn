@@ -89,26 +89,33 @@ describe("the free playground's daily budget", () => {
     expect(db.rows.get("playground_day:2026-12-25")).toBe(cents(50));
   });
 
-  it("stays open when the total cannot be read, and catches up on the next write", async () => {
+  it("does not know the total while the database cannot be read, and asks again", async () => {
     db.rows.set(ROW, cents(45));
     db.down = true;
-    await loadDemoBudget();
-    expect(takeDemoBudget(10, 50)).not.toBeNull();
+    expect(await loadDemoBudget()).toBe(false);
     expect(logDbFailure).toHaveBeenCalledOnce();
+    db.down = false;
+    expect(await loadDemoBudget()).toBe(true);
+    expect(takeDemoBudget(10, 50)).toBeNull();
+    expect(takeDemoBudget(5, 50)).not.toBeNull();
+  });
+
+  it("keeps an amount whose write failed, and writes it with the next one", async () => {
+    await loadDemoBudget();
+    takeDemoBudget(10, 50);
+    db.down = true;
     await flushDemoBudget();
     db.down = false;
+    expect(takeDemoBudget(45, 50)).toBeNull();
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(db.rows.get(ROW)).toBe(cents(55));
-    expect(takeDemoBudget(1, 50)).toBeNull();
+    expect(db.rows.get(ROW)).toBe(cents(10));
   });
 
   it("does not keep a visitor waiting for a database that hangs", async () => {
     db.hang = true;
-    const loaded = vi.fn();
-    void loadDemoBudget().then(loaded);
+    const known = loadDemoBudget();
     await vi.advanceTimersByTimeAsync(1_500);
-    expect(loaded).toHaveBeenCalled();
-    expect(takeDemoBudget(1, 50)).not.toBeNull();
+    expect(await known).toBe(false);
   });
 
   it("reads once per start and day", async () => {

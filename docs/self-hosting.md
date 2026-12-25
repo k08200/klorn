@@ -399,7 +399,8 @@ clients are still counted per address. Everything else on this page keys on the
 one address `CLIENT_IP_SOURCE` chooses.
 
 What the day has spent is kept in the database, next to the daily counts, and
-survives a restart; a crash loses at most the last minute. The per-visitor limit
+survives a restart; a crash loses at most the last minute. While that total cannot
+be read, free sorts are refused. The per-visitor limit
 stays in memory only, so that no address is stored.
 
 `PLAYGROUND_FACTS_ENABLED` (off by default) makes that demo sort with the facts

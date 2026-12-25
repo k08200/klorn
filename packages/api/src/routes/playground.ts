@@ -257,6 +257,11 @@ async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, bod
     // Feature dark (the default): behave as the old key-required playground.
     return reply.code(401).send({ error: "key_required" });
   }
+  // Before the visitor's slot is taken: this refusal is not their doing.
+  if (!(await loadDemoBudget())) {
+    // Not "used up", which would be untrue: the page says to try again shortly.
+    return reply.code(503).send({ error: "demo_unavailable", byokAvailable: true });
+  }
   if (!takeDemoIpSlot(clientAddressBucket(request))) {
     return reply.code(429).send({ error: "demo_rate_limited", byokAvailable: true });
   }
@@ -264,7 +269,6 @@ async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, bod
   // Read once per sort: the reserve and the sort must agree on the extra call.
   const deadlineQuestion = useFacts && asksDeadline(judgeV3LivePolicyVersion());
   // Defense 2 — pre-charge one sort against what the day has spent, restarts included.
-  await loadDemoBudget();
   const chargedDay = takeDemoBudget(
     useFacts ? demoFactsReserve(deadlineQuestion) : DEMO_CLASSIFY_COST_FRACTIONAL_CENTS,
     DEMO_DAILY_BUDGET_CENTS,
