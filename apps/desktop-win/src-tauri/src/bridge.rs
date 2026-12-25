@@ -26,7 +26,9 @@
 
 use serde::Serialize;
 
-use crate::chrome::{css_hex, BAR_DARK, BAR_LIGHT, CAPTION_W, TITLEBAR_H};
+use crate::chrome::{
+    css_hex, own_bar_supported, windows_build, BAR_DARK, BAR_LIGHT, CAPTION_W, TITLEBAR_H,
+};
 use crate::settings::{ShellSettings, WindowChrome};
 use crate::strings::Strings;
 
@@ -73,6 +75,8 @@ struct Config {
     app_origin: &'static str,
     api_origin: &'static str,
     chrome: WindowChrome,
+    /// Settings can offer Klorn's own title bar on this Windows.
+    own_bar: bool,
     tray_up_next: bool,
     toast_actions: bool,
     titlebar: TitlebarConfig,
@@ -96,6 +100,7 @@ pub fn config_json(
         } else {
             WindowChrome::System
         },
+        own_bar: own_bar_supported(windows_build()),
         tray_up_next: settings.tray_up_next,
         toast_actions: settings.toast_actions,
         titlebar: TitlebarConfig {
@@ -165,6 +170,7 @@ mod tests {
         assert_eq!(c["appOrigin"], "https://app.klorn.ai");
         assert_eq!(c["apiOrigin"], "https://api.klorn.ai");
         assert_eq!(c["chrome"], "mica");
+        assert!(c["ownBar"].is_boolean());
         assert_eq!(c["trayUpNext"], true);
         assert_eq!(c["toastActions"], false);
         assert_eq!(c["titlebar"]["height"], 48);

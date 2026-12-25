@@ -134,7 +134,11 @@ fn main() {
         .setup(|app| {
             app.manage(settings::load(app.handle()));
             let settings = app.state::<SettingsState>().get();
-            let chrome = chrome::effective(settings.window_chrome, chrome::high_contrast_on());
+            let chrome = chrome::effective(
+                settings.window_chrome,
+                chrome::high_contrast_on(),
+                chrome::windows_build(),
+            );
             let _ = CHROME.set(chrome);
 
             // The main window: declared in tauri.conf.json with `create:
