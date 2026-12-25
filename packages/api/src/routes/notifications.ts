@@ -293,7 +293,7 @@ export async function notificationRoutes(app: FastifyInstance) {
   );
 
   // GET …/desktop-verification-codes/:id/enter — may the notification offer
-  // "Enter", and on which sites may it type by itself (CODE_ENTER; the default
+  // "Enter", and on which hosts may it type by itself (CODE_ENTER; the default
   // 404 while closed, so the button can be withdrawn without a release).
   app.get(
     "/desktop-verification-codes/:id/enter",
@@ -306,11 +306,11 @@ export async function notificationRoutes(app: FastifyInstance) {
     async (request, reply): Promise<CodeEnterResponse> => {
       reply.header("Cache-Control", "private, no-store");
       const { id } = request.params as { id: string };
-      const domains = await readCodeEnterSites(getUserId(request), id);
-      if (domains === null) {
+      const sites = await readCodeEnterSites(getUserId(request), id);
+      if (sites === null) {
         return reply.code(404).send({ error: "Verification code unavailable" } as never);
       }
-      return { domains };
+      return sites;
     },
   );
 

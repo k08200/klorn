@@ -4,6 +4,7 @@
  * copy action, for 10 minutes after the mail arrived, while it is in the inbox.
  */
 
+import type { CodeEnterResponse } from "@klorn/contract";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import {
@@ -78,7 +79,7 @@ export async function readCodeEnterSites(
   userId: string,
   id: string,
   now = new Date(),
-): Promise<string[] | null> {
+): Promise<CodeEnterResponse | null> {
   const mail = await prisma.emailMessage.findFirst({
     where: { ...liveMail(userId, now), id },
     select: { ...SELECT, from: true, dmarcPass: true },

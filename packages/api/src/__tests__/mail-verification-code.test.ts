@@ -302,7 +302,10 @@ describe("authenticated desktop code routes", () => {
     it("answers the sender's site, never the code, and marks nothing read", async () => {
       const response = await app.inject({ method: "GET", url: enterURL, headers });
       expect(response.statusCode).toBe(200);
-      expect(response.json()).toEqual({ domains: ["example.co.kr"] });
+      expect(response.json()).toEqual({
+        sender: "example.co.kr",
+        hosts: ["example.co.kr", "www.example.co.kr"],
+      });
       expect(response.body).not.toContain(fixtureCode);
       expect(response.headers["cache-control"]).toContain("no-store");
       expect(mocks.markBell).not.toHaveBeenCalled();

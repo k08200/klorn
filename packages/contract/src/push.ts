@@ -108,11 +108,22 @@ export interface NotificationPresentation {
  */
 export interface CodeEnterResponse {
   /**
-   * Hosts the code may be typed into without asking, lowercase and in ASCII
-   * (punycode) form: the page's host must equal one or end with "." + one.
-   * Empty: the sender proves no site, so ask the user first.
+   * The registrable domain the mail provably comes from, lowercase and in ASCII
+   * (punycode) form; null when the sender proves no site. For the wording, and
+   * to ask rather than refuse on another host under it. Never a reason to type:
+   * strangers publish pages under many companies' domains.
    */
-  domains: string[];
+  sender: string | null;
+  /**
+   * Exact hosts the code may be typed into without asking, over https, in the
+   * same form. The page's host must EQUAL one; "ends with" is not a match. Any
+   * other host under `sender`: ask first. Any host elsewhere: do not type.
+   * Empty (no sender): always ask first.
+   *
+   * Limit: a page a user publishes by path on one of these hosts
+   * (github.com/…, notion.so/…) is not told apart.
+   */
+  hosts: string[];
 }
 
 /**

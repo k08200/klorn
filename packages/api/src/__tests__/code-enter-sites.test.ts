@@ -1,10 +1,11 @@
 /** Where a sign-in code may be typed without asking (CODE_ENTER, notify/code-enter-sites.ts). */
 import { describe, expect, it, vi } from "vitest";
+import { gmailDmarcPass } from "../mail/gmail-fetch.js";
 import {
-  CODE_ENTER_ALIASES,
   codeEnterSites,
   noteCodeEnterMismatch,
   registrableDomain,
+  SIGN_IN_HOSTS,
 } from "../notify/code-enter-sites.js";
 
 const from = (address: string, dmarcPass: boolean | null = true) =>
@@ -45,12 +46,39 @@ describe("registrableDomain", () => {
 });
 
 describe("codeEnterSites", () => {
-  it("answers the sender's own domain", () => {
-    expect(from("Example <no-reply@mail.example.co.kr>")).toEqual(["example.co.kr"]);
+  const UNPROVEN = { sender: null, hosts: [] };
+
+  it("answers the sender's own domain and its www, as exact hosts", () => {
+    expect(from("Example <no-reply@mail.example.co.kr>")).toEqual({
+      sender: "example.co.kr",
+      hosts: ["example.co.kr", "www.example.co.kr"],
+    });
   });
 
   it("takes the address, never the display name", () => {
-    expect(from('"login@github.com" <x@evil.com>')).toEqual(["evil.com"]);
+    expect(from('"login@github.com" <x@evil.com>').sender).toBe("evil.com");
+  });
+
+  // Anyone can publish a page on these, under the company's own domain.
+  it.each([
+    ["google.com", "a.b.sites.google.com"],
+    ["google.com", "sites.google.com"],
+    ["google.com", "docs.google.com"],
+    ["google.com", "script.google.com"],
+    ["weebly.com", "x.weebly.com"],
+    ["zendesk.com", "foo.zendesk.com"],
+    ["typeform.com", "x.typeform.com"],
+    ["godaddysites.com", "x.godaddysites.com"],
+    ["glitch.me", "x.glitch.me"],
+    ["glitch.com", "x.glitch.me"],
+    ["sharepoint.com", "x.sharepoint.com"],
+    ["microsoft.com", "x.sharepoint.com"],
+    ["office.com", "forms.office.com"],
+    ["microsoft.com", "forms.office.com"],
+    ["anthropic.com", "claude.ai"],
+  ])("a code from %s is never typed into %s without a question", (sender, host) => {
+    expect(from(`no-reply@${sender}`).hosts).not.toContain(host);
+    expect(from(`no-reply@accounts.${sender}`).hosts).not.toContain(host);
   });
 
   it.each([
@@ -61,37 +89,65 @@ describe("codeEnterSites", () => {
     ["an address literal", "a@[127.0.0.1]"],
     ["an unknown ending", "a@example.test"],
   ])("proves no site: %s", (_name, header) => {
-    expect(from(header)).toEqual([]);
+    expect(from(header)).toEqual(UNPROVEN);
   });
 
   it("trusts a From only with a DMARC pass: failed and unknown (Outlook, IMAP) prove no site", () => {
-    expect(from("a@github.com", true)).toEqual(["github.com"]);
-    expect(from("a@github.com", false)).toEqual([]);
-    expect(from("a@github.com", null)).toEqual([]);
+    expect(from("a@github.com", true).sender).toBe("github.com");
+    expect(from("a@github.com", false)).toEqual(UNPROVEN);
+    expect(from("a@github.com", null)).toEqual(UNPROVEN);
   });
 
-  it("adds the reviewed aliases, for the exact sender domain only", () => {
-    expect(from("a@accountprotection.microsoft.com")).toEqual([
-      "microsoft.com",
-      "account.live.com",
-      "login.live.com",
-      "login.microsoftonline.com",
-    ]);
-    expect(from("a@microsoft.com.evil.com")).toEqual(["evil.com"]);
+  it("proves no site for a mail that brings its own Authentication-Results", () => {
+    const header = (name: string, value: string) => ({ name, value });
+    const sites = (...results: string[]) =>
+      codeEnterSites({
+        from: "GitHub <noreply@github.com>",
+        dmarcPass: gmailDmarcPass([
+          ...results.map((value) => header("Authentication-Results", value)),
+          header("From", "GitHub <noreply@github.com>"),
+        ]),
+      });
+    const forged = "mx.google.com; dmarc=pass (p=REJECT) header.from=github.com";
+    const failed =
+      "mx.google.com; spf=pass smtp.mailfrom=x@evil.com; dmarc=fail header.from=github.com";
+    // Gmail's own verdict comes first, the sender's copy below it.
+    expect(sites(failed, forged)).toEqual(UNPROVEN);
+    expect(sites("mx.google.com; spf=pass smtp.mailfrom=x@evil.com", forged)).toEqual(UNPROVEN);
+    // Another server's name on it.
+    expect(sites("evil.example; dmarc=pass header.from=github.com")).toEqual(UNPROVEN);
+    // The same mail with Gmail's real pass alone.
+    expect(sites(forged).sender).toBe("github.com");
+  });
+
+  it("adds the listed sign-in hosts, for the exact sender domain only", () => {
+    expect(from("a@accountprotection.microsoft.com")).toEqual({
+      sender: "microsoft.com",
+      hosts: [
+        "microsoft.com",
+        "www.microsoft.com",
+        "account.live.com",
+        "login.live.com",
+        "login.microsoftonline.com",
+      ],
+    });
+    expect(from("a@accounts.google.com").hosts).toContain("accounts.google.com");
+    expect(from("a@google.com.evil.com").hosts).toEqual(["evil.com", "www.evil.com"]);
   });
 });
 
-describe("the alias list", () => {
-  it("names one entry per registrable sender, own hosts and an https proof", () => {
-    const senders = CODE_ENTER_ALIASES.map((entry) => entry.sender);
+describe("the sign-in host list", () => {
+  it("names one entry per registrable sender, plain hosts and an https proof", () => {
+    const senders = SIGN_IN_HOSTS.map((entry) => entry.sender);
     expect(new Set(senders).size).toBe(senders.length);
-    for (const { sender, sites, confirmedAt } of CODE_ENTER_ALIASES) {
+    for (const { sender, hosts, confirmedAt } of SIGN_IN_HOSTS) {
       expect(registrableDomain(sender)).toBe(sender);
-      expect(sites.length).toBeGreaterThan(0);
-      for (const site of sites) {
-        // Never a public suffix: every stranger under it would match.
-        expect(registrableDomain(site), site).not.toBeNull();
-        expect(site).toMatch(/^[a-z0-9.-]+$/);
+      expect(hosts.length).toBeGreaterThan(0);
+      for (const host of hosts) {
+        expect(registrableDomain(host), host).not.toBeNull();
+        expect(host).toMatch(/^[a-z0-9.-]+$/);
+        // Those two are answered for every sender.
+        expect([sender, `www.${sender}`]).not.toContain(host);
       }
       expect(confirmedAt.length).toBeGreaterThan(0);
       for (const page of confirmedAt) expect(new URL(page).protocol).toBe("https:");
