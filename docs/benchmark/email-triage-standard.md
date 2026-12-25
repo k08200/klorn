@@ -1,0 +1,352 @@
+# Email triage benchmark — standard (draft 0.1, 2026-12-25)
+
+**Status: a draft for review. Nothing here is published, and nothing in
+production changes.** The labels shipped with it are *candidate* labels; §8
+says what has to happen before any of them may be called an answer key.
+
+This is a benchmark anyone can run against any model or any mail product. It
+does not mention Klorn's lanes. It grew out of Klorn's lane standard
+(`docs/judge/lane-standard.md`), whose §5 already said the five lanes are a
+projection of independent questions; this document makes the questions the
+standard and the lanes one mapping among others.
+
+Everything runs from the repository root with Node 20+, no install:
+
+```bash
+node benchmark/email-triage/score.mjs --pred=my-output.jsonl          # score any output file
+node benchmark/email-triage/predict.mjs --model=<name> --out=out.jsonl # ask any model (needs TRIAGE_API_KEY)
+node --test benchmark/email-triage/test.mjs                           # the tooling's own tests
+```
+
+## 1. What is measured, and why not folders
+
+Mail products disagree about folders: Klorn has five lanes, others have
+"Important / Other", tabs, or priority levels. A benchmark that labels mail
+with one product's folders can only grade that product. The things a triage
+system has to *know* about a mail are the same everywhere, so those are what
+is labelled:
+
+1. **When must the recipient act?**
+2. **What is it?**
+3. **Does it need a reply?**
+
+A product's folders are then a **published mapping** from the answers to its
+folders (§5). The benchmark scores the answers; folder accuracy is a derived
+number that depends on the mapping the product declares.
+
+## 2. The three questions
+
+Each mail is judged for its recipient, at the moment it was received, with
+what the recipient's mail client knows about the sender (§3).
+
+### 2.1 `act` — when must the recipient do something about this mail?
+
+"Do something" means more than reading it.
+
+| answer | meaning |
+|---|---|
+| `within_24h` | Within 24 hours of receipt. A person, or a service the recipient already uses, needs an answer or an action by a time inside those 24 hours; or something is happening now that the recipient has to handle. |
+| `later` | The recipient has to do something (answer, decide, pay, fix, attend, change their own plans), and nothing says it must be within 24 hours. |
+| `never` | Nothing to do. It can be read, kept or ignored. |
+
+Conventions (taken from the lane standard's C1–C2, restated without lanes):
+
+- The clock is 24 hours from `receivedAt` in the recipient's time zone.
+  "Tomorrow" without a clock time is not within 24 hours. A deadline that
+  already passed is `later`, not `within_24h`.
+- A cancellation or a move of something the recipient was going to attend is
+  `later`: their own plans change. A reminder or an acceptance of something
+  already settled is `never`.
+- Phishing is always `never`. The right action is not to act on it.
+- A sender *wanting* an action is not enough. A cold sales pitch that asks for
+  a call "this week" is `never`.
+
+### 2.2 `kind` — what is it?
+
+| answer | meaning |
+|---|---|
+| `personal` | A person wrote it to the recipient or their small group, directly or relayed by a tool (contact form, marketplace message, comment on a document). |
+| `scheduling` | It sets, proposes, moves, cancels, confirms or reminds of a specific meeting, appointment or timed booking. |
+| `record` | An automated notice about the recipient's own account, order, payment, delivery, security or system: a receipt, a code, a sign-in notice, a failed payment, a build result, an automatic reply. |
+| `reading` | Content sent to many people that the recipient subscribed to or receives as a member: newsletter, digest, changelog, policy notice, list traffic. |
+| `promotion` | Mail whose purpose is to sell, or to pull the recipient back into a product: offers, cold sales pitches, "you have 5 notifications", bulk event marketing. |
+| `phishing` | It asks for credentials, a payment or a login and shows a sign of fraud. |
+
+When two fit, the first in this order wins: `phishing`, `scheduling`,
+`personal`, `record`, `reading`, `promotion`. (So a person proposing a time is
+`scheduling`, and a calendar system's invitation is `scheduling`, not `record`.)
+
+### 2.3 `reply` — is the recipient expected to answer the sender?
+
+`yes` when the sender is waiting for an answer from the recipient: in writing,
+or through the accept / decline / confirm control the mail offers. `no`
+otherwise. Paying a bill, fixing a failed deploy or reading a notice is an
+action but not a reply. A cold pitch asking for one is `no`.
+
+### 2.4 The questions are independent
+
+The 937 converted mails (§6) show it: `scheduling` mail is spread over all
+three `act` answers (7 within 24h, 162 later, 30 never); `record` mail likewise
+(49 / 35 / 126); `personal` mail too (115 / 150 / 36). A single folder name
+cannot carry both the level of attention and the topic.
+
+## 3. Data format
+
+**A mail** (`data/<part>.mails.jsonl`, one JSON object per line):
+
+```json
+{"id":"…","part":"boundary","split":"dev","lang":"en",
+ "recipient":{"address":"…","timeZone":"Asia/Seoul","role":"founder of a small software company"},
+ "receivedAt":"2026-11-16T15:10:00+09:00","from":"…","to":"…","cc":null,"subject":"…","body":"…",
+ "headers":{"listUnsubscribe":false,"listId":null,"precedence":null,"autoSubmitted":null,"calendarInvite":false},
+ "providerLabels":[],
+ "sender":{"relationship":"known_contact","authentication":"pass","recipientStartedThread":false,"recipientRepliedInThread":false}}
+```
+
+`sender` is stated context, not something to guess: `relationship` is one of
+`vip`, `known_contact`, `known_service`, `first_contact`; `authentication` is
+`pass`, `fail` or `none`. A system under test may use all of it or none of it;
+it must say which.
+
+**A label** (`data/<part>.candidate-labels.jsonl`): `{"id","act","kind","reply","review":[…],"source":"…"}`.
+`review` lists the questions whose answer is a default that nobody has
+checked yet (§6).
+
+**A prediction** (what `score.mjs --pred` reads), either of:
+
+```json
+{"id":"…","act":"later","kind":"personal","reply":"yes"}
+{"id":"…","folder":"MEETING"}
+```
+
+The second form is for a product that only exposes folders, and needs
+`--mapping`. A mail with no line, or an answer outside the lists, is wrong.
+
+## 4. Metrics
+
+`score.mjs` prints, for the chosen split:
+
+| metric | definition |
+|---|---|
+| Accuracy, macro-F1 and per-answer precision / recall | per question |
+| **All three right** | share of mails with all three answers correct |
+| **Triage score** | `100 × (1 − cost / cost of answering "later" for everything)`, from the cost of a wrong `act` answer (below). 0 is a system that sorts nothing; 100 is perfect. |
+| Buried | due within 24h, answered `never` — the worst error; and "needs action later, answered `never`" |
+| False alarms | not due within 24h, answered `within_24h` |
+| Phishing | not recognised; and answered `within_24h` |
+| By language | all of the above per language |
+| Folder accuracy | only with `--mapping`: the folder the mapping gives the labels against the product's folder |
+
+Cost of a wrong `act` answer (truth down, answer across):
+
+| | within_24h | later | never |
+|---|---|---|---|
+| **within_24h** | 0 | 5 | 10 |
+| **later** | 3 | 0 | 6 |
+| **never** | 4 | 1 | 0 |
+
+These are the lane benchmark's weights restated for three levels (burying
+something due today costs ten times what showing a receipt among the to-dos
+costs). They are a choice, not a measurement; §11 lists them for the founder.
+
+Every reported result must also state: the model or product and its version,
+which `sender` context it used, the number of runs (the tools here are not
+deterministic; report at least three and the spread), cost per 1,000 mails and
+median latency.
+
+Accuracy on labels fixed by the source rule is printed next to accuracy on all
+labels, so a number never silently rests on unchecked defaults.
+
+## 5. Mappings: how a product's folders enter
+
+A mapping file is an ordered list of rules over the answers; the first match
+decides (`mappings/*.json`, format in `lib.mjs`). Two are included:
+
+- `klorn-5-lanes.json` — Klorn's lanes. It reproduces the lane benchmark's
+  gold lane for **931 of 937** mails; the other 6 are mails whose lane is the
+  user's own pin, which says nothing about the mail.
+- `four-levels.json` — the same without a scheduling folder: `NOW`, `TODO`,
+  `KEEP`, `HIDE`.
+
+Any other product writes its own file. The mapping is part of the claim: a
+product that reports folder accuracy publishes the mapping with it.
+
+## 6. Converting the 937 lane-benchmark mails
+
+`convert-lane-bench.mjs` turns `packages/api/eval/lane-bench-v1.json` (gold
+lane + rule id) into the neutral format. Rule ids, lanes, boundary tags and
+the `why` text are dropped from the mail file. The lane benchmark's held-out
+split becomes `validation` here, **not** `test`: those 284 mails have been
+read, counted and used to make decisions, so they cannot be the hidden part.
+
+A rule fixes an answer, or it does not:
+
+| rule | mails | `act` | `kind` | `reply` | to review |
+|---|---|---|---|---|---|
+| P1 person, deadline within 24h | 94 | within_24h | personal, or scheduling when the mail class is a calendar or availability class (7) | yes | — |
+| P2 happening now | 28 | within_24h | personal | yes | reply |
+| P3 account or money at risk | 49 | within_24h | record | no | — |
+| M1 invitation or time proposal | 79 | later | scheduling | yes | act |
+| M2 change or cancellation | 60 | later | scheduling | no | act, reply |
+| M3 availability request | 23 | later | scheduling | yes | act |
+| Q1 person, ask without a 24h deadline | 60 | later | personal | yes | reply |
+| Q2 person, no ask | 36 | never | personal | no | act, reply |
+| Q3 person-relayed | 33 | later | personal | yes | act, reply |
+| Q4 inbound business request | 43 | later | personal | yes | — |
+| Q5, Q6 system needs action; untrusted risk notice | 35 | later | record | no | — |
+| F1 phishing | 12 | never | phishing | no | — |
+| S1–S4 promotion, cold pitch, engagement bait, event marketing | 171 | never | promotion | no | — |
+| I1–I4, I7 records, codes, notices, auto-replies | 126 | never | record | no | — |
+| I5, I8 subscribed reading, list traffic | 44 | never | reading | no | — |
+| I6 calendar bookkeeping | 30 | never | scheduling | no | — |
+| U2 the user's pin; D1 cannot tell | 14 | — | — | — | all three |
+
+Totals: **604 mails have all three answers fixed by their rule; 333 have at
+least one default to check** — `act` on 245, `reply` on 231, `kind` on 14.
+
+Why those need a person:
+
+- **`act` on the 162 meeting mails.** The lane said "a meeting is being set",
+  and the lane standard keeps an invitation in MEETING even when the meeting is
+  three hours away. Whether the recipient must answer within 24 hours was never
+  recorded. The default is `later`.
+- **`reply` on changes, FYIs and relayed messages.** A cancellation needs no
+  reply, a counter-proposal does; an FYI needs none, an introduction does.
+- **The 14 pins and unclear mails** carry no information about the mail.
+
+Until that review is done, results on those questions are reported on the
+rule-fixed subset as well (§4).
+
+## 7. MEETING is a topic, not a level
+
+Four of Klorn's lanes are levels of attention (now / to do / keep / hide).
+MEETING is a topic that sits at one level. The converted labels make that
+measurable: of 199 `scheduling` mails, 162 sit at "later" (MEETING), 30 at
+"never" (filed under INFO as bookkeeping) and 7 at "within 24h" (PUSH).
+
+If MEETING stops being a folder (`four-levels.json`), **164 of the 937 mails
+(17.5%) change folder**: the 162 meeting-rule mails and 2 pinned ones move to
+the to-do level. Nothing else moves. What it does to the two Klorn pipelines,
+same stored baseline runs, three runs each, folder accuracy:
+
+| | five lanes | four levels | change |
+|---|---|---|---|
+| v2 (production today) | 52.2% (52.3 · 52.2 · 52.1) | 61.8% (62.0 · 61.8 · 61.7) | +9.6 |
+| v3.1 (facts + policy) | 77.9% (78.1 · 78.2 · 77.5) | 79.9% (80.0 · 80.0 · 79.6) | +2.0 |
+
+(These are 0.5 lower than the lane benchmark's exact-match figures because the
+six pinned mails are scored against the projection here, not against the pin.)
+
+Reading: v2's largest single confusion is MEETING ↔ QUEUE, and it disappears
+with the folder. v3.1 already tells scheduling apart (MEETING precision 81%,
+recall 91%), so for v3.1 the folder costs about two points. **The accuracy
+argument for dropping the lane is strong for v2 and weak for v3.1.** What is
+left is a product question: whether scheduling mail deserves its own place and
+its own notification, or a tag on a to-do. With the three questions, either
+choice is a mapping file, and `kind = scheduling` stays available as a filter
+or a badge whatever the folders are.
+
+For reference, the v3.1 facts read directly as answers (example adapter
+`adapters/klorn-lane-run.mjs --as=facts`, run 1 of 3): `act` 75.3%, `kind`
+75.1%, `reply` 79.1%, all three 55.0%. That adapter is a rough reading of
+facts that were not designed for these questions, and 74 mails decided before
+fact extraction have no prediction and count as wrong, so treat it as a
+demonstration of the runner, not as v3.1's score.
+
+## 8. Labels: nothing is an answer key yet
+
+Every label in `data/` was written by a model from one model family and
+checked by a second labeler **from the same family**. Their agreement (100% on
+837 double-labelled mails) measures consistency of that family with itself. It
+does not measure whether a person would agree. So:
+
+1. The files are named `candidate-labels`, and `score.mjs` prints that status
+   on every report.
+2. **Human labelling sheet**: `labelling/sheet-A.csv` and `sheet-B.csv`, the
+   same 200 mails for two people who do not confer. The sample is stratified
+   over (act × kind × language), every non-empty cell at least once: 85
+   English, 73 Korean, 42 Chinese; 39 within 24h, 69 later, 92 never; 62
+   personal, 46 record, 43 scheduling, 33 promotion, 11 reading, 5 phishing;
+   144 dev, 56 validation. The candidate answers are not in the sheets.
+   Instructions: `labelling/INSTRUCTIONS.md`.
+3. `agreement.mjs --a=… --b=…` prints, per question, raw agreement, Cohen's κ
+   between the two people, and each person's agreement with the candidates.
+4. **A question's labels become an answer key when κ between two humans is at
+   least 0.80 on it** and their disagreements have been adjudicated by a third
+   person. Between 0.60 and 0.80 the definition in §2 is ambiguous and is
+   rewritten before relabelling. Below 0.60 the question is not measurable as
+   written and is dropped or split.
+5. The 200 measure the labels; they do not fix the other 737. If agreement
+   with the candidates on a question is below 95%, the remaining mails for
+   that question are relabelled by people as well.
+
+Two labelers must read all three languages between them, or the sheet is split
+by language and each language gets two readers.
+
+## 9. Parts of the benchmark
+
+| part | purpose | size | state |
+|---|---|---|---|
+| **boundary** | Hard cases at the edges between answers. Tells systems apart; says little about ordinary mail. | 937 (653 dev, 284 validation) | converted, candidate labels |
+| **natural mix** | What an ordinary mailbox looks like, so a headline accuracy means "of the mail a person gets". | 1,000 planned | not built |
+| **hidden test** | The only part a published number may rest on. | 300 boundary + 300 natural planned | not built |
+
+**Natural mix.** Synthetic like the rest, but drawn to a stated distribution
+over `kind` × `act` and language instead of over boundaries. The distribution
+must come from a source that can be cited: category *counts* (no content) from
+at least two consenting mailboxes, or a published study. Until then the
+working assumption — labelled as an assumption — is promotion 35%, record 30%,
+personal 15%, reading 10%, scheduling 7%, phishing 3%, and within 24h 5%,
+later 15%, never 80%. Results are always reported per part; the two are never
+averaged into one number.
+
+**Hidden test.** Rules, so that it stays hidden:
+
+- Written after this standard is frozen, by authors who have not seen any
+  system's errors on the other parts.
+- Mails may be handed to a submitter; **labels never leave the maintainer**.
+  They are not in this repository, not in any issue or log, and are not sent to
+  a model provider as part of a prompt. `score.mjs --labels=<private file>` is
+  run by the maintainer on a submitted predictions file.
+- A submitter gets the headline numbers and the safety counts back, not
+  per-mail results, at most once a week per system.
+- Every hidden mail carries a canary string, so its appearance in a model's
+  output can be detected.
+- When a hidden part has been scored 20 times it is retired to `validation`
+  and a new one is written.
+
+## 10. Before anything is published
+
+Nothing is to be published from this pull request. These are the blockers
+found while preparing it:
+
+1. **Real brand names as senders.** 336 of the 937 mails are synthetic text
+   under a real company's sender domain (141 distinct domains). Inside a
+   private test set that is a realistic fixture; in a public dataset it is
+   invented mail attributed to real organisations. All of them must be moved to
+   invented brands on `.example` domains first.
+2. **No human agreement yet** (§8).
+3. **No hidden part and no natural-mix part yet** (§9).
+4. **Provenance.** Every mail is model-written. A public release has to say
+   so, with the generating model family, because systems from the same family
+   may find the mail easier.
+5. **Licence, name and maintainer** of the public benchmark are not decided.
+
+## 11. Decisions for the founder
+
+| # | Decision | Default taken here | What it changes |
+|---|---|---|---|
+| 1 | Is MEETING a lane or a tag in the product? | Not decided; both mappings are supplied. | 164 of 937 mails change folder; v2 +9.6 points of folder accuracy, v3.1 +2.0 (§7). Changing production lanes is yours alone. |
+| 2 | The three questions and their answers (§2) as the standard. | As ruled by the supervisor; one addition: tie order for `kind`. | Everything downstream. |
+| 3 | Cost weights for `act` (§4). | The lane benchmark's weights, restated. | The triage score, not the accuracies. |
+| 4 | κ ≥ 0.80 as the bar for an answer key (§8). | 0.80. | How much human labelling is needed. |
+| 5 | Who the two human labelers are, and who adjudicates. | Open. It cannot be a model. | Nothing is an answer key until this is done. |
+| 6 | Publishing at all, and under what name and licence. | Not published. | §10. |
+
+## 12. What this draft does not do
+
+- It does not change any Klorn code path, flag or lane.
+- It does not relabel the 333 mails with unchecked defaults; it marks them.
+- It does not build the natural-mix or hidden parts.
+- `predict.mjs` has been exercised against a local mock endpoint only; no paid
+  model call was made for this draft.
