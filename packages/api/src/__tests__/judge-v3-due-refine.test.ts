@@ -102,6 +102,27 @@ describe("resolveRelativeDues", () => {
     expect(resolveRelativeDues(none, mail("Could you send the deck next week?"))).toBe(none);
   });
 
+  it("leaves a code's expiry and a notice's 'immediately if this was not you' alone", () => {
+    const code = {
+      ...base,
+      kind: "notification" as const,
+      transaction: { kind: "code" as const, actionRequired: false },
+      asks: [ask("5분 안에 인증 화면에 입력해 주세요")],
+    };
+    expect(resolveRelativeDues(code, mail("5분 안에 인증 화면에 입력해 주세요"))).toBe(code);
+    const notice = {
+      ...base,
+      kind: "notification" as const,
+      risk: ["security_alert" as const],
+      asks: [ask("如果这不是您本人的操作，请立即冻结账户")],
+    };
+    expect(resolveRelativeDues(notice, mail("如果这不是您本人的操作，请立即冻结账户"))).toBe(
+      notice,
+    );
+    expect(mayAskHappeningNow(code, RECEIVED)).toBe(false);
+    expect(mayAskHappeningNow(notice, RECEIVED)).toBe(false);
+  });
+
   it("makes the policy interrupt for the resolved ask, under v3.1 rules as well", () => {
     const facts = resolveRelativeDues(
       { ...base, asks: [ask("두 시간 내로 회신 주세요")] },

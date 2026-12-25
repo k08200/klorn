@@ -176,6 +176,16 @@ export function relativeDueMs(text: string, allowNow = true): number | null {
   return best;
 }
 
+/**
+ * A receipt, a code or a security notice: its "contact us immediately if this
+ * was not you" and "enter the code within 5 minutes" are conditions and
+ * expiry times, not a deadline someone set for the recipient. Measured on the
+ * lane benchmark's dev split: resolving them made five such notices ring.
+ */
+function isAccountBoilerplate(facts: FactsV1): boolean {
+  return facts.transaction !== null || facts.risk.length > 0;
+}
+
 /** Characters of the mail read on each side of an ask's quote. */
 const AROUND = 160;
 
@@ -200,6 +210,7 @@ export interface DueRefineMail {
 export function resolveRelativeDues(facts: FactsV1, mail: DueRefineMail): FactsV1 {
   const at = mail.receivedAt.getTime();
   if (!Number.isFinite(at) || facts.asks.every((a) => a.due !== null)) return facts;
+  if (isAccountBoilerplate(facts)) return facts;
   const text = `${mail.subject}\n${mail.body}`;
   let changed = false;
   const asks = facts.asks.map((ask): FactAsk => {
@@ -231,7 +242,7 @@ function hasDueSoon(facts: FactsV1, receivedAt: Date): boolean {
  */
 export function mayAskHappeningNow(facts: FactsV1, receivedAt: Date): boolean {
   if (facts.addressedTo !== "me_direct" && facts.addressedTo !== "me_cc") return false;
-  if (facts.risk.includes("phishing_suspect") || facts.ambiguous) return false;
+  if (facts.ambiguous || isAccountBoilerplate(facts)) return false;
   if (facts.kind === "promotion" || facts.kind === "newsletter" || facts.kind === "receipt") {
     return false;
   }
