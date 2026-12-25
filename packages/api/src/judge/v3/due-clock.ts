@@ -344,8 +344,8 @@ export function wordsStateHour(
   const read = readQuote(words, new Date(due.getTime() + offsetMs(offset)));
   const clock = read && oneClock(read.clocks);
   if (!clock) return false;
-  const minute = localMinuteOfDay(due, timeZone);
-  if (clock.minutes !== (clock.open ? minute % 720 : minute)) return false;
+  // "8시까지" can be either eight: with no receipt time to settle it, no hour is claimed.
+  if (minuteOfDay(clock, -1) !== localMinuteOfDay(due, timeZone)) return false;
   return (
     options.phrase === true ||
     read.clocks.some((c) => hasDeadlineWord(words, c) || read.days.some((d) => beside(words, d, c)))

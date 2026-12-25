@@ -288,7 +288,9 @@ describe("wordsStateHour: stored words against a stored due", () => {
   it("only when the words give that very hour for the deadline", () => {
     expect(states("by 5pm today", "2026-12-10T17:00")).toBe(true);
     expect(states("请在今天下午五点前回复", "2026-12-10T17:00")).toBe(true);
-    expect(states("오늘 9시까지", "2026-12-10T21:00")).toBe(true);
+    expect(states("오늘 2시까지", "2026-12-10T14:00")).toBe(true);
+    expect(states("내일 8시까지", "2026-12-10T08:00")).toBe(false);
+    expect(states("내일 8시까지", "2026-12-10T20:00")).toBe(false);
     expect(states("by 5pm today", "2026-12-10T23:59")).toBe(false);
     expect(states("by 5pm PST", "2026-12-10T17:00")).toBe(false);
     expect(states("the deck for the 3pm meeting", "2026-12-10T15:00")).toBe(false);
