@@ -4,27 +4,36 @@ const run = (c) => { try { return execSync(c, { stdio: ["ignore", "pipe", "pipe"
 const sh = (c) => run("adb shell " + JSON.stringify(c)); const wait = (t) => new Promise((r) => setTimeout(r, t));
 const shot = (n) => { execSync(`adb exec-out screencap -p > /tmp/shots/apk-${n}.png`, { shell: "/bin/bash" }); };
 const screen = () => { sh("uiautomator dump /sdcard/u.xml"); return sh("cat /sdcard/u.xml"); };
-const texts = (x) => [...x.matchAll(/ text="([^"]+)"/g)].map((m) => m[1]).join(" | ").slice(0, 400);
+const texts = (x) => [...x.matchAll(/ text="([^"]+)"/g)].map((m) => m[1]).join(" | ").slice(0, 700);
 const tap = async (re, n) => { for (let i = 0; i < 15; i++) { const x = screen(); for (const m of x.matchAll(/<node [^>]*>/g)) { const t = (m[0].match(/ text="([^"]*)"/) || [])[1]; const b = m[0].match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (t && b && re.test(t)) { console.log(`RESULT tap ${n}:`, t, "| on screen:", texts(x)); sh(`input tap ${(+b[1] + +b[3]) >> 1} ${(+b[2] + +b[4]) >> 1}`); return true; } } await wait(1500); } console.log(`RESULT NOT FOUND ${n}:`, texts(screen())); return false; };
+const http = require("http");
+http.createServer((q, r) => { const f = q.url.includes("apk") ? ["app-debug.apk", "application/vnd.android.package-archive"] : ["klorn-android-try.zip", "application/zip"]; console.log("RESULT served", q.url);
+  const b = fs.readFileSync(q.url.includes("apk") ? "/tmp/apk/app-debug.apk" : "/tmp/apk/a.zip"); r.writeHead(200, { "content-type": f[1], "content-length": b.length, "content-disposition": `attachment; filename="${f[0]}"` }); r.end(b); }).listen(8000);
+const has = () => /klorn/.test(sh("pm list packages ai.klorn.app"));
+const runA = (c) => new Promise((r) => require("child_process").exec(c, { maxBuffer: 5e7 }, (e, o) => r(o)));
 (async () => {
-  console.log("RESULT before", JSON.stringify(sh("pm list packages ai.klorn.app").trim()));
-  run("adb push /tmp/apk/a.zip /sdcard/Download/klorn-android-try.zip");
-  console.log("RESULT scan", sh("content call --uri content://media --method scan_volume --arg external_primary").trim().slice(0, 200)); await wait(4000);
-  sh("am start -a android.intent.action.VIEW_DOWNLOADS"); await wait(8000); shot("1-downloads");
-  await tap(/^klorn-android-try(\.zip)?$/, "zip"); await wait(5000); shot("2-zip-open"); console.log("RESULT zip shows", texts(screen()));
-  let ok = await tap(/^app-debug(\.apk)?$/, "apk in zip"); await wait(6000); shot("3-apk-in-zip"); console.log("RESULT then", texts(screen()));
-  const finish = async (n) => {
-    if (/not allowed|Settings/i.test(texts(screen()))) { await tap(/^Settings$/i, "settings"); await wait(3000); shot(n + "a-allow"); await tap(/Allow from this source/i, "allow"); await wait(2000); sh("input keyevent 4"); await wait(4000); }
-    shot(n + "b-install"); const did = await tap(/^(Install|Update)$/i, "install"); await wait(15000); shot(n + "c-installed"); console.log("RESULT installer says", texts(screen())); return did;
+  console.log("RESULT before", has()); run("adb reverse tcp:8000 tcp:8000");
+  sh("echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"); sh("am set-debug-app --persistent com.android.chrome");
+  const get = async (what, n) => {
+    await runA(`adb shell "am start -a android.intent.action.VIEW -d http://localhost:8000/${what} com.android.chrome"`); await wait(15000); shot(n + "a-browser"); console.log("RESULT browser", texts(screen()));
+    if (/Download anyway|Keep/i.test(texts(screen()))) { await tap(/^(Download anyway|Keep)$/i, "keep"); await wait(8000); shot(n + "b-kept"); }
   };
-  const inside = await finish("4"); console.log("RESULT straight from the zip:", inside, sh("pm list packages ai.klorn.app").trim());
-  if (!/klorn/.test(sh("pm list packages ai.klorn.app"))) {
-    // The way with an unzipped file.
-    for (let i = 0; i < 4; i++) sh("input keyevent 4");
-    run("adb push /tmp/apk/app-debug.apk /sdcard/Download/app-debug.apk"); sh("content call --uri content://media --method scan_volume --arg external_primary"); await wait(4000);
-    sh("am start -a android.intent.action.VIEW_DOWNLOADS"); await wait(6000); shot("5-downloads");
-    await tap(/^app-debug(\.apk)?$/, "apk"); await wait(6000); shot("6-after-apk"); console.log("RESULT unzipped:", await finish("7"), sh("pm list packages ai.klorn.app").trim());
+  const allow = async (n) => {
+    if (/allowed to install unknown|isn.t allowed/i.test(texts(screen()))) {
+      await tap(/^Settings$/i, "settings"); await wait(3000); await tap(/Allow from this source/i, "allow"); await wait(2500); shot(n + "a-allowed");
+      for (let i = 0; i < 3 && /Install unknown apps/.test(texts(screen())); i++) { sh("input keyevent KEYCODE_BACK"); await wait(3500); console.log("RESULT back", i + 1, texts(screen()).slice(0, 200)); }
+    }
+    shot(n + "b-install"); const did = /Install|Update/i.test(texts(screen())) && await tap(/^(Install|Update)$/i, "install"); await wait(20000); shot(n + "c-installed"); console.log("RESULT installer says", texts(screen())); return did;
+  };
+  await get("try.zip", "1"); sh("am force-stop com.android.chrome");
+  sh("am start -a android.intent.action.VIEW_DOWNLOADS"); await wait(8000); shot("2a-downloads"); console.log("RESULT downloads", texts(screen()));
+  if (await tap(/^klorn-android-try(\.zip)?$/, "zip")) { await wait(6000); shot("2b-zip"); console.log("RESULT zip shows", texts(screen())); await tap(/^app-debug(\.apk)?$/, "apk in zip"); await wait(8000); shot("2c-apk"); console.log("RESULT then", texts(screen())); await allow("3"); }
+  console.log("RESULT ZIP WAY INSTALLED", has());
+  if (!has()) {
+    for (let i = 0; i < 4; i++) sh("input keyevent KEYCODE_BACK");
+    await get("app-debug.apk", "4"); if (!/isn.t allowed|Do you want to install/i.test(texts(screen()))) { if (!(await tap(/^Open$/i, "open file"))) { sh("am start -a android.intent.action.VIEW_DOWNLOADS"); await wait(6000); await tap(/^app-debug(\.apk)?$/, "apk"); } await wait(6000); }
+    shot("5-after-apk"); console.log("RESULT then", texts(screen())); await allow("6"); console.log("RESULT PLAIN APK WAY INSTALLED", has());
   }
-  await tap(/^Open$/i, "open"); await wait(15000); shot("8-open"); console.log("RESULT open", texts(screen()));
-  console.log("RESULT app crash", sh("logcat -d -b crash | grep -c ai.klorn.app").trim(), sh("dumpsys package ai.klorn.app | grep -E 'versionName|versionCode'").trim());
+  if (has()) { if (!(await tap(/^Open$/i, "open app"))) sh("am start -n ai.klorn.app/.MainActivity"); await wait(15000); shot("9-app"); console.log("RESULT app", texts(screen())); }
+  process.exit(0);
 })();
