@@ -685,6 +685,7 @@ export const fr: Messages = {
   "calendar.agendaLabel": "Programme",
   "calendar.empty": "Rien dans vos agendas ce jour-là.",
   "calendar.allDay": "Toute la journée",
+  "calendar.until": "jusqu’à {time}",
   "calendar.now": "Maintenant, {time}",
   "calendar.source.work": "Travail",
   "calendar.source.personal": "Perso",

@@ -647,6 +647,7 @@ export const zh: Messages = {
   "calendar.agendaLabel": "日程",
   "calendar.empty": "这一天日历上没有日程。",
   "calendar.allDay": "全天",
+  "calendar.until": "至 {time}",
   "calendar.now": "现在 {time}",
   "calendar.source.work": "工作",
   "calendar.source.personal": "个人",
