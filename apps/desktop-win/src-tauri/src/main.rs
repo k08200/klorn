@@ -179,9 +179,8 @@ fn main() {
             // Only the web app belongs in this window: elsewhere the shell's
             // IPC is refused, and with it the bar's buttons.
             let opener = app.handle().clone();
-            let stay = windows::Stay::default();
             builder = builder.on_navigation(move |url| {
-                if stay.here(url) {
+                if windows::stays_in_app(url) {
                     return true;
                 }
                 if let Err(err) = opener.opener().open_url(url.as_str(), None::<&str>) {
@@ -189,10 +188,8 @@ fn main() {
                 }
                 false
             });
-            if chrome == WindowChrome::Custom {
-                // From now, not from the first page: it may never come.
-                bar::expect(app.handle());
-            }
+            // Before the page can say that its bar is up.
+            let load = bar::begin(app.handle());
             let win = builder.build()?;
 
             hotkey::install(app.handle(), &settings);
@@ -210,7 +207,11 @@ fn main() {
             theme::paint(&win, theme);
             match chrome {
                 WindowChrome::Mica => chrome::apply_mica(&win, theme),
-                WindowChrome::Custom => app.state::<SnapOverlay>().install(&win),
+                WindowChrome::Custom => {
+                    app.state::<SnapOverlay>().install(&win);
+                    // From now, not from the first page: it may never come.
+                    bar::wait(app.handle(), load);
+                }
                 WindowChrome::System => {}
             }
             let click = toast_link::from_args(std::env::args());
