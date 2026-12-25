@@ -53,7 +53,7 @@ export const MAX_READS_PER_DAY = 60;
 export const SHARED_ALLOWANCE = 0.5;
 /** How long a read waits before it looks for an idle pacer again. */
 export const BUSY_RETRY_MS = 5_000;
-/** After a failed call, how long this user's reads rest. */
+/** After two failed calls in a row, or a spent allowance, how long this user's reads rest. */
 export const FAILURE_PAUSE_MS = 10 * 60_000;
 /** Stops that say nothing about the mail: a spent allowance, not a failed call. */
 const NOT_THE_MAIL = new Set(["UserRateLimitedError", "DailyCostCapExceededError"]);
@@ -79,6 +79,8 @@ interface UserReads {
   passedOver: Set<string>;
   /** Mails whose call failed once today; a second failure passes them over. */
   failedOnce: Set<string>;
+  /** Whether the last call failed. */
+  lastFailed: boolean;
   /** The user's data was wiped or the account deleted: keep nothing more. */
   gone: boolean;
   day: string;
@@ -125,6 +127,7 @@ async function load(userId: string): Promise<UserReads> {
     waiting: new Map(),
     passedOver: new Set(),
     failedOnce: new Set(),
+    lastFailed: false,
     gone: false,
     day,
     startedToday: rows.filter(({ createdAt }) => utcDay(+createdAt) === day).length,
@@ -370,19 +373,26 @@ async function read(
       lookAgainLater();
       return;
     }
-    // Budget stops, rate limits and provider failures alike: rest, list
-    // nothing, and let a later Today load find the mail again. It is the first
-    // one found then, so a mail whose own call fails twice is passed over for
-    // the day, or it would hold up every mail behind it.
+    // List nothing; a later Today load finds the mail again. A mail whose own
+    // call fails twice is passed over for the day.
     if (called && !(err instanceof Error && NOT_THE_MAIL.has(err.name))) {
       if (mine.failedOnce.has(mail.id)) mine.passedOver.add(mail.id);
       else mine.failedOnce.add(mail.id);
+      // One failure may be that mail's alone: go on with the next one.
+      if (!mine.lastFailed) {
+        mine.lastFailed = true;
+        mine.waiting.delete(mail.id);
+        return;
+      }
     }
+    // Two in a row, a spent allowance or the database: rest.
+    mine.lastFailed = false;
     mine.pausedUntil = Date.now() + FAILURE_PAUSE_MS;
     mine.waiting.clear();
     return;
   }
   if (mine.gone) return;
+  mine.lastFailed = false;
   // An unreadable answer is kept as "not a request": asking again would not help.
   const answer: Answer =
     typeof sentence === "string"

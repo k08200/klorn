@@ -50,7 +50,6 @@ vi.mock("../billing/quota-limiter.js", () => ({ getUserUsage: mocks.usage }));
 
 import {
   BUSY_RETRY_MS,
-  FAILURE_PAUSE_MS,
   forgetModelReads,
   loadModelReads,
   MAX_READS_PER_DAY,
@@ -61,6 +60,7 @@ import {
   queueModelReads,
   readCustomerRequestFor,
   resetQuoteRequestModelReads,
+  SEARCH_EVERY_MS,
 } from "../mail/quote-request-model-queue.js";
 import { QUOTE_REQUEST_MODEL_READ_FLAG as FLAG } from "../mail/quote-request-model-read.js";
 
@@ -245,21 +245,21 @@ describe("the quote-request model read", () => {
     expect(after).not.toHaveBeenCalled();
   });
 
-  it("lists nothing on a failed call and rests", async () => {
+  it("lists nothing on failed calls and rests after two in a row", async () => {
     const complete = vi.fn(async () => {
       throw new Error("provider down");
     });
     await start(complete);
-    queueModelReads(USER, many(3));
-    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    queueModelReads(USER, many(5));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(2));
     await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete).toHaveBeenCalledTimes(2);
     expect(readMail("m0")).toBeNull();
     expect(modelReadsWanted(USER)).toBe(0);
     expect(mocks.stored).toHaveLength(0);
   });
 
-  it("passes a mail whose call always fails over for the day, so the next is read", async () => {
+  it("reads on past a mail whose call fails, and passes it over for the day the second time", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-07T10:00:00Z") });
     const complete = vi.fn(async (params: { messages: Array<{ content: unknown }> }) => {
       if (String(params.messages[1]?.content).includes("Bad")) throw new Error("400");
@@ -268,21 +268,23 @@ describe("the quote-request model read", () => {
     await start(complete);
     const bad = { ...mail("bad"), subject: "Bad" };
     /** One search: what Today would hand over, the bad mail first. */
-    const search = async () => {
+    const search = async (...ids: string[]) => {
+      expect(modelReadsWanted(USER)).toBeGreaterThan(0);
       queueModelReads(
         USER,
-        [bad, mail("good")].filter(({ id }) => !modelReadSettled(USER, id)),
+        [bad, ...ids.map(mail)].filter(({ id }) => !modelReadSettled(USER, id)),
       );
       await new Promise((resolve) => setTimeout(resolve, 10));
-      vi.setSystemTime(Date.now() + FAILURE_PAUSE_MS + 1);
+      vi.setSystemTime(Date.now() + SEARCH_EVERY_MS);
     };
-    await search();
+    await search("good");
+    expect(modelReadRequestIds(USER)).toEqual(["good"]);
     expect(modelReadSettled(USER, "bad")).toBe(false);
-    await search();
+    await search("better");
+    expect(modelReadRequestIds(USER)).toEqual(["better", "good"]);
     expect(modelReadSettled(USER, "bad")).toBe(true);
     await search();
-    expect(modelReadRequestIds(USER)).toEqual(["good"]);
-    expect(complete).toHaveBeenCalledTimes(3);
+    expect(complete).toHaveBeenCalledTimes(4);
     // Tried again the next day.
     vi.setSystemTime(new Date("2026-12-08T00:01:00Z"));
     expect(modelReadsWanted(USER)).toBe(MAX_READS_PER_DAY);
