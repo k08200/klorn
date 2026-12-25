@@ -47,6 +47,8 @@ export interface ShadowMail {
   hasCalendarInvite: boolean | null;
   /** DMARC pass for the From domain: Gmail's verdict, or the Klorn mailbox's. */
   senderAuthenticated: boolean | null;
+  /** The HTML part, read only for where its links lead. */
+  htmlBody?: string | null;
 }
 
 /**
@@ -72,6 +74,7 @@ export function shadowMailFromRaw(emailId: string, email: GmailRawEmail): Shadow
     subject: email.subject,
     snippet: email.snippet,
     body: email.body,
+    htmlBody: email.htmlBody,
     labels: email.labels,
     receivedAt: email.receivedAt,
     hasListUnsubscribe: email.hasListUnsubscribe ?? null,
@@ -184,6 +187,7 @@ export async function buildFactsMailInput(
     subject: mail.subject,
     snippet: mail.snippet,
     body: mail.body,
+    ...(mail.htmlBody !== undefined && { htmlBody: mail.htmlBody }),
     labels: mail.labels,
     hasListUnsubscribe: mail.hasListUnsubscribe,
     listId: mail.listId,
