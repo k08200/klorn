@@ -499,6 +499,14 @@ const zh: Record<string, string> = {
   "alertDevices.toast.testArrived": "测试提醒已送达设备。",
   "alertDevices.toast.testNoReceipt":
     "测试提醒已发送，但设备尚未确认收到。请检查该设备是否允许通知。",
+  "windowsUpdate.label": "应用更新",
+  "windowsUpdate.ready": "Klorn {version} 已推出。",
+  "windowsUpdate.ready.body": "点击“更新”会在浏览器中下载安装程序。Windows 可能会发出警告。",
+  "windowsUpdate.opened.body":
+    "下载完成后请打开安装程序。如果 Windows 提示未签名，请依次选择“更多信息”和“仍要运行”。",
+  "windowsUpdate.failed.body": "浏览器没有打开。请重试。",
+  "windowsUpdate.action": "更新",
+  "windowsUpdate.later": "稍后",
   "alertHealth.noChannel.title": "在 Klorn 之外，紧急邮件无法提醒你",
   "alertHealth.noChannel.body":
     "Klorn 关闭时没有任何方式提醒你。请在此浏览器中开启提醒、安装 Mac 或 Windows 版 Klorn，或关联 Telegram。",

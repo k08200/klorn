@@ -526,6 +526,15 @@ const en: Record<string, string> = {
   "alertDevices.toast.testArrived": "Test alert arrived on the device.",
   "alertDevices.toast.testNoReceipt":
     "Test alert sent, but the device hasn't confirmed it. Check that notifications are allowed there.",
+  "windowsUpdate.label": "App update",
+  "windowsUpdate.ready": "Klorn {version} is ready.",
+  "windowsUpdate.ready.body":
+    "Update opens the installer in your browser. Windows may warn about it.",
+  "windowsUpdate.opened.body":
+    "Open the installer when it has downloaded. If Windows warns that it is not signed, choose More info, then Run anyway.",
+  "windowsUpdate.failed.body": "Your browser did not open. Please try again.",
+  "windowsUpdate.action": "Update",
+  "windowsUpdate.later": "Later",
   "alertHealth.noChannel.title": "Urgent mail can't reach you outside Klorn",
   "alertHealth.noChannel.body":
     "Nothing is set up to alert you while Klorn is closed. Turn on alerts in this browser, install Klorn for Mac or Windows, or link Telegram.",

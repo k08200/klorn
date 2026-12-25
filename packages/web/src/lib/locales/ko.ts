@@ -523,6 +523,15 @@ const ko: Record<string, string> = {
   "alertDevices.toast.testArrived": "테스트 알림이 기기에 도착했습니다.",
   "alertDevices.toast.testNoReceipt":
     "테스트 알림을 보냈지만 기기에서 확인되지 않았습니다. 해당 기기에서 알림이 허용되어 있는지 확인하세요.",
+  "windowsUpdate.label": "앱 업데이트",
+  "windowsUpdate.ready": "Klorn {version}이 나왔어요.",
+  "windowsUpdate.ready.body":
+    "업데이트를 누르면 브라우저에서 설치 파일을 받아요. Windows가 경고할 수 있어요.",
+  "windowsUpdate.opened.body":
+    "다 받으면 설치 파일을 여세요. 서명이 없다는 경고가 나오면 추가 정보, 실행을 차례로 누르세요.",
+  "windowsUpdate.failed.body": "브라우저가 열리지 않았어요. 다시 시도해 주세요.",
+  "windowsUpdate.action": "업데이트",
+  "windowsUpdate.later": "나중에",
   "alertHealth.noChannel.title": "Klorn 밖에서는 긴급 메일 알림을 받을 수 없습니다",
   "alertHealth.noChannel.body":
     "Klorn이 닫혀 있을 때 알려 줄 수단이 없습니다. 이 브라우저에서 알림을 켜거나, Mac 또는 Windows용 Klorn을 설치하거나, 텔레그램을 연결하세요.",
