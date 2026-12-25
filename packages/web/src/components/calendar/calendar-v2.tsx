@@ -80,6 +80,7 @@ import { joinableSoon } from "./up-next-model";
 import {
   type CalendarViewKind,
   openingView,
+  PHONE_MAX,
   RAIL_MIN,
   rangeForDays,
   rangeTitle,
@@ -266,6 +267,8 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
     setComposer(draft);
   };
   const [finding, setFinding] = useState(false);
+  // No room beside the view on a phone: Find a time takes its place.
+  const findFills = finding && flags.schedulingPanel && width < PHONE_MAX;
   const [status, setStatus] = useState<Status | null>(null);
   const undoTimer = useRef<number | null>(null);
 
@@ -596,9 +599,9 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
 
         <div
           aria-busy={refetchingRange || undefined}
-          className={`flex min-h-0 min-w-0 flex-1 flex-col transition-opacity motion-reduce:transition-none ${
-            refetchingRange ? "opacity-70" : ""
-          }`}
+          className={`min-h-0 min-w-0 flex-1 flex-col transition-opacity motion-reduce:transition-none ${
+            findFills ? "hidden" : "flex"
+          } ${refetchingRange ? "opacity-70" : ""}`}
         >
           {firstLoad ? (
             <p className="rounded-card border border-hairline bg-surface-panel px-4 py-5 text-center text-role-body text-ink-2">
@@ -671,7 +674,11 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
         </div>
 
         {(finding || (selected && showRail)) && (
-          <div className="flex w-[22.5rem] shrink-0 flex-col gap-3 overflow-y-auto">
+          <div
+            className={`flex flex-col gap-3 overflow-y-auto ${
+              findFills ? "min-w-0 flex-1" : "w-[22.5rem] shrink-0"
+            }`}
+          >
             {finding && flags.schedulingPanel && (
               <FindATimePanel
                 todayKey={todayKey}
