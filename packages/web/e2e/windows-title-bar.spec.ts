@@ -52,10 +52,41 @@ const ROWS = Array.from({ length: 24 }, (_, i) =>
   }),
 );
 
+<<<<<<< HEAD
 function api(): Handler {
   const mail = mailbox(ROWS).handler;
   return (call: ApiCall) => {
     if (call.path === "/api/today/needs-you") return { body: { needsYouCount: 0, items: [] } };
+=======
+const OPEN_MAIL = {
+  ...ROWS[0],
+  threadId: null,
+  cc: null,
+  body: "The first line of the mail itself.",
+  summary: "The sender confirms the visit on Friday.",
+  keyPoints: ["Friday at 10:00"],
+  renderHtml: null,
+  unsubscribe: null,
+  attachments: [],
+};
+
+const READER_CONTEXT = {
+  tier: "PUSH",
+  tierReason: "Asks for an answer today",
+  linkedInboxAccountId: null,
+  firstContact: false,
+  repliedCount: null,
+  senderLabel: null,
+  newerId: null,
+  olderId: null,
+};
+
+function api(): Handler {
+  const mail = mailbox(ROWS).handler;
+  return (call: ApiCall) => {
+    if (call.path === "/api/today/needs-you")
+      return { body: { needsYouCount: 0, items: [], incomplete: [], generatedAt: "" } };
+>>>>>>> feat/win-own-title-bar
     if (call.path === "/api/calendar" && call.method === "GET") return { body: { events: [] } };
     if (call.path === "/api/calendar/calendars")
       return { body: { accounts: [], defaultRef: null } };
@@ -63,6 +94,20 @@ function api(): Handler {
       return { body: { now: new Date().toISOString(), timeZone: "UTC", events: [] } };
     if (call.path === "/api/chat/features")
       return { body: { panelV2: true, steps: true, sources: true, draftEdit: true } };
+<<<<<<< HEAD
+=======
+    if (call.path === "/api/briefing/status")
+      return {
+        body: {
+          automation: { enabled: false, time: "08:00", timezone: "UTC" },
+          today: { status: "missing", note: null },
+        },
+      };
+    if (call.path === "/api/notifications") return { body: { notifications: [], unread: 0 } };
+    if (call.path === "/api/email/e-1" && call.method === "GET") return { body: OPEN_MAIL };
+    if (call.path === "/api/email/e-1/next") return { body: { next: null } };
+    if (call.path === "/api/email/e-1/reader-context") return { body: READER_CONTEXT };
+>>>>>>> feat/win-own-title-bar
     return mail(call);
   };
 }
@@ -113,7 +158,15 @@ async function open(page: Page, path: string, theme: Theme, chrome: Chrome) {
   await page.addInitScript(
     `${BRIDGE}(Object.assign(${JSON.stringify(config("", chrome))},{appOrigin:location.origin,apiOrigin:location.origin}));`,
   );
+<<<<<<< HEAD
   if (path !== "/login") await signIn(page, { flags: V3, handler: api(), lane: "PUSH", theme });
+=======
+  if (path === "/login") {
+    await page.route("**/api/**", (route) => route.fulfill({ json: { providers: [] } }));
+  } else {
+    await signIn(page, { flags: V3, handler: api(), lane: "PUSH", theme });
+  }
+>>>>>>> feat/win-own-title-bar
   await page.goto(path);
   await expect(page.locator("main, [role=main]").first()).toBeVisible();
   await settle(page);
@@ -121,11 +174,19 @@ async function open(page: Page, path: string, theme: Theme, chrome: Chrome) {
 
 const PAGES = [
   ["mail", "/email", "Mail subject number 1"],
+<<<<<<< HEAD
   ["reader", "/email/e-1", "Mail subject number 1"],
   ["home", "/today", null],
   ["calendar", "/calendar", null],
   ["chat", "/chat", null],
   ["settings", "/settings", null],
+=======
+  ["reader", "/email/e-1", "The first line of the mail itself."],
+  ["home", "/today", null],
+  ["calendar", "/calendar", null],
+  ["chat", "/chat", null],
+  ["settings", "/settings/app", "Klorn's title bar"],
+>>>>>>> feat/win-own-title-bar
   ["login", "/login", "Continue with Google"],
 ] as const;
 
@@ -134,10 +195,20 @@ const look = (page: Page) =>
   page.evaluate((bar) => {
     const covered: string[] = [];
     for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+<<<<<<< HEAD
       if (el.closest("#klorn-titlebar,nextjs-portal,.sr-only") || el.childElementCount > 0) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2 || r.top >= bar - 1 || r.bottom <= 1) continue;
       if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+=======
+      if (el.closest("#klorn-titlebar,nextjs-portal,.sr-only") || el.childElementCount > 0)
+        continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.top >= bar - 1 || r.bottom <= 1) continue;
+      // Only what is really there: not what a scrolled list has clipped away.
+      const y = (Math.max(r.top, 0) + Math.min(r.bottom, bar)) / 2;
+      if (!document.elementsFromPoint(r.left + r.width / 2, y).includes(el)) continue;
+>>>>>>> feat/win-own-title-bar
       const text = (el.textContent ?? "").trim().slice(0, 30);
       covered.push(`${el.tagName} "${text}" ${Math.round(r.top)}-${Math.round(r.bottom)}`);
     }
@@ -200,7 +271,11 @@ test("the bar has the one search and the one bell, and both open", async ({ page
   await expect(panel).toBeVisible();
   await shoot(page, "bell");
   const box = await panel.boundingBox();
+<<<<<<< HEAD
   expect(box && box.y >= BAR - 8 && box.x >= 0 && box.x + box.width <= 1200).toBe(true);
+=======
+  expect(box && box.y >= BAR && box.x >= 0 && box.x + box.width <= 1200).toBe(true);
+>>>>>>> feat/win-own-title-bar
   await page.keyboard.press("Escape");
   await bar.getByRole("button", { name: /search/i }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
@@ -223,19 +298,35 @@ test("the Windows title bar leaves the page as it was", async ({ page }) => {
   await open(page, "/email", "light", "system");
   await expect(page.locator("#klorn-titlebar")).toHaveCount(0);
   await expect(page.getByTestId("search-or-ask")).toBeVisible();
+<<<<<<< HEAD
   await expect(page.getByTestId("sidebar").getByRole("button", { name: /notifications/i })).toBeVisible();
+=======
+  await expect(
+    page.getByTestId("sidebar").getByRole("button", { name: /notifications/i }),
+  ).toBeVisible();
+>>>>>>> feat/win-own-title-bar
 });
 
 test("Settings goes back to the Windows title bar and says when", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
+<<<<<<< HEAD
   await open(page, "/settings?section=keyboard", "light", "custom");
+=======
+  await open(page, "/settings/app", "light", "custom");
+>>>>>>> feat/win-own-title-bar
   const own = page.getByRole("switch", { name: "Klorn's title bar" });
   await expect(own).toBeChecked();
   await own.click();
   await expect(own).not.toBeChecked();
   await expect(page.getByText(/next time Klorn starts/)).toBeVisible();
   await shoot(page, "settings-choice");
+<<<<<<< HEAD
   const calls = await page.evaluate(() => (window as unknown as { __shellCalls: unknown[] }).__shellCalls);
+=======
+  const calls = await page.evaluate(
+    () => (window as unknown as { __shellCalls: unknown[] }).__shellCalls,
+  );
+>>>>>>> feat/win-own-title-bar
   expect(calls).toContainEqual(["set_shell_settings", { patch: { windowChrome: "system" } }]);
 });
 

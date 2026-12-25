@@ -135,6 +135,18 @@ Say 'the bar drags the window' (($b.l - $a.l) -gt 60 -and ($b.t - $a.t) -gt 30) 
 $c = Client $h; $gx = $c.l + 130 * $s; $gy = $c.t + 24 * $s
 Set-Pointer $gx $gy; Press-Left; Release-Left; Press-Left; Release-Left; Start-Sleep 1; Say 'a double click maximizes' ([F]::IsZoomed($h)) "$(Rect $h)"
 $z = Client $h; Set-Pointer ($z.l + 130 * $s) ($z.t + 24 * $s); Press-Left; Release-Left; Press-Left; Release-Left; Start-Sleep 1; Say 'a double click restores' (-not [F]::IsZoomed($h)) "$(Rect $h)"
+# The top edge after many resizes: what lies there, and whether a drag works.
+function Edge-Rounds($h) {
+  $under = 0; $moved = 0; $seen = @()
+  foreach ($i in 1..10) {
+    $c = Client $h; Drag ($c.r + 3) (($c.t + $c.b) / 2) $(if ($i % 2) { 50 } else { -50 }) 0
+    $c = Client $h; $x = ($c.l + $c.r) / 2 + 160 * $s; $y = $c.t + 1
+    $q = [F+P]::new(); $q.x = $x; $q.y = $y; $k = [F]::Cls([F]::WindowFromPoint($q)); $seen += $k; if ($k -ne 'TAURI_DRAG_RESIZE_BORDERS') { $under++ }
+    $a = Rect $h; Drag $x $y 0 $(if ($i % 2) { -30 } else { 30 }); $b = Rect $h; if ($a.t -ne $b.t) { $moved++ }
+  }
+  "edge covered $under of 10, drag worked $moved of 10, seen $(($seen | Sort-Object -Unique) -join ' ')"
+}
+$r = Edge-Rounds $h; Say 'the top edge after ten resizes' ($r -match 'worked 10') $r
 $a = Rect $h
 foreach ($edge in @(@('right', 1, 0, 60, 0), @('bottom', 0, 1, 0, 40), @('left', -1, 0, -40, 0), @('top', 0, -1, 0, -30))) {
   $a = Rect $h; $c = Client $h
@@ -157,6 +169,8 @@ $c = Client $h; Note "over close: $(At ($c.r - 23 * $s) ($c.t + 24 * $s))"; Clic
 Stop-Klorn
 $h = Start-Klorn 'custom'; $c = Client $h; Shot '08-dark-start'; Note "dark theme at start: bar $(Pixel ($c.l + 200 * $s) ($c.t + 24 * $s))"; Stop-Klorn
 
+$env:KLORN_TRIAL_NO_RAISE = '1'; $h = Start-Klorn 'custom'; Note "without the fix: $(Edge-Rounds $h)"; Stop-Klorn; $env:KLORN_TRIAL_NO_RAISE = $null
+
 # ---- Windows' bar with Mica ----
 $h = Start-Klorn 'mica'; Shot '09-mica-dark'; Stop-Klorn; Dark $false
 $h = Start-Klorn 'mica'; $w = Rect $h; $c = Client $h; Shot '10-mica-light'; Note "mica: caption $($c.t - $w.t) px, colour $(Pixel ($w.l + 300) ($w.t + 14))"; Stop-Klorn
@@ -168,13 +182,13 @@ $before = [F]::All(0); [void][F]::SetForegroundWindow($h); Keys @(0x5B, 0x5A); S
 # ---- what a person gets without any override ----
 $file = "$env:APPDATA/ai.klorn.desktop.win/shell-settings.json"
 function Frame($name, $json, $own) {
-  Remove-Item $file -ErrorAction SilentlyContinue; if ($json) { New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null; [IO.File]::WriteAllText($file, $json) }
+  if (Test-Path $file) { Remove-Item $file }; if ($json) { New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null; [IO.File]::WriteAllText($file, $json) }
   $h = Start-Klorn ''; $w = Rect $h; $c = Client $h; Say $name ((($c.t - $w.t) -le 2) -eq $own) "client starts $($c.t - $w.t) px down"; Stop-Klorn
 }
 Frame 'a new install gets the new bar' $null $true
 Frame 'a file from 0.4.0 gets the new bar' '{"quickAskEnabled":false,"quickAskShortcut":"Ctrl+Alt+K","windowChrome":"system","toastActions":false,"trayUpNext":true}' $true
 Frame 'the Windows bar stays when chosen' '{"windowChrome":"system","windowChromeChosen":true}' $false
-Remove-Item $file -ErrorAction SilentlyContinue
+if (Test-Path $file) { Remove-Item $file }
 
 # ---- high contrast ----
 $hc = [F+HC]::new(); $hc.size = [Runtime.InteropServices.Marshal]::SizeOf($hc); $hc.flags = 1

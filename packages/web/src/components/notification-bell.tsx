@@ -142,7 +142,11 @@ export default function NotificationBell({
   useEffect(() => {
     if (open && bellRef.current) {
       const rect = bellRef.current.getBoundingClientRect();
-      setDropdownPos({ top: rect.bottom + 8, left: rect.left });
+      // Inside the window: in the Windows app the bell sits at the right end of
+      // the title bar. The width is the panel's own (`rail:w-…` below).
+      const width = Math.min(420, window.innerWidth - 32);
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+      setDropdownPos({ top: rect.bottom + 8, left });
     }
   }, [open]);
 
@@ -631,7 +635,13 @@ export default function NotificationBell({
                     // indicator), so the phone gets a full-height panel.
                     maxHeight: `calc(100dvh - ${dropdownPos.top}px - 62px - env(safe-area-inset-bottom) - 8px)`,
                   }
-                : { position: "fixed", top: dropdownPos.top, left: dropdownPos.left, zIndex: 9999 }
+                : {
+                    position: "fixed",
+                    // Below that bar, never under it.
+                    top: `max(${dropdownPos.top}px, calc(var(--klorn-titlebar-h) + 8px))`,
+                    left: dropdownPos.left,
+                    zIndex: 9999,
+                  }
             }
             className="rail:w-[min(26.25rem,calc(100vw-2rem))] bg-surface-panel border border-line rounded-card shadow-sheet overflow-hidden flex flex-col max-h-[min(80vh,calc(100vh-6rem))] rail:max-h-[45rem] outline-none"
           >
