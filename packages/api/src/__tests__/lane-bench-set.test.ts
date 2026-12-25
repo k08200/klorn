@@ -194,3 +194,22 @@ describe("lane-bench-fresh-urgent-1", () => {
     for (const i of set.items) expect(/@[^>\s]*\.example>?$/.test(i.from.trim()), i.id).toBe(true);
   });
 });
+
+describe("the blind v3.5 development sets", () => {
+  it.each([
+    ["lane-bench-scam-dressed-1", 72, "sc-", { F1: 42 }],
+    ["lane-bench-urgent-zh-1", 60, "zu-", { P1: 12, P2: 12, P3: 12, F1: 4 }],
+  ] as const)("%s parses and has the composition it was ordered with", async (name, n, prefix, rules) => {
+    const { readFileSync } = await import("node:fs");
+    const { parseLaneBenchSet } = await import("../eval-v3/lane-bench.js");
+    const { items } = parseLaneBenchSet(JSON.parse(readFileSync(`eval/${name}.json`, "utf8")));
+    expect(items).toHaveLength(n);
+    expect(items.every((i) => i.split === "dev" && i.id.startsWith(prefix))).toBe(true);
+    for (const [rule, count] of Object.entries(rules)) {
+      expect(
+        items.filter((i) => i.rule === rule),
+        rule,
+      ).toHaveLength(count);
+    }
+  });
+});

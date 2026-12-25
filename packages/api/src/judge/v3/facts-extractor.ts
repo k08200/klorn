@@ -141,7 +141,7 @@ export interface ExtractFactsOptions {
   refineDue?: boolean;
   /**
    * The v3.4 kind questions (kind-refine.ts). Unset: on exactly when
-   * JUDGE_V3_POLICY_VERSION selects v3.4. A mail gets at most one extra call:
+   * JUDGE_V3_POLICY_VERSION selects v3.4 or later. A mail gets at most one extra call:
    * when its kind is asked, its deadline is not.
    */
   refineKind?: boolean;
@@ -415,7 +415,7 @@ export async function extractFacts(
   const dated = enforceDateWindow(verified.facts, input.receivedAt);
   const merged = mergeWithPreFacts(dated.facts, pre);
   const issues = [...parsed.issues, ...dated.issues];
-  // One place decides: selecting policy v3.3 or v3.4 always means the measured thing,
+  // One place decides: selecting policy v3.3 or later always means the measured thing,
   // whichever path extracts (new mail, live judge, sampled shadow, playground).
   const version = judgeV3LivePolicyVersion();
   const refine = options.refineDue ?? asksDeadline(version);

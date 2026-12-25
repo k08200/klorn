@@ -16,6 +16,7 @@ import { toLiveTier } from "../judge/tiers.js";
 import { extractFacts } from "../judge/v3/facts-extractor.js";
 import type { FactsV1 } from "../judge/v3/facts-schema.js";
 import { judgeV3LivePolicyVersion } from "../judge/v3/flags.js";
+import { MARKETING_SOURCE, marketingNeedsFacts } from "../judge/v3/marketing-check.js";
 import { asksDeadline, asksKind, laneFromFactsV3, type PolicyVersion } from "../judge/v3/policy.js";
 import { deterministicFront } from "./front.js";
 import {
@@ -113,15 +114,24 @@ export async function judgeLaneV3(
   version?: PolicyVersion,
 ): Promise<LaneResult> {
   const front = deterministicFront(toClassifiableEmail(item), toJudgeContext(item));
-  if (front) return { ...base(item), predicted: toLiveTier(front.tier), source: front.source };
   // No version given: the one JUDGE_V3_POLICY_VERSION selects, as live.
   const policy = version ?? judgeV3LivePolicyVersion();
+  const decided = front && {
+    ...base(item),
+    predicted: toLiveTier(front.tier),
+    source: front.source,
+  };
+  const readsOn =
+    front?.source === MARKETING_SOURCE &&
+    marketingNeedsFacts(policy, toClassifiableEmail(item), senderAuthenticatedOf(item));
+  if (decided && !readsOn) return decided;
   const x = await extractFacts(toFactsInput(item), {
     model,
     refineDue: asksDeadline(policy),
     refineKind: asksKind(policy),
   });
   if (!x.facts) {
+    if (decided) return decided;
     // Live, the v2 lane stands here. The report counts these; a run with any is not a v3 measurement.
     return { ...base(item), predicted: "QUEUE", source: "v3-no-facts", issues: x.issues };
   }
