@@ -75,6 +75,23 @@ async function main(): Promise<number> {
     `lane-bench: ${pipeline} × ${model} run ${run}: ${items.length} items (split ${split}), concurrency ${concurrency}`,
   );
 
+  // Eval branch only: a hard stop on spending, across all runs of this job.
+  const CAP_USD = 0.3;
+  const spentFile = resolve("lane-bench-out/spent.txt");
+  const { existsSync } = await import("node:fs");
+  const { callCostUsd: priceOf } = await import("../src/eval-v3/call-tap.js");
+  const before = existsSync(spentFile) ? Number(readFileSync(spentFile, "utf8")) : 0;
+  const spentNow = () => before + tap.calls.reduce((s, c) => s + priceOf(c), 0);
+  const guard = () => {
+    const spent = spentNow();
+    if (pipeline !== "keyword") writeFileSync(spentFile, String(spent), "utf8");
+    if (spent < CAP_USD) return;
+    console.error(`COST CAP: $${spent.toFixed(4)} of $${CAP_USD} spent; stopped`);
+    process.exit(9);
+  };
+  guard();
+  const timer = setInterval(guard, 250);
+
   const started = Date.now();
   const { mapPool } = await import("../src/eval-v3/runner.js");
   const rows = await mapPool(items, concurrency, pipeline === "keyword" ? 0 : delayMs, (item) =>
@@ -82,9 +99,11 @@ async function main(): Promise<number> {
       ? Promise.resolve(runner.judgeLaneKeyword(item))
       : pipeline === "v2"
         ? runner.judgeLaneV2(item, model)
-        : runner.judgeLaneV3(item, model),
+        : runner.judgeLaneV3(item, model, pipeline === "v34" ? "v3.4" : "v3.1"),
   );
   await tap.settle();
+  clearInterval(timer);
+  if (pipeline !== "keyword") writeFileSync(spentFile, String(spentNow()), "utf8");
 
   const degraded =
     pipeline === "keyword"

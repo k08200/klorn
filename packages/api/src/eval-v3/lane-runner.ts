@@ -28,7 +28,7 @@ import {
 } from "./lane-bench.js";
 import type { LaneRow } from "./metrics.js";
 
-export const LANE_PIPELINES = ["keyword", "v2", "v3"] as const;
+export const LANE_PIPELINES = ["keyword", "v2", "v31", "v34"] as const;
 export type LanePipeline = (typeof LANE_PIPELINES)[number];
 
 export interface LaneResult extends LaneRow {
