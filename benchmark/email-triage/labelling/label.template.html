@@ -38,7 +38,7 @@
       <dl id="facts"></dl>
       <div id="body" class="body" dir="auto"></div>
     </article>
-    <section class="answers" aria-labelledby="answers-title">
+    <section class="answers" id="answers" tabindex="-1" aria-labelledby="answers-title">
       <h2 id="answers-title" class="sr"></h2>
       <div id="questions"></div>
       <button type="button" id="unsure" class="choice" aria-pressed="false"></button>
@@ -56,7 +56,7 @@
     </section>
   </div>
   <nav class="bar" id="bar">
-    <div class="progress"><label for="progress" id="progress-label"></label><progress id="progress"></progress></div>
+    <div class="progress"><label for="progress" id="progress-label"></label><progress id="progress"></progress><button type="button" id="jump"></button></div>
     <div class="bar-buttons">
       <button type="button" id="back"></button>
       <button type="button" id="gap"></button>

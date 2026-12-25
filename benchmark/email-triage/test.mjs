@@ -7,13 +7,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parseCsv } from "./agreement.mjs";
+import { inventor, loadBrands } from "./invented.mjs";
 import { buildPage } from "./make-labelling-page.mjs";
+import { RULE_COPIES, withRules } from "./sync-rules.mjs";
 import { QUESTIONS, checkMapping, cohenKappa, folderOf, parseAnswer, readJsonl } from "./lib.mjs";
 
 const here = "benchmark/email-triage";
 const dir = mkdtempSync(join(tmpdir(), "triage-"));
 const labels = readJsonl(`${here}/data/boundary.candidate-labels.jsonl`);
 const mails = readJsonl(`${here}/data/boundary.mails.jsonl`);
+// Social handles written with dots.
+const HANDLES = ["dalbit.craft", "clay.and.co"];
 const mapping = (name) => JSON.parse(readFileSync(`${here}/mappings/${name}.json`, "utf8"));
 const score = (...args) => execFileSync("node", [`${here}/score.mjs`, ...args], { encoding: "utf8" });
 
@@ -71,7 +75,11 @@ test("a perfect prediction scores 100 and an empty one scores as wrong", () => {
   const e = JSON.parse(readFileSync(out, "utf8"));
   assert.equal(e.answers.allThree, 0);
   assert.equal(e.answers.missing, labels.length - 1);
-  assert.equal(e.answers.triageScore, 0);
+  assert.ok(e.answers.triageScore < 0, "worse than sorting nothing is below 0, not 0");
+
+  const nothing = join(dir, "nothing.jsonl");
+  writeFileSync(nothing, "");
+  assert.throws(() => execFileSync("node", [`${here}/score.mjs`, `--pred=${nothing}`], { stdio: "pipe" }), /is empty/);
 });
 
 test("folder-only output needs the product's mapping", () => {
@@ -93,17 +101,84 @@ test("parseAnswer keeps only listed answers and survives prose and bad JSON", ()
   assert.deepEqual(parseAnswer('{"__proto__":{"act":"later"},"act":"never"}'), { act: "never" });
 });
 
-test("CSV sheets and kappa", () => {
+test("saved sheets and kappa", () => {
   const rows = parseCsv('\uFEFFid,act,kind,reply,note\r\n"a-1","later","record","no","says ""pay"", twice"\r\na-2,never,reading,no,"line\nbreak"\r\n');
   assert.equal(rows.length, 2);
   assert.equal(rows[0].note, 'says "pay", twice');
   assert.equal(rows[1].note, "line\nbreak");
   assert.equal(cohenKappa(["a", "b", "a", "b"], ["a", "b", "a", "b"]), 1);
   assert.equal(cohenKappa(["a", "a", "b", "b"], ["a", "b", "a", "b"]), 0);
-  const sheet = parseCsv(readFileSync(`${here}/labelling/sheet-A.csv`, "utf8").replace(/^\uFEFF/, ""));
-  assert.equal(sheet.length, 200);
-  assert.equal(new Set(sheet.map((r) => r.id)).size, 200);
-  assert.ok(sheet.every((r) => r.act === "" && r.kind === "" && r.reply === ""));
+});
+
+test("agreement on fewer than 150 mails is never an answer key", () => {
+  const report = (n) => {
+    const path = join(dir, `sheet-${n}.csv`);
+    writeFileSync(path, ["id,act,kind,reply", ...labels.slice(0, n).map((l) => `${l.id},${l.act},${l.kind},${l.reply}`)].join("\n"));
+    return execFileSync("node", [`${here}/agreement.mjs`, `--a=${path}`, `--b=${path}`], { encoding: "utf8" });
+  };
+  assert.equal(report(149).match(/no: fewer than 150 mails \|/g).length, 3);
+  assert.doesNotMatch(report(149), /\| yes \|/);
+  assert.equal(report(150).match(/\| yes \|/g).length, 3);
+});
+
+test("no real domain, phone number or company name in the mails", () => {
+  const reserved = /(^|\.)(example|test|invalid)$|(^|\.)example\.(com|org|net)$/;
+  // Country codes and the common generic endings; a file name or "e.g." is not a host.
+  const ending = /\.(com|net|org|edu|gov|io|co|ai|app|dev|me|so|us|im|tv|cc|gg|ly|link|site|online|shop|store|cloud|page|tech|info|biz|xyz|club|live|vip|top|tax|design|kr|cn|jp|hk|tw|sg|se|uk|de|fr|eu|my|vn|th|in|au|ca|ch|nl|es|it|ru|br|mx)$/;
+  const hosts = (text) =>
+    [...text.toLowerCase().matchAll(/(@|\/\/)?((?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,})(?![\w@-]|\.[a-z])/g)]
+      .filter((m) => m[1] || (ending.test(m[2]) && !/[\w@./-]/.test(text[m.index - 1] ?? " ")))
+      .map((m) => m[2]);
+  // Korean, Chinese and other service lines, and numbers written with + or a trunk 0.
+  const phones = (text) =>
+    [...text.matchAll(/(?<![\d-])(?:1[568]\d\d-\d{4}|[48]00-\d{3}-\d{4}|95\d{3}|\+(?!0)\d{1,3}(?:[- ]?\d{1,4}){2,4}|0\d{1,2}-\d{3,4}-\d{4}|1\d\d-\d{4}-\d{4}|\d{2}-\d{1,2}-\d{4}-\d{4})(?![\d-])/g)].map(([n]) => n);
+  const invented = /555|^1500-01\d\d$|0000/;
+  assert.deepEqual(hosts("a@mail.stripe.com, https://toss.im/x, see naver.com or notes.txt"), ["mail.stripe.com", "toss.im", "naver.com"]);
+  assert.deepEqual(phones("1588-1688, 95188, +86 21 3878 4800, 02-123-4567").length, 4);
+
+  const invent = inventor(loadBrands());
+  for (const m of mails) {
+    const texts = [m.from, m.to, m.cc, m.subject, m.body, m.headers.listId].filter(Boolean);
+    for (const text of texts) {
+      assert.deepEqual(hosts(text).filter((h) => !reserved.test(h) && !HANDLES.includes(h)), [], m.id);
+      assert.deepEqual(phones(text).filter((n) => !invented.test(n)), [], m.id);
+      assert.equal(invent(text, texts.join("\n")), text, `${m.id} still carries a name from brands.json`);
+    }
+  }
+});
+
+test("an invented company keeps its look-alikes and leaves ordinary words alone", () => {
+  const brands = { hosts: { "pay.com": "zap.example" }, fakeHosts: { "pay-check.example": "zap-check.example" }, names: { Pay: "Zap", "신한": "해든" }, scoped: { Medium: { to: "Long", hosts: ["medium.com"] } }, phones: { "1588-1688": "1500-0104" }, footers: {} };
+  const f = inventor(brands);
+  assert.equal(f("Pay <no-reply@mail.pay.com> Payment repay.com 1588-1688", ""), "Zap <no-reply@mail.zap.example> Payment repay.com 1500-0104");
+  assert.equal(f("https://pay-check.example/x", ""), "https://zap-check.example/x");
+  assert.equal(f("Priority: Medium", ""), "Priority: Medium");
+  assert.equal(f("Medium", "x@medium.com"), "Long");
+});
+
+test("ids say nothing, and the map leads back to every old id", () => {
+  const map = JSON.parse(readFileSync(`${here}/data/id-map.json`, "utf8"));
+  assert.deepEqual(Object.keys(map), mails.map((m) => m.id));
+  assert.equal(new Set(Object.values(map)).size, mails.length);
+  mails.forEach((m, i) => assert.equal(m.id, `m${String(i + 1).padStart(4, "0")}`));
+  const { ids } = JSON.parse(readFileSync(`${here}/labelling/sample-ids.json`, "utf8"));
+  assert.equal(new Set(ids).size, 200);
+  assert.ok(ids.every((id) => id in map));
+});
+
+test("the lane adapter translates the lane benchmark's ids", () => {
+  const map = JSON.parse(readFileSync(`${here}/data/id-map.json`, "utf8"));
+  const [run, out] = [join(dir, "run.json"), join(dir, "run.jsonl")];
+  writeFileSync(run, JSON.stringify({ rows: [{ id: map.m0002, predicted: "PUSH" }] }));
+  execFileSync("node", [`${here}/adapters/klorn-lane-run.mjs`, `--in=${run}`, `--out=${out}`]);
+  assert.deepEqual(readJsonl(out), [{ id: "m0002", folder: "PUSH" }]);
+});
+
+test("people and models get the same rules", () => {
+  for (const path of RULE_COPIES) {
+    const text = readFileSync(path, "utf8");
+    assert.equal(text, withRules(text), `${path}: run sync-rules.mjs`);
+  }
 });
 
 test("the labelling page is up to date, offline and free of labels", () => {
@@ -130,7 +205,7 @@ test("predict.mjs asks an OpenAI-compatible endpoint and resumes", async () => {
     req.on("end", () => {
       calls++;
       const prompt = JSON.parse(body).messages[0].content;
-      if (prompt.includes("{{subject}}")) sawInjection = true;
+      if (prompt.includes("{{subject}}") || prompt.includes("<!--") || !prompt.includes("inside\n  24 hours is `within_24h`")) sawInjection = true;
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify({ choices: [{ message: { content: '{"act":"never","kind":"record","reply":"no"}' } }] }));
     });

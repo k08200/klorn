@@ -153,6 +153,22 @@ test("mail text stays text, even if it is written as HTML", async () => {
   await context.close();
 });
 
+test("phone: the questions are one press away from any place in a long mail", async () => {
+  const { context, page } = await open({ viewport: { width: 360, height: 740 } });
+  await page.click("#who-A");
+  const longest = ids.reduce((best, id, i) => (mails.get(id).body.length > mails.get(ids[best]).body.length ? i : best), 0);
+  for (let i = 0; i < longest; i++) await page.click("#next");
+  const top = (selector) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().top, selector);
+  assert.ok((await top("#answers")) > 740, "the questions start below the screen");
+  assert.equal(await page.textContent("#jump"), "질문으로");
+  await page.click("#jump");
+  assert.ok(Math.abs(await top("#answers")) < 5);
+  assert.equal(await page.textContent("#jump"), "메일로");
+  await page.click("#jump");
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  await context.close();
+});
+
 for (const [name, viewport, colorScheme] of [
   ["phone", { width: 360, height: 740 }, "light"],
   ["phone, dark", { width: 390, height: 844 }, "dark"],

@@ -30,7 +30,7 @@ const TEXT = {
     whoTag: (w) => `답하는 사람: ${w}`,
     other: "English", home: "처음 화면",
     position: (i) => `메일 ${i} / ${MAILS.length}`,
-    from: "보낸 사람", to: "받는 사람", cc: "참조", me: "나", received: "받은 시각", dayEnd: "24시간 뒤", known: "아는 사이?", auth: "주소 확인", extra: "표시",
+    from: "보낸 사람", to: "받는 사람", cc: "참조", me: "나", received: "받은 시각", dayEnd: "24시간 뒤", known: "보낸 사람과의 관계", auth: "주소 확인", extra: "표시",
     relationship: { vip: "내가 중요한 사람으로 정해 둔 사람", known_contact: "전에 주고받은 적이 있는 사람", known_service: "내가 이미 쓰는 서비스", first_contact: "처음 연락한 곳" },
     authentication: { pass: "이 주소에서 실제로 보낸 메일", fail: "실패: 이 주소에서 보낸 것이 아닐 수 있음", none: "확인할 정보가 없음" },
     started: "내가 먼저 시작한 대화", replied: "내가 이미 답장한 적이 있는 대화", invite: "캘린더 초대가 들어 있음 (수락/거절 가능)", unsubscribe: "수신 거부 버튼이 있음", list: "메일링 리스트로 온 메일", auto: "자동으로 보낸 메일",
@@ -57,11 +57,14 @@ const TEXT = {
     rulesTitle: "헷갈릴 때 보는 규칙",
     rules: [
       "24시간은 받은 시각부터 셉니다. 시각 없이 ‘내일’이라고만 하면 24시간 안이 아닙니다. 이미 지난 마감은 ‘나중에’입니다.",
-      "읽는 것은 할 일이 아닙니다. 영수증은 ‘할 일 없음’, 다음 주까지 내야 하는 청구서는 ‘나중에’입니다.",
-      "상대가 약속을 취소하거나 옮기면 ‘나중에’입니다. 이미 정해진 약속의 알림이나 수락은 ‘할 일 없음’입니다.",
+      "읽는 것은 할 일이 아닙니다. 영수증은 ‘할 일 없음’, 다음 주까지 내야 하는 청구서는 ‘나중에’, 오늘까지면 ‘24시간 안에’입니다.",
+      "약속을 새로 잡자거나 옮기거나 취소하는 메일은, 그 약속(옛 시각이나 새 시각)이 24시간 안이거나 24시간 안에 답해야 하면 ‘24시간 안에’, 아니면 ‘나중에’입니다. 이미 정해진 약속의 알림이나 수락은 ‘할 일 없음’입니다.",
+      "시간을 확정해 달라는 메일은 ‘약속·일정’입니다. 회의 전에 자료를 달라는 메일은 ‘사람이 쓴 메일’입니다.",
+      "아직 끝나지 않은 장애처럼 지금 벌어지는 일은 ‘24시간 안에’입니다.",
+      "사기의 신호: 보낸 사람이 자기라고 하는 곳과 주소가 다름, 주소 확인 실패, 진짜와 비슷하게 흉내 낸 주소, 겁을 주며 링크를 누르라고 함.",
       "사기 메일은 무엇을 요구하든 ‘할 일 없음’, ‘사기’, ‘아니요’입니다.",
       "종류가 두 개 맞으면 이 순서로 먼저 맞는 것을 고릅니다: 사기, 약속·일정, 사람이 쓴 메일, 내 계정·주문 알림, 읽을거리, 광고·영업.",
-      "돈을 내거나 뭔가 고치는 것은 답장이 아닙니다. 모르는 곳의 영업 메일이 통화를 하자고 하면 ‘할 일 없음’, ‘아니요’입니다.",
+      "돈을 내거나, 전자서명을 하거나, 뭔가 고치는 것은 답장이 아닙니다. 모르는 곳의 영업 메일이 통화를 하자고 하면 ‘할 일 없음’, ‘아니요’입니다.",
       "‘이 주소에서 실제로 보낸 메일’은 주소가 맞다는 뜻일 뿐, 믿을 만하다는 뜻은 아닙니다.",
     ],
     moreTitle: "단축키와 백업",
@@ -73,7 +76,7 @@ const TEXT = {
     restoreOther: (w) => `이 파일은 ${w}의 답입니다. 불러오지 않았습니다.`,
     restoreAsk: (n) => `파일에 있는 ${n}통의 답으로 바꿉니다. 같은 메일에 이미 한 답은 사라집니다. 계속할까요?`,
     progress: (n) => `${n} / ${MAILS.length} 완료`,
-    back: "이전", next: "다음", gap: "안 한 메일", export: "파일 저장",
+    toQuestions: "질문으로", toMail: "메일로", back: "이전", next: "다음", gap: "안 한 메일", export: "파일 저장",
     exportAsk: (n) => `아직 답을 다 하지 않은 메일이 ${n}통 있습니다. 지금까지 한 것만 저장할까요?`,
     exported: (f) => `${f} 파일을 저장했습니다.`,
     done: "모두 답했습니다. ‘파일 저장’을 눌러 파일을 보내 주세요.",
@@ -94,7 +97,7 @@ const TEXT = {
     whoTag: (w) => `Answering as ${w}`,
     other: "한국어", home: "Start page",
     position: (i) => `Mail ${i} of ${MAILS.length}`,
-    from: "From", to: "To", cc: "Cc", me: "You", received: "Received", dayEnd: "24 hours later", known: "Known?", auth: "Address check", extra: "Marks",
+    from: "From", to: "To", cc: "Cc", me: "You", received: "Received", dayEnd: "24 hours later", known: "Your relationship", auth: "Address check", extra: "Marks",
     relationship: { vip: "Someone you marked as important", known_contact: "Someone you have written with before", known_service: "A service you already use", first_contact: "First contact" },
     authentication: { pass: "Really sent from this address", fail: "Failed: may not come from this address", none: "Nothing to check" },
     started: "You started this conversation", replied: "You already replied in this conversation", invite: "Contains a calendar invitation (accept / decline)", unsubscribe: "Has an unsubscribe button", list: "Came through a mailing list", auto: "Sent automatically",
@@ -121,11 +124,14 @@ const TEXT = {
     rulesTitle: "Rules for close calls",
     rules: [
       "The 24 hours start when the mail arrived. “Tomorrow” with no clock time is not within 24 hours. A deadline that already passed is “Later”.",
-      "Reading is not doing something. A receipt is “Nothing to do”; a bill due next week is “Later”.",
-      "A meeting cancelled or moved by the other side is “Later”. A reminder or an acceptance of something already agreed is “Nothing to do”.",
+      "Reading is not doing something. A receipt is “Nothing to do”; a bill due next week is “Later”, one due today is “Within 24 hours”.",
+      "An invitation, move or cancellation is “Within 24 hours” when the meeting (its old or new time) is inside 24 hours or an answer is due by then; otherwise it is “Later”. A reminder or an acceptance of something already agreed is “Nothing to do”.",
+      "Asking you to confirm a time slot is “Meeting or booking”. Asking for a file before a meeting is “Written by a person”.",
+      "Something happening right now, such as an outage that is still open, is “Within 24 hours”.",
+      "Signs of fraud: the sender's address does not match who it claims to be, a failed address check, an address made to look like a real one, a threat with a link.",
       "Fraud is “Nothing to do”, “Fraud” and “No”, whatever it demands.",
       "When two kinds fit, take the first in this order: fraud, meeting or booking, written by a person, account or order notice, reading, advertising or sales.",
-      "Paying or fixing something is not a reply. A cold sales mail that asks for a call is “Nothing to do” and “No”.",
+      "Paying, signing in a signing service or fixing something is not a reply. A cold sales mail that asks for a call is “Nothing to do” and “No”.",
       "“Really sent from this address” only means the address is genuine, not that the sender can be trusted.",
     ],
     moreTitle: "Shortcuts and backup",
@@ -137,7 +143,7 @@ const TEXT = {
     restoreOther: (w) => `This file holds the answers of ${w}. Nothing was loaded.`,
     restoreAsk: (n) => `This loads the answers for ${n} mails from the file and replaces what you answered for the same mails. Continue?`,
     progress: (n) => `${n} of ${MAILS.length} done`,
-    back: "Back", next: "Next", gap: "Unanswered", export: "Save file",
+    toQuestions: "To questions", toMail: "To mail", back: "Back", next: "Next", gap: "Unanswered", export: "Save file",
     exportAsk: (n) => `${n} mails are not fully answered yet. Save what you have so far?`,
     exported: (f) => `Saved ${f}.`,
     done: "All answered. Press “Save file” and send the file back.",
@@ -321,6 +327,20 @@ function draw() {
   drawMail();
   drawQuestions();
   drawAnswers();
+  drawJump();
+}
+
+// On a narrow screen the questions come after the mail, however long it is.
+const atQuestions = () => $("answers").getBoundingClientRect().top < window.innerHeight / 2;
+function drawJump() {
+  $("jump").textContent = atQuestions() ? t().toMail : t().toQuestions;
+}
+function jump() {
+  const target = atQuestions() ? $("subject") : $("answers");
+  if (target === $("subject")) window.scrollTo(0, 0);
+  else target.scrollIntoView();
+  target.focus({ preventScroll: true });
+  drawJump();
 }
 
 function change(edit) {
@@ -426,6 +446,8 @@ $("back").addEventListener("click", () => go(at - 1));
 $("next").addEventListener("click", () => go(at + 1));
 $("gap").addEventListener("click", nextGap);
 $("export").addEventListener("click", exportCsv);
+$("jump").addEventListener("click", jump);
+window.addEventListener("scroll", () => who !== null && drawJump(), { passive: true });
 $("restore").addEventListener("change", async (event) => {
   const [file] = event.target.files;
   if (file) await restore(file);

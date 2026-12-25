@@ -33,6 +33,10 @@ if (mapping) {
   }
 }
 const pred = new Map(readJsonl(predPath).map((p) => [p.id, p]));
+if (pred.size === 0) {
+  console.error(`${predPath} is empty: it needs one prediction per line`);
+  process.exit(1);
+}
 const rows = labels.filter((l) => split === "all" || mails.get(l.id)?.split === split);
 if (rows.length === 0) {
   console.error(`no labelled mail in split ${split}`);
@@ -110,7 +114,8 @@ function scoreAnswers(subset) {
     cost += p === null ? Math.max(...Object.values(ACT_COST[l.act])) : ACT_COST[l.act][p];
     floor += ACT_COST[l.act][ACT_DEFAULT];
   }
-  out.triageScore = floor === 0 ? null : Math.max(0, 100 * (1 - cost / floor));
+  // Below 0 when the output does more harm than "later" for everything.
+  out.triageScore = floor === 0 ? null : 100 * (1 - cost / floor);
   out.meanActCost = cost / subset.length;
   const a = (l, q) => answerOf(pred.get(l.id), q);
   out.safety = {
@@ -191,7 +196,7 @@ if (report.answers) {
     "|---|---|---|",
     `| All three answers right | ${pct(Math.round(s.allThree * s.n), s.n)} | ${(s.baseline.allThree * 100).toFixed(1)}% |`,
     `| **Urgent recall** (due within 24h, answered so) | ${pct(s.urgentRecall.hit, s.urgentRecall.n)} (${s.urgentRecall.hit} of ${s.urgentRecall.n}) | ${s.baseline.answers.act === "within_24h" ? "100.0%" : "0.0%"} |`,
-    `| Triage score (0 = "later" for everything, 100 = perfect) | ${s.triageScore?.toFixed(1)} | — |`,
+    `| Triage score (0 = "later" for everything, 100 = perfect, below 0 = worse than that) | ${s.triageScore?.toFixed(1)} | — |`,
     "",
     "| | value |",
     "|---|---|",
