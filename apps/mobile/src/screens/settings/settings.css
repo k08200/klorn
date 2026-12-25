@@ -404,3 +404,29 @@
 .blocked__error {
   color: var(--state-danger-ink);
 }
+
+/* Lane rules */
+.rule__lane {
+  flex: none;
+  font-size: var(--type-subhead);
+  font-weight: 650;
+  letter-spacing: var(--tracking-caption);
+}
+
+.rule__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rule__hint {
+  overflow-wrap: anywhere;
+}
+
+.rule__delete {
+  width: 100%;
+  min-height: 44px;
+  font-size: var(--type-subhead);
+  font-weight: 600;
+  color: var(--state-danger-ink);
+}

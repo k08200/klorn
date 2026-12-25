@@ -45,6 +45,8 @@ export const MOCK_SCENARIOS = [
   "featuresOff",
   "blockRefused",
   "blockLost",
+  "ruleRefused",
+  "ruleLost",
   "sendReceipts",
   "mailboxRefused",
   "mailboxGone",

@@ -11,6 +11,7 @@ import { getServices } from "../../app/services";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hapticSuccess, hapticWarning } from "../../platform/haptics";
 import { Sheet } from "../../ui/Sheet";
+import "../../ui/lane-options.css";
 import { ProblemState, SkeletonRows } from "../../ui/StateView";
 import { Switch } from "../../ui/Switch";
 import {

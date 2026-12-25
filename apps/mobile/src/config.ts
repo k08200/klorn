@@ -52,6 +52,12 @@ export const MAILBOX_ACTIONS = import.meta.env.VITE_MAILBOX_ACTIONS === "1";
 export const SPAM_BLOCK = import.meta.env.VITE_SPAM_BLOCK === "1";
 
 /**
+ * Settings → Lane rules: always put mail from an address or a domain in one
+ * lane. Off until tried with a real mailbox.
+ */
+export const LANE_RULES = import.meta.env.VITE_LANE_RULES === "1";
+
+/**
  * Today's "Customers to reply to" block with "Mark as done"
  * (screens/today/CustomerReplies.tsx). Off until someone has tried it on a
  * real phone: without it Today is as before and the list is never requested.

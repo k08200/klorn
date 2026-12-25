@@ -14,7 +14,7 @@ import { shortcutsHelpRequest } from "../../app/requests";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
 import { signOutDevice } from "../../auth/sign-out";
-import { APP_VERSION, SPAM_BLOCK } from "../../config";
+import { APP_VERSION, LANE_RULES, SPAM_BLOCK } from "../../config";
 import { isLocale, LOCALE_NAMES, LOCALES } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import {
@@ -31,6 +31,7 @@ import { SkeletonRows } from "../../ui/StateView";
 import { Switch } from "../../ui/Switch";
 import { BlockedSendersScreen } from "./BlockedSendersScreen";
 import { DeleteAccountScreen } from "./DeleteAccountScreen";
+import { LaneRulesScreen } from "./LaneRulesScreen";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { PlansScreen } from "./PlansScreen";
 import { HELP_URL, PRIVACY_URL, SettingsBack, SettingsRow, TERMS_URL } from "./parts";
@@ -92,6 +93,13 @@ function SettingsHome() {
           }
           to={{ name: "accounts" }}
         />
+        {LANE_RULES ? (
+          <SettingsRow
+            icon="mail"
+            label={t("rules.title")}
+            to={{ name: "settings", section: "lane-rules" }}
+          />
+        ) : null}
         {blockedSendersOpen(SPAM_BLOCK, user) ? (
           <SettingsRow
             icon="alert"
@@ -263,6 +271,8 @@ export function SettingsScreen({ section }: { section?: SettingsSection }) {
         <PlansScreen />
       ) : section === "blocked-senders" ? (
         <BlockedSendersSection />
+      ) : section === "lane-rules" && LANE_RULES ? (
+        <LaneRulesScreen />
       ) : section === "delete-account" ? (
         <DeleteAccountScreen />
       ) : (

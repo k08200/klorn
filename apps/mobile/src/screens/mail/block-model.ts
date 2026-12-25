@@ -3,6 +3,8 @@ import { isApiError } from "../../api/client";
 import type { BlockCreatedWire, SenderBlockMode, SenderBlockScope } from "../../api/wire";
 import type { MessageKey } from "../../i18n";
 
+export const BLOCKS_KEY = ["mail", "sender-blocks"] as const;
+
 /** Spam first: the server's default. */
 export const BLOCK_MODES: readonly SenderBlockMode[] = ["SPAM", "TRASH", "ARCHIVE"];
 

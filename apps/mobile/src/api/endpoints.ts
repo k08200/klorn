@@ -4,6 +4,8 @@
  * contract has them, else from ./wire.ts.
  */
 import type {
+  ApplyTierPinsRequest,
+  ApplyTierPinsResponse,
   AttentionByEmailDismissResponse,
   AttentionByEmailSnoozeResponse,
   AuthProvidersResponse,
@@ -42,6 +44,8 @@ import type {
   SendEmailRequest,
   TeamAvailabilityResponse,
   TeamsListResponse,
+  TierPinInput,
+  TierPinsListResponse,
 } from "@klorn/contract";
 import { NATIVE_OAUTH_SCHEME } from "../config";
 import {
@@ -310,6 +314,21 @@ export function endpoints(api: ApiClient) {
             `/api/email/senders/blocks/${encodeURIComponent(id)}${query({ restoreMoved: restoreMoved ? "true" : undefined })}`,
           )
         ).data,
+    },
+    /** routes/email-rules.ts — one lane for one address or domain; no plan needed. */
+    laneRules: {
+      list: async (o?: RequestOptions) =>
+        (await api.get<TierPinsListResponse>("/api/email/rules/pins", o)).pins,
+      /** Replaces the rule for the same address or domain, if there is one. */
+      save: (pin: TierPinInput) =>
+        api.post<ApplyTierPinsResponse>("/api/email/rules/pins", {
+          pins: [pin],
+        } satisfies ApplyTierPinsRequest),
+      /** A rule that is already gone answers 200 with `error`. */
+      remove: (id: string) =>
+        api.del<{ success?: boolean; error?: string }>(
+          `/api/email/rules/${encodeURIComponent(id)}`,
+        ),
     },
     /**
      * Replies and new mail. Sending is one of the three real-world actions

@@ -300,6 +300,9 @@ tab → background the app.
   `MAIL_SPAM_ACTIONS_ENABLED` / `SENDER_BLOCK_ENABLED` (`/me` `mailSpamActions`,
   `senderBlock`). A block covers every connected account.
 
+- Settings → Lane rules needs `VITE_LANE_RULES=1` (off in releases, on in mock
+  mode). It uses `/api/email/rules/pins`: one lane per exact address or domain,
+  for new mail only.
 - Assistant: the list of earlier conversations shows only when built with
   `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
 
