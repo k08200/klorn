@@ -91,6 +91,38 @@ test("the year is read once, not on a timer, and again after an event changed", 
   await expect.poll(() => reads(page)).toEqual(["2026", "2026"]);
 });
 
+test("the year is read again after a declined invitation", async ({ page }) => {
+  await openYear(page);
+  await expect.poll(() => reads(page)).toEqual(["2026"]);
+  await page.getByRole("button", { name: /^10월/ }).click();
+  await page.getByRole("button", { name: /^10월 17일/ }).click();
+  await page.getByRole("link", { name: /분기 오프사이트 킥오프/ }).click();
+  await page.getByRole("button", { name: "불참", exact: true }).click();
+  await page.getByRole("button", { name: "초대 거절하기" }).click();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await page.getByRole("button", { name: /연도 전체 보기/ }).click();
+  await expect.poll(() => reads(page)).toEqual(["2026", "2026"]);
+});
+
+test("the year is read again after an approval, which can change an event", async ({ page }) => {
+  await openYear(page);
+  await expect.poll(() => reads(page)).toEqual(["2026"]);
+  await page.locator(".tabbar").getByRole("link", { name: /비서/ }).click();
+  await page.getByRole("tab", { name: /승인/ }).click();
+  await page
+    .getByRole("button", { name: /^승인: / })
+    .last()
+    .click();
+  await page.clock.runFor(6_000);
+  await expect(page.getByRole("tab", { name: "승인 2" })).toBeVisible();
+  await page
+    .locator(".tabbar")
+    .getByRole("link", { name: /캘린더|일정/ })
+    .click();
+  await page.getByRole("button", { name: /연도 전체 보기/ }).click();
+  await expect.poll(() => reads(page)).toEqual(["2026", "2026"]);
+});
+
 test("on a server without the route the year still shows its days", async ({ page }) => {
   await openYear(page, 390, "oldServer");
   await expect(page.getByRole("button", { name: /^10월, 일정 있는 날 [1-9]\d*일$/ })).toBeVisible();
