@@ -30,8 +30,12 @@ export type SortFailure =
   | { kind: "unreadable" }
   | { kind: "timeout" };
 
-/** Room for the hidden reasoning that counts toward the limit on OpenAI's models. */
-const OPENAI_REASONING_TOKENS = 3000;
+/**
+ * Room for the hidden reasoning that counts toward the output limit on OpenAI's
+ * and Google's models. Without it a follow-up question with its 200 tokens can
+ * come back empty.
+ */
+const REASONING_TOKENS = 3000;
 
 /** The same request in the form this provider's models accept. */
 export function paramsFor(provider: VisitorModel["provider"], params: Params): Params {
@@ -39,12 +43,14 @@ export function paramsFor(provider: VisitorModel["provider"], params: Params): P
     // `max_tokens` is deprecated and refused by the reasoning models, which
     // also take no temperature.
     const { max_tokens, temperature: _temperature, ...rest } = params;
-    return { ...rest, max_completion_tokens: (max_tokens ?? 0) + OPENAI_REASONING_TOKENS };
+    return { ...rest, max_completion_tokens: (max_tokens ?? 0) + REASONING_TOKENS };
   }
-  if (provider === "gemini" && params.response_format?.type === "json_schema") {
+  if (provider === "gemini") {
+    const roomy = { ...params, max_tokens: (params.max_tokens ?? 0) + REASONING_TOKENS };
+    if (params.response_format?.type !== "json_schema") return roomy;
     // The Gemini adapter sends the messages only, so the schema goes in as text.
     const schema = `JSON schema of the answer:\n${JSON.stringify(FACTS_V1_JSON_SCHEMA)}`;
-    return { ...params, messages: [{ role: "system", content: schema }, ...params.messages] };
+    return { ...roomy, messages: [{ role: "system", content: schema }, ...params.messages] };
   }
   return params;
 }

@@ -3582,16 +3582,13 @@ const ko: Record<string, string> = {
   "playground.provider.label": "프로바이더",
   "playground.model.label": "모델",
   "playground.model.klorn": "Klorn 사용 모델",
-  "playground.model.measured": "Klorn 테스트 {low}–{high}/{total} ({runs}회)",
   "playground.model.other": "다른 모델 ID…",
   "playground.model.otherLabel": "모델 ID",
   "playground.model.otherPlaceholder": "provider/model-name",
   "playground.model.otherInvalid":
     "provider/model-name 형식의 모델 ID를 입력하세요. 영문, 숫자, 점, 대시만 쓸 수 있습니다.",
-  "playground.model.klornNote":
-    "Klorn이 실제로 쓰는 모델이며, Klorn의 메일 56통 테스트로 채점했습니다.",
-  "playground.model.listedNote":
-    "목록에 있는 그대로 표시합니다. Klorn이 쓰는 모델만 Klorn 테스트로 채점합니다.",
+  "playground.model.klornNote": "Klorn이 실제로 쓰는 모델입니다.",
+  "playground.model.listedNote": "목록에 있는 그대로 표시합니다. Klorn이 측정하지 않은 모델입니다.",
   "playground.model.priceNote": "100만 토큰당 정가(입력 / 출력), {date} 기록 기준.",
   "playground.key.label": "{provider} API 키",
   "playground.key.show": "표시",
@@ -3636,6 +3633,8 @@ const ko: Record<string, string> = {
   "playground.sender.change": "답변 바꾸기",
   "playground.otherModel":
     "{model}이(가) 읽은 결과입니다. Klorn의 정확도 수치는 {klorn}에만 해당합니다.",
+  "playground.incomplete":
+    "완전하지 않은 결과입니다. 모델이 추가 질문에 답하지 않아 마감이나 경고를 놓쳤을 수 있습니다. 다시 분류해 보세요.",
   "playground.metaRule": "모델 없이 판단 · {seconds}초",
   "playground.reason.utc": "시간대를 확인하지 못해 시간을 UTC로 표시합니다.",
   "playground.reason.quote.subject": "제목에서",

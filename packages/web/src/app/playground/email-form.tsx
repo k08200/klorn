@@ -167,6 +167,7 @@ export function KeyField({
   const { t } = useT();
   const [shown, setShown] = useState(false);
   const inputId = useId();
+  const costId = useId();
   const providerName = PROVIDER_LABEL[provider];
   return (
     <div className="flex flex-col gap-2">
@@ -193,6 +194,7 @@ export function KeyField({
         placeholder={KEY_PLACEHOLDER[provider]}
         autoComplete="off"
         spellCheck={false}
+        aria-describedby={costId}
         maxLength={400}
         className="focus-ring min-h-9 w-full rounded-control border border-line-strong bg-surface-panel px-3 font-mono text-field text-ink placeholder:text-ink-dim md:text-role-body max-md:min-h-11"
       />
@@ -219,7 +221,7 @@ export function KeyField({
           </a>
         </p>
       )}
-      <p className="text-role-caption text-ink-3">
+      <p id={costId} className="text-role-caption text-ink-3">
         {t("playground.key.billing", {
           provider: providerName,
           calls: String(MAX_CALLS_PER_SORT),

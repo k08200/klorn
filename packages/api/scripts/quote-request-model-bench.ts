@@ -1,27 +1,25 @@
 /**
  * Measures the quote-request model read with the real model. Synthetic mail
- * only. The bar is judged per language on mail nothing here was chosen on: for
- * English the `fresh` set alone (the search terms were last changed knowing how
- * the others scored), for Korean every set but `mixed`. Ours (heldout, long),
- * second/* and mixed are printed beside it.
+ * only. The bar is judged per language on the newest blind set alone,
+ * `everyday`; the older sets are printed beside it.
  *
- * For each run, every mail the wider shortlist names and main's reader does
- * not read is put to the model once, through the module's own prompt, parser
- * and model id (modelReadQuoteRequest). A mail is listed when the shortlist
- * names it and main's reader or the model reads it as a request, as Today
- * would. A failed call lists nothing, as in production.
+ * For each run, every mail from a person that main's reader does not read is
+ * put to the model once, through the module's own prompt, parser and model id
+ * (modelReadQuoteRequest). A mail is listed when main's reader or the model
+ * reads it as a request, as Today would within the daily caps. A failed call
+ * lists nothing, as in production.
  *
  *   ANTHROPIC_API_KEY=... pnpm --filter @klorn/api bench:quote-request:model
  *   ... bench:quote-request:model --runs=3 --cap-usd=1 --concurrency=16
- *   ... bench:quote-request:model --sets=fresh  # these sets only
+ *   ... bench:quote-request:model --sets=everyday  # these sets only
  *   ... bench:quote-request:model --dry-run     # calls and estimated cost, no key needed
  *   ... bench:quote-request:model --ids         # failing ids too (unblinds the sets)
  *
- * In CI: the "Judge Eval" workflow, dispatched with quote_request=all or fresh.
+ * In CI: the "Judge Eval" workflow, dispatched with quote_request=all or everyday.
  *
  * Prints per run and language: requests listed and non-requests listed, against
  * the bar (at least 90% of requests, at most 1% of non-requests, per language);
- * `long` and `fresh` by kind; then cost and time per mail and how often
+ * `long`, `fresh` and `everyday` by kind; then cost and time per mail and how often
  * runs disagreed. Stops before the next call once the cap is spent, and says
  * so; a run with failed calls is reported as incomplete too (lower
  * --concurrency if they are rate limits). Exit 0 when every run meets the bar
@@ -33,7 +31,6 @@ import {
   mailText,
   type RequestCase,
   UNSEEN_CASE_SETS,
-  whereMatches,
 } from "../src/__tests__/fixtures/quote-request/harness.js";
 import { mainPipeline } from "../src/__tests__/fixtures/quote-request/pipelines.js";
 import { isAutomatedSender } from "../src/judge/keyword-policy.js";
@@ -43,7 +40,6 @@ import {
   modelReadPrompt,
   modelReadQuoteRequest,
 } from "../src/mail/quote-request-model-read.js";
-import { wideQuoteBodyMatch, wideQuoteMatches } from "../src/mail/quote-request-shortlist.js";
 
 const arg = (name: string, fallback: number) => {
   const found = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -59,19 +55,23 @@ const IDS = process.argv.includes("--ids");
 const MIN_REQUESTS_LISTED = 0.9;
 const MAX_OTHERS_LISTED = 0.01;
 
-const FILTER = { OR: [wideQuoteBodyMatch, ...wideQuoteMatches] };
-const GROUPS = ["ours", "second", "fresh", "mixed"] as const;
+const GROUPS = ["ours", "second", "fresh", "everyday", "mixed"] as const;
 type Group = (typeof GROUPS)[number];
 interface Item extends RequestCase {
   set: string;
   group: Group;
-  shortlisted: boolean;
+  /** From a person: the search for unread mail finds it. */
+  personal: boolean;
   mainReads: boolean;
 }
 const groupOf = (set: string): Group =>
-  set === "mixed" || set === "fresh" ? set : set.startsWith("second/") ? "second" : "ours";
-/** What the bar is judged on: for English the terms were last changed knowing every set but `fresh`. */
-const inBar = (i: Item) => (i.lang === "en" ? i.group === "fresh" : i.group !== "mixed");
+  set === "mixed" || set === "fresh" || set === "everyday"
+    ? set
+    : set.startsWith("second/")
+      ? "second"
+      : "ours";
+/** What the bar is judged on. */
+const inBar = (i: Item) => i.group === "everyday";
 const onlySets = process.argv.find((a) => a.startsWith("--sets="))?.slice("--sets=".length);
 const sets = [...UNSEEN_CASE_SETS, "mixed" as const].filter(
   (set) => !onlySets || onlySets.split(",").includes(set),
@@ -81,11 +81,11 @@ const items: Item[] = sets.flatMap((set) =>
     ...item,
     set,
     group: groupOf(set),
-    shortlisted: whereMatches(FILTER, mailText(item)),
+    personal: !isAutomatedSender(item.from),
     mainReads: mainPipeline.read(item),
   })),
 );
-const toRead = items.filter((i) => i.shortlisted && !i.mainReads && !isAutomatedSender(i.from));
+const toRead = items.filter((i) => i.personal && !i.mainReads);
 const model = modelReadModel();
 
 // A rough size for the dry run: about 3.5 characters a token in English,
@@ -170,8 +170,8 @@ async function run(): Promise<Map<string, boolean>> {
 
 const share = (a: number, b: number) => (b ? `${a}/${b} (${((100 * a) / b).toFixed(1)}%)` : "n/a");
 const listedIn = (i: Item, answers: Map<string, boolean>) =>
-  i.shortlisted && (i.mainReads || answers.get(i.id) === true);
-let barMet = true;
+  i.personal && (i.mainReads || answers.get(i.id) === true);
+let barMet = items.some(inBar);
 const runs: Array<Map<string, boolean>> = [];
 
 for (let n = 1; n <= RUNS && !capHit; n++) {
@@ -210,7 +210,7 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
 console.log(
   "\nby kind, listed in each run\n| set | kind | language | listed |\n| --- | --- | --- | --- |",
 );
-for (const set of ["long", "fresh"]) {
+for (const set of ["long", "fresh", "everyday"]) {
   for (const lang of ["en", "ko"] as const) {
     const mine = items.filter((i) => i.set === set && i.lang === lang);
     for (const kind of [...new Set(mine.map((i) => i.form))].sort()) {

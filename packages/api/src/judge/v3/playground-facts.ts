@@ -15,7 +15,7 @@ import { parseTimeZoneInput } from "../../time-zone.js";
 import { isClearMarketing } from "../keyword-policy.js";
 import { type ExtractFactsOptions, extractFacts, type FactsMailInput } from "./facts-extractor.js";
 import { judgeV3LivePolicyVersion } from "./flags.js";
-import { marketingNeedsFacts, wantsHandover } from "./marketing-check.js";
+import { marketingNeedsFacts, textSigns } from "./marketing-check.js";
 import { type SortFailure, type VisitorModel, visitorCalls } from "./playground-own-key.js";
 import { isPlaygroundSenderQuestionEnabled, senderQuestionFor } from "./playground-sender.js";
 import { laneFromFactsV3, type PolicyDecision, type PolicyVersion } from "./policy.js";
@@ -36,8 +36,8 @@ export function isPlaygroundFactsEnabled(env: NodeJS.ProcessEnv = process.env): 
 export const PLAYGROUND_FACTS_MAX_CALLS = 4;
 
 /**
- * The same with the one deadline question policy v3.3 adds (due-refine.ts, a
- * single attempt). The route reads the selected version once per sort, reserves
+ * The same with the one extra question a policy from v3.3 on can add (the deadline,
+ * kind or alert question, never two for one mail; a single attempt). The route reads the selected version once per sort, reserves
  * for this many calls and tells the sort which it reserved for, so the question
  * is never asked on a reserve that did not include it.
  */
@@ -79,6 +79,8 @@ export interface PlaygroundFactsVerdict {
   timeZone: string;
   /** True when the visitor's zone was missing or not a real one, so UTC was used. */
   timeZoneFallback: boolean;
+  /** A follow-up question (a deadline, what an alert says) got no readable answer: the lane rests on less. */
+  incomplete?: true;
   /** Only when the lane depends on the sender (playground-sender.ts): the result if the visitor knows them. */
   ifSenderKnown?: { address: string; tier: PolicyDecision["lane"]; reasons: ApiReason[] };
 }
@@ -201,8 +203,9 @@ export async function judgePlaygroundFacts(
     relationship: NEW_SENDER,
     automatedSender: extraction.signals.automatedSender,
     asksSomeoneElse: extraction.signals.asksSomeoneElse === true,
+    alert: extraction.signals.alert ?? null,
+    ...textSigns(input),
     senderAuthenticated: null,
-    wantsHandover: wantsHandover({ subject: input.subject, body: input.body }),
     decidedAt: now,
     version: base.policyVersion,
   };
@@ -222,6 +225,7 @@ export async function judgePlaygroundFacts(
       reasons: shownReasons(decision.reasons),
       source: "facts",
       model: extraction.model ?? visitor?.options.model ?? JUDGE_MODEL,
+      ...(extraction.followUpUnanswered && { incomplete: true as const }),
       ...(question && {
         ifSenderKnown: { ...question, reasons: shownReasons(question.reasons) },
       }),

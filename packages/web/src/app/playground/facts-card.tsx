@@ -97,6 +97,9 @@ export const FactsCard = forwardRef<HTMLHeadingElement, { result: SortedFacts }>
           })}
         </p>
       )}
+      {result.incomplete && (
+        <p className="text-role-body text-ink-2">{t("playground.incomplete")}</p>
+      )}
       {result.timeZoneFallback && (
         <p className="text-role-caption text-ink-3">{t("playground.reason.utc")}</p>
       )}

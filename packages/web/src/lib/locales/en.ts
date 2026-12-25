@@ -3590,15 +3590,13 @@ const en: Record<string, string> = {
   "playground.provider.label": "Provider",
   "playground.model.label": "Model",
   "playground.model.klorn": "Klorn uses this",
-  "playground.model.measured": "{low}–{high}/{total} on Klorn's test ({runs} runs)",
   "playground.model.other": "Another model id…",
   "playground.model.otherLabel": "Model id",
   "playground.model.otherPlaceholder": "vendor/model-name",
   "playground.model.otherInvalid":
     "Use a model id like vendor/model-name: letters, digits, dots and dashes.",
-  "playground.model.klornNote": "The model Klorn itself uses, scored on Klorn's 56-email test.",
-  "playground.model.listedNote":
-    "Listed as is. Only the model Klorn uses is scored on Klorn's test.",
+  "playground.model.klornNote": "The model Klorn itself uses.",
+  "playground.model.listedNote": "Listed as is. Klorn has not measured this model.",
   "playground.model.priceNote": "List price per 1M tokens, input / output, as recorded on {date}.",
   "playground.key.label": "{provider} API key",
   "playground.key.show": "Show",
@@ -3644,6 +3642,8 @@ const en: Record<string, string> = {
   "playground.sender.change": "Change my answer",
   "playground.otherModel":
     "{model} read this email. Klorn's accuracy figures are for {klorn} only.",
+  "playground.incomplete":
+    "This result is incomplete: the model didn't answer a follow-up question, so a deadline or an alert may have been missed. Sort again to be sure.",
   "playground.metaRule": "No model needed · {seconds} s",
   "playground.reason.utc": "We couldn't read your time zone, so times are in UTC.",
   "playground.reason.quote.subject": "From the subject",

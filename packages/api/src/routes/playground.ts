@@ -364,6 +364,28 @@ function ownKeyFailure(failure: SortFailure | undefined, model: string) {
   return { status: 504, body: { error: "model_timeout" } };
 }
 
+/**
+ * Own-key facts sorts at the same moment: each may hold a connection for 30
+ * seconds and make five calls. Per client so that one visitor cannot fill it.
+ */
+const OWN_KEY_SORTS_AT_ONCE = 20;
+const OWN_KEY_SORTS_PER_CLIENT = 2;
+const ownKeySorts = new Map<string, number>();
+
+/** A place for one own-key sort, or null when there is none; call it to give the place back. */
+function takeOwnKeyPlace(client: string): (() => void) | null {
+  const mine = ownKeySorts.get(client) ?? 0;
+  let all = 0;
+  for (const n of ownKeySorts.values()) all += n;
+  if (mine >= OWN_KEY_SORTS_PER_CLIENT || all >= OWN_KEY_SORTS_AT_ONCE) return null;
+  ownKeySorts.set(client, mine + 1);
+  return () => {
+    const left = (ownKeySorts.get(client) ?? 1) - 1;
+    if (left > 0) ownKeySorts.set(client, left);
+    else ownKeySorts.delete(client);
+  };
+}
+
 /** The visitor's key and model through the same facts, policy and question as the key-free sort. */
 async function replyWithOwnKeyFacts(
   reply: FastifyReply,
@@ -427,7 +449,13 @@ export function playgroundRoutes(app: FastifyInstance) {
       try {
         if (isPlaygroundFactsEnabled()) {
           const model = body.model ?? JUDGE_MODEL;
-          return await replyWithOwnKeyFacts(reply, body, { provider, model, credentials });
+          const leave = takeOwnKeyPlace(clientAddressBucket(request));
+          if (!leave) return reply.code(429).send({ error: "own_key_busy" });
+          try {
+            return await replyWithOwnKeyFacts(reply, body, { provider, model, credentials });
+          } finally {
+            leave();
+          }
         }
         const result = await judgeEmail(
           {

@@ -10,6 +10,10 @@ const createCompletion = vi.hoisted(() => vi.fn());
 const judgeEmail = vi.hoisted(() => vi.fn());
 vi.mock("../llm/openai.js", () => ({ JUDGE_MODEL: "claude-haiku-5-5", createCompletion }));
 vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
+// The daily counts and spending: an empty row.
+vi.mock("../db.js", () => ({
+  prisma: { $executeRaw: async () => 1, $queryRaw: async () => [] },
+}));
 vi.mock("../config.js", async (original) => ({
   ...(await original<typeof import("../config.js")>()),
   PLAYGROUND_NO_KEY_DEMO_ENABLED: true,
@@ -170,6 +174,61 @@ describe("a sort on the visitor's own key", () => {
     expect(createCompletion).toHaveBeenCalledTimes(5);
   });
 
+  it.each([
+    ["empty", answer("")],
+    ["unreadable", answer("sure!")],
+    ["refused", refused(429, "slow down")],
+  ])("a follow-up question left %s: the lane, marked incomplete", async (_name, second) => {
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.3");
+    const mail = { from: "Dana <dana@a.example>", subject: "Outside", snippet: "I'm at the door." };
+    const person = { ...FACTS, risk: [], asks: [], kind: "personal" };
+    createCompletion.mockResolvedValueOnce(answer(JSON.stringify(person)));
+    if (second instanceof Error) createCompletion.mockRejectedValueOnce(second);
+    else createCompletion.mockResolvedValueOnce(second);
+    const res = await own(mail);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ tier: "QUEUE", incomplete: true });
+  });
+
+  it("a follow-up question answered with nothing to add is complete", async () => {
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.3");
+    const mail = { from: "Dana <dana@a.example>", subject: "Hi", snippet: "How was the trip?" };
+    const person = { ...FACTS, risk: [], asks: [], kind: "personal" };
+    createCompletion
+      .mockResolvedValueOnce(answer(JSON.stringify(person)))
+      .mockResolvedValueOnce(answer('{"minutes":null,"evidence":""}'));
+    expect((await own(mail)).json()).not.toHaveProperty("incomplete");
+  });
+
+  it("two at once for one visitor, twenty for all; a place is given back", async () => {
+    const waiting: Array<(v: unknown) => void> = [];
+    createCompletion.mockImplementation(() => new Promise((resolve) => waiting.push(resolve)));
+    vi.stubEnv("CLIENT_IP_SOURCE", "x-forwarded-for");
+    const app = Fastify({ trustProxy: true });
+    await app.register(playgroundRoutes, { prefix: "/api/playground" });
+    const from = (ip: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/playground/classify",
+        headers: { "x-forwarded-for": ip },
+        payload: { ...MAIL, provider: "anthropic", apiKey: KEY, model: "claude-opus-5-5" },
+      });
+    const running = Array.from({ length: 20 }, (_, i) => from(`198.51.100.${i >> 1}`));
+    await vi.waitFor(() => expect(waiting).toHaveLength(20));
+    for (const ip of ["198.51.100.0", "203.0.113.9"]) {
+      const refusedNow = await from(ip);
+      expect(refusedNow.statusCode).toBe(429);
+      expect(refusedNow.json()).toEqual({ error: "own_key_busy" });
+    }
+    for (const done of waiting.splice(0)) done(answer(JSON.stringify(FACTS)));
+    for (const res of await Promise.all(running)) expect(res.statusCode).toBe(200);
+    const next = from("198.51.100.0");
+    await vi.waitFor(() => expect(waiting).toHaveLength(1));
+    waiting[0](answer(JSON.stringify(FACTS)));
+    expect((await next).statusCode).toBe(200);
+    await app.close();
+  });
+
   it("with the switch off, the own-key sort is what it was", async () => {
     vi.stubEnv("PLAYGROUND_FACTS_ENABLED", "false");
     const verdict = { tier: "QUEUE", reason: "x", features: {}, source: "llm" };
@@ -204,11 +263,12 @@ describe("what each provider is asked", () => {
     expect(sent.response_format).toEqual(params.response_format);
   });
 
-  it("Gemini: the schema as text, since its adapter sends only the messages", () => {
+  it("Gemini: room for its thinking, and the schema as text: its adapter sends only messages", () => {
     const sent = paramsFor("gemini", params);
+    expect(sent.max_tokens).toBeGreaterThan(1500);
     expect(sent.messages).toHaveLength(2);
     expect(sent.messages[0].content).toContain('"addressedTo"');
     const short = { ...params, response_format: { type: "json_object" as const } };
-    expect(paramsFor("gemini", short)).toBe(short);
+    expect(paramsFor("gemini", short)).toEqual({ ...short, max_tokens: sent.max_tokens });
   });
 });
