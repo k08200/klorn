@@ -102,7 +102,7 @@ All of them are fixed (the PRs were open at the time; they are merged now). No p
 | Sign in with Google, Apple | NOT VERIFIED | Both are on in production; the round trip on a phone was never run |
 | Email sign-in and sign-up | WORKS | `behaviour.spec` · sign-up is open in production |
 | Reset a forgotten password | WORKS via the browser | code read; not tested |
-| First-run onboarding | MISSING | The app has a welcome screen and a notification explainer; the web's guided setup is not there |
+| First-run onboarding | BUILT, OFF | `VITE_FIRST_RUN` · `first-run.spec`. Smaller than the web's guided setup: connect an account, then see the lanes fill |
 | Home (needs you, meetings, approvals) | WORKS | `screens`, `calendar-month`, `behaviour` specs |
 | Mail list, 5 lanes, account filter | WORKS | `mail-behaviour.spec` |
 | Move lane, undo, keep sender, Done, Later, multi-select | WORKS | `mail-behaviour`, `drag-lane` specs |

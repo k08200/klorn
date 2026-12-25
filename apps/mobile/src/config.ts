@@ -29,6 +29,12 @@ export const CHAT_HISTORY = import.meta.env.VITE_CHAT_HISTORY === "1";
 export const CHAT_SEND = import.meta.env.VITE_CHAT_SEND === "1";
 
 /**
+ * The first run for a user with no mail account (screens/first-run): connect,
+ * then see the lanes fill. Off until tried with a real new account.
+ */
+export const FIRST_RUN = import.meta.env.VITE_FIRST_RUN === "1";
+
+/**
  * Edit and Delete on a calendar event (screens/calendar/EventActions.tsx). They
  * change the user's real calendar, so they ship off until tried on one.
  */

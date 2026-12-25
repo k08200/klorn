@@ -18,11 +18,27 @@ import { parseLlmJson } from "../../llm/llm-json.js";
 import { estimateModelCostUsd } from "../../llm/model-fallback.js";
 import { type CompletionOptions, createCompletion, JUDGE_MODEL } from "../../llm/openai.js";
 import type { ProviderCredentials } from "../../providers/index.js";
+import {
+  applyDeadline,
+  buildDeadlineCheckPrompt,
+  DEADLINE_CHECK_SYSTEM,
+  deadlineFromAnswer,
+  deadlineHaystack,
+  mayAskDeadline,
+} from "./due-refine.js";
 import { type EvidenceCheck, verifyFactsEvidence } from "./evidence.js";
 import { FACTS_TOOL_NAME, FACTS_V1_JSON_SCHEMA } from "./facts-json-schema.js";
 import { enforceDateWindow, mergeWithPreFacts } from "./facts-merge.js";
-import { buildFactsPrompt, type FactsPrompt, type FactsPromptInput } from "./facts-prompt.js";
+import {
+  buildFactsPrompt,
+  canonicalMailDate,
+  type FactsPrompt,
+  type FactsPromptInput,
+  receiptAsLocal,
+  validTimeZone,
+} from "./facts-prompt.js";
 import { type FactsV1, parseFactsV1 } from "./facts-schema.js";
+import { judgeV3LivePolicyVersion } from "./flags.js";
 import { deterministicPreFacts, type PreFactSignals, type PreFacts } from "./pre-facts.js";
 
 export type FactsMailInput = FactsPromptInput;
@@ -100,6 +116,13 @@ export interface ExtractFactsOptions {
   request?: CompletionOptions["request"];
   /** Checked before a retry: true once nobody waits for the answer (live path past its deadline). */
   abandoned?: () => boolean;
+  /**
+   * The v3.3 deadline question (due-refine.ts) for a person's mail that has
+   * no due time. Unset: on exactly when JUDGE_V3_POLICY_VERSION selects v3.3.
+   * Set only by callers that fix the version themselves (the benchmark). The
+   * facts prompt is the same either way.
+   */
+  refineDue?: boolean;
 }
 
 /** Transport attempts per answer. */
@@ -184,9 +207,17 @@ function requestParams(prompt: FactsPrompt, model: string): ChatCompletionCreate
 }
 
 async function callModel(prompt: FactsPrompt, options: ExtractFactsOptions): Promise<ModelAnswer> {
+  return completeWith(requestParams(prompt, options.model ?? factsModel()), options);
+}
+
+/** One model call under the caller's options (priority, limits, budget, key). */
+async function completeWith(
+  params: ChatCompletionCreateParamsNonStreaming,
+  options: ExtractFactsOptions,
+): Promise<ModelAnswer> {
   const complete = options.complete ?? (createCompletion as unknown as Complete);
   let served: { provider: string; model: string; ownedByUser: boolean } | undefined;
-  const response = await complete(requestParams(prompt, options.model ?? factsModel()), {
+  const response = await complete(params, {
     // Background, never the judge reserve: it stops at (cap - reserve) so
     // new-mail v2 judging keeps its slice. Background even without a userId,
     // so it goes through the pacer unless the caller says a person is waiting.
@@ -352,6 +383,62 @@ export async function extractFacts(
 
   const verified = verifyFactsEvidence(parsed.facts, prompt.haystack);
   const dated = enforceDateWindow(verified.facts, input.receivedAt);
-  const facts = mergeWithPreFacts(dated.facts, pre);
-  return finish(facts, answer, pre, [...parsed.issues, ...dated.issues], verified.check);
+  const merged = mergeWithPreFacts(dated.facts, pre);
+  const issues = [...parsed.issues, ...dated.issues];
+  // One place decides: selecting policy v3.3 always means the measured thing,
+  // whichever path extracts (new mail, live judge, sampled shadow, playground).
+  const refine = options.refineDue ?? judgeV3LivePolicyVersion() === "v3.3";
+  if (!refine) return finish(merged, answer, pre, issues, verified.check);
+  const refined = await refineDue(merged, input, options);
+  const paid = { ...answer, usage: addUsage(answer.usage, refined.usage) };
+  return finish(refined.facts, paid, pre, issues, verified.check);
+}
+
+/**
+ * v3.3 (due-refine.ts): one separate question for mail that has no due time
+ * and could interrupt. Never throws and never loses the facts already paid
+ * for: a busy pacer, a spent budget, a failed or unsure answer all leave the
+ * facts as they are. Returns the usage of the extra call so the caller counts
+ * it.
+ */
+async function refineDue(
+  facts: FactsV1,
+  input: FactsMailInput,
+  options: ExtractFactsOptions,
+): Promise<{ facts: FactsV1; usage: FactsUsage | null }> {
+  const unchanged = { facts, usage: null };
+  if (!mayAskDeadline(facts, input.receivedAt, input.senderAuthenticated)) return unchanged;
+  if (options.abandoned?.()) return unchanged;
+  const mail = { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
+  const tz = validTimeZone(input.userTimeZone);
+  const receivedLocal =
+    canonicalMailDate(input.dateHeader, input.receivedAt) ??
+    receiptAsLocal(input.receivedAt, tz) ??
+    input.receivedAt.toISOString();
+  try {
+    const answer = await completeWith(
+      {
+        model: options.model ?? factsModel(),
+        messages: [
+          { role: "system", content: DEADLINE_CHECK_SYSTEM },
+          { role: "user", content: buildDeadlineCheckPrompt({ ...mail, receivedLocal }) },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0,
+        max_tokens: 200,
+      },
+      options,
+    );
+    if (answer.raw.length > MAX_ANSWER_CHARS) return { facts, usage: answer.usage };
+    const deadline = deadlineFromAnswer(
+      parseLlmJson(answer.raw) as { minutes?: unknown; evidence?: unknown },
+      deadlineHaystack(mail),
+    );
+    return {
+      facts: deadline ? applyDeadline(facts, input.receivedAt, deadline) : facts,
+      usage: answer.usage,
+    };
+  } catch {
+    return unchanged;
+  }
 }
