@@ -1,0 +1,319 @@
+/**
+ * Trial branch only. The real Windows app (Klorn exe, its own default
+ * settings, its own bridge) on a CI runner, showing this branch's web build
+ * with made-up mail. WebView2 is reached over its debugging port; every request
+ * is answered here and no host name resolves, so nothing real is contacted.
+ */
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { type Browser, chromium, expect, type Page, test } from "@playwright/test";
+import {
+  type ApiCall,
+  FLAGS_ON,
+  type Handler,
+  listMail,
+  mailbox,
+  settle,
+  signIn,
+} from "./support/mail-cleanup";
+
+const EXE = process.env.KLORN_EXE ?? "";
+const OUT = process.env.KLORN_SHOTS ?? "";
+const HELP = process.env.KLORN_HELP ?? "";
+const FILE = join(process.env.APPDATA ?? "", "ai.klorn.desktop.win", "shell-settings.json");
+const FILE_040 =
+  '{"quickAskEnabled":false,"quickAskShortcut":"Ctrl+Alt+K","windowChrome":"system","toastActions":false,"trayUpNext":true}';
+
+test.describe.configure({ mode: "serial", retries: 0, timeout: 120_000 });
+test.skip(!EXE, "CI trial only");
+
+const V3 = {
+  ...FLAGS_ON,
+  mailSpamActions: false,
+  shellV3: true,
+  mailV3: true,
+  calendarV2: true,
+  chatPanelV2: true,
+  composeV2: true,
+} as unknown as typeof FLAGS_ON;
+
+const PEOPLE = [
+  [
+    "Dana Lee",
+    "dana@example.com",
+    "Contract: 30 or 45 days?",
+    "Could you confirm the payment term today?",
+    "PUSH",
+  ],
+  ["Sam Ortiz", "sam@example.com", "Visit on Friday", "Does 10:00 still work for you?", "MEETING"],
+  [
+    "Mina Park",
+    "mina@example.com",
+    "Draft of the brochure",
+    "The second page needs your eye.",
+    "QUEUE",
+  ],
+  [
+    "Northwind Billing",
+    "billing@example.com",
+    "Invoice 1042",
+    "Due at the end of the month.",
+    "QUEUE",
+  ],
+  ["Leo Brandt", "leo@example.com", "Notes from Tuesday", "Three points to agree on.", "INFO"],
+  ["Rail Tickets", "tickets@example.com", "Your booking", "Coach 4, seat 32.", "INFO"],
+] as const;
+const ROWS = Array.from({ length: 18 }, (_, i) => {
+  const [name, address, subject, snippet, tier] = PEOPLE[i % PEOPLE.length];
+  return listMail(`e-${i + 1}`, subject, {
+    tier,
+    from: `${name} <${address}>`,
+    senderEmail: address,
+    snippet,
+    isRead: i % 3 !== 0,
+    date: new Date(Date.now() - (i * 47 + 5) * 60_000).toISOString(),
+  });
+});
+const OPEN_MAIL = {
+  ...ROWS[0],
+  threadId: null,
+  cc: null,
+  body: "Hello,\n\nwe can sign this week. One point is open: 30 or 45 days for the payment?\n\nCould you confirm the term today?\n\nDana",
+  summary: "Dana can sign this week and asks whether payment is due in 30 or 45 days.",
+  keyPoints: ["Payment term: 30 or 45 days", "Answer wanted today"],
+  renderHtml: null,
+  unsubscribe: null,
+  attachments: [],
+};
+
+/** A row of Home, as a server without PEOPLE_HOME sends it (the default). */
+const need = (id: string, title: string, why: string) => ({
+  id: `pushMail:${id}`,
+  kind: "pushMail",
+  sourceId: id,
+  title,
+  why,
+  inboxAccountId: null,
+  inboxLabel: null,
+  primaryAction: "reply",
+  href: `/email/${id}`,
+  at: new Date(Date.now() - 60_000).toISOString(),
+  overdue: false,
+});
+
+function api(): Handler {
+  const mail = mailbox(ROWS).handler;
+  return (call: ApiCall) => {
+    const fixed: Record<string, unknown> = {
+      "/api/today/needs-you": {
+        needsYouCount: 2,
+        items: [
+          need("e-1", "Contract: 30 or 45 days?", "Asks for an answer today"),
+          need("e-2", "Visit on Friday", "Asks for a time"),
+        ],
+        incomplete: [],
+        generatedAt: new Date().toISOString(),
+      },
+      "/api/calendar": { events: [] },
+      "/api/calendar/calendars": { accounts: [], defaultRef: null },
+      "/api/calendar/next": { now: new Date().toISOString(), timeZone: "UTC", events: [] },
+      "/api/chat/features": { panelV2: true, steps: true, sources: true, draftEdit: true },
+      "/api/briefing/status": {
+        automation: { enabled: false, time: "08:00", timezone: "UTC" },
+        today: { status: "missing", note: null },
+      },
+      "/api/notifications": { notifications: [], unread: 0 },
+      "/api/email/e-1": OPEN_MAIL,
+      "/api/email/e-1/next": { next: null },
+      "/api/email/e-1/reader-context": {
+        tier: "PUSH",
+        tierReason: "Asks for an answer today",
+        linkedInboxAccountId: null,
+        firstContact: false,
+        repliedCount: null,
+        senderLabel: null,
+        newerId: null,
+        olderId: "e-2",
+      },
+    };
+    if (call.method === "GET" && call.path in fixed) return { body: fixed[call.path] };
+    return mail(call);
+  };
+}
+
+const help = (...args: string[]) =>
+  execFileSync("pwsh", ["-NoProfile", "-File", HELP, ...args], { encoding: "utf8" }).trim();
+const shot = (name: string) => console.log(`note ${name}: ${help("shot", `${OUT}/${name}.png`)}`);
+
+let browser: Browser | null = null;
+const stop = async () => {
+  await browser?.close().catch(() => {});
+  browser = null;
+  spawnSync("taskkill", ["/F", "/T", "/IM", "klorn-desktop-win.exe"]);
+  await new Promise((done) => setTimeout(done, 2500));
+};
+test.afterEach(stop);
+
+/** Start Klorn the way a person does: no override of its settings. */
+async function start(settings: string | null): Promise<Page> {
+  if (settings === null) rmSync(FILE, { force: true });
+  else {
+    mkdirSync(dirname(FILE), { recursive: true });
+    writeFileSync(FILE, settings);
+  }
+  spawn(EXE, [], {
+    detached: true,
+    stdio: "ignore",
+    env: {
+      ...process.env,
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
+        '--remote-debugging-port=9333 --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1"',
+    },
+  }).unref();
+  for (let i = 0; !browser; i++) {
+    await new Promise((done) => setTimeout(done, 1000));
+    browser = await chromium.connectOverCDP("http://127.0.0.1:9333").catch((err) => {
+      if (i > 40) throw err;
+      return null;
+    });
+  }
+  let page: Page | undefined;
+  for (let i = 0; !page && i < 20; i++) {
+    page = browser.contexts()[0]?.pages()[0];
+    if (!page) await new Promise((done) => setTimeout(done, 500));
+  }
+  if (!page) throw new Error("the app shows no page");
+  await page.routeWebSocket(/\/ws(\?|$)/, () => {});
+  await page.route("https://app.klorn.ai/**", async (route) => {
+    const url = new URL(route.request().url());
+    const response = await route.fetch({
+      url: `http://localhost:8001${url.pathname}${url.search}`,
+    });
+    await route.fulfill({ response });
+  });
+  await signIn(page, { flags: V3, handler: api(), lane: "PUSH" });
+  // The theme is Windows', as for anyone who never opened Appearance.
+  await page.addInitScript(() => localStorage.removeItem("klorn-theme"));
+  return page;
+}
+
+async function go(page: Page, path: string, text: string) {
+  await page.goto(`https://app.klorn.ai${path}`);
+  await expect(page.getByText(text).first()).toBeVisible({ timeout: 30_000 });
+  await settle(page);
+}
+
+const bar = (page: Page) => page.locator("#klorn-titlebar");
+
+async function tour(page: Page, prefix: string) {
+  await go(page, "/today", "Contract: 30 or 45 days?");
+  shot(`${prefix}-1-home`);
+  await go(page, "/email", "Notes from Tuesday");
+  shot(`${prefix}-2-mail`);
+  await go(page, "/email/e-1", "we can sign this week");
+  shot(`${prefix}-3-open-mail`);
+  await page.keyboard.press("Control+j");
+  await settle(page);
+  shot(`${prefix}-4-assistant`);
+  await go(page, "/settings/app", "Klorn's title bar");
+  await page.getByText("Klorn's title bar").first().scrollIntoViewIfNeeded();
+  shot(`${prefix}-5-settings`);
+}
+
+for (const [name, settings] of [
+  ["fresh", null],
+  ["from-0.4.0", FILE_040],
+] as const) {
+  test(`${name}, light`, async () => {
+    help("dark", "0");
+    help("scale", "100");
+    const page = await start(settings);
+    await go(page, "/today", "Contract: 30 or 45 days?");
+    await expect(bar(page)).toBeVisible();
+    if (settings) return shot(`${name}-light-1-home`);
+    await tour(page, "fresh-light");
+  });
+}
+
+test("the search in the bar takes typing and Escape", async () => {
+  const page = await start(null);
+  await go(page, "/email", "Notes from Tuesday");
+  await bar(page)
+    .getByRole("button", { name: /search/i })
+    .click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  // Real keys through Windows, not through the page.
+  help("type", "contract");
+  await expect(dialog.getByRole("combobox").or(dialog.getByRole("textbox")).first()).toHaveValue(
+    "contract",
+  );
+  await settle(page);
+  shot("fresh-light-6-dialog");
+  help("keys", "{ESC}");
+  await expect(dialog).toBeHidden();
+});
+
+test("a narrow window", async () => {
+  const page = await start(null);
+  help("size", "760", "620");
+  await go(page, "/email", "Notes from Tuesday");
+  shot("narrow-760-mail");
+  help("size", "480", "620");
+  await settle(page);
+  shot("narrow-480-mail");
+  await expect(bar(page)).toBeVisible();
+});
+
+test("dark", async () => {
+  help("dark", "1");
+  const page = await start(null);
+  await tour(page, "fresh-dark");
+  help("dark", "0");
+});
+
+test("150 % scaling", async () => {
+  const said = help("scale", "150");
+  console.log(`note scaling: ${said}`);
+  const page = await start(null);
+  await go(page, "/email", "Notes from Tuesday");
+  const ratio = await page.evaluate(() => devicePixelRatio);
+  console.log(`note page ratio ${ratio}`);
+  shot(`scale-${Math.round(ratio * 100)}-mail`);
+  console.log(`note maximize: ${help("under-maximize")}`);
+  help("scale", "100");
+  expect(ratio).toBe(1.5);
+});
+
+test("Settings goes back to the Windows title bar, and it stays", async () => {
+  let page = await start(null);
+  await go(page, "/settings/app", "Klorn's title bar");
+  await page.getByRole("switch", { name: "Klorn's title bar" }).click();
+  await expect(page.getByText(/next time Klorn starts/)).toBeVisible();
+  shot("back-1-chosen");
+  await expect.poll(() => existsSync(FILE)).toBe(true);
+  await stop();
+  const { readFileSync } = await import("node:fs");
+  const saved = readFileSync(FILE, "utf8");
+  console.log(`note saved: ${saved.replace(/\s+/g, " ")}`);
+  for (const round of [1, 2]) {
+    page = await start(saved);
+    await go(page, "/email", "Notes from Tuesday");
+    await expect(bar(page)).toHaveCount(0);
+    if (round === 1) shot("back-2-windows-bar");
+    await stop();
+  }
+});
+
+test("high contrast", async () => {
+  help("contrast", "1");
+  try {
+    const page = await start(null);
+    await go(page, "/email", "Notes from Tuesday");
+    await expect(bar(page)).toHaveCount(0);
+    shot("high-contrast-mail");
+  } finally {
+    help("contrast", "0");
+  }
+});
