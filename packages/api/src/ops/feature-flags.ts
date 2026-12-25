@@ -194,6 +194,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by judge/v3/playground-facts.ts: the key-free
       // playground sorts with facts and policy v3 instead of the v2 scores.
       PLAYGROUND_FACTS_ENABLED: dynamicFlag(env, "PLAYGROUND_FACTS_ENABLED"),
+      // Read per request by judge/v3/playground-sender.ts: on a facts result
+      // whose lane depends on the sender, the page asks whether the visitor
+      // knows them. Does nothing without PLAYGROUND_FACTS_ENABLED.
+      PLAYGROUND_SENDER_QUESTION: dynamicFlag(env, "PLAYGROUND_SENDER_QUESTION"),
       // Read per request by judge/v3/due-source.ts isDueHorizonOpenTo (deadline
       // plan stage SB): each lane page's v3 block carries the mail's deadline,
       // and the QUEUE lane sorts by it. Lanes are not touched. True for "true"
