@@ -64,6 +64,7 @@
     "sanitize-html": "^2.19.0",
     "secure-json-parse": "4.1.1",
     "stripe": "^23.4.0",
+    "tldts": "^7.6.10",
     "twilio": "^6.4.1",
     "web-push": "^4.0.0",
     "ws": "^8.23.4"
