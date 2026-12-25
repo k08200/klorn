@@ -54,6 +54,8 @@ enter() {
   got=$(echo "$out" | sed -n 's/.*|v=\([0-9-]*\)|.*/\1/p' | tr -d '-')
 }
 open_page() { show "$1" "http://localhost:8765/?p=$2&n=$RANDOM"; sleep 2; }
+# The cursor has to be in the page before a check starts.
+ready() { "$bin" --enter-live-check ready "$(target "$1")" "$2" || fail "$1/$2: the test page did not get the cursor"; }
 
 for browser in "Google Chrome" "Safari"; do
   [ -d "/Applications/$browser.app" ] || { fail "$browser: not installed"; continue; }
@@ -89,6 +91,7 @@ done
 # Told to stop midway, as a click on another banner does.
 for browser in "Google Chrome" "Safari"; do
   open_page "$browser" text
+  ready "$browser" text
   enter "$(target "$browser")" $code stop
   if [ $status -eq 0 ] && [ "$got" = 04 ] && [[ "$out" == "stopped(clear: true) "* ]]; then
     echo "ok   $browser/told to stop: $out"
@@ -98,15 +101,18 @@ for browser in "Google Chrome" "Safari"; do
 done
 
 # Another window comes to the front at different moments of the typing: of the
-# other browser, then of the same one. "none" is the control: all is typed.
+# other browser, then of the same one. "none" is the control: all is typed. The
+# closest call is a change just as a digit goes out, so 0 ms is tried most.
 for pair in "Google Chrome:Safari" "Safari:Google Chrome" "Google Chrome:Google Chrome" "Safari:Safari"; do
   browser=${pair%%:*} other=${pair##*:} partial=0
-  for delay in none 0 100 200 350; do
+  for delay in none 0 0 0 0 100 200 350; do
     page=other-$RANDOM
     new_window "$other" "http://localhost:8765/?p=$page"
     sleep 1
+    ready "$other" $page
     new_window "$browser" "http://localhost:8765/?p=text&n=$RANDOM"
-    sleep 2
+    sleep 1
+    ready "$browser" text
     enter "$(target "$browser")" $code "$(target "$other")" $page $delay
     line="$browser, a window of $other in front after $delay ms: $out"
     if [ $status -eq 0 ]; then echo "ok   $line"; else fail "$line"; fi
@@ -121,10 +127,11 @@ keyboard() { "$bin" --enter-live-check keyboard "$1"; }
 for source in com.apple.inputmethod.Kotoeri.RomajiTyping.Japanese com.apple.inputmethod.SCIM.ITABC \
   com.apple.inputmethod.Korean.2SetKorean com.apple.keylayout.ABC; do
   open_page Safari text
+  ready Safari text
   keyboard $source || { echo "skip $source: could not be switched on"; continue; }
   enter "$(target Safari)" $code
   want="stopped(clear: false)" digits=
-  case $source in *Korean* | *ABC) want=all digits=$code ;; esac
+  case $source in *Korean* | *keylayout*) want=all digits=$code ;; esac
   if [ $status -eq 0 ] && [ "$got" = "$digits" ] && [[ "$out" == "$want "* ]]; then
     echo "ok   $source: $out"
   else

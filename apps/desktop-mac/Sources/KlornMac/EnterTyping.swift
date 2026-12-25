@@ -9,9 +9,9 @@ import os
 // Only an empty, plain one-line field is typed into, and each digit is read back
 // from it before the next goes out: the first that does not arrive, a field that
 // cannot be read, or a focus that moves to another app, window or page, stops
-// the typing. While an input method would take the digits, none is sent. Events are posted to the
-// target's process alone, so a digit never lands in another app. The Return
-// key is never sent. No title, address or digit is logged.
+// the typing. While an input method would take the digits, none is sent. Events
+// are posted to the target's process alone, so a digit never lands in another
+// app. The Return key is never sent. No title, address or digit is logged.
 
 struct SystemCodeTyper: CodeTyping {
     func isAllowed() -> Bool { AXIsProcessTrusted() }
@@ -244,6 +244,38 @@ private final class TargetApp {
     func isInFront(_ page: String) -> Bool { isFront && windowTitle().contains("KTEST|\(page)|") }
     func title(showing page: String) -> String { window(showing: page).map(title(of:)) ?? "" }
 
+    /// Puts the cursor into the field of this test page, as a click would, and
+    /// says whether it is there. A window just opened may still have it elsewhere.
+    func prepare(_ page: String) -> Bool {
+        let ready = {
+            self.isInFront(page) && self.place(within: 0.3)?.page?.host == "localhost"
+        }
+        for _ in 0..<12 {
+            if ready() { usleep(300_000); if ready() { return true } }
+            show(page)
+            if let window = window(showing: page), let field = pageField(in: window) {
+                AXUIElementSetAttributeValue(field, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+            }
+            usleep(300_000)
+        }
+        let focused = element(app, kAXFocusedUIElementAttribute)
+        print("not ready: front=\(isFront) window=\(windowTitle()) "
+            + "focus=\(focused.flatMap { value($0, kAXRoleAttribute) as? String } ?? "-")")
+        return false
+    }
+
+    private func pageField(in window: AXUIElement) -> AXUIElement? {
+        var open: [(AXUIElement, Bool)] = [(window, false)]
+        for _ in 0..<2000 {
+            guard let (at, inPage) = open.popLast() else { return nil }
+            let role = value(at, kAXRoleAttribute) as? String
+            if inPage, role == kAXTextFieldRole { return at }
+            let below = value(at, kAXChildrenAttribute) as? [AXUIElement] ?? []
+            open += below.map { ($0, inPage || role == "AXWebArea") }
+        }
+        return nil
+    }
+
     var focusedWindow: AXUIElement? { element(app, kAXFocusedWindowAttribute) }
     func title(of window: AXUIElement) -> String { value(window, kAXTitleAttribute) as? String ?? "" }
 
@@ -276,17 +308,21 @@ private final class TargetApp {
     /// the keyboard layout.
     private static let keys: [CGKeyCode] = [29, 18, 19, 20, 21, 23, 22, 26, 28, 25]
 
-    private func send(_ digit: Character) -> Bool {
-        guard let n = digit.wholeNumberValue, (0...9).contains(n) else { return false }
+    private func press(_ digit: Character) -> [CGEvent]? {
+        guard let n = digit.wholeNumberValue, (0...9).contains(n) else { return nil }
         var unit = UInt16(48 + n)
-        for down in [true, false] {
-            guard let event = CGEvent(keyboardEventSource: nil, virtualKey: Self.keys[n], keyDown: down)
-            else { return false }
+        let events = [true, false].compactMap { down in
+            CGEvent(keyboardEventSource: nil, virtualKey: Self.keys[n], keyDown: down)
+        }
+        for event in events {
             event.flags = []
             event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &unit)
-            event.postToPid(pid)
         }
-        return true
+        return events.count == 2 ? events : nil
+    }
+
+    private func hasFocus(_ field: AXUIElement) -> Bool {
+        element(app, kAXFocusedUIElementAttribute).map { CFEqual($0, field) } == true
     }
 
     /// With a modifier held a digit is a shortcut.
@@ -309,9 +345,11 @@ private final class TargetApp {
         // Whether the page has one box per digit; the first digit tells.
         var boxes = false
         for (n, digit) in code.enumerated() {
-            guard let now = self.field(), CFEqual(now, field), going(), send(digit) else {
-                return .stopped(clear: n > 0)
-            }
+            // The app gives a key to whatever has the focus when it arrives, so
+            // the focus is the last thing asked before the key goes out.
+            guard let now = self.field(), CFEqual(now, field), let events = press(digit),
+                  going(), hasFocus(field) else { return .stopped(clear: n > 0) }
+            for event in events { event.postToPid(pid) }
             held.append(digit)
             let last = n + 1 == code.count
             guard wait(0.5, { holds(field, held) }) else { return last ? .unsure : .stopped(clear: true) }
@@ -347,10 +385,14 @@ private final class TargetApp {
 /// - `<pid> <code> <other pid> <other page> <ms>`: the same while a window with
 ///   another test page comes to the front after that time, of another app or
 ///   (the same pid) of this one. `none` leaves it where it is, as a control.
+/// - `ready <pid> <page>`: puts the cursor into that test page first.
 /// - `keyboard <input source>`: switches the keyboard's input source.
 enum EnterLiveCheck {
     @MainActor static func run(_ arguments: [String]) -> Never {
         if arguments.count == 2, arguments[0] == "keyboard" { exit(select(arguments[1]) ? 0 : 1) }
+        if arguments.count == 3, arguments[0] == "ready", let pid = pid_t(arguments[1]) {
+            exit(TargetApp(pid: pid).prepare(arguments[2]) ? 0 : 1)
+        }
         guard arguments.count >= 2, let pid = pid_t(arguments[0]) else { exit(2) }
         let code = arguments[1]
         guard AXIsProcessTrusted() else { print("no accessibility permission"); exit(3) }
@@ -362,8 +404,9 @@ enum EnterLiveCheck {
         }
         let stops = arguments.last == "stop"
         var asked = 0
-        let typed = SystemCodeTyper.keyboardTypesDigits() ? target.type(code, into: place, while: { asked += 1; return !stops || asked <= 2 })
-            : .stopped(clear: false)
+        let going = { asked += 1; return !stops || asked <= 2 }
+        let typed = SystemCodeTyper.keyboardTypesDigits()
+            ? target.type(code, into: place, while: going) : .stopped(clear: false)
         usleep(400_000)
         // Asked of the window: the field is gone once a page has moved on.
         let title = TargetApp(pid: pid).windowTitle()
