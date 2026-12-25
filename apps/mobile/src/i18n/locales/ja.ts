@@ -711,6 +711,12 @@ export const ja: Messages = {
   "assistant.segment.approvals": "承認 {count}",
   "assistant.segment.approvalsShort": "承認",
   "assistant.segment.activity": "アクティビティ",
+  "assistant.history.title": "過去の会話",
+  "assistant.history.search": "過去の会話を検索",
+  "assistant.history.empty": "過去の会話はまだありません。",
+  "assistant.history.noMatches": "一致する会話はありません。",
+  "assistant.history.untitled": "無題の会話",
+  "assistant.history.more": "もっと見る",
   "assistant.chat.new": "新しい会話",
   "assistant.chat.welcome":
     "何をお手伝いしましょう？メール・カレンダー・ブリーフィングを確認し、確認するだけの予定の下書きを作ります。",

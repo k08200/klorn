@@ -17,34 +17,36 @@
  */
 
 import type { TrustBadge, TrustWire } from "@klorn/contract";
+import { useT } from "../lib/i18n";
 
 export type { TrustBadge } from "@klorn/contract";
 export type TrustScoreData = TrustWire;
 
 interface BadgeStyle {
-  label: string;
+  /** Locale key of the badge's name. */
+  labelKey: string;
   chip: string;
   dot: string;
 }
 
-export const BADGE_META: Record<TrustBadge, BadgeStyle> = {
+const BADGE_META: Record<TrustBadge, BadgeStyle> = {
   reliable: {
-    label: "Reliable",
+    labelKey: "trust.reliable",
     chip: "text-emerald-400 bg-emerald-400/10 border-emerald-400/20",
     dot: "bg-emerald-400",
   },
   mostly_reliable: {
-    label: "Mostly reliable",
+    labelKey: "trust.mostlyReliable",
     chip: "text-amber-400 bg-amber-400/10 border-amber-400/20",
     dot: "bg-amber-400",
   },
   unreliable: {
-    label: "Unreliable",
+    labelKey: "trust.unreliable",
     chip: "text-state-danger-ink bg-red-400/10 border-red-400/20",
     dot: "bg-red-400",
   },
   unknown: {
-    label: "Unknown",
+    labelKey: "trust.unknown",
     chip: "text-ink-dim bg-surface-hover border-line",
     dot: "bg-slate-400",
   },
@@ -59,13 +61,15 @@ interface TrustDotProps {
  * Renders null when badge is unknown — we treat "no signal" as no UI.
  */
 export function TrustDot({ trust }: TrustDotProps) {
+  const { t } = useT();
   if (!trust || trust.badge === "unknown") return null;
   const meta = BADGE_META[trust.badge];
+  const badge = t(meta.labelKey);
   return (
     <span
       role="img"
-      title={`${meta.label} — ${trust.label}`}
-      aria-label={`Trust: ${meta.label}. ${trust.label}`}
+      title={`${badge} — ${trust.label}`}
+      aria-label={t("trust.dotLabel", { badge, detail: trust.label })}
       className={`inline-block h-2 w-2 shrink-0 rounded-full ${meta.dot}`}
     />
   );
@@ -82,6 +86,7 @@ interface TrustBadgeChipProps {
  * you have space to spell out what the badge means.
  */
 export function TrustBadgeChip({ trust, showUnknown = false }: TrustBadgeChipProps) {
+  const { t } = useT();
   if (!trust) return null;
   if (trust.badge === "unknown" && !showUnknown) return null;
   const meta = BADGE_META[trust.badge];
@@ -91,7 +96,7 @@ export function TrustBadgeChip({ trust, showUnknown = false }: TrustBadgeChipPro
       className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-role-caption font-medium ${meta.chip}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${meta.dot}`} />
-      {meta.label}
+      {t(meta.labelKey)}
     </span>
   );
 }

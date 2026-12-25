@@ -288,6 +288,9 @@ tab → background the app.
   `MAIL_SPAM_ACTIONS_ENABLED` / `SENDER_BLOCK_ENABLED` (`/me` `mailSpamActions`,
   `senderBlock`). A block covers every connected account.
 
+- Assistant: the list of earlier conversations shows only when built with
+  `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
+
 ### Push payload (what the server sends)
 
 Built by `packages/api` `notify/push-apns.ts` (`buildApnsBody`) and
