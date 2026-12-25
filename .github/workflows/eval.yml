@@ -47,6 +47,10 @@ on:
         description: "Lane benchmark only: judge flags to set (JUDGE_X=true,JUDGE_Y=cohort)"
         type: string
         default: ""
+      lane_set:
+        description: "Lane benchmark only: set file name under packages/api/eval (without .json)"
+        type: string
+        default: "lane-bench-v1"
       lane_pipelines:
         description: "Lane benchmark only: which pipelines to run (v2, v3, or both)"
         type: choice
@@ -224,6 +228,7 @@ jobs:
       BENCH_MODE: ${{ inputs.lane_bench }}
       BENCH_FLAGS: ${{ inputs.lane_flags }}
       BENCH_PIPELINES: ${{ inputs.lane_pipelines }}
+      BENCH_SET: ${{ inputs.lane_set }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -261,11 +266,14 @@ jobs:
             export "$pair"
             echo "flag under test: $pair"
           done
-          npx tsx scripts/lane-bench.ts --pipeline=keyword --run=1 --emit --out=lane-bench-out/keyword.1.json
+          if ! [[ "$BENCH_SET" =~ ^[a-z0-9-]{1,60}$ ]]; then
+            echo "::error::lane_set not accepted: $BENCH_SET"; exit 1
+          fi
+          npx tsx scripts/lane-bench.ts --pipeline=keyword --set="$BENCH_SET" --run=1 --emit --out=lane-bench-out/keyword.1.json
           for pipeline in $BENCH_PIPELINES; do
             for run in $runs; do
               npx tsx scripts/lane-bench.ts --pipeline="$pipeline" --model="$JUDGE_MODEL" --run="$run" \
-                --concurrency=4 --delay=100 $extra --emit --out="lane-bench-out/$pipeline.$run.json" \
+                --set="$BENCH_SET" --concurrency=4 --delay=100 $extra --emit --out="lane-bench-out/$pipeline.$run.json" \
                 || echo "::warning::$pipeline run $run exited $? (3 = instrument degraded; the report skips it)"
             done
           done
@@ -273,6 +281,8 @@ jobs:
       - name: Report
         run: |
           cd packages/api
+          # The report reads the main set; another set's rows are read from the log.
+          if [ "$BENCH_SET" != "lane-bench-v1" ]; then echo "set $BENCH_SET: no report"; exit 0; fi
           npx tsx scripts/lane-bench-report.ts --dir=lane-bench-out | tee lane-bench-out/report.md >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

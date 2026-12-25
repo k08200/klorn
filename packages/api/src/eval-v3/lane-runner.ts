@@ -15,6 +15,7 @@ import { hasSpamLabel, judgeEmail, keywordFallbackJudgement } from "../judge/poc
 import { toLiveTier } from "../judge/tiers.js";
 import { extractFacts } from "../judge/v3/facts-extractor.js";
 import type { FactsV1 } from "../judge/v3/facts-schema.js";
+import { judgeV3LivePolicyVersion } from "../judge/v3/flags.js";
 import { laneFromFactsV3, type PolicyVersion } from "../judge/v3/policy.js";
 import { deterministicFront } from "./front.js";
 import {
@@ -109,7 +110,9 @@ export async function judgeLaneV3(
 ): Promise<LaneResult> {
   const front = deterministicFront(toClassifiableEmail(item), toJudgeContext(item));
   if (front) return { ...base(item), predicted: toLiveTier(front.tier), source: front.source };
-  const x = await extractFacts(toFactsInput(item), { model });
+  // No version given: the one JUDGE_V3_POLICY_VERSION selects, as live.
+  const policy = version ?? judgeV3LivePolicyVersion();
+  const x = await extractFacts(toFactsInput(item), { model, refineDue: policy === "v3.3" });
   if (!x.facts) {
     // Live, the v2 lane stands here. The report counts these; a run with any is not a v3 measurement.
     return { ...base(item), predicted: "QUEUE", source: "v3-no-facts", issues: x.issues };
@@ -118,7 +121,7 @@ export async function judgeLaneV3(
     item,
     x.facts,
     x.signals.automatedSender,
-    version,
+    policy,
   );
   return {
     ...base(item),

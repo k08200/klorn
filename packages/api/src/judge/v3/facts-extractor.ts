@@ -18,6 +18,14 @@ import { parseLlmJson } from "../../llm/llm-json.js";
 import { estimateModelCostUsd } from "../../llm/model-fallback.js";
 import { type CompletionOptions, createCompletion, JUDGE_MODEL } from "../../llm/openai.js";
 import type { ProviderCredentials } from "../../providers/index.js";
+import {
+  applyHappeningNow,
+  buildNowCheckPrompt,
+  mayAskHappeningNow,
+  NOW_CHECK_SYSTEM,
+  nowEvidenceFromAnswer,
+  resolveRelativeDues,
+} from "./due-refine.js";
 import { type EvidenceCheck, verifyFactsEvidence } from "./evidence.js";
 import { FACTS_TOOL_NAME, FACTS_V1_JSON_SCHEMA } from "./facts-json-schema.js";
 import { enforceDateWindow, mergeWithPreFacts } from "./facts-merge.js";
@@ -96,6 +104,13 @@ export interface ExtractFactsOptions {
   reserved?: boolean;
   /** Checked before a retry: true once nobody waits for the answer (live path past its deadline). */
   abandoned?: () => boolean;
+  /**
+   * Policy v3.3 only (due-refine.ts): resolve relative deadlines in code and
+   * ask the separate "happening now" question for a person's mail that has no
+   * due time. Off unless the caller sets it; the facts prompt is the same
+   * either way.
+   */
+  refineDue?: boolean;
 }
 
 /** Transport attempts per answer. */
@@ -347,6 +362,55 @@ export async function extractFacts(
 
   const verified = verifyFactsEvidence(parsed.facts, prompt.haystack);
   const dated = enforceDateWindow(verified.facts, input.receivedAt);
-  const facts = mergeWithPreFacts(dated.facts, pre);
+  const merged = mergeWithPreFacts(dated.facts, pre);
+  const facts = options.refineDue ? await refineDue(merged, input, options) : merged;
   return finish(facts, answer, pre, [...parsed.issues, ...dated.issues], verified.check);
+}
+
+/**
+ * v3.3: relative deadlines resolved in code, then the "happening now" question
+ * for mail that still has no due time and could interrupt. A failed or unsure
+ * answer leaves the facts as they are. The extra call's cost is in the cost
+ * ledger; `usage` on the result stays the facts answer's.
+ */
+async function refineDue(
+  facts: FactsV1,
+  input: FactsMailInput,
+  options: ExtractFactsOptions,
+): Promise<FactsV1> {
+  const mail = { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
+  const resolved = resolveRelativeDues(facts, { ...mail, receivedAt: input.receivedAt });
+  if (!mayAskHappeningNow(resolved, input.receivedAt) || options.abandoned?.()) return resolved;
+  try {
+    const complete = options.complete ?? (createCompletion as unknown as Complete);
+    const response = await complete(
+      {
+        model: options.model ?? factsModel(),
+        messages: [
+          { role: "system", content: NOW_CHECK_SYSTEM },
+          { role: "user", content: buildNowCheckPrompt(mail) },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0,
+        max_tokens: 200,
+      },
+      {
+        priority: "background",
+        ...(options.userId ? { userId: options.userId } : {}),
+        ...(options.userId && options.reserved ? { reserved: options.reserved } : {}),
+        ...(options.credentials ? { credentials: options.credentials } : {}),
+        ...(options.noWait ? { noWait: true } : {}),
+      },
+    );
+    const raw = response.choices[0]?.message?.content;
+    if (!raw || raw.length > MAX_ANSWER_CHARS) return resolved;
+    const evidence = nowEvidenceFromAnswer(
+      parseLlmJson(raw) as { now?: unknown; evidence?: unknown },
+      mail,
+    );
+    return evidence ? applyHappeningNow(resolved, input.receivedAt, evidence) : resolved;
+  } catch (err) {
+    if (err instanceof Error && BUDGET_STOP_ERRORS.has(err.name)) throw err;
+    return resolved;
+  }
 }
