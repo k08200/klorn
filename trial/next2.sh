@@ -4,7 +4,9 @@
 # Files expected in /root/next: compose.yml and the four klorn-journald/rsyslog/logs files of the new commit.
 # Send counts (supervisor, 2026-12-25): a send that failed once under the old code must not be picked up twice.
 #   ASK_WAIT = seconds to wait for /root/next.answer ("old") before the old version is started anyway.
-# "rollback-ok" = the founder agreed beforehand that a failed brief_language migration may be marked rolled back.
+# Any migration the database does not have is refused, before the stop (/root/next/migrations.txt, the folder names
+# of the new commit) and again from the image itself. "rollback-ok" = a migration is planned, and the founder agreed
+# beforehand that a failed one may be marked rolled back.
 set -u; umask 077
 I=ghcr.io/k08200/klorn-api; N=$1; O=$2; NEW=prod-$N; OLD=prod-$O; HL=$3; HN=$4; RB=${5:-}; D=/opt/klorn; F=/root/next; T=$(date -u +%Y%m%dT%H%M%S)
 M=20261224140000_brief_language
@@ -25,6 +27,7 @@ OUT="select count(*)::int n from \\\"ActionOutbox\\\" where \\\"toolName\\\"='se
 QUEUED="$OUT='QUEUED' and attempts>0"; RUNNING="$OUT='IN_PROGRESS'"; HELD="select count(*)::int n from \\\"HeldSend\\\" where status::text in ('HELD','SENDING')"
 live(){ docker exec -w /app/packages/api klorn-api-1 node -e "$(sql "$1")" 2>/dev/null | tail -1; }   # the API is running
 off(){ once node -e "$(sql "$1")" | tail -1; }                                                      # the API is stopped
+names(){ docker exec -w /app/packages/api klorn-api-1 node -e "const{PrismaClient}=require('@prisma/client');const p=new PrismaClient();p.\$queryRawUnsafe('select migration_name m from _prisma_migrations where finished_at is not null and rolled_back_at is null').then(r=>{console.log(r.map(x=>x.m).join('\n'));return p.\$disconnect()}).catch(()=>process.exit(1))" 2>/dev/null | sort -u; }
 mem(){ echo "free $(free -m | awk '/^Mem/{print $7}') MB, swap used $(free -m | awk '/^Swap/{print $3}') MB, journald $(awk '/VmRSS/{print int($2/1024)}' /proc/$(pidof systemd-journald)/status) MB"; }
 mig(){ once node -e "$Q" | tail -1; }
 back(){ say "GOING BACK: $1"; docker stop -t 30 klorn-api-1 >/dev/null 2>&1; cp -p /root/env.bak-$T $D/.env; cp -p /root/compose.bak-$T $D/compose.yml
@@ -52,6 +55,9 @@ healthy $O || stopnow "the old version is not healthy"
 [ "$(h $D/compose.yml)" = "$HL" ] || stopnow "the live compose.yml is not the expected one"
 [ "$(h $F/compose.yml)" = "$HN" ] || stopnow "the new compose.yml is not the expected one"
 for f in klorn-journald.conf klorn-rsyslog.conf klorn-logs.service klorn-logs.timer; do [ -s $F/$f ] || stopnow "$f is missing"; done
+names > $F/applied.txt; [ $(wc -l < $F/applied.txt) -gt 200 ] || stopnow "cannot read the applied migrations"
+[ $(wc -l < $F/migrations.txt) -gt 200 ] || stopnow "migrations.txt is missing or short"
+x=$(sort -u $F/migrations.txt | comm -13 $F/applied.txt - | tr '\n' ' '); [ -z "$x" ] || [ "$RB" = rollback-ok ] || stopnow "new migration: $x"
 cp -p $D/.env /root/env.bak-$T && cp -p $D/compose.yml /root/compose.bak-$T || stopnow "no copy of the settings"
 # log rule: harmless for the running version, so before the stop
 install -d -m 0700 /root/klorn-logs; find /root -maxdepth 1 -type f \( -name 'klorn-api-*.log.gz' -o -name 'klorn-api-*.log' \) -exec mv -n {} /root/klorn-logs/ \;
@@ -70,6 +76,8 @@ AFTER=$(off "$QUEUED"); say "failed sends waiting after the stop: ${AFTER:=unkno
 timeout 600 docker pull -q $I:$NEW >/dev/null || back "pull failed or passed 10 minutes"
 say "pull took $(( $(date +%s)-t )) s"
 docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $I:$NEW | grep "^GIT_COMMIT_SHA=$N$" >/dev/null || back "wrong commit in the image"
+docker run --rm --log-driver none --network none --entrypoint ls $I:$NEW -1 /app/packages/api/prisma/migrations 2>/dev/null | grep -E '^[0-9]{14}_' | sort -u > $F/image.txt; [ $(wc -l < $F/image.txt) -gt 200 ] || back "cannot read the migrations in the image"
+x=$(comm -13 $F/applied.txt $F/image.txt | tr '\n' ' '); [ -z "$x" ] || [ "$RB" = rollback-ok ] || back "the image holds a new migration: $x"
 sed -i "s/^API_IMAGE_TAG=.*/API_IMAGE_TAG=$NEW/" $D/.env; install -m 0644 $F/compose.yml $D/compose.yml
 cd $D && docker compose up -d >/dev/null 2>&1 || back "compose up failed"
 wait_for $N 300 || { docker logs -t klorn-api-1 2>&1 | gzip > /root/klorn-logs/klorn-api-${N:0:8}-failed-$T.log.gz; back "new version exited (failed migration, crash) or not healthy in 5 min"; }
