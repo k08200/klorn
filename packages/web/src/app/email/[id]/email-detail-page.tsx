@@ -550,7 +550,10 @@ function EmailDetailView() {
       // MAIL_V3 undo send: the API held it (202); Undo puts the draft back.
       if (mailV3 && isHeldSend(result)) {
         const sent = draft;
-        holdSend(result, { subject: sent.subject || null, restore: () => setDraft(sent) });
+        holdSend(result, {
+          subject: sent.subject || null,
+          restore: () => setDraft((open) => open ?? sent),
+        });
       }
       setDraft(null);
       setReplySentCount((count) => count + 1);

@@ -126,6 +126,18 @@ export async function readCodeEnterSites(
   return codeEnterSites(mail);
 }
 
+/**
+ * A listed code, marked when the notification may offer Enter for it. A lookup
+ * that fails leaves the mark out: Copy code never depends on it.
+ */
+export async function withCodeEnter<T extends { id: string }>(
+  userId: string,
+  item: T,
+): Promise<T & { enter?: true }> {
+  const sites = await readCodeEnterSites(userId, item.id).catch(() => null);
+  return sites ? { ...item, enter: true } : item;
+}
+
 /** Fetch on the user's explicit copy action; stale, foreign, and unrecognized mail look alike. */
 export async function readDesktopVerificationCode(
   userId: string,

@@ -4242,6 +4242,7 @@ const ko: Record<string, string> = {
   "mailV3.undoSend.countdown": "{seconds}초 후",
   "mailV3.undoSend.undo": "실행 취소",
   "mailV3.undoSend.sent": "보냈어요.",
+  "mailV3.undoSend.notSent": "메일을 보내지 못했어요. 나간 메일은 없으니 다시 보내 주세요.",
   "mailV3.undoSend.cancelled": "보내기를 취소했어요. 메일은 쓰던 곳에 그대로 있어요.",
   "mailV3.undoSend.tooLate": "이미 보내져서 취소할 수 없어요.",
   "mailV3.undoSend.failed":
