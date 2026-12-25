@@ -26,6 +26,8 @@ interface GeminiChatParams {
   stream?: boolean;
   max_tokens?: number;
   temperature?: number;
+  /** Ends the request, and the reading of its answer, when the caller stops waiting. */
+  signal?: AbortSignal | undefined;
 }
 
 interface GeminiPart {
@@ -166,7 +168,9 @@ async function callGemini(
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify(body),
-      signal: controller.signal,
+      signal: params.signal
+        ? AbortSignal.any([controller.signal, params.signal])
+        : controller.signal,
     });
   } finally {
     clearTimeout(timer);
