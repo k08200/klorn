@@ -15,9 +15,9 @@ for (const exe of EXES) for (const [name, args, url] of [
 ]) {
   asked = [];
   if (!existsSync(exe)) { console.log(`note ${exe} is not here`); continue; }
-  spawn(exe, [`--user-data-dir=${process.env.RUNNER_TEMP}\\probe-${++n}`, ...args, url], { detached: true, stdio: "ignore" }).unref();
+  spawn(exe, [`--user-data-dir=${process.env.RUNNER_TEMP}\\probe-${++n}`, ...args, url], { detached: true, stdio: ["ignore", "pipe", "pipe"] }).on("exit", (c) => console.log(`note ended ${c}`)).stderr.on("data", (d) => console.log(`note says ${String(d).slice(0, 300).replace(/\s+/g, " ")}`));
   await new Promise((d) => setTimeout(d, 9000));
-  const said = execFileSync("pwsh", ["-NoProfile", "-Command", "Get-Process chrome,msedge -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | ForEach-Object { $_.MainWindowTitle }"], { encoding: "utf8" });
+  const said = execFileSync("pwsh", ["-NoProfile", "-Command", "Get-Process chrome,msedge -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Name) '$($_.MainWindowTitle)'\" } | Select-Object -Unique; exit 0"], { encoding: "utf8" });
   console.log(`note ${exe.split("/").pop()} ${name}: asked [${asked.join(" ")}] windows [${said.trim().replace(/\s+/g, " ")}]`);
   try { execFileSync("taskkill", ["/F", "/T", "/IM", exe.split("/").pop()], { stdio: "ignore" }); } catch {}
   await new Promise((d) => setTimeout(d, 1500));
