@@ -234,11 +234,17 @@ background, so the app in front keeps the focus and is the target:
   offers Copy code;
 - no text field: the banner offers Enter and Copy code again;
 - the typing stops: the code is copied as Copy code does and the banner says to
-  paste it, after clearing the field if digits were in.
+  paste it, after clearing the field if digits were in;
+- another window of the same app comes to the front midway: the typing ends, and
+  the banner says to check that window and offers Copy code;
+- all is typed, but the page's fields do not show the whole code, or show it in
+  one of several boxes: the banner says so and offers Copy code. "Entered" is
+  said only when they show it.
 
 One code is typed at a time: from a click on another banner on, the older one
-types nothing more. While a Japanese, Chinese or Vietnamese input method is on, the
-code is copied instead: it could keep or change the digits.
+types nothing more. While a Japanese, Chinese or
+Vietnamese input method is on, the code is copied instead: it could keep or
+change the digits.
 
 The server is asked again on every click, so closing `CODE_ENTER` also stops
 the banners already shown.

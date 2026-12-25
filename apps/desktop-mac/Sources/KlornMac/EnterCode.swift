@@ -98,14 +98,18 @@ enum EnterVerdict: Equatable, Sendable {
 
 /// How the typing went.
 enum EnterTyped: Equatable, Sendable {
-    /// Every digit was read back from the field.
+    /// The page's own fields show the whole code.
     case all
-    /// All were sent, but the last could not be read back: the page moved on.
+    /// All were sent, but the fields do not show it: the page moved on, or all
+    /// of it stands in one of several fields.
     case unsure
     /// Stopped. `clear`: the field holds something that has to go first.
     case stopped(clear: Bool)
     /// The field belongs to another page by now.
     case otherPlace
+    /// Another window of the app came to the front just as a digit went out,
+    /// and the field does not show that digit.
+    case otherWindow
     /// The field is gone; nothing was typed.
     case noField
     /// A kind of field Klorn does not type into; nothing was typed.
@@ -127,7 +131,7 @@ protocol CodeTyping: Sendable {
 
 /// What an Enter click ended in; each has its banner.
 enum EnterOutcome: Equatable, Sendable {
-    case entered(String), checkIt, pageChanged
+    case entered(String), checkIt, pageChanged, otherWindow
     case ask(String)
     case refused(page: String, sender: String)
     /// A browser page without a readable address.
@@ -143,8 +147,9 @@ enum EnterOutcome: Equatable, Sendable {
     @MainActor func banner(emailID: String) -> PushBanner {
         let (title, body, category): (String, String, BannerCategory?) = switch self {
         case .entered(let place): (L("enter.entered.title"), place, nil)
-        case .checkIt: (L("enter.check.title"), L("enter.check.body"), nil)
+        case .checkIt: (L("enter.check.title"), L("enter.check.body"), .verification)
         case .pageChanged: (L("enter.not.title"), L("enter.changed.body"), .verification)
+        case .otherWindow: (L("enter.not.title"), L("enter.otherWindow.body"), .verification)
         case .ask(let place): (L("enter.ask.title", place), L("enter.ask.body"), .verificationEnter)
         case .refused(let page, let sender):
             (L("enter.not.title"), L("enter.other.body", page, sender), .verification)

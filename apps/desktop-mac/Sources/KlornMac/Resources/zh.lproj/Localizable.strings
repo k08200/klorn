@@ -1472,9 +1472,10 @@
 "enter.thisApp" = "当前应用";
 "enter.entered.title" = "已填入验证码";
 "enter.check.title" = "请检查验证码";
-"enter.check.body" = "Klorn 核对最后一位之前，页面已跳转。";
+"enter.check.body" = "Klorn 无法确认验证码是否已完整填入。";
 "enter.not.title" = "未填入验证码";
 "enter.changed.body" = "验证码填完之前，页面已改变。";
+"enter.otherWindow.body" = "另一个窗口切换到了前面，已停止填入。请检查是否有数字进入了该窗口。";
 "enter.other.body" = "当前页面是 %@，验证码来自 %@。";
 "enter.ask.title" = "在“%@”中填入验证码？";
 "enter.ask.body" = "Klorn 无法确认这是否为发件方的网站。";

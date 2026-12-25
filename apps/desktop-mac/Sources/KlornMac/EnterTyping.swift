@@ -362,8 +362,9 @@ private final class TargetApp {
     }
 
     /// Looks around the field, a few levels up, for the other boxes.
-    private func isBox(_ field: AXUIElement, digits: Int) -> Bool {
-        guard let mine = frame(of: field) else { return false }
+    /// `anywhere`: as many text fields as digits, whatever their size and order.
+    private func isBox(_ field: AXUIElement, digits: Int, anywhere: Bool = false) -> Bool {
+        guard digits > 1, let mine = frame(of: field) else { return false }
         var top = field
         for _ in 0..<4 {
             guard let above = element(top, kAXParentAttribute) else { return false }
@@ -378,10 +379,16 @@ private final class TargetApp {
                     open += value(at, kAXChildrenAttribute) as? [AXUIElement] ?? []
                 }
             }
+            if anywhere, fields.count >= digits { return true }
             if enterFieldIsBox(mine, among: fields, digits: digits) { return true }
             if value(top, kAXRoleAttribute) as? String == "AXWebArea" { return false }
         }
         return false
+    }
+
+    /// Whether the app's keys go to another of its windows by now.
+    private func hasOtherWindow(than place: EnterPlace) -> Bool {
+        element(app, kAXFocusedWindowAttribute).map { EnterWindow(element: $0) != place.window } == true
     }
 
     private func hasFocus(_ field: AXUIElement) -> Bool {
@@ -407,16 +414,27 @@ private final class TargetApp {
         var held = ""
         // Whether the page has one box per digit; the first digit tells.
         var boxes = false
+        var filled: [(field: AXUIElement, digits: String)] = []
         for (n, digit) in code.enumerated() {
-            // The app gives a key to whatever has the focus when it arrives, so
-            // the focus is the last thing asked before the key goes out.
+            // A limit of macOS: a key goes to an app, which gives it to whatever
+            // has the focus when it arrives. The focus is therefore the last
+            // thing asked. A window of the same app that comes to the front in
+            // the moment after can still get this one digit, never a second:
+            // the field does not show it, the typing ends and says so.
             guard let now = self.field(), CFEqual(now, field), let events = press(digit),
                   going(), hasFocus(field) else { return .stopped(clear: n > 0) }
             for event in events { event.postToPid(pid) }
             held.append(digit)
             let last = n + 1 == code.count
-            guard wait(0.5, { holds(field, held) }) else { return last ? .unsure : .stopped(clear: true) }
-            if last { return zerosSeen(field, held) ? .all : .unsure }
+            guard wait(0.5, { holds(field, held) }) else {
+                return hasOtherWindow(than: place) ? .otherWindow : last ? .unsure : .stopped(clear: true)
+            }
+            if last {
+                let shown = zerosSeen(field, held) && filled.allSatisfy { holds($0.field, $0.digits) }
+                // One field with all of it, among as many as there are digits,
+                // may be the first of boxes that were not told apart.
+                return shown && (boxes || !isBox(field, digits: code.count, anywhere: true)) ? .all : .unsure
+            }
             var next: AXUIElement?
             let jumped = {
                 next = self.field().flatMap { CFEqual($0, field) ? nil : $0 }
@@ -436,6 +454,7 @@ private final class TargetApp {
                     return .stopped(clear: true)
                 }
                 boxes = true
+                filled.append((field, held))
                 field = next
                 held = ""
             }
@@ -487,9 +506,11 @@ enum EnterLiveCheck {
         exit(0)
     }
 
-    /// Whatever comes to the front must get no digit, the typing must end soon
-    /// after with a stop, and the result may say "all" only when all arrived.
-    /// Then the other field is typed into: it had the focus and takes digits.
+    /// Another app that comes to the front must get no digit; another window of
+    /// the same app at most one, and only when the result says `otherWindow`.
+    /// The typing must end soon after with a stop, and the result may say "all"
+    /// only when all arrived. Then the other field is typed into, unless it got
+    /// a digit: it had the focus and takes digits.
     private static func focusChange(
         _ target: TargetApp, _ place: EnterPlace, code: String, other: pid_t, page: String, delay: UInt32?
     ) -> Never {
@@ -520,15 +541,16 @@ enum EnterLiveCheck {
         let honest = switch typed {
         case .all: got == code
         case .unsure: got.count + 1 >= code.count
-        case .stopped, .otherPlace, .noField: got.count < code.count
+        case .stopped, .otherPlace, .otherWindow, .noField: got.count < code.count
         case .otherKind: false
         }
         if delay == nil { thief.show(page); usleep(1_000_000) }
         let accepts = thief.place(within: 2).map { thief.type(code, into: $0) }
         usleep(1_500_000)
         let took = arrived(thief.title(showing: page)) ?? "?"
-        let ok = came == (delay != nil) && (delay != nil || typed == .all) && !late && stray == "" && honest
-            && code.hasPrefix(got) && accepts == .all && took == code
+        let one = other == place.pid && stray.count == 1 && stray != "?" && typed == .otherWindow
+        let ok = came == (delay != nil) && (delay != nil || typed == .all) && !late && honest
+            && code.hasPrefix(got) && (one || (stray == "" && accepts == .all && took == code))
         print("\(ok ? "ok" : "bad") \(typed) arrived=\(got) other=\(stray) came=\(came) late=\(late) "
             + "otherTakes=\(took)")
         exit(ok ? 0 : 1)

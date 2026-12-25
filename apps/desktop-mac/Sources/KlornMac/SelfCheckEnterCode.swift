@@ -290,6 +290,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     endings.append((.stopped(clear: false), L("enter.copied.paste"), true))
     endings.append((.unsure, L("enter.check.body"), false))
     endings.append((.otherPlace, L("enter.changed.body"), false))
+    endings.append((.otherWindow, L("enter.otherWindow.body"), false))
     endings.append((.noField, L("enter.noField.body"), false))
     endings.append((.otherKind, L("enter.otherKind.body"), false))
     var ended = true
@@ -298,8 +299,9 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
         typer.answer = answer
         let run = await click()
         ended = ended && run.banner?.body == body && (run.copied == "004219") == copies
+            && (copies || run.banner?.category != nil)
     }
-    check("a typing that stops says what to do, and copies only when it stayed on the page", ended)
+    check("a typing that stops says what to do, and either copies or offers to", ended)
 
     let typedBeforeClosed = typer.typed.count
     start(status: 404)
@@ -378,7 +380,7 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
                 "enter.check.body", "enter.not.title", "enter.changed.body", "enter.other.body", "enter.ask.title",
                 "enter.ask.body", "enter.copied.title", "enter.copied.paste", "enter.copied.clear",
                 "enter.permission.body", "enter.noField.body", "enter.otherKind.body", "enter.closed.body",
-                "enter.unreadable.body"]
+                "enter.unreadable.body", "enter.otherWindow.body"]
     check("the Enter strings exist in every locale", L10n.shipped.allSatisfy { locale in
         let file = sourceDir.appendingPathComponent("Resources/\(locale).lproj/Localizable.strings")
         let strings = (try? String(contentsOf: file, encoding: .utf8)) ?? ""

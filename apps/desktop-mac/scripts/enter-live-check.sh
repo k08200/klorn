@@ -63,7 +63,7 @@ for browser in "Google Chrome" "Safari"; do
   show "$browser" "http://localhost:8765/?p=text"
   sleep 8
   for page in text number tel placeholder format submit iframe srcdoc blank part part-edit \
-    box-input box-key box-keycode box-slow box-open box-still \
+    box-input box-key box-keycode box-slow box-open box-still box-tall \
     password search textarea box-password data filled leave; do
     open_page "$browser" $page
     enter "$(target "$browser")" $code
@@ -77,6 +77,7 @@ for browser in "Google Chrome" "Safari"; do
       password | search | textarea | box-password) want=otherKind digits= ;;
       data) want=unreadable digits= host= ;; # a frame without a site's address
       box-open | box-still) want="stopped\\(clear: true\\)" digits=0 ;; # never all in one box
+      box-tall) want=unsure digits= ;;
       filled) want="stopped\\(clear: true\\)" digits=7 ;;
       leave) want="(stopped\\(clear: true\\)|otherPlace)" digits= ;;
     esac
@@ -114,7 +115,7 @@ done
 # other browser, then of the same one. "none" is the control: all is typed. The
 # closest call is a change just as a digit goes out, so 0 ms is tried most.
 for pair in "Google Chrome:Safari" "Safari:Google Chrome" "Google Chrome:Google Chrome" "Safari:Safari"; do
-  browser=${pair%%:*} other=${pair##*:} partial=0
+  browser=${pair%%:*} other=${pair##*:} partial=0 runs=0 strays=0
   for delay in none 0 0 0 0 100 200 350; do
     page=other-$RANDOM
     new_window "$other" "http://localhost:8765/?p=$page"
@@ -127,7 +128,11 @@ for pair in "Google Chrome:Safari" "Safari:Google Chrome" "Google Chrome:Google 
     line="$browser, a window of $other in front after $delay ms: $out"
     if [ $status -eq 0 ]; then echo "ok   $line"; else fail "$line"; fi
     [[ "$out" =~ arrived=[0-9]{1,5}\  ]] && partial=1
+    if [[ "$out" =~ other=([0-9]*)\ came=true ]]; then
+      stray=${BASH_REMATCH[1]} runs=$((runs + 1)) strays=$((strays + ${#stray}))
+    fi
   done
+  echo "stray digits, $browser over to $other: $strays in $runs runs"
   # Else no change came while digits were going in, and this proved nothing.
   [ $partial -eq 1 ] || fail "$browser, $other: the focus never changed between two digits"
 done

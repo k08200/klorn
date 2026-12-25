@@ -3609,6 +3609,7 @@ final class AppModel {
         case .all: say(.entered(place.label))
         case .unsure: say(.checkIt)
         case .otherPlace: say(.pageChanged)
+        case .otherWindow: say(.otherWindow)
         case .noField: say(.noField)
         case .otherKind: say(.otherKind)
         case .stopped(let clear):

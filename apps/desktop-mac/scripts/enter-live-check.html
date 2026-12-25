@@ -55,8 +55,10 @@ if (p === "iframe") {
   const boxes = Array.from({ length: 6 }, () => add("b", p === "box-password" ? "password" : "text"));
   boxes.forEach((b, n) => {
     const next = () => boxes[n + 1]?.focus();
-    // "box-open" and "box-still" never move on; the first has no limit either.
-    if (p !== "box-open") b.maxLength = 1;
+    // These never move on: "box-still", without a limit "box-open", and that
+    // one below the other "box-tall".
+    if (p !== "box-open" && p !== "box-tall") b.maxLength = 1;
+    if (p === "box-tall") b.style.display = "block";
     // The three common ways sites write these.
     if (p === "box-input" || p === "box-password") b.addEventListener("input", () => { if (/^\d$/.test(b.value)) next(); else b.value = ""; });
     if (p === "box-slow") b.addEventListener("input", () => setTimeout(next, 150));

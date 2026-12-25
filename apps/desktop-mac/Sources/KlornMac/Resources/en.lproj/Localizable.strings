@@ -1472,9 +1472,10 @@
 "enter.thisApp" = "this app";
 "enter.entered.title" = "Code entered";
 "enter.check.title" = "Check the code";
-"enter.check.body" = "The page moved on before Klorn could check the last digit.";
+"enter.check.body" = "Klorn could not confirm that all of it is in the field.";
 "enter.not.title" = "Code not entered";
 "enter.changed.body" = "The page changed before the code was in.";
+"enter.otherWindow.body" = "Another window came to the front. Check whether a digit went into it.";
 "enter.other.body" = "This page is %@, but the code is from %@.";
 "enter.ask.title" = "Enter the code in “%@”?";
 "enter.ask.body" = "Klorn can't tell whether this is the sender's site.";
