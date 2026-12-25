@@ -945,6 +945,64 @@ describe("DELETE /api/calendar/:id", () => {
     await app.close();
   });
 
+  describe("a grant that may not list calendars, and an event already deleted at Google", () => {
+    const listed = session.listCalendars.getMockImplementation();
+    const refused = (status: number, reason: string) =>
+      Object.assign(new Error("no"), {
+        status,
+        response: { status, data: { error: { errors: [{ reason }] } } },
+      });
+    const lost = () =>
+      events.set("ev-r", {
+        id: "ev-r",
+        userId: "user-1",
+        title: "x",
+        startTime: new Date("2026-12-20T01:00:00Z"),
+        endTime: new Date("2026-12-20T02:00:00Z"),
+        googleId: "g-r",
+        sourceAccountId: null,
+        provider: "GOOGLE",
+      });
+    const send = async (method: "PATCH" | "DELETE") => {
+      const app = await buildApp();
+      const res = await app.inject({
+        method,
+        url: "/api/calendar/ev-r",
+        headers: auth,
+        ...(method === "PATCH" ? { payload: { title: "N" } } : {}),
+      });
+      await app.close();
+      return res;
+    };
+
+    it("deletes it here, and answers an edit with 404", async () => {
+      lost();
+      session.hasEvent.mockResolvedValue(false);
+      session.listCalendars.mockRejectedValue(refused(403, "insufficientPermissions"));
+      expect((await send("PATCH")).statusCode).toBe(404);
+      expect(events.get("ev-r")?.title).toBe("x");
+      legacyDelete.mockRejectedValueOnce(Object.assign(new Error("gone"), { status: 410 }));
+      expect((await send("DELETE")).statusCode).toBe(204);
+      expect(events.has("ev-r")).toBe(false);
+    });
+
+    it("keeps it while the list fails for another reason", async () => {
+      lost();
+      for (const err of [
+        refused(503, "backendError"),
+        refused(403, "rateLimitExceeded"),
+        Object.assign(new Error("timeout"), { code: "ETIMEDOUT" }),
+      ]) {
+        session.listCalendars.mockRejectedValue(err);
+        expect((await send("PATCH")).statusCode).toBe(502);
+        expect((await send("DELETE")).statusCode).toBe(502);
+      }
+      expect(events.has("ev-r")).toBe(true);
+      session.hasEvent.mockImplementation(async (cal: string) => cal === "primary");
+      if (listed) session.listCalendars.mockImplementation(listed);
+    });
+  });
+
   it("keeps the event when Google cannot say where it is, and guesses no calendar", async () => {
     legacyDelete.mockClear();
     events.set("ev-q", {

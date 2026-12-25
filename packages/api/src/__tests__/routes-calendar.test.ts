@@ -73,6 +73,7 @@ vi.mock("../db.js", () => {
       ),
       delete: vi.fn(async ({ where }: { where: { id: string } }) => store.delete(where.id)),
     },
+    userToken: { findFirst: vi.fn(async () => ({ id: "tok-1" })) },
     user: { findUnique: vi.fn(async () => ({ id: "user-1", plan: "FREE", role: "USER" })) },
     device: {
       findUnique: vi.fn(async () => ({ id: "d1" })),
@@ -489,6 +490,32 @@ describe("calendar write validation + Google update (2026-09-11)", () => {
       });
     }
     expect(store.get("ev-x")?.title).toBe("T");
+    await app.close();
+  });
+
+  it("with Google disconnected altogether, a delete goes through and an edit does not", async () => {
+    const { updateEvent, deleteEvent } = await import("../pim/calendar.js");
+    const { prisma } = await import("../db.js");
+    const none = { error: "x", code: "PROVIDER_AUTH_FAILED" } as never;
+    synced("ev-n");
+    const app = await buildApp();
+    vi.mocked(updateEvent).mockResolvedValueOnce(none);
+    const edit = await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/ev-n",
+      headers: auth(),
+      payload: { title: "N" },
+    });
+    expect(edit.statusCode).toBe(502);
+    vi.mocked(prisma.userToken.findFirst).mockResolvedValueOnce(null);
+    vi.mocked(deleteEvent).mockResolvedValueOnce(none);
+    const del = await app.inject({
+      method: "DELETE",
+      url: "/api/calendar/ev-n",
+      headers: auth(),
+    });
+    expect(del.statusCode).toBe(204);
+    expect(store.has("ev-n")).toBe(false);
     await app.close();
   });
 

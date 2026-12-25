@@ -3,7 +3,7 @@ import { unifiedCalendarReadEnabled } from "../config.js";
 import { prisma } from "../db.js";
 import { type BusyConflict, toAbsoluteInstant } from "../google-calendar-time.js";
 import { isGoogleAuthError, markGoogleTokenForReconnect } from "../mail/gmail.js";
-import { publicFailure } from "../public-failure.js";
+import { eventWriteFailure, publicFailure } from "../public-failure.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { normalizeTimeZone } from "../time-zone.js";
 import { wrapUntrusted } from "../untrusted.js";
@@ -226,7 +226,7 @@ export async function updateEvent(userId: string, eventId: string, patch: Google
     // A tool result the model reads, and a route's answer: a code and its
     // fixed sentence, never the API's message, which can quote the event.
     logDbFailure("[CALENDAR] updateEvent failed", err, { level: "error", ids: { userId } });
-    return publicFailure(err, "googleCalendar");
+    return eventWriteFailure(err);
   }
 }
 

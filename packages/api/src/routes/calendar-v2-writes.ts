@@ -54,7 +54,7 @@ import {
   primaryRef,
   resolveWriteTarget,
 } from "../pim/calendar-targets.js";
-import { providerFailureMessage, publicFailure } from "../public-failure.js";
+import { eventWriteFailure, providerFailureMessage } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { parseTimeZoneInput } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
@@ -189,7 +189,7 @@ export function invitePayloadOfCreate(ref: CalendarRef, input: CalendarCreateInp
 
 /** The 502 for a provider failure: a code and its fixed sentence, never the API's message. */
 function sendFailure(reply: FastifyReply, err: unknown) {
-  return reply.code(502).send(publicFailure(err, "googleCalendar"));
+  return reply.code(502).send(eventWriteFailure(err));
 }
 
 async function handleProviderError(userId: string, err: unknown): Promise<void> {

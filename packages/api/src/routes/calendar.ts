@@ -42,6 +42,7 @@ import { listCalendarAccounts, primaryRef } from "../pim/calendar-targets.js";
 import { safeMeetingLink } from "../pim/meeting-link.js";
 import { buildMeetingPrepPack } from "../pim/meeting-prep-pack.js";
 import {
+  eventWriteFailure,
   type ProviderFailureCode,
   providerFailureMessage,
   publicFailure,
@@ -803,7 +804,7 @@ async function patchEvent(
         tags: { scope: "calendar.update.google-sync" },
         extra: { userId: uid, googleId: existing.googleId },
       });
-      return refuseGoogleWrite(reply, publicFailure(err, "googleCalendar").code);
+      return refuseGoogleWrite(reply, eventWriteFailure(err).code);
     }
   }
 
@@ -829,7 +830,8 @@ function refuseGoogleWrite(reply: FastifyReply, code: ProviderFailureCode) {
 
 /**
  * Delete the event at Google; why it is still there, or null once it is not. One
- * already gone (404/410) counts as deleted. CALENDAR_V2: from whichever writable
+ * already gone (404/410) counts as deleted, and so does one of a Google account
+ * the user has disconnected. CALENDAR_V2: from whichever writable
  * calendar holds it (an event can be written to a secondary one).
  */
 async function deleteAtGoogle(
@@ -848,7 +850,14 @@ async function deleteAtGoogle(
     const result = elsewhere
       ? await googleDeleteEvent(userId, googleId, elsewhere)
       : await googleDeleteEvent(userId, googleId);
-    return "error" in result ? result.code : null;
+    if (!("error" in result)) return null;
+    // Google disconnected altogether, not merely expired: nothing else could
+    // ever remove Klorn's copy, so the delete goes through here alone.
+    const linked = await prisma.userToken.findFirst({
+      where: { userId, provider: "google" },
+      select: { id: true },
+    });
+    return linked ? result.code : null;
   } catch (err) {
     if (isGoogleNotFoundError(err)) return null;
     logDbFailure("[calendar] Google delete failed, nothing changed", err, { ids: { userId } });
@@ -856,7 +865,7 @@ async function deleteAtGoogle(
       tags: { scope: "calendar.delete.google-sync" },
       extra: { userId, googleId },
     });
-    return publicFailure(err, "googleCalendar").code;
+    return eventWriteFailure(err).code;
   }
 }
 
