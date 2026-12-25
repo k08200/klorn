@@ -489,7 +489,7 @@ test.describe("phone overlays and the K button (393 × 852)", () => {
       .getByRole("button", { name: "답장" })
       .click();
     const intent = page.getByRole("dialog", { name: "답장" }).getByRole("textbox", {
-      name: "답장에 담을 내용",
+      name: "Klorn 초안에 담을 내용",
     });
     await expect(intent).toBeVisible();
     const placeholder = (await intent.getAttribute("placeholder")) ?? "";

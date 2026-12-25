@@ -21,14 +21,14 @@ interface SampleRowProps {
 }
 
 function SampleRow({ active, onPick, disabled }: SampleRowProps) {
-  const { t } = useT();
+  const { t, locale } = useT();
   return (
     <div className="flex flex-col gap-2">
       <span className="text-role-caption font-semibold uppercase tracking-wide text-ink-mid">
         {t("playground.samples.heading")}
       </span>
       <div className="flex flex-wrap gap-2">
-        {SAMPLES.map((sample) => (
+        {SAMPLES[locale].map((sample) => (
           <Button
             key={sample.id}
             variant="chip"
