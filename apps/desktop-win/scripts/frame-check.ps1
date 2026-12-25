@@ -61,11 +61,11 @@ function Pixel($x, $y) {
 }
 function Rect($h) { $r = [F+R]::new(); [void][F]::GetWindowRect($h, [ref]$r); $r }
 function Client($h) { $r = [F+R]::new(); [void][F]::GetClientRect($h, [ref]$r); $p = [F+P]::new(); [void][F]::ClientToScreen($h, [ref]$p); $r.l = $p.x; $r.t = $p.y; $r.r += $p.x; $r.b += $p.y; $r }
-function Move($x, $y) { [void][F]::SetCursorPos([int]$x, [int]$y); [F]::mouse_event(1, 1, 0, 0, 0); [F]::mouse_event(1, -1, 0, 0, 0); Start-Sleep -Milliseconds 120 }
-function Down { [F]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80 }
-function Up { [F]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 80 }
-function Click($x, $y) { Move $x $y; Down; Up; Start-Sleep -Milliseconds 700 }
-function Drag($x, $y, $dx, $dy) { Move $x $y; Down; foreach ($i in 1..12) { Move ($x + $dx * $i / 12) ($y + $dy * $i / 12) }; Up; Start-Sleep -Milliseconds 600 }
+function Set-Pointer($x, $y) { [void][F]::SetCursorPos([int]$x, [int]$y); [F]::mouse_event(1, 1, 0, 0, 0); [F]::mouse_event(1, -1, 0, 0, 0); Start-Sleep -Milliseconds 120 }
+function Press-Left { [F]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 80 }
+function Release-Left { [F]::mouse_event(4, 0, 0, 0, 0); Start-Sleep -Milliseconds 80 }
+function Click($x, $y) { Set-Pointer $x $y; Press-Left; Release-Left; Start-Sleep -Milliseconds 700 }
+function Drag($x, $y, $dx, $dy) { Set-Pointer $x $y; Press-Left; foreach ($i in 1..12) { Set-Pointer ($x + $dx * $i / 12) ($y + $dy * $i / 12) }; Release-Left; Start-Sleep -Milliseconds 600 }
 function Keys([byte[]]$k) { foreach ($c in $k) { [F]::keybd_event($c, 0, 0, 0) }; Start-Sleep -Milliseconds 60; [array]::Reverse($k); foreach ($c in $k) { [F]::keybd_event($c, 0, 2, 0) }; Start-Sleep -Milliseconds 900 }
 function Flyout($before) {
   $new = [F]::All(0) | Where-Object { $before -notcontains $_ -and $_ -ne [F]::GetForegroundWindow() -or ($before -notcontains $_) }
@@ -86,6 +86,11 @@ function Dark($on) { $k = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Theme
 
 Note "Windows $([Environment]::OSVersion.Version) $((Get-CimInstance Win32_OperatingSystem).Caption)"
 Get-Process Klorn -ErrorAction SilentlyContinue | ForEach-Object { throw 'a Klorn already runs here' }
+# One failed step must not hide the rest: it is counted at the end instead.
+$ErrorActionPreference = 'Continue'; $Error.Clear()
+# The machine's own first-run screens lie over everything.
+foreach ($t in [F]::All(0)) { $o = [uint32]0; [void][F]::GetWindowThreadProcessId($t, [ref]$o); Note "already open: $([F]::Cls($t)) '$([F]::Txt($t))' $(Rect $t) $((Get-Process -Id $o -ErrorAction SilentlyContinue).ProcessName)" }
+Keys @(0x1B); Stop-Process -Name StartMenuExperienceHost, SearchHost, WWAHost, UserOOBEBroker -Force -ErrorAction SilentlyContinue; Start-Sleep 2; $Error.Clear()
 $work = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea; $full = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 Note "screen $full, work area $work"
 
@@ -102,11 +107,11 @@ $p = [F+P]::new(); $p.x = $mx; $p.y = $my; $at = [F]::WindowFromPoint($p)
 $hit = [F]::SendMessage($at, 0x84, 0, [IntPtr](([int]$my -shl 16) -bor ([int]$mx -band 0xffff))).ToInt64()
 Say 'maximize answers Windows' ([F]::Cls($at) -eq 'KlornSnapOverlay' -and $hit -eq 9) "$([F]::Cls($at)) hit $hit"
 $before = [F]::All(0); $base = Pixel ($c.r - 88 * $s) ($c.t + 4 * $s)
-Move ($mx - 200) $my; Move $mx $my; Start-Sleep -Milliseconds 2500
+Set-Pointer ($mx - 200) $my; Set-Pointer $mx $my; Start-Sleep -Milliseconds 2500
 $fly = Flyout $before; Shot '02-snap-hover'
 Say 'the button shows the pointer' ((Pixel ($c.r - 88 * $s) ($c.t + 4 * $s)) -ne $base) "$base to $(Pixel ($c.r - 88 * $s) ($c.t + 4 * $s))"
 Note "hover over maximize: new windows [$fly]"
-Move ($c.l + 300) ($c.b - 50); Start-Sleep 1
+Set-Pointer ($c.l + 300) ($c.b - 50); Start-Sleep 1
 $before = [F]::All(0); [void][F]::SetForegroundWindow($h); Keys @(0x5B, 0x5A); Start-Sleep 1; $fly = Flyout $before; Shot '03-win-z'; Note "Win+Z: new windows [$fly]"; Keys @(0x1B); Start-Sleep 1
 [void][F]::SetForegroundWindow($h)
 
@@ -120,8 +125,8 @@ $c = Client $h; $gx = $c.l + 130 * $s; $gy = $c.t + 24 * $s
 $a = Rect $h; Drag $gx $gy 90 50; $b = Rect $h
 Say 'the bar drags the window' (($b.l - $a.l) -gt 60 -and ($b.t - $a.t) -gt 30) "$a to $b"
 $c = Client $h; $gx = $c.l + 130 * $s; $gy = $c.t + 24 * $s
-Move $gx $gy; Down; Up; Down; Up; Start-Sleep 1; Say 'a double click maximizes' ([F]::IsZoomed($h)) "$(Rect $h)"
-$z = Client $h; Move ($z.l + 130 * $s) ($z.t + 24 * $s); Down; Up; Down; Up; Start-Sleep 1; Say 'a double click restores' (-not [F]::IsZoomed($h)) "$(Rect $h)"
+Set-Pointer $gx $gy; Press-Left; Release-Left; Press-Left; Release-Left; Start-Sleep 1; Say 'a double click maximizes' ([F]::IsZoomed($h)) "$(Rect $h)"
+$z = Client $h; Set-Pointer ($z.l + 130 * $s) ($z.t + 24 * $s); Press-Left; Release-Left; Press-Left; Release-Left; Start-Sleep 1; Say 'a double click restores' (-not [F]::IsZoomed($h)) "$(Rect $h)"
 $a = Rect $h
 foreach ($edge in @(@('right', 1, 0, 60, 0), @('bottom', 0, 1, 0, 40), @('left', -1, 0, -40, 0), @('top', 0, -1, 0, -30))) {
   $a = Rect $h; $c = Client $h
@@ -155,5 +160,6 @@ $set = [F]::SystemParametersInfo(0x43, $hc.size, [ref]$hc, 3); Start-Sleep 4
 $h = Start-Klorn 'custom'; $w = Rect $h; $c = Client $h; Shot '12-high-contrast'
 Say 'high contrast gets the Windows frame' (($c.t - $w.t) -gt 20) "set $set, client starts $($c.t - $w.t) px down"; Stop-Klorn
 $hc.flags = 0; [void][F]::SystemParametersInfo(0x43, $hc.size, [ref]$hc, 3)
+foreach ($e in $Error) { Say "the script itself" $false "$($e.InvocationInfo.ScriptLineNumber): $e" }
 Write-Host "failed: $bad"
 if ($bad) { exit 1 }
