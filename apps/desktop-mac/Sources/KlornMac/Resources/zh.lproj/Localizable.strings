@@ -962,6 +962,7 @@
 "plan.upgrade" = "升级到 Pro";
 "plan.upgrade.a11yHint" = "在浏览器中打开账单页面。";
 "proposals.needsPro" = "批准需要 Klorn Pro。拒绝免费。";
+"proposals.sendUnknown" = "邮件可能已经发出。重试前请先查看已发送邮件。";
 "chat.cap.free" = "今天的免费 AI 额度已用完。将于 00:00 UTC 重置。";
 "chat.cap.daily" = "今天的 AI 额度已用完。将于 00:00 UTC 重置。";
 "chat.send.failed" = "无法连接到 Klorn — %@";

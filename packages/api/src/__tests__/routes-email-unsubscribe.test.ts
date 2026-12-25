@@ -19,6 +19,8 @@ const batchCreate = vi.hoisted(() => vi.fn(async (_args: unknown) => ({ id: "led
 // The mailto unsubscribe leaves from the user's account; it must be recorded as
 // an unsubscribe, never as mail the user wrote to that list.
 const recordSentMock = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => {}));
+import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.js";
+
 vi.mock("../mail/sent-messages.js", () => ({
   recordSentMessage: recordSentMock,
   waitingOnThreads: vi.fn(async () => []),
@@ -286,6 +288,20 @@ describe("unsubscribe reports and records what it did (docs/design/mail-cleanup-
       url: "https://x.com/u",
       skipped: [{ method: "one-click", code: "request-error" }],
     });
+    await app.close();
+  });
+
+  it("says a mailto of unknown outcome may have been sent, not that it failed", async () => {
+    emailFindFirst.mockResolvedValue(unsubEmail({ listUnsubscribeMailto: MAILTO }));
+    sendEmailMock.mockRejectedValue(new SendOutcomeUnknownError());
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/email/e1/unsubscribe",
+      headers: auth(),
+    });
+    expect(res.statusCode).toBe(502);
+    expect(res.json().error).toMatch(/may already have been sent/);
     await app.close();
   });
 

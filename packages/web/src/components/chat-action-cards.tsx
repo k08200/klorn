@@ -21,7 +21,7 @@ import {
   chatActionCards,
   sendDraftPatch,
 } from "../lib/chat-action-model";
-import { isEntitlementRefusal } from "../lib/entitlement";
+import { isEntitlementRefusal, isSendOutcomeUnknown } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
@@ -114,6 +114,10 @@ const PHASE: Record<Exclude<ChatActionPhase, "pending">, { key: string; style: s
   rejected: {
     key: "chat.action.status.rejected",
     style: "border-line bg-surface-raised text-ink-muted",
+  },
+  unknown: {
+    key: "chat.action.status.unknown",
+    style: "border-state-warn-line bg-state-warn-bg text-state-warn-ink",
   },
   failed: {
     key: "chat.action.status.failed",
@@ -221,6 +225,10 @@ function ActionCard({
         </div>
       )}
 
+      {card.phase === "unknown" && (
+        <p className="mt-3 text-role-meta text-ink">{t("chat.action.sendUnknown")}</p>
+      )}
+
       {card.phase === "failed" && card.error && (
         <p className="mt-3 break-words text-role-meta text-state-danger-ink">{card.error}</p>
       )}
@@ -232,7 +240,11 @@ function ActionCard({
               <ProFeatureNotice className="mt-3" />
             ) : (
               <p role="alert" className="mt-3 text-role-meta text-state-danger-ink">
-                {t("chat.action.decideFailed")}
+                {t(
+                  isSendOutcomeUnknown(decideError)
+                    ? "chat.action.sendUnknown"
+                    : "chat.action.decideFailed",
+                )}
               </p>
             ))}
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">

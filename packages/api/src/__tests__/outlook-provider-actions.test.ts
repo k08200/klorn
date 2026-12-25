@@ -163,6 +163,34 @@ describe("sendEmail / createDraft / getReplyHeaders", () => {
     });
   });
 
+  const refused = (code: string) =>
+    Object.assign(new TypeError("fetch failed"), { cause: Object.assign(new Error(code), { code }) });
+
+  it.each([
+    ["a 503", () => fetchMock.mockResolvedValue(graphResponse({}, 503))],
+    ["a reset", () => fetchMock.mockRejectedValue(refused("ECONNRESET"))],
+    [
+      "a timeout",
+      () => fetchMock.mockRejectedValue(new DOMException("timed out", "TimeoutError")),
+    ],
+  ])("sendEmail: %s leaves the outcome open", async (_name, arrange) => {
+    arrange();
+    await expect(
+      outlookMailActions.sendEmail("u1", "to@x.com", "S", "B", [], { linkedInboxAccountId: ROW }),
+    ).rejects.toMatchObject({ name: "SendOutcomeUnknownError" });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a 429", () => fetchMock.mockResolvedValue(graphResponse({}, 429)), "GraphHttpError"],
+    ["DNS", () => fetchMock.mockRejectedValue(refused("ENOTFOUND")), "TypeError"],
+  ])("sendEmail: %s proves nothing was sent and keeps its own error", async (_n, arrange, name) => {
+    arrange();
+    await expect(
+      outlookMailActions.sendEmail("u1", "to@x.com", "S", "B", [], { linkedInboxAccountId: ROW }),
+    ).rejects.toMatchObject({ name });
+  });
+
   it("sendEmail adds ccRecipients and bccRecipients when given", async () => {
     fetchMock.mockResolvedValue(graphResponse(null, 202));
     await outlookMailActions.sendEmail("u1", "to@x.com", "Subj", "Body", [], {

@@ -25,14 +25,16 @@
  * mismatch. Replaying can never weaken it.
  *
  * Honest scope:
- *   - Delivery is at-least-once. The CAS claim makes execution
+ *   - A send (NEVER_REPEATED_TOOLS) is at-most-once: it is retried only when
+ *     the failure proves nothing left. A lost answer, a crash between the send
+ *     and the COMPLETED write, or a failed write of the outcome ends the row as
+ *     DEAD with SEND_OUTCOME_UNKNOWN, shown as "may already have been sent".
+ *   - Every other tool is at-least-once. The CAS claim makes execution
  *     at-most-once-PER-ATTEMPT (no concurrent double-fire), but a crash
  *     AFTER a tool succeeds and BEFORE the COMPLETED write leaves a narrow
- *     window where a retry re-runs the tool. idempotencyKey is stored and
- *     threaded so a future per-tool dedup can close that window; today only
- *     the floor receipt constrains re-sends (it verifies bytes, not
- *     duplicates), so non-floor tools (create_event, ...) can double-fire
- *     in that window. Acceptable for the human-approve path; the per-tool
+ *     window where a retry re-runs the tool (create_event, ...).
+ *     idempotencyKey is stored and threaded so a future per-tool dedup can
+ *     close that window. Acceptable for the human-approve path; the per-tool
  *     dedup is the prerequisite to wire BEFORE enabling autonomous execution.
  *   - This PR does NOT enable AUTO execution. It only routes the existing
  *     human-approve path through the outbox (durability + retry). AUTO stays
@@ -45,6 +47,7 @@ import { createHash } from "node:crypto";
 import { db } from "../db.js";
 import type { ActionReceipt } from "../judge/attention-floor.js";
 import { isConnectionError, isKeyLimitError } from "../llm/model-fallback.js";
+import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.js";
 import { classifyFailure, failureFacts } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { stableStringify } from "../stable-json.js";
@@ -69,7 +72,12 @@ const DRAIN_BATCH = 25;
 // worker crashed mid-attempt. After this long it's reclaimed to QUEUED. The
 // claim already incremented attempts, so a reclaim still counts toward
 // maxAttempts — a tool that hard-crashes the process can't loop forever.
+// Not so for NEVER_REPEATED_TOOLS: their stale rows end as "outcome unknown".
 const STALE_IN_PROGRESS_MS = 5 * 60 * 1000;
+
+/** Tools whose repeat reaches another person: never re-run once an attempt may have acted. */
+const NEVER_REPEATED_TOOLS = ["send_email"];
+const neverRepeated = (toolName: string): boolean => NEVER_REPEATED_TOOLS.includes(toolName);
 
 export interface OutboxRow {
   id: string;
@@ -184,6 +192,7 @@ function extractSwallowedToolError(result: string): SwallowedToolError | null {
 interface OutboxFailure {
   readonly shown: string;
   readonly stored: string;
+  readonly code: ToolFailureCode | null;
 }
 
 /**
@@ -196,7 +205,7 @@ interface OutboxFailure {
 function outboxFailure(err: unknown): OutboxFailure {
   if (err instanceof SwallowedToolError) {
     const shown = stripUntrusted(err.message);
-    return { shown, stored: err.code === null ? shown : `${err.code}: ${shown}` };
+    return { shown, stored: err.code === null ? shown : `${err.code}: ${shown}`, code: err.code };
   }
   const { error, code } = toolFailure(err);
   const klornWritten =
@@ -204,6 +213,7 @@ function outboxFailure(err: unknown): OutboxFailure {
   return {
     shown: error,
     stored: klornWritten ? `${code}: ${error}` : `${code} (${failureFacts(err)})`,
+    code,
   };
 }
 
@@ -253,7 +263,7 @@ export async function enqueueAction(
 export type AttemptOutcome =
   | { kind: "completed"; result: string }
   | { kind: "retry"; error: string; nextAttemptAt: Date }
-  | { kind: "dead"; error: string }
+  | { kind: "dead"; error: string; code?: "SEND_OUTCOME_UNKNOWN" }
   | { kind: "lost" }; // another worker/the inline path already claimed it
 
 /**
@@ -301,13 +311,14 @@ export function formatOutboxError(props: {
  * `attemptNo` (1-based) is THIS attempt's number, matching what the claim
  * CAS wrote. On transient failure: reschedule with backoff, or DEAD if this
  * was the last allowed attempt. On permanent failure: DEAD immediately.
- * Always resolves — never throws.
+ * Throws only when the outcome itself cannot be written.
  */
 async function runOutboxAttempt(
   row: OutboxRow,
   attemptNo: number,
   now: Date,
 ): Promise<AttemptOutcome> {
+  let result: string;
   try {
     const receipt = (row.actionReceipt as ActionReceipt | null) ?? null;
     const args = (
@@ -319,7 +330,7 @@ async function runOutboxAttempt(
     // PendingAction.result and the response to the approve route.
     // The approved action this row replays: the executor checks the approval
     // itself before a calendar change (tool-executor.ts, APPROVAL_REQUIRED_TOOLS).
-    const result = stripUntrusted(
+    result = stripUntrusted(
       await executeToolCall(row.userId, row.toolName, args, receipt, {
         approvedActionId: row.pendingActionId,
       }),
@@ -334,8 +345,12 @@ async function runOutboxAttempt(
     // so this only catches the non-floor swallowed case.
     const toolError = extractSwallowedToolError(result);
     if (toolError) throw toolError;
+  } catch (err) {
+    return recordFailedAttempt(row, attemptNo, now, err);
+  }
 
-    await db.actionOutbox.update({
+  const recordCompleted = () =>
+    db.actionOutbox.update({
       where: { id: row.id },
       data: {
         status: "COMPLETED",
@@ -345,51 +360,114 @@ async function runOutboxAttempt(
         completedAt: now,
       },
     });
-    await onOutboxCompleted(row, result);
-    return { kind: "completed", result };
+  try {
+    await recordCompleted();
   } catch (err) {
-    // Stored and shown as text, like the result above: a classification,
-    // never the thrown text (outboxFailure).
-    const failure = outboxFailure(err);
-    const transient = isTransientToolError(err);
-    const canRetry = transient && attemptNo < row.maxAttempts;
-
-    if (canRetry) {
-      const nextAttemptAt = new Date(now.getTime() + backoffMs(attemptNo));
-      await db.actionOutbox.update({
-        where: { id: row.id },
-        data: {
-          status: "QUEUED",
-          attempts: attemptNo,
-          lastError: formatOutboxError({
-            category: "transient",
-            attemptNo,
-            maxAttempts: row.maxAttempts,
-            message: failure.stored,
-          }),
-          nextAttemptAt,
-        },
+    if (!neverRepeated(row.toolName)) return recordFailedAttempt(row, attemptNo, now, err);
+    // The mail is out: write that again, never send again. If this fails too the
+    // row stays IN_PROGRESS and settleStaleSends ends it as "outcome unknown".
+    try {
+      await recordCompleted();
+    } catch {
+      captureDbFailure("[OUTBOX] sent, but not recorded", err, {
+        tags: { scope: "action-outbox.sent-not-recorded" },
+        extra: { rowId: row.id },
       });
-      return { kind: "retry", error: failure.shown, nextAttemptAt };
+      return { kind: "completed", result };
     }
+  }
+  await onOutboxCompleted(row, result);
+  return { kind: "completed", result };
+}
 
+/** Persist a failed attempt: back to QUEUED with backoff, or DEAD. */
+async function recordFailedAttempt(
+  row: OutboxRow,
+  attemptNo: number,
+  now: Date,
+  err: unknown,
+): Promise<AttemptOutcome> {
+  // Stored and shown as text, like a result: a classification, never the
+  // thrown text (outboxFailure).
+  const failure = outboxFailure(err);
+  const transient = isTransientToolError(err);
+  const canRetry = transient && attemptNo < row.maxAttempts;
+
+  if (canRetry) {
+    const nextAttemptAt = new Date(now.getTime() + backoffMs(attemptNo));
     await db.actionOutbox.update({
       where: { id: row.id },
       data: {
-        status: "DEAD",
+        status: "QUEUED",
         attempts: attemptNo,
         lastError: formatOutboxError({
-          category: transient ? "transient-exhausted" : "permanent",
+          category: "transient",
           attemptNo,
+          maxAttempts: row.maxAttempts,
+          message: failure.stored,
+        }),
+        nextAttemptAt,
+      },
+    });
+    return { kind: "retry", error: failure.shown, nextAttemptAt };
+  }
+
+  await db.actionOutbox.update({
+    where: { id: row.id },
+    data: {
+      status: "DEAD",
+      attempts: attemptNo,
+      lastError: formatOutboxError({
+        category: transient ? "transient-exhausted" : "permanent",
+        attemptNo,
+        maxAttempts: row.maxAttempts,
+        message: failure.stored,
+      }),
+      completedAt: now,
+    },
+  });
+  await onOutboxDead(row, failure);
+  return failure.code === "SEND_OUTCOME_UNKNOWN"
+    ? { kind: "dead", error: failure.shown, code: failure.code }
+    : { kind: "dead", error: failure.shown };
+}
+
+/**
+ * Sends orphaned IN_PROGRESS by a crashed worker: the mail may have left just
+ * before the crash, so each ends DEAD as "outcome unknown" and is never re-run.
+ * Returns how many this call settled.
+ */
+async function settleStaleSends(staleCutoff: Date, now: Date): Promise<number> {
+  const stale = {
+    status: "IN_PROGRESS" as const,
+    updatedAt: { lte: staleCutoff },
+    toolName: { in: NEVER_REPEATED_TOOLS },
+  };
+  const rows = (await db.actionOutbox.findMany({
+    where: stale,
+    take: DRAIN_BATCH,
+  })) as OutboxRow[];
+  const failure = outboxFailure(new SendOutcomeUnknownError());
+  let settled = 0;
+  for (const row of rows) {
+    const claim = await db.actionOutbox.updateMany({
+      where: { ...stale, id: row.id },
+      data: {
+        status: "DEAD",
+        lastError: formatOutboxError({
+          category: "permanent",
+          attemptNo: row.attempts,
           maxAttempts: row.maxAttempts,
           message: failure.stored,
         }),
         completedAt: now,
       },
     });
-    await onOutboxDead(row, failure.shown);
-    return { kind: "dead", error: failure.shown };
+    if (claim.count === 0) continue;
+    await onOutboxDead(row, failure);
+    settled += 1;
   }
+  return settled;
 }
 
 /**
@@ -409,8 +487,13 @@ export async function drainActionOutbox(now: Date = new Date()): Promise<{
   // Reclaim rows orphaned IN_PROGRESS by a crashed worker so they aren't
   // stranded. Reset to QUEUED (eligible now); attempts already counted.
   const staleCutoff = new Date(now.getTime() - STALE_IN_PROGRESS_MS);
+  const settledSends = await settleStaleSends(staleCutoff, now);
   const reclaim = await db.actionOutbox.updateMany({
-    where: { status: "IN_PROGRESS", updatedAt: { lte: staleCutoff } },
+    where: {
+      status: "IN_PROGRESS",
+      updatedAt: { lte: staleCutoff },
+      toolName: { notIn: NEVER_REPEATED_TOOLS },
+    },
     data: { status: "QUEUED", nextAttemptAt: now },
   });
 
@@ -422,7 +505,7 @@ export async function drainActionOutbox(now: Date = new Date()): Promise<{
 
   let completed = 0;
   let retried = 0;
-  let dead = 0;
+  let dead = settledSends;
   let claimed = 0;
 
   for (const row of due) {
@@ -444,6 +527,9 @@ export async function drainActionOutbox(now: Date = new Date()): Promise<{
         tags: { scope: "action-outbox.drain" },
         extra: { rowId: row.id },
       });
+      // A send may already have left: its row stays IN_PROGRESS until
+      // settleStaleSends ends it, or QUEUED if the claim itself failed.
+      if (neverRepeated(row.toolName)) continue;
       await db.actionOutbox
         .update({
           where: { id: row.id },
@@ -528,7 +614,11 @@ async function onOutboxCompleted(row: OutboxRow, result: string): Promise<void> 
   }
 }
 
-async function onOutboxDead(row: OutboxRow, error: string): Promise<void> {
+async function onOutboxDead(row: OutboxRow, failure: OutboxFailure): Promise<void> {
+  const error = failure.shown;
+  // The mail may be out: the user reads that sentence alone, never "failed",
+  // and the learner gets no FAILED signal for it.
+  const unknown = failure.code === "SEND_OUTCOME_UNKNOWN";
   try {
     await db.pendingAction.update({
       where: { id: row.pendingActionId },
@@ -549,22 +639,24 @@ async function onOutboxDead(row: OutboxRow, error: string): Promise<void> {
         data: {
           conversationId,
           role: "ASSISTANT",
-          content: `Execution failed: ${error}`,
+          content: unknown ? error : `Execution failed: ${error}`,
           metadata: { source: "agent", actionFailed: true },
         },
       });
     }
-    const { recordFeedback, recipientFromToolArgs } = await import("../learning/feedback.js");
-    await recordFeedback({
-      userId: row.userId,
-      source: "PENDING_ACTION",
-      sourceId: row.pendingActionId,
-      signal: "FAILED",
-      toolName: row.toolName,
-      recipient: recipientFromToolArgs(row.toolArgs),
-      threadId: conversationId ?? row.pendingActionId,
-      evidence: error,
-    });
+    if (!unknown) {
+      const { recordFeedback, recipientFromToolArgs } = await import("../learning/feedback.js");
+      await recordFeedback({
+        userId: row.userId,
+        source: "PENDING_ACTION",
+        sourceId: row.pendingActionId,
+        signal: "FAILED",
+        toolName: row.toolName,
+        recipient: recipientFromToolArgs(row.toolArgs),
+        threadId: conversationId ?? row.pendingActionId,
+        evidence: error,
+      });
+    }
     pushNotification(row.userId, {
       id: "action-failed",
       type: "system",

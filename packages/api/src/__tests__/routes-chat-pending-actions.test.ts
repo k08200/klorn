@@ -451,6 +451,25 @@ describe("POST /api/chat/pending-actions/:actionId/approve — execution idempot
     await app.close();
   });
 
+  it("a send of unknown outcome answers 502 with its code", async () => {
+    const { SendOutcomeUnknownError } = await import("../mail/providers/send-outcome-unknown.js");
+    executeToolCallSpy.mockRejectedValueOnce(new SendOutcomeUnknownError());
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/pa-1/approve",
+      payload: {},
+    });
+
+    expect(res.statusCode).toBe(502);
+    expect(res.json()).toEqual({
+      error: "The message may already have been sent. Check Sent Items before retrying.",
+      code: "SEND_OUTCOME_UNKNOWN",
+    });
+    expect(executeToolCallSpy).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
   it("queues a transient tool failure for retry instead of failing (200, stays EXECUTED)", async () => {
     // T6 behavior change: a transient blip no longer drops the action to
     // FAILED — the row stays claimed and the worker retries it.

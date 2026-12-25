@@ -43,7 +43,7 @@ import type { MailAction } from "../mail-action-ledger.js";
 import { checkExtraRecipients } from "../outbound-message.js";
 import { resolveOutlookBearer } from "../outlook-token.js";
 import { asciiLower } from "../text-normalize.js";
-import { SendOutcomeUnknownError } from "./send-outcome-unknown.js";
+import { SendOutcomeUnknownError, sendOutcomeIsOpen } from "./send-outcome-unknown.js";
 import type {
   CreateDraftResult,
   MailActionFailure,
@@ -538,10 +538,15 @@ export const outlookMailActions: MailProviderActions = {
         bcc: extra.bcc,
       });
     }
-    const out = await graphCall(ctx, "POST", "/me/sendMail", {
-      message: buildGraphMessage(to, subject, body, attachments, extra),
-      saveToSentItems: true,
-    });
+    const message = buildGraphMessage(to, subject, body, attachments, extra);
+    let out: GraphCallResult;
+    try {
+      out = await graphCall(ctx, "POST", "/me/sendMail", { message, saveToSentItems: true });
+    } catch (err) {
+      const status = err instanceof GraphHttpError ? err.graphStatus : undefined;
+      if (sendOutcomeIsOpen(err, status)) throw new SendOutcomeUnknownError({ cause: err });
+      throw err;
+    }
     if ("error" in out) return out;
     // Graph's sendMail answers 202 with no body — there is no provider
     // message id to hand back (the contract allows null).

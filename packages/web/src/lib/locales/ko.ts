@@ -1080,6 +1080,8 @@ const ko: Record<string, string> = {
   "chat.action.status.sent": "보냄",
   "chat.action.status.rejected": "취소됨",
   "chat.action.status.failed": "실패",
+  "chat.action.status.unknown": "확인 필요",
+  "chat.action.sendUnknown": "메일이 이미 나갔을 수 있어요. 다시 보내기 전에 보낸편지함을 확인해 주세요.",
   "chat.action.send.title": "이 메일을 보낼까요?",
   "chat.action.send.to": "받는 사람",
   "chat.action.send.subject": "제목",
