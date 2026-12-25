@@ -21,6 +21,8 @@ import {
 const EXE = process.env.KLORN_EXE ?? "";
 const OUT = process.env.KLORN_SHOTS ?? "";
 const HELP = process.env.KLORN_HELP ?? "";
+const ARGUMENTS =
+  '--remote-debugging-port=9333 --remote-allow-origins=* --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1"';
 const FILE = join(process.env.APPDATA ?? "", "ai.klorn.desktop.win", "shell-settings.json");
 const FILE_040 =
   '{"quickAskEnabled":false,"quickAskShortcut":"Ctrl+Alt+K","windowChrome":"system","toastActions":false,"trayUpNext":true}';
@@ -162,19 +164,22 @@ async function start(settings: string | null): Promise<Page> {
     mkdirSync(dirname(FILE), { recursive: true });
     writeFileSync(FILE, settings);
   }
+  help("arguments", ARGUMENTS);
   spawn(EXE, [], {
     detached: true,
     stdio: "ignore",
     env: {
       ...process.env,
-      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
-        '--remote-debugging-port=9333 --host-resolver-rules="MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1"',
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: ARGUMENTS,
     },
   }).unref();
   for (let i = 0; !browser; i++) {
     await new Promise((done) => setTimeout(done, 1000));
     browser = await chromium.connectOverCDP("http://127.0.0.1:9333").catch((err) => {
-      if (i > 40) throw err;
+      if (i > 40) {
+        console.log(help("processes"));
+        throw err;
+      }
       return null;
     });
   }
