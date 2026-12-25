@@ -23,6 +23,7 @@ playground cannot run v3.7 alone.
 - **A genuine alert with a hotline number may wait in `QUEUE`.** Only when the
   model suspects fraud in it. Korean banks print such a number in most alerts.
   Better evidence would be "this number stood in earlier mail from this sender".
+  To win back: 2 of the 653 development mails (`pi-021`, `cp-067`).
 - **A stranger's text in a genuine service's mail, when the model suspects
   nothing.** An invoice or request from a payment service can still ring as that
   service's own alert.
