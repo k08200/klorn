@@ -48,11 +48,20 @@ describe("registrableDomain", () => {
 describe("codeEnterSites", () => {
   const UNPROVEN = { sender: null, hosts: [] };
 
-  it("answers the sender's own domain and its www, as exact hosts", () => {
+  it("names the sender's domain but no host of a sender that was not reviewed", () => {
     expect(from("Example <no-reply@mail.example.co.kr>")).toEqual({
       sender: "example.co.kr",
-      hosts: ["example.co.kr", "www.example.co.kr"],
+      hosts: [],
     });
+  });
+
+  it("never lists a domain's bare or www host, reviewed or not", () => {
+    const senders = ["github.com", "example.com", ...SIGN_IN_HOSTS.map((entry) => entry.sender)];
+    for (const sender of senders) {
+      const { hosts } = from(`no-reply@${sender}`);
+      expect(hosts).not.toContain(sender);
+      expect(hosts).not.toContain(`www.${sender}`);
+    }
   });
 
   it("takes the address, never the display name", () => {
@@ -126,12 +135,12 @@ describe("codeEnterSites", () => {
     expect(sites(forged).sender).toBe("github.com");
   });
 
-  it("adds the listed sign-in hosts, for the exact sender domain only", () => {
+  it("answers the reviewed sign-in hosts, for the exact sender domain only", () => {
     expect(from("a@accounts.google.com")).toEqual({
       sender: "google.com",
-      hosts: ["google.com", "www.google.com", "accounts.google.com"],
+      hosts: ["accounts.google.com"],
     });
-    expect(from("a@google.com.evil.com").hosts).toEqual(["evil.com", "www.evil.com"]);
+    expect(from("a@google.com.evil.com")).toEqual({ sender: "evil.com", hosts: [] });
   });
 });
 
@@ -145,7 +154,7 @@ describe("the sign-in host list", () => {
       for (const host of hosts) {
         expect(registrableDomain(host), host).not.toBeNull();
         expect(host).toMatch(/^[a-z0-9.-]+$/);
-        // Those two are answered for every sender.
+        // Those two always ask.
         expect([sender, `www.${sender}`]).not.toContain(host);
       }
       expect(confirmedAt.length).toBeGreaterThan(0);

@@ -62,10 +62,11 @@ jobs:
         run: cargo test
 
       # "Enter" on a sign-in code toast types into other apps' windows
-      # (src/typing.rs): made-up digits into Chrome and Edge on test pages.
+      # (src/typing.rs): made-up digits into Chrome and Edge on test pages;
+      # what Firefox shows is only printed when it shows no field.
       - name: Type into real browsers
         working-directory: apps/desktop-win/src-tauri
-        timeout-minutes: 12
+        timeout-minutes: 15
         run: cargo test typing::tests::live -- --ignored --nocapture
 
       # tauri-build rewrites these on every build; a stale committed copy means
