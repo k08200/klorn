@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * When the model read runs and what is remembered of it: after mail sorting,
- * within its own cap and half of the shared one, once per mail across restarts.
+ * within its own cap and never out of sorting's, once per mail across restarts.
  */
 
 interface Stored {
@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   usage: vi.fn(),
   allowsWork: vi.fn(async (..._args: unknown[]) => true),
   allowsWrite: vi.fn(async () => true),
+  money: vi.fn(async () => true),
 }));
 
 vi.mock("../privacy/account-write-check.js", () => ({
@@ -46,6 +47,7 @@ vi.mock("../db.js", () => ({
 }));
 vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: vi.fn(async () => ({})) }));
 vi.mock("../llm/background-pacer.js", () => ({ backgroundLlmPacer: { load: mocks.load } }));
+vi.mock("../mail/quote-request-read-room.js", () => ({ moneyForRead: mocks.money }));
 vi.mock("../billing/quota-limiter.js", () => ({ getUserUsage: mocks.usage }));
 
 import {
@@ -73,8 +75,8 @@ const mail = (id: string) => ({
   body: `The side fence blew over.\n\n${ASK} Thanks, Pat`,
   snippet: null,
 });
-const yes = `{"request": true, "sentence": "${ASK}"}`;
-const no = '{"request": false, "sentence": ""}';
+const yes = `{"sender": "customer", "request": true, "sentence": "${ASK}"}`;
+const no = '{"sender": "other", "request": false, "sentence": ""}';
 const model = (content: string) =>
   vi.fn(async (..._args: unknown[]) => ({ choices: [{ message: { content } }] }));
 const start = async (complete: unknown, user = USER) => {
@@ -96,6 +98,7 @@ beforeEach(() => {
   mocks.stored.length = 0;
   mocks.load.mockReturnValue({ active: 0, waiting: 0, maxConcurrent: 2 });
   mocks.usage.mockReturnValue(used(0));
+  mocks.money.mockReset().mockResolvedValue(true);
   mocks.allowsWork.mockReset().mockResolvedValue(true);
   mocks.allowsWrite.mockReset().mockResolvedValue(true);
   mocks.findEvents
@@ -205,19 +208,29 @@ describe("the quote-request model read", () => {
     expect(most).toBe(1);
   });
 
-  it("stops at half of the user's shared background calls", async () => {
-    let calls = 95;
-    const complete = vi.fn(async () => {
-      calls += 1;
-      return { choices: [{ message: { content: no } }] };
-    });
-    mocks.usage.mockImplementation(() => used(calls));
+  it("goes on when sorting has used the whole shared count, and is left out of it", async () => {
+    const complete = model(no);
+    mocks.usage.mockReturnValue(used(200));
     await start(complete);
-    expect(modelReadsWanted(USER)).toBeGreaterThan(0);
-    queueModelReads(USER, many(20));
-    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(5));
+    queueModelReads(USER, many(3));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(3));
+    for (const [, options] of complete.mock.calls) {
+      expect(options).toMatchObject({ ownDailyLimit: true, noWait: true, priority: "background" });
+      expect(options).not.toHaveProperty("reserved");
+    }
+  });
+
+  it("makes no call, and rests, when the money is needed for sorting", async () => {
+    const complete = model(yes);
+    mocks.money.mockResolvedValue(false);
+    await start(complete);
+    queueModelReads(USER, many(3));
     await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(complete).toHaveBeenCalledTimes(5);
+    expect(mocks.money).toHaveBeenCalledTimes(1);
+    expect(complete).not.toHaveBeenCalled();
+    expect(modelReadsWanted(USER)).toBe(0);
+    // The mail is not blamed: it is looked for again after the rest.
+    expect(modelReadSettled(USER, "m0")).toBe(false);
   });
 
   it("leaves half of the user's per-minute window alone", async () => {
@@ -235,7 +248,7 @@ describe("the quote-request model read", () => {
     queueModelReads(USER, many(MAX_READS_PER_DAY + 20));
     await vi.waitFor(() => expect(mocks.stored).toHaveLength(MAX_READS_PER_DAY));
     expect(complete).toHaveBeenCalledTimes(MAX_READS_PER_DAY);
-    expect(MAX_READS_PER_DAY).toBeLessThanOrEqual(60);
+    expect(MAX_READS_PER_DAY).toBeLessThanOrEqual(150);
 
     const after = model(no);
     await start(after);
@@ -289,6 +302,32 @@ describe("the quote-request model read", () => {
     vi.setSystemTime(new Date("2026-12-08T00:01:00Z"));
     expect(modelReadsWanted(USER)).toBe(MAX_READS_PER_DAY);
     expect(modelReadSettled(USER, "bad")).toBe(false);
+  });
+
+  it("catches up the next day on a mailbox first opened late in a busy day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-07T22:00:00Z") });
+    const complete = model(yes);
+    await start(complete);
+    const backlog = many(MAX_READS_PER_DAY + 40);
+    /** One Today load: hands over what is still unread, newest first, as the search does. */
+    const load = async () => {
+      vi.setSystemTime(Date.now() + SEARCH_EVERY_MS);
+      const room = modelReadsWanted(USER);
+      const before = complete.mock.calls.length;
+      const unread = backlog.filter(({ id }) => !modelReadSettled(USER, id)).slice(0, room);
+      queueModelReads(USER, unread);
+      await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(before + unread.length));
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    };
+    await load();
+    expect(modelReadRequestIds(USER)).toHaveLength(MAX_READS_PER_DAY);
+    await load();
+    expect(complete).toHaveBeenCalledTimes(MAX_READS_PER_DAY);
+
+    vi.setSystemTime(new Date("2026-12-08T08:00:00Z"));
+    await load();
+    expect(modelReadRequestIds(USER)).toHaveLength(backlog.length);
+    expect(complete).toHaveBeenCalledTimes(backlog.length);
   });
 
   it("does not hold a spent allowance against the mail", async () => {
