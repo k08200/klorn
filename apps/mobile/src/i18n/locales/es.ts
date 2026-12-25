@@ -1086,6 +1086,19 @@ export const es: Messages = {
   "accounts.calendar.alsoLinked": "El calendario de esta cuenta también está conectado.",
   "accounts.calendar.manage": "Calendario",
 
+  "firstRun.step": "Paso {n} de {total}",
+  "firstRun.connect.title": "Conecta tu correo",
+  "firstRun.connect.body":
+    "Klorn reparte tu correo en cinco carriles y solo te avisa del que no puede esperar.",
+  "firstRun.connect.go": "Conectar una cuenta de correo",
+  "firstRun.sorting.title": "Tu correo, en cinco carriles",
+  "firstRun.sorting.reading":
+    "Tu correo está llegando. La primera vez puede tardar unos minutos; no hace falta que esperes aquí.",
+  "firstRun.sorting.noCount":
+    "Ahora no se pueden mostrar los números. Puedes empezar y verlos luego en Correo.",
+  "firstRun.sorting.count.one": "{count} correo repartido hasta ahora.",
+  "firstRun.sorting.count.other": "{count} correos repartidos hasta ahora.",
+  "firstRun.sorting.go": "Abrir Klorn",
   "push.priming.title": "Solo suena cuando importa",
   "push.priming.body":
     "Klorn te avisa del correo PUSH y del MEETING, para agendar. QUEUE, INFO y SILENT esperan en silencio en Correo.",
