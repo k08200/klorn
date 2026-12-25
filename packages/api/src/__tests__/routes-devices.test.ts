@@ -39,12 +39,23 @@ vi.mock("../db.js", () => {
         for (const d of store.values()) if (d.userId === where.userId) r.push(d);
         return r;
       }),
-      delete: vi.fn(async ({ where }: { where: { id: string } }) => store.delete(where.id)),
+      deleteMany: vi.fn(async ({ where }: { where: { userId: string; tokenHash: string } }) => {
+        for (const d of store.values())
+          if (d.userId === where.userId && d.tokenHash === where.tokenHash) store.delete(d.id);
+        return { count: 1 };
+      }),
       count: vi.fn(async () => store.size),
       update: vi.fn(async () => ({})),
     },
   };
-  return { prisma, db: prisma };
+  const gone = { deleteMany: vi.fn(async () => ({ count: 0 })) };
+  const withTransactions = Object.assign(prisma, {
+    devicePushToken: gone,
+    pushSubscription: gone,
+    $transaction: async (work: unknown) =>
+      typeof work === "function" ? work(prisma) : Promise.all(work as Promise<unknown>[]),
+  });
+  return { prisma: withTransactions, db: withTransactions, INTERACTIVE_TX_OPTIONS: {} };
 });
 
 vi.mock("../billing/stripe.js", () => ({
@@ -88,6 +99,7 @@ describe("devices routes", () => {
     const res = await app.inject({ method: "DELETE", url: "/api/devices/dev-1", headers: auth() });
     expect(res.statusCode).toBe(200);
     expect(res.json().success).toBe(true);
+    expect(store.has("dev-1")).toBe(false);
     await app.close();
   });
 
