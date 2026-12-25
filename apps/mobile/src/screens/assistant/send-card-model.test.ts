@@ -1,6 +1,15 @@
+import type { InboxOption } from "@klorn/contract";
 import { describe, expect, it } from "vitest";
+import { ApiError } from "../../api/client";
 import type { PendingActionWire } from "../../api/wire";
-import { pendingActionIdsOf, sendCards, sendPhase } from "./send-card-model";
+import { approvalModel } from "./model";
+import {
+  approveProblem,
+  pendingActionIdsOf,
+  sendCards,
+  senderAddress,
+  sendPhase,
+} from "./send-card-model";
 
 const action = (over: Partial<PendingActionWire>): PendingActionWire => ({
   id: "a",
@@ -17,14 +26,68 @@ const action = (over: Partial<PendingActionWire>): PendingActionWire => ({
 });
 
 describe("sendPhase", () => {
-  it("is sent only when the server says how it ended, and it was not refused", () => {
-    expect(sendPhase("PENDING", null)).toBe("pending");
-    expect(sendPhase("REJECTED", "User rejected without reason")).toBe("rejected");
-    expect(sendPhase("EXECUTED", null)).toBe("sending");
-    expect(sendPhase("EXECUTED", '{"success":true,"messageId":"m"}')).toBe("sent");
-    expect(sendPhase("EXECUTED", '{"error":"Gmail not connected"}')).toBe("failed");
-    expect(sendPhase("EXECUTED", '{"unsupported":true}')).toBe("failed");
-    expect(sendPhase("FAILED", "x")).toBe("failed");
+  it("follows the server's outcome, whatever the status says", () => {
+    const end = (outcome: string) => sendPhase({ status: "REJECTED", result: null, outcome });
+    expect(
+      ["EDITED_SENT", "EXPIRED", "SUPERSEDED", "CANCELLED", "REJECTED", "UNKNOWN"].map(end),
+    ).toEqual(["editedSent", "expired", "replaced", "cancelled", "rejected", "unknown"]);
+    expect(sendPhase({ status: "EXECUTED", result: null, outcome: "RUNNING" })).toBe("sending");
+  });
+
+  it("claims no more than the status proves on an older server", () => {
+    const old = (status: string, result: string | null) => sendPhase({ status, result });
+    expect(old("PENDING", null)).toBe("pending");
+    expect(old("REJECTED", "User rejected without reason")).toBe("closed");
+    expect(old("FAILED", "x")).toBe("unknown");
+    expect(old("EXECUTED", null)).toBe("sending");
+    expect(old("EXECUTED", '{"success":true,"messageId":"m"}')).toBe("sent");
+    expect(old("EXECUTED", '{"error":"Gmail not connected"}')).toBe("failed");
+    expect(old("EXECUTED", '{"unsupported":true}')).toBe("failed");
+  });
+});
+
+describe("approveProblem", () => {
+  const http = (status: number, code: string | null = null) =>
+    approveProblem(new ApiError("http", status, "", null, code));
+
+  it("is unknown whenever the mail may have gone out", () => {
+    expect(approveProblem(new ApiError("network", 0, "", null))).toBe("unknown");
+    expect(approveProblem(new ApiError("timeout", 0, "", null))).toBe("unknown");
+    expect(approveProblem(new ApiError("parse", 200, "", null))).toBe("unknown");
+    expect(approveProblem(new TypeError("x"))).toBe("unknown");
+    expect([500, 502, 504, 408].map((s) => http(s))).toEqual(Array(4).fill("unknown"));
+    expect(http(500, "SEND_OUTCOME_UNKNOWN")).toBe("unknown");
+    expect(http(400, "ACTION_ALREADY_DECIDED")).toBe("unknown");
+    expect(http(409, "ACTION_ALREADY_DECIDED")).toBe("unknown");
+  });
+
+  it("is a failure only when the server says nothing ran", () => {
+    expect(http(500, "ACTION_FAILED")).toBe("failed");
+    expect([401, 403, 404, 410, 429].map((s) => http(s))).toEqual(Array(5).fill("failed"));
+    expect(http(409, "DRAFT_CHANGED")).toBe("changed");
+  });
+});
+
+describe("senderAddress", () => {
+  const box = (id: string | null, email: string): InboxOption => ({
+    id,
+    email,
+    kind: id ? "linked" : "primary",
+    needsReconnect: false,
+    provider: "GOOGLE",
+    purpose: null,
+  });
+  const inboxes = [box(null, "me@home.example"), box("w", "me@work.example")];
+  const reply = { to: "x@y.example", body: "B", in_reply_to_email_id: "e" };
+  const from = (over: Partial<PendingActionWire>) =>
+    senderAddress(approvalModel(action(over)), inboxes);
+
+  it("names the account the server says, and guesses nothing", () => {
+    expect(from({ fromInbox: "primary" })).toBe("me@home.example");
+    expect(from({ fromInbox: "w", toolArgs: reply })).toBe("me@work.example");
+    expect(from({ fromInbox: "gone", toolArgs: reply })).toBeNull();
+    expect(from({ toolArgs: reply })).toBeNull();
+    expect(from({})).toBe("me@home.example");
   });
 });
 

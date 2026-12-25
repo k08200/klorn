@@ -43,6 +43,7 @@
 
 .send-card__waiting {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -51,4 +52,8 @@
 .send-card__waiting .button {
   flex: none;
   white-space: nowrap;
+}
+
+.send-card__leaving {
+  flex-basis: 100%;
 }

@@ -865,6 +865,8 @@ export const ko: Messages = {
     "받는 사람이나 본문이 빠진 초안이라 여기서 보낼 수 없어요. 거절하거나 비서에게 다시 요청해 주세요.",
   "assistant.approvals.sendingIn": "{seconds}초 후 보내요",
   "assistant.approvals.runningIn": "{seconds}초 후 실행해요",
+  "assistant.approvals.sendingUnless": "취소하지 않으면 {seconds}초 뒤에 보내요.",
+  "assistant.approvals.runningUnless": "취소하지 않으면 {seconds}초 뒤에 실행해요.",
   "assistant.approvals.cancelPending": "취소",
   "assistant.approvals.working": "처리하는 중…",
   "assistant.approvals.sent": "보냈어요. 영수증은 활동에 있어요.",
@@ -875,6 +877,15 @@ export const ko: Messages = {
   "assistant.chatSend.sending": "보내는 중이에요.",
   "assistant.chatSend.rejected": "거절했어요. 보내지 않았어요.",
   "assistant.chatSend.failed": "메일을 보내지 못했어요.",
+  "assistant.chatSend.leaving": "화면을 떠나면 바로 보내요.",
+  "assistant.chatSend.unknown":
+    "이 메일을 보냈는지 알 수 없어요. 다시 보내기 전에 보낸편지함을 확인해 주세요.",
+  "assistant.chatSend.changed":
+    "다른 기기에서 초안이 바뀌어 보내지 않았어요. 바뀐 내용을 다시 읽고 보내 주세요.",
+  "assistant.chatSend.editedSent": "직접 고쳐서 보낸 메일이에요.",
+  "assistant.chatSend.expired": "시간이 지나 만료됐어요. 보내지 않았어요.",
+  "assistant.chatSend.replaced": "새 초안으로 바뀌었어요. 이 초안은 보내지 않았어요.",
+  "assistant.chatSend.cancelled": "취소했어요. 보내지 않았어요.",
   "assistant.approvals.unknown":
     "응답을 받지 못해서 처리됐는지 알 수 없어요. 다시 하기 전에 활동에서 확인해 주세요.",
   "assistant.reject.title": "거절할까요?",

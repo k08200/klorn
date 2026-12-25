@@ -899,6 +899,8 @@ export const fr: Messages = {
     "Ce brouillon n’a pas de destinataire ou de texte : impossible de l’envoyer d’ici. Refusez-le ou redemandez à l’assistant.",
   "assistant.approvals.sendingIn": "Envoi dans {seconds} s",
   "assistant.approvals.runningIn": "Exécution dans {seconds} s",
+  "assistant.approvals.sendingUnless": "Envoi dans {seconds} secondes, sauf si vous annulez.",
+  "assistant.approvals.runningUnless": "Exécution dans {seconds} secondes, sauf si vous annulez.",
   "assistant.approvals.cancelPending": "Annuler",
   "assistant.approvals.working": "En cours…",
   "assistant.approvals.sent": "Envoyé. La trace est dans Activité.",
@@ -909,6 +911,16 @@ export const fr: Messages = {
   "assistant.chatSend.sending": "Envoi en cours.",
   "assistant.chatSend.rejected": "Refusé. Rien n'a été envoyé.",
   "assistant.chatSend.failed": "L'e-mail n'a pas pu être envoyé.",
+  "assistant.chatSend.leaving": "Si vous quittez cet écran, l'envoi est immédiat.",
+  "assistant.chatSend.unknown":
+    "Impossible de savoir si cet e-mail est parti. Vérifiez vos messages envoyés avant de le renvoyer.",
+  "assistant.chatSend.changed":
+    "Le brouillon a été modifié sur un autre appareil, rien n'a donc été envoyé. Relisez-le avant de l'envoyer.",
+  "assistant.chatSend.editedSent": "Vous avez modifié ce brouillon et l'avez envoyé vous-même.",
+  "assistant.chatSend.expired": "Ce brouillon a expiré. Rien n'a été envoyé.",
+  "assistant.chatSend.replaced":
+    "Un brouillon plus récent a remplacé celui-ci, qui n'a pas été envoyé.",
+  "assistant.chatSend.cancelled": "Annulé. Rien n'a été envoyé.",
   "assistant.approvals.unknown":
     "Aucune réponse reçue : impossible de savoir si c'est fait. Vérifiez dans Activité avant de réessayer.",
   "assistant.reject.title": "Refuser ceci ?",

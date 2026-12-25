@@ -46,6 +46,7 @@ function Message({
   zone,
   cap,
   onAskAgain,
+  onDecide,
   onNavigate,
 }: {
   message: ChatMessageWire;
@@ -55,6 +56,8 @@ function Message({
   cap: ChatCapNotice | null;
   /** Sends the question this reply answered once more (an expired clean-up card). */
   onAskAgain?: () => void;
+  /** The user is about to send a prepared mail from this conversation: stay on it. */
+  onDecide?: () => void;
   onNavigate?: () => void;
 }) {
   const { t } = useI18n();
@@ -84,7 +87,12 @@ function Message({
         {draft ? <EventDraftCard draft={draft} zone={zone} onNavigate={onNavigate} /> : null}
         {mailCard ? <MailActionCard card={mailCard} onAskAgain={onAskAgain} /> : null}
         {conversationId && sendIds.length > 0 ? (
-          <SendCards conversationId={conversationId} ids={sendIds} onNavigate={onNavigate} />
+          <SendCards
+            conversationId={conversationId}
+            ids={sendIds}
+            onDecide={onDecide}
+            onNavigate={onNavigate}
+          />
         ) : null}
         {message.metadata?.turnError && !cap ? (
           <p className="chat-reply__error">{t("assistant.chat.turnError")}</p>
@@ -254,6 +262,7 @@ export function ChatThread({
                 zone={zone}
                 cap={capNoticeOf(m, capped)}
                 onAskAgain={question ? () => void send(question) : undefined}
+                onDecide={() => setChosen(activeId)}
                 onNavigate={onNavigate}
               />
             );

@@ -19,6 +19,8 @@ import "./snackbar.css";
 
 export interface SnackbarProps {
   message: string | null;
+  /** Read out once in place of a message that counts down, which would be read every second. */
+  spoken?: string;
   /** Shown as the action button when set. */
   actionLabel?: string;
   onAction?: () => void;
@@ -33,6 +35,7 @@ export interface SnackbarProps {
 
 export function Snackbar({
   message,
+  spoken,
   actionLabel,
   onAction,
   onClose,
@@ -57,7 +60,10 @@ export function Snackbar({
           {glyph ? (
             <Icon name={glyph} size={18} strokeWidth={2} className="snackbar__icon" />
           ) : null}
-          <span className="snackbar__text">{message}</span>
+          <span className="snackbar__text" aria-hidden={spoken ? true : undefined}>
+            {message}
+          </span>
+          {spoken ? <span className="sr-only">{spoken}</span> : null}
           {actionLabel && onAction ? (
             <button type="button" className="snackbar__action" onClick={onAction}>
               {actionLabel}

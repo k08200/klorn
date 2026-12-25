@@ -876,6 +876,8 @@ export const ja: Messages = {
     "宛先か本文がない下書きのため、ここからは送信できません。却下するか、アシスタントにもう一度依頼してください。",
   "assistant.approvals.sendingIn": "{seconds}秒後に送信",
   "assistant.approvals.runningIn": "{seconds}秒後に実行",
+  "assistant.approvals.sendingUnless": "取り消さなければ{seconds}秒後に送信されます。",
+  "assistant.approvals.runningUnless": "取り消さなければ{seconds}秒後に実行されます。",
   "assistant.approvals.cancelPending": "取り消す",
   "assistant.approvals.working": "処理中…",
   "assistant.approvals.sent": "送信しました。記録はアクティビティにあります。",
@@ -886,6 +888,15 @@ export const ja: Messages = {
   "assistant.chatSend.sending": "送信しています。",
   "assistant.chatSend.rejected": "却下しました。送信していません。",
   "assistant.chatSend.failed": "メールを送信できませんでした。",
+  "assistant.chatSend.leaving": "画面を離れるとすぐに送信されます。",
+  "assistant.chatSend.unknown":
+    "このメールが送信されたか分かりません。もう一度送る前に送信済みフォルダを確認してください。",
+  "assistant.chatSend.changed":
+    "別の端末で下書きが変更されたため、送信していません。もう一度読んでから送信してください。",
+  "assistant.chatSend.editedSent": "自分で編集して送信したメールです。",
+  "assistant.chatSend.expired": "この下書きは期限切れです。送信していません。",
+  "assistant.chatSend.replaced": "新しい下書きに置き換えられました。この下書きは送信していません。",
+  "assistant.chatSend.cancelled": "取り消しました。送信していません。",
   "assistant.approvals.unknown":
     "応答がなかったため、処理されたか分かりません。もう一度試す前にアクティビティで確認してください。",
   "assistant.reject.title": "却下しますか？",

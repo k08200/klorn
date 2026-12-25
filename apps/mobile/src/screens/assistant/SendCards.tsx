@@ -22,7 +22,7 @@ import {
   useDeferredApprovals,
 } from "./Approvals";
 import type { ApprovalModel } from "./model";
-import { type SendCard, type SendPhase, sendCards } from "./send-card-model";
+import { type SendCard, type SendPhase, sendCards, senderAddress } from "./send-card-model";
 // The card's surface (see EventDraftCard.tsx on cold starts).
 import "../../ui/sheet.css";
 import "../calendar/calendar.css";
@@ -35,12 +35,19 @@ const POLL_FOR_MS = 60_000;
 const PHASE_KEYS: Record<Exclude<SendPhase, "pending">, MessageKey> = {
   sending: "assistant.chatSend.sending",
   sent: "assistant.approvals.sent",
-  rejected: "assistant.chatSend.rejected",
   failed: "assistant.chatSend.failed",
+  unknown: "assistant.chatSend.unknown",
+  rejected: "assistant.chatSend.rejected",
+  editedSent: "assistant.chatSend.editedSent",
+  expired: "assistant.chatSend.expired",
+  replaced: "assistant.chatSend.replaced",
+  cancelled: "assistant.chatSend.cancelled",
+  closed: "assistant.approvals.gone",
 };
 
 function Card({
   card,
+  from,
   held,
   waiting,
   busy,
@@ -49,10 +56,12 @@ function Card({
   onReject,
 }: {
   card: SendCard;
+  /** The address a reply leaves from, when it is known. */
+  from: string | null;
   /** Confirmed, and still inside the ten seconds or on its way. */
   held: boolean;
   /** The ten seconds are running here: what is left, and the way back. */
-  waiting: { line: string; cancel: () => void } | null;
+  waiting: { seconds: number; cancel: () => void } | null;
   busy: boolean;
   onSend: () => void;
   onEdit: () => void;
@@ -70,20 +79,33 @@ function Card({
             {t("assistant.fact.to")}: {mail.to}
           </p>
         ) : null}
+        {from ? (
+          <p>
+            {t("mail.compose.from")}: {from}
+          </p>
+        ) : null}
         <p className="send-card__body selectable">{model.preview}</p>
       </div>
       {waiting ? (
         <div className="send-card__waiting">
-          {/* Not a live region: it would read out every second. */}
-          <p className="event-draft__fine">{waiting.line}</p>
+          {/* The thread is a live region: the countdown is seen, and said once. */}
+          <p className="event-draft__fine">
+            <span aria-hidden="true">
+              {t("assistant.approvals.sendingIn", { seconds: waiting.seconds })}
+            </span>
+            <span className="sr-only">
+              {t("assistant.approvals.sendingUnless", { seconds: SEND_UNDO_MS / 1000 })}
+            </span>
+          </p>
           <button type="button" className="button button--quiet" onClick={waiting.cancel}>
             {t("assistant.approvals.cancelPending")}
           </button>
+          <p className="event-draft__fine send-card__leaving">{t("assistant.chatSend.leaving")}</p>
         </div>
       ) : phase !== "pending" || held ? (
         <p
           className={
-            phase === "failed"
+            phase === "failed" || phase === "unknown"
               ? "form-error"
               : phase === "sent"
                 ? "mail-card__done"
@@ -119,13 +141,15 @@ function Card({
 export function SendCards({
   conversationId,
   ids,
+  onDecide,
   onNavigate,
 }: {
   conversationId: string;
   ids: readonly string[];
+  /** The user is about to send from here: the thread must not move to another conversation by itself. */
+  onDecide?: () => void;
   onNavigate?: () => void;
 }) {
-  const { t } = useI18n();
   const { navigate } = useRouter();
   const queryClient = useQueryClient();
   const query = useQuery({
@@ -134,20 +158,31 @@ export function SendCards({
       getServices()
         .ep.assistant.conversationActions(conversationId, { signal })
         .then((r) => (Array.isArray(r.actions) ? r.actions : [])),
+    // It may have been decided on another device since: never offer Send from memory.
+    staleTime: 0,
   });
-  const cards = sendCards(ids, query.data ?? []);
   const held = useHeldApprovals();
-  const primary = (useInboxes().data?.inboxes ?? []).find((i) => i.kind === "primary") ?? null;
+  const inboxes = useInboxes().data?.inboxes ?? [];
   const decisions = useDecisions();
   const [rejecting, setRejecting] = useState<ApprovalModel | null>(null);
   const [confirming, setConfirming] = useState<ApprovalModel | null>(null);
+  // Approvals whose answer was lost, by when. Until the server has been read
+  // again, the old "pending" row must not offer Send a second time.
+  const [lost, setLost] = useState<ReadonlyMap<string, number>>(new Map());
   // Held until the card has been read again, so its buttons do not flash back.
   const deferred = useDeferredApprovals((model) =>
     decisions
       .approve(model)
+      .then((end) => {
+        if (end === "unknown") setLost((prev) => new Map(prev).set(model.id, Date.now()));
+      })
       .then(() => queryClient.refetchQueries({ queryKey: hk.chatActions(conversationId) })),
   );
 
+  const cards = sendCards(ids, query.data ?? []).map((card): SendCard => {
+    const unread = (lost.get(card.model.id) ?? 0) > query.dataUpdatedAt;
+    return card.phase === "pending" && unread ? { ...card, phase: "unknown" } : card;
+  });
   const sending = cards.some((c) => c.phase === "sending");
   const { refetch } = query;
   useEffect(() => {
@@ -163,34 +198,32 @@ export function SendCards({
   if (query.isError && !query.data) {
     return <ProblemState kind="error" onRetry={() => void refetch()} compact />;
   }
-  const current = deferred.current;
   return (
     <>
-      {cards.map((card) => (
-        <Card
-          key={card.model.id}
-          card={card}
-          held={held.has(card.model.id)}
-          waiting={
-            deferred.has(card.model.id)
-              ? {
-                  line:
-                    current?.id === card.model.id
-                      ? current.message(t)
-                      : t("assistant.chatSend.sending"),
-                  cancel: () => deferred.cancel(card.model.id),
-                }
-              : null
-          }
-          busy={decisions.busy === card.model.id}
-          onSend={() => setConfirming(card.model)}
-          onEdit={() => {
-            onNavigate?.();
-            navigate({ name: "assistant", section: "approvals", id: card.model.id });
-          }}
-          onReject={() => setRejecting(card.model)}
-        />
-      ))}
+      {cards.map((card) => {
+        const seconds = deferred.left(card.model.id);
+        return (
+          <Card
+            key={card.model.id}
+            card={card}
+            from={card.model.mail?.inReplyTo ? senderAddress(card.model, inboxes) : null}
+            held={held.has(card.model.id)}
+            waiting={
+              seconds === null ? null : { seconds, cancel: () => deferred.cancel(card.model.id) }
+            }
+            busy={decisions.busy === card.model.id}
+            onSend={() => {
+              onDecide?.();
+              setConfirming(card.model);
+            }}
+            onEdit={() => {
+              onNavigate?.();
+              navigate({ name: "assistant", section: "approvals", id: card.model.id });
+            }}
+            onReject={() => setRejecting(card.model)}
+          />
+        );
+      })}
       <RejectSheet
         model={rejecting}
         onClose={() => setRejecting(null)}
@@ -202,7 +235,7 @@ export function SendCards({
       />
       <ConfirmApprovalSheet
         model={confirming}
-        from={primary}
+        inboxes={inboxes}
         onClose={() => setConfirming(null)}
         onSend={(model) => {
           setConfirming(null);

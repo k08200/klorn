@@ -883,6 +883,8 @@ export const es: Messages = {
     "A este borrador le falta el destinatario o el texto, así que no se puede enviar desde aquí. Recházalo o pídeselo de nuevo al asistente.",
   "assistant.approvals.sendingIn": "Se envía en {seconds} s",
   "assistant.approvals.runningIn": "Se ejecuta en {seconds} s",
+  "assistant.approvals.sendingUnless": "Se enviará en {seconds} segundos si no lo cancelas.",
+  "assistant.approvals.runningUnless": "Se ejecutará en {seconds} segundos si no lo cancelas.",
   "assistant.approvals.cancelPending": "Cancelar",
   "assistant.approvals.working": "Procesando…",
   "assistant.approvals.sent": "Enviado. El registro está en Actividad.",
@@ -893,6 +895,16 @@ export const es: Messages = {
   "assistant.chatSend.sending": "Se está enviando.",
   "assistant.chatSend.rejected": "Rechazado. No se ha enviado nada.",
   "assistant.chatSend.failed": "No se ha podido enviar el correo.",
+  "assistant.chatSend.leaving": "Si sales de aquí, se envía al momento.",
+  "assistant.chatSend.unknown":
+    "No sabemos si este correo se ha enviado. Mira en Enviados antes de volver a enviarlo.",
+  "assistant.chatSend.changed":
+    "El borrador se cambió en otro dispositivo, así que no se ha enviado nada. Léelo de nuevo antes de enviarlo.",
+  "assistant.chatSend.editedSent": "Editaste este borrador y lo enviaste tú.",
+  "assistant.chatSend.expired": "Este borrador ha caducado. No se ha enviado nada.",
+  "assistant.chatSend.replaced":
+    "Un borrador más reciente ha sustituido a este. Este no se ha enviado.",
+  "assistant.chatSend.cancelled": "Cancelado. No se ha enviado nada.",
   "assistant.approvals.unknown":
     "No ha llegado respuesta, así que no se sabe si se ha hecho. Míralo en Actividad antes de volver a intentarlo.",
   "assistant.reject.title": "¿Rechazar esto?",

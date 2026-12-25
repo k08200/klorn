@@ -164,6 +164,12 @@ export interface PendingActionWire {
   reasoning: string | null;
   result: string | null;
   createdAt: string;
+  /** How it ended (agentcore/approval-outcome.ts). These three are absent on an older server. */
+  outcome?: string;
+  /** The version of a prepared mail; sent back with the approval. */
+  draftVersion?: string | null;
+  /** The account a mail leaves from: "primary", a linked inbox id, or null when unknown. */
+  fromInbox?: string | null;
 }
 
 export interface PendingActionsResponse {

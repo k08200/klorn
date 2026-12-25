@@ -13,9 +13,9 @@
  * "수정" takes the draft into the mail composer; that send is a manual one
  * (its own confirm + receipt) and the proposal closes as "edited and sent".
  */
+import type { InboxOption } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { isApiError } from "../../api/client";
 import { holdApproval, releaseApproval } from "../../api/held-approvals";
 import { qk, useInboxes, usePendingApprovals } from "../../api/queries";
 import { hk } from "../../api/queries-hub";
@@ -41,12 +41,15 @@ import {
 } from "../mail/compose";
 import { sendableAccounts } from "../mail/model";
 import { type ApprovalModel, approvalModel } from "./model";
-import { sendPhase } from "./send-card-model";
+import { approveProblem, senderAddress, sendPhase } from "./send-card-model";
 
 /** A confirmed mail send waits this long, cancellable, before it goes out. */
 export const SEND_UNDO_MS = 10_000;
 /** Any other approval waits this long, cancellable. */
 export const ACT_UNDO_MS = 5_000;
+
+/** How an approval ended. `unknown`: it may have gone through; `changed`: another text is stored now. */
+export type ApproveEnd = "done" | "failed" | "unknown" | "changed";
 
 export function useDecisions() {
   const { t } = useI18n();
@@ -66,18 +69,20 @@ export function useDecisions() {
     busy,
     // No busy guard here: approvals arrive one at a time from the undo window,
     // which already dedupes, and two windows can close together.
-    approve: async (model: ApprovalModel): Promise<boolean> => {
+    approve: async (model: ApprovalModel): Promise<ApproveEnd> => {
       setBusy(model.id);
       try {
-        const answer = await getServices().ep.assistant.approve(model.id);
+        const answer = await getServices().ep.assistant.approve(model.id, model.draftVersion);
         drop(model.id);
         // Approved is not yet sent: the server may hold or retry the mail, or
         // the mail provider may have refused it.
-        const phase = model.sendsMail ? sendPhase("EXECUTED", answer.result) : null;
+        const phase = model.sendsMail
+          ? sendPhase({ status: "EXECUTED", result: answer.result })
+          : null;
         if (phase === "failed") {
           notify(t("assistant.chatSend.failed"), "error");
           void refresh();
-          return false;
+          return "failed";
         }
         hapticSuccess();
         notify(
@@ -90,13 +95,23 @@ export function useDecisions() {
           ),
         );
         void refresh();
-        return true;
+        return "done";
       } catch (err) {
-        // No answer: it may have gone through, so never say that it did not.
-        const lost = isApiError(err) && err.isOffline;
-        notify(t(lost ? "assistant.approvals.unknown" : "assistant.approvals.failed"), "error");
+        const end = approveProblem(err);
+        notify(
+          t(
+            end === "changed"
+              ? "assistant.chatSend.changed"
+              : end === "failed"
+                ? "assistant.approvals.failed"
+                : model.sendsMail
+                  ? "assistant.chatSend.unknown"
+                  : "assistant.approvals.unknown",
+          ),
+          "error",
+        );
         void refresh();
-        return false;
+        return end;
       } finally {
         setBusy(null);
       }
@@ -330,7 +345,7 @@ export function ApprovalsView({
   const primary = inboxes.find((i) => i.kind === "primary") ?? null;
   const senders = sendableAccounts(inboxes);
   const deferred = useDeferredApprovals((model) =>
-    decisions.approve(model).then((ok) => ok && after(model)),
+    decisions.approve(model).then((end) => end === "done" && after(model)),
   );
   const models = (query.data ?? []).map(approvalModel).filter((m) => !deferred.has(m.id));
   const selected = id ? models.find((m) => m.id === id) : undefined;
@@ -443,7 +458,7 @@ export function ApprovalsView({
       />
       <ConfirmApprovalSheet
         model={confirming}
-        from={primary}
+        inboxes={inboxes}
         onClose={() => setConfirming(null)}
         onEdit={startEdit}
         onSend={(model) => {
@@ -503,6 +518,7 @@ export function ApprovalsView({
       <Snackbar
         fixed
         message={deferred.current ? deferred.current.message(t) : null}
+        spoken={deferred.current?.spoken(t)}
         icon="info"
         actionLabel={deferred.current ? t("assistant.approvals.cancelPending") : undefined}
         onAction={deferred.current ? () => deferred.cancel(deferred.current?.id ?? "") : undefined}
@@ -521,6 +537,8 @@ interface Deferred {
   until: number;
   timer: ReturnType<typeof setTimeout>;
 }
+
+const secondsLeft = (entry: Deferred) => Math.max(1, Math.ceil((entry.until - Date.now()) / 1000));
 
 /**
  * Approvals that wait before they go out. The card leaves at once; `cancel`
@@ -602,8 +620,12 @@ export function useDeferredApprovals(commit: (model: ApprovalModel) => Promise<u
   const current = newest
     ? {
         id: newest.model.id,
+        spoken: (t: (key: MessageKey, params?: Params) => string) =>
+          newest.model.sendsMail
+            ? t("assistant.approvals.sendingUnless", { seconds: SEND_UNDO_MS / 1000 })
+            : t("assistant.approvals.runningUnless", { seconds: ACT_UNDO_MS / 1000 }),
         message: (t: (key: MessageKey, params?: Params) => string) => {
-          const seconds = Math.max(1, Math.ceil((newest.until - Date.now()) / 1000));
+          const seconds = secondsLeft(newest);
           return t(
             newest.model.sendsMail
               ? "assistant.approvals.sendingIn"
@@ -616,6 +638,11 @@ export function useDeferredApprovals(commit: (model: ApprovalModel) => Promise<u
 
   return {
     has: (id: string) => waiting.current.has(id),
+    /** Seconds until this one goes out, or null when it is not waiting. */
+    left: (id: string) => {
+      const entry = waiting.current.get(id);
+      return entry ? secondsLeft(entry) : null;
+    },
     schedule,
     cancel,
     commitNow,
@@ -627,13 +654,13 @@ export function useDeferredApprovals(commit: (model: ApprovalModel) => Promise<u
 
 export function ConfirmApprovalSheet({
   model,
-  from,
+  inboxes,
   onClose,
   onEdit,
   onSend,
 }: {
   model: ApprovalModel | null;
-  from: { email: string | null } | null;
+  inboxes: readonly InboxOption[];
   onClose: () => void;
   /** Absent in the chat, whose card links to Approvals for that. */
   onEdit?: (model: ApprovalModel) => void;
@@ -672,7 +699,7 @@ export function ConfirmApprovalSheet({
         </>
       }
     >
-      {mail ? (
+      {model && mail ? (
         <div className="confirm-approval">
           <dl className="draft-facts">
             <div>
@@ -686,9 +713,12 @@ export function ConfirmApprovalSheet({
             <div>
               <dt>{t("mail.compose.from")}</dt>
               <dd>
-                {mail.inReplyTo
-                  ? t("assistant.approvals.fromReplyAccount")
-                  : (from?.email ?? t("mail.account.primary"))}
+                {senderAddress(model, inboxes) ??
+                  t(
+                    mail.inReplyTo
+                      ? "assistant.approvals.fromReplyAccount"
+                      : "mail.account.primary",
+                  )}
               </dd>
             </div>
           </dl>
