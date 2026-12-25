@@ -49,6 +49,8 @@ import type { GmailRawEmail } from "../../mail/gmail-fetch.js";
 import { isDataWipeFenceError } from "../../privacy/data-wipe-fence.js";
 import type { ProviderCredentials } from "../../providers/index.js";
 import { captureError } from "../../sentry.js";
+import { withBesideMark } from "./beside.js";
+import { besideOpenTo } from "./beside-flag.js";
 import { isV3FactsAllMailEnabled } from "./facts-all-mail-flag.js";
 import { extractFacts } from "./facts-extractor.js";
 import { isJudgeV3PolicyEnabled } from "./flags.js";
@@ -610,11 +612,13 @@ export const prismaFactsAllMailDeps: FactsAllMailDeps = {
     const { input, userAddresses } = await buildFactsMailInput(userId, mail, prismaShadowDeps);
     // noWait: claim a free background pacer slot now or throw PacerBusyError;
     // never queue behind (or in front of) the judge. Never `reserved`.
+    const startedAt = performance.now();
     const extraction = await extractFacts(input, {
       userId,
       noWait: true,
       ...(credentials ? { credentials } : {}),
     });
+    const ms = performance.now() - startedAt;
     const relationship = await prismaShadowDeps.relationship(
       userId,
       mail.from,
@@ -622,14 +626,17 @@ export const prismaFactsAllMailDeps: FactsAllMailDeps = {
       mail.senderAuthenticated,
       mail.emailId,
     );
+    const now = new Date();
     await prismaShadowDeps.save({
       userId,
       source: "EMAIL",
       sourceId: mail.emailId,
-      extraction,
+      extraction: besideOpenTo(userId)
+        ? await withBesideMark({ userId, mail, v2Tier, extraction, relationship, ms, now })
+        : extraction,
       relationship,
       v2Tier,
-      extractedAt: new Date(),
+      extractedAt: now,
     });
   },
   async recentUnextracted(userId, since, createdBefore, limit) {

@@ -354,6 +354,7 @@ try {
     "CALENDAR_V2",
     "SCHEDULING_PANEL",
     "DUE_DIGEST",
+    "LANE_BESIDE_V2",
   ]);
 
   // The data-wipe fence's snapshot of recent wipes (every 30 s), which the
