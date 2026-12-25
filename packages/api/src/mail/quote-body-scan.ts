@@ -3,7 +3,7 @@ import { escapeLikePattern } from "../db-like.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { TimeoutError, withTimeout } from "../with-timeout.js";
 import { QUOTE_BODY_SEARCH_TERMS } from "./customer-reply-deadline.js";
-import { wideQuoteBodyMatch } from "./quote-request-wide.js";
+import { wideQuoteBodyMatch } from "./quote-request-shortlist.js";
 
 /**
  * Which of a user's mails name a quote in their BODY, remembered per process.
@@ -93,7 +93,7 @@ async function scan(
  * and must hold only conditions that never turn from false to true without a
  * write to the row. Calls for one user run one after another; a failed scan
  * rejects and leaves nothing behind, so the next call reads everything again.
- * `wide` scans with the wider terms of quote-request-wide.ts and is remembered
+ * `wide` scans with the wider terms of quote-request-shortlist.ts and is remembered
  * apart, so a user moving in or out of that flag never reads the other's ids.
  */
 export async function quoteBodyMailIds(

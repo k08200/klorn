@@ -3,17 +3,17 @@
  * stages a mail passes before Today lists it under "Customers to reply":
  * the database shortlist and the text reader).
  *
- * `dev.json` is the set the wider rules were written against. `blind1.json`
- * and `blind2.json` were each written by a separate pass that never saw the
- * rules, the search terms or the reported misses; each was scored once, then
- * opened and the rules corrected against it, so they are development sets
- * now. `heldout.json` was written the same way after that, scored once and
- * never opened: do not read it to change the rules, or it stops measuring
- * anything. `mixed.json` is a made-up mailbox in realistic proportion
- * (receipts, suppliers, pitches, staff, personal mail, a few requests),
- * written blind as well; it measures how many mails the shortlist lets
- * through. `reported.json` holds the example
- * sentences the problem was reported with. Every mail is synthetic.
+ * `dev.json`, `blind1.json` and `blind2.json` are the sets the wider search
+ * terms were chosen on (the last two were written blind, scored once, then
+ * opened). `heldout.json` was written blind after that, scored once and never
+ * opened: do not read it to change anything, or it stops measuring.
+ * `mixed.json` is a made-up mailbox in realistic proportion (receipts,
+ * suppliers, pitches, staff, personal mail, a few requests), written blind as
+ * well; it measures how many mails the shortlist lets through.
+ * `reported.json` holds the example sentences the problem was reported with.
+ * `second/` holds the blind sets of another session's attempt at the same
+ * problem (PR #2167 at 88ea14e), copied unread as a second opinion: nothing
+ * here was written or tuned against them. Every mail is synthetic.
  *
  * Print the tables: pnpm --filter @klorn/api bench:quote-request
  */
@@ -23,7 +23,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type RequestCaseLanguage = "en" | "ko";
-export type RequestCaseSet = "dev" | "blind1" | "blind2" | "heldout" | "mixed" | "reported";
 export const REQUEST_CASE_SETS = [
   "dev",
   "blind1",
@@ -31,7 +30,21 @@ export const REQUEST_CASE_SETS = [
   "heldout",
   "mixed",
   "reported",
+  "second/heldout",
+  "second/blind2",
+  "second/blind3",
+  "second/inbox",
 ] as const;
+export type RequestCaseSet = (typeof REQUEST_CASE_SETS)[number];
+/** Sets nothing in this tree was written or tuned against. */
+export const UNSEEN_CASE_SETS = [
+  "heldout",
+  "mixed",
+  "second/heldout",
+  "second/blind2",
+  "second/blind3",
+  "second/inbox",
+] as const satisfies readonly RequestCaseSet[];
 
 export interface RequestCase {
   id: string;
@@ -44,10 +57,13 @@ export interface RequestCase {
   body: string;
 }
 
+const UNKNOWN_SENDER = "Customer <customer@example.com>";
 const here = dirname(fileURLToPath(import.meta.url));
 
 export function loadRequestCases(set: RequestCaseSet): RequestCase[] {
-  return JSON.parse(readFileSync(join(here, `${set}.json`), "utf-8")) as RequestCase[];
+  const cases = JSON.parse(readFileSync(join(here, `${set}.json`), "utf-8")) as RequestCase[];
+  // The second-opinion sets name no sender: an unknown customer, as in ours.
+  return cases.map((item) => ({ ...item, from: item.from ?? UNKNOWN_SENDER }));
 }
 
 /** Gmail's preview text: the start of the body, whitespace collapsed. */

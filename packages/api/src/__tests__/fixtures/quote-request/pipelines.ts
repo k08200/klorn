@@ -1,8 +1,9 @@
 /**
  * The two stages a mail passes before Today lists it, as main ran them at
  * 567a464 (the frozen copy) and as this tree runs them for one user (whose
- * flags are read per call). Senders are unlabelled, as a new customer is: the
- * reader runs in quote-only mode.
+ * flag is read per call). Senders are unlabelled, as a new customer is: the
+ * reader runs in quote-only mode. The model's answers, where a caller has
+ * them, are passed in: nothing here calls a model.
  */
 
 import { escapeLikePattern } from "../../../db-like.js";
@@ -11,12 +12,8 @@ import {
   QUOTE_BODY_SEARCH_TERMS,
   QUOTE_SHORT_SEARCH_TERMS,
 } from "../../../mail/customer-reply-deadline.js";
-import {
-  quoteRequestWideOpenTo,
-  readCustomerRequest,
-  wideQuoteBodyMatch,
-  wideQuoteMatches,
-} from "../../../mail/quote-request-wide.js";
+import { quoteRequestModelReadOpenTo } from "../../../mail/quote-request-model-read.js";
+import { wideQuoteBodyMatch, wideQuoteMatches } from "../../../mail/quote-request-shortlist.js";
 import { mailText, type RequestCase, type RequestPipeline, whereMatches } from "./harness.js";
 import * as main from "./main-567a464.js";
 
@@ -52,19 +49,27 @@ export const mainPipeline: RequestPipeline = {
 };
 
 export function currentFilter(userId: string) {
-  return quoteRequestWideOpenTo(userId)
+  return quoteRequestModelReadOpenTo(userId)
     ? { OR: [wideQuoteBodyMatch, ...wideQuoteMatches] }
     : termFilters(QUOTE_BODY_SEARCH_TERMS, QUOTE_SHORT_SEARCH_TERMS);
 }
 
-export function currentRead(item: RequestCase, userId: string) {
-  if (isAutomatedSender(item.from)) return null;
-  return readCustomerRequest(mailText(item), BENCH_RECEIVED_AT, BENCH_TIME_ZONE, true, userId);
-}
-
-export function currentPipeline(userId: string): RequestPipeline {
+/**
+ * This tree for one user. `modelSaysRequest` stands for the model's answers
+ * (by mail id); without it the reader is main's alone, which is what Today
+ * shows until an answer is in.
+ */
+export function currentPipeline(
+  userId: string,
+  modelSaysRequest?: (item: RequestCase) => boolean,
+): RequestPipeline {
+  const filter = () => currentFilter(userId);
   return {
-    shortlisted: (item) => whereMatches(currentFilter(userId), mailText(item)),
-    read: (item) => currentRead(item, userId) !== null,
+    shortlisted: (item) => whereMatches(filter(), mailText(item)),
+    read: (item) =>
+      mainPipeline.read(item) ||
+      (quoteRequestModelReadOpenTo(userId) &&
+        !isAutomatedSender(item.from) &&
+        modelSaysRequest?.(item) === true),
   };
 }

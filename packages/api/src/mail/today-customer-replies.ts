@@ -18,12 +18,8 @@ import { resolveMailClient } from "./gmail.js";
 import { deliversQuote, readQuoteMessage } from "./gmail-quote-delivery.js";
 import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
-import { readCustomerRequestFor } from "./quote-request-model-read.js";
-import {
-  quoteRequestWideOpenTo,
-  wideQuoteBodyMatch,
-  wideQuoteMatches,
-} from "./quote-request-wide.js";
+import { quoteRequestModelReadOpenTo, readCustomerRequestFor } from "./quote-request-model-read.js";
+import { wideQuoteBodyMatch, wideQuoteMatches } from "./quote-request-shortlist.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
 
@@ -224,8 +220,8 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
       },
     }));
   const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);
-  // QUOTE_REQUEST_WIDE_ENABLED: the wider shortlist (quote-request-wide.ts).
-  const wide = quoteRequestWideOpenTo(userId);
+  // QUOTE_REQUEST_MODEL_READ_ENABLED: the wider shortlist the model reads from.
+  const wide = quoteRequestModelReadOpenTo(userId);
   const quoteIds = await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL, wide);
   const bodyMatch = wide ? wideQuoteBodyMatch : quoteBodyMatch;
   const quoteBody = quoteIds ? { id: { in: quoteIds } } : bodyMatch;
@@ -310,8 +306,8 @@ function readRequest(
   const identity = replySender(row, byLabel);
   if (!identity) return null;
   if (!row.threadId && identity.quoteOnly && MASS_MAIL_TEXT.test(row.body ?? "")) return null;
-  // Without a user, or with both flags closed to them, this is
-  // classifyCustomerRequest alone.
+  // Without a user, or with QUOTE_REQUEST_MODEL_READ_ENABLED closed to them,
+  // this is classifyCustomerRequest alone.
   const request = readCustomerRequestFor(row, row.receivedAt, timeZone, identity.quoteOnly, userId);
   if (!request) return null;
   if (request.kind === "undated" && row.labels.includes("CATEGORY_PROMOTIONS")) return null;

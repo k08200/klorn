@@ -5,18 +5,15 @@ import {
   QUOTE_REQUEST_MODEL_READ_FLAG,
   resetQuoteRequestModelReads,
 } from "../mail/quote-request-model-read.js";
-import {
-  QUOTE_REQUEST_WIDE_FLAG,
-  wideQuoteBodyMatch,
-  wideQuoteMatches,
-} from "../mail/quote-request-wide.js";
+import { wideQuoteBodyMatch, wideQuoteMatches } from "../mail/quote-request-shortlist.js";
 import { listSenderLabels } from "../mail/sender-labels.js";
 import * as main from "./fixtures/quote-request/main-567a464.js";
 
 /**
- * Today's "Customers to reply" with the quote-request flags: unset, the page
- * and body-scan queries carry main's terms (567a464) and nothing else is
- * listed; open to a user, the wider terms and readers apply to that user only.
+ * Today's "Customers to reply" with QUOTE_REQUEST_MODEL_READ_ENABLED: unset,
+ * the page and body-scan queries carry main's terms (567a464) and nothing
+ * else is listed; open to a user, the wider terms and the model read apply to
+ * that user only.
  */
 
 const mocks = vi.hoisted(() => ({
@@ -131,9 +128,22 @@ afterEach(() => {
   resetQuoteRequestModelReads();
 });
 
-describe("Customers to reply with the quote-request flags unset", () => {
-  it("queries with main's terms and lists what main lists", async () => {
+const FLAG = QUOTE_REQUEST_MODEL_READ_FLAG;
+/** A model that says yes to the fence mail and no to everything else. */
+const fenceOnly = () =>
+  vi.fn(async (params: { messages: Array<{ content: unknown }> }) => {
+    const asks = String(params.messages[1]?.content).includes("sensible");
+    return { choices: [{ message: { content: JSON.stringify({ request: asks, sentence: "" }) } }] };
+  });
+
+describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED unset", () => {
+  it("queries with main's terms, lists what main lists and never asks the model", async () => {
+    const complete = fenceOnly();
+    resetQuoteRequestModelReads(complete as never);
     expect(await listed("user")).toEqual(["main"]);
+    await settle();
+    expect(await listed("user")).toEqual(["main"]);
+    expect(complete).not.toHaveBeenCalled();
     expect(scanMatch()).toEqual(MAIN_BODY_MATCH);
     expect(pageShortlist()).toEqual([{ id: { in: ["scanned"] } }, ...MAIN_SHORT_MATCHES]);
   });
@@ -145,56 +155,50 @@ describe("Customers to reply with the quote-request flags unset", () => {
   });
 });
 
-describe("Customers to reply with QUOTE_REQUEST_WIDE_ENABLED", () => {
-  it("queries with the wider terms and lists what the wider rules read", async () => {
-    vi.stubEnv(QUOTE_REQUEST_WIDE_FLAG, "true");
-    expect(await listed("user")).toEqual(expect.arrayContaining(["main", "wide"]));
-    expect(await listed("user")).not.toContain("model");
+describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
+  it("queries with the wider terms, never waits for the model, and lists its yes from the next load", async () => {
+    vi.stubEnv(FLAG, "true");
+    const complete = fenceOnly();
+    resetQuoteRequestModelReads(complete as never);
+    expect(await listed("user")).toEqual(["main"]);
     expect(scanMatch()).toEqual(wideQuoteBodyMatch);
     expect(pageShortlist()).toEqual([{ id: { in: ["scanned"] } }, ...wideQuoteMatches]);
+    await settle();
+    const after = await listed("user");
+    expect(after).toEqual(expect.arrayContaining(["main", "model"]));
+    expect(after).not.toContain("wide");
+    // Only the two mails main does not read were sent, once each.
+    await listed("user");
+    expect(complete).toHaveBeenCalledTimes(2);
   });
 
   it("in cohort mode leaves every other user on main's query and reader", async () => {
-    vi.stubEnv(QUOTE_REQUEST_WIDE_FLAG, "cohort");
+    vi.stubEnv(FLAG, "cohort");
     vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "pilot");
-    expect(await listed("pilot")).toEqual(expect.arrayContaining(["main", "wide"]));
+    const complete = fenceOnly();
+    resetQuoteRequestModelReads(complete as never);
+    await listed("pilot");
     expect(scanMatch()).toEqual(wideQuoteBodyMatch);
+    await settle();
+    expect(await listed("pilot")).toEqual(expect.arrayContaining(["main", "model"]));
+    const calls = complete.mock.calls.length;
     expect(await listed("user")).toEqual(["main"]);
+    await settle();
+    expect(await listed("user")).toEqual(["main"]);
+    expect(complete).toHaveBeenCalledTimes(calls);
     expect(scanMatch()).toEqual(MAIN_BODY_MATCH);
     expect(pageShortlist()).toEqual([{ id: { in: ["scanned"] } }, ...MAIN_SHORT_MATCHES]);
   });
 
   it("keeps the two scans apart when a user moves out of the flag", async () => {
-    vi.stubEnv(QUOTE_REQUEST_WIDE_FLAG, "true");
+    vi.stubEnv(FLAG, "true");
     mocks.scanBodies.mockResolvedValue([{ id: "wide-id" }]);
     await listed("user");
-    vi.stubEnv(QUOTE_REQUEST_WIDE_FLAG, "");
+    vi.stubEnv(FLAG, "");
     mocks.scanBodies.mockResolvedValue([{ id: "main-id" }]);
     await listed("user");
     expect(pageShortlist()[0]).toEqual({ id: { in: ["main-id"] } });
     // A first scan of its own: not narrowed to rows written since the wide one.
     expect(mocks.scanBodies.mock.calls.at(-1)?.[0].where.updatedAt).toBeUndefined();
-  });
-});
-
-describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
-  it("lists what the model reads from the load after its answer, and never waits for it", async () => {
-    vi.stubEnv(QUOTE_REQUEST_WIDE_FLAG, "true");
-    vi.stubEnv(QUOTE_REQUEST_MODEL_READ_FLAG, "true");
-    const complete = vi.fn(async (params: { messages: Array<{ content: unknown }> }) => {
-      const asks = String(params.messages[1]?.content).includes("sensible");
-      return {
-        choices: [{ message: { content: JSON.stringify({ request: asks, sentence: "" }) } }],
-      };
-    });
-    resetQuoteRequestModelReads(complete as never);
-    expect(await listed("user")).toEqual(expect.arrayContaining(["main", "wide"]));
-    await settle();
-    // The model said yes to the fence mail and no to the aprons; main's stays.
-    const after = await listed("user");
-    expect(after).toEqual(expect.arrayContaining(["main", "model"]));
-    expect(after).not.toContain("wide");
-    // Only the two mails main does not read were sent.
-    expect(complete).toHaveBeenCalledTimes(2);
   });
 });

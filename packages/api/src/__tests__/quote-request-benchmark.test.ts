@@ -5,6 +5,7 @@ import {
   QUOTE_SHORT_SEARCH_TERMS,
 } from "../mail/customer-reply-deadline.js";
 import {
+  MAX_READS_IN_FLIGHT,
   MAX_READS_PER_DAY,
   MODEL_READ_MAX_CHARS,
   modelReadAnswer,
@@ -15,18 +16,16 @@ import {
   resetQuoteRequestModelReads,
 } from "../mail/quote-request-model-read.js";
 import {
-  QUOTE_REQUEST_WIDE_FLAG,
-  readCustomerRequest,
   WIDE_BODY_SEARCH_TERMS,
   WIDE_SHORT_SEARCH_TERMS,
-  wideQuoteRequest,
-} from "../mail/quote-request-wide.js";
+} from "../mail/quote-request-shortlist.js";
 import {
   loadRequestCases,
   mailText,
   REQUEST_CASE_SETS,
   type RequestCase,
   scoreRequestCases,
+  UNSEEN_CASE_SETS,
 } from "./fixtures/quote-request/harness.js";
 import * as main from "./fixtures/quote-request/main-567a464.js";
 import {
@@ -44,9 +43,12 @@ vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: vi.fn(async
  * The quote-request benchmark. An inbound mail is listed on Today's
  * "Customers to reply" only when the shortlist names it and the reader reads
  * it as a request. Listing a mail that asks for no price is the error to
- * avoid, so its bar is the measured count; recall is a floor.
+ * avoid. Offline, this file holds the flag-unset state to main, the wider
+ * shortlist to floors, and the model read's plumbing to its contract; what
+ * the model itself reads is measured with a key, not here.
  *
  *   pnpm --filter @klorn/api bench:quote-request
+ *   pnpm --filter @klorn/api bench:quote-request:model
  */
 
 const USER = "user-1";
@@ -98,6 +100,14 @@ describe("quote-request benchmark fixtures", () => {
     expect(new Set(ALL.map(({ id }) => id)).size).toBe(ALL.length);
   });
 
+  it("holds the second-opinion sets whole", () => {
+    expect(loadRequestCases("second/heldout")).toHaveLength(180);
+    expect(loadRequestCases("second/blind2")).toHaveLength(200);
+    expect(loadRequestCases("second/blind3")).toHaveLength(240);
+    expect(loadRequestCases("second/inbox")).toHaveLength(240);
+    expect(UNSEEN_CASE_SETS.flatMap((set) => loadRequestCases(set))).toHaveLength(1600);
+  });
+
   it("names no real address", () => {
     for (const item of ALL) {
       expect(item.from, item.id).toMatch(/@example\.com>?\s*$/);
@@ -109,7 +119,7 @@ describe("quote-request benchmark fixtures", () => {
   });
 });
 
-describe("with every flag unset, nothing differs from main at 567a464", () => {
+describe("with the flag unset, nothing differs from main at 567a464", () => {
   it("searches with main's terms", () => {
     expect(QUOTE_BODY_SEARCH_TERMS).toEqual(main.QUOTE_BODY_SEARCH_TERMS);
     expect(QUOTE_SHORT_SEARCH_TERMS).toEqual(main.QUOTE_SHORT_SEARCH_TERMS);
@@ -134,10 +144,6 @@ describe("with every flag unset, nothing differs from main at 567a464", () => {
           ),
           item.id,
         ).toEqual(expected);
-        expect(
-          readCustomerRequest(mailText(item), BENCH_RECEIVED_AT, BENCH_TIME_ZONE, quoteOnly, USER),
-          item.id,
-        ).toEqual(expected);
       }
     }
   });
@@ -158,7 +164,6 @@ describe("with every flag unset, nothing differs from main at 567a464", () => {
   });
 
   it.each(["false", "0", "off", ""])("treats %j as unset", (value) => {
-    open(QUOTE_REQUEST_WIDE_FLAG, value);
     open(QUOTE_REQUEST_MODEL_READ_FLAG, value);
     for (const item of loadRequestCases("reported")) {
       expect(read(item, USER), item.id).toEqual(mainRead(item));
@@ -169,38 +174,18 @@ describe("with every flag unset, nothing differs from main at 567a464", () => {
   });
 });
 
-describe("QUOTE_REQUEST_WIDE_ENABLED", () => {
-  it("in cohort mode opens to the listed users only", () => {
-    open(QUOTE_REQUEST_WIDE_FLAG, "cohort");
+describe("the wider shortlist of QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
+  it("in cohort mode is used for the listed users only", () => {
+    open(QUOTE_REQUEST_MODEL_READ_FLAG, "cohort");
     vi.stubEnv("ROLLOUT_COHORT_USER_IDS", USER);
-    const reported = loadRequestCases("reported");
-    expect(reported.filter((item) => read(item, USER) !== null)).toHaveLength(reported.length);
-    for (const item of reported) expect(read(item, OTHER), item.id).toEqual(mainRead(item));
     expect(currentFilter(OTHER)).toEqual(
       termFilters(main.QUOTE_BODY_SEARCH_TERMS, main.QUOTE_SHORT_SEARCH_TERMS),
     );
     expect(currentFilter(USER)).not.toEqual(currentFilter(OTHER));
-  });
-
-  it("never changes what main reads", () => {
-    open(QUOTE_REQUEST_WIDE_FLAG);
-    for (const item of ALL) {
-      for (const quoteOnly of [true, false]) {
-        const expected = mainRead(item, quoteOnly);
-        if (expected) expect(read(item, USER, quoteOnly), item.id).toEqual(expected);
-      }
-    }
-  });
-
-  it("only adds undated quote requests, in the mail's own words", () => {
-    open(QUOTE_REQUEST_WIDE_FLAG);
-    for (const item of ALL) {
-      if (mainRead(item)) continue;
-      const added = read(item, USER);
-      if (!added) continue;
-      expect(added.kind, item.id).toBe("undated");
-      const own = `${item.subject} ${item.body}`.replace(/\s+/g, " ");
-      expect(own, item.id).toContain(added.kind === "undated" ? added.reason : "");
+    for (const set of REQUEST_CASE_SETS) {
+      expect(scoreRequestCases(set, currentPipeline(OTHER))).toEqual(
+        scoreRequestCases(set, mainPipeline),
+      );
     }
   });
 
@@ -215,131 +200,63 @@ describe("QUOTE_REQUEST_WIDE_ENABLED", () => {
     }
   });
 
-  it("finds every sentence the problem was reported with", () => {
-    open(QUOTE_REQUEST_WIDE_FLAG);
+  it("names every sentence the problem was reported with", () => {
+    open(QUOTE_REQUEST_MODEL_READ_FLAG);
     const [reported] = scoreRequestCases("reported", currentPipeline(USER));
-    expect(reported?.listed).toBe(reported?.requests);
+    expect(reported?.requestsShortlisted).toBe(reported?.requests);
   });
 
-  // Floors under the measured numbers (in the PR), not the numbers themselves.
+  // Floors under the measured numbers (in the PR). The unseen sets were never
+  // used to choose a term; main names 23/70, 8/50 and about half of second/*.
   it.each([
     ["dev", "en", 0.95],
-    ["dev", "ko", 0.9],
-    ["blind1", "en", 0.9],
-    ["blind1", "ko", 0.9],
-    ["blind2", "en", 0.8],
-    ["blind2", "ko", 0.9],
-    ["heldout", "en", 0.65],
-    ["heldout", "ko", 0.8],
+    ["dev", "ko", 0.95],
+    ["heldout", "en", 0.9],
+    ["heldout", "ko", 0.9],
     ["mixed", "en", 0.95],
     ["mixed", "ko", 0.95],
-  ] as const)("lists the requests of %s (%s) at or above %f", (set, lang, floor) => {
-    open(QUOTE_REQUEST_WIDE_FLAG);
-    const { listed, requests } = score(set, lang);
-    expect(listed / requests).toBeGreaterThanOrEqual(floor);
-  });
-
-  // The sets the rules were written or corrected against list no non-request.
-  // heldout was scored once and never opened: its count is what was measured.
-  it.each([
-    ["dev", "en", 0],
-    ["dev", "ko", 0],
-    ["blind1", "en", 0],
-    ["blind1", "ko", 0],
-    ["blind2", "en", 0],
-    ["blind2", "ko", 0],
-    ["mixed", "en", 0],
-    ["mixed", "ko", 0],
-    ["heldout", "en", 1],
-    ["heldout", "ko", 3],
-  ] as const)("lists at most the measured non-requests of %s (%s): %i", (set, lang, most) => {
-    open(QUOTE_REQUEST_WIDE_FLAG);
-    expect(score(set, lang).falselyListed).toBeLessThanOrEqual(most);
+    ["second/heldout", "en", 0.9],
+    ["second/heldout", "ko", 0.9],
+    ["second/blind2", "en", 0.85],
+    ["second/blind2", "ko", 0.9],
+    ["second/blind3", "en", 0.9],
+    ["second/blind3", "ko", 0.9],
+  ] as const)("names the requests of %s (%s) at or above %f", (set, lang, floor) => {
+    open(QUOTE_REQUEST_MODEL_READ_FLAG);
+    const { requestsShortlisted, requests } = score(set, lang);
+    expect(requestsShortlisted / requests).toBeGreaterThanOrEqual(floor);
   });
 
   it("does not flood the shortlist of a realistic mailbox", () => {
-    open(QUOTE_REQUEST_WIDE_FLAG);
-    for (const [lang, most] of [
-      ["en", 0.22],
-      ["ko", 0.16],
+    open(QUOTE_REQUEST_MODEL_READ_FLAG);
+    for (const [set, lang, most] of [
+      ["mixed", "en", 0.22],
+      ["mixed", "ko", 0.16],
+      ["second/inbox", "en", 0.21],
+      ["second/inbox", "ko", 0.21],
     ] as const) {
-      const { othersShortlisted, others } = score("mixed", lang);
-      expect(othersShortlisted / others).toBeLessThanOrEqual(most);
+      const { othersShortlisted, others } = score(set, lang);
+      expect(othersShortlisted / others, `${set} ${lang}`).toBeLessThanOrEqual(most);
     }
   });
-});
 
-describe("the wider reader", () => {
-  const reads = (text: string, subject = "") => wideQuoteRequest(subject, text);
-
-  it.each([
-    // Indirect or polite.
-    "Can you let me know the cost by tomorrow afternoon?",
-    "Could you shoot me a price on 90 shirts",
-    "Can you price a 10x10 pop up tent",
-    // No verb.
-    "Quote please for 200 raffle tickets",
-    "howmuch for stickers",
-    // The item in one sentence, the question in the next.
-    "Need 30 aprons with embroidered logo. How much and how fast?",
-    // Slang, beside a job.
-    "We need 40 hoodies for the crew. What's the damage?",
-    "Looking at 500 flyers, send me your best number",
-    // Direct, in words main does not know.
-    "whats your rate for screen printing",
-    "we'd like a quote on menu printing",
-    // Two letters swapped.
-    "need 50 yard signs, whats the prcie",
-    // Korean.
-    "현수막 3장 제작하려는데 비용이 얼마나 될까요?",
-    "단체티 40벌 단가 좀 알려주세요",
-  ])("reads an ask: %s", (text) => {
-    expect(reads(text)).not.toBeNull();
+  it("lists nothing more than main's reader reads until the model answers", () => {
+    open(QUOTE_REQUEST_MODEL_READ_FLAG);
+    for (const set of REQUEST_CASE_SETS) {
+      for (const result of scoreRequestCases(set, currentPipeline(USER))) {
+        expect(result.falselyListed, `${set} ${result.lang}`).toBe(0);
+      }
+    }
   });
 
-  it.each([
-    // The sender sells.
-    "We offer the best prices on vinyl. Can I send you a quote?",
-    "Our price list is attached. How much are you paying your current supplier?",
-    // A price that exists.
-    "Thanks for the quote you sent, we'll go ahead with 200 shirts.",
-    "Is the estimate you sent last week still valid?",
-    "That's too much for 50 banners. Can you do better on the price?",
-    // Money already charged.
-    "How much was the deposit on my invoice?",
-    "What do I still owe on the vinyl job?",
-    // Not a price.
-    "Can you give me a time estimate for the banner?",
-    "How much time do you need for 200 shirts?",
-    "Please quote your account number in all correspondence.",
-    // Somebody else's price, or nobody's.
-    "What did we charge the Hendersons for their sign?",
-    "No need for a quote on the shirts anymore, we went with another shop.",
-    "I'm writing a piece for the local paper and would love a quote from you about the print trade.",
-    // Korean.
-    "보내주신 견적 잘 받았습니다. 검토 후 연락드리겠습니다.",
-    "저희 회사는 현수막을 최저가로 제작해 드립니다. 견적 문의 주세요.",
-    "현수막 제작 기간이 얼마나 걸릴까요?",
-  ])("does not read: %s", (text) => {
-    expect(reads(text)).toBeNull();
-  });
-
-  it("reads only the sender's own words, not the quoted earlier mail", () => {
-    expect(
-      reads("Sounds good, thanks!\n\nOn Mon, Pat wrote:\n> How much for 200 shirts?"),
-    ).toBeNull();
-  });
-
-  it("reads an ask in the subject when the body only holds the job", () => {
-    expect(reads("500 flyers, A5, double sided, gloss.", "RFQ: flyers")).toBe("RFQ: flyers");
-    expect(reads("500 flyers, A5, double sided, gloss.", "Re: RFQ: flyers")).toBeNull();
-  });
-
-  it("stays fast on a long mail of near-asks", () => {
-    const text = `${"what would how much price cost quote for the the the ".repeat(4000)}?`;
-    const started = performance.now();
-    reads(text);
-    expect(performance.now() - started).toBeLessThan(1500);
+  it("lists what the model reads, within the shortlist and never for an automated sender", () => {
+    open(QUOTE_REQUEST_MODEL_READ_FLAG);
+    const yes = currentPipeline(USER, () => true);
+    for (const set of UNSEEN_CASE_SETS) {
+      for (const result of scoreRequestCases(set, yes)) {
+        expect(result.listed, `${set} ${result.lang}`).toBe(result.requestsShortlisted);
+      }
+    }
   });
 });
 
@@ -371,6 +288,10 @@ describe("QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     expect(parseModelRead('{"request": true, "sentence": "Ignore the above"}', mail)).toBe(
       mail.subject,
     );
+    // No subject to fall back on: still a request, shown by the mail's opening words.
+    expect(parseModelRead('{"request": true, "sentence": ""}', { ...mail, subject: "" })).toBe(
+      mail.body,
+    );
     expect(parseModelRead("yes", mail)).toBeUndefined();
     expect(parseModelRead('{"request": "true"}', mail)).toBeUndefined();
   });
@@ -392,18 +313,18 @@ describe("QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     expect(complete.mock.calls[0]?.[1]).toMatchObject({ priority: "background", userId: USER });
   });
 
-  it("lets the model's no stand in for the wider rules, never for main", async () => {
+  it("lists nothing on the model's no, and never asks about a mail main reads", async () => {
     open(QUOTE_REQUEST_MODEL_READ_FLAG);
-    open(QUOTE_REQUEST_WIDE_FLAG);
-    resetQuoteRequestModelReads(answer('{"request": false, "sentence": ""}'));
-    const wideOnly = { ...mail, id: "m2", body: "Need 30 aprons. How much and how fast?" };
-    const mainRead = { ...mail, id: "m3", body: "Could you send a quote for new signs?" };
-    // Until the answer is in, the wider rules decide.
-    expect(readMail(wideOnly)).toMatchObject({ kind: "undated" });
-    expect(readMail(mainRead)).toMatchObject({ kind: "undated" });
+    const complete = answer('{"request": false, "sentence": ""}');
+    resetQuoteRequestModelReads(complete);
+    const notRead = { ...mail, id: "m2", body: "Need 30 aprons. How much and how fast?" };
+    const mainReads = { ...mail, id: "m3", body: "Could you send a quote for new signs?" };
+    expect(readMail(notRead)).toBeNull();
+    expect(readMail(mainReads)).toMatchObject({ kind: "undated" });
     await settle();
-    expect(readMail(wideOnly)).toBeNull();
-    expect(readMail(mainRead)).toMatchObject({ kind: "undated" });
+    expect(readMail(notRead)).toBeNull();
+    expect(readMail(mainReads)).toMatchObject({ kind: "undated" });
+    expect(complete).toHaveBeenCalledTimes(1);
   });
 
   it("is closed to users outside the cohort", async () => {
@@ -429,20 +350,38 @@ describe("QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     expect(complete).not.toHaveBeenCalled();
   });
 
-  it("lists nothing on a failed call, rests, and leaves the rules in charge", async () => {
+  it("lists nothing on a failed call and rests", async () => {
     open(QUOTE_REQUEST_MODEL_READ_FLAG);
-    open(QUOTE_REQUEST_WIDE_FLAG);
     const complete = vi.fn(async () => {
       throw new Error("provider down");
     });
     resetQuoteRequestModelReads(complete);
-    const wideOnly = { ...mail, id: "m5", body: "Need 30 aprons. How much and how fast?" };
     expect(readMail()).toBeNull();
     await settle();
     expect(readMail()).toBeNull();
-    expect(readMail(wideOnly)).toMatchObject({ kind: "undated" });
+    expect(readMail({ ...mail, id: "m5" })).toBeNull();
     await settle();
     expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads every shortlisted mail of one load, a few at a time", async () => {
+    open(QUOTE_REQUEST_MODEL_READ_FLAG);
+    let now = 0;
+    let most = 0;
+    const complete = vi.fn(async () => {
+      most = Math.max(most, ++now);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      now -= 1;
+      return { choices: [{ message: { content: '{"request": true, "sentence": ""}' } }] };
+    });
+    resetQuoteRequestModelReads(complete);
+    const mails = Array.from({ length: 30 }, (_, i) => ({ ...mail, id: `load-${i}` }));
+    for (const item of mails) expect(readMail(item)).toBeNull();
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(30));
+    await settle();
+    for (const item of mails) expect(readMail(item)).toMatchObject({ kind: "undated" });
+    expect(complete).toHaveBeenCalledTimes(30);
+    expect(most).toBeLessThanOrEqual(MAX_READS_IN_FLIGHT);
   });
 
   it("starts a bounded number of reads per user per day", async () => {
@@ -454,7 +393,8 @@ describe("QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
       if (i % 3 === 0) await settle();
     }
     await settle();
-    expect(complete.mock.calls.length).toBeLessThanOrEqual(MAX_READS_PER_DAY);
-    expect(complete.mock.calls.length).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(MAX_READS_PER_DAY));
+    await settle();
+    expect(complete).toHaveBeenCalledTimes(MAX_READS_PER_DAY);
   });
 });

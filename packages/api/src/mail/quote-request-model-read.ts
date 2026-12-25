@@ -1,19 +1,23 @@
 /**
- * A cheap-model read of the shortlisted customer mails that
- * classifyCustomerRequest does not read as a request, behind
- * QUOTE_REQUEST_MODEL_READ_ENABLED (off, cohort-capable, read per call).
+ * A cheap-model read of customer mails that classifyCustomerRequest does not
+ * read as a request, behind QUOTE_REQUEST_MODEL_READ_ENABLED (off,
+ * cohort-capable, read per call).
  *
- * Rules stop at the phrasings someone thought of ("What would sensible look
- * like from your end?") and now and then list a mail that only sounds like an
- * ask. A model reads both better; the benchmark's numbers and the cost per
- * mail are in the pull request that added this file.
+ * Word rules stop at the phrasings someone thought of ("What would sensible
+ * look like from your end?"), and widening them lists mails that only sound
+ * like an ask: two rule readers, each built against its own made-up mail,
+ * listed no non-request there and 2-5% of non-requests on the other's. So for
+ * a user the flag is open to, the page query shortlists with the wider terms
+ * of quote-request-shortlist.ts, classifyCustomerRequest reads first, and
+ * every shortlisted mail it does not read is put to the model once.
  *
- * Where the model has answered, its answer stands in for the wider rules
- * (quote-request-wide.ts) both ways; what classifyCustomerRequest reads is
- * never changed. Today never waits for it: a mail is queued the first time it
- * is seen, and until the answer is in (or if the call fails) the wider rules
- * decide, when their flag is open. Answers are kept per process; a restart
- * reads a mail again.
+ * The model only ever adds an undated quote request; what
+ * classifyCustomerRequest reads is never changed. Today never waits for it:
+ * a mail is queued the first time it is seen and listed from the load after
+ * its answer. Nothing is listed on a failed call. Answers are kept per
+ * process; a restart reads a mail again.
+ *
+ * Measure it: pnpm --filter @klorn/api bench:quote-request:model
  */
 
 import type { ChatCompletionCreateParamsNonStreaming } from "openai/resources/chat/completions";
@@ -21,11 +25,7 @@ import { featureOpenTo } from "../config.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import type { CompletionOptions } from "../llm/openai.js";
 import { type CustomerRequest, classifyCustomerRequest } from "./customer-reply-deadline.js";
-import {
-  quoteRequestWideOpenTo,
-  WIDE_BODY_SEARCH_TERMS,
-  wideQuoteRequest,
-} from "./quote-request-wide.js";
+import { WIDE_BODY_SEARCH_TERMS } from "./quote-request-shortlist.js";
 
 export const QUOTE_REQUEST_MODEL_READ_FLAG = "QUOTE_REQUEST_MODEL_READ_ENABLED";
 
@@ -36,7 +36,7 @@ export function quoteRequestModelReadOpenTo(userId: string | undefined): boolean
 /** Mail text sent to the model; a price ask past this is not read. */
 export const MODEL_READ_MAX_CHARS = 4_000;
 export const MODEL_READ_MAX_TOKENS = 120;
-/** Reads in flight per user; the rest wait for a later Today load. */
+/** Reads in flight per user; the rest wait their turn. */
 export const MAX_READS_IN_FLIGHT = 4;
 /** Reads started per user per day: bounds what a mailbox can spend. */
 export const MAX_READS_PER_DAY = 300;
@@ -97,7 +97,8 @@ export function parseModelRead(
   // The reason shown is the mail's own words or its subject, never the model's.
   const quoted = typeof sentence === "string" ? sentence.replace(/\s+/g, " ").trim() : "";
   const own = `${mail.subject}\n${mail.body || mail.snippet || ""}`.replace(/\s+/g, " ");
-  return (quoted && own.includes(quoted) ? quoted : mail.subject.trim()).slice(0, 240);
+  const reason = quoted && own.includes(quoted) ? quoted : mail.subject.trim() || own.trim();
+  return reason.slice(0, 240);
 }
 
 type Complete = (
@@ -143,6 +144,8 @@ export async function modelReadQuoteRequest(
 interface UserReads {
   /** Mail id → asking sentence, or null for "not a request". */
   answers: Map<string, string | null>;
+  /** Shortlisted mails not yet sent, oldest asked first. */
+  waiting: Map<string, ModelReadMail>;
   inFlight: Set<string>;
   dayStartedAt: number;
   startedToday: number;
@@ -157,6 +160,7 @@ function readsOf(userId: string): UserReads {
   if (!mine) {
     mine = {
       answers: new Map(),
+      waiting: new Map(),
       inFlight: new Set(),
       dayStartedAt: 0,
       startedToday: 0,
@@ -200,8 +204,34 @@ async function read(userId: string, mine: UserReads, mail: ModelReadMail): Promi
     // Budget stops, rate limits and provider failures alike: rest, then try
     // again on a later load. Nothing is listed on a failure.
     mine.pausedUntil = Date.now() + FAILURE_PAUSE_MS;
+    mine.waiting.clear();
   } finally {
     mine.inFlight.delete(mail.id);
+    startReads(userId, mine);
+  }
+}
+
+/** Sends waiting mails while there is room, the day's cap allows and the flag is open. */
+function startReads(userId: string, mine: UserReads): void {
+  const now = Date.now();
+  if (now - mine.dayStartedAt >= DAY_MS) {
+    mine.dayStartedAt = now;
+    mine.startedToday = 0;
+  }
+  if (now < mine.pausedUntil || !quoteRequestModelReadOpenTo(userId)) {
+    mine.waiting.clear();
+    return;
+  }
+  for (const [id, mail] of mine.waiting) {
+    if (mine.startedToday >= MAX_READS_PER_DAY) {
+      mine.waiting.clear();
+      return;
+    }
+    if (mine.inFlight.size >= MAX_READS_IN_FLIGHT) return;
+    mine.waiting.delete(id);
+    mine.inFlight.add(id);
+    mine.startedToday += 1;
+    void read(userId, mine, mail);
   }
 }
 
@@ -216,33 +246,24 @@ export function modelReadAnswer(mail: ModelReadMail, userId: string): string | n
   const mine = readsOf(userId);
   const known = mine.answers.get(mail.id);
   if (known !== undefined) return known;
-  const now = Date.now();
-  if (now - mine.dayStartedAt >= DAY_MS) {
-    mine.dayStartedAt = now;
-    mine.startedToday = 0;
-  }
   if (
-    mine.inFlight.has(mail.id) ||
-    mine.inFlight.size >= MAX_READS_IN_FLIGHT ||
-    mine.startedToday >= MAX_READS_PER_DAY ||
-    now < mine.pausedUntil ||
-    !shortlisted(mail)
+    !mine.inFlight.has(mail.id) &&
+    !mine.waiting.has(mail.id) &&
+    mine.waiting.size < MAX_READS_PER_DAY &&
+    shortlisted(mail)
   ) {
-    return undefined;
+    const { id, from, subject, body, snippet } = mail;
+    mine.waiting.set(id, { id, from, subject, body, snippet });
+    startReads(userId, mine);
   }
-  mine.inFlight.add(mail.id);
-  mine.startedToday += 1;
-  void read(userId, mine, mail);
   return undefined;
 }
 
 /**
- * What a customer mail asks for, as Today reads it for one user.
- *
- * classifyCustomerRequest decides first and is never overruled. Where it
- * finds nothing: the model's answer if the model flag is open to the user and
- * the answer is in, else the wider rules if their flag is open, else nothing.
- * So with both flags closed (or no user) this is classifyCustomerRequest.
+ * What a customer mail asks for, as Today reads it for one user:
+ * classifyCustomerRequest, and where it finds nothing and the flag is open to
+ * the user, the model's answer once it is in. With the flag closed (or no
+ * user) this is classifyCustomerRequest.
  */
 export function readCustomerRequestFor(
   row: ModelReadMail,
@@ -255,10 +276,7 @@ export function readCustomerRequestFor(
   const request = classifyCustomerRequest(text, receivedAt, timeZone, quoteOnly);
   if (request || userId === undefined) return request;
   const answer = modelReadAnswer(row, userId);
-  if (answer !== undefined) return answer === null ? null : { kind: "undated", reason: answer };
-  if (!quoteRequestWideOpenTo(userId)) return null;
-  const reason = wideQuoteRequest(row.subject, text);
-  return reason === null ? null : { kind: "undated", reason };
+  return typeof answer === "string" ? { kind: "undated", reason: answer } : null;
 }
 
 /** Tests only: forget every answer, and optionally stand in for the model. */
