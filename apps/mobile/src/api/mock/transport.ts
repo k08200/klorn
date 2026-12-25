@@ -9,6 +9,7 @@
  *   default | empty | error | offline | loading | noAccounts | signedOut
  *   flagsOff (Mail's dark routes 404) | draftUnavailable (reply drafting 503)
  *   sendReceipts (MANUAL_SEND_RECEIPTS_ENABLED on: sends answer with a server receipt)
+ *   heldSend (MAIL_V3 undo send: sends answer 202, held; …Fails / …Unknown / …TooLate: how it ends)
  *   featuresOff (every flag-gated route as production's defaults answer it — Mail's too)
  *   customerReplies (Today lists customers waiting for an answer; elsewhere the list is empty)
  *
@@ -56,6 +57,10 @@ export const MOCK_SCENARIOS = [
   "noPassword",
   "mailboxGone",
   "customerReplies",
+  "heldSend",
+  "heldSendFails",
+  "heldSendUnknown",
+  "heldSendTooLate",
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 

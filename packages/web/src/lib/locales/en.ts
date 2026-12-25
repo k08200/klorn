@@ -1769,6 +1769,9 @@ const en: Record<string, string> = {
   "emailDetail.replyDraft.openGmailDraft": "Open Gmail draft",
   "emailDetail.replyDraft.saving": "Saving...",
   "emailDetail.replyDraft.saveGmailDraftWithAttachments": "Save Gmail draft + {count} attachments",
+  "emailDetail.replyDraft.gmailDraftFold": "Save as a Gmail draft instead",
+  "emailDetail.replyDraft.gmailDraftOnly":
+    "This choice is for the Gmail draft only. “Send this reply” sends your text without these files.",
   "emailDetail.replyDraft.saveGmailDraft": "Save Gmail draft",
   "emailDetail.replyDraft.sending": "Sending...",
   "emailDetail.replyDraft.sendButton": "Send this reply",

@@ -360,6 +360,12 @@ export const en = {
   "mail.forward.notePlaceholder": "Add a note (optional)",
   "mail.forward.original": "Forwarding",
   "mail.forward.attachmentsLeft": "{count} attachment(s) won’t be included",
+  "mail.forward.text": "The original mail that goes along",
+  "mail.forward.plain":
+    "The original goes exactly as the text below. Formatting and inline images are left out.",
+  "mail.forward.partial": "Only the first part, which Klorn has stored, goes along.",
+  "mail.forward.file":
+    "An attachment couldn't be read, so nothing was sent. Leave it out or try again.",
   "mail.forward.changed":
     "What would be forwarded changed after you confirmed, so nothing was sent. Review it again.",
   "mail.compose.cc": "Cc",
@@ -444,6 +450,18 @@ export const en = {
     "The sending account isn't connected. Nothing was sent — reconnect it in Accounts.",
   "reader.send.accountGone":
     "That account is no longer connected. Nothing was sent — pick another account.",
+  "reader.held.title": "Sending soon",
+  "reader.held.countdown": "Sending in {count} s",
+  "reader.held.spoken": "Not sent yet. You can still undo.",
+  "reader.held.subtitle": "You can undo until then. It goes out even if you close this.",
+  "reader.held.undo": "Undo send",
+  "reader.held.cancelling": "Undoing…",
+  "reader.held.close": "Close",
+  "reader.held.cancelled": "Not sent. Your text is still here.",
+  "reader.held.tooLate": "It was already leaving, so it can't be undone. Checking what happened.",
+  "reader.held.cancelFailed": "Couldn't undo. Please try again.",
+  "reader.held.failed": "Not sent: {subject}",
+  "reader.held.open": "Open",
   "reader.receipt.title": "Sent",
   "reader.receipt.sent": "Sent at {time}",
   "reader.receipt.label": "Receipt",

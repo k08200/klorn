@@ -155,6 +155,10 @@ export function sendFailure(
   mail: { kind: "reply" | "new" | "forward"; accountId: string | null },
 ): { unknown: boolean; message: MessageKey } {
   const status = isApiError(err) ? err.status : null;
+  // A forward's file could not be fetched: refused before anything was sent, 502 or not.
+  if (isApiError(err) && err.serverCode === "FORWARD_FILE_UNREADABLE") {
+    return { unknown: false, message: "mail.forward.file" };
+  }
   // 502 = the provider could not say whether it went out.
   if (status === 502) return { unknown: true, message: "reader.send.unknown" };
   // The request left the phone but no answer came back: it may have gone out,

@@ -1756,6 +1756,9 @@ const ko: Record<string, string> = {
   "emailDetail.replyDraft.openGmailDraft": "Gmail 임시보관함 열기",
   "emailDetail.replyDraft.saving": "저장 중...",
   "emailDetail.replyDraft.saveGmailDraftWithAttachments": "Gmail 임시보관함 저장 + 첨부 {count}개",
+  "emailDetail.replyDraft.gmailDraftFold": "Gmail 임시보관함에 저장하기",
+  "emailDetail.replyDraft.gmailDraftOnly":
+    "여기서 고른 파일은 Gmail 임시보관함에 저장할 때만 들어가요. ‘이 답장 보내기’를 누르면 글만 가요.",
   "emailDetail.replyDraft.saveGmailDraft": "Gmail 임시보관함 저장",
   "emailDetail.replyDraft.sending": "보내는 중...",
   "emailDetail.replyDraft.sendButton": "이 답장 보내기",

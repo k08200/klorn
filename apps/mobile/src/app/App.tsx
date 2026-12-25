@@ -25,6 +25,7 @@ import { ReadySignal } from "../ui/ReadySignal";
 import { StatusNoteHost } from "../ui/StatusNote";
 import { AppBadge } from "./AppBadge";
 import { AppLockGate } from "./AppLock";
+import { HeldSendBar } from "./HeldSendBar";
 import { QuickActionRelay } from "./QuickActionRelay";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { ShareRelay } from "./ShareRelay";
@@ -136,6 +137,7 @@ function SignedIn({ plan, freshSignIn }: { plan: LayoutPlan; freshSignIn: boolea
     <>
       <ReadySignal />
       <StatusNoteHost />
+      <HeldSendBar />
       <LinkRelay />
       <AppBadge />
       <WidgetSync />

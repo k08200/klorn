@@ -122,6 +122,14 @@ const reply = (page: Page) =>
 const draftButton = (page: Page) => page.getByRole("button", { name: "Draft reply", exact: true });
 const question = (page: Page) => page.getByText("Replace what you wrote?");
 
+/** A picture for the pull request, only when a folder is named. */
+async function shot(page: Page, name: string) {
+  const folder = process.env.MAIL_CLEANUP_SHOTS_DIR;
+  if (!folder) return;
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${folder}/${name}.png` });
+}
+
 for (const [name, viewport] of [
   ["1440", { width: 1440, height: 900 }],
   ["1280", { width: 1280, height: 800 }],
@@ -139,11 +147,7 @@ for (const [name, viewport] of [
       await expect(draftButton(page)).toBeInViewport();
       // Nothing about Gmail drafts before there is text to save.
       await expect(page.getByRole("button", { name: /Save Gmail draft/ })).toHaveCount(0);
-      const shots = process.env.MAIL_CLEANUP_SHOTS_DIR;
-      if (shots) {
-        await page.waitForTimeout(500);
-        await page.screenshot({ path: `${shots}/reply-${name}.png` });
-      }
+      await shot(page, `reply-${name}`);
       await page.keyboard.type("Friday works.");
       const send = page.getByRole("button", { name: "Send this reply" });
       await expect(send).toBeInViewport();
@@ -154,6 +158,50 @@ for (const [name, viewport] of [
         subject: "Re: Contract renewal",
         body: "Friday works.",
         inReplyToEmailId: "e-1",
+      });
+    });
+
+    test("with an attachment, nothing ticked stands next to Send", async ({ page }) => {
+      await openMail(page, {
+        first: {
+          attachments: [
+            {
+              id: "a-1",
+              filename: "contract.pdf",
+              mimeType: "application/pdf",
+              size: 184320,
+              summary: null,
+              textPreview: null,
+              keyPoints: [],
+              extractedFields: {},
+              category: null,
+              analysisStatus: "PENDING",
+              analysisError: null,
+            },
+          ],
+        },
+      });
+      await reply(page).click();
+      await expect(body(page)).toBeFocused();
+      await page.keyboard.type("Friday works.");
+      const summary = page.getByRole("checkbox", { name: /attachment analysis brief/ });
+      const save = page.getByRole("button", { name: /Save Gmail draft/ });
+      const fold = page.getByText("Save as a Gmail draft instead");
+      await expect(fold).toBeVisible();
+      await expect(page.locator("input[type=checkbox]:visible:checked")).toHaveCount(0);
+      await expect(save).toBeHidden();
+      await expect(page.getByRole("button", { name: "Send this reply" })).toBeInViewport();
+      await shot(page, `ticks-${name}`);
+      await fold.click();
+      await expect(page.getByText(/for the Gmail draft only/)).toBeVisible();
+      await expect(summary).toBeChecked();
+      await save.scrollIntoViewIfNeeded();
+      await shot(page, `ticks-open-${name}`);
+      const saved = page.waitForRequest((request) => request.url().endsWith("/gmail-draft"));
+      await save.click();
+      expect((await saved).postDataJSON()).toMatchObject({
+        body: "Friday works.",
+        includeBriefAttachment: true,
       });
     });
 
