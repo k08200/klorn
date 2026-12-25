@@ -106,3 +106,61 @@ test("a lost answer says it is unknown, and the event is read again", async ({ p
   await remove.getByRole("button", { name: "일정 삭제" }).click();
   await expect(page).toHaveURL(/\/calendar$/);
 });
+
+test("no Edit unless the server says the event is not an invitation", async ({ page }) => {
+  // rsvpDown: the question fails. featuresOff: CALENDAR_RSVP_ENABLED is off.
+  for (const scenario of ["rsvpDown", "featuresOff"]) {
+    await openApp(page, "/calendar/evt-doctor", { scenario });
+    await settle(page);
+    await expect(page.getByRole("button", { name: "삭제", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "수정", exact: true })).toHaveCount(0);
+  }
+});
+
+test("a past invitation has no Edit and no question", async ({ page }) => {
+  // Not the calendar: it would remember the event as it was.
+  await openApp(page, "/settings");
+  await settle(page);
+  await page.evaluate(() => {
+    const s = (window as unknown as { __klornHubMock: { edited: Map<string, unknown> } })
+      .__klornHubMock;
+    s.edited.set("evt-offsite", {
+      startTime: "2026-10-15T01:00:00.000Z",
+      endTime: "2026-10-15T02:00:00.000Z",
+    });
+    history.pushState(null, "", "/calendar/evt-offsite");
+    dispatchEvent(new PopStateEvent("popstate"));
+  });
+  await settle(page);
+  await expect(page.locator(".event-detail__when")).toContainText("10월 15일");
+  await expect(page.getByRole("button", { name: "삭제", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "수정", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "수락" })).toHaveCount(0);
+});
+
+test("a save on its way cannot be sent again by reopening the sheet", async ({ page }) => {
+  await openApp(page, "/calendar/evt-doctor");
+  await settle(page);
+  await page.evaluate(() => {
+    const w = window as unknown as { __klornHoldEvent: Promise<void>; __release: () => void };
+    w.__klornHoldEvent = new Promise((r) => {
+      w.__release = r;
+    });
+  });
+  await page.getByRole("button", { name: "수정", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "일정 수정" });
+  await sheet.getByLabel("제목").fill("치과 예약");
+  await sheet.getByRole("button", { name: "저장" }).click();
+  await sheet.getByRole("button", { name: "취소" }).click();
+  await expect(sheet).toHaveCount(0);
+  await page.getByRole("button", { name: "수정", exact: true }).click();
+  await expect(sheet.getByLabel("제목")).toHaveValue("치과 예약");
+  await expect(sheet.locator('button[type="submit"]')).toBeDisabled();
+  await page.evaluate(() => (window as unknown as { __release: () => void }).__release());
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "치과 예약" })).toBeVisible();
+  const sent = await page.evaluate(
+    () => (window as unknown as { __klornHubMock: { patches: number } }).__klornHubMock.patches,
+  );
+  expect(sent).toBe(1);
+});

@@ -63,6 +63,8 @@ interface HubState {
   conversations: Array<{ id: string; title: string | null; updatedAt: string }> | null;
   /** Edits and deletes by event id (PATCH / DELETE /api/calendar/:id). */
   edited: Map<string, Partial<CalendarEventWire>>;
+  /** How many edits were sent, for Playwright. */
+  patches: number;
   deletedEvents: Set<string>;
   removedInboxes: Set<string>;
   removedCalendars: Set<string>;
@@ -83,6 +85,7 @@ function freshState(): HubState {
     rsvp: new Map(),
     declined: new Set(),
     edited: new Map(),
+    patches: 0,
     deletedEvents: new Set(),
     decided: new Set(),
     decisionLog: [],
@@ -287,6 +290,7 @@ export function handleHub(req: HubRequest): Response | null {
       return json(204, null);
     }
     const patch = readBody<Partial<CalendarEventWire>>(req.body);
+    state.patches += 1;
     // The server stores an all-day event at UTC midnight of its dates.
     for (const key of ["startTime", "endTime"] as const) {
       if (patch[key]) patch[key] = new Date(patch[key]).toISOString();
@@ -301,6 +305,7 @@ export function handleHub(req: HubRequest): Response | null {
   if (rsvpId && (method === "GET" || method === "POST")) {
     // Dark while CALENDAR_RSVP_ENABLED is off: the default 404.
     if (off) return NOT_FOUND();
+    if (scenario === "rsvpDown") return json(502, { error: "Google Calendar is unavailable" });
     const id = decodeURIComponent(rsvpId);
     const found = allEvents(now).find((e) => e.id === id);
     if (!found) return json(404, { error: "Event not found" });

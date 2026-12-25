@@ -604,7 +604,7 @@ function EventDetail({
           <p className="event-detail__description selectable">{event.description}</p>
         ) : null}
         {EVENT_EDIT ? (
-          <EventActions event={event} past={isPast(event, now)} zone={zone} onMoved={onMoved} />
+          <EventActions key={event.id} event={event} zone={zone} onMoved={onMoved} />
         ) : null}
         {event.readOnly ? (
           <p className="event-detail__note">

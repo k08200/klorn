@@ -2,11 +2,13 @@
  * Edit and Delete on an event's page (VITE_EVENT_EDIT). Both change the user's
  * real calendar, so nothing is written before Save in the edit sheet or Delete
  * in the confirm sheet. A linked calendar's event is view only, and an
- * invitation offers no Edit: it is the organiser's, so a change would not hold.
+ * invitation offers no Edit: Google refuses a guest's change. So on the primary
+ * Google calendar Edit waits for the server to say it is not an invitation
+ * (which needs CALENDAR_RSVP_ENABLED there).
  * Neither emails anyone.
  */
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import { hk, useEventRsvp } from "../../api/queries-hub";
 import type { CalendarEventWire } from "../../api/wire";
@@ -21,7 +23,7 @@ import { notify } from "../../ui/StatusNote";
 import { Switch } from "../../ui/Switch";
 import { type EventEditForm, editFormOf, moveStartDay, patchOf } from "./edit-model";
 import { type DayKey, eventDayKey, saveStateAfterFailure } from "./model";
-import { mayTakeAnswer } from "./RsvpBar";
+import { onPrimaryGoogle } from "./RsvpBar";
 
 type WriteState = "idle" | "busy" | "paywalled" | "error" | "gone" | "unknown";
 
@@ -41,6 +43,29 @@ function reread(queryClient: QueryClient, id: string) {
     .catch(() => {});
 }
 
+/** What a failed write says; `error` is the plain failure's own line. */
+function problemKey(state: WriteState, error: MessageKey): MessageKey {
+  if (state === "gone") return "calendar.detail.gone";
+  if (state === "unknown") return "calendar.edit.unknown";
+  return state === "paywalled" ? "calendar.edit.paywall" : error;
+}
+
+/**
+ * Where the user is when a write is answered: they may have closed the sheet,
+ * or left the event, while it was on its way.
+ */
+function usePresence(open: boolean) {
+  const at = useRef({ sheet: open, page: true });
+  at.current.sheet = open;
+  useEffect(() => {
+    at.current.page = true;
+    return () => {
+      at.current = { sheet: false, page: false };
+    };
+  }, []);
+  return at;
+}
+
 function WriteProblem({ state, error }: { state: WriteState; error: MessageKey }) {
   const { t } = useI18n();
   if (state === "paywalled") {
@@ -53,34 +78,28 @@ function WriteProblem({ state, error }: { state: WriteState; error: MessageKey }
   if (state !== "error" && state !== "gone" && state !== "unknown") return null;
   return (
     <p className="form-error" role="alert">
-      {t(
-        state === "gone"
-          ? "calendar.detail.gone"
-          : state === "unknown"
-            ? "calendar.edit.unknown"
-            : error,
-      )}
+      {t(problemKey(state, error))}
     </p>
   );
 }
 
 interface EventActionsProps {
   event: CalendarEventWire;
-  past: boolean;
   zone: string;
   /** The event moved to this day. */
   onMoved: (day: DayKey) => void;
 }
 
-export function EventActions({ event, past, zone, onMoved }: EventActionsProps) {
+export function EventActions({ event, zone, onMoved }: EventActionsProps) {
   const { t } = useI18n();
-  const rsvp = useEventRsvp(event.id, mayTakeAnswer(event, past));
+  const asks = onPrimaryGoogle(event);
+  const rsvp = useEventRsvp(event.id, asks);
   const [sheet, setSheet] = useState<"edit" | "delete" | null>(null);
   if (event.readOnly) return null;
   const close = () => setSheet(null);
   return (
     <div className="event-detail__actions">
-      {rsvp.data?.canRsvp ? null : (
+      {asks && rsvp.data?.canRsvp !== false ? null : (
         <button type="button" className="button button--quiet" onClick={() => setSheet("edit")}>
           <Icon name="pencil" size={18} />
           {t("calendar.edit.open")}
@@ -108,7 +127,7 @@ function EditEventSheet({
   event,
   zone,
   onMoved,
-}: Omit<EventActionsProps, "past"> & { open: boolean; onClose: () => void }) {
+}: EventActionsProps & { open: boolean; onClose: () => void }) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
   const formId = useId();
@@ -116,11 +135,13 @@ function EditEventSheet({
   const [form, setForm] = useState(before);
   const [problem, setProblem] = useState<MessageKey | null>(null);
   const [state, setState] = useState<WriteState>("idle");
+  const at = usePresence(open);
 
-  // The event as it is now, each time the sheet opens.
+  // The event as it is now, each time the sheet opens — unless the last save is
+  // still on its way: then the sheet shows that one, and cannot send another.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset only on open
   useEffect(() => {
-    if (!open) return;
+    if (!open || state === "busy") return;
     const fresh = editFormOf(event, zone);
     setBefore(fresh);
     setForm(fresh);
@@ -160,12 +181,14 @@ function EditEventSheet({
       queryClient.setQueryData(hk.calendarEvent(event.id), next);
       void queryClient.invalidateQueries({ queryKey: ["calendar"] });
       const day = eventDayKey(next, zone);
-      if (day !== eventDayKey(event, zone)) onMoved(day);
+      if (at.current.page && day !== eventDayKey(event, zone)) onMoved(day);
       notify(t("calendar.edit.saved"));
+      setState("idle");
       onClose();
     } catch (err) {
       const failure = failureOf(err);
       setState(failure);
+      if (!at.current.sheet) notify(t(problemKey(failure, "calendar.draft.error")), "error");
       if (failure === "unknown") reread(queryClient, event.id);
     }
   };
@@ -279,12 +302,14 @@ function DeleteEventSheet({
   const { navigate } = useRouter();
   const queryClient = useQueryClient();
   const [state, setState] = useState<WriteState>("idle");
+  const at = usePresence(open);
 
   useEffect(() => {
-    if (open) setState("idle");
+    if (open) setState((s) => (s === "busy" ? s : "idle"));
   }, [open]);
 
   const remove = async () => {
+    if (state === "busy") return;
     setState("busy");
     try {
       await getServices().ep.calendar.remove(event.id);
@@ -293,12 +318,13 @@ function DeleteEventSheet({
       // Already gone (deleted elsewhere, or an answer that was lost): that is what was asked.
       if (failure !== "gone") {
         setState(failure);
+        if (!at.current.sheet) notify(t(problemKey(failure, "calendar.delete.error")), "error");
         if (failure === "unknown") reread(queryClient, event.id);
         return;
       }
     }
     onClose();
-    navigate({ name: "calendar" });
+    if (at.current.page) navigate({ name: "calendar" });
     notify(t("calendar.delete.done"));
     queryClient.removeQueries({ queryKey: hk.calendarEvent(event.id) });
     void queryClient.invalidateQueries({ queryKey: ["calendar"] });

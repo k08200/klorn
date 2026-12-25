@@ -36,6 +36,7 @@ export const MOCK_SCENARIOS = [
   "noAccounts",
   "signedOut",
   "eventLost",
+  "rsvpDown",
   "flagsOff",
   "draftUnavailable",
   "featuresOff",
@@ -129,6 +130,10 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     // Playwright holds a chat answer back to look at the app while it waits.
     if (method === "POST" && /^\/api\/chat\/conversations\/[^/]+\/messages$/.test(pathname)) {
       await (globalThis as { __klornHoldChat?: Promise<void> }).__klornHoldChat;
+    }
+    // And an edit of an event.
+    if (method === "PATCH" && pathname.startsWith("/api/calendar/")) {
+      await (globalThis as { __klornHoldEvent?: Promise<void> }).__klornHoldEvent;
     }
     // Playwright holds an archive / trash back to look at the app while it waits.
     if (method === "POST" && pathname === "/api/email/actions") {
