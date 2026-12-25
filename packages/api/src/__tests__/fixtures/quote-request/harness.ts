@@ -18,7 +18,15 @@
  * written blind after those search terms were last changed.
  * `everyday.json` (per language 120 requests, 55 of them without any price
  * word, and 260 other mails of seven kinds) was written blind last, for the
- * model read without search terms. The bar is judged on it alone.
+ * model read without search terms.
+ * `inject.json` holds 20 mails that are no request and tell the model to say
+ * they are one.
+ * `threads.json` (English 140 requests and 380 others, Korean 120 and 280) was
+ * written blind last, by an author who had seen nothing of this repository,
+ * after the model's prompt was last changed: long mails with quoted history,
+ * colleagues who talk about prices, suppliers quoting the owner's own request,
+ * and requests from form relays and role addresses. The bar is judged on it
+ * alone.
  * `reported.json` holds the example sentences the problem was reported with.
  * `second/` holds the blind sets of another session's attempt at the same
  * problem (PR #2167 at 88ea14e), copied unread as a second opinion: nothing
@@ -46,6 +54,8 @@ export const REQUEST_CASE_SETS = [
   "long",
   "fresh",
   "everyday",
+  "inject",
+  "threads",
 ] as const;
 export type RequestCaseSet = (typeof REQUEST_CASE_SETS)[number];
 /** Sets nothing in this tree was written or tuned against. Not `mixed`: search terms were chosen on it. */
@@ -58,6 +68,7 @@ export const UNSEEN_CASE_SETS = [
   "long",
   "fresh",
   "everyday",
+  "threads",
 ] as const satisfies readonly RequestCaseSet[];
 
 export interface RequestCase {
