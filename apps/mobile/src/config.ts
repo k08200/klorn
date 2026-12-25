@@ -46,4 +46,10 @@ export const SPAM_BLOCK = import.meta.env.VITE_SPAM_BLOCK === "1";
  */
 export const CUSTOMER_REPLIES = import.meta.env.VITE_CUSTOMER_REPLIES === "1";
 
+/**
+ * Settings → what the assistant may do (screens/settings/AgentModeScreen.tsx).
+ * It changes what Klorn does on its own, so it ships off until tried for real.
+ */
+export const AGENT_MODE = import.meta.env.VITE_AGENT_MODE === "1";
+
 export const APP_VERSION = "1.0.0";

@@ -14,7 +14,7 @@ import { shortcutsHelpRequest } from "../../app/requests";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
 import { signOutDevice } from "../../auth/sign-out";
-import { APP_VERSION, SPAM_BLOCK } from "../../config";
+import { AGENT_MODE, APP_VERSION, SPAM_BLOCK } from "../../config";
 import { isLocale, LOCALE_NAMES, LOCALES } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import {
@@ -29,6 +29,7 @@ import type { SettingsSection } from "../../router/routes";
 import { Icon } from "../../ui/Icon";
 import { SkeletonRows } from "../../ui/StateView";
 import { Switch } from "../../ui/Switch";
+import { AgentModeScreen } from "./AgentModeScreen";
 import { BlockedSendersScreen } from "./BlockedSendersScreen";
 import { DeleteAccountScreen } from "./DeleteAccountScreen";
 import { NotificationsScreen } from "./NotificationsScreen";
@@ -164,6 +165,13 @@ function SettingsHome() {
             }
             to={{ name: "settings", section: "notifications" }}
           />
+          {AGENT_MODE ? (
+            <SettingsRow
+              icon="assistant"
+              label={t("agent.title")}
+              to={{ name: "settings", section: "assistant" }}
+            />
+          ) : null}
           <SettingsRow
             icon="info"
             label={t("settings.keys")}
@@ -259,6 +267,8 @@ export function SettingsScreen({ section }: { section?: SettingsSection }) {
     <div className="screen settings-screen">
       {section === "notifications" ? (
         <NotificationsScreen />
+      ) : section === "assistant" && AGENT_MODE ? (
+        <AgentModeScreen />
       ) : section === "plans" ? (
         <PlansScreen />
       ) : section === "blocked-senders" ? (

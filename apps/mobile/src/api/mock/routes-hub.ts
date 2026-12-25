@@ -592,6 +592,8 @@ export function handleHub(req: HubRequest): Response | null {
       ...state.notifications,
       ...readBody<Partial<typeof state.notifications>>(req.body),
     };
+    // The server did it, but its answer never arrives.
+    if (scenario === "agentLost") throw new TypeError("Failed to fetch");
     return json(200, state.notifications);
   }
   if (pathname === "/api/auth/account" && method === "DELETE") {

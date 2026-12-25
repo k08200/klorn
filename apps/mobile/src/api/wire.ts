@@ -404,6 +404,9 @@ export interface NotificationSettingsWire {
   interruptBudget?: number | null;
   interruptBudgetDefault?: number | null;
   interruptBudgetMax?: number;
+  /** The background assistant, and SHADOW | SUGGEST | AUTO (agentcore/agent-mode.ts). */
+  autonomousAgent?: boolean;
+  agentMode?: string;
 }
 
 /** GET /api/billing/status (routes/billing.ts) — the fields Plans reads. */

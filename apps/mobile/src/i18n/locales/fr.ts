@@ -590,6 +590,29 @@ export const fr: Messages = {
   "settings.notify.tasks": "Tâches à échéance",
   "settings.notify.tasksHint": "Engagements et échéances qui approchent",
   "settings.notify.saveFailed": "Impossible d'enregistrer cette modification.",
+  "agent.title": "Autorisations de l'assistant",
+  "agent.lede": "Choisissez ce que fait l'assistant quand l'app est fermée.",
+  "agent.enabled": "Travailler en arrière-plan",
+  "agent.enabledHint":
+    "Il parcourt les nouveaux e-mails et votre calendrier et prépare le nécessaire.",
+  "agent.modes": "Ce qu'il fait sans demander",
+  "agent.mode.shadow": "Préparer en silence",
+  "agent.mode.shadow.does": "Place ses propositions dans Approbations. Aucune notification.",
+  "agent.mode.suggest": "Demander d'abord",
+  "agent.mode.suggest.does": "Propose et vous prévient. Rien n'est exécuté sans votre accord.",
+  "agent.mode.auto": "Petites tâches tout seul",
+  "agent.mode.auto.does":
+    "Trie les e-mails, les marque comme lus et rédige les briefings. Demande pour le reste.",
+  "agent.always":
+    "Envoyer un e-mail, modifier le calendrier et supprimer attendent toujours votre accord.",
+  "agent.cap.off": "Votre équipe a désactivé le travail en arrière-plan : rien n'est exécuté.",
+  "agent.cap.mode": "Votre équipe autorise au maximum « {mode} ».",
+  "agent.auto.title": "Lui confier les petites tâches ?",
+  "agent.auto.body":
+    "L'assistant triera les e-mails, les marquera comme lus et rédigera les briefings sans demander, et fera ce que vous avez choisi de toujours autoriser. Envoyer un e-mail, modifier le calendrier et supprimer attendront toujours votre accord.",
+  "agent.auto.confirm": "Autoriser",
+  "agent.saveUnknown":
+    "Le serveur n'a pas répondu : nous ne savons pas si c'est enregistré. Voici le réglage du serveur.",
   "settings.quiet.title": "Heures calmes",
   "settings.quiet.toggle": "Heures calmes",
   "settings.quiet.hint": "Aucune notification sur cette plage",

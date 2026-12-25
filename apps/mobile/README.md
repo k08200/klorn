@@ -283,6 +283,8 @@ tab → background the app.
 - Today: the "Customers to reply to" block and its "Mark as done" exist only
   when built with `VITE_CUSTOMER_REPLIES=1` (off in releases, on in mock mode).
   Without it Today is unchanged and the list is never requested.
+- Settings: "Assistant permissions" (background work, agent mode) exists only when
+  built with `VITE_AGENT_MODE=1` (off in releases, on in mock mode).
 - Mail: Star, Archive and Move to trash are in the row menu and the reader's
   More menu only when built with `VITE_MAILBOX_ACTIONS=1` (off in releases, on
   in mock mode). They change the user's real mailbox. Archive and trash also

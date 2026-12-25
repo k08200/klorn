@@ -130,7 +130,8 @@ All of them are fixed (the PRs were open at the time; they are merged now). No p
 | Notification settings, quiet hours, languages | WORKS | drawn in the layout pass; saving a change not tested |
 | Plan screen | WORKS | `hub-behaviour.spec` |
 | Buying and restoring Pro | BROKEN: never started | fixed in #2094; store keys and a real store account needed |
-| Lane rules, agent mode, connected apps, team management, export, profile and password | MISSING | web only |
+| Assistant permissions (agent mode) | BUILT, OFF | `VITE_AGENT_MODE` · `agent-mode.spec`. On the web only: always-allowed tools, how often it runs, "run now" |
+| Lane rules, connected apps, team management, export, profile and password | MISSING | web only |
 | Delete account | WORKS | `hub-behaviour.spec` |
 | Sidebar v2, Home name | WORKS | `screens.spec` |
 | Push arriving, notification buttons | BROKEN: never registered | fixed in #2094; arrival still needs phones; Android buttons also need `ANDROID_DATA_PUSH_ENABLED` |
