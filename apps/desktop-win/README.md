@@ -182,7 +182,8 @@ sender or no connection also stops toasts already shown. Then:
 
 Klorn never presses the Enter key. Only the handle of the window in front is
 kept, in memory, while a code toast is live. The workflow types made-up codes
-into Chrome, Edge and Firefox (`cargo test typing::tests::live -- --ignored`); a click on
+into Chrome and Edge (`cargo test typing::tests::live -- --ignored`). In Firefox it
+found no text field there, so nothing is typed and Copy code stays. A click on
 a real toast is checked by hand in an installed build.
 
 No button ever

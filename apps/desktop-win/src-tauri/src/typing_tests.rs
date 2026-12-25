@@ -93,7 +93,7 @@ fn browsers_are_known_by_their_window() {
     }
 }
 
-/// Real Chrome, Edge and Firefox windows, made-up digits. They need the screen for
+/// Real Chrome and Edge windows, and Firefox when it shows its field; made-up digits. They need the screen for
 /// themselves, so the Windows workflow runs them on their own.
 mod live {
     use super::super::*;
