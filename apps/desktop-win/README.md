@@ -306,11 +306,11 @@ Opt-in, like the Mac's login item; the shell never enables it on its own.
 `windowChrome` in the shell settings picks the main window's frame (read at
 start; a change applies on the next start):
 
-- `system` (default) — Windows' own title bar, as before.
+- `system` — Windows' own title bar; Settings → Keyboard & app switches to it.
 - `mica` — Windows' title bar and caption buttons over the Mica backdrop,
   dark mode following the OS theme. Where Mica is unavailable (Windows 10,
   Windows 11 before 22H2) the caption is painted in the canvas colour.
-- `custom` — Klorn's 48px title bar with search, drawn by the page over an
+- `custom` (default) — Klorn's 48px title bar with search, drawn by the page over an
   undecorated window. Its maximize button is covered by a small native child
   window that answers `WM_NCHITTEST` with `HTMAXBUTTON`, so hovering it still
   shows Windows 11's Snap Layouts flyout (WebView2 covers the client area, so
@@ -318,7 +318,10 @@ start; a change applies on the next start):
   surfaces `#F3F3F3` / `#202020`, not live Mica.
 
 With Windows' high-contrast mode on at start both fall back to `system`; the
-custom bar's CSS also follows `forced-colors`. `KLORN_WIN_CHROME` overrides the
+custom bar's CSS also follows `forced-colors`. Before Windows 11 `custom` falls
+back to `system` as well. Up to 0.4.0 the default was `system` and was written
+to the file with any other setting, so a stored `system` without
+`windowChromeChosen` counts as no choice. `KLORN_WIN_CHROME` overrides the
 setting for one run (testing).
 
 ## Shell settings
@@ -331,7 +334,8 @@ field is refused):
 |---|---|---|
 | `quickAskEnabled` | `true` | the global Quick Ask shortcut (founder decision: ON by default) |
 | `quickAskShortcut` | `"Ctrl+Alt+K"` | 2–3 modifiers including Ctrl or Alt, plus a letter, digit or F1–F12; Win, Space and Alt+F4 are refused |
-| `windowChrome` | `"system"` | `system` / `mica` / `custom` |
+| `windowChrome` | `"custom"` | `system` / `mica` / `custom` |
+| `windowChromeChosen` | `false` | set when a person picks the frame; not part of a patch |
 | `toastActions` | `false` | the toast buttons but Copy code (`KLORN_TOAST_ACTIONS=1` for one run) |
 | `trayUpNext` | `true` | the tray's Up next section |
 
