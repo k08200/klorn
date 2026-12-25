@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { withStatedClock } from "../judge/v3/due-clock.js";
+import { withStatedClock, wordsStateHour } from "../judge/v3/due-clock.js";
 import { customerReplyDeadline } from "../mail/customer-reply-deadline.js";
 import {
   type DueContext,
@@ -115,6 +115,12 @@ describe("namesDueHour", () => {
 });
 
 describe("the other readers of these rules", () => {
+  it("shows the hour of a ledger row read from these words", () => {
+    const five = new Date("2026-11-12T08:00:00.000Z");
+    for (const words of ["I'll send it by five", "5시까지 보내드릴게요", "五点前发给你"])
+      expect(wordsStateHour(words, five, "Asia/Seoul")).toBe(true);
+  });
+
   it("takes the deadline of a promise, not its year-end subject", () => {
     expect(findDuePhrase("연말 행사 자료는 내일까지 보내드릴게요")).toBe("내일");
     expect(findDuePhrase("Midnight blue samples ship by Friday")).toBe("Friday");
@@ -138,6 +144,10 @@ describe("the other readers of these rules", () => {
       time: null,
       question: { kind: "time" },
     });
+    // "会议时间：" introduces the time; it names no zone.
+    const plain = "会议时间：明天下午三点";
+    const [own] = findDueSpans(plain);
+    expect(withClockContext(readEventWhen(own.phrase, SEOUL), plain, own).time).toBe("15:00");
     expect(readEventWhen("明天三点", SEOUL).question).toEqual({ kind: "time" });
   });
 

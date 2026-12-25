@@ -101,8 +101,9 @@ const RANGE_BEFORE =
 const ZONE_AFTER = /^\s*\(?\s*(?:[A-Z]{2,4}T\b|UTC|GMT|Z\b|[+-]\d{2}:?\d{2}\b)/;
 /** The common abbreviations in any case ("3pm pst"); a closed list, so "3pm next" is not one. */
 const NAMED_ZONE_AFTER = /^\s*\(?\s*(?:[pmce][sd]t|gmt|utc|bst|cest?|eest|jst|kst|aes?t|aedt)\b/i;
-/** "北京时间下午3点", "下午3点（当地时间）": a clock in a named place's time. */
-const ZH_ZONE = "(?:\\p{Script=Han}{2,4})(?:标准|標準)?(?:时间|時間)";
+/** "北京时间下午3点", "下午3点（当地时间）": a clock in a named place's time. Not "会议时间：". */
+const ZH_ZONE =
+  "(?:北京|当地|當地|首尔|首爾|韩国|韓國|东京|東京|日本|香港|台北|臺北|新加坡|纽约|紐約|伦敦|倫敦|美国|美國|[美太][东西東平][部洋]?)(?:标准|標準)?(?:时间|時間)";
 const ZH_ZONE_BEFORE = new RegExp(`${ZH_ZONE}\\s*[:：,，]?\\s*$`, "u");
 const ZH_ZONE_AFTER = new RegExp(`^\\s*[（(]?\\s*${ZH_ZONE}`, "u");
 const CONTEXT_CHARS = 16;

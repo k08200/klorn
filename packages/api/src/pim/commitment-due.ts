@@ -258,7 +258,9 @@ const HOUR_WORDING_RE =
   /\d|\bnoon\b|\bmidday\b|\b(?:one|two|three|four|five|six)\b|정오|[中正]午|[点點时時]/i;
 
 /**
- * Whether deadline wording that resolves names its hour ("by five", "5시", "三点").
+ * Whether deadline wording names the hour it is read as ("five", "5시", "5pm ET").
+ * "Today" and "tomorrow morning" do not: theirs is a day's end or an hour the
+ * reader chose.
  * False for midnight ("今晚12点"): it is read as the day's last minute, which is
  * the day, not an hour to show.
  */
