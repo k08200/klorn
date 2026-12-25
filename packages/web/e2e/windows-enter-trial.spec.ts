@@ -259,10 +259,11 @@ async function prepare(page: Page): Promise<Page> {
   });
   await page.route("https://app.klorn.ai/**", async (route) => {
     const url = new URL(route.request().url());
-    const response = await route.fetch({
-      url: `${WEB}${url.pathname}${url.search}`,
-    });
-    await route.fulfill({ response });
+    // Asked by a page that is gone by now: nobody waits for the answer.
+    const response = await route
+      .fetch({ url: `${WEB}${url.pathname}${url.search}` })
+      .catch(() => null);
+    if (response) await route.fulfill({ response }).catch(() => {});
   });
   await signIn(page, { flags: V3, handler: api(), lane: "PUSH" });
   // The theme is Windows', as for anyone who never opened Appearance.
@@ -271,7 +272,9 @@ async function prepare(page: Page): Promise<Page> {
 }
 
 async function go(page: Page, path: string, text: string) {
-  await page.goto(`https://app.klorn.ai${path}`);
+  // The app's own first load, which finds no host here, can still be ending.
+  const url = `https://app.klorn.ai${path}`;
+  await page.goto(url).catch(() => page.goto(url));
   await expect(page.getByText(text).first())
     .toBeVisible({ timeout: 30_000 })
     .catch(async (err) => {
