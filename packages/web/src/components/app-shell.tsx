@@ -19,6 +19,7 @@ import ShellSkeleton from "./shell-skeleton";
 import ShellV3 from "./shell-v3/shell-v3";
 import Sidebar from "./sidebar";
 import TimeZonePrompt from "./time-zone-prompt";
+import WindowsUpdateLine from "./windows-update-line";
 
 function PeopleShellLoading() {
   const { t } = useT();
@@ -220,6 +221,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <PhoneHeaderActions parked={phoneReader} />
         </div>
+        <WindowsUpdateLine />
         <main
           id="main"
           tabIndex={-1}

@@ -326,6 +326,14 @@ describe("gatherEveningReviewInput — commitments and meetings", () => {
   it("splits commitments by owner and asks only for confident USER or COUNTERPARTY rows due in the last two days", async () => {
     m.commitments = [
       { title: "Send the deck", dueAt: new Date("2099-01-05T02:00:00Z"), owner: "USER" },
+      // Words with no hour: late only once the day is over.
+      ...["2099-01-05T02:00:00Z", "2099-01-04T02:00:00Z"].map((dueAt, i) => ({
+        title: `Reply right away ${i}`,
+        dueAt: new Date(dueAt),
+        evidenceText: "please reply right away",
+        dedupKey: "ask:x",
+        owner: "USER",
+      })),
       { title: "Review the PR", dueAt: new Date("2099-01-05T12:00:00Z"), owner: "USER" },
       {
         title: "Signed contract",
@@ -344,6 +352,8 @@ describe("gatherEveningReviewInput — commitments and meetings", () => {
 
     expect(input.commitments).toEqual([
       { title: "Send the deck", overdue: true },
+      { title: "Reply right away 0", overdue: false },
+      { title: "Reply right away 1", overdue: true },
       { title: "Review the PR", overdue: false },
     ]);
     // The brief on the same thread as the commitment is not listed twice.

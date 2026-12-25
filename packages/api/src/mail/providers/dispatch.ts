@@ -184,3 +184,7 @@ export async function canSendFrom(
     IMAP_PARTS[provider].send !== undefined
   );
 }
+
+/** The refusal for a send from an account canSendFrom says no to. */
+export const SEND_UNSUPPORTED_MESSAGE =
+  "This mailbox's provider does not support sending mail from Klorn yet.";

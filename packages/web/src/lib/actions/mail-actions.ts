@@ -23,7 +23,7 @@ import { HOTKEYS, type HotkeyDef, LANE_HOTKEY_ORDER, laneHotkeyId } from "../hot
 export type ActionSurface = "row" | "toolbar" | "context" | "palette";
 
 /**
- * Context-menu order (platform §5): Open · Reply · Done · Later ▸ · Move to
+ * Context-menu order (platform §5): Open · Reply · Forward · Done · Later ▸ · Move to
  * lane ▸ · Mark unread · Copy link · Ask about this · ─ · Clean up (delete and
  * spam last, destructive). The section is the group the action renders in.
  */
@@ -32,6 +32,7 @@ export type ActionSection = "open" | "triage" | "later" | "lane" | "more" | "ass
 export type MailActionId =
   | "open"
   | "reply"
+  | "forward"
   | "done"
   | "later"
   | "moveLane"
@@ -67,6 +68,13 @@ export const MAIL_ACTIONS: readonly MailActionDef[] = [
     id: "reply",
     labelKey: "keys.reply",
     hotkeyId: "mail.reply",
+    section: "open",
+    surfaces: ["context", "palette"],
+  },
+  {
+    id: "forward",
+    labelKey: "keys.forward",
+    hotkeyId: "mail.forward",
     section: "open",
     surfaces: ["context", "palette"],
   },
@@ -194,6 +202,8 @@ export interface ActionAvailability {
   spam: boolean;
   /** The Assistant panel can take a context (SHELL_V3 shell + CHAT_PANEL_V2). */
   ask: boolean;
+  /** The reader's mail can be forwarded (the server's `canForward`); absent elsewhere. */
+  forward?: boolean;
 }
 
 export type ActionState =
@@ -227,6 +237,9 @@ export function actionState(
       return ENABLED;
     case "askAbout":
       return avail.ask ? ENABLED : HIDDEN;
+    case "forward":
+      if (!avail.forward) return HIDDEN;
+      break;
     case "delete":
       if (!avail.cleanup) return HIDDEN;
       break;

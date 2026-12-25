@@ -24,6 +24,7 @@ import {
   storedBodyText,
 } from "./mime-text.js";
 import {
+  buildMimeWithFiles,
   buildPlainTextRawEmail,
   checkExtraRecipients,
   checkSendRecipient,
@@ -1668,13 +1669,17 @@ export async function sendEmail(
 
   const gmail = google.gmail({ version: "v1", auth });
 
-  const raw = buildPlainTextRawEmail(to, subject, body, attachments, {
+  const headers = {
     inReplyTo: options?.inReplyTo,
     references: options?.references,
     autoSubmitted: options?.autoSubmitted,
     cc: extra.cc,
     bcc: extra.bcc,
-  });
+  };
+  const raw =
+    options?.filesAsBytes && attachments.length > 0
+      ? buildMimeWithFiles(to, subject, body, attachments, headers).toString("base64url")
+      : buildPlainTextRawEmail(to, subject, body, attachments, headers);
 
   let res: { data: { id?: string | null; threadId?: string | null } };
   try {

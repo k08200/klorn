@@ -3,10 +3,13 @@
  * Activity"). One at a time; anything can raise one through `notify()`, and
  * the host (mounted once, signed in) shows it with the app's one toast,
  * `Snackbar` — the same component Mail's undo window uses — for 4.5 s, or
- * until closed. Errors are announced assertively.
+ * until closed. The time counts only while the app is on screen, and starts
+ * over on return: a mail can leave, or fail, while the user is in another app.
+ * Errors are announced assertively.
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import { onForegroundChange } from "../platform/app-lock";
 import { Snackbar } from "./Snackbar";
 
 export type NoteTone = "ok" | "info" | "error";
@@ -50,10 +53,20 @@ export function StatusNoteHost() {
   );
   useEffect(() => {
     if (!note) return;
-    const timer = setTimeout(() => {
-      if (current?.id === note.id) clearNote();
-    }, HIDE_AFTER_MS);
-    return () => clearTimeout(timer);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const count = (onScreen: boolean) => {
+      clearTimeout(timer);
+      if (!onScreen) return;
+      timer = setTimeout(() => {
+        if (current?.id === note.id) clearNote();
+      }, HIDE_AFTER_MS);
+    };
+    count(document.visibilityState !== "hidden");
+    const stop = onForegroundChange(count);
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
   }, [note]);
   const action = note?.action;
   return createPortal(

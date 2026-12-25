@@ -36,7 +36,8 @@ export const LIST_CUSTOMER_REPLIES_TOOL = {
     description:
       "List the customers and quote requests that still need a reply: the user's existing Today " +
       "customer-reply queue, read-only. Each row carries the request's reason, deadline and dueAt, " +
-      "an `overdue` flag (requests past their deadline carry over until answered), the mailbox it " +
+      "`dueTimeKnown: false` when the mail names no hour (then only the day of dueAt counts), an " +
+      "`overdue` flag (requests past their deadline carry over until answered), the mailbox it " +
       "arrived in (linkedInboxAccountId; null is the primary account) and, for quote requests, a " +
       "quoteStatus (awaitingQuote: acknowledged but no quote sent yet; unverified: it could not " +
       "be confirmed). Quote requests with no readable deadline are listed separately in undatedQuotes " +

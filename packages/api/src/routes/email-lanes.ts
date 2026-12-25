@@ -39,7 +39,13 @@ import {
   v3ItemWire,
 } from "../judge/v3/item-wire.js";
 import { isInternalSender } from "../mail/company-domains.js";
+import {
+  neighbourMailSearchIds,
+  parseMailQuery,
+  resolveAccountOperators,
+} from "../mail/mail-local-search.js";
 import { hasAnyMailSource } from "../mail/mail-source.js";
+import { mailV3OpenTo } from "../mail/mail-v3-flag.js";
 import { labelableDomain, senderLabelEntriesFor } from "../mail/sender-labels.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
@@ -71,6 +77,10 @@ const readerContextQuerySchema = {
     inbox: { type: "string", maxLength: 500 },
     filter: { type: "string", maxLength: 500 },
     search: { type: "string", maxLength: 500 },
+    // MAIL_V3: the reader was opened from this search (the list's `q`), which
+    // covers every lane. It then decides previous / next alone; tier, filter and
+    // search beside it are for a server that does not know it.
+    q: { type: "string", maxLength: 500 },
     // The client's UI language for the reason (request-language.ts).
     lang: LANG_QUERY_PROPERTY,
   },
@@ -226,7 +236,7 @@ export function registerEmailLaneRoutes(
     },
   );
 
-  // GET /api/email/:id/reader-context?tier=&inbox=&filter=&search= — the Mail
+  // GET /api/email/:id/reader-context?tier=&inbox=&filter=&search=&q= — the Mail
   // v2 reader header: the lane and why, the account, the sender facts that left
   // the list row, and the previous / next mail in the view it was opened from.
   app.get(
@@ -239,11 +249,12 @@ export function registerEmailLaneRoutes(
     async (request, reply): Promise<EmailReaderContextResponse> => {
       const uid = getUserId(request);
       const { id } = request.params as { id: string };
-      const { tier, inbox, filter, search } = request.query as {
+      const { tier, inbox, filter, search, q } = request.query as {
         tier?: string;
         inbox?: string;
         filter?: string;
         search?: string;
+        q?: string;
       };
       const lane = tier === undefined ? "ALL" : parseLaneFilter(tier);
       if (lane === null) {
@@ -301,16 +312,29 @@ export function registerEmailLaneRoutes(
       ]);
       let neighbours: Awaited<ReturnType<typeof neighbourEmailIdsInLane>>;
       try {
-        neighbours = await neighbourEmailIdsInLane({
-          userId: uid,
-          lane,
-          scope,
-          filter,
-          search: search?.trim() || undefined,
-          rankedAt,
-          dueSortedAt,
-          emailId: email.id,
-        });
+        if (q?.trim() && mailV3OpenTo(uid)) {
+          const parsed = parseMailQuery(q, new Date(), { listOperators: true });
+          const accounts =
+            parsed.accounts.length > 0 ? await resolveAccountOperators(uid, parsed.accounts) : null;
+          neighbours = await neighbourMailSearchIds({
+            userId: uid,
+            parsed,
+            accounts,
+            inbox: scope,
+            emailId: email.id,
+          });
+        } else {
+          neighbours = await neighbourEmailIdsInLane({
+            userId: uid,
+            lane,
+            scope,
+            filter,
+            search: search?.trim() || undefined,
+            rankedAt,
+            dueSortedAt,
+            emailId: email.id,
+          });
+        }
       } catch (err) {
         // Only the ranked QUEUE (attention engine v3) runs under the statement
         // timeout; a slow sort is a retryable 503, not a 500.

@@ -16,7 +16,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { InboxScope } from "../../api/endpoints";
 import { useFirewall, useInboxes, useLaneCounts, useMe } from "../../api/queries";
-import { composeRequest, type MailKey, mailShortcuts, shareRequest } from "../../app/requests";
+import {
+  composeRequest,
+  type MailKey,
+  mailShortcuts,
+  returnedMail,
+  shareRequest,
+} from "../../app/requests";
 import { getServices } from "../../app/services";
 import { MAILBOX_ACTIONS, SPAM_BLOCK } from "../../config";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -33,6 +39,7 @@ import {
   type ComposerMode,
   ComposerSheet,
   ConfirmSendSheet,
+  composerModeOf,
   type ForwardedMail,
   type OutgoingMail,
   ProGateSheet,
@@ -45,7 +52,9 @@ import {
   loadDrafts,
   NEW_DRAFT_KEY,
   removeDraft,
+  removeOutgoingDraft,
   replyDraftKey,
+  restoreOutgoingDraft,
   useDrafts,
 } from "./compose-drafts";
 import { MailProvider, type MailTarget, targetOf, useMail } from "./controller";
@@ -279,6 +288,18 @@ function MailScreenBody({
     take();
     return composeRequest.on(take);
   }, [accountsKnown]);
+  // A held mail taken back after its sheet closed (app/HeldSendBar.tsx). While
+  // another mail is being written it waits for that one to close.
+  const writing = composer !== null || outgoing !== null;
+  useEffect(() => {
+    if (writing) return;
+    const take = () => {
+      const mail = returnedMail.take();
+      if (mail) setComposer(composerModeOf(mail));
+    };
+    take();
+    return returnedMail.on(take);
+  }, [writing]);
   // "Send with Klorn" from another app (app/ShareRelay.tsx): a new mail with
   // the shared text, from the primary account (as a mailto: link does). Shared
   // files ride along where mail can carry them (COMPOSE_V2); where it cannot,
@@ -785,49 +806,11 @@ function MailScreenBody({
           const m = outgoing;
           setOutgoing(null);
           if (!m) return;
-          setComposer(
-            m.kind === "forward" && m.emailId && m.forward
-              ? {
-                  kind: "forward",
-                  emailId: m.emailId,
-                  to: m.to,
-                  subject: m.subject,
-                  body: m.body,
-                  from: m.from,
-                  original: m.forward,
-                  attachmentIds: m.forwardIds ?? [],
-                  cc: m.cc?.join(", "),
-                  bcc: m.bcc?.join(", "),
-                }
-              : m.kind === "reply" && m.emailId
-                ? {
-                    kind: "reply",
-                    emailId: m.emailId,
-                    to: m.to,
-                    subject: m.subject,
-                    body: m.body,
-                    from: m.from,
-                    cc: m.cc?.join(", "),
-                    bcc: m.bcc?.join(", "),
-                    files: m.files,
-                  }
-                : {
-                    kind: "new",
-                    to: m.to,
-                    subject: m.subject,
-                    body: m.body,
-                    from: m.from,
-                    cc: m.cc?.join(", "),
-                    bcc: m.bcc?.join(", "),
-                    files: m.files,
-                  },
-          );
+          setComposer(composerModeOf(m));
         }}
+        onTaken={removeOutgoingDraft}
+        onBack={restoreOutgoingDraft}
         onSent={(m) => {
-          // A forward keeps no device draft (compose.tsx canKeep).
-          if (m.kind !== "forward") {
-            removeDraft(m.kind === "reply" && m.emailId ? replyDraftKey(m.emailId) : NEW_DRAFT_KEY);
-          }
           if (m.emailId) void qc.invalidateQueries({ queryKey: ["mail", "detail", m.emailId] });
           void qc.invalidateQueries({ queryKey: mailKeys.feeds });
         }}
