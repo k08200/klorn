@@ -41,6 +41,15 @@ describe("remembering which mail bodies name a quote", () => {
     expect(where(1).updatedAt).toEqual({ gte: new Date(START.getTime() - 10 * MINUTE) });
   });
 
+  it("starts over when the Chinese terms are switched on or off", async () => {
+    mocks.findMany.mockResolvedValueOnce(ids("a")).mockResolvedValueOnce(ids("a", "zh"));
+    expect(await quoteBodyMailIds("user", SINCE)).toEqual(["a"]);
+    expect(await quoteBodyMailIds("user", SINCE, [], true)).toEqual(["a", "zh"]);
+    expect(where(1)).not.toHaveProperty("updatedAt");
+    expect(JSON.stringify(where(0))).not.toContain("报价");
+    expect(JSON.stringify(where(1))).toContain("报价");
+  });
+
   it("counts from the start of the last scan, not its end", async () => {
     mocks.findMany.mockImplementationOnce(async () => {
       later(20);

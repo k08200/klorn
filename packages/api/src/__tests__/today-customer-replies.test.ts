@@ -2449,3 +2449,53 @@ describe("a deadline whose mail names no hour", () => {
     });
   });
 });
+
+describe("Chinese customer mail (CUSTOMER_REPLY_CHINESE_ENABLED)", () => {
+  // The user is in Los Angeles; the mail came Monday 7 December.
+  const at = (local: string) => new Date(`2026-12-${local}:00-08:00`);
+  const list = async (body: string, over: object = {}) => {
+    mailbox([{ ...row, body, subject: "你好", category: null, ...over }]);
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound()] } });
+    const { replies, undatedQuotes = [] } = await todayCustomerReplies("user", at("07T16:00"));
+    return [...replies, ...undatedQuotes];
+  };
+  const searched = () => JSON.stringify(mocks.findRows.mock.calls.map(([args]) => args.where));
+
+  beforeEach(() => {
+    vi.stubEnv("CUSTOMER_REPLY_CHINESE_ENABLED", "cohort");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "user");
+    mocks.findRows.mockClear();
+  });
+  afterEach(() => {
+    vi.stubEnv("CUSTOMER_REPLY_CHINESE_ENABLED", "");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "");
+  });
+
+  it("lists a quote request with its hour", async () => {
+    expect(await list("您好，请在今天下午五点前报个价给我。")).toMatchObject([
+      {
+        dueAt: at("07T17:00").toISOString(),
+        overdue: false,
+        reason: "您好，请在今天下午五点前报个价给我。",
+      },
+    ]);
+  });
+
+  it("lists one with no date, in traditional characters", async () => {
+    const reason = "你好，A4畫冊，32頁，1000本，多少錢？";
+    expect(await list(reason)).toMatchObject([{ reason }]);
+    expect(searched()).toContain("多少錢");
+  });
+
+  it("lists an answer asked for by a time only from a known customer", async () => {
+    const body = "请今天下班前回复要哪个颜色。";
+    expect(await list(body)).toEqual([]);
+    expect(await list(body, { category: "customer" })).toMatchObject([{ dueTimeKnown: false }]);
+  });
+
+  it("reads and searches nothing Chinese for a user the flag is closed to", async () => {
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "someone-else");
+    expect(await list("你好，A4画册1000本，多少钱？")).toEqual([]);
+    expect(searched()).not.toContain("多少");
+  });
+});
