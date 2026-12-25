@@ -973,3 +973,61 @@ describe("laneFromFactsV3 — v3.3 (opt-in: lane benchmark fixes)", () => {
     }
   });
 });
+
+describe("laneFromFactsV3 — v3.5 (opt-in: a suspected scam is never hidden)", () => {
+  const v35 = (f: FactsV1, extra: Partial<Parameters<typeof laneFromFactsV3>[0]> = {}) =>
+    decide(f, { version: "v3.5", ...extra });
+  const wants = (kind: FactsV1["asks"][number]["kind"]) => ({
+    kind,
+    object: "it",
+    due: null,
+    evidence: "claim your points",
+  });
+  const dressed = (over: Partial<FactsV1>) =>
+    facts({ kind: "promotion", addressedTo: "bulk", ...over });
+
+  it("is v3.4 plus this one rule, and not the default", () => {
+    expect(policyRules("v3.5")).toEqual({ ...policyRules("v3.4"), scamNeverHidden: true });
+    expect(POLICY_VERSION).toBe("v3.1");
+  });
+
+  it.each([
+    "pay",
+    "provide",
+    "decide",
+    "review",
+  ] as const)("a promotion that looks like a scam and wants a %s stays visible with its warning", (kind) => {
+    const f = dressed({ risk: ["phishing_suspect"], asks: [wants(kind)] });
+    expect(decide(f, { version: "v3.4" }).lane).toBe("SILENT");
+    const d = v35(f);
+    expect(d.lane).toBe("QUEUE");
+    expect(d.pushCandidate).toBe(false);
+    expect(d.reasons[0]).toMatchObject({ code: "risk", params: { risk: "phishing_suspect" } });
+  });
+
+  it("a failed sender check is a sign of its own", () => {
+    const f = dressed({ asks: [wants("provide")] });
+    expect(v35(f, { senderAuthenticated: false }).lane).toBe("QUEUE");
+    expect(v35(f, { senderAuthenticated: null }).lane).toBe("SILENT");
+    expect(v35(dressed({ risk: ["phishing_suspect"] }), { senderAuthenticated: false }).lane).toBe(
+      "QUEUE",
+    );
+  });
+
+  it("a cold pitch that wants a reply or a call, and a plain promotion, stay quiet", () => {
+    const pitch = dressed({ risk: ["phishing_suspect"], asks: [wants("reply"), wants("attend")] });
+    expect(v35(pitch).lane).toBe("SILENT");
+    expect(v35(dressed({ asks: [wants("pay")] })).lane).toBe("SILENT");
+    expect(v35(dressed({}), { senderAuthenticated: false }).lane).toBe("SILENT");
+  });
+
+  it("property: such a mail is never SILENT or INFO", () => {
+    for (const { i, input } of cases(35)) {
+      if (input.pinnedTier || input.manualOverrideTier) continue;
+      if (!input.facts.risk.includes("phishing_suspect")) continue;
+      if (!input.facts.asks.some((a) => a.kind === "pay" || a.kind === "provide")) continue;
+      const d = laneFromFactsV3({ ...input, version: "v3.5" });
+      expect(["SILENT", "INFO"], `case ${i}`).not.toContain(d.lane);
+    }
+  });
+});
