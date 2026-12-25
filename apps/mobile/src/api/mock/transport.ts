@@ -43,6 +43,7 @@ export const MOCK_SCENARIOS = [
   "signedOut",
   "eventLost",
   "rsvpDown",
+  "oldServer",
   "flagsOff",
   "draftUnavailable",
   "featuresOff",

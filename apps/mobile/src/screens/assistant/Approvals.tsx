@@ -66,6 +66,8 @@ export function useDecisions() {
       queryClient.invalidateQueries({ queryKey: qk.approvals }),
       queryClient.invalidateQueries({ queryKey: hk.receipt }),
       queryClient.invalidateQueries({ queryKey: hk.chatActions() }),
+      // An approval can add, change or remove an event.
+      queryClient.invalidateQueries({ queryKey: ["calendar"] }),
     ]);
   const drop = (id: string) =>
     queryClient.setQueryData(
