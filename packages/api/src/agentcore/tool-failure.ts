@@ -15,6 +15,10 @@ import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.
 import { classifyFailure, type ProviderFailureCode } from "../public-failure.js";
 import { FloorReceiptRequiredError } from "./floor-receipt-error.js";
 
+/** A send whose answer was lost. Stored as the action's result; approval-outcome.ts reads it back. */
+export const SEND_OUTCOME_UNKNOWN_TEXT =
+  "Tool failed: the message may already have been sent; check Sent Items before retrying.";
+
 /** A tool argument the model got wrong. The message names the parameter, nothing else. */
 export class ToolValidationError extends Error {
   constructor(message: string) {
@@ -102,11 +106,7 @@ function klornWritten(err: unknown): ToolFailure | null {
   }
   // Never retried: the provider may have delivered it (send-outcome-unknown.ts).
   if (err instanceof SendOutcomeUnknownError) {
-    return {
-      error:
-        "Tool failed: the message may already have been sent; check Sent Items before retrying.",
-      code: "SEND_OUTCOME_UNKNOWN",
-    };
+    return { error: SEND_OUTCOME_UNKNOWN_TEXT, code: "SEND_OUTCOME_UNKNOWN" };
   }
   return null;
 }

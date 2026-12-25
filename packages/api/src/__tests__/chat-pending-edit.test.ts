@@ -86,6 +86,7 @@ vi.mock("../db.js", () => {
   return { prisma, db: prisma, INTERACTIVE_TX_OPTIONS: {} };
 });
 
+import { draftVersion } from "../agentcore/approval-outcome.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 
 // Cold-importing the route pulls in most of the api; under load that alone can
@@ -210,9 +211,13 @@ describe("PATCH /api/chat/pending-actions/:id", () => {
 });
 
 describe("approve after an edit", () => {
-  async function approve() {
+  async function approve(payload?: Record<string, unknown>) {
     const app = await buildApp();
-    const res = await app.inject({ method: "POST", url: "/api/chat/pending-actions/pa-1/approve" });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/pa-1/approve",
+      ...(payload ? { payload } : {}),
+    });
     await app.close();
     return res;
   }
@@ -246,5 +251,36 @@ describe("approve after an edit", () => {
         body: "Last-second edit.",
       }),
     );
+  });
+
+  it("runs the version the user confirmed", async () => {
+    const res = await approve({ draftVersion: draftVersion("send_email", ORIGINAL) });
+    expect(res.statusCode).toBe(200);
+    expect(enqueueAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a version another device has edited since, and claims nothing", async () => {
+    const shown = draftVersion("send_email", ORIGINAL);
+    await patch({ body: "Edited elsewhere." });
+    const res = await approve({ draftVersion: shown });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("DRAFT_CHANGED");
+    expect(row.status).toBe("PENDING");
+    expect(enqueueAction).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the edit lands between the read and the claim", async () => {
+    // The mock has no rollback; in Postgres the throw also undoes the claim.
+    editDuringApprove = { to: "someone-else@x.com" };
+    const res = await approve({ draftVersion: draftVersion("send_email", ORIGINAL) });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().code).toBe("DRAFT_CHANGED");
+    expect(enqueueAction).not.toHaveBeenCalled();
+  });
+
+  it("answers 400 for a version that is not text", async () => {
+    const res = await approve({ draftVersion: 3 });
+    expect(res.statusCode).toBe(400);
+    expect(row.status).toBe("PENDING");
   });
 });

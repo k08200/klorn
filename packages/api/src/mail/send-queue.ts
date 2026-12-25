@@ -36,6 +36,7 @@
 
 import { Prisma } from "@prisma/client";
 import type { OutboxRow } from "../agentcore/action-outbox.js";
+import { CANCELLED_RESULT } from "../agentcore/approval-outcome.js";
 import { db, prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
@@ -414,7 +415,7 @@ async function cancelHeldChatSend(userId: string, id: string, now: Date): Promis
       // The approval is withdrawn: the action reads as rejected, never executed.
       await db.pendingAction.updateMany({
         where: { id: row.pendingActionId, userId },
-        data: { status: "REJECTED", result: "Cancelled before sending" },
+        data: { status: "REJECTED", result: CANCELLED_RESULT },
       });
     }
     return { kind: "cancelled" };

@@ -1,5 +1,7 @@
 import Fastify from "fastify";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { approvalOutcome } from "../agentcore/approval-outcome.js";
+import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.js";
 
 // Auth passthrough — these tests target reject-with-feedback persistence and
 // the approve CAS, not the auth layer.
@@ -387,6 +389,7 @@ describe("POST /api/chat/pending-actions/:actionId/approve — execution idempot
     });
 
     expect(res.statusCode).toBe(400);
+    expect(res.json().code).toBe("ACTION_ALREADY_DECIDED");
     expect(executeToolCallSpy).not.toHaveBeenCalled();
     await app.close();
   });
@@ -446,7 +449,24 @@ describe("POST /api/chat/pending-actions/:actionId/approve — execution idempot
     });
 
     expect(res.statusCode).toBe(500);
+    expect(res.json().code).toBe("ACTION_FAILED");
     expect(row.status).toBe("FAILED");
+    expect(executeToolCallSpy).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it("says a send whose answer was lost is unknown, not failed", async () => {
+    executeToolCallSpy.mockRejectedValueOnce(new SendOutcomeUnknownError());
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/chat/pending-actions/pa-1/approve",
+      payload: {},
+    });
+
+    expect(res.statusCode).toBe(500);
+    expect(res.json().code).toBe("SEND_OUTCOME_UNKNOWN");
+    expect(approvalOutcome(row)).toBe("UNKNOWN");
     expect(executeToolCallSpy).toHaveBeenCalledTimes(1);
     await app.close();
   });
