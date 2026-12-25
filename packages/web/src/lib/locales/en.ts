@@ -940,6 +940,7 @@ const en: Record<string, string> = {
   "settings.rules.deleteConfirm.message": "Remove the pin for {pin}?",
   "settings.rules.deleted": "Rule removed.",
   "settings.rules.deleteFailed": "Could not remove the rule.",
+  "settings.rules.blockedPin": "Blocked below",
   "settings.integration.google.desc":
     "Reads Gmail and Calendar signals and connects them to meeting prep.",
   "settings.integration.notion.desc": "Prepares page search, document drafts, and database access.",
@@ -2415,6 +2416,7 @@ const en: Record<string, string> = {
   "mailV2.reader.replied.one": "You've replied once",
   "mailV2.reader.replied.many": "You've replied {count} times",
   "mailV2.reader.starred": "Starred",
+  "mailV2.reader.inSpam": "In Spam",
   "mailV2.reader.whyLane": "Why this lane:",
   "mailV2.reader.why": "Why: {reason}",
   "mailV2.reader.draftWithKlorn": "Draft with Klorn",
@@ -4208,6 +4210,7 @@ const en: Record<string, string> = {
   "senderBlock.unblock.title": "Unblock {target}?",
   "senderBlock.unblock.desc": "New mail from this sender is sorted as usual again.",
   "senderBlock.unblock.restore": "Also bring back the mail this block moved",
+  "senderBlock.unblock.restoreCount": "Also bring back the mail this block moved ({count})",
   "senderBlock.unblock.restore.desc": "Mail moved in the last 30 days goes back to your inbox.",
   "senderBlock.unblocked": "Unblocked {target}.",
   "senderBlock.unblocked.restoring":
@@ -4221,6 +4224,13 @@ const en: Record<string, string> = {
   "senderBlock.sheet.domain.unavailable": "The whole domain",
   "senderBlock.sheet.replacesPin": "Blocking replaces any pin you set for this sender or domain.",
   "senderBlock.sheet.where": "Move their mail to",
+  "senderBlock.sheet.newMail.spam": "New mail goes to Spam on its own from now on.",
+  "senderBlock.sheet.newMail.trash": "New mail goes to Trash on its own from now on.",
+  "senderBlock.sheet.newMail.archive": "New mail is archived on its own from now on.",
+  "senderBlock.sheet.warn.customer":
+    "This looks like a customer. Quote requests and replies from them would be moved too.",
+  "senderBlock.sheet.warn.shared":
+    "Many kinds of mail can come from this address. Sign-in codes, receipts and alerts would be moved too.",
   "senderBlock.sheet.apply": "Also move the mail already here",
   "senderBlock.sheet.existing": "{count} mails in Klorn now",
   "senderBlock.sheet.existing.newest":

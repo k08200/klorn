@@ -51,7 +51,12 @@ export function useReaderContext(emailId: string | undefined, enabled: boolean) 
       try {
         return await apiFetch<EmailReaderContextResponse>(readerContextPath(emailId ?? "", view));
       } catch (err) {
-        captureClientError(err, { scope: "email.v2.readerContext", id: emailId });
+        // A mail just deleted, archived or blocked is gone while the reader still
+        // leaves it and the list refreshes: expected, not an error to report.
+        const gone = err instanceof Error && err.message.startsWith("API 404");
+        if (!gone) {
+          captureClientError(err, { scope: "email.v2.readerContext", id: emailId });
+        }
         throw err;
       }
     },
