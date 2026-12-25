@@ -14,7 +14,9 @@
  * Content (`?content=en`, remembered the same way): the fixtures are Korean;
  * the English store screenshots ask for their English text (english.ts).
  */
+
 import type { Transport } from "../client";
+import { mockAccount, mockAccountRoute } from "./account-routes";
 import { englishResponse } from "./english";
 import {
   MOCK_INBOXES,
@@ -42,6 +44,8 @@ export const MOCK_SCENARIOS = [
   "blockLost",
   "sendReceipts",
   "mailboxRefused",
+  "profileLost",
+  "noPassword",
   "mailboxGone",
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
@@ -189,6 +193,9 @@ export function createMockTransport(options: MockOptions = {}): Transport {
 
     const empty = scenario === "empty" || scenario === "noAccounts";
 
+    const account = await mockAccountRoute(pathname, method, init.body, scenario);
+    if (account) return account;
+
     // Calendar, Assistant, Files, Accounts, Settings, Push, Plans (routes-hub.ts).
     // First: it answers the "Mail attachments" source's /api/email reads and
     // falls through for everything else, which Mail's routes then take.
@@ -212,6 +219,7 @@ export function createMockTransport(options: MockOptions = {}): Transport {
         return json(200, {
           user: {
             ...MOCK_USER,
+            name: mockAccount.name ?? MOCK_USER.name,
             hasAnyMailSource: scenario !== "noAccounts",
             // TEAMS_ENABLED and SHELL_V3 are open in the mock, closed in featuresOff.
             teams: scenario !== "featuresOff",
