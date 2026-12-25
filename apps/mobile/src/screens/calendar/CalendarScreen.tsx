@@ -19,7 +19,7 @@ import {
   useTeams,
 } from "../../api/queries-hub";
 import type { CalendarEventWire, EventDraftWire } from "../../api/wire";
-import { CALENDAR_GRID } from "../../config";
+import { CALENDAR_GRID, EVENT_EDIT } from "../../config";
 import { formatRelativeFromNow } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
 import { ListDetail } from "../../layout/ListDetail";
@@ -33,6 +33,8 @@ import { useNow } from "../../ui/useNow";
 import { useOnline } from "../../ui/useOnline";
 import { handOffToAssistant } from "../assistant/handoff";
 import { isKnownZone, isOngoing, meetingService } from "../today/model";
+import { EventActions } from "./EventActions";
+import { eventEndDay } from "./edit-model";
 import { type CalendarMode, isCalendarMode } from "./grid-model";
 import {
   addDays,
@@ -538,6 +540,7 @@ function EventDetail({
   now,
   zone,
   ctx,
+  onMoved,
 }: {
   id: string;
   cached: CalendarEventWire | undefined;
@@ -545,6 +548,7 @@ function EventDetail({
   now: Date;
   zone: string;
   ctx: ReturnType<typeof useSourceContext>;
+  onMoved: (day: DayKey) => void;
 }) {
   const { t, intlTag } = useI18n();
   const { navigate } = useRouter();
@@ -586,9 +590,14 @@ function EventDetail({
     : isOngoing(event, now)
       ? t("calendar.detail.now")
       : formatRelativeFromNow(start, now, intlTag);
+  const endDay = eventEndDay(event, zone);
+  const from = agendaTime(start, intlTag, zone);
+  const until = agendaTime(new Date(event.endTime), intlTag, zone);
   const when = event.allDay
-    ? `${dayLong(day, intlTag)} · ${t("calendar.allDay")}`
-    : `${dayLong(day, intlTag)} · ${agendaTime(start, intlTag, zone)}–${agendaTime(new Date(event.endTime), intlTag, zone)}`;
+    ? `${dayLong(day, intlTag)}${endDay === day ? "" : ` – ${dayLong(endDay, intlTag)}`} · ${t("calendar.allDay")}`
+    : endDay === day
+      ? `${dayLong(day, intlTag)} · ${from}–${until}`
+      : `${dayLong(day, intlTag)} ${from} – ${dayLong(endDay, intlTag)} ${until}`;
   return (
     <article className="screen event-detail" aria-labelledby="event-h">
       {back}
@@ -650,6 +659,9 @@ function EventDetail({
         ) : null}
         {event.description ? (
           <p className="event-detail__description selectable">{event.description}</p>
+        ) : null}
+        {EVENT_EDIT ? (
+          <EventActions key={event.id} event={event} zone={zone} onMoved={onMoved} />
         ) : null}
         {event.readOnly ? (
           <p className="event-detail__note">
@@ -865,7 +877,15 @@ export function CalendarScreen({ id }: { id?: string }) {
         list={agenda}
         detail={
           id ? (
-            <EventDetail id={id} cached={cached} events={list} now={now} zone={zone} ctx={ctx} />
+            <EventDetail
+              id={id}
+              cached={cached}
+              events={list}
+              now={now}
+              zone={zone}
+              ctx={ctx}
+              onMoved={setSelected}
+            />
           ) : null
         }
         emptyDetail={

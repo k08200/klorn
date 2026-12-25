@@ -33,12 +33,25 @@ export function isPlaygroundFactsEnabled(env: NodeJS.ProcessEnv = process.env): 
 export const PLAYGROUND_FACTS_MAX_CALLS = 4;
 
 /**
+ * The same with the one deadline question policy v3.3 adds (due-refine.ts, a
+ * single attempt). The route reads the selected version once per sort, reserves
+ * for this many calls and tells the sort which it reserved for, so the question
+ * is never asked on a reserve that did not include it.
+ */
+export function playgroundFactsMaxCalls(deadlineQuestion: boolean): number {
+  return PLAYGROUND_FACTS_MAX_CALLS + (deadlineQuestion ? 1 : 0);
+}
+
+/**
  * The whole sort ends here, running request included. It must stay below the
  * page's own limit (CLASSIFY_TIMEOUT_SECONDS, 40), so the visitor gets an answer.
  */
 export const PLAYGROUND_FACTS_TIMEOUT_MS = 30_000;
 /** No new attempt starts after this: it would hardly have time to finish. */
 const RETRY_DEADLINE_MS = 20_000;
+
+/** The deadline question is not waited for past this: the facts already paid for are shown. */
+const REFINE_DEADLINE_MS = 27_000;
 
 const FALLBACK_TIME_ZONE = "UTC";
 
@@ -105,7 +118,12 @@ function whenAborted(signal: AbortSignal): Promise<null> {
 /** Budget refusals propagate. */
 export async function judgePlaygroundFacts(
   input: PlaygroundFactsInput,
-  options: Pick<ExtractFactsOptions, "complete"> & { now?: Date; signal?: AbortSignal } = {},
+  options: Pick<ExtractFactsOptions, "complete"> & {
+    now?: Date;
+    signal?: AbortSignal;
+    /** The route reserved for the v3.3 deadline question. Unset: not asked. */
+    deadlineQuestion?: boolean;
+  } = {},
 ): Promise<PlaygroundFactsResult> {
   const now = options.now ?? new Date();
   const zone = parseTimeZoneInput(input.timeZone);
@@ -140,6 +158,9 @@ export async function judgePlaygroundFacts(
   const extracting = extractFacts(mailInput(input, now, timeZone), {
     // Pinned like the v2 demo: the reserve is priced on this model.
     model: JUDGE_MODEL,
+    // Only on a reserve that covers it (the route decides, once per sort).
+    refineDue: options.deadlineQuestion === true,
+    refineUntil: startedAt + REFINE_DEADLINE_MS,
     // The visitor is waiting, so not behind the background queue.
     priority: "foreground",
     request: { maxRetries: 0, signal },
@@ -159,6 +180,7 @@ export async function judgePlaygroundFacts(
     facts: extraction.facts,
     relationship: NEW_SENDER,
     automatedSender: extraction.signals.automatedSender,
+    asksSomeoneElse: extraction.signals.asksSomeoneElse === true,
     senderAuthenticated: null,
     decidedAt: now,
     version: base.policyVersion,

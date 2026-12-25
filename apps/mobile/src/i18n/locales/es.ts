@@ -671,6 +671,25 @@ export const es: Messages = {
     "Rechazar puede quitar este evento de tu lista de calendario. Toca de nuevo para rechazar.",
   "calendar.rsvp.current": "Respondiste {answer}. Puedes cambiarlo cuando quieras.",
   "calendar.rsvp.failed": "No se pudo guardar tu respuesta. Inténtalo de nuevo.",
+  "calendar.edit.open": "Editar",
+  "calendar.edit.title": "Editar evento",
+  "calendar.edit.startDate": "Fecha de inicio",
+  "calendar.edit.endDate": "Fecha de fin",
+  "calendar.edit.save": "Guardar",
+  "calendar.edit.fine":
+    "Si se repite, solo cambia este. No se envía ningún correo a los invitados.",
+  "calendar.edit.saved": "Evento guardado",
+  "calendar.edit.paywall": "Cambiar y eliminar eventos es parte de Pro.",
+  "calendar.edit.unknown":
+    "No hubo respuesta, así que no sabemos si se hizo. Mira tu calendario antes de volver a intentarlo.",
+  "calendar.delete.open": "Eliminar",
+  "calendar.delete.title": "¿Eliminar este evento?",
+  "calendar.delete.body":
+    "Si está en tu calendario de Google, también se elimina de allí, y no se puede deshacer aquí. Si se repite, solo se elimina este. No se envía ningún correo a los invitados.",
+  "calendar.delete.confirm": "Eliminar evento",
+  "calendar.delete.busy": "Eliminando…",
+  "calendar.delete.done": "Evento eliminado",
+  "calendar.delete.error": "No se pudo eliminar el evento. Inténtalo de nuevo.",
   "calendar.new.title": "Nuevo evento",
   "calendar.new.quick": "Descríbelo",
   "calendar.new.quickPlaceholder": "p. ej. Comida con Minji mañana a las 12:30",
@@ -877,12 +896,30 @@ export const es: Messages = {
     "A este borrador le falta el destinatario o el texto, así que no se puede enviar desde aquí. Recházalo o pídeselo de nuevo al asistente.",
   "assistant.approvals.sendingIn": "Se envía en {seconds} s",
   "assistant.approvals.runningIn": "Se ejecuta en {seconds} s",
+  "assistant.approvals.sendingUnless": "Se enviará en {seconds} segundos si no lo cancelas.",
+  "assistant.approvals.runningUnless": "Se ejecutará en {seconds} segundos si no lo cancelas.",
   "assistant.approvals.cancelPending": "Cancelar",
   "assistant.approvals.working": "Procesando…",
   "assistant.approvals.sent": "Enviado. El registro está en Actividad.",
   "assistant.approvals.approved": "Aprobado.",
   "assistant.approvals.rejected": "Rechazado. Klorn aprenderá de ello.",
   "assistant.approvals.failed": "No se completó. La lista se ha actualizado.",
+  "assistant.chatSend.edit": "Editar en Aprobaciones",
+  "assistant.chatSend.sending": "Se está enviando.",
+  "assistant.chatSend.rejected": "Rechazado. No se ha enviado nada.",
+  "assistant.chatSend.failed": "No se ha podido enviar el correo.",
+  "assistant.chatSend.leaving": "Si sales de aquí, se envía al momento.",
+  "assistant.chatSend.unknown":
+    "No sabemos si este correo se ha enviado. Mira en Enviados antes de volver a enviarlo.",
+  "assistant.chatSend.changed":
+    "El borrador se cambió en otro dispositivo, así que no se ha enviado nada. Léelo de nuevo antes de enviarlo.",
+  "assistant.chatSend.editedSent": "Editaste este borrador y lo enviaste tú.",
+  "assistant.chatSend.expired": "Este borrador ha caducado. No se ha enviado nada.",
+  "assistant.chatSend.replaced":
+    "Un borrador más reciente ha sustituido a este. Este no se ha enviado.",
+  "assistant.chatSend.cancelled": "Cancelado. No se ha enviado nada.",
+  "assistant.approvals.unknown":
+    "No ha llegado respuesta, así que no se sabe si se ha hecho. Míralo en Actividad antes de volver a intentarlo.",
   "assistant.reject.title": "¿Rechazar esto?",
   "assistant.reject.body":
     "No se ejecutará nada. Un motivo ayuda a Klorn a proponer mejor la próxima vez.",
@@ -1080,6 +1117,19 @@ export const es: Messages = {
   "accounts.calendar.alsoLinked": "El calendario de esta cuenta también está conectado.",
   "accounts.calendar.manage": "Calendario",
 
+  "firstRun.step": "Paso {n} de {total}",
+  "firstRun.connect.title": "Conecta tu correo",
+  "firstRun.connect.body":
+    "Klorn reparte tu correo en cinco carriles y solo te avisa del que no puede esperar.",
+  "firstRun.connect.go": "Conectar una cuenta de correo",
+  "firstRun.sorting.title": "Tu correo, en cinco carriles",
+  "firstRun.sorting.reading":
+    "Tu correo está llegando. La primera vez puede tardar unos minutos; no hace falta que esperes aquí.",
+  "firstRun.sorting.noCount":
+    "Ahora no se pueden mostrar los números. Puedes empezar y verlos luego en Correo.",
+  "firstRun.sorting.count.one": "{count} correo repartido hasta ahora.",
+  "firstRun.sorting.count.other": "{count} correos repartidos hasta ahora.",
+  "firstRun.sorting.go": "Abrir Klorn",
   "push.priming.title": "Solo suena cuando importa",
   "push.priming.body":
     "Klorn te avisa del correo PUSH y del MEETING, para agendar. QUEUE, INFO y SILENT esperan en silencio en Correo.",

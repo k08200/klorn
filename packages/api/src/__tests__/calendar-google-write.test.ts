@@ -134,14 +134,28 @@ describe("updateEvent", () => {
       eventId: "goog-1",
       requestBody: {
         summary: "Moved",
-        start: { dateTime: "2026-08-01T02:00:00.000Z", timeZone: "Asia/Seoul" },
-        end: { dateTime: "2026-08-01T03:00:00.000Z", timeZone: "Asia/Seoul" },
+        // An all-day event made timed: its old date must go, or Google refuses.
+        start: { date: null, dateTime: "2026-08-01T02:00:00.000Z", timeZone: "Asia/Seoul" },
+        end: { date: null, dateTime: "2026-08-01T03:00:00.000Z", timeZone: "Asia/Seoul" },
       },
+      sendUpdates: "none",
     });
     expect(result).toEqual({
       success: true,
       canonicalStart: "2026-08-01T11:00:00+09:00",
       canonicalEnd: "2026-08-01T12:00:00+09:00",
+    });
+  });
+
+  it("a timed event made all-day loses its old time and zone", async () => {
+    await updateEvent("user-1", "goog-1", {
+      startTime: "2026-08-01T00:00:00.000Z",
+      endTime: "2026-08-02T00:00:00.000Z",
+      allDay: true,
+    });
+    expect(m.eventsPatchMock.mock.calls[0][0].requestBody).toEqual({
+      start: { date: "2026-08-01", dateTime: null, timeZone: null },
+      end: { date: "2026-08-02", dateTime: null, timeZone: null },
     });
   });
 

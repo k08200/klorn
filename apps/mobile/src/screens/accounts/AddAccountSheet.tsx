@@ -62,6 +62,8 @@ interface AddAccountSheetProps {
   primaryConnected: boolean;
   available: Partial<Record<AddProvider, boolean>>;
   googleDrive: boolean;
+  /** First run: only mail counts there, so calendars and drives are left out. */
+  mailOnly?: boolean;
 }
 
 export function AddAccountSheet({
@@ -70,6 +72,7 @@ export function AddAccountSheet({
   primaryConnected,
   available,
   googleDrive,
+  mailOnly = false,
 }: AddAccountSheetProps) {
   const { t } = useI18n();
   const queryClient = useQueryClient();
@@ -297,10 +300,12 @@ export function AddAccountSheet({
         <h3 className="section-label acc-group__title">{t("accounts.add.mail")}</h3>
         <ul className="acc-list card">{mailFlows.map(row)}</ul>
       </section>
-      <section className="acc-group">
-        <h3 className="section-label acc-group__title">{t("accounts.add.other")}</h3>
-        <ul className="acc-list card">{otherFlows.map(row)}</ul>
-      </section>
+      {mailOnly ? null : (
+        <section className="acc-group">
+          <h3 className="section-label acc-group__title">{t("accounts.add.other")}</h3>
+          <ul className="acc-list card">{otherFlows.map(row)}</ul>
+        </section>
+      )}
       {errorNote}
       {proNote}
       <p className="accounts__foot">

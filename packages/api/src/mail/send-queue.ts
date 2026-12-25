@@ -27,7 +27,7 @@
  * once, and a held chat send (QUEUED, never attempted, nextAttemptAt ahead) is
  * made due now — the undo window is lost across a restart, the mail never is.
  * A HeldSend left SENDING by a crash mid-send is NOT retried (the provider may
- * have accepted it): it is marked FAILED with OUTCOME_UNKNOWN, which clients
+ * have accepted it): at boot, or by the sweep once it is stale, it is marked FAILED with OUTCOME_UNKNOWN, which clients
  * show as "may have been sent, check Sent".
  *
  * Timers are in-process (one per held row) with a slow sweep as the backstop,
@@ -36,6 +36,7 @@
 
 import { Prisma } from "@prisma/client";
 import type { OutboxRow } from "../agentcore/action-outbox.js";
+import { CANCELLED_LAST_ERROR, withdrawApproval } from "../agentcore/withdrawn-approval.js";
 import { db, prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
@@ -53,7 +54,7 @@ export const SEND_DELAY_MAX_SECONDS = 30;
 export const SEND_DELAY_DEFAULT_SECONDS = 10;
 /** How often the backstop sweep looks for due rows a timer missed. */
 const SWEEP_INTERVAL_MS = 30_000;
-/** A SENDING row older than this at boot was cut off mid-send. */
+/** A SENDING row older than this was cut off mid-send. */
 const STALE_SENDING_MS = 5 * 60_000;
 const FLUSH_BATCH = 50;
 
@@ -400,7 +401,7 @@ async function cancelHeldChatSend(userId: string, id: string, now: Date): Promis
     where: { id, userId, ...heldChatSendWhere(now) },
     data: {
       status: "DEAD",
-      lastError: "[cancelled] The user cancelled the send before it left.",
+      lastError: CANCELLED_LAST_ERROR,
       completedAt: now,
     },
   });
@@ -410,13 +411,8 @@ async function cancelHeldChatSend(userId: string, id: string, now: Date): Promis
       where: { id },
       select: { pendingActionId: true },
     });
-    if (row) {
-      // The approval is withdrawn: the action reads as rejected, never executed.
-      await db.pendingAction.updateMany({
-        where: { id: row.pendingActionId, userId },
-        data: { status: "REJECTED", result: "Cancelled before sending" },
-      });
-    }
+    // If this write fails, the outbox's next pass repeats it (settleUnreportedEnds).
+    if (row) await withdrawApproval(row.pendingActionId, userId);
     return { kind: "cancelled" };
   }
   const existing = await db.actionOutbox.findFirst({
@@ -457,7 +453,10 @@ export async function heldSendStatus(
   return {
     status: chatSendStatus(outbox.status, outbox.attempts, outbox.lastError),
     sendAt: held ? outbox.nextAttemptAt.toISOString() : null,
-    errorCode: null,
+    errorCode:
+      outbox.status === "DEAD" && outbox.lastError?.includes("SEND_OUTCOME_UNKNOWN")
+        ? ("OUTCOME_UNKNOWN" satisfies HeldSendErrorCode)
+        : null,
     result: null,
   };
 }
@@ -520,12 +519,8 @@ export async function flushDueHeldSends(
   return flushed;
 }
 
-/**
- * The restart policy, run once at boot: every held item leaves now. HeldSend
- * rows still HELD are sent; held chat sends are made due for the outbox
- * worker; a row cut off mid-send is marked FAILED/OUTCOME_UNKNOWN, never resent.
- */
-export async function flushHeldOnBoot(now: Date = new Date()): Promise<void> {
+/** Mark rows cut off mid-send FAILED/OUTCOME_UNKNOWN; they are never resent. */
+async function settleStaleSending(now: Date): Promise<void> {
   await prisma.heldSend.updateMany({
     where: { status: "SENDING", updatedAt: { lt: new Date(now.getTime() - STALE_SENDING_MS) } },
     data: {
@@ -535,6 +530,15 @@ export async function flushHeldOnBoot(now: Date = new Date()): Promise<void> {
       completedAt: now,
     },
   });
+}
+
+/**
+ * The restart policy, run once at boot: every held item leaves now. HeldSend
+ * rows still HELD are sent; held chat sends are made due for the outbox
+ * worker; a row cut off mid-send is settled as outcome unknown.
+ */
+export async function flushHeldOnBoot(now: Date = new Date()): Promise<void> {
+  await settleStaleSending(now);
   await db.actionOutbox.updateMany({
     where: heldChatSendWhere(now),
     data: { nextAttemptAt: now },
@@ -565,7 +569,8 @@ export function startSendQueue(): void {
   // carry its own start for the data-wipe fence, never the process start's.
   sweep = setInterval(
     newWork(() => {
-      void flushDueHeldSends().catch((err) => {
+      // Stale rows too: a restart within STALE_SENDING_MS leaves them to the sweep.
+      void Promise.all([settleStaleSending(new Date()), flushDueHeldSends()]).catch((err) => {
         logDbFailure("[SEND-QUEUE] sweep failed", err, { level: "error" });
       });
     }),

@@ -464,6 +464,19 @@ describe("no-key demo on facts (PLAYGROUND_FACTS_ENABLED)", () => {
     await app.close();
   });
 
+  it("under policy v3.3 reserves one more call and tells the sort to ask the deadline question", async () => {
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.3");
+    configState.demoBudgetCents = 0.85; // exactly one sort at 5 x 0.17 cents
+    const app = await buildApp();
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
+    expect(judgePlaygroundFacts).toHaveBeenCalledWith(expect.anything(), {
+      deadlineQuestion: true,
+    });
+    expect((await inject(app, DEMO_PAYLOAD)).json().error).toBe("demo_budget_exhausted");
+    await app.close();
+    vi.unstubAllEnvs();
+  });
+
   it("gives nothing back into a new day", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-24T23:59:59Z"), toFake: ["Date"] });
     configState.demoBudgetCents = 1.3; // one reserve; two would need 1.36

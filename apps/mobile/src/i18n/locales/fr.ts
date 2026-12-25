@@ -680,6 +680,25 @@ export const fr: Messages = {
     "Refuser peut retirer cet événement de votre liste. Touchez à nouveau pour refuser.",
   "calendar.rsvp.current": "Vous avez répondu {answer}. Vous pouvez changer d’avis à tout moment.",
   "calendar.rsvp.failed": "Impossible d’enregistrer votre réponse. Réessayez.",
+  "calendar.edit.open": "Modifier",
+  "calendar.edit.title": "Modifier l'évènement",
+  "calendar.edit.startDate": "Date de début",
+  "calendar.edit.endDate": "Date de fin",
+  "calendar.edit.save": "Enregistrer",
+  "calendar.edit.fine":
+    "S'il se répète, seul celui-ci change. Aucun e-mail n'est envoyé aux invités.",
+  "calendar.edit.saved": "Évènement enregistré",
+  "calendar.edit.paywall": "Modifier et supprimer des évènements fait partie de Pro.",
+  "calendar.edit.unknown":
+    "Aucune réponse : impossible de savoir si c'est fait. Vérifiez votre agenda avant de réessayer.",
+  "calendar.delete.open": "Supprimer",
+  "calendar.delete.title": "Supprimer cet évènement ?",
+  "calendar.delete.body":
+    "S'il est dans votre agenda Google, il y est aussi supprimé, et vous ne pourrez pas l'annuler ici. S'il se répète, seul celui-ci est supprimé. Aucun e-mail n'est envoyé aux invités.",
+  "calendar.delete.confirm": "Supprimer l'évènement",
+  "calendar.delete.busy": "Suppression…",
+  "calendar.delete.done": "Évènement supprimé",
+  "calendar.delete.error": "Impossible de supprimer l'évènement. Réessayez.",
   "calendar.new.title": "Nouvel évènement",
   "calendar.new.quick": "Décrivez-le",
   "calendar.new.quickPlaceholder": "ex. Déjeuner avec Minji demain à 12h30",
@@ -893,12 +912,30 @@ export const fr: Messages = {
     "Ce brouillon n’a pas de destinataire ou de texte : impossible de l’envoyer d’ici. Refusez-le ou redemandez à l’assistant.",
   "assistant.approvals.sendingIn": "Envoi dans {seconds} s",
   "assistant.approvals.runningIn": "Exécution dans {seconds} s",
+  "assistant.approvals.sendingUnless": "Envoi dans {seconds} secondes, sauf si vous annulez.",
+  "assistant.approvals.runningUnless": "Exécution dans {seconds} secondes, sauf si vous annulez.",
   "assistant.approvals.cancelPending": "Annuler",
   "assistant.approvals.working": "En cours…",
   "assistant.approvals.sent": "Envoyé. La trace est dans Activité.",
   "assistant.approvals.approved": "Approuvé.",
   "assistant.approvals.rejected": "Refusé. Klorn en tiendra compte.",
   "assistant.approvals.failed": "Cela n'a pas abouti. La liste est actualisée.",
+  "assistant.chatSend.edit": "Modifier dans Approbations",
+  "assistant.chatSend.sending": "Envoi en cours.",
+  "assistant.chatSend.rejected": "Refusé. Rien n'a été envoyé.",
+  "assistant.chatSend.failed": "L'e-mail n'a pas pu être envoyé.",
+  "assistant.chatSend.leaving": "Si vous quittez cet écran, l'envoi est immédiat.",
+  "assistant.chatSend.unknown":
+    "Impossible de savoir si cet e-mail est parti. Vérifiez vos messages envoyés avant de le renvoyer.",
+  "assistant.chatSend.changed":
+    "Le brouillon a été modifié sur un autre appareil, rien n'a donc été envoyé. Relisez-le avant de l'envoyer.",
+  "assistant.chatSend.editedSent": "Vous avez modifié ce brouillon et l'avez envoyé vous-même.",
+  "assistant.chatSend.expired": "Ce brouillon a expiré. Rien n'a été envoyé.",
+  "assistant.chatSend.replaced":
+    "Un brouillon plus récent a remplacé celui-ci, qui n'a pas été envoyé.",
+  "assistant.chatSend.cancelled": "Annulé. Rien n'a été envoyé.",
+  "assistant.approvals.unknown":
+    "Aucune réponse reçue : impossible de savoir si c'est fait. Vérifiez dans Activité avant de réessayer.",
   "assistant.reject.title": "Refuser ceci ?",
   "assistant.reject.body":
     "Rien ne sera exécuté. Une raison aide Klorn à mieux proposer la prochaine fois.",
@@ -1095,6 +1132,19 @@ export const fr: Messages = {
   "accounts.calendar.alsoLinked": "L'agenda de ce compte est aussi connecté.",
   "accounts.calendar.manage": "Agenda",
 
+  "firstRun.step": "Étape {n} sur {total}",
+  "firstRun.connect.title": "Connectez votre messagerie",
+  "firstRun.connect.body":
+    "Klorn répartit vos e-mails en cinq couloirs et ne vous alerte que pour ceux qui ne peuvent pas attendre.",
+  "firstRun.connect.go": "Connecter un compte e-mail",
+  "firstRun.sorting.title": "Vos e-mails, en cinq couloirs",
+  "firstRun.sorting.reading":
+    "Vos e-mails arrivent. La première fois peut prendre quelques minutes ; inutile d'attendre ici.",
+  "firstRun.sorting.noCount":
+    "Les nombres ne peuvent pas s'afficher pour l'instant. Commencez, vous les verrez dans Mail.",
+  "firstRun.sorting.count.one": "{count} e-mail réparti jusqu'ici.",
+  "firstRun.sorting.count.other": "{count} e-mails répartis jusqu'ici.",
+  "firstRun.sorting.go": "Ouvrir Klorn",
   "push.priming.title": "Ne sonne que quand ça compte",
   "push.priming.body":
     "Klorn vous prévient pour les e-mails PUSH, et MEETING pour la planification. QUEUE, INFO et SILENT attendent en silence dans E-mail.",

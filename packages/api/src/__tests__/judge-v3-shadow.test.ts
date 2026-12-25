@@ -190,6 +190,26 @@ describe("shadowMailFromRaw", () => {
     ).toBe(false);
   });
 
+  it.each([
+    "v3.3",
+    "v3.4",
+  ])("under %s a mailbox result without a verdict is unknown, not failed", async (version) => {
+    const { senderVerdict } = await import("../judge/v3/shadow.js");
+    const verdict = (dkim: string, dmarc: string) => senderVerdict({ spf: "pass", dkim, dmarc });
+    // Every other version keeps the reading it was measured with.
+    expect(verdict("pass", "none")).toBe(false);
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", version);
+    try {
+      expect(verdict("pass", "pass")).toBe(true);
+      expect(verdict("pass", "fail")).toBe(false);
+      expect(verdict("pass", "none")).toBeNull();
+      expect(verdict("unknown", "unknown")).toBeNull();
+      expect(verdict("fail", "pass")).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("detects an .ics attachment for producers without a MIME walk", async () => {
     const { shadowMailFromRaw } = await import("../judge/v3/shadow.js");
     const raw = {

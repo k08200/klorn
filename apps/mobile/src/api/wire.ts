@@ -164,6 +164,12 @@ export interface PendingActionWire {
   reasoning: string | null;
   result: string | null;
   createdAt: string;
+  /** How it ended (agentcore/approval-outcome.ts). These three are absent on an older server. */
+  outcome?: string;
+  /** The version of a prepared mail; sent back with the approval. */
+  draftVersion?: string | null;
+  /** The account a mail leaves from: "primary", a linked inbox id, or null when unknown. */
+  fromInbox?: string | null;
 }
 
 export interface PendingActionsResponse {
@@ -306,6 +312,8 @@ export interface ChatMessageWire {
     eventDraft?: unknown;
     /** A mail clean-up to confirm or undo: read it through readMailCard (screens/assistant). */
     mailActionDraft?: unknown;
+    /** The mail this reply proposes to send: read through pendingActionIdsOf. */
+    pendingActionIds?: unknown;
     turnError?: string;
     /** Why the turn stopped, as ChatTurnResponse.errorCode (stored by the API; absent on older servers). */
     turnErrorCode?: string;

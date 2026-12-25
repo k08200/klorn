@@ -7,7 +7,8 @@
  *    (BYOK included), with no shadow slot or spend caps;
  *  - it stores the AttentionFacts row (v2 lane frozen) before answering "ok";
  *  - at the deadline it answers "timeout" and lets the call finish and store
- *    in the background, so replay still gets the row.
+ *    in the background, so replay still gets the row. Policy v3.3's second
+ *    question gives up earlier (REFINE_SHARE), so facts already read are used.
  * It never throws. The caller (policy, P3) decides the lane: "ok" AND
  * extraction.source === "llm" → v3; anything else ("ok" with source "none",
  * timeout, budget, error) → the v2 lane, exactly as without the policy.
@@ -54,6 +55,13 @@ export const prismaLiveFactsDeps: LiveFactsDeps = {
   now: prismaShadowDeps.now,
 };
 
+/**
+ * Policy v3.3's second question may use this share of the deadline. The rest is
+ * for loading the relationship and storing the row, so a slow second answer
+ * never costs the facts the first one gave.
+ */
+const REFINE_SHARE = 0.85;
+
 const BUDGET_ERRORS = new Set(["DailyCostCapExceededError", "UserRateLimitedError"]);
 
 async function extractAndStore(
@@ -63,11 +71,13 @@ async function extractAndStore(
   deps: LiveFactsDeps,
   abandoned: () => boolean,
 ): Promise<LiveFactsResult> {
+  const refineUntil = Date.now() + opts.deadlineMs * REFINE_SHARE;
   const { input, userAddresses } = await buildFactsMailInput(userId, mail, deps);
   const extraction = await deps.extract(input, {
     userId,
     reserved: true,
     abandoned,
+    refineUntil,
     ...(opts.credentials ? { credentials: opts.credentials } : {}),
   });
   const relationship = await deps.relationship(

@@ -16,7 +16,7 @@ import { createPortal } from "react-dom";
 import { postReminder } from "../app/email/_v2/post-reminder";
 import { REMINDER_LABEL_KEYS, type ReminderKey } from "../app/email/_v2/reminders";
 import { apiFetch } from "../lib/api";
-import { isEntitlementRefusal } from "../lib/entitlement";
+import { isEntitlementRefusal, isSendOutcomeUnknown } from "../lib/entitlement";
 import { ASSISTANT_ACTIVITY } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { deliverInPageAlert } from "../lib/in-page-notify";
@@ -383,7 +383,10 @@ export default function NotificationBell({
         return;
       }
       console.error("[notification-bell] approve failed", err);
-      toast(t("notif.toast.approveFailed"), "error");
+      toast(
+        t(isSendOutcomeUnknown(err) ? "chat.action.sendUnknown" : "notif.toast.approveFailed"),
+        "error",
+      );
     } finally {
       setBusy(notif.id, null);
     }

@@ -22,7 +22,7 @@ vi.mock("../mail/gmail.js", () => ({
   getOAuth2Client: vi.fn(),
 }));
 const googleUpdate = vi.fn(async (..._args: unknown[]) => ({ success: true }));
-const googleDelete = vi.fn(async (..._args: unknown[]) => {});
+const googleDelete = vi.fn(async (..._args: unknown[]) => ({ success: true }));
 vi.mock("../pim/calendar.js", () => ({
   createEvent: vi.fn(async () => ({ eventId: "g-new" })),
   updateEvent: (...args: unknown[]) => googleUpdate(...args),

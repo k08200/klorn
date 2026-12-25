@@ -1,5 +1,5 @@
 import Fastify from "fastify";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../auth.js", () => ({
   resolveEffectiveJwtSecret: () => "test-secret",
@@ -21,6 +21,7 @@ vi.mock("../learning/pattern-learner.js", () => ({
 }));
 vi.mock("../learning/memory.js", () => ({ remember: vi.fn(async () => {}) }));
 
+const emailFindMany = vi.hoisted(() => vi.fn());
 // NOTE: ../agentcore/action-target.js is deliberately NOT mocked here.
 vi.mock("../db.js", () => {
   const prisma = {
@@ -32,7 +33,12 @@ vi.mock("../db.js", () => {
           status: "PENDING",
           toolName: "send_email",
           // JSONB column: arrives as an object.
-          toolArgs: { to: "alice@example.com", subject: "Q3 contract", body: "SECRET" },
+          toolArgs: {
+            to: "alice@example.com",
+            subject: "Q3 contract",
+            body: "SECRET",
+            in_reply_to_email_id: "gmail-9",
+          },
           reasoning: null,
           result: null,
           createdAt: new Date("2026-12-08T00:00:00Z"),
@@ -64,7 +70,13 @@ vi.mock("../db.js", () => {
       ]),
     },
   };
+  Object.assign(prisma, { emailMessage: { findMany: emailFindMany } });
   return { prisma, db: prisma, INTERACTIVE_TX_OPTIONS: { maxWait: 10_000, timeout: 15_000 } };
+});
+
+beforeEach(() => {
+  emailFindMany.mockReset();
+  emailFindMany.mockResolvedValue([]);
 });
 
 describe("GET /api/chat/pending-actions targetLabel", () => {
@@ -83,5 +95,62 @@ describe("GET /api/chat/pending-actions targetLabel", () => {
     expect(actions.find((a) => a.id === "pa-2")?.targetLabel).toBe("bob@example.com · Old");
     expect(actions.find((a) => a.id === "pa-3")?.targetLabel).toBeNull();
     expect(actions.every((a) => !(a.targetLabel ?? "").includes("SECRET"))).toBe(true);
+  });
+
+  it("marks a send that may already have left, and only that one", async () => {
+    const { db } = await import("../db.js");
+    const base = {
+      conversationId: "c-1",
+      status: "FAILED",
+      toolName: "send_email",
+      toolArgs: {},
+      reasoning: null,
+      createdAt: new Date(),
+    };
+    vi.mocked(db.pendingAction.findMany).mockResolvedValueOnce([
+      {
+        ...base,
+        id: "maybe",
+        result: "The message may already have been sent. Check Sent Items before retrying.",
+      },
+      { ...base, id: "failed", result: "Tool failed: service temporarily unavailable" },
+    ] as never);
+    const { chatRoutes } = await import("../routes/chat-pending-actions.js");
+    const app = Fastify();
+    await app.register(chatRoutes, { prefix: "/api/chat" });
+    const res = await app.inject({ method: "GET", url: "/api/chat/pending-actions?status=all" });
+    const { actions } = res.json() as { actions: Array<{ id: string; outcome?: string }> };
+    expect(actions.map((a) => [a.id, a.outcome])).toEqual([
+      ["maybe", "UNKNOWN"],
+      ["failed", "FAILED"],
+    ]);
+  });
+});
+
+describe("GET /api/chat/pending-actions — what the client shows", () => {
+  async function list() {
+    const { chatRoutes } = await import("../routes/chat-pending-actions.js");
+    const app = Fastify();
+    await app.register(chatRoutes, { prefix: "/api/chat" });
+    const res = await app.inject({ method: "GET", url: "/api/chat/pending-actions" });
+    await app.close();
+    return (res.json() as { actions: Array<Record<string, unknown>> }).actions;
+  }
+
+  it("names the account a reply leaves from, and the outcome and version of each", async () => {
+    emailFindMany.mockResolvedValueOnce([
+      { id: "email-9", gmailId: "gmail-9", linkedInboxAccountId: "inbox-work" },
+    ]);
+    const actions = await list();
+    expect(emailFindMany.mock.calls.at(-1)?.[0].where.userId).toBe("test-user-id");
+    expect(actions.map((a) => a.fromInbox)).toEqual(["inbox-work", "primary", "primary"]);
+    expect(actions.every((a) => a.outcome === "PENDING")).toBe(true);
+    expect(actions[0]?.draftVersion).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("still lists everything when the account cannot be read", async () => {
+    emailFindMany.mockRejectedValueOnce(new Error("down"));
+    const actions = await list();
+    expect(actions.map((a) => a.fromInbox)).toEqual([null, "primary", "primary"]);
   });
 });

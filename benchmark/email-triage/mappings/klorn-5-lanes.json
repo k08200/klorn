@@ -1,0 +1,15 @@
+{
+  "name": "klorn-5-lanes",
+  "note": "Klorn's lanes as a projection of the three answers. The first matching rule decides.",
+  "folders": ["PUSH", "MEETING", "QUEUE", "INFO", "SILENT"],
+  "default": "QUEUE",
+  "rules": [
+    { "when": { "kind": ["phishing"] }, "folder": "QUEUE" },
+    { "when": { "act": ["within_24h"] }, "folder": "PUSH" },
+    { "when": { "kind": ["scheduling"], "act": ["later"] }, "folder": "MEETING" },
+    { "when": { "act": ["later"] }, "folder": "QUEUE" },
+    { "when": { "kind": ["personal"] }, "folder": "QUEUE" },
+    { "when": { "kind": ["promotion"] }, "folder": "SILENT" },
+    { "when": { "kind": ["record", "reading", "scheduling"] }, "folder": "INFO" }
+  ]
+}

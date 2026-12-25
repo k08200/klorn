@@ -316,6 +316,35 @@ export function publicFailure(err: unknown, service: FailureService): PublicFail
   return { error: providerFailureMessage(code, service), code };
 }
 
+/** Google's reasons for a token without the scope a call needs. */
+const SCOPE_REASONS: ReadonlySet<string> = new Set([
+  "insufficientPermissions",
+  "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+]);
+
+function lacksScope(err: unknown): boolean {
+  const data = (err as { response?: { data?: { error?: unknown } } } | null)?.response?.data;
+  const details = (data?.error as { details?: unknown } | null | undefined)?.details;
+  const detailed = Array.isArray(details)
+    ? details.map((entry) => token((entry as { reason?: unknown } | null)?.reason))
+    : [];
+  return [...googleReasons(err), ...detailed].some((r) => r !== null && SCOPE_REASONS.has(r));
+}
+
+/**
+ * publicFailure for changing an event at Google. There a 403 is as often about
+ * the event (a guest may not change it) as about the grant, so only a named
+ * scope reason may tell the user to reconnect; any other 403 is a plain failure.
+ */
+export function eventWriteFailure(err: unknown): PublicFailure {
+  const failure = publicFailure(err, "googleCalendar");
+  if (failure.code !== "PROVIDER_SCOPE_MISSING" || causeChain(err).some(lacksScope)) return failure;
+  return {
+    error: providerFailureMessage("INTERNAL_ERROR", "googleCalendar"),
+    code: "INTERNAL_ERROR",
+  };
+}
+
 /** Class plus status or code, e.g. "GaxiosError 503", "PrismaClientKnownRequestError P2002". */
 export function failureFacts(err: unknown): string {
   const facts = dbFailureFacts(err);
