@@ -32,8 +32,9 @@ vi.mock("../db.js", () => {
       const have = row[key];
       if (want === null || typeof want !== "object") return have === want;
       const cond = want as { lte?: Date; gte?: Date; gt?: Date; notIn?: unknown[]; in?: unknown[] };
-      if (cond.lte) return (have as Date) <= cond.lte;
-      if (cond.gte) return (have as Date) >= cond.gte;
+      if (cond.lte && (have as Date) > cond.lte) return false;
+      if (cond.gte && (have as Date) < cond.gte) return false;
+      if (cond.lte || cond.gte) return true;
       if (cond.gt) return (have as Date) > cond.gt;
       if (cond.notIn) return !cond.notIn.includes(have);
       if (cond.in) return cond.in.includes(have);
@@ -44,6 +45,7 @@ vi.mock("../db.js", () => {
     actionOutbox: {
       findMany: vi.fn(async (a: { where: Where }) => rows(a.where).map((r) => ({ ...r }))),
       findFirst: vi.fn(async (a: { where: Where }) => rows(a.where)[0] ?? null),
+      findUnique: vi.fn(async (a: { where: Where }) => rows(a.where)[0] ?? null),
       updateMany: vi.fn(async (a: { where: Where; data: Where }) => {
         const hit = rows(a.where);
         for (const r of hit) Object.assign(r, a.data, { updatedAt: new Date() });
@@ -65,6 +67,11 @@ vi.mock("../db.js", () => {
         }
         return Object.assign(store.pending.get(a.where.id) as Where, a.data);
       }),
+      updateMany: vi.fn(async (a: { where: Where; data: Where }) => {
+        const hit = [...store.pending.values()].filter((r) => matches(r, a.where));
+        for (const r of hit) Object.assign(r, a.data);
+        return { count: hit.length };
+      }),
       findMany: vi.fn(async (a: { where: Where }) =>
         [...store.pending.values()].filter((r) => matches(r, a.where)),
       ),
@@ -73,7 +80,10 @@ vi.mock("../db.js", () => {
     message: {
       create: vi.fn(async (a: { data: { content: string } }) => store.messages.push(a.data)),
     },
-    heldSend: { findFirst: vi.fn(async () => null) },
+    heldSend: {
+      findFirst: vi.fn(async () => null),
+      updateMany: vi.fn(async () => ({ count: 0 })),
+    },
     userToken: {
       findFirst: vi.fn(async () => ({
         id: "t1",
@@ -134,7 +144,7 @@ import {
   type OutboxRow,
 } from "../agentcore/action-outbox.js";
 import { mintReceipt, sendEmailPayloadHash } from "../judge/attention-floor.js";
-import { heldSendStatus } from "../mail/send-queue.js";
+import { cancelHeldSend, heldSendStatus } from "../mail/send-queue.js";
 
 const MAIL = { to: "boss@corp.com", subject: "Re: hi", body: "sounds good" };
 const SEND_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
@@ -179,7 +189,13 @@ function approvedSend(overrides: Record<string, unknown> = {}): OutboxRow {
     ...overrides,
   };
   store.outbox.set("ob-1", row);
-  store.pending.set("pa-1", { id: "pa-1", userId: "u-1", status: "EXECUTED", result: null });
+  store.pending.set("pa-1", {
+    id: "pa-1",
+    userId: "u-1",
+    status: "EXECUTED",
+    result: null,
+    updatedAt: new Date(),
+  });
   return row as unknown as OutboxRow;
 }
 
@@ -327,6 +343,29 @@ describe("the mail left but Klorn could not record it", () => {
       result: expect.stringContaining("g1"),
     });
     expect(gmailApi.delivered).toHaveLength(1);
+  });
+
+  it("a held send the user cancelled ends as cancelled, never as a failed run", async () => {
+    approvedSend({ nextAttemptAt: new Date(Date.now() + MINUTE) });
+    const { prisma } = await import("../db.js");
+    vi.mocked(prisma.pendingAction.updateMany).mockRejectedValueOnce(new Error("db down"));
+    await expect(cancelHeldSend("u-1", "ob-1")).rejects.toThrow("db down");
+    await drainForADay();
+    expect(store.pending.get("pa-1")).toMatchObject({
+      status: "REJECTED",
+      result: "Cancelled before sending",
+    });
+    expect(store.messages).toHaveLength(0);
+    expect(gmailApi.delivered).toHaveLength(0);
+  });
+
+  it("reads no outbox row for proposals while none is waiting", async () => {
+    await claimAndRunOutboxRow(approvedSend());
+    const { prisma } = await import("../db.js");
+    vi.mocked(prisma.actionOutbox.findMany).mockClear();
+    await drainActionOutbox(new Date(Date.now() + 10 * MINUTE));
+    const calls = vi.mocked(prisma.actionOutbox.findMany).mock.calls as unknown[][];
+    expect(JSON.stringify(calls)).not.toContain("pendingActionId");
   });
 
   it("a worker that died between the send and the record is not replayed", async () => {

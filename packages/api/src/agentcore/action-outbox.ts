@@ -61,6 +61,7 @@ import {
   toolFailure,
   toolFailureText,
 } from "./tool-failure.js";
+import { CANCELLED_LAST_ERROR, withdrawApproval } from "./withdrawn-approval.js";
 
 export type OutboxStatus = "QUEUED" | "IN_PROGRESS" | "COMPLETED" | "DEAD";
 
@@ -79,7 +80,7 @@ const STALE_IN_PROGRESS_MS = 5 * 60 * 1000;
 // to the proposal failed (settleUnreportedEnds). Looked for this far back.
 const UNREPORTED_AFTER_MS = 60 * 1000;
 const UNREPORTED_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
-const UNREPORTED_SCAN = 500;
+const UNREPORTED_SCAN = 100;
 
 /** Tools whose repeat reaches another person: never re-run once an attempt may have acted. */
 const NEVER_REPEATED_TOOLS = ["send_email"];
@@ -98,6 +99,17 @@ export interface OutboxRow {
   maxAttempts: number;
   conversationId?: string | null;
 }
+
+/** What the end-of-run side effects read of a row. */
+type ReportedRow = Pick<
+  OutboxRow,
+  "id" | "pendingActionId" | "userId" | "conversationId" | "toolName" | "toolArgs"
+>;
+type EndedRow = ReportedRow & {
+  status: OutboxStatus;
+  lastError: string | null;
+  result: string | null;
+};
 
 /**
  * Stable identity of an action, independent of retries. Anchored on the
@@ -489,25 +501,46 @@ async function settleStaleSends(staleCutoff: Date, now: Date): Promise<number> {
 /**
  * Rows that ended while the write to their proposal failed: without this the
  * proposal reads "sending" for ever. The end is in the row, so nothing re-runs.
+ * Runs every drain, so it asks for ids first: the only proposals it normally
+ * finds are the few still running, and no outbox row is read for those.
  */
 async function settleUnreportedEnds(now: Date): Promise<void> {
+  const settledBefore = new Date(now.getTime() - UNREPORTED_AFTER_MS);
+  const waiting = (await db.pendingAction.findMany({
+    where: {
+      status: "EXECUTED",
+      result: null,
+      updatedAt: { gte: new Date(now.getTime() - UNREPORTED_WINDOW_MS), lte: settledBefore },
+    },
+    select: { id: true },
+    orderBy: { updatedAt: "desc" },
+    take: UNREPORTED_SCAN,
+  })) as Array<{ id: string }>;
+  if (waiting.length === 0) return;
   const ended = (await db.actionOutbox.findMany({
     where: {
+      pendingActionId: { in: waiting.map((p) => p.id) },
       status: { in: ["DEAD", "COMPLETED"] },
-      nextAttemptAt: { gte: new Date(now.getTime() - UNREPORTED_WINDOW_MS) },
-      updatedAt: { lte: new Date(now.getTime() - UNREPORTED_AFTER_MS) },
+      updatedAt: { lte: settledBefore },
     },
-    orderBy: { nextAttemptAt: "desc" },
-    take: UNREPORTED_SCAN,
-  })) as Array<OutboxRow & { lastError?: string | null; result?: string | null }>;
-  if (ended.length === 0) return;
-  const waiting = (await db.pendingAction.findMany({
-    where: { id: { in: ended.map((r) => r.pendingActionId) }, status: "EXECUTED", result: null },
-    select: { id: true },
-  })) as Array<{ id: string }>;
-  const ids = new Set(waiting.map((p) => p.id));
-  for (const row of ended.filter((r) => ids.has(r.pendingActionId))) {
+    // What the two endings below read; toolArgs names the recipient for the learner.
+    select: {
+      id: true,
+      pendingActionId: true,
+      userId: true,
+      conversationId: true,
+      toolName: true,
+      toolArgs: true,
+      status: true,
+      lastError: true,
+      result: true,
+    },
+    take: DRAIN_BATCH,
+  })) as EndedRow[];
+  for (const row of ended) {
     if (row.status === "COMPLETED") await onOutboxCompleted(row, row.result ?? "");
+    else if (row.lastError === CANCELLED_LAST_ERROR)
+      await withdrawApproval(row.pendingActionId, row.userId);
     else await onOutboxDead(row, storedFailure(row.lastError));
   }
 }
@@ -602,7 +635,7 @@ export async function drainActionOutbox(now: Date = new Date()): Promise<{
 // worker; either way the PendingAction writeback + chat message + realtime
 // nudge must happen exactly once, here.
 
-async function onOutboxCompleted(row: OutboxRow, result: string): Promise<void> {
+async function onOutboxCompleted(row: ReportedRow, result: string): Promise<void> {
   try {
     await db.pendingAction.update({ where: { id: row.pendingActionId }, data: { result } });
     const conversationId = await conversationIdFor(row);
@@ -662,7 +695,7 @@ async function onOutboxCompleted(row: OutboxRow, result: string): Promise<void> 
   }
 }
 
-async function onOutboxDead(row: OutboxRow, failure: OutboxFailure): Promise<void> {
+async function onOutboxDead(row: ReportedRow, failure: OutboxFailure): Promise<void> {
   const error = failure.shown;
   // The mail may be out: the user reads that sentence alone, never "failed",
   // and the learner gets no FAILED signal for it.
@@ -724,7 +757,7 @@ async function onOutboxDead(row: OutboxRow, failure: OutboxFailure): Promise<voi
   }
 }
 
-async function conversationIdFor(row: OutboxRow): Promise<string | null> {
+async function conversationIdFor(row: ReportedRow): Promise<string | null> {
   if (row.conversationId) return row.conversationId;
   const pa = (await db.pendingAction.findUnique({
     where: { id: row.pendingActionId },

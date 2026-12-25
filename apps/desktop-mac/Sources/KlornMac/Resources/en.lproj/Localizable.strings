@@ -962,7 +962,6 @@
 "plan.upgrade" = "Upgrade to Pro";
 "plan.upgrade.a11yHint" = "Opens the billing page in your browser.";
 "proposals.needsPro" = "Approving needs Klorn Pro. Declining is free.";
-"proposals.sendUnknown" = "This email may already have been sent. Check your Sent folder before trying again.";
 "chat.cap.free" = "You've used today's free AI allowance. It resets at 00:00 UTC.";
 "chat.cap.daily" = "You've used today's AI allowance. It resets at 00:00 UTC.";
 "chat.send.failed" = "Couldn't reach Klorn — %@";
@@ -1271,7 +1270,6 @@
 "assistant.v2.card.phase.pending" = "Draft — not sent";
 "assistant.v2.card.phase.rejected" = "Discarded";
 "assistant.v2.card.phase.running" = "Sending…";
-"assistant.v2.card.phase.unknown" = "Not confirmed";
 "assistant.v2.card.reply" = "Reply draft";
 "assistant.v2.card.reviewEvent" = "Review in Calendar";
 "assistant.v2.card.eventSaved" = "Saved to calendar";

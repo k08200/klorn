@@ -326,19 +326,13 @@ struct ChatPendingActionWire: Decodable, Sendable, Equatable, Identifiable {
     let toolName: String
     let args: ChatSendArgsWire
     let result: String?
-    /// "UNKNOWN": a FAILED send that may still have gone out.
-    let outcome: String?
 
-    init(
-        id: String, status: String, toolName: String, args: ChatSendArgsWire, result: String? = nil,
-        outcome: String? = nil
-    ) {
+    init(id: String, status: String, toolName: String, args: ChatSendArgsWire, result: String? = nil) {
         self.id = id
         self.status = status
         self.toolName = toolName
         self.args = args
         self.result = result
-        self.outcome = outcome
     }
 
     init(from decoder: Decoder) throws {
@@ -355,10 +349,9 @@ struct ChatPendingActionWire: Decodable, Sendable, Equatable, Identifiable {
             args = ChatSendArgsWire()
         }
         result = try? c.decodeIfPresent(String.self, forKey: .result)
-        outcome = try? c.decodeIfPresent(String.self, forKey: .outcome)
     }
 
-    private enum CodingKeys: String, CodingKey { case id, status, toolName, toolArgs, result, outcome }
+    private enum CodingKeys: String, CodingKey { case id, status, toolName, toolArgs, result }
 }
 
 struct ChatPendingActionsWire: Decodable, Sendable {

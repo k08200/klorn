@@ -39,10 +39,6 @@ struct ChatSendCardView: View {
                 if let error = store.actionErrors[actionId] {
                     Text(error).font(Theme.Typo.caption).foregroundStyle(Theme.dangerInk)
                 }
-                if phase == .unknown {
-                    Text(L("proposals.sendUnknown")).font(Theme.Typo.caption).foregroundStyle(Theme.todayInk1)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
                 if phase == .pending {
                     buttons(action: action, busy: busy)
                 }
@@ -128,7 +124,6 @@ enum ChatSendCardRules {
         case .done: L("assistant.v2.card.phase.done")
         case .rejected: L("assistant.v2.card.phase.rejected")
         case .failed: L("assistant.v2.card.phase.failed")
-        case .unknown: L("assistant.v2.card.phase.unknown")
         }
     }
 }

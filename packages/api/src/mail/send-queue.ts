@@ -36,6 +36,7 @@
 
 import { Prisma } from "@prisma/client";
 import type { OutboxRow } from "../agentcore/action-outbox.js";
+import { CANCELLED_LAST_ERROR, withdrawApproval } from "../agentcore/withdrawn-approval.js";
 import { db, prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
@@ -400,7 +401,7 @@ async function cancelHeldChatSend(userId: string, id: string, now: Date): Promis
     where: { id, userId, ...heldChatSendWhere(now) },
     data: {
       status: "DEAD",
-      lastError: "[cancelled] The user cancelled the send before it left.",
+      lastError: CANCELLED_LAST_ERROR,
       completedAt: now,
     },
   });
@@ -410,13 +411,8 @@ async function cancelHeldChatSend(userId: string, id: string, now: Date): Promis
       where: { id },
       select: { pendingActionId: true },
     });
-    if (row) {
-      // The approval is withdrawn: the action reads as rejected, never executed.
-      await db.pendingAction.updateMany({
-        where: { id: row.pendingActionId, userId },
-        data: { status: "REJECTED", result: "Cancelled before sending" },
-      });
-    }
+    // If this write fails, the outbox's next pass repeats it (settleUnreportedEnds).
+    if (row) await withdrawApproval(row.pendingActionId, userId);
     return { kind: "cancelled" };
   }
   const existing = await db.actionOutbox.findFirst({

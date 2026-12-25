@@ -143,13 +143,13 @@ enum AssistantStoreRules {
     }
 
     /// A send card's phase, from the row's status (the web's chat-action-model).
-    enum ActionPhase: Equatable, Sendable { case pending, running, done, rejected, failed, unknown }
+    enum ActionPhase: Equatable, Sendable { case pending, running, done, rejected, failed }
 
     static func phase(_ action: ChatPendingActionWire) -> ActionPhase {
         switch action.status.uppercased() {
         case "PENDING": .pending
         case "REJECTED": .rejected
-        case "FAILED": action.outcome == "UNKNOWN" ? .unknown : .failed
+        case "FAILED": .failed
         case "EXECUTED": action.result == nil ? .running : .done
         default: .running
         }
@@ -635,16 +635,6 @@ final class AssistantStore: AssistantCommandHandling {
             await loadActions(for: [actionId])
         } catch {
             guard gen == generation else { return }
-            // 502 = nobody knows whether the mail went out. The row has ended, so
-            // load it: a card left pending would offer Send again.
-            if case APIError.http(502, _) = error {
-                await loadActions(for: [actionId])
-                guard gen == generation else { return }
-                if actions[actionId].map(AssistantStoreRules.phase) != .unknown {
-                    actionErrors[actionId] = L("proposals.sendUnknown")
-                }
-                return
-            }
             actionErrors[actionId] = AssistantStore.describe(error)
         }
     }

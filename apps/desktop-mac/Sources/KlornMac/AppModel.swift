@@ -3219,8 +3219,6 @@ final class AppModel {
     /// own needs-Pro sentence (and the upgrade link beside it).
     private static func pendingActionErrorText(_ error: Error) -> String {
         if case APIError.entitlementRequired = error { return L("proposals.needsPro") }
-        // 502 = the provider could not say whether the mail went out.
-        if case APIError.http(502, _) = error { return L("proposals.sendUnknown") }
         return automationErrorText(error)
     }
 
