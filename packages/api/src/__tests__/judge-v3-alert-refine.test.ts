@@ -131,9 +131,52 @@ describe("where a mail leads", () => {
 
   it.each([
     [`Open https://paypal.example${"a".repeat(300)}@evil.example/`, "foreign"],
-    ["Open https://paypal.example请登录并确认。谢谢", "own"],
+    ["Open https://paypal.example，请登录并确认。谢谢", "own"],
+    ["Open https://paypal.example请登录并确认", "own"],
+    // A browser would read 。中国 as the end of the host.
+    ["Open https://paypal.example请登录。中国", "foreign"],
     ["Open https://paypal.example/a?next=x@y.example", "own"],
   ])("reads only the host, and distrusts an endless one", (text, hosts) => {
+    expect(linkHostsOf("PayPal <service@paypal.example>", text)).toBe(hosts);
+  });
+
+  it.each([
+    "https://evil。com",
+    "https://paypal.example。evil.example/login",
+    "https://a_b.evil.example",
+    "https://evil%2eexample",
+    "http://3232235777/",
+    "http://0xC0A80001/",
+    "http://[::1]/",
+    "https://localhost/",
+    "https://paypal.xn--p1ai",
+    "https://xn--pypal-4ve.example/",
+    "https://a.b.c.d.e.f.g.h.i.j.paypal.example.evil.example/",
+    "https://a.b.c.d.e.f.g.h.i.paypal.example/",
+    "https://paypal.example\\@evil.example/",
+    "https://paypal.example:pw@evil.example/",
+    "https://paypal.example\u200b.evil.example/",
+    "https://ｅvil.example/",
+    "https:///evil.example",
+    "https://",
+    "ftp://paypal.example/x",
+    "www.evil_site.example",
+    "www.evil.example",
+    "a.b.c.d.e.f.g.h.i.j.evil.example",
+    "paypal.xn--p1ai",
+  ])("a link that cannot be read cleanly is foreign: %s", (link) => {
+    const from = "PayPal <service@paypal.example>";
+    expect(linkHostsOf(from, `Open ${link} now`)).toBe("foreign");
+    expect(linkHostsOf(from, link)).toBe("foreign");
+    expect(linkHostsOf(from, `https://paypal.example and ${link}`)).toBe("foreign");
+  });
+
+  it.each([
+    ["Open https://www.paypal.example:443/a?b=c#d.", "own"],
+    ["(https://paypal.example), <https://pay.paypal.example>", "own"],
+    ["Visit www.paypal.example, or paypal.example.", "own"],
+    ["IP 203.0.113.7, version 3.5, $1.200, me@studio.example, 12.8.", "none"],
+  ])("still reads ordinary text: %s", (text, hosts) => {
     expect(linkHostsOf("PayPal <service@paypal.example>", text)).toBe(hosts);
   });
 
@@ -142,6 +185,9 @@ describe("where a mail leads", () => {
     ["letters after a scheme", `https://${"가".repeat(200_000)}`],
     ["schemes", "https://".repeat(25_000)],
     ["schemes with letters", "https://가나".repeat(20_000)],
+    ["www", "www.".repeat(50_000)],
+    ["dots after a host", `https://a.example${"。".repeat(199_000)}`],
+    ["bare names", "a.example ".repeat(20_000)],
     ["latin run", "a".repeat(200_000)],
     ["dotted run", "a.".repeat(100_000)],
     ["dashes", "a-".repeat(100_000)],

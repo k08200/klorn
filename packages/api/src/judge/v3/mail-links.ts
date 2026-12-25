@@ -10,29 +10,56 @@ import { ownedDomain } from "../../mail/mail-caution.js";
 
 export type LinkHosts = "none" | "own" | "foreign";
 
-/** A host in a URL or written bare ("paypal.com"), but not the domain of an address. */
-const HOST_RE =
-  /(?:https?:\/\/|(?<![@\w.-]))((?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24})(?![\w@-]|\.[a-z0-9])/gi;
-/** Longest host name there is; what follows "https://" is read no further. */
-const MAX_HOST_CHARS = 253;
-const URL_HOST_RE = new RegExp(String.raw`https?://([^\s/?#\\]{0,${MAX_HOST_CHARS + 1}})`, "gi");
-const NON_LATIN_LETTER_RE = /(?![a-z])\p{L}/iu;
+/**
+ * Where a link starts: a scheme, or "www." that mail apps turn into one. What
+ * follows is read as a browser would, or not at all.
+ */
+const LINK_START_RE = /([a-z][a-z0-9+.-]{0,20}):\/\/|(?<![\w@.-])(?=www\.)/gi;
+/** Longest host name there is, and a little of what follows it. */
+const LINK_READ_CHARS = 300;
+const CLEAN_HOST_RE = /^((?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24})(?::\d{1,5})?(?![\w%\\@:-])/i;
+/** Browsers read these as dots too. */
+const ANY_DOT = "[.\\u3002\\uff0e\\uff61]";
+/** The host goes on after the part that parsed, or has a user name in it. */
+const HOST_GOES_ON_RE = new RegExp(
+  `^[\\p{L}\\p{M}\\p{N}\\p{Cf}_-]*(?:${ANY_DOT}[\\p{L}\\p{N}\\p{Cf}_-]|[@\\\\%])`,
+  "u",
+);
 
-/** A raw IP, a user name, an endless or a non-Latin host is never the sender's own. */
-function isOddHost(host: string): boolean {
-  if (host.includes("@") || host.startsWith("[") || /^\d{1,3}\.\d/.test(host)) return true;
-  const foreign = host.search(NON_LATIN_LETTER_RE);
-  // Text may follow an address without a space ("https://pay.example请登录"); a dot after it is a host.
-  if (foreign >= 0) return host.indexOf(".", foreign) >= 0;
-  return host.length > MAX_HOST_CHARS;
+/** The host of one link, or null when it does not parse cleanly. */
+function hostOf(link: string): string | null {
+  const m = CLEAN_HOST_RE.exec(link);
+  if (!m) return null;
+  return HOST_GOES_ON_RE.test(link.slice(m[0].length)) ? null : m[1];
 }
 
+/** A name written without a scheme ("paypal.com"), but not the domain of an address. */
+const BARE_NAME_RE = /(?<![@\w.-])[a-z0-9-]+(?:\.[a-z0-9-]+)+(?![\w@-])/gi;
+/** "3.5" and "203.0.113.7" are numbers, not places; "file.x" is no domain. */
+const DOMAIN_ENDING_RE = /\.(?:[a-z]{2,24}|xn--[a-z0-9-]+)$/i;
+
+/** Every host the text leads to; null for a link that cannot be read. */
+function* hostsIn(text: string): Generator<string | null> {
+  for (const m of text.matchAll(LINK_START_RE)) {
+    const scheme = m[1]?.toLowerCase();
+    if (scheme && scheme !== "http" && scheme !== "https") yield null;
+    const start = (m.index ?? 0) + m[0].length;
+    yield hostOf(text.slice(start, start + LINK_READ_CHARS));
+  }
+  for (const [name] of text.matchAll(BARE_NAME_RE)) {
+    if (DOMAIN_ENDING_RE.test(name)) yield name;
+  }
+}
+
+/** "own" and "none" may clear a mail, so anything unreadable is "foreign". */
 export function linkHostsOf(from: string, text: string): LinkHosts {
   const own = ownedDomain(parseAddress(from).split("@")[1] ?? "");
-  for (const [, host] of text.matchAll(URL_HOST_RE)) if (isOddHost(host)) return "foreign";
-  const hosts = [...text.matchAll(HOST_RE)].map((m) => ownedDomain(m[1]));
-  if (hosts.length === 0) return "none";
-  return own !== "" && hosts.every((h) => h === own) ? "own" : "foreign";
+  let found: LinkHosts = "none";
+  for (const host of hostsIn(text)) {
+    if (host === null || own === "" || ownedDomain(host) !== own) return "foreign";
+    found = "own";
+  }
+  return found;
 }
 
 /** "Reply with the code", "카드번호를 회신", "把验证码回复": no service asks for that. */
