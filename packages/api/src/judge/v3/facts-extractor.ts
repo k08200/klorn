@@ -39,6 +39,14 @@ import {
 } from "./facts-prompt.js";
 import { type FactsV1, parseFactsV1 } from "./facts-schema.js";
 import { judgeV3LivePolicyVersion } from "./flags.js";
+import {
+  applyKindAnswer,
+  buildKindPrompt,
+  KIND_CHECK_SYSTEM,
+  type KindQuestion,
+  openKindQuestion,
+} from "./kind-refine.js";
+import { asksDeadline, asksKind } from "./policy.js";
 import { deterministicPreFacts, type PreFactSignals, type PreFacts } from "./pre-facts.js";
 
 export type FactsMailInput = FactsPromptInput;
@@ -123,6 +131,12 @@ export interface ExtractFactsOptions {
    * facts prompt is the same either way.
    */
   refineDue?: boolean;
+  /**
+   * The v3.4 kind questions (kind-refine.ts). Unset: on exactly when
+   * JUDGE_V3_POLICY_VERSION selects v3.4. A mail gets at most one extra call:
+   * when its kind is asked, its deadline is not.
+   */
+  refineKind?: boolean;
 }
 
 /** Transport attempts per answer. */
@@ -387,9 +401,17 @@ export async function extractFacts(
   const issues = [...parsed.issues, ...dated.issues];
   // One place decides: selecting policy v3.3 always means the measured thing,
   // whichever path extracts (new mail, live judge, sampled shadow, playground).
-  const refine = options.refineDue ?? judgeV3LivePolicyVersion() === "v3.3";
+  const version = judgeV3LivePolicyVersion();
+  const refine = options.refineDue ?? asksDeadline(version);
   if (!refine) return finish(merged, answer, pre, issues, verified.check);
-  const refined = await refineDue(merged, input, options);
+  const automated = pre.signals.automatedSender || pre.signals.autoSubmitted;
+  const question =
+    (options.refineKind ?? asksKind(version))
+      ? openKindQuestion(merged, mailText(input), automated)
+      : null;
+  const refined = question
+    ? await refineKind(merged, question, input, options)
+    : await refineDue(merged, input, options);
   const paid = { ...answer, usage: addUsage(answer.usage, refined.usage) };
   return finish(refined.facts, paid, pre, issues, verified.check);
 }
@@ -409,7 +431,7 @@ async function refineDue(
   const unchanged = { facts, usage: null };
   if (!mayAskDeadline(facts, input.receivedAt, input.senderAuthenticated)) return unchanged;
   if (options.abandoned?.()) return unchanged;
-  const mail = { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
+  const mail = mailText(input);
   const tz = validTimeZone(input.userTimeZone);
   const receivedLocal =
     canonicalMailDate(input.dateHeader, input.receivedAt) ??
@@ -440,5 +462,42 @@ async function refineDue(
     };
   } catch {
     return unchanged;
+  }
+}
+
+function mailText(input: FactsMailInput) {
+  return { from: input.from ?? "", subject: input.subject ?? "", body: input.body ?? "" };
+}
+
+/** v3.4 (kind-refine.ts). Same promises as refineDue: never throws, never loses the facts. */
+async function refineKind(
+  facts: FactsV1,
+  question: KindQuestion,
+  input: FactsMailInput,
+  options: ExtractFactsOptions,
+): Promise<{ facts: FactsV1; usage: FactsUsage | null }> {
+  if (options.abandoned?.()) return { facts, usage: null };
+  let usage: FactsUsage | null = null;
+  try {
+    const answer = await completeWith(
+      {
+        model: options.model ?? factsModel(),
+        messages: [
+          { role: "system", content: KIND_CHECK_SYSTEM },
+          { role: "user", content: buildKindPrompt(question, mailText(input)) },
+        ],
+        response_format: { type: "json_object" },
+        temperature: 0,
+        max_tokens: 100,
+      },
+      options,
+    );
+    // Kept outside the parse, so an unreadable answer is still paid for.
+    usage = answer.usage;
+    if (answer.raw.length > MAX_ANSWER_CHARS) return { facts, usage };
+    const parsed = parseLlmJson(answer.raw) as { kind?: unknown; sure?: unknown };
+    return { facts: applyKindAnswer(facts, question, parsed ?? {}), usage };
+  } catch {
+    return { facts, usage };
   }
 }

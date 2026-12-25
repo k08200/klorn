@@ -51,6 +51,11 @@ on:
         description: "Lane benchmark only: set file name under packages/api/eval (without .json)"
         type: string
         default: "lane-bench-v1"
+      lane_runs:
+        description: "Lane benchmark only: how many runs of the full set (1 for a first look)"
+        type: choice
+        options: ["3", "1"]
+        default: "3"
       lane_split:
         description: "Lane benchmark only: which split of the set to run"
         type: choice
@@ -235,6 +240,7 @@ jobs:
       BENCH_PIPELINES: ${{ inputs.lane_pipelines }}
       BENCH_SET: ${{ inputs.lane_set }}
       BENCH_SPLIT: ${{ inputs.lane_split }}
+      BENCH_RUNS: ${{ inputs.lane_runs }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -259,7 +265,7 @@ jobs:
         run: |
           cd packages/api
           mkdir -p lane-bench-out
-          if [ "$BENCH_MODE" = "smoke" ]; then runs="1"; extra="--limit=60"; else runs="1 2 3"; extra=""; fi
+          if [ "$BENCH_MODE" = "smoke" ]; then runs="1"; extra="--limit=60"; elif [ "$BENCH_RUNS" = "1" ]; then runs="1"; extra=""; else runs="1 2 3"; extra=""; fi
           # Flags under test. Names are checked so a dispatch cannot repoint the
           # provider or the database through this input.
           IFS=',' read -ra pairs <<< "$BENCH_FLAGS"

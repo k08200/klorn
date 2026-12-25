@@ -35,7 +35,7 @@ import type { FactsV1, MailKind, RelationshipSnapshot } from "./policy-types.js"
 import { type PolicyReason, type ReasonParamValue, reason } from "./reasons.js";
 
 /** Every policy version replay can run. Stored decisions name the one that decided. */
-export const POLICY_VERSIONS = ["v3.0", "v3.1", "v3.2", "v3.3"] as const;
+export const POLICY_VERSIONS = ["v3.0", "v3.1", "v3.2", "v3.3", "v3.4"] as const;
 export type PolicyVersion = (typeof POLICY_VERSIONS)[number];
 /** The version the live judge runs. v3.2 is opt-in (JUDGE_V3_POLICY_VERSION). */
 export const POLICY_VERSION: PolicyVersion = "v3.1";
@@ -184,9 +184,33 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
     relayedAskMayPush: true,
     ccAskNeverInterrupts: true,
   },
+  // v3.4 — v3.3's rules; the extractor asks two more narrow questions first
+  // (kind-refine.ts). Opt-in like v3.3.
+  "v3.4": {
+    pushBeforeMeeting: true,
+    riskTrustsAuthenticated: true,
+    notificationAsks: true,
+    narrowSilent: true,
+    firstContactGate: NO_GATE,
+    dueWindow: DUE_WINDOW_24H,
+    riskNeedsAsk: true,
+    promotionNeverAsks: true,
+    relayedAskMayPush: true,
+    ccAskNeverInterrupts: true,
+  },
 };
 
 /** A version's rules, e.g. as the base of a candidate in the variants eval. */
+/** Versions whose extraction asks the separate deadline question (due-refine.ts). */
+export function asksDeadline(version: PolicyVersion): boolean {
+  return version === "v3.3" || version === "v3.4";
+}
+
+/** Versions whose extraction also asks the kind questions (kind-refine.ts). */
+export function asksKind(version: PolicyVersion): boolean {
+  return version === "v3.4";
+}
+
 export function policyRules(version: PolicyVersion): PolicyRules {
   return RULES[version];
 }
