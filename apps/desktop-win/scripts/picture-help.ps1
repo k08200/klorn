@@ -45,6 +45,12 @@ public static class W {
   [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr after, string c, string t);
+  [DllImport("dwmapi.dll", EntryPoint="DwmGetWindowAttribute")] static extern int Cloaked(IntPtr h, int a, out int v, int n);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out R r);
+  // The notification on screen, or zero: Windows keeps its window, hidden, between two.
+  public static IntPtr Toast(){ IntPtr h=IntPtr.Zero; while((h=FindWindowEx(IntPtr.Zero,h,"Windows.UI.Core.CoreWindow","New notification"))!=IntPtr.Zero){ int c; Cloaked(h,14,out c,4); R r; GetWindowRect(h,out r); if(c==0&&r.b-r.t>1) return h; } return IntPtr.Zero; }
+  public static string Titles(){ string o=""; EnumWindows((h,l)=>{ var s=new StringBuilder(90); GetWindowText(h,s,90); if(IsWindowVisible(h)&&s.Length>0) o+="["+s+"] "; return true;}, IntPtr.Zero); return o; }
   public static IntPtr Titled(string part){ IntPtr o=IntPtr.Zero; EnumWindows((h,l)=>{ var s=new StringBuilder(512); GetWindowText(h,s,512); if(IsWindowVisible(h)&&s.ToString().Contains(part)){o=h;return false;} return true;}, IntPtr.Zero); return o; }
   public static void Front(IntPtr h){ uint p; uint me=GetCurrentThreadId(), f=GetWindowThreadProcessId(GetForegroundWindow(),out p); AttachThreadInput(me,f,true); SetForegroundWindow(h); BringWindowToTop(h); AttachThreadInput(me,f,false); }
   [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] public struct DM { [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dev; public ushort spec, drv, size, extra; public uint fields; public int px, py; public uint orient, fixedOut; public short color, duplex, yres, tt, collate; [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string form; public ushort logpx; public uint bpp, w, h, flags, freq, a, b, c, d, e, f2, g, h2; }
@@ -62,12 +68,11 @@ function Get-Main {
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $ae = [System.Windows.Automation.AutomationElement]; $all = [System.Windows.Automation.Condition]::TrueCondition
 function Get-Toast {
-  $c = [System.Windows.Automation.PropertyCondition]::new($ae::ClassNameProperty, 'Windows.UI.Core.CoreWindow')
-  foreach ($w in $ae::RootElement.FindAll('Children', $c)) {
-    $texts = @($w.FindAll('Descendants', $all) | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Text' } | ForEach-Object { $_.Current.Name })
-    $buttons = @($w.FindAll('Descendants', $all) | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' })
-    if ($texts.Count -and $buttons.Count) { return @{ texts = $texts; buttons = $buttons; name = $w.Current.Name } }
-  }
+  $h = [W]::Toast(); if ($h -eq [IntPtr]::Zero) { return }
+  $found = @($ae::FromHandle($h).FindAll('Descendants', $all))
+  $texts = @($found | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Text' } | ForEach-Object { $_.Current.Name })
+  $buttons = @($found | Where-Object { $_.Current.ControlType.ProgrammaticName -eq 'ControlType.Button' })
+  if ($texts.Count) { @{ texts = $texts; buttons = $buttons } }
 }
 switch ($Do) {
   'shot' {
@@ -116,7 +121,7 @@ switch ($Do) {
   }
   'front' {
     $h = [IntPtr]::Zero; foreach ($i in 1..60) { $h = [W]::Titled($A); if ($h -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 500 }
-    if ($h -eq [IntPtr]::Zero) { throw "no window: $A" }
+    if ($h -eq [IntPtr]::Zero) { throw "no window: $A among $([W]::Titles())" }
     [W]::Front($h); Start-Sleep -Milliseconds 700; "front $([W]::GetForegroundWindow() -eq $h)"
   }
   'front-is' { $s = [System.Text.StringBuilder]::new(512); [void][W]::GetWindowText([W]::GetForegroundWindow(), $s, 512); "$($s.ToString().Contains($A))" }

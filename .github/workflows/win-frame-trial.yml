@@ -27,10 +27,17 @@ jobs:
       - name: Build
         working-directory: apps/desktop-win/src-tauri
         run: cargo test && cargo build
+      - name: A desktop an hour old
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop-win/scripts/desktop-ready.ps1
       - name: Use the window
         shell: pwsh
         timeout-minutes: 10
         run: ./apps/desktop-win/scripts/frame-check.ps1 -Exe (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe) -Out "$env:RUNNER_TEMP/frame"
+      - name: The clock back
+        if: always()
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop-win/scripts/desktop-ready.ps1 -Undo
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

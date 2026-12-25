@@ -39,6 +39,9 @@ jobs:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       - name: Build the page
         run: pnpm --filter @klorn/web build
+      - name: A desktop an hour old
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop-win/scripts/desktop-ready.ps1
       - name: Try Enter
         shell: pwsh
         timeout-minutes: 30
@@ -47,6 +50,10 @@ jobs:
           $env:KLORN_HELP = (Resolve-Path apps/desktop-win/scripts/picture-help.ps1).Path
           $env:KLORN_SHOTS = "$env:RUNNER_TEMP/pictures"; New-Item -ItemType Directory -Force $env:KLORN_SHOTS | Out-Null
           pnpm --filter @klorn/web exec playwright test e2e/windows-enter-trial.spec.ts --workers=1 --reporter=list
+      - name: The clock back
+        if: always()
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File apps/desktop-win/scripts/desktop-ready.ps1 -Undo
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

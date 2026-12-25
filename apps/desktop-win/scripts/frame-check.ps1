@@ -45,6 +45,10 @@ public static class F {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint t, out IntPtr r);
   public static string Cls(IntPtr h){ var s=new StringBuilder(256); GetClassName(h,s,256); return s.ToString(); }
   public static string Txt(IntPtr h){ var s=new StringBuilder(256); GetWindowText(h,s,256); return s.ToString(); }
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr after, string c, string t);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int n);
+  // Also the windows of Windows' own surfaces, which EnumWindows leaves out: the Snap Layouts panel is one.
+  public static List<IntPtr> Deep(){ var o=new List<IntPtr>(); IntPtr h=IntPtr.Zero; while((h=FindWindowEx(IntPtr.Zero,h,null,null))!=IntPtr.Zero){ int c; DwmGetWindowAttribute(h,14,out c,4); if(c==0&&IsWindowVisible(h)) o.Add(h); } return o; }
   public static List<IntPtr> All(uint pid){ var o=new List<IntPtr>(); EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); if((pid==0||p==pid)&&IsWindowVisible(h)) o.Add(h); return true;}, IntPtr.Zero); return o; }
 }
 "@
@@ -73,7 +77,7 @@ function Click($x, $y) { Set-Pointer $x $y; Press-Left; Release-Left; Start-Slee
 function Drag([double]$x, [double]$y, [double]$dx, [double]$dy) { Set-Pointer $x $y; Press-Left; foreach ($i in 1..12) { Set-Pointer ($x + $dx * $i / 12) ($y + $dy * $i / 12) }; Release-Left; Start-Sleep -Milliseconds 600 }
 function Keys([byte[]]$k) { foreach ($c in $k) { [F]::keybd_event($c, 0, 0, 0) }; Start-Sleep -Milliseconds 60; [array]::Reverse($k); foreach ($c in $k) { [F]::keybd_event($c, 0, 2, 0) }; Start-Sleep -Milliseconds 900 }
 function Flyout($before) {
-  $new = [F]::All(0) | Where-Object { $before -notcontains $_ -and $_ -ne [F]::GetForegroundWindow() -or ($before -notcontains $_) }
+  $new = [F]::Deep() | Where-Object { $before -notcontains $_ -and $_ -ne [F]::GetForegroundWindow() -or ($before -notcontains $_) }
   ($new | ForEach-Object { "$([F]::Cls($_)) '$([F]::Txt($_))' $(Rect $_)" }) -join '; '
 }
 function Start-Klorn($chrome) {
@@ -114,13 +118,16 @@ $mx = $c.r - 69 * $s; $my = $c.t + 24 * $s
 $p = [F+P]::new(); $p.x = $mx; $p.y = $my; $at = [F]::WindowFromPoint($p)
 $hit = [F]::SendMessage($at, 0x84, 0, [IntPtr](([int]$my -shl 16) -bor ([int]$mx -band 0xffff))).ToInt64()
 Say 'maximize answers Windows' ([F]::Cls($at) -eq 'KlornSnapOverlay' -and $hit -eq 9) "$([F]::Cls($at)) hit $hit"
-$before = [F]::All(0); $base = Pixel ($c.r - 88 * $s) ($c.t + 4 * $s)
+$before = [F]::Deep(); $base = Pixel ($c.r - 88 * $s) ($c.t + 4 * $s)
 Set-Pointer ($mx - 200) $my; Set-Pointer $mx $my; Start-Sleep -Milliseconds 2500
 $fly = Flyout $before; Shot '02-snap-hover'
 Say 'the button shows the pointer' ((Pixel ($c.r - 88 * $s) ($c.t + 4 * $s)) -ne $base) "$base to $(Pixel ($c.r - 88 * $s) ($c.t + 4 * $s))"
-Note "hover over maximize: new windows [$fly]"
+Say 'Snap Layouts opens on the maximize button' ($fly -match 'XamlExplorerHostIsland') "new windows [$fly]"
+# Take the first place it offers, as a person does.
+$zone = [F]::Deep() | Where-Object { $before -notcontains $_ -and [F]::Cls($_) -eq 'Xaml_WindowedPopupClass' } | ForEach-Object { Rect $_ } | Where-Object { ($_.r - $_.l) -lt 90 } | Sort-Object { $_.t }, { $_.l } | Select-Object -First 1
+if ($zone) { $was = Rect $h; Click (($zone.l + $zone.r) / 2) (($zone.t + $zone.b) / 2); Start-Sleep 1; $now = Rect $h; Shot '02b-snap-taken'; Say 'a place in Snap Layouts takes the window' ("$was" -ne "$now") "$was to $now"; Keys @(0x1B); [void][F]::SetWindowPos($h, 0, 120, 60, 900, 600, 0x4); [void][F]::SetForegroundWindow($h); Start-Sleep 1 }
 Set-Pointer ($c.l + 300) ($c.b - 50); Start-Sleep 1
-$before = [F]::All(0); [void][F]::SetForegroundWindow($h); Keys @(0x5B, 0x5A); Start-Sleep 1; $fly = Flyout $before; Shot '03-win-z'; Note "Win+Z: new windows [$fly]"; Keys @(0x1B); Start-Sleep 1
+$before = [F]::Deep(); [void][F]::SetForegroundWindow($h); Keys @(0x5B, 0x5A); Start-Sleep 1; $fly = Flyout $before; Shot '03-win-z'; Say 'Win+Z opens Snap Layouts' ($fly -match 'XamlExplorerHostIsland') "new windows [$fly]"; Keys @(0x1B); Start-Sleep 1
 [void][F]::SetForegroundWindow($h)
 
 Click $mx $my; $z = Client $h; Shot '04-maximized'
@@ -169,15 +176,14 @@ $c = Client $h; Note "over close: $(At ($c.r - 23 * $s) ($c.t + 24 * $s))"; Clic
 Stop-Klorn
 $h = Start-Klorn 'custom'; $c = Client $h; Shot '08-dark-start'; Note "dark theme at start: bar $(Pixel ($c.l + 200 * $s) ($c.t + 24 * $s))"; Stop-Klorn
 
-$env:KLORN_TRIAL_NO_RAISE = '1'; $h = Start-Klorn 'custom'; Note "without the fix: $(Edge-Rounds $h)"; Stop-Klorn; $env:KLORN_TRIAL_NO_RAISE = $null
 
 # ---- Windows' bar with Mica ----
 $h = Start-Klorn 'mica'; Shot '09-mica-dark'; Stop-Klorn; Dark $false
 $h = Start-Klorn 'mica'; $w = Rect $h; $c = Client $h; Shot '10-mica-light'; Note "mica: caption $($c.t - $w.t) px, colour $(Pixel ($w.l + 300) ($w.t + 14))"; Stop-Klorn
 $h = Start-Klorn 'system'; Shot '11-system-light'
 # The same two questions to Windows' own maximize button: what this machine can show at all.
-$w = Rect $h; $before = [F]::All(0); Set-Pointer ($w.r - 200) ($w.t + 16); Set-Pointer ($w.r - 75) ($w.t + 16); Start-Sleep -Milliseconds 2500; Shot '11-system-hover'; Note "Windows' own bar, hover: new windows [$(Flyout $before)]"
-$before = [F]::All(0); [void][F]::SetForegroundWindow($h); Keys @(0x5B, 0x5A); Start-Sleep 1; Note "Windows' own bar, Win+Z: new windows [$(Flyout $before)]"; Keys @(0x1B); Dark $true; Note "Windows' own bar, dark while running: caption $(Pixel ($w.l + 300) ($w.t + 14)), page $(Pixel ($w.l + 60) ($w.b - 60))"; Dark $false; Stop-Klorn
+$w = Rect $h; $before = [F]::Deep(); Set-Pointer ($w.r - 200) ($w.t + 16); Set-Pointer ($w.r - 75) ($w.t + 16); Start-Sleep -Milliseconds 2500; Shot '11-system-hover'; Note "Windows' own bar, hover: new windows [$(Flyout $before)]"
+$before = [F]::Deep(); [void][F]::SetForegroundWindow($h); Keys @(0x5B, 0x5A); Start-Sleep 1; Note "Windows' own bar, Win+Z: new windows [$(Flyout $before)]"; Keys @(0x1B); Dark $true; Note "Windows' own bar, dark while running: caption $(Pixel ($w.l + 300) ($w.t + 14)), page $(Pixel ($w.l + 60) ($w.b - 60))"; Dark $false; Stop-Klorn
 
 # ---- what a person gets without any override ----
 $file = "$env:APPDATA/ai.klorn.desktop.win/shell-settings.json"
