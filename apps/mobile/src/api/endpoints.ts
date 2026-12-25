@@ -10,6 +10,7 @@ import type {
   BriefingStatus,
   CalendarRsvpAnswer,
   CalendarRsvpStatus,
+  ChatConversationListResponse,
   ComposeDraftRequest,
   ComposeDraftResponse,
   DailyReceipt,
@@ -495,6 +496,12 @@ export function endpoints(api: ApiClient) {
       /** routes/chat-conversations.ts GET /conversations — newest first. */
       conversations: (o?: RequestOptions) =>
         api.get<ConversationsResponse>("/api/chat/conversations", o),
+      /** The same route, searched and paged (`cursor` = the last page's `nextCursor`). */
+      history: (q: string, cursor: string | null, o?: RequestOptions) =>
+        api.get<ChatConversationListResponse>(
+          `/api/chat/conversations${query({ q: q || undefined, cursor: cursor ?? undefined })}`,
+          o,
+        ),
       /** routes/chat-conversations.ts POST /conversations */
       createConversation: () => api.post<ConversationWire>("/api/chat/conversations"),
       /** routes/chat-conversations.ts GET /conversations/:id/messages */

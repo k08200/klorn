@@ -699,6 +699,12 @@ export const de: Messages = {
   "assistant.segment.approvals": "Freigaben {count}",
   "assistant.segment.approvalsShort": "Freigaben",
   "assistant.segment.activity": "Aktivität",
+  "assistant.history.title": "Chats",
+  "assistant.history.search": "Chats durchsuchen",
+  "assistant.history.empty": "Noch keine früheren Chats.",
+  "assistant.history.noMatches": "Kein Chat passt dazu.",
+  "assistant.history.untitled": "Chat ohne Titel",
+  "assistant.history.more": "Mehr anzeigen",
   "assistant.chat.new": "Neuer Chat",
   "assistant.chat.welcome":
     "Wobei kann ich helfen? Ich schaue in deine Mails, Kalender und dein Briefing und entwerfe Termine, die du bestätigst.",

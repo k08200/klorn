@@ -691,6 +691,12 @@ export const fr: Messages = {
   "assistant.segment.approvals": "Approbations {count}",
   "assistant.segment.approvalsShort": "Approbations",
   "assistant.segment.activity": "Activité",
+  "assistant.history.title": "Discussions",
+  "assistant.history.search": "Rechercher une discussion",
+  "assistant.history.empty": "Aucune discussion pour l'instant.",
+  "assistant.history.noMatches": "Aucune discussion ne correspond.",
+  "assistant.history.untitled": "Discussion sans titre",
+  "assistant.history.more": "Afficher plus",
   "assistant.chat.new": "Nouvelle discussion",
   "assistant.chat.welcome":
     "Comment puis-je vous aider ? Je peux parcourir vos e-mails, vos agendas et votre briefing, et préparer des évènements que vous confirmez.",
