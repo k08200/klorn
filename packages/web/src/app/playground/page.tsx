@@ -2,7 +2,7 @@
 
 /**
  * Public playground: paste one email, see the lane Klorn's real judge assigns
- * and the four scores behind it. Login-free, and key-free by default — the
+ * and why. Login-free, and key-free by default — the
  * sort runs on Klorn's own account, on the model Klorn's judge runs
  * (routes/playground.ts, guarded by a per-IP cap and a daily budget).
  *

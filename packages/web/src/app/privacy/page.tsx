@@ -285,7 +285,7 @@ export default function PrivacyPage() {
                   /playground
                 </Link>{" "}
                 needs no account. When you sort a sample there, the text you entered and your
-                browser&apos;s time zone are sent to the Klorn API, which passes it to Anthropic,
+                browser&apos;s time zone are sent to the Klorn API, which passes them to Anthropic,
                 the AI provider the playground uses. Klorn does not save that text to its database,
                 and does not write the subject or body to its logs. To limit how often the free try
                 can be used, the API counts tries per network address in memory for the day. If you
