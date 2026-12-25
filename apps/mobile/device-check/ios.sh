@@ -12,6 +12,7 @@ go() { # name lang scenario act show
   xcrun simctl launch "$ID" ai.klorn.app -AppleLanguages "$L" -AppleLocale $R >/dev/null
   sleep 15; xcrun simctl io "$ID" screenshot "/tmp/shots/ios-$2-$1.png" >/dev/null 2>&1; echo "RESULT $2-$1"
 }
+go 0-lockoff ko default lockoff ""; rm -f /tmp/shots/ios-ko-0-lockoff.png
 for l in ko en; do
   go 1-list $l customerReplies "" ""
   go 2-done $l customerReplies done ""
@@ -24,4 +25,7 @@ for l in ko en; do
   xcrun simctl ui "$ID" appearance dark; go 9-dark $l customerReplies "" center; xcrun simctl ui "$ID" appearance light
   xcrun simctl ui "$ID" content_size accessibility-extra-large; go 10-large-text $l customerReplies "" start; xcrun simctl ui "$ID" content_size large
 done
+# The real build against production, signed out: Apple shows only when the app has read the server's list.
+xcrun simctl uninstall "$ID" ai.klorn.app; xcrun simctl install "$ID" /tmp/ddreal/Build/Products/Debug-iphonesimulator/App.app
+xcrun simctl launch "$ID" ai.klorn.app -AppleLanguages "(en)" -AppleLocale en_US; sleep 25; xcrun simctl io "$ID" screenshot /tmp/shots/iosreal-1-welcome.png
 python3 -m venv /tmp/v && /tmp/v/bin/pip install -q pillow && /tmp/v/bin/python device-check/print.py /tmp/shots

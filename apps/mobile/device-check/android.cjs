@@ -2,20 +2,44 @@ const { _android } = require("@playwright/test"); const fs = require("fs"); cons
 const OUT = "/tmp/shots"; fs.mkdirSync(OUT, { recursive: true }); const sh = (c) => execSync("adb shell " + JSON.stringify(c)).toString();
 const wait = (t) => new Promise((r) => setTimeout(r, t));
 (async () => {
-  const [d] = await _android.devices(); d.setDefaultTimeout(60000); await wait(5000);
-  sh("am start -n ai.klorn.app/.MainActivity"); await wait(12000);
-  const p = await (await d.webView({ pkg: "ai.klorn.app" })).page();
-  p.on("pageerror", (e) => console.log("PAGEERROR", String(e).slice(0, 300))); p.on("console", (m) => /error|warn/.test(m.type()) && console.log("CONSOLE", m.text().slice(0, 300)));
-  const dark = () => p.evaluate(() => ({ dark: matchMedia("(prefers-color-scheme: dark)").matches, bg: getComputedStyle(document.body).backgroundColor }));
-  const shot = async (n) => fs.writeFileSync(`${OUT}/dark-${n}.png`, await d.screenshot());
-  let q = p;
-  const cold = async () => { sh("am force-stop ai.klorn.app"); await wait(1200); sh("am start -n ai.klorn.app/.MainActivity"); await wait(7000); q = await (await d.webView({ pkg: "ai.klorn.app" })).page(); };
-  const say = async (n) => console.log("RESULT", n, JSON.stringify(await q.evaluate(() => ({ dark: matchMedia("(prefers-color-scheme: dark)").matches, bg: getComputedStyle(document.body).backgroundColor, text: document.body.innerText.length }))));
-  await say("day"); sh("cmd uimode night yes"); await wait(3000); await say("night, open app, theme only"); await wait(5000); await say("night, open app, settings touched"); await shot("1-open");
-  sh("cmd uimode night no"); await wait(3000); await say("day again, theme only"); await wait(5000); await say("day again, touched");
-  sh("input keyevent 3"); await wait(1500); sh("cmd uimode night yes"); await wait(2000); sh("am start -n ai.klorn.app/.MainActivity"); await wait(8000); await say("night while away"); await shot("2-away");
-  await cold(); await say("cold start at night"); await shot("3-cold");
-  console.log("DARKLOG", sh("logcat -d -s KLORNDARK").slice(0, 2500)); console.log("WEBVIEW", sh("dumpsys webviewupdate | grep -i 'Current WebView'"));
-  for (let i = 0; i < 15; i++) { await cold(); await say("cold " + i); }
-  process.exit(0);
+  const [d] = await _android.devices(); d.setDefaultTimeout(60000);
+  console.log("DEVICE", d.model(), "Android", sh("getprop ro.build.version.release").trim());
+  sh("pm grant ai.klorn.app android.permission.POST_NOTIFICATIONS || true");
+  let p; const errs = [];
+  const start = async () => {
+    sh("am force-stop ai.klorn.app"); await wait(1200); sh("am start -n ai.klorn.app/.MainActivity"); await wait(9000);
+    p = await (await d.webView({ pkg: "ai.klorn.app" })).page(); await p.emulateMedia({ colorScheme: null }); p.on("pageerror", (e) => errs.push(String(e).slice(0, 200)));
+  };
+  const open = async (sc, l, t = 3500) => { for (let n = 0; n < 4; n++) { await p.goto(`https://localhost/today?scenario=${sc}${l === "en" ? "&content=en" : ""}`); await wait(t); if (await p.evaluate(() => document.body.innerText.length > 40)) break; console.log("RETRY blank after goto", sc, l); } };
+  const dark = async (n) => console.log("DARK", process.env.VARIANT, n, JSON.stringify(await p.evaluate(() => ({ dark: matchMedia("(prefers-color-scheme: dark)").matches, bg: getComputedStyle(document.body).backgroundColor }))));
+  const show = () => p.evaluate(() => document.querySelector(".creplies")?.scrollIntoView({ block: "center" }));
+  const shot = async (name) => {
+    await wait(600); fs.writeFileSync(`${OUT}/android-${name}.png`, await d.screenshot());
+    console.log("RESULT", name, JSON.stringify(await p.evaluate(() => ({ rows: document.querySelectorAll(".creply").length, block: !!document.querySelector(".creplies"), alert: document.querySelector(".creplies [role=alert]")?.textContent, note: document.querySelector(".creplies__notice")?.innerText, over: document.scrollingElement.scrollWidth - innerWidth, clipped: [...document.querySelectorAll(".creplies *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== "inline").length, lang: document.documentElement.lang }))));
+  };
+  const act = async (name, f) => { try { await f(); } catch (e) { console.log("FAIL", name, String(e).split("\n")[0].slice(0, 200)); } await shot(name); };
+  await wait(8000);
+  await start(); await open("customerReplies", "ko"); await dark("day");
+  sh("cmd uimode night yes"); await wait(4000); await dark("night, app open"); await shot("dark-switch-open");
+  sh("cmd uimode night no"); await wait(4000); await dark("day again, app open");
+  sh("input keyevent 3"); await wait(1500); sh("cmd uimode night yes"); await wait(2000); sh("am start -n ai.klorn.app/.MainActivity"); await wait(5000); await dark("night while away"); await shot("dark-switch-away");
+  await start(); await dark("cold start at night"); sh("cmd uimode night no"); await wait(3000);
+  if (process.env.VARIANT === "themed") process.exit(0);
+  for (const l of ["ko", "en"]) {
+    await start(); await p.evaluate((v) => window.Capacitor.nativePromise("Preferences", "set", { key: "klorn-locale", value: v }), l);
+    await act(`${l}-1-list`, () => open("customerReplies", l));
+    await act(`${l}-2-done`, async () => { await p.locator(".creply__done button").first().click(); await wait(1200); });
+    await act(`${l}-3-undone`, async () => { await p.locator(".creplies__notice button").first().click(); await wait(1200); });
+    await act(`${l}-4-empty`, () => open("default", l));
+    await act(`${l}-5-server-error`, () => open("customerRepliesError", l, 10000));
+    await act(`${l}-6-save-error`, async () => { await open("customerRepliesSaveError", l); await p.locator(".creply__done button").first().click(); await wait(1200); });
+    await act(`${l}-7-offline-start`, () => open("offline", l, 10000));
+    await act(`${l}-8-offline-later`, async () => { await open("customerReplies", l); await p.evaluate(() => { history.replaceState(history.state, "", "/today"); sessionStorage.setItem("klorn-mock-scenario", "offline"); }); await p.locator(".creply__done button").first().click(); await wait(1200); });
+    sh("cmd uimode night yes"); await start();
+    await act(`${l}-9-dark`, async () => { await open("customerReplies", l); await show(); });
+    await dark(l); sh("cmd uimode night no"); sh("settings put system font_scale 2.0"); await start();
+    await act(`${l}-10-large-text`, async () => { await open("customerReplies", l); await p.evaluate(() => document.querySelector(".creplies").scrollIntoView({ block: "start" })); });
+    sh("settings put system font_scale 1.0"); await wait(1500);
+  }
+  console.log("JSERRORS", JSON.stringify([...new Set(errs)])); console.log("CRASHES", sh("logcat -d -b crash | tail -15").slice(0, 1500)); process.exit(0);
 })().catch((e) => { console.log("FATAL", String(e).slice(0, 600)); process.exit(1); });

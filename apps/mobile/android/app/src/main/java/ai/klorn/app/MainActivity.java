@@ -1,7 +1,6 @@
 package ai.klorn.app;
 
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.os.Bundle;
 import android.webkit.ServiceWorkerClient;
 import android.webkit.ServiceWorkerController;
@@ -44,27 +43,6 @@ public class MainActivity extends BridgeActivity {
                 }
             );
         }
-    }
-
-    /**
-     * The phone switches between light and dark while the app is open. The
-     * activity is kept (configChanges has uiMode), so its theme keeps the old
-     * values, and the WebView takes prefers-color-scheme from that theme: the
-     * system bars turned dark around a page that stayed light until a restart.
-     */
-    @Override
-    public void onConfigurationChanged(Configuration newConfig) {
-        getTheme().applyStyle(R.style.AppTheme_NoActionBar, true);
-        super.onConfigurationChanged(newConfig);
-        if (bridge != null) bridge.getWebView().dispatchConfigurationChanged(newConfig);
-        android.util.TypedValue v = new android.util.TypedValue();
-        boolean f = getTheme().resolveAttribute(android.R.attr.isLightTheme, v, true);
-        android.util.Log.i("KLORNDARK", "found " + f + " light " + v.data + " night " + (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK));
-        bridge.getWebView().postDelayed(() -> {
-            android.webkit.WebSettings w = bridge.getWebView().getSettings();
-            w.setMinimumLogicalFontSize(w.getMinimumLogicalFontSize() == 8 ? 7 : 8);
-            android.util.Log.i("KLORNDARK", "settings touched");
-        }, 5000);
     }
 
     /**
