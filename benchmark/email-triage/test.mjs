@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { parseCsv } from "./agreement.mjs";
+import { buildPage } from "./make-labelling-page.mjs";
 import { QUESTIONS, checkMapping, cohenKappa, folderOf, parseAnswer, readJsonl } from "./lib.mjs";
 
 const here = "benchmark/email-triage";
@@ -94,6 +95,21 @@ test("CSV sheets and kappa", () => {
   assert.equal(sheet.length, 200);
   assert.equal(new Set(sheet.map((r) => r.id)).size, 200);
   assert.ok(sheet.every((r) => r.act === "" && r.kind === "" && r.reply === ""));
+});
+
+test("the labelling page is up to date, offline and free of labels", () => {
+  const page = readFileSync(`${here}/labelling/label.html`, "utf8");
+  assert.equal(page, buildPage(), "run make-labelling-page.mjs");
+  const [, json] = /<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(page);
+  const embedded = JSON.parse(json);
+  const { ids } = JSON.parse(readFileSync(`${here}/labelling/sample-ids.json`, "utf8"));
+  assert.deepEqual(embedded.map((m) => m.id), ids);
+  const allowed = ["id", "lang", "recipient", "receivedAt", "from", "to", "cc", "subject", "body", "sender", "headers"];
+  for (const m of embedded) assert.deepEqual(Object.keys(m), allowed);
+  assert.doesNotMatch(json, /"(act|kind|reply|review|source|split|providerLabels)":|</);
+  assert.match(page, /default-src 'none'; script-src 'sha256-/);
+  const code = page.replace(json, "");
+  assert.doesNotMatch(code, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|fetch\(|XMLHttpRequest|https?:|<a\b|\ssrc=/);
 });
 
 test("predict.mjs asks an OpenAI-compatible endpoint and resumes", async () => {

@@ -1,7 +1,18 @@
 # Labelling instructions (200 mails, two people)
 
-You have `sheet-A.csv` or `sheet-B.csv`. Open it in a spreadsheet app and fill
-three columns for every row. Do not discuss the mails with the other labeler
+**The easy way: `label.html`.** Open the file in a browser on a computer (it
+works offline, in Korean or English), pick your letter, answer with the
+buttons or the keyboard, and press "파일 저장" / "Save file" at the end. It
+writes `sheet-A.csv` or `sheet-B.csv`; send that back. Answers are kept in that
+browser, so you can close the page and go on later. On a phone, open it in a
+real browser: a file preview may not run the page.
+
+![The labelling page](label-page.png)
+
+**The spreadsheet way.** Open `sheet-A.csv` or `sheet-B.csv` in a spreadsheet
+app and fill three columns for every row.
+
+Either way, do not discuss the mails with the other labeler
 and do not use an AI assistant: the point is to measure what two people say
 independently.
 

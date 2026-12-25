@@ -16,8 +16,10 @@ Run from the repository root, Node 20+, no install.
 | `node benchmark/email-triage/agreement.mjs --a=sheet-A.csv --b=sheet-B.csv` | Agreement between two human labelers. |
 | `node benchmark/email-triage/convert-lane-bench.mjs` | Regenerates `data/` from Klorn's lane benchmark. |
 | `node benchmark/email-triage/make-labelling-sheet.mjs` | Regenerates the 200-mail labelling sheets. |
+| `node benchmark/email-triage/make-labelling-page.mjs` | Regenerates `labelling/label.html`, the offline page for labelling the same 200 mails with buttons. Run it after the sheets or the page's sources change. |
 | `node benchmark/email-triage/adapters/klorn-lane-run.mjs --in=run.json --out=pred.jsonl` | Example adapter from a product's own output. |
 | `node --test benchmark/email-triage/test.mjs` | Tests of the tooling. |
+| `node --test benchmark/email-triage/test-labelling-page.mjs` | Browser test of the labelling page, up to `agreement.mjs`. Needs `pnpm install` and Playwright's Chromium (or `CHROMIUM_PATH`). |
 
 Files: `data/boundary.mails.jsonl` (937 mails), `data/boundary.candidate-labels.jsonl`,
 `mappings/` (Klorn's five lanes; four levels without a scheduling folder),

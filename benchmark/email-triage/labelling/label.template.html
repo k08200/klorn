@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="__CSP__">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>메일 200통 답하기</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<noscript><p class="notice">이 페이지는 JavaScript가 켜져 있어야 합니다. This page needs JavaScript.</p></noscript>
+<header class="top">
+  <p id="who-tag" class="who-tag" hidden></p>
+  <div class="top-actions">
+    <button type="button" id="lang" class="plain"></button>
+    <button type="button" id="home" class="plain" hidden></button>
+  </div>
+</header>
+<p id="warning" class="notice" role="alert" hidden></p>
+
+<main id="start">
+  <h1 id="start-title" tabindex="-1"></h1>
+  <div id="intro"></div>
+  <h2 id="who-title"></h2>
+  <p id="who-help"></p>
+  <div class="who">
+    <button type="button" id="who-A" class="big"></button>
+    <button type="button" id="who-B" class="big"></button>
+  </div>
+</main>
+
+<main id="label" hidden>
+  <div class="columns">
+    <article class="mail" aria-labelledby="subject">
+      <p id="position" class="muted"></p>
+      <h1 id="subject" tabindex="-1" dir="auto"></h1>
+      <dl id="facts"></dl>
+      <div id="body" class="body" dir="auto"></div>
+    </article>
+    <section class="answers" aria-labelledby="answers-title">
+      <h2 id="answers-title" class="sr"></h2>
+      <div id="questions"></div>
+      <button type="button" id="unsure" class="choice" aria-pressed="false"></button>
+      <label for="note" id="note-label"></label>
+      <textarea id="note" rows="2"></textarea>
+      <details id="rules"><summary id="rules-title"></summary><ul id="rules-list"></ul></details>
+      <details id="more">
+        <summary id="more-title"></summary>
+        <label class="check"><input type="checkbox" id="keys-on"> <span id="keys-label"></span></label>
+        <p id="keys-help" class="muted"></p>
+        <label for="restore" id="restore-label"></label>
+        <input type="file" id="restore" accept=".csv,text/csv">
+        <p id="restore-result" role="status"></p>
+      </details>
+    </section>
+  </div>
+  <nav class="bar" id="bar">
+    <div class="progress"><label for="progress" id="progress-label"></label><progress id="progress"></progress></div>
+    <div class="bar-buttons">
+      <button type="button" id="back"></button>
+      <button type="button" id="gap"></button>
+      <button type="button" id="export"></button>
+      <button type="button" id="next" class="primary"></button>
+    </div>
+  </nav>
+  <p id="status" class="sr" role="status"></p>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>
