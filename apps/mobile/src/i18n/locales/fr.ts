@@ -331,7 +331,7 @@ export const fr: Messages = {
   "mail.attach.remove": "Retirer {name}",
   "mail.attach.type": "Ce type de fichier ne peut pas être envoyé.",
   "mail.attach.tooManyFiles": "Vous pouvez joindre jusqu’à {max} fichiers.",
-  "mail.attach.tooLarge": "Les pièces jointes ne peuvent pas dépasser 25 Mo au total.",
+  "mail.attach.tooLarge": "Les pièces jointes ne peuvent pas dépasser 20 Mo au total.",
   "mail.attach.readFailed": "Impossible de lire ce fichier. Choisissez-le à nouveau.",
   "mail.attach.fromDrive": "Klorn Drive",
   "mail.attach.driveTitle": "Joindre depuis Klorn Drive",
@@ -340,7 +340,7 @@ export const fr: Messages = {
   "mail.attach.driveFailed": "Impossible de charger les fichiers. Réessayez.",
   "mail.attach.driveType": "Envoi impossible",
   "mail.attach.driveCount": "Limite de fichiers atteinte",
-  "mail.attach.driveSize": "Plus de 25 Mo au total",
+  "mail.attach.driveSize": "Plus de 20 Mo au total",
   "mail.attach.shareOff":
     "Les fichiers partagés ne peuvent pas encore être joints : seul le texte a été repris.",
   "mail.attach.changed":

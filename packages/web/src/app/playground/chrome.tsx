@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
+import { LanguagePicker } from "./language-picker";
 
 export const METHODOLOGY_URL = "https://klorn.ai/methodology/";
 const PRICING_URL = "https://klorn.ai/pricing/";
@@ -50,6 +51,7 @@ export function PlaygroundHeader() {
         </span>
       </div>
       <nav className="flex items-center gap-1">
+        <LanguagePicker />
         <a href={METHODOLOGY_URL} className={`${NAV_LINK} max-md:hidden`}>
           {t("playground.nav.methodology")}
         </a>

@@ -121,6 +121,10 @@ describe("words", () => {
     });
     // "by Friday" is stored as the day's last minute: no time was given.
     expect(when({ dueAt: "2026-12-23T14:59:59Z" })?.key).toBe("peopleHome.when.dueTodayOnly");
+    // The mail gives no hour ("right now"): only the day is said.
+    expect(when({ dueAt: "2026-12-23T09:00:00Z", dueTimeKnown: false })?.key).toBe(
+      "peopleHome.when.dueTodayOnly",
+    );
     expect(when({ dueAt: "2026-12-23T16:00:00Z" })?.key).toBe("peopleHome.when.dueTomorrow");
     expect(when({ dueAt: "2026-12-22T09:00:00Z" })?.key).toBe("peopleHome.when.overdue");
     expect(when({ receivedAt: "2026-12-22T14:00:00Z" })?.key).toBe("peopleHome.when.yesterday");

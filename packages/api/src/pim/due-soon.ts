@@ -26,6 +26,7 @@ import type { CommitmentStatus } from "@prisma/client";
 import { prisma } from "../db.js";
 import { AGING_REASON_PREFIX } from "../judge/attention-aging.js";
 import { DUE_SOON_MS, dueBucket } from "../judge/v3/due-bucket.js";
+import { wordsStateHour } from "../judge/v3/due-clock.js";
 import { isTombstonedId } from "../mail/imap-tombstone.js";
 import { isVerificationSubject } from "../mail/verification-code.js";
 import { captureDbFailure } from "../report-db-failure.js";
@@ -72,6 +73,23 @@ export function originOf(dedupKey: string | null): DueSoonOrigin {
   return "ledger";
 }
 
+/**
+ * Whether the row's own words give the hour of its deadline. A row made by hand,
+ * or with no words, was not read from a text: its time is what someone entered.
+ */
+export function statesItsHour(
+  row: Pick<DueSoonRow, "dueAt" | "dueText" | "evidenceText" | "dedupKey">,
+  timeZone: string,
+): boolean {
+  if (!row.dueAt || row.dedupKey === null) return true;
+  const { dueAt, dueText, evidenceText } = row;
+  if (!dueText && !evidenceText) return true;
+  return (
+    (!!dueText && wordsStateHour(dueText, dueAt, timeZone, { phrase: true })) ||
+    (!!evidenceText && wordsStateHour(evidenceText, dueAt, timeZone))
+  );
+}
+
 function threadKeyOf(row: DueSoonRow): string | null {
   if (!row.threadId) return null;
   return `${row.mail?.linkedInboxAccountId ?? PRIMARY_INBOX}:${row.threadId}`;
@@ -101,14 +119,19 @@ export function countReadLate(rows: readonly DueSoonRow[]): number {
   return rows.filter(readLate).length;
 }
 
+/** Where the row's deadline sits: a row whose words give no hour is overdue only after its day. */
+function positionOf(row: DueSoonRow, now: Date, timeZone: string) {
+  return dueBucket(row.dueAt as Date, now, timeZone, statesItsHour(row, timeZone));
+}
+
 /** What is still ahead first, soonest first; then what was missed, most recent first. */
-function byWhatIsNext(now: Date): (a: DueSoonRow, b: DueSoonRow) => number {
-  const nowMs = now.getTime();
+function byWhatIsNext(now: Date, timeZone: string): (a: DueSoonRow, b: DueSoonRow) => number {
+  const missed = (r: DueSoonRow) => positionOf(r, now, timeZone).bucket === "overdue";
   return (a, b) => {
     const dueA = (a.dueAt as Date).getTime();
     const dueB = (b.dueAt as Date).getTime();
-    const missedA = dueA < nowMs;
-    if (missedA !== dueB < nowMs) return missedA ? 1 : -1;
+    const missedA = missed(a);
+    if (missedA !== missed(b)) return missedA ? 1 : -1;
     return missedA ? dueB - dueA : dueA - dueB;
   };
 }
@@ -155,11 +178,11 @@ export function selectDueSoon(
       const at = key ? promiseAt.get(key) : undefined;
       return at === undefined || r.createdAt.getTime() > at;
     })
-    .sort(byWhatIsNext(now))
+    .sort(byWhatIsNext(now, timeZone))
     .slice(0, DUE_SOON_LIST_LIMIT)
     .map((r) => {
       const dueAt = r.dueAt as Date;
-      const position = dueBucket(dueAt, now, timeZone);
+      const position = positionOf(r, now, timeZone);
       return {
         id: r.id,
         title: r.title,
@@ -167,6 +190,7 @@ export function selectDueSoon(
         dueText: r.dueText,
         dueBucket: position.bucket,
         dueDays: position.days,
+        dueTimeKnown: statesItsHour(r, timeZone),
         evidence: r.evidenceText,
         origin: originOf(r.dedupKey),
         counterpartyName: r.counterpartyName,

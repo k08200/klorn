@@ -8,6 +8,7 @@
 import type { V3ItemBlock } from "@klorn/contract";
 import { toLiveTier } from "../tiers.js";
 import { dueBucket } from "./due-bucket.js";
+import { wordsStateHour } from "./due-clock.js";
 import { type DueCandidate, type DueInputs, resolveDue } from "./due-source.js";
 import { cleanText, MAX_EVIDENCE_CHARS, THREAD_TURNS, type ThreadTurn } from "./facts-schema.js";
 import {
@@ -166,7 +167,10 @@ function dueFields(
   reasons: readonly PolicyReason[],
   now: Date,
   due: DueWireInputs,
-): Pick<V3ItemWire, "due" | "dueBucket" | "dueEvidence" | "dueSource" | "dueDays"> {
+): Pick<
+  V3ItemWire,
+  "due" | "dueBucket" | "dueEvidence" | "dueSource" | "dueDays" | "dueTimeKnown"
+> {
   const decisionDue: DueCandidate | null = row.v3Due
     ? {
         at: row.v3Due,
@@ -180,13 +184,23 @@ function dueFields(
   if (!resolved) {
     return { due: null, dueBucket: null, dueEvidence: null, dueSource: null, dueDays: null };
   }
-  const position = dueBucket(resolved.at, now, due.timeZone);
+  // The decision quotes its ask, which may leave the deadline's own words to the facts.
+  const { ask } = due.inputs;
+  const quotes = [
+    resolved.evidence,
+    ask && ask.at.getTime() === resolved.at.getTime() ? ask.evidence : null,
+  ];
+  const dueTimeKnown = quotes.some(
+    (q) => q !== null && wordsStateHour(q, resolved.at, due.timeZone),
+  );
+  const position = dueBucket(resolved.at, now, due.timeZone, dueTimeKnown);
   return {
     due: resolved.at.toISOString(),
     dueBucket: position.bucket,
     dueEvidence: resolved.evidence,
     dueSource: resolved.source,
     dueDays: position.days,
+    dueTimeKnown,
   };
 }
 
