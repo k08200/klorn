@@ -6,9 +6,10 @@
  * WIN_BAR_SHOTS_DIR saves screenshots.
  */
 import { readFileSync } from "node:fs";
-import type { Page } from "@playwright/test";
+import type { LaunchOptions, Page } from "@playwright/test";
 import {
   type ApiCall,
+  test as base,
   expect,
   FLAGS_ON,
   type Handler,
@@ -17,11 +18,16 @@ import {
   settle,
   signIn,
   type Theme,
-  test,
 } from "./support/mail-cleanup";
 
 // A scrollbar beside the bar is one of the faults this looks for.
-test.use({ launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
+// Added to the config's own options: those keep the browser off other hosts.
+const test = base.extend<object, { launchOptions: LaunchOptions }>({
+  launchOptions: [
+    ({ launchOptions }, use) => use({ ...launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] }),
+    { scope: "worker" },
+  ],
+});
 
 const SHOTS = process.env.WIN_BAR_SHOTS_DIR ?? null;
 const BRIDGE = readFileSync(
