@@ -297,7 +297,58 @@ describe("authenticated desktop code routes", () => {
 
     afterEach(() => {
       delete process.env.CODE_ENTER;
+      delete process.env.CODE_ENTER_MAC;
       delete process.env.ROLLOUT_COHORT_USER_IDS;
+    });
+
+    describe("each app on its own", () => {
+      const sites = async (query = "") =>
+        (await app.inject({ method: "GET", url: `${enterURL}${query}`, headers })).statusCode;
+      const code = async (query = "") =>
+        (await app.inject({ method: "POST", url: `${codeURL}${query}`, headers })).statusCode;
+
+      it.each([
+        undefined,
+        "false",
+        "off",
+      ])("the Mac's own flag %s keeps it closed there", async (mac) => {
+        if (mac !== undefined) process.env.CODE_ENTER_MAC = mac;
+        expect(await sites("?app=mac")).toBe(404);
+        expect(await code("?for=enter&app=mac")).toBe(404);
+        // Windows names nothing, and copying is open to both.
+        expect([await sites(), await code(), await code("?app=mac")]).toEqual([200, 200, 200]);
+      });
+
+      it("opens the Mac with both flags, not with its own alone", async () => {
+        process.env.CODE_ENTER_MAC = "true";
+        expect([await sites("?app=mac"), await code("?for=enter&app=mac")]).toEqual([200, 200]);
+        process.env.CODE_ENTER = "false";
+        expect([await sites("?app=mac"), await code("?for=enter&app=mac")]).toEqual([404, 404]);
+        expect([await sites(), await code("?for=enter")]).toEqual([404, 404]);
+        expect(await code()).toBe(200);
+      });
+
+      it("opens the Mac to the cohort only", async () => {
+        process.env.CODE_ENTER_MAC = "cohort";
+        process.env.ROLLOUT_COHORT_USER_IDS = "someone-else";
+        expect([await sites("?app=mac"), await code("?for=enter&app=mac")]).toEqual([404, 404]);
+        expect(await sites()).toBe(200);
+        process.env.ROLLOUT_COHORT_USER_IDS = userId;
+        expect([await sites("?app=mac"), await code("?for=enter&app=mac")]).toEqual([200, 200]);
+      });
+
+      it.each(["linux", "MAC", "", "mac&app=mac"])("refuses the unknown name %j", async (name) => {
+        process.env.CODE_ENTER_MAC = "true";
+        expect(await sites(`?app=${name}`)).toBe(404);
+        expect(await code(`?for=enter&app=${name}`)).toBe(404);
+      });
+
+      it("refuses an unknown purpose, and a refusal reads no mail and marks nothing", async () => {
+        expect(await code("?for=other")).toBe(404);
+        expect(await code("?for=enter&app=mac")).toBe(404);
+        expect(mocks.readMail).not.toHaveBeenCalled();
+        expect(mocks.markBell).not.toHaveBeenCalled();
+      });
     });
 
     it("answers the sender's site, never the code, and marks nothing read", async () => {
