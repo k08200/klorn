@@ -640,6 +640,7 @@ export const en = {
   "calendar.agendaLabel": "Agenda",
   "calendar.empty": "Nothing on your calendars this day.",
   "calendar.allDay": "All day",
+  "calendar.until": "until {time}",
   "calendar.now": "Now, {time}",
   "calendar.source.work": "Work",
   "calendar.source.personal": "Personal",

@@ -637,6 +637,7 @@ export const es: Messages = {
   "calendar.agendaLabel": "Agenda",
   "calendar.empty": "No hay nada en tus calendarios este día.",
   "calendar.allDay": "Todo el día",
+  "calendar.until": "hasta {time}",
   "calendar.now": "Ahora, {time}",
   "calendar.source.work": "Trabajo",
   "calendar.source.personal": "Personal",

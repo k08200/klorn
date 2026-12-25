@@ -61,3 +61,38 @@ for (const width of [320, 1180]) {
     expect(cut).toBe(0);
   });
 }
+
+const reads = (page: Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { __klornHubMock: { yearReads: string[] } }).__klornHubMock.yearReads,
+  );
+
+test("the year is read once, not on a timer, and again after an event changed", async ({
+  page,
+}) => {
+  await openYear(page);
+  const october = page.getByRole("button", { name: /^10월/ });
+  await expect(october).toHaveAccessibleName(/일정 있는 날/);
+  expect(await reads(page)).toEqual(["2026"]);
+  await page.clock.fastForward("30:00");
+  await october.click();
+  await page.getByRole("button", { name: /연도 전체 보기/ }).click();
+  await expect(october).toHaveAccessibleName(/일정 있는 날/);
+  expect(await reads(page)).toEqual(["2026"]);
+  // Deleting an event is a change.
+  await october.click();
+  await page.getByRole("button", { name: /^10월 17일/ }).click();
+  await page.getByRole("link", { name: "병원 예약" }).click();
+  await page.getByRole("button", { name: "삭제", exact: true }).click();
+  await page.getByRole("button", { name: "일정 삭제" }).click();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await page.getByRole("button", { name: /연도 전체 보기/ }).click();
+  await expect.poll(() => reads(page)).toEqual(["2026", "2026"]);
+});
+
+test("on a server without the route the year still shows its days", async ({ page }) => {
+  await openYear(page, 390, "oldServer");
+  await expect(page.getByRole("button", { name: /^10월, 일정 있는 날 [1-9]\d*일$/ })).toBeVisible();
+  expect(await reads(page)).toEqual([]);
+});

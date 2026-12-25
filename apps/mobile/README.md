@@ -293,6 +293,11 @@ tab → background the app.
 - Calendar: the List / Day / Week switch, its time grid and the year (tap the
   year above the month) exist only when built with
   `VITE_CALENDAR_GRID=1` (off in releases, on in mock mode). Reading only.
+  The year asks for dates and counts only (`GET /api/calendar/busy-days`),
+  once a session or day and again after an event changes here; an older server
+  has no such route, and the year then reads the events as before. An event
+  shorter than a fingertip takes the free time around it as touch area; back to
+  back, or in a narrow week column, the list and the day open the same event.
 - Mail: Star, Archive and Move to trash are in the row menu and the reader's
   More menu only when built with `VITE_MAILBOX_ACTIONS=1` (off in releases, on
   in mock mode). They change the user's real mailbox. Archive and trash also

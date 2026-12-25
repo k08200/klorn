@@ -15,6 +15,7 @@ import { useInboxes, useMe } from "../../api/queries";
 import {
   useCalendarEvent,
   useCalendarRange,
+  useCalendarYear,
   useLinkedCalendars,
   useTeams,
 } from "../../api/queries-hub";
@@ -41,7 +42,6 @@ import {
   addMonths,
   agendaTime,
   busyDays,
-  busyDaysOfYear,
   type Conflict,
   conflictsOf,
   type DayKey,
@@ -58,6 +58,7 @@ import {
   overlapOf,
   sameMonth,
   sourceOf,
+  timesOn,
   weekdayLong,
   weekdayShort,
   weekOf,
@@ -370,6 +371,7 @@ function CalendarHeader({
 
 function AgendaRow({
   event,
+  day,
   now,
   zone,
   conflict,
@@ -378,6 +380,7 @@ function AgendaRow({
   ctx,
 }: {
   event: CalendarEventWire;
+  day: DayKey;
   now: Date;
   zone: string;
   conflict: Conflict | undefined;
@@ -391,6 +394,7 @@ function AgendaRow({
   const source = sourceOf(event, ctx.primaryPurpose);
   const color = sourceColor(source, ctx.purposeOf(event));
   const past = isPast(event, now);
+  const times = event.allDay ? null : timesOn(event, day, zone);
   const service = meetingService(event.meetingLink);
   const meta = [sourceName(source, t), service ?? event.location].filter(Boolean).join(" · ");
   return (
@@ -403,17 +407,20 @@ function AgendaRow({
         data-selected={selected || undefined}
       >
         <span className="agenda__time">
-          {event.allDay ? (
-            <span className="agenda__start">{t("calendar.allDay")}</span>
-          ) : (
+          {times?.from ? (
             <>
-              <span className="agenda__start">
-                {agendaTime(new Date(event.startTime), intlTag, zone)}
-              </span>
+              <span className="agenda__start">{agendaTime(times.from, intlTag, zone)}</span>
               <span className="agenda__end">
                 {agendaTime(new Date(event.endTime), intlTag, zone)}
               </span>
             </>
+          ) : (
+            // Since an earlier day: until when, or all of this one.
+            <span className={times?.until ? "agenda__end" : "agenda__start"}>
+              {times?.until
+                ? t("calendar.until", { time: agendaTime(times.until, intlTag, zone) })
+                : t("calendar.allDay")}
+            </span>
           )}
         </span>
         <span className="agenda__bar" style={{ background: color }} aria-hidden="true" />
@@ -512,6 +519,7 @@ function Agenda({
             <AgendaRow
               key={event.id}
               event={event}
+              day={day}
               now={now}
               zone={zone}
               conflict={conflicts.get(event.id)}
@@ -582,7 +590,7 @@ function EventDetail({
   // An invite's link is attacker-controlled: only what safeMeetingHref passes opens.
   const joinHref = safeMeetingHref(event.meetingLink);
   const day = eventDayKey(event, zone);
-  const other = overlapOf(eventsOnDay(events, day, zone), event.id);
+  const other = overlapOf(events, event.id);
   const conflict = other ? { with: other } : null;
   const start = new Date(event.startTime);
   const status = isPast(event, now)
@@ -717,21 +725,20 @@ export function CalendarScreen({ id }: { id?: string }) {
   };
 
   const year = view === "year" ? selected.slice(0, 4) : null;
-  /** The days on screen; for the year its first and last, which is all the range needs. */
+  /** The days on screen under the year, which reads its own. */
   const days = useMemo(() => {
-    if (year) return [`${year}-01-01`, `${year}-12-31`];
     const firstDay = weekStartsOn(intlTag);
     return view === "month" ? monthGridOf(selected, firstDay) : weekOf(selected, firstDay);
-  }, [selected, intlTag, view, year]);
+  }, [selected, intlTag, view]);
+  const gridDays = useMemo(() => (mode === "week" ? days : [selected]), [mode, days, selected]);
   const range = useMemo(() => weekRange(days, zone), [days, zone]);
   const events = useCalendarRange(range.start, range.end, year === null);
+  const yearDays = useCalendarYear(year, zone);
+  const shown = year ? yearDays : events;
   const teams = useTeams(me.data?.teamMode !== false);
   const ctx = useSourceContext();
   const list = events.data ?? NO_EVENTS;
-  const busy = useMemo(
-    () => (year ? busyDaysOfYear(list, year, zone) : busyDays(list, days, zone)),
-    [list, days, year, zone],
-  );
+  const busy = useMemo(() => busyDays(list, days, zone), [list, days, zone]);
   const openMonth = (month: DayKey) => {
     if (sameMonth(month, today)) setSelected(today);
     else if (!sameMonth(month, selected)) setSelected(month);
@@ -749,7 +756,7 @@ export function CalendarScreen({ id }: { id?: string }) {
     setSelected(eventDayKey(cached, zone));
   }, [id, cached, zone]);
 
-  const offline = events.isError && isApiError(events.error) && events.error.isOffline;
+  const offline = shown.isError && isApiError(shown.error) && shown.error.isOffline;
   const agenda = (
     <div className="cal-pane" data-grid={mode === "list" ? undefined : mode}>
       <header className="cal-head">
@@ -813,26 +820,26 @@ export function CalendarScreen({ id }: { id?: string }) {
           if (mode !== "list" && !year) gridTop.current = e.currentTarget.scrollTop;
         }}
       >
-        {!online || (offline && events.data) ? <OfflineBanner /> : null}
+        {!online || (offline && shown.data) ? <OfflineBanner /> : null}
         {year ? (
           <>
-            {events.isError && !events.data ? (
+            {yearDays.isError && !yearDays.data ? (
               <ProblemState
                 kind={offline ? "offline" : "error"}
-                onRetry={() => void events.refetch()}
+                onRetry={() => void yearDays.refetch()}
               />
             ) : null}
             <YearGrid
               selected={selected}
               today={today}
-              busy={events.data ? busy : null}
+              busy={yearDays.data ?? null}
               onOpenMonth={openMonth}
             />
           </>
         ) : events.data && mode !== "list" ? (
           <TimeGrid
             key={mode}
-            days={mode === "week" ? days : [selected]}
+            days={gridDays}
             events={list}
             now={now}
             zone={zone}

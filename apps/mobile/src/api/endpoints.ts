@@ -8,6 +8,7 @@ import type {
   AttentionByEmailSnoozeResponse,
   AuthProvidersResponse,
   BriefingStatus,
+  CalendarBusyDaysResponse,
   CalendarRsvpAnswer,
   CalendarRsvpStatus,
   ChatConversationListResponse,
@@ -468,6 +469,12 @@ export function endpoints(api: ApiClient) {
       events: (start: Date, end: Date, o?: RequestOptions) =>
         api.get<CalendarEventsResponse>(
           `/api/calendar${query({ start: start.toISOString(), end: end.toISOString() })}`,
+          o,
+        ),
+      /** routes/calendar.ts GET /busy-days — dates and counts, `to` exclusive. */
+      busyDays: (from: string, to: string, timeZone: string, o?: RequestOptions) =>
+        api.get<CalendarBusyDaysResponse>(
+          `/api/calendar/busy-days${query({ from, to, timeZone })}`,
           o,
         ),
       /** routes/calendar.ts GET /:id — one event (404 for a hidden or foreign row). */
