@@ -57,6 +57,11 @@ $script:bad = 0
 function Say($name, $ok, $detail) {
   if ($ok) { $m = 'ok  ' } else { $m = 'FAIL'; $script:bad++ }
   Write-Host "$m $name - $detail"
+  # What lay over Klorn: every window from the front down to it.
+  if (-not $ok) {
+    $over = foreach ($t in [F]::All(0)) { if ([F]::Txt($t) -eq 'Klorn') { break }; "$([F]::Cls($t)) '$([F]::Txt($t))'" }
+    $f = [F]::GetForegroundWindow(); Write-Host "note in front: $([F]::Cls($f)) '$([F]::Txt($f))'; above Klorn: $($over -join '; ')"
+  }
 }
 function Note($t) { Write-Host "note $t" }
 function Shot($n) {
