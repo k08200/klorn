@@ -20,6 +20,7 @@ import { MOCK_API } from "../config";
 import { clearDeviceFiles } from "../platform/device-file";
 import { clearToken, readToken, writeToken } from "../platform/secure-store";
 import { clearDrafts } from "../screens/mail/compose-drafts";
+import { heldSends } from "../screens/mail/held-send";
 import { clearHidden } from "../screens/mail/hidden-store";
 import { clearLaneMoves } from "../screens/mail/lane-history";
 import { clearRecent } from "../screens/search/recent-searches";
@@ -78,6 +79,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await clearLaneMoves();
     // Unsent mail on this device belongs to the account that wrote it.
     await clearDrafts();
+    heldSends.clear();
     // So are the searches typed on it.
     await clearRecent();
     // And the files opened or shared from it.

@@ -108,6 +108,7 @@ import {
   READER_HEADERS_TIMEOUT_MS,
   withLazyListUnsubscribe,
 } from "../mail/outlook-list-unsubscribe.js";
+import { canSendFrom } from "../mail/providers/dispatch.js";
 import { isPublicMailboxDomain } from "../mail/public-mailbox-domains.js";
 import { offeredDraftFor } from "../mail/reply-state.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
@@ -1641,6 +1642,8 @@ export async function emailRoutes(app: FastifyInstance) {
           }
         })(),
         date: dbEmail.receivedAt.toISOString(),
+        // false = this mailbox cannot send from Klorn: the web shows no box to write a reply in.
+        canReply: await canSendFrom(uid, dbEmail.linkedInboxAccountId),
         labels: dbEmail.labels,
         isRead: dbEmail.isRead,
         isStarred: dbEmail.isStarred,

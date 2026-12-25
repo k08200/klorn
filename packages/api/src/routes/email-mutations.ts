@@ -8,7 +8,7 @@
  */
 
 import multipart from "@fastify/multipart";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { recordEvent } from "../analytics.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireEntitled } from "../billing/entitlement-guard.js";
@@ -17,7 +17,15 @@ import { prisma } from "../db.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { digestAttachments, normalizeAttachmentMime } from "../mail/attachment-digest.js";
+import { MAX_MAIL_FILES_BYTES } from "../mail/attachment-turn.js";
 import { closeLeftInboxAttention, removeLeftInboxRow } from "../mail/left-inbox.js";
+import {
+  ClientGoneError,
+  inUploadTurn,
+  readInTime,
+  UPLOAD_TOO_SLOW,
+  UploadTooSlowError,
+} from "../mail/mail-upload.js";
 import {
   type AnsweredEmail,
   type FollowedMessage,
@@ -31,19 +39,19 @@ import { imapRefusal, isImapFamily } from "../mail/providers/error-semantics.js"
 import { logProviderSoftFailure } from "../mail/providers/log-soft-failure.js";
 import { SEND_OUTCOME_UNKNOWN_MESSAGE } from "../mail/providers/send-outcome-unknown.js";
 import type { MailAttachment } from "../mail/providers/types.js";
-import { holdSend, sendDelayFor } from "../mail/send-queue.js";
-import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
+import { holdCompose, holdSend, sendDelayFor } from "../mail/send-queue.js";
+import { receiptUnavailable } from "../mail/send-receipt.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { type PublicFailure, publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { safeAttachmentFilename } from "./email.js";
 import { completeUndo, resolveUndoInbox } from "./email-undo.js";
 
-// Gmail caps a single message (body + all attachments, base64-encoded) at 25 MB.
-// We enforce the raw-byte total below that so the encoded payload stays under
-// the ceiling, and cap the count so one request can't fan out unbounded parts.
+// The raw-byte total stays under what mail providers take once it is encoded
+// (attachment-turn.ts), and the count is capped so one request can't fan out
+// unbounded parts.
 const MAX_ATTACHMENTS = 10;
-const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+const MAX_ATTACHMENT_BYTES = MAX_MAIL_FILES_BYTES;
 const MAX_ATTACHMENT_MB = MAX_ATTACHMENT_BYTES / (1024 * 1024);
 // Email bodies are small, but a generous field cap avoids truncating a long
 // plain-text draft mid-send.
@@ -282,6 +290,187 @@ function sendAccountValue(named: unknown, original: AnsweredEmail | null): unkno
 /** The 404 when the account was derived from the answered mail and is gone. */
 const ANSWERED_INBOX_UNLINKED_MESSAGE = "The inbox this email arrived in is no longer connected.";
 
+/** The fields and files of a new mail, or the refusal its first bad part calls for. */
+async function readComposeForm(request: FastifyRequest) {
+  const fields: Record<string, string> = {};
+  const attachments: MailAttachment[] = [];
+  let totalBytes = 0;
+  for await (const part of request.parts()) {
+    if (part.type === "file") {
+      const mimeType = normalizeAttachmentMime(part.mimetype);
+      if (!isAllowedAttachmentMime(mimeType)) {
+        // Drain the rejected part before replying — an unconsumed part
+        // backpressures busboy and can hang the connection until the
+        // idle timeout (same idiom as @fastify/multipart's own
+        // streamToNull on its internal rejections).
+        part.file.resume();
+        return { status: 415 as const, error: `Attachment type not allowed: ${mimeType}` };
+      }
+      // toBuffer() respects the fileSize limit and throws when exceeded.
+      const content = await part.toBuffer();
+      totalBytes += content.length;
+      if (totalBytes > MAX_ATTACHMENT_BYTES) {
+        return {
+          status: 413 as const,
+          error: `Attachments exceed the ${MAX_ATTACHMENT_MB} MB total limit.`,
+        };
+      }
+      attachments.push({
+        filename: safeAttachmentFilename(part.filename || "attachment"),
+        mimeType,
+        content,
+      });
+    } else {
+      fields[part.fieldname] = typeof part.value === "string" ? part.value : String(part.value);
+    }
+  }
+  return { status: 200 as const, fields, attachments };
+}
+
+/** Read a new mail, then hold it or send it at once. The request has its turn (mail-upload.ts). */
+async function composeInTurn(request: FastifyRequest, reply: FastifyReply) {
+  const uid = getUserId(request);
+  let form: Awaited<ReturnType<typeof readComposeForm>>;
+  try {
+    form = await readInTime(request, () => readComposeForm(request));
+  } catch (err) {
+    if (err instanceof UploadTooSlowError) return reply.code(408).send(UPLOAD_TOO_SLOW);
+    // Nothing failed here and nobody reads the answer: no log line, no Sentry.
+    if (err instanceof ClientGoneError) return reply.code(400).send();
+    const code = err instanceof Error ? (err as Error & { code?: string }).code : undefined;
+    if (code === "FST_REQ_FILE_TOO_LARGE") {
+      return reply
+        .code(413)
+        .send({ error: `Each attachment must be under ${MAX_ATTACHMENT_MB} MB.` });
+    }
+    if (code === "FST_FILES_LIMIT") {
+      return reply.code(413).send({ error: `You can attach at most ${MAX_ATTACHMENTS} files.` });
+    }
+    if (
+      code === "FST_FIELDS_LIMIT" ||
+      code === "FST_PARTS_LIMIT" ||
+      code === "FST_PROTO_VIOLATION" ||
+      code === "FST_INVALID_MULTIPART_CONTENT_TYPE"
+    ) {
+      return reply.code(400).send({ error: "Malformed message form data." });
+    }
+    // Unknown parse failure — never swallow: log a signal and report.
+    logDbFailure("[EMAIL] compose multipart parse failed", err, {
+      level: "error",
+      ids: { userId: uid },
+    });
+    captureDbFailure("[EMAIL] compose multipart parse failed", err, {
+      tags: { scope: "email.compose.multipart" },
+      extra: { userId: uid },
+    });
+    return reply.code(400).send({ error: "Could not read the message form data." });
+  }
+  if (form.status !== 200) return reply.code(form.status).send({ error: form.error });
+  const { fields, attachments } = form;
+
+  const to = (fields.to || "").trim();
+  const subject = (fields.subject || "").trim();
+  const body = fields.body ?? "";
+  if (!to || !subject || !body.trim()) {
+    return reply.code(400).send({ error: "Missing required fields: to, subject, body" });
+  }
+
+  // COMPOSE_V2 fields: cc / bcc (JSON lists), the answered mail and the
+  // hash the device confirmed. Refused, never dropped, while closed.
+  const v2 = parseComposeV2Fields(uid, to, fields);
+  if ("error" in v2) return reply.code(400).send({ error: v2.error });
+  const extra = { cc: v2.cc, bcc: v2.bcc };
+
+  const answered = await resolveAnsweredEmail(uid, v2.inReplyToEmailId);
+  if (answered.kind === "invalid") {
+    return reply.code(400).send({ error: "inReplyToEmailId must be an email id." });
+  }
+  if (answered.kind === "not_found") {
+    return reply.code(404).send({ error: "Email not found" });
+  }
+  const original = answered.kind === "found" ? answered.email : null;
+
+  // A1: the account the new message leaves from, by the same rules and
+  // ownership guard as POST /send (resolveSendInbox): absent / "primary" =
+  // the primary inbox (on a reply, the answered mail's inbox); another
+  // user's id is 404, never a silent primary send.
+  const accountValue = sendAccountValue(fields.linkedInboxAccountId, original);
+  const inbox = await resolveSendInbox(uid, accountValue);
+  if (inbox.kind === "invalid") {
+    return reply.code(400).send({ error: "linkedInboxAccountId must be a linked inbox id." });
+  }
+  if (inbox.kind === "not_found") {
+    const derived = accountValue !== fields.linkedInboxAccountId;
+    return reply
+      .code(404)
+      .send({ error: derived ? ANSWERED_INBOX_UNLINKED_MESSAGE : "Linked inbox not found" });
+  }
+  const linkedId = inbox.kind === "linked" ? inbox.id : null;
+
+  // The device's confirm sheet hashed what it showed (attachments as
+  // sha256 digests): any difference from these bytes refuses, nothing sent.
+  if (
+    v2.confirmedHash &&
+    v2.confirmedHash !==
+      sendEmailPayloadHash({
+        to,
+        subject,
+        body,
+        cc: extra.cc,
+        bcc: extra.bcc,
+        attachments: digestAttachments(attachments),
+      })
+  ) {
+    return reply.code(409).send({ error: COMPOSE_HASH_MISMATCH_MESSAGE });
+  }
+
+  // Undo send (MAIL_V3): held with its attachments, then sent by the queue.
+  const delaySeconds = await sendDelayFor(uid);
+  if (delaySeconds > 0) {
+    const held = await holdCompose({
+      userId: uid,
+      linkedInboxAccountId: linkedId,
+      payload: {
+        to,
+        subject,
+        body,
+        ...(original ? { originalEmailId: original.id } : {}),
+        ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
+        ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
+      },
+      files: attachments,
+      delaySeconds,
+    });
+    return reply.code(202).send({ ...held, attachedCount: attachments.length });
+  }
+
+  const outcome = await sendComposedMessage({
+    userId: uid,
+    to,
+    subject,
+    body,
+    attachments,
+    linkedId,
+    cc: extra.cc,
+    bcc: extra.bcc,
+    original,
+  });
+  switch (outcome.kind) {
+    case "failed":
+      return reply.code(502).send({ error: "Failed to send the email through Gmail." });
+    case "unsupported":
+      return reply.code(501).send({ error: outcome.error });
+    case "refused":
+      return reply.code(400).send(outcome.result);
+    case "receipt_unavailable":
+      return reply.code(503).send(receiptUnavailable("compose"));
+    case "outcome_unknown":
+      return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
+    case "sent":
+      return outcome.response;
+  }
+}
+
 export async function registerEmailMutationsRoutes(app: FastifyInstance) {
   // Multipart parser for the compose route's file uploads. Scoped to this
   // plugin's encapsulation context, so JSON routes elsewhere are untouched.
@@ -419,7 +608,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
       });
       switch (outcome.kind) {
         case "receipt_unavailable":
-          return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
+          return reply.code(503).send(receiptUnavailable("send"));
         case "outcome_unknown":
           return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
         case "unsupported":
@@ -449,183 +638,10 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
-      const uid = getUserId(request);
       if (!request.isMultipart()) {
         return reply.code(415).send({ error: "Expected multipart/form-data." });
       }
-
-      const fields: Record<string, string> = {};
-      const attachments: MailAttachment[] = [];
-      let totalBytes = 0;
-
-      try {
-        for await (const part of request.parts()) {
-          if (part.type === "file") {
-            const mimeType = normalizeAttachmentMime(part.mimetype);
-            if (!isAllowedAttachmentMime(mimeType)) {
-              // Drain the rejected part before replying — an unconsumed part
-              // backpressures busboy and can hang the connection until the
-              // idle timeout (same idiom as @fastify/multipart's own
-              // streamToNull on its internal rejections).
-              part.file.resume();
-              return reply.code(415).send({ error: `Attachment type not allowed: ${mimeType}` });
-            }
-            // toBuffer() respects the fileSize limit and throws when exceeded.
-            const content = await part.toBuffer();
-            totalBytes += content.length;
-            if (totalBytes > MAX_ATTACHMENT_BYTES) {
-              return reply
-                .code(413)
-                .send({ error: `Attachments exceed the ${MAX_ATTACHMENT_MB} MB total limit.` });
-            }
-            attachments.push({
-              filename: safeAttachmentFilename(part.filename || "attachment"),
-              mimeType,
-              content,
-            });
-          } else {
-            fields[part.fieldname] =
-              typeof part.value === "string" ? part.value : String(part.value);
-          }
-        }
-      } catch (err) {
-        const code = err instanceof Error ? (err as Error & { code?: string }).code : undefined;
-        if (code === "FST_REQ_FILE_TOO_LARGE") {
-          return reply
-            .code(413)
-            .send({ error: `Each attachment must be under ${MAX_ATTACHMENT_MB} MB.` });
-        }
-        if (code === "FST_FILES_LIMIT") {
-          return reply
-            .code(413)
-            .send({ error: `You can attach at most ${MAX_ATTACHMENTS} files.` });
-        }
-        if (
-          code === "FST_FIELDS_LIMIT" ||
-          code === "FST_PARTS_LIMIT" ||
-          code === "FST_PROTO_VIOLATION" ||
-          code === "FST_INVALID_MULTIPART_CONTENT_TYPE"
-        ) {
-          return reply.code(400).send({ error: "Malformed message form data." });
-        }
-        // Unknown parse failure — never swallow: log a signal and report.
-        logDbFailure("[EMAIL] compose multipart parse failed", err, {
-          level: "error",
-          ids: { userId: uid },
-        });
-        captureDbFailure("[EMAIL] compose multipart parse failed", err, {
-          tags: { scope: "email.compose.multipart" },
-          extra: { userId: uid },
-        });
-        return reply.code(400).send({ error: "Could not read the message form data." });
-      }
-
-      const to = (fields.to || "").trim();
-      const subject = (fields.subject || "").trim();
-      const body = fields.body ?? "";
-      if (!to || !subject || !body.trim()) {
-        return reply.code(400).send({ error: "Missing required fields: to, subject, body" });
-      }
-
-      // COMPOSE_V2 fields: cc / bcc (JSON lists), the answered mail and the
-      // hash the device confirmed. Refused, never dropped, while closed.
-      const v2 = parseComposeV2Fields(uid, to, fields);
-      if ("error" in v2) return reply.code(400).send({ error: v2.error });
-      const extra = { cc: v2.cc, bcc: v2.bcc };
-
-      const answered = await resolveAnsweredEmail(uid, v2.inReplyToEmailId);
-      if (answered.kind === "invalid") {
-        return reply.code(400).send({ error: "inReplyToEmailId must be an email id." });
-      }
-      if (answered.kind === "not_found") {
-        return reply.code(404).send({ error: "Email not found" });
-      }
-      const original = answered.kind === "found" ? answered.email : null;
-
-      // A1: the account the new message leaves from, by the same rules and
-      // ownership guard as POST /send (resolveSendInbox): absent / "primary" =
-      // the primary inbox (on a reply, the answered mail's inbox); another
-      // user's id is 404, never a silent primary send.
-      const accountValue = sendAccountValue(fields.linkedInboxAccountId, original);
-      const inbox = await resolveSendInbox(uid, accountValue);
-      if (inbox.kind === "invalid") {
-        return reply.code(400).send({ error: "linkedInboxAccountId must be a linked inbox id." });
-      }
-      if (inbox.kind === "not_found") {
-        const derived = accountValue !== fields.linkedInboxAccountId;
-        return reply
-          .code(404)
-          .send({ error: derived ? ANSWERED_INBOX_UNLINKED_MESSAGE : "Linked inbox not found" });
-      }
-      const linkedId = inbox.kind === "linked" ? inbox.id : null;
-
-      // The device's confirm sheet hashed what it showed (attachments as
-      // sha256 digests): any difference from these bytes refuses, nothing sent.
-      if (
-        v2.confirmedHash &&
-        v2.confirmedHash !==
-          sendEmailPayloadHash({
-            to,
-            subject,
-            body,
-            cc: extra.cc,
-            bcc: extra.bcc,
-            attachments: digestAttachments(attachments),
-          })
-      ) {
-        return reply.code(409).send({ error: COMPOSE_HASH_MISMATCH_MESSAGE });
-      }
-
-      // Undo send (MAIL_V3): held with its attachments, then sent by the queue.
-      const delaySeconds = await sendDelayFor(uid);
-      if (delaySeconds > 0) {
-        const held = await holdSend({
-          userId: uid,
-          kind: "compose",
-          linkedInboxAccountId: linkedId,
-          payload: {
-            to,
-            subject,
-            body,
-            ...(original ? { originalEmailId: original.id } : {}),
-            ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
-            ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
-            attachments: attachments.map((a) => ({
-              filename: a.filename,
-              mimeType: a.mimeType,
-              contentBase64: a.content.toString("base64"),
-            })),
-          },
-          delaySeconds,
-        });
-        return reply.code(202).send({ ...held, attachedCount: attachments.length });
-      }
-
-      const outcome = await sendComposedMessage({
-        userId: uid,
-        to,
-        subject,
-        body,
-        attachments,
-        linkedId,
-        cc: extra.cc,
-        bcc: extra.bcc,
-        original,
-      });
-      switch (outcome.kind) {
-        case "failed":
-          return reply.code(502).send({ error: "Failed to send the email through Gmail." });
-        case "unsupported":
-          return reply.code(501).send({ error: outcome.error });
-        case "refused":
-          return reply.code(400).send(outcome.result);
-        case "receipt_unavailable":
-          return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
-        case "outcome_unknown":
-          return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
-        case "sent":
-          return outcome.response;
-      }
+      return inUploadTurn(request, reply, () => composeInTurn(request, reply));
     },
   );
 
