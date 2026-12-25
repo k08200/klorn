@@ -38,6 +38,12 @@ import { clientAddressBucket } from "../security/client-address.js";
 import { redactCredentials } from "../security/credential-redaction.js";
 import { countPlaygroundTry, playgroundOutcome } from "./playground-daily-count.js";
 import {
+  _resetDemoBudget,
+  loadDemoBudget,
+  returnDemoBudget,
+  takeDemoBudget,
+} from "./playground-demo-budget.js";
+import {
   createDemoClientLedger,
   DEMO_CLIENT_LEDGER_MAX_ENTRIES,
 } from "./playground-demo-ledger.js";
@@ -155,7 +161,8 @@ interface FeedbackBody {
 //   1. Per-client rate limit (3/min AND 10/UTC-day, in-memory), keyed on the
 //      client's demo bucket — an IPv6 client by its /64, the prefix it is
 //      allocated, so rotating addresses inside one does not buy fresh slots.
-//   2. Global daily demo budget, pre-charged per call in fractional cents.
+//   2. Global daily demo budget, pre-charged per call in fractional cents and
+//      kept across restarts (playground-demo-budget.ts).
 //   3. Model pinned to the server default (JUDGE_MODEL), passed EXPLICITLY:
 //      poc-judge reads a defined override as a caller-pinned model, which is
 //      what stops the escalation dial (JUDGE_ESCALATION_MODEL) from adding a
@@ -201,16 +208,10 @@ const demoIpUsage = createDemoClientLedger({
   perDay: DEMO_IP_PER_DAY,
   maxEntries: DEMO_CLIENT_LEDGER_MAX_ENTRIES,
 });
-let demoBudget = { dayKey: "", usedFractionalCents: 0 };
-
-function utcDayKey(now: Date): string {
-  return now.toISOString().slice(0, 10);
-}
-
 /** Test seam: clears the in-memory demo rate/budget ledgers between tests. */
 export function _resetPlaygroundDemoState(): void {
   demoIpUsage.clear();
-  demoBudget = { dayKey: "", usedFractionalCents: 0 };
+  _resetDemoBudget();
 }
 
 /** Defense 1 — take one per-client slot; false when the minute or day cap is hit. */
@@ -218,30 +219,12 @@ function takeDemoIpSlot(bucket: string): boolean {
   return demoIpUsage.take(bucket, new Date());
 }
 
-/** Defense 2 — pre-charge one sort against the daily demo budget: the day charged, or null when spent. */
-function takeDemoBudget(costFractionalCents: number): string | null {
-  const dayKey = utcDayKey(new Date());
-  const used = demoBudget.dayKey === dayKey ? demoBudget.usedFractionalCents : 0;
-  if (used + costFractionalCents > DEMO_DAILY_BUDGET_CENTS) return null;
-  demoBudget = {
-    dayKey,
-    usedFractionalCents: used + costFractionalCents,
-  };
-  return dayKey;
-}
-
 /**
  * Replaces a facts sort's reserve with what it really cost. An unknown cost
- * keeps the full reserve. Reads the ledger afresh: other sorts may have been
- * charged, or a new day begun, while this one ran.
+ * keeps the full reserve.
  */
 function settleDemoBudget(dayKey: string, costUsd: number | null, reserved: number): void {
-  if (costUsd === null || demoBudget.dayKey !== dayKey) return;
-  const unused = reserved - usdToFractionalCents(costUsd);
-  demoBudget = {
-    dayKey,
-    usedFractionalCents: Math.max(0, demoBudget.usedFractionalCents - unused),
-  };
+  if (costUsd !== null) returnDemoBudget(dayKey, reserved - usdToFractionalCents(costUsd));
 }
 
 /** The demo on facts and policy v3. No facts → 502, never a v2 or keyword guess. */
@@ -274,14 +257,21 @@ async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, bod
     // Feature dark (the default): behave as the old key-required playground.
     return reply.code(401).send({ error: "key_required" });
   }
+  // Before the visitor's slot is taken: this refusal is not their doing.
+  if (!(await loadDemoBudget())) {
+    // Not "used up", which would be untrue: the page says to try again shortly.
+    return reply.code(503).send({ error: "demo_unavailable", byokAvailable: true });
+  }
   if (!takeDemoIpSlot(clientAddressBucket(request))) {
     return reply.code(429).send({ error: "demo_rate_limited", byokAvailable: true });
   }
   const useFacts = isPlaygroundFactsEnabled();
   // Read once per sort: the reserve and the sort must agree on the extra call.
   const deadlineQuestion = useFacts && asksDeadline(judgeV3LivePolicyVersion());
+  // Defense 2 — pre-charge one sort against what the day has spent, restarts included.
   const chargedDay = takeDemoBudget(
     useFacts ? demoFactsReserve(deadlineQuestion) : DEMO_CLASSIFY_COST_FRACTIONAL_CENTS,
+    DEMO_DAILY_BUDGET_CENTS,
   );
   if (!chargedDay) {
     return reply.code(429).send({ error: "demo_budget_exhausted", byokAvailable: true });
