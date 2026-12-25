@@ -6,6 +6,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { searchScope } from "../../../web/src/components/mail/search-model.js";
 
 const ROOT = resolve(__dirname, "../../..");
 // Normalised to LF so a Windows (core.autocrlf) checkout reads the same source.
@@ -25,6 +26,32 @@ describe("the flag reaches the web", () => {
 
   it("the web user type carries it as optional (an older API sends none)", () => {
     expect(read(`${WEB}/lib/auth.tsx`)).toMatch(/\n {2}mailV3\?: boolean;\n/);
+  });
+});
+
+describe("the heading over a search says what it searches", () => {
+  const view = { search: "invoice", account: "all", filter: "none" };
+
+  it("every lane, or the one the query names", () => {
+    expect(searchScope(view)).toBe("all");
+    expect(searchScope({ ...view, search: "invoice lane:queue" })).toBe("queue");
+    expect(searchScope({ ...view, search: "lane:nowhere invoice" })).toBe("all");
+  });
+
+  it("nothing for a plain lane and for Threads, which do not search every lane", () => {
+    expect(searchScope({ ...view, search: "  " })).toBeNull();
+    expect(searchScope({ ...view, filter: "threads" })).toBeNull();
+  });
+
+  it("the list and the reader's way back both use it, only with MAIL_V3", () => {
+    expect(code(read(`${WEB}/app/email/_v2/mail-header.tsx`))).toMatch(
+      /\{viewName\(view, Boolean\(props\.v3\)\)\}/,
+    );
+    expect(code(read(`${WEB}/app/email/[id]/_v2/reader-v2.tsx`))).toMatch(
+      /\{viewName\(view, Boolean\(v3\)\)\}/,
+    );
+    const name = code(read(`${MAIL}/use-view-name.ts`));
+    expect(name).toMatch(/operators \? searchScope\(view\) : null/);
   });
 });
 

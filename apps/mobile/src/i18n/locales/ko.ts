@@ -521,6 +521,13 @@ export const ko: Messages = {
   "settings.group.plan": "요금제",
   "settings.group.about": "정보",
   "settings.notifications": "알림",
+  "update.title": "Klorn을 업데이트해 주세요",
+  "update.body":
+    "이 버전은 더 이상 쓸 수 없어요. 메일과 일정은 그대로 있으니, 새 버전을 설치하면 이어서 쓸 수 있어요.",
+  "update.action": "업데이트하러 가기",
+  "update.byHand": "스토어 앱에서 Klorn을 찾아 업데이트해 주세요.",
+  "update.web": "지금 바로 봐야 한다면 브라우저에서는 계속 쓸 수 있어요.",
+  "update.webOpen": "브라우저에서 Klorn 열기",
   "lock.title": "Klorn이 잠겨 있어요",
   "lock.body": "잠금을 해제할 때까지 메일과 일정은 가려져 있어요.",
   "lock.unlock": "잠금 해제 · {method}",

@@ -535,6 +535,13 @@ export const en = {
   "settings.group.plan": "Plan",
   "settings.group.about": "About",
   "settings.notifications": "Notifications",
+  "update.title": "Please update Klorn",
+  "update.body":
+    "This version no longer works. Your mail and calendar are safe; install the new version to carry on.",
+  "update.action": "Go to the update",
+  "update.byHand": "Find Klorn in your phone's app store and update it there.",
+  "update.web": "Need it right now? Klorn still works in the browser.",
+  "update.webOpen": "Open Klorn in the browser",
   "lock.title": "Klorn is locked",
   "lock.body": "Your mail and calendar stay private until you unlock.",
   "lock.unlock": "Unlock with {method}",
