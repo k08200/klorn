@@ -28,6 +28,9 @@ export const PROFILE_DATA = import.meta.env.VITE_PROFILE_DATA === "1";
 /** Assistant → earlier conversations (screens/assistant/ChatHistorySheet.tsx). Off until switched on. */
 export const CHAT_HISTORY = import.meta.env.VITE_CHAT_HISTORY === "1";
 
+/** A prepared mail can be sent from the chat (screens/assistant/SendCards.tsx). Off until switched on. */
+export const CHAT_SEND = import.meta.env.VITE_CHAT_SEND === "1";
+
 /**
  * The first run for a user with no mail account (screens/first-run): connect,
  * then see the lanes fill. Off until tried with a real new account.

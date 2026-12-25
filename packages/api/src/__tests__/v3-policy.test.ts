@@ -785,7 +785,8 @@ describe("laneFromFactsV3 — properties", () => {
       const d = laneFromFactsV3(input);
       if (input.facts.addressedTo === "me_direct" && input.facts.asks.length > 0) {
         // v3.3 files what the extractor itself calls a promotion, call to action or not.
-        if (d.policyVersion === "v3.3" && input.facts.kind === "promotion") continue;
+        if (policyRules(d.policyVersion).promotionNeverAsks && input.facts.kind === "promotion")
+          continue;
         expect(d.lane, `case ${i}`).not.toBe("SILENT");
       }
     }
@@ -800,7 +801,9 @@ describe("laneFromFactsV3 — properties", () => {
       }
       if (i % 2 === 0 && d.pushCandidate) {
         // v3.3 also lets a relayed ask due inside the window interrupt.
-        const allowed = d.policyVersion === "v3.3" ? ["risk", "ask_due_soon"] : ["risk"];
+        const allowed = policyRules(d.policyVersion).relayedAskMayPush
+          ? ["risk", "ask_due_soon"]
+          : ["risk"];
         expect(allowed, `case ${i}`).toContain(d.reasons[0].code);
       }
     }

@@ -305,6 +305,9 @@ tab → background the app.
 
 - Assistant: the list of earlier conversations shows only when built with
   `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
+- Assistant: a mail prepared in the chat has its own card there, with the same
+  confirm sheet and ten-second cancel as Approvals, only when built with
+  `VITE_CHAT_SEND=1` (off in releases, on in mock mode).
 
 ### Push payload (what the server sends)
 

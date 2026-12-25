@@ -941,12 +941,32 @@ export const de: Messages = {
     "Diesem Entwurf fehlt Empfänger oder Text, daher kann er hier nicht gesendet werden. Lehne ihn ab oder frag den Assistenten erneut.",
   "assistant.approvals.sendingIn": "Wird in {seconds} s gesendet",
   "assistant.approvals.runningIn": "Wird in {seconds} s ausgeführt",
+  "assistant.approvals.sendingUnless":
+    "Wird in {seconds} Sekunden gesendet, wenn du nicht abbrichst.",
+  "assistant.approvals.runningUnless":
+    "Wird in {seconds} Sekunden ausgeführt, wenn du nicht abbrichst.",
   "assistant.approvals.cancelPending": "Abbrechen",
   "assistant.approvals.working": "Wird ausgeführt…",
   "assistant.approvals.sent": "Gesendet. Der Beleg ist in Aktivität.",
   "assistant.approvals.approved": "Freigegeben.",
   "assistant.approvals.rejected": "Abgelehnt. Klorn lernt daraus.",
   "assistant.approvals.failed": "Das hat nicht geklappt. Die Liste ist aktualisiert.",
+  "assistant.chatSend.edit": "In Freigaben bearbeiten",
+  "assistant.chatSend.sending": "Wird gesendet.",
+  "assistant.chatSend.rejected": "Abgelehnt. Es wurde nichts gesendet.",
+  "assistant.chatSend.failed": "Die E-Mail konnte nicht gesendet werden.",
+  "assistant.chatSend.leaving": "Wenn du die Ansicht verlässt, wird sofort gesendet.",
+  "assistant.chatSend.unknown":
+    "Es ist unklar, ob diese E-Mail gesendet wurde. Sieh im Ordner „Gesendet“ nach, bevor du sie noch einmal sendest.",
+  "assistant.chatSend.changed":
+    "Der Entwurf wurde auf einem anderen Gerät geändert, daher wurde nichts gesendet. Lies ihn noch einmal, bevor du sendest.",
+  "assistant.chatSend.editedSent": "Du hast diesen Entwurf bearbeitet und selbst gesendet.",
+  "assistant.chatSend.expired": "Dieser Entwurf ist abgelaufen. Es wurde nichts gesendet.",
+  "assistant.chatSend.replaced":
+    "Ein neuerer Entwurf hat diesen ersetzt. Dieser wurde nicht gesendet.",
+  "assistant.chatSend.cancelled": "Abgebrochen. Es wurde nichts gesendet.",
+  "assistant.approvals.unknown":
+    "Es kam keine Antwort, daher ist unklar, ob es geklappt hat. Sieh in Aktivität nach, bevor du es noch einmal versuchst.",
   "assistant.reject.title": "Ablehnen?",
   "assistant.reject.body":
     "Es wird nichts ausgeführt. Ein Grund hilft Klorn, beim nächsten Mal besser vorzuschlagen.",
