@@ -169,7 +169,6 @@ export function decideLiveLane(input: LiveDecisionInput): LiveDecision {
     asksSomeoneElse: flag(signals?.asksSomeoneElse) ?? false,
     senderAuthenticated,
     alert: signals?.alert ?? null,
-    pitch: signals?.pitch === true,
     ...textSigns(input.email),
     decidedAt: input.decidedAt,
     version: input.policyVersion,

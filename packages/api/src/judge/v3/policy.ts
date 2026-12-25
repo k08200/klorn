@@ -107,9 +107,9 @@ export interface PolicyRules {
    */
   readonly scamNeverHidden: boolean;
   /**
-   * v3.6: reads what an account notice says (PolicyInput.alert) and who a sales
-   * approach comes from (PolicyInput.pitch), and drops the extractor's fraud
-   * suspicion for a sender that is known, authenticated and leads nowhere else.
+   * v3.6: reads what an account notice says (PolicyInput.alert), and drops the
+   * extractor's fraud suspicion for a sender that is known, authenticated and
+   * leads nowhere else.
    */
   readonly readsAlerts: boolean;
 }
@@ -206,7 +206,7 @@ const RULES: Readonly<Record<PolicyVersion, PolicyRules>> = {
   "v3.4": V33_RULES,
   // v3.5 — v3.4 plus one rule: a suspected scam is never filed out of sight.
   "v3.5": { ...V33_RULES, scamNeverHidden: true },
-  // v3.6 — v3.5 plus the alert and pitch questions (alert-refine.ts).
+  // v3.6 — v3.5 plus the alert question (alert-refine.ts).
   "v3.6": { ...V33_RULES, scamNeverHidden: true, readsAlerts: true },
 };
 
@@ -223,15 +223,9 @@ export function asksKind(version: PolicyVersion): boolean {
   return isFrom("v3.4", version);
 }
 
-/** Versions whose extraction also asks the alert and pitch questions (alert-refine.ts). */
+/** Versions whose extraction also asks the alert question (alert-refine.ts). */
 export function asksAlert(version: PolicyVersion): boolean {
   return isFrom("v3.6", version);
-}
-
-/** Most extra questions one mail can cost: the deadline or kind question, and from v3.6 the pitch question. */
-export function maxExtraQuestions(version: PolicyVersion): number {
-  if (!asksDeadline(version)) return 0;
-  return asksAlert(version) ? 2 : 1;
 }
 
 /** Versions that read a DMARC result of "none" as no verdict, not as a failure (shadow.ts). */
@@ -296,8 +290,6 @@ export interface PolicyInput {
   wantsHandover?: boolean;
   /** v3.6: what an account notice says (PreFactSignals.alert). */
   alert?: AlertState | null;
-  /** v3.6: a sales approach (PreFactSignals.pitch). */
-  pitch?: boolean;
   /** v3.6: where the mail's text leads (mail-links.ts). Unset: unknown, which clears nothing. */
   linkHosts?: LinkHosts;
   /** v3.6: the text asks for a code, a password or a card number by reply (mail-links.ts). */
@@ -425,14 +417,6 @@ function reportedMatch(input: PolicyInput, trusted: boolean): Match | null {
   return only("INFO", kindReason(f.kind));
 }
 
-/** A stranger's sales approach (standard S2). Never one that asks for something soon. */
-function pitchMatch(input: PolicyInput, decidedAt: Date): Match | null {
-  const { facts, relationship, senderAuthenticated } = input;
-  if (input.pitch !== true || !relationship || facts.risk.length > 0) return null;
-  if (!isFirstContact(relationship, senderAuthenticated ?? null, decidedAt)) return null;
-  return only("SILENT", kindReason("promotion"));
-}
-
 function matchFacts(input: PolicyInput, rules: PolicyRules): Match {
   const f = input.facts;
   const decidedAt = input.decidedAt ?? new Date();
@@ -452,8 +436,6 @@ function matchFacts(input: PolicyInput, rules: PolicyRules): Match {
     rules,
   );
   if (rules.pushBeforeMeeting && push) return push;
-  const pitch = rules.readsAlerts && !push ? pitchMatch(input, decidedAt) : null;
-  if (pitch) return pitch;
   if (f.event && f.addressedTo !== "bulk" && !eventIsNotAMeeting(f, rules)) {
     return only(
       "MEETING",

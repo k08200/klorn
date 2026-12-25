@@ -19,14 +19,7 @@ import { estimateModelCostUsd } from "../../llm/model-fallback.js";
 import { type CompletionOptions, createCompletion, JUDGE_MODEL } from "../../llm/openai.js";
 import { parseAddress, splitAddressList } from "../../mail/email-address.js";
 import type { ProviderCredentials } from "../../providers/index.js";
-import {
-  alertStateFrom,
-  buildAlertPrompt,
-  buildPitchPrompt,
-  isPitch,
-  opensAlertQuestion,
-  opensPitchQuestion,
-} from "./alert-refine.js";
+import { alertStateFrom, buildAlertPrompt, opensAlertQuestion } from "./alert-refine.js";
 import {
   applyDeadline,
   asksSomeoneElse,
@@ -455,18 +448,10 @@ export async function extractFacts(
   const refined = question
     ? await refineKind(merged, question, input, options)
     : await refineDue(merged, input, pre, options);
-  // After the deadline question: a pitch never displaces it.
-  const pitch =
-    alerts && opensPitchQuestion(refined.facts, mailText(input), context)
-      ? await askShort(refined.facts, buildPitchPrompt(mailText(input)), options)
-      : null;
-  const usage = addUsage(refined.usage, pitch?.usage ?? null);
-  const paid = { ...answer, usage: addUsage(answer.usage, usage) };
-  const signals = {
-    ...pre.signals,
-    ...(refined.asksSomeoneElse && { asksSomeoneElse: true as const }),
-    ...(pitch?.said && isPitch(pitch.said) && { pitch: true as const }),
-  };
+  const paid = { ...answer, usage: addUsage(answer.usage, refined.usage) };
+  const signals = refined.asksSomeoneElse
+    ? { ...pre.signals, asksSomeoneElse: true as const }
+    : pre.signals;
   return finish(refined.facts, paid, { ...pre, signals }, issues, verified.check);
 }
 

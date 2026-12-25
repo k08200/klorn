@@ -1,22 +1,10 @@
-/** Policy v3.6: the alert and pitch questions, and when a fraud suspicion is dropped. Synthetic mail. */
+/** Policy v3.6: the alert question, and when a fraud suspicion is dropped. Synthetic mail. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  alertStateFrom,
-  buildAlertPrompt,
-  buildPitchPrompt,
-  isPitch,
-  opensAlertQuestion,
-  opensPitchQuestion,
-} from "../judge/v3/alert-refine.js";
+import { alertStateFrom, buildAlertPrompt, opensAlertQuestion } from "../judge/v3/alert-refine.js";
 import { extractFacts, type FactsMailInput } from "../judge/v3/facts-extractor.js";
 import type { FactsV1 } from "../judge/v3/facts-schema.js";
 import { linkHostsOf, wantsSecretByReply } from "../judge/v3/mail-links.js";
-import {
-  laneFromFactsV3,
-  maxExtraQuestions,
-  type PolicyInput,
-  policyRules,
-} from "../judge/v3/policy.js";
+import { laneFromFactsV3, type PolicyInput, policyRules } from "../judge/v3/policy.js";
 import { NEW_SENDER } from "../judge/v3/relationship.js";
 
 const AT = new Date("2026-12-10T05:00:00.000Z");
@@ -46,9 +34,8 @@ const lane = (facts: FactsV1, over: Partial<PolicyInput> = {}) => decide(facts, 
 
 afterEach(() => vi.unstubAllEnvs());
 
-it("v3.6 is v3.5 plus one rule and at most one more question", () => {
+it("v3.6 is v3.5 plus one rule", () => {
   expect(policyRules("v3.6")).toEqual({ ...policyRules("v3.5"), readsAlerts: true });
-  expect(["v3.1", "v3.5", "v3.6"].map((v) => maxExtraQuestions(v as "v3.1"))).toEqual([0, 1, 2]);
 });
 
 describe("an account notice", () => {
@@ -127,25 +114,6 @@ describe("the fraud suspicion", () => {
   });
 });
 
-describe("a sales approach", () => {
-  const pitch: FactsV1 = { ...base, kind: "work_thread", threadTurn: "mine_to_reply" };
-
-  it("from a stranger is filed quietly, with or without a proposed time", () => {
-    expect(lane(pitch)).toBe("QUEUE");
-    expect(lane(pitch, { pitch: true })).toBe("SILENT");
-    const event = { proposedTimes: [], hasInvite: false, conflict: null };
-    expect(lane({ ...pitch, event }, { pitch: true })).toBe("SILENT");
-  });
-
-  it("never hides someone the user knows, an urgent ask, a risk or an unknown history", () => {
-    expect(lane(pitch, { ...known, pitch: true })).toBe("QUEUE");
-    expect(lane(pitch, { relationship: null, pitch: true })).toBe("QUEUE");
-    const due = { ...pitch, asks: [ask("2026-12-10T09:00:00.000Z")] };
-    expect(lane(due, { pitch: true })).toBe("PUSH");
-    expect(lane({ ...pitch, risk: ["phishing_suspect"] }, { pitch: true })).toBe("QUEUE");
-  });
-});
-
 describe("where a mail leads", () => {
   it.each([
     ["Open https://www.paypal.example/disputes，then confirm", "own"],
@@ -210,24 +178,12 @@ describe("the questions", () => {
     expect(opensAlertQuestion(alertFacts, { ...ok, senderAuthenticated: false })).toBe(false);
   });
 
-  it("pitch: a person's mail that uses a seller's words", () => {
-    const person = { ...base, kind: "work_thread" as const };
-    expect(opensPitchQuestion(person, mail, ok)).toBe(true);
-    expect(opensPitchQuestion(base, mail, ok)).toBe(false);
-    expect(opensPitchQuestion(person, { ...mail, subject: "Hi", body: "Lunch?" }, ok)).toBe(false);
-  });
-
   it("believes only a sure answer it knows, and wraps the mail as untrusted", () => {
     expect(alertStateFrom({ kind: "held", sure: 0.9 })).toBe("held");
     for (const a of [{}, { kind: "held" }, { kind: "held", sure: 0.6 }, { kind: "x", sure: 1 }]) {
       expect(alertStateFrom(a)).toBeNull();
     }
-    expect(isPitch({ kind: "recipient_pays", sure: 0.8 })).toBe(true);
-    expect(isPitch({ kind: "recipient_pays", sure: 0.7 })).toBe(false);
-    expect(isPitch({ kind: "sender_pays", sure: 1 })).toBe(false);
-    for (const prompt of [buildAlertPrompt(mail), buildPitchPrompt(mail)]) {
-      expect(prompt).toContain('<untrusted_content source="email:body">');
-    }
+    expect(buildAlertPrompt(mail)).toContain('<untrusted_content source="email:body">');
   });
 });
 
@@ -282,20 +238,7 @@ describe("extractFacts", () => {
     expect(r.facts?.risk).toEqual(["security_alert"]);
   });
 
-  it("asks the deadline of a possible pitch first, then what it is", async () => {
-    const body = "Can you decide on our proposal? We offer a free trial of our platform.";
-    const { r, complete } = await run(
-      { ...base, kind: "work_thread" },
-      { body, from: "Kim <kim@seller.example>" },
-      { minutes: null, evidence: "" },
-      { kind: "recipient_pays", sure: 0.95 },
-    );
-    expect(complete).toHaveBeenCalledTimes(3);
-    expect(r.signals.pitch).toBe(true);
-    expect(r.usage?.promptTokens).toBe(3000);
-  });
-
-  it("asks neither under v3.5", async () => {
+  it("does not ask under v3.5", async () => {
     vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.5");
     const complete = vi.fn().mockResolvedValue(answer(risky));
     const r = await extractFacts(input, { complete });

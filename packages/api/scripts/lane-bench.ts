@@ -153,7 +153,6 @@ async function main(): Promise<number> {
         auto: r.source === "v3" && r.automatedSender === true ? true : undefined,
         short: r.shortAnswer,
         alert: r.alert,
-        pitch: r.pitch,
         dropped: r.dropped?.length ? r.dropped : undefined,
         other: r.source === "v3" && r.asksSomeoneElse === true ? true : undefined,
       };

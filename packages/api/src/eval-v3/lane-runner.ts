@@ -45,9 +45,8 @@ export interface LaneResult extends LaneRow {
   automatedSender?: boolean;
   /** v3.3: the mail asks someone else by name, the user is only copied. */
   asksSomeoneElse?: boolean;
-  /** v3.6: the answers to the alert and pitch questions. */
+  /** v3.6: the answer to the alert question. */
   alert?: PreFactSignals["alert"];
-  pitch?: true;
   issues?: string[];
   /** v3.3 on: the raw answer to the one extra question, to explain a lane. */
   shortAnswer?: string;
@@ -102,7 +101,7 @@ export function laneFromStoredFacts(
   automatedSender: boolean,
   version?: PolicyVersion,
   asksSomeoneElse = false,
-  answers: Pick<PreFactSignals, "alert" | "pitch"> = {},
+  answers: Pick<PreFactSignals, "alert"> = {},
 ): { lane: LiveTier; decidedBy: string } {
   const decision = laneFromFactsV3({
     facts,
@@ -151,14 +150,14 @@ export async function judgeLaneV3(
     return { ...base(item), predicted: "QUEUE", source: "v3-no-facts", issues: x.issues };
   }
   const asksSomeoneElse = x.signals.asksSomeoneElse === true;
-  const { alert, pitch } = x.signals;
+  const { alert } = x.signals;
   const { lane, decidedBy } = laneFromStoredFacts(
     item,
     x.facts,
     x.signals.automatedSender,
     policy,
     asksSomeoneElse,
-    { alert, pitch },
+    { alert },
   );
   return {
     ...base(item),
@@ -169,7 +168,6 @@ export async function judgeLaneV3(
     automatedSender: x.signals.automatedSender,
     asksSomeoneElse,
     alert,
-    pitch,
     issues: x.issues,
     shortAnswer,
     dropped: x.evidenceCheck.dropped,
