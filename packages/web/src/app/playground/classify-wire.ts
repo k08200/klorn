@@ -18,6 +18,9 @@
 
 import { KLORN_MODEL_ID, type PlaygroundProvider } from "./models";
 
+/** Same ceiling the old page used: a stalled model fails fast, not forever. */
+export const CLASSIFY_TIMEOUT_SECONDS = 40;
+
 export interface ClassifyDraft {
   from: string;
   subject: string;

@@ -15,6 +15,7 @@ import type { LiveTier, Tier } from "@klorn/contract";
 import { useCallback, useState } from "react";
 import { API_BASE } from "@/lib/api";
 import {
+  CLASSIFY_TIMEOUT_SECONDS,
   type ClassifyRequest,
   classifyErrorFor,
   classifyRequestBody,
@@ -63,8 +64,6 @@ export type FeedbackSubject = Pick<SortedResult, "tier" | "source" | "subject"> 
   model: string | null;
 };
 
-/** Same ceiling the old page used: a stalled model fails fast, not forever. */
-export const CLASSIFY_TIMEOUT_SECONDS = 40;
 const CLASSIFY_TIMEOUT_MS = CLASSIFY_TIMEOUT_SECONDS * 1000;
 
 /** The browser's IANA zone; undefined where it cannot be read (the server then uses UTC). */

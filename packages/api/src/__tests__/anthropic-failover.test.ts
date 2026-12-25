@@ -93,6 +93,18 @@ describe("createCompletion failover from the Anthropic env provider", () => {
     expect(anthropicCall).toHaveBeenCalledTimes(1);
   });
 
+  it("hands a caller's request limits to the provider, and nothing otherwise", async () => {
+    const call = vi.fn(async () => ok("hi"));
+    mockChain([fakeProvider("anthropic", call)]);
+    const { createCompletion } = await import("../llm/openai.js");
+    const params = { model: "claude-haiku-5-5", messages: [] };
+    const request = { maxRetries: 0, signal: new AbortController().signal };
+    await createCompletion(params, { request });
+    await createCompletion(params);
+    expect(call.mock.calls[0]).toEqual([expect.anything(), "anthropic-model", request]);
+    expect(call.mock.calls[1]).toHaveLength(2);
+  });
+
   it("fails over on 529 overloaded without a cooldown", async () => {
     const anthropicCall = vi.fn(async () => {
       throw statusError(529, '529 {"type":"error","error":{"type":"overloaded_error"}}');

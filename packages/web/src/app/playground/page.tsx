@@ -19,7 +19,7 @@ import Button from "@/components/ui/button";
 import ErrorAlert from "@/components/ui/error-alert";
 import { useT } from "@/lib/i18n";
 import { PlaygroundFooter, PlaygroundHeader } from "./chrome";
-import { API_KEY_MIN_LENGTH } from "./classify-wire";
+import { API_KEY_MIN_LENGTH, CLASSIFY_TIMEOUT_SECONDS } from "./classify-wire";
 import { type EmailDraft, EmailSection, KeyField } from "./email-form";
 import { FactsCard } from "./facts-card";
 import { LaneLegend } from "./lane-legend";
@@ -33,7 +33,7 @@ import {
 } from "./models";
 import { ResultCard } from "./result-card";
 import { type PlaygroundSample, SAMPLES } from "./samples";
-import { CLASSIFY_TIMEOUT_SECONDS, useClassify } from "./use-classify";
+import { useClassify } from "./use-classify";
 import { useProviderKey } from "./use-provider-key";
 
 const CARD = "min-w-0 rounded-sheet border border-line bg-surface-panel p-4 md:p-6";

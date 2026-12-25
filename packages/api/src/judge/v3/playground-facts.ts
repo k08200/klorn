@@ -9,7 +9,7 @@
  * Klorn's verdict would misstate what the engine does.
  */
 
-import { JUDGE_MODEL } from "../../llm/openai.js";
+import { createCompletion, JUDGE_MODEL } from "../../llm/openai.js";
 import { dynamicFlag } from "../../ops/feature-flags.js";
 import { parseTimeZoneInput } from "../../time-zone.js";
 import { isClearMarketing } from "../keyword-policy.js";
@@ -26,14 +26,19 @@ export function isPlaygroundFactsEnabled(env: NodeJS.ProcessEnv = process.env): 
 }
 
 /**
- * Most model calls one sort can make: 2 answers (one retry of a malformed one)
- * times 2 transport attempts each (facts-extractor.ts). The route pre-charges
- * for all of them.
+ * Most billable model calls one sort can make: 2 answers (one retry of a
+ * malformed one) times 2 transport attempts each (facts-extractor.ts), with the
+ * SDK's own retries off. The route reserves money for all of them.
  */
 export const PLAYGROUND_FACTS_MAX_CALLS = 4;
 
-/** No new attempt starts after this: the page itself gives up at 40 seconds. */
-const RETRY_DEADLINE_MS = 25_000;
+/**
+ * The whole sort ends here, running request included. It must stay below the
+ * page's own limit (CLASSIFY_TIMEOUT_SECONDS, 40), so the visitor gets an answer.
+ */
+export const PLAYGROUND_FACTS_TIMEOUT_MS = 30_000;
+/** No new attempt starts after this: it would hardly have time to finish. */
+const RETRY_DEADLINE_MS = 20_000;
 
 const FALLBACK_TIME_ZONE = "UTC";
 
@@ -83,11 +88,25 @@ function mailInput(input: PlaygroundFactsInput, now: Date, timeZone: string): Fa
   };
 }
 
-/** Null when no model gave a usable answer. Budget refusals propagate. */
+export interface PlaygroundFactsResult {
+  /** Null when no model gave a usable answer in time. */
+  verdict: PlaygroundFactsVerdict | null;
+  /** What the model calls cost; null when any call's token count is unknown. */
+  costUsd: number | null;
+}
+
+/** Resolves to null when the signal fires. */
+function whenAborted(signal: AbortSignal): Promise<null> {
+  return new Promise((resolve) => {
+    signal.addEventListener("abort", () => resolve(null), { once: true });
+  });
+}
+
+/** Budget refusals propagate. */
 export async function judgePlaygroundFacts(
   input: PlaygroundFactsInput,
-  options: Pick<ExtractFactsOptions, "complete"> & { now?: Date } = {},
-): Promise<PlaygroundFactsVerdict | null> {
+  options: Pick<ExtractFactsOptions, "complete"> & { now?: Date; signal?: AbortSignal } = {},
+): Promise<PlaygroundFactsResult> {
   const now = options.now ?? new Date();
   const zone = parseTimeZoneInput(input.timeZone);
   const timeZone = zone ?? FALLBACK_TIME_ZONE;
@@ -102,22 +121,39 @@ export async function judgePlaygroundFacts(
   if (isClearMarketing({ labels: [], subject: input.subject })) {
     const kind = reason("kind", { fact: "kind", params: { kind: "promotion" } });
     return {
-      ...base,
-      tier: "SILENT",
-      reasons: [withEvidenceLocation(kind, input.subject)],
-      source: "fast-path",
-      model: null,
+      verdict: {
+        ...base,
+        tier: "SILENT",
+        reasons: [withEvidenceLocation(kind, input.subject)],
+        source: "fast-path",
+        model: null,
+      },
+      costUsd: 0,
     };
   }
 
+  const signal = options.signal ?? AbortSignal.timeout(PLAYGROUND_FACTS_TIMEOUT_MS);
   const startedAt = Date.now();
-  const extraction = await extractFacts(mailInput(input, now, timeZone), {
-    // Pinned like the v2 demo: the pre-charge is priced on this model.
+  const complete =
+    options.complete ?? (createCompletion as unknown as NonNullable<typeof options.complete>);
+  let callsWithoutUsage = 0;
+  const extracting = extractFacts(mailInput(input, now, timeZone), {
+    // Pinned like the v2 demo: the reserve is priced on this model.
     model: JUDGE_MODEL,
-    abandoned: () => Date.now() - startedAt > RETRY_DEADLINE_MS,
-    ...(options.complete ? { complete: options.complete } : {}),
+    // The visitor is waiting, so not behind the background queue.
+    priority: "foreground",
+    request: { maxRetries: 0, signal },
+    abandoned: () => signal.aborted || Date.now() - startedAt > RETRY_DEADLINE_MS,
+    complete: async (params, callOptions) => {
+      callsWithoutUsage++;
+      const answer = await complete(params, callOptions);
+      if (answer.usage) callsWithoutUsage--;
+      return answer;
+    },
   });
-  if (!extraction.facts) return null;
+  const extraction = await Promise.race([extracting, whenAborted(signal)]);
+  if (!extraction?.facts) return { verdict: null, costUsd: null };
+  const costUsd = callsWithoutUsage === 0 && extraction.usage ? extraction.usage.costUsd : null;
 
   const decision = laneFromFactsV3({
     facts: extraction.facts,
@@ -128,13 +164,16 @@ export async function judgePlaygroundFacts(
     version: base.policyVersion,
   });
   return {
-    ...base,
-    tier: decision.lane,
-    // "relationship" only restates the made-up new sender.
-    reasons: decision.reasons
-      .filter((r) => r.code !== "relationship")
-      .map((r) => withEvidenceLocation(r, input.subject)),
-    source: "facts",
-    model: extraction.model ?? JUDGE_MODEL,
+    verdict: {
+      ...base,
+      tier: decision.lane,
+      // "relationship" only restates the made-up new sender.
+      reasons: decision.reasons
+        .filter((r) => r.code !== "relationship")
+        .map((r) => withEvidenceLocation(r, input.subject)),
+      source: "facts",
+      model: extraction.model ?? JUDGE_MODEL,
+    },
+    costUsd,
   };
 }

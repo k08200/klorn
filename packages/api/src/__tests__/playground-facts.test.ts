@@ -7,7 +7,12 @@ vi.mock("../llm/openai.js", () => ({
   },
 }));
 
-import { isPlaygroundFactsEnabled, judgePlaygroundFacts } from "../judge/v3/playground-facts.js";
+import { CLASSIFY_TIMEOUT_SECONDS } from "../../../web/src/app/playground/classify-wire";
+import {
+  isPlaygroundFactsEnabled,
+  judgePlaygroundFacts,
+  PLAYGROUND_FACTS_TIMEOUT_MS,
+} from "../judge/v3/playground-facts.js";
 import { POLICY_VERSION } from "../judge/v3/policy.js";
 
 const NOW = new Date("2026-12-24T17:00:00Z");
@@ -40,8 +45,18 @@ const answering = (content: string) =>
     model: "claude-haiku-5-5",
     choices: [{ message: { content } }],
   }));
-const run = (complete: ReturnType<typeof answering>, mail: Partial<typeof MAIL> = {}) =>
-  judgePlaygroundFacts({ ...MAIL, ...mail }, { now: NOW, complete: complete as never });
+const judge = (
+  complete: unknown,
+  mail: Partial<Record<keyof typeof MAIL, string | undefined>> = {},
+  signal?: AbortSignal,
+) =>
+  judgePlaygroundFacts({ ...MAIL, ...mail } as never, {
+    now: NOW,
+    complete: complete as never,
+    ...(signal ? { signal } : {}),
+  });
+const run = async (complete: unknown, mail: Partial<typeof MAIL> = {}) =>
+  (await judge(complete, mail)).verdict;
 const promptOf = (complete: ReturnType<typeof answering>) =>
   JSON.stringify(complete.mock.calls[0]?.[0].messages);
 
@@ -98,10 +113,7 @@ describe("the playground on facts and policy v3", () => {
     "UTC\nzone injection",
   ])("falls back to UTC for the zone %j and says so", async (timeZone) => {
     const complete = answering(JSON.stringify(FACTS));
-    const verdict = await judgePlaygroundFacts(
-      { ...MAIL, timeZone },
-      { now: NOW, complete: complete as never },
-    );
+    const { verdict } = await judge(complete, { timeZone });
     expect(verdict).toMatchObject({ timeZone: "UTC", timeZoneFallback: true });
     expect(promptOf(complete)).not.toContain("zone injection");
   });
@@ -113,7 +125,7 @@ describe("the playground on facts and policy v3", () => {
     const down = vi.fn(async () => {
       throw new Error("down");
     });
-    expect(await run(down as never)).toBeNull();
+    expect(await run(down)).toBeNull();
     expect(down.mock.calls.length).toBeLessThanOrEqual(4);
   });
 
@@ -122,5 +134,60 @@ describe("the playground on facts and policy v3", () => {
     const verdict = await run(complete, { subject: "(광고) 주말 할인" });
     expect(verdict).toMatchObject({ tier: "SILENT", source: "fast-path", model: null });
     expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("runs in the foreground, with the SDK's own retries off", async () => {
+    const complete = answering(JSON.stringify(FACTS));
+    await run(complete);
+    expect(complete.mock.calls[0]?.[1 as never]).toMatchObject({
+      priority: "foreground",
+      request: { maxRetries: 0, signal: expect.any(AbortSignal) },
+    });
+  });
+
+  it("ends when its time is up, even if the model never answers, and starts no retry", async () => {
+    expect(PLAYGROUND_FACTS_TIMEOUT_MS / 1000).toBeLessThan(CLASSIFY_TIMEOUT_SECONDS);
+    const stop = new AbortController();
+    const hanging = vi.fn(() => new Promise(() => {}));
+    const sort = judge(hanging, {}, stop.signal);
+    stop.abort();
+    expect(await sort).toEqual({ verdict: null, costUsd: null });
+    expect(hanging).toHaveBeenCalledOnce();
+  });
+
+  describe("cost", () => {
+    const usage = { prompt_tokens: 3000, completion_tokens: 200 };
+    const answer = (content: string, withUsage = true) => ({
+      model: "claude-haiku-5-5",
+      choices: [{ message: { content } }],
+      ...(withUsage ? { usage } : {}),
+    });
+    // createCompletion reports the serving model; the price is looked up by it.
+    const serving = (...answers: Array<ReturnType<typeof answer> | Error>) => {
+      const queue = [...answers];
+      return async () => {
+        const next = queue.shift();
+        if (!next || next instanceof Error) throw next ?? new Error("none left");
+        return next;
+      };
+    };
+    const good = answer(JSON.stringify(FACTS));
+
+    it("is the real token cost, both answers included", async () => {
+      const one = (await judge(serving(good))).costUsd;
+      const two = (await judge(serving(answer("not json"), good))).costUsd;
+      expect(one).toBeGreaterThan(0);
+      expect(two).toBeCloseTo((one ?? 0) * 2, 10);
+    });
+
+    it("is unknown when any call has no token count", async () => {
+      expect((await judge(serving(answer(JSON.stringify(FACTS), false)))).costUsd).toBeNull();
+      expect((await judge(serving(new Error("timeout"), good))).costUsd).toBeNull();
+      expect((await judge(serving(answer("no"), answer("no")))).costUsd).toBeNull();
+    });
+
+    it("is nothing when a rule decided", async () => {
+      expect((await judge(serving(), { subject: "(광고) 주말 할인" })).costUsd).toBe(0);
+    });
   });
 });

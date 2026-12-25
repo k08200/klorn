@@ -389,7 +389,7 @@ describe("no-key demo on facts (PLAYGROUND_FACTS_ENABLED)", () => {
   beforeEach(() => {
     vi.stubEnv("PLAYGROUND_FACTS_ENABLED", "true");
     judgePlaygroundFacts.mockReset();
-    judgePlaygroundFacts.mockResolvedValue(VERDICT);
+    judgePlaygroundFacts.mockResolvedValue({ verdict: VERDICT, costUsd: null });
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -410,7 +410,7 @@ describe("no-key demo on facts (PLAYGROUND_FACTS_ENABLED)", () => {
 
   it("says the sort did not run when there are no facts, and never asks v2 instead", async () => {
     const app = await buildApp();
-    judgePlaygroundFacts.mockResolvedValueOnce(null);
+    judgePlaygroundFacts.mockResolvedValueOnce({ verdict: null, costUsd: null });
     expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(502);
     judgePlaygroundFacts.mockRejectedValueOnce(new Error("budget"));
     const res = await inject(app, DEMO_PAYLOAD);
@@ -420,9 +420,60 @@ describe("no-key demo on facts (PLAYGROUND_FACTS_ENABLED)", () => {
     await app.close();
   });
 
-  it("charges the budget for all four possible calls", async () => {
+  it("keeps the charge for all four possible calls when the cost is unknown", async () => {
     configState.demoBudgetCents = 0.68; // exactly one facts sort at 4 x 0.17 cents
     const app = await buildApp();
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
+    expect((await inject(app, DEMO_PAYLOAD)).json().error).toBe("demo_budget_exhausted");
+    await app.close();
+  });
+
+  it("gives the unused reserve back from the real cost, and never sends the cost out", async () => {
+    configState.demoBudgetCents = 0.75; // 0.68 reserved, 0.03 really used
+    judgePlaygroundFacts.mockResolvedValue({ verdict: VERDICT, costUsd: 0.0003 });
+    const app = await buildApp();
+    for (let i = 0; i < 3; i++) {
+      const res = await inject(app, DEMO_PAYLOAD);
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual(VERDICT);
+    }
+    // 0.09 used: a fourth reserve no longer fits.
+    const other = await inject(app, DEMO_PAYLOAD, fromAddress("203.0.113.9"));
+    expect(other.json().error).toBe("demo_budget_exhausted");
+    await app.close();
+  });
+
+  it("settles against the ledger as it is after the call", async () => {
+    configState.demoBudgetCents = 1.4; // two reserves
+    const app = await buildApp();
+    let finish: (value: unknown) => void = () => {};
+    judgePlaygroundFacts.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const slow = inject(app, DEMO_PAYLOAD);
+    await vi.waitFor(() => expect(judgePlaygroundFacts).toHaveBeenCalledOnce());
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200); // keeps 0.68
+    finish({ verdict: VERDICT, costUsd: 0 });
+    await slow;
+    // 0.68 is still used, so one more reserve fits and a second does not.
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
+    const other = await inject(app, DEMO_PAYLOAD, fromAddress("203.0.113.9"));
+    expect(other.json().error).toBe("demo_budget_exhausted");
+    await app.close();
+  });
+
+  it("gives nothing back into a new day", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-24T23:59:59Z"), toFake: ["Date"] });
+    configState.demoBudgetCents = 1.3; // one reserve; two would need 1.36
+    const app = await buildApp();
+    judgePlaygroundFacts.mockImplementationOnce(async () => {
+      vi.setSystemTime(new Date("2026-12-25T00:00:05Z"));
+      const inner = await inject(app, DEMO_PAYLOAD, fromAddress("203.0.113.9"));
+      expect(inner.statusCode).toBe(200); // charges the new day 0.68
+      return { verdict: VERDICT, costUsd: 0 };
+    });
     expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
     expect((await inject(app, DEMO_PAYLOAD)).json().error).toBe("demo_budget_exhausted");
     await app.close();
