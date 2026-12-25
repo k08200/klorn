@@ -17,6 +17,7 @@
 use tauri::{AppHandle, Manager, Runtime, Url, WebviewUrl, WebviewWindowBuilder, Window};
 
 use crate::banner::open_path;
+use crate::bar;
 use crate::bridge::{self, Role, APP_ORIGIN};
 use crate::settings::{SettingsState, WindowChrome};
 use crate::strings;
@@ -44,9 +45,18 @@ pub fn reader_url(id: &str) -> Option<Url> {
         .ok()
 }
 
-/// A caption button's action. Pure.
+/// Whether the main window may go to `url`. Another site opens in the system
+/// browser instead (main.rs). An address that is not the web's (`about:blank`)
+/// is the page's own business. Pure.
+pub fn stays_in_app(url: &Url) -> bool {
+    !matches!(url.scheme(), "http" | "https") || url.origin().ascii_serialization() == APP_ORIGIN
+}
+
+/// What the custom title bar asks for. Pure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Caption {
+    /// The bar is on the page: bar.rs waits for this.
+    BarShown,
     Minimize,
     ToggleMaximize,
     Close,
@@ -55,6 +65,7 @@ pub enum Caption {
 impl Caption {
     pub fn parse(raw: &str) -> Option<Self> {
         match raw {
+            "barShown" => Some(Self::BarShown),
             "minimize" => Some(Self::Minimize),
             "toggleMaximize" => Some(Self::ToggleMaximize),
             "close" => Some(Self::Close),
@@ -97,13 +108,18 @@ pub async fn open_popout<R: Runtime>(
         .map_err(|e| e.to_string())
 }
 
-/// The custom title bar's caption buttons. Main window only.
+/// The custom title bar's caption buttons. Main window only. Answers whether
+/// the window is maximized: a new page's bar has no other way to know.
 #[tauri::command]
-pub fn chrome_control<R: Runtime>(window: Window<R>, action: String) -> Result<(), String> {
+pub fn chrome_control(window: Window, action: String) -> Result<bool, String> {
     if window.label() != "main" {
         return Err("only the main window has caption buttons".into());
     }
     let result = match Caption::parse(&action).ok_or("unknown caption action")? {
+        Caption::BarShown => {
+            bar::shown(window.app_handle());
+            Ok(())
+        }
         Caption::Minimize => window.minimize(),
         Caption::ToggleMaximize => {
             if window.is_maximized().unwrap_or(false) {
@@ -115,7 +131,9 @@ pub fn chrome_control<R: Runtime>(window: Window<R>, action: String) -> Result<(
         // Close-to-tray, as the system close button.
         Caption::Close => window.hide(),
     };
-    result.map_err(|e| e.to_string())
+    result
+        .map(|()| window.is_maximized().unwrap_or(false))
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -142,7 +160,25 @@ mod tests {
     }
 
     #[test]
+    fn only_the_web_app_stays_in_the_main_window() {
+        let stays = |url: &str| stays_in_app(&Url::parse(url).unwrap());
+        for app in ["https://app.klorn.ai/", "https://app.klorn.ai/email/x1?a=b", "about:blank"] {
+            assert!(stays(app), "{app}");
+        }
+        for other in [
+            "https://klorn.ai/",
+            "http://app.klorn.ai/",
+            "https://app.klorn.ai:8443/",
+            "https://app.klorn.ai.example.com/",
+            "https://example.com/?u=https://app.klorn.ai",
+        ] {
+            assert!(!stays(other), "{other}");
+        }
+    }
+
+    #[test]
     fn caption_actions_are_a_closed_set() {
+        assert_eq!(Caption::parse("barShown"), Some(Caption::BarShown));
         assert_eq!(Caption::parse("minimize"), Some(Caption::Minimize));
         assert_eq!(Caption::parse("toggleMaximize"), Some(Caption::ToggleMaximize));
         assert_eq!(Caption::parse("close"), Some(Caption::Close));

@@ -3,14 +3,14 @@
 //! at start, written whenever the page or the tray changes one.
 //!
 //! Every new behaviour of the 2026-12 redesign sits behind one of these, and
-//! all but three, which the founder decided, default to what the shell did
+//! all but two, which the founder decided, default to what the shell did
 //! before (CLAUDE.md doctrine: new behaviour ships OFF):
 //!
 //! | key               | default      | why                                          |
 //! |-------------------|--------------|----------------------------------------------|
 //! | quickAskEnabled   | true         | founder decision F3 (2026-12-15): ON         |
 //! | quickAskShortcut  | Ctrl+Alt+K   | F3; changeable, checked by `hotkey::parse`    |
-//! | windowChrome      | custom       | founder decision F4; `system` is the way back |
+//! | windowChrome      | see `DEFAULT_CHROME` | founder decision F4; Settings has both |
 //! | toastActions      | false        | W-4 Later / Done / Join / Snooze buttons      |
 //! | trayUpNext        | true         | founder decision §2.1: tray Up next ON        |
 //!
@@ -37,6 +37,9 @@ use crate::hotkey;
 pub const FILE_NAME: &str = "shell-settings.json";
 pub const CHROME_ENV: &str = "KLORN_WIN_CHROME";
 pub const TOAST_ACTIONS_ENV: &str = "KLORN_TOAST_ACTIONS";
+
+/// The frame of a window nobody chose one for.
+pub const DEFAULT_CHROME: WindowChrome = WindowChrome::System;
 
 /// How the main window's frame is drawn (W-2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -80,7 +83,7 @@ impl Default for ShellSettings {
         Self {
             quick_ask_enabled: true,
             quick_ask_shortcut: hotkey::DEFAULT_QUICK_ASK.to_string(),
-            window_chrome: WindowChrome::Custom,
+            window_chrome: DEFAULT_CHROME,
             window_chrome_chosen: false,
             toast_actions: false,
             tray_up_next: true,
@@ -333,7 +336,7 @@ mod tests {
         let d = ShellSettings::default();
         assert!(d.quick_ask_enabled, "F3: Quick Ask ON by default");
         assert_eq!(d.quick_ask_shortcut, "Ctrl+Alt+K");
-        assert_eq!(d.window_chrome, WindowChrome::Custom, "F4: Klorn's own title bar");
+        assert_eq!(d.window_chrome, DEFAULT_CHROME);
         assert!(!d.window_chrome_chosen);
         assert!(!d.toast_actions, "toast buttons are opt-in");
         assert!(d.tray_up_next, "§2.1: tray Up next ON");
@@ -358,7 +361,8 @@ mod tests {
         // What 0.4.0 wrote when somebody only turned Quick Ask off.
         let old = r#"{"quickAskEnabled":false,"quickAskShortcut":"Ctrl+Alt+K","windowChrome":"system","toastActions":false,"trayUpNext":true}"#;
         let s = parse(Some(old));
-        assert_eq!(s.window_chrome, WindowChrome::Custom);
+        assert_eq!(s.window_chrome, DEFAULT_CHROME);
+        assert!(!s.window_chrome_chosen);
         assert!(!s.quick_ask_enabled, "the other settings stay");
         // Edited into the file by hand.
         let s = parse(Some(r#"{"windowChrome":"mica"}"#));

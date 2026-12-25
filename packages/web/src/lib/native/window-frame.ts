@@ -25,12 +25,9 @@ export async function readOwnTitleBar(scope: object = globalThis): Promise<boole
   return settings?.windowChrome === "custom";
 }
 
-/** Stores the choice. True when it shows only after Klorn starts again. */
-export async function saveOwnTitleBar(own: boolean, scope: object = globalThis): Promise<boolean> {
+/** Stores the choice. It shows after Klorn starts again. */
+export async function saveOwnTitleBar(own: boolean, scope: object = globalThis): Promise<void> {
   const shell = bridge(scope);
   if (!shell) throw new Error("window frame: no shell to tell");
-  const update = (await shell.setSettings({ windowChrome: own ? "custom" : "system" })) as {
-    restartRequired?: unknown;
-  } | null;
-  return update?.restartRequired === true;
+  await shell.setSettings({ windowChrome: own ? "custom" : "system" });
 }

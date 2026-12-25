@@ -83,6 +83,7 @@ pub const WS_CLIPSIBLINGS: u32 = 0x0400_0000;
 pub const GWLP_USERDATA: i32 = -21;
 pub const SWP_NOACTIVATE: u32 = 0x0010;
 pub const SWP_SHOWWINDOW: u32 = 0x0040;
+pub const SWP_HIDEWINDOW: u32 = 0x0080;
 pub const HWND_TOP: HWND = 0;
 pub const HWND_MESSAGE: HWND = -3;
 pub const NULL_BRUSH: i32 = 5;

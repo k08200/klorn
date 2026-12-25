@@ -131,6 +131,12 @@
     }
   }
 
+  // Only on the web app: on any other page (an error page, another site) the
+  // shell refuses the bar's buttons, and the window has Windows' bar (bar.rs).
+  function ownBarHere() {
+    return C.role === "main" && C.chrome === "custom" && onApp();
+  }
+
   function ipc(cmd, args) {
     var internals = window.__TAURI_INTERNALS__;
     if (!internals || typeof internals.invoke !== "function") {
@@ -184,7 +190,7 @@
     el.setAttribute("data-shell", "tauri");
     el.setAttribute("data-os", "win");
     el.setAttribute("data-win-role", C.role);
-    if (C.chrome === "custom") el.setAttribute("data-win-chrome", "custom");
+    if (ownBarHere()) el.setAttribute("data-win-chrome", "custom");
     return true;
   }
 
@@ -471,11 +477,20 @@
       on("caption-max-hover", function (hover) {
         max.classList.toggle("kt-hover", hover === true);
       });
-      on("window-state", function (state) {
-        var maximized = !!(state && state.maximized);
+      function showMaximized(maximized) {
         max.setAttribute("aria-label", maximized ? t.restore : t.maximize);
         max.replaceChildren(icon(maximized ? "restore" : "maximize"));
+      }
+      on("window-state", function (state) {
+        showMaximized(!!(state && state.maximized));
       });
+      // The shell takes Windows' title bar away only now, and says how the
+      // window stands: a page loaded into a maximized one gets no event.
+      ipc("chrome_control", { action: "barShown" })
+        .then(function (maximized) {
+          showMaximized(maximized === true);
+        })
+        .catch(function () {});
       window.addEventListener("focus", function () {
         bar.setAttribute("data-active", "true");
       });
@@ -537,7 +552,7 @@
 
   whenDocument(function () {
     stamp();
-    if (C.role === "main" && C.chrome === "custom") mountTitlebar();
+    if (ownBarHere()) mountTitlebar();
   });
 
   if (C.role === "main") {
