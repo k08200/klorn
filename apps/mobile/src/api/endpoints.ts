@@ -8,6 +8,7 @@ import type {
   AttentionByEmailSnoozeResponse,
   AuthProvidersResponse,
   BriefingStatus,
+  CalendarBusyDaysResponse,
   CalendarRsvpAnswer,
   CalendarRsvpStatus,
   ChatConversationListResponse,
@@ -35,6 +36,7 @@ import type {
   LaneOverrideByEmailResponse,
   LaneOverrideUndoResponse,
   LiveTier,
+  MobileUpdateResponse,
   NeedsYouResponse,
   OrgMembersResponse,
   OrgViewResponse,
@@ -119,6 +121,8 @@ export function endpoints(api: ApiClient) {
       /** routes/auth.ts GET /providers — which sign-in buttons this deployment has. */
       providers: (o?: RequestOptions) =>
         api.get<AuthProvidersResponse>("/api/auth/providers", { anonymous: true, ...o }),
+      /** routes/mobile-update.ts GET /update — is this installed version too old? */
+      mobileUpdate: () => api.get<MobileUpdateResponse>("/api/mobile/update", { anonymous: true }),
       /** routes/auth.ts POST /login */
       login: (email: string, password: string) =>
         api.post<LoginResponse>("/api/auth/login", { email, password }, { anonymous: true }),
@@ -468,6 +472,12 @@ export function endpoints(api: ApiClient) {
       events: (start: Date, end: Date, o?: RequestOptions) =>
         api.get<CalendarEventsResponse>(
           `/api/calendar${query({ start: start.toISOString(), end: end.toISOString() })}`,
+          o,
+        ),
+      /** routes/calendar.ts GET /busy-days — dates and counts, `to` exclusive. */
+      busyDays: (from: string, to: string, timeZone: string, o?: RequestOptions) =>
+        api.get<CalendarBusyDaysResponse>(
+          `/api/calendar/busy-days${query({ from, to, timeZone })}`,
           o,
         ),
       /** routes/calendar.ts GET /:id — one event (404 for a hidden or foreign row). */

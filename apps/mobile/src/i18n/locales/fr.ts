@@ -538,6 +538,14 @@ export const fr: Messages = {
   "settings.group.plan": "Offre",
   "settings.group.about": "À propos",
   "settings.notifications": "Notifications",
+  "update.title": "Mettez Klorn à jour",
+  "update.body":
+    "Cette version ne fonctionne plus. Vos e-mails et votre agenda sont intacts ; installez la nouvelle version pour continuer.",
+  "update.action": "Accéder à la mise à jour",
+  "update.byHand":
+    "Cherchez Klorn dans la boutique d’applications de votre téléphone et mettez-le à jour.",
+  "update.web": "Besoin de Klorn tout de suite ? Il fonctionne toujours dans le navigateur.",
+  "update.webOpen": "Ouvrir Klorn dans le navigateur",
   "lock.title": "Klorn est verrouillé",
   "lock.body": "Vos e-mails et votre agenda restent masqués jusqu’au déverrouillage.",
   "lock.unlock": "Déverrouiller avec {method}",
@@ -677,6 +685,7 @@ export const fr: Messages = {
   "calendar.agendaLabel": "Programme",
   "calendar.empty": "Rien dans vos agendas ce jour-là.",
   "calendar.allDay": "Toute la journée",
+  "calendar.until": "jusqu’à {time}",
   "calendar.now": "Maintenant, {time}",
   "calendar.source.work": "Travail",
   "calendar.source.personal": "Perso",

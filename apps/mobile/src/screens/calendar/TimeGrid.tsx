@@ -3,7 +3,7 @@
  * column a day, all-day events on top and a line at the current time. Reading
  * only: a block opens the event, and nothing is moved or created here.
  */
-import { type KeyboardEvent, type RefObject, useLayoutEffect, useRef } from "react";
+import { type KeyboardEvent, type RefObject, useLayoutEffect, useMemo, useRef } from "react";
 import type { CalendarEventWire } from "../../api/wire";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLinkProps } from "../../router/Router";
@@ -17,11 +17,11 @@ import {
   nowMinutesOn,
   openingHour,
 } from "./grid-model";
-import { agendaTime, type DayKey, dayLong, isPast, zonedInstant } from "./model";
+import { agendaTime, type DayKey, dayLong, formatter, isPast } from "./model";
 import "./time-grid.css";
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-/** All-day events a week column shows before "+N" (which opens the day). */
+/** Rows of all-day events in a week column; past it the last is "+N", which opens the day. */
 const WEEK_ALL_DAY = 2;
 
 export interface EventLook {
@@ -131,8 +131,10 @@ function Block({
       style={
         {
           "--src": look.color,
-          top: `calc(var(--hour) * ${block.top / 60})`,
-          height: `calc(var(--hour) * ${block.height / 60} - 2px)`,
+          "--reach-up": block.reachUp / 60,
+          "--reach-down": block.reachDown / 60,
+          top: `calc(var(--hour) * ${(block.top - block.reachUp) / 60})`,
+          height: `calc(var(--hour) * ${(block.reachUp + block.height + block.reachDown) / 60} - 2px)`,
           left: `${(block.column / block.columns) * 100}%`,
           width: `calc(${100 / block.columns}% - 2px)`,
         } as React.CSSProperties
@@ -145,9 +147,11 @@ function Block({
       href={href}
       {...link}
     >
-      <span className="tgrid__title">{event.title}</span>
-      {/* Side by side, a short block has room for its title only. */}
-      {short && block.columns > 1 ? null : <span className="tgrid__time">{time}</span>}
+      <span className="tgrid__face">
+        <span className="tgrid__title">{event.title}</span>
+        {/* Side by side, a short block has room for its title only. */}
+        {short && block.columns > 1 ? null : <span className="tgrid__time">{time}</span>}
+      </span>
     </a>
   );
 }
@@ -175,8 +179,22 @@ export function TimeGrid({
 }) {
   const { t, intlTag } = useI18n();
   const week = days.length > 1;
-  const columns = days.map((day) => layoutDay(events, day, zone));
-  const allDay = days.map((day) => allDayOn(events, day, zone));
+  // The clock renders this every minute; the layout only follows the events.
+  const { columns, allDay } = useMemo(
+    () => ({
+      columns: days.map((day) => layoutDay(events, day, zone)),
+      allDay: days.map((day) => allDayOn(events, day, zone)),
+    }),
+    [days, events, zone],
+  );
+  const hours = useMemo(() => {
+    const format = formatter(intlTag, {
+      hour: "numeric",
+      hourCycle: intlTag.startsWith("en") ? "h12" : "h23",
+      timeZone: "UTC",
+    });
+    return HOURS.map((hour) => (hour === 0 ? "" : format.format(hour * 3_600_000)));
+  }, [intlTag]);
   const nowAt = days.map((day) => nowMinutesOn(now, day, zone));
   const opening = openingHour(columns, nowAt.find((m) => m !== null) ?? null);
   const body = useRef<HTMLDivElement>(null);
@@ -211,7 +229,8 @@ export function TimeGrid({
           <span className="tgrid__all-label">{t("calendar.allDay")}</span>
           {days.map((day, i) => {
             const list = allDay[i] ?? [];
-            const shown = week ? list.slice(0, WEEK_ALL_DAY) : list;
+            const shown =
+              week && list.length > WEEK_ALL_DAY ? list.slice(0, WEEK_ALL_DAY - 1) : list;
             const more = list.length - shown.length;
             return (
               <ul key={day} className="tgrid__all-day" aria-label={dayLong(day, intlTag)}>
@@ -244,13 +263,7 @@ export function TimeGrid({
         <div className="tgrid__hours" aria-hidden="true">
           {HOURS.map((hour) => (
             <span key={hour} className="tgrid__hour">
-              {hour === 0
-                ? ""
-                : new Intl.DateTimeFormat(intlTag, {
-                    hour: "numeric",
-                    hourCycle: intlTag.startsWith("en") ? "h12" : "h23",
-                    timeZone: "UTC",
-                  }).format(zonedInstant("2026-01-01", `${hour}:00`, "UTC"))}
+              {hours[hour]}
             </span>
           ))}
         </div>
@@ -258,6 +271,17 @@ export function TimeGrid({
           const minute = nowAt[i] ?? null;
           return (
             <div key={day} className="tgrid__col">
+              {week ? (
+                // A miss beside a narrow block opens the day, where it is full
+                // width. The strip's day does the same for a keyboard or a reader.
+                <button
+                  type="button"
+                  className="tgrid__open"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  onClick={() => onOpenDay(day)}
+                />
+              ) : null}
               {minute !== null ? (
                 <span
                   className="tgrid__now"

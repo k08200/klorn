@@ -26,6 +26,7 @@ import {
   reminderLabel,
   saveStateAfterFailure,
   slotLabel,
+  timesOn,
   weekOf,
   weekRange,
   weekStartsOn,
@@ -109,6 +110,29 @@ describe("agenda", () => {
     expect(overlapOf(day, "evt-review")).toBeNull();
     const back2back = conflictsOf(eventsOnDay(EVENTS, "2026-10-13", ZONE));
     expect(back2back.size).toBe(0);
+  });
+
+  it("shows a night event on both of its days, with the times that belong to each", () => {
+    const night = {
+      id: "night",
+      title: "x",
+      startTime: "2026-10-16T14:00:00Z", // 23:00–01:00 in Seoul
+      endTime: "2026-10-16T16:00:00Z",
+    } as CalendarEventWire;
+    const next = "2026-10-17";
+    expect(busyDays([night], [TODAY, next, "2026-10-18"], ZONE)).toEqual(new Set([TODAY, next]));
+    expect(eventsOnDay([night], next, ZONE)).toEqual([night]);
+    expect(timesOn(night, TODAY, ZONE).from).toEqual(new Date(night.startTime));
+    expect(timesOn(night, next, ZONE)).toEqual({ from: null, until: new Date(night.endTime) });
+    // A day it fills has no time of its own.
+    const long = { ...night, endTime: "2026-10-18T03:00:00Z" };
+    expect(timesOn(long, next, ZONE)).toEqual({ from: null, until: null });
+    // One that ends at midnight stays on its day.
+    const midnight = { ...night, endTime: "2026-10-16T15:00:00Z" };
+    expect(eventsOnDay([midnight], next, ZONE)).toEqual([]);
+    // An overlap after midnight is found from either event.
+    const early = { ...night, id: "early", startTime: "2026-10-16T15:30:00Z" };
+    expect(overlapOf([night, early], "night")?.id).toBe("early");
   });
 
   it("builds the source legend once per calendar", () => {
@@ -329,6 +353,7 @@ describe("the year", () => {
       event("2026-12-31T16:00:00.000Z", "2026-12-31T17:00:00.000Z"), // Jan 1 in Seoul
       event("2026-06-01T00:00:00.000Z", "2026-06-03T00:00:00.000Z", true),
       event("2026-12-30T00:00:00.000Z", "2027-01-03T00:00:00.000Z", true),
+      event("2026-12-31T14:00:00.000Z", "2026-12-31T17:00:00.000Z"), // 23:00–02:00, both years
       event("not a date", "2026-06-05T00:00:00.000Z"),
     ];
     expect([...busyDaysOfYear(events, "2026", "Asia/Seoul")].sort()).toEqual([

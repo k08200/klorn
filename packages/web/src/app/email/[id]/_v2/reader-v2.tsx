@@ -34,6 +34,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { ReaderDueLine } from "../../../../components/mail/due-chip";
 import { dueLineFor } from "../../../../components/mail/due-chip-model";
 import { MailBrief } from "../../../../components/mail/mail-brief";
+import { useViewName } from "../../../../components/mail/use-view-name";
 import MailHtmlBody from "../../../../components/mail-html-body";
 import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
@@ -136,9 +137,9 @@ interface TopBarProps extends ReaderV2Props {
   actions: ReaderActionsProps | null;
 }
 
-function TopBar({ reader, keyboardTriage, onOpen, actions }: TopBarProps) {
+function TopBar({ reader, keyboardTriage, onOpen, actions, v3 }: TopBarProps) {
   const { t } = useT();
-  const laneName = useLaneName();
+  const viewName = useViewName();
   const { view, context } = reader;
   const hint = (label: string, key: string) => (keyboardTriage ? `${label} (${key})` : label);
   const newerId = context?.newerId ?? null;
@@ -172,7 +173,7 @@ function TopBar({ reader, keyboardTriage, onOpen, actions }: TopBarProps) {
           {t("nav.mail")}
           <span className="text-ink-muted">
             {" · "}
-            {view.lane === "ALL" ? t("mailV2.lane.all") : laneName(view.lane)}
+            {viewName(view, Boolean(v3))}
           </span>
         </span>
       </Link>
