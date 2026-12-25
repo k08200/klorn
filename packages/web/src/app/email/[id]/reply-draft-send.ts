@@ -32,9 +32,37 @@ export interface ReplyDraftSendRequest {
 export function replyDraftSendRequest(
   emailId: string,
   draft: ReplyDraftBytes,
+  extra: Pick<SendEmailRequest, "cc" | "bcc"> = {},
 ): ReplyDraftSendRequest {
   return {
     path: SEND_PATH,
-    body: { to: draft.to, subject: draft.subject, body: draft.body, inReplyToEmailId: emailId },
+    body: {
+      to: draft.to,
+      subject: draft.subject,
+      body: draft.body,
+      ...extra,
+      inReplyToEmailId: emailId,
+    },
   };
+}
+
+export const COMPOSE_PATH = "/api/email/compose";
+
+/**
+ * The same reply with files: POST /api/email/compose, the one route that takes
+ * them, with the same recipients and the same answered mail.
+ */
+export function replyWithFilesForm(
+  { body }: ReplyDraftSendRequest,
+  files: readonly File[],
+): FormData {
+  const form = new FormData();
+  form.append("to", body.to);
+  form.append("subject", body.subject);
+  form.append("body", body.body);
+  form.append("inReplyToEmailId", body.inReplyToEmailId);
+  if (body.cc?.length) form.append("cc", JSON.stringify(body.cc));
+  if (body.bcc?.length) form.append("bcc", JSON.stringify(body.bcc));
+  for (const file of files) form.append("files", file);
+  return form;
 }

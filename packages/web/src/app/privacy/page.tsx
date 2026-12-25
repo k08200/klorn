@@ -210,6 +210,15 @@ export default function PrivacyPage() {
                 Klorn&apos;s lane choices match what you do with your mail; they are stored with
                 your account and deleted with your data.
               </li>
+              <li>
+                <strong className="text-ink">Customer request records.</strong> When Klorn reads a
+                message automatically to see whether a customer is asking for a price, it can keep
+                what it concluded: the message&apos;s internal id, yes or no, and a position in its
+                text. When a customer&apos;s request leaves your Today list, or you put it back,
+                Klorn can keep the message&apos;s internal id, the reason and the time. Neither
+                holds message content, a sender or a subject. They are stored with your account,
+                deleted after 100 days, and deleted with your data.
+              </li>
             </ul>
           </Section>
 
@@ -539,7 +548,8 @@ export default function PrivacyPage() {
                 <strong className="text-ink">Operational logs.</strong> Logs are deleted
                 automatically on a fixed schedule: agent, email-processing, and
                 notification-delivery logs after 90 days; push rate-limit records after 30 days;
-                billing webhook records after 90 days; aggregate AI usage accounting after 180 days.
+                billing webhook records after 90 days; customer request records after 100 days;
+                aggregate AI usage accounting after 180 days.
               </li>
             </ul>
             <p>

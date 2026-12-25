@@ -21,6 +21,11 @@ html:has(.shell[data-nav="tabs"]) .snackbar-region--fixed {
   --note-offset: calc(var(--tabbar-height) + 12px);
 }
 
+/* A held mail's Undo stays reachable while another note shows below it. */
+body:has(.snackbar-region:not(.snackbar-region--raised) .snackbar) .snackbar-region--raised {
+  transform: translateY(-76px);
+}
+
 .snackbar {
   pointer-events: auto;
   width: min(560px, 100%);

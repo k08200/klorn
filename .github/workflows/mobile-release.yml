@@ -88,6 +88,7 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
           VITE_REVENUECAT_ANDROID_KEY: ${{ secrets.VITE_REVENUECAT_ANDROID_KEY || vars.VITE_REVENUECAT_ANDROID_KEY }}
+          VITE_CUSTOMER_REPLIES: "1"
         run: |
           if [ -z "$VITE_REVENUECAT_ANDROID_KEY" ]; then
             echo "::notice::VITE_REVENUECAT_ANDROID_KEY is not set — this build ships with in-app purchase off."
@@ -160,6 +161,7 @@ jobs:
         working-directory: apps/mobile
         env:
           VITE_REVENUECAT_IOS_KEY: ${{ secrets.VITE_REVENUECAT_IOS_KEY || vars.VITE_REVENUECAT_IOS_KEY }}
+          VITE_CUSTOMER_REPLIES: "1"
         run: |
           if [ -z "$VITE_REVENUECAT_IOS_KEY" ]; then
             echo "::notice::VITE_REVENUECAT_IOS_KEY is not set — this build ships with in-app purchase off."
