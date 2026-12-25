@@ -266,6 +266,23 @@ test("the Assistant panel and the shortcut sheet open below the bar", async ({ p
   expect(await look(page)).toEqual(CLEAR);
 });
 
+test("the page and the bar follow Windows' dark mode while Klorn runs", async ({ page }) => {
+  await open(page, "/email", "light", "custom");
+  const bar = page.locator("#klorn-titlebar");
+  const switchTo = (colorScheme: "light" | "dark") => page.emulateMedia({ colorScheme });
+  await page.evaluate(() => localStorage.removeItem("klorn-theme"));
+  await switchTo("dark");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  await expect(bar).toHaveCSS("background-color", "rgb(32, 32, 32)");
+  await switchTo("light");
+  await expect(bar).toHaveCSS("background-color", "rgb(243, 243, 243)");
+  // A theme picked in Appearance stays, whatever Windows does.
+  await page.evaluate(() => localStorage.setItem("klorn-theme", "light"));
+  await switchTo("dark");
+  await expect(bar).toHaveCSS("background-color", "rgb(243, 243, 243)");
+  await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
+});
+
 test("the Windows title bar leaves the page as it was", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await open(page, "/email", "light", "system");
