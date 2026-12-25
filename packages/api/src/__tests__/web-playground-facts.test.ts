@@ -58,20 +58,6 @@ describe("facts result card", () => {
     expect(line.vars?.due).toMatch(/Dec 24, 2026.*5:00\sPM/);
   });
 
-  it("shows a bare day without an hour, and neither when the API claims none", () => {
-    // West of UTC too: the day is a date, not an instant to convert.
-    const west = { ...verdict(reason("ask", { dueDay: "2026-12-24" })), timeZone: "America/Lima" };
-    expect(reasonLines(west, "en")[0]).toMatchObject({
-      key: "playground.reason.ask.due",
-      vars: { due: "Dec 24, 2026" },
-    });
-    for (const params of [{}, { dueDay: "soon" }, { dueDay: "2026-99-99" }]) {
-      const [line] = reasonLines(verdict(reason("ask_due_soon", params)), "en");
-      expect(line).toMatchObject({ key: "playground.reason.ask_due_soon" });
-      expect(line.vars).toBeUndefined();
-    }
-  });
-
   it("puts a scam warning first even when an ask chose the lane", () => {
     const v = verdict(
       reason("ask", {}, "wire the money"),

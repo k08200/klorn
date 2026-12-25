@@ -48,12 +48,6 @@ export interface FactAsk {
   due: string | null;
   /** Verbatim quote from the mail; verified by v3/evidence.ts. */
   evidence: string;
-  /**
-   * Only on a due that came from the deadline question (due-refine.ts): the
-   * words it quoted. Such a due was worked out from "minutes left", so unless
-   * these words state its hour it is an estimate (due-clock.ts dueCertainty).
-   */
-  dueQuote?: string;
 }
 
 export interface FactEvent {
@@ -173,8 +167,7 @@ function parseAsks(raw: unknown, issues: string[]): FactAsk[] | null {
       if (isAbsoluteIsoDateTime(a.due)) due = a.due;
       else issues.push(`asks[${i}].due: not an absolute ISO-8601 date-time`);
     }
-    const dueQuote = due === null ? "" : cleanText(a.dueQuote, MAX_EVIDENCE_CHARS);
-    asks.push({ kind: a.kind, object, due, evidence, ...(dueQuote && { dueQuote }) });
+    asks.push({ kind: a.kind, object, due, evidence });
   });
   return asks;
 }

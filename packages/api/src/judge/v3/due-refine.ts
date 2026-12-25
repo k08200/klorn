@@ -363,12 +363,10 @@ export function asksSomeoneElse(
 export function applyDeadline(facts: FactsV1, receivedAt: Date, deadline: Deadline): FactsV1 {
   const due = new Date(receivedAt.getTime() + deadline.minutes * MINUTE).toISOString();
   const index = facts.asks.findIndex((a) => a.due === null);
-  const dueQuote = deadline.evidence;
   if (index >= 0) {
-    const asks = facts.asks.map((a, i) => (i === index ? { ...a, due, dueQuote } : a));
-    return { ...facts, asks };
+    return { ...facts, asks: facts.asks.map((a, i) => (i === index ? { ...a, due } : a)) };
   }
   if (facts.asks.length > 0) return facts;
-  const ask: FactAsk = { kind: "reply", object: "respond", due, evidence: dueQuote, dueQuote };
+  const ask: FactAsk = { kind: "reply", object: "respond", due, evidence: deadline.evidence };
   return { ...facts, asks: [ask], threadTurn: "mine_to_reply" };
 }
