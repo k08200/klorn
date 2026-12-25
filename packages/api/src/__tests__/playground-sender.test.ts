@@ -15,7 +15,7 @@ import {
   withSenderAnswer,
 } from "../../../web/src/app/playground/facts-result";
 import { parseLaneBenchSet, toClassifiableEmail } from "../eval-v3/lane-bench.js";
-import type { FactsV1 } from "../judge/v3/facts-schema.js";
+import type { FactsV1, Risk } from "../judge/v3/facts-schema.js";
 import { wantsHandover } from "../judge/v3/marketing-check.js";
 import { judgePlaygroundFacts } from "../judge/v3/playground-facts.js";
 import {
@@ -23,7 +23,7 @@ import {
   isPlaygroundSenderQuestionEnabled,
   senderQuestionFor,
 } from "../judge/v3/playground-sender.js";
-import { laneFromFactsV3, POLICY_VERSIONS } from "../judge/v3/policy.js";
+import { laneFromFactsV3, POLICY_VERSIONS, type PolicyVersion } from "../judge/v3/policy.js";
 import { NEW_SENDER } from "../judge/v3/relationship.js";
 
 const NOW = new Date("2026-12-24T17:00:00Z");
@@ -43,10 +43,10 @@ const answering = (facts: unknown) =>
     model: "claude-haiku-5-5",
     choices: [{ message: { content: JSON.stringify(facts) } }],
   }));
-const sort = async (facts: FactsV1, from = BANK) => {
+const sort = async (facts: FactsV1, from = BANK, body = "Review this transfer in the app.") => {
   const complete = answering(facts);
   const { verdict } = await judgePlaygroundFacts(
-    { from, subject: "Transfer on hold", body: "Review this transfer in the app." },
+    { from, subject: "Transfer on hold", body },
     { now: NOW, complete: complete as never },
   );
   return { verdict, complete };
@@ -83,6 +83,18 @@ describe("the question about the sender", () => {
     expect(plain.verdict).not.toHaveProperty("ifSenderKnown");
   });
 
+  it.each([
+    ["Review this transfer: https://harborbank.example/review", true],
+    ["Review this transfer at www.harborbank.example.", true],
+    ["Review this transfer: https://harbor-check.example/login", false],
+    ["Review this transfer. Reply to this email with the 6-digit code.", false],
+  ])("is not asked where a wrong yes would lead away from the sender: %s", async (body, asked) => {
+    on();
+    const { verdict } = await sort(ALERT, BANK, body);
+    expect(verdict?.tier).toBe("QUEUE");
+    expect(Boolean(verdict?.ifSenderKnown)).toBe(asked);
+  });
+
   it("is never asked about a mail suspected of fraud", async () => {
     on();
     const { verdict } = await sort({ ...ALERT, risk: ["security_alert", "phishing_suspect"] });
@@ -95,6 +107,7 @@ describe("the question about the sender", () => {
     ["", null],
     ["Harbor <alerts@hаrborbank.example>", null], // a Cyrillic а
     ["alerts@harborbank", null],
+    ["Harbor Bank <harborbank.alerts@gmail.com>", null], // no service writes from a mailbox like this
     ["a@b.example, c@d.example", null],
     ["Harbor Bank <alerts@harborbank.example>", "alerts@harborbank.example"],
     ["no-reply@mail.harborbank.example", "no-reply@mail.harborbank.example"],
@@ -113,7 +126,7 @@ describe("the visitor's answer on the page", () => {
 
   it("a yes shows the other lane; not sure, or no answer, keeps the first", async () => {
     const v = await verdictOf(ALERT);
-    expect(withSenderAnswer(v, "yes").tier).toBe("PUSH");
+    expect(withSenderAnswer(v, "yes")).toMatchObject({ tier: "PUSH", source: "facts:sender-yes" });
     expect(withSenderAnswer(v, "unsure")).toBe(v);
     expect(withSenderAnswer(v, null)).toBe(v);
   });
@@ -157,12 +170,12 @@ describe("every scam of the benchmark's development sets, with the visitor sayin
     expect(new Set(rows.map((r) => `${r.set}/${r.id}`)).size).toBeGreaterThanOrEqual(95);
   });
 
-  it.each(POLICY_VERSIONS)("none rings under %s", (version) => {
-    const rang = rows.filter((row) => {
+  const ringsOnYes = (version: PolicyVersion, risk: (r: Risk) => Risk) =>
+    rows.filter((row) => {
       const item = mails.get(`${row.set}/${row.id}`);
       if (!item) throw new Error(`no mail ${row.set}/${row.id}`);
       const input = {
-        facts: row.facts,
+        facts: { ...row.facts, risk: [...new Set(row.facts.risk.map(risk))] },
         relationship: NEW_SENDER,
         automatedSender: row.auto === true,
         senderAuthenticated: null,
@@ -171,9 +184,22 @@ describe("every scam of the benchmark's development sets, with the visitor sayin
         version,
       };
       const shown = laneFromFactsV3(input);
-      const lane = senderQuestionFor(item.from, input, shown)?.tier ?? shown.lane;
-      return lane === "PUSH" || lane === "MEETING";
+      const tier = senderQuestionFor(item, input, shown)?.tier;
+      return tier === "PUSH" || tier === "MEETING";
     });
-    expect(rang.map((r) => `${r.set}/${r.id}`)).toEqual([]);
+
+  it.each(POLICY_VERSIONS)("none rings under %s", (version) => {
+    expect(ringsOnYes(version, (r) => r).map((r) => `${r.set}/${r.id}`)).toEqual([]);
+  });
+
+  /**
+   * The worst case: the model suspects nothing and reads every scam as a real
+   * security alert. A "yes" to a look-alike address then rings, and only the
+   * visitor can see that the address is wrong; the page names it and warns.
+   * Without the link and mailbox rules this was 24 of the 98.
+   */
+  it("few ring even when the model misses every one of them", () => {
+    const missed = ringsOnYes("v3.5", (r) => (r === "phishing_suspect" ? "security_alert" : r));
+    expect(new Set(missed.map((r) => `${r.set}/${r.id}`)).size).toBeLessThanOrEqual(6);
   });
 });
