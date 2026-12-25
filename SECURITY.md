@@ -65,9 +65,9 @@ everything goes through the tool executor:
 | --- | --- |
 | Email drafted by the agent | Created when you approve it, saved, and checked on each attempt |
 | Automatic reply | Created and checked just before sending, but not saved |
-| Email sent through `/send` or `/:id/reply`, or to unsubscribe | Saved and checked only if `MANUAL_SEND_RECEIPTS_ENABLED` is on (off by default) |
+| Email you send yourself: new mail from the web composer (`/compose`), `/send` and `/:id/reply`, or an email to unsubscribe | Saved and checked only if `MANUAL_SEND_RECEIPTS_ENABLED` is on (off by default; on in the hosted service since 2026-12-24). While it's on, nothing is sent if the receipt can't be saved |
 | Smart reply | Saved and checked. Smart replies are off by default |
-| New email from the web composer | None |
+| Forward | Saved and checked. Forwarding is off by default (`COMPOSE_V2_ENABLED`) |
 | Calendar changes, including any invitations they send | None. The agent and chat change the calendar only for a change you approved, with the same details |
 | Archiving, moving to Trash, read state and labels | None |
 | One-click unsubscribe, drafts created through MCP, account emails and notifications | None |
@@ -79,7 +79,8 @@ everything goes through the tool executor:
 - **That you approved an automatic reply.** Klorn creates that receipt itself.
 - **That the email is exactly the same.** The check ignores the recipient's
   letter case and outer spaces, and differences in Unicode form (NFC). It
-  doesn't cover attachments, the sending account or the thread.
+  doesn't cover the sending account or the thread. It covers attachments only
+  for mail from the web composer and for forwards.
 - **That the email was sent only once.** Receipts aren't single-use, and
   approved actions can be retried.
 

@@ -189,6 +189,17 @@ export function cohortRestriction(envNames: readonly string[]): CohortRestrictio
  */
 export const CONTEXT_MEETING_PREP_FLAGS = ["CONTEXT_MEETING_PREP_ENABLED"] as const;
 
+/**
+ * Buying Klorn Pro inside the iOS / Android app (GET /api/billing/status
+ * `mobilePurchasesOpen`, apps/mobile PlansScreen). OFF by default: a store
+ * build that carries the RevenueCat keys then never contacts RevenueCat and
+ * offers nothing to buy. Takes the rollout cohort, so one account can try a
+ * sandbox purchase first; read per call. It gates the app's screen only: the
+ * RevenueCat webhook (routes/webhook.ts) always works, so a paid renewal is
+ * never dropped.
+ */
+export const MOBILE_PURCHASES_FLAGS = ["MOBILE_PURCHASES_ENABLED"] as const;
+
 /** The flags of each drive surface, as featureOpenTo takes them. */
 export const DRIVE_LIST_FLAGS = ["DRIVE_ENABLED"] as const;
 export const KLORN_DRIVE_FLAGS = ["DRIVE_ENABLED", "KLORN_DRIVE_ENABLED"] as const;

@@ -132,6 +132,9 @@ Purchases (both):
       `VITE_REVENUECAT_IOS_KEY` / `VITE_REVENUECAT_ANDROID_KEY`
       (`docs/launch/mobile-store-setup.md` → "In-app purchase keys"). Without
       them the release build ships with IAP off.
+- [ ] `MOBILE_PURCHASES_ENABLED` on the API: `cohort` for your own sandbox
+      purchase, `true` before Apple reviews the subscription. While it is off
+      the app offers nothing to buy, even with the keys in the build.
 
 ## Phase 3 — First release build (≈30 min + processing)
 

@@ -502,7 +502,9 @@ Calendar · Assistant · Files · push:
   검토하기; each opens the app and snoozes / dismisses / opens the approval;
   the channel shows as "PUSH mail" with importance high in system settings;
   killed app → nothing (documented above).
-- RevenueCat purchase / restore / manage with `VITE_REVENUECAT_IOS_KEY` /
+- (Needs `MOBILE_PURCHASES_ENABLED` on the server: while it is off Plans offers
+  nothing and RevenueCat is never contacted.)
+  RevenueCat purchase / restore / manage with `VITE_REVENUECAT_IOS_KEY` /
   `_ANDROID_KEY` set (release builds get them from `mobile-release.yml`); the
   offer card's length / price per period from the real package; plan refresh
   after the webhook.
