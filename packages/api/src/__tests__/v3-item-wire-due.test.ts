@@ -58,6 +58,18 @@ describe("v3ItemWire — DUE_HORIZON on", () => {
     });
   });
 
+  it("an estimate that has passed is still today; a written hour is overdue", () => {
+    const bucket = (at: string, evidence: string) =>
+      wire(
+        { ...UNDECIDED_V3_ROW, tier: "PUSH" },
+        { inputs: { ask: { at: new Date(at), evidence }, commitment: null }, timeZone: SEOUL },
+      ).dueBucket;
+    // NOW is 15:00 in Seoul.
+    expect(bucket("2026-12-16T05:00:00Z", "we are waiting for you right now")).toBe("today");
+    expect(bucket("2026-12-16T05:00:00Z", "오늘 오후 2시까지")).toBe("overdue");
+    expect(bucket("2026-12-15T05:00:00Z", "right now")).toBe("overdue");
+  });
+
   it("says whether the mail's words give the hour", () => {
     const known = (at: string, evidence: string | null, row = UNDECIDED_V3_ROW) =>
       wire(
