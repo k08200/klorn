@@ -1,5 +1,6 @@
-/* The gate's wrapper adds no box: the shell lays out as if it were not there. */
-.app-lock-content {
+/* The gates' wrappers add no box: the shell lays out as if they were not there. */
+.app-lock-content,
+.update-content {
   display: contents;
 }
 
@@ -17,6 +18,29 @@
   background: var(--surface-app);
   color: var(--ink);
   text-align: center;
+}
+
+/* Over the lock: unlocking an app that must be updated leads nowhere. */
+.app-lock--update {
+  z-index: 210;
+  justify-content: safe center;
+  overflow-y: auto;
+}
+
+.app-lock__web {
+  margin-top: 12px;
+}
+
+.app-lock__signout {
+  min-height: var(--touch, 44px);
+  background: none;
+  color: var(--ink-mid);
+  font-size: var(--type-callout);
+  font-weight: 500;
+}
+
+.app-lock__title:focus {
+  outline: none;
 }
 
 .app-lock__mark {
