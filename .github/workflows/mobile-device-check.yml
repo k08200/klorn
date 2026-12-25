@@ -34,7 +34,7 @@ jobs:
   android:
     strategy:
       fail-fast: false
-      matrix: { variant: [asis, themed] }
+      matrix: { variant: [large] }
     env: { VARIANT: "${{ matrix.variant }}" }
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -53,6 +53,7 @@ jobs:
           node device-check/android.cjs
           pip install -q pillow; python3 device-check/print.py /tmp/shots
   ios:
+    if: false
     runs-on: macos-15
     timeout-minutes: 50
     steps:

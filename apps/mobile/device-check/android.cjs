@@ -19,6 +19,15 @@ const wait = (t) => new Promise((r) => setTimeout(r, t));
   };
   const act = async (name, f) => { try { await f(); } catch (e) { console.log("FAIL", name, String(e).split("\n")[0].slice(0, 200)); } await shot(name); };
   await wait(8000);
+  if (process.env.VARIANT === "large") {
+    for (const f of ["1.0", "1.3", "2.0"]) {
+      sh("settings put system font_scale " + f); await start(); await p.evaluate(() => window.Capacitor.nativePromise("Preferences", "set", { key: "klorn-locale", value: "ko" }));
+      await open("customerReplies", "ko"); await shot("scale" + f + "-today");
+      await p.goto("https://localhost/calendar"); await wait(4000);
+      await p.evaluate(() => [...document.querySelectorAll("button,[role=tab],[role=radio]")].find((b) => /^(주|주간|Week)$/.test(b.textContent.trim()))?.click()); await wait(2000); await shot("scale" + f + "-week");
+    }
+    sh("settings put system font_scale 1.0"); process.exit(0);
+  }
   await start(); await open("customerReplies", "ko"); await dark("day");
   sh("cmd uimode night yes"); await wait(4000); await dark("night, app open"); await shot("dark-switch-open");
   sh("cmd uimode night no"); await wait(4000); await dark("day again, app open");
