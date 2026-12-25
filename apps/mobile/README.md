@@ -210,6 +210,7 @@ tab → background the app.
 | `DELETE /api/auth/google` · `/google/linked-inboxes/:id` · `/outlook/linked-inboxes/:id` · `…/linked-calendars[/:id]` | routes/auth.ts, outlook-*.ts, caldav-calendar.ts | disconnect (behind a confirmation) |
 | `GET` / `PATCH /api/automations` | routes/automations.ts | notification toggles, quiet hours, notification language |
 | `DELETE /api/auth/account` | routes/auth.ts | account deletion (typed address; App Store 5.1.1(v)) |
+| `GET /api/mobile/update` | routes/mobile-update.ts | is this installed version too old? Asked at start and on return; every request carries `X-Klorn-App: ios/1.0.0` |
 | `POST /api/notifications/push/device-token/register` · `DELETE /push/device-token` | routes/notifications.ts | push token (FCM Android / APNs iOS); removed on sign-out |
 | `GET /api/billing/status` | routes/billing.ts | Plans (never a web checkout on native — App Store 3.1.1; store offer + 3.1.2 disclosures from RevenueCat) |
 

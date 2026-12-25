@@ -152,6 +152,13 @@ export interface CompletionOptions {
    */
   noWait?: boolean;
   /**
+   * The caller holds its own daily limit on calls (mail/quote-request-model-queue.ts):
+   * the call is left out of the user's shared daily count, so it never takes
+   * one from mail sorting. Every other gate applies: the per-minute window, the
+   * per-user and global cost caps. Use with noWait.
+   */
+  ownDailyLimit?: boolean;
+  /**
    * Limits on each HTTP request, for a caller that promises a cost or a time:
    * `maxRetries` replaces the SDK's own retries, `signal` cancels the request.
    * The Gemini adapter honours neither.
@@ -327,6 +334,7 @@ async function passCallGates(
       priority: options.priority ?? "foreground",
       reserved: options.reserved,
       ...(options.noWait ? { maxWaitMs: 0 } : {}),
+      ...(options.ownDailyLimit ? { ownDailyLimit: true } : {}),
     });
   }
   return enforceCostGates(

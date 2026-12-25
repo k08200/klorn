@@ -89,6 +89,8 @@ export interface FactsExtraction {
   evidenceCheck: EvidenceCheck;
   escalate: boolean;
   escalateReasons: EscalateReason[];
+  /** An extra question was due, and got no readable answer in time: the facts are as first read. */
+  followUpUnanswered?: true;
   /** Fields fixed by deterministic pre-facts. */
   certain: PreFacts["certain"];
 }
@@ -134,6 +136,8 @@ export interface ExtractFactsOptions {
   request?: CompletionOptions["request"];
   /** Checked before a retry: true once nobody waits for the answer (live path past its deadline). */
   abandoned?: () => boolean;
+  /** An error a second attempt cannot fix, besides the ones known here (a visitor's refused key). */
+  giveUpOn?: (err: unknown) => boolean;
   /**
    * The v3.3 deadline question (due-refine.ts) for a person's mail that has
    * no due time. Unset: on exactly when JUDGE_V3_POLICY_VERSION selects v3.3.
@@ -296,6 +300,7 @@ async function fetchAnswer(
       if (err instanceof Error && BUDGET_STOP_ERRORS.has(err.name)) throw err;
       failures.push(failureNote(attempt, err));
       if (err instanceof Error && NO_RETRY_ERRORS.has(err.name)) return null;
+      if (options.giveUpOn?.(err)) return null;
     }
   }
   return null;
@@ -384,6 +389,7 @@ function finish(
   pre: PreFacts,
   issues: string[],
   check: EvidenceCheck,
+  unanswered?: true,
 ): FactsExtraction {
   const escalateReasons: EscalateReason[] = [];
   if (issues.length > 0) escalateReasons.push("parse_issues");
@@ -403,6 +409,7 @@ function finish(
     escalate: escalateReasons.length > 0,
     escalateReasons,
     certain: pre.certain,
+    ...(unanswered && { followUpUnanswered: unanswered }),
   };
 }
 
@@ -435,11 +442,15 @@ export async function extractFacts(
   const context = { senderAuthenticated: input.senderAuthenticated, spam: pre.signals.spam };
   const alerts = asksAlert(version) && options.refineKind !== false;
   if (alerts && opensAlertQuestion(merged, context)) {
-    const { said, usage } = await askShort(merged, buildAlertPrompt(mailText(input)), options);
+    const { said, usage, unanswered } = await askShort(
+      merged,
+      buildAlertPrompt(mailText(input)),
+      options,
+    );
     const alert = said && alertStateFrom(said);
     const signals = alert ? { ...pre.signals, alert } : pre.signals;
     const paid = { ...answer, usage: addUsage(answer.usage, usage) };
-    return finish(merged, paid, { ...pre, signals }, issues, verified.check);
+    return finish(merged, paid, { ...pre, signals }, issues, verified.check, unanswered);
   }
   const question =
     (options.refineKind ?? asksKind(version))
@@ -456,13 +467,16 @@ export async function extractFacts(
   const signals = refined.asksSomeoneElse
     ? { ...pre.signals, asksSomeoneElse: true as const }
     : pre.signals;
-  return finish(refined.facts, paid, { ...pre, signals }, issues, verified.check);
+  const { unanswered } = refined;
+  return finish(refined.facts, paid, { ...pre, signals }, issues, verified.check, unanswered);
 }
 
 interface Refined {
   facts: FactsV1;
   usage: FactsUsage | null;
   asksSomeoneElse?: boolean;
+  /** A question was asked, or was due, and gave nothing readable. */
+  unanswered?: true;
   /** The parsed answer to a question that leaves the facts alone (askShort). */
   said?: Record<string, unknown> | null;
 }
@@ -499,13 +513,14 @@ async function askSafely(
   options: ExtractFactsOptions,
   ask: () => Promise<Refined>,
 ): Promise<Refined> {
-  const unchanged: Refined = { facts, usage: null };
+  const unchanged: Refined = { facts, usage: null, unanswered: true };
   if (options.abandoned?.()) return unchanged;
   const msLeft = options.refineUntil === undefined ? null : options.refineUntil - Date.now();
   if (msLeft !== null && msLeft <= 0) return unchanged;
   const asking = ask().catch(
     (err: unknown): Refined => ({
       facts,
+      unanswered: true,
       usage: err instanceof EmptyAnswerError ? err.usage : null,
     }),
   );
@@ -579,7 +594,7 @@ async function askDeadline(
   const paid: Refined = { facts, usage: answer.usage };
   options.onShortAnswer?.(answer.raw);
   const parsed = parseShortAnswer(answer.raw);
-  if (!parsed) return paid;
+  if (!parsed) return { ...paid, unanswered: true };
   const haystack = deadlineHaystack(mail);
   const wider = readsWider(judgeV3LivePolicyVersion());
   // The address without its domain: "lumibook.example" names a company, not the user.
@@ -626,7 +641,8 @@ function askShort(facts: FactsV1, prompt: string, options: ExtractFactsOptions):
       options,
     );
     options.onShortAnswer?.(answer.raw);
-    return { facts, usage: answer.usage, said: parseShortAnswer(answer.raw) };
+    const said = parseShortAnswer(answer.raw);
+    return { facts, usage: answer.usage, said, ...(!said && { unanswered: true as const }) };
   });
 }
 

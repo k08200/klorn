@@ -30,6 +30,7 @@ import { ScreenBoundary } from "./ScreenBoundary";
 import { ShareRelay } from "./ShareRelay";
 import { Shortcuts } from "./Shortcuts";
 import { ThemeProvider } from "./theme";
+import { UpdateGate } from "./UpdateGate";
 import { WidgetSync } from "./WidgetSync";
 
 // Today, Welcome and the Flip cover are first screens and ship in the main
@@ -183,7 +184,9 @@ export function App({
         <I18nProvider initialOverride={initialLocale}>
           <SessionProvider>
             <RouterProvider>
-              <Root />
+              <UpdateGate>
+                <Root />
+              </UpdateGate>
             </RouterProvider>
           </SessionProvider>
         </I18nProvider>
