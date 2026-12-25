@@ -15,6 +15,7 @@ vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: vi.fn(async () => ({})) }));
 
 import { prisma } from "../db.js";
+import { CLOSED_EVENT, logCustomerReplyClosed } from "../mail/customer-reply-closed-log.js";
 import {
   loadModelReads,
   MODEL_READ_EVENT,
@@ -57,7 +58,14 @@ function heldModel() {
       new Promise((resolve) => {
         waiting.push(() =>
           resolve({
-            choices: [{ message: { content: '{"request": true, "sentence": ""}' } }],
+            choices: [
+              {
+                message: {
+                  content:
+                    '{"sender": "customer", "request": true, "sentence": "What would sensible look like?"}',
+                },
+              },
+            ],
           }),
         );
       }),
@@ -139,6 +147,27 @@ describePg("the model read and a data wipe", () => {
   });
 });
 
+describePg("the reasons requests left Today", () => {
+  const reasons = (userId: string) =>
+    prisma.analyticsEvent.findMany({
+      where: { userId, event: CLOSED_EVENT },
+      select: { meta: true },
+    });
+  it.each([
+    ["a data wipe", purgeAllUserData],
+    ["an account deletion", deleteUserAndAllData],
+  ])("go with %s, and none is written by work begun before it", async (_name, remove) => {
+    const userId = await newUser();
+    await runAsNewWork(async () => {
+      await logCustomerReplyClosed(userId, [{ id: "mail-1" }], () => "by-hand");
+      expect(await reasons(userId)).toEqual([{ meta: { emailId: "mail-1", by: "by-hand" } }]);
+      await remove(userId);
+      await logCustomerReplyClosed(userId, [{ id: "mail-2" }], () => "by-hand");
+    });
+    expect(await reasons(userId)).toEqual([]);
+  });
+});
+
 describePg("old answers", () => {
   it("go for a user who never loads Today again, and only those", async () => {
     const userId = await newUser();
@@ -154,7 +183,11 @@ describePg("old answers", () => {
         { userId, event: "app_open", createdAt: daysAgo(MODEL_READ_KEEP_DAYS + 1) },
       ],
     });
-    expect(await deleteExpiredModelReads(new Date(), 2)).toBeGreaterThanOrEqual(5);
+    const closed = await prisma.analyticsEvent.create({
+      data: { userId, event: CLOSED_EVENT, createdAt: daysAgo(MODEL_READ_KEEP_DAYS + 1) },
+    });
+    expect(await deleteExpiredModelReads(new Date(), 2)).toBeGreaterThanOrEqual(6);
+    expect(await prisma.analyticsEvent.findUnique({ where: { id: closed.id } })).toBeNull();
     expect(await rows(userId)).toBe(1);
     expect(await prisma.analyticsEvent.count({ where: { userId } })).toBe(2);
   });
