@@ -1144,6 +1144,15 @@ export const CODE_ENTER_FLAGS = [CODE_ENTER_FLAG] as const;
 export function codeEnterLive(): boolean {
   return flagMode(CODE_ENTER_FLAG) !== "off";
 }
+// The Mac app needs this second one too. It names itself (`app=mac`), so that
+// each app opens on its own. OFF by default; `cohort` as above.
+export const CODE_ENTER_MAC_FLAG = "CODE_ENTER_MAC";
+export const CODE_ENTER_MAC_FLAGS = [CODE_ENTER_MAC_FLAG] as const;
+/** `app` is the request's own word: none is Windows, whose released app sends none. */
+export function codeEnterOpenTo(userId: string, app: unknown): boolean {
+  if (!featureOpenTo(userId, CODE_ENTER_FLAGS)) return false;
+  return app === undefined || (app === "mac" && featureOpenTo(userId, CODE_ENTER_MAC_FLAGS));
+}
 
 export function appleLoginEnabled(): boolean {
   return ["true", "1", "yes", "on"].includes(

@@ -27,7 +27,7 @@ import {
   mockPendingActions,
 } from "./fixtures";
 import { createMailMockState, mockMailRoute } from "./mail-transport";
-import { handleHub } from "./routes-hub";
+import { accountConnected, handleHub } from "./routes-hub";
 
 export const MOCK_SCENARIOS = [
   "default",
@@ -36,6 +36,7 @@ export const MOCK_SCENARIOS = [
   "offline",
   "loading",
   "noAccounts",
+  "needsReconnect",
   "signedOut",
   "eventLost",
   "rsvpDown",
@@ -197,6 +198,9 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     if (scenario === "loading") return new Promise<Response>(() => {});
     if (scenario === "error") return json(500, { error: "Internal Server Error" });
 
+    const noAccounts = scenario === "noAccounts" && !accountConnected();
+    // Google refused the stored token: the server says "no mail" for this user too.
+    const needsReconnect = scenario === "needsReconnect";
     const empty = scenario === "empty" || scenario === "noAccounts";
 
     // Calendar, Assistant, Files, Accounts, Settings, Push, Plans (routes-hub.ts).
@@ -222,7 +226,8 @@ export function createMockTransport(options: MockOptions = {}): Transport {
         return json(200, {
           user: {
             ...MOCK_USER,
-            hasAnyMailSource: scenario !== "noAccounts",
+            hasAnyMailSource: !noAccounts && !needsReconnect,
+            ...(needsReconnect ? { googleConnected: false, googleNeedsReconnect: true } : {}),
             // TEAMS_ENABLED and SHELL_V3 are open in the mock, closed in featuresOff.
             teams: scenario !== "featuresOff",
             shellV3: scenario !== "featuresOff",
@@ -234,12 +239,12 @@ export function createMockTransport(options: MockOptions = {}): Transport {
       case "/api/inbox/firewall":
         return json(200, mockFirewall(now, empty));
       case "/api/email/lane-counts":
-        if (scenario === "noAccounts" || scenario === "empty") {
+        if (noAccounts || scenario === "empty") {
           const zero = { total: 0, unread: 0, threads: 0 };
           return json(200, {
             counts: { PUSH: zero, MEETING: zero, QUEUE: zero, INFO: zero, SILENT: zero },
-            source: scenario === "noAccounts" ? "demo" : "gmail",
-            ...(scenario === "noAccounts" ? { needsConnection: true } : {}),
+            source: noAccounts ? "demo" : "gmail",
+            ...(noAccounts ? { needsConnection: true } : {}),
           });
         }
         return json(200, MOCK_LANE_COUNTS);

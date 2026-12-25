@@ -107,6 +107,11 @@ export interface NotificationPresentation {
  * the code is gone, or the same sender sent a newer one: offer Copy code alone.
  * The app asks again on every click and types only on a fresh answer. Never the
  * code.
+ *
+ * The Mac app adds `?app=mac`, and also needs CODE_ENTER_MAC. No name is the
+ * Windows app; an unknown name gets the 404. An app that is about to type the
+ * code reads it with `?for=enter` (and its name) on the POST above, which then
+ * answers 404 while Enter is closed to it. Copying sends neither and always works.
  */
 export interface CodeEnterResponse {
   /**
