@@ -33,6 +33,7 @@ import { logLlmFailure } from "../llm/report-llm-failure.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import { clientAddressBucket } from "../security/client-address.js";
 import { redactCredentials } from "../security/credential-redaction.js";
+import { countPlaygroundTry, playgroundOutcome } from "./playground-daily-count.js";
 import {
   createDemoClientLedger,
   DEMO_CLIENT_LEDGER_MAX_ENTRIES,
@@ -332,6 +333,13 @@ export function playgroundRoutes(app: FastifyInstance) {
     {
       schema: { body: classifyBodySchema },
       config: { rateLimit: { max: 8, timeWindow: "1 minute" } },
+      // Numbers per day only (playground-daily-count.ts).
+      preSerialization: async (request, reply, payload) => {
+        const outcome = playgroundOutcome(reply.statusCode, payload);
+        const ownKey = Boolean((request.body as ClassifyBody | undefined)?.apiKey);
+        if (outcome) countPlaygroundTry(ownKey ? "ownKey" : "free", outcome);
+        return payload;
+      },
     },
     async (request, reply) => {
       const body = request.body as ClassifyBody;
