@@ -981,9 +981,15 @@ async function setClosed(
   if (!customerReplyClosedLogOpenTo(userId)) return prisma.emailMessage.updateMany(change);
   const changed = await prisma.emailMessage.updateManyAndReturn({
     ...change,
+    // Taking back what was never closed (or already taken back) reopens nothing.
+    ...(closedAt
+      ? {}
+      : { where: { AND: [where, { gmailCustomerReplyVerifiedAt: { not: null } }] } }),
     select: { id: true },
   });
   await logCustomerReplyClosed(userId, changed, by);
+  // The caller is told the same as with the log closed.
+  if (!closedAt && !changed.length) return prisma.emailMessage.updateMany(change);
   return { count: changed.length };
 }
 

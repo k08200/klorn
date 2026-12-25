@@ -113,3 +113,18 @@ it("leaves the last tenth of the global ceiling alone", async () => {
   mocks.globalMicroCents = 4_600 * 10_000;
   expect(await moneyForRead(USER, {})).toBe(false);
 });
+
+it("says once a day that a dear escalation model holds the reads back", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const notices = () => warn.mock.calls.filter(([line]) => String(line).includes("ESCALATION"));
+  mocks.cap = 11;
+  expect(await moneyForRead(USER, {})).toBe(true);
+  expect(notices()).toHaveLength(0);
+  vi.stubEnv("JUDGE_ESCALATION_MODEL", "claude-opus-5-6");
+  expect(await moneyForRead(USER, {})).toBe(false);
+  expect(await moneyForRead(USER, {})).toBe(false);
+  expect(notices()).toHaveLength(1);
+  expect(JSON.stringify(notices())).not.toContain(USER);
+  vi.unstubAllEnvs();
+  warn.mockRestore();
+});

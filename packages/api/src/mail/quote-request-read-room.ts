@@ -20,6 +20,17 @@ import { modelReadModel } from "./quote-request-model-read.js";
 /** Share of the global daily ceiling the reads leave alone. It has no slice for sorting. */
 const GLOBAL_SHARE_KEPT = 0.1;
 
+let escalationNoticeDay = "";
+/** Once a day per process: with a dear escalation model the reads stop, and nothing else says so. */
+function noteEscalationHoldsReads(): void {
+  const today = new Date().toISOString().slice(0, 10);
+  if (escalationNoticeDay === today) return;
+  escalationNoticeDay = today;
+  console.warn(
+    "[quote-request-read] held back: JUDGE_ESCALATION_MODEL's price is kept free for mail sorting",
+  );
+}
+
 /** True when a read leaves the money for the rest of the day's sorting untouched. */
 export async function moneyForRead(
   userId: string,
@@ -34,10 +45,11 @@ export async function moneyForRead(
   if (all.capCents > 0 && all.remainingCents < all.capCents * GLOBAL_SHARE_KEPT) return false;
   // A judge call may be the escalation model's (judge/poc-judge.ts), which costs more.
   const escalation = process.env.JUDGE_ESCALATION_MODEL?.trim();
-  const judgeCents = Math.max(
-    estimatePrebillCents(JUDGE_MODEL),
-    escalation ? estimatePrebillCents(escalation) : 0,
-  );
-  const sorting = judgeCallsLeft(userId) * judgeCents;
-  return mine.remainingCents >= sorting + estimatePrebillCents(modelReadModel());
+  const judgeCents = estimatePrebillCents(JUDGE_MODEL);
+  const calls = judgeCallsLeft(userId);
+  const leaves = (cents: number) =>
+    mine.remainingCents >= calls * cents + estimatePrebillCents(modelReadModel());
+  if (leaves(Math.max(judgeCents, escalation ? estimatePrebillCents(escalation) : 0))) return true;
+  if (leaves(judgeCents)) noteEscalationHoldsReads();
+  return false;
 }

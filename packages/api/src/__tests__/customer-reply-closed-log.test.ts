@@ -133,6 +133,7 @@ const row = (by: string) => [
 ];
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now });
   vi.clearAllMocks();
   mocks.provider = "GOOGLE";
   mocks.sentMail = [];
@@ -141,7 +142,10 @@ beforeEach(() => {
   vi.stubEnv("QUOTE_EVIDENCE_V2_ENABLED", "true");
   vi.stubEnv("QUOTE_PRICE_EVIDENCE_ENABLED", "true");
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+});
 
 describe("why a customer left the list", () => {
   it.each([
@@ -190,18 +194,50 @@ describe("why a customer left the list", () => {
 
   it("records a request closed by hand, and one taken back", async () => {
     mail(QUOTE);
-    expect(await setCustomerReplyDone("user", "mail", true, now)).toBe(true);
+    expect(await setCustomerReplyDone("user", "mail", true)).toBe(true);
     expect(logged()).toEqual(row("by-hand"));
     mocks.createMany.mockClear();
     mocks.rows = [{ ...mocks.rows[0], gmailCustomerReplyVerifiedAt: now }];
-    expect(await setCustomerReplyDone("user", "mail", false, now)).toBe(true);
+    expect(await setCustomerReplyDone("user", "mail", false)).toBe(true);
     expect(logged()).toEqual(row("reopened"));
   });
 
   it("closes the request even when the reason cannot be written", async () => {
     mocks.createMany.mockRejectedValueOnce(new Error("db down"));
     mail(QUOTE);
-    expect(await setCustomerReplyDone("user", "mail", true, now)).toBe(true);
+    expect(await setCustomerReplyDone("user", "mail", true)).toBe(true);
+  });
+
+  it("records a request taken back in an IMAP mailbox only when it was closed", async () => {
+    mocks.provider = "NAVER";
+    mail(QUOTE);
+    expect(await setCustomerReplyDone("user", "mail", false)).toBe(true);
+    expect(logged()).toEqual(row("reopened"));
+    expect(mocks.updateManyAndReturn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            { id: "mail", userId: "user", linkedInboxAccountId: { in: ["imap-box"] } },
+            { gmailCustomerReplyVerifiedAt: { not: null } },
+          ],
+        },
+      }),
+    );
+    // Asked again: nothing was closed any more. The answer is the same.
+    mocks.createMany.mockClear();
+    mocks.updateManyAndReturn.mockResolvedValueOnce([]);
+    expect(await setCustomerReplyDone("user", "mail", false)).toBe(true);
+    expect(logged()).toEqual([]);
+  });
+
+  it("opens to the rollout cohort alone", async () => {
+    vi.stubEnv("CUSTOMER_REPLY_CLOSED_LOG_ENABLED", "cohort");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "founder");
+    mail(QUOTE);
+    expect(await setCustomerReplyDone("user", "mail", true)).toBe(true);
+    expect(logged()).toEqual([]);
+    expect(await setCustomerReplyDone("founder", "mail", true)).toBe(true);
+    expect(logged()).toEqual([[expect.objectContaining({ userId: "founder" })]]);
   });
 
   it("flag unset: writes no reason, and the mark with main's own query", async () => {
