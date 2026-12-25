@@ -332,7 +332,7 @@ export const en = {
   "mail.attach.remove": "Remove {name}",
   "mail.attach.type": "This type of file can't be sent.",
   "mail.attach.tooManyFiles": "You can attach up to {max} files.",
-  "mail.attach.tooLarge": "Attachments can total up to 25 MB.",
+  "mail.attach.tooLarge": "Attachments can total up to 20 MB.",
   "mail.attach.readFailed": "Couldn't read that file. Please pick it again.",
   "mail.attach.fromDrive": "Klorn Drive",
   "mail.attach.driveTitle": "Attach from Klorn Drive",
@@ -341,7 +341,7 @@ export const en = {
   "mail.attach.driveFailed": "Couldn't load your files. Please try again.",
   "mail.attach.driveType": "Can't be sent",
   "mail.attach.driveCount": "File limit reached",
-  "mail.attach.driveSize": "Over 25 MB in total",
+  "mail.attach.driveSize": "Over 20 MB in total",
   "mail.attach.shareOff": "Shared files can't be attached yet, so only the text came over.",
   "mail.attach.changed":
     "What would be sent changed after you confirmed it, so nothing was sent. Please review it again.",

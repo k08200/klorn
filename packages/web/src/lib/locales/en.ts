@@ -940,6 +940,7 @@ const en: Record<string, string> = {
   "settings.rules.deleteConfirm.message": "Remove the pin for {pin}?",
   "settings.rules.deleted": "Rule removed.",
   "settings.rules.deleteFailed": "Could not remove the rule.",
+  "settings.rules.blockedPin": "Blocked below",
   "settings.integration.google.desc":
     "Reads Gmail and Calendar signals and connects them to meeting prep.",
   "settings.integration.notion.desc": "Prepares page search, document drafts, and database access.",
@@ -1749,12 +1750,13 @@ const en: Record<string, string> = {
   "emailDetail.quickIntent.askAuditionTimes.label": "Ask audition times",
   "emailDetail.quickIntent.askAuditionTimes.intent":
     "Say the profile was reviewed and ask for possible audition times, contact availability, and any portfolio links.",
-  "emailDetail.replyDraft.title": "Reply draft",
-  "emailDetail.replyDraft.subtitle": "Klorn drafts it. You approve before anything is sent.",
+  "emailDetail.replyDraft.title": "Reply",
+  "emailDetail.replyDraft.subtitle":
+    "Write it yourself, or let Klorn draft it. Nothing goes out until you press Send.",
   "emailDetail.replyDraft.drafting": "Drafting...",
   "emailDetail.replyDraft.regenerate": "Regenerate",
   "emailDetail.replyDraft.draftButton": "Draft reply",
-  "emailDetail.replyDraft.intentLabel": "What the reply should say",
+  "emailDetail.replyDraft.intentLabel": "What Klorn's draft should say",
   "emailDetail.replyDraft.intentPlaceholder": "Example: thank them and say you'll reply by Friday",
   "emailDetail.replyDraft.toLabel": "To",
   "emailDetail.replyDraft.subjectLabel": "Subject",
@@ -1771,6 +1773,13 @@ const en: Record<string, string> = {
   "emailDetail.replyDraft.sending": "Sending...",
   "emailDetail.replyDraft.sendButton": "Send this reply",
   "emailDetail.replyDraft.bodyLabel": "Reply text",
+  "emailDetail.replyDraft.bodyPlaceholder": "Write your reply",
+  "emailDetail.replyDraft.cannotSend":
+    "Klorn can't send from this mailbox yet. Reply from your mail app.",
+  "emailDetail.replyDraft.replace.title": "Replace what you wrote?",
+  "emailDetail.replyDraft.replace.message": "Klorn's text will take the place of your own.",
+  "emailDetail.replyDraft.replace.confirm": "Replace",
+  "emailDetail.replyDraft.replace.keep": "Keep mine",
   "emailDetail.analysis.notAnalyzed":
     "Klorn has not analyzed this email yet. Sync, then check again shortly.",
   "emailDetail.analysis.title": "Klorn judgment",
@@ -2415,6 +2424,7 @@ const en: Record<string, string> = {
   "mailV2.reader.replied.one": "You've replied once",
   "mailV2.reader.replied.many": "You've replied {count} times",
   "mailV2.reader.starred": "Starred",
+  "mailV2.reader.inSpam": "In Spam",
   "mailV2.reader.whyLane": "Why this lane:",
   "mailV2.reader.why": "Why: {reason}",
   "mailV2.reader.draftWithKlorn": "Draft with Klorn",
@@ -3194,6 +3204,10 @@ const en: Record<string, string> = {
   "compose.discard.confirm": "Discard",
   "compose.discard.keep": "Keep writing",
   "compose.error.sendFailed": "Send failed ({status}).",
+  "compose.error.filesBusy":
+    "Other mail with attachments is being sent right now. Nothing was sent. Your mail is still here; try again in a minute.",
+  "compose.error.filesSlow":
+    "The files took too long to upload. Nothing was sent. Your mail is still here; try again.",
   "compose.error.network": "Could not reach the server. Check your connection and try again.",
   "notif.toast.approveFailed": "Could not approve this action. Try again shortly.",
   "notif.toast.rejectFailed": "Could not reject this action. Try again shortly.",
@@ -4208,6 +4222,7 @@ const en: Record<string, string> = {
   "senderBlock.unblock.title": "Unblock {target}?",
   "senderBlock.unblock.desc": "New mail from this sender is sorted as usual again.",
   "senderBlock.unblock.restore": "Also bring back the mail this block moved",
+  "senderBlock.unblock.restoreCount": "Also bring back the mail this block moved ({count})",
   "senderBlock.unblock.restore.desc": "Mail moved in the last 30 days goes back to your inbox.",
   "senderBlock.unblocked": "Unblocked {target}.",
   "senderBlock.unblocked.restoring":
@@ -4221,6 +4236,13 @@ const en: Record<string, string> = {
   "senderBlock.sheet.domain.unavailable": "The whole domain",
   "senderBlock.sheet.replacesPin": "Blocking replaces any pin you set for this sender or domain.",
   "senderBlock.sheet.where": "Move their mail to",
+  "senderBlock.sheet.newMail.spam": "New mail goes to Spam on its own from now on.",
+  "senderBlock.sheet.newMail.trash": "New mail goes to Trash on its own from now on.",
+  "senderBlock.sheet.newMail.archive": "New mail is archived on its own from now on.",
+  "senderBlock.sheet.warn.customer":
+    "This looks like a customer. Quote requests and replies from them would be moved too.",
+  "senderBlock.sheet.warn.shared":
+    "Many kinds of mail can come from this address. Sign-in codes, receipts and alerts would be moved too.",
   "senderBlock.sheet.apply": "Also move the mail already here",
   "senderBlock.sheet.existing": "{count} mails in Klorn now",
   "senderBlock.sheet.existing.newest":

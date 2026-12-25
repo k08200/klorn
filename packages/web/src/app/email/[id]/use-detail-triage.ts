@@ -15,6 +15,8 @@ import { FOLDED_QUERY, PHONE_QUERY } from "./_v2/reply-composer";
 
 /** The reply draft box's intent field: the reader's reply entry point. */
 export const REPLY_INTENT_INPUT_ID = "email-reply-intent";
+/** The box the reply is written in. */
+export const REPLY_BODY_ID = "email-reply-body";
 
 /**
  * Fired when the reply box is asked for but is not on the page: on a phone
@@ -38,7 +40,8 @@ export function takeReplyEntryRequest(): boolean {
 export function focusReplyEntry(): void {
   const composerElsewhere =
     window.matchMedia(PHONE_QUERY).matches || window.matchMedia(FOLDED_QUERY).matches;
-  const input = document.getElementById(REPLY_INTENT_INPUT_ID);
+  const input =
+    document.getElementById(REPLY_BODY_ID) ?? document.getElementById(REPLY_INTENT_INPUT_ID);
   if (composerElsewhere && !input?.closest('[role="dialog"]')) {
     pendingReplyEntry = true;
     window.dispatchEvent(new Event(REPLY_ENTRY_EVENT));
