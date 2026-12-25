@@ -1,25 +1,27 @@
 /**
- * Star, Archive and Move to trash: the actions that change the mail in the
+ * Star, Archive, Move to trash, Report spam and Block sender: the actions that change the mail in the
  * user's own mailbox, unlike Done / Later / a lane move (controller.tsx).
  * They live in menus only: there is no archive gesture (founder decision
  * 2026-10-16). Hidden unless the build sets VITE_MAILBOX_ACTIONS=1; archive and
  * trash also need the server's recorded actions (/me `mailCleanup`), so every
- * move has a record and a server-side undo.
+ * move has a record and a server-side undo. Report spam and Block sender have
+ * their own build switch (VITE_SPAM_BLOCK) and server flags.
  */
 import { isApiError } from "../../api/client";
 import type { MailMoveAnswer } from "../../api/wire";
 import type { MessageKey } from "../../i18n";
 import type { ActionItem } from "./sheets";
 
-export type MailboxMove = "archive" | "trash";
+export type MailboxMove = "archive" | "trash" | "spam";
 
 export interface MailboxHandlers {
   star: (starred: boolean) => void;
   move: (move: MailboxMove) => void;
+  block: () => void;
 }
 
 export function mailboxItems(
-  enabled: { star: boolean; move: boolean },
+  enabled: { star: boolean; move: boolean; spam: boolean; block: boolean },
   isStarred: boolean,
   t: (key: MessageKey) => string,
   on: MailboxHandlers,
@@ -48,8 +50,37 @@ export function mailboxItems(
       run: () => on.move("trash"),
     },
   ];
-  return [...(enabled.star ? star : []), ...(enabled.move ? moves : [])];
+  const spam: ActionItem[] = [
+    {
+      key: "spam",
+      icon: "spam",
+      label: t("mail.action.spam"),
+      hint: t("mail.action.spamHint"),
+      run: () => on.move("spam"),
+    },
+  ];
+  const block: ActionItem[] = [
+    { key: "block", icon: "block", label: t("mail.action.block"), run: () => on.block() },
+  ];
+  return [
+    ...(enabled.star ? star : []),
+    ...(enabled.move ? moves : []),
+    ...(enabled.spam ? spam : []),
+    ...(enabled.block ? block : []),
+  ];
 }
+
+const MOVED: Record<MailboxMove, MessageKey> = {
+  archive: "mail.archived",
+  trash: "mail.trashed",
+  spam: "mail.spammed",
+};
+const NOT_MOVED: Record<MailboxMove, MessageKey> = {
+  archive: "mail.error.archive",
+  trash: "mail.error.trash",
+  spam: "mail.error.spam",
+};
+export const movedKey = (move: MailboxMove): MessageKey => MOVED[move];
 
 export type MoveOutcome =
   | { kind: "moved"; batchId: string }
@@ -75,7 +106,7 @@ export function refusalKey(code: string | null, move: MailboxMove): MessageKey {
     case "NOT_CONNECTED":
       return "mail.error.mailboxReconnect";
     default:
-      return move === "archive" ? "mail.error.archive" : "mail.error.trash";
+      return NOT_MOVED[move];
   }
 }
 

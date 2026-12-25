@@ -14,7 +14,7 @@ import { shortcutsHelpRequest } from "../../app/requests";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
 import { signOutDevice } from "../../auth/sign-out";
-import { APP_VERSION } from "../../config";
+import { APP_VERSION, SPAM_BLOCK } from "../../config";
 import { isLocale, LOCALE_NAMES, LOCALES } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import {
@@ -27,12 +27,15 @@ import { openExternal } from "../../platform/external";
 import { type PushPermission, pushPermission } from "../../platform/push";
 import type { SettingsSection } from "../../router/routes";
 import { Icon } from "../../ui/Icon";
+import { SkeletonRows } from "../../ui/StateView";
 import { Switch } from "../../ui/Switch";
+import { BlockedSendersScreen } from "./BlockedSendersScreen";
 import { DeleteAccountScreen } from "./DeleteAccountScreen";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { PlansScreen } from "./PlansScreen";
 import { HELP_URL, PRIVACY_URL, SettingsBack, SettingsRow, TERMS_URL } from "./parts";
 import { planLabel } from "./plans-model";
+import { blockedSendersOpen } from "./sections";
 import "./settings.css";
 
 function SettingsHome() {
@@ -89,6 +92,13 @@ function SettingsHome() {
           }
           to={{ name: "accounts" }}
         />
+        {blockedSendersOpen(SPAM_BLOCK, user) ? (
+          <SettingsRow
+            icon="alert"
+            label={t("blocks.title")}
+            to={{ name: "settings", section: "blocked-senders" }}
+          />
+        ) : null}
       </ul>
 
       <section className="set-group" aria-labelledby="set-app">
@@ -236,6 +246,14 @@ function SettingsHome() {
   );
 }
 
+/** The same condition as the row; its address alone shows Settings. */
+function BlockedSendersSection() {
+  const { t } = useI18n();
+  const me = useMe();
+  if (SPAM_BLOCK && me.isPending) return <SkeletonRows rows={3} label={t("state.loading")} />;
+  return blockedSendersOpen(SPAM_BLOCK, me.data) ? <BlockedSendersScreen /> : <SettingsHome />;
+}
+
 export function SettingsScreen({ section }: { section?: SettingsSection }) {
   return (
     <div className="screen settings-screen">
@@ -243,6 +261,8 @@ export function SettingsScreen({ section }: { section?: SettingsSection }) {
         <NotificationsScreen />
       ) : section === "plans" ? (
         <PlansScreen />
+      ) : section === "blocked-senders" ? (
+        <BlockedSendersSection />
       ) : section === "delete-account" ? (
         <DeleteAccountScreen />
       ) : (
