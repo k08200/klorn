@@ -185,7 +185,6 @@ interface CodeMail {
   sites: { sender: string | null; hosts: string[] } | null;
 }
 const codes = new Map<string, CodeMail>();
-let trialArguments = false;
 /** What wry passes on its own (the runtime takes one set or the other). */
 const DEFAULTS =
   "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required";
@@ -211,27 +210,23 @@ async function start(settings: string | null): Promise<Page> {
     mkdirSync(dirname(FILE), { recursive: true });
     writeFileSync(FILE, settings);
   }
-  // First Windows' own policy, which leaves the build as it is; where the
-  // runtime passes over it, the trial build takes the same arguments itself.
-  for (const own of trialArguments ? [true] : [false, true]) {
-    help("arguments", own ? "" : ARGUMENTS);
-    spawn(EXE, [], {
-      detached: true,
-      stdio: "ignore",
-      env: { ...process.env, ...(own ? { KLORN_TRIAL_ARGS: `${DEFAULTS} ${ARGUMENTS}` } : {}) },
-    }).unref();
-    for (let i = 0; !browser && i < 20; i++) {
-      await new Promise((done) => setTimeout(done, 1000));
-      browser = await chromium.connectOverCDP("http://127.0.0.1:9333").catch(() => null);
-    }
-    if (browser) {
-      if (own !== trialArguments)
-        console.log(`note reached through ${own ? "the trial build" : "Windows policy"}`);
-      trialArguments = own;
-      break;
-    }
-    if (own) console.log(help("processes"));
-    await stop();
+  if (!process.env.GITHUB_ACTIONS) throw new Error("deletes the app's data: CI runners only");
+  // Nothing kept from an earlier start, and no host name resolves from the
+  // first request on: the app must not open the real page even once.
+  rmSync(join(process.env.LOCALAPPDATA ?? "", "ai.klorn.desktop.win"), {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 1000,
+  });
+  spawn(EXE, [], {
+    detached: true,
+    stdio: "ignore",
+    env: { ...process.env, KLORN_TRIAL_ARGS: `${DEFAULTS} ${ARGUMENTS}` },
+  }).unref();
+  for (let i = 0; !browser && i < 30; i++) {
+    await new Promise((done) => setTimeout(done, 1000));
+    browser = await chromium.connectOverCDP("http://127.0.0.1:9333").catch(() => null);
   }
   if (!browser) throw new Error("the app cannot be reached");
   let page: Page | undefined;
