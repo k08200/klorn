@@ -3410,24 +3410,24 @@ const zh: Record<string, string> = {
   "playground.provider.label": "服务商",
   "playground.model.label": "模型",
   "playground.model.klorn": "Klorn 使用",
-  "playground.model.measured": "Klorn 测试 {low}–{high}/{total}（{runs} 次运行）",
   "playground.model.other": "其他模型 ID…",
   "playground.model.otherLabel": "模型 ID",
   "playground.model.otherPlaceholder": "provider/model-name",
   "playground.model.otherInvalid":
     "请使用 provider/model-name 格式的模型 ID，只能包含字母、数字、点和连字符。",
-  "playground.model.klornNote": "Klorn 自己使用的模型，已用 Klorn 的 56 封邮件测试集评分。",
-  "playground.model.listedNote": "按原样列出。只有 Klorn 使用的模型会用 Klorn 测试集评分。",
+  "playground.model.klornNote": "Klorn 自己使用的模型。",
+  "playground.model.listedNote": "按原样列出。Klorn 没有测量过这个模型。",
   "playground.model.priceNote": "每百万 token 的标价（输入 / 输出），记录于 {date}。",
   "playground.key.label": "{provider} API 密钥",
   "playground.key.show": "显示",
   "playground.key.hide": "隐藏",
   "playground.key.remember": "在此设备上记住密钥",
   "playground.key.trust":
-    "密钥只在本次请求中，从此浏览器经 Klorn 服务器发往服务商。Klorn 不会保存密钥。",
+    "密钥只在本次分类中，从此浏览器经 Klorn 服务器发往服务商。Klorn 不会保存密钥。",
   "playground.key.none": "还没有密钥？",
   "playground.key.create": "前往 {provider} 创建",
-  "playground.key.billing": "每次分类都会计入你自己的 {provider} 账户。",
+  "playground.key.billing":
+    "每次分类都会计入你自己的 {provider} 账户。一次分类最多可调用模型 {calls} 次。",
   "playground.demo.note":
     "无需密钥。这次分类用 Klorn 自己的账户运行，模型与 Klorn 判定器所用的相同。",
   "playground.byok.toggle": "使用我自己的 API 密钥",
@@ -3458,6 +3458,9 @@ const zh: Record<string, string> = {
   "playground.sender.after.unsure":
     "结果保持不变。无法确认发件人时，Klorn 会让邮件先等待，而不是打扰你。",
   "playground.sender.change": "更改回答",
+  "playground.otherModel": "这封邮件由 {model} 读取。Klorn 的准确率数据只适用于 {klorn}。",
+  "playground.incomplete":
+    "此结果不完整：模型没有回答后续问题，可能漏掉了截止时间或警报。请重新分类以确认。",
   "playground.metaRule": "无需模型 · {seconds} 秒",
   "playground.reason.utc": "无法读取你的时区，因此时间以 UTC 显示。",
   "playground.reason.quote.subject": "来自主题",
@@ -3540,6 +3543,9 @@ const zh: Record<string, string> = {
   "playground.error.noEmail": "请先填写发件人和主题。",
   "playground.error.rateLimited": "尝试次数过多，请等一分钟后再分类。",
   "playground.error.timeout": "模型耗时超过 {seconds} 秒。请重试，或换一个更快的模型。",
+  "playground.error.modelUnreadable":
+    "{model} 有回答，但不是 Klorn 分类邮件所需的格式，因此没有结果。请重试，或换一个模型。",
+  "playground.error.modelTimeout": "模型没有及时回答。请重试，或换一个更快的模型。",
   "playground.error.network": "无法连接 Klorn。请检查网络后重试。",
   "playground.error.failed": "模型没有运行。通常是密钥有误、模型不可用，或账户没有余额。",
   "playground.error.invalid": "请求未被接受。请检查模型 ID 和邮件各字段。",
@@ -4238,6 +4244,8 @@ const zh: Record<string, string> = {
   "mailV3.search.recent": "最近",
   "mailV3.search.ask": "问 Klorn：{query}",
   "mailV3.search.palette": "在邮件中搜索“{query}”",
+  "mailV3.search.heading.all": "搜索所有通道",
+  "mailV3.search.heading.lane": "搜索 {lane} 通道",
   "mailV3.search.any": "全部",
   "mailV3.search.filters": "搜索筛选",
   "mailV3.search.chip.account": "账户",

@@ -3618,25 +3618,24 @@ const en: Record<string, string> = {
   "playground.provider.label": "Provider",
   "playground.model.label": "Model",
   "playground.model.klorn": "Klorn uses this",
-  "playground.model.measured": "{low}–{high}/{total} on Klorn's test ({runs} runs)",
   "playground.model.other": "Another model id…",
   "playground.model.otherLabel": "Model id",
   "playground.model.otherPlaceholder": "vendor/model-name",
   "playground.model.otherInvalid":
     "Use a model id like vendor/model-name: letters, digits, dots and dashes.",
-  "playground.model.klornNote": "The model Klorn itself uses, scored on Klorn's 56-email test.",
-  "playground.model.listedNote":
-    "Listed as is. Only the model Klorn uses is scored on Klorn's test.",
+  "playground.model.klornNote": "The model Klorn itself uses.",
+  "playground.model.listedNote": "Listed as is. Klorn has not measured this model.",
   "playground.model.priceNote": "List price per 1M tokens, input / output, as recorded on {date}.",
   "playground.key.label": "{provider} API key",
   "playground.key.show": "Show",
   "playground.key.hide": "Hide",
   "playground.key.remember": "Remember this key on this device",
   "playground.key.trust":
-    "Your key goes from this browser through Klorn's server to the provider for this one request. Klorn doesn't store it.",
+    "Your key goes from this browser through Klorn's server to the provider for this one sort. Klorn doesn't store it.",
   "playground.key.none": "No key yet?",
   "playground.key.create": "Create one at {provider}",
-  "playground.key.billing": "Each sort is billed to your own {provider} account.",
+  "playground.key.billing":
+    "Each sort is billed to your own {provider} account. One sort can take up to {calls} model calls.",
   "playground.demo.note":
     "No key needed. This runs on Klorn's own account, on the same model Klorn's judge uses.",
   "playground.byok.toggle": "Use my own API key",
@@ -3669,6 +3668,10 @@ const en: Record<string, string> = {
   "playground.sender.after.unsure":
     "The result stays as it is. When Klorn can't confirm a sender, their email waits instead of interrupting you.",
   "playground.sender.change": "Change my answer",
+  "playground.otherModel":
+    "{model} read this email. Klorn's accuracy figures are for {klorn} only.",
+  "playground.incomplete":
+    "This result is incomplete: the model didn't answer a follow-up question, so a deadline or an alert may have been missed. Sort again to be sure.",
   "playground.metaRule": "No model needed · {seconds} s",
   "playground.reason.utc": "We couldn't read your time zone, so times are in UTC.",
   "playground.reason.quote.subject": "From the subject",
@@ -3763,6 +3766,10 @@ const en: Record<string, string> = {
   "playground.error.rateLimited": "Too many tries — wait a minute, then sort again.",
   "playground.error.timeout":
     "The model took longer than {seconds} seconds. Try again, or pick a faster model.",
+  "playground.error.modelUnreadable":
+    "{model} answered, but not in the form Klorn needs to sort an email, so there is no result. Try again, or pick another model.",
+  "playground.error.modelTimeout":
+    "The model didn't answer in time. Try again, or pick a faster model.",
   "playground.error.network": "Couldn't reach Klorn. Check your connection and try again.",
   "playground.error.failed":
     "The model didn't run. Usually the key is wrong, the model isn't available, or the account has no credit.",
@@ -4509,6 +4516,8 @@ const en: Record<string, string> = {
   "mailV3.search.recent": "Recent",
   "mailV3.search.ask": "Ask Klorn: {query}",
   "mailV3.search.palette": "Search mail for “{query}”",
+  "mailV3.search.heading.all": "Search in all lanes",
+  "mailV3.search.heading.lane": "Search in {lane}",
   "mailV3.search.any": "Any",
   "mailV3.search.filters": "Search filters",
   "mailV3.search.chip.account": "Account",
