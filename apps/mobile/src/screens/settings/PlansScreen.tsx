@@ -3,7 +3,10 @@
  * purchase through RevenueCat (platform/iap.ts). There is never a web
  * checkout or an external purchase link in the app (App Store 3.1.1) — the
  * price, the purchase sheet and the subscription page are the store's own.
- * Without a RevenueCat key (or in a browser) the screen shows the plan only.
+ * Without a RevenueCat key (or in a browser) the screen shows the plan only,
+ * and so it does while the server keeps purchases closed
+ * (`mobilePurchasesOpen`, MOBILE_PURCHASES_ENABLED): RevenueCat is then never
+ * contacted, whatever keys the build carries.
  *
  * Next to "Subscribe" the screen states what App Store 3.1.2 asks the purchase
  * flow to state: the subscription's title, its length and price per period
@@ -96,7 +99,7 @@ export function PlansScreen() {
   const [offer, setOffer] = useState<StoreOffer | null>(null);
   const [manage, setManage] = useState<string | null>(null);
   const [busy, setBusy] = useState<"buy" | "restore" | null>(null);
-  const store = iapAvailable();
+  const store = iapAvailable() && billing.data?.mobilePurchasesOpen === true;
   const platform = storePlatform();
   const userId = me.data?.id;
 
