@@ -1071,6 +1071,15 @@
 "today.customerReplies.due" = "今天到期";
 "today.customerReplies.overdue" = "已逾期";
 "today.customerReplies.older" = "检查较早的客户邮件";
+"today.customerReplies.done.question" = "已在其他应用中回复？";
+"today.customerReplies.done.questionThread" = "已经处理了？";
+"today.customerReplies.done.mark" = "标记为完成";
+"today.customerReplies.done.mark.a11y" = "标记为完成：%@";
+"today.customerReplies.done.error" = "无法保存，请重试。";
+"today.customerReplies.done.closed" = "%@：已标记为完成。";
+"today.customerReplies.done.undo" = "撤销";
+"today.customerReplies.done.dismiss" = "关闭";
+"today.customerReplies.undated" = "没有截止时间的报价请求";
 "today.card.a11y" = "来自 %2$@ 的%1$@，%3$@";
 "nav.accounts.all" = "全部账户";
 "nav.accounts.showOnly.a11y" = "只看 %@";

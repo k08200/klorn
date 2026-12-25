@@ -94,6 +94,10 @@ export interface ExtractFactsOptions {
   noWait?: boolean;
   /** Draw on the judge's reserved budget: only when the facts call IS the judge (live path). */
   reserved?: boolean;
+  /** Default "background". "foreground" only when a person is waiting for this answer. */
+  priority?: "foreground" | "background";
+  /** Per-request limits, passed to createCompletion. */
+  request?: CompletionOptions["request"];
   /** Checked before a retry: true once nobody waits for the answer (live path past its deadline). */
   abandoned?: () => boolean;
 }
@@ -185,8 +189,9 @@ async function callModel(prompt: FactsPrompt, options: ExtractFactsOptions): Pro
   const response = await complete(requestParams(prompt, options.model ?? factsModel()), {
     // Background, never the judge reserve: it stops at (cap - reserve) so
     // new-mail v2 judging keeps its slice. Background even without a userId,
-    // so it always goes through the pacer.
-    priority: "background",
+    // so it goes through the pacer unless the caller says a person is waiting.
+    priority: options.priority ?? "background",
+    ...(options.request ? { request: options.request } : {}),
     ...(options.userId ? { userId: options.userId } : {}),
     // Passed through, never claimed here: only the live path (live-facts.ts)
     // may ask for the judge's reserve.
