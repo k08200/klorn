@@ -105,12 +105,13 @@ func enterCodeSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
               .allSatisfy { enterFieldIsPlain(role: $0, subrole: nil, subroleKnown: true) }
           && !otherKinds.contains { enterFieldIsPlain(role: $0.0, subrole: $0.1, subroleKnown: $0.2) })
     let box = CGRect(x: 10, y: 50, width: 40, height: 40)
-    let row = (0..<6).map { box.offsetBy(dx: CGFloat($0) * 48, dy: 0) }
+    let row: [CGRect] = (0..<6).map { box.offsetBy(dx: CGFloat($0) * 48, dy: 0) }
+    let below: [CGRect] = (0..<6).map { box.offsetBy(dx: 0, dy: CGFloat($0) * 48) }
+    let wider: [CGRect] = [box] + row.dropFirst().map { $0.insetBy(dx: -30, dy: 0) }
+    let otherFields: [[CGRect]] = [Array(row.prefix(5)), below, wider]
     check("a field beside enough others of its size is a box for one digit",
           enterFieldIsBox(box, among: row, digits: 6)
-          && !enterFieldIsBox(box, among: Array(row.prefix(5)), digits: 6)
-          && !enterFieldIsBox(box, among: (0..<6).map { box.offsetBy(dx: 0, dy: CGFloat($0) * 48) }, digits: 6)
-          && !enterFieldIsBox(box, among: [box] + row.dropFirst().map { $0.insetBy(dx: -30, dy: 0) }, digits: 6))
+          && !otherFields.contains { enterFieldIsBox(box, among: $0, digits: 6) })
     check("a keyboard that may keep or change a digit is not typed through",
           enterKeyboardFits(isLayout: true, isASCII: false, language: "ru")
           && enterKeyboardFits(isLayout: false, isASCII: true, language: "ja")
