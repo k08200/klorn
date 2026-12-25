@@ -26,6 +26,8 @@ type Lane = (typeof MOVE_LANES)[number];
 export interface MailMenuHandlers {
   open: () => void;
   reply: () => void;
+  /** Only where `avail.forward` can be true (the reader). */
+  forward?: () => void;
   done: () => void;
   /** One reminder choice (the keys of `reminders`). */
   later: (key: string) => void;
@@ -136,6 +138,8 @@ function runner(
       return handlers.open;
     case "reply":
       return handlers.reply;
+    case "forward":
+      return handlers.forward ?? (() => {});
     case "done":
       return handlers.done;
     case "copyLink":

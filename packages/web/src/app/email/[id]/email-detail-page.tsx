@@ -1,6 +1,6 @@
 "use client";
 
-import type { EmailUnsubscribeResponse } from "@klorn/contract";
+import type { EmailUnsubscribeResponse, ReplyAllWire } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,7 +8,9 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import AuthGuard from "../../../components/auth-guard";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { useConfirm } from "../../../components/confirm-dialog";
+import { fileRefusalKey, mailFilesProblem } from "../../../components/mail/compose-limits";
 import { holdSend } from "../../../components/mail/held-send-store";
+import { AttachFilesButton, MailFileList } from "../../../components/mail/mail-files";
 import { isHeldSend, mailV3On, replyFromSuggestion } from "../../../components/mail/mail-v3-model";
 import MailHtmlBody from "../../../components/mail-html-body";
 import { ProFeatureNotice, ProTeaser } from "../../../components/pro-feature-notice";
@@ -24,7 +26,7 @@ import { askContextForMails } from "../../../lib/actions/ask-about";
 import { useAskAbout } from "../../../lib/actions/use-ask-about";
 import { API_BASE, apiFetch, authHeaders } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
-import { isEntitlementRefusal } from "../../../lib/entitlement";
+import { apiErrorField, isEntitlementRefusal } from "../../../lib/entitlement";
 import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
@@ -58,11 +60,20 @@ import { QUICK_LATER } from "../_v2/row-action-sheet";
 import { undoBatches } from "../_v2/use-mail-cleanup";
 import { readUndoAccount, UNDO_ACCOUNT_PARAM, undoRequest, writeUndoAccount } from "../mail-undo";
 import { useLaneMove } from "../use-lane-move";
+import { ForwardSheet } from "./_v2/forward-sheet";
 import { ReaderActionRefused, runReaderMailAction } from "./_v2/reader-cleanup";
 import { readerLeaveHref } from "./_v2/reader-model";
 import { ReaderV2 } from "./_v2/reader-v2";
+import { ReplyAllFields } from "./_v2/reply-all-fields";
+import {
+  extraRecipients,
+  type ReplyRecipients,
+  recipientsProblem,
+  TO_SENDER,
+} from "./_v2/reply-all-model";
 import { composerEntryOnTop, type ReplyLayout } from "./_v2/reply-composer";
 import { useDoneFeedback } from "./_v2/use-done-feedback";
+import { useForward } from "./_v2/use-forward";
 import { useReaderContext } from "./_v2/use-reader-context";
 import { useReaderTriage } from "./_v2/use-reader-triage";
 import {
@@ -74,7 +85,7 @@ import {
 } from "./analysis-controls";
 import { formatBytes, ProfileFact, senderName } from "./atoms";
 import { AttachmentAnalysis } from "./attachment-analysis";
-import { replyDraftSendRequest } from "./reply-draft-send";
+import { COMPOSE_PATH, replyDraftSendRequest, replyWithFilesForm } from "./reply-draft-send";
 import { fillReply, keepReply, keptReply, typedText } from "./reply-text";
 import { EmailActionToolbar, EmailReminderQuickActions, UndoActionBanner } from "./toolbar";
 // Domain types and the reminder option list live in ./types.ts so
@@ -579,11 +590,18 @@ function EmailDetailView() {
     setProGate(null);
     try {
       // Names the mail it answers, so the API records the reply (reply-draft-send.ts).
-      const request = replyDraftSendRequest(email.id, draft);
-      const result = await apiFetch<unknown>(request.path, {
-        method: "POST",
-        body: JSON.stringify(request.body),
-      });
+      const request = replyDraftSendRequest(
+        email.id,
+        draft,
+        extraRecipients(email.replyAll, draft.recipients),
+      );
+      const files = draft.files ?? [];
+      const result = await apiFetch<unknown>(
+        files.length > 0 ? COMPOSE_PATH : request.path,
+        files.length > 0
+          ? { method: "POST", body: replyWithFilesForm(request, files) }
+          : { method: "POST", body: JSON.stringify(request.body) },
+      );
       // Sent, even if they have left this mail meanwhile: not offered for sending again.
       keepReply(id, null);
       // MAIL_V3 undo send: the API held it (202); Undo puts the draft back.
@@ -607,8 +625,10 @@ function EmailDetailView() {
         setProGate("reply");
         return;
       }
-      captureClientError(err, { scope: "email.reply-draft.send", id });
-      setError(serverErrorMessage(err, t("emailDetail.error.sendReply")));
+      // Waiting for a turn is no fault: no Sentry event.
+      const refusal = fileRefusalKey(apiErrorField(err, "code"));
+      if (!refusal) captureClientError(err, { scope: "email.reply-draft.send", id });
+      setError(refusal ? t(refusal) : serverErrorMessage(err, t("emailDetail.error.sendReply")));
     } finally {
       setSendingDraft(false);
     }
@@ -1012,11 +1032,19 @@ function EmailDetailView() {
     undoLastAction: undoNotice ? () => void undoLastAction() : null,
   });
 
+  // Forward: only for a mail the server says it can forward (canForward).
+  const forward = useForward(email);
   const openInReader = (emailId: string) => leave(readerLeaveHref(emailId));
+  // Reply all: only for a mail the server names other people for (replyAll).
+  const replyAll = email?.replyAll ?? null;
   const emptyReply = email ? { ...replyFromSuggestion(email, ""), candidateProfile: null } : null;
   // There is always a reply to write in, unless this inbox cannot send at all.
   const canReply = email?.canReply !== false;
   const reply = draft ?? (canReply ? emptyReply : null);
+  const changeReply = (patch: Partial<ReplyDraft>) => {
+    if (emptyReply) setDraft((open) => ({ ...(open ?? emptyReply), ...patch }));
+  };
+  const setReplyRecipients = (recipients: ReplyRecipients) => changeReply({ recipients });
   useReaderTriage({
     active: keyboardTriage && mailV2,
     email: email ? { id: email.id, subject: email.subject || null } : null,
@@ -1031,6 +1059,7 @@ function EmailDetailView() {
     open: openInReader,
     back: () => leave("/email"),
     archive: () => void doneFromV2Reader(),
+    forward: reader.account?.needsReconnect ? null : forward.open,
     laneMove,
     undoLastAction: undoNotice ? () => void undoLastAction() : null,
     extra: mailV3
@@ -1100,6 +1129,17 @@ function EmailDetailView() {
           undo={{ notice: undoNotice, onUndo: undoLastAction, onDismiss: dismissUndoNotice }}
           onOpen={openInReader}
           onReply={focusReplyEntry}
+          onReplyAll={
+            replyAll
+              ? () => {
+                  setReplyRecipients({ ...(draft?.recipients ?? TO_SENDER), everyone: true });
+                  // After the menu has closed: it gives focus back to its button, which
+                  // would stop the scroll to the reply box.
+                  window.setTimeout(focusReplyEntry, 0);
+                }
+              : null
+          }
+          onForward={forward.open}
           onDraft={() => {
             focusReplyEntry();
             void generateReplyDraft();
@@ -1159,6 +1199,13 @@ function EmailDetailView() {
                       <ReplyDraftBox
                         layout={layout}
                         presets="collapsed"
+                        replyAll={replyAll}
+                        onRecipientsChange={setReplyRecipients}
+                        onFilesChange={
+                          email.canAttachToReply === true
+                            ? (files) => changeReply({ files, filesDropped: undefined })
+                            : undefined
+                        }
                         draft={reply}
                         canSend={canReply}
                         intent={draftIntent}
@@ -1228,6 +1275,15 @@ function EmailDetailView() {
           }
         />
         {unsubscribeSheet}
+        {email && forward.open && (
+          <ForwardSheet
+            key={email.id}
+            email={email}
+            from={reader.account?.email ?? null}
+            open={forward.isOpen}
+            onClose={forward.close}
+          />
+        )}
         {cleanup.senderBlock && (
           <BlockSenderSheet
             emailId={blockEmailId}
@@ -1884,7 +1940,15 @@ function ReplyDraftBox({
   canSend,
   presets = "inline",
   layout = "inline",
+  replyAll = null,
+  onRecipientsChange,
+  onFilesChange,
 }: {
+  /** Absent = no files on a reply here. */
+  onFilesChange?: (files: File[]) => void;
+  /** The other people on the mail; null = the sender is the only choice. */
+  replyAll?: ReplyAllWire | null;
+  onRecipientsChange?: (recipients: ReplyRecipients) => void;
   /**
    * "sheet": inside the phone reply sheet / folded dock (v2 reader, PR4). No
    * card chrome (the sheet titles it), the draft's text box grows to show all
@@ -1934,8 +1998,16 @@ function ReplyDraftBox({
         : [...selectedAttachmentIds, attachmentId],
     );
   };
-  // There is something to save in Gmail once there is text.
-  const gmailDraftOffered = Boolean(draft?.body.trim());
+  const recipients = draft?.recipients ?? TO_SENDER;
+  const recipientsBlocked =
+    draft !== null && recipientsProblem(draft.to, extraRecipients(replyAll, recipients)) !== null;
+  const files = draft?.files ?? [];
+  const filesProblem = mailFilesProblem(files);
+  const filesBlocked = filesProblem.tooMany || filesProblem.overSize;
+  // There is something to save in Gmail once there is text. A Gmail draft holds the
+  // text and the sender alone: with more than that it would lose some.
+  const gmailDraftOffered =
+    Boolean(draft?.body.trim()) && !recipients.everyone && files.length === 0;
   const selectedCount = selectedAttachmentIds.length;
   const draftAttachmentCount = selectedCount + (includeBriefAttachment ? 1 : 0);
   const workModeOptions = buildWorkModeOptions(t);
@@ -2079,6 +2151,15 @@ function ReplyDraftBox({
               : t(draftLabelKey)}
         </Button>
       </div>
+      {replyAll && onRecipientsChange && (
+        <ReplyAllFields
+          offer={replyAll}
+          to={draft?.to ?? ""}
+          recipients={recipients}
+          onChange={onRecipientsChange}
+          disabled={sending}
+        />
+      )}
       {draft && (
         <div className="space-y-2">
           <div className="grid gap-2 text-role-caption sm:grid-cols-2">
@@ -2114,6 +2195,17 @@ function ReplyDraftBox({
             rows={7}
             className={`w-full rounded-control${inSheet ? " resize-none overflow-hidden" : ""} border border-line bg-surface-panel/80 px-3 py-2 text-role-body leading-6 text-ink placeholder-ink-3 outline-none transition duration-150 ease-out focus:border-accent/50 focus:bg-surface-panel focus:ring-2 focus:ring-accent/15${touchField}`}
           />
+          {onFilesChange && (
+            <div className="flex flex-col items-start gap-2 *:max-w-full [&>ul]:w-full">
+              <AttachFilesButton files={files} onChange={onFilesChange} disabled={sending} />
+              <MailFileList files={files} onChange={onFilesChange} disabled={sending} />
+              {draft.filesDropped && (
+                <p role="status" className="m-0 text-role-caption text-ink-2">
+                  {t("emailDetail.replyDraft.filesDropped")}
+                </p>
+              )}
+            </div>
+          )}
           {draftWishes}
           {/* These ticks are for the Gmail draft alone: folded away with its button, so
               nothing ticked stands next to Send as if it would go along. */}
@@ -2212,7 +2304,15 @@ function ReplyDraftBox({
               <button
                 type="button"
                 onClick={onSend}
-                disabled={sending || !canSend || !draft.to || !draft.subject || !draft.body.trim()}
+                disabled={
+                  sending ||
+                  !canSend ||
+                  recipientsBlocked ||
+                  filesBlocked ||
+                  !draft.to ||
+                  !draft.subject ||
+                  !draft.body.trim()
+                }
                 className={`glow-primary ease-strong inline-flex ${actionHeight} items-center rounded-control bg-accent-solid px-3.5 text-role-caption font-medium text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 focus-ring`}
               >
                 {sending

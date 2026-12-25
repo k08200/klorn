@@ -1757,6 +1757,8 @@ const ko: Record<string, string> = {
   "emailDetail.replyDraft.saving": "저장 중...",
   "emailDetail.replyDraft.saveGmailDraftWithAttachments": "Gmail 임시보관함 저장 + 첨부 {count}개",
   "emailDetail.replyDraft.gmailDraftFold": "Gmail 임시보관함에 저장하기",
+  "emailDetail.replyDraft.filesDropped":
+    "다른 답장에 파일을 넣으면서 여기 넣었던 파일은 빠졌어요. 보내려면 다시 첨부하세요.",
   "emailDetail.replyDraft.gmailDraftOnly":
     "여기서 고른 파일은 Gmail 임시보관함에 저장할 때만 들어가요. ‘이 답장 보내기’를 누르면 글만 가요.",
   "emailDetail.replyDraft.saveGmailDraft": "Gmail 임시보관함 저장",
@@ -2023,6 +2025,7 @@ const ko: Record<string, string> = {
   "keys.search": "메일 검색",
   "keys.done": "완료(보관)",
   "keys.reply": "답장",
+  "keys.forward": "전달",
   "keys.compose": "새 메일 작성",
   "keys.undo": "실행 취소",
   "keys.lane.PUSH": "PUSH로 이동",
@@ -3177,6 +3180,49 @@ const ko: Record<string, string> = {
   "newEvent.creating": "만드는 중...",
   "newEvent.create": "일정 만들기",
   "newEvent.error.create": "일정을 만들지 못했습니다",
+  "replyAll.action": "전체 답장",
+  "replyAll.choice": "이 답장을 받을 사람",
+  "replyAll.sender": "보낸 사람에게만",
+  "replyAll.all": "전체 답장 (+{count})",
+  "replyAll.people": "이 답장을 받는 사람",
+  "replyAll.to": "받는 사람: {address}",
+  "replyAll.list": "메일링 리스트예요. 여기 있는 모든 사람이 이 답장을 받아요.",
+  "replyAll.own": "내 주소는 뺐어요.",
+  "replyAll.noReply": "답장을 받을 수 없는 주소라서 뺐어요: {addresses}",
+  "replyAll.incomplete":
+    "이 메일의 주소 중 읽지 못한 것이 있어요. 보내기 전에 받는 사람을 확인해 주세요.",
+  "replyAll.cc": "참조 추가 (선택)",
+  "replyAll.bcc": "숨은 참조 (선택)",
+  "replyAll.reach": "모두 {count}명에게 보내요",
+  "replyAll.tooMany": "답장은 최대 {count}명에게 보낼 수 있어요. 몇 명을 빼 주세요.",
+  "forward.cc": "참조 (선택)",
+  "forward.note": "덧붙일 말 (선택)",
+  "forward.from": "{account} 계정에서 보냅니다",
+  "forward.files": "첨부 파일",
+  "forward.filesPicked": "{total}개 중 {count}개를 함께 보냅니다",
+  "forward.text": "덧붙인 말 아래에 이 내용이 나갑니다",
+  "forward.plain": "글자만 보냅니다. 메일 안의 그림과 꾸밈은 빠집니다.",
+  "forward.cut": "Klorn에는 이 메일의 앞부분만 있습니다. 여기 보이는 글만 나갑니다.",
+  "forward.loadFailed": "전달할 내용을 불러오지 못했습니다.",
+  "forward.badAddress": "주소를 확인해 주세요: {address}",
+  "forward.reconnect": "메일을 전달하려면 이 계정을 다시 연결하세요.",
+  "forward.discard": "입력한 주소와 덧붙인 말이 삭제됩니다.",
+  "forward.sent": "메일을 전달했습니다",
+  "forward.error.changed":
+    "열어 둔 사이에 메일 내용이 바뀌었습니다. 내용을 다시 확인한 뒤 보내 주세요. 아무것도 보내지 않았습니다.",
+  "forward.error.file":
+    "첨부 파일을 메일함에서 읽지 못했습니다. 아무것도 보내지 않았습니다. 다시 시도하거나 그 파일을 빼 주세요.",
+  "forward.error.fileNamed":
+    "메일함에서 {file} 파일을 읽지 못했습니다. 아무것도 보내지 않았습니다. 다시 시도하거나 그 파일을 빼 주세요.",
+  "forward.error.tooLarge":
+    "첨부 파일을 합치면 {limit}를 넘습니다. 아무것도 보내지 않았습니다. 파일을 몇 개 빼 주세요.",
+  "forward.error.unsupported":
+    "이 메일함에서는 아직 Klorn으로 전달할 수 없습니다. 아무것도 보내지 않았습니다.",
+  "forward.error.busy":
+    "용량이 큰 다른 메일을 전달하는 중입니다. 아무것도 보내지 않았습니다. 1분 뒤에 다시 시도해 주세요.",
+  "forward.error.unclear":
+    "응답을 받지 못해 메일이 나갔을 수도 있습니다. 아무것도 바꾸지 말고 보내기를 다시 누르세요. 두 번 보내지지 않습니다.",
+  "forward.error.failed": "메일을 전달하지 못했습니다. 쓴 내용은 그대로 있습니다.",
   "compose.title": "새 메일",
   "compose.recipient": "받는 사람",
   "compose.to": "받는 사람",

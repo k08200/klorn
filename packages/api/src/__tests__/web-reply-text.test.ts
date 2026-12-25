@@ -38,6 +38,14 @@ describe("whose text is in the reply", () => {
       subject: "Re: Contract",
     });
   });
+
+  it("leaves the people and the files as chosen", () => {
+    const recipients = { everyone: true, leftOut: [], cc: "", bcc: "" };
+    const files = [new File(["a"], "a.txt")];
+    const filled = fillReply({ ...reply(""), recipients, files }, reply("Draft"));
+    expect(filled.recipients).toBe(recipients);
+    expect(filled.files).toBe(files);
+  });
 });
 
 describe("unsent replies while other mail is read", () => {
@@ -50,5 +58,16 @@ describe("unsent replies while other mail is read", () => {
     for (let i = 2; i <= KEPT_REPLIES + 1; i++) keepReply(`m-${i}`, reply(String(i)));
     expect(keptReply("m-0")).toBeNull();
     expect(keptReply("m-2")?.body).toBe("2");
+  });
+
+  it("holds the files of one reply only; the other keeps its text and says so", () => {
+    const files = [new File(["a"], "a.txt")];
+    keepReply("f-1", { ...reply("first"), files });
+    keepReply("f-2", reply("no files"));
+    expect(keptReply("f-1")?.files).toBe(files);
+    keepReply("f-2", { ...reply("second"), files: [new File(["b"], "b.txt")] });
+    expect(keptReply("f-1")).toMatchObject({ body: "first", files: undefined, filesDropped: true });
+    expect(keptReply("f-2")?.files).toHaveLength(1);
+    expect(keptReply("f-2")?.filesDropped).toBeUndefined();
   });
 });

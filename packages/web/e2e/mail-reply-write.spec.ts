@@ -60,11 +60,12 @@ const DRAFT = { to: "dana@example.com", subject: "Re: Contract renewal", body: "
 
 interface Options {
   first?: Record<string, unknown>;
+  second?: Record<string, unknown>;
   user?: Record<string, unknown>;
   path?: string;
 }
 
-async function openMail(page: Page, { first = {}, user = {}, path }: Options = {}) {
+async function openMail(page: Page, { first = {}, second = {}, user = {}, path }: Options = {}) {
   let release = () => {};
   const held: { draft: Promise<void> | null } = { draft: null };
   await page.addInitScript(() => {
@@ -92,7 +93,7 @@ async function openMail(page: Page, { first = {}, user = {}, path }: Options = {
       "/api/chat/conversations": { conversations: [] },
       "/api/chat/pending-actions": { actions: [] },
       "/api/email/e-1": { ...FIRST, ...first },
-      "/api/email/e-2": SECOND,
+      "/api/email/e-2": { ...SECOND, ...second },
       "/api/email/e-1/reader-context": context(null, "e-2"),
       "/api/email/e-2/reader-context": context("e-1", null),
       "/api/email/e-1/reply-draft": DRAFT,
@@ -268,6 +269,41 @@ test.describe("on a desktop", () => {
       .click();
     await expect(page.getByRole("heading", { level: 1, name: "Contract renewal" })).toBeVisible();
     await expect(body(page)).toHaveValue("Half a reply");
+  });
+
+  test("files stay with one unsent reply; the other keeps its text and says so", async ({
+    page,
+  }) => {
+    const files = { canAttachToReply: true };
+    await openMail(page, { first: files, second: files });
+    const pick = (name: string) =>
+      page
+        .locator('input[type="file"]')
+        .setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from("x") });
+    const gone = page.getByText(/files you added here were removed/);
+    const go = async (subject: string) => {
+      await page
+        .getByRole("link", { name: new RegExp(subject) })
+        .first()
+        .click();
+      await expect(page.getByRole("heading", { level: 1, name: subject })).toBeVisible();
+    };
+    await body(page).fill("Terms attached");
+    await pick("terms.txt");
+    await go("Delivery date");
+    await go("Contract renewal");
+    await expect(page.getByText("terms.txt")).toBeVisible();
+    await go("Delivery date");
+    await body(page).fill("Dates attached");
+    await pick("dates.txt");
+    await go("Contract renewal");
+    await expect(body(page)).toHaveValue("Terms attached");
+    await expect(page.getByText("terms.txt")).toHaveCount(0);
+    await expect(gone).toBeVisible();
+    await shot(page, "files-dropped");
+    await pick("terms.txt");
+    await expect(gone).toHaveCount(0);
+    await expect(page.getByText("terms.txt")).toBeVisible();
   });
 
   test("a mailbox that cannot send says so and has no box", async ({ page }) => {

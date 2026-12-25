@@ -138,6 +138,7 @@ describe("W5 — the action registry", () => {
     expect(MAIL_ACTIONS.map((def) => def.id)).toEqual([
       "open",
       "reply",
+      "forward",
       "done",
       "later",
       "moveLane",
@@ -162,6 +163,9 @@ describe("W5 — the action registry", () => {
       kind: "disabled",
       reasonKey: "keys.reason.busy",
     });
+    // Forward shows only where the server offers it for the mail.
+    expect(actionState("forward", one, OPEN).kind).toBe("hidden");
+    expect(actionState("forward", one, { ...OPEN, forward: true }).kind).toBe("enabled");
     // Reading and asking never change the mail: demo data may still do them.
     expect(actionState("open", one, { ...OPEN, readOnly: true }).kind).toBe("enabled");
     expect(actionState("askAbout", one, { ...OPEN, readOnly: true }).kind).toBe("enabled");

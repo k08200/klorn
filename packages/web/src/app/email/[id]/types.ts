@@ -8,9 +8,10 @@
  */
 
 // Shapes shared with the list surface live in @klorn/contract — single source.
-import type { CandidateIntakeStatus, EmailPriority } from "@klorn/contract";
+import type { CandidateIntakeStatus, EmailPriority, ReplyAllWire } from "@klorn/contract";
 import type { TrustScoreData } from "../../../components/trust-badge";
 import type { BatchHandoff } from "../_v2/mail-cleanup-model";
+import type { ReplyRecipients } from "./_v2/reply-all-model";
 
 export type { CandidateIntakeStatus, EmailPriority };
 
@@ -72,6 +73,12 @@ export interface ReplyDraft {
   subject: string;
   body: string;
   candidateProfile: AttachmentCandidateProfile | null;
+  /** Who else gets it (Reply all); absent = the sender alone. */
+  recipients?: ReplyRecipients;
+  /** Files that go along (REPLY_FILES_ENABLED). */
+  files?: File[];
+  /** Its files were let go while another reply took some; said until new ones are picked. */
+  filesDropped?: boolean;
   /** The text Klorn put in; a body that differs from it is the person's own. */
   filledBody?: string;
 }
@@ -90,6 +97,12 @@ export interface EmailDetail {
   threadId?: string | null;
   /** The account the mail lives in; null = primary. Absent on demo mail. */
   linkedInboxAccountId?: string | null;
+  /** Forward is on for this user and this inbox; anything but true hides it. */
+  canForward?: boolean;
+  /** Files can go on a reply to this mail; anything but true hides the button. */
+  canAttachToReply?: boolean;
+  /** Who a reply to everyone reaches; absent or null hides Reply all. */
+  replyAll?: ReplyAllWire | null;
   /** Klorn can send from the inbox this mail is in; false = no box to write in. */
   canReply?: boolean;
   from: string;

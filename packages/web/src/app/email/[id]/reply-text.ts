@@ -36,13 +36,19 @@ export const KEPT_REPLIES = 20;
 /**
  * Unsent replies by mail, for as long as the app stays open: opening another
  * mail and coming back finds the text again. In memory only — mail text is not
- * written to the browser's storage.
+ * written to the browser's storage. Files are big, so only one reply holds them:
+ * the last one that has any. The others keep their text and say the files are gone.
  */
 const kept = new Map<string, ReplyDraft>();
 
 export function keepReply(emailId: string, draft: ReplyDraft | null): void {
   kept.delete(emailId);
   if (!draft) return;
+  if (draft.files?.length) {
+    for (const [id, other] of kept) {
+      if (other.files?.length) kept.set(id, { ...other, files: undefined, filesDropped: true });
+    }
+  }
   kept.set(emailId, draft);
   const oldest = kept.keys().next().value;
   if (kept.size > KEPT_REPLIES && oldest !== undefined) kept.delete(oldest);
