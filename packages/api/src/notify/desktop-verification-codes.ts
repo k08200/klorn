@@ -7,6 +7,7 @@
 import type { CodeEnterResponse } from "@klorn/contract";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
+import { parseSingleAddress } from "../mail/single-address.js";
 import {
   parseVerificationCode,
   VERIFICATION_CODE_TTL_MS,
@@ -72,8 +73,44 @@ export interface ReadCode {
 }
 
 /**
+ * Whether the same sender sent a newer live code to the same mailbox: sites
+ * void the older one. Both mails must have passed DMARC for the same address, so
+ * a mail that only claims the address never retires a real code.
+ */
+async function hasNewerCode(
+  userId: string,
+  mail: {
+    from: string;
+    dmarcPass: boolean | null;
+    receivedAt: Date;
+    linkedInboxAccountId: string | null;
+  },
+  now: Date,
+): Promise<boolean> {
+  const address = mail.dmarcPass === true ? parseSingleAddress(mail.from)?.toLowerCase() : null;
+  if (!address) return false;
+  const newer = await prisma.emailMessage.findMany({
+    where: {
+      ...liveMail(userId, now),
+      receivedAt: { gt: mail.receivedAt, lte: now },
+      linkedInboxAccountId: mail.linkedInboxAccountId,
+      dmarcPass: true,
+      from: { contains: escapeLikePattern(address), mode: "insensitive" },
+    },
+    select: { ...SELECT, from: true },
+    orderBy: { receivedAt: "desc" },
+    take: MAX_SCAN,
+  });
+  return newer.some(
+    (other) =>
+      parseSingleAddress(other.from)?.toLowerCase() === address &&
+      verificationCodeExpiry(other, now) !== null,
+  );
+}
+
+/**
  * Where the code of this mail may be typed (CODE_ENTER), never the code. Null
- * when it has no live code, as for a foreign mail.
+ * when it has no live code, as for a foreign mail, or a newer one replaced it.
  */
 export async function readCodeEnterSites(
   userId: string,
@@ -82,9 +119,10 @@ export async function readCodeEnterSites(
 ): Promise<CodeEnterResponse | null> {
   const mail = await prisma.emailMessage.findFirst({
     where: { ...liveMail(userId, now), id },
-    select: { ...SELECT, from: true, dmarcPass: true },
+    select: { ...SELECT, from: true, dmarcPass: true, linkedInboxAccountId: true },
   });
   if (!mail || verificationCodeExpiry(mail, now) === null) return null;
+  if (await hasNewerCode(userId, mail, now)) return null;
   return codeEnterSites(mail);
 }
 

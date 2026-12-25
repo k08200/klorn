@@ -21,6 +21,8 @@ export const qk = {
   briefing: ["assistant", "briefing"] as const,
   // Under "mail": every triage action and sync that refreshes Mail refreshes the badge too.
   needsYou: (lang: string) => ["mail", "today", "needs-you", lang] as const,
+  // Under "mail" for the same reason: an answer sent from the reader refreshes it.
+  customerReplies: ["mail", "today", "customer-replies"] as const,
 };
 
 export function useMe(enabled = true) {

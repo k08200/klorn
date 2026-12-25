@@ -2,24 +2,26 @@
 //! the cursor was in, without the clipboard.
 //!
 //! The web app offers it only when the server does (CODE_ENTER: `show_banner`'s
-//! `enter`, the exact hosts the code may be typed into). On the click:
+//! `enter`). On the click:
 //!
-//! 1. the app that was in front gets the focus back (typing.rs);
-//! 2. its page is compared with those hosts, here and nowhere else: the
-//!    address never leaves the computer. An equal host: go on. Another site:
-//!    nothing is typed or copied, and the notice names both. Unknown (a native
-//!    app, another host of the sender, or a sender that proves no site): a second click agrees to exactly
-//!    this window and page;
+//! 1. the page asks the server again, so closing CODE_ENTER, a newer code or no
+//!    connection also stops the toasts already shown. The answer (`enter_code`)
+//!    names the exact hosts the code may be typed into;
+//! 2. the app that was in front gets the focus back (typing.rs), and its page is
+//!    compared with those hosts, here and nowhere else: the address never
+//!    leaves the computer. An equal host: go on. Another site, or a browser page
+//!    whose address cannot be read: nothing is typed, and the notice says why.
+//!    A native app, another host of the sender, or a sender that proves no
+//!    site: a second click agrees to exactly this window and page;
 //! 3. only then the page fetches the code and hands it to `enter_code`, which
 //!    takes it once per click and types it.
 //!
-//! When Windows refuses the focus, there is no field, or the typing stops, the
-//! code is copied as Copy code does (clipboard.rs) and the notice says to paste
-//! it. Never on another site.
+//! The code is copied by itself only when the typing stopped on a page that had
+//! passed. Everywhere else the notice only offers the Copy code button.
 //!
 //! The web page cannot type whenever it likes: `enter_code` works only right
-//! after a click on a toast this running Klorn posted. No notice holds the
-//! code, and none of this is logged.
+//! after a click on a toast. No notice holds the code or a window's title (a web
+//! page chooses its own), and none of this is logged.
 
 use std::collections::VecDeque;
 use std::sync::{Mutex, MutexGuard};
@@ -41,7 +43,8 @@ const OFFERS_KEPT: usize = 8;
 const HOSTS_MAX: usize = 12;
 const LABEL_MAX: usize = 60;
 
-/// Where the code would go: one window and the page in it, if it has one.
+/// Where the code would go: one window and the page in it, None for an app of
+/// its own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Place {
     pub window: isize,
@@ -100,7 +103,7 @@ fn clean_sites(raw: Sites) -> Sites {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Verdict {
-    /// Exactly one of the sender's hosts, over https.
+    /// Exactly one of the reviewed hosts, over https.
     Same,
     /// A page of someone else.
     Other,
@@ -129,11 +132,11 @@ fn verdict(sites: &Sites, page: Option<&Page>) -> Verdict {
     }
 }
 
-/// A toast with an Enter button that this running Klorn posted.
+/// A toast with an Enter button that this running Klorn posted. Only its receipt
+/// is kept: what the server allows is asked again on the click.
 #[derive(Debug, Clone)]
 struct Offer {
     receipt: String,
-    sites: Sites,
     /// What the user was asked about; the next click agrees to it.
     asked: Option<Place>,
     until: Instant,
@@ -144,20 +147,25 @@ struct Offer {
 enum Why {
     Paste,
     ClearFirst,
-    Administrator,
 }
 
+/// What the page is to answer next for a click.
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Plan {
-    Type(Place),
-    Copy(Why),
+enum Step {
+    /// The hosts. `window`: the one in front at the click.
+    Sites {
+        window: Option<isize>,
+        asked: Option<Place>,
+    },
+    /// The code, for this place that has passed.
+    Code(Place),
 }
 
 #[derive(Debug)]
 struct Armed {
     receipt: String,
     open: Option<String>,
-    plan: Plan,
+    step: Step,
     until: Instant,
 }
 
@@ -203,12 +211,18 @@ impl EnterState {
         self.inner().armed = Some(armed);
     }
 
-    fn take_armed(&self, receipt: &str, now: Instant) -> Option<Armed> {
+    /// The click waiting for this answer, taken: a code only once its place has
+    /// passed.
+    fn take_armed(&self, receipt: &str, has_code: bool, now: Instant) -> Option<Armed> {
         let mut inner = self.inner();
         let fits = inner
             .armed
             .as_ref()
-            .is_some_and(|a| a.receipt == receipt && now < a.until);
+            .is_some_and(|a| {
+                a.receipt == receipt
+                    && now < a.until
+                    && has_code == matches!(a.step, Step::Code(_))
+            });
         if fits {
             inner.armed.take()
         } else {
@@ -219,20 +233,16 @@ impl EnterState {
 
 /// A toast about to be posted offers Enter. Remembers which app
 /// is in front from now on (typing.rs).
-pub fn offer<R: Runtime>(app: &AppHandle<R>, receipt: &str, sites: Sites) {
-    put_offer(
-        app,
-        Offer {
-            receipt: receipt.to_string(),
-            sites: clean_sites(sites),
-            asked: None,
-            until: Instant::now() + OFFER_FOR,
-        },
-    );
+pub fn offer<R: Runtime>(app: &AppHandle<R>, receipt: &str) {
+    put_offer(app, receipt, None);
 }
 
-fn put_offer<R: Runtime>(app: &AppHandle<R>, offer: Offer) {
-    app.state::<EnterState>().offer(offer);
+fn put_offer<R: Runtime>(app: &AppHandle<R>, receipt: &str, asked: Option<Place>) {
+    app.state::<EnterState>().offer(Offer {
+        receipt: receipt.to_string(),
+        asked,
+        until: Instant::now() + OFFER_FOR,
+    });
     #[cfg(windows)]
     {
         let app = app.clone();
@@ -240,55 +250,68 @@ fn put_offer<R: Runtime>(app: &AppHandle<R>, offer: Offer) {
     }
 }
 
-/// What a look at the screen after a click leads to.
-#[derive(Debug, PartialEq, Eq)]
+/// What a look at the screen leads to.
+#[derive(Debug, Clone, PartialEq, Eq)]
 enum Next {
-    Go(Plan),
+    Type(Place),
     Ask(Place),
+    /// Another site, by its host.
     Refuse(String),
+    Unreadable,
+    NoField,
+    Administrator,
+    /// The server does not offer Enter for this mail (any more), or no answer.
+    Closed,
 }
 
 /// Pure: what to do about the field that has the focus now.
-fn next_for(offer: &Offer, here: Place) -> Next {
-    match verdict(&offer.sites, here.page.as_ref()) {
-        Verdict::Same => Next::Go(Plan::Type(here)),
+fn next_for(sites: &Sites, asked: Option<&Place>, here: Place) -> Next {
+    match verdict(sites, here.page.as_ref()) {
+        Verdict::Same => Next::Type(here),
         Verdict::Other => Next::Refuse(here.page.map(|p| p.host).unwrap_or_default()),
-        Verdict::Ask if offer.asked.as_ref() == Some(&here) => Next::Go(Plan::Type(here)),
+        Verdict::Ask if asked == Some(&here) => Next::Type(here),
         Verdict::Ask => Next::Ask(here),
     }
 }
 
+/// The place of a field; None for a page that cannot be read.
 #[cfg(windows)]
-fn look(offer: &Offer, window: Option<isize>) -> Next {
+fn place_of(window: isize, seen: &crate::typing::Seen) -> Option<Place> {
+    use crate::typing::Seen;
+    let page = match seen {
+        Seen::Address(address) => Some(page_of(address)?),
+        Seen::Unreadable => return None,
+        Seen::App => None,
+    };
+    Some(Place { window, page })
+}
+
+#[cfg(windows)]
+fn look(sites: &Sites, asked: Option<&Place>, window: Option<isize>) -> Next {
     use crate::typing;
-    let paste = Next::Go(Plan::Copy(Why::Paste));
     let Some(window) = window else {
-        return paste;
+        return Next::NoField;
     };
     if typing::out_of_reach(window) {
-        return Next::Go(Plan::Copy(Why::Administrator));
+        return Next::Administrator;
     }
     if !typing::bring_front(window) {
-        return paste;
+        return Next::NoField;
     }
-    let field = typing::Eyes::new().and_then(|eyes| eyes.field(window, Duration::from_secs(2)));
-    match field {
-        Some(field) => next_for(
-            offer,
-            Place {
-                window,
-                page: field.page.as_deref().and_then(page_of),
-            },
-        ),
-        None => paste,
+    match typing::Eyes::new().and_then(|eyes| eyes.field(window, Duration::from_secs(2))) {
+        Some(field) => match place_of(window, &field.page) {
+            Some(here) => next_for(sites, asked, here),
+            None => Next::Unreadable,
+        },
+        None => Next::NoField,
     }
 }
 
 #[cfg(not(windows))]
-fn look(offer: &Offer, window: Option<isize>) -> Next {
+fn look(sites: &Sites, asked: Option<&Place>, window: Option<isize>) -> Next {
     match window {
-        Some(window) => next_for(offer, Place { window, page: None }),
-        None => Next::Go(Plan::Copy(Why::Paste)),
+        Some(window) => next_for(sites, asked, Place { window, page: None }),
+        None => Next::NoField,
     }
 }
 
@@ -297,58 +320,37 @@ pub fn clicked<R: Runtime>(app: &AppHandle<R>, click: &ToastClick) {
     let Some(receipt) = click.receipt.clone() else {
         return;
     };
-    let open = click.open.clone();
     // Asked at once: the watch ends when no offer is left.
     #[cfg(windows)]
     let window = crate::typing::last_window();
     #[cfg(not(windows))]
     let window = None;
-    let Some(offer) = app.state::<EnterState>().take_offer(&receipt, Instant::now()) else {
-        // Klorn was quit in between, or the link came from somewhere else:
-        // no more than Copy code.
-        ask_page(app, receipt, open, Plan::Copy(Why::Paste));
-        return;
+    // No offer: Klorn was quit in between, or the link came from somewhere
+    // else. There is no window to type into then.
+    let step = match app.state::<EnterState>().take_offer(&receipt, Instant::now()) {
+        Some(offer) => Step::Sites {
+            window,
+            asked: offer.asked,
+        },
+        None => Step::Sites {
+            window: None,
+            asked: None,
+        },
     };
-    let app = app.clone();
-    std::thread::spawn(move || match look(&offer, window) {
-        Next::Go(plan) => ask_page(&app, receipt, open, plan),
-        Next::Ask(place) => {
-            let s = strings::current();
-            let title = s.enter_ask_title.replace("{where}", &label(&place, s));
-            let buttons = [(ToastAct::Enter, s.enter), (ToastAct::Copy, s.copy_code)];
-            put_offer(
-                &app,
-                Offer {
-                    asked: Some(place),
-                    ..offer
-                },
-            );
-            notice(&app, &title, s.enter_ask_body, open, Some(&receipt), &buttons);
-        }
-        Next::Refuse(page) => {
-            let s = strings::current();
-            let sender = offer.sites.sender.as_deref().unwrap_or_default();
-            let body = s
-                .enter_other_body
-                .replace("{page}", &page)
-                .replace("{sender}", sender);
-            if let Some(main) = app.get_webview_window("main") {
-                // Counted on the server, with no name in it.
-                let _ = main.eval(bridge::toast_action_script("mismatch", &receipt, None));
-            }
-            let buttons = [(ToastAct::Copy, s.copy_code)];
-            notice(&app, s.enter_not_title, &body, open, Some(&receipt), &buttons);
-        }
-    });
+    ask_page(app, receipt, click.open.clone(), step);
 }
 
-/// Have the main window's page fetch the code; it comes back in `enter_code`.
-fn ask_page<R: Runtime>(app: &AppHandle<R>, receipt: String, open: Option<String>, plan: Plan) {
-    let script = bridge::toast_action_script("enter", &receipt, open.as_deref());
+/// Have the main window's page ask the server; it answers in `enter_code`.
+fn ask_page<R: Runtime>(app: &AppHandle<R>, receipt: String, open: Option<String>, step: Step) {
+    let act = match step {
+        Step::Sites { .. } => "enter",
+        Step::Code(_) => "enter-code",
+    };
+    let script = bridge::toast_action_script(act, &receipt, open.as_deref());
     app.state::<EnterState>().arm(Armed {
         receipt,
         open,
-        plan,
+        step,
         until: Instant::now() + ARMED_FOR,
     });
     if let Some(main) = app.get_webview_window("main") {
@@ -356,28 +358,84 @@ fn ask_page<R: Runtime>(app: &AppHandle<R>, receipt: String, open: Option<String
     }
 }
 
-/// The page hands over the code for the click being answered. The errors are
-/// fixed text: the code is in none of them.
+/// The page's answer for the click being handled: first the hosts (`sites`, None
+/// when the server does not offer Enter), then the code. The errors are fixed
+/// text: the code is in none of them.
 #[tauri::command]
 pub fn enter_code<R: Runtime>(
     app: AppHandle<R>,
     window: Window<R>,
     receipt: String,
-    code: String,
+    sites: Option<Sites>,
+    code: Option<String>,
 ) -> Result<(), String> {
     if window.label() != "main" {
         return Err("only the main window enters a code".into());
     }
-    if !clipboard::is_code(&code) {
+    if code.as_deref().is_some_and(|code| !clipboard::is_code(code)) {
         return Err("not a sign-in code".into());
     }
-    let armed = app
+    let Armed { open, step, .. } = app
         .state::<EnterState>()
-        .take_armed(&receipt, Instant::now())
-        .ok_or("no click on Enter is waiting for a code")?;
-    // Off the main thread: typing takes a second or two.
-    std::thread::spawn(move || finish(&app, armed, &receipt, &code));
+        .take_armed(&receipt, code.is_some(), Instant::now())
+        .ok_or("no click on Enter is waiting for this")?;
+    // Off the main thread: looking and typing take a second or two.
+    std::thread::spawn(move || match (step, code) {
+        (Step::Code(place), Some(code)) => finish(&app, &place, open, &receipt, &code),
+        (Step::Sites { window, asked }, None) => {
+            let sites = sites.map(clean_sites);
+            let next = match &sites {
+                Some(sites) => look(sites, asked.as_ref(), window),
+                None => Next::Closed,
+            };
+            let sender = sites.and_then(|s| s.sender).unwrap_or_default();
+            go_on(&app, next, &sender, open, receipt);
+        }
+        // take_armed lets no other pair through.
+        _ => {}
+    });
     Ok(())
+}
+
+fn go_on<R: Runtime>(
+    app: &AppHandle<R>,
+    next: Next,
+    sender: &str,
+    open: Option<String>,
+    receipt: String,
+) {
+    let s = strings::current();
+    let copy = [(ToastAct::Copy, s.copy_code)];
+    let enter_or_copy = [(ToastAct::Enter, s.enter), (ToastAct::Copy, s.copy_code)];
+    let not = |body: &str, buttons: &[(ToastAct, &'static str)]| {
+        notice(app, s.enter_not_title, body, open.clone(), Some(&receipt), buttons);
+    };
+    match next {
+        Next::Type(place) => ask_page(app, receipt, open, Step::Code(place)),
+        Next::Ask(place) => {
+            let title = s.enter_ask_title.replace("{where}", &label(&place, s));
+            put_offer(app, &receipt, Some(place));
+            notice(app, &title, s.enter_ask_body, open, Some(&receipt), &enter_or_copy);
+        }
+        Next::NoField => {
+            put_offer(app, &receipt, None);
+            not(s.enter_field_body, &enter_or_copy);
+        }
+        Next::Refuse(page) => {
+            if let Some(main) = app.get_webview_window("main") {
+                // Counted on the server, with no name in it.
+                let _ = main.eval(bridge::toast_action_script("mismatch", &receipt, None));
+            }
+            let body = s
+                .enter_other_body
+                .replace("{page}", &page)
+                .replace("{sender}", sender);
+            not(&body, &copy);
+        }
+        Next::Unreadable => not(s.enter_unreadable_body, &copy),
+        Next::Administrator => not(s.enter_admin_body, &copy),
+        Next::Closed => not(s.enter_closed_body, &copy),
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -385,6 +443,8 @@ enum Outcome {
     Entered,
     CheckIt,
     PageChanged,
+    /// The field is gone before anything was typed.
+    NoField,
     Copy(Why),
 }
 
@@ -393,16 +453,16 @@ fn type_into(place: &Place, code: &str) -> Outcome {
     use crate::typing::{self, Typed};
     let paste = Outcome::Copy(Why::Paste);
     let Some(eyes) = typing::Eyes::new() else {
-        return paste;
+        return Outcome::NoField;
     };
     if !typing::bring_front(place.window) {
-        return paste;
+        return Outcome::NoField;
     }
-    let same_page = |address: Option<&str>| address.and_then(page_of) == place.page;
+    let same_page = |seen: &typing::Seen| place_of(place.window, seen).as_ref() == Some(place);
     match eyes.field(place.window, Duration::from_secs(1)) {
-        Some(field) if same_page(field.page.as_deref()) => {}
+        Some(field) if same_page(&field.page) => {}
         Some(_) => return Outcome::PageChanged,
-        None => return paste,
+        None => return Outcome::NoField,
     }
     if !typing::keys_released(Duration::from_secs(1)) {
         return paste;
@@ -418,20 +478,27 @@ fn type_into(place: &Place, code: &str) -> Outcome {
 
 #[cfg(not(windows))]
 fn type_into(_: &Place, _: &str) -> Outcome {
-    Outcome::Copy(Why::Paste)
+    Outcome::NoField
 }
 
-fn finish<R: Runtime>(app: &AppHandle<R>, armed: Armed, receipt: &str, code: &str) {
+fn finish<R: Runtime>(
+    app: &AppHandle<R>,
+    place: &Place,
+    open: Option<String>,
+    receipt: &str,
+    code: &str,
+) {
     let s = strings::current();
-    let Armed { open, plan, .. } = armed;
-    let (outcome, place) = match plan {
-        Plan::Type(place) => (type_into(&place, code), label(&place, s)),
-        Plan::Copy(why) => (Outcome::Copy(why), String::new()),
-    };
+    let outcome = type_into(place, code);
+    if outcome == Outcome::NoField {
+        go_on(app, Next::NoField, "", open, receipt.to_string());
+        return;
+    }
+    let place = label(place, s);
     let (title, body, buttons) = match outcome {
         Outcome::Entered => (s.entered_title, place.as_str(), None),
         Outcome::CheckIt => (s.enter_check_title, s.enter_check_body, None),
-        Outcome::PageChanged => (
+        Outcome::PageChanged | Outcome::NoField => (
             s.enter_not_title,
             s.enter_changed_body,
             Some((ToastAct::Copy, s.copy_code)),
@@ -453,23 +520,23 @@ fn copied_body(why: Why, s: &Strings) -> &'static str {
     match why {
         Why::Paste => s.copied_paste,
         Why::ClearFirst => s.copied_clear,
-        Why::Administrator => s.copied_admin,
     }
 }
 
-/// What the notices call a place: the page's host, else the window's title.
+/// What the notices call a place: the page's host, else the program's name. Never
+/// the window's title: a web page chooses that.
 fn label(place: &Place, s: &Strings) -> String {
     if let Some(page) = &place.page {
         return page.host.clone();
     }
     #[cfg(windows)]
-    let title = banner::clean(&crate::typing::title(place.window), LABEL_MAX);
+    let name = banner::clean(&crate::typing::app_name(place.window), LABEL_MAX);
     #[cfg(not(windows))]
-    let title = banner::clean("", LABEL_MAX);
-    if title.is_empty() {
-        s.this_window.to_string()
+    let name = banner::clean("", LABEL_MAX);
+    if name.is_empty() {
+        s.this_app.to_string()
     } else {
-        title
+        name
     }
 }
 
