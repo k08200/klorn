@@ -584,6 +584,7 @@ test("6 two codes in a row: the newer one is typed, the older one is not", async
   );
   const first = ring("Case Six Older", LISTED);
   await expectToast("Case Six Older");
+  await help("away");
   const second = ring("Case Six Newer", LISTED);
   // What the server does once a newer code of the sender is there.
   codes.set(first.id, { code: null, sites: null });

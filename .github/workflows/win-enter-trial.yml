@@ -49,7 +49,7 @@ jobs:
           $env:KLORN_EXE = (Resolve-Path apps/desktop-win/src-tauri/target/debug/klorn-desktop-win.exe).Path
           $env:KLORN_HELP = (Resolve-Path apps/desktop-win/scripts/picture-help.ps1).Path
           $env:KLORN_SHOTS = "$env:RUNNER_TEMP/pictures"; New-Item -ItemType Directory -Force $env:KLORN_SHOTS | Out-Null
-          pnpm --filter @klorn/web exec playwright test e2e/windows-enter-trial.spec.ts --workers=1 --reporter=list -g "0 the copy|1 the notif|2 an empty"
+          pnpm --filter @klorn/web exec playwright test e2e/windows-enter-trial.spec.ts --workers=1 --reporter=list
       - name: The clock back
         if: always()
         shell: pwsh

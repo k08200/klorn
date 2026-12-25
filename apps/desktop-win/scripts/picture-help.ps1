@@ -88,6 +88,8 @@ function Watch-Start {
   Start-Sleep 4; $names = @(Get-Event -SourceIdentifier started -ErrorAction SilentlyContinue | ForEach-Object { $_.SourceEventArgs.NewEvent.ProcessName } | Select-Object -Unique)
   "; toast still there: $([W]::Toast() -ne [IntPtr]::Zero); started [$($names -join ', ')]; windows $([W]::Titles())"
 }
+# The pointer over the notification's text, as before a press: Windows keeps it up then.
+function Set-Over { $h = [W]::Toast(); if ($h -ne [IntPtr]::Zero) { $o = $ae::FromHandle($h).Current.BoundingRectangle; if ($o.Width -gt 10) { [void][W]::SetCursorPos([int]($o.X + 60), [int]($o.Y + 60)); [W]::mouse_event(1, 1, 0, 0, 0) } } }
 function Get-Toast {
   $h = [W]::Toast(); if ($h -eq [IntPtr]::Zero) { return }
   $found = @($ae::FromHandle($h).FindAll('Descendants', $all))
@@ -137,16 +139,30 @@ switch ($Do) {
   'toast' {
     $end = (Get-Date).AddSeconds([int]$B); $t = $null
     while ((Get-Date) -lt $end) { $t = Get-Toast; if ($t -and (($t.texts -join ' ') -match $A)) { break }; $t = $null; Start-Sleep -Milliseconds 150 }
+    if ($t) { Set-Over }
     if ($t) { @{ texts = @($t.texts | ForEach-Object { $_ -replace '\d{4,}', '######' }); buttons = @($t.buttons | ForEach-Object { $_.Current.Name }) } | ConvertTo-Json -Compress } else { 'none' }
   }
   # A real mouse click on the notification's button A, the notification holding the text B.
   'press' {
-    $t = Get-Toast; if (-not $t -or (($t.texts -join ' ') -notmatch $B)) { throw 'that notification is not on screen' }
-    $b = $t.buttons | Where-Object { $_.Current.Name -eq $A } | Select-Object -First 1; if (-not $b) { throw 'no such button' }
-    Start-Watch; Start-Sleep -Milliseconds 400; $r = $b.Current.BoundingRectangle; [void][W]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 250
+    if ($env:KLORN_WATCH) { Start-Watch }
+    $was = ''; $r = $null
+    foreach ($i in 1..40) {
+      $t = Get-Toast
+      if ($t -and (($t.texts -join ' ') -match $B)) {
+        Set-Over; $x = $t.buttons | Where-Object { $_.Current.Name -eq $A } | Select-Object -First 1
+        if (-not $x) { throw 'no such button' }
+        $n = $x.Current.BoundingRectangle; if ($n.Width -gt 10 -and "$n" -eq $was) { $r = $n; break }; $was = "$n"
+      }
+      Start-Sleep -Milliseconds 100
+    }
+    if (-not $r) { throw 'that notification is not on screen' }
+    [void][W]::SetCursorPos([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2)); Start-Sleep -Milliseconds 250
     [W]::mouse_event(2, 0, 0, 0, 0); Start-Sleep -Milliseconds 60; [W]::mouse_event(4, 0, 0, 0, 0)
-    "pressed at $([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)$(Watch-Start)"
+    $more = ''; if ($env:KLORN_WATCH) { $more = Watch-Start }
+    Start-Sleep -Milliseconds 200; [void][W]::SetCursorPos(8, 8)
+    "pressed at $([int]$r.X),$([int]$r.Y) $([int]$r.Width)x$([int]$r.Height)$more"
   }
+  'away' { [void][W]::SetCursorPos(8, 8); 'away' }
   'front' {
     $h = [IntPtr]::Zero; foreach ($i in 1..60) { $h = [W]::Titled($A); if ($h -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 500 }
     if ($h -eq [IntPtr]::Zero) { throw "no window: $A among $([W]::Titles())" }
