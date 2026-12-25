@@ -22,6 +22,9 @@ export const MOCK_API = import.meta.env.VITE_KLORN_MOCK === "1";
  */
 export const DEVICE_CALENDAR = import.meta.env.VITE_DEVICE_CALENDAR === "1";
 
+/** Assistant → earlier conversations (screens/assistant/ChatHistorySheet.tsx). Off until switched on. */
+export const CHAT_HISTORY = import.meta.env.VITE_CHAT_HISTORY === "1";
+
 /**
  * Star, Archive and Move to trash in Mail's menus (screens/mail/mailbox-actions.ts).
  * They change the user's real mailbox, so they ship off until switched on;
