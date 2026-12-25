@@ -21,6 +21,7 @@
  */
 
 import { duePartsOf } from "../../pim/commitment-due.js";
+import { localMinuteOfDay, offsetStringFor } from "../../time-zone.js";
 import { stripQuotedReply } from "./due-refine.js";
 import { buildEvidenceHaystack, occursInMail } from "./evidence.js";
 import type { FactAsk, FactsV1 } from "./facts-schema.js";
@@ -323,6 +324,32 @@ export function withStatedClock(ask: FactAsk, mail: MailClock, text: MailWords):
 export function withStatedClocks(facts: FactsV1, mail: MailClock | null, text: MailWords): FactsV1 {
   if (!mail) return facts;
   return { ...facts, asks: facts.asks.map((a) => withStatedClock(a, mail, text)) };
+}
+
+/**
+ * Whether stored words state the hour of a stored due, for screens that have
+ * the quote and not the mail. Only the hour is compared: the day has its own
+ * chip. `phrase`: the words are the deadline phrase itself ("오전 10시"), so
+ * a clock in them needs no "by" beside it.
+ */
+export function wordsStateHour(
+  words: string,
+  due: Date,
+  timeZone: string,
+  options: { phrase?: boolean } = {},
+): boolean {
+  if (Number.isNaN(due.getTime())) return false;
+  const offset = offsetStringFor(due, timeZone);
+  if (OTHER_READING_RE.test(words) || namesOtherZone(words, offset)) return false;
+  const read = readQuote(words, new Date(due.getTime() + offsetMs(offset)));
+  const clock = read && oneClock(read.clocks);
+  if (!clock) return false;
+  const minute = localMinuteOfDay(due, timeZone);
+  if (clock.minutes !== (clock.open ? minute % 720 : minute)) return false;
+  return (
+    options.phrase === true ||
+    read.clocks.some((c) => hasDeadlineWord(words, c) || read.days.some((d) => beside(words, d, c)))
+  );
 }
 
 /** How much of a due may be shown as a fact: its hour, only its day, or neither. */

@@ -1,6 +1,6 @@
 /** The hour of a deadline: read from the sender's words, or not claimed. Synthetic mail. */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dueCertainty, mailClock, withStatedClock } from "../judge/v3/due-clock.js";
+import { dueCertainty, mailClock, withStatedClock, wordsStateHour } from "../judge/v3/due-clock.js";
 import { extractFacts, type FactsMailInput } from "../judge/v3/facts-extractor.js";
 import { type FactAsk, type FactsV1, parseFactsV1 } from "../judge/v3/facts-schema.js";
 import { judgePlaygroundFacts } from "../judge/v3/playground-facts.js";
@@ -278,5 +278,32 @@ describe("in the playground", () => {
     const evidence = "has to reach our legal team today";
     const v = await sort(`${start} today.`, factsOf({ evidence }), "v3.6");
     expect(v?.reasons[0].params).toEqual({ askKind: "provide", due: TODAY });
+  });
+});
+
+describe("wordsStateHour: stored words against a stored due", () => {
+  const states = (words: string, local: string, phrase = false) =>
+    wordsStateHour(words, new Date(`${local}:00+09:00`), "Asia/Seoul", { phrase });
+
+  it("only when the words give that very hour for the deadline", () => {
+    expect(states("by 5pm today", "2026-12-10T17:00")).toBe(true);
+    expect(states("请在今天下午五点前回复", "2026-12-10T17:00")).toBe(true);
+    expect(states("오늘 9시까지", "2026-12-10T21:00")).toBe(true);
+    expect(states("by 5pm today", "2026-12-10T23:59")).toBe(false);
+    expect(states("by 5pm PST", "2026-12-10T17:00")).toBe(false);
+    expect(states("the deck for the 3pm meeting", "2026-12-10T15:00")).toBe(false);
+    expect(wordsStateHour("by 5pm", new Date(Number.NaN), "Asia/Seoul")).toBe(false);
+  });
+
+  it("a stored deadline phrase needs no deadline word", () => {
+    expect(states("오전 10시", "2026-12-10T10:00", true)).toBe(true);
+    expect(states("오전 10시", "2026-12-10T10:00")).toBe(false);
+    expect(states("금요일", "2026-12-10T23:59", true)).toBe(false);
+  });
+
+  it("reads the hour in the user's own zone", () => {
+    const due = new Date("2026-12-10T22:00:00Z");
+    expect(wordsStateHour("by 5pm", due, "America/New_York")).toBe(true);
+    expect(wordsStateHour("by 5pm", due, "Asia/Seoul")).toBe(false);
   });
 });

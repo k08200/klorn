@@ -72,6 +72,11 @@ func mailDueSelfChecks(sourceDir: URL) -> [(String, Bool)] {
           line?.evidence == "by Thursday 9am" && line?.source != nil && line?.chip == R.chip(full?.v3, locale: en, zone: utc)
               && R.line(MailDueBlock(due: "2026-12-17T09:00:00Z", dueBucket: "today", dueDays: 0, dueEvidence: "  "),
                         locale: en, zone: utc)?.evidence == nil)
+    let dayOnly = item(#"{"due":"2026-12-17T09:00:00.000Z","dueBucket":"within24h","dueDays":1,"dueTimeKnown":false}"#)
+    let dayLine = R.line(dayOnly?.v3, locale: en, zone: utc)
+    check("reader line: no hour when the mail gives none; an older server's line keeps it",
+          (line?.when.contains("9:00") ?? false) && (dayLine?.when.contains("17") ?? false)
+              && !(dayLine?.when.contains("9:00") ?? true) && !(dayLine?.chip.a11y.contains("9:00") ?? true))
 
     // MARK: Pins
 
