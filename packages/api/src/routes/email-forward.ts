@@ -28,7 +28,7 @@ import {
 } from "../mail/forward.js";
 import { ATTACHMENTS_BUSY } from "../mail/mail-upload.js";
 import { checkExtraRecipients, checkSendRecipient } from "../mail/outbound-message.js";
-import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
+import { receiptUnavailable } from "../mail/send-receipt.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
 
@@ -171,7 +171,10 @@ export function emailForwardRoutes(opts: {
           ? null
           : picked.reduce((sum, file) => sum + (file.size ?? 0), 0);
         const release = await takeAttachmentTurn(bytes, { waitMs: TURN_WAIT_MS });
-        if (!release) return reply.code(503).header("retry-after", "60").send(ATTACHMENTS_BUSY);
+        if (!release) {
+          console.warn("[MAIL] attachments busy");
+          return reply.code(503).header("retry-after", "60").send(ATTACHMENTS_BUSY);
+        }
         try {
           // The picked files' bytes, fetched before any receipt is written: a
           // missing or oversized one refuses with nothing recorded or sent.
@@ -186,7 +189,7 @@ export function emailForwardRoutes(opts: {
           });
           switch (outcome.kind) {
             case "receipt_unavailable":
-              return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
+              return reply.code(503).send(receiptUnavailable("forward"));
             case "outcome_unknown":
               return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
             case "unsupported":
