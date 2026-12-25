@@ -29,6 +29,7 @@ export function nextFriday(now: number, hour: number): string {
 }
 
 export const MOCK_USER: MeUser = {
+  mailCleanup: true,
   id: "user-mock",
   email: "jisu@hanbit.example",
   name: "Jisu Shin",

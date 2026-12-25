@@ -17,8 +17,9 @@
  *    Later fall back to the attention item id from the firewall board.
  *
  *  - Star / Archive / Move to trash (mailbox-actions.ts, off by default): these
- *    DO change the mailbox. Archive and trash wait out the same 5 s window, so
- *    an undo means nothing was ever sent.
+ *    DO change the mailbox. Archive and trash go out at once through the
+ *    server's recorded actions; "moved" shows only after the server confirmed,
+ *    and undo is the server's own (POST /api/email/actions/:batchId/undo).
  *
  * The first three never touch the mailbox: a lane is a classification, Done and Later
  * are Klorn's lists only. The account of each mail is the server's to resolve
@@ -39,6 +40,7 @@ import {
 import { isApiError } from "../../api/client";
 import { qk } from "../../api/queries";
 import { getServices } from "../../app/services";
+import type { MessageKey } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hapticSuccess, hapticWarning } from "../../platform/haptics";
 import { isDarkRoute, mailKeys, patchMailStar, patchMailTier } from "./data";
@@ -46,12 +48,20 @@ import {
   DONE_HIDE_MS,
   hideMail,
   loadHidden,
+  MOVING_HIDE_MS,
   SETTLED_HIDE_MS,
   settleHidden,
   unhideMail,
 } from "./hidden-store";
 import { recordLaneMoves } from "./lane-history";
-import { type MailboxMove, mailboxErrorKey } from "./mailbox-actions";
+import {
+  type MailboxMove,
+  moveErrorKey,
+  moveOutcome,
+  refusalKey,
+  StarSync,
+  starErrorKey,
+} from "./mailbox-actions";
 import { attentionByEmail, senderLabel } from "./model";
 import { UndoQueue, type UndoSnapshot } from "./undo-queue";
 
@@ -72,8 +82,8 @@ interface MailActions {
   done(targets: readonly MailTarget[]): void;
   moveLane(targets: readonly MailTarget[], tier: LiveTier, pin: boolean): Promise<boolean>;
   snooze(target: MailTarget, until: Date): void;
-  /** Archive or trash the mail in its own mailbox, once the undo window closes. */
-  moveInMailbox(target: MailTarget, move: MailboxMove): void;
+  /** Archive or trash the mail in its own mailbox, at once; undo asks the server back. */
+  moveInMailbox(target: MailTarget, move: MailboxMove): Promise<void>;
   star(emailId: string, starred: boolean): Promise<void>;
   undo(): void;
   dismissSnackbar(): void;
@@ -338,51 +348,74 @@ export function MailProvider({ children }: { children: ReactNode }) {
   );
 
   const moveInMailbox = useCallback(
-    (target: MailTarget, move: MailboxMove) => {
-      hideMail([target.id], Date.now() + DONE_HIDE_MS);
-      hapticSuccess();
+    async (target: MailTarget, move: MailboxMove) => {
+      const { ep } = getServices();
+      const ids = [target.id];
+      hideMail(ids, Date.now() + MOVING_HIDE_MS);
       setError(null);
-      queue.push({
-        id: `${move}:${target.id}`,
-        kind: "deferred",
-        message: t(move === "archive" ? "mail.archived" : "mail.trashed"),
-        commit: async () => {
-          const { ep } = getServices();
-          try {
-            const res = await (move === "archive"
-              ? ep.mail.archive(target.id)
-              : ep.mail.trash(target.id));
-            if (res?.warning) setError(t("mail.error.mailboxLocalOnly"));
-          } catch (err) {
-            // 404: it already left (another device, or the mailbox itself).
-            if (!(isApiError(err) && err.status === 404)) throw err;
-          }
-          confirmed([target.id]);
-        },
-        revert: () => unhideMail([target.id]),
-        onCommitError: (err) => {
-          hapticWarning();
-          setError(t(mailboxErrorKey(err, move)));
-        },
-      });
+      const putBack = (key: MessageKey) => {
+        unhideMail(ids);
+        hapticWarning();
+        setError(t(key));
+        void qc.invalidateQueries({ queryKey: mailKeys.feeds });
+        settled();
+      };
+      try {
+        const outcome = moveOutcome(await ep.mail.move(target.id, move));
+        if (outcome.kind === "refused") return putBack(refusalKey(outcome.code, move));
+        if (outcome.kind === "pending") {
+          setNotice(t("mail.mailboxPending"));
+          return;
+        }
+        // Only now is it out of the mailbox: keep cached pages from showing it.
+        hideMail(ids, Date.now() + SETTLED_HIDE_MS);
+        confirmed([]);
+        hapticSuccess();
+        queue.push({
+          id: `${move}:${target.id}`,
+          kind: "applied",
+          message: t(move === "archive" ? "mail.archived" : "mail.trashed"),
+          revert: async () => {
+            try {
+              const undone = await ep.mail.undoMove(outcome.batchId);
+              // 202: still running. The next list says whether it is back.
+              if (undone.data?.restored === 0) throw new Error("not restored");
+              unhideMail(ids);
+            } catch {
+              hapticWarning();
+              setError(t("mail.error.mailboxUndo"));
+            }
+            void qc.invalidateQueries({ queryKey: mailKeys.feeds });
+            settled();
+          },
+        });
+      } catch (err) {
+        putBack(moveErrorKey(err, move));
+      }
     },
-    [queue, t, confirmed],
+    [qc, queue, t, confirmed, settled],
   );
 
+  const [stars] = useState(
+    () =>
+      new StarSync(
+        (id, starred) => getServices().ep.mail.star(id, starred),
+        (id, starred) => patchMailStar(qc, id, starred),
+      ),
+  );
   const star = useCallback(
     async (emailId: string, starred: boolean) => {
       setError(null);
-      patchMailStar(qc, emailId, starred);
       try {
-        await getServices().ep.mail.star(emailId, starred);
+        await stars.set(emailId, starred);
         hapticSuccess();
       } catch (err) {
-        patchMailStar(qc, emailId, !starred);
         hapticWarning();
-        setError(t(mailboxErrorKey(err, "star")));
+        setError(t(starErrorKey(err)));
+        void qc.invalidateQueries({ queryKey: mailKeys.feeds });
       }
     },
-    [qc, t],
+    [qc, stars, t],
   );
 
   const value = useMemo<MailActions>(

@@ -196,9 +196,12 @@ export const es: Messages = {
   "mail.error.star": "No se pudo cambiar el destacado.",
   "mail.error.mailboxUnsupported":
     "Klorn aún no puede hacer esto con esta cuenta. No ha cambiado nada.",
+  "mail.error.mailboxChanged": "Este correo ya había cambiado. La lista está actualizada.",
+  "mail.error.mailboxUnknown":
+    "No hubo respuesta, así que no sabemos si se movió. La lista muestra lo que hay ahora.",
+  "mail.error.mailboxUndo": "No se pudo recuperar. Mira en la papelera o el archivo de tu buzón.",
+  "mail.mailboxPending": "Tu buzón aún no lo ha confirmado. La lista se actualizará.",
   "mail.error.mailboxReconnect": "Vuelve a conectar esta cuenta primero. No ha cambiado nada.",
-  "mail.error.mailboxLocalOnly":
-    "Quitado solo de Klorn. La cuenta no está conectada, así que el correo sigue en tu buzón.",
   "mail.row.starred": "Destacado",
   "reader.more": "Más",
   "mail.row.actionsTitle": "Acciones del correo",

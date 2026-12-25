@@ -40,6 +40,7 @@ export const MOCK_SCENARIOS = [
   "featuresOff",
   "sendReceipts",
   "mailboxRefused",
+  "mailboxGone",
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 
@@ -125,6 +126,10 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     // Playwright holds a chat answer back to look at the app while it waits.
     if (method === "POST" && /^\/api\/chat\/conversations\/[^/]+\/messages$/.test(pathname)) {
       await (globalThis as { __klornHoldChat?: Promise<void> }).__klornHoldChat;
+    }
+    // Playwright holds an archive / trash back to look at the app while it waits.
+    if (method === "POST" && pathname === "/api/email/actions") {
+      await (globalThis as { __klornHoldMove?: Promise<void> }).__klornHoldMove;
     }
 
     // ── Signed drive links (routes-hub /download): another host, no token ─

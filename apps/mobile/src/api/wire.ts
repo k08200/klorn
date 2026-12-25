@@ -35,6 +35,29 @@ export interface MeUser {
    * /api/today/needs-you answers this user — the app's one number badge.
    */
   shellV3?: boolean;
+  /**
+   * Server flag (MAIL_CLEANUP_ENABLED, cohort-aware): /api/email/actions answers
+   * this user — recorded archive / trash with a server-side undo.
+   */
+  mailCleanup?: boolean;
+}
+
+/** POST /api/email/actions for one mail (mail/mail-actions.ts ExecuteResult). */
+export interface MailMoveAnswer {
+  success: boolean;
+  data?: {
+    batchId: string | null;
+    /** RUNNING: accepted, but the server could not confirm the mailbox yet. */
+    status: "RUNNING" | "DONE" | "PARTIAL" | "FAILED";
+    succeeded: number;
+    failed: Array<{ id: string; code: string }>;
+  };
+}
+
+/** POST /api/email/actions/:batchId/undo — `restored` is absent while it still runs (202). */
+export interface MailUndoAnswer {
+  success: boolean;
+  data?: { restored?: number };
 }
 
 /** POST /api/auth/login (200) and /register (201). */

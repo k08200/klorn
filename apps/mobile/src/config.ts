@@ -27,7 +27,8 @@ export const CHAT_HISTORY = import.meta.env.VITE_CHAT_HISTORY === "1";
 
 /**
  * Star, Archive and Move to trash in Mail's menus (screens/mail/mailbox-actions.ts).
- * They change the user's real mailbox, so they ship off until switched on.
+ * They change the user's real mailbox, so they ship off until switched on;
+ * archive and trash also need MAIL_CLEANUP_ENABLED on the server.
  */
 export const MAILBOX_ACTIONS = import.meta.env.VITE_MAILBOX_ACTIONS === "1";
 
