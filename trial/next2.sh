@@ -1,0 +1,58 @@
+#!/bin/bash
+# Attended roll-forward, runs ON the VM as root in one systemd unit:
+#   next2.sh <new sha> <old sha> <sha256 of the live compose.yml> <sha256 of the new one> [rollback-ok]
+# Files expected in /root/next: compose.yml and the four klorn-journald/rsyslog/logs files of the new commit.
+# "rollback-ok" = the founder agreed beforehand that a failed brief_language migration may be marked rolled back.
+set -u; umask 077
+I=ghcr.io/k08200/klorn-api; N=$1; O=$2; NEW=prod-$N; OLD=prod-$O; HL=$3; HN=$4; RB=${5:-}; D=/opt/klorn; F=/root/next; T=$(date -u +%Y%m%dT%H%M%S)
+M=20261224140000_brief_language
+S=/root/next.status; : > $S; say(){ echo "$(date -u +%T) $*" | tee -a $S; }
+stopnow(){ say "NOTHING DONE: $1"; exit 1; }
+healthy(){ docker exec klorn-api-1 node -e "fetch('http://127.0.0.1:3001/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>r.json()).then(j=>process.exit(j.status==='ok'&&j.commit==='$1'?0:1)).catch(()=>process.exit(1))" 2>/dev/null; }
+# gives up at once when the container restarts or Prisma reports a failed migration
+wait_for(){ local s=$(date +%s); while [ $(( $(date +%s)-s )) -lt $2 ]; do healthy $1 && return 0; [ "$(docker inspect -f '{{.RestartCount}}' klorn-api-1 2>/dev/null)" -gt 0 ] 2>/dev/null && return 1; docker logs klorn-api-1 2>&1 | grep -E "P3009|P3018" >/dev/null && return 1; sleep 3; done; return 1; }
+# state of the migration: none | done | rolled-back | failed <columns there>
+Q="const{PrismaClient}=require('@prisma/client');const p=new PrismaClient();(async()=>{
+const r=await p.\$queryRawUnsafe('select finished_at is not null f, rolled_back_at is not null b from _prisma_migrations where migration_name=\$1 order by started_at desc limit 1','$M');
+const c=await p.\$queryRawUnsafe(\"select count(*)::int n from information_schema.columns where table_schema=current_schema() and column_name='language' and table_name in ('ThreadBrief','ContactDossier')\");
+console.log(!r.length?'none':r[0].f?'done':r[0].b?'rolled-back':'failed '+c[0].n);await p.\$disconnect()})().catch(()=>{console.log('unknown');process.exit(1)})"
+# compose reads api.env the way the API gets it (docker --env-file would keep quotes)
+once(){ (cd $D && docker compose run --rm --no-deps -T -w /app/packages/api --entrypoint "$1" api "${@:2}" 2>/dev/null </dev/null); }
+mig(){ once node -e "$Q" | tail -1; }
+back(){ say "GOING BACK: $1"; docker stop -t 30 klorn-api-1 >/dev/null 2>&1; cp -p /root/env.bak-$T $D/.env; cp -p /root/compose.bak-$T $D/compose.yml
+  local m=$(mig); say "migration: ${m:-unknown}"
+  if [ "$m" = "failed 0" ]; then
+    [ "$RB" = rollback-ok ] || { say "OLD VERSION CANNOT START: the failed migration needs --rolled-back and the founder's OK"; exit 1; }
+    once npx prisma migrate resolve --rolled-back $M >/dev/null; say "after resolve: $(mig)"
+  elif [ "${m%% *}" = failed ]; then say "STOP: part of the migration is there, look by hand"; exit 1; fi
+  cd $D && docker compose up -d >/dev/null 2>&1; wait_for $O 240 && say "OLD VERSION HEALTHY" || say "OLD VERSION NOT HEALTHY"; exit 1; }
+h(){ sha256sum "$1" 2>/dev/null | cut -d' ' -f1; }
+[[ $N =~ ^[0-9a-f]{40}$ && $O =~ ^[0-9a-f]{40}$ && $N != $O ]] || stopnow "bad commit"
+[ -z "$RB" ] || [ "$RB" = rollback-ok ] || stopnow "unknown last word"
+grep -q "^API_IMAGE_TAG=$OLD$" $D/.env || stopnow "running tag is not $OLD"
+grep -q "^AUTO_UPDATE=off$" $D/.env || stopnow "AUTO_UPDATE is not off"
+systemctl is-active -q klorn-update.timer && stopnow "update timer is on"
+[ -e $D/api.soak.env ] && stopnow "test mode file present"
+docker image inspect $I:$OLD >/dev/null 2>&1 || stopnow "old image missing"
+healthy $O || stopnow "the old version is not healthy"
+[ $(df --output=avail -m / | tail -1) -gt 6000 ] || stopnow "less than 6 GB free"
+[ "$(h $D/compose.yml)" = "$HL" ] || stopnow "the live compose.yml is not the expected one"
+[ "$(h $F/compose.yml)" = "$HN" ] || stopnow "the new compose.yml is not the expected one"
+for f in klorn-journald.conf klorn-rsyslog.conf klorn-logs.service klorn-logs.timer; do [ -s $F/$f ] || stopnow "$f is missing"; done
+cp -p $D/.env /root/env.bak-$T && cp -p $D/compose.yml /root/compose.bak-$T || stopnow "no copy of the settings"
+# log rule: harmless for the running version, so before the stop
+install -d -m 0700 /root/klorn-logs; find /root -maxdepth 1 -type f \( -name 'klorn-api-*.log.gz' -o -name 'klorn-api-*.log' \) -exec mv -n {} /root/klorn-logs/ \;
+L=/root/klorn-logs/klorn-api-${O:0:8}-$T.log.gz; docker logs -t klorn-api-1 2>&1 | gzip > $L && gzip -t $L || stopnow "log not saved"
+mkdir -p /etc/systemd/journald.conf.d; install -m 0644 $F/klorn-journald.conf /etc/systemd/journald.conf.d/klorn.conf; install -m 0644 $F/klorn-rsyslog.conf /etc/rsyslog.d/10-klorn.conf; install -m 0644 $F/klorn-logs.service $F/klorn-logs.timer /etc/systemd/system/
+systemctl restart systemd-journald && systemctl try-restart rsyslog && systemctl daemon-reload && systemctl enable --now klorn-logs.timer >/dev/null 2>&1 || stopnow "log settings refused, API untouched"
+say "checks ok, log rule on, log saved $(stat -c %s $L) bytes"
+docker stop -t 30 klorn-api-1 >/dev/null || back "stop failed"
+say "API STOPPED exit=$(docker inspect -f '{{.State.ExitCode}}' klorn-api-1)"; t=$(date +%s)
+timeout 600 docker pull -q $I:$NEW >/dev/null || back "pull failed or passed 10 minutes"
+say "pull took $(( $(date +%s)-t )) s"
+docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $I:$NEW | grep "^GIT_COMMIT_SHA=$N$" >/dev/null || back "wrong commit in the image"
+sed -i "s/^API_IMAGE_TAG=.*/API_IMAGE_TAG=$NEW/" $D/.env; install -m 0644 $F/compose.yml $D/compose.yml
+cd $D && docker compose up -d >/dev/null 2>&1 || back "compose up failed"
+wait_for $N 300 || { docker logs -t klorn-api-1 2>&1 | gzip > /root/klorn-logs/klorn-api-${N:0:8}-failed-$T.log.gz; back "new version exited (failed migration, crash) or not healthy in 5 min"; }
+say "HEALTHY ${N:0:8} restarts=$(docker inspect -f '{{.RestartCount}}' klorn-api-1) log=$(docker inspect -f '{{.HostConfig.LogConfig.Type}}' klorn-api-1) migration=$(docker exec -w /app/packages/api klorn-api-1 node -e "$Q" 2>/dev/null | tail -1)"
+say DONE
