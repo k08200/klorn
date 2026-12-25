@@ -154,7 +154,12 @@ mod live {
             ("chrome", r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
             ("edge", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
         ];
+        let mut others = Vec::new();
         for (name, exe) in browsers {
+            // Stays open: a browser whose last window closes is on its way out
+            // and may drop the next page.
+            let other = open(exe, name, port, "other");
+            others.push(other);
             for page in [
                 "text", "password", "number", "tel", "placeholder", "format", "submit", "iframe",
                 "box-input", "box-key", "box-keycode", "box-slow",
@@ -190,7 +195,6 @@ mod live {
             close(window);
 
             // Another window jumps in at different moments of the typing.
-            let other = open(exe, name, port, "tel");
             for delay in [0, 40, 80, 120, 200, 300] {
                 let window = open(exe, name, port, "text");
                 eyes.field(window, Duration::from_secs(5)).expect("no field");
@@ -206,7 +210,6 @@ mod live {
                 assert!(typed != Typed::All || got == CODE, "{name} {delay} {got}");
                 close(window);
             }
-            close(other);
         }
 
         // The app in front is remembered while a code toast is live, then not.
@@ -216,12 +219,13 @@ mod live {
         let asked = live.clone();
         watch(move || asked.load(Ordering::Acquire));
         assert_eq!(last_window(), Some(window));
-        let next = open(exe, name, port, "tel");
+        let next = others[1];
+        force_front(next);
         assert!(wait(Duration::from_secs(3), || last_window() == Some(next)));
         assert!(bring_front(next));
         live.store(false, Ordering::Release);
         assert!(wait(Duration::from_secs(3), || last_window().is_none()));
-        close(next);
         close(window);
+        others.into_iter().for_each(close);
     }
 }
