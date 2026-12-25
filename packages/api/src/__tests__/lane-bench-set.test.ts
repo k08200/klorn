@@ -177,3 +177,20 @@ describe("the no-LLM pipeline on the benchmark", () => {
     expect(summary.score).toBeGreaterThan(0);
   });
 });
+
+describe("lane-bench-fresh-urgent-1", () => {
+  it("parses, is held-out, synthetic, and has the composition it was ordered with", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { parseLaneBenchSet } = await import("../eval-v3/lane-bench.js");
+    const set = parseLaneBenchSet(
+      JSON.parse(readFileSync("eval/lane-bench-fresh-urgent-1.json", "utf8")),
+    );
+    expect(set.items).toHaveLength(72);
+    expect(set.items.every((i) => i.split === "heldout" && i.id.startsWith("fu-"))).toBe(true);
+    expect(set.items.filter((i) => i.gold === "PUSH")).toHaveLength(30);
+    const phishing = set.items.filter((i) => i.rule === "F1");
+    expect(phishing).toHaveLength(12);
+    expect(phishing.every((i) => i.context.auth === "pass")).toBe(true);
+    for (const i of set.items) expect(/@[^>\s]*\.example>?$/.test(i.from.trim()), i.id).toBe(true);
+  });
+});

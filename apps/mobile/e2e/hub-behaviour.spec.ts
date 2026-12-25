@@ -36,7 +36,7 @@ test("a send asks first, then waits 10 s before it goes out", async ({ page }) =
   await expect(confirm).toContainText("seoyeon@hanbitpartners.example");
   await expect(confirm).toContainText("Re: 계약서 수정본 — 오늘 서명 가능할까요?");
   await expect(confirm).toContainText("오늘 오후 4시 전에 서명해서 회신드릴게요.");
-  await expect(confirm).toContainText("답장하는 메일을 받은 계정");
+  await expect(confirm).toContainText("jisu@hanbit.example");
   expect(await decisions(page)).toEqual([]);
   await confirm.getByRole("button", { name: "보내기", exact: true }).click();
   // The card leaves at once; nothing reaches the server inside the window.

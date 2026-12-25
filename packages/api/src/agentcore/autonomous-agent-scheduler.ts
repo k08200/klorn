@@ -26,6 +26,7 @@ import { newWork } from "../work-context.js";
 import { resolveAgentEligibility } from "./agent-eligibility.js";
 import { isUserIdleForAgent } from "./agent-idle.js";
 import type { AgentMode } from "./agent-mode.js";
+import { expiredResult } from "./approval-outcome.js";
 import { runAgentForUser } from "./autonomous-agent.js";
 
 const CHECK_INTERVAL_MS = AGENT_CHECK_INTERVAL_MS;
@@ -70,7 +71,7 @@ async function expireStalePendingActions() {
       where: { status: "PENDING", createdAt: { lt: cutoff } },
       data: {
         status: "REJECTED",
-        result: `Auto-expired after ${PENDING_ACTION_TTL_MS / (60 * 60 * 1000)}h`,
+        result: expiredResult(PENDING_ACTION_TTL_MS / (60 * 60 * 1000)),
       },
     });
     if (expired.count > 0) {
