@@ -47,6 +47,25 @@ export const de: Messages = {
   "today.approvals.review": "Prüfen",
   "today.approvals.reviewItem": "Prüfen: {title}",
   "today.approvals.empty": "Gerade gibt es nichts freizugeben.",
+  "today.customerReplies.title": "Kunden, die auf Antwort warten",
+  "today.customerReplies.incomplete":
+    "Nicht alle Gmail-Antworten konnten geprüft werden. Bereits beantwortete Anfragen werden eventuell noch angezeigt.",
+  "today.customerReplies.due": "Heute fällig",
+  "today.customerReplies.overdue": "Überfällig",
+  "today.customerReplies.undated": "Angebotsanfrage ohne Frist",
+  "today.customerReplies.noSubject": "(kein Betreff)",
+  "today.customerReplies.older": "Ältere Kundenmails prüfen",
+  "today.customerReplies.quote.awaitingQuote": "Angebot angefragt, noch nicht gesendet",
+  "today.customerReplies.quote.unverified":
+    "Es konnte nicht geprüft werden, ob ein Angebot gesendet wurde",
+  "today.customerReplies.done.question": "Aus einer anderen App geantwortet?",
+  "today.customerReplies.done.questionThread": "Schon erledigt?",
+  "today.customerReplies.done.mark": "Als erledigt markieren",
+  "today.customerReplies.done.markItem": "Als erledigt markieren: {name}",
+  "today.customerReplies.done.error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
+  "today.customerReplies.done.closed": "{name}: als erledigt markiert.",
+  "today.customerReplies.done.undo": "Rückgängig",
+  "today.customerReplies.done.dismiss": "Schließen",
 
   "approval.kind.email": "Antwortentwurf",
   "approval.kind.emailTo": "Antwortentwurf an {name}",
@@ -657,6 +676,25 @@ export const de: Messages = {
     "Eine Absage kann den Termin aus deiner Kalenderliste nehmen. Tippe erneut, um abzusagen.",
   "calendar.rsvp.current": "Du hast mit {answer} geantwortet. Du kannst es jederzeit ändern.",
   "calendar.rsvp.failed": "Deine Antwort konnte nicht gespeichert werden. Versuch es erneut.",
+  "calendar.edit.open": "Bearbeiten",
+  "calendar.edit.title": "Termin bearbeiten",
+  "calendar.edit.startDate": "Startdatum",
+  "calendar.edit.endDate": "Enddatum",
+  "calendar.edit.save": "Speichern",
+  "calendar.edit.fine":
+    "Bei einer Serie ändert sich nur dieser Termin. Gäste bekommen keine E-Mail.",
+  "calendar.edit.saved": "Termin gespeichert",
+  "calendar.edit.paywall": "Termine ändern und löschen gehört zu Pro.",
+  "calendar.edit.unknown":
+    "Es kam keine Antwort, daher ist unklar, ob es geklappt hat. Sieh im Kalender nach, bevor du es noch einmal versuchst.",
+  "calendar.delete.open": "Löschen",
+  "calendar.delete.title": "Diesen Termin löschen?",
+  "calendar.delete.body":
+    "Steht er in deinem Google-Kalender, wird er auch dort gelöscht und lässt sich hier nicht wiederherstellen. Bei einer Serie wird nur dieser Termin gelöscht. Gäste bekommen keine E-Mail.",
+  "calendar.delete.confirm": "Termin löschen",
+  "calendar.delete.busy": "Wird gelöscht…",
+  "calendar.delete.done": "Termin gelöscht",
+  "calendar.delete.error": "Der Termin konnte nicht gelöscht werden. Versuch es noch einmal.",
   "calendar.new.title": "Neuer Termin",
   "calendar.new.quick": "Beschreib ihn",
   "calendar.new.quickPlaceholder": "z. B. Mittagessen mit Minji morgen um 12:30",
@@ -1073,6 +1111,19 @@ export const de: Messages = {
   "accounts.calendar.alsoLinked": "Der Kalender dieses Kontos ist ebenfalls verbunden.",
   "accounts.calendar.manage": "Kalender",
 
+  "firstRun.step": "Schritt {n} von {total}",
+  "firstRun.connect.title": "Verbinde deine E-Mails",
+  "firstRun.connect.body":
+    "Klorn verteilt deine E-Mails auf fünf Spuren und meldet sich nur bei denen, die nicht warten können.",
+  "firstRun.connect.go": "E-Mail-Konto verbinden",
+  "firstRun.sorting.title": "Deine E-Mails in fünf Spuren",
+  "firstRun.sorting.reading":
+    "Deine E-Mails kommen gerade an. Beim ersten Mal kann das ein paar Minuten dauern; du musst hier nicht warten.",
+  "firstRun.sorting.noCount":
+    "Die Zahlen lassen sich gerade nicht anzeigen. Du kannst loslegen und sie später unter Mail sehen.",
+  "firstRun.sorting.count.one": "Bisher {count} E-Mail verteilt.",
+  "firstRun.sorting.count.other": "Bisher {count} E-Mails verteilt.",
+  "firstRun.sorting.go": "Klorn öffnen",
   "push.priming.title": "Meldet sich nur, wenn es zählt",
   "push.priming.body":
     "Klorn benachrichtigt dich bei PUSH-Mails – und bei MEETING für Terminabsprachen. QUEUE, INFO und SILENT warten still in Mail.",

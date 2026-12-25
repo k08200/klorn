@@ -23,6 +23,7 @@ vi.mock("../mail/gmail.js", () => ({
   getLoginAuthUrl: vi.fn(),
   getAuthedClient: vi.fn(async () => null),
   isGoogleAuthError: vi.fn(() => false),
+  isGoogleNotFoundError: () => false,
   markGoogleTokenForReconnect: vi.fn(async () => {}),
   getGoogleUserInfo: vi.fn(),
   getOAuth2Client: vi.fn(),
@@ -30,7 +31,7 @@ vi.mock("../mail/gmail.js", () => ({
 vi.mock("../pim/calendar.js", () => ({
   createEvent: vi.fn(async () => ({ eventId: null })),
   updateEvent: vi.fn(async () => ({ success: true })),
-  deleteEvent: vi.fn(async () => {}),
+  deleteEvent: vi.fn(async () => ({ success: true })),
 }));
 vi.mock("../pim/calendar-providers/dispatch.js", () => ({
   connectPrimaryCalendar: vi.fn(async () => ({ provider: "google" })),
@@ -165,7 +166,7 @@ describe("calendar routes — a Google failure reaches the console and Sentry as
     await app.close();
   });
 
-  it("PATCH: a thrown Google update still saves locally; facts only, scope unchanged", async () => {
+  it("PATCH: a thrown Google update changes nothing; facts only, scope unchanged", async () => {
     seedSynced();
     vi.mocked(googleCalendar.updateEvent).mockRejectedValueOnce(googleErrorQuotingEvent());
     const app = await buildApp();
@@ -177,7 +178,9 @@ describe("calendar routes — a Google failure reaches the console and Sentry as
       payload: { title: "T2" },
     });
 
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(502);
+    expect(res.body).not.toContain(DB_CANARY);
+    expect(store.get("ev-g")?.title).toBe("T");
     expect(captureError).toHaveBeenCalledWith(
       expect.any(Error),
       expect.objectContaining({
@@ -203,21 +206,24 @@ describe("calendar routes — a Google failure reaches the console and Sentry as
       payload: { title: "T2" },
     });
 
-    expect(res.statusCode).toBe(200);
+    expect(res.statusCode).toBe(502);
+    expect(res.body).not.toContain(DB_CANARY);
+    expect(store.get("ev-g")?.title).toBe("T");
     expect(sinkText()).toContain("[calendar] Google update failed");
     expect(sinkText()).not.toContain(DB_CANARY);
     await app.close();
   });
 
-  it("DELETE: a Google delete failure still deletes locally; facts only, scope unchanged", async () => {
+  it("DELETE: a Google delete failure deletes nothing; facts only, scope unchanged", async () => {
     seedSynced();
     vi.mocked(googleCalendar.deleteEvent).mockRejectedValueOnce(googleErrorQuotingEvent());
     const app = await buildApp();
 
     const res = await app.inject({ method: "DELETE", url: "/api/calendar/ev-g", headers: auth });
 
-    expect(res.statusCode).toBe(204);
-    expect(store.has("ev-g")).toBe(false);
+    expect(res.statusCode).toBe(502);
+    expect(res.body).not.toContain(DB_CANARY);
+    expect(store.has("ev-g")).toBe(true);
     expect(captureError).toHaveBeenCalledWith(
       expect.any(Error),
       expect.objectContaining({ tags: { scope: "calendar.delete.google-sync" } }),

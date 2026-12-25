@@ -18,7 +18,8 @@
 #      rejects every inbound port but 22 there, on top of the VCN security
 #      list) and saves the rules BEFORE Docker adds chains of its own
 #   3. Docker Engine and the compose plugin from Docker's apt repository
-#   4. caps journald and turns on unattended security upgrades
+#   4. limits the logs to 30 days (journal, rsyslog, saved copies) and turns on
+#      unattended security upgrades
 #   5. installs compose.yml, Caddyfile, the two env templates, update.sh and status.sh
 #      to /opt/klorn, and a systemd timer that runs update.sh every 5 minutes
 
@@ -100,8 +101,17 @@ fi
 
 echo "== 4/5 logs and security updates"
 mkdir -p /etc/systemd/journald.conf.d
-printf '[Journal]\nSystemMaxUse=200M\n' > /etc/systemd/journald.conf.d/klorn.conf
+install -m 0644 "$HERE/klorn-journald.conf" /etc/systemd/journald.conf.d/klorn.conf
 systemctl restart systemd-journald
+if [ -d /etc/rsyslog.d ]; then
+  install -m 0644 "$HERE/klorn-rsyslog.conf" /etc/rsyslog.d/10-klorn.conf
+  systemctl try-restart rsyslog
+fi
+install -d -m 0700 /root/klorn-logs
+install -m 0644 "$HERE/klorn-logs.service" /etc/systemd/system/klorn-logs.service
+install -m 0644 "$HERE/klorn-logs.timer" /etc/systemd/system/klorn-logs.timer
+systemctl daemon-reload
+systemctl enable --now klorn-logs.timer
 apt-get install -y -q unattended-upgrades
 printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' \
   > /etc/apt/apt.conf.d/20auto-upgrades

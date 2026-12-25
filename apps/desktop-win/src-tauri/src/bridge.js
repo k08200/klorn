@@ -13,6 +13,8 @@
   var JOIN_WINDOW_MS = 15 * 60 * 1000;
   /** A toast waits this long for the hosts its Enter button needs. */
   var ENTER_SITES_MS = 1500;
+  /** The same question after a click on it. */
+  var ENTER_CLICK_MS = 5000;
   var MAIL_PATH = /^\/email\/([A-Za-z0-9_-]{1,64})$/;
   /** The web app's Quick Ask preference (settings/_sections/v3/app-prefs.ts). */
   var QUICK_ASK_KEY = "klorn.quickAsk.enabled";
@@ -294,6 +296,19 @@
         );
     }
     if (act === "enter") {
+      // Asked again on every click: closing CODE_ENTER, a newer code or no
+      // connection stops a toast already shown. null: the shell types nothing.
+      var where = MAIL_PATH.exec(open || "");
+      if (!where) return report("enter", false, receipt, open);
+      return enterSites(where[1], ENTER_CLICK_MS)
+        .then(function (sites) {
+          return ipc("enter_code", { receipt: receipt, sites: sites });
+        })
+        .catch(function () {
+          return report("enter", false, receipt, open);
+        });
+    }
+    if (act === "enter-code") {
       // The shell asked for it after its own checks (enter.rs) and says itself
       // where the code went; only a code that cannot be read is reported here.
       var from = MAIL_PATH.exec(open || "");
@@ -333,9 +348,9 @@
 
   /** Where a mail's sign-in code may be typed, `{ sender, hosts }` (contract
    *  CodeEnterResponse), or null: the toast then offers Copy code alone. */
-  function enterSites(mailId) {
+  function enterSites(mailId, limit) {
     var late = new Promise(function (resolve) {
-      setTimeout(resolve, ENTER_SITES_MS, null);
+      setTimeout(resolve, limit || ENTER_SITES_MS, null);
     });
     var asked = api(
       "/api/notifications/desktop-verification-codes/" + encodeURIComponent(mailId) + "/enter",
@@ -493,7 +508,7 @@
     toastAction: toastAction,
     enterSites: enterSites,
     toastActionFailed: function (act, receipt, open) {
-      return report(act, false, receipt, open);
+      return report(act === "enter-code" ? "enter" : act, false, receipt, open);
     },
     refreshTray: refreshTray,
     pure: Object.freeze({

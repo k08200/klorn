@@ -148,6 +148,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
         env,
         "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
       ),
+      // Read per request by config.ts customerReplyOutlookOpenTo
+      // (mail/today-customer-replies.ts): Outlook mail in Today's customer
+      // replies; also needs OUTLOOK_INBOX_ENABLED. True for "true" or "cohort".
+      CUSTOMER_REPLY_OUTLOOK_ENABLED: cohortCapableFlag(env, "CUSTOMER_REPLY_OUTLOOK_ENABLED"),
       // Read per request by config.ts slackLive/slackOpenTo (routes/slack-*.ts,
       // /me user.slack). True for "true" or "cohort".
       SLACK_ENABLED: cohortCapableFlag(env, "SLACK_ENABLED"),
@@ -164,6 +168,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts codeEnterLive (routes/notifications.ts
       // …/desktop-verification-codes/:id/enter). True for "true" or "cohort".
       CODE_ENTER: cohortCapableFlag(env, "CODE_ENTER"),
+      // Only on top of CODE_ENTER, for the Mac app (config.ts codeEnterOpenTo).
+      CODE_ENTER_MAC: cohortCapableFlag(env, "CODE_ENTER_MAC"),
       // Read per request by config.ts calendarV2Live/calendarV2OpenTo and
       // schedulingPanelLive/schedulingPanelOpenTo (routes/calendar.ts,
       // calendar-freebusy.ts, email-scheduling.ts, /me user.calendarV2 and
@@ -182,6 +188,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Attention engine v3 policy (P3): interrupt budget on PUSH notifications.
       // Founder flip only, after replay + shadow data. Requires JUDGE_V3_SHADOW.
       JUDGE_V3_POLICY: dynamicFlag(env, "JUDGE_V3_POLICY"),
+      // Read per request by judge/v3/playground-facts.ts: the key-free
+      // playground sorts with facts and policy v3 instead of the v2 scores.
+      PLAYGROUND_FACTS_ENABLED: dynamicFlag(env, "PLAYGROUND_FACTS_ENABLED"),
       // Read per request by judge/v3/due-source.ts isDueHorizonOpenTo (deadline
       // plan stage SB): each lane page's v3 block carries the mail's deadline,
       // and the QUEUE lane sorts by it. Lanes are not touched. True for "true"

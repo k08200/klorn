@@ -5,7 +5,7 @@ import type {
   CustomerUndatedQuote,
 } from "@klorn/contract";
 import { type gmail_v1, google } from "googleapis";
-import { customerReplyGmailDoneOpenTo } from "../config.js";
+import { customerReplyGmailDoneOpenTo, customerReplyOutlookOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
@@ -53,7 +53,7 @@ interface Candidate {
 }
 
 interface Thread {
-  /** Null for an IMAP mail: IMAP rows have no thread, so each is its own request. */
+  /** Null for an IMAP or Outlook mail: those rows have no thread, so each is its own request. */
   threadId: string | null;
   inboxId: string | null;
   candidates: Candidate[];
@@ -151,8 +151,15 @@ export function hasGmailCustomerReply(
   return !!context && messages.some((mail) => isCustomerReply(context, mail));
 }
 
-/** The connected mailboxes Today can check: null = the primary Google account, else a linked id. */
+/**
+ * The connected mailboxes Today can check: null = the primary Google account,
+ * else a linked id. `imap` holds every mailbox whose mail has no thread: the
+ * IMAP family and, while CUSTOMER_REPLY_OUTLOOK_ENABLED is open to the user,
+ * Outlook (its rows are stored without a thread id, and its Sent Items are not
+ * read). Each of their mails is its own request.
+ */
 async function connectedInboxes(userId: string) {
+  const outlook = customerReplyOutlookOpenTo(userId);
   const [primary, linked] = await Promise.all([
     prisma.userToken.findFirst({ where: { userId, provider: "google" }, select: { id: true } }),
     prisma.linkedInboxAccount.findMany({
@@ -165,7 +172,9 @@ async function connectedInboxes(userId: string) {
       ...(primary ? [null] : []),
       ...linked.filter(({ provider }) => provider === "GOOGLE").map(({ id }) => id),
     ],
-    imap: linked.filter(({ provider }) => isImapFamily(provider)),
+    imap: linked.filter(
+      ({ provider }) => isImapFamily(provider) || (provider === "OUTLOOK" && outlook),
+    ),
   };
 }
 
@@ -254,7 +263,10 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     select: candidateSelect,
   });
-  return { rows, byLabel };
+  const outlook = new Set(
+    imap.filter(({ provider }) => provider === "OUTLOOK").map(({ id }) => id),
+  );
+  return { rows, byLabel, outlook };
 }
 
 function replySender(
@@ -419,8 +431,8 @@ function deferredOutsidePage(
 
 async function findThreads(userId: string, timeZone: string, now: Date, cursor?: string) {
   const page = await listCustomerMail(userId, now, cursor);
-  if (!page) return { threads: [], nextCursor: null };
-  const { rows, byLabel } = page;
+  if (!page) return { threads: [], nextCursor: null, outlook: new Set<string>() };
+  const { rows, byLabel, outlook } = page;
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
   const add = (row: CandidateRow) => {
@@ -453,6 +465,7 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
       candidates.some(({ deferred }) => !deferred),
     ),
     nextCursor: rows.length > PAGE_SIZE ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
+    outlook,
   };
 }
 
@@ -586,18 +599,34 @@ async function checkThread(
 }
 
 /**
- * Which IMAP mails the user already answered through Klorn. IMAP has no thread to
- * read, so the evidence is Klorn's own record: the mail is marked replied AND a
- * mail the user sent or approved went to that customer from the same mailbox
- * afterwards. An unattended reply does not count, as in Gmail. A reply written in
- * another app is not seen; the user closes that one (setCustomerReplyDone).
+ * Which mails without a thread the user already answered through Klorn. There
+ * is no thread to read, so the evidence is Klorn's own record.
+ *
+ * - IMAP: the mail is marked replied AND a mail the user sent or approved went
+ *   to that customer from the same mailbox afterwards. An unattended reply
+ *   does not count, as in Gmail.
+ * - Outlook: the mail is marked replied. A send through Graph returns no
+ *   message id, so no SentMessage row exists to match; and an unattended reply
+ *   is refused for Outlook (providers/outlook.ts `sendEmail`), so the mark can
+ *   only come from a reply the user sent or approved.
+ *
+ * A reply written in another app is not seen; the user closes that one
+ * (setCustomerReplyDone).
  */
-async function repliedThroughKlorn(userId: string, threads: readonly Thread[]) {
-  const replied = threads
+async function repliedThroughKlorn(
+  userId: string,
+  threads: readonly Thread[],
+  outlook: ReadonlySet<string>,
+) {
+  const marked = threads
     .filter(({ threadId }) => threadId === null)
     .flatMap(({ inboxId, candidates }) => candidates.map((c) => ({ ...c, inboxId })))
     .filter(({ repliedAt }) => repliedAt !== null);
-  if (!replied.length) return new Set<string>();
+  const isOutlook = ({ inboxId }: { inboxId: string | null }) =>
+    inboxId !== null && outlook.has(inboxId);
+  const answered = new Set(marked.filter(isOutlook).map(({ emailId }) => emailId));
+  const replied = marked.filter((mail) => !isOutlook(mail));
+  if (!replied.length) return answered;
   const sent = await prisma.sentMessage.findMany({
     where: {
       userId,
@@ -610,18 +639,16 @@ async function repliedThroughKlorn(userId: string, threads: readonly Thread[]) {
     },
     select: { inbox: true, to: true, sentAt: true },
   });
-  return new Set(
-    replied
-      .filter(({ inboxId, sender, receivedAt }) =>
-        sent.some(
-          (mail) =>
-            mail.inbox === inboxId &&
-            mail.sentAt >= receivedAt &&
-            splitAddressList(mail.to).map(address).includes(sender),
-        ),
-      )
-      .map(({ emailId }) => emailId),
-  );
+  for (const { inboxId, sender, receivedAt, emailId } of replied) {
+    const matched = sent.some(
+      (mail) =>
+        mail.inbox === inboxId &&
+        mail.sentAt >= receivedAt &&
+        splitAddressList(mail.to).map(address).includes(sender),
+    );
+    if (matched) answered.add(emailId);
+  }
+  return answered;
 }
 
 /**
@@ -677,13 +704,13 @@ export async function todayCustomerReplies(
   { persistVerified = true }: TodayCustomerRepliesOptions = {},
 ): Promise<CustomerRepliesResponse> {
   const timeZone = await getUserTimeZone(userId);
-  const { threads, nextCursor } = await findThreads(userId, timeZone, now, cursor);
+  const { threads, nextCursor, outlook } = await findThreads(userId, timeZone, now, cursor);
   // Watched for a week after bulk mail left the page query (2026-12-19): pages
   // now fill with real candidates, so one may read more threads than before. At
   // most PAGE_SIZE, as before. A count only, no user or mail data.
   const gmailReads = threads.filter(({ threadId }) => threadId !== null).length;
   console.log(`[customer-replies] gmail thread reads=${gmailReads} max=${PAGE_SIZE}`);
-  const repliedImap = await repliedThroughKlorn(userId, threads);
+  const repliedImap = await repliedThroughKlorn(userId, threads, outlook);
   const gmailDone = customerReplyGmailDoneOpenTo(userId);
   const concurrency = new Semaphore(5);
   const mailboxAuth = new Map<string | null, ReturnType<typeof resolveMailClient>>();
@@ -854,8 +881,9 @@ export async function setQuoteManualDeadline(
  * does not exist, belongs to someone else, or is not in a connected mailbox
  * that can be closed by hand.
  *
- * - IMAP: a mail has no thread and is its own request, so that one mail is
- *   marked. A reply written in another app cannot be seen there.
+ * - IMAP and Outlook: a mail has no thread and is its own request, so that one
+ *   mail is marked, and only while Today counts it as an open request now (as
+ *   for Gmail below). A reply written in another app cannot be seen there.
  * - Gmail (while CUSTOMER_REPLY_GMAIL_DONE_ENABLED is open to the user): the
  *   request is the thread, so every mail of that thread in that mailbox that
  *   Today counts as an open request now, received up to and including this
@@ -873,11 +901,38 @@ export async function setCustomerReplyDone(
 ): Promise<boolean> {
   const { gmail, imap } = await connectedInboxes(userId);
   if (imap.length) {
-    const { count } = await prisma.emailMessage.updateMany({
-      where: { id: emailId, userId, linkedInboxAccountId: { in: imap.map(({ id }) => id) } },
-      data: { gmailCustomerReplyVerifiedAt: done ? new Date() : null },
-    });
-    if (count === 1) return true;
+    const own = { id: emailId, userId, linkedInboxAccountId: { in: imap.map(({ id }) => id) } };
+    if (!done) {
+      const { count } = await prisma.emailMessage.updateMany({
+        where: own,
+        data: { gmailCustomerReplyVerifiedAt: null },
+      });
+      if (count === 1) return true;
+    } else {
+      const mail = await prisma.emailMessage.findFirst({
+        where: own,
+        select: { ...candidateSelect, gmailCustomerReplyVerifiedAt: true },
+      });
+      if (mail) {
+        // Already closed: nothing to write.
+        if (mail.gmailCustomerReplyVerifiedAt !== null) return true;
+        // As for Gmail, only a request Today shows as open now can be closed:
+        // not mail that is no customer request, nor one whose day has not come.
+        const [labels, timeZone] = await Promise.all([
+          listSenderLabels(userId),
+          getUserTimeZone(userId),
+        ]);
+        const now = new Date();
+        const { lt: end } = localDayUtcRange(now, timeZone);
+        const candidate = toCandidate(mail, labelIndex(labels), timeZone, now, end);
+        if (candidate === null || candidate.deferred) return false;
+        const { count } = await prisma.emailMessage.updateMany({
+          where: { ...own, gmailCustomerReplyVerifiedAt: null },
+          data: { gmailCustomerReplyVerifiedAt: now },
+        });
+        return count === 1;
+      }
+    }
   }
   if (!gmail.length || !customerReplyGmailDoneOpenTo(userId)) return false;
   const row = await prisma.emailMessage.findFirst({
