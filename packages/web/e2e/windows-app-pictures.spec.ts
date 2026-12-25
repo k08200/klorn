@@ -154,6 +154,8 @@ const help = (...args: string[]) =>
     : execFileSync("pwsh", ["-NoProfile", "-File", HELP, ...args], { encoding: "utf8" }).trim();
 const shot = (name: string) => console.log(`note ${name}: ${help("shot", `${OUT}/${name}.png`)}`);
 
+test.beforeAll(() => console.log(`note screen: ${help("resolution", "1920", "1080")}`));
+
 let browser: Browser | null = null;
 /** What wry passes on its own (the runtime takes one set or the other). */
 const DEFAULTS =
@@ -248,10 +250,21 @@ async function go(page: Page, path: string, text: string) {
   await settle(page);
 }
 
+/** The question of the very first start lies over the page until it is answered. */
+async function answerFirstQuestion(page: Page, picture?: string) {
+  const no = page.getByRole("button", { name: "Not now" });
+  await no.waitFor({ timeout: 8000 }).catch(() => console.log("note no first question"));
+  if (!(await no.isVisible())) return;
+  if (picture) shot(picture);
+  await no.click();
+  await expect(no).toBeHidden();
+}
+
 const bar = (page: Page) => page.locator("#klorn-titlebar");
 
 async function tour(page: Page, prefix: string) {
   await go(page, "/today", "Contract: 30 or 45 days?");
+  await answerFirstQuestion(page, `${prefix}-0-first-question`);
   shot(`${prefix}-1-home`);
   await go(page, "/email", "Notes from Tuesday");
   shot(`${prefix}-2-mail`);
@@ -275,7 +288,10 @@ for (const [name, settings] of [
     const page = await start(settings);
     await go(page, "/today", "Contract: 30 or 45 days?");
     await expect(bar(page)).toBeVisible();
-    if (settings) return shot(`${name}-light-1-home`);
+    if (settings) {
+      await answerFirstQuestion(page, `${name}-light-0-first-question`);
+      return shot(`${name}-light-1-home`);
+    }
     await tour(page, "fresh-light");
   });
 }
@@ -283,10 +299,11 @@ for (const [name, settings] of [
 test("the search in the bar takes typing and Escape", async () => {
   const page = await start(null);
   await go(page, "/email", "Notes from Tuesday");
+  await answerFirstQuestion(page);
   await bar(page)
     .getByRole("button", { name: /search/i })
     .click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog").filter({ has: page.getByRole("combobox") });
   await expect(dialog).toBeVisible();
   // Real keys through Windows, not through the page.
   help("type", "contract");
@@ -303,6 +320,7 @@ test("a narrow window", async () => {
   const page = await start(null);
   help("size", "760", "620");
   await go(page, "/email", "Notes from Tuesday");
+  await answerFirstQuestion(page);
   shot("narrow-760-mail");
   help("size", "480", "620");
   await settle(page);
@@ -323,6 +341,7 @@ for (const percent of [125, 150]) {
     console.log(`note scaling: ${said}`);
     const page = await start(null);
     await go(page, "/email", "Notes from Tuesday");
+    await answerFirstQuestion(page);
     const ratio = await page.evaluate(() => devicePixelRatio);
     console.log(`note page ratio ${ratio}`);
     shot(`scale-${Math.round(ratio * 100)}-mail`);
@@ -335,6 +354,7 @@ for (const percent of [125, 150]) {
 test("Settings goes back to the Windows title bar, and it stays", async () => {
   let page = await start(null);
   await go(page, "/settings/app", "Klorn's title bar");
+  await answerFirstQuestion(page);
   await page.getByRole("switch", { name: "Klorn's title bar" }).click();
   await expect(page.getByText(/next time Klorn starts/)).toBeVisible();
   shot("back-1-chosen");
@@ -346,6 +366,7 @@ test("Settings goes back to the Windows title bar, and it stays", async () => {
   for (const round of [1, 2]) {
     page = await start(saved);
     await go(page, "/email", "Notes from Tuesday");
+    await answerFirstQuestion(page);
     await expect(bar(page)).toHaveCount(0);
     if (round === 1) shot("back-2-windows-bar");
     await stop();
@@ -357,6 +378,7 @@ test("high contrast", async () => {
   try {
     const page = await start(null);
     await go(page, "/email", "Notes from Tuesday");
+    await answerFirstQuestion(page);
     await expect(bar(page)).toHaveCount(0);
     shot("high-contrast-mail");
   } finally {

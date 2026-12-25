@@ -47,6 +47,10 @@ public static class W {
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e);
   public static IntPtr Titled(string part){ IntPtr o=IntPtr.Zero; EnumWindows((h,l)=>{ var s=new StringBuilder(512); GetWindowText(h,s,512); if(IsWindowVisible(h)&&s.ToString().Contains(part)){o=h;return false;} return true;}, IntPtr.Zero); return o; }
   public static void Front(IntPtr h){ uint p; uint me=GetCurrentThreadId(), f=GetWindowThreadProcessId(GetForegroundWindow(),out p); AttachThreadInput(me,f,true); SetForegroundWindow(h); BringWindowToTop(h); AttachThreadInput(me,f,false); }
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] public struct DM { [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string dev; public ushort spec, drv, size, extra; public uint fields; public int px, py; public uint orient, fixedOut; public short color, duplex, yres, tt, collate; [MarshalAs(UnmanagedType.ByValTStr, SizeConst=32)] public string form; public ushort logpx; public uint bpp, w, h, flags, freq, a, b, c, d, e, f2, g, h2; }
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern bool EnumDisplaySettings(string dev, int mode, ref DM m);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int ChangeDisplaySettings(ref DM m, uint f);
+  public static string Screen(uint w, uint h){ var m=new DM(); m.size=(ushort)Marshal.SizeOf(typeof(DM)); string all=""; int i=0; bool found=false; var best=m; while(EnumDisplaySettings(null,i++,ref m)){ if(m.w==w&&m.h==h){found=true;best=m;} if(!all.Contains(m.w+"x"+m.h+" ")) all+=m.w+"x"+m.h+" "; } return (found? "change "+ChangeDisplaySettings(ref best,0) : "not offered")+"; "+all; }
   public static IntPtr Main(uint pid){ IntPtr o=IntPtr.Zero; EnumWindows((h,l)=>{ uint p; GetWindowThreadProcessId(h,out p); var s=new StringBuilder(64); GetWindowText(h,s,64); if(p==pid&&IsWindowVisible(h)&&s.ToString()=="Klorn"&&GetWindow(h,4)==IntPtr.Zero){o=h;return false;} return true;}, IntPtr.Zero); return o; }
 }
 "@
@@ -75,6 +79,7 @@ switch ($Do) {
   'size' { $h = Get-Main; [void][W]::SetWindowPos($h, 0, 100, 60, [int]$A, [int]$B, 4); Start-Sleep 1 }
   'type' { [void][W]::SetForegroundWindow((Get-Main)); [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1 }
   'keys' { [void][W]::SetForegroundWindow((Get-Main)); [System.Windows.Forms.SendKeys]::SendWait($A); Start-Sleep 1 }
+  'resolution' { [W]::Screen([uint32]$A, [uint32]$B).Split(';')[0]; Start-Sleep 3 }
   'scale' { [W]::Scale([int]$A); Start-Sleep 3 }
   'under-maximize' {
     $h = Get-Main; $r = [W+R]::new(); [void][W]::GetClientRect($h, [ref]$r); $s = [W]::GetDpiForWindow($h) / 96
