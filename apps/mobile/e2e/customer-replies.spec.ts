@@ -66,3 +66,68 @@ test("a row opens its mail", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/mail\/creply-plain$/);
 });
+
+test("a list that cannot be read says so and can be asked again; the rest of Home stays", async ({
+  page,
+}) => {
+  await phone(page, "customerRepliesError");
+  await page.clock.runFor(10_000);
+  const retry = block(page).getByRole("button", { name: "다시 시도" });
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole("heading", { name: "홈" })).toBeVisible();
+  await page.evaluate(() => {
+    history.replaceState(history.state, "", location.pathname);
+    sessionStorage.setItem("klorn-mock-scenario", "customerReplies");
+  });
+  await retry.click();
+  await expect(block(page).getByRole("listitem")).toHaveCount(3);
+});
+
+test('a failed "mark as done" keeps the row and says that nothing was saved', async ({ page }) => {
+  await phone(page, "customerRepliesSaveError");
+  await block(page).getByRole("button", { name: "완료로 표시: 한서윤" }).click();
+  await expect(block(page).getByRole("alert")).toContainText("저장하지 못했어요");
+  await expect(block(page).getByRole("listitem")).toHaveCount(3);
+});
+
+test("the phone goes offline: the list that was read stays", async ({ page }) => {
+  await phone(page, "customerReplies");
+  await page.evaluate(() => {
+    history.replaceState(history.state, "", location.pathname);
+    sessionStorage.setItem("klorn-mock-scenario", "offline");
+  });
+  await page.clock.runFor(70_000);
+  await expect(block(page).getByRole("listitem")).toHaveCount(3);
+  await block(page).getByRole("button", { name: "완료로 표시: 한서윤" }).click();
+  await expect(block(page).getByRole("alert")).toContainText("저장하지 못했어요");
+});
+
+test("in English nothing in the block stays Korean", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "languages", { get: () => ["en-US"] }),
+  );
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "language", { get: () => "en-US" }),
+  );
+  await openApp(page, "/today?content=en", { scenario: "customerReplies" });
+  await settle(page);
+  const section = page.getByRole("region", { name: "Customers to reply to" });
+  await expect(section.getByRole("listitem")).toHaveCount(3);
+  // Mailbox names are the user's own.
+  expect(
+    await section.locator(".creply__title, .creply__due, .creply__question").allInnerTexts(),
+  ).not.toContainEqual(expect.stringMatching(/[가-힣]/));
+});
+
+for (const width of [320, 1180]) {
+  test(`the block fits ${width}px`, async ({ page }) => {
+    await phone(page, "customerReplies");
+    await page.setViewportSize({ width, height: 844 });
+    await expect(block(page).getByRole("listitem")).toHaveCount(3);
+    const wide = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(wide).toBe(0);
+  });
+}

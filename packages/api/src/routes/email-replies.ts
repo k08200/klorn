@@ -43,7 +43,7 @@ import {
   sendReplyToEmail,
 } from "../mail/reply-send.js";
 import { holdSend, sendDelayFor } from "../mail/send-queue.js";
-import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
+import { receiptUnavailable } from "../mail/send-receipt.js";
 import { senderDossierFacts } from "../mail/sender-dossier.js";
 import { cachedThreadBrief, threadBriefFacts } from "../mail/thread-brief.js";
 import { publicFailure } from "../public-failure.js";
@@ -825,7 +825,7 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
         case "not_found":
           return reply.code(404).send({ error: "Email not found" });
         case "receipt_unavailable":
-          return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
+          return reply.code(503).send(receiptUnavailable("reply"));
         case "outcome_unknown":
           return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
         case "unsupported":
