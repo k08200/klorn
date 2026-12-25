@@ -52,7 +52,7 @@ import type { ProviderCredentials } from "../../providers/index.js";
 import { captureError } from "../../sentry.js";
 import { isV3FactsAllMailEnabled } from "./facts-all-mail-flag.js";
 import { extractFacts } from "./facts-extractor.js";
-import { isJudgeV3PolicyEnabled, judgeV3LivePolicyVersion } from "./flags.js";
+import { isJudgeV3PolicyEnabled } from "./flags.js";
 import {
   buildFactsMailInput,
   prismaShadowDeps,
@@ -613,9 +613,6 @@ export const prismaFactsAllMailDeps: FactsAllMailDeps = {
     const extraction = await extractFacts(input, {
       userId,
       noWait: true,
-      // The v3.3 due refinement (due-refine.ts) runs only while that policy
-      // version is the one selected; under the default it is never reached.
-      refineDue: judgeV3LivePolicyVersion() === "v3.3",
       ...(credentials ? { credentials } : {}),
     });
     const relationship = await prismaShadowDeps.relationship(

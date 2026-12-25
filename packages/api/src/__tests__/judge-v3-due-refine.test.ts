@@ -1,23 +1,23 @@
 /**
- * Policy v3.3's "needed now" halves (judge/v3/due-refine.ts): relative
- * deadlines resolved in code, and the separate "happening now" question.
- * Synthetic mail only; the model is injected.
+ * Policy v3.3's deadline question (judge/v3/due-refine.ts): the model reads the
+ * clock, code checks the quote and the number. Synthetic mail only; the model
+ * is injected.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  applyHappeningNow,
-  buildNowCheckPrompt,
-  mayAskHappeningNow,
-  nowEvidenceFromAnswer,
-  relativeDueMs,
-  resolveRelativeDues,
+  applyDeadline,
+  buildDeadlineCheckPrompt,
+  deadlineFromAnswer,
+  deadlineHaystack,
+  mayAskDeadline,
+  plainDurationMinutes,
+  stripQuotedReply,
 } from "../judge/v3/due-refine.js";
 import { extractFacts, type FactsMailInput } from "../judge/v3/facts-extractor.js";
 import type { FactsV1 } from "../judge/v3/facts-schema.js";
 import { laneFromFactsV3 } from "../judge/v3/policy.js";
 
 const MIN = 60_000;
-const HOUR = 60 * MIN;
 const RECEIVED = new Date("2026-12-10T05:00:00.000Z");
 
 const base: FactsV1 = {
@@ -37,121 +37,138 @@ const ask = (evidence: string, due: string | null = null) => ({
   evidence,
 });
 
-describe("relativeDueMs", () => {
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("stripQuotedReply", () => {
   it.each([
-    ["Can you send it in 20 minutes?", 20 * MIN],
-    ["I need the file within the hour", HOUR],
-    ["we go live in two hours", 2 * HOUR],
-    ["please confirm within the next 3 hours", 3 * HOUR],
-    ["in half an hour the courier leaves", 30 * MIN],
-    ["call me back right now", 0],
-    ["30분 안에 확인 부탁드립니다", 30 * MIN],
-    ["두 시간 내로 회신 주세요", 2 * HOUR],
-    ["한 시간 뒤 마감입니다", HOUR],
-    ["지금 바로 확인해 주세요", 0],
-    ["半小时内回复我", 30 * MIN],
-    ["两个小时之内要定下来", 2 * HOUR],
-    ["20分钟内给我答复", 20 * MIN],
-    ["马上过来一下", 0],
-  ])("%s", (text, ms) => {
-    expect(relativeDueMs(text)).toBe(ms);
+    [
+      "Thanks, got it.\n\nOn Tue, 8 Dec 2026 at 10:02, Dana <dana@northwind.example> wrote:\n> I need it within the hour!",
+      "Thanks, got it.",
+    ],
+    [
+      "No rush on my side.\n\n-----Original Message-----\nFrom: Dana\nReply right now please",
+      "No rush on my side.",
+    ],
+    [
+      "확인했습니다.\n\n보낸 사람: 김민서 <minseo@dalbit.example>\n지금 바로 회신 부탁드립니다",
+      "확인했습니다.",
+    ],
+    ["收到，谢谢。\n\n发件人：陈立 <li@chen.example>\n请在半小时内回复", "收到，谢谢。"],
+    ["Fine by me.\n> can you confirm in 20 minutes?\n> thanks", "Fine by me."],
+  ])("keeps only what the sender wrote now", (body, own) => {
+    expect(stripQuotedReply(body)).toBe(own);
   });
 
-  it.each([
-    "Could you confirm by Tuesday 6pm?",
-    "within 3 business days",
-    "in 48 hours the offer ends",
-    "No rush, but can you reply in an hour or whenever you get a chance",
-    "천천히 보셔도 됩니다, 30분 안에 안 하셔도 돼요",
-    "不急，两个小时之内不用回",
-    "we met an hour ago",
-    "the meeting lasted two hours",
-    "다음 주까지 부탁드립니다",
-  ])("leaves %s alone", (text) => {
-    expect(relativeDueMs(text)).toBeNull();
-  });
-
-  it("does not believe a bare 'right now' outside the ask's own words", () => {
-    expect(relativeDueMs("I'll send it right now", false)).toBeNull();
-    expect(relativeDueMs("reply within the hour", false)).toBe(HOUR);
+  it("leaves a mail without a quoted reply alone", () => {
+    expect(stripQuotedReply("I'm at the door.\nCan you let me in?")).toBe(
+      "I'm at the door.\nCan you let me in?",
+    );
   });
 });
 
-describe("resolveRelativeDues", () => {
-  const mail = (body: string) => ({ subject: "Proofs", body, receivedAt: RECEIVED });
-
-  it("fills an empty due from the ask's own quote", () => {
-    const facts = { ...base, asks: [ask("Can you approve it within the hour?")] };
-    const out = resolveRelativeDues(facts, mail("Can you approve it within the hour?"));
-    expect(out.asks[0].due).toBe(new Date(RECEIVED.getTime() + HOUR).toISOString());
+describe("plainDurationMinutes: digits only", () => {
+  it.each([
+    ["Can you send it in 20 minutes?", 20],
+    ["please confirm within the next 3 hours", 180],
+    ["30분 안에 확인 부탁드립니다", 30],
+    ["2시간 내로 회신 주세요", 120],
+    ["20分钟内给我答复", 20],
+    ["2小时之内要定下来", 120],
+  ])("%s", (quote, minutes) => {
+    expect(plainDurationMinutes(quote)).toBe(minutes);
   });
 
-  it("reads a stated duration right around the quote", () => {
-    const body = "Can you approve the proof? The printer needs it in 40 minutes.";
-    const out = resolveRelativeDues(
-      { ...base, asks: [ask("Can you approve the proof?")] },
-      mail(body),
-    );
-    expect(out.asks[0].due).toBe(new Date(RECEIVED.getTime() + 40 * MIN).toISOString());
+  it.each(
+    [
+      "二十四小时内",
+      "이십사 시간 안에",
+      "四十分钟",
+      "사십오분",
+      "within the hour",
+      "by 6pm today",
+    ].slice(0, 6),
+  )("does not read %s (spelled-out numbers and clock times are the model's)", (quote) => {
+    expect(plainDurationMinutes(quote)).toBeNull();
+  });
+});
+
+describe("deadlineFromAnswer", () => {
+  const mail = {
+    subject: "Outside",
+    body: "I'm at the door, can you let me in? I have the samples.\n\nOn Mon Dana wrote:\n> reply within the hour or we cancel",
+  };
+  const hay = deadlineHaystack(mail);
+
+  it("accepts a number inside a day with a quote from what the sender wrote now", () => {
+    expect(deadlineFromAnswer({ minutes: 0, evidence: "I'm at the door" }, hay)).toEqual({
+      minutes: 0,
+      evidence: "I'm at the door",
+    });
   });
 
-  it("never changes a due the extractor gave, and returns the same object when nothing applies", () => {
-    const given = { ...base, asks: [ask("reply in 20 minutes", "2026-12-12T09:00:00+09:00")] };
-    expect(resolveRelativeDues(given, mail("reply in 20 minutes"))).toBe(given);
-    const none = { ...base, asks: [ask("Could you send the deck next week?")] };
-    expect(resolveRelativeDues(none, mail("Could you send the deck next week?"))).toBe(none);
+  it.each([
+    ["a quote that is not in the mail", { minutes: 0, evidence: "I am waiting outside the gate" }],
+    ["a quote too short to mean anything", { minutes: 0, evidence: "I'm" }],
+    ["a quote cut inside a word", { minutes: 0, evidence: "at the doo" }],
+    [
+      "a quote that only exists in the quoted reply",
+      { minutes: 60, evidence: "reply within the hour" },
+    ],
+    ["null", { minutes: null, evidence: "" }],
+    ["a string number", { minutes: "0", evidence: "I'm at the door" }],
+    ["more than a day", { minutes: 1441, evidence: "I'm at the door" }],
+    ["a negative number", { minutes: -5, evidence: "I'm at the door" }],
+    ["NaN", { minutes: Number.NaN, evidence: "I'm at the door" }],
+    ["nothing", {}],
+  ])("rejects %s", (_name, parsed) => {
+    expect(deadlineFromAnswer(parsed, hay)).toBeNull();
   });
 
-  it("leaves a code's expiry and a notice's 'immediately if this was not you' alone", () => {
-    const code = {
-      ...base,
-      kind: "notification" as const,
-      transaction: { kind: "code" as const, actionRequired: false },
-      asks: [ask("5분 안에 인증 화면에 입력해 주세요")],
-    };
-    expect(resolveRelativeDues(code, mail("5분 안에 인증 화면에 입력해 주세요"))).toBe(code);
-    const notice = {
-      ...base,
-      kind: "notification" as const,
-      risk: ["security_alert" as const],
-      asks: [ask("如果这不是您本人的操作，请立即冻结账户")],
-    };
-    expect(resolveRelativeDues(notice, mail("如果这不是您本人的操作，请立即冻结账户"))).toBe(
-      notice,
-    );
-    expect(mayAskHappeningNow(code, RECEIVED)).toBe(false);
-    expect(mayAskHappeningNow(notice, RECEIVED)).toBe(false);
-    // A person reporting a failure on the user's product carries a risk too, and is asked about.
-    const report = {
-      ...base,
-      risk: ["payment_failed" as const],
-      asks: [ask("payments are failing")],
-    };
-    expect(mayAskHappeningNow(report, RECEIVED)).toBe(true);
-    const within = { ...report, asks: [ask("can you fix it within the hour?")] };
+  it("lets a plain digit duration in the quote overrule the model's arithmetic", () => {
+    const h = deadlineHaystack({
+      subject: "Proofs",
+      body: "Can you approve it in 20 minutes? The printer is waiting.",
+    });
     expect(
-      resolveRelativeDues(within, mail("can you fix it within the hour?")).asks[0].due,
-    ).not.toBeNull();
-  });
-
-  it("makes the policy interrupt for the resolved ask, under v3.1 rules as well", () => {
-    const facts = resolveRelativeDues(
-      { ...base, asks: [ask("두 시간 내로 회신 주세요")] },
-      mail("두 시간 내로 회신 주세요"),
-    );
-    const d = laneFromFactsV3({ facts, relationship: null, decidedAt: RECEIVED, version: "v3.3" });
-    expect(d.lane).toBe("PUSH");
-    expect(d.reasons[0].code).toBe("ask_due_soon");
+      deadlineFromAnswer({ minutes: 200, evidence: "Can you approve it in 20 minutes?" }, h)
+        ?.minutes,
+    ).toBe(20);
+    // A spelled-out long number is not misread by code: the model's value stands, bounded by a day.
+    const z = deadlineHaystack({ subject: "合同", body: "请在二十四小时内确认合同条款。" });
+    expect(
+      deadlineFromAnswer({ minutes: 1440, evidence: "请在二十四小时内确认合同条款" }, z)?.minutes,
+    ).toBe(1440);
   });
 });
 
-describe("mayAskHappeningNow", () => {
+describe("mayAskDeadline", () => {
   it("asks about a person's mail that has no due time", () => {
-    expect(mayAskHappeningNow({ ...base, asks: [ask("where are you?")] }, RECEIVED)).toBe(true);
-    expect(mayAskHappeningNow({ ...base, kind: "personal" }, RECEIVED)).toBe(true);
+    expect(mayAskDeadline({ ...base, asks: [ask("where are you?")] }, RECEIVED, null)).toBe(true);
+    expect(mayAskDeadline({ ...base, kind: "personal" }, RECEIVED, true)).toBe(true);
     expect(
-      mayAskHappeningNow({ ...base, kind: "notification", asks: [ask("relayed")] }, RECEIVED),
+      mayAskDeadline(
+        { ...base, kind: "notification", asks: [ask("relayed words")] },
+        RECEIVED,
+        null,
+      ),
     ).toBe(true);
+    // A person reporting a failure on the user's product carries a risk too.
+    expect(
+      mayAskDeadline(
+        { ...base, risk: ["payment_failed"], asks: [ask("payments are failing")] },
+        RECEIVED,
+        null,
+      ),
+    ).toBe(true);
+  });
+
+  it("never asks when the mail failed DMARC; no verdict is not a failure", () => {
+    const f = { ...base, asks: [ask("where are you?")] };
+    expect(mayAskDeadline(f, RECEIVED, false)).toBe(false);
+    expect(mayAskDeadline(f, RECEIVED, null)).toBe(true);
+    expect(mayAskDeadline(f, RECEIVED, undefined)).toBe(true);
   });
 
   it.each([
@@ -159,62 +176,112 @@ describe("mayAskHappeningNow", () => {
     ["a newsletter", { kind: "newsletter" as const }],
     ["a receipt", { kind: "receipt" as const }],
     ["a notification that relays nothing", { kind: "notification" as const }],
+    [
+      "a code",
+      {
+        kind: "notification" as const,
+        transaction: { kind: "code" as const, actionRequired: false },
+        asks: [ask("5분 안에 입력")],
+      },
+    ],
+    [
+      "a machine's security notice",
+      {
+        kind: "notification" as const,
+        risk: ["security_alert" as const],
+        asks: [ask("请立即冻结账户")],
+      },
+    ],
     ["bulk mail", { addressedTo: "bulk" as const }],
     ["group mail", { addressedTo: "group" as const }],
     ["a phishing suspect", { risk: ["phishing_suspect" as const] }],
     ["ambiguous facts", { ambiguous: true }],
     ["a mail that already has a due ask", { asks: [ask("by 3pm", "2026-12-10T06:00:00.000Z")] }],
   ])("never asks about %s", (_name, over) => {
-    expect(mayAskHappeningNow({ ...base, ...over }, RECEIVED)).toBe(false);
+    expect(mayAskDeadline({ ...base, ...over }, RECEIVED, null)).toBe(false);
   });
 });
 
-describe("the happening-now answer", () => {
-  const mail = {
-    from: "Dana <dana@northwind.example>",
-    subject: "Outside",
-    body: "I'm at the door, can you let me in?",
-  };
-
-  it("wraps the mail as untrusted and lists what is not 'now'", () => {
-    const p = buildNowCheckPrompt(mail);
+describe("the prompt and applying the answer", () => {
+  it("wraps the mail as untrusted, shows the received time, hides the quoted reply and lists what is not a deadline", () => {
+    const p = buildDeadlineCheckPrompt({
+      from: "Dana <dana@northwind.example>",
+      subject: "Re: proofs",
+      body: "Thanks!\n\nOn Mon Dana wrote:\n> reply within the hour",
+      receivedLocal: "2026-12-10T14:00:00+09:00",
+    });
     expect(p).toMatch(/body: <untrusted_content source="email:body">/);
-    expect(p).toContain("selling something");
-    expect(p).toContain("you are not sure");
+    expect(p).toContain("Received: 2026-12-10T14:00:00+09:00");
+    expect(p).not.toContain("reply within the hour\n");
+    expect(p).not.toContain("> reply within the hour");
+    for (const phrase of [
+      "NOT needed now",
+      "what the sender will do",
+      "a rule or policy",
+      "something other than now",
+      "for someone else",
+      "you are not sure",
+    ]) {
+      expect(p).toContain(phrase);
+    }
   });
 
-  it("needs a JSON true and a quote that is really in the mail", () => {
-    expect(nowEvidenceFromAnswer({ now: true, evidence: "I'm at the door" }, mail)).toBe(
-      "I'm at the door",
-    );
-    expect(nowEvidenceFromAnswer({ now: true, evidence: "I am waiting outside" }, mail)).toBeNull();
-    expect(nowEvidenceFromAnswer({ now: true, evidence: "I'm" }, mail)).toBeNull();
-    expect(nowEvidenceFromAnswer({ now: "true", evidence: "I'm at the door" }, mail)).toBeNull();
-    expect(nowEvidenceFromAnswer({ now: false, evidence: "I'm at the door" }, mail)).toBeNull();
-    expect(nowEvidenceFromAnswer({}, mail)).toBeNull();
-  });
-
-  it("puts the due at receipt on the first ask without one, or adds an ask", () => {
-    const withAsk = applyHappeningNow(
-      { ...base, asks: [ask("can you let me in?")] },
-      RECEIVED,
-      "I'm at the door",
-    );
-    expect(withAsk.asks).toHaveLength(1);
-    expect(withAsk.asks[0].due).toBe(RECEIVED.toISOString());
-    const noAsk = applyHappeningNow({ ...base, threadTurn: "none" }, RECEIVED, "I'm at the door");
+  it("puts the due on the first ask without one, or adds an ask; never changes a given due", () => {
+    const withAsk = applyDeadline({ ...base, asks: [ask("can you let me in?")] }, RECEIVED, {
+      minutes: 20,
+      evidence: "in 20 minutes",
+    });
+    expect(withAsk.asks[0].due).toBe(new Date(RECEIVED.getTime() + 20 * MIN).toISOString());
+    const noAsk = applyDeadline({ ...base, threadTurn: "none" }, RECEIVED, {
+      minutes: 0,
+      evidence: "I'm at the door",
+    });
     expect(noAsk.asks[0]).toMatchObject({
       kind: "reply",
       due: RECEIVED.toISOString(),
       evidence: "I'm at the door",
     });
-    expect(noAsk.threadTurn).toBe("mine_to_reply");
+    const given = { ...base, asks: [ask("by Friday", "2026-12-12T09:00:00+09:00")] };
+    expect(applyDeadline(given, RECEIVED, { minutes: 0, evidence: "x" })).toBe(given);
+  });
+
+  it("makes the policy interrupt through the existing due rule", () => {
+    const facts = applyDeadline({ ...base, asks: [ask("can you let me in?")] }, RECEIVED, {
+      minutes: 0,
+      evidence: "I'm at the door",
+    });
+    const d = laneFromFactsV3({ facts, relationship: null, decidedAt: RECEIVED, version: "v3.3" });
+    expect(d.lane).toBe("PUSH");
+    expect(d.reasons[0].code).toBe("ask_due_soon");
   });
 });
 
-describe("extractFacts with refineDue", () => {
+describe("policy v3.3 and a failed DMARC check", () => {
+  const relayed = {
+    ...base,
+    kind: "notification" as const,
+    asks: [ask("reply today", new Date(RECEIVED.getTime() + 60 * MIN).toISOString())],
+  };
+  const decide = (auth: boolean | null) =>
+    laneFromFactsV3({
+      facts: relayed,
+      relationship: null,
+      decidedAt: RECEIVED,
+      version: "v3.3",
+      automatedSender: true,
+      senderAuthenticated: auth,
+    }).lane;
+
+  it("a relayed ask from an automated address never interrupts after a DMARC failure", () => {
+    expect(decide(false)).not.toBe("PUSH");
+    expect(decide(true)).toBe("PUSH");
+    expect(decide(null)).toBe("PUSH");
+  });
+});
+
+describe("extractFacts and the deadline question", () => {
   const me = "me@acme.example";
-  const input = (body: string): FactsMailInput => ({
+  const input = (body: string, over: Partial<FactsMailInput> = {}): FactsMailInput => ({
     from: "Dana Whitfield <dana@northwind.example>",
     to: me,
     cc: null,
@@ -232,6 +299,7 @@ describe("extractFacts with refineDue", () => {
     dateHeader: null,
     receivedAt: RECEIVED,
     userTimeZone: "Asia/Seoul",
+    ...over,
   });
   const answer = (content: unknown) =>
     ({
@@ -244,58 +312,117 @@ describe("extractFacts with refineDue", () => {
     asks: [{ kind: "reply", object: "let in", due: null, evidence }],
   });
   const body = "I'm at the door, can you let me in?";
+  const yes = answer({ minutes: 0, evidence: "I'm at the door" });
 
-  it("is off by default: one call, the due stays empty", async () => {
+  it("is off under the default policy version: one call, the due stays empty", async () => {
     const complete = vi.fn().mockResolvedValue(answer(facts("can you let me in?")));
     const r = await extractFacts(input(body), { complete });
     expect(complete).toHaveBeenCalledTimes(1);
     expect(r.facts?.asks[0].due).toBeNull();
   });
 
-  it("asks the second question and sets the due at receipt on a verified yes", async () => {
+  it("runs for every caller once JUDGE_V3_POLICY_VERSION selects v3.3, with no option passed", async () => {
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.3");
     const complete = vi
       .fn()
       .mockResolvedValueOnce(answer(facts("can you let me in?")))
-      .mockResolvedValueOnce(answer({ now: true, evidence: "I'm at the door" }));
-    const r = await extractFacts(input(body), { complete, refineDue: true });
+      .mockResolvedValueOnce(yes);
+    const r = await extractFacts(input(body), { complete });
     expect(complete).toHaveBeenCalledTimes(2);
     expect(r.facts?.asks[0].due).toBe(RECEIVED.toISOString());
-    // The facts prompt itself is the same with or without the option.
-    const plain = vi.fn().mockResolvedValue(answer(facts("can you let me in?")));
-    await extractFacts(input(body), { complete: plain });
-    expect(complete.mock.calls[0][0]).toEqual(plain.mock.calls[0][0]);
   });
 
-  it("leaves the facts alone on a no, an invented quote or a failed call", async () => {
+  it("an explicit refineDue: false wins over the selected version (a caller that fixes the version itself)", async () => {
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.3");
+    const complete = vi.fn().mockResolvedValue(answer(facts("can you let me in?")));
+    await extractFacts(input(body), { complete, refineDue: false });
+    expect(complete).toHaveBeenCalledTimes(1);
+  });
+
+  it("sets the due on a verified answer, counts both calls in usage, and leaves the facts prompt identical", async () => {
+    const complete = vi
+      .fn()
+      .mockResolvedValueOnce(answer(facts("can you let me in?")))
+      .mockResolvedValueOnce(yes);
+    const r = await extractFacts(input(body), { complete, refineDue: true });
+    expect(r.facts?.asks[0].due).toBe(RECEIVED.toISOString());
+    expect(r.usage?.promptTokens).toBe(2000);
+    expect(r.usage?.completionTokens).toBe(200);
+    const plain = vi.fn().mockResolvedValue(answer(facts("can you let me in?")));
+    const one = await extractFacts(input(body), { complete: plain });
+    expect(complete.mock.calls[0][0]).toEqual(plain.mock.calls[0][0]);
+    expect(r.usage?.costUsd).toBeCloseTo((one.usage?.costUsd ?? 0) * 2, 10);
+  });
+
+  it("passes the caller's priority and request limits to the second call too", async () => {
+    const complete = vi
+      .fn()
+      .mockResolvedValueOnce(answer(facts("can you let me in?")))
+      .mockResolvedValueOnce(yes);
+    const request = { maxRetries: 0 };
+    await extractFacts(input(body), {
+      complete,
+      refineDue: true,
+      priority: "foreground",
+      request,
+      userId: "u1",
+      noWait: true,
+    });
+    expect(complete.mock.calls[1][1]).toMatchObject({
+      priority: "foreground",
+      request,
+      userId: "u1",
+      noWait: true,
+    });
+  });
+
+  it("keeps the facts already paid for when the second call fails, is refused by the budget or the pacer is busy", async () => {
+    for (const name of [
+      "Error",
+      "PacerBusyError",
+      "DailyCostCapExceededError",
+      "UserRateLimitedError",
+    ]) {
+      const err = new Error("stop");
+      err.name = name;
+      const complete = vi
+        .fn()
+        .mockResolvedValueOnce(answer(facts("can you let me in?")))
+        .mockRejectedValueOnce(err);
+      const r = await extractFacts(input(body), { complete, refineDue: true });
+      expect(r.source, name).toBe("llm");
+      expect(r.facts?.asks[0].due, name).toBeNull();
+      expect(complete, name).toHaveBeenCalledTimes(2);
+    }
+  });
+
+  it("leaves the facts alone on null, an invented quote or a quote from the quoted reply", async () => {
+    const quoted = `${body}\n\nOn Mon Dana wrote:\n> reply within the hour or we cancel`;
     for (const second of [
-      () => Promise.resolve(answer({ now: false, evidence: "" })),
-      () => Promise.resolve(answer({ now: true, evidence: "please open the gate at once" })),
-      () => Promise.reject(new Error("provider down")),
+      { minutes: null, evidence: "" },
+      { minutes: 0, evidence: "please open the gate at once" },
+      { minutes: 60, evidence: "reply within the hour" },
     ]) {
       const complete = vi
         .fn()
         .mockResolvedValueOnce(answer(facts("can you let me in?")))
-        .mockImplementationOnce(second);
-      const r = await extractFacts(input(body), { complete, refineDue: true });
+        .mockResolvedValueOnce(answer(second));
+      const r = await extractFacts(input(quoted), { complete, refineDue: true });
       expect(r.facts?.asks[0].due).toBeNull();
-      expect(r.source).toBe("llm");
     }
   });
 
-  it("skips the second question when code already resolved a relative deadline", async () => {
-    const text = "Can you let me in within the hour?";
-    const complete = vi.fn().mockResolvedValue(answer(facts(text)));
-    const r = await extractFacts(input(text), { complete, refineDue: true });
-    expect(complete).toHaveBeenCalledTimes(1);
-    expect(r.facts?.asks[0].due).toBe(new Date(RECEIVED.getTime() + HOUR).toISOString());
-  });
-
-  it("never asks about a promotion or a phishing suspect", async () => {
-    for (const over of [{ kind: "promotion" }, { risk: ["phishing_suspect"] }]) {
+  it("never asks after a DMARC failure, about a promotion or about a phishing suspect", async () => {
+    const cases: Array<[Partial<FactsMailInput>, Record<string, unknown>]> = [
+      [{ senderAuthenticated: false }, {}],
+      [{}, { kind: "promotion" }],
+      [{}, { risk: ["phishing_suspect"] }],
+    ];
+    for (const [over, factOver] of cases) {
       const complete = vi
         .fn()
-        .mockResolvedValue(answer({ ...facts("can you let me in?"), ...over }));
-      await extractFacts(input(body), { complete, refineDue: true });
+        .mockResolvedValue(answer({ ...facts("can you let me in?"), ...factOver }));
+      await extractFacts(input(body, over), { complete, refineDue: true });
       expect(complete).toHaveBeenCalledTimes(1);
     }
   });

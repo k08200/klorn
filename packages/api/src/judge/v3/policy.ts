@@ -450,7 +450,10 @@ function pushMatch(
   const notificationMay =
     rules.notificationAsks && f.kind === "notification" && sender.auth !== false;
   const machine = MACHINE_KINDS.has(f.kind) && !notificationMay;
-  if (machine || (automatedSender && !rules.relayedAskMayPush)) return null;
+  // A relayed ask may interrupt from an automated address only when the mail
+  // did not fail DMARC (no verdict is not a failure).
+  const relayed = rules.relayedAskMayPush && sender.auth !== false;
+  if (machine || (automatedSender && !relayed)) return null;
   const soonest = earliestAskDueWithin(
     f,
     decidedAt.getTime() - rules.dueWindow.overdueMs,
