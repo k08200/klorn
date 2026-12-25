@@ -40,6 +40,7 @@ mod actions;
 mod autostart;
 mod badge;
 mod banner;
+mod bar;
 mod bridge;
 mod chrome;
 mod clipboard;
@@ -63,9 +64,11 @@ use std::time::Instant;
 use tauri::webview::PageLoadEvent;
 use tauri::{Manager, Theme, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_notification::NotificationExt;
+use tauri_plugin_opener::OpenerExt;
 
 use actions::PendingAction;
 use banner::RecentToasts;
+use bar::BarWatch;
 use bridge::Role;
 use chrome::SnapOverlay;
 use enter::EnterState;
@@ -116,11 +119,18 @@ fn main() {
         .manage(EnterState::default())
         .manage(TrayData::default())
         .manage(SnapOverlay::default())
+        .manage(BarWatch::default())
         // A toast click that started Klorn: its receipt waits for the page it
         // opened (toast_link::open_on_launch) and the web app's click hook; a
         // toast button's act waits for the first page of the app.
         .on_page_load(|webview, payload| {
-            if webview.label() != MAIN || payload.event() != PageLoadEvent::Finished {
+            if webview.label() != MAIN {
+                return;
+            }
+            if payload.event() != PageLoadEvent::Finished {
+                if chrome_now() == WindowChrome::Custom {
+                    bar::expect(webview.app_handle());
+                }
                 return;
             }
             let now = Instant::now();
@@ -161,6 +171,22 @@ fn main() {
                 WebviewWindowBuilder::from_config(app.handle(), &config)?.initialization_script(script);
             if chrome == WindowChrome::Custom {
                 builder = builder.decorations(false);
+            }
+            // Only the web app belongs in this window: elsewhere the shell's
+            // IPC is refused, and with it the bar's buttons.
+            let opener = app.handle().clone();
+            builder = builder.on_navigation(move |url| {
+                if windows::stays_in_app(url) {
+                    return true;
+                }
+                if let Err(err) = opener.opener().open_url(url.as_str(), None::<&str>) {
+                    eprintln!("[main] could not hand a page to the browser: {err}");
+                }
+                false
+            });
+            if chrome == WindowChrome::Custom {
+                // From now, not from the first page: it may never come.
+                bar::expect(app.handle());
             }
             let win = builder.build()?;
 

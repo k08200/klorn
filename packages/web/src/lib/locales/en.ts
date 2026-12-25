@@ -736,6 +736,8 @@ const en: Record<string, string> = {
   "settings.windowFrame.title": "Klorn's title bar",
   "settings.windowFrame.desc":
     "Search and notifications sit in the window's top bar. Off: the Windows title bar.",
+  "settings.windowFrame.contrast":
+    "While a contrast theme is on, Klorn uses the Windows title bar.",
   "settings.windowFrame.restart":
     "Shows the next time Klorn starts: choose Quit in the tray icon's menu, then open Klorn.",
   "settings.turnOff": "Turn off",
