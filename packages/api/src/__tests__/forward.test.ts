@@ -221,6 +221,7 @@ describe("parseForwardBody", () => {
       ok: true,
       payload: { to: "a@x.example", note: "", cc: ["b@x.example"], bcc: [], attachmentIds: [] },
       confirmedHash: null,
+      confirmedTextHash: null,
     });
   });
 });

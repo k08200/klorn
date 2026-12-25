@@ -766,6 +766,26 @@ export interface ForwardEmailRequest {
   attachmentIds?: string[];
   /** The hash the confirm sheet showed; any difference is a 409 and nothing is sent. */
   confirmedHash?: string;
+  /**
+   * ForwardPreviewResponse.textHash of the text on screen. The receipt then covers
+   * the message byte for byte; a stored text that changed since is a 409.
+   */
+  confirmedTextHash?: string;
+}
+
+/** The `code` beside `error` when a forward stopped before anything left. */
+export type ForwardErrorCode =
+  | "FORWARD_CHANGED"
+  | "FORWARD_FILE_UNREADABLE"
+  | "FORWARD_FILES_TOO_LARGE";
+
+/** GET /api/email/:id/forward (COMPOSE_V2): what a forward of this mail sends under the note. */
+export interface ForwardPreviewResponse {
+  subject: string;
+  text: string;
+  /** False when Klorn holds only the start of the mail, so `text` is cut. */
+  complete: boolean;
+  textHash: string;
 }
 
 export interface ForwardEmailResponse {

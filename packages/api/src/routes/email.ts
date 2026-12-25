@@ -33,6 +33,7 @@ import {
   MULTI_INBOX_SYNC_ENABLED,
   providerInboxSelectorEnabled,
   unsubscribeActionsOpenTo,
+  webForwardOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
@@ -89,6 +90,7 @@ import {
   syncLinkedInboxesForUser,
 } from "../mail/email-sync.js";
 import { coercePlainBody, htmlToPlainText, renderableEmailHtmlFor } from "../mail/email-text.js";
+import { canForwardFrom } from "../mail/forward.js";
 import { getLinkedInboxClients } from "../mail/gmail.js";
 import { rehydrateHtmlBody } from "../mail/html-body-prune.js";
 import { imapOnlySync } from "../mail/imap-only-sync.js";
@@ -1641,6 +1643,9 @@ export async function emailRoutes(app: FastifyInstance) {
           }
         })(),
         date: dbEmail.receivedAt.toISOString(),
+        // The web shows Forward only on true (COMPOSE_V2, and an inbox it is proven for).
+        canForward:
+          webForwardOpenTo(uid) && (await canForwardFrom(uid, dbEmail.linkedInboxAccountId)),
         labels: dbEmail.labels,
         isRead: dbEmail.isRead,
         isStarred: dbEmail.isStarred,

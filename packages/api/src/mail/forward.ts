@@ -14,6 +14,11 @@
  * forward text under another mail's receipt. A client that sends the hash it
  * showed (`confirmedHash`) is refused on any difference.
  *
+ * The web shows the forwarded text itself first (GET /:id/forward) and sends its
+ * hash back (`confirmedTextHash`). Its receipt then also covers the message as it
+ * leaves: subject, whole text and every file's bytes. The message is built once,
+ * before the undo hold (send-queue.ts), so what is held is what was shown.
+ *
  * The forward leaves from the inbox the mail arrived in (multi-inbox rule) and
  * starts a new thread. The original's attachments go along when the user picks
  * them (`attachmentIds`, stage 2b-3): which ones is part of the hash, their
@@ -21,6 +26,7 @@
  * how many were left behind.
  */
 
+import crypto from "node:crypto";
 import type { SendReceiptWire } from "@klorn/contract";
 import { prisma } from "../db.js";
 import {
@@ -31,13 +37,18 @@ import {
 import { recordContactEngagement } from "../learning/contact-engagement.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { openAttachmentSource } from "./attachment-bytes.js";
-import { normalizeAttachmentMime, safeAttachmentFilename } from "./attachment-digest.js";
+import {
+  digestAttachments,
+  normalizeAttachmentMime,
+  safeAttachmentFilename,
+} from "./attachment-digest.js";
 import { coercePlainBody, htmlToPlainText } from "./email-text.js";
-import { mailActionsFor } from "./providers/dispatch.js";
+import { canSendFrom, mailActionsFor } from "./providers/dispatch.js";
 import { SendOutcomeUnknownError } from "./providers/send-outcome-unknown.js";
 import type { MailAttachment, SendMailResult } from "./providers/types.js";
 import { outcomeOfSend, type SendReceiptHandle, settleSendReceipt } from "./send-receipt.js";
 import { recordSentMessage } from "./sent-messages.js";
+import { MAX_STORED_BODY_CHARS } from "./stored-mail-text.js";
 
 /** The longest note accepted above a forwarded mail. */
 export const MAX_FORWARD_NOTE_LENGTH = 20_000;
@@ -95,6 +106,55 @@ export function buildForwardBody(mail: ForwardedEmail, note: string): string {
   return `${lead}${header}\n\n${forwardedText(mail)}\n`;
 }
 
+/** What a forward sends besides the note, as the web shows it before sending. */
+export interface ForwardText {
+  subject: string;
+  /** The header block and the original's text. */
+  text: string;
+  /** False when Klorn holds only the start of the mail (a snippet, or a body cut at the storage cap). */
+  complete: boolean;
+}
+
+export function forwardText(mail: ForwardedEmail): ForwardText {
+  return {
+    subject: forwardSubject(mail.subject),
+    text: buildForwardBody(mail, ""),
+    complete:
+      Boolean(mail.body?.trim() || mail.htmlBody?.trim()) &&
+      (mail.body?.length ?? 0) < MAX_STORED_BODY_CHARS,
+  };
+}
+
+/**
+ * The mailboxes Forward is offered for: those proven from the route to the wire
+ * (forward-wire tests). Outlook is not among them: Graph's JSON send caps a
+ * message near 4 MB and no real Outlook mailbox has sent one yet.
+ */
+const FORWARD_PROVIDERS: ReadonlySet<string> = new Set(["GOOGLE", "NAVER", "ICLOUD"]);
+
+/** Whether the reader may offer Forward for a mail of this inbox right now. */
+export async function canForwardFrom(
+  userId: string,
+  linkedInboxAccountId: string | null,
+): Promise<boolean> {
+  if (!linkedInboxAccountId) return true;
+  const row = await prisma.linkedInboxAccount.findFirst({
+    where: { id: linkedInboxAccountId, userId },
+    select: { provider: true },
+  });
+  if (!row || !FORWARD_PROVIDERS.has(row.provider)) return false;
+  return canSendFrom(userId, linkedInboxAccountId);
+}
+
+/** Names the text a sender was shown; the same mail gives the same hash until its row changes. */
+export function forwardTextHash(mail: ForwardedEmail): string {
+  const { subject, text } = forwardText(mail);
+  return crypto
+    .createHash("sha256")
+    .update(JSON.stringify([subject, text]))
+    .digest("hex");
+}
+
 export interface ForwardPayload {
   gmailId: string;
   to: string;
@@ -105,9 +165,26 @@ export interface ForwardPayload {
   attachmentIds: readonly string[];
 }
 
+/** The message as it leaves. Built once, before any hold, and never again. */
+export interface ForwardMessage {
+  subject: string;
+  body: string;
+  /** The picked attachments' bytes (loadForwardAttachments), in payload order. */
+  attachments: MailAttachment[];
+}
+
 /** The hash a forward's receipt carries (and the device shows). */
-export function forwardPayloadHash(payload: ForwardPayload): string {
+export function forwardPayloadHash(payload: ForwardPayload, message?: ForwardMessage): string {
   return forwardExternalPayloadHash({
+    ...(message
+      ? {
+          content: {
+            subject: message.subject,
+            body: message.body,
+            attachments: digestAttachments(message.attachments),
+          },
+        }
+      : {}),
     gmailId: payload.gmailId,
     to: payload.to,
     note: payload.note,
@@ -122,9 +199,18 @@ export const MAX_FORWARD_ATTACHMENTS = 10;
 /** Raw-byte total, under Gmail's 25 MB message ceiling as /compose enforces it. */
 export const MAX_FORWARD_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
+const ATTACHMENT_FETCH_FAILED =
+  "An attachment could not be read from your mailbox. Nothing was sent.";
+
 export type ForwardAttachments =
   | { ok: true; attachments: MailAttachment[] }
-  | { ok: false; status: 400 | 404 | 409 | 413 | 502; error: string };
+  | {
+      ok: false;
+      status: 400 | 404 | 409 | 413 | 502;
+      error: string;
+      /** The name of the file that could not be read, when it was one file. */
+      file?: string;
+    };
 
 /**
  * The picked attachments' bytes, from the mail's own mailbox. Every id must be
@@ -174,13 +260,19 @@ export async function loadForwardAttachments(
   for (const id of ids) {
     const row = byId.get(id);
     if (!row) return { ok: false, status: 400, error: "An attachment is not part of this email." };
-    const fetched = await source.fetch(row);
+    let fetched: Awaited<ReturnType<typeof source.fetch>>;
+    try {
+      fetched = await source.fetch(row);
+    } catch (err) {
+      // The mailbox refused or dropped the call: never forward without the file.
+      captureDbFailure("[EMAIL] forward attachment fetch failed", err, {
+        tags: { scope: "email.forward.attachment" },
+        extra: { userId },
+      });
+      return { ok: false, status: 502, error: ATTACHMENT_FETCH_FAILED, file: row.filename };
+    }
     if (!fetched.ok) {
-      return {
-        ok: false,
-        status: fetched.status,
-        error: fetched.error,
-      };
+      return { ok: false, status: fetched.status, error: fetched.error, file: row.filename };
     }
     total += fetched.bytes.length;
     if (total > MAX_FORWARD_ATTACHMENT_BYTES) return tooLarge;
@@ -199,8 +291,9 @@ export async function recordForwardReceipt(input: {
   emailId: string;
   inbox: string;
   payload: ForwardPayload;
+  payloadHash: string;
 }): Promise<SendReceiptHandle> {
-  const payloadHash = forwardPayloadHash(input.payload);
+  const { payloadHash } = input;
   const receipt = mintReceipt({
     action: "forward_external",
     inputHash: "",
@@ -249,17 +342,18 @@ export type ForwardOutcome =
  */
 export async function sendForward(input: {
   userId: string;
-  mail: ForwardedEmail;
+  mail: Pick<ForwardedEmail, "id" | "gmailId" | "linkedInboxAccountId">;
   payload: ForwardPayload;
-  /** The picked attachments' bytes (loadForwardAttachments), in payload order. */
-  attachments: MailAttachment[];
+  message: ForwardMessage;
+  /** The receipt covers `message` byte for byte, not only the request. */
+  bindContent: boolean;
   /** How many attachments the original has in all. */
   attachmentCount: number;
 }): Promise<ForwardOutcome> {
-  const { userId: uid, mail, payload } = input;
+  const { userId: uid, mail, payload, message } = input;
   const linkedId = mail.linkedInboxAccountId;
-  const subject = forwardSubject(mail.subject);
-  const body = buildForwardBody(mail, payload.note);
+  const { subject, body, attachments } = message;
+  const currentHash = () => forwardPayloadHash(payload, input.bindContent ? message : undefined);
 
   let receipt: SendReceiptHandle;
   try {
@@ -268,6 +362,7 @@ export async function sendForward(input: {
       emailId: mail.id,
       inbox: linkedId ?? "primary",
       payload,
+      payloadHash: currentHash(),
     });
   } catch (err) {
     captureDbFailure("[EMAIL] forward receipt open failed", err, {
@@ -281,7 +376,7 @@ export async function sendForward(input: {
   try {
     verifyReceipt(receipt.receipt, {
       action: "forward_external",
-      currentPayloadHash: forwardPayloadHash(payload),
+      currentPayloadHash: currentHash(),
     });
   } catch (err) {
     await settleSendReceipt(receipt, uid, { status: "REFUSED" });
@@ -291,7 +386,7 @@ export async function sendForward(input: {
   const actions = await mailActionsFor(uid, linkedId);
   let result: SendMailResult;
   try {
-    result = await actions.sendEmail(uid, payload.to, subject, body, input.attachments, {
+    result = await actions.sendEmail(uid, payload.to, subject, body, attachments, {
       ...(linkedId ? { linkedInboxAccountId: linkedId } : {}),
       ...(payload.cc.length > 0 ? { cc: payload.cc } : {}),
       ...(payload.bcc.length > 0 ? { bcc: payload.bcc } : {}),
@@ -328,8 +423,8 @@ export async function sendForward(input: {
     response: {
       ...(result as Record<string, unknown>),
       subject,
-      attachedCount: input.attachments.length,
-      omittedAttachments: Math.max(0, input.attachmentCount - input.attachments.length),
+      attachedCount: attachments.length,
+      omittedAttachments: Math.max(0, input.attachmentCount - attachments.length),
       receipt: forwardReceiptWire(receipt),
     },
   };

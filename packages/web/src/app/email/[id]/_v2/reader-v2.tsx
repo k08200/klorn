@@ -101,6 +101,8 @@ export interface ReaderV2Props {
   undo: { notice: UndoNotice | null; onUndo: () => void; onDismiss: () => void };
   onOpen: (emailId: string) => void;
   onReply: () => void;
+  /** Opens Forward; null when this mail cannot be forwarded. */
+  onForward: (() => void) | null;
   /** Ask Klorn for a reply draft (the reply box's own Draft action). */
   onDraft: () => void;
   drafting: boolean;
@@ -354,6 +356,7 @@ export function ReaderV2(props: ReaderV2Props) {
           props.onDraft();
         }
       : props.onDraft,
+    onForward: props.onForward ?? undefined,
     drafting: props.drafting,
     onArchive: props.onArchive,
     onDelete: props.onDelete,
@@ -407,6 +410,7 @@ export function ReaderV2(props: ReaderV2Props) {
             readOnly={actions.isDemo}
             busy={actions.busy !== null}
             onReply={actions.onReply}
+            onForward={actions.accountNeedsReconnect ? null : props.onForward}
             onArchive={props.onArchive}
             onRemind={props.onRemind}
             onMoveLane={moveLane}
@@ -546,6 +550,7 @@ function ReaderMenu(props: {
   readOnly: boolean;
   busy: boolean;
   onReply: () => void;
+  onForward: (() => void) | null;
   onArchive: () => void;
   onRemind: (key: ReminderKey) => void;
   onMoveLane: (lane: LiveTier) => void;
@@ -566,6 +571,7 @@ function ReaderMenu(props: {
       cleanup: true,
       spam: false,
       ask: props.onAskAbout !== null,
+      forward: props.onForward !== null,
     },
     t,
     exclude: ["open"],
@@ -574,6 +580,7 @@ function ReaderMenu(props: {
     handlers: {
       open: () => {},
       reply: props.onReply,
+      forward: () => props.onForward?.(),
       done: props.onArchive,
       later: (key) => props.onRemind(key as ReminderKey),
       moveLane: props.onMoveLane,

@@ -1,7 +1,7 @@
 /**
  * Undo send (MAIL_V3, docs/design/redesign-2026-12/mail.md §12 A3).
  *
- * A user-initiated send — POST /api/email/send, /compose, /:id/reply, and a
+ * A user-initiated send — POST /api/email/send, /compose, /:id/reply, /:id/forward, and a
  * chat-approved `send_email` — is held for the user's `sendDelaySeconds`
  * (0–30; null = 10 while MAIL_V3 is open to the user) before it leaves, so
  * POST /api/email/outbox/:id/cancel can take it back. While MAIL_V3 is closed
@@ -40,6 +40,12 @@ import { CANCELLED_LAST_ERROR, withdrawApproval } from "../agentcore/withdrawn-a
 import { db, prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
+import {
+  type ForwardedEmail,
+  type ForwardOutcome,
+  type ForwardPayload,
+  sendForward,
+} from "./forward.js";
 import { mailV3OpenTo } from "./mail-v3-flag.js";
 import {
   loadFollowedMessage,
@@ -48,6 +54,7 @@ import {
   sendComposedMessage,
   sendNewMessage,
 } from "./manual-send.js";
+import type { MailAttachment } from "./providers/types.js";
 import { sendReplyToEmail } from "./reply-send.js";
 
 export const SEND_DELAY_MAX_SECONDS = 30;
@@ -58,7 +65,26 @@ const SWEEP_INTERVAL_MS = 30_000;
 const STALE_SENDING_MS = 5 * 60_000;
 const FLUSH_BATCH = 50;
 
-export type HeldSendKind = "send" | "compose" | "reply";
+export type HeldSendKind = "send" | "compose" | "reply" | "forward";
+
+/** Files as a held row stores them (cleared once the row is terminal). */
+type HeldFiles = Array<{ filename: string; mimeType: string; contentBase64: string }>;
+
+export function holdFiles(files: readonly MailAttachment[]): HeldFiles {
+  return files.map((f) => ({
+    filename: f.filename,
+    mimeType: f.mimeType,
+    contentBase64: f.content.toString("base64"),
+  }));
+}
+
+function heldFiles(files: HeldFiles): MailAttachment[] {
+  return files.map((f) => ({
+    filename: f.filename,
+    mimeType: f.mimeType,
+    content: Buffer.from(f.contentBase64, "base64"),
+  }));
+}
 
 /** What a held /send stores: the bytes, the account, and the answered mail. */
 export interface HeldNewMessagePayload {
@@ -78,7 +104,7 @@ export interface HeldComposePayload {
   to: string;
   subject: string;
   body: string;
-  attachments: Array<{ filename: string; mimeType: string; contentBase64: string }>;
+  attachments: HeldFiles;
   /** COMPOSE_V2: the answered mail, Cc / Bcc; absent on rows held before it. */
   originalEmailId?: string;
   cc?: string[];
@@ -89,6 +115,17 @@ export interface HeldComposePayload {
 export interface HeldReplyPayload {
   emailId: string;
   body: string;
+}
+
+/** What a held /:id/forward stores: the finished message, so nothing is rebuilt at the send. */
+export interface HeldForwardPayload {
+  mail: Pick<ForwardedEmail, "id" | "gmailId">;
+  request: ForwardPayload;
+  subject: string;
+  body: string;
+  attachments: HeldFiles;
+  attachmentCount: number;
+  bindContent: boolean;
 }
 
 /** A send delay the user may store: an integer 0–30, or null (the default). */
@@ -155,7 +192,7 @@ export async function holdSend(input: {
   userId: string;
   kind: HeldSendKind;
   linkedInboxAccountId: string | null;
-  payload: HeldNewMessagePayload | HeldComposePayload | HeldReplyPayload;
+  payload: HeldNewMessagePayload | HeldComposePayload | HeldReplyPayload | HeldForwardPayload;
   delaySeconds: number;
   now?: Date;
 }): Promise<HeldSendWire> {
@@ -197,7 +234,7 @@ interface Settled {
   errorCode: HeldSendErrorCode | null;
 }
 
-function settledFromManual(outcome: ManualSendOutcome): Settled {
+function settledFromManual(outcome: ManualSendOutcome | ForwardOutcome): Settled {
   switch (outcome.kind) {
     case "sent":
       return { status: "SENT", result: outcome.response, errorCode: null };
@@ -276,11 +313,20 @@ async function executeHeld(row: {
         bcc: p.bcc,
         original,
         linkedId,
-        attachments: p.attachments.map((a) => ({
-          filename: a.filename,
-          mimeType: a.mimeType,
-          content: Buffer.from(a.contentBase64, "base64"),
-        })),
+        attachments: heldFiles(p.attachments),
+      }),
+    );
+  }
+  if (row.kind === "forward") {
+    const p = row.payload as HeldForwardPayload;
+    return settledFromManual(
+      await sendForward({
+        userId,
+        mail: { ...p.mail, linkedInboxAccountId: linkedId },
+        payload: p.request,
+        message: { subject: p.subject, body: p.body, attachments: heldFiles(p.attachments) },
+        bindContent: p.bindContent,
+        attachmentCount: p.attachmentCount,
       }),
     );
   }
