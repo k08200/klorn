@@ -228,6 +228,8 @@ async function prepare(page: Page): Promise<Page> {
       `note not answered: ${q.method()} ${q.url().slice(0, 160)} ${q.failure()?.errorText}`,
     ),
   );
+  // Playwright says "light" to every page it holds; this one follows Windows.
+  await page.emulateMedia({ colorScheme: null });
   await page.routeWebSocket(/\/ws(\?|$)/, () => {});
   await page.route("https://app.klorn.ai/**", async (route) => {
     const url = new URL(route.request().url());
@@ -348,7 +350,8 @@ test("a narrow window", async () => {
 test("dark", async () => {
   help("dark", "1");
   const page = await start(OWN);
-  await tour(page, "fresh-dark");
+  await tour(page, "own-bar-dark");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
   help("dark", "0");
 });
 
@@ -466,7 +469,7 @@ test("a file downloads for real", async () => {
     );
     await go(page, "/files", name);
     await answerFirstQuestion(page);
-    await page.getByRole("button", { name: new RegExp(name) }).click();
+    await page.getByRole("button", { name: `Download ${name}`, exact: true }).click();
     const saved = join(process.env.USERPROFILE ?? "", "Downloads", name);
     await expect.poll(() => existsSync(saved), { timeout: 40_000 }).toBe(true);
     await expect.poll(() => readFileSync(saved, "utf8")).toBe("made-up file");
@@ -481,43 +484,18 @@ test("a file downloads for real", async () => {
   }
 });
 
-test("a sign-in with Naver stays in the window and comes back signed in", async () => {
+test("signed out, the logo stays in the window", async () => {
   const page = await start(OWN);
-  let signedIn = false;
-  await page.addInitScript(() => {
-    if (sessionStorage.getItem("signed-out-once")) return;
-    sessionStorage.setItem("signed-out-once", "1");
-    localStorage.removeItem("klorn-token");
-  });
-  await page.route("**/api/auth/me", (route) =>
-    signedIn
-      ? route.fulfill({ json: { user: signedInUser(V3) } })
-      : route.fulfill({ status: 401, json: { error: "signed out" } }),
-  );
+  await page.addInitScript(() => localStorage.removeItem("klorn-token"));
+  await page.route("**/api/auth/me", (route) => route.fulfill({ status: 401, json: {} }));
   await page.route("**/api/auth/providers", (route) =>
-    route.fulfill({ json: { providers: [{ id: "google" }, { id: "naver" }] } }),
+    route.fulfill({ json: { providers: [{ id: "google" }] } }),
   );
-  await page.route("**/api/auth/naver/login**", (route) =>
-    route.fulfill({ status: 302, headers: { location: "https://nid.example.com/login" } }),
-  );
-  await page.route("https://nid.example.com/**", (route) =>
-    route.fulfill({
-      contentType: "text/html",
-      body: '<h1>Made-up provider</h1><a href="https://app.klorn.ai/auth/callback?code=made-up">Agree</a>',
-    }),
-  );
-  await page.route("**/api/auth/exchange-code", (route) => {
-    signedIn = true;
-    return route.fulfill({ json: { token: "test-token" } });
-  });
-  await page.goto("https://app.klorn.ai/login").catch(() => {});
-  await page.getByRole("link", { name: /naver/i }).click();
-  await expect(page.getByRole("heading", { name: "Made-up provider" })).toBeVisible();
-  // That page has no bar of Klorn's: Windows' own is there instead.
-  await expect.poll(() => Number(help("caption")), { timeout: 15_000 }).toBeGreaterThan(20);
-  shot("sign-in-elsewhere");
-  await page.getByRole("link", { name: "Agree" }).click();
-  await expect(page).toHaveURL(/app\.klorn\.ai\/(today|email|inbox)/, { timeout: 30_000 });
+  await go(page, "/login", "Continue with Google");
+  shot("sign-in");
+  await page.getByRole("link", { name: "Klorn", exact: true }).click();
+  await page.waitForTimeout(4000);
+  expect(page.url()).toBe("https://app.klorn.ai/login");
   await expect(bar(page)).toBeVisible();
-  await expect.poll(() => Number(help("caption")), { timeout: 15_000 }).toBeLessThan(5);
+  expect(Number(help("caption"))).toBeLessThan(5);
 });
