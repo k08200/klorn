@@ -57,6 +57,7 @@ vi.mock("../sentry.js", async () => {
 });
 
 const { IMAP_PROVIDERS } = await import("../mail/imap-providers.js");
+const { SendOutcomeUnknownError } = await import("../mail/providers/send-outcome-unknown.js");
 const { imapSendActions } = await import("../mail/providers/imap-send.js");
 const { resetImapSessionState, TASK_TOTAL_TIMEOUT_MS } = await import(
   "../mail/providers/imap-session.js"
@@ -65,8 +66,6 @@ const { classifySmtpFailure, openSmtpSession, SMTP_CONNECTION_TIMEOUT_MS } = awa
   "../mail/smtp-transport.js"
 );
 
-const UNCONFIRMED =
-  "Naver did not confirm delivery. The message may or may not have been sent; check your Sent folder before trying again.";
 const NOT_SENT = "Could not reach Naver. The message was not sent; try again shortly.";
 
 // --- throwaway certificates, generated at run time ---------------------------
@@ -256,8 +255,11 @@ const realRegistry = IMAP_PROVIDERS.NAVER.smtp;
 const realConnect = tls.connect;
 const realSetTimeout = globalThis.setTimeout;
 const naver = imapSendActions("NAVER");
+// An unconfirmed delivery is thrown; the tests read it as the result.
 const send = () =>
-  naver.sendEmail("u1", "bob@example.com", "Hi", "Hello", [], { linkedInboxAccountId: "row-1" });
+  naver
+    .sendEmail("u1", "bob@example.com", "Hi", "Hello", [], { linkedInboxAccountId: "row-1" })
+    .catch((e: unknown) => e);
 
 /** The certificate the client trusts (as `ca`). Undefined: only the system roots. */
 let trustedCa: Buffer | undefined;
@@ -310,7 +312,7 @@ describe.each<Security>([
 
     // the server sees the connection close: the message cannot still be delivered
     await until(() => server.closed(), "the server to see the socket close");
-    expect(answer).toEqual({ error: UNCONFIRMED });
+    expect(answer).toBeInstanceOf(SendOutcomeUnknownError);
     await settle();
     expect(h.imapCtorOpts).toHaveLength(0);
     expect(h.append).not.toHaveBeenCalled();
@@ -324,8 +326,8 @@ describe.each<Security>([
     pointRegistryAt(server.port, security);
 
     const result = await send();
-    expect(result).toEqual({ error: UNCONFIRMED });
-    expect(JSON.stringify(result)).not.toContain("Could not reach");
+    expect(result).toBeInstanceOf(SendOutcomeUnknownError);
+    expect(String(result)).not.toContain("Could not reach");
     await settle();
     expect(h.imapCtorOpts).toHaveLength(0);
     expect(loggedText()).not.toContain("bob@example.com");

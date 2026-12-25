@@ -165,7 +165,10 @@ function approveMail(send: PendingActionWire): Response {
   if (fault === "unsure") {
     send.status = "FAILED";
     send.outcome = "UNKNOWN";
-    return json(500, { error: "Tool failed", code: "SEND_OUTCOME_UNKNOWN" });
+    return json(502, {
+      error: "The message may already have been sent. Check Sent Items before retrying.",
+      code: "SEND_OUTCOME_UNKNOWN",
+    });
   }
   send.outcome = "DONE";
   send.result = '{"success":true}';

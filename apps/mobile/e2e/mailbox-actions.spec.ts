@@ -75,8 +75,10 @@ test("the app is killed before the server answered: the mail is not hidden for g
   // The request never landed: the reloaded mock still has the mail.
   await page.reload();
   await page.clock.runFor(130_000);
-  await page.getByRole("link", { name: "캘린더" }).first().click();
-  await page.getByRole("link", { name: "메일" }).first().click();
+  // The tab bar's own links: a mail in the list can have "캘린더" in its name too.
+  const tabs = page.locator(".tabbar");
+  await tabs.getByRole("link", { name: "캘린더" }).click();
+  await tabs.getByRole("link", { name: "메일" }).click();
   await expect(row(page, /포트폴리오 피드백/)).toBeVisible();
 });
 
