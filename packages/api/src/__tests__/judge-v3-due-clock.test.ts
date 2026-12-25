@@ -4,6 +4,7 @@ import { dueCertainty, mailClock, withStatedClock } from "../judge/v3/due-clock.
 import { extractFacts, type FactsMailInput } from "../judge/v3/facts-extractor.js";
 import { type FactAsk, type FactsV1, parseFactsV1 } from "../judge/v3/facts-schema.js";
 import { judgePlaygroundFacts } from "../judge/v3/playground-facts.js";
+import { POLICY_VERSION, policyRules } from "../judge/v3/policy.js";
 
 // Thursday 10:20 in Seoul.
 const RECEIVED = new Date("2026-12-10T10:20:00+09:00");
@@ -187,22 +188,35 @@ describe("in the extractor", () => {
     (await extractFacts({ ...input, ...over }, { complete })).facts?.asks[0];
 
   it("corrects wrong minutes and keeps the words they came from", async () => {
-    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.5");
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.7");
     const minutes = { minutes: 30, evidence: "before 5 pm today" };
     const got = await run(model(factsOf({ due: null }), minutes));
     expect(got).toMatchObject({ due: iso("2026-12-10T17:00"), dueQuote: "before 5 pm today" });
   });
 
-  it("corrects a day-end default under every policy version", async () => {
+  it("corrects a day-end default from v3.7 on, and nothing before", async () => {
     const quote = "has to reach our legal team before 5 pm today";
-    for (const version of ["v3.1", "v3.5"]) {
+    for (const [version, due] of [
+      ["v3.6", TODAY],
+      ["v3.7", iso("2026-12-10T17:00")],
+    ]) {
       vi.stubEnv("JUDGE_V3_POLICY_VERSION", version);
-      expect((await run(model(factsOf({ evidence: quote }))))?.due).toBe(iso("2026-12-10T17:00"));
+      expect((await run(model(factsOf({ evidence: quote }))))?.due).toBe(due);
     }
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.6");
+    const minutes = { minutes: 30, evidence: "before 5 pm today" };
+    const got = await run(model(factsOf({ due: null }), minutes));
+    expect(got?.due).toBe("2026-12-10T01:50:00.000Z");
+  });
+
+  it("is opt-in, with v3.6's rules", () => {
+    expect(policyRules("v3.7")).toEqual(policyRules("v3.6"));
+    expect(POLICY_VERSION).toBe("v3.1");
   });
 
   it("does not take a UTC Date header for the hour a person means", async () => {
     const quote = "has to reach our legal team before 5 pm today";
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.7");
     const utc = { dateHeader: "Thu, 10 Dec 2026 01:20:00 +0000" };
     const due = "2026-12-10T23:59:00+00:00";
     expect((await run(model(factsOf({ evidence: quote, due })), utc))?.due).toBe(due);
@@ -218,8 +232,10 @@ describe("in the extractor", () => {
 });
 
 describe("in the playground", () => {
-  const sort = async (body: string, ...answers: unknown[]) => {
-    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.5");
+  const sort = async (body: string, ...given: unknown[]) => {
+    const version = given.find((g) => typeof g === "string") ?? "v3.7";
+    const answers = given.filter((g) => typeof g !== "string");
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", version as string);
     const { verdict } = await judgePlaygroundFacts(
       { from: "dana@example.com", subject: "Signed copy", body, timeZone: "Asia/Seoul" },
       { complete: model(...answers), now: RECEIVED, deadlineQuestion: true },
@@ -251,6 +267,16 @@ describe("in the playground", () => {
   it("shows only the day for a day-end default", async () => {
     const evidence = "has to reach our legal team today";
     const v = await sort(`${start} today.`, factsOf({ evidence }));
-    expect(v?.reasons[0].params).toEqual({ askKind: "provide", dueDay: "2026-12-10" });
+    expect(v?.reasons[0].params).toEqual({
+      askKind: "provide",
+      dueDay: "2026-12-10",
+      dueToday: true,
+    });
+  });
+
+  it("keeps showing what it did before v3.7", async () => {
+    const evidence = "has to reach our legal team today";
+    const v = await sort(`${start} today.`, factsOf({ evidence }), "v3.6");
+    expect(v?.reasons[0].params).toEqual({ askKind: "provide", due: TODAY });
   });
 });

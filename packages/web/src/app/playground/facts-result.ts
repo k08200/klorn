@@ -163,6 +163,7 @@ function sentenceOf(r: FactsReason, locale: string, timeZone: string) {
     return { key: `${base}.${r.params.kind}` };
   }
   if (r.code === "ask" || r.code === "ask_due_soon") {
+    if (r.params.due === undefined && r.params.dueToday === true) return { key: `${base}.today` };
     const due = formatDue(r.params.due, locale, timeZone) ?? formatDay(r.params.dueDay, locale);
     if (due) return { key: `${base}.due`, vars: { due } };
   }

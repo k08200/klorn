@@ -51,7 +51,7 @@ import {
   type KindQuestion,
   openKindQuestion,
 } from "./kind-refine.js";
-import { asksAlert, asksDeadline, asksKind, readsWider } from "./policy.js";
+import { asksAlert, asksDeadline, asksKind, readsStatedClock, readsWider } from "./policy.js";
 import {
   deterministicPreFacts,
   MAX_RECIPIENT_HEADER_CHARS,
@@ -426,7 +426,7 @@ export async function extractFacts(
     readsWider(version) ? evidenceStatesTimeWider : undefined,
   );
   const dated = enforceDateWindow(verified.facts, input.receivedAt);
-  const clock = clockOf(input);
+  const clock = readsStatedClock(version) ? clockOf(input) : null;
   const merged = mergeWithPreFacts(withStatedClocks(dated.facts, clock, mailText(input)), pre);
   const issues = [...parsed.issues, ...dated.issues];
   const refine = options.refineDue ?? asksDeadline(version);
@@ -593,7 +593,8 @@ async function askDeadline(
       : null;
   if (!deadline) return paid;
   const dated = applyDeadline(facts, input.receivedAt, deadline);
-  return { ...paid, facts: withStatedClocks(dated, clockOf(input), mail) };
+  const clock = readsStatedClock(judgeV3LivePolicyVersion()) ? clockOf(input) : null;
+  return { ...paid, facts: withStatedClocks(dated, clock, mail) };
 }
 
 function parseShortAnswer(raw: string): Record<string, unknown> | null {

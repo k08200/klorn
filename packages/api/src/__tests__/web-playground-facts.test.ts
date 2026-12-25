@@ -65,6 +65,8 @@ describe("facts result card", () => {
       key: "playground.reason.ask.due",
       vars: { due: "Dec 24, 2026" },
     });
+    const today = verdict(reason("ask_due_soon", { dueDay: "2026-12-24", dueToday: true }));
+    expect(reasonLines(today, "en")[0].key).toBe("playground.reason.ask_due_soon.today");
     for (const params of [{}, { dueDay: "soon" }, { dueDay: "2026-99-99" }]) {
       const [line] = reasonLines(verdict(reason("ask_due_soon", params)), "en");
       expect(line).toMatchObject({ key: "playground.reason.ask_due_soon" });
