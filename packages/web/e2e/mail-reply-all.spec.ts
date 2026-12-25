@@ -4,8 +4,10 @@ import {
   DESKTOP,
   expect,
   FLAGS_ON,
+  type Handler,
   listMail,
   mailbox,
+  type SignInOptions,
   shot,
   signedInUser,
   signIn,
@@ -39,7 +41,12 @@ const CONTEXT = {
   olderId: null,
 };
 
-async function openReader(page: Page, replyAll: typeof REPLY_ALL | null) {
+async function openReader(
+  page: Page,
+  replyAll: typeof REPLY_ALL | null,
+  extra?: Handler,
+  look: Pick<SignInOptions, "lang" | "theme"> = {},
+) {
   const mail = {
     ...listMail("e-1", "Contract"),
     threadId: null,
@@ -48,6 +55,8 @@ async function openReader(page: Page, replyAll: typeof REPLY_ALL | null) {
     renderHtml: null,
   };
   const box = mailbox([listMail("e-1", "Contract")], (call: ApiCall) => {
+    const own = extra?.(call);
+    if (own) return own;
     if (call.path === "/api/auth/me") return { body: { user: signedInUser(FLAGS_ON) } };
     if (call.path === "/api/email/e-1" && call.method === "GET") {
       return { body: { ...mail, unsubscribe: null, attachments: [], replyAll } };
@@ -57,7 +66,7 @@ async function openReader(page: Page, replyAll: typeof REPLY_ALL | null) {
     if (call.path === "/api/email/send") return { body: { success: true } };
     return undefined;
   });
-  const api = await signIn(page, { flags: FLAGS_ON, handler: box.handler });
+  const api = await signIn(page, { ...look, flags: FLAGS_ON, handler: box.handler });
   await page.goto("/email/e-1?markRead=false");
   await expect(page.getByRole("heading", { level: 1, name: "Contract" })).toBeVisible();
   return api;
@@ -116,6 +125,32 @@ test.describe("desktop", () => {
     await expect(page.getByRole("radio", { name: "Sender only" })).toBeChecked();
   });
 
+  test("undo brings back the text and the people", async ({ page }) => {
+    const api = await openReader(page, REPLY_ALL, (call) => {
+      if (call.path === "/api/auth/me") {
+        return { body: { user: { ...signedInUser(FLAGS_ON), mailV3: true } } };
+      }
+      if (call.path === "/api/email/send") {
+        const sendAt = new Date(Date.now() + 20_000).toISOString();
+        return { status: 202, body: { held: true, outboxId: "h-1", sendAt, delaySeconds: 20 } };
+      }
+      if (call.path === "/api/email/outbox/h-1/cancel") return { body: { cancelled: true } };
+      return undefined;
+    });
+    await page.getByRole("radio", { name: "Reply all (+2)" }).click();
+    await page.getByLabel("Reply text").fill("Agreed.");
+    await page.getByLabel("Bcc (optional)").fill("boss@office.example");
+    await page.getByRole("checkbox", { name: /team@googlegroups/ }).uncheck();
+    await page.getByRole("button", { name: "Send this reply" }).click();
+    await expect(page.getByRole("radio", { name: "Sender only" })).toBeChecked();
+    await page.getByTestId("undo-send-toast").getByRole("button", { name: "Undo" }).click();
+    await expect.poll(() => api.writes("/api/email/outbox/h-1/cancel").length).toBe(1);
+    await expect(page.getByLabel("Reply text")).toHaveValue("Agreed.");
+    await expect(page.getByLabel("Bcc (optional)")).toHaveValue("boss@office.example");
+    await expect(page.getByRole("checkbox", { name: /min@partner/ })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: /team@googlegroups/ })).not.toBeChecked();
+  });
+
   test("back to the sender sends to the sender alone", async ({ page }) => {
     const api = await openReader(page, REPLY_ALL);
     await page.getByRole("radio", { name: "Reply all (+2)" }).click();
@@ -147,4 +182,17 @@ test.describe("phone", () => {
     );
     expect(over).toBe(0);
   });
+
+  for (const [lang, theme, reply, all] of [
+    ["ko", "dark", "답장", "전체 답장 (+2)"],
+    ["zh", "light", "回复", "全部回复 (+2)"],
+  ] as const) {
+    test(`the choice fits in ${lang}, ${theme}`, async ({ page }) => {
+      await openReader(page, REPLY_ALL, undefined, { lang, theme });
+      await page.getByRole("button", { name: reply, exact: true }).click();
+      await page.getByRole("radio", { name: all }).click();
+      await expect(page.getByRole("checkbox")).toHaveCount(2);
+      await shot(page, `phone-${lang}-${theme}-reply-all`);
+    });
+  }
 });
