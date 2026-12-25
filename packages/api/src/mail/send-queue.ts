@@ -34,12 +34,21 @@
  * so a send leaves within about a second of its time on a running instance.
  */
 
+import { randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import type { OutboxRow } from "../agentcore/action-outbox.js";
 import { CANCELLED_LAST_ERROR, withdrawApproval } from "../agentcore/withdrawn-approval.js";
 import { db, prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
+import { takeAttachmentTurn } from "./attachment-turn.js";
+import {
+  createHeldWithPieces,
+  type HeldFiles,
+  heldFileBytes,
+  holdFiles,
+  readHeldPieces,
+} from "./held-files.js";
 import { mailV3OpenTo } from "./mail-v3-flag.js";
 import {
   loadFollowedMessage,
@@ -48,6 +57,7 @@ import {
   sendComposedMessage,
   sendNewMessage,
 } from "./manual-send.js";
+import type { MailAttachment } from "./providers/types.js";
 import { sendReplyToEmail } from "./reply-send.js";
 
 export const SEND_DELAY_MAX_SECONDS = 30;
@@ -78,7 +88,9 @@ export interface HeldComposePayload {
   to: string;
   subject: string;
   body: string;
-  attachments: Array<{ filename: string; mimeType: string; contentBase64: string }>;
+  attachments: HeldFiles;
+  /** What the files weigh; absent on rows held before attachments took turns. */
+  fileBytes?: number;
   /** COMPOSE_V2: the answered mail, Cc / Bcc; absent on rows held before it. */
   originalEmailId?: string;
   cc?: string[];
@@ -181,6 +193,48 @@ export async function holdSend(input: {
   };
 }
 
+/** Files above this go to the database in pieces (held-files.ts). */
+const IN_PIECES_BYTES = 1024 * 1024;
+
+/** Hold a new mail with its files, as `holdSend` holds the rest. */
+export async function holdCompose(input: {
+  userId: string;
+  linkedInboxAccountId: string | null;
+  payload: Omit<HeldComposePayload, "attachments" | "fileBytes">;
+  files: readonly MailAttachment[];
+  delaySeconds: number;
+}): Promise<HeldSendWire> {
+  const { userId, linkedInboxAccountId, files, delaySeconds } = input;
+  const fileBytes = files.reduce((sum, file) => sum + file.content.length, 0);
+  const inPieces = fileBytes > IN_PIECES_BYTES;
+  const payload: HeldComposePayload = {
+    ...input.payload,
+    fileBytes,
+    attachments: inPieces
+      ? files.map(({ filename, mimeType }) => ({ filename, mimeType, contentBase64: "" }))
+      : holdFiles(files),
+  };
+  if (!inPieces) {
+    return holdSend({ userId, kind: "compose", linkedInboxAccountId, payload, delaySeconds });
+  }
+  const id = randomUUID();
+  const sendAt = new Date(Date.now() + delaySeconds * 1000);
+  await createHeldWithPieces(
+    {
+      id,
+      userId,
+      kind: "compose" satisfies HeldSendKind,
+      linkedInboxAccountId,
+      payload: payload as unknown as Prisma.InputJsonValue,
+      status: "HELD",
+      sendAt,
+    },
+    files,
+  );
+  scheduleTimer(id, sendAt, () => flushHeldSend(id));
+  return { held: true, outboxId: id, sendAt: sendAt.toISOString(), delaySeconds };
+}
+
 /** The fixed codes a flushed send can fail with (stored in errorCode). */
 export type HeldSendErrorCode =
   | "RECEIPT_UNAVAILABLE"
@@ -229,6 +283,7 @@ async function stillOwnsInbox(userId: string, linkedId: string | null): Promise<
 }
 
 async function executeHeld(row: {
+  id: string;
   userId: string;
   kind: string;
   linkedInboxAccountId: string | null;
@@ -262,7 +317,9 @@ async function executeHeld(row: {
     );
   }
   if (row.kind === "compose") {
-    const p = row.payload as HeldComposePayload;
+    const stored = await readHeldPieces<HeldComposePayload>(row.id);
+    if (!stored) return { status: "FAILED", result: null, errorCode: "SEND_FAILED" };
+    const p = stored.payload;
     const original = p.originalEmailId
       ? await reloadAnsweredEmail(userId, p.originalEmailId)
       : null;
@@ -276,11 +333,7 @@ async function executeHeld(row: {
         bcc: p.bcc,
         original,
         linkedId,
-        attachments: p.attachments.map((a) => ({
-          filename: a.filename,
-          mimeType: a.mimeType,
-          content: Buffer.from(a.contentBase64, "base64"),
-        })),
+        attachments: stored.attachments,
       }),
     );
   }
@@ -317,6 +370,20 @@ export async function flushHeldSend(
   id: string,
   options: { now?: Date; force?: boolean } = {},
 ): Promise<"sent" | "failed" | "skipped"> {
+  // Its turn comes before the claim: a mail that waited is still HELD, so it can
+  // be taken back until it really starts to leave.
+  const release = await takeAttachmentTurn(await heldFileBytes(id));
+  try {
+    return await flushClaimed(id, options);
+  } finally {
+    release?.();
+  }
+}
+
+async function flushClaimed(
+  id: string,
+  options: { now?: Date; force?: boolean },
+): Promise<"sent" | "failed" | "skipped"> {
   const now = options.now ?? new Date();
   const claim = await prisma.heldSend.updateMany({
     where: { id, status: "HELD", ...(options.force ? {} : { sendAt: { lte: now } }) },
@@ -324,20 +391,25 @@ export async function flushHeldSend(
   });
   if (claim.count === 0) return "skipped";
   clearTimer(id);
-  const row = await prisma.heldSend.findUnique({
+  const head = await prisma.heldSend.findUnique({
     where: { id },
-    select: { userId: true, kind: true, linkedInboxAccountId: true, payload: true },
+    select: { userId: true, kind: true, linkedInboxAccountId: true },
   });
-  if (!row) return "skipped";
+  if (!head) return "skipped";
   let settled: Settled;
   try {
-    settled = await executeHeld(row);
+    // A new mail's payload is read with its files, piece by piece (executeHeld).
+    const payload =
+      head.kind === "compose"
+        ? null
+        : (await prisma.heldSend.findUnique({ where: { id }, select: { payload: true } }))?.payload;
+    settled = await executeHeld({ ...head, id, payload });
   } catch (err) {
     // A receipt mismatch or an unexpected provider error: nothing more is
     // known than that this send did not complete here. Not retried.
     captureDbFailure("[SEND-QUEUE] held send threw", err, {
       tags: { scope: "email.send-queue.flush" },
-      extra: { userId: row.userId, kind: row.kind },
+      extra: { userId: head.userId, kind: head.kind },
     });
     settled = { status: "FAILED", result: null, errorCode: "SEND_FAILED" };
   }

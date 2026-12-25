@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "How Klorn handles Gmail, Calendar, and account data during beta.",
 };
 
-const updatedAt = "December 24, 2026";
+const updatedAt = "December 25, 2026";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
 function slug(title: string): string {
@@ -210,6 +210,15 @@ export default function PrivacyPage() {
                 Klorn&apos;s lane choices match what you do with your mail; they are stored with
                 your account and deleted with your data.
               </li>
+              <li>
+                <strong className="text-ink">Customer request records.</strong> When Klorn reads a
+                message automatically to see whether a customer is asking for a price, it can keep
+                what it concluded: the message&apos;s internal id, yes or no, and a position in its
+                text. When a customer&apos;s request leaves your Today list, or you put it back,
+                Klorn can keep the message&apos;s internal id, the reason and the time. Neither
+                holds message content, a sender or a subject. They are stored with your account,
+                deleted after 100 days, and deleted with your data.
+              </li>
             </ul>
           </Section>
 
@@ -292,12 +301,13 @@ export default function PrivacyPage() {
                 tries per network address in memory for the day. Klorn also stores daily totals of
                 playground tries and how they ended, without the text, the network address or the
                 time of a single try. If you use your own AI provider key instead, the key and the
-                text go through the Klorn API to the provider you chose — Anthropic, Google or
-                OpenAI — and are covered by its terms. That key stays on the open page only, or in
-                your browser&apos;s local storage if you ask it to be remembered. Klorn does not
-                write the key to its database, and strips it from its logs and from its crash
-                reports before either leaves the server. Emptying the key field removes it from your
-                browser, as does signing out or clearing site data.
+                text, and the time zone where the sort needs the time, go through the Klorn API to
+                the provider you chose — Anthropic, Google or OpenAI — and are covered by its terms.
+                That key stays on the open page only, or in your browser&apos;s local storage if you
+                ask it to be remembered. Klorn does not write the key to its database, and strips it
+                from its logs and from its crash reports before either leaves the server. Emptying
+                the key field removes it from your browser, as does signing out or clearing site
+                data.
               </li>
               <li>
                 <strong>Small internal bookkeeping.</strong> A few values that keep the interface
@@ -538,7 +548,8 @@ export default function PrivacyPage() {
                 <strong className="text-ink">Operational logs.</strong> Logs are deleted
                 automatically on a fixed schedule: agent, email-processing, and
                 notification-delivery logs after 90 days; push rate-limit records after 30 days;
-                billing webhook records after 90 days; aggregate AI usage accounting after 180 days.
+                billing webhook records after 90 days; customer request records after 100 days;
+                aggregate AI usage accounting after 180 days.
               </li>
             </ul>
             <p>

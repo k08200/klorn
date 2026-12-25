@@ -175,7 +175,8 @@ function eligibleAsks(facts: unknown): EligibleAsk[] {
       object,
       due: usableDueString(ask.due) ? new Date(ask.due) : null,
       // Attacker-authored (it quotes the mail): cleaned again on read, as due-source.ts.
-      evidence: cleanText(ask.evidence, MAX_EVIDENCE_CHARS) || null,
+      // `dueQuote`: the words a due from the deadline question was read from.
+      evidence: cleanText(ask.dueQuote ?? ask.evidence, MAX_EVIDENCE_CHARS) || null,
     });
   }
   return out;

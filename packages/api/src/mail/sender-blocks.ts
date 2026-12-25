@@ -21,6 +21,8 @@
 
 import { randomUUID } from "node:crypto";
 import { prisma } from "../db.js";
+import { isNoReplySender } from "../judge/keyword-policy.js";
+import { pinnedTierReason } from "../judge/tier-reason-strings.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { runInBackground } from "./mail-action-drain.js";
@@ -38,8 +40,10 @@ import {
   releasePlan,
   resolveSelector,
 } from "./mail-action-plan.js";
-import { undoMailBatch } from "./mail-action-undo.js";
+import { UNDO_ITEM_STATUSES, undoMailBatch } from "./mail-action-undo.js";
 import { type ExecuteResult, executeMailAction } from "./mail-actions.js";
+import { isNoReplyAddress } from "./outbound-message.js";
+import { pinnedTierFromRules } from "./pin-match.js";
 import { listTierPins, pinRuleIdsFor } from "./pin-rules.js";
 import {
   ACTION_OF_MODE,
@@ -51,6 +55,7 @@ import {
   type SenderBlockMode,
   type SenderBlockScope,
 } from "./sender-block-match.js";
+import { looksLikeCustomer } from "./today-customer-replies.js";
 
 /** A user's blocks are capped: every one is a pin the judge reads for each mail. */
 export const MAX_BLOCKS_PER_USER = 500;
@@ -68,6 +73,8 @@ export interface SenderBlockWire {
   appliedCount: number;
   lastAppliedAt: string | null;
   createdAt: string;
+  /** How many mails an unblock with `restoreMoved` would try to bring back (the list only). */
+  restorable?: number;
 }
 
 const WIRE_SELECT = {
@@ -196,12 +203,16 @@ export interface BlockPreviewSide {
   truncated: boolean;
   /** The block that already covers it, if any. */
   blockId: string | null;
+  /** The sender, or someone at the domain, looks like a customer: the sheet warns. */
+  customer: boolean;
 }
 
 export interface BlockPreview {
   sender: BlockPreviewSide;
   /** Null when the domain cannot be blocked (a public mailbox domain, or the user's own). */
   domain: BlockPreviewSide | null;
+  /** An address many kinds of mail share (noreply@…): the sheet warns. */
+  sharedAddress: boolean;
 }
 
 /** Spam, Trash and Archive select the same mail (anything not in spam), so one count serves every mode. */
@@ -210,15 +221,17 @@ async function previewSide(
   scope: SenderBlockScope,
   value: string,
 ): Promise<BlockPreviewSide> {
-  const [mail, existing] = await Promise.all([
+  const [mail, existing, customer] = await Promise.all([
     blockExistingMail(userId, scope, value, ACTION_OF_MODE.SPAM),
     prisma.senderBlock.findFirst({ where: { userId, scope, value }, select: { id: true } }),
+    looksLikeCustomer(userId, scope === "DOMAIN" ? { domain: value } : { address: value }),
   ]);
   return {
     value,
     count: mail.ids.length,
     truncated: mail.truncated,
     blockId: existing?.id ?? null,
+    customer,
   };
 }
 
@@ -234,7 +247,8 @@ export async function previewSenderBlock(
     previewSide(userId, "SENDER", sender.value),
     domain.ok ? previewSide(userId, "DOMAIN", domain.value) : Promise.resolve(null),
   ]);
-  return { ok: true, preview: { sender: senderSide, domain: domainSide } };
+  const sharedAddress = isNoReplyAddress(sender.value) || isNoReplySender(sender.value);
+  return { ok: true, preview: { sender: senderSide, domain: domainSide, sharedAddress } };
 }
 
 export type ExistingOutcome =
@@ -395,6 +409,30 @@ export async function findSenderBlock(
   return row ? toWire(row) : null;
 }
 
+/** The batches of a user's blocks that can still be undone. */
+const restorableBatches = (userId: string, now: Date) => ({
+  userId,
+  undoneAt: null,
+  status: { in: ["DONE", "PARTIAL"] },
+  undoExpiresAt: { gt: now },
+});
+
+/** Per block, how many mails its batches can still bring back. */
+async function restorableCounts(userId: string, blockIds: string[]): Promise<Map<string, number>> {
+  const batches = await prisma.mailActionBatch.findMany({
+    where: { ...restorableBatches(userId, new Date()), senderBlockId: { in: blockIds } },
+    select: {
+      senderBlockId: true,
+      _count: { select: { items: { where: { status: { in: UNDO_ITEM_STATUSES } } } } },
+    },
+  });
+  const counts = new Map<string, number>();
+  for (const { senderBlockId, _count } of batches) {
+    if (senderBlockId) counts.set(senderBlockId, (counts.get(senderBlockId) ?? 0) + _count.items);
+  }
+  return counts;
+}
+
 export async function listSenderBlocks(userId: string): Promise<SenderBlockWire[]> {
   const rows = await prisma.senderBlock.findMany({
     where: { userId },
@@ -402,7 +440,47 @@ export async function listSenderBlocks(userId: string): Promise<SenderBlockWire[
     take: MAX_BLOCKS_PER_USER,
     select: WIRE_SELECT,
   });
-  return rows.map(toWire);
+  if (rows.length === 0) return [];
+  const restorable = await restorableCounts(
+    userId,
+    rows.map((row) => row.id),
+  );
+  return rows.map((row) => ({ ...toWire(row), restorable: restorable.get(row.id) ?? 0 }));
+}
+
+/**
+ * Mail that arrived under the block was never judged: its pin said Silent. Once
+ * it is back and no pin of the user covers its sender, it waits in Queue to be
+ * looked at, instead of sitting in Silent for a pin that is gone. A lane the
+ * user chose by hand stays.
+ */
+async function releaseSilencedLanes(userId: string, batchIds: string[]): Promise<void> {
+  const items = await prisma.mailActionItem.findMany({
+    where: { userId, batchId: { in: batchIds } },
+    select: { emailId: true },
+  });
+  const rows = await prisma.emailMessage.findMany({
+    where: { userId, id: { in: items.map((item) => item.emailId) } },
+    select: { id: true, fromAddress: true },
+  });
+  const rules = await prisma.emailRule.findMany({
+    where: { userId, isActive: true, actionType: "PIN_TIER" },
+    select: { conditions: true, actionValue: true },
+    orderBy: { updatedAt: "desc" },
+  });
+  const free = rows.filter((row) => pinnedTierFromRules(rules, row.fromAddress ?? "") === null);
+  if (free.length === 0) return;
+  await prisma.attentionItem.updateMany({
+    where: {
+      userId,
+      source: "EMAIL",
+      sourceId: { in: free.map((row) => row.id) },
+      tier: "SILENT",
+      tierReason: pinnedTierReason("SILENT"),
+      isManualOverride: false,
+    },
+    data: { tier: "QUEUE", tierReason: "Visible in queue for manual review" },
+  });
 }
 
 /** Undo the batches one at a time; each failure is logged and the rest still run. Never rejects. */
@@ -415,6 +493,11 @@ async function restoreBatches(userId: string, batchIds: string[]): Promise<void>
         ids: { userId, batchId },
       });
     }
+  }
+  try {
+    await releaseSilencedLanes(userId, batchIds);
+  } catch (err) {
+    logDbFailure("[SENDER-BLOCK] lanes of restored mail not released", err, { ids: { userId } });
   }
 }
 
@@ -446,11 +529,8 @@ export async function removeSenderBlock(
   if (!options.restoreMoved) return { ok: true, restoring: 0 };
   const batches = await prisma.mailActionBatch.findMany({
     where: {
-      userId,
+      ...restorableBatches(userId, options.now ?? new Date()),
       senderBlockId: id,
-      undoneAt: null,
-      status: { in: ["DONE", "PARTIAL"] },
-      undoExpiresAt: { gt: options.now ?? new Date() },
     },
     orderBy: { createdAt: "desc" },
     take: MAX_RESTORE_BATCHES,
