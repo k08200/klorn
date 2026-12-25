@@ -15,11 +15,11 @@ function Reason({ line }: { line: ReasonLine }) {
     <li className="flex flex-col gap-1.5">
       <span className="text-role-body text-ink">{t(line.key, line.vars)}</span>
       {line.quote && (
-        <figure className="border-l-2 border-line pl-3">
-          <figcaption className="text-role-caption text-ink-mid">
+        <figure className="border-l-2 border-hairline pl-3">
+          <figcaption className="text-role-caption text-ink-3">
             {t(`playground.reason.quote.${line.quoteIn}`)}
           </figcaption>
-          <blockquote className="break-words text-role-body text-ink-soft">{line.quote}</blockquote>
+          <blockquote className="break-words text-role-body text-ink-2">{line.quote}</blockquote>
         </figure>
       )}
     </li>
@@ -41,7 +41,7 @@ export const FactsCard = forwardRef<HTMLHeadingElement, { result: SortedFacts }>
     <div className="flex flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <LaneChip tier={lane} />
-        <span className="text-role-caption text-ink-mid">
+        <span className="text-role-caption text-ink-3">
           {result.model
             ? t("playground.meta", { model: shortModelName(result.model), seconds })
             : t("playground.metaRule", { seconds })}
@@ -56,7 +56,7 @@ export const FactsCard = forwardRef<HTMLHeadingElement, { result: SortedFacts }>
       </h2>
       {lines.length > 0 && (
         <div className="flex flex-col gap-3.5">
-          <h3 className="text-role-caption font-semibold uppercase tracking-wide text-ink-mid">
+          <h3 className="text-role-caption font-semibold uppercase tracking-wide text-ink-3">
             {t("playground.why.heading", { lane: laneName(lane) })}
           </h3>
           <ul className="flex flex-col gap-3.5">
@@ -67,7 +67,7 @@ export const FactsCard = forwardRef<HTMLHeadingElement, { result: SortedFacts }>
         </div>
       )}
       {result.timeZoneFallback && (
-        <p className="text-role-caption text-ink-mid">{t("playground.reason.utc")}</p>
+        <p className="text-role-caption text-ink-3">{t("playground.reason.utc")}</p>
       )}
       <InKlorn what={scam ? "scam" : lane} />
       <WrongLane key={`${result.tier}-${result.seconds}`} result={result} lane={lane} />
