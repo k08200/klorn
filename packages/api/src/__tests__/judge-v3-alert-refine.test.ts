@@ -161,6 +161,33 @@ describe("where a mail leads", () => {
     expect(linkHostsOf("PayPal <service@intl.paypal.example>", text)).toBe(hosts);
   });
 
+  it.each([
+    [`Open https://paypal.example${"a".repeat(300)}@evil.example/`, "foreign"],
+    ["Open https://paypal.example请登录并确认。谢谢", "own"],
+    ["Open https://paypal.example/a?next=x@y.example", "own"],
+  ])("reads only the host, and distrusts an endless one", (text, hosts) => {
+    expect(linkHostsOf("PayPal <service@paypal.example>", text)).toBe(hosts);
+  });
+
+  // The text of a live mail, on the server's only thread.
+  it.each([
+    ["letters after a scheme", `https://${"가".repeat(200_000)}`],
+    ["schemes", "https://".repeat(25_000)],
+    ["schemes with letters", "https://가나".repeat(20_000)],
+    ["latin run", "a".repeat(200_000)],
+    ["dotted run", "a.".repeat(100_000)],
+    ["dashes", "a-".repeat(100_000)],
+    ["reply words", "reply ".repeat(33_000)],
+    ["digits", "1".repeat(200_000)],
+    ["spaces", `reply${" ".repeat(200_000)}`],
+  ])("stays fast on 200,000 characters of %s", (_name, text) => {
+    const started = performance.now();
+    linkHostsOf("PayPal <service@paypal.example>", text);
+    wantsSecretByReply(text);
+    // Tens of milliseconds here; a quadratic scan takes many seconds.
+    expect(performance.now() - started).toBeLessThan(1500);
+  });
+
   it("sees a secret asked for by reply, not a warning about one", () => {
     expect(wantsSecretByReply("Reply to this mail with the 6-digit code.")).toBe(true);
     expect(wantsSecretByReply("카드 번호를 이 메일로 회신해 주세요")).toBe(true);

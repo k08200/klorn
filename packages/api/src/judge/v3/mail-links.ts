@@ -13,12 +13,23 @@ export type LinkHosts = "none" | "own" | "foreign";
 /** A host in a URL or written bare ("paypal.com"), but not the domain of an address. */
 const HOST_RE =
   /(?:https?:\/\/|(?<![@\w.-]))((?:[a-z0-9-]{1,63}\.){1,8}[a-z]{2,24})(?![\w@-]|\.[a-z0-9])/gi;
-/** A raw IP, a user name or a non-Latin letter in the host is never the sender's own. */
-const ODD_URL_RE = /https?:\/\/(?:\[|\d{1,3}\.\d|[^\s/]*@|[^\s/]*(?![a-z])\p{L}[^\s/]*\.)/iu;
+/** Longest host name there is; what follows "https://" is read no further. */
+const MAX_HOST_CHARS = 253;
+const URL_HOST_RE = new RegExp(String.raw`https?://([^\s/?#\\]{0,${MAX_HOST_CHARS + 1}})`, "gi");
+const NON_LATIN_LETTER_RE = /(?![a-z])\p{L}/iu;
+
+/** A raw IP, a user name, an endless or a non-Latin host is never the sender's own. */
+function isOddHost(host: string): boolean {
+  if (host.includes("@") || host.startsWith("[") || /^\d{1,3}\.\d/.test(host)) return true;
+  const foreign = host.search(NON_LATIN_LETTER_RE);
+  // Text may follow an address without a space ("https://pay.example请登录"); a dot after it is a host.
+  if (foreign >= 0) return host.indexOf(".", foreign) >= 0;
+  return host.length > MAX_HOST_CHARS;
+}
 
 export function linkHostsOf(from: string, text: string): LinkHosts {
   const own = ownedDomain(parseAddress(from).split("@")[1] ?? "");
-  if (ODD_URL_RE.test(text)) return "foreign";
+  for (const [, host] of text.matchAll(URL_HOST_RE)) if (isOddHost(host)) return "foreign";
   const hosts = [...text.matchAll(HOST_RE)].map((m) => ownedDomain(m[1]));
   if (hosts.length === 0) return "none";
   return own !== "" && hosts.every((h) => h === own) ? "own" : "foreign";
