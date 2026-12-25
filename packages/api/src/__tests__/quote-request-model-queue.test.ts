@@ -55,10 +55,12 @@ import {
   MAX_READS_PER_DAY,
   MODEL_READ_EVENT,
   modelReadRequestIds,
+  modelReadSettled,
   modelReadsWanted,
   queueModelReads,
   readCustomerRequestFor,
   resetQuoteRequestModelReads,
+  SEARCH_EVERY_MS,
 } from "../mail/quote-request-model-queue.js";
 import { QUOTE_REQUEST_MODEL_READ_FLAG as FLAG } from "../mail/quote-request-model-read.js";
 
@@ -243,18 +245,63 @@ describe("the quote-request model read", () => {
     expect(after).not.toHaveBeenCalled();
   });
 
-  it("lists nothing on a failed call and rests", async () => {
+  it("lists nothing on failed calls and rests after two in a row", async () => {
     const complete = vi.fn(async () => {
       throw new Error("provider down");
     });
     await start(complete);
-    queueModelReads(USER, many(3));
-    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    queueModelReads(USER, many(5));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(2));
     await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(complete).toHaveBeenCalledTimes(1);
+    expect(complete).toHaveBeenCalledTimes(2);
     expect(readMail("m0")).toBeNull();
     expect(modelReadsWanted(USER)).toBe(0);
     expect(mocks.stored).toHaveLength(0);
+  });
+
+  it("reads on past a mail whose call fails, and passes it over for the day the second time", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-07T10:00:00Z") });
+    const complete = vi.fn(async (params: { messages: Array<{ content: unknown }> }) => {
+      if (String(params.messages[1]?.content).includes("Bad")) throw new Error("400");
+      return { choices: [{ message: { content: yes } }] };
+    });
+    await start(complete);
+    const bad = { ...mail("bad"), subject: "Bad" };
+    /** One search: what Today would hand over, the bad mail first. */
+    const search = async (...ids: string[]) => {
+      expect(modelReadsWanted(USER)).toBeGreaterThan(0);
+      queueModelReads(
+        USER,
+        [bad, ...ids.map(mail)].filter(({ id }) => !modelReadSettled(USER, id)),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      vi.setSystemTime(Date.now() + SEARCH_EVERY_MS);
+    };
+    await search("good");
+    expect(modelReadRequestIds(USER)).toEqual(["good"]);
+    expect(modelReadSettled(USER, "bad")).toBe(false);
+    await search("better");
+    expect(modelReadRequestIds(USER)).toEqual(["better", "good"]);
+    expect(modelReadSettled(USER, "bad")).toBe(true);
+    await search();
+    expect(complete).toHaveBeenCalledTimes(4);
+    // Tried again the next day.
+    vi.setSystemTime(new Date("2026-12-08T00:01:00Z"));
+    expect(modelReadsWanted(USER)).toBe(MAX_READS_PER_DAY);
+    expect(modelReadSettled(USER, "bad")).toBe(false);
+  });
+
+  it("does not hold a spent allowance against the mail", async () => {
+    const complete = vi.fn(async () => {
+      throw Object.assign(new Error("cap"), { name: "DailyCostCapExceededError" });
+    });
+    await start(complete);
+    for (let i = 1; i <= 3; i++) {
+      queueModelReads(USER, [mail("m1")]);
+      await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(i));
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(modelReadSettled(USER, "m1")).toBe(false);
   });
 
   it("does nothing for a user outside the cohort, not even a query", async () => {
