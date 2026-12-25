@@ -534,6 +534,21 @@ try {
         });
     }
 
+    // Remembered quote-request reads go after 100 days, for every user and
+    // whatever the flag says (mail/quote-request-read-retention.ts).
+    import("./mail/quote-request-read-retention.js")
+      .then(({ startModelReadRetention }) => {
+        startModelReadRetention();
+      })
+      .catch((err) => {
+        logDbFailure("[STARTUP] quote-request-read-retention failed to start", err, {
+          level: "error",
+        });
+        captureDbFailure("[STARTUP] quote-request-read-retention failed to start", err, {
+          tags: { context: "startup:quote-request-read-retention" },
+        });
+      });
+
     // Slack v1 (docs/providers/slack.md). Started even under
     // BACKGROUND_AGENTS_DISABLED: the webhook keeps storing while the brake is on,
     // so the 7-day text purge must keep running; the judge pass inside it

@@ -72,16 +72,8 @@ export const WIDE_BODY_SEARCH_TERMS = [
   "set me back",
   "set us back",
   // The other way to ask a price besides "how much": "what would 50 run",
-  // "what we'd be in for", "what's the total". A bare "what" finds 2 more of the
-  // 232 English requests it was tried on, and names 7 more of 184 longer mails.
-  "what would",
-  ...["what's the", "what's that", "what\u2019s the", "what\u2019s that", "whats", "what is the"],
-  ...["what do you", "what does", "what that", "what this", "what your", "what it", "what i'm"],
-  ...["what sort", "what kind"],
-  ...["i", "you", "he", "she", "we", "they"].flatMap((who) => [
-    `what ${who}'d`,
-    `what ${who}\u2019d`,
-  ]),
+  // "what we'd be in for", "what are we looking at".
+  "what",
   "the total",
   "sort of fee",
   "in for",
@@ -170,6 +162,11 @@ export const wideQuoteBodyMatch = {
 export const wideQuoteMatches = (["snippet", "subject"] as const).map((field) => ({
   OR: WIDE_SHORT_SEARCH_TERMS.map((term) => contains(field, term)),
 }));
+
+/** The whole shortlist as one filter. */
+export const wideQuoteMatch = { OR: [wideQuoteBodyMatch, ...wideQuoteMatches] };
+/** Past this many matches in the Today window, no mail of the user is put to the model. */
+export const MAX_WIDE_MAIL_IDS = 5_000;
 
 const names = (text: string | null, terms: readonly string[]) => {
   const lower = (text ?? "").toLowerCase();

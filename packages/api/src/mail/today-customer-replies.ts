@@ -20,14 +20,15 @@ import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
 import {
   loadModelReads,
-  modelReadKnown,
   modelReadRequestIds,
+  modelReadSettled,
   modelReadsWanted,
+  passOverForModel,
   queueModelReads,
   readCustomerRequestFor,
   rememberRequest,
 } from "./quote-request-model-queue.js";
-import { onPageShortlist, wideQuoteMatches } from "./quote-request-shortlist.js";
+import { onPageShortlist } from "./quote-request-shortlist.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
 
@@ -72,8 +73,9 @@ interface Thread {
 const PAGE_SIZE = 25;
 /** Most requests only the model read that Today adds beside its first page. */
 export const MAX_MODEL_FINDS = 10;
-/** How many of the newest shortlisted mails one search for unread mail looks through. */
-const MODEL_SEARCH_DEPTH = 500;
+/** One search for unread mail judges senders in pages of this many, and at most this many pages. */
+const SEARCH_PAGE = 200;
+const MAX_SEARCH_PAGES = 10;
 
 /**
  * How far back Today looks for an unanswered customer request: mail received
@@ -288,8 +290,9 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
 type CustomerMail = NonNullable<Awaited<ReturnType<typeof listCustomerMail>>>;
 
 /**
- * Requests the page query does not name or only the model read, beside the first page and never inside its
- * rows, so they cannot push out a request classifyCustomerRequest reads.
+ * Requests the page query does not name or only the model read, beside the first
+ * page and never inside its rows, so they cannot push out a request
+ * classifyCustomerRequest reads.
  * No query while the flag is closed or nothing is remembered.
  */
 async function listModelFinds(
@@ -308,48 +311,77 @@ async function listModelFinds(
   });
 }
 
+/** What tells whether a mail may be put to the model at all: no body, no preview. */
+const senderSelect = {
+  id: true,
+  threadId: true,
+  from: true,
+  subject: true,
+  receivedAt: true,
+  category: true,
+  labels: true,
+  listUnsubscribeMailto: true,
+  listUnsubscribeUrl: true,
+} as const;
+
 /**
  * Finds shortlisted mails that neither classifyCustomerRequest nor the model
  * has read as anything yet, newest first, and hands them to the model. Runs
  * after Today has answered; a failure costs nothing but the search.
+ *
+ * The shortlist's ids are remembered (quote-body-scan.ts), so with nothing new
+ * a search sends no query beyond that scan's. Senders are judged before any
+ * body is fetched, and every mail that is not to be asked about is passed over
+ * for the day: no number of them can hide a request behind them, and a body is
+ * fetched again only when its read failed.
  */
 async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: string) {
   const wanted = modelReadsWanted(userId);
   if (!wanted) return;
   const { open, byLabel, receivedSince } = mail;
-  // Null: more bodies match than are remembered. Subjects and previews still do.
-  const bodyIds = (await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL, true)) ?? [];
-  const found = await prisma.emailMessage.findMany({
-    where: {
-      ...open,
-      AND: [
-        ...open.AND,
-        {
-          OR: [{ id: { in: bodyIds } }, ...wideQuoteMatches],
-          NOT: { labels: { has: "CATEGORY_PROMOTIONS" } },
-        },
-      ],
-    },
-    orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
-    take: MODEL_SEARCH_DEPTH,
-    select: { id: true },
-  });
-  const unread = found.map(({ id }) => id).filter((id) => !modelReadKnown(userId, id));
-  if (!unread.length) return;
-  const rows = await prisma.emailMessage.findMany({
-    where: { userId, id: { in: unread.slice(0, 2 * wanted) } },
-    orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
-    select: candidateSelect,
-  });
-  const toAsk = rows.filter((row) => {
-    if (!requestSender(row, byLabel)) return false;
-    if (!readRequest(row, byLabel, timeZone)) return true;
-    // classifyCustomerRequest reads it, but the page query does not name it: no
-    // model needed, only remembering that it is one.
-    if (!onPageShortlist(row)) rememberRequest(userId, row.id);
-    return false;
-  });
-  queueModelReads(userId, toAsk.slice(0, wanted));
+  const named = (await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL, true)) ?? [];
+  let left = named.filter((id) => !modelReadSettled(userId, id));
+  const orderBy = [{ receivedAt: "desc" as const }, { id: "desc" as const }];
+  const toAsk: CandidateRow[] = [];
+  for (let page = 0; page < MAX_SEARCH_PAGES && left.length && toAsk.length < wanted; page++) {
+    const senders = await prisma.emailMessage.findMany({
+      where: { ...open, id: { in: left } },
+      orderBy,
+      take: SEARCH_PAGE,
+      select: senderSelect,
+    });
+    const askable = senders.filter(
+      (row) =>
+        !row.labels.includes("CATEGORY_PROMOTIONS") &&
+        requestSender({ ...row, body: null, snippet: null }, byLabel),
+    );
+    const batch = new Set(askable.slice(0, wanted - toAsk.length).map(({ id }) => id));
+    const rows = batch.size
+      ? await prisma.emailMessage.findMany({
+          where: { userId, id: { in: [...batch] } },
+          orderBy,
+          select: candidateSelect,
+        })
+      : [];
+    const asked = rows.filter((row) => {
+      if (!requestSender(row, byLabel)) return false;
+      if (!readRequest(row, byLabel, timeZone)) return true;
+      // classifyCustomerRequest reads it, but the page query does not name it: no
+      // model needed, only remembering that it is one.
+      if (!onPageShortlist(row)) rememberRequest(userId, row.id);
+      return false;
+    });
+    toAsk.push(...asked);
+    // Settled: all but the mails now asked about and the senders past this
+    // batch. A short page also settles the ids it left out: answered, moved or gone.
+    const kept = new Set(asked.map(({ id }) => id));
+    for (const { id } of askable) if (!batch.has(id)) kept.add(id);
+    const seen = senders.length < SEARCH_PAGE ? left : senders.map(({ id }) => id);
+    const settled = new Set(seen.filter((id) => !kept.has(id)));
+    passOverForModel(userId, settled);
+    left = left.filter((id) => !settled.has(id) && !batch.has(id));
+  }
+  queueModelReads(userId, toAsk);
 }
 
 function replySender(
@@ -810,7 +842,8 @@ export async function todayCustomerReplies(
   const { page, threads, nextCursor, outlook } = await findThreads(userId, timeZone, now, cursor);
   // Watched for a week after bulk mail left the page query (2026-12-19): pages
   // now fill with real candidates, so one may read more threads than before. At
-  // most PAGE_SIZE, as before, plus MAX_MODEL_FINDS while their flag is open. A count only, no user or mail data.
+  // most PAGE_SIZE, as before, plus MAX_MODEL_FINDS while their flag is open. A
+  // count only, no user or mail data.
   const gmailReads = threads.filter(({ threadId }) => threadId !== null).length;
   console.log(`[customer-replies] gmail thread reads=${gmailReads} max=${PAGE_SIZE}`);
   const repliedImap = await repliedThroughKlorn(userId, threads, outlook);

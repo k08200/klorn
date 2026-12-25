@@ -106,7 +106,8 @@ describe("quote-request benchmark fixtures", () => {
     expect(loadRequestCases("second/blind3")).toHaveLength(240);
     expect(loadRequestCases("second/inbox")).toHaveLength(240);
     expect(loadRequestCases("long")).toHaveLength(160);
-    expect(UNSEEN_CASE_SETS.flatMap((set) => loadRequestCases(set))).toHaveLength(1300);
+    expect(loadRequestCases("fresh")).toHaveLength(340);
+    expect(UNSEEN_CASE_SETS.flatMap((set) => loadRequestCases(set))).toHaveLength(1640);
   });
 
   it("names no real address", () => {

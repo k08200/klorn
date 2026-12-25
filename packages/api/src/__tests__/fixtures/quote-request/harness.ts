@@ -14,6 +14,10 @@
  * `long.json` was written blind last, at the length of real business mail: 20
  * requests, 20 vendor pitches, 20 delivered quotes and 20 supplier replies
  * quoting this business's own request per language (its `form` field).
+ * `fresh.json` (English only: 120 requests, 220 other mails of six kinds) was
+ * written blind after the search terms were last changed. That change, the bare
+ * "what", was made knowing how the other sets scored, so for English this is
+ * the one set nothing here has seen.
  * `reported.json` holds the example sentences the problem was reported with.
  * `second/` holds the blind sets of another session's attempt at the same
  * problem (PR #2167 at 88ea14e), copied unread as a second opinion: nothing
@@ -39,6 +43,7 @@ export const REQUEST_CASE_SETS = [
   "second/blind3",
   "second/inbox",
   "long",
+  "fresh",
 ] as const;
 export type RequestCaseSet = (typeof REQUEST_CASE_SETS)[number];
 /** Sets nothing in this tree was written or tuned against. Not `mixed`: search terms were chosen on it. */
@@ -49,6 +54,7 @@ export const UNSEEN_CASE_SETS = [
   "second/blind3",
   "second/inbox",
   "long",
+  "fresh",
 ] as const satisfies readonly RequestCaseSet[];
 
 export interface RequestCase {

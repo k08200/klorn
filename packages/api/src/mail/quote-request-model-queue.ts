@@ -15,14 +15,22 @@
  * Answers outlive a restart: one AnalyticsEvent row per mail (as
  * routes/playground-daily-count.ts keeps its counts) with the mail's id, yes or
  * no, and where in the mail the asking sentence stands. No mail text. Rows go
- * with the account's data and after the Today window has passed.
+ * with the account's data and after MODEL_READ_KEEP_DAYS
+ * (quote-request-read-retention.ts).
+ *
+ * A data wipe or an account deletion empties the user's queue here
+ * (forgetModelReads, user-deletion.ts). The fence trigger does not cover
+ * AnalyticsEvent, so each read and each write also checks the database for a
+ * wipe that came after the mail was handed over (privacy/account-write-check.ts).
  */
 
 import { getUserUsage } from "../billing/quota-limiter.js";
 import { prisma } from "../db.js";
 import { backgroundLlmPacer } from "../llm/background-pacer.js";
+import { accountAllowsWork, writeUnlessWiped } from "../privacy/account-write-check.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { withTimeout } from "../with-timeout.js";
+import { workStartedAt } from "../work-context.js";
 import { type CustomerRequest, classifyCustomerRequest } from "./customer-reply-deadline.js";
 import {
   type Complete,
@@ -53,14 +61,20 @@ const MAX_USERS = 500;
 const LOAD_TIMEOUT_MS = 2_000;
 const DAY_MS = 86_400_000;
 /** Past the 90 days Today looks back (CUSTOMER_REPLY_WINDOW_DAYS). */
-const KEEP_MS = 100 * DAY_MS;
+export const MODEL_READ_KEEP_DAYS = 100;
+const KEEP_MS = MODEL_READ_KEEP_DAYS * DAY_MS;
 
 /** No, or yes with the place of the asking sentence in ownWords (-1: not found). */
 type Answer = { request: false } | { request: true; at: number; length: number };
 
 interface UserReads {
   answers: Map<string, Answer>;
-  waiting: Map<string, ModelReadMail>;
+  /** With when the work that handed the mail over began, for the wipe check. */
+  waiting: Map<string, { mail: ModelReadMail; since: Date }>;
+  /** Shortlisted mails that are not to be asked about; looked at again the next day. */
+  passedOver: Set<string>;
+  /** The user's data was wiped or the account deleted: keep nothing more. */
+  gone: boolean;
   day: string;
   startedToday: number;
   pausedUntil: number;
@@ -103,6 +117,8 @@ async function load(userId: string): Promise<UserReads> {
   const mine: UserReads = {
     answers: new Map(),
     waiting: new Map(),
+    passedOver: new Set(),
+    gone: false,
     day,
     startedToday: rows.filter(({ createdAt }) => utcDay(+createdAt) === day).length,
     pausedUntil: 0,
@@ -113,11 +129,6 @@ async function load(userId: string): Promise<UserReads> {
     const known = readAnswer(meta);
     if (known) mine.answers.set(known.emailId, known.answer);
   }
-  void prisma.analyticsEvent
-    .deleteMany({
-      where: { userId, event: MODEL_READ_EVENT, createdAt: { lt: new Date(now - KEEP_MS) } },
-    })
-    .catch((err: unknown) => logDbFailure("[quote-request-read] old answers not removed", err));
   return mine;
 }
 
@@ -157,6 +168,20 @@ function forgetOldest(): void {
   if (oldest === undefined) return;
   ready.delete(oldest);
   users.delete(oldest);
+}
+
+/**
+ * Drops everything held for a user whose data is wiped or whose account is
+ * deleted: waiting mail text, answers, and what a read already sent brings back.
+ */
+export function forgetModelReads(userId: string): void {
+  const mine = ready.get(userId);
+  if (mine) {
+    mine.gone = true;
+    mine.waiting.clear();
+  }
+  ready.delete(userId);
+  users.delete(userId);
 }
 
 /** Mails remembered as requests, newest answer first. Empty with the flag closed. */
@@ -204,6 +229,7 @@ function roomToday(userId: string, mine: UserReads): number {
   if (mine.day !== today) {
     mine.day = today;
     mine.startedToday = 0;
+    mine.passedOver.clear();
   }
   const usage = getUserUsage(userId);
   if (usage.backgroundDailyUsed >= usage.backgroundDailyCap * SHARED_ALLOWANCE) return 0;
@@ -225,8 +251,19 @@ export function modelReadsWanted(userId: string): number {
   return room;
 }
 
-export function modelReadKnown(userId: string, emailId: string): boolean {
-  return ready.get(userId)?.answers.has(emailId) ?? false;
+/** Whether a search has nothing more to do with a mail: answered, or passed over today. */
+export function modelReadSettled(userId: string, emailId: string): boolean {
+  const mine = ready.get(userId);
+  return !!mine && (mine.answers.has(emailId) || mine.passedOver.has(emailId));
+}
+
+/**
+ * Mails a search looked at that are not to be asked about (an automated sender,
+ * a mail Today lists or excludes anyway), so the next search starts after them.
+ */
+export function passOverForModel(userId: string, emailIds: Iterable<string>): void {
+  const mine = ready.get(userId);
+  for (const id of emailIds) mine?.passedOver.add(id);
 }
 
 /**
@@ -243,11 +280,12 @@ export function rememberRequest(userId: string, emailId: string): void {
 export function queueModelReads(userId: string, mails: readonly ModelReadMail[]): void {
   const mine = quoteRequestModelReadOpenTo(userId) ? ready.get(userId) : undefined;
   if (!mine) return;
+  const since = workStartedAt();
   for (const { id, from, subject, body, snippet } of mails) {
     if (mine.waiting.size >= MAX_READS_PER_DAY) break;
     if (mine.answers.has(id)) continue;
     const text = body?.slice(0, MODEL_READ_MAX_CHARS) ?? null;
-    mine.waiting.set(id, { id, from, subject, body: text, snippet });
+    mine.waiting.set(id, { mail: { id, from, subject, body: text, snippet }, since });
   }
   startNext();
 }
@@ -274,13 +312,13 @@ function startNext(): void {
     if (rpmUsed >= rpmCap * SHARED_ALLOWANCE) continue;
     const { active, waiting } = backgroundLlmPacer.load();
     if (active > 0 || waiting > 0) break;
-    const mail = mine.waiting.values().next().value;
-    if (!mail) continue;
+    const next = mine.waiting.values().next().value;
+    if (!next) continue;
     running = true;
     // To the back of the line: users take turns.
     ready.delete(userId);
     ready.set(userId, mine);
-    void read(userId, mine, mail).finally(() => {
+    void read(userId, mine, next).finally(() => {
       running = false;
       startNext();
     });
@@ -289,11 +327,24 @@ function startNext(): void {
   if ([...ready.values()].some(({ waiting }) => waiting.size)) lookAgainLater();
 }
 
-async function read(userId: string, mine: UserReads, mail: ModelReadMail): Promise<void> {
+async function read(
+  userId: string,
+  mine: UserReads,
+  { mail, since }: { mail: ModelReadMail; since: Date },
+): Promise<void> {
   let sentence: string | null | undefined;
   try {
+    if (!(await accountAllowsWork(userId, since))) {
+      // Wiped or deleted by another instance.
+      mine.gone = true;
+      mine.waiting.clear();
+      if (ready.get(userId) === mine) forgetModelReads(userId);
+      return;
+    }
     const { getUserLlmCredentials } = await import("../llm/llm-credentials.js");
     const credentials = await getUserLlmCredentials(userId);
+    // Forgotten while those two were read.
+    if (mine.gone) return;
     mine.startedToday += 1;
     sentence = await modelReadQuoteRequest(mail, {
       userId,
@@ -315,6 +366,7 @@ async function read(userId: string, mine: UserReads, mail: ModelReadMail): Promi
     mine.waiting.clear();
     return;
   }
+  if (mine.gone) return;
   // An unreadable answer is kept as "not a request": asking again would not help.
   const answer: Answer =
     typeof sentence === "string"
@@ -331,13 +383,16 @@ async function read(userId: string, mine: UserReads, mail: ModelReadMail): Promi
     if (oldest !== undefined) mine.answers.delete(oldest);
   }
   try {
-    await prisma.analyticsEvent.create({
-      data: {
-        userId,
-        event: MODEL_READ_EVENT,
-        meta: { emailId: mail.id, ...answer, v: version() },
-      },
-    });
+    const kept = await writeUnlessWiped(userId, since, (tx) =>
+      tx.analyticsEvent.create({
+        data: {
+          userId,
+          event: MODEL_READ_EVENT,
+          meta: { emailId: mail.id, ...answer, v: version() },
+        },
+      }),
+    );
+    if (!kept && ready.get(userId) === mine) forgetModelReads(userId);
   } catch (err) {
     // The answer still stands in this process; after a restart it is asked again.
     logDbFailure("[quote-request-read] answer not kept", err);

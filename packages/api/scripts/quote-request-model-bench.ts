@@ -1,9 +1,9 @@
 /**
  * Measures the quote-request model read with the real model. Synthetic mail
- * only. The bar is judged on the sets nothing in this tree was written or
- * tuned against (ours: heldout and long; the second opinion: second/*);
- * `mixed` is printed beside them and left out of the bar, because search terms
- * were chosen on it.
+ * only. The bar is judged per language on mail nothing here was chosen on: for
+ * English the `fresh` set alone (the search terms were last changed knowing how
+ * the others scored), for Korean every set but `mixed`. Ours (heldout, long),
+ * second/* and mixed are printed beside it.
  *
  * For each run, every mail the wider shortlist names and main's reader does
  * not read is put to the model once, through the module's own prompt, parser
@@ -13,14 +13,15 @@
  *
  *   ANTHROPIC_API_KEY=... pnpm --filter @klorn/api bench:quote-request:model
  *   ... bench:quote-request:model --runs=3 --cap-usd=1 --concurrency=16
+ *   ... bench:quote-request:model --sets=fresh  # these sets only
  *   ... bench:quote-request:model --dry-run     # calls and estimated cost, no key needed
  *   ... bench:quote-request:model --ids         # failing ids too (unblinds the sets)
  *
- * In CI: the "Judge Eval" workflow, dispatched with quote_request=true.
+ * In CI: the "Judge Eval" workflow, dispatched with quote_request=all or fresh.
  *
  * Prints per run and language: requests listed and non-requests listed, against
  * the bar (at least 90% of requests, at most 1% of non-requests, per language);
- * the non-requests of `long` by kind; then cost and time per mail and how often
+ * `long` and `fresh` by kind; then cost and time per mail and how often
  * runs disagreed. Stops before the next call once the cap is spent, and says
  * so; a run with failed calls is reported as incomplete too (lower
  * --concurrency if they are rate limits). Exit 0 when every run meets the bar
@@ -59,7 +60,7 @@ const MIN_REQUESTS_LISTED = 0.9;
 const MAX_OTHERS_LISTED = 0.01;
 
 const FILTER = { OR: [wideQuoteBodyMatch, ...wideQuoteMatches] };
-const GROUPS = ["ours", "second", "mixed"] as const;
+const GROUPS = ["ours", "second", "fresh", "mixed"] as const;
 type Group = (typeof GROUPS)[number];
 interface Item extends RequestCase {
   set: string;
@@ -68,8 +69,14 @@ interface Item extends RequestCase {
   mainReads: boolean;
 }
 const groupOf = (set: string): Group =>
-  set === "mixed" ? "mixed" : set.startsWith("second/") ? "second" : "ours";
-const items: Item[] = [...UNSEEN_CASE_SETS, "mixed" as const].flatMap((set) =>
+  set === "mixed" || set === "fresh" ? set : set.startsWith("second/") ? "second" : "ours";
+/** What the bar is judged on: for English the terms were last changed knowing every set but `fresh`. */
+const inBar = (i: Item) => (i.lang === "en" ? i.group === "fresh" : i.group !== "mixed");
+const onlySets = process.argv.find((a) => a.startsWith("--sets="))?.slice("--sets=".length);
+const sets = [...UNSEEN_CASE_SETS, "mixed" as const].filter(
+  (set) => !onlySets || onlySets.split(",").includes(set),
+);
+const items: Item[] = sets.flatMap((set) =>
   loadRequestCases(set).map((item) => ({
     ...item,
     set,
@@ -174,11 +181,12 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
   console.log(`\nrun ${n}${capHit ? " (INCOMPLETE: cap reached)" : ""}`);
   console.log("| mails | language | requests listed | non-requests listed | bar |");
   console.log("| --- | --- | --- | --- | --- |");
-  for (const group of ["ours", "second", "unseen", "mixed"] as const) {
+  for (const group of [...GROUPS, "bar"] as const) {
     for (const lang of ["en", "ko"] as const) {
       const of = items.filter(
-        (i) => i.lang === lang && (group === "unseen" ? i.group !== "mixed" : i.group === group),
+        (i) => i.lang === lang && (group === "bar" ? inBar(i) : i.group === group),
       );
+      if (!of.length) continue;
       const requests = of.filter((i) => i.request);
       const others = of.filter((i) => !i.request);
       const found = requests.filter(listed);
@@ -186,7 +194,7 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
       const ok =
         found.length / requests.length >= MIN_REQUESTS_LISTED &&
         wrong.length / others.length <= MAX_OTHERS_LISTED;
-      if (group === "unseen" && (!ok || capHit)) barMet = false;
+      if (group === "bar" && (!ok || capHit)) barMet = false;
       console.log(
         `| ${group} | ${lang} | ${share(found.length, requests.length)} | ${share(wrong.length, others.length)} | ${ok ? "met" : "NOT met"} |`,
       );
@@ -199,15 +207,17 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
   }
 }
 
-const kinds = [...new Set(items.filter((i) => i.set === "long").map((i) => i.form))];
 console.log(
-  "\n`long` by kind, listed in each run\n| kind | language | listed |\n| --- | --- | --- |",
+  "\nby kind, listed in each run\n| set | kind | language | listed |\n| --- | --- | --- | --- |",
 );
-for (const kind of kinds) {
+for (const set of ["long", "fresh"]) {
   for (const lang of ["en", "ko"] as const) {
-    const of = items.filter((i) => i.set === "long" && i.form === kind && i.lang === lang);
-    const each = runs.map((answers) => of.filter((i) => listedIn(i, answers)).length);
-    console.log(`| ${kind} | ${lang} | ${each.join(", ")} of ${of.length} |`);
+    const mine = items.filter((i) => i.set === set && i.lang === lang);
+    for (const kind of [...new Set(mine.map((i) => i.form))].sort()) {
+      const of = mine.filter((i) => i.form === kind);
+      const each = runs.map((answers) => of.filter((i) => listedIn(i, answers)).length);
+      console.log(`| ${set} | ${kind} | ${lang} | ${each.join(", ")} of ${of.length} |`);
+    }
   }
 }
 

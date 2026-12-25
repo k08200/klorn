@@ -24,6 +24,7 @@ import {
 } from "./auth/google-grant-revoke.js";
 import { cancelSubscriptionBeforeAccountDeletion } from "./billing/cancel-on-account-deletion.js";
 import { type db, INTERACTIVE_TX_OPTIONS, prisma } from "./db.js";
+import { forgetModelReads } from "./mail/quote-request-model-queue.js";
 import { handOverOrgBeforeAccountDeletion } from "./org/account-deletion.js";
 import { DATA_WIPE_FENCE_MS, rememberDataWipe } from "./privacy/data-wipe-fence.js";
 import { purgeUserData, revokeUserAccess } from "./purge-user-data.js";
@@ -58,6 +59,9 @@ export async function deleteUserAndAllData(userId: string): Promise<void> {
   // An organization owner hands the organization on before the membership
   // cascades away (org/account-deletion.ts).
   await handOverOrgBeforeAccountDeletion(userId);
+  // Mail text waiting in memory for a model read is not read any more. Again
+  // after the deletion, for what a Today load queued in between.
+  forgetModelReads(userId);
   await purgeUserObjects(userId);
   const grants = await googleGrantsBeforeRemoval(userId);
   const email = (await prisma.user.findUnique({ where: { id: userId }, select: { email: true } }))
@@ -72,6 +76,7 @@ export async function deleteUserAndAllData(userId: string): Promise<void> {
       : []),
     prisma.user.delete({ where: { id: userId } }),
   ]);
+  forgetModelReads(userId);
   // The account is gone: revoke its Google grants at Google (best effort, with
   // retries, not awaited, so Google's latency never holds the request).
   revokeGoogleGrantsInBackground(userId, grants);
@@ -169,6 +174,7 @@ export async function purgeAllUserData(userId: string): Promise<DataWipeOutcome>
   const grants = await googleGrantsBeforeRemoval(userId);
   await recordWipeAndRevoke(userId);
   rememberDataWipe(userId, { purgedAt: null, fenceUntil: null });
+  forgetModelReads(userId);
   // Access is cut off in Klorn; revoke the grants at Google too (best effort,
   // with retries, not awaited: the purge must not wait on Google).
   revokeGoogleGrantsInBackground(userId, grants);
@@ -223,5 +229,6 @@ export async function finishDataWipe(userId: string): Promise<FinishOutcome> {
   }, purgeTx());
   if (!stamped) return "not-pending";
   rememberDataWipe(userId, stamped);
+  forgetModelReads(userId);
   return "purged";
 }

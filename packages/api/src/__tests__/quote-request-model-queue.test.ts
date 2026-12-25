@@ -16,8 +16,23 @@ const mocks = vi.hoisted(() => ({
   findEvents: vi.fn(),
   load: vi.fn(() => ({ active: 0, waiting: 0, maxConcurrent: 2 })),
   usage: vi.fn(),
+  allowsWork: vi.fn(async (..._args: unknown[]) => true),
+  allowsWrite: vi.fn(async () => true),
 }));
 
+vi.mock("../privacy/account-write-check.js", () => ({
+  accountAllowsWork: mocks.allowsWork,
+  writeUnlessWiped: async (
+    _userId: string,
+    _since: Date,
+    write: (tx: unknown) => Promise<unknown>,
+  ) => {
+    if (!(await mocks.allowsWrite())) return false;
+    const { prisma } = await import("../db.js");
+    await write(prisma);
+    return true;
+  },
+}));
 vi.mock("../db.js", () => ({
   prisma: {
     analyticsEvent: {
@@ -35,6 +50,7 @@ vi.mock("../billing/quota-limiter.js", () => ({ getUserUsage: mocks.usage }));
 
 import {
   BUSY_RETRY_MS,
+  forgetModelReads,
   loadModelReads,
   MAX_READS_PER_DAY,
   MODEL_READ_EVENT,
@@ -78,6 +94,8 @@ beforeEach(() => {
   mocks.stored.length = 0;
   mocks.load.mockReturnValue({ active: 0, waiting: 0, maxConcurrent: 2 });
   mocks.usage.mockReturnValue(used(0));
+  mocks.allowsWork.mockReset().mockResolvedValue(true);
+  mocks.allowsWrite.mockReset().mockResolvedValue(true);
   mocks.findEvents
     .mockReset()
     .mockImplementation(async ({ where }) =>
@@ -257,6 +275,50 @@ describe("the quote-request model read", () => {
     await vi.waitFor(() => expect(readMail("m1")).not.toBeNull());
     vi.stubEnv(FLAG, "");
     expect(readMail("m1")).toBeNull();
+    expect(modelReadRequestIds(USER)).toEqual([]);
+  });
+
+  it("reads nothing more once the user's data is wiped, and keeps nothing of a read under way", async () => {
+    let answer: (content: string) => void = () => undefined;
+    const complete = vi.fn(
+      () =>
+        new Promise((resolve) => {
+          answer = (content) => resolve({ choices: [{ message: { content } }] });
+        }),
+    );
+    await start(complete);
+    queueModelReads(USER, many(5));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    forgetModelReads(USER);
+    answer(yes);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(mocks.stored).toHaveLength(0);
+    await loadModelReads(USER);
+    expect(modelReadRequestIds(USER)).toEqual([]);
+  });
+
+  it("asks the database before each read, for a wipe another instance served", async () => {
+    const complete = model(yes);
+    await start(complete);
+    mocks.allowsWork.mockResolvedValueOnce(true).mockResolvedValue(false);
+    queueModelReads(USER, many(5));
+    await vi.waitFor(() => expect(mocks.allowsWork).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(mocks.allowsWork).toHaveBeenCalledTimes(2);
+    expect(modelReadRequestIds(USER)).toEqual([]);
+  });
+
+  it("forgets the user when the write finds a wipe", async () => {
+    mocks.allowsWrite.mockResolvedValue(false);
+    const complete = model(yes);
+    await start(complete);
+    queueModelReads(USER, many(5));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(complete).toHaveBeenCalledTimes(1);
+    expect(mocks.stored).toHaveLength(0);
     expect(modelReadRequestIds(USER)).toEqual([]);
   });
 
