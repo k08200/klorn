@@ -23,7 +23,7 @@ export interface CustomerReplySource {
    */
   linkedInboxAccountId?: string | null;
   /**
-   * True when the user may close the request themselves: an IMAP mail, where a
+   * True when the user may close the request themselves: an IMAP or Outlook mail, where a
    * reply written in another app cannot be seen, or a Gmail thread whose
    * answer Klorn could not prove. Omitted otherwise.
    */

@@ -110,7 +110,7 @@ async function postBanner(alert: DesktopAlert, context: string): Promise<void> {
       kind: alert.kind,
       // Adds Copy code: a flag only, the code is read on the user's click.
       ...(hasCode ? { hasCode: true } : {}),
-      // Adds Enter, which types it on these exact hosts (enter.rs).
+      // Adds Enter; the shell asks for the hosts again on the click (enter.rs).
       ...(enter ? { enter } : {}),
     });
   } catch (err) {

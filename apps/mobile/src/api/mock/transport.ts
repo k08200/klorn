@@ -10,11 +10,13 @@
  *   flagsOff (Mail's dark routes 404) | draftUnavailable (reply drafting 503)
  *   sendReceipts (MANUAL_SEND_RECEIPTS_ENABLED on: sends answer with a server receipt)
  *   featuresOff (every flag-gated route as production's defaults answer it — Mail's too)
+ *   customerReplies (Today lists customers waiting for an answer; elsewhere the list is empty)
  *
  * Content (`?content=en`, remembered the same way): the fixtures are Korean;
  * the English store screenshots ask for their English text (english.ts).
  */
 import type { Transport } from "../client";
+import { createCustomerRepliesMock } from "./customer-replies";
 import { englishResponse } from "./english";
 import {
   MOCK_INBOXES,
@@ -35,6 +37,8 @@ export const MOCK_SCENARIOS = [
   "loading",
   "noAccounts",
   "signedOut",
+  "eventLost",
+  "rsvpDown",
   "flagsOff",
   "draftUnavailable",
   "featuresOff",
@@ -43,6 +47,7 @@ export const MOCK_SCENARIOS = [
   "sendReceipts",
   "mailboxRefused",
   "mailboxGone",
+  "customerReplies",
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 
@@ -110,6 +115,7 @@ export function createMockTransport(options: MockOptions = {}): Transport {
   const nowOf = options.now ?? (() => Date.now());
   const latency = options.latencyMs ?? 0;
   const mailState = createMailMockState();
+  const customerReplies = createCustomerRepliesMock();
   // Playwright reads what the app sent (mock builds only — this module never ships).
   if (typeof window !== "undefined") {
     (window as unknown as { __klornMailMock?: unknown }).__klornMailMock = mailState;
@@ -128,6 +134,10 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     // Playwright holds a chat answer back to look at the app while it waits.
     if (method === "POST" && /^\/api\/chat\/conversations\/[^/]+\/messages$/.test(pathname)) {
       await (globalThis as { __klornHoldChat?: Promise<void> }).__klornHoldChat;
+    }
+    // And an edit of an event.
+    if (method === "PATCH" && pathname.startsWith("/api/calendar/")) {
+      await (globalThis as { __klornHoldEvent?: Promise<void> }).__klornHoldEvent;
     }
     // Playwright holds an archive / trash back to look at the app while it waits.
     if (method === "POST" && pathname === "/api/email/actions") {
@@ -242,6 +252,15 @@ export function createMockTransport(options: MockOptions = {}): Transport {
         return json(200, { events: mockEvents(now, empty) });
       case "/api/chat/pending-actions":
         return json(200, { actions: mockPendingActions(now, empty) });
+      case "/api/inbox/customer-replies":
+        return json(200, {
+          replies: scenario === "customerReplies" ? customerReplies.dated(now) : [],
+          ...(scenario === "customerReplies" && customerReplies.undated().length
+            ? { undatedQuotes: customerReplies.undated() }
+            : {}),
+          gmailCheckIncomplete: false,
+          nextCursor: null,
+        });
       case "/api/briefing/status":
         return json(200, {
           date: new Date(now).toISOString().slice(0, 10),
@@ -266,6 +285,16 @@ export function createMockTransport(options: MockOptions = {}): Transport {
         });
       default:
         break;
+    }
+    const done = /^\/api\/inbox\/customer-replies\/([^/]+)\/done$/.exec(pathname);
+    if (done && method === "PATCH") {
+      const emailId = decodeURIComponent(done[1] ?? "");
+      const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
+        done?: unknown;
+      };
+      if (typeof body.done !== "boolean") return json(400, { error: "Bad Request" });
+      if (!customerReplies.setDone(emailId, body.done)) return json(404, { error: "Not found" });
+      return json(200, { emailId, done: body.done });
     }
     return json(404, { error: `Mock has no route for ${method} ${pathname}` });
   };

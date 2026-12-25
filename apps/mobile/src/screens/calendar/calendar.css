@@ -694,6 +694,21 @@
   color: var(--state-danger-ink);
 }
 
+.event-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The date needs the room: at 320px an even split cuts its year off. */
+.form-row.event-edit__when {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+
+.event-edit__when input {
+  padding-inline: 12px;
+}
+
 .event-detail__description {
   white-space: pre-wrap;
   font-size: var(--type-body);

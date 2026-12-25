@@ -458,9 +458,10 @@ pub fn show_banner<R: Runtime>(
         enabled,
         strings::current(),
     );
-    if let (Some(sites), Some(id)) = (enter, receipt.as_deref()) {
+    // Whether to offer it; the hosts are asked for again on the click.
+    if let (Some(_), Some(id)) = (enter, receipt.as_deref()) {
         if add_enter(&mut actions, open.as_deref(), Some(id), strings::current()) {
-            crate::enter::offer(&app, id, sites);
+            crate::enter::offer(&app, id);
         }
     }
     if let (Some("meeting"), Some(id)) = (kind.as_deref(), receipt.as_deref()) {

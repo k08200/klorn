@@ -17,9 +17,9 @@ import { useRouter } from "../../router/Router";
 
 const ANSWERS: readonly CalendarRsvpAnswer[] = ["accepted", "tentative", "declined"];
 
-/** Whether the app asks the server at all: a primary Google event not yet over. */
-export function mayTakeAnswer(event: CalendarEventWire, past: boolean): boolean {
-  return !past && !event.readOnly && event.provider === "GOOGLE" && !event.sourceAccountId;
+/** An event the server can say "invited or not" about: one on the primary Google calendar. */
+export function onPrimaryGoogle(event: CalendarEventWire): boolean {
+  return !event.readOnly && event.provider === "GOOGLE" && !event.sourceAccountId;
 }
 
 export function RsvpBar({ event, past }: { event: CalendarEventWire; past: boolean }) {
@@ -27,13 +27,15 @@ export function RsvpBar({ event, past }: { event: CalendarEventWire; past: boole
   const { navigate } = useRouter();
   const queryClient = useQueryClient();
   const titleId = useId();
-  const query = useEventRsvp(event.id, mayTakeAnswer(event, past));
+  const mayAnswer = !past && onPrimaryGoogle(event);
+  const query = useEventRsvp(event.id, mayAnswer);
   const [busy, setBusy] = useState<CalendarRsvpAnswer | null>(null);
   const [confirmDecline, setConfirmDecline] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const status = query.data;
-  if (!status?.canRsvp) return null;
+  // Edit asks for past events too, so an answer can be there without a question.
+  if (!mayAnswer || !status?.canRsvp) return null;
   const current = status.response;
 
   const choose = async (answer: CalendarRsvpAnswer) => {

@@ -119,7 +119,7 @@ All of them are fixed (the PRs were open at the time; they are merged now). No p
 | Answer an invitation | WORKS, off in production | `calendar-rsvp.spec` |
 | Team free time | WORKS, team accounts off in production | `hub-behaviour.spec` · broken on a phone held sideways, fixed in #2090 |
 | Assistant chat, event draft card | WORKS | `hub-behaviour.spec`; the card is also in the layout pass |
-| Chat: send-approval card | PARTLY | No card in the chat; the same item is under Approvals |
+| Chat: send-approval card | BUILT, OFF | `VITE_CHAT_SEND`; without it the same item is under Approvals |
 | Chat: mail clean-up card | MISSING | The server returns `mailActionDraft`; `ChatThread.tsx` ignores it, so there is nothing to confirm |
 | Chat: open an older conversation | MISSING | the app reopens only the latest |
 | Approvals: send, edit, reject | WORKS | `hub-behaviour.spec` |
