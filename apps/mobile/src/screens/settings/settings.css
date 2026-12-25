@@ -377,3 +377,30 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* ── Blocked senders ────────────────────────────────────────────────────── */
+.blocked__name {
+  overflow-wrap: anywhere;
+}
+
+.blocked__unblock {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: var(--type-subhead);
+  font-weight: 600;
+  color: var(--accent-deep);
+}
+
+.blocked__desc,
+.blocked__error {
+  margin: 0;
+  font-size: var(--type-subhead);
+  line-height: var(--type-subhead-lh);
+  color: var(--ink-mid);
+}
+
+.blocked__error {
+  color: var(--state-danger-ink);
+}

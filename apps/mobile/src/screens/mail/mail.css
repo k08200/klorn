@@ -1286,3 +1286,30 @@ html[data-large-text] .mail-row__top {
   filter: grayscale(1);
   opacity: 0.6;
 }
+
+/* ── Block sender ───────────────────────────────────────────────────────── */
+.block-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.block-sheet__who {
+  font-size: var(--type-body);
+  line-height: var(--type-body-lh);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.block-sheet__where {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.block-sheet__error {
+  margin: 0;
+  font-size: var(--type-subhead);
+  line-height: var(--type-subhead-lh);
+  color: var(--state-danger-ink);
+}

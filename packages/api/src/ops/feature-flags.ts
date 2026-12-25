@@ -157,6 +157,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts peopleHomeOpenTo (only on top of SHELL_V3;
       // routes/email-answers.ts, /me user.peopleHome). True for "true" or "cohort".
       PEOPLE_HOME: cohortCapableFlag(env, "PEOPLE_HOME"),
+      // Read per request by config.ts codeEnterLive (routes/notifications.ts
+      // …/desktop-verification-codes/:id/enter). True for "true" or "cohort".
+      CODE_ENTER: cohortCapableFlag(env, "CODE_ENTER"),
       // Read per request by config.ts calendarV2Live/calendarV2OpenTo and
       // schedulingPanelLive/schedulingPanelOpenTo (routes/calendar.ts,
       // calendar-freebusy.ts, email-scheduling.ts, /me user.calendarV2 and
@@ -175,6 +178,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Attention engine v3 policy (P3): interrupt budget on PUSH notifications.
       // Founder flip only, after replay + shadow data. Requires JUDGE_V3_SHADOW.
       JUDGE_V3_POLICY: dynamicFlag(env, "JUDGE_V3_POLICY"),
+      // Read per request by judge/v3/playground-facts.ts: the key-free
+      // playground sorts with facts and policy v3 instead of the v2 scores.
+      PLAYGROUND_FACTS_ENABLED: dynamicFlag(env, "PLAYGROUND_FACTS_ENABLED"),
       // Read per request by judge/v3/due-source.ts isDueHorizonOpenTo (deadline
       // plan stage SB): each lane page's v3 block carries the mail's deadline,
       // and the QUEUE lane sorts by it. Lanes are not touched. True for "true"

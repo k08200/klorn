@@ -56,6 +56,7 @@ import {
 import { recordLaneMoves } from "./lane-history";
 import {
   type MailboxMove,
+  movedKey,
   moveErrorKey,
   moveOutcome,
   refusalKey,
@@ -82,9 +83,11 @@ interface MailActions {
   done(targets: readonly MailTarget[]): void;
   moveLane(targets: readonly MailTarget[], tier: LiveTier, pin: boolean): Promise<boolean>;
   snooze(target: MailTarget, until: Date): void;
-  /** Archive or trash the mail in its own mailbox, at once; undo asks the server back. */
+  /** Archive, trash or report the mail in its own mailbox, at once; undo asks the server back. */
   moveInMailbox(target: MailTarget, move: MailboxMove): Promise<void>;
   star(emailId: string, starred: boolean): Promise<void>;
+  /** Refetch the lists after something else moved mail (a sender block). */
+  mailMoved(): void;
   undo(): void;
   dismissSnackbar(): void;
   snackbar: UndoSnapshot["current"];
@@ -374,7 +377,7 @@ export function MailProvider({ children }: { children: ReactNode }) {
         queue.push({
           id: `${move}:${target.id}`,
           kind: "applied",
-          message: t(move === "archive" ? "mail.archived" : "mail.trashed"),
+          message: t(movedKey(move)),
           revert: async () => {
             try {
               const undone = await ep.mail.undoMove(outcome.batchId);
@@ -418,6 +421,8 @@ export function MailProvider({ children }: { children: ReactNode }) {
     [qc, stars, t],
   );
 
+  const mailMoved = useCallback(() => confirmed([]), [confirmed]);
+
   const value = useMemo<MailActions>(
     () => ({
       done,
@@ -425,6 +430,7 @@ export function MailProvider({ children }: { children: ReactNode }) {
       snooze,
       moveInMailbox,
       star,
+      mailMoved,
       undo: () => void queue.undo(),
       dismissSnackbar: () => queue.dismissCurrent(),
       snackbar: snapshot.current,
@@ -434,7 +440,7 @@ export function MailProvider({ children }: { children: ReactNode }) {
       notice,
       showNotice: setNotice,
     }),
-    [done, moveLane, snooze, moveInMailbox, star, queue, snapshot, error, notice],
+    [done, moveLane, snooze, moveInMailbox, star, mailMoved, queue, snapshot, error, notice],
   );
   return <MailContext.Provider value={value}>{children}</MailContext.Provider>;
 }

@@ -102,6 +102,31 @@ export interface NotificationPresentation {
 }
 
 /**
+ * `GET /api/notifications/desktop-verification-codes/:emailId/enter`: the
+ * notification may offer "Enter" (404 while CODE_ENTER is closed to the caller
+ * or the code is gone: offer Copy code alone). Never the code.
+ */
+export interface CodeEnterResponse {
+  /**
+   * The registrable domain the mail provably comes from, lowercase and in ASCII
+   * (punycode) form; null when the sender proves no site. For the wording, and
+   * to ask rather than refuse on another host under it. Never a reason to type:
+   * strangers publish pages under many companies' domains.
+   */
+  sender: string | null;
+  /**
+   * Exact hosts the code may be typed into without asking, over https, in the
+   * same form. The page's host must EQUAL one; "ends with" is not a match. Any
+   * other host under `sender`: ask first. Any host elsewhere: do not type.
+   * Empty (no sender): always ask first.
+   *
+   * Limit: a page a user publishes by path on one of these hosts
+   * (github.com/…, notion.so/…) is not told apart.
+   */
+  hosts: string[];
+}
+
+/**
  * APNs `aps.category` of a mail push: lock-screen action sets the app
  * registers (apps/mobile AppDelegate.swift). Decision N1 order:
  *   KLORN_PUSH_MAIL_DRAFT — Send draft · Later · Not urgent · Done
