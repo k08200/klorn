@@ -23,6 +23,10 @@ export function SenderQuestion({
   const helpId = useId();
   return (
     <div className="flex flex-col gap-3 rounded-card border border-hairline-control px-4 py-3.5">
+      {/* Always mounted: a status that arrives already filled may not be read out. */}
+      <p role="status" className={answer ? "break-words text-role-body text-ink" : "sr-only"}>
+        {answer && t(`playground.sender.after.${answer}`, { address })}
+      </p>
       {answer === null ? (
         // biome-ignore lint/a11y/useSemanticElements: a fieldset's legend cannot sit in this flex column
         <div
@@ -49,14 +53,9 @@ export function SenderQuestion({
           </div>
         </div>
       ) : (
-        <>
-          <p role="status" className="break-words text-role-body text-ink">
-            {t(`playground.sender.after.${answer}`, { address })}
-          </p>
-          <Button variant="link" className="-ml-1 self-start" onClick={() => onAnswer(null)}>
-            {t("playground.sender.change")}
-          </Button>
-        </>
+        <Button variant="link" className="-ml-1 self-start" onClick={() => onAnswer(null)}>
+          {t("playground.sender.change")}
+        </Button>
       )}
     </div>
   );
