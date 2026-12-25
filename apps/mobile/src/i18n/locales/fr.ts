@@ -538,6 +538,12 @@ export const fr: Messages = {
   "settings.group.plan": "Offre",
   "settings.group.about": "À propos",
   "settings.notifications": "Notifications",
+  "update.title": "Mettez Klorn à jour",
+  "update.body":
+    "Cette version ne fonctionne plus. Vos e-mails et votre agenda sont intacts ; installez la nouvelle version pour continuer.",
+  "update.action": "Accéder à la mise à jour",
+  "update.byHand":
+    "Cherchez Klorn dans la boutique d’applications de votre téléphone et mettez-le à jour.",
   "lock.title": "Klorn est verrouillé",
   "lock.body": "Vos e-mails et votre agenda restent masqués jusqu’au déverrouillage.",
   "lock.unlock": "Déverrouiller avec {method}",

@@ -207,9 +207,11 @@ bar never hides the end of a list.
   `npm run build && npx cap sync` without `KLORN_MOBILE_SHELL`. The shell build
   is only compiled in CI.
 - **Updating without the stores:** no such path exists in the repo. So a server
-  change must keep working for people on an older app version. The app has no
-  "please update" screen and sends no version number; neither can be added later
-  to copies already installed, so both belong in 1.0.0 (not built).
+  change must keep working for people on an older app version. From 1.0.0 the
+  app sends its version (`X-Klorn-App`) and asks `GET /api/mobile/update` at
+  start. Once `MOBILE_MIN_VERSION_IOS` or `MOBILE_MIN_VERSION_ANDROID` is set on
+  the server, older copies show "please update" and nothing else. Both are unset.
+  Set one only when that version is live in the store for everyone.
 - **Updates are always reviewed, and that is normal.** Apple reviews one version
   at a time per platform, and the current version stays on sale meanwhile.
 - **The release workflow has never run** (0 runs). The first one may turn up

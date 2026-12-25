@@ -546,6 +546,11 @@ export const de: Messages = {
   "settings.group.plan": "Tarif",
   "settings.group.about": "Info",
   "settings.notifications": "Benachrichtigungen",
+  "update.title": "Bitte aktualisiere Klorn",
+  "update.body":
+    "Diese Version funktioniert nicht mehr. Deine E-Mails und Termine sind noch da; installiere die neue Version, um weiterzumachen.",
+  "update.action": "Zum Update",
+  "update.byHand": "Suche Klorn im App-Store deines Telefons und aktualisiere es dort.",
   "lock.title": "Klorn ist gesperrt",
   "lock.body": "Deine E-Mails und Termine bleiben verborgen, bis du entsperrst.",
   "lock.unlock": "Mit {method} entsperren",

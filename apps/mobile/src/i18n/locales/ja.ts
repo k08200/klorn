@@ -527,6 +527,11 @@ export const ja: Messages = {
   "settings.group.plan": "プラン",
   "settings.group.about": "情報",
   "settings.notifications": "通知",
+  "update.title": "Klornをアップデートしてください",
+  "update.body":
+    "このバージョンは使えなくなりました。メールと予定はそのまま残っています。新しいバージョンを入れると続きから使えます。",
+  "update.action": "アップデートへ進む",
+  "update.byHand": "ストアアプリでKlornを探してアップデートしてください。",
   "lock.title": "Klornはロックされています",
   "lock.body": "ロックを解除するまで、メールと予定は表示されません。",
   "lock.unlock": "{method}でロック解除",

@@ -531,6 +531,11 @@ export const es: Messages = {
   "settings.group.plan": "Plan",
   "settings.group.about": "Información",
   "settings.notifications": "Notificaciones",
+  "update.title": "Actualiza Klorn",
+  "update.body":
+    "Esta versión ya no funciona. Tu correo y tu calendario siguen ahí; instala la nueva versión para continuar.",
+  "update.action": "Ir a la actualización",
+  "update.byHand": "Busca Klorn en la tienda de apps de tu teléfono y actualízalo allí.",
   "lock.title": "Klorn está bloqueado",
   "lock.body": "Tu correo y tu calendario quedan ocultos hasta que lo desbloquees.",
   "lock.unlock": "Desbloquear con {method}",

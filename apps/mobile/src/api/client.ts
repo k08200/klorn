@@ -84,6 +84,8 @@ export interface ApiClientOptions {
   transport?: Transport;
   /** Last touch on a multipart body before it leaves (Android: `androidForm`). */
   prepareForm?: (form: FormData) => FormData;
+  /** "ios/1.0.0", sent with every request to the API; null or absent: not sent. */
+  appName?: string | null;
   timeoutMs?: number;
 }
 
@@ -102,6 +104,7 @@ const NO_SIGN_OUT_ON_401 = ["/api/auth/login", "/api/auth/register", "/api/auth/
 
 export interface ApiClient {
   readonly baseUrl: string;
+  readonly appName: string | null;
   get<T>(path: string, options?: RequestOptions): Promise<T>;
   post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
   del<T>(path: string, options?: RequestOptions): Promise<T>;
@@ -140,6 +143,8 @@ function errorCodeOf(data: unknown): string | null {
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const transport: Transport = options.transport ?? ((url, init) => fetch(url, init));
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const appName = options.appName ?? null;
+  const appHeader: Record<string, string> = appName ? { "X-Klorn-App": appName } : {};
   const prepareForm = options.prepareForm ?? ((form: FormData) => form);
 
   async function request<T>(
@@ -151,6 +156,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (!path.startsWith("/")) throw new Error(`API path must start with "/": ${path}`);
     const headers: Record<string, string> = {
       Accept: "application/json",
+      ...appHeader,
       ...requestOptions.headers,
     };
     // FormData (a multipart upload) goes as-is: fetch sets the boundary itself.
@@ -220,7 +226,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 
   async function getBlob(path: string, requestOptions: RequestOptions = {}): Promise<Blob> {
     if (!path.startsWith("/")) throw new Error(`API path must start with "/": ${path}`);
-    const headers: Record<string, string> = { ...requestOptions.headers };
+    const headers: Record<string, string> = { ...appHeader, ...requestOptions.headers };
     const token = requestOptions.anonymous ? null : options.getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
     const controller = new AbortController();
@@ -272,6 +278,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
 
   return {
     baseUrl: options.baseUrl,
+    appName,
     request,
     getBlob,
     getSignedBlob,

@@ -251,6 +251,10 @@ Purchases stay off until `MOBILE_PURCHASES_ENABLED` is set on the server:
       answers in `privacy-labels.md`, screenshots from
       <https://github.com/k08200/klorn/actions/workflows/mobile-store-assets.yml>.
 - [ ] **25. Submit** _(you)_ in both consoles, with *manually release* chosen on Apple.
+- [ ] **26. After the release:** give a session the App Store address of Klorn
+      (`https://apps.apple.com/…`). It goes on the server as `MOBILE_STORE_URL_IOS`,
+      so a later "please update" screen can open it. Leave the two minimum
+      versions unset until an old version really has to stop.
 
 ## How the Android dates were worked out
 
