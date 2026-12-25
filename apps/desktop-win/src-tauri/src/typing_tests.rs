@@ -36,7 +36,64 @@ fn windows_own_surfaces_are_no_target() {
     }
 }
 
-/// Real Chrome and Edge windows, made-up digits. They need the screen for
+#[test]
+fn only_a_frames_own_read_only_address_names_the_page() {
+    let root = |address: &str| Doc {
+        value: Some((address.into(), true)),
+        root: true,
+    };
+    let part = || Doc::default();
+    let page = |docs: &[Doc]| seen(docs, true);
+    let site = || Seen::Address("https://example.com/x".into());
+
+    assert_eq!(page(&[root("https://example.com/x")]), site());
+    // The inner frame decides, not the page that shows it.
+    assert_eq!(page(&[root("https://example.com/x"), root("https://other.example/")]), site());
+    // A part of a page, and a frame written into it, belong to the page around.
+    assert_eq!(page(&[part(), root("https://example.com/x")]), site());
+    for own in ["about:srcdoc", "about:blank", "about:blank#x", "about:blank?x"] {
+        assert_eq!(page(&[root(own), part(), root("https://example.com/x")]), site(), "{own}");
+    }
+
+    let editable = Doc {
+        value: Some(("https://example.com/x".into(), false)),
+        root: false,
+    };
+    let silent = Doc {
+        value: None,
+        root: true,
+    };
+    for inner in [
+        editable,
+        silent,
+        root(""),
+        root("data:text/html,x"),
+        root("file:///C:/x.html"),
+        root("chrome://settings/"),
+        root("blob:https://example.com/x"),
+        root("about:blankx"),
+    ] {
+        let docs = [inner, root("https://example.com/x")];
+        assert_eq!(page(&docs), Seen::Unreadable, "{:?}", docs[0]);
+    }
+    for docs in [vec![], vec![part()], vec![root("about:blank")]] {
+        assert_eq!(page(&docs), Seen::Unreadable, "{docs:?}");
+    }
+    // An app's own document says nothing about a site.
+    assert_eq!(seen(&[root("https://example.com/x")], false), Seen::App);
+}
+
+#[test]
+fn browsers_are_known_by_their_window() {
+    for class in ["Chrome_WidgetWin_1", "Chrome_WidgetWin_0", "MozillaWindowClass"] {
+        assert!(is_web_class(class));
+    }
+    for class in ["Notepad", "ApplicationFrameWindow", "OpusApp", ""] {
+        assert!(!is_web_class(class));
+    }
+}
+
+/// Real Chrome, Edge and Firefox windows, made-up digits. They need the screen for
 /// themselves, so the Windows workflow runs them on their own.
 mod live {
     use super::super::*;
@@ -48,10 +105,17 @@ mod live {
     use windows::core::BOOL;
     use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
     use windows::Win32::UI::WindowsAndMessaging::{
-        BringWindowToTop, EnumWindows, PostMessageW, WM_CLOSE,
+        BringWindowToTop, EnumWindows, GetWindowTextW, PostMessageW, WM_CLOSE,
     };
 
     const CODE: &str = "048159";
+
+    fn title(window: isize) -> String {
+        let mut buf = [0u16; 512];
+        // SAFETY: the buffer's own length bounds the write.
+        let n = unsafe { GetWindowTextW(h(window), &mut buf) };
+        String::from_utf16_lossy(&buf[..n.max(0) as usize])
+    }
 
     fn sleep(ms: u64) {
         std::thread::sleep(Duration::from_millis(ms));
@@ -112,9 +176,16 @@ mod live {
     #[allow(clippy::zombie_processes)]
     fn open(exe: &str, profile: &str, port: u16, page: &str) -> isize {
         let dir = std::env::temp_dir().join(format!("klorn-typing-{profile}"));
-        Command::new(exe)
-            .arg(format!("--user-data-dir={}", dir.display()))
-            .args(["--no-first-run", "--no-default-browser-check", "--new-window"])
+        let mut command = Command::new(exe);
+        if profile == "firefox" {
+            std::fs::create_dir_all(&dir).unwrap();
+            command.arg("-profile").arg(&dir).arg("-new-window");
+        } else {
+            command
+                .arg(format!("--user-data-dir={}", dir.display()))
+                .args(["--no-first-run", "--no-default-browser-check", "--new-window"]);
+        }
+        command
             .arg(format!("http://localhost:{port}/?p={page}"))
             .spawn()
             .unwrap();
@@ -153,6 +224,7 @@ mod live {
         let browsers = [
             ("chrome", r"C:\Program Files\Google\Chrome\Application\chrome.exe"),
             ("edge", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+            ("firefox", r"C:\Program Files\Mozilla Firefox\firefox.exe"),
         ];
         let mut others = Vec::new();
         for (name, exe) in browsers {
@@ -162,11 +234,13 @@ mod live {
             others.push(other);
             for page in [
                 "text", "password", "number", "tel", "placeholder", "format", "submit", "iframe",
-                "box-input", "box-key", "box-keycode", "box-slow",
+                "srcdoc", "blank", "part", "box-input", "box-key", "box-keycode", "box-slow",
             ] {
                 let window = open(exe, name, port, page);
                 let field = eyes.field(window, Duration::from_secs(5));
-                let address = field.expect("no field").page.expect("no address");
+                let Seen::Address(address) = field.expect("no field").page else {
+                    panic!("{name}/{page}: no address");
+                };
                 let host = if page == "iframe" { "127.0.0.1" } else { "localhost" };
                 assert!(address.starts_with(&format!("http://{host}:{port}/")), "{name}/{page} {address}");
                 assert!(!out_of_reach(window), "{name}/{page}");
@@ -186,6 +260,12 @@ mod live {
                 }
                 close(window);
             }
+
+            // A frame with no address of a site is never taken for the page around.
+            let window = open(exe, name, port, "data");
+            let field = eyes.field(window, Duration::from_secs(5)).expect("no field");
+            assert_eq!(field.page, Seen::Unreadable, "{name}/data");
+            close(window);
 
             // A box that belongs to another page gets nothing.
             let window = open(exe, name, port, "box-input");
@@ -219,6 +299,7 @@ mod live {
         let asked = live.clone();
         watch(move || asked.load(Ordering::Acquire));
         assert_eq!(last_window(), Some(window));
+        assert_eq!(app_name(window), "msedge");
         let next = others[1];
         force_front(next);
         assert!(wait(Duration::from_secs(3), || last_window() == Some(next)));

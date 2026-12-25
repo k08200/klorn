@@ -11,10 +11,9 @@ fn sites(hosts: &[&str]) -> Sites {
     }
 }
 
-fn offer_on(hosts: &[&str], asked: Option<Place>, until: Instant) -> Offer {
+fn offered(asked: Option<Place>, until: Instant) -> Offer {
     Offer {
         receipt: ROW.into(),
-        sites: sites(hosts),
         asked,
         until,
     }
@@ -139,29 +138,49 @@ fn the_servers_answer_is_read_as_it_is() {
 
 #[test]
 fn a_second_click_agrees_to_one_window_and_page_only() {
-    let until = Instant::now() + OFFER_FOR;
+    let nobody = Sites::default();
     let here = at(Some("https://app.example.com/a"));
-    let first = offer_on(&[], None, until);
-    assert_eq!(next_for(&first, here.clone()), Next::Ask(here.clone()));
+    assert_eq!(next_for(&nobody, None, here.clone()), Next::Ask(here.clone()));
 
-    let agreed = offer_on(&[], Some(here.clone()), until);
+    let after_yes = |place: Place| next_for(&nobody, Some(&here), place);
     let same_host = at(Some("https://app.example.com/b"));
-    assert_eq!(
-        next_for(&agreed, same_host.clone()),
-        Next::Go(Plan::Type(same_host))
-    );
+    assert_eq!(after_yes(same_host.clone()), Next::Type(same_host));
     let elsewhere = at(Some("https://evil.example/"));
-    assert_eq!(next_for(&agreed, elsewhere.clone()), Next::Ask(elsewhere));
-    let other_window = Place { window: 8, ..here };
-    assert_eq!(next_for(&agreed, other_window.clone()), Next::Ask(other_window));
+    assert_eq!(after_yes(elsewhere.clone()), Next::Ask(elsewhere));
+    let other_window = Place { window: 8, ..here.clone() };
+    assert_eq!(after_yes(other_window.clone()), Next::Ask(other_window));
+}
+
+#[test]
+fn a_sender_with_no_reviewed_host_is_always_asked_about() {
+    let shop = Sites {
+        sender: Some("example.com".into()),
+        hosts: vec![],
+    };
+    for address in ["https://example.com/", "https://www.example.com/", "https://a.example.com/"] {
+        let here = at(Some(address));
+        assert_eq!(next_for(&shop, None, here.clone()), Next::Ask(here));
+    }
 }
 
 #[test]
 fn another_site_is_refused_even_after_a_yes() {
     let place = at(Some("https://evil.example/"));
-    let until = Instant::now() + OFFER_FOR;
-    let agreed = offer_on(&["example.com"], Some(place.clone()), until);
-    assert_eq!(next_for(&agreed, place), Next::Refuse("evil.example".into()));
+    assert_eq!(
+        next_for(&sites(&["example.com"]), Some(&place), place.clone()),
+        Next::Refuse("evil.example".into())
+    );
+}
+
+#[cfg(windows)]
+#[test]
+fn a_page_that_cannot_be_read_is_no_place() {
+    use crate::typing::Seen;
+    assert_eq!(place_of(7, &Seen::Unreadable), None);
+    assert_eq!(place_of(7, &Seen::Address("data:text/html,x".into())), None);
+    assert_eq!(place_of(7, &Seen::App), Some(at(None)));
+    let page = place_of(7, &Seen::Address("https://example.com/x".into()));
+    assert_eq!(page, Some(at(Some("https://example.com/"))));
 }
 
 #[test]
@@ -169,37 +188,46 @@ fn an_offer_is_used_once_and_expires() {
     let now = Instant::now();
     let state = EnterState::default();
     assert!(state.take_offer(ROW, now).is_none());
-    state.offer(offer_on(&["example.com"], None, now + OFFER_FOR));
+    state.offer(offered(None, now + OFFER_FOR));
     assert!(state.any_live(now));
     assert!(state.take_offer("another", now).is_none());
     assert!(state.take_offer(ROW, now).is_some());
     assert!(state.take_offer(ROW, now).is_none());
     assert!(!state.any_live(now));
 
-    state.offer(offer_on(&["example.com"], None, now + OFFER_FOR));
+    state.offer(offered(None, now + OFFER_FOR));
     assert!(!state.any_live(now + OFFER_FOR));
     assert!(state.take_offer(ROW, now + OFFER_FOR).is_none());
 }
 
 #[test]
-fn the_page_hands_over_a_code_once_per_click() {
+fn the_page_answers_once_per_click_and_the_code_only_after_the_place_passed() {
     let now = Instant::now();
     let state = EnterState::default();
-    let arm = || {
+    let arm = |step: Step| {
         state.arm(Armed {
             receipt: ROW.into(),
             open: None,
-            plan: Plan::Copy(Why::Paste),
+            step,
             until: now + ARMED_FOR,
         });
     };
-    assert!(state.take_armed(ROW, now).is_none());
-    arm();
-    assert!(state.take_armed("another", now).is_none());
-    assert!(state.take_armed(ROW, now).is_some());
-    assert!(state.take_armed(ROW, now).is_none());
-    arm();
-    assert!(state.take_armed(ROW, now + ARMED_FOR).is_none());
+    let hosts = || Step::Sites {
+        window: Some(7),
+        asked: None,
+    };
+    let code = || Step::Code(at(Some("https://example.com/")));
+    for (step, has_code) in [(hosts as fn() -> Step, false), (code, true)] {
+        assert!(state.take_armed(ROW, has_code, now).is_none());
+        arm(step());
+        assert!(state.take_armed("another", has_code, now).is_none());
+        assert!(state.take_armed(ROW, !has_code, now).is_none());
+        assert!(state.take_armed(ROW, has_code, now).is_some());
+        assert!(state.take_armed(ROW, has_code, now).is_none());
+        arm(step());
+        assert!(state.take_armed(ROW, has_code, now + ARMED_FOR).is_none());
+        assert!(state.take_armed(ROW, has_code, now).is_some());
+    }
 }
 
 #[test]
@@ -207,8 +235,15 @@ fn every_language_names_the_places_and_what_to_do_first() {
     for s in [&EN, &KO, &ZH] {
         assert!(s.enter_ask_title.contains("{where}"));
         assert!(s.enter_other_body.contains("{page}") && s.enter_other_body.contains("{sender}"));
-        let bodies = [Why::Paste, Why::ClearFirst, Why::Administrator].map(|why| copied_body(why, s));
-        assert!(bodies[0] != bodies[1] && bodies[1] != bodies[2] && bodies[0] != bodies[2]);
+        let bodies = [
+            copied_body(Why::Paste, s),
+            copied_body(Why::ClearFirst, s),
+            s.enter_field_body,
+            s.enter_unreadable_body,
+            s.enter_admin_body,
+            s.enter_closed_body,
+        ];
+        assert_eq!(bodies.iter().collect::<std::collections::HashSet<_>>().len(), bodies.len());
     }
     assert_eq!(copied_body(Why::Paste, &EN), "Click the field and paste.");
     assert_eq!(copied_body(Why::ClearFirst, &EN), "Clear the field, then paste.");
