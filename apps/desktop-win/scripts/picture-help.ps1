@@ -165,6 +165,8 @@ switch ($Do) {
   }
   # Until the last case's notification is gone, and nothing of the machine's own lies on top.
   'quiet' {
+    # Windows 11 sometimes opens a terminal of its own for WSL.
+    Stop-Process -Name wsl, WindowsTerminal -Force -ErrorAction SilentlyContinue
     [void][W]::SetCursorPos(8, 8); [W]::mouse_event(1, 1, 0, 0, 0); $free = 0; $n = 0
     while ($free -lt 6 -and $n -lt 250) { $n++; if ([W]::Toast() -eq [IntPtr]::Zero) { $free++ } else {
         $free = 0
@@ -175,6 +177,7 @@ switch ($Do) {
     }
     "quiet after $n looks, holder $([W]::Holder())"
   }
+  'front-app' { $h = Get-Main; [W]::Front($h); Start-Sleep -Milliseconds 700; "front $([W]::GetForegroundWindow() -eq $h), holder $([W]::Holder())" }
   'away' { [void][W]::SetCursorPos(8, 8); 'away' }
   'front' {
     $h = [IntPtr]::Zero; foreach ($i in 1..60) { $h = [W]::Titled($A); if ($h -ne [IntPtr]::Zero) { break }; Start-Sleep -Milliseconds 500 }

@@ -518,7 +518,6 @@ for (const which of ["chrome", "edge"] as const) {
       await expectToast("Case Three");
       await press("Enter", "Case Three");
       await expectToast("Enter the code in");
-      if (!secret) await shot2(`3-${which}-${kind}-asks`);
       await expectNothing(page);
       const at = Date.now();
       await press("Enter", "Enter the code in");
@@ -628,8 +627,10 @@ test("7 Klorn itself is in front: nothing is typed anywhere unasked", async () =
     "https://login.shop.test",
   );
   await go(app, "/email/e-1", "we can sign this week");
-  await help("size", "1000", "700");
-  await help("keys", "{ESC}");
+  // Klorn really is in front: only then does the case ask anything.
+  const front = await help("front-app");
+  console.log(`note Klorn: ${front}`);
+  expect(front).toContain("front True");
   const mail = ring("Case Eight", LISTED);
   await expectToast("Case Eight");
   await press("Enter", "Case Eight");

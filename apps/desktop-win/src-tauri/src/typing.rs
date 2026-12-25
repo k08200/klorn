@@ -216,14 +216,27 @@ pub fn app_name(window: isize) -> String {
     }
 }
 
-/// Give the window the focus back. Windows may refuse: then false, and
-/// nothing is typed.
+/// Give the window the focus back. Windows refuses while the clicked toast is
+/// still closing, so it is asked again as long as nothing but Windows' own
+/// surfaces or Klorn is in front; another app that came to the front keeps its
+/// place. Not in time: false, and nothing is typed.
 pub fn bring_front(window: isize) -> bool {
-    if foreground() != window {
-        // SAFETY: takes a handle; its answer is checked by asking again.
-        let _ = unsafe { SetForegroundWindow(h(window)) };
-    }
-    wait(Duration::from_millis(400), || foreground() == window)
+    let mut next = Instant::now();
+    wait(Duration::from_millis(1500), || {
+        let front = foreground();
+        if front == window {
+            return true;
+        }
+        let free = front == 0
+            || pid_of(front) == std::process::id()
+            || is_shell_class(&class_of(front));
+        if free && Instant::now() >= next {
+            next = Instant::now() + Duration::from_millis(100);
+            // SAFETY: takes a handle; its answer is checked by asking again.
+            let _ = unsafe { SetForegroundWindow(h(window)) };
+        }
+        false
+    })
 }
 
 struct Closed(HANDLE);
