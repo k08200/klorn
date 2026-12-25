@@ -26,7 +26,7 @@ vi.mock("../pim/calendar.js", () => ({
   updateEvent: vi.fn(async () => ({ success: true })),
   deleteEvent: (...args: unknown[]) => googleDelete(...args),
 }));
-const googleDelete = vi.fn(async (..._args: unknown[]) => {});
+const googleDelete = vi.fn(async (..._args: unknown[]) => ({ success: true }));
 vi.mock("../judge/attention-mirror.js", () => ({
   upsertAttentionForCalendarEvent: vi.fn(async () => {}),
   deleteAttentionForCalendarEvents: vi.fn(async () => {}),

@@ -26,6 +26,12 @@ export const DEVICE_CALENDAR = import.meta.env.VITE_DEVICE_CALENDAR === "1";
 export const CHAT_HISTORY = import.meta.env.VITE_CHAT_HISTORY === "1";
 
 /**
+ * Edit and Delete on a calendar event (screens/calendar/EventActions.tsx). They
+ * change the user's real calendar, so they ship off until tried on one.
+ */
+export const EVENT_EDIT = import.meta.env.VITE_EVENT_EDIT === "1";
+
+/**
  * Star, Archive and Move to trash in Mail's menus (screens/mail/mailbox-actions.ts).
  * They change the user's real mailbox, so they ship off until switched on;
  * archive and trash also need MAIL_CLEANUP_ENABLED on the server.
@@ -38,5 +44,12 @@ export const MAILBOX_ACTIONS = import.meta.env.VITE_MAILBOX_ACTIONS === "1";
  * (MAIL_SPAM_ACTIONS_ENABLED, SENDER_BLOCK_ENABLED).
  */
 export const SPAM_BLOCK = import.meta.env.VITE_SPAM_BLOCK === "1";
+
+/**
+ * Today's "Customers to reply to" block with "Mark as done"
+ * (screens/today/CustomerReplies.tsx). Off until someone has tried it on a
+ * real phone: without it Today is as before and the list is never requested.
+ */
+export const CUSTOMER_REPLIES = import.meta.env.VITE_CUSTOMER_REPLIES === "1";
 
 export const APP_VERSION = "1.0.0";

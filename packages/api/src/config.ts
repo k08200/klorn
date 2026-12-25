@@ -953,6 +953,15 @@ export function customerReplyGmailDoneOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [CUSTOMER_REPLY_GMAIL_DONE_FLAG]);
 }
 
+// Outlook mail in Today's customer replies (mail/today-customer-replies.ts).
+// OFF by default (repo doctrine), cohort-capable, read per call; it also needs
+// OUTLOOK_INBOX_ENABLED, the outer gate of every Outlook mail path. Off: an
+// Outlook mailbox takes no part in the list, as before.
+export const CUSTOMER_REPLY_OUTLOOK_FLAG = "CUSTOMER_REPLY_OUTLOOK_ENABLED";
+export function customerReplyOutlookOpenTo(userId: string): boolean {
+  return outlookInboxEnabled() && featureOpenTo(userId, [CUSTOMER_REPLY_OUTLOOK_FLAG]);
+}
+
 // Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md). OFF by
 // default (repo doctrine), cohort-capable. It only opens the feature: mail is
 // moved to Trash for users who also turned on their own switch
