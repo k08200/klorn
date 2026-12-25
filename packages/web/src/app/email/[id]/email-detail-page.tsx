@@ -58,11 +58,13 @@ import { QUICK_LATER } from "../_v2/row-action-sheet";
 import { undoBatches } from "../_v2/use-mail-cleanup";
 import { readUndoAccount, UNDO_ACCOUNT_PARAM, undoRequest, writeUndoAccount } from "../mail-undo";
 import { useLaneMove } from "../use-lane-move";
+import { ForwardSheet } from "./_v2/forward-sheet";
 import { ReaderActionRefused, runReaderMailAction } from "./_v2/reader-cleanup";
 import { readerLeaveHref } from "./_v2/reader-model";
 import { ReaderV2 } from "./_v2/reader-v2";
 import { composerEntryOnTop, type ReplyLayout } from "./_v2/reply-composer";
 import { useDoneFeedback } from "./_v2/use-done-feedback";
+import { useForward } from "./_v2/use-forward";
 import { useReaderContext } from "./_v2/use-reader-context";
 import { useReaderTriage } from "./_v2/use-reader-triage";
 import {
@@ -1012,6 +1014,8 @@ function EmailDetailView() {
     undoLastAction: undoNotice ? () => void undoLastAction() : null,
   });
 
+  // Forward: only for a mail the server says it can forward (canForward).
+  const forward = useForward(email);
   const openInReader = (emailId: string) => leave(readerLeaveHref(emailId));
   const emptyReply = email ? { ...replyFromSuggestion(email, ""), candidateProfile: null } : null;
   // There is always a reply to write in, unless this inbox cannot send at all.
@@ -1031,6 +1035,7 @@ function EmailDetailView() {
     open: openInReader,
     back: () => leave("/email"),
     archive: () => void doneFromV2Reader(),
+    forward: reader.account?.needsReconnect ? null : forward.open,
     laneMove,
     undoLastAction: undoNotice ? () => void undoLastAction() : null,
     extra: mailV3
@@ -1100,6 +1105,7 @@ function EmailDetailView() {
           undo={{ notice: undoNotice, onUndo: undoLastAction, onDismiss: dismissUndoNotice }}
           onOpen={openInReader}
           onReply={focusReplyEntry}
+          onForward={forward.open}
           onDraft={() => {
             focusReplyEntry();
             void generateReplyDraft();
@@ -1228,6 +1234,15 @@ function EmailDetailView() {
           }
         />
         {unsubscribeSheet}
+        {email && forward.open && (
+          <ForwardSheet
+            key={email.id}
+            email={email}
+            from={reader.account?.email ?? null}
+            open={forward.isOpen}
+            onClose={forward.close}
+          />
+        )}
         {cleanup.senderBlock && (
           <BlockSenderSheet
             emailId={blockEmailId}

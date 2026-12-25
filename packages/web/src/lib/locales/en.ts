@@ -2038,6 +2038,7 @@ const en: Record<string, string> = {
   "keys.search": "Search mail",
   "keys.done": "Done (archive)",
   "keys.reply": "Reply",
+  "keys.forward": "Forward",
   "keys.compose": "Compose",
   "keys.undo": "Undo",
   "keys.lane.PUSH": "Move to PUSH",
@@ -3188,6 +3189,33 @@ const en: Record<string, string> = {
   "newEvent.creating": "Creating...",
   "newEvent.create": "Create event",
   "newEvent.error.create": "Could not create the event",
+  "forward.cc": "Cc (optional)",
+  "forward.note": "Your note (optional)",
+  "forward.from": "From {account}",
+  "forward.files": "Attachments",
+  "forward.filesPicked": "{count} of {total} go along",
+  "forward.text": "This is sent under your note",
+  "forward.plain": "Sent as plain text. Pictures and layout inside the mail stay behind.",
+  "forward.cut": "Klorn has only the start of this mail. Only the text shown here is sent.",
+  "forward.loadFailed": "Couldn't load the text to forward.",
+  "forward.badAddress": "Check this address: {address}",
+  "forward.reconnect": "Reconnect this account to forward mail.",
+  "forward.discard": "The addresses and your note will be deleted.",
+  "forward.sent": "Mail forwarded",
+  "forward.error.changed":
+    "This mail changed while it was open. Check the text again, then send. Nothing was sent.",
+  "forward.error.file":
+    "An attachment couldn't be read from your mailbox. Nothing was sent. Try again, or untick it.",
+  "forward.error.fileNamed":
+    "{file} couldn't be read from your mailbox. Nothing was sent. Try again, or untick it.",
+  "forward.error.tooLarge":
+    "The attachments are larger than {limit} together. Nothing was sent. Untick some of them.",
+  "forward.error.unsupported": "This inbox can't forward mail from Klorn yet. Nothing was sent.",
+  "forward.error.busy":
+    "Another large forward is being sent. Nothing was sent. Try again in a minute.",
+  "forward.error.unclear":
+    "No answer came back, so this mail may have been sent. Press Send again without changing anything: it won't be sent twice.",
+  "forward.error.failed": "Couldn't forward this mail. Your text is still here.",
   "compose.title": "New message",
   "compose.recipient": "Recipient",
   "compose.to": "To",

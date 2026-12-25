@@ -282,14 +282,14 @@ describe("density and Quick Ask preferences", () => {
 
 describe("shortcutGroups", () => {
   it("lists only the always-on chords while keyboard triage is off", () => {
-    const groups = shortcutGroups({ triage: false, unifiedHome: false });
+    const groups = shortcutGroups({ triage: false, unifiedHome: false, forward: false });
     const keys = groups.flatMap((group) => group.rows.flatMap((row) => row.keys));
     expect(keys.sort()).toEqual(["mod+/", "mod+j", "mod+k"]);
     expect(groups.map((group) => group.group)).toEqual(["general"]);
   });
 
   it("lists every live key once, grouped, with triage on", () => {
-    const groups = shortcutGroups({ triage: true, unifiedHome: true });
+    const groups = shortcutGroups({ triage: true, unifiedHome: true, forward: true });
     expect(groups.map((group) => group.group)).toEqual([
       "general",
       "navigate",
@@ -307,9 +307,19 @@ describe("shortcutGroups", () => {
     expect(groups.find((group) => group.group === "lane")?.rows).toHaveLength(CORE_TIERS.length);
   });
 
+  it("lists Forward only while its button can show", () => {
+    const labels = (forward: boolean) =>
+      shortcutGroups({ triage: true, unifiedHome: true, forward }).flatMap((group) =>
+        group.rows.map((row) => row.labelKey),
+      );
+    expect(labels(true)).toContain("keys.forward");
+    expect(labels(false)).not.toContain("keys.forward");
+    expect(labels(false)).toHaveLength(labels(true).length - 1);
+  });
+
   it("follows UNIFIED_HOME for the g destinations", () => {
     const go = (unifiedHome: boolean) =>
-      shortcutGroups({ triage: true, unifiedHome })
+      shortcutGroups({ triage: true, unifiedHome, forward: true })
         .find((group) => group.group === "go")
         ?.rows.map((row) => row.labelKey) ?? [];
     expect(go(true)).toContain("keys.go.today");
@@ -342,7 +352,7 @@ describe("strings", () => {
       ...DENSITY_CHOICES.map((choice) => `settings.density.${choice}`),
       ...DENSITIES.map((density) => `settings.density.now.${density}`),
       ...CORE_TIERS.map((lane) => `firstRun.lanes.${lane}`),
-      ...shortcutGroups({ triage: true, unifiedHome: true }).flatMap((group) => [
+      ...shortcutGroups({ triage: true, unifiedHome: true, forward: true }).flatMap((group) => [
         `keys.group.${group.group}`,
         ...group.rows.map((row) => row.labelKey),
       ]),

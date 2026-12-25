@@ -59,6 +59,7 @@ import {
   type ImapProviderConfig,
 } from "../imap-providers.js";
 import {
+  buildMimeWithFiles,
   buildPlainTextMime,
   checkExtraRecipients,
   checkSendRecipient,
@@ -139,14 +140,16 @@ function compose(
   body: string,
   attachments: readonly MailAttachment[],
   threading: ReplyThreadingHeaders & AutoResponseMarking & { cc?: readonly string[] },
+  filesAsBytes = false,
 ): OutboundMessage {
   const messageId = newMessageId(from);
   const date = new Date();
-  const mime = buildPlainTextMime(to, subject, body, attachments, threading, {
-    from,
-    messageId,
-    date,
-  });
+  const standalone = { from, messageId, date };
+  if (filesAsBytes && attachments.length > 0) {
+    const raw = buildMimeWithFiles(to, subject, body, attachments, threading, standalone);
+    return { raw, messageId, date };
+  }
+  const mime = buildPlainTextMime(to, subject, body, attachments, threading, standalone);
   return { raw: Buffer.from(mime, "utf-8"), messageId, date };
 }
 
@@ -414,12 +417,21 @@ async function sendMessage(
   if ("error" in account) return account;
 
   // The header (and so the Sent copy) names Cc only; Bcc rides the envelope alone.
-  const message = compose(account.email, recipient, subject, body, attachments, {
+  const threading = {
     inReplyTo: options?.inReplyTo,
     references: options?.references,
     autoSubmitted: options?.autoSubmitted,
     cc,
-  });
+  };
+  const message = compose(
+    account.email,
+    recipient,
+    subject,
+    body,
+    attachments,
+    threading,
+    options?.filesAsBytes,
+  );
   const envelope = [recipient, ...cc, ...bcc];
   return runAccountTask<SendMailResult>(
     provider,

@@ -80,6 +80,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts composeV2Enabled() and composeV2OpenTo():
       // Cc / Bcc on /api/email/send and GET /api/email/recipients (dark while off).
       COMPOSE_V2_ENABLED: cohortCapableFlag(env, "COMPOSE_V2_ENABLED"),
+      // Read per request by config.ts webForwardOpenTo(): Forward in the web
+      // reader. Needs COMPOSE_V2_ENABLED too.
+      WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),
       // Read per call by config.ts listUnsubscribeAllOpenTo and
       // unsubscribeActionsOpenTo (docs/design/mail-cleanup-actions.md, PR5): the
       // IMAP and Outlook List-Unsubscribe headers, /api/email/senders.

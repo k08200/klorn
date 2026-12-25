@@ -58,6 +58,10 @@ interface User {
   // 2026-12, mail.md §12 W1–W4). True turns on Mail's compact rows, lane
   // switcher, reader Brief and the From / undo-send compose. Undefined = off.
   mailV3?: boolean;
+  // Server-driven client flag: the API's WEB_FORWARD_ENABLED. True lists the
+  // Forward key in Settings; the button follows each mail's `canForward`.
+  // Undefined (older API) = off.
+  webForward?: boolean;
   // Server-driven client flag: the API's UNIFIED_HOME (productization plan
   // P6). True makes Today (/today) the home and switches the nav to Today ·
   // Mail · Calendar · Assistant. Undefined (older API) = off.

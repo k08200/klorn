@@ -373,6 +373,16 @@ export function composeV2Enabled(): boolean {
 export function composeV2OpenTo(userId: string): boolean {
   return featureOpenTo(userId, COMPOSE_V2_FLAGS);
 }
+// Forward in the web reader: the mail detail's `canForward`, which draws the
+// button, and GET /api/email/:id/forward, the text it shows. Needs
+// COMPOSE_V2_ENABLED too. OFF by default, cohort-capable, read per call. POST
+// /:id/forward stays with COMPOSE_V2 alone: the mobile app offers Forward by
+// that flag, and it is held for the undo delay for every caller (mail/send-queue.ts).
+export const WEB_FORWARD_FLAG = "WEB_FORWARD_ENABLED";
+export const WEB_FORWARD_FLAGS = [COMPOSE_V2_FLAG, WEB_FORWARD_FLAG] as const;
+export function webForwardOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, WEB_FORWARD_FLAGS);
+}
 // GET /api/email phase timing (ops/phase-timer.ts): a Server-Timing header and
 // one log line per list request. COHORT ONLY by design — a measurement tool,
 // never for everyone: "true"/"on" is treated as off, so a mistyped value

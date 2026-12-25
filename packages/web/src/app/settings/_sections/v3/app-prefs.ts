@@ -92,17 +92,19 @@ export interface ShortcutGroupRows {
  * Every shortcut that works for this person, wherever it applies — the `?`
  * sheet shows the current screen's, this lists them all. With
  * KEYBOARD_TRIAGE off only the always-on chords (⌘K, ⌘J, ⌘/) exist, so only
- * those are listed: the page never advertises a key that does nothing.
+ * those are listed: the page never advertises a key that does nothing. So is
+ * Forward while WEB_FORWARD_ENABLED is off: no mail shows its button then.
  * Entries that share a label (`?` and ⌘/ both open help) merge into one row.
  */
 export function shortcutGroups(
-  ctx: Pick<HotkeyContext, "triage" | "unifiedHome">,
+  ctx: Pick<HotkeyContext, "triage" | "unifiedHome"> & { forward: boolean },
   table: readonly HotkeyDef[] = HOTKEYS,
 ): ShortcutGroupRows[] {
-  const full: HotkeyContext = { ...ctx, scopes: ALL_SCOPES };
+  const { forward, ...rest } = ctx;
+  const full: HotkeyContext = { ...rest, scopes: ALL_SCOPES };
   const byGroup = new Map<HotkeyGroup, Map<string, string[]>>();
   for (const def of table) {
-    if (!def.enabled(full)) continue;
+    if (!def.enabled(full) || (def.id === "mail.forward" && !forward)) continue;
     const rows = byGroup.get(def.group) ?? new Map<string, string[]>();
     const keys = rows.get(def.labelKey) ?? [];
     for (const key of def.keys) if (!keys.includes(key)) keys.push(key);

@@ -3758,7 +3758,8 @@ model HeldSend {
   id                   String         @id @default(uuid())
   userId               String
   user                 User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // "send" (POST /send), "compose" (POST /compose) or "reply" (POST /:id/reply).
+  // "send" (POST /send), "compose" (POST /compose), "reply" (POST /:id/reply) or
+  // "forward" (POST /:id/forward).
   kind                 String
   // The account it leaves from (null = primary), threaded end to end.
   linkedInboxAccountId String?

@@ -90,6 +90,8 @@ export interface EmailDetail {
   threadId?: string | null;
   /** The account the mail lives in; null = primary. Absent on demo mail. */
   linkedInboxAccountId?: string | null;
+  /** Forward is on for this user and this inbox; anything but true hides it. */
+  canForward?: boolean;
   /** Klorn can send from the inbox this mail is in; false = no box to write in. */
   canReply?: boolean;
   from: string;
