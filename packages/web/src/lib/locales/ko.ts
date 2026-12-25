@@ -3629,9 +3629,9 @@ const ko: Record<string, string> = {
   "playground.sender.yes": "네",
   "playground.sender.unsure": "잘 모르겠어요",
   "playground.sender.after.yes":
-    "{address} 주소를 아는 발신자라고 답하셔서 나온 결과입니다. 답변은 이 화면에서만 쓰이고 저장되지 않습니다.",
+    "{address} 주소를 아는 발신자라고 답하셔서 나온 결과입니다. 돈이나 비밀번호, 인증번호를 요구하는 메일이라면 메일 속 링크를 누르지 말고 해당 서비스를 직접 여세요.",
   "playground.sender.after.unsure":
-    "결과는 그대로입니다. Klorn은 확인되지 않은 발신자의 알림으로 방해하지 않습니다.",
+    "결과는 그대로입니다. 발신자를 확인할 수 없으면 Klorn은 바로 알리지 않고 기다리게 합니다.",
   "playground.sender.change": "답변 바꾸기",
   "playground.metaRule": "모델 없이 판단 · {seconds}초",
   "playground.reason.utc": "시간대를 확인하지 못해 시간을 UTC로 표시합니다.",
