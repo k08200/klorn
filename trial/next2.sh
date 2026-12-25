@@ -2,6 +2,8 @@
 # Attended roll-forward, runs ON the VM as root in one systemd unit:
 #   next2.sh <new sha> <old sha> <sha256 of the live compose.yml> <sha256 of the new one> [rollback-ok]
 # Files expected in /root/next: compose.yml and the four klorn-journald/rsyslog/logs files of the new commit.
+# Send counts (supervisor, 2026-12-25): a send that failed once under the old code must not be picked up twice.
+#   ASK_WAIT = seconds to wait for /root/next.answer ("old") before the old version is started anyway.
 # "rollback-ok" = the founder agreed beforehand that a failed brief_language migration may be marked rolled back.
 set -u; umask 077
 I=ghcr.io/k08200/klorn-api; N=$1; O=$2; NEW=prod-$N; OLD=prod-$O; HL=$3; HN=$4; RB=${5:-}; D=/opt/klorn; F=/root/next; T=$(date -u +%Y%m%dT%H%M%S)
@@ -18,8 +20,19 @@ const c=await p.\$queryRawUnsafe(\"select count(*)::int n from information_schem
 console.log(!r.length?'none':r[0].f?'done':r[0].b?'rolled-back':'failed '+c[0].n);await p.\$disconnect()})().catch(()=>{console.log('unknown');process.exit(1)})"
 # compose reads api.env the way the API gets it (docker --env-file would keep quotes)
 once(){ (cd $D && docker compose run --rm --no-deps -T -w /app/packages/api --entrypoint "$1" api "${@:2}" 2>/dev/null </dev/null); }
+sql(){ echo "const{PrismaClient}=require('@prisma/client');const p=new PrismaClient();p.\$queryRawUnsafe(\"$1\").then(r=>{console.log(Number(r[0].n));return p.\$disconnect()}).catch(()=>{console.log('unknown');process.exit(1)})"; }
+OUT="select count(*)::int n from \\\"ActionOutbox\\\" where \\\"toolName\\\"='send_email' and status::text"
+QUEUED="$OUT='QUEUED' and attempts>0"; RUNNING="$OUT='IN_PROGRESS'"; HELD="select count(*)::int n from \\\"HeldSend\\\" where status::text in ('HELD','SENDING')"
+live(){ docker exec -w /app/packages/api klorn-api-1 node -e "$(sql "$1")" 2>/dev/null | tail -1; }   # the API is running
+off(){ once node -e "$(sql "$1")" | tail -1; }                                                      # the API is stopped
+mem(){ echo "free $(free -m | awk '/^Mem/{print $7}') MB, swap used $(free -m | awk '/^Swap/{print $3}') MB, journald $(awk '/VmRSS/{print int($2/1024)}' /proc/$(pidof systemd-journald)/status) MB"; }
 mig(){ once node -e "$Q" | tail -1; }
 back(){ say "GOING BACK: $1"; docker stop -t 30 klorn-api-1 >/dev/null 2>&1; cp -p /root/env.bak-$T $D/.env; cp -p /root/compose.bak-$T $D/compose.yml
+  local c=$(off "$RUNNING"); say "sends in progress: ${c:-unknown}, waiting after the stop: ${AFTER:-not counted}"
+  if [ "$c" != 0 ] || [ "${AFTER:-0}" != 0 ]; then
+    rm -f /root/next.answer; say "ASK THE SUPERVISOR: the old version could send these again. Old version starts in ${ASK_WAIT:-600} s, or when /root/next.answer says old"
+    local w=$(date +%s); while [ $(( $(date +%s)-w )) -lt ${ASK_WAIT:-600} ]; do [ "$(cat /root/next.answer 2>/dev/null)" = old ] && break; sleep 2; done; say "waited $(( $(date +%s)-w )) s, going on with the old version"
+  fi
   local m=$(mig); say "migration: ${m:-unknown}"
   if [ "$m" = "failed 0" ]; then
     [ "$RB" = rollback-ok ] || { say "OLD VERSION CANNOT START: the failed migration needs --rolled-back and the founder's OK"; exit 1; }
@@ -43,11 +56,17 @@ cp -p $D/.env /root/env.bak-$T && cp -p $D/compose.yml /root/compose.bak-$T || s
 # log rule: harmless for the running version, so before the stop
 install -d -m 0700 /root/klorn-logs; find /root -maxdepth 1 -type f \( -name 'klorn-api-*.log.gz' -o -name 'klorn-api-*.log' \) -exec mv -n {} /root/klorn-logs/ \;
 L=/root/klorn-logs/klorn-api-${O:0:8}-$T.log.gz; docker logs -t klorn-api-1 2>&1 | gzip > $L && gzip -t $L || stopnow "log not saved"
+# the timer deletes by file date, so a copy gets the date of its oldest line
+for f in /root/klorn-logs/*; do x=$(zcat -f "$f" 2>/dev/null | head -1 | grep -oE '^20[0-9]{2}-[0-9]{2}-[0-9]{2}T[0-9:.]+Z') && touch -d "$x" "$f"; done
 mkdir -p /etc/systemd/journald.conf.d; install -m 0644 $F/klorn-journald.conf /etc/systemd/journald.conf.d/klorn.conf; install -m 0644 $F/klorn-rsyslog.conf /etc/rsyslog.d/10-klorn.conf; install -m 0644 $F/klorn-logs.service $F/klorn-logs.timer /etc/systemd/system/
 systemctl restart systemd-journald && systemctl try-restart rsyslog && systemctl daemon-reload && systemctl enable --now klorn-logs.timer >/dev/null 2>&1 || stopnow "log settings refused, API untouched"
-say "checks ok, log rule on, log saved $(stat -c %s $L) bytes"
+say "before: $(mem)"
+x=$(live "$HELD"); [ "$x" = 0 ] || stopnow "held mail: ${x:-unknown}"
+x=$(live "$QUEUED"); [ "$x" = 0 ] || stopnow "failed sends waiting for another try: ${x:-unknown}. Move the update by up to an hour"
+say "checks ok, log rule on, log saved $(stat -c %s $L) bytes, oldest line $(date -u -r $L +%FT%T)"
 docker stop -t 30 klorn-api-1 >/dev/null || back "stop failed"
 say "API STOPPED exit=$(docker inspect -f '{{.State.ExitCode}}' klorn-api-1)"; t=$(date +%s)
+AFTER=$(off "$QUEUED"); say "failed sends waiting after the stop: ${AFTER:=unknown}"
 timeout 600 docker pull -q $I:$NEW >/dev/null || back "pull failed or passed 10 minutes"
 say "pull took $(( $(date +%s)-t )) s"
 docker image inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $I:$NEW | grep "^GIT_COMMIT_SHA=$N$" >/dev/null || back "wrong commit in the image"
@@ -55,4 +74,6 @@ sed -i "s/^API_IMAGE_TAG=.*/API_IMAGE_TAG=$NEW/" $D/.env; install -m 0644 $F/com
 cd $D && docker compose up -d >/dev/null 2>&1 || back "compose up failed"
 wait_for $N 300 || { docker logs -t klorn-api-1 2>&1 | gzip > /root/klorn-logs/klorn-api-${N:0:8}-failed-$T.log.gz; back "new version exited (failed migration, crash) or not healthy in 5 min"; }
 say "HEALTHY ${N:0:8} restarts=$(docker inspect -f '{{.RestartCount}}' klorn-api-1) log=$(docker inspect -f '{{.HostConfig.LogConfig.Type}}' klorn-api-1) migration=$(docker exec -w /app/packages/api klorn-api-1 node -e "$Q" 2>/dev/null | tail -1)"
+say "after: $(mem)"
+[ "$AFTER" = 0 ] || say "REPORT: $AFTER failed send(s) were waiting when the new version started"
 say DONE
