@@ -72,7 +72,15 @@ describe("row copy", () => {
   });
 
   it("formats the due instant in the given zone and keeps an unreadable value", () => {
-    expect(formatDueAt("2026-12-07T08:00:00.000Z", "en-US", "Asia/Seoul")).toBe("Dec 7, 5:00 PM");
-    expect(formatDueAt("soon", "en-US", "Asia/Seoul")).toBe("soon");
+    const at = (dueAt: string) => formatDueAt({ dueAt }, "en-US", "Asia/Seoul");
+    expect(at("2026-12-07T08:00:00.000Z")).toBe("Dec 7, 5:00 PM");
+    expect(at("soon")).toBe("soon");
+  });
+
+  it("prints the day alone when the mail names no hour", () => {
+    // 23:59 in Seoul: the server's end of the day, which nobody wrote.
+    const due = { dueAt: "2026-12-07T14:59:00.000Z", dueTimeKnown: false } as const;
+    expect(formatDueAt(due, "en-US", "Asia/Seoul")).toBe("Dec 7");
+    expect(formatDueAt(due, "ko-KR", "Asia/Seoul")).toBe("12월 7일");
   });
 });
