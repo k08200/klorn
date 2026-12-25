@@ -26,7 +26,7 @@ jobs:
           workspaces: apps/desktop-win/src-tauri
       - name: Build
         working-directory: apps/desktop-win/src-tauri
-        run: cargo build
+        run: cargo test && cargo build
       - name: Use the window
         shell: pwsh
         timeout-minutes: 10
