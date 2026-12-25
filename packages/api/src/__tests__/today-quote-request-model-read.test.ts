@@ -3,6 +3,7 @@ import { escapeLikePattern } from "../db-like.js";
 import { resetQuoteBodyScans } from "../mail/quote-body-scan.js";
 import { resetQuoteRequestModelReads } from "../mail/quote-request-model-queue.js";
 import { QUOTE_REQUEST_MODEL_READ_FLAG } from "../mail/quote-request-model-read.js";
+import { resetPersonalMailScans } from "../mail/quote-request-unread.js";
 import { listSenderLabels } from "../mail/sender-labels.js";
 import * as main from "./fixtures/quote-request/main-567a464.js";
 
@@ -25,7 +26,7 @@ type Args = {
 const mocks = vi.hoisted(() => ({
   findRows: vi.fn(),
   scanBodies: vi.fn(),
-  wideIds: vi.fn(),
+  scanPeople: vi.fn(),
   gmailThread: vi.fn(),
   resolveMailClient: vi.fn(),
   linkedInboxes: vi.fn(),
@@ -33,7 +34,9 @@ const mocks = vi.hoisted(() => ({
   updateMany: vi.fn(),
 }));
 
-vi.mock("../mail/quote-request-wide-search.js", () => ({ wideShortlistIds: mocks.wideIds }));
+vi.mock("../pim/coattendance/coattendance-store.js", () => ({
+  loadOwnAddresses: vi.fn(async () => new Set(["me@example.com"])),
+}));
 vi.mock("../privacy/account-write-check.js", () => ({
   accountAllowsWork: vi.fn(async () => true),
   writeUnlessWiped: vi.fn(async () => true),
@@ -53,7 +56,10 @@ vi.mock("../db.js", () => ({
         // The body scan (quote-body-scan.ts) asks for ids alone, unordered.
         Object.keys(args.select ?? {}).join() === "id" && !("orderBy" in args)
           ? mocks.scanBodies(args)
-          : mocks.findRows(args),
+          : // The search for unread mail (quote-request-unread.ts).
+            Object.keys(args.select ?? {}).join() === "id,from,receivedAt"
+            ? mocks.scanPeople(args)
+            : mocks.findRows(args),
       findFirst: mocks.findFirst,
       updateMany: mocks.updateMany,
     },
@@ -126,7 +132,7 @@ const settle = async () => {
   for (let i = 0; i < 5; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 };
 
-/** `page`: what the page query names; `all`: what the wider search names. */
+/** `page`: what the page query names; `all`: every open mail in the window. */
 function mailbox(page: Row[], all: Row[]) {
   mocks.findRows.mockImplementation(async (args: Args) => {
     if (isPage(args)) return page.slice(0, 26);
@@ -135,12 +141,13 @@ function mailbox(page: Row[], all: Row[]) {
     // The lookup of scheduled quotes finds none.
     return all.filter(({ id }) => ids?.includes(id)).slice(0, args.take);
   });
-  mocks.wideIds.mockResolvedValue(all.map(({ id }) => ({ id })));
+  mocks.scanPeople.mockResolvedValue(all);
 }
 
 beforeEach(() => {
   vi.resetAllMocks();
   resetQuoteBodyScans();
+  resetPersonalMailScans();
   resetQuoteRequestModelReads();
   mocks.linkedInboxes.mockResolvedValue([]);
   vi.mocked(listSenderLabels).mockResolvedValue([]);
@@ -188,7 +195,7 @@ describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED unset", () =>
     resetQuoteRequestModelReads(complete as never);
     expect(await afterReading("user")).toEqual(["main"]);
     expect(complete).not.toHaveBeenCalled();
-    expect(mocks.wideIds).not.toHaveBeenCalled();
+    expect(mocks.scanPeople).not.toHaveBeenCalled();
     for (const scan of scans()) expect(scan).toEqual(MAIN_BODY_MATCH);
     expect(pageShortlist()).toEqual([{ id: { in: ["scanned"] } }, ...MAIN_SHORT_MATCHES]);
     // The page query and nothing else, but for the lookup of scheduled quotes.
@@ -217,8 +224,9 @@ describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     open();
     await afterReading("user");
     for (const call of pageCalls()) expect(call).toEqual(closed);
-    // The wider terms are searched apart, in the background.
-    expect(mocks.wideIds).toHaveBeenCalled();
+    // Unread mail is searched apart, in the background, with no word in the query.
+    expect(mocks.scanPeople).toHaveBeenCalled();
+    expect(JSON.stringify(mocks.scanPeople.mock.calls)).not.toContain("contains");
     for (const scan of scans()) expect(scan).toEqual(MAIN_BODY_MATCH);
   });
 
@@ -277,7 +285,7 @@ describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     expect(complete).not.toHaveBeenCalled();
   });
 
-  it("does not send bulk, automated or known non-customer mail", async () => {
+  it("does not send bulk or automated mail, the user's own or a known non-customer's", async () => {
     const ask = NO_RULE_READS.body;
     vi.mocked(listSenderLabels).mockResolvedValue([
       { scope: "sender", value: "seller@example.com", category: "vendor" },
@@ -288,11 +296,43 @@ describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
         { ...row("bulk", ask), listUnsubscribeUrl: "https://example.com/u" as never },
         { ...row("auto", ask), from: "Shop <noreply@example.com>" },
         { ...row("seller", ask), from: "Seller <seller@example.com>" },
+        { ...row("self", ask), from: "Me <Me@example.com>" },
+        { ...row("promo", ask), labels: ["INBOX", "CATEGORY_PROMOTIONS"] },
       ],
     );
     const complete = open();
     await afterReading("user");
     expect(complete).not.toHaveBeenCalled();
+  });
+
+  it("reads the newest mail first", async () => {
+    const at = (id: string, minutes: number) => ({
+      ...row(id, `Mail ${id}`),
+      receivedAt: new Date(+receivedAt + minutes * 60_000),
+    });
+    const rows = [at("newest", 3), at("middle", 2), at("oldest", 1)];
+    mailbox([], rows);
+    mocks.scanPeople.mockResolvedValue(rows.toReversed());
+    const complete = open();
+    await afterReading("user");
+    expect(
+      complete.mock.calls.map(([{ messages }]) => /Mail \w+/.exec(`${messages[1]?.content}`)?.[0]),
+    ).toEqual(["Mail newest", "Mail middle", "Mail oldest"]);
+  });
+
+  it("scans only rows written since the last search", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      open();
+      await afterReading("user");
+      vi.setSystemTime(Date.now() + 120_000);
+      await listed("user");
+      await settle();
+      const since = mocks.scanPeople.mock.calls.map(([{ where }]) => where.updatedAt?.gte);
+      expect(since).toEqual([undefined, expect.any(Date)]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("reaches a request behind any number of mails that cannot be asked about", async () => {
@@ -360,10 +400,10 @@ describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     resetQuoteRequestModelReads(complete as never);
     expect((await afterReading("pilot")).sort()).toEqual(["main", "model"]);
     const calls = complete.mock.calls.length;
-    mocks.wideIds.mockClear();
+    mocks.scanPeople.mockClear();
     expect(await afterReading("user")).toEqual(["main"]);
     expect(complete).toHaveBeenCalledTimes(calls);
-    expect(mocks.wideIds).not.toHaveBeenCalled();
+    expect(mocks.scanPeople).not.toHaveBeenCalled();
     for (const scan of scans()) expect(scan).toEqual(MAIN_BODY_MATCH);
   });
 });
