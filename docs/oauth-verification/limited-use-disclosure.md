@@ -131,6 +131,12 @@ Reviewed against `packages/web/src/app/privacy/page.tsx` (live at
 > the time. The page sends it with every key-free sort; the API passes it on only
 > while `PLAYGROUND_FACTS_ENABLED` is on (off by default). No scope, Google user
 > data use or sub-processor changed.
+>
+> **2026-12-24, third change** — The playground paragraph now says Klorn stores
+> daily totals of playground tries and how they ended
+> (`packages/api/src/routes/playground-daily-count.ts`): one row of numbers per
+> UTC day, with no text, network address, key or time of a single try. No scope,
+> Google user data use or sub-processor changed.
 
 1. **[적용 완료 2026-07-23] Scope list is incomplete and partially misattributed**
    (page.tsx:180-198). The page lists only `gmail.readonly`,
