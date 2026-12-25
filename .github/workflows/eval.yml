@@ -354,7 +354,7 @@ jobs:
           cd packages/api
           case "$SETS" in
             threads) args="--sets=threads --runs=3 --cap-usd=0.8" ;;
-            check) args="--sets=fresh,long,inject --runs=1 --cap-usd=0.2" ;;
+            check) args="--sets=fresh,long,inject --runs=1 --cap-usd=0.2 --why" ;;
             *) args="--runs=3 --cap-usd=2.5" ;;
           esac
           npx tsx scripts/quote-request-model-bench.ts $args | tee quote-request.md

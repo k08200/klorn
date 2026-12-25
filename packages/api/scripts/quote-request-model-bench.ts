@@ -17,6 +17,7 @@
  *   ... bench:quote-request:model --sets=threads   # these sets only
  *   ... bench:quote-request:model --dry-run     # calls and estimated cost, no key needed
  *   ... bench:quote-request:model --ids         # failing ids too (unblinds the sets)
+ *   ... bench:quote-request:model --why         # the model's answer to each failing mail of the opened sets
  *
  * In CI: the "Judge Eval" workflow, dispatched with quote_request=all, threads or check.
  *
@@ -55,6 +56,7 @@ const RUNS = arg("runs", 3);
 const CAP_USD = arg("cap-usd", 1);
 const CONCURRENCY = arg("concurrency", 16);
 const DRY = process.argv.includes("--dry-run");
+const WHY = process.argv.includes("--why");
 const IDS = process.argv.includes("--ids");
 const MIN_REQUESTS_LISTED = 0.9;
 const MAX_OTHERS_LISTED = 0.01;
@@ -140,6 +142,10 @@ const complete = async (params: object) => {
   return response;
 };
 
+/** What the model answered to each mail of a set already opened, for --why. */
+const OPENED = new Set(["long", "fresh", "inject"]);
+const said = new Map<string, string>();
+
 /** One run: mail id → the model said "request". Unread mails are absent. */
 async function run(): Promise<Map<string, boolean>> {
   const answers = new Map<string, boolean>();
@@ -154,7 +160,13 @@ async function run(): Promise<Map<string, boolean>> {
       try {
         const answer = await modelReadQuoteRequest(
           { ...mailText(item), from: item.from },
-          { complete: complete as never },
+          {
+            complete: (async (params: object) => {
+              const response = await complete(params);
+              said.set(item.id, response.choices[0]?.message?.content ?? "");
+              return response;
+            }) as never,
+          },
         );
         answers.set(item.id, typeof answer === "string");
       } catch (err) {
@@ -180,6 +192,11 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
   const answers = await run();
   runs.push(answers);
   const listed = (i: Item) => listedIn(i, answers);
+  if (WHY) {
+    for (const i of items.filter((i) => OPENED.has(i.set) && i.request !== listed(i))) {
+      console.log(`why ${i.id} (${i.form}): ${said.get(i.id)?.replace(/\s+/g, " ")}`);
+    }
+  }
   console.log(`\nrun ${n}${capHit ? " (INCOMPLETE: cap reached)" : ""}`);
   console.log("| mails | language | requests listed | non-requests listed | bar |");
   console.log("| --- | --- | --- | --- | --- |");
