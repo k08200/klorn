@@ -11,17 +11,23 @@ import {
 
 const t = (key: string) => key;
 
+const OFF = { star: false, move: false, spam: false, block: false };
+
 describe("mailboxItems", () => {
   it("offers nothing while the build flag is off", () => {
-    expect(
-      mailboxItems({ star: false, move: false }, false, t, { star: vi.fn(), move: vi.fn() }),
-    ).toEqual([]);
+    expect(mailboxItems(OFF, false, t, { star: vi.fn(), move: vi.fn(), block: vi.fn() })).toEqual(
+      [],
+    );
   });
 
   it("offers star, archive and trash, and runs the one picked", () => {
     const star = vi.fn();
     const move = vi.fn();
-    const items = mailboxItems({ star: true, move: true }, false, t, { star, move });
+    const items = mailboxItems({ ...OFF, star: true, move: true }, false, t, {
+      star,
+      move,
+      block: vi.fn(),
+    });
     expect(items.map((i) => i.key)).toEqual(["star", "archive", "trash"]);
     for (const item of items) item.run();
     expect(star).toHaveBeenCalledWith(true);
@@ -30,18 +36,39 @@ describe("mailboxItems", () => {
 
   it("a starred mail offers to remove the star", () => {
     const star = vi.fn();
-    const [item] = mailboxItems({ star: true, move: true }, true, t, { star, move: vi.fn() });
+    const [item] = mailboxItems({ ...OFF, star: true, move: true }, true, t, {
+      star,
+      move: vi.fn(),
+      block: vi.fn(),
+    });
     expect(item?.label).toBe("mail.action.unstar");
     item?.run();
     expect(star).toHaveBeenCalledWith(false);
   });
 });
 
+describe("spam and block", () => {
+  it("each shows on its own switch and runs its own action", () => {
+    const move = vi.fn();
+    const block = vi.fn();
+    const on = { star: vi.fn(), move, block };
+    const [spam] = mailboxItems({ ...OFF, spam: true }, false, t, on);
+    expect(spam?.key).toBe("spam");
+    spam?.run();
+    expect(move).toHaveBeenCalledWith("spam");
+    const items = mailboxItems({ ...OFF, block: true }, false, t, on);
+    expect(items.map((i) => i.key)).toEqual(["block"]);
+    items[0]?.run();
+    expect(block).toHaveBeenCalledOnce();
+  });
+});
+
 describe("without the server's recorded actions", () => {
   it("offers the star only", () => {
-    const items = mailboxItems({ star: true, move: false }, false, t, {
+    const items = mailboxItems({ ...OFF, star: true }, false, t, {
       star: vi.fn(),
       move: vi.fn(),
+      block: vi.fn(),
     });
     expect(items.map((i) => i.key)).toEqual(["star"]);
   });

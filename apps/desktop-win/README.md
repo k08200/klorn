@@ -151,7 +151,34 @@ the click the page reads the code
 to `copy_code` (`src/clipboard.rs`). It is never in the toast, a link or a log,
 it is marked to stay out of Windows' clipboard history and cloud clipboard, and
 it is cleared after 45 seconds, or when Klorn quits, if it is still what Klorn
-put there. Once the code is gone the notice opens the mail. No button ever
+put there. Once the code is gone the notice opens the mail.
+
+**Enter.** While the server's `CODE_ENTER` is open to the user, a code toast
+has **Enter** before Copy code: one click types the code into the field the
+cursor was in (`src/enter.rs` decides, `src/typing.rs` types). The web app asks
+`GET …/desktop-verification-codes/<emailId>/enter` before it posts the toast
+and passes the sender's exact hosts on; a 404 leaves Copy code alone. On the click:
+
+- the app that was in front gets the focus back, and the address of the page
+  the cursor is in is compared on this computer. It is sent nowhere;
+- an equal host, over https: the page fetches the code, `enter_code` takes it
+  once and types it, checking each digit in the field before the next;
+- another site: nothing is typed or copied, the notice names both and offers
+  Copy code, and the server counts it without a name;
+- a native app, another host under the sender's domain (strangers publish pages
+  on many: `sites.google.com`), or a sender that proves no site: the notice asks first, and the
+  next click agrees to that window and page only;
+- when Windows refuses the focus, there is no empty text field, or the typing
+  stops, the code is copied as above and the notice says to paste it, after
+  clearing the field if digits were already in. A program running as
+  administrator is recognised first: Windows drops input sent to it.
+
+Klorn never presses the Enter key. Only the handle of the window in front is
+kept, in memory, while a code toast is live. The workflow types made-up codes
+into Chrome and Edge (`cargo test typing::tests::live -- --ignored`); a click on
+a real toast is checked by hand in an installed build.
+
+No button ever
 approves, sends, deletes or forwards:
 approvals stay in the Assistant.
 
