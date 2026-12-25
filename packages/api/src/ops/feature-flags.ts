@@ -97,6 +97,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per new mail by judge/v3/flags.ts (attention engine v3 facts shadow).
       // True for "true" or "cohort"; the cohort is ROLLOUT_COHORT_USER_IDS.
       JUDGE_V3_SHADOW: cohortCapableFlag(env, "JUDGE_V3_SHADOW"),
+      // Read per relationship lookup by judge/v3/relationship-loader.ts: which
+      // earlier mail may make a sender "known". True for "true" or "cohort".
+      JUDGE_V3_STRICT_HISTORY: cohortCapableFlag(env, "JUDGE_V3_STRICT_HISTORY"),
       // Read per new mail and per scheduler cycle by judge/v3/facts-all-mail-flag.ts:
       // v3 facts on every new mail (queued, never ahead of the v2 judge),
       // replacing the sampled shadow for those users. True for "true" or "cohort".

@@ -151,6 +151,7 @@ async function main(): Promise<number> {
         // a policy change over the same facts can be measured offline.
         facts: r.source === "v3" ? r.facts : undefined,
         auto: r.source === "v3" && r.automatedSender === true ? true : undefined,
+        other: r.source === "v3" && r.asksSomeoneElse === true ? true : undefined,
       };
     }),
   };

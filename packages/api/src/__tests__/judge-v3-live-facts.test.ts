@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const captureError = vi.hoisted(() => vi.fn());
 vi.mock("../sentry.js", () => ({ captureError }));
 
+import { extractFacts } from "../judge/v3/facts-extractor.js";
 import { extractFactsForDecision, type LiveFactsDeps } from "../judge/v3/live-facts.js";
 import type { ShadowMail } from "../judge/v3/shadow.js";
 
@@ -102,6 +103,40 @@ describe("extractFactsForDecision", () => {
     expect(d.save).not.toHaveBeenCalled();
     release();
     await vi.waitFor(() => expect(d.save).toHaveBeenCalledTimes(1));
+  });
+
+  it("uses the facts already read when policy v3.3's second question is slow", async () => {
+    vi.useFakeTimers({ now: mail.receivedAt });
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.3");
+    try {
+      const first = {
+        asks: [
+          { kind: "reply", object: "confirm", due: null, evidence: "Could you confirm by Tuesday" },
+        ],
+        addressedTo: "me_direct",
+        threadTurn: "mine_to_reply",
+        event: null,
+        transaction: null,
+        risk: [],
+        kind: "work_thread",
+        ambiguous: false,
+      };
+      const complete = vi
+        .fn()
+        .mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify(first) } }] })
+        .mockReturnValueOnce(new Promise(() => {}));
+      const d = deps({
+        extract: ((input: never, o: object) =>
+          extractFacts(input, { ...o, complete } as never)) as never,
+      });
+      const pending = extractFactsForDecision("u1", mail, opts, d);
+      await vi.advanceTimersByTimeAsync(opts.deadlineMs);
+      expect(await pending).toMatchObject({ status: "ok", extraction: { source: "llm" } });
+      expect(complete).toHaveBeenCalledTimes(2);
+      expect(d.save).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("maps budget refusals to budget, anything else to error, and never throws", async () => {

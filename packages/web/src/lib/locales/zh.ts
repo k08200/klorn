@@ -1025,6 +1025,8 @@ const zh: Record<string, string> = {
   "chat.action.status.sent": "已发送",
   "chat.action.status.rejected": "已取消",
   "chat.action.status.failed": "失败",
+  "chat.action.status.unknown": "待确认",
+  "chat.action.sendUnknown": "邮件可能已经发出。重试前请先查看已发送邮件。",
   "chat.action.send.title": "发送这封邮件？",
   "chat.action.send.to": "收件人",
   "chat.action.send.subject": "主题",
