@@ -336,7 +336,8 @@ export function Reader(props: ReaderProps) {
         if (r) props.onReply(r);
       },
     },
-    ...(composeV2 && props.onForward
+    // canForward: the server can give the exact text to confirm (WEB_FORWARD); without it, no forward.
+    ...(composeV2 && data?.canForward && props.onForward
       ? [
           {
             key: "forward",
