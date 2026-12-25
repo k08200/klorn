@@ -7,7 +7,9 @@
  * means the mail already left and the toast says so instead of pretending.
  * Mounted once by the Mail layout; it reads held-send-store. Drawn at the end
  * of <body>: inside the shell's <main> (z-10) the notification card (z-90)
- * covers it, and the hold runs out before the user can reach Undo.
+ * covers it, and the hold runs out before the user can reach Undo. While the
+ * docked compose card is open (`data-docked-compose`) the toast sits above the
+ * card's bottom bar, not on its Attach button.
  *
  * Accessibility: role="status" announces the offer once (the countdown text
  * is not re-announced every second: only the leading sentence is live), the
@@ -96,7 +98,7 @@ export function UndoSendToast() {
     <OverlayPortal>
       <div
         data-testid="undo-send-toast"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(74px+env(safe-area-inset-bottom))] z-[110] flex justify-center px-4 rail:bottom-6"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(74px+env(safe-area-inset-bottom))] z-[110] flex justify-center px-4 rail:bottom-6 rail:[body:has([data-docked-compose])_&]:bottom-[88px]"
       >
         <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-control border border-hairline-control bg-surface-elevated py-1 pl-4 pr-1 shadow-menu forced-colors:border-[CanvasText]">
           <p className="min-w-0 flex-1 truncate text-role-body text-ink">
