@@ -62,7 +62,7 @@ for browser in "Google Chrome" "Safari"; do
   echo "opening $browser"
   show "$browser" "http://localhost:8765/?p=text"
   sleep 8
-  for page in text number tel placeholder format submit iframe srcdoc blank part part-edit \
+  for page in text react events number tel placeholder format submit iframe srcdoc blank part part-edit \
     box-input box-key box-keycode box-slow \
     password search textarea box-password data filled leave; do
     open_page "$browser" $page

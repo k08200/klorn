@@ -79,6 +79,16 @@ if (p === "iframe") {
   if (p === "format") i.addEventListener("input", () => {
     const d = i.value.replace(/\D/g, ""); i.value = d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d;
   });
+  // As React does: a change counts only when the page did not make it itself.
+  if (p === "react") {
+    const own = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+    let known = "", state = "";
+    Object.defineProperty(i, "value", { get() { return own.get.call(i); }, set(v) { known = String(v); own.set.call(i, v); } });
+    i.addEventListener("input", () => { const v = own.get.call(i); if (v !== known) { known = v; state = v; } i.value = state; });
+  }
+  // What the page is told, as well as what it holds.
+  if (p === "events") for (const t of ["beforeinput", "input", "change", "keydown"])
+    i.addEventListener(t, (e) => { keys.push(`${t}/${e.inputType ?? "-"}/${e.data ?? "-"}/${e.isTrusted}`); setTimeout(show); });
   if (p === "submit") i.addEventListener("input", () => {
     if (i.value.length === 6) { document.title = `KTEST|${p}|v=${i.value}|k=|`; r.textContent = "sent"; }
   });

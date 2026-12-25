@@ -304,21 +304,9 @@ private final class TargetApp {
 
     // MARK: typing
 
-    /// The top row's key codes; the text on the event makes the digit whatever
-    /// the keyboard layout.
-    private static let keys: [CGKeyCode] = [29, 18, 19, 20, 21, 23, 22, 26, 28, 25]
-
-    private func press(_ digit: Character) -> [CGEvent]? {
-        guard let n = digit.wholeNumberValue, (0...9).contains(n) else { return nil }
-        var unit = UInt16(48 + n)
-        let events = [true, false].compactMap { down in
-            CGEvent(keyboardEventSource: nil, virtualKey: Self.keys[n], keyDown: down)
-        }
-        for event in events {
-            event.flags = []
-            event.keyboardSetUnicodeString(stringLength: 1, unicodeString: &unit)
-        }
-        return events.count == 2 ? events : nil
+    /// Writes the text into this one element, wherever the focus is by then.
+    private func write(_ text: String, into field: AXUIElement) -> Bool {
+        AXUIElementSetAttributeValue(field, kAXValueAttribute as CFString, text as CFString) == .success
     }
 
     private func hasFocus(_ field: AXUIElement) -> Bool {
@@ -345,11 +333,9 @@ private final class TargetApp {
         // Whether the page has one box per digit; the first digit tells.
         var boxes = false
         for (n, digit) in code.enumerated() {
-            // The app gives a key to whatever has the focus when it arrives, so
-            // the focus is the last thing asked before the key goes out.
-            guard let now = self.field(), CFEqual(now, field), let events = press(digit),
-                  going(), hasFocus(field) else { return .stopped(clear: n > 0) }
-            for event in events { event.postToPid(pid) }
+            guard digit.isASCII, digit.isNumber, let now = self.field(), CFEqual(now, field),
+                  going(), hasFocus(field), write(held + String(digit), into: field)
+            else { return .stopped(clear: n > 0) }
             held.append(digit)
             let last = n + 1 == code.count
             guard wait(0.5, { holds(field, held) }) else { return last ? .unsure : .stopped(clear: true) }
