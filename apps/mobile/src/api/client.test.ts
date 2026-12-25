@@ -27,6 +27,18 @@ describe("api client", () => {
     expect(calls[0]?.init.body).toBe('{"a":1}');
   });
 
+  it("names the app to the API on every call, and to no other host", async () => {
+    const { calls, transport } = recording(() => json(200, {}));
+    const options = { baseUrl: "https://api.test", getToken: () => "jwt", transport };
+    const named = (i: number) => new Headers(calls[i]?.init.headers).get("X-Klorn-App");
+    const api = createApiClient({ ...options, appName: "ios/1.0.0" });
+    await api.get("/api/x");
+    await api.getBlob("/api/file");
+    await api.getSignedBlob("https://storage.test/file");
+    await createApiClient(options).get("/api/x");
+    expect([0, 1, 2, 3].map(named)).toEqual(["ios/1.0.0", "ios/1.0.0", null, null]);
+  });
+
   it("omits the token on anonymous calls", async () => {
     const { calls, transport } = recording(() => json(200, {}));
     const api = createApiClient({ baseUrl: "https://api.test", getToken: () => "jwt", transport });

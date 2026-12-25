@@ -7,6 +7,7 @@
 import { type ApiClient, androidForm, createApiClient, type Transport } from "../api/client";
 import { type Endpoints, endpoints } from "../api/endpoints";
 import { API_BASE, MOCK_API } from "../config";
+import { appName } from "../platform/app-version";
 import { platformName } from "../platform/native";
 
 export interface Services {
@@ -44,6 +45,7 @@ export async function initServices(): Promise<Services> {
       for (const listener of unauthorizedListeners) listener();
     },
     transport,
+    appName: await appName(),
     prepareForm: !MOCK_API && platformName() === "android" ? androidForm : undefined,
   });
   services = { api, ep: endpoints(api), mock: MOCK_API };

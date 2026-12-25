@@ -28,7 +28,7 @@ import {
   readCustomerRequestFor,
   rememberRequest,
 } from "./quote-request-model-queue.js";
-import { onPageShortlist } from "./quote-request-shortlist.js";
+import { onPageShortlist, personalMailIds } from "./quote-request-unread.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
 
@@ -284,7 +284,7 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
   const outlook = new Set(
     imap.filter(({ provider }) => provider === "OUTLOOK").map(({ id }) => id),
   );
-  return { rows, byLabel, outlook, open, receivedSince };
+  return { rows, byLabel, outlook, open };
 }
 
 type CustomerMail = NonNullable<Awaited<ReturnType<typeof listCustomerMail>>>;
@@ -325,29 +325,28 @@ const senderSelect = {
 } as const;
 
 /**
- * Finds shortlisted mails that neither classifyCustomerRequest nor the model
- * has read as anything yet, newest first, and hands them to the model. Runs
- * after Today has answered; a failure costs nothing but the search.
+ * Finds mails written by a person that neither classifyCustomerRequest nor
+ * the model has read as anything yet, newest first, and hands them to the
+ * model. Runs after Today has answered; a failure costs nothing but the search.
  *
- * The shortlist's ids are remembered (quote-body-scan.ts), so with nothing new
- * a search sends no query beyond that scan's. Senders are judged before any
- * body is fetched, and every mail that is not to be asked about is passed over
- * for the day: no number of them can hide a request behind them, and a body is
+ * Their ids are remembered (quote-request-unread.ts), so with nothing new a
+ * search sends no query beyond that scan's. Senders are judged before any body
+ * is fetched, and every mail that is not to be asked about is passed over for
+ * the day: no number of them can hide a request behind them, and a body is
  * fetched again only when its read failed.
  */
 async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: string) {
   const wanted = modelReadsWanted(userId);
   if (!wanted) return;
-  const { open, byLabel, receivedSince } = mail;
-  const named = (await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL, true)) ?? [];
-  let left = named.filter((id) => !modelReadSettled(userId, id));
+  const { open, byLabel } = mail;
+  let left = (await personalMailIds(userId, open)).filter((id) => !modelReadSettled(userId, id));
   const orderBy = [{ receivedAt: "desc" as const }, { id: "desc" as const }];
   const toAsk: CandidateRow[] = [];
   for (let page = 0; page < MAX_SEARCH_PAGES && left.length && toAsk.length < wanted; page++) {
+    const ids = left.slice(0, SEARCH_PAGE);
     const senders = await prisma.emailMessage.findMany({
-      where: { ...open, id: { in: left } },
+      where: { ...open, id: { in: ids } },
       orderBy,
-      take: SEARCH_PAGE,
       select: senderSelect,
     });
     const askable = senders.filter(
@@ -373,11 +372,10 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
     });
     toAsk.push(...asked);
     // Settled: all but the mails now asked about and the senders past this
-    // batch. A short page also settles the ids it left out: answered, moved or gone.
+    // batch. An id the query left out is settled too: answered, moved or gone.
     const kept = new Set(asked.map(({ id }) => id));
     for (const { id } of askable) if (!batch.has(id)) kept.add(id);
-    const seen = senders.length < SEARCH_PAGE ? left : senders.map(({ id }) => id);
-    const settled = new Set(seen.filter((id) => !kept.has(id)));
+    const settled = new Set(ids.filter((id) => !kept.has(id)));
     passOverForModel(userId, settled);
     left = left.filter((id) => !settled.has(id) && !batch.has(id));
   }
