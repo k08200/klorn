@@ -61,6 +61,7 @@ import { sweepOverrideUndoSnapshots } from "./judge/attention-override.js";
 import { findRungEmailIds, stampDecisionRang } from "./judge/decision-label.js";
 import { sweepFallbackRejudge } from "./judge/fallback-rejudge.js";
 import { FIREWALL_PUSH_RECENCY_MS } from "./judge/firewall-push.js";
+import { maybeLogBesideDay } from "./judge/v3/beside-flag.js";
 import { startFactsAllMailSweep } from "./judge/v3/facts-all-mail-flag.js";
 import { isJudgeV3PolicyEnabled } from "./judge/v3/flags.js";
 import {
@@ -1879,6 +1880,9 @@ async function runUserCycle(
   // Detached: throttled per user inside, never rejects, and its LLM calls only
   // take a free background pacer slot, so it cannot eat this tick's budget.
   void startFactsAllMailSweep(config.userId);
+  // Policy v3 beside v2 (LANE_BESIDE_V2, OFF by default, cohort only): one log
+  // line a day with yesterday's counts. Detached; never rejects.
+  void maybeLogBesideDay(config.userId);
 
   // Due soon (DUE_DIGEST, OFF by default: no query). The asks of recent mail
   // into the ledger (throttled inside), then the one bundle a day in the

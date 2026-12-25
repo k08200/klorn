@@ -112,6 +112,8 @@ export function laneFromStoredFacts(
     senderAuthenticated: senderAuthenticatedOf(item),
     ...answers,
     ...textSigns(toClassifiableEmail(item)),
+    // A benchmark mail is its text: there is no HTML part to hide a link in.
+    htmlLinkHosts: "none",
     decidedAt: new Date(item.receivedAt),
     version,
   });
