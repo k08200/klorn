@@ -283,8 +283,9 @@ tab → background the app.
 - Today: the "Customers to reply to" block and its "Mark as done" exist only
   when built with `VITE_CUSTOMER_REPLIES=1` (off in releases, on in mock mode).
   Without it Today is unchanged and the list is never requested.
-- Calendar: the List / Day / Week switch and its time grid exist only when built
-  with `VITE_CALENDAR_GRID=1` (off in releases, on in mock mode). Reading only.
+- Calendar: the List / Day / Week switch, its time grid and the year (tap the
+  year above the month) exist only when built with
+  `VITE_CALENDAR_GRID=1` (off in releases, on in mock mode). Reading only.
 - Mail: Star, Archive and Move to trash are in the row menu and the reader's
   More menu only when built with `VITE_MAILBOX_ACTIONS=1` (off in releases, on
   in mock mode). They change the user's real mailbox. Archive and trash also

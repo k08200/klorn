@@ -114,7 +114,7 @@ All of them are fixed (the PRs were open at the time; they are merged now). No p
 | Search: mail, people, events, files | WORKS | `stage2-behaviour.spec` |
 | Calendar: week strip, month, day list | WORKS | `calendar-month`, `hub-behaviour` specs |
 | Calendar: day/week time grid | BUILT, OFF | `VITE_CALENDAR_GRID` (`TimeGrid.tsx`); the List view is the schedule. Reading only: no drag, no tap on an empty hour |
-| Calendar: year | MISSING | web only (`view-model.ts`) |
+| Calendar: year | BUILT, OFF | `VITE_CALENDAR_GRID` (`YearGrid.tsx`) · `calendar-year.spec`. A month is the button, not a day |
 | Create an event, also from a sentence | WORKS | `hub-behaviour.spec` · the sentence step not tested |
 | Edit or delete an event | MISSING | no such call in the app |
 | Answer an invitation | WORKS, off in production | `calendar-rsvp.spec` |
