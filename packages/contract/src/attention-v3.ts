@@ -54,6 +54,12 @@ export interface V3ItemBlock {
    * tomorrow, -2 two days overdue). null with `due` null.
    */
   dueDays?: number | null;
+  /**
+   * DUE_HORIZON: false when the mail's words do not give the hour of `due` (a
+   * day-end default, or an estimate): show the day and no time. Absent without a
+   * deadline, and from an older server.
+   */
+  dueTimeKnown?: boolean;
 }
 
 export interface InterruptBudgetStatus {

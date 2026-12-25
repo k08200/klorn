@@ -137,6 +137,11 @@ Reviewed against `packages/web/src/app/privacy/page.tsx` (live at
 > (`packages/api/src/routes/playground-daily-count.ts`): one row of numbers per
 > UTC day, with no text, network address, key or time of a single try. No scope,
 > Google user data use or sub-processor changed.
+>
+> **2026-12-25** — The playground paragraph now says the browser's time zone also
+> goes to the visitor's chosen provider when they sort on their own key, where the
+> sort needs the time (only while `PLAYGROUND_FACTS_ENABLED` is on). No scope,
+> Google user data use or sub-processor changed.
 
 1. **[적용 완료 2026-07-23] Scope list is incomplete and partially misattributed**
    (page.tsx:180-198). The page lists only `gmail.readonly`,
