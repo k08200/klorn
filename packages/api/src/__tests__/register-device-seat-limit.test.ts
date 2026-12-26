@@ -11,6 +11,9 @@ const db = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
   orgMembership: { findUnique: vi.fn(), findMany: vi.fn() },
   device: { create: vi.fn(), findMany: vi.fn(), deleteMany: vi.fn() },
+  devicePushToken: { deleteMany: vi.fn() },
+  pushSubscription: { deleteMany: vi.fn() },
+  $transaction: (work: Promise<unknown>[]) => Promise.all(work),
 }));
 const captureError = vi.hoisted(() => vi.fn());
 vi.mock("../db.js", () => ({ prisma: db, db }));
