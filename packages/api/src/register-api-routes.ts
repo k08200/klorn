@@ -49,6 +49,7 @@ import { inboxRoutes } from "./routes/inbox.js";
 import { kakaoImportRoutes } from "./routes/kakao-import.js";
 import { klornDriveRoutes, klornDriveRoutesEnabled } from "./routes/klorn-drive.js";
 import { klornMailboxInboundRoutes } from "./routes/klorn-mailbox-inbound.js";
+import { laneBesideRoutes } from "./routes/lane-beside.js";
 import { linkCompleteRoutes } from "./routes/link-complete.js";
 import { mailTidyRoutes } from "./routes/mail-tidy.js";
 import { mcpRoutes } from "./routes/mcp.js";
@@ -131,6 +132,8 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(commitmentRoutes, { prefix: "/api/commitments" });
   // Today's "Due soon" group and "Already handled" (DUE_DIGEST; dark while off).
   await app.register(dueSoonRoutes, { prefix: "/api/commitments/due-soon" });
+  // v3 beside v2: the owner's list of differing mails (LANE_BESIDE_V2; dark while off).
+  await app.register(laneBesideRoutes, { prefix: "/api/lane-beside" });
   await app.register(feedbackRoutes, { prefix: "/api/feedback" });
   await app.register(calendarRoutes, { prefix: "/api/calendar" });
   // Find a time (SCHEDULING_PANEL, dark while off).
