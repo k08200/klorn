@@ -74,7 +74,8 @@ test("the app is killed before the server answered: the mail is not hidden for g
   ).toBeLessThan(2 * 60_000 + 1);
   // The request never landed: the reloaded mock still has the mail.
   await page.reload();
-  await page.clock.runFor(130_000);
+  // Two minutes, and one more: the list reads the time once a minute.
+  await page.clock.runFor(190_000);
   // The tab bar's own links: a mail in the list can have "캘린더" in its name too.
   const tabs = page.locator(".tabbar");
   await tabs.getByRole("link", { name: "캘린더" }).click();
