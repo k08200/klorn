@@ -50,7 +50,12 @@ import { getUserTimeZone } from "../user-timezone.js";
 import { NOT_AGENT_SET } from "./agent-tier.js";
 import { isJudgeAlertPushOpenTo } from "./alert-push.js";
 import { isAutomatedSender } from "./keyword-policy.js";
-import { EMPTY_JUDGE_CONTEXT, isJudgeTimeAnchorEnabled, type JudgeContext } from "./poc-judge.js";
+import {
+  EMPTY_JUDGE_CONTEXT,
+  isJudgePhishingFloorEnabled,
+  isJudgeTimeAnchorEnabled,
+  type JudgeContext,
+} from "./poc-judge.js";
 import { isTier, type Tier } from "./tiers.js";
 
 // Sender-prior thresholds live in sender-policy.ts (the single source). Aliased
@@ -635,9 +640,10 @@ const PROVEN_SENDER_MIN_AGE_MS = 30 * DAY_MS;
 
 /**
  * Whether the user has, over time, received mail from this exact address whose
- * DMARC check passed. Read only for a machine sender while JUDGE_ALERT_PUSH is
- * open to the user, so the flag-off context and its reads are unchanged. A
- * failed read is "no": the alert then stays in QUEUE, as without the flag.
+ * DMARC check passed. Read only while JUDGE_PHISHING_FLOOR is on, or for a
+ * machine sender while JUDGE_ALERT_PUSH is open to the user, so the flag-off
+ * context and its reads are unchanged. A failed read is "no", the careful side
+ * for both.
  */
 async function fetchProvenSender(
   userId: string,
@@ -645,7 +651,9 @@ async function fetchProvenSender(
   senderAddress: string,
   excludeEmailId?: string,
 ): Promise<boolean> {
-  if (!senderAddress || !isJudgeAlertPushOpenTo(userId) || !isAutomatedSender(from)) return false;
+  const wanted =
+    isJudgePhishingFloorEnabled() || (isJudgeAlertPushOpenTo(userId) && isAutomatedSender(from));
+  if (!senderAddress || !wanted) return false;
   try {
     const earlier = (await db.emailMessage.findMany({
       where: {

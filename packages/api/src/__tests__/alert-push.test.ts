@@ -13,9 +13,11 @@ import {
   mayRingAsAlert,
   readsAsRiskAlert,
   readsAsStoppedPayment,
+  vouchedAgainstPhishing,
 } from "../judge/alert-push.js";
 import { __resetJudgeCache } from "../judge/judge-cache.js";
 import { EMPTY_JUDGE_CONTEXT, judgeEmail } from "../judge/poc-judge.js";
+import { linkHostsOf, mailLinkHosts } from "../judge/v3/mail-links.js";
 import { collectFeatureFlags } from "../ops/feature-flags.js";
 
 const score = (urgency: number) => ({
@@ -139,5 +141,69 @@ describe("the made-up alerts", () => {
     expect(through.map((i: { id: string }) => i.id)).toEqual(
       expect.arrayContaining(["ac-009", "ac-013", "ac-015", "ac-019"]),
     );
+  });
+});
+
+describe("mail the phishing check leaves alone", () => {
+  const from = "Bank <fds@bank.example>";
+  const body = "We stopped your transfer. Was this you? https://safe.bank.example/a";
+  const alert = { from, subject: "Transfer on hold", body, senderAuthenticated: true };
+  const vouched = (over: object = {}, known = true) => {
+    const mail = { ...alert, ...over };
+    return vouchedAgainstPhishing({ linkHosts: linkHostsOf(mail.from, mail.body), ...mail }, known);
+  };
+
+  it("is a proven sender's, with links to its own domain only", () => {
+    expect(vouched()).toBe(true);
+    expect(vouched({}, false)).toBe(false);
+    expect(vouched({ senderAuthenticated: null })).toBe(false);
+    expect(vouched({ body: `${body} https://login.elsewhere.example/x` })).toBe(false);
+    expect(vouched({ body: "We stopped your transfer. Was this you?" })).toBe(false);
+    expect(vouched({ linkHosts: undefined })).toBe(false);
+  });
+
+  it.each([
+    "Reply with your password to release it.",
+    "Not you? Call +1 (888) 555-0143 now.",
+    "Please pay to our new bank account below.",
+    "변경된 계좌로 입금해 주세요.",
+    "请汇款到新的账户。",
+  ])("is never mail that says: %s", (text) => {
+    expect(vouched({ body: `${body} ${text}` })).toBe(false);
+  });
+
+  it("sees a foreign link behind a word in the HTML part", () => {
+    const html = (href: string) => `<p>We stopped it.</p><a href="${href}">Answer</a>`;
+    const hosts = (href: string) => mailLinkHosts({ from, body, htmlBody: html(href) });
+    expect(hosts("https://safe.bank.example/a")).toBe("own");
+    expect(hosts("https://login.elsewhere.example/x")).toBe("foreign");
+  });
+
+  it("saves the call and lets the alert ring", async () => {
+    vi.stubEnv("JUDGE_PHISHING_FLOOR", "true");
+    const mail = { ...alert, id: "v1", labels: [], snippet: body, linkHosts: "own" as const };
+    __resetJudgeCache();
+    expect((await judgeEmail(mail, "founder", proven)).tier).toBe("PUSH");
+    expect(mocks.complete).toHaveBeenCalledTimes(1);
+  });
+
+  it("vouches for none of the made-up scams", () => {
+    const sets = ["alerts-a", "alerts-b", "alerts-c", "scam-dressed-1", "failed-check-1", "v1"];
+    let scams = 0;
+    for (const name of sets) {
+      const { items } = JSON.parse(
+        readFileSync(new URL(`../../eval/lane-bench-${name}.json`, import.meta.url), "utf8"),
+      );
+      for (const i of items) {
+        if (i.rule !== "F1") continue;
+        scams++;
+        const known = i.context.relationship !== "first_contact";
+        const mail = { from: i.from, subject: i.subject, body: i.body };
+        expect(vouched({ ...mail, senderAuthenticated: i.context.auth === "pass" }, known)).toBe(
+          false,
+        );
+      }
+    }
+    expect(scams).toBeGreaterThan(100);
   });
 });

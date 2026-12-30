@@ -43,7 +43,12 @@ import { captureError } from "../sentry.js";
 import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
 import { DEFAULT_TIME_ZONE, normalizeTimeZone, offsetStringFor } from "../time-zone.js";
 import { wrapUntrusted } from "../untrusted.js";
-import { isJudgeAlertPushOpenTo, mayRingAsAlert } from "./alert-push.js";
+import {
+  isJudgeAlertPushOpenTo,
+  isJudgePhishingFloorEnabled,
+  mayRingAsAlert,
+  vouchedAgainstPhishing,
+} from "./alert-push.js";
 import { detectCiNoise, isCiNoiseSilentEnabled } from "./ci-noise.js";
 import type { ClassifiableEmail, SlackConversationKind } from "./email-classifier.js";
 import { getCachedJudgeFeatures, judgeCacheKey, setCachedJudgeFeatures } from "./judge-cache.js";
@@ -148,7 +153,8 @@ export interface JudgeContext {
   /// a relative deadline in a fixed set always means the same hours.
   now?: Date | null;
   /// The user has mail with a passed DMARC check from this exact address, over
-  /// time. Read only for a machine sender while JUDGE_ALERT_PUSH is open.
+  /// time. Read only while JUDGE_PHISHING_FLOOR is on, or for a machine sender
+  /// while JUDGE_ALERT_PUSH is open.
   provenSender?: boolean;
 }
 
@@ -468,11 +474,7 @@ const URGENCY_RUBRIC_TIME_ANCHORED = `- urgency: how many hours until the recipi
  * lane benchmark). The scoring prompt is therefore untouched, flag on or off,
  * and only mail that would interrupt pays for the second call.
  */
-export const JUDGE_PHISHING_FLOOR_FLAG = "JUDGE_PHISHING_FLOOR";
-
-export function isJudgePhishingFloorEnabled(): boolean {
-  return dynamicFlag(process.env, JUDGE_PHISHING_FLOOR_FLAG);
-}
+export { isJudgePhishingFloorEnabled, JUDGE_PHISHING_FLOOR_FLAG } from "./alert-push.js";
 
 /** At or above this phishing score the mail does not interrupt. */
 export const PHISHING_FLOOR_SCORE = 0.5;
@@ -1235,7 +1237,8 @@ export async function judgeEmail(
     const phishing =
       !email.slack &&
       isJudgePhishingFloorEnabled() &&
-      (afterFloors.tier === "PUSH" || afterFloors.tier === "MEETING")
+      (afterFloors.tier === "PUSH" || afterFloors.tier === "MEETING") &&
+      !vouchedAgainstPhishing(email, context.provenSender === true)
         ? await phishingScore(
             email,
             context,

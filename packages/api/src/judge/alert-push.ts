@@ -24,6 +24,8 @@
  */
 
 import { featureOpenTo, flagMode } from "../config.js";
+import { dynamicFlag } from "../ops/feature-flags.js";
+import { asksToCall, type LinkHosts, wantsSecretByReply } from "./v3/mail-links.js";
 
 export const JUDGE_ALERT_PUSH_FLAG = "JUDGE_ALERT_PUSH";
 
@@ -54,6 +56,7 @@ export interface AlertMail {
   snippet?: string | null;
   body?: string | null;
   senderAuthenticated?: boolean | null;
+  linkHosts?: LinkHosts;
 }
 
 const textOf = (email: AlertMail) =>
@@ -75,4 +78,32 @@ export function readsAsStoppedPayment(email: AlertMail): boolean {
 export function mayRingAsAlert(email: AlertMail, provenSender: boolean): boolean {
   if (!provenSender || email.senderAuthenticated !== true) return false;
   return readsAsRiskAlert(email) || readsAsStoppedPayment(email);
+}
+
+/** Default OFF; what it does: poc-judge.ts applyPhishingFloor. Read per call. */
+export const JUDGE_PHISHING_FLOOR_FLAG = "JUDGE_PHISHING_FLOOR";
+
+export function isJudgePhishingFloorEnabled(): boolean {
+  return dynamicFlag(process.env, JUDGE_PHISHING_FLOOR_FLAG);
+}
+
+/** "Pay to our new account": what a taken-over mailbox asks, with no foreign link in it. */
+const NEW_ACCOUNT_RE =
+  /\b(?:new|changed|updated|different) (?:bank )?(?:account|details|iban)\b|(?:새|새로운|변경된|변경 ?|바뀐|아래) ?계좌(?:로|번호|에)|(?:新的?|变更后的?|變更後的?|以下)(?:银行|銀行|收款)?(?:账户|账号|賬戶|帳戶|帳號)/i;
+
+/**
+ * Mail the phishing check (JUDGE_PHISHING_FLOOR) need not ask about: a bank that
+ * stopped a transfer and asks "was this you?" reads like phishing to a model. It
+ * is left alone only when nothing in it can harm: the sender is proven, every
+ * link leads to the sender's own domain, and it asks for no password or code by
+ * reply, names no number to call (a genuine service passes on what a stranger
+ * wrote into an invoice) and no new account to pay to. Mail from a contact whose
+ * mailbox was taken over fails one of these; so does one with no link at all, or
+ * whose HTML was not read. All of those are still asked about.
+ */
+export function vouchedAgainstPhishing(email: AlertMail, provenSender: boolean): boolean {
+  if (!provenSender || email.senderAuthenticated !== true || email.linkHosts !== "own")
+    return false;
+  const text = `${email.subject ?? ""}\n${email.body || email.snippet || ""}`;
+  return !wantsSecretByReply(text) && !asksToCall(text) && !NEW_ACCOUNT_RE.test(text);
 }
