@@ -483,3 +483,26 @@ export function changeStep(from: string, to: string): { by: string; more: boolea
 export function replySubject(subject: string): string {
   return /^\s*re\s*:/i.test(subject) ? subject : `Re: ${subject}`;
 }
+
+// ── The answer to a question ──
+
+const LEAD_MAX = 60;
+
+/**
+ * An answer's first sentence, to be set large above the rest. Only plain words:
+ * a list, a table, a link or anything marked up stays where the answer has it.
+ * A source mark right after the sentence moves to the start of the rest.
+ */
+export function splitLead(answer: string): { text: string; rest: string } | null {
+  const content = answer.trim();
+  const end = content.indexOf("\n");
+  const line = end < 0 ? content : content.slice(0, end);
+  if (/^(?:[#>|*+-]|\d+[.)]\s)/.test(line) || /[*_`[\]<>|]/.test(line.replace(/\[S\d{1,2}\]/g, "")))
+    return null;
+  const sentence = /^[^[]{4,}?[.!?。！？](?=\s|$|\[S\d)/.exec(line)?.[0] ?? null;
+  const next = content.charAt(end + 1);
+  // A line without a full stop is a sentence only when a blank line ends it.
+  const text = sentence ?? (/\[S\d/.test(line) || (end >= 0 && next !== "\n") ? null : line);
+  if (!text || text.length > LEAD_MAX) return null;
+  return { text: text.replace(/[.。]$/, ""), rest: content.slice(text.length).trim() };
+}

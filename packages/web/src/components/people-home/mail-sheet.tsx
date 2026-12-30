@@ -30,7 +30,7 @@ import { AddressChoice } from "../mail/address-choice";
 import { useRightPanel } from "../shell-v3/right-panel";
 import { useToast } from "../toast";
 import { LaneChip } from "../ui/lane-chip";
-import { AskBar } from "./ask-bar";
+import { AskSide } from "./ask-side";
 import { Face } from "./face";
 import { LetterBody, LetterHead, LetterRows } from "./letter";
 import { type PeopleState, useOpenedFocus, usePeopleHome } from "./people-context";
@@ -161,7 +161,8 @@ function AnswerSide({
 
   // While an answer is open its mail stays open, whatever arrives.
   const { hold } = people;
-  const isWriting = writing !== null;
+  const [asking, setAsking] = useState(false);
+  const isWriting = writing !== null || asking;
   // biome-ignore lint/correctness/useExhaustiveDependencies: the person as they were when writing began
   useEffect(() => {
     if (!isWriting) return;
@@ -257,7 +258,16 @@ function AnswerSide({
 
   return (
     <section aria-labelledby="people-question" className="ph-answer">
-      <div className="ph-answer-main">
+      <AskSide
+        context={{ kind: "email", emailId: mail.emailId, label: mail.title }}
+        onAsking={setAsking}
+        label={t("peopleHome.ask.mail")}
+        chips={
+          warning
+            ? [t("peopleHome.ask.why")]
+            : [t("peopleHome.ask.summary"), t("peopleHome.ask.history")]
+        }
+      >
         {warning && <CautionNote caution={warning} />}
         <h1 id="people-question" ref={headingRef} tabIndex={-1} className="ph-question">
           {question}
@@ -439,15 +449,7 @@ function AnswerSide({
         {writing === null && askLater && (
           <LaterChoices onPick={(key) => void remind(key)} busy={busy} />
         )}
-      </div>
-      <AskBar
-        label={t("peopleHome.ask.mail")}
-        chips={
-          warning
-            ? [t("peopleHome.ask.why")]
-            : [t("peopleHome.ask.summary"), t("peopleHome.ask.history")]
-        }
-      />
+      </AskSide>
     </section>
   );
 }
