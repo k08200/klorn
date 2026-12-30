@@ -94,6 +94,8 @@ interface UserReads {
   day: string;
   startedToday: number;
   pausedUntil: number;
+  /** The last read was held back to keep money for sorting. */
+  unpaid: boolean;
   searchedAt: number;
 }
 
@@ -142,6 +144,7 @@ async function load(userId: string): Promise<UserReads> {
     day,
     startedToday: rows.filter(({ createdAt }) => utcDay(+createdAt) === day).length,
     pausedUntil: 0,
+    unpaid: false,
     searchedAt: 0,
   };
   // Oldest first, so the newest answer for a mail stands.
@@ -281,11 +284,12 @@ export function modelReadsWanted(userId: string): number {
 /**
  * Whether mails still wait to be read, or the first look for them has not run
  * yet: then what Today lists is not all there is. False while nothing is going
- * to read them (the day's room used, reads resting, answers not loaded).
+ * to read them (the day's room used, reads resting, no money left for them,
+ * answers not loaded).
  */
 export function modelReadsPending(userId: string): boolean {
   const mine = quoteRequestModelReadOpenTo(userId) ? ready.get(userId) : undefined;
-  if (!mine || Date.now() < mine.pausedUntil || roomToday(mine) === 0) return false;
+  if (!mine || mine.unpaid || Date.now() < mine.pausedUntil || roomToday(mine) === 0) return false;
   return mine.waiting.size > 0 || mine.searchedAt === 0;
 }
 
@@ -394,6 +398,7 @@ async function read(
     const paidFor = await moneyForRead(userId, credentials);
     // Forgotten while those were read.
     if (mine.gone) return;
+    mine.unpaid = !paidFor;
     if (!paidFor) return rest(mine);
     mine.startedToday += 1;
     called = true;
