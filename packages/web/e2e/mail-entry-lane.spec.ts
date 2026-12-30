@@ -22,7 +22,13 @@ const COUNTS = {
   source: "gmail",
 };
 
-async function openMail(page: Page, { status = 200 } = {}) {
+interface Options {
+  status?: number;
+  /** More of the signed-in user, asked on every read of it. */
+  me?: () => Record<string, unknown>;
+}
+
+async function openMail(page: Page, { status = 200, me = () => ({}) }: Options = {}) {
   const box = mailbox([listMail("e-1", "Contract renewal"), listMail("e-2", "Delivery date")]);
   await page.setViewportSize(DESKTOP);
   await signIn(page, {
@@ -30,8 +36,10 @@ async function openMail(page: Page, { status = 200 } = {}) {
     lane: "QUEUE",
     handler: (call) =>
       call.path === "/api/auth/me"
-        ? { body: { user: { ...signedInUser(FLAGS_ON), mailV3: true, shellV3: true } } }
-        : box.handler(call),
+        ? { body: { user: { ...signedInUser(FLAGS_ON), mailV3: true, shellV3: true, ...me() } } }
+        : call.path === "/api/today/needs-you"
+          ? { body: { items: [], needsYouCount: 0, incomplete: [], generatedAt: "" } }
+          : box.handler(call),
   });
   /** The lane of every list read, in order. */
   const reads: (string | null)[] = [];
@@ -84,4 +92,19 @@ test("a lane picked while the counts are on their way stays", async ({ page }) =
   await page.waitForTimeout(500);
   await expect(lanes.getByRole("radio", { name: /Info/ })).toBeChecked();
   expect(reads).toEqual(["INFO"]);
+});
+
+test("All mail, then switched off: the list still has mail", async ({ page }) => {
+  let peopleHome = true;
+  const { reads, release, lanes, mail } = await openMail(page, { me: () => ({ peopleHome }) });
+  release();
+  await expect(mail.first()).toBeVisible();
+  expect(new Set(reads).size).toBe(1);
+  peopleHome = false;
+  // The set-up writes its own view on every load: put back the one Mail kept.
+  const kept = await page.evaluate(() => sessionStorage.getItem("klorn.mailV2.view") ?? "");
+  await page.addInitScript((view) => sessionStorage.setItem("klorn.mailV2.view", view), kept);
+  await page.reload();
+  await expect(mail.first()).toBeVisible();
+  await expect(lanes.getByRole("radio", { checked: true })).toHaveText(/All/);
 });
