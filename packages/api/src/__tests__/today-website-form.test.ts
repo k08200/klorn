@@ -296,7 +296,7 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
     const body = `Hello again. What would a new gate be?\n\n${quoted}\n\nThanks for calling.`;
     mocks.rows = [row("a", body, { from })];
     const { second } = await afterReading();
-    expect(gates.mock.calls[0]?.[0].messages[0]?.content).toBe(MODEL_READ_SYSTEM);
+    expect(gates).toHaveBeenCalledTimes(1);
     expect(second.undatedQuotes).toHaveLength(1);
     expect(second.undatedQuotes?.[0]?.websiteForm).toBeUndefined();
   });
@@ -307,6 +307,15 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
     const { second } = await afterReading();
     expect(gates).not.toHaveBeenCalled();
     expect(second.undatedQuotes).toBeUndefined();
+  });
+
+  it("asks as a form's about an unknown sender whose mail names somebody's address", async () => {
+    const text = "New entry. Name Jo, address ann@example.org. What would a new gate be?";
+    mocks.rows = [row("a", text, { from: "Wix <hello@wix.example.com>" })];
+    named.address = "ann@example.org";
+    await afterReading();
+    const system = gates.mock.calls[0]?.[0].messages[0]?.content ?? "";
+    expect(system.endsWith(MODEL_READ_FORM_NOTE)).toBe(true);
   });
 
   it("takes a form tool's summary off the list once the model has said no to it", async () => {

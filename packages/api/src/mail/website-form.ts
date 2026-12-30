@@ -175,13 +175,18 @@ export function readWebsiteForm(
 
 /**
  * Whether the model is to be asked about the mail as a possible form's: from an
- * automated sender or the user's own address, or laid out in lines with labels.
+ * automated sender, the user's own address or company, laid out in lines with
+ * labels, or naming an address of somebody outside the sender's own company.
  * The headers of a mail that a person quotes below their reply are no such lines.
  */
 export function mayBeForm(mail: FormMail, mine: ReadonlySet<string>): boolean {
-  const own = mine.has(extractEmailAddress(boundedFromValue(mail.from)));
+  if (isAutomatedSender(mail.from) || maybeFromOwn(mail.from, mine)) return true;
   const text = isFormSender(mail.from, new Set()) ? mail : unquoted(mail);
-  return own || isAutomatedSender(mail.from) || formFields(text).labels >= 2;
+  const notTheVisitor = new Set([...mine, extractEmailAddress(boundedFromValue(mail.from))]);
+  return (
+    formFields(text).labels >= 2 ||
+    addressesIn(text.body ?? "").some((address) => usable(address, notTheVisitor))
+  );
 }
 
 /**
@@ -195,11 +200,14 @@ export function namedAddress(mail: FormMail, named: string, own: ReadonlySet<str
   return whole && !GLUED_LABEL.test(address) && usable(address, notTheVisitor) ? address : null;
 }
 
+function maybeFromOwn(from: string, mine: ReadonlySet<string>): boolean {
+  const address = extractEmailAddress(boundedFromValue(from));
+  return mine.has(address) || sharesCompany(address, mine);
+}
+
 /** Worth reading the text of, by its sender alone. */
 export function maybeFormSender(from: string, mine: ReadonlySet<string>): boolean {
-  return (
-    isFormSender(from, mine) || sharesCompany(extractEmailAddress(boundedFromValue(from)), mine)
-  );
+  return isFormSender(from, mine) || maybeFromOwn(from, mine);
 }
 
 /** Which of name, email, phone and message the text has fields for, and how many labelled lines. */
