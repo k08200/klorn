@@ -41,6 +41,7 @@ import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
 import { useRouteParam } from "../../../lib/use-route-param";
+import { isOffline, sendFailure } from "../../../lib/write-failure";
 import {
   BATCH_HANDOFF_PARAMS,
   type BatchHandoff,
@@ -606,6 +607,7 @@ function EmailDetailView() {
     setSendingDraft(true);
     setError(null);
     setProGate(null);
+    const offline = isOffline();
     try {
       // Names the mail it answers, so the API records the reply (reply-draft-send.ts).
       const request = replyDraftSendRequest(
@@ -645,10 +647,7 @@ function EmailDetailView() {
       if (!refusal) captureClientError(err, { scope: "email.reply-draft.send", id });
       const message = refusal
         ? t(refusal)
-        : // No status: the server was never reached, so the address and text are not at fault.
-          apiErrorStatus(err) === null
-          ? t("compose.error.network")
-          : serverErrorMessage(err, t("emailDetail.error.sendReply"));
+        : sendFailure(err, t("emailDetail.error.sendReply"), offline);
       setError(message);
       setSendError(message);
     } finally {

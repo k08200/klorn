@@ -246,3 +246,47 @@ test("a mail whose send is still running cannot be reopened and sent twice", asy
   await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
   await expect(field(page, "Message")).toHaveValue("Third mail");
 });
+
+for (const [name, mailV3] of [
+  ["docked card", true],
+  ["dialog", false],
+] as const) {
+  test(`refused while Klorn updates, or its answer lost: the mail stays (${name})`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/\[client error\]|status of 50[23]/);
+    await page.setViewportSize(DESKTOP);
+    let answer = {
+      status: 503,
+      body: { error: "Klorn is restarting.", code: "RESTARTING" } as object,
+    };
+    await openMail(page, mailV3, (call) =>
+      call.path === "/api/email/compose" ? answer : undefined,
+    );
+    await openCompose(page);
+    await write(page, "Friday works.");
+    const send = async () => {
+      await button(page, "Send").click();
+      if (!mailV3) await confirmSend(page);
+    };
+    await send();
+    await expect(
+      card(page).getByText(
+        "Klorn is updating. Nothing was sent or changed. Try again in a minute.",
+      ),
+    ).toBeVisible();
+    await expect(field(page, "Message")).toHaveValue("Friday works.");
+    await shot(page, `write-restarting-compose-${mailV3 ? "card" : "dialog"}`);
+
+    answer = { status: 502, body: {} };
+    await send();
+    await expect(card(page).getByText(/^This email may already have been sent/)).toBeVisible();
+    await expect(card(page).getByText(/Nothing was sent/)).toHaveCount(0);
+    await expect(field(page, "Message")).toHaveValue("Friday works.");
+
+    answer = { status: 200, body: { success: true, messageId: "m-1" } };
+    await send();
+    await expect(card(page)).toBeHidden();
+  });
+}

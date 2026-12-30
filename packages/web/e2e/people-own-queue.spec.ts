@@ -225,3 +225,30 @@ test("a Done that failed says so and keeps the mail", async ({ page, consoleGuar
   await expect(page.getByText("Couldn't mark it done. Try again.")).toBeVisible();
   await expect(page.getByTestId("people-face")).toHaveCount(4);
 });
+
+test("Done while Klorn updates: own words, and the second press works", async ({
+  page,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(/\[client error\]|status of 503/);
+  const settled = await open(page, "ko", 1280);
+  let refuse = true;
+  await page.route("**/api/inbox/firewall/email/*/dismiss", (route) =>
+    refuse
+      ? route.fulfill({
+          status: 503,
+          json: { error: "Klorn is restarting.", code: "RESTARTING" },
+        })
+      : route.fallback(),
+  );
+  await page.getByTestId("people-face").nth(2).click();
+  const done = page.getByRole("button", { name: "처리했어요", exact: true });
+  await done.click();
+  await expect(page.getByText(/^Klorn을 업데이트하는 중이에요. 아무것도/)).toBeVisible();
+  await expect(page.getByTestId("people-face")).toHaveCount(4);
+  await shot(page, "write-restarting-done");
+  refuse = false;
+  await done.click();
+  await expect(page.getByTestId("people-face")).toHaveCount(3);
+  expect([...settled]).toEqual(["e-2"]);
+});

@@ -29,7 +29,7 @@ import { useT } from "../../lib/i18n";
 import { isPlainEscape } from "../../lib/modal-stack";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
-import { serverErrorMessage } from "../../lib/server-error";
+import { isOffline, sendFailure } from "../../lib/write-failure";
 import { useConfirm } from "../confirm-dialog";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { useToast } from "../toast";
@@ -177,6 +177,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
     setProGated(false);
     const draft: ComposeDraft = { from, to, subject, body, files };
     markComposeDraftSending(draftId, true);
+    const offline = isOffline();
     try {
       const form = new FormData();
       form.append("to", to.trim());
@@ -219,7 +220,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
       const refusal = fileRefusalKey(apiErrorField(err, "code"));
       // Waiting for a turn is no fault: no Sentry event.
       if (!refusal) captureClientError(err, { scope: "email.v3.compose" });
-      const message = refusal ? t(refusal) : serverErrorMessage(err, t("compose.error.network"));
+      const message = refusal ? t(refusal) : sendFailure(err, t("compose.error.network"), offline);
       setError(message);
       if (!mounted.current) toast(message, "error");
     }

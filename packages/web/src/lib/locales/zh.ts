@@ -507,6 +507,7 @@ const zh: Record<string, string> = {
   "alertDevices.toast.testArrived": "测试提醒已送达设备。",
   "alertDevices.toast.testNoReceipt":
     "测试提醒已发送，但设备尚未确认收到。请检查该设备是否允许通知。",
+  "write.restarting": "Klorn 正在更新。没有发送或更改任何内容。请一分钟后再试。",
   "missingFiles.line": "页面有一部分未能加载。",
   "missingFiles.reload": "重新加载",
   "appUpdate.action": "更新 Klorn",

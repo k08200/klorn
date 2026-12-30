@@ -9,6 +9,13 @@ import { useT } from "../lib/i18n";
 import { isPlainEscape } from "../lib/modal-stack";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
+import {
+  isAnswerLost,
+  isOffline,
+  isRestartingCode,
+  restartingMessage,
+  sendFailure,
+} from "../lib/write-failure";
 import { trackWrite } from "../lib/writes-in-flight";
 import { useConfirm } from "./confirm-dialog";
 import {
@@ -240,6 +247,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
       setError(message);
       if (!mounted.current) toast(message, "error");
     };
+    const offline = isOffline();
     try {
       const form = new FormData();
       form.append("to", to.trim());
@@ -278,6 +286,8 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
           return;
         }
         const message =
+          (isRestartingCode(payload?.code) && restartingMessage()) ||
+          (isAnswerLost(res.status) && t("chat.action.sendUnknown")) ||
           (payload && typeof payload.error === "string" && payload.error) ||
           t("compose.error.sendFailed", { status: String(res.status) });
         // Emit a client signal too — a server-side outage is invisible here
@@ -298,7 +308,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
       if (mounted.current) onClose();
     } catch (err) {
       captureClientError(err, { context: "compose.send" });
-      failed(t("compose.error.network"));
+      failed(sendFailure(err, t("compose.error.network"), offline));
     }
   };
 

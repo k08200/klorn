@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Route, test } from "@playwright/test";
 import { shot } from "./support/mail-cleanup";
 
 /**
@@ -870,3 +870,60 @@ test("a missing file never interrupts what is being sent", async ({ page }) => {
   expect(await samePage(page)).toBe(true);
   answered();
 });
+
+/** The API refuses a write in its last seconds; its own words are English. */
+const RESTARTING = {
+  status: 503,
+  json: { error: "Klorn is restarting. Nothing was sent or changed.", code: "RESTARTING" },
+};
+const UPDATING = {
+  ko: "Klorn을 업데이트하는 중이에요. 아무것도 보내거나 바꾸지 않았어요. 1분 뒤 다시 해 주세요.",
+  en: "Klorn is updating. Nothing was sent or changed. Try again in a minute.",
+  zh: "Klorn 正在更新。没有发送或更改任何内容。请一分钟后再试。",
+} as const;
+
+for (const language of ["ko", "en", "zh"] as const) {
+  test(`a reply refused while Klorn updates: own words, text kept, ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const server = await open(page, {}, language);
+    let refuse = true;
+    await page.route("**/api/email/send", (route) =>
+      refuse ? route.fulfill(RESTARTING) : route.fallback(),
+    );
+    const write = { ko: "직접 쓰기", en: "Write my own", zh: "自己写" }[language];
+    await page.getByRole("button", { name: write }).click();
+    const reply = page.locator(".ph-send-box");
+    await reply.fill("500장에 6만 원이에요.");
+    const send = page.locator(".ph-send .ph-primary");
+    await send.click();
+    await expect(page.getByText(UPDATING[language])).toBeVisible();
+    await expect(page.getByText(/restarting/)).toHaveCount(0);
+    await expect(reply).toHaveValue("500장에 6만 원이에요.");
+    await shot(page, `write-restarting-${language}`);
+    expect(server.mailsSent).toBe(0);
+    refuse = false;
+    await send.click();
+    await expect.poll(() => server.mailsSent).toBe(1);
+  });
+}
+
+for (const [name, lose] of [
+  ["a 502", (route: Route) => route.fulfill({ status: 502, body: "" })],
+  ["a lost connection", (route: Route) => route.abort("connectionreset")],
+] as const) {
+  test(`a reply whose answer was lost is never called unsent: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page);
+    await page.route("**/api/email/send", lose);
+    await page.getByRole("button", { name: "직접 쓰기" }).click();
+    const reply = page.locator(".ph-send-box");
+    await reply.fill("500장에 6만 원이에요.");
+    await page.locator(".ph-send .ph-primary").click();
+    await expect(page.getByText(/^메일이 이미 나갔을 수 있어요/)).toBeVisible();
+    await expect(page.getByText(/보내지 않았어요|서버에 연결하지/)).toHaveCount(0);
+    await expect(reply).toHaveValue("500장에 6만 원이에요.");
+    if (name === "a 502") await shot(page, "write-answer-lost-ko");
+  });
+}

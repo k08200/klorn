@@ -15,6 +15,9 @@
  * HTML error page, or a network failure can never land in the UI.
  */
 
+import { translateIn } from "./translate";
+import { activeUiLocale } from "./ui-locale";
+
 /** Longer than this is a dump, not a sentence meant for a person. */
 const MAX_MESSAGE_LENGTH = 300;
 
@@ -33,6 +36,8 @@ export function serverErrorMessage(err: unknown, fallback: string): string {
   if (typeof parsed !== "object" || parsed === null) return fallback;
 
   const record = parsed as Record<string, unknown>;
+  // In the screen's language, not the server's words (write-failure.ts).
+  if (record.code === "RESTARTING") return translateIn(activeUiLocale(), "write.restarting");
   const message = typeof record.error === "string" ? record.error : record.message;
   if (typeof message !== "string") return fallback;
 

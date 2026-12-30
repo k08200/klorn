@@ -32,6 +32,7 @@ import {
   writingKey,
 } from "../../lib/people-home";
 import { captureClientError } from "../../lib/sentry";
+import { writeFailure } from "../../lib/write-failure";
 import { Icon, Icons } from "../icons";
 import { AddressChoice } from "../mail/address-choice";
 import { MailNotes } from "../mail-notes";
@@ -282,7 +283,7 @@ function AnswerSide({
       void refresh();
     } catch (err) {
       captureClientError(err, { scope: "peopleHome.later" });
-      toast(t("peopleHome.later.failed"), "error");
+      toast(writeFailure(err, t("peopleHome.later.failed")), "error");
       setBusy(false);
     }
   };
@@ -301,7 +302,7 @@ function AnswerSide({
       void refresh();
     } catch (err) {
       captureClientError(err, { scope: "peopleHome.done" });
-      toast(t("peopleHome.done.failed"), "error");
+      toast(writeFailure(err, t("peopleHome.done.failed")), "error");
       setBusy(false);
     }
   };
