@@ -22,16 +22,16 @@ import { createCompletion, DRAFT_MODEL } from "../llm/openai.js";
 import {
   ANSWER_BODY_CHARS,
   type AnswerSheet,
-  buildAnswerPrompt,
+  buildAnswerMessages,
   cachedAnswerSheet,
   readAnswerSheet,
   storeAnswerSheet,
 } from "../mail/answer-choices.js";
 import { mailCautionFor } from "../mail/mail-caution.js";
+import { honestReplyDraftsEnabled } from "../mail/reply-draft-claims.js";
 import { replyEnvelopeFor } from "../mail/reply-send.js";
 import { websiteFormFor } from "../mail/website-form-reply.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
-import { wrapUntrusted } from "../untrusted.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
 import { replyDraftContextFor, sendReplyDraftFailure } from "./email-replies.js";
@@ -109,30 +109,19 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
           buildVoicePromptHint(userId),
           buildReplyToneHint(userId),
         ]);
-        const facts = [context.calendarFacts, context.senderContext].filter(Boolean).join("\n\n");
         const response = await createCompletion(
           {
             model: DRAFT_MODEL,
             temperature: 0.2,
             response_format: { type: "json_object" },
-            messages: [
-              {
-                role: "system",
-                content: buildAnswerPrompt({ language, voiceHint, toneHint }),
-              },
-              {
-                role: "user",
-                content: [
-                  `From: ${wrapUntrusted(email.from, "email:from")}`,
-                  `Subject: ${wrapUntrusted(email.subject, "email:subject")}`,
-                  ...(facts ? [facts] : []),
-                  ...(context.threadBrief
-                    ? [`Thread context:\n${wrapUntrusted(context.threadBrief, "thread-brief")}`]
-                    : []),
-                  `Email body:\n${wrapUntrusted(body, "email:body")}`,
-                ].join("\n"),
-              },
-            ],
+            messages: buildAnswerMessages({
+              ...context,
+              body,
+              language,
+              voiceHint,
+              toneHint,
+              honest: honestReplyDraftsEnabled(),
+            }),
           },
           { credentials, userId },
         );

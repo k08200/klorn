@@ -13,7 +13,7 @@ import {
   honestReplyDraftsEnabled,
   rewriteRequest,
 } from "./reply-draft-claims.js";
-import { buildReplySystemPrompt } from "./reply-prompt.js";
+import { buildReplySystemPrompt, filesLine } from "./reply-prompt.js";
 
 export interface ReplyDraftInput {
   from: string;
@@ -27,7 +27,7 @@ export interface ReplyDraftInput {
   senderContext?: string | null;
   /** Thread reasoning: why they wrote NOW, what is owed either way. */
   threadBrief?: string | null;
-  /** File names on the mail. Used only when `honest`. */
+  /** File names on the mail, null when not known (knownFileNames). Used only when honest. */
   attachments?: readonly string[] | null;
   voiceHint: string;
   toneHint: string;
@@ -54,12 +54,6 @@ Evidence files: ${
   }`;
 }
 
-function filesLine(names: readonly string[] | null | undefined): string {
-  if (!names) return "";
-  const listed = names.length > 0 ? wrapUntrusted(names.join(", "), "email:files") : "none";
-  return `\nFiles on this email: ${listed}`;
-}
-
 export function buildReplyDraftMessages(input: ReplyDraftInput, honest = false) {
   return [
     {
@@ -68,6 +62,7 @@ export function buildReplyDraftMessages(input: ReplyDraftInput, honest = false) 
         voiceHint: input.voiceHint,
         toneHint: input.toneHint,
         honest,
+        decided: Boolean(input.intent),
       }),
     },
     {
@@ -77,7 +72,7 @@ From: ${wrapUntrusted(input.from, "email:from")}
 Subject: ${wrapUntrusted(input.subject, "email:subject")}
 Klorn summary: ${wrapUntrusted(input.summary || "", "email:summary")}
 Action items: ${wrapUntrusted(input.actionItems.join("; "), "email:actions")}
-${wrapUntrusted(candidateBlock(input.candidateProfile), "email:candidate")}${honest ? filesLine(input.attachments) : ""}
+${wrapUntrusted(candidateBlock(input.candidateProfile), "email:candidate")}${honest ? `\n${filesLine(input.attachments)}` : ""}
 ${input.calendarFacts ? `\n${input.calendarFacts}\n` : ""}${input.senderContext ? `\n${input.senderContext}\n` : ""}${input.threadBrief ? `\nThread context (why this arrived now — answer THIS, not just the last message):\n${wrapUntrusted(input.threadBrief, "thread-brief")}\n` : ""}
 Email body:
 ${wrapUntrusted((input.body || "").slice(0, 3000), "email:body")}`,

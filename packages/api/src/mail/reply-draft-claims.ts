@@ -53,6 +53,23 @@ const FILE_ANNOUNCED = /\b(?:attached|attachment|enclosed)\b|첨부|동봉|附�
 const FILE_NOT_SEEN =
   /\b(?:(?:re-?)?send|attach)\b[^.!?\n]*\bagain\b|\bresend\b|\bre-?attach\b|\b(?:can(?:'t|not)|don't|do not|not able to|unable to)\s+(?:see|find)\b|첨부[^.!?\n]*(?:보이지|없|빠|누락|확인되지)|다시[^.!?\n]*(?:보내|첨부)|(?:没有?|未)(?:能)?(?:看到|找到|见到|发现)|重新(?:发|添加|上传|附)|再发/i;
 
+/** A Gmail message id. Every other source prefixes its own ("outlook:", "naver-imap:"). */
+const GMAIL_ID = /^[0-9a-f]+$/i;
+
+/**
+ * The file names a reply draft may rely on, or null for "not known". Gmail's
+ * list is read from the mail itself, so there an empty one means no file.
+ * Outlook and IMAP mail can lack rows (older mail, a failed fetch), so there
+ * an empty list proves nothing and a file must not be called missing.
+ */
+export function knownFileNames(
+  gmailId: string,
+  attachments: readonly { filename: string }[],
+): string[] | null {
+  if (attachments.length === 0 && !GMAIL_ID.test(gmailId)) return null;
+  return attachments.map((file) => file.filename);
+}
+
 export interface KnownForReply {
   subject: string;
   body: string | null;

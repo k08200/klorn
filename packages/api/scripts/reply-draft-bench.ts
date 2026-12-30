@@ -1,64 +1,135 @@
 /**
  * Reply drafts on made-up mail: do they state what nobody told the drafter?
  *
- *   npx tsx scripts/reply-draft-bench.ts --set=1 [--runs=3] [--variants=live,honest]
+ *   npx tsx scripts/reply-draft-bench.ts --set=1 [--runs=3] [--paths=plain]
  *
- * Runs the routes' own writer (src/mail/reply-draft-writer.ts) without a
- * database: no learned style, no stored summary. Prints one DRAFT line per
- * draft. Counting is done by a reader, not here (eval/reply-drafts/README.md).
+ * Paths, each with HONEST_REPLY_DRAFTS_ENABLED off ("live") and on ("honest"):
+ *   plain   the draft nobody chose an answer for
+ *   picked  /reply-options: accept, decline, ask (12 mails, PICKED)
+ *   lines   /suggested-replies: the same three as one line
+ *   home    /answer-choices: the ready answers on Home, one call a mail
+ *
+ * Runs the routes' own prompts and writer without a database: no learned
+ * style, no stored summary. Prints one DRAFT line per draft. Counting is done
+ * by a reader, not here (eval/reply-drafts/README.md).
  */
 
 import { readFileSync } from "node:fs";
+import { createCompletion, DRAFT_MODEL } from "../src/llm/openai.js";
+import {
+  ANSWER_BODY_CHARS,
+  buildAnswerMessages,
+  readAnswerSheet,
+} from "../src/mail/answer-choices.js";
 import { writeReplyDraft } from "../src/mail/reply-draft-writer.js";
+import {
+  REPLY_OPTION_PRESETS,
+  SUGGESTED_REPLY_PRESETS,
+  toSuggestedReply,
+} from "../src/mail/reply-presets.js";
 
 interface Mail {
   id: string;
+  lang: string;
   from: string;
   subject: string;
   body: string;
-  attachments: string[];
+  attachments: string[] | null;
   calendarFacts: string | null;
   threadBrief: string | null;
 }
 
+/** Four mails a language of set 2 that a yes, a no and a question all fit. */
+const PICKED = "u01 u04 u05 u06 u14 u15 u18 u19 u21 u22 u27 u30".split(" ");
+const AT_ONCE = 8;
+
 const arg = (name: string, fallback: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
 
-const AT_ONCE = 8;
+type Out = { answer: string; draft: string }[];
+type Ask = (mail: Mail, honest: boolean) => Promise<Out>;
+
+const draft = (mail: Mail, honest: boolean, intent?: string) =>
+  writeReplyDraft(
+    {
+      ...mail,
+      summary: null,
+      actionItems: [],
+      candidateProfile: null,
+      voiceHint: "",
+      toneHint: "",
+      ...(intent ? { intent } : {}),
+    },
+    {},
+    honest,
+  );
+
+const PATHS: Record<string, Ask> = {
+  plain: async (mail, honest) => [{ answer: "", draft: await draft(mail, honest) }],
+  picked: (mail, honest) =>
+    Promise.all(
+      REPLY_OPTION_PRESETS.map(async (p) => ({
+        answer: p.tone,
+        draft: await draft(mail, honest, p.intent),
+      })),
+    ),
+  lines: (mail, honest) =>
+    Promise.all(
+      SUGGESTED_REPLY_PRESETS.map(async (p) => ({
+        answer: p.tone,
+        draft: toSuggestedReply(await draft(mail, honest, p.intent)),
+      })),
+    ),
+  home: async (mail, honest) => {
+    const body = mail.body.slice(0, ANSWER_BODY_CHARS);
+    const r = await createCompletion({
+      model: DRAFT_MODEL,
+      temperature: 0.2,
+      response_format: { type: "json_object" },
+      messages: buildAnswerMessages({
+        ...mail,
+        body,
+        senderContext: null,
+        language: mail.lang,
+        voiceHint: "",
+        toneHint: "",
+        honest,
+      }),
+    });
+    const { choices } = readAnswerSheet(r.choices[0]?.message?.content ?? "", body);
+    return choices.map((c) => ({ answer: c.label, draft: c.reply }));
+  },
+};
 
 async function main() {
   const set = Number(arg("set", "1"));
   const runs = Number(arg("runs", "3"));
+  const paths = arg("paths", "plain").split(",");
+  const variants = arg("variants", "live,honest").split(",");
   const file = new URL(`../eval/reply-drafts/set-${set}.json`, import.meta.url);
   const { cases } = JSON.parse(readFileSync(file, "utf8")) as { cases: Mail[] };
-  const variants = arg("variants", "live,honest").split(",");
-  const jobs = variants.flatMap((variant) =>
-    cases.flatMap((mail) =>
-      Array.from({ length: runs }, (_, i) => ({ variant, mail, run: i + 1 })),
+  const jobs = paths.flatMap((path) =>
+    variants.flatMap((variant) =>
+      cases
+        .filter((mail) => path === "plain" || PICKED.includes(mail.id))
+        .flatMap((mail) =>
+          Array.from({ length: runs }, (_, i) => ({ path, variant, mail, run: i + 1 })),
+        ),
     ),
   );
   let failed = 0;
   for (let i = 0; i < jobs.length; i += AT_ONCE) {
     await Promise.all(
-      jobs.slice(i, i + AT_ONCE).map(async ({ variant, mail, run }) => {
-        let calls = 0;
+      jobs.slice(i, i + AT_ONCE).map(async ({ path, variant, mail, run }) => {
         try {
-          const draft = await writeReplyDraft(
-            {
-              ...mail,
-              summary: null,
-              actionItems: [],
-              candidateProfile: null,
-              voiceHint: "",
-              toneHint: "",
-            },
-            { onServed: () => (calls += 1) },
-            variant === "honest",
-          );
-          console.log(`DRAFT ${JSON.stringify({ set, id: mail.id, run, variant, calls, draft })}`);
+          const out = await PATHS[path](mail, variant === "honest");
+          if (out.length === 0) console.log(`NONE ${path} ${variant} ${mail.id}.${run}`);
+          for (const o of out) {
+            console.log(`DRAFT ${JSON.stringify({ set, path, id: mail.id, run, variant, ...o })}`);
+          }
         } catch (err) {
           failed += 1;
-          console.error(`${mail.id} run ${run}: ${err instanceof Error ? err.name : "failed"}`);
+          console.error(`${path} ${mail.id}.${run}: ${err instanceof Error ? err.name : "failed"}`);
         }
       }),
     );
