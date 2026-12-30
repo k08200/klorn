@@ -9,6 +9,7 @@
  *   ANTHROPIC_API_KEY=... pnpm --filter @klorn/api bench:quote-request:forms
  *   ... --runs=3 --cap-usd=0.5 --set=forms --ids    # failing ids too (unblinds)
  *   ... --set=forms --why                           # and what the model answered to them
+ *   ... --lang=ko                                   # one language alone
  *
  * In CI: the "Judge Eval" workflow, dispatched with quote_request=forms.
  *
@@ -47,9 +48,12 @@ const IDS = process.argv.includes("--ids");
 const WHY = process.argv.includes("--why");
 const DRY = process.argv.includes("--dry-run");
 
-const items = loadFormCases(text("set")).map((mail) => ({ mail, ask: askOf(mail) }));
+const LANGS = ["en", "ko"].filter((lang) => (text("lang") ?? lang) === lang);
+if (!LANGS.length) throw new Error("bad --lang");
+const items = loadFormCases(text("set"))
+  .filter(({ lang }) => LANGS.includes(lang))
+  .map((mail) => ({ mail, ask: askOf(mail) }));
 type Item = (typeof items)[number];
-const LANGS = ["en", "ko"] as const;
 const share = (a: number, b: number) => (b ? `${a}/${b} (${((100 * a) / b).toFixed(1)}%)` : "n/a");
 const of = (lang: string, request?: boolean) =>
   items.filter(({ mail }) => mail.lang === lang && (request ?? mail.request) === mail.request);
