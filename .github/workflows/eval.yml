@@ -81,6 +81,14 @@ on:
         type: choice
         options: ["off", "threads", "check", "chinese", "all", "forms", "forms-check"]
         default: "off"
+      reply_drafts:
+        # Reply drafts on made-up mail (scripts/reply-draft-bench.ts): 30 mails,
+        # three drafts each, printed for a reader to count (about $0.15 a variant).
+        # Dispatch only; never on a pull request.
+        description: "Write reply drafts for a made-up set instead of the gate"
+        type: choice
+        options: ["off", "set-1", "set-2"]
+        default: "off"
   pull_request:
     paths:
       # The classifier now lives under src/judge/ (module slice 7, see
@@ -110,13 +118,13 @@ permissions:
 
 concurrency:
   # Lane-benchmark dispatches with different sets or flags may run side by side.
-  group: eval-${{ github.ref }}-${{ inputs.lane_set }}-${{ inputs.lane_flags }}-${{ inputs.lane_pipelines }}
+  group: eval-${{ github.ref }}-${{ inputs.lane_set }}-${{ inputs.lane_flags }}-${{ inputs.lane_pipelines }}-${{ inputs.reply_drafts }}
   cancel-in-progress: true
 
 jobs:
   llm-eval:
     name: LLM judge accuracy — Claude Haiku 5.5 (overall ≥80%, PUSH recall ≥90%, SILENT precision ≥90%)
-    if: github.event_name != 'workflow_dispatch' || (inputs.lane_bench == 'off' && inputs.quote_request == 'off')
+    if: github.event_name != 'workflow_dispatch' || (inputs.lane_bench == 'off' && inputs.quote_request == 'off' && inputs.reply_drafts == 'off')
     runs-on: ubuntu-latest
     # The Anthropic secrets are set per step, only on the steps that call the
     # API — never on checkout, setup or install.
@@ -378,3 +386,39 @@ jobs:
       - name: Report
         if: always()
         run: cat packages/api/quote-request.md >> "$GITHUB_STEP_SUMMARY" || true
+
+  # Prints the drafts; a reader counts what they invent. Gates nothing.
+  reply-drafts:
+    name: Reply drafts — Claude Haiku 5.5 (dispatch only)
+    if: github.event_name == 'workflow_dispatch' && inputs.reply_drafts != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LLM_PROVIDER_ORDER: anthropic
+      DATABASE_URL: "postgresql://eval:eval@localhost:5432/eval"
+      # No database here: neither the ceiling's ledger nor the usage log.
+      GLOBAL_DAILY_COST_CAP_CENTS: "0"
+      LLM_USAGE_LOG_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma types
+        run: cd packages/api && npx prisma generate
+
+      - name: Write the drafts
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          SET: ${{ inputs.reply_drafts }}
+        run: cd packages/api && npx tsx scripts/reply-draft-bench.ts --set="${SET#set-}" --runs=3
