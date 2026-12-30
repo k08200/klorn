@@ -29,10 +29,21 @@ vi.mock("../agentcore/action-target.js", () => ({
   resolveActionTarget: vi.fn(async () => null),
 }));
 
+/** Requests the read finds answered (their quote went out). */
+const foundAnswered: string[] = [];
 const customerReplies = vi.fn<(userId: string, now: Date) => Promise<CustomerRepliesResponse>>();
 vi.mock("../mail/today-customer-replies.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../mail/today-customer-replies.js")>()),
-  todayCustomerReplies: (userId: string, now: Date) => customerReplies(userId, now),
+  todayCustomerReplies: async (
+    userId: string,
+    now: Date,
+    _cursor?: string,
+    options?: { onAnswered?: (ids: readonly string[]) => void },
+  ) => {
+    const found = await customerReplies(userId, now);
+    options?.onAnswered?.(foundAnswered);
+    return found;
+  },
 }));
 
 const accountHealth = vi.fn<(userId: string) => Promise<{ accounts: AccountHealthEntry[] }>>();
@@ -122,6 +133,17 @@ const endedMailIds = vi.hoisted(() =>
 );
 vi.mock("../judge/today-ended-mail.js", () => ({ endedMailIds }));
 
+const { sentMails } = vi.hoisted(() => ({
+  sentMails: [] as Array<{
+    userId: string;
+    threadId: string;
+    inbox: string;
+    to: string;
+    sentAt: Date;
+    origin: string | null;
+  }>,
+}));
+
 vi.mock("../db.js", () => {
   const prisma = {
     emailMessage: {
@@ -149,6 +171,11 @@ vi.mock("../db.js", () => {
             }
             return true;
           }),
+      ),
+    },
+    sentMessage: {
+      findMany: vi.fn(async ({ where }: { where: { userId: string } }) =>
+        sentMails.filter((row) => row.userId === where.userId),
       ),
     },
     pendingAction: {
@@ -578,6 +605,64 @@ describe("GET /api/today/needs-you — the list", () => {
       expect((await read()).has("pushMail:push-reply")).toBe(true);
     } finally {
       reminders.length = 0;
+      delete process.env.PEOPLE_HOME;
+    }
+  });
+
+  it("under PEOPLE_HOME, a mail answered in Gmail or a request that is closed leaves the PUSH rows", async () => {
+    const sent = (id: string, over: Partial<(typeof sentMails)[number]> = {}) =>
+      sentMails.push({
+        userId: "user-1",
+        threadId: `thread-${id}`,
+        inbox: "primary",
+        to: "Someone <Someone@example.com>",
+        sentAt: hoursAgo(0.5),
+        origin: null,
+        ...over,
+      });
+    const ids = ["in-gmail", "forwarded", "auto", "before", "other-account", "closed", "just-now"];
+    for (const id of ids) {
+      emails.push(
+        email({
+          id,
+          needsReply: true,
+          ...(id === "closed" && { gmailCustomerReplyVerifiedAt: hoursAgo(0.5) }),
+        }),
+      );
+    }
+    laneIds.set("PUSH", ids);
+    sent("in-gmail");
+    sent("forwarded", { to: "colleague@example.com" });
+    sent("auto", { origin: "auto_reply" });
+    sent("before", { sentAt: hoursAgo(2) });
+    sent("other-account", { inbox: "linked-work" });
+    // The quote is found delivered in this very read.
+    foundAnswered.push("just-now");
+    const read = async () =>
+      ((await get()).json() as NeedsYouResponse).items.map(({ sourceId }) => sourceId).sort();
+    try {
+      expect(await read()).toEqual([...ids].sort());
+      process.env.PEOPLE_HOME = "true";
+      expect(await read()).toEqual(["auto", "before", "forwarded", "other-account"]);
+    } finally {
+      sentMails.length = 0;
+      foundAnswered.length = 0;
+      delete process.env.PEOPLE_HOME;
+    }
+  });
+
+  it("under PEOPLE_HOME, says that a quote request was answered and the quote is still owed", async () => {
+    seedEverything();
+    const listed = await customerReplies("user-1", new Date(NOW));
+    listed.replies[0].quoteStatus = "awaitingQuote";
+    customerReplies.mockResolvedValue(listed);
+    const row = async () =>
+      ((await get()).json() as NeedsYouResponse).items.find((i) => i.sourceId === "quote-due");
+    expect(await row()).not.toHaveProperty("quoteStatus");
+    process.env.PEOPLE_HOME = "true";
+    try {
+      expect((await row())?.quoteStatus).toBe("awaitingQuote");
+    } finally {
       delete process.env.PEOPLE_HOME;
     }
   });

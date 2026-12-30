@@ -8,6 +8,7 @@ import { exportDriveFiles } from "../drive/drive-export.js";
 import { currentRole } from "../handover/role.js";
 import { getPublicJudgeHealth, type PublicJudgeHealth } from "../judge/judge-fallback-check.js";
 import { healthResponse } from "../ops/health-response.js";
+import { exportProfilePhoto } from "../profile-photo/own-photo.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { buildSchedulerHealthReport, isBackgroundAgentsDisabled } from "../scheduler-heartbeat.js";
 import { purgeAllUserData } from "../user-deletion.js";
@@ -106,6 +107,7 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       automationConfig,
       agentLogs,
       contactAutonomyGrants,
+      profilePhoto,
     ] = await Promise.all([
       prisma.task.findMany({ where: { userId } }),
       prisma.note.findMany({ where: { userId } }),
@@ -130,6 +132,7 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       }),
       // Every approval for unattended replies, revoked ones included (epic #1844).
       listGrants(userId),
+      exportProfilePhoto(userId),
     ]);
     return {
       tasks,
@@ -142,6 +145,7 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       notifications,
       automationConfig,
       agentLogs,
+      profilePhoto,
       contactAutonomyGrants,
       exportedAt: new Date().toISOString(),
     };

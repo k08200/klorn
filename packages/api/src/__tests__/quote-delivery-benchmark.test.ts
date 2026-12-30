@@ -899,6 +899,39 @@ describe("price evidence: no promise anywhere in the reply, and the shop's own f
   });
 });
 
+describe("a price that only says whose quote it is", () => {
+  it.each([
+    "Your quote for 60 T-shirts is $690.",
+    "Here is your quote for 60 staff T-shirts: $690 total.",
+    "Hi Ben,\n\nHere's your quote: $690\n\nThanks,\nDana",
+    "Hi Ben, your quote for the 60 shirts comes to $690 plus tax. Let me know if you'd like to go ahead.",
+    "Your estimate is $690 all in.",
+    "고객님 견적은 69만원입니다.",
+    "고객님의 티셔츠 60장 견적은 690,000원입니다.",
+    "您的报价是4800元。",
+  ])("delivers: %s", (text) => {
+    expect(quoteDeliveryEvidence(reply(text))).toBe("price");
+  });
+  it.each([
+    "Got it, quote coming today.",
+    "Your quote from PrintCo is $690.",
+    "Your quote is $690 over our price.",
+    "Your quote for 60 shirts is from $690.",
+    "Your ballpark quote is $690.",
+    "Your quote for 60 shirts is $690 if you supply the artwork.",
+    "Your quote for 60 shirts is $690. I will confirm tomorrow.",
+    "Is your quote $690?",
+    "Your last quote was $690.",
+    "Your quote should be $690.",
+    "Your quote for the setup fee is $40.",
+    "Your quote for 60 shirts is not $690.",
+    "Your quote is $690 per shirt.",
+    "Your other quote is $690.",
+  ])("keeps the customer: %s", (text) => {
+    expect(quoteDeliveryEvidence(reply(text))).toBeNull();
+  });
+});
+
 describe("attachment evidence is a denylist of file names", () => {
   it.each([
     "notes.pdf",

@@ -10,18 +10,20 @@ import { Face } from "./face";
 /** Who wrote it, from which address, when. */
 export function LetterHead({
   name,
+  emailId,
   note,
   time,
   tag,
 }: {
   name: string;
+  emailId?: string;
   note: string;
   time: string | null;
   tag?: ReactNode;
 }) {
   return (
     <div className="ph-letter-head">
-      <Face name={name} />
+      <Face name={name} emailId={emailId} />
       <div className="min-w-0 flex-1">
         <p className="ph-letter-name">
           <b className="truncate">{name}</b>

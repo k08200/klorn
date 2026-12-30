@@ -10,6 +10,7 @@
  */
 
 import { monogram } from "../../lib/notification-center";
+import { SenderFace } from "./sender-face";
 
 const AVATAR_SAT = 28;
 const AVATAR_LIGHT = 34;
@@ -24,9 +25,17 @@ export interface MonogramAvatarProps {
   size?: keyof typeof SIZE_CLASS;
   className?: string;
   testId?: string;
+  /** The mail it stands beside: its sender's photo, when they share one, replaces the initials. */
+  emailId?: string;
 }
 
-export function MonogramAvatar({ name, size = 30, className = "", testId }: MonogramAvatarProps) {
+export function MonogramAvatar({
+  name,
+  size = 30,
+  className = "",
+  testId,
+  emailId,
+}: MonogramAvatarProps) {
   const { initials, hue } = monogram(name);
   return (
     <span
@@ -38,7 +47,7 @@ export function MonogramAvatar({ name, size = 30, className = "", testId }: Mono
         color: "hsl(0 0% 100%)",
       }}
     >
-      {initials}
+      <SenderFace emailId={emailId}>{initials}</SenderFace>
     </span>
   );
 }

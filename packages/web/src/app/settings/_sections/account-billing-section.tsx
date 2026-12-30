@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SubscriptionSection } from "../../../components/subscription-section";
 import { useT } from "../../../lib/i18n";
 import { ProfilePanel } from "./profile-panel";
+import { ProfilePhotoPanel } from "./profile-photo-panel";
 import { SecurityPanel } from "./security-panel";
 
 export function AccountBillingSection() {
@@ -11,6 +12,7 @@ export function AccountBillingSection() {
   return (
     <>
       <ProfilePanel fields="identity" />
+      <ProfilePhotoPanel />
       <SecurityPanel />
       <SubscriptionSection />
       <Link

@@ -560,6 +560,7 @@ function MailRowItem(props: MailRowItemProps) {
         <MailTableRow
           {...rowProps}
           person={isPersonMail(email)}
+          emailId={email.id}
           deadline={deadline && { text: t(deadline.key, deadline.vars), urgent: deadline.urgent }}
           accounts={props.v3 ? showsAccountChip(props.v3.chips) : false}
         />
@@ -568,6 +569,7 @@ function MailRowItem(props: MailRowItemProps) {
       ) : (
         <MailRow
           variant="brief"
+          emailId={email.id}
           sender={senderName(email.from)}
           subject={subject}
           snippet={email.snippet ?? undefined}

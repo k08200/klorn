@@ -317,7 +317,7 @@ function AnswerSide({
       aria-label={t("peopleHome.next.label", { name: following.name })}
     >
       <span>{t("peopleHome.next")}</span>
-      <Face name={following.name} size="sm" />
+      <Face name={following.name} size="sm" emailId={following.mails[0]?.emailId} />
       <b className="truncate">{following.name}</b>
     </button>
   );
@@ -560,6 +560,7 @@ export function MailSheet({ person }: { person: PersonWaiting }) {
       <article aria-label={t("peopleHome.letter", { name: person.name })} className="ph-letter">
         <LetterHead
           name={person.name}
+          emailId={mail.emailId}
           note={detail?.senderEmail ?? person.address}
           time={detail ? words(detail.date) : null}
           tag={mail.tier && <LaneChip tier={mail.tier} />}

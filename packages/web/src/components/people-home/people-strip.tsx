@@ -33,6 +33,7 @@ function facesOf<P extends HomePerson>(people: readonly P[], limit: number, open
 
 function FaceButton({
   person,
+  emailId,
   topic,
   when,
   urgent,
@@ -40,6 +41,8 @@ function FaceButton({
   onSelect,
 }: {
   person: HomePerson;
+  /** The mail the photo is asked for; none for someone the user waits for. */
+  emailId?: string;
   topic: string;
   when: string | null;
   urgent: boolean;
@@ -56,7 +59,7 @@ function FaceButton({
         data-testid="people-face"
         className="ph-person focus-ring"
       >
-        <Face name={person.name} size="lg" />
+        <Face name={person.name} size="lg" emailId={emailId} />
         <span className="ph-person-text">
           <span className="ph-name">{person.name}</span>
           <span className="ph-topic">{topic}</span>
@@ -308,6 +311,8 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
       <FaceButton
         key={person.key}
         person={person}
+        // The open mail when it is theirs: a caution on it takes the photo here too.
+        emailId={(person.mails.find((m) => m.emailId === people.openId) ?? mail).emailId}
         topic={mail.title}
         when={when && (arrivedToday ?? t(when.key, when.vars))}
         urgent={when?.urgent === true}

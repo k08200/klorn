@@ -38,11 +38,9 @@ vi.mock("../mail/gmail.js", () => ({
   GMAIL_TOOLS: [],
 }));
 
-import {
-  clearSuggestedReplyCache,
-  registerEmailRepliesRoutes,
-  toSuggestedReply,
-} from "../routes/email-replies.js";
+import { listEmailAttachments } from "../mail/email-attachments.js";
+import { toSuggestedReply } from "../mail/reply-presets.js";
+import { clearSuggestedReplyCache, registerEmailRepliesRoutes } from "../routes/email-replies.js";
 
 const EMAIL = {
   id: "e1",
@@ -125,6 +123,26 @@ describe("POST /api/email/:id/suggested-replies", () => {
     expect(createCompletion).toHaveBeenCalledTimes(3);
   });
 
+  // knownFileNames (mail/reply-draft-claims.ts): only Gmail's empty list means
+  // that there is no file.
+  it.each([
+    ["Gmail, no file", "18f3a9c0d1e2b3a4", [], "Files on this email: none"],
+    ["Outlook, no rows", "outlook:me@corp.com:AAMk", [], "Files on this email: not known"],
+    ["IMAP, no rows", "naver-imap:me@corp.com:42", [], "Files on this email: not known"],
+    ["Outlook, one row", "outlook:me@corp.com:AAMk", [{ filename: "a.pdf" }], "a.pdf"],
+  ])("honest drafts, %s", async (_name, gmailId, files, line) => {
+    vi.stubEnv("HONEST_REPLY_DRAFTS_ENABLED", "true");
+    vi.mocked(listEmailAttachments).mockResolvedValueOnce(files as never);
+    emailFindFirst.mockResolvedValue({ ...EMAIL, gmailId });
+    createCompletion.mockResolvedValue({ choices: [{ message: { content: "Fine by me." } }] });
+    expect((await post()).statusCode).toBe(200);
+    expect(createCompletion).toHaveBeenCalledTimes(3);
+    for (const [request] of createCompletion.mock.calls) {
+      expect(request.messages[1].content).toContain(line);
+    }
+    vi.unstubAllEnvs();
+  });
+
   it("not the caller's mail: 404, no LLM call", async () => {
     emailFindFirst.mockResolvedValue(null);
     const res = await post();
@@ -142,6 +160,7 @@ describe("POST /api/email/:id/suggested-replies", () => {
 
   it("toSuggestedReply keeps the first line and clips a long one", () => {
     expect(toSuggestedReply("\n  Sure thing.  \nThanks")).toBe("Sure thing.");
+    expect(toSuggestedReply("Hi Nadia,\n\nYes, book it.")).toBe("Yes, book it.");
     const long = toSuggestedReply("x".repeat(300));
     expect(long).toHaveLength(160);
     expect(long.endsWith("…")).toBe(true);

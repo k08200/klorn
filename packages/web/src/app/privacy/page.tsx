@@ -134,6 +134,20 @@ export default function PrivacyPage() {
             <ul className="list-disc space-y-2 pl-5">
               <li>Account information such as email address and name.</li>
               <li>
+                <strong className="text-ink">Profile photo, if you add one.</strong> You upload it
+                yourself in Settings; Klorn never takes a photo from Google, your contacts or
+                anywhere else. Your browser cuts it to a small square, and Klorn keeps only that
+                square, without the place, time or camera details a photo file can carry. Klorn also
+                keeps your choice of who may see it: nobody, only people in your company&apos;s
+                Klorn organization, or everyone who uses Klorn. If you belong to an organization,
+                its owner sets the widest choice its members have, and until you choose, people in
+                the organization can see the photo; if you belong to none, nobody else can until you
+                choose. The people allowed see it beside mail they received from an address you have
+                proven to be yours, and only when that mail is verified as coming from it. Klorn
+                does not tell anyone whether an address without a visible photo uses Klorn. You can
+                change the choice, or replace or remove the photo, at any time.
+              </li>
+              <li>
                 Google OAuth tokens needed to connect Gmail and Calendar and run background sync.
               </li>
               <li>

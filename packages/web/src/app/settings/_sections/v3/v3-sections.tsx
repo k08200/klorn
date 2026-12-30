@@ -23,6 +23,7 @@ import { AccountsSection } from "../accounts-section";
 import { LaunchAtLoginRow } from "../launch-at-login-row";
 import { NotificationsSection } from "../notifications-section";
 import { ProfilePanel } from "../profile-panel";
+import { ProfilePhotoPanel } from "../profile-photo-panel";
 import { SecurityPanel } from "../security-panel";
 import { PANEL, SECTION_TITLE } from "../shared";
 import { WindowFrameRow } from "../window-frame-row";
@@ -48,6 +49,7 @@ export function ProfileSection() {
   return (
     <>
       <ProfilePanel fields="identity" />
+      <ProfilePhotoPanel />
       <SecurityPanel />
     </>
   );
