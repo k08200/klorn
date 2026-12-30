@@ -1742,7 +1742,7 @@ func runSelfChecks() async -> Bool {
     for (name, ok) in await filesSelfChecks(sourceDir: sourceDir) { check(name, ok) }
     print("Locale-native preview fixtures (landing captures):")
     for (name, ok) in await previewFixtureSelfChecks(sourceDir: sourceDir) { check(name, ok) }
-    print("Polish pass (2026-10-23): dock clearance, beta sources, Auto labels, display zone:")
+    print("Polish pass (2026-10-23): dock clearance, no beta tags, Auto labels, display zone:")
     for (name, ok) in await polishOct23SelfChecks(sourceDir: sourceDir) { check(name, ok) }
     print("IMAP connect form (Naver + iCloud Mail):")
     for (name, ok) in await imapConnectSelfChecks(sourceDir: sourceDir) { check(name, ok) }

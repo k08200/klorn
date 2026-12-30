@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   // appends to every app link. See web-app-canonical.test.ts for why.
   alternates: { canonical: "/privacy" },
   title: "Privacy Policy - Klorn",
-  description: "How Klorn handles Gmail, Calendar, and account data during beta.",
+  description: "How Klorn handles Gmail, Calendar, and account data.",
 };
 
 const updatedAt = "December 30, 2026";
@@ -92,8 +92,8 @@ export default function PrivacyPage() {
         </p>
         <h1 className="mt-4 max-w-3xl text-role-page text-ink">How Klorn handles work data</h1>
         <p className="mt-5 max-w-2xl text-role-body leading-6 text-ink-mid">
-          Last updated: {updatedAt}. Klorn is currently a beta product. This policy explains what
-          data Klorn can access, why it needs that access, and how you can request deletion.
+          Last updated: {updatedAt}. This policy explains what data Klorn can access, why it needs
+          that access, and how you can request deletion.
         </p>
 
         <TableOfContents sections={SECTIONS} />
@@ -202,9 +202,7 @@ export default function PrivacyPage() {
                 notifications, the device platform (iOS or Android), and, if you subscribe in the
                 app, the store&apos;s record of that subscription.
               </li>
-              <li>
-                Usage, token, error, and delivery logs needed to operate and improve the beta.
-              </li>
+              <li>Usage, token, error, and delivery logs needed to operate and improve Klorn.</li>
               <li>
                 A request log on Klorn&apos;s API server: for each request, the time, the path
                 without its query, and the network address it came from. It is used to operate and
@@ -362,7 +360,7 @@ export default function PrivacyPage() {
               <li>Syncing Gmail and Calendar after you connect Google.</li>
               <li>Creating morning briefings and finding messages or meetings that need review.</li>
               <li>Preparing approval proposals, reminders, tasks, and notifications.</li>
-              <li>Measuring whether Klorn suggestions are useful during beta.</li>
+              <li>Measuring whether Klorn suggestions are useful.</li>
               <li>Debugging reliability issues, preventing abuse, and protecting the service.</li>
             </ul>
           </Section>
@@ -621,8 +619,8 @@ export default function PrivacyPage() {
               mobile app and receives only purchase records and your Klorn account id.
             </p>
             <p>
-              Because Klorn is a beta product, avoid connecting accounts that contain information
-              you are not comfortable using with a beta service.
+              Avoid connecting accounts that contain information you are not comfortable using with
+              an AI email service.
             </p>
           </Section>
 

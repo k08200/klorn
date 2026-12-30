@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The one connect form for app-password IMAP providers (Naver Mail, iCloud
-/// Mail and the fixed-host presets, all beta), opened in place in Settings ▸
+/// Mail and the fixed-host presets), opened in place in Settings ▸
 /// Accounts — the app presents no SwiftUI sheets (SelfCheckWindows). The app password lives only
 /// in this view's state and the single POST that verifies it; the fields are
 /// cleared on success and whenever the form closes.
@@ -40,12 +40,8 @@ struct ImapConnectForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.s3) {
-            HStack(spacing: Theme.s2) {
-                Text(provider.formTitle).font(Theme.Typo.head).foregroundStyle(Theme.text)
-                BetaChip()
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
+            Text(provider.formTitle).font(Theme.Typo.head).foregroundStyle(Theme.text)
+                .accessibilityAddTraits(.isHeader)
             if let bodyText = provider.bodyText {
                 caption(bodyText)
             }

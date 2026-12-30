@@ -616,7 +616,7 @@ async function seedDemoData() {
       {
         userId: uid,
         title: "Organize customer feedback",
-        description: "Clean up feedback from five beta testers in the spreadsheet.",
+        description: "Clean up feedback from five early users in the spreadsheet.",
         status: "DONE",
         priority: "MEDIUM",
       },

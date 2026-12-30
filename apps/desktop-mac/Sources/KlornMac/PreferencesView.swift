@@ -452,7 +452,6 @@ struct InboxAccountsSection: View {
                 accountRow(
                     email: inbox.email ?? L("inbox.unknownAddress"),
                     provider: providerLabel(inbox.provider),
-                    beta: MailSourceCatalog.isBeta(inbox.provider),
                     needsReconnect: inbox.needsReconnect,
                     detail: nil,
                     onDisconnect: nil)
@@ -462,7 +461,6 @@ struct InboxAccountsSection: View {
                     accountRow(
                         email: account.email,
                         provider: providerLabel(provider.rawValue),
-                        beta: MailSourceCatalog.isBeta(provider.rawValue),
                         // A paused provider is not polled: its flag is stale,
                         // and reconnecting is not offered (the notice says so).
                         needsReconnect: account.needsReconnect && !model.imapConnectClosed.contains(provider),
@@ -523,26 +521,20 @@ struct InboxAccountsSection: View {
     }
 
     private func connectButton(_ provider: ImapMailProvider, title: String) -> some View {
-        HStack(spacing: 6) {
-            Button(title) { connectingProvider = provider }
-                .buttonStyle(.bordered).controlSize(.small)
-            BetaChip()
-        }
+        Button(title) { connectingProvider = provider }
+            .buttonStyle(.bordered).controlSize(.small)
     }
 
     private func accountRow(
-        email: String, provider: String, beta: Bool, needsReconnect: Bool, detail: String?,
+        email: String, provider: String, needsReconnect: Bool, detail: String?,
         onDisconnect: (() -> Void)?
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(email).font(.body).foregroundStyle(Theme.text)
                     .lineLimit(1).truncationMode(.middle)
-                HStack(spacing: 6) {
-                    Text(detail.map { "\(provider) · \($0)" } ?? provider)
-                        .font(.caption).foregroundStyle(Theme.textDim)
-                    if beta { BetaChip() }
-                }
+                Text(detail.map { "\(provider) · \($0)" } ?? provider)
+                    .font(.caption).foregroundStyle(Theme.textDim)
             }
             Spacer()
             if needsReconnect {
