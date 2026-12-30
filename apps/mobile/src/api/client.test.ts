@@ -27,6 +27,16 @@ describe("api client", () => {
     expect(calls[0]?.init.body).toBe('{"a":1}');
   });
 
+  it("calls a request without a body JSON too, or Android calls it a form and the API refuses it", async () => {
+    const { calls, transport } = recording(() => new Response(null, { status: 204 }));
+    const api = createApiClient({ baseUrl: "https://api.test", getToken: () => "jwt", transport });
+    await api.del("/api/auth/account");
+    expect(calls[0]?.init.headers).toMatchObject({ "Content-Type": "application/json" });
+    expect(calls[0]?.init.body).toBeUndefined();
+    await api.get("/api/x");
+    expect(calls[1]?.init.headers).not.toHaveProperty("Content-Type");
+  });
+
   it("names the app to the API on every call, and to no other host", async () => {
     const { calls, transport } = recording(() => json(200, {}));
     const options = { baseUrl: "https://api.test", getToken: () => "jwt", transport };
