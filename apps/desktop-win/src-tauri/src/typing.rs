@@ -152,6 +152,8 @@ pub fn watch(live: impl Fn() -> bool + Send + 'static) {
                 0,
                 WINEVENT_OUTOFCONTEXT,
             );
+            // An app that came to the front before the hook stood sent it nothing.
+            note(foreground());
             let timer = SetTimer(None, 0, 1000, None);
             let mut msg = MSG::default();
             while timer != 0 && GetMessageW(&mut msg, None, 0, 0).0 > 0 {
