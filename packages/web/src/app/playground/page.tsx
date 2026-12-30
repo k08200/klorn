@@ -39,7 +39,7 @@ import { useClassify } from "./use-classify";
 import { useProviderKey } from "./use-provider-key";
 
 const CARD =
-  "min-w-0 rounded-[24px] bg-(--ph-paper) p-4 shadow-[0_16px_64px_rgb(3_12_50/0.38)] md:p-6";
+  "min-w-0 rounded-sheet bg-(--ph-paper) p-4 shadow-[0_16px_64px_rgb(3_12_50/0.38)] md:p-6";
 const PHONE_QUERY = "(max-width: 767px)";
 /** Static: the disclosure button's aria-controls has to name this panel. */
 const BYOK_PANEL_ID = "pg-byok";
