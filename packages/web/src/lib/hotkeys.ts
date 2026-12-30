@@ -567,8 +567,12 @@ export function hotkeyBlockReason(
   return null;
 }
 
-/** The longest a key press waits for the box it opened. */
-export const TEXT_WAIT_MS = 10_000;
+/**
+ * The longest a key press waits for the box it opened. Longer than a slow page
+ * load: when it ends first, the next letter typed changes a mail. The box, a
+ * mail that fails to load, a click and Escape all end it sooner.
+ */
+export const TEXT_WAIT_MS = 30_000;
 
 /**
  * Between R (or C) and the box it opens there can be a page load. Someone who

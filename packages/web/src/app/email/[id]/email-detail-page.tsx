@@ -27,6 +27,7 @@ import { useAskAbout } from "../../../lib/actions/use-ask-about";
 import { API_BASE, apiFetch, authHeaders } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { apiErrorField, isEntitlementRefusal } from "../../../lib/entitlement";
+import { textWait } from "../../../lib/hotkeys";
 import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
@@ -1097,8 +1098,11 @@ function EmailDetailView() {
   const focusReplyOnOpen = searchParams?.get("focus") === "reply";
   const emailLoaded = email !== null;
   useEffect(() => {
-    if (focusReplyOnOpen && emailLoaded) focusReplyEntry();
-  }, [focusReplyOnOpen, emailLoaded]);
+    if (!focusReplyOnOpen) return;
+    if (emailLoaded) focusReplyEntry();
+    // It did not load: there is no box to wait for.
+    else if (!loading) textWait.stop();
+  }, [focusReplyOnOpen, emailLoaded, loading]);
 
   const unsubscribeSheet = (
     <UnsubscribeSheet

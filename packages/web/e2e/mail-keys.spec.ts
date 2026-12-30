@@ -219,6 +219,38 @@ test("typing on right after R, before the box is there, changes no mail", async 
   await expect(heading(page, "Delivery date")).toBeVisible();
 });
 
+test("typing on after R is text however long the mail takes to open", async ({ page }) => {
+  test.slow();
+  const api = await openList(page);
+  await page.route(/focus=reply/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 11_000));
+    await route.continue();
+  });
+  await page.keyboard.press("j");
+  await page.keyboard.press("r");
+  await page.waitForURL(/\/email\/e-1/);
+  await page.keyboard.type("hello, euz 123");
+  await expect(replyText(page)).toBeFocused();
+  expect(changes(api)).toEqual([]);
+});
+
+test("after R, a mail that does not load gives the keys back", async ({ page, consoleGuard }) => {
+  consoleGuard.allow(/404/);
+  await openList(page, {
+    extra: (call) =>
+      call.path === "/api/email/e-1" && call.method === "GET"
+        ? { status: 404, body: { error: "Not found" } }
+        : undefined,
+  });
+  await page.keyboard.press("j");
+  await page.keyboard.press("r");
+  await page.waitForURL(/\/email\/e-1/);
+  await expect(async () => {
+    await page.keyboard.press("?");
+    await expect(page.getByRole("dialog")).toBeVisible({ timeout: 500 });
+  }).toPass({ timeout: 8_000 });
+});
+
 test("in the list, Z takes back Done, Delete and spam", async ({ page }) => {
   const api = await openList(page);
   for (const key of ["e", "#", "!"]) {
@@ -255,6 +287,8 @@ test("in the open mail, Z takes back Done and a lane move", async ({ page }) => 
   await expect.poll(() => changes(api).length).toBe(1);
   await page.keyboard.press("z");
   await expect.poll(() => changes(api).at(-1)?.path).toMatch(/undo/);
+  // While the undo runs, E is refused ("Still working on the last action").
+  await expect(page.getByText("Lane restored.").first()).toBeVisible();
   await page.keyboard.press("e");
   await expect(heading(page, "Delivery date")).toBeVisible();
   const before = changes(api).length;
