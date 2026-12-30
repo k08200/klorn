@@ -16,6 +16,7 @@ import { NotificationLanguageRow } from "./notification-language-row";
 import { PANEL, SECTION_TITLE } from "./shared";
 import { useAutomationConfig } from "./use-automation-config";
 import { usePush } from "./use-push";
+import { WindowFrameRow } from "./window-frame-row";
 
 /**
  * `launchAtLogin` false: SHELL_V3 moves "Start at sign-in" to Keyboard & app
@@ -229,6 +230,7 @@ export function NotificationsSection({ launchAtLogin = true }: { launchAtLogin?:
           )}
         </div>
         <LaunchAtLoginRow hidden={!launchAtLogin} />
+        <WindowFrameRow hidden={!launchAtLogin} />
 
         {/* Granular Notification Preferences */}
         <div className="p-5 space-y-3">
