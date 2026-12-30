@@ -295,6 +295,8 @@ test("in the open mail, Z takes back Done and a lane move", async ({ page }) => 
 });
 
 test("no key sends a reply that is written and ready", async ({ page, consoleGuard }) => {
+  // It opens the mail once for every key there is.
+  test.slow();
   // Some keys go to other pages, whose data is not mocked here.
   consoleGuard.allow(/TypeError/);
   const sends = /\/(send|compose|approve|forward)$/;
