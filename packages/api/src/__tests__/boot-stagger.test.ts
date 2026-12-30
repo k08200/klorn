@@ -35,7 +35,7 @@ describe("boot scheduler delay", () => {
     const start = HANDOVER.slice(HANDOVER.indexOf("if (startRole === null)"));
     const timer = start.indexOf("setTimeout(() => void startSchedulers({ brake }), bootDelayMs);");
     expect(timer).toBeGreaterThan(0);
-    // User-sent mail held at restart is not a background loop: it leaves at once.
+    // User-sent mail held at restart is not a background loop: its queue starts at once.
     expect(start.indexOf("startSendQueue();")).toBeGreaterThan(0);
     expect(start.indexOf("startSendQueue();")).toBeLessThan(timer);
     for (const name of ["background-agent", "reminder", "automation", "imap", "outlook"]) {

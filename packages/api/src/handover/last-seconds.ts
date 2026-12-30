@@ -6,7 +6,13 @@
  * wholly done (it came before the order) or not at all: never taken and then
  * cut off, and never carried out with the answer lost. That is also what the
  * front says about a write while the server is away, so the apps already keep
- * the text and let the user press again.
+ * the text and let the user press again. Only this refusal carries the code
+ * RESTARTING: a 502 from the front can also mean that the answer was lost.
+ *
+ * A read that writes (the return from a Google or Microsoft sign-in) is
+ * answered like any other. Cut off, its one-time code is spent and no session
+ * was handed out: the user signs in again, and nothing is left half done that
+ * the next sign-in does not write again.
  */
 
 import type { FastifyInstance } from "fastify";

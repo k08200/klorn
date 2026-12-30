@@ -39,9 +39,10 @@ export async function startBackgroundWork(options: {
   const { startRole, brake, app } = options;
   if (startRole === null) {
     // Undo send (MAIL_V3): user-initiated sends still held when the process
-    // stopped leave now (restart policy, mail/send-queue.ts), whatever the flag
-    // says today; then the sweep backs up the per-send timers. Not an agent
-    // loop: it only sends what a user already sent. Never rejects.
+    // stopped get their undo time again and leave then (restart policy,
+    // mail/send-queue.ts), whatever the flag says today; the sweep backs up the
+    // per-send timers. Not an agent loop: it only sends what a user already
+    // sent. Never rejects.
     startSendQueue();
     // Background schedulers start 30–45 s after listen, once the previous
     // instance of a deploy has stopped and released its pool (boot-stagger.ts).
@@ -85,7 +86,7 @@ export async function beforeExit(): Promise<void> {
  * The only process stops: it takes no new write (last-seconds.ts), starts
  * nothing more, and lets sends and sorting end. What is cut off after the limit is what a
  * crash cuts off, and is taken up in the same way: a mail without a lane is
- * sorted by the next sweep, a held mail not yet begun leaves at the next start,
+ * sorted by the next sweep, a held mail not yet begun leaves after the next start,
  * and one cut off in the middle is reported, never sent again by itself.
  */
 async function endWork(): Promise<void> {
