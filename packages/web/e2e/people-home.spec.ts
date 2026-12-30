@@ -351,6 +351,18 @@ for (const width of [1600, 1366, 1200, 1000, 700]) {
   });
 }
 
+test("a small window: the main button is above the tab bar", async ({ page }) => {
+  await page.setViewportSize({ width: 480, height: 520 });
+  await open(page);
+  const button = page.getByRole("button", { name: "Suggest answers" });
+  await expect(button).toBeVisible();
+  await shot(page, "people-home-480x520");
+  const box = await button.boundingBox();
+  const bar = await page.getByRole("navigation").last().boundingBox();
+  if (!box || !bar) throw new Error("not drawn");
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+});
+
 test("fits a phone without sideways scrolling, tab bar included", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await open(page);
