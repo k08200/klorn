@@ -9,16 +9,18 @@
  * invented price, a wrong reason) is left to the wording of the prompt.
  */
 
+import { stripQuotedReply } from "../judge/v3/due-refine.js";
+
 export function honestReplyDraftsEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.HONEST_REPLY_DRAFTS_ENABLED === "true";
 }
 
 /** The user has done, is doing or has not yet done something. */
 const DEEDS: readonly RegExp[] = [
-  /\b(?:i|we)(?:'m| am|'re| are|'ve been| have been)\s+(?:(?:now|currently|already|just|still|actively)\s+)?(?:review|check|look|go|read|verify|investigat|work|process|prepar|confirm|arrang|chas)\w*ing\b/i,
+  /\b(?:i|we)(?:'m| am|'re| are|'ve been| have been)\s+(?:(?:now|currently|already|just|still|actively)\s+)?(?:(?:review|check|read|verify|investigat|work|process|prepar|confirm|arrang|chas)\w*ing\b|looking\b(?!\s+forward)|going\s+(?:through|over)\b)/i,
   /\b(?:i|we)(?:'ve| have|'d| had)(?:n't| not)?\s+(?:(?:now|already|just|also|not|yet)\s+)?(?:review|check|look|read|sent|paid|sign|record|logg|noted|process|complet|finish|open|start|arrang|pass|forward|escalat|ask|contact|raised|been through|gone through|had a chance)\w*/i,
   /\b(?:i|we)\s+(?:(?:just|already)\s+)?(?:reviewed|checked|signed|paid|sent|read|looked)\b/i,
-  /(?:확인|검토|조사|처리|준비|파악|점검|진행|논의|살펴)(?:을|를)?\s?(?:하고 있|해 보고 있|보고 있|중(?:이|입|에)|했습|하였습|했으|했고|했는데|마쳤|완료)/,
+  /(?:확인|검토|조사|처리|준비|파악|점검|진행|논의|살펴)(?:을|를)?\s?(?:하고 있|해 보고 있|보고 있|중(?:이|입|에)|했습|하였습|했으(?!면)|했고|했는데|마쳤|완료)/,
   /(?:접수(?:했|하였|되었|됐)|보냈습|송금했|입금했|결제했|전달했|서명했)/,
   /(?:아직|미처)[^.!?\n]*(?:못했|못하였|않았)/,
   /正在(?:内部)?(?:向|与|和|为您)?[^,。,;;\n]{0,12}(?:核实|确认|核对|查|处理|审阅|跟进|安排|评估|了解|调查|准备)/,
@@ -35,6 +37,10 @@ const LATER = /\b(?:once|until|after|when|as soon as|before)\s+(?:i|we)(?:'ve| h
 /** Having the sender's own message, or what it says, is true: "I received your email". */
 const THE_MESSAGE =
   /(?:received|read)\s+(?:your|the)\s+(?:e-?mail|message|note|request|enquiry|inquiry)|(?:메일|문의|요청|연락|말씀|내용|점)[^.!?\n]{0,6}(?:받았|확인했|확인하였|접수)(?:습니다)?|收到(?:了)?(?:您|你)?的?(?:来信|邮件|消息|反馈|询问|咨询|留言|申请|请求)/gi;
+
+/** The user's own instruction says what they did: "tell them I paid yesterday", "어제 보냈다고 해 줘". */
+const USER_DID =
+  /\b(?:already|paid|sent|done|got|had|did|read|(?!needed\b|proceed\b|agreed\b)\w{3,}ed|(?:i'm|i am|we're|we are)\s+\w+ing)\b|[았었했렸됐냈갔왔췄]|(?:하고|보고|는)\s?(?:있|중)|了|已|过|正在/i;
 
 const PROMISES: readonly RegExp[] = [
   /\b(?:i|we)(?:'ll| will)\b/i,
@@ -87,12 +93,26 @@ const sentencesOf = (text: string) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
+/** As much of a mail as is scanned: the scan must not walk a million letters. */
+const OWN_TEXT_MAX = 20_000;
+/** "This email and any attachment is confidential": a footer, no file. */
+const FOOTER =
+  /confidential|privileged|intended (?:only|solely|recipient|for)|\bvirus|disclaimer|기밀|수신인|수신자|바이러스|保密|机密|病毒|收件人/i;
+
+/** The sender's own sentences: no quoted mail, no confidentiality footer. */
+function ownSentences(body: string | null): string[] {
+  const own = stripQuotedReply((body ?? "").slice(0, OWN_TEXT_MAX));
+  return sentencesOf(own).filter((sentence) => !FOOTER.test(sentence));
+}
+
 /** Sentences of `draft` that claim a deed, promise a time, or take a missing file as read. Pure. */
 export function findUnsupportedClaims(draft: string, known: KnownForReply): string[] {
   const fileHere = (known.attachments?.length ?? 0) > 0;
+  // Then a deed in the reply is what they asked to have said.
+  const userDid = USER_DID.test(known.intent ?? "");
   const found = sentencesOf(draft.replace(/[\u2018\u2019]/g, "'")).filter((sentence) => {
     const s = sentence.replace(LATER, "").replace(THE_MESSAGE, "");
-    if (DEEDS.some((p) => p.test(s)) || (!fileHere && RECEIPT.test(s))) return true;
+    if (!userDid && (DEEDS.some((p) => p.test(s)) || (!fileHere && RECEIPT.test(s)))) return true;
     return !known.intent && PROMISES.some((p) => p.test(s)) && WHEN.test(s) && !OPEN.test(s);
   });
   if (missingFile(known) && !FILE_NOT_SEEN.test(draft)) {
@@ -127,7 +147,7 @@ function missedLanguage(draft: string, known: KnownForReply): string | null {
       ? null
       : letters.filter((ch) => letter.test(ch)).length / letters.length;
   };
-  const mail = known.body ?? "";
+  const mail = ownSentences(known.body).join(" ");
   for (const [language, letter, not] of SCRIPTS) {
     if ((share(mail, letter) ?? 0) < MAIL_SHARE || not?.test(mail)) continue;
     const got = share(draft, letter);
@@ -162,10 +182,10 @@ export const SENDER_SIGNATURE_NOTE =
 export const MISSING_FILE_NOTE =
   "(the file the email speaks of is not on it, and the reply does not say so: say you cannot see it, do not thank them for it, and ask for it again)";
 
+/** The sender speaks of a file in their own words, not in a quote or a footer, and none is there. */
 export function missingFile(known: KnownForReply): boolean {
-  return (
-    known.attachments?.length === 0 && FILE_ANNOUNCED.test(`${known.subject}\n${known.body ?? ""}`)
-  );
+  if (known.attachments?.length !== 0) return false;
+  return [known.subject, ...ownSentences(known.body)].some((said) => FILE_ANNOUNCED.test(said));
 }
 
 export function rewriteRequest(
