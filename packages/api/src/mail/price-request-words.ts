@@ -8,7 +8,10 @@
  * 1. a sentence that asks the reader for a price (not one that names a price),
  * 2. a job or a thing a small business is asked to do, anywhere in the mail,
  * 3. nothing that shows another kind of mail: a seller's pitch, a price that
- *    was already given, an invoice, press, pay, tickets, talk among colleagues.
+ *    was already given, an invoice, press, pay, tickets, talk among colleagues,
+ *    money settled between people who know each other.
+ * The price must be the reader's own to name, for a job still to come: not a
+ * third party's, and not what something has cost.
  *
  * Listing a mail that asks for no price is the error to avoid, so a doubtful
  * mail is left to the model read (quote-request-model-read.ts).
@@ -39,12 +42,12 @@ const WORK = any([
   // repairs and trades
   "\\b(?:repair|fix(?:ed|ing)?|replac(?:e|ed|ing)|install(?:ed|ing|ation)?|remodel|renovat|refinish|repaint|paint(?:ed|ing)?|retil|tiling|plumb|drywall|gutters?|roof(?:ing)?|fenc(?:e|ing)|deck|faucet|tap|toilet|tiles?\\b|carpet|floor(?:ing|s)?\\b|boiler|water\\s+heater|furnace|radiator|brakes?|bumper|windshield|tyres?|tires?|transmission|alternator|oil\\s+change|weld|rewir|sockets?|outlets?|haul|junk\\s+removal|landscap|mow|trees?|hedges?|driveway|patio|kitchen|bathroom|basement)",
   // food, events, services
-  "\\b(?:cater(?:ing|ed)?|buffet|cakes?|cupcakes?|cookies?|pastr(?:y|ies)|pies|platters?|boxed\\s+lunch(?:es)?|sandwich(?:es)?|canap[eé]s|bouquets?|centerpieces?|flowers?|florist|dj|photographer|photograph(?:s|ed|y)|headshots?|photos\\b|photo\\s+(?:shoot|booth)|videograph|clean(?:ed|ing|ers?)?|tailor|hem(?:med|ming)?|upholster|translat|proofread|website|web\\s+design|mov(?:e|ing)\\s+(?:my|our|a|the)\\b)",
+  "\\b(?:cater(?:ing|ed)?|buffet|cakes?|cupcakes?|cookies?|pastr(?:y|ies)|pies|platters?|boxed\\s+lunch(?:es)?|sandwich(?:es)?|canap[eé]s|bouquets?|centerpieces?|flowers?|florist|dj|photographer|photograph(?:s|ed|y)|headshots?|photos\\b|photo\\s+(?:shoot|booth)|videograph|clean(?:ed|ing|ers?)?|tailor|hem(?:med|ming)?|upholster|translat|proofread|website|web\\s+design|bookkeep|\\d\\s+(?:pieces|pcs|units)\\b|\\bhire\\b|\\brental|\\blessons?\\b|\\btutor|mov(?:e|ing)\\s+(?:my|our|a|the)\\b)",
 ]);
 const WORK_KO =
-  /백월|사진판|[핀손]?버튼|배지|뱃지|천막|응모권|테이블보|판촉물|안내판|표지판|명패|인쇄|스티커|현수막|배너|간판|명함|전단|포스터|메뉴판|책자|브로[슈셔]|리플렛|팜플렛|초대장|엽서|봉투|라벨|명찰|상패|트로피|메달|시트지|랩핑|래핑|썬팅|선팅|티셔츠|단체티|반티|유니폼|후드|조끼|앞치마|모자|볼캡|자수|에코백|머그|텀블러|수건|타월|키링|굿즈|로고|디자인|홈페이지|수리|고치|고쳐|교체|교환|설치|시공|철거|도색|도배|장판|타일|방수|누수|배관|보일러|에어컨|변기|수전|싱크|욕실|인테리어|리모델링|전기\s*공사|청소|이사|용달|촬영|스냅|케이터링|출장\s*뷔페|뷔페|도시락|케이크|떡|다과|답례품|꽃다발|화환|화분|번역|제작|맞추|맞춤|주문\s*제작|수선|세탁|가공|용접|블라인드|커튼|방충망|유리|판금|타이어|브레이크|엔진오일/;
+  /백월|사진판|[핀손]?버튼|배지|뱃지|천막|응모권|테이블보|판촉물|안내판|표지판|명패|인쇄|스티커|현수막|배너|간판|명함|전단|포스터|메뉴판|책자|브로[슈셔]|리플렛|팜플렛|초대장|엽서|봉투|라벨|명찰|상패|트로피|메달|시트지|랩핑|래핑|썬팅|선팅|티셔츠|단체티|반티|유니폼|후드|조끼|앞치마|모자|볼캡|자수|에코백|머그|텀블러|수건|타월|키링|굿즈|로고|디자인|홈페이지|수리|고치|고쳐|교체|교환|설치|시공|철거|도색|도배|장판|타일|방수|누수|배관|보일러|에어컨|변기|수전|싱크|욕실|인테리어|리모델링|전기\s*공사|청소|이사|용달|촬영|스냅|케이터링|출장\s*뷔페|뷔페|도시락|케이크|떡|다과|답례품|꽃다발|화환|화분|번역|제작|맞추|맞춤|주문\s*제작|수선|세탁|가공|용접|블라인드|커튼|대관|대여|과외|레슨|부품|방충망|유리|판금|타이어|브레이크|엔진오일/;
 const WORK_ZH =
-  /印|貼紙|贴纸|不干胶|橫額|横幅|海[报報]|名片|[传傳][单單]|[画畫]册|菜[单單]|招牌|[灯燈]箱|易拉[宝架寶]|展架|背景板|T恤|t恤|班服|工[作]?服|[围圍]裙|帽|[刺绣繡]|[马馬]克杯|帆布袋|徽章|[奖獎][牌杯]|包[装裝]|彩盒|LOGO|logo|[设設][计計]|定做|定制|[订訂][做制製]|修|[换換]|安[装裝]|[装裝]修|[刷粉]漆|刷[墙牆]|防水|漏|空[调調]|水管|[马馬]桶|[门門][锁鎖窗]|保洁|清[洁潔]|打[扫掃]|搬|牌|刻|拍[摄攝照]|攝影|摄影|跟拍|到[会會]|茶歇|自助餐|外[卖賣]|盒[饭飯]|便當|蛋糕|甜品|花[束篮籃]|翻[译譯]|校[对對]|焊|加工|地坪|吊[顶頂]|窗[帘簾]|[沙]发|租/;
+  /印|貼紙|贴纸|不干胶|橫額|横幅|海[报報]|名片|[传傳][单單]|[画畫]册|菜[单單]|招牌|[灯燈]箱|易拉[宝架寶]|展架|背景板|T恤|t恤|班服|工[作]?服|[围圍]裙|帽|[刺绣繡]|[马馬]克杯|帆布袋|徽章|[奖獎][牌杯]|包[装裝]|彩盒|LOGO|logo|[设設][计計]|定做|定制|[订訂][做制製]|修|[换換]|安[装裝]|[装裝]修|[刷粉]漆|刷[墙牆]|防水|漏|空[调調]|水管|[马馬]桶|[门門][锁鎖窗]|保洁|清[洁潔]|打[扫掃]|搬|牌|刻|拍[摄攝照]|攝影|摄影|跟拍|到[会會]|茶歇|自助餐|外[卖賣]|盒[饭飯]|便當|蛋糕|甜品|花[束篮籃]|翻[译譯]|校[对對]|焊|加工|地坪|吊[顶頂]|窗[帘簾]|[沙]发|租|[网網]站/;
 
 // ---------------------------------------------------------------- the asking sentence
 
@@ -105,10 +108,10 @@ const HOW_MUCH_EN = [
   "\\bhow\\s*much\\s+(?:extra\\s+)?(?:for|to)\\s+\\S",
   "\\bhow\\s*much\\s*(?:[?]|$|(?:and|n|&)\\s+(?:how|when|do|can)\\b)",
   `\\bwhat\\s+(?:would|will|do|does|might)\\s+(?:${YOU}(?:\\s+(?:usually|normally|typically|guys))?\\s+(?:charge|want\\s+for|hit\\s+me)|(?:(?:it|that|this|those|these|something|one|an?|the)\\b|\\d)${words(12)}\\s+(?:cost|run|come\\s+to|set\\s+(?:me|us)\\s+back))\\b`,
-  `\\bwhat(?:['’]?s|\\s+is|\\s+are|\\s+would)\\s+(?:be\\s+)?(?:the|your|ur)${words(2)}\\s+(?:price|pricing|cost|rates?|fee|charge)\\b(?:\\s+be\\b)?(?=\\s*(?:$|,)|\\s+(?:for|on|to|per|be|if|and|with|of\\s+(?:a|an|\\d))\\b)`,
+  `\\bwhat(?:['’]?s|\\s+is|\\s+are|\\s+would)\\s+(?:be\\s+)?(?:the|your|ur)${words(2)}\\s+(?:prices?|pricing|costs?|rates?|fees?|charges?)\\b(?:\\s+be\\b)?(?=\\s*(?:$|,)|\\s+(?:for|on|to|per|be|if|and|with|of\\s+(?:a|an|\\d))\\b)`,
   "\\bwhat(?:['’]?s|\\s+is)\\s+(?:the\\s+damage\\b|(?:that|this|it)\\s+(?:gonna|going\\s+to)\\s+(?:cost|run|set)\\b)",
   "^(?:total\\s+)?(?:cost|price)$",
-  `\\b(?:wondering|curious|like\\s+to\\s+know|love\\s+to\\s+know|need\\s+to\\s+know|idea\\s+of|sense\\s+of)\\s+(?:how\\s+much|what)\\s+(?:${YOU}(?:\\s+would|['’]d)?\\s+charge|${words(12).slice(0, -6)}{1,12}(?:\\s+might|\\s+would)?\\s+(?:cost|run|be))\\b`,
+  `\\b(?:wondering|curious|like\\s+to\\s+know|love\\s+to\\s+know|need\\s+to\\s+know|idea\\s+of|sense\\s+of)\\s+(?:how\\s+much|what)(?:\\s+${YOU}(?:\\s+would|['’]d)?\\s+charge|${words(12).slice(0, -6)}{1,12}(?:\\s+might|\\s+would)?\\s+(?:cost|run|be))\\b`,
   "^(?:rough\\s+|ballpark\\s+)?(?:price|pricing|cost|quote|estimate)\\s+(?:for|on|to)\\s+(?!.*\\b(?:is|are|was|were|has|have|will|attached|below|approved|accepted|ready|sent|paid)\\b)\\S",
 ];
 const handOverEn = any(HAND_OVER_EN);
@@ -124,16 +127,22 @@ const NOT_ASKING_EN = any([
   "\\b(?:re-?send|send\\b.{0,30}\\bagain)\\b",
   "\\b(?:thanks?|thank\\s+you)\\s+(?:so\\s+much\\s+)?for\\s+(?:sending|the|your|getting)\\b",
   "\\b(?:to|for)\\s+(?:the|this|our|your|a)\\s+(?:client|customer)s?\\b|\\b(?:client|customer)\\s+(?:a|an|the)\\b",
+  // A price somebody else is to name
+  "\\b(?:quotes?|quotations?|estimates?|bids?|prices?|pricing)\\s+from\\s+(?:the|a|an|our|another|other|some|two|three|different)\\s+(?!.*\\bto\\s+(?:the|a|our|my)\\b)|\\b(?:ask|tell|call|email|contact|chase)\\s+(?:the|our|that|another)\\s+(?:\\S+\\s+){1,3}(?:to|for|and|what|how)\\b",
+  "\\b(?:how\\s*much|what)\\s+(?:do|does|did|will|would)\\s+(?!(?:you|u|ya|y['’]?all|your|it|this|that)\\b)(?:\\S+\\s+){1,5}(?:charge|charging|ask|asking|want)\\b",
+  "\\b(?:get|ask|find)\\s+(?:me\\s+|us\\s+)?(?:a|the|some)\\s+(?:\\S+\\s+)?(?:quote|quotation|estimate|bid|price|pricing)\\s+from\\s+(?!you)",
+  // What it has cost
+  "\\b(?:so\\s+far|to\\s+date)\\b|\\bwhat\\s+(?:did|was|were|had)\\b|\\b(?:ended\\s+up|used\\s+to)\\s+(?:cost|pay|charg)|\\bwant\\s+to\\s+(?:spend|put\\s+in)\\b",
   "\\b(?:would|do)\\s+you\\s+(?:like|want)\\s+(?:me|us|a|an|to)\\b|\\bif\\s+you(?:['’]d|\\s+would)?\\s+(?:like|want|need)\\s+(?:me|us|a|an|to)\\b",
 ]);
 const NOT_ASKING_KO =
-  /얼마(?:나)?\s*(?:걸리|오래|남|전|안\s|되지\s*않|든지|동안|있다|만에|였|했|받았|냈|줬|주고)|얼마\s*(?:전|안|후)|(?:손님|고객|분|아저씨|아주머니)(?:이|께서|들이)?\s[^.?!]{0,20}(?:물어|물으|문의하|여쭤보)|재발송|다시\s*(?:한\s*번\s*)?보내|주셔서|(?:보내|알려|말씀해|안내해|제시해)\s*주신|던가요|더라|(?:이|가|은|는)\s*승인|취소|필요\s*없|안\s*주셔도|부탁\s*드렸|드립니다만|드리겠습니다|드릴까요|드려요\s*$|보내\s*드(?:렸|립|려)|(?:주신|받은|보내신|드린|안내드린)\s*(?:견적|가격|금액|단가)/;
+  /(?:얼마|가격|비용)[^.?!]{0,10}\s아(?:세요|시나요)|얼마(?:나)?\s*(?:나왔|들었|하셨|주셨|내셨|썼)|(?:에|에서|한테|에게|에다|께)\s*(?:[가-힣]+\s+){0,2}(?:견적서?|단가|가격|비용)(?:을|를)?\s*(?:좀\s*)?(?:요청|의뢰|문의|확인)\s*(?:해서|한\s*(?:후|다음|뒤)|해\s*(?:주|줘|달))|(?:견적서?|단가|가격|비용)(?:을|를)?\s*(?:좀\s*)?(?:받아|물어|알아)(?:서|\s*봐|\s*보고)?\s*(?:주|줘|알려|공유|전달)|얼마(?:나)?\s*(?:걸리|오래|남|전|안\s|되지\s*않|든지|동안|있다|만에|였|했|받았|냈|줬|주고)|얼마\s*(?:전|안|후)|(?:손님|고객|분|아저씨|아주머니)(?:이|께서|들이)?\s[^.?!]{0,20}(?:물어|물으|문의하|여쭤보)|재발송|다시\s*(?:한\s*번\s*)?보내|주셔서|(?:보내|알려|말씀해|안내해|제시해)\s*주신|던가요|더라|(?:이|가|은|는)\s*승인|취소|필요\s*없|안\s*주셔도|부탁\s*드렸|드립니다만|드리겠습니다|드릴까요|드려요\s*$|보내\s*드(?:렸|립|려)|(?:주신|받은|보내신|드린|안내드린)\s*(?:견적|가격|금액|단가)/;
 const HAND_OVER_KO =
-  /견적(?:서)?(?:이랑|이라도|하고|과|도)?\s[^.?!]{0,16}(?:부탁|답장|회신)|견적\s*(?:나오나|가능|받아\s*볼)|(?:비용|금액)[^.?!]{0,16}말씀해\s*주|(?:견적서?|단가표?|금액|가격|비용|총액|예산)(?:을|를)?\s[^.?!]{0,16}(?:보내|알려|말씀해|정리해)\s*(?:보내\s*)?주|얼마\s*정도인지|(?:견적|견젹|단가|가격|비용|금액|요금|총액|수리비|시공비|제작비|작업비|촬영비|인쇄비)(?:서|표|대)?(?:을|를|이|가|은|는|도|만)?\s*(?:(?:좀|한번|한\s*번|대략|먼저|각각|혹시|바로|다시|같이|함께)\s*){0,2}\s*(?:부탁|요청\s*드|의뢰\s*드|알려|보내\s*주|주세요|주실|주시|내\s*주|뽑아|잡아\s*주|불러|받아\s*볼|받아\s*보|받고\s*싶|알고\s*싶|알\s*수|좀(?:요)?[~\s]*$|요[~\s]*$|송부|가늠|회신|산출해|문의\s*드|문의\s*합|문의\s*드려|여쭤|궁금|가능할까)|얼(?:만지|마(?:인지|나|쯤|정도|예요|일지|면)?)[^.?!]{0,16}(?:알려\s*주|말씀해\s*주|[답톡]\s*(?:주|부탁)|(?:문자|메일)\S*\s*(?:\S+\s+)?주|연락\s*(?:주|부탁)|회신|궁금|여쭤|알\s*수\s*있)/;
+  /견적(?:서)?(?:이랑|이라도|하고|과|도)?\s[^.?!]{0,16}(?:부탁|답장|회신)|견적\s*(?:나오나|가능|받아\s*볼)|(?:비용|금액)[^.?!]{0,16}말씀해\s*주|(?:견적서?|단가표?|금액|가격|비용|총액|예산)(?:을|를)?\s[^.?!]{0,16}(?:보내|알려|말씀해|정리해)\s*(?:보내\s*)?주|얼마\s*정도인지|(?:견적|견젹|단가|가격|비용|금액|요금|총액|수리비|시공비|제작비|작업비|촬영비|인쇄비)(?:서|표|대)?(?:을|를|이|가|은|는|도|만)?\s*(?:(?:좀|한번|한\s*번|대략|먼저|각각|혹시|바로|다시|같이|함께)\s*){0,2}\s*(?:부탁|요청\s*드|의뢰\s*드|알려|보내\s*주|주세요|주실|주시|내\s*주|뽑아|잡아\s*주|불러|받아\s*볼|받아\s*보|받고\s*싶|알고\s*싶|알\s*수|좀(?:요)?[~\s]*$|요[~\s]*$|송부|안내\s*부탁|가늠|회신|산출해|문의\s*드|문의\s*합|문의\s*드려|여쭤|궁금|가능할까)|얼(?:만지|마(?:인지|나|쯤|정도|예요|일지|면)?)[^.?!]{0,16}(?:알려\s*주|말씀해\s*주|[답톡]\s*(?:주|부탁)|(?:문자|메일)\S*\s*(?:\S+\s+)?주|연락\s*(?:주|부탁)|회신|궁금|여쭤|알\s*수\s*있)/;
 const HOW_MUCH_KO =
-  /얼마로\s*(?:해|계산)|얼마에\s*(?:해|가능)|(?:당|단위로)\s*(?:\S+으?로\s*)?받으시|어느\s*정도\s*예산|^(?=.*\d).*(?:견적|단가|가격|비용|금액)\s*$|총액은요|얼마(?:예요|에요|에여|인가요|일까요|죠|지요|입니까|인지요|나\s*(?:하|드|들|나오|될|되|받|예요)|면\s*(?:되|돼|될|가능|할)|\s*(?:정도|쯤)?\s*(?:해요|잡으면|생각하면|들고\s*가|하나|하는지|하나요|할까요|드나|들까|드는지|나오|될까|되나|돼요|받으|에\s*(?:가능|해|되)))|(?:견적|단가|가격|비용|금액|요금|가격대|수리비|시공비|제작비|예산)(?:이|가|은|는|을|를)?\s*(?:대략|보통|대충)?\s*(?:어떻게|어느\s*정도|얼마)/;
+  /얼마로\s*(?:해|계산)|얼마에\s*(?:해|가능)|(?:당|단위로)\s*(?:\S+으?로\s*)?받으시|어느\s*정도\s*예산|^(?=.*\d).*(?:견적|단가|가격|비용|금액)\s*$|총액은요|얼마(?:예요|에요|에여|인가요|일까요|죠|지요|입니까|인지요|나\s*(?:하|드|들|나오|나올|될|되|받|예요)|면\s*(?:되|돼|될|가능|할)|\s*(?:정도|쯤)?\s*(?:해요|잡으면|생각하면|들고\s*가|하나|하는지|하나요|할까요|드나|들까|드는지|나오|될까|되나|돼요|받으|에\s*(?:가능|해|되)))|(?:견적|단가|가격|비용|금액|요금|가격대|수리비|시공비|제작비|예산)(?:이|가|은|는|을|를)?\s*(?:대략|보통|대충)?\s*(?:어떻게|어느\s*정도|얼마)/;
 const NOT_ASKING_ZH =
-  /到[时時]候|推掉|^\d+[.、]|告[诉訴][他她]|[位个個人]\S{0,6}[问問]|[给給][您你][发發报報][过過了]|考[虑慮]得|[给給][您你][^，。]{0,4}[报報估]|收到了|可以接受|没问题|沒問題|就按|[搵找]我[哋们們]|之[后後]可能|到底|[发發]了[报報]|想多|[费費]用按|已[经經]?[报報]|多少(?:年|天|人|小时|時間|时间|次了|分)|不管多少|多少都|多少会|多少有|花了多少|[付给]了多少|[买買]的|[报報][价價](?:已|如下|[见見]|在附件|[单單]在)|(?:附上|附件是|[发發]给您|[发發]給您|奉上).{0,8}[报報][价價]|[给給]客[户戶].{0,6}[报報][价價]/;
+  /(?:[让讓叫向跟找]|[请請](?![问問])|(?<![请請想])[问問])[^，。？\n您你贵貴我]{1,8}(?:[厂廠店商]家?|公司|那[边邊]|[师師]傅)[^，。？\n]{0,4}(?:[报報估询詢要问問][个個一]?下?[价價])|^(?!.*(?:[这這]次|再|[现現]在))(?=.*(?:上[周次个個]|昨[天晚]|[当當][时時]|那天)).*多少|[卖賣]了多少|[隔旁]壁|[问問][^，。？\n您你]{0,3}(?:[厂廠店]家|供[应應]商)|知道[吗嗎]|知不知道|到[时時]候|推掉|^\d+[.、]|告[诉訴][他她]|[位个個人]\S{0,6}[问問]|[给給][您你][发發报報][过過了]|考[虑慮]得|[给給][您你][^，。]{0,4}[报報估]|收到了|可以接受|没问题|沒問題|就按|[搵找]我[哋们們]|之[后後]可能|到底|[发發]了[报報]|想多|[费費]用按|已[经經]?[报報]|多少(?:年|天|人|小时|時間|时间|次了|分)|不管多少|多少都|多少会|多少有|花了多少|[付给]了多少|[买買]的|[报報][价價](?:已|如下|[见見]|在附件|[单單]在)|(?:附上|附件是|[发發]给您|[发發]給您|奉上).{0,8}[报報][价價]|[给給]客[户戶].{0,6}[报報][价價]/;
 const PRICE_ZH =
   "(?:[报報估定][个個一]?[价價](?:[单單]|函|表)?|[价價](?:格|[钱錢]|位)|[费費]用|收[费費]|[单單][价價]|[总總][价價]|quotation|quote)";
 const HAND_OVER_ZH = new RegExp(
@@ -155,12 +164,21 @@ const OTHER_MAIL_EN = any([
   // words to be printed, not work to be priced
   "\\b(?:journalist|reporter|newspaper|magazine\\s+article|interview|press\\s+release|blog\\s+post|podcast|testimonial|the\\s+article|my\\s+article|the\\s+piece|dissertation|thesis)\\b",
   // colleagues
-  "\\b(?:hi|hey)\\s+team\\b.*\\b(?:our\\s+(?:client|customer)|budget\\s+meeting)|\\b(?:before|when)\\s+(?:i|we)\\s+(?:send|quote)\\s+(?:it\\s+)?(?:to\\s+)?(?:the|them)\\b|\\bthe\\s+(?:client|customer)\\s+(?:is|wants|asked|needs|called|wrote)\\b|\\bour\\s+supplier\\s+(?:sent|quoted|says)\\b|\\b(?:next|this)\\s+(?:year|quarter)['’]s\\s+budget\\b|\\bq[1-4]\\s+budget\\b",
+  "\\b(?:hi|hey)\\s+team\\b.*\\b(?:our\\s+(?:client|customer)|budget\\s+meeting)|\\b(?:before|when)\\s+(?:i|we)\\s+(?:send|quote)\\s+(?:it\\s+)?(?:to\\s+)?(?:the|them)\\b|\\bthe\\s+(?:client|customer)\\s+(?:is|wants|asked|needs|called|wrote)\\b|\\bour\\s+supplier\\s+(?:sent|quoted|says)\\b|\\b(?:next|this)\\s+(?:year|quarter)['’]s\\s+budget\\b|\\bq[1-4]\\s+budget\\b|\\bbudget\\s+(?:for\\s+(?:next|this)\\s+(?:year|quarter)|meeting|round|planning|sheet)\\b|\\bwhat(?:['’]s|\\s+is)\\s+your\\s+budget\\b|\\bexpense\\s+(?:report|claim|form|sheet)|\\btravel\\s+expenses?\\b|\\breimburs|\\b(?:claim|fil|submit|settl|do)(?:e|ing)?\\s+(?:(?:my|our|the|your)\\s+)?expenses\\b",
+  // people sharing a purchase
+  "\\bpay\\s+you\\s+back\\b|\\bmy\\s+(?:share|half|treat)\\b|\\bsplit\\s+(?:it|the\\s+(?:cost|bill))\\b|\\bchip(?:ping)?\\s+in\\b|\\bowe\\s+you\\b|\\bi(?:['’]ll|\\s+will)\\s+(?:pay|cover)(?:\\s+(?:for\\s+)?(?:it|that|this|half))?\\s*(?:$|[\\n.,!])",
+  // a newsletter that asks its reader a question
+  "\\b(?:read\\s+(?:more|our|the\\s+full)|learn\\s+more|click\\s+(?:here|below)|find\\s+out\\s+(?:more|in|today|now|here|how\\s+much\\s+you)|in\\s+(?:your\\s+)?browser|our\\s+(?:guide|blog|readers|experts)|this\\s+(?:week|month)['’]s\\s+(?:newsletter|issue)|you\\s+(?:could\\s+)?save)\\b",
+  // a supplier about its own quote
+  "\\b(?:on|about|with|regarding|receive|received|got|see|seen|saw|review|reviewed|consider|considered)\\s+(?:our|my)\\s+(?:\\S+\\s+)?(?:quote|quotation|estimate|proposal|offer|bid|prices?|pricing)\\b|\\b(?:we|i)(?:['’]ll|\\s+(?:can|could|will))\\s+(?:then\\s+)?(?:quote|price)\\b|\\bso\\s+(?:that\\s+)?(?:we|i)\\s+can\\s+(?:prepare|finish|finali[sz]e|update|send)\\s+(?:you\\s+)?(?:our|the|your|a)\\s+(?:\\S+\\s+)?(?:quote|quotation|estimate|proposal|offer)\\b",
 ]);
 const OTHER_MAIL_KO =
-  /\(광고\)|\[광고\]|수신\s*거부|무료\s*(?:견적|상담|체험)|(?:\d+%|특별|파격|오픈|시즌)\s*할인|할인\s*(?:이벤트|행사|쿠폰)|이벤트\s*(?:안내|중)|저희\s*(?:제품|서비스)를?\s*(?:소개|제안)|제안\s*드립니다|(?:견적서?|단가표?|가격표?)(?:를|을)?\s*(?:첨부|송부|보내|안내|전달)\s*(?:드립니다|드려요|드렸|합니다|해\s*드|드리오니)|요청하신\s*(?:견적|자료)|문의\s*(?:주셔서|해\s*주셔서|하신)|청구서|세금계산서|미납|연체|입금\s*(?:확인|부탁|바랍)|결제\s*(?:완료|금액|내역)|영수증|보험료|대출|관리비|월세|임대료|연봉|급여|시급|채용|이력서|지원\s*(?:합니다|드립니다)|설문|인터뷰|기사에|기자입니다|단가\s*(?:인상|조정|변경)|가격\s*(?:인상|조정|변경)|다른\s*(?:업체|곳|데)(?:와|로|랑|에서)\s*(?:진행|하기로|결정)|거래처에|고객(?:님|사)?(?:이|께서|한테|에게)\s|견적(?:대로|으로)\s*(?:진행|결정)|진행\s*(?:하겠습니다|할게요|부탁)|얼마\s*(?:주고|에\s*(?:샀|했))/;
+  /\(광고\)|\[광고\]|수신\s*거부|무료\s*(?:견적|상담|체험)|(?:\d+%|특별|파격|오픈|시즌)\s*할인|할인\s*(?:이벤트|행사|쿠폰)|이벤트\s*(?:안내|중)|저희\s*(?:제품|서비스)를?\s*(?:소개|제안)|제안\s*드립니다|(?:견적서?|단가표?|가격표?)(?:를|을)?\s*(?:첨부|송부|보내|안내|전달)\s*(?:드립니다|드려요|드렸|합니다|해\s*드|드리오니)|요청하신\s*(?:견적|자료)|문의\s*(?:주셔서|해\s*주셔서|하신)|청구서|세금계산서|미납|연체|입금\s*(?:확인|부탁|바랍)|결제\s*(?:완료|금액|내역)|영수증|보험료|대출|관리비|월세|임대료|연봉|급여|시급|채용|이력서|지원\s*(?:합니다|드립니다)|설문|인터뷰|기사에|기자입니다|단가\s*(?:인상|조정|변경)|가격\s*(?:인상|조정|변경)|다른\s*(?:업체|곳|데)(?:와|로|랑|에서)\s*(?:진행|하기로|결정)|거래처에|고객(?:님|사)?(?:이|께서|한테|에게)\s|견적(?:대로|으로)\s*(?:진행|결정)|진행\s*(?:하겠습니다|할게요|부탁)|얼마\s*(?:주고|에\s*(?:샀|했))|(?:내|제)가\s*(?:살|낼|쏠|보낼|드릴)게|내\s*몫|반\s*(?:씩|낼|내)|씩\s*(?:걷|모으|낼)|부서별|결산|전문가가|반반|더치\s*페이|경비\s*(?:정산|처리|청구)|정산\s*(?:중|해야|하려|때문|용)|출장\s*(?:때|갔|다녀)|(?:내년|올해|부서|팀)(?:도)?\s[^.?!\n]{0,12}예산|예산\s*(?:안|마감|편성|회의)|지금\s*바로|클릭|구독|자세히\s*보기|알아보세요|만나보세요|(?:매장|홈페이지|앱|아래)에서\s*(?:바로\s*)?확인|얼마나\s*(?:아낄|절약)|(?:견적서?|단가표?|제안서)[^.?!\n]{0,8}(?:검토|확인)\s*(?:해\s*)?(?:보셨|하셨|되셨)|보내\s*드린[^.?!\n]{0,10}(?:견적|단가|제안|금액)|(?:견적서?|단가)(?:을|를)?\s*드리(?:려면|기)|산출해\s*드|견적에\s*(?:들어|포함|반영)|(?:견적서?|단가|가격)[^.?!\n]{0,12}드리겠습니다/;
+/** Plain speech between friends and family; nobody writes to a business so. */
+const CASUAL_KO =
+  /(?:(?:살|낼|줄|할|갈|볼|쏠|보낼)게|얼마(?:야|니|냐)|(?:했|었|았|였|샀|갔|왔|됐|있|없|같|줬|냈|봤)(?:어|아|니|냐)|사다\s*줘|[거이]야|하니)[\s?!~.,…ㅋㅎㅠ^]*$/m;
 const OTHER_MAIL_ZH =
-  /退[订訂]|[优優]惠|促[销銷]|限[时時]|特[价價]|折起|新品|[诚誠]邀|免[费費][报報估][价價]|我(?:司|[们們])(?:是|[专專][业業]|提供|主[营營])|(?:附上|附件[为為是]|[请請]查收|奉上|如下).{0,12}[报報][价價]|[报報][价價][^。]{0,8}(?:如下|[请請]查收|附件|有效)|按[您你]的要求|需要的[话話]我|[给給][您你][做出][^，。]{0,3}[报報][价價]|[价價][^，。]{0,3}(?:可以接受|能接受|没问题)|感[谢謝](?:[您你]的)?(?:[询詢]|[来來]|咨|惠)|[发發]票(?!吗|嗎|么)|[账賬帳][单單]|欠款|逾期|付款|已[付支]|收据|保[险險][费費]|[贷貸]款|房租|物[业業][费費]|工[资資]|薪|[应應]聘|[简簡][历歷]|面[试試]|[问問]卷|采[访訪]|[记記]者|[调調][价價]|[涨漲][价價]通知|客[户戶](?:那[边邊])?[问問想要催]|[内內]部|[预預]算表|股[价價票]/;
+  /退[订訂]|[优優]惠|促[销銷]|限[时時]|特[价價]|折起|新品|[诚誠]邀|免[费費][报報估][价價]|我(?:司|[们們])(?:是|[专專][业業]|提供|主[营營])|(?:附上|附件[为為是]|[请請]查收|奉上|如下).{0,12}[报報][价價]|[报報][价價][^。]{0,8}(?:如下|[请請]查收|附件|有效)|按[您你]的要求|需要的[话話]我|[给給][您你][做出][^，。]{0,3}[报報][价價]|[价價][^，。]{0,3}(?:可以接受|能接受|没问题)|感[谢謝](?:[您你]的)?(?:[询詢]|[来來]|咨|惠)|[发發]票(?!吗|嗎|么)|[账賬帳][单單]|欠款|逾期|付款|已[付支]|收据|保[险險][费費]|[贷貸]款|房租|物[业業][费費]|工[资資]|薪|[应應]聘|[简簡][历歷]|面[试試]|[问問]卷|采[访訪]|[记記]者|[调調][价價]|[涨漲][价價]通知|客[户戶](?:那[边邊])?[问問想要催]|[内內]部|[预預]算表|股[价價票]|我[来來][付出]|我(?:[请請]客|[出付][钱錢])|[转轉][给給]?你|[还還][给給]?你|AA制?|[平分][摊攤]|我那份|一人一半|每人出|[凑湊][钱錢]|各[个個]?部[门門]|[专專]家|[价價]格?(?:合适|合適|可以|行)[吗嗎]|[报報][价價][^，。\n]{0,4}[觉覺]得|在?做[报報][销銷]|[报報][销銷](?:[单單表用]|有)|差旅|明年[^。\n]{0,8}[预預]算|(?:整理|[编編]制|部[门門])[^。\n]{0,6}[预預]算|[点點][击擊]|[扫掃][码碼]|了解更多|查看[详詳]|立即(?:[购購]|下[单單]|[预預][约約]|[领領])|[关關]注我|[订訂][阅閱]|全[场場]|省(?:下)?多少|[发發][给給][您你]的[报報估]|上[周次][^。\n]{0,4}[报報][价價][^。\n]{0,4}(?:看|收到|考)|以便[^。\n]{0,8}[报報][价價]/;
 
 /** Asks for a quote by name and by a time, so the mail need not name the work. */
 const QUOTE_BY_NAME_KO =
@@ -206,7 +224,7 @@ export function readPriceRequest(all: readonly string[], subject: string): Price
   const text = [subject, ...sentences].join("\n");
   const [work, other, notAsking, handOver, howMuch] = rulesFor(text);
   if (text.length > MAX_OWN_CHARS || SUM_OF_MONEY.test(text)) return null;
-  if (other.test(text)) return null;
+  if (other.test(text) || CASUAL_KO.test(text)) return null;
   if (!work.test(text) && !sentences.some((line) => QUOTE_BY_NAME_KO.test(line))) return null;
   for (const sentence of sentences) {
     if (notAsking.test(sentence)) continue;

@@ -30,6 +30,7 @@ import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
 import { quoteDeliveredBy, readQuoteMessage } from "./gmail-quote-delivery.js";
 import { LastChecks } from "./last-check.js";
+import { priceRequestsRefused } from "./price-request-refused.js";
 import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
 import {
@@ -430,6 +431,7 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
     const maybe = new Set(
       rows.filter((row) => formsOpen && mayBeForm(row, mine)).map(({ id }) => id),
     );
+    const refused = await priceRequestsRefused(userId, rows);
     const asked = rows.filter((row) => {
       if (maybe.has(row.id)) {
         // A copy of what the user typed into another company's form asks nothing of them.
@@ -437,6 +439,8 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
       }
       if (!requestSender(row, byLabel)) return false;
       if (!readRequest(row, byLabel, timeZone, reader)) return true;
+      // Only its words ask for a price and a stored answer says no: neither listed nor asked about.
+      if (!readRequest(row, byLabel, timeZone, { ...reader, refused })) return false;
       // classifyCustomerRequest reads it, but the page query does not name it: no
       // model needed, only remembering that it is one.
       if (!onPageShortlist(row)) rememberRequest(userId, row.id);
@@ -485,11 +489,14 @@ interface Reader {
   modelUser: string | undefined;
   /** Chinese deadlines are read (CUSTOMER_REPLY_CHINESE_ENABLED). */
   chinese: boolean;
+  /** Mails whose words are not believed (price-request-refused.ts). */
+  refused?: ReadonlySet<string>;
 }
 
-const readerFor = (userId: string, withModel = true): Reader => ({
+const readerFor = (userId: string, refused: ReadonlySet<string>, withModel = true): Reader => ({
   modelUser: withModel ? userId : undefined,
   chinese: customerReplyChineseOpenTo(userId),
+  refused,
 });
 
 interface RequestRow {
@@ -543,7 +550,7 @@ function readRequest(
   if (forms?.mine && isOwnEnquirySentBack(row, forms.mine)) return null;
   const identity = requestSender(row, byLabel, isForm);
   if (!identity) return null;
-  const { modelUser, chinese } = reader;
+  const { modelUser, chinese, refused } = reader;
   const request =
     isForm && isAutomatedSender(row.from)
       ? modelReadRequest(row, modelUser)
@@ -554,6 +561,7 @@ function readRequest(
           identity.quoteOnly,
           modelUser,
           chinese,
+          refused?.has(row.id),
         );
   if (!request) return null;
   // A site's or a form tool's own summary ("Quote requests: 14") reads as a
@@ -601,7 +609,7 @@ export async function looksLikeCustomer(
     }),
   ]);
   const byLabel = labelIndex(labels);
-  const reader = readerFor(userId, false);
+  const reader = readerFor(userId, await priceRequestsRefused(userId, rows), false);
   return rows.some((row) => {
     const sender = address(row.from);
     const label =
@@ -758,7 +766,6 @@ async function findThreads(
   const { rows, byLabel, outlook } = page;
   // The model's finds come with the first page only, all of them.
   const modelUser = cursor ? undefined : userId;
-  const reader = readerFor(userId, !cursor);
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
   const add = (row: CandidateRow) => {
@@ -776,11 +783,13 @@ async function findThreads(
   const onPage = new Set(pageRows.map(({ id }) => id));
   pageRows.push(...page.modelFinds.filter(({ id }) => !onPage.has(id)).slice(0, MAX_MODEL_FINDS));
   options.onPage?.(pageRows.map(({ id }) => id));
-  const [forms, outside, sentAt] = await Promise.all([
+  const [forms, outside, sentAt, refused] = await Promise.all([
     websiteForms(userId, pageRows, ownAddresses),
     deferredOutsidePage(userId, pageRows, end),
     lastSentAt(userId, pageRows),
+    priceRequestsRefused(userId, pageRows),
   ]);
+  const reader = readerFor(userId, refused, !cursor);
   for (const row of pageRows) add(row);
   const undated = new Set(
     [...threads].flatMap(([key, { candidates }]) =>
@@ -1371,7 +1380,8 @@ export async function setQuoteManualDeadline(
   if (!imap && !gmail) return false;
   await loadModelReads(userId);
   const forms = await websiteForms(userId, [row]);
-  const read = readRequest(row, labelIndex(labels), timeZone, readerFor(userId), forms);
+  const reader = readerFor(userId, await priceRequestsRefused(userId, [row]));
+  const read = readRequest(row, labelIndex(labels), timeZone, reader, forms);
   if (!read?.quote) return false;
   // Recheck ownership, mailbox and open state on the very row just read, and,
   // in the same statement, that the row's mailbox is still connected (the
@@ -1460,7 +1470,7 @@ export async function setCustomerReplyDone(
           timeZone,
           now,
           end,
-          readerFor(userId),
+          readerFor(userId, await priceRequestsRefused(userId, [mail])),
           forms,
         );
         if (candidate === null || candidate.deferred) return false;
@@ -1533,7 +1543,7 @@ export async function setCustomerReplyDone(
   const now = new Date();
   const { lt: end } = localDayUtcRange(now, timeZone);
   const byLabel = labelIndex(labels);
-  const reader = readerFor(userId);
+  const reader = readerFor(userId, await priceRequestsRefused(userId, mails));
   const forms = await websiteForms(userId, mails);
   const open = mails
     .filter((mail) => {
