@@ -1,7 +1,8 @@
 /**
  * A script or style of Klorn that cannot be loaded, as in the first seconds of
- * a release: the window loads itself again once, never while that would lose
- * something, and otherwise a line offers it (src/lib/missing-files.ts). The
+ * a release: once the file is there the window loads itself again, once, never
+ * while that would lose something, and otherwise a line offers it
+ * (src/lib/missing-files.ts; a 404 the browser keeps: missing-file-kept.spec.ts). The
  * answers 404 are made up; the page is the build under test.
  */
 import { expect, type Page, type Route, test } from "@playwright/test";
@@ -32,6 +33,8 @@ async function lose(page: Page, files: RegExp, always: boolean) {
     return none(route);
   });
 }
+/** Two looks for the file, three seconds apart, before the line comes. */
+const LOOKED_MS = 15_000;
 /** A file asked for after the page is up, as a move to another page does. */
 const askFor = (page: Page, src: string) =>
   page.evaluate((address) => {
@@ -82,14 +85,14 @@ for (const [language, words, reload] of [
   ["en", "Part of this page did not load.", "Reload"],
   ["zh", "页面有一部分未能加载。", "重新加载"],
 ] as const) {
-  test(`always missing: exactly one reload, then the line (${language})`, async ({ page }) => {
+  test(`still missing: no reload, only the line (${language})`, async ({ page }) => {
     await countLoads(page, language);
     await lose(page, /\/_next\/static\/chunks\/main-app-[^/]+\.js$/, true);
     await page.goto("/login");
-    await expect(line(page)).toBeVisible({ timeout: 15_000 });
+    await expect(line(page)).toBeVisible({ timeout: LOOKED_MS });
     await expect(line(page).getByRole("status")).toHaveText(words);
     await page.waitForTimeout(2 * WAIT_MS);
-    expect(await loads(page)).toBe(2);
+    expect(await loads(page)).toBe(1);
     await expect(line(page)).toHaveCount(1);
     const button = line(page).getByRole("button", { name: reload });
     expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
@@ -97,10 +100,10 @@ for (const [language, words, reload] of [
     // By keyboard, and only when asked.
     await button.focus();
     await page.keyboard.press("Enter");
-    await expect.poll(() => loads(page).catch(() => 0)).toBe(3);
-    await expect(line(page)).toBeVisible();
+    await expect.poll(() => loads(page).catch(() => 0)).toBe(2);
+    await expect(line(page)).toBeVisible({ timeout: LOOKED_MS });
     await page.waitForTimeout(WAIT_MS + 1_000);
-    expect(await loads(page)).toBe(3);
+    expect(await loads(page)).toBe(2);
   });
 }
 
@@ -109,7 +112,7 @@ test("the line can be reached with Tab and fits a phone", async ({ page }) => {
   await countLoads(page);
   await lose(page, /\/_next\/static\/chunks\/main-app-[^/]+\.js$/, true);
   await page.goto("/login");
-  await expect(line(page)).toBeVisible({ timeout: 15_000 });
+  await expect(line(page)).toBeVisible({ timeout: LOOKED_MS });
   await expect(line(page)).toBeInViewport({ ratio: 1 });
   const button = line(page).getByRole("button");
   for (let i = 0; i < 40; i += 1) {
@@ -118,6 +121,16 @@ test("the line can be reached with Tab and fits a phone", async ({ page }) => {
   }
   await expect(button).toBeFocused();
   await shot(page, "missing-files-ko-390");
+});
+
+test("the line in the dark theme", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("klorn-theme", "dark"));
+  await countLoads(page);
+  await lose(page, /\/_next\/static\/chunks\/main-app-[^/]+\.js$/, true);
+  await page.goto("/login");
+  await expect(line(page)).toBeVisible({ timeout: LOOKED_MS });
+  await expect(line(page)).toHaveCSS("background-color", "rgb(28, 28, 31)");
+  await shot(page, "missing-files-dark-1280");
 });
 
 test("another site's script never reloads the page, nor does a picture of ours", async ({
@@ -143,11 +156,19 @@ test("a second missing file on the same build shows the line, no second reload",
   page,
 }) => {
   await countLoads(page);
+  let missing = true;
+  await page.route(`**${GONE}`, (route) => {
+    if (missing) return none(route);
+    return route.fulfill({ contentType: "text/javascript", body: "" });
+  });
   await page.goto("/login");
   await page.waitForLoadState("load");
   await askFor(page, GONE);
+  await page.waitForTimeout(500);
+  missing = false;
   await expect.poll(() => loads(page).catch(() => 0), { timeout: 10_000 }).toBe(2);
   await page.waitForLoadState("load");
+  missing = true;
   await askFor(page, GONE);
   await expect(line(page)).toBeVisible();
   await page.waitForTimeout(WAIT_MS + 1_000);

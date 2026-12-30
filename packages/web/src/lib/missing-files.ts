@@ -8,9 +8,13 @@ import type { UiLocale } from "./ui-locale";
  *
  * For some seconds of a release the page is already the new one while one of
  * its files still answers 404, and what needs that file stays empty. So the
- * window waits a moment and loads itself again: once for each build and tab,
- * and never while that would lose or interrupt something. Otherwise a quiet
- * line offers the reload.
+ * window waits a moment, asks for the file again and, once it is there, loads
+ * itself: once for each build and tab, and never while that would lose or
+ * interrupt something. Otherwise a quiet line offers the reload.
+ *
+ * The file is asked for past the browser's own cache, and the answer replaces
+ * what is kept there. Files under /_next/static/ are served as immutable: were
+ * a 404 ever kept that way, a reload alone would only bring it back.
  *
  * It is plain inline code in the root layout and needs neither React nor the
  * stylesheets: the missing file may be one of theirs. The running app says
@@ -32,6 +36,10 @@ declare global {
 }
 
 const WAIT_MS = 3_000;
+/** How long one look for the lost files may take. */
+const LOOK_MS = 10_000;
+/** The same after a press on the button: somebody is waiting. */
+const PRESS_MS = 3_000;
 /** Until when a page whose failed files cannot be told must have started. */
 const START_MS = 10_000;
 /** One entry for each build: two builds served in turn cannot make a loop. */
@@ -44,7 +52,7 @@ const WORDS: Record<UiLocale, [missing: string, unsent: string, reload: string]>
 };
 
 const SCRIPT = `(function () {
-  var words = __WORDS__, key = __KEY__, timer = 0, line = null;
+  var words = __WORDS__, key = __KEY__, busy = false, line = null, lost = {};
   function ours(address) {
     try {
       var url = new URL(address, location.href);
@@ -69,19 +77,41 @@ const SCRIPT = `(function () {
     try { sessionStorage.setItem(key, "1"); } catch (e) {}
     try { return sessionStorage.getItem(key) === "1"; } catch (e) { return false; }
   }
-  function missing() {
-    if (timer || line) return;
-    if (reloadedBefore()) return show();
-    timer = setTimeout(function () {
-      timer = 0;
-      if (navigator.onLine === false || ask("keep") || !remember()) show();
-      else location.reload();
+  // Asks for every lost file again; true once all of them are there.
+  function look(limit) {
+    var stop = new AbortController(), end = setTimeout(function () { stop.abort(); }, limit);
+    return Promise.all(Object.keys(lost).map(function (address) {
+      return fetch(address, { cache: "reload", signal: stop.signal })
+        // To its end: only a whole answer replaces the kept one.
+        .then(function (answer) { return answer.blob().then(function () { return answer.ok; }); })
+        .catch(function () { return false; });
+    })).then(function (there) {
+      clearTimeout(end);
+      return there.every(Boolean);
+    });
+  }
+  function later(looks) {
+    setTimeout(function () {
+      if (navigator.onLine === false || ask("keep")) return show();
+      look(__LOOK__).then(function (there) {
+        if (!there && looks > 1) return later(looks - 1);
+        // Asked again: somebody may have begun to write meanwhile.
+        if (there && !ask("keep") && remember()) location.reload();
+        else show();
+      });
     }, __WAIT__);
+  }
+  function missing(addresses) {
+    addresses.forEach(function (address) { lost[address] = true; });
+    if (busy) return;
+    busy = true;
+    if (reloadedBefore()) show();
+    else later(2);
   }
   function show() {
     if (!document.body) return document.addEventListener("DOMContentLoaded", show, { once: true });
     if (line) return;
-    var text = words.en, warned = false;
+    var text = words.en, warned = false, pressed = false;
     try { text = words[JSON.parse(localStorage.getItem("klorn-profile")).language] || text; } catch (e) {}
     var dark = document.documentElement.classList.contains("dark");
     var phone = matchMedia("(max-width: 599px)").matches;
@@ -119,7 +149,11 @@ const SCRIPT = `(function () {
       if (!warned && ask("unsent")) {
         warned = true;
         says.textContent = text[1];
-      } else location.reload();
+      } else if (!pressed) {
+        pressed = true;
+        button.setAttribute("aria-busy", "true");
+        look(__PRESS__).then(function () { location.reload(); });
+      }
     };
     line.append(says, button);
     document.body.append(line);
@@ -131,17 +165,23 @@ const SCRIPT = `(function () {
   // A file's own error does not bubble: it is only seen on its way down.
   addEventListener("error", function (event) {
     var file = event.target;
-    if (file instanceof HTMLScriptElement ? ours(file.src)
-      : file instanceof HTMLLinkElement && file.relList.contains("stylesheet") && ours(file.href)) missing();
+    var address = file instanceof HTMLScriptElement ? file.src
+      : file instanceof HTMLLinkElement && file.relList.contains("stylesheet") ? file.href : "";
+    if (address && ours(address)) missing([address]);
   }, true);
   // The page's first files are asked for before this runs: some may have failed by now.
   var tells = window.PerformanceResourceTiming && "responseStatus" in PerformanceResourceTiming.prototype;
   if (tells) {
-    if (performance.getEntriesByType("resource").some(function (entry) {
+    var failed = performance.getEntriesByType("resource").filter(function (entry) {
       return entry.responseStatus >= 400 && ours(entry.name);
-    })) missing();
+    });
+    if (failed.length) missing(failed.map(function (entry) { return entry.name; }));
   } else addEventListener("load", function () {
-    setTimeout(function () { if (!window.klornPageGuard) missing(); }, __START__);
+    setTimeout(function () {
+      if (window.klornPageGuard) return;
+      // Which one failed is not told: all the page asked for.
+      missing([].map.call(document.scripts, function (file) { return file.src; }).filter(ours));
+    }, __START__);
   });
 })()`;
 
@@ -153,5 +193,7 @@ export function missingFilesScript(
   return SCRIPT.replace("__WORDS__", () => literal(WORDS))
     .replace("__KEY__", () => literal(RELOADED_KEY + build))
     .replace("__WAIT__", String(WAIT_MS))
+    .replace("__LOOK__", String(LOOK_MS))
+    .replace("__PRESS__", String(PRESS_MS))
     .replace("__START__", String(START_MS));
 }
