@@ -28,6 +28,7 @@ export type * from "./email.js";
 export type * from "./email-rules.js";
 export type * from "./firewall.js";
 export type * from "./inbox-summary.js";
+export type * from "./kept-bills.js";
 export type * from "./lane-beside.js";
 export type * from "./mail-notes.js";
 export type * from "./meeting-prep.js";

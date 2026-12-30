@@ -41,7 +41,7 @@ export interface BillMail {
 }
 
 /** Characters of a body that are read, here and by the query that fetches earlier bills. */
-export const BILL_BODY_CHARS = 16_000;
+export const BILL_BODY_CHARS = 10_000;
 
 const BILL_SUBJECT =
   /\b(?:e-?)?(?:bills?|invoices?|statements?)\b|\b(?:amount|payment)\s+due\b|청구|명세서|고지서|요금|관리비|보험료|결제\s?예정|이용료|구독료|账单|帐单|缴费|电费|水费|燃气费|话费|物业费|应缴/iu;
@@ -123,10 +123,16 @@ function accountIn(text: string): string | null | undefined {
   return [...found][0] ?? null;
 }
 
+const MAX_LABELS = 60;
+
 function totalIn(text: string): Money | null {
   for (const label of TOTAL_LABELS) {
     const amounts = new Map<string, Money>();
+    let seen = 0;
     for (const match of text.matchAll(new RegExp(label.source, "giu"))) {
+      // A bill names its total a few times; more is no bill, and costs.
+      seen += 1;
+      if (seen > MAX_LABELS) return null;
       if (OTHER_AMOUNT.test(text.slice(Math.max(0, match.index - 24), match.index))) continue;
       const value = AFTER_LABEL.exec(text.slice(match.index + match[0].length).slice(0, 80));
       if (!value) continue;

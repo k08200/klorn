@@ -8,6 +8,7 @@ import type { MailNotesResponse } from "@klorn/contract";
 import { billCompareOpenTo, codeTidyOfferOpenTo } from "../config.js";
 import { codeTidyUntried } from "./auto-tidy-settings.js";
 import { higherBill, type OpenBill } from "./bill-note.js";
+import { shopCoupon } from "./kept-coupons.js";
 import { parseVerificationCode } from "./verification-code.js";
 
 /** The mail auto-tidy would take: the same matcher reads its code. */
@@ -22,5 +23,6 @@ export async function mailNotesFor(userId: string, mail: OpenBill): Promise<Mail
     emailId: mail.id,
     offerCodeTidy: await offerCodeTidy(userId, mail),
     bill: billCompareOpenTo(userId) ? await higherBill(userId, mail) : null,
+    coupon: await shopCoupon(userId, mail),
   };
 }

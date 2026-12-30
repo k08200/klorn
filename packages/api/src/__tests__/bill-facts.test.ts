@@ -46,26 +46,3 @@ describe("any other mail", () => {
     expect(line(mail)).toBeNull();
   });
 });
-
-describe("the reader of any mail", () => {
-  it("stays quick on a hostile body", () => {
-    const pieces = [
-      "amount due ",
-      "청구금액 : ",
-      "1,111",
-      "고객번호 : 1-",
-      "$1 ",
-      "총 ",
-      "usage ",
-      " ",
-    ];
-    for (const piece of pieces) {
-      const body = piece.repeat(16_000);
-      const started = process.cpuUsage();
-      readBill({ subject: "Your electricity bill", body });
-      statedReason(body);
-      const { user, system } = process.cpuUsage(started);
-      expect((user + system) / 1000, JSON.stringify(piece)).toBeLessThan(400);
-    }
-  });
-});

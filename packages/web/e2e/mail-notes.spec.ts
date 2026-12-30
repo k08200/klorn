@@ -41,6 +41,7 @@ const BILL = {
 
 interface Server {
   bill?: unknown;
+  coupon?: unknown;
   /** The people-first Home. */
   home?: boolean;
   offer: boolean;
@@ -115,7 +116,12 @@ function handler(server: Server): Handler {
     }
     if (call.path === NOTES)
       return {
-        body: { emailId: "mail-1", offerCodeTidy: server.offer, bill: server.bill ?? null },
+        body: {
+          emailId: "mail-1",
+          offerCodeTidy: server.offer,
+          bill: server.bill ?? null,
+          coupon: server.coupon ?? null,
+        },
       };
     if (call.path === SETTINGS) {
       if (server.settingsStatus === 200) server.offer = false;
@@ -283,3 +289,39 @@ test("once turned on, it is not offered again on the way back", async ({ page })
   await expect(page.getByText("Your code is 004219.")).toBeVisible();
   await expect(page.getByTestId("code-tidy-offer")).toHaveCount(0);
 });
+
+for (const [lang, theme, size, words] of [
+  ["en", "light", DESKTOP, "You have a coupon from this shop: 10% off"],
+  ["ko", "dark", PHONE, "이 상점에서 받은 쿠폰이 있습니다: 10% 할인"],
+] as const) {
+  test(`a coupon without a last day is said on the shop's mail (${lang})`, async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.setViewportSize(size);
+    const coupon = {
+      id: "c1",
+      emailId: "mail-0",
+      sender: "Acme",
+      kind: "coupon",
+      percent: 10,
+      amount: null,
+      currency: null,
+      code: "SPRING",
+      lastDay: null,
+    };
+    const now = server({ offer: false, coupon });
+    await signIn(page, { flags: FLAGS_ON, handler: handler(now), lang, theme });
+    await page.goto("/email/mail-1");
+    const note = page.getByTestId("shop-coupon");
+    await expect(note).toContainText(words);
+    await expectTargets(note);
+    expect((await lowestContrast(note)).ratio).toBeGreaterThanOrEqual(4.5);
+    expect(await horizontalOverflow(page)).toBe(0);
+    if (SHOTS)
+      await page.screenshot({ path: `${SHOTS}/a-shop-${lang}-${theme}-${size.width}.png` });
+    await note.getByRole("button").click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("SPRING");
+  });
+}

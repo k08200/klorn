@@ -1043,12 +1043,16 @@ export function billCompareOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [BILL_COMPARE_FLAG]);
 }
 
+export function billCompareLive(): boolean {
+  return flagMode(BILL_COMPARE_FLAG) !== "off";
+}
+
 /** Whether an open mail may carry one of Klorn's own lines (mail/mail-notes.ts). */
 export function mailNotesOpenTo(userId: string): boolean {
-  return codeTidyOfferOpenTo(userId) || billCompareOpenTo(userId);
+  return codeTidyOfferOpenTo(userId) || billCompareOpenTo(userId) || couponKeepOpenTo(userId);
 }
 export function mailNotesLive(): boolean {
-  return flagMode(CODE_TIDY_OFFER_FLAG) !== "off" || flagMode(BILL_COMPARE_FLAG) !== "off";
+  return flagMode(CODE_TIDY_OFFER_FLAG) !== "off" || billCompareLive() || couponKeepLive();
 }
 
 // "Mark as done" on a Gmail thread in Today's customer replies

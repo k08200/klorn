@@ -109,6 +109,7 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       contactAutonomyGrants,
       profilePhoto,
       keptCoupons,
+      keptBills,
     ] = await Promise.all([
       prisma.task.findMany({ where: { userId } }),
       prisma.note.findMany({ where: { userId } }),
@@ -135,6 +136,7 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       listGrants(userId),
       exportProfilePhoto(userId),
       prisma.keptCoupon.findMany({ where: { userId } }),
+      prisma.keptBill.findMany({ where: { userId } }),
     ]);
     return {
       tasks,
@@ -149,6 +151,7 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       agentLogs,
       profilePhoto,
       keptCoupons,
+      keptBills,
       contactAutonomyGrants,
       exportedAt: new Date().toISOString(),
     };

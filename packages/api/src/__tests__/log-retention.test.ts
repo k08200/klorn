@@ -23,6 +23,7 @@ const TABLES = [
   "mailTidyShadow",
   "mailTidySender",
   "keptCoupon",
+  "keptBill",
   "mcpOAuthToken",
   "notification",
 ] as const;
@@ -50,6 +51,7 @@ const prismaMock = vi.hoisted(() => {
     mailTidyShadow: make(),
     mailTidySender: make(),
     keptCoupon: make(),
+    keptBill: make(),
     mcpOAuthToken: make(),
     notification: make(),
   };

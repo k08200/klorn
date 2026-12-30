@@ -1,10 +1,12 @@
 -- Kept coupons (src/mail/kept-coupons.ts): a coupon, credit or gift a mail gave
 -- the user, shown on Home until it is done, with one reminder before its last day.
+-- Kept bills (src/mail/kept-bills.ts): a recurring bill clearly higher than the
+-- user's own last ones, shown on Home until it is done or two weeks have passed.
 --
--- EXPAND ONLY: one new empty table with its indexes. Safe to apply ahead of the
--- code: the previous release never reads or writes it. lock_timeout covers the
--- short lock the foreign key takes on "User".
--- Rollback: revert the code; the table can stay, or DROP TABLE "KeptCoupon";
+-- EXPAND ONLY: two new empty tables with their indexes. Safe to apply ahead of the
+-- code: the previous release never reads or writes them. lock_timeout covers the
+-- short lock each foreign key takes on "User".
+-- Rollback: revert the code; the tables can stay.
 --
 -- RLS as every user-scoped table (docs/rls-rollout.md); fenced by the data-wipe
 -- trigger (privacy/data-wipe-fence.ts FENCED_MODELS).
@@ -50,3 +52,33 @@ CREATE POLICY "KeptCoupon_tenant_isolation" ON "KeptCoupon" USING ("userId" = cu
 CREATE POLICY "KeptCoupon_system_bypass" ON "KeptCoupon" USING (current_setting('app.bypass_rls', true) = 'on');
 
 CREATE TRIGGER "KeptCoupon_data_wipe_fence" BEFORE INSERT ON "KeptCoupon" FOR EACH ROW EXECUTE FUNCTION public.klorn_data_wipe_fence();
+
+-- CreateTable
+CREATE TABLE "KeptBill" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "emailId" TEXT NOT NULL,
+    "sender" VARCHAR(200) NOT NULL,
+    "currency" VARCHAR(3) NOT NULL,
+    "amount" DECIMAL(14,2) NOT NULL,
+    "previous" DECIMAL(14,2) NOT NULL,
+    "lastMonth" BOOLEAN NOT NULL,
+    "closedAt" TIMESTAMP(3),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "KeptBill_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "KeptBill_userId_emailId_key" ON "KeptBill"("userId", "emailId");
+CREATE INDEX "KeptBill_userId_closedAt_idx" ON "KeptBill"("userId", "closedAt");
+CREATE INDEX "KeptBill_createdAt_idx" ON "KeptBill"("createdAt");
+
+-- AddForeignKey
+ALTER TABLE "KeptBill" ADD CONSTRAINT "KeptBill_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "KeptBill" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "KeptBill_tenant_isolation" ON "KeptBill" USING ("userId" = current_setting('app.current_user_id', true));
+CREATE POLICY "KeptBill_system_bypass" ON "KeptBill" USING (current_setting('app.bypass_rls', true) = 'on');
+
+CREATE TRIGGER "KeptBill_data_wipe_fence" BEFORE INSERT ON "KeptBill" FOR EACH ROW EXECUTE FUNCTION public.klorn_data_wipe_fence();

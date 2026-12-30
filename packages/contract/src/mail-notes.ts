@@ -1,3 +1,5 @@
+import type { KeptCouponWire } from "./coupons.js";
+
 /**
  * `GET /api/email/:id/notes`: what Klorn itself has to say about one open mail.
  * No model call. A closed part answers as if it had nothing to say.
@@ -8,6 +10,8 @@ export interface MailNotesResponse {
   offerCodeTidy: boolean;
   /** A recurring bill clearly higher than the user's own last ones; null otherwise. */
   bill: HigherBill | null;
+  /** A coupon without a last day this shop gave the user, on its order or payment mail. */
+  coupon: KeptCouponWire | null;
 }
 
 export interface HigherBill {

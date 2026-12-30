@@ -37,10 +37,14 @@ export interface CouponMail {
   receivedDay: string;
 }
 
-const BODY_CHARS = 12_000;
+const BODY_CHARS = 8_000;
+/** An ordinary mail has far fewer; it bounds what a hostile one costs. */
+const MAX_SENTENCES = 300;
+const MAX_SENTENCE_CHARS = 600;
 /** Sentences on each side of the coupon's own that may say why, the code or the last day. */
 const NEAR = 2;
 const DAYS_NEAR = 5;
+const MAX_COUPON_LINES = 20;
 
 const KINDS: [CouponKind, RegExp][] = [
   [
@@ -80,6 +84,12 @@ const GIVEN =
 /** The receipt of the reader's own order: a code printed on it is theirs to use. */
 const RECEIPT =
   /\breceipt\b|\bthank(?:s|\s+you)\s+for\s+your\s+(?:order|purchase)|\bpaid\s+by\s+card\b|영수증|주문해\s?주셔서|구매해\s?주셔서|收据|感谢您的(?:购买|下单|订单)/iu;
+/** Mail about an order or a payment: where a coupon of the same shop is of use. */
+const ORDER_OR_PAYMENT =
+  /\b(?:orders?|purchase|payment|receipt|invoice|checkout|cart)\b|주문|결제|구매|장바구니|영수증|订单|支付|付款|购买|收据/iu;
+export function isShopMail(subject: string, body: string | null): boolean {
+  return ORDER_OR_PAYMENT.test(`${subject}\n${(body ?? "").slice(0, 1_500)}`);
+}
 /** Words that it is already in the reader's account or hands: no further reason is needed. */
 const RECEIVED =
   /\b(?:(?:to|in|on)\s+your\s+(?:account|wallet|profile|workspace)|credited\s+your\s+account|sent\s+you|you(?:.?ve|\s+have)?\s+(?:just\s+)?(?:received|been\s+given)|is\s+yours|issued)\b|(?:계정|고객님|회원님)[^.\n]{0,12}(?:지급|발급|적립)|(?:발급|지급|발송)(?:해\s?)?(?:드렸|되었|됐|했)|보내\s?드렸|(?:为|向)您[^。\n]{0,14}(?:发放|存入)|送您|您收到|已(?:发放|存入|到账)/iu;
@@ -153,7 +163,7 @@ function worthIn(text: string, wholeMail: string): Pick<CouponFacts, "percent" |
 function sentencesOf(text: string): string[] {
   return text
     .split(/\r?\n|(?<=[.!?])\s+(?=\S)|(?<=[。！？])/u)
-    .map((part) => part.replace(/\s+/g, " ").trim())
+    .map((part) => part.slice(0, MAX_SENTENCE_CHARS).replace(/\s+/g, " ").trim())
     .filter(Boolean);
 }
 
@@ -183,12 +193,16 @@ export function readCoupon(mail: CouponMail): CouponFacts | null {
   if (!KINDS.some(([, noun]) => noun.test(text)) || EVERYONE.test(text) || ABOUT_COUPONS.test(text))
     return null;
   const toMany = mail.list || isClearMarketing({ labels: [...mail.labels], subject: mail.subject });
-  const receipt = !toMany && RECEIPT.test(text);
-  const sentences = sentencesOf(text);
-
-  for (const [at, sentence] of sentences.entries()) {
+  const sentences = sentencesOf(text).slice(0, MAX_SENTENCES);
+  const naming = sentences.flatMap((sentence, at) => {
     const kind = KINDS.find(([, noun]) => noun.test(sentence))?.[0];
-    if (!kind) continue;
+    return kind ? [{ sentence, at, kind }] : [];
+  });
+  // More coupon lines than one person is ever given: a flyer.
+  if (naming.length > MAX_COUPON_LINES) return null;
+  const receipt = !toMany && RECEIPT.test(text);
+
+  for (const { sentence, at, kind } of naming) {
     if (doubtful(sentence) || UP_TO.test(sentence)) continue;
     // On a receipt the code and its worth in one sentence are enough.
     const printed =

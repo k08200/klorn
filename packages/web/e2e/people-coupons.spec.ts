@@ -77,15 +77,46 @@ const WAITING = {
   overdue: false,
 };
 
-function handler(state: { open: boolean; closeStatus: number; coupons: typeof COUPONS }): Handler {
+const BILLS = [
+  {
+    id: "b1",
+    emailId: "mail-b1",
+    sender: "City Power",
+    currency: "KRW",
+    amount: 184000,
+    previous: 100000,
+    lastMonth: true,
+  },
+];
+
+interface State {
+  open: boolean;
+  closeStatus: number;
+  coupons: typeof COUPONS;
+  /** Undefined: bills are closed to this user. */
+  bills?: typeof BILLS;
+}
+
+function handler(state: State): Handler {
   const box = mailbox([]);
   return (call) => {
     if (call.path === "/api/auth/me") {
-      const flags = { shellV3: true, peopleHome: true, entitled: true, couponKeep: state.open };
+      const flags = {
+        shellV3: true,
+        peopleHome: true,
+        entitled: true,
+        couponKeep: state.open,
+        billCompare: state.bills !== undefined,
+      };
       return { body: { user: { ...signedInUser(FLAGS_ON), ...flags } } };
     }
     if (call.path === "/api/today/needs-you") {
       return { body: { items: [WAITING], needsYouCount: 1, incomplete: [], generatedAt: "" } };
+    }
+    if (call.path === "/api/bills") return { body: { bills: state.bills ?? [] } };
+    if (call.path === "/api/bills/b1/close") {
+      state.bills = [];
+      return { body: { ok: true } };
     }
     if (call.path === "/api/coupons") return { body: { coupons: state.coupons } };
     const closed = /^\/api\/coupons\/([^/]+)\/close$/.exec(call.path)?.[1];
@@ -103,7 +134,7 @@ function handler(state: { open: boolean; closeStatus: number; coupons: typeof CO
     return box.handler(call);
   };
 }
-const server = (over = {}) => ({ open: true, closeStatus: 200, coupons: COUPONS, ...over });
+const server = (over = {}): State => ({ open: true, closeStatus: 200, coupons: COUPONS, ...over });
 
 const TITLE: Record<Lang, string> = {
   en: "Coupons to use",
@@ -183,4 +214,51 @@ test("none kept, or not open to the user: nothing on Home, and closed asks nothi
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
   expect(api.calls.filter((call) => call.path === "/api/coupons")).toEqual([]);
+});
+
+const BILL_LINE: Record<Lang, [title: string, line: string]> = {
+  en: ["Bills higher than usual", "₩184,000 this month, ₩100,000 last month"],
+  ko: ["평소보다 많이 나온 청구서", "이번 달 ₩184,000, 지난달 ₩100,000"],
+  zh: ["比平时高的账单", "本月 ₩184,000，上月 ₩100,000"],
+};
+
+for (const [lang, theme, size] of [
+  ["ko", "light", DESKTOP],
+  ["ko", "dark", PHONE],
+  ["en", "light", PHONE],
+  ["zh", "dark", DESKTOP],
+] as const) {
+  test(`a higher bill stands beside the coupons (${lang}, ${theme}, ${size.width})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const state = server({ bills: BILLS, coupons: COUPONS.slice(0, 1) });
+    const api = await signIn(page, { flags: FLAGS_ON, handler: handler(state), lang, theme });
+    await page.goto("/today");
+    const [title, line] = BILL_LINE[lang];
+    const rows = page.getByRole("region", { name: title });
+    await expect(rows).toContainText(line);
+    await expect(rows.getByRole("link")).toHaveAttribute(
+      "href",
+      "/email/mail-b1?markRead=false&queue=all",
+    );
+    await expectTargets(rows);
+    expect((await lowestContrast(rows)).ratio).toBeGreaterThanOrEqual(4.5);
+    expect(await horizontalOverflow(page)).toBe(0);
+    if (SHOTS) {
+      await page.getByTestId("people-coupons").scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${SHOTS}/b2-home-${lang}-${theme}-${size.width}.png` });
+    }
+    await rows.getByRole("button").click();
+    await expect(rows).toHaveCount(0);
+    await expect(page.getByTestId("people-coupons")).toBeVisible();
+    expect(api.writes("/api/bills/b1/close")).toHaveLength(1);
+  });
+}
+
+test("bills closed to the user: nothing is asked", async ({ page }) => {
+  const api = await signIn(page, { flags: FLAGS_ON, handler: handler(server()) });
+  await page.goto("/today");
+  await expect(page.getByTestId("people-coupons")).toBeVisible();
+  expect(api.calls.filter((call) => call.path === "/api/bills")).toEqual([]);
 });

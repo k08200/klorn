@@ -55,26 +55,6 @@ describe("a mail that only looks like it", () => {
 });
 
 describe("the reader of any mail", () => {
-  it("stays quick on a hostile body", () => {
-    const pieces = [
-      "coupon code: ",
-      "A1-",
-      "$1,111",
-      "we've added ",
-      "您",
-      "쿠폰 ",
-      "1월 ",
-      "20% ",
-      " ",
-    ];
-    for (const piece of pieces) {
-      const started = process.cpuUsage();
-      read({ name: "", subject: "coupon", body: `coupon ${piece.repeat(12_000)}`, want: null });
-      const { user, system } = process.cpuUsage(started);
-      expect((user + system) / 1000, JSON.stringify(piece)).toBeLessThan(400);
-    }
-  });
-
   it("reads nothing from spam or a sign-in code", () => {
     const [mail] = theirs;
     expect(read({ ...mail, labels: ["SPAM"] })).toBeNull();

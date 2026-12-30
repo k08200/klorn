@@ -5,13 +5,15 @@
  * Mail and on /code. Renders nothing when there is nothing to say.
  */
 
-import type { HigherBill } from "@klorn/contract";
+import type { HigherBill, KeptCouponWire } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { couponWorth, moneyWords } from "../lib/coupon-worth";
 import { useT } from "../lib/i18n";
 import { MAIL_TIDY_KEY, saveTidySettings } from "../lib/mail-tidy";
 import { captureClientError } from "../lib/sentry";
+import { useCopyCode } from "../lib/use-copy-code";
 import { MAIL_NOTES_KEY, useMailNotes } from "../lib/use-mail-notes";
 import { useDisplayTimeZone } from "../lib/use-time-zone";
 import { TIDY_SETTINGS_HREF } from "./mail-tidy-notice";
@@ -88,13 +90,7 @@ function CodeTidyOffer() {
 function HigherBillLine({ bill }: { bill: HigherBill }) {
   const { t, locale } = useT();
   const timeZone = useDisplayTimeZone();
-  const money = (amount: number) =>
-    new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: bill.currency,
-      currencyDisplay: "narrowSymbol",
-      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    }).format(amount);
+  const money = (amount: number) => moneyWords(amount, bill.currency, locale);
   const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone });
   const before = bill.earlier
     .map((row) => `${month.format(new Date(row.receivedAt))} ${money(row.amount)}`)
@@ -116,9 +112,38 @@ function HigherBillLine({ bill }: { bill: HigherBill }) {
   );
 }
 
+/** A coupon without a last day, said where it can be used. */
+function ShopCoupon({ coupon }: { coupon: KeptCouponWire }) {
+  const { t, locale } = useT();
+  const copy = useCopyCode();
+  const { code } = coupon;
+  return (
+    <section
+      aria-label={t("peopleHome.coupons.title")}
+      data-testid="shop-coupon"
+      className={`${NOTE} flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2`}
+    >
+      <p className="min-w-0 flex-[1_1_16rem] text-role-body text-ink">
+        {t("mailNotes.coupon.shop", { worth: couponWorth(coupon, t, locale) })}
+      </p>
+      {code && (
+        <Button
+          variant="secondary"
+          className="min-h-11"
+          aria-label={t("peopleHome.coupons.copy.label", { code })}
+          onClick={() => void copy(code)}
+        >
+          {code} {t("peopleHome.coupons.copy")}
+        </Button>
+      )}
+    </section>
+  );
+}
+
 export function MailNotes({ emailId }: { emailId: string }) {
   const notes = useMailNotes(emailId);
   if (notes?.bill) return <HigherBillLine bill={notes.bill} />;
+  if (notes?.coupon) return <ShopCoupon coupon={notes.coupon} />;
   if (!notes?.offerCodeTidy) return null;
   return <CodeTidyOffer key={emailId} />;
 }

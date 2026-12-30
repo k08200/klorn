@@ -23,6 +23,7 @@ import {
   keepCouponFrom,
   MAX_OPEN_COUPONS,
   openCoupons,
+  shopCoupon,
   sweepCouponReminders,
 } from "../mail/kept-coupons.js";
 import { purgeUserData } from "../purge-user-data.js";
@@ -155,6 +156,35 @@ describe.skipIf(!PG_URL)("kept coupons", () => {
     await keepCouponFrom(id, "m1", mail(), NOW);
     await sweepCouponReminders(new Date("2027-02-02T01:00:00Z"));
     expect(push.mock.calls.filter(([to]) => to === id)).toEqual([]);
+  });
+
+  it("without a last day: no reminder, and shown on the shop's next order mail", async () => {
+    const id = await user();
+    const body = "Thank you. 5 boxes, $205, paid by card. Use SPRING for 10% off next time.";
+    const receipt = mail({
+      from: "Paperline <receipts@paperline.example>",
+      subject: "Receipt for order 5512",
+      body,
+    });
+    expect(await keepCouponFrom(id, "m1", receipt, NOW)).toBe(true);
+    expect(await prisma.keptCoupon.findFirst({ where: { userId: id } })).toMatchObject({
+      lastDay: null,
+      remindAt: null,
+    });
+    const opened = (over: object = {}) =>
+      shopCoupon(id, {
+        id: "m2",
+        fromAddress: "orders@mail.paperline.example",
+        subject: "Your order 5601",
+        body: "Thank you for your order.",
+        dmarcPass: true,
+        ...over,
+      });
+    expect(await opened()).toMatchObject({ code: "SPRING", percent: 10 });
+    expect(await opened({ id: "m1" })).toBeNull();
+    expect(await opened({ fromAddress: "orders@other.example" })).toBeNull();
+    expect(await opened({ dmarcPass: null })).toBeNull();
+    expect(await opened({ subject: "Our holidays", body: "We are closed on Monday." })).toBeNull();
   });
 
   it("a data wipe takes them", async () => {

@@ -216,6 +216,7 @@ model User {
   mailTidyShadows            MailTidyShadow[]
   mailTidySenders            MailTidySender[]
   keptCoupons                KeptCoupon[]
+  keptBills                  KeptBill[]
   profilePhoto               ProfilePhoto?
 }
 
@@ -1125,6 +1126,29 @@ model KeptCoupon {
   @@index([createdAt]) // the retention sweep's range scan
   // The reminder sweep's KeptCoupon_due_idx is partial (only rows still to remind
   // about), which Prisma cannot express: it lives in the migration alone.
+}
+
+/// A recurring bill that came in clearly higher than the user's own last ones
+/// (mail/kept-bills.ts), decided once when the mail arrived and shown on Home until
+/// the user is done with it or two weeks have passed. Amounts only, no mail text.
+model KeptBill {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailId   String
+  sender    String    @db.VarChar(200)
+  currency  String    @db.VarChar(3)
+  amount    Decimal   @db.Decimal(14, 2)
+  /// The bill before it.
+  previous  Decimal   @db.Decimal(14, 2)
+  /// The bill before came last month; otherwise it is "last time".
+  lastMonth Boolean
+  closedAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, emailId])
+  @@index([userId, closedAt])
+  @@index([createdAt]) // the retention sweep's range scan
 }
 
 /// No longer written: the shadow step auto-tidy started with. Ids and fixed codes

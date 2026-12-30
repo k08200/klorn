@@ -106,6 +106,7 @@ export const FENCED_MODELS = [
   "MailTidySender",
   // Kept coupons: a mail read during a wipe must not re-create the row.
   "KeptCoupon",
+  "KeptBill",
   // Profile photo: an upload running during a wipe must not re-create the row.
   "ProfilePhoto",
   "LearnedRule",

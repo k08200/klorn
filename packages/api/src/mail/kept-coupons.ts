@@ -19,8 +19,10 @@ import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import type { ShippedLanguage } from "../shipped-languages.js";
 import { addDaysToDateKey, localDateKey, localDateTimeToUtc } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import { type CouponFacts, readCoupon } from "./coupon-facts.js";
+import { type CouponFacts, isShopMail, readCoupon } from "./coupon-facts.js";
 import { displayNameOf, extractEmailAddress } from "./email-address.js";
+import { ownedDomain } from "./mail-caution.js";
+import { isPublicMailboxDomain } from "./public-mailbox-domains.js";
 import { senderBlockFor } from "./sender-block-enforce.js";
 
 const DAY_MS = 86_400_000;
@@ -129,6 +131,18 @@ export async function keepCouponFrom(
   }
 }
 
+const wire = (row: KeptCoupon): KeptCouponWire => ({
+  id: row.id,
+  emailId: row.emailId,
+  sender: row.sender,
+  kind: row.kind as KeptCouponKind,
+  percent: row.percent,
+  amount: row.amount === null ? null : Number(row.amount),
+  currency: row.currency,
+  code: row.code,
+  lastDay: row.lastDay,
+});
+
 /** The user's open coupons whose last day has not passed. */
 export async function openCoupons(userId: string, now = new Date()): Promise<KeptCouponWire[]> {
   const rows = await prisma.keptCoupon.findMany({
@@ -142,17 +156,54 @@ export async function openCoupons(userId: string, now = new Date()): Promise<Kep
   return rows
     .filter((row) => row.lastDay === null || row.lastDay >= today)
     .sort((a, b) => last(a.lastDay).localeCompare(last(b.lastDay)))
-    .map((row) => ({
-      id: row.id,
-      emailId: row.emailId,
-      sender: row.sender,
-      kind: row.kind as KeptCouponKind,
-      percent: row.percent,
-      amount: row.amount === null ? null : Number(row.amount),
-      currency: row.currency,
-      code: row.code,
-      lastDay: row.lastDay,
-    }));
+    .map(wire);
+}
+
+/** Mail many shops send through: the same domain is not the same shop. */
+const PLATFORMS = new Set([
+  "amazonses.com",
+  "cafe24.com",
+  "mailchimpapp.net",
+  "paypal.com",
+  "sendgrid.net",
+  "shopifyemail.com",
+  "squareup.com",
+  "stripe.com",
+]);
+
+/** The part of an address one shop owns; null for a domain many senders share. */
+function shopOf(address: string): string | null {
+  const domain = address.slice(address.lastIndexOf("@") + 1).toLowerCase();
+  const owned = ownedDomain(domain);
+  return isPublicMailboxDomain(domain) || PLATFORMS.has(owned) ? null : owned;
+}
+
+/**
+ * An open coupon without a last day, on another mail of the same shop about an
+ * order or a payment: nothing reminds of it, so it is said where it can be used.
+ */
+export async function shopCoupon(
+  userId: string,
+  mail: {
+    id: string;
+    fromAddress: string | null;
+    subject: string;
+    body: string | null;
+    dmarcPass: boolean | null;
+  },
+): Promise<KeptCouponWire | null> {
+  if (!couponKeepOpenTo(userId) || mail.dmarcPass !== true || !mail.fromAddress) return null;
+  if (!isShopMail(mail.subject, mail.body)) return null;
+  const shop = shopOf(mail.fromAddress);
+  const rows = await prisma.keptCoupon.findMany({
+    where: { userId, closedAt: null, lastDay: null, emailId: { not: mail.id } },
+    orderBy: { createdAt: "desc" },
+    take: MAX_OPEN_COUPONS,
+  });
+  const row = rows.find(
+    (one) => one.address === mail.fromAddress || (shop !== null && shopOf(one.address) === shop),
+  );
+  return row ? wire(row) : null;
 }
 
 /** false when it is not the user's, or not there. Closing twice is fine. */

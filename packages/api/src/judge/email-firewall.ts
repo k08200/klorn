@@ -12,7 +12,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
-import { couponKeepOpenTo, mailAutoTidyOpenTo } from "../config.js";
+import { billCompareOpenTo, couponKeepOpenTo, mailAutoTidyOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { track } from "../handover/running-work.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
@@ -347,6 +347,14 @@ export async function persistGmailEmail(
   }
   // A restored mail keeps what it had: no fresh judge, mining or interrupt.
   if (options.restoreEmailId) return { emailId: createdEmail.id, isNew: true };
+  // A bill clearly higher than usual (BILL_COMPARE_ENABLED): fixed rules, and no query
+  // unless the subject is a bill's. Loaded only while the flag is on.
+  if (billCompareOpenTo(userId)) {
+    void track(
+      "keep-bill",
+      startBillKeep(userId, createdEmail.id, email, options.linkedInboxAccountId ?? null),
+    );
+  }
   // A coupon this mail gives the user (COUPON_KEEP_ENABLED): fixed rules, no model
   // call, and no query unless it holds one. Loaded only while the flag is on.
   if (couponKeepOpenTo(userId)) {
@@ -616,6 +624,33 @@ export interface JudgeableEmailRow {
   linkedInboxAccountId?: string | null;
   /** The provider thread id, when the caller selected it (NT0 push `threadId`). */
   threadId?: string | null;
+}
+
+async function startBillKeep(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+): Promise<void> {
+  try {
+    const { keepBillFrom } = await import("../mail/kept-bills.js");
+    await keepBillFrom(userId, {
+      id: emailId,
+      from: email.from,
+      subject: email.subject,
+      snippet: email.snippet,
+      body: coercePlainBody(email.body || null, email.htmlBody || null),
+      fromAddress: normalizedFromAddress(email.from),
+      linkedInboxAccountId: accountId,
+      dmarcPass: dmarcPassColumn(email).dmarcPass ?? null,
+      receivedAt: email.receivedAt,
+    });
+  } catch (err) {
+    captureDbFailure("[FIREWALL] bill keep failed", err, {
+      tags: { scope: "bill.keep-load" },
+      extra: { userId, emailId },
+    });
+  }
 }
 
 async function startCouponKeep(

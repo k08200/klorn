@@ -50,9 +50,13 @@ const AFTER: Record<string, string> = {
   元: "CNY",
 };
 const quote = (token: string) => token.replace(/[$]/g, "\\$&");
-const either = (tokens: Record<string, string>) => Object.keys(tokens).map(quote).join("|");
+const either = (tokens: string[]) => tokens.map(quote).join("|");
+/** "USD" must not be the end of a word; a mark may follow one ("Total due$84": a table's cells). */
+const [WORDS, MARKS] = [/^[a-z]/, /^[^a-z]/].map((of) =>
+  either(Object.keys(BEFORE).filter((token) => of.test(token))),
+);
 /** A pattern source for one amount: a mark, the number, or the number and its mark. */
-export const MONEY = String.raw`(?:(?<![a-z])(?:${either(BEFORE)})\s?(?:${NUMBER})(?![\d%])|(?<![\d.,])(?:${NUMBER})\s?(?:${either(AFTER)}))`;
+export const MONEY = String.raw`(?:(?:(?<![a-z])(?:${WORDS})|(?:${MARKS}))\s?(?:${NUMBER})(?![\d%])|(?<![\d.,])(?:${NUMBER})\s?(?:${either(Object.keys(AFTER))}))`;
 const MONEY_RE = new RegExp(MONEY, "giu");
 const NUMBER_RE = new RegExp(NUMBER, "u");
 /** Kana or a Japanese mark: only then does "¥" stay yen in a text with Han characters. */
