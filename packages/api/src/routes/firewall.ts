@@ -316,7 +316,6 @@ function healStaleAttentionItem(
   emailDbId: string,
   options: { keepLane: boolean },
 ): void {
-  if (!mayStartBackgroundWork()) return;
   const heal = async () => {
     try {
       const row = await prisma.emailMessage.findFirst({
@@ -855,7 +854,9 @@ export async function firewallList(
           // mutation (e.g. reading a mail flips its UNREAD label — one of
           // the four hashed fields) forever. Measured before this guard:
           // 333 Sentry events in the first 12 minutes of DSN going live.
-          if (!readOnly && registerHashMismatch(hashMismatchesSeen, row.id, hashCheck.storedHash)) {
+          // Not noted by a process that may not heal it: the once would be spent.
+          const mayHeal = !readOnly && mayStartBackgroundWork();
+          if (mayHeal && registerHashMismatch(hashMismatchesSeen, row.id, hashCheck.storedHash)) {
             captureError(
               new Error(
                 `AttentionItem hash mismatch — stored=${hashCheck.storedHash.slice(0, 12)}… current=${hashCheck.currentHash.slice(0, 12)}…`,

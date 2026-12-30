@@ -444,6 +444,9 @@ it up until a rollback syncs it by hand.
 
 ### Deploying
 
+This is the deploy with a stop. The one without needs a second VM and is
+described in [no-stop-update.md](no-stop-update.md).
+
 Expect about 5 minutes with a reboot, less without. Before it: CI and the
 image for that exact commit are green, and `HeldSend` has no `HELD` or
 `SENDING` row, because every start sends what is still in its undo window.

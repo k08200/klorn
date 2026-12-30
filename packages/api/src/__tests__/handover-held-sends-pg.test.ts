@@ -44,7 +44,10 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   sends.newMessage.mockReset();
-  sends.newMessage.mockResolvedValue({ status: "sent", messageId: "m1" });
+  sends.newMessage.mockResolvedValue({
+    kind: "sent",
+    response: { success: true, messageId: "m-1" },
+  });
   old?.setRole("live");
   next?.setRole("standby");
 });
