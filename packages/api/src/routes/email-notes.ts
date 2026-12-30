@@ -33,7 +33,16 @@ export async function emailNotesRoutes(app: FastifyInstance) {
       const { id } = request.params as { id: string };
       const mail = await prisma.emailMessage.findFirst({
         where: { userId, OR: [{ id }, { gmailId: id }] },
-        select: { id: true, subject: true, snippet: true, body: true },
+        select: {
+          id: true,
+          subject: true,
+          snippet: true,
+          body: true,
+          fromAddress: true,
+          linkedInboxAccountId: true,
+          dmarcPass: true,
+          receivedAt: true,
+        },
       });
       if (!mail) return reply.code(404).send({ error: "Email not found" } as never);
       return mailNotesFor(userId, mail);

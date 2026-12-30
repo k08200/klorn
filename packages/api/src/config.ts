@@ -1035,12 +1035,20 @@ export function couponKeepLive(): boolean {
   return flagMode(COUPON_KEEP_FLAG) !== "off";
 }
 
+// "₩84,000 more than last month" above a recurring bill that is clearly higher than
+// the user's own earlier ones (mail/bill-note.ts). OFF by default (repo doctrine),
+// cohort-capable, read per call. Off: no bill is read and no earlier mail is looked up.
+export const BILL_COMPARE_FLAG = "BILL_COMPARE_ENABLED";
+export function billCompareOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [BILL_COMPARE_FLAG]);
+}
+
 /** Whether an open mail may carry one of Klorn's own lines (mail/mail-notes.ts). */
 export function mailNotesOpenTo(userId: string): boolean {
-  return codeTidyOfferOpenTo(userId);
+  return codeTidyOfferOpenTo(userId) || billCompareOpenTo(userId);
 }
 export function mailNotesLive(): boolean {
-  return flagMode(CODE_TIDY_OFFER_FLAG) !== "off";
+  return flagMode(CODE_TIDY_OFFER_FLAG) !== "off" || flagMode(BILL_COMPARE_FLAG) !== "off";
 }
 
 // "Mark as done" on a Gmail thread in Today's customer replies

@@ -171,6 +171,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per judged mail by config.ts codeMailRingOpenTo
       // (judge/firewall-push.ts). True for "true" or "cohort".
       CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),
+      // Read per request by config.ts billCompareOpenTo (mail/bill-note.ts, /me
+      // user.mailNotes). True for "true" or "cohort".
+      BILL_COMPARE_ENABLED: cohortCapableFlag(env, "BILL_COMPARE_ENABLED"),
       // Read per new mail, per request and per scheduler tick by config.ts
       // couponKeepOpenTo / couponKeepReach (mail/kept-coupons.ts, /me
       // user.couponKeep). True for "true" or "cohort".

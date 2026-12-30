@@ -5,6 +5,7 @@
  * Mail and on /code. Renders nothing when there is nothing to say.
  */
 
+import type { HigherBill } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,6 +13,7 @@ import { useT } from "../lib/i18n";
 import { MAIL_TIDY_KEY, saveTidySettings } from "../lib/mail-tidy";
 import { captureClientError } from "../lib/sentry";
 import { useMailNotes } from "../lib/use-mail-notes";
+import { useDisplayTimeZone } from "../lib/use-time-zone";
 import { TIDY_SETTINGS_HREF } from "./mail-tidy-notice";
 import Button from "./ui/button";
 
@@ -73,8 +75,41 @@ function CodeTidyOffer() {
   );
 }
 
+/** "₩84,000 more than last month", the bills before it, and the mail's own reason. */
+function HigherBillLine({ bill }: { bill: HigherBill }) {
+  const { t, locale } = useT();
+  const timeZone = useDisplayTimeZone();
+  const money = (amount: number) =>
+    new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: bill.currency,
+      currencyDisplay: "narrowSymbol",
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    }).format(amount);
+  const month = new Intl.DateTimeFormat(locale, { month: "short", timeZone });
+  const before = bill.earlier
+    .map((row) => `${month.format(new Date(row.receivedAt))} ${money(row.amount)}`)
+    .join(", ");
+  return (
+    <section aria-label={t("mailNotes.bill.label")} data-testid="higher-bill" className={NOTE}>
+      <p className="text-role-body font-medium text-ink">
+        {t(bill.lastMonth ? "mailNotes.bill.lastMonth" : "mailNotes.bill.lastTime", {
+          more: money(bill.more),
+        })}
+      </p>
+      <p className="text-role-body text-ink-2">{t("mailNotes.bill.before", { before })}</p>
+      {bill.reason && (
+        <p className="break-words text-role-body text-ink-2">
+          {t("mailNotes.bill.reason", { reason: bill.reason })}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function MailNotes({ emailId }: { emailId: string }) {
   const notes = useMailNotes(emailId);
+  if (notes?.bill) return <HigherBillLine bill={notes.bill} />;
   if (!notes?.offerCodeTidy) return null;
   return <CodeTidyOffer key={emailId} />;
 }

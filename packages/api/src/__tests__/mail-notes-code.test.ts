@@ -13,7 +13,16 @@ vi.mock("../db.js", () => {
 
 import { mailNotesFor } from "../mail/mail-notes.js";
 
-const mail = (subject: string, body = "") => ({ id: "m1", subject, snippet: null, body });
+const mail = (subject: string, body = "") => ({
+  id: "m1",
+  subject,
+  snippet: null,
+  body,
+  fromAddress: "no-reply@acme.example",
+  linkedInboxAccountId: null,
+  dmarcPass: true,
+  receivedAt: new Date("2026-12-30T03:00:00Z"),
+});
 const offered = async (subject: string, body?: string) =>
   (await mailNotesFor("u1", mail(subject, body))).offerCodeTidy;
 
