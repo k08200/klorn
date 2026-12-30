@@ -580,8 +580,14 @@ export function TimeGrid<E extends GridEvent>({
                         const from = o.minutes ?? 0;
                         return o.offer && o.dayKey === day && meets(from, from + OFFER_MINUTES);
                       });
-                      // An event at that hour keeps the left half; offers share the rest.
-                      const start = positioned.some((p) => meets(p.top, p.top + p.height)) ? 50 : 0;
+                      // An event at the hour of any of them keeps the left half; they share the rest.
+                      const busy = peers.some((o) => {
+                        const from = o.minutes ?? 0;
+                        return positioned.some(
+                          (p) => p.top < from + OFFER_MINUTES && p.top + p.height > from,
+                        );
+                      });
+                      const start = busy ? 50 : 0;
                       const width = (100 - start) / peers.length;
                       return (
                         <OfferMark

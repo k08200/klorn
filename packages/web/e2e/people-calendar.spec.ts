@@ -277,7 +277,8 @@ test("two offers at one hour stand side by side, also beside an event", async ({
   await open(page, {
     width: 1600,
     height: 800,
-    offers: [at(1, 11), at(1, 11, 30), at(5, 14), at(5, 14, 30)],
+    // The second begins inside the first and ends after the call, or touches no event.
+    offers: [at(1, 11, 15), at(1, 12), at(5, 14), at(5, 14, 30)],
   });
   const offers = page.getByTestId("calendar-offer");
   await expect(offers).toHaveCount(4);
