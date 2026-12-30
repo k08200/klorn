@@ -69,6 +69,7 @@ import { phoneRoutes } from "./routes/phone.js";
 import { playbookRoutes } from "./routes/playbooks.js";
 import { playgroundRoutes } from "./routes/playground.js";
 import { pmfRoutes } from "./routes/pmf.js";
+import { profilePhotoRoutes } from "./routes/profile-photo.js";
 import { providersAvailableRoutes } from "./routes/providers-available.js";
 import { receiptRoutes } from "./routes/receipt.js";
 import { rulesDslRoutes } from "./routes/rules-dsl.js";
@@ -103,6 +104,8 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(deviceRoutes, { prefix: "/api/devices" });
   await app.register(teamRoutes, { prefix: "/api/teams" });
   await app.register(orgRoutes, { prefix: "/api/orgs" });
+  // Profile photos (PROFILE_PHOTOS_ENABLED with object storage; dark while off).
+  await app.register(profilePhotoRoutes, { prefix: "/api/profile-photo" });
   await app.register(webhookRoutes, { prefix: "/api/webhook" });
   await app.register(chatRoutes, { prefix: "/api/chat" });
   await app.register(chatConversationRoutes, { prefix: "/api/chat" });

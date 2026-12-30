@@ -8,6 +8,8 @@
  * No route here carries a member's mail, attention items or commitments.
  */
 
+import type { PhotoSharingWire } from "./profile-photo.js";
+
 export type OrgRoleWire = "OWNER" | "MEMBER";
 export type AgentModeCapWire = "OFF" | "SHADOW" | "SUGGEST";
 export type TeamIntervalWire = "month" | "year";
@@ -19,6 +21,8 @@ export interface OrgWire {
   companyDomains: string[];
   autoReplyDisabled: boolean;
   agentModeCap: AgentModeCapWire | null;
+  /** The widest a member's profile photo is shared (PROFILE_PHOTOS_ENABLED). */
+  photoSharing: PhotoSharingWire;
   seats: {
     purchased: number;
     used: number;
@@ -121,7 +125,7 @@ export interface OrgAuditResponse {
   nextBefore: string | null;
 }
 
-export type OrgVisibleKey = "roles" | "seats" | "cost" | "freeBusy" | "auditLog";
+export type OrgVisibleKey = "roles" | "seats" | "cost" | "freeBusy" | "photo" | "auditLog";
 export type OrgNeverVisibleKey =
   | "mail"
   | "attentionItems"

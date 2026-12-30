@@ -169,13 +169,18 @@ describe("member transparency (static truth)", () => {
     );
   });
 
-  it("shows the org seats, roles and cost, and free/busy only under the member's grant", () => {
+  it("shows the org seats, roles and cost, and free/busy and the photo only under the member's choice", () => {
     expect(VISIBLE_TO_ORG.map((entry) => entry.key)).toEqual([
       "roles",
       "seats",
       "cost",
       "freeBusy",
+      "photo",
       "auditLog",
+    ]);
+    expect(VISIBLE_TO_ORG.filter((entry) => entry.needsGrant).map((entry) => entry.key)).toEqual([
+      "freeBusy",
+      "photo",
     ]);
     const visible = new Set(VISIBLE_TO_ORG.map((entry) => entry.key));
     for (const key of NEVER_VISIBLE_TO_ORG) expect(visible.has(key)).toBe(false);

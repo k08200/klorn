@@ -11,6 +11,7 @@
 
 import { Prisma } from "@prisma/client";
 import { INTERACTIVE_TX_OPTIONS, prisma } from "../db.js";
+import { normalizePhotoSharing } from "../profile-photo/sharing.js";
 import { recordOrgAudit } from "./audit.js";
 import { normalizeAgentModeCap } from "./ceilings.js";
 import { seatedMembershipIds } from "./effective-tier.js";
@@ -183,12 +184,22 @@ function capChange(value: unknown): Change {
   return [{ agentModeCap }, { agentModeCap }];
 }
 
+/** The widest a member's photo is shared; it counts from the next read on. */
+function photoSharingChange(value: unknown): Change {
+  const photoSharing = normalizePhotoSharing(value);
+  if (!photoSharing) {
+    throw new OrgError(400, "INVALID_BODY", "photoSharing must be NONE, COMPANY or KLORN.");
+  }
+  return [{ photoSharing }, { photoSharing }];
+}
+
 /** The settings an owner may change; every other key is ignored. */
 const SETTINGS: Record<string, (value: unknown) => Change> = {
   name: nameChange,
   companyDomains: domainsChange,
   autoReplyDisabled: autoReplyChange,
   agentModeCap: capChange,
+  photoSharing: photoSharingChange,
 };
 
 function settingsChange(body: unknown): Change {

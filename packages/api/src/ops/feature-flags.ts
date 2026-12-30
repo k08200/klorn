@@ -127,6 +127,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts smartActionsLive/smartActionsOpenTo
       // (routes/smart-actions.ts, /me user.smartActions). True for "true" or "cohort".
       SMART_ACTIONS_ENABLED: cohortCapableFlag(env, "SMART_ACTIONS_ENABLED"),
+      // Read per request by config.ts profilePhotosLive/profilePhotosOpenTo
+      // (routes/profile-photo.ts, /me user.profilePhotos). Needs OBJECT_STORAGE_ENABLED.
+      PROFILE_PHOTOS_ENABLED: cohortCapableFlag(env, "PROFILE_PHOTOS_ENABLED"),
       // Read per request by config.ts vaultExportLive/vaultExportOpenTo
       // (routes/vault-export.ts, /me user.vaultExport). True for "true" or "cohort".
       VAULT_EXPORT_ENABLED: cohortCapableFlag(env, "VAULT_EXPORT_ENABLED"),

@@ -104,6 +104,8 @@ export const FENCED_MODELS = [
   "MailTidyShadow",
   // Auto-tidy senders: a sweep running during a wipe must not re-create them.
   "MailTidySender",
+  // Profile photo: an upload running during a wipe must not re-create the row.
+  "ProfilePhoto",
   "LearnedRule",
   "SenderTrait",
   "SenderLabel",
