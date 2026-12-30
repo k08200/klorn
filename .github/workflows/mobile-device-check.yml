@@ -12,6 +12,7 @@ defaults:
     working-directory: apps/mobile
 jobs:
   apk:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -36,4 +37,32 @@ jobs:
           node device-check/install.cjs
           bash device-check/net.sh
           adb shell pm list packages | grep -q ai.klorn.app && node device-check/signin.cjs
+          pip install -q pillow; python3 device-check/print.py /tmp/shots
+
+  agent:
+    strategy:
+      fail-fast: false
+      matrix: { lang: [ko, en] }
+    env: { APP_LANG: "${{ matrix.lang }}" }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    defaults: { run: { working-directory: app/apps/mobile } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: tools }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: app, ref: 412e1fcf4e128d200e78e4ef4e4a5b737d8b2e76 }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/apps/mobile/package-lock.json }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - run: |
+          cp -r ../../../tools/apps/mobile/device-check .
+          sed -i 's/agentModeCap: null,/agentModeCap: (sessionStorage.getItem("cap") ?? null) as never,/' src/api/mock/fixtures-hub.ts; grep -c 'getItem("cap")' src/api/mock/fixtures-hub.ts
+          npm ci && npm run build:mock && rm -rf dist && cp -r dist-mock dist && npx cap sync android && cd android && ./gradlew --no-daemon -q assembleDebug
+      - run: |
+          bash device-check/emulator.sh
+          export PATH=$PATH:$ANDROID_HOME/platform-tools
+          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          node device-check/agent.cjs
           pip install -q pillow; python3 device-check/print.py /tmp/shots
