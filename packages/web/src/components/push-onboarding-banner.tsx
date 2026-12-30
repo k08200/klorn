@@ -60,6 +60,8 @@ const DISMISS_TTL_MS = 24 * 60 * 60 * 1000;
 
 /** From the rail breakpoint (globals.css --breakpoint-rail) there is no bottom tab bar. */
 const WIDE = "(min-width: 37.5rem)";
+/** Here the card would push the People home's own button under the tab bar. */
+const LOW = "(max-height: 37.49rem)";
 
 export default function PushOnboardingBanner({ inline = false }: { inline?: boolean }) {
   const { token, loading, user } = useAuth();
@@ -68,7 +70,8 @@ export default function PushOnboardingBanner({ inline = false }: { inline?: bool
   const onOnboarding = pathname?.startsWith("/onboarding") === true;
   const wide = useMediaMatch(WIDE);
   const onPeopleHome = pathname === TODAY_HOME && peopleHomeOn(user);
-  const placed = wide !== null && (onPeopleHome ? inline : wide !== inline);
+  const low = useMediaMatch(LOW);
+  const placed = wide !== null && low !== null && (onPeopleHome ? inline && !low : wide !== inline);
   const titleId = useId();
   const [show, setShow] = useState(false);
   const [submitting, setSubmitting] = useState(false);

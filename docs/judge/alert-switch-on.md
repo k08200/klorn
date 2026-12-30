@@ -1,5 +1,11 @@
 # Switching on the alert exception
 
+**Update, 2026-12-30:** `JUDGE_ALERT_PUSH=true` for every user since 09:17:51 UTC, together
+with policy v3.7, on the founder's decision. v3.7 has its own alert rule, so the exception
+now matters only for mail where the v2 lane stands because no facts came. The queries and
+limits below describe v2 with a cohort; they do not measure v3.7.
+`JUDGE_PHISHING_FLOOR` is off.
+
 `JUDGE_ALERT_PUSH` lets a proven service's alert ring although it comes from a
 no-reply address. `JUDGE_PHISHING_FLOOR` stops a mail that looks like phishing
 from ringing. Both are off. What they do and how they were measured:

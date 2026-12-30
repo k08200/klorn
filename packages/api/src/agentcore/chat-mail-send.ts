@@ -25,7 +25,8 @@ import {
 } from "../judge/attention-mirror.js";
 import { findUserEmail, parseEmailIdArg } from "../mail/email-lookup.js";
 import { logDbFailure } from "../report-db-failure.js";
-import { SUPERSEDED_RESULT, supersededIds } from "./superseded-proposal.js";
+import { type ChatSendContext, PRIMARY_INBOX, sendingAccount } from "./chat-send-account.js";
+import { accountOfReplaced, SUPERSEDED_RESULT, supersededIds } from "./superseded-proposal.js";
 
 export const CHAT_MAIL_SEND_FLAGS = ["CHAT_MAIL_SEND_ENABLED"] as const;
 
@@ -78,6 +79,11 @@ export interface SendEmailProposalArgs {
   subject: string;
   body: string;
   in_reply_to_email_id?: string;
+  /**
+   * The linked account it leaves from (chat-send-account.ts); absent = the main
+   * one. Written by the server only: what the model puts here is dropped.
+   */
+  from_inbox?: string;
 }
 
 /**
@@ -102,6 +108,7 @@ function clip(value: string, max: number): string {
 export async function validateSendProposal(
   userId: string,
   args: Record<string, unknown>,
+  context?: ChatSendContext,
 ): Promise<SendProposalValidation> {
   const recipients = (typeof args.to === "string" ? args.to : "")
     .split(/[,;]/)
@@ -130,11 +137,13 @@ export async function validateSendProposal(
     return { ok: false, error: `\`body\` is required, at most ${MAX_BODY_CHARS} characters.` };
   }
 
-  let inReplyTo: string | undefined;
+  let answered: { id: string; linkedInboxAccountId: string | null } | null = null;
   if (args.in_reply_to_email_id !== undefined && args.in_reply_to_email_id !== null) {
     const id = parseEmailIdArg(args.in_reply_to_email_id);
     // Owner-scoped: another user's id resolves to nothing.
-    const row = id ? await findUserEmail(userId, id, { id: true }) : null;
+    const row = id
+      ? await findUserEmail(userId, id, { id: true, linkedInboxAccountId: true })
+      : null;
     if (!row) {
       return {
         ok: false,
@@ -142,15 +151,25 @@ export async function validateSendProposal(
           "in_reply_to_email_id does not match any of the user's synced emails. Use an id from list_emails / read_email, or omit it for a new message.",
       };
     }
-    inReplyTo = row.id;
+    answered = row;
   }
+  const account = await sendingAccount(userId, { recipients, subject, answered }, context);
+  if (!account.ok) return { ok: false, error: account.error };
+  const inReplyTo = account.answers;
+  const linked = account.inbox && account.inbox !== PRIMARY_INBOX ? account.inbox : null;
 
   const to = recipients.join(", ");
   return {
     ok: true,
     proposal: {
       toolName: "send_email",
-      toolArgs: { to, subject, body, ...(inReplyTo ? { in_reply_to_email_id: inReplyTo } : {}) },
+      toolArgs: {
+        to,
+        subject,
+        body,
+        ...(inReplyTo ? { in_reply_to_email_id: inReplyTo } : {}),
+        ...(linked ? { from_inbox: linked } : {}),
+      },
       description: clip(`${inReplyTo ? "Reply" : "Send email"} to ${to}: ${subject}`, 300),
     },
   };
@@ -213,14 +232,20 @@ export async function persistSendProposals(opts: {
   userId: string;
   conversationId: string;
   proposals: readonly SendEmailProposal[];
+  /** The question was about a mail, whose account the drafts already follow. */
+  accountKnown?: boolean;
 }): Promise<string[]> {
-  const { userId, conversationId, proposals } = opts;
+  const { userId, conversationId, proposals, accountKnown } = opts;
   const ids: string[] = [];
   const waiting = proposals.length > 0 ? await waitingSends(userId, conversationId) : [];
   for (const proposal of proposals) {
     try {
       const messageId = randomUUID();
-      const replaced = supersededIds(proposal.toolArgs, waiting);
+      // "Make it softer", asked with the mail no longer open: the same mail from
+      // the same account.
+      const kept = accountKnown ? {} : accountOfReplaced(proposal.toolArgs, waiting);
+      const toolArgs = { ...proposal.toolArgs, ...kept };
+      const replaced = supersededIds(toolArgs, waiting);
       const [, action] = await prisma.$transaction([
         prisma.message.create({
           data: {
@@ -237,7 +262,7 @@ export async function persistSendProposals(opts: {
             messageId,
             userId,
             toolName: proposal.toolName,
-            toolArgs: proposal.toolArgs as unknown as Prisma.InputJsonValue,
+            toolArgs: toolArgs as unknown as Prisma.InputJsonValue,
             reasoning: proposal.description,
           },
         }),

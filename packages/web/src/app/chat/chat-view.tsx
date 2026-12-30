@@ -7,6 +7,7 @@
 // chat only proposes, the user's Confirm there runs it.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { ContextChip } from "../../components/assistant/composer";
 import { ChatHistory } from "../../components/assistant/history";
 import { ChatActionCards } from "../../components/chat-action-cards";
 import { ChatMarkdown } from "../../components/chat-markdown";
@@ -92,6 +93,8 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
     activeId,
     input,
     setInput,
+    context,
+    clearContext,
     send,
     newChat,
     select,
@@ -106,6 +109,11 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
     messagesLoading,
   } = useAssistantChat();
   const threadEndRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // Following the end: only the reader scrolling up stops it.
+  const followRef = useRef(true);
+  const lastTopRef = useRef(0);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const phone = useMediaQuery(PHONE_QUERY);
@@ -121,8 +129,21 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll on thread growth
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    followRef.current = true;
     threadEndRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [messages.length, pendingText, sending, activeId]);
+
+  // A card fills in after its message is drawn: keep its buttons above the composer.
+  useEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    const grown = new ResizeObserver(() => {
+      const el = scrollRef.current;
+      if (el && followRef.current) el.scrollTop = el.scrollHeight;
+    });
+    grown.observe(content);
+    return () => grown.disconnect();
+  }, []);
 
   const sectionStyle =
     fillHeight === undefined && keyboardCap === undefined
@@ -185,65 +206,83 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
         )}
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto pr-1" aria-live="polite">
-        {messagesLoading ? (
-          <LoadingState rows={3} rowHeight="h-12" label={t("chat.loadingConversation")} />
-        ) : messages.length === 0 && !pendingText ? (
-          <div className="mt-8 space-y-3">
-            <p className="text-role-body text-ink-mid">{t("chat.emptyState")}</p>
-            <ul className="space-y-2">
-              {SUGGESTION_KEYS.map((key) => (
-                <li key={key}>
-                  <button
-                    type="button"
-                    onClick={() => send(t(key))}
-                    className="focus-ring ease-strong row-wash min-h-[44px] w-full rounded-control border border-line bg-surface-panel/70 px-4 py-2.5 text-left text-role-body text-ink-muted shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:text-ink active:scale-[0.99]"
-                  >
-                    {t(key)}
-                  </button>
-                </li>
+      <div
+        ref={scrollRef}
+        onScroll={(event) => {
+          const el = event.currentTarget;
+          if (el.scrollHeight - el.scrollTop - el.clientHeight <= 48) followRef.current = true;
+          else if (el.scrollTop < lastTopRef.current - 1) followRef.current = false;
+          lastTopRef.current = el.scrollTop;
+        }}
+        className="flex-1 overflow-y-auto pr-1"
+        aria-live="polite"
+      >
+        <div ref={contentRef} className="space-y-5">
+          {messagesLoading ? (
+            <LoadingState rows={3} rowHeight="h-12" label={t("chat.loadingConversation")} />
+          ) : messages.length === 0 && !pendingText ? (
+            <div className="mt-8 space-y-3">
+              <p className="text-role-body text-ink-mid">{t("chat.emptyState")}</p>
+              {/* General suggestions make no sense beside a mail that came along. */}
+              <ul className="space-y-2" hidden={context !== null}>
+                {SUGGESTION_KEYS.map((key) => (
+                  <li key={key}>
+                    <button
+                      type="button"
+                      onClick={() => send(t(key))}
+                      className="focus-ring ease-strong row-wash min-h-[44px] w-full rounded-control border border-line bg-surface-panel/70 px-4 py-2.5 text-left text-role-body text-ink-muted shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:text-ink active:scale-[0.99]"
+                    >
+                      {t(key)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <>
+              {messages.map((m) => (
+                <MessageBubble
+                  key={m.id}
+                  message={m}
+                  hub={hub}
+                  capCode={capCodeFor(m)}
+                  conversationId={activeId}
+                />
               ))}
-            </ul>
-          </div>
-        ) : (
-          <>
-            {messages.map((m) => (
-              <MessageBubble
-                key={m.id}
-                message={m}
-                hub={hub}
-                capCode={capCodeFor(m)}
-                conversationId={activeId}
-              />
-            ))}
-            {pendingText && (
-              <div className="flex justify-end transition duration-150 ease-strong starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none">
-                <div className={hub ? HUB_USER_BUBBLE : LEGACY_USER_BUBBLE}>
-                  <p className="whitespace-pre-wrap">{pendingText}</p>
+              {pendingText && (
+                <div className="flex justify-end transition duration-150 ease-strong starting:translate-y-1 starting:opacity-0 motion-reduce:transition-none">
+                  <div className={hub ? HUB_USER_BUBBLE : LEGACY_USER_BUBBLE}>
+                    <p className="whitespace-pre-wrap">{pendingText}</p>
+                  </div>
                 </div>
-              </div>
-            )}
-            {sending && (
-              <div role="status" className="flex items-center gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="avatar-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-solid to-accent-solid-hover text-role-caption font-semibold text-accent-solid-ink"
-                >
-                  K
-                </span>
-                <p className="text-role-body text-ink-mid">{t("chat.thinking")}</p>
-              </div>
-            )}
-          </>
-        )}
-        {sendError && (
-          <ErrorAlert title={hub ? t("assistantHub.error.title") : undefined}>
-            {t("chat.sendFailed")}
-          </ErrorAlert>
-        )}
-        <div ref={threadEndRef} />
+              )}
+              {sending && (
+                <div role="status" className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="avatar-ring flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent-solid to-accent-solid-hover text-role-caption font-semibold text-accent-solid-ink"
+                  >
+                    K
+                  </span>
+                  <p className="text-role-body text-ink-mid">{t("chat.thinking")}</p>
+                </div>
+              )}
+            </>
+          )}
+          {sendError && (
+            <ErrorAlert title={hub ? t("assistantHub.error.title") : undefined}>
+              {t("chat.sendFailed")}
+            </ErrorAlert>
+          )}
+          <div ref={threadEndRef} />
+        </div>
       </div>
 
+      {context && (
+        <div className="mt-3 flex min-w-0">
+          <ContextChip context={context} onRemove={clearContext} />
+        </div>
+      )}
       <form
         className="mt-3 flex items-end gap-2"
         onSubmit={(e) => {

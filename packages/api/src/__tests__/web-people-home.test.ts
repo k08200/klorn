@@ -8,6 +8,8 @@ import {
   changeStep,
   deadlineWords,
   faceLetters,
+  fileKind,
+  filePreview,
   headline,
   isPersonMail,
   letterParagraphs,
@@ -265,5 +267,38 @@ describe("the answer's first sentence", () => {
     ]) {
       expect(splitLead(answer), answer).toBeNull();
     }
+  });
+});
+
+describe("what a file says", () => {
+  const FILE =
+    "물품 공급 계약서\n\n제3조 대금 지급\n물품을 받은 날부터 45일 안에 대금을 지급한다.\n제4조";
+  it("shows where the change stands, under its heading", () => {
+    const said = filePreview(FILE, { to: "45일" });
+    expect(said?.heading).toBe("제3조 대금 지급");
+    expect(said?.runs.map((run) => [run.text, run.marked])).toEqual([
+      ["물품을 받은 날부터 ", false],
+      ["45일", true],
+      [" 안에 대금을 지급한다.", false],
+    ]);
+  });
+  it("shows how it begins when no change is known or it is not in the file", () => {
+    for (const change of [null, { to: "" }, { to: "90일" }]) {
+      const said = filePreview(FILE, change);
+      expect(said?.heading).toBe("물품 공급 계약서");
+      expect(said?.runs).toEqual([{ at: 0, text: "제3조 대금 지급", marked: false }]);
+    }
+    expect(filePreview("One line only", null)).toEqual({
+      heading: null,
+      runs: [{ at: 0, text: "One line only", marked: false }],
+    });
+  });
+  it("is nothing for a file without text", () => {
+    expect(filePreview(null, null)).toBeNull();
+    expect(filePreview(" \n ", null)).toBeNull();
+  });
+  it("names the kind of file", () => {
+    expect(fileKind("contract.pdf", "application/octet-stream")).toBe("PDF");
+    expect(fileKind("scan", "image/png")).toBe("PNG");
   });
 });

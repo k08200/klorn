@@ -258,8 +258,10 @@ export async function getThreadBrief(
   // No trigger means the model had nothing to say. That answer is remembered
   // for this thread state, or every open would pay for it again (#2117); the
   // readers of the row treat it as no brief. A reply without the field is not
-  // an answer, so it is not remembered.
+  // an answer, so it is not remembered. A rewrite in another language that comes
+  // back without a trigger must not wipe the brief that is still right (#2116).
   if (!whyNow) {
+    if (current) return toBrief(current, false);
     if ("whyNow" in parsed && (parsed.whyNow === null || typeof parsed.whyNow === "string")) {
       await saveBrief(userId, threadId, {
         whyNow: "",

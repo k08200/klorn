@@ -44,7 +44,14 @@ vi.mock("googleapis", () => ({
   },
 }));
 
-import { setCustomerReplyDone, todayCustomerReplies } from "../mail/today-customer-replies.js";
+import {
+  resetThreadChecks,
+  setCustomerReplyDone,
+  todayCustomerReplies,
+} from "../mail/today-customer-replies.js";
+
+// A thread's last check is remembered; each test starts with none.
+beforeEach(resetThreadChecks);
 
 const receivedAt = new Date("2026-12-07T09:00:00Z");
 const now = new Date("2026-12-07T15:00:00Z");

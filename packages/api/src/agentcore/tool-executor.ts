@@ -25,6 +25,7 @@ import { markEmailReplied } from "../mail/reply-state.js";
 import { resolveReplyThreading } from "../mail/reply-threading.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
 import { recordSentMessage, type SentOrigin } from "../mail/sent-messages.js";
+import { getUserNotificationLanguage } from "../notify/notification-strings.js";
 import { BRIEFING_TOOLS } from "../pim/briefing.js";
 import {
   CALENDAR_TOOLS,
@@ -49,6 +50,7 @@ import { stableStringify } from "../stable-json.js";
 import { stripUntrusted, wrapUntrusted } from "../untrusted.js";
 import { calculate, generatePassword, UTILITY_TOOLS } from "../utilities.js";
 import { APPROVAL_REQUIRED_TOOLS } from "./agent-logic.js";
+import { linkedAccountProblem, storedInbox } from "./chat-send-account.js";
 import { FloorReceiptRequiredError } from "./floor-receipt-error.js";
 import { executeSkill, listUserSkills, SKILL_TOOLS } from "./skill-executor.js";
 import { ToolValidationError, toolFailureResult } from "./tool-failure.js";
@@ -373,7 +375,10 @@ async function executeToolCallInternal(
         if (!sender.includes("@")) {
           return JSON.stringify({ error: "sender_email must be a bare email address." });
         }
-        const dossier = await getSenderDossier(userId, sender, "en", { anyLanguage: true });
+        // The app language lives in the client; the notification language is the
+        // nearest the server knows. It only matters when nothing is cached yet.
+        const language = await getUserNotificationLanguage(userId);
+        const dossier = await getSenderDossier(userId, sender, language, { anyLanguage: true });
         if (!dossier) {
           return JSON.stringify({ error: "No AI provider is configured for this account." });
         }
@@ -398,7 +403,8 @@ async function executeToolCallInternal(
         // primary. Resolve the source row server-side (never trust the model
         // for the account) — mirrors the mark_read case below. Sent bytes are
         // unchanged, so the floor receipt (hashed over {to,subject,body}) still
-        // matches; a missing/unknown id falls back to the primary as before.
+        // matches. A draft from chat carries the account the server chose for it
+        // (from_inbox, chat-send-account.ts), for a mail with no stored row.
         const inReplyToId =
           typeof args.in_reply_to_email_id === "string" ? args.in_reply_to_email_id : undefined;
         const source = inReplyToId
@@ -407,13 +413,23 @@ async function executeToolCallInternal(
               select: { linkedInboxAccountId: true, gmailId: true, threadId: true },
             })
           : null;
-        const linkedInboxAccountId = source?.linkedInboxAccountId ?? undefined;
+        const chosen = storedInbox(args);
+        const linkedInboxAccountId = (source ? source.linkedInboxAccountId : chosen) ?? undefined;
         // An unattended reply (sentOrigin is set by the trusted caller, never by
         // tool args) answers the user's own source mail or nothing.
         const unattended = opts.sentOrigin === "auto_reply";
         if (unattended && !source) {
           return JSON.stringify({ error: "The mail being answered no longer exists." });
         }
+        // The answered mail is gone, and with it (its account was disconnected) the
+        // only word on where the reply belongs: never the main account in its place.
+        if (inReplyToId && !source && !chosen) {
+          return JSON.stringify({
+            error: "The mail being answered no longer exists, so its account is not known.",
+          });
+        }
+        const problem = chosen ? await linkedAccountProblem(userId, chosen) : null;
+        if (problem) return JSON.stringify({ error: problem });
         const actions = await mailActionsFor(userId, linkedInboxAccountId ?? null);
         // Only an unattended reply threads here: its source id comes from the
         // server's own sweep, not from a model, so it is no agent-supplied reply

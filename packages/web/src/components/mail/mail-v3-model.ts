@@ -51,21 +51,28 @@ export interface RowDensityInputs {
   /** NEXT_PUBLIC_DENSITY_V3: the stamp follows the platform and the person's choice. */
   densityV3: boolean;
   shell: "web" | "tauri" | "capacitor";
+  /** The window's, in px. */
   width: number;
   finePointer: boolean;
   coarsePointer: boolean;
 }
+
+/** Below this (the phone shell's step, 37.5rem) a one-line row has no room for the subject. */
+const ONE_LINE_MIN_WIDTH = 600;
 
 /**
  * The row density Mail draws with (F2: desktop compact one-line, 600–1199
  * default two-line, touch comfortable). With DENSITY_V3 the stamp already
  * carries that rule plus the person's own choice, so it wins; without it the
  * stamp is always "default", so Mail applies the platform rule itself. Touch
- * never gets the 36px row (WCAG 2.5.8): a coarse pointer lifts compact.
+ * never gets the 36px row (WCAG 2.5.8): a coarse pointer lifts compact. Below
+ * 600px compact is the two-line row whatever was chosen, so the subject shows.
  */
 export function rowDensity(inputs: RowDensityInputs): RowDensity {
   const chosen = inputs.densityV3 ? inputs.stamped : defaultDensity(inputs);
-  return chosen === "compact" && inputs.coarsePointer ? "comfortable" : chosen;
+  if (chosen !== "compact") return chosen;
+  if (inputs.coarsePointer) return "comfortable";
+  return inputs.width < ONE_LINE_MIN_WIDTH ? "default" : "compact";
 }
 
 /**

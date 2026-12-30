@@ -237,7 +237,7 @@ test("the answer comes beside the mail, with the ready mail; only Send sends it"
   expect(await lead.evaluate((e) => getComputedStyle(e).fontSize)).toBe("36px");
   await expect(talk(page)).toContainText("김도윤님이 보낸 메일은 없어요");
   await expect(talk(page)).toContainText("견적서 준비되셨을까요?");
-  expect(server.questions).toHaveLength(1);
+  await expect.poll(() => server.questions.length).toBe(1);
   expect(server.questions[0].context).toEqual({ threadId: "t1" });
   expect(server.approved).toEqual([]);
   // Who gets it and which account it leaves from, as the server says it.
@@ -287,6 +287,7 @@ test("a reply being written survives a question", async ({ page }) => {
   await reply.fill("500장에 6만 원이고 사흘 걸려요.");
   await page.getByRole("button", { name: "짧게 요약해줘" }).click();
   await expect(talk(page)).toBeVisible();
+  await expect.poll(() => server.questions.length).toBe(1);
   expect(server.questions[0].context).toEqual({ emailId: "e1" });
   await expect(reply).toBeHidden();
   await page.keyboard.press("Escape");
@@ -339,6 +340,7 @@ for (const [context, wrong, right, line] of [
     await expect(card).toContainText(line);
     await expect(send).toHaveAccessibleDescription(line);
     await expect(send).not.toBeFocused();
+    await expect.poll(() => server.questions.length).toBe(1);
     expect(server.questions[0]).toMatchObject({
       context: context === "email" ? { emailId: "e1" } : { threadId: "t1" },
     });
@@ -352,6 +354,66 @@ for (const [context, wrong, right, line] of [
     await expect(card).toContainText("보내는 계정");
     await expect(card).not.toContainText("나갑니다");
   });
+}
+
+/** Every button of the card can be seen whole and pressed: nothing lies over it. */
+async function expectButtonsClear(page: Page) {
+  const send = page.locator("article .chat-send").last();
+  await expect(send).toBeVisible();
+  const covered = () =>
+    send.evaluate((button) => {
+      const row = button.parentElement;
+      const wrong: string[] = [];
+      for (const b of row?.querySelectorAll("button") ?? []) {
+        const r = b.getBoundingClientRect();
+        for (const y of [r.top + 2, r.top + r.height / 2, r.bottom - 2]) {
+          const at = document.elementFromPoint(r.left + r.width / 2, y);
+          if (!at || !b.contains(at)) wrong.push(`${b.textContent}: ${at?.className ?? "outside"}`);
+        }
+      }
+      return wrong;
+    });
+  await expect.poll(covered).toEqual([]);
+  // And it stays so: nothing that comes late moves them away.
+  await page.waitForTimeout(400);
+  expect(await covered()).toEqual([]);
+}
+
+for (const [width, height] of [
+  [1600, 900],
+  [1280, 720],
+  [700, 800],
+  [390, 844],
+] as const) {
+  for (const [name, fromInbox] of [
+    ["another account", "naver"],
+    ["the same account", "primary"],
+  ] as const) {
+    test(`the card's buttons are clear at ${width} x ${height}, ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, { fromInbox });
+      await page.getByRole("button", { name: "짧게 요약해줘" }).click();
+      if (width === 390) {
+        // A phone asks on the Assistant's own page, with the words ready.
+        await expect(page.getByRole("textbox").last()).toHaveValue("짧게 요약해줘");
+        await page.getByRole("button", { name: "보내기", exact: true }).click();
+      }
+      await expectButtonsClear(page);
+      if (width >= 1280) await expect(page.locator(".ph-ask")).toBeInViewport({ ratio: 1 });
+      if (width !== 390) {
+        const line = page.getByText("에서 나갑니다");
+        await expect(line).toHaveCount(name === "another account" ? 1 : 0);
+        if (name === "another account") await expect(line).toBeInViewport({ ratio: 1 });
+      }
+      await shot(page, `people-ask-clear-${width}-${fromInbox}`);
+      if (width === 390) return;
+      // A second question brings a second card: the newest one's buttons.
+      await box(page).fill("더 짧게");
+      await box(page).press("Enter");
+      await expect(talk(page).locator(".ph-asked")).toHaveCount(2);
+      await expectButtonsClear(page);
+    });
+  }
 }
 
 for (const [width, height] of [
@@ -396,7 +458,7 @@ test("a suggestion keeps the words being typed", async ({ page }) => {
   await box(page).fill("그리고");
   // While words are typed the button asks them, not a suggestion.
   await expect(page.getByRole("button", { name: "물어보기", exact: true })).toBeVisible();
-  expect(server.questions).toHaveLength(1);
+  await expect.poll(() => server.questions.length).toBe(1);
 });
 
 for (const [width, height, theme] of [
@@ -411,8 +473,8 @@ for (const [width, height, theme] of [
     await waitingPerson(page).click();
     await box(page).fill("도윤님 견적서 왔어?");
     await box(page).press("Enter");
-    const lead = talk(page).getByRole("heading", { name: "아직 안 왔어요" });
-    await expect(lead).toBeInViewport();
+    // Too low for the answer's title and the whole card: the card's buttons come first.
+    await expectButtonsClear(page);
     const over = await page.locator("#main").evaluate((m) => m.scrollWidth - m.clientWidth);
     expect(over).toBeLessThanOrEqual(1);
     // Only the pane scrolls: the bar on top stays where it was.
@@ -421,6 +483,60 @@ for (const [width, height, theme] of [
     await shot(page, `people-ask-${width}`);
   });
 }
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  const composer = (page: Page) => page.locator("#main").getByRole("textbox").last();
+  const chip = (page: Page, label: string) =>
+    page.locator("#main").getByRole("button", { name: `컨텍스트 제거: ${label}` });
+
+  for (const [who, words, context, subject] of [
+    ["who waits", "짧게 요약해줘", { emailId: "e1" }, "명함 견적 문의드립니다"],
+    ["you wait for", "김도윤님과 마지막에 무슨 얘기 했지?", { threadId: "t1" }, "홈페이지 작업"],
+  ] as const) {
+    test(`a suggestion for somebody ${who} arrives with its mail, and is asked once`, async ({
+      page,
+    }) => {
+      const server = await open(page);
+      if (who === "you wait for") await waitingPerson(page).tap();
+      await page.getByRole("button", { name: words, exact: true }).tap();
+      await expect(composer(page)).toHaveValue(words);
+      await expect(chip(page, subject)).toBeVisible();
+      await shot(page, `people-ask-phone-${who === "who waits" ? "mail" : "thread"}`);
+      // The words wait: asking is the user's own tap.
+      expect(server.questions).toEqual([]);
+      await page.getByRole("button", { name: "보내기", exact: true }).tap();
+      await expectButtonsClear(page);
+      expect(server.questions).toHaveLength(1);
+      expect(server.questions[0]).toMatchObject({ text: words, context });
+      await expect(composer(page)).toHaveValue("");
+      await page.goBack();
+      await expect(page.locator(".ph-ask-main")).toBeVisible();
+      expect(server.questions).toHaveLength(1);
+    });
+  }
+
+  test("every way into the Assistant brings the open mail, and it can be taken away", async ({
+    page,
+  }) => {
+    const server = await open(page);
+    const all = page.locator(".ph-ask-chip");
+    await expect(all).toHaveCount(2);
+    const second = (await all.nth(1).textContent()) ?? "";
+    await all.nth(1).tap();
+    await expect(composer(page)).toHaveValue(second);
+    await page.goBack();
+    // Without a suggestion: the mail alone, and the untouched words are gone.
+    await page.locator(".ph-ask-main").tap();
+    await expect(chip(page, "명함 견적 문의드립니다")).toBeVisible();
+    await expect(composer(page)).toHaveValue("");
+    await chip(page, "명함 견적 문의드립니다").tap();
+    await composer(page).fill("내일 일정 알려줘");
+    await page.getByRole("button", { name: "보내기", exact: true }).tap();
+    await expect.poll(() => server.questions.length).toBe(1);
+    expect(server.questions[0].context).toBeUndefined();
+  });
+});
 
 test("without the new panel, and on a phone, the Assistant is asked as before", async ({
   page,

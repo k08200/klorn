@@ -75,11 +75,13 @@ on:
         # (about $0.20 expected). "forms": mails from a website's contact form
         # (scripts/quote-request-forms-bench.ts), the newest blind set (English)
         # once, stops at $0.055 (about $0.05 expected). "forms-check": an opened set
-        # once, one language, stops at $0.06.
+        # once, one language, stops at $0.06. "live-path": 40 made-up mails through
+        # the server's own path and a throwaway Postgres
+        # (scripts/quote-request-live-path.ts), about $0.01.
         # Dispatch only; never on a pull request.
         description: "Measure the quote-request model read instead of the gate"
         type: choice
-        options: ["off", "threads", "check", "chinese", "all", "forms", "forms-check"]
+        options: ["off", "threads", "check", "chinese", "all", "forms", "forms-check", "live-path"]
         default: "off"
       reply_drafts:
         # Reply drafts on made-up mail (scripts/reply-draft-bench.ts): 30 mails,
@@ -368,6 +370,13 @@ jobs:
         run: |
           set -o pipefail
           cd packages/api
+          if [ "$SETS" = "live-path" ]; then
+            sudo systemctl start postgresql
+            sudo -u postgres psql -qc "CREATE ROLE eval SUPERUSER LOGIN PASSWORD 'eval'" -c "CREATE DATABASE eval OWNER eval"
+            npx prisma migrate deploy > /dev/null
+            npx tsx scripts/quote-request-live-path.ts | tee quote-request.md
+            exit
+          fi
           case "$SETS" in
             forms) args="--set=forms-unseen-en --lang=en --runs=1 --cap-usd=0.055" ;;
             forms-check) args="--set=forms-fifth --lang=en --runs=1 --cap-usd=0.06 --why" ;;

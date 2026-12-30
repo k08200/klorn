@@ -12,6 +12,7 @@
  * Pure parts are exported for the api vitest suite.
  */
 
+import type { AssistantContext } from "./chat-context";
 import type { CapTurn } from "./daily-cap";
 
 /** Which conversation the chat shows. */
@@ -29,6 +30,10 @@ export interface PendingTurn {
 export interface ChatSessionState {
   selection: ChatSelection;
   input: string;
+  /** What this conversation's questions are about, handed over with one. */
+  context: AssistantContext | null;
+  /** The words last handed over: a next question replaces them while untouched. */
+  handed: string | null;
   pending: PendingTurn | null;
   sendError: boolean;
   capTurn: CapTurn | null;
@@ -39,6 +44,8 @@ export interface ChatSessionState {
 const INITIAL: ChatSessionState = {
   selection: { kind: "latest" },
   input: "",
+  context: null,
+  handed: null,
   pending: null,
   sendError: false,
   capTurn: null,
@@ -64,6 +71,33 @@ export function updateChatSession(
   const next = typeof patch === "function" ? patch(state) : patch;
   state = { ...state, ...next };
   for (const listener of listeners) listener();
+}
+
+/** The composer after a hand-over: words typed by the user are never lost. */
+export function handedInput(current: string, handed: string, before: string | null): string {
+  const text = handed.trim();
+  const typed = current.trim();
+  if (!typed || typed === before) return text;
+  return text ? `${typed}\n${text}` : current;
+}
+
+/**
+ * A question from another page, for the Chat page to open with: the words wait
+ * in the composer and nothing is sent. A question about something, or a new
+ * one, starts its own conversation. With neither, the chat opens as it was.
+ */
+export function handToChat(text: string, about?: AssistantContext | null): void {
+  if (!text.trim() && !about) {
+    if (about === null) updateChatSession({ context: null });
+    return;
+  }
+  updateChatSession((prev) => ({
+    selection: { kind: "new" },
+    sendError: false,
+    input: handedInput(prev.input, text, prev.handed),
+    handed: text.trim() || null,
+    context: about ?? null,
+  }));
 }
 
 /** Back to a fresh session (sign-out, tests). */

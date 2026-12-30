@@ -80,6 +80,13 @@ vi.mock("../db.js", () => {
     pendingAction,
     actionOutbox: { findUnique: vi.fn(async () => ({ id: "ob-1", pendingActionId: "pa-1" })) },
     emailMessage: { findFirst: emailFindFirst },
+    linkedInboxAccount: {
+      findFirst: vi.fn(async ({ where }: { where: { id: string } }) =>
+        where.id === "work"
+          ? { email: "w@x.com", provider: "GOOGLE", needsReconnect: false }
+          : null,
+      ),
+    },
     automationConfig: { findUnique: vi.fn(async () => null), upsert: vi.fn() },
     $transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(prisma)),
   };
@@ -148,6 +155,15 @@ describe("PATCH /api/chat/pending-actions/:id", () => {
     process.env.ROLLOUT_COHORT_USER_IDS = "someone-else";
     expect((await patch({ body: "x" })).statusCode).toBe(404);
     expect(row.toolArgs).toEqual(ORIGINAL);
+  });
+
+  it("keeps the account the server chose, also for a mail that answers none", async () => {
+    const { in_reply_to_email_id: _none, ...fresh } = ORIGINAL;
+    row.toolArgs = { ...fresh, from_inbox: "work" };
+    expect((await patch({ body: "New text." })).statusCode).toBe(200);
+    expect(row.toolArgs).toEqual({ ...fresh, body: "New text.", from_inbox: "work" });
+    row.toolArgs = { ...fresh, from_inbox: "gone" };
+    expect((await patch({ body: "Newer." })).statusCode).toBe(400);
   });
 
   it("edits the draft, keeps the reply target, and audits fields + digests only", async () => {

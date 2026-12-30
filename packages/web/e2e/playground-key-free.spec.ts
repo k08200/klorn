@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { KLORN_MODEL_ID } from "../src/app/playground/models";
 import en from "../src/lib/locales/en";
+import { openPlayground } from "./support/playground";
 
 /**
  * Issue #1686 — the playground's key-free demo, from the client side.
@@ -114,7 +115,7 @@ async function seedRememberedKey(page: Page, provider: string, key: string) {
 test.describe("playground: key-free is the default door", () => {
   test("sorts with no key, and the request carries no apiKey at all", async ({ page }) => {
     const bodies = await stubVerdict(page);
-    await page.goto("/playground");
+    await openPlayground(page);
 
     // Nothing typed, nothing revealed — the first click must already work.
     await sortButton(page).click();
@@ -133,7 +134,7 @@ test.describe("playground: key-free is the default door", () => {
     page,
   }) => {
     await stubVerdict(page);
-    await page.goto("/playground");
+    await openPlayground(page);
 
     // Scoped to the form the visitor reads. In CI the DOM once held a second
     // copy of the note that no role query reaches (outside the accessibility
@@ -149,8 +150,8 @@ test.describe("playground: key-free is the default door", () => {
   });
 
   test("nothing a visitor reads first asks them to go get a key", async ({ page }) => {
-    await page.goto("/playground");
-    const text = await page.locator("main").innerText();
+    await openPlayground(page);
+    const text = await page.getByRole("main").innerText();
     // "No key yet? Create one at Anthropic" lives inside the BYOK panel now, so
     // it is correct where it appears and absent where it used to be a wall.
     expect(text).not.toContain(en["playground.key.none"]);
@@ -159,7 +160,7 @@ test.describe("playground: key-free is the default door", () => {
 
   test("the result names the model that actually ran, not the picker's", async ({ page }) => {
     await stubVerdict(page);
-    await page.goto("/playground");
+    await openPlayground(page);
     await sortButton(page).click();
 
     // Defense 3 pins the demo to the server's JUDGE_MODEL whatever the picker
@@ -186,7 +187,7 @@ test.describe("playground: key-free is the default door", () => {
     // new client meets the pre-field API on every release. An empty model name
     // on the card is worse than a stale-but-correct one.
     await stubVerdict(page, null);
-    await page.goto("/playground");
+    await openPlayground(page);
     await sortButton(page).click();
 
     await expect(resultPane(page)).toContainText(KLORN_MODEL_ID);
@@ -196,7 +197,7 @@ test.describe("playground: key-free is the default door", () => {
 test.describe("playground: BYOK stays a real choice", () => {
   test("a key typed into the revealed field is the one that gets used", async ({ page }) => {
     const bodies = await stubVerdict(page);
-    await page.goto("/playground");
+    await openPlayground(page);
 
     await byokToggle(page).click();
     await keyField(page).fill("sk-ant-visitorkey123");
@@ -209,7 +210,7 @@ test.describe("playground: BYOK stays a real choice", () => {
   });
 
   test("says before the click how many model calls one sort can take", async ({ page }) => {
-    await page.goto("/playground");
+    await openPlayground(page);
     await byokToggle(page).click();
     const billing = en["playground.key.billing"]
       .replace("{provider}", "Anthropic")
@@ -222,7 +223,7 @@ test.describe("playground: BYOK stays a real choice", () => {
 
   test("a model that gives no readable answer is named, and no lane is shown", async ({ page }) => {
     await stubRefusal(page, 502, { error: "model_unreadable", model: "gemini-4-argon" });
-    await page.goto("/playground");
+    await openPlayground(page);
     await byokToggle(page).click();
     await keyField(page).fill("sk-ant-test-key-000");
     await sortButton(page).click();
@@ -236,7 +237,7 @@ test.describe("playground: BYOK stays a real choice", () => {
   test("a remembered key opens the section on load and is still sent", async ({ page }) => {
     const bodies = await stubVerdict(page);
     await seedRememberedKey(page, "gemini", "AIzaRememberedFromLastVisit");
-    await page.goto("/playground");
+    await openPlayground(page);
 
     // They already chose BYOK once; hiding a key they can see is saved would be
     // the worse surprise.
@@ -253,7 +254,7 @@ test.describe("playground: BYOK stays a real choice", () => {
     page,
   }) => {
     const bodies = await stubVerdict(page);
-    await page.goto("/playground");
+    await openPlayground(page);
 
     await byokToggle(page).click();
     await keyField(page).fill("sk-abc");
@@ -273,7 +274,7 @@ test.describe("playground: BYOK stays a real choice", () => {
     // the free sort is what was asked for. The key stays typed, because turning
     // it back on should cost nothing.
     const bodies = await stubVerdict(page);
-    await page.goto("/playground");
+    await openPlayground(page);
 
     await byokToggle(page).click();
     await keyField(page).fill("sk-ant-visitorkey123");
@@ -293,7 +294,7 @@ test.describe("playground: BYOK stays a real choice", () => {
 
   test("an empty key field in BYOK still asks for the key", async ({ page }) => {
     const bodies = await stubVerdict(page);
-    await page.goto("/playground");
+    await openPlayground(page);
 
     await byokToggle(page).click();
     await sortButton(page).click();
@@ -310,7 +311,7 @@ test.describe("playground: a refusal only switches the form when a key is the wa
     page,
   }) => {
     await stubRefusal(page, 429, { error: "demo_budget_exhausted", byokAvailable: true });
-    await page.goto("/playground");
+    await openPlayground(page);
     await sortButton(page).click();
 
     const alert = errorAlert(page);
@@ -322,7 +323,7 @@ test.describe("playground: a refusal only switches the form when a key is the wa
 
   test("the demo being dark falls back to BYOK instead of a dead end", async ({ page }) => {
     await stubRefusal(page, 401, { error: "key_required" });
-    await page.goto("/playground");
+    await openPlayground(page);
     await sortButton(page).click();
 
     await expect(errorAlert(page)).toContainText(en["playground.error.demoOff"]);
@@ -355,7 +356,7 @@ test.describe("playground: a refusal only switches the form when a key is the wa
       });
     });
 
-    await page.goto("/playground");
+    await openPlayground(page);
     await sortButton(page).click();
     await expect(errorAlert(page)).toContainText(en["playground.error.demoRateLimited"]);
     await expect(byokToggle(page)).toHaveAttribute("aria-pressed", "false");
@@ -373,7 +374,7 @@ test.describe("playground: a refusal only switches the form when a key is the wa
       error: "Demo classification failed — try again shortly, or use your own API key.",
       byokAvailable: true,
     });
-    await page.goto("/playground");
+    await openPlayground(page);
     await sortButton(page).click();
 
     const alert = errorAlert(page);
@@ -389,7 +390,7 @@ test.describe("playground: a refusal only switches the form when a key is the wa
     // error-handler.ts answers a 5xx with `{ error: "Internal server error" }` —
     // no byokAvailable marker, so only the mode tells the client what happened.
     await stubRefusal(page, 500, { error: "Internal server error" });
-    await page.goto("/playground");
+    await openPlayground(page);
     await sortButton(page).click();
 
     await expect(errorAlert(page)).toContainText(en["playground.error.demoFailed"]);
@@ -400,7 +401,7 @@ test.describe("playground: a refusal only switches the form when a key is the wa
     // @fastify/rate-limit throws an Error that error-handler.ts re-sends as
     // `{ error: "Rate limit exceeded, retry in …" }` — none of our codes.
     await stubRefusal(page, 429, { error: "Rate limit exceeded, retry in 1 minute" });
-    await page.goto("/playground");
+    await openPlayground(page);
     await sortButton(page).click();
 
     await expect(errorAlert(page)).toContainText(en["playground.error.rateLimited"]);

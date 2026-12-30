@@ -38,6 +38,7 @@ export const hk = {
   billing: ["settings", "billing"] as const,
   orgCurrent: ["team", "org"] as const,
   orgMembers: ["team", "org", "members"] as const,
+  orgInvites: ["team", "org", "invites"] as const,
 };
 
 /** 404 (dark route) or 403 TEAM_REQUIRED / Pro-gated read: the feature is not here for this user. */
@@ -171,6 +172,8 @@ export function useOrg(enabled: boolean) {
   return {
     /** The organization and the user's membership, or null (none, closed, failed, unknown). */
     view,
+    /** Not known yet whether there is one. */
+    viewLoading: enabled && current.isPending,
     members: view ? (members.data?.members ?? null) : null,
     membersLoading: view !== null && members.isPending && !members.data && !members.isError,
     membersFailed: members.isError && !members.data,

@@ -55,6 +55,29 @@ function sendTarget(toolArgs: unknown): string | null {
   return JSON.stringify([to, replyTo || null, replyTo ? null : text(args.subject).toLowerCase()]);
 }
 
+/**
+ * The answered mail and the account of the waiting draft that `toolArgs`
+ * rewrites (same recipients, same subject), when it names neither itself.
+ */
+export function accountOfReplaced(
+  toolArgs: unknown,
+  pending: readonly { toolArgs: unknown }[],
+): { in_reply_to_email_id?: string; from_inbox?: string } {
+  const args = argsOf(toolArgs);
+  if (text(args.in_reply_to_email_id) || text(args.from_inbox)) return {};
+  const key = (raw: Record<string, unknown>) => sendTarget({ to: raw.to, subject: raw.subject });
+  const target = key(args);
+  const old = pending.map((row) => argsOf(row.toolArgs)).filter((row) => key(row) === target);
+  const found = old.find((row) => text(row.in_reply_to_email_id) || text(row.from_inbox));
+  if (!found || target === null) return {};
+  const answers = text(found.in_reply_to_email_id);
+  const inbox = text(found.from_inbox);
+  return {
+    ...(answers ? { in_reply_to_email_id: answers } : {}),
+    ...(inbox ? { from_inbox: inbox } : {}),
+  };
+}
+
 /** The ids among `pending` that a draft with `toolArgs` replaces. */
 export function supersededIds(
   toolArgs: unknown,
