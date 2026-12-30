@@ -298,6 +298,63 @@ test("the answer comes beside the mail, with the ready mail; only Send sends it"
   await expect(page.locator("#people-question")).toBeVisible();
 });
 
+for (const [width, height] of [
+  [1600, 900],
+  [1366, 768],
+  [390, 844],
+] as const) {
+  test(`Send stays in sight under a reply of ten lines at ${width} x ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const server = await open(page);
+    await page.getByRole("button", { name: "직접 쓰기" }).click();
+    const reply = page.locator(".ph-send-box");
+    const buttons = page.locator(".ph-send .ph-actions");
+    const send = buttons.getByRole("button", { name: "답장 보내기" });
+    for (let line = 1; line <= 10; line += 1) {
+      await reply.pressSequentially(`${line}번째 줄이에요.`);
+      if (line < 10) await reply.press("Enter");
+      await expect(send).toBeInViewport({ ratio: 1 });
+    }
+    // The line just typed is above the buttons, not behind them.
+    await expect
+      .poll(async () => {
+        const text = await reply.boundingBox();
+        const row = await buttons.boundingBox();
+        return text && row ? row.y - (text.y + text.height - 12) : -1;
+      })
+      .toBeGreaterThanOrEqual(0);
+    await shot(page, `people-long-reply-${width}`);
+
+    // Back at the first line it is still there, and nothing lies over it.
+    await page.locator("#people-question").scrollIntoViewIfNeeded();
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await shot(page, `people-long-reply-top-${width}`);
+    const covered = await send.evaluate((button) => {
+      const { left, top, width: w, height: h } = button.getBoundingClientRect();
+      return [0.1, 0.5, 0.9].some((part) => {
+        const hit = document.elementFromPoint(left + w / 2, top + h * part);
+        return !hit || !button.contains(hit);
+      });
+    });
+    expect(covered).toBe(false);
+
+    // The question bar waits under the mail and still takes a question.
+    const bar = page.locator(".ph-ask");
+    const card = await page.getByTestId("people-send-card").boundingBox();
+    const barBox = await bar.boundingBox();
+    if (!card || !barBox) throw new Error("not drawn");
+    expect(barBox.y).toBeGreaterThanOrEqual(card.y + card.height);
+    await bar.scrollIntoViewIfNeeded();
+    await expect(bar).toBeInViewport({ ratio: 1 });
+    await shot(page, `people-long-reply-end-${width}`);
+
+    await send.click();
+    await expect.poll(() => server.mailsSent).toBe(1);
+  });
+}
+
 test("a reply being written survives a question", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const server = await open(page);
