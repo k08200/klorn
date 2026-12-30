@@ -460,6 +460,12 @@ it up until a rollback syncs it by hand.
 This is the deploy with a stop. The one without needs a second VM and is
 described in [no-stop-update.md](no-stop-update.md).
 
+**What users see in the stop.** Caddy lets reads wait, up to 150 s, and answers
+them once the new API listens. A write (POST, PATCH, PUT, DELETE) fails at once
+and never reaches the API, so sending again cannot send twice. The phone app
+gives up on a read after 20 s and shows its error. Nothing that reached the API
+is sent to it a second time.
+
 Expect about 5 minutes with a reboot, less without. Before it: CI and the
 image for that exact commit are green, and `HeldSend` has no `HELD` or
 `SENDING` row, because every start sends what is still in its undo window.

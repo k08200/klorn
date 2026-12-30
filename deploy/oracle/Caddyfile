@@ -9,10 +9,40 @@
 # Caddy writes the address it saw last into X-Forwarded-For, which is what
 # CLIENT_IP_SOURCE=x-forwarded-for with TRUSTED_PROXY_HOPS=1 reads.
 
-{$API_DOMAINS} {
+# The way to the API, once, so that front.sh finds one address to change.
+# import api <how long a request may wait for an API that does not listen>
+(api) {
 	reverse_proxy api:3001 {
 		# In an update without a stop the old API moves the live connections (/ws)
 		# one by one within 10 s. Without this a reload cuts all of them at once.
 		stream_close_delay 60s
+
+		lb_try_duration {args[0]}
+		lb_try_interval 500ms
+		# Nothing that reached the API is sent again. Without these two a GET that
+		# was cut off half-way is repeated, by Caddy or by its HTTP library, and some
+		# GETs count (the return of a sign-in with its one-time code).
+		lb_retry_match {
+			method OPTIONS
+		}
+		transport http {
+			keepalive off
+		}
+	}
+}
+
+{$API_DOMAINS} {
+	# While the API restarts, a read waits and is answered once the API listens
+	# again. Who gives up earlier (the phone app after 20 s) takes the request along.
+	@read method GET HEAD OPTIONS
+	handle @read {
+		import api 150s
+	}
+	# A write is told at once that it failed, and never reaches the API. It must
+	# not wait: Caddy 2.10 loses its content on the second try, so the API gets it
+	# broken while the user sees an error (tested 2026-12-30, also with
+	# request_buffers, which even delivered wrong content).
+	handle {
+		import api 0s
 	}
 }
