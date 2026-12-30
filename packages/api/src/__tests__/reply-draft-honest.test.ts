@@ -13,8 +13,13 @@ import {
   findUnsupportedClaims,
   honestReplyDraftsEnabled,
   knownFileNames,
+  withoutTaskNotes,
 } from "../mail/reply-draft-claims.js";
-import { buildReplyDraftMessages, writeReplyDraft } from "../mail/reply-draft-writer.js";
+import {
+  buildReplyDraftMessages,
+  writeAnswerSheet,
+  writeReplyDraft,
+} from "../mail/reply-draft-writer.js";
 
 const mail = {
   from: "Elena Brandt <elena@brandtlaw.example>",
@@ -174,5 +179,46 @@ describe("the ready answers on Home", () => {
     const on = JSON.stringify(buildAnswerMessages({ ...input, honest: true }));
     expect(on).toContain("Files on this email: none");
     expect(on).toContain("In every reply:");
+  });
+
+  const sheet = (reply: string) =>
+    says(
+      JSON.stringify({
+        choices: [
+          { label: "Yes", reply },
+          { label: "No", reply: "No, I can't see the contract. Please send it again." },
+        ],
+      }),
+    );
+
+  it("on: answers with an unsupported claim are written once more", async () => {
+    const good = "Yes, I agree. I can't see the contract, so please send it again.";
+    createCompletion.mockReset();
+    createCompletion
+      .mockResolvedValueOnce(sheet("Yes, thank you for the contract."))
+      .mockResolvedValueOnce(sheet(good));
+    const got = await writeAnswerSheet({ ...input, honest: true }, {});
+    expect(got.choices[0].reply).toBe(good);
+    expect(createCompletion).toHaveBeenCalledTimes(2);
+  });
+
+  it("off, or a rewrite that is not JSON: the first answers stand", async () => {
+    const first = "Yes, thank you for the contract.";
+    createCompletion.mockReset();
+    createCompletion.mockResolvedValueOnce(sheet(first));
+    await writeAnswerSheet({ ...input, honest: false }, {});
+    expect(createCompletion).toHaveBeenCalledTimes(1);
+    createCompletion.mockResolvedValueOnce(sheet(first)).mockResolvedValueOnce(says("sorry"));
+    const got = await writeAnswerSheet({ ...input, honest: true }, {});
+    expect(got.choices[0].reply).toBe(first);
+  });
+});
+
+describe("withoutTaskNotes", () => {
+  it("drops the drafter's note about its task and keeps the reply", () => {
+    const note =
+      "The email is in Chinese, so the reply should be too. The user's intent is to decline.";
+    expect(withoutTaskNotes(`${note}\n\n谢谢，这次我不参加了。`)).toBe("谢谢，这次我不参加了。");
+    expect(withoutTaskNotes("Hi Nadia,\n\nYes, book it.")).toBe("Hi Nadia,\n\nYes, book it.");
   });
 });

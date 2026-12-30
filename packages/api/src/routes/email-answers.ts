@@ -18,17 +18,15 @@ import { prisma } from "../db.js";
 import { buildReplyToneHint } from "../learning/reply-tone.js";
 import { buildVoicePromptHint } from "../learning/voice-profile-extractor.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
-import { createCompletion, DRAFT_MODEL } from "../llm/openai.js";
 import {
   ANSWER_BODY_CHARS,
   type AnswerSheet,
-  buildAnswerMessages,
   cachedAnswerSheet,
-  readAnswerSheet,
   storeAnswerSheet,
 } from "../mail/answer-choices.js";
 import { mailCautionFor } from "../mail/mail-caution.js";
 import { honestReplyDraftsEnabled } from "../mail/reply-draft-claims.js";
+import { writeAnswerSheet } from "../mail/reply-draft-writer.js";
 import { replyEnvelopeFor } from "../mail/reply-send.js";
 import { websiteFormFor } from "../mail/website-form-reply.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
@@ -109,23 +107,11 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
           buildVoicePromptHint(userId),
           buildReplyToneHint(userId),
         ]);
-        const response = await createCompletion(
-          {
-            model: DRAFT_MODEL,
-            temperature: 0.2,
-            response_format: { type: "json_object" },
-            messages: buildAnswerMessages({
-              ...context,
-              body,
-              language,
-              voiceHint,
-              toneHint,
-              honest: honestReplyDraftsEnabled(),
-            }),
-          },
-          { credentials, userId },
+        sheet = await writeAnswerSheet(
+          { ...context, body, language, voiceHint, toneHint, honest: honestReplyDraftsEnabled() },
+          // The usage ledger's name for these calls, kept when the writer moved out.
+          { credentials, userId, feature: "routes/email-answers" },
         );
-        sheet = readAnswerSheet(response.choices[0]?.message?.content ?? "", body);
       } catch (err) {
         return sendReplyDraftFailure(reply, err, { userId, emailId: email.id });
       }

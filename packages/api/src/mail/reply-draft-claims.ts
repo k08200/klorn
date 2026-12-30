@@ -108,8 +108,25 @@ export function missingFile(known: KnownForReply): boolean {
   );
 }
 
-export function rewriteRequest(claims: readonly string[]): string {
+export function rewriteRequest(
+  claims: readonly string[],
+  returns = "Return only the email body.",
+): string {
   return `These parts of your reply state something you were not told, or leave out that a file is missing:
 ${claims.map((c) => `- ${c}`).join("\n")}
-Write the reply again without them. Keep everything else, the language and the length. Keep a part only when the facts above say it word for word. Return only the email body.`;
+Write the reply again without them. Keep everything else, the language and the length. Keep a part only when the facts above say it word for word. ${returns}`;
+}
+
+/** The drafter talking about its task instead of writing the reply. */
+const ABOUT_THE_TASK =
+  /\buser(?:'s|’s)? (?:intent|stated intent)\b|\bno greeting (?:or|and) (?:no )?sign-?off\b|\bthe (?:reply|email body) (?:should|must) be\b|\bemail is in (?:english|korean|chinese)\b/i;
+
+/** The draft without such paragraphs. Pure. */
+export function withoutTaskNotes(draft: string): string {
+  if (!ABOUT_THE_TASK.test(draft)) return draft;
+  return draft
+    .split(/\n+/)
+    .filter((paragraph) => !ABOUT_THE_TASK.test(paragraph))
+    .join("\n\n")
+    .trim();
 }

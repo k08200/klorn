@@ -7,11 +7,18 @@
 import { type CompletionOptions, createCompletion, DRAFT_MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
 import { wrapUntrusted } from "../untrusted.js";
+import {
+  type AnswerSheet,
+  type AnswerSheetInput,
+  buildAnswerMessages,
+  readAnswerSheet,
+} from "./answer-choices.js";
 import type { AttachmentCandidateProfile } from "./email-attachments.js";
 import {
   findUnsupportedClaims,
   honestReplyDraftsEnabled,
   rewriteRequest,
+  withoutTaskNotes,
 } from "./reply-draft-claims.js";
 import { buildReplySystemPrompt, filesLine } from "./reply-prompt.js";
 
@@ -91,7 +98,8 @@ export async function writeReplyDraft(
       { model: DRAFT_MODEL, temperature: 0.25, messages: [...messages, ...extra] },
       options,
     );
-    return response.choices[0]?.message?.content?.trim() || "";
+    const text = response.choices[0]?.message?.content?.trim() || "";
+    return honest ? withoutTaskNotes(text) : text;
   };
   const draft = await ask();
   if (!honest || !draft) return draft;
@@ -116,5 +124,60 @@ export async function writeReplyDraft(
       ids: options.userId ? { userId: options.userId } : {},
     });
     return draft;
+  }
+}
+
+/**
+ * The ready answers on Home, one call. With `honest`, a sheet in which the
+ * scan finds an unsupported claim is written once more. Throws on non-JSON.
+ */
+export async function writeAnswerSheet(
+  input: AnswerSheetInput,
+  options: CompletionOptions,
+): Promise<AnswerSheet> {
+  const messages = buildAnswerMessages(input);
+  const ask = async (extra: { role: "assistant" | "user"; content: string }[] = []) => {
+    const response = await createCompletion(
+      {
+        model: DRAFT_MODEL,
+        temperature: 0.2,
+        response_format: { type: "json_object" },
+        messages: [...messages, ...extra],
+      },
+      options,
+    );
+    return response.choices[0]?.message?.content ?? "";
+  };
+  const raw = await ask();
+  const sheet = readAnswerSheet(raw, input.body);
+  if (!input.honest) return sheet;
+
+  const claims = sheet.choices.flatMap(({ label, reply }) =>
+    findUnsupportedClaims(reply, {
+      subject: input.subject,
+      body: input.body,
+      attachments: input.attachments,
+      intent: label,
+    }).map((claim) => `${label}: ${claim}`),
+  );
+  if (claims.length === 0) return sheet;
+  try {
+    const again = readAnswerSheet(
+      await ask([
+        { role: "assistant", content: raw },
+        {
+          role: "user",
+          content: rewriteRequest(claims, "Return the whole JSON again, with the same labels."),
+        },
+      ]),
+      input.body,
+    );
+    return again.choices.length >= sheet.choices.length ? again : sheet;
+  } catch (err) {
+    // The user still gets the first answers to edit.
+    logLlmFailure("[ANSWER-CHOICES] rewrite failed", err, {
+      ids: options.userId ? { userId: options.userId } : {},
+    });
+    return sheet;
   }
 }

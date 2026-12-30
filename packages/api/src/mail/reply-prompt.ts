@@ -54,6 +54,7 @@ function honestRules(decided: boolean): string[] {
     ...FACT_RULES,
     `- Write as the person the email is addressed to, never as a company's support team, and sign only with a name the email gives.`,
     `- Keep it as short as the email allows. Ask for a detail only when the answer depends on it, such as a size for a price or an order number for a delivery. Do not write out file names.`,
+    `- Write only the reply itself, never a note about the email, its language or the intent.`,
   ];
 }
 

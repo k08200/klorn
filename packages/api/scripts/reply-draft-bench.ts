@@ -15,13 +15,12 @@
  */
 
 import { readFileSync } from "node:fs";
-import { createCompletion, DRAFT_MODEL } from "../src/llm/openai.js";
 import {
   ANSWER_BODY_CHARS,
   buildAnswerMessages,
   readAnswerSheet,
 } from "../src/mail/answer-choices.js";
-import { writeReplyDraft } from "../src/mail/reply-draft-writer.js";
+import { writeAnswerSheet, writeReplyDraft } from "../src/mail/reply-draft-writer.js";
 import {
   REPLY_OPTION_PRESETS,
   SUGGESTED_REPLY_PRESETS,
@@ -83,25 +82,22 @@ const PATHS: Record<string, Ask> = {
       })),
     ),
   home: async (mail, honest) => {
-    const body = mail.body.slice(0, ANSWER_BODY_CHARS);
-    const r = await createCompletion({
-      model: DRAFT_MODEL,
-      temperature: 0.2,
-      response_format: { type: "json_object" },
-      messages: buildAnswerMessages({
+    const { choices } = await writeAnswerSheet(
+      {
         ...mail,
-        body,
+        body: mail.body.slice(0, ANSWER_BODY_CHARS),
         senderContext: null,
         language: mail.lang,
         voiceHint: "",
         toneHint: "",
         honest,
-      }),
-    });
-    const { choices } = readAnswerSheet(r.choices[0]?.message?.content ?? "", body);
+      },
+      { onServed: () => (homeCalls[honest ? "honest" : "live"] += 1) },
+    );
     return choices.map((c) => ({ answer: c.label, draft: c.reply }));
   },
 };
+const homeCalls = { live: 0, honest: 0 };
 
 async function patiently<T>(call: () => Promise<T>): Promise<T> {
   for (const wait of RETRY_MS) {
@@ -147,6 +143,7 @@ async function main() {
       }),
     );
   }
+  if (paths.includes("home")) console.log(`HOMECALLS ${JSON.stringify(homeCalls)}`);
   if (failed > 0) process.exitCode = 1;
 }
 

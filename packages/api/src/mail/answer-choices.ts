@@ -70,8 +70,7 @@ const HONEST_ANSWER_RULES = [
   `Labels stay short: at most 8 words and 40 characters.`,
 ];
 
-/** The one call behind the answers: the mail, its facts, the rules. */
-export function buildAnswerMessages(input: {
+export interface AnswerSheetInput {
   from: string;
   subject: string;
   body: string;
@@ -84,7 +83,10 @@ export function buildAnswerMessages(input: {
   voiceHint: string;
   toneHint: string;
   honest: boolean;
-}) {
+}
+
+/** The one call behind the answers: the mail, its facts, the rules. */
+export function buildAnswerMessages(input: AnswerSheetInput) {
   const facts = [input.calendarFacts, input.senderContext].filter(Boolean).join("\n\n");
   return [
     { role: "system" as const, content: buildAnswerPrompt(input) },
@@ -103,6 +105,8 @@ export function buildAnswerMessages(input: {
     },
   ];
 }
+
+const UNFINISHED = /\[[^\]\n]{1,40}\]|\{\{|<[A-Z][A-Z_ ]{1,30}>/;
 
 const oneLine = (value: string): string => value.replace(/\s+/g, " ").trim();
 
@@ -137,8 +141,8 @@ function choicesOf(raw: unknown): AnswerChoice[] {
     const item = record(entry);
     const label = text(item.label, MAX_LABEL);
     const reply = typeof item.reply === "string" ? item.reply.trim() : "";
-    // A leftover blank ("[date]", "{{name}}") is not ready to send.
-    if (!label || !reply || reply.length > MAX_REPLY || /\[[^\]\n]{1,40}\]|\{\{/.test(reply)) {
+    // A leftover blank ("[date]", "{{name}}", "<UNKNOWN>") is not ready to send.
+    if (!label || !reply || reply.length > MAX_REPLY || UNFINISHED.test(reply)) {
       continue;
     }
     if (seen.has(label)) continue;
