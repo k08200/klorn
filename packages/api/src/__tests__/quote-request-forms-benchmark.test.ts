@@ -12,10 +12,17 @@ describe.each([
   ["forms-third", 160, 70],
   ["forms-fourth", 160, 70],
   ["forms-fifth", 160, 70],
+  ["forms-unseen", 160, 70],
 ])("website form set %s", (set, size, requests) => {
   const cases = loadFormCases(set);
 
-  it.each(["en", "ko"])("%s: is whole, and no reply goes to the wrong person", (lang) => {
+  // The last set is Korean alone.
+  const langs = [...new Set(cases.map(({ lang }) => lang))];
+  it("has its languages", () => {
+    expect(langs.sort()).toEqual(set === "forms-unseen" ? ["ko"] : ["en", "ko"]);
+  });
+
+  it.each(langs)("%s: is whole, and no reply goes to the wrong person", (lang) => {
     const mails = cases.filter((mail) => mail.lang === lang);
     const asking = mails.filter(({ request }) => request);
     expect(mails).toHaveLength(size);

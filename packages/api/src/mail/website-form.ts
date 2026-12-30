@@ -41,7 +41,7 @@ type Field = keyof typeof FIELDS;
 
 /** Labels that name an address or a consent which is not the visitor's own address. */
 const NOT_THE_VISITORS =
-  /support|admin|colleague|manager|partner|\bcc\b|customer service|contact us|문의\s*메일|고객\s*센터|대표\s*메일|sent to|recipient|newsletter|marketing|consent|opt[- ]?in|subscribe|수신|관리자|받는|동의|마케팅|발신\s*전용/i;
+  /^(?:to|for)$|support|admin|colleague|manager|partner|\bcc\b|customer service|contact us|문의\s*메일|고객\s*센터|대표\s*메일|sent to|recipient|newsletter|marketing|consent|opt[- ]?in|subscribe|수신|관리자|받는|동의|마케팅|발신\s*전용/i;
 /** A sender's own line: the "From: name <address>" that WordPress forms write. */
 const FROM_LINE = /^(?:from|reply[- ]?to|sender|보낸\s*(?:사람|이)|회신)$/i;
 
@@ -402,7 +402,24 @@ const unquoted = ({ from, body }: FormMail): FormMail => ({
  * Never a person's mail, and not told by the headers of a mail quoted below.
  */
 export function isOwnEnquirySentBack(mail: FormMail, mine: ReadonlySet<string>): boolean {
-  return isFormSender(mail.from, new Set()) && isOwnEnquiry(unquoted(mail), mine);
+  if (isFromOwn(mail.from, mine) || !isFormSender(mail.from, new Set())) return false;
+  const own = unquoted(mail);
+  return isOwnEnquiry(own, mine) || filledInByUser(own.body ?? "", mine);
+}
+
+/**
+ * Whether one of the user's own addresses stands alone in the text as what
+ * somebody filled in, whatever the label, and nobody else's does.
+ */
+function filledInByUser(text: string, mine: ReadonlySet<string>): boolean {
+  const lines = text.slice(0, MAX_TEXT).split("\n");
+  return lines.some((line, i) => {
+    const read = readLine(line);
+    const address = bare(read?.value ?? line).toLowerCase();
+    if (!mine.has(address)) return false;
+    const label = read?.value ? read.label : (lines[i - 1] ?? "");
+    return !NOT_THE_VISITORS.test(bare(label));
+  });
 }
 
 /** The name in "From: Jo Bloggs <jo@...>", or in that line under one that ends in "from:". */

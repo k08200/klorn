@@ -72,8 +72,8 @@ on:
         # stops at $0.74 (about $0.60 expected). "check": a few older sets once,
         # after a change to the prompt, stops at $0.20. "all": every set, 3 runs,
         # stops at $2.50. "forms": mails from a website's contact form
-        # (scripts/quote-request-forms-bench.ts), the newest blind set once,
-        # stops at $0.13 (about $0.09 expected). "forms-check": an opened set
+        # (scripts/quote-request-forms-bench.ts), the newest blind set (Korean)
+        # twice, stops at $0.11 (about $0.10 expected). "forms-check": an opened set
         # once, one language, stops at $0.06.
         # Dispatch only; never on a pull request.
         description: "Measure the quote-request model read instead of the gate"
@@ -357,8 +357,8 @@ jobs:
           set -o pipefail
           cd packages/api
           case "$SETS" in
-            forms) args="--set=forms-unseen --runs=1 --cap-usd=0.13" ;;
-            forms-check) args="--set=forms-fifth --lang=ko --runs=1 --cap-usd=0.06 --why" ;;
+            forms) args="--set=forms-unseen --lang=ko --runs=2 --cap-usd=0.11" ;;
+            forms-check) args="--set=forms-fifth --lang=en --runs=1 --cap-usd=0.06 --why" ;;
             *) args="" ;;
           esac
           if [ -n "$args" ]; then

@@ -3,6 +3,7 @@ import {
   isFormLayout,
   isFormSender,
   isOwnEnquiry,
+  isOwnEnquirySentBack,
   readWebsiteForm,
   visitorAddress,
   visitorName,
@@ -187,5 +188,32 @@ describe("the form itself", () => {
     expect(visitorName(mail("이름\n김철수\n이메일\njo@example.com"))).toBe("김철수");
     expect(visitorName(mail("Name: https://example.com/win\nEmail: jo@example.com"))).toBeNull();
     expect(visitorName(mail(`Name: ${"a".repeat(80)}`))).toBeNull();
+  });
+});
+
+describe("isOwnEnquirySentBack", () => {
+  const mine = new Set(["me@shop.example.com"]);
+  const sent = (body: string, from = "Parts <forms@parts.example.net>") =>
+    isOwnEnquirySentBack({ from, body }, mine);
+
+  it.each([
+    ["under a heading", "Got it!\n\nContact\nme@shop.example.com\n\nNotes\nWhat do 200 cost?"],
+    ["after a label", "Reply here: me@shop.example.com\nWhat do 200 cost?"],
+  ])("sees the user's own address filled in %s", (_, body) => {
+    expect(sent(body)).toBe(true);
+  });
+
+  it.each([
+    ["the address it was sent to", "Sent to: me@shop.example.com\nName: Jo\nWhat do 200 cost?"],
+    ["the address after To", "To: me@shop.example.com\nName: Jo\nWhat do 200 cost?"],
+    ["one in a sentence", "Jo wrote to me@shop.example.com.\nWhat do 200 cost?"],
+  ])("does not take %s for it", (_, body) => {
+    expect(sent(body)).toBe(false);
+  });
+
+  it("never says so of the user's own site or a person", () => {
+    const body = "Contact\nme@shop.example.com\nWhat do 200 cost?";
+    expect(sent(body, "Shop <web@shop.example.com>")).toBe(false);
+    expect(sent(body, "Jo <jo@example.com>")).toBe(false);
   });
 });

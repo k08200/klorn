@@ -1,9 +1,9 @@
 /**
- * `forms.json` (640) and `forms-second.json`, `forms-third.json`,
- * `forms-fourth.json` and `forms-unseen.json` (320 each): mails from a business's contact form and mails
- * laid out like one, every one made up, by authors who had seen nothing of this
- * repository, half English and half Korean, two in five a request. The first
- * four were scored blind once and then opened to fix mail/website-form.ts and
+ * `forms.json` (640), `forms-second.json` to `forms-fifth.json` (320 each) and
+ * `forms-unseen.json` (160, Korean alone): mails from a business's contact form
+ * and mails laid out like one, every one made up, by authors who had seen
+ * nothing of this repository, two in five a request. All but the last were
+ * opened, after they had been scored or tried, to fix mail/website-form.ts and
  * the model's form note. The last was scored after both were final: do not read
  * it to change either, or it stops measuring.
  *
