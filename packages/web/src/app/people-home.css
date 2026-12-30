@@ -1541,7 +1541,13 @@
       grid-template-rows: minmax(0, 1fr);
     }
     .ph-two:has(.ph-talk) > :is(.ph-letter, .ph-answer) {
+      position: relative;
       overflow-y: auto;
+    }
+    /* In a low window too: what is typed next stays in sight. */
+    .ph-answer:has(.ph-talk) > .ph-ask {
+      position: sticky;
+      bottom: 24px;
     }
   }
   /* The ready mail, as the sheet's own send card. */
