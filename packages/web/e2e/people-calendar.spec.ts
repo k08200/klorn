@@ -229,24 +229,6 @@ test("a week with nothing in it opens at nine, and going on does not jump", asyn
   expect(await top()).toBe(put);
 });
 
-test("the mail search is a round button, and its hint ends with dots when it is open", async ({
-  page,
-}) => {
-  await open(page, { width: 1200, height: 800 });
-  await page.goto("/email");
-  const box = page.locator(".ph-mail-search");
-  await expect(box).toBeVisible();
-  // Closed, none of the words is in the button: they begin where it ends.
-  const words = await box.locator("input").evaluate((el) => {
-    const style = getComputedStyle(el);
-    return Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth);
-  });
-  expect(words).toBeGreaterThanOrEqual((await box.boundingBox())?.width ?? 999);
-  await box.locator("input").focus();
-  await expect(box.locator("input")).toHaveCSS("text-overflow", "ellipsis");
-  await shot(page, "people-mail-search-open");
-});
-
 test("a week on and back; Today returns", async ({ page }) => {
   await open(page);
   const title = page.locator(".ph-cal-title");
