@@ -22,6 +22,7 @@ import type {
   InboxProvider,
   LiveTier,
   SuggestedRepliesResponse,
+  WebsiteFormSource,
 } from "@klorn/contract";
 import type { Density } from "../../lib/platform-stamp";
 import { defaultDensity } from "../../lib/platform-stamp";
@@ -331,12 +332,18 @@ export function readerBrief(input: {
 
 /** A chip fills the reply composer — never sends (§7.3). */
 export function replyFromSuggestion(
-  mail: { from: string; senderEmail?: string | null; subject: string | null },
+  mail: {
+    from: string;
+    senderEmail?: string | null;
+    subject: string | null;
+    websiteForm?: WebsiteFormSource;
+  },
   text: string,
 ): { to: string; subject: string; body: string } {
   const subject = (mail.subject ?? "").trim();
   return {
-    to: mail.senderEmail?.trim() || mail.from,
+    // A website form's mail: the address its visitor left, or empty for the user to type.
+    to: mail.websiteForm ? (mail.websiteForm.replyTo ?? "") : mail.senderEmail?.trim() || mail.from,
     subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`.trim(),
     body: text,
   };

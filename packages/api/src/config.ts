@@ -1010,6 +1010,15 @@ export function customerReplyClosedLogOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [CUSTOMER_REPLY_CLOSED_LOG_FLAG]);
 }
 
+// Mail from a website's contact form in Today's customer replies, answered at the
+// visitor's own address (mail/website-form-reply.ts). OFF by default (repo
+// doctrine), cohort-capable, read per call. It needs QUOTE_REQUEST_MODEL_READ_ENABLED
+// open to the same user: only the model says whether a form asks for a price.
+export const QUOTE_REQUEST_FORMS_FLAG = "QUOTE_REQUEST_FORMS_ENABLED";
+export function quoteRequestFormsOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [QUOTE_REQUEST_FORMS_FLAG, "QUOTE_REQUEST_MODEL_READ_ENABLED"]);
+}
+
 // Outlook mail in Today's customer replies (mail/today-customer-replies.ts).
 // OFF by default (repo doctrine), cohort-capable, read per call; it also needs
 // OUTLOOK_INBOX_ENABLED, the outer gate of every Outlook mail path. Off: an

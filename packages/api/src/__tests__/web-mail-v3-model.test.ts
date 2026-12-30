@@ -273,6 +273,11 @@ describe("W3 reader Brief (MD-7)", () => {
     expect(replyFromSuggestion({ from: "b@y.com", subject: "RE: Q4" }, "No").subject).toBe(
       "RE: Q4",
     );
+    // A website form's mail: the visitor's address, or none, never the form's own.
+    const form = { from: "noreply@x.com", senderEmail: "noreply@x.com", subject: "New" };
+    for (const replyTo of ["jo@y.com", null]) {
+      expect(replyFromSuggestion({ ...form, websiteForm: { replyTo } }, "").to).toBe(replyTo ?? "");
+    }
     expect(parseBriefOpen(null)).toBe(true);
     expect(parseBriefOpen("0")).toBe(false);
     expect(suggestedRepliesPath("e/1")).toBe("/api/email/e%2F1/suggested-replies");

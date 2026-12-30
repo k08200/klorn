@@ -1,6 +1,6 @@
 "use client";
 
-import type { EmailUnsubscribeResponse, ReplyAllWire } from "@klorn/contract";
+import type { EmailUnsubscribeResponse, ReplyAllWire, WebsiteFormSource } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1229,6 +1229,7 @@ function EmailDetailView() {
                         }
                         draft={reply}
                         canSend={canReply}
+                        websiteForm={email.websiteForm}
                         intent={draftIntent}
                         drafting={drafting}
                         sending={sendingDraft}
@@ -1464,6 +1465,7 @@ function EmailDetailView() {
           <ReplyDraftBox
             draft={reply}
             canSend={canReply}
+            websiteForm={email.websiteForm}
             intent={draftIntent}
             drafting={drafting}
             sending={sendingDraft}
@@ -1962,6 +1964,7 @@ function ReplyDraftBox({
   onSend,
   sendError,
   canSend,
+  websiteForm,
   presets = "inline",
   layout = "inline",
   replyAll = null,
@@ -1989,6 +1992,8 @@ function ReplyDraftBox({
   /** The reply being written; null only where this inbox cannot send. */
   draft: ReplyDraft | null;
   canSend: boolean;
+  /** The mail came through a website form: say where the reply goes. */
+  websiteForm?: WebsiteFormSource;
   intent: string;
   drafting: boolean;
   sending: boolean;
@@ -2194,6 +2199,16 @@ function ReplyDraftBox({
           onChange={onRecipientsChange}
           disabled={sending}
         />
+      )}
+      {websiteForm && canSend && (
+        <p
+          data-testid="reply-website-form"
+          className="mb-3 text-role-caption text-ink [overflow-wrap:anywhere]"
+        >
+          {websiteForm.replyTo
+            ? t("emailDetail.replyDraft.form.replyTo", { address: websiteForm.replyTo })
+            : t("emailDetail.replyDraft.form.noAddress")}
+        </p>
       )}
       {draft && (
         <div className="space-y-2">
