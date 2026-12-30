@@ -397,7 +397,7 @@ export function computeWaitingOn(
   return out.sort((a, b) => (a.sentAt < b.sentAt ? -1 : a.sentAt > b.sentAt ? 1 : 0));
 }
 
-/** Whether the conversation of this sent mail still has no answer. False when it is gone. */
+/** Whether this sent mail is still waited on: true unless an answer to it is there to see. */
 export async function isStillWaitingOn(
   userId: string,
   gmailId: string,
@@ -407,7 +407,8 @@ export async function isStillWaitingOn(
     where: { userId, gmailId },
     select: { threadId: true },
   });
-  if (!mail?.threadId) return false;
+  // Gone, or without its conversation: nothing says that it was answered.
+  if (!mail?.threadId) return true;
   const [sent, replies, user] = await Promise.all([
     prisma.sentMessage.findMany({
       where: { userId, threadId: mail.threadId },

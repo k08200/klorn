@@ -65,6 +65,8 @@ describe("changedClauseFor", () => {
     // Only the user's own files, of this conversation, from before this mail.
     expect(findMany.mock.calls[1][0].where).toMatchObject({
       userId: "u-1",
+      // Their text is loaded only when it can have the old value.
+      contentText: { contains: "30일" },
       email: { userId: "u-1", threadId: "t-1", receivedAt: { lt: mail.receivedAt } },
     });
   });

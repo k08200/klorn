@@ -79,6 +79,13 @@ describe("setSentMailReminder", () => {
     expect(mailReminderEmailId(description)).toBeNull();
   });
 
+  it("refuses a sent mail without its conversation: no answer to it could be seen", async () => {
+    const row = db.tables.sentMessage?.[0];
+    if (row) row.threadId = null;
+    expect(await setSentMailReminder("user-1", "g/1", PAST)).toEqual({ ok: false });
+    expect(reminders()).toHaveLength(0);
+  });
+
   it("refuses another user's sent mail", async () => {
     expect(await setSentMailReminder("user-1", "g-2", PAST)).toEqual({ ok: false });
     expect(reminders()).toHaveLength(0);
@@ -107,6 +114,12 @@ describe("delivery", () => {
     expect(vi.mocked(sendPushNotification).mock.calls[0]?.[1]).toMatchObject({
       url: "/today?waiting=g%2F1",
     });
+  });
+
+  it("rings when the sent mail is gone: nothing says it was answered", async () => {
+    await setSentMailReminder("user-1", "g/1", PAST);
+    db.tables.sentMessage?.splice(0);
+    expect(await deliverDueReminderById(reminders()[0]?.id as string)).toBe(true);
   });
 
   it("stays silent once the answer is there", async () => {

@@ -86,9 +86,10 @@ export async function setSentMailReminder(
 ): Promise<MailReminderResult> {
   const sent = await prisma.sentMessage.findFirst({
     where: { userId, gmailId },
-    select: { gmailId: true, to: true, subject: true },
+    select: { gmailId: true, threadId: true, to: true, subject: true },
   });
-  if (!sent) return { ok: false };
+  // Without its conversation an answer could not be seen, so it is not waited on.
+  if (!sent?.threadId) return { ok: false };
   return placeReminder(userId, remindAt, "move", {
     subject: sent.subject,
     who: `To: ${oneLine(sent.to)}`,

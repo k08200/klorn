@@ -168,12 +168,18 @@ for (const [name, options] of [
     await expect(free).toHaveAttribute("aria-label", /이준호/);
     await expect(free).toHaveAttribute("href", /^\/email\/e-5\?/);
     // Beside the call at that hour, whose name stays readable.
-    const call = await page.locator(".ph-cal-event", { hasText: "고객 통화" }).boundingBox();
+    const callBlock = page.locator(".ph-cal-event", { hasText: "고객 통화" });
+    const call = await callBlock.boundingBox();
+    const words = await callBlock.getByText("고객 통화").boundingBox();
     const beside = await offers.first().boundingBox();
     const alone = await free.boundingBox();
-    if (!call || !beside || !alone) throw new Error("not drawn");
+    if (!call || !words || !beside || !alone) throw new Error("not drawn");
     expect(beside.x - call.x).toBeGreaterThan(call.width * 0.45);
     expect(alone.width).toBeGreaterThan(beside.width);
+    // Its words end before the outline; the time is in its name, not cut in half.
+    expect(words.x + words.width).toBeLessThanOrEqual(beside.x);
+    await expect(callBlock).not.toContainText("11:00");
+    await expect(callBlock).toHaveAttribute("aria-label", /11:00/);
     await free.scrollIntoViewIfNeeded();
     await shot(page, `people-calendar-offer-${name}`);
   });

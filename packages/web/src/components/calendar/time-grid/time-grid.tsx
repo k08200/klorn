@@ -492,6 +492,18 @@ export function TimeGrid<E extends GridEvent>({
               {positioned.map((p) => {
                 const width = 100 / p.columns;
                 const heightPx = p.height * PX_PER_MINUTE - 2;
+                // An offered time covers the right half where this block has its words.
+                const beside =
+                  p.columns === 1 &&
+                  due.some((o) => {
+                    const from = o.minutes ?? 0;
+                    return (
+                      o.offer &&
+                      o.dayKey === day &&
+                      from < p.top + OFFER_MINUTES &&
+                      from + OFFER_MINUTES > p.top
+                    );
+                  });
                 const menu = contextMenu?.(p.event) ?? null;
                 const block = (
                   <EventBlock
@@ -521,7 +533,7 @@ export function TimeGrid<E extends GridEvent>({
                     onKeyDown={(e) => onBlockKey(e, p.event, dayIndex)}
                     draftLabel={t("calendar.v2.draft")}
                     readOnlyLabel={t("calendar.v2.readOnly")}
-                    flat={flat && { past: Date.parse(p.event.endTime) <= now.getTime() }}
+                    flat={flat && { past: Date.parse(p.event.endTime) <= now.getTime(), beside }}
                   />
                 );
                 // `contents`: the menu's wrapper adds no box, so the block keeps

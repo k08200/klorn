@@ -1833,6 +1833,9 @@
     color: var(--ph-ink-2);
     background: var(--ph-cal-over);
   }
+  .ph-cal-event[data-beside] {
+    padding-right: calc(50% + 4px);
+  }
   .ph-cal-event[data-draft] {
     background: var(--ph-paper);
     box-shadow: inset 0 0 0 1.5px var(--ph-cal-edge);

@@ -85,12 +85,14 @@ export async function changedClauseFor(
     if (!clause) continue;
     // A clause of the value alone would match any line with the old one alone.
     const says = `${clause.before}${clause.after}`.trim() !== "";
+    // Only files that can have the old value are read: the first word of it is in them as it is.
+    const oldWord = change.from.trim().split(/\s+/)[0];
     const earlier =
-      email.threadId && says
+      email.threadId && says && oldWord
         ? await prisma.emailAttachment.findMany({
             where: {
               userId,
-              contentText: { not: null },
+              contentText: { contains: oldWord },
               email: { userId, threadId: email.threadId, receivedAt: { lt: email.receivedAt } },
             },
             orderBy: { createdAt: "desc" },
