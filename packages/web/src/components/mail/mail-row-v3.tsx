@@ -80,17 +80,38 @@ function Paperclip() {
   );
 }
 
-const REVEAL =
+export const REVEAL =
   "pointer-events-none opacity-0 transition-opacity duration-120 ease-fluid motion-reduce:transition-none group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100";
 
-const OVERLAY =
+export const OVERLAY =
   "pointer-events-none absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-control bg-surface-panel p-0.5 opacity-0 shadow-menu ring-1 ring-hairline-control transition-opacity duration-120 ease-fluid motion-reduce:transition-none group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 [@media(hover:none)]:hidden";
+
+/** 📎 and the number of mails in the conversation. */
+export function RowMarks(props: Pick<MailRowV3Props, "hasAttachment" | "threadCount">) {
+  const { t } = useT();
+  const threads = (props.threadCount ?? 0) > 1 ? props.threadCount : null;
+  return (
+    <>
+      {props.hasAttachment && (
+        <>
+          <Paperclip />
+          <span className="sr-only">{t("mailRow.hasAttachment")}</span>
+        </>
+      )}
+      {threads && (
+        <span className="shrink-0 rounded-chip bg-hover px-1.5 text-role-caption font-semibold tabular-nums text-ink-2">
+          <span aria-hidden="true">{threads}</span>
+          <span className="sr-only">{t("mailRow.threadCount", { count: String(threads) })}</span>
+        </span>
+      )}
+    </>
+  );
+}
 
 export function MailRowV3(props: MailRowV3Props) {
   const { t } = useT();
   const { density, selected = false, unread = false } = props;
   const compact = density === "compact";
-  const threads = (props.threadCount ?? 0) > 1 ? props.threadCount : null;
   // The time gives way to the hover actions instead of showing half covered.
   const timeYields = props.actions
     ? "transition-opacity duration-120 group-focus-within:opacity-0 group-hover:opacity-0 [@media(hover:none)]:opacity-100"
@@ -122,18 +143,7 @@ export function MailRowV3(props: MailRowV3Props) {
   );
   const trailing = (
     <>
-      {props.hasAttachment && (
-        <>
-          <Paperclip />
-          <span className="sr-only">{t("mailRow.hasAttachment")}</span>
-        </>
-      )}
-      {threads && (
-        <span className="shrink-0 rounded-chip bg-hover px-1.5 text-role-caption font-semibold tabular-nums text-ink-2">
-          <span aria-hidden="true">{threads}</span>
-          <span className="sr-only">{t("mailRow.threadCount", { count: String(threads) })}</span>
-        </span>
-      )}
+      <RowMarks hasAttachment={props.hasAttachment} threadCount={props.threadCount} />
       <time
         dateTime={props.timeIso}
         className={`ml-auto shrink-0 pl-2 text-role-meta tabular-nums text-ink-3 ${timeYields}`}

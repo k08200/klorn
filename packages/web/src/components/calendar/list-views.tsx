@@ -7,7 +7,9 @@
  * more" does the same.
  */
 
+import Link from "next/link";
 import { useT } from "../../lib/i18n";
+import { deadlineHref, type MailDeadline, withDeadlines } from "./people-week";
 import { eventsOnDay, type GridEventInput } from "./time-grid/layout";
 import { noonOfKey } from "./zoned-time";
 
@@ -162,6 +164,23 @@ export function MonthView<E extends ListEvent>({
   );
 }
 
+/** A mail's deadline among the day's events; it opens the mail. */
+function DueRow({ item, label }: { item: MailDeadline; label: string }) {
+  const props = {
+    title: item.title,
+    "data-testid": "calendar-deadline",
+    "data-urgent": item.urgent || undefined,
+    className: "ph-cal-due-day ph-cal-agenda-due focus-ring",
+  };
+  const words = <span>{label}</span>;
+  if (!item.emailId) return <div {...props}>{words}</div>;
+  return (
+    <Link {...props} href={deadlineHref(item.emailId)}>
+      {words}
+    </Link>
+  );
+}
+
 export function AgendaView<E extends ListEvent>({
   days,
   events,
@@ -173,7 +192,11 @@ export function AgendaView<E extends ListEvent>({
   conflicts,
   onOpen,
   onOpenDay,
-}: CommonProps<E>) {
+  due,
+}: CommonProps<E> & {
+  /** PEOPLE_HOME: the deadlines read from mail, each at its time. */
+  due?: { deadlines: readonly MailDeadline[]; deadlineLabel: (item: MailDeadline) => string };
+}) {
   const { t, locale } = useT();
   const dayLong = new Intl.DateTimeFormat(locale, {
     weekday: "long",
@@ -181,7 +204,13 @@ export function AgendaView<E extends ListEvent>({
     day: "numeric",
     timeZone: "UTC",
   });
-  const withEvents = days.map((day) => ({ day, list: eventsOnDay(events, day, timeZone) }));
+  const withEvents = days.map((day) => ({
+    day,
+    list: withDeadlines(
+      eventsOnDay(events, day, timeZone),
+      due?.deadlines.filter((item) => item.dayKey === day) ?? [],
+    ),
+  }));
   const empty = withEvents.every((d) => d.list.length === 0);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto rounded-card border border-hairline bg-surface-panel p-2">
@@ -206,19 +235,30 @@ export function AgendaView<E extends ListEvent>({
                 </button>
               </h3>
               <ul className="flex flex-col gap-1">
-                {list.map((event) => (
-                  <li key={event.id}>
-                    <Chip
-                      event={event}
-                      color={colorOf(event)}
-                      label={describe(event)}
-                      time={event.allDay ? t("calendar.v2.allDay") : timeLabel(event)}
-                      overlaps={conflicts.has(event.id)}
-                      onOpen={onOpen}
-                      tall
-                    />
-                  </li>
-                ))}
+                {list.map((entry) => {
+                  if ("deadline" in entry) {
+                    const { deadline } = entry;
+                    return (
+                      <li key={`due:${deadline.key}`}>
+                        <DueRow item={deadline} label={due?.deadlineLabel(deadline) ?? ""} />
+                      </li>
+                    );
+                  }
+                  const { event } = entry;
+                  return (
+                    <li key={event.id}>
+                      <Chip
+                        event={event}
+                        color={colorOf(event)}
+                        label={describe(event)}
+                        time={event.allDay ? t("calendar.v2.allDay") : timeLabel(event)}
+                        overlaps={conflicts.has(event.id)}
+                        onOpen={onOpen}
+                        tall
+                      />
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))

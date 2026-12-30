@@ -39,12 +39,14 @@ import { useEffect, useRef, useState } from "react";
 import { DueChipView } from "../../../components/mail/due-chip";
 import { dueChipFor } from "../../../components/mail/due-chip-model";
 import { MailRowV3 } from "../../../components/mail/mail-row-v3";
+import { MailTableRow } from "../../../components/mail/mail-table-row";
 import {
   type AccountChipInfo,
   chipFor,
   type RowDensity,
   showsAccountChip,
 } from "../../../components/mail/mail-v3-model";
+import type { PeopleState } from "../../../components/people-home/people-state";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
 import { ContextMenu } from "../../../components/ui/context-menu";
@@ -56,6 +58,7 @@ import { SwipeRow } from "../../../components/ui/swipe-row";
 import { actionShortcut, actionTitle } from "../../../lib/actions/mail-actions";
 import { hotkeyCaps } from "../../../lib/hotkeys";
 import { useT } from "../../../lib/i18n";
+import { isPersonMail } from "../../../lib/person-mail";
 import { usePlatform } from "../../../lib/platform";
 import { CORE_TIERS } from "../../../lib/tiers";
 import { pushWhy } from "../../today/brief-model";
@@ -133,6 +136,8 @@ interface MailRowsProps {
   v3?: RowsV3 | null;
   /** PEOPLE_HOME: every row shows its lane tag, not only in mixed lists. */
   everyTag?: boolean;
+  /** PEOPLE_HOME with no mail open: rows are table rows with a face and a deadline. */
+  table?: { deadlineOf?: PeopleState["deadlineOf"] } | null;
 }
 
 export interface RowsV3 {
@@ -486,6 +491,7 @@ function MailRowItem(props: MailRowItemProps) {
     );
   // MAIL_V3: the compact / default rows; the phone's comfortable row stays MB1's brief row.
   const v3Row = props.v3 && props.v3.density !== "comfortable" ? props.v3.density : null;
+  const deadline = props.table?.deadlineOf?.(email, time.locale) ?? null;
   const chip =
     props.v3 && showsAccountChip(props.v3.chips)
       ? chipFor(email.linkedInboxAccountId, props.v3.chips)
@@ -495,6 +501,45 @@ function MailRowItem(props: MailRowItemProps) {
   // DUE_HORIZON: only rows with a deadline bucket (the server sends none while it is off).
   const dueChip = props.v3?.due ? dueChipFor(email.v3, t, time.locale, time.timeZone) : null;
   const due = dueChip ? <DueChipView chip={dueChip} /> : undefined;
+  // What a v3 row and a table row are both given.
+  const rowProps = {
+    sender: senderName(email.from),
+    subject,
+    snippet: email.snippet,
+    why,
+    threadCount: email.threadCount,
+    time: formatRowTime(email.date, time.now, time.locale, time.timeZone),
+    timeIso: email.date,
+    // PEOPLE_HOME: every mail carries its tag (founder decision, 2026-12).
+    tier: everyTag ? email.tier : rowLane(view, email.tier),
+    tierPending: email.tier === null ? t("mailV2.row.sorting") : undefined,
+    account: chip,
+    unread: !email.isRead,
+    hasAttachment: email.attachmentCount > 0,
+    selected: cursor,
+    href,
+    className: !cursor && picked ? PICKED_CLASS : "",
+    leading,
+    leadingPinned: selecting,
+    actions: props.readOnly ? undefined : (
+      <RowActionsV3
+        email={email}
+        plan={plan}
+        busy={props.busy}
+        archiveBlocked={archiveBlocked}
+        laterBlocked={laterBlocked}
+        onArchive={() => props.onArchive(email)}
+        onSetRead={(isRead) => props.onSetRead(email, isRead)}
+        onRemind={(key) => props.onRemind(email, key)}
+        onMoveLane={(tier) => props.onMoveLane(email, tier)}
+        menuSide={menuSide}
+        entries={entries}
+        entriesBlocked={entriesBlocked}
+        onEntry={props.onEntry && ((entry) => props.onEntry?.(entry, email))}
+      />
+    ),
+    touchActions,
+  };
   const row = (
     <SwipeRow
       disabled={selecting || props.busy}
@@ -511,49 +556,15 @@ function MailRowItem(props: MailRowItemProps) {
       }}
       onBlocked={(_direction, reason) => toast(reason, "info")}
     >
-      {v3Row ? (
-        <MailRowV3
-          density={v3Row}
-          sender={senderName(email.from)}
-          subject={subject}
-          snippet={email.snippet}
-          why={why}
-          threadCount={email.threadCount}
-          time={formatRowTime(email.date, time.now, time.locale, time.timeZone)}
-          timeIso={email.date}
-          // PEOPLE_HOME: every mail carries its tag (founder decision, 2026-12).
-          tier={everyTag ? email.tier : rowLane(view, email.tier)}
-          tierPending={email.tier === null ? t("mailV2.row.sorting") : undefined}
-          account={chip}
-          due={due}
-          unread={!email.isRead}
-          hasAttachment={email.attachmentCount > 0}
-          selected={cursor}
-          href={href}
-          className={!cursor && picked ? PICKED_CLASS : ""}
-          leading={leading}
-          leadingPinned={selecting}
-          actions={
-            props.readOnly ? undefined : (
-              <RowActionsV3
-                email={email}
-                plan={plan}
-                busy={props.busy}
-                archiveBlocked={archiveBlocked}
-                laterBlocked={laterBlocked}
-                onArchive={() => props.onArchive(email)}
-                onSetRead={(isRead) => props.onSetRead(email, isRead)}
-                onRemind={(key) => props.onRemind(email, key)}
-                onMoveLane={(tier) => props.onMoveLane(email, tier)}
-                menuSide={menuSide}
-                entries={entries}
-                entriesBlocked={entriesBlocked}
-                onEntry={props.onEntry && ((entry) => props.onEntry?.(entry, email))}
-              />
-            )
-          }
-          touchActions={touchActions}
+      {props.table ? (
+        <MailTableRow
+          {...rowProps}
+          person={isPersonMail(email)}
+          deadline={deadline && { text: t(deadline.key, deadline.vars), urgent: deadline.urgent }}
+          accounts={props.v3 ? showsAccountChip(props.v3.chips) : false}
         />
+      ) : v3Row ? (
+        <MailRowV3 {...rowProps} density={v3Row} due={due} />
       ) : (
         <MailRow
           variant="brief"
