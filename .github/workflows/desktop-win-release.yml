@@ -4,9 +4,10 @@
 # (workflow_dispatch) on a branch builds and smoke-tests the installer but does
 # NOT publish — publishing only happens when the run's ref is a tag.
 #
-# The installer is renamed to the stable name `Klorn-windows-setup.exe` so the
-# landing can link `releases/download/<tag>/Klorn-windows-setup.exe` without
-# chasing versioned NSIS filenames.
+# The installer is published as `Klorn-windows-setup-<version>.exe`, so two
+# downloads cannot be mixed up (0.3.0 and 0.4.0 had no version in the name).
+# The website and the app's Update line (packages/web windows-update.ts) build
+# this same name from the version: change them together.
 #
 # Windows releases are published with `--latest=false`: the repo's "Latest"
 # release must stay a Mac `desktop-v*` release, because the website's DMG link
@@ -44,7 +45,16 @@ jobs:
 
       - name: Resolve release tag
         id: meta
-        run: echo "tag=${{ github.event.inputs.tag || github.ref_name }}" >> "$GITHUB_OUTPUT"
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          version=$(node -p 'require("./apps/desktop-win/src-tauri/tauri.conf.json").version')
+          # The name and the app must not disagree: a tag names the version it builds.
+          if [[ "$GITHUB_REF" == refs/tags/* && "$TAG" != "desktop-win-v$version" ]]; then
+            echo "::error::tag $TAG, but tauri.conf.json says $version"; exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "INSTALLER=Klorn-windows-setup-$version.exe" >> "$GITHUB_ENV"
 
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
@@ -72,12 +82,12 @@ jobs:
         working-directory: apps/desktop-win/src-tauri
         run: cargo tauri build --bundles nsis
 
-      - name: Stage installer under its stable name
+      - name: Stage installer under its published name
         working-directory: apps/desktop-win/src-tauri
         run: |
           exe=$(ls target/release/bundle/nsis/*-setup.exe | head -1)
           [ -f "$exe" ] || { echo "::error::no NSIS installer produced"; exit 1; }
-          cp "$exe" "$RUNNER_TEMP/Klorn-windows-setup.exe"
+          cp "$exe" "$RUNNER_TEMP/$INSTALLER"
 
       - name: Install the PACKAGED app, launch it, and keep it alive
         shell: pwsh
@@ -117,7 +127,7 @@ jobs:
           }
           "@
 
-          $installer = Join-Path $env:RUNNER_TEMP 'Klorn-windows-setup.exe'
+          $installer = Join-Path $env:RUNNER_TEMP $env:INSTALLER
           Write-Host "Installing $installer silently"
           $inst = Start-Process -FilePath $installer -ArgumentList '/S' -Wait -PassThru
           if ($inst.ExitCode -ne 0) { throw "installer exited with code $($inst.ExitCode)" }
@@ -224,7 +234,7 @@ jobs:
             echo "Klorn for Windows — a thin desktop shell around app.klorn.ai."
             echo
             echo "## Install"
-            echo "1. Download \`Klorn-windows-setup.exe\` and run it."
+            echo "1. Download \`$INSTALLER\` and run it."
             echo "2. **This build is not code-signed**, so SmartScreen warns on first run:"
             echo "   choose *More info → Run anyway*. A signing certificate is a planned,"
             echo "   separate purchase — until then this warning is expected."
@@ -233,7 +243,7 @@ jobs:
             echo "Requires Windows 10+ (WebView2, preinstalled on 10/11)."
           } > "$NOTES"
           gh release create "$TAG" \
-            "$RUNNER_TEMP/Klorn-windows-setup.exe#Klorn for Windows (unsigned NSIS installer)" \
+            "$RUNNER_TEMP/$INSTALLER#Klorn for Windows (unsigned NSIS installer)" \
             --repo "$GITHUB_REPOSITORY" \
             --title "Klorn for Windows $TAG" \
             --notes-file "$NOTES" \

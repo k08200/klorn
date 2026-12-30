@@ -10,6 +10,7 @@ import {
   endOfMonth,
   endOfNamedMonth,
   endOfWeek,
+  endOfYear,
   plusDays,
   upcomingDayOfMonth,
   upcomingWeekday,
@@ -82,6 +83,7 @@ export const KO_RULES: DueRule[] = [
   {
     kind: "day",
     re: /([월화수목금토일])\s*요일/g,
+    weekday: (m) => DOW[m[1]],
     resolve: (m, now) => upcomingWeekday(now, DOW[m[1]]),
   },
   { kind: "day", re: /(?<![가-힣])(?:오늘|금일)/g, resolve: (_m, now) => plusDays(now, 0) },
@@ -103,6 +105,13 @@ export const KO_RULES: DueRule[] = [
     resolve: (_m, now) => endOfMonth(now, 0),
   },
   {
+    // Only as a deadline: 연말 is more often a subject ("연말 행사").
+    kind: "day",
+    re: /(?<![가-힣])(?:연말|연내|올해\s*(?:말|안))(?=\s*(?:까지|이?전|안|내|에\s))/g,
+    phraseRe: /연말|연내|올해\s*(?:말|안)/g,
+    resolve: (_m, now) => endOfYear(now),
+  },
+  {
     kind: "day",
     re: /다음\s*달|(?<![가-힣])(?:내달|익월)/g,
     resolve: (_m, now) => endOfMonth(now, 1),
@@ -120,17 +129,35 @@ export const KO_RULES: DueRule[] = [
   {
     // "15일까지", "15일에", "15일(금) 오후 3시" — the 15th. Not "3일에 걸쳐" (a span).
     kind: "day",
-    re: /(?<!\d)(\d{1,2})\s*일\s*(?:\(\s*[월화수목금토일]\s*\)\s*)?(?:까지|에(?!\s*걸)|(?=\s*(?:오전|오후|아침|저녁|밤|새벽|\d{1,2}\s*시)))/g,
+    re: /(?<!\d)(\d{1,2})\s*일\s*(?:\(\s*[월화수목금토일]\s*\)\s*)?(?:에(?!\s*걸)|(?=\s*(?:까지|오전|오후|아침|저녁|밤|새벽|\d{1,2}\s*시)))/g,
+    phraseRe: /(?<!\d)(\d{1,2})\s*일(?!\s*에\s*걸)/g,
     resolve: (m, now) => upcomingDayOfMonth(now, int(m[1])),
   },
   {
+    // Opening hours and ranges are no deadline: "오후 6시까지 영업", "1~5시까지".
     kind: "time",
-    re: /(?:(오전|오후|아침|저녁|밤|새벽)\s*)?(?<!\d)(\d{1,2})\s*시(?!간)(?:\s*(\d{1,2})\s*분|\s*(반)(?![가-힣]))?/g,
+    re: /(?:(?:오전|오후|아침|저녁|밤)\s*)?(?<!\d)\d{1,2}\s*시(?:\s*\d{1,2}\s*분|\s*반)?(?=\s*까지\s*(?:영업|운영|근무|진료|상담))|(?<!\d)\d{1,2}\s*[~–-]\s*\d{1,2}\s*시(?!간)/g,
+    standalone: false,
+    resolve: never,
+  },
+  {
+    // "5시까지": a deadline with no 오전/오후. One to six is the afternoon; the
+    // rule below keeps every other bare hour unread.
+    kind: "time",
+    re: /(?!)/g,
+    phraseRe:
+      /(?<!\d)([1-6])\s*시(?!간)(?:\s*(\d{1,2})\s*분|\s*(반)(?=까지|에|이?전|[^가-힣]|$))?/g,
+    resolve: (m) => hhmm(int(m[1]) + 12, m[3] ? 30 : m[2] ? int(m[2]) : 0),
+  },
+  {
+    kind: "time",
+    re: /(?:(오전|오후|아침|저녁|밤|새벽)\s*)?(?<!\d)(\d{1,2})\s*시(?!간)(?:\s*(\d{1,2})\s*분|\s*(반)(?=까지|에|이?전|[^가-힣]|$))?/g,
     resolve: (m) => hhmm(hour24(m[1], int(m[2])), m[4] ? 30 : m[3] ? int(m[3]) : 0),
   },
   {
     kind: "time",
-    re: /오전|오후|아침|저녁|(?<![가-힣])밤|새벽|정오/g,
+    re: /오전|오후|아침|저녁|(?<![가-힣])밤|새벽|정오|(?<![가-힣])자정(?=\s*(?:까지|전|이전))|퇴근(?=\s*전)/g,
+    phraseRe: /오전|오후|아침|저녁|(?<![가-힣])밤|새벽|정오|자정|퇴근/g,
     resolve: (m) =>
       m[0] === "새벽" ? null : /오전|아침|정오/.test(m[0]) ? END_OF_MORNING : END_OF_DAY,
   },

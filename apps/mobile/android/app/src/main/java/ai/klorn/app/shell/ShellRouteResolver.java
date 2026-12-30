@@ -59,6 +59,12 @@ public final class ShellRouteResolver {
         }
     }
 
+    /**
+     * Capacitor's own addresses on the app's origin: the CapacitorHttp proxy
+     * that every GET to the API goes through, and device files. Never a page.
+     */
+    private static final String CAPACITOR_PREFIX = "/_capacitor_";
+
     private ShellRouteResolver() {}
 
     private static boolean isPlainPath(String value) {
@@ -113,6 +119,7 @@ public final class ShellRouteResolver {
     }
 
     public static String resolve(String rawPath, Rules rules, FileExists exists) {
+        if (rawPath != null && rawPath.startsWith(CAPACITOR_PREFIX)) return rawPath;
         String path = rawPath == null || rawPath.isEmpty() ? "/" : rawPath;
         while (path.length() > 1 && path.endsWith("/")) path = path.substring(0, path.length() - 1);
         if (path.equals("/")) return "/index.html";

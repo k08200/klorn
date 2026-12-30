@@ -14,7 +14,7 @@
  * this device" is ticked (key-storage.ts).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/button";
 import ErrorAlert from "@/components/ui/error-alert";
 import { useT } from "@/lib/i18n";
@@ -33,7 +33,7 @@ import {
   shortModelName,
 } from "./models";
 import { ResultCard } from "./result-card";
-import { type PlaygroundSample, SAMPLES } from "./samples";
+import { type PlaygroundSample, SAMPLES, sampleIn } from "./samples";
 import { useClassify } from "./use-classify";
 import { useProviderKey } from "./use-provider-key";
 
@@ -47,8 +47,8 @@ function prefersReducedMotion(): boolean {
 }
 
 export default function PlaygroundPage() {
-  const { t } = useT();
-  const first = SAMPLES[0];
+  const { t, locale } = useT();
+  const first = SAMPLES.en[0];
   const [draft, setDraft] = useState<EmailDraft>({
     from: first.from,
     subject: first.subject,
@@ -103,11 +103,23 @@ export default function PlaygroundPage() {
     target?.focus({ preventScroll: true });
   }, [sorts]);
 
-  const pickSample = (sample: PlaygroundSample) => {
-    setDraft({ from: sample.from, subject: sample.subject, body: sample.body });
-    setActiveSample(sample.id);
-    reset();
-  };
+  const pickSample = useCallback(
+    (sample: PlaygroundSample) => {
+      setDraft({ from: sample.from, subject: sample.subject, body: sample.body });
+      setActiveSample(sample.id);
+      reset();
+    },
+    [reset],
+  );
+
+  // The page changed language: an untouched sample follows it. The visitor's
+  // own text (activeSample null) never does, nor does a mail being sorted.
+  const sampleLocale = useRef<typeof locale>("en");
+  useEffect(() => {
+    if (sampleLocale.current === locale) return;
+    sampleLocale.current = locale;
+    if (activeSample !== null && !loading) pickSample(sampleIn(locale, activeSample));
+  }, [locale, activeSample, loading, pickSample]);
 
   const changeDraft = (next: EmailDraft) => {
     setDraft(next);

@@ -73,6 +73,7 @@ function useFactLabels({ email, context, facts }: ReaderHeaderProps): string[] {
   const { t } = useT();
   const replied = context?.repliedCount ?? 0;
   return [
+    email.labels?.includes("SPAM") ? t("mailV2.reader.inSpam") : null,
     email.isRead === false ? t("mail.filterUnread") : null,
     email.needsReply ? t("mail.filterReplyNeeded") : null,
     context?.firstContact ? t("mailV2.reader.firstContact") : null,

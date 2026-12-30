@@ -1,6 +1,6 @@
 /**
  * Shared types and readers for the due-date rules (commitment-due-rules-ko.ts,
- * commitment-due-rules-en.ts). A rule recognizes one component of a deadline
+ * commitment-due-rules-en.ts, commitment-due-rules-zh.ts). A rule recognizes one component of a deadline
  * — a day, a time of day, or a relative span — and reads it against the
  * reference moment in the user's zone. A reader returns null when the wording
  * is recognized but cannot be read without guessing.
@@ -19,6 +19,12 @@ export type Match = RegExpMatchArray;
 interface RuleBase {
   /** Global; every pattern must stay linear (it runs over untrusted mail text). */
   re: RegExp;
+  /**
+   * The pattern for text that already is a deadline phrase (resolveDueText):
+   * the "by", "까지" or "前" that `re` looks for has been cut off by then, so an
+   * hour like "five" or "5시" is matched without it.
+   */
+  phraseRe?: RegExp;
   accept?: (m: Match) => boolean;
   /**
    * false: a marker that is never a deadline on its own — a past or recurring
@@ -27,6 +33,12 @@ interface RuleBase {
    * ambiguous instead of letting the other part resolve alone.
    */
   standalone?: false;
+  /**
+   * The day of the week (0 = Sunday) of a weekday named without "this" or
+   * "next". Beside a date ("Friday, January 15", "1월 15일(금요일)") it only
+   * confirms the date.
+   */
+  weekday?: (m: Match) => number | undefined;
 }
 
 export type DueRule =
@@ -49,6 +61,15 @@ export function hhmm(hour: number | null, minute: number): string | null {
   return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
+/**
+ * With no AM/PM, a deadline at one to six o'clock is in the afternoon: nobody
+ * asks for a reply by five in the morning without saying so. Seven to twelve
+ * can be either and stay unread.
+ */
+export function isAfternoonHour(hour: number): boolean {
+  return hour >= 1 && hour <= 6;
+}
+
 export function monthDay(
   now: LocalNow,
   month: number,
@@ -64,6 +85,12 @@ export function spanMs(count: number, unit: string, now: LocalNow): number | nul
   if (/^(시간|hours?|hrs?)$/i.test(unit)) return now.refMs + count * HOUR_MS;
   const days = /^(주|weeks?)$/i.test(unit) ? count * 7 : count;
   return localDateTimeToUtc(plusDays(now, days), END_OF_DAY, now.timeZone).getTime();
+}
+
+/** What stands before a match, for a rule that must know (bounded, the text is untrusted). */
+export function textBefore(m: Match): string {
+  const at = m.index ?? 0;
+  return (m.input ?? "").slice(Math.max(0, at - 120), at);
 }
 
 /** Recognized, never resolved: the reader for past and recurring markers. */

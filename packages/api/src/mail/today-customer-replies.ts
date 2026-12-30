@@ -14,6 +14,7 @@ import {
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
+import { namesDueHour } from "../pim/commitment-due.js";
 import { Semaphore } from "../semaphore.js";
 import { localDateKey, localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
@@ -41,6 +42,8 @@ import { reportSentError } from "./sent-errors.js";
 interface CandidateDue {
   deadline: string;
   dueAt: string;
+  /** Set only when the mail names no hour. */
+  dueTimeKnown?: false;
   overdue: boolean;
 }
 
@@ -455,12 +458,59 @@ function readRequest(
   return { identity, request, quote };
 }
 
+/** Newest mails read when asking whether a sender is a customer. */
+const MAX_CUSTOMER_LOOK = 50;
+
+/**
+ * Whether the mails `where` names look like a customer's: the user labelled the
+ * sender or domain so, a mail is sorted as a customer's, or one asks for a quote
+ * or a reply as Today reads it. Klorn's own rows only, nothing is asked of the
+ * mailbox or a model. For a warning, never for a decision.
+ */
+export async function looksLikeCustomer(
+  userId: string,
+  from: { address: string } | { domain: string },
+  now = new Date(),
+): Promise<boolean> {
+  const where = {
+    fromAddress:
+      "address" in from ? from.address : { endsWith: escapeLikePattern(`@${from.domain}`) },
+  };
+  const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);
+  const [labels, timeZone, rows] = await Promise.all([
+    listSenderLabels(userId),
+    getUserTimeZone(userId),
+    prisma.emailMessage.findMany({
+      where: { userId, receivedAt: { gte: receivedSince }, ...where },
+      orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+      take: MAX_CUSTOMER_LOOK,
+      select: candidateSelect,
+    }),
+  ]);
+  const byLabel = labelIndex(labels);
+  return rows.some((row) => {
+    const sender = address(row.from);
+    const label =
+      byLabel.get(`sender:${sender}`) ?? byLabel.get(`domain:${sender.split("@").at(-1)}`);
+    if (label) return label === "customer";
+    return row.category === "customer" || readRequest(row, byLabel, timeZone) !== null;
+  });
+}
+
 const pad2 = (value: number) => String(value).padStart(2, "0");
 
 /** A user-set deadline as wall-clock text in the user's time zone ("2026-12-15 17:00"). */
 function manualDeadlineLabel(dueAt: Date, timeZone: string) {
   const minute = localMinuteOfDay(dueAt, timeZone);
   return `${localDateKey(dueAt, timeZone)} ${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
+}
+
+/** The mail's own deadline. With no hour in it, it is overdue only once its day is over. */
+function parsedDue(deadline: string, dueAt: Date, now: Date, timeZone: string): CandidateDue {
+  const due = { deadline, dueAt: dueAt.toISOString() };
+  if (namesDueHour(deadline)) return { ...due, overdue: dueAt < now };
+  const { gte: today } = localDayUtcRange(now, timeZone);
+  return { ...due, dueTimeKnown: false, overdue: dueAt < today };
 }
 
 type CandidateRow = CustomerMail["rows"][number];
@@ -501,11 +551,7 @@ function toCandidate(
     };
   } else if (request.kind === "dated") {
     if (request.due.dueAt >= end) return null;
-    due = {
-      deadline: request.due.deadline,
-      dueAt: request.due.dueAt.toISOString(),
-      overdue: request.due.dueAt < now,
-    };
+    due = parsedDue(request.due.deadline, request.due.dueAt, now, timeZone);
   }
   return {
     emailId: row.id,
@@ -932,6 +978,7 @@ export async function todayCustomerReplies(
         reason,
         deadline: due.deadline,
         dueAt: due.dueAt,
+        ...(due.dueTimeKnown === false && { dueTimeKnown: false as const }),
         overdue: due.overdue,
         ...(quoteStatus ? { quoteStatus } : {}),
         ...(canMarkDone ? { canMarkDone, ...(doneScope ? { doneScope } : {}) } : {}),

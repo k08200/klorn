@@ -13,7 +13,12 @@ import Switch from "../../../../components/ui/switch";
 import Tabs from "../../../../components/ui/tabs";
 import { useAuth } from "../../../../lib/auth";
 import { useT } from "../../../../lib/i18n";
-import { densityV3Enabled, setDensity, usePlatform } from "../../../../lib/platform";
+import {
+  densityV3Enabled,
+  setDensity,
+  useCoarsePointer,
+  usePlatform,
+} from "../../../../lib/platform";
 import { AccountsSection } from "../accounts-section";
 import { LaunchAtLoginRow } from "../launch-at-login-row";
 import { NotificationsSection } from "../notifications-section";
@@ -79,15 +84,18 @@ function readStored(key: string): string | null {
  * `klorn.density` and re-stamps `data-density` on <html> (lib/platform
  * setDensity), so the change shows at once. Shown only while DENSITY_V3 is
  * on: with it off every device renders the default density and the choice
- * would do nothing.
+ * would do nothing. Absent on touch for the same reason: touch is always
+ * comfortable.
  */
 function DensityRow() {
   const { t } = useT();
   const { density } = usePlatform();
+  const coarsePointer = useCoarsePointer();
   const [choice, setChoice] = useState<DensityChoice>(() =>
     densityChoiceFromStored(readStored(DENSITY_STORAGE_KEY)),
   );
   const descId = useId();
+  if (coarsePointer) return null;
   const tabs = DENSITY_CHOICES.map((id) => ({ id, label: t(`settings.density.${id}`) }));
   return (
     <div className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -217,6 +225,7 @@ function ShortcutsPanel() {
   const groups = shortcutGroups({
     triage: user?.keyboardTriage === true,
     unifiedHome: user?.unifiedHome === true,
+    forward: user?.webForward === true,
   });
   return (
     <section className="mb-8" aria-labelledby="shortcuts-heading">

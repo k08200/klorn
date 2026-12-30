@@ -54,7 +54,10 @@
     { "path": "/nowhere", "expect": "/404.html" },
     { "path": "/nowhere.txt", "expect": "/nowhere.txt" },
     { "path": "/_next/static/chunks/app.js", "expect": "/_next/static/chunks/app.js" },
-    { "path": "/_next/static/chunks/missing.js", "expect": "/_next/static/chunks/missing.js" }
+    { "path": "/_next/static/chunks/missing.js", "expect": "/_next/static/chunks/missing.js" },
+    { "path": "/_capacitor_http_interceptor_", "expect": "/_capacitor_http_interceptor_" },
+    { "path": "/_capacitor_file_/data/photo", "expect": "/_capacitor_file_/data/photo" },
+    { "path": "/_capacitor_content_/media/1", "expect": "/_capacitor_content_/media/1" }
   ],
   "spaCases": {
     "comment": "The current Vite SPA bundle: no shell-routes.json (empty rules), no 404.html. Every unknown page path must still get index.html, as Capacitor's own router did.",
@@ -63,7 +66,8 @@
       { "path": "/", "expect": "/index.html" },
       { "path": "/mail/abc", "expect": "/index.html" },
       { "path": "/today", "expect": "/index.html" },
-      { "path": "/assets/index-abc.js", "expect": "/assets/index-abc.js" }
+      { "path": "/assets/index-abc.js", "expect": "/assets/index-abc.js" },
+      { "path": "/_capacitor_http_interceptor_", "expect": "/_capacitor_http_interceptor_" }
     ]
   }
 }
