@@ -10,6 +10,7 @@ import type { InboxScope } from "../../api/endpoints";
 import type { MessageKey } from "../../i18n";
 import { formatRelativeFromNow } from "../../i18n/format";
 import { useI18n } from "../../i18n/I18nProvider";
+import { LaneOptions } from "../../ui/LaneOptions";
 import { MailGlyph, type MailGlyphName } from "../../ui/MailGlyph";
 import { Sheet } from "../../ui/Sheet";
 import { SourceBadge } from "../../ui/SourceBadge";
@@ -22,20 +23,11 @@ import {
   initialLane,
   type LaneMove,
   type LaneSheetOrigin,
-  SHEET_LANES,
   senderLabel,
   suggestsPin,
 } from "./lane-sheet-model";
 import { splitSender } from "./model";
 import { type SnoozePreset, snoozeOptions } from "./snooze";
-
-const LANE_DESC: Record<LiveTier, MessageKey> = {
-  PUSH: "lane.desc.push",
-  MEETING: "lane.desc.meeting",
-  QUEUE: "lane.desc.queue",
-  INFO: "lane.desc.info",
-  SILENT: "lane.desc.silent",
-};
 
 const MOVE_TO: Record<LiveTier, MessageKey> = {
   PUSH: "lane.moveTo.push",
@@ -143,49 +135,23 @@ export function LaneSheet({
         </>
       }
     >
-      <fieldset className="lane-options">
-        <legend className="sr-only">{t("lane.sheet.legend")}</legend>
-        {SHEET_LANES.map((lane) => {
-          const on = selected === lane;
-          return (
-            <label
-              key={lane}
-              className="lane-option"
-              data-on={on || undefined}
-              htmlFor={`${groupId}-${lane}`}
-            >
-              <span
-                className={`lane-option__swatch lane-dot--${lane.toLowerCase()}`}
-                aria-hidden="true"
-              />
-              <span className="lane-option__text">
-                <span className="lane-option__name-row">
-                  <span className={`lane-option__name lane-ink--${lane.toLowerCase()}`}>
-                    {lane}
-                  </span>
-                  {request?.origin === "swipe" && lane === "SILENT" && current !== "SILENT" ? (
-                    <span className="lane-option__tag">{t("lane.swipeDefault")}</span>
-                  ) : null}
-                  {lane === current ? (
-                    <span className="lane-option__tag lane-option__tag--current">
-                      {t("lane.current")}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="lane-option__desc">{t(LANE_DESC[lane])}</span>
+      <LaneOptions
+        name={groupId}
+        selected={selected}
+        onSelect={setSelected}
+        tags={(lane) => (
+          <>
+            {request?.origin === "swipe" && lane === "SILENT" && current !== "SILENT" ? (
+              <span className="lane-option__tag">{t("lane.swipeDefault")}</span>
+            ) : null}
+            {lane === current ? (
+              <span className="lane-option__tag lane-option__tag--current">
+                {t("lane.current")}
               </span>
-              <input
-                id={`${groupId}-${lane}`}
-                type="radio"
-                name={groupId}
-                className="lane-option__radio"
-                checked={on}
-                onChange={() => setSelected(lane)}
-              />
-            </label>
-          );
-        })}
-      </fieldset>
+            ) : null}
+          </>
+        )}
+      />
       <label className="pin-toggle" htmlFor={pinId}>
         <span className="pin-toggle__text">
           <span className="pin-toggle__title">

@@ -20,6 +20,7 @@
 import { APP_VERSION } from "../../config";
 import type { Transport } from "../client";
 import { mockAccount, mockAccountRoute } from "./account-routes";
+import { mockAppsRoute } from "./apps-routes";
 import { createCustomerRepliesMock } from "./customer-replies";
 import { englishResponse } from "./english";
 import {
@@ -53,6 +54,11 @@ export const MOCK_SCENARIOS = [
   "featuresOff",
   "blockRefused",
   "blockLost",
+  "orgMember",
+  "orgLost",
+  "appsDown",
+  "ruleRefused",
+  "ruleLost",
   "agentLost",
   "sendReceipts",
   "mailboxRefused",
@@ -237,6 +243,9 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     // falls through for everything else, which Mail's routes then take.
     const hub = handleHub({ pathname, searchParams, method, body: init.body, scenario, now });
     if (hub) return hub;
+
+    const apps = mockAppsRoute(pathname, method, scenario, now);
+    if (apps) return json(apps.status, apps.body);
 
     const mail = mockMailRoute({
       pathname,

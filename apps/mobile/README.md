@@ -314,6 +314,16 @@ tab → background the app.
   when built with `VITE_PROFILE_DATA=1` (off in releases, on in mock mode).
   Changing the password ends every session, this phone's included.
 
+- Settings → Team needs `VITE_TEAM_ADMIN=1` (off in releases, on in mock mode)
+  and a user in an organization: free/busy sharing, invites, members, leaving.
+  Without it the team's settings open on the web. Seats, billing, limits and a
+  new owner are web only.
+- Settings → Connected apps needs `VITE_CONNECTED_APPS=1` (off in releases, on
+  in mock mode) and MCP OAuth on the server; without it the row is hidden.
+  Listing and disconnecting only: an app's activity is on the web.
+- Settings → Lane rules needs `VITE_LANE_RULES=1` (off in releases, on in mock
+  mode). It uses `/api/email/rules/pins`: one lane per exact address or domain,
+  for new mail only.
 - Assistant: the list of earlier conversations shows only when built with
   `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
 - Assistant: a mail prepared in the chat has its own card there, with the same
