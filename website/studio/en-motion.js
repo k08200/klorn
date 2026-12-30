@@ -60,7 +60,7 @@ window.klornTour = function({paint, button, seconds, initial=0, speed=()=>1, rep
   target=clamp(to)
   if(play&&!reduce.matches)paused=false
   if(target===1||to===initial||to===.15/22){
-   for(const el of document.querySelectorAll('#download,.intro,.shell,.inbox-bar,.trays')){
+   for(const el of document.querySelectorAll('#download,.intro,.shell')){
     for(const animation of el.getAnimations())animation.cancel()
    }
    mode=target===1||paused?'idle':'auto'

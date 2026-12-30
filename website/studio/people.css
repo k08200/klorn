@@ -1,0 +1,189 @@
+/* The demo: Klorn's own Home, laid out at the visitor's window width and scaled
+   as one piece by people.js. Sizes and colours are those of
+   packages/web/src/app/people-home.css: change them together. */
+.ph-frame{--paper:#fff;--side:#f3f7ff;--tint:#eef3fd;--ink:#0d1730;--ink2:#46536d;--blue:#1d4fd7;--edge:#d5e0f5;--line:#e3eaf6;--soft:#c3d3f8;--gap:24px;--px:clamp(24px,4cqw,64px);position:absolute;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;isolation:isolate;overflow:hidden;overflow:clip;pointer-events:auto;transform-origin:0 0;border-radius:24px 24px 0 0;container-type:inline-size;color:var(--ink);font:400 15px/24px Geist,"Pretendard Variable",sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;background:radial-gradient(900px 260px at 25% 26%,#3c78ff80,transparent 72%),linear-gradient(#050b24,#0a2170 22%,#12389f 36%,#1a45c2);box-shadow:0 0 0 1px #ffffff59,0 24px 64px #0a1c5673}
+.ph-frame :is(p,ul){margin:0;padding:0;list-style:none}
+.ph-frame i{font-style:normal}
+.ph-frame b{font-weight:600}
+.ph-frame [hidden]{display:none!important}
+.ph-frame svg{flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.ph-frame button:focus-visible{outline:2px solid #2b5fe3;outline-offset:2px}
+.ph-frame :is(.ph-bar,.ph-crowd) button:focus-visible{outline-color:#fff}
+.ph-frame .ph-light{position:absolute;inset:20px 0 auto;z-index:-1;width:100%;height:max(900px,100%);stroke-width:0}
+.ph-light g{stroke-width:5}
+.ph-bar{display:flex;flex:none;align-items:center;gap:16px;height:72px;padding-inline:var(--px);color:#fff}
+.ph-bar>img{margin-right:auto;border-radius:8px}
+.ph-search{display:flex;align-items:center;gap:8px;width:264px;height:44px;padding-inline:16px;border-radius:16px;white-space:nowrap;color:#e3ebff;background:#ffffff24;box-shadow:inset 0 0 0 1px #ffffff42}
+.ph-nav{display:flex;flex:none;gap:4px;height:44px;border-radius:16px;color:var(--ink);background:#fffffff2;font-weight:400}
+.ph-frame .ph-nav{padding:4px}
+.ph-nav span{display:flex;align-items:center;gap:8px;height:36px;padding:0 16px 0 12px;border-radius:12px;white-space:nowrap}
+.ph-nav .on{background:#dfe9ff;font-weight:600}
+.ph-n1{color:#cc7000}.ph-n2{color:#2563eb}.ph-n3{color:#15803d}.ph-k{color:#7c3aed}
+.ph-nav em{padding:3px 6px;border-radius:6px;font:600 12px/12px Geist;color:#fff;background:var(--blue)}
+.ph-bar small{font-size:13px;white-space:nowrap;color:#dbe6ff}
+.ph-bar .pause{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;margin:0 -6px 0 -8px;border-radius:50%;color:#fff}
+.ph-bar .pause:before{content:"";position:absolute;inset:4px;border-radius:50%;background:conic-gradient(#fff var(--progress,0deg),#ffffff4d 0);mask:radial-gradient(closest-side,transparent 86%,#000 91%)}
+.ph-bar .pause:after{content:"";margin-left:3px;border:solid transparent;border-width:6px 0 6px 9px;border-left-color:currentColor}
+.ph-bar .pause[data-playing=true]:after{width:4px;height:11px;margin:0;border:solid currentColor;border-width:0 2px}
+.ph-crowd{display:flex;flex:none;height:216px;padding-inline:var(--px);color:#fff}
+.ph-headline{flex:none;width:272px;font-size:36px;line-height:48px;letter-spacing:-.026em}
+.ph-frame .ph-headline{padding-top:60px;font-weight:700}
+.ph-headline>*{display:block}
+.ph-headline span{opacity:.72}
+.ph-frame .ph-headline b{font-weight:700;white-space:nowrap}
+.ph-headline b+b,.ph-nav em i+i,[data-step="2"] :is(.ph-headline b:nth-of-type(1),.ph-nav em i:first-child){display:none}
+[data-step="2"] :is(.ph-headline b+b,.ph-nav em i+i){display:block}
+.ph-strip{display:flex;flex:1 1 0;min-width:0;overflow:hidden;padding:16px 24px 0;border-radius:24px;white-space:nowrap;background:linear-gradient(#06195cfa,#0a2475fa 58%,#0f2f8dfa);box-shadow:inset 0 1px 0 #ffffff8c,inset 0 0 0 1px #ffffff24,0 24px 48px #030a285c}
+.ph-group{position:relative;flex:none}
+.ph-group+.ph-group{margin-left:16px;padding-left:16px}
+.ph-group+.ph-group:before{content:"";position:absolute;left:0;top:0;width:1px;height:184px;background:linear-gradient(transparent,#ffffff42 20%,#ffffff42 80%,transparent)}
+.ph-group>p{font-size:14px;line-height:20px;color:var(--soft)}
+.ph-frame .ph-group>p{margin-bottom:12px;padding-left:16px}
+.ph-group ul{display:flex}
+.ph-person{display:flex;flex-direction:column;align-items:center;width:104px;border-radius:16px;text-align:center;color:#fff}
+.ph-frame button.ph-person:hover{color:#fff}
+.ph-face{display:grid;flex:none;place-items:center;border-radius:50%;font-weight:600;color:#fff;background:linear-gradient(155deg,#4f86f5,#1c43b8)}
+.ph-face-sm{width:28px;height:28px;font-size:12px}
+.ph-face-md{width:44px;height:44px;font-size:17px}
+.ph-face-lg{width:72px;height:72px;font-size:20px;box-shadow:inset 0 0 0 2px #ffffff80;transition:box-shadow .2s}
+.ph-frame:not([data-step="2"]) li:nth-child(1) button .ph-face,[data-step="2"] li:nth-child(2) button .ph-face{box-shadow:0 0 0 2.5px #0c2468,0 0 0 5px #fff,0 0 32px 8px #a0c3ff73}
+.ph-person-text{width:100%;margin-top:12px;padding-inline:4px;font-size:14px;line-height:22px}
+.ph-person-text>*{display:block;overflow:hidden;text-overflow:ellipsis}
+.ph-person-text b,.ph-tile b{font-size:15px;line-height:20px}
+.ph-person-text span{color:#e9f0ff}
+.ph-person-text .ph-when{color:var(--soft)}
+.ph-group:first-child li:first-child{width:104px;transition:width .45s ease,opacity .25s,visibility .25s}
+.ph-frame[data-step="2"] .ph-group:first-child li:first-child{width:0;opacity:0;visibility:hidden}
+.ph-tile{font-size:14px;line-height:22px}
+.ph-frame .ph-tile>p{padding-left:0}
+.ph-tile>:is(b,span){display:block}
+.ph-tile>span{color:#e9f0ff}
+.ph-pile{display:grid;width:56px;height:56px;margin:8px 0 20px 4px}
+.ph-pile i{grid-area:1/1;align-self:end;height:40px;border-radius:12px;background:linear-gradient(#fff,#dce8ff);box-shadow:0 4px 8px #0e286e2e}
+.ph-pile i:nth-child(1){transform:translateY(-16px) scale(.8)}
+.ph-pile i:nth-child(2){transform:translateY(-8px) scale(.9)}
+.ph-sheet{position:relative;flex:1 1 0;min-height:0;margin:var(--gap) var(--gap) 0;border-radius:24px 24px 0 0;background:var(--paper);box-shadow:0 -16px 64px #030c3261}
+.ph-pointer{position:absolute;left:calc(var(--px) + var(--head) + 64px - var(--gap));top:-9px;width:24px;height:24px;border-radius:6px 0 0;background:var(--side);transform:rotate(45deg)}
+.ph-frame{--head:272px}
+.ph-sheet-in{position:relative;height:100%;overflow:hidden;overflow:clip;border-radius:inherit;background:var(--paper);container-type:inline-size}
+.ph-roll{min-height:100%;display:grid}
+.ph-two{display:grid;grid-template-columns:minmax(0,600fr) minmax(0,952fr)}
+.ph-letter{min-width:0;padding:40px;font-size:17px;line-height:28px;letter-spacing:-.014em;background:linear-gradient(var(--side),#ecf2fe)}
+.ph-letter-head{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.ph-letter-head>div{flex:1;min-width:0}
+.ph-letter-name{display:flex;align-items:center;gap:8px;line-height:24px}
+.ph-letter-name b,.ph-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-letter time{flex:none}
+.ph-lane{display:inline-flex;flex:none;align-items:center;gap:6px;height:22px;padding-inline:8px;border-radius:6px;font-size:12px;font-weight:600;color:#a3172f;background:#fbdce1}
+.ph-lane:before{content:"";width:6px;height:6px;border-radius:50%;background:#be123c}
+.ph-note,.ph-letter time{font-size:14px;line-height:20px;color:var(--ink2)}
+.ph-letter time{align-self:flex-start;margin:0;line-height:24px}
+.ph-letter>b{display:block;margin-bottom:12px}
+.ph-frame .ph-letter>p{margin-bottom:12px}
+.ph-letter mark{font-weight:600;color:inherit;background:linear-gradient(transparent 60%,#cbdcff 60%)}
+.ph-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:15px;font-weight:600;color:var(--blue)}
+.ph-answer{display:flex;flex-direction:column;min-width:0;padding:40px 40px 24px 48px}
+.ph-question{font-size:36px;line-height:44px;font-weight:700;letter-spacing:-.026em;text-wrap:balance}
+.ph-why{font-size:17px;line-height:28px;color:var(--ink2)}
+.ph-frame .ph-why{margin:8px 0 24px}
+.ph-hint{font-size:14px;line-height:20px;color:var(--ink2)}
+.ph-frame .ph-hint{margin-bottom:12px}
+.ph-choice{display:flex;align-items:center;gap:16px;width:100%;min-height:76px;margin-bottom:8px;padding:12px 24px;border-radius:16px;text-align:left;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge),0 4px 12px #193c8c0d;transition:box-shadow .2s,background-color .2s}
+.ph-choice>span{flex:1;min-width:0}
+.ph-choice :is(b,span span){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-choice b{font-size:17px;line-height:24px}
+.ph-choice span span{font-size:14px;color:var(--ink2)}
+.ph-frame button.ph-choice:hover,[data-press="1"] .ph-choice[data-pick="0"]{color:var(--ink);background:var(--side);box-shadow:inset 0 0 0 1.5px #2b5fe3}
+.ph-choice svg{color:var(--ink2)}
+.ph-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 4px}
+.ph-pick .ph-actions{margin-top:16px}
+.ph-frame :is(.ph-primary,.ph-ghost){display:inline-flex;align-items:center;gap:8px;min-height:48px;padding-inline:16px;border-radius:12px;font-weight:600;white-space:nowrap;color:var(--ink2)}
+.ph-frame .ph-primary{margin-right:8px;padding-inline:24px;color:#fff;background:linear-gradient(#3166ea,#1d4fd7);box-shadow:inset 0 1px 0 #ffffff47,0 8px 20px #1d4fd742}
+.ph-frame .ph-primary:hover,[data-press="2"] .ph-primary{background:linear-gradient(#2658da,#1846c2)}
+[data-press="2"] .ph-primary{outline:3px solid #9dbcff}
+.ph-frame button.ph-ghost:hover{background:var(--tint)}
+.ph-next{display:flex;align-items:center;gap:8px;min-height:44px;margin-left:auto;padding-inline:12px;font-size:14px;color:var(--ink2)}
+.ph-next b{color:var(--ink)}
+.ph-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.ph-pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-inline:20px;border-radius:12px;font-weight:600;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge)}
+.ph-pill svg{display:none}
+.ph-pill[aria-pressed=true]{color:#173fb0;background:#e6eeff;box-shadow:inset 0 0 0 2px #2b5fe3}
+.ph-pill[aria-pressed=true] svg{display:block}
+.ph-send{padding:16px 24px 24px;border-radius:16px;box-shadow:inset 0 0 0 1.5px var(--edge),0 24px 56px #0c226829,0 8px 24px #2f6bff1a}
+.ph-send-to{border-bottom:1px solid var(--line);font-size:14px;color:var(--ink2)}
+.ph-frame .ph-send-to{padding-bottom:16px}
+.ph-send-to b{margin-left:8px;color:var(--ink)}
+.ph-send-text{font-size:20px;line-height:32px;letter-spacing:-.02em}
+.ph-frame .ph-send-text{margin:16px 0 24px}
+.ph-ask{display:flex;flex:none;align-items:center;gap:8px;min-height:56px;border-radius:16px;color:var(--ink2);background:var(--tint)}
+.ph-frame .ph-ask{margin-top:auto;padding:6px 8px 6px 16px}
+.ph-ask span{flex:1;white-space:nowrap}
+.ph-ask b{padding:10px 16px;border-radius:12px;font-size:14px;white-space:nowrap;color:var(--ink);background:var(--paper);box-shadow:0 0 0 1px var(--edge)}
+.ph-toast{position:absolute;right:24px;bottom:24px;border-radius:12px;font-size:14px;font-weight:600;color:#0b6b46;background:#ecfdf5;box-shadow:0 0 0 1px #a7e6c8,0 8px 24px #0c226829;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s,visibility .25s}
+.ph-frame .ph-toast{padding:12px 20px}
+.ph-toast.on{opacity:1;visibility:visible;transform:none}
+@container (max-width:1240px){
+ .ph-search{width:176px}
+ .ph-headline{width:208px;font-size:24px;line-height:36px}
+ .ph-frame .ph-headline{padding-top:64px}
+ .ph-pointer{left:calc(var(--px) + 248px)}
+}
+@container (max-width:1100px){.ph-search{width:44px;padding-inline:12px}.ph-search span{display:none}}
+@container (max-width:1000px){
+ .ph-crowd{flex-direction:column;height:252px}
+ .ph-headline{width:auto;line-height:28px}
+ .ph-frame .ph-headline{padding:0 0 8px}
+ .ph-headline>:not(b+b){display:inline}
+ .ph-frame[data-step="2"] .ph-crowd .ph-headline b+b{display:inline}
+ .ph-ask{flex-wrap:wrap}
+ .ph-pointer{left:calc(var(--px) + 40px)}
+}
+/* A low window, as the app does it: the strip gives the mail its height. */
+@container (min-width:1001px){
+ .ph-low .ph-bar{height:64px}
+ .ph-low .ph-crowd{height:184px}
+ .ph-low .ph-crowd .ph-headline{padding-top:44px}
+ .ph-low .ph-strip{padding-top:12px}
+ .ph-low .ph-face-lg{width:56px;height:56px;font-size:17px}
+ .ph-low .ph-crowd .ph-group>p{margin-bottom:8px}
+ .ph-low .ph-group+.ph-group:before{height:160px}
+ .ph-low .ph-pile{margin:0 0 12px}
+ .ph-low .ph-letter{padding:24px 32px}
+ .ph-low .ph-answer{padding:24px 32px 16px}
+}
+@container (max-width:1100px){
+ .ph-question{font-size:24px;line-height:32px;letter-spacing:-.024em}
+ .ph-send-text{font-size:17px;line-height:28px}
+ .ph-letter{padding-inline:24px;font-size:15px;line-height:24px}
+ .ph-answer{padding-inline:24px}
+}
+/* One column: what it asks first, the mail itself under it. */
+/* The app's own limit is 760px, beside a 15px scrollbar. */
+@container (max-width:775px){
+ .ph-two{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+ .ph-answer{order:-1}
+ .ph-choice{min-height:68px;padding-inline:16px 12px}
+ .ph-send{padding:12px 16px 16px}
+ .ph-ask{flex-wrap:wrap}
+ .ph-frame .ph-ask{margin-top:24px}
+}
+@container (max-width:599px){
+ .ph-bar{height:52px;gap:4px;padding-inline:20px 12px}
+ .ph-bar>img{width:28px;height:28px}
+ .ph-search,.ph-nav,.ph-light{display:none}
+ .ph-bar small{font-size:12px}
+ .ph-bar .pause{margin:0}
+ .ph-crowd{height:auto;padding-inline:0}
+ .ph-headline{line-height:32px}
+ .ph-frame .ph-headline{padding:4px 24px 0}
+ .ph-ask span{flex-basis:calc(100% - 40px)}
+ .ph-strip{flex:none;padding:16px 8px;border-radius:0;background:none;box-shadow:none}
+ .ph-person{width:96px}
+ .ph-group:first-child li:first-child{width:96px}
+ .ph-face-lg{width:64px;height:64px}
+ .ph-person-text{font-size:13px;line-height:20px}
+ .ph-sheet{margin:0}
+ .ph-pointer{left:44px}
+}
+@media(max-width:599px){.ph-frame{background:radial-gradient(420px 200px at 20% 21%,#5a91ff6b,transparent 72%),linear-gradient(#050b24,#0c2a86 20%,#1b4bc8 36%)}}
+@media(prefers-reduced-motion:reduce){.ph-frame *{transition:none!important}}
