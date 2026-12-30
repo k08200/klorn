@@ -7,6 +7,9 @@
  *   ANTHROPIC_API_KEY=… npx tsx scripts/score-value-ask.ts 2 --run --save=answers.json
  *   npx tsx scripts/score-value-ask.ts 2 --from=answers.json # score saved answers again, free
  *
+ * Sets kept elsewhere, unseen by who wrote the rules, instead of the number:
+ *   … score-value-ask.ts --coupons=/path/coupons.json --bills=/path/bills.json
+ *
  * --run costs money: it stops before the call that would pass --cap-usd, which is by
  * default the high end of the printed price. Bars: coupons at least 35 of 50 found and
  * at most 2 of 150 wrong; bills at least 20 of 30 and at most 1 of 60 wrong.
@@ -60,9 +63,12 @@ const args = process.argv.slice(2);
 const SET = args.find((arg) => /^\d+$/.test(arg)) ?? "1";
 const option = (name: string) =>
   args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-const load = <T>(kind: string): T[] =>
-  JSON.parse(readFileSync(new URL(`../eval/${kind}-blind-${SET}.json`, import.meta.url), "utf8"))
-    .items;
+const files = { coupon: option("coupons"), bill: option("bills") };
+if (!files.coupon !== !files.bill) throw new Error("give both --coupons= and --bills=, or neither");
+const load = <T>(kind: "coupon" | "bill"): T[] => {
+  const path = files[kind] ?? new URL(`../eval/${kind}-blind-${SET}.json`, import.meta.url);
+  return JSON.parse(readFileSync(path, "utf8")).items;
+};
 const coupons = load<CouponItem>("coupon");
 const bills = load<BillItem>("bill").map((group) => ({
   ...group,
@@ -87,16 +93,13 @@ const promptOf = (mail: Mail) => {
   return system + user;
 };
 /** `tool`: what the provider adds for an answer in JSON. */
-const priceUsd = (latin: number, cjk: number, tool: number, out: number) =>
-  asked.reduce(
-    (sum, mail) =>
-      sum + estimateModelCostUsd(model, tokensOf(promptOf(mail), latin, cjk) + tool, out),
-    0,
-  );
-const likely = priceUsd(3.6, 1.1, 400, 60);
-const high = priceUsd(2.5, 1.8, 800, VALUE_ASK_MAX_TOKENS);
+const priceUsd = (mail: Mail, latin: number, cjk: number, tool: number, out: number) =>
+  estimateModelCostUsd(model, tokensOf(promptOf(mail), latin, cjk) + tool, out);
+const highOf = (mail: Mail) => priceUsd(mail, 2.5, 1.8, 800, VALUE_ASK_MAX_TOKENS);
+const likely = asked.reduce((sum, mail) => sum + priceUsd(mail, 3.6, 1.1, 400, 60), 0);
+const high = asked.reduce((sum, mail) => sum + highOf(mail), 0);
 console.log(
-  `set ${SET}: ${all.length} mails, ${asked.length} asked about; ${model}: about $${likely.toFixed(3)}, at most $${high.toFixed(3)}`,
+  `${files.coupon ? "set from files" : `set ${SET}`}: ${all.length} mails, ${asked.length} asked about; ${model}: about $${likely.toFixed(3)}, at most $${high.toFixed(3)}`,
 );
 
 // ── The answers ─────────────────────────────────────────────────────────
@@ -114,11 +117,18 @@ else if (args.includes("--run")) {
   const cap = Number(option("cap-usd") ?? high);
   if (!(cap > 0)) throw new Error("bad --cap-usd");
   let spent = 0;
+  /** The high price of the calls under way: they count against the limit before they are paid. */
+  let underWay = 0;
   let failed = 0;
   const line = [...asked];
   const worker = async () => {
     for (let mail = line.shift(); mail; mail = line.shift()) {
-      if (spent >= cap) return;
+      const most = highOf(mail);
+      if (spent + underWay + most > cap * 1.000001) {
+        line.unshift(mail);
+        return;
+      }
+      underWay += most;
       const { id } = mail;
       const complete = (async (params: object) => {
         const response = (await provider.call(params as never, model)) as unknown as {
@@ -135,6 +145,8 @@ else if (args.includes("--run")) {
       } catch (err) {
         failed += 1;
         console.error(`  call failed (${err instanceof Error ? err.name : "Error"})`);
+      } finally {
+        underWay -= most;
       }
     }
   };

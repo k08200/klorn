@@ -110,6 +110,11 @@ const OTHER_CODES =
 const MONEY_AFTER = /^\s?(?:원|元|円|圆|块|krw|usd|eur)/iu;
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/**
+ * Cuts out whatever is written like a code, card numbers and links. Accepted limit: a
+ * code that is an ordinary word ("say HONEY", "셋째무배") cannot be told from the text
+ * around it, so it is sent to the model. It is never kept as a code.
+ */
 export function maskMail(mail: Pick<ValueMail, "from" | "subject" | "body">): MaskedMail {
   const written = stripQuotedReply(mail.body ?? "") || (mail.body ?? "");
   const own = cutText(written, VALUE_ASK_CHARS).replace(LINK, "[LINK]");
