@@ -3,7 +3,7 @@
  * The model answers the yes/no questions; flow.mjs turns the answers into the
  * result. Costs money: about 50 short calls a run.
  *
- *   npx tsx scripts/mail-flow-bench.ts [--set=1] [--runs=1] [--model=claude-haiku-5-5]
+ *   npx tsx scripts/mail-flow-bench.ts [--cases=1] [--runs=1] [--model=claude-haiku-5-5]
  */
 import { ROADS } from "../../../benchmark/mail-flow/flow.mjs";
 import { loadCases, questionsText, score } from "../../../benchmark/mail-flow/score.mjs";
@@ -76,7 +76,7 @@ async function ask(c: Case, model: string) {
 
 async function main() {
   const model = arg("model", JUDGE_MODEL);
-  const set = Number(arg("set", "1"));
+  const set = Number(arg("cases", "1"));
   const cases = loadCases(set);
   for (let run = 1; run <= Number(arg("runs", "1")); run++) {
     const given = [];
