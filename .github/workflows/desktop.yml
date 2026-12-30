@@ -12,7 +12,7 @@ name: Desktop
 
 on:
   push:
-    branches: [main]
+    branches: [main, trial/mac-from-that-can-send]
     paths:
       - "apps/desktop-mac/**"
       - ".github/workflows/desktop.yml"
