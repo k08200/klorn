@@ -59,6 +59,9 @@ const EVENTS = [
   },
 ];
 
+/** One more deadline from mail, for the test that says so. */
+let early: string | null = null;
+
 /** What the calendar holds; each test opens with these unless it says others. */
 let shown = EVENTS;
 
@@ -89,6 +92,7 @@ const handler: Handler = (call) => {
       items: [
         need("e-1", "박서연", "계약서 수정본, 오늘 확인 가능할까요?", at(0, 18)),
         need("e-2", "정하늘", "면접 가능 시간 회신 요청", at(1, 23, 59)),
+        ...(early ? [need("e-6", "한지우", "출고 시간 확인", early)] : []),
       ],
       incomplete: [],
       generatedAt: NOW.toISOString(),
@@ -128,10 +132,12 @@ async function open(
     height?: number;
     now?: Date;
     events?: typeof EVENTS;
+    early?: string;
   } = {},
 ) {
   const { lang = "ko", theme = "light", width = 1600, height = 900 } = options;
   shown = options.events ?? EVENTS;
+  early = options.early ?? null;
   await page.clock.setFixedTime(options.now ?? NOW);
   await page.setViewportSize({ width, height });
   await signIn(page, { flags: PEOPLE, lang, theme, handler });
@@ -161,6 +167,84 @@ test("seven days from today, with the deadlines read from mail", async ({ page }
   );
   await expect(contract).toHaveAttribute("href", /^\/email\/e-1\?/);
   await shot(page, "people-calendar-ko-1600");
+});
+
+for (const height of [900, 520]) {
+  test(`a deadline before nine opens in sight, not under the header, ${height}`, async ({
+    page,
+  }) => {
+    await open(page, { width: 1200, height, early: at(1, 8, 5) });
+    const mark = due(page).filter({ hasText: "한지우님께 답장" });
+    await expect(mark).toBeVisible();
+    // What lies on top at the middle of its words is the mark itself.
+    await expect
+      .poll(() =>
+        mark.locator("span").evaluate((words) => {
+          const box = words.getBoundingClientRect();
+          const top = document.elementFromPoint(box.left + 20, box.top + box.height / 2);
+          return top === words || words.contains(top);
+        }),
+      )
+      .toBe(true);
+    // A grid the user has scrolled stays where they put it.
+    const grid = page.locator(".ph-cal-grid");
+    const put = await grid.evaluate((el) => {
+      el.scrollTop += 40;
+      return el.scrollTop;
+    });
+    await page.getByRole("button", { name: "다음 기간" }).click();
+    await page.getByRole("button", { name: "이전 기간" }).click();
+    await expect(mark).toBeAttached();
+    expect(await grid.evaluate((el) => el.scrollTop)).toBe(put);
+  });
+}
+
+test("a deadline just after midnight opens in sight", async ({ page }) => {
+  await open(page, { width: 1200, height: 800, early: at(1, 0, 20) });
+  const mark = due(page).filter({ hasText: "한지우님께 답장" });
+  await expect
+    .poll(() =>
+      mark.locator("span").evaluate((words) => {
+        const box = words.getBoundingClientRect();
+        const top = document.elementFromPoint(box.left + 20, box.top + box.height / 2);
+        return top === words || words.contains(top);
+      }),
+    )
+    .toBe(true);
+});
+
+test("a week with nothing in it opens at nine, and going on does not jump", async ({ page }) => {
+  await open(page, { width: 1200, height: 520, events: [], now: new Date(2027, 1, 10, 11, 20) });
+  const grid = page.locator(".ph-cal-grid");
+  const top = () => grid.evaluate((el) => el.scrollTop);
+  // Nine o'clock is 432 px down; a little room above it stays in sight.
+  await expect.poll(top).toBeGreaterThan(380);
+  expect(await top()).toBeLessThanOrEqual(432);
+  await grid.evaluate((el) => {
+    el.scrollTop = 650;
+  });
+  const put = await top();
+  await page.getByRole("button", { name: "다음 기간" }).click();
+  await page.waitForTimeout(300);
+  expect(await top()).toBe(put);
+});
+
+test("the mail search is a round button, and its hint ends with dots when it is open", async ({
+  page,
+}) => {
+  await open(page, { width: 1200, height: 800 });
+  await page.goto("/email");
+  const box = page.locator(".ph-mail-search");
+  await expect(box).toBeVisible();
+  // Closed, none of the words is in the button: they begin where it ends.
+  const words = await box.locator("input").evaluate((el) => {
+    const style = getComputedStyle(el);
+    return Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth);
+  });
+  expect(words).toBeGreaterThanOrEqual((await box.boundingBox())?.width ?? 999);
+  await box.locator("input").focus();
+  await expect(box.locator("input")).toHaveCSS("text-overflow", "ellipsis");
+  await shot(page, "people-mail-search-open");
 });
 
 test("a week on and back; Today returns", async ({ page }) => {

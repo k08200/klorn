@@ -704,6 +704,7 @@
     border-color: transparent !important;
     background: transparent !important;
     cursor: pointer;
+    text-overflow: ellipsis;
   }
   .ph-mail-search form > svg:first-child {
     left: 14px !important;

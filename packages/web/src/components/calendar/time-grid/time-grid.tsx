@@ -178,24 +178,36 @@ export function TimeGrid<E extends GridEvent>({
     for (const list of layout.values()) for (const p of list) first = Math.min(first, p.top);
     return first;
   }, [layout, isFlat]);
-  const scrolled = useRef(false);
+  // A deadline before that hour must not open under the header.
+  const firstDueMin = Math.min(
+    ...due.flatMap((item) => (item.minutes === null ? [] : [item.minutes - DUE_WORDS_MINUTES])),
+  );
+  /** Where this grid put itself; null until it has. */
+  const placedAt = useRef<number | null>(null);
   useEffect(() => {
     const el = scrollRef.current;
-    if (!el || scrolled.current) return;
+    if (!el) return;
     const place = () => {
-      if (scrolled.current || el.scrollHeight <= el.clientHeight) return;
-      el.scrollTop = Math.max(
+      if (el.scrollHeight <= el.clientHeight) return;
+      const top = Math.max(
         0,
-        (firstEventMin - (isFlat ? FLAT_TOP_ROOM_MINUTES : 30)) * PX_PER_MINUTE,
+        (Math.min(firstEventMin, firstDueMin) - (isFlat ? FLAT_TOP_ROOM_MINUTES : 30)) *
+          PX_PER_MINUTE,
       );
-      scrolled.current = true;
+      if (placedAt.current !== null) {
+        // The mail's times can come after the events; a grid the user scrolled stays.
+        const untouched = Math.abs(el.scrollTop - placedAt.current) < 1;
+        if (!untouched || firstDueMin >= firstEventMin || top >= placedAt.current) return;
+      }
+      el.scrollTop = top;
+      placedAt.current = el.scrollTop;
     };
     place();
-    if (scrolled.current || typeof ResizeObserver === "undefined") return;
+    if (placedAt.current !== null || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(place);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [firstEventMin, isFlat]);
+  }, [firstEventMin, firstDueMin, isFlat]);
 
   const moveFocus = (id: string | undefined) => {
     if (!id) return;
