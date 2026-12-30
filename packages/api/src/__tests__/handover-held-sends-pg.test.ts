@@ -161,6 +161,27 @@ describePg("held mail across a restart", () => {
     expect((await row(held.outboxId)).status).toBe("SENT");
   }, 25_000);
 
+  it("one whose time passed hours ago leaves once, one planned for later keeps its time", async () => {
+    const [overdue, later] = [await hold(old, 10), await hold(old, 10)];
+    old.setRole("stopping");
+    old.stopSendQueue();
+    const at = (ms: number) => new Date(Date.now() + ms);
+    const move = (id: string, createdAt: Date, sendAt: Date) =>
+      next.prisma.heldSend.update({ where: { id }, data: { createdAt, sendAt } });
+    await move(overdue.outboxId, at(-6 * 3_600_000), at(-6 * 3_600_000 + 10_000));
+    const planned = at(6 * 3_600_000);
+    await move(later.outboxId, at(-60_000), planned);
+    next.setRole("live");
+    next.startSendQueue();
+    await wait(13_000);
+    expect(sends.newMessage).toHaveBeenCalledTimes(1);
+    expect((await row(overdue.outboxId)).status).toBe("SENT");
+    const waiting = await row(later.outboxId);
+    expect(waiting.status).toBe("HELD");
+    expect(waiting.sendAt).toEqual(planned);
+    await next.cancelHeldSend(userId, later.outboxId);
+  }, 25_000);
+
   it("a second restart does not make the wait longer than the longest one there is", () => {
     const createdAt = new Date(0);
     const after = (ms: number) =>

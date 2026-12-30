@@ -832,11 +832,11 @@ export async function renewHeldOnBoot(now: Date = new Date()): Promise<void> {
     select: { id: true, createdAt: true, sendAt: true },
   });
   for (const row of held) {
+    // Never earlier than its own time, however far ahead that is.
+    const sendAt = new Date(now.getTime() + undoTimeAfterRestart(row));
+    if (row.sendAt >= sendAt) continue;
     // Still HELD: a cancel in between wins.
-    await prisma.heldSend.updateMany({
-      where: { id: row.id, status: "HELD" },
-      data: { sendAt: new Date(now.getTime() + undoTimeAfterRestart(row)) },
-    });
+    await prisma.heldSend.updateMany({ where: { id: row.id, status: "HELD" }, data: { sendAt } });
   }
 }
 
