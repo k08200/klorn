@@ -9,7 +9,7 @@ async function ask(path, u, init = {}, i = 0) {
   const t = Date.now(); const r = { t, path, m: init.method ?? "GET" };
   try {
     const a = await fetch(F + path, { ...init, signal: AbortSignal.timeout(30000), headers: { authorization: `Bearer ${u.token}`, ...(init.body ? { "content-type": "application/json" } : {}), ...(i % 2 ? { connection: "close" } : {}) } });
-    const text = await a.text(); put({ ...r, s: a.status, ms: Date.now() - t, commit: text.match(/[0-9a-f]{40}/)?.[0].slice(0, 8) });
+    const text = await a.text(); put({ ...r, s: a.status, ms: Date.now() - t, len: text.length, commit: text.match(/[0-9a-f]{40}/)?.[0].slice(0, 8) });
     return a.ok ? text : null;
   } catch (e) { put({ ...r, s: 0, ms: Date.now() - t, e: e.cause?.code ?? e.name }); return null; }
 }
