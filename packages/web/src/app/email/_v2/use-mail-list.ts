@@ -114,9 +114,15 @@ async function fetchPage(
  * `conversations` (MAIL_V3 only, default false): group the lane page by thread
  * (mail-v3-model.ts withConversations). `operators` (MAIL_V3 only, default
  * false): a search goes out as the operator query `q` (W7). Both false send
- * exactly the v2 request.
+ * exactly the v2 request. `held` (MAIL_V3 only): the lane is about to be picked
+ * from the counts, so the list waits for it; failing counts end the wait.
  */
-export function useMailList(view: ListView, conversations = false, operators = false) {
+export function useMailList(
+  view: ListView,
+  conversations = false,
+  operators = false,
+  held = false,
+) {
   const queryClient = useQueryClient();
   const { lane, account, filter, search } = view;
   // A stable object per view, so the query key and the callbacks below only
@@ -146,8 +152,10 @@ export function useMailList(view: ListView, conversations = false, operators = f
     ...LANE_COUNTS_RETRY,
   });
 
+  const waiting = held && countsQuery.failureCount === 0 && !countsQuery.isError;
   const listQuery = useInfiniteQuery({
     queryKey: key,
+    enabled: !waiting,
     refetchInterval: LIST_POLL_MS,
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
@@ -199,7 +207,7 @@ export function useMailList(view: ListView, conversations = false, operators = f
     searchIgnored: pages[0]?.searchIgnored ?? NO_IGNORED,
     isDemo: pages[0]?.source === "demo",
     needsConnection: pages[0]?.needsConnection === true,
-    loading: listQuery.isLoading,
+    loading: waiting || listQuery.isLoading,
     /** The first load failed: there is nothing to show but the error. */
     failed: listQuery.isError && pages.length === 0,
     retry: () => void listQuery.refetch(),
@@ -207,8 +215,6 @@ export function useMailList(view: ListView, conversations = false, operators = f
     loadingMore: listQuery.isFetchingNextPage,
     loadMore: () => void listQuery.fetchNextPage(),
     counts: currentCounts(countsQuery),
-    /** False until the first lane counts have arrived (MAIL_V3 picks the entry lane then). */
-    countsLoaded: countsQuery.isSuccess,
     accounts,
     /** The raw inboxes, labels included (MAIL_V3 account chips). */
     inboxes: inboxesQuery.data?.inboxes ?? NO_INBOXES,

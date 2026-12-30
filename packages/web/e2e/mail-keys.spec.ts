@@ -102,9 +102,6 @@ const replyText = (page: Page) => page.getByRole("textbox", { name: "Reply text"
 
 async function openList(page: Page, options: Options = {}) {
   const api = await open(page, options);
-  // The list is read again once the lane counts pick the first lane, and is
-  // empty in between: a key pressed then finds no mail.
-  await expect(page.getByText(/^Push · 2 /)).toBeVisible();
   await expect(row(page, "Contract renewal")).toBeVisible();
   return api;
 }
