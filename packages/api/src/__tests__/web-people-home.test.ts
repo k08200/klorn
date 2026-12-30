@@ -6,8 +6,10 @@ import type { NeedsYouItem, WaitingOnItemWire } from "@klorn/contract";
 import { describe, expect, it } from "vitest";
 import {
   changeStep,
+  deadlineWords,
   faceLetters,
   headline,
+  isPersonMail,
   letterParagraphs,
   mailbox,
   mailLanguage,
@@ -39,6 +41,49 @@ const item = (over: Partial<NeedsYouItem>): NeedsYouItem =>
     overdue: false,
     ...over,
   }) as NeedsYouItem;
+
+describe("the mail table", () => {
+  const v3 = (due: string | null, dueBucket: string | null = "thisWeek") => ({ due, dueBucket });
+  const known = {
+    waiting: peopleWaiting(
+      [item({ sourceId: "1" }), item({ sourceId: "2", from: "B <b@x.com>" })],
+      [{ emailId: "1", dueAt: "2026-12-23T09:00:00Z", dueBucket: "today" }],
+      clock,
+    ),
+    deadlines: [
+      { emailId: "3", dueAt: "2026-12-26T03:00:00Z", dueBucket: "thisWeek" as const },
+      { emailId: "4", dueAt: "2026-12-20T03:00:00Z", dueBucket: "overdue" as const },
+    ],
+  };
+  const words = (id: string, mail?: ReturnType<typeof v3>) =>
+    deadlineWords({ id, v3: mail }, known, "en", clock);
+  it("says the same deadline as the strip; red is today's or a missed one", () => {
+    expect(words("1", v3("2026-12-30T00:00:00Z"))?.urgent).toBe(true);
+    expect(words("3")?.urgent).toBe(false);
+    expect(words("4")?.urgent).toBe(true);
+    expect(words("5", v3("2026-12-27T00:00:00Z"))?.urgent).toBe(false);
+  });
+  it("never puts the day it came in the deadline's place", () => {
+    expect(words("2")).toBeNull();
+    expect(words("5")).toBeNull();
+    expect(words("5", v3(null))).toBeNull();
+    // No bucket: the server keeps deadlines out of the list for this user.
+    expect(words("5", v3("2026-12-27T00:00:00Z", null))).toBeNull();
+  });
+  it("gives a face to people, not to lists and machines", () => {
+    const mail = (address: string, more: object = {}) =>
+      isPersonMail({ from: `N <${address}>`, senderEmail: address, labels: [], ...more });
+    for (const a of ["kim@x.com", "newsom@x.com", "hello@x.com", "alerta.kim@x.com"]) {
+      expect(mail(a), a).toBe(true);
+    }
+    for (const a of ["no-reply@x.com", "noreply+1@x.com", "donotreply@x.com", "News@x.com"]) {
+      expect(mail(a), a).toBe(false);
+    }
+    expect(mail("kim@x.com", { unsubscribable: true })).toBe(false);
+    expect(mail("kim@x.com", { labels: ["CATEGORY_PROMOTIONS"] })).toBe(false);
+    expect(isPersonMail({ from: "N <noreply@x.com>", senderEmail: null, labels: [] })).toBe(false);
+  });
+});
 
 describe("people", () => {
   it("is on only on top of SHELL_V3", () => {
