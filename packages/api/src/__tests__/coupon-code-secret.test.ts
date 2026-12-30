@@ -12,6 +12,10 @@ const push = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => ({ status: "s
 const db = vi.hoisted(() => ({
   automationConfig: { findUnique: vi.fn(async () => null) },
   senderBlock: { findMany: vi.fn(async () => []) },
+  attentionItem: { findMany: vi.fn(async () => []) },
+  attentionFacts: { findMany: vi.fn(async () => []) },
+  sentMessage: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
+  emailMessage: { findFirst: vi.fn(async () => null) },
   notification: { create: vi.fn(async (_args: unknown) => ({ id: "n1" })) },
   keptCoupon: {
     findMany: vi.fn(async (): Promise<unknown[]> => []),

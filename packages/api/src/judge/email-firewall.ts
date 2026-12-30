@@ -352,36 +352,6 @@ export async function persistGmailEmail(
   }
   // A restored mail keeps what it had: no fresh judge, mining or interrupt.
   if (options.restoreEmailId) return { emailId: createdEmail.id, isNew: true };
-  const keeping: Promise<void>[] = [];
-  // A bill clearly higher than usual (BILL_COMPARE_ENABLED): fixed rules, and no query
-  // unless the subject is a bill's. Loaded only while the flag is on.
-  if (billCompareOpenTo(userId)) {
-    const kept = track(
-      "keep-bill",
-      startBillKeep(userId, createdEmail.id, email, options.linkedInboxAccountId ?? null),
-    );
-    keeping.push(kept);
-  }
-  // A coupon this mail gives the user (COUPON_KEEP_ENABLED): fixed rules, no model
-  // call, and no query unless it holds one. Loaded only while the flag is on.
-  if (couponKeepOpenTo(userId)) {
-    const kept = track(
-      "keep-coupon",
-      startCouponKeep(userId, createdEmail.id, email, options.linkedInboxAccountId ?? null),
-    );
-    keeping.push(kept);
-  }
-  // One question to the model about a mail that may hold either, asked later in the
-  // background (VALUE_MODEL_READ_ENABLED). It reads no lane and changes none. Only after
-  // the rules have written what they keep: the answer corrects it.
-  if (valueAskMayRun(userId)) {
-    void track(
-      "queue-value-ask",
-      Promise.all(keeping).then(() =>
-        startValueAsk(userId, createdEmail.id, email, options.linkedInboxAccountId ?? null),
-      ),
-    );
-  }
   const commitmentText = [email.subject, email.body || email.snippet].filter(Boolean).join("\n\n");
   // Skip commitment mining for promotional/marketing mail: it never carries a
   // personal promise, and its "X will …" copy otherwise becomes a fake ledger
@@ -490,6 +460,15 @@ export async function persistGmailEmail(
         extra: { userId, emailId: createdEmail.id, gmailId: email.gmailId },
       });
       return null;
+    })
+    // Coupons and higher bills: after the lane is set and rung for, so they can neither
+    // delay nor change it, and the judge's suspicion of fraud is known.
+    .then((tier) => {
+      void track(
+        "keep-from-mail",
+        keepFromMail(userId, createdEmail.id, email, options.linkedInboxAccountId ?? null, tier),
+      );
+      return tier;
     })
     // Sender block (docs/design/mail-cleanup-actions.md, PR4): once the judge
     // settled (its item written, or failed), mail from a sender the user blocked
@@ -643,6 +622,27 @@ export interface JudgeableEmailRow {
   linkedInboxAccountId?: string | null;
   /** The provider thread id, when the caller selected it (NT0 push `threadId`). */
   threadId?: string | null;
+}
+
+/**
+ * A bill clearly higher than usual (BILL_COMPARE_ENABLED) and a coupon the mail gives the
+ * user (COUPON_KEEP_ENABLED), by fixed rules. Then one question to the model about a mail
+ * that may hold either (VALUE_MODEL_READ_ENABLED), only for a mail that has its lane, and
+ * only once the rules have written what they keep: the answer corrects it. Each is loaded
+ * only while its switch is on. Never rejects.
+ */
+async function keepFromMail(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+  tier: PocTier | null,
+): Promise<void> {
+  if (billCompareOpenTo(userId)) await startBillKeep(userId, emailId, email, accountId);
+  if (couponKeepOpenTo(userId)) await startCouponKeep(userId, emailId, email, accountId);
+  if (tier !== null && valueAskMayRun(userId)) {
+    await startValueAsk(userId, emailId, email, accountId);
+  }
 }
 
 async function startBillKeep(

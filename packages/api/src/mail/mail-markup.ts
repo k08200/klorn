@@ -125,14 +125,16 @@ function microdataNodes(html: string): Node[] {
 /** Digits and capitals, as a code is written; anything else would not be shown. */
 const CODE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,39}$/u;
 
-/** The last day the offer holds. One that ends at midnight ends with the day before. */
+const ISO_DATE =
+  /^(20\d{2}-\d{2}-\d{2})(?:T(\d{2}:\d{2})(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/u;
+
+/** The last day the offer holds, from a full ISO date only. One that ends at midnight ends with the day before. */
 function lastDayFrom(value: unknown): string | null {
-  const match =
-    typeof value === "string"
-      ? /^(20\d{2}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/u.exec(value.trim())
-      : null;
-  if (!match || Number.isNaN(Date.parse(`${match[1]}T00:00:00Z`))) return null;
-  return match[2] === "00:00" ? addDaysToDateKey(match[1], -1) : match[1];
+  const [, day, time] = (typeof value === "string" && ISO_DATE.exec(value.trim())) || [];
+  // "2027-02-31" is no day.
+  const at = new Date(`${day}T00:00:00Z`);
+  if (!day || Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== day) return null;
+  return time === "00:00" ? addDaysToDateKey(day, -1) : day;
 }
 
 function moneyFrom(value: unknown): Money | null {

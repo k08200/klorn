@@ -28,6 +28,7 @@ import { ownedDomain } from "./mail-caution.js";
 import { type MailMarkup, readMarkup } from "./mail-markup.js";
 import { isPublicMailboxDomain } from "./public-mailbox-domains.js";
 import { senderBlockFor } from "./sender-block-enforce.js";
+import { fraudAmong, isSuspectedFraud } from "./suspected-fraud.js";
 import { mergeCoupon } from "./value-ask.js";
 
 const DAY_MS = 86_400_000;
@@ -116,6 +117,7 @@ async function keep(
   if (facts.lastDay === null && old) return false;
   const address = extractEmailAddress(mail.from);
   if (!address || (await senderBlockFor(userId, address, mail.accountId))) return false;
+  if (await isSuspectedFraud(userId, { ...mail, id: emailId })) return false;
 
   const open = await prisma.keptCoupon.findMany({
     where: { userId, closedAt: null },
@@ -206,7 +208,12 @@ export async function openCoupons(userId: string, now = new Date()): Promise<Kep
   if (rows.length === 0) return [];
   const today = localDateKey(now, await getUserTimeZone(userId));
   const last = (day: string | null) => day ?? "9999";
+  const fraud = await fraudAmong(
+    userId,
+    rows.map((row) => row.emailId),
+  );
   return rows
+    .filter((row) => !fraud.has(row.emailId))
     .filter((row) => row.lastDay === null || row.lastDay >= today)
     .sort((a, b) => last(a.lastDay).localeCompare(last(b.lastDay)))
     .map(wire);
@@ -256,7 +263,8 @@ export async function shopCoupon(
   const row = rows.find(
     (one) => one.address === mail.fromAddress || (shop !== null && shopOf(one.address) === shop),
   );
-  return row ? wire(row) : null;
+  if (!row || (await fraudAmong(userId, [row.emailId])).size > 0) return null;
+  return wire(row);
 }
 
 /** false when it is not the user's, or not there. Closing twice is fine. */
@@ -334,6 +342,7 @@ async function remind(row: KeptCoupon, now: Date): Promise<boolean> {
   // The server slept through it: nothing left to remind of.
   const today = localDateKey(now, await getUserTimeZone(row.userId));
   if (row.lastDay === null || row.lastDay < today) return false;
+  if ((await fraudAmong(row.userId, [row.emailId])).size > 0) return false;
   const text = couponReminderText(row, await getUserNotificationLanguage(row.userId));
   let bell: { id: string };
   try {

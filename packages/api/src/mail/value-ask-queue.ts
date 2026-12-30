@@ -9,7 +9,8 @@
  * corrects what they kept. Without an answer (no money left, a failed call, a restart)
  * what the rules decided stands, and the mail is not asked about later.
  *
- * It cannot touch a mail's lane: it starts after the mail is stored, writes to
+ * It cannot touch a mail's lane or delay it: it starts after the lane is set and the
+ * notification went out, writes to
  * KeptCoupon, KeptBill and its own AnalyticsEvent rows, and no lane rule reads those.
  * It never takes a call from sorting either: the same limits as the quote-request read
  * (quote-request-model-queue.ts) hold it back.
@@ -37,6 +38,7 @@ import { settleBill } from "./kept-bills.js";
 import { type ArrivedCouponMail, settleCoupon } from "./kept-coupons.js";
 import { readMarkup } from "./mail-markup.js";
 import type { Complete } from "./quote-request-model-read.js";
+import { isSuspectedFraud } from "./suspected-fraud.js";
 import { keepAnswer } from "./told-totals.js";
 import { askValue, maskMail, type ValueAnswer, valueAskModel, valueHints } from "./value-ask.js";
 
@@ -52,6 +54,7 @@ export const BUSY_RETRY_MS = 5_000;
 const MAX_TRIES = 60;
 /** After two failed calls in a row nobody is asked for this long. */
 export const FAILURE_PAUSE_MS = 10 * 60_000;
+const ANSWER_MS = 30_000;
 /** Mail older than this is a first sync's, not news. */
 const NEWS_MS = 14 * 86_400_000;
 
@@ -168,6 +171,8 @@ async function askNow(
     }
     const { getUserLlmCredentials } = await import("../llm/llm-credentials.js");
     const credentials = await getUserLlmCredentials(userId);
+    // Nothing of a suspected fraud is kept, so there is nothing to ask.
+    if (await isSuspectedFraud(userId, mail)) return null;
     const { moneyForRead } = await import("./quote-request-read-room.js");
     if (!(await moneyForRead(userId, credentials, valueAskModel())) || stopped()) return null;
     const receivedDay = localDateKey(mail.receivedAt, await getUserTimeZone(userId));
@@ -179,6 +184,8 @@ async function askNow(
       noWait: true,
       // Counted by MAX_ASKS_PER_DAY, never in the count sorting draws on.
       ownDailyLimit: true,
+      // One try, and an answer that takes this long is none.
+      request: { maxRetries: 0, signal: AbortSignal.timeout(ANSWER_MS) },
       ...(completeForTests ? { complete: completeForTests } : {}),
     });
     failures = 0;
@@ -194,6 +201,10 @@ async function askNow(
       failures = 0;
       pausedUntil = Date.now() + FAILURE_PAUSE_MS;
       waiting = [];
+    }
+    // Asked once is asked: an earlier bill is not tried again with the next one.
+    if (!stopped()) {
+      await keepAnswer(userId, mail, { bill: undefined, gift: "unusable" }, since);
     }
     return null;
   }

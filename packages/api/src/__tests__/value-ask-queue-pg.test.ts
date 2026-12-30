@@ -27,7 +27,12 @@ import type { GmailRawEmail } from "../mail/gmail-fetch.js";
 import { openBills } from "../mail/kept-bills.js";
 import { closeCoupon, openCoupons } from "../mail/kept-coupons.js";
 import { VALUE_ASK_EVENT } from "../mail/told-totals.js";
-import { forgetValueAsks, resetValueAsks, valueAsksDone } from "../mail/value-ask-queue.js";
+import {
+  forgetValueAsks,
+  queueValueAsk,
+  resetValueAsks,
+  valueAsksDone,
+} from "../mail/value-ask-queue.js";
 
 const DAY = 86_400_000;
 const NOW = Date.now();
@@ -158,6 +163,48 @@ describe.skipIf(!PG_URL)("the value question", () => {
     vi.stubEnv("VALUE_MODEL_READ_ENABLED", "off");
     await arrive(wash);
     expect(asked).toEqual([]);
+    expect(await openCoupons(user)).toEqual([]);
+  });
+
+  it("keeps nothing of a suspected fraud, also when the suspicion comes later", async () => {
+    answer = () => washed;
+    const emailId = await arrive(wash);
+    expect(await openCoupons(user)).toHaveLength(1);
+    const mark = (sourceId: string) =>
+      prisma.attentionItem.updateMany({
+        where: { userId: user, sourceId },
+        data: { v3Decision: { reasons: [{ fact: "risk", params: { risk: "phishing_suspect" } }] } },
+      });
+    expect((await mark(emailId)).count).toBe(1);
+    expect(await openCoupons(user)).toEqual([]);
+
+    // Known before the answer is used: not even written.
+    await prisma.keptCoupon.deleteMany({ where: { userId: user } });
+    const mail = await prisma.emailMessage.findUniqueOrThrow({ where: { id: emailId } });
+    asked.length = 0;
+    const again = { ...mail, html: null, hasListUnsubscribe: false };
+    expect(queueValueAsk(user, again)).toBe(true);
+    await valueAsksDone();
+    expect(asked).toEqual([]);
+    expect(await prisma.keptCoupon.count({ where: { userId: user } })).toBe(0);
+  });
+
+  it("asks only once the mail has its lane, and once more never", async () => {
+    let lanes = -1;
+    answer = () => {
+      throw new Error("down");
+    };
+    const real = answer;
+    answer = (prompt) => {
+      void prisma.attentionItem.count({ where: { userId: user } }).then((n) => {
+        lanes = n;
+      });
+      return real(prompt);
+    };
+    await arrive(wash);
+    await vi.waitFor(() => expect(lanes).toBe(1));
+    expect(asked).toHaveLength(1);
+    expect(await answers()).toMatchObject([{ meta: { gift: "unusable", bill: "unusable" } }]);
     expect(await openCoupons(user)).toEqual([]);
   });
 

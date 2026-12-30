@@ -11,8 +11,8 @@ const offer = (more: object) => ({
   ...more,
 });
 const invoice = (total: unknown) => ({
-  "@context": "http://schema.org",
-  "@type": "Invoice",
+  "@context": "https://schema.org",
+  "@type": "https://schema.org/Invoice",
   minimumPaymentDue: { "@type": "PriceSpecification", price: "$15.00" },
   totalPaymentDue: total,
 });

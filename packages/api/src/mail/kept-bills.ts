@@ -20,6 +20,7 @@ import { higherBill, type OpenBill } from "./bill-note.js";
 import { displayNameOf } from "./email-address.js";
 import { readMarkup } from "./mail-markup.js";
 import { senderBlockFor } from "./sender-block-enforce.js";
+import { fraudAmong, isSuspectedFraud } from "./suspected-fraud.js";
 import { keepMarkupTotal } from "./told-totals.js";
 
 const DAY_MS = 86_400_000;
@@ -35,7 +36,11 @@ export function isBillNews(mail: Pick<OpenBill, "receivedAt">, now = new Date())
 async function decide(userId: string, mail: OpenBill): Promise<boolean> {
   const bill = await higherBill(userId, mail);
   const address = mail.fromAddress ?? "";
-  if (!bill || (await senderBlockFor(userId, address, mail.linkedInboxAccountId))) {
+  if (
+    !bill ||
+    (await senderBlockFor(userId, address, mail.linkedInboxAccountId)) ||
+    (await isSuspectedFraud(userId, mail))
+  ) {
     await prisma.keptBill.deleteMany({ where: { userId, emailId: mail.id, closedAt: null } });
     return false;
   }
@@ -98,15 +103,21 @@ export async function openBills(userId: string, now = new Date()): Promise<KeptB
     orderBy: { createdAt: "desc" },
     take: MAX_SHOWN,
   });
-  return rows.map((row) => ({
-    id: row.id,
-    emailId: row.emailId,
-    sender: row.sender,
-    currency: row.currency,
-    amount: Number(row.amount),
-    previous: Number(row.previous),
-    lastMonth: row.lastMonth,
-  }));
+  const fraud = await fraudAmong(
+    userId,
+    rows.map((row) => row.emailId),
+  );
+  return rows
+    .filter((row) => !fraud.has(row.emailId))
+    .map((row) => ({
+      id: row.id,
+      emailId: row.emailId,
+      sender: row.sender,
+      currency: row.currency,
+      amount: Number(row.amount),
+      previous: Number(row.previous),
+      lastMonth: row.lastMonth,
+    }));
 }
 
 /** false when it is not the user's, or not there. */
