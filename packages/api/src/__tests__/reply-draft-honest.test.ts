@@ -215,6 +215,23 @@ describe("the ready answers on Home", () => {
     expect(createCompletion).toHaveBeenCalledTimes(2);
   });
 
+  it("on: an answer still caught after that is left out while two others remain", async () => {
+    const clean = "No. I can't see the contract, please send it again.";
+    const three = says(
+      JSON.stringify({
+        choices: [
+          { label: "Yes", reply: "Yes, thank you for the contract." },
+          { label: "No", reply: clean },
+          { label: "Later", reply: `${clean} I'll answer then.` },
+        ],
+      }),
+    );
+    createCompletion.mockReset();
+    createCompletion.mockResolvedValue(three);
+    const got = await writeAnswerSheet({ ...input, honest: true }, {});
+    expect(got.choices.map((c) => c.label)).toEqual(["No", "Later"]);
+  });
+
   it("off, or a rewrite that is not JSON: the first answers stand", async () => {
     const first = "Yes, thank you for the contract.";
     createCompletion.mockReset();

@@ -130,7 +130,8 @@ export async function writeReplyDraft(
 
 /**
  * The ready answers on Home, one call. With `honest`, a sheet in which the
- * scan finds an unsupported claim is written once more. Throws on non-JSON.
+ * scan finds an unsupported claim is written once more, and an answer it still
+ * catches is left out while two others remain. Throws on non-JSON.
  */
 export async function writeAnswerSheet(
   input: AnswerSheetInput,
@@ -153,14 +154,16 @@ export async function writeAnswerSheet(
   const sheet = readAnswerSheet(raw, input.body);
   if (!input.honest) return sheet;
 
-  const claims = sheet.choices.flatMap(({ label, reply }) =>
+  const claimsIn = ({ label, reply }: AnswerSheet["choices"][number]) =>
     findUnsupportedClaims(reply, {
       from: input.from,
       subject: input.subject,
       body: input.body,
       attachments: input.attachments,
       intent: label,
-    }).map((claim) => `${label}: ${claim}`),
+    });
+  const claims = sheet.choices.flatMap((choice) =>
+    claimsIn(choice).map((claim) => `${choice.label}: ${claim}`),
   );
   if (claims.length === 0) return sheet;
   try {
@@ -174,7 +177,10 @@ export async function writeAnswerSheet(
       ]),
       input.body,
     );
-    return again.choices.length >= sheet.choices.length ? again : sheet;
+    const kept = again.choices.length >= sheet.choices.length ? again : sheet;
+    // An answer still caught is not offered, as long as two others remain.
+    const clean = kept.choices.filter((choice) => claimsIn(choice).length === 0);
+    return clean.length >= 2 ? { ...kept, choices: clean } : kept;
   } catch (err) {
     // The user still gets the first answers to edit.
     logLlmFailure("[ANSWER-CHOICES] rewrite failed", err, {
