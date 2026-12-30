@@ -395,7 +395,6 @@
 "account.disconnect" = "Disconnect";
 "account.disconnect.confirm" = "Disconnect %@? Klorn stops reading it. Mail already synced stays.";
 "account.naver.connect" = "Connect Naver mailbox…";
-"common.beta" = "Beta";
 "account.naver.email" = "Naver address";
 "account.naver.password" = "App password";
 "account.naver.password.hint" = "Naver Mail > Settings > IMAP/SMTP: turn it on and use the app password there, not your login password.";
@@ -406,7 +405,7 @@
 "account.icloud.connect" = "Connect iCloud Mail…";
 "account.icloud.title" = "Connect iCloud Mail";
 "account.naver.title" = "Connect Naver Mail";
-"account.icloud.body" = "iCloud Mail (beta) connects over IMAP. Klorn sorts every new message into the same lanes as Gmail.";
+"account.icloud.body" = "iCloud Mail connects over IMAP. Klorn sorts every new message into the same lanes as Gmail.";
 "account.icloud.email" = "Apple ID email";
 "account.icloud.password" = "App-specific password";
 "account.icloud.password.hint" = "Use an app-specific password, not your Apple ID password. Create one at appleid.apple.com ▸ Sign-In and Security ▸ App-Specific Passwords. Two-factor authentication must be on.";
@@ -426,7 +425,7 @@
 "account.imap.connectClosed" = "Klorn has paused %@ sync. You can still disconnect its mailboxes.";
 "account.preset.connect" = "Connect %@ mailbox…";
 "account.preset.title" = "Connect %@ mailbox";
-"account.preset.body" = "This mailbox connects over IMAP (beta). Klorn sorts every new message into the same lanes as Gmail.";
+"account.preset.body" = "This mailbox connects over IMAP. Klorn sorts every new message into the same lanes as Gmail.";
 "account.preset.email" = "Email address";
 "account.preset.password" = "App password";
 "account.preset.help.link" = "Open %@ help";

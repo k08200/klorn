@@ -287,10 +287,9 @@ struct AccountRows: View {
 
     private func a11yLabel(_ inbox: InboxOption) -> String {
         let name = inboxDisplayLabel(email: inbox.email, kind: inbox.kind)
-        let beta = MailSourceCatalog.isBeta(inbox.provider) ? ", \(L("common.beta"))" : ""
         let lead = selects ? L("nav.accounts.showOnly.a11y", name) : name
         let service = model.nativeChrome ? sourceName(provider: inbox.provider) + ", " : ""
-        return "\(service)\(lead)\(beta). \(status(inbox))"
+        return "\(service)\(lead). \(status(inbox))"
     }
 
     private func status(_ inbox: InboxOption) -> String {
@@ -298,8 +297,7 @@ struct AccountRows: View {
     }
 
     private func row(_ inbox: InboxOption) -> some View {
-        // No visible beta chip or source badge: they truncated the address.
-        // VoiceOver still says "beta" (`a11yLabel`); Settings ▸ Accounts shows it.
+        // No visible source badge: it truncated the address.
         let color = AccountIdentity.color(for: inbox, among: model.inboxes).map(Theme.color)
         return AccountRowLabel(
             title: inboxDisplayLabel(email: inbox.email, kind: inbox.kind),

@@ -7,10 +7,10 @@ export const metadata: Metadata = {
   // appends to every app link. See web-app-canonical.test.ts for why.
   alternates: { canonical: "/terms" },
   title: "Terms of Service - Klorn",
-  description: "Klorn beta terms of service.",
+  description: "Klorn terms of service.",
 };
 
-const updatedAt = "October 31, 2026";
+const updatedAt = "December 30, 2026";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
 function slug(title: string): string {
@@ -22,7 +22,7 @@ function slug(title: string): string {
 
 const SECTIONS = [
   "Eligibility",
-  "Beta Product",
+  "Changes and AI Mistakes",
   "Your Responsibilities",
   "Approval and Automation",
   "Google Services",
@@ -91,10 +91,10 @@ export default function TermsPage() {
         <p className="text-role-body font-medium uppercase tracking-[0.18em] text-accent-deep">
           TERMS OF SERVICE
         </p>
-        <h1 className="mt-4 max-w-3xl text-role-page text-ink">Klorn Beta Terms</h1>
+        <h1 className="mt-4 max-w-3xl text-role-page text-ink">Klorn Terms of Service</h1>
         <p className="mt-5 max-w-2xl text-role-body leading-6 text-ink-mid">
-          Last updated: {updatedAt}. These terms apply to the Klorn beta. By using Klorn, you agree
-          to these terms and the Privacy Policy.
+          Last updated: {updatedAt}. These terms apply to Klorn. By using Klorn, you agree to these
+          terms and the Privacy Policy.
         </p>
 
         <TableOfContents sections={SECTIONS} />
@@ -108,11 +108,11 @@ export default function TermsPage() {
             </p>
           </Section>
 
-          <Section title="Beta Product">
+          <Section title="Changes and AI Mistakes">
             <p>
-              Klorn is currently a beta product. Features may change, fail temporarily, be rate
-              limited, or be removed. Klorn can make mistakes in summaries, classification,
-              reminders, meeting preparation, and proposed actions.
+              Features may change, fail temporarily, be rate limited, or be removed. Klorn can make
+              mistakes in summaries, classification, reminders, meeting preparation, and proposed
+              actions.
             </p>
           </Section>
 
@@ -154,9 +154,9 @@ export default function TermsPage() {
 
           <Section title="Availability and Data Loss">
             <p>
-              We work to keep Klorn reliable, but the beta is provided without uptime guarantees. We
-              are not responsible for missed notifications, sync delays, inaccurate results, or data
-              loss caused by beta limitations, third-party outages, or user configuration.
+              We work to keep Klorn reliable, but it is provided without uptime guarantees. We are
+              not responsible for missed notifications, sync delays, inaccurate results, or data
+              loss caused by product limitations, third-party outages, or user configuration.
             </p>
           </Section>
 
