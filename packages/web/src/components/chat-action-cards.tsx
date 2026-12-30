@@ -162,7 +162,9 @@ function Account({ account }: { account: InboxOption }) {
         <ProviderMark provider={account.provider} />
       </span>
       {label && <span className="font-semibold">{label}</span>}
-      <span className={label ? "break-all text-ink-3" : "break-all"}>{addressOf(account)}</span>
+      <span className={label ? "max-w-full break-words text-ink-3" : "max-w-full break-words"}>
+        {addressOf(account)}
+      </span>
     </span>
   );
 }
@@ -265,7 +267,11 @@ function ActionCard({
             <dt className="text-ink-muted">{t("chat.action.send.to")}</dt>
             <dd className="min-w-0 break-words text-ink-strong">
               {named && <span className="mr-2 font-semibold">{named}</span>}
-              <span className={named ? "break-all text-ink-3" : undefined}>{card.to ?? "—"}</span>
+              <span
+                className={named ? "inline-block max-w-full break-words text-ink-3" : undefined}
+              >
+                {card.to ?? "—"}
+              </span>
             </dd>
             {leaving && (
               <>
