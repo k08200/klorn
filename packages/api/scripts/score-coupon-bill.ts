@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noExplicitAny: a scorer for one measurement, not product code
 /** Scores readCoupon and the higher-bill line on eval/coupon-blind-1.json and bill-blind-1.json: `npx tsx scripts/score-coupon-bill.ts` on a branch with both files of rules. No model, no cost. */
 import { readFileSync } from "node:fs";
 
