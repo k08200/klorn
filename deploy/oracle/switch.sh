@@ -65,7 +65,13 @@ old=$(other "$new")
 [[ $(role "$new") =~ ^(standby|stopped)$ ]] || { say "NOTHING DONE: $new does not wait"; exit 1; }
 [ "$("$DIR/front.sh" show)" = "$(v "$old" AT)" ] || { say "NOTHING DONE: users do not go to $old"; exit 1; }
 "$DIR/front.sh" check "$(v "$new" AT)" "$commit" || exit 1
-w=$(order "$new" POST /warm-up) || { say "NOTHING DONE: $new is not warm: $w"; exit 1; }
+# A process that has just started is slow at first. Asked three times at most: each
+# time sorts two made-up mails, which the playground's daily count includes.
+for n in 1 2 3; do
+	w=$(order "$new" POST /warm-up) && break
+	[ $n = 3 ] && { say "NOTHING DONE: $new is not warm: $w"; exit 1; }
+	say "not warm yet: $w"; sleep "${WARM_PAUSE:-30}"
+done
 say "WARM $new"
 
 # From here on until a take-over succeeds, nobody works in the background. Every
@@ -75,6 +81,11 @@ back() {
 	local n
 	for n in 1 2 3; do
 		b=$(order "$old" POST /take-over) && { say "AS BEFORE: $old is live again"; exit 1; }
+		# The new one took over although its answer did not arrive: go forward.
+		if grep -q another_is_live <<<"$b"; then
+			"$DIR/front.sh" "$(v "$new" AT)" "$commit" && { say "DONE: $new is live, it had taken over already"; exit 0; }
+			say "LOOK AT IT NOW: $new is live, users still go to $old"; exit 2
+		fi
 		sleep 2
 	done
 	say "LOOK AT IT NOW: $old did not take the work back: $b"; exit 2
