@@ -22,14 +22,26 @@ COPY packages/api/ packages/api/
 RUN cd packages/api && npx prisma generate
 RUN pnpm --filter @klorn/api build
 
+# Most updates change a script line in package.json, not a package. Without the
+# scripts the file stays the same then, and so does the big layer below: a
+# server that has it already downloads a few MB instead of all of it.
+FROM base AS manifests
+COPY packages/api/package.json /in/api.json
+COPY packages/contract/package.json /in/contract.json
+COPY package.json /in/root.json
+RUN node -e 'const fs=require("fs");for(const [from,to] of [["root","."],["api","packages/api"],["contract","packages/contract"]]){const p=JSON.parse(fs.readFileSync(`/in/${from}.json`));delete p.scripts;fs.mkdirSync(`/out/${to}`,{recursive:true});fs.writeFileSync(`/out/${to}/package.json`,JSON.stringify(p,null,2))}'
+
 # Only the packages the server needs, plus the Prisma CLI, which start.sh runs.
 FROM base AS deps
-COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
-COPY packages/api/package.json packages/api/
-COPY packages/contract/package.json packages/contract/
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY --from=manifests /out/ ./
 RUN pnpm install --frozen-lockfile --prod --filter @klorn/api
+
+# The Prisma client changes with the schema, so it is kept out of the big layer.
+FROM deps AS prisma
 COPY packages/api/prisma/ packages/api/prisma/
 RUN cd packages/api && npx prisma generate
+RUN mkdir /out && cp -a --parents node_modules/.pnpm/@prisma+client@*/node_modules/.prisma packages/api/prisma /out/
 
 FROM node:22-slim
 RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
@@ -46,6 +58,8 @@ RUN groupadd --gid 10001 klorn \
   && mkdir -p packages/api/data \
   && chown -R klorn:klorn packages/api/data
 COPY --from=deps /app/ ./
+COPY --from=prisma /out/ ./
+COPY packages/api/package.json packages/api/
 COPY --from=build /app/packages/api/dist/ packages/api/dist/
 COPY packages/api/scripts/start.sh packages/api/scripts/
 # Set explicitly: a `user:` override with a uid missing from /etc/passwd would
