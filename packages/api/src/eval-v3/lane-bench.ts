@@ -347,6 +347,8 @@ export function toJudgeContext(item: LaneBenchItem): JudgeContext {
           },
     timeZone: PERSONAS[item.persona].timeZone,
     now: new Date(item.receivedAt),
+    // Read by the judge only under JUDGE_ALERT_PUSH: a sender the user knows has history.
+    provenSender: rel !== "first_contact",
   };
 }
 
