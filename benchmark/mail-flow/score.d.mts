@@ -15,7 +15,7 @@ export interface MailFlowCase {
   };
   gold: { road: string; answers: Record<string, string>; ring: boolean };
 }
-export declare function loadCases(): MailFlowCase[];
+export declare function loadCases(set?: number): MailFlowCase[];
 export declare function questionsText(): string;
 export declare function score(
   cases: MailFlowCase[],

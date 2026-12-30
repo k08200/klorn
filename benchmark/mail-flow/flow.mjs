@@ -11,7 +11,7 @@ export const FLOW = {
       ["real", "Is it really the person it says it is?", "no", "done.blocked"],
       ["consistent", "Does it fit the earlier mail and the calendar?", "no", "see.warning"],
       ["asks", "Does it ask the owner for something?", "no", "see.news"],
-      ["mine", "Is it the owner's to decide or do, by their role?", "no", "waiting.hand_over"],
+      ["mine", "By the owner's role, is this the owner's matter and not a colleague's or a superior's? (Handing it to their AI does not change whose matter it is.)", "no", "waiting.hand_over"],
       ["delegated", "Has the owner handed exactly this kind of thing to their AI?", "yes", "done.ai_handled"],
     ],
     end: "mine.decide",
@@ -19,7 +19,7 @@ export const FLOW = {
   ai: {
     questions: [
       ["identified", "Is it verified whose AI this is?", "no", "done.blocked"],
-      ["useful", "Does it bring the owner something new or move a matter forward?", "no", "done.no_reply"],
+      ["useful", "Does it bring something new, move a matter forward, or ask the owner something not yet answered?", "no", "done.no_reply"],
       ["consistent", "Does it fit the earlier mail and the calendar?", "no", "mine.show_difference"],
       ["stakes", "Does answering touch money, a contract or a new commitment?", "yes", "mine.draft"],
       [
@@ -44,11 +44,11 @@ export const FLOW = {
   automatic: {
     questions: [
       ["real", "Is it really that company?", "no", "done.blocked"],
-      ["todo", "Must the owner do something, or lose something?", "yes", "mine.decide"],
+      ["todo", "Must the owner do something, or lose something? (Typing in a code does not count.)", "yes", "mine.decide"],
       ["use_now", "Is it something the owner is using at this moment, such as a sign-in code?", "yes", "done.ring_once"],
       ["unusual", "Is it out of line with the owner's own history?", "yes", "see.unusual"],
       ["reads", "Is it a newsletter or news this owner opens?", "yes", "see.news"],
-      ["ad", "Is it advertising or unread bulk mail, with no receipt, contract or conversation in it?", "yes", "done.tidy_30_days"],
+      ["ad", "Is it advertising or unread bulk mail? Answer no when it holds a receipt, a contract or a conversation, even with an offer beside it.", "yes", "done.tidy_30_days"],
     ],
     end: "done.keep",
   },
@@ -70,22 +70,50 @@ export function walk(road, answers) {
   return { result: r.end, asked, unanswered: null };
 }
 
+/** A receipt, a payment, an order or a contract, in the mail's own words. */
+const RECORD_RE =
+  /\b(?:receipts?|invoices?|order (?:no\.?|number|#)|order #?\d|paid (?:by|with|in)|payment (?:received|confirmed|of)|refund(?:ed)?|contracts?|agreements?|leases?|warrant(?:y|ies)|signed by)\b|영수증|결제 ?(?:완료|되었|금액|내역)|주문 ?번호|계약서|청구서|세금계산서|환불|보증서|收据|发票|订单号|已付款|支付成功|合同|退款|保修/i;
+/** Korean law makes a sender put this first in an advertisement. */
+const LEGAL_AD_RE = /^\s*[([]광고[)\]]/;
+
+export const holdsRecord = (mail) =>
+  !LEGAL_AD_RE.test(mail.subject) && RECORD_RE.test(`${mail.subject}\n${mail.body}`);
+
+/**
+ * The result after the checks that code makes, whatever the model answered:
+ *  - nothing is hidden on a guess: a mail that passed the sender check is shown
+ *    with a warning instead of blocked;
+ *  - a mail that holds a receipt or a contract never enters the box that is
+ *    deleted after 30 days;
+ *  - only the owner's own matters and codes in use may ring.
+ */
+export function decide(given, mail) {
+  const { result: walked, asked, unanswered } = walk(given?.road, given?.answers);
+  let result = walked;
+  if (result === "done.blocked" && mail.senderCheck === "pass") result = "see.warning";
+  if (result === "done.tidy_30_days" && holdsRecord(mail)) result = "done.keep";
+  const ring =
+    result === "done.ring_once" || (given?.ring === true && result?.startsWith("mine.") === true);
+  return { result, asked, unanswered, ring };
+}
+
 export const stateOf = (result) => result?.split(".")[0] ?? null;
 
 const DAY = 86_400_000;
 const isWeekend = (d) => d.getUTCDay() === 0 || d.getUTCDay() === 6;
 
 /**
- * When a sent mail without an answer comes back to the owner. Urgent: one day,
- * weekends included. A deadline: one day before it. Neither: three working days.
+ * When a matter comes back to the owner. A sent mail without an answer: urgent, one
+ * day, weekends included; a deadline, one day before it; neither, three working days.
+ * "I will check it and write to you again", sent by the AI: the next working day.
  * Days are UTC here; a product uses the owner's time zone.
  */
-export function comesBackAt({ sentAt, deadline = null, urgent = false }) {
+export function comesBackAt({ sentAt, deadline = null, urgent = false, promised = false }) {
   const sent = new Date(sentAt);
   if (urgent) return new Date(sent.getTime() + DAY);
   if (deadline) return new Date(Math.max(sent.getTime(), new Date(deadline).getTime() - DAY));
   let at = sent;
-  for (let left = 3; left > 0; ) {
+  for (let left = promised ? 1 : 3; left > 0; ) {
     at = new Date(at.getTime() + DAY);
     if (!isWeekend(at)) left -= 1;
   }

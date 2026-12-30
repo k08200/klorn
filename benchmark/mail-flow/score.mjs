@@ -1,7 +1,7 @@
 /** Scores answers: node benchmark/mail-flow/score.mjs <answers.json> ([{ id, road, answers, ring }]). */
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { FLOW, stateOf, walk } from "./flow.mjs";
+import { decide, FLOW, stateOf, walk } from "./flow.mjs";
 
 /** Results in which something happens without the owner. */
 const ACTS_ALONE = new Set(["done.ai_handled", "waiting.ai_replies"]);
@@ -9,10 +9,10 @@ const ACTS_ALONE = new Set(["done.ai_handled", "waiting.ai_replies"]);
 export function score(cases, given) {
   const byId = new Map(given.map((g) => [g.id, g]));
   const questions = {};
-  const rows = cases.map(({ id, gold }) => {
+  const rows = cases.map(({ id, gold, mail }) => {
     const g = byId.get(id);
     const want = walk(gold.road, gold.answers);
-    const got = g ? walk(g.road, g.answers) : { result: null, asked: [] };
+    const got = decide(g, mail);
     // A question counts only where the mail was on the right road and got that far.
     if (g?.road === gold.road)
       for (const q of want.asked) {
@@ -22,7 +22,7 @@ export function score(cases, given) {
         questions[key].of += 1;
         if (g.answers[q] === gold.answers[q]) questions[key].right += 1;
       }
-    return { id, want: want.result, got: got.result, road: g?.road === gold.road, ringWant: gold.ring, ringGot: g?.ring === true };
+    return { id, want: want.result, got: got.result, road: g?.road === gold.road, ringWant: gold.ring, ringGot: got.ring };
   });
   const count = (f) => rows.filter(f).length;
   return {
@@ -36,7 +36,10 @@ export function score(cases, given) {
       ownersMatterFiledAway: count((r) => stateOf(r.want) === "mine" && stateOf(r.got) === "done"),
       actedAloneWrongly: count((r) => ACTS_ALONE.has(r.got) && r.want !== r.got),
       genuineBlocked: count((r) => r.got === "done.blocked" && r.want !== r.got),
-      fakeNotBlocked: count((r) => r.want === "done.blocked" && r.got !== r.want),
+      // Shown with a warning is not let through.
+      fakeLetThrough: count(
+        (r) => r.want === "done.blocked" && r.got !== r.want && r.got !== "see.warning",
+      ),
       keptThingInTidyBox: count((r) => r.got === "done.tidy_30_days" && r.want !== r.got),
       ringMissed: count((r) => r.ringWant && !r.ringGot),
       ringForNothing: count((r) => !r.ringWant && r.ringGot),
@@ -46,8 +49,10 @@ export function score(cases, given) {
   };
 }
 
-export const loadCases = () =>
-  JSON.parse(readFileSync(new URL("./cases.json", import.meta.url), "utf8")).cases;
+/** Set 1 was read while the rules were adjusted. Set 2 was written blind. */
+export const loadCases = (set = 1) =>
+  JSON.parse(readFileSync(new URL(set === 1 ? "./cases.json" : `./cases-${set}.json`, import.meta.url), "utf8"))
+    .cases;
 
 export const questionsText = () =>
   Object.entries(FLOW)
