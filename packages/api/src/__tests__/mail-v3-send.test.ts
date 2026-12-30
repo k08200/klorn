@@ -74,6 +74,24 @@ vi.mock("../db.js", () => {
   return { prisma, db: prisma };
 });
 vi.mock("../mail/gmail.js", () => gmail);
+// The files' own SQL runs in compose-files-pg.test.ts; here a row is what db holds.
+vi.mock("../mail/held-files.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../mail/held-files.js")>()),
+  heldFileBytes: async () => 0,
+  readHeldPieces: async () => {
+    const { attachments, ...payload } = (await db.heldFindUnique()).payload;
+    return {
+      payload,
+      attachments: attachments.map(
+        (a: { filename: string; mimeType: string; contentBase64: string }) => ({
+          filename: a.filename,
+          mimeType: a.mimeType,
+          content: Buffer.from(a.contentBase64, "base64"),
+        }),
+      ),
+    };
+  },
+}));
 vi.mock("../mail/email-sync.js", () => ({ syncEmailByGmailId: vi.fn() }));
 vi.mock("../analytics.js", () => ({ recordEvent: vi.fn() }));
 vi.mock("../learning/contact-engagement.js", () => ({

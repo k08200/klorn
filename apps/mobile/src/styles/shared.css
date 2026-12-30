@@ -124,6 +124,7 @@
   height: 34px;
   border-radius: 10px;
   font-size: calc(var(--type-subhead) * var(--tab-text-cap, 1));
+  line-height: 1;
   font-weight: 600;
   color: var(--ink-mid);
   transition:

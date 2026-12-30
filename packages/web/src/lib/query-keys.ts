@@ -94,6 +94,7 @@ export const queryKeys = {
     inboxes: () => ["email", "inboxes"] as const,
     subscriptions: () => ["email", "subscriptions"] as const,
     detail: (id: string) => ["email", "detail", id] as const,
+    forward: (id: string) => ["email", "forward", id] as const,
     candidates: (filters?: { status?: string; attention?: string }) =>
       ["email", "candidates", filters ?? {}] as const,
     rules: () => ["email", "rules"] as const,

@@ -184,20 +184,23 @@ function dueFields(
   if (!resolved) {
     return { due: null, dueBucket: null, dueEvidence: null, dueSource: null, dueDays: null };
   }
-  const position = dueBucket(resolved.at, now, due.timeZone);
   // The decision quotes its ask, which may leave the deadline's own words to the facts.
   const { ask } = due.inputs;
   const quotes = [
     resolved.evidence,
     ask && ask.at.getTime() === resolved.at.getTime() ? ask.evidence : null,
   ];
+  const dueTimeKnown = quotes.some(
+    (q) => q !== null && wordsStateHour(q, resolved.at, due.timeZone),
+  );
+  const position = dueBucket(resolved.at, now, due.timeZone, dueTimeKnown);
   return {
     due: resolved.at.toISOString(),
     dueBucket: position.bucket,
     dueEvidence: resolved.evidence,
     dueSource: resolved.source,
     dueDays: position.days,
-    dueTimeKnown: quotes.some((q) => q !== null && wordsStateHour(q, resolved.at, due.timeZone)),
+    dueTimeKnown,
   };
 }
 

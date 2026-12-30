@@ -10,8 +10,15 @@ import { apiErrorStatus } from "./mail-v3-model";
 /** "unknown": nobody can say it went out, so the user checks Sent. */
 export type HeldSendResult = "sent" | "failed" | "unknown";
 
-/** Waits between asks: most sends end within a second or two; 41 s in all. */
-export const RESULT_WAITS_MS: readonly number[] = [1000, 1000, 2000, 3000, 4000, 10_000, 20_000];
+/**
+ * Waits between asks. Most sends end within a second or two, but one with files
+ * can wait behind others for its turn on the server (attachment-turn.ts), and
+ * must not be called lost while it does: about 10 minutes in all.
+ */
+export const RESULT_WAITS_MS: readonly number[] = [
+  ...[1000, 1000, 2000, 3000, 4000, 10_000],
+  ...Array.from({ length: 29 }, () => 20_000),
+];
 
 export function heldSendPath(outboxId: string): string {
   return `/api/email/outbox/${encodeURIComponent(outboxId)}`;

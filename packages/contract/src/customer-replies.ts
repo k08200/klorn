@@ -39,6 +39,12 @@ export interface CustomerReplySource {
 export interface CustomerReply extends CustomerReplySource {
   deadline: string;
   dueAt: string;
+  /**
+   * false when the mail names no hour ("by today", "by tomorrow morning"): show
+   * the day of `dueAt` and no time. Omitted when the hour is the sender's or the
+   * user's own, and by an older server.
+   */
+  dueTimeKnown?: false;
   overdue: boolean;
 }
 

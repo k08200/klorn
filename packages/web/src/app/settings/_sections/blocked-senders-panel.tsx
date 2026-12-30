@@ -17,6 +17,7 @@ import {
   blockTarget,
   listSenderBlocks,
   MODE_LABEL_KEYS,
+  offersRestore,
   type SenderBlock,
   senderBlockFailureKey,
   senderBlockVisible,
@@ -39,7 +40,7 @@ function UnblockSheet({
   const { t } = useT();
   const { toast } = useToast();
   const restoreId = useId();
-  const [restore, setRestore] = useState(false);
+  const [restore, setRestore] = useState(true);
   const [busy, setBusy] = useState(false);
   // The last block shown, so the title stays while the sheet animates closed.
   const [shown, setShown] = useState<SenderBlock | null>(block);
@@ -47,14 +48,14 @@ function UnblockSheet({
   useEffect(() => {
     if (!block) return;
     setShown(block);
-    setRestore(false);
+    setRestore(true);
   }, [block]);
 
   const run = async () => {
     if (!block) return;
     setBusy(true);
     try {
-      const reply = await unblockSender(block.id, restore);
+      const reply = await unblockSender(block.id, restore && offersRestore(block));
       if (!reply.ok) {
         toast(t(senderBlockFailureKey(reply)), "error");
         return;
@@ -90,27 +91,31 @@ function UnblockSheet({
         </div>
       }
     >
-      <label
-        htmlFor={restoreId}
-        className="flex min-h-11 items-start gap-3 cursor-pointer rounded-control px-2 py-2 hover:bg-surface-hover transition"
-      >
-        <input
-          id={restoreId}
-          type="checkbox"
-          checked={restore}
-          disabled={busy}
-          onChange={(e) => setRestore(e.target.checked)}
-          className={CHECKBOX}
-        />
-        <span>
-          <span className="block text-role-body font-medium text-ink">
-            {t("senderBlock.unblock.restore")}
+      {offersRestore(shown) && (
+        <label
+          htmlFor={restoreId}
+          className="flex min-h-11 items-start gap-3 cursor-pointer rounded-control px-2 py-2 hover:bg-surface-hover transition"
+        >
+          <input
+            id={restoreId}
+            type="checkbox"
+            checked={restore}
+            disabled={busy}
+            onChange={(e) => setRestore(e.target.checked)}
+            className={CHECKBOX}
+          />
+          <span>
+            <span className="block text-role-body font-medium text-ink">
+              {shown?.restorable === undefined
+                ? t("senderBlock.unblock.restore")
+                : t("senderBlock.unblock.restoreCount", { count: String(shown.restorable) })}
+            </span>
+            <span className="block text-role-caption text-ink-mid">
+              {t("senderBlock.unblock.restore.desc")}
+            </span>
           </span>
-          <span className="block text-role-caption text-ink-mid">
-            {t("senderBlock.unblock.restore.desc")}
-          </span>
-        </span>
-      </label>
+        </label>
+      )}
     </Sheet>
   );
 }
@@ -138,7 +143,7 @@ function BlockRow({ block, onUnblock }: { block: SenderBlock; onUnblock: () => v
   );
 }
 
-export function BlockedSendersPanel() {
+export function BlockedSendersPanel({ onUnblocked }: { onUnblocked?: () => void }) {
   const { user } = useAuth();
   const { t } = useT();
   const visible = senderBlockVisible(user);
@@ -160,6 +165,12 @@ export function BlockedSendersPanel() {
   useEffect(() => {
     if (visible) void load();
   }, [visible, load]);
+
+  // The block's own pin went with it.
+  const unblocked = async () => {
+    onUnblocked?.();
+    await load();
+  };
 
   if (!visible) return null;
 
@@ -185,7 +196,7 @@ export function BlockedSendersPanel() {
           ))}
         </ul>
       )}
-      <UnblockSheet block={unblocking} onClose={() => setUnblocking(null)} onDone={load} />
+      <UnblockSheet block={unblocking} onClose={() => setUnblocking(null)} onDone={unblocked} />
     </div>
   );
 }

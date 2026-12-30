@@ -34,7 +34,11 @@ import { updateCandidateIntake } from "../mail/email-candidate-intake.js";
 import { type GmailDraftAttachment, resolveMailClient } from "../mail/gmail.js";
 import { MAIL_V3_FLAGS } from "../mail/mail-v3-flag.js";
 import { formatCalendarFacts, getMeetingContext } from "../mail/meeting-context.js";
-import { mailActionsFor } from "../mail/providers/dispatch.js";
+import {
+  canSendFrom,
+  mailActionsFor,
+  SEND_UNSUPPORTED_MESSAGE,
+} from "../mail/providers/dispatch.js";
 import { replyTargetFor } from "../mail/providers/reply-target.js";
 import { buildReplySystemPrompt } from "../mail/reply-prompt.js";
 import {
@@ -43,7 +47,7 @@ import {
   sendReplyToEmail,
 } from "../mail/reply-send.js";
 import { holdSend, sendDelayFor } from "../mail/send-queue.js";
-import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
+import { receiptUnavailable } from "../mail/send-receipt.js";
 import { senderDossierFacts } from "../mail/sender-dossier.js";
 import { cachedThreadBrief, threadBriefFacts } from "../mail/thread-brief.js";
 import { publicFailure } from "../public-failure.js";
@@ -802,6 +806,10 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
           select: { id: true, linkedInboxAccountId: true },
         });
         if (!answered) return reply.code(404).send({ error: "Email not found" });
+        if (!(await canSendFrom(uid, answered.linkedInboxAccountId))) {
+          // Never a 202 for what cannot leave: a held send would only fail later.
+          return reply.code(501).send({ error: SEND_UNSUPPORTED_MESSAGE });
+        }
         const held = await holdSend({
           userId: uid,
           kind: "reply",
@@ -825,7 +833,7 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
         case "not_found":
           return reply.code(404).send({ error: "Email not found" });
         case "receipt_unavailable":
-          return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
+          return reply.code(503).send(receiptUnavailable("reply"));
         case "outcome_unknown":
           return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
         case "unsupported":

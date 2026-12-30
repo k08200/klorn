@@ -107,11 +107,14 @@ checked on 24 December.*
 | Reset a forgotten password | WORKS via the browser | code read; not tested |
 | First-run onboarding | BUILT, OFF | `VITE_FIRST_RUN` · `first-run.spec`. Smaller than the web's guided setup: connect an account, then see the lanes fill |
 | Home (needs you, meetings, approvals) | WORKS | `screens`, `calendar-month`, `behaviour` specs |
+| Home: "Customers to reply to" | ON in the store builds, none made yet | `VITE_CUSTOMER_REPLIES` in `mobile-release.yml` · `customer-replies.spec`, Android emulator and iPhone simulator with sample data · a real mailbox and a real phone not checked |
 | Mail list, 5 lanes, account filter | WORKS | `mail-behaviour.spec` |
 | Move lane, undo, keep sender, Done, Later, multi-select | WORKS | `mail-behaviour`, `drag-lane` specs |
 | Star, archive, trash, spam, block sender | BUILT, OFF | `VITE_MAILBOX_ACTIONS`, `VITE_SPAM_BLOCK`, plus their server switches · `mailbox-actions`, `spam-block` specs |
 | Reader, images blocked, links leave the app | WORKS | links fixed in #2093; a tap on a real iPhone not checked. Limits there: a mail address opens the phone's mail app, and pinch-to-enlarge does nothing |
-| Compose, reply, reply all, Cc/Bcc, forward, AI draft | WORKS | `mail-behaviour`, `compose-v2`, `compose-ai` specs |
+| Compose, reply, reply all, Cc/Bcc, AI draft | WORKS | `mail-behaviour`, `compose-v2`, `compose-ai` specs |
+| Forward | BUILT, OFF | no app switch: the button shows once the server lets this user forward with the exact text shown first (`WEB_FORWARD_ENABLED`, with `COMPOSE_V2_ENABLED`) · `compose-v2.spec` |
+| Undo send | BUILT, OFF | no app switch: the server holds the mail (`MAIL_V3`); the app counts down, offers Undo, and says "sent" only once it has left · `held-send.spec` with sample data · not tried on a phone or with a real mailbox |
 | Attachments: add, open, share | WORKS | `compose-attachments`, `reader-attachments` specs · the phone's share sheet not checked |
 | Subscriptions clean-up | WORKS, off in production | `mail-behaviour.spec` · the route answers 404, so the entry is hidden |
 | Search: mail, people, events, files | WORKS | `stage2-behaviour.spec` |
