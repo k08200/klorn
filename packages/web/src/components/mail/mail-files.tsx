@@ -53,6 +53,20 @@ export function MailFileList({ files, onChange, disabled }: MailFilesProps) {
   const problem = mailFilesProblem(files);
   return (
     <>
+      {/* Before the list: after eleven files it is off screen, and Send is just grey. */}
+      {problem.tooMany && (
+        <p role="alert" className="m-0 text-role-caption text-state-danger-ink">
+          {t("compose.tooMany", { count: String(MAX_MAIL_FILES) })}
+        </p>
+      )}
+      {problem.overSize && (
+        <p role="alert" className="m-0 text-role-caption text-state-danger-ink">
+          {t("compose.overSize", {
+            size: formatBytes(problem.bytes),
+            limit: formatBytes(MAX_MAIL_FILES_BYTES),
+          })}
+        </p>
+      )}
       {files.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {files.map((file, index) => (
@@ -76,19 +90,6 @@ export function MailFileList({ files, onChange, disabled }: MailFilesProps) {
             </li>
           ))}
         </ul>
-      )}
-      {problem.tooMany && (
-        <p className="m-0 text-role-caption text-state-danger-ink">
-          {t("compose.tooMany", { count: String(MAX_MAIL_FILES) })}
-        </p>
-      )}
-      {problem.overSize && (
-        <p className="m-0 text-role-caption text-state-danger-ink">
-          {t("compose.overSize", {
-            size: formatBytes(problem.bytes),
-            limit: formatBytes(MAX_MAIL_FILES_BYTES),
-          })}
-        </p>
       )}
     </>
   );
