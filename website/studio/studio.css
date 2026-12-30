@@ -228,3 +228,5 @@ html[lang=en] h1,html[lang=en] #download h2{font-size:min(7.9vw,8.2vh,90px)}
 @media(max-width:450px){header{gap:6px}header>a[href*="login"]{display:none}}
 @media(max-width:360px){header{gap:4px;padding:0 5px 0 9px}.languages{gap:3px}.languages a{font-size:10px}header .glass{padding:6px 8px;font-size:12px}}
 .stage{overflow:clip}
+/* Tablets and wide phones: the first line stays on one line, or the buttons slide under the demo. */
+@media(min-width:451px) and (max-width:870px){html[lang=en] h1{font-size:min(6vw,8.2vh)}html[lang=ko] h1{font-size:min(7vw,7.7vh)}}

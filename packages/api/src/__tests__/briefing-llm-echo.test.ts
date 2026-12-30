@@ -106,6 +106,17 @@ describe("a model that echoes the untrusted wrapper", () => {
     expect(state.pushes[0]?.body).toBe(CLEAN);
   });
 
+  it("is announced without markdown marks, and kept with them for its page (#2214)", async () => {
+    state.llmContent = "**Top 3 Today**\n\n1. Reply to **Mina**\n- Pay the invoice";
+    const plain = "Top 3 Today\nReply to Mina\nPay the invoice";
+
+    const delivery = await createDailyBriefingDelivery("u1");
+
+    expect(delivery.briefing).toBe(state.llmContent);
+    expect(state.notifications[0]?.data.message).toBe(plain);
+    expect(state.pushes[0]?.body).toBe(plain);
+  });
+
   it("leaves text without tags untouched", async () => {
     state.llmContent = "Plain briefing.";
     const delivery = await createDailyBriefingDelivery("u1");

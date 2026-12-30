@@ -20,6 +20,7 @@ import generateBriefing, {
 } from "./briefing-generate.js";
 import type { BriefingPick } from "./briefing-picks.js";
 import { briefingPushCopy } from "./briefing-push.js";
+import { plainBriefing } from "./briefing-status.js";
 
 /// One heal attempt per user per window — a fallback note otherwise retries
 /// the LLM on EVERY sidebar read. In-process is fine on a single instance;
@@ -185,7 +186,8 @@ export async function ensureDailyBriefingNotification(
   options: { quiet?: boolean } = {},
 ): Promise<{ id: string; createdAt: Date } | null> {
   // Strip first (a note saved before the strip existed may carry tags), then cut.
-  const clean = stripUntrusted(briefing);
+  // The bell and a device push draw no markdown (#2214).
+  const clean = plainBriefing(stripUntrusted(briefing));
   const briefingMsg = clean.slice(0, 200) + (clean.length > 200 ? "..." : "");
   const dedupeKey = `briefing:${dayKey}`;
   const title = briefingCopy(await getUserNotificationLanguage(userId)).pushTitle;
