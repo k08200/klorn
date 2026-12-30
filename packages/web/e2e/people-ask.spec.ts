@@ -95,7 +95,7 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
             subject: "홈페이지 작업 견적서 부탁드립니다",
             sentAt: at(5),
             daysWaiting: 5,
-            inbox: "primary",
+            inbox: "naver",
           },
         ],
       });
@@ -300,15 +300,57 @@ test("a reply being written survives a question", async ({ page }) => {
   expect(server.mailsSent).toBe(0);
 });
 
-for (const [name, fromInbox, said] of [
-  ["the main account", "primary", "회사 Gmail"],
-  ["an account that could not be read", null, "계정을 확인하지 못했어요"],
+test("an account that could not be found is not shown", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, { fromInbox: null });
+  await page.getByRole("button", { name: "짧게 요약해줘" }).click();
+  const card = talk(page).locator("article article");
+  await expect(card.getByRole("button", { name: "메일 보내기" })).toBeVisible();
+  await expect(card).not.toContainText("보내는 계정");
+  await expect(card).not.toContainText("나갑니다");
+});
+
+/** The account of the open mail against the one the server will send from. */
+for (const [context, wrong, right, line] of [
+  [
+    "email",
+    "naver",
+    "primary",
+    "이 메일은 nora@work.example 계정으로 왔는데 nora@naver.example에서 나갑니다.",
+  ],
+  [
+    "thread",
+    "primary",
+    "naver",
+    "앞선 메일은 nora@naver.example에서 보냈는데 이 메일은 nora@work.example에서 나갑니다.",
+  ],
 ] as const) {
-  test(`the card names ${name}`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await open(page, { fromInbox });
-    await page.getByRole("button", { name: "짧게 요약해줘" }).click();
-    await expect(talk(page).locator("article article")).toContainText(said);
+  test(`a mail that would leave from another account says so (${context})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    const server = await open(page, { fromInbox: wrong });
+    const ask = async () => {
+      if (context === "thread") await waitingPerson(page).click();
+      await box(page).fill("답장 써줘");
+      await box(page).press("Enter");
+    };
+    await ask();
+    const card = talk(page).locator("article article");
+    const send = card.getByRole("button", { name: "메일 보내기" });
+    await expect(card).toContainText(line);
+    await expect(send).toHaveAccessibleDescription(line);
+    await expect(send).not.toBeFocused();
+    expect(server.questions[0]).toMatchObject({
+      context: context === "email" ? { emailId: "e1" } : { threadId: "t1" },
+    });
+    expect(server.approved).toEqual([]);
+    await shot(page, `people-ask-other-${context}`);
+
+    // The right account: named, and no line.
+    server.fromInbox = right;
+    await page.reload();
+    await ask();
+    await expect(card).toContainText("보내는 계정");
+    await expect(card).not.toContainText("나갑니다");
   });
 }
 

@@ -67,6 +67,7 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
         <AskSide
           key={sent.gmailId}
           context={{ kind: "thread", threadId: sent.threadId, label: sent.subject }}
+          openMail={{ kind: "sent", inbox: sent.inbox }}
           onAsking={(asking) => {
             // A reminder being written keeps its own hold.
             if (asking) hold?.({ person, id: sent.gmailId });

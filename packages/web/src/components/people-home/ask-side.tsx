@@ -12,6 +12,7 @@ import { useMediaQuery } from "../../lib/use-media-query";
 import { COMPOSER_MAX_LENGTH } from "../assistant/composer";
 import { AssistantMessage, UserMessage } from "../assistant/message";
 import { LiveStepTrace } from "../assistant/step-trace";
+import { type OpenMail, OpenMailContext } from "../chat-action-cards";
 import { Icon, Icons } from "../icons";
 import { useRightPanel } from "../shell-v3/right-panel";
 import { AskBar } from "./ask-bar";
@@ -34,6 +35,8 @@ function scrollUnder(back: Element | null, target: Element) {
 interface AskSideProps {
   /** What the question is about, sent with it. */
   context: AssistantContext | null;
+  /** The open mail's account, once known: a card that leaves from another says so. */
+  openMail?: OpenMail | null;
   label: string;
   chips: readonly string[];
   /** The conversation covers the sheet's own content, or gave it back. */
@@ -87,6 +90,7 @@ export function AskSide({ children, onAsking, ...ask }: AskSideProps) {
 
 function AskHere({
   context,
+  openMail = null,
   label,
   chips,
   asking,
@@ -143,28 +147,30 @@ function AskHere({
             <Icon icon={Icons.back} size={16} />
             {t("peopleHome.back")}
           </button>
-          {visible.map((message, index) =>
-            message.role === "USER" ? (
-              <UserMessage key={message.id} text={message.content} start />
-            ) : (
-              <AssistantMessage
-                key={message.id}
-                message={message}
-                conversationId={chat.activeId}
-                capCode={chat.capCodeFor(message)}
-                editableDrafts={features.draftEdit}
-                lead={index === visible.length - 1 ? splitLead(message.content) : null}
-                onRetry={
-                  !chat.busyHere && message.id === last?.id && lastQuestion
-                    ? () => chat.send(lastQuestion)
-                    : undefined
-                }
-                onAskAgain={
-                  !chat.busyHere && lastQuestion ? () => chat.send(lastQuestion) : undefined
-                }
-              />
-            ),
-          )}
+          <OpenMailContext value={openMail}>
+            {visible.map((message, index) =>
+              message.role === "USER" ? (
+                <UserMessage key={message.id} text={message.content} start />
+              ) : (
+                <AssistantMessage
+                  key={message.id}
+                  message={message}
+                  conversationId={chat.activeId}
+                  capCode={chat.capCodeFor(message)}
+                  editableDrafts={features.draftEdit}
+                  lead={index === visible.length - 1 ? splitLead(message.content) : null}
+                  onRetry={
+                    !chat.busyHere && message.id === last?.id && lastQuestion
+                      ? () => chat.send(lastQuestion)
+                      : undefined
+                  }
+                  onAskAgain={
+                    !chat.busyHere && lastQuestion ? () => chat.send(lastQuestion) : undefined
+                  }
+                />
+              ),
+            )}
+          </OpenMailContext>
           {chat.pendingText && <UserMessage text={chat.pendingText} start />}
           {chat.liveTurn ? (
             <div aria-busy="true">

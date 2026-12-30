@@ -260,6 +260,7 @@ function AnswerSide({
     <section aria-labelledby="people-question" className="ph-answer">
       <AskSide
         context={{ kind: "email", emailId: mail.emailId, label: mail.title }}
+        openMail={{ kind: "mail", inbox: detail.linkedInboxAccountId ?? "primary" }}
         onAsking={setAsking}
         label={t("peopleHome.ask.mail")}
         chips={
