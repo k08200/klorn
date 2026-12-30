@@ -19,9 +19,8 @@ import { resolveMailClient } from "./gmail.js";
 import { reportSentError } from "./sent-errors.js";
 import {
   type FormMail,
-  isFormLayout,
-  isFormSender,
-  isOwnEnquiry,
+  maybeFormSender,
+  readWebsiteForm,
   visitorAddress,
   visitorName,
 } from "./website-form.js";
@@ -48,7 +47,7 @@ export async function websiteForms(
 ): Promise<WebsiteForms> {
   if (!quoteRequestFormsOpenTo(userId) || !mails.length) return NONE;
   const mine = ownAddresses ?? (await loadOwnAddresses(userId));
-  const ids = mails.filter(({ from }) => isFormSender(from, mine)).map(({ id }) => id);
+  const ids = mails.filter(({ from }) => maybeFormSender(from, mine)).map(({ id }) => id);
   const forms = new Map<string, WebsiteForm>();
   for (let at = 0; at < ids.length; at += CHUNK) {
     const rows = await prisma.emailMessage.findMany({
@@ -56,11 +55,12 @@ export async function websiteForms(
       select: { id: true, from: true, to: true, cc: true, body: true, htmlBody: true },
     });
     for (const { id, to, cc, ...mail } of rows) {
-      // A copy of what the user typed into someone else's form is no visitor's.
-      if (!isFormLayout(mail) || isOwnEnquiry(mail, mine)) continue;
       const sentTo = [...splitAddressList(to), ...splitAddressList(cc ?? "")];
-      const own = new Set([...mine, ...sentTo.map(extractEmailAddress).filter(Boolean)]);
-      forms.set(id, { mail, own, typed: visitorAddress(mail, { own }) });
+      const read = readWebsiteForm(mail, {
+        mine,
+        sentTo: new Set(sentTo.map(extractEmailAddress).filter(Boolean)),
+      });
+      if (read) forms.set(id, { mail, ...read });
     }
   }
   return forms;

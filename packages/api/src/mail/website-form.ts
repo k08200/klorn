@@ -16,6 +16,7 @@ import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { boundedFromValue, extractEmailAddress, isPlainAddress } from "./email-address.js";
 import { htmlToPlainText } from "./email-text.js";
 import { checkSendRecipient } from "./outbound-message.js";
+import { PUBLIC_EMAIL_DOMAINS } from "./public-mail-domains.js";
 
 /** Form text read; what a form adds past this is not looked at. */
 const MAX_TEXT = 20_000;
@@ -28,17 +29,18 @@ const MAX_LINE = 400;
 
 /** What a form's label asks for. A label is a few words on a line of their own, or before a separator. */
 const FIELDS = {
-  email: /e-?mail|메일|전자우편/i,
+  email:
+    /e-?mail|메일|전자우편|(?:reach|get back to|write (?:back )?to|reply to) you|write back|회신|답변\s*받|답장/i,
   phone: /phone|\btel\b|\bcell\b|\bmobile\b|contact (?:number|no)|전화|연락처|휴대폰|핸드폰/i,
-  name: /\bname\b|이름|성함|성명|작성자|고객명|담당자|신청자|문의자/i,
+  name: /\bnames?\b|이름|성함|성명|작성자|고객명|담당자|신청자|문의자/i,
   message:
-    /message|comment|enquiry|inquiry|question|detail|description|request|project|how can we|tell us|what (?:do|can|are)|문의|내용|요청|메시지|상담|말씀|도와/i,
+    /message|comment|enquiry|inquiry|question|detail|description|request|project|how can we|tell us|anything else|what (?:do|can|are|would)|남기|하고\s*싶은|문의|내용|요청|메시지|상담|말씀|도와/i,
 } as const;
 type Field = keyof typeof FIELDS;
 
 /** Labels that name an address or a consent which is not the visitor's own address. */
 const NOT_THE_VISITORS =
-  /support|admin|sent to|recipient|newsletter|marketing|consent|opt[- ]?in|subscribe|수신|관리자|받는|동의|마케팅|발신\s*전용/i;
+  /support|admin|customer service|contact us|문의\s*메일|고객\s*센터|대표\s*메일|sent to|recipient|newsletter|marketing|consent|opt[- ]?in|subscribe|수신|관리자|받는|동의|마케팅|발신\s*전용/i;
 /** A sender's own line: the "From: name <address>" that WordPress forms write. */
 const FROM_LINE = /^(?:from|reply[- ]?to|sender|보낸\s*(?:사람|이)|회신)$/i;
 
@@ -46,12 +48,15 @@ const FROM_LINE = /^(?:from|reply[- ]?to|sender|보낸\s*(?:사람|이)|회신)$
 const ADDRESS =
   /(?<![a-z0-9.!#$%&'+/=?^_`{}~-])[a-z0-9.!#$%&'+/=?^_`{}~-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,8}/gi;
 /** HTML tables lose the gap between cells: "Email" and "jo@x.com" become one word. */
+const NAME_AND_ADDRESS = /^[^<>@]{1,60}<[^<>\s]{3,254}>$/;
 const GLUED_LABEL = /^(?:e-?mail(?:address)?|address|mail|reply-?to|from)(?=[a-z0-9])/i;
+/** "A." of a question and its answer, "3." of a numbered field. */
+const NUMBERING = /^\s*(?:[AQ]\d{0,2}|\d{1,2})[.)]\s+/;
 const DECORATION = /^[\s>*•·■□●○▪▶◆◇※\-–—|[【(<]+|[\s*:：|\]】)>=\-–—?.!]+$/g;
 
 /** Local parts a website or a form tool sends from, besides what isAutomatedSender names. */
 const FORM_LOCAL_PART =
-  /^(?:wordpress|www|web(?:site|master|form)?|(?:contact[._-]?)?forms?|mailer|postmaster|contact|info|hello|office|admin|enquir(?:y|ies)|inquir(?:y|ies)|notif(?:y|ier|ication)|submissions?|help|support)(?:[._+-].*)?$/i;
+  /^(?:wordpress|www|web(?:site|master|form)?|(?:no-?reply[._-]?|contact[._-]?)?forms?|form-?(?:responses?|mail)|(?:e-?)?mail|mailer|postmaster|master|contact|info|hello|office|admin|enquir(?:y|ies)|inquir(?:y|ies)|notif(?:y|ier|ications?)|submissions?|help|support)(?:[._+-].*)?$/i;
 
 export interface FormMail {
   from: string;
@@ -69,6 +74,15 @@ export function isFormSender(from: string, own: ReadonlySet<string>): boolean {
   );
 }
 
+const domainOf = (address: string) => address.slice(address.lastIndexOf("@") + 1);
+
+/** At the same company as one of these addresses; a shared mail provider is no company. */
+export function sharesCompany(address: string, others: ReadonlySet<string>): boolean {
+  const domain = domainOf(address);
+  if (PUBLIC_EMAIL_DOMAINS.has(domain)) return false;
+  return [...others].some((other) => domainOf(other) === domain);
+}
+
 interface Line {
   label: string;
   /** After the separator; null when the line is a label alone. */
@@ -79,11 +93,13 @@ const bare = (text: string) => text.replace(DECORATION, "").trim();
 
 /** The label a line opens with, and what follows it. */
 function readLine(line: string): Line | null {
-  const text = line.trim().slice(0, MAX_LINE);
+  const text = line.trim().slice(0, MAX_LINE).replace(NUMBERING, "");
   if (!text) return null;
   // "[Label] value", "Label: value", "Label | value", "Label<tab>value".
   const bracket = /^[\s*■●▪-]*[[【]([^\]】]{1,40})[\]】]\s*[:：]?\s*(.*)$/.exec(text);
   if (bracket) return { label: bare(bracket[1] ?? ""), value: bracket[2] || null };
+  const equals = /^([^=:：\t|]{1,40}) = (.*)$/.exec(text);
+  if (equals) return { label: bare(equals[1] ?? ""), value: bareValue(equals[2] ?? "") };
   const at = text.search(/[:：\t|](?!\/\/)/);
   // A leading bar is a table's border, not a separator.
   const start = text.startsWith("|") ? 1 : 0;
@@ -117,26 +133,67 @@ function formTexts({ body, htmlBody }: FormMail): string[] {
 }
 
 /**
- * Laid out as a form: at least two different fields among name, email, phone
- * and message. Whether anybody asks for a price in it is the model's to say.
+ * The mail as a website form's, or null: laid out as one, and not the user's own
+ * enquiry to somebody else. An automated sender needs no more. Any other (info@,
+ * or somebody at the user's own company) may be a person whose signature reads
+ * like fields: theirs must name a visitor's address, or a name and a message.
  */
-export function isFormLayout(mail: FormMail): boolean {
-  return formTexts(mail).some((text) => {
+export function readWebsiteForm(
+  mail: FormMail,
+  { mine, sentTo }: { mine: ReadonlySet<string>; sentTo: ReadonlySet<string> },
+): { own: ReadonlySet<string>; typed: string | null } | null {
+  const fields = maybeFormSender(mail.from, mine) ? formFields(mail) : new Set();
+  if (fields.size < 2 || isOwnEnquiry(mail, mine)) return null;
+  const own = new Set([...mine, ...sentTo]);
+  const typed = visitorAddress(mail, { own });
+  const filledIn = typed
+    ? fields.has("name") || fields.has("message")
+    : fields.has("name") && fields.has("message") && isFormSender(mail.from, mine);
+  return filledIn || isAutomatedSender(mail.from) ? { own, typed } : null;
+}
+
+/** Worth reading the text of, by its sender alone. */
+export function maybeFormSender(from: string, mine: ReadonlySet<string>): boolean {
+  return (
+    isFormSender(from, mine) || sharesCompany(extractEmailAddress(boundedFromValue(from)), mine)
+  );
+}
+
+/** The different fields among name, email, phone and message the text is laid out in. */
+function formFields(mail: FormMail): ReadonlySet<Field> {
+  let most: Set<Field> = new Set();
+  for (const text of formTexts(mail)) {
     const found = new Set<Field>();
-    for (const line of text.split("\n")) {
+    const lines = text.split("\n");
+    lines.forEach((line, i) => {
       const read = readLine(line);
       const field = read && fieldOf(read.label);
       if (field) found.add(field);
-    }
+      if (isNamedUnderFrom(line, lines[i - 1])) found.add("name");
+    });
     // Also "From: Jo <jo@...>", and all fields on one line.
     if (fieldAddresses(text).length) found.add("email");
-    return found.size >= 2;
-  });
+    if (found.size > most.size) most = found;
+  }
+  return most;
+}
+
+/**
+ * Laid out as a form: at least two of those fields. Whether anybody asks for a
+ * price in it is the model's to say.
+ */
+export function isFormLayout(mail: FormMail): boolean {
+  return formFields(mail).size >= 2;
 }
 
 const addressesIn = (text: string) => [
   ...new Set((text.match(ADDRESS) ?? []).map((address) => address.toLowerCase())),
 ];
+
+/** "Jo Bloggs <jo@...>" on the line under one that ends in "from:". */
+const isNamedUnderFrom = (line: string, above = "") =>
+  NAME_AND_ADDRESS.test(line.trim()) &&
+  /(?:\bfrom|보낸\s*(?:사람|이))\s*[:：]?\s*$/i.test(above.slice(-MAX_LINE));
 
 /** An address the reply could go to: one plain mailbox that is a person's to read. */
 function usable(address: string, notTheVisitor: ReadonlySet<string>): boolean {
@@ -146,6 +203,7 @@ function usable(address: string, notTheVisitor: ReadonlySet<string>): boolean {
     /\.[a-z]{2,}$/i.test(address) &&
     !/\.\.|^\.|\.@/.test(address) &&
     !notTheVisitor.has(address) &&
+    !sharesCompany(address, notTheVisitor) &&
     !/no[-_.]?reply|donotreply|발신전용/i.test(address) &&
     checkSendRecipient(address) === null
   );
@@ -159,9 +217,13 @@ function fieldAddresses(text: string): string[] {
     const addresses = addressesIn(line);
     if (!addresses.length) return;
     const first = line.toLowerCase().indexOf(addresses[0] as string);
+    if (isNamedUnderFrom(line, lines[i - 1])) {
+      found.push(...addresses);
+      return;
+    }
     const before = line.slice(Math.max(0, first - MAX_LINE), first).replace(/<|mailto:|"/gi, "");
     // Under a label of its own: nothing but the address on this line.
-    if (!bare(before)) {
+    if (!bare(before.replace(NUMBERING, "").replace(/^\s*[AQ]\.\s*$/, ""))) {
       let up = i - 1;
       while (up >= 0 && i - up <= MAX_GAP && !lines[up]) up -= 1;
       const above = up >= 0 ? readLine(lines[up] as string) : null;
@@ -193,7 +255,8 @@ export interface VisitorSources {
 
 /**
  * The one address the visitor left, or null when there is none to rely on: no
- * field, a broken one, the business's own, a no-reply one, or two that differ.
+ * field, a broken one, one of the business or the form tool, a no-reply one, or
+ * two that differ.
  * The email field comes first; Reply-To settles a field that names two, and
  * stands in for one that names none. An address found anywhere else in the text
  * is not taken: it may be a colleague's or the tool's.
@@ -214,9 +277,11 @@ export function visitorAddress(mail: FormMail, { replyTo, own }: VisitorSources)
   return fromHeader && typed.includes(fromHeader) ? fromHeader : null;
 }
 
-/** Whether the email field holds one of the user's own addresses: their own enquiry, sent back to them. */
+/** Whether the email field holds an address of the user's own company: their own enquiry, sent back to them. */
 export function isOwnEnquiry(mail: FormMail, own: ReadonlySet<string>): boolean {
-  return formTexts(mail).some((text) => fieldAddresses(text).some((address) => own.has(address)));
+  return formTexts(mail).some((text) =>
+    fieldAddresses(text).some((address) => own.has(address) || sharesCompany(address, own)),
+  );
 }
 
 /** The name the visitor typed, to show; null when there is none that reads as a name. */

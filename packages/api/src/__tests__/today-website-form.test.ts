@@ -118,7 +118,7 @@ const load = () => todayCustomerReplies("user", today);
 async function afterReading() {
   const first = await load();
   await settle();
-  return { first, then: await load() };
+  return { first, second: await load() };
 }
 const open = () => {
   vi.stubEnv(QUOTE_REQUEST_MODEL_READ_FLAG, "true");
@@ -171,10 +171,10 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED closed", () => 
     ["unset beside the model read", { [QUOTE_REQUEST_MODEL_READ_FLAG]: "true" }],
   ])("is neither read nor listed: %s", async (_, env) => {
     for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value as string);
-    const { first, then } = await afterReading();
+    const { first, second } = await afterReading();
     const nothing = { replies: [], nextCursor: null, gmailCheckIncomplete: false };
     expect(first).toEqual(nothing);
-    expect(then).toEqual(nothing);
+    expect(second).toEqual(nothing);
     expect(gates).not.toHaveBeenCalled();
     expect(JSON.stringify(mocks.queries)).not.toContain("htmlBody");
     expect(await websiteFormFor("user", mocks.rows[0] as never)).toBeNull();
@@ -186,11 +186,11 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
   beforeEach(open);
 
   it("is listed with the visitor's name and whole address, once the model has read it", async () => {
-    const { first, then } = await afterReading();
+    const { first, second } = await afterReading();
     expect(first.stillReading).toBe(true);
     expect(first.undatedQuotes).toBeUndefined();
-    expect(then.stillReading).toBeUndefined();
-    expect(then.undatedQuotes).toEqual([
+    expect(second.stillReading).toBeUndefined();
+    expect(second.undatedQuotes).toEqual([
       expect.objectContaining({
         emailId: "a",
         reason: "What would a new gate be?",
@@ -198,7 +198,7 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
         websiteForm: { name: "Jo Bloggs", replyTo: "jo@example.com" },
       }),
     ]);
-    expect(then.undatedQuotes?.[0]).not.toHaveProperty("doneScope");
+    expect(second.undatedQuotes?.[0]).not.toHaveProperty("doneScope");
     expect(gates.mock.calls[0]?.[0].messages[0]?.content).toBe(
       `${MODEL_READ_SYSTEM}\n\n${MODEL_READ_FORM_NOTE}`,
     );
@@ -206,15 +206,15 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
 
   it("is listed without an address to reply to when it names none", async () => {
     mocks.rows = [row("a", "Name: Jo\nPhone: 555-0100\nMessage: What would a new gate be?")];
-    const { then } = await afterReading();
-    expect(then.undatedQuotes?.[0]?.websiteForm).toEqual({ name: "Jo", replyTo: null });
+    const { second } = await afterReading();
+    expect(second.undatedQuotes?.[0]?.websiteForm).toEqual({ name: "Jo", replyTo: null });
   });
 
   it("takes Reply-To from the mail itself when the text names none", async () => {
     mocks.rows = [row("a", "Name: Jo\nMessage: What would a new gate be?")];
     mocks.replyTo = "Jo <jo@example.com>";
-    const { then } = await afterReading();
-    expect(then.undatedQuotes?.[0]?.websiteForm?.replyTo).toBe("jo@example.com");
+    const { second } = await afterReading();
+    expect(second.undatedQuotes?.[0]?.websiteForm?.replyTo).toBe("jo@example.com");
     expect((await websiteFormFor("user", mocks.rows[0] as never))?.replyTo).toBe("jo@example.com");
   });
 
@@ -239,8 +239,8 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
       // Words main's own rule reads as a quote request, in a machine's mail.
       row("quote", "Name: Jo\nEmail: jo@example.com\nMessage: Can you send me a quote for signs?"),
     ];
-    const { then } = await afterReading();
-    expect(then.undatedQuotes).toBeUndefined();
+    const { second } = await afterReading();
+    expect(second.undatedQuotes).toBeUndefined();
     // Only the two that are a visitor's form were put to the model.
     expect(gates).toHaveBeenCalledTimes(2);
   });
@@ -289,14 +289,14 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
   it("is read in an IMAP mailbox too, where only the text can name the address", async () => {
     mocks.linkedInboxes.mockResolvedValue([{ id: "imap", provider: "NAVER" }]);
     mocks.rows = [row("a", FORM_TEXT, { threadId: null, linkedInboxAccountId: "imap" })];
-    const { then } = await afterReading();
-    expect(then.undatedQuotes?.[0]?.websiteForm?.replyTo).toBe("jo@example.com");
+    const { second } = await afterReading();
+    expect(second.undatedQuotes?.[0]?.websiteForm?.replyTo).toBe("jo@example.com");
     expect(mocks.gmailGet).not.toHaveBeenCalled();
   });
 
   it("says nothing of still reading when nothing is going to be read", async () => {
     mocks.rows = [];
-    const { then } = await afterReading();
-    expect(then.stillReading).toBeUndefined();
+    const { second } = await afterReading();
+    expect(second.stillReading).toBeUndefined();
   });
 });

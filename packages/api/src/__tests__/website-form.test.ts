@@ -3,6 +3,7 @@ import {
   isFormLayout,
   isFormSender,
   isOwnEnquiry,
+  readWebsiteForm,
   visitorAddress,
   visitorName,
 } from "../mail/website-form.js";
@@ -32,6 +33,16 @@ describe("visitorAddress", () => {
     ["markdown", "Name: Jo\nEmail: [jo@example.com](mailto:jo@example.com)"],
     ["brackets", "[이름] 김철수\n[이메일] jo@example.com\n[내용] 얼마예요"],
     ["bullets", "■ 성함 : 김철수\n■ 메일주소 : jo@example.com\n■ 문의내용 : 견적"],
+    [
+      "question and answer",
+      "Q. 이름\nA. 김철수\nQ. 이메일\nA. jo@example.com\nQ. 전달사항\nA. 견적",
+    ],
+    ["equals signs", "Name = Jo\nEmail = jo@example.com\nMessage = a = b"],
+    ["a question for it", "Your names\nJo & Ann\nWhere can we reach you?\njo@example.com"],
+    [
+      "a name under from:",
+      "This is an enquiry via https://shop.example.com/ from:\nJo Bloggs <jo@example.com>\n\nHi",
+    ],
     ["typed twice", "Name: Jo\nEmail: jo@example.com\nConfirm email: JO@example.com"],
   ])("reads the email field: %s", (_, body) => {
     expect(isFormLayout(mail(body))).toBe(true);
@@ -57,6 +68,11 @@ describe("visitorAddress", () => {
     ["two that differ", "Name: Jo\nEmail: a@example.com\nMessage: hi\nEmail: b@example.com"],
     ["one in the message", "Name: Jo\nEmail:\nMessage: ask my colleague ann@example.com"],
     ["the tool's", "Name: Jo\nMessage: hi\nSupport email: help@example.com"],
+    [
+      "the shop's in a footer",
+      "Name: Jo\nEmail: jo@@naver\nMessage: hi\n--\nShop / 문의메일 hi@example.org",
+    ],
+    ["the shop's under any label", "Name: Jo\nMessage: hi\nEmail: sales@shop.example.com"],
     ["one after the label's word", "Name: Jo\nMessage: hi\nQuestions? Write to a@example.com"],
   ])("takes none from %s", (_, body) => {
     expect(address(body)).toBeNull();
@@ -120,6 +136,31 @@ describe("the form itself", () => {
     const body = "Name: Me\nEmail: me@shop.example.com\nMessage: price for steel?";
     expect(isOwnEnquiry(mail(body), own)).toBe(true);
     expect(isOwnEnquiry(mail("Name: Jo\nEmail: jo@example.com"), own)).toBe(false);
+  });
+
+  it("tells it from a person's signature, where only the sender's address may be read", () => {
+    const mine = new Set(["me@shop.example.com"]);
+    const read = (from: string, body: string) =>
+      readWebsiteForm({ from, body }, { mine, sentTo: mine });
+    const signature =
+      "Hi, the steel is in.\n\nTel: 555-0100\nEmail: ann@steel.example.org\n문의: 555-0101";
+    expect(read("info@steel.example.org", signature)).toBeNull();
+    expect(
+      read("ann@shop.example.com", signature.replace("steel.example.org", "shop.example.com")),
+    ).toBeNull();
+    // The site sends from an address of the shop's own, whatever it is called.
+    const form = "Name: Jo\nEmail: jo@example.com\nMessage: hi";
+    expect(read("trophies@shop.example.com", form)?.typed).toBe("jo@example.com");
+    expect(read("trophies@other.example.org", form)).toBeNull();
+    expect(read("info@other.example.org", "Name: Jo\nMessage: hi")).toMatchObject({ typed: null });
+  });
+
+  it("takes strangers at one mail provider for no company", () => {
+    const mine = new Set(["shop@gmail.com"]);
+    const body = "Name: Jo\nEmail: jo@gmail.com\nMessage: hi";
+    expect(
+      readWebsiteForm({ from: "noreply@forms.example.com", body }, { mine, sentTo: mine })?.typed,
+    ).toBe("jo@gmail.com");
   });
 
   it("shows a name only where one was typed", () => {

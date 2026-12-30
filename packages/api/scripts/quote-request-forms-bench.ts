@@ -8,6 +8,7 @@
  *   pnpm --filter @klorn/api bench:quote-request:forms --dry-run   # no model, no key
  *   ANTHROPIC_API_KEY=... pnpm --filter @klorn/api bench:quote-request:forms
  *   ... --runs=3 --cap-usd=0.5 --set=forms --ids    # failing ids too (unblinds)
+ *   ... --set=forms --why                           # and what the model answered to them
  *
  * In CI: the "Judge Eval" workflow, dispatched with quote_request=forms.
  *
@@ -36,6 +37,7 @@ const RUNS = number("runs", 3);
 const CAP_USD = number("cap-usd", 0.5);
 const CONCURRENCY = 16;
 const IDS = process.argv.includes("--ids");
+const WHY = process.argv.includes("--why");
 const DRY = process.argv.includes("--dry-run");
 
 const items = loadFormCases(text("set")).map((mail) => ({ mail, reading: readFormCase(mail) }));
@@ -79,6 +81,7 @@ let spentUsd = 0;
 let calls = 0;
 let failed = 0;
 let capHit = false;
+const said = new Map<string, string>();
 const complete = async (params: object) => {
   const response = (await provider.call(params as never, model)) as unknown as {
     choices: Array<{ message?: { content?: string | null } }>;
@@ -111,7 +114,13 @@ async function run(): Promise<Set<FormCase>> {
             snippet: snippetOf(body),
             ...(reading.form ? { form: true } : {}),
           },
-          { complete: complete as never },
+          {
+            complete: (async (params: object) => {
+              const response = await complete(params);
+              said.set(mail.id, response.choices[0]?.message?.content ?? "");
+              return response;
+            }) as never,
+          },
         );
         if (typeof answer === "string") listed.add(mail);
       } catch (err) {
@@ -146,6 +155,14 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
       const missed = requests.filter(({ mail }) => !listed.has(mail));
       console.log(`  not listed: ${missed.map(({ mail }) => mail.id).join(" ") || "none"}`);
       console.log(`  wrongly listed: ${wrong.map(({ mail }) => mail.id).join(" ") || "none"}`);
+    }
+    if (WHY) {
+      for (const { mail, reading } of of(lang).filter(
+        ({ mail }) => mail.request !== listed.has(mail),
+      )) {
+        const answer = said.get(mail.id)?.replace(/\s+/g, " ") ?? "(not asked)";
+        console.log(`  why ${mail.id} (${mail.form}, form ${reading.form}): ${answer}`);
+      }
     }
   }
 }

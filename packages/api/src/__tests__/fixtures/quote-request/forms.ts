@@ -12,25 +12,19 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isAutomatedSender } from "../../../judge/keyword-policy.js";
-import {
-  isFormLayout,
-  isFormSender,
-  isOwnEnquiry,
-  visitorAddress,
-} from "../../../mail/website-form.js";
+import { readWebsiteForm, visitorAddress } from "../../../mail/website-form.js";
 import type { RequestCase } from "./harness.js";
 import { mainPipeline } from "./pipelines.js";
 
 export interface FormCase extends RequestCase {
+  /** The user's own mailbox; the first set's authors named none. */
+  to?: string;
   /** The form maker whose layout the mail imitates. */
   maker: string;
   replyTo: string | null;
   /** Where the visitor can really be answered. */
   visitorEmail: string | null;
 }
-
-/** The set's author names no mailbox for the business, so none is the user's own. */
-const own: ReadonlySet<string> = new Set();
 
 export function loadFormCases(set = "forms"): FormCase[] {
   const file = join(dirname(fileURLToPath(import.meta.url)), `${set}.json`);
@@ -49,14 +43,16 @@ export interface FormReading {
 }
 
 export function readFormCase(mail: FormCase): FormReading {
-  const form = isFormSender(mail.from, own) && isFormLayout(mail) && !isOwnEnquiry(mail, own);
+  const mine = new Set(mail.to ? [mail.to] : []);
+  const read = readWebsiteForm(mail, { mine, sentTo: mine });
+  const form = read !== null;
   const automated = isAutomatedSender(mail.from);
   const mainReads = !automated && mainPipeline.read(mail);
   return {
     form,
     asked: !mainReads && (form || !automated),
     mainReads,
-    replyTo: form ? visitorAddress(mail, { own, replyTo: mail.replyTo }) : null,
+    replyTo: read ? visitorAddress(mail, { own: read.own, replyTo: mail.replyTo }) : null,
   };
 }
 

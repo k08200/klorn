@@ -81,7 +81,7 @@ Answer with JSON only: {"sender": "customer", "supplier", "colleague" or "other"
  */
 export const MODEL_READ_FORM_NOTE = `This email was sent by a website or a form tool, not by a person, and is laid out in labelled fields. If it passes on what a visitor filled in on the business's own website, "the sender" in everything above is that visitor, whatever the From address says: judge what they typed or chose. A field is theirs too: a service, a subject or an enquiry type they chose that names a quote or an estimate asks for a price when they also describe what they want.
 
-It is still "other", and "request" is false, when it is a notice of an order, a booking, a payment, a delivery or an account; a job application, a sign-up, a survey or a review; or another company's confirmation that repeats what the business itself typed into that company's form. A visitor who offers the business their own services, a "free quote" among them, is a "supplier".
+It is still "other", and "request" is false, when it is a notice of an order, a booking, a payment, a delivery or an account; a job application, a sign-up, a survey or a review; or another company's confirmation that repeats what the business itself typed into that company's form: a text that thanks its reader for getting in touch, says their message was received or gives them a copy of their answers is written to the one who filled in the form, so the business asked, not a visitor. A visitor who offers the business their own services, a "free quote" among them, is a "supplier".
 
 A budget, a price list or a price that the visitor only mentions is no request; asking whether the job can be done for a sum they name is one.`;
 
