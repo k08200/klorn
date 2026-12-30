@@ -16,11 +16,15 @@
  *      Klorn-windows-setup.exe up to 0.4.0, Klorn-windows-setup-<version>.exe
  *      from 0.4.1 on
  *   4. the releases cannot be read (unknown is not a pass)
+ *   5. the installed app's update feed (packages/web/public/desktop-win/
+ *      latest.json; no file = no offer) names a release or an installer that
+ *      is not published. It may stay behind the newest one: offering a release
+ *      is a step of its own.
  *
  * Usage: node check-windows-download.mjs [websiteDir]
  * GITHUB_REPOSITORY picks the repository; GITHUB_TOKEN raises the rate limit.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -33,6 +37,7 @@ const NAMED_TAG = /desktop-win-v\d+(?:\.\d+)*/g;
 const INSTALLER = /^Klorn-windows-setup(?:-(\d+\.\d+\.\d+))?\.exe$/;
 const NAMED_INSTALLER = /Klorn-windows-setup[\w.-]*\.exe/g;
 const PER_PAGE = 100;
+const FEED = "packages/web/public/desktop-win/latest.json";
 
 function compareTags(a, b) {
   const [, ...x] = TAG.exec(a).map(Number);
@@ -80,12 +85,31 @@ export function checkWindowsDownload(files, releases) {
   return problems;
 }
 
+/** Problems with the update feed; `text` null = no file, no offer. */
+export function checkWindowsFeed(text, releases) {
+  if (text === null) return [];
+  let feed;
+  try {
+    feed = JSON.parse(text);
+  } catch {
+    return ["update feed: not JSON"];
+  }
+  const tag = `desktop-win-v${feed?.version}`;
+  const url = feed?.platforms?.["windows-x86_64"]?.url;
+  const release = releases.find((r) => r.tag_name === tag && !r.draft && !r.prerelease);
+  if (!TAG.test(tag) || !release) return [`update feed: ${tag} is not a published release`];
+  const offered = release.assets.some(
+    (asset) => INSTALLER.test(asset.name) && url?.endsWith(`/download/${tag}/${asset.name}`),
+  );
+  return offered ? [] : [`update feed: ${url} is not an installer of ${tag}`];
+}
+
 function readSite(dir) {
   const files = {};
   for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile() || !/\.(html|js|txt)$/.test(entry.name)) continue;
     const path = join(entry.parentPath ?? entry.path, entry.name);
-    files[relative(dir, path)] = readFileSync(path, "utf8");
+    files[relative(dir, path).replaceAll("\\", "/")] = readFileSync(path, "utf8");
   }
   return files;
 }
@@ -112,7 +136,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.env.GITHUB_REPOSITORY || "k08200/klorn",
     process.env.GITHUB_TOKEN,
   );
-  const problems = checkWindowsDownload(readSite(process.argv[2] ?? "website"), releases);
+  const problems = [
+    ...checkWindowsDownload(readSite(process.argv[2] ?? "website"), releases),
+    ...checkWindowsFeed(existsSync(FEED) ? readFileSync(FEED, "utf8") : null, releases),
+  ];
   if (problems.length > 0) {
     for (const problem of problems) console.error(`::error::${problem}`);
     process.exit(1);

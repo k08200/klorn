@@ -517,3 +517,75 @@ export function buildPlainTextRawEmail(
     "base64url",
   );
 }
+
+// --- forwards with files ----------------------------------------------------
+
+/** A line, or a file whose base64 lines take its place. */
+type MimePart = string | Buffer;
+
+/**
+ * `buildPlainTextMime` with attachments, as bytes: each file is written into the
+ * message once, not first as one base64 string, then as a wrapped one, then as
+ * part of a third. Only a forward with files asks for it (`filesAsBytes`);
+ * every other send keeps the builder above.
+ */
+export function buildMimeWithFiles(
+  to: string,
+  subject: string,
+  body: string,
+  attachments: readonly MailAttachment[],
+  threading?: ReplyThreadingHeaders & AutoResponseMarking & ExtraRecipients,
+  standalone?: StandaloneHeaders,
+): Buffer {
+  const boundary = `klorn_${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
+  const files = attachments.flatMap((attachment): MimePart[] => {
+    // The old builder's own lines for an empty file: its headers, then "" for its content.
+    const lines = attachmentLines(
+      [{ ...attachment, content: Buffer.alloc(0) }],
+      boundary,
+      standalone !== undefined,
+    );
+    return [...lines.slice(0, -1), attachment.content];
+  });
+  return joinMime([
+    ...addressingLines(to, subject, threading, standalone),
+    "MIME-Version: 1.0",
+    `Content-Type: multipart/mixed; boundary="${boundary}"`,
+    "",
+    `--${boundary}`,
+    ...textPartLines(body, standalone),
+    ...files,
+    `--${boundary}--`,
+    "",
+  ]);
+}
+
+/** Bytes per base64 line of 76 characters. */
+const LINE_BYTES = 57;
+
+function wrappedLength(file: Buffer): number {
+  const chars = Math.ceil(file.length / 3) * 4;
+  return chars + 2 * Math.max(0, Math.ceil(file.length / LINE_BYTES) - 1);
+}
+
+/** The parts joined by CRLF, each file as base64 lines, in one buffer of the final size. */
+function joinMime(parts: readonly MimePart[]): Buffer {
+  const size = parts.reduce(
+    (sum, part) => sum + (typeof part === "string" ? Buffer.byteLength(part) : wrappedLength(part)),
+    2 * (parts.length - 1),
+  );
+  const out = Buffer.alloc(size);
+  let at = 0;
+  for (const [index, part] of parts.entries()) {
+    if (index > 0) at += out.write("\r\n", at, "latin1");
+    if (typeof part === "string") {
+      at += out.write(part, at, "utf8");
+      continue;
+    }
+    for (let from = 0; from < part.length; from += LINE_BYTES) {
+      if (from > 0) at += out.write("\r\n", at, "latin1");
+      at += out.write(part.toString("base64", from, from + LINE_BYTES), at, "latin1");
+    }
+  }
+  return out;
+}

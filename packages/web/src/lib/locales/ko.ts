@@ -523,6 +523,15 @@ const ko: Record<string, string> = {
   "alertDevices.toast.testArrived": "테스트 알림이 기기에 도착했습니다.",
   "alertDevices.toast.testNoReceipt":
     "테스트 알림을 보냈지만 기기에서 확인되지 않았습니다. 해당 기기에서 알림이 허용되어 있는지 확인하세요.",
+  "windowsUpdate.label": "앱 업데이트",
+  "windowsUpdate.ready": "Klorn {version}이 나왔어요.",
+  "windowsUpdate.ready.body":
+    "업데이트를 누르면 브라우저에서 설치 파일을 받아요. Windows가 경고할 수 있어요.",
+  "windowsUpdate.opened.body":
+    "다 받으면 설치 파일을 여세요. 서명이 없다는 경고가 나오면 추가 정보, 실행을 차례로 누르세요.",
+  "windowsUpdate.failed.body": "브라우저가 열리지 않았어요. 다시 시도해 주세요.",
+  "windowsUpdate.action": "업데이트",
+  "windowsUpdate.later": "나중에",
   "alertHealth.noChannel.title": "Klorn 밖에서는 긴급 메일 알림을 받을 수 없습니다",
   "alertHealth.noChannel.body":
     "Klorn이 닫혀 있을 때 알려 줄 수단이 없습니다. 이 브라우저에서 알림을 켜거나, Mac 또는 Windows용 Klorn을 설치하거나, 텔레그램을 연결하세요.",
@@ -1757,6 +1766,8 @@ const ko: Record<string, string> = {
   "emailDetail.replyDraft.saving": "저장 중...",
   "emailDetail.replyDraft.saveGmailDraftWithAttachments": "Gmail 임시보관함 저장 + 첨부 {count}개",
   "emailDetail.replyDraft.gmailDraftFold": "Gmail 임시보관함에 저장하기",
+  "emailDetail.replyDraft.filesDropped":
+    "다른 답장에 파일을 넣으면서 여기 넣었던 파일은 빠졌어요. 보내려면 다시 첨부하세요.",
   "emailDetail.replyDraft.gmailDraftOnly":
     "여기서 고른 파일은 Gmail 임시보관함에 저장할 때만 들어가요. ‘이 답장 보내기’를 누르면 글만 가요.",
   "emailDetail.replyDraft.saveGmailDraft": "Gmail 임시보관함 저장",
@@ -1989,7 +2000,7 @@ const ko: Record<string, string> = {
   "screener.title": "처음 온 발신자",
   "screener.count": "{count}명 대기",
   "screener.subtitle":
-    "이 사람들이 처음 메일을 보냈습니다. 지금 판단하면 그 판단이 영구 적용되고, 이후 이 발신자의 메일에는 모델 호출이 들어가지 않습니다.",
+    "처음으로 메일을 보낸 주소입니다. 차단하면 새로 오는 메일이 Silent로 갑니다. 수락하면 이 목록에서만 빠집니다. 차단은 설정 → 레인 및 규칙에서 풀 수 있습니다.",
   "screener.meta": "메일 {count}통 · 마지막 {when}",
   "screener.metaNoDate": "메일 {count}통",
   "screener.justNow": "방금",
@@ -1998,10 +2009,11 @@ const ko: Record<string, string> = {
   "screener.working": "저장 중…",
   "screener.showAll": "{count}명 더 보기",
   "screener.allowed": "{sender} 수락했습니다.",
-  "screener.blocked": "{sender} 차단했습니다 — 앞으로 이 발신자의 메일은 Silent로 갑니다.",
+  "screener.blocked":
+    "{sender} 차단했습니다 — 새로 오는 메일은 Silent로 갑니다. 설정 → 레인 및 규칙에서 풀 수 있습니다.",
   "screener.failed": "판단을 저장하지 못했습니다. 발신자는 그대로입니다 — 다시 시도해 주세요.",
   "screener.noHold":
-    "보류되는 메일은 없습니다. 여기서 판단하든 안 하든 이 발신자들의 메일은 평소대로 분류되어 도착합니다.",
+    "보류되는 메일은 없습니다. 판단하기 전까지 이 발신자들의 메일은 평소대로 분류되어 도착합니다.",
   "pmf.title": "Klorn을 더 이상 쓸 수 없게 된다면 어떨 것 같나요?",
   "pmf.subtitle": "질문 하나, 한 번만 묻습니다. 이 답이 가격을 정하는 데 그대로 들어갑니다.",
   "pmf.very": "매우 실망",
@@ -2023,6 +2035,7 @@ const ko: Record<string, string> = {
   "keys.search": "메일 검색",
   "keys.done": "완료(보관)",
   "keys.reply": "답장",
+  "keys.forward": "전달",
   "keys.compose": "새 메일 작성",
   "keys.undo": "실행 취소",
   "keys.lane.PUSH": "PUSH로 이동",
@@ -2551,7 +2564,7 @@ const ko: Record<string, string> = {
   "assistantHub.commitments.showMore": "{count}개 더 보기",
   "assistantHub.commitments.olderShow": "30일 지난 항목 ({count})",
   "assistantHub.commitments.olderHide": "30일 지난 항목 숨기기",
-  "assistantHub.screener.allowSender": "{sender} 허용",
+  "assistantHub.screener.allowSender": "{sender} 수락",
   "assistantHub.screener.blockSender": "{sender} 차단",
   "assistantHub.briefing.generatedAt": "오늘 {time}에 작성됨",
   "assistantHub.briefing.schedule.at": "매일 {time}에 도착합니다.",
@@ -3178,6 +3191,49 @@ const ko: Record<string, string> = {
   "newEvent.creating": "만드는 중...",
   "newEvent.create": "일정 만들기",
   "newEvent.error.create": "일정을 만들지 못했습니다",
+  "replyAll.action": "전체 답장",
+  "replyAll.choice": "이 답장을 받을 사람",
+  "replyAll.sender": "보낸 사람에게만",
+  "replyAll.all": "전체 답장 (+{count})",
+  "replyAll.people": "이 답장을 받는 사람",
+  "replyAll.to": "받는 사람: {address}",
+  "replyAll.list": "메일링 리스트예요. 여기 있는 모든 사람이 이 답장을 받아요.",
+  "replyAll.own": "내 주소는 뺐어요.",
+  "replyAll.noReply": "답장을 받을 수 없는 주소라서 뺐어요: {addresses}",
+  "replyAll.incomplete":
+    "이 메일의 주소 중 읽지 못한 것이 있어요. 보내기 전에 받는 사람을 확인해 주세요.",
+  "replyAll.cc": "참조 추가 (선택)",
+  "replyAll.bcc": "숨은 참조 (선택)",
+  "replyAll.reach": "모두 {count}명에게 보내요",
+  "replyAll.tooMany": "답장은 최대 {count}명에게 보낼 수 있어요. 몇 명을 빼 주세요.",
+  "forward.cc": "참조 (선택)",
+  "forward.note": "덧붙일 말 (선택)",
+  "forward.from": "{account} 계정에서 보냅니다",
+  "forward.files": "첨부 파일",
+  "forward.filesPicked": "{total}개 중 {count}개를 함께 보냅니다",
+  "forward.text": "덧붙인 말 아래에 이 내용이 나갑니다",
+  "forward.plain": "글자만 보냅니다. 메일 안의 그림과 꾸밈은 빠집니다.",
+  "forward.cut": "Klorn에는 이 메일의 앞부분만 있습니다. 여기 보이는 글만 나갑니다.",
+  "forward.loadFailed": "전달할 내용을 불러오지 못했습니다.",
+  "forward.badAddress": "주소를 확인해 주세요: {address}",
+  "forward.reconnect": "메일을 전달하려면 이 계정을 다시 연결하세요.",
+  "forward.discard": "입력한 주소와 덧붙인 말이 삭제됩니다.",
+  "forward.sent": "메일을 전달했습니다",
+  "forward.error.changed":
+    "열어 둔 사이에 메일 내용이 바뀌었습니다. 내용을 다시 확인한 뒤 보내 주세요. 아무것도 보내지 않았습니다.",
+  "forward.error.file":
+    "첨부 파일을 메일함에서 읽지 못했습니다. 아무것도 보내지 않았습니다. 다시 시도하거나 그 파일을 빼 주세요.",
+  "forward.error.fileNamed":
+    "메일함에서 {file} 파일을 읽지 못했습니다. 아무것도 보내지 않았습니다. 다시 시도하거나 그 파일을 빼 주세요.",
+  "forward.error.tooLarge":
+    "첨부 파일을 합치면 {limit}를 넘습니다. 아무것도 보내지 않았습니다. 파일을 몇 개 빼 주세요.",
+  "forward.error.unsupported":
+    "이 메일함에서는 아직 Klorn으로 전달할 수 없습니다. 아무것도 보내지 않았습니다.",
+  "forward.error.busy":
+    "용량이 큰 다른 메일을 전달하는 중입니다. 아무것도 보내지 않았습니다. 1분 뒤에 다시 시도해 주세요.",
+  "forward.error.unclear":
+    "응답을 받지 못해 메일이 나갔을 수도 있습니다. 아무것도 바꾸지 말고 보내기를 다시 누르세요. 두 번 보내지지 않습니다.",
+  "forward.error.failed": "메일을 전달하지 못했습니다. 쓴 내용은 그대로 있습니다.",
   "compose.title": "새 메일",
   "compose.recipient": "받는 사람",
   "compose.to": "받는 사람",

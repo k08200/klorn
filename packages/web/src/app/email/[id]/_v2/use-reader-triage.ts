@@ -27,6 +27,8 @@ interface UseReaderTriageOptions {
   open: (emailId: string) => void;
   back: () => void;
   archive: () => void;
+  /** Opens Forward; null when this mail cannot be forwarded (the key is then not mounted). */
+  forward: (() => void) | null;
   laneMove: ReturnType<typeof useLaneMove>;
   /** The reader's own undo (after archive / delete), when its notice is up. */
   undoLastAction: (() => void) | null;
@@ -100,6 +102,9 @@ export function useReaderTriage(options: UseReaderTriageOptions): void {
         },
         disabledReason: () => (newerId ? null : t("mailV2.reader.noPrev")),
       },
+      ...(options.forward
+        ? { "mail.forward": { run: options.forward, disabledReason: blocked } }
+        : {}),
     },
     mounted,
   );

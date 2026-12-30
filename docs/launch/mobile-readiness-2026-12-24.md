@@ -107,6 +107,7 @@ checked on 24 December.*
 | Reset a forgotten password | WORKS via the browser | code read; not tested |
 | First-run onboarding | BUILT, OFF | `VITE_FIRST_RUN` · `first-run.spec`. Smaller than the web's guided setup: connect an account, then see the lanes fill |
 | Home (needs you, meetings, approvals) | WORKS | `screens`, `calendar-month`, `behaviour` specs |
+| Home: "Customers to reply to" | ON in the store builds, none made yet | `VITE_CUSTOMER_REPLIES` in `mobile-release.yml` · `customer-replies.spec`, Android emulator and iPhone simulator with sample data · a real mailbox and a real phone not checked |
 | Mail list, 5 lanes, account filter | WORKS | `mail-behaviour.spec` |
 | Move lane, undo, keep sender, Done, Later, multi-select | WORKS | `mail-behaviour`, `drag-lane` specs |
 | Star, archive, trash, spam, block sender | BUILT, OFF | `VITE_MAILBOX_ACTIONS`, `VITE_SPAM_BLOCK`, plus their server switches · `mailbox-actions`, `spam-block` specs |

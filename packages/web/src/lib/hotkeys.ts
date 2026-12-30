@@ -112,6 +112,7 @@ const legacy = (id: string, keys: string, labelKey: string): HotkeyDef => ({
 const MAIL: readonly HotkeyScope[] = ["mail-list", "mail-detail"];
 const LIST: readonly HotkeyScope[] = ["mail-list"];
 const LIST_AND_READER: readonly HotkeyScope[] = ["mail-list", "mail-reader"];
+const READER: readonly HotkeyScope[] = ["mail-reader"];
 const GLOBAL: readonly HotkeyScope[] = ["global"];
 const APPROVALS: readonly HotkeyScope[] = ["approvals"];
 
@@ -195,6 +196,15 @@ export const HOTKEYS: readonly HotkeyDef[] = [
     labelKey: "keys.reply",
     group: "triage",
     opensText: true,
+    palette: true,
+  }),
+  // Mounted only for a mail the server says can be forwarded (canForward).
+  triage({
+    id: "mail.forward",
+    keys: "f",
+    scopes: READER,
+    labelKey: "keys.forward",
+    group: "triage",
     palette: true,
   }),
   // MAIL_V3 keys (platform-design-system.md §6.2), answered only where a

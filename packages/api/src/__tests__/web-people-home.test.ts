@@ -177,3 +177,10 @@ describe("the mail", () => {
     expect(changeStep("12/3", "12/5")).toBeNull();
   });
 });
+
+it("a reply deadline without an hour says only the day", () => {
+  const clock = { now: new Date("2026-12-23T03:00:00Z"), timeZone: "Asia/Seoul" };
+  const reply = item({ kind: "replyDeadline", at: "2026-12-23T03:30:00Z", dueTimeKnown: false });
+  const [person] = peopleWaiting([reply], [], clock);
+  expect(whenWords(person.mails[0], "en-US", clock)?.key).toBe("peopleHome.when.dueTodayOnly");
+});
