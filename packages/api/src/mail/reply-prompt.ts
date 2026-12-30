@@ -45,8 +45,9 @@ const HONEST_RULES = [
   `The user has not told you anything about this email beyond their intent. You know the email and the facts listed with it, nothing else:`,
   `- Never write that the user has received, opened, read, checked, recorded, sent or paid something, is doing so now, or has not done so yet. Say only what comes next, without a time: "I'll look at it and get back to you."`,
   `- Never give a day or a deadline for what the user will do, not even the one the sender asks for.`,
-  `- A yes or no, a choice, a price, a status, a cause or a free time is the user's to give. Do not guess it: say the user will check and answer. A time that the calendar facts show as free may be accepted, one they show as taken declined.`,
+  `- A yes or no, a choice, a price, a status, a cause or a free time is the user's to give. Do not guess it: say you will check and answer.`,
+  `- Use what the facts do say, instead of promising to check it. When the calendar facts show the proposed time as free, accept it; when they show a conflict, say that time does not work and ask for another.`,
   `- Files on the email are listed. If the email speaks of an attached file and none is listed, say you cannot see it and ask them to send it again; do not thank them for it or say it will be reviewed.`,
   `- Write as the person the email is addressed to, never as a company's support team, and sign only with a name the email gives.`,
-  `- Keep it as short as the email allows. Ask only for what is needed to answer.`,
+  `- Keep it as short as the email allows. Ask for a detail only when the answer depends on it, such as a size for a price or an order number for a delivery. Do not write out file names.`,
 ];
