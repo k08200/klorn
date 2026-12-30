@@ -130,6 +130,12 @@ func mailV3SelfChecks(sourceDir: URL) -> [(String, Bool)] {
               && R.defaultFrom(options: options, facet: "all", lastUsed: "li-2") == "li-2"
               && R.defaultFrom(options: options, facet: "li-1", lastUsed: "li-1") == "primary"
               && R.defaultFrom(options: [], facet: "all", lastUsed: nil) == "primary")
+    var noGoogle = primary
+    noGoogle.canSend = false
+    let withoutGoogle = R.fromOptions([noGoogle, named])
+    check("From: an account mail cannot leave from is not offered and never the default",
+          withoutGoogle.map(\.value) == ["li-2"]
+              && R.defaultFrom(options: withoutGoogle, facet: "all", lastUsed: "primary") == "li-2")
     check("From on the wire: the primary sends no account id, a linked account its own",
           R.wireAccount("primary") == nil && R.wireAccount("") == nil && R.wireAccount("li-2") == "li-2")
 

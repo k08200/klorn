@@ -4495,6 +4495,9 @@ const en: Record<string, string> = {
     "A suggestion goes into the reply box. Nothing is sent until you send it.",
   "mailV3.from.label": "From",
   "mailV3.from.none": "No account can send",
+  "mailV3.from.notConnected": "No account is connected yet. Connect one in Settings to send mail.",
+  "mailV3.from.googleOff":
+    "Google is not connected, so mail cannot leave from this account. Nothing was sent. Choose another account, or connect Google in Settings.",
   "mailV3.from.reconnect": "Reconnect this account to send from it",
   "mailV3.compose.sendHint": "Send (Ctrl/⌘ + Enter)",
   "mailV3.row.doneHint": "Done (E)",

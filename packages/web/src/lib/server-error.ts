@@ -38,6 +38,9 @@ export function serverErrorMessage(err: unknown, fallback: string): string {
   const record = parsed as Record<string, unknown>;
   // In the screen's language, not the server's words (write-failure.ts).
   if (record.code === "RESTARTING") return translateIn(activeUiLocale(), "write.restarting");
+  if (record.code === "SENDER_NOT_CONNECTED") {
+    return translateIn(activeUiLocale(), "mailV3.from.googleOff");
+  }
   const message = typeof record.error === "string" ? record.error : record.message;
   if (typeof message !== "string") return fallback;
 

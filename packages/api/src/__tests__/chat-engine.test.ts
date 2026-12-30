@@ -52,6 +52,8 @@ const emailFindFirst = vi.fn(async (): Promise<unknown> => null);
 const emailFindMany = vi.fn(async (): Promise<unknown[]> => []);
 vi.mock("../db.js", () => {
   const prisma = {
+    // Google is connected.
+    userToken: { findFirst: async () => ({ id: "google" }) },
     emailMessage: {
       findFirst: (...a: unknown[]) => emailFindFirst(...(a as [])),
       findMany: (...a: unknown[]) => emailFindMany(...(a as [])),

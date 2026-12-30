@@ -4203,6 +4203,9 @@ const zh: Record<string, string> = {
   "mailV3.brief.reviewNote": "建议会填入回复框，在你亲自发送之前不会发出任何内容。",
   "mailV3.from.label": "发件账户",
   "mailV3.from.none": "没有可用于发送的账户",
+  "mailV3.from.notConnected": "尚未连接任何账户。请在设置中连接账户后再发送邮件。",
+  "mailV3.from.googleOff":
+    "尚未连接 Google，无法用此账户发送。邮件未发送。请选择其他账户，或在设置中连接 Google。",
   "mailV3.from.reconnect": "请重新连接此账户后再用它发送",
   "mailV3.compose.sendHint": "发送（Ctrl/⌘ + Enter）",
   "mailV3.row.doneHint": "完成 (E)",

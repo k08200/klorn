@@ -4484,6 +4484,10 @@ const ko: Record<string, string> = {
     "추천은 답장 칸에 채워져요. 직접 보내기 전에는 아무것도 보내지 않아요.",
   "mailV3.from.label": "보내는 계정",
   "mailV3.from.none": "보낼 수 있는 계정이 없어요",
+  "mailV3.from.notConnected":
+    "연결된 계정이 없어요. 설정에서 계정을 연결하면 메일을 보낼 수 있어요.",
+  "mailV3.from.googleOff":
+    "구글이 연결되어 있지 않아 이 계정으로는 보낼 수 없어요. 메일은 보내지 않았어요. 다른 계정을 고르거나 설정에서 구글을 연결해 주세요.",
   "mailV3.from.reconnect": "이 계정으로 보내려면 다시 연결해 주세요",
   "mailV3.compose.sendHint": "보내기 (Ctrl/⌘ + Enter)",
   "mailV3.row.doneHint": "완료 (E)",
