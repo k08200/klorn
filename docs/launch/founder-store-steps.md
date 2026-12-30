@@ -1,5 +1,8 @@
 # Store release: the founder's steps, in order
 
+> **Paused, 30 December 2026.** The release comes early next year. Where things
+> stand: [`mobile-release-later.md`](mobile-release-later.md).
+
 One list, 24 December 2026. Only what needs your own accounts. Background and
 the reasons: [`mobile-store-setup.md`](mobile-store-setup.md).
 
