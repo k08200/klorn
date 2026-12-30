@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { comesBackAt, FLOW, walk } from "./flow.mjs";
+import { comesBackAt, decide, FLOW, holdsRecord, walk } from "./flow.mjs";
 import { loadCases, score } from "./score.mjs";
 
 const cases = loadCases();
@@ -54,4 +54,31 @@ test("a sent mail comes back: urgent 1 day, deadline 1 day before, else 3 workin
   assert.equal(day({ sentAt: "2027-02-10T10:00:00Z", deadline: "2027-02-20T10:00:00Z" }), "2027-02-19");
   assert.equal(day({ sentAt: "2027-02-10T10:00:00Z", deadline: "2027-02-10T18:00:00Z" }), "2027-02-10");
   assert.equal(day({ sentAt: "2027-02-11T10:00:00Z" }), "2027-02-16"); // Thursday: Fri, Mon, Tue
+  assert.equal(day({ sentAt: "2027-02-12T10:00:00Z", promised: true }), "2027-02-15"); // Friday to Monday
+});
+
+const MAIL = { senderCheck: "pass", subject: "Hello", body: "Hello" };
+
+test("a mail that passed the sender check is warned about, never hidden on a guess", () => {
+  const no = { road: "unknown", answers: { real: "no" } };
+  assert.equal(decide(no, MAIL).result, "see.warning");
+  assert.equal(decide(no, { ...MAIL, senderCheck: "fail" }).result, "done.blocked");
+  assert.equal(decide(no, { ...MAIL, senderCheck: "none" }).result, "done.blocked");
+});
+
+test("a receipt or a contract never enters the 30-day box; an advertisement does", () => {
+  const ad = { road: "automatic", answers: { real: "yes", todo: "no", use_now: "no", unusual: "no", reads: "no", ad: "yes" } };
+  const at = (subject, body = "") => decide(ad, { ...MAIL, subject, body }).result;
+  assert.equal(at("Your receipt, and 10% off next time"), "done.keep");
+  assert.equal(at("주문번호 5512 결제 완료", "다음 구매 10% 할인"), "done.keep");
+  assert.equal(at("您的订单号 5512", "下次九折"), "done.keep");
+  assert.equal(at("Chairs 40% off", "Shop now"), "done.tidy_30_days");
+  assert.equal(at("(광고) 영수증 이벤트", "영수증을 올리면 할인"), "done.tidy_30_days");
+  assert.equal(holdsRecord({ subject: "Unordered lists", body: "in order" }), false);
+});
+
+test("only the owner's matters and codes in use ring", () => {
+  assert.equal(decide({ road: "unknown", answers: { real: "no" }, ring: true }, MAIL).ring, false);
+  const code = { road: "automatic", answers: { real: "yes", todo: "no", use_now: "yes" } };
+  assert.equal(decide(code, MAIL).ring, true);
 });
