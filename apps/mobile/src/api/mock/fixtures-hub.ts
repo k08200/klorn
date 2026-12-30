@@ -689,6 +689,8 @@ export const MOCK_NOTIFICATION_SETTINGS: NotificationSettingsWire = {
   notificationLanguage: "ko",
   notificationLanguages: ["en", "ko", "ja", "zh", "es", "fr", "de"],
   timezone: "Asia/Seoul",
+  autonomousAgent: true,
+  agentMode: "SUGGEST",
 };
 
 export const MOCK_BILLING: BillingStatusWire = {
