@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import en from "./locales/en";
 import ko from "./locales/ko";
@@ -78,10 +79,16 @@ function detectLocale(): Locale {
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("en");
+  const pathname = usePathname();
 
+  // Per page, not once: a language from the playground's link (ui-locale.ts)
+  // ends when the visitor leaves the playground.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the trigger; detectLocale reads the address itself
   useEffect(() => {
     setLocaleState(detectLocale());
+  }, [pathname]);
 
+  useEffect(() => {
     // Re-detect when profile settings change in another tab/window…
     const onStorage = (e: StorageEvent) => {
       if (e.key === PROFILE_KEY || e.key === LEGACY_PROFILE_KEY) {

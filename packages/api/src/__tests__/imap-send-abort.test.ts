@@ -42,6 +42,7 @@ vi.mock("../sentry.js", async () => {
   return { captureError: (...args: unknown[]) => h.captureError(...args) };
 });
 
+const { SendOutcomeUnknownError } = await import("../mail/providers/send-outcome-unknown.js");
 const { imapSendActions, SENT_COPY_DEADLINE_MS } = await import("../mail/providers/imap-send.js");
 const { resetImapSessionState, TASK_TOTAL_TIMEOUT_MS } = await import(
   "../mail/providers/imap-session.js"
@@ -63,17 +64,16 @@ afterEach(() => {
 
 describe("a deadline that fires before the send has started", () => {
   it("leaves the orphan inert: session closed, nothing sent, no IMAP login", async () => {
-    const result = naver.sendEmail("u1", "bob@example.com", "Hi", "b", [], {
-      linkedInboxAccountId: "row-1",
-    });
+    const result = naver
+      .sendEmail("u1", "bob@example.com", "Hi", "b", [], {
+        linkedInboxAccountId: "row-1",
+      })
+      .catch((e: unknown) => e);
     await settle();
     expect(h.createTransport).not.toHaveBeenCalled();
 
     await vi.advanceTimersByTimeAsync(TASK_TOTAL_TIMEOUT_MS);
-    expect(await result).toEqual({
-      error:
-        "Naver did not confirm delivery. The message may or may not have been sent; check your Sent folder before trying again.",
-    });
+    expect(await result).toBeInstanceOf(SendOutcomeUnknownError);
 
     g.open();
     await vi.advanceTimersByTimeAsync(SENT_COPY_DEADLINE_MS);

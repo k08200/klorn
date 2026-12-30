@@ -69,6 +69,35 @@ describe("the playground on facts and policy v3", () => {
     expect(isPlaygroundFactsEnabled({ PLAYGROUND_FACTS_ENABLED: "true" })).toBe(true);
   });
 
+  it("shows the facts already read when the deadline question is slow, at an unknown cost", async () => {
+    vi.useFakeTimers({ now: NOW });
+    try {
+      const facts = { ...FACTS, asks: [{ ...FACTS.asks[0], due: null }] };
+      const usage = { prompt_tokens: 1000, completion_tokens: 100 };
+      const complete = vi
+        .fn()
+        .mockResolvedValueOnce({
+          model: "claude-haiku-5-5",
+          choices: [{ message: { content: JSON.stringify(facts) } }],
+          usage,
+        })
+        .mockReturnValueOnce(new Promise(() => {}));
+      const pending = judgePlaygroundFacts(MAIL, {
+        now: NOW,
+        complete: complete as never,
+        deadlineQuestion: true,
+        signal: new AbortController().signal,
+      });
+      await vi.advanceTimersByTimeAsync(PLAYGROUND_FACTS_TIMEOUT_MS - 1);
+      const r = await pending;
+      expect(complete).toHaveBeenCalledTimes(2);
+      expect(r.verdict?.source).toBe("facts");
+      expect(r.costUsd).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("returns the lane, the deciding reason with its quote, and no made-up relationship", async () => {
     const verdict = await run(answering(JSON.stringify(FACTS)));
     expect(verdict).toMatchObject({

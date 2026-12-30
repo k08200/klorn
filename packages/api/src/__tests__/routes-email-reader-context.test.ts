@@ -327,6 +327,31 @@ describe("GET /api/email/:id/reader-context — previous / next in the list view
     expect(older.values).toContain("%50\\%\\_off%");
   });
 
+  it("opened from a search (q): walks its results over every lane, not the lane beside it", async () => {
+    vi.stubEnv("MAIL_V3", "true");
+    neighbours("e4", "e6");
+    const url = `/api/email/e5/reader-context?tier=PUSH&search=x&q=${encodeURIComponent("from:acme")}`;
+    expect((await get(url)).json()).toMatchObject({ newerId: "e6", olderId: "e4" });
+    const older = olderQuery();
+    expect(older.text).not.toContain("AttentionItem");
+    expect(older.text).toContain('WHERE e."userId" = ?');
+    expect(older.values).toContain("%acme%");
+    expect(older.values.slice(-2)).toEqual(["e5", "user-1"]);
+
+    // The search itself names a lane: that one, whatever the tier beside it.
+    queryRaw.mockClear();
+    await get("/api/email/e5/reader-context?tier=PUSH&q=lane%3Ainfo");
+    expect(olderQuery().values).toContain("INFO");
+    expect(olderQuery().values).not.toContain("PUSH");
+
+    // Closed to the caller: `q` is ignored, as it is by the list.
+    vi.stubEnv("MAIL_V3", "false");
+    queryRaw.mockClear();
+    await get(url);
+    expect(olderQuery().values).toContain("PUSH");
+    vi.unstubAllEnvs();
+  });
+
   it("an account that is not the caller's has no neighbours, and no mail query runs", async () => {
     const body = (await get("/api/email/e5/reader-context?tier=PUSH&inbox=someone-elses")).json();
     expect(body).toMatchObject({ newerId: null, olderId: null });

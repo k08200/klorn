@@ -2,12 +2,10 @@
  * The playground's model menu — one typed source for ids, groups and prices.
  *
  * Founder decision 2026-10-30 (LOCKED, option A): list current flagship and
- * small models from the vendors, and make NO accuracy claim except the one
- * Klorn measured on the model its own judge runs. Since the Claude-only switch
- * (2026-11-01) that is claude-haiku-5-5, measured through the native Anthropic
- * provider at 55 · 54 · 54 · 55 · 52 of 56 over five runs of Klorn's fixed
- * 56-email test (packages/api/eval/README.md, "Native Anthropic provider").
- * Every other model is listed as is.
+ * small models from the vendors. No accuracy figure is shown: the one this menu
+ * carried for Klorn's model (52-55 of 56) was measured with the old score judge,
+ * and a sort may now be decided from facts. Since the Claude-only switch
+ * (2026-11-01) Klorn's own model is claude-haiku-5-5.
  *
  * Each provider tab calls that vendor's own API with the visitor's own key, so
  * ids are the native spelling each API takes. A model reachable only through a
@@ -32,14 +30,6 @@ export const PLAYGROUND_PROVIDERS: readonly PlaygroundProvider[] = [
 
 export type ModelGroup = "klorn" | "anthropic" | "google" | "openai";
 
-/** Klorn's measured score: a range, because the model takes no temperature. */
-export interface MeasuredScore {
-  readonly low: number;
-  readonly high: number;
-  readonly total: number;
-  readonly runs: number;
-}
-
 export interface PlaygroundModel {
   /** Native id, exactly as the provider's API takes it. */
   readonly id: string;
@@ -48,8 +38,6 @@ export interface PlaygroundModel {
   readonly inPerM: number;
   /** USD per 1M output tokens, list price (2026-10-30). */
   readonly outPerM: number;
-  /** The single measured claim; only the model Klorn uses carries it. */
-  readonly measured?: MeasuredScore;
 }
 
 export const PRICES_CHECKED_ON = "2026-10-30";
@@ -65,7 +53,6 @@ export const PLAYGROUND_MODELS: Readonly<Record<PlaygroundProvider, readonly Pla
       group: "klorn",
       inPerM: 0.1,
       outPerM: 0.5,
-      measured: { low: 52, high: 55, total: 56, runs: 5 },
     },
     { id: "claude-fable-5-1", group: "anthropic", inPerM: 10, outPerM: 50 },
     { id: "claude-opus-5-5", group: "anthropic", inPerM: 4, outPerM: 20 },
@@ -88,13 +75,13 @@ export function modelsFor(provider: PlaygroundProvider): readonly PlaygroundMode
 }
 
 /**
- * Default per tab: the measured Klorn model where the tab can run it
+ * Default per tab: the model Klorn uses where the tab can run it
  * (Anthropic); elsewhere the cheapest listed model (a cost default, not a
  * quality claim).
  */
 export function defaultModelFor(provider: PlaygroundProvider): string {
   const list = modelsFor(provider);
-  const klorn = list.find((m) => m.measured);
+  const klorn = list.find((m) => m.id === KLORN_MODEL_ID);
   if (klorn) return klorn.id;
   const cheapest = list.reduce((a, b) => (b.inPerM + b.outPerM < a.inPerM + a.outPerM ? b : a));
   return cheapest.id;

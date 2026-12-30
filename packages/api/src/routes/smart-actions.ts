@@ -43,7 +43,7 @@ import {
   sendReplyToEmail,
 } from "../mail/reply-send.js";
 import { offeredDraftFor } from "../mail/reply-state.js";
-import { SEND_RECEIPT_UNAVAILABLE_MESSAGE } from "../mail/send-receipt.js";
+import { receiptUnavailable } from "../mail/send-receipt.js";
 import { validDateKey } from "../pim/commitment-due-calendar.js";
 import {
   MAX_EVENT_MINUTES,
@@ -207,7 +207,7 @@ export async function smartActionsRoutes(app: FastifyInstance) {
         case "repeat":
           return reply.code(409).send(REPEAT_REFUSALS[outcome.state]);
         case "receipt_unavailable":
-          return reply.code(503).send({ error: SEND_RECEIPT_UNAVAILABLE_MESSAGE });
+          return reply.code(503).send(receiptUnavailable("smart-action"));
         case "outcome_unknown":
           return reply.code(502).send({ error: SEND_OUTCOME_UNKNOWN_MESSAGE });
         case "unsupported":

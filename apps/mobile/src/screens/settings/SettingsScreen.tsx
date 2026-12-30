@@ -14,7 +14,7 @@ import { shortcutsHelpRequest } from "../../app/requests";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
 import { signOutDevice } from "../../auth/sign-out";
-import { APP_VERSION, LANE_RULES, SPAM_BLOCK } from "../../config";
+import { AGENT_MODE, APP_VERSION, LANE_RULES, PROFILE_DATA, SPAM_BLOCK } from "../../config";
 import { isLocale, LOCALE_NAMES, LOCALES } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import {
@@ -29,11 +29,13 @@ import type { SettingsSection } from "../../router/routes";
 import { Icon } from "../../ui/Icon";
 import { SkeletonRows } from "../../ui/StateView";
 import { Switch } from "../../ui/Switch";
+import { AgentModeScreen } from "./AgentModeScreen";
 import { BlockedSendersScreen } from "./BlockedSendersScreen";
 import { DeleteAccountScreen } from "./DeleteAccountScreen";
 import { LaneRulesScreen } from "./LaneRulesScreen";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { PlansScreen } from "./PlansScreen";
+import { ProfileScreen } from "./ProfileScreen";
 import { HELP_URL, PRIVACY_URL, SettingsBack, SettingsRow, TERMS_URL } from "./parts";
 import { planLabel } from "./plans-model";
 import { blockedSendersOpen } from "./sections";
@@ -85,6 +87,13 @@ function SettingsHome() {
       ) : null}
 
       <ul className="set-list card">
+        {PROFILE_DATA ? (
+          <SettingsRow
+            icon="people"
+            label={t("profile.title")}
+            to={{ name: "settings", section: "profile" }}
+          />
+        ) : null}
         <SettingsRow
           icon="mail"
           label={t("accounts.title")}
@@ -172,6 +181,13 @@ function SettingsHome() {
             }
             to={{ name: "settings", section: "notifications" }}
           />
+          {AGENT_MODE ? (
+            <SettingsRow
+              icon="assistant"
+              label={t("agent.title")}
+              to={{ name: "settings", section: "assistant" }}
+            />
+          ) : null}
           <SettingsRow
             icon="info"
             label={t("settings.keys")}
@@ -267,8 +283,12 @@ export function SettingsScreen({ section }: { section?: SettingsSection }) {
     <div className="screen settings-screen">
       {section === "notifications" ? (
         <NotificationsScreen />
+      ) : section === "assistant" && AGENT_MODE ? (
+        <AgentModeScreen />
       ) : section === "plans" ? (
         <PlansScreen />
+      ) : section === "profile" && PROFILE_DATA ? (
+        <ProfileScreen />
       ) : section === "blocked-senders" ? (
         <BlockedSendersSection />
       ) : section === "lane-rules" && LANE_RULES ? (

@@ -2,6 +2,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import en from "../src/lib/locales/en";
 import ko from "../src/lib/locales/ko";
 import zh from "../src/lib/locales/zh";
+import { settle } from "./support/mail-cleanup";
 
 /**
  * Settings › Integrations › Connected apps (step A7 PR 5). The mock API keeps
@@ -452,6 +453,8 @@ test.describe("disconnecting", () => {
     // Focus pauses its timer, so the toast stays while it is measured.
     await page.keyboard.press("Shift");
     await dismiss.focus();
+    // Measured at rest: while the toast slides in, its box can round to 43.9999.
+    await settle(page);
     const box = await dismiss.boundingBox();
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);

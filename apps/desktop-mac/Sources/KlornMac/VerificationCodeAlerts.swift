@@ -5,13 +5,21 @@ struct VerificationAlertList: Decodable, Sendable {
     let items: [VerificationAlert]
 }
 
-/// Only an opaque email id and its expiry arrive before the user requests a copy.
+/// Only an opaque email id, its expiry and whether Enter may be offered arrive
+/// before the user requests a copy.
 struct VerificationAlert: Decodable, Sendable {
     let id: String
     let expiresAt: String
+    /// The server lets Klorn type this code (EnterCode.swift). Copy code alone
+    /// without it, as from an older server.
+    var enter = false
 
     static let path = "/api/notifications/desktop-verification-codes"
     static let prefix = "klorn-verification-"
+    /// The server opens Enter for each app on its own, so this one names itself.
+    static let listSuffix = "?app=mac"
+    static let enterSuffix = "/enter?app=mac"
+    static let codeToEnterSuffix = "?for=enter&app=mac"
 
     var expiration: Date? {
         let formatter = ISO8601DateFormatter()
@@ -29,8 +37,8 @@ struct VerificationAlert: Decodable, Sendable {
         PushBanner(
             identifier: Self.prefix + id,
             title: L("verification.banner.title"),
-            body: L("verification.banner.body"),
-            category: .verification)
+            body: L(enter ? "enter.banner.body" : "verification.banner.body"),
+            category: enter ? .verificationEnter : .verification)
     }
 
     /// Suppress the ordinary preview of verification mail as well, including
@@ -45,13 +53,27 @@ struct VerificationAlert: Decodable, Sendable {
     }
 }
 
+extension VerificationAlert {
+    private enum CodingKeys: String, CodingKey { case id, expiresAt, enter }
+
+    /// A mark that is not a plain `true` is none; it never costs the banner.
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            id: try values.decode(String.self, forKey: .id),
+            expiresAt: try values.decode(String.self, forKey: .expiresAt),
+            enter: (try? values.decode(Bool.self, forKey: .enter)) == true)
+    }
+}
+
 extension APIClient {
-    func verificationCode(emailID: String) async throws -> String? {
+    /// `toEnter`: for typing it; the server may refuse that and still let it be copied.
+    func verificationCode(emailID: String, toEnter: Bool = false) async throws -> String? {
         struct Response: Decodable { let code: String }
         guard VerificationAlert.id(from: VerificationAlert.prefix + emailID) != nil,
               ImapConnectRequest.isSecureBase(base) else { return nil }
         let bytes = try await data(
-            VerificationAlert.path + "/" + emailID,
+            VerificationAlert.path + "/" + emailID + (toEnter ? VerificationAlert.codeToEnterSuffix : ""),
             method: "POST", headers: ["Cache-Control": "no-store"], timeout: 8)
         // This secret-bearing response deliberately bypasses the generic decoder logger.
         guard bytes.count <= 128, let response = try? JSONDecoder().decode(Response.self, from: bytes),

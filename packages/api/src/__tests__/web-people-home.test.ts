@@ -121,6 +121,10 @@ describe("words", () => {
     });
     // "by Friday" is stored as the day's last minute: no time was given.
     expect(when({ dueAt: "2026-12-23T14:59:59Z" })?.key).toBe("peopleHome.when.dueTodayOnly");
+    // The mail gives no hour ("right now"): only the day is said.
+    expect(when({ dueAt: "2026-12-23T09:00:00Z", dueTimeKnown: false })?.key).toBe(
+      "peopleHome.when.dueTodayOnly",
+    );
     expect(when({ dueAt: "2026-12-23T16:00:00Z" })?.key).toBe("peopleHome.when.dueTomorrow");
     expect(when({ dueAt: "2026-12-22T09:00:00Z" })?.key).toBe("peopleHome.when.overdue");
     expect(when({ receivedAt: "2026-12-22T14:00:00Z" })?.key).toBe("peopleHome.when.yesterday");
@@ -172,4 +176,11 @@ describe("the mail", () => {
     expect(changeStep("30일", "2달")).toBeNull();
     expect(changeStep("12/3", "12/5")).toBeNull();
   });
+});
+
+it("a reply deadline without an hour says only the day", () => {
+  const clock = { now: new Date("2026-12-23T03:00:00Z"), timeZone: "Asia/Seoul" };
+  const reply = item({ kind: "replyDeadline", at: "2026-12-23T03:30:00Z", dueTimeKnown: false });
+  const [person] = peopleWaiting([reply], [], clock);
+  expect(whenWords(person.mails[0], "en-US", clock)?.key).toBe("peopleHome.when.dueTodayOnly");
 });

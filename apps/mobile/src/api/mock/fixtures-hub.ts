@@ -113,7 +113,7 @@ export function mockWeekEvents(now: number): CalendarEventWire[] {
   ];
 }
 
-/** Events in [start, end) — what GET /api/calendar?start=&end= answers. */
+/** Events that overlap [start, end) — what GET /api/calendar?start=&end= answers. */
 export function eventsInRange(
   events: readonly CalendarEventWire[],
   start: string | null,
@@ -123,7 +123,7 @@ export function eventsInRange(
   const to = end ? Date.parse(end) : Number.POSITIVE_INFINITY;
   return events.filter((e) => {
     const at = Date.parse(e.startTime);
-    return at >= from && at <= to;
+    return (at >= from && at < to) || (at < from && Date.parse(e.endTime) > from);
   });
 }
 
@@ -689,6 +689,8 @@ export const MOCK_NOTIFICATION_SETTINGS: NotificationSettingsWire = {
   notificationLanguage: "ko",
   notificationLanguages: ["en", "ko", "ja", "zh", "es", "fr", "de"],
   timezone: "Asia/Seoul",
+  autonomousAgent: true,
+  agentMode: "SUGGEST",
 };
 
 export const MOCK_BILLING: BillingStatusWire = {

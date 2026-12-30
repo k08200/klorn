@@ -50,9 +50,10 @@ enum MailDueRules {
         return f
     }
 
-    /// "Friday, December 18, 6:00 PM" in the app language and display zone.
-    static func when(_ at: Date, locale: Locale, zone: TimeZone) -> String {
-        formatter("EEEEMMMMdjmm", locale: locale, zone: zone).string(from: at)
+    /// "Friday, December 18, 6:00 PM" in the app language and display zone; no
+    /// hour when the mail gives none.
+    static func when(_ at: Date, locale: Locale, zone: TimeZone, timeKnown: Bool = true) -> String {
+        formatter(timeKnown ? "EEEEMMMMdjmm" : "EEEEMMMMd", locale: locale, zone: zone).string(from: at)
     }
 
     /// The row's chip; nil without a deadline bucket. Pure.
@@ -86,7 +87,8 @@ enum MailDueRules {
             let parts = calendar.dateComponents([.month, .day], from: at)
             label = L("mail.v3.due.chip.date", parts.month ?? 0, parts.day ?? 0)
         }
-        return Chip(label: label, a11y: L("mail.v3.due.chip.a11y", label, when(at, locale: locale, zone: zone)), tone: tone)
+        let full = when(at, locale: locale, zone: zone, timeKnown: block.dueTimeKnown ?? true)
+        return Chip(label: label, a11y: L("mail.v3.due.chip.a11y", label, full), tone: tone)
     }
 
     /// The reader's line and its quote; nil without a deadline bucket. Pure.
@@ -105,7 +107,7 @@ enum MailDueRules {
         let quote = block.dueEvidence?
             .split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return Line(
-            chip: chip, when: when(at, locale: locale, zone: zone), source: source,
+            chip: chip, when: when(at, locale: locale, zone: zone, timeKnown: block.dueTimeKnown ?? true), source: source,
             evidence: (quote?.isEmpty ?? true) ? nil : quote)
     }
 }

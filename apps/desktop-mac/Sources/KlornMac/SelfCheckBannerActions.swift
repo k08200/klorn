@@ -37,7 +37,7 @@ func bannerActionSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     let join = categories.first { $0.identifier == BannerCategory.meetingJoin.rawValue }
     let verification = categories.first { $0.identifier == BannerCategory.verification.rawValue }
     check("mail, meeting and verification are separate notification categories",
-          categories.count == 3
+          categories.count == 4
           && mail?.actions.map(\.identifier) == [BannerAction.reply, .later, .done].map(\.rawValue)
           && join?.actions.map(\.identifier) == [BannerAction.join.rawValue])
     check("the copy action requires the device to be unlocked",

@@ -81,7 +81,7 @@
   </div>
 
   <h2>哪些数据绝不外流</h2>
-  <p>Klorn 不出售数据，不用你的邮件训练模型，也不运行第三方分析或追踪器——留存统计只是 Klorn 自己数据库中一份简短的粗粒度事件名白名单，从不包含邮件内容。这一点由 <a href="https://github.com/k08200/klorn/blob/main/packages/api/src/analytics.ts" rel="noreferrer noopener">analytics.ts</a> 强制执行，而不只是在这里声明。</p>
+  <p>Klorn 不出售数据，不用你的邮件训练模型，也不运行第三方分析或追踪器——留存统计只是 Klorn 自己数据库中一份简短的粗粒度事件名白名单，从不包含邮件内容。同一张表还可能保存自动阅读对一封邮件得出的判断（该邮件的内部 ID、是或否，以及在正文中的位置），以及某位客户的请求为何从 Today 列表中移除（该邮件的内部 ID、原因和时间），这些记录会在 100 天后删除。白名单由 <a href="https://github.com/k08200/klorn/blob/main/packages/api/src/analytics.ts" rel="noreferrer noopener">analytics.ts</a> 强制执行，而不只是在这里声明。</p>
 
   <div class="not">
     <p><strong>直说吧。</strong>Klorn 没有 SOC 2 报告，也没有第三方审计。如果你的采购流程要求这些，Klorn 目前无法满足；我们宁愿你在这个页面上就知道，而不是开了三次电话会之后才知道。作为替代，你可以获得以 AGPL-3.0 公开的全部源代码，以及逐一列出强制执行每项主张的文件的<a href="/zh/security/">安全页面</a>。</p>

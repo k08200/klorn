@@ -80,6 +80,13 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts composeV2Enabled() and composeV2OpenTo():
       // Cc / Bcc on /api/email/send and GET /api/email/recipients (dark while off).
       COMPOSE_V2_ENABLED: cohortCapableFlag(env, "COMPOSE_V2_ENABLED"),
+      // Read per request by config.ts webForwardOpenTo(): Forward in the web
+      // reader. Needs COMPOSE_V2_ENABLED too.
+      WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),
+      // Read per request by config.ts replyAllOpenTo(). Needs COMPOSE_V2_ENABLED too.
+      REPLY_ALL_ENABLED: cohortCapableFlag(env, "REPLY_ALL_ENABLED"),
+      // Read per request by config.ts replyFilesOpenTo(). Needs COMPOSE_V2_ENABLED too.
+      REPLY_FILES_ENABLED: cohortCapableFlag(env, "REPLY_FILES_ENABLED"),
       // Read per call by config.ts listUnsubscribeAllOpenTo and
       // unsubscribeActionsOpenTo (docs/design/mail-cleanup-actions.md, PR5): the
       // IMAP and Outlook List-Unsubscribe headers, /api/email/senders.
@@ -97,6 +104,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per new mail by judge/v3/flags.ts (attention engine v3 facts shadow).
       // True for "true" or "cohort"; the cohort is ROLLOUT_COHORT_USER_IDS.
       JUDGE_V3_SHADOW: cohortCapableFlag(env, "JUDGE_V3_SHADOW"),
+      // Read per relationship lookup by judge/v3/relationship-loader.ts: which
+      // earlier mail may make a sender "known". True for "true" or "cohort".
+      JUDGE_V3_STRICT_HISTORY: cohortCapableFlag(env, "JUDGE_V3_STRICT_HISTORY"),
       // Read per new mail and per scheduler cycle by judge/v3/facts-all-mail-flag.ts:
       // v3 facts on every new mail (queued, never ahead of the v2 judge),
       // replacing the sampled shadow for those users. True for "true" or "cohort".
@@ -134,6 +144,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // The reworked attachment and link evidence for a delivered quote; closed,
       // only main's quote-named-attachment rule delivers. True for "true" or "cohort".
       QUOTE_EVIDENCE_V2_ENABLED: cohortCapableFlag(env, "QUOTE_EVIDENCE_V2_ENABLED"),
+      // A cheap-model read of the mails from people that main's reader does not
+      // read as a quote request (mail/quote-request-model-read.ts).
+      // True for "true" or "cohort".
+      QUOTE_REQUEST_MODEL_READ_ENABLED: cohortCapableFlag(env, "QUOTE_REQUEST_MODEL_READ_ENABLED"),
       // Read per judged mail by config.ts codeMailRingOpenTo
       // (judge/firewall-push.ts). True for "true" or "cohort".
       CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),
@@ -143,6 +157,13 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       CUSTOMER_REPLY_GMAIL_DONE_ENABLED: cohortCapableFlag(
         env,
         "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
+      ),
+      // Read per request by config.ts customerReplyClosedLogOpenTo
+      // (mail/customer-reply-closed-log.ts): why a request left Today's customer
+      // replies. True for "true" or "cohort".
+      CUSTOMER_REPLY_CLOSED_LOG_ENABLED: cohortCapableFlag(
+        env,
+        "CUSTOMER_REPLY_CLOSED_LOG_ENABLED",
       ),
       // Read per request by config.ts customerReplyOutlookOpenTo
       // (mail/today-customer-replies.ts): Outlook mail in Today's customer
@@ -187,6 +208,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by judge/v3/playground-facts.ts: the key-free
       // playground sorts with facts and policy v3 instead of the v2 scores.
       PLAYGROUND_FACTS_ENABLED: dynamicFlag(env, "PLAYGROUND_FACTS_ENABLED"),
+      // Read per request by judge/v3/playground-sender.ts: on a facts result
+      // whose lane depends on the sender, the page asks whether the visitor
+      // knows them. Does nothing without PLAYGROUND_FACTS_ENABLED.
+      PLAYGROUND_SENDER_QUESTION: dynamicFlag(env, "PLAYGROUND_SENDER_QUESTION"),
       // Read per request by judge/v3/due-source.ts isDueHorizonOpenTo (deadline
       // plan stage SB): each lane page's v3 block carries the mail's deadline,
       // and the QUEUE lane sorts by it. Lanes are not touched. True for "true"

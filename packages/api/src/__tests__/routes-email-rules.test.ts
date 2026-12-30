@@ -16,6 +16,7 @@ const ruleCreate = vi.hoisted(() => vi.fn(async () => ({ id: "r-new" })));
 const ruleUpdate = vi.hoisted(() => vi.fn(async () => ({ id: "r-upd" })));
 const ruleDelete = vi.hoisted(() => vi.fn(async () => ({})));
 const ruleDeleteMany = vi.hoisted(() => vi.fn(async () => ({ count: 0 })));
+const blockFindMany = vi.hoisted(() => vi.fn(async () => [] as unknown[]));
 const dbTransaction = vi.hoisted(() => vi.fn(async (ops: unknown[]) => Promise.all(ops)));
 const compileMock = vi.hoisted(() => vi.fn());
 
@@ -29,6 +30,7 @@ vi.mock("../db.js", () => {
       delete: ruleDelete,
       deleteMany: ruleDeleteMany,
     },
+    senderBlock: { findMany: blockFindMany },
     $transaction: dbTransaction,
     user: { findUnique: vi.fn(async () => ({ id: "user-1", plan: "FREE", role: "USER" })) },
     device: {
@@ -83,6 +85,23 @@ describe("GET /rules/pins", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({
       pins: [{ id: "r1", scope: "domain", value: "acme.com", tier: "SILENT" }],
+    });
+    await app.close();
+  });
+
+  it("marks the pin a sender block wrote, so only unblocking removes it", async () => {
+    ruleFindMany.mockResolvedValue([
+      { id: "r1", conditions: { from: ["news@shop.example"] }, actionValue: "SILENT" },
+      { id: "r2", conditions: { from: ["boss@acme.com"] }, actionValue: "PUSH" },
+    ]);
+    blockFindMany.mockResolvedValueOnce([{ pinRuleId: "r1" }]);
+    const app = await buildApp();
+    const res = await app.inject({ method: "GET", url: "/rules/pins", headers: auth() });
+    expect(res.json()).toEqual({
+      pins: [
+        { id: "r1", scope: "sender", value: "news@shop.example", tier: "SILENT", blocked: true },
+        { id: "r2", scope: "sender", value: "boss@acme.com", tier: "PUSH" },
+      ],
     });
     await app.close();
   });

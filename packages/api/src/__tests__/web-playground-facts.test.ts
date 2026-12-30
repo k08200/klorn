@@ -1,6 +1,10 @@
 /** The facts result card's rules, checked against the engine's own codes. */
 import { describe, expect, it } from "vitest";
-import { classifyRequestBody } from "../../../web/src/app/playground/classify-wire";
+import {
+  classifyErrorFor,
+  classifyRequestBody,
+  MAX_CALLS_PER_SORT,
+} from "../../../web/src/app/playground/classify-wire";
 import {
   looksLikeScam,
   parseFactsVerdict,
@@ -10,6 +14,7 @@ import en from "../../../web/src/lib/locales/en";
 import ko from "../../../web/src/lib/locales/ko";
 import zh from "../../../web/src/lib/locales/zh";
 import { MAIL_KINDS } from "../judge/v3/facts-schema.js";
+import { playgroundFactsMaxCalls } from "../judge/v3/playground-facts.js";
 import { REASON_CODES } from "../judge/v3/reasons.js";
 
 const reason = (code: string, params: Record<string, unknown> = {}, evidence?: string) => ({
@@ -58,6 +63,22 @@ describe("facts result card", () => {
     expect(line.vars?.due).toMatch(/Dec 24, 2026.*5:00\sPM/);
   });
 
+  it("shows a bare day without an hour, and neither when the API claims none", () => {
+    // West of UTC too: the day is a date, not an instant to convert.
+    const west = { ...verdict(reason("ask", { dueDay: "2026-12-24" })), timeZone: "America/Lima" };
+    expect(reasonLines(west, "en")[0]).toMatchObject({
+      key: "playground.reason.ask.due",
+      vars: { due: "Dec 24, 2026" },
+    });
+    const today = verdict(reason("ask_due_soon", { dueDay: "2026-12-24", dueToday: true }));
+    expect(reasonLines(today, "en")[0].key).toBe("playground.reason.ask_due_soon.today");
+    for (const params of [{}, { dueDay: "soon" }, { dueDay: "2026-99-99" }]) {
+      const [line] = reasonLines(verdict(reason("ask_due_soon", params)), "en");
+      expect(line).toMatchObject({ key: "playground.reason.ask_due_soon" });
+      expect(line.vars).toBeUndefined();
+    }
+  });
+
   it("puts a scam warning first even when an ask chose the lane", () => {
     const v = verdict(
       reason("ask", {}, "wire the money"),
@@ -80,13 +101,33 @@ describe("facts result card", () => {
     expect(parseFactsVerdict(null)).toBeNull();
   });
 
-  it("sends the zone on the free path only", () => {
+  it("says as many calls before the click as the server can make", () => {
+    expect(MAX_CALLS_PER_SORT).toBe(playgroundFactsMaxCalls(true));
+  });
+
+  it("says plainly that a model gave no readable answer, or none in time", () => {
+    const unreadable = { error: "model_unreadable", model: "gpt-6-luna" };
+    expect(classifyErrorFor(502, unreadable, "byok")).toEqual({
+      key: "playground.error.modelUnreadable",
+      model: "gpt-6-luna",
+    });
+    expect(classifyErrorFor(504, { error: "model_timeout" }, "byok").key).toBe(
+      "playground.error.modelTimeout",
+    );
+    const badKey = { error: "model_failed", detail: "401 invalid x-api-key" };
+    expect(classifyErrorFor(502, badKey, "byok")).toEqual({
+      key: "playground.error.failed",
+      detail: "401 invalid x-api-key",
+    });
+  });
+
+  it("sends the zone on both paths, so the same mail gets the same deadline", () => {
     const draft = { from: "a@example.com", subject: "s", body: "b" };
     expect(classifyRequestBody({ mode: "demo", ...draft }, "Asia/Seoul").timeZone).toBe(
       "Asia/Seoul",
     );
     expect(classifyRequestBody({ mode: "demo", ...draft })).not.toHaveProperty("timeZone");
     const byok = { mode: "byok" as const, provider: "anthropic" as const, apiKey: "k", model: "m" };
-    expect(classifyRequestBody({ ...byok, ...draft }, "Asia/Seoul")).not.toHaveProperty("timeZone");
+    expect(classifyRequestBody({ ...byok, ...draft }, "Asia/Seoul").timeZone).toBe("Asia/Seoul");
   });
 });

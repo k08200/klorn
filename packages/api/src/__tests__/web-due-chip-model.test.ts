@@ -170,6 +170,17 @@ describe("dueLineFor", () => {
     expect(line?.evidence).toBe("please send it by Friday");
   });
 
+  it("shows the day and no hour when the mail gives none", () => {
+    const day = (dueTimeKnown?: boolean) =>
+      dueLineFor(block({ dueTimeKnown }), tEn, "en-US", "UTC");
+    expect(flat(day(false)?.when)).toBe("Friday, December 18");
+    expect(flat(day(false)?.chip.aria)).toBe("Deadline: D-2 · Fri, Friday, December 18");
+    // An older server does not say: as before.
+    expect(flat(day()?.when)).toBe("Friday, December 18 at 9:00 AM");
+    const ko = dueLineFor(block({ dueTimeKnown: false }), tKo, "ko", "Asia/Seoul");
+    expect(ko?.when).toBe("12월 18일 금요일");
+  });
+
   it("names each source and leaves an empty quote out", () => {
     const source = (dueSource: DueFields["dueSource"]) =>
       dueLineFor(block({ dueSource, dueEvidence: "   " }), tKo, "ko", "Asia/Seoul");

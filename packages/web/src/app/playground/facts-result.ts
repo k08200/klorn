@@ -24,6 +24,10 @@ export interface FactsVerdict {
   model: string | null;
   timeZone: string;
   timeZoneFallback: boolean;
+  /** A follow-up question to the model got no answer, so the lane rests on less. */
+  incomplete: boolean;
+  /** The result if the visitor knows the sender; null when that changes nothing. */
+  ifSenderKnown: { address: string; tier: Tier; reasons: FactsReason[] } | null;
 }
 
 const LANES: readonly string[] = ["PUSH", "MEETING", "QUEUE", "INFO", "SILENT"];
@@ -42,19 +46,47 @@ function toReason(v: unknown): FactsReason | null {
   };
 }
 
+const toReasons = (v: unknown[]): FactsReason[] =>
+  v.map(toReason).filter((r): r is FactsReason => r !== null);
+
+const isLane = (v: unknown): v is Tier => typeof v === "string" && LANES.includes(v);
+
+function toKnownSender(v: unknown): FactsVerdict["ifSenderKnown"] {
+  if (!isRecord(v) || typeof v.address !== "string" || !v.address.trim()) return null;
+  if (!isLane(v.tier) || !Array.isArray(v.reasons)) return null;
+  return { address: v.address, tier: v.tier, reasons: toReasons(v.reasons) };
+}
+
 /** The verdict, or null when the body is not one. */
 export function parseFactsVerdict(data: unknown): FactsVerdict | null {
   if (!isRecord(data) || data.engine !== "facts" || !Array.isArray(data.reasons)) return null;
-  if (typeof data.tier !== "string" || !LANES.includes(data.tier)) return null;
+  if (!isLane(data.tier)) return null;
   return {
     engine: "facts",
-    tier: data.tier as Tier,
-    reasons: data.reasons.map(toReason).filter((r): r is FactsReason => r !== null),
+    tier: data.tier,
+    reasons: toReasons(data.reasons),
     source: typeof data.source === "string" ? data.source : "facts",
     model: typeof data.model === "string" && data.model.trim() ? data.model : null,
     timeZone: typeof data.timeZone === "string" ? data.timeZone : "UTC",
     timeZoneFallback: data.timeZoneFallback === true,
+    incomplete: data.incomplete === true,
+    ifSenderKnown: toKnownSender(data.ifSenderKnown),
   };
+}
+
+export type SenderAnswer = "yes" | "unsure" | null;
+
+/** Marks a "Wrong lane?" report about a result that rests on the visitor's answer. */
+export const SENDER_YES_SOURCE = "facts:sender-yes";
+
+/**
+ * The verdict to show after the visitor's answer. Only a "yes" changes it, and
+ * never for a mail that looks like a scam, whatever the server sent.
+ */
+export function withSenderAnswer<T extends FactsVerdict>(verdict: T, answer: SenderAnswer): T {
+  const known = verdict.ifSenderKnown;
+  if (answer !== "yes" || !known || looksLikeScam(verdict)) return verdict;
+  return { ...verdict, tier: known.tier, reasons: known.reasons, source: SENDER_YES_SOURCE };
 }
 
 const SENTENCE_CODES = new Set([
@@ -113,6 +145,18 @@ function formatDue(due: unknown, locale: string, timeZone: string): string | nul
   }
 }
 
+/** A bare "2026-12-25": the day is known and no hour is claimed. */
+function formatDay(day: unknown, locale: string): string | null {
+  if (typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
+  const at = new Date(`${day}T00:00:00Z`);
+  if (Number.isNaN(at.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(at);
+  } catch {
+    return null;
+  }
+}
+
 function sentenceOf(r: FactsReason, locale: string, timeZone: string) {
   const base = `playground.reason.${r.code}`;
   if (r.code === "risk" && RISK_SENTENCES.has(String(r.params.risk))) {
@@ -122,7 +166,8 @@ function sentenceOf(r: FactsReason, locale: string, timeZone: string) {
     return { key: `${base}.${r.params.kind}` };
   }
   if (r.code === "ask" || r.code === "ask_due_soon") {
-    const due = formatDue(r.params.due, locale, timeZone);
+    if (r.params.due === undefined && r.params.dueToday === true) return { key: `${base}.today` };
+    const due = formatDue(r.params.due, locale, timeZone) ?? formatDay(r.params.dueDay, locale);
     if (due) return { key: `${base}.due`, vars: { due } };
   }
   return { key: base };

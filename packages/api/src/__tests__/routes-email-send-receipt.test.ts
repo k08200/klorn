@@ -204,7 +204,7 @@ describe("POST /api/email/send with receipts on", () => {
   it("a receipt that cannot be written refuses the send (503) — no send without a receipt", async () => {
     db.receiptCreate.mockRejectedValue(new Error("db down"));
     const res = await inject("/api/email/send", MAIL);
-    expect(res.statusCode).toBe(503);
+    expect([res.statusCode, res.json().code]).toEqual([503, "RECEIPT_UNAVAILABLE"]);
     expect(gmail.sendEmail).not.toHaveBeenCalled();
   });
 
@@ -323,7 +323,7 @@ describe("POST /api/email/:id/reply with receipts on", () => {
   it("a receipt that cannot be written refuses the reply (503) and nothing is sent", async () => {
     db.receiptCreate.mockRejectedValue(new Error("db down"));
     const res = await inject("/api/email/e1/reply", { body: "ok" });
-    expect(res.statusCode).toBe(503);
+    expect([res.statusCode, res.json().code]).toEqual([503, "RECEIPT_UNAVAILABLE"]);
     expect(gmail.sendEmail).not.toHaveBeenCalled();
   });
 
