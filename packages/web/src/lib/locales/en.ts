@@ -362,6 +362,7 @@ const en: Record<string, string> = {
   "today.needsYou.kind.replyDeadline": "Reply due",
   "today.needsYou.kind.pushMail": "PUSH",
   "today.needsYou.kind.meeting": "MEETING",
+  "today.needsYou.kind.queueMail": "Your turn",
   "today.needsYou.kind.approval": "Approval",
   "today.needsYou.kind.account": "Account",
   "today.v3.header.nothing": "Nothing needs you",

@@ -6,8 +6,8 @@ import type { LiveTier } from "./firewall.js";
  *
  * "Needs you" is a VIEW, not a lane: one ranked list of everything that waits
  * on the user's own decision or action, across lane mail and non-lane items.
- * QUEUE is never part of it — that is what keeps the count small enough to
- * mean something. `needsYouCount` is the app's ONE number badge (Today header,
+ * QUEUE as a whole is never part of it — that is what keeps the count small
+ * enough to mean something; `queueMail` is at most five of its mails. `needsYouCount` is the app's ONE number badge (Today header,
  * Today nav, bell "For you", Dock / taskbar, tab title, phone icon); every
  * client shows this server number and never computes its own.
  */
@@ -20,6 +20,11 @@ export type NeedsYouKind =
   | "pushMail"
   /** MEETING-lane mail inside Today's window that is unread or needs a reply. */
   | "meeting"
+  /**
+   * QUEUE-lane mail that waits for the user's own answer or decision
+   * (HOME_QUEUE_MINE_ENABLED, People home only; at most five).
+   */
+  | "queueMail"
   /** A PendingAction (status PENDING) the assistant proposed and the user has not decided. */
   | "approval"
   /** A connected mail account whose sync fails or whose credentials were refused. */
@@ -86,7 +91,7 @@ export interface NeedsYouItem {
 export type NeedsYouSource = NeedsYouKind;
 
 export interface NeedsYouResponse {
-  /** Ranked: reply deadlines, PUSH mail, MEETING mail, approvals, accounts (shell-ia.md §4.2). */
+  /** Ranked: reply deadlines, PUSH mail, MEETING mail, approvals, undated quotes, own QUEUE mail, accounts (shell-ia.md §4.2). */
   items: NeedsYouItem[];
   /** The one number: always `items.length`. */
   needsYouCount: number;

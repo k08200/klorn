@@ -359,6 +359,7 @@ const ko: Record<string, string> = {
   "today.needsYou.kind.replyDeadline": "답장 기한",
   "today.needsYou.kind.pushMail": "PUSH",
   "today.needsYou.kind.meeting": "MEETING",
+  "today.needsYou.kind.queueMail": "내 차례",
   "today.needsYou.kind.approval": "승인",
   "today.needsYou.kind.account": "계정",
   "today.v3.header.nothing": "처리할 일 없음",

@@ -209,6 +209,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts peopleHomeOpenTo (only on top of SHELL_V3;
       // routes/email-answers.ts, /me user.peopleHome). True for "true" or "cohort".
       PEOPLE_HOME: cohortCapableFlag(env, "PEOPLE_HOME"),
+      // Read per request by config.ts homeQueueMineOpenTo (only on top of
+      // PEOPLE_HOME; routes/today-needs-you.ts). True for "true" or "cohort".
+      HOME_QUEUE_MINE_ENABLED: cohortCapableFlag(env, "HOME_QUEUE_MINE_ENABLED"),
       // Read per request by config.ts codeEnterLive (routes/notifications.ts
       // …/desktop-verification-codes/:id/enter). True for "true" or "cohort".
       CODE_ENTER: cohortCapableFlag(env, "CODE_ENTER"),

@@ -344,6 +344,7 @@ const zh: Record<string, string> = {
   "today.needsYou.kind.replyDeadline": "回复截止",
   "today.needsYou.kind.pushMail": "PUSH",
   "today.needsYou.kind.meeting": "MEETING",
+  "today.needsYou.kind.queueMail": "待你处理",
   "today.needsYou.kind.approval": "审批",
   "today.needsYou.kind.account": "账户",
   "today.v3.header.nothing": "没有待你处理的事项",

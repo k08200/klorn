@@ -31,7 +31,7 @@ export interface WaitingMail {
   emailId: string;
   title: string;
   why: string;
-  kind: "replyDeadline" | "pushMail" | "meeting";
+  kind: "replyDeadline" | "pushMail" | "meeting" | "queueMail";
   /** Its lane chip; null when the server did not say. */
   tier: LiveTier | null;
   /** The account the mail lives in (null = primary); every call threads it on. */
@@ -103,7 +103,7 @@ export function recipients(value: string): string[] {
   return parts.map((part) => part.trim()).filter(Boolean);
 }
 
-const MAIL_KINDS: ReadonlySet<string> = new Set(["replyDeadline", "pushMail", "meeting"]);
+const MAIL_KINDS: ReadonlySet<string> = new Set(["replyDeadline", "pushMail", "meeting", "queueMail"]);
 
 function isMailItem(
   item: NeedsYouItem,
@@ -148,7 +148,8 @@ export function peopleWaiting(
   }
   const urgency = (person: PersonWaiting): number => {
     const times = person.mails.flatMap((mail) =>
-      isDueNow(mail, clock) && mail.dueAt ? [Date.parse(mail.dueAt)] : [],
+      // A QUEUE mail keeps its place below the urgent ones; its date still shows.
+      mail.kind !== "queueMail" && isDueNow(mail, clock) && mail.dueAt ? [Date.parse(mail.dueAt)] : [],
     );
     return times.length > 0 ? Math.min(...times) : Number.POSITIVE_INFINITY;
   };

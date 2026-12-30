@@ -149,6 +149,18 @@ describe("people", () => {
     expect(nextWaiting(people, "me:b@x.com")?.name).toBe("C");
     expect(nextWaiting(people.slice(0, 1), "me:c@x.com")).toBeNull();
   });
+  it("a QUEUE mail of the user's own gets a face below the urgent ones, whatever its date", () => {
+    const people = peopleWaiting(
+      [
+        item({ sourceId: "1" }),
+        item({ sourceId: "2", kind: "queueMail", tier: "QUEUE", from: "Q <q@x.com>" }),
+      ],
+      [{ emailId: "2", dueAt: "2026-12-23T09:00:00Z", dueBucket: "today" }],
+      clock,
+    );
+    expect(people.map((p) => p.name)).toEqual(["A", "Q"]);
+    expect(people[1].mails[0]).toMatchObject({ tier: "QUEUE", dueAt: "2026-12-23T09:00:00Z" });
+  });
   it("counts what is not a person", () => {
     expect(otherNeeds([item({ kind: "approval" }), item({ kind: "account" }), item({})])).toEqual({
       approvals: 1,
