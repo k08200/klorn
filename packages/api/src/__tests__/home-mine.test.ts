@@ -112,4 +112,14 @@ describe("homeMineReason", () => {
       homeMineReason(mail({ facts: record, text: "If this was not you, we will suspend it." })),
     ).toBeNull();
   });
+
+  it.each([
+    "How to return an item: keep the box and print the label.",
+    "Avoid the queue and collect in store. The season is coming to an end.",
+    "We found your lost parcel. Rate our service.",
+    "Items to return, tips to stop squeaks and ways to end the day well.",
+  ])("ordinary shop words are not a loss: %s", (text) => {
+    const notice = facts({ kind: "notification", threadTurn: "none" });
+    expect(homeMineReason(mail({ facts: notice, text }))).toBeNull();
+  });
 });
