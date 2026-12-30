@@ -197,6 +197,9 @@ function matchesOperators(actual: unknown, ops: Record<string, unknown>, where: 
         return (expected as unknown[]).some((e) => same(actual, e));
       case "notIn":
         return !(expected as unknown[]).some((e) => same(actual, e));
+      // A list column that holds this value.
+      case "has":
+        return Array.isArray(actual) && actual.some((value) => same(value, expected));
       case "startsWith":
         return (
           typeof actual === "string" &&

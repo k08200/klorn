@@ -123,6 +123,8 @@ export function UndoSendToast() {
     } else {
       toast(t("mailV3.undoSend.failed"), "error");
     }
+    // Not stopped, so it goes out: its words must not be offered for a second send.
+    if (outcome === "too-late" || outcome === "failed") void tellResult(held);
   };
 
   return (
