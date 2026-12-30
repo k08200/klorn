@@ -229,6 +229,8 @@ async function shoot(page: Page, name: string) {
 for (const size of [
   { width: 1200, height: 800 },
   { width: 760, height: 520 },
+  // The window at its smallest: 480 less the frame that Windows draws around it.
+  { width: 464, height: 600 },
 ]) {
   for (const [name, path, text] of PAGES) {
     test(`${name} keeps clear of the title bar at ${size.width}`, async ({ page }) => {

@@ -100,8 +100,8 @@
       "#klorn-titlebar .kt-name{flex:none}",
       "#klorn-titlebar .kt-drag{flex:1;align-self:stretch}",
       "#klorn-titlebar .kt-search,#klorn-titlebar .kt-cap{font:inherit;color:inherit;background:transparent;border:0;margin:0;padding:0;cursor:default}",
-      "#klorn-titlebar .kt-search{height:44px;min-width:min(360px,40vw);display:flex;align-items:center;padding:0 4px}",
-      "#klorn-titlebar .kt-pill{flex:1;display:flex;align-items:center;justify-content:space-between;gap:12px;height:32px;padding:0 10px;border-radius:4px;" +
+      "#klorn-titlebar .kt-search{height:44px;flex:0 1 min(360px,40vw);min-width:0;display:flex;align-items:center;padding:0 4px}",
+      "#klorn-titlebar .kt-pill{flex:1;min-width:0;white-space:nowrap;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:12px;height:32px;padding:0 10px;border-radius:4px;" +
         "background:rgba(0,0,0,.05);border:1px solid rgba(0,0,0,.14);color:#5D5D5D}",
       ":root.dark #klorn-titlebar .kt-pill{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);color:#C5C5C5}",
       "#klorn-titlebar kbd{font:inherit}",
