@@ -79,9 +79,13 @@ describe("a very long line", () => {
         .join("\n"),
     ],
   ])("%s costs next to nothing", (_name, body) => {
-    const from = performance.now();
-    questionsIn(body);
-    expect(performance.now() - from).toBeLessThan(50);
+    // The best of five: a busy machine slows one run, a slow pattern slows them all.
+    const times = Array.from({ length: 5 }, () => {
+      const from = performance.now();
+      questionsIn(body);
+      return performance.now() - from;
+    });
+    expect(Math.min(...times)).toBeLessThan(50);
   });
 });
 
