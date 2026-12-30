@@ -431,11 +431,12 @@ it up until a rollback syncs it by hand.
 - **Two hosts at once:** their `connection_limit` values together must fit the
   session pooler's 15 clients. Count refusals in Supabase's pooler log
   (`EMAXCONNSESSION`); the API's own log prints only the length of the error.
-- **A pull beside the running API: small ones any time, a full one only at a
-  quiet hour, and always watched.** Measured at 1/8 OCPU under load, no request
-  failed and no write was lost: a small pull took 9 s and was not felt; a full
-  one took 4 minutes, and some pages took up to 4 s. End the pull when free
-  memory falls below 100 MB or `/api/health` takes over 5 s twice in a row. A
+- **A small pull beside the API with the guard; a full one only at a quiet hour,
+  with the plain warning** that pages are slow meanwhile. Measured at 1/8 OCPU
+  under load, no request failed and no write was lost: a small pull took 9 and
+  13 s, the slowest page 0.4 and 2 s; a full one 4 minutes, the slowest page 1.7
+  to 4.2 s. The guard: end the pull when free memory falls below 100 MB or
+  `/api/health` takes over 5 s twice in a row. A
   commit in our own code changes only its last layer, a few MB
   (`Dockerfile.api`); a changed lockfile adds about 60 MB, a new base image
   about 145 MB.
