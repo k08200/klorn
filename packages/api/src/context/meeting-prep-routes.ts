@@ -8,12 +8,12 @@
  * addresses.
  */
 
-import type { MeetingPrepBlock } from "@klorn/contract";
+import type { MeetingPrepBlock, MeetingQuestionsResponse } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { CONTEXT_MEETING_PREP_FLAGS } from "../config.js";
+import { CONTEXT_MEETING_PREP_FLAGS, MEETING_QUESTIONS_FLAGS } from "../config.js";
 import { cohortGate } from "../routes/cohort-gate.js";
-import { buildMeetingPrep } from "./meeting-prep.js";
+import { buildMeetingPrep, buildMeetingQuestions } from "./meeting-prep.js";
 
 export function meetingPrepRoutes(app: FastifyInstance): void {
   app.get(
@@ -33,6 +33,24 @@ export function meetingPrepRoutes(app: FastifyInstance): void {
           `[MEETING_PREP] route failed: ${err instanceof Error ? err.name : typeof err}`,
         );
         return reply.code(503).send({ error: "Meeting prep is unavailable right now" });
+      }
+    },
+  );
+  // What the other side asked before a meeting, for Home. Its own flag: it needs
+  // neither the prep block nor the briefing part and evening text that come with it.
+  app.get(
+    "/meeting-questions",
+    { preHandler: [requireAuth, cohortGate(MEETING_QUESTIONS_FLAGS)] },
+    async (request, reply): Promise<MeetingQuestionsResponse> => {
+      try {
+        return { meetings: await buildMeetingQuestions(getUserId(request), new Date()) };
+      } catch (err) {
+        console.warn(
+          `[MEETING_PREP] questions failed: ${err instanceof Error ? err.name : typeof err}`,
+        );
+        return reply
+          .code(503)
+          .send({ error: "Meeting questions are unavailable right now" } as never);
       }
     },
   );
