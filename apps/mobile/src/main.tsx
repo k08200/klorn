@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createQueryClient } from "./api/query-client";
 import { App } from "./app/App";
+import { StartBoundary, Starting, StartTrouble } from "./app/Starting";
 import { initServices } from "./app/services";
 import { MOCK_API } from "./config";
 import { prepareI18n } from "./i18n/I18nProvider";
@@ -54,12 +55,17 @@ if (!container) throw new Error("#root missing");
 const reactRoot = createRoot(container);
 // The boot surface (under the native splash) while the session and the active
 // language's catalog load — the first real frame is already translated.
-reactRoot.render(<div className="boot" aria-busy="true" />);
+reactRoot.render(<Starting />);
 
-void Promise.all([initServices(), prepareI18n()]).then(([, i18n]) => {
-  reactRoot.render(
-    <StrictMode>
-      <App queryClient={createQueryClient()} initialLocale={i18n.override} />
-    </StrictMode>,
-  );
-});
+void Promise.all([initServices(), prepareI18n()]).then(
+  ([, i18n]) => {
+    reactRoot.render(
+      <StrictMode>
+        <StartBoundary>
+          <App queryClient={createQueryClient()} initialLocale={i18n.override} />
+        </StartBoundary>
+      </StrictMode>,
+    );
+  },
+  () => reactRoot.render(<StartTrouble />),
+);
