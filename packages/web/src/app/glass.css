@@ -53,6 +53,8 @@
     --surface-app: #081223;
     --surface-shell: #0e1a30;
     --surface-panel: #111e34;
+    --surface-canvas: #111e34;
+    --surface-translucent: rgba(17, 30, 52, 0.85);
     --surface-raised: #192841;
     --surface-elevated: #182942;
     --surface-hover: #203353;

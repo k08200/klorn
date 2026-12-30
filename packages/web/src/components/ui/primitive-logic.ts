@@ -68,6 +68,20 @@ export function clampSize(size: number, min: number, max: number): number {
   return Math.round(Math.min(max, Math.max(min, size)));
 }
 
+/**
+ * How wide the sized pane may be drawn so the pane beside it keeps `room` px.
+ * `fits` is false when even the narrowest sized pane leaves less than that.
+ */
+export function splitRoom(
+  container: number,
+  room: number,
+  min: number,
+  max: number,
+): { max: number; fits: boolean } {
+  const left = Math.floor(container - room);
+  return { max: clampSize(left, min, max), fits: left >= min };
+}
+
 /** A stored width, or null when nothing usable is stored. */
 export function parseStoredSize(raw: string | null, min: number, max: number): number | null {
   if (raw === null) return null;
