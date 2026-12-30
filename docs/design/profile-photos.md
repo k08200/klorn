@@ -33,7 +33,9 @@ response, with a fixed number of queries (`sender-photos.ts`). All must hold:
 2. `EmailMessage.dmarcPass` is `true`. No verdict is not a pass, so Outlook, IMAP
    and older mail show initials.
 3. Exactly one person has proven to own the From address. An address two
-   accounts hold (a shared mailbox) is no single person's face.
+   accounts hold (a shared mailbox) is no single person's face. The asking user's
+   own address does not count: a website's contact form often sends from it under
+   the visitor's name.
 4. The person's choice, under the company's limit, includes the asking user.
 5. The mail carries no caution (`mail/mail-caution.ts`, `cautionedAmong`).
 
@@ -61,6 +63,14 @@ Does not count:
   Until then an Outlook user's photo shows only on their sign-in address.
 - A mailbox that needs reconnecting.
 
+Where the web shows it: the people strip and the sheet on Home, the mail table
+and the open mail (the phone's mail rows have no face), all through
+`packages/web/src/components/ui/sender-face.tsx`. Someone the user waits for has
+sent nothing to prove, so their face stays initials.
+
+A photo says "this address proved who holds it", not "this is what the holder
+looks like": anyone can upload any picture.
+
 ## The picture
 
 - The browser crops, resizes (at most 256 px, square) and re-encodes to WebP or
@@ -87,7 +97,5 @@ and the choice.
 1. Object storage: `OBJECT_STORAGE_ENABLED` and a private bucket. The photo flag
    alone keeps the feature closed.
 2. The migration `20261230120000_profile_photo` applied before the code.
-3. The faces on Home, in the open mail and in the mail table connected to
-   `useSenderPhoto` (`packages/web/src/lib/use-sender-photo.ts`).
-4. For "only my company" to mean anything, companies must be able to join:
+3. For "only my company" to mean anything, companies must be able to join:
    `TEAMS_ENABLED` and the team prices (`pricing-tiers.md`).

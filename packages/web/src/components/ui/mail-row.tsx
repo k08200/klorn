@@ -48,6 +48,8 @@ export interface MailRowSource {
 
 export interface MailRowProps {
   sender: string;
+  /** For the sender's photo on the brief row's avatar. */
+  emailId?: string;
   subject: string;
   /** First line of the body; shown on line 3 only when there is no reason. */
   snippet?: string;
@@ -305,6 +307,7 @@ function BriefMailRow(props: MailRowProps) {
       <span className="relative mt-0.5 shrink-0">
         <MonogramAvatar
           name={props.sender}
+          emailId={props.emailId}
           size={34}
           testId="row-avatar"
           className={`transition-opacity duration-120 ease-fluid ${avatarYields}`}

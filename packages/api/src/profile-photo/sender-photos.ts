@@ -7,7 +7,8 @@
  *   - the receiving server's stored verdict says DMARC passed for the From
  *     domain (EmailMessage.dmarcPass). No verdict (Outlook, IMAP, older mail)
  *     is not a pass;
- *   - exactly one person has proven to own that address (proven-addresses.ts);
+ *   - exactly one person has proven to own that address (proven-addresses.ts),
+ *     and it is not the asking user;
  *   - that person's choice, under their company's limit, includes this user;
  *   - the mail carries no caution (mail/mail-caution.ts).
  *
@@ -116,7 +117,9 @@ export async function senderPhotosFor(
   for (const [address, held] of owners) {
     const [only] = held;
     // An address two accounts hold (a shared mailbox) is no single person's face.
-    if (only && held.size === 1) ownerOf.set(address, only);
+    // The user's own address is left out: a website's contact form often sends
+    // from it under the visitor's name, and theirs is not this face.
+    if (only && held.size === 1 && only !== viewerId) ownerOf.set(address, only);
   }
   if (ownerOf.size === 0) return answer;
   const photos = await visiblePhotos(viewerId, [...new Set(ownerOf.values())]);

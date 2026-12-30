@@ -555,6 +555,15 @@ describePg("a sender's photo", () => {
     expect(await photosOf(reader, [id])).toEqual(NOTHING);
   });
 
+  it("never puts the reader's own face on mail from their own address (contact forms)", async () => {
+    const reader = await publicSender("site-owner");
+    const colleague = await person("site-colleague");
+    const id = await mail(reader, reader.email);
+    expect(await photosOf(reader, [id])).toEqual(NOTHING);
+    const sent = await mail(colleague, reader.email);
+    expect(Object.keys((await photosOf(colleague, [sent])).photos)).toEqual([sent]);
+  });
+
   it("gives initials, not an error, while the bucket is down", async () => {
     const reader = await person("outage");
     const sender = await publicSender("away");
