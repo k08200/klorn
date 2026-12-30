@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { shot } from "./support/mail-cleanup";
 
 /**
  * The People home (PEOPLE_HOME; founder design v10): who waits on the strip,
@@ -47,11 +48,17 @@ interface Server {
   sendAnswer: Promise<number>;
   cautionStatus: number;
   answersStatus: number;
+  /** Everything the strip can hold: a deadline, an event, mail set aside. */
+  full?: boolean;
   /** The auto-delete overview, when the server has one. */
   tidy?: unknown;
 }
 
-async function open(page: Page, user: Record<string, unknown> = { ...USER, peopleHome: true }) {
+async function open(
+  page: Page,
+  user: Record<string, unknown> = { ...USER, peopleHome: true },
+  full = false,
+) {
   const server: Server = {
     items: [
       mail("e1", "Dana Park <dana@example.com>", "Contract"),
@@ -62,7 +69,15 @@ async function open(page: Page, user: Record<string, unknown> = { ...USER, peopl
     answersStatus: 200,
     sendAnswer: Promise.resolve(200),
     cautionStatus: 200,
+    full,
   };
+  if (full) {
+    server.items.push(
+      mail("e3", "Ari Mills <ari@example.com>", "Review"),
+      mail("e4", "Jo Hart <jo@example.com>", "Draft"),
+      mail("e5", "Max Ode <max@example.com>", "Print"),
+    );
+  }
   await page.addInitScript(() => {
     localStorage.setItem("klorn-token", "test-token");
     localStorage.setItem("klorn-profile", JSON.stringify({ language: "en" }));
@@ -86,6 +101,51 @@ async function open(page: Page, user: Record<string, unknown> = { ...USER, peopl
     }
     if (url.pathname === "/api/email/tidy" && server.tidy) {
       return json({ success: true, data: server.tidy });
+    }
+    if (server.full) {
+      const later = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+      const full: Record<string, unknown> = {
+        "/api/email/waiting-on": {
+          minDays: 2,
+          items: ["Kim Lee <kim@web.example>", "Rose Li <rose@web.example>"].map((to, i) => ({
+            gmailId: `s${i}`,
+            threadId: `t${i}`,
+            to,
+            subject: "Budget",
+            sentAt: later(-96),
+            daysWaiting: 4,
+            inbox: "primary",
+          })),
+        },
+        "/api/commitments/due-soon": {
+          items: [
+            {
+              id: "c1",
+              title: "Send the invoice",
+              dueAt: later(30),
+              dueText: "",
+              dueBucket: "thisWeek",
+              dueDays: 1,
+              evidence: null,
+              origin: "mail",
+              counterpartyName: null,
+              counterpartyEmail: null,
+              emailId: "e9",
+              subject: null,
+              linkedInboxAccountId: null,
+            },
+          ],
+        },
+        "/api/email": {
+          emails: [],
+          total: 12,
+          page: 1,
+          pageSize: 50,
+          hasMore: false,
+          source: "gmail",
+        },
+      };
+      if (url.pathname in full) return json(full[url.pathname]);
     }
     if (id && url.pathname.endsWith("/caution")) {
       return json({ emailId: id, caution: null }, server.cautionStatus);
@@ -269,6 +329,27 @@ test("says what auto-delete moved, and asks without a second primary button", as
     button.evaluate((node) => getComputedStyle(node).backgroundColor);
   expect(await fill(remove)).toBe(await fill(keep));
 });
+
+for (const width of [1600, 1366, 1200, 1000, 700]) {
+  test(`no tile of the strip is cut at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, { ...USER, peopleHome: true, dueDigest: true }, true);
+    await expect(page.getByTestId("people-more")).toBeVisible();
+    await expect(page.getByText("Kim Lee")).toBeVisible();
+    await expect(page.locator(".ph-group-tile")).toHaveCount(2);
+    await shot(page, `people-strip-${width}`);
+    const edge = await page.locator(".ph-scroll").evaluate((pane) => {
+      const right = pane.getBoundingClientRect().right;
+      return [...pane.querySelectorAll(".ph-group-tile")]
+        .map((tile) => tile.getBoundingClientRect())
+        .filter((box) => box.width > 0)
+        .map((box) => right - box.right);
+    });
+    for (const room of edge) expect(room).toBeGreaterThanOrEqual(0);
+    // At 1200 the deadline, the first tile, is still there.
+    if (width >= 1200) await expect(page.getByText("Send the invoice")).toBeVisible();
+  });
+}
 
 test("fits a phone without sideways scrolling, tab bar included", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });

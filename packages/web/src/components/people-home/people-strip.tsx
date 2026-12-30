@@ -16,7 +16,7 @@ import {
   type PersonWaiting,
   whenWords,
 } from "../../lib/people-home";
-import { ACCOUNTS_SETTINGS_HREF } from "../../lib/shell-v3";
+import { ACCOUNTS_SETTINGS_HREF, PHONE_QUERY } from "../../lib/shell-v3";
 import { Icon, Icons } from "../icons";
 import { Face } from "./face";
 import { type PeopleState, usePeopleHome } from "./people-context";
@@ -235,6 +235,7 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
     const faces = rootRef.current?.querySelectorAll<HTMLElement>('[data-testid="people-face"]');
     faces?.[FACES.waiting - 1]?.focus();
   }, [all]);
+  const ready = people !== null;
   const openKey = compact ? undefined : people?.selected?.key;
 
   // The sheet's pointer sits under the open face, wherever the strip scrolled it.
@@ -260,6 +261,32 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
       frame.style.removeProperty("--ph-pointer");
     };
   }, [openKey, compact, people?.waiting, people?.awaited]);
+
+  // A tile that would be cut at the edge is left out, the last one first: Mail
+  // and Calendar have what it says. Faces scroll. On a phone everything scrolls.
+  useEffect(() => {
+    const pane = rootRef.current?.querySelector<HTMLElement>(".ph-scroll");
+    if (!pane || compact) return;
+    const fit = () => {
+      const tiles = [...pane.querySelectorAll<HTMLElement>(".ph-group-tile")];
+      for (const tile of tiles) tile.hidden = false;
+      if (window.matchMedia(PHONE_QUERY).matches) return;
+      for (const tile of tiles.reverse()) {
+        if (pane.scrollWidth <= pane.clientWidth) break;
+        tile.hidden = true;
+      }
+    };
+    fit();
+    const resized = new ResizeObserver(fit);
+    resized.observe(pane);
+    // Tiles and faces come and go with their data.
+    const changed = new MutationObserver(fit);
+    changed.observe(pane, { childList: true, subtree: true, characterData: true });
+    return () => {
+      resized.disconnect();
+      changed.disconnect();
+    };
+  }, [compact, ready]);
 
   if (!people) return null;
   const { waiting, awaited, clock, others } = people;
