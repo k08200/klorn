@@ -97,6 +97,8 @@ interface Candidate {
   repliedAt: Date | null;
   /** Read as a request by the model only (quote-request-model-queue.ts). */
   byModel: boolean;
+  /** Found by price-request-words.ts alone. */
+  byWords: boolean;
 }
 
 interface Thread {
@@ -691,6 +693,7 @@ function toCandidate(
     deferred,
     repliedAt: row.repliedAt,
     byModel: "byModel" in request && request.byModel === true,
+    byWords: "byWords" in request && request.byWords === true,
   };
 }
 
@@ -1142,6 +1145,23 @@ function closeAnswered(userId: string, answered: ReadonlyMap<string, ClosedBy>, 
   );
 }
 
+const STARTED_AT = Date.now() - process.uptime() * 1000;
+
+/** How many shown requests only their words found, and how many of those came in since the start. */
+function logFoundByWords(
+  userId: string,
+  shown: readonly Candidate[],
+  looked: readonly CandidateRow[],
+): void {
+  const found = shown.filter(({ byWords }) => byWords);
+  if (!found.length) return;
+  const since = (mails: ReadonlyArray<{ receivedAt: Date }>) =>
+    mails.filter(({ receivedAt }) => +receivedAt >= STARTED_AT).length;
+  console.log(
+    `[customer-replies] words listed=${found.length} new=${since(found)} looked=${looked.length} lookedNew=${since(looked)} user=${userId}`,
+  );
+}
+
 export async function todayCustomerReplies(
   userId: string,
   now = new Date(),
@@ -1262,6 +1282,11 @@ export async function todayCustomerReplies(
       reportSentError("customer-replies.model-search", err, userId),
     );
   }
+  logFoundByWords(
+    userId,
+    checked.flatMap(({ row }) => (row && !row.deferred ? [row] : [])),
+    pageRows,
+  );
   const replies: CustomerReply[] = [];
   const undated: Array<{ item: CustomerUndatedQuote; receivedAt: Date }> = [];
   for (const result of checked) {

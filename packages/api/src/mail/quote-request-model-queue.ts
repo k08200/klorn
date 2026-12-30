@@ -275,7 +275,7 @@ function modelReadReason(mail: ModelReadMail, userId: string, modelOnly = false)
 /**
  * What a customer mail asks for, as Today reads it for one user:
  * classifyCustomerRequest, then price-request-words.ts while
- * PRICE_REQUEST_WORDS_ENABLED is on, and where they find nothing and the flag is open to
+ * PRICE_REQUEST_WORDS_ENABLED is on (`byWords`), and where they find nothing and the flag is open to
  * the user, the model's remembered answer (`byModel`). With the flag closed
  * (or no user) this is classifyCustomerRequest. `chinese`
  * (CUSTOMER_REPLY_CHINESE_ENABLED): a Chinese request the model found gets the
@@ -291,7 +291,7 @@ export function readCustomerRequestFor(
   userId?: string,
   chinese = false,
   refused = false,
-): (CustomerRequest & { byModel?: true }) | null {
+): (CustomerRequest & { byModel?: true; byWords?: true }) | null {
   const text = row.body || row.snippet || row.subject;
   const request = classifyCustomerRequest(text, receivedAt, timeZone, quoteOnly);
   if (request) return request;
@@ -302,7 +302,7 @@ export function readCustomerRequestFor(
       timeZone,
       chinese,
     );
-    if (asked) return asked;
+    if (asked) return { ...asked, byWords: true };
   }
   const reason = userId === undefined ? null : modelReadReason(row, userId, refused);
   if (reason === null) {
