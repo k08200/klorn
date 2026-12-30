@@ -34,7 +34,7 @@ const WORDS: Record<
     from: "윤도현",
     subject: "어제 통화한 현수막",
     body: "안녕하세요. 어제 통화한 대로 진행하겠습니다.\n시안을 첨부드립니다. 내일 오후 3시에 뵙겠습니다.",
-    says: [/전에 약속했다는데/, /캘린더에 없는 일정.*오후 3:00/, /첨부했다는 파일이 없어요/],
+    says: [/전에 약속했다는데/, /캘린더에 없어요: .*오후 3:00/, /첨부했다는 파일이 없어요/],
     ask: "파일 다시 부탁하기",
     words: "첨부파일이 보이지 않습니다",
   },
@@ -134,6 +134,29 @@ for (const lang of ["ko", "en", "zh"] as const) {
     expect((await ask.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await ask.click();
     await expect(page.getByRole("textbox").filter({ hasText: WORDS[lang].words })).toBeVisible();
+  });
+}
+
+for (const lang of ["ko", "en", "zh"] as const) {
+  test(`every note is one line on a phone, ${lang}`, async ({ page }) => {
+    const rest = [
+      { kind: "scamAsk", giftCards: false },
+      { kind: "noSuchRequest" },
+      { kind: "claimsPast" },
+      { kind: "notInCalendar", at: AT },
+    ];
+    await open(page, lang, 390, "/today", rest);
+    const lines = page.getByTestId("second-look").getByRole("listitem");
+    await expect(lines).toHaveCount(4);
+    for (const line of await lines.all()) {
+      expect((await line.boundingBox())?.height).toBeLessThanOrEqual(30);
+    }
+    await shot(page, `second-look-rest-${lang}-390`);
+  });
+  test(`the gift card note is one line on a phone, ${lang}`, async ({ page }) => {
+    await open(page, lang, 390, "/today", [{ kind: "scamAsk", giftCards: true }]);
+    const line = page.getByTestId("second-look").getByRole("listitem");
+    expect((await line.boundingBox())?.height).toBeLessThanOrEqual(30);
   });
 }
 
