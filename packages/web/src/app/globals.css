@@ -35,6 +35,9 @@
    Components do not branch on these: they read the density tokens below.
    The variants are for window chrome only (title-bar strip, drag regions). */
 @custom-variant compact (&:where([data-density="compact"], [data-density="compact"] *));
+/* Under Klorn's own title bar in the Windows app, which has the name, the
+   search and the bell. */
+@custom-variant win-bar (&:where([data-win-chrome="custom"] *));
 @custom-variant shell-tauri (&:where([data-shell="tauri"], [data-shell="tauri"] *));
 @custom-variant shell-win (&:where(
     [data-shell="tauri"][data-os="win"],
@@ -868,6 +871,15 @@ body {
       calc(env(viewport-segment-left 1 0, 50vw) - env(viewport-segment-right 0 0, 50vw))
     );
   }
+}
+
+/* Klorn's own title bar in the Windows app (apps/desktop-win, bridge.js sets
+   the height): layers pinned to the top of the window start below it. */
+:root {
+  --klorn-titlebar-h: 0px;
+}
+[data-win-chrome="custom"] body :is(.fixed.inset-0, .fixed.inset-y-0, .fixed.top-0) {
+  top: var(--klorn-titlebar-h);
 }
 
 /* dvh = dynamic viewport height (iOS 15.4+, all evergreen browsers).

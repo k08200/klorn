@@ -18,6 +18,11 @@ export interface WebsiteFormSource {
   replyTo: string | null;
   /** The name the visitor typed. */
   name?: string;
+  /**
+   * With `replyTo` null: addresses the answer may belong to, where the mail reads
+   * as a person's own but names another address in a field. The user picks one.
+   */
+  choices?: string[];
 }
 
 /** The source fields shared by dated replies and undated quote requests. */

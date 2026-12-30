@@ -55,7 +55,12 @@ import {
   mayBeForm,
   ownAddressesIn,
 } from "./website-form.js";
-import { type WebsiteForms, websiteFormSource, websiteForms } from "./website-form-reply.js";
+import {
+  addressChoices,
+  type WebsiteForms,
+  websiteFormSource,
+  websiteForms,
+} from "./website-form-reply.js";
 
 interface CandidateDue {
   deadline: string;
@@ -1081,6 +1086,10 @@ export async function todayCustomerReplies(
       (id) => answered.get(id),
     );
   }
+  const noForm = checked.flatMap(({ row, websiteForm }) =>
+    row && !row.deferred && !websiteForm ? [row.emailId] : [],
+  );
+  const choices = forms?.mine ? await addressChoices(userId, noForm, forms.mine) : undefined;
   // Asked before the search below marks itself as begun.
   const stillReading =
     page !== null && !cursor && quoteRequestFormsOpenTo(userId) && modelReadsPending(userId);
@@ -1092,11 +1101,12 @@ export async function todayCustomerReplies(
   const replies: CustomerReply[] = [];
   const undated: Array<{ item: CustomerUndatedQuote; receivedAt: Date }> = [];
   for (const result of checked) {
-    const { row, inboxId, quoteStatus, canMarkDone, doneScope, websiteForm } = result;
+    const { row, inboxId, quoteStatus, canMarkDone, doneScope } = result;
     // A thread whose chosen request is scheduled after today shows nothing yet,
     // not an older or newer request of the same thread.
     if (!row || row.deferred) continue;
     const { emailId, threadKey, from, subject, reason, due } = row;
+    const websiteForm = result.websiteForm ?? choices?.get(emailId);
     if (due) {
       replies.push({
         emailId,

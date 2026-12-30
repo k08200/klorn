@@ -155,7 +155,7 @@ async function run(): Promise<Run> {
 let barMet = true;
 const runs: Array<Set<FormCase>> = [];
 console.log(
-  `\nmodel ${model}, ${RUNS} runs, cap $${CAP_USD}\n\nThe address columns are of the requests listed; "not a form" is listed as an ordinary mail, so a reply would go to its From.\n\n| run | language | requests listed | others listed | address right | none, rightly | missed | WRONG | not a form | bar |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |`,
+  `\nmodel ${model}, ${RUNS} runs, cap $${CAP_USD}\n\nThe address columns are of the requests listed; "asks which" and "not a form" are listed as ordinary mails: the first offers no reply until the user picks an address, the second replies to its From.\n\n| run | language | requests listed | others listed | address right | none, rightly | missed | WRONG | asks which | not a form | bar |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |`,
 );
 for (let n = 1; n <= RUNS && !capHit; n++) {
   const { listed, forms } = await run();
@@ -167,8 +167,8 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
     const wrong = others.filter(({ mail }) => listed.has(mail));
     const results = new Map<string, string[]>();
     for (const { mail } of found) {
-      const { form, replyTo } = readForm(mail, forms.get(mail));
-      const result = form ? addressResult(mail, replyTo) : "not a form";
+      const { form, replyTo, asksWhich } = readForm(mail, forms.get(mail));
+      const result = form ? addressResult(mail, replyTo) : asksWhich ? "asks which" : "not a form";
       results.set(result, [...(results.get(result) ?? []), mail.id]);
     }
     const count = (result: string) => results.get(result)?.length ?? 0;
@@ -178,10 +178,10 @@ for (let n = 1; n <= RUNS && !capHit; n++) {
       count("WRONG") === 0;
     if (!met) barMet = false;
     console.log(
-      `| ${n} | ${lang} | ${share(found.length, requests.length)} | ${share(wrong.length, others.length)} | ${["right", "none, rightly", "missed", "WRONG", "not a form"].map(count).join(" | ")} | ${met ? "met" : "NOT met"} |`,
+      `| ${n} | ${lang} | ${share(found.length, requests.length)} | ${share(wrong.length, others.length)} | ${["right", "none, rightly", "missed", "WRONG", "asks which", "not a form"].map(count).join(" | ")} | ${met ? "met" : "NOT met"} |`,
     );
     if (IDS || WHY) {
-      for (const result of ["missed", "WRONG", "not a form"]) {
+      for (const result of ["missed", "WRONG", "asks which", "not a form"]) {
         for (const id of results.get(result) ?? []) {
           console.log(`  ${result} ${id}: ${said.get(id)?.replace(/\s+/g, " ") ?? "(not asked)"}`);
         }

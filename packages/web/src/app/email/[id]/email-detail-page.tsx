@@ -8,6 +8,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import AuthGuard from "../../../components/auth-guard";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { useConfirm } from "../../../components/confirm-dialog";
+import { AddressChoice } from "../../../components/mail/address-choice";
 import { fileRefusalKey, mailFilesProblem } from "../../../components/mail/compose-limits";
 import { holdSend } from "../../../components/mail/held-send-store";
 import { AttachFilesButton, MailFileList } from "../../../components/mail/mail-files";
@@ -2200,7 +2201,15 @@ function ReplyDraftBox({
           disabled={sending}
         />
       )}
-      {websiteForm && canSend && (
+      {websiteForm?.choices && draft && (
+        <AddressChoice
+          choices={websiteForm.choices}
+          value={draft.to}
+          onPick={(to) => onDraftChange({ ...draft, to })}
+          disabled={sending}
+        />
+      )}
+      {websiteForm && !websiteForm.choices && canSend && (
         <p
           data-testid="reply-website-form"
           className="mb-3 text-role-caption text-ink [overflow-wrap:anywhere]"

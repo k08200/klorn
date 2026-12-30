@@ -267,6 +267,8 @@ const en: Record<string, string> = {
     "Klorn is still reading your recent mail. More requests may show up here.",
   "today.customerReplies.form.replyTo":
     "Sent through your website form. Your reply goes to {address}, as the visitor typed it.",
+  "today.customerReplies.form.choose":
+    "It isn't clear which address reaches this person, so there is no quick reply. Open the mail to choose: {addresses}",
   "today.customerReplies.form.noAddress":
     "Sent through your website form, but its email field has no usable address, so there is no quick reply. Open the mail to see how to reach the visitor.",
   "today.customerReplies.quote.awaitingQuote": "Quote requested, not sent yet",
@@ -748,6 +750,13 @@ const en: Record<string, string> = {
   "settings.launchAtLogin.title": "Start at sign-in",
   "settings.launchAtLogin.desc":
     "Klorn opens in the tray when you sign in to Windows, so urgent-mail notifications keep arriving.",
+  "settings.windowFrame.title": "Klorn's title bar",
+  "settings.windowFrame.desc":
+    "Search and notifications sit in the window's top bar. Off: the Windows title bar.",
+  "settings.windowFrame.contrast":
+    "While a contrast theme is on, Klorn uses the Windows title bar.",
+  "settings.windowFrame.restart":
+    "Shows the next time Klorn starts: choose Quit in the tray icon's menu, then open Klorn.",
   "settings.turnOff": "Turn off",
   "settings.turnOn": "Turn on",
   "settings.toast.pushUnsupported": "This browser does not support notifications.",
@@ -1775,6 +1784,8 @@ const en: Record<string, string> = {
   "emailDetail.replyDraft.intentPlaceholder": "Example: thank them and say you'll reply by Friday",
   "emailDetail.replyDraft.form.replyTo":
     "This mail came from your website form. Your reply goes to {address}. The visitor typed it, and Klorn can't check it, so read it before you send.",
+  "emailDetail.replyDraft.form.choose":
+    "Klorn can't tell which address reaches the person who asked. Choose where your reply goes.",
   "emailDetail.replyDraft.form.noAddress":
     "This mail came from your website form, and its email field has no usable address. Look in the mail for another way to reach the visitor, or enter an address under To.",
   "emailDetail.replyDraft.toLabel": "To",
@@ -4814,6 +4825,7 @@ const en: Record<string, string> = {
   "peopleHome.next": "Next",
   "peopleHome.next.label": "Next: {name}",
   "peopleHome.to": "To",
+  "peopleHome.form.choose": "choose an address",
   "peopleHome.form.noAddress": "no address in this website form",
   "peopleHome.from": "Sent from {account}",
   "peopleHome.body": "Your message",

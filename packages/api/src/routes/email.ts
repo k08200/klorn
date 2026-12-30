@@ -2084,7 +2084,7 @@ export async function emailRoutes(app: FastifyInstance) {
       const uid = getUserId(request);
       const { limit } = (request.body as { limit?: number }) || {};
 
-      const count = await summarizeUnsummarizedEmails(uid, limit || 10);
+      const count = await summarizeUnsummarizedEmails(uid, limit || 10, { asked: true });
       return { summarized: count };
     },
   );

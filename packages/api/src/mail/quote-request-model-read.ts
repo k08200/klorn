@@ -169,6 +169,25 @@ export function ownWords(mail: Pick<ModelReadMail, "subject" | "body" | "snippet
   return oneLine(`${mail.subject}\n${mail.body || mail.snippet || ""}`);
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * The fields of the model's answer, none when it is unreadable. Now and then the
+ * model puts the whole answer inside one more object, under the tool's name.
+ */
+function answerFields(raw: string): Record<string, unknown> {
+  if (raw.length > 4_000) return {};
+  try {
+    const answer = parseLlmJson(raw);
+    if (!isObject(answer)) return {};
+    const [only, ...others] = Object.values(answer);
+    return !others.length && isObject(only) ? only : answer;
+  } catch {
+    return {};
+  }
+}
+
 /**
  * The model's answer: the asking sentence, null for "not a request", undefined
  * when unreadable. A yes stands only for a customer, with the sentence that
@@ -178,15 +197,7 @@ export function parseModelRead(
   raw: string,
   mail: Omit<ModelReadMail, "id">,
 ): string | null | undefined {
-  if (raw.length > 4_000) return undefined;
-  let answer: unknown;
-  try {
-    answer = parseLlmJson(raw);
-  } catch {
-    return undefined;
-  }
-  if (typeof answer !== "object" || answer === null) return undefined;
-  const { sender, request, sentence } = answer as Record<string, unknown>;
+  const { sender, request, sentence } = answerFields(raw);
   if (typeof request !== "boolean" || typeof sender !== "string") return undefined;
   if (!request || sender !== "customer") return null;
   const quoted = typeof sentence === "string" ? oneLine(sentence) : "";
@@ -214,14 +225,7 @@ export interface FormRead {
 
 /** The form part of the same answer; undefined when it has none. The address is checked in website-form.ts. */
 export function parseFormRead(raw: string, mail: Omit<ModelReadMail, "id">): FormRead | undefined {
-  if (raw.length > 4_000) return undefined;
-  let answer: unknown;
-  try {
-    answer = parseLlmJson(raw);
-  } catch {
-    return undefined;
-  }
-  const { form, address, sender, request, sentence } = (answer ?? {}) as Record<string, unknown>;
+  const { form, address, sender, request, sentence } = answerFields(raw);
   if (typeof form !== "boolean") return undefined;
   const named = typeof address === "string" ? address.trim() : "";
   const stands = named.length > 2 && ownWords(mail).toLowerCase().includes(named.toLowerCase());

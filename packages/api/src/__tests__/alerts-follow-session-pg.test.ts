@@ -26,6 +26,7 @@ import { hashPassword, hashToken, registerDevice, signToken } from "../auth.js";
 import { prisma } from "../db.js";
 import { authRoutes } from "../routes/auth.js";
 import { deviceRoutes } from "../routes/devices.js";
+import { notificationRoutes } from "../routes/notifications.js";
 
 const describePg = url ? describe : describe.skip;
 const PASSWORD = "old-password-1";
@@ -65,6 +66,37 @@ async function alerts(userId: string, browser: string) {
   });
 }
 
+/** The alerts one signed-in client registers for itself, through the routes. */
+async function registerAlerts(headers: { authorization: string }, client: string) {
+  const phone = await app.inject({
+    method: "POST",
+    url: "/api/notifications/push/device-token/register",
+    headers,
+    payload: { token: `phone-${client}`, platform: "android" },
+  });
+  const browser = await app.inject({
+    method: "POST",
+    url: "/api/notifications/push/subscribe",
+    headers,
+    payload: {
+      endpoint: `https://fcm.googleapis.com/fcm/send/${client}`,
+      keys: { p256dh: "k", auth: "a" },
+      origin: "http://localhost:8001",
+      deviceId: `browser-${client}`,
+    },
+  });
+  expect([phone.statusCode, browser.statusCode]).toEqual([201, 201]);
+}
+
+/** Whose alerts are left, by the client that registered them. */
+async function ringing(userId: string) {
+  const [phones, browsers] = await Promise.all([
+    prisma.devicePushToken.findMany({ where: { userId }, select: { token: true } }),
+    prisma.pushSubscription.findMany({ where: { userId }, select: { deviceId: true } }),
+  ]);
+  return [...phones.map((p) => p.token), ...browsers.map((b) => b.deviceId)].sort();
+}
+
 async function left(userId: string) {
   const where = { userId };
   const [sessions, phones, browsers] = await Promise.all([
@@ -81,6 +113,7 @@ describePg("alerts follow the session on Postgres", () => {
     app = Fastify();
     await app.register(authRoutes, { prefix: "/api/auth" });
     await app.register(deviceRoutes, { prefix: "/api/devices" });
+    await app.register(notificationRoutes, { prefix: "/api/notifications" });
   });
   afterAll(async () => {
     await app.close();
@@ -215,7 +248,46 @@ describePg("alerts follow the session on Postgres", () => {
     await bystanderKeepsAll();
   });
 
-  it("removing one device in Settings keeps the alerts of the sessions left", async () => {
+  it("removing one device in Settings ends the alerts it registered, and no others", async () => {
+    const [a, b] = [randomUUID(), randomUUID()];
+    const here = await session(me);
+    const other = await session(me);
+    await registerAlerts(here.headers, a);
+    await registerAlerts(other.headers, b);
+    await app.inject({
+      method: "DELETE",
+      url: `/api/devices/${other.deviceId}`,
+      headers: here.headers,
+    });
+    expect(await ringing(me.id)).toEqual([`browser-${a}`, `phone-${a}`]);
+    await bystanderKeepsAll();
+  });
+
+  it("alerts registered again belong to the newer session", async () => {
+    const a = randomUUID();
+    const before = await session(me);
+    await registerAlerts(before.headers, a);
+    const now = await session(me);
+    await registerAlerts(now.headers, a);
+    await app.inject({
+      method: "DELETE",
+      url: `/api/devices/${before.deviceId}`,
+      headers: now.headers,
+    });
+    expect(await ringing(me.id)).toEqual([`browser-${a}`, `phone-${a}`]);
+  });
+
+  it("a session the device limit ends takes its alerts along", async () => {
+    const [a, b] = [randomUUID(), randomUUID()];
+    await registerAlerts((await session(me)).headers, a);
+    await registerAlerts((await session(me)).headers, b);
+    await session(me);
+    expect(await ringing(me.id)).toHaveLength(4);
+    await session(me);
+    expect(await ringing(me.id)).toEqual([`browser-${b}`, `phone-${b}`]);
+  });
+
+  it("a row from before the session column keeps ringing while a session is left", async () => {
     const here = await session(me);
     const other = await session(me);
     await alerts(me.id, "browser-a");

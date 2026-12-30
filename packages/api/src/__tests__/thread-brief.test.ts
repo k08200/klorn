@@ -207,6 +207,28 @@ describe("getThreadBrief", () => {
     expect(state.completions).toHaveLength(1);
   });
 
+  it("rewrites the brief in the new language after a switch (#2116)", async () => {
+    state.thread = THREAD;
+    state.cached = {
+      whyNow: "cached reason",
+      asks: [],
+      weOwe: null,
+      theyOwe: null,
+      stance: null,
+      analyzedMessageCount: 3,
+      language: "en",
+      lastMessageAt: null,
+    };
+    expect((await getThreadBrief("u1", "t1", { lang: "en" })).fresh).toBe(false);
+    expect((await getThreadBrief("u1", "t1", { lang: "ko" })).fresh).toBe(true);
+    expect(state.completions).toHaveLength(1);
+    expect((state.upserts[0] as { update: object }).update).toMatchObject({ language: "ko" });
+
+    // No provider: the current brief in the old language is still served.
+    state.providers = [];
+    expect((await getThreadBrief("u1", "t1", { lang: "ko" })).whyNow).toBe("cached reason");
+  });
+
   it("skips the LLM for a single-message thread, no thread id, and no provider", async () => {
     state.thread = [THREAD[0]];
     expect((await getThreadBrief("u1", "t1")).whyNow).toBe("");
