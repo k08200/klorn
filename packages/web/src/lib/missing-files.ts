@@ -16,6 +16,11 @@ import type { UiLocale } from "./ui-locale";
  * what is kept there. Files under /_next/static/ are served as immutable: were
  * a 404 ever kept that way, a reload alone would only bring it back.
  *
+ * A window that was open before a release may ask for a file only the old build
+ * had: that one never comes back. So once a file is not there, the build the
+ * site serves now is asked for, and another one than this page's is reason
+ * enough to load again.
+ *
  * It is plain inline code in the root layout and needs neither React nor the
  * stylesheets: the missing file may be one of theirs. The running app says
  * what a reload would cost (components/use-app-update.ts), with the one rule
@@ -40,6 +45,8 @@ const WAIT_MS = 3_000;
 const LOOK_MS = 10_000;
 /** The same after a press on the button: somebody is waiting. */
 const PRESS_MS = 3_000;
+/** How long the site may take to say which build it serves. */
+const BUILD_MS = 3_000;
 /** Until when a page whose failed files cannot be told must have started. */
 const START_MS = 10_000;
 /** One entry for each build: two builds served in turn cannot make a loop. */
@@ -52,7 +59,7 @@ const WORDS: Record<UiLocale, [missing: string, unsent: string, reload: string]>
 };
 
 const SCRIPT = `(function () {
-  var words = __WORDS__, key = __KEY__, busy = false, line = null, lost = {};
+  var words = __WORDS__, build = __BUILD__, key = __KEY__, busy = false, line = null, lost = {};
   function ours(address) {
     try {
       var url = new URL(address, location.href);
@@ -90,14 +97,32 @@ const SCRIPT = `(function () {
       return there.every(Boolean);
     });
   }
+  // True once the site is known to serve another build than this page's.
+  function released() {
+    var stop = new AbortController(), end = setTimeout(function () { stop.abort(); }, __ASK__);
+    return fetch("/build-mark.json", { cache: "no-store", signal: stop.signal })
+      .then(function (answer) { return answer.ok ? answer.json() : {}; })
+      .then(function (mark) {
+        return build !== "" && typeof mark.build === "string" && mark.build !== "" && mark.build !== build;
+      })
+      .catch(function () { return false; })
+      .finally(function () { clearTimeout(end); });
+  }
+  function again() {
+    // Asked once more: somebody may have begun to write meanwhile.
+    if (!ask("keep") && remember()) location.reload();
+    else show();
+  }
   function later(looks) {
     setTimeout(function () {
       if (navigator.onLine === false || ask("keep")) return show();
       look(__LOOK__).then(function (there) {
-        if (!there && looks > 1) return later(looks - 1);
-        // Asked again: somebody may have begun to write meanwhile.
-        if (there && !ask("keep") && remember()) location.reload();
-        else show();
+        if (there) return again();
+        if (looks < 2) return show();
+        return released().then(function (other) {
+          if (other) again();
+          else later(looks - 1);
+        });
       });
     }, __WAIT__);
   }
@@ -191,7 +216,9 @@ export function missingFilesScript(
 ): string {
   const literal = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
   return SCRIPT.replace("__WORDS__", () => literal(WORDS))
+    .replace("__BUILD__", () => literal(build))
     .replace("__KEY__", () => literal(RELOADED_KEY + build))
+    .replace("__ASK__", String(BUILD_MS))
     .replace("__WAIT__", String(WAIT_MS))
     .replace("__LOOK__", String(LOOK_MS))
     .replace("__PRESS__", String(PRESS_MS))

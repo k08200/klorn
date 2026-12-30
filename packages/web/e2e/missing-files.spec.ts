@@ -1,7 +1,8 @@
 /**
  * A script or style of Klorn that cannot be loaded, as in the first seconds of
  * a release: once the file is there the window loads itself again, once, never
- * while that would lose something, and otherwise a line offers it
+ * while that would lose something, and otherwise a line offers it; a window that
+ * outlived a release does not wait for the file, which is gone for good
  * (src/lib/missing-files.ts; a 404 the browser keeps: missing-file-kept.spec.ts). The
  * answers 404 are made up; the page is the build under test.
  */
@@ -174,6 +175,56 @@ test("a second missing file on the same build shows the line, no second reload",
   await page.waitForTimeout(WAIT_MS + 1_000);
   expect(await loads(page)).toBe(2);
 });
+
+/** The site serves a newer build than this page until the page loads anew. */
+async function release(page: Page) {
+  let newer = true;
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) newer = false;
+  });
+  await page.route("**/build-mark.json*", (route) =>
+    newer ? route.fulfill({ json: { build: "feedfacefeedface" } }) : route.fallback(),
+  );
+}
+
+test("a window older than the release: its file is gone for good, one reload heals it", async ({
+  page,
+}) => {
+  await countLoads(page);
+  await page.route(`**${GONE}`, none);
+  await page.goto("/login");
+  await page.waitForLoadState("load");
+  await release(page);
+  const from = Date.now();
+  await askFor(page, GONE);
+  // One look, not two: the file is not waited for.
+  await expect.poll(() => loads(page).catch(() => 0), { timeout: 5_500 }).toBe(2);
+  console.log(`note old window: loads again ${Date.now() - from} ms after the file was missed`);
+  await expect.poll(() => page.evaluate(() => window.klornPageGuard !== undefined)).toBe(true);
+  await expect(email(page)).toBeVisible();
+  await page.waitForTimeout(3 * WAIT_MS);
+  expect(await loads(page)).toBe(2);
+  await expect(line(page)).toHaveCount(0);
+});
+
+for (const [name, answer] of [
+  ["is missing", none],
+  ["never comes", () => {}],
+  ["is not a build", (route: Route) => route.fulfill({ json: { build: 7 } })],
+] as const) {
+  test(`the site's answer about its build ${name}: the line, no reload`, async ({ page }) => {
+    await countLoads(page);
+    await page.route(`**${GONE}`, none);
+    await page.goto("/login");
+    await page.waitForLoadState("load");
+    await page.route("**/build-mark.json*", answer);
+    await askFor(page, GONE);
+    await expect(line(page)).toBeVisible({ timeout: LOOKED_MS });
+    await page.waitForTimeout(WAIT_MS + 1_000);
+    expect(await loads(page)).toBe(1);
+    await expect(email(page)).toBeVisible();
+  });
+}
 
 test("without storage it never reloads by itself", async ({ page }) => {
   let opened = 0;

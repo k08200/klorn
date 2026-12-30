@@ -800,6 +800,10 @@ for (const [width, height] of [
   [390, 844],
 ] as const) {
   test(`a missing file never costs a reply being written at ${width}`, async ({ page }) => {
+    // Also in a window older than the release: the site serves another build.
+    await page.route("**/build-mark.json*", (route) =>
+      route.fulfill({ json: { build: "feedfacefeedface" } }),
+    );
     await page.setViewportSize({ width, height });
     const server = await open(page);
     await markPage(page);
