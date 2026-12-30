@@ -450,6 +450,34 @@ test("a question that fails says so and is not lost", async ({ page }) => {
   await expect(box(page)).toHaveValue("언제까지 답해야 해?");
 });
 
+test("every line of a long question is seen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const server = await open(page);
+  const tall = async () => (await box(page).boundingBox())?.height ?? 0;
+  const one = await tall();
+  expect(one).toBeLessThanOrEqual(46);
+  await box(page).click();
+  await page.keyboard.type("500장 견적을 물어본 메일이에요.");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("지난번 단가가 얼마였는지 찾아주고,");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("답장도 짧게 써줘.");
+  expect(server.questions).toHaveLength(0);
+  expect(await tall()).toBeGreaterThanOrEqual(one + 46);
+  const hidden = await box(page).evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(hidden).toBeLessThanOrEqual(1);
+  await shot(page, "people-ask-lines");
+  // Very long: it stops growing and scrolls, so the mail stays in view.
+  const words = await box(page).inputValue();
+  await box(page).fill(Array(20).fill("한 줄").join("\n"));
+  expect(await tall()).toBeLessThanOrEqual(166);
+  await box(page).fill(words);
+  await box(page).press("Enter");
+  await expect.poll(() => server.questions.length).toBe(1);
+  await expect(box(page)).toHaveValue("");
+  expect(await tall()).toBe(one);
+});
+
 test("a suggestion keeps the words being typed", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const server = await open(page);
