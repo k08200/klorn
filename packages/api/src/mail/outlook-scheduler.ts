@@ -14,6 +14,8 @@
 
 import { outlookInboxEnabled } from "../config.js";
 import { prisma } from "../db.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { newWork } from "../work-context.js";
@@ -34,6 +36,8 @@ async function tickOnce(): Promise<void> {
   // Serial — Graph throttles per app+mailbox, and the shared persist path's
   // judge work is the real cost anyway.
   for (const owner of owners) {
+    // A hand-over waits for this tick: leave the rest to the next process.
+    if (!mayStartBackgroundWork()) return;
     try {
       const result = await syncOutlookAccountsForUser(owner.userId);
       if (result) {
@@ -61,7 +65,7 @@ export function startOutlookScheduler(): void {
     newWork(() => {
       firstTickTimer = null;
       recordSchedulerTick("outlook");
-      tickOnce().catch((err) =>
+      track("outlook", tickOnce()).catch((err) =>
         captureDbFailure("[outlook-scheduler] first tick failed", err, {
           tags: { scope: "outlook-scheduler.first-tick" },
         }),
@@ -69,7 +73,7 @@ export function startOutlookScheduler(): void {
       intervalId = setInterval(
         newWork(() => {
           recordSchedulerTick("outlook");
-          tickOnce().catch((err) =>
+          track("outlook", tickOnce()).catch((err) =>
             captureDbFailure("[outlook-scheduler] tick failed", err, {
               tags: { scope: "outlook-scheduler.tick" },
             }),

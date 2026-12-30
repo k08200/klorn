@@ -16,6 +16,7 @@
 
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { FastifyInstance } from "fastify";
+import { track } from "./handover/running-work.js";
 
 interface Work {
   startedAt: Date;
@@ -50,9 +51,16 @@ export function runAsNewWork<T>(fn: () => T): T {
   });
 }
 
-/** Wrap a scheduler tick so every call of it is a new unit of work. */
+/**
+ * Wrap a scheduler tick so every call of it is a new unit of work. A tick that
+ * returns a promise is counted until it settles (handover/running-work.ts); one
+ * that starts work without returning it counts that work itself (`track`).
+ */
 export function newWork<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
-  return (...args: A) => runAsNewWork(() => fn(...args));
+  return (...args: A) => {
+    const result = runAsNewWork(() => fn(...args));
+    return (result instanceof Promise ? track(fn.name || "tick", result) : result) as R;
+  };
 }
 
 /**

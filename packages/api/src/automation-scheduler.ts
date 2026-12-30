@@ -56,6 +56,8 @@ import {
 import { prisma } from "./db.js";
 import { escapeLikePattern } from "./db-like.js";
 import { withDbRetry } from "./db-retry.js";
+import { mayStartBackgroundWork } from "./handover/role.js";
+import { track } from "./handover/running-work.js";
 import { sweepAttentionAging } from "./judge/attention-aging.js";
 import { sweepOverrideUndoSnapshots } from "./judge/attention-override.js";
 import { findRungEmailIds, stampDecisionRang } from "./judge/decision-label.js";
@@ -1313,18 +1315,21 @@ async function runAutomationTick(): Promise<void> {
       Date.now() - lastAttentionAgingAt >= ATTENTION_AGING_INTERVAL_MS
     ) {
       lastAttentionAgingAt = Date.now();
-      sweepAttentionAging()
-        .then(({ resolvedActed, resolvedAged }) => {
-          if (resolvedActed + resolvedAged > 0) {
-            console.log(`[ATTENTION-AGING] resolved acted=${resolvedActed} aged=${resolvedAged}`);
-          }
-        })
-        .catch((err) => {
-          logDbFailure("[ATTENTION-AGING] sweep errored", err);
-          captureDbFailure("[ATTENTION-AGING] sweep errored", err, {
-            tags: { scope: "automation.attention-aging" },
-          });
-        });
+      void track(
+        "sweep-attention-aging",
+        sweepAttentionAging()
+          .then(({ resolvedActed, resolvedAged }) => {
+            if (resolvedActed + resolvedAged > 0) {
+              console.log(`[ATTENTION-AGING] resolved acted=${resolvedActed} aged=${resolvedAged}`);
+            }
+          })
+          .catch((err) => {
+            logDbFailure("[ATTENTION-AGING] sweep errored", err);
+            captureDbFailure("[ATTENTION-AGING] sweep errored", err, {
+              tags: { scope: "automation.attention-aging" },
+            });
+          }),
+      );
     }
 
     // Override-undo snapshots (KEYBOARD_TRIAGE, hourly): drop the ones older
@@ -1334,12 +1339,15 @@ async function runAutomationTick(): Promise<void> {
       Date.now() - lastOverrideUndoSweepAt >= ATTENTION_AGING_INTERVAL_MS
     ) {
       lastOverrideUndoSweepAt = Date.now();
-      sweepOverrideUndoSnapshots().catch((err) => {
-        logDbFailure("[OVERRIDE-UNDO] snapshot sweep errored", err);
-        captureDbFailure("[OVERRIDE-UNDO] snapshot sweep errored", err, {
-          tags: { scope: "automation.override-undo-sweep" },
-        });
-      });
+      void track(
+        "sweep-override-undo-snapshots",
+        sweepOverrideUndoSnapshots().catch((err) => {
+          logDbFailure("[OVERRIDE-UNDO] snapshot sweep errored", err);
+          captureDbFailure("[OVERRIDE-UNDO] snapshot sweep errored", err, {
+            tags: { scope: "automation.override-undo-sweep" },
+          });
+        }),
+      );
     }
 
     // Sender block (PR4): moves a block could not make when the mail arrived
@@ -1355,11 +1363,11 @@ async function runAutomationTick(): Promise<void> {
     // query at all while MAIL_AUTO_TIDY_ENABLED is off; detached, never rejects.
     if (Date.now() - lastAutoTidySweepAt >= TIDY_SWEEP_INTERVAL_MS) {
       lastAutoTidySweepAt = Date.now();
-      void sweepPromotions();
+      void track("auto-tidy", sweepPromotions());
     }
     if (Date.now() - lastCodeSweepAt >= CODE_SWEEP_INTERVAL_MS) {
       lastCodeSweepAt = Date.now();
-      void sweepCodeMail();
+      void track("auto-tidy-codes", sweepCodeMail());
     }
 
     // --- Hourly: device calendar sources no device refreshes any more (C6, P4) ---
@@ -1374,16 +1382,19 @@ async function runAutomationTick(): Promise<void> {
       Date.now() - lastDeviceSourceExpiryAt >= DEVICE_SOURCE_EXPIRY_INTERVAL_MS
     ) {
       lastDeviceSourceExpiryAt = Date.now();
-      expireStaleDeviceSources(new Date())
-        .then((removed) => {
-          if (removed > 0) console.log(`[CALENDAR] expired device calendar sources=${removed}`);
-        })
-        .catch((err) => {
-          logDbFailure("[CALENDAR] device source expiry errored", err);
-          captureDbFailure("[CALENDAR] device source expiry errored", err, {
-            tags: { scope: "automation.device-source-expiry" },
-          });
-        });
+      void track(
+        "expire-stale-device-sources",
+        expireStaleDeviceSources(new Date())
+          .then((removed) => {
+            if (removed > 0) console.log(`[CALENDAR] expired device calendar sources=${removed}`);
+          })
+          .catch((err) => {
+            logDbFailure("[CALENDAR] device source expiry errored", err);
+            captureDbFailure("[CALENDAR] device source expiry errored", err, {
+              tags: { scope: "automation.device-source-expiry" },
+            });
+          }),
+      );
     }
 
     // --- Hourly: judge fallback alarm (#1572) ---
@@ -1393,14 +1404,17 @@ async function runAutomationTick(): Promise<void> {
     // the per-tick "automation" heartbeat above covers its liveness.
     if (Date.now() - lastJudgeFallbackCheckAt >= JUDGE_FALLBACK_CHECK_INTERVAL_MS) {
       lastJudgeFallbackCheckAt = Date.now();
-      import("./judge/judge-fallback-check.js")
-        .then(({ runJudgeFallbackCheck }) => runJudgeFallbackCheck())
-        .catch((err) => {
-          logDbFailure("[AUTOMATION] Judge fallback check failed", err);
-          captureDbFailure("[AUTOMATION] Judge fallback check failed", err, {
-            tags: { scope: "automation.judge-fallback-check" },
-          });
-        });
+      void track(
+        "judge-fallback-check",
+        import("./judge/judge-fallback-check.js")
+          .then(({ runJudgeFallbackCheck }) => runJudgeFallbackCheck())
+          .catch((err) => {
+            logDbFailure("[AUTOMATION] Judge fallback check failed", err);
+            captureDbFailure("[AUTOMATION] Judge fallback check failed", err, {
+              tags: { scope: "automation.judge-fallback-check" },
+            });
+          }),
+      );
     }
 
     // --- Hourly: database size alarm ---
@@ -1408,46 +1422,55 @@ async function runAutomationTick(): Promise<void> {
     // Notification from 80%, Sentry from 90% (the plan goes read-only at 100%).
     if (Date.now() - lastDbSizeCheckAt >= DB_SIZE_CHECK_INTERVAL_MS) {
       lastDbSizeCheckAt = Date.now();
-      import("./ops/db-size-check.js")
-        .then(({ runDbSizeCheck }) => runDbSizeCheck())
-        .catch((err) => {
-          logDbFailure("[AUTOMATION] Database size check failed", err);
-          captureDbFailure("[AUTOMATION] Database size check failed", err, {
-            tags: { scope: "automation.db-size-check" },
-          });
-        });
+      void track(
+        "db-size-check",
+        import("./ops/db-size-check.js")
+          .then(({ runDbSizeCheck }) => runDbSizeCheck())
+          .catch((err) => {
+            logDbFailure("[AUTOMATION] Database size check failed", err);
+            captureDbFailure("[AUTOMATION] Database size check failed", err, {
+              tags: { scope: "automation.db-size-check" },
+            });
+          }),
+      );
     }
 
     // --- Daily: LLM unit-cost alert (flagged, see above) ---
     const unitCostDay = new Date().toISOString().slice(0, 10);
     if (unitCostDay !== lastUnitCostCheckDay && Date.now() >= unitCostCheckEarliestAt) {
       lastUnitCostCheckDay = unitCostDay;
-      import("./billing/llm-unit-cost-alert.js")
-        .then(({ runUnitCostAlertCheck }) => runUnitCostAlertCheck())
-        .catch((err) => {
-          logDbFailure("[AUTOMATION] LLM unit-cost check failed", err);
-          captureDbFailure("[AUTOMATION] LLM unit-cost check failed", err, {
-            tags: { scope: "automation.llm-unit-cost-check" },
-          });
-        });
+      void track(
+        "llm-unit-cost-alert",
+        import("./billing/llm-unit-cost-alert.js")
+          .then(({ runUnitCostAlertCheck }) => runUnitCostAlertCheck())
+          .catch((err) => {
+            logDbFailure("[AUTOMATION] LLM unit-cost check failed", err);
+            captureDbFailure("[AUTOMATION] LLM unit-cost check failed", err, {
+              tags: { scope: "automation.llm-unit-cost-check" },
+            });
+          }),
+      );
     }
 
     // Gmail watch renewal runs once per hour regardless of configs.
     // It is a no-op when GMAIL_PUBSUB_TOPIC is unset or no watches are due.
     if (Date.now() - lastWatchRenewalAt >= WATCH_RENEWAL_INTERVAL_MS) {
       lastWatchRenewalAt = Date.now();
-      renewExpiringGmailWatches()
-        .then(({ renewed, failed }) => {
-          if (renewed + failed > 0) {
-            console.log(`[GMAIL-WATCH] Renewal: ${renewed} renewed, ${failed} failed`);
-          }
-        })
-        .catch((err) => {
-          logDbFailure("[GMAIL-WATCH] Renewal sweep errored", err);
-          captureDbFailure("[GMAIL-WATCH] Renewal sweep errored", err, {
-            tags: { scope: "automation.gmail-watch-renewal" },
-          });
-        });
+      void track(
+        "renew-expiring-gmail-watches",
+        renewExpiringGmailWatches()
+          .then(({ renewed, failed }) => {
+            if (renewed + failed > 0) {
+              console.log(`[GMAIL-WATCH] Renewal: ${renewed} renewed, ${failed} failed`);
+            }
+          })
+          .catch((err) => {
+            logDbFailure("[GMAIL-WATCH] Renewal sweep errored", err);
+            captureDbFailure("[GMAIL-WATCH] Renewal sweep errored", err, {
+              tags: { scope: "automation.gmail-watch-renewal" },
+            });
+          }),
+      );
     }
 
     const BATCH_SIZE = 100;
@@ -1537,6 +1560,8 @@ async function runAutomationTick(): Promise<void> {
       };
 
       for (const config of configs) {
+        // A hand-over waits for this tick: leave the rest to the next process.
+        if (!mayStartBackgroundWork()) return;
         // Bound each user's per-tick work by wall-clock time. One hung Gmail
         // call (no request timeout in googleapis) would otherwise block every
         // later user in this serial loop until an OS-level TCP timeout — a
@@ -1549,7 +1574,8 @@ async function runAutomationTick(): Promise<void> {
         const progress: UserCycleProgress = { step: "start" };
         try {
           await withTimeout(
-            runUserCycle(config, ctx, progress),
+            // Counted on its own: the timeout stops the wait, not the work.
+            track("user-cycle", runUserCycle(config, ctx, progress)),
             PER_USER_AUTOMATION_TIMEOUT_MS,
             config.userId,
           );
@@ -1609,11 +1635,14 @@ async function runAutomationTick(): Promise<void> {
     // guard is only about not re-running the query set on every tick.
     if (lastDailyDigestDate !== todayUtc) {
       lastDailyDigestDate = todayUtc;
-      import("./pim/daily-digest.js")
-        .then(({ sendDailyDigests }) => sendDailyDigests())
-        .catch((err) => {
-          logDbFailure("[AUTOMATION] Daily digest failed", err, { level: "error" });
-        });
+      void track(
+        "daily-digest",
+        import("./pim/daily-digest.js")
+          .then(({ sendDailyDigests }) => sendDailyDigests())
+          .catch((err) => {
+            logDbFailure("[AUTOMATION] Daily digest failed", err, { level: "error" });
+          }),
+      );
     }
 
     // --- Hourly: trial-ending reminder mail (paid-launch B5) ---
@@ -1621,20 +1650,23 @@ async function runAutomationTick(): Promise<void> {
     const hourUtc = new Date().toISOString().slice(0, 13);
     if (lastTrialReminderHour !== hourUtc) {
       lastTrialReminderHour = hourUtc;
-      import("./billing/trial-lifecycle.js")
-        .then(({ sendTrialEndingReminders }) => sendTrialEndingReminders())
-        .then((tally) => {
-          // Counts only (no ids, no addresses): a trace of runs that did something.
-          if (tally.sent > 0 || tally.errors > 0) {
-            console.log("[AUTOMATION] trial-ending reminders", tally);
-          }
-        })
-        .catch((err) => {
-          logDbFailure("[AUTOMATION] Trial-ending reminders failed", err, { level: "error" });
-          captureDbFailure("[AUTOMATION] Trial-ending reminders failed", err, {
-            tags: { scope: "automation.trial-ending" },
-          });
-        });
+      void track(
+        "trial-lifecycle",
+        import("./billing/trial-lifecycle.js")
+          .then(({ sendTrialEndingReminders }) => sendTrialEndingReminders())
+          .then((tally) => {
+            // Counts only (no ids, no addresses): a trace of runs that did something.
+            if (tally.sent > 0 || tally.errors > 0) {
+              console.log("[AUTOMATION] trial-ending reminders", tally);
+            }
+          })
+          .catch((err) => {
+            logDbFailure("[AUTOMATION] Trial-ending reminders failed", err, { level: "error" });
+            captureDbFailure("[AUTOMATION] Trial-ending reminders failed", err, {
+              tags: { scope: "automation.trial-ending" },
+            });
+          }),
+      );
     }
 
     // --- Weekly: Signal report (Monday only) ---
@@ -1644,14 +1676,17 @@ async function runAutomationTick(): Promise<void> {
     const isMonday = new Date().getDay() === 1;
     if (isMonday && lastWeeklyReportDate !== todayUtc) {
       lastWeeklyReportDate = todayUtc;
-      import("./pim/weekly-report.js")
-        .then(({ sendWeeklySignalReports }) => sendWeeklySignalReports())
-        .catch((err) => {
-          logDbFailure("[AUTOMATION] Weekly signal report failed", err, { level: "error" });
-          captureDbFailure("[AUTOMATION] Weekly signal report failed", err, {
-            tags: { scope: "automation.weekly-report" },
-          });
-        });
+      void track(
+        "weekly-report",
+        import("./pim/weekly-report.js")
+          .then(({ sendWeeklySignalReports }) => sendWeeklySignalReports())
+          .catch((err) => {
+            logDbFailure("[AUTOMATION] Weekly signal report failed", err, { level: "error" });
+            captureDbFailure("[AUTOMATION] Weekly signal report failed", err, {
+              tags: { scope: "automation.weekly-report" },
+            });
+          }),
+      );
     }
 
     // --- Weekly: Voice Profile Extraction (Sunday only) ---
@@ -1659,14 +1694,17 @@ async function runAutomationTick(): Promise<void> {
     // skipped automatically if their profile was updated within the last 7 days.
     if (isSunday && lastVoiceProfileDate !== todayUtc) {
       lastVoiceProfileDate = todayUtc;
-      import("./learning/voice-profile-extractor.js")
-        .then(({ extractVoiceProfilesForAllUsers }) => extractVoiceProfilesForAllUsers())
-        .catch((err) => {
-          logLlmFailure("[AUTOMATION] Voice profile extraction failed", err, { level: "error" });
-          captureLlmFailure("[AUTOMATION] Voice profile extraction failed", err, {
-            tags: { scope: "automation.voice-profile" },
-          });
-        });
+      void track(
+        "voice-profile-extractor",
+        import("./learning/voice-profile-extractor.js")
+          .then(({ extractVoiceProfilesForAllUsers }) => extractVoiceProfilesForAllUsers())
+          .catch((err) => {
+            logLlmFailure("[AUTOMATION] Voice profile extraction failed", err, { level: "error" });
+            captureLlmFailure("[AUTOMATION] Voice profile extraction failed", err, {
+              tags: { scope: "automation.voice-profile" },
+            });
+          }),
+      );
     }
 
     // --- Weekly: Sender Trait Extraction (Sunday only) ---
@@ -1674,14 +1712,17 @@ async function runAutomationTick(): Promise<void> {
     // (consumed by the judge only behind the SENDER_TRAITS_IN_JUDGE flag).
     if (isSunday && lastSenderTraitDate !== todayUtc) {
       lastSenderTraitDate = todayUtc;
-      import("./learning/sender-trait-extractor.js")
-        .then(({ extractSenderTraitsForAllUsers }) => extractSenderTraitsForAllUsers())
-        .catch((err) => {
-          logLlmFailure("[AUTOMATION] Sender trait extraction failed", err, { level: "error" });
-          captureLlmFailure("[AUTOMATION] Sender trait extraction failed", err, {
-            tags: { scope: "automation.sender-traits" },
-          });
-        });
+      void track(
+        "sender-trait-extractor",
+        import("./learning/sender-trait-extractor.js")
+          .then(({ extractSenderTraitsForAllUsers }) => extractSenderTraitsForAllUsers())
+          .catch((err) => {
+            logLlmFailure("[AUTOMATION] Sender trait extraction failed", err, { level: "error" });
+            captureLlmFailure("[AUTOMATION] Sender trait extraction failed", err, {
+              tags: { scope: "automation.sender-traits" },
+            });
+          }),
+      );
     }
 
     // --- Weekly: Learned-rule recompute (Sunday only) ---
@@ -1690,14 +1731,17 @@ async function runAutomationTick(): Promise<void> {
     // classifier reads only APPLIED rules, so this never changes classification.
     if (isSunday && lastLearnedRuleDate !== todayUtc) {
       lastLearnedRuleDate = todayUtc;
-      import("./learning/learned-rule-store.js")
-        .then(({ recomputeLearnedRulesForAllUsers }) => recomputeLearnedRulesForAllUsers())
-        .catch((err) => {
-          logDbFailure("[AUTOMATION] Learned-rule recompute failed", err, { level: "error" });
-          captureDbFailure("[AUTOMATION] Learned-rule recompute failed", err, {
-            tags: { scope: "automation.learned-rules" },
-          });
-        });
+      void track(
+        "learned-rule-store",
+        import("./learning/learned-rule-store.js")
+          .then(({ recomputeLearnedRulesForAllUsers }) => recomputeLearnedRulesForAllUsers())
+          .catch((err) => {
+            logDbFailure("[AUTOMATION] Learned-rule recompute failed", err, { level: "error" });
+            captureDbFailure("[AUTOMATION] Learned-rule recompute failed", err, {
+              tags: { scope: "automation.learned-rules" },
+            });
+          }),
+      );
     }
 
     // --- Daily: calibration snapshot ---
@@ -1707,40 +1751,49 @@ async function runAutomationTick(): Promise<void> {
     // trend the product KPI instead of waiting for a manual CLI run.
     if (lastCalibrationSnapshotDate !== todayUtc) {
       lastCalibrationSnapshotDate = todayUtc;
-      import("./judge/calibration-snapshot.js")
-        .then(({ runDailyCalibrationSnapshots }) => runDailyCalibrationSnapshots())
-        .catch((err) => {
-          logDbFailure("[AUTOMATION] Calibration snapshot failed", err);
-          captureDbFailure("[AUTOMATION] Calibration snapshot failed", err, {
-            tags: { scope: "automation.calibration-snapshot" },
-          });
-        });
+      void track(
+        "calibration-snapshot",
+        import("./judge/calibration-snapshot.js")
+          .then(({ runDailyCalibrationSnapshots }) => runDailyCalibrationSnapshots())
+          .catch((err) => {
+            logDbFailure("[AUTOMATION] Calibration snapshot failed", err);
+            captureDbFailure("[AUTOMATION] Calibration snapshot failed", err, {
+              tags: { scope: "automation.calibration-snapshot" },
+            });
+          }),
+      );
       // --- Daily: ontology write-side proposals ---
       // Turn the same override ledger into advisory threshold-change proposals
       // (the read/write ontology's write side). Best-effort: never throws, never
       // mutates the classifier — proposals are applied by a human via a code PR.
-      import("./learning/ontology-proposals-store.js")
-        .then(({ recomputeOntologyProposalsSafe }) => recomputeOntologyProposalsSafe())
-        .catch((err) => {
-          logDbFailure("[AUTOMATION] Ontology proposal recompute failed", err);
-          captureDbFailure("[AUTOMATION] Ontology proposal recompute failed", err, {
-            tags: { scope: "automation.ontology-proposals" },
-          });
-        });
+      void track(
+        "ontology-proposals-store",
+        import("./learning/ontology-proposals-store.js")
+          .then(({ recomputeOntologyProposalsSafe }) => recomputeOntologyProposalsSafe())
+          .catch((err) => {
+            logDbFailure("[AUTOMATION] Ontology proposal recompute failed", err);
+            captureDbFailure("[AUTOMATION] Ontology proposal recompute failed", err, {
+              tags: { scope: "automation.ontology-proposals" },
+            });
+          }),
+      );
 
       // --- Daily: judge-health heartbeat ---
       // computeHealth() alone can't tell "no drift" from "the tripwire's feed
       // died" — both leave its rolling window frozen and reading as healthy.
       // This is the canary of the canary (#742): alarms if NO judge decision
       // has been recorded fleet-wide (per dyno) within the max-silence window.
-      import("./judge/judge-health.js")
-        .then(({ runJudgeHeartbeatCheck }) => runJudgeHeartbeatCheck())
-        .catch((err) => {
-          logDbFailure("[AUTOMATION] Judge heartbeat check failed", err);
-          captureDbFailure("[AUTOMATION] Judge heartbeat check failed", err, {
-            tags: { scope: "automation.judge-heartbeat" },
-          });
-        });
+      void track(
+        "judge-health",
+        import("./judge/judge-health.js")
+          .then(({ runJudgeHeartbeatCheck }) => runJudgeHeartbeatCheck())
+          .catch((err) => {
+            logDbFailure("[AUTOMATION] Judge heartbeat check failed", err);
+            captureDbFailure("[AUTOMATION] Judge heartbeat check failed", err, {
+              tags: { scope: "automation.judge-heartbeat" },
+            });
+          }),
+      );
     }
 
     // --- Every tick: Resurrect snoozed AttentionItems whose snooze has expired ---
@@ -1879,20 +1932,20 @@ async function runUserCycle(
   // recent mail with no facts row is queued again, whatever the provider.
   // Detached: throttled per user inside, never rejects, and its LLM calls only
   // take a free background pacer slot, so it cannot eat this tick's budget.
-  void startFactsAllMailSweep(config.userId);
+  void track("facts-sweep", startFactsAllMailSweep(config.userId));
   // Policy v3 beside v2 (LANE_BESIDE_V2, OFF by default, cohort only): one log
   // line a day with yesterday's counts. Detached; never rejects.
-  void maybeLogBesideDay(config.userId);
+  void track("beside-day", maybeLogBesideDay(config.userId));
 
   // Due soon (DUE_DIGEST, OFF by default: no query). The asks of recent mail
   // into the ledger (throttled inside), then the one bundle a day in the
   // user's local morning. Detached; neither rejects.
-  void maybeSyncAskCommitments(config.userId).catch((err: unknown) => {
+  void track("ask-commitments", maybeSyncAskCommitments(config.userId)).catch((err: unknown) => {
     logDbFailure("[SCHEDULER] ask commitments sync failed", err, {
       ids: { userId: config.userId },
     });
   });
-  void maybeSendDueDigest(config.userId, timeZone);
+  void track("due-digest", maybeSendDueDigest(config.userId, timeZone));
 
   // --- Daily Briefing ---
   if (
@@ -2033,7 +2086,7 @@ async function runUserCycle(
         // It never rejects, runs one batch per user at a time (2 minutes at
         // most), and stops once each inbox is marked imported (a reconnect
         // resets the mark).
-        void importSentHistory(config.userId);
+        void track("sent-history", importSentHistory(config.userId));
 
         // AI summarize new emails — floor 10 so a zero-new tick still drains
         // the backlog (same #725 floor the interactive routes already have;
@@ -2175,7 +2228,7 @@ async function runUserCycle(
         // the pacer, which must not eat this cycle's per-user time budget.
         // No-op unless PROACTIVE_DRAFT_ENABLED; it never rejects, refuses to
         // overlap itself per user, and its caps are enforced in the database.
-        void runProactiveDrafts(config.userId, draftReplyForEmailId);
+        void track("proactive-drafts", runProactiveDrafts(config.userId, draftReplyForEmailId));
 
         // Self-heal provider-outage residue: recent keyword-fallback tiers
         // (human-untouched, still OPEN) get re-judged through the real judge.

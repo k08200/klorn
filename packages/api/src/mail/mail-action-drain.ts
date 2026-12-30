@@ -155,8 +155,11 @@ function reportRecoveryFailure(err: unknown, ids: { userId?: string; batchId?: s
   });
 }
 
+let recovery: ReturnType<typeof setInterval> | null = null;
+
 /** Sweep at boot and periodically; wait for the bounded scan to finish before scheduling another. */
 export function startMailActionRecovery(): void {
+  if (recovery) return;
   let running = false;
   const sweep = async () => {
     if (running) return;
@@ -170,5 +173,11 @@ export function startMailActionRecovery(): void {
     }
   };
   void newWork(sweep)();
-  setInterval(newWork(sweep), RECOVERY_INTERVAL_MS).unref();
+  recovery = setInterval(newWork(sweep), RECOVERY_INTERVAL_MS);
+  recovery.unref?.();
+}
+
+export function stopMailActionRecovery(): void {
+  if (recovery) clearInterval(recovery);
+  recovery = null;
 }

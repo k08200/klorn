@@ -12,6 +12,7 @@
  */
 
 import { withSystem } from "../db-tenant.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { newWork } from "../work-context.js";
@@ -71,7 +72,7 @@ export function startModelReadRetention(): void {
   firstRunTimer = setTimeout(
     newWork(() => {
       firstRunTimer = null;
-      void tick();
+      void track("quote-request-read-retention", tick());
       intervalId = setInterval(newWork(tick), READ_RETENTION_INTERVAL_MS);
       intervalId.unref?.();
     }),
