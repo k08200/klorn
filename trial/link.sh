@@ -4,11 +4,11 @@ set -u; R=0; t(){ local n=$1; shift; if "$@"; then echo "PASS $n"; else echo "FA
 L=$PWD/deploy/oracle/link.sh
 cat > /tmp/Dockerfile <<'D'
 FROM ubuntu:24.04
-RUN apt-get update -q && apt-get install -y -q systemd wireguard-tools iptables iproute2 iputils-ping procps python3 kmod
+RUN apt-get update -q && apt-get install -y -q systemd systemd-sysv dbus wireguard-tools iptables iproute2 iputils-ping procps python3 kmod
 CMD ["/sbin/init"]
 D
 docker build -q -t vmb -f /tmp/Dockerfile /tmp >/dev/null || { echo "FAIL build"; exit 1; }
-modprobe wireguard; docker run -d --name side-b --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run -v "$L":/link.sh:ro vmb >/dev/null; sleep 6
+modprobe wireguard; docker run -d --name side-b --privileged --cgroupns=private --tmpfs /run --tmpfs /run/lock -e container=docker -v "$L":/link.sh:ro vmb >/dev/null; sleep 6
 [ "$(docker inspect -f "{{.State.Running}}" side-b)" = true ] || { echo "FAIL side b does not run"; docker logs side-b | tail; exit 1; }
 B(){ docker exec side-b "$@"; }; BIP=$(docker inspect -f '{{.NetworkSettings.IPAddress}}' side-b 2>/dev/null); [ -n "$BIP" ] || BIP=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' side-b); AIP=172.17.0.1
 B iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT; B iptables -A INPUT -p icmp -i wg0 -j ACCEPT; B iptables -A INPUT -p tcp -i wg0 -j ACCEPT; B iptables -A INPUT -j REJECT
