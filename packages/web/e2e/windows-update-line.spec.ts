@@ -148,6 +148,20 @@ for (const [name, path, width, height] of [
   });
 }
 
+test("Update in the account menu brings back an offer put off with Later", async ({ page }) => {
+  await page.route("**/build-mark.json", async (route) => {
+    const js = await (await fetch(new URL("/build-mark.js", route.request().url()))).text();
+    await route.fulfill({ json: { build: /"([0-9a-f]+)"/.exec(js)?.[1] ?? "" } });
+  });
+  const flags = { ...V3, peopleHome: true } as unknown as typeof FLAGS_ON;
+  await open(page, { bridge: "0.4.0" }, json(FEED), { flags });
+  await line(page).getByRole("button", { name: "Later" }).click();
+  await expect(line(page)).toHaveCount(0);
+  await page.getByTestId("people-account-menu").click();
+  await page.getByRole("button", { name: "Update Klorn" }).click();
+  await expect(line(page)).toContainText("Klorn 0.4.1 is ready.");
+});
+
 test("Later hides it, also after a reload", async ({ page }) => {
   await open(page, { bridge: "0.4.0" }, json(FEED));
   await line(page).getByRole("button", { name: "Later" }).click();
