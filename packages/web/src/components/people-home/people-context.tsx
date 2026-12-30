@@ -95,12 +95,19 @@ export function PeopleProvider({ active, children }: { active: boolean; children
     picked?.byUser === true &&
     (picked.mailId === null || picked.mailId === openId);
 
+  const drawnPick = useRef(picked);
+  useEffect(() => {
+    drawnPick.current = picked;
+  }, [picked]);
+
   // What is on screen stays on screen: later mail must not take its place.
   const selectedKey = selected?.key ?? null;
   useEffect(() => {
     if (!settled || !selectedKey) return;
+    const drawn = drawnPick.current;
     setPicked((now) =>
-      now?.key === selectedKey && now.mailId === openId
+      // Someone was opened since this was drawn (a reminder's address): theirs counts.
+      now !== drawn || (now?.key === selectedKey && now.mailId === openId)
         ? now
         : {
             key: selectedKey,

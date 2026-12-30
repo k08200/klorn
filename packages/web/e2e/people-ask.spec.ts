@@ -689,3 +689,34 @@ test("the reminder of a sent mail opens the person it waits for", async ({ page 
   await page.goto("/today?waiting=gone");
   await expect(page.getByTestId("people-home")).toBeVisible();
 });
+
+test("the reminder opens its person also when both lists arrive at once", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    const real = window.fetch.bind(window);
+    const lists = ["/api/today/needs-you", "/api/email/waiting-on"];
+    const asked = new Map<string, () => void>();
+    let both = false;
+    window.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const list = lists.find((path) => url.includes(path));
+      if (!list || both) return real(input, init);
+      const answer = await real(input, init);
+      const text = await answer.text();
+      await new Promise<void>((go) => {
+        asked.set(list, go);
+        if (asked.size < lists.length) return;
+        both = true;
+        for (const each of asked.values()) each();
+      });
+      return new Response(text, { status: answer.status, headers: answer.headers });
+    };
+  });
+  await open(page);
+  await page.goto("/today?waiting=s1");
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByTestId("people-face").filter({ hasText: "김도윤" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
