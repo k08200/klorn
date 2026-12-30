@@ -777,7 +777,7 @@ export async function judgeAndMirrorEmail(
   // founder's 기본 모드 contract is "important mail + calendar/scheduling
   // interrupt, everything else is silent" (docs/design/tier-ontology-v2.md).
   // Best-effort: never block or fail classification on the notification.
-  await ringForFirewallEmail(userId, email, written.tier, v3?.push ?? null);
+  await ringForFirewallEmail(userId, email, written.tier, v3);
 
   // Label mode: mirror the decided lane back into Gmail so the classification
   // is visible in whatever client the user already reads mail in. Best-effort
@@ -875,26 +875,36 @@ async function writeJudgedItem(
   }
 }
 
+/** The policy names a suspected phishing among its reasons, whatever the lane. */
+function readAsPhishing({ v3 }: V3Write): boolean {
+  return v3?.v3Decision.reasons.some(({ params }) => params.risk === "phishing_suspect") ?? false;
+}
+
 /**
  * Ring for a judged email. v2 (plan null): PUSH and MEETING through the usual
  * gates. v3: the plan already ran the gates and claimed any budget slot for a
- * PUSH, so only delivery is left; MEETING takes the usual unbudgeted path.
+ * PUSH, so only delivery is left; MEETING takes the usual unbudgeted path. A
+ * mail read as phishing never rings for the "code" in it.
  */
 async function ringForFirewallEmail(
   userId: string,
   email: JudgeableEmailRow,
   tier: PocTier,
-  push: V3PushPlan | null,
+  v3: V3Write | null,
 ): Promise<void> {
   try {
-    if (push === null) {
+    if (v3 === null) {
       if (tier === "PUSH" || tier === "MEETING") await pushForFirewallEmail(userId, email, false);
-      else await pushForCodeEmail(userId, email, tier, false);
+      else await pushForCodeEmail(userId, email, tier, { policyUser: false, factsRead: false });
       return;
     }
+    const { push } = v3;
     if (push.kind === "deliver") await deliverFirewallPush(userId, email, push.notification);
     else if (push.kind === "meeting") await pushForFirewallEmail(userId, email, true);
-    else await pushForCodeEmail(userId, email, tier, true);
+    else if (!readAsPhishing(v3)) {
+      const factsRead = v3.v3?.v3Decision.basis === "llm";
+      await pushForCodeEmail(userId, email, tier, { policyUser: true, factsRead });
+    }
   } catch (err) {
     captureDbFailure("[FIREWALL] push failed", err, {
       tags: { scope: "firewall-push" },

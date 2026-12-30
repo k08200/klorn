@@ -16,6 +16,7 @@ import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { findReingestedHistory } from "../mail/imap-history.js";
 import { isImapMessageId } from "../mail/imap-message-id.js";
+import { mailCautionFor } from "../mail/mail-caution.js";
 import { isVerificationSubject, verificationCodeExpiry } from "../mail/verification-code.js";
 import { mailOpenPath } from "../notify/mail-path.js";
 import {
@@ -375,14 +376,35 @@ export async function pushForFirewallEmail(
  * urgent: the user is waiting for it, and a push is where it can be copied. Only
  * while CODE_MAIL_RING_ENABLED is open to the user, never for a mail the judge
  * silenced (a blocked sender), through the same gates as any firewall push.
+ * The caller leaves out a mail read as phishing; codeSenderHolds refuses the rest.
  */
 export async function pushForCodeEmail(
   userId: string,
   email: JudgeableEmailRow,
   tier: PocTier,
-  policyUser: boolean,
+  judged: { policyUser: boolean; factsRead: boolean },
 ): Promise<"sent" | "skipped"> {
   if (tier === "SILENT" || !codeMailRingOpenTo(userId)) return "skipped";
   if (email.labels.includes("SPAM") || !verificationCodeExpiry(email, new Date())) return "skipped";
-  return pushForFirewallEmail(userId, email, policyUser);
+  if (!(await codeSenderHolds(userId, email.id, judged.factsRead))) return "skipped";
+  return pushForFirewallEmail(userId, email, judged.policyUser);
+}
+
+/**
+ * A false "your code is" mail must not ring. Never with a failed DMARC check or
+ * a caution on the mail; and when no model read it (`factsRead` false: nothing
+ * could have called it phishing), only with a passed one.
+ */
+async function codeSenderHolds(
+  userId: string,
+  emailId: string,
+  factsRead: boolean,
+): Promise<boolean> {
+  const mail = await prisma.emailMessage.findFirst({
+    where: { id: emailId, userId },
+    select: { id: true, from: true, subject: true, body: true, receivedAt: true, dmarcPass: true },
+  });
+  if (!mail || mail.dmarcPass === false) return false;
+  if (!factsRead && mail.dmarcPass !== true) return false;
+  return (await mailCautionFor(userId, mail)) === null;
 }
