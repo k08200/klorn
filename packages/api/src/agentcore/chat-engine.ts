@@ -76,6 +76,7 @@ import {
   chatMailTools,
   runChatMailTool,
 } from "./chat-mail-tools.js";
+import type { ChatSendContext } from "./chat-send-account.js";
 import { CHAT_SOURCES_PROMPT, ChatSourceCollector } from "./chat-sources.js";
 import { finishedStep, type StepStart, stepCount, stepFor } from "./chat-turn-events.js";
 import { ALL_TOOLS, executeToolCall } from "./tool-executor.js";
@@ -879,6 +880,8 @@ export async function runChatTurn(opts: {
    * Telegram), and it still needs CHAT_MAIL_SEND_ENABLED for this user.
    */
   mailSend?: boolean;
+  /** The accounts of the mail the question is about, found by the route (never by the model). */
+  sendContext?: ChatSendContext;
   /**
    * Record each tool step (`result.steps`, step.start / step.end events). The
    * web route passes it while CHAT_STEPS_ENABLED is open to the user.
@@ -1039,7 +1042,7 @@ export async function runChatTurn(opts: {
         error: `At most ${MAX_SEND_PROPOSALS_PER_TURN} sends can be prepared per message.`,
       });
     }
-    const validation = await validateSendProposal(userId, args);
+    const validation = await validateSendProposal(userId, args, opts.sendContext);
     if (!validation.ok) return JSON.stringify({ error: validation.error });
     const { proposal } = validation;
     const key = JSON.stringify(proposal.toolArgs);

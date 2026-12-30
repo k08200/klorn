@@ -21,9 +21,11 @@ import {
   draftVersion,
   EDITED_SENT_RESULT,
   replyTargetOf,
+  sendInboxOf,
 } from "../agentcore/approval-outcome.js";
 import { chatDraftEditOpenTo } from "../agentcore/chat-flags.js";
 import { validateSendProposal } from "../agentcore/chat-mail-send.js";
+import type { ChatSendContext } from "../agentcore/chat-send-account.js";
 import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js";
 import { isUndoProposal } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
@@ -176,13 +178,21 @@ async function clientFields(userId: string, actions: readonly ListedAction[]) {
   return (action: ListedAction): ApprovalClientFields => {
     const sends = action.toolName === "send_email";
     const target = sends ? replyTargetOf(action.toolArgs) : null;
+    const chosen = sends ? sendInboxOf(action.toolArgs) : null;
+    // An answered mail that is gone leaves the account unknown, as it does for the executor.
+    const inbox = target ? (inboxOf.get(target) ?? chosen) : (chosen ?? "primary");
     return {
       outcome: approvalOutcome(action),
       draftVersion: draftVersion(action.toolName, action.toolArgs),
-      fromInbox:
-        !sends || (target && !answered) ? null : ((target && inboxOf.get(target)) ?? "primary"),
+      fromInbox: !sends || (target && !answered) ? null : inbox,
     };
   };
+}
+
+/** An edit changes the text, never the account the server chose for the draft. */
+function keptAccount(toolArgs: unknown): ChatSendContext | undefined {
+  const inbox = sendInboxOf(toolArgs);
+  return inbox ? { inboxes: [inbox] } : undefined;
 }
 
 /** A short digest of a draft's content for the audit trail — never the content itself. */
@@ -608,12 +618,16 @@ export async function chatRoutes(app: FastifyInstance) {
       };
       // Same rules as the model's proposal: bare addresses, one-line subject,
       // a body, and an in-reply-to that is still the user's own mail.
-      const validation = await validateSendProposal(userId, {
-        ...current,
-        ...(edit.to !== undefined ? { to: edit.to } : {}),
-        ...(edit.subject !== undefined ? { subject: edit.subject } : {}),
-        ...(edit.body !== undefined ? { body: edit.body } : {}),
-      });
+      const validation = await validateSendProposal(
+        userId,
+        {
+          ...current,
+          ...(edit.to !== undefined ? { to: edit.to } : {}),
+          ...(edit.subject !== undefined ? { subject: edit.subject } : {}),
+          ...(edit.body !== undefined ? { body: edit.body } : {}),
+        },
+        keptAccount(current),
+      );
       if (!validation.ok) return reply.code(400).send({ error: validation.error });
       const { toolArgs, description } = validation.proposal;
       const changed = (["to", "subject", "body"] as const).filter(
