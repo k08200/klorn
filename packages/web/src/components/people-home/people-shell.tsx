@@ -23,6 +23,7 @@ import { NeedsYouBadge } from "../shell-v3/needs-you-badge";
 import { RightPanelProvider, RightPanelSlot } from "../shell-v3/right-panel";
 import { useTitleBadge } from "../shell-v3/use-title-badge";
 import { Kbd } from "../ui/kbd";
+import WindowsUpdateLine from "../windows-update-line";
 import { AccountMenu } from "./account-menu";
 import { FrameLight } from "./frame-light";
 import { PeopleProvider, usePeopleHome } from "./people-context";
@@ -148,23 +149,26 @@ function Frame({
       <div className="ph-sheet">
         <span aria-hidden="true" className="ph-pointer" />
         <div className="ph-sheet-in">
-          <RightPanelSlot>
-            <main
-              id="main"
-              tabIndex={-1}
-              className={`scroll-stable relative h-full min-w-0 flex-1 overflow-y-auto focus:outline-none ${
-                phoneReader ? READER_CLEARANCE : MAIN_CLEARANCE
-              }`}
-            >
-              {user && (pathname === homePath(user) || pathname.startsWith("/settings")) && (
-                <>
-                  <IosInstallHint />
-                  <PushOnboardingBanner inline />
-                </>
-              )}
-              {children}
-            </main>
-          </RightPanelSlot>
+          <WindowsUpdateLine />
+          <div className="flex min-h-0 flex-1">
+            <RightPanelSlot>
+              <main
+                id="main"
+                tabIndex={-1}
+                className={`scroll-stable relative h-full min-w-0 flex-1 overflow-y-auto focus:outline-none ${
+                  phoneReader ? READER_CLEARANCE : MAIN_CLEARANCE
+                }`}
+              >
+                {user && (pathname === homePath(user) || pathname.startsWith("/settings")) && (
+                  <>
+                    <IosInstallHint />
+                    <PushOnboardingBanner inline />
+                  </>
+                )}
+                {children}
+              </main>
+            </RightPanelSlot>
+          </div>
         </div>
       </div>
       <BottomTabsV3 needsYouCount={count} />

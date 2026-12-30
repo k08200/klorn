@@ -616,10 +616,17 @@
     position: relative;
     display: flex;
     flex: 1 1 0%;
+    flex-direction: column;
     min-width: 0;
     overflow: hidden;
     border-radius: inherit;
     background: var(--ph-paper);
+  }
+  /* The Windows update line starts where the pages under it do. */
+  @media (width >= 37.5rem) {
+    .ph-sheet-in > section {
+      padding-inline: 40px !important;
+    }
   }
   .ph-pointer {
     position: absolute;
