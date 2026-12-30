@@ -670,9 +670,9 @@ test("no reminder on a sent mail when the server does not offer it", async ({ pa
   await page.getByTestId("people-face").filter({ hasText: "김도윤" }).click();
   await box(page).fill("답이 왔어?");
   await box(page).press("Enter");
-  // The answer is there and nothing is on its way: the button would stand by now.
   await expect(talk(page)).toContainText("아직 안 왔어요");
-  await expect(talk(page).getByRole("status")).toHaveCount(0);
+  // Said once the answer is there: the button would stand by now.
+  await expect(page.getByRole("status").filter({ hasText: "답변 완료" })).toHaveCount(1);
   await expect(page.getByRole("button", { name: /다시 알려줘/ })).toHaveCount(0);
 });
 

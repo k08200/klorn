@@ -127,6 +127,7 @@ const handler: Handler = (call) => {
       ],
     },
     "/api/email/waiting-on": { minDays: 2, items: [] },
+    "/api/email/accounts/health": { accounts: [] },
     "/api/notifications": { notifications: [], unread: 0 },
   };
   if (call.method === "GET" && call.path in fixed) return { body: fixed[call.path] };
@@ -329,7 +330,8 @@ for (const path of ["/calendar", "/settings"]) {
       const bar = [...document.querySelectorAll("nav")].filter(
         (n) => n.textContent?.includes("어시스턴트") && n.getBoundingClientRect().height > 0,
       );
-      const top = Math.min(...bar.map((n) => n.getBoundingClientRect().top));
+      // The settings' own list of sections has that word too; the bar is the lowest.
+      const top = Math.max(...bar.map((n) => n.getBoundingClientRect().top));
       const ends = [...document.querySelectorAll("#main a, #main button, #main input")]
         .filter((e) => !bar.some((n) => n.contains(e)))
         .map((e) => e.getBoundingClientRect())
