@@ -18,7 +18,8 @@
  *
  * Answers outlive a restart: one AnalyticsEvent row per mail (as
  * routes/playground-daily-count.ts keeps its counts) with the mail's id, yes or
- * no, and where in the mail the asking sentence stands. No mail text. Rows go
+ * no, and where in the mail the asking sentence stands; for a website form's
+ * mail also that it is one and where the visitor's address stands. No mail text. Rows go
  * with the account's data and after MODEL_READ_KEEP_DAYS
  * (quote-request-read-retention.ts).
  *
@@ -39,10 +40,11 @@ import { type CustomerRequest, classifyCustomerRequest } from "./customer-reply-
 import {
   type Complete,
   cutText,
+  type FormRead,
   MODEL_READ_MAX_CHARS,
   type ModelReadMail,
+  modelReadMail,
   modelReadModel,
-  modelReadQuoteRequest,
   ownWords,
   quoteRequestModelReadOpenTo,
 } from "./quote-request-model-read.js";
@@ -76,8 +78,14 @@ const DAY_MS = 86_400_000;
 export const MODEL_READ_KEEP_DAYS = 100;
 const KEEP_MS = MODEL_READ_KEEP_DAYS * DAY_MS;
 
+/** Of a mail asked about as a possible form's: whether it is one, and where in ownWords the visitor's address stands. */
+interface FormAnswer {
+  form?: boolean;
+  addressAt?: number;
+  addressLength?: number;
+}
 /** No, or yes with the place of the asking sentence in ownWords (-1: not found). */
-type Answer = { request: false } | { request: true; at: number; length: number };
+type Answer = FormAnswer & ({ request: false } | { request: true; at: number; length: number });
 
 interface UserReads {
   answers: Map<string, Answer>;
@@ -114,10 +122,18 @@ function readAnswer(meta: unknown): { emailId: string; answer: Answer } | null {
   if (typeof meta !== "object" || meta === null) return null;
   const { emailId, request, at, length, v } = meta as Record<string, unknown>;
   if (typeof emailId !== "string" || (v !== version() && v !== formVersion())) return null;
-  if (request !== true) return { emailId, answer: { request: false } };
+  const { form, addressAt, addressLength } = meta as Record<string, unknown>;
+  const ofForm: FormAnswer = {
+    ...(typeof form === "boolean" ? { form } : {}),
+    ...(typeof addressAt === "number" && typeof addressLength === "number"
+      ? { addressAt, addressLength }
+      : {}),
+  };
+  if (request !== true) return { emailId, answer: { ...ofForm, request: false } };
   return {
     emailId,
     answer: {
+      ...ofForm,
       request: true,
       at: typeof at === "number" ? at : -1,
       length: typeof length === "number" ? length : 0,
@@ -246,6 +262,31 @@ export function readCustomerRequestFor(
   return modelReadRequest(row, userId);
 }
 
+function formAnswer(mail: ModelReadMail, read: FormRead | undefined): FormAnswer {
+  if (!read) return {};
+  const addressAt = read.address
+    ? ownWords(mail).toLowerCase().indexOf(read.address.toLowerCase())
+    : -1;
+  if (!read.address || addressAt < 0) return { form: read.form };
+  return { form: read.form, addressAt, addressLength: read.address.length };
+}
+
+/**
+ * What the model said of a mail as a website form's: whether it is one, and the
+ * place in ownWords of the address the visitor left. Undefined when it was not
+ * asked, or not as a possible form's.
+ */
+export function modelReadForm(
+  userId: string,
+  emailId: string,
+): { form: boolean; at?: number; length?: number } | undefined {
+  const answer = quoteRequestModelReadOpenTo(userId)
+    ? ready.get(userId)?.answers.get(emailId)
+    : undefined;
+  if (answer?.form === undefined) return undefined;
+  return { form: answer.form, at: answer.addressAt, length: answer.addressLength };
+}
+
 /** The model's remembered answer alone, for a mail whose words prove nothing (an automated sender's). */
 export function modelReadRequest(
   row: ModelReadMail,
@@ -323,11 +364,12 @@ export function queueModelReads(userId: string, mails: readonly ModelReadMail[])
   const mine = quoteRequestModelReadOpenTo(userId) ? ready.get(userId) : undefined;
   if (!mine) return;
   const since = workStartedAt();
-  for (const { id, from, subject, body, snippet, form } of mails) {
+  for (const { id, from, subject, body, snippet, form, formOnly } of mails) {
     if (mine.waiting.size >= MAX_READS_PER_DAY) break;
     if (mine.answers.has(id)) continue;
     const text = body === null ? null : cutText(body, MODEL_READ_MAX_CHARS);
-    const mail = { id, from, subject, body: text, snippet, ...(form ? { form } : {}) };
+    const asForm = { ...(form ? { form } : {}), ...(formOnly ? { formOnly } : {}) };
+    const mail = { id, from, subject, body: text, snippet, ...asForm };
     mine.waiting.set(id, { mail, since });
   }
   startNext();
@@ -383,6 +425,7 @@ async function read(
   { mail, since }: { mail: ModelReadMail; since: Date },
 ): Promise<void> {
   let sentence: string | null | undefined;
+  let ofForm: FormAnswer = {};
   let called = false;
   try {
     if (!(await accountAllowsWork(userId, since))) {
@@ -402,7 +445,7 @@ async function read(
     if (!paidFor) return rest(mine);
     mine.startedToday += 1;
     called = true;
-    sentence = await modelReadQuoteRequest(mail, {
+    const answered = await modelReadMail(mail, {
       userId,
       credentials,
       // Take a free pacer slot now or not at all: never in line with sorting.
@@ -411,6 +454,8 @@ async function read(
       ownDailyLimit: true,
       ...(completeForTests ? { complete: completeForTests } : {}),
     });
+    sentence = answered.sentence;
+    ofForm = formAnswer(mail, answered.form);
   } catch (err) {
     if (err instanceof Error && err.name === "PacerBusyError") {
       // Nothing was sent. The mail keeps its place.
@@ -439,11 +484,12 @@ async function read(
   const answer: Answer =
     typeof sentence === "string"
       ? {
+          ...ofForm,
           request: true,
           at: sentence ? ownWords(mail).indexOf(sentence) : -1,
           length: sentence.length,
         }
-      : { request: false };
+      : { ...ofForm, request: false };
   mine.waiting.delete(mail.id);
   mine.answers.set(mail.id, answer);
   if (mine.answers.size > MAX_ANSWERS_PER_USER) {

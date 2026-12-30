@@ -175,6 +175,26 @@ export function readWebsiteForm(
   return filledIn || isAutomatedSender(mail.from) ? { own, typed } : null;
 }
 
+/**
+ * Whether the model is to be asked about the mail as a possible form's: from an
+ * automated sender or the user's own address, or laid out in lines with labels.
+ */
+export function mayBeForm(mail: FormMail, mine: ReadonlySet<string>): boolean {
+  const own = mine.has(extractEmailAddress(boundedFromValue(mail.from)));
+  return own || isAutomatedSender(mail.from) || formFields(mail).labels >= 2;
+}
+
+/**
+ * The address the model named for the visitor, if a reply may go there: standing
+ * whole in the text, and none of the business, the form tool or a no-reply one.
+ */
+export function namedAddress(mail: FormMail, named: string, own: ReadonlySet<string>) {
+  const address = named.toLowerCase();
+  const notTheVisitor = new Set([...own, extractEmailAddress(boundedFromValue(mail.from))]);
+  const whole = addressesIn(mail.body ?? "").includes(address);
+  return whole && !GLUED_LABEL.test(address) && usable(address, notTheVisitor) ? address : null;
+}
+
 /** Worth reading the text of, by its sender alone. */
 export function maybeFormSender(from: string, mine: ReadonlySet<string>): boolean {
   return (

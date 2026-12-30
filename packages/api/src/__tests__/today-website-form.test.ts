@@ -105,10 +105,18 @@ const row = (id: string, body = FORM_TEXT, over: object = {}) => ({
   repliedAt: null,
   ...over,
 });
-/** A model that says yes to every mail asking about a gate. */
+/** What the model names as the visitor's address. */
+const named = { address: "" };
+/** A model that says yes to every mail asking about a gate, and "form" to one with a name in it. */
 const gates = vi.fn(async (params: { messages: Array<{ content: string }> }) => {
-  const asks = params.messages[1]?.content.includes("gate");
-  const answer = { sender: "customer", request: asks, sentence: "What would a new gate be?" };
+  const text = params.messages[1]?.content ?? "";
+  const answer = {
+    form: /^(?:.*untrusted.*>)?(?:Name|Who)\b/m.test(text),
+    sender: "customer",
+    request: text.includes("gate"),
+    sentence: "What would a new gate be?",
+    address: named.address,
+  };
   return { choices: [{ message: { content: JSON.stringify(answer) } }] };
 });
 const settle = async () => {
@@ -131,6 +139,7 @@ beforeEach(() => {
   resetQuoteRequestModelReads(gates as never);
   gates.mockClear();
   mocks.rows = [row("a")];
+  named.address = "";
   mocks.queries = [];
   mocks.replyTo = null;
   mocks.sent = [];
@@ -204,6 +213,30 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
     );
   });
 
+  it("goes to the address the model finds where no rule reads the layout", async () => {
+    mocks.rows = [row("a", "Who sent this: Jo, on jo@example.com. What would a new gate be?")];
+    named.address = "Jo@Example.com";
+    const { second } = await afterReading();
+    expect(second.undatedQuotes?.[0]?.websiteForm?.replyTo).toBe("jo@example.com");
+  });
+
+  it.each([
+    ["not in the mail", "eve@example.net"],
+    ["the shop's own", "me@shop.example.com"],
+    ["the form tool's", "help@forms.example.com"],
+    ["a no-reply one", "no-reply@example.net"],
+    ["part of a longer one", "o@example.com"],
+    ["more than one", "jo@example.com, ann@example.com"],
+  ])("never goes to an address the model names that is %s", async (_, address) => {
+    const text =
+      "Who: Jo\nWhat would a new gate be?\nWe mailed me@shop.example.com, help@forms.example.com, " +
+      "no-reply@example.net, jo@example.com, ann@example.com";
+    mocks.rows = [row("a", text)];
+    named.address = address;
+    const { second } = await afterReading();
+    expect(second.undatedQuotes?.[0]?.websiteForm?.replyTo).toBeNull();
+  });
+
   it("is listed without an address to reply to when it names none", async () => {
     mocks.rows = [row("a", "Name: Jo\nPhone: 555-0100\nMessage: What would a new gate be?")];
     const { second } = await afterReading();
@@ -241,8 +274,8 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
     ];
     const { second } = await afterReading();
     expect(second.undatedQuotes).toBeUndefined();
-    // Only the two that are a visitor's form were put to the model.
-    expect(gates).toHaveBeenCalledTimes(2);
+    // Its yes to the notice counts for nothing: it is no form's mail.
+    expect(gates).toHaveBeenCalledTimes(4);
   });
 
   it("is closed by a quote sent to the visitor, not by one sent to the form's address", async () => {

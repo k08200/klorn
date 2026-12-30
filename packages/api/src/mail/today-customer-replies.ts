@@ -16,6 +16,7 @@ import {
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
+import { loadOwnAddresses } from "../pim/coattendance/coattendance-store.js";
 import { duePartsOf } from "../pim/commitment-due.js";
 import { Semaphore } from "../semaphore.js";
 import { localDateKey, localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
@@ -42,6 +43,7 @@ import {
 import { onPageShortlist, personalMailIds } from "./quote-request-unread.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
+import { mayBeForm } from "./website-form.js";
 import { type WebsiteForms, websiteFormSource, websiteForms } from "./website-form-reply.js";
 
 interface CandidateDue {
@@ -364,7 +366,8 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
   const formsOpen = quoteRequestFormsOpenTo(userId);
   let left = (await personalMailIds(userId, open)).filter((id) => !modelReadSettled(userId, id));
   const orderBy = [{ receivedAt: "desc" as const }, { id: "desc" as const }];
-  const toAsk: Array<CandidateRow & { form?: true }> = [];
+  const toAsk: Array<CandidateRow & { form?: true; formOnly?: true }> = [];
+  const mine = formsOpen ? await loadOwnAddresses(userId) : new Set<string>();
   for (let page = 0; page < MAX_SEARCH_PAGES && left.length && toAsk.length < wanted; page++) {
     const ids = left.slice(0, SEARCH_PAGE);
     const senders = await prisma.emailMessage.findMany({
@@ -375,7 +378,7 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
     const askable = senders.filter(
       (row) =>
         !row.labels.includes("CATEGORY_PROMOTIONS") &&
-        // An automated sender is among these ids only for a form's mail.
+        // An automated sender is among these ids only where forms are read.
         requestSender({ ...row, body: null, snippet: null }, byLabel, formsOpen),
     );
     const batch = new Set(askable.slice(0, wanted - toAsk.length).map(({ id }) => id));
@@ -386,16 +389,28 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
           select: candidateSelect,
         })
       : [];
-    const forms = await websiteForms(userId, rows);
+    // What may be a form's is asked about as one, also where Today lists it by
+    // its words: only the model tells whom a reply is for.
+    const maybe = new Set(
+      rows.filter((row) => formsOpen && mayBeForm(row, mine)).map(({ id }) => id),
+    );
     const asked = rows.filter((row) => {
-      if (!requestSender(row, byLabel, forms.has(row.id))) return false;
-      if (!readRequest(row, byLabel, timeZone, undefined, forms)) return true;
+      if (maybe.has(row.id)) return requestSender(row, byLabel, true) !== null;
+      if (!requestSender(row, byLabel)) return false;
+      if (!readRequest(row, byLabel, timeZone)) return true;
       // classifyCustomerRequest reads it, but the page query does not name it: no
       // model needed, only remembering that it is one.
       if (!onPageShortlist(row)) rememberRequest(userId, row.id);
       return false;
     });
-    toAsk.push(...asked.map((row) => (forms.has(row.id) ? { ...row, form: true as const } : row)));
+    for (const row of asked) {
+      const formOnly = isAutomatedSender(row.from) || mine.has(address(row.from));
+      toAsk.push({
+        ...row,
+        ...(maybe.has(row.id) ? { form: true as const } : {}),
+        ...(formOnly ? { formOnly: true as const } : {}),
+      });
+    }
     // Settled: all but the mails now asked about and the senders past this
     // batch. An id the query left out is settled too: answered, moved or gone.
     const kept = new Set(asked.map(({ id }) => id));

@@ -2,8 +2,8 @@
  * Measures requests from a website's contact form (QUOTE_REQUEST_FORMS_ENABLED)
  * on made-up mail: how many are found, how many other mails are listed, and
  * whether the reply would go to the visitor. The path is the product's own
- * (fixtures/quote-request/forms.ts): form rule, main's rule, then the model
- * with the module's prompt and parser.
+ * (fixtures/quote-request/forms.ts): main's rule, then the model with the
+ * module's prompt and parser, then the check of the address it names.
  *
  *   pnpm --filter @klorn/api bench:quote-request:forms --dry-run   # no model, no key
  *   ANTHROPIC_API_KEY=... pnpm --filter @klorn/api bench:quote-request:forms
@@ -19,12 +19,17 @@
 
 import {
   addressResult,
+  askOf,
   type FormCase,
   loadFormCases,
-  readFormCase,
+  readForm,
 } from "../src/__tests__/fixtures/quote-request/forms.js";
 import { snippetOf } from "../src/__tests__/fixtures/quote-request/harness.js";
-import { modelReadModel, modelReadQuoteRequest } from "../src/mail/quote-request-model-read.js";
+import {
+  type FormRead,
+  modelReadMail,
+  modelReadModel,
+} from "../src/mail/quote-request-model-read.js";
 
 const text = (name: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -40,32 +45,24 @@ const IDS = process.argv.includes("--ids");
 const WHY = process.argv.includes("--why");
 const DRY = process.argv.includes("--dry-run");
 
-const items = loadFormCases(text("set")).map((mail) => ({ mail, reading: readFormCase(mail) }));
+const items = loadFormCases(text("set")).map((mail) => ({ mail, ask: askOf(mail) }));
 type Item = (typeof items)[number];
 const LANGS = ["en", "ko"] as const;
 const share = (a: number, b: number) => (b ? `${a}/${b} (${((100 * a) / b).toFixed(1)}%)` : "n/a");
 const of = (lang: string, request?: boolean) =>
   items.filter(({ mail }) => mail.lang === lang && (request ?? mail.request) === mail.request);
-const results = (list: Item[], result: string) =>
-  list.filter(({ mail, reading }) => addressResult(mail, reading) === result);
 
 console.log(`${items.length} mails; before the model:\n`);
 console.log(
-  "| language | requests taken for a form | requests that reach a reader | others that reach the model | address right | none, rightly | missed | WRONG |\n| --- | --- | --- | --- | --- | --- | --- | --- |",
+  "| language | requests that reach a reader | others that reach the model |\n| --- | --- | --- |",
 );
 for (const lang of LANGS) {
   const requests = of(lang, true);
   const others = of(lang, false);
-  const reach = requests.filter(({ reading }) => reading.asked || reading.mainReads);
+  const reach = requests.filter(({ ask }) => ask.asked || ask.mainReads);
   console.log(
-    `| ${lang} | ${share(requests.filter(({ reading }) => reading.form).length, requests.length)} | ${share(reach.length, requests.length)} | ${share(others.filter(({ reading }) => reading.asked).length, others.length)} | ${["right", "none, rightly", "missed", "WRONG"].map((r) => results(requests, r).length).join(" | ")} |`,
+    `| ${lang} | ${share(reach.length, requests.length)} | ${share(others.filter(({ ask }) => ask.asked).length, others.length)} |`,
   );
-  if (IDS) {
-    for (const r of ["missed", "WRONG"]) {
-      const ids = results(requests, r).map(({ mail }) => mail.id);
-      if (ids.length) console.log(`  ${r}: ${ids.join(" ")}`);
-    }
-  }
 }
 if (DRY) process.exit(0);
 
@@ -93,9 +90,16 @@ const complete = async (params: object) => {
   return response;
 };
 
-async function run(): Promise<Set<FormCase>> {
-  const listed = new Set(items.filter((i) => i.reading.mainReads).map(({ mail }) => mail));
-  const toRead = items.filter(({ reading }) => reading.asked);
+interface Run {
+  listed: Set<FormCase>;
+  /** What the model said of each mail as a form's. */
+  forms: Map<FormCase, FormRead>;
+}
+
+async function run(): Promise<Run> {
+  const listed = new Set(items.filter(({ ask }) => ask.mainReads).map(({ mail }) => mail));
+  const forms = new Map<FormCase, FormRead>();
+  const toRead = items.filter(({ ask }) => ask.asked);
   let next = 0;
   const worker = async () => {
     while (next < toRead.length) {
@@ -103,16 +107,17 @@ async function run(): Promise<Set<FormCase>> {
         capHit = true;
         return;
       }
-      const { mail, reading } = toRead[next++] as Item;
+      const { mail, ask } = toRead[next++] as Item;
       const { from, subject, body } = mail;
       try {
-        const answer = await modelReadQuoteRequest(
+        const { sentence, form } = await modelReadMail(
           {
             from,
             subject,
             body,
             snippet: snippetOf(body),
-            ...(reading.form ? { form: true } : {}),
+            ...(ask.form ? { form: true } : {}),
+            ...(ask.formOnly ? { formOnly: true } : {}),
           },
           {
             complete: (async (params: object) => {
@@ -122,7 +127,8 @@ async function run(): Promise<Set<FormCase>> {
             }) as never,
           },
         );
-        if (typeof answer === "string") listed.add(mail);
+        if (form) forms.set(mail, form);
+        if (typeof sentence === "string") listed.add(mail);
       } catch (err) {
         failed += 1;
         console.error(`  call failed (${err instanceof Error ? err.name : "Error"})`);
@@ -130,38 +136,48 @@ async function run(): Promise<Set<FormCase>> {
     }
   };
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
-  return listed;
+  return { listed, forms };
 }
 
-let barMet = LANGS.every((lang) => results(of(lang, true), "WRONG").length === 0);
+let barMet = true;
 const runs: Array<Set<FormCase>> = [];
 console.log(
-  `\nmodel ${model}, ${RUNS} runs, cap $${CAP_USD}\n\n| run | language | requests listed | others listed | bar |\n| --- | --- | --- | --- | --- |`,
+  `\nmodel ${model}, ${RUNS} runs, cap $${CAP_USD}\n\nThe address columns are of the requests listed; "not a form" is listed as an ordinary mail, so a reply would go to its From.\n\n| run | language | requests listed | others listed | address right | none, rightly | missed | WRONG | not a form | bar |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |`,
 );
 for (let n = 1; n <= RUNS && !capHit; n++) {
-  const listed = await run();
+  const { listed, forms } = await run();
   runs.push(listed);
   for (const lang of LANGS) {
     const requests = of(lang, true);
     const others = of(lang, false);
     const found = requests.filter(({ mail }) => listed.has(mail));
     const wrong = others.filter(({ mail }) => listed.has(mail));
-    const met = found.length >= 0.9 * requests.length && wrong.length <= 0.01 * others.length;
+    const results = new Map<string, string[]>();
+    for (const { mail } of found) {
+      const { form, replyTo } = readForm(mail, forms.get(mail));
+      const result = form ? addressResult(mail, replyTo) : "not a form";
+      results.set(result, [...(results.get(result) ?? []), mail.id]);
+    }
+    const count = (result: string) => results.get(result)?.length ?? 0;
+    const met =
+      found.length >= 0.9 * requests.length &&
+      wrong.length <= 0.01 * others.length &&
+      count("WRONG") === 0;
     if (!met) barMet = false;
     console.log(
-      `| ${n} | ${lang} | ${share(found.length, requests.length)} | ${share(wrong.length, others.length)} | ${met ? "met" : "NOT met"} |`,
+      `| ${n} | ${lang} | ${share(found.length, requests.length)} | ${share(wrong.length, others.length)} | ${["right", "none, rightly", "missed", "WRONG", "not a form"].map(count).join(" | ")} | ${met ? "met" : "NOT met"} |`,
     );
-    if (IDS) {
-      const missed = requests.filter(({ mail }) => !listed.has(mail));
-      console.log(`  not listed: ${missed.map(({ mail }) => mail.id).join(" ") || "none"}`);
-      console.log(`  wrongly listed: ${wrong.map(({ mail }) => mail.id).join(" ") || "none"}`);
+    if (IDS || WHY) {
+      for (const result of ["missed", "WRONG", "not a form"]) {
+        for (const id of results.get(result) ?? []) {
+          console.log(`  ${result} ${id}: ${said.get(id)?.replace(/\s+/g, " ") ?? "(not asked)"}`);
+        }
+      }
     }
     if (WHY) {
-      for (const { mail, reading } of of(lang).filter(
-        ({ mail }) => mail.request !== listed.has(mail),
-      )) {
+      for (const { mail } of of(lang).filter(({ mail }) => mail.request !== listed.has(mail))) {
         const answer = said.get(mail.id)?.replace(/\s+/g, " ") ?? "(not asked)";
-        console.log(`  why ${mail.id} (${mail.form}, form ${reading.form}): ${answer}`);
+        console.log(`  why ${mail.id} (${mail.form}): ${answer}`);
       }
     }
   }

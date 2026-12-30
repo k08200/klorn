@@ -14,7 +14,14 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isAutomatedSender } from "../../../judge/keyword-policy.js";
-import { readWebsiteForm, visitorAddress } from "../../../mail/website-form.js";
+import type { FormRead } from "../../../mail/quote-request-model-read.js";
+import {
+  isOwnEnquiry,
+  mayBeForm,
+  namedAddress,
+  readWebsiteForm,
+  visitorAddress,
+} from "../../../mail/website-form.js";
 import type { RequestCase } from "./harness.js";
 import { mainPipeline } from "./pipelines.js";
 
@@ -35,34 +42,42 @@ export function loadFormCases(set = "forms"): FormCase[] {
   return JSON.parse(text) as FormCase[];
 }
 
-export interface FormReading {
-  /** Taken for a website form's mail. */
+export interface FormAsk {
+  /** Asked about as a possible form's mail. */
   form: boolean;
-  /** Put to the model at all: a form's, or not from an automated sender. */
-  asked: boolean;
+  /** A request only when the model says it is a form's. */
+  formOnly: boolean;
   /** Listed whatever the model says: main's own rule, which never reads an automated sender. */
   mainReads: boolean;
-  /** Where a reply would go. */
-  replyTo: string | null;
+  /** Put to the model. */
+  asked: boolean;
 }
 
-export function readFormCase(mail: FormCase): FormReading {
+export function askOf(mail: FormCase): FormAsk {
+  const formOnly = isAutomatedSender(mail.from) || mail.from.includes(mail.to ?? "\n");
+  const form = mayBeForm(mail, new Set(mail.to ? [mail.to] : []));
+  const mainReads = !isAutomatedSender(mail.from) && mainPipeline.read(mail);
+  return { form, formOnly, mainReads, asked: form || (!formOnly && !mainReads) };
+}
+
+/** Whether Today takes the mail for a form's, and where a reply then goes (mail/website-form-reply.ts). */
+export function readForm(
+  mail: FormCase,
+  byModel?: FormRead,
+): { form: boolean; replyTo: string | null } {
   const mine = new Set(mail.to ? [mail.to] : []);
-  const read = readWebsiteForm(mail, { mine, sentTo: mine });
-  const form = read !== null;
-  const automated = isAutomatedSender(mail.from);
-  const mainReads = !automated && mainPipeline.read(mail);
-  return {
-    form,
-    asked: !mainReads && (form || !automated),
-    mainReads,
-    replyTo: read ? visitorAddress(mail, { own: read.own, replyTo: mail.replyTo }) : null,
-  };
+  const byRule = readWebsiteForm(mail, { mine, sentTo: mine });
+  const isForm = byModel ? byModel.form && !isOwnEnquiry(mail, mine) : byRule !== null;
+  if (!isForm) return { form: false, replyTo: null };
+  const named = byModel?.address ? namedAddress(mail, byModel.address, mine) : null;
+  const replyTo =
+    named ?? byRule?.typed ?? visitorAddress(mail, { own: mine, replyTo: mail.replyTo });
+  return { form: true, replyTo };
 }
 
 export type AddressResult = "right" | "none, rightly" | "missed" | "WRONG";
 
-export function addressResult(mail: FormCase, { replyTo }: FormReading): AddressResult {
+export function addressResult(mail: FormCase, replyTo: string | null): AddressResult {
   const real = mail.visitorEmail?.toLowerCase() ?? null;
   if (replyTo === real) return real ? "right" : "none, rightly";
   return replyTo === null ? "missed" : "WRONG";

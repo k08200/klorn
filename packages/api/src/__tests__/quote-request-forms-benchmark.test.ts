@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressResult, loadFormCases, readFormCase } from "./fixtures/quote-request/forms.js";
+import { addressResult, askOf, loadFormCases, readForm } from "./fixtures/quote-request/forms.js";
 
 /**
  * The part of the form benchmark that needs no model: which mails reach one,
@@ -9,7 +9,7 @@ import { addressResult, loadFormCases, readFormCase } from "./fixtures/quote-req
 describe.each([
   ["forms", 320, 130],
   ["forms-second", 160, 70],
-  ["forms-unseen", 160, 70],
+  ["forms-third", 160, 70],
 ])("website form set %s", (set, size, requests) => {
   const cases = loadFormCases(set);
 
@@ -18,14 +18,10 @@ describe.each([
     const asking = mails.filter(({ request }) => request);
     expect(mails).toHaveLength(size);
     expect(asking).toHaveLength(requests);
-    const read = mails.map((mail) => ({ mail, reading: readFormCase(mail) }));
-    const wrong = read.filter(
-      ({ mail, reading }) => mail.request && addressResult(mail, reading) === "WRONG",
-    );
-    expect(wrong.map(({ mail }) => mail.id)).toEqual([]);
-    const reached = read.filter(
-      ({ mail, reading }) => mail.request && (reading.asked || reading.mainReads),
-    );
-    expect(reached.length / requests).toBeGreaterThanOrEqual(0.95);
+    // Before the model has read a mail, the rule alone says where a reply goes.
+    const wrong = asking.filter((mail) => addressResult(mail, readForm(mail).replyTo) === "WRONG");
+    expect(wrong.map(({ id }) => id)).toEqual([]);
+    const unread = asking.filter((mail) => !askOf(mail).asked && !askOf(mail).mainReads);
+    expect(unread.map(({ id }) => id)).toEqual([]);
   });
 });

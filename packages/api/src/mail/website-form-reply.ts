@@ -16,10 +16,14 @@ import { prisma } from "../db.js";
 import { loadOwnAddresses } from "../pim/coattendance/coattendance-store.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
+import { loadModelReads, modelReadForm } from "./quote-request-model-queue.js";
+import { ownWords } from "./quote-request-model-read.js";
 import { reportSentError } from "./sent-errors.js";
 import {
   type FormMail,
+  isOwnEnquiry,
   maybeFormSender,
+  namedAddress,
   readWebsiteForm,
   visitorAddress,
   visitorName,
@@ -39,7 +43,12 @@ export interface WebsiteForm {
 export type WebsiteForms = ReadonlyMap<string, WebsiteForm>;
 const NONE: WebsiteForms = new Map();
 
-/** The forms among these mails by mail id. No query when none comes from a form's kind of sender. */
+/**
+ * The forms among these mails by mail id. Where the model has read a mail, it
+ * says whether it is one and which address the visitor left, and the code only
+ * checks that address; until then, and where it names none, the rule in
+ * website-form.ts does. No query when no mail may be one.
+ */
 export async function websiteForms(
   userId: string,
   mails: ReadonlyArray<{ id: string; from: string }>,
@@ -47,20 +56,45 @@ export async function websiteForms(
 ): Promise<WebsiteForms> {
   if (!quoteRequestFormsOpenTo(userId) || !mails.length) return NONE;
   const mine = ownAddresses ?? (await loadOwnAddresses(userId));
-  const ids = mails.filter(({ from }) => maybeFormSender(from, mine)).map(({ id }) => id);
+  await loadModelReads(userId);
+  const ids = mails
+    .filter(({ id, from }) => {
+      const read = modelReadForm(userId, id);
+      return read?.form ?? maybeFormSender(from, mine);
+    })
+    .map(({ id }) => id);
   const forms = new Map<string, WebsiteForm>();
   for (let at = 0; at < ids.length; at += CHUNK) {
     const rows = await prisma.emailMessage.findMany({
       where: { userId, id: { in: ids.slice(at, at + CHUNK) } },
-      select: { id: true, from: true, to: true, cc: true, body: true, htmlBody: true },
+      select: {
+        id: true,
+        from: true,
+        to: true,
+        cc: true,
+        subject: true,
+        body: true,
+        snippet: true,
+        htmlBody: true,
+      },
     });
-    for (const { id, to, cc, ...mail } of rows) {
-      const sentTo = [...splitAddressList(to), ...splitAddressList(cc ?? "")];
-      const read = readWebsiteForm(mail, {
-        mine,
-        sentTo: new Set(sentTo.map(extractEmailAddress).filter(Boolean)),
-      });
-      if (read) forms.set(id, { mail, ...read });
+    for (const { id, to, cc, subject, snippet, ...mail } of rows) {
+      const lists = [...splitAddressList(to), ...splitAddressList(cc ?? "")];
+      const sentTo = new Set(lists.map(extractEmailAddress).filter(Boolean));
+      const byRule = readWebsiteForm(mail, { mine, sentTo });
+      const byModel = modelReadForm(userId, id);
+      if (!byModel?.form || isOwnEnquiry(mail, mine)) {
+        if (byRule) forms.set(id, { mail, ...byRule });
+        continue;
+      }
+      const own = new Set([...mine, ...sentTo]);
+      const { at, length } = byModel;
+      const named =
+        at === undefined || length === undefined
+          ? null
+          : ownWords({ subject, body: mail.body, snippet }).slice(at, at + length);
+      const typed = named === null ? null : namedAddress(mail, named, own);
+      forms.set(id, { mail, own, typed: typed ?? byRule?.typed ?? null });
     }
   }
   return forms;
@@ -70,7 +104,7 @@ export async function websiteForms(
 export function websiteFormSource(form: WebsiteForm, replyTo: string | null): WebsiteFormSource {
   const name = visitorName(form.mail);
   return {
-    replyTo: visitorAddress(form.mail, { own: form.own, replyTo }),
+    replyTo: form.typed ?? visitorAddress(form.mail, { own: form.own, replyTo }),
     ...(name ? { name } : {}),
   };
 }

@@ -358,7 +358,7 @@ jobs:
           cd packages/api
           case "$SETS" in
             forms) args="--set=forms-unseen --runs=3 --cap-usd=0.40" ;;
-            forms-check) args="--set=forms-second --runs=1 --cap-usd=0.12 --why" ;;
+            forms-check) args="--set=forms-third --runs=1 --cap-usd=0.12 --why" ;;
             *) args="" ;;
           esac
           if [ -n "$args" ]; then
