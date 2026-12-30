@@ -14,6 +14,7 @@
  */
 
 import { prisma } from "../db.js";
+import { track } from "../handover/running-work.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { recordContactEngagement } from "../learning/contact-engagement.js";
@@ -314,14 +315,18 @@ export async function sendReplyToEmail(input: ReplySendInput): Promise<ReplySend
     });
     // A reply that promises something ("I'll send it Thursday") is a new
     // commitment the user owes (DUE_DIGEST; off: no query). Never rejects.
-    void ingestUserReplyPromise(uid, {
-      messageId: result.messageId,
-      threadId: dbEmail.threadId ?? null,
-      inbox: dbEmail.linkedInboxAccountId ?? "primary",
-      sentAt: new Date(),
-      text: body,
-      answeredEmailId: dbEmail.id,
-    });
+    void track(
+      "reply-promise",
+      ingestUserReplyPromise(uid, {
+        messageId: result.messageId,
+        threadId: dbEmail.threadId ?? null,
+        inbox: dbEmail.linkedInboxAccountId ?? "primary",
+        sentAt: new Date(),
+        text: body,
+        answeredEmailId: dbEmail.id,
+      }),
+      "request",
+    );
   }
 
   // threaded=false means no In-Reply-To was emitted: either no RFC

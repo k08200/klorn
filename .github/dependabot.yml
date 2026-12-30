@@ -6,6 +6,7 @@ version: 2
 # One PR a week for everything routine: every npm folder and the workflow
 # actions. A PR for each costs a full round of CI every time. If one update
 # breaks it, take that one out of the PR and add it to an ignore list below.
+# Major versions are left out: they are moved by hand.
 multi-ecosystem-groups:
   weekly:
     schedule:
@@ -16,16 +17,18 @@ multi-ecosystem-groups:
 
 updates:
   - package-ecosystem: "npm"
-    # The workspace, and the phone app, which has its own lock file.
-    directories:
-      - "/"
-      - "/apps/mobile"
+    directory: "/"
     patterns: ["*"]
     multi-ecosystem-group: "weekly"
     # Biome is version-locked to the CI Lint job's setup-biome pin — bumping
     # one without the other splits local vs CI lint judgments (hit twice on
     # 2026-08-13, PR #1081). Bump both together, manually.
     ignore:
+      # A major version is moved by hand. One that does not build stops the
+      # whole weekly PR: the first run failed on several (2026-12-30).
+      # Security updates still come. The entries below say why some wait.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "@biomejs/biome"
       # Prisma 7 needs a planned migration (driver adapter, prisma.config.ts,
       # migrate diff flags, P2010 error shapes, pg pool/TLS defaults), and the
@@ -80,6 +83,31 @@ updates:
       npm-security:
         applies-to: "security-updates"
         patterns: ["*"]
+
+  # The phone app has its own lock file. An entry of its own: in one entry with
+  # "/", Dependabot tried the workspace's packages in this folder and failed.
+  - package-ecosystem: "npm"
+    directory: "/apps/mobile"
+    patterns: ["*"]
+    multi-ecosystem-group: "weekly"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/node"
+        versions: [">=23"]
+    groups:
+      phone-security:
+        applies-to: "security-updates"
+        patterns: ["*"]
+
+  # The pinned base image of Dockerfile.api: without this it gets no fixes.
+  - package-ecosystem: "docker"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "weekly"
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"

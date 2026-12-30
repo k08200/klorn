@@ -242,3 +242,77 @@ describe("extractFactsForDecision: deadline hygiene", () => {
     warn.mockRestore();
   });
 });
+
+describe("extractFactsForDecision: a mail without facts leaves a log line", () => {
+  let warn: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    warn.mockRestore();
+  });
+  const lines = () =>
+    warn.mock.calls
+      .map((c: unknown[]) => c.join(" "))
+      .filter((l: string) => / facts: kind=/.test(l));
+  const throwing = (name: string) =>
+    deps({
+      extract: vi.fn(async () => {
+        throw Object.assign(new Error("echo: secret mail text"), { name });
+      }),
+    });
+  /** A call still open at the 1000 ms deadline, and the ways it can end. */
+  async function pastDeadline() {
+    vi.useFakeTimers();
+    let answer: (value: unknown) => void = () => {};
+    let fail: (err: Error) => void = () => {};
+    const open = new Promise((res, rej) => {
+      answer = res;
+      fail = rej;
+    });
+    const d = deps({ extract: vi.fn(() => open) as never });
+    const pending = extractFactsForDecision("u1", mail, { ...opts, deadlineMs: 1000 }, d);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(await pending).toEqual({ status: "timeout" });
+    expect(lines()).toEqual(["[judge-v3] no facts: kind=timeout ms=1000"]);
+    await vi.advanceTimersByTimeAsync(500);
+    return { answer, fail };
+  }
+
+  it("says nothing when the facts came in time", async () => {
+    await extractFactsForDecision("u1", mail, opts, deps());
+    expect(lines()).toEqual([]);
+  });
+
+  it.each([
+    ["DailyCostCapExceededError", "budget"],
+    ["UserRateLimitedError", "budget"],
+    ["ProviderError", "error"],
+  ])("names a %s as %s, and nothing about the mail", async (name, kind) => {
+    await extractFactsForDecision("u1", mail, opts, throwing(name));
+    expect(lines()).toHaveLength(1);
+    expect(lines()[0]).toMatch(new RegExp(`^\\[judge-v3\\] no facts: kind=${kind} ms=\\d+$`));
+    expect(JSON.stringify(warn.mock.calls)).not.toMatch(/secret mail text|sarah|Contract|e1|u1/);
+  });
+
+  it("names an answer without usable facts", async () => {
+    const none = { source: "none", facts: null, usage: null } as never;
+    await extractFactsForDecision("u1", mail, opts, deps({ extract: vi.fn(async () => none) }));
+    expect(lines()[0]).toMatch(/^\[judge-v3\] no facts: kind=no_answer ms=\d+$/);
+  });
+
+  it("tells a call that finished late from one that failed late", async () => {
+    const slow = await pastDeadline();
+    slow.answer(extraction);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lines()).toHaveLength(2);
+    expect(lines()[1]).toBe("[judge-v3] late facts: kind=stored ms=1500");
+
+    warn.mockClear();
+    const broken = await pastDeadline();
+    broken.fail(Object.assign(new Error("x"), { name: "UserRateLimitedError" }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(lines()).toHaveLength(2);
+    expect(lines()[1]).toBe("[judge-v3] late facts: kind=budget ms=1500");
+  });
+});

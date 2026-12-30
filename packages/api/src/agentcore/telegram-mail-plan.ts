@@ -18,6 +18,7 @@
  * press runs once (dedupe on the callback id).
  */
 
+import { track } from "../handover/running-work.js";
 import { cancelChatPlan, confirmChatPlan } from "../mail/chat-mail-confirm.js";
 import type { MailActionDraft } from "../mail/chat-mail-plan.js";
 import {
@@ -153,7 +154,11 @@ export async function handleMailPlanCallback(press: MailPlanPress): Promise<void
   // Answer now (clears the spinner); the clean-up can take longer than
   // Telegram waits for the webhook, so it runs after and reports in the chat.
   await answerTelegramCallback(press.callbackId);
-  void confirmAndReport(press.userId, press.chatId, planId, language).catch((err) =>
+  void track(
+    "telegram-plan",
+    confirmAndReport(press.userId, press.chatId, planId, language),
+    "request",
+  ).catch((err) =>
     captureDbFailure("[TELEGRAM] mail plan report failed", err, {
       tags: { scope: "telegram.mail-plan" },
     }),

@@ -373,7 +373,7 @@ async function executeToolCallInternal(
         if (!sender.includes("@")) {
           return JSON.stringify({ error: "sender_email must be a bare email address." });
         }
-        const dossier = await getSenderDossier(userId, sender, "en");
+        const dossier = await getSenderDossier(userId, sender, "en", { anyLanguage: true });
         if (!dossier) {
           return JSON.stringify({ error: "No AI provider is configured for this account." });
         }

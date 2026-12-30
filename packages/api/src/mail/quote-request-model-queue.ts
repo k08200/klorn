@@ -31,6 +31,8 @@
 
 import { getUserUsage } from "../billing/quota-limiter.js";
 import { prisma } from "../db.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
+import { track } from "../handover/running-work.js";
 import { backgroundLlmPacer } from "../llm/background-pacer.js";
 import { accountAllowsWork, writeUnlessWiped } from "../privacy/account-write-check.js";
 import { logDbFailure } from "../report-db-failure.js";
@@ -404,6 +406,11 @@ function lookAgainLater(): void {
 
 function startNext(): void {
   if (running || retry) return;
+  if (!mayStartBackgroundWork()) {
+    // Nothing is lost: the next Today load on the live process finds them again.
+    for (const mine of ready.values()) mine.waiting.clear();
+    return;
+  }
   for (const [userId, mine] of ready) {
     if (!mine.waiting.size) continue;
     if (!quoteRequestModelReadOpenTo(userId) || roomToday(mine) === 0) {
@@ -421,7 +428,7 @@ function startNext(): void {
     // To the back of the line: users take turns.
     ready.delete(userId);
     ready.set(userId, mine);
-    void read(userId, mine, next).finally(() => {
+    void track("quote-read", read(userId, mine, next)).finally(() => {
       running = false;
       startNext();
     });

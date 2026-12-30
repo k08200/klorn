@@ -33,6 +33,7 @@ import {
 } from "../agentcore/telegram-mail-plan.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { chatMailActionsOpenTo } from "../config.js";
+import { track } from "../handover/running-work.js";
 import { overrideAttentionTier } from "../judge/attention-override.js";
 import { captureLlmFailure } from "../llm/report-llm-failure.js";
 import {
@@ -145,7 +146,11 @@ async function handleMessage(
   const match = text.match(/^\/start(?:\s+(\S+))?\s*$/);
   if (!match) {
     if (telegramChatEnabled()) {
-      void handleTelegramChatMessage({ chatId, text, updateId }).catch((err) =>
+      void track(
+        "telegram-chat",
+        handleTelegramChatMessage({ chatId, text, updateId }),
+        "request",
+      ).catch((err) =>
         captureLlmFailure("[TELEGRAM] chat dispatch failed", err, {
           tags: { scope: "telegram-chat.dispatch" },
         }),

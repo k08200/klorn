@@ -442,3 +442,45 @@ describe("GET /api/inbox/firewall — hash verify integration", () => {
     });
   });
 });
+
+describe("firewallList — who may start work from a read", () => {
+  beforeEach(async () => {
+    judgeAndMirrorMock.mockClear();
+    attentionRow.inputHash = staleStoredHash;
+    attentionRow.agentTierSetAt = null;
+    attentionRow.isManualOverride = false;
+    const { _resetHashMismatchDedupeForTests } = await import("../routes/firewall.js");
+    _resetHashMismatchDedupeForTests();
+    const { ensureRecentMailSync } = await import("../mail/activity-sync.js");
+    vi.mocked(ensureRecentMailSync).mockClear();
+  });
+
+  it("the speed check before an update builds the same list and starts nothing", async () => {
+    const { firewallList } = await import("../routes/firewall.js");
+    const { ensureRecentMailSync } = await import("../mail/activity-sync.js");
+    const list = await firewallList("user-1", { reasonLanguage: "en", readOnly: true });
+    expect(findItem(list as unknown as FirewallResponseWire, "att-1")?.hashStale).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(ensureRecentMailSync).not.toHaveBeenCalled();
+    expect(judgeAndMirrorMock).not.toHaveBeenCalled();
+  });
+
+  it("a process whose background work has stopped sorts no mail again; the live one does", async () => {
+    const roles = await import("../handover/role.js");
+    const app = await buildApp();
+    try {
+      roles.manageRole("live");
+      roles.setRole("stopped");
+      await app.inject({ method: "GET", url: "/api/inbox/firewall/" });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(judgeAndMirrorMock).not.toHaveBeenCalled();
+      // The way back: the read above has not used up its one try.
+      roles.setRole("live");
+      await app.inject({ method: "GET", url: "/api/inbox/firewall/" });
+      await vi.waitFor(() => expect(judgeAndMirrorMock).toHaveBeenCalledTimes(1));
+    } finally {
+      roles._resetRoleForTests();
+      await app.close();
+    }
+  });
+});

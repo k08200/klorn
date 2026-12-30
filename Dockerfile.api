@@ -1,38 +1,91 @@
-FROM node:22-slim AS base
-RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
-RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+# The production API image, small and in layers that rarely change.
+#
+# The server that runs it is one eighth of a CPU, and it stops the API while it
+# fetches a new image. So the image holds only what the running API needs, and
+# an ordinary commit changes only the last layer: a few megabytes.
+#
+# From the bottom: the base system, the dependencies (change with the lockfile),
+# the Prisma client (changes with the schema), our own code.
+#
+# A layer that did not change must also keep its digest when it is built again
+# with an empty cache. File times would break that, so every layer sets them to
+# a fixed value.
+
+# Pinned: a moving tag would change the lowest layer, and with it all others,
+# on some random day. Dependabot moves it once a week.
+FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS base
+RUN touch /dev/shm/start \
+  && apt-get update && apt-get install -y --no-install-recommends openssl \
+  && rm -rf /var/lib/apt/lists/* /var/log/* /var/cache/ldconfig/aux-cache /var/cache/debconf/*-old \
+  # An unprivileged user with a fixed uid/gid (10001), so a host directory
+  # mounted into the container can be chowned to match. The app tree stays
+  # root-owned and read-only to it. The one path it writes there is the store
+  # for converted files (packages/api/data, EVE_CONVERSION_STORAGE_DIR).
+  # Temporary files go to /tmp, and npx keeps its cache under $HOME.
+  && groupadd --gid 10001 klorn \
+  && useradd --uid 10001 --gid klorn --create-home --home-dir /home/klorn \
+    --shell /usr/sbin/nologin klorn \
+  && mkdir -p /app/packages/api/data \
+  && chown klorn:klorn /app/packages/api/data \
+  && find / -xdev -newer /dev/shm/start -exec touch -h -d @0 {} +
 WORKDIR /app
 
-# Install dependencies
+FROM base AS pnpm
+RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY packages/api/package.json packages/api/
 COPY packages/contract/package.json packages/contract/
-RUN pnpm install --frozen-lockfile --filter @klorn/api...
 
-# Copy source (contract is a type-only workspace dep of api — tsc needs it)
+# What the running API loads, and the Prisma CLI for start.sh's migrations.
+FROM pnpm AS deps
+RUN pnpm install --prod --frozen-lockfile --filter @klorn/api... \
+  && cd node_modules \
+  # pnpm's own records hold times and the whole lockfile.
+  && rm -rf .modules.yaml .pnpm-workspace-state*.json .pnpm/lock.yaml \
+  # Types, sources and source maps: Node never reads them. TypeScript itself
+  # comes along as an optional peer of Prisma.
+  && rm -rf .pnpm/typescript@*/node_modules/typescript/lib \
+  && find .pnpm -type f \
+    \( -name '*.map' -o -name '*.ts' -o -name '*.mts' -o -name '*.cts' -o -name '*.tsx' \) -delete \
+  # Prisma's engines for other databases, and for hosts without a file system.
+  && rm -f .pnpm/@prisma+client@*/node_modules/@prisma/client/runtime/query_*_bg.* \
+    .pnpm/prisma@*/node_modules/prisma/build/query_*_bg.* \
+  # One query engine is enough: the one in @prisma/engines, which the CLI wants.
+  && rm -f .pnpm/prisma@*/node_modules/prisma/libquery_engine-* \
+  && rm -rf .pnpm/@prisma+client@*/node_modules/.prisma \
+  && mkdir -p /out/packages/api \
+  && mv /app/node_modules /out/ \
+  && mv /app/packages/api/node_modules /out/packages/api/ \
+  && find /out -exec touch -h -d @0 {} +
+
+# Contract is a type-only workspace dependency of the API: tsc needs it.
+FROM pnpm AS build
+RUN pnpm install --frozen-lockfile --filter @klorn/api...
+COPY packages/api/prisma/ packages/api/prisma/
+RUN cd packages/api && npx prisma generate \
+  && cd /app && mkdir -p /out/client \
+  && cp -a --parents node_modules/.pnpm/@prisma+client@*/node_modules/.prisma /out/client/ \
+  && find /out/client -name '*.d.ts' -delete \
+  # The client's copy of the query engine becomes a link to that one.
+  && engines="$(basename node_modules/.pnpm/@prisma+engines@*)" \
+  && cd /out/client/node_modules/.pnpm/@prisma+client@*/node_modules/.prisma/client \
+  && for engine in libquery_engine-*; do \
+    ln -sf "../../../../$engines/node_modules/@prisma/engines/$engine" "$engine" && test -e "/app/node_modules/.pnpm/$engines/node_modules/@prisma/engines/$engine" || exit 1; \
+  done \
+  && find /out -exec touch -h -d @0 {} +
 COPY packages/contract/ packages/contract/
 COPY packages/api/ packages/api/
+RUN pnpm --filter @klorn/api build \
+  && mkdir -p /out/app/packages/api/scripts \
+  && cd packages/api \
+  && cp -a dist prisma package.json /out/app/packages/api/ \
+  && cp -a scripts/start.sh /out/app/packages/api/scripts/ \
+  && find /out -exec touch -h -d @0 {} +
 
-# Generate Prisma client + build
-RUN cd packages/api && npx prisma generate
-RUN pnpm --filter @klorn/api build
-
-# Run as an unprivileged user with a fixed uid/gid (10001), so a host
-# directory mounted into the container can be chowned to match. The app tree
-# stays root-owned and read-only to the process; the one path it writes inside
-# it is the file-conversion result store (packages/api/data, overridable with
-# EVE_CONVERSION_STORAGE_DIR). Temporary files go to /tmp, and npx (start.sh
-# runs `npx prisma migrate deploy`) keeps its cache under $HOME.
-RUN groupadd --gid 10001 klorn \
-  && useradd --uid 10001 --gid klorn --create-home --home-dir /home/klorn \
-    --shell /usr/sbin/nologin klorn \
-  && mkdir -p packages/api/data \
-  && chown -R klorn:klorn packages/api/data
-# The pnpm prepared above lives in root's corepack cache. Prepare it again under
-# a shared COREPACK_HOME so operator commands run in the container
-# (`docker compose exec api pnpm ...`) find it without a download.
-ENV COREPACK_HOME=/usr/local/share/corepack
-RUN corepack prepare pnpm@10.28.2 --activate
+FROM base
+COPY --from=deps /out/ ./
+COPY --from=build /out/client/ ./
+COPY --from=build /out/app/ ./
 # Set explicitly: a `user:` override with a uid missing from /etc/passwd would
 # otherwise get HOME=/ and nowhere to write the npx cache.
 ENV HOME=/home/klorn
@@ -41,8 +94,8 @@ USER klorn
 EXPOSE 3001
 # The commit this image was built from, reported by /api/health (routes/core.ts)
 # and compared against main by the prod-lag tripwire. Last on purpose: a new
-# value invalidates only this layer. Empty unless the build passes it
-# (deploy-api-oracle.yml does; publish-image.yml does not).
+# value adds no layer. Empty unless the build passes it (deploy-api-oracle.yml
+# does; publish-image.yml does not).
 ARG GIT_COMMIT_SHA=""
 ENV GIT_COMMIT_SHA=${GIT_COMMIT_SHA}
 # start.sh runs `prisma migrate deploy` (with cold-start retry + baseline

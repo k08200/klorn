@@ -28,6 +28,7 @@
  */
 
 import { prisma } from "../db.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import {
   markSchedulerDisabled,
@@ -359,11 +360,11 @@ export function startHtmlBodyPruneScheduler(): void {
     newWork(() => {
       firstRunTimer = null;
       recordSchedulerTick("html-body-prune");
-      void runHtmlBodyPruneSweep();
+      void track("html-body-prune", runHtmlBodyPruneSweep());
       intervalId = setInterval(
         newWork(() => {
           recordSchedulerTick("html-body-prune");
-          void runHtmlBodyPruneSweep();
+          void track("html-body-prune", runHtmlBodyPruneSweep());
         }),
         SWEEP_INTERVAL_MS,
       );

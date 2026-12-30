@@ -20,6 +20,7 @@ import { SidebarAgenda } from "./sidebar-agenda";
 import { SidebarProfile } from "./sidebar-profile";
 import { SidebarScopeTabs, useStoredScope } from "./sidebar-scope-tabs";
 import { SidebarTeam } from "./sidebar-team";
+import { TitlebarSlot } from "./titlebar-slot";
 import { useOrg } from "./use-org";
 
 /** Opens the command palette through its own hotkey entry (Ctrl/⌘+K). */
@@ -50,6 +51,9 @@ function openPalette() {
  *   ─────────────────────────────────
  *   (KY) Kim Y.  Owner · Acme   (••)  ⌄  ← Settings · Plan & usage · Admin* · Help · Sign out
  *
+ * Under the Windows app's own title bar, which has the name and the search, the
+ * first two rows go and the bell moves up into it (shell-ia.md §2.3).
+ *
  * The header, search, destinations and profile stay put; only the sections
  * scroll. Assistant is a row that toggles the right panel (not a page); no
  * Approvals / Briefing / Activity rows (Today and the bell), no Admin row
@@ -76,22 +80,24 @@ export default function SidebarV3({ needsYouCount }: { needsYouCount: number | n
       className="hidden shell-wide:block w-[calc(220px+env(safe-area-inset-left))] lg:w-[calc(256px+env(safe-area-inset-left))] h-dvh shrink-0 sticky top-0"
     >
       <div className="relative flex h-full flex-col overflow-hidden bg-surface-shell pt-safe pb-safe pl-safe">
-        <div className="flex items-center justify-between gap-1 px-3 py-3">
+        <div className="flex items-center justify-between gap-1 px-3 py-3 win-bar:min-h-3 win-bar:p-0">
           <Link
             href={TODAY_HOME}
             aria-label={t("nav.v2.openToday")}
-            className="focus-ring flex min-w-0 items-center gap-2 rounded-chip px-1 py-1 text-role-label font-semibold text-ink pointer-coarse:min-h-11"
+            className="focus-ring flex min-w-0 items-center gap-2 rounded-chip px-1 py-1 text-role-label font-semibold text-ink pointer-coarse:min-h-11 win-bar:hidden"
           >
             <img src="/brand/mark.svg?v=matte2" alt="" className="h-7 w-7" />
             <span className="text-role-head leading-none tracking-tight">Klorn</span>
           </Link>
           <div className="flex items-center gap-0.5">
-            <SlotBell slot="sidebar" userId={user.id} centerV3 needsYouCount={needsYouCount} />
+            <TitlebarSlot>
+              <SlotBell slot="sidebar" userId={user.id} centerV3 needsYouCount={needsYouCount} />
+            </TitlebarSlot>
           </div>
         </div>
 
         {/* Discoverable palette for pointer users (Linear / Slack pattern). */}
-        <div className="px-2 pb-2">
+        <div className="px-2 pb-2 win-bar:hidden">
           <button
             type="button"
             onClick={openPalette}

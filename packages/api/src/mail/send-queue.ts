@@ -39,6 +39,8 @@ import { Prisma } from "@prisma/client";
 import type { OutboxRow } from "../agentcore/action-outbox.js";
 import { CANCELLED_LAST_ERROR, withdrawApproval } from "../agentcore/withdrawn-approval.js";
 import { db, prisma } from "../db.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
 import { SMALL_MAIL_BYTES, takeAttachmentTurn } from "./attachment-turn.js";
@@ -71,6 +73,7 @@ export const SEND_DELAY_MAX_SECONDS = 30;
 export const SEND_DELAY_DEFAULT_SECONDS = 10;
 /** How often the backstop sweep looks for due rows a timer missed. */
 const SWEEP_INTERVAL_MS = 30_000;
+const ADOPT_BATCH = 500;
 /** A SENDING row older than this was cut off mid-send. */
 const STALE_SENDING_MS = 5 * 60_000;
 const FLUSH_BATCH = 50;
@@ -161,12 +164,15 @@ export interface HeldSendWire {
 const timers = new Map<string, NodeJS.Timeout>();
 
 function scheduleTimer(id: string, sendAt: Date, run: () => Promise<unknown>): void {
+  // Not live (an update is under way): the live process reads the row and sends
+  // it at its time (adoptHeldSends). Two timers would only race for the claim.
+  if (!mayStartBackgroundWork()) return;
   const wait = Math.max(0, sendAt.getTime() - Date.now());
   const existing = timers.get(id);
   if (existing) clearTimeout(existing);
   const timer = setTimeout(() => {
     timers.delete(id);
-    void run().catch((err) => {
+    void track("held-send", run()).catch((err) => {
       logDbFailure("[SEND-QUEUE] held send flush failed", err, { level: "error", ids: { id } });
     });
   }, wait);
@@ -816,27 +822,96 @@ export async function flushHeldOnBoot(now: Date = new Date()): Promise<void> {
   }
 }
 
+/** How far ahead a take-over looks: the longest undo time, and a little more. */
+const ADOPT_AHEAD_MS = (SEND_DELAY_MAX_SECONDS + 5) * 1000;
+/**
+ * The process that was live before may still take sends until the front sends
+ * requests here, so held rows are looked for this often, for this long.
+ */
+const ADOPT_EVERY_MS = 5_000;
+const ADOPT_FOR_MS = 2 * 60_000;
+
+/**
+ * Take over what another process held: each mail leaves at its own time, once
+ * (the claim in flushClaimed), and can be taken back until then. Nothing is
+ * forced out, unlike flushHeldOnBoot.
+ */
+export async function adoptHeldSends(now: Date = new Date()): Promise<void> {
+  const soon = new Date(now.getTime() + ADOPT_AHEAD_MS);
+  const [mails, chatSends] = await Promise.all([
+    prisma.heldSend.findMany({
+      where: { status: "HELD", sendAt: { lte: soon } },
+      select: { id: true, sendAt: true },
+      orderBy: { sendAt: "asc" },
+      take: ADOPT_BATCH,
+    }),
+    db.actionOutbox.findMany({
+      where: { ...heldChatSendWhere(now), nextAttemptAt: { gt: now, lte: soon } },
+      select: { id: true, nextAttemptAt: true },
+      take: ADOPT_BATCH,
+    }) as Promise<{ id: string; nextAttemptAt: Date }[]>,
+  ]);
+  for (const { id, sendAt } of mails) {
+    if (!timers.has(id)) scheduleTimer(id, sendAt, () => flushHeldSend(id));
+  }
+  for (const { id, nextAttemptAt } of chatSends) {
+    if (!timers.has(id)) scheduleHeldChatSend(id, nextAttemptAt);
+  }
+}
+
 let sweep: NodeJS.Timeout | null = null;
+let adopting: NodeJS.Timeout | null = null;
+
+function startAdopting(): void {
+  const until = Date.now() + ADOPT_FOR_MS;
+  const adopt = async () => {
+    if (Date.now() >= until && adopting) {
+      clearInterval(adopting);
+      adopting = null;
+    }
+    try {
+      await adoptHeldSends();
+    } catch (err) {
+      // The sweep still sends each one, at most SWEEP_INTERVAL_MS late.
+      logDbFailure("[SEND-QUEUE] held sends not taken over", err, { level: "error" });
+      captureDbFailure("[SEND-QUEUE] held sends not taken over", err, {
+        tags: { scope: "email.send-queue.adopt" },
+      });
+    }
+  };
+  adopting = setInterval(newWork(adopt), ADOPT_EVERY_MS);
+  adopting.unref?.();
+  void newWork(adopt)();
+}
 
 /**
  * Start the queue once per process (index.ts, at boot). Restart policy: held
  * items are flushed immediately — whatever MAIL_V3 says now, so a send held
  * before the flag was turned off is never stranded. Then a slow sweep backs up
  * the per-send timers. Both are cheap indexed reads when nothing is held.
+ *
+ * `keepUndoTimes` (a hand-over, handover/hand-over.ts): nobody lost their undo
+ * time to a stop, so each held mail keeps it and leaves at its own time.
  */
-export function startSendQueue(): void {
+export function startSendQueue(options: { keepUndoTimes?: boolean } = {}): void {
   if (sweep) return;
-  void flushHeldOnBoot().catch((err) => {
-    captureDbFailure("[SEND-QUEUE] boot flush failed", err, {
-      tags: { scope: "email.send-queue.boot" },
+  if (options.keepUndoTimes) startAdopting();
+  else {
+    void track("held-sends-at-boot", flushHeldOnBoot()).catch((err) => {
+      captureDbFailure("[SEND-QUEUE] boot flush failed", err, {
+        tags: { scope: "email.send-queue.boot" },
+      });
     });
-  });
+  }
   // Each tick is its own unit of work (work-context.ts), so a tick's writes
   // carry its own start for the data-wipe fence, never the process start's.
   sweep = setInterval(
     newWork(() => {
       // Stale rows too: a restart within STALE_SENDING_MS leaves them to the sweep.
-      void Promise.all([settleStaleSending(new Date()), flushDueHeldSends()]).catch((err) => {
+      void track(
+        "held-send-sweep",
+        Promise.all([settleStaleSending(new Date()), flushDueHeldSends()]),
+      ).catch((err) => {
         logDbFailure("[SEND-QUEUE] sweep failed", err, { level: "error" });
       });
     }),
@@ -849,6 +924,8 @@ export function startSendQueue(): void {
 export function stopSendQueue(): void {
   if (sweep) clearInterval(sweep);
   sweep = null;
+  if (adopting) clearInterval(adopting);
+  adopting = null;
   for (const timer of timers.values()) clearTimeout(timer);
   timers.clear();
 }

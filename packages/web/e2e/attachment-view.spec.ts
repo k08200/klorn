@@ -166,7 +166,7 @@ test("says why a picture is not shown, and Download stays", async ({ page, conso
     await expect(dialog.getByRole("alert")).toContainText(line);
     await expect(dialog.getByRole("button", { name: "Try again" })).toHaveCount(again ? 1 : 0);
     await expect(dialog.getByRole("button", { name: "Download" })).toBeVisible();
-    await page.unrouteAll({ behavior: "ignoreErrors" });
+    // The next round's mocks go on top of these; see mail-keys.spec.ts.
   }
 });
 

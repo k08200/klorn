@@ -385,6 +385,31 @@ function getConnectedClients(userId: string): Array<{
   return result;
 }
 
+/** RFC 6455 registry: "Service Restart". Clients reconnect as after any drop. */
+export const WS_CLOSE_SERVICE_RESTART = 1012;
+
+/**
+ * Close every live connection, spread over `spreadMs`, so the apps move to the
+ * process that is live now without all asking it at once. Called after the
+ * front sends new connections there (handover/door.ts).
+ */
+export async function closeAllClients(
+  spreadMs: number,
+  shuffle: () => number = Math.random,
+): Promise<number> {
+  const open = [...clients.values()]
+    .map((client) => ({ client, order: shuffle() }))
+    .sort((a, b) => a.order - b.order);
+  const gap = open.length > 1 ? spreadMs / (open.length - 1) : 0;
+  const startedAt = Date.now();
+  for (const [i, { client }] of open.entries()) {
+    const wait = startedAt + i * gap - Date.now();
+    if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+    client.ws.close(WS_CLOSE_SERVICE_RESTART, "Server update");
+  }
+  return open.length;
+}
+
 /** Get count of connected clients */
 export function getClientCount(userId?: string): number {
   if (!userId) return clients.size;

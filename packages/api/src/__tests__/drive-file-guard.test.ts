@@ -630,10 +630,10 @@ describe("drive text reaches an LLM only wrapped", () => {
   ];
   // The server entry point imports the LLM for its own startup reporting, so its
   // imports say nothing. What it and the two modules it delegates to do with
-  // drive code is pinned instead: index.ts starts the drive jobs,
+  // drive code is pinned instead: handover/schedulers.ts starts the drive jobs,
   // register-api-routes.ts registers the routes, and routes/core.ts returns the
   // export's result to its owner.
-  const ENTRY_POINTS = ["index.ts", "routes/core.ts"];
+  const ENTRY_POINTS = ["handover/schedulers.ts", "routes/core.ts"];
 
   /** Every static or dynamic import specifier that reaches the LLM client or its helpers. */
   function llmSpecifiers(text: string): string[] {
@@ -724,9 +724,11 @@ describe("drive text reaches an LLM only wrapped", () => {
     const count = (path: string, pattern: RegExp) =>
       (fileAt(path)?.text ?? "").match(pattern)?.length ?? 0;
 
-    // index.ts: only the drive quota warning at startup (plus the jobs' dynamic imports).
+    // index.ts: only the drive quota warning at startup.
     expect(staticDriveImports("index.ts")).toEqual(["./routes/klorn-drive.js"]);
     expect(count("index.ts", /\bexportDriveFiles\(|\bdriveFiles\b|\bdriveRoutes\(/g)).toBe(0);
+    // handover/schedulers.ts: only the jobs' dynamic imports.
+    expect(staticDriveImports("handover/schedulers.ts")).toEqual([]);
 
     // register-api-routes.ts: registers the three drive route plugins, once each.
     expect(staticDriveImports("register-api-routes.ts")).toEqual([
