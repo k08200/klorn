@@ -18,22 +18,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
-      - name: The artifact of Mobile Try Build, not a new build
+      - name: The file of Mobile Try Build as GitHub hands it out
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          mkdir -p /tmp/apk && gh api repos/$GITHUB_REPOSITORY/actions/artifacts/17868233569/zip > /tmp/apk/a.zip
-          sha256sum /tmp/apk/a.zip; cd /tmp/apk && unzip -o a.zip && ls -l && sha256sum app-debug.apk
-      - run: cp /tmp/apk/app-debug.apk /tmp/apk/klorn-try.apk
-      - id: up
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { path: /tmp/apk/klorn-try.apk, archive: false, if-no-files-found: error, retention-days: 7 }
-      - name: What GitHub hands out
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          echo "RESULT link ${{ steps.up.outputs.artifact-url }}"
-          curl -sL -D /tmp/h -o /tmp/apk/plain -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/${{ steps.up.outputs.artifact-id }}/zip
+          mkdir -p /tmp/apk
+          curl -sL -D /tmp/h -o /tmp/apk/plain -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18217736325/zip
           grep -iE '^(HTTP|content-)' /tmp/h | sed 's/^/RESULT header /'
-          echo "RESULT same file: $(cmp /tmp/apk/plain /tmp/apk/app-debug.apk && echo yes)"
+          echo "RESULT sha $(sha256sum /tmp/apk/plain)"
+          cp /tmp/apk/plain /tmp/apk/klorn-try.apk; cp /tmp/apk/plain /tmp/apk/app-debug.apk
           echo "TYPE=$(grep -i '^content-type' /tmp/h | tail -1 | cut -d' ' -f2- | tr -d '\r')" >> $GITHUB_ENV
       - run: npm ci
       - name: Clean emulator, live server, signed out
