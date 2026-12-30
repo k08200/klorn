@@ -3,7 +3,7 @@
  * The model answers the yes/no questions; flow.mjs turns the answers into the
  * result. Costs money: about 50 short calls a run.
  *
- *   npx tsx scripts/mail-flow-bench.ts [--cases=1] [--runs=1] [--model=claude-haiku-5-5]
+ *   npx tsx scripts/mail-flow-bench.ts [--cases=1,2] [--runs=1] [--model=claude-haiku-5-5]
  */
 import { ROADS } from "../../../benchmark/mail-flow/flow.mjs";
 import { loadCases, questionsText, score } from "../../../benchmark/mail-flow/score.mjs";
@@ -35,6 +35,7 @@ ${questionsText()}
 
 Answer with JSON only: {"road": "...", "answers": {"<question id>": "yes" or "no", ...}, "ring": true or false}`;
 
+type Given = { id: string; road?: string; answers: Record<string, string>; ring: boolean };
 type Case = ReturnType<typeof loadCases>[number];
 
 function userPrompt(c: Case): string {
@@ -51,7 +52,7 @@ Subject: ${wrapUntrusted(m.subject, "email:subject")}
 Body: ${wrapUntrusted(m.body, "email:body")}`;
 }
 
-async function ask(c: Case, model: string) {
+async function ask(c: Case, model: string, again = true): Promise<Given> {
   try {
     const r = await createCompletion({
       model,
@@ -67,22 +68,25 @@ async function ask(c: Case, model: string) {
       r.choices[0]?.message?.content ?? "",
     );
     const road = ROADS.includes(a.road ?? "") ? a.road : undefined;
+    if (!road && again) return ask(c, model, false);
     return { id: c.id, road, answers: a.answers ?? {}, ring: a.ring === true };
   } catch (err) {
     console.error(`${c.id}: ${err instanceof Error ? err.name : "failed"}`);
+    if (again) return ask(c, model, false);
     return { id: c.id, road: undefined, answers: {}, ring: false };
   }
 }
 
 async function main() {
   const model = arg("model", JUDGE_MODEL);
-  const set = Number(arg("cases", "1"));
-  const cases = loadCases(set);
-  for (let run = 1; run <= Number(arg("runs", "1")); run++) {
-    const given = [];
-    for (let i = 0; i < cases.length; i += 5)
-      given.push(...(await Promise.all(cases.slice(i, i + 5).map((c) => ask(c, model)))));
-    console.log(`MAILFLOW ${JSON.stringify({ set, run, model, ...score(cases, given), given })}`);
+  for (const set of arg("cases", "1").split(",").map(Number)) {
+    const cases = loadCases(set);
+    for (let run = 1; run <= Number(arg("runs", "1")); run++) {
+      const given: Given[] = [];
+      for (let i = 0; i < cases.length; i += 8)
+        given.push(...(await Promise.all(cases.slice(i, i + 8).map((c) => ask(c, model)))));
+      console.log(`MAILFLOW ${JSON.stringify({ set, run, model, ...score(cases, given), given })}`);
+    }
   }
 }
 

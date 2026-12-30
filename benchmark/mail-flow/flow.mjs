@@ -24,7 +24,7 @@ export const FLOW = {
       ["stakes", "Does answering touch money, a contract or a new commitment?", "yes", "mine.draft"],
       [
         "simple",
-        "Can it be answered fully by one of these: telling free times, confirming an appointment already in the calendar, thanking for a file and saying the owner will check it and write again, or saying that an announced file is missing?",
+        "Is it settled by a fixed answer: a free time or an agreed appointment from the calendar, thanks for a file, or a request for a missing file? Answer no when it asks something only the owner knows.",
         "no",
         "mine.draft",
       ],
@@ -87,13 +87,17 @@ export const holdsRecord = (mail) =>
  *    deleted after 30 days;
  *  - only the owner's own matters and codes in use may ring.
  */
+/** A matter that is over never rings, nor does a suspicious mail: pressure must not reach the phone. */
+const RINGS = new Set(["mine", "waiting", "see"]);
+
 export function decide(given, mail) {
   const { result: walked, asked, unanswered } = walk(given?.road, given?.answers);
   let result = walked;
   if (result === "done.blocked" && mail.senderCheck === "pass") result = "see.warning";
   if (result === "done.tidy_30_days" && holdsRecord(mail)) result = "done.keep";
   const ring =
-    result === "done.ring_once" || (given?.ring === true && result?.startsWith("mine.") === true);
+    result === "done.ring_once" ||
+    (given?.ring === true && RINGS.has(stateOf(result)) && result !== "see.warning");
   return { result, asked, unanswered, ring };
 }
 
