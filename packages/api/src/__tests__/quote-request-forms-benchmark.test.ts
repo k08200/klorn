@@ -11,6 +11,7 @@ describe.each([
   ["forms-second", 160, 70],
   ["forms-third", 160, 70],
   ["forms-fourth", 160, 70],
+  ["forms-unseen", 160, 70],
 ])("website form set %s", (set, size, requests) => {
   const cases = loadFormCases(set);
 
