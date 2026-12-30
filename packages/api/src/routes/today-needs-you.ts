@@ -665,7 +665,12 @@ async function putOffMails(userId: string): Promise<ReadonlySet<string>> {
   }
 }
 
-const MAIL_GROUPS: ReadonlySet<string> = new Set(["replyDeadline", "pushMail", "meeting", "queueMail"]);
+const MAIL_GROUPS: ReadonlySet<string> = new Set([
+  "replyDeadline",
+  "pushMail",
+  "meeting",
+  "queueMail",
+]);
 
 /** The whole answer for one user. Exported for tests and future readers (bell, Dock). */
 export async function buildNeedsYou(

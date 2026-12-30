@@ -100,6 +100,6 @@ describe("queueMineMails", () => {
   it("says why in the reader's language", () => {
     expect(queueMineWhy("answer", "ko")).toContain("답");
     expect(queueMineWhy("decide", "zh")).toContain("决定");
-    expect(queueMineWhy("act", "fr")).toMatch(/only you/);
+    expect(queueMineWhy("act", "fr")).toMatch(/lose something/);
   });
 });

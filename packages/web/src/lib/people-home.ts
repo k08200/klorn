@@ -44,6 +44,8 @@ export interface WaitingMail {
   /** false: the mail does not give the deadline's hour, so only the day is said. */
   dueTimeKnown?: boolean;
   overdue: boolean;
+  /** A system's notice: something to do elsewhere, nobody to answer. */
+  notice?: true;
   /** Answered already, and the quote they asked for has not gone out. */
   quoteOwed?: true;
 }
@@ -103,7 +105,12 @@ export function recipients(value: string): string[] {
   return parts.map((part) => part.trim()).filter(Boolean);
 }
 
-const MAIL_KINDS: ReadonlySet<string> = new Set(["replyDeadline", "pushMail", "meeting", "queueMail"]);
+const MAIL_KINDS: ReadonlySet<string> = new Set([
+  "replyDeadline",
+  "pushMail",
+  "meeting",
+  "queueMail",
+]);
 
 function isMailItem(
   item: NeedsYouItem,
@@ -140,6 +147,7 @@ export function peopleWaiting(
       ...(deadline && { dueTimeKnown: item.dueTimeKnown }),
       ...(!deadline && known && { dueTimeKnown: known.dueTimeKnown }),
       overdue: item.overdue || known?.dueBucket === "overdue",
+      ...(item.kind === "queueMail" && item.primaryAction === "open" && { notice: true as const }),
       ...(item.quoteStatus === "awaitingQuote" && { quoteOwed: true as const }),
     };
     const person = people.get(address);
@@ -149,7 +157,9 @@ export function peopleWaiting(
   const urgency = (person: PersonWaiting): number => {
     const times = person.mails.flatMap((mail) =>
       // A QUEUE mail keeps its place below the urgent ones; its date still shows.
-      mail.kind !== "queueMail" && isDueNow(mail, clock) && mail.dueAt ? [Date.parse(mail.dueAt)] : [],
+      mail.kind !== "queueMail" && isDueNow(mail, clock) && mail.dueAt
+        ? [Date.parse(mail.dueAt)]
+        : [],
     );
     return times.length > 0 ? Math.min(...times) : Number.POSITIVE_INFINITY;
   };

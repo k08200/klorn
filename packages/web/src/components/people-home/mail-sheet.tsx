@@ -14,6 +14,7 @@ import {
 } from "../../app/email/_v2/reminders";
 import type { EmailAttachment, EmailDetail } from "../../app/email/[id]/types";
 import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
+import { apiFetch } from "../../lib/api";
 import { downloadAttachmentFile } from "../../lib/download-attachment";
 import { useT } from "../../lib/i18n";
 import {
@@ -215,7 +216,7 @@ function AnswerSide({
   const { toast } = useToast();
   const refresh = useInvalidateNeedsYou();
   const caution = useCaution(mail.emailId);
-  const answers = useAnswerChoices(mail.emailId, people.wantsAnswers);
+  const answers = useAnswerChoices(mail.emailId, people.wantsAnswers && !mail.notice);
   // Unsent words from an earlier visit open where they were left.
   /** The address picked for a reply that has several. */
   const [picked, setPicked] = useState<{ emailId: string; address: string } | null>(null);
@@ -242,11 +243,11 @@ function AnswerSide({
   }, [isWriting, hold, mail.emailId]);
 
   const warning = trusted ? null : (caution.data?.caution ?? null);
-  const choices = warning ? [] : (answers.data?.choices ?? []);
+  const choices = warning || mail.notice ? [] : (answers.data?.choices ?? []);
   const change = warning ? null : (answers.data?.change ?? null);
   const failure = answersFailureKey(answers.error);
   // Not asked for yet: the click that makes the model call.
-  const canPrepare = !warning && !answers.wanted && !answers.data;
+  const canPrepare = !warning && !mail.notice && !answers.wanted && !answers.data;
   const following = nextWaiting(people.waiting, person.key);
 
   const remind = async (at: Date, when: string) => {
@@ -264,6 +265,24 @@ function AnswerSide({
   };
 
   const weekEnd = weekEndReminder(people.clock.now);
+  // A QUEUE mail is on Home only for the user's own matter, which they may have
+  // settled by phone or on the sender's site: Done takes it off, the mail stays.
+  const settle = async () => {
+    setBusy(true);
+    try {
+      await apiFetch(`/api/inbox/firewall/email/${encodeURIComponent(mail.emailId)}/dismiss`, {
+        method: "POST",
+      });
+      toast(t("peopleHome.done.said"), "success");
+      people.markAnswered(mail.emailId, person.key);
+      void refresh();
+    } catch (err) {
+      captureClientError(err, { scope: "peopleHome.done" });
+      toast(t("peopleHome.done.failed"), "error");
+      setBusy(false);
+    }
+  };
+
   // The day the browser's own clock gives: the reminder is set by it too.
   const weekEndDay = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(weekEnd);
 
@@ -317,6 +336,16 @@ function AnswerSide({
     setWriting(null);
     headingRef.current?.focus();
   };
+  const doneButton = (look: "ph-primary" | "ph-ghost") => (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void settle()}
+      className={`${look} focus-ring`}
+    >
+      {t("peopleHome.done")}
+    </button>
+  );
   const nextButton = following && (
     <button
       type="button"
@@ -490,6 +519,7 @@ function AnswerSide({
                 {t("peopleHome.choices.prepare")}
               </button>
             )}
+            {mail.notice && !warning && doneButton("ph-primary")}
             {warning?.knownContact && (
               <button
                 type="button"
@@ -526,13 +556,15 @@ function AnswerSide({
                 {t("peopleHome.caution.trust")}
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => setWriting({ kind: "own" })}
-                className={`${canPrepare || choices.length > 0 || answers.isFetching ? "ph-ghost" : "ph-primary"} focus-ring`}
-              >
-                {t("peopleHome.writeOwn")}
-              </button>
+              !mail.notice && (
+                <button
+                  type="button"
+                  onClick={() => setWriting({ kind: "own" })}
+                  className={`${canPrepare || choices.length > 0 || answers.isFetching ? "ph-ghost" : "ph-primary"} focus-ring`}
+                >
+                  {t("peopleHome.writeOwn")}
+                </button>
+              )
             )}
             <button
               type="button"
@@ -542,6 +574,7 @@ function AnswerSide({
             >
               {t("peopleHome.later")}
             </button>
+            {mail.kind === "queueMail" && !mail.notice && !warning && doneButton("ph-ghost")}
             {nextButton}
           </div>
         )}

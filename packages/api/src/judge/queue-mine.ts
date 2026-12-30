@@ -36,7 +36,7 @@ const WHY: Record<HomeMineReason, Record<"en" | "ko" | "zh", string>> = {
     zh: "需要你来决定。",
   },
   act: {
-    en: "Something only you can do, with a loss if it is left.",
+    en: "You need to act on this, or you lose something.",
     ko: "내가 직접 해야 하고, 놓치면 손해가 있어요.",
     zh: "需要你亲自处理，错过会有损失。",
   },

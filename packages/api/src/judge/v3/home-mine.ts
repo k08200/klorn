@@ -47,7 +47,7 @@ const SYSTEM_KINDS: ReadonlySet<string> = new Set(["notification", "receipt"]);
 
 /** What a notice says is lost when the user does nothing. */
 const LOSS =
-  /\bexpir(?:e|es|ed|ing|y|ation)\b|\b(?:will|to) (?:be )?(?:clos|delet|remov|suspend|deactivat|cancel|disconnect|terminat|paus|return|releas|lapse|end|stop)\w*\b|\b(?:lose|losing|lost|overdue|final notice|unpaid|on hold|avoid)\b|\b(?:unless|if) you (?:do(?:n't| not)|haven't|renew|confirm|act|pay)\b|만료|해지|정지|중단|삭제|취소(?:됩|될|되)|(?:지원|서비스|제공) ?종료|휴면|반송|연체|미납|보류|잃|종료(?:됩|될|되)|끊|소멸|불이익|기한이? ?지나|到期|过期|過期|失效|停用|停机|停機|关闭|關閉|删除|刪除|注销|註銷|取消|退回|逾期|欠费|欠費|暂停|暫停|中止|終止|终止|作废|作廢|失去/i;
+  /\bexpir(?:e|es|ed|ing|y|ation)\b|\b(?:will|to) (?:be )?(?:clos|delet|remov|suspend|deactivat|cancel|disconnect|terminat|paus|return|releas|lapse|end|stop)\w*\b|\b(?:lose|losing|lost|overdue|final notice|unpaid|on hold|avoid)\b|\b(?:unless|if) you (?:do(?:n't| not)|haven't|renew|confirm|act|pay)\b|만료|만기|해지|정지|중단|삭제|취소(?:됩|될|되)|(?:지원|서비스|제공) ?종료|휴면|반송|연체|미납|보류|잃|종료(?:됩|될|되)|끊|소멸|불이익|기한이? ?지나|到期|过期|過期|失效|停用|停机|停機|关闭|關閉|删除|刪除|注销|註銷|取消|退回|逾期|欠费|欠費|暂停|暫停|中止|終止|终止|作废|作廢|失去/i;
 /** Something the user has not got yet is not a loss. */
 const TRIAL = /\b(?:free )?trial\b|무료 ?체험|체험 ?기간|试用|試用/i;
 

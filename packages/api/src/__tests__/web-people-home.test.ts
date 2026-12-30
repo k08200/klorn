@@ -159,6 +159,9 @@ describe("people", () => {
       clock,
     );
     expect(people.map((p) => p.name)).toEqual(["A", "Q"]);
+    expect(people[1].mails[0].notice).toBeUndefined();
+    const [notice] = peopleWaiting([item({ kind: "queueMail", primaryAction: "open" })], [], clock);
+    expect(notice.mails[0].notice).toBe(true);
     expect(people[1].mails[0]).toMatchObject({ tier: "QUEUE", dueAt: "2026-12-23T09:00:00Z" });
   });
   it("counts what is not a person", () => {
