@@ -243,6 +243,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // and the 24h contrast pairs only when this is on. True for "true" or
       // "cohort" (ROLLOUT_COHORT_USER_IDS only; the eval needs "true").
       JUDGE_TIME_ANCHOR: cohortCapableFlag(env, "JUDGE_TIME_ANCHOR"),
+      // Read per judge call by judge/alert-push.ts: a proven service's risk alert or
+      // stopped-service payment failure may ring. True for "true" or "cohort".
+      JUDGE_ALERT_PUSH: cohortCapableFlag(env, "JUDGE_ALERT_PUSH"),
       // Read per call by pim/due-digest.ts dueDigestOpenTo (the deadline plan,
       // decision 4): open USER commitments from mail asks and the user's own
       // promises, the daily due-soon bundle, Today's "Due soon" group and its

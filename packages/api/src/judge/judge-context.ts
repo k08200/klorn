@@ -48,7 +48,14 @@ import { fetchTriagePriorities } from "../mail/triage-priorities.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { NOT_AGENT_SET } from "./agent-tier.js";
-import { EMPTY_JUDGE_CONTEXT, isJudgeTimeAnchorEnabled, type JudgeContext } from "./poc-judge.js";
+import { isJudgeAlertPushOpenTo } from "./alert-push.js";
+import { isAutomatedSender } from "./keyword-policy.js";
+import {
+  EMPTY_JUDGE_CONTEXT,
+  isJudgePhishingFloorEnabled,
+  isJudgeTimeAnchorEnabled,
+  type JudgeContext,
+} from "./poc-judge.js";
 import { isTier, type Tier } from "./tiers.js";
 
 // Sender-prior thresholds live in sender-policy.ts (the single source). Aliased
@@ -627,6 +634,53 @@ export async function fetchPinnedTier(userId: string, senderAddress: string): Pr
   }
 }
 
+/** Mail that proves a sender: this many, the first at least this long ago (as policy v3 asks). */
+const PROVEN_SENDER_MIN_MAILS = 3;
+const PROVEN_SENDER_MIN_AGE_MS = 30 * DAY_MS;
+
+/**
+ * Whether the user has, over time, received mail from this exact address whose
+ * DMARC check passed. Read only while JUDGE_PHISHING_FLOOR is on, or for a
+ * machine sender while JUDGE_ALERT_PUSH is open to the user, so the flag-off
+ * context and its reads are unchanged. A failed read is "no", the careful side
+ * for both.
+ */
+async function fetchProvenSender(
+  userId: string,
+  from: string,
+  senderAddress: string,
+  excludeEmailId?: string,
+): Promise<boolean> {
+  const wanted =
+    isJudgePhishingFloorEnabled() || (isJudgeAlertPushOpenTo(userId) && isAutomatedSender(from));
+  if (!senderAddress || !wanted) return false;
+  try {
+    const earlier = (await db.emailMessage.findMany({
+      where: {
+        userId,
+        fromAddress: senderAddress,
+        dmarcPass: true,
+        NOT: { labels: { hasSome: ["SPAM", "TRASH"] } },
+        ...(excludeEmailId ? { id: { not: excludeEmailId } } : {}),
+      },
+      orderBy: { receivedAt: "asc" },
+      take: PROVEN_SENDER_MIN_MAILS,
+      select: { receivedAt: true },
+    })) as Array<{ receivedAt: Date }>;
+    return (
+      earlier.length >= PROVEN_SENDER_MIN_MAILS &&
+      Date.now() - earlier[0].receivedAt.getTime() >= PROVEN_SENDER_MIN_AGE_MS
+    );
+  } catch (err) {
+    logDbFailure("[judge-context] proven-sender fetch failed", err);
+    captureDbFailure("[judge-context] proven-sender fetch failed", err, {
+      tags: { scope: "judge-context-proven-sender" },
+      extra: { userId },
+    });
+    return false;
+  }
+}
+
 /** fetchPinnedTier without the fail-open: a lookup failure throws, so a
  * caller that must tell "no pin" from "unknown" can (v3 relationship). */
 export async function lookupPinnedTier(
@@ -678,6 +732,7 @@ export async function buildJudgeContext(
       readBehavior,
       userPriorities,
       timeZone,
+      provenSender,
     ] = await Promise.all([
       fetchCorrections(userId, senderAddress, correctionExcludeId, incomingText),
       fetchSenderItems(userId, senderAddress, input.excludeEmailId),
@@ -690,6 +745,7 @@ export async function buildJudgeContext(
       fetchReadBehaviorFact(userId, senderAddress),
       fetchUserPriorities(userId),
       fetchJudgeTimeZone(userId),
+      fetchProvenSender(userId, input.from || "", senderAddress, input.excludeEmailId),
     ]);
 
     const senderPrior = senderItems.length > 0 ? buildPrior(senderItems) : null;
@@ -715,6 +771,7 @@ export async function buildJudgeContext(
       pinnedTier,
       userPriorities,
       ...(timeZone ? { timeZone } : {}),
+      ...(provenSender ? { provenSender } : {}),
     };
   } catch (err) {
     // console + captureError: captureError is a no-op when Sentry is off, so a

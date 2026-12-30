@@ -109,7 +109,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: eval-${{ github.ref }}
+  # Lane-benchmark dispatches with different sets or flags may run side by side.
+  group: eval-${{ github.ref }}-${{ inputs.lane_set }}-${{ inputs.lane_flags }}-${{ inputs.lane_pipelines }}
   cancel-in-progress: true
 
 jobs:

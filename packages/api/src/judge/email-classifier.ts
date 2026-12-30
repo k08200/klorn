@@ -15,6 +15,7 @@ import { createCompletion, JUDGE_MODEL } from "../llm/openai.js";
 import { captureLlmFailure, logLlmFailure, offeredKeyKind } from "../llm/report-llm-failure.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import { wrapUntrusted } from "../untrusted.js";
+import type { LinkHosts } from "./v3/mail-links.js";
 
 export type EmailPriority = "high" | "medium" | "low";
 export type EmailCategory =
@@ -63,6 +64,11 @@ export interface ClassifiableEmail {
    * JUDGE_PHISHING_FLOOR is on, as evidence for its phishing score.
    */
   senderAuthenticated?: boolean | null;
+  /**
+   * Where the links of the mail lead, its HTML part included. Read only while
+   * JUDGE_PHISHING_FLOOR is on; absent when the HTML was not at hand.
+   */
+  linkHosts?: LinkHosts;
 }
 
 /** How a Slack episode reached the user: DM, group DM, @mention, or a followed channel. */
