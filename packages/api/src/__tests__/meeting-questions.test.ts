@@ -67,6 +67,24 @@ describe("questionsIn", () => {
   });
 });
 
+describe("a very long line", () => {
+  it.each([
+    ["without a question", "a".repeat(16_000)],
+    ["with its question at the end", `${"가 ".repeat(7_990)}맞나요?`],
+    ["with a question first", `What is the goal?${"a".repeat(15_900)}`],
+    [
+      "many cut lines",
+      Array(8)
+        .fill(`?${"a".repeat(1_998)}`)
+        .join("\n"),
+    ],
+  ])("%s costs next to nothing", (_name, body) => {
+    const from = performance.now();
+    questionsIn(body);
+    expect(performance.now() - from).toBeLessThan(50);
+  });
+});
+
 describe("newestOpenFrom", () => {
   it("wants an open mail from the attendee's own address, not a colleague's", () => {
     const people = ["hajun@fund.example"];

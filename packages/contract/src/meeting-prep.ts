@@ -44,6 +44,24 @@ export type MeetingPrepItem =
       source: { kind: "email"; emailId: string };
     };
 
+export interface MeetingPrep {
+  /** CalendarEvent id: the client links to /calendar/<id>. */
+  eventId: string;
+  title: string;
+  startTime: string;
+  endTime: string;
+  /** The external attendees the items were linked through (at most a handful). */
+  attendees: string[];
+  /** At most 3, most pressing first. Never empty. */
+  items: MeetingPrepItem[];
+}
+
+export interface MeetingPrepBlock {
+  generatedAt: string;
+  /** Meetings in the next 24 hours with at least one item, earliest first. */
+  meetings: MeetingPrep[];
+}
+
 /** What the other person asked in their own mail before the meeting, word for word. */
 export interface MeetingQuestions {
   /** The mail they stand in: the client links to it. */
@@ -55,25 +73,12 @@ export interface MeetingQuestions {
   questions: string[];
 }
 
-export interface MeetingPrep {
-  /** CalendarEvent id: the client links to /calendar/<id>. */
-  eventId: string;
-  title: string;
-  startTime: string;
-  endTime: string;
-  /** The external attendees the items were linked through (at most a handful). */
-  attendees: string[];
-  /** At most 3, most pressing first. Never empty. */
-  items: MeetingPrepItem[];
-  /**
-   * From an attendee's newest mail the user has not answered. Only on
-   * GET /api/briefing/meeting-prep, and absent when nothing was asked.
-   */
-  asked?: MeetingQuestions;
-}
-
-export interface MeetingPrepBlock {
-  generatedAt: string;
-  /** Meetings in the next 24 hours with at least one item, earliest first. */
-  meetings: MeetingPrep[];
+/** GET /api/briefing/meeting-questions: the meetings of the next 24 hours with a question open. */
+export interface MeetingQuestionsResponse {
+  meetings: {
+    /** CalendarEvent id. */
+    eventId: string;
+    /** From an attendee's newest mail the user has not answered. */
+    asked: MeetingQuestions;
+  }[];
 }

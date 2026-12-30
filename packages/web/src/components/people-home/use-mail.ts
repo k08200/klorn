@@ -2,7 +2,11 @@
 
 /** The reads behind Home's sheet: one mail, its thread, its answers. */
 
-import type { AnswerChoicesResponse, MailCautionResponse, MeetingPrepBlock } from "@klorn/contract";
+import type {
+  AnswerChoicesResponse,
+  MailCautionResponse,
+  MeetingQuestionsResponse,
+} from "@klorn/contract";
 import { useQuery } from "@tanstack/react-query";
 import type { EmailDetail } from "../../app/email/[id]/types";
 import { apiFetch } from "../../lib/api";
@@ -84,12 +88,12 @@ export function useCaution(emailId: string) {
 export function useMeetingQuestions(eventId: string | undefined) {
   const query = useQuery({
     queryKey: ["people-home", "meeting-questions"],
-    queryFn: () => apiFetch<{ meetingPrep: MeetingPrepBlock }>("/api/briefing/meeting-prep"),
+    queryFn: () => apiFetch<MeetingQuestionsResponse>("/api/briefing/meeting-questions"),
     enabled: eventId !== undefined,
     staleTime: 5 * 60_000,
     retry: false,
   });
-  return query.data?.meetingPrep?.meetings.find((m) => m.eventId === eventId)?.asked ?? null;
+  return query.data?.meetings.find((m) => m.eventId === eventId)?.asked ?? null;
 }
 
 /** What to say when answers did not come; null when they did, or need a plan. */

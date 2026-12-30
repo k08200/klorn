@@ -106,8 +106,8 @@ async function open(
       return json({ success: true, data: server.tidy });
     }
     if (url.pathname === "/api/calendar" && server.events) return json({ events: server.events });
-    if (url.pathname === "/api/briefing/meeting-prep" && server.asks) {
-      return json({ meetingPrep: { generatedAt: "", meetings: server.asks } });
+    if (url.pathname === "/api/briefing/meeting-questions" && server.asks) {
+      return json({ meetings: server.asks });
     }
     if (server.full) {
       const later = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();

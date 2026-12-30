@@ -14,6 +14,8 @@ import { cleanText, type PrepMail } from "./meeting-prep-link.js";
 
 export const MAX_QUESTIONS = 3;
 const BODY_CAP = 16_000;
+/** The sentence pattern starts again at every letter: a longer line is cut. */
+const LINE_CAP = 2_000;
 /** "Ok?" says nothing on its own; Korean and Chinese say more in fewer letters. */
 const MIN_LETTERS = 5;
 /** A link's own "?" is no question. */
@@ -33,8 +35,9 @@ export function questionsIn(body: string): string[] {
   );
   const found = new Set<string>();
   for (const line of own.split(/\r?\n/)) {
-    if (/^\s*>/.test(line)) continue;
-    for (const sentence of line
+    const read = line.slice(0, LINE_CAP);
+    if (!/[?？]/.test(read) || /^\s*>/.test(read)) continue;
+    for (const sentence of read
       .replace(BULLET, "")
       .match(/[^.!?。！？]*(?:\.(?=\S)[^.!?。！？]*)*[?？]+/g) ?? []) {
       const said = cleanText(sentence);

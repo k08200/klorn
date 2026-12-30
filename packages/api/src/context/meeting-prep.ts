@@ -14,7 +14,7 @@
  * one mail query, the reply-state reads for that mail, and one commitment query.
  */
 
-import type { MeetingPrepBlock } from "@klorn/contract";
+import type { MeetingPrepBlock, MeetingQuestionsResponse } from "@klorn/contract";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { lastReplyByThread } from "../mail/thread-last-reply.js";
@@ -264,23 +264,6 @@ function unionCounterparts(
   return { addresses: [...addresses], domains: [...domains] };
 }
 
-/** Adds what each meeting's people asked in their newest unanswered mail. */
-async function withQuestions(
-  userId: string,
-  block: MeetingPrepBlock,
-  mail: readonly PrepMail[],
-): Promise<MeetingPrepBlock> {
-  const asking = block.meetings.map(({ attendees }) => newestOpenFrom(mail, attendees));
-  const found = await readQuestions(userId, [...new Set(asking.filter((row) => row !== null))]);
-  return {
-    ...block,
-    meetings: block.meetings.map((meeting, index) => {
-      const asked = found.get(asking[index]?.id ?? "");
-      return asked ? { ...meeting, asked } : meeting;
-    }),
-  };
-}
-
 /**
  * The prep block for the next 24 hours, or null when there is nothing to prep.
  * Throws on a database error; a calendar provider failure means no meeting.
@@ -288,7 +271,6 @@ async function withQuestions(
 export async function buildMeetingPrep(
   userId: string,
   now: Date,
-  { questions = false }: { questions?: boolean } = {},
 ): Promise<MeetingPrepBlock | null> {
   const meetings = await readMeetings(userId, now);
   if (meetings.length === 0) return null;
@@ -299,6 +281,31 @@ export async function buildMeetingPrep(
   const threadIds = [...new Set(mail.flatMap((m) => (m.threadId ? [m.threadId] : [])))];
   const commitments = await readCommitments(userId, counterparts, threadIds, now);
   const block = buildPrepBlock(meetings, { mail, commitments }, own, now);
-  if (block.meetings.length === 0) return null;
-  return questions ? withQuestions(userId, block, mail) : block;
+  return block.meetings.length > 0 ? block : null;
+}
+
+/**
+ * What the people of each meeting asked in their newest unanswered mail; a
+ * meeting nobody asked about is not in it. Throws on a database error.
+ */
+export async function buildMeetingQuestions(
+  userId: string,
+  now: Date,
+): Promise<MeetingQuestionsResponse["meetings"]> {
+  const meetings = await readMeetings(userId, now);
+  if (meetings.length === 0) return [];
+  const own = ownIdentityOf(await loadOwnAddresses(userId));
+  const counterparts = unionCounterparts(meetings, own, now);
+  if (counterparts.addresses.length === 0) return [];
+  const mail = await readMail(userId, counterparts, now);
+  const asking = meetings.flatMap((meeting) => {
+    const people = externalCounterparts(meeting, own, now)?.addresses ?? [];
+    const row = newestOpenFrom(mail, people);
+    return row ? [{ eventId: meeting.eventId, row }] : [];
+  });
+  const found = await readQuestions(userId, [...new Set(asking.map(({ row }) => row))]);
+  return asking.flatMap(({ eventId, row }) => {
+    const asked = found.get(row.id);
+    return asked ? [{ eventId, asked }] : [];
+  });
 }

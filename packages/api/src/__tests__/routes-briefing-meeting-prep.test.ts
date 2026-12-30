@@ -40,6 +40,7 @@ vi.mock("../pim/briefing-structure.js", () => ({
 vi.mock("../context/meeting-prep.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../context/meeting-prep.js")>()),
   buildMeetingPrep: vi.fn(async () => BLOCK),
+  buildMeetingQuestions: vi.fn(async () => []),
 }));
 vi.mock("../db.js", () => {
   const prisma = {
@@ -62,7 +63,7 @@ vi.mock("../db.js", () => {
   return { prisma, db: prisma };
 });
 
-import { buildMeetingPrep } from "../context/meeting-prep.js";
+import { buildMeetingPrep, buildMeetingQuestions } from "../context/meeting-prep.js";
 import { prisma } from "../db.js";
 
 function auth(userId = "user-1") {
@@ -78,6 +79,7 @@ async function buildApp() {
 
 beforeEach(() => {
   delete process.env.CONTEXT_MEETING_PREP_ENABLED;
+  delete process.env.MEETING_QUESTIONS_ENABLED;
   delete process.env.ROLLOUT_COHORT_USER_IDS;
   vi.mocked(buildMeetingPrep).mockReset();
   vi.mocked(buildMeetingPrep).mockResolvedValue(BLOCK);
@@ -203,5 +205,32 @@ describe("flag cohort", () => {
       headers: auth("user-2"),
     });
     expect(today.json()).not.toHaveProperty("meetingPrep");
+  });
+});
+
+describe("GET /meeting-questions", () => {
+  const ask = async (headers: Record<string, string> = auth()) =>
+    (await buildApp()).inject({
+      method: "GET",
+      url: "/api/briefing/meeting-questions?userId=user-2",
+      headers,
+    });
+
+  it("is dark without its own flag, the prep flag on or not", async () => {
+    expect((await ask()).statusCode).toBe(404);
+    process.env.CONTEXT_MEETING_PREP_ENABLED = "true";
+    expect((await ask()).statusCode).toBe(404);
+  });
+
+  it("answers the caller alone, and opens nothing of the prep", async () => {
+    process.env.MEETING_QUESTIONS_ENABLED = "true";
+    expect((await ask({})).statusCode).toBe(401);
+    expect((await ask()).json()).toEqual({ meetings: [] });
+    expect(vi.mocked(buildMeetingQuestions).mock.calls.map(([user]) => user)).toEqual(["user-1"]);
+    const app = await buildApp();
+    const today = await app.inject({ method: "GET", url: "/api/briefing/today", headers: auth() });
+    expect(today.json()).not.toHaveProperty("meetingPrep");
+    vi.mocked(buildMeetingQuestions).mockRejectedValueOnce(new Error("down"));
+    expect((await ask()).statusCode).toBe(503);
   });
 });

@@ -101,7 +101,7 @@ vi.mock("../pim/calendar-providers/dispatch.js", () => ({
 
 vi.mock("../llm/openai.js", () => ({ MODEL: "test-model", createCompletion: vi.fn() }));
 
-import { buildMeetingPrep } from "../context/meeting-prep.js";
+import { buildMeetingPrep, buildMeetingQuestions } from "../context/meeting-prep.js";
 import { __resetMeetingPrepAttendeeCacheForTests } from "../context/meeting-prep-attendees.js";
 import { meetingPrepForUser } from "../context/meeting-prep-surface.js";
 import { createCompletion } from "../llm/openai.js";
@@ -416,5 +416,39 @@ describe("attendee listing cache", () => {
     );
     const block = await buildMeetingPrep("u1", NOW);
     expect(block?.meetings.map((p) => p.eventId)).toEqual(["ev-u1"]);
+  });
+});
+
+describe("buildMeetingQuestions", () => {
+  const asks = () => {
+    seedUser("u1", "me@mycorp.com");
+    m.commitments = [];
+    for (const row of m.mails) Object.assign(row, { body: "What is the budget for next year?" });
+  };
+
+  it("gives the attendee's own question for that meeting, without a model call", async () => {
+    asks();
+    expect(await buildMeetingQuestions("u1", NOW)).toEqual([
+      {
+        eventId: "ev-u1",
+        asked: expect.objectContaining({
+          emailId: "m-u1",
+          questions: ["What is the budget for next year?"],
+        }),
+      },
+    ]);
+    expect(createCompletion).not.toHaveBeenCalled();
+  });
+
+  it("an answer sent from Gmail itself (a sent row in the thread) closes it", async () => {
+    asks();
+    m.sent.push({ userId: "u1", threadId: "t-u1", sentAt: new Date(NOW.getTime() - HOUR) });
+    expect(await buildMeetingQuestions("u1", NOW)).toEqual([]);
+  });
+
+  it("no meeting: no mail is read", async () => {
+    m.own.set("u1", ["me@mycorp.com"]);
+    expect(await buildMeetingQuestions("u1", NOW)).toEqual([]);
+    expect(m.where.emailMessage).toBeUndefined();
   });
 });

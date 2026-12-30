@@ -190,6 +190,13 @@ export function cohortRestriction(envNames: readonly string[]): CohortRestrictio
 export const CONTEXT_MEETING_PREP_FLAGS = ["CONTEXT_MEETING_PREP_ENABLED"] as const;
 
 /**
+ * The questions the other side asked by mail before a meeting, on Home
+ * (GET /api/briefing/meeting-questions). OFF by default; takes the rollout
+ * cohort; read per call. No model call.
+ */
+export const MEETING_QUESTIONS_FLAGS = ["MEETING_QUESTIONS_ENABLED"] as const;
+
+/**
  * Buying Klorn Pro inside the iOS / Android app (GET /api/billing/status
  * `mobilePurchasesOpen`, apps/mobile PlansScreen). OFF by default: a store
  * build that carries the RevenueCat keys then never contacts RevenueCat and
