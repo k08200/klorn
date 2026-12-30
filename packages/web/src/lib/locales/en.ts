@@ -526,6 +526,15 @@ const en: Record<string, string> = {
   "alertDevices.toast.testArrived": "Test alert arrived on the device.",
   "alertDevices.toast.testNoReceipt":
     "Test alert sent, but the device hasn't confirmed it. Check that notifications are allowed there.",
+  "windowsUpdate.label": "App update",
+  "windowsUpdate.ready": "Klorn {version} is ready.",
+  "windowsUpdate.ready.body":
+    "Update opens the installer in your browser. Windows may warn about it.",
+  "windowsUpdate.opened.body":
+    "Open the installer when it has downloaded. If Windows warns that it is not signed, choose More info, then Run anyway.",
+  "windowsUpdate.failed.body": "Your browser did not open. Please try again.",
+  "windowsUpdate.action": "Update",
+  "windowsUpdate.later": "Later",
   "alertHealth.noChannel.title": "Urgent mail can't reach you outside Klorn",
   "alertHealth.noChannel.body":
     "Nothing is set up to alert you while Klorn is closed. Turn on alerts in this browser, install Klorn for Mac or Windows, or link Telegram.",
@@ -1770,6 +1779,8 @@ const en: Record<string, string> = {
   "emailDetail.replyDraft.saving": "Saving...",
   "emailDetail.replyDraft.saveGmailDraftWithAttachments": "Save Gmail draft + {count} attachments",
   "emailDetail.replyDraft.gmailDraftFold": "Save as a Gmail draft instead",
+  "emailDetail.replyDraft.filesDropped":
+    "The files you added here were removed when you added files to another reply. Attach them again to send them.",
   "emailDetail.replyDraft.gmailDraftOnly":
     "This choice is for the Gmail draft only. “Send this reply” sends your text without these files.",
   "emailDetail.replyDraft.saveGmailDraft": "Save Gmail draft",
@@ -2004,19 +2015,20 @@ const en: Record<string, string> = {
   "screener.title": "New senders",
   "screener.count": "{count} waiting",
   "screener.subtitle":
-    "These people wrote for the first time. Ruling on them now makes the decision permanent — and skips a model call on every message they send after.",
-  "screener.meta": "{count} messages · last {when}",
-  "screener.metaNoDate": "{count} messages",
+    "These addresses wrote to you for the first time. Block sends their new mail to Silent. Allow only takes them off this list. You can undo a block in Settings → Lanes & rules.",
+  "screener.meta": "Messages: {count} · last {when}",
+  "screener.metaNoDate": "Messages: {count}",
   "screener.justNow": "just now",
   "screener.allow": "Allow",
   "screener.block": "Block",
   "screener.working": "Saving…",
   "screener.showAll": "Show {count} more",
   "screener.allowed": "{sender} allowed.",
-  "screener.blocked": "{sender} blocked — their mail goes to Silent from now on.",
+  "screener.blocked":
+    "{sender} blocked — their new mail goes to Silent. Undo in Settings → Lanes & rules.",
   "screener.failed": "Couldn't save that decision. The sender is unchanged — try again.",
   "screener.noHold":
-    "Nothing is being held. Mail from these senders is sorted and delivered as usual whether or not you decide here.",
+    "Nothing is being held. Until you decide, mail from these senders is sorted and delivered as usual.",
   "pmf.title": "How would you feel if you could no longer use Klorn?",
   "pmf.subtitle": "One question, asked once. The answer goes straight into how this gets priced.",
   "pmf.very": "Very disappointed",
@@ -2038,6 +2050,7 @@ const en: Record<string, string> = {
   "keys.search": "Search mail",
   "keys.done": "Done (archive)",
   "keys.reply": "Reply",
+  "keys.forward": "Forward",
   "keys.compose": "Compose",
   "keys.undo": "Undo",
   "keys.lane.PUSH": "Move to PUSH",
@@ -3188,6 +3201,48 @@ const en: Record<string, string> = {
   "newEvent.creating": "Creating...",
   "newEvent.create": "Create event",
   "newEvent.error.create": "Could not create the event",
+  "replyAll.action": "Reply all",
+  "replyAll.choice": "Who gets this reply",
+  "replyAll.sender": "Sender only",
+  "replyAll.all": "Reply all (+{count})",
+  "replyAll.people": "This reply goes to",
+  "replyAll.to": "To: {address}",
+  "replyAll.list": "Mailing list: everyone on it gets this reply.",
+  "replyAll.own": "Your own addresses are left out.",
+  "replyAll.noReply": "Left out, because they can't receive replies: {addresses}",
+  "replyAll.incomplete":
+    "Some addresses on this mail couldn't be read. Check who is on it before you send.",
+  "replyAll.cc": "More Cc (optional)",
+  "replyAll.bcc": "Bcc (optional)",
+  "replyAll.reach": "{count} recipients in total",
+  "replyAll.tooMany": "A reply can go to {count} people at most. Untick some.",
+  "forward.cc": "Cc (optional)",
+  "forward.note": "Your note (optional)",
+  "forward.from": "From {account}",
+  "forward.files": "Attachments",
+  "forward.filesPicked": "{count} of {total} go along",
+  "forward.text": "This is sent under your note",
+  "forward.plain": "Sent as plain text. Pictures and layout inside the mail stay behind.",
+  "forward.cut": "Klorn has only the start of this mail. Only the text shown here is sent.",
+  "forward.loadFailed": "Couldn't load the text to forward.",
+  "forward.badAddress": "Check this address: {address}",
+  "forward.reconnect": "Reconnect this account to forward mail.",
+  "forward.discard": "The addresses and your note will be deleted.",
+  "forward.sent": "Mail forwarded",
+  "forward.error.changed":
+    "This mail changed while it was open. Check the text again, then send. Nothing was sent.",
+  "forward.error.file":
+    "An attachment couldn't be read from your mailbox. Nothing was sent. Try again, or untick it.",
+  "forward.error.fileNamed":
+    "{file} couldn't be read from your mailbox. Nothing was sent. Try again, or untick it.",
+  "forward.error.tooLarge":
+    "The attachments are larger than {limit} together. Nothing was sent. Untick some of them.",
+  "forward.error.unsupported": "This inbox can't forward mail from Klorn yet. Nothing was sent.",
+  "forward.error.busy":
+    "Another large forward is being sent. Nothing was sent. Try again in a minute.",
+  "forward.error.unclear":
+    "No answer came back, so this mail may have been sent. Press Send again without changing anything: it won't be sent twice.",
+  "forward.error.failed": "Couldn't forward this mail. Your text is still here.",
   "compose.title": "New message",
   "compose.recipient": "Recipient",
   "compose.to": "To",

@@ -4,8 +4,7 @@
  * A row the server marks `canMarkDone` can be closed by hand and brought back;
  * only Klorn's own marker changes, nothing is sent to the mail provider.
  *
- * Mounted only in builds with VITE_CUSTOMER_REPLIES=1 (off in store builds,
- * on in mock mode). The block stays out of the way: it renders nothing while loading and when
+ * Mounted only in builds with VITE_CUSTOMER_REPLIES=1. The block stays out of the way: it renders nothing while loading and when
  * no customer is waiting.
  */
 import type {
@@ -213,7 +212,7 @@ function CustomerReplyRow({
           {due ? (
             <>
               {t(due.overdue ? "today.customerReplies.overdue" : "today.customerReplies.due")} ·{" "}
-              <time dateTime={due.dueAt}>{formatDueAt(due.dueAt, intlTag, zone)}</time>
+              <time dateTime={due.dueAt}>{formatDueAt(due, intlTag, zone)}</time>
             </>
           ) : (
             t("today.customerReplies.undated")

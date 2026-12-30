@@ -59,6 +59,26 @@ export function usePlatform(): PlatformInfo {
   return useSyncExternalStore(subscribeToStamp, platformSnapshot, () => SERVER_PLATFORM);
 }
 
+const COARSE_POINTER_QUERY = "(pointer: coarse)";
+
+function subscribeToCoarsePointer(onChange: () => void): () => void {
+  const query = window.matchMedia?.(COARSE_POINTER_QUERY);
+  query?.addEventListener?.("change", onChange);
+  return () => query?.removeEventListener?.("change", onChange);
+}
+
+/**
+ * True while touch is the main pointer. Every density then renders as
+ * comfortable (resolveDensity), so there is nothing to choose.
+ */
+export function useCoarsePointer(): boolean {
+  return useSyncExternalStore(
+    subscribeToCoarsePointer,
+    () => window.matchMedia?.(COARSE_POINTER_QUERY).matches ?? false,
+    () => false,
+  );
+}
+
 /**
  * Store (or, with `null`, forget) the person's density and re-stamp <html>.
  * For the Settings ▸ Appearance ▸ Density row (Wave 2, behind DENSITY_V3).
@@ -76,7 +96,7 @@ export function setDensity(choice: Density | null): void {
     shell: readPlatformStamp(document.documentElement).shell,
     width: window.innerWidth,
     finePointer: matches("(pointer: fine)"),
-    coarsePointer: matches("(pointer: coarse)"),
+    coarsePointer: matches(COARSE_POINTER_QUERY),
     stored: choice,
     enabled: densityV3Enabled(),
   });
