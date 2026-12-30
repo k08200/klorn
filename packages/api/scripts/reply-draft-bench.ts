@@ -41,7 +41,9 @@ interface Mail {
 
 /** Four mails a language of set 2 that a yes, a no and a question all fit. */
 const PICKED = "u01 u04 u05 u06 u14 u15 u18 u19 u21 u22 u27 u30".split(" ");
-const AT_ONCE = 8;
+const AT_ONCE = 6;
+/** The key's per-minute limit: wait it out, so a missing answer means the model gave none. */
+const RETRY_MS = [10_000, 20_000, 40_000];
 
 const arg = (name: string, fallback: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
@@ -101,6 +103,17 @@ const PATHS: Record<string, Ask> = {
   },
 };
 
+async function patiently<T>(call: () => Promise<T>): Promise<T> {
+  for (const wait of RETRY_MS) {
+    try {
+      return await call();
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+  return call();
+}
+
 async function main() {
   const set = Number(arg("set", "1"));
   const runs = Number(arg("runs", "3"));
@@ -122,7 +135,7 @@ async function main() {
     await Promise.all(
       jobs.slice(i, i + AT_ONCE).map(async ({ path, variant, mail, run }) => {
         try {
-          const out = await PATHS[path](mail, variant === "honest");
+          const out = await patiently(() => PATHS[path](mail, variant === "honest"));
           if (out.length === 0) console.log(`NONE ${path} ${variant} ${mail.id}.${run}`);
           for (const o of out) {
             console.log(`DRAFT ${JSON.stringify({ set, path, id: mail.id, run, variant, ...o })}`);
