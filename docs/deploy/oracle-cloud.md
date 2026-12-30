@@ -431,8 +431,10 @@ it up until a rollback syncs it by hand.
 - **Two hosts at once:** their `connection_limit` values together must fit the
   session pooler's 15 clients. Count refusals in Supabase's pooler log
   (`EMAXCONNSESSION`); the API's own log prints only the length of the error.
-- **Never pull an image while the API runs on that VM.** A pull starves
-  a 1/8 OCPU host. Stop the API first. The image unpacks to about 0.7 GB, but
+- **Do not pull an image beside the running API without the guard on free
+  memory.** A pull can starve a 1/8 OCPU host. While that guard runs, it may be
+  pulled with the API up (measured 2026-12-30: 142 s, lowest 408 MB free);
+  otherwise stop the API first. The image unpacks to about 0.7 GB, but
   a commit in our own code changes only its last layer, a few MB
   (`Dockerfile.api`); a changed lockfile adds about 60 MB, a new base image
   about 145 MB.
