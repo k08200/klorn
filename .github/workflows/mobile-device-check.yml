@@ -55,7 +55,7 @@ jobs:
           bash device-check/emulator.sh; export PATH=$PATH:$ANDROID_HOME/platform-tools
           (node device-check/proxy.cjs > /tmp/proxy.log 2>&1 &)
           sed 's#https://api.klorn.ai#http://127.0.0.1:8000#g; s#await wait(90000)#break#' device-check/account.cjs > device-check/local.cjs
-          adb reverse tcp:8099 tcp:8099; adb install ../../app/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          adb reverse tcp:8099 tcp:8099; adb install ../../app/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk || { adb logcat -d -b crash | tail -40 | cut -c1-240 | sed "s/^/RESULT crash /"; adb logcat -d | grep -iE "system_server|watchdog|FATAL|lowmemory" | tail -25 | cut -c1-240 | sed "s/^/RESULT log /"; exit 1; }
           for n in 1 2 3; do echo "RESULT ROUND $n"; adb wait-for-device; adb reverse tcp:8099 tcp:8099; adb shell pm clear ai.klorn.app; node device-check/local.cjs; done
           sed 's/^/RESULT /' /tmp/proxy.log; tail -5 /tmp/emu.log | sed 's/^/RESULT emu /'
           grep -iE '"level":(50|60)|error' /tmp/api.log | cut -c1-500 | tail -20 | sed 's/^/RESULT api /'
@@ -83,7 +83,7 @@ jobs:
         run: |
           curl -sL -o /tmp/klorn-try.apk -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18237395657/zip
           bash device-check/emulator.sh; export PATH=$PATH:$ANDROID_HOME/platform-tools
-          adb install ../../team/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk; node device-check/screens.cjs
+          adb install ../../team/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk || { adb logcat -d -b crash | tail -40 | cut -c1-240 | sed "s/^/RESULT crash /"; adb logcat -d | grep -iE "system_server|watchdog|FATAL|lowmemory" | tail -25 | cut -c1-240 | sed "s/^/RESULT log /"; exit 1; }; node device-check/screens.cjs
           adb shell cmd uimode night no; adb shell settings put system font_scale 1.0
           adb uninstall ai.klorn.app; echo "RESULT founder file $(sha256sum /tmp/klorn-try.apk) $(adb install /tmp/klorn-try.apk | tail -1)"
           adb shell am start -n ai.klorn.app/.MainActivity; sleep 15; adb exec-out screencap -p > /tmp/shots/founder-file-first-open.png
