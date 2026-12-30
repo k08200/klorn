@@ -1,0 +1,81 @@
+"use client";
+
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useState } from "react";
+import { isNewer, mayRefreshAlone, servedBuild, watchWindow } from "../lib/app-update";
+
+const LOOK_MS = 30_000;
+const HOUR_MS = 60 * 60 * 1000;
+/** The build this window already refreshed for: a stale answer must not refresh it in a loop. */
+const REFRESHED_FOR_KEY = "klorn.refreshedFor";
+
+function refreshedFor(): string | null {
+  try {
+    return sessionStorage.getItem(REFRESHED_FOR_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** A waiting worker takes over; the pages load their own code from the network either way. */
+async function letWorkerIn() {
+  const reg = await navigator.serviceWorker?.getRegistration("/");
+  reg?.waiting?.postMessage({ type: "SKIP_WAITING" });
+}
+
+/**
+ * Notices that the site serves a newer version than this window shows, and
+ * refreshes the window when that costs nobody anything (lib/app-update.ts).
+ * `served` is the newer build while it waits for the person, else null.
+ */
+export function useAppUpdate() {
+  const queryClient = useQueryClient();
+  const [served, setServed] = useState<string | null>(null);
+
+  const refresh = useCallback((build: string | null) => {
+    try {
+      if (build) sessionStorage.setItem(REFRESHED_FOR_KEY, build);
+    } catch {
+      // Storage is blocked: the refresh itself still works.
+    }
+    void letWorkerIn()
+      .catch(() => {})
+      .finally(() => window.location.reload());
+  }, []);
+
+  useEffect(() => {
+    let stopped = false;
+    const look = async () => {
+      const build = await servedBuild();
+      if (stopped) return;
+      if (isNewer(build)) setServed(build);
+      // This window is up to date: a worker that still waits may take over.
+      else if (build) void letWorkerIn().catch(() => {});
+    };
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void look();
+    };
+    void look();
+    const timer = setInterval(() => void look(), HOUR_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
+  useEffect(() => {
+    const watch = watchWindow(() => queryClient.isMutating() > 0);
+    const timer = setInterval(() => {
+      if (!served || refreshedFor() === served) return;
+      if (navigator.onLine && mayRefreshAlone(watch.state())) refresh(served);
+    }, LOOK_MS);
+    return () => {
+      clearInterval(timer);
+      watch.stop();
+    };
+  }, [served, queryClient, refresh]);
+
+  return { served, refresh: () => refresh(served) };
+}

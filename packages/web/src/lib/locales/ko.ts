@@ -469,7 +469,7 @@ const ko: Record<string, string> = {
   "pwa.offline":
     "오프라인 상태입니다. 저장된 화면은 그대로 쓸 수 있고, 새 메일은 다시 연결되면 들어옵니다.",
   "pwa.update.region": "앱 업데이트 있음",
-  "pwa.update.ready": "Klorn 새 버전이 준비됐습니다.",
+  "pwa.update.ready": "Klorn 새 버전이 준비됐습니다. 쓰던 글이 있으면 먼저 보내거나 복사하세요.",
   "pwa.update.refresh": "새로고침",
   "pwa.update.later": "나중에",
   "pwa.install.title": "Klorn 설치",

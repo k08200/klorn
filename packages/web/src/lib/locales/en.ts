@@ -472,7 +472,8 @@ const en: Record<string, string> = {
   "auth.preview.silent.reason": "Kept for the record, never shown in Mail.",
   "pwa.offline": "You're offline. Saved screens still work; new mail arrives when you reconnect.",
   "pwa.update.region": "App update available",
-  "pwa.update.ready": "A new version of Klorn is ready.",
+  "pwa.update.ready":
+    "A new version of Klorn is ready. Send or copy anything you are writing first.",
   "pwa.update.refresh": "Refresh",
   "pwa.update.later": "Later",
   "pwa.install.title": "Install Klorn",

@@ -445,7 +445,7 @@ const zh: Record<string, string> = {
   "auth.preview.silent.reason": "仅作记录，不在邮件中显示。",
   "pwa.offline": "你已离线。已保存的页面仍可使用，重新连接后会收到新邮件。",
   "pwa.update.region": "有可用的应用更新",
-  "pwa.update.ready": "Klorn 新版本已就绪。",
+  "pwa.update.ready": "Klorn 新版本已就绪。如有正在写的内容，请先发送或复制。",
   "pwa.update.refresh": "刷新",
   "pwa.update.later": "稍后",
   "pwa.install.title": "安装 Klorn",
