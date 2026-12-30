@@ -10,7 +10,7 @@
 
 export interface VisibleToOrg {
   /** Stable key the client localizes. */
-  key: "roles" | "seats" | "cost" | "freeBusy" | "auditLog";
+  key: "roles" | "seats" | "cost" | "freeBusy" | "photo" | "auditLog";
   /** True when this item depends on the member's own grant. */
   needsGrant: boolean;
 }
@@ -24,6 +24,8 @@ export const VISIBLE_TO_ORG: readonly VisibleToOrg[] = [
   { key: "cost", needsGrant: false },
   // Busy start and end times only, and only while you share them.
   { key: "freeBusy", needsGrant: true },
+  // Your profile photo, only while you share it with your company or wider.
+  { key: "photo", needsGrant: true },
   // Admin actions and each read of your free/busy (who, which window).
   { key: "auditLog", needsGrant: false },
 ];

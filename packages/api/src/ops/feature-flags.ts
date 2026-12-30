@@ -58,6 +58,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       AUTO_TIER_EXECUTION: env.AUTO_TIER_EXECUTION === "true",
       CI_NOISE_SILENT_FLOOR: dynamicFlag(env, "CI_NOISE_SILENT_FLOOR"),
       JUDGE_PHISHING_FLOOR: dynamicFlag(env, "JUDGE_PHISHING_FLOOR"),
+      // Read per draft by mail/reply-draft-claims.ts honestReplyDraftsEnabled().
+      HONEST_REPLY_DRAFTS_ENABLED: env.HONEST_REPLY_DRAFTS_ENABLED === "true",
       SENDER_ADDRESS_INDEX_ENABLED: dynamicFlag(env, "SENDER_ADDRESS_INDEX_ENABLED"),
       LOG_RETENTION_ENABLED:
         env.LOG_RETENTION_ENABLED === "true" || env.LOG_RETENTION_ENABLED === "1",
@@ -127,6 +129,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts smartActionsLive/smartActionsOpenTo
       // (routes/smart-actions.ts, /me user.smartActions). True for "true" or "cohort".
       SMART_ACTIONS_ENABLED: cohortCapableFlag(env, "SMART_ACTIONS_ENABLED"),
+      // Read per request by config.ts profilePhotosLive/profilePhotosOpenTo
+      // (routes/profile-photo.ts, /me user.profilePhotos). True for "true" or "cohort".
+      PROFILE_PHOTOS_ENABLED: cohortCapableFlag(env, "PROFILE_PHOTOS_ENABLED"),
       // Read per request by config.ts vaultExportLive/vaultExportOpenTo
       // (routes/vault-export.ts, /me user.vaultExport). True for "true" or "cohort".
       VAULT_EXPORT_ENABLED: cohortCapableFlag(env, "VAULT_EXPORT_ENABLED"),

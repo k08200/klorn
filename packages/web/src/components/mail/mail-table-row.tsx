@@ -18,6 +18,7 @@ import { type MailRowV3Props, OVERLAY, REVEAL, RowMarks } from "./mail-row-v3";
 export interface MailTableRowProps extends Omit<MailRowV3Props, "density" | "due"> {
   /** A person wrote it; lists and machines get no face. */
   person: boolean;
+  emailId: string;
   deadline: { text: string; urgent: boolean } | null;
   /** Two accounts or more: the account has its own column. */
   accounts: boolean;
@@ -51,7 +52,7 @@ export function MailTableRow(props: MailTableRowProps) {
                 : "ph-mail-row-face"
             }
           >
-            {props.person && <Face name={props.sender} size="row" />}
+            {props.person && <Face name={props.sender} size="row" emailId={props.emailId} />}
           </span>
           <span className="ph-mail-row-name">{props.sender}</span>
           <span className="ph-mail-row-lane flex">

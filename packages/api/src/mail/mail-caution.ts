@@ -14,6 +14,7 @@
  */
 
 import type { MailCaution, MailCautionReason } from "@klorn/contract";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { displayNameOf, extractEmailAddress, splitAddressList } from "./email-address.js";
@@ -237,6 +238,49 @@ async function hasOldHistory(userId: string, sender: string, before: Date): Prom
  */
 export function mailCautionFor(userId: string, email: CautionMail): Promise<MailCaution | null> {
   return verdicts.get(`${userId}:${email.id}`, () => judge(userId, email));
+}
+
+/**
+ * Which of these mails deserve a second look, for a whole page at once: at most
+ * three queries. It reads the same facts as mailCautionFor but skips the slow
+ * search for very old history, so it can name a mail the reader shows no note
+ * on, never miss one.
+ */
+export async function cautionedAmong(
+  userId: string,
+  mails: readonly { id: string; sender: string; receivedAt: Date }[],
+): Promise<Set<string>> {
+  if (mails.length === 0) return new Set();
+  const first = await prisma.emailMessage.groupBy({
+    by: ["fromAddress"],
+    where: { userId, fromAddress: { in: [...new Set(mails.map((mail) => mail.sender))] } },
+    _min: { receivedAt: true },
+  });
+  const firstMailAt = new Map(first.map((row) => [row.fromAddress, row._min.receivedAt]));
+  const wroteTo = await wroteToLately(userId);
+  const wroteToAddresses = new Set(wroteTo.map((to) => extractEmailAddress(to)));
+  const strangers = mails.filter((mail) => {
+    const earliest = firstMailAt.get(mail.sender);
+    const before = mail.receivedAt.getTime() - CAUTION_HISTORY_DAYS * DAY_MS;
+    return !(earliest && earliest.getTime() < before) && !wroteToAddresses.has(mail.sender);
+  });
+  if (strangers.length === 0) return new Set();
+  // The start of each body only: whole bodies of a page of mails are megabytes.
+  const texts = await prisma.$queryRaw<{ id: string; subject: string; head: string | null }[]>`
+    SELECT "id", "subject", left("body", ${BODY_SCAN_CHARS}::int) AS "head"
+    FROM "EmailMessage"
+    WHERE "userId" = ${userId} AND "id" IN (${Prisma.join(strangers.map((mail) => mail.id))})`;
+  const textOf = new Map(texts.map((row) => [row.id, `${row.subject}\n${row.head ?? ""}`]));
+  return new Set(
+    strangers
+      .filter((mail) => {
+        const text = textOf.get(mail.id);
+        // Gone meanwhile: nothing says it is safe.
+        if (text === undefined) return true;
+        return cautionFor({ sender: mail.sender, text, hasHistory: false, wroteTo }) !== null;
+      })
+      .map((mail) => mail.id),
+  );
 }
 
 async function judge(userId: string, email: CautionMail): Promise<MailCaution | null> {

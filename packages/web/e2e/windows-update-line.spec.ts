@@ -89,6 +89,24 @@ for (const [name, app] of [
   });
 }
 
+test("an update that did not go through is said at the next start, with the download", async ({
+  page,
+}) => {
+  await open(page, { bridge: "0.4.0" }, json(FEED));
+  await line(page).getByRole("button", { name: "Update" }).click();
+  await expect(line(page)).toContainText("More info, then Run anyway");
+  // The same run of the app: the download may still be on its way.
+  await page.reload();
+  await expect(line(page)).toContainText("More info, then Run anyway");
+  // Started again and still 0.4.0.
+  await page.evaluate(() => sessionStorage.clear());
+  await page.reload();
+  await expect(line(page)).toContainText("Klorn 0.4.1 is not installed yet.");
+  await line(page).getByRole("button", { name: "Download again" }).click();
+  expect(await opened(page)).toEqual([URL_041]);
+  await expect(line(page)).toContainText("More info, then Run anyway");
+});
+
 test("the older layout shows it too", async ({ page }) => {
   await open(page, { bridge: "0.4.0" }, json(FEED), { flags: FLAGS_ON });
   await expect(line(page)).toBeVisible();

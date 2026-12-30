@@ -155,7 +155,7 @@ export function ReaderHeader(props: ReaderHeaderProps) {
       </h1>
 
       <div className="flex min-w-0 items-start gap-2.5">
-        <MonogramAvatar name={name} size={30} className="mt-0.5" />
+        <MonogramAvatar name={name} emailId={email.id} size={30} className="mt-0.5" />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="flex min-w-0 items-center gap-2 text-role-label">
             <span className="min-w-0 truncate font-semibold text-ink">{name}</span>

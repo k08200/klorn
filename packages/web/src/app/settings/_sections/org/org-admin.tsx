@@ -12,8 +12,10 @@ import Button from "../../../../components/ui/button";
 import { Input, Select } from "../../../../components/ui/input";
 import Switch from "../../../../components/ui/switch";
 import { apiFetch } from "../../../../lib/api";
+import { useAuth } from "../../../../lib/auth";
 import { goToBillingUrl } from "../../../../lib/billing-navigation";
 import { useT } from "../../../../lib/i18n";
+import { COMPANY_LIMIT_OPTIONS, profilePhotosOn } from "../../../../lib/profile-photo";
 import { useBillingReturn } from "../../../../lib/use-billing-return";
 import {
   CAP_OPTIONS,
@@ -32,6 +34,7 @@ import { useOrgAction } from "./use-org";
 /** Owner only: the admin ceilings, enforced by the server for everyone in the org. */
 export function OrgCeilings({ org, onChanged }: { org: OrgWire; onChanged: () => Promise<void> }) {
   const { t } = useT();
+  const { user } = useAuth();
   const { busy, errorKey, run } = useOrgAction();
   const save = async (change: Record<string, unknown>) => {
     const ok = await run(() =>
@@ -65,6 +68,23 @@ export function OrgCeilings({ org, onChanged }: { org: OrgWire; onChanged: () =>
           </option>
         ))}
       </Select>
+      {profilePhotosOn(user) && (
+        <Select
+          id="org-photo-limit"
+          label={t("settings.org.photo.label")}
+          value={org.photoSharing}
+          disabled={busy}
+          onChange={(event) =>
+            void save({ photoSharing: (event.target as HTMLSelectElement).value })
+          }
+        >
+          {COMPANY_LIMIT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {t(option.key)}
+            </option>
+          ))}
+        </Select>
+      )}
       <p className="text-role-caption text-ink-dim">{t("settings.org.admin.appliesToAll")}</p>
       {errorKey && (
         <p role="alert" className="text-role-caption text-ink-mid">

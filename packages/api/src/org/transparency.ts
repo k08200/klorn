@@ -10,6 +10,7 @@ import {
   TEAM_STANDARD_SEAT_MONTHLY_CENTS,
 } from "../billing/advertised-price.js";
 import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
+import { photoSharedWithCompany } from "../profile-photo/own-photo.js";
 import { currentOrgView, recentFreeBusyReads } from "./org-members.js";
 import { NEVER_VISIBLE_TO_ORG, VISIBLE_TO_ORG } from "./privacy.js";
 
@@ -17,11 +18,20 @@ export async function transparencyFor(userId: string) {
   const view = await currentOrgView(userId);
   if (!view.org) return { org: null };
   const { org, me } = view;
+  const photo = await photoSharedWithCompany(userId);
   return {
-    visibleToOrg: VISIBLE_TO_ORG.map((entry) => ({
-      ...entry,
-      active: entry.key === "freeBusy" ? me.sharesFreeBusy : true,
-    })),
+    // The photo line exists only while photos are open to this member.
+    visibleToOrg: VISIBLE_TO_ORG.filter((entry) => entry.key !== "photo" || photo !== null).map(
+      (entry) => ({
+        ...entry,
+        active:
+          entry.key === "freeBusy"
+            ? me.sharesFreeBusy
+            : entry.key === "photo"
+              ? photo === true
+              : true,
+      }),
+    ),
     neverVisible: [...NEVER_VISIBLE_TO_ORG],
     you: { role: me.role, seated: me.seated, sharesFreeBusy: me.sharesFreeBusy },
     ceilings: {

@@ -4,6 +4,7 @@
  */
 
 import { randomBytes } from "node:crypto";
+import type { PhotoSharing } from "@prisma/client";
 import { type TeamInterval, teamCheckoutIntervals } from "../billing/paddle-team.js";
 import type { AgentModeCap } from "./ceilings.js";
 import { seatsActive } from "./effective-tier.js";
@@ -81,6 +82,7 @@ export const ORG_SELECT = {
   companyDomains: true,
   autoReplyDisabled: true,
   agentModeCap: true,
+  photoSharing: true,
   seatsPurchased: true,
   billingInterval: true,
   subscriptionStatus: true,
@@ -95,6 +97,7 @@ export interface OrgRow {
   companyDomains: string[];
   autoReplyDisabled: boolean;
   agentModeCap: string | null;
+  photoSharing: PhotoSharing;
   seatsPurchased: number;
   billingInterval: string | null;
   subscriptionStatus: string | null;
@@ -109,6 +112,7 @@ export interface OrgWire {
   companyDomains: string[];
   autoReplyDisabled: boolean;
   agentModeCap: AgentModeCap | null;
+  photoSharing: PhotoSharing;
   seats: {
     purchased: number;
     used: number;
@@ -130,6 +134,7 @@ export function orgWire(org: OrgRow, memberCount: number, cap: AgentModeCap | nu
     companyDomains: org.companyDomains,
     autoReplyDisabled: org.autoReplyDisabled,
     agentModeCap: cap,
+    photoSharing: org.photoSharing,
     seats: {
       purchased: org.seatsPurchased,
       used: memberCount,
