@@ -1,0 +1,42 @@
+/* The see-through text over a drawn PDF page (pdf.js TextLayer): the part of its
+   web/pdf_viewer.css that places the text, without search and editing. */
+.text {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  color-scheme: only light;
+  forced-color-adjust: none;
+  letter-spacing: normal;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  transform-origin: 0 0;
+  word-spacing: normal;
+}
+
+.text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+  white-space: pre;
+}
+
+.text > :not([class~="markedContent"]),
+.text [class~="markedContent"] span:not([class~="markedContent"]) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.text [class~="markedContent"] {
+  display: contents;
+}

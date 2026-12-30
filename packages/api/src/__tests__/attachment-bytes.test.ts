@@ -40,6 +40,8 @@ const { fetchStoredAttachmentBytes, MAX_ATTACHMENT_DOWNLOAD_BYTES } = await impo
   "../mail/attachment-bytes.js"
 );
 
+const { withImapClient } = await import("../mail/providers/imap-session.js");
+
 const row = (gmailId: string, linkedInboxAccountId: string | null, partKey = "2") => ({
   gmailAttachmentId: partKey,
   partKey,
@@ -151,6 +153,7 @@ describe("fetchStoredAttachmentBytes → Outlook", () => {
       "AAMk=",
       "att-1",
       MAX_ATTACHMENT_DOWNLOAD_BYTES,
+      undefined,
     );
   });
 
@@ -187,5 +190,34 @@ describe("fetchStoredAttachmentBytes → Gmail", () => {
     const out = await fetchStoredAttachmentBytes("u1", row("18c0ffee", "acc-of-someone-else"));
 
     expect(out).toMatchObject({ ok: false, status: 409 });
+  });
+});
+
+describe("fetchStoredAttachmentBytes with a signal", () => {
+  it("hands it to Gmail and Outlook", async () => {
+    const { signal } = new AbortController();
+    resolveMailClient.mockResolvedValue({});
+    attachmentsGet.mockResolvedValue({ data: {} });
+    await fetchStoredAttachmentBytes("u1", row("18c0ffee", null, "ANGjdJ"), { signal });
+    expect(attachmentsGet.mock.calls[0][1]).toEqual({ signal });
+
+    findFirst.mockResolvedValue({ provider: "OUTLOOK" });
+    resolveOutlookBearer.mockResolvedValue({ accessToken: "at", email: "me@outlook.com" });
+    fetchOutlookAttachmentBytes.mockResolvedValue({ status: 404 });
+    const outlook = row("outlook:me@outlook.com:AAMk=", "acc-o", "att-1");
+    await fetchStoredAttachmentBytes("u1", outlook, { signal });
+    expect(fetchOutlookAttachmentBytes.mock.calls[0][4]).toBe(signal);
+  });
+
+  it("closes the IMAP connection when it says stop", async () => {
+    findFirst.mockResolvedValue({ provider: "ICLOUD" });
+    imapClient.download.mockResolvedValue({ content: Readable.from([Buffer.from("x")]) });
+    const stop = new AbortController();
+    const icloud = row("icloud-imap:me@icloud.com:42", "acc-icloud", "1.2");
+    await fetchStoredAttachmentBytes("u1", icloud, { signal: stop.signal });
+    const given = vi.mocked(withImapClient).mock.calls[0][3];
+    expect(given?.aborted).toBe(false);
+    stop.abort();
+    expect(given?.aborted).toBe(true);
   });
 });
