@@ -12,7 +12,12 @@
 
 import type { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
-import { billCompareOpenTo, couponKeepOpenTo, mailAutoTidyOpenTo } from "../config.js";
+import {
+  billCompareOpenTo,
+  couponKeepOpenTo,
+  mailAutoTidyOpenTo,
+  valueAskMayRun,
+} from "../config.js";
 import { prisma } from "../db.js";
 import { track } from "../handover/running-work.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
@@ -347,20 +352,34 @@ export async function persistGmailEmail(
   }
   // A restored mail keeps what it had: no fresh judge, mining or interrupt.
   if (options.restoreEmailId) return { emailId: createdEmail.id, isNew: true };
+  const keeping: Promise<void>[] = [];
   // A bill clearly higher than usual (BILL_COMPARE_ENABLED): fixed rules, and no query
   // unless the subject is a bill's. Loaded only while the flag is on.
   if (billCompareOpenTo(userId)) {
-    void track(
+    const kept = track(
       "keep-bill",
       startBillKeep(userId, createdEmail.id, email, options.linkedInboxAccountId ?? null),
     );
+    keeping.push(kept);
   }
   // A coupon this mail gives the user (COUPON_KEEP_ENABLED): fixed rules, no model
   // call, and no query unless it holds one. Loaded only while the flag is on.
   if (couponKeepOpenTo(userId)) {
-    void track(
+    const kept = track(
       "keep-coupon",
       startCouponKeep(userId, createdEmail.id, email, options.linkedInboxAccountId ?? null),
+    );
+    keeping.push(kept);
+  }
+  // One question to the model about a mail that may hold either, asked later in the
+  // background (VALUE_MODEL_READ_ENABLED). It reads no lane and changes none. Only after
+  // the rules have written what they keep: the answer corrects it.
+  if (valueAskMayRun(userId)) {
+    void track(
+      "queue-value-ask",
+      Promise.all(keeping).then(() =>
+        startValueAsk(userId, createdEmail.id, email, options.linkedInboxAccountId ?? null),
+      ),
     );
   }
   const commitmentText = [email.subject, email.body || email.snippet].filter(Boolean).join("\n\n");
@@ -644,6 +663,7 @@ async function startBillKeep(
       linkedInboxAccountId: accountId,
       dmarcPass: dmarcPassColumn(email).dmarcPass ?? null,
       receivedAt: email.receivedAt,
+      html: email.htmlBody,
     });
   } catch (err) {
     captureDbFailure("[FIREWALL] bill keep failed", err, {
@@ -670,10 +690,41 @@ async function startCouponKeep(
       receivedAt: email.receivedAt,
       hasListUnsubscribe: email.hasListUnsubscribe,
       dmarcPass: dmarcPassColumn(email).dmarcPass === true,
+      html: email.htmlBody,
     });
   } catch (err) {
     captureDbFailure("[FIREWALL] coupon keep failed", err, {
       tags: { scope: "coupon.keep-load" },
+      extra: { userId, emailId },
+    });
+  }
+}
+
+async function startValueAsk(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+): Promise<void> {
+  try {
+    const { queueValueAsk } = await import("../mail/value-ask-queue.js");
+    queueValueAsk(userId, {
+      id: emailId,
+      from: email.from,
+      subject: email.subject,
+      snippet: email.snippet,
+      body: coercePlainBody(email.body || null, email.htmlBody || null),
+      html: email.htmlBody,
+      labels: email.labels,
+      receivedAt: email.receivedAt,
+      hasListUnsubscribe: email.hasListUnsubscribe,
+      fromAddress: normalizedFromAddress(email.from),
+      linkedInboxAccountId: accountId,
+      dmarcPass: dmarcPassColumn(email).dmarcPass ?? null,
+    });
+  } catch (err) {
+    captureDbFailure("[FIREWALL] value ask not queued", err, {
+      tags: { scope: "value-ask.load" },
       extra: { userId, emailId },
     });
   }

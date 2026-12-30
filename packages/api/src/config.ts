@@ -1047,6 +1047,19 @@ export function billCompareLive(): boolean {
   return flagMode(BILL_COMPARE_FLAG) !== "off";
 }
 
+// One short question to the cheap model about a mail that may hold a coupon or a
+// recurring bill (mail/value-ask.ts), beside the rules of the two switches above. OFF by
+// default (repo doctrine), cohort-capable, read per call. Off: no call, and answers
+// given before are not used. It costs money: about $0.15 per 1,000 mails asked about.
+export const VALUE_MODEL_READ_FLAG = "VALUE_MODEL_READ_ENABLED";
+export function valueAskOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [VALUE_MODEL_READ_FLAG]);
+}
+/** Whether a new mail may be asked about: the question serves these two only. */
+export function valueAskMayRun(userId: string): boolean {
+  return valueAskOpenTo(userId) && (couponKeepOpenTo(userId) || billCompareOpenTo(userId));
+}
+
 /** Whether an open mail may carry one of Klorn's own lines (mail/mail-notes.ts). */
 export function mailNotesOpenTo(userId: string): boolean {
   return codeTidyOfferOpenTo(userId) || billCompareOpenTo(userId) || couponKeepOpenTo(userId);

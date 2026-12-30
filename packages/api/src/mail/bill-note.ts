@@ -1,9 +1,11 @@
 /**
  * Is this bill clearly higher than the user's own earlier ones from the same
- * sender? Read when the mail is opened, from the mails themselves: nothing is
- * stored and no model is asked.
+ * sender? Read when the mail is opened, from the mails themselves; no model is asked
+ * here. What a model or the mail's markup said of a total before (told-totals.ts) is
+ * looked up and must agree with the words.
  *
- * Cost: nothing for a mail that is no bill. For a bill, two reads on the
+ * Cost: nothing for a mail that is no bill, but one look-up by primary key while
+ * VALUE_MODEL_READ_ENABLED is open. For a bill, two reads on the
  * (userId, fromAddress, receivedAt) index: subjects of at most EARLIER_SCAN mails,
  * then the start of at most EARLIER_BODIES bodies.
  *
@@ -13,15 +15,19 @@
 
 import type { HigherBill } from "@klorn/contract";
 import { Prisma } from "@prisma/client";
+import { valueAskOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import {
   BILL_BODY_CHARS,
+  type BillFacts,
+  type BillMail,
   compareBill,
   type DatedBill,
   isBillSubject,
   readBill,
   statedReason,
 } from "./bill-facts.js";
+import { NOTHING_TOLD, type Told, toldTotal, toldTotals } from "./told-totals.js";
 
 const DAY_MS = 86_400_000;
 /** Three bills, two months apart at most, with room for a late one. */
@@ -42,7 +48,17 @@ export interface OpenBill {
   receivedAt: Date;
 }
 
-async function earlierBills(userId: string, mail: OpenBill): Promise<DatedBill[]> {
+export interface EarlierMail {
+  id: string;
+  from: string;
+  subject: string;
+  body: string | null;
+  receivedAt: Date;
+  told: Told;
+}
+
+/** The sender's mails before this one that may be bills, newest first, with the start of their text. */
+export async function earlierBillMails(userId: string, mail: OpenBill): Promise<EarlierMail[]> {
   const rows = await prisma.emailMessage.findMany({
     where: {
       userId,
@@ -58,7 +74,15 @@ async function earlierBills(userId: string, mail: OpenBill): Promise<DatedBill[]
     orderBy: { receivedAt: "desc" },
     take: EARLIER_SCAN,
   });
-  const bills = rows.filter((row) => isBillSubject(row.subject)).slice(0, EARLIER_BODIES);
+  // A subject that is no bill's by its words may be one the model was told to read.
+  const told = await toldTotals(
+    userId,
+    rows.map(({ id }) => id),
+  );
+  const toldOf = (id: string) => told.get(id) ?? NOTHING_TOLD;
+  const bills = rows
+    .filter(({ id, subject }) => !toldOf(id).noBill && (isBillSubject(subject) || toldOf(id).place))
+    .slice(0, EARLIER_BODIES);
   if (bills.length === 0) return [];
   // The start of each body only: a page of whole ones can be megabytes.
   const heads = await prisma.$queryRaw<{ id: string; head: string | null }[]>`
@@ -66,25 +90,29 @@ async function earlierBills(userId: string, mail: OpenBill): Promise<DatedBill[]
     FROM "EmailMessage"
     WHERE "userId" = ${userId} AND "id" IN (${Prisma.join(bills.map((row) => row.id))})`;
   const headOf = new Map(heads.map((row) => [row.id, row.head]));
-  return bills.flatMap((row) => {
-    const facts = readBill({
-      from: row.from,
-      subject: row.subject,
-      body: headOf.get(row.id) ?? null,
-    });
-    return facts ? [{ ...facts, receivedAt: row.receivedAt }] : [];
-  });
+  return bills.map((row) => ({ ...row, body: headOf.get(row.id) ?? null, told: toldOf(row.id) }));
+}
+
+/** A bill read with what was told of it; null when it is none, or its amount is in doubt. */
+export function readToldBill(mail: BillMail, told: Told): BillFacts | null {
+  const { total, refused } = toldTotal(mail, told);
+  return refused ? null : readBill(mail, total);
 }
 
 export async function higherBill(userId: string, mail: OpenBill): Promise<HigherBill | null> {
   if (mail.dmarcPass !== true || !mail.fromAddress) return null;
+  if (!isBillSubject(mail.subject) && !valueAskOpenTo(userId)) return null;
   const body = mail.body ?? mail.snippet;
-  const facts = readBill({ from: mail.from, subject: mail.subject, body });
+  const told = (await toldTotals(userId, [mail.id])).get(mail.id) ?? NOTHING_TOLD;
+  const facts = readToldBill({ from: mail.from, subject: mail.subject, body }, told);
   if (!facts) return null;
-  const compared = compareBill(
-    { ...facts, receivedAt: mail.receivedAt },
-    await earlierBills(userId, mail),
-  );
+  const unread: Date[] = [];
+  const earlier = (await earlierBillMails(userId, mail)).flatMap((row): DatedBill[] => {
+    const read = readToldBill(row, row.told);
+    if (!read) unread.push(row.receivedAt);
+    return read ? [{ ...read, receivedAt: row.receivedAt }] : [];
+  });
+  const compared = compareBill({ ...facts, receivedAt: mail.receivedAt }, earlier, unread);
   return (
     compared && {
       ...compared,

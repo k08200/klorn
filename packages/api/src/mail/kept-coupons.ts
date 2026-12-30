@@ -6,6 +6,9 @@
  * Only for a sender proven by DMARC: a "gift" from someone posing as a shop must
  * not get a place on Home. Mail without a verdict (IMAP, Outlook) is not read.
  *
+ * With VALUE_MODEL_READ_ENABLED it is decided once more after the model has read the
+ * mail (value-ask-queue.ts): settleCoupon.
+ *
  * Cost: no query for a mail that holds no coupon; a few for one that does.
  */
 
@@ -22,8 +25,10 @@ import { getUserTimeZone } from "../user-timezone.js";
 import { type CouponFacts, isShopMail, readCoupon } from "./coupon-facts.js";
 import { displayNameOf, extractEmailAddress } from "./email-address.js";
 import { ownedDomain } from "./mail-caution.js";
+import { type MailMarkup, readMarkup } from "./mail-markup.js";
 import { isPublicMailboxDomain } from "./public-mailbox-domains.js";
 import { senderBlockFor } from "./sender-block-enforce.js";
+import { mergeCoupon } from "./value-ask.js";
 
 const DAY_MS = 86_400_000;
 /** Open coupons a user can have; the next is not kept. Also bounds every read. */
@@ -45,6 +50,8 @@ export interface ArrivedCouponMail {
   hasListUnsubscribe?: boolean;
   /** The receiving server's DMARC verdict for the From domain. */
   dmarcPass: boolean;
+  /** As it arrived: the shop's own markup may name the code and the last day. */
+  html?: string | null;
 }
 
 /**
@@ -68,15 +75,41 @@ const same = (a: KeptCoupon, facts: CouponFacts): boolean =>
       (a.amount === null ? null : Number(a.amount)) === (facts.value?.amount ?? null) &&
       a.lastDay === facts.lastDay;
 
-async function keep(userId: string, emailId: string, mail: ArrivedCouponMail, now: Date) {
-  const timeZone = await getUserTimeZone(userId);
-  const facts = readCoupon({
-    subject: mail.subject,
-    body: mail.body,
-    labels: mail.labels,
-    list: mail.hasListUnsubscribe === true,
-    receivedDay: localDateKey(mail.receivedAt, timeZone),
-  });
+const factsOf = (facts: CouponFacts) => ({
+  kind: facts.kind,
+  percent: facts.percent,
+  amount: facts.value?.amount ?? null,
+  currency: facts.value?.currency ?? null,
+  code: facts.code,
+  lastDay: facts.lastDay,
+});
+
+const mayKeep = (userId: string, mail: ArrivedCouponMail): boolean =>
+  mail.dmarcPass && !mail.labels.includes("SENT") && couponKeepOpenTo(userId);
+
+function readRules(mail: ArrivedCouponMail, offer: MailMarkup["offer"], timeZone: string) {
+  return readCoupon(
+    {
+      subject: mail.subject,
+      body: mail.body,
+      labels: mail.labels,
+      list: mail.hasListUnsubscribe === true,
+      receivedDay: localDateKey(mail.receivedAt, timeZone),
+    },
+    offer,
+  );
+}
+
+async function keep(
+  userId: string,
+  emailId: string,
+  mail: ArrivedCouponMail,
+  facts: CouponFacts | null,
+  timeZone: string,
+  now: Date,
+  /** The model has read it: what the rules kept of this mail is corrected. */
+  settled = false,
+): Promise<boolean> {
   if (!facts) return false;
   if (facts.lastDay !== null && facts.lastDay < localDateKey(now, timeZone)) return false;
   const old = now.getTime() - mail.receivedAt.getTime() > UNDATED_MAIL_DAYS * DAY_MS;
@@ -88,9 +121,12 @@ async function keep(userId: string, emailId: string, mail: ArrivedCouponMail, no
     where: { userId, closedAt: null },
     take: MAX_OPEN_COUPONS,
   });
+  const others = open.filter((row) => row.emailId !== emailId);
+  if (!settled && others.length < open.length) return false;
   // A shop's reminder about the coupon it already sent is the same coupon.
-  if (open.some((row) => row.address === address && same(row, facts))) return false;
-  if (open.length >= MAX_OPEN_COUPONS) return false;
+  if (others.some((row) => row.address === address && same(row, facts))) return false;
+  if (others.length >= MAX_OPEN_COUPONS) return false;
+  const read = { ...factsOf(facts), remindAt: couponRemindAt(facts.lastDay, timeZone, now) };
   await prisma.keptCoupon.upsert({
     where: { userId_emailId: { userId, emailId } },
     create: {
@@ -98,15 +134,9 @@ async function keep(userId: string, emailId: string, mail: ArrivedCouponMail, no
       emailId,
       address,
       sender: (displayNameOf(mail.from) || address).slice(0, 200),
-      kind: facts.kind,
-      percent: facts.percent,
-      amount: facts.value?.amount ?? null,
-      currency: facts.value?.currency ?? null,
-      code: facts.code,
-      lastDay: facts.lastDay,
-      remindAt: couponRemindAt(facts.lastDay, timeZone, now),
+      ...read,
     },
-    update: {},
+    update: settled ? read : {},
   });
   return true;
 }
@@ -118,9 +148,11 @@ export async function keepCouponFrom(
   mail: ArrivedCouponMail,
   now = new Date(),
 ): Promise<boolean> {
-  if (!mail.dmarcPass || mail.labels.includes("SENT") || !couponKeepOpenTo(userId)) return false;
+  if (!mayKeep(userId, mail)) return false;
   try {
-    return await keep(userId, emailId, mail, now);
+    const timeZone = await getUserTimeZone(userId);
+    const facts = readRules(mail, readMarkup(mail.html).offer, timeZone);
+    return await keep(userId, emailId, mail, facts, timeZone, now);
   } catch (err) {
     logDbFailure("[COUPON] keep failed", err, { ids: { userId, emailId } });
     captureDbFailure("[COUPON] keep failed", err, {
@@ -129,6 +161,27 @@ export async function keepCouponFrom(
     });
     return false;
   }
+}
+
+/**
+ * Decide once more, now that the model has read the mail: `model` is what it found
+ * there, null for "nothing given". Rejects when the database does.
+ */
+export async function settleCoupon(
+  userId: string,
+  emailId: string,
+  mail: ArrivedCouponMail & { offer: MailMarkup["offer"] },
+  model: CouponFacts | null,
+  now = new Date(),
+): Promise<boolean> {
+  if (!mayKeep(userId, mail)) return false;
+  if (model) {
+    const timeZone = await getUserTimeZone(userId);
+    const facts = mergeCoupon(readRules(mail, mail.offer, timeZone), model, mail.offer);
+    if (await keep(userId, emailId, mail, facts, timeZone, now, true)) return true;
+  }
+  await prisma.keptCoupon.deleteMany({ where: { userId, emailId, closedAt: null } });
+  return false;
 }
 
 const wire = (row: KeptCoupon): KeptCouponWire => ({

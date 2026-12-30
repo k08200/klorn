@@ -2,10 +2,12 @@
  * The amount a bill asks for. Not a list of phrases: every amount is judged by the
  * words that label it ("Total to pay", "이번 달 내실 금액", "本期应缴"), a label that
  * belongs to something else (last month, a minimum, a limit) is set aside, and the
- * best one wins. Two different amounts that are equally good are no answer.
+ * best one wins. Two amounts that compete are no answer: two equally good ones, or a
+ * best one with a larger amount beside it that no discount explains, because a total
+ * is never smaller than its parts.
  */
 
-import { type FoundMoney, findMoney, type Money } from "./money-text.js";
+import { currenciesIn, type FoundMoney, findMoney, type Money } from "./money-text.js";
 
 /** What a label may say, and how much each part weighs. Han text is simplified first. */
 const SAYS: [number, RegExp][] = [
@@ -27,6 +29,7 @@ const SAYS: [number, RegExp][] = [
 /** Another month's, a part's, a limit's, or money that comes off. */
 const NOT_THIS =
   /\b(?:previous|prior|last|past|opening|received|minimum|average|sub-?\s?total|estimated?|next|credit(?:s|ed)?|discount(?:s|ed)?|late|overdue|arrears|unpaid|thank\w*|limit|available|remaining|saved?|savings|reward|points?|cover|excess|deductible|before\s+tax|taxable|deposit|refund\w*|per|each|rate|win|prizes?|up\s+to|from)\b|전월|지난|전년|직전|이전|최소|평균|예상|다음|미납|연체|할인|한도|잔액|감면|포인트|적립|공급가|단가|최대|환불|환급|보증금|1인|上期|上月|上个月|上次|去年|最低|平均|预计|下月|下期|优惠|折减|减免|滞纳|欠费|余额|额度|已付|已收|已缴|单价|最高|退款|积分|每/iu;
+const DISCOUNT = /\b(?:credit(?:s|ed)?|discount(?:s|ed)?|saved?)\b|할인|감면|优惠|折减|减免/iu;
 /** Before the amount on its line, or the line above it when the amount stands alone. */
 const LABEL_CHARS = 60;
 /** After it: "330,000원이 결제되었습니다". */
@@ -42,7 +45,12 @@ const weigh = (label: string): number =>
   SAYS.reduce((sum, [weight, words]) => sum + (words.test(label) ? weight : 0), 0);
 
 interface Candidate extends Money {
+  /** How much its label speaks for it; 0 also when it is set aside. */
   score: number;
+  /** Its label gives it to something else: last month, a limit, a discount. */
+  aside: boolean;
+  /** It comes off the bill. */
+  off: boolean;
 }
 
 function judge(line: string, above: string, money: FoundMoney, from: number): Candidate {
@@ -52,7 +60,8 @@ function judge(line: string, above: string, money: FoundMoney, from: number): Ca
   const own = before.replace(/[\s:：|*•.,…(（-]+/gu, " ").trim();
   const label = own === "" && from === 0 ? above.slice(-LABEL_CHARS) : own;
   const taken = { amount: money.amount, currency: money.currency };
-  if (minus || money.amount <= 0 || NOT_THIS.test(label)) return { ...taken, score: 0 };
+  if (minus || money.amount <= 0 || NOT_THIS.test(label))
+    return { ...taken, score: 0, aside: true, off: minus || DISCOUNT.test(label) };
   let score = weigh(label);
   if (score < 2) {
     const after = (
@@ -60,11 +69,11 @@ function judge(line: string, above: string, money: FoundMoney, from: number): Ca
     ).slice(0, AFTER_CHARS);
     if (!NOT_THIS.test(after)) score = Math.max(score, Math.min(3, weigh(`${label} ${after}`)));
   }
-  return { ...taken, score };
+  return { ...taken, score, aside: false, off: false };
 }
 
-/** `text` is the mail's own words, Han simplified. */
-export function billTotal(text: string): Money | null {
+/** Every amount of the mail, judged; null when there are too many to be one bill. */
+function candidatesIn(text: string): Candidate[] | null {
   const candidates: Candidate[] = [];
   let above = "";
   for (const raw of text.split(/\r?\n/)) {
@@ -98,14 +107,128 @@ export function billTotal(text: string): Money | null {
     const same = inline && amounts.length === 0 ? BARE.exec(rest) : null;
     if (inline && same) {
       const money = { amount: Number(same[1].replaceAll(",", "")), currency: inline[1] };
-      candidates.push({ ...money, score: NOT_THIS.test(line) ? 0 : weigh(line) });
+      const aside = NOT_THIS.test(line);
+      candidates.push({
+        ...money,
+        aside,
+        off: DISCOUNT.test(line),
+        score: aside ? 0 : weigh(line),
+      });
     }
     above = line;
   }
+  return candidates;
+}
+
+const sameMoney = (a: Money, b: Money): boolean =>
+  a.amount === b.amount && a.currency === b.currency;
+
+/**
+ * A larger amount of the same money that nothing sets aside: then `total` may be only
+ * a part of it. Not when what comes off the bill makes up the difference.
+ */
+function outdone(total: Money, candidates: readonly Candidate[]): boolean {
+  const alike = candidates.filter((one) => one.currency === total.currency);
+  const off = alike.reduce((sum, one) => sum + (one.off ? one.amount : 0), 0);
+  // "Last bill 3,408.12, paid 3,408.12": set aside once, it is set aside wherever it stands.
+  const aside = new Set(alike.flatMap((one) => (one.aside ? [one.amount] : [])));
+  return alike.some((one) => !aside.has(one.amount) && one.amount - off > total.amount + 0.005);
+}
+
+/**
+ * Another amount has the better claim: its label speaks for it more than any beside
+ * `standing`. Or money comes off the bill, and `standing` may be the price before it:
+ * a smaller amount that the discount explains is labelled as well.
+ */
+function isOutspoken(standing: readonly Candidate[], candidates: readonly Candidate[]): boolean {
+  const [{ amount, currency }] = standing;
+  const score = Math.max(...standing.map((one) => one.score));
+  const others = candidates.filter(
+    (one) => !one.aside && one.currency === currency && one.amount !== amount,
+  );
+  const off = candidates.reduce(
+    (sum, one) => sum + (one.off && one.currency === currency ? one.amount : 0),
+    0,
+  );
+  return others.some(
+    (one) =>
+      one.score > score + SAME_CLAIM ||
+      (off > 0 && one.amount < amount && one.amount >= amount - off - 0.005 && one.score >= score),
+  );
+}
+/** Labels this near in weight ("plan fee" beside no label) do not decide between two amounts. */
+const SAME_CLAIM = 1;
+
+/**
+ * An amount somebody else (the model) names as the total, checked against the mail:
+ * it stands there with its currency, no label gives it to something else, and no other
+ * amount competes with it. Null otherwise. `stated` may lack the currency when the
+ * mail names one only.
+ */
+export function confirmedTotal(text: string, stated: string): Money | null {
+  const candidates = candidatesIn(text) ?? [];
+  const named = findMoney(stated, text);
+  if (named.length > 1) return null;
+  const digits = named[0] ? null : NUMBER.exec(stated)?.[0];
+  const amount = named[0]?.amount ?? (digits ? Number(digits.replaceAll(",", "")) : 0);
+  if (!(amount > 0)) return null;
+  const standing = candidates.filter((one) => one.amount === amount);
+  const [found] = standing;
+  const total: Money | null = found
+    ? { amount, currency: found.currency }
+    : digits
+      ? // Only where no amount has its currency beside it: else "50,000 emails" is a number too.
+        candidates.length === 0
+        ? bareTotal(text, digits, amount)
+        : null
+      : null;
+  if (!total || (named[0] && named[0].currency !== total.currency)) return null;
+  if (standing.some((one) => one.currency !== total.currency)) return null;
+  if (found && standing.every((one) => one.aside)) return null;
+  if (standing.length > 0 && isOutspoken(standing, candidates)) return null;
+  return outdone(total, candidates) ? null : total;
+}
+
+const NUMBER = /\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?/u;
+const NUMBERS =
+  /(?<![\d.,/:-])(?:\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d{1,7}\.\d{2})(?![\d%]|[.,/:-]\d)/gu;
+/** "Please pay (SGD)  1,323.26": the currency stands apart, and is the only one in the mail. */
+function bareTotal(text: string, digits: string, amount: number): Money | null {
+  const currencies = currenciesIn(text);
+  if (currencies.length !== 1) return null;
+  const numbers = (text.match(NUMBERS) ?? []).slice(0, MAX_AMOUNTS);
+  if (!numbers.includes(digits)) return null;
+  if (numbers.some((one) => Number(one.replaceAll(",", "")) > amount)) return null;
+  return { amount, currency: currencies[0] };
+}
+
+/** Where in the text a confirmed total stands, so that it need not be kept as a number. */
+export function placeOfTotal(text: string, total: Money): { at: number; length: number } | null {
+  const places = [
+    ...findMoney(text).map(({ start, end }) => ({ at: start, length: end - start })),
+    ...[...text.matchAll(NUMBERS)].map((m) => ({ at: m.index, length: m[0].length })),
+  ];
+  // The same words get the same answer wherever they stand.
+  const tried = new Set<string>();
+  for (const place of places.slice(0, MAX_AMOUNTS * 2)) {
+    const words = text.slice(place.at, place.at + place.length);
+    if (tried.has(words)) continue;
+    tried.add(words);
+    const money = findMoney(words, text)[0] ?? { amount: Number(words.replaceAll(",", "")) };
+    if (money.amount !== total.amount) continue;
+    const found = confirmedTotal(text, words);
+    if (found && sameMoney(found, total)) return place;
+  }
+  return null;
+}
+
+/** `text` is the mail's own words, Han simplified. */
+export function billTotal(text: string): Money | null {
+  const candidates = candidatesIn(text) ?? [];
   const best = Math.max(0, ...candidates.map((one) => one.score));
   if (best === 0) return null;
   const top = candidates.filter((one) => one.score === best);
   const [first] = top;
-  const agree = top.every((one) => one.amount === first.amount && one.currency === first.currency);
-  return agree ? { amount: first.amount, currency: first.currency } : null;
+  if (!top.every((one) => sameMoney(one, first)) || outdone(first, candidates)) return null;
+  return { amount: first.amount, currency: first.currency };
 }

@@ -6,8 +6,10 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { readBill, statedReason } from "../mail/bill-facts.js";
+import { billText, readBill, statedReason } from "../mail/bill-facts.js";
+import { placeOfTotal } from "../mail/bill-total.js";
 import { readCoupon } from "../mail/coupon-facts.js";
+import { maskMail, parseValueAnswer, valueHints } from "../mail/value-ask.js";
 import { FINAL, HELD, LAST, TUNED } from "./fixtures/coupon-mails.js";
 
 const LIMIT_MS = 20;
@@ -68,6 +70,15 @@ const all = (subject: string, body: string) => () => {
   statedReason(body);
 };
 
+/** What VALUE_MODEL_READ_ENABLED adds before and after its one call. */
+const asked = (subject: string, body: string) => () => {
+  const mail = { from: "a@shop.example", subject, body, labels: [] };
+  valueHints(mail);
+  const masked = maskMail(mail);
+  parseValueAnswer('{"gift":null,"bill":{"total":"$1,234.50"}}', masked, "2026-12-30");
+  placeOfTotal(billText(mail), { amount: 1234.5, currency: "USD" });
+};
+
 describe("the cost of one mail", () => {
   it("200 ordinary mails", () => {
     const prose = "Hello, this is about the meeting on Tuesday and the plan for spring.\n".repeat(
@@ -87,6 +98,7 @@ describe("the cost of one mail", () => {
       for (const subject of ["Thanks for your order: a coupon", "Your electricity bill"]) {
         for (const lead of ["", "coupon code we've added "]) {
           expect(cost(all(subject, lead + body))).toBeLessThan(LIMIT_MS);
+          expect(cost(asked(subject, lead + body))).toBeLessThan(LIMIT_MS);
         }
       }
     }

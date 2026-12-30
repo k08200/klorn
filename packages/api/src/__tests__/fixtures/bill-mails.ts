@@ -558,7 +558,7 @@ export const HARD: BillCase[] = [
   {
     name: "part amounts and a total",
     subject: "12월분 관리비 고지서 (행복마을 102동 1204호)",
-    body: "일반관리비 98,000원\n세대전기료 41,000원\n세대난방비 152,000원\n당월부과액 291,000원\n미납액 0원\n납부하실 금액 {x}원",
+    body: "일반관리비 98,000원\n세대전기료 41,000원\n세대난방비 37,000원\n미납액 0원\n납부하실 금액 {x}원",
     amount: "291,000",
     before: months("198,000", "176,000", "181,000"),
     want: { more: 93000, earlier: [198000, 176000, 181000], reason: null },

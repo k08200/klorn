@@ -174,6 +174,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts billCompareOpenTo (mail/bill-note.ts, /me
       // user.mailNotes). True for "true" or "cohort".
       BILL_COMPARE_ENABLED: cohortCapableFlag(env, "BILL_COMPARE_ENABLED"),
+      // Read per new mail and per request by config.ts valueAskOpenTo
+      // (mail/value-ask.ts); paid calls. True for "true" or "cohort".
+      VALUE_MODEL_READ_ENABLED: cohortCapableFlag(env, "VALUE_MODEL_READ_ENABLED"),
       // Read per new mail, per request and per scheduler tick by config.ts
       // couponKeepOpenTo / couponKeepReach (mail/kept-coupons.ts, /me
       // user.couponKeep). True for "true" or "cohort".

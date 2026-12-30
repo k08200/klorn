@@ -1,0 +1,249 @@
+/**
+ * The value question from the arrival of a mail to Home, on a real Postgres, with a
+ * made-up model (mail/value-ask-queue.ts): one question per mail, the answer corrects
+ * what the rules kept, and no code or mail text goes to the model's provider, a log or
+ * the remembered answer.
+ *
+ * Skipped unless KLORN_TEST_PG_URL points at a database with every migration applied.
+ */
+
+import { randomUUID } from "node:crypto";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const PG_URL = vi.hoisted(() => {
+  const value = process.env.KLORN_TEST_PG_URL;
+  if (value) process.env.DATABASE_URL = value;
+  return value;
+});
+const money = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("../mail/quote-request-read-room.js", () => ({ moneyForRead: money }));
+vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: async () => ({}) }));
+vi.mock("../notify/push.js", () => ({ sendPushNotification: vi.fn() }));
+
+import { prisma } from "../db.js";
+import { whenIdle } from "../handover/running-work.js";
+import { persistGmailEmail } from "../judge/email-firewall.js";
+import type { GmailRawEmail } from "../mail/gmail-fetch.js";
+import { openBills } from "../mail/kept-bills.js";
+import { closeCoupon, openCoupons } from "../mail/kept-coupons.js";
+import { VALUE_ASK_EVENT } from "../mail/told-totals.js";
+import { forgetValueAsks, resetValueAsks, valueAsksDone } from "../mail/value-ask-queue.js";
+
+const DAY = 86_400_000;
+const NOW = Date.now();
+const CODE = "TIDE-7K2M-4418";
+
+describe.skipIf(!PG_URL)("the value question", () => {
+  let user = "";
+  let uid = 0;
+  const asked: string[] = [];
+  const logs: unknown[][] = [];
+  let answer: (prompt: string) => unknown = () => ({ gift: null, bill: null });
+
+  const model = async (params: { messages: { content: unknown }[] }) => {
+    const prompt = String(params.messages[1].content);
+    asked.push(prompt);
+    return { choices: [{ message: { content: JSON.stringify(answer(prompt)) } }] };
+  };
+
+  async function arrive(
+    mail: Partial<GmailRawEmail> & { body: string; subject: string },
+    days = 0,
+  ) {
+    uid += 1;
+    const { emailId } = await persistGmailEmail(user, {
+      gmailId: `g-${user}-${uid}`,
+      threadId: `t-${uid}`,
+      from: "Tidewater <hello@tidewater.example>",
+      to: "me@example.test",
+      cc: null,
+      snippet: mail.body.slice(0, 80),
+      htmlBody: "",
+      labels: ["INBOX"],
+      isRead: false,
+      receivedAt: new Date(NOW - days * DAY),
+      attachments: [],
+      dmarcPass: true,
+      ...mail,
+    } as unknown as GmailRawEmail);
+    // The keepers and the question start detached.
+    expect(await whenIdle("background", 20_000)).toBe(true);
+    await valueAsksDone();
+    return emailId;
+  }
+  const answers = () =>
+    prisma.analyticsEvent.findMany({ where: { userId: user, event: VALUE_ASK_EVENT } });
+
+  /** A gift in words no rule knows. */
+  const wash = {
+    subject: "About Tuesday",
+    body: `The dryer let you down twice. Bring the duvet back and we will wash it, nothing to pay: say ${CODE} at the counter, any day up to 28 February 2031.`,
+  };
+  const washed = {
+    gift: {
+      kind: "coupon",
+      words: "wash it, nothing to pay",
+      worth: null,
+      until: "up to 28 February 2031",
+      code: 1,
+    },
+    bill: null,
+  };
+
+  beforeAll(() => {
+    if (!PG_URL) return;
+    for (const level of ["log", "info", "warn", "error"] as const) {
+      vi.spyOn(console, level).mockImplementation((...args) => void logs.push(args));
+    }
+  });
+  beforeEach(async () => {
+    if (!PG_URL) return;
+    for (const flag of ["COUPON_KEEP", "BILL_COMPARE", "VALUE_MODEL_READ"]) {
+      vi.stubEnv(`${flag}_ENABLED`, "on");
+    }
+    user = randomUUID();
+    await prisma.user.create({ data: { id: user, email: `${user}@example.test` } });
+    asked.length = 0;
+    answer = () => ({ gift: null, bill: null });
+    money.mockResolvedValue(true);
+    resetValueAsks(model as never, 5);
+  });
+  afterEach(async () => {
+    vi.unstubAllEnvs();
+    if (PG_URL) await prisma.user.deleteMany({ where: { id: user } });
+  });
+  afterAll(async () => {
+    vi.restoreAllMocks();
+    await prisma.$disconnect();
+  });
+
+  it("finds a gift no rule knows, asking once and sending no code", async () => {
+    answer = () => washed;
+    const emailId = await arrive(wash);
+    expect(await openCoupons(user)).toMatchObject([
+      { emailId, kind: "coupon", code: CODE, lastDay: "2031-02-28", percent: null, amount: null },
+    ]);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain("[CODE 1]");
+    const rows = await answers();
+    expect(rows).toHaveLength(1);
+    const told = JSON.stringify([asked, logs, rows]);
+    expect(told).not.toContain(CODE);
+    expect(JSON.stringify(rows)).not.toMatch(/wash|February|Tidewater/i);
+  });
+
+  it("takes away what the rules kept and the model does not bear out, but not what is done", async () => {
+    const mail = {
+      subject: "Sorry about your order",
+      body: "We're sorry for the delay. Please use code SORRY-15-AB for 15% off your next order. It is valid until January 31, 2031.",
+    };
+    money.mockResolvedValue(false);
+    await arrive(mail);
+    // No money left: the rules' answer stands, and nothing was asked.
+    const [kept] = await openCoupons(user);
+    expect(kept).toMatchObject({ percent: 15, code: "SORRY-15-AB" });
+    expect(asked).toHaveLength(0);
+    await closeCoupon(user, kept.id);
+    money.mockResolvedValue(true);
+    await arrive(mail);
+    expect(asked).toHaveLength(1);
+    expect(await openCoupons(user)).toEqual([]);
+    expect(await prisma.keptCoupon.count({ where: { userId: user } })).toBe(1);
+  });
+
+  it("asks nothing with the switch off, for a mail without a word of it, or an unproven sender", async () => {
+    answer = () => washed;
+    await arrive({ subject: "Lunch", body: "See you at noon by the river." });
+    await arrive({ ...wash, dmarcPass: null } as never);
+    vi.stubEnv("VALUE_MODEL_READ_ENABLED", "off");
+    await arrive(wash);
+    expect(asked).toEqual([]);
+    expect(await openCoupons(user)).toEqual([]);
+  });
+
+  const bill = (total: string, extra = "") => ({
+    subject: "January at the studio",
+    body: `Room B-3\nRoom 30.00\nHeating 12.00\n${extra}It comes to $${total}. Please settle within a week.`,
+  });
+  const totalIn = (prompt: string) => ({
+    gift: null,
+    bill: { total: /comes to (\$[\d.]+)/.exec(prompt)?.[1] ?? "" },
+  });
+
+  it("reads a bill no rule reads, and asks about the earlier ones once each", async () => {
+    vi.stubEnv("VALUE_MODEL_READ_ENABLED", "off");
+    await arrive({ ...bill("201.00"), subject: "Studio invoice" }, 62);
+    await arrive({ ...bill("198.50"), subject: "Studio invoice" }, 31);
+    vi.stubEnv("VALUE_MODEL_READ_ENABLED", "on");
+    expect(await openBills(user)).toEqual([]);
+    answer = totalIn;
+    const emailId = await arrive({ ...bill("312.40"), subject: "Studio invoice" });
+    expect(await openBills(user)).toMatchObject([
+      { emailId, currency: "USD", amount: 312.4, previous: 198.5 },
+    ]);
+    expect(asked).toHaveLength(3);
+    // Next month's asks about itself alone. No amount is in what is remembered.
+    await arrive({ ...bill("313.00"), subject: "Studio invoice" });
+    expect(asked).toHaveLength(4);
+    expect(JSON.stringify((await answers()).map((row) => row.meta))).not.toMatch(/198|201|312/);
+    // With the switch off again the answers are not used.
+    vi.stubEnv("VALUE_MODEL_READ_ENABLED", "off");
+    const mail = await prisma.emailMessage.findUniqueOrThrow({ where: { id: emailId } });
+    const { mailNotesFor } = await import("../mail/mail-notes.js");
+    expect((await mailNotesFor(user, mail)).bill).toBeNull();
+  });
+
+  it("reads the total from the mail's own markup without asking, also once the HTML is gone", async () => {
+    vi.stubEnv("VALUE_MODEL_READ_ENABLED", "off");
+    const marked = (total: string, days = 0) => {
+      const data = {
+        "@context": "http://schema.org",
+        "@type": "Invoice",
+        totalPaymentDue: { "@type": "PriceSpecification", price: `$${total}` },
+      };
+      const htmlBody = `<script type="application/ld+json">${JSON.stringify(data)}</script>`;
+      return arrive({ ...bill(total), subject: "Studio invoice", htmlBody }, days);
+    };
+    await marked("201.00", 62);
+    await marked("198.50", 31);
+    await prisma.emailMessage.updateMany({ where: { userId: user }, data: { htmlBody: null } });
+    const emailId = await marked("312.40");
+    expect(await openBills(user)).toMatchObject([{ emailId, amount: 312.4, previous: 198.5 }]);
+    expect(asked).toEqual([]);
+  });
+
+  it("gives no line when the model names another amount than the mail's total", async () => {
+    const named = (amount: string, days: number) =>
+      arrive(
+        { subject: "Your phone bill", body: `Plan $40.00\nTotal due: $${amount}\nThank you.` },
+        days,
+      );
+    answer = () => ({ gift: null, bill: { total: "$40.00" } });
+    await named("60.00", 62);
+    await named("61.00", 31);
+    await named("99.00", 0);
+    // $40.00 stands in the mail but is outdone by the total: no use, the rules stand.
+    expect(await openBills(user)).toMatchObject([{ amount: 99, previous: 61 }]);
+    answer = () => ({ gift: null, bill: null });
+    await named("140.00", 0);
+    expect((await openBills(user)).map((one) => one.amount)).toEqual([99]);
+  });
+
+  it("stops for a user whose data is wiped, and pauses after two failures", async () => {
+    answer = () => {
+      forgetValueAsks(user);
+      return washed;
+    };
+    await arrive(wash);
+    expect(await openCoupons(user)).toEqual([]);
+    expect(await answers()).toEqual([]);
+
+    answer = () => {
+      throw new Error(`the provider quotes ${CODE}`);
+    };
+    asked.length = 0;
+    for (let i = 0; i < 4; i++) await arrive(wash);
+    expect(asked).toHaveLength(2);
+    expect(JSON.stringify(logs)).not.toContain(CODE);
+  });
+});

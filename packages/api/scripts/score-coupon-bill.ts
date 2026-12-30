@@ -6,8 +6,11 @@ const { readCoupon } = await import("../src/mail/coupon-facts.js");
 const { readBill, compareBill, isBillSubject } = await import("../src/mail/bill-facts.js");
 const { localDateKey } = await import("../src/time-zone.js");
 const { extractEmailAddress } = await import("../src/mail/email-address.js");
+/** `npx tsx scripts/score-coupon-bill.ts 2` scores the second set. */
+const SET = process.argv[2] ?? "1";
 const load = (p: string) =>
-  JSON.parse(readFileSync(new URL(`../eval/${p}-blind-1.json`, import.meta.url), "utf8")).items;
+  JSON.parse(readFileSync(new URL(`../eval/${p}-blind-${SET}.json`, import.meta.url), "utf8"))
+    .items;
 const out: string[] = [];
 const C: any = {};
 for (const m of load("coupon")) {

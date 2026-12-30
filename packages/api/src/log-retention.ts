@@ -24,6 +24,7 @@ import { prisma } from "./db.js";
 import { track } from "./handover/running-work.js";
 import { MAIL_ACTION_RETENTION_DAYS } from "./mail/mail-action-ledger.js";
 import { MOVED_MESSAGE_RETENTION_DAYS } from "./mail/providers/imap-moved.js";
+import { MAIL_TOTAL_EVENT, TOLD_TOTAL_KEEP_DAYS, VALUE_ASK_EVENT } from "./mail/told-totals.js";
 import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import {
   markSchedulerDisabled,
@@ -252,6 +253,24 @@ export const LOG_RETENTION_POLICIES: LogRetentionPolicy[] = [
         .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
         .then((rows) => rows.map((r) => r.id)),
     deleteByIds: (ids) => prisma.keptBill.deleteMany({ where: { id: { in: ids } } }),
+  },
+  {
+    // Where a mail's total stands (mail/told-totals.ts), past the bills it is compared with.
+    name: "analyticsEvent",
+    column: "createdAt",
+    days: TOLD_TOTAL_KEEP_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.analyticsEvent
+        .findMany({
+          where: {
+            event: { in: [VALUE_ASK_EVENT, MAIL_TOTAL_EVENT] },
+            createdAt: { lt: cutoff },
+          },
+          select: { id: true },
+          take,
+        })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.analyticsEvent.deleteMany({ where: { id: { in: ids } } }),
   },
   {
     // Coupons kept from mail, a year on: not one that can still be used.

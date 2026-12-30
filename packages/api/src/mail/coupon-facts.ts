@@ -133,7 +133,7 @@ const QUESTION = /[?？]\s*$/u;
 
 // ── The code ────────────────────────────────────────────────────────────
 
-const TOKEN = String.raw`[A-Za-z0-9]{2,16}(?:[-_][A-Za-z0-9]{2,16}){0,4}`;
+const TOKEN = String.raw`[A-Za-z0-9]{2,16}(?:[-_][A-Za-z0-9]{1,16}){0,4}`;
 const LABELLED = new RegExp(
   String.raw`(?:\b(?:coupon|promo(?:tion(?:al)?)?|discount|voucher|gift\s?card|card|offer|reward|redemption|claim|personal)\s+(?:code|number|no\.?)|\bcodes?\b(?:\s+(?:is|below|here))?|\b(?:use|quote|enter|show|key\s+in|pop|type\s+in)(?:\s+the\s+code)?|\b(?:coupon|voucher)\b[^.:：\n]{0,60}[:：]|\bcodes?\b[^.:：\n]{0,60}[:：]|(?:\boff\b|\bdiscount\b|할인|折|券)[^.:：\n]{0,40}[:：]|(?:쿠폰|할인|교환|관람권|상품권|기프트\s?카드|핀|pin)\s?(?:번호|코드)|코드|에서|优惠[码券]|兑换码|券码|券号|代码|折扣码|卡号|换领码)(?:은|는|为|是|\s+is)?\s*[:：]?\s*["'“‘「[(*]{0,3}(${TOKEN})(?![A-Za-z0-9_-])`,
   "giu",
@@ -161,7 +161,8 @@ function looksLikeCode(text: string): boolean {
 /** Not an ordinary word in capitals: it has a digit or parts. */
 const isUnique = (code: string): boolean => /\d/.test(code) || code.includes("-");
 
-function codesIn(text: string): { labelled: Set<string>; loose: Set<string> } {
+/** The codes a text names, and what only looks like one. Han text simplified. */
+export function codesIn(text: string): { labelled: Set<string>; loose: Set<string> } {
   const collect = (pattern: RegExp) => {
     const found = new Set<string>();
     for (const match of text.matchAll(pattern)) {
@@ -207,6 +208,26 @@ function worthIn(text: string, wholeMail: string): Pick<CouponFacts, "percent" |
   const value = found ? readAmount(found, wholeMail) : null;
   return { percent: null, value: value && value.amount > 0 ? value : null };
 }
+/**
+ * What a few words copied from the mail say it is worth. Two amounts, or an amount
+ * and a percentage, compete ("$10 off orders over $50"): then neither.
+ */
+export function statedWorth(
+  words: string,
+  wholeMail: string,
+): Pick<CouponFacts, "percent" | "value"> {
+  const round = new RegExp(KO_ROUND, "u").exec(words)?.[0];
+  const amounts = round ? [round] : (words.match(new RegExp(MONEY, "giu")) ?? []);
+  const { percent } = worthIn(words, wholeMail);
+  const bare = percent ?? Number(/^\D*(\d{1,3})\s?%\D*$/u.exec(words)?.[1] ?? 0);
+  if (amounts.length + (bare > 0 && !HALF.test(words) ? 1 : 0) > 1) {
+    return { percent: null, value: null };
+  }
+  if (bare > 0 && bare <= 100) return { percent: bare, value: null };
+  const value = amounts[0] ? readAmount(amounts[0], wholeMail) : null;
+  return { percent: null, value: value && value.amount > 0 ? value : null };
+}
+const HALF = /\bhalf\s+price\b|반값|半价/iu;
 const hasWorth = (worth: Pick<CouponFacts, "percent" | "value">): boolean =>
   worth.percent !== null || worth.value !== null;
 
@@ -251,7 +272,14 @@ interface Offer {
   kind: CouponKind;
 }
 
-export function readCoupon(mail: CouponMail): CouponFacts | null {
+/**
+ * `markup`: what the shop wrote for machines (mail-markup.ts). It fills in a code or a
+ * last day the words do not give; it never makes a mail a coupon.
+ */
+export function readCoupon(
+  mail: CouponMail,
+  markup: { code: string | null; lastDay: string | null } | null = null,
+): CouponFacts | null {
   if (mail.labels.includes("SPAM") || mail.labels.includes("TRASH")) return null;
   if (isVerificationSubject(mail.subject)) return null;
   const subject = simplified(mail.subject);
@@ -269,7 +297,7 @@ export function readCoupon(mail: CouponMail): CouponFacts | null {
 
   // A gift card's number often stands below the giver's own words.
   const far = codesIn(text).labelled;
-  const farCode = far.size === 1 ? [...far][0] : null;
+  const farCode = far.size === 1 ? [...far][0] : far.size === 0 ? (markup?.code ?? null) : null;
 
   let best: { facts: CouponFacts; score: number } | null = null;
   for (const { at, sentence, kind } of offers) {
@@ -301,7 +329,7 @@ export function readCoupon(mail: CouponMail): CouponFacts | null {
       (USE.test(around) ? 1 : 0) +
       (UNTIL.test(around) ? 1 : 0);
     if (score < (toMany ? ENOUGH_FROM_A_LIST : ENOUGH) || (best && best.score >= score)) continue;
-    const lastDay = lastDayOf(sentences, at, mail.receivedDay);
+    const lastDay = lastDayOf(sentences, at, mail.receivedDay) ?? markup?.lastDay ?? null;
     if (lastDay !== null && lastDay < mail.receivedDay) return null;
     best = { score, facts: { kind, ...worth, code, lastDay } };
   }

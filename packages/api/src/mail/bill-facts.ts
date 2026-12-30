@@ -146,18 +146,34 @@ function saysPaid(subject: string, head: string): boolean {
     .some((line) => !EARLIER_PAYMENT.test(line) && PAID.test(line.replace(METHOD, " ")));
 }
 
-export function readBill(mail: BillMail): BillFacts | null {
-  if (!isBillSubject(mail.subject)) return null;
+/** The mail's own words as every amount is read from them: bounded, Han simplified. */
+export function billText(mail: Pick<BillMail, "subject" | "body">): string {
+  const own = stripQuotedReply((mail.body ?? "").slice(0, BILL_BODY_CHARS))
+    .split(/\r?\n/, MAX_LINES)
+    .map((line) => line.slice(0, MAX_LINE_CHARS))
+    .join("\n");
+  return simplified(`${mail.subject}\n${own}`);
+}
+
+/**
+ * `told`: the total the mail's own markup or the model names, already checked against
+ * the mail's text. It must agree with the total the rules read, when they read one.
+ * The model says besides that the bill comes back every month (`recurring`), which no
+ * subject needs to say then.
+ */
+export interface ToldTotal extends Money {
+  recurring: boolean;
+}
+
+export function readBill(mail: BillMail, told: ToldTotal | null = null): BillFacts | null {
+  if (!isBillSubject(mail.subject) && !told?.recurring) return null;
   const subject = simplified(mail.subject);
-  const own = simplified(
-    stripQuotedReply((mail.body ?? "").slice(0, BILL_BODY_CHARS))
-      .split(/\r?\n/, MAX_LINES)
-      .map((line) => line.slice(0, MAX_LINE_CHARS))
-      .join("\n"),
-  );
+  const text = billText(mail);
+  const own = text.slice(subject.length + 1);
   const head = own.slice(0, 1_500);
   const from = simplified(mail.from ?? "");
-  if (HOLDINGS.test(`${subject}\n${head}`)) return null;
+  // "Keep enough in your savings account" in a bill the model knows as one is no statement.
+  if (HOLDINGS.test(told?.recurring ? subject : `${subject}\n${head}`)) return null;
   const kindOf = (text: string) => KINDS.find(([, words]) => words.test(text))?.[0];
   const named =
     kindOf(subject) ??
@@ -167,13 +183,15 @@ export function readBill(mail: BillMail): BillFacts | null {
     (/通信|통신|텔레콤|电信|联通|\b(?:telecom|mobile|wireless)\b/iu.test(from)
       ? "phone"
       : undefined);
-  const kind =
-    named ?? kindOf(head) ?? (AUTOMATIC.test(`${subject}\n${head}`) ? "automatic" : "other");
+  const recurring = told?.recurring === true || AUTOMATIC.test(`${subject}\n${head}`);
+  const kind = named ?? kindOf(head) ?? (recurring ? "automatic" : "other");
   // A "statement" of nobody knows what is as likely money the user has.
   if (kind === "other" && /\bstatements?\b/iu.test(subject)) return null;
-  const text = `${subject}\n${own}`;
   const paid = saysPaid(subject, head);
-  const total = billTotal(text) ?? (paid ? onlyAmountIn(text) : null);
+  const read = billTotal(text) ?? (paid ? onlyAmountIn(text) : null);
+  // Two sources with two amounts: neither.
+  if (told && read && (told.amount !== read.amount || told.currency !== read.currency)) return null;
+  const total = told ? { amount: told.amount, currency: told.currency } : read;
   const account = accountIn(text);
   if (!total || account === undefined) return null;
   return { kind, sure: named !== undefined, ...total, account, paid };
@@ -243,8 +261,20 @@ export interface BillComparison {
   earlier: { amount: number; receivedAt: Date }[];
 }
 
-/** Null unless this bill is clearly higher than every one of the last two or three like it. */
-export function compareBill(bill: DatedBill, others: readonly DatedBill[]): BillComparison | null {
+/** It came between two bills, and near neither: a bill of its own. */
+const skipped = (at: number, before: number, after: number): boolean =>
+  at - before >= SAME_BILL_DAYS * DAY_MS && after - at >= SAME_BILL_DAYS * DAY_MS;
+
+/**
+ * Null unless this bill is clearly higher than every one of the last two or three like
+ * it. `unread`: when the sender's other bills came whose amount could not be read. One
+ * between two compared bills means "last month" would name the wrong month: no line.
+ */
+export function compareBill(
+  bill: DatedBill,
+  others: readonly DatedBill[],
+  unread: readonly Date[] = [],
+): BillComparison | null {
   const like = others
     .filter(
       (other) =>
@@ -265,6 +295,7 @@ export function compareBill(bill: DatedBill, others: readonly DatedBill[]): Bill
       continue;
     }
     if (gap > MAX_GAP_DAYS) break;
+    if (unread.some((at) => skipped(at.getTime(), other.receivedAt.getTime(), after))) return null;
     earlier.push(other);
     after = other.receivedAt.getTime();
     if (earlier.length === COMPARED) break;

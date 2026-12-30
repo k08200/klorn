@@ -107,3 +107,17 @@ export function findMoney(text: string, wholeMail = text): FoundMoney[] {
     return money ? [{ ...money, start: match.index, end: match.index + match[0].length }] : [];
   });
 }
+
+const CURRENCY_RE = new RegExp(
+  `(?<![a-z])(?:${WORDS})(?![a-z])|${MARKS}|${either(Object.keys(AFTER).filter((token) => !/^[a-z]/.test(token)))}`,
+  "giu",
+);
+/** Every currency the text names, beside an amount or apart from it. */
+export function currenciesIn(text: string): string[] {
+  const chinese = HAN.test(text) && !JAPANESE.test(text);
+  const found = [...text.matchAll(CURRENCY_RE)].flatMap(([mark]) => {
+    if (chinese && (mark === "¥" || mark === "￥")) return ["CNY"];
+    return BEFORE[mark.toLowerCase()] ?? AFTER[mark.toLowerCase()] ?? [];
+  });
+  return [...new Set(found)];
+}
