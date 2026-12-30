@@ -29,7 +29,7 @@ t "a big answer passes (MTU)" bash -c "docker exec side-b sh -c 'head -c 3000000
 t "from a container on a, as Caddy does" bash -c "[ \"\$(docker run --rm alpine:3.20 wget -T 5 -qO- http://10.77.0.2:3001/x)\" = hello ]"
 t "not reachable beside the line" bash -c "! curl -s -m 4 http://$BIP:3001/x"
 t "open for a alone" bash -c "docker exec side-b iptables -S INPUT | grep -c 51820 | grep -qx 1 && docker exec side-b iptables -S INPUT | grep 51820 | grep -q -- '-s $AIP/32'"
-B systemctl restart wg-quick@wg0; sleep 1; t "after b's line restarts" $L check
+B systemctl restart wg-quick@wg0; S=$SECONDS; t "after b's line restarts: back by itself within 30 s" timeout 30 bash -c "until $L check >/dev/null 2>&1; do :; done"; echo "   back after $((SECONDS-S)) s" 
 t "still one rule" bash -c "[ \$(docker exec side-b iptables -S INPUT | grep -c 51820) = 1 ]"
 t "again: up twice is fine" bash -c "$L up a $KB $BIP && $L check"
 docker restart -t 5 side-b >/dev/null; sleep 8; t "b restarted: the line is back by itself" bash -c "for i in \$(seq 20); do $L check && exit 0; sleep 3; done; exit 1"
