@@ -10,9 +10,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { signToken } from "../auth.js";
 
 const setMailReminder = vi.hoisted(() => vi.fn());
+const setSentMailReminder = vi.hoisted(() => vi.fn());
 vi.mock("../pim/mail-reminder.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../pim/mail-reminder.js")>()),
   setMailReminder,
+  setSentMailReminder,
 }));
 
 const emailFindFirst = vi.hoisted(() => vi.fn());
@@ -184,6 +186,31 @@ describe("POST /api/email/:id/later", () => {
       expect(res.statusCode).toBe(400);
     }
     expect(setMailReminder).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it("has its own address for a sent mail, by the provider's id, with the same rules", async () => {
+    const at = new Date(NOW.getTime() + DAY).toISOString();
+    const reminder = { id: "reminder-2", remindAt: at };
+    setSentMailReminder.mockResolvedValue({ ok: true, created: true, reminder });
+    const app = await buildApp();
+    const send = (remindAt: string, headers: Record<string, string> = auth()) =>
+      app.inject({
+        method: "POST",
+        url: "/api/email/sent/g%2F1/later",
+        headers,
+        payload: { remindAt },
+      });
+    expect((await send(at, {})).statusCode).toBe(401);
+    expect((await send(NOW.toISOString())).statusCode).toBe(400);
+    expect(setSentMailReminder).not.toHaveBeenCalled();
+    const res = await send(at);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ ok: true, created: true, reminder });
+    expect(setSentMailReminder).toHaveBeenCalledWith("user-1", "g/1", new Date(at));
+    expect(setMailReminder).not.toHaveBeenCalled();
+    setSentMailReminder.mockResolvedValue({ ok: false });
+    expect((await send(at)).statusCode).toBe(404);
     await app.close();
   });
 

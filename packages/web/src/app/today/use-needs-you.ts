@@ -24,8 +24,9 @@ const NEEDS_YOU_POLL_MS = 60_000;
 export const needsYouRootKey = () => [...queryKeys.email.all, "today", "needs-you"] as const;
 export const needsYouKey = (lang: string) => [...needsYouRootKey(), lang] as const;
 
+/** `own=1`: this client can open the user's own QUEUE mail (kind "queueMail"). */
 export function needsYouPath(lang: string): string {
-  return `/api/today/needs-you?lang=${encodeURIComponent(lang)}`;
+  return `/api/today/needs-you?lang=${encodeURIComponent(lang)}&own=1`;
 }
 
 export function useNeedsYou(lang: string, enabled = true) {

@@ -31,7 +31,7 @@ export interface WaitingMail {
   emailId: string;
   title: string;
   why: string;
-  kind: "replyDeadline" | "pushMail" | "meeting";
+  kind: "replyDeadline" | "pushMail" | "meeting" | "queueMail";
   /** Its lane chip; null when the server did not say. */
   tier: LiveTier | null;
   /** The account the mail lives in (null = primary); every call threads it on. */
@@ -44,6 +44,10 @@ export interface WaitingMail {
   /** false: the mail does not give the deadline's hour, so only the day is said. */
   dueTimeKnown?: boolean;
   overdue: boolean;
+  /** A system's notice: something to do elsewhere, nobody to answer. */
+  notice?: true;
+  /** Start times the mail offers for a meeting (ISO). */
+  offeredTimes?: readonly string[];
   /** Answered already, and the quote they asked for has not gone out. */
   quoteOwed?: true;
 }
@@ -103,7 +107,12 @@ export function recipients(value: string): string[] {
   return parts.map((part) => part.trim()).filter(Boolean);
 }
 
-const MAIL_KINDS: ReadonlySet<string> = new Set(["replyDeadline", "pushMail", "meeting"]);
+const MAIL_KINDS: ReadonlySet<string> = new Set([
+  "replyDeadline",
+  "pushMail",
+  "meeting",
+  "queueMail",
+]);
 
 function isMailItem(
   item: NeedsYouItem,
@@ -140,6 +149,8 @@ export function peopleWaiting(
       ...(deadline && { dueTimeKnown: item.dueTimeKnown }),
       ...(!deadline && known && { dueTimeKnown: known.dueTimeKnown }),
       overdue: item.overdue || known?.dueBucket === "overdue",
+      ...(item.kind === "queueMail" && item.primaryAction === "open" && { notice: true as const }),
+      ...(item.offeredTimes && { offeredTimes: item.offeredTimes }),
       ...(item.quoteStatus === "awaitingQuote" && { quoteOwed: true as const }),
     };
     const person = people.get(address);
@@ -148,7 +159,10 @@ export function peopleWaiting(
   }
   const urgency = (person: PersonWaiting): number => {
     const times = person.mails.flatMap((mail) =>
-      isDueNow(mail, clock) && mail.dueAt ? [Date.parse(mail.dueAt)] : [],
+      // A QUEUE mail keeps its place below the urgent ones; its date still shows.
+      mail.kind !== "queueMail" && isDueNow(mail, clock) && mail.dueAt
+        ? [Date.parse(mail.dueAt)]
+        : [],
     );
     return times.length > 0 ? Math.min(...times) : Number.POSITIVE_INFINITY;
   };
@@ -406,6 +420,11 @@ export function deadlineWords(
 
 export type Headline = { key: string; count: string; topic?: string };
 
+/** Somebody there waits for no answer: a system's notice asks for a deed. */
+export function needsDeed(people: readonly PersonWaiting[]): boolean {
+  return people.some((person) => person.mails.some((mail) => mail.notice));
+}
+
 /** The two-line headline: today's deadlines, else who waits, else nothing. */
 export function headline(
   input: {
@@ -435,6 +454,9 @@ export function headline(
   if (due > 0)
     return { key: `peopleHome.headline.due.${due === 1 ? "one" : "many"}`, count: `${due}` };
   const waiting = input.people.length;
+  if (waiting > 0 && needsDeed(input.people)) {
+    return { key: "peopleHome.headline.turn", count: `${waiting}` };
+  }
   if (waiting > 0) {
     return {
       key: `peopleHome.headline.waiting.${waiting === 1 ? "one" : "many"}`,
@@ -534,6 +556,17 @@ export function filePreview(
     heading: above && above.length <= HEADING_MAX ? above : null,
     runs: markRuns(lines[at], phrases),
   };
+}
+
+/** So much of a clause stands before the change; more is cut at a word. */
+const CLAUSE_LEAD_MAX = 48;
+
+/** A clause's words before the change, short enough that the change is on screen. */
+export function clauseLead(before: string): string {
+  if (before.length <= CLAUSE_LEAD_MAX) return before;
+  const end = before.slice(-CLAUSE_LEAD_MAX);
+  const space = end.indexOf(" ");
+  return `…${space >= 0 && space < end.length - 1 ? end.slice(space + 1) : end}`;
 }
 
 /** "PDF" for "contract.pdf"; the type's own word when the name has no ending. */

@@ -268,6 +268,7 @@ describe("CalendarEvent readers: one event can be two rows (C2)", () => {
   // SHOULD block the slot. attention-calendar-visibility.ts asks only which of a
   // list of event ids are visible (C4: the kill switch for mirrored attention items).
   const UNAFFECTED = [
+    "mail/second-look-read.ts", // is there any event at that hour: yes or no
     "background.ts", // the meeting push's target: the user's primary row for one Google event id
     "agentcore/receipt-undo.ts", // a receipt undo: the user's primary row for the one event Klorn created
     "agentcore/tool-executor.ts",

@@ -1245,6 +1245,26 @@ export function peopleHomeOpenTo(userId: string): boolean {
   return shellV3OpenTo(userId) && featureOpenTo(userId, PEOPLE_HOME_FLAGS);
 }
 
+// The user's own matters in QUEUE, on the People home (judge/queue-mine.ts): at
+// most five QUEUE mails that wait for the user's answer or decision, below the
+// urgent ones. No lane changes and no model is called. OFF by default (repo
+// doctrine), and only on top of PEOPLE_HOME; `cohort` opens it only to
+// ROLLOUT_COHORT_USER_IDS. Read per call: a flip needs no redeploy.
+export const HOME_QUEUE_MINE_FLAGS = ["HOME_QUEUE_MINE_ENABLED"] as const;
+export function homeQueueMineOpenTo(userId: string): boolean {
+  return peopleHomeOpenTo(userId) && featureOpenTo(userId, HOME_QUEUE_MINE_FLAGS);
+}
+
+// Notes above an opened mail about what it says that does not hold when checked
+// (mail/second-look.ts): no such file, no such meeting in the calendar, no such
+// request, an agreement only a stranger knows of, gift cards. Rules only, no
+// model. OFF by default (repo doctrine); `cohort` opens it only to
+// ROLLOUT_COHORT_USER_IDS. Read per call: a flip needs no redeploy.
+export const MAIL_SECOND_LOOK_FLAGS = ["MAIL_SECOND_LOOK_ENABLED"] as const;
+export function mailSecondLookOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, MAIL_SECOND_LOOK_FLAGS);
+}
+
 // "Enter" on a sign-in code notification (Windows and Mac apps): one click types
 // the code into the field the cursor was in. OFF by default (repo doctrine);
 // `cohort` opens it only to ROLLOUT_COHORT_USER_IDS. While closed the routes

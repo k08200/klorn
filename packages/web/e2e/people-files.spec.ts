@@ -42,10 +42,27 @@ const CONTRACT = file("f-1", "계약서_수정본.pdf", {
   textPreview:
     "물품 공급 계약서\n제3조 대금 지급\n물품을 받은 날부터 45일 안에 대금을 지급한다.\n제4조 납품",
 });
+/** The changed line as the server reads it from the file. */
+interface Clause {
+  attachmentId: string;
+  heading: string | null;
+  before: string;
+  from: string | null;
+  to: string;
+  after: string;
+}
+const CLAUSE: Clause = {
+  attachmentId: "f-1",
+  heading: "제3조 대금 지급",
+  before: "물품을 받은 날부터 ",
+  from: "30일",
+  to: "45일",
+  after: " 안에 대금을 지급한다.",
+};
 const PICTURE = file("f-2", "도장.png", { mimeType: "image/png", size: 9000, canView: true });
 
 const handler =
-  (suspicious: boolean, asks: boolean): Handler =>
+  (suspicious: boolean, asks: boolean, clause: Clause | null): Handler =>
   (call) => {
     const fixed: Record<string, unknown> = {
       "/api/auth/me": { user: { ...signedInUser(PEOPLE), entitled: !asks } },
@@ -111,6 +128,7 @@ const handler =
             },
           ],
           cached: false,
+          ...(clause && { clause }),
         },
       };
     }
@@ -125,11 +143,18 @@ async function open(
     theme?: Theme;
     suspicious?: boolean;
     asks?: boolean;
+    clause?: Clause;
   } = {},
 ) {
   const { width = 1600, height = 900, theme = "light", suspicious = false, asks = false } = options;
+  const clause = options.clause ?? null;
   await page.setViewportSize({ width, height });
-  await signIn(page, { flags: PEOPLE, lang: "ko", theme, handler: handler(suspicious, asks) });
+  await signIn(page, {
+    flags: PEOPLE,
+    lang: "ko",
+    theme,
+    handler: handler(suspicious, asks, clause),
+  });
   await page.route("**/api/email/e-1/attachments/*/view", (route) =>
     route.fulfill({ contentType: "image/png", body: PIXEL }),
   );
@@ -150,6 +175,37 @@ test("the file says how it begins, then where the change stands", async ({ page 
   await expect(said(page).locator("b")).toHaveText("45일");
   await expect(page.getByText("PDF, 240KB")).toBeVisible();
   await shot(page, "people-files-1600");
+});
+
+for (const [name, options] of [
+  ["1280", { width: 1280, height: 800 }],
+  ["390-dark", { width: 390, height: 844, theme: "dark" }],
+] as const) {
+  test(`the old value is struck through beside the new one, ${name}`, async ({ page }) => {
+    await open(page, { ...options, clause: CLAUSE });
+    const changed = page.getByTestId("people-file-changed");
+    await expect(changed).toContainText("제3조 대금 지급");
+    await expect(changed.locator("s")).toHaveText("30일");
+    await expect(changed.locator("b")).toHaveText("45일");
+    await expect(changed).toContainText("물품을 받은 날부터 30일 45일 안에");
+    // Not the file's beginning as well.
+    await expect(said(page)).toHaveCount(0);
+    await changed.scrollIntoViewIfNeeded();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+    await shot(page, `people-files-clause-${name}`);
+  });
+}
+
+test("without an earlier file only the new value is marked", async ({ page }) => {
+  await open(page, { clause: { ...CLAUSE, from: null } });
+  const changed = page.getByTestId("people-file-changed");
+  await expect(changed.locator("b")).toHaveText("45일");
+  await expect(changed.locator("s")).toHaveCount(0);
+});
+
+test("a suspicious mail's file shows no clause", async ({ page }) => {
+  await open(page, { suspicious: true, clause: CLAUSE });
+  await expect(page.getByTestId("people-file-changed")).toHaveCount(0);
 });
 
 test("Open shows a picture here; a file that cannot be shown opens in Mail", async ({ page }) => {

@@ -425,6 +425,8 @@ export interface WaitingOnItemWire {
   daysWaiting: number;
   /** "primary" | linked inbox id — where the live read must go. */
   inbox: string;
+  /** `POST /api/email/sent/:gmailId/later` takes this mail. Absent from a server without that route. */
+  canRemind?: true;
 }
 
 /** `GET /api/email/waiting-on?days=` — oldest wait first. */

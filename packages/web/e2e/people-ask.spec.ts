@@ -31,6 +31,10 @@ interface Server {
   approved: string[];
   /** Times asked for a reminder about the mail. */
   reminders: string[];
+  /** The same about a mail the user sent, by its id. */
+  sentReminders: string[];
+  /** Whether this server takes a reminder on a sent mail. */
+  canRemind: boolean;
   mailsSent: number;
   panelV2: boolean;
   fail: boolean;
@@ -45,6 +49,8 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
     questions: [],
     approved: [],
     reminders: [],
+    sentReminders: [],
+    canRemind: true,
     mailsSent: 0,
     panelV2: true,
     fail: false,
@@ -99,6 +105,7 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
             sentAt: at(5),
             daysWaiting: 5,
             inbox: "naver",
+            ...(server.canRemind && { canRemind: true }),
           },
         ],
       });
@@ -135,6 +142,11 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
     if (pathname === "/api/email/e1/later" && post) {
       server.reminders.push(request.postDataJSON().remindAt);
       return json({ success: true });
+    }
+    if (pathname === "/api/email/sent/s1/later" && post) {
+      if (server.fail) return json({ error: "x" }, 500);
+      server.sentReminders.push(request.postDataJSON().remindAt);
+      return json({ ok: true });
     }
     if (pathname === "/api/email/e1/caution") return json({ emailId: "e1", caution: null });
     if (pathname === "/api/email/e1") {
@@ -623,3 +635,88 @@ for (const [language, now, ask, chip, due] of [
     expect(server.mailsSent).toBe(0);
   });
 }
+
+for (const [language, width, ask, chip] of [
+  ["ko", 1280, "답이 왔어?", "금요일에 다시 알려줘"],
+  ["en", 1280, "Any answer?", "Remind me on Friday"],
+] as const) {
+  test(`someone you wait for: one click sets the reminder, ${language}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 23, 11, 20));
+    await page.setViewportSize({ width, height: 800 });
+    const server = await open(page, {}, language);
+    const face = page.getByTestId("people-face").filter({ hasText: "김도윤" });
+    await face.click();
+    const remind = page.getByRole("button", { name: chip });
+    await expect(box(page)).toBeVisible();
+    await expect(remind).toHaveCount(0);
+    await box(page).fill(ask);
+    await box(page).press("Enter");
+    await expect(remind).toBeInViewport({ ratio: 1 });
+    await shot(page, `people-ask-remind-sent-${language}`);
+    await remind.click();
+    await expect
+      .poll(() => server.sentReminders)
+      .toEqual([new Date(2026, 11, 25, 9).toISOString()]);
+    // They still have not answered, so they stay; nothing was sent.
+    await expect(face).toBeVisible();
+    expect(server.reminders).toEqual([]);
+    expect(server.mailsSent).toBe(0);
+  });
+}
+
+test("no reminder on a sent mail when the server does not offer it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, { canRemind: false });
+  await page.getByTestId("people-face").filter({ hasText: "김도윤" }).click();
+  await box(page).fill("답이 왔어?");
+  await box(page).press("Enter");
+  await expect(talk(page)).toContainText("아직 안 왔어요");
+  // Said once the answer is there: the button would stand by now.
+  await expect(page.getByRole("status").filter({ hasText: "답변 완료" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /다시 알려줘/ })).toHaveCount(0);
+});
+
+test("the reminder of a sent mail opens the person it waits for", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  await page.goto("/today?waiting=s1");
+  await expect(page.getByTestId("people-face").filter({ hasText: "김도윤" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page).toHaveURL(/\/today$/);
+  // Answered since: Home opens as always.
+  await page.goto("/today?waiting=gone");
+  await expect(page.getByTestId("people-home")).toBeVisible();
+});
+
+test("the reminder opens its person also when both lists arrive at once", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    const real = window.fetch.bind(window);
+    const lists = ["/api/today/needs-you", "/api/email/waiting-on"];
+    const asked = new Map<string, () => void>();
+    let both = false;
+    window.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const list = lists.find((path) => url.includes(path));
+      if (!list || both) return real(input, init);
+      const answer = await real(input, init);
+      const text = await answer.text();
+      await new Promise<void>((go) => {
+        asked.set(list, go);
+        if (asked.size < lists.length) return;
+        both = true;
+        for (const each of asked.values()) each();
+      });
+      return new Response(text, { status: answer.status, headers: answer.headers });
+    };
+  });
+  await open(page);
+  await page.goto("/today?waiting=s1");
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByTestId("people-face").filter({ hasText: "김도윤" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});

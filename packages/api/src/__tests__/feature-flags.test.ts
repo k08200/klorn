@@ -67,6 +67,8 @@ describe("collectFeatureFlags", () => {
     "SLACK_ENABLED",
     "KAKAO_IMPORT_ENABLED",
     "SHELL_V3",
+    "HOME_QUEUE_MINE_ENABLED",
+    "MAIL_SECOND_LOOK_ENABLED",
     "CALENDAR_V2",
     "SCHEDULING_PANEL",
   ])("lists the cohort-capable flag %s: true for true or cohort, false otherwise", (key) => {

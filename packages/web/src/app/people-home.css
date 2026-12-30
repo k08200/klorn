@@ -1010,6 +1010,9 @@
     -webkit-line-clamp: 2;
     overflow: hidden;
   }
+  .ph-file-said s {
+    color: var(--ph-ink-2);
+  }
   .ph-file-said b {
     padding: 2px 6px;
     border-radius: 4px;
@@ -1383,6 +1386,22 @@
     margin-bottom: 16px;
     font-weight: 600;
     color: var(--ph-red);
+  }
+  /* On a phone the mail lies below the answers: this line leads to its notes. */
+  .ph-checks {
+    display: none;
+    width: 100%;
+    min-height: 48px;
+    margin-bottom: 16px;
+    padding: 10px 16px;
+    border-radius: 16px;
+    font-size: 17px;
+    line-height: 28px;
+    font-weight: 600;
+    text-align: left;
+    color: var(--ph-warn-ink);
+    background: var(--ph-warn-bg);
+    box-shadow: inset 0 0 0 1.5px var(--ph-warn-edge);
   }
   .ph-caution {
     margin-bottom: 32px;
@@ -1830,6 +1849,9 @@
     color: var(--ph-ink-2);
     background: var(--ph-cal-over);
   }
+  .ph-cal-event[data-beside] {
+    padding-right: calc(50% + 4px);
+  }
   .ph-cal-event[data-draft] {
     background: var(--ph-paper);
     box-shadow: inset 0 0 0 1.5px var(--ph-cal-edge);
@@ -1891,6 +1913,32 @@
     border-top: 0;
     border-bottom: 2px solid currentcolor;
     transform: translateY(-100%);
+  }
+  /* A time the mail offers: an outline, since nothing is agreed yet. */
+  .ph-cal-offer {
+    position: absolute;
+    z-index: 4;
+    overflow: hidden;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ph-ink);
+    background: var(--ph-paper);
+    box-shadow: inset 0 0 0 1.5px var(--ph-cal-edge);
+  }
+  .ph-cal-offer:hover {
+    background: var(--ph-tint);
+  }
+  .ph-cal-offer > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ph-cal-offer > span + span {
+    font-size: 13px;
+    color: var(--ph-ink-2);
   }
   .ph-cal-now {
     border-top: 2px solid var(--ph-ink);
@@ -2071,6 +2119,9 @@
   }
   /* One column: what it asks first, the mail itself under it. */
   @container (max-width: 760px) {
+    .ph-checks {
+      display: block;
+    }
     .ph-two {
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto 1fr;

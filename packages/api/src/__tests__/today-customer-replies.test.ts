@@ -29,6 +29,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../db.js", () => ({
   prisma: {
+    attentionFacts: { findMany: async () => [] },
     userToken: { findFirst: vi.fn(async () => ({ id: "primary-token" })) },
     linkedInboxAccount: { findMany: mocks.linkedInboxes },
     sentMessage: {
@@ -2081,6 +2082,39 @@ describe("the customer mail page query and bulk mail", () => {
     expect(mocks.findRows.mock.calls[0]?.[0].take).toBe(26);
     expect(log).toHaveBeenCalledWith("[customer-replies] gmail threads=1 waited=1");
     log.mockRestore();
+  });
+
+  it("counts the requests found by their words, and no more than counts them", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const byWords = { ...undatedRow, body: "How much would two window decals be?" };
+    const page = [
+      undatedRow,
+      { ...byWords, id: "older", gmailId: "g-older", threadId: "t-older" },
+      {
+        ...byWords,
+        id: "newer",
+        gmailId: "g-newer",
+        threadId: "t-newer",
+        receivedAt: new Date(Date.now() + 1000),
+      },
+    ];
+    const lines = () => log.mock.calls.flat().filter((line) => /words listed/.test(String(line)));
+    try {
+      mailbox(page);
+      await todayCustomerReplies("user", today);
+      expect(lines()).toEqual([]);
+
+      vi.stubEnv("PRICE_REQUEST_WORDS_ENABLED", "true");
+      const { undatedQuotes } = await todayCustomerReplies("user", today);
+      expect(undatedQuotes).toHaveLength(3);
+      expect(JSON.stringify(undatedQuotes)).not.toContain("byWords");
+      expect(lines()).toEqual([
+        "[customer-replies] words listed=2 new=1 looked=3 lookedNew=1 user=user",
+      ]);
+    } finally {
+      vi.stubEnv("PRICE_REQUEST_WORDS_ENABLED", "");
+      log.mockRestore();
+    }
   });
 });
 
