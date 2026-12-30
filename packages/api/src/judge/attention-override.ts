@@ -12,7 +12,7 @@
 import { randomUUID } from "node:crypto";
 import type { LiveTier } from "@klorn/contract";
 import { Prisma } from "@prisma/client";
-import { keyboardTriageEnabled } from "../config.js";
+import { keyboardTriageOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { CLEAR_AGENT_TIER } from "./agent-tier.js";
@@ -58,9 +58,9 @@ export async function overrideAttentionTier(
   tier: Tier,
   options: AttentionOverrideOptions = {},
 ): Promise<AttentionOverrideResult> {
-  // With KEYBOARD_TRIAGE off this function reads and writes exactly what it did
+  // With KEYBOARD_TRIAGE off for this user this function reads and writes exactly what it did
   // before the flag existed, whatever the caller asks.
-  const flagOn = keyboardTriageEnabled();
+  const flagOn = keyboardTriageOpenTo(userId);
   const reversible = flagOn && options.reversible === true;
   if (!reversible) return applyOverride(userId, itemId, tier, false, flagOn);
 

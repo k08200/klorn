@@ -250,6 +250,10 @@ export function approvalModel(action: PendingActionItem): ApprovalModel {
   };
 }
 
+/** No key sends mail: an approval that does is left to its own button. */
+export const approveKeyWorks = (model: Pick<ApprovalModel, "sendsMail">): boolean =>
+  !model.sendsMail;
+
 /**
  * The card j / k lands on. Nothing is selected until the first press, and the
  * ends stop rather than wrap, so holding a key never loops past the list.

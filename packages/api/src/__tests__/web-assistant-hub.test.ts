@@ -17,6 +17,7 @@ import {
 } from "../../../web/src/app/assistant/activity/model";
 import {
   approvalModel,
+  approveKeyWorks,
   nextSelection,
   type PendingActionItem,
   splitReasoning,
@@ -118,6 +119,7 @@ describe("approvalModel", () => {
     );
     expect(model.titleKey).toBe("tool.label.send_email");
     expect(model.sendsMail).toBe(true);
+    expect(approveKeyWorks(model)).toBe(false);
     expect(model.subject).toBe("Re: Contract renewal");
     expect(model.facts).toEqual([
       { labelKey: "assistantHub.approvals.fact.to", text: "mina@example.com" },
@@ -148,6 +150,7 @@ describe("approvalModel", () => {
     );
     expect(model.titleKey).toBe("tool.label.create_event");
     expect(model.sendsMail).toBe(false);
+    expect(approveKeyWorks(model)).toBe(true);
     expect(model.subject).toBe("Design review");
     expect(model.facts).toEqual([
       { labelKey: "assistantHub.approvals.fact.when", iso: "2026-10-09T05:00:00.000Z" },

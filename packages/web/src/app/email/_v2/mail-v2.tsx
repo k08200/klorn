@@ -389,6 +389,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
     canUndo:
       Boolean(laneMove.notice || archived || cleanupUndoable || readerUndo || readerBatch.active) &&
       !busy,
+    undoBusy: busy || (cleanup.notice !== null && !cleanupUndoable),
     compose: () => setComposeOpen(true),
     focusSearch: () => searchRef.current?.focus(),
     // MAIL_V3 keys (W5); off, none of them is mounted.
