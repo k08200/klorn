@@ -62,6 +62,10 @@ const EVENTS = [
 /** One more deadline from mail, for the test that says so. */
 let early: string | null = null;
 
+/** Free on Monday at two; on Thursday beside the call. */
+const OFFERS = [at(1, 11), at(5, 14)];
+let offers = OFFERS;
+
 /** What the calendar holds; each test opens with these unless it says others. */
 let shown = EVENTS;
 
@@ -97,8 +101,7 @@ const handler: Handler = (call) => {
           ...need("e-5", "이준호", "커피챗 제안드립니다", at(0, 9)),
           id: "pushMail:e-5",
           kind: "pushMail",
-          // Free on Monday at two; on Thursday beside the call.
-          offeredTimes: [at(1, 11), at(5, 14)],
+          offeredTimes: offers,
         },
       ],
       incomplete: [],
@@ -140,11 +143,13 @@ async function open(
     now?: Date;
     events?: typeof EVENTS;
     early?: string;
+    offers?: string[];
   } = {},
 ) {
   const { lang = "ko", theme = "light", width = 1600, height = 900 } = options;
   shown = options.events ?? EVENTS;
   early = options.early ?? null;
+  offers = options.offers ?? OFFERS;
   await page.clock.setFixedTime(options.now ?? NOW);
   await page.setViewportSize({ width, height });
   await signIn(page, { flags: PEOPLE, lang, theme, handler });
@@ -267,6 +272,50 @@ test("a week with nothing in it opens at nine, and going on does not jump", asyn
   await page.waitForTimeout(300);
   expect(await top()).toBe(put);
 });
+
+test("an offered time before nine opens in sight", async ({ page }) => {
+  await open(page, { width: 1200, height: 520, offers: [at(1, 7)] });
+  const offer = page.getByTestId("calendar-offer");
+  await expect(offer).toHaveCount(1);
+  await expect
+    .poll(() =>
+      offer.evaluate((mark) => {
+        const box = mark.getBoundingClientRect();
+        return mark.contains(document.elementFromPoint(box.left + 20, box.top + 12));
+      }),
+    )
+    .toBe(true);
+});
+
+/** The last thing of a page can be scrolled clear of the bottom bar. */
+for (const path of ["/calendar", "/settings"]) {
+  test(`on the smallest window nothing ends under the bottom bar, ${path}`, async ({ page }) => {
+    await open(page, { width: 466, height: 513 });
+    await page.goto(path);
+    const nav = page.getByRole("navigation").filter({ hasText: "어시스턴트" }).last();
+    await expect(nav).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const gap = await page.evaluate(() => {
+      for (const el of document.querySelectorAll("*")) {
+        const flow = getComputedStyle(el).overflowY;
+        if (/auto|scroll/.test(flow)) el.scrollTop = el.scrollHeight;
+      }
+      window.scrollTo(0, document.body.scrollHeight);
+      const bar = [...document.querySelectorAll("nav")].filter(
+        (n) => n.textContent?.includes("어시스턴트") && n.getBoundingClientRect().height > 0,
+      );
+      const top = Math.min(...bar.map((n) => n.getBoundingClientRect().top));
+      const ends = [...document.querySelectorAll("#main a, #main button, #main input")]
+        .filter((e) => !bar.some((n) => n.contains(e)))
+        .map((e) => e.getBoundingClientRect())
+        .filter((r) => r.height > 2 && r.top < innerHeight)
+        .map((r) => r.bottom);
+      return ends.length === 0 ? null : top - Math.max(...ends);
+    });
+    expect(gap).not.toBeNull();
+    expect(gap as number).toBeGreaterThanOrEqual(0);
+  });
+}
 
 test("a week on and back; Today returns", async ({ page }) => {
   await open(page);

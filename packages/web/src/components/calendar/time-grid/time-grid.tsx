@@ -211,9 +211,11 @@ export function TimeGrid<E extends GridEvent>({
     for (const list of layout.values()) for (const p of list) first = Math.min(first, p.top);
     return first;
   }, [layout, isFlat]);
-  // A deadline before that hour must not open under the header.
+  // A deadline or an offered time before that hour must not open under the header.
   const firstDueMin = Math.min(
-    ...due.flatMap((item) => (item.minutes === null ? [] : [item.minutes - DUE_WORDS_MINUTES])),
+    ...due.flatMap((item) =>
+      item.minutes === null ? [] : [item.minutes - (item.offer ? 0 : DUE_WORDS_MINUTES)],
+    ),
   );
   /** Where this grid put itself; null until it has. */
   const placedAt = useRef<number | null>(null);
