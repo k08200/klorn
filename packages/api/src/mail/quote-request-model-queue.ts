@@ -34,6 +34,7 @@ import { prisma } from "../db.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
 import { backgroundLlmPacer } from "../llm/background-pacer.js";
+import { logLlmFailure } from "../llm/report-llm-failure.js";
 import { accountAllowsWork, writeUnlessWiped } from "../privacy/account-write-check.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { withTimeout } from "../with-timeout.js";
@@ -467,7 +468,10 @@ async function read(
     // Forgotten while those were read.
     if (mine.gone) return;
     mine.unpaid = !paidFor;
-    if (!paidFor) return rest(mine);
+    if (!paidFor) {
+      console.warn("[quote-request-read] paused: the money left today is kept for mail sorting");
+      return rest(mine);
+    }
     mine.startedToday += 1;
     called = true;
     const answered = await modelReadMail(mail, {
@@ -488,9 +492,15 @@ async function read(
       lookAgainLater();
       return;
     }
+    // Class and status only, no mail, address or user: with nothing listed, a
+    // failure would else look like a day without requests.
+    const allowanceSpent = err instanceof Error && NOT_THE_MAIL.has(err.name);
+    if (allowanceSpent) logLlmFailure("[quote-request-read] paused, allowance spent", err);
+    else if (called) logLlmFailure("[quote-request-read] call failed", err);
+    else logLlmFailure("[quote-request-read] paused, failed before the call", err);
     // List nothing; a later Today load finds the mail again. A mail whose own
     // call fails twice is passed over for the day.
-    if (called && !(err instanceof Error && NOT_THE_MAIL.has(err.name))) {
+    if (called && !allowanceSpent) {
       if (mine.failedOnce.has(mail.id)) mine.passedOver.add(mail.id);
       else mine.failedOnce.add(mail.id);
       // One failure may be that mail's alone: go on with the next one.
