@@ -57,3 +57,17 @@ export interface MailCautionResponse {
   emailId: string;
   caution: MailCaution | null;
 }
+
+/**
+ * What a mail says that does not hold when checked, on `GET /api/email/:id` as
+ * `secondLook` (MAIL_SECOND_LOOK_ENABLED). Facts only; the client words them.
+ */
+export type SecondLookNote =
+  /** A new address's mail that looks like a scam; `giftCards`: it wants gift card numbers. */
+  | { kind: "scamAsk"; giftCards: boolean }
+  /** It speaks of an earlier call or agreement, and Klorn found no mail with this address. */
+  | { kind: "claimsPast" }
+  /** A meeting said to be settled for `at` (ISO), and the calendar has nothing then. */
+  | { kind: "notInCalendar"; at: string }
+  /** A file is said to be attached, and there is none. */
+  | { kind: "missingFile" };

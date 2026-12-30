@@ -108,6 +108,12 @@ const WORDS: Record<Lang, { rows: [Row, Row, Row, Row]; done: string; said: stri
   },
 };
 
+const TURN: Record<Lang, [headline: string, label: string]> = {
+  ko: ["내 차례인 일이 4개 있어요", "내 차례예요"],
+  en: ["Your turn: 4", "Your turn"],
+  zh: ["轮到你的有 4 件", "轮到你"],
+};
+
 async function open(page: Page, lang: Lang, width: number, failDone = false) {
   const { rows } = WORDS[lang];
   const settled = new Set<string>();
@@ -185,6 +191,9 @@ for (const lang of ["ko", "en", "zh"] as const) {
       const settled = await open(page, lang, width);
       const faces = page.getByTestId("people-face");
       for (const [i, [name]] of rows.entries()) await expect(faces.nth(i)).toContainText(name);
+      // The domain firm waits for no answer, so the strip says whose turn it is.
+      await expect(page.getByTestId("people-headline")).toHaveText(TURN[lang][0]);
+      await expect(page.locator(".ph-group-label").first()).toHaveText(TURN[lang][1]);
       // No Done on the PUSH mail: it leaves by the rules it had.
       const button = page.getByRole("button", { name: done, exact: true });
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

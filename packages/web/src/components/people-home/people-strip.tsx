@@ -12,6 +12,7 @@ import {
   type HomePerson,
   headline,
   isDueNow,
+  needsDeed,
   type PersonAwaited,
   type PersonWaiting,
   subjectTopic,
@@ -366,7 +367,9 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
         <div className="ph-scroll">
           {waiting.length > 0 && (
             <div className="ph-group">
-              <p className="ph-group-label">{t("peopleHome.group.waiting")}</p>
+              <p className="ph-group-label">
+                {t(needsDeed(waiting) ? "peopleHome.group.turn" : "peopleHome.group.waiting")}
+              </p>
               <ul className="ph-faces">
                 {facesOf(waiting, room, openKey).map(waitingFace)}
                 {hidden > 0 && (

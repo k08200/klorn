@@ -34,6 +34,7 @@ import { captureClientError } from "../../lib/sentry";
 import { Icon, Icons } from "../icons";
 import { AddressChoice } from "../mail/address-choice";
 import { MailNotes } from "../mail-notes";
+import { holdsAnswers, SecondLook, SecondLookPointer } from "../second-look";
 import { useRightPanel } from "../shell-v3/right-panel";
 import { useToast } from "../toast";
 import { LaneChip } from "../ui/lane-chip";
@@ -216,7 +217,9 @@ function AnswerSide({
   const { toast } = useToast();
   const refresh = useInvalidateNeedsYou();
   const caution = useCaution(mail.emailId);
-  const answers = useAnswerChoices(mail.emailId, people.wantsAnswers && !mail.notice);
+  // A system's notice has nobody to answer; a doubtful stranger is checked first.
+  const held = mail.notice === true || holdsAnswers(detail.secondLook);
+  const answers = useAnswerChoices(mail.emailId, people.wantsAnswers, held);
   // Unsent words from an earlier visit open where they were left.
   /** The address picked for a reply that has several. */
   const [picked, setPicked] = useState<{ emailId: string; address: string } | null>(null);
@@ -243,11 +246,11 @@ function AnswerSide({
   }, [isWriting, hold, mail.emailId]);
 
   const warning = trusted ? null : (caution.data?.caution ?? null);
-  const choices = warning || mail.notice ? [] : (answers.data?.choices ?? []);
+  const choices = warning || held ? [] : (answers.data?.choices ?? []);
   const change = warning ? null : (answers.data?.change ?? null);
   const failure = answersFailureKey(answers.error);
   // Not asked for yet: the click that makes the model call.
-  const canPrepare = !warning && !mail.notice && !answers.wanted && !answers.data;
+  const canPrepare = !warning && !held && !answers.wanted && !answers.data;
   const following = nextWaiting(people.waiting, person.key);
 
   const remind = async (at: Date, when: string) => {
@@ -383,6 +386,8 @@ function AnswerSide({
         </h1>
         {change ? <Change change={change} /> : <p className="ph-why">{note}</p>}
         {mail.quoteOwed && !warning && <p className="ph-why">{t("peopleHome.quoteOwed")}</p>}
+
+        <SecondLookPointer notes={detail.secondLook} />
 
         {writing === null && !caution.isLoading && choices.length > 0 && (
           <>
@@ -602,7 +607,8 @@ export function MailSheet({ person, scam }: { person: PersonWaiting; scam: Repor
   const detail = query.data;
   const thread = useThread(detail?.threadId);
   // The same cache entry the right side fills: only a mail without a caution is marked.
-  const answers = useAnswerChoices(mail.emailId, people?.wantsAnswers === true);
+  const held = mail.notice === true || !detail || holdsAnswers(detail.secondLook);
+  const answers = useAnswerChoices(mail.emailId, people?.wantsAnswers === true, held);
   // Until the sender has been checked, a file is its name only.
   const caution = useCaution(mail.emailId);
   const checked = caution.data !== undefined && caution.data.caution === null;
@@ -661,6 +667,15 @@ export function MailSheet({ person, scam }: { person: PersonWaiting; scam: Repor
             <div className="mb-4 empty:hidden">
               <MailNotes emailId={mail.emailId} />
             </div>
+            {detail.secondLook && (
+              <div className="mb-4">
+                <SecondLook
+                  notes={detail.secondLook}
+                  timeZone={clock.timeZone}
+                  text={detail.body ?? detail.subject}
+                />
+              </div>
+            )}
             <LetterBody
               body={detail.body ?? detail.snippet ?? ""}
               highlights={answers.data?.highlights}

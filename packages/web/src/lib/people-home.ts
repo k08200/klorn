@@ -417,6 +417,11 @@ export function deadlineWords(
 
 export type Headline = { key: string; count: string; topic?: string };
 
+/** Somebody there waits for no answer: a system's notice asks for a deed. */
+export function needsDeed(people: readonly PersonWaiting[]): boolean {
+  return people.some((person) => person.mails.some((mail) => mail.notice));
+}
+
 /** The two-line headline: today's deadlines, else who waits, else nothing. */
 export function headline(
   input: {
@@ -446,6 +451,9 @@ export function headline(
   if (due > 0)
     return { key: `peopleHome.headline.due.${due === 1 ? "one" : "many"}`, count: `${due}` };
   const waiting = input.people.length;
+  if (waiting > 0 && needsDeed(input.people)) {
+    return { key: "peopleHome.headline.turn", count: `${waiting}` };
+  }
   if (waiting > 0) {
     return {
       key: `peopleHome.headline.waiting.${waiting === 1 ? "one" : "many"}`,

@@ -106,7 +106,12 @@ export function answersFailureKey(error: unknown): string | null {
  * What the mail asks and the answers to pick. A model call, so it is asked once
  * per mail and never repeated by new mail (its key is outside `email.all`).
  */
-export function useAnswerChoices(emailId: string, userOpened: boolean) {
+export function useAnswerChoices(
+  emailId: string,
+  userOpened: boolean,
+  /** Nothing to answer, or not known yet: the model is not asked. */
+  held = false,
+) {
   const { locale } = useT();
   const { user } = useAuth();
   const caution = useCaution(emailId);
@@ -114,7 +119,7 @@ export function useAnswerChoices(emailId: string, userOpened: boolean) {
   // The server keeps them for hours, so coming back costs no second call. A
   // suspicious mail is never read for answers unasked.
   const byItself = user?.entitled === true && caution.data?.caution === null;
-  const enabled = userOpened || byItself;
+  const enabled = !held && (userOpened || byItself);
   const query = useQuery({
     queryKey: ["people-home", "answers", emailId, locale],
     queryFn: async () => {

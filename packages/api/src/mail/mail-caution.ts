@@ -301,3 +301,24 @@ async function judge(userId: string, email: CautionMail): Promise<MailCaution | 
   });
   return caution && !(await hasOldHistory(userId, sender, before)) ? caution : null;
 }
+
+/**
+ * Whether the user has no history with this sender, by the caution's own rules:
+ * no mail from the address for CAUTION_HISTORY_DAYS, and none ever sent to it.
+ */
+export async function isStranger(
+  userId: string,
+  email: { from: string; receivedAt: Date },
+): Promise<boolean> {
+  const sender = extractEmailAddress(email.from);
+  if (!sender.includes("@")) return false;
+  const before = new Date(email.receivedAt.getTime() - CAUTION_HISTORY_DAYS * DAY_MS);
+  const earlier = await prisma.emailMessage.findFirst({
+    where: { userId, fromAddress: sender, receivedAt: { lt: before } },
+    select: { id: true },
+  });
+  if (earlier) return false;
+  const wroteTo = await wroteToLately(userId);
+  if (wroteTo.some((to) => extractEmailAddress(to) === sender)) return false;
+  return !(await hasOldHistory(userId, sender, before));
+}
