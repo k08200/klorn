@@ -51,8 +51,14 @@ vi.mock("../db.js", () => {
 });
 
 const { signToken } = await import("../auth.js");
-const { closeAllClients, initWebSocket, WS_AUTH_SUBPROTOCOL, WS_CLOSE_SESSION_CHECK_UNAVAILABLE } =
-  await import("../websocket.js");
+const {
+  closeAllClients,
+  dropAllClients,
+  getClientCount,
+  initWebSocket,
+  WS_AUTH_SUBPROTOCOL,
+  WS_CLOSE_SESSION_CHECK_UNAVAILABLE,
+} = await import("../websocket.js");
 
 const USER_ID = "u-ws";
 
@@ -335,5 +341,40 @@ describe("closeAllClients — the apps move to the new process", () => {
     // 1012 "Service Restart": the apps come back by themselves, never signed out.
     expect(closes.map(({ code }) => code)).toEqual([1012, 1012, 1012]);
     expect((closes[2]?.at ?? 0) - (closes[0]?.at ?? 0)).toBeGreaterThan(200);
+  });
+});
+
+// Last in this file: the socket server takes no one after it.
+describe("dropAllClients — before the exit", () => {
+  it("does not wait for a client that never answers, and takes no new one", async () => {
+    const open = async () => {
+      const ws = new WebSocket(baseUrl, [WS_AUTH_SUBPROTOCOL, signToken(USER_ID)]);
+      ws.on("error", () => {});
+      await new Promise((resolve) => ws.once("message", resolve));
+      return ws;
+    };
+    const polite = await open();
+    const silent = await open();
+    let code: number | undefined;
+    polite.once("close", (value) => {
+      code = value;
+    });
+    // A phone that went out of range: it reads nothing, so it never says goodbye.
+    (silent as unknown as { _socket: { pause(): void } })._socket.pause();
+    const startedAt = performance.now();
+    await dropAllClients(300);
+    expect(performance.now() - startedAt).toBeLessThan(2_000);
+    expect(code).toBe(1012);
+    await until(() => getClientCount() === 0);
+
+    const late = new WebSocket(baseUrl, [WS_AUTH_SUBPROTOCOL, signToken(USER_ID)]);
+    const outcome = await new Promise((resolve) => {
+      late.once("open", () => resolve("open"));
+      late.once("error", () => resolve("refused"));
+      setTimeout(() => resolve("no answer"), 1_000);
+    });
+    expect(outcome).not.toBe("open");
+    late.terminate();
+    silent.terminate();
   });
 });

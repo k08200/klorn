@@ -54,7 +54,7 @@ describe("start.sh migrate connection limit", () => {
   it("gives the migrate steps one connection and hands the server its own URL back", () => {
     expect(START_SH).toContain('SERVER_DATABASE_URL="$DATABASE_URL"');
     expect(START_SH).toMatch(
-      /DATABASE_URL="\$SERVER_DATABASE_URL"\s+export DATABASE_URL\s+exec node dist\/index\.js/,
+      /DATABASE_URL="\$SERVER_DATABASE_URL"\s+export DATABASE_URL\n(?:(?!DATABASE_URL)[\s\S])*exec node dist\/index\.js\s*$/,
     );
     expect(START_SH.indexOf("connection_limit=1")).toBeLessThan(
       START_SH.indexOf("npx prisma migrate deploy"),
