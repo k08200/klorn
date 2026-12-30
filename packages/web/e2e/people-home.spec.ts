@@ -103,14 +103,15 @@ async function open(
       server.sent.push(route.request().postDataJSON());
       const status = await server.sendAnswer;
       if (server.held) {
-        const sendAt = new Date(Date.now() + 1000).toISOString();
-        return json({ held: true, outboxId: "h-1", sendAt, delaySeconds: 1 }, 202);
+        const sendAt = new Date(Date.now() + 2000).toISOString();
+        return json({ held: true, outboxId: "h-1", sendAt, delaySeconds: 2 }, 202);
       }
       return json(status === 200 ? { success: true, messageId: "m-1" } : { error: "no" }, status);
     }
     if (url.pathname === "/api/email/outbox/h-1" && server.held) {
       return json({ outboxId: "h-1", sendAt: null, result: null, ...server.held });
     }
+    if (url.pathname === "/api/email/outbox/h-1/cancel") return json({ error: "late" }, 409);
     if (url.pathname === "/api/email/tidy" && server.tidy) {
       return json({ success: true, data: server.tidy });
     }
@@ -343,6 +344,32 @@ test("a held reply that fails late comes back with its words; one that left does
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByText("Sent.", { exact: true })).toBeVisible();
   await expect(faces).toHaveCount(2, { timeout: 10_000 });
+  await faces.first().click();
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await expect(page.getByLabel("Your message")).toHaveValue("");
+});
+
+test("an undo that comes too late does not offer the sent words again", async ({ page }) => {
+  const server = await open(page);
+  server.held = { status: "SENT", errorCode: null };
+  server.items = [
+    {
+      ...server.items[0],
+      id: "replyDeadline:e1",
+      kind: "replyDeadline",
+      at: new Date(Date.now() + 3_600_000).toISOString(),
+      quoteStatus: "awaitingQuote",
+    } as (typeof server.items)[number],
+    server.items[1],
+  ];
+  await page.reload();
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Got it, quote coming today.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await page.getByTestId("undo-send-toast").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Too late to undo", { exact: false })).toBeVisible();
+  const faces = page.getByTestId("people-face");
+  await expect(faces).toHaveCount(2, { timeout: 12_000 });
   await faces.first().click();
   await page.getByRole("button", { name: "Write my own" }).click();
   await expect(page.getByLabel("Your message")).toHaveValue("");

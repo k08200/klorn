@@ -57,6 +57,8 @@ interface Mail {
   labels?: string[];
   ageMs?: number;
   dmarcPass?: boolean | null;
+  /** Hours since the same address wrote before; null = never. */
+  knownForHours?: number | null;
 }
 
 async function arrive(tier: string, mail: Mail = {}) {
@@ -71,6 +73,27 @@ async function arrive(tier: string, mail: Mail = {}) {
     receivedAt,
     linkedInboxAccountId: null,
   };
+  const hours = mail.knownForHours === undefined ? 48 : mail.knownForHours;
+  const before = new Date(receivedAt.getTime() - (hours ?? 0) * 60 * MINUTE);
+  const earlier =
+    hours === null
+      ? []
+      : [
+          {
+            ...row,
+            id: "email-0",
+            gmailId: "earlier",
+            userId: USER,
+            to: "me@example.com",
+            fromAddress: "login@shop.example",
+            subject: "Welcome",
+            snippet: "Hello",
+            labels: ["INBOX"],
+            receivedAt: before,
+            createdAt: before,
+            dmarcPass: true,
+          },
+        ];
   db = createFakeDb({
     automationConfig: [],
     emailMessage: [
@@ -79,8 +102,10 @@ async function arrive(tier: string, mail: Mail = {}) {
         userId: USER,
         to: "me@example.com",
         createdAt: receivedAt,
+        fromAddress: "login@shop.example",
         dmarcPass: mail.dmarcPass === undefined ? true : mail.dmarcPass,
       },
+      ...earlier,
     ],
     attentionItem: [],
     decisionLabel: [],
@@ -198,6 +223,18 @@ describe("ringing for a sign-in code", () => {
       plan(basis, risk);
       await arrive("QUEUE", { dmarcPass });
       expect(planV3Write).toHaveBeenCalledTimes(1);
+      expect(sendPushNotification).toHaveBeenCalledTimes(rings);
+    });
+
+    it.each<[string, number, string, boolean | null, number | null]>([
+      ["both hold: a first mail rings", 1, "llm", true, null],
+      ["read, no sender verdict, a first mail", 0, "llm", null, null],
+      ["read, no sender verdict, first mail an hour ago", 0, "llm", null, 1],
+      ["not read, check passed, a first mail", 0, "keyword", true, null],
+      ["not read, no verdict, a known sender", 0, "keyword", null, 48],
+    ])("%s: rings %i times", async (_why, rings, basis, dmarcPass, knownForHours) => {
+      plan(basis);
+      await arrive("QUEUE", { dmarcPass, knownForHours });
       expect(sendPushNotification).toHaveBeenCalledTimes(rings);
     });
 
