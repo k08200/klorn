@@ -39,7 +39,7 @@ trip against 70 ms. Both are estimates; measure from the VM in step 7.
 | Resource | Always Free allowance (2026-12) | This setup |
 |---|---|---|
 | Arm compute (A1) | 2 OCPU and 12 GB in total | 1 OCPU, 2 GB |
-| x86 compute (E2.1.Micro), fallback only | two instances, each 1/8 OCPU and 1 GB | one instead of the A1 |
+| x86 compute (E2.1.Micro), fallback only | two instances, each 1/8 OCPU and 1 GB | one instead of the A1; the second is for [updates without a stop](oracle-two-vms.md) |
 | Block storage | 200 GB in total, boot volumes included | one 50 GB boot volume |
 | Outbound data | 10 TB a month | a few GB a month |
 | Public IPv4 | one ephemeral address per instance | one |

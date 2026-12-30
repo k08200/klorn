@@ -20,6 +20,12 @@ cd /opt/klorn
 
 IMAGE=ghcr.io/k08200/klorn-api
 
+# With two VMs an update goes to the one that waits; this script would stop the live one.
+if [ -f sides ]; then
+  echo "[klorn-update] two VMs: use switch.sh (docs/deploy/oracle-two-vms.md). Nothing done." >&2
+  exit 1
+fi
+
 for f in .env api.env; do
   if [ ! -f "$f" ]; then
     echo "[klorn-update] /opt/klorn/$f missing (docs/deploy/oracle-cloud.md, step 5)." >&2
