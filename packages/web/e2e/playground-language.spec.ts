@@ -87,7 +87,7 @@ test.describe("playground: language for a signed-out visitor", () => {
 
   test("an untouched sample follows the page's language", async ({ page }) => {
     await openPlayground(page, "?lang=ko");
-    const subject = page.locator("main input").nth(1);
+    const subject = page.getByRole("main").locator("input").nth(1);
     await expect(subject).toHaveValue(SAMPLES.ko[0].subject);
     await page.getByRole("button", { name: ko["playground.samples.receipt"], exact: true }).click();
     await expect(subject).toHaveValue(SAMPLES.ko[2].subject);
@@ -97,12 +97,12 @@ test.describe("playground: language for a signed-out visitor", () => {
 
   test("a visitor's own text is kept when the language changes", async ({ page }) => {
     await openPlayground(page, "?lang=ko");
-    const subject = page.locator("main input").nth(1);
+    const subject = page.getByRole("main").locator("input").nth(1);
     await expect(subject).toHaveValue(SAMPLES.ko[0].subject);
     await subject.fill("내가 쓴 제목");
     await picker(page).selectOption("zh");
     await expect(title(page, zh)).toBeVisible();
     await expect(subject).toHaveValue("내가 쓴 제목");
-    await expect(page.locator("main textarea")).toHaveValue(SAMPLES.ko[0].body);
+    await expect(page.getByRole("main").locator("textarea")).toHaveValue(SAMPLES.ko[0].body);
   });
 });

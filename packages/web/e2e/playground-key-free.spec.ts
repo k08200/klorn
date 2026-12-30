@@ -151,7 +151,7 @@ test.describe("playground: key-free is the default door", () => {
 
   test("nothing a visitor reads first asks them to go get a key", async ({ page }) => {
     await openPlayground(page);
-    const text = await page.locator("main").innerText();
+    const text = await page.getByRole("main").innerText();
     // "No key yet? Create one at Anthropic" lives inside the BYOK panel now, so
     // it is correct where it appears and absent where it used to be a wall.
     expect(text).not.toContain(en["playground.key.none"]);
