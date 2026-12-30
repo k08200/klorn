@@ -216,11 +216,23 @@
 }
 
 .welcome__legal {
-  margin-top: 2px;
+  margin-top: 5px;
   text-align: center;
   font-size: var(--type-footnote);
-  line-height: calc(17 * var(--u));
+  line-height: calc(24 * var(--u));
   color: var(--ink-dim);
+}
+
+/* Inline padding: a 44px target that leaves the lines where they are. */
+.welcome__legal a {
+  padding-block: 15px;
+}
+
+/* On neighbouring lines the two tap areas overlap. A link's own words stay on
+   top, so a tap on "Terms" never opens Privacy. */
+.welcome__legal a span {
+  position: relative;
+  z-index: 1;
 }
 
 .welcome__notice,

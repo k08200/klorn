@@ -244,8 +244,8 @@ function ForegroundBanner({
   );
 }
 
-/** Mount once inside the signed-in app. */
-export function PushLayer() {
+/** Mount once inside the signed-in app. `hold`: the first run is still open; ask after it. */
+export function PushLayer({ hold = false }: { hold?: boolean }) {
   const { t } = useI18n();
   const { navigate } = useRouter();
   const forced = useForcedPriming();
@@ -348,7 +348,7 @@ export function PushLayer() {
 
   return (
     <>
-      <PushPriming open={priming} onDone={() => setPriming(false)} />
+      <PushPriming open={priming && !hold} onDone={() => setPriming(false)} />
       <ForegroundBanner
         push={banner}
         onClose={() => setBanner(null)}

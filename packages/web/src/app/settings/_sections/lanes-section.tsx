@@ -10,7 +10,7 @@ import { PANEL, SECTION_TITLE } from "./shared";
 
 export function LanesSection() {
   const { t } = useT();
-  // Bumped when the rules text is applied, so the pin list above reloads.
+  // Bumped when the rules text is applied or a sender unblocked, so the pin list reloads.
   const [rulesVersion, setRulesVersion] = useState(0);
   return (
     // Rules — tier pins in the user's own words
@@ -24,7 +24,7 @@ export function LanesSection() {
       {/* Rules as text (RULES_DSL_ENABLED): renders nothing unless /me opens it. */}
       <RulesDslPanel onApplied={() => setRulesVersion((v) => v + 1)} />
       {/* Blocked senders (SENDER_BLOCK_ENABLED): renders nothing unless /me opens it. */}
-      <BlockedSendersPanel />
+      <BlockedSendersPanel onUnblocked={() => setRulesVersion((v) => v + 1)} />
     </section>
   );
 }

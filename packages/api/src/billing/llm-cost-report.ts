@@ -15,6 +15,8 @@ export interface FeatureGroup {
   /** The provider returned no usage block: the cost is unknown, not zero. */
   usageMissing: boolean;
   calls: number;
+  promptTokens: number;
+  cachedPromptTokens: number;
   costMicroCents: number;
 }
 
@@ -41,6 +43,9 @@ export interface FeatureCost {
   klornUsd: number;
   /** What one priced call costs on average, whoever paid. */
   usdPerCall: number;
+  promptTokens: number;
+  /** Share of the prompt tokens read from the provider's prompt cache, 0 to 1. */
+  cachedPromptShare: number;
 }
 
 export interface UserDayCost {
@@ -93,6 +98,8 @@ interface FeatureAcc {
   bg: number;
   klorn: number;
   priced: number;
+  prompt: number;
+  cached: number;
 }
 
 const EMPTY_ACC: FeatureAcc = {
@@ -103,6 +110,8 @@ const EMPTY_ACC: FeatureAcc = {
   bg: 0,
   klorn: 0,
   priced: 0,
+  prompt: 0,
+  cached: 0,
 };
 
 function summarizeFeatures(groups: FeatureGroup[]): FeatureCost[] {
@@ -119,6 +128,8 @@ function summarizeFeatures(groups: FeatureGroup[]): FeatureCost[] {
       bg: acc.bg + (foreground ? 0 : g.calls),
       klorn: acc.klorn + (g.ownedByUser ? 0 : g.costMicroCents),
       priced: acc.priced + (g.usageMissing ? 0 : g.costMicroCents),
+      prompt: acc.prompt + g.promptTokens,
+      cached: acc.cached + g.cachedPromptTokens,
     });
   }
   return [...byFeature.entries()]
@@ -133,6 +144,8 @@ function summarizeFeatures(groups: FeatureGroup[]): FeatureCost[] {
         backgroundCalls: acc.bg,
         klornUsd: toUsd(acc.klorn),
         usdPerCall: pricedCalls > 0 ? toUsd(acc.priced / pricedCalls) : 0,
+        promptTokens: acc.prompt,
+        cachedPromptShare: acc.prompt > 0 ? acc.cached / acc.prompt : 0,
       };
     })
     .sort((a, b) => b.klornUsd - a.klornUsd || a.feature.localeCompare(b.feature));

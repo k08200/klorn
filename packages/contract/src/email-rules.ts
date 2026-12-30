@@ -21,6 +21,8 @@ export interface TierPinInput {
 /** One stored pin, id included so the client can delete it. */
 export interface TierPinWire extends TierPinInput {
   id: string;
+  /** True for the Silent pin a sender block wrote: unblocking removes it. */
+  blocked?: boolean;
 }
 
 /** `GET /api/email/rules/pins` */

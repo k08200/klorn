@@ -144,12 +144,20 @@
 
 .set-row__select {
   min-height: var(--touch);
-  max-width: 55%;
+  max-width: 100%;
+  margin-inline-start: auto;
+  text-overflow: ellipsis;
   border: 0;
   background: transparent;
   color: var(--accent-deep);
   font-size: max(16px, var(--role-body));
   text-align: right;
+}
+
+/* No room beside the label: the choice goes under it, whole, instead of cut. */
+.set-row__control:has(> .set-row__select) {
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 
 .set-row--stack {
@@ -368,4 +376,43 @@
   color: var(--accent-deep);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+/* ── Blocked senders ────────────────────────────────────────────────────── */
+.blocked__name {
+  overflow-wrap: anywhere;
+}
+
+.blocked__unblock {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: var(--type-subhead);
+  font-weight: 600;
+  color: var(--accent-deep);
+}
+
+.blocked__desc,
+.blocked__error {
+  margin: 0;
+  font-size: var(--type-subhead);
+  line-height: var(--type-subhead-lh);
+  color: var(--ink-mid);
+}
+
+.blocked__error {
+  color: var(--state-danger-ink);
+}
+
+/* ── Profile and data ───────────────────────────────────────────────────── */
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.profile-form > p {
+  margin: 0;
 }

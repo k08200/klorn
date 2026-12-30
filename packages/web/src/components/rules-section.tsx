@@ -127,6 +127,7 @@ export function RulesSection() {
           onChange={(e) => setText(e.target.value)}
           maxLength={RULE_TEXT_MAX}
           rows={2}
+          aria-label={t("settings.section.rules")}
           placeholder={t("settings.rules.placeholder")}
           className={FIELD}
         />
@@ -232,14 +233,21 @@ export function RulesSection() {
               <span className="min-w-0 flex-1 truncate text-role-body text-ink">
                 {pinLabel(pin)}
               </span>
-              <button
-                type="button"
-                aria-label={`${t("settings.rules.deleteConfirm.message", { pin: pinLabel(pin) })}`}
-                onClick={() => deletePin(pin)}
-                className="text-role-caption text-ink-dim hover:text-state-danger-ink"
-              >
-                ✕
-              </button>
+              {pin.blocked ? (
+                // Written by a sender block: only Unblock, below, ends both.
+                <span className="shrink-0 text-role-caption text-ink-3">
+                  {t("settings.rules.blockedPin")}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`${t("settings.rules.deleteConfirm.message", { pin: pinLabel(pin) })}`}
+                  onClick={() => deletePin(pin)}
+                  className="text-role-caption text-ink-dim hover:text-state-danger-ink"
+                >
+                  ✕
+                </button>
+              )}
             </li>
           ))}
         </ul>

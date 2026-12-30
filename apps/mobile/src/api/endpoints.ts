@@ -8,10 +8,16 @@ import type {
   AttentionByEmailSnoozeResponse,
   AuthProvidersResponse,
   BriefingStatus,
+  CalendarBusyDaysResponse,
   CalendarRsvpAnswer,
   CalendarRsvpStatus,
+  CancelHeldSendResponse,
+  ChatConversationListResponse,
   ComposeDraftRequest,
   ComposeDraftResponse,
+  CustomerRepliesResponse,
+  CustomerReplyDoneRequest,
+  CustomerReplyDoneResponse,
   DailyReceipt,
   DriveDownloadResponse,
   DriveFileResponse,
@@ -27,10 +33,13 @@ import type {
   ForwardEmailRequest,
   ForwardEmailResponse,
   GoogleDriveAccountsResponse,
+  HeldSendResponse,
+  HeldSendStatusResponse,
   InboxesResponse,
   LaneOverrideByEmailResponse,
   LaneOverrideUndoResponse,
   LiveTier,
+  MobileUpdateResponse,
   NeedsYouResponse,
   OrgMembersResponse,
   OrgViewResponse,
@@ -40,11 +49,19 @@ import type {
   TeamsListResponse,
 } from "@klorn/contract";
 import { NATIVE_OAUTH_SCHEME } from "../config";
+import {
+  type ConfirmAnswer,
+  MAIL_ACTION_CARD,
+  type UndoAnswer,
+} from "../screens/assistant/mail-card-model";
+import type { EventPatch } from "../screens/calendar/edit-model";
 import { type ApiClient, ApiError, type RequestOptions } from "./client";
 import type {
   ApproveActionResponse,
   AttachmentMailWire,
   BillingStatusWire,
+  BlockCreatedWire,
+  BlockPreviewWire,
   CalendarEventsResponse,
   CalendarEventWire,
   ChatMessagesResponse,
@@ -58,17 +75,23 @@ import type {
   EmailSubscriptionUnsubscribeResponse,
   EventDraftWire,
   ExchangeCodeResponse,
+  ForwardPreviewWire,
   ImapConnectResponse,
   ImapStatusWire,
   LinkCompleteResponse,
   LinkedCalendarsResponse,
   LinkStartResponse,
   LoginResponse,
+  MailMoveAnswer,
+  MailUndoAnswer,
   MeResponse,
   NotificationSettingsWire,
   PendingActionsResponse,
   ReplyDraftResponse,
   SavedDraftResponse,
+  SenderBlockMode,
+  SenderBlockScope,
+  SenderBlockWire,
   SenderDossierWire,
   SendMailResponse,
   ThreadBriefResponse,
@@ -102,6 +125,8 @@ export function endpoints(api: ApiClient) {
       /** routes/auth.ts GET /providers — which sign-in buttons this deployment has. */
       providers: (o?: RequestOptions) =>
         api.get<AuthProvidersResponse>("/api/auth/providers", { anonymous: true, ...o }),
+      /** routes/mobile-update.ts GET /update — is this installed version too old? */
+      mobileUpdate: () => api.get<MobileUpdateResponse>("/api/mobile/update", { anonymous: true }),
       /** routes/auth.ts POST /login */
       login: (email: string, password: string) =>
         api.post<LoginResponse>("/api/auth/login", { email, password }, { anonymous: true }),
@@ -122,6 +147,11 @@ export function endpoints(api: ApiClient) {
         api.get<{ open: boolean }>("/api/auth/signup-status", { anonymous: true, ...o }),
       /** routes/auth.ts GET /me */
       me: (o?: RequestOptions) => api.get<MeResponse>("/api/auth/me", o),
+      /**
+       * routes/auth.ts POST /init-sync — the first Gmail and calendar sync right
+       * after connecting Google (the web calls it too); { synced: false } without Google.
+       */
+      initSync: () => api.post<{ synced: boolean }>("/api/auth/init-sync"),
       /** routes/auth.ts POST /logout — drops this device's session row. */
       logout: () => api.post<{ success: boolean }>("/api/auth/logout"),
       /** routes/auth.ts GET /desktop-nonce — PKCE challenge required. */
@@ -221,6 +251,24 @@ export function endpoints(api: ApiClient) {
         api.request<{ success?: boolean }>("PATCH", `/api/email/${encodeURIComponent(id)}/read`, {
           isRead,
         }),
+      /**
+       * Star, move and undoMove change the user's own mailbox; the server
+       * resolves the mail's account from its row. Star is
+       * routes/email-mutations.ts PATCH /:id/star, 501 = the provider cannot.
+       */
+      star: (id: string, isStarred: boolean) =>
+        api.request<{ success?: boolean }>("PATCH", `/api/email/${encodeURIComponent(id)}/star`, {
+          isStarred,
+        }),
+      /**
+       * routes/email-actions.ts (MAIL_CLEANUP_ENABLED, /me `mailCleanup`): the
+       * server records the move and can undo it. A 200 can still be a refusal:
+       * read `succeeded` and `failed[].code`. Trash is never a permanent delete.
+       */
+      move: (id: string, action: "archive" | "trash" | "spam") =>
+        api.post<MailMoveAnswer>("/api/email/actions", { action, ids: [id] }),
+      undoMove: (batchId: string) =>
+        api.post<MailUndoAnswer>(`/api/email/actions/${encodeURIComponent(batchId)}/undo`),
       /** routes/email.ts GET /:id/thread-brief — "why did they write now" ({brief:null} for IMAP). */
       threadBrief: (id: string, lang: "ko" | "en", o?: RequestOptions) =>
         api.get<ThreadBriefResponse>(
@@ -242,6 +290,36 @@ export function endpoints(api: ApiClient) {
         `/api/email/${encodeURIComponent(id)}/attachments/${encodeURIComponent(attachmentId)}/download`,
     },
     /**
+     * routes/email-sender-blocks.ts (SENDER_BLOCK_ENABLED, /me `senderBlock`).
+     * The mail id names the sender: an address never goes in a URL.
+     */
+    senderBlocks: {
+      list: async (o?: RequestOptions) =>
+        (await api.get<{ data: { blocks: SenderBlockWire[] } }>("/api/email/senders/blocks", o))
+          .data.blocks,
+      preview: async (emailId: string, o?: RequestOptions) =>
+        (
+          await api.post<{ data: BlockPreviewWire }>(
+            "/api/email/senders/blocks/preview",
+            { emailId },
+            o,
+          )
+        ).data,
+      create: async (block: {
+        emailId: string;
+        scope: SenderBlockScope;
+        mode: SenderBlockMode;
+        applyToExisting: boolean;
+      }) => (await api.post<{ data: BlockCreatedWire }>("/api/email/senders/blocks", block)).data,
+      /** `restoreMoved` also brings back what this block moved in the last 30 days. */
+      remove: async (id: string, restoreMoved: boolean) =>
+        (
+          await api.del<{ data: { restoring: number } }>(
+            `/api/email/senders/blocks/${encodeURIComponent(id)}${query({ restoreMoved: restoreMoved ? "true" : undefined })}`,
+          )
+        ).data,
+    },
+    /**
      * Replies and new mail. Sending is one of the three real-world actions
      * (deterministic floor): it only ever happens from the confirm sheet, on
      * an explicit tap, with exactly the bytes shown there.
@@ -258,7 +336,10 @@ export function endpoints(api: ApiClient) {
        * account (the server reads linkedInboxAccountId from the row), threaded.
        */
       sendReply: (id: string, body: string) =>
-        api.post<SendMailResponse>(`/api/email/${encodeURIComponent(id)}/reply`, { body }),
+        api.post<SendMailResponse | HeldSendResponse>(
+          `/api/email/${encodeURIComponent(id)}/reply`,
+          { body },
+        ),
       /** routes/email-replies.ts POST /:id/gmail-draft — keep it as a draft in the account. */
       saveReplyDraft: (id: string, draft: { to: string; subject: string; body: string }) =>
         api.post<SavedDraftResponse>(`/api/email/${encodeURIComponent(id)}/gmail-draft`, draft),
@@ -268,14 +349,16 @@ export function endpoints(api: ApiClient) {
        * the caller's linked inboxes (404 if it is not theirs, never a silent
        * primary send; 501 when that provider cannot send from Klorn).
        */
-      send: (mail: SendEmailRequest) => api.post<SendMailResponse>("/api/email/send", mail),
+      send: (mail: SendEmailRequest) =>
+        api.post<SendMailResponse | HeldSendResponse>("/api/email/send", mail),
       /**
        * routes/email-mutations.ts POST /compose — a mail with files
        * (multipart: to, subject, body, linkedInboxAccountId | inReplyToEmailId,
        * cc / bcc as JSON lists, confirmedHash; `files` parts). The files are in
        * the hash (sha256 each): 409 when what arrived is not what was shown.
        */
-      sendWithFiles: (form: FormData) => api.post<SendMailResponse>("/api/email/compose", form),
+      sendWithFiles: (form: FormData) =>
+        api.post<SendMailResponse | HeldSendResponse>("/api/email/compose", form),
       /**
        * routes/email-compose-draft.ts POST /compose-draft (COMPOSE_V2) — an AI
        * draft for a new mail from the user's request. Drafts only, sends nothing.
@@ -285,10 +368,27 @@ export function endpoints(api: ApiClient) {
       /**
        * routes/email-forward.ts POST /:id/forward (COMPOSE_V2; dark 404 while
        * off) — from the mail's own inbox, always against a forward_external
-       * receipt; 409 when the server's hash differs from `confirmedHash`.
+       * receipt; 409 when the server's hash differs from `confirmedHash`,
+       * or the stored text from `confirmedTextHash`.
        */
-      forward: (id: string, body: ForwardEmailRequest) =>
-        api.post<ForwardEmailResponse>(`/api/email/${encodeURIComponent(id)}/forward`, body),
+      forward: (id: string, body: ForwardEmailRequest & { confirmedTextHash?: string }) =>
+        api.post<ForwardEmailResponse | HeldSendResponse>(
+          `/api/email/${encodeURIComponent(id)}/forward`,
+          body,
+        ),
+      /** GET on the same path (WEB_FORWARD): the subject and text that would leave, and their hash. */
+      forwardPreview: (id: string, o?: RequestOptions) =>
+        api.get<ForwardPreviewWire>(`/api/email/${encodeURIComponent(id)}/forward`, o),
+      /**
+       * routes/email-outbox.ts (MAIL_V3) — a send answered 202 is held for the
+       * user's delay: where it is, and taking it back (409 once it is leaving).
+       */
+      held: {
+        status: (id: string) =>
+          api.get<HeldSendStatusResponse>(`/api/email/outbox/${encodeURIComponent(id)}`),
+        cancel: (id: string) =>
+          api.post<CancelHeldSendResponse>(`/api/email/outbox/${encodeURIComponent(id)}/cancel`),
+      },
       /**
        * routes/email-recipients.ts GET /recipients — the composer's address
        * suggestions. Dark (404) unless COMPOSE_V2_ENABLED; the composer then
@@ -314,7 +414,8 @@ export function endpoints(api: ApiClient) {
     },
     /**
      * Row triage (founder decision 2026-10-16: there is no archive gesture).
-     * None of these touch the mailbox itself; a lane is a classification,
+     * None of these touch the mailbox itself (mail.archive / mail.trash do, from
+     * a menu); a lane is a classification,
      * never an action.
      */
     triage: {
@@ -399,15 +500,27 @@ export function endpoints(api: ApiClient) {
           `/api/calendar${query({ start: start.toISOString(), end: end.toISOString() })}`,
           o,
         ),
+      /** routes/calendar.ts GET /busy-days — dates and counts, `to` exclusive. */
+      busyDays: (from: string, to: string, timeZone: string, o?: RequestOptions) =>
+        api.get<CalendarBusyDaysResponse>(
+          `/api/calendar/busy-days${query({ from, to, timeZone })}`,
+          o,
+        ),
       /** routes/calendar.ts GET /:id — one event (404 for a hidden or foreign row). */
       event: (id: string, o?: RequestOptions) =>
         api.get<CalendarEventWire>(`/api/calendar/${encodeURIComponent(id)}`, o),
       /**
-       * routes/calendar.ts POST / — the only calendar write besides answering an
-       * invitation (`answer`), sent after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
+       * routes/calendar.ts POST / — a new event, sent after the user confirms the draft card (Pro-gated: 403 ENTITLEMENT_REQUIRED → Plans).
        */
       create: (draft: EventDraftWire) =>
         api.post<CalendarEventWire>("/api/calendar", saveBodyOf(draft)),
+      /** routes/calendar.ts PATCH /:id — only the changed fields; emails no guests (Pro). */
+      update: (id: string, patch: EventPatch) =>
+        api
+          .request<CalendarEventWire>("PATCH", `/api/calendar/${encodeURIComponent(id)}`, patch)
+          .then((r) => r.data),
+      /** routes/calendar.ts DELETE /:id — from the Google calendar too (Pro). */
+      remove: (id: string) => api.del<null>(`/api/calendar/${encodeURIComponent(id)}`),
       /**
        * routes/calendar-rsvp.ts GET /:id/rsvp — whether the event takes an answer
        * and the user's current one (404 while CALENDAR_RSVP_ENABLED is off).
@@ -431,12 +544,23 @@ export function endpoints(api: ApiClient) {
       /** routes/chat-pending-actions.ts GET /pending-actions — Approvals. */
       pendingActions: (o?: RequestOptions) =>
         api.get<PendingActionsResponse>("/api/chat/pending-actions", o),
+      /** routes/chat-pending-actions.ts GET /conversations/:id/pending-actions — decided ones too. */
+      conversationActions: (id: string, o?: RequestOptions) =>
+        api.get<PendingActionsResponse>(
+          `/api/chat/conversations/${encodeURIComponent(id)}/pending-actions`,
+          o,
+        ),
       /** routes/briefing GET /status — the stored briefing; reading it runs no model. */
       briefingStatus: (o?: RequestOptions) => api.get<BriefingStatus>("/api/briefing/status", o),
-      /** routes/chat-pending-actions.ts POST /:id/approve — runs the action (a send mints a receipt). */
-      approve: (id: string) =>
+      /**
+       * routes/chat-pending-actions.ts POST /:id/approve — runs the action (a send
+       * mints a receipt). With the version that was shown, 409 DRAFT_CHANGED when
+       * the stored draft is another one.
+       */
+      approve: (id: string, draftVersion?: string | null) =>
         api.post<ApproveActionResponse>(
           `/api/chat/pending-actions/${encodeURIComponent(id)}/approve`,
+          draftVersion ? { draftVersion } : undefined,
         ),
       /** routes/chat-pending-actions.ts POST /:id/reject — nothing runs; the reason teaches. */
       reject: (id: string, reason?: string) =>
@@ -462,6 +586,12 @@ export function endpoints(api: ApiClient) {
       /** routes/chat-conversations.ts GET /conversations — newest first. */
       conversations: (o?: RequestOptions) =>
         api.get<ConversationsResponse>("/api/chat/conversations", o),
+      /** The same route, searched and paged (`cursor` = the last page's `nextCursor`). */
+      history: (q: string, cursor: string | null, o?: RequestOptions) =>
+        api.get<ChatConversationListResponse>(
+          `/api/chat/conversations${query({ q: q || undefined, cursor: cursor ?? undefined })}`,
+          o,
+        ),
       /** routes/chat-conversations.ts POST /conversations */
       createConversation: () => api.post<ConversationWire>("/api/chat/conversations"),
       /** routes/chat-conversations.ts GET /conversations/:id/messages */
@@ -473,13 +603,27 @@ export function endpoints(api: ApiClient) {
       /**
        * routes/chat-conversations.ts POST /conversations/:id/messages — one
        * turn. `emailId` names the mail on screen so "this email" resolves.
-       * Chat only ever drafts: an event is written by calendar.create alone.
+       * Chat only ever drafts: an event is written by calendar.create alone, a
+       * mail clean-up by confirmMailPlan. `cards` says which cards this app shows.
        */
       send: (id: string, text: string, emailId?: string | null) =>
         api.post<ChatTurnResponse>(`/api/chat/conversations/${encodeURIComponent(id)}/messages`, {
           text,
+          cards: [MAIL_ACTION_CARD],
           ...(emailId ? { context: { emailId } } : {}),
         }),
+      /** routes/chat-mail-actions.ts POST /:id/confirm — runs the clean-up the card shows, once. */
+      confirmMailPlan: (planId: string, idsHash: string) =>
+        api.post<{ data: ConfirmAnswer }>(
+          `/api/chat/mail-plans/${encodeURIComponent(planId)}/confirm`,
+          { idsHash },
+        ),
+      /** routes/chat-mail-actions.ts POST /:id/cancel */
+      cancelMailPlan: (planId: string) =>
+        api.post<{ success: boolean }>(`/api/chat/mail-plans/${encodeURIComponent(planId)}/cancel`),
+      /** routes/email-actions.ts POST /:batchId/undo — restores a clean-up. */
+      undoMailBatch: (batchId: string) =>
+        api.post<{ data: UndoAnswer }>(`/api/email/actions/${encodeURIComponent(batchId)}/undo`),
       /** routes/receipt.ts GET /today — Activity (what Klorn did and decided today). */
       receipt: (o?: RequestOptions) => api.get<DailyReceipt>("/api/inbox/receipt/today", o),
     },
@@ -515,6 +659,30 @@ export function endpoints(api: ApiClient) {
        */
       needsYou: (lang: string, o?: RequestOptions) =>
         api.get<NeedsYouResponse>(`/api/today/needs-you${query({ lang })}`, o),
+      /**
+       * routes/inbox.ts GET /customer-replies — customers waiting for an answer
+       * (one row per thread, or per mail where there is no thread), a page at a time.
+       */
+      customerReplies: (cursor: string | null, o?: RequestOptions) =>
+        api.get<CustomerRepliesResponse>(
+          `/api/inbox/customer-replies${query({ cursor: cursor ?? undefined })}`,
+          o,
+        ),
+      /**
+       * routes/inbox.ts PATCH /customer-replies/:emailId/done — close (or reopen) a
+       * `canMarkDone` request. Only Klorn's own marker changes; 404 when the mail
+       * cannot be closed.
+       */
+      setCustomerReplyDone: (emailId: string, done: boolean) => {
+        const body: CustomerReplyDoneRequest = { done };
+        return api
+          .request<CustomerReplyDoneResponse>(
+            "PATCH",
+            `/api/inbox/customer-replies/${encodeURIComponent(emailId)}/done`,
+            body,
+          )
+          .then((r) => r.data);
+      },
     },
     /** routes/drive.ts, klorn-drive.ts, google-drive-link.ts — all 404 while their flags are off. */
     files: {
@@ -641,6 +809,27 @@ export function endpoints(api: ApiClient) {
         api
           .request<NotificationSettingsWire>("PATCH", "/api/automations", patch)
           .then((r) => r.data),
+      /** routes/auth.ts PATCH /me — the name is all it takes. */
+      rename: (name: string) =>
+        api.request<MeResponse>("PATCH", "/api/auth/me", { name }).then((r) => r.data),
+      /** routes/auth.ts GET /has-password — false for an account made with Google or Apple. */
+      hasPassword: (o?: RequestOptions) =>
+        api.get<{ hasPassword: boolean }>("/api/auth/has-password", o),
+      /**
+       * routes/auth.ts POST /change-password — 401 is a wrong current password.
+       * Success ends EVERY session, this one included.
+       */
+      changePassword: (currentPassword: string, newPassword: string) =>
+        api.post<{ success: boolean }>("/api/auth/change-password", {
+          currentPassword,
+          newPassword,
+        }),
+      /** routes/auth.ts POST /set-password — the first password; sessions stay. */
+      setPassword: (newPassword: string) =>
+        api.post<{ success: boolean }>("/api/auth/set-password", { newPassword }),
+      /** routes/core.ts GET /api/user/me/export — everything but the mail itself. */
+      exportData: () =>
+        api.get<Record<string, unknown>>("/api/user/me/export", { timeoutMs: 120_000 }),
       /** routes/auth.ts DELETE /account — the user and ALL their data, irreversibly (204). */
       deleteAccount: () => api.del<null>("/api/auth/account"),
     },

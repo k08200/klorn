@@ -8,7 +8,9 @@ import { expect } from "vitest";
  * this process waited for a core, which pushed a linear 2 MB hwpx scan past the
  * ratio check in CI (251 ms against the 250 ms floor). Small and large runs
  * alternate, each timed as the fastest of five, so both see similar machine
- * state.
+ * state. When five rounds miss the doubling check, up to ten more are taken: a
+ * noisy stretch ends (a linear 2 MB hwpx scan read 270 ms in CI, just past the
+ * floor), while a scan that really grows faster than its input stays over.
  */
 export const MB = 1_000_000;
 /** Generous for CI: the old regexes needed seconds at 40 KB and minutes at 1 MB. */
@@ -17,6 +19,8 @@ const BUDGET_MS = 1000;
 const RATIO_FLOOR_MS = 250;
 const MAX_DOUBLING_RATIO = 3;
 const ATTEMPTS = 5;
+/** Rounds in all before a missed doubling check counts as a failure. */
+const MAX_ATTEMPTS = 15;
 const MICROS_PER_MS = 1000;
 
 /**
@@ -100,11 +104,17 @@ export function expectLinear(
   const runLarge = () => run(large);
   let smallMs = Number.POSITIVE_INFINITY;
   let largeMs = Number.POSITIVE_INFINITY;
-  // Taking turns, so neither size gets a quieter stretch of the machine.
-  for (let i = 0; i < ATTEMPTS; i++) {
+  const limit = () => Math.max(smallMs * MAX_DOUBLING_RATIO, RATIO_FLOOR_MS);
+  // Taking turns, so neither size gets a quieter stretch of the machine. A size
+  // over the 1 MB budget needs no more rounds: it fails either way.
+  for (
+    let i = 0;
+    i < ATTEMPTS || (i < MAX_ATTEMPTS && smallMs < BUDGET_MS && largeMs >= limit());
+    i++
+  ) {
     smallMs = Math.min(smallMs, meanCpuMs(runSmall));
     largeMs = Math.min(largeMs, meanCpuMs(runLarge));
   }
   expect(smallMs).toBeLessThan(BUDGET_MS);
-  expect(largeMs).toBeLessThan(Math.max(smallMs * MAX_DOUBLING_RATIO, RATIO_FLOOR_MS));
+  expect(largeMs).toBeLessThan(limit());
 }

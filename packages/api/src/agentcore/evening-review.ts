@@ -45,6 +45,7 @@ import { senderName } from "../notify/notification-format.js";
 import type { NotificationLanguage } from "../notify/notification-strings.js";
 import { readCalendarRows } from "../pim/calendar-read.js";
 import { COMMITMENT_CONFIRMED_MIN_CONFIDENCE } from "../pim/commitment-confirmation.js";
+import { statesItsHour } from "../pim/due-soon.js";
 import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
 import { localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
 import { stripUntrusted } from "../untrusted.js";
@@ -372,6 +373,7 @@ async function openCommitments(
   userId: string,
   today: DayRange,
   now: Date,
+  timeZone: string,
 ): Promise<{ mine: EveningCommitment[]; theirs: string[]; theirThreads: Set<string> }> {
   const rows = await prisma.commitment.findMany({
     where: {
@@ -383,7 +385,16 @@ async function openCommitments(
       OR: [{ confidence: { gte: MIN_COMMITMENT_CONFIDENCE } }, { confirmedAt: { not: null } }],
       dueAt: { gte: new Date(today.gte.getTime() - OVERDUE_LOOKBACK_DAYS * DAY_MS), lt: today.lt },
     },
-    select: { title: true, dueAt: true, owner: true, counterpartyName: true, threadId: true },
+    select: {
+      title: true,
+      dueAt: true,
+      dueText: true,
+      evidenceText: true,
+      dedupKey: true,
+      owner: true,
+      counterpartyName: true,
+      threadId: true,
+    },
     orderBy: { dueAt: "asc" },
     take: COMMITMENT_SCAN,
   });
@@ -396,7 +407,9 @@ async function openCommitments(
       theirs.push(row.counterpartyName ? `${row.counterpartyName}: ${title}` : title);
       if (row.threadId) theirThreads.add(row.threadId);
     } else {
-      mine.push({ title, overdue: row.dueAt !== null && row.dueAt.getTime() < now.getTime() });
+      // With no hour in the words ("today"), it is late only once the day is over.
+      const lateFrom = statesItsHour(row, timeZone) ? now : today.gte;
+      mine.push({ title, overdue: row.dueAt !== null && row.dueAt < lateFrom });
     }
   }
   return { mine, theirs, theirThreads };
@@ -480,7 +493,7 @@ export async function gatherEveningReviewInput(
   const today = localDayUtcRange(now, timeZone);
   const [unanswered, commitments, meeting, meetingPrep] = await Promise.all([
     unansweredToday(userId, today),
-    openCommitments(userId, today, now),
+    openCommitments(userId, today, now, timeZone),
     firstMeetingTomorrow(userId, today.lt, timeZone),
     tomorrowMorningPrep(userId, today.lt, timeZone, now),
   ]);

@@ -7,7 +7,7 @@
  * which stands for several rows.
  */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const apiFetch = vi.hoisted(() => vi.fn());
 const tauriInvoke = vi.hoisted(() => vi.fn<(...args: unknown[]) => Promise<unknown>>());
@@ -142,6 +142,58 @@ describe("deliverDesktopAlert — a mail with a sign-in code", () => {
         ...(offered ? { hasCode: true } : {}),
       },
     ]);
+  });
+
+  describe("Enter", () => {
+    const live = () => ({ ...frame(ROW), codeExpiresAt: new Date(NOW + 60_000).toISOString() });
+    const shellWith = (enterSites: unknown) =>
+      vi.stubGlobal("__klornShell", { role: "main", enterSites });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("passes the answer for a live code, an unproven sender too", async () => {
+      tauriInvoke.mockResolvedValue(true);
+      for (const sites of [
+        { sender: "example.com", hosts: ["example.com"] },
+        { sender: null, hosts: [] },
+      ]) {
+        tauriInvoke.mockClear();
+        const enterSites = vi.fn(async () => sites);
+        shellWith(enterSites);
+        const { deliverDesktopAlert } = await freshModule();
+        await deliverDesktopAlert(`u-${sites.hosts.length}`, live());
+        expect(enterSites).toHaveBeenCalledWith("mail-1");
+        expect(banners()[0]).toMatchObject({ hasCode: true, enter: sites });
+      }
+    });
+
+    it("offers Copy code alone when the server says no, fails, or the shell is older", async () => {
+      tauriInvoke.mockResolvedValue(true);
+      const answers = [
+        async () => null,
+        async () => {
+          throw new Error("offline");
+        },
+        undefined,
+      ];
+      for (const [n, enterSites] of answers.entries()) {
+        tauriInvoke.mockClear();
+        shellWith(enterSites);
+        const { deliverDesktopAlert } = await freshModule();
+        await deliverDesktopAlert(`v-${n}`, live());
+        expect(banners()[0]).toMatchObject({ hasCode: true });
+        expect(banners()[0]).not.toHaveProperty("enter");
+      }
+    });
+
+    it("asks nothing about a mail without a live code", async () => {
+      tauriInvoke.mockResolvedValue(true);
+      const enterSites = vi.fn(async () => ({ sender: "example.com", hosts: ["example.com"] }));
+      shellWith(enterSites);
+      const { deliverDesktopAlert } = await freshModule();
+      await deliverDesktopAlert("w", frame(ROW));
+      expect(enterSites).not.toHaveBeenCalled();
+      expect(banners()[0]).not.toHaveProperty("enter");
+    });
   });
 
   it("ignores an expiry it cannot read", async () => {

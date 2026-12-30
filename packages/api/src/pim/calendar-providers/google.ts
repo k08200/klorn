@@ -426,6 +426,17 @@ async function createEventVia(
   return { eventId: res.data.id, htmlLink: res.data.htmlLink, ...canonicalTimes(res.data) };
 }
 
+/**
+ * The times of an edit. A patch merges into the stored start and end, so the
+ * field the event no longer uses is cleared: left there, an event changed from
+ * all-day to timed (or back) would carry both and Google refuses it.
+ */
+function patchedEventTimes(input: Parameters<typeof googleEventTimes>[0]) {
+  const { start, end } = googleEventTimes(input);
+  const cleared = input.allDay ? { dateTime: null, timeZone: null } : { date: null };
+  return { start: { ...cleared, ...start }, end: { ...cleared, ...end } };
+}
+
 async function updateEventVia(
   api: calendar_v3.Calendar,
   eventId: string,
@@ -436,7 +447,7 @@ async function updateEventVia(
     ...(patch.description !== undefined ? { description: patch.description ?? "" } : {}),
     ...(patch.location !== undefined ? { location: patch.location ?? "" } : {}),
     ...(patch.startTime && patch.endTime
-      ? googleEventTimes({
+      ? patchedEventTimes({
           startTime: patch.startTime,
           endTime: patch.endTime,
           allDay: patch.allDay ?? false,
@@ -451,7 +462,8 @@ async function updateEventVia(
     calendarId: patch.calendarId ?? PRIMARY_CALENDAR_ID,
     eventId,
     requestBody,
-    ...(patch.sendUpdates ? { sendUpdates: patch.sendUpdates } : {}),
+    // Said outright: guests are emailed only when the caller asked for it.
+    sendUpdates: patch.sendUpdates ?? "none",
   });
   return canonicalTimes(res.data);
 }
@@ -664,7 +676,12 @@ export function googleSessionFromClient(
     createEvent: (input) => createEventVia(api(), input),
     updateEvent: (eventId, patch) => updateEventVia(api(), eventId, patch),
     deleteEvent: async (eventId, calendarId) => {
-      await api().events.delete({ calendarId: calendarId ?? PRIMARY_CALENDAR_ID, eventId });
+      await api().events.delete({
+        calendarId: calendarId ?? PRIMARY_CALENDAR_ID,
+        eventId,
+        // No caller may email the guests about a deletion (that needs a receipt).
+        sendUpdates: "none",
+      });
     },
     listCalendars: () => listCalendarsVia(api(), grantMayWrite),
     hasEvent: (calendarId, eventId) => hasEventVia(api(), calendarId, eventId),

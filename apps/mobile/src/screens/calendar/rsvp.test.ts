@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarEventWire } from "../../api/wire";
-import { mayTakeAnswer } from "./RsvpBar";
+import { onPrimaryGoogle } from "./RsvpBar";
 
 const base: CalendarEventWire = {
   id: "e",
@@ -13,14 +13,11 @@ const base: CalendarEventWire = {
   sourceAccountId: null,
 };
 
-describe("mayTakeAnswer", () => {
-  it("asks only for an upcoming primary Google event", () => {
-    expect(mayTakeAnswer(base, false)).toBe(true);
-    expect(mayTakeAnswer(base, true)).toBe(false);
-    expect(mayTakeAnswer({ ...base, sourceAccountId: "cal-work", readOnly: true }, false)).toBe(
-      false,
-    );
-    expect(mayTakeAnswer({ ...base, provider: "ICLOUD" }, false)).toBe(false);
-    expect(mayTakeAnswer({ ...base, provider: "LOCAL" }, false)).toBe(false);
+describe("onPrimaryGoogle", () => {
+  it("is true only for an event of the primary Google calendar", () => {
+    expect(onPrimaryGoogle(base)).toBe(true);
+    expect(onPrimaryGoogle({ ...base, sourceAccountId: "cal-work", readOnly: true })).toBe(false);
+    expect(onPrimaryGoogle({ ...base, provider: "ICLOUD" })).toBe(false);
+    expect(onPrimaryGoogle({ ...base, provider: "LOCAL" })).toBe(false);
   });
 });

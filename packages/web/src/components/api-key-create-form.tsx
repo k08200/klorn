@@ -41,6 +41,7 @@ export function ApiKeyCreateForm({
       value={name}
       onChange={(e) => onNameChange(e.target.value)}
       maxLength={NAME_MAX_LENGTH}
+      aria-label={t("files.drive.rename.label")}
       placeholder={t("settings.apiKeys.namePlaceholder")}
       className={fieldClasses(writeTools)}
     />

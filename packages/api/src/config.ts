@@ -189,6 +189,17 @@ export function cohortRestriction(envNames: readonly string[]): CohortRestrictio
  */
 export const CONTEXT_MEETING_PREP_FLAGS = ["CONTEXT_MEETING_PREP_ENABLED"] as const;
 
+/**
+ * Buying Klorn Pro inside the iOS / Android app (GET /api/billing/status
+ * `mobilePurchasesOpen`, apps/mobile PlansScreen). OFF by default: a store
+ * build that carries the RevenueCat keys then never contacts RevenueCat and
+ * offers nothing to buy. Takes the rollout cohort, so one account can try a
+ * sandbox purchase first; read per call. It gates the app's screen only: the
+ * RevenueCat webhook (routes/webhook.ts) always works, so a paid renewal is
+ * never dropped.
+ */
+export const MOBILE_PURCHASES_FLAGS = ["MOBILE_PURCHASES_ENABLED"] as const;
+
 /** The flags of each drive surface, as featureOpenTo takes them. */
 export const DRIVE_LIST_FLAGS = ["DRIVE_ENABLED"] as const;
 export const KLORN_DRIVE_FLAGS = ["DRIVE_ENABLED", "KLORN_DRIVE_ENABLED"] as const;
@@ -361,6 +372,32 @@ export function composeV2Enabled(): boolean {
 }
 export function composeV2OpenTo(userId: string): boolean {
   return featureOpenTo(userId, COMPOSE_V2_FLAGS);
+}
+// Forward in the web reader: the mail detail's `canForward`, which draws the
+// button, and GET /api/email/:id/forward, the text it shows. Needs
+// COMPOSE_V2_ENABLED too. OFF by default, cohort-capable, read per call. POST
+// /:id/forward stays with COMPOSE_V2 alone: the mobile app offers Forward by
+// that flag, and it is held for the undo delay for every caller (mail/send-queue.ts).
+export const WEB_FORWARD_FLAG = "WEB_FORWARD_ENABLED";
+export const WEB_FORWARD_FLAGS = [COMPOSE_V2_FLAG, WEB_FORWARD_FLAG] as const;
+export function webForwardOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, WEB_FORWARD_FLAGS);
+}
+// Reply all in the web reader: the mail detail's `replyAll`, the people it would
+// reach. Needs COMPOSE_V2_ENABLED too (the send's cc and bcc). OFF by default,
+// cohort-capable, read per call.
+export const REPLY_ALL_FLAG = "REPLY_ALL_ENABLED";
+export const REPLY_ALL_FLAGS = [COMPOSE_V2_FLAG, REPLY_ALL_FLAG] as const;
+export function replyAllOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, REPLY_ALL_FLAGS);
+}
+// Files on a reply in the web reader: the mail detail's `canAttachToReply`, which
+// draws the button. The send is POST /api/email/compose with `inReplyToEmailId`,
+// so it needs COMPOSE_V2_ENABLED too. OFF by default, cohort-capable, read per call.
+export const REPLY_FILES_FLAG = "REPLY_FILES_ENABLED";
+export const REPLY_FILES_FLAGS = [COMPOSE_V2_FLAG, REPLY_FILES_FLAG] as const;
+export function replyFilesOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, REPLY_FILES_FLAGS);
 }
 // GET /api/email phase timing (ops/phase-timer.ts): a Server-Timing header and
 // one log line per list request. COHORT ONLY by design — a measurement tool,
@@ -933,6 +970,32 @@ export function codeMailRingOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [CODE_MAIL_RING_FLAG]);
 }
 
+// "Mark as done" on a Gmail thread in Today's customer replies
+// (mail/today-customer-replies.ts). OFF by default (repo doctrine),
+// cohort-capable, read per call. Off: only an IMAP mail can be closed by hand,
+// as before, and a Gmail row is never offered the control.
+export const CUSTOMER_REPLY_GMAIL_DONE_FLAG = "CUSTOMER_REPLY_GMAIL_DONE_ENABLED";
+export function customerReplyGmailDoneOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [CUSTOMER_REPLY_GMAIL_DONE_FLAG]);
+}
+
+// Why a request left Today's customer replies (mail/customer-reply-closed-log.ts):
+// one row of reason and mail id, no mail text. OFF by default (repo doctrine),
+// cohort-capable, read per call. Off: nothing is recorded.
+export const CUSTOMER_REPLY_CLOSED_LOG_FLAG = "CUSTOMER_REPLY_CLOSED_LOG_ENABLED";
+export function customerReplyClosedLogOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [CUSTOMER_REPLY_CLOSED_LOG_FLAG]);
+}
+
+// Outlook mail in Today's customer replies (mail/today-customer-replies.ts).
+// OFF by default (repo doctrine), cohort-capable, read per call; it also needs
+// OUTLOOK_INBOX_ENABLED, the outer gate of every Outlook mail path. Off: an
+// Outlook mailbox takes no part in the list, as before.
+export const CUSTOMER_REPLY_OUTLOOK_FLAG = "CUSTOMER_REPLY_OUTLOOK_ENABLED";
+export function customerReplyOutlookOpenTo(userId: string): boolean {
+  return outlookInboxEnabled() && featureOpenTo(userId, [CUSTOMER_REPLY_OUTLOOK_FLAG]);
+}
+
 // Mail auto-tidy (docs/superpowers/plans/2026-12-24-mail-auto-tidy.md). OFF by
 // default (repo doctrine), cohort-capable. It only opens the feature: mail is
 // moved to Trash for users who also turned on their own switch
@@ -1103,6 +1166,26 @@ export function peopleHomeLive(): boolean {
 }
 export function peopleHomeOpenTo(userId: string): boolean {
   return shellV3OpenTo(userId) && featureOpenTo(userId, PEOPLE_HOME_FLAGS);
+}
+
+// "Enter" on a sign-in code notification (Windows and Mac apps): one click types
+// the code into the field the cursor was in. OFF by default (repo doctrine);
+// `cohort` opens it only to ROLLOUT_COHORT_USER_IDS. While closed the routes
+// that tell an app to offer it answer the default 404 and the notification keeps
+// Copy code alone. Read per call: a flip needs no redeploy.
+export const CODE_ENTER_FLAG = "CODE_ENTER";
+export const CODE_ENTER_FLAGS = [CODE_ENTER_FLAG] as const;
+export function codeEnterLive(): boolean {
+  return flagMode(CODE_ENTER_FLAG) !== "off";
+}
+// The Mac app needs this second one too. It names itself (`app=mac`), so that
+// each app opens on its own. OFF by default; `cohort` as above.
+export const CODE_ENTER_MAC_FLAG = "CODE_ENTER_MAC";
+export const CODE_ENTER_MAC_FLAGS = [CODE_ENTER_MAC_FLAG] as const;
+/** `app` is the request's own word: none is Windows, whose released app sends none. */
+export function codeEnterOpenTo(userId: string, app: unknown): boolean {
+  if (!featureOpenTo(userId, CODE_ENTER_FLAGS)) return false;
+  return app === undefined || (app === "mac" && featureOpenTo(userId, CODE_ENTER_MAC_FLAGS));
 }
 
 export function appleLoginEnabled(): boolean {

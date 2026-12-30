@@ -17,7 +17,7 @@
 
 use std::time::Duration;
 
-use tauri::{AppHandle, Runtime, WebviewWindow};
+use tauri::{AppHandle, Manager, Runtime, WebviewWindow};
 
 /// How long a copied code stays on the clipboard.
 pub const CLEAR_AFTER: Duration = Duration::from_secs(45);
@@ -43,6 +43,25 @@ pub fn copy_code<R: Runtime>(
         return Err("not a sign-in code".into());
     }
     copy(&app, &window, &code)
+}
+
+/// The same copy for the shell itself, when "Enter" could not type the code
+/// (enter.rs). Called from a worker thread; the clipboard is the main window's.
+pub fn copy_for_shell<R: Runtime>(app: &AppHandle<R>, code: &str) -> Result<(), String> {
+    let (done, copied) = std::sync::mpsc::channel();
+    let handle = app.clone();
+    let code = code.to_string();
+    app.run_on_main_thread(move || {
+        let result = match handle.get_webview_window("main") {
+            Some(window) => copy(&handle, &window, &code),
+            None => Err("no main window".into()),
+        };
+        let _ = done.send(result);
+    })
+    .map_err(|_| "the main thread is gone")?;
+    copied
+        .recv_timeout(Duration::from_secs(5))
+        .map_err(|_| "the main thread is busy")?
 }
 
 #[cfg(windows)]

@@ -68,6 +68,10 @@ export interface ApprovalModel {
    * for a send whose recipient or body is missing (it cannot be confirmed).
    */
   mail: ApprovalMail | null;
+  /** The version of the text shown here; the approval sends exactly this one or nothing. */
+  draftVersion: string | null;
+  /** The account the mail leaves from: "primary", a linked inbox id, or null when unknown. */
+  fromInbox: string | null;
 }
 
 export interface ApprovalMail {
@@ -256,6 +260,8 @@ export function approvalModel(action: PendingActionWire): ApprovalModel {
     preview: content.preview,
     createdAt: action.createdAt,
     mail: undo ? null : approvalMail(tool, args),
+    draftVersion: action.draftVersion ?? null,
+    fromInbox: action.fromInbox ?? null,
   };
 }
 

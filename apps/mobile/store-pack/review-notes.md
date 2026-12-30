@@ -30,12 +30,13 @@ Prep (founder, ~1 h):
 3. On `https://app.klorn.ai`, sign up with email + password (e.g.
    `appreview@«your domain»`), verify the address, then connect the demo
    Gmail + Calendar from Settings.
-4. Plan: leave the account on **Free** if IAP ships in this build, so the
+4. Plan: leave the account on **Free** if purchases are open
+   (`MOBILE_PURCHASES_ENABLED` on, keys in the build), so the
    reviewer can test the purchase with their sandbox account (the RevenueCat
    webhook grants Pro for sandbox purchases too — `routes/webhook.ts` does not
    filter by environment). Reply drafts and sending need Pro
-   ("Writing and sending mail needs a Pro plan."); if IAP does **not** ship in
-   this build, put the demo account on Pro instead, or the reply path is
+   ("Writing and sending mail needs a Pro plan."); if purchases are
+   closed, put the demo account on Pro instead, or the reply path is
    locked.
 5. Install the TestFlight / internal-track build on a clean device, sign in
    with the demo account and walk the test path below once. Make sure at
@@ -109,9 +110,16 @@ Edit the notes to match the build before pasting:
 
 - **Sign in with Apple**: keep the line only if `APPLE_LOGIN_ENABLED` is on in
   production (the button is hidden otherwise). See §4 — on iOS it should be on.
-- **PURCHASES**: delete the block (and the Plans line) if the build carries no
-  `VITE_REVENUECAT_IOS_KEY`; Plans then says in-app subscription is not ready
-  yet and offers nothing to buy.
+- **PURCHASES**: if purchases are closed (`MOBILE_PURCHASES_ENABLED` off, or no
+  `VITE_REVENUECAT_IOS_KEY` in the build), delete the Plans line; Plans then says
+  in-app subscription is not ready yet and offers nothing to buy. If the build
+  does carry the key, replace the block with this, because Apple does not accept
+  hidden features (guideline 2.3.1):
+
+  ```
+  PURCHASES
+  This version sells nothing. The app contains the RevenueCat SDK for a future subscription; it is switched off on our server and is not contacted. The demo account has our Pro plan, set by us, so you can also see replies and event creation. Accounts on the Free plan read and sort mail.
+  ```
 - **Notification actions**: a mail push now carries the email id and the
   `KLORN_PUSH_MAIL` category, so long-press Reply / Later / Not urgent / Done work on iOS. They
   are still not mentioned: Send draft needs a `pendingActionId` the server

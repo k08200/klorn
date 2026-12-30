@@ -16,6 +16,10 @@ test.describe("text at 200%", () => {
             page.evaluate(() => document.documentElement.style.getPropertyValue("--tab-text-cap")),
           )
           .toBe("0.550");
+        // The fallback font is wider: measure the app's own, once it has arrived.
+        await page.evaluate(async () => {
+          await document.fonts.ready;
+        });
         const boxes = await names.evaluateAll((els) =>
           els.map((el) => {
             const r = el.getBoundingClientRect();

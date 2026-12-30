@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   createCompletion: vi.fn(),
+  executeToolCall: vi.fn(async () => JSON.stringify({ success: true })),
   overrides: new Map<string, (args?: unknown) => unknown>(),
 }));
 
@@ -53,6 +54,10 @@ vi.mock("../llm/openai.js", async (importOriginal) => ({
 }));
 vi.mock("../llm/llm-credentials.js", () => ({
   getUserLlmCredentials: vi.fn(async () => ({ userModel: null })),
+}));
+vi.mock("../agentcore/tool-executor.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../agentcore/tool-executor.js")>()),
+  executeToolCall: mocks.executeToolCall,
 }));
 vi.mock("../billing/token-usage.js", () => ({ trackTokenUsage: vi.fn(async () => undefined) }));
 vi.mock("../websocket.js", () => ({ pushNotification: vi.fn() }));
@@ -157,6 +162,19 @@ describe("a run with nothing new", () => {
     expect(await callsAt(13 * 60)).toBe(0); // 23:00 in Seoul
     expect(await callsAt(14 * 60 + 5)).toBe(1);
   });
+
+  it("with quiet hours, that daily look waits until they end, when a push can ring", async () => {
+    mocks.overrides.set("automationConfig.findUnique", () => ({
+      timezone: "Asia/Seoul",
+      quietHoursStart: "22:00",
+      quietHoursEnd: "08:00",
+    }));
+    await callsAt(0);
+    expect(await callsAt(14 * 60 + 5)).toBe(0); // 00:05
+    expect(await callsAt(21 * 60 + 50)).toBe(0); // 07:50
+    expect(await callsAt(22 * 60 + 5)).toBe(1); // 08:05
+    expect(await callsAt(22 * 60 + 15)).toBe(0);
+  });
 });
 
 describe("what still triggers a run", () => {
@@ -212,6 +230,80 @@ describe("what still triggers a run", () => {
     expect(await callsAt(10)).toBe(1);
     expect(await callsAt(20)).toBe(0);
   });
+
+  it.each([
+    ["cut off", { finish_reason: "length", message: { role: "assistant", content: "The mo" } }],
+    ["empty", { finish_reason: "stop", message: { role: "assistant", content: "" } }],
+  ])("a run whose answer was %s is retried", async (_name, choice) => {
+    mocks.createCompletion.mockResolvedValueOnce({ choices: [choice], usage: {} });
+    expect(await callsAt(0)).toBe(1);
+    expect(await callsAt(10)).toBe(1);
+    expect(await callsAt(20)).toBe(0);
+  });
+
+  it("a run whose tool failed is retried; one whose tool worked is not", async () => {
+    const listEvents = {
+      choices: [
+        {
+          message: {
+            role: "assistant",
+            content: null,
+            tool_calls: [
+              { id: "c1", type: "function", function: { name: "list_events", arguments: "{}" } },
+            ],
+          },
+        },
+      ],
+      usage: {},
+    };
+    mocks.executeToolCall.mockResolvedValueOnce(JSON.stringify({ error: "Calendar is down" }));
+    mocks.createCompletion.mockResolvedValueOnce(listEvents);
+    expect(await callsAt(0)).toBe(2);
+    mocks.createCompletion.mockResolvedValueOnce(listEvents);
+    expect(await callsAt(10)).toBe(2);
+    expect(await callsAt(20)).toBe(0);
+  });
+});
+
+/** The figures in the pull request: npx vitest run <this file> -t "one day" */
+it("one day of 10-minute ticks costs a fraction of the calls", async () => {
+  const arrivals = [5, 40, 95, 130, 200, 260, 310, 385, 430, 505, 560, 700];
+  rows(
+    "task",
+    [600, 1200, 1800].map((due) => ({ ...task(at(due)), id: `t${due}` })),
+  );
+  const day = async (flag: string) => {
+    vi.stubEnv("AGENT_SKIP_UNCHANGED_ENABLED", flag);
+    user = `user-day-${flag || "off"}`;
+    mocks.createCompletion.mockClear();
+    for (let m = -600; m < 840; m += 10) {
+      const mails = arrivals
+        .filter((a) => a <= m && (m <= a + 60 || a > m - 30))
+        .map((a) => mail(`m${a}`, { receivedAt: at(a), summary: m > a + 10 ? "s" : null }));
+      rows("emailMessage", mails);
+      rows(
+        "calendarEvent",
+        [60, 240, 420].filter((s) => s > m).map((s) => ({ ...meeting(at(s)), id: `e${s}` })),
+      );
+      await callsAt(m);
+    }
+    const requests = mocks.createCompletion.mock.calls.map(
+      ([params]) => params as { tools: unknown; messages: { content: string }[] },
+    );
+    const chars = requests.reduce(
+      (sum, r) =>
+        sum +
+        JSON.stringify(r.tools).length +
+        r.messages.reduce((n, message) => n + message.content.length, 0),
+      0,
+    );
+    return { calls: requests.length, chars };
+  };
+  const off = await day("");
+  const on = await day("true");
+  process.stdout.write(`${JSON.stringify({ off, on })}\n`);
+  expect(off.calls).toBe(144);
+  expect(on.calls).toBeLessThan(off.calls / 4);
 });
 
 it("sends the fixed instructions as their own first message, without user text", async () => {

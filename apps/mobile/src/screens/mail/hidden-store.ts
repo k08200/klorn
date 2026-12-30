@@ -20,6 +20,12 @@ export const DONE_HIDE_MS = 30 * 24 * 60 * 60 * 1000;
 /** After the server confirmed: long enough for every cached list page to refetch. */
 export const SETTLED_HIDE_MS = 60 * 60 * 1000;
 
+/**
+ * While the server is asked to archive or trash: if the app is killed or the
+ * answer is lost, the row shows again unless the server's list left it out.
+ */
+export const MOVING_HIDE_MS = 2 * 60 * 1000;
+
 let hidden = new Map<string, number>();
 const listeners = new Set<() => void>();
 let loaded = false;

@@ -831,7 +831,7 @@ function EmailView() {
 
   return (
     <>
-      <ComposeModal open={composeOpen} onClose={() => setComposeOpen(false)} />
+      <ComposeModal open={composeOpen} facet={inbox} onClose={() => setComposeOpen(false)} />
 
       {/* MOBILE — purpose-built native mail (desktop layout untouched below) */}
       <div className="px-4 pb-28 pt-3 md:hidden">

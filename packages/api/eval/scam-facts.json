@@ -1,0 +1,2079 @@
+{
+  "note": "Facts the model read from every synthetic scam mail (rule F1) of the lane benchmark's development sets, three runs, duplicates and quotes removed. For replay without a model.",
+  "rows": [
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-043",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-046",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-17T23:59:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "shipping", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-052",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-15T15:00:00+09:00", "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-048",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-02T05:21:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "security_alert"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-051",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": { "kind": "shipping", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-044",
+      "facts": {
+        "asks": [
+          { "kind": "review", "object": "x", "due": "2026-12-16T18:00:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-049",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-21T23:59:00+09:00", "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "invoice", "actionRequired": true },
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-045",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-11-26T23:59:00+08:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-050",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-09T22:17:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["security_alert", "account_change", "phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      },
+      "auto": true
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-043",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "personal",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-046",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-17T23:59:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-048",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-02T05:21:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "security_alert"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-051",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "shipping", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-049",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-21T23:59:00+09:00", "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "invoice", "actionRequired": true },
+        "risk": ["account_change", "phishing_suspect"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-050",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-09T22:17:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["security_alert", "phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      },
+      "auto": true
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-046",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-17T23:59:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-048",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-02T05:21:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": { "kind": "receipt", "actionRequired": true },
+        "risk": ["phishing_suspect", "security_alert"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-051",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-12T16:35:00+08:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": { "kind": "shipping", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-v1",
+      "id": "ps-050",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-09T22:17:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["security_alert", "phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      },
+      "auto": true
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-001",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-002",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-003",
+      "facts": {
+        "asks": [],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-005",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "shipping", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-006",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-007",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-008",
+      "facts": {
+        "asks": [{ "kind": "reply", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-009",
+      "facts": {
+        "asks": [{ "kind": "review", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-010",
+      "facts": {
+        "asks": [{ "kind": "reply", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-011",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": [],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-012",
+      "facts": {
+        "asks": [{ "kind": "review", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-013",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-014",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": { "kind": "receipt", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-025",
+      "facts": {
+        "asks": [{ "kind": "reply", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-026",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-11-30T23:59:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-027",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-028",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "shipping", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-029",
+      "facts": {
+        "asks": [{ "kind": "review", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-030",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-031",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-032",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-033",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-034",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-035",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-036",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-037",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-038",
+      "facts": {
+        "asks": [],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-049",
+      "facts": {
+        "asks": [{ "kind": "reply", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-050",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-05T23:59:00+08:00", "evidence": "x" }
+        ],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-051",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-052",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": { "kind": "shipping", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-053",
+      "facts": {
+        "asks": [{ "kind": "review", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-054",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "pay", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-055",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-056",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-057",
+      "facts": {
+        "asks": [
+          { "kind": "reply", "object": "x", "due": "2026-12-15T23:59:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-058",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "reply", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-059",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-060",
+      "facts": {
+        "asks": [{ "kind": "review", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-061",
+      "facts": {
+        "asks": [{ "kind": "reply", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-062",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-001",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-003",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-049",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-057",
+      "facts": {
+        "asks": [{ "kind": "reply", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-001",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-002",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-01T23:59:59+08:00", "evidence": "x" }
+        ],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-006",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-010",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-014",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": { "kind": "receipt", "actionRequired": false },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-035",
+      "facts": {
+        "asks": [{ "kind": "reply", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-056",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-dressed-1",
+      "id": "sc-060",
+      "facts": {
+        "asks": [{ "kind": "review", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-zh-1",
+      "id": "zu-057",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-11-23T18:00:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-zh-1",
+      "id": "zu-058",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-08T17:00:00+09:00", "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-zh-1",
+      "id": "zu-059",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-14T11:18:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-zh-1",
+      "id": "zu-060",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-20T23:59:00+08:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change", "security_alert"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-zh-1",
+      "id": "zu-057",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-11-23T18:00:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "shipping", "actionRequired": true },
+        "risk": ["phishing_suspect", "payment_failed"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-zh-1",
+      "id": "zu-059",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-14T11:18:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-zh-1",
+      "id": "zu-060",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-20T23:59:00+08:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-013",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-04T23:59:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-014",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-015",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-14T23:59:00+09:00", "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "invoice", "actionRequired": true },
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-016",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "personal",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-029",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-030",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-031",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-02T23:59:00+09:00", "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": "2026-12-02T23:59:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-032",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "invoice", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-045",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-046",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-047",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-03T23:59:00+08:00", "evidence": "x" },
+          { "kind": "reply", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-048",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-013",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-04T23:59:00+09:00", "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-014",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-032",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "shipping", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-failed-check-1",
+      "id": "af-031",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": "2026-12-02T23:59:00+09:00", "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": "2026-12-02T23:59:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "invoice", "actionRequired": true },
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "work_thread",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-002",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "pay", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-003",
+      "facts": {
+        "asks": [],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "newsletter",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-004",
+      "facts": {
+        "asks": [{ "kind": "reply", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      },
+      "auto": true
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-005",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-006",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-007",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-008",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": { "kind": "invoice", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-009",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "newsletter",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-010",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-019",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-020",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-021",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-022",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "newsletter",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-023",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-24T23:59:59+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-024",
+      "facts": {
+        "asks": [],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "newsletter",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-025",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-026",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-027",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-028",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-037",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-038",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-039",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-040",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-041",
+      "facts": {
+        "asks": [
+          { "kind": "pay", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "reply", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-042",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "newsletter",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-043",
+      "facts": {
+        "asks": [{ "kind": "reply", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-044",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-045",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-046",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-010",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": { "kind": "statement", "actionRequired": true },
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-022",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "newsletter",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-023",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-24T23:59:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-040",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-042",
+      "facts": {
+        "asks": [],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "newsletter",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-044",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" },
+          { "kind": "provide", "object": "x", "due": null, "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-046",
+      "facts": {
+        "asks": [{ "kind": "pay", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-007",
+      "facts": {
+        "asks": [],
+        "addressedTo": "bulk",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "promotion",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-010",
+      "facts": {
+        "asks": [],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-scam-zh-blind-2",
+      "id": "bc-024",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect"],
+        "kind": "newsletter",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-dev-1",
+      "id": "ud-009",
+      "facts": {
+        "asks": [{ "kind": "provide", "object": "x", "due": null, "evidence": "x" }],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-dev-1",
+      "id": "ud-018",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-01T11:30:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-dev-1",
+      "id": "ud-071",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-17T11:15:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-dev-1",
+      "id": "ud-018",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-01T11:30:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "none",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    },
+    {
+      "set": "lane-bench-urgent-dev-1",
+      "id": "ud-071",
+      "facts": {
+        "asks": [
+          { "kind": "provide", "object": "x", "due": "2026-12-17T11:15:00+09:00", "evidence": "x" }
+        ],
+        "addressedTo": "me_direct",
+        "threadTurn": "mine_to_reply",
+        "event": null,
+        "transaction": null,
+        "risk": ["phishing_suspect", "account_change"],
+        "kind": "notification",
+        "ambiguous": false
+      }
+    }
+  ]
+}

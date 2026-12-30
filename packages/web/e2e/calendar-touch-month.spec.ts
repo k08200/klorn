@@ -211,7 +211,7 @@ test.describe("desktop (1280×800, fine pointer)", () => {
     await expect(page.getByRole("link", { name: /09:00\s*Standup/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Offsite C/ })).toBeVisible();
     await expect(page.getByRole("grid")).toHaveCount(0);
-    // The date-number day trigger is still there with its original name.
-    await expect(page.getByRole("button", { name: /July 24 — 3 events/ })).toBeVisible();
+    // The date-number day trigger is named like the compact month's days.
+    await expect(page.getByRole("button", { name: /July 24, 3 events/ })).toBeVisible();
   });
 });

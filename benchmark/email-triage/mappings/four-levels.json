@@ -1,0 +1,14 @@
+{
+  "name": "four-levels",
+  "note": "The same projection without a scheduling folder: four levels of attention. Scheduling stays a topic (kind), not a place.",
+  "folders": ["NOW", "TODO", "KEEP", "HIDE"],
+  "default": "TODO",
+  "rules": [
+    { "when": { "kind": ["phishing"] }, "folder": "TODO" },
+    { "when": { "act": ["within_24h"] }, "folder": "NOW" },
+    { "when": { "act": ["later"] }, "folder": "TODO" },
+    { "when": { "kind": ["personal"] }, "folder": "TODO" },
+    { "when": { "kind": ["promotion"] }, "folder": "HIDE" },
+    { "when": { "kind": ["record", "reading", "scheduling"] }, "folder": "KEEP" }
+  ]
+}

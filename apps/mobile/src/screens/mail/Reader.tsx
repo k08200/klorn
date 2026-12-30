@@ -66,6 +66,10 @@ export interface ReaderProps {
   onDone: (target: MailTarget) => void;
   onLane: (target: MailTarget) => void;
   onLater: (target: MailTarget) => void;
+  /** Star, Archive, Move to trash (a sheet). Absent = no More button. */
+  onMore?: (
+    target: MailTarget & { isStarred: boolean; linkedInboxAccountId: string | null },
+  ) => void;
   /** Open the composer on this reply (draft body, or empty). */
   onReply: (reply: {
     emailId: string;
@@ -332,7 +336,8 @@ export function Reader(props: ReaderProps) {
         if (r) props.onReply(r);
       },
     },
-    ...(composeV2 && props.onForward
+    // canForward: the server can give the exact text to confirm (WEB_FORWARD); without it, no forward.
+    ...(composeV2 && data?.canForward && props.onForward
       ? [
           {
             key: "forward",
@@ -419,6 +424,26 @@ export function Reader(props: ReaderProps) {
         </div>
       ) : null}
       <span className="reader-nav__spacer" />
+      {props.onMore ? (
+        <button
+          type="button"
+          className="reader-nav__step"
+          aria-label={t("reader.more")}
+          aria-haspopup="dialog"
+          disabled={!data}
+          onClick={() =>
+            data &&
+            mailTarget &&
+            props.onMore?.({
+              ...mailTarget,
+              isStarred: data.isStarred,
+              linkedInboxAccountId: accountId,
+            })
+          }
+        >
+          <MailGlyph name="more" size={22} />
+        </button>
+      ) : null}
       <button
         type="button"
         className="reader-nav__step"

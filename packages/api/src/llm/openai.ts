@@ -9,7 +9,12 @@ import {
   type CallPriority,
   UserRateLimitedError,
 } from "../billing/quota-limiter.js";
-import { getProviderChain, type Provider, type ProviderCredentials } from "../providers/index.js";
+import {
+  getProviderChain,
+  type Provider,
+  type ProviderCredentials,
+  type RequestLimits,
+} from "../providers/index.js";
 import { captureError } from "../sentry.js";
 import { backgroundLlmPacer } from "./background-pacer.js";
 import { formatLlmFailureFacts, llmFailureFacts } from "./describe-failure.js";
@@ -146,6 +151,19 @@ export interface CompletionOptions {
    * v3 facts shadow) that must never sit in front of, or behind, the judge.
    */
   noWait?: boolean;
+  /**
+   * The caller holds its own daily limit on calls (mail/quote-request-model-queue.ts):
+   * the call is left out of the user's shared daily count, so it never takes
+   * one from mail sorting. Every other gate applies: the per-minute window, the
+   * per-user and global cost caps. Use with noWait.
+   */
+  ownDailyLimit?: boolean;
+  /**
+   * Limits on each HTTP request, for a caller that promises a cost or a time:
+   * `maxRetries` replaces the SDK's own retries, `signal` cancels the request.
+   * The Gemini adapter honours neither.
+   */
+  request?: RequestLimits;
   /**
    * Internal recursion guard for the background pacer — set only by
    * createCompletion itself when re-entering through backgroundLlmPacer.
@@ -316,6 +334,7 @@ async function passCallGates(
       priority: options.priority ?? "foreground",
       reserved: options.reserved,
       ...(options.noWait ? { maxWaitMs: 0 } : {}),
+      ...(options.ownDailyLimit ? { ownDailyLimit: true } : {}),
     });
   }
   return enforceCostGates(
@@ -720,7 +739,9 @@ async function createCompletionWithFailover(
     }
     let result: Result;
     try {
-      result = (await provider.call(effectiveParams as typeof params, model)) as Result;
+      result = (await (options.request
+        ? provider.call(effectiveParams as typeof params, model, options.request)
+        : provider.call(effectiveParams as typeof params, model))) as Result;
     } catch (err) {
       recordDispatchFailure(failures, provider, model, err, playgroundOnly);
       throw err;

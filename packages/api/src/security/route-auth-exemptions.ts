@@ -48,6 +48,10 @@ export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>>
   },
 
   // --- Sign-in and sign-up: there is no session yet.
+  "GET /api/mobile/update": {
+    kind: "public",
+    why: "The phone app asks before sign-in whether its version still works; a boolean and a store link.",
+  },
   "GET /api/auth/signup-status": {
     kind: "public",
     why: "The login page reads it before sign-in to hide the sign-up tab; a boolean only.",
@@ -78,7 +82,7 @@ export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>>
   },
   "POST /api/auth/logout": {
     kind: "own-token",
-    why: "Deletes only the device row of the presented token; must succeed for an already-ended session.",
+    why: "Deletes only the device row of the presented token and the alerts registered with it; must succeed for an already-ended session.",
   },
   "GET /api/auth/google/login": {
     kind: "oauth-flow",

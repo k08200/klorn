@@ -18,6 +18,14 @@ const decisions = (page: import("@playwright/test").Page) =>
         .__klornHubMock.decisionLog,
   );
 
+/** What became of the mock's clean-up plan (api/mock/routes-hub.ts). */
+const mailPlan = (page: import("@playwright/test").Page) =>
+  page.evaluate(
+    () =>
+      (window as unknown as { __klornHubMock: { mailPlan: string | null } }).__klornHubMock
+        .mailPlan,
+  );
+
 test("a send asks first, then waits 10 s before it goes out", async ({ page }) => {
   await openApp(page, "/assistant/approvals");
   await settle(page);
@@ -28,7 +36,7 @@ test("a send asks first, then waits 10 s before it goes out", async ({ page }) =
   await expect(confirm).toContainText("seoyeon@hanbitpartners.example");
   await expect(confirm).toContainText("Re: 계약서 수정본 — 오늘 서명 가능할까요?");
   await expect(confirm).toContainText("오늘 오후 4시 전에 서명해서 회신드릴게요.");
-  await expect(confirm).toContainText("답장하는 메일을 받은 계정");
+  await expect(confirm).toContainText("jisu@hanbit.example");
   expect(await decisions(page)).toEqual([]);
   await confirm.getByRole("button", { name: "보내기", exact: true }).click();
   // The card leaves at once; nothing reaches the server inside the window.
@@ -168,6 +176,57 @@ test("chat sends a turn and resumes the latest conversation", async ({ page }) =
   await page.getByLabel("메시지").fill("답장 안 한 급한 메일 있어?");
   await page.getByRole("button", { name: "보내기", exact: true }).click();
   await expect(page.getByText("박서연 님의 계약서 회신 한 통")).toBeVisible();
+});
+
+test("a mail clean-up runs only from the card's own button, once", async ({ page }) => {
+  await openApp(page, "/assistant/chat");
+  await settle(page);
+  await page.getByLabel("메시지").fill("광고 메일 정리해 줘");
+  await page.getByRole("button", { name: "보내기", exact: true }).click();
+  const card = page.getByRole("region", { name: "메일 정리" });
+  await expect(card.getByText("메일 12통을 휴지통으로 옮길까요?")).toBeVisible();
+  await expect(card.getByText("계정: minji@studio.example")).toBeVisible();
+  expect(await mailPlan(page)).toBeNull();
+  await card.getByRole("button", { name: "휴지통으로 옮기기" }).click();
+  await expect(card.getByText("메일 12통을 휴지통으로 옮겼어요.")).toBeVisible();
+  await expect(card.getByRole("button")).toHaveCount(0);
+  expect(await mailPlan(page)).toBe("USED");
+});
+
+test("a clean-up card can be cancelled, and one that ran out asks again", async ({ page }) => {
+  await openApp(page, "/assistant/chat");
+  await settle(page);
+  const ask = async () => {
+    await page.getByLabel("메시지").fill("광고 메일 정리해 줘");
+    await page.getByRole("button", { name: "보내기", exact: true }).click();
+  };
+  const cards = page.getByRole("region", { name: "메일 정리" });
+  await ask();
+  await cards.first().getByRole("button", { name: "취소" }).click();
+  await expect(cards.first().getByText("취소했어요. 바뀐 것은 없어요.")).toBeVisible();
+  expect(await mailPlan(page)).toBe("CANCELLED");
+  await ask();
+  await expect(cards).toHaveCount(2);
+  await page.clock.fastForward("16:00");
+  await expect(cards.nth(1).getByText("시간이 지난 카드예요.")).toBeVisible();
+  // The app cannot know whether an old card ran, so it never claims nothing changed.
+  await expect(cards.nth(1)).not.toContainText("바뀐 것은 없어요");
+  await page.getByLabel("메시지").fill("쓰던 말");
+  await cards.nth(1).getByRole("button", { name: "다시 물어보기" }).click();
+  await expect(cards).toHaveCount(3);
+  await expect(cards.nth(2).getByRole("button", { name: "휴지통으로 옮기기" })).toBeVisible();
+  await expect(page.getByLabel("메시지")).toHaveValue("쓰던 말");
+});
+
+test("the last clean-up can be undone from its card", async ({ page }) => {
+  await openApp(page, "/assistant/chat");
+  await settle(page);
+  await page.getByLabel("메시지").fill("방금 거 되돌려 줘");
+  await page.getByRole("button", { name: "보내기", exact: true }).click();
+  const card = page.getByRole("region", { name: "메일 정리" });
+  await expect(card.getByText("메일 12통을 휴지통으로 옮겼어요.")).toBeVisible();
+  await card.getByRole("button", { name: "되돌리기" }).click();
+  await expect(card.getByText("되돌렸어요. 메일이 돌아왔어요.")).toBeVisible();
 });
 
 test("files: sources filter, attachment search, detail opens the mail", async ({ page }) => {
@@ -314,4 +373,14 @@ test("accounts: nothing offers the device calendar before it exists", async ({ p
   await expect(page.getByRole("button", { name: /계정 추가/ })).toBeVisible();
   await expect(page.getByText("기기 캘린더")).toHaveCount(0);
   await expect(page.getByText("이 기기", { exact: true })).toHaveCount(0);
+});
+
+test("Plans offers nothing to buy while the server keeps purchases closed", async ({ page }) => {
+  // The build carries a store (`?iap=ios`); MOBILE_PURCHASES_ENABLED is off.
+  await openApp(page, "/settings/plans?iap=ios", { scenario: "featuresOff" });
+  await settle(page);
+  await expect(page.getByRole("heading", { name: "Pro", level: 2, exact: true })).toBeVisible();
+  await expect(page.getByText("앱에서 구독하는 기능은 아직 준비 중이에요.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Klorn Pro" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "구매 복원" })).toHaveCount(0);
 });

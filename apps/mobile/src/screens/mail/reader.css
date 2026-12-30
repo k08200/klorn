@@ -850,6 +850,7 @@
   background: transparent;
   font-size: max(16px, calc(16 * var(--u)));
   color: var(--ink);
+  text-overflow: ellipsis;
 }
 
 .composer__input[readonly] {
@@ -1426,4 +1427,16 @@ label.forwarded-card__file {
 .drive-pick__empty {
   margin: 0;
   color: var(--ink-soft);
+}
+
+.send-review__ok--held {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.forwarded-text {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  min-width: 0;
 }

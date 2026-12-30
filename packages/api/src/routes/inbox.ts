@@ -13,7 +13,8 @@
  * deadline on one of their open inbound quote requests.
  *
  * PATCH /api/inbox/customer-replies/:emailId/done closes (or reopens) a request
- * in an IMAP mailbox that the user answered in another app.
+ * the user answered themselves: an IMAP mail, or a Gmail thread while
+ * CUSTOMER_REPLY_GMAIL_DONE_ENABLED is open to them.
  */
 // The reply-needed wire shape lives in @klorn/contract (single source of
 // truth with the Command Center sidebar).

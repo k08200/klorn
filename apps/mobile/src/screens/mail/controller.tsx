@@ -16,7 +16,12 @@
  *  - While the by-email routes are dark (an older server's bare 404), Done and
  *    Later fall back to the attention item id from the firewall board.
  *
- * None of these touch the mailbox: a lane is a classification, Done and Later
+ *  - Star / Archive / Move to trash (mailbox-actions.ts, off by default): these
+ *    DO change the mailbox. Archive and trash go out at once through the
+ *    server's recorded actions; "moved" shows only after the server confirmed,
+ *    and undo is the server's own (POST /api/email/actions/:batchId/undo).
+ *
+ * The first three never touch the mailbox: a lane is a classification, Done and Later
  * are Klorn's lists only. The account of each mail is the server's to resolve
  * from the mail's own row (linked inbox included), never assumed primary.
  */
@@ -35,18 +40,29 @@ import {
 import { isApiError } from "../../api/client";
 import { qk } from "../../api/queries";
 import { getServices } from "../../app/services";
+import type { MessageKey } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import { hapticSuccess, hapticWarning } from "../../platform/haptics";
-import { isDarkRoute, mailKeys, patchMailTier } from "./data";
+import { isDarkRoute, mailKeys, patchMailStar, patchMailTier } from "./data";
 import {
   DONE_HIDE_MS,
   hideMail,
   loadHidden,
+  MOVING_HIDE_MS,
   SETTLED_HIDE_MS,
   settleHidden,
   unhideMail,
 } from "./hidden-store";
 import { recordLaneMoves } from "./lane-history";
+import {
+  type MailboxMove,
+  movedKey,
+  moveErrorKey,
+  moveOutcome,
+  refusalKey,
+  StarSync,
+  starErrorKey,
+} from "./mailbox-actions";
 import { attentionByEmail, senderLabel } from "./model";
 import { UndoQueue, type UndoSnapshot } from "./undo-queue";
 
@@ -67,6 +83,11 @@ interface MailActions {
   done(targets: readonly MailTarget[]): void;
   moveLane(targets: readonly MailTarget[], tier: LiveTier, pin: boolean): Promise<boolean>;
   snooze(target: MailTarget, until: Date): void;
+  /** Archive, trash or report the mail in its own mailbox, at once; undo asks the server back. */
+  moveInMailbox(target: MailTarget, move: MailboxMove): Promise<void>;
+  star(emailId: string, starred: boolean): Promise<void>;
+  /** Refetch the lists after something else moved mail (a sender block). */
+  mailMoved(): void;
   undo(): void;
   dismissSnackbar(): void;
   snackbar: UndoSnapshot["current"];
@@ -329,11 +350,87 @@ export function MailProvider({ children }: { children: ReactNode }) {
     [queue, t, clearOnServer, confirmed],
   );
 
+  const moveInMailbox = useCallback(
+    async (target: MailTarget, move: MailboxMove) => {
+      const { ep } = getServices();
+      const ids = [target.id];
+      hideMail(ids, Date.now() + MOVING_HIDE_MS);
+      setError(null);
+      const putBack = (key: MessageKey) => {
+        unhideMail(ids);
+        hapticWarning();
+        setError(t(key));
+        void qc.invalidateQueries({ queryKey: mailKeys.feeds });
+        settled();
+      };
+      try {
+        const outcome = moveOutcome(await ep.mail.move(target.id, move));
+        if (outcome.kind === "refused") return putBack(refusalKey(outcome.code, move));
+        if (outcome.kind === "pending") {
+          setNotice(t("mail.mailboxPending"));
+          return;
+        }
+        // Only now is it out of the mailbox: keep cached pages from showing it.
+        hideMail(ids, Date.now() + SETTLED_HIDE_MS);
+        confirmed([]);
+        hapticSuccess();
+        queue.push({
+          id: `${move}:${target.id}`,
+          kind: "applied",
+          message: t(movedKey(move)),
+          revert: async () => {
+            try {
+              const undone = await ep.mail.undoMove(outcome.batchId);
+              // 202: still running. The next list says whether it is back.
+              if (undone.data?.restored === 0) throw new Error("not restored");
+              unhideMail(ids);
+            } catch {
+              hapticWarning();
+              setError(t("mail.error.mailboxUndo"));
+            }
+            void qc.invalidateQueries({ queryKey: mailKeys.feeds });
+            settled();
+          },
+        });
+      } catch (err) {
+        putBack(moveErrorKey(err, move));
+      }
+    },
+    [qc, queue, t, confirmed, settled],
+  );
+
+  const [stars] = useState(
+    () =>
+      new StarSync(
+        (id, starred) => getServices().ep.mail.star(id, starred),
+        (id, starred) => patchMailStar(qc, id, starred),
+      ),
+  );
+  const star = useCallback(
+    async (emailId: string, starred: boolean) => {
+      setError(null);
+      try {
+        await stars.set(emailId, starred);
+        hapticSuccess();
+      } catch (err) {
+        hapticWarning();
+        setError(t(starErrorKey(err)));
+        void qc.invalidateQueries({ queryKey: mailKeys.feeds });
+      }
+    },
+    [qc, stars, t],
+  );
+
+  const mailMoved = useCallback(() => confirmed([]), [confirmed]);
+
   const value = useMemo<MailActions>(
     () => ({
       done,
       moveLane,
       snooze,
+      moveInMailbox,
+      star,
+      mailMoved,
       undo: () => void queue.undo(),
       dismissSnackbar: () => queue.dismissCurrent(),
       snackbar: snapshot.current,
@@ -343,7 +440,7 @@ export function MailProvider({ children }: { children: ReactNode }) {
       notice,
       showNotice: setNotice,
     }),
-    [done, moveLane, snooze, queue, snapshot, error, notice],
+    [done, moveLane, snooze, moveInMailbox, star, mailMoved, queue, snapshot, error, notice],
   );
   return <MailContext.Provider value={value}>{children}</MailContext.Provider>;
 }

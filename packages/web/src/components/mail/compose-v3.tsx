@@ -15,26 +15,39 @@
  * server-side at the real send (the deterministic floor), never here.
  *
  * Non-modal (aria-modal false): the list stays usable beside it, as a docked
- * compose is. Escape closes it when nothing is being sent; focus goes to To
- * on open and back to the opener on close.
+ * compose is. Escape closes it when nothing is being sent, and an unsent mail
+ * is kept for the next open (compose-draft-store.ts); Cancel discards it,
+ * after asking. Focus goes to To on open and back to the opener on close.
  */
 
 import type { InboxesResponse } from "@klorn/contract";
 import { useQuery } from "@tanstack/react-query";
-import { type ChangeEvent, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api";
-import { isEntitlementRefusal } from "../../lib/entitlement";
+import { apiErrorField, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
+import { isPlainEscape } from "../../lib/modal-stack";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
 import { serverErrorMessage } from "../../lib/server-error";
+import { useConfirm } from "../confirm-dialog";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { useToast } from "../toast";
 import Button from "../ui/button";
 import ErrorAlert from "../ui/error-alert";
 import { OverlayPortal } from "../ui/overlay-portal";
+import {
+  type ComposeDraft,
+  forgetComposeDraft,
+  hasContent,
+  keepComposeDraft,
+  markComposeDraftSending,
+  openComposeDraft,
+} from "./compose-draft-store";
+import { fileRefusalKey, mailFilesProblem } from "./compose-limits";
 import { FromPicker } from "./from-picker";
 import { holdSend } from "./held-send-store";
+import { AttachFilesButton, MailFileList } from "./mail-files";
 import {
   accountChips,
   defaultFrom,
@@ -43,27 +56,15 @@ import {
   LAST_FROM_STORAGE_KEY,
 } from "./mail-v3-model";
 
-const MAX_ATTACHMENTS = 10;
-const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 const INBOXES_STALE_MS = 5 * 60 * 1000;
-
-export interface ComposeDraft {
-  from: string | null;
-  to: string;
-  subject: string;
-  body: string;
-  files: File[];
-}
 
 interface ComposeV3Props {
   open: boolean;
   onClose: () => void;
   /** The list's account facet ("all", "primary" or a linked id): the default From. */
   facet: string | null;
-  /** A draft to start from (an undone send comes back here). */
-  initial?: ComposeDraft | null;
-  /** Undo send took a mail back: reopen this card with it. */
-  onRestore: (draft: ComposeDraft) => void;
+  /** Undo send took a mail back and kept it: open a fresh card, which shows it. */
+  onRestore: () => void;
 }
 
 const FIELD =
@@ -77,20 +78,15 @@ function readLastFrom(): string | null {
   }
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 export function ComposeV3(props: ComposeV3Props) {
   if (!props.open) return null;
   return <ComposeCard {...props} />;
 }
 
-function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
+function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const { t } = useT();
   const { toast } = useToast();
+  const { confirm } = useConfirm();
   const titleId = useId();
   const inboxes = useQuery({
     queryKey: queryKeys.email.inboxes(),
@@ -101,17 +97,30 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
     () => fromOptions(accountChips(inboxes.data?.inboxes ?? [])),
     [inboxes.data],
   );
-  const [from, setFrom] = useState<string | null>(initial?.from ?? null);
-  const [to, setTo] = useState(initial?.to ?? "");
-  const [subject, setSubject] = useState(initial?.subject ?? "");
-  const [body, setBody] = useState(initial?.body ?? "");
-  const [files, setFiles] = useState<File[]>(initial?.files ?? []);
+  const [{ id: draftId, draft: initial }] = useState(openComposeDraft);
+  const [from, setFrom] = useState<string | null>(initial.from);
+  const [to, setTo] = useState(initial.to);
+  const [subject, setSubject] = useState(initial.subject);
+  const [body, setBody] = useState(initial.body);
+  const [files, setFiles] = useState<File[]>(initial.files);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [proGated, setProGated] = useState(false);
   const toRef = useRef<HTMLInputElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    keepComposeDraft(draftId, { from, to, subject, body, files });
+  }, [draftId, from, to, subject, body, files]);
+
+  // An undone send can replace this card while its own request is still running.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   // The default From, once the accounts are known (and only if none is set).
   useEffect(() => {
@@ -128,9 +137,7 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
     };
   }, []);
 
-  const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
-  const tooMany = files.length > MAX_ATTACHMENTS;
-  const overSize = totalBytes > MAX_TOTAL_BYTES;
+  const { tooMany, overSize } = mailFilesProblem(files);
   const fromUsable = options.length === 0 || options.some((o) => o.value === from && !o.disabled);
   const canSend =
     to.trim() !== "" &&
@@ -141,12 +148,35 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
     fromUsable &&
     !sending;
 
+  // Closing keeps the mail for the next compose (compose-draft-store.ts).
+  const close = () => {
+    if (hasContent({ from, to, subject, body, files })) toast(t("compose.toast.kept"), "info");
+    onClose();
+  };
+
+  // Cancel is the way to throw a mail away, so it asks when there is one.
+  const discard = async () => {
+    if (hasContent({ from, to, subject, body, files })) {
+      const confirmed = await confirm({
+        title: t("compose.discard.title"),
+        message: t("compose.discard.message"),
+        confirmLabel: t("compose.discard.confirm"),
+        dismissLabel: t("compose.discard.keep"),
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
+    forgetComposeDraft(draftId);
+    onClose();
+  };
+
   const send = async () => {
     if (!canSend) return;
     setSending(true);
     setError(null);
     setProGated(false);
     const draft: ComposeDraft = { from, to, subject, body, files };
+    markComposeDraftSending(draftId, true);
     try {
       const form = new FormData();
       form.append("to", to.trim());
@@ -155,13 +185,20 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
       if (from) form.append("linkedInboxAccountId", from);
       for (const file of files) form.append("files", file);
       const result = await apiFetch<unknown>("/api/email/compose", { method: "POST", body: form });
+      forgetComposeDraft(draftId);
       try {
         if (from) window.localStorage.setItem(LAST_FROM_STORAGE_KEY, from);
       } catch {
         // Storage blocked: the next mail just starts from the facet / primary.
       }
       if (isHeldSend(result)) {
-        holdSend(result, { subject: subject.trim(), restore: () => onRestore(draft) });
+        holdSend(result, {
+          subject: subject.trim(),
+          restore: () => {
+            keepComposeDraft(draftId, draft);
+            onRestore();
+          },
+        });
       } else {
         toast(
           files.length > 0
@@ -170,29 +207,22 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
           "success",
         );
       }
-      onClose();
+      if (mounted.current) onClose();
     } catch (err) {
+      markComposeDraftSending(draftId, false);
       setSending(false);
       if (isEntitlementRefusal(err)) {
         setProGated(true);
+        if (!mounted.current) toast(t("compose.toast.kept"), "info");
         return;
       }
-      captureClientError(err, { scope: "email.v3.compose" });
-      setError(serverErrorMessage(err, t("compose.error.network")));
+      const refusal = fileRefusalKey(apiErrorField(err, "code"));
+      // Waiting for a turn is no fault: no Sentry event.
+      if (!refusal) captureClientError(err, { scope: "email.v3.compose" });
+      const message = refusal ? t(refusal) : serverErrorMessage(err, t("compose.error.network"));
+      setError(message);
+      if (!mounted.current) toast(message, "error");
     }
-  };
-
-  const addFiles = (event: ChangeEvent<HTMLInputElement>) => {
-    const incoming = event.target.files;
-    event.target.value = "";
-    if (!incoming) return;
-    setFiles((prev) => {
-      const merged = [...prev];
-      for (const file of Array.from(incoming)) {
-        if (!merged.some((m) => m.name === file.name && m.size === file.size)) merged.push(file);
-      }
-      return merged.slice(0, MAX_ATTACHMENTS + 1);
-    });
   };
 
   return (
@@ -202,10 +232,11 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
         aria-modal="false"
         aria-labelledby={titleId}
         data-testid="compose-v3"
+        data-docked-compose=""
         onKeyDown={(event) => {
-          if (event.key === "Escape" && !sending) {
+          if (isPlainEscape(event.nativeEvent) && !sending) {
             event.stopPropagation();
-            onClose();
+            close();
           } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
             void send();
@@ -221,7 +252,7 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
             variant="ghost"
             size="icon"
             aria-label={t("common.close")}
-            onClick={onClose}
+            onClick={close}
             disabled={sending}
           >
             <svg
@@ -278,43 +309,7 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
             rows={8}
             className={`${FIELD} min-h-32 flex-1 resize-none leading-6`}
           />
-          {files.length > 0 && (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
-              {files.map((file, index) => (
-                <li
-                  key={`${file.name}-${file.size}`}
-                  className="flex items-center gap-2 rounded-control border border-hairline-control px-3 py-1 text-role-caption"
-                >
-                  <span className="min-w-0 flex-1 truncate text-ink" title={file.name}>
-                    {file.name}
-                  </span>
-                  <span className="shrink-0 text-ink-3">{formatBytes(file.size)}</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={sending}
-                    aria-label={t("compose.removeFile", { name: file.name })}
-                    onClick={() => setFiles((prev) => prev.filter((_, i) => i !== index))}
-                  >
-                    ✕
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {tooMany && (
-            <p className="m-0 text-role-caption text-state-danger-ink">
-              {t("compose.tooMany", { count: String(MAX_ATTACHMENTS) })}
-            </p>
-          )}
-          {overSize && (
-            <p className="m-0 text-role-caption text-state-danger-ink">
-              {t("compose.overSize", {
-                size: formatBytes(totalBytes),
-                limit: formatBytes(MAX_TOTAL_BYTES),
-              })}
-            </p>
-          )}
+          <MailFileList files={files} onChange={setFiles} disabled={sending} />
           {!fromUsable && (
             <p className="m-0 text-role-caption text-state-danger-ink">
               {t("mailV3.from.reconnect")}
@@ -324,17 +319,9 @@ function ComposeCard({ onClose, facet, initial, onRestore }: ComposeV3Props) {
           {proGated && <ProFeatureNotice />}
         </div>
         <div className="flex items-center justify-between gap-2 border-t border-hairline px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <input ref={fileRef} type="file" multiple hidden onChange={addFiles} />
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => fileRef.current?.click()}
-            disabled={sending}
-          >
-            {t("compose.attach")}
-          </Button>
+          <AttachFilesButton files={files} onChange={setFiles} disabled={sending} />
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={onClose} disabled={sending}>
+            <Button variant="ghost" size="sm" onClick={() => void discard()} disabled={sending}>
               {t("common.cancel")}
             </Button>
             <Button

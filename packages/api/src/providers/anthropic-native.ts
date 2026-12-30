@@ -643,16 +643,17 @@ export async function createAnthropicCompletion(
   params: ChatParams,
   model: string,
   options: AnthropicCallOptions,
+  request?: { maxRetries?: number; signal?: AbortSignal },
 ): Promise<OpenAI.Chat.Completions.ChatCompletion> {
   const first = buildAnthropicRequest(params, model, options);
   try {
-    return toChatCompletion(await client.messages.create(first.body), first.jsonMode);
+    return toChatCompletion(await client.messages.create(first.body, request), first.jsonMode);
   } catch (err) {
     if (!isForcedToolRejection(err)) throw normalizeAnthropicError(err);
   }
   const retry = buildAnthropicRequest(params, model, options, false);
   try {
-    return toChatCompletion(await client.messages.create(retry.body), retry.jsonMode);
+    return toChatCompletion(await client.messages.create(retry.body, request), retry.jsonMode);
   } catch (err) {
     throw normalizeAnthropicError(err);
   }

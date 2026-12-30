@@ -49,6 +49,18 @@ export function nothingNew(userId: string, keys: readonly string[]): boolean {
   return true;
 }
 
+/** A tool result that reports a failure ({"error": …} at the top level). */
+export function isToolError(result: string): boolean {
+  try {
+    const parsed: unknown = JSON.parse(result);
+    return (
+      typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) && "error" in parsed
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** Call only when the run completed: a failed run must be tried again. */
 export function rememberAnalyzed(userId: string, keys: readonly string[]): void {
   analyzed.set(userId, new Set(keys));

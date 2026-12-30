@@ -56,6 +56,7 @@ import { recordDedupKey, wasRecentlyDeduped } from "./agent-dedup.js";
 import {
   agentSkipUnchangedOpenTo,
   inputKey,
+  isToolError,
   lineKeys,
   nothingNew,
   rememberAnalyzed,
@@ -638,7 +639,9 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
     );
 
     let toolCallCount = 0;
-    let answered = false;
+    // Whether the run saw its inputs through: a cut-off or empty answer, or a tool
+    // that failed (Gmail or the calendar was down), leaves it to the next tick.
+    let completed = true;
 
     for (let i = 0; i < 3; i++) {
       const response = await createCompletion(
@@ -667,8 +670,9 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
       );
 
       const choice = response.choices[0];
+      const said = choice?.message.tool_calls?.length || choice?.message.content?.trim();
+      if (!said || choice.finish_reason === "length") completed = false;
       if (!choice) break;
-      answered = true;
 
       if (!choice.message.tool_calls || choice.message.tool_calls.length === 0) {
         // LLM decided no action needed
@@ -725,6 +729,7 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
             "error",
             `Malformed JSON from LLM for ${fnName}: ${fn.arguments?.slice(0, 100)}`,
           );
+          completed = false;
           // Answer the tool_call even on a parse failure — an unanswered
           // tool_call 400s the next createCompletion and kills the whole cycle.
           messages.push({
@@ -1329,6 +1334,7 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
           }
 
           result = await executeToolCall(userId, fnName, args);
+          if (isToolError(result)) completed = false;
 
           // After successful send_email, optionally mark original email as read in Gmail.
           // Gated by AutomationConfig.autoMarkReadEnabled (default off) so users who rely
@@ -1503,8 +1509,8 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
       if (toolCallCount >= MAX_TOOL_CALLS) break;
     }
 
-    // An error lands in the catch below and is not remembered, so it is retried.
-    if (answered) rememberAnalyzed(userId, inputKeys);
+    // A thrown error lands in the catch below and is not remembered either.
+    if (completed) rememberAnalyzed(userId, inputKeys);
 
     const elapsed = Date.now() - startTime;
     console.log(

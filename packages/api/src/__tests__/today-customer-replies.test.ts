@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   classifyCustomerRequest,
   customerReplyDeadline,
@@ -90,6 +90,12 @@ const row = {
 
 const ACK = "Thanks, we received your request and are on it.";
 const INLINE_QUOTE = "Here is our quote: $1,200 for the full job.";
+// Closing a quote on a stated price, a link or a file whose name does not name
+// a quote is behind these flags (OFF by default). The flows below are about
+// what happens once a quote is delivered, so both are open here; the
+// detector's own tests cover the closed flags.
+vi.stubEnv("QUOTE_PRICE_EVIDENCE_ENABLED", "true");
+vi.stubEnv("QUOTE_EVIDENCE_V2_ENABLED", "true");
 
 /**
  * Explicit quote requests whose written deadline names a zone that is not read
@@ -1475,6 +1481,11 @@ describe("today's customer replies and Gmail reconciliation", () => {
     ],
     ["a Korean quote amount sentence", "견적 금액은 450만원입니다.", undefined],
     ["a quote-named attachment", "Please find attached our quote.", "Quote-1042.pdf"],
+    [
+      "an attached quote whose file name says nothing",
+      "Please find attached our quote.",
+      "scan0012.pdf",
+    ],
   ])("closes a quote request on %s", async (_name, text, attachment) => {
     const reply = sent("customer@example.com", +today);
     mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), reply] } });
@@ -1523,9 +1534,9 @@ describe("today's customer replies and Gmail reconciliation", () => {
     ],
     ["a promise of a later quote", "We will send the quote tomorrow.", undefined],
     [
-      "an attachment statement without a quote-named file",
+      "an attachment statement next to a file named as something else",
       "Please find attached our quote.",
-      "notes.pdf",
+      "artwork-proof.pdf",
     ],
     [
       "a follow-up question back to the customer",
@@ -2034,9 +2045,11 @@ describe.each(["NAVER", "ICLOUD"])("customer mail in a %s mailbox", (provider) =
 
   it("closes and reopens only the user's own mail in an IMAP mailbox", async () => {
     const where = { id: "imap-mail", userId: "user", linkedInboxAccountId: { in: ["imap-box"] } };
+    mocks.findRow.mockResolvedValue({ ...imapRow, gmailCustomerReplyVerifiedAt: null });
     expect(await setCustomerReplyDone("user", "imap-mail", true)).toBe(true);
+    expect(mocks.findRow.mock.calls[0]?.[0].where).toEqual(where);
     expect(mocks.saveReplies).toHaveBeenLastCalledWith({
-      where,
+      where: { ...where, gmailCustomerReplyVerifiedAt: null },
       data: { gmailCustomerReplyVerifiedAt: expect.any(Date) },
     });
     expect(await setCustomerReplyDone("user", "imap-mail", false)).toBe(true);
@@ -2044,8 +2057,26 @@ describe.each(["NAVER", "ICLOUD"])("customer mail in a %s mailbox", (provider) =
       where,
       data: { gmailCustomerReplyVerifiedAt: null },
     });
-    mocks.saveReplies.mockResolvedValue({ count: 0 });
+    mocks.findRow.mockResolvedValue(null);
+    mocks.saveReplies.mockClear();
     expect(await setCustomerReplyDone("user", "someone-elses", true)).toBe(false);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("closes only mail that is an open customer request", async () => {
+    // Not a customer request at all: nothing is stamped.
+    mocks.findRow.mockResolvedValue({
+      ...imapRow,
+      body: "Thanks, see you next week.",
+      snippet: "Thanks, see you next week.",
+      gmailCustomerReplyVerifiedAt: null,
+    });
+    expect(await setCustomerReplyDone("user", "imap-mail", true)).toBe(false);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+    // Already closed: answered true without a second write.
+    mocks.findRow.mockResolvedValue({ ...imapRow, gmailCustomerReplyVerifiedAt: receivedAt });
+    expect(await setCustomerReplyDone("user", "imap-mail", true)).toBe(true);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
   });
 });
 
@@ -2053,4 +2084,368 @@ it("refuses to close a request when only Gmail is connected", async () => {
   resetMailbox();
   expect(await setCustomerReplyDone("user", row.id, true)).toBe(false);
   expect(mocks.saveReplies).not.toHaveBeenCalled();
+});
+
+describe("marking a Gmail thread done by hand (CUSTOMER_REPLY_GMAIL_DONE_ENABLED)", () => {
+  const FLAG = "CUSTOMER_REPLY_GMAIL_DONE_ENABLED";
+  const stored = (inboxId: string | null, marker: Date | null = null) => ({
+    threadId: row.threadId,
+    linkedInboxAccountId: inboxId,
+    receivedAt,
+    gmailCustomerReplyVerifiedAt: marker,
+  });
+
+  beforeEach(() => {
+    resetMailbox();
+    vi.stubEnv(FLAG, "true");
+    mocks.saveReplies.mockResolvedValue({ count: 2 });
+  });
+  afterEach(() => {
+    // Only this block's own variables: the file may hold other stubs.
+    vi.stubEnv(FLAG, "");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "");
+  });
+
+  it("offers the control on a Gmail row, scoped to the thread, only while the flag is open", async () => {
+    expect((await todayCustomerReplies("user", today)).undatedQuotes).toEqual([
+      undatedItem(undatedRow, null, { canMarkDone: true, doneScope: "thread" }),
+    ]);
+    vi.stubEnv(FLAG, "");
+    expect((await todayCustomerReplies("user", today)).undatedQuotes).toEqual([undatedItem()]);
+  });
+
+  it("opens to the rollout cohort alone", async () => {
+    vi.stubEnv(FLAG, "cohort");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "user");
+    mocks.findRow.mockResolvedValue(stored(null));
+    expect(await setCustomerReplyDone("user", row.id, true)).toBe(true);
+    expect(await setCustomerReplyDone("someone-else", row.id, true)).toBe(false);
+  });
+
+  it.each([
+    ["the primary account", null],
+    ["a linked Gmail inbox", "linked"],
+  ])("closes the whole thread up to the request in %s, and only there", async (_name, inboxId) => {
+    mocks.findRow.mockResolvedValue(stored(inboxId));
+    expect(await setCustomerReplyDone("user", row.id, true)).toBe(true);
+    // The mail must be the user's, threaded, and in a still connected Gmail mailbox.
+    expect(mocks.findRow.mock.calls[0]?.[0].where).toEqual({
+      id: row.id,
+      userId: "user",
+      threadId: { not: null },
+      OR: [{ linkedInboxAccountId: null }, { linkedInboxAccountId: "linked" }],
+    });
+    // The thread's mails are read in the mail's own mailbox: the same thread
+    // id in another mailbox is another thread. A mail the customer sends
+    // later is not read, so it is not closed and reopens the row.
+    expect(mocks.findRows.mock.calls.at(-1)?.[0].where).toEqual({
+      userId: "user",
+      linkedInboxAccountId: inboxId,
+      threadId: row.threadId,
+      receivedAt: { lte: receivedAt },
+      gmailCustomerReplyVerifiedAt: null,
+    });
+    expect(mocks.saveReplies).toHaveBeenCalledTimes(1);
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: { userId: "user", id: { in: [row.id] }, gmailCustomerReplyVerifiedAt: null },
+      data: { gmailCustomerReplyVerifiedAt: expect.any(Date) },
+    });
+  });
+
+  it("closes every open request of the thread, and leaves one that is not shown yet", async () => {
+    vi.useFakeTimers({ now: today });
+    try {
+      const older = { ...undatedRow, id: "older-open" };
+      // Not shown today: a deadline read from the mail, or set by the user, after today.
+      const dueLater = {
+        ...undatedRow,
+        id: "due-later",
+        body: "Please send your quote by Dec 30.",
+      };
+      const scheduled = { ...undatedRow, id: "scheduled", gmailQuoteManualDueAt: tomorrow };
+      const notARequest = { ...undatedRow, id: "thanks", body: "Thanks, talk soon." };
+      mailbox([undatedRow, older, dueLater, scheduled, notARequest]);
+      mocks.findRow.mockResolvedValue(stored(null));
+      expect(await setCustomerReplyDone("user", row.id, true)).toBe(true);
+      expect(mocks.saveReplies.mock.calls[0]?.[0].where.id).toEqual({
+        in: [row.id, "older-open"],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("refuses a mail that is not an open request today", async () => {
+    mailbox([{ ...undatedRow, gmailQuoteManualDueAt: new Date(Date.now() + 7 * 86_400_000) }]);
+    mocks.findRow.mockResolvedValue(stored(null));
+    expect(await setCustomerReplyDone("user", row.id, true)).toBe(false);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("takes it back for exactly the mails that were closed together", async () => {
+    const marker = new Date("2026-12-07T21:00:00.123Z");
+    mocks.findRow.mockResolvedValue(stored("linked", marker));
+    expect(await setCustomerReplyDone("user", row.id, false)).toBe(true);
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: {
+        userId: "user",
+        linkedInboxAccountId: "linked",
+        threadId: row.threadId,
+        gmailCustomerReplyVerifiedAt: marker,
+      },
+      data: { gmailCustomerReplyVerifiedAt: null },
+    });
+  });
+
+  it("writes nothing when the thread is already in the asked state", async () => {
+    mocks.findRow.mockResolvedValue(stored(null, new Date()));
+    expect(await setCustomerReplyDone("user", row.id, true)).toBe(true);
+    mocks.findRow.mockResolvedValue(stored(null));
+    expect(await setCustomerReplyDone("user", row.id, false)).toBe(true);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("refuses mail that is missing, someone else's, unthreaded or in a disconnected mailbox", async () => {
+    mocks.findRow.mockResolvedValue(null);
+    expect(await setCustomerReplyDone("user", "unknown", true)).toBe(false);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("refuses while the flag is closed, without reading the mail", async () => {
+    vi.stubEnv(FLAG, "");
+    expect(await setCustomerReplyDone("user", row.id, true)).toBe(false);
+    expect(mocks.findRow).not.toHaveBeenCalled();
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("never contacts Gmail", async () => {
+    mocks.findRow.mockResolvedValue(stored(null));
+    await setCustomerReplyDone("user", row.id, true);
+    mocks.findRow.mockResolvedValue(stored(null, new Date()));
+    await setCustomerReplyDone("user", row.id, false);
+    expect(mocks.resolveMailClient).not.toHaveBeenCalled();
+    expect(mocks.gmailThread).not.toHaveBeenCalled();
+    expect(mocks.gmailMessage).not.toHaveBeenCalled();
+  });
+
+  it("still closes an IMAP mail alone when the same user also has Gmail", async () => {
+    mocks.linkedInboxes.mockResolvedValue([LINKED_GMAIL, { id: "imap-box", provider: "NAVER" }]);
+    mocks.saveReplies.mockResolvedValue({ count: 1 });
+    mocks.findRow.mockResolvedValue({
+      ...row,
+      id: "imap-mail",
+      gmailId: "imap:owner@example.com:7",
+      threadId: null,
+      linkedInboxAccountId: "imap-box",
+      repliedAt: null,
+      gmailCustomerReplyVerifiedAt: null,
+    });
+    expect(await setCustomerReplyDone("user", "imap-mail", true)).toBe(true);
+    expect(mocks.saveReplies).toHaveBeenCalledTimes(1);
+    expect(mocks.saveReplies.mock.calls[0]?.[0].where).toEqual({
+      id: "imap-mail",
+      userId: "user",
+      linkedInboxAccountId: { in: ["imap-box"] },
+      gmailCustomerReplyVerifiedAt: null,
+    });
+    // Only the IMAP lookup ran; the Gmail thread path was never reached.
+    expect(mocks.findRow).toHaveBeenCalledTimes(1);
+    expect(mocks.findRows).not.toHaveBeenCalled();
+  });
+
+  it("lists a later customer mail of a closed thread as a new request", async () => {
+    // The closed mails carry the marker and are left out by the page query;
+    // the later mail has none, so it is read and judged like any other.
+    const later = { ...undatedRow, id: "later-db-id", gmailId: "gmail-later" };
+    mailbox([later]);
+    mocks.gmailThread.mockResolvedValue({
+      data: { messages: [inbound(), inbound("gmail-later")] },
+    });
+    const page = await todayCustomerReplies("user", today);
+    expect(page.undatedQuotes).toMatchObject([{ emailId: "later-db-id", canMarkDone: true }]);
+    expect(mocks.findRows.mock.calls.at(-1)?.[0].where.gmailCustomerReplyVerifiedAt).toBeNull();
+  });
+});
+
+describe("customer mail in an Outlook mailbox (CUSTOMER_REPLY_OUTLOOK_ENABLED)", () => {
+  const FLAGS = ["CUSTOMER_REPLY_OUTLOOK_ENABLED", "OUTLOOK_INBOX_ENABLED"] as const;
+  const outlookRow = {
+    ...undatedRow,
+    id: "outlook-mail",
+    gmailId: "outlook:owner@example.com:AAMk",
+    threadId: null,
+    linkedInboxAccountId: "outlook-box",
+    repliedAt: null as Date | null,
+  };
+  const repliedAt = new Date(+receivedAt + 3_600_000);
+  const mailboxFilter = () =>
+    mocks.findRows.mock.calls
+      .at(-1)?.[0]
+      .where.AND.find((part: { OR?: Array<{ linkedInboxAccountId?: unknown }> }) =>
+        part.OR?.some((item) => "linkedInboxAccountId" in item),
+      ).OR;
+
+  beforeEach(() => {
+    resetMailbox();
+    for (const flag of FLAGS) vi.stubEnv(flag, "true");
+    mocks.saveReplies.mockResolvedValue({ count: 1 });
+    mocks.linkedInboxes.mockResolvedValue([
+      LINKED_GMAIL,
+      { id: "outlook-box", provider: "OUTLOOK" },
+    ]);
+  });
+  afterEach(() => {
+    for (const flag of FLAGS) vi.stubEnv(flag, "");
+  });
+
+  it("lists each request on its own, from its own mailbox, without reading Gmail", async () => {
+    mailbox([outlookRow, { ...outlookRow, id: "outlook-mail-2", body: request }]);
+    const result = await todayCustomerReplies("user", today);
+    expect(result.undatedQuotes).toEqual([
+      {
+        emailId: "outlook-mail",
+        threadKey: '["outlook-box",null,"outlook-mail"]',
+        from: row.from,
+        subject: row.subject,
+        reason: UNDATED_REASON,
+        canMarkDone: true,
+        linkedInboxAccountId: "outlook-box",
+      },
+    ]);
+    expect(result.replies).toMatchObject([
+      { emailId: "outlook-mail-2", canMarkDone: true, linkedInboxAccountId: "outlook-box" },
+    ]);
+    expect(mailboxFilter()).toContainEqual({ linkedInboxAccountId: "outlook-box" });
+    expect(mocks.gmailThread).not.toHaveBeenCalled();
+    expect(mocks.resolveMailClient).not.toHaveBeenCalled();
+  });
+
+  it.each(FLAGS)("leaves the mailbox out while %s is closed", async (flag) => {
+    vi.stubEnv(flag, "");
+    mailbox([]);
+    await todayCustomerReplies("user", today);
+    expect(mailboxFilter()).toEqual([
+      { linkedInboxAccountId: null, threadId: { not: null } },
+      { linkedInboxAccountId: "linked", threadId: { not: null } },
+    ]);
+    expect(await setCustomerReplyDone("user", "outlook-mail", true)).toBe(false);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("closes a plain request on the user's reply through Klorn, with no sent-mail lookup", async () => {
+    mailbox([{ ...outlookRow, category: "customer", body: generalRequest, repliedAt }]);
+    expect(await todayCustomerReplies("user", today)).toMatchObject({ replies: [] });
+    expect(mocks.sentMail).not.toHaveBeenCalled();
+    expect(mocks.saveReplies).toHaveBeenCalledWith({
+      where: { userId: "user", id: { in: ["outlook-mail"] }, gmailCustomerReplyVerifiedAt: null },
+      data: { gmailCustomerReplyVerifiedAt: today },
+    });
+  });
+
+  it("keeps a plain request the user has not answered", async () => {
+    mailbox([{ ...outlookRow, category: "customer", body: generalRequest }]);
+    expect((await todayCustomerReplies("user", today)).replies).toHaveLength(1);
+    expect(mocks.saveReplies).not.toHaveBeenCalled();
+  });
+
+  it("keeps an answered quote request, because nothing shows the quote went out", async () => {
+    mailbox([{ ...outlookRow, repliedAt }]);
+    expect((await todayCustomerReplies("user", today)).undatedQuotes).toMatchObject([
+      { emailId: "outlook-mail", quoteStatus: "unverified", canMarkDone: true },
+    ]);
+  });
+
+  it("still asks for sent mail to close an IMAP reply next to an Outlook one", async () => {
+    mocks.linkedInboxes.mockResolvedValue([
+      { id: "outlook-box", provider: "OUTLOOK" },
+      { id: "imap-box", provider: "NAVER" },
+    ]);
+    const plain = { ...outlookRow, category: "customer", body: generalRequest, repliedAt };
+    mailbox([plain, { ...plain, id: "imap-mail", linkedInboxAccountId: "imap-box" }]);
+    expect((await todayCustomerReplies("user", today)).replies).toMatchObject([
+      { emailId: "imap-mail" },
+    ]);
+    expect(mocks.sentMail).toHaveBeenCalledTimes(1);
+    expect(mocks.sentMail.mock.calls[0]?.[0].where.OR).toHaveLength(1);
+  });
+
+  it("closes and reopens the user's own mail, fenced on the Outlook mailbox", async () => {
+    const where = {
+      id: "outlook-mail",
+      userId: "user",
+      linkedInboxAccountId: { in: ["outlook-box"] },
+    };
+    mocks.findRow.mockResolvedValue({ ...outlookRow, gmailCustomerReplyVerifiedAt: null });
+    expect(await setCustomerReplyDone("user", "outlook-mail", true)).toBe(true);
+    expect(mocks.findRow.mock.calls[0]?.[0].where).toEqual(where);
+    expect(mocks.saveReplies).toHaveBeenLastCalledWith({
+      where: { ...where, gmailCustomerReplyVerifiedAt: null },
+      data: { gmailCustomerReplyVerifiedAt: expect.any(Date) },
+    });
+    expect(await setCustomerReplyDone("user", "outlook-mail", false)).toBe(true);
+    expect(mocks.saveReplies).toHaveBeenLastCalledWith({
+      where,
+      data: { gmailCustomerReplyVerifiedAt: null },
+    });
+  });
+
+  it("saves the user's own deadline, fenced on the same mailbox", async () => {
+    mocks.findRow.mockResolvedValue({ ...outlookRow, updatedAt: receivedAt });
+    expect(await setQuoteManualDeadline("user", "outlook-mail", today)).toBe(true);
+    expect(mocks.saveReplies.mock.calls[0]?.[0].where).toMatchObject({
+      user: { linkedInboxAccounts: { some: { id: "outlook-box", provider: "OUTLOOK" } } },
+      threadId: null,
+    });
+  });
+});
+
+describe("a deadline whose mail names no hour", () => {
+  // The user is in Los Angeles; the mail came Monday 7 December.
+  const at = (local: string) => new Date(`2026-12-${local}:00-08:00`);
+  const read = async (body: string, now: Date, over: object = {}) => {
+    mailbox([{ ...row, body, ...over }]);
+    mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound()] } });
+    const { replies } = await todayCustomerReplies("user", now);
+    return replies.map(({ dueAt, dueTimeKnown, overdue }) => ({ dueAt, dueTimeKnown, overdue }))[0];
+  };
+
+  it.each([
+    ["today", "Please reply by today with your estimate.", "07T16:00", "08T00:01"],
+    ["오늘", "오늘까지 회신 부탁드립니다.", "07T16:00", "08T00:01"],
+    ["tomorrow", "Please reply by tomorrow with your estimate.", "08T16:00", "09T00:01"],
+    ["midnight", "Please reply by midnight with your estimate.", "07T16:00", "08T00:01"],
+    // Read as noon: at 15:00 it is not late, for nobody wrote noon.
+    ["tomorrow morning", "Please reply by tomorrow morning.", "08T15:00", "09T00:01"],
+  ])("by %s: no hour, and late only once the day is over", async (_, body, inTheDay, after) => {
+    expect(await read(body, at(inTheDay))).toMatchObject({ dueTimeKnown: false, overdue: false });
+    expect(await read(body, at(after))).toMatchObject({ dueTimeKnown: false, overdue: true });
+  });
+
+  it.each([
+    ["5pm", "Please reply by 5pm today.", "07T16:59", "07T17:01"],
+    ["noon", "Please reply by noon tomorrow.", "08T11:59", "08T12:01"],
+    ["오후 5시", "오늘 오후 5시까지 회신 부탁드립니다.", "07T16:59", "07T17:01"],
+    ["five", "Please reply by five.", "07T16:59", "07T17:01"],
+    ["5시", "오늘 5시까지 회신 부탁드립니다.", "07T16:59", "07T17:01"],
+    [
+      "a weekday in brackets",
+      "12월 8일(화요일) 오후 3시까지 회신 부탁드립니다.",
+      "08T14:59",
+      "08T15:01",
+    ],
+    // Another zone's hour is still an hour the sender wrote.
+    ["5pm ET", "Please reply by 5pm ET.", "07T13:59", "07T14:01"],
+  ])("by %s: a written hour is late at that hour", async (_, body, before, after) => {
+    expect(await read(body, at(before))).toMatchObject({ dueTimeKnown: undefined, overdue: false });
+    expect(await read(body, at(after))).toMatchObject({ dueTimeKnown: undefined, overdue: true });
+  });
+
+  it("a deadline the user set has the hour they chose", async () => {
+    const body = "Could you send your quote for the storefront signs?";
+    const over = { gmailQuoteManualDueAt: at("07T15:00") };
+    expect(await read(body, at("07T15:01"), over)).toMatchObject({
+      dueTimeKnown: undefined,
+      overdue: true,
+    });
+  });
 });

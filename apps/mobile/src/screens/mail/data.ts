@@ -186,6 +186,16 @@ export function patchMailTier(qc: QueryClient, emailId: string, tier: LiveTier |
 
 /** Mark rows read in every cached list page (after the reader marks one read). */
 export function patchMailRead(qc: QueryClient, emailId: string): void {
+  patchRow(qc, emailId, { isRead: true });
+}
+
+/** Show or remove the star on one mail everywhere it is cached. */
+export function patchMailStar(qc: QueryClient, emailId: string, isStarred: boolean): void {
+  patchRow(qc, emailId, { isStarred });
+  qc.setQueryData<EmailDetailWire>(qk.email(emailId), (d) => (d ? { ...d, isStarred } : d));
+}
+
+function patchRow(qc: QueryClient, emailId: string, patch: Partial<EmailListItem>): void {
   qc.setQueriesData<{ pages: EmailListResponse[]; pageParams: unknown[] }>(
     { queryKey: mailKeys.feeds },
     (data) =>
@@ -194,7 +204,7 @@ export function patchMailRead(qc: QueryClient, emailId: string): void {
             ...data,
             pages: data.pages.map((page) => ({
               ...page,
-              emails: page.emails.map((e) => (e.id === emailId ? { ...e, isRead: true } : e)),
+              emails: page.emails.map((e) => (e.id === emailId ? { ...e, ...patch } : e)),
             })),
           }
         : data,

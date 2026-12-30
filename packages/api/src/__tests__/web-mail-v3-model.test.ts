@@ -19,6 +19,7 @@ import {
   chipFor,
   cycleLane,
   defaultFrom,
+  dialogFrom,
   firstNonEmptyLane,
   fromOptions,
   groupsConversations,
@@ -307,6 +308,24 @@ describe("W4 compose: From (MD-5) and undo send (MD-6)", () => {
         lastUsed: null,
       }),
     ).toBeNull();
+  });
+
+  it("picks the older dialog's From: the pick, the list's account, then the primary (#2136)", () => {
+    const option = (value: string, disabled = false) => ({
+      value,
+      label: value,
+      email: null,
+      disabled,
+    });
+    const options = [option("primary"), option("work"), option("broken", true)];
+    expect(dialogFrom(options, { picked: null, facet: "work" })).toBe("work");
+    expect(dialogFrom(options, { picked: "primary", facet: "work" })).toBe("primary");
+    expect(dialogFrom(options, { picked: null, facet: "all" })).toBe("primary");
+    expect(dialogFrom(options, { picked: "gone", facet: "work" })).toBe("work");
+    expect(dialogFrom(options, { picked: null, facet: "broken" })).toBe("primary");
+    // Accounts not known yet: a scoped list still names its account.
+    expect(dialogFrom([], { picked: null, facet: "work" })).toBe("work");
+    expect(dialogFrom([], { picked: null, facet: "all" })).toBeNull();
   });
 
   it("recognises a held send and counts down its window", () => {

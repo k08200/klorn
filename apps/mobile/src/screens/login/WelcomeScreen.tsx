@@ -95,7 +95,7 @@ function Legal() {
                 void openExternal(isTerms ? TERMS_URL : PRIVACY_URL);
               }}
             >
-              {t(isTerms ? "welcome.terms" : "welcome.privacy")}
+              <span>{t(isTerms ? "welcome.terms" : "welcome.privacy")}</span>
             </a>
           );
         }
@@ -304,6 +304,12 @@ function EmailForm({ onBack }: { onBack: () => void }) {
   );
 }
 
+const ENDED_KEY = {
+  expired: "session.expired",
+  deleted: "settings.delete.done",
+  password: "profile.password.changed",
+} as const;
+
 export function WelcomeScreen() {
   const { t } = useI18n();
   const { signIn, endedReason } = useSession();
@@ -358,7 +364,7 @@ export function WelcomeScreen() {
           <div className="welcome__actions" aria-busy={providers.isPending || undefined}>
             {endedReason ? (
               <p className="welcome__notice" role="status">
-                {t(endedReason === "deleted" ? "settings.delete.done" : "session.expired")}
+                {t(ENDED_KEY[endedReason])}
               </p>
             ) : null}
             {error ? (

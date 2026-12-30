@@ -439,8 +439,8 @@ it up until a rollback syncs it by hand.
   (below).
 - **Give the API 30 s to stop.** `compose.yml` sets `stop_grace_period`; with
   plain `docker stop` pass `-t 30`.
-- **Save the container's log before recreating it.** It is deleted with the
-  container.
+- **The log outlives the container.** With the journald driver it stays in the
+  journal, so nothing has to be saved before recreating a container.
 
 ### Deploying
 
@@ -450,7 +450,6 @@ image for that exact commit are green, and `HeldSend` has no `HELD` or
 
 ```bash
 sudo systemctl disable --now klorn-update.timer
-sudo sh -c 'umask 077; docker logs -t klorn-api-1 2>&1 | gzip > /root/klorn-api-$(date -u +%Y%m%dT%H%M).log.gz'
 sudo docker stop -t 30 klorn-api-1
 sudo timeout 600 docker pull -q ghcr.io/k08200/klorn-api:prod-<SHA>
 ```
@@ -473,7 +472,16 @@ the old tag and `docker compose up -d`, with no pull.
   boot-tests every merge to `main` and pushes `:prod-<sha>`; nothing on the VM
   picks it up by itself. The API runs migrations when it starts. Gmail Pub/Sub
   retries pushes that fail during the restart.
-- **Logs:** `cd /opt/klorn && sudo docker compose logs -f api`.
+- **Logs:** `cd /opt/klorn && sudo docker compose logs -f api`. That shows the
+  running container only. For earlier ones too:
+  `sudo journalctl CONTAINER_TAG=klorn-api --since "2 days ago"` (Caddy:
+  `klorn-caddy`).
+- **Logs are gone within 30 days,** because they hold visitors' network
+  addresses. The journal removes each day's file at 29 days
+  (`klorn-journald.conf`), or earlier if it reaches 1 GB. Read logs on the VM
+  and take only counts away. If a copy must be saved, put it in
+  `/root/klorn-logs` and let it cover a day at most: `klorn-logs.timer` deletes
+  it after 28 days.
 - **Status:** `sudo /opt/klorn/status.sh`.
 - **Roll back a bad deploy:** save the log, set `API_IMAGE_TAG` in
   `/opt/klorn/.env` to the previous tag, then

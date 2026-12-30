@@ -1,0 +1,7 @@
+[Unit]
+Description=Delete saved Klorn log copies before they are 30 days old
+
+[Service]
+Type=oneshot
+# 40320 minutes = 28 days. A copy may hold a day or so from before it was made.
+ExecStart=/usr/bin/find /root/klorn-logs -xdev -type f -mmin +40320 -print -delete

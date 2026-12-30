@@ -1,0 +1,602 @@
+{
+  "dt-001": {
+    "group": "clock",
+    "at": "2026-11-24T12:00:00+08:00",
+    "day": "2026-11-24",
+    "why": "明天中午十二点前，周一收到"
+  },
+  "dt-002": {
+    "group": "clock",
+    "at": "2026-12-14T14:00:00+09:00",
+    "day": "2026-12-14",
+    "why": "다음 주 월요일 오후 2시 = 14일"
+  },
+  "dt-003": {
+    "group": "no_ask",
+    "at": null,
+    "day": null,
+    "why": "预约时间，没有请求"
+  },
+  "dt-004": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-03",
+    "why": "北京时间，与首尔差一小时，不换算；日期同为 3 日"
+  },
+  "dt-005": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-04",
+    "why": "시각은 서명의 상담시간, 기한은 금요일"
+  },
+  "dt-006": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-18",
+    "why": "오전 11시는 이미 지났고 새 기한은 오늘(시각 없음)"
+  },
+  "dt-007": {
+    "group": "clock",
+    "at": "2026-11-30T15:20:00+09:00",
+    "day": "2026-11-30",
+    "why": "3시 20분, 오전 11시 13분에 받았으므로 오늘 15:20 하나로만 읽힘"
+  },
+  "dt-008": {
+    "group": "no_ask",
+    "at": null,
+    "day": null,
+    "why": "승인 시각일 뿐 요청 없음"
+  },
+  "dt-009": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-11-19",
+    "why": "明天下午五点是开会时间，稿子今天要，没有钟点"
+  },
+  "dt-010": {
+    "group": "clock",
+    "at": "2026-11-18T17:30:00+09:00",
+    "day": "2026-11-18",
+    "why": "5:30 p.m. tomorrow, received Tuesday"
+  },
+  "dt-011": {
+    "group": "clock",
+    "at": "2026-12-04T18:00:00+09:00",
+    "day": "2026-12-04",
+    "why": "12월 4일(금) 18시"
+  },
+  "dt-012": {
+    "group": "clock",
+    "at": "2026-11-16T17:00:00+09:00",
+    "day": "2026-11-16",
+    "why": "'by 5 today', received 14:23: only 17:00 is still ahead today"
+  },
+  "dt-013": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-01",
+    "why": "今天下班前，没有钟点；月底是另一件事"
+  },
+  "dt-014": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-22",
+    "why": "3pm yesterday has passed; the new deadline is today without a clock time"
+  },
+  "dt-015": {
+    "group": "clock",
+    "at": "2026-12-04T21:00:00+09:00",
+    "day": "2026-12-04",
+    "why": "오늘 밤 9시 전"
+  },
+  "dt-016": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-15",
+    "why": "in 20 minutes is relative, no clock time written"
+  },
+  "dt-017": {
+    "group": "clock",
+    "at": "2026-12-09T16:30:00+09:00",
+    "day": "2026-12-09",
+    "why": "16:30 이전, 오늘 출고 건"
+  },
+  "dt-018": {
+    "group": "clock",
+    "at": "2026-12-21T11:00:00+08:00",
+    "day": "2026-12-21",
+    "why": "今天上午十一点之前"
+  },
+  "dt-019": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-11-26",
+    "why": "뉴욕 시간이므로 시각은 null, 서울 날짜로는 26일"
+  },
+  "dt-020": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-11",
+    "why": "8시가 오전인지 오후인지 알 수 없음"
+  },
+  "dt-021": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-05",
+    "why": "tonight, no clock time"
+  },
+  "dt-022": {
+    "group": "clock",
+    "at": "2026-11-19T17:00:00+08:00",
+    "day": "2026-11-19",
+    "why": "Build cut Thursday 17:00 is the stated latest time; received Wednesday"
+  },
+  "dt-023": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-10",
+    "why": "by Thursday, no clock time"
+  },
+  "dt-024": {
+    "group": "clock",
+    "at": "2026-12-04T18:00:00+08:00",
+    "day": "2026-12-04",
+    "why": "时间只在主题里：明天 18:00 前"
+  },
+  "dt-025": {
+    "group": "clock",
+    "at": "2026-12-22T14:00:00+09:00",
+    "day": "2026-12-22",
+    "why": "2pm on the 22nd (Tuesday 22 December)"
+  },
+  "dt-026": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-09",
+    "why": "within the hour is relative, no clock time written"
+  },
+  "dt-027": {
+    "group": "clock",
+    "at": "2026-12-13T23:59:00+08:00",
+    "day": "2026-12-13",
+    "why": "Portal closes 11:59pm Sunday; received Thursday 10 December"
+  },
+  "dt-028": {
+    "group": "clock",
+    "at": "2026-11-19T16:30:00+09:00",
+    "day": "2026-11-19",
+    "why": "今天 16:30 之前"
+  },
+  "dt-029": {
+    "group": "clock",
+    "at": "2026-11-19T17:00:00+09:00",
+    "day": "2026-11-19",
+    "why": "내일 17시, 수요일 수신이므로 19일 목요일"
+  },
+  "dt-030": {
+    "group": "no_ask",
+    "at": null,
+    "day": null,
+    "why": "도착 예정 시간, 요청 없음"
+  },
+  "dt-031": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-11-18",
+    "why": "5pm is the meeting; the ask is due today without a clock time"
+  },
+  "dt-032": {
+    "group": "trap",
+    "at": null,
+    "day": null,
+    "why": "3pm Monday is in the quoted mail and has been withdrawn"
+  },
+  "dt-033": {
+    "group": "clock",
+    "at": "2026-12-15T08:45:00+08:00",
+    "day": "2026-12-15",
+    "why": "明天早上八點四十五分以前；九點是進會議室的時間"
+  },
+  "dt-034": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-11-19",
+    "why": "明天之前，即今天之内；没有钟点"
+  },
+  "dt-035": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-16",
+    "why": "七点可能是早上也可能是晚上"
+  },
+  "dt-036": {
+    "group": "no_ask",
+    "at": null,
+    "day": null,
+    "why": "印刷和取货时间，没有请求"
+  },
+  "dt-037": {
+    "group": "trap",
+    "at": "2026-11-25T17:30:00+08:00",
+    "day": "2026-11-25",
+    "why": "4pm is replaced by 5:30pm today"
+  },
+  "dt-038": {
+    "group": "no_ask",
+    "at": null,
+    "day": null,
+    "why": "times of finished work and a routine backup, nothing asked"
+  },
+  "dt-039": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-21",
+    "why": "퇴근 전까지, 보낸 사람이 시각을 쓰지 않음"
+  },
+  "dt-040": {
+    "group": "clock",
+    "at": "2026-12-18T11:30:00+09:00",
+    "day": "2026-12-18",
+    "why": "오늘 오전 11시 반"
+  },
+  "dt-041": {
+    "group": "clock",
+    "at": "2026-11-27T10:00:00+09:00",
+    "day": "2026-11-27",
+    "why": "제목에만 내일 오전 10시가 있음"
+  },
+  "dt-042": {
+    "group": "trap",
+    "at": null,
+    "day": null,
+    "why": "時間是簽名檔的辦公時間，沒有期限"
+  },
+  "dt-043": {
+    "group": "clock",
+    "at": "2026-11-27T15:00:00+08:00",
+    "day": "2026-11-27",
+    "why": "周五下午三点看样之前，周二收到，即 27 日"
+  },
+  "dt-044": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-11-27",
+    "why": "两小时内，相对时间，没有钟点"
+  },
+  "dt-045": {
+    "group": "clock",
+    "at": "2026-11-18T20:00:00+08:00",
+    "day": "2026-11-18",
+    "why": "今晚八点前 = 20:00"
+  },
+  "dt-046": {
+    "group": "clock",
+    "at": "2026-12-16T19:30:00+09:00",
+    "day": "2026-12-16",
+    "why": "7:30 tonight = 19:30; the ask is addressed to Jiwoo by name"
+  },
+  "dt-047": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-17",
+    "why": "正在等，没有钟点"
+  },
+  "dt-048": {
+    "group": "clock",
+    "at": "2026-11-20T16:30:00+08:00",
+    "day": "2026-11-20",
+    "why": "Half past four this afternoon = 16:30, received the same morning"
+  },
+  "dt-049": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-11",
+    "why": "지금 기다리는 중, 시각 없음"
+  },
+  "dt-050": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-14",
+    "why": "下午六点在引用的旧邮件里，新期限是下周一，没有钟点"
+  },
+  "dt-051": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-11-17",
+    "why": "today, no clock time"
+  },
+  "dt-052": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-18",
+    "why": "最晚周五，没有钟点"
+  },
+  "dt-053": {
+    "group": "no_clock",
+    "at": null,
+    "day": null,
+    "why": "尽快，没有日期也没有钟点"
+  },
+  "dt-054": {
+    "group": "clock",
+    "at": "2026-12-03T12:00:00+09:00",
+    "day": "2026-12-03",
+    "why": "내일 낮 12시"
+  },
+  "dt-055": {
+    "group": "no_ask",
+    "at": null,
+    "day": null,
+    "why": "event start time, nothing asked"
+  },
+  "dt-056": {
+    "group": "clock",
+    "at": "2026-12-08T22:30:00+08:00",
+    "day": "2026-12-08",
+    "why": "今晚十点半之前 = 22:30"
+  },
+  "dt-057": {
+    "group": "clock",
+    "at": "2026-11-26T16:30:00+08:00",
+    "day": "2026-11-26",
+    "why": "今日下午四點半前 = 16:30"
+  },
+  "dt-058": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-11-26",
+    "why": "a window from 2 to 4, not one deadline time"
+  },
+  "dt-059": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-10",
+    "why": "8 can be morning or evening"
+  },
+  "dt-060": {
+    "group": "trap",
+    "at": null,
+    "day": null,
+    "why": "23시 10분과 23시 40분은 이미 일어난 일, 기한 없음"
+  },
+  "dt-061": {
+    "group": "clock",
+    "at": "2026-12-20T19:00:00+09:00",
+    "day": "2026-12-20",
+    "why": "周日晚上七点以前 = 12 月 20 日"
+  },
+  "dt-062": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-11-17",
+    "why": "내일까지, 시각 없음"
+  },
+  "dt-063": {
+    "group": "clock",
+    "at": "2026-11-26T09:00:00+09:00",
+    "day": "2026-11-26",
+    "why": "明早九点前"
+  },
+  "dt-064": {
+    "group": "clock",
+    "at": "2026-12-07T14:00:00+09:00",
+    "day": "2026-12-07",
+    "why": "货代今天两点截单，11:21 收到，只可能是 14:00"
+  },
+  "dt-065": {
+    "group": "trap",
+    "at": "2026-11-20T17:30:00+09:00",
+    "day": "2026-11-20",
+    "why": "4시는 이전 시각, 수거 전 = 오늘 17:30"
+  },
+  "dt-066": {
+    "group": "clock",
+    "at": "2026-11-20T12:00:00+09:00",
+    "day": "2026-11-20",
+    "why": "정오까지, 같은 날 아침 수신이므로 오늘 12:00"
+  },
+  "dt-067": {
+    "group": "no_ask",
+    "at": null,
+    "day": null,
+    "why": "예약 시간, 요청 없음"
+  },
+  "dt-068": {
+    "group": "clock",
+    "at": "2026-12-07T10:00:00+08:00",
+    "day": "2026-12-07",
+    "why": "12 月 7 日上午 10 点（周一）"
+  },
+  "dt-069": {
+    "group": "clock",
+    "at": "2026-11-19T19:30:00+09:00",
+    "day": "2026-11-19",
+    "why": "저녁 7시 반 전 = 오늘 19:30"
+  },
+  "dt-070": {
+    "group": "clock",
+    "at": "2026-11-27T15:00:00+09:00",
+    "day": "2026-11-27",
+    "why": "The subject alone states 3pm Friday; received Wednesday, so Friday is 27 November"
+  },
+  "dt-071": {
+    "group": "no_ask",
+    "at": null,
+    "day": null,
+    "why": "payment time only, nothing asked"
+  },
+  "dt-072": {
+    "group": "no_ask",
+    "at": null,
+    "day": null,
+    "why": "입금한 시각일 뿐 요청 없음"
+  },
+  "dt-073": {
+    "group": "no_ask",
+    "at": null,
+    "day": null,
+    "why": "签收时间，没有请求"
+  },
+  "dt-074": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-09",
+    "why": "오후 2시는 인용된 이전 메일의 기한, 새 기한은 수요일"
+  },
+  "dt-075": {
+    "group": "clock",
+    "at": "2026-12-16T16:00:00+09:00",
+    "day": "2026-12-16",
+    "why": "수요일 오후 4시, 요일과 시각이 나뉘어 있음"
+  },
+  "dt-076": {
+    "group": "clock",
+    "at": "2026-11-17T17:00:00+09:00",
+    "day": "2026-11-17",
+    "why": "오늘 오후 5시까지"
+  },
+  "dt-077": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-17",
+    "why": "9:40 is when the export froze; the ask is due Thursday"
+  },
+  "dt-078": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-21",
+    "why": "三点和五点哪个算数未定，只能确定是今天"
+  },
+  "dt-079": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-03",
+    "why": "30분 안에, 상대 시간만 있음"
+  },
+  "dt-080": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-09",
+    "why": "clock times are the shop opening hours; the ask is due tomorrow"
+  },
+  "dt-081": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-09",
+    "why": "两点到四点是一个时段，不是单一截止时间"
+  },
+  "dt-082": {
+    "group": "clock",
+    "at": "2026-11-16T17:00:00+08:00",
+    "day": "2026-11-16",
+    "why": "今天下午五点之前"
+  },
+  "dt-083": {
+    "group": "clock",
+    "at": "2026-12-02T18:15:00+09:00",
+    "day": "2026-12-02",
+    "why": "Reporter files at 6:15 pm today and needs the quote before then"
+  },
+  "dt-084": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-11-27",
+    "why": "이번 주 금요일까지, 시각 없음"
+  },
+  "dt-085": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-11-30",
+    "why": "오늘 중, 시각 없음"
+  },
+  "dt-086": {
+    "group": "clock",
+    "at": "2026-12-14T17:45:00+09:00",
+    "day": "2026-12-14",
+    "why": "Quarter to six this evening = 17:45"
+  },
+  "dt-087": {
+    "group": "clock",
+    "at": "2026-11-24T12:00:00+09:00",
+    "day": "2026-11-24",
+    "why": "Noon tomorrow, received Monday evening"
+  },
+  "dt-088": {
+    "group": "clock",
+    "at": "2026-12-11T08:30:00+09:00",
+    "day": "2026-12-11",
+    "why": "내일 아침 8시 반 전"
+  },
+  "dt-089": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-12-22",
+    "why": "今晚，沒有鐘點"
+  },
+  "dt-090": {
+    "group": "clock",
+    "at": "2026-12-09T10:00:00+09:00",
+    "day": "2026-12-09",
+    "why": "Submissions close Wednesday 9 December at 10 a.m.; 9 December 2026 is a Wednesday"
+  },
+  "dt-091": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-11-17",
+    "why": "오후 3시는 회의 시각, 요청 기한은 오늘(시각 없음)"
+  },
+  "dt-092": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-11-24",
+    "why": "end of day, no clock time"
+  },
+  "dt-093": {
+    "group": "clock",
+    "at": "2026-12-14T09:30:00+08:00",
+    "day": "2026-12-14",
+    "why": "Monday 09:30; received Friday 11 December, so Monday the 14th"
+  },
+  "dt-094": {
+    "group": "trap",
+    "at": null,
+    "day": "2026-12-04",
+    "why": "the clock time is in PST; it falls on Friday 4 December in Seoul"
+  },
+  "dt-095": {
+    "group": "clock",
+    "at": "2026-12-08T09:00:00+09:00",
+    "day": "2026-12-08",
+    "why": "Before 9 tomorrow morning; lunchtime is only when the couple collect"
+  },
+  "dt-096": {
+    "group": "clock",
+    "at": "2026-12-01T11:45:00+08:00",
+    "day": "2026-12-01",
+    "why": "The cut-off is in another sentence: 11:45 this morning"
+  },
+  "dt-097": {
+    "group": "trap",
+    "at": "2026-12-01T17:30:00+08:00",
+    "day": "2026-12-01",
+    "why": "四点作废，新时间为今天下午五点半"
+  },
+  "dt-098": {
+    "group": "no_clock",
+    "at": null,
+    "day": "2026-11-28",
+    "why": "waiting now, no clock time"
+  },
+  "dt-099": {
+    "group": "clock",
+    "at": "2026-11-27T11:00:00+09:00",
+    "day": "2026-11-27",
+    "why": "금요일 오전 11시에 시트 잠금, 화요일 수신이므로 27일"
+  },
+  "dt-100": {
+    "group": "clock",
+    "at": "2026-12-15T17:00:00+08:00",
+    "day": "2026-12-15",
+    "why": "下周二 17:00 = 12 月 15 日"
+  }
+}

@@ -106,15 +106,16 @@ one click, you have three things to do:
 
 The mechanism above is the agent path: the receipt is minted at `/approve`,
 stored on `PendingAction` / `ActionOutbox`, and verified by `tool-executor.ts`.
-The user's own sends, `POST /api/email/send` and `POST /api/email/:id/reply`,
-never pass through it. They called the provider directly and left no receipt,
+The user's own sends, `POST /api/email/send`, `POST /api/email/:id/reply` and
+(since 2026-12-18) `POST /api/email/compose`, never pass through it. They called the provider directly and left no receipt,
 which contradicted CLAUDE.md ("send / delete / forward always produce an
 ActionReceipt with a payload hash") and the OAuth limited-use disclosure ("every
 send is verified against a receipt of the exact content you approved").
 
 For a manual send, the user's confirm is the approval, and the request carries
 the approved bytes, so no approve/execute gap spans two requests. These sends use
-receipts only when `MANUAL_SEND_RECEIPTS_ENABLED` is on (OFF by default). Then,
+receipts only when `MANUAL_SEND_RECEIPTS_ENABLED` is on (OFF by default; on in
+the hosted service since 2026-12-24). Then,
 [`mail/send-receipt.ts`](../../packages/api/src/mail/send-receipt.ts) does this:
 
 1. It mints the same `ActionReceipt` (`v1`, `send_email`,

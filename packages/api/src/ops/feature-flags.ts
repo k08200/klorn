@@ -80,6 +80,13 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts composeV2Enabled() and composeV2OpenTo():
       // Cc / Bcc on /api/email/send and GET /api/email/recipients (dark while off).
       COMPOSE_V2_ENABLED: cohortCapableFlag(env, "COMPOSE_V2_ENABLED"),
+      // Read per request by config.ts webForwardOpenTo(): Forward in the web
+      // reader. Needs COMPOSE_V2_ENABLED too.
+      WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),
+      // Read per request by config.ts replyAllOpenTo(). Needs COMPOSE_V2_ENABLED too.
+      REPLY_ALL_ENABLED: cohortCapableFlag(env, "REPLY_ALL_ENABLED"),
+      // Read per request by config.ts replyFilesOpenTo(). Needs COMPOSE_V2_ENABLED too.
+      REPLY_FILES_ENABLED: cohortCapableFlag(env, "REPLY_FILES_ENABLED"),
       // Read per call by config.ts listUnsubscribeAllOpenTo and
       // unsubscribeActionsOpenTo (docs/design/mail-cleanup-actions.md, PR5): the
       // IMAP and Outlook List-Unsubscribe headers, /api/email/senders.
@@ -91,9 +98,15 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       OBJECT_STORAGE_ENABLED: dynamicFlag(env, "OBJECT_STORAGE_ENABLED"),
       // Read per send by config.ts androidDataPushEnabled() (notify/push-device.ts).
       ANDROID_DATA_PUSH_ENABLED: dynamicFlag(env, "ANDROID_DATA_PUSH_ENABLED"),
+      // Read per request by routes/billing.ts GET /status (config.ts
+      // MOBILE_PURCHASES_FLAGS): buying Pro inside the phone app.
+      MOBILE_PURCHASES_ENABLED: cohortCapableFlag(env, "MOBILE_PURCHASES_ENABLED"),
       // Read per new mail by judge/v3/flags.ts (attention engine v3 facts shadow).
       // True for "true" or "cohort"; the cohort is ROLLOUT_COHORT_USER_IDS.
       JUDGE_V3_SHADOW: cohortCapableFlag(env, "JUDGE_V3_SHADOW"),
+      // Read per relationship lookup by judge/v3/relationship-loader.ts: which
+      // earlier mail may make a sender "known". True for "true" or "cohort".
+      JUDGE_V3_STRICT_HISTORY: cohortCapableFlag(env, "JUDGE_V3_STRICT_HISTORY"),
       // Read per new mail and per scheduler cycle by judge/v3/facts-all-mail-flag.ts:
       // v3 facts on every new mail (queued, never ahead of the v2 judge),
       // replacing the sampled shadow for those users. True for "true" or "cohort".
@@ -125,9 +138,37 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // (mail/auto-tidy.ts, routes/mail-tidy.ts, /me user.mailAutoTidy).
       // True for "true" or "cohort".
       MAIL_AUTO_TIDY_ENABLED: cohortCapableFlag(env, "MAIL_AUTO_TIDY_ENABLED"),
+      // A price stated in a reply's body closes a quote request (mail/
+      // gmail-quote-delivery.ts). True for "true" or "cohort".
+      QUOTE_PRICE_EVIDENCE_ENABLED: cohortCapableFlag(env, "QUOTE_PRICE_EVIDENCE_ENABLED"),
+      // The reworked attachment and link evidence for a delivered quote; closed,
+      // only main's quote-named-attachment rule delivers. True for "true" or "cohort".
+      QUOTE_EVIDENCE_V2_ENABLED: cohortCapableFlag(env, "QUOTE_EVIDENCE_V2_ENABLED"),
+      // A cheap-model read of the mails from people that main's reader does not
+      // read as a quote request (mail/quote-request-model-read.ts).
+      // True for "true" or "cohort".
+      QUOTE_REQUEST_MODEL_READ_ENABLED: cohortCapableFlag(env, "QUOTE_REQUEST_MODEL_READ_ENABLED"),
       // Read per judged mail by config.ts codeMailRingOpenTo
       // (judge/firewall-push.ts). True for "true" or "cohort".
       CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),
+      // Read per request by config.ts customerReplyGmailDoneOpenTo
+      // (mail/today-customer-replies.ts): "Mark as done" on a Gmail thread.
+      // True for "true" or "cohort".
+      CUSTOMER_REPLY_GMAIL_DONE_ENABLED: cohortCapableFlag(
+        env,
+        "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
+      ),
+      // Read per request by config.ts customerReplyClosedLogOpenTo
+      // (mail/customer-reply-closed-log.ts): why a request left Today's customer
+      // replies. True for "true" or "cohort".
+      CUSTOMER_REPLY_CLOSED_LOG_ENABLED: cohortCapableFlag(
+        env,
+        "CUSTOMER_REPLY_CLOSED_LOG_ENABLED",
+      ),
+      // Read per request by config.ts customerReplyOutlookOpenTo
+      // (mail/today-customer-replies.ts): Outlook mail in Today's customer
+      // replies; also needs OUTLOOK_INBOX_ENABLED. True for "true" or "cohort".
+      CUSTOMER_REPLY_OUTLOOK_ENABLED: cohortCapableFlag(env, "CUSTOMER_REPLY_OUTLOOK_ENABLED"),
       // Read per request by config.ts slackLive/slackOpenTo (routes/slack-*.ts,
       // /me user.slack). True for "true" or "cohort".
       SLACK_ENABLED: cohortCapableFlag(env, "SLACK_ENABLED"),
@@ -141,6 +182,11 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts peopleHomeOpenTo (only on top of SHELL_V3;
       // routes/email-answers.ts, /me user.peopleHome). True for "true" or "cohort".
       PEOPLE_HOME: cohortCapableFlag(env, "PEOPLE_HOME"),
+      // Read per request by config.ts codeEnterLive (routes/notifications.ts
+      // …/desktop-verification-codes/:id/enter). True for "true" or "cohort".
+      CODE_ENTER: cohortCapableFlag(env, "CODE_ENTER"),
+      // Only on top of CODE_ENTER, for the Mac app (config.ts codeEnterOpenTo).
+      CODE_ENTER_MAC: cohortCapableFlag(env, "CODE_ENTER_MAC"),
       // Read per request by config.ts calendarV2Live/calendarV2OpenTo and
       // schedulingPanelLive/schedulingPanelOpenTo (routes/calendar.ts,
       // calendar-freebusy.ts, email-scheduling.ts, /me user.calendarV2 and
@@ -159,6 +205,13 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Attention engine v3 policy (P3): interrupt budget on PUSH notifications.
       // Founder flip only, after replay + shadow data. Requires JUDGE_V3_SHADOW.
       JUDGE_V3_POLICY: dynamicFlag(env, "JUDGE_V3_POLICY"),
+      // Read per request by judge/v3/playground-facts.ts: the key-free
+      // playground sorts with facts and policy v3 instead of the v2 scores.
+      PLAYGROUND_FACTS_ENABLED: dynamicFlag(env, "PLAYGROUND_FACTS_ENABLED"),
+      // Read per request by judge/v3/playground-sender.ts: on a facts result
+      // whose lane depends on the sender, the page asks whether the visitor
+      // knows them. Does nothing without PLAYGROUND_FACTS_ENABLED.
+      PLAYGROUND_SENDER_QUESTION: dynamicFlag(env, "PLAYGROUND_SENDER_QUESTION"),
       // Read per request by judge/v3/due-source.ts isDueHorizonOpenTo (deadline
       // plan stage SB): each lane page's v3 block carries the mail's deadline,
       // and the QUEUE lane sorts by it. Lanes are not touched. True for "true"

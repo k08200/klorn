@@ -9,6 +9,7 @@
  * subscriptions (BULK_UNSUBSCRIBE_ENABLED).
  */
 import type { LiveTier } from "@klorn/contract";
+import type { SenderBlockMode, SenderBlockScope, SenderBlockWire } from "../wire";
 import { MOCK_INBOXES } from "./fixtures";
 import {
   listItem,
@@ -25,6 +26,13 @@ import {
 const PAGE_SIZE = 20;
 const LIVE: readonly string[] = ["PUSH", "MEETING", "QUEUE", "INFO", "SILENT"];
 
+interface HeldMock {
+  mail: MailMockState["sent"][number];
+  result: unknown;
+  until: number;
+  status: "HELD" | "SENT" | "FAILED" | "CANCELLED";
+}
+
 export interface MailMockState {
   tiers: Map<string, LiveTier>;
   undo: Map<string, { emailId: string; previous: LiveTier | null; token: string }>;
@@ -32,6 +40,11 @@ export interface MailMockState {
   snoozed: Map<string, string>;
   pins: Array<{ emailId: string; tier: string }>;
   read: Set<string>;
+  starred: Set<string>;
+  /** Mail that left the inbox, and how (PATCH star / POST archive / DELETE). */
+  moved: Map<string, "archive" | "trash" | "spam">;
+  /** Sender blocks (routes/email-sender-blocks.ts). */
+  blocks: SenderBlockWire[];
   unsubscribed: Set<string>;
   /** `from` = the linked inbox id a new mail was sent from (absent = primary). */
   sent: Array<{
@@ -52,7 +65,11 @@ export interface MailMockState {
     files?: Array<{ name: string; type: string; size: number }>;
     /** The hash the device confirmed, as sent with the request. */
     confirmedHash?: string;
+    /** POST /:id/forward: the hash of the text the device showed. */
+    confirmedTextHash?: string;
   }>;
+  /** Sends the server holds (`?scenario=heldSend…`); in `sent` only once they have left. */
+  outbox: Map<string, HeldMock>;
   /** POST /compose-draft: every request, as sent (drafts are never sent mail). */
   aiDrafts: Array<{ intent: string; to?: string; subject?: string; body?: string }>;
 }
@@ -65,8 +82,12 @@ export function createMailMockState(): MailMockState {
     snoozed: new Map(),
     pins: [],
     read: new Set(),
+    starred: new Set(),
+    moved: new Map(),
+    blocks: [],
     unsubscribed: new Set(),
     sent: [],
+    outbox: new Map(),
     aiDrafts: [],
   };
 }
@@ -141,9 +162,73 @@ export interface MailMockContext {
 }
 
 /** Answers a mail route, or returns null so the caller tries its own routes. */
+const HELD_SECONDS = 6;
+
+/** routes/email-outbox.ts: where a held send is, and taking it back. */
+function mockOutbox({ pathname, method, scenario, state }: MailMockContext): Response | null {
+  const path = pathname.match(/^\/api\/email\/outbox\/([^/]+)(\/cancel)?$/);
+  if (!path?.[1]) return null;
+  const held = state.outbox.get(path[1]);
+  if (!held) return json(404, { error: "Not found" });
+  if (path[2] && method === "POST") {
+    if (scenario === "heldSendTooLate" || Date.now() >= held.until || held.status !== "HELD") {
+      return json(409, { error: "This mail is already being sent.", code: "SEND_NOT_HELD" });
+    }
+    held.status = "CANCELLED";
+    return json(200, { cancelled: true });
+  }
+  if (held.status === "HELD" && (Date.now() >= held.until || scenario === "heldSendTooLate")) {
+    const fails = scenario === "heldSendFails" || scenario === "heldSendUnknown";
+    held.status = fails ? "FAILED" : "SENT";
+    if (!fails) state.sent.push(held.mail);
+  }
+  return json(200, {
+    status: held.status,
+    sendAt: new Date(held.until).toISOString(),
+    errorCode:
+      held.status !== "FAILED"
+        ? null
+        : scenario === "heldSendUnknown"
+          ? "OUTCOME_UNKNOWN"
+          : "SEND_FAILED",
+    result: held.status === "SENT" ? held.result : null,
+  });
+}
+
+/** With `heldSend…`, what a send route accepted is held first, as the server does (mail/send-queue.ts). */
 export function mockMailRoute(ctx: MailMockContext): Response | null {
+  const { scenario, state } = ctx;
+  const outbox = mockOutbox(ctx);
+  if (outbox) return outbox;
+  const before = state.sent.length;
+  const answer = mailRoute(ctx);
+  if (!scenario.startsWith("heldSend") || !answer?.ok || state.sent.length === before)
+    return answer;
+  const mail = state.sent.pop();
+  if (!mail) return answer;
+  const id = `held-${state.outbox.size + 1}`;
+  const held: HeldMock = {
+    mail,
+    result: null,
+    until: Date.now() + HELD_SECONDS * 1000,
+    status: "HELD",
+  };
+  void answer.json().then((body) => {
+    held.result = body;
+  });
+  state.outbox.set(id, held);
+  return json(202, {
+    held: true,
+    outboxId: id,
+    sendAt: new Date(held.until).toISOString(),
+    delaySeconds: HELD_SECONDS,
+  });
+}
+
+function mailRoute(ctx: MailMockContext): Response | null {
   const { pathname, searchParams, method, init, now, scenario, state } = ctx;
   const flagsOff = scenario === "flagsOff" || scenario === "featuresOff";
+  const receipts = scenario === "sendReceipts" || scenario.startsWith("heldSend");
   const empty = scenario === "empty" || scenario === "noAccounts";
   const rows = empty ? [] : mailRows(now);
   const tierOf = (row: MailRow): LiveTier | null => state.tiers.get(row.id) ?? row.tier;
@@ -172,6 +257,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
     const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
     const hideHandled = ["1", "true"].includes(searchParams.get("hideHandled") ?? "");
     const filtered = rows.filter((row) => {
+      if (state.moved.has(row.id)) return false;
       if (hideHandled && handled(row)) return false;
       if (tier && tier !== "ALL") {
         const lane = tierOf(row) ?? "QUEUE";
@@ -191,6 +277,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
         ...listItem(now, row),
         tier: tierOf(row),
         ...(state.read.has(row.id) ? { isRead: true } : {}),
+        isStarred: state.starred.has(row.id),
       })),
       source: "gmail",
       total: filtered.length,
@@ -232,6 +319,83 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
     }
     state.unsubscribed.add(`${sub.linkedInboxAccountId ?? ""}:${sub.sender}`);
     return json(200, { method: sub.method, done: true, archived, archiveFailed: 0 });
+  }
+
+  // routes/email-actions.ts: one mail to archive or trash, and its undo.
+  if (pathname === "/api/email/actions" && method === "POST") {
+    const { action, ids } = bodyOf(init) as { action: "archive" | "trash" | "spam"; ids: string[] };
+    const id = ids[0] ?? "";
+    const code =
+      scenario === "mailboxRefused" ? "UNSUPPORTED" : scenario === "mailboxGone" ? "NOT_FOUND" : "";
+    if (code) {
+      const data = { batchId: null, status: "FAILED", succeeded: 0, failed: [{ id, code }] };
+      return json(200, { success: true, data });
+    }
+    state.moved.set(id, action);
+    const data = { batchId: `batch-${id}`, status: "DONE", succeeded: 1, failed: [] };
+    return json(200, { success: true, data });
+  }
+  const undoneMove = pathname.match(/^\/api\/email\/actions\/batch-(.+)\/undo$/);
+  if (undoneMove?.[1] && method === "POST") {
+    const restored = state.moved.delete(decodeURIComponent(undoneMove[1])) ? 1 : 0;
+    return json(200, { success: true, data: { restored, failed: [], late: 0 } });
+  }
+
+  // routes/email-sender-blocks.ts
+  if (pathname.startsWith("/api/email/senders/blocks")) {
+    if (flagsOff) return darkRoute(method, pathname);
+    const refuse = (status: number, code: string) => json(status, { success: false, code });
+    const ok = (data: unknown) => json(200, { success: true, data });
+    const address = (row: MailRow) => (row.from.match(/<(.+)>/)?.[1] ?? row.from).toLowerCase();
+    const domain = (row: MailRow) => address(row).split("@")[1] ?? "";
+    const body = bodyOf(init) as Partial<Record<"emailId" | "scope" | "mode", string>> & {
+      applyToExisting?: boolean;
+    };
+    const open = rows.filter((r) => !state.moved.has(r.id));
+    const mail = open.find((r) => r.id === body.emailId);
+    if (pathname === "/api/email/senders/blocks" && method === "GET") {
+      return ok({ blocks: state.blocks });
+    }
+    if (method === "POST" && !mail) return refuse(404, "NOT_FOUND");
+    if (pathname.endsWith("/preview") && mail) {
+      const side = (value: string, of: (row: MailRow) => string) => ({
+        value,
+        count: open.filter((r) => of(r) === value).length,
+        truncated: false,
+      });
+      const publicDomain = domain(mail) === "gmail.com";
+      return ok({
+        sender: side(address(mail), address),
+        domain: publicDomain ? null : side(domain(mail), domain),
+      });
+    }
+    if (method === "POST" && mail) {
+      if (scenario === "blockRefused") return refuse(400, "OWN_ADDRESS");
+      const of = body.scope === "DOMAIN" ? domain : address;
+      const hit = body.applyToExisting ? open.filter((r) => of(r) === of(mail)) : [];
+      const how = { SPAM: "spam", TRASH: "trash", ARCHIVE: "archive" } as const;
+      const mode = body.mode as SenderBlockMode;
+      for (const r of hit) state.moved.set(r.id, how[mode]);
+      const block: SenderBlockWire = {
+        id: `block-${state.blocks.length + 1}`,
+        scope: body.scope as SenderBlockScope,
+        value: of(mail),
+        mode,
+        appliedCount: hit.length,
+      };
+      state.blocks.push(block);
+      // The server did it, but its answer never arrives.
+      if (scenario === "blockLost") throw new TypeError("Failed to fetch");
+      const existing = { status: "DONE", requested: hit.length, succeeded: hit.length };
+      return ok({ block, existing: body.applyToExisting ? existing : null });
+    }
+    const gone = state.blocks.find((b) => pathname.endsWith(`/${b.id}`));
+    if (!gone) return refuse(404, "NOT_FOUND");
+    state.blocks = state.blocks.filter((b) => b !== gone);
+    const restoring = searchParams.get("restoreMoved") === "true" ? gone.appliedCount : 0;
+    if (restoring) state.moved.clear();
+    if (scenario === "blockLost") throw new TypeError("Failed to fetch");
+    return ok({ id: gone.id, removed: true, restoring });
   }
 
   if (pathname === "/api/email/sync" && method === "POST") {
@@ -293,8 +457,8 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
       .filter((v): v is File => typeof v !== "string")
       .map((f) => ({ name: f.name, type: f.type, size: f.size }));
     if (files.length > 10) return json(413, { error: "You can attach at most 10 files." });
-    if (files.reduce((sum, f) => sum + f.size, 0) > 25 * 1024 * 1024) {
-      return json(413, { error: "Attachments exceed the 25 MB total limit." });
+    if (files.reduce((sum, f) => sum + f.size, 0) > 20 * 1024 * 1024) {
+      return json(413, { error: "Attachments exceed the 20 MB total limit." });
     }
     const account = field("linkedInboxAccountId") ?? null;
     state.sent.push({
@@ -313,7 +477,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
       messageId: `msg-${state.sent.length}`,
       threadId: null,
       attachedCount: files.length,
-      ...(scenario === "sendReceipts"
+      ...(receipts
         ? {
             receipt: {
               ...mockReceipt(state.sent.length, now),
@@ -364,7 +528,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
       success: true,
       messageId: `msg-${state.sent.length}`,
       threadId: null,
-      ...(scenario === "sendReceipts" ? { receipt: mockReceipt(state.sent.length, now) } : {}),
+      ...(receipts ? { receipt: mockReceipt(state.sent.length, now) } : {}),
     });
   }
 
@@ -384,8 +548,30 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
       const detail = mockMailDetail(now, row);
       return json(200, {
         ...detail,
+        // WEB_FORWARD open to this user.
+        canForward: !flagsOff,
         isRead: detail.isRead || state.read.has(row.id),
+        isStarred: state.starred.has(row.id),
         tier: tierOf(row),
+      });
+    }
+    if (rest === "forward" && method === "GET") {
+      if (flagsOff) return darkRoute(method, pathname);
+      const text = [
+        "---------- Forwarded message ----------",
+        `From: ${row.from}`,
+        `Date: ${new Date(mockMailDetail(now, row).date).toUTCString()}`,
+        `Subject: ${row.subject}`,
+        "",
+        mockMailDetail(now, row).body ?? "",
+      ].join("\n");
+      return json(200, {
+        subject: /^\s*(?:fwd?|fw|전달)\s*:/i.test(row.subject)
+          ? row.subject
+          : `Fwd: ${row.subject}`,
+        text,
+        complete: row.id !== "email-att-info-1",
+        textHash: `text-${row.id}`,
       });
     }
     if (rest === "forward" && method === "POST") {
@@ -416,6 +602,9 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
         ...(bcc.length > 0 ? { bcc } : {}),
         ...(forwardIds.length > 0 ? { forwardIds } : {}),
         ...(typeof body.confirmedHash === "string" ? { confirmedHash: body.confirmedHash } : {}),
+        ...(typeof body.confirmedTextHash === "string"
+          ? { confirmedTextHash: body.confirmedTextHash }
+          : {}),
       });
       // The real server refuses a confirmedHash that differs from its own, so
       // a forward that went out always carries the hash the device showed.
@@ -430,7 +619,8 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
           ...mockReceipt(state.sent.length, now),
           action: "forward_external",
           payloadHash:
-            typeof body.confirmedHash === "string"
+            // With the text confirmed the receipt covers more than the device can hash.
+            typeof body.confirmedHash === "string" && typeof body.confirmedTextHash !== "string"
               ? body.confirmedHash
               : mockReceipt(state.sent.length, now).payloadHash,
         },
@@ -439,6 +629,12 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
     if (rest === "read" && method === "PATCH") {
       if (bodyOf(init).isRead === false) state.read.delete(row.id);
       else state.read.add(row.id);
+      return json(200, { success: true });
+    }
+    if (rest === "star" && method === "PATCH") {
+      if (scenario === "mailboxRefused") return json(502, { error: "The mailbox refused it." });
+      if (bodyOf(init).isStarred === false) state.starred.delete(row.id);
+      else state.starred.add(row.id);
       return json(200, { success: true });
     }
     if (rest === "reader-context" && method === "GET") {
@@ -479,7 +675,7 @@ export function mockMailRoute(ctx: MailMockContext): Response | null {
         threadId: `t-${row.id}`,
         to: draft.to,
         threaded: true,
-        ...(scenario === "sendReceipts" ? { receipt: mockReceipt(state.sent.length, now) } : {}),
+        ...(receipts ? { receipt: mockReceipt(state.sent.length, now) } : {}),
       });
     }
     if (rest === "gmail-draft" && method === "POST") {

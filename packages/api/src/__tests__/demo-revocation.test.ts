@@ -30,7 +30,14 @@ vi.mock("../db.js", () => {
       }),
     },
   };
-  return { prisma, db: prisma };
+  const gone = { deleteMany: vi.fn(async () => ({ count: 0 })) };
+  const withTransactions = Object.assign(prisma, {
+    devicePushToken: gone,
+    pushSubscription: gone,
+    $transaction: async (work: unknown) =>
+      typeof work === "function" ? work(prisma) : Promise.all(work as Promise<unknown>[]),
+  });
+  return { prisma: withTransactions, db: withTransactions, INTERACTIVE_TX_OPTIONS: {} };
 });
 
 const { revokeDemoAccessIfDisabled } = await import("../auth.js");

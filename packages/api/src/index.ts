@@ -27,6 +27,8 @@ import { registerApiRoutes } from "./register-api-routes.js";
 import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import { reportRolloutCohort } from "./routes/cohort-gate.js";
 import { warnIfKlornDriveQuotaMissing } from "./routes/klorn-drive.js";
+import { flushPlaygroundCounts } from "./routes/playground-daily-count.js";
+import { flushDemoBudget } from "./routes/playground-demo-budget.js";
 import { isBackgroundAgentsDisabled } from "./scheduler-heartbeat.js";
 import {
   describeClientAddressConfig,
@@ -195,6 +197,7 @@ registerJsonBodyParser(app);
 await registerApiRoutes(app);
 
 app.addHook("onClose", async () => {
+  await Promise.all([flushPlaygroundCounts(), flushDemoBudget()]);
   await prisma.$disconnect();
 });
 
@@ -323,6 +326,9 @@ try {
   startSendQueue();
   reportRolloutCohort([
     "COMPOSE_V2_ENABLED",
+    "WEB_FORWARD_ENABLED",
+    "REPLY_ALL_ENABLED",
+    "REPLY_FILES_ENABLED",
     "CALENDAR_RSVP_ENABLED",
     "DRIVE_ENABLED",
     "KLORN_DRIVE_ENABLED",
@@ -339,6 +345,10 @@ try {
     "SENDER_BLOCK_ENABLED",
     "MAIL_AUTO_TIDY_ENABLED",
     "CODE_MAIL_RING_ENABLED",
+    "CODE_ENTER",
+    "CODE_ENTER_MAC",
+    "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
+    "CUSTOMER_REPLY_OUTLOOK_ENABLED",
     "BULK_UNSUBSCRIBE_ENABLED",
     "LIST_UNSUBSCRIBE_ALL_PROVIDERS",
     "SLACK_ENABLED",
@@ -527,6 +537,21 @@ try {
           });
         });
     }
+
+    // Remembered quote-request reads go after 100 days, for every user and
+    // whatever the flag says (mail/quote-request-read-retention.ts).
+    import("./mail/quote-request-read-retention.js")
+      .then(({ startModelReadRetention }) => {
+        startModelReadRetention();
+      })
+      .catch((err) => {
+        logDbFailure("[STARTUP] quote-request-read-retention failed to start", err, {
+          level: "error",
+        });
+        captureDbFailure("[STARTUP] quote-request-read-retention failed to start", err, {
+          tags: { context: "startup:quote-request-read-retention" },
+        });
+      });
 
     // Slack v1 (docs/providers/slack.md). Started even under
     // BACKGROUND_AGENTS_DISABLED: the webhook keeps storing while the brake is on,

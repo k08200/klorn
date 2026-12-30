@@ -288,26 +288,11 @@ services:
 
 ### Tools, timeouts, and local embeddings
 
-The base Compose file forwards a fixed list of environment variables. To use
-the options below from `.env.selfhost`, add a Compose override for the API:
+Set these in `.env.selfhost`, then run `up -d` again. No Compose override is
+needed.
 
-```yaml
-services:
-  api:
-    environment:
-      OPENAI_COMPAT_PRIORITY: ${OPENAI_COMPAT_PRIORITY:-}
-      OPENAI_COMPAT_SUPPORTS_TOOLS: ${OPENAI_COMPAT_SUPPORTS_TOOLS:-}
-      LLM_REQUEST_TIMEOUT_MS: ${LLM_REQUEST_TIMEOUT_MS:-}
-      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
-      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
-      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
-```
-
-If you already have a Linux host-gateway override, add the `environment`
-mapping to its existing `api` service. Pass the override explicitly with
-`-f docker-compose.selfhost.yml -f docker-compose.override.yml` alongside
-`--env-file .env.selfhost`.
-
+- Set `OPENAI_COMPAT_PRIORITY=last` to use the local model only when the cloud
+  providers fail. By default it goes first.
 - Set `OPENAI_COMPAT_SUPPORTS_TOOLS=true` to opt into tool calls for a model
   and server that support them. Leave it unset for ordinary completions.
 - The defaults are 300,000 ms for local LLM requests, 60,000 ms for hosted
@@ -412,6 +397,26 @@ was allocated rather than by its single address — otherwise one allocation's
 ~1.8e19 addresses each get their own quota and the caps bound nothing. IPv4
 clients are still counted per address. Everything else on this page keys on the
 one address `CLIENT_IP_SOURCE` chooses.
+
+What the day has spent is kept in the database, next to the daily counts, and
+survives a restart; a crash loses at most the last minute. While that total cannot
+be read, free sorts are refused. The per-visitor limit
+stays in memory only, so that no address is stored.
+
+`PLAYGROUND_FACTS_ENABLED` (off by default) makes that demo sort with the facts
+engine and show its reasons instead of four scores. One sort can then make up to
+four model calls, so it first reserves 0.68 cents of `DEMO_DAILY_BUDGET_CENTS`
+and gives back what the real token counts did not use. A sort with no usable
+answer, or with a call whose token count is unknown, keeps the whole 0.68 cents.
+From `JUDGE_V3_POLICY_VERSION=v3.3` on, one more call can follow. A visitor who
+brings their own key gets the same sort on that key and the model they pick, at
+most five calls; a model that gives no readable answer shows no lane.
+
+`PLAYGROUND_SENDER_QUESTION` (off by default) adds one question to such a result
+when its lane depends on who sent the mail: does the visitor know the sender,
+and is the address real? It makes no model call, and the answer stays in the
+visitor's browser; a "Wrong lane?" report only says that the result rested on
+one. It does nothing without `PLAYGROUND_FACTS_ENABLED`.
 
 ### Caddy
 

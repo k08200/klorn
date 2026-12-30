@@ -16,8 +16,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import type { InboxScope } from "../../api/endpoints";
 import { useFirewall, useInboxes, useLaneCounts, useMe } from "../../api/queries";
-import { composeRequest, type MailKey, mailShortcuts, shareRequest } from "../../app/requests";
+import {
+  composeRequest,
+  type MailKey,
+  mailShortcuts,
+  returnedMail,
+  shareRequest,
+} from "../../app/requests";
 import { getServices } from "../../app/services";
+import { MAILBOX_ACTIONS, SPAM_BLOCK } from "../../config";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useLayout } from "../../layout/LayoutContext";
 import { ListDetail } from "../../layout/ListDetail";
@@ -27,10 +34,12 @@ import type { LaneParam, MailView } from "../../router/routes";
 import { Snackbar } from "../../ui/Snackbar";
 import { EmptyState } from "../../ui/StateView";
 import { useOnline } from "../../ui/useOnline";
+import { BlockSenderSheet } from "./BlockSenderSheet";
 import {
   type ComposerMode,
   ComposerSheet,
   ConfirmSendSheet,
+  composerModeOf,
   type ForwardedMail,
   type OutgoingMail,
   ProGateSheet,
@@ -43,7 +52,9 @@ import {
   loadDrafts,
   NEW_DRAFT_KEY,
   removeDraft,
+  removeOutgoingDraft,
   replyDraftKey,
+  restoreOutgoingDraft,
   useDrafts,
 } from "./compose-drafts";
 import { MailProvider, type MailTarget, targetOf, useMail } from "./controller";
@@ -51,7 +62,9 @@ import { composeV2Query, inLane, mailKeys, useMailFeed, useSubscriptions } from 
 import { setLaneDropHandler } from "./drag";
 import { useHiddenMail } from "./hidden-store";
 import { blockState, MailList } from "./MailList";
+import { type MailboxMove, mailboxItems } from "./mailbox-actions";
 import {
+  accountOf,
   attentionByEmail,
   flattenPages,
   forwardSubject,
@@ -98,6 +111,12 @@ function useMinuteClock(): Date {
     return () => clearInterval(timer);
   }, []);
   return now;
+}
+
+/** A mail as the mailbox actions need it: its star, and the account it is in. */
+interface MailboxTarget extends MailTarget {
+  isStarred: boolean;
+  linkedInboxAccountId: string | null;
 }
 
 export interface ReplyDraft {
@@ -154,6 +173,8 @@ function MailScreenBody({
   const [laneRequest, setLaneRequest] = useState<LaneSheetRequest | null>(null);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [rowActions, setRowActions] = useState<EmailListItem | null>(null);
+  const [blockTarget, setBlockTarget] = useState<MailTarget | null>(null);
+  const [readerActions, setReaderActions] = useState<MailboxTarget | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [snoozeTarget, setSnoozeTarget] = useState<MailTarget | null>(null);
   const [composer, setComposer] = useState<ComposerMode | null>(null);
@@ -267,6 +288,18 @@ function MailScreenBody({
     take();
     return composeRequest.on(take);
   }, [accountsKnown]);
+  // A held mail taken back after its sheet closed (app/HeldSendBar.tsx). While
+  // another mail is being written it waits for that one to close.
+  const writing = composer !== null || outgoing !== null;
+  useEffect(() => {
+    if (writing) return;
+    const take = () => {
+      const mail = returnedMail.take();
+      if (mail) setComposer(composerModeOf(mail));
+    };
+    take();
+    return returnedMail.on(take);
+  }, [writing]);
   // "Send with Klorn" from another app (app/ShareRelay.tsx): a new mail with
   // the shared text, from the primary account (as a mailto: link does). Shared
   // files ride along where mail can carry them (COMPOSE_V2); where it cannot,
@@ -356,6 +389,39 @@ function MailScreenBody({
     for (const m of targets) leaveReader(m.id);
     mail.done(targets);
   };
+
+  /** The mailbox actions for one mail; empty while their build flags are off. */
+  const mailboxItemsFor = (m: MailboxTarget): ActionItem[] => {
+    // An account waiting for a reconnect cannot be written to: say so, send nothing.
+    const writable = () => {
+      if (!accountOf(m.linkedInboxAccountId, inboxes)?.needsReconnect) return true;
+      mail.showError(t("mail.error.mailboxReconnect"));
+      return false;
+    };
+    const enabled = {
+      star: MAILBOX_ACTIONS,
+      move: MAILBOX_ACTIONS && me.data?.mailCleanup === true,
+      spam: SPAM_BLOCK && me.data?.mailSpamActions === true,
+      block: SPAM_BLOCK && me.data?.senderBlock === true,
+    };
+    return mailboxItems(enabled, m.isStarred, t, {
+      star: (starred) => {
+        if (writable()) void mail.star(m.id, starred);
+      },
+      move: (move: MailboxMove) => {
+        if (!writable()) return;
+        leaveReader(m.id);
+        void mail.moveInMailbox({ id: m.id, from: m.from, subject: m.subject, tier: m.tier }, move);
+      },
+      // Not `writable()`: a block is Klorn's own rule for every account.
+      block: () => setBlockTarget(m),
+    });
+  };
+
+  /** The reader's More opens onto these alone, so it shows only when there are any. */
+  const hasMailboxItems =
+    MAILBOX_ACTIONS ||
+    (SPAM_BLOCK && (me.data?.mailSpamActions === true || me.data?.senderBlock === true));
 
   const moveTo = async (targets: MailTarget[], tier: LiveTier, pin: boolean) => {
     const ok = await mail.moveLane(targets, tier, pin);
@@ -475,6 +541,7 @@ function MailScreenBody({
     onDone: (m: MailTarget) => doDone([m]),
     onLane: (m: MailTarget) => setLaneRequest({ targets: [m], origin: "menu" }),
     onLater: (m: MailTarget) => setSnoozeTarget(m),
+    ...(hasMailboxItems ? { onMore: setReaderActions } : {}),
     onReply: (r: ReplyDraft) => {
       // A reply kept on this device wins over the generated draft.
       const saved = getDraft(replyDraftKey(r.emailId));
@@ -592,6 +659,7 @@ function MailScreenBody({
           label: t("reader.action.later"),
           run: () => setSnoozeTarget(targetOf(rowActions)),
         },
+        ...mailboxItemsFor(rowActions),
         {
           key: "select",
           icon: "select",
@@ -675,10 +743,30 @@ function MailScreenBody({
         onClose={() => setRowActions(null)}
       />
       <ActionSheet
+        open={readerActions !== null}
+        title={t("mail.row.actionsTitle")}
+        subtitle={
+          readerActions
+            ? `${senderLabel(readerActions.from)} · ${readerActions.subject}`
+            : undefined
+        }
+        items={readerActions ? mailboxItemsFor(readerActions) : []}
+        onClose={() => setReaderActions(null)}
+      />
+      <ActionSheet
         open={menuOpen}
         title={t("mail.menu.title")}
         items={menuItems}
         onClose={() => setMenuOpen(false)}
+      />
+      <BlockSenderSheet
+        target={blockTarget}
+        onClose={() => setBlockTarget(null)}
+        onBlocked={(message, moved) => {
+          if (moved && blockTarget) leaveReader(blockTarget.id);
+          mail.mailMoved();
+          mail.showNotice(message);
+        }}
       />
       <SnoozeSheet
         target={snoozeTarget}
@@ -718,49 +806,11 @@ function MailScreenBody({
           const m = outgoing;
           setOutgoing(null);
           if (!m) return;
-          setComposer(
-            m.kind === "forward" && m.emailId && m.forward
-              ? {
-                  kind: "forward",
-                  emailId: m.emailId,
-                  to: m.to,
-                  subject: m.subject,
-                  body: m.body,
-                  from: m.from,
-                  original: m.forward,
-                  attachmentIds: m.forwardIds ?? [],
-                  cc: m.cc?.join(", "),
-                  bcc: m.bcc?.join(", "),
-                }
-              : m.kind === "reply" && m.emailId
-                ? {
-                    kind: "reply",
-                    emailId: m.emailId,
-                    to: m.to,
-                    subject: m.subject,
-                    body: m.body,
-                    from: m.from,
-                    cc: m.cc?.join(", "),
-                    bcc: m.bcc?.join(", "),
-                    files: m.files,
-                  }
-                : {
-                    kind: "new",
-                    to: m.to,
-                    subject: m.subject,
-                    body: m.body,
-                    from: m.from,
-                    cc: m.cc?.join(", "),
-                    bcc: m.bcc?.join(", "),
-                    files: m.files,
-                  },
-          );
+          setComposer(composerModeOf(m));
         }}
+        onTaken={removeOutgoingDraft}
+        onBack={restoreOutgoingDraft}
         onSent={(m) => {
-          // A forward keeps no device draft (compose.tsx canKeep).
-          if (m.kind !== "forward") {
-            removeDraft(m.kind === "reply" && m.emailId ? replyDraftKey(m.emailId) : NEW_DRAFT_KEY);
-          }
           if (m.emailId) void qc.invalidateQueries({ queryKey: ["mail", "detail", m.emailId] });
           void qc.invalidateQueries({ queryKey: mailKeys.feeds });
         }}

@@ -19,6 +19,8 @@ function group(overrides: Partial<FeatureGroup>): FeatureGroup {
     ownedByUser: false,
     usageMissing: false,
     calls: 1,
+    promptTokens: 0,
+    cachedPromptTokens: 0,
     costMicroCents: 300,
     ...overrides,
   };
@@ -39,6 +41,20 @@ describe("buildLlmCostReport", () => {
       }),
     );
     expect(report.totals).toMatchObject({ calls: 2, klornUsd: 0.0003, byokUsd: 0.0009 });
+  });
+
+  it("reports the share of prompt tokens read from the cache, 0 when there are none", () => {
+    const [chat, judge] = buildLlmCostReport(
+      input({
+        features: [
+          group({ feature: "chat", promptTokens: 600, cachedPromptTokens: 0, costMicroCents: 900 }),
+          group({ feature: "chat", promptTokens: 400, cachedPromptTokens: 250 }),
+          group({}),
+        ],
+      }),
+    ).byFeature;
+    expect(chat).toMatchObject({ promptTokens: 1000, cachedPromptShare: 0.25 });
+    expect(judge).toMatchObject({ promptTokens: 0, cachedPromptShare: 0 });
   });
 
   it("ranks features by Klorn spend and labels calls with no feature", () => {
@@ -103,6 +119,8 @@ describe("buildLlmCostReport", () => {
         backgroundCalls: 1,
         klornUsd: 0.0015,
         usdPerCall: 0.0005,
+        promptTokens: 0,
+        cachedPromptShare: 0,
       },
     ]);
   });
