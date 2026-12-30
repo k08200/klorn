@@ -15,23 +15,48 @@ jobs:
     strategy: { fail-fast: false, matrix: { what: [person] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres, POSTGRES_DB: klorn_test }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: app, ref: 0b0251b10f981a98c0046c1d60c804e6e152f099 }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with: { package_json_file: app/package.json }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
-      - name: The file of Mobile Try Build as GitHub hands it out
-        env: { GH_TOKEN: "${{ github.token }}" }
+        with: { node-version: 22 }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - name: The API on this runner, an empty database
+        working-directory: app
+        env: { DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/klorn_test", NODE_ENV: production, PORT: "8000", JWT_SECRET: "only-for-this-run-0123456789abcdef0123456789", TOKEN_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", WEB_URL: "http://localhost:8001" }
         run: |
-          mkdir -p /tmp/apk
-          curl -sL -D /tmp/h -o /tmp/apk/plain -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18223760615/zip
-          grep -iE '^(HTTP|content-)' /tmp/h | sed 's/^/RESULT header /'
-          echo "RESULT sha $(sha256sum /tmp/apk/plain)"
-          cp /tmp/apk/plain /tmp/apk/klorn-try.apk; cp /tmp/apk/plain /tmp/apk/app-debug.apk
-          echo "TYPE=$(grep -i '^content-type' /tmp/h | tail -1 | cut -d' ' -f2- | tr -d '\r')" >> $GITHUB_ENV
+          NODE_ENV=development pnpm install --frozen-lockfile >/dev/null
+          pnpm --filter @klorn/contract build 2>/dev/null || true
+          cd packages/api; pnpm exec prisma generate >/dev/null; pnpm build; pnpm exec prisma migrate deploy | tail -1
+          nohup node dist/index.js > /tmp/api.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf localhost:8000/api/health && break; sleep 2; done || true
+          curl -s localhost:8000/api/health | cut -c1-200; tail -15 /tmp/api.log | cut -c1-300
+      - name: The app, same as the try build but for the server it talks to
+        working-directory: app/apps/mobile
+        env: { VITE_KLORN_API_URL: "http://localhost:8099", VITE_CUSTOMER_REPLIES: "1" }
+        run: |
+          npm ci; npm run build; npx cap sync android; mkdir -p android/app/src/debug
+          test -f android/app/src/debug/AndroidManifest.xml && exit 1
+          echo '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:usesCleartextTraffic="true"/></manifest>' > android/app/src/debug/AndroidManifest.xml
+          cd android && ./gradlew --no-daemon -q assembleDebug
       - run: npm ci
-      - name: Clean emulator, live server, signed out
+      - name: Sign up, look around, delete in the app
         run: |
-          bash device-check/emulator.sh
-          export PATH=$PATH:$ANDROID_HOME/platform-tools
-          bash device-check/net.sh
-          adb install /tmp/apk/klorn-try.apk; node device-check/del.cjs
+          bash device-check/emulator.sh; export PATH=$PATH:$ANDROID_HOME/platform-tools
+          (node device-check/proxy.cjs > /tmp/proxy.log 2>&1 &)
+          sed 's#https://api.klorn.ai#http://127.0.0.1:8000#g; s#await wait(90000)#break#' device-check/account.cjs > device-check/local.cjs
+          adb reverse tcp:8099 tcp:8099; adb install ../../app/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          for n in 1 2 3; do echo "RESULT ROUND $n"; adb shell pm clear ai.klorn.app; node device-check/local.cjs; done
+          sed 's/^/RESULT /' /tmp/proxy.log
+          grep -iE '"level":(50|60)|error' /tmp/api.log | cut -c1-500 | tail -20 | sed 's/^/RESULT api /'
+          pip install -q pillow; python3 device-check/print.py /tmp/shots
