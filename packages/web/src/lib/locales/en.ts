@@ -263,6 +263,12 @@ const en: Record<string, string> = {
   "today.customerReplies.due": "Due today",
   "today.customerReplies.overdue": "Overdue",
   "today.customerReplies.older": "Check older customer mail",
+  "today.customerReplies.stillReading":
+    "Klorn is still reading your recent mail. More requests may show up here.",
+  "today.customerReplies.form.replyTo":
+    "Sent through your website form. Your reply goes to {address}, as the visitor typed it.",
+  "today.customerReplies.form.noAddress":
+    "Sent through your website form, but its email field has no usable address, so there is no quick reply. Open the mail to see how to reach the visitor.",
   "today.customerReplies.quote.awaitingQuote": "Quote requested, not sent yet",
   "today.customerReplies.quote.unverified": "Couldn't verify whether a quote was sent",
   "today.customerReplies.done.question": "Replied from another app?",
@@ -1767,6 +1773,10 @@ const en: Record<string, string> = {
   "emailDetail.replyDraft.draftButton": "Draft reply",
   "emailDetail.replyDraft.intentLabel": "What Klorn's draft should say",
   "emailDetail.replyDraft.intentPlaceholder": "Example: thank them and say you'll reply by Friday",
+  "emailDetail.replyDraft.form.replyTo":
+    "This mail came from your website form. Your reply goes to {address}. The visitor typed it, and Klorn can't check it, so read it before you send.",
+  "emailDetail.replyDraft.form.noAddress":
+    "This mail came from your website form, and its email field has no usable address. Look in the mail for another way to reach the visitor, or enter an address under To.",
   "emailDetail.replyDraft.toLabel": "To",
   "emailDetail.replyDraft.subjectLabel": "Subject",
   "emailDetail.replyDraft.attachBriefLabel": "Attach the attachment analysis brief",
@@ -1867,6 +1877,33 @@ const en: Record<string, string> = {
   "emailDetail.attachment.error.download":
     "Could not download the original attachment. Check Gmail connection.",
   "emailDetail.attachment.error.convertFailed": "Attachment conversion failed.",
+  "emailDetail.attachment.view.open": "Open",
+  "emailDetail.attachment.view.openNamed": "Open {filename}",
+  "emailDetail.attachment.view.area": "File",
+  "emailDetail.attachment.view.loading": "Loading the file…",
+  "emailDetail.attachment.view.actualSize": "Actual size",
+  "emailDetail.attachment.view.previous": "Previous",
+  "emailDetail.attachment.view.next": "Next",
+  "emailDetail.attachment.view.position": "{index} of {total}",
+  "emailDetail.attachment.view.download": "Download",
+  "emailDetail.attachment.view.retry": "Try again",
+  "emailDetail.attachment.view.error.tooLarge":
+    "This file is too large to show here. You can download it.",
+  "emailDetail.attachment.view.error.notViewable":
+    "This file cannot be shown here. You can download it.",
+  "emailDetail.attachment.view.error.busy":
+    "Klorn is busy with other files. Try again in a moment.",
+  "emailDetail.attachment.view.error.failed": "The file could not be loaded.",
+  "emailDetail.attachment.view.zoomIn": "Zoom in",
+  "emailDetail.attachment.view.zoomOut": "Zoom out",
+  "emailDetail.attachment.view.page": "Page {index} of {total}",
+  "emailDetail.attachment.view.morePages":
+    "Only the first {count} pages are shown here. Download the file to see the rest.",
+  "emailDetail.attachment.view.error.locked":
+    "This PDF is locked with a password. You can download it.",
+  "emailDetail.attachment.view.error.damaged":
+    "This PDF is damaged and cannot be shown. You can download it.",
+  "emailDetail.attachment.view.error.page": "This page could not be drawn.",
   "emailDetail.attachment.title": "Attachment analysis",
   "emailDetail.attachment.fileCount": "{count} files",
   "emailDetail.attachment.creatingBrief": "Creating...",
@@ -2486,6 +2523,7 @@ const en: Record<string, string> = {
   "keys.approvals.expand": "Show or hide the full text",
   "keys.approvals.approve": "Approve",
   "keys.approvals.reject": "Reject",
+  "keys.reason.sendsMail": "This sends an email. Press its button to approve it.",
   "keys.reason.noApproval": "Pick an approval first (J or K).",
   "assistantHub.nav.label": "Assistant pages",
   "assistantHub.justNow": "just now",
@@ -4776,6 +4814,7 @@ const en: Record<string, string> = {
   "peopleHome.next": "Next",
   "peopleHome.next.label": "Next: {name}",
   "peopleHome.to": "To",
+  "peopleHome.form.noAddress": "no address in this website form",
   "peopleHome.from": "Sent from {account}",
   "peopleHome.body": "Your message",
   "peopleHome.body.placeholder": "Write your message",

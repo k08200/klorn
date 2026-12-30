@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   createHotkeyMatcher,
   createHotkeyRegistry,
+  createTextWait,
   effectiveKey,
   HOTKEYS,
   type HotkeyContext,
@@ -20,6 +21,7 @@ import {
   liveHotkeys,
   matchLegacyHotkey,
   SEQUENCE_TIMEOUT_MS,
+  TEXT_WAIT_MS,
 } from "../../../web/src/lib/hotkeys";
 import { CORE_TIERS } from "../../../web/src/lib/tiers";
 
@@ -412,5 +414,25 @@ describe("hotkeyCaps", () => {
     expect(hotkeyCaps("g m", true)).toEqual(["G", "M"]);
     expect(hotkeyCaps("Escape", true)).toEqual(["Esc"]);
     expect(hotkeyCaps("?", true)).toEqual(["?"]);
+  });
+});
+
+describe("typing on before the box is there", () => {
+  it("R and C open a box to write in, and nothing else does", () => {
+    expect(HOTKEYS.filter((d) => d.opensText).map((d) => d.id)).toEqual([
+      "mail.reply",
+      "mail.compose",
+    ]);
+  });
+
+  it("waits until it is stopped, and never longer than the limit", () => {
+    const wait = createTextWait();
+    expect(wait.active(0)).toBe(false);
+    wait.start(100);
+    expect(wait.active(100 + TEXT_WAIT_MS - 1)).toBe(true);
+    expect(wait.active(100 + TEXT_WAIT_MS)).toBe(false);
+    wait.start(100);
+    wait.stop();
+    expect(wait.active(101)).toBe(false);
   });
 });

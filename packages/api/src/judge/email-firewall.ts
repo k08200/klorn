@@ -42,6 +42,7 @@ import { extractAndUpsertCommitmentsFromText } from "../pim/commitment-ingestion
 import type { ProviderCredentials } from "../providers/index.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { resolveUserEmail } from "../resolve-user-email.js";
+import { isJudgePhishingFloorEnabled } from "./alert-push.js";
 import { upsertAttentionForEmailJudgement } from "./attention-mirror.js";
 import { deliverFirewallPush, pushForCodeEmail, pushForFirewallEmail } from "./firewall-push.js";
 import { buildJudgeContext } from "./judge-context.js";
@@ -53,6 +54,7 @@ import { isV3FactsAllMailEnabled } from "./v3/facts-all-mail-flag.js";
 import { isJudgeV3PolicyEnabled, isJudgeV3ShadowEnabled } from "./v3/flags.js";
 import type { V3ItemFields } from "./v3/live-item.js";
 import type { V3PushPlan } from "./v3/live-judge.js";
+import { mailLinkHosts } from "./v3/mail-links.js";
 
 /**
  * Normalized sender address for the `fromAddress` column — the SINGLE source of
@@ -720,6 +722,9 @@ export async function judgeAndMirrorEmail(
       senderAuthenticated: options.liveRaw
         ? (dmarcPassColumn(options.liveRaw).dmarcPass ?? null)
         : null,
+      ...(isJudgePhishingFloorEnabled() && options.liveRaw?.htmlBody !== undefined
+        ? { linkHosts: mailLinkHosts(options.liveRaw) }
+        : {}),
     },
     userId,
     judgeContext,

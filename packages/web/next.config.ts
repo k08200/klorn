@@ -1,5 +1,9 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { copyPdfAssets } from "./scripts/pdf-assets.mjs";
+
+// The PDF viewer's worker, character maps and fonts, from our own site.
+copyPdfAssets();
 
 // Production's API is api.klorn.ai, Klorn's own name for it, so the host
 // behind it can change with a DNS record and no client release

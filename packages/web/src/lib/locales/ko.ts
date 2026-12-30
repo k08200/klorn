@@ -259,6 +259,12 @@ const ko: Record<string, string> = {
   "today.customerReplies.due": "오늘 마감",
   "today.customerReplies.overdue": "마감 지남",
   "today.customerReplies.older": "이전 고객 메일 확인",
+  "today.customerReplies.stillReading":
+    "최근 메일을 아직 읽는 중이에요. 요청이 더 나타날 수 있어요.",
+  "today.customerReplies.form.replyTo":
+    "홈페이지 문의 양식으로 온 메일이에요. 답장은 방문자가 적은 {address} 주소로 가요.",
+  "today.customerReplies.form.noAddress":
+    "홈페이지 문의 양식으로 온 메일인데 이메일 칸에 쓸 수 있는 주소가 없어서 바로 답장할 수 없어요. 메일을 열어 연락할 방법을 확인해 주세요.",
   "today.customerReplies.quote.awaitingQuote": "견적 요청됨, 아직 보내지 않음",
   "today.customerReplies.quote.unverified": "견적 발송 여부를 확인하지 못했어요",
   "today.customerReplies.done.question": "다른 앱에서 답장했나요?",
@@ -1754,6 +1760,10 @@ const ko: Record<string, string> = {
   "emailDetail.replyDraft.draftButton": "답장 초안 작성",
   "emailDetail.replyDraft.intentLabel": "Klorn 초안에 담을 내용",
   "emailDetail.replyDraft.intentPlaceholder": "예: 감사 인사와 함께 금요일까지 답하겠다고 전하기",
+  "emailDetail.replyDraft.form.replyTo":
+    "홈페이지 문의 양식으로 온 메일이에요. 답장은 {address} 주소로 가요. 방문자가 직접 적은 주소라 Klorn이 확인할 수 없으니, 보내기 전에 맞는지 봐 주세요.",
+  "emailDetail.replyDraft.form.noAddress":
+    "홈페이지 문의 양식으로 온 메일인데 이메일 칸에 쓸 수 있는 주소가 없어요. 메일에서 다른 연락 방법을 찾거나, 받는 사람에 주소를 직접 적어 주세요.",
   "emailDetail.replyDraft.toLabel": "받는 사람",
   "emailDetail.replyDraft.subjectLabel": "제목",
   "emailDetail.replyDraft.attachBriefLabel": "첨부파일 분석 요약 첨부",
@@ -1854,6 +1864,32 @@ const ko: Record<string, string> = {
   "emailDetail.attachment.error.download":
     "원본 첨부파일을 다운로드하지 못했습니다. Gmail 연결을 확인해 주세요.",
   "emailDetail.attachment.error.convertFailed": "첨부파일 변환에 실패했습니다.",
+  "emailDetail.attachment.view.open": "열기",
+  "emailDetail.attachment.view.openNamed": "{filename} 열기",
+  "emailDetail.attachment.view.area": "파일",
+  "emailDetail.attachment.view.loading": "파일을 불러오는 중…",
+  "emailDetail.attachment.view.actualSize": "실제 크기",
+  "emailDetail.attachment.view.previous": "이전",
+  "emailDetail.attachment.view.next": "다음",
+  "emailDetail.attachment.view.position": "{total}개 중 {index}번째",
+  "emailDetail.attachment.view.download": "내려받기",
+  "emailDetail.attachment.view.retry": "다시 시도",
+  "emailDetail.attachment.view.error.tooLarge":
+    "파일이 너무 커서 여기서 볼 수 없습니다. 내려받아 볼 수 있습니다.",
+  "emailDetail.attachment.view.error.notViewable":
+    "이 파일은 여기서 볼 수 없습니다. 내려받아 볼 수 있습니다.",
+  "emailDetail.attachment.view.error.busy":
+    "다른 파일을 처리하고 있습니다. 잠시 후 다시 시도해 주세요.",
+  "emailDetail.attachment.view.error.failed": "파일을 불러오지 못했습니다.",
+  "emailDetail.attachment.view.zoomIn": "확대",
+  "emailDetail.attachment.view.zoomOut": "축소",
+  "emailDetail.attachment.view.page": "{total}쪽 중 {index}쪽",
+  "emailDetail.attachment.view.morePages":
+    "여기서는 처음 {count}쪽만 보입니다. 나머지는 파일을 내려받아 보세요.",
+  "emailDetail.attachment.view.error.locked": "비밀번호로 잠긴 PDF입니다. 내려받아 볼 수 있습니다.",
+  "emailDetail.attachment.view.error.damaged":
+    "손상된 PDF라 볼 수 없습니다. 파일은 내려받을 수 있습니다.",
+  "emailDetail.attachment.view.error.page": "이 쪽을 표시하지 못했습니다.",
   "emailDetail.attachment.title": "첨부파일 분석",
   "emailDetail.attachment.fileCount": "파일 {count}개",
   "emailDetail.attachment.creatingBrief": "생성 중...",
@@ -2473,6 +2509,7 @@ const ko: Record<string, string> = {
   "keys.approvals.expand": "전체 내용 펼치기/접기",
   "keys.approvals.approve": "승인",
   "keys.approvals.reject": "거절",
+  "keys.reason.sendsMail": "메일이 나가는 항목이에요. 버튼을 눌러 승인하세요.",
   "keys.reason.noApproval": "먼저 승인 항목을 선택하세요 (J 또는 K).",
   "assistantHub.nav.label": "어시스턴트 페이지",
   "assistantHub.justNow": "방금",
@@ -4766,6 +4803,7 @@ const ko: Record<string, string> = {
   "peopleHome.next": "다음",
   "peopleHome.next.label": "다음 {name}",
   "peopleHome.to": "받는 사람",
+  "peopleHome.form.noAddress": "문의 양식에 주소가 없음",
   "peopleHome.from": "{account}에서 보냄",
   "peopleHome.body": "보낼 내용",
   "peopleHome.body.placeholder": "보낼 내용을 써주세요",

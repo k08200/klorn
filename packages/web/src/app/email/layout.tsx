@@ -28,6 +28,7 @@ import type { ReactNode } from "react";
 import { mailV3On } from "../../components/mail/mail-v3-model";
 import { UndoSendToast } from "../../components/mail/undo-send-toast";
 import { useMediaMatch } from "../../components/mail/use-media-match";
+import { useAssistantBeside } from "../../components/shell-v3/right-panel";
 import EmptyState from "../../components/ui/empty-state";
 import { SplitPane } from "../../components/ui/split-pane";
 import { useAuth } from "../../lib/auth";
@@ -38,6 +39,9 @@ import { MailV2 } from "./_v2/mail-v2";
 
 // From the rail step (globals.css, --breakpoint-rail), or on a hinge.
 const SPLIT_QUERY = "(min-width: 37.5rem), (horizontal-viewport-segments: 2)";
+
+/** The open mail stays this wide (480px at the default text size) while it can. */
+const READER_ROOM_REM = 30;
 
 /** The v3 list column: 440px by default, 280–640px by drag or arrow keys. */
 const V3_LIST = { defaultSize: 440, min: 280, max: 640 } as const;
@@ -54,6 +58,9 @@ function EmailLayoutV3({ children }: { children: ReactNode }) {
   const wide = useMediaMatch(SPLIT_QUERY);
   const selectedId = mailReaderId(pathname);
   const splitRoute = pathname === "/email" || selectedId !== null;
+  // The Assistant beside the page can take the room of three columns: then the
+  // list folds away beside an open mail, and the empty reader beside the list.
+  const assistantBeside = useAssistantBeside();
   if (wide === null) return <UndoSendToast />;
   if (!wide || !splitRoute) {
     return (
@@ -72,6 +79,8 @@ function EmailLayoutV3({ children }: { children: ReactNode }) {
         max={V3_LIST.max}
         label={t("mailV3.split.resize")}
         className="h-full w-full flex-1"
+        keepRoom={READER_ROOM_REM}
+        foldWhenTight={assistantBeside ? (selectedId ? "start" : "end") : undefined}
         start={
           <section
             data-mail-scroll

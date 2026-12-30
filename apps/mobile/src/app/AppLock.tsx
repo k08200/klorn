@@ -36,6 +36,7 @@ import {
 } from "../platform/app-lock";
 import { Icon } from "../ui/Icon";
 import { Cover } from "./Cover";
+import { Starting } from "./Starting";
 import "../ui/states.css";
 import "./app-lock.css";
 
@@ -192,14 +193,25 @@ export function AppLockGate({
           onUnlock={() => void tryUnlock()}
           buttonRef={unlockButton}
         />
-      ) : open ? null : (
-        <div className="app-lock app-lock--cover" aria-hidden="true" data-testid="app-lock-cover">
-          <span className="app-lock__mark">
-            <Icon name="lock" size={28} />
-          </span>
-        </div>
+      ) : open ? null : phase === "checking" ? (
+        // No answer about the lock never opens the app; it says so.
+        <Starting>
+          <PrivacyCover />
+        </Starting>
+      ) : (
+        <PrivacyCover />
       )}
     </AppLockContext.Provider>
+  );
+}
+
+function PrivacyCover() {
+  return (
+    <div className="app-lock app-lock--cover" aria-hidden="true" data-testid="app-lock-cover">
+      <span className="app-lock__mark">
+        <Icon name="lock" size={28} />
+      </span>
+    </div>
   );
 }
 

@@ -8,7 +8,12 @@
  */
 
 // Shapes shared with the list surface live in @klorn/contract — single source.
-import type { CandidateIntakeStatus, EmailPriority, ReplyAllWire } from "@klorn/contract";
+import type {
+  CandidateIntakeStatus,
+  EmailPriority,
+  ReplyAllWire,
+  WebsiteFormSource,
+} from "@klorn/contract";
 import type { TrustScoreData } from "../../../components/trust-badge";
 import type { BatchHandoff } from "../_v2/mail-cleanup-model";
 import type { ReplyRecipients } from "./_v2/reply-all-model";
@@ -27,6 +32,8 @@ export interface EmailAttachment {
   category: string | null;
   analysisStatus: string;
   analysisError: string | null;
+  /** The server can show it on screen (ATTACHMENT_VIEW_ENABLED). */
+  canView?: boolean;
 }
 
 export interface AttachmentCandidateProfile {
@@ -105,6 +112,8 @@ export interface EmailDetail {
   replyAll?: ReplyAllWire | null;
   /** Klorn can send from the inbox this mail is in; false = no box to write in. */
   canReply?: boolean;
+  /** Present on a website form's mail: its sender is not the visitor who wrote it. */
+  websiteForm?: WebsiteFormSource;
   from: string;
   senderEmail?: string | null;
   trust?: TrustScoreData | null;

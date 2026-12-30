@@ -13,12 +13,17 @@
  * provider was called) and the sheet shows that; otherwise it shows the hash
  * this device computed from the confirmed bytes, and says so.
  */
-import type { DriveFileWire, HeldSendResponse, InboxOption } from "@klorn/contract";
+import type {
+  DriveFileWire,
+  ForwardPreviewResponse,
+  HeldSendResponse,
+  InboxOption,
+} from "@klorn/contract";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { isApiError } from "../../api/client";
 import { useDriveFiles } from "../../api/queries-hub";
-import type { ForwardPreviewWire, ReplyDraftResponse, SendMailResponse } from "../../api/wire";
+import type { ReplyDraftResponse, SendMailResponse } from "../../api/wire";
 import { getServices } from "../../app/services";
 import type { MessageKey } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -32,6 +37,7 @@ import { useSecondsLeft } from "../../ui/useSecondsLeft";
 import { getDraft, NEW_DRAFT_KEY, removeDraft, replyDraftKey, saveDraft } from "./compose-drafts";
 import { useComposeV2 } from "./data";
 import { DrivePickerSheet, driveRefusal } from "./drive-picker";
+import { forwardRequestId, renewForwardRequest } from "./forward-request";
 import { type HeldEnd, heldSends, isHeld, useHeldSend } from "./held-send";
 import {
   type AttachRefusal,
@@ -121,7 +127,7 @@ export interface ForwardedMail {
   /** The ones the reader lists, which a forward can carry (stage 2b-3). */
   files?: ForwardableFile[];
   /** The text that leaves under the note, as the server gave it (GET /:id/forward), once read. */
-  content?: ForwardPreviewWire;
+  content?: ForwardPreviewResponse;
 }
 
 /** One of the original's attachments, as a forward can carry it. */
@@ -1244,6 +1250,7 @@ export function ConfirmSendSheet({
               ...(forwardIds.length > 0 ? { attachmentIds: forwardIds } : {}),
               confirmedHash: hash,
               ...(forward.content ? { confirmedTextHash: forward.content.textHash } : {}),
+              requestId: forwardRequestId(mail.emailId),
             })
           : files.length > 0
             ? // Files go as multipart to /compose; it hashes what arrived and
@@ -1282,6 +1289,7 @@ export function ConfirmSendSheet({
                   linkedInboxAccountId: sendAccountId(mail.from),
                   ...extras,
                 });
+      if (forward && mail.emailId) renewForwardRequest(mail.emailId);
       onTaken?.(mail);
       if (isHeld(answer)) {
         heldSends.hold(
@@ -1301,6 +1309,11 @@ export function ConfirmSendSheet({
       // The stored mail changed: what the composer shows next is read again.
       if (forward && isApiError(err) && err.status === 409) {
         queryClient.removeQueries({ queryKey: forwardPreviewKey(mail.emailId ?? "") });
+      }
+      // The server itself cannot say, and the user is told to look in Sent first:
+      // sending again is then their own second mail. A lost answer keeps the id.
+      if (forward && mail.emailId && isApiError(err) && err.serverCode === "SEND_OUTCOME_UNKNOWN") {
+        renewForwardRequest(mail.emailId);
       }
       const failure = sendFailure(err, { kind: mail.kind, accountId: sendAccountId(mail.from) });
       setState({ kind: "failed", ...failure });
@@ -1485,7 +1498,7 @@ export function ConfirmSendSheet({
 export const forwardPreviewKey = (emailId: string) => ["mail", "forward", emailId] as const;
 
 /** Exactly the text that leaves under the note, as the server will send it. */
-function ForwardedText({ content }: { content: ForwardPreviewWire }) {
+function ForwardedText({ content }: { content: ForwardPreviewResponse }) {
   const { t } = useI18n();
   return (
     <div className="forwarded-text">

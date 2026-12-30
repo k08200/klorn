@@ -399,6 +399,25 @@ export const REPLY_FILES_FLAGS = [COMPOSE_V2_FLAG, REPLY_FILES_FLAG] as const;
 export function replyFilesOpenTo(userId: string): boolean {
   return featureOpenTo(userId, REPLY_FILES_FLAGS);
 }
+// Pictures from a mail on screen in the web reader: an attachment's `canView`,
+// which draws the button, and GET /api/email/:id/attachments/:attachmentId/view
+// (routes/email-attachment-view.ts; dark while off). OFF by default,
+// cohort-capable, read per call.
+export const ATTACHMENT_VIEW_FLAG = "ATTACHMENT_VIEW_ENABLED";
+export const ATTACHMENT_VIEW_FLAGS = [ATTACHMENT_VIEW_FLAG] as const;
+export function attachmentViewEnabled(): boolean {
+  return flagMode(ATTACHMENT_VIEW_FLAG) !== "off";
+}
+export function attachmentViewOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, ATTACHMENT_VIEW_FLAGS);
+}
+// PDF files through the same button and route. Needs ATTACHMENT_VIEW_ENABLED too.
+// OFF by default, cohort-capable, read per call.
+export const PDF_VIEW_FLAG = "PDF_VIEW_ENABLED";
+export const PDF_VIEW_FLAGS = [ATTACHMENT_VIEW_FLAG, PDF_VIEW_FLAG] as const;
+export function pdfViewOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, PDF_VIEW_FLAGS);
+}
 // GET /api/email phase timing (ops/phase-timer.ts): a Server-Timing header and
 // one log line per list request. COHORT ONLY by design — a measurement tool,
 // never for everyone: "true"/"on" is treated as off, so a mistyped value
@@ -681,13 +700,17 @@ export function unifiedCalendarReadEnabled(): boolean {
 // override (the override records an undo snapshot and returns an undo token,
 // POST /api/inbox/firewall/:id/undo and POST /api/inbox/firewall/email/:emailId
 // exist). While OFF the override writes exactly what it wrote before, the two
-// new routes 404 like any unknown route, and /me reports false. Read at
-// request time with the same lenient truthy parse as the flags above, so a
-// flip needs no redeploy.
+// new routes 404 like any unknown route, and /me reports false. Takes the
+// rollout cohort (flagMode above): `cohort` gives all of it only to
+// ROLLOUT_COHORT_USER_IDS, everyone else keeps the flag-off answers. Read at
+// request time, so a flip needs no redeploy.
+export const KEYBOARD_TRIAGE_FLAGS = ["KEYBOARD_TRIAGE"] as const;
+/** Whether anyone has it (on, or the cohort): the hourly sweep and the re-judge clean-up. */
 export function keyboardTriageEnabled(): boolean {
-  return ["true", "1", "yes", "on"].includes(
-    (process.env.KEYBOARD_TRIAGE ?? "").trim().toLowerCase(),
-  );
+  return KEYBOARD_TRIAGE_FLAGS.every((name) => flagMode(name) !== "off");
+}
+export function keyboardTriageOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, KEYBOARD_TRIAGE_FLAGS);
 }
 // Mail v2 (productization plan P5) — OFF by default (repo doctrine). ONE flag
 // for both halves: the web client learns it from GET /api/auth/me
@@ -985,6 +1008,15 @@ export function customerReplyGmailDoneOpenTo(userId: string): boolean {
 export const CUSTOMER_REPLY_CLOSED_LOG_FLAG = "CUSTOMER_REPLY_CLOSED_LOG_ENABLED";
 export function customerReplyClosedLogOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [CUSTOMER_REPLY_CLOSED_LOG_FLAG]);
+}
+
+// Mail from a website's contact form in Today's customer replies, answered at the
+// visitor's own address (mail/website-form-reply.ts). OFF by default (repo
+// doctrine), cohort-capable, read per call. It needs QUOTE_REQUEST_MODEL_READ_ENABLED
+// open to the same user: only the model says whether a form asks for a price.
+export const QUOTE_REQUEST_FORMS_FLAG = "QUOTE_REQUEST_FORMS_ENABLED";
+export function quoteRequestFormsOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [QUOTE_REQUEST_FORMS_FLAG, "QUOTE_REQUEST_MODEL_READ_ENABLED"]);
 }
 
 // Outlook mail in Today's customer replies (mail/today-customer-replies.ts).

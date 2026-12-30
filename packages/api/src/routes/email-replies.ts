@@ -50,6 +50,7 @@ import { holdSend, sendDelayFor } from "../mail/send-queue.js";
 import { receiptUnavailable } from "../mail/send-receipt.js";
 import { senderDossierFacts } from "../mail/sender-dossier.js";
 import { cachedThreadBrief, threadBriefFacts } from "../mail/thread-brief.js";
+import { websiteFormFor, websiteFormReplyRefusal } from "../mail/website-form-reply.js";
 import { publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { wrapUntrusted } from "../untrusted.js";
@@ -520,8 +521,11 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
         return sendReplyDraftFailure(reply, err, { userId: uid, emailId: dbEmail.id });
       }
 
+      const form = await websiteFormFor(uid, dbEmail);
       return {
         ...replyEnvelopeFor(dbEmail),
+        // Empty where the form holds no address: the user has to type one.
+        ...(form ? { to: form.replyTo ?? "" } : {}),
         body,
         candidateProfile: draftContext.candidateProfile,
       };
@@ -803,9 +807,18 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
       if (delaySeconds > 0) {
         const answered = await prisma.emailMessage.findFirst({
           where: { userId: uid, OR: [{ id }, { gmailId: id }] },
-          select: { id: true, linkedInboxAccountId: true },
+          select: {
+            id: true,
+            from: true,
+            gmailId: true,
+            threadId: true,
+            linkedInboxAccountId: true,
+          },
         });
         if (!answered) return reply.code(404).send({ error: "Email not found" });
+        // Refused by sendReplyToEmail too, but a held send would only fail later.
+        const form = await websiteFormFor(uid, answered);
+        if (form) return reply.code(409).send({ error: websiteFormReplyRefusal(form) });
         if (!(await canSendFrom(uid, answered.linkedInboxAccountId))) {
           // Never a 202 for what cannot leave: a held send would only fail later.
           return reply.code(501).send({ error: SEND_UNSUPPORTED_MESSAGE });

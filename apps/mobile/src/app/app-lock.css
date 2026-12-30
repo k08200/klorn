@@ -21,7 +21,8 @@
 }
 
 /* Over the lock: unlocking an app that must be updated leads nowhere. */
-.app-lock--update {
+.app-lock--update,
+.app-lock--start {
   z-index: 210;
   justify-content: safe center;
   overflow-y: auto;
