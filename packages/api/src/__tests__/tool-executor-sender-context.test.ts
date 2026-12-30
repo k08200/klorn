@@ -17,7 +17,12 @@ vi.mock("../mail/gmail.js", () => ({
   createEmailDraft: vi.fn(),
   sendEmail: vi.fn(),
 }));
-vi.mock("../db.js", () => ({ prisma: {}, db: {} }));
+vi.mock("../db.js", () => {
+  const prisma = {
+    automationConfig: { findUnique: async () => ({ notificationLanguage: "ko" }) },
+  };
+  return { prisma, db: prisma };
+});
 vi.mock("../sentry.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../sentry.js")>()),
   captureError: vi.fn(),
@@ -41,7 +46,7 @@ describe("sender_context tool", () => {
     expect(CHAT_TOOL_NAMES.has("sender_context")).toBe(true);
   });
 
-  it("returns the dossier for a normalized sender address", async () => {
+  it("returns the dossier for a normalized sender address, written in the user's language", async () => {
     getSenderDossier.mockResolvedValueOnce({
       summary: "Paddle support agent on your KYC case.",
       openThreads: ["KYC review"],
@@ -52,7 +57,7 @@ describe("sender_context tool", () => {
     });
     const out = JSON.parse(await call({ sender_email: "  Sellers@Paddle.com " }));
     expect(out.summary).toContain("KYC");
-    expect(getSenderDossier).toHaveBeenCalledWith("user-1", "sellers@paddle.com", "en", {
+    expect(getSenderDossier).toHaveBeenCalledWith("user-1", "sellers@paddle.com", "ko", {
       anyLanguage: true,
     });
   });
