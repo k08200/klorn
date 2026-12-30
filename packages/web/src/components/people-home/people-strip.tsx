@@ -275,12 +275,14 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
   const waitingFace = (person: PersonWaiting) => {
     const mail = person.mails.find((m) => isDueNow(m, clock)) ?? person.mails[0];
     const when = whenWords(mail, locale, clock);
+    // A face is 96px wide on a phone: "Today 11:40 AM" does not fit, the time does.
+    const arrivedToday = when?.key === "peopleHome.when.today" ? when.vars?.time : undefined;
     return (
       <FaceButton
         key={person.key}
         person={person}
         topic={mail.title}
-        when={when && t(when.key, when.vars)}
+        when={when && (arrivedToday ?? t(when.key, when.vars))}
         urgent={when?.urgent === true}
         selected={person.key === openKey}
         onSelect={() => open(person.key)}

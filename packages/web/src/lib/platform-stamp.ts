@@ -18,9 +18,9 @@
  *   data-density  compact | default | comfortable — which density tokens
  *                 globals.css applies.
  *
- * Density, while the DENSITY_V3 flag (NEXT_PUBLIC_DENSITY_V3=1, default OFF)
- * is on: the person's choice in localStorage `klorn.density`, else compact in
- * the Tauri shell and on the web at >= 1200px with a fine pointer,
+ * Density, while the DENSITY_V3 flag is on (default ON since 2026-12-30;
+ * NEXT_PUBLIC_DENSITY_V3=0 at build time turns it off): the person's choice in
+ * localStorage `klorn.density`, else compact in the Tauri shell and on the web at >= 1200px with a fine pointer,
  * comfortable on a touch (coarse) pointer or in the mobile shell, default
  * otherwise. A coarse pointer never gets compact. With the flag off every
  * device is `default`: the sizes the web has always had (globals.css still
@@ -40,11 +40,11 @@ export const DENSITY_STORAGE_KEY = "klorn.density";
 /** Width (CSS px) from which a fine-pointer web window defaults to compact. */
 export const COMPACT_MIN_WIDTH = 1200;
 
-/** DENSITY_V3 (default OFF): inlined at build time from NEXT_PUBLIC_DENSITY_V3. */
+/** DENSITY_V3 (default ON): inlined at build time; NEXT_PUBLIC_DENSITY_V3=0 or false is off. */
 export function densityV3Enabled(
   env: string | undefined = process.env.NEXT_PUBLIC_DENSITY_V3,
 ): boolean {
-  return env === "1" || env === "true";
+  return env !== "0" && env !== "false";
 }
 
 export interface PlatformInfo {
