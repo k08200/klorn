@@ -351,17 +351,36 @@ for (const width of [1600, 1366, 1200, 1000, 700]) {
   });
 }
 
-test("a small window: the main button is above the tab bar", async ({ page }) => {
-  await page.setViewportSize({ width: 480, height: 520 });
-  await open(page);
-  const button = page.getByRole("button", { name: "Suggest answers" });
-  await expect(button).toBeVisible();
-  await shot(page, "people-home-480x520");
-  const box = await button.boundingBox();
-  const bar = await page.getByRole("navigation").last().boundingBox();
-  if (!box || !bar) throw new Error("not drawn");
-  expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
-});
+for (const [alerts, permission] of [
+  ["alerts not yet asked for", "default"],
+  ["alerts refused", "denied"],
+] as const) {
+  test(`a small window, ${alerts}: the main button is above the tab bar`, async ({ page }) => {
+    // The browser decides this one itself (a headless one refuses): say which case it is.
+    await page.addInitScript((value) => {
+      Object.defineProperty(Notification, "permission", { get: () => value });
+    }, permission);
+    await page.setViewportSize({ width: 480, height: 520 });
+    await open(page);
+    const button = page.getByRole("button", { name: "Suggest answers" });
+    await expect(button).toBeVisible();
+    const above = async () => {
+      const box = await button.boundingBox();
+      const bar = await page.getByRole("navigation").last().boundingBox();
+      if (!box || !bar) throw new Error("not drawn");
+      return bar.y - (box.y + box.height);
+    };
+    // The alerts card comes a moment after the page.
+    await page.waitForTimeout(800);
+    await shot(page, `people-home-480x520-${permission}`);
+    expect(await above()).toBeGreaterThanOrEqual(0);
+    await expect(page.locator(".push-ask")).toHaveCount(0);
+    if (permission === "denied") return;
+    // In a taller window the card is offered as before.
+    await page.setViewportSize({ width: 480, height: 800 });
+    await expect(page.locator("#main .push-ask")).toBeVisible();
+  });
+}
 
 test("fits a phone without sideways scrolling, tab bar included", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
