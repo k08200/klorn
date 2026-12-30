@@ -31,7 +31,7 @@ describe("newObjectKey", () => {
   });
 
   it("covers every purpose in the enum", () => {
-    expect([...STORAGE_PURPOSES]).toEqual(["drive", "attachment", "avatar"]);
+    expect([...STORAGE_PURPOSES]).toEqual(["drive", "attachment"]);
     for (const purpose of STORAGE_PURPOSES) {
       expect(parseObjectKey(newObjectKey(USER, purpose))?.purpose).toBe(purpose);
     }

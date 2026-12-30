@@ -887,15 +887,14 @@ export function teamsOpenTo(userId: string): boolean {
 }
 // Profile photos (src/profile-photo/): a person's own photo, shown beside their
 // proven mail to the people they chose. OFF by default (repo doctrine). Takes
-// the rollout cohort; read per call. The bytes need object storage, so the
-// feature is also closed while OBJECT_STORAGE_ENABLED is off. While closed every
-// route answers the default 404 and `/me` reports `user.profilePhotos: false`.
+// the rollout cohort; read per call. The pictures are in the database, so no
+// other flag or service is needed. While closed every route answers the default 404 and `/me` reports `user.profilePhotos: false`.
 export const PROFILE_PHOTOS_FLAG = "PROFILE_PHOTOS_ENABLED";
 export function profilePhotosLive(): boolean {
-  return objectStorageEnabled() && flagMode(PROFILE_PHOTOS_FLAG) !== "off";
+  return flagMode(PROFILE_PHOTOS_FLAG) !== "off";
 }
 export function profilePhotosOpenTo(userId: string): boolean {
-  return objectStorageEnabled() && featureOpenTo(userId, [PROFILE_PHOTOS_FLAG]);
+  return featureOpenTo(userId, [PROFILE_PHOTOS_FLAG]);
 }
 // Time zone travel prompt (calendar/chat accuracy plan, R13 under D7): when an
 // account pinned a zone (MANUAL) and the device reports another, the web

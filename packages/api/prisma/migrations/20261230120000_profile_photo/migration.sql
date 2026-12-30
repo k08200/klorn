@@ -1,7 +1,7 @@
 -- Profile photos (src/profile-photo/, docs/design/profile-photos.md).
 --
--- ProfilePhoto: a person's own photo (the bytes are in object storage) and who
--- may see it. Organization.photoSharing: the owner's ceiling for the members.
+-- ProfilePhoto: a person's own photo (at most 64 KB, kept in the row) and who may
+-- see it. Organization.photoSharing: the owner's ceiling for the members.
 --
 -- EXPAND ONLY: one enum, one new empty table and one column with a constant
 -- default (catalog-only, no rewrite and no scan). Safe to apply ahead of the
@@ -25,18 +25,17 @@ ALTER TABLE "Organization" ADD COLUMN     "photoSharing" "PhotoSharing" NOT NULL
 -- CreateTable
 CREATE TABLE "ProfilePhoto" (
     "userId" TEXT NOT NULL,
-    "storageKey" TEXT,
+    "bytes" BYTEA,
     "version" TEXT,
     "contentType" VARCHAR(16),
-    "sizeBytes" INTEGER,
     "sidePx" INTEGER,
-    "retiredKeys" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "sharing" "PhotoSharing",
     "sharingOrgId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
-    CONSTRAINT "ProfilePhoto_pkey" PRIMARY KEY ("userId")
+    CONSTRAINT "ProfilePhoto_pkey" PRIMARY KEY ("userId"),
+    CONSTRAINT "ProfilePhoto_bytes_size" CHECK (octet_length("bytes") <= 65536)
 );
 
 -- AddForeignKey

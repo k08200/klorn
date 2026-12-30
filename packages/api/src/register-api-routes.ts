@@ -104,7 +104,7 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(deviceRoutes, { prefix: "/api/devices" });
   await app.register(teamRoutes, { prefix: "/api/teams" });
   await app.register(orgRoutes, { prefix: "/api/orgs" });
-  // Profile photos (PROFILE_PHOTOS_ENABLED with object storage; dark while off).
+  // Profile photos (PROFILE_PHOTOS_ENABLED; dark while off).
   await app.register(profilePhotoRoutes, { prefix: "/api/profile-photo" });
   await app.register(webhookRoutes, { prefix: "/api/webhook" });
   await app.register(chatRoutes, { prefix: "/api/chat" });

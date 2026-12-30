@@ -80,9 +80,7 @@ describe("the words", () => {
     const keys = [
       ...Object.values(SHARING_KEYS).flatMap(({ label, hint }) => [label, hint]),
       ...COMPANY_LIMIT_OPTIONS.map(({ key }) => key),
-      ...["PHOTO_INVALID", "PHOTO_UNAVAILABLE", "SHARING_NEEDS_COMPANY", "rate-limited", null].map(
-        photoErrorKey,
-      ),
+      ...["PHOTO_INVALID", "SHARING_NEEDS_COMPANY", "rate-limited", null].map(photoErrorKey),
       "settings.org.visible.photo",
     ];
     for (const words of [en, ko, zh] as Record<string, string>[]) {

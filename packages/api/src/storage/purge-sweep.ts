@@ -116,9 +116,6 @@ async function sweepDue(): Promise<PurgeSweepResult> {
     if (pass.outcome === "done") result.done += 1;
     if (pass.outcome === "failed") result.failed += 1;
   }
-  // Replaced and removed profile photos whose deletion the bucket refused.
-  const { sweepRetiredPhotos } = await import("../profile-photo/photo-store.js");
-  await sweepRetiredPhotos();
   return result;
 }
 

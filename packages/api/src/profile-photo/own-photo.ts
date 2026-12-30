@@ -28,21 +28,27 @@ async function companyOf(userId: string): Promise<(CompanyLimit & { name: string
     : null;
 }
 
+async function imageOf(
+  userId: string,
+  row: { version: string | null; contentType: string | null } | null,
+): Promise<string | null> {
+  if (!row?.version || !row.contentType) return null;
+  const { version, contentType } = row;
+  return (await readPhotos([{ userId, version, contentType }])).get(version) ?? null;
+}
+
 export async function ownPhotoView(userId: string): Promise<ProfilePhotoResponse> {
   const [row, company, addresses] = await Promise.all([
     prisma.profilePhoto.findUnique({
       where: { userId },
-      select: { storageKey: true, contentType: true, sharing: true, sharingOrgId: true },
+      select: { version: true, contentType: true, sharing: true, sharingOrgId: true },
     }),
     companyOf(userId),
     provenAddressesFor(userId),
   ]);
-  const { storageKey, contentType } = row ?? {};
-  const images =
-    storageKey && contentType ? await readPhotos([{ userId, storageKey, contentType }]) : null;
   return {
-    hasPhoto: Boolean(storageKey),
-    image: (storageKey && images?.get(storageKey)) || null,
+    hasPhoto: Boolean(row?.version),
+    image: await imageOf(userId, row),
     sharing: {
       current: effectiveSharing(row, company),
       options: sharingOptions(company),
@@ -90,11 +96,11 @@ export async function photoSharedWithCompany(userId: string): Promise<boolean | 
   const [row, company] = await Promise.all([
     prisma.profilePhoto.findUnique({
       where: { userId },
-      select: { storageKey: true, sharing: true, sharingOrgId: true },
+      select: { version: true, sharing: true, sharingOrgId: true },
     }),
     companyOf(userId),
   ]);
-  return Boolean(row?.storageKey) && effectiveSharing(row, company) !== "NONE";
+  return Boolean(row?.version) && effectiveSharing(row, company) !== "NONE";
 }
 
 /** The person's own export (GET /api/user/me/export): the choice and the picture. */
@@ -102,7 +108,7 @@ export async function exportProfilePhoto(userId: string) {
   const row = await prisma.profilePhoto.findUnique({
     where: { userId },
     select: {
-      storageKey: true,
+      version: true,
       contentType: true,
       sidePx: true,
       sharing: true,
@@ -110,12 +116,10 @@ export async function exportProfilePhoto(userId: string) {
     },
   });
   if (!row) return null;
-  const { storageKey, contentType, ...rest } = row;
-  const images =
-    storageKey && contentType ? await readPhotos([{ userId, storageKey, contentType }]) : null;
+  const { version, contentType, ...rest } = row;
   return {
     ...rest,
-    hasPhoto: storageKey !== null,
-    image: (storageKey && images?.get(storageKey)) || null,
+    hasPhoto: version !== null,
+    image: await imageOf(userId, { version, contentType }),
   };
 }

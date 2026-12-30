@@ -1,6 +1,6 @@
 /**
  * Profile photos (docs/design/profile-photos.md), dark behind
- * PROFILE_PHOTOS_ENABLED and object storage:
+ * PROFILE_PHOTOS_ENABLED:
  *
  *   GET    /                the person's own photo, choice and proven addresses
  *   PUT    /                the picture itself (image/jpeg or image/webp body)

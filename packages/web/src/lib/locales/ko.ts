@@ -599,8 +599,6 @@ const ko: Record<string, string> = {
   "settings.photo.limit.company": "{company}에서 회사 안에서만 공유하도록 정했습니다.",
   "settings.photo.error.unreadable":
     "이 사진은 쓸 수 없습니다. JPEG나 PNG 같은 다른 사진을 골라 주세요.",
-  "settings.photo.error.unavailable":
-    "지금은 사진을 저장할 수 없습니다. 잠시 후 다시 시도해 주세요.",
   "settings.photo.error.limit": "이제 고를 수 없는 항목입니다. 보이는 항목 중에서 골라 주세요.",
   "settings.photo.error.tooMany": "너무 자주 바꿨습니다. 나중에 다시 시도해 주세요.",
   "settings.photo.error.generic": "저장하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",

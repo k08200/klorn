@@ -78,24 +78,23 @@ looks like": anyone can upload any picture.
 - The server reads the container (`image-check.ts`): type by content, square, 32
   to 256 px, not animated. It also leaves out every metadata segment and anything
   after the image, so place data cannot arrive from another client either.
-- Stored privately under `u/<userId>/avatar/<uuid>`. Pictures travel only inside
-  authenticated answers (`private, no-store`); no URL leads to one.
+- Kept in the `ProfilePhoto` row (`bytes`; a CHECK holds the 64 KB). No bucket,
+  key or other service is needed. Every query that decides who may see a photo
+  leaves the bytes out; `photo-store.ts` reads them in one query, only for the
+  photos that will be shown and the client does not hold, with a 4 MB cache in
+  process. Pictures travel only inside authenticated answers
+  (`private, no-store`); no URL leads to one.
 - The web app keeps answers in memory for five minutes and stores nothing. A
   screen that is already open can show a photo for up to that long after it was
   hidden or removed; the server stops answering it at once.
 
 ## Deletion
 
-Replacing or removing changes the row first and then deletes the object. A key
-whose deletion the bucket refused stays in `retiredKeys` and the hourly storage
-sweep retries it. Account deletion and data wipe take the row, and the object
-goes with the user's storage prefix. `GET /api/user/me/export` holds the picture
-and the choice.
+Replacing and removing are one statement on the row. Account deletion and data
+wipe delete the row. `GET /api/user/me/export` holds the picture and the choice.
 
 ## Before turning it on for everyone
 
-1. Object storage: `OBJECT_STORAGE_ENABLED` and a private bucket. The photo flag
-   alone keeps the feature closed.
-2. The migration `20261230120000_profile_photo` applied before the code.
-3. For "only my company" to mean anything, companies must be able to join:
+1. The migration `20261230120000_profile_photo` applied before the code.
+2. For "only my company" to mean anything, companies must be able to join:
    `TEAMS_ENABLED` and the team prices (`pricing-tiers.md`).

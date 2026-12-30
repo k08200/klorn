@@ -87,7 +87,6 @@ export const COMPANY_LIMIT_OPTIONS: ReadonlyArray<{ value: PhotoSharingWire; key
 const ERROR_KEYS: Record<string, string> = {
   PHOTO_INVALID: "settings.photo.error.unreadable",
   PHOTO_TOO_LARGE: "settings.photo.error.unreadable",
-  PHOTO_UNAVAILABLE: "settings.photo.error.unavailable",
   SHARING_ABOVE_COMPANY_LIMIT: "settings.photo.error.limit",
   SHARING_NEEDS_COMPANY: "settings.photo.error.limit",
   "rate-limited": "settings.photo.error.tooMany",

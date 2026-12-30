@@ -569,7 +569,6 @@ const zh: Record<string, string> = {
   "settings.photo.limit.none": "{company} 不允许共享头像照片。",
   "settings.photo.limit.company": "{company} 只允许在公司内部共享。",
   "settings.photo.error.unreadable": "无法使用这张图片。请选择其他图片，例如 JPEG 或 PNG。",
-  "settings.photo.error.unavailable": "现在无法保存照片，请稍后再试。",
   "settings.photo.error.limit": "该选项已不可用，请从显示的选项中选择。",
   "settings.photo.error.tooMany": "更改过于频繁，请稍后再试。",
   "settings.photo.error.generic": "未能保存。请检查网络后重试。",

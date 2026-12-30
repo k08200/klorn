@@ -4,8 +4,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Real-Postgres proof of profile photos through the real routes and sessions
-// (routes/profile-photo.ts), with the in-memory object store. Made-up people and
-// mails only. Skipped unless KLORN_TEST_PG_URL points at a migrated database.
+// (routes/profile-photo.ts). Made-up people and mails only. Skipped unless KLORN_TEST_PG_URL points at a migrated database.
 const url = vi.hoisted(() => {
   const value = process.env.KLORN_TEST_PG_URL;
   if (value) process.env.DATABASE_URL = value;
@@ -17,11 +16,9 @@ import { registerDevice, signToken } from "../auth.js";
 import { prisma } from "../db.js";
 import { handleError } from "../error-handler.js";
 import { clearCautions } from "../mail/mail-caution.js";
-import { clearPhotoCache, sweepRetiredPhotos } from "../profile-photo/photo-store.js";
+import { clearPhotoCache, readPhotos } from "../profile-photo/photo-store.js";
 import { registerApiRoutes } from "../register-api-routes.js";
 import { SENDER_PHOTOS_RATE_LIMIT } from "../routes/profile-photo.js";
-import { MemoryObjectStore } from "../storage/memory-store.js";
-import { setObjectStoreForTests } from "../storage/runtime.js";
 import { deleteUserAndAllData, purgeAllUserData } from "../user-deletion.js";
 import { jpeg, PLACE_DATA, webp } from "./helpers/tiny-photos.js";
 
@@ -29,7 +26,6 @@ const describePg = url ? describe : describe.skip;
 const createdUsers: string[] = [];
 const createdOrgs: string[] = [];
 let app: FastifyInstance;
-let store: MemoryObjectStore;
 
 interface Session {
   userId: string;
@@ -63,6 +59,8 @@ async function upload(who: Session, picture = jpeg()) {
   expect(res.statusCode, res.body).toBe(200);
   return res.json();
 }
+
+const row = (who: Session) => prisma.profilePhoto.findUnique({ where: { userId: who.userId } });
 
 async function share(who: Session, sharing: string) {
   const res = await call(who, "PATCH", "/sharing", { sharing });
@@ -141,44 +139,35 @@ beforeAll(async () => {
 
 beforeEach(() => {
   process.env.PROFILE_PHOTOS_ENABLED = "true";
-  process.env.OBJECT_STORAGE_ENABLED = "true";
   process.env.TEAMS_ENABLED = "true";
   delete process.env.ROLLOUT_COHORT_USER_IDS;
-  store = new MemoryObjectStore();
-  setObjectStoreForTests(store);
   clearPhotoCache();
   clearCautions();
 });
 
 afterAll(async () => {
   if (!url) return;
-  for (const name of ["PROFILE_PHOTOS_ENABLED", "OBJECT_STORAGE_ENABLED", "TEAMS_ENABLED"]) {
+  for (const name of ["PROFILE_PHOTOS_ENABLED", "TEAMS_ENABLED"]) {
     delete process.env[name];
   }
-  setObjectStoreForTests(null);
   await app.close();
   await prisma.organization.deleteMany({ where: { id: { in: createdOrgs } } });
-  await prisma.storagePurge.deleteMany({ where: { userId: { in: createdUsers } } });
   await prisma.user.deleteMany({ where: { id: { in: createdUsers } } });
   await prisma.$disconnect();
 });
 
 describePg("the switch", () => {
-  it("answers the default 404 while the flag or object storage is off", async () => {
+  it("answers the default 404 while the flag is off, and needs no other flag", async () => {
     const who = await person("dark");
-    for (const [name, value] of [
-      ["PROFILE_PHOTOS_ENABLED", "false"],
-      ["OBJECT_STORAGE_ENABLED", "false"],
-    ] as const) {
-      process.env.PROFILE_PHOTOS_ENABLED = "true";
-      process.env.OBJECT_STORAGE_ENABLED = "true";
-      process.env[name] = value;
-      for (const session of [who, null]) {
-        const res = await call(session, "GET", "");
-        expect(res.statusCode).toBe(404);
-        expect(res.json().message).toBe("Route GET:/api/profile-photo not found");
-      }
+    process.env.PROFILE_PHOTOS_ENABLED = "false";
+    for (const session of [who, null]) {
+      const res = await call(session, "GET", "");
+      expect(res.statusCode).toBe(404);
+      expect(res.json().message).toBe("Route GET:/api/profile-photo not found");
     }
+    process.env.PROFILE_PHOTOS_ENABLED = "true";
+    delete process.env.OBJECT_STORAGE_ENABLED;
+    expect((await call(who, "GET", "")).statusCode).toBe(200);
   });
 
   it("in cohort mode neither opens to nor shows anyone outside the cohort", async () => {
@@ -215,9 +204,6 @@ describePg("the person's own photo", () => {
     const [type, data] = view.image.split(";base64,");
     expect(type).toBe("data:image/webp");
     expect(Buffer.from(data, "base64").includes(PLACE_DATA)).toBe(false);
-    expect(store.keys()).toHaveLength(1);
-    expect(store.keys()[0]).toContain(`u/${who.userId}/avatar/`);
-    expect(res.body).not.toContain("/avatar/");
   });
 
   it("goes by content, not by the declared type, and refuses anything else", async () => {
@@ -235,48 +221,43 @@ describePg("the person's own photo", () => {
     expect(json.statusCode).toBe(400);
   });
 
-  it("keeps one object: replacing and removing delete the old one, the choice stays", async () => {
+  it("replaces and removes the picture in the row; the choice stays", async () => {
     const who = await publicSender("replace");
-    const first = store.keys();
+    const first = await row(who);
     await upload(who, jpeg({ seed: 9 }));
-    expect(store.keys()).toHaveLength(1);
-    expect(store.keys()).not.toEqual(first);
+    const second = await row(who);
+    expect(second?.version).not.toBe(first?.version);
+    expect(Buffer.from(second?.bytes ?? []).equals(Buffer.from(first?.bytes ?? []))).toBe(false);
     const removed = (await call(who, "DELETE", "")).json();
     expect(removed).toMatchObject({ hasPhoto: false, image: null, sharing: { current: "KLORN" } });
-    expect(store.keys()).toEqual([]);
+    expect(await row(who)).toMatchObject({ bytes: null, version: null, contentType: null });
     expect((await call(who, "DELETE", "")).statusCode).toBe(200);
   });
 
-  it("two uploads at once leave exactly the object the row names", async () => {
+  it("takes first uploads at once, and shows the one the row holds", async () => {
     const who = await person("race");
     await Promise.all([1, 2, 3, 4].map((seed) => upload(who, jpeg({ seed }))));
-    const row = await prisma.profilePhoto.findUniqueOrThrow({ where: { userId: who.userId } });
-    expect(store.keys()).toEqual([row.storageKey]);
-    expect(row.retiredKeys).toEqual([]);
+    const held = Buffer.from((await row(who))?.bytes ?? []).toString("base64");
+    expect((await call(who, "GET", "")).json().image).toBe(`data:image/jpeg;base64,${held}`);
   });
 
-  it("hides a removed photo even when the bucket refuses, and the sweep deletes it later", async () => {
-    const reader = await person("reader");
-    const who = await publicSender("stuck");
+  it("the database itself refuses a picture over 64 KB", async () => {
+    const who = await person("huge");
+    await expect(
+      prisma.profilePhoto.create({ data: { userId: who.userId, bytes: new Uint8Array(65_537) } }),
+    ).rejects.toThrow(/ProfilePhoto_bytes_size/);
+  });
+
+  it("a kept picture is never served again once it was replaced or removed", async () => {
+    const reader = await person("cache-reader");
+    const who = await publicSender("cached");
     const id = await mail(reader, who.email);
-    const refuse = vi.spyOn(store, "deleteObject").mockRejectedValue(new Error("bucket down"));
-    expect((await call(who, "DELETE", "")).json().hasPhoto).toBe(false);
+    const before = await photosOf(reader, [id]);
+    await upload(who, jpeg({ seed: 7 }));
+    const after = await photosOf(reader, [id]);
+    expect(Object.values(after.images)).not.toEqual(Object.values(before.images));
+    await call(who, "DELETE", "");
     expect(await photosOf(reader, [id])).toEqual(NOTHING);
-    expect(store.keys()).toHaveLength(1);
-    refuse.mockRestore();
-    expect(await sweepRetiredPhotos()).toBeGreaterThan(0);
-    expect(store.keys()).toEqual([]);
-  });
-
-  it("refuses an upload while the account's objects are being deleted", async () => {
-    const who = await person("purging");
-    const now = new Date();
-    await prisma.storagePurge.create({
-      data: { userId: who.userId, requestedAt: now, nextAttemptAt: now },
-    });
-    const res = await call(who, "PUT", "", jpeg(), "image/jpeg");
-    expect([res.statusCode, res.json().code]).toEqual([503, "PHOTO_UNAVAILABLE"]);
-    expect(store.keys()).toEqual([]);
   });
 });
 
@@ -399,7 +380,7 @@ describePg("a sender's photo", () => {
     expect(Object.keys(answer.images)).toHaveLength(2);
     // The answer names no person, address or storage key.
     const text = JSON.stringify(answer);
-    for (const secret of [a.userId, a.email, "avatar/"]) expect(text).not.toContain(secret);
+    for (const secret of [a.userId, a.email]) expect(text).not.toContain(secret);
     const again = await photosOf(reader, ids, Object.keys(answer.images));
     expect(again).toEqual({ photos: answer.photos, images: {} });
   });
@@ -564,14 +545,35 @@ describePg("a sender's photo", () => {
     expect(Object.keys((await photosOf(colleague, [sent])).photos)).toEqual([sent]);
   });
 
-  it("gives initials, not an error, while the bucket is down", async () => {
-    const reader = await person("outage");
-    const sender = await publicSender("away");
-    const id = await mail(reader, sender.email);
+  it("reads the bytes only of photos it will show and the client does not hold", async () => {
+    const reader = await person("frugal");
+    const shown = await publicSender("shown-once");
+    const hidden = await person("kept-back");
+    await upload(hidden);
+    const forged = await publicSender("not-proven");
+    const ids = [
+      await mail(reader, shown.email),
+      await mail(reader, hidden.email),
+      await mail(reader, forged.email, { dmarcPass: false }),
+    ];
     clearPhotoCache();
-    vi.spyOn(store, "getObject").mockRejectedValueOnce(new Error("bucket down"));
-    expect(await photosOf(reader, [id])).toEqual(NOTHING);
-    expect(Object.keys((await photosOf(reader, [id])).photos)).toEqual([id]);
+    const find = vi.spyOn(prisma.profilePhoto, "findMany");
+    const answer = await photosOf(reader, ids);
+    const byteReads = () => find.mock.calls.filter(([args]) => args?.select?.bytes);
+    expect(byteReads()).toHaveLength(1);
+    expect(byteReads()[0]?.[0]?.where?.userId).toEqual({ in: [shown.userId] });
+    for (const [args] of find.mock.calls) expect(args?.select).toBeDefined();
+    find.mockClear();
+    clearPhotoCache();
+    await photosOf(reader, ids, Object.values(answer.photos));
+    expect(byteReads()).toHaveLength(0);
+    find.mockRestore();
+  });
+
+  it("answers nothing for a picture replaced between the decision and the read", async () => {
+    const who = await publicSender("moved-on");
+    const stale = { userId: who.userId, version: randomUUID(), contentType: "image/jpeg" };
+    expect((await readPhotos([stale])).size).toBe(0);
   });
 
   it("refuses long lists and too many requests", async () => {
@@ -588,24 +590,22 @@ describePg("a sender's photo", () => {
 });
 
 describePg("deleting", () => {
-  it("the account takes the photo and its object along", async () => {
+  it("the account takes the photo along", async () => {
     const reader = await person("left-behind");
     const who = await publicSender("gone");
     const id = await mail(reader, who.email);
     await deleteUserAndAllData(who.userId);
-    expect(store.keys()).toEqual([]);
     expect(await prisma.profilePhoto.findUnique({ where: { userId: who.userId } })).toBeNull();
     expect(await photosOf(reader, [id])).toEqual(NOTHING);
   });
 
-  it("a data wipe takes the photo, its object and the choice", async () => {
+  it("a data wipe takes the photo and the choice", async () => {
     const who = await publicSender("wiped");
     expect(await purgeAllUserData(who.userId)).toBe("purged");
-    expect(store.keys()).toEqual([]);
     expect(await prisma.profilePhoto.findUnique({ where: { userId: who.userId } })).toBeNull();
   });
 
-  it("the export holds the picture and the choice, and no storage key", async () => {
+  it("the export holds the picture and the choice", async () => {
     const who = await publicSender("export");
     const res = await app.inject({
       method: "GET",
@@ -615,6 +615,5 @@ describePg("deleting", () => {
     const { profilePhoto } = res.json();
     expect(profilePhoto).toMatchObject({ hasPhoto: true, sharing: "KLORN", sidePx: 128 });
     expect(profilePhoto.image).toContain("data:image/jpeg;base64,");
-    expect(JSON.stringify(profilePhoto)).not.toContain("/avatar/");
   });
 });

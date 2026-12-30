@@ -602,7 +602,6 @@ const en: Record<string, string> = {
   "settings.photo.limit.company": "{company} allows sharing inside the company only.",
   "settings.photo.error.unreadable":
     "This picture cannot be used. Choose another one, such as a JPEG or PNG.",
-  "settings.photo.error.unavailable": "Photos cannot be saved right now. Try again in a moment.",
   "settings.photo.error.limit":
     "This choice is no longer available. Pick one of the choices shown.",
   "settings.photo.error.tooMany": "Too many changes. Try again later.",

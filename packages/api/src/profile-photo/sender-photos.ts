@@ -21,7 +21,7 @@ import { profilePhotosOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { extractEmailAddress } from "../mail/email-address.js";
 import { cautionedAmong } from "../mail/mail-caution.js";
-import { readPhotos } from "./photo-store.js";
+import { type PhotoRef, readPhotos } from "./photo-store.js";
 import { provenOwnersOf } from "./proven-addresses.js";
 import { mayViewPhoto } from "./sharing.js";
 
@@ -53,27 +53,19 @@ async function provenMails(userId: string, emailIds: readonly string[]): Promise
     .filter((mail) => mail.sender.includes("@"));
 }
 
-interface VisiblePhoto {
-  userId: string;
-  storageKey: string;
-  contentType: string;
-  version: string;
-}
-
 /** The photos among these people's that this user may see, by person. */
 async function visiblePhotos(
   viewerId: string,
   ownerIds: readonly string[],
-): Promise<Map<string, VisiblePhoto>> {
-  const visible = new Map<string, VisiblePhoto>();
+): Promise<Map<string, PhotoRef>> {
+  const visible = new Map<string, PhotoRef>();
   const open = ownerIds.filter((id) => profilePhotosOpenTo(id));
   if (open.length === 0) return visible;
   const [rows, memberships] = await Promise.all([
     prisma.profilePhoto.findMany({
-      where: { userId: { in: open }, storageKey: { not: null } },
+      where: { userId: { in: open }, version: { not: null } },
       select: {
         userId: true,
-        storageKey: true,
         contentType: true,
         version: true,
         sharing: true,
@@ -90,11 +82,11 @@ async function visiblePhotos(
   );
   const viewer = { userId: viewerId, orgId: companies.get(viewerId)?.orgId ?? null };
   for (const row of rows) {
-    const { userId, storageKey, contentType, version } = row;
-    if (!storageKey || !contentType || !version) continue;
+    const { userId, contentType, version } = row;
+    if (!contentType || !version) continue;
     const owner = { userId, choice: row, company: companies.get(userId) ?? null };
     if (mayViewPhoto(viewer, owner)) {
-      visible.set(userId, { userId, storageKey, contentType, version });
+      visible.set(userId, { userId, contentType, version });
     }
   }
   return visible;
@@ -137,11 +129,11 @@ export async function senderPhotosFor(
   const wanted = new Map(
     safe
       .filter(({ photo }) => !held.has(photo.version))
-      .map(({ photo }) => [photo.storageKey, photo] as const),
+      .map(({ photo }) => [photo.version, photo] as const),
   );
   const urls = await readPhotos([...wanted.values()]);
   for (const { mail, photo } of safe) {
-    const url = urls.get(photo.storageKey);
+    const url = urls.get(photo.version);
     if (!url && !held.has(photo.version)) continue;
     answer.photos[mail.id] = photo.version;
     if (url) answer.images[photo.version] = url;

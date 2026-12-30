@@ -227,22 +227,18 @@ enum PhotoSharing {
 }
 
 /// A person's own profile photo (PROFILE_PHOTOS_ENABLED). One row per user, kept
-/// after the photo is removed so that the sharing choice survives. The bytes are
-/// in object storage under the user's prefix (storage/keys.ts, purpose "avatar").
+/// after the photo is removed so that the sharing choice survives. Select columns
+/// by name: only profile-photo/photo-store.ts reads `bytes`.
 model ProfilePhoto {
   userId       String        @id
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// Object key of the current photo; null = no photo. Never on the wire.
-  storageKey   String?
+  /// The picture itself, at most 64 KB (a CHECK holds it); null = no photo.
+  bytes        Bytes?
   /// Random, new with every upload: what a client caches the image under.
   version      String?
   contentType  String?       @db.VarChar(16)
-  sizeBytes    Int?
   /// Width and height (the photo is square), in pixels.
   sidePx       Int?
-  /// Objects no longer used whose deletion has not succeeded yet; the hourly
-  /// storage sweep retries them (profile-photo/photo-store.ts).
-  retiredKeys  String[]      @default([])
   /// The person's own choice; null = never chosen, so the default applies.
   sharing      PhotoSharing?
   /// The organization the choice was made in; null = made without one. A choice

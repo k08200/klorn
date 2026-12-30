@@ -75,8 +75,8 @@ interface User {
   // SHELL_V3. True renders the people-first home and its frame
   // (components/people-home). Undefined (older API) = off.
   peopleHome?: boolean;
-  // Server-driven client flag: the API's PROFILE_PHOTOS_ENABLED (with object
-  // storage), cohort-aware. True shows Settings → Profile photo and asks for
+  // Server-driven client flag: the API's PROFILE_PHOTOS_ENABLED,
+  // cohort-aware. True shows Settings → Profile photo and asks for
   // senders' photos. Undefined (older API) = off.
   profilePhotos?: boolean;
   // Server-driven client flag: the API's ONBOARDING_V2 (productization plan

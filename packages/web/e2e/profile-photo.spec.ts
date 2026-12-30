@@ -238,9 +238,9 @@ test("a file that is no picture and a refused save change nothing and say so", a
   await pick(page, Buffer.from("not a picture"));
   await expect(panel(page).getByRole("alert")).toContainText("This picture cannot be used");
   await pick(page, await portrait(page));
-  server.refuse = { status: 503, json: { error: "x", code: "PHOTO_UNAVAILABLE" } };
+  server.refuse = { status: 500, json: { error: "x" } };
   await page.getByRole("button", { name: "Save photo" }).click();
-  await expect(panel(page).getByRole("alert")).toContainText("cannot be saved right now");
+  await expect(panel(page).getByRole("alert")).toContainText("Not saved");
   // The crop is still there to try again.
   await page.getByRole("button", { name: "Save photo" }).click();
   await expect(page.getByAltText("Your profile photo")).toBeVisible();

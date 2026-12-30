@@ -17,7 +17,7 @@ import { randomUUID } from "node:crypto";
 import { StorageError } from "./errors.js";
 
 /** What an object is for. Adding a purpose is a code change, never an input. */
-export const STORAGE_PURPOSES = ["drive", "attachment", "avatar"] as const;
+export const STORAGE_PURPOSES = ["drive", "attachment"] as const;
 export type StoragePurpose = (typeof STORAGE_PURPOSES)[number];
 
 const KEY_ROOT = "u";
