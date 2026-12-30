@@ -24,6 +24,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -36,6 +37,7 @@ import {
   SPLIT_STORAGE_PREFIX,
   type SplitAnchor,
   splitKeyFor,
+  splitRoom,
   splitSizeAt,
 } from "./primitive-logic";
 
@@ -68,7 +70,28 @@ export interface SplitPaneProps {
    * panel on the right edge (the shell's Assistant). The other pane flexes.
    */
   anchor?: SplitAnchor;
+  /**
+   * Width in rem the flexing pane keeps: the sized pane is drawn narrower than
+   * its remembered width (never below `min`) to leave it that much.
+   */
+  keepRoom?: number;
+  /**
+   * The pane to fold away, still mounted, while `keepRoom` does not fit beside
+   * the narrowest sized pane.
+   */
+  foldWhenTight?: "start" | "end";
+  /** A pane folded away whatever the width; the other one takes it all. */
+  fold?: "start" | "end";
 }
+
+/** What the divider takes from the panes: 9px wide, 4px of it over each. */
+const DIVIDER_PX = 1;
+
+// The server has no layout; the first client render measures before it paints.
+const useMeasureEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+const rootFontPx = () =>
+  Number.parseFloat(window.getComputedStyle(document.documentElement).fontSize) || 16;
 
 function readStored(key: string, min: number, max: number): number | null {
   try {
@@ -90,26 +113,56 @@ export function SplitPane({
   storageKey,
   defaultSize,
   min,
-  max,
+  max: maxSize,
   label,
   start,
   end,
   className = "",
   anchor = "start",
+  keepRoom = 0,
+  foldWhenTight,
+  fold,
 }: SplitPaneProps) {
   const sizedId = useId();
   // The server and the first client render use the default; the stored
   // width arrives in an effect, so hydration never mismatches.
-  const [size, setSize] = useState(() => clampSize(defaultSize, min, max));
+  const [size, setSize] = useState(() => clampSize(defaultSize, min, maxSize));
+  const [room, setRoom] = useState({ max: maxSize, fits: true });
   const [dragging, setDragging] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const sizeRef = useRef(size);
   sizeRef.current = size;
 
+  useMeasureEffect(() => {
+    const container = containerRef.current;
+    if (!container || keepRoom <= 0) {
+      setRoom({ max: maxSize, fits: true });
+      return;
+    }
+    const measure = () => {
+      const next = splitRoom(
+        container.clientWidth - DIVIDER_PX,
+        keepRoom * rootFontPx(),
+        min,
+        maxSize,
+      );
+      setRoom((prev) => (prev.max === next.max && prev.fits === next.fits ? prev : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    return () => observer.disconnect();
+  }, [keepRoom, min, maxSize]);
+
+  // The remembered width stays as chosen; it is only drawn narrower for now.
+  const max = room.max;
+  const shown = Math.min(size, max);
+  const folded = fold ?? (room.fits ? undefined : foldWhenTight);
+
   useEffect(() => {
-    const stored = readStored(storageKey, min, max);
+    const stored = readStored(storageKey, min, maxSize);
     if (stored !== null) setSize(stored);
-  }, [storageKey, min, max]);
+  }, [storageKey, min, maxSize]);
 
   const commit = useCallback(
     (next: number) => {
@@ -149,7 +202,7 @@ export function SplitPane({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const next = keyResize(splitKeyFor(event.key, anchor), event.shiftKey, size, {
+    const next = keyResize(splitKeyFor(event.key, anchor), event.shiftKey, shown, {
       min,
       max,
       defaultSize,
@@ -159,26 +212,33 @@ export function SplitPane({
     commit(next);
   };
 
+  const pane = (side: SplitAnchor) => {
+    const hidden = folded === side ? "hidden" : "";
+    // Beside a folded pane there is one pane left: it takes the whole width.
+    if (side !== anchor || folded) {
+      return { className: `min-h-0 min-w-0 flex-1 ${hidden}` };
+    }
+    return {
+      id: sizedId,
+      className: "min-h-0 shrink-0 overflow-hidden",
+      style: { width: shown },
+    };
+  };
+
   return (
     <div
       ref={containerRef}
       data-dragging={dragging || undefined}
       className={`flex min-h-0 min-w-0 ${dragging ? "cursor-col-resize select-none" : ""} ${className}`}
     >
-      {anchor === "start" ? (
-        <div id={sizedId} className="min-h-0 shrink-0 overflow-hidden" style={{ width: size }}>
-          {start}
-        </div>
-      ) : (
-        <div className="min-h-0 min-w-0 flex-1">{start}</div>
-      )}
+      <div {...pane("start")}>{start}</div>
       {/* biome-ignore lint/a11y/useSemanticElements: a focusable window splitter is role="separator" by the ARIA pattern; <hr> cannot take focus or a value */}
       <div
         role="separator"
         aria-orientation="vertical"
         aria-label={label}
         aria-controls={sizedId}
-        aria-valuenow={size}
+        aria-valuenow={shown}
         aria-valuemin={min}
         aria-valuemax={max}
         tabIndex={0}
@@ -187,9 +247,9 @@ export function SplitPane({
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
         onLostPointerCapture={endDrag}
-        onDoubleClick={() => commit(clampSize(defaultSize, min, max))}
+        onDoubleClick={() => commit(clampSize(defaultSize, min, maxSize))}
         onKeyDown={onKeyDown}
-        className="group/splitter focus-ring relative -mx-1 w-[9px] shrink-0 cursor-col-resize touch-none"
+        className={`group/splitter focus-ring relative -mx-1 w-[9px] shrink-0 cursor-col-resize touch-none ${folded ? "hidden" : ""}`}
       >
         <span
           aria-hidden="true"
@@ -198,13 +258,7 @@ export function SplitPane({
           }`}
         />
       </div>
-      {anchor === "start" ? (
-        <div className="min-h-0 min-w-0 flex-1">{end}</div>
-      ) : (
-        <div id={sizedId} className="min-h-0 shrink-0 overflow-hidden" style={{ width: size }}>
-          {end}
-        </div>
-      )}
+      <div {...pane("end")}>{end}</div>
     </div>
   );
 }

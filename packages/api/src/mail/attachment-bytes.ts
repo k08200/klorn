@@ -72,8 +72,13 @@ export type AttachmentBytes = { ok: true; bytes: Buffer } | Failure<404 | 409 | 
 /** One part from an opened source: "not connected" was already decided by opening it. */
 export type PartBytes = { ok: true; bytes: Buffer } | Failure<404 | 413 | 502>;
 
+/** Aborting `signal` stops the read where it stands; the promise then fails or answers 502. */
+export interface ReadOptions {
+  signal?: AbortSignal;
+}
+
 export type AttachmentSource =
-  | { ok: true; fetch: (part: StoredPartRef) => Promise<PartBytes> }
+  | { ok: true; fetch: (part: StoredPartRef, options?: ReadOptions) => Promise<PartBytes> }
   | Failure<409>;
 
 const NOT_FOUND: Failure<404> = { ok: false, status: 404, error: "Attachment body not found" };
@@ -88,9 +93,10 @@ const IMAP_KEYS: ReadonlySet<string> = new Set<string>(Object.keys(IMAP_PROVIDER
 export async function fetchStoredAttachmentBytes(
   userId: string,
   row: StoredAttachmentRef,
+  options?: ReadOptions,
 ): Promise<AttachmentBytes> {
   const source = await openAttachmentSource(userId, row.email);
-  return source.ok ? source.fetch(row) : source;
+  return source.ok ? source.fetch(row, options) : source;
 }
 
 /** The message's own mailbox, resolved once for any number of its parts. */
@@ -122,12 +128,11 @@ async function openGmail(userId: string, email: StoredMessageRef): Promise<Attac
   const gmail = google.gmail({ version: "v1", auth });
   return {
     ok: true,
-    fetch: async (part) => {
-      const res = await gmail.users.messages.attachments.get({
-        userId: "me",
-        messageId: email.gmailId,
-        id: part.gmailAttachmentId,
-      });
+    fetch: async (part, { signal } = {}) => {
+      const which = { userId: "me", messageId: email.gmailId, id: part.gmailAttachmentId };
+      const res = await (signal
+        ? gmail.users.messages.attachments.get(which, { signal })
+        : gmail.users.messages.attachments.get(which));
       const data = res.data.data;
       return data ? { ok: true, bytes: Buffer.from(data, "base64url") } : NOT_FOUND;
     },
@@ -144,13 +149,14 @@ async function openOutlook(
   const prefix = `outlook:${bearer.email}:`;
   return {
     ok: true,
-    fetch: async (part) => {
+    fetch: async (part, { signal } = {}) => {
       if (!email.gmailId.startsWith(prefix)) return NOT_FOUND;
       const result = await fetchOutlookAttachmentBytes(
         bearer.accessToken,
         email.gmailId.slice(prefix.length),
         part.gmailAttachmentId,
         MAX_ATTACHMENT_DOWNLOAD_BYTES,
+        signal,
       );
       if ("bytes" in result) return { ok: true, bytes: result.bytes };
       if ("tooLarge" in result) return TOO_LARGE;
@@ -178,7 +184,7 @@ async function openImap(
   const messageIdHeader = envelopeMessageId(email.messageIdHeader);
   return {
     ok: true,
-    fetch: async (part) => {
+    fetch: async (part, { signal: stop } = {}) => {
       if (uid === null || !part.partKey || !IMAP_SECTION.test(part.partKey)) return NOT_FOUND;
       const target: ImapPartTarget = {
         uid,
@@ -187,7 +193,12 @@ async function openImap(
         messageIdHeader,
       };
       const result = await runAccountTask(provider, session, ({ signal }) =>
-        withImapClient(provider, session, (client) => downloadPart(client, target), signal),
+        withImapClient(
+          provider,
+          session,
+          (client) => downloadPart(client, target),
+          stop ? AbortSignal.any([signal, stop]) : signal,
+        ),
       );
       // The session layer's own soft failure (busy, cooldown, timeout, transport) has no `ok`.
       return "ok" in result ? result : { ok: false, status: 502, error: result.error };

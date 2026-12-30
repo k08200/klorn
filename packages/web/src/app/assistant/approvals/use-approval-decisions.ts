@@ -5,7 +5,7 @@
  * that — for the pointer and for the keyboard alike. The keys (j / k, a, x,
  * o) come from the HOTKEYS table and exist only with KEYBOARD_TRIAGE; approve
  * and reject answer only for a card the user picked with j / k first, so a
- * stray key never approves anything.
+ * stray key never approves anything. A key never approves a mail that goes out.
  */
 
 import { useEffect, useState } from "react";
@@ -13,7 +13,7 @@ import { useT } from "../../../lib/i18n";
 import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
 import { useHotkeys, useKeyboardTriage } from "../../../lib/use-hotkeys";
 import { approvalDomId } from "./approval-card";
-import { type ApprovalModel, nextSelection } from "./model";
+import { type ApprovalModel, approveKeyWorks, nextSelection } from "./model";
 import type { useApprovals } from "./use-approvals";
 
 type Approvals = ReturnType<typeof useApprovals>;
@@ -68,6 +68,8 @@ export function useApprovalDecisions(models: readonly ApprovalModel[], approvals
 
   const noPick = () => (picked ? null : t("keys.reason.noApproval"));
   const notReady = () => noPick() ?? (approvals.approving ? t("keys.reason.busy") : null);
+  const notByKey = () =>
+    notReady() ?? (picked && !approveKeyWorks(picked) ? t("keys.reason.sendsMail") : null);
   useHotkeys(
     "approvals",
     {
@@ -77,7 +79,7 @@ export function useApprovalDecisions(models: readonly ApprovalModel[], approvals
         run: () => picked && toggleExpanded(picked.id),
         disabledReason: noPick,
       },
-      "approvals.approve": { run: () => picked && void approve(picked), disabledReason: notReady },
+      "approvals.approve": { run: () => picked && void approve(picked), disabledReason: notByKey },
       "approvals.reject": { run: () => picked && setRejecting(picked), disabledReason: notReady },
     },
     useKeyboardTriage(),

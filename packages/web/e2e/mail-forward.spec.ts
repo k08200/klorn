@@ -127,3 +127,31 @@ test("a lost answer says the mail may have gone, and Send again repeats the same
   expect(first?.requestId).toMatch(/^[0-9a-f]{32}$/);
   expect(second).toEqual(first);
 });
+
+test.describe("phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("Forward opens from the mail's actions, with Send in view and nothing past the edge", async ({
+    page,
+  }) => {
+    const api = await openReader(page, true, () => ({ body: { success: true } }));
+    const button = page.getByRole("button", { name: "Forward" });
+    if (await button.isVisible()) await button.click();
+    else {
+      await page.getByRole("button", { name: "More", exact: true }).first().click();
+      await page.getByRole("menuitem", { name: "Forward" }).click();
+    }
+    await sheet(page).getByLabel("To", { exact: true }).fill("min@office.example");
+    await sheet(page).getByLabel("Your note (optional)").fill("For your information.");
+    const send = sheet(page).getByRole("button", { name: "Send" });
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await shot(page, "phone-en-light-forward");
+    const over = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(over).toBe(0);
+    await send.click();
+    await expect(sheet(page)).toHaveCount(0);
+    expect(api.writes(PATH)).toHaveLength(1);
+  });
+});

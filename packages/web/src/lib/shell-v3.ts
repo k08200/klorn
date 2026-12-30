@@ -66,6 +66,8 @@ export const ASSISTANT_PANEL = {
   defaultSize: 360,
   min: 320,
   max: 560,
+  /** The page beside it stays this wide in rem: 480px and its scrollbar's room. */
+  pageRoomRem: 31,
 } as const;
 
 /**

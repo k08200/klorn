@@ -87,6 +87,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       REPLY_ALL_ENABLED: cohortCapableFlag(env, "REPLY_ALL_ENABLED"),
       // Read per request by config.ts replyFilesOpenTo(). Needs COMPOSE_V2_ENABLED too.
       REPLY_FILES_ENABLED: cohortCapableFlag(env, "REPLY_FILES_ENABLED"),
+      // Read per request by config.ts attachmentViewEnabled() and attachmentViewOpenTo().
+      ATTACHMENT_VIEW_ENABLED: cohortCapableFlag(env, "ATTACHMENT_VIEW_ENABLED"),
+      // Read per request by config.ts pdfViewOpenTo().
+      PDF_VIEW_ENABLED: cohortCapableFlag(env, "PDF_VIEW_ENABLED"),
       // Read per call by config.ts listUnsubscribeAllOpenTo and
       // unsubscribeActionsOpenTo (docs/design/mail-cleanup-actions.md, PR5): the
       // IMAP and Outlook List-Unsubscribe headers, /api/email/senders.
@@ -152,6 +156,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // read as a quote request (mail/quote-request-model-read.ts).
       // True for "true" or "cohort".
       QUOTE_REQUEST_MODEL_READ_ENABLED: cohortCapableFlag(env, "QUOTE_REQUEST_MODEL_READ_ENABLED"),
+      // Read per call by config.ts quoteRequestFormsOpenTo (mail/website-form-reply.ts):
+      // requests from a website's contact form; also needs
+      // QUOTE_REQUEST_MODEL_READ_ENABLED. True for "true" or "cohort".
+      QUOTE_REQUEST_FORMS_ENABLED: cohortCapableFlag(env, "QUOTE_REQUEST_FORMS_ENABLED"),
       // Read per judged mail by config.ts codeMailRingOpenTo
       // (judge/firewall-push.ts). True for "true" or "cohort".
       CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),
@@ -235,6 +243,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // and the 24h contrast pairs only when this is on. True for "true" or
       // "cohort" (ROLLOUT_COHORT_USER_IDS only; the eval needs "true").
       JUDGE_TIME_ANCHOR: cohortCapableFlag(env, "JUDGE_TIME_ANCHOR"),
+      // Read per judge call by judge/alert-push.ts: a proven service's risk alert or
+      // stopped-service payment failure may ring. True for "true" or "cohort".
+      JUDGE_ALERT_PUSH: cohortCapableFlag(env, "JUDGE_ALERT_PUSH"),
       // Read per call by pim/due-digest.ts dueDigestOpenTo (the deadline plan,
       // decision 4): open USER commitments from mail asks and the user's own
       // promises, the daily due-soon bundle, Today's "Due soon" group and its

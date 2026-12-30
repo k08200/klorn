@@ -172,7 +172,7 @@ describe("SplitPane", () => {
       "aria-label={label}",
       // The pane the divider sizes: the start pane, or the end pane with anchor="end".
       "aria-controls={sizedId}",
-      "aria-valuenow={size}",
+      "aria-valuenow={shown}",
       "aria-valuemin={min}",
       "aria-valuemax={max}",
       "tabIndex={0}",
@@ -183,8 +183,9 @@ describe("SplitPane", () => {
 
   it('names whichever pane it sizes: start by default, end with anchor="end"', () => {
     expect(src).toMatch(/anchor = "start"/);
-    // Both branches put the controlled id on the sized pane, nowhere else.
-    expect(src.match(/id=\{sizedId\}/g)).toHaveLength(2);
+    // The controlled id sits on the sized pane, nowhere else.
+    expect(src.match(/id: sizedId/g)).toHaveLength(1);
+    expect(src).toMatch(/if \(side !== anchor \|\| folded\)/);
     expect(src).toMatch(/splitSizeAt\(/);
     expect(src).toMatch(/keyResize\(splitKeyFor\(event\.key, anchor\)/);
   });
@@ -303,5 +304,15 @@ describe("Icons", () => {
     for (const lane of ["push", "meeting", "queue", "info", "silent"]) {
       expect(names).not.toContain(lane);
     }
+  });
+});
+
+describe("a split keeps room for the pane beside it", () => {
+  it("draws the sized pane narrower, never below its minimum", async () => {
+    const { splitRoom } = await import("../../../web/src/components/ui/primitive-logic");
+    expect(splitRoom(1200, 480, 280, 640)).toEqual({ max: 640, fits: true });
+    expect(splitRoom(824, 480, 280, 640)).toEqual({ max: 344, fits: true });
+    expect(splitRoom(760, 480, 280, 640)).toEqual({ max: 280, fits: true });
+    expect(splitRoom(759, 480, 280, 640)).toEqual({ max: 280, fits: false });
   });
 });

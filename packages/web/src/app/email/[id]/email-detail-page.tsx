@@ -1,6 +1,6 @@
 "use client";
 
-import type { EmailUnsubscribeResponse, ReplyAllWire } from "@klorn/contract";
+import type { EmailUnsubscribeResponse, ReplyAllWire, WebsiteFormSource } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -27,6 +27,7 @@ import { useAskAbout } from "../../../lib/actions/use-ask-about";
 import { API_BASE, apiFetch, authHeaders } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { apiErrorField, isEntitlementRefusal } from "../../../lib/entitlement";
+import { textWait } from "../../../lib/hotkeys";
 import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
@@ -1097,8 +1098,11 @@ function EmailDetailView() {
   const focusReplyOnOpen = searchParams?.get("focus") === "reply";
   const emailLoaded = email !== null;
   useEffect(() => {
-    if (focusReplyOnOpen && emailLoaded) focusReplyEntry();
-  }, [focusReplyOnOpen, emailLoaded]);
+    if (!focusReplyOnOpen) return;
+    if (emailLoaded) focusReplyEntry();
+    // It did not load: there is no box to wait for.
+    else if (!loading) textWait.stop();
+  }, [focusReplyOnOpen, emailLoaded, loading]);
 
   const unsubscribeSheet = (
     <UnsubscribeSheet
@@ -1225,6 +1229,7 @@ function EmailDetailView() {
                         }
                         draft={reply}
                         canSend={canReply}
+                        websiteForm={email.websiteForm}
                         intent={draftIntent}
                         drafting={drafting}
                         sending={sendingDraft}
@@ -1460,6 +1465,7 @@ function EmailDetailView() {
           <ReplyDraftBox
             draft={reply}
             canSend={canReply}
+            websiteForm={email.websiteForm}
             intent={draftIntent}
             drafting={drafting}
             sending={sendingDraft}
@@ -1958,6 +1964,7 @@ function ReplyDraftBox({
   onSend,
   sendError,
   canSend,
+  websiteForm,
   presets = "inline",
   layout = "inline",
   replyAll = null,
@@ -1985,6 +1992,8 @@ function ReplyDraftBox({
   /** The reply being written; null only where this inbox cannot send. */
   draft: ReplyDraft | null;
   canSend: boolean;
+  /** The mail came through a website form: say where the reply goes. */
+  websiteForm?: WebsiteFormSource;
   intent: string;
   drafting: boolean;
   sending: boolean;
@@ -2190,6 +2199,16 @@ function ReplyDraftBox({
           onChange={onRecipientsChange}
           disabled={sending}
         />
+      )}
+      {websiteForm && canSend && (
+        <p
+          data-testid="reply-website-form"
+          className="mb-3 text-role-caption text-ink [overflow-wrap:anywhere]"
+        >
+          {websiteForm.replyTo
+            ? t("emailDetail.replyDraft.form.replyTo", { address: websiteForm.replyTo })
+            : t("emailDetail.replyDraft.form.noAddress")}
+        </p>
       )}
       {draft && (
         <div className="space-y-2">

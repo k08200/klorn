@@ -369,6 +369,8 @@ export function useNotificationSettings() {
     queryKey: hk.notifications,
     queryFn: ({ signal }) => getServices().ep.settings.notifications({ signal }),
     staleTime: 60_000,
+    // Also changed on the web: a settings screen must not open on an old answer.
+    refetchOnMount: "always",
   });
 }
 
