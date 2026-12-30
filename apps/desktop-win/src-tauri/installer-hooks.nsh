@@ -4,9 +4,10 @@
 ; before that check, and before the old version's uninstaller, which has the
 ; same check.
 ;
-; Somebody installing by hand is asked first: a mail being written is only in
-; Klorn's window. Unattended installs (/S, /P) close it at once. If it cannot be
-; closed, the installer says so and offers the download page.
+; What is being written in Klorn is kept in its window only, so it is never
+; closed without a question. A silent install (/S) can ask nobody: over a running
+; Klorn it installs nothing and ends with 3. If Klorn cannot be closed, the
+; installer says so and offers the download page.
 
 !macro KLORN_SAY result english korean chinese
   ; The installer itself speaks English only: these follow Windows' language.
@@ -33,12 +34,15 @@
       nsis_tauri_utils::FindProcessCurrentUser "${MAINBINARYNAME}.exe"
       Pop $R9
       ${If} $R9 = 0
-      ${AndIfNot} ${Silent}
-      ${AndIf} $PassiveMode <> 1
+        ${If} ${Silent}
+          !insertmacro WriteErrorToConsole "Klorn is running: close it first, or install without /S.$\n"
+          SetErrorLevel 3
+          Quit
+        ${EndIf}
         !insertmacro KLORN_SAY $R7 \
-          "Klorn is open. Close it and install ${VERSION}?$\r$\n$\r$\nA mail you are still writing would be lost. To finish it first, choose Cancel." \
-          "Klorn이 켜져 있어요. 닫고 ${VERSION}을 설치할까요?$\r$\n$\r$\n쓰고 있던 메일은 사라져요. 먼저 마무리하려면 취소를 눌러 주세요." \
-          "Klorn 正在运行。要关闭它并安装 ${VERSION} 吗?$\r$\n$\r$\n正在撰写的邮件会丢失。如需先完成,请选择“取消”。"
+          "Klorn is open. Close it and install ${VERSION}?$\r$\n$\r$\nAnything you are still writing in it would be lost. To finish that first, choose Cancel." \
+          "Klorn이 켜져 있어요. 닫고 ${VERSION}을 설치할까요?$\r$\n$\r$\n쓰던 글이 있다면 사라져요. 먼저 마무리하려면 취소를 눌러 주세요." \
+          "Klorn 正在运行。要关闭它并安装 ${VERSION} 吗?$\r$\n$\r$\n如果有尚未写完的内容,将会丢失。如需先完成,请选择“取消”。"
         ${If} ${Cmd} `MessageBox MB_OKCANCEL|MB_ICONQUESTION|MB_SETFOREGROUND "$R7" IDCANCEL`
           SetErrorLevel 1
           Quit
