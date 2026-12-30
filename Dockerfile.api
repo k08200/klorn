@@ -1,7 +1,12 @@
+# Three stages: "build" compiles with every tool, "deps" installs only what the
+# server needs, and the last one takes the results of both. The server pulls
+# only the last one, and an update with a stop is mostly that pull.
 FROM node:22-slim AS base
 RUN corepack enable && corepack prepare pnpm@10.28.2 --activate
 RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
+
+FROM base AS build
 
 # Install dependencies
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
@@ -17,6 +22,18 @@ COPY packages/api/ packages/api/
 RUN cd packages/api && npx prisma generate
 RUN pnpm --filter @klorn/api build
 
+# Only the packages the server needs, plus the Prisma CLI, which start.sh runs.
+FROM base AS deps
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY packages/api/package.json packages/api/
+COPY packages/contract/package.json packages/contract/
+RUN pnpm install --frozen-lockfile --prod --filter @klorn/api
+COPY packages/api/prisma/ packages/api/prisma/
+RUN cd packages/api && npx prisma generate
+
+FROM node:22-slim
+RUN apt-get update && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
 # Run as an unprivileged user with a fixed uid/gid (10001), so a host
 # directory mounted into the container can be chowned to match. The app tree
 # stays root-owned and read-only to the process; the one path it writes inside
@@ -28,11 +45,9 @@ RUN groupadd --gid 10001 klorn \
     --shell /usr/sbin/nologin klorn \
   && mkdir -p packages/api/data \
   && chown -R klorn:klorn packages/api/data
-# The pnpm prepared above lives in root's corepack cache. Prepare it again under
-# a shared COREPACK_HOME so operator commands run in the container
-# (`docker compose exec api pnpm ...`) find it without a download.
-ENV COREPACK_HOME=/usr/local/share/corepack
-RUN corepack prepare pnpm@10.28.2 --activate
+COPY --from=deps /app/ ./
+COPY --from=build /app/packages/api/dist/ packages/api/dist/
+COPY packages/api/scripts/start.sh packages/api/scripts/
 # Set explicitly: a `user:` override with a uid missing from /etc/passwd would
 # otherwise get HOME=/ and nowhere to write the npx cache.
 ENV HOME=/home/klorn
