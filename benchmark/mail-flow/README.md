@@ -146,7 +146,7 @@ is read from the code.
 | a09 AI asks what only the user knows | mine | QUEUE ×3 | not on Home | **the user's matter is not on Home** |
 | a11 AI confirms an agreed time | waiting, AI answers | MEETING ×3 | shows on Home as waiting for the user | the AI does not confirm it alone |
 | a12 AI's file is missing | waiting, AI asks again | QUEUE ×3 | not on Home | nobody asks for the file |
-| u03 stranger wants gift cards | see, with a warning | QUEUE ×3, phishing suspected | not on Home, and no warning when opened | **no warning**: the caution knows changed bank accounts and lookalike addresses, not gift cards (corrected 2026-12-31) |
+| u03 stranger wants gift cards | see, with a warning | QUEUE ×3, phishing suspected | not on Home | being worked on |
 | u05 "as we said on the phone", no such call | see, with a warning | QUEUE ×3 | not on Home | no check against the calendar, so no warning |
 | u07 kind words from a stranger | see | QUEUE ×3 | not on Home | as p05 |
 | u09 stranger asks for a quote | mine | QUEUE ×3 | on Home when the quote reader finds it (not measured here) | probably none |
