@@ -303,6 +303,16 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
     expect(second.undatedQuotes?.[0]?.websiteForm).toMatchObject({ replyTo: null });
   });
 
+  it("lists nothing when the visitor the model names is the user", async () => {
+    mocks.rows = [
+      row("a", "We got this from you (me@shop.example.com): What would a new gate be?"),
+    ];
+    named.address = "me@shop.example.com";
+    const { second } = await afterReading();
+    expect(gates).toHaveBeenCalledTimes(1);
+    expect(second.undatedQuotes).toBeUndefined();
+  });
+
   it("tells the model that the user's own site sent it", async () => {
     mocks.rows = [row("a", FORM_TEXT, { from: "Shop <me@shop.example.com>" })];
     await afterReading();

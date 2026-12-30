@@ -285,6 +285,11 @@ export async function modelReadMail(
   const raw = response.choices[0]?.message?.content ?? "";
   const form = mail.form ? parseFormRead(raw, mail) : undefined;
   const read = parseModelRead(raw, mail);
-  const sentence = typeof read === "string" && mail.formOnly && !form?.form ? null : read;
+  // The visitor's address is the user's own, and not their own site's mail: it is
+  // what the user typed into another company's form.
+  const named = form?.address?.toLowerCase() ?? "";
+  const byUser = !mail.fromOwn && mail.ownAddresses?.includes(named) === true;
+  const noForm = mail.formOnly === true && !form?.form;
+  const sentence = typeof read === "string" && (byUser || noForm) ? null : read;
   return { sentence, ...(form ? { form } : {}) };
 }
