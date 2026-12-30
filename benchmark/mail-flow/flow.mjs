@@ -44,8 +44,8 @@ export const FLOW = {
   automatic: {
     questions: [
       ["real", "Is it really that company?", "no", "done.blocked"],
-      ["todo", "Must the owner do something, or lose something? (Typing in a code does not count.)", "yes", "mine.decide"],
       ["use_now", "Is it something the owner is using at this moment, such as a sign-in code?", "yes", "done.ring_once"],
+      ["todo", "Must the owner do something, or lose something? (Typing in a code does not count.)", "yes", "mine.decide"],
       ["unusual", "Is it out of line with the owner's own history?", "yes", "see.unusual"],
       ["reads", "Is it a newsletter or news this owner opens?", "yes", "see.news"],
       ["ad", "Is it advertising or unread bulk mail? Answer no when it holds a receipt, a contract or a conversation, even with an offer beside it.", "yes", "done.tidy_30_days"],

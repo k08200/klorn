@@ -11,7 +11,8 @@ export function score(cases, given) {
   const questions = {};
   const rows = cases.map(({ id, gold, mail }) => {
     const g = byId.get(id);
-    const want = walk(gold.road, gold.answers);
+    // The checks that code makes are part of the standard, so they apply to both sides.
+    const want = { ...walk(gold.road, gold.answers), result: decide(gold, mail).result };
     const got = decide(g, mail);
     // A question counts only where the mail was on the right road and got that far.
     if (g?.road === gold.road)
