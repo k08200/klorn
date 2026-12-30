@@ -21,6 +21,7 @@ import {
   addressResult,
   askOf,
   type FormCase,
+  isListed,
   loadFormCases,
   readForm,
 } from "../src/__tests__/fixtures/quote-request/forms.js";
@@ -97,7 +98,8 @@ interface Run {
 }
 
 async function run(): Promise<Run> {
-  const listed = new Set(items.filter(({ ask }) => ask.mainReads).map(({ mail }) => mail));
+  const unasked = items.filter(({ ask }) => !ask.asked && ask.mainReads);
+  const listed = new Set(unasked.map(({ mail }) => mail));
   const forms = new Map<FormCase, FormRead>();
   const toRead = items.filter(({ ask }) => ask.asked);
   let next = 0;
@@ -128,7 +130,7 @@ async function run(): Promise<Run> {
           },
         );
         if (form) forms.set(mail, form);
-        if (typeof sentence === "string") listed.add(mail);
+        if (isListed(mail, ask, sentence, form)) listed.add(mail);
       } catch (err) {
         failed += 1;
         console.error(`  call failed (${err instanceof Error ? err.name : "Error"})`);

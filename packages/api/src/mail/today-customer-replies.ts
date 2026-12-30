@@ -30,6 +30,7 @@ import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
 import {
   loadModelReads,
+  modelReadForm,
   modelReadRequest,
   modelReadRequestIds,
   modelReadSettled,
@@ -43,7 +44,7 @@ import {
 import { onPageShortlist, personalMailIds } from "./quote-request-unread.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
-import { mayBeForm } from "./website-form.js";
+import { isFormSender, isOwnEnquiry, mayBeForm } from "./website-form.js";
 import { type WebsiteForms, websiteFormSource, websiteForms } from "./website-form-reply.js";
 
 interface CandidateDue {
@@ -395,7 +396,10 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
       rows.filter((row) => formsOpen && mayBeForm(row, mine)).map(({ id }) => id),
     );
     const asked = rows.filter((row) => {
-      if (maybe.has(row.id)) return requestSender(row, byLabel, true) !== null;
+      if (maybe.has(row.id)) {
+        // A copy of what the user typed into another company's form asks nothing of them.
+        return requestSender(row, byLabel, true) !== null && !isOwnEnquiry(row, mine);
+      }
       if (!requestSender(row, byLabel)) return false;
       if (!readRequest(row, byLabel, timeZone)) return true;
       // classifyCustomerRequest reads it, but the page query does not name it: no
@@ -491,6 +495,16 @@ function readRequest(
       ? modelReadRequest(row, userId)
       : readCustomerRequestFor(row, row.receivedAt, timeZone, identity.quoteOnly, userId);
   if (!request) return null;
+  // A site's or a form tool's own summary ("Quote requests: 14") reads as a
+  // request by its words. Where the model was asked about it, its no stands.
+  if (
+    request.kind === "undated" &&
+    userId !== undefined &&
+    isFormSender(row.from, new Set()) &&
+    modelReadForm(userId, row.id)?.request === false
+  ) {
+    return null;
+  }
   if (request.kind === "undated" && row.labels.includes("CATEGORY_PROMOTIONS")) return null;
   const quote = request.kind === "undated" || request.due.quote;
   return { identity, request, quote };

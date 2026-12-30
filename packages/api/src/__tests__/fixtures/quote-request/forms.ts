@@ -1,11 +1,11 @@
 /**
- * `forms.json` (640), `forms-second.json` (320) and `forms-unseen.json` (320):
- * mails from a business's contact form and mails laid out like one, every one
- * made up, by authors who had seen nothing of this repository, half English and
- * half Korean, two in five a request. The first two were scored blind once and
- * then opened to fix mail/website-form.ts and the model's form note. The third
- * was scored after both were final: do not read it to change either, or it
- * stops measuring.
+ * `forms.json` (640) and `forms-second.json`, `forms-third.json` and
+ * `forms-unseen.json` (320 each): mails from a business's contact form and mails
+ * laid out like one, every one made up, by authors who had seen nothing of this
+ * repository, half English and half Korean, two in five a request. The first
+ * three were scored blind once and then opened to fix mail/website-form.ts and
+ * the model's form note. The last was scored after both were final: do not read
+ * it to change either, or it stops measuring.
  *
  * What the product does with one of these mails, short of the model's answer.
  */
@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { isAutomatedSender } from "../../../judge/keyword-policy.js";
 import type { FormRead } from "../../../mail/quote-request-model-read.js";
 import {
+  isFormSender,
   isOwnEnquiry,
   mayBeForm,
   namedAddress,
@@ -55,9 +56,17 @@ export interface FormAsk {
 
 export function askOf(mail: FormCase): FormAsk {
   const formOnly = isAutomatedSender(mail.from) || mail.from.includes(mail.to ?? "\n");
-  const form = mayBeForm(mail, new Set(mail.to ? [mail.to] : []));
+  const mine = new Set(mail.to ? [mail.to] : []);
+  const form = mayBeForm(mail, mine);
   const mainReads = !isAutomatedSender(mail.from) && mainPipeline.read(mail);
-  return { form, formOnly, mainReads, asked: form || (!formOnly && !mainReads) };
+  return { form, formOnly, mainReads, asked: form ? !isOwnEnquiry(mail, mine) : !mainReads };
+}
+
+/** Whether Today lists the mail, given the model's answer (today-customer-replies.ts readRequest). */
+export function isListed(mail: FormCase, ask: FormAsk, sentence: unknown, read?: FormRead) {
+  if (typeof sentence === "string") return true;
+  const vetoed = ask.asked && read !== undefined && isFormSender(mail.from, new Set());
+  return ask.mainReads && !vetoed;
 }
 
 /** Whether Today takes the mail for a form's, and where a reply then goes (mail/website-form-reply.ts). */

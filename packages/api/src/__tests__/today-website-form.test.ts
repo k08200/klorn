@@ -208,9 +208,11 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
       }),
     ]);
     expect(second.undatedQuotes?.[0]).not.toHaveProperty("doneScope");
-    expect(gates.mock.calls[0]?.[0].messages[0]?.content).toBe(
-      `${MODEL_READ_SYSTEM}\n\n${MODEL_READ_FORM_NOTE}`,
-    );
+    const system = gates.mock.calls[0]?.[0].messages[0]?.content ?? "";
+    expect(system.endsWith(MODEL_READ_FORM_NOTE)).toBe(true);
+    // One answer format, the form's own.
+    expect(system.match(/Answer with JSON only/g)).toHaveLength(1);
+    expect(MODEL_READ_SYSTEM).not.toContain("address");
   });
 
   it("goes to the address the model finds where no rule reads the layout", async () => {
@@ -274,8 +276,17 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
     ];
     const { second } = await afterReading();
     expect(second.undatedQuotes).toBeUndefined();
-    // Its yes to the notice counts for nothing: it is no form's mail.
-    expect(gates).toHaveBeenCalledTimes(4);
+    // Its yes to the notice counts for nothing: it is no form's mail. The user's
+    // own enquiry is not even asked about.
+    expect(gates).toHaveBeenCalledTimes(3);
+  });
+
+  it("takes a form tool's summary off the list once the model has said no to it", async () => {
+    const summary = "Week: 1 June\nQuote request: can you send me a quote?\nContact: 6 entries";
+    mocks.rows = [row("a", summary, { from: "Forms <mailer@forms.example.com>" })];
+    const { second } = await afterReading();
+    expect(gates).toHaveBeenCalledTimes(1);
+    expect(second.undatedQuotes).toBeUndefined();
   });
 
   it("is closed by a quote sent to the visitor, not by one sent to the form's address", async () => {

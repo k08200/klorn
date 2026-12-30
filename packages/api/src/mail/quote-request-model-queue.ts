@@ -279,12 +279,13 @@ function formAnswer(mail: ModelReadMail, read: FormRead | undefined): FormAnswer
 export function modelReadForm(
   userId: string,
   emailId: string,
-): { form: boolean; at?: number; length?: number } | undefined {
+): { form: boolean; request: boolean; at?: number; length?: number } | undefined {
   const answer = quoteRequestModelReadOpenTo(userId)
     ? ready.get(userId)?.answers.get(emailId)
     : undefined;
   if (answer?.form === undefined) return undefined;
-  return { form: answer.form, at: answer.addressAt, length: answer.addressLength };
+  const { form, request, addressAt: at, addressLength: length } = answer;
+  return { form, request, at, length };
 }
 
 /** The model's remembered answer alone, for a mail whose words prove nothing (an automated sender's). */
