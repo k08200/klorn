@@ -219,6 +219,21 @@ describe("overrideAttentionTier with KEYBOARD_TRIAGE off", () => {
   });
 });
 
+describe("overrideAttentionTier with KEYBOARD_TRIAGE=cohort", () => {
+  it("is reversible for a user in the cohort only", async () => {
+    vi.stubEnv("KEYBOARD_TRIAGE", "cohort");
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "user-2");
+    expect(await overrideAttentionTier("user-1", "item-1", "QUEUE", { reversible: true })).toEqual({
+      ok: true,
+      tier: "QUEUE",
+    });
+    expect(item().overrideUndoToken).toBeNull();
+
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "user-2, user-1");
+    expect((await override("INFO")).token).toBe(item().overrideUndoToken);
+  });
+});
+
 describe("undoAttentionOverride", () => {
   it("restores the lane, the reason, the manual flag and updatedAt", async () => {
     const before = learning(item());

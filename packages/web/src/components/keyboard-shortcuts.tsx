@@ -8,7 +8,9 @@ import {
   createHotkeyMatcher,
   hotkeyBlockReason,
   hotkeyRegistry,
+  isTypingTarget,
   matchLegacyHotkey,
+  textWait,
 } from "../lib/hotkeys";
 import { useT } from "../lib/i18n";
 import { modalStack } from "../lib/modal-stack";
@@ -94,6 +96,12 @@ export default function KeyboardShortcuts() {
         matcher.reset();
         return;
       }
+      if (textWait.active(Date.now())) {
+        if (e.key === "Escape") textWait.stop();
+        // Ctrl/⌘ and Tab stay the browser's.
+        else if (!e.ctrlKey && !e.metaKey && e.key !== "Tab") e.preventDefault();
+        return;
+      }
       const ctx = { triage, scopes: hotkeyRegistry.activeScopes(), unifiedHome };
       const match = matcher.feed(e, describeTarget(target), (def) => def.enabled(ctx), Date.now());
       if (match.kind === "pending") {
@@ -105,12 +113,28 @@ export default function KeyboardShortcuts() {
       if (!owner) return;
       e.preventDefault();
       const reason = owner.disabledReason?.() ?? null;
-      if (reason) toast(reason, "info");
-      else owner.run();
+      if (reason) {
+        toast(reason, "info");
+        return;
+      }
+      if (match.def.opensText) textWait.start(Date.now());
+      owner.run();
+    };
+    // The box has the cursor, or they went on with the mouse: keys are keys again.
+    const onFocus = (e: FocusEvent) => {
+      if (isTypingTarget(describeTarget(e.target instanceof HTMLElement ? e.target : null))) {
+        textWait.stop();
+      }
     };
 
     window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
+    window.addEventListener("focusin", onFocus);
+    window.addEventListener("pointerdown", textWait.stop);
+    return () => {
+      window.removeEventListener("keydown", handler);
+      window.removeEventListener("focusin", onFocus);
+      window.removeEventListener("pointerdown", textWait.stop);
+    };
   }, [triage, unifiedHome, toast]);
 
   if (triage) {

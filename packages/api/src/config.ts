@@ -681,13 +681,17 @@ export function unifiedCalendarReadEnabled(): boolean {
 // override (the override records an undo snapshot and returns an undo token,
 // POST /api/inbox/firewall/:id/undo and POST /api/inbox/firewall/email/:emailId
 // exist). While OFF the override writes exactly what it wrote before, the two
-// new routes 404 like any unknown route, and /me reports false. Read at
-// request time with the same lenient truthy parse as the flags above, so a
-// flip needs no redeploy.
+// new routes 404 like any unknown route, and /me reports false. Takes the
+// rollout cohort (flagMode above): `cohort` gives all of it only to
+// ROLLOUT_COHORT_USER_IDS, everyone else keeps the flag-off answers. Read at
+// request time, so a flip needs no redeploy.
+export const KEYBOARD_TRIAGE_FLAGS = ["KEYBOARD_TRIAGE"] as const;
+/** Whether anyone has it (on, or the cohort): the hourly sweep and the re-judge clean-up. */
 export function keyboardTriageEnabled(): boolean {
-  return ["true", "1", "yes", "on"].includes(
-    (process.env.KEYBOARD_TRIAGE ?? "").trim().toLowerCase(),
-  );
+  return KEYBOARD_TRIAGE_FLAGS.every((name) => flagMode(name) !== "off");
+}
+export function keyboardTriageOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, KEYBOARD_TRIAGE_FLAGS);
 }
 // Mail v2 (productization plan P5) — OFF by default (repo doctrine). ONE flag
 // for both halves: the web client learns it from GET /api/auth/me
