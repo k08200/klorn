@@ -62,7 +62,7 @@ export async function createHeldWithPieces(
 export async function heldFileBytes(id: string): Promise<number> {
   const [row] = await prisma.$queryRaw<Array<{ bytes: number | null }>>`
     SELECT COALESCE((payload->>'fileBytes')::float8, octet_length(payload::text)::float8) AS bytes
-    FROM "HeldSend" WHERE id = ${id} AND kind = 'compose'`;
+    FROM "HeldSend" WHERE id = ${id} AND kind IN ('compose', 'forward')`;
   return row?.bytes ?? 0;
 }
 
