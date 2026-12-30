@@ -8,8 +8,9 @@ RUN apt-get update -q && apt-get install -y -q systemd wireguard-tools iptables 
 CMD ["/sbin/init"]
 D
 docker build -q -t vmb -f /tmp/Dockerfile /tmp >/dev/null || { echo "FAIL build"; exit 1; }
-modprobe wireguard; docker run -d --name b --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run -v "$L":/link.sh:ro vmb >/dev/null; sleep 6
-B(){ docker exec b "$@"; }; BIP=$(docker inspect -f '{{.NetworkSettings.IPAddress}}' b 2>/dev/null); [ -n "$BIP" ] || BIP=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' b); AIP=172.17.0.1
+modprobe wireguard; docker run -d --name side-b --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run -v "$L":/link.sh:ro vmb >/dev/null; sleep 6
+[ "$(docker inspect -f "{{.State.Running}}" side-b)" = true ] || { echo "FAIL side b does not run"; docker logs side-b | tail; exit 1; }
+B(){ docker exec side-b "$@"; }; BIP=$(docker inspect -f '{{.NetworkSettings.IPAddress}}' side-b 2>/dev/null); [ -n "$BIP" ] || BIP=$(docker inspect -f '{{.NetworkSettings.Networks.bridge.IPAddress}}' side-b); AIP=172.17.0.1
 B iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT; B iptables -A INPUT -p icmp -i wg0 -j ACCEPT; B iptables -A INPUT -p tcp -i wg0 -j ACCEPT; B iptables -A INPUT -j REJECT
 t "a before its key: refused" bash -c "! $L up a $(head -c32 /dev/zero | base64) $BIP"
 KA=$($L key 2>/dev/null); KB=$(B bash /link.sh key 2>/dev/null)
@@ -24,14 +25,14 @@ t "no private key in the config" bash -c "! grep -qi privatekey /etc/wireguard/w
 t "a check" $L check; t "b check" B bash /link.sh check
 B sh -c 'echo hello > /tmp/x; cd /tmp; nohup python3 -m http.server 3001 --bind 10.77.0.2 >/dev/null 2>&1 &'; sleep 2
 t "a page through the line" [ "$(curl -s -m 5 http://10.77.0.2:3001/x)" = hello ]
-t "a big answer passes (MTU)" bash -c "docker exec b sh -c 'head -c 3000000 /dev/zero > /tmp/big'; [ \$(curl -s -m 20 http://10.77.0.2:3001/big | wc -c) = 3000000 ]"
+t "a big answer passes (MTU)" bash -c "docker exec side-b sh -c 'head -c 3000000 /dev/zero > /tmp/big'; [ \$(curl -s -m 20 http://10.77.0.2:3001/big | wc -c) = 3000000 ]"
 t "from a container on a, as Caddy does" bash -c "[ \"\$(docker run --rm alpine:3.20 wget -T 5 -qO- http://10.77.0.2:3001/x)\" = hello ]"
 t "not reachable beside the line" bash -c "! curl -s -m 4 http://$BIP:3001/x"
-t "open for a alone" bash -c "docker exec b iptables -S INPUT | grep -c 51820 | grep -qx 1 && docker exec b iptables -S INPUT | grep 51820 | grep -q -- '-s $AIP/32'"
+t "open for a alone" bash -c "docker exec side-b iptables -S INPUT | grep -c 51820 | grep -qx 1 && docker exec side-b iptables -S INPUT | grep 51820 | grep -q -- '-s $AIP/32'"
 B systemctl restart wg-quick@wg0; sleep 1; t "after b's line restarts" $L check
-t "still one rule" bash -c "[ \$(docker exec b iptables -S INPUT | grep -c 51820) = 1 ]"
+t "still one rule" bash -c "[ \$(docker exec side-b iptables -S INPUT | grep -c 51820) = 1 ]"
 t "again: up twice is fine" bash -c "$L up a $KB $BIP && $L check"
-docker restart -t 5 b >/dev/null; sleep 8; t "b restarted: the line is back by itself" bash -c "for i in \$(seq 20); do $L check && exit 0; sleep 3; done; exit 1"
+docker restart -t 5 side-b >/dev/null; sleep 8; t "b restarted: the line is back by itself" bash -c "for i in \$(seq 20); do $L check && exit 0; sleep 3; done; exit 1"
 t "b restarted: an address can be taken before the line is up" [ "$(B cat /etc/sysctl.d/99-klorn-link.conf)" = net.ipv4.ip_nonlocal_bind=1 ]
 B systemctl stop wg-quick@wg0; t "broken line is seen" bash -c "! $L check"; B systemctl start wg-quick@wg0
 t "down" $L down; t "key and line are gone" bash -c "[ ! -e /etc/wireguard/klorn.key ] && ! ip link show wg0 2>/dev/null"
