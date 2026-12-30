@@ -69,16 +69,29 @@ export function textOnPage(): boolean {
   );
 }
 
+/** Fields whose content is a choice or a search, not something somebody wrote. */
+const NOT_WRITING = new Set(["checkbox", "radio", "range", "search", "file", "color"]);
+
+const stillHasText = (el: HTMLElement): boolean => {
+  if (!el.isConnected) return false;
+  if (el instanceof HTMLInputElement) return !NOT_WRITING.has(el.type) && el.value.trim() !== "";
+  if (el instanceof HTMLTextAreaElement) return el.value.trim() !== "";
+  return (el.textContent ?? "").trim() !== "";
+};
+
 /** Follows what the person does in this window; `state` is read when an update waits. */
 export function watchWindow(isSaving: () => boolean) {
   let typed = false;
+  const typedInto = new Set<HTMLElement>();
   let touchedAt = Date.now();
   const touch = () => {
     touchedAt = Date.now();
   };
   const onInput = (event: Event) => {
     touch();
-    if (isTextField(event.target)) typed = true;
+    if (!isTextField(event.target)) return;
+    typed = true;
+    typedInto.add(event.target as HTMLElement);
   };
   const touches = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
   for (const name of touches)
@@ -92,6 +105,8 @@ export function watchWindow(isSaving: () => boolean) {
       saving: isSaving(),
       idleMs: Date.now() - touchedAt,
     }),
+    /** What the person wrote here is still on the page: a refresh would lose it. */
+    unsent: () => [...typedInto].some(stillHasText),
     stop: () => {
       for (const name of touches) window.removeEventListener(name, touch, { capture: true });
       window.removeEventListener("input", onInput, { capture: true });
