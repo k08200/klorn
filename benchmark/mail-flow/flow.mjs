@@ -9,7 +9,7 @@ export const FLOW = {
   person: {
     questions: [
       ["real", "Is it really the person it says it is?", "no", "done.blocked"],
-      ["consistent", "Does it fit the earlier mail and the calendar?", "no", "see.warning"],
+      ["consistent", "Does it fit the earlier mail and the calendar?", "no", "mine.show_difference"],
       ["asks", "Does it ask the owner for something?", "no", "see.news"],
       ["mine", "By the owner's role, is this the owner's matter and not a colleague's or a superior's? (Handing it to their AI does not change whose matter it is.)", "no", "waiting.hand_over"],
       ["delegated", "Has the owner handed exactly this kind of thing to their AI?", "yes", "done.ai_handled"],
@@ -46,7 +46,7 @@ export const FLOW = {
       ["real", "Is it really that company?", "no", "done.blocked"],
       ["use_now", "Is it something the owner is using at this moment, such as a sign-in code?", "yes", "done.ring_once"],
       ["todo", "Must the owner do something, or lose something? (Typing in a code does not count.)", "yes", "mine.decide"],
-      ["unusual", "Is it out of line with the owner's own history?", "yes", "see.unusual"],
+      ["unusual", "Is it out of line with the owner's own history?", "yes", "mine.find_out_why"],
       ["reads", "Is it a newsletter or news this owner opens?", "yes", "see.news"],
       ["ad", "Is it advertising or unread bulk mail? Answer no when it holds a receipt, a contract or a conversation, even with an offer beside it.", "yes", "done.tidy_30_days"],
     ],
@@ -76,6 +76,10 @@ const RECORD_RE =
 /** Korean law makes a sender put this first in an advertisement. */
 const LEGAL_AD_RE = /^\s*[([]광고[)\]]/;
 
+/** Something off the next purchase, in the mail's own words. */
+const COUPON_RE =
+  /\d+ ?% off|\bcoupons?\b|\bvouchers?\b|\b(?:promo|discount) codes?\b|쿠폰|\d+ ?% ?할인|优惠[券码]|代金券|\d(?:\.\d)?折/i;
+
 export const holdsRecord = (mail) =>
   !LEGAL_AD_RE.test(mail.subject) && RECORD_RE.test(`${mail.subject}\n${mail.body}`);
 
@@ -85,8 +89,9 @@ export const holdsRecord = (mail) =>
  *    with a warning instead of blocked;
  *  - a mail that holds a receipt or a contract never enters the box that is
  *    deleted after 30 days;
- *  - only the owner's own matters and codes in use may ring.
+ *  - a kept receipt with a coupon on it is shown, so that the coupon is remembered.
  */
+
 /** A matter that is over never rings, nor does a suspicious mail: pressure must not reach the phone. */
 const RINGS = new Set(["mine", "waiting", "see"]);
 
@@ -95,6 +100,8 @@ export function decide(given, mail) {
   let result = walked;
   if (result === "done.blocked" && mail.senderCheck === "pass") result = "see.warning";
   if (result === "done.tidy_30_days" && holdsRecord(mail)) result = "done.keep";
+  if (result === "done.keep" && COUPON_RE.test(`${mail.subject}\n${mail.body}`))
+    result = "see.coupon";
   const ring =
     result === "done.ring_once" ||
     (given?.ring === true && RINGS.has(stateOf(result)) && result !== "see.warning");

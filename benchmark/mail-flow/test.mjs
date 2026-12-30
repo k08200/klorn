@@ -78,9 +78,10 @@ test("a mail that passed the sender check is warned about, never hidden on a gue
 test("a receipt or a contract never enters the 30-day box; an advertisement does", () => {
   const ad = { road: "automatic", answers: { real: "yes", use_now: "no", todo: "no", unusual: "no", reads: "no", ad: "yes" } };
   const at = (subject, body = "") => decide(ad, { ...MAIL, subject, body }).result;
-  assert.equal(at("Your receipt, and 10% off next time"), "done.keep");
-  assert.equal(at("주문번호 5512 결제 완료", "다음 구매 10% 할인"), "done.keep");
-  assert.equal(at("您的订单号 5512", "下次九折"), "done.keep");
+  assert.equal(at("Your receipt"), "done.keep");
+  assert.equal(at("Your receipt, and 10% off next time"), "see.coupon");
+  assert.equal(at("주문번호 5512 결제 완료", "다음 구매 10% 할인"), "see.coupon");
+  assert.equal(at("您的订单号 5512", "附赠优惠券一张"), "see.coupon");
   assert.equal(at("Chairs 40% off", "Shop now"), "done.tidy_30_days");
   assert.equal(at("(광고) 영수증 이벤트", "영수증을 올리면 할인"), "done.tidy_30_days");
   assert.equal(holdsRecord({ subject: "Unordered lists", body: "in order" }), false);
