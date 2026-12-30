@@ -167,6 +167,8 @@ async function open(page: Page, path: string, theme: Theme, chrome: Chrome, shel
   await page.addInitScript(
     `${BRIDGE}(Object.assign(${JSON.stringify(config("", chrome))},{appOrigin:location.origin,apiOrigin:location.origin}));`,
   );
+  // No newer version on offer: the update line has its own spec.
+  await page.route("**/desktop-win/latest.json", (route) => route.fulfill({ json: {} }));
   if (path === "/login") {
     await page.route("**/api/**", (route) => route.fulfill({ json: { providers: [] } }));
   } else {
