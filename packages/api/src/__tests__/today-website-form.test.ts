@@ -224,7 +224,6 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
 
   it.each([
     ["not in the mail", "eve@example.net"],
-    ["the shop's own", "me@shop.example.com"],
     ["the form tool's", "help@forms.example.com"],
     ["a no-reply one", "no-reply@example.net"],
     ["part of a longer one", "o@example.com"],

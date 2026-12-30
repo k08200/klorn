@@ -4,8 +4,8 @@
  * and mails laid out like one, every one made up, by authors who had seen
  * nothing of this repository, two in five a request. All but the last were
  * opened, after they had been scored or tried, to fix mail/website-form.ts and
- * the model's form note. The last was scored after both were final: do not read
- * it to change either, or it stops measuring.
+ * the model's form note. Nobody read the last to change
+ * either: do not, or it stops measuring.
  *
  * What the product does with one of these mails, short of the model's answer.
  */
