@@ -958,6 +958,9 @@
     margin-top: 16px;
   }
   .ph-file {
+    position: relative;
+    width: 100%;
+    text-align: left;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -969,6 +972,31 @@
     letter-spacing: -0.01em;
     background: var(--ph-paper);
     box-shadow: 0 0 0 1px var(--ph-edge);
+  }
+  /* What the file says, tucked behind its card. */
+  .ph-file-said {
+    margin: 0 16px -8px;
+    padding: 12px 16px 20px;
+    border-radius: 16px 16px 0 0;
+    font-size: 15px;
+    line-height: 24px;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+    background: var(--ph-paper);
+    box-shadow: 0 0 0 1px var(--ph-edge);
+  }
+  .ph-file-said p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .ph-file-said b {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    color: var(--ph-blue);
+    background: var(--ph-tint);
   }
   .ph-file b {
     font-weight: 600;
@@ -1513,7 +1541,13 @@
       grid-template-rows: minmax(0, 1fr);
     }
     .ph-two:has(.ph-talk) > :is(.ph-letter, .ph-answer) {
+      position: relative;
       overflow-y: auto;
+    }
+    /* In a low window too: what is typed next stays in sight. */
+    .ph-answer:has(.ph-talk) > .ph-ask {
+      position: sticky;
+      bottom: 24px;
     }
   }
   /* The ready mail, as the sheet's own send card. */

@@ -17,16 +17,41 @@ import { Icon, Icons } from "../icons";
 import { useRightPanel } from "../shell-v3/right-panel";
 import { AskBar } from "./ask-bar";
 
-/** Between "Back" and the question under it. */
+/** Between "Back" and the question under it, and between a card and the question bar. */
 const GAP = 8;
+
+function scrollPane(of: Element): HTMLElement | null {
+  let pane = of.parentElement;
+  while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) pane = pane.parentElement;
+  return pane;
+}
+
+/**
+ * Keeps a prepared mail's buttons clear above the question bar, which stays at
+ * the pane's end. The question moves up for it: what is about to be sent, and a
+ * warning about it, must never wait under the bar.
+ */
+function revealSend(talk: Element) {
+  const send = [...talk.querySelectorAll(".chat-send")].at(-1);
+  const card = send?.closest("article");
+  const pane = card && scrollPane(card);
+  if (!card || !pane) return;
+  const bar = talk.parentElement?.querySelector(".ph-ask");
+  const end =
+    bar && getComputedStyle(bar).position === "sticky"
+      ? bar.getBoundingClientRect().top - GAP
+      : pane.getBoundingClientRect().bottom -
+        Number.parseFloat(getComputedStyle(pane).paddingBottom);
+  const under = card.getBoundingClientRect().bottom + 1 - end;
+  if (under > 0) pane.scrollTop += under;
+}
 
 /**
  * Brings the newest question under "Back". Only the pane that scrolls moves:
  * scrollIntoView() would push the whole frame up with it.
  */
 function scrollUnder(back: Element | null, target: Element) {
-  let pane = target.parentElement;
-  while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) pane = pane.parentElement;
+  const pane = scrollPane(target);
   if (!pane) return;
   const room = pane.getBoundingClientRect().top + (back?.getBoundingClientRect().height ?? 0) + GAP;
   pane.scrollTop += target.getBoundingClientRect().top - room;
@@ -117,7 +142,17 @@ function AskHere({
     const questions = talkRef.current?.querySelectorAll(".ph-asked");
     const newest = questions?.item(questions.length - 1);
     if (newest) scrollUnder(talkRef.current?.querySelector(".ph-ghost") ?? null, newest);
+    if (talkRef.current) revealSend(talkRef.current);
   }, [growth]);
+
+  // The card comes after its answer, and grows once its accounts are read.
+  useEffect(() => {
+    const talk = talkRef.current;
+    if (!asking || !talk) return;
+    const grown = new ResizeObserver(() => revealSend(talk));
+    grown.observe(talk);
+    return () => grown.disconnect();
+  }, [asking]);
 
   const ask = (text: string) => {
     if (!text.trim() || chat.busyHere) return;
