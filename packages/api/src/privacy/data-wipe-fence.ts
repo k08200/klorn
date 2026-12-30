@@ -168,7 +168,7 @@ export const UNFENCED_MODELS: Record<string, string> = {
   LlmCostLedger: "the daily spend cap itself",
   LlmUsageLog: "usage counts, no content; the wipe deletes them, new usage must still be recorded",
   AnalyticsEvent:
-    "no mail content. Product analytics are written inline by requests; the one background writer (mail/quote-request-model-queue.ts) checks the wipe itself before each write (account-write-check.ts)",
+    "no mail content. Product analytics are written inline by requests; the background writer (mail/quote-request-model-queue.ts) and the close reasons (mail/customer-reply-closed-log.ts) check the wipe themselves before each write (account-write-check.ts)",
   PmfResponse: "a survey answer the user typed, not derived from mail",
   StoragePurge: "the stored-object purge queue, written by the wipe itself",
   DataWipe: "the fence's own record",

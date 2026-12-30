@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs script without types
 import * as script from "../../../../.github/scripts/check-windows-download.mjs";
 
-const { checkWindowsDownload, newestWindowsRelease, PAGES } = script as {
+const { checkWindowsDownload, checkWindowsFeed, newestWindowsRelease, PAGES } = script as {
+  checkWindowsFeed: (text: string | null, releases: unknown[]) => string[];
   checkWindowsDownload: (files: Record<string, string>, releases: unknown[]) => string[];
   newestWindowsRelease: (releases: unknown[]) => { tag_name: string } | undefined;
   PAGES: string[];
@@ -78,5 +79,37 @@ describe("check-windows-download", () => {
     expect(checkWindowsDownload(files, [])).toHaveLength(1);
     expect(checkWindowsDownload(files, [release(V040, PLAIN, { assets: [] })])).toHaveLength(1);
     expect(checkWindowsDownload(files, [release(V040, NAME_041)])).toHaveLength(1);
+  });
+});
+
+describe("the installed app's update feed", () => {
+  const releases = [release(V040), release(V041, NAME_041)];
+  const feed = (version: string, tag: string, file: string) =>
+    JSON.stringify({
+      version,
+      platforms: {
+        "windows-x86_64": {
+          url: `https://github.com/k08200/klorn/releases/download/${tag}/${file}`,
+        },
+      },
+    });
+
+  it("passes without a file, and with a published release, the newest or not", () => {
+    expect(checkWindowsFeed(null, releases)).toEqual([]);
+    expect(checkWindowsFeed(feed("0.4.1", V041, NAME_041), releases)).toEqual([]);
+    expect(checkWindowsFeed(feed("0.4.0", V040, PLAIN), releases)).toEqual([]);
+  });
+
+  it("fails on a release that is not there, another file, a draft, or no JSON", () => {
+    for (const [text, known] of [
+      [feed("0.4.2", "desktop-win-v0.4.2", "Klorn-windows-setup-0.4.2.exe"), releases],
+      [feed("0.4.1", V041, PLAIN), releases],
+      [feed("0.4.1", V040, PLAIN), releases],
+      [feed("0.4.1", V041, NAME_041), [release(V041, NAME_041, { draft: true })]],
+      ["<!DOCTYPE html>", releases],
+      ["null", releases],
+    ] as const) {
+      expect(checkWindowsFeed(text, [...known]), text).toHaveLength(1);
+    }
   });
 });

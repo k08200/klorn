@@ -331,7 +331,7 @@ export const fr: Messages = {
   "mail.attach.remove": "Retirer {name}",
   "mail.attach.type": "Ce type de fichier ne peut pas être envoyé.",
   "mail.attach.tooManyFiles": "Vous pouvez joindre jusqu’à {max} fichiers.",
-  "mail.attach.tooLarge": "Les pièces jointes ne peuvent pas dépasser 25 Mo au total.",
+  "mail.attach.tooLarge": "Les pièces jointes ne peuvent pas dépasser 20 Mo au total.",
   "mail.attach.readFailed": "Impossible de lire ce fichier. Choisissez-le à nouveau.",
   "mail.attach.fromDrive": "Klorn Drive",
   "mail.attach.driveTitle": "Joindre depuis Klorn Drive",
@@ -340,7 +340,7 @@ export const fr: Messages = {
   "mail.attach.driveFailed": "Impossible de charger les fichiers. Réessayez.",
   "mail.attach.driveType": "Envoi impossible",
   "mail.attach.driveCount": "Limite de fichiers atteinte",
-  "mail.attach.driveSize": "Plus de 25 Mo au total",
+  "mail.attach.driveSize": "Plus de 20 Mo au total",
   "mail.attach.shareOff":
     "Les fichiers partagés ne peuvent pas encore être joints : seul le texte a été repris.",
   "mail.attach.changed":
@@ -361,6 +361,12 @@ export const fr: Messages = {
   "mail.forward.notePlaceholder": "Ajouter une note (facultatif)",
   "mail.forward.original": "E-mail transféré",
   "mail.forward.attachmentsLeft": "{count} pièce(s) jointe(s) ne seront pas incluses",
+  "mail.forward.text": "Le message d’origine transmis",
+  "mail.forward.plain":
+    "Le message d’origine part exactement comme le texte ci-dessous, sans mise en forme ni images intégrées.",
+  "mail.forward.partial": "Seul le début, enregistré par Klorn, est transmis.",
+  "mail.forward.file":
+    "Une pièce jointe n’a pas pu être lue, rien n’a été envoyé. Retirez-la ou réessayez.",
   "mail.forward.changed":
     "Le contenu à transférer a changé après votre confirmation : rien n’a été envoyé. Vérifiez-le à nouveau.",
   "mail.compose.cc": "Cc",
@@ -446,6 +452,20 @@ export const fr: Messages = {
     "Le compte d'envoi n'est pas connecté. Rien n'a été envoyé ; reconnectez-le dans Comptes.",
   "reader.send.accountGone":
     "Ce compte n'est plus connecté. Rien n'est parti — choisissez un autre compte.",
+  "reader.held.title": "Envoi imminent",
+  "reader.held.countdown": "Envoi dans {count} s",
+  "reader.held.spoken": "Pas encore envoyé. Vous pouvez encore annuler.",
+  "reader.held.subtitle":
+    "Vous pouvez annuler jusque-là. Le message part même si vous fermez cette fenêtre.",
+  "reader.held.undo": "Annuler l’envoi",
+  "reader.held.cancelling": "Annulation…",
+  "reader.held.close": "Fermer",
+  "reader.held.cancelled": "Message non envoyé. Votre texte est toujours là.",
+  "reader.held.tooLate":
+    "Le message partait déjà, l’envoi ne peut plus être annulé. Vérification du résultat.",
+  "reader.held.cancelFailed": "Annulation impossible. Réessayez.",
+  "reader.held.failed": "Non envoyé : {subject}",
+  "reader.held.open": "Ouvrir",
   "reader.receipt.title": "Envoyé",
   "reader.receipt.sent": "Envoyé à {time}",
   "reader.receipt.label": "Reçu",
@@ -538,6 +558,14 @@ export const fr: Messages = {
   "settings.group.plan": "Offre",
   "settings.group.about": "À propos",
   "settings.notifications": "Notifications",
+  "update.title": "Mettez Klorn à jour",
+  "update.body":
+    "Cette version ne fonctionne plus. Vos e-mails et votre agenda sont intacts ; installez la nouvelle version pour continuer.",
+  "update.action": "Accéder à la mise à jour",
+  "update.byHand":
+    "Cherchez Klorn dans la boutique d’applications de votre téléphone et mettez-le à jour.",
+  "update.web": "Besoin de Klorn tout de suite ? Il fonctionne toujours dans le navigateur.",
+  "update.webOpen": "Ouvrir Klorn dans le navigateur",
   "lock.title": "Klorn est verrouillé",
   "lock.body": "Vos e-mails et votre agenda restent masqués jusqu’au déverrouillage.",
   "lock.unlock": "Déverrouiller avec {method}",

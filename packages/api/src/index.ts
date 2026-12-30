@@ -28,6 +28,7 @@ import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import { reportRolloutCohort } from "./routes/cohort-gate.js";
 import { warnIfKlornDriveQuotaMissing } from "./routes/klorn-drive.js";
 import { flushPlaygroundCounts } from "./routes/playground-daily-count.js";
+import { flushDemoBudget } from "./routes/playground-demo-budget.js";
 import { isBackgroundAgentsDisabled } from "./scheduler-heartbeat.js";
 import {
   describeClientAddressConfig,
@@ -196,7 +197,7 @@ registerJsonBodyParser(app);
 await registerApiRoutes(app);
 
 app.addHook("onClose", async () => {
-  await flushPlaygroundCounts();
+  await Promise.all([flushPlaygroundCounts(), flushDemoBudget()]);
   await prisma.$disconnect();
 });
 
@@ -325,6 +326,9 @@ try {
   startSendQueue();
   reportRolloutCohort([
     "COMPOSE_V2_ENABLED",
+    "WEB_FORWARD_ENABLED",
+    "REPLY_ALL_ENABLED",
+    "REPLY_FILES_ENABLED",
     "CALENDAR_RSVP_ENABLED",
     "DRIVE_ENABLED",
     "KLORN_DRIVE_ENABLED",

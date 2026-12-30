@@ -12,14 +12,22 @@
  *         (3/min, 10/UTC-day), a global daily budget, and the
  *         PLAYGROUND_NO_KEY_DEMO_ENABLED flag, each of which refuses with a
  *         code this module maps.
- *   byok  The visitor's own key, used in-memory for one call and never stored
- *         server-side. Unchanged by #1686.
+ *   byok  The visitor's own key, used in-memory for one sort and never stored
+ *         server-side. Unchanged by #1686. A sort is one model call, or up to
+ *         MAX_CALLS_PER_SORT where the server decides from facts.
  */
 
 import { KLORN_MODEL_ID, type PlaygroundProvider } from "./models";
 
 /** Same ceiling the old page used: a stalled model fails fast, not forever. */
 export const CLASSIFY_TIMEOUT_SECONDS = 40;
+
+/**
+ * Most model calls one sort can make on the visitor's key: the server's own cap
+ * (playgroundFactsMaxCalls), pinned by web-playground-facts.test.ts. Said before
+ * the click, because the visitor pays.
+ */
+export const MAX_CALLS_PER_SORT = 5;
 
 export interface ClassifyDraft {
   from: string;
@@ -48,7 +56,7 @@ export interface ClassifyWireBody {
   provider?: PlaygroundProvider;
   apiKey?: string;
   model?: string;
-  /** Demo only: "by 5pm" is the visitor's 5pm. */
+  /** "By 5pm" is the visitor's 5pm, on either path. */
   timeZone?: string;
 }
 
@@ -57,8 +65,9 @@ export function classifyRequestBody(request: ClassifyRequest, timeZone?: string)
     from: request.from.trim(),
     subject: request.subject.trim(),
     snippet: request.body.trim() || undefined,
+    ...(timeZone && { timeZone }),
   };
-  if (request.mode === "demo") return timeZone ? { ...body, timeZone } : body;
+  if (request.mode === "demo") return body;
   return {
     ...body,
     provider: request.provider,
@@ -89,6 +98,8 @@ export interface WireError {
   key: string;
   /** Upstream provider detail, already key-scrubbed server-side. */
   detail?: string;
+  /** The model the message is about. */
+  model?: string;
   /**
    * The free path cannot answer this one today, so a key is the only way
    * through and the page opens the BYOK fields. Deliberately NOT set on the
@@ -115,6 +126,12 @@ const DEMO_REFUSALS: Record<string, { key: string; terminal: boolean }> = {
   demo_rate_limited: { key: "playground.error.demoRateLimited", terminal: false },
 };
 
+/** An own-key sort whose model gave no lane: said plainly, never replaced by another judge. */
+const MODEL_FAILURES: Record<string, string> = {
+  model_unreadable: "playground.error.modelUnreadable",
+  model_timeout: "playground.error.modelTimeout",
+};
+
 export function classifyErrorFor(
   status: number,
   data: unknown,
@@ -124,6 +141,7 @@ export function classifyErrorFor(
     error?: unknown;
     detail?: unknown;
     byokAvailable?: unknown;
+    model?: unknown;
   };
   const code = typeof payload.error === "string" ? payload.error : undefined;
 
@@ -132,6 +150,11 @@ export function classifyErrorFor(
   if (code && Object.hasOwn(DEMO_REFUSALS, code)) {
     const refusal = DEMO_REFUSALS[code];
     return refusal.terminal ? { key: refusal.key, revealByok: true } : { key: refusal.key };
+  }
+
+  if (code && mode === "byok" && Object.hasOwn(MODEL_FAILURES, code)) {
+    const model = typeof payload.model === "string" ? payload.model.slice(0, DETAIL_MAX) : "";
+    return { key: MODEL_FAILURES[code], ...(model && { model }) };
   }
 
   // The route limiter (8/min) answers through the error handler as

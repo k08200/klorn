@@ -11,7 +11,7 @@ import {
   type SenderAnswer,
   withSenderAnswer,
 } from "./facts-result";
-import { shortModelName } from "./models";
+import { KLORN_MODEL_ID, shortModelName } from "./models";
 import { CtaRow, InKlorn, WrongLane } from "./result-card";
 import { SenderQuestion } from "./sender-question";
 import type { SortedFacts } from "./use-classify";
@@ -88,6 +88,17 @@ export const FactsCard = forwardRef<HTMLHeadingElement, { result: SortedFacts }>
             ))}
           </ul>
         </div>
+      )}
+      {result.model && shortModelName(result.model) !== KLORN_MODEL_ID && (
+        <p className="text-role-caption text-ink-3">
+          {t("playground.otherModel", {
+            model: shortModelName(result.model),
+            klorn: KLORN_MODEL_ID,
+          })}
+        </p>
+      )}
+      {result.incomplete && (
+        <p className="text-role-body text-ink-2">{t("playground.incomplete")}</p>
       )}
       {result.timeZoneFallback && (
         <p className="text-role-caption text-ink-3">{t("playground.reason.utc")}</p>

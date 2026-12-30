@@ -206,6 +206,12 @@ export function forwardExternalPayloadHash(input: {
    * bytes come from the mail's own mailbox, never from the request.
    */
   attachmentIds?: readonly string[];
+  /**
+   * What leaves, byte for byte: the subject, the whole text (note, header block
+   * and original) and each file's digest. Set when the sender was shown that
+   * text (`confirmedTextHash`); absent = the hash of the request alone.
+   */
+  content?: { subject: string; body: string; attachments: readonly AttachmentDigest[] };
 }): string {
   const address = (a: string) => a.normalize("NFC").trim().toLowerCase();
   // Note, Cc, Bcc and attachments join only when present, like send_email's lists: a bare
@@ -228,6 +234,15 @@ export function forwardExternalPayloadHash(input: {
     ...(cc ? { cc } : {}),
     ...(bcc ? { bcc } : {}),
     ...(attachmentIds ? { attachmentIds } : {}),
+    ...(input.content
+      ? {
+          content: {
+            subject: input.content.subject.normalize("NFC"),
+            body: input.content.body.normalize("NFC"),
+            attachments: canonicalAttachments(input.content.attachments) ?? [],
+          },
+        }
+      : {}),
   };
   return crypto.createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
 }

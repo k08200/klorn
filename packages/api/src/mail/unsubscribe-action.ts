@@ -37,7 +37,7 @@ import type { SendMailResult } from "./providers/types.js";
 import {
   openSendReceipt,
   outcomeOfSend,
-  SEND_RECEIPT_UNAVAILABLE_MESSAGE,
+  receiptUnavailable,
   type SendReceiptHandle,
   settleSendReceipt,
   verifySendOrRefuse,
@@ -170,7 +170,7 @@ export async function unsubscribeFromEmail(
     }
     skipped.push({ method: "mailto", code });
     if (!url && code === "receipt-unavailable") {
-      return { ok: false, statusCode: 503, error: SEND_RECEIPT_UNAVAILABLE_MESSAGE };
+      return { ok: false, statusCode: 503, error: receiptUnavailable("unsubscribe").error };
     }
     if (!url && code === "outcome-unknown") {
       return { ok: false, statusCode: 502, error: SEND_OUTCOME_UNKNOWN_MESSAGE };

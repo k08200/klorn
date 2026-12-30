@@ -8,10 +8,13 @@
  * (quote-request-unread.ts), and they are read in the background, one at a
  * time for the whole process.
  *
- * Mail sorting comes first. A read starts only when the background pacer is
- * idle (no call running or waiting) and never queues in it, stops for the day
- * once half of the user's shared background allowance is used by anything, and
- * has a cap of its own, MAX_READS_PER_DAY.
+ * Mail sorting comes first, and a read never takes a call from it. Reads are
+ * counted apart (MAX_READS_PER_DAY), not in the user's shared background count;
+ * a read is let through only while the money for the rest of the day's sorting
+ * is left after it (quote-request-read-room.ts); and it starts only when the
+ * background pacer is idle and never queues in it. What sorting can meet is a
+ * wait: a read holds a pacer slot for its one call, and reads may hold up to
+ * half of the user's per-minute window, where sorting waits its turn.
  *
  * Answers outlive a restart: one AnalyticsEvent row per mail (as
  * routes/playground-daily-count.ts keeps its counts) with the mail's id, yes or
@@ -46,11 +49,15 @@ import {
 
 export const MODEL_READ_EVENT = "quote_request_read";
 /** Bump when the prompt changes: older answers are then read again. */
-const PROMPT_VERSION = 1;
-/** Reads started per user per UTC day, of the 200 background calls sorting shares. */
-export const MAX_READS_PER_DAY = 60;
-/** Share of the user's background calls (and of their per-minute window) past which reads stop. */
-export const SHARED_ALLOWANCE = 0.5;
+const PROMPT_VERSION = 2;
+/**
+ * Reads started per user per UTC day: what 200 mails a day hold for the model,
+ * so that a mailbox that busy every day is still read whole, and one busier for
+ * a day is caught up on the next.
+ */
+export const MAX_READS_PER_DAY = 150;
+/** Share of the user's per-minute window past which reads wait. */
+const RPM_SHARE = 0.5;
 /** How long a read waits before it looks for an idle pacer again. */
 export const BUSY_RETRY_MS = 5_000;
 /** After two failed calls in a row, or a spent allowance, how long this user's reads rest. */
@@ -234,7 +241,7 @@ export function readCustomerRequestFor(
   return reason === null ? null : { kind: "undated", reason, byModel: true };
 }
 
-function roomToday(userId: string, mine: UserReads): number {
+function roomToday(mine: UserReads): number {
   const today = utcDay(Date.now());
   if (mine.day !== today) {
     mine.day = today;
@@ -242,8 +249,6 @@ function roomToday(userId: string, mine: UserReads): number {
     mine.passedOver.clear();
     mine.failedOnce.clear();
   }
-  const usage = getUserUsage(userId);
-  if (usage.backgroundDailyUsed >= usage.backgroundDailyCap * SHARED_ALLOWANCE) return 0;
   return Math.max(0, MAX_READS_PER_DAY - mine.startedToday);
 }
 
@@ -257,7 +262,7 @@ export function modelReadsWanted(userId: string): number {
   const now = Date.now();
   if (!mine || mine.waiting.size || now < mine.pausedUntil) return 0;
   if (now - mine.searchedAt < SEARCH_EVERY_MS) return 0;
-  const room = roomToday(userId, mine);
+  const room = roomToday(mine);
   if (room > 0) mine.searchedAt = now;
   return room;
 }
@@ -314,13 +319,13 @@ function startNext(): void {
   if (running || retry) return;
   for (const [userId, mine] of ready) {
     if (!mine.waiting.size) continue;
-    if (!quoteRequestModelReadOpenTo(userId) || roomToday(userId, mine) === 0) {
+    if (!quoteRequestModelReadOpenTo(userId) || roomToday(mine) === 0) {
       // Nothing is lost: a later Today load finds these mails again.
       mine.waiting.clear();
       continue;
     }
     const { rpmUsed, rpmCap } = getUserUsage(userId);
-    if (rpmUsed >= rpmCap * SHARED_ALLOWANCE) continue;
+    if (rpmUsed >= rpmCap * RPM_SHARE) continue;
     const { active, waiting } = backgroundLlmPacer.load();
     if (active > 0 || waiting > 0) break;
     const next = mine.waiting.values().next().value;
@@ -336,6 +341,13 @@ function startNext(): void {
     return;
   }
   if ([...ready.values()].some(({ waiting }) => waiting.size)) lookAgainLater();
+}
+
+/** No reads for a while. Nothing is lost: a later Today load finds the mails again. */
+function rest(mine: UserReads): void {
+  mine.lastFailed = false;
+  mine.pausedUntil = Date.now() + FAILURE_PAUSE_MS;
+  mine.waiting.clear();
 }
 
 async function read(
@@ -355,8 +367,11 @@ async function read(
     }
     const { getUserLlmCredentials } = await import("../llm/llm-credentials.js");
     const credentials = await getUserLlmCredentials(userId);
-    // Forgotten while those two were read.
+    const { moneyForRead } = await import("./quote-request-read-room.js");
+    const paidFor = await moneyForRead(userId, credentials);
+    // Forgotten while those were read.
     if (mine.gone) return;
+    if (!paidFor) return rest(mine);
     mine.startedToday += 1;
     called = true;
     sentence = await modelReadQuoteRequest(mail, {
@@ -364,6 +379,8 @@ async function read(
       credentials,
       // Take a free pacer slot now or not at all: never in line with sorting.
       noWait: true,
+      // Counted by MAX_READS_PER_DAY, never in the count sorting draws on.
+      ownDailyLimit: true,
       ...(completeForTests ? { complete: completeForTests } : {}),
     });
   } catch (err) {
@@ -385,11 +402,8 @@ async function read(
         return;
       }
     }
-    // Two in a row, a spent allowance or the database: rest.
-    mine.lastFailed = false;
-    mine.pausedUntil = Date.now() + FAILURE_PAUSE_MS;
-    mine.waiting.clear();
-    return;
+    // Two in a row, a spent allowance or the database.
+    return rest(mine);
   }
   if (mine.gone) return;
   mine.lastFailed = false;

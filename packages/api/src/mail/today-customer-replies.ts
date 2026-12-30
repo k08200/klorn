@@ -4,18 +4,25 @@ import type {
   CustomerReplyQuoteStatus,
   CustomerUndatedQuote,
 } from "@klorn/contract";
+import type { Prisma } from "@prisma/client";
 import { type gmail_v1, google } from "googleapis";
-import { customerReplyGmailDoneOpenTo, customerReplyOutlookOpenTo } from "../config.js";
+import {
+  customerReplyClosedLogOpenTo,
+  customerReplyGmailDoneOpenTo,
+  customerReplyOutlookOpenTo,
+} from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
+import { duePartsOf } from "../pim/commitment-due.js";
 import { Semaphore } from "../semaphore.js";
 import { localDateKey, localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
+import { type ClosedBy, logCustomerReplyClosed } from "./customer-reply-closed-log.js";
 import { QUOTE_SHORT_SEARCH_TERMS } from "./customer-reply-deadline.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
-import { deliversQuote, readQuoteMessage } from "./gmail-quote-delivery.js";
+import { quoteDeliveredBy, readQuoteMessage } from "./gmail-quote-delivery.js";
 import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
 import {
@@ -35,6 +42,8 @@ import { reportSentError } from "./sent-errors.js";
 interface CandidateDue {
   deadline: string;
   dueAt: string;
+  /** Set only when the mail names no hour. */
+  dueTimeKnown?: false;
   overdue: boolean;
 }
 
@@ -449,12 +458,71 @@ function readRequest(
   return { identity, request, quote };
 }
 
+/** Newest mails read when asking whether a sender is a customer. */
+const MAX_CUSTOMER_LOOK = 50;
+
+/**
+ * Whether the mails `where` names look like a customer's: the user labelled the
+ * sender or domain so, a mail is sorted as a customer's, or one asks for a quote
+ * or a reply as Today reads it. Klorn's own rows only, nothing is asked of the
+ * mailbox or a model. For a warning, never for a decision.
+ */
+export async function looksLikeCustomer(
+  userId: string,
+  from: { address: string } | { domain: string },
+  now = new Date(),
+): Promise<boolean> {
+  const where = {
+    fromAddress:
+      "address" in from ? from.address : { endsWith: escapeLikePattern(`@${from.domain}`) },
+  };
+  const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);
+  const [labels, timeZone, rows] = await Promise.all([
+    listSenderLabels(userId),
+    getUserTimeZone(userId),
+    prisma.emailMessage.findMany({
+      where: { userId, receivedAt: { gte: receivedSince }, ...where },
+      orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+      take: MAX_CUSTOMER_LOOK,
+      select: candidateSelect,
+    }),
+  ]);
+  const byLabel = labelIndex(labels);
+  return rows.some((row) => {
+    const sender = address(row.from);
+    const label =
+      byLabel.get(`sender:${sender}`) ?? byLabel.get(`domain:${sender.split("@").at(-1)}`);
+    if (label) return label === "customer";
+    return row.category === "customer" || readRequest(row, byLabel, timeZone) !== null;
+  });
+}
+
 const pad2 = (value: number) => String(value).padStart(2, "0");
 
 /** A user-set deadline as wall-clock text in the user's time zone ("2026-12-15 17:00"). */
 function manualDeadlineLabel(dueAt: Date, timeZone: string) {
   const minute = localMinuteOfDay(dueAt, timeZone);
   return `${localDateKey(dueAt, timeZone)} ${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
+}
+
+/**
+ * Whether deadline words name a clock time ("5pm", "오후 5시", "noon", also "5pm
+ * ET"). "Today" and "tomorrow morning" do not: their due is a day's end or an
+ * hour the reader chose (pim/commitment-due.ts).
+ */
+function namesClockTime(deadline: string, now: Date, timeZone: string): boolean {
+  return duePartsOf(deadline, { referenceDate: now, timeZone }).some(
+    ({ kind, text, value }) =>
+      kind === "time" && typeof value === "string" && /\d|noon|정오/i.test(text),
+  );
+}
+
+/** The mail's own deadline. With no hour in it, it is overdue only once its day is over. */
+function parsedDue(deadline: string, dueAt: Date, now: Date, timeZone: string): CandidateDue {
+  const due = { deadline, dueAt: dueAt.toISOString() };
+  if (namesClockTime(deadline, now, timeZone)) return { ...due, overdue: dueAt < now };
+  const { gte: today } = localDayUtcRange(now, timeZone);
+  return { ...due, dueTimeKnown: false, overdue: dueAt < today };
 }
 
 type CandidateRow = CustomerMail["rows"][number];
@@ -495,11 +563,7 @@ function toCandidate(
     };
   } else if (request.kind === "dated") {
     if (request.due.dueAt >= end) return null;
-    due = {
-      deadline: request.due.deadline,
-      dueAt: request.due.dueAt.toISOString(),
-      overdue: request.due.dueAt < now,
-    };
+    due = parsedDue(request.due.deadline, request.due.dueAt, now, timeZone);
   }
   return {
     emailId: row.id,
@@ -636,10 +700,13 @@ async function readSentMessage(userId: string, gmail: gmail_v1.Gmail, id: string
   }
 }
 
-type Proof = "delivered" | "notDelivered" | "unknown";
+/** What proved the quote delivered, or that it is not, or cannot be told. */
+type Proof = { deliveredBy: ClosedBy } | "notDelivered" | "unknown";
 
 interface Outcome {
   answered: boolean;
+  /** What closed it, when answered. */
+  by?: ClosedBy;
   incomplete: boolean;
   quoteStatus?: CustomerReplyQuoteStatus;
 }
@@ -691,14 +758,19 @@ async function checkThread(
     ) {
       return "unknown";
     }
-    return deliversQuote(message, userId) ? "delivered" : "notDelivered";
+    const by = quoteDeliveredBy(message, userId);
+    return by ? { deliveredBy: `quote-${by}` } : "notDelivered";
   };
 
   for (const candidate of ordered) {
     const context = replyContext(candidate, messages);
     const replies = context ? messages.filter((mail) => isCustomerReply(context, mail)) : [];
     if (!candidate.quote || !context) {
-      outcomes.set(candidate.emailId, { answered: replies.length > 0, incomplete: false });
+      outcomes.set(candidate.emailId, {
+        answered: replies.length > 0,
+        by: "reply-in-gmail",
+        incomplete: false,
+      });
       continue;
     }
     if (!replies.length) {
@@ -708,11 +780,11 @@ async function checkThread(
     // Newest first: a later reply is the likeliest to carry the quote.
     const newest = [...replies].sort((a, b) => Number(b.internalDate) - Number(a.internalDate));
     let unknown = false;
-    let delivered = false;
+    let delivered: ClosedBy | undefined;
     for (const mail of newest) {
       const proof = await prove(context, mail);
-      if (proof === "delivered") {
-        delivered = true;
+      if (typeof proof === "object") {
+        delivered = proof.deliveredBy;
         break;
       }
       if (proof === "unknown") unknown = true;
@@ -720,7 +792,7 @@ async function checkThread(
     outcomes.set(
       candidate.emailId,
       delivered
-        ? { answered: true, incomplete: false }
+        ? { answered: true, by: delivered, incomplete: false }
         : unknown
           ? { answered: false, incomplete: true, quoteStatus: "unverified" }
           : { answered: false, incomplete: false, quoteStatus: "awaitingQuote" },
@@ -793,6 +865,7 @@ function checkImapMail(ordered: readonly Candidate[], replied: ReadonlySet<strin
       emailId,
       {
         answered: !quote && replied.has(emailId),
+        by: "reply-in-klorn",
         incomplete: false,
         ...(quote && replied.has(emailId) ? { quoteStatus: "unverified" as const } : {}),
       },
@@ -866,10 +939,11 @@ export async function todayCustomerReplies(
         const read = await readGmailThread(userId, thread.threadId, auth);
         outcomes = await checkThread(userId, thread, read, ordered);
       }
-      const answered = new Set(
-        ordered
-          .filter(({ emailId }) => outcomes.get(emailId)?.answered)
-          .map(({ emailId }) => emailId),
+      const answered = new Map(
+        ordered.flatMap(({ emailId }) => {
+          const outcome = outcomes.get(emailId);
+          return outcome?.answered ? [[emailId, outcome.by ?? "reply-in-gmail"] as const] : [];
+        }),
       );
       // One item per mailbox thread: the first open request in thread order,
       // chosen before date visibility (a scheduled quote hides the thread).
@@ -886,12 +960,14 @@ export async function todayCustomerReplies(
       };
     }),
   );
-  const answered = checked.flatMap((result) => [...result.answered]);
-  if (persistVerified && answered.length) {
-    await prisma.emailMessage.updateMany({
-      where: { userId, id: { in: answered }, gmailCustomerReplyVerifiedAt: null },
-      data: { gmailCustomerReplyVerifiedAt: now },
-    });
+  const answered = new Map(checked.flatMap((result) => [...result.answered]));
+  if (persistVerified && answered.size) {
+    await setClosed(
+      userId,
+      { userId, id: { in: [...answered.keys()] }, gmailCustomerReplyVerifiedAt: null },
+      now,
+      (id) => answered.get(id),
+    );
   }
   if (page && persistVerified && !cursor) {
     void findUnreadForModel(userId, page, timeZone).catch((err: unknown) =>
@@ -914,6 +990,7 @@ export async function todayCustomerReplies(
         reason,
         deadline: due.deadline,
         dueAt: due.dueAt,
+        ...(due.dueTimeKnown === false && { dueTimeKnown: false as const }),
         overdue: due.overdue,
         ...(quoteStatus ? { quoteStatus } : {}),
         ...(canMarkDone ? { canMarkDone, ...(doneScope ? { doneScope } : {}) } : {}),
@@ -947,6 +1024,32 @@ export async function todayCustomerReplies(
     nextCursor,
     gmailCheckIncomplete: checked.some(({ incomplete }) => incomplete),
   };
+}
+
+/**
+ * Sets or clears the closed marker and, where CUSTOMER_REPLY_CLOSED_LOG_ENABLED
+ * is open to the user, records why for every mail changed.
+ */
+async function setClosed(
+  userId: string,
+  where: Prisma.EmailMessageWhereInput,
+  closedAt: Date | null,
+  by: (emailId: string) => ClosedBy | undefined,
+): Promise<{ count: number }> {
+  const change = { where, data: { gmailCustomerReplyVerifiedAt: closedAt } };
+  if (!customerReplyClosedLogOpenTo(userId)) return prisma.emailMessage.updateMany(change);
+  const changed = await prisma.emailMessage.updateManyAndReturn({
+    ...change,
+    // Taking back what was never closed (or already taken back) reopens nothing.
+    ...(closedAt
+      ? {}
+      : { where: { AND: [where, { gmailCustomerReplyVerifiedAt: { not: null } }] } }),
+    select: { id: true },
+  });
+  await logCustomerReplyClosed(userId, changed, by);
+  // The caller is told the same as with the log closed.
+  if (!closedAt && !changed.length) return prisma.emailMessage.updateMany(change);
+  return { count: changed.length };
 }
 
 /**
@@ -1044,10 +1147,7 @@ export async function setCustomerReplyDone(
   if (imap.length) {
     const own = { id: emailId, userId, linkedInboxAccountId: { in: imap.map(({ id }) => id) } };
     if (!done) {
-      const { count } = await prisma.emailMessage.updateMany({
-        where: own,
-        data: { gmailCustomerReplyVerifiedAt: null },
-      });
+      const { count } = await setClosed(userId, own, null, () => "reopened");
       if (count === 1) return true;
     } else {
       const mail = await prisma.emailMessage.findFirst({
@@ -1067,10 +1167,12 @@ export async function setCustomerReplyDone(
         const { lt: end } = localDayUtcRange(now, timeZone);
         const candidate = toCandidate(mail, labelIndex(labels), timeZone, now, end, userId);
         if (candidate === null || candidate.deferred) return false;
-        const { count } = await prisma.emailMessage.updateMany({
-          where: { ...own, gmailCustomerReplyVerifiedAt: null },
-          data: { gmailCustomerReplyVerifiedAt: now },
-        });
+        const { count } = await setClosed(
+          userId,
+          { ...own, gmailCustomerReplyVerifiedAt: null },
+          now,
+          () => "by-hand",
+        );
         return count === 1;
       }
     }
@@ -1103,10 +1205,12 @@ export async function setCustomerReplyDone(
     threadId: row.threadId,
   };
   if (!done) {
-    const { count } = await prisma.emailMessage.updateMany({
-      where: { ...thread, gmailCustomerReplyVerifiedAt: marker },
-      data: { gmailCustomerReplyVerifiedAt: null },
-    });
+    const { count } = await setClosed(
+      userId,
+      { ...thread, gmailCustomerReplyVerifiedAt: marker },
+      null,
+      () => "reopened",
+    );
     return count > 0;
   }
   // Only what Today shows as open now is closed, as the automatic proof does.
@@ -1133,9 +1237,11 @@ export async function setCustomerReplyDone(
     .map(({ id }) => id);
   // The mail asked about must itself be an open request now.
   if (!open.includes(emailId)) return false;
-  const { count } = await prisma.emailMessage.updateMany({
-    where: { userId, id: { in: open }, gmailCustomerReplyVerifiedAt: null },
-    data: { gmailCustomerReplyVerifiedAt: now },
-  });
+  const { count } = await setClosed(
+    userId,
+    { userId, id: { in: open }, gmailCustomerReplyVerifiedAt: null },
+    now,
+    () => "by-hand",
+  );
   return count > 0;
 }

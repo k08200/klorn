@@ -80,7 +80,7 @@
   </div>
 
   <h2>What never leaves</h2>
-  <p>Klorn does not sell data, does not use your mail to train models, and does not run third-party analytics or trackers — retention instrumentation is a short allowlist of coarse event names in Klorn's own database, never message content. The same table can also hold what automatic reading concluded about a message: its internal id, yes or no, and a position in its text, deleted after 100 days. The allowlist is enforced in <a href="https://github.com/k08200/klorn/blob/main/packages/api/src/analytics.ts" rel="noreferrer noopener">analytics.ts</a>, not just asserted here.</p>
+  <p>Klorn does not sell data, does not use your mail to train models, and does not run third-party analytics or trackers — retention instrumentation is a short allowlist of coarse event names in Klorn's own database, never message content. The same table can also hold what automatic reading concluded about a message (its internal id, yes or no, and a position in its text) and why a customer's request left the Today list (the message's internal id, a reason and the time), deleted after 100 days. The allowlist is enforced in <a href="https://github.com/k08200/klorn/blob/main/packages/api/src/analytics.ts" rel="noreferrer noopener">analytics.ts</a>, not just asserted here.</p>
 
   <div class="not">
     <p><strong>Stated plainly.</strong> Klorn has no SOC 2 report and no third-party audit. If your procurement process requires one, Klorn does not currently clear it, and we would rather you learn that on this page than three calls in. What is available instead is the whole source under AGPL-3.0 and the <a href="/security/">security page</a> naming the files that enforce each claim.</p>

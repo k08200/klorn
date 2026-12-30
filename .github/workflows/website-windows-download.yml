@@ -16,12 +16,14 @@ on:
   pull_request:
     paths:
       - website/**
+      - packages/web/public/desktop-win/**
       - .github/scripts/check-windows-download.mjs
       - .github/workflows/website-windows-download.yml
   push:
     branches: [main]
     paths:
       - website/**
+      - packages/web/public/desktop-win/**
   workflow_run:
     workflows: [Desktop Windows Release]
     types: [completed]

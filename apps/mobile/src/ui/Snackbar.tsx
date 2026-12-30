@@ -33,6 +33,8 @@ export interface SnackbarProps {
   icon?: "ok" | "info";
   /** Fixed to the viewport (the app-wide host) instead of the enclosing screen. */
   fixed?: boolean;
+  /** Fixed, and moved up while another fixed snackbar shows (app/HeldSendBar.tsx). */
+  raised?: boolean;
 }
 
 export function Snackbar({
@@ -45,13 +47,14 @@ export function Snackbar({
   tone = "neutral",
   icon,
   fixed = false,
+  raised = false,
 }: SnackbarProps) {
   const { t } = useI18n();
   const glyph =
     tone === "error" ? "alert" : icon === "ok" ? "check" : icon === "info" ? "info" : null;
   return (
     <div
-      className={fixed ? "snackbar-region snackbar-region--fixed" : "snackbar-region"}
+      className={`snackbar-region${fixed ? " snackbar-region--fixed" : ""}${raised ? " snackbar-region--raised" : ""}`}
       aria-live={tone === "error" ? "assertive" : "polite"}
     >
       {message ? (

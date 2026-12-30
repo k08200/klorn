@@ -650,6 +650,29 @@ export interface SendEmailRequest {
   bcc?: string[];
 }
 
+/** One of the other people on a mail (`replyAll` of `GET /api/email/:id`). */
+export interface ReplyAllPerson {
+  address: string;
+  name: string | null;
+  /** A mailing list: everyone on it gets the reply. */
+  list: boolean;
+}
+
+/**
+ * Who a reply to everyone reaches besides the sender (REPLY_ALL_ENABLED). Null
+ * where Reply all is not offered: nobody else on the mail, or an inbox whose
+ * mail does not keep every address.
+ */
+export interface ReplyAllWire {
+  people: ReplyAllPerson[];
+  /** On the mail, but no reply can go to them. */
+  noReply: string[];
+  /** The user's own addresses were on it and are left out. */
+  ownLeftOut: boolean;
+  /** Some addresses could not be read: the list may miss someone. */
+  incomplete: boolean;
+}
+
 /** One suggestion from `GET /api/email/recipients?q=&limit=` (COMPOSE_V2_ENABLED; 404 while off). */
 export interface RecipientSuggestion {
   name: string | null;
@@ -766,6 +789,34 @@ export interface ForwardEmailRequest {
   attachmentIds?: string[];
   /** The hash the confirm sheet showed; any difference is a 409 and nothing is sent. */
   confirmedHash?: string;
+  /**
+   * ForwardPreviewResponse.textHash of the text on screen. The receipt then covers
+   * the message byte for byte; a stored text that changed since is a 409.
+   */
+  confirmedTextHash?: string;
+  /**
+   * The client's own id for this send (8-64 letters, digits or dashes), the same on
+   * a second try after a lost answer: the same request is then sent only once.
+   */
+  requestId?: string;
+}
+
+/** The `code` beside `error` when a forward stopped before anything left. */
+export type ForwardErrorCode =
+  | "FORWARD_CHANGED"
+  | "FORWARD_FILE_UNREADABLE"
+  | "FORWARD_FILES_TOO_LARGE"
+  | "FORWARD_UNSUPPORTED"
+  | "FORWARD_NOT_RECORDED"
+  | "FORWARD_BUSY";
+
+/** GET /api/email/:id/forward (COMPOSE_V2): what a forward of this mail sends under the note. */
+export interface ForwardPreviewResponse {
+  subject: string;
+  text: string;
+  /** False when Klorn holds only the start of the mail, so `text` is cut. */
+  complete: boolean;
+  textHash: string;
 }
 
 export interface ForwardEmailResponse {

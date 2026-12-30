@@ -27,6 +27,14 @@ describe("what a held send's toast says once the countdown ends", () => {
     expect(await heldSendResult(read, now)).toBe(expected);
   });
 
+  it("says nothing yet while a mail with files waits for its turn", async () => {
+    const waited: string[] = Array.from({ length: 25 }, () => "HELD");
+    const read = reads(...waited.map((s): [string] => [s]), ["SENDING"], ["SENT"]);
+    expect(await heldSendResult(read, now)).toBe("sent");
+    const inAll = RESULT_WAITS_MS.reduce((sum, ms) => sum + ms, 0);
+    expect(inAll).toBeGreaterThanOrEqual(10 * 60_000);
+  });
+
   it("never says sent when no answer comes, and stops asking", async () => {
     const read = reads(["SENDING"]);
     expect(await heldSendResult(read, now)).toBe("unknown");

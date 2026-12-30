@@ -34,6 +34,7 @@ const mocks = vi.hoisted(() => ({
   updateMany: vi.fn(),
 }));
 
+vi.mock("../mail/quote-request-read-room.js", () => ({ moneyForRead: async () => true }));
 vi.mock("../pim/coattendance/coattendance-store.js", () => ({
   loadOwnAddresses: vi.fn(async () => new Set(["me@example.com"])),
 }));
@@ -179,7 +180,10 @@ const FLAG = QUOTE_REQUEST_MODEL_READ_FLAG;
 const fenceOnly = () =>
   vi.fn(async (params: { messages: Array<{ content: unknown }> }) => {
     const asks = String(params.messages[1]?.content).includes("sensible");
-    return { choices: [{ message: { content: JSON.stringify({ request: asks, sentence: "" }) } }] };
+    const answer = asks
+      ? { sender: "customer", request: true, sentence: "What would sensible look like to you?" }
+      : { sender: "other", request: false, sentence: "" };
+    return { choices: [{ message: { content: JSON.stringify(answer) } }] };
   });
 
 /** Loads Today, lets the model read what it was handed, and loads it again. */

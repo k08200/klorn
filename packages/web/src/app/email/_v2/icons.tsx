@@ -95,6 +95,13 @@ export const ReplyIcon = () => (
   </Glyph>
 );
 
+export const ForwardIcon = () => (
+  <Glyph>
+    <path d="M9.5 4 13 7.5 9.5 11" />
+    <path d="M13 7.5H7a4 4 0 0 0-4 4V12" />
+  </Glyph>
+);
+
 export const BackIcon = () => (
   <Glyph>
     <path d="M13 8H3" />

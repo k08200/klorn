@@ -27,6 +27,8 @@ export interface DueSoonItem {
   dueBucket: DueBucket;
   /** Local calendar days to the due day in the user's zone: 0 today, 1 tomorrow, negative when passed. */
   dueDays: number;
+  /** false when the words do not give the hour of `dueAt`: show the day and no time. */
+  dueTimeKnown?: boolean;
   /** The words the deadline was read from (quoted from the mail). */
   evidence: string | null;
   origin: DueSoonOrigin;
