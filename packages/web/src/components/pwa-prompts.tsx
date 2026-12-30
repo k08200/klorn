@@ -34,6 +34,7 @@ export default function PwaPrompts() {
   const [offline, setOffline] = useState(false);
   const update = useAppUpdate();
   const [laterFor, setLaterFor] = useState<string | null>(null);
+  const [warned, setWarned] = useState(false);
 
   // Install prompt
   useEffect(() => {
@@ -71,6 +72,12 @@ export default function PwaPrompts() {
     };
   }, []);
 
+  // One press updates. Only words that would be lost are named first.
+  const pressUpdate = () => {
+    if (!warned && update.unsent()) return setWarned(true);
+    update.refresh();
+  };
+
   const handleInstall = async () => {
     if (!installPrompt) return;
     await installPrompt.prompt();
@@ -101,8 +108,10 @@ export default function PwaPrompts() {
 
       {update.served && update.served !== laterFor && (
         <section className={FLOATING} aria-label={t("pwa.update.region")}>
-          <p className="min-w-0 flex-1 text-role-body text-ink">{t("pwa.update.ready")}</p>
-          <Button size="sm" onClick={update.refresh}>
+          <p role="status" className="min-w-0 flex-1 text-role-body text-ink">
+            {t(warned ? "appUpdate.typed" : "pwa.update.ready")}
+          </p>
+          <Button size="sm" onClick={pressUpdate}>
             {t("pwa.update.refresh")}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => setLaterFor(update.served)}>

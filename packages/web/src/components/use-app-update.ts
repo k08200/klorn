@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { isNewer, mayRefreshAlone, servedBuild, watchWindow } from "../lib/app-update";
 
 const LOOK_MS = 30_000;
@@ -38,11 +38,13 @@ export function refreshTo(build: string | null): void {
 /**
  * Notices that the site serves a newer version than this window shows, and
  * refreshes the window when that costs nobody anything (lib/app-update.ts).
- * `served` is the newer build while it waits for the person, else null.
+ * `served` is the newer build while it waits for the person, else null;
+ * `unsent` says whether a refresh would lose something they wrote.
  */
 export function useAppUpdate() {
   const queryClient = useQueryClient();
   const [served, setServed] = useState<string | null>(null);
+  const watchRef = useRef<ReturnType<typeof watchWindow> | null>(null);
 
   useEffect(() => {
     let stopped = false;
@@ -66,17 +68,25 @@ export function useAppUpdate() {
     };
   }, []);
 
+  // From the first moment, not from the update on: what was typed before counts too.
   useEffect(() => {
     const watch = watchWindow(() => queryClient.isMutating() > 0);
+    watchRef.current = watch;
+    return watch.stop;
+  }, [queryClient]);
+
+  useEffect(() => {
     const timer = setInterval(() => {
       if (!served || refreshedFor() === served) return;
-      if (navigator.onLine && mayRefreshAlone(watch.state())) refreshTo(served);
+      const now = watchRef.current?.state();
+      if (navigator.onLine && now && mayRefreshAlone(now)) refreshTo(served);
     }, LOOK_MS);
-    return () => {
-      clearInterval(timer);
-      watch.stop();
-    };
-  }, [served, queryClient]);
+    return () => clearInterval(timer);
+  }, [served]);
 
-  return { served, refresh: () => refreshTo(served) };
+  return {
+    served,
+    unsent: () => watchRef.current?.unsent() ?? false,
+    refresh: () => refreshTo(served),
+  };
 }

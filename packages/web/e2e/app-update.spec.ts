@@ -59,6 +59,43 @@ test("the sign-in page is not refreshed alone; the button refreshes it", async (
   await expect.poll(() => loads(page)).toBe(2);
 });
 
+test("words that would be lost are named before the button refreshes", async ({ page }) => {
+  await open(page, NEXT_BUILD);
+  const field = page.locator("input[type=email]").first();
+  await field.fill("mia@example.com");
+  const update = page.getByRole("button", { name: "Update" });
+  await update.click();
+  await expect(page.getByText(/text that is not sent/i)).toBeVisible();
+  await expect(field).toHaveValue("mia@example.com");
+  expect(await loads(page)).toBe(1);
+  await update.click();
+  await expect.poll(() => loads(page)).toBe(2);
+});
+
+test("words typed before the new version came count too", async ({ page }) => {
+  await open(page, null);
+  await page.locator("input[type=email]").first().fill("mia@example.com");
+  await page.route("**/build-mark.json", (r) => r.fulfill({ json: { build: NEXT_BUILD } }));
+  // The window comes back to the front and looks again.
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByText(CARD)).toBeVisible();
+  await asCalmRoute(page);
+  await page.clock.runFor(30 * 60_000);
+  expect(await loads(page)).toBe(1);
+  await page.getByRole("button", { name: "Update" }).click();
+  await expect(page.getByText(/text that is not sent/i)).toBeVisible();
+  expect(await loads(page)).toBe(1);
+});
+
+test("words that are gone again cost no second press", async ({ page }) => {
+  await open(page, NEXT_BUILD);
+  const field = page.locator("input[type=email]").first();
+  await field.fill("mia@example.com");
+  await field.fill("");
+  await page.getByRole("button", { name: "Update" }).click();
+  await expect.poll(() => loads(page)).toBe(2);
+});
+
 test("later hides the card", async ({ page }) => {
   await open(page, NEXT_BUILD);
   await page.getByRole("button", { name: "Later" }).click();
