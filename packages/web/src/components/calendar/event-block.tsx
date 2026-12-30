@@ -37,6 +37,8 @@ export interface EventBlockProps {
   onFocus?: () => void;
   draftLabel: string;
   readOnlyLabel: string;
+  /** PEOPLE_HOME: one flat tint, grey once it is over. */
+  flat?: { past: boolean };
 }
 
 export function EventBlock({
@@ -57,10 +59,11 @@ export function EventBlock({
   onFocus,
   draftLabel,
   readOnlyLabel,
+  flat,
 }: EventBlockProps) {
   const bar = color ?? "var(--color-accent)";
   const wash = `color-mix(in srgb, ${bar} 12%, var(--color-surface-panel))`;
-  const showTime = heightPx >= 34;
+  const showTime = heightPx >= (flat ? 44 : 34);
   return (
     <button
       ref={buttonRef}
@@ -72,10 +75,23 @@ export function EventBlock({
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       data-calendar-event=""
-      style={{ ...style, borderLeftColor: bar, backgroundColor: draft ? "transparent" : wash }}
-      className={`focus-ring absolute flex min-h-[18px] flex-col overflow-hidden rounded-chip border-l-[3px] py-0.5 pr-1 pl-1.5 text-left text-role-caption text-ink transition-colors duration-120 hover:brightness-[0.97] pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3 pointer-coarse:after:content-[''] ${
-        draft ? "border border-dashed border-y-hairline-control border-r-hairline-control" : ""
-      } ${selected ? "ring-2 ring-focus" : ""}`}
+      data-past={flat?.past || undefined}
+      data-draft={draft || undefined}
+      data-selected={selected || undefined}
+      style={
+        flat
+          ? style
+          : { ...style, borderLeftColor: bar, backgroundColor: draft ? "transparent" : wash }
+      }
+      className={
+        flat
+          ? "ph-cal-event focus-ring absolute"
+          : `focus-ring absolute flex min-h-[18px] flex-col overflow-hidden rounded-chip border-l-[3px] py-0.5 pr-1 pl-1.5 text-left text-role-caption text-ink transition-colors duration-120 hover:brightness-[0.97] pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-3 pointer-coarse:after:content-[''] ${
+              draft
+                ? "border border-dashed border-y-hairline-control border-r-hairline-control"
+                : ""
+            } ${selected ? "ring-2 ring-focus" : ""}`
+      }
     >
       <span aria-hidden="true" className="flex min-w-0 items-center gap-1">
         {draft && (

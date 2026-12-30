@@ -20,6 +20,8 @@ export interface ChatPendingAction {
   result?: string | null;
   /** UNKNOWN on a FAILED send that may in fact have left. */
   outcome?: string;
+  /** The account it leaves from: "primary" or a linked inbox id; null = the server could not tell. */
+  fromInbox?: string | null;
 }
 
 /**
@@ -38,6 +40,8 @@ export interface ChatActionCard {
   to: string | null;
   subject: string | null;
   body: string | null;
+  /** As the server says it; absent from an older one. */
+  fromInbox?: string | null;
 }
 
 function argsOf(raw: unknown): Record<string, unknown> {
@@ -88,6 +92,7 @@ export function chatActionCard(action: ChatPendingAction): ChatActionCard | null
     to: text(args.to),
     subject: text(args.subject),
     body: typeof args.body === "string" && args.body.trim() ? args.body : null,
+    ...(action.fromInbox !== undefined && { fromInbox: action.fromInbox }),
   };
 }
 

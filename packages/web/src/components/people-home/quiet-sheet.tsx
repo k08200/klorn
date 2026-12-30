@@ -10,7 +10,7 @@ import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { safeMeetingHref } from "../../lib/meeting-link";
 import { ACCOUNTS_SETTINGS_HREF } from "../../lib/shell-v3";
-import { AskBar } from "./ask-bar";
+import { AskSide } from "./ask-side";
 import { LetterRows } from "./letter";
 import { type PeopleState, useOpenedFocus } from "./people-context";
 
@@ -92,7 +92,11 @@ export function QuietSheet({ people }: { people: PeopleState }) {
         />
       </section>
       <section aria-labelledby="people-question" className="ph-answer">
-        <div className="ph-answer-main">
+        <AskSide
+          context={null}
+          label={t("peopleHome.ask.day")}
+          chips={[t("peopleHome.ask.tomorrow")]}
+        >
           <h1 id="people-question" ref={headingRef} tabIndex={-1} className="ph-question">
             {t(title)}
           </h1>
@@ -144,8 +148,7 @@ export function QuietSheet({ people }: { people: PeopleState }) {
               {t("today.v3.brief.full")}
             </Link>
           </div>
-        </div>
-        <AskBar label={t("peopleHome.ask.day")} chips={[t("peopleHome.ask.tomorrow")]} />
+        </AskSide>
       </section>
     </div>
   );

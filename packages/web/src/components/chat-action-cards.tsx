@@ -10,8 +10,9 @@
  * are the separate MailActionCard.
  */
 
+import type { InboxesResponse, InboxOption } from "@klorn/contract";
 import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
+import { createContext, useContext, useId, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import {
   actionsPollInterval,
@@ -25,8 +26,12 @@ import { isEntitlementRefusal, isSendOutcomeUnknown } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
+import { sourceGlyph } from "../lib/source-provider";
+import { Icon, Icons } from "./icons";
+import { usePeopleHome } from "./people-home/people-state";
 import { ProFeatureNotice } from "./pro-feature-notice";
 import Button from "./ui/button";
+import { ProviderMark } from "./ui/provider-mark";
 
 type Verdict = "approve" | "reject";
 
@@ -125,6 +130,43 @@ const PHASE: Record<Exclude<ChatActionPhase, "pending">, { key: string; style: s
   },
 };
 
+/**
+ * What the conversation is about and the account it is in: "primary" or a linked
+ * inbox id. Given only where the open mail's account is known (Home).
+ */
+export interface OpenMail {
+  kind: "mail" | "sent";
+  inbox: string;
+}
+export const OpenMailContext = createContext<OpenMail | null>(null);
+
+/** The accounts by the id the server uses; the same cache entry as Mail's list. */
+function useInboxOf(enabled: boolean) {
+  const query = useQuery({
+    queryKey: queryKeys.email.inboxes(),
+    queryFn: () => apiFetch<InboxesResponse>("/api/email/inboxes"),
+    staleTime: 5 * 60_000,
+    enabled,
+  });
+  return (id: string): InboxOption | undefined =>
+    query.data?.inboxes?.find((a) => (id === "primary" ? a.kind === "primary" : a.id === id));
+}
+
+const addressOf = (account: InboxOption) => account.email ?? sourceGlyph(account.provider).name;
+
+function Account({ account }: { account: InboxOption }) {
+  const label = account.label?.trim();
+  return (
+    <span className="inline-flex max-w-full flex-wrap items-center gap-x-2">
+      <span className="-my-1 inline-flex">
+        <ProviderMark provider={account.provider} />
+      </span>
+      {label && <span className="font-semibold">{label}</span>}
+      <span className={label ? "break-all text-ink-3" : "break-all"}>{addressOf(account)}</span>
+    </span>
+  );
+}
+
 function ActionCard({
   card,
   conversationId,
@@ -140,6 +182,19 @@ function ActionCard({
   const [editing, setEditing] = useState(false);
   const headingId = useId();
   const queryClient = useQueryClient();
+  // On the People home the person is named, with the address beside it.
+  const people = usePeopleHome();
+  const person =
+    people && card.to
+      ? [...people.waiting, ...people.awaited].find((p) => p.address === card.to?.toLowerCase())
+      : undefined;
+  const inboxOf = useInboxOf(Boolean(card.fromInbox));
+  const leaving = card.fromInbox ? inboxOf(card.fromInbox) : undefined;
+  // The open mail is in another account than the one this leaves from.
+  const open = useContext(OpenMailContext);
+  const other = leaving && open && open.inbox !== card.fromInbox ? inboxOf(open.inbox) : undefined;
+  const warningId = useId();
+  const named = person && person.name.toLowerCase() !== person.address ? person.name : null;
 
   const decide = useMutation({
     mutationKey: decisionKey(card.id),
@@ -208,7 +263,18 @@ function ActionCard({
         <div className="mt-3 space-y-2">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-role-body">
             <dt className="text-ink-muted">{t("chat.action.send.to")}</dt>
-            <dd className="min-w-0 break-words text-ink-strong">{card.to ?? "—"}</dd>
+            <dd className="min-w-0 break-words text-ink-strong">
+              {named && <span className="mr-2 font-semibold">{named}</span>}
+              <span className={named ? "break-all text-ink-3" : undefined}>{card.to ?? "—"}</span>
+            </dd>
+            {leaving && (
+              <>
+                <dt className="text-ink-3">{t("chat.action.send.from")}</dt>
+                <dd className="min-w-0 text-ink">
+                  <Account account={leaving} />
+                </dd>
+              </>
+            )}
             <dt className="text-ink-muted">{t("chat.action.send.subject")}</dt>
             <dd className="min-w-0 break-words text-ink-strong">{card.subject ?? "—"}</dd>
           </dl>
@@ -247,6 +313,20 @@ function ActionCard({
                 )}
               </p>
             ))}
+          {leaving && open && other && (
+            <p
+              id={warningId}
+              className="mt-3 rounded-control border border-state-warn-line bg-state-warn-bg px-3 py-2 text-role-body text-state-warn-ink [word-break:keep-all]"
+            >
+              {t(
+                open.kind === "sent" ? "chat.action.send.otherSent" : "chat.action.send.otherMail",
+                {
+                  mail: addressOf(other),
+                  from: addressOf(leaving),
+                },
+              )}
+            </p>
+          )}
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className="flex gap-2 max-sm:w-full">
               <Button
@@ -254,9 +334,11 @@ function ActionCard({
                 loading={deciding === "approve"}
                 disabled={deciding !== null}
                 onClick={() => run("approve")}
-                className="max-sm:flex-1"
+                aria-describedby={other && warningId}
+                className="chat-send max-sm:flex-1"
               >
-                {t("chat.action.send.approve")}
+                {people ? t("peopleHome.sendMail") : t("chat.action.send.approve")}
+                {people && <Icon icon={Icons.send} size={16} />}
               </Button>
               {editable && (
                 <Button

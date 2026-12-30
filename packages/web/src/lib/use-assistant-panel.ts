@@ -244,6 +244,17 @@ export function useAssistantPanel({ enabled, features, context }: UseAssistantPa
     [queryClient, activeId, context, features],
   );
 
+  /** Asks in a new conversation, whatever the panel had open. */
+  const sendNew = useCallback(
+    (raw: string) => {
+      const text = raw.trim();
+      if (!text || getPanelSession().turns[turnKey(null)]) return;
+      selectPanelConversation({ kind: "new" });
+      void runPanelTurn(queryClient, text, null, context, features);
+    },
+    [queryClient, context, features],
+  );
+
   const stop = useCallback(() => {
     if (!activeId || !features.steps) return;
     setTurn(activeId, (t) => ({ ...t, stopping: true }));
@@ -272,6 +283,7 @@ export function useAssistantPanel({ enabled, features, context }: UseAssistantPa
         input: typeof update === "function" ? update(prev.input) : update,
       })),
     send,
+    sendNew,
     stop,
     /** Stop is offered only where the server can cancel (CHAT_STEPS_ENABLED). */
     canStop: features.steps && liveTurn !== null && liveTurn.conversationId !== null,
