@@ -185,7 +185,7 @@ async function main(): Promise<number> {
   return 0;
 }
 
-if (process.argv.includes('--pipeline=v2')) (process.argv.push('--runs=3', '--cases=1'), await import('./mail-flow-bench.js'));
+if (process.argv.includes('--pipeline=v2')) (process.argv.push('--runs=3', '--cases=2'), await import('./mail-flow-bench.js'));
 main().then(
   // Exit only once stdout has drained: with --emit the run is printed as many
   // long lines, and an immediate exit cut the last ones off in CI (a pipe).
