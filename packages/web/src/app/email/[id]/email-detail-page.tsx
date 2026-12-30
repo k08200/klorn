@@ -330,6 +330,8 @@ function EmailDetailView() {
   const [draftIntent, setDraftIntent] = useState("");
   const [drafting, setDrafting] = useState(false);
   const [sendingDraft, setSendingDraft] = useState(false);
+  /** The `error` a failed Send gave: said beside Send too, the page's own line is far above it. */
+  const [sendError, setSendError] = useState<string | null>(null);
   const [replySentCount, setReplySentCount] = useState(0);
   const [savingGmailDraft, setSavingGmailDraft] = useState(false);
   const [savingAttachmentCorrection, setSavingAttachmentCorrection] = useState<string | null>(null);
@@ -639,7 +641,11 @@ function EmailDetailView() {
       // Waiting for a turn is no fault: no Sentry event.
       const refusal = fileRefusalKey(apiErrorField(err, "code"));
       if (!refusal) captureClientError(err, { scope: "email.reply-draft.send", id });
-      setError(refusal ? t(refusal) : serverErrorMessage(err, t("emailDetail.error.sendReply")));
+      const message = refusal
+        ? t(refusal)
+        : serverErrorMessage(err, t("emailDetail.error.sendReply"));
+      setError(message);
+      setSendError(message);
     } finally {
       setSendingDraft(false);
     }
@@ -1235,6 +1241,7 @@ function EmailDetailView() {
                         onDraftChange={setDraft}
                         onSaveGmailDraft={saveGmailDraft}
                         onSend={sendReplyDraft}
+                        sendError={error === sendError ? sendError : null}
                       />
                     </>
                   ),
@@ -1469,6 +1476,7 @@ function EmailDetailView() {
             onDraftChange={setDraft}
             onSaveGmailDraft={saveGmailDraft}
             onSend={sendReplyDraft}
+            sendError={error === sendError ? sendError : null}
           />
 
           {email.candidateProfile && (
@@ -1948,6 +1956,7 @@ function ReplyDraftBox({
   onDraftChange,
   onSaveGmailDraft,
   onSend,
+  sendError,
   canSend,
   presets = "inline",
   layout = "inline",
@@ -1992,6 +2001,8 @@ function ReplyDraftBox({
   onDraftChange: (draft: ReplyDraft) => void;
   onSaveGmailDraft: () => void;
   onSend: () => void;
+  /** Why the last Send failed, while it is still on the page; the sheet shows it at its top. */
+  sendError: string | null;
 }) {
   const { t } = useT();
   // MAIL_V2 (P10): fields type at 16px on touch so iOS does not zoom into them.
@@ -2162,6 +2173,15 @@ function ReplyDraftBox({
               : t(draftLabelKey)}
         </Button>
       </div>
+      {/* At the top: below the text it is off screen when they come back to this reply. */}
+      {onFilesChange && draft?.filesDropped && (
+        <p
+          role="status"
+          className="m-0 mb-3 rounded-control border border-hairline-control px-3 py-2 text-role-body text-ink"
+        >
+          {t("emailDetail.replyDraft.filesDropped")}
+        </p>
+      )}
       {replyAll && onRecipientsChange && (
         <ReplyAllFields
           offer={replyAll}
@@ -2210,11 +2230,6 @@ function ReplyDraftBox({
             <div className="flex flex-col items-start gap-2 *:max-w-full [&>ul]:w-full">
               <AttachFilesButton files={files} onChange={onFilesChange} disabled={sending} />
               <MailFileList files={files} onChange={onFilesChange} disabled={sending} />
-              {draft.filesDropped && (
-                <p role="status" className="m-0 text-role-caption text-ink-2">
-                  {t("emailDetail.replyDraft.filesDropped")}
-                </p>
-              )}
             </div>
           )}
           {draftWishes}
@@ -2290,6 +2305,9 @@ function ReplyDraftBox({
                 <div className="flex justify-end">{saveGmailDraftButton}</div>
               </div>
             </details>
+          )}
+          {!inSheet && sendError && (
+            <p className="m-0 text-right text-role-body text-state-danger-ink">{sendError}</p>
           )}
           {/* In the sheet: pinned flush to the bottom edge (-bottom-4 / -mb-4 cancel
               the sheet body's 1rem bottom padding, so no draft text shows below it). */}
