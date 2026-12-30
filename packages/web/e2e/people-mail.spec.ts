@@ -370,9 +370,18 @@ test("the header keeps search, filters, accounts and compose", async ({ page }) 
 
   // The search field opens from its magnifier, for the mouse and the keyboard.
   const field = page.locator(".ph-mail-search");
-  expect((await field.boundingBox())?.width).toBeLessThan(50);
+  const round = (await field.boundingBox())?.width ?? 999;
+  expect(round).toBeLessThan(50);
+  // Closed, none of its words is in the button: they begin where it ends.
+  const words = await field.getByRole("combobox").evaluate((el) => {
+    const style = getComputedStyle(el);
+    return Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.borderLeftWidth);
+  });
+  expect(words).toBeGreaterThanOrEqual(round);
   await field.click();
   await expect(field.getByRole("combobox")).toBeFocused();
+  // Open, a hint that does not fit ends with dots.
+  await expect(field.getByRole("combobox")).toHaveCSS("text-overflow", "ellipsis");
   await field.getByRole("combobox").fill("contract");
   expect((await field.boundingBox())?.width).toBeGreaterThan(200);
   await shot(page, "people-mail-search");
