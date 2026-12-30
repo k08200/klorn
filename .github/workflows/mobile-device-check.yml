@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { path: app, ref: 991e3f81f739b13349ad6cbe11615f105903bc29 }
+        with: { path: app, ref: cbcf27e4acbb54f4ca781515db6371ef86375673 }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with: { package_json_file: app/package.json }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -60,3 +60,34 @@ jobs:
           sed 's/^/RESULT /' /tmp/proxy.log; tail -5 /tmp/emu.log | sed 's/^/RESULT emu /'
           grep -iE '"level":(50|60)|error' /tmp/api.log | cut -c1-500 | tail -20 | sed 's/^/RESULT api /'
           pip install -q pillow; python3 device-check/print.py /tmp/shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures-account, path: /tmp/shots/*.png, retention-days: 7 }
+  screens:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: team, ref: cbcf27e4acbb54f4ca781515db6371ef86375673 }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21" }
+      - name: The three screens, sample data
+        working-directory: team/apps/mobile
+        run: npm ci && npm run build:mock && rm -rf dist && cp -r dist-mock dist && npx cap sync android && cd android && ./gradlew --no-daemon -q assembleDebug
+      - run: npm ci
+      - name: The three screens with real taps, then the founder's file opened once
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          curl -sL -o /tmp/klorn-try.apk -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18237395657/zip
+          bash device-check/emulator.sh; export PATH=$PATH:$ANDROID_HOME/platform-tools
+          adb install ../../team/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk; node device-check/screens.cjs
+          adb shell cmd uimode night no; adb shell settings put system font_scale 1.0
+          adb uninstall ai.klorn.app; echo "RESULT founder file $(sha256sum /tmp/klorn-try.apk) $(adb install /tmp/klorn-try.apk | tail -1)"
+          adb shell am start -n ai.klorn.app/.MainActivity; sleep 15; adb exec-out screencap -p > /tmp/shots/founder-file-first-open.png
+          pip install -q pillow; python3 device-check/print.py /tmp/shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: pictures-screens, path: /tmp/shots/*.png, retention-days: 7 }
