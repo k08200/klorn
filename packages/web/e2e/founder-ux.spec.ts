@@ -311,6 +311,36 @@ test("the widest Assistant still leaves the mail its room, and gets its width ba
   await expect(page.getByTestId("mail-row").first()).toBeVisible();
 });
 
+for (const [lang, name] of [
+  ["en", /Mail/],
+  ["ko", /메일/],
+  ["zh", /邮件/],
+] as const) {
+  test(`Back brings the folded list back, the Assistant stays open: ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await signIn(page, { flags: V3, handler: splitApi(), lane: "PUSH", lang });
+    const row = page.getByTestId("mail-row").first();
+    const panel = page.getByRole("separator");
+    const back = reader(page).getByRole("link", { name }).first();
+    for (const how of ["click", "keyboard"] as const) {
+      await page.goto("/email/e-1?markRead=false");
+      await expect(row).toBeVisible();
+      await page.keyboard.press("Control+j");
+      await expect(row).toBeHidden();
+      const box = await back.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      if (how === "click") await back.click();
+      else {
+        await back.focus();
+        await page.keyboard.press("Enter");
+      }
+      await expect(page).toHaveURL(/\/email(\?|$)/);
+      await expect(row).toBeVisible();
+      await expect(panel).toHaveCount(1);
+    }
+  });
+}
+
 test("opening the Assistant keeps the page as it is, with what was typed", async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
   await signIn(page, { flags: V3, handler: splitApi(), lane: "PUSH" });
