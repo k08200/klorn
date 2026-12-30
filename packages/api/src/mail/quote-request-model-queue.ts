@@ -520,7 +520,13 @@ async function read(
         data: {
           userId,
           event: MODEL_READ_EVENT,
-          meta: { emailId: mail.id, ...answer, v: mail.form ? formVersion() : version() },
+          meta: {
+            emailId: mail.id,
+            ...answer,
+            // Else a count of "no" could not tell a no from an answer that was lost.
+            ...(sentence === undefined ? { unreadable: true } : {}),
+            v: mail.form ? formVersion() : version(),
+          },
         },
       }),
     );

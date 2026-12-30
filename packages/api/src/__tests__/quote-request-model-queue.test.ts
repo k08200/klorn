@@ -149,6 +149,18 @@ describe("the quote-request model read", () => {
     expect(after).not.toHaveBeenCalled();
   });
 
+  it("keeps a lost answer apart from a no", async () => {
+    await start(model("no JSON at all"));
+    queueModelReads(USER, [mail("lost")]);
+    await vi.waitFor(() => expect(mocks.stored).toHaveLength(1));
+    expect(mocks.stored[0]?.meta).toMatchObject({ request: false, unreadable: true });
+    await start(model(no));
+    queueModelReads(USER, [mail("no")]);
+    await vi.waitFor(() => expect(mocks.stored).toHaveLength(2));
+    expect(mocks.stored[1]?.meta).toMatchObject({ request: false });
+    expect(mocks.stored[1]?.meta).not.toHaveProperty("unreadable");
+  });
+
   it("asks again after the model or the prompt changed", async () => {
     await start(model(yes));
     queueModelReads(USER, [mail("m1")]);
