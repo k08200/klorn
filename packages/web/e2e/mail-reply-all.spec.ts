@@ -216,9 +216,25 @@ test.describe("desktop", () => {
     await expect(page.getByText("terms.txt")).toHaveCount(0);
     expect(api.writes("/api/email/compose")).toHaveLength(1);
     expect(api.writes("/api/email/send")).toHaveLength(0);
+    // Written during the wait: Undo keeps it, after the reply that comes back.
+    await page.getByLabel("Reply text").fill("One more thing.");
     await page.getByTestId("undo-send-toast").getByRole("button", { name: "Undo" }).click();
     await expect(page.getByRole("button", { name: "Remove terms.txt" })).toBeVisible();
-    await expect(page.getByLabel("Reply text")).toHaveValue("Here it is.");
+    await expect(page.getByLabel("Reply text")).toHaveValue("Here it is.\n\nOne more thing.");
+  });
+
+  test("too many files: the reason is on screen, and Send is off", async ({ page }) => {
+    await openReader(page, null, undefined, {}, true);
+    const files = Array.from({ length: 11 }, (_, i) => ({
+      name: `photo-${i}.txt`,
+      mimeType: "text/plain",
+      buffer: Buffer.from(`photo ${i}`),
+    }));
+    await page.getByRole("button", { name: "Attach files" }).scrollIntoViewIfNeeded();
+    await page.locator('input[type="file"]').setInputFiles(files);
+    await page.getByLabel("Reply text").fill("Photos.");
+    await expect(page.getByText(en["compose.tooMany"].replace("{count}", "10"))).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Send this reply" })).toBeDisabled();
   });
 
   test("a busy server says so, and the reply and its file stay", async ({ page, consoleGuard }) => {
@@ -238,7 +254,9 @@ test.describe("desktop", () => {
       .setInputFiles({ name: "terms.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
     await page.getByLabel("Reply text").fill("Here it is.");
     await page.getByRole("button", { name: "Send this reply" }).click();
-    await expect(page.getByText(BUSY)).toBeVisible();
+    // At the top of the page, and beside Send where they are looking.
+    await expect(page.getByText(BUSY)).toHaveCount(2);
+    await expect(page.getByText(BUSY).last()).toBeInViewport();
     await expect(page.getByRole("button", { name: "Remove terms.txt" })).toBeVisible();
     await expect(page.getByLabel("Reply text")).toHaveValue("Here it is.");
   });

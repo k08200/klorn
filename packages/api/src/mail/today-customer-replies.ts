@@ -7,6 +7,7 @@ import type {
 import type { Prisma } from "@prisma/client";
 import { type gmail_v1, google } from "googleapis";
 import {
+  customerReplyChineseOpenTo,
   customerReplyClosedLogOpenTo,
   customerReplyGmailDoneOpenTo,
   customerReplyOutlookOpenTo,
@@ -348,6 +349,9 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
   const wanted = modelReadsWanted(userId);
   if (!wanted) return;
   const { open, byLabel } = mail;
+  // Not the Chinese reading: a mail it lists for its answer may ask for a quote
+  // too, which only the model tells.
+  const reader: Reader = { modelUser: undefined, chinese: false };
   let left = (await personalMailIds(userId, open)).filter((id) => !modelReadSettled(userId, id));
   const orderBy = [{ receivedAt: "desc" as const }, { id: "desc" as const }];
   const toAsk: CandidateRow[] = [];
@@ -373,7 +377,7 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
       : [];
     const asked = rows.filter((row) => {
       if (!requestSender(row, byLabel)) return false;
-      if (!readRequest(row, byLabel, timeZone)) return true;
+      if (!readRequest(row, byLabel, timeZone, reader)) return true;
       // classifyCustomerRequest reads it, but the page query does not name it: no
       // model needed, only remembering that it is one.
       if (!onPageShortlist(row)) rememberRequest(userId, row.id);
@@ -404,6 +408,19 @@ function replySender(
   if (quoteOnly && row.labels.includes("CATEGORY_PROMOTIONS")) return null;
   return { sender, quoteOnly };
 }
+
+/** Who reads a row besides classifyCustomerRequest. */
+interface Reader {
+  /** The user whose remembered model answers count; undefined: none do. */
+  modelUser: string | undefined;
+  /** Chinese deadlines are read (CUSTOMER_REPLY_CHINESE_ENABLED). */
+  chinese: boolean;
+}
+
+const readerFor = (userId: string, withModel = true): Reader => ({
+  modelUser: withModel ? userId : undefined,
+  chinese: customerReplyChineseOpenTo(userId),
+});
 
 interface RequestRow {
   id: string;
@@ -447,11 +464,18 @@ function readRequest(
   row: RequestRow,
   byLabel: ReadonlyMap<string, string>,
   timeZone: string,
-  userId?: string,
+  { modelUser, chinese }: Reader,
 ) {
   const identity = requestSender(row, byLabel);
   if (!identity) return null;
-  const request = readCustomerRequestFor(row, row.receivedAt, timeZone, identity.quoteOnly, userId);
+  const request = readCustomerRequestFor(
+    row,
+    row.receivedAt,
+    timeZone,
+    identity.quoteOnly,
+    modelUser,
+    chinese,
+  );
   if (!request) return null;
   if (request.kind === "undated" && row.labels.includes("CATEGORY_PROMOTIONS")) return null;
   const quote = request.kind === "undated" || request.due.quote;
@@ -488,12 +512,13 @@ export async function looksLikeCustomer(
     }),
   ]);
   const byLabel = labelIndex(labels);
+  const reader = readerFor(userId, false);
   return rows.some((row) => {
     const sender = address(row.from);
     const label =
       byLabel.get(`sender:${sender}`) ?? byLabel.get(`domain:${sender.split("@").at(-1)}`);
     if (label) return label === "customer";
-    return row.category === "customer" || readRequest(row, byLabel, timeZone) !== null;
+    return row.category === "customer" || readRequest(row, byLabel, timeZone, reader) !== null;
   });
 }
 
@@ -532,9 +557,9 @@ function toCandidate(
   timeZone: string,
   now: Date,
   end: Date,
-  userId?: string,
+  reader: Reader,
 ): Candidate | null {
-  const read = readRequest(row, byLabel, timeZone, userId);
+  const read = readRequest(row, byLabel, timeZone, reader);
   if (!read) return null;
   const { identity, request, quote } = read;
   // A user-set deadline wins over the parsed one (or its absence) on quotes.
@@ -610,10 +635,11 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
   const { rows, byLabel, outlook } = page;
   // The model's finds come with the first page only, all of them.
   const modelUser = cursor ? undefined : userId;
+  const reader = readerFor(userId, !cursor);
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
   const add = (row: CandidateRow) => {
-    const candidate = toCandidate(row, byLabel, timeZone, now, end, modelUser);
+    const candidate = toCandidate(row, byLabel, timeZone, now, end, reader);
     if (!candidate) return;
     const thread = threads.get(candidate.threadKey) ?? {
       threadId: row.threadId,
@@ -1074,7 +1100,7 @@ export async function setQuoteManualDeadline(
   const gmail = row.threadId !== null && inboxes.gmail.includes(row.linkedInboxAccountId);
   if (!imap && !gmail) return false;
   await loadModelReads(userId);
-  const read = readRequest(row, labelIndex(labels), timeZone, userId);
+  const read = readRequest(row, labelIndex(labels), timeZone, readerFor(userId));
   if (!read?.quote) return false;
   // Recheck ownership, mailbox and open state on the very row just read, and,
   // in the same statement, that the row's mailbox is still connected (the
@@ -1153,7 +1179,14 @@ export async function setCustomerReplyDone(
         ]);
         const now = new Date();
         const { lt: end } = localDayUtcRange(now, timeZone);
-        const candidate = toCandidate(mail, labelIndex(labels), timeZone, now, end, userId);
+        const candidate = toCandidate(
+          mail,
+          labelIndex(labels),
+          timeZone,
+          now,
+          end,
+          readerFor(userId),
+        );
         if (candidate === null || candidate.deferred) return false;
         const { count } = await setClosed(
           userId,
@@ -1217,9 +1250,10 @@ export async function setCustomerReplyDone(
   const now = new Date();
   const { lt: end } = localDayUtcRange(now, timeZone);
   const byLabel = labelIndex(labels);
+  const reader = readerFor(userId);
   const open = mails
     .filter((mail) => {
-      const candidate = toCandidate(mail, byLabel, timeZone, now, end, userId);
+      const candidate = toCandidate(mail, byLabel, timeZone, now, end, reader);
       return candidate !== null && !candidate.deferred;
     })
     .map(({ id }) => id);
