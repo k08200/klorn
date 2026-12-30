@@ -142,10 +142,11 @@ describe("density (founder decision F2)", () => {
     }
   });
 
-  it("the flag reads NEXT_PUBLIC_DENSITY_V3 and is off unless set", () => {
-    expect(densityV3Enabled(undefined)).toBe(false);
-    expect(densityV3Enabled("")).toBe(false);
+  it("the flag is on unless NEXT_PUBLIC_DENSITY_V3 turns it off", () => {
+    expect(densityV3Enabled(undefined)).toBe(true);
+    expect(densityV3Enabled("")).toBe(true);
     expect(densityV3Enabled("0")).toBe(false);
+    expect(densityV3Enabled("false")).toBe(false);
     expect(densityV3Enabled("1")).toBe(true);
     expect(densityV3Enabled("true")).toBe(true);
   });

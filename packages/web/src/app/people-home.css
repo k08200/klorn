@@ -370,11 +370,14 @@
   .ph-when {
     color: var(--ph-frame-ink-2);
   }
+  /* "Due 11:40 AM" has to fit under a face: the pill may use the text's own
+     side padding, so its longest wording is never cut. */
   .ph-when.ph-urgent {
     width: fit-content;
-    max-width: 100%;
+    max-width: calc(100% + 8px);
     margin-inline: auto;
-    padding-inline: 8px;
+    padding-inline: 4px;
+    font-size: 13px;
     border-radius: 6px;
     color: #fff;
     background: #c0203a;
@@ -1368,6 +1371,10 @@
       font-size: 13px;
       line-height: 20px;
       letter-spacing: 0;
+    }
+    .ph-when.ph-urgent {
+      font-size: 12px;
+      letter-spacing: -0.01em;
     }
     .ph-frame[data-reader] .ph-sheet {
       border-radius: 0;

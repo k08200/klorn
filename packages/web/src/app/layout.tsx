@@ -80,7 +80,7 @@ export const viewport: Viewport = {
 // data-shell / data-os / data-density on <html> before first paint
 // (lib/platform-stamp.ts), so the density tokens in globals.css are right on
 // the first frame. Built once at build time; the only input is the
-// DENSITY_V3 build flag (default OFF: every device stamps "default").
+// DENSITY_V3 build flag (default ON; =0 stamps every device "default").
 const PLATFORM_STAMP = platformStampScript(densityV3Enabled());
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

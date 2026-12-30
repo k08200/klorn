@@ -93,6 +93,9 @@ function horizontalOverflow(page: Page): Promise<number> {
 for (const device of DEVICES) {
   test.describe(`${device.name} ${device.width}×${device.height} (${device.tier})`, () => {
     test.use({ viewport: { width: device.width, height: device.height } });
+    // An iPad is a touch screen. Without this the emulated one has a mouse, and at
+    // this width a mouse means the compact desktop sizes.
+    if (device.name.startsWith("iPad")) test.use({ hasTouch: true, isMobile: true });
 
     test("shows the right navigation tier without horizontal overflow", async ({ page }) => {
       await openShell(page);
