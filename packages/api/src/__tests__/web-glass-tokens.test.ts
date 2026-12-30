@@ -120,6 +120,7 @@ describe("every glass text ink clears AA on every glass surface", () => {
       "surface-app",
       "surface-shell",
       "surface-panel",
+      "surface-canvas",
       "surface-raised",
       "surface-elevated",
       "surface-hover",
