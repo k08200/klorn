@@ -100,7 +100,40 @@ export function findUnsupportedClaims(draft: string, known: KnownForReply): stri
   }
   if (fileHere) found.push(...sentencesOf(draft).filter((s) => SAID_MISSING.test(s)));
   if (known.from && signedAs(draft, known.from)) found.push(SENDER_SIGNATURE_NOTE);
+  const language = missedLanguage(draft, known);
+  if (language) found.push(`(the reply is in the wrong language: write it in ${language})`);
   return found;
+}
+
+const SCRIPTS: readonly [language: string, letter: RegExp, not?: RegExp][] = [
+  ["Korean", /\p{Script=Hangul}/u],
+  ["Chinese", /\p{Script=Han}/u, /[\p{Script=Hiragana}\p{Script=Katakana}]/u],
+];
+/** The mail is in a language when half its letters are; a reply misses it below a fifth. */
+const MAIL_SHARE = 0.5;
+const REPLY_SHARE = 0.2;
+
+/** The Korean or Chinese the mail is in and the draft is not, unless the user named a language. */
+function missedLanguage(draft: string, known: KnownForReply): string | null {
+  if (
+    /english|korean|chinese|japanese|영어|한국어|중국어|일본어|英[语文]|中文|韩[语文]|日[语文]/i.test(
+      known.intent ?? "",
+    )
+  )
+    return null;
+  const share = (text: string, letter: RegExp) => {
+    const letters = [...text].filter((ch) => /\p{L}/u.test(ch));
+    return letters.length === 0
+      ? null
+      : letters.filter((ch) => letter.test(ch)).length / letters.length;
+  };
+  const mail = known.body ?? "";
+  for (const [language, letter, not] of SCRIPTS) {
+    if ((share(mail, letter) ?? 0) < MAIL_SHARE || not?.test(mail)) continue;
+    const got = share(draft, letter);
+    return got !== null && got < REPLY_SHARE ? language : null;
+  }
+  return null;
 }
 
 /** The file is on the mail, and the draft says that it is not. */
@@ -139,9 +172,9 @@ export function rewriteRequest(
   claims: readonly string[],
   returns = "Return only the email body.",
 ): string {
-  return `These parts of your reply state something you were not told, or get a file or a name wrong:
+  return `These parts of your reply state something you were not told, or get a file, a name or the language wrong:
 ${claims.map((c) => `- ${c}`).join("\n")}
-Write the reply again without them. Keep everything else, the language and the length. Keep a part only when the facts above say it word for word. ${returns}`;
+Write the reply again without them, in the language of the email. Keep everything else and the length. Keep a part only when the facts above say it word for word. ${returns}`;
 }
 
 /** The drafter talking about its task instead of writing the reply. */

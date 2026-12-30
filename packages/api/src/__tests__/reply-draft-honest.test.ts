@@ -93,6 +93,16 @@ describe("findUnsupportedClaims", () => {
     expect(findUnsupportedClaims("Hi Callum,\n\nYes.\n\nBest,\nAnna", known)).toEqual([]);
   });
 
+  it("a reply in the wrong language is caught, unless the user asked for that language", () => {
+    const ko = { ...plain, body: "안녕하세요, 표지 시안 B로 진행해도 될까요? Klorn 팀 드림" };
+    const zh = { ...plain, body: "您好,元宵节晚上可以借用您的院子吗?" };
+    expect(findUnsupportedClaims("Yes, let's go ahead with design B.", ko)).toHaveLength(1);
+    expect(findUnsupportedClaims("Which evening would you prefer?", zh)).toHaveLength(1);
+    expect(findUnsupportedClaims("네, Design B로 하겠습니다.", ko)).toEqual([]);
+    expect(findUnsupportedClaims("好的,可以。", zh)).toEqual([]);
+    expect(findUnsupportedClaims("Yes.", { ...ko, intent: "영어로 답장해 줘" })).toEqual([]);
+  });
+
   it("a day is the user's own once they said what to answer", () => {
     const known = { ...plain, intent: "Accept, I will send it on Thursday." };
     expect(findUnsupportedClaims("I'll send it on Thursday.", known)).toEqual([]);
