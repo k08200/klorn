@@ -22,6 +22,7 @@ import {
   recipients,
   replySubject,
   selectedPerson,
+  splitLead,
   whenWords,
   withHeld,
 } from "../../../web/src/lib/people-home.js";
@@ -228,4 +229,41 @@ it("a reply deadline without an hour says only the day", () => {
   const reply = item({ kind: "replyDeadline", at: "2026-12-23T03:30:00Z", dueTimeKnown: false });
   const [person] = peopleWaiting([reply], [], clock);
   expect(whenWords(person.mails[0], "en-US", clock)?.key).toBe("peopleHome.when.dueTodayOnly");
+});
+
+describe("the answer's first sentence", () => {
+  it("stands large above the rest", () => {
+    expect(splitLead("아직 안 왔어요. 메일이 없어요.\n\n다시 물어볼까요?")).toEqual({
+      text: "아직 안 왔어요",
+      rest: "메일이 없어요.\n\n다시 물어볼까요?",
+    });
+    expect(splitLead("Not yet!")).toEqual({ text: "Not yet!", rest: "" });
+    expect(splitLead("Two mails came\n\n- one\n- two")).toEqual({
+      text: "Two mails came",
+      rest: "- one\n- two",
+    });
+    // A number or a short title is not the end of a sentence.
+    expect(splitLead("It costs 3.5 dollars. Fine?")?.text).toBe("It costs 3.5 dollars");
+    expect(splitLead("Mr. Kim wrote. Today.")?.text).toBe("Mr. Kim wrote");
+  });
+  it("keeps the source mark with the answer", () => {
+    expect(splitLead("It is due Friday.[S1] Send it.")).toEqual({
+      text: "It is due Friday",
+      rest: "[S1] Send it.",
+    });
+  });
+  it("leaves lists, marked up, long and wrapped text alone", () => {
+    for (const answer of [
+      "- one\n- two",
+      "1. one",
+      "# Title",
+      "**Due** Friday. Yes.",
+      "See [this](https://x.com). Yes.",
+      `${"a very long sentence ".repeat(5)}ends.`,
+      "wrapped line without a stop\nand on",
+      "",
+    ]) {
+      expect(splitLead(answer), answer).toBeNull();
+    }
+  });
 });

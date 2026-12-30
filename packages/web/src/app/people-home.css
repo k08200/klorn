@@ -1380,6 +1380,110 @@
     box-shadow: 0 0 0 1px var(--ph-edge);
   }
 
+  .ph-answer-main[hidden] {
+    display: none;
+  }
+  .ph-ask-input {
+    outline: none;
+    color: var(--ph-ink);
+    background: none;
+  }
+  .ph-ask-input::placeholder {
+    color: var(--ph-ink-2);
+    opacity: 1;
+  }
+  .ph-ask:has(.ph-ask-input:focus-visible)::after {
+    outline: 2px solid var(--ph-on-edge);
+  }
+
+  /* ── The conversation in the answer's place ──────────────── */
+  /* Set on what scrolls: a focused field is held in place otherwise, and pushes
+     the question out of view as the ready mail fills in. */
+  main:has(.ph-talk),
+  .ph-answer:has(.ph-talk) {
+    overflow-anchor: none;
+  }
+  /* A sticky row stops at the pane's padding: the rows bring their own. */
+  .ph-frame .ph-answer:has(.ph-talk) {
+    padding-block: 0;
+  }
+  .ph-answer:has(.ph-talk) > .ph-ask {
+    margin-bottom: 24px;
+  }
+  .ph-talk {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .ph-talk > .ph-ghost {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    margin: 0 0 -8px -12px;
+    padding-block: 28px 8px;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--ph-paper);
+    /* The paper reaches the sheet's edges, so nothing shows beside "Back". */
+    box-shadow: 0 0 0 100vmax var(--ph-paper);
+    clip-path: inset(0 -100vmax);
+  }
+  .ph-asked {
+    align-self: flex-start;
+    max-width: 85%;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-weight: 600;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--ph-tint);
+  }
+  /* The mail stays beside the conversation, however long that gets. */
+  @container (min-width: 761px) {
+    .ph-home:has(.ph-talk) {
+      height: 100%;
+    }
+    .ph-two:has(.ph-talk) {
+      flex-basis: 0;
+      min-height: 360px;
+      grid-template-rows: minmax(0, 1fr);
+    }
+    .ph-two:has(.ph-talk) > :is(.ph-letter, .ph-answer) {
+      overflow-y: auto;
+    }
+  }
+  /* The ready mail, as the sheet's own send card. */
+  .ph-talk article article {
+    padding: 16px 24px 24px !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    background: var(--ph-paper) !important;
+    box-shadow:
+      inset 0 0 0 1.5px var(--ph-edge),
+      0 24px 56px rgb(12 34 104 / 0.16),
+      0 8px 24px rgb(47 107 255 / 0.1) !important;
+  }
+  .ph-talk article article section {
+    margin-top: 16px;
+    padding: 16px 0 8px !important;
+    border-width: 1px 0 0 !important;
+    border-radius: 0 !important;
+    font-size: 17px !important;
+    line-height: 28px !important;
+    background: none !important;
+  }
+  .ph-talk .ph-question {
+    margin-bottom: 8px;
+  }
+  .ph-talk > article:last-of-type > :is(p, div) {
+    font-size: 17px;
+    line-height: 28px;
+    letter-spacing: -0.014em;
+  }
+
   /* ── Mail, Calendar and the rest on the sheet ────────────── */
   .ph-sheet-in {
     --surface-app: var(--ph-paper);

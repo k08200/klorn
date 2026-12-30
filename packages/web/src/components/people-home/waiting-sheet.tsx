@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { translateIn, useT } from "../../lib/i18n";
 import { mailLanguage, type PersonAwaited, recipients, replySubject } from "../../lib/people-home";
-import { AskBar } from "./ask-bar";
+import { AskSide } from "./ask-side";
 import { LetterBody, LetterHead, LetterRows } from "./letter";
 import { useOpenedFocus, usePeopleHome } from "./people-context";
 import { SendCard } from "./send-card";
@@ -64,7 +64,17 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
         />
       </article>
       <section aria-labelledby="people-question" className="ph-answer">
-        <div className="ph-answer-main">
+        <AskSide
+          key={sent.gmailId}
+          context={{ kind: "thread", threadId: sent.threadId, label: sent.subject }}
+          onAsking={(asking) => {
+            // A reminder being written keeps its own hold.
+            if (asking) hold?.({ person, id: sent.gmailId });
+            else if (!people?.drafts.has(sent.gmailId)) hold?.(null);
+          }}
+          label={t("peopleHome.ask.waiting")}
+          chips={[t("peopleHome.ask.waitingHistory", { name: person.name })]}
+        >
           <h1 id="people-question" ref={headingRef} tabIndex={-1} className="ph-question">
             {t("peopleHome.waiting.title")}
           </h1>
@@ -109,11 +119,7 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
               />
             )
           )}
-        </div>
-        <AskBar
-          label={t("peopleHome.ask.waiting")}
-          chips={[t("peopleHome.ask.waitingHistory", { name: person.name })]}
-        />
+        </AskSide>
       </section>
     </div>
   );
