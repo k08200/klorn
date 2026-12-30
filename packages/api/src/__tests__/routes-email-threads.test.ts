@@ -379,6 +379,7 @@ describe("GET /api/email?threads=1 — query hardening", () => {
   });
 
   it("runs under SET LOCAL statement_timeout and answers a timeout with a retryable 503", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { Prisma } = await import("@prisma/client");
     const { prisma } = (await import("../db.js")) as unknown as {
       prisma: { $executeRaw: ReturnType<typeof vi.fn> };
@@ -404,6 +405,12 @@ describe("GET /api/email?threads=1 — query hardening", () => {
       code: "query-timeout",
       retryable: true,
     });
+    // One line for whoever reads the log: the route and the time, nothing of the user.
+    const lines = warn.mock.calls.map((call) => call.join(" "));
+    expect(lines.filter((line) => line.startsWith("[LANE-READ]"))).toEqual([
+      expect.stringMatching(/^\[LANE-READ\] out of time route=\/api\/email\/? ms=\d+$/),
+    ]);
+    warn.mockRestore();
     const set = prisma.$executeRaw.mock.calls[0]?.[0] as { strings: string[] };
     expect(set.strings.join("?")).toContain("SET LOCAL statement_timeout = 3000");
     await app.close();

@@ -411,3 +411,55 @@ describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     for (const scan of scans()) expect(scan).toEqual(MAIN_BODY_MATCH);
   });
 });
+
+describe("Chinese mail (CUSTOMER_REPLY_CHINESE_ENABLED)", () => {
+  // `today` is Monday 7 December, 14:00 in Los Angeles.
+  const ASK = "请报个价给我。";
+  const zh = (body: string, category: string | null = null) => ({ ...row("zh", body), category });
+  /** What Today shows for one mail, once the model has said yes to a mail that holds ASK. */
+  const show = async (mail: object, chinese = "cohort") => {
+    vi.stubEnv(FLAG, "true");
+    vi.stubEnv("CUSTOMER_REPLY_CHINESE_ENABLED", chinese);
+    vi.stubEnv("ROLLOUT_COHORT_USER_IDS", "user");
+    const complete = vi.fn(async (params: { messages: Array<{ content: unknown }> }) => {
+      const request = String(params.messages[1]?.content).includes(ASK);
+      const answer = { sender: "customer", request, sentence: request ? ASK : "" };
+      return { choices: [{ message: { content: JSON.stringify(answer) } }] };
+    });
+    resetQuoteRequestModelReads(complete as never);
+    mailbox("category" in mail && mail.category ? [mail as Row] : [], [mail as Row]);
+    await listed("user");
+    await settle();
+    const { replies, undatedQuotes = [] } = await loadToday("user");
+    return { replies, undatedQuotes, asked: complete.mock.calls.length };
+  };
+
+  it("gives a request the model found the hour it states", async () => {
+    const { replies, undatedQuotes } = await show(
+      zh(`两盒名片，双面覆膜。${ASK}今天下午五点前回我。`),
+    );
+    expect(replies).toMatchObject([
+      { dueAt: "2026-12-08T01:00:00.000Z", overdue: false, reason: ASK },
+    ]);
+    expect(undatedQuotes).toEqual([]);
+  });
+
+  it("leaves it undated when the only date is for something else, or with the flag closed", async () => {
+    const other = await show(zh(`${ASK}另外今天下午五点前告诉我您那天来几个人。`));
+    expect(other.replies).toEqual([]);
+    expect(other.undatedQuotes).toMatchObject([{ reason: ASK }]);
+    const closed = await show(zh(`${ASK}今天下午五点前回我。`), "false");
+    expect(closed.replies).toEqual([]);
+    expect(closed.undatedQuotes).toHaveLength(1);
+  });
+
+  it("lists an answer wanted by a stated time from a known customer only", async () => {
+    const body = "样布拍照发您了。请今天下班前回复要哪个颜色。";
+    const known = await show(zh(body, "customer"));
+    expect(known.replies).toMatchObject([{ dueTimeKnown: false }]);
+    // Listed for its answer, and still put to the model: it may ask for a quote too.
+    expect(known.asked).toBe(1);
+    expect((await show(zh(body))).replies).toEqual([]);
+    expect((await show(zh(body, "customer"), "false")).replies).toEqual([]);
+  });
+});

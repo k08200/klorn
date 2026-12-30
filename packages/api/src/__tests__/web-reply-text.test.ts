@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   fillReply,
+  joinReplies,
   KEPT_REPLIES,
   keepReply,
   keptReply,
+  onReplyRestored,
+  restoreReply,
   typedText,
 } from "../../../web/src/app/email/[id]/reply-text.js";
 
@@ -69,5 +72,35 @@ describe("unsent replies while other mail is read", () => {
     expect(keptReply("f-1")).toMatchObject({ body: "first", files: undefined, filesDropped: true });
     expect(keptReply("f-2")?.files).toHaveLength(1);
     expect(keptReply("f-2")?.filesDropped).toBeUndefined();
+  });
+});
+
+describe("a reply that comes back after Send", () => {
+  const files = [new File(["a"], "a.txt")];
+
+  it("comes back as it was into an untouched box", () => {
+    expect(joinReplies(null, { ...reply("sent"), files })).toMatchObject({ body: "sent", files });
+  });
+
+  it("keeps what was written meanwhile, and the files of both", () => {
+    const more = [new File(["a"], "a.txt"), new File(["bb"], "b.txt")];
+    const joined = joinReplies({ ...reply("more"), files: more }, { ...reply("sent"), files });
+    expect(joined.body).toBe("sent\n\nmore");
+    expect(joined.files?.map((f) => f.name)).toEqual(["a.txt", "b.txt"]);
+  });
+
+  it("does not double the same text, nor keep Klorn's own draft", () => {
+    expect(joinReplies(reply("sent"), reply("sent")).body).toBe("sent");
+    expect(joinReplies(reply("Draft", { filledBody: "Draft" }), reply("sent")).body).toBe("sent");
+  });
+
+  it("tells the reader that is open now, and is kept for one that is not", () => {
+    const seen: string[] = [];
+    const stop = onReplyRestored((id, draft) => seen.push(`${id}:${draft.body}`));
+    restoreReply("r-1", reply("sent"));
+    stop();
+    restoreReply("r-1", reply("again"));
+    expect(seen).toEqual(["r-1:sent"]);
+    expect(keptReply("r-1")?.body).toBe("again\n\nsent");
   });
 });
