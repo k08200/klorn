@@ -18,13 +18,16 @@ export interface ChatPendingAction {
   toolArgs: unknown;
   targetLabel?: string | null;
   result?: string | null;
+  /** UNKNOWN on a FAILED send that may in fact have left. */
+  outcome?: string;
 }
 
 /**
  * pending: waiting for the user. running: approved, the outbox has not
- * finished it (no result yet). done / rejected / failed: final.
+ * finished it (no result yet). done / rejected / failed: final. unknown: final
+ * too, the mail may already have been sent.
  */
-export type ChatActionPhase = "pending" | "running" | "done" | "rejected" | "failed";
+export type ChatActionPhase = "pending" | "running" | "done" | "rejected" | "failed" | "unknown";
 
 export interface ChatActionCard {
   kind: "send";
@@ -75,7 +78,8 @@ export function actionPhase(status: string, result: string | null | undefined): 
 export function chatActionCard(action: ChatPendingAction): ChatActionCard | null {
   if (action.toolName !== "send_email") return null;
   const args = argsOf(action.toolArgs);
-  const phase = actionPhase(action.status, action.result);
+  const phase =
+    action.outcome === "UNKNOWN" ? "unknown" : actionPhase(action.status, action.result);
   return {
     kind: "send",
     id: action.id,

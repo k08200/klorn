@@ -208,6 +208,31 @@ test.describe("playground: BYOK stays a real choice", () => {
     expect(bodies[0].model).toBe("claude-haiku-5-5");
   });
 
+  test("says before the click how many model calls one sort can take", async ({ page }) => {
+    await page.goto("/playground");
+    await byokToggle(page).click();
+    const billing = en["playground.key.billing"]
+      .replace("{provider}", "Anthropic")
+      .replace("{calls}", "5");
+    await expect(page.getByText(billing)).toBeVisible();
+    // Still there once a key is typed: that is when the click costs money.
+    await keyField(page).fill("sk-ant-test-key-000");
+    await expect(page.getByText(billing)).toBeVisible();
+  });
+
+  test("a model that gives no readable answer is named, and no lane is shown", async ({ page }) => {
+    await stubRefusal(page, 502, { error: "model_unreadable", model: "gemini-4-argon" });
+    await page.goto("/playground");
+    await byokToggle(page).click();
+    await keyField(page).fill("sk-ant-test-key-000");
+    await sortButton(page).click();
+    await expect(errorAlert(page)).toContainText(
+      en["playground.error.modelUnreadable"].replace("{model}", "gemini-4-argon"),
+    );
+    // The five-lane legend is back, not a result.
+    await expect(page.getByRole("heading", { name: en["playground.legend.title"] })).toBeVisible();
+  });
+
   test("a remembered key opens the section on load and is still sent", async ({ page }) => {
     const bodies = await stubVerdict(page);
     await seedRememberedKey(page, "gemini", "AIzaRememberedFromLastVisit");

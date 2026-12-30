@@ -9,13 +9,17 @@
  *   default | empty | error | offline | loading | noAccounts | signedOut
  *   flagsOff (Mail's dark routes 404) | draftUnavailable (reply drafting 503)
  *   sendReceipts (MANUAL_SEND_RECEIPTS_ENABLED on: sends answer with a server receipt)
+ *   heldSend (MAIL_V3 undo send: sends answer 202, held; …Fails / …Unknown / …TooLate: how it ends)
  *   featuresOff (every flag-gated route as production's defaults answer it — Mail's too)
  *   customerReplies (Today lists customers waiting for an answer; elsewhere the list is empty)
+ *   customerRepliesError (only that list fails) | customerRepliesSaveError ("Mark as done" fails)
  *
  * Content (`?content=en`, remembered the same way): the fixtures are Korean;
  * the English store screenshots ask for their English text (english.ts).
  */
+import { APP_VERSION } from "../../config";
 import type { Transport } from "../client";
+import { mockAccount, mockAccountRoute } from "./account-routes";
 import { createCustomerRepliesMock } from "./customer-replies";
 import { englishResponse } from "./english";
 import {
@@ -27,7 +31,7 @@ import {
   mockPendingActions,
 } from "./fixtures";
 import { createMailMockState, mockMailRoute } from "./mail-transport";
-import { handleHub } from "./routes-hub";
+import { accountConnected, handleHub } from "./routes-hub";
 
 export const MOCK_SCENARIOS = [
   "default",
@@ -36,7 +40,13 @@ export const MOCK_SCENARIOS = [
   "offline",
   "loading",
   "noAccounts",
+  "needsReconnect",
   "signedOut",
+  "tooOld",
+  "tooOldNoStore",
+  "eventLost",
+  "rsvpDown",
+  "oldServer",
   "flagsOff",
   "draftUnavailable",
   "featuresOff",
@@ -45,8 +55,16 @@ export const MOCK_SCENARIOS = [
   "agentLost",
   "sendReceipts",
   "mailboxRefused",
+  "profileLost",
+  "noPassword",
   "mailboxGone",
   "customerReplies",
+  "customerRepliesError",
+  "customerRepliesSaveError",
+  "heldSend",
+  "heldSendFails",
+  "heldSendUnknown",
+  "heldSendTooLate",
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 
@@ -134,6 +152,10 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     if (method === "POST" && /^\/api\/chat\/conversations\/[^/]+\/messages$/.test(pathname)) {
       await (globalThis as { __klornHoldChat?: Promise<void> }).__klornHoldChat;
     }
+    // And an edit of an event.
+    if (method === "PATCH" && pathname.startsWith("/api/calendar/")) {
+      await (globalThis as { __klornHoldEvent?: Promise<void> }).__klornHoldEvent;
+    }
     // Playwright holds an archive / trash back to look at the app while it waits.
     if (method === "POST" && pathname === "/api/email/actions") {
       await (globalThis as { __klornHoldMove?: Promise<void> }).__klornHoldMove;
@@ -145,6 +167,14 @@ export function createMockTransport(options: MockOptions = {}): Transport {
       return new Response(new TextEncoder().encode(`mock drive file ${pathname.slice(1)}\n`), {
         status: 200,
         headers: { "content-type": "application/octet-stream" },
+      });
+    }
+
+    if (pathname === "/api/mobile/update") {
+      const named = headers.get("X-Klorn-App") === `ios/${APP_VERSION}`;
+      return json(200, {
+        required: named && (scenario === "tooOld" || scenario === "tooOldNoStore"),
+        storeUrl: scenario === "tooOldNoStore" ? null : "https://apps.apple.com/app/id0000000000",
       });
     }
 
@@ -192,7 +222,14 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     if (scenario === "loading") return new Promise<Response>(() => {});
     if (scenario === "error") return json(500, { error: "Internal Server Error" });
 
+    const customersWait = scenario === "customerReplies" || scenario === "customerRepliesSaveError";
+    const noAccounts = scenario === "noAccounts" && !accountConnected();
+    // Google refused the stored token: the server says "no mail" for this user too.
+    const needsReconnect = scenario === "needsReconnect";
     const empty = scenario === "empty" || scenario === "noAccounts";
+
+    const account = await mockAccountRoute(pathname, method, init.body, scenario);
+    if (account) return account;
 
     // Calendar, Assistant, Files, Accounts, Settings, Push, Plans (routes-hub.ts).
     // First: it answers the "Mail attachments" source's /api/email reads and
@@ -217,7 +254,9 @@ export function createMockTransport(options: MockOptions = {}): Transport {
         return json(200, {
           user: {
             ...MOCK_USER,
-            hasAnyMailSource: scenario !== "noAccounts",
+            name: mockAccount.name ?? MOCK_USER.name,
+            hasAnyMailSource: !noAccounts && !needsReconnect,
+            ...(needsReconnect ? { googleConnected: false, googleNeedsReconnect: true } : {}),
             // TEAMS_ENABLED and SHELL_V3 are open in the mock, closed in featuresOff.
             teams: scenario !== "featuresOff",
             shellV3: scenario !== "featuresOff",
@@ -229,12 +268,12 @@ export function createMockTransport(options: MockOptions = {}): Transport {
       case "/api/inbox/firewall":
         return json(200, mockFirewall(now, empty));
       case "/api/email/lane-counts":
-        if (scenario === "noAccounts" || scenario === "empty") {
+        if (noAccounts || scenario === "empty") {
           const zero = { total: 0, unread: 0, threads: 0 };
           return json(200, {
             counts: { PUSH: zero, MEETING: zero, QUEUE: zero, INFO: zero, SILENT: zero },
-            source: scenario === "noAccounts" ? "demo" : "gmail",
-            ...(scenario === "noAccounts" ? { needsConnection: true } : {}),
+            source: noAccounts ? "demo" : "gmail",
+            ...(noAccounts ? { needsConnection: true } : {}),
           });
         }
         return json(200, MOCK_LANE_COUNTS);
@@ -248,9 +287,11 @@ export function createMockTransport(options: MockOptions = {}): Transport {
       case "/api/chat/pending-actions":
         return json(200, { actions: mockPendingActions(now, empty) });
       case "/api/inbox/customer-replies":
+        if (scenario === "customerRepliesError")
+          return json(500, { error: "Internal Server Error" });
         return json(200, {
-          replies: scenario === "customerReplies" ? customerReplies.dated(now) : [],
-          ...(scenario === "customerReplies" && customerReplies.undated().length
+          replies: customersWait ? customerReplies.dated(now) : [],
+          ...(customersWait && customerReplies.undated().length
             ? { undatedQuotes: customerReplies.undated() }
             : {}),
           gmailCheckIncomplete: false,
@@ -283,6 +324,8 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     }
     const done = /^\/api\/inbox\/customer-replies\/([^/]+)\/done$/.exec(pathname);
     if (done && method === "PATCH") {
+      if (scenario === "customerRepliesSaveError")
+        return json(500, { error: "Internal Server Error" });
       const emailId = decodeURIComponent(done[1] ?? "");
       const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
         done?: unknown;

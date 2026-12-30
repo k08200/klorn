@@ -210,6 +210,7 @@ tab → background the app.
 | `DELETE /api/auth/google` · `/google/linked-inboxes/:id` · `/outlook/linked-inboxes/:id` · `…/linked-calendars[/:id]` | routes/auth.ts, outlook-*.ts, caldav-calendar.ts | disconnect (behind a confirmation) |
 | `GET` / `PATCH /api/automations` | routes/automations.ts | notification toggles, quiet hours, notification language |
 | `DELETE /api/auth/account` | routes/auth.ts | account deletion (typed address; App Store 5.1.1(v)) |
+| `GET /api/mobile/update` | routes/mobile-update.ts | is this installed version too old? Asked at start and on return; every request carries `X-Klorn-App: ios/1.0.0` |
 | `POST /api/notifications/push/device-token/register` · `DELETE /push/device-token` | routes/notifications.ts | push token (FCM Android / APNs iOS); removed on sign-out |
 | `GET /api/billing/status` | routes/billing.ts | Plans (never a web checkout on native — App Store 3.1.1; store offer + 3.1.2 disclosures from RevenueCat) |
 
@@ -280,11 +281,26 @@ tab → background the app.
   signed download link) or the mail. Upload: `<input type=file>` → Klorn Drive.
 - Accounts: only Outlook is marked beta; the device calendar row
   is hidden until the feature exists (`VITE_DEVICE_CALENDAR=1` shows it).
+- First run: a user with no mail account first connects one, then sees the five
+  lanes fill, only when built with `VITE_FIRST_RUN=1` (off in releases; mock and
+  dev builds: `?firstrun=1`). The notification question waits until it is closed.
+- Calendar: Edit and Delete are on an event's page only when built with
+  `VITE_EVENT_EDIT=1` (off in releases, on in mock mode). They change the
+  user's real calendar (`PATCH` / `DELETE /api/calendar/:id`, Pro) and email no
+  guests; a linked calendar's event stays view only.
 - Today: the "Customers to reply to" block and its "Mark as done" exist only
-  when built with `VITE_CUSTOMER_REPLIES=1` (off in releases, on in mock mode).
+  when built with `VITE_CUSTOMER_REPLIES=1` (on in `mobile-release.yml` and in mock mode, off in a plain local build).
   Without it Today is unchanged and the list is never requested.
 - Settings: "Assistant permissions" (background work, agent mode) exists only when
   built with `VITE_AGENT_MODE=1` (off in releases, on in mock mode).
+- Calendar: the List / Day / Week switch, its time grid and the year (tap the
+  year above the month) exist only when built with
+  `VITE_CALENDAR_GRID=1` (off in releases, on in mock mode). Reading only.
+  The year asks for dates and counts only (`GET /api/calendar/busy-days`),
+  once a session or day and again after an event changes here; an older server
+  has no such route, and the year then reads the events as before. An event
+  shorter than a fingertip takes the free time around it as touch area; back to
+  back, or in a narrow week column, the list and the day open the same event.
 - Mail: Star, Archive and Move to trash are in the row menu and the reader's
   More menu only when built with `VITE_MAILBOX_ACTIONS=1` (off in releases, on
   in mock mode). They change the user's real mailbox. Archive and trash also
@@ -294,9 +310,15 @@ tab → background the app.
   need `VITE_SPAM_BLOCK=1` (off in releases, on in mock mode) and the server's
   `MAIL_SPAM_ACTIONS_ENABLED` / `SENDER_BLOCK_ENABLED` (`/me` `mailSpamActions`,
   `senderBlock`). A block covers every connected account.
+- Settings → Profile and data (name, password, a copy of the data) shows only
+  when built with `VITE_PROFILE_DATA=1` (off in releases, on in mock mode).
+  Changing the password ends every session, this phone's included.
 
 - Assistant: the list of earlier conversations shows only when built with
   `VITE_CHAT_HISTORY=1` (off in releases, on in mock mode).
+- Assistant: a mail prepared in the chat has its own card there, with the same
+  confirm sheet and ten-second cancel as Approvals, only when built with
+  `VITE_CHAT_SEND=1` (off in releases, on in mock mode).
 
 ### Push payload (what the server sends)
 
@@ -480,6 +502,24 @@ Calendar · Assistant · Files · push:
   backup and device-to-device transfer, so the offline cache and the session
   never come back on a restored or new phone.
   Capacitor 8 SystemBars injects `--safe-area-inset-*` for edge-to-edge.
+
+### Try it on an Android phone (no store account)
+
+Actions → **Mobile Try Build** → Run workflow. It builds a debug-signed APK
+against the production API with the unreleased features named in
+`.github/workflows/mobile-try.yml` (now `VITE_CUSTOMER_REPLIES`). Download the
+`klorn-android-try` artifact within 7 days (it needs a GitHub sign-in), unzip it
+on the phone, open `app-debug.apk` and allow installing from that app.
+
+- **Uninstall Klorn first.** Every run signs with a new key, and Android refuses
+  to replace an app signed with another one. The same goes for moving on to the
+  store version.
+- **It is your real account.** "Mark as done" changes the real list.
+- **Sign-in:** email, Google and Apple. None depends on the signing key: Google
+  and Apple run in the system browser and come back through the app's own
+  address (`ai.klorn.app://oauth-callback`), see `OAUTH_RELAY.md`.
+- **No notifications** and nothing to buy: the build has no Firebase file and no
+  store keys.
 
 ### Verify on device / CI (cannot run in a container without the Android SDK / Xcode)
 

@@ -46,7 +46,6 @@ import { backgroundLlmPacer, type PacerLoad } from "../../llm/background-pacer.j
 import { getUserLlmCredentials } from "../../llm/llm-credentials.js";
 import type { AutoResponseHeaders } from "../../mail/auto-response-headers.js";
 import type { GmailRawEmail } from "../../mail/gmail-fetch.js";
-import { isAuthenticatedSender } from "../../mail/klorn-inbound-map.js";
 import { isDataWipeFenceError } from "../../privacy/data-wipe-fence.js";
 import type { ProviderCredentials } from "../../providers/index.js";
 import { captureError } from "../../sentry.js";
@@ -57,6 +56,7 @@ import {
   buildFactsMailInput,
   prismaShadowDeps,
   type ShadowMail,
+  senderVerdict,
   shadowMailFromRaw,
 } from "./shadow.js";
 import { type GateView, pacerHasRoom, shadowFloorCents } from "./shadow-budget.js";
@@ -536,7 +536,7 @@ export function shadowMailFromRow(row: SweepEmailRow): ShadowMail {
   const authenticated =
     row.dmarcPass ??
     (typeof row.authentication === "object" && row.authentication !== null
-      ? isAuthenticatedSender(row.authentication as Parameters<typeof isAuthenticatedSender>[0])
+      ? senderVerdict(row.authentication as Parameters<typeof senderVerdict>[0])
       : null);
   return {
     emailId: row.id,

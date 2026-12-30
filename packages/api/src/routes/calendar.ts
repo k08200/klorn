@@ -27,6 +27,7 @@ import {
   deleteEvent as googleDeleteEvent,
   updateEvent as googleUpdateEvent,
 } from "../pim/calendar.js";
+import { BUSY_DAYS_MAX, daysBetween, isDateKey, readBusyDays } from "../pim/calendar-busy-days.js";
 import { dedupeCalendarEvents } from "../pim/calendar-dedupe.js";
 import { readNextEvents } from "../pim/calendar-next.js";
 import { connectPrimaryCalendar } from "../pim/calendar-providers/dispatch.js";
@@ -48,7 +49,12 @@ import {
   publicFailure,
 } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import { addDaysToDateKey, DEFAULT_TIME_ZONE, localDateKey } from "../time-zone.js";
+import {
+  addDaysToDateKey,
+  DEFAULT_TIME_ZONE,
+  localDateKey,
+  parseTimeZoneInput,
+} from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import {
   createEventV2,
@@ -934,6 +940,35 @@ export async function calendarRoutes(app: FastifyInstance) {
     const events = dedupeCalendarEvents(rows).map(withReadOnlyFlag);
     return { events: await withSourceLabels(uid, events) };
   });
+
+  // Dates and counts only, for a year view (pim/calendar-busy-days.ts). An older
+  // server answers this path as an unknown event id, 404: clients fall back to the list.
+  app.get(
+    "/busy-days",
+    {
+      schema: {
+        querystring: {
+          type: "object",
+          additionalProperties: false,
+          required: ["from", "to", "timeZone"],
+          properties: {
+            from: { type: "string", maxLength: 10 },
+            to: { type: "string", maxLength: 10 },
+            timeZone: { type: "string", maxLength: 64 },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { from, to, timeZone } = request.query as Record<"from" | "to" | "timeZone", string>;
+      const zone = parseTimeZoneInput(timeZone);
+      const days = isDateKey(from) && isDateKey(to) ? daysBetween(from, to) : 0;
+      if (!zone || days < 1 || days > BUSY_DAYS_MAX) {
+        return reply.code(400).send({ error: "Invalid range or time zone" });
+      }
+      return readBusyDays(getUserId(request), from, to, zone);
+    },
+  );
 
   // CALENDAR_V2 (OFF by default): dark while off, even unauthenticated; in
   // cohort mode the same 404 for a user outside it.

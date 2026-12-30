@@ -25,6 +25,7 @@ export interface DueFields {
   dueDays?: number | null;
   dueEvidence?: string | null;
   dueSource?: DueSource | null;
+  dueTimeKnown?: boolean;
 }
 
 export type DueTone = "danger" | "warn" | "neutral";
@@ -83,14 +84,13 @@ function part(
   return parts.find((p) => p.type === type)?.value ?? "";
 }
 
-/** "Friday, December 18, 6:00 PM" in the given locale and zone. */
-export function dueWhen(at: Date, locale: string, timeZone?: string): string {
+/** "Friday, December 18, 6:00 PM" in the given locale and zone; no hour when the mail gives none. */
+export function dueWhen(at: Date, locale: string, timeZone?: string, timeKnown = true): string {
   return new Intl.DateTimeFormat(locale, {
     weekday: "long",
     month: "long",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...(timeKnown && { hour: "numeric", minute: "2-digit" }),
     timeZone: safeZone(timeZone),
   }).format(at);
 }
@@ -149,7 +149,7 @@ export function dueChipFor(
   }
   return {
     label,
-    aria: t("mailV3.due.chip.aria", { label, when: dueWhen(at, locale, zone) }),
+    aria: t("mailV3.due.chip.aria", { label, when: dueWhen(at, locale, zone, block.dueTimeKnown) }),
     tone,
   };
 }
@@ -174,7 +174,7 @@ export function dueLineFor(
   const evidence = block.dueEvidence?.replace(/\s+/g, " ").trim() || null;
   return {
     chip,
-    when: dueWhen(at, locale, safeZone(timeZone)),
+    when: dueWhen(at, locale, safeZone(timeZone), block.dueTimeKnown),
     iso: at.toISOString(),
     source: source ? t(source) : null,
     evidence,

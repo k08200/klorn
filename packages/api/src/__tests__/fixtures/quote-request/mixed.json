@@ -1,0 +1,4142 @@
+[
+  {
+    "id": "m-en-001",
+    "lang": "en",
+    "request": false,
+    "form": "job applicant follow up",
+    "from": "Colton Reed <colton.reed@example.com>",
+    "subject": "Following up on my application",
+    "body": "I dropped off a resume last week for the install helper spot. I have a clean license and I'm comfortable on ladders. Would love to chat."
+  },
+  {
+    "id": "m-en-002",
+    "lang": "en",
+    "request": false,
+    "form": "staff training certification",
+    "from": "Sam Delgado <sam@example.com>",
+    "subject": "Lift certification",
+    "body": "My scissor lift cert expires in April. The class is $185 at the union hall, can the shop cover it?"
+  },
+  {
+    "id": "m-en-003",
+    "lang": "en",
+    "request": false,
+    "form": "web hosting invoice",
+    "from": "Nimbus Host <billing@example.com>",
+    "subject": "Invoice NH-40288",
+    "body": "Business hosting plan, 12 months: $143.88\nEmail mailboxes x5: $60.00\nTotal: $203.88\nPaid by card on Dec 19. Your services run through Dec 2027."
+  },
+  {
+    "id": "m-en-004",
+    "lang": "en",
+    "request": false,
+    "form": "staff suggestion about process",
+    "from": "Jess Romano <jess@example.com>",
+    "subject": "Proof sign-off idea",
+    "body": "Can we make people type their name on proof approvals? Would have saved us on the navy/royal thing."
+  },
+  {
+    "id": "m-en-005",
+    "lang": "en",
+    "request": false,
+    "form": "staff pricing sheet question",
+    "from": "Priya Desai <priya.d@example.com>",
+    "subject": "Which rush fee do we use?",
+    "body": "The old sheet says 25% rush, the new one says 35%. Which should I put on the Roux invoice?"
+  },
+  {
+    "id": "m-en-006",
+    "lang": "en",
+    "request": true,
+    "form": "vehicle magnet price question",
+    "from": "Tobias Feld <tfeld.lawn@example.com>",
+    "subject": "truck magnets",
+    "body": "do you make magnetic signs for truck doors? need a pair, about 24x12, name and number. whats the damage"
+  },
+  {
+    "id": "m-en-007",
+    "lang": "en",
+    "request": false,
+    "form": "staff running late",
+    "from": "Sam Delgado <sam@example.com>",
+    "subject": "20 min late",
+    "body": "Flat tire on the van. Spare is on, heading to the tire place after the morning drop."
+  },
+  {
+    "id": "m-en-008",
+    "lang": "en",
+    "request": false,
+    "form": "security camera subscription charge",
+    "from": "Watchpost <billing@example.com>",
+    "subject": "Monthly plan charged",
+    "body": "Watchpost cloud storage, 2 cameras\nAmount: $12.00\nCard ending 0093\nBilling period: Dec 22 to Jan 21\nRecordings are kept for 30 days on your plan."
+  },
+  {
+    "id": "m-en-009",
+    "lang": "en",
+    "request": false,
+    "form": "plumber cost question from sibling",
+    "from": "Lee Anne <leeanne@example.com>",
+    "subject": "plumber",
+    "body": "How much did your plumber charge for the water heater? Ours is making the same noise and I want to know if I'm getting fleeced."
+  },
+  {
+    "id": "m-en-010",
+    "lang": "en",
+    "request": false,
+    "form": "review and praise",
+    "from": "Darnell Sykes <dsykes@example.com>",
+    "subject": "left you a review",
+    "body": "Left you five stars online. You guys saved us with that rush job. Donuts on me next time."
+  },
+  {
+    "id": "m-en-011",
+    "lang": "en",
+    "request": false,
+    "form": "postage purchase receipt",
+    "from": "StampDesk <receipts@example.com>",
+    "subject": "Postage added to your account",
+    "body": "You added $100.00 in postage.\nCurrent balance: $117.35\nService fee this month: $14.99\nDiscounted rates apply automatically to packages printed from your account."
+  },
+  {
+    "id": "m-en-012",
+    "lang": "en",
+    "request": false,
+    "form": "business license renewal",
+    "from": "City Clerk <licensing@example.com>",
+    "subject": "Business license expires Dec 31",
+    "body": "Your city business license expires December 31. Renewal fee is $65. Renew online or at City Hall, window 2."
+  },
+  {
+    "id": "m-en-013",
+    "lang": "en",
+    "request": false,
+    "form": "cold payroll software pitch",
+    "from": "Sam Whitaker <sam.whitaker@example.com>",
+    "subject": "Cut payroll time in half",
+    "body": "Hi, how long does payroll take you? Our tool handles taxes and time clocks for shops under 20 people. First three months free if you start in January."
+  },
+  {
+    "id": "m-en-014",
+    "lang": "en",
+    "request": false,
+    "form": "cold AI chatbot pitch",
+    "from": "Arjun Nair <arjun.nair@example.com>",
+    "subject": "Answer quote requests at 2am",
+    "body": "Our assistant answers website visitors and collects job details while you sleep. Setup is free this month, then $79 monthly. Want to see it on your site?"
+  },
+  {
+    "id": "m-en-015",
+    "lang": "en",
+    "request": false,
+    "form": "transfer print vendor delay",
+    "from": "Luis Carvajal <luis.c@example.com>",
+    "subject": "DTF transfers running late",
+    "body": "Our press went down yesterday. Your gang sheets will ship Wednesday instead of Monday. I knocked $15 off the invoice."
+  },
+  {
+    "id": "m-en-016",
+    "lang": "en",
+    "request": false,
+    "form": "shared file access request",
+    "from": "Camille Roux <camille.roux@example.com>",
+    "subject": "Shared a folder with you",
+    "body": "Camille shared the folder \"Gala signage\" with you. It contains 6 files. Open it to view."
+  },
+  {
+    "id": "m-en-017",
+    "lang": "en",
+    "request": false,
+    "form": "appointment to view samples",
+    "from": "Leon Vasquez <leon.v@example.com>",
+    "subject": "Stop by to see fabrics?",
+    "body": "Could I come by Tuesday morning to feel the polo fabric samples before we decide on a color?"
+  },
+  {
+    "id": "m-en-018",
+    "lang": "en",
+    "request": false,
+    "form": "transport quote to shop",
+    "from": "Ray Delgado <ray.delgado@example.com>",
+    "subject": "Haul for the monument sign",
+    "body": "We can move the 900 lb monument base on our flatbed for $275, includes unloading with the boom. Thursday or Friday open."
+  },
+  {
+    "id": "m-en-019",
+    "lang": "en",
+    "request": false,
+    "form": "vet visit follow up",
+    "from": "Elm Street Vet <frontdesk@example.com>",
+    "subject": "Biscuit's lab results",
+    "body": "Biscuit's bloodwork came back normal. Keep up the joint supplement. Recheck in six months."
+  },
+  {
+    "id": "m-en-020",
+    "lang": "en",
+    "request": false,
+    "form": "new sign-in security alert",
+    "from": "Cedar Valley Bank <security@example.com>",
+    "subject": "New device signed in",
+    "body": "A new device signed in to your online banking on Dec 22 at 9:14 pm. If this was you, no action is needed. If not, call the number on the back of your card."
+  },
+  {
+    "id": "m-en-021",
+    "lang": "en",
+    "request": false,
+    "form": "gas utility outage notice",
+    "from": "Valley Gas <notices@example.com>",
+    "subject": "Planned service work",
+    "body": "Crews will replace a main on your block Jan 13. Gas may be interrupted between 9 and noon. A technician will need access to relight."
+  },
+  {
+    "id": "m-en-022",
+    "lang": "en",
+    "request": false,
+    "form": "trade account statement overdue",
+    "from": "Portline Brokers <ar@example.com>",
+    "subject": "Open balance summary",
+    "body": "You have one open invoice, PB-1180, for $76.62, due on receipt. Pay online or by check. Let us know if you have questions about duty classification."
+  },
+  {
+    "id": "m-en-023",
+    "lang": "en",
+    "request": false,
+    "form": "cold overseas apparel manufacturer",
+    "from": "Sunny Zhao <sunny.zhao@example.com>",
+    "subject": "Factory direct hats and bags",
+    "body": "Dear buyer, we are manufacturer of caps and bags since 2009. MOQ 100 pcs, price from $1.60. Free sample you pay only shipping. Looking forward your inquiry."
+  },
+  {
+    "id": "m-en-024",
+    "lang": "en",
+    "request": false,
+    "form": "vendor catalog delivery",
+    "from": "Gina Moretti <gina.moretti@example.com>",
+    "subject": "Spring catalog and net pricing",
+    "body": "Catalog is in the mail. Your net pricing tier stays at Silver for 2027 since you cleared $12k this year."
+  },
+  {
+    "id": "m-en-025",
+    "lang": "en",
+    "request": false,
+    "form": "charity receipt for donation",
+    "from": "Riverbend Food Pantry <giving@example.com>",
+    "subject": "Your donation receipt",
+    "body": "Thank you for your in-kind donation of 30 printed volunteer shirts, estimated value $270.00. No goods or services were provided in exchange. Please keep this letter for your tax records."
+  },
+  {
+    "id": "m-en-026",
+    "lang": "en",
+    "request": false,
+    "form": "hardware store e-receipt",
+    "from": "Pine Street Hardware <ereceipts@example.com>",
+    "subject": "Your receipt from Pine Street",
+    "body": "Lag bolts, 1/4 x 3, box: $9.49\nMasonry bit set: $21.99\nSilicone sealant x2: $13.58\nSubtotal: $45.06\nTax: $3.61\nTotal: $48.67\nThanks for shopping local."
+  },
+  {
+    "id": "m-en-027",
+    "lang": "en",
+    "request": false,
+    "form": "return of borrowed sample",
+    "from": "Neil Byrne <neil.byrne@example.com>",
+    "subject": "Sample hat",
+    "body": "I still have your sample trucker hat. I'll bring it back when I pick up our order."
+  },
+  {
+    "id": "m-en-028",
+    "lang": "en",
+    "request": false,
+    "form": "follow up after visit",
+    "from": "Samir Haddad <samir.h@example.com>",
+    "subject": "Good meeting today",
+    "body": "Nice talking today. I'll send the logo tonight once my cousin finds it. Then you can start on what we discussed."
+  },
+  {
+    "id": "m-en-029",
+    "lang": "en",
+    "request": false,
+    "form": "calendar invite accountant call",
+    "from": "Helen Park CPA <helen.park@example.com>",
+    "subject": "Invite: year-end call",
+    "body": "Year-end planning call, Monday Jan 11, 4:00 pm, 30 minutes. Video link in the invite."
+  },
+  {
+    "id": "m-en-030",
+    "lang": "en",
+    "request": false,
+    "form": "calendar update canceled event",
+    "from": "Calendar Service <calendar-notify@example.com>",
+    "subject": "Canceled: Supplier demo Thursday",
+    "body": "The event \"Flatbed demo\" on Thursday at 11:00 has been canceled by the organizer."
+  },
+  {
+    "id": "m-en-031",
+    "lang": "en",
+    "request": false,
+    "form": "staff estimate time question",
+    "from": "Manny Ortiz <manny@example.com>",
+    "subject": "How long for Haverty hoodies",
+    "body": "31 hoodies with names, I'd figure a day and a half if the transfers show up Wednesday. Want me to block Thursday?"
+  },
+  {
+    "id": "m-en-032",
+    "lang": "en",
+    "request": false,
+    "form": "photo of installed decal",
+    "from": "Joan Whitaker <joan.whitaker@example.com>",
+    "subject": "Decal is on the boat",
+    "body": "Got the boat name on this weekend without a single bubble. Your instructions were spot on. Photo attached."
+  },
+  {
+    "id": "m-en-033",
+    "lang": "en",
+    "request": true,
+    "form": "memorial bench plate quote",
+    "from": "Harold Vance <hvance@example.com>",
+    "subject": "Brass plate for a bench",
+    "body": "My late brother liked to fish off the town pier, and the parks office says I may put a small plate on the bench there. About 3 by 8 inches, four lines of text. Please tell me what it would cost to make."
+  },
+  {
+    "id": "m-en-034",
+    "lang": "en",
+    "request": false,
+    "form": "staff supply cost report",
+    "from": "Jess Romano <jess@example.com>",
+    "subject": "Transfer tape cost",
+    "body": "FYI transfer tape went from $34 to $38.50 a roll at FilmRight. We go through about three a month. Want me to price the other brand?"
+  },
+  {
+    "id": "m-en-035",
+    "lang": "en",
+    "request": false,
+    "form": "equipment vendor financing offer existing",
+    "from": "Nate Burrows <nate.burrows@example.com>",
+    "subject": "Trade-in value for your cutter",
+    "body": "Since you asked at the show: we'd give $600 trade-in on your old plotter toward the new model, which lists at $2,395. Offer good through February."
+  },
+  {
+    "id": "m-en-036",
+    "lang": "en",
+    "request": false,
+    "form": "payment received by customer platform",
+    "from": "Tillpoint Payments <receipts@example.com>",
+    "subject": "Invoice 1962 was paid",
+    "body": "Good news. Fontaine Dental paid invoice 1962.\nAmount: $538.00\nMethod: ACH\nFee: $5.38\nYou'll receive $532.62 with your next deposit."
+  },
+  {
+    "id": "m-en-037",
+    "lang": "en",
+    "request": true,
+    "form": "hats with patch quote",
+    "from": "Rusty Callahan <rusty.c@example.com>",
+    "subject": "leather patch hats",
+    "body": "Saw the hats you did for Ridge Brewing and they look great. I want something like that for my guide service, maybe 36 hats to start. Can you work me up a number? Logo file attached."
+  },
+  {
+    "id": "m-en-038",
+    "lang": "en",
+    "request": false,
+    "form": "staff holiday party plans",
+    "from": "Priya Desai <priya.d@example.com>",
+    "subject": "Dinner on the 9th",
+    "body": "Olive & Ember can seat seven at 6:30. Set menu is $38 a head. Should I confirm?"
+  },
+  {
+    "id": "m-en-039",
+    "lang": "en",
+    "request": false,
+    "form": "accepting sent quote",
+    "from": "Curtis Mbeki <curtis.mbeki@example.com>",
+    "subject": "Re: Quote #2231",
+    "body": "The $684 for the 24 jackets works for us. Go ahead. I'll drop off the deposit Monday."
+  },
+  {
+    "id": "m-en-040",
+    "lang": "en",
+    "request": false,
+    "form": "dentist appointment reminder",
+    "from": "Bayside Family Dental <reminders@example.com>",
+    "subject": "Cleaning on Jan 7",
+    "body": "This is a reminder of your cleaning on Thursday, Jan 7 at 8:15 am. Reply C to confirm."
+  },
+  {
+    "id": "m-en-041",
+    "lang": "en",
+    "request": false,
+    "form": "auto service receipt",
+    "from": "Route 9 Auto <service@example.com>",
+    "subject": "Invoice for the shop van",
+    "body": "Oil change: $64.00\nTwo front tires: $268.00\nAlignment: $89.00\nTotal paid: $421.00\nNext service due at 68,000 miles."
+  },
+  {
+    "id": "m-en-042",
+    "lang": "en",
+    "request": false,
+    "form": "artwork quality concern",
+    "from": "Paul Nygaard <pnygaard@example.com>",
+    "subject": "Is my photo big enough?",
+    "body": "You said the picture might be blurry at poster size. I found the original from the camera and uploaded it to the link you sent."
+  },
+  {
+    "id": "m-en-043",
+    "lang": "en",
+    "request": false,
+    "form": "staff vendor call summary",
+    "from": "Jess Romano <jess@example.com>",
+    "subject": "Talked to FilmRight",
+    "body": "They'll hold the old price on two rolls if we order by the 31st. $112 each. I'd do it."
+  },
+  {
+    "id": "m-en-044",
+    "lang": "en",
+    "request": false,
+    "form": "loan payment statement",
+    "from": "Cedar Valley Bank <loanservices@example.com>",
+    "subject": "Loan statement ready",
+    "body": "Your monthly statement for loan ending 9034 is ready.\nPayment due: $618.22 on Jan 5\nInterest rate: 7.15%\nPrincipal balance: $21,440.08\nAutopay is active."
+  },
+  {
+    "id": "m-en-045",
+    "lang": "en",
+    "request": false,
+    "form": "police blotter community alert",
+    "from": "Riverbend PD Community <alerts@example.com>",
+    "subject": "Package thefts on Alder Street",
+    "body": "Several package thefts were reported this week. Consider requiring signatures or holding deliveries."
+  },
+  {
+    "id": "m-en-046",
+    "lang": "en",
+    "request": false,
+    "form": "quantity increase on approved order",
+    "from": "Ben Okafor <ben.okafor@example.com>",
+    "subject": "Two more shirts",
+    "body": "We hired two people since I ordered. Can you add one L and one XL to the run at the same rate as the others? Thanks."
+  },
+  {
+    "id": "m-en-047",
+    "lang": "en",
+    "request": false,
+    "form": "mortgage escrow notice",
+    "from": "Harborstone Home Loans <servicing@example.com>",
+    "subject": "Escrow analysis",
+    "body": "Your annual escrow review is complete. Your monthly payment will change from $1,612 to $1,648 starting March due to higher property taxes."
+  },
+  {
+    "id": "m-en-048",
+    "lang": "en",
+    "request": false,
+    "form": "software subscription renewal receipt",
+    "from": "Vectorly Studio <billing@example.com>",
+    "subject": "Your Vectorly Pro renewal receipt",
+    "body": "Thanks for your payment.\nPlan: Vectorly Pro, 2 seats, annual\nPrice per seat: $239.88\nTax: $31.18\nTotal charged: $510.94 to card ending 0093\nNext renewal date: Jan 6, 2028. You can change seats anytime from Account Settings."
+  },
+  {
+    "id": "m-en-049",
+    "lang": "en",
+    "request": false,
+    "form": "staff machine maintenance done",
+    "from": "Manny Ortiz <manny@example.com>",
+    "subject": "Printhead cleaning done",
+    "body": "Ran the weekly clean and replaced the wiper. Test print looks good, no banding."
+  },
+  {
+    "id": "m-en-050",
+    "lang": "en",
+    "request": false,
+    "form": "question about care instructions",
+    "from": "Winnie Albright <winnie@example.com>",
+    "subject": "washing the hoodies",
+    "body": "How should parents wash the hoodies so the print doesn't crack? I want to include it in the team email."
+  },
+  {
+    "id": "m-en-051",
+    "lang": "en",
+    "request": false,
+    "form": "cold uniform program partnership",
+    "from": "Glen Sutter <glen.sutter@example.com>",
+    "subject": "Online team stores",
+    "body": "We host online team stores so parents order and pay directly, you just print. 6% platform fee. Could I walk you through it?"
+  },
+  {
+    "id": "m-en-052",
+    "lang": "en",
+    "request": false,
+    "form": "laser engraving supplier quote",
+    "from": "Priscilla Ng <priscilla.ng@example.com>",
+    "subject": "Brass blanks pricing",
+    "body": "3x8 brass plate blanks: $11.40 each, $9.80 at 10+. Rosewood plaque boards 8x10: $7.25. Both in stock."
+  },
+  {
+    "id": "m-en-053",
+    "lang": "en",
+    "request": false,
+    "form": "out of stock notice",
+    "from": "BlankStock Apparel <inventory@example.com>",
+    "subject": "Backorder: forest green 2XL",
+    "body": "The forest green heavy tee in 2XL is out of stock until Jan 22. Your open order has 6 pieces affected. You can wait, substitute the military green, or cancel the line. Please reply with your choice."
+  },
+  {
+    "id": "m-en-054",
+    "lang": "en",
+    "request": false,
+    "form": "cold shop management software pitch",
+    "from": "Lila Grant <lila.grant@example.com>",
+    "subject": "Still quoting in spreadsheets?",
+    "body": "Hi, we built quoting software just for print and apparel shops. It turns a customer email into a priced estimate in two minutes. Can I show you a demo? Plans start at $49 a month."
+  },
+  {
+    "id": "m-en-055",
+    "lang": "en",
+    "request": false,
+    "form": "coffee supplier subscription shipment",
+    "from": "Daybreak Roasters <orders@example.com>",
+    "subject": "Your beans shipped",
+    "body": "2 lb shop blend: $26.00\nShipping: $5.00\nTotal: $31.00\nArriving Monday."
+  },
+  {
+    "id": "m-en-056",
+    "lang": "en",
+    "request": false,
+    "form": "association meeting minutes",
+    "from": "Riverbend Downtown Association <secretary@example.com>",
+    "subject": "December minutes",
+    "body": "Minutes attached. Main items: street repaving starts in April, sidewalk sale set for July 17, two new board seats open."
+  },
+  {
+    "id": "m-en-057",
+    "lang": "en",
+    "request": false,
+    "form": "embroidery subcontractor quote",
+    "from": "Marisol Vega <marisol.vega@example.com>",
+    "subject": "Re: overflow stitching",
+    "body": "Yes, I can take the overflow. For left chest up to 8,000 stitches I'd charge you $3.75 a piece at 50+, $4.50 under that. Digitizing $35. Turnaround 5 days. Let me know."
+  },
+  {
+    "id": "m-en-058",
+    "lang": "en",
+    "request": false,
+    "form": "cold ada compliance warning pitch",
+    "from": "Paul Reyes <paul.reyes@example.com>",
+    "subject": "Website accessibility risk",
+    "body": "Small business sites are being targeted with accessibility claims. We scan and remediate for a one-time fee. I ran a quick check and found 14 issues on yours."
+  },
+  {
+    "id": "m-en-059",
+    "lang": "en",
+    "request": false,
+    "form": "printer service contract renewal",
+    "from": "Devlin Tech Services <contracts@example.com>",
+    "subject": "Service agreement renewal",
+    "body": "Your agreement for the wide-format printer expires Feb 28. Renewal for 12 months is $1,140, including two preventive visits and next-day response. Sign the attached form to renew."
+  },
+  {
+    "id": "m-en-060",
+    "lang": "en",
+    "request": false,
+    "form": "sibling gift money",
+    "from": "Lee Anne <leeanne@example.com>",
+    "subject": "Dad's present",
+    "body": "I got the fishing jacket for Dad, it was $89. You owe me $45. No rush."
+  },
+  {
+    "id": "m-en-061",
+    "lang": "en",
+    "request": false,
+    "form": "cold google listing service",
+    "from": "Mara Quinn <mara.quinn@example.com>",
+    "subject": "Your map listing has errors",
+    "body": "Your business listing shows old hours on three directories. We fix and monitor 40 listings for $29 per month. Shall I send the report?"
+  },
+  {
+    "id": "m-en-062",
+    "lang": "en",
+    "request": false,
+    "form": "thanks for donation flyer",
+    "from": "Kim Larsen <klarsen@example.com>",
+    "subject": "Fun run wrap up",
+    "body": "Thanks again for the last-minute flyers. We had 212 runners, which is a record for us."
+  },
+  {
+    "id": "m-en-063",
+    "lang": "en",
+    "request": false,
+    "form": "supplier rebate notice",
+    "from": "Sheetworks Metals <rewards@example.com>",
+    "subject": "Year-end rebate",
+    "body": "You earned a $214.00 volume rebate for 2026. It will appear as a credit on your January statement."
+  },
+  {
+    "id": "m-en-064",
+    "lang": "en",
+    "request": false,
+    "form": "thread supplier backorder",
+    "from": "Ansel Thread Co <service@example.com>",
+    "subject": "Color 1147 backordered",
+    "body": "Color 1147 (athletic gold) is backordered two weeks. 1149 is very close if you need something now; swatch photo attached."
+  },
+  {
+    "id": "m-en-065",
+    "lang": "en",
+    "request": false,
+    "form": "cold cleaning service offer",
+    "from": "Rosa Mendez <rosa.mendez@example.com>",
+    "subject": "Shop cleaning rates",
+    "body": "We clean light industrial spaces in your neighborhood. Weekly service from $85. I can stop by and walk the shop for a free estimate."
+  },
+  {
+    "id": "m-en-066",
+    "lang": "en",
+    "request": false,
+    "form": "landlord rent increase notice",
+    "from": "Howell Properties <leasing@example.com>",
+    "subject": "Lease renewal terms",
+    "body": "Your shop lease ends April 30. We propose a two-year renewal at $2,350 per month, up from $2,240. Please let us know your intentions by Feb 1."
+  },
+  {
+    "id": "m-en-067",
+    "lang": "en",
+    "request": false,
+    "form": "shipment received confirmation",
+    "from": "Molly Trent <molly.trent@example.com>",
+    "subject": "Box arrived",
+    "body": "The stickers showed up this afternoon, all 500 and they look sharp. Thanks for the quick turnaround."
+  },
+  {
+    "id": "m-en-068",
+    "lang": "en",
+    "request": false,
+    "form": "domain renewal reminder",
+    "from": "Parkfield Domains <renewals@example.com>",
+    "subject": "Your domain renews in 14 days",
+    "body": "The domain for your shop website will renew automatically on Jan 8.\nRenewal price: $18.99 for 1 year\nPrivacy protection: included\nCard on file ends in 0093. Turn off auto-renew in your account if you no longer want it."
+  },
+  {
+    "id": "m-en-069",
+    "lang": "en",
+    "request": false,
+    "form": "window measurements provided to shop",
+    "from": "Tina Morrow <tina.morrow@example.com>",
+    "subject": "Window measurements",
+    "body": "Measured it myself: 71.5 inches wide, 48 tall, with a frame about 2 inches deep. Photos attached."
+  },
+  {
+    "id": "m-en-070",
+    "lang": "en",
+    "request": true,
+    "form": "storefront lettering quote request",
+    "from": "Priya Raman <priya.raman@example.com>",
+    "subject": "Window lettering for new salon",
+    "body": "Hello! We're opening a salon on Alder Street next month and would love gold vinyl lettering on the front window: the name, hours and phone. The window is roughly 6 feet wide. Could you give me an estimate including installation?\nPriya"
+  },
+  {
+    "id": "m-en-071",
+    "lang": "en",
+    "request": false,
+    "form": "size breakdown for order",
+    "from": "Heather Quill <heather.quill@example.com>",
+    "subject": "Sizes for the walkathon shirts",
+    "body": "Final count: YS 4, YM 7, YL 5, S 8, M 14, L 17, XL 11, 2XL 6, 3XL 2. That's 74 total. Sorry for the delay, people are slow."
+  },
+  {
+    "id": "m-en-072",
+    "lang": "en",
+    "request": false,
+    "form": "cold business loan offer",
+    "from": "Kevin Marsh <kmarsh@example.com>",
+    "subject": "Up to $75k for your business",
+    "body": "Based on public filings, your business may qualify for working capital up to $75,000, funded in 48 hours. Rates from 1.2% monthly. Reply YES and I'll send the one-page application."
+  },
+  {
+    "id": "m-en-073",
+    "lang": "en",
+    "request": false,
+    "form": "sales tax filing reminder",
+    "from": "State Department of Revenue <notices@example.com>",
+    "subject": "Sales tax return due Jan 20",
+    "body": "Your quarterly sales and use tax return for Q4 is due January 20. File online. Late returns are subject to penalty and interest."
+  },
+  {
+    "id": "m-en-074",
+    "lang": "en",
+    "request": false,
+    "form": "library community flyer request",
+    "from": "Riverbend Library <outreach@example.com>",
+    "subject": "Summer reading sponsors",
+    "body": "We're looking for local sponsors for summer reading. Levels start at $100. Your logo goes on the program poster."
+  },
+  {
+    "id": "m-en-075",
+    "lang": "en",
+    "request": false,
+    "form": "holiday closure notice",
+    "from": "Chromaset Inks <service@example.com>",
+    "subject": "Holiday shipping schedule",
+    "body": "Our warehouse is closed Dec 31 and Jan 1. Orders placed after noon on the 30th ship Jan 4. Plan your ink levels accordingly."
+  },
+  {
+    "id": "m-en-076",
+    "lang": "en",
+    "request": false,
+    "form": "ink order confirmation",
+    "from": "Chromaset Inks <sales-orders@example.com>",
+    "subject": "Thanks for your order #C-5512",
+    "body": "Eco-solvent cyan 440ml x2: $138.00\nEco-solvent black 440ml x3: $207.00\nMaintenance cartridge x1: $42.00\nGround shipping: $12.00\nTotal: $399.00\nEstimated arrival 3-5 business days."
+  },
+  {
+    "id": "m-en-077",
+    "lang": "en",
+    "request": false,
+    "form": "staff resignation notice",
+    "from": "Devon Lusk <devon.l@example.com>",
+    "subject": "My two weeks",
+    "body": "I've accepted a position closer to home. My last day will be January 9. Happy to train whoever takes over the embroidery machine."
+  },
+  {
+    "id": "m-en-078",
+    "lang": "en",
+    "request": false,
+    "form": "paid invoice from courier",
+    "from": "Dash Courier <billing@example.com>",
+    "subject": "Receipt: same-day delivery",
+    "body": "Pickup: shop. Dropoff: Fairmount Convention Hall.\nBase rate: $18.00\nOversize surcharge: $7.50\nTotal: $25.50\nDelivered 10:42 am, signed by L. Ortega. Thank you for using Dash."
+  },
+  {
+    "id": "m-en-079",
+    "lang": "en",
+    "request": true,
+    "form": "parking lot signs quote",
+    "from": "Bernard Kowalski <b.kowalski@example.com>",
+    "subject": "Tenant parking signs",
+    "body": "I manage the Fairmount building. We need eight aluminum \"Tenant Parking Only\" signs with posts, installed along the east lot. Please provide a written quote I can forward to the owners."
+  },
+  {
+    "id": "m-en-080",
+    "lang": "en",
+    "request": false,
+    "form": "census survey request",
+    "from": "Bureau of Business Surveys <survey@example.com>",
+    "subject": "Annual business survey",
+    "body": "Your business was selected for the annual survey. Responses are confidential. Please complete it by February 12 using your access code."
+  },
+  {
+    "id": "m-en-081",
+    "lang": "en",
+    "request": false,
+    "form": "delivery exception notice",
+    "from": "Northway Parcel <tracking@example.com>",
+    "subject": "Delivery delayed",
+    "body": "Tracking NW8842019391 was delayed by weather at the sort facility. New estimated delivery: Wednesday. We're sorry for the inconvenience."
+  },
+  {
+    "id": "m-en-082",
+    "lang": "en",
+    "request": false,
+    "form": "refund follow up",
+    "from": "Stan Mercer <stan.mercer@example.com>",
+    "subject": "Refund for duplicate charge",
+    "body": "I see two charges of $96 on my card from the 14th. Can you reverse one of them? Screenshot attached."
+  },
+  {
+    "id": "m-en-083",
+    "lang": "en",
+    "request": false,
+    "form": "staff equipment problem",
+    "from": "Manny Ortiz <manny@example.com>",
+    "subject": "Heat press running cold",
+    "body": "Press is reading 320 but the strip test says closer to 295. Might be the sensor. I used the small press for today's run."
+  },
+  {
+    "id": "m-en-084",
+    "lang": "en",
+    "request": true,
+    "form": "stickers bulk price request",
+    "from": "Ollie Grant <ollie@example.com>",
+    "subject": "die cut stickers",
+    "body": "hiya, how much for 500 die cut stickers, 3 inch, waterproof? and 1000? its for our skate shop"
+  },
+  {
+    "id": "m-en-085",
+    "lang": "en",
+    "request": false,
+    "form": "friend borrowing tool",
+    "from": "Marty <marty@example.com>",
+    "subject": "borrow the trailer?",
+    "body": "Can I borrow your utility trailer the weekend of the 17th? Moving a couch for my sister."
+  },
+  {
+    "id": "m-en-086",
+    "lang": "en",
+    "request": false,
+    "form": "freight delivery appointment",
+    "from": "Ironhorse Freight <dispatch@example.com>",
+    "subject": "Delivery appointment for PRO 551029",
+    "body": "We have one pallet (412 lb) for you, shipper Sheetworks Metals. Estimated delivery window: Wednesday, 9 am to 1 pm. Liftgate service is included on the bill of lading. Reply only if you need to reschedule."
+  },
+  {
+    "id": "m-en-087",
+    "lang": "en",
+    "request": false,
+    "form": "accountant tax advice reply",
+    "from": "Helen Park CPA <helen.park@example.com>",
+    "subject": "Re: buying the laminator now",
+    "body": "If it's placed in service by the 31st it can count this year. Don't buy just for the deduction, though. Call me if cash is tight."
+  },
+  {
+    "id": "m-en-088",
+    "lang": "en",
+    "request": false,
+    "form": "cloud storage upgrade receipt",
+    "from": "Stashbox <billing@example.com>",
+    "subject": "Plan upgraded",
+    "body": "You've upgraded to 2 TB.\nProrated amount today: $6.40\nNew monthly price: $9.99\nYour artwork folders will continue syncing without interruption."
+  },
+  {
+    "id": "m-en-089",
+    "lang": "en",
+    "request": false,
+    "form": "cold social media management",
+    "from": "Ivy Chen <ivy.chen@example.com>",
+    "subject": "Your Instagram could book jobs",
+    "body": "Love the van lettering photos on your page! I manage social for local trades and have room for one more client. Packages start at $350."
+  },
+  {
+    "id": "m-en-090",
+    "lang": "en",
+    "request": false,
+    "form": "school field trip form",
+    "from": "Maple Ridge Elementary <office@example.com>",
+    "subject": "Permission slip due Friday",
+    "body": "Please return the science museum permission slip and the $12 fee by Friday. Chaperones are still needed; reply if you can help."
+  },
+  {
+    "id": "m-en-091",
+    "lang": "en",
+    "request": false,
+    "form": "staff artwork fix done",
+    "from": "Priya Desai <priya.d@example.com>",
+    "subject": "Ridge logo cleaned up",
+    "body": "Redrew the ridge line and outlined the fonts. New file is in the job folder as v3. Use that one."
+  },
+  {
+    "id": "m-en-092",
+    "lang": "en",
+    "request": false,
+    "form": "accepting with adjustment",
+    "from": "Gwen Sato <gwen.sato@example.com>",
+    "subject": "Re: banner quote",
+    "body": "The quote is fine, let's proceed with the 13 oz vinyl option at $145. Skip the pole pockets."
+  },
+  {
+    "id": "m-en-093",
+    "lang": "en",
+    "request": false,
+    "form": "job applicant resume",
+    "from": "Alyssa Moreno <alyssa.moreno@example.com>",
+    "subject": "Application for production assistant",
+    "body": "Hello, I saw your posting for a production assistant. I worked two years at a screen printing shop doing screen prep and folding. Resume attached. I'm available afternoons."
+  },
+  {
+    "id": "m-en-094",
+    "lang": "en",
+    "request": false,
+    "form": "staff misprint inventory note",
+    "from": "Jess Romano <jess@example.com>",
+    "subject": "Misprint bin is full",
+    "body": "We've got maybe forty misprint tees. Donate to the shelter drive?"
+  },
+  {
+    "id": "m-en-095",
+    "lang": "en",
+    "request": false,
+    "form": "landlord repair scheduling",
+    "from": "Gary Howell <gary.howell@example.com>",
+    "subject": "Heater repair Tuesday",
+    "body": "The HVAC guy will be there Tuesday between 8 and 10 for the unit over your back room. Please clear the ladder path."
+  },
+  {
+    "id": "m-en-096",
+    "lang": "en",
+    "request": false,
+    "form": "declining sent quote",
+    "from": "Pam Reyes <pam.reyes@example.com>",
+    "subject": "Re: your estimate",
+    "body": "Thanks for putting that together. It's more than the committee can spend this year, so we're going to pass for now. Maybe next spring."
+  },
+  {
+    "id": "m-en-097",
+    "lang": "en",
+    "request": false,
+    "form": "parking permit receipt",
+    "from": "City Parking Services <permits@example.com>",
+    "subject": "Loading zone permit receipt",
+    "body": "Annual loading zone permit, plate on file\nFee: $75.00\nProcessing: $2.25\nTotal: $77.25\nValid Jan 1 through Dec 31. Display the decal on the windshield."
+  },
+  {
+    "id": "m-en-098",
+    "lang": "en",
+    "request": false,
+    "form": "calendar invite install meeting",
+    "from": "Howard Kim <howard.kim@example.com>",
+    "subject": "Invitation: window install Wed 2pm",
+    "body": "You have been invited to: Window lettering install\nWhen: Wednesday 2:00-3:30 pm\nWhere: 118 Alder St\nAccept, decline, or propose a new time."
+  },
+  {
+    "id": "m-en-099",
+    "lang": "en",
+    "request": false,
+    "form": "cold business broker pitch",
+    "from": "Warren Stiles <warren.stiles@example.com>",
+    "subject": "Have you thought about selling?",
+    "body": "I represent a buyer looking for established sign companies in your county. Confidential conversation only. Would you be open to a valuation?"
+  },
+  {
+    "id": "m-en-100",
+    "lang": "en",
+    "request": true,
+    "form": "reunion t-shirt cost inquiry",
+    "from": "Gloria Benton <gloriab@example.com>",
+    "subject": "Family reunion shirts",
+    "body": "Hey y'all, the Benton reunion is in July and I got volunteered to handle shirts again. Probably 65 shirts, kids and adults, front print in two colors. How much are we looking at? I need to collect money from everybody so a number would help."
+  },
+  {
+    "id": "m-en-101",
+    "lang": "en",
+    "request": false,
+    "form": "two factor turned on",
+    "from": "Stashbox <security@example.com>",
+    "subject": "Two-step verification enabled",
+    "body": "Two-step verification is now on for your account. Save your backup codes somewhere safe."
+  },
+  {
+    "id": "m-en-102",
+    "lang": "en",
+    "request": false,
+    "form": "final approval by committee",
+    "from": "Mel Darby <mel.darby@example.com>",
+    "subject": "Committee said yes",
+    "body": "Committee met and signed off on option B at the figure you gave. Start whenever you're ready."
+  },
+  {
+    "id": "m-en-103",
+    "lang": "en",
+    "request": false,
+    "form": "supplier short shipment notice",
+    "from": "Wade Pruitt <wade.pruitt@example.com>",
+    "subject": "Short 1 carton on your order",
+    "body": "The warehouse only packed 3 of 4 cartons. The last one (24 hoodies) goes out tomorrow at no extra freight. Sorry about that."
+  },
+  {
+    "id": "m-en-104",
+    "lang": "en",
+    "request": false,
+    "form": "parent medical update",
+    "from": "Mom <mom@example.com>",
+    "subject": "Dad's checkup",
+    "body": "Doctor says everything looks fine. He has to cut back on salt, which he's taking about as well as you'd expect."
+  },
+  {
+    "id": "m-en-105",
+    "lang": "en",
+    "request": false,
+    "form": "price increase announcement",
+    "from": "FilmRight Supply <announcements@example.com>",
+    "subject": "Vinyl price adjustment Feb 1",
+    "body": "Due to resin costs, cast vinyl will increase about 6% and calendered about 4% effective Feb 1. Orders received by Jan 31 are honored at current rates. An updated price sheet is attached."
+  },
+  {
+    "id": "m-en-106",
+    "lang": "en",
+    "request": false,
+    "form": "storage unit autopay",
+    "from": "Keepsafe Storage <billing@example.com>",
+    "subject": "Payment processed",
+    "body": "Unit 14B, 10x10\nMonthly rate: $118.00\nPaid Dec 24 by autopay. Gate code is unchanged."
+  },
+  {
+    "id": "m-en-107",
+    "lang": "en",
+    "request": false,
+    "form": "holiday greeting from client",
+    "from": "The Ferris Family <ferris.family@example.com>",
+    "subject": "Happy holidays",
+    "body": "Wishing you all a restful holiday. Thank you for another year of putting our name on things."
+  },
+  {
+    "id": "m-en-108",
+    "lang": "en",
+    "request": false,
+    "form": "supplier minimum order change",
+    "from": "FilmRight Supply <accounts@example.com>",
+    "subject": "Free freight threshold change",
+    "body": "Starting January, free ground freight requires a $300 order, up from $250. Everything else stays the same."
+  },
+  {
+    "id": "m-en-109",
+    "lang": "en",
+    "request": false,
+    "form": "supplier order proposal follow up",
+    "from": "Nate Burrows <nate.burrows@example.com>",
+    "subject": "Did the laminator numbers land?",
+    "body": "Sent the laminator numbers last week, $3,180 delivered. Any thoughts? Year-end tax angle closes on the 31st."
+  },
+  {
+    "id": "m-en-110",
+    "lang": "en",
+    "request": false,
+    "form": "waste pickup rate notice",
+    "from": "Harbor Disposal <billing@example.com>",
+    "subject": "2027 service rate update",
+    "body": "Beginning January 1, your weekly 4-yard pickup will be billed at $96.00 per month, up from $91.00. The fuel surcharge remains variable. No action is needed; the new rate will appear on your February statement."
+  },
+  {
+    "id": "m-en-111",
+    "lang": "en",
+    "request": false,
+    "form": "wholesaler rma authorization",
+    "from": "Wade Pruitt <wade.pruitt@example.com>",
+    "subject": "RMA 4410 approved",
+    "body": "RMA 4410 approved for the 6 tees with crooked neck seams. Use the prepaid label attached. Credit issues on receipt."
+  },
+  {
+    "id": "m-en-112",
+    "lang": "en",
+    "request": false,
+    "form": "accountant document request",
+    "from": "Helen Park CPA <helen.park@example.com>",
+    "subject": "Items for year end",
+    "body": "Before Jan 20 please send: December bank statements, mileage log, equipment purchases with dates, and your year-end inventory count. I'll have a draft by mid-February."
+  },
+  {
+    "id": "m-en-113",
+    "lang": "en",
+    "request": false,
+    "form": "vendor quote to shop",
+    "from": "Laura Kessler <lkessler@example.com>",
+    "subject": "Quote for CNC router service",
+    "body": "Per your call, here's our quote to service the router spindle:\nDiagnostic visit: $150\nBearing replacement parts: $285\nLabor, 3 hrs: $330\nTotal estimate: $765\nValid for 30 days. We have openings the week of the 11th."
+  },
+  {
+    "id": "m-en-114",
+    "lang": "en",
+    "request": false,
+    "form": "uniform rental invoice",
+    "from": "CleanCrew Linen <invoices@example.com>",
+    "subject": "Weekly shop towel service",
+    "body": "Shop towels, 100 ct: $22.00\nFloor mats x2: $11.00\nEnvironmental charge: $2.10\nTotal: $35.10\nNext pickup Monday."
+  },
+  {
+    "id": "m-en-115",
+    "lang": "en",
+    "request": false,
+    "form": "co-op marketing from vendor",
+    "from": "Becca Thornton <becca.t@example.com>",
+    "subject": "Thanks and a heads up",
+    "body": "Thanks for the business this year. Kraft mailer costs are going up in March, maybe 8%, so stock up if you have room."
+  },
+  {
+    "id": "m-en-116",
+    "lang": "en",
+    "request": false,
+    "form": "leftover items pickup",
+    "from": "Marcy Dunn <marcy.dunn@example.com>",
+    "subject": "Extra shirts",
+    "body": "Did we ever get the three misprint freebies you mentioned? Happy to take them for the kids' art day."
+  },
+  {
+    "id": "m-en-117",
+    "lang": "en",
+    "request": false,
+    "form": "pharmacy refill notice",
+    "from": "Corner Pharmacy <refills@example.com>",
+    "subject": "Prescription ready",
+    "body": "Your prescription is ready for pickup. It will be held for 10 days. Copay: $10.00."
+  },
+  {
+    "id": "m-en-118",
+    "lang": "en",
+    "request": false,
+    "form": "cold email marketing pitch",
+    "from": "Josh Pierce <josh.pierce@example.com>",
+    "subject": "Turn past customers into reorders",
+    "body": "Most print shops never email customers after the job. We run that for you: two campaigns a month for $199. Worth a chat?"
+  },
+  {
+    "id": "m-en-119",
+    "lang": "en",
+    "request": false,
+    "form": "returned goods credit memo",
+    "from": "BlankStock Apparel <credit@example.com>",
+    "subject": "Credit memo CM-2201",
+    "body": "We've processed your return of 6 defective tees.\nCredit amount: $18.72\nRestocking fee: $0.00\nThe credit will apply automatically to your next order. No further action is needed."
+  },
+  {
+    "id": "m-en-120",
+    "lang": "en",
+    "request": false,
+    "form": "kid coach practice change",
+    "from": "Coach Reyna <reyna@example.com>",
+    "subject": "Practice moved",
+    "body": "Basketball practice moves to 5:30 Wednesdays starting January 6. Same gym."
+  },
+  {
+    "id": "m-en-121",
+    "lang": "en",
+    "request": false,
+    "form": "complaint about misprint",
+    "from": "Victor Halsey <vhalsey@example.com>",
+    "subject": "Wrong color on the jerseys",
+    "body": "I picked up our jerseys this afternoon and they're royal blue. The proof I signed said navy. Our first game is in nine days. Please call me to sort out a reprint."
+  },
+  {
+    "id": "m-en-122",
+    "lang": "en",
+    "request": false,
+    "form": "cold solar pitch",
+    "from": "Elena Brooks <elena.brooks@example.com>",
+    "subject": "Solar for your shop roof",
+    "body": "Your building looks like a great candidate for solar. With the current credits, payback is often under six years. I can prepare a free estimate from satellite images."
+  },
+  {
+    "id": "m-en-123",
+    "lang": "en",
+    "request": false,
+    "form": "cold insurance quote offer",
+    "from": "Derek Vaughn <derek.vaughn@example.com>",
+    "subject": "Business insurance review before renewal",
+    "body": "I specialize in coverage for sign installers. Many policies exclude work above 15 feet without you knowing. I'd be glad to prepare a no-cost comparison quote. When's a good time?"
+  },
+  {
+    "id": "m-en-124",
+    "lang": "en",
+    "request": false,
+    "form": "family holiday message",
+    "from": "Aunt June <june@example.com>",
+    "subject": "Merry Christmas sweetheart",
+    "body": "Thinking of you all today. The card is late, as usual. Give the little ones a squeeze from me."
+  },
+  {
+    "id": "m-en-125",
+    "lang": "en",
+    "request": false,
+    "form": "staff photo for social",
+    "from": "Priya Desai <priya.d@example.com>",
+    "subject": "Can I post the taco truck?",
+    "body": "Truck decals came out great. Okay to post photos if Devon Price says yes?"
+  },
+  {
+    "id": "m-en-126",
+    "lang": "en",
+    "request": false,
+    "form": "staff vacation request",
+    "from": "Manny Ortiz <manny@example.com>",
+    "subject": "Time off in March",
+    "body": "Can I get March 16-20 off? Spring break with the kids. I'll finish the soccer jerseys before I go."
+  },
+  {
+    "id": "m-en-127",
+    "lang": "en",
+    "request": false,
+    "form": "property tax notice",
+    "from": "County Treasurer <treasurer@example.com>",
+    "subject": "Business personal property form",
+    "body": "Your business personal property declaration is due March 1. List equipment, original cost and year acquired. Forms are available online."
+  },
+  {
+    "id": "m-en-128",
+    "lang": "en",
+    "request": false,
+    "form": "staff deposit taken note",
+    "from": "Tyler Boyce <tyler@example.com>",
+    "subject": "Cash deposit from walk-in",
+    "body": "Took $80 cash deposit for the retirement banner, receipt book page 41. Envelope is in the drawer."
+  },
+  {
+    "id": "m-en-129",
+    "lang": "en",
+    "request": false,
+    "form": "youth scouts fundraiser",
+    "from": "Den Leader Kurt <kurt.den@example.com>",
+    "subject": "Popcorn money",
+    "body": "Popcorn money is due Monday. Checks payable to the pack. Thanks for selling so much!"
+  },
+  {
+    "id": "m-en-130",
+    "lang": "en",
+    "request": false,
+    "form": "estimated tax payment confirmation",
+    "from": "Cedar Valley Bank <billpay@example.com>",
+    "subject": "Bill payment sent",
+    "body": "Payee: State Department of Revenue\nAmount: $1,150.00\nMemo: Q4 estimated payment\nScheduled date: Dec 23\nConfirmation number 4481-20931."
+  },
+  {
+    "id": "m-en-131",
+    "lang": "en",
+    "request": false,
+    "form": "accounting software invoice",
+    "from": "Ledgerleaf <invoices@example.com>",
+    "subject": "Invoice LL-19204 paid",
+    "body": "Ledgerleaf Essentials, monthly: $30.00\nPayroll add-on (4 employees): $24.00\nTax: $3.56\nTotal paid: $57.56\nThis invoice is paid. A copy is available under Billing History."
+  },
+  {
+    "id": "m-en-132",
+    "lang": "en",
+    "request": false,
+    "form": "equipment warranty registration",
+    "from": "Heatline Presses <support@example.com>",
+    "subject": "Warranty registered",
+    "body": "Your 16x20 heat press is now registered.\nSerial: HL-22-8841\nCoverage: 2 years parts, 5 years heating element\nKeep your purchase receipt ($649.00) with this email."
+  },
+  {
+    "id": "m-en-133",
+    "lang": "en",
+    "request": false,
+    "form": "follow up on proof",
+    "from": "Sheila Moon <sheila.moon@example.com>",
+    "subject": "haven't seen the proof",
+    "body": "You mentioned a proof by Monday for the raffle tickets and yard sign. Did it go to my old email by chance?"
+  },
+  {
+    "id": "m-en-134",
+    "lang": "en",
+    "request": false,
+    "form": "digitizer invoice and files",
+    "from": "Marco Pellegrini <marco.p@example.com>",
+    "subject": "Digitized files and bill",
+    "body": "Attached are the DST files for the HVAC and bakery logos. Two files at $30, total $60. Pay whenever."
+  },
+  {
+    "id": "m-en-135",
+    "lang": "en",
+    "request": false,
+    "form": "restaurant gift card purchase",
+    "from": "Olive & Ember <giftcards@example.com>",
+    "subject": "Your gift card order",
+    "body": "4 x $50 gift cards: $200.00\nProcessing fee: $0.00\nTotal: $200.00\nReady for pickup at the host stand after 4 pm."
+  },
+  {
+    "id": "m-en-136",
+    "lang": "en",
+    "request": true,
+    "form": "event tote bags pricing",
+    "from": "Simone Duarte <simone.duarte@example.com>",
+    "subject": "Tote bags for the book festival",
+    "body": "Hello, I coordinate the Harbor Book Festival. We're considering 250 natural canvas totes with a one-color print on one side. Could you send pricing, and the price at 400 too in case our sponsor comes through? We'd need them by May 2."
+  },
+  {
+    "id": "m-en-137",
+    "lang": "en",
+    "request": false,
+    "form": "utility autopay receipt",
+    "from": "Metro Light & Power <billing@example.com>",
+    "subject": "Payment received, thank you",
+    "body": "Account 00-448812\nAmount paid: $386.52 (autopay)\nService period: Nov 14 to Dec 15\nUsage: 2,914 kWh\nAverage daily cost: $12.47\nYour next statement will be available around Jan 17."
+  },
+  {
+    "id": "m-en-138",
+    "lang": "en",
+    "request": false,
+    "form": "staff asks about holiday pay",
+    "from": "Tyler Boyce <tyler@example.com>",
+    "subject": "Is the 31st paid?",
+    "body": "Quick one: are we open New Year's Eve, and if we close early is it paid?"
+  },
+  {
+    "id": "m-en-139",
+    "lang": "en",
+    "request": false,
+    "form": "event photos shared",
+    "from": "Lucia Ferraro <lucia.f@example.com>",
+    "subject": "Photos from the race",
+    "body": "Thought you'd like to see your shirts in action. Ran great, nobody's print peeled even in the rain."
+  },
+  {
+    "id": "m-en-140",
+    "lang": "en",
+    "request": false,
+    "form": "workplace safety notice",
+    "from": "State Labor Office <compliance@example.com>",
+    "subject": "Post your 2026 injury summary",
+    "body": "Employers must post the annual injury and illness summary from February 1 through April 30. Small employer exemptions may apply."
+  },
+  {
+    "id": "m-en-141",
+    "lang": "en",
+    "request": false,
+    "form": "spouse grocery request",
+    "from": "Robin <robin.home@example.com>",
+    "subject": "milk + eggs",
+    "body": "Can you grab milk and eggs on the way? Also we're out of dish soap."
+  },
+  {
+    "id": "m-en-142",
+    "lang": "en",
+    "request": false,
+    "form": "cold energy broker pitch",
+    "from": "Grant Ellison <grant.ellison@example.com>",
+    "subject": "Your electricity rate",
+    "body": "Businesses on your utility's default rate often overpay by 12 to 18 percent. I can price fixed contracts from three suppliers at no cost to you. Could you forward a recent bill?"
+  },
+  {
+    "id": "m-en-143",
+    "lang": "en",
+    "request": false,
+    "form": "staff install report",
+    "from": "Sam Delgado <sam@example.com>",
+    "subject": "Parking signs are in",
+    "body": "All eight posts set. Hit a sprinkler line marker at post six so I moved it a foot north. Pictures on the shared drive."
+  },
+  {
+    "id": "m-en-144",
+    "lang": "en",
+    "request": false,
+    "form": "discontinued item notice",
+    "from": "BlankStock Apparel <inventory@example.com>",
+    "subject": "Style 5200 being discontinued",
+    "body": "Style 5200 will be discontinued after spring. Suggested replacement is style 5250, same weight, $0.22 more per piece. Reorders of 5200 ship while stock lasts."
+  },
+  {
+    "id": "m-en-145",
+    "lang": "en",
+    "request": false,
+    "form": "cold tax credit pitch",
+    "from": "Holly Bates <holly.bates@example.com>",
+    "subject": "Unclaimed credits for manufacturers",
+    "body": "Custom print shops may qualify for process improvement credits. We work on contingency, so you pay only if we recover money. Interested in an eligibility check?"
+  },
+  {
+    "id": "m-en-146",
+    "lang": "en",
+    "request": false,
+    "form": "payment portal trouble",
+    "from": "Janet Orr <janet.orr@example.com>",
+    "subject": "Card link not working",
+    "body": "The payment link gives an error on my phone. I'll call in the card number this afternoon if that's okay."
+  },
+  {
+    "id": "m-en-147",
+    "lang": "en",
+    "request": false,
+    "form": "customs brokerage invoice",
+    "from": "Portline Brokers <billing@example.com>",
+    "subject": "Invoice PB-1180",
+    "body": "Import entry for patch shipment\nBrokerage fee: $45.00\nDuty: $31.62\nTotal: $76.62\nDue on receipt."
+  },
+  {
+    "id": "m-en-148",
+    "lang": "en",
+    "request": false,
+    "form": "calendar invite chamber breakfast",
+    "from": "Riverbend Chamber <events@example.com>",
+    "subject": "Invitation: January business breakfast",
+    "body": "You're invited: Thursday, Jan 14, 7:30-9:00 am at the Harbor Inn. Guest speaker on downtown parking. RSVP by Jan 8. Members $15."
+  },
+  {
+    "id": "m-en-149",
+    "lang": "en",
+    "request": false,
+    "form": "pickup time arrangement",
+    "from": "Frank Deluca <fdeluca@example.com>",
+    "subject": "pickup today",
+    "body": "Can I swing by around 5:45 for the banners? I know you close at 6, traffic on Route 9 is a mess."
+  },
+  {
+    "id": "m-en-150",
+    "lang": "en",
+    "request": false,
+    "form": "staff sick day notice",
+    "from": "Tyler Boyce <tyler@example.com>",
+    "subject": "Out sick today",
+    "body": "Woke up with a fever. I won't make it in. The church banner is hemmed and on the back table, just needs grommets."
+  },
+  {
+    "id": "m-en-151",
+    "lang": "en",
+    "request": false,
+    "form": "cold waste ink recycling service",
+    "from": "Vince Harmon <vince.harmon@example.com>",
+    "subject": "Solvent waste pickup",
+    "body": "We collect solvent and ink waste with manifests included, priced per drum. Many shops your size are out of compliance without knowing. Can I send our rate sheet?"
+  },
+  {
+    "id": "m-en-152",
+    "lang": "en",
+    "request": false,
+    "form": "credit application approval",
+    "from": "Paperhill Office credit <credit@example.com>",
+    "subject": "Your net 30 terms are approved",
+    "body": "Your account is approved for net 30 terms with a $2,000 limit. Invoices will be emailed on shipment."
+  },
+  {
+    "id": "m-en-153",
+    "lang": "en",
+    "request": false,
+    "form": "neighbor package note",
+    "from": "Irene <irene.next@example.com>",
+    "subject": "your package",
+    "body": "A box came to our porch by mistake. It's by our side door, grab it any time."
+  },
+  {
+    "id": "m-en-154",
+    "lang": "en",
+    "request": false,
+    "form": "delivery address change",
+    "from": "Rosa Villanueva <rosa.v@example.com>",
+    "subject": "New delivery address",
+    "body": "Can you drop the table covers at the community center instead of our office? 40 Larkin Ave, side door. Ask for Luis."
+  },
+  {
+    "id": "m-en-155",
+    "lang": "en",
+    "request": false,
+    "form": "cold security system pitch",
+    "from": "Nora Field <nora.field@example.com>",
+    "subject": "Break-ins up on your street",
+    "body": "I'm with a local alarm company. After recent incidents we're offering free equipment with a 36-month monitoring agreement. Want a walkthrough?"
+  },
+  {
+    "id": "m-en-156",
+    "lang": "en",
+    "request": false,
+    "form": "staff asks for reference",
+    "from": "Devon Lusk <devon.l@example.com>",
+    "subject": "Reference letter",
+    "body": "Would you be willing to write me a short reference for my apartment application? No rush, by the 15th."
+  },
+  {
+    "id": "m-en-157",
+    "lang": "en",
+    "request": false,
+    "form": "insurance premium payment confirmation",
+    "from": "Keystone Mutual <policyservices@example.com>",
+    "subject": "Premium payment posted",
+    "body": "Policy BOP-558217\nPayment amount: $247.00\nPosted: Dec 21\nRemaining installments: 5\nNext due: Jan 21, $247.00\nKeep this for your records. To update your payment method, sign in to the policyholder portal."
+  },
+  {
+    "id": "m-en-158",
+    "lang": "en",
+    "request": false,
+    "form": "cold directory listing pitch",
+    "from": "Megan Frost <megan.frost@example.com>",
+    "subject": "Featured spot in county guide",
+    "body": "We're closing the spring county guide. A quarter page is $395, and your competitor already booked. Can I reserve one for you?"
+  },
+  {
+    "id": "m-en-159",
+    "lang": "en",
+    "request": true,
+    "form": "wedding welcome sign price",
+    "from": "Jenna Ostrowski <jenna.ostrowski@example.com>",
+    "subject": "Acrylic welcome sign?",
+    "body": "Hi, I'm getting married in June and I'd love a clear acrylic welcome sign with white lettering, about 18x24. Is that something you can do and if so how much would it be?"
+  },
+  {
+    "id": "m-en-160",
+    "lang": "en",
+    "request": false,
+    "form": "staff past job pricing question",
+    "from": "Jess Romano <jess@example.com>",
+    "subject": "what did we charge Ridge Brewing?",
+    "body": "Ridge wants more of the leather patch hats. Do you remember what we charged per hat last spring? I can't find the invoice on the front computer."
+  },
+  {
+    "id": "m-en-161",
+    "lang": "en",
+    "request": false,
+    "form": "car insurance renewal personal",
+    "from": "Keystone Mutual <autopolicy@example.com>",
+    "subject": "Your auto policy renews Feb 3",
+    "body": "Your six-month premium will be $684, up $31 from last term. Review your coverage online. No action needed to renew."
+  },
+  {
+    "id": "m-en-162",
+    "lang": "en",
+    "request": false,
+    "form": "teacher note about child",
+    "from": "Ms. Alvarez <alvarez@example.com>",
+    "subject": "Ellie's reading",
+    "body": "Ellie has been doing wonderfully with reading this month. If you have a chance, 15 minutes at night would keep the momentum going over break."
+  },
+  {
+    "id": "m-en-163",
+    "lang": "en",
+    "request": false,
+    "form": "contractor deck estimate personal",
+    "from": "Pete Lindahl <pete.lindahl@example.com>",
+    "subject": "Deck estimate",
+    "body": "Here's what I figure for the back deck: materials about $2,100, labor $1,800. I can start after the thaw. Let me know."
+  },
+  {
+    "id": "m-en-164",
+    "lang": "en",
+    "request": false,
+    "form": "office supply delivery notice",
+    "from": "Paperhill Office <orders@example.com>",
+    "subject": "Out for delivery today",
+    "body": "Order PH-99012\nCardstock 100lb, 5 reams\nPacking tape, 12 pack\nTotal paid: $84.15\nYour driver is 6 stops away."
+  },
+  {
+    "id": "m-en-165",
+    "lang": "en",
+    "request": false,
+    "form": "equipment lease payment notice",
+    "from": "Summit Equipment Finance <ar@example.com>",
+    "subject": "Upcoming lease payment",
+    "body": "This is a reminder that your monthly payment for Lease #7719 (wide-format printer) of $412.00 will be drafted on Jan 1.\nPayments remaining: 22\nBuyout estimate at end of term: $1.00\nNo action is required if your bank details are current."
+  },
+  {
+    "id": "m-en-166",
+    "lang": "en",
+    "request": true,
+    "form": "youth soccer jerseys quote",
+    "from": "Ramon Ibarra <ramon.ibarra@example.com>",
+    "subject": "Jerseys for U10 soccer",
+    "body": "Hi, I'm managing my daughter's team this spring. 14 jerseys with numbers and a sponsor logo (Ibarra Plumbing, that's me). Do you have a price for that? Also shorts if you carry them."
+  },
+  {
+    "id": "m-en-167",
+    "lang": "en",
+    "request": true,
+    "form": "banner replacement estimate",
+    "from": "Carol Nakashima <carol.nakashima@example.com>",
+    "subject": "Banner for the church bazaar",
+    "body": "Dear friends,\nThe wind finally finished off our old bazaar banner. We would like a new one, 3 by 10 feet, with grommets, using roughly the same wording as last time. Before the committee meets on the 8th, might you let us know what it would cost?\nWith thanks,\nCarol"
+  },
+  {
+    "id": "m-en-168",
+    "lang": "en",
+    "request": false,
+    "form": "apology for late payment",
+    "from": "Cindy Vo <cindy.vo@example.com>",
+    "subject": "Sorry, paying today",
+    "body": "Invoice slipped through during our move. Paying the $228 online today."
+  },
+  {
+    "id": "m-en-169",
+    "lang": "en",
+    "request": false,
+    "form": "cold health benefits pitch",
+    "from": "Carter Boyd <carter.boyd@example.com>",
+    "subject": "Health coverage for small teams",
+    "body": "Teams of 3 to 10 now have better options than individual plans. I can quote a reimbursement arrangement that fits your budget. Fifteen minutes?"
+  },
+  {
+    "id": "m-en-170",
+    "lang": "en",
+    "request": false,
+    "form": "vendor sample shipment",
+    "from": "Priscilla Ng <priscilla.ng@example.com>",
+    "subject": "Samples on the way",
+    "body": "Sent three anodized aluminum plate samples. The black engraves cleanest in my opinion."
+  },
+  {
+    "id": "m-en-171",
+    "lang": "en",
+    "request": false,
+    "form": "tax exempt certificate sent",
+    "from": "Pastor Glen Ames <glen.ames@example.com>",
+    "subject": "Exemption form",
+    "body": "Attached is the church's tax exemption certificate so it can come off invoice 2014. Let me know if you need a signed copy."
+  },
+  {
+    "id": "m-en-172",
+    "lang": "en",
+    "request": false,
+    "form": "patch manufacturer proof",
+    "from": "Kai Watanabe <kai.w@example.com>",
+    "subject": "Sew-out proof for patches",
+    "body": "Attached is the sample photo of the woven patch. Unit cost holds at $1.18 for 500. Approve and we start production, about 3 weeks."
+  },
+  {
+    "id": "m-en-173",
+    "lang": "en",
+    "request": false,
+    "form": "cold SEO service pitch",
+    "from": "Jordan Blake <jordan.blake@example.com>",
+    "subject": "Your shop isn't showing on page one",
+    "body": "Hi there, I searched \"custom signs near me\" and your shop was on page two. We help local print businesses rank higher in 90 days. Open to a 15-minute call this week? I can share a free audit.\nJordan, Climbrank Digital"
+  },
+  {
+    "id": "m-en-174",
+    "lang": "en",
+    "request": false,
+    "form": "cold equipment financing pitch",
+    "from": "Mitch Carver <mitch.carver@example.com>",
+    "subject": "Finance your next printer",
+    "body": "Planning new equipment in 2027? We finance wide-format and embroidery machines with deferred first payments. Rates depend on credit. Happy to run numbers."
+  },
+  {
+    "id": "m-en-175",
+    "lang": "en",
+    "request": false,
+    "form": "monthly account statement",
+    "from": "Chromaset Inks AR <ar@example.com>",
+    "subject": "Statement of account, December",
+    "body": "Invoice C-5390: $212.00 (current)\nInvoice C-5512: $399.00 (current)\nCredit: -$18.00\nBalance: $593.00\nNo past due amounts. Thank you for your business."
+  },
+  {
+    "id": "m-en-176",
+    "lang": "en",
+    "request": false,
+    "form": "supplier annual price list",
+    "from": "Rick Dempsey <rick.dempsey@example.com>",
+    "subject": "2027 price list attached",
+    "body": "Hi, attached is our 2027 list for sign blanks. Highlights: coroplast 4mm 4x8 goes to $14.80, H-stakes $0.62 each in cases of 100, ACM 3mm $73.50 a sheet. Orders placed before Jan 15 ship at the old numbers. Call with questions.\nRick, Sheetworks Metals"
+  },
+  {
+    "id": "m-en-177",
+    "lang": "en",
+    "request": false,
+    "form": "question about balance owed",
+    "from": "Reggie Aldana <reggie.a@example.com>",
+    "subject": "what do I still owe",
+    "body": "I lost track. Did the deposit cover half or less on the vinyl job? Want to bring the right amount Friday."
+  },
+  {
+    "id": "m-en-178",
+    "lang": "en",
+    "request": false,
+    "form": "phone bill notice",
+    "from": "Larkspur Wireless <billing@example.com>",
+    "subject": "Your statement is available",
+    "body": "Business account, 3 lines\nPlan charges: $135.00\nDevice installment: $20.83\nTaxes and surcharges: $19.47\nTotal due Jan 9: $175.30\nView call detail online."
+  },
+  {
+    "id": "m-en-179",
+    "lang": "en",
+    "request": false,
+    "form": "babysitter availability and rate",
+    "from": "Kayla <kayla.sits@example.com>",
+    "subject": "New Year's Eve",
+    "body": "I can do the 31st from 6 to 1. My rate is $18 an hour now, hope that's ok."
+  },
+  {
+    "id": "m-en-180",
+    "lang": "en",
+    "request": false,
+    "form": "pickup by someone else",
+    "from": "Yvonne Carter <yvonne.c@example.com>",
+    "subject": "My son will pick up",
+    "body": "My son Jamal will grab the order after school. It's paid. Please don't let him leave the receipt behind."
+  },
+  {
+    "id": "m-en-181",
+    "lang": "en",
+    "request": false,
+    "form": "background music subscription receipt",
+    "from": "Tunehall for Business <billing@example.com>",
+    "subject": "Payment receipt",
+    "body": "Business music license, monthly\nTotal: $16.95\nCharged to card ending 0093 on Dec 17. Manage stations in the app."
+  },
+  {
+    "id": "m-en-182",
+    "lang": "en",
+    "request": false,
+    "form": "design marketplace license receipt",
+    "from": "FontYard <receipts@example.com>",
+    "subject": "Your font license",
+    "body": "Family: Harbor Sans, desktop license, 3 users\nPrice: $79.00\nTotal: $79.00\nDownload links expire in 30 days."
+  },
+  {
+    "id": "m-en-183",
+    "lang": "en",
+    "request": false,
+    "form": "staff asks to approve purchase",
+    "from": "Bree Lawson <bree@example.com>",
+    "subject": "OK to order blades?",
+    "body": "Plotter blades are dull, ten-pack is $27. Okay to put on the shop card?"
+  },
+  {
+    "id": "m-en-184",
+    "lang": "en",
+    "request": false,
+    "form": "staff mileage reimbursement",
+    "from": "Sam Delgado <sam@example.com>",
+    "subject": "Mileage for December",
+    "body": "112 miles for installs in my own truck. Spreadsheet attached. Whenever you run payroll."
+  },
+  {
+    "id": "m-en-185",
+    "lang": "en",
+    "request": false,
+    "form": "spouse schedule coordination",
+    "from": "Robin <robin.home@example.com>",
+    "subject": "pickup thursday",
+    "body": "I have the late meeting Thursday. Can you get Ellie from dance at 6:15?"
+  },
+  {
+    "id": "m-en-186",
+    "lang": "en",
+    "request": false,
+    "form": "friend recommendation request",
+    "from": "Sara <sara.b@example.com>",
+    "subject": "mechanic?",
+    "body": "Who do you use for your van? My car's making a grinding noise and the dealer wants a fortune."
+  },
+  {
+    "id": "m-en-187",
+    "lang": "en",
+    "request": false,
+    "form": "supplier new contact introduction",
+    "from": "Tess Howard <tess.howard@example.com>",
+    "subject": "Your new account rep",
+    "body": "Carl has moved to another territory, so I'll be handling your account from now on. My direct line is on the signature. Anything open you want me to chase?"
+  },
+  {
+    "id": "m-en-188",
+    "lang": "en",
+    "request": false,
+    "form": "bank low balance alert",
+    "from": "Cedar Valley Bank <alerts@example.com>",
+    "subject": "Balance alert: business checking",
+    "body": "Your business checking account ending 2215 has a balance below your alert amount of $2,500.00.\nCurrent available balance: $2,118.64\nThis is an automated notice based on your settings. Sign in to online banking to review recent activity. We will never ask for your password by email."
+  },
+  {
+    "id": "m-en-189",
+    "lang": "en",
+    "request": false,
+    "form": "staff customer complaint heads up",
+    "from": "Jess Romano <jess@example.com>",
+    "subject": "Halsey is upset",
+    "body": "Victor Halsey was at the counter about the jerseys. I checked the signed proof, it does say navy. Our mistake. Reorder blanks today?"
+  },
+  {
+    "id": "m-en-190",
+    "lang": "en",
+    "request": false,
+    "form": "staff jury duty notice",
+    "from": "Bree Lawson <bree@example.com>",
+    "subject": "Jury summons",
+    "body": "I got called for jury duty the week of Feb 8. I might only miss a day or two. Letter attached."
+  },
+  {
+    "id": "m-en-191",
+    "lang": "en",
+    "request": false,
+    "form": "donation shirts thank you",
+    "from": "Booster Club Treasurer <boosters@example.com>",
+    "subject": "Thank-you from the boosters",
+    "body": "The board asked me to thank the shop for donating the raffle shirts. We raised $1,840 at the dinner. Your name will be in the spring program."
+  },
+  {
+    "id": "m-en-192",
+    "lang": "en",
+    "request": false,
+    "form": "question about turnaround",
+    "from": "Rachel Stein <rachel.stein@example.com>",
+    "subject": "How long after approval?",
+    "body": "Once I approve tonight, how many business days until the lanyards are ready? Just planning who picks up."
+  },
+  {
+    "id": "m-en-193",
+    "lang": "en",
+    "request": false,
+    "form": "thank you note",
+    "from": "Ingrid Paulson <ingrid.p@example.com>",
+    "subject": "The sign looks amazing",
+    "body": "Just had to say the new sign looks wonderful. Three people stopped in today who said they'd never noticed us before. Thank you so much!"
+  },
+  {
+    "id": "m-en-194",
+    "lang": "en",
+    "request": false,
+    "form": "garment dye lot warning",
+    "from": "Heather Lomax <hlomax@example.com>",
+    "subject": "Dye lot difference on navy",
+    "body": "FYI the new navy sweatshirts are a shade darker than last lot. If you're matching an old team order, tell me and I'll dig for old stock."
+  },
+  {
+    "id": "m-en-195",
+    "lang": "en",
+    "request": false,
+    "form": "complaint about delay",
+    "from": "Deborah Kline <deborah.kline@example.com>",
+    "subject": "Still waiting",
+    "body": "We were told Friday and it's now Tuesday. I've had volunteers standing by. I need a firm time today please."
+  },
+  {
+    "id": "m-en-196",
+    "lang": "en",
+    "request": false,
+    "form": "lumber yard order ready",
+    "from": "Dan Ostby <dan.ostby@example.com>",
+    "subject": "Your posts are ready",
+    "body": "The six cedar 4x4 posts are cut and waiting at the will-call counter. Total $138.00 on your account."
+  },
+  {
+    "id": "m-en-197",
+    "lang": "en",
+    "request": false,
+    "form": "pizza order confirmation",
+    "from": "Vinnie's Pizza <orders@example.com>",
+    "subject": "Order confirmed for noon",
+    "body": "2 large pies: $31.00\n1 salad: $9.50\nTip: $7.00\nTotal: $47.50\nReady for pickup at 12:00."
+  },
+  {
+    "id": "m-en-198",
+    "lang": "en",
+    "request": false,
+    "form": "trade magazine order invoice",
+    "from": "Signcraft Quarterly <accounts@example.com>",
+    "subject": "Invoice for your annual listing",
+    "body": "Directory listing, 2027 edition: $120.00\nPaid in full. The directory prints in March. Proof your listing online by Jan 30."
+  },
+  {
+    "id": "m-en-199",
+    "lang": "en",
+    "request": false,
+    "form": "staff delivery done",
+    "from": "Sam Delgado <sam@example.com>",
+    "subject": "Table covers dropped off",
+    "body": "Left them with Luis at the community center. He signed the slip."
+  },
+  {
+    "id": "m-en-200",
+    "lang": "en",
+    "request": false,
+    "form": "supplier invoice correction",
+    "from": "Rick Dempsey <rick.dempsey@example.com>",
+    "subject": "Corrected invoice SW-6630",
+    "body": "You were right, we billed six sheets but shipped five. Corrected total is $450.00. Apologies."
+  },
+  {
+    "id": "m-en-201",
+    "lang": "en",
+    "request": false,
+    "form": "friend weekend invitation",
+    "from": "Nick <nick.t@example.com>",
+    "subject": "ice fishing",
+    "body": "Lake's frozen enough. Saturday, 6am, I'll bring the auger. You bring coffee. Don't bail."
+  },
+  {
+    "id": "m-en-202",
+    "lang": "en",
+    "request": false,
+    "form": "fuel card statement",
+    "from": "RoadFuel Fleet <statements@example.com>",
+    "subject": "Fleet card statement",
+    "body": "Transactions: 7\nGallons: 96.4\nAverage price per gallon: $3.41\nTotal: $328.72\nAmount will be drafted on the 2nd."
+  },
+  {
+    "id": "m-en-203",
+    "lang": "en",
+    "request": false,
+    "form": "sales rep follow up",
+    "from": "Trent Holloway <trent.holloway@example.com>",
+    "subject": "Checking in on the flatbed demo",
+    "body": "Hi, following up on the flatbed printer you looked at during our open house. I can hold the demo unit pricing through the end of January. Want me to bring sample prints by?\nTrent"
+  },
+  {
+    "id": "m-en-204",
+    "lang": "en",
+    "request": false,
+    "form": "mailbox storage warning",
+    "from": "Nimbus Host <mail-admin@example.com>",
+    "subject": "Mailbox 85% full",
+    "body": "Your shop mailbox is 85% full. Delete large attachments or upgrade your plan to avoid bounced messages."
+  },
+  {
+    "id": "m-en-205",
+    "lang": "en",
+    "request": false,
+    "form": "cold bookkeeping service pitch",
+    "from": "Teresa Lowe <teresa.lowe@example.com>",
+    "subject": "Books caught up before tax season",
+    "body": "I help trade shops get their books clean before filing. Flat monthly fee, no hourly surprises. Would a short call in January be useful?"
+  },
+  {
+    "id": "m-en-206",
+    "lang": "en",
+    "request": false,
+    "form": "card processor deposit notice",
+    "from": "Tillpoint Payments <no-reply@example.com>",
+    "subject": "Deposit of $1,284.17 is on its way",
+    "body": "A deposit is scheduled to arrive in your account ending 4471 within 1-2 business days.\nGross sales: $1,322.40\nProcessing fees: $38.23\nNet amount: $1,284.17\nBatch date: Dec 18. View the full breakdown in your Tillpoint dashboard."
+  },
+  {
+    "id": "m-en-207",
+    "lang": "en",
+    "request": false,
+    "form": "cold recruiting service pitch",
+    "from": "Neil Parsons <neil.parsons@example.com>",
+    "subject": "Need a production tech?",
+    "body": "I noticed you were hiring. We have two screen printers looking for work in your area. Our placement fee is 12% of first year pay. Want their profiles?"
+  },
+  {
+    "id": "m-en-208",
+    "lang": "en",
+    "request": false,
+    "form": "asking about pickup hours",
+    "from": "Ray Mullins <ray.mullins@example.com>",
+    "subject": "saturday hours?",
+    "body": "Are you open this Saturday? Want to get the plaque before my dad's party."
+  },
+  {
+    "id": "m-en-209",
+    "lang": "en",
+    "request": false,
+    "form": "payment sent notice",
+    "from": "Owen Tate <owen.tate@example.com>",
+    "subject": "check in the mail",
+    "body": "Put the check for invoice 1907 ($412.50) in the mail this morning. Should reach you by Wednesday."
+  },
+  {
+    "id": "m-en-210",
+    "lang": "en",
+    "request": false,
+    "form": "permit fee receipt",
+    "from": "Town Clerk Office <clerk@example.com>",
+    "subject": "Sign permit fee received",
+    "body": "Permit SP-2026-311, Calvin Ortiz hanging sign\nFee received: $45.00\nReview estimated to take 10 business days."
+  },
+  {
+    "id": "m-en-211",
+    "lang": "en",
+    "request": false,
+    "form": "applicant salary question",
+    "from": "Marcus Bell <marcus.bell@example.com>",
+    "subject": "Question about the opening",
+    "body": "Before I come in for the interview, what's the hourly pay range and are weekends required?"
+  },
+  {
+    "id": "m-en-212",
+    "lang": "en",
+    "request": true,
+    "form": "magnets and decals estimate",
+    "from": "Devon Price <devon.price@example.com>",
+    "subject": "Decals for the food truck",
+    "body": "Yo, finally getting the taco truck wrapped up visually. I don't need a full wrap, just a big logo decal for each side and a menu decal by the window. Truck is a 16 footer. Ballpark me?"
+  },
+  {
+    "id": "m-en-213",
+    "lang": "en",
+    "request": false,
+    "form": "artwork file delivery",
+    "from": "Mia Chen <mia.chen@example.com>",
+    "subject": "Logo files attached",
+    "body": "Here are the vector files my designer sent over (AI and PDF). The orange should be Pantone 1585 C. Let me know if anything won't open."
+  },
+  {
+    "id": "m-en-214",
+    "lang": "en",
+    "request": false,
+    "form": "positive proof approval",
+    "from": "Lorraine Beck <lorraine.b@example.com>",
+    "subject": "Approved!",
+    "body": "Both proofs approved. The second one made me tear up a little. Print away."
+  },
+  {
+    "id": "m-en-215",
+    "lang": "en",
+    "request": false,
+    "form": "packaging supplier quote",
+    "from": "Becca Thornton <becca.t@example.com>",
+    "subject": "Poly mailer pricing you asked for",
+    "body": "10x13 mailers: $42 per 500\n14.5x19: $61 per 500\nPrinted with your logo adds a $90 plate charge and needs a 5,000 minimum."
+  },
+  {
+    "id": "m-en-216",
+    "lang": "en",
+    "request": false,
+    "form": "reorder of existing item",
+    "from": "Hank Dorsey <hank.dorsey@example.com>",
+    "subject": "more of the same decals",
+    "body": "Run us another 200 of the helmet decals, same as the September order and same price you billed then. PO to follow."
+  },
+  {
+    "id": "m-en-217",
+    "lang": "en",
+    "request": true,
+    "form": "added item new pricing",
+    "from": "Tasha Boone <tasha.boone@example.com>",
+    "subject": "Also wondering about aprons",
+    "body": "Picked up the shirts, thank you! Separate question: we want aprons for the bakery staff, probably 9, with the wheat logo. What would those be each?"
+  },
+  {
+    "id": "m-en-218",
+    "lang": "en",
+    "request": false,
+    "form": "crate return request",
+    "from": "Ed Kowalczyk <ed.kowalczyk@example.com>",
+    "subject": "Return the crate",
+    "body": "When you've unpacked the letters, hang on to the crate. Our driver will collect it and you get the $40 deposit back."
+  },
+  {
+    "id": "m-en-219",
+    "lang": "en",
+    "request": false,
+    "form": "reunion organizer personal",
+    "from": "Todd <todd.hs@example.com>",
+    "subject": "20 year reunion",
+    "body": "We're doing the reunion at the Legion hall in August. $40 a head. You in?"
+  },
+  {
+    "id": "m-en-220",
+    "lang": "en",
+    "request": false,
+    "form": "sign fabricator quote",
+    "from": "Ed Kowalczyk <ed.kowalczyk@example.com>",
+    "subject": "Channel letters quote for your job",
+    "body": "For the 14 face-lit channel letters on your drawing: fabrication $2,860, crating $140, freight about $220. 4 weeks after signed drawings. Install is on you."
+  },
+  {
+    "id": "m-en-221",
+    "lang": "en",
+    "request": false,
+    "form": "cancel part of order",
+    "from": "Alicia Fontaine <alicia.f@example.com>",
+    "subject": "Please drop the hats",
+    "body": "We're going to skip the hats and keep just the shirts. Hopefully you haven't started them. Sorry for the change."
+  },
+  {
+    "id": "m-en-222",
+    "lang": "en",
+    "request": false,
+    "form": "forwarding event details",
+    "from": "Arturo Gil <arturo.gil@example.com>",
+    "subject": "Booth number for delivery",
+    "body": "Our booth is 114, north hall. Loading dock opens at 7 am, give them our business name at the gate."
+  },
+  {
+    "id": "m-en-223",
+    "lang": "en",
+    "request": false,
+    "form": "supplier w9 request",
+    "from": "Kai Watanabe AP <accounting@example.com>",
+    "subject": "Updated W-9 attached",
+    "body": "Our legal name changed this year, so attached is a new W-9 for your files. Bank details are unchanged. Please call the number on a previous invoice if anyone ever tells you otherwise."
+  },
+  {
+    "id": "m-en-224",
+    "lang": "en",
+    "request": false,
+    "form": "cold merchant cash advance",
+    "from": "Brooke Hadley <bhadley@example.com>",
+    "subject": "Pre-approved funding",
+    "body": "You've been pre-approved for a $40,000 advance, repaid from daily card sales. No collateral. Offer expires Friday. Call me directly."
+  },
+  {
+    "id": "m-en-225",
+    "lang": "en",
+    "request": false,
+    "form": "laminator part order shipped",
+    "from": "Graphtec Parts Depot <parts@example.com>",
+    "subject": "Your part has shipped",
+    "body": "1 x silicone roller, 54in: $189.00\nExpedited shipping: $34.00\nTotal paid: $223.00\nCarrier: Northway Parcel, tracking NW8842771150. Estimated delivery Thursday."
+  },
+  {
+    "id": "m-en-226",
+    "lang": "en",
+    "request": false,
+    "form": "acrylic supplier quote",
+    "from": "Omar Siddiqui <omar.s@example.com>",
+    "subject": "Your acrylic quote",
+    "body": "As requested:\n1/8\" clear cast, 4x8: $118.00/sheet\n3/16\" clear cast, 4x8: $164.00/sheet\nCut-to-size fee: $2.00 per cut\nLead time one week."
+  },
+  {
+    "id": "m-en-227",
+    "lang": "en",
+    "request": false,
+    "form": "vendor meeting confirm",
+    "from": "Laura Kessler <lkessler@example.com>",
+    "subject": "Confirming spindle visit",
+    "body": "Confirming Tuesday the 12th at 8:30 for the router. Please have the area around the machine clear."
+  },
+  {
+    "id": "m-en-228",
+    "lang": "en",
+    "request": true,
+    "form": "hoodie order price inquiry",
+    "from": "Coach Bill Haverty <bhaverty@example.com>",
+    "subject": "Hoodies for wrestling team",
+    "body": "Coach Haverty here. 27 wrestlers plus 4 coaches. Want heavyweight hoodies, names on the back, school mascot on front. Season banquet is in March. What's the per-piece going to be with names?"
+  },
+  {
+    "id": "m-en-229",
+    "lang": "en",
+    "request": false,
+    "form": "request to split invoice",
+    "from": "Peter Oduya <peter.oduya@example.com>",
+    "subject": "Split invoice 2051 in two",
+    "body": "Could you split invoice 2051 into two, half billed to the PTA and half to the athletics fund? Same total, just two copies."
+  },
+  {
+    "id": "m-en-230",
+    "lang": "en",
+    "request": false,
+    "form": "payroll processing confirmation",
+    "from": "Ledgerleaf <payroll@example.com>",
+    "subject": "Payroll submitted",
+    "body": "Your payroll for Dec 14-27 was submitted.\nGross wages: $6,212.40\nEmployer taxes: $512.90\nTotal debit: $6,725.30\nPay date: Dec 31."
+  },
+  {
+    "id": "m-en-231",
+    "lang": "en",
+    "request": false,
+    "form": "gift order secrecy",
+    "from": "Andre Willis <andre.w@example.com>",
+    "subject": "keep it a surprise",
+    "body": "If my wife answers the phone number on file, don't mention the jacket. Text my work number instead."
+  },
+  {
+    "id": "m-en-232",
+    "lang": "en",
+    "request": false,
+    "form": "sidewalk sale volunteer ask",
+    "from": "Denise Fuller <denise.fuller@example.com>",
+    "subject": "Volunteers for Winterfest",
+    "body": "Winterfest is Feb 6. We need two people per block for setup from 8 to 10. Can your shop spare anyone?"
+  },
+  {
+    "id": "m-en-233",
+    "lang": "en",
+    "request": false,
+    "form": "sign mounting question",
+    "from": "Elliot Page <elliot.p@example.com>",
+    "subject": "drilling into brick",
+    "body": "Landlord wants to know if the mounting goes into mortar joints or the brick itself. Can you confirm before Thursday?"
+  },
+  {
+    "id": "m-en-234",
+    "lang": "en",
+    "request": false,
+    "form": "staff job note handoff",
+    "from": "Bree Lawson <bree@example.com>",
+    "subject": "Notes on the dentist sign",
+    "body": "Printed and laminated, not mounted yet. Customer wants standoffs, brushed finish. They're in the blue bin. Don't use the black ones."
+  },
+  {
+    "id": "m-en-235",
+    "lang": "en",
+    "request": false,
+    "form": "adhesive backorder shipment",
+    "from": "FilmRight Supply <shipping@example.com>",
+    "subject": "Backordered item shipped",
+    "body": "1 roll 54in cast laminate, $246.00, previously billed. No additional charge. Tracking CF4411203, estimated delivery Friday."
+  },
+  {
+    "id": "m-en-236",
+    "lang": "en",
+    "request": false,
+    "form": "artwork permission letter",
+    "from": "Aaron Blum <aaron.blum@example.com>",
+    "subject": "OK to use the mascot",
+    "body": "The principal signed off on using the mascot art. Scan attached for your records."
+  },
+  {
+    "id": "m-en-237",
+    "lang": "en",
+    "request": false,
+    "form": "package shipping notification",
+    "from": "Northway Parcel <tracking@example.com>",
+    "subject": "Your shipment is on the way",
+    "body": "Tracking number NW8842019374\nFrom: BlankStock Apparel\nEstimated delivery: Tuesday, Dec 29 by end of day\nWeight: 38 lb, 2 cartons\nA signature is not required. Delivery estimates may change due to holiday volume."
+  },
+  {
+    "id": "m-en-238",
+    "lang": "en",
+    "request": false,
+    "form": "staff schedule swap",
+    "from": "Tyler Boyce <tyler@example.com>",
+    "subject": "Swap Friday for Saturday?",
+    "body": "Manny said he'll take my Friday if I cover Saturday pickup. Okay with you?"
+  },
+  {
+    "id": "m-en-239",
+    "lang": "en",
+    "request": false,
+    "form": "damaged item report",
+    "from": "Theo Ruiz <theo.ruiz@example.com>",
+    "subject": "Corner bent on one sign",
+    "body": "One of the coroplast signs arrived with a creased corner. Not a huge deal but could you swap it when I come in for the rest?"
+  },
+  {
+    "id": "m-en-240",
+    "lang": "en",
+    "request": true,
+    "form": "menu boards cost inquiry",
+    "from": "Lena Marsh <lena@example.com>",
+    "subject": "Chalk-style menu boards",
+    "body": "Hi! The cafe is redoing the menu wall. I'm thinking three printed boards, 24x36 each, on something rigid so they don't curl. What do you charge for that kind of thing, and would design be extra?"
+  },
+  {
+    "id": "m-en-241",
+    "lang": "en",
+    "request": false,
+    "form": "staff past quote lookup",
+    "from": "Priya Desai <priya.d@example.com>",
+    "subject": "Found last year's trot quote",
+    "body": "Last year's turkey trot was 180 shirts at $7.85, two-color. Cost us about $4.10 each all in. Margin was decent."
+  },
+  {
+    "id": "m-en-242",
+    "lang": "en",
+    "request": false,
+    "form": "online ad spend receipt",
+    "from": "AdHarbor <receipts@example.com>",
+    "subject": "Receipt for your ad campaign",
+    "body": "Campaign: Local Search, December\nClicks: 214\nAverage cost per click: $0.93\nTotal billed: $199.02\nCard ending 0093 was charged on Dec 20. Manage your daily budget in the AdHarbor console."
+  },
+  {
+    "id": "m-en-243",
+    "lang": "en",
+    "request": false,
+    "form": "staff asks cost of blanks",
+    "from": "Jess Romano <jess@example.com>",
+    "subject": "cost on the soft shells?",
+    "body": "What's our cost on the new soft shell from Gina? I want to have the math right before I talk to the realtor group tomorrow."
+  },
+  {
+    "id": "m-en-244",
+    "lang": "en",
+    "request": true,
+    "form": "trade show backdrop estimate",
+    "from": "Kendra Shaw <kendra.shaw@example.com>",
+    "subject": "Backdrop for April expo",
+    "body": "We have a 10x10 booth at the regional expo and need a fabric backdrop with stand, plus a table cover. Please send a quote when you get a chance. Budget review is Friday the 9th."
+  },
+  {
+    "id": "m-en-245",
+    "lang": "en",
+    "request": false,
+    "form": "name list correction",
+    "from": "Jorge Pineda <jorge.p@example.com>",
+    "subject": "Spelling fix on back names",
+    "body": "Number 8 is spelled Szymanski, with a z after the S. Please check before printing, his mom will notice."
+  },
+  {
+    "id": "m-en-246",
+    "lang": "en",
+    "request": false,
+    "form": "color choice reply",
+    "from": "Keisha Norwood <keisha.n@example.com>",
+    "subject": "Re: shirt color",
+    "body": "Let's do the heather gray. The maroon sample was nice but the team voted."
+  },
+  {
+    "id": "m-en-247",
+    "lang": "en",
+    "request": true,
+    "form": "real estate rider signs",
+    "from": "Monique Abara <monique.abara@example.com>",
+    "subject": "Open house riders",
+    "body": "Could you price out 10 \"SOLD\" riders and 10 \"OPEN HOUSE\" directional signs with arrows? Same blue as our other signs. Our brokerage wants the figure before approving."
+  },
+  {
+    "id": "m-en-248",
+    "lang": "en",
+    "request": false,
+    "form": "asks to email proof to colleague",
+    "from": "Glenn Foster <glenn.foster@example.com>",
+    "subject": "Send proof to Amy too",
+    "body": "Please copy amy.foster@example.com on the proofs, she has the final say on fonts."
+  },
+  {
+    "id": "m-en-249",
+    "lang": "en",
+    "request": false,
+    "form": "hold order until later",
+    "from": "Devin Ashby <devin.ashby@example.com>",
+    "subject": "Hold off a week",
+    "body": "Our vendor table got postponed. Don't rush the banner, pickup the following week is fine."
+  },
+  {
+    "id": "m-en-250",
+    "lang": "en",
+    "request": false,
+    "form": "supplier asking forecast",
+    "from": "Heather Lomax <hlomax@example.com>",
+    "subject": "Spring forecast?",
+    "body": "We're planning inventory for spring team season. Can you give me a rough idea how many youth tees you expect to order in March and April?"
+  },
+  {
+    "id": "m-en-251",
+    "lang": "en",
+    "request": false,
+    "form": "substrate invoice due",
+    "from": "Sheetworks Metals <ar@example.com>",
+    "subject": "Invoice SW-6630",
+    "body": "Aluminum composite 3mm, 4x8, qty 6 @ $71.00: $426.00\nCutting charge: $30.00\nFreight: $65.00\nTotal due: $521.00\nTerms Net 15. Please remit by Jan 4."
+  },
+  {
+    "id": "m-en-252",
+    "lang": "en",
+    "request": false,
+    "form": "vendor payment reminder",
+    "from": "Sheetworks Metals AR <ar@example.com>",
+    "subject": "Friendly reminder: SW-6588",
+    "body": "Our records show invoice SW-6588 for $318.40 is 8 days past due. If you've already sent payment, please disregard and reply with the check number."
+  },
+  {
+    "id": "m-en-253",
+    "lang": "en",
+    "request": false,
+    "form": "vinyl order shipped",
+    "from": "FilmRight Supply <shipping@example.com>",
+    "subject": "Shipped: order FR-30981",
+    "body": "Good news, your order has shipped.\n2 rolls 24in gloss white cast vinyl, $112.00 each\n1 roll transfer tape, $38.50\nShipping: $22.10\nTotal: $284.60\nTracking: CF4410982. Estimated delivery Monday."
+  },
+  {
+    "id": "m-en-254",
+    "lang": "en",
+    "request": false,
+    "form": "credit card statement ready",
+    "from": "Cedar Valley Bank <cards@example.com>",
+    "subject": "Business card statement",
+    "body": "Statement balance: $2,941.63\nMinimum payment: $59.00\nDue date: Jan 12\nRewards earned: 4,210 points."
+  },
+  {
+    "id": "m-en-255",
+    "lang": "en",
+    "request": false,
+    "form": "refund issued confirmation",
+    "from": "Tillpoint Payments <no-reply@example.com>",
+    "subject": "Refund of $96.00 issued",
+    "body": "A refund of $96.00 was issued to Stan Mercer's card. It may take 5-10 business days to appear. Original processing fees are not returned. Reference RF-88120."
+  },
+  {
+    "id": "m-en-256",
+    "lang": "en",
+    "request": false,
+    "form": "software price change notice",
+    "from": "Quoteform <account@example.com>",
+    "subject": "Changes to your Quoteform plan",
+    "body": "Starting with your March invoice, the Basic plan will be $24 per month instead of $19. Annual billing stays at the current rate if you switch before February 15. No action is required otherwise."
+  },
+  {
+    "id": "m-en-257",
+    "lang": "en",
+    "request": false,
+    "form": "staff keys and alarm",
+    "from": "Tyler Boyce <tyler@example.com>",
+    "subject": "Alarm code question",
+    "body": "Did the alarm code change? It beeped at me twice this morning before taking it."
+  },
+  {
+    "id": "m-en-258",
+    "lang": "en",
+    "request": false,
+    "form": "repeat order confirmation",
+    "from": "Nina Holt <nina.holt@example.com>",
+    "subject": "Same as last year",
+    "body": "Yes, same design and same quantities as last year's turkey trot, just change the year. You have our deposit already."
+  },
+  {
+    "id": "m-en-259",
+    "lang": "en",
+    "request": true,
+    "form": "trophy plaques engraving quote",
+    "from": "Anil Kapoor <a.kapoor@example.com>",
+    "subject": "Plaques for league banquet",
+    "body": "Hi, our bowling league banquet is in April. We need 12 small engraved plaques and one larger one for the champions. Do you do this in house? If so please quote both sizes."
+  },
+  {
+    "id": "m-en-260",
+    "lang": "en",
+    "request": false,
+    "form": "team roster and numbers",
+    "from": "Coach Ellen Pratt <epratt@example.com>",
+    "subject": "Roster and numbers",
+    "body": "Roster with numbers and sizes is in the spreadsheet. Two girls want 12, so give it to Avery and put Sam in 21."
+  },
+  {
+    "id": "m-en-261",
+    "lang": "en",
+    "request": false,
+    "form": "supplier portal password change",
+    "from": "Paperhill Office <accounts@example.com>",
+    "subject": "Your new ordering portal",
+    "body": "We moved to a new ordering portal. Your account number stays the same and past invoices have been migrated. Set a password from the link on our website."
+  },
+  {
+    "id": "m-en-262",
+    "lang": "en",
+    "request": false,
+    "form": "student internship inquiry",
+    "from": "Hana Yi <hana.yi@example.com>",
+    "subject": "Design internship this summer",
+    "body": "I'm a second-year graphic design student and would like to intern this summer, paid or for credit. Portfolio link is in my resume."
+  },
+  {
+    "id": "m-en-263",
+    "lang": "en",
+    "request": false,
+    "form": "staff customer called message",
+    "from": "Bree Lawson <bree@example.com>",
+    "subject": "Mr. Vance called",
+    "body": "Harold Vance came in around 2. He wants to see the font options printed, not on screen. I told him Thursday."
+  },
+  {
+    "id": "m-en-264",
+    "lang": "en",
+    "request": false,
+    "form": "staff low inventory warning",
+    "from": "Bree Lawson <bree@example.com>",
+    "subject": "Low on white vinyl",
+    "body": "We're down to about a third of a roll of the 24 inch white. Not enough for the van job plus the salon window."
+  },
+  {
+    "id": "m-en-265",
+    "lang": "en",
+    "request": false,
+    "form": "new product announcement rep",
+    "from": "Gina Moretti <gina.moretti@example.com>",
+    "subject": "Samples of the new soft shell",
+    "body": "I put two of the new soft shell jackets in the mail for you. Wholesale is $22.40 for S-XL. Tell me what you think of the zipper, we had complaints on last year's."
+  },
+  {
+    "id": "m-en-266",
+    "lang": "en",
+    "request": false,
+    "form": "cold second follow up pitch",
+    "from": "Jordan Blake <jordan.blake@example.com>",
+    "subject": "Re: page one",
+    "body": "Just floating this back to the top. Totally understand it's busy season. Should I close your file, or is February better?"
+  },
+  {
+    "id": "m-en-267",
+    "lang": "en",
+    "request": false,
+    "form": "local printer trade quote",
+    "from": "Martin Oakes <martin.oakes@example.com>",
+    "subject": "Offset quote for those programs",
+    "body": "To run your 1,000 event programs, 8 pages saddle stitched, we'd be at $640, 4 business days. Trade rate, blind shipped if you want."
+  },
+  {
+    "id": "m-en-268",
+    "lang": "en",
+    "request": false,
+    "form": "install time window question",
+    "from": "Howard Kim <howard.kim@example.com>",
+    "subject": "Install window for the lettering",
+    "body": "The landlord says installers can come any weekday after 2. Does Wednesday work for your person?"
+  },
+  {
+    "id": "m-en-269",
+    "lang": "en",
+    "request": false,
+    "form": "parent asking about visit",
+    "from": "Mom <mom@example.com>",
+    "subject": "Sunday dinner?",
+    "body": "Are you coming Sunday? Dad is making pot roast. Bring the kids' boots if you still have them."
+  },
+  {
+    "id": "m-en-270",
+    "lang": "en",
+    "request": false,
+    "form": "distributor rep visit",
+    "from": "Carl Jennings <carl.jennings@example.com>",
+    "subject": "In your area Thursday",
+    "body": "I'll be on Route 9 Thursday and can drop off the new swatch books around 11. Will you be in?"
+  },
+  {
+    "id": "m-en-271",
+    "lang": "en",
+    "request": true,
+    "form": "window perf graphics pricing",
+    "from": "Sofia Lindqvist <sofia.l@example.com>",
+    "subject": "Perforated window film",
+    "body": "Hello, we want the see-through printed film on two rear windows of our delivery van. Can you do that, and what would it come to installed? Van is a 2019 high roof."
+  },
+  {
+    "id": "m-en-272",
+    "lang": "en",
+    "request": false,
+    "form": "water delivery invoice",
+    "from": "Clearwell Water <accounts@example.com>",
+    "subject": "Invoice for December delivery",
+    "body": "3 x 5-gallon jugs @ $8.25: $24.75\nCooler rental: $9.00\nDelivery fee: $4.00\nAmount due: $37.75\nWill be charged to your card on file on the 28th."
+  },
+  {
+    "id": "m-en-273",
+    "lang": "en",
+    "request": true,
+    "form": "staff polo embroidery pricing",
+    "from": "Marcus Oyelaran <marcus.o@example.com>",
+    "subject": "Embroidered polos for our crew",
+    "body": "Morning. I run a small HVAC outfit and need 18 polos with our logo stitched on the left chest, navy, sizes M through 3XL. Can you send me a price per shirt and tell me whether there's a setup fee for the logo?\nMarcus"
+  },
+  {
+    "id": "m-en-274",
+    "lang": "en",
+    "request": false,
+    "form": "association dues reminder",
+    "from": "Riverbend Downtown Association <membership@example.com>",
+    "subject": "2027 dues",
+    "body": "Annual dues of $150 are due January 31. Dues support the holiday lights and the summer sidewalk sale."
+  },
+  {
+    "id": "m-en-275",
+    "lang": "en",
+    "request": false,
+    "form": "cold shipping discount pitch",
+    "from": "Tony Russo <tony.russo@example.com>",
+    "subject": "Save up to 40% on parcels",
+    "body": "I help small shippers get negotiated carrier rates without volume minimums. Send me last month's invoice and I'll show the difference."
+  },
+  {
+    "id": "m-en-276",
+    "lang": "en",
+    "request": false,
+    "form": "internet bill ready",
+    "from": "Brightline Fiber <statements@example.com>",
+    "subject": "Your December bill is ready",
+    "body": "Business Fiber 500: $89.00\nStatic IP: $15.00\nRegulatory fees (estimated at signup): $6.42\nTotal due: $110.42\nAutopay will process on Jan 3. No action is needed."
+  },
+  {
+    "id": "m-en-277",
+    "lang": "en",
+    "request": false,
+    "form": "recall or defect bulletin",
+    "from": "Chromaset Inks <quality@example.com>",
+    "subject": "Lot advisory: magenta 440ml",
+    "body": "Lot M2611 may cause banding. If you have cartridges from this lot, do not install them. We will replace free of charge. Reply with quantity on hand."
+  },
+  {
+    "id": "m-en-278",
+    "lang": "en",
+    "request": false,
+    "form": "blank apparel order confirmation",
+    "from": "BlankStock Apparel <orders@example.com>",
+    "subject": "Order BS-77120 confirmed",
+    "body": "We received your order.\n48 x Heavy Cotton Tee, Black, assorted sizes @ $3.12 = $149.76\n24 x Pullover Hoodie, Ash @ $12.40 = $297.60\nFreight: $18.95\nOrder total: $466.31\nExpected ship date: tomorrow from the Reno warehouse."
+  },
+  {
+    "id": "m-en-279",
+    "lang": "en",
+    "request": false,
+    "form": "verification code message",
+    "from": "Nimbus Host <noreply@example.com>",
+    "subject": "Your sign-in code",
+    "body": "Your one-time code is 482913. It expires in 10 minutes. Never share this code with anyone, including our staff."
+  },
+  {
+    "id": "m-en-280",
+    "lang": "en",
+    "request": false,
+    "form": "proof approval with note",
+    "from": "Nadia Sorensen <nadia.s@example.com>",
+    "subject": "Re: Proof for dentist sign",
+    "body": "Looks perfect. Approved as shown. Please go ahead and print."
+  },
+  {
+    "id": "m-en-281",
+    "lang": "en",
+    "request": false,
+    "form": "staff payroll hours submission",
+    "from": "Sam Delgado <sam@example.com>",
+    "subject": "Hours for this pay period",
+    "body": "Mon 8, Tue 8.5, Wed 7, Thu 9, Fri 6. Thursday was the late install at Fairmount."
+  },
+  {
+    "id": "m-en-282",
+    "lang": "en",
+    "request": false,
+    "form": "proof change request",
+    "from": "Gerald Finch <gfinch@example.com>",
+    "subject": "Re: proof v2",
+    "body": "Close! The phone number's last digit should be 7, not 1. Also can the leaf be a darker green? Send one more proof and we're good."
+  },
+  {
+    "id": "m-en-283",
+    "lang": "en",
+    "request": false,
+    "form": "password reset notice",
+    "from": "Ledgerleaf <security@example.com>",
+    "subject": "Your password was changed",
+    "body": "The password for your Ledgerleaf account was changed. If you didn't make this change, reset it immediately from the sign-in page."
+  },
+  {
+    "id": "m-en-284",
+    "lang": "en",
+    "request": false,
+    "form": "deadline moved up",
+    "from": "Camille Roux <camille.roux@example.com>",
+    "subject": "Event moved to the 12th",
+    "body": "Heads up, our gala got moved up a week. Can the programs stand and signs be ready by the 11th instead?"
+  },
+  {
+    "id": "m-en-285",
+    "lang": "en",
+    "request": false,
+    "form": "order acknowledgment from rep",
+    "from": "Trent Holloway <trent.holloway@example.com>",
+    "subject": "Got your roller order",
+    "body": "Put in the replacement media rollers, two at $58 each. Should leave the factory this week."
+  },
+  {
+    "id": "m-en-286",
+    "lang": "en",
+    "request": false,
+    "form": "lost invoice request",
+    "from": "Fiona Gallagher <fiona.g@example.com>",
+    "subject": "Copy of March invoice",
+    "body": "Our bookkeeper can't find the invoice for the lobby sign from March. Could you resend it?"
+  },
+  {
+    "id": "m-en-287",
+    "lang": "en",
+    "request": false,
+    "form": "cold phone system pitch",
+    "from": "Dana Kirby <dana.kirby@example.com>",
+    "subject": "Never miss a quote call",
+    "body": "Missed calls are missed jobs. Our phone system texts back callers automatically. $25 per line. Can I set you up with a trial?"
+  },
+  {
+    "id": "m-en-288",
+    "lang": "en",
+    "request": false,
+    "form": "order status check",
+    "from": "Kyle Brunner <kyle.b@example.com>",
+    "subject": "Any update on order 1482?",
+    "body": "Just checking where we are on the fire department shirts. The open house is Saturday the 17th, so I'm hoping to pick up by Thursday."
+  },
+  {
+    "id": "m-en-289",
+    "lang": "en",
+    "request": false,
+    "form": "school closure alert",
+    "from": "Maple Ridge Schools <alerts@example.com>",
+    "subject": "Two-hour delay",
+    "body": "Due to icy roads, all schools will open two hours late tomorrow. Morning preschool is cancelled."
+  },
+  {
+    "id": "m-en-290",
+    "lang": "en",
+    "request": false,
+    "form": "cold web design pitch",
+    "from": "Rohan Mehta <rohan.mehta@example.com>",
+    "subject": "A mockup of your new website",
+    "body": "I took the liberty of sketching a fresher homepage for your shop. No obligation. If you like it, our flat rate is $1,200. Want me to send it over?"
+  },
+  {
+    "id": "m-en-291",
+    "lang": "en",
+    "request": false,
+    "form": "school purchase order sent",
+    "from": "Office Manager Ruth <ruth.office@example.com>",
+    "subject": "PO 55817 attached",
+    "body": "Purchase order 55817 for the gym banners is attached. Please reference it on your invoice. Net 30."
+  },
+  {
+    "id": "m-en-292",
+    "lang": "en",
+    "request": false,
+    "form": "roof estimate came in",
+    "from": "Robin <robin.home@example.com>",
+    "subject": "roof estimate came in",
+    "body": "Got the roof estimate from Aldridge Roofing: $11,400 tear-off and replace, $7,900 if we just overlay. Want to get a second one?"
+  },
+  {
+    "id": "m-en-293",
+    "lang": "en",
+    "request": false,
+    "form": "staff break room note",
+    "from": "Manny Ortiz <manny@example.com>",
+    "subject": "Fridge",
+    "body": "Someone's leftovers from last week are becoming self-aware. Cleaning it out Friday at 4."
+  },
+  {
+    "id": "m-en-294",
+    "lang": "en",
+    "request": false,
+    "form": "hotel booking receipt",
+    "from": "Lakeside Inn <reservations@example.com>",
+    "subject": "Your reservation is confirmed",
+    "body": "Expo stay, 2 nights, Apr 9-11\nRoom rate: $119.00 per night\nEstimated taxes: $28.56\nTotal estimate: $266.56\nCard on file is only charged at check-in. Free cancellation until Apr 7."
+  },
+  {
+    "id": "m-en-295",
+    "lang": "en",
+    "request": false,
+    "form": "marketplace sale payout",
+    "from": "Makerlane <payouts@example.com>",
+    "subject": "Payout sent: $142.80",
+    "body": "Your weekly payout has been issued.\nOrders: 6\nSales total: $168.00\nMarketplace fee: $25.20\nPayout: $142.80\nFunds typically arrive in 2 business days."
+  },
+  {
+    "id": "m-en-296",
+    "lang": "en",
+    "request": false,
+    "form": "staff morning task list",
+    "from": "Bree Lawson <bree@example.com>",
+    "subject": "Tomorrow's queue",
+    "body": "1. Weed the salon lettering\n2. Print Harbor tote samples\n3. Grommet the church banner\n4. Call Pam about the pickup shelf\nAdd anything I missed."
+  },
+  {
+    "id": "m-en-297",
+    "lang": "en",
+    "request": false,
+    "form": "invoice question line item",
+    "from": "Sandra Liu <sandra.liu@example.com>",
+    "subject": "Line 3 on invoice 2040",
+    "body": "What is the $35 art fee on line 3? I thought we supplied print-ready files. Can you check?"
+  },
+  {
+    "id": "m-en-298",
+    "lang": "en",
+    "request": false,
+    "form": "permit requirement heads up",
+    "from": "Calvin Ortiz <calvin.ortiz@example.com>",
+    "subject": "City needs a drawing",
+    "body": "The city says the hanging sign needs a permit drawing with dimensions. Can your proof include them?"
+  },
+  {
+    "id": "m-en-299",
+    "lang": "en",
+    "request": false,
+    "form": "cold card processing pitch",
+    "from": "Ashley Moran <ashley.moran@example.com>",
+    "subject": "Lower your processing rate",
+    "body": "Quick question: do you know your effective card processing rate? Most shops I audit pay over 3.2%. We typically get them to 2.4% with no monthly fee. Send me one statement and I'll show the savings."
+  },
+  {
+    "id": "m-en-300",
+    "lang": "en",
+    "request": true,
+    "form": "yard signs for school fundraiser",
+    "from": "Dana Whitcomb <dana.whitcomb@example.com>",
+    "subject": "Yard signs for band fundraiser",
+    "body": "Hi there,\nOur high school band is doing a car wash fundraiser in February and we want about 40 yard signs, two-sided, with the little metal stakes. One color is fine. What would that run us?\nThanks,\nDana"
+  },
+  {
+    "id": "m-ko-001",
+    "lang": "ko",
+    "request": false,
+    "form": "cold policy loan broker",
+    "from": "정책자금지원센터 <fund@example.com>",
+    "subject": "소상공인 저금리 자금 대상 안내",
+    "body": "대표님 사업장은 최대 7천만원 한도 조회 대상입니다. 연 2%대, 신청 마감 임박. 무료 상담 신청하세요."
+  },
+  {
+    "id": "m-ko-002",
+    "lang": "ko",
+    "request": false,
+    "form": "review and thanks",
+    "from": "설유진 <yujin.seol@example.com>",
+    "subject": "후기 남겼어요",
+    "body": "급하게 부탁드렸는데 하루 만에 해주셔서 행사 잘 마쳤습니다. 지도 앱에 별 다섯 개 남겼어요!"
+  },
+  {
+    "id": "m-ko-003",
+    "lang": "ko",
+    "request": false,
+    "form": "equipment rental fee notice",
+    "from": "그린렌탈 <cs@example.com>",
+    "subject": "복합기 렌탈료 청구",
+    "body": "복합기 렌탈 월 요금: 55,000원\n초과 출력(컬러 312매): 24,960원\n합계: 79,960원 (부가세 별도)\n12월 31일 자동 출금 예정입니다."
+  },
+  {
+    "id": "m-ko-004",
+    "lang": "ko",
+    "request": false,
+    "form": "delivery delay notice",
+    "from": "프린트몰 <cs@example.com>",
+    "subject": "출고 지연 안내",
+    "body": "주문하신 평판용 잉크가 입고 지연으로 1월 4일 출고 예정입니다. 불편을 드려 죄송합니다. 취소를 원하시면 회신해 주세요. 결제 금액은 전액 환불됩니다."
+  },
+  {
+    "id": "m-ko-005",
+    "lang": "ko",
+    "request": false,
+    "form": "staff resignation notice",
+    "from": "직원 민아 <mina@example.com>",
+    "subject": "퇴사 말씀드립니다",
+    "body": "개인 사정으로 2월 말까지 근무하고 그만두려 합니다. 인수인계는 충분히 하겠습니다."
+  },
+  {
+    "id": "m-ko-006",
+    "lang": "ko",
+    "request": false,
+    "form": "gas bill notice",
+    "from": "새빛도시가스 <bill@example.com>",
+    "subject": "도시가스 요금 안내",
+    "body": "사용 기간: 11/16~12/15\n사용량: 186㎥\n청구 금액: 164,210원\n납기일: 12월 31일\n동절기에는 요금이 증가할 수 있습니다."
+  },
+  {
+    "id": "m-ko-007",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier price increase notice",
+    "from": "(주)대한원단 영업팀 <sales@example.com>",
+    "subject": "[안내] 원단 단가 인상 안내",
+    "body": "거래처 사장님께,\n면사 가격 상승으로 2월 1일 발주분부터 20수 반팔 원단 단가가 장당 2,800원에서 3,050원으로 인상됩니다. 후드 원단은 동결합니다. 1월 말까지 발주분은 기존 단가를 적용합니다. 양해 부탁드립니다."
+  },
+  {
+    "id": "m-ko-008",
+    "lang": "ko",
+    "request": false,
+    "form": "declining sent quote",
+    "from": "임선영 <sunyoung.lim@example.com>",
+    "subject": "견적 건 회신",
+    "body": "견적 감사합니다. 내부 검토 결과 예산이 맞지 않아 이번에는 진행이 어렵게 됐습니다. 다음 기회에 연락드리겠습니다."
+  },
+  {
+    "id": "m-ko-009",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier schedule confirmation",
+    "from": "기계총판 AS팀 <as.team@example.com>",
+    "subject": "출장 점검 일정 확인",
+    "body": "1월 6일 오전 10시에 솔벤트 출력기 헤드 점검 방문하겠습니다. 출장비 50,000원은 현장 결제입니다."
+  },
+  {
+    "id": "m-ko-010",
+    "lang": "ko",
+    "request": false,
+    "form": "install time coordination",
+    "from": "봉재석 <jaeseok.bong@example.com>",
+    "subject": "시공 시간 조율",
+    "body": "건물 관리실에서 주말 오전만 작업 가능하다고 합니다. 이번 토요일 10시 괜찮으신가요?"
+  },
+  {
+    "id": "m-ko-011",
+    "lang": "ko",
+    "request": false,
+    "form": "relative holiday greeting",
+    "from": "이모 <imo@example.com>",
+    "subject": "메리 크리스마스",
+    "body": "올해도 고생 많았다. 가게 잘 되고 식구들 모두 건강해라."
+  },
+  {
+    "id": "m-ko-012",
+    "lang": "ko",
+    "request": false,
+    "form": "staff job handoff note",
+    "from": "직원 수빈 <subin@example.com>",
+    "subject": "학원 명패 작업 상황",
+    "body": "레이저 컷팅은 끝났고 글씨 붙이는 것만 남았습니다. 파란 바구니에 있어요. 양면테이프는 제가 사둘게요."
+  },
+  {
+    "id": "m-ko-013",
+    "lang": "ko",
+    "request": false,
+    "form": "cold cleaning company pitch",
+    "from": "클린파트너 <clean.p@example.com>",
+    "subject": "작업장 정기 청소 안내",
+    "body": "주 1회 방문 청소 월 18만원부터. 방문 견적 무료입니다. 필요하시면 연락 주세요."
+  },
+  {
+    "id": "m-ko-014",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier delay apology",
+    "from": "성진아크릴 박 과장 <sj.acryl@example.com>",
+    "subject": "납기 지연 죄송합니다",
+    "body": "재단기 고장으로 금요일 납품이 월요일로 밀렸습니다. 급한 2장은 내일 퀵으로 먼저 보내드릴게요."
+  },
+  {
+    "id": "m-ko-015",
+    "lang": "ko",
+    "request": false,
+    "form": "parcel contract monthly statement",
+    "from": "하나로택배 <account@example.com>",
+    "subject": "월 택배비 정산서",
+    "body": "12월 발송 건수: 64건\n건당 운임: 3,200원\n도서산간 추가: 6,000원\n청구 금액: 210,800원\n1월 5일까지 지정 계좌로 입금 부탁드립니다."
+  },
+  {
+    "id": "m-ko-016",
+    "lang": "ko",
+    "request": false,
+    "form": "duplicate charge refund request",
+    "from": "소병철 <byungchul.so@example.com>",
+    "subject": "카드 중복 결제 확인",
+    "body": "24일에 55,000원이 두 번 결제된 걸로 나옵니다. 한 건 취소 부탁드립니다."
+  },
+  {
+    "id": "m-ko-017",
+    "lang": "ko",
+    "request": true,
+    "form": "window film lettering estimate",
+    "from": "남기철 <kicheol.nam@example.com>",
+    "subject": "유리창 시트지 작업",
+    "body": "병원 1층 통유리에 진료과목이랑 진료시간을 시트지로 붙이고 싶습니다. 창 4칸이고 각각 폭 1.2미터입니다. 실측 오시기 전에 대략적인 금액대라도 알 수 있을까요?"
+  },
+  {
+    "id": "m-ko-018",
+    "lang": "ko",
+    "request": false,
+    "form": "corporate card statement",
+    "from": "미래카드 <statement@example.com>",
+    "subject": "1월 결제 예정 금액 안내",
+    "body": "결제일: 1월 14일\n이용 금액: 1,902,330원\n연회비: 0원\n결제 예정 금액: 1,902,330원\n분할납부 전환은 결제일 3영업일 전까지 가능합니다."
+  },
+  {
+    "id": "m-ko-019",
+    "lang": "ko",
+    "request": false,
+    "form": "calendar invite meeting",
+    "from": "상가번영회 총무 배동수 <dongsoo.bae@example.com>",
+    "subject": "[일정 초대] 1월 정기총회",
+    "body": "일시: 1월 14일 오후 7시\n장소: 번영회 사무실\n참석 여부를 눌러주세요. 안건은 주차 문제와 회비입니다."
+  },
+  {
+    "id": "m-ko-020",
+    "lang": "ko",
+    "request": true,
+    "form": "sticker printing price request",
+    "from": "한지우 <jiwoo.han@example.com>",
+    "subject": "스티커 2000장 가격",
+    "body": "쿠키 포장에 붙일 원형 스티커 지름 5cm짜리 2,000장 만들면 얼마예요? 유광이랑 무광 가격 차이 있으면 그것도 알려주세요~"
+  },
+  {
+    "id": "m-ko-021",
+    "lang": "ko",
+    "request": false,
+    "form": "sibling gift money",
+    "from": "누나 <noona@example.com>",
+    "subject": "아버지 선물값",
+    "body": "아버지 점퍼 내가 샀어. 18만원 나왔으니까 반만 보내."
+  },
+  {
+    "id": "m-ko-022",
+    "lang": "ko",
+    "request": false,
+    "form": "advertising platform charge",
+    "from": "우리동네광고 <ads@example.com>",
+    "subject": "광고비 결제 내역",
+    "body": "12월 지역 광고 노출 8,120회, 클릭 143회\n클릭당 평균 비용: 420원\n총 결제 금액: 60,060원\n광고 관리 페이지에서 일 예산을 조정할 수 있습니다."
+  },
+  {
+    "id": "m-ko-023",
+    "lang": "ko",
+    "request": false,
+    "form": "cold overseas supplier pitch",
+    "from": "광저우 트레이딩 리 <lee.trade@example.com>",
+    "subject": "모자 직수입 제안",
+    "body": "볼캡 100개부터 개당 1,900원에 공급 가능합니다. 샘플 무료(배송비 부담). 관심 있으시면 연락 주세요."
+  },
+  {
+    "id": "m-ko-024",
+    "lang": "ko",
+    "request": false,
+    "form": "window measurement provided",
+    "from": "옥정란 <jungran.ok@example.com>",
+    "subject": "실측 치수 보냅니다",
+    "body": "직접 재보니 가로 182cm, 세로 91cm입니다. 사진에 줄자 댄 것도 첨부했어요."
+  },
+  {
+    "id": "m-ko-025",
+    "lang": "ko",
+    "request": false,
+    "form": "staff payslip question",
+    "from": "직원 태호 <taeho@example.com>",
+    "subject": "이번 달 야근수당 문의",
+    "body": "지난주 시공 늦게 끝난 날이 급여에 빠진 것 같아서요. 시간 확인 부탁드립니다."
+  },
+  {
+    "id": "m-ko-026",
+    "lang": "ko",
+    "request": false,
+    "form": "tax filing reminder",
+    "from": "국세 안내센터 <hometax@example.com>",
+    "subject": "부가가치세 확정신고 안내",
+    "body": "2026년 2기 부가가치세 확정신고 기간은 1월 1일부터 25일까지입니다. 기한 내 신고·납부하시기 바랍니다."
+  },
+  {
+    "id": "m-ko-027",
+    "lang": "ko",
+    "request": false,
+    "form": "care instructions question",
+    "from": "엄지혜 <jihye.eom@example.com>",
+    "subject": "세탁 방법 문의",
+    "body": "맞춘 후드티 세탁기 돌려도 되나요? 인쇄 갈라질까 봐 학부모님들이 물어보셔서요."
+  },
+  {
+    "id": "m-ko-028",
+    "lang": "ko",
+    "request": false,
+    "form": "size count submission",
+    "from": "홍예린 <yerin.hong@example.com>",
+    "subject": "단체복 사이즈 취합본",
+    "body": "S 4, M 11, L 14, XL 7, 2XL 2 총 38벌입니다. 늦게 드려 죄송해요. 엑셀 파일도 첨부했습니다."
+  },
+  {
+    "id": "m-ko-029",
+    "lang": "ko",
+    "request": false,
+    "form": "staff year end dinner",
+    "from": "직원 지훈 <jihoon@example.com>",
+    "subject": "송년회 예약",
+    "body": "29일 7시 삼겹살집 5명 예약해도 될까요? 1인 2만원 정도 나올 것 같아요."
+  },
+  {
+    "id": "m-ko-030",
+    "lang": "ko",
+    "request": false,
+    "form": "staff running late",
+    "from": "직원 태호 <taeho@example.com>",
+    "subject": "차가 막혀요",
+    "body": "시공 현장에서 돌아오는데 사고 때문에 30분 늦을 것 같습니다."
+  },
+  {
+    "id": "m-ko-031",
+    "lang": "ko",
+    "request": false,
+    "form": "pickup time notice",
+    "from": "백상훈 <sanghoon.baek@example.com>",
+    "subject": "오늘 픽업 갑니다",
+    "body": "퇴근하고 7시 조금 넘어서 도착할 것 같은데 괜찮을까요? 현수막 두 장입니다."
+  },
+  {
+    "id": "m-ko-032",
+    "lang": "ko",
+    "request": false,
+    "form": "car insurance renewal",
+    "from": "든든화재 자동차 <auto@example.com>",
+    "subject": "자동차보험 만기 안내",
+    "body": "고객님의 화물차 보험이 2월 9일 만료됩니다. 갱신 예상 보험료는 684,000원입니다. 갱신하지 않으면 운행 시 과태료가 부과됩니다."
+  },
+  {
+    "id": "m-ko-033",
+    "lang": "ko",
+    "request": false,
+    "form": "holiday closing schedule",
+    "from": "LED조명 빛나라 <info@example.com>",
+    "subject": "연말 출고 마감 안내",
+    "body": "12월 31일부터 1월 3일까지 휴무입니다. 연내 출고를 원하시면 29일 오전까지 발주 부탁드립니다."
+  },
+  {
+    "id": "m-ko-034",
+    "lang": "ko",
+    "request": false,
+    "form": "accountant document request",
+    "from": "세무사 사무실 김 실장 <tax.kim@example.com>",
+    "subject": "부가세 신고 자료 요청",
+    "body": "1월 부가세 신고를 위해 하반기 카드 매출, 현금영수증, 매입 세금계산서를 10일까지 보내주세요."
+  },
+  {
+    "id": "m-ko-035",
+    "lang": "ko",
+    "request": false,
+    "form": "new product introduction",
+    "from": "성진아크릴 <sj.news@example.com>",
+    "subject": "신규 컬러 아크릴 입고",
+    "body": "무광 파스텔 6종이 입고됐습니다. 샘플칩 택배로 보내드렸어요. 단가는 일반 컬러 대비 장당 8,000원 추가입니다."
+  },
+  {
+    "id": "m-ko-036",
+    "lang": "ko",
+    "request": false,
+    "form": "out of stock notice",
+    "from": "대한원단 김 대리 <kim.dh@example.com>",
+    "subject": "네이비 XL 품절 안내",
+    "body": "주문하신 네이비 XL 40장 중 25장만 재고가 있습니다. 나머지는 1월 12일 입고 예정인데, 부분 출고할지 한 번에 보낼지 알려주세요."
+  },
+  {
+    "id": "m-ko-037",
+    "lang": "ko",
+    "request": true,
+    "form": "tote bag bulk pricing",
+    "from": "문가영 <gayoung.moon@example.com>",
+    "subject": "에코백 300개 단가 문의",
+    "body": "안녕하세요. 저희 서점 10주년 기념으로 에코백을 만들려고 합니다. 300개 기준, 500개 기준 단가를 각각 알려주실 수 있을까요? 인쇄는 한 면 2도입니다."
+  },
+  {
+    "id": "m-ko-038",
+    "lang": "ko",
+    "request": false,
+    "form": "staff photo posting question",
+    "from": "직원 민아 <mina@example.com>",
+    "subject": "시공 사진 올려도 되죠?",
+    "body": "카페 간판 사진 가게 계정에 올려도 될까요? 사장님께 먼저 여쭤봐요."
+  },
+  {
+    "id": "m-ko-039",
+    "lang": "ko",
+    "request": false,
+    "form": "electricity bill notice",
+    "from": "한빛전력 <billing@example.com>",
+    "subject": "12월 전기요금 청구서",
+    "body": "계약종별: 일반용\n사용량: 1,842kWh\n청구 금액: 298,470원\n납부 기한: 1월 10일\n자동이체 고객은 납부일에 출금됩니다. 전월 대비 사용량이 8% 증가했습니다."
+  },
+  {
+    "id": "m-ko-040",
+    "lang": "ko",
+    "request": false,
+    "form": "thank you note",
+    "from": "노은정 <eunjung.noh@example.com>",
+    "subject": "간판 너무 마음에 들어요",
+    "body": "사장님, 간판 달고 나니 가게가 완전 달라 보여요. 손님들도 어디서 했냐고 물어보시네요. 정말 감사합니다^^"
+  },
+  {
+    "id": "m-ko-041",
+    "lang": "ko",
+    "request": false,
+    "form": "delivery app lunch receipt",
+    "from": "배달온 <receipt@example.com>",
+    "subject": "주문 영수증",
+    "body": "제육덮밥 2: 18,000원\n김치찌개 1: 8,500원\n배달비: 2,000원\n총 결제 금액: 28,500원\n맛있게 드세요!"
+  },
+  {
+    "id": "m-ko-042",
+    "lang": "ko",
+    "request": false,
+    "form": "invoice copy resend request",
+    "from": "(사)푸른숲 사무국 <office.greenforest@example.com>",
+    "subject": "거래명세서 재발송 요청",
+    "body": "3월에 받은 거래명세서를 분실했습니다. 정산에 필요하여 다시 보내주시면 감사하겠습니다."
+  },
+  {
+    "id": "m-ko-043",
+    "lang": "ko",
+    "request": false,
+    "form": "trade printer quote",
+    "from": "우리인쇄 정 실장 <jung.print@example.com>",
+    "subject": "리플렛 외주 견적입니다",
+    "body": "A4 3단 리플렛 4,000부, 스노우 150g 기준 186,000원입니다. 시안 넘기시면 3일 후 출고 가능합니다."
+  },
+  {
+    "id": "m-ko-044",
+    "lang": "ko",
+    "request": false,
+    "form": "friend meetup invite",
+    "from": "친구 재민 <jaemin@example.com>",
+    "subject": "새해 낚시 가자",
+    "body": "1월 2일 새벽에 강화도 어때? 내 차로 가자. 김밥은 네가 사."
+  },
+  {
+    "id": "m-ko-045",
+    "lang": "ko",
+    "request": false,
+    "form": "government signage ordinance notice",
+    "from": "시청 도시경관과 <city@example.com>",
+    "subject": "옥외광고물 정비 안내",
+    "body": "옥외광고사업 등록업체는 1월 31일까지 안전점검 교육을 이수해야 합니다. 일정은 첨부를 확인하세요."
+  },
+  {
+    "id": "m-ko-046",
+    "lang": "ko",
+    "request": false,
+    "form": "rebate reward notice",
+    "from": "대한원단 영업팀 <sales@example.com>",
+    "subject": "우수 거래처 적립금 안내",
+    "body": "올해 거래 실적에 따라 180,000원이 적립되었습니다. 1월 발주부터 차감 사용 가능합니다."
+  },
+  {
+    "id": "m-ko-047",
+    "lang": "ko",
+    "request": false,
+    "form": "crate deposit return",
+    "from": "철판유통 최 실장 <choi.steel@example.com>",
+    "subject": "팔레트 회수 요청",
+    "body": "지난번 납품한 팔레트 2개 다음 배송 때 회수하겠습니다. 한쪽에 모아주세요."
+  },
+  {
+    "id": "m-ko-048",
+    "lang": "ko",
+    "request": false,
+    "form": "cold insurance sales",
+    "from": "보험설계사 김나래 <narae.kim@example.com>",
+    "subject": "화재보험 점검해 드릴게요",
+    "body": "간판 시공 중 배상책임 특약이 빠진 경우가 많습니다. 기존 증권 보내주시면 무료로 비교해 드리겠습니다."
+  },
+  {
+    "id": "m-ko-049",
+    "lang": "ko",
+    "request": false,
+    "form": "payment sent notice",
+    "from": "황보라 <bora.hwang@example.com>",
+    "subject": "잔금 입금했습니다",
+    "body": "방금 잔금 220,000원 입금했어요. 입금자명은 '햇살어린이집'입니다. 확인 부탁드려요."
+  },
+  {
+    "id": "m-ko-050",
+    "lang": "ko",
+    "request": false,
+    "form": "staff customer visit message",
+    "from": "직원 수빈 <subin@example.com>",
+    "subject": "손님 메모 남깁니다",
+    "body": "반찬가게 사장님 오셔서 간판 글씨 색은 빨강 말고 주황으로 해달라고 하셨어요."
+  },
+  {
+    "id": "m-ko-051",
+    "lang": "ko",
+    "request": true,
+    "form": "school event shirts estimate",
+    "from": "서현초 학부모회 오세라 <sera.oh@example.com>",
+    "subject": "운동회 반티 견적",
+    "body": "안녕하세요, 서현초 4학년 학부모회입니다. 5월 운동회에 입을 반티 28벌 생각 중이에요. 아동 사이즈고 앞면 1도 인쇄입니다. 견적서를 받아볼 수 있을까요? 학부모회 회의가 다음 주 수요일입니다."
+  },
+  {
+    "id": "m-ko-052",
+    "lang": "ko",
+    "request": false,
+    "form": "customer complaint about misprint",
+    "from": "장철민 <chulmin.jang@example.com>",
+    "subject": "인쇄가 잘못 나왔습니다",
+    "body": "오늘 받은 명함 거치대 문구에 '대표'가 '대포'로 되어 있습니다. 시안에는 맞게 되어 있었어요. 모레 행사인데 다시 해주실 수 있는지 전화 부탁드립니다."
+  },
+  {
+    "id": "m-ko-053",
+    "lang": "ko",
+    "request": true,
+    "form": "shop sign replacement quote",
+    "from": "정해숙 <haesook.jung@example.com>",
+    "subject": "간판 교체하려고 합니다",
+    "body": "안녕하세요. 시장 안에서 반찬가게 하는데요, 간판이 낡아서 바꾸려고 해요. 지금 것이 가로 3미터쯤 되고 LED 채널 글씨로 하고 싶어요. 비용 좀 알려주세요. 사진 첨부합니다."
+  },
+  {
+    "id": "m-ko-054",
+    "lang": "ko",
+    "request": false,
+    "form": "cold second follow up",
+    "from": "마케팅랩 정 팀장 <lab.jung@example.com>",
+    "subject": "지난 메일 확인하셨을까요",
+    "body": "바쁘신 것 같아 다시 연락드립니다. 관심 없으시면 그렇다고만 주셔도 됩니다."
+  },
+  {
+    "id": "m-ko-055",
+    "lang": "ko",
+    "request": false,
+    "form": "password change notice",
+    "from": "장부톡 <security@example.com>",
+    "subject": "비밀번호가 변경되었습니다",
+    "body": "계정 비밀번호가 변경되었습니다. 본인이 변경하지 않았다면 재설정해 주세요."
+  },
+  {
+    "id": "m-ko-056",
+    "lang": "ko",
+    "request": false,
+    "form": "waste disposal payment receipt",
+    "from": "구청 생활폐기물 <clean@example.com>",
+    "subject": "사업장 폐기물 수수료 영수",
+    "body": "대형 폐기물(작업대 1) 처리 수수료 12,000원이 결제되었습니다. 수거 예정일은 12월 30일이며, 신고 필증 번호를 물품에 붙여 배출해 주세요."
+  },
+  {
+    "id": "m-ko-057",
+    "lang": "ko",
+    "request": false,
+    "form": "exemption certificate attached",
+    "from": "(재)나눔터 회계 함지연 <jiyeon.ham@example.com>",
+    "subject": "고유번호증 첨부드립니다",
+    "body": "계산서 발행에 필요한 저희 재단 고유번호증을 보내드립니다. 품목명은 '행사 홍보물'로 기재 부탁드립니다."
+  },
+  {
+    "id": "m-ko-058",
+    "lang": "ko",
+    "request": false,
+    "form": "water purifier rental charge",
+    "from": "맑은샘 <rental@example.com>",
+    "subject": "정수기 렌탈료 출금 안내",
+    "body": "월 렌탈료 27,900원이 12월 26일 출금 예정입니다. 다음 방문 관리는 1월 둘째 주이며 방문 전 연락드리겠습니다."
+  },
+  {
+    "id": "m-ko-059",
+    "lang": "ko",
+    "request": false,
+    "form": "cold ERP software pitch",
+    "from": "스마트견적 박 매니저 <smart.park@example.com>",
+    "subject": "수기 견적서 아직 쓰세요?",
+    "body": "광고물 업체 전용 견적·작업 관리 프로그램입니다. 월 33,000원, 2주 무료 체험. 시연 일정 잡아드릴까요?"
+  },
+  {
+    "id": "m-ko-060",
+    "lang": "ko",
+    "request": false,
+    "form": "tax invoice issue request",
+    "from": "(주)다온산업 경리 송미라 <mira.song@example.com>",
+    "subject": "세금계산서 발행 요청",
+    "body": "지난 17일 납품 건 세금계산서 발행 부탁드립니다. 사업자등록증 첨부했고 이메일은 이 주소로 보내주시면 됩니다."
+  },
+  {
+    "id": "m-ko-061",
+    "lang": "ko",
+    "request": false,
+    "form": "cancel one item",
+    "from": "연소라 <sora.yeon@example.com>",
+    "subject": "모자는 빼주세요",
+    "body": "죄송한데 모자는 취소하고 티셔츠만 진행할게요. 아직 제작 전이면 좋겠습니다."
+  },
+  {
+    "id": "m-ko-062",
+    "lang": "ko",
+    "request": true,
+    "form": "car lettering price inquiry",
+    "from": "윤태식 <taesik.yoon@example.com>",
+    "subject": "차량 스티커 시공 문의",
+    "body": "트럭 양쪽 문짝이랑 뒤에 상호랑 전화번호 붙이려고 하는데 시공비 포함해서 얼마 정도 드나요? 차종은 포터2입니다."
+  },
+  {
+    "id": "m-ko-063",
+    "lang": "ko",
+    "request": false,
+    "form": "spouse errand request",
+    "from": "여보 <yeobo@example.com>",
+    "subject": "올 때 우유",
+    "body": "들어올 때 우유랑 계란 좀 사다 줘. 애가 내일 아침에 토스트 해달래."
+  },
+  {
+    "id": "m-ko-064",
+    "lang": "ko",
+    "request": false,
+    "form": "order acknowledgment from supplier",
+    "from": "잡화도매 굿즈팜 <goodsfarm@example.com>",
+    "subject": "발주 접수했습니다",
+    "body": "머그컵 화이트 11온스 144개, 개당 1,450원, 총 208,800원 접수 완료. 29일 출고 예정입니다."
+  },
+  {
+    "id": "m-ko-065",
+    "lang": "ko",
+    "request": false,
+    "form": "roof repair estimate arrived",
+    "from": "여보 <yeobo@example.com>",
+    "subject": "옥상 방수 견적 왔어",
+    "body": "방수업체에서 320만원 부르네. 다른 데 한 군데 더 받아볼까?"
+  },
+  {
+    "id": "m-ko-066",
+    "lang": "ko",
+    "request": false,
+    "form": "order progress check",
+    "from": "강민석 <minseok.kang@example.com>",
+    "subject": "주문한 티셔츠 언제 나오나요",
+    "body": "지난주에 입금한 동아리 티셔츠 50벌, 이번 주 금요일에 받을 수 있을까요? MT가 토요일 아침이라서요."
+  },
+  {
+    "id": "m-ko-067",
+    "lang": "ko",
+    "request": false,
+    "form": "sample shipment notice",
+    "from": "LED조명 빛나라 <sample@example.com>",
+    "subject": "LED 모듈 샘플 보냈습니다",
+    "body": "요청하신 3구 모듈 샘플 10개 오늘 발송했습니다. 색온도 6500K와 3000K 섞어 넣었습니다."
+  },
+  {
+    "id": "m-ko-068",
+    "lang": "ko",
+    "request": false,
+    "form": "dentist reminder message",
+    "from": "연세바른치과 <dental@example.com>",
+    "subject": "예약 안내",
+    "body": "1월 8일(금) 오전 9시 30분 스케일링 예약이 있습니다. 변경은 하루 전까지 연락 주세요."
+  },
+  {
+    "id": "m-ko-069",
+    "lang": "ko",
+    "request": false,
+    "form": "staff annual leave request",
+    "from": "직원 태호 <taeho@example.com>",
+    "subject": "1월 연차 신청",
+    "body": "1월 15일 하루 연차 쓰고 싶습니다. 동생 졸업식이라서요. 그 주 작업은 미리 당겨놓겠습니다."
+  },
+  {
+    "id": "m-ko-070",
+    "lang": "ko",
+    "request": false,
+    "form": "defective material recall",
+    "from": "(주)현수막소재 <quality@example.com>",
+    "subject": "원단 불량 롯트 안내",
+    "body": "롯트 B1204 현수막 원단에서 잉크 번짐이 확인됐습니다. 해당 롯트가 있으면 사용하지 마시고 수량 알려주시면 교환해드리겠습니다."
+  },
+  {
+    "id": "m-ko-071",
+    "lang": "ko",
+    "request": false,
+    "form": "staff deposit record",
+    "from": "직원 수빈 <subin@example.com>",
+    "subject": "현금 계약금 받았어요",
+    "body": "돌잔치 배너 손님 현금 3만원 받았습니다. 서랍 봉투에 넣고 장부에 적었어요."
+  },
+  {
+    "id": "m-ko-072",
+    "lang": "ko",
+    "request": false,
+    "form": "staff supply cost report",
+    "from": "직원 지훈 <jihoon@example.com>",
+    "subject": "시트지 가격 올랐어요",
+    "body": "동아에서 화이트 시트지 롤당 58,000원에서 62,000원 됐대요. 다른 데도 알아볼까요?"
+  },
+  {
+    "id": "m-ko-073",
+    "lang": "ko",
+    "request": false,
+    "form": "online mall payment receipt",
+    "from": "오피스마루 <order@example.com>",
+    "subject": "결제가 완료되었습니다",
+    "body": "주문번호 OM-55821\nA4 코팅지 5박스: 62,500원\n양면테이프 20개: 18,000원\n배송비: 3,000원\n총 결제 금액: 83,500원\n결제수단: 신용카드. 상품은 2~3일 내 도착 예정입니다."
+  },
+  {
+    "id": "m-ko-074",
+    "lang": "ko",
+    "request": false,
+    "form": "accounting app subscription",
+    "from": "장부톡 <pay@example.com>",
+    "subject": "자동결제 완료",
+    "body": "장부톡 사업자 요금제 월 11,000원이 결제되었습니다. 결제일 12월 24일, 다음 결제일 1월 24일. 영수증은 앱 설정에서 확인 가능합니다."
+  },
+  {
+    "id": "m-ko-075",
+    "lang": "ko",
+    "request": false,
+    "form": "damaged item report",
+    "from": "여민규 <mingyu.yeo@example.com>",
+    "subject": "배너 거치대 파손",
+    "body": "배너 잘 받았는데 거치대 한쪽 다리가 휘어 있습니다. 교환 가능할까요? 사진 보냅니다."
+  },
+  {
+    "id": "m-ko-076",
+    "lang": "ko",
+    "request": false,
+    "form": "staff schedule swap",
+    "from": "직원 수빈 <subin@example.com>",
+    "subject": "토요일 근무 바꿔도 될까요",
+    "body": "태호 씨랑 이번 토요일이랑 다음 토요일 바꾸기로 했는데 괜찮으실까요?"
+  },
+  {
+    "id": "m-ko-077",
+    "lang": "ko",
+    "request": false,
+    "form": "landlord rent increase",
+    "from": "건물주 조 사장님 <owner.jo@example.com>",
+    "subject": "임대차 갱신 건",
+    "body": "3월 계약 만료 건, 월세를 130만원에서 137만원으로 조정하고자 합니다. 1월 말까지 의사 알려주세요."
+  },
+  {
+    "id": "m-ko-078",
+    "lang": "ko",
+    "request": false,
+    "form": "accepting sent quote",
+    "from": "권오준 <ojun.kwon@example.com>",
+    "subject": "Re: 견적서 송부드립니다",
+    "body": "보내주신 견적 480,000원으로 진행하겠습니다. 계약금 내일 오전에 입금하겠습니다."
+  },
+  {
+    "id": "m-ko-079",
+    "lang": "ko",
+    "request": false,
+    "form": "verification code mail",
+    "from": "코리아호스팅 <auth@example.com>",
+    "subject": "인증번호 안내",
+    "body": "인증번호는 730915입니다. 3분 안에 입력해 주세요. 타인에게 알려주지 마세요."
+  },
+  {
+    "id": "m-ko-080",
+    "lang": "ko",
+    "request": false,
+    "form": "insurance premium paid",
+    "from": "든든화재 <info@example.com>",
+    "subject": "보험료 납입 확인",
+    "body": "증권번호 FI-20-88143\n납입 보험료: 76,500원\n납입일: 12월 21일\n보장 내용은 고객센터 또는 앱에서 확인하실 수 있습니다. 감사합니다."
+  },
+  {
+    "id": "m-ko-081",
+    "lang": "ko",
+    "request": false,
+    "form": "cold solar lease pitch",
+    "from": "햇빛에너지 <solar@example.com>",
+    "subject": "옥상 태양광 임대 제안",
+    "body": "유휴 옥상을 빌려주시면 매달 임대료를 드립니다. 현장 조사 무료로 진행합니다."
+  },
+  {
+    "id": "m-ko-082",
+    "lang": "ko",
+    "request": true,
+    "form": "award plaque quote request",
+    "from": "상가번영회 총무 배동수 <dongsoo.bae@example.com>",
+    "subject": "감사패 제작 견적 문의드립니다",
+    "body": "연말 총회 때 드릴 크리스탈 감사패 3개와 우드 상패 2개를 제작하고자 합니다. 문구는 추후 드리겠습니다. 종류별 단가와 납기를 회신 부탁드립니다."
+  },
+  {
+    "id": "m-ko-083",
+    "lang": "ko",
+    "request": false,
+    "form": "delivery address change",
+    "from": "안재현 <jaehyun.ahn@example.com>",
+    "subject": "배송지 변경 부탁",
+    "body": "택배를 사무실 말고 행사장으로 보내주세요. 시민회관 2층 201호, 받는 사람은 저입니다."
+  },
+  {
+    "id": "m-ko-084",
+    "lang": "ko",
+    "request": false,
+    "form": "delay complaint follow up",
+    "from": "피상우 <sangwoo.pi@example.com>",
+    "subject": "아직 연락이 없네요",
+    "body": "어제까지 주신다던 시안이 아직 안 왔습니다. 인쇄 일정이 빠듯하니 오늘 중으로 꼭 부탁드립니다."
+  },
+  {
+    "id": "m-ko-085",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor quote to shop",
+    "from": "성진아크릴 박 과장 <sj.acryl@example.com>",
+    "subject": "요청하신 견적서 송부드립니다",
+    "body": "사장님, 요청하신 건 견적 보내드립니다.\n투명 아크릴 3T 4x8: 68,000원 x 10장\n5T: 112,000원 x 4장\n재단비: 20,000원\n합계 1,148,000원 (부가세 별도)\n견적 유효기간은 15일입니다."
+  },
+  {
+    "id": "m-ko-086",
+    "lang": "ko",
+    "request": true,
+    "form": "acrylic nameplate price inquiry",
+    "from": "이수진 원장 <sujin.lee@example.com>",
+    "subject": "아크릴 명패 견적 요청",
+    "body": "안녕하세요. 학원 강의실 문에 붙일 아크릴 명패 8개가 필요합니다. 크기는 20x8cm 정도이고 반 이름이 각각 다릅니다. 부착까지 해주시는 경우와 물건만 받는 경우 견적 나눠서 보내주시겠어요?"
+  },
+  {
+    "id": "m-ko-087",
+    "lang": "ko",
+    "request": false,
+    "form": "telecom bill notice",
+    "from": "온누리통신 <ebill@example.com>",
+    "subject": "이번 달 통신요금 명세서",
+    "body": "인터넷 500M: 33,000원\n인터넷전화 2회선: 8,800원\n부가세 포함 납부 금액: 41,800원\n12월 25일 등록 계좌에서 자동 출금되었습니다."
+  },
+  {
+    "id": "m-ko-088",
+    "lang": "ko",
+    "request": false,
+    "form": "card sales settlement notice",
+    "from": "페이링크 <no-reply@example.com>",
+    "subject": "[정산 안내] 12월 22일 매출 입금 예정",
+    "body": "가맹점주님, 정산 내역을 안내드립니다.\n승인 금액: 1,284,000원\n수수료: 28,248원\n입금 예정 금액: 1,255,752원\n입금 예정일: 12월 28일\n상세 내역은 가맹점 관리자 화면에서 확인하실 수 있습니다."
+  },
+  {
+    "id": "m-ko-089",
+    "lang": "ko",
+    "request": false,
+    "form": "staff purchase approval",
+    "from": "직원 지훈 <jihoon@example.com>",
+    "subject": "칼날 주문해도 되나요",
+    "body": "커팅기 칼날이 다 됐습니다. 5개 세트 35,000원인데 법인카드로 살게요."
+  },
+  {
+    "id": "m-ko-090",
+    "lang": "ko",
+    "request": false,
+    "form": "pension contribution notice",
+    "from": "사회보험 징수센터 <notice@example.com>",
+    "subject": "4대보험 고지 내역",
+    "body": "11월분 사회보험료 고지\n건강보험: 412,300원\n국민연금: 503,100원\n고용·산재: 98,450원\n합계: 1,013,850원, 납부기한 1월 10일"
+  },
+  {
+    "id": "m-ko-091",
+    "lang": "ko",
+    "request": false,
+    "form": "calendar change notice",
+    "from": "일정 알림 <calendar@example.com>",
+    "subject": "일정 변경: 실측 방문",
+    "body": "'카페 간판 실측' 일정이 화요일 14시에서 16시로 변경되었습니다."
+  },
+  {
+    "id": "m-ko-092",
+    "lang": "ko",
+    "request": false,
+    "form": "cold recruiting platform",
+    "from": "알바매칭 <hire@example.com>",
+    "subject": "구인 고민 해결해 드립니다",
+    "body": "출력·시공 경력 구직자를 연결해 드립니다. 채용 성사 시에만 수수료가 발생합니다."
+  },
+  {
+    "id": "m-ko-093",
+    "lang": "ko",
+    "request": false,
+    "form": "association dues notice",
+    "from": "중앙로 상인회 <union@example.com>",
+    "subject": "2027년 회비 납부 안내",
+    "body": "연회비 120,000원을 1월 31일까지 납부 부탁드립니다. 회비는 거리 조명과 행사에 사용됩니다."
+  },
+  {
+    "id": "m-ko-094",
+    "lang": "ko",
+    "request": false,
+    "form": "staff equipment fault",
+    "from": "직원 태호 <taeho@example.com>",
+    "subject": "출력기 줄 생겨요",
+    "body": "마젠타에 흰 줄이 생겨서 헤드 청소 두 번 돌렸는데 그대로예요. AS 불러야 할 것 같습니다."
+  },
+  {
+    "id": "m-ko-095",
+    "lang": "ko",
+    "request": false,
+    "form": "cold labor consulting pitch",
+    "from": "노무법인 바른길 안 노무사 <ahn.labor@example.com>",
+    "subject": "지원금 받고 계신가요",
+    "body": "직원 고용 중이시면 놓친 고용지원금이 있을 수 있습니다. 무료 진단 후 안내드립니다."
+  },
+  {
+    "id": "m-ko-096",
+    "lang": "ko",
+    "request": true,
+    "form": "team t-shirt quote request",
+    "from": "박준호 <junho.park@example.com>",
+    "subject": "동호회 단체티 문의",
+    "body": "사장님 안녕하세요. 조기축구 동호회인데 단체티 35벌 맞추려고 합니다. 앞에는 로고, 뒤에는 등번호랑 이름 들어가고요. 한 벌에 대략 얼마인지 알려주시면 회원들한테 회비 걷겠습니다."
+  },
+  {
+    "id": "m-ko-097",
+    "lang": "ko",
+    "request": false,
+    "form": "sales rep follow up",
+    "from": "기계총판 이 팀장 <lee.machine@example.com>",
+    "subject": "평판커팅기 검토하셨나요",
+    "body": "사장님, 지난번 시연하신 커팅기 연말 프로모션이 31일까지입니다. 설치비 무료 조건으로 맞춰드릴 수 있어요. 한번 들를까요?"
+  },
+  {
+    "id": "m-ko-098",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor payment reminder",
+    "from": "삼우철강 경리 <samwoo@example.com>",
+    "subject": "미수금 확인 부탁드립니다",
+    "body": "11월분 각파이프 대금 214,500원이 아직 확인되지 않았습니다. 이미 입금하셨다면 입금일 알려주세요. 감사합니다."
+  },
+  {
+    "id": "m-ko-099",
+    "lang": "ko",
+    "request": false,
+    "form": "bank account change notice",
+    "from": "우리인쇄 경리 <uri.acct@example.com>",
+    "subject": "입금 계좌 확인 안내",
+    "body": "저희 계좌는 변동이 없습니다. 최근 거래처를 사칭한 계좌변경 메일이 있다고 하니, 의심되면 꼭 전화로 확인해 주세요."
+  },
+  {
+    "id": "m-ko-100",
+    "lang": "ko",
+    "request": false,
+    "form": "staff file location question",
+    "from": "직원 민아 <mina@example.com>",
+    "subject": "로고 파일 어디 있나요",
+    "body": "설비업체 조끼 로고 최신본이 폴더에 두 개인데 어느 걸 써야 하나요?"
+  },
+  {
+    "id": "m-ko-101",
+    "lang": "ko",
+    "request": false,
+    "form": "association event request",
+    "from": "중앙로 상인회 <union@example.com>",
+    "subject": "설맞이 행사 참여 요청",
+    "body": "2월 설맞이 행사에 점포당 할인 품목 1개를 등록해 주세요. 천막 설치 자원봉사자도 모집합니다."
+  },
+  {
+    "id": "m-ko-102",
+    "lang": "ko",
+    "request": false,
+    "form": "staff low stock warning",
+    "from": "직원 지훈 <jihoon@example.com>",
+    "subject": "무광 라미 거의 없어요",
+    "body": "이번 주 물량 하면 바닥납니다. 오늘 발주 넣을까요?"
+  },
+  {
+    "id": "m-ko-103",
+    "lang": "ko",
+    "request": false,
+    "form": "hardware store receipt",
+    "from": "철물나라 <receipt@example.com>",
+    "subject": "전자영수증",
+    "body": "앙카볼트 1박스 14,000원\n실리콘 6개 21,000원\n드릴비트 세트 18,500원\n합계 53,500원 (카드)\n이용해 주셔서 감사합니다."
+  },
+  {
+    "id": "m-ko-104",
+    "lang": "ko",
+    "request": false,
+    "form": "cold card terminal offer",
+    "from": "단말기센터 <pos.sales@example.com>",
+    "subject": "카드 수수료 줄이는 방법",
+    "body": "단말기 교체만으로 수수료를 낮출 수 있습니다. 설치비 무료, 약정 36개월. 상담 원하시면 회신 주세요."
+  },
+  {
+    "id": "m-ko-105",
+    "lang": "ko",
+    "request": false,
+    "form": "freight arrival notice",
+    "from": "대성화물 <dispatch@example.com>",
+    "subject": "화물 도착 예정 안내",
+    "body": "송장 DS-77102, 알루미늄 복합패널 12장\n내일 오전 중 도착 예정입니다. 하차 인원 1명 필요합니다. 운임 45,000원은 착불입니다."
+  },
+  {
+    "id": "m-ko-106",
+    "lang": "ko",
+    "request": false,
+    "form": "artwork file delivery",
+    "from": "디자이너 유다인 <dain.yu@example.com>",
+    "subject": "로고 원본 파일 보냅니다",
+    "body": "카페 로고 AI 파일 첨부합니다. 글꼴은 아웃라인 처리해뒀고 색상은 별색 지정해놨어요. 안 열리면 말씀해주세요."
+  },
+  {
+    "id": "m-ko-107",
+    "lang": "ko",
+    "request": false,
+    "form": "bank transfer confirmation",
+    "from": "미래은행 <notice@example.com>",
+    "subject": "[입출금 알림] 입금 220,000원",
+    "body": "계좌: ***-**-4471\n거래 금액: 입금 220,000원\n보낸 분: 햇살어린이집\n잔액: 3,918,400원\n거래 시각: 12/23 14:07\n본 메일은 발신 전용입니다."
+  },
+  {
+    "id": "m-ko-108",
+    "lang": "ko",
+    "request": false,
+    "form": "parent visit message",
+    "from": "엄마 <mom@example.com>",
+    "subject": "주말에 오니",
+    "body": "김치 담갔으니 토요일에 와서 가져가라. 아이 내복도 사놨다."
+  },
+  {
+    "id": "m-ko-109",
+    "lang": "ko",
+    "request": false,
+    "form": "government grant announcement",
+    "from": "소상공인 지원센터 <support@example.com>",
+    "subject": "경영환경개선 지원사업 공고",
+    "body": "점포 환경개선 비용의 80%, 최대 200만원을 지원합니다. 접수는 2월 3일부터 14일까지입니다."
+  },
+  {
+    "id": "m-ko-110",
+    "lang": "ko",
+    "request": false,
+    "form": "event name list correction",
+    "from": "국혜진 <hyejin.kook@example.com>",
+    "subject": "명단 오타 정정",
+    "body": "7번 선수 이름은 '재훈'이 아니라 '제훈'입니다. 인쇄 전에 꼭 반영해 주세요."
+  },
+  {
+    "id": "m-ko-111",
+    "lang": "ko",
+    "request": false,
+    "form": "tax invoice issued",
+    "from": "(주)현수막소재 <tax@example.com>",
+    "subject": "전자세금계산서 발행 안내",
+    "body": "작성일자: 12월 23일\n품목: 현수막 원단 5롤\n공급가액: 450,000원\n세액: 45,000원\n합계: 495,000원\n국세청 전송이 완료되었습니다."
+  },
+  {
+    "id": "m-ko-112",
+    "lang": "ko",
+    "request": false,
+    "form": "bulk ink order confirmation",
+    "from": "프린트몰 <order@example.com>",
+    "subject": "주문이 접수되었습니다",
+    "body": "에코솔벤트 잉크 CMYK 각 1L 2세트: 288,000원\n세척액 1L: 14,000원\n배송비: 무료\n결제 금액: 302,000원\n평일 오후 2시 이전 주문은 당일 출고됩니다."
+  },
+  {
+    "id": "m-ko-113",
+    "lang": "ko",
+    "request": false,
+    "form": "proof approval confirmation",
+    "from": "조은비 <eunbi.cho@example.com>",
+    "subject": "Re: 시안 확인 부탁드립니다",
+    "body": "시안 확인했습니다. 이대로 진행해주세요. 예쁘게 잘 나왔네요!"
+  },
+  {
+    "id": "m-ko-114",
+    "lang": "ko",
+    "request": false,
+    "form": "staff overtime plan",
+    "from": "직원 민아 <mina@example.com>",
+    "subject": "이번 주 잔업 계획",
+    "body": "반티 물량 때문에 수, 목 9시까지 남겠습니다. 저녁은 시켜 먹어도 되죠?"
+  },
+  {
+    "id": "m-ko-115",
+    "lang": "ko",
+    "request": false,
+    "form": "pickup by another person",
+    "from": "제갈민 <min.jegal@example.com>",
+    "subject": "대신 찾으러 갑니다",
+    "body": "제가 못 가서 남편이 4시쯤 찾으러 갈 거예요. 결제는 이미 했습니다."
+  },
+  {
+    "id": "m-ko-116",
+    "lang": "ko",
+    "request": false,
+    "form": "security service monthly fee",
+    "from": "안심경비 <billing@example.com>",
+    "subject": "무인경비 이용료 안내",
+    "body": "12월 이용료: 66,000원 (부가세 포함)\n출금일: 12월 27일\n이번 달 출동 0건입니다. 센서 점검은 내년 2월 예정입니다."
+  },
+  {
+    "id": "m-ko-117",
+    "lang": "ko",
+    "request": false,
+    "form": "shipping start notice",
+    "from": "하나로택배 <tracking@example.com>",
+    "subject": "상품이 발송되었습니다",
+    "body": "운송장번호 6032-1184-9921\n보내는 분: 대한원단\n받는 분: 사장님\n도착 예정일: 12월 29일(화)\n연말 물량 증가로 예정일이 변동될 수 있습니다. 배송 조회는 홈페이지에서 가능합니다."
+  },
+  {
+    "id": "m-ko-118",
+    "lang": "ko",
+    "request": false,
+    "form": "outsourced embroidery reply",
+    "from": "자수공방 윤 사장 <yoon.stitch@example.com>",
+    "subject": "Re: 물량 받아주실 수 있나요",
+    "body": "가능합니다. 가슴 로고 100장 기준 장당 2,200원, 펀칭비 30,000원이에요. 원단만 보내주시면 5일 걸립니다."
+  },
+  {
+    "id": "m-ko-119",
+    "lang": "ko",
+    "request": false,
+    "form": "applicant interview question",
+    "from": "구직자 표현우 <hyunwoo.pyo@example.com>",
+    "subject": "면접 관련 문의",
+    "body": "내일 면접 때 포트폴리오를 챙겨가야 할까요? 그리고 주차가 가능한지도 궁금합니다."
+  },
+  {
+    "id": "m-ko-120",
+    "lang": "ko",
+    "request": false,
+    "form": "reorder same as before",
+    "from": "길태환 <taehwan.gil@example.com>",
+    "subject": "지난번이랑 똑같이 추가",
+    "body": "9월에 했던 스티커 그대로 1,000장 더 부탁드려요. 금액도 그때 청구하신 대로 입금하겠습니다."
+  },
+  {
+    "id": "m-ko-121",
+    "lang": "ko",
+    "request": true,
+    "form": "uniform embroidery cost question",
+    "from": "최영호 <youngho.choi@example.com>",
+    "subject": "조끼 자수 비용 문의",
+    "body": "수고하십니다. 저희 설비업체 작업조끼 12벌에 회사명 자수 넣고 싶은데요. 조끼까지 사장님이 준비해주시면 벌당 얼마나 하나요? 저희가 가져가면 자수값만 얼만지도 궁금합니다."
+  },
+  {
+    "id": "m-ko-122",
+    "lang": "ko",
+    "request": false,
+    "form": "monthly account statement",
+    "from": "동아잉크 관리부 <acct@example.com>",
+    "subject": "12월 거래명세서",
+    "body": "이번 달 거래 내역입니다.\n12/4 시트지 화이트 3롤 186,000원\n12/15 라미 필름 2롤 144,000원\n합계 330,000원\n미수금 없음. 세금계산서는 말일자로 발행하겠습니다."
+  },
+  {
+    "id": "m-ko-123",
+    "lang": "ko",
+    "request": false,
+    "form": "plumber fee question",
+    "from": "형 <hyung@example.com>",
+    "subject": "보일러 수리비",
+    "body": "너네 저번에 보일러 고칠 때 얼마 줬냐? 우리 기사가 35만원 부르는데 맞는 건지 모르겠다."
+  },
+  {
+    "id": "m-ko-124",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor shipment dispatch",
+    "from": "대한원단 물류 <logistics@example.com>",
+    "subject": "출고 완료 (송장번호 안내)",
+    "body": "금일 박스 3개 출고했습니다. 송장 6032-1190-4417. 수량 확인하시고 이상 있으면 48시간 내 알려주세요."
+  },
+  {
+    "id": "m-ko-125",
+    "lang": "ko",
+    "request": false,
+    "form": "cold marketing agency pitch",
+    "from": "마케팅랩 정 팀장 <lab.jung@example.com>",
+    "subject": "상위노출 도와드립니다",
+    "body": "사장님, 지역 검색에서 경쟁업체에 밀리고 계시더군요. 월 30만원으로 상위노출 관리해 드립니다. 10분 통화 가능하실까요?"
+  },
+  {
+    "id": "m-ko-126",
+    "lang": "ko",
+    "request": false,
+    "form": "cancellation refund processed",
+    "from": "오피스마루 <cs@example.com>",
+    "subject": "취소 환불이 완료되었습니다",
+    "body": "주문번호 OM-55790 부분 취소\n환불 금액: 12,400원\n환불 수단: 결제하신 카드\n카드사에 따라 3~5영업일이 걸릴 수 있습니다."
+  },
+  {
+    "id": "m-ko-127",
+    "lang": "ko",
+    "request": false,
+    "form": "vendor catalog delivery",
+    "from": "굿즈팜 <catalog@example.com>",
+    "subject": "2027 카탈로그와 거래 단가표",
+    "body": "내년 카탈로그 첨부합니다. 텀블러 도매 단가가 일부 조정되었으니 표시된 항목 확인 부탁드립니다."
+  },
+  {
+    "id": "m-ko-128",
+    "lang": "ko",
+    "request": false,
+    "form": "software order license delivery",
+    "from": "폰트상회 <license@example.com>",
+    "subject": "구매하신 글꼴 라이선스",
+    "body": "상품: 간판체 패키지 (1년)\n결제 금액: 99,000원\n라이선스 키는 마이페이지에서 확인하세요. 영수증은 결제 내역에서 출력 가능합니다."
+  },
+  {
+    "id": "m-ko-129",
+    "lang": "ko",
+    "request": false,
+    "form": "supplier invoice correction",
+    "from": "동아잉크 관리부 <acct@example.com>",
+    "subject": "명세서 수정본 송부",
+    "body": "라미 필름이 2롤이 아니라 1롤 출고되어 합계를 258,000원으로 정정합니다. 착오 드려 죄송합니다."
+  },
+  {
+    "id": "m-ko-130",
+    "lang": "ko",
+    "request": false,
+    "form": "domain renewal notice",
+    "from": "코리아호스팅 <domain@example.com>",
+    "subject": "도메인 만료 예정 안내",
+    "body": "보유하신 도메인이 30일 후 만료됩니다.\n연장 비용: 22,000원/1년\n자동연장이 설정되어 있어 만료 7일 전 등록 카드로 결제됩니다. 변경을 원하시면 관리 페이지를 이용해 주세요."
+  },
+  {
+    "id": "m-ko-131",
+    "lang": "ko",
+    "request": false,
+    "form": "visit to view samples",
+    "from": "하정아 <jungah.ha@example.com>",
+    "subject": "원단 샘플 보러 갈게요",
+    "body": "내일 점심때 들러서 반팔 원단 직접 만져보고 색 정하겠습니다. 계시죠?"
+  },
+  {
+    "id": "m-ko-132",
+    "lang": "ko",
+    "request": false,
+    "form": "accountant tax reply",
+    "from": "세무사 한 대표 <cpa.han@example.com>",
+    "subject": "Re: 장비 구입 문의",
+    "body": "올해 안에 설치까지 끝나야 올해 비용 처리가 가능합니다. 무리해서 사실 필요는 없어요."
+  },
+  {
+    "id": "m-ko-133",
+    "lang": "ko",
+    "request": false,
+    "form": "loan interest withdrawal",
+    "from": "미래은행 <loan@example.com>",
+    "subject": "대출 이자 출금 예정",
+    "body": "사업자대출 이자 출금 안내\n출금 예정일: 12월 28일\n금액: 143,220원 (연 5.84%)\n출금 계좌 잔액을 확인해 주세요."
+  },
+  {
+    "id": "m-ko-134",
+    "lang": "ko",
+    "request": false,
+    "form": "staff install completion report",
+    "from": "직원 태호 <taeho@example.com>",
+    "subject": "병원 시트지 시공 끝",
+    "body": "4칸 다 붙였고 기포 없습니다. 사진 단톡에 올렸어요. 잔금은 원장님이 계좌로 보내신대요."
+  },
+  {
+    "id": "m-ko-135",
+    "lang": "ko",
+    "request": false,
+    "form": "post delivery check in",
+    "from": "삼우철강 영업 <sw.sales@example.com>",
+    "subject": "각관 잘 받으셨나요",
+    "body": "어제 배송분 휨 없이 도착했는지 확인드립니다. 내년에도 잘 부탁드립니다."
+  },
+  {
+    "id": "m-ko-136",
+    "lang": "ko",
+    "request": false,
+    "form": "teacher message about child",
+    "from": "담임 이 선생님 <teacher.lee@example.com>",
+    "subject": "하윤이 생활 관련",
+    "body": "하윤이가 요즘 발표를 아주 잘합니다. 방학 동안 책 읽기 습관만 이어가 주세요."
+  },
+  {
+    "id": "m-ko-137",
+    "lang": "ko",
+    "request": false,
+    "form": "deadline moved earlier",
+    "from": "차승우 <seungwoo.cha@example.com>",
+    "subject": "행사 날짜가 당겨졌어요",
+    "body": "발대식이 22일에서 19일로 바뀌었습니다. 조끼랑 어깨띠 18일까지 가능할까요?"
+  },
+  {
+    "id": "m-ko-138",
+    "lang": "ko",
+    "request": false,
+    "form": "school notice to parents",
+    "from": "새싹초등학교 <school@example.com>",
+    "subject": "겨울방학 방과후 안내",
+    "body": "방학 중 방과후 교실은 1월 4일부터 시작합니다. 수강료 45,000원은 스쿨뱅킹으로 출금됩니다. 준비물은 실내화입니다."
+  },
+  {
+    "id": "m-ko-139",
+    "lang": "ko",
+    "request": false,
+    "form": "cold CCTV offer",
+    "from": "씨씨티비마트 <cctv@example.com>",
+    "subject": "매장 CCTV 특가 설치",
+    "body": "4채널 풀세트 설치 39만원. 이번 달 신청 시 저장장치 업그레이드 무료입니다."
+  },
+  {
+    "id": "m-ko-140",
+    "lang": "ko",
+    "request": false,
+    "form": "software subscription renewal",
+    "from": "디자인허브 <billing@example.com>",
+    "subject": "구독 결제 영수증",
+    "body": "프로 요금제 (연간)\n결제 금액: 264,000원 (부가세 포함)\n다음 결제 예정일: 2027년 12월 20일\n해지는 다음 결제일 전까지 계정 설정에서 가능합니다. 이용해 주셔서 감사합니다."
+  },
+  {
+    "id": "m-ko-141",
+    "lang": "ko",
+    "request": false,
+    "form": "cold website builder pitch",
+    "from": "웹공방 <webgb@example.com>",
+    "subject": "홈페이지 새로 만들어 드립니다",
+    "body": "사장님 업종 전용 홈페이지를 49만원에 제작해 드립니다. 견적 문의 게시판 포함입니다. 샘플 보내드릴까요?"
+  },
+  {
+    "id": "m-ko-142",
+    "lang": "ko",
+    "request": false,
+    "form": "job application with resume",
+    "from": "구직자 양지민 <jimin.yang@example.com>",
+    "subject": "출력실 직원 지원합니다",
+    "body": "채용공고 보고 지원합니다. 실사출력 업체에서 1년 6개월 근무했고 일러스트 가능합니다. 이력서 첨부합니다."
+  },
+  {
+    "id": "m-ko-143",
+    "lang": "ko",
+    "request": false,
+    "form": "cash receipt request",
+    "from": "탁영미 <youngmi.tak@example.com>",
+    "subject": "현금영수증 부탁드려요",
+    "body": "어제 계좌이체한 건 현금영수증을 휴대폰 번호로 발급해 주실 수 있을까요? 번호는 문자로 보내드렸습니다."
+  },
+  {
+    "id": "m-ko-144",
+    "lang": "ko",
+    "request": false,
+    "form": "cold tax refund service",
+    "from": "환급도우미 <refund@example.com>",
+    "subject": "숨은 세금 환급 조회",
+    "body": "최근 5년치 경정청구로 평균 180만원을 돌려받고 계십니다. 성공 보수 방식이라 부담 없습니다."
+  },
+  {
+    "id": "m-ko-145",
+    "lang": "ko",
+    "request": false,
+    "form": "cold blog review offer",
+    "from": "체험단모아 <review@example.com>",
+    "subject": "블로그 체험단 모집 제안",
+    "body": "월 10건 방문 후기를 보장합니다. 첫 달 50% 할인. 가게 홍보가 필요하시면 답장 부탁드립니다."
+  },
+  {
+    "id": "m-ko-146",
+    "lang": "ko",
+    "request": false,
+    "form": "minimum order policy change",
+    "from": "철판유통 최 실장 <choi.steel@example.com>",
+    "subject": "최소 발주 기준 변경",
+    "body": "1월부터 무료배송 기준이 30만원에서 50만원으로 변경됩니다. 합배송은 기존처럼 가능합니다."
+  },
+  {
+    "id": "m-ko-147",
+    "lang": "ko",
+    "request": false,
+    "form": "kindergarten fee notice",
+    "from": "해님어린이집 <kinder@example.com>",
+    "subject": "특별활동비 안내",
+    "body": "1월 특별활동비 62,000원을 1월 5일까지 납부 부탁드립니다. 체육복을 매주 화요일 입혀 보내주세요."
+  },
+  {
+    "id": "m-ko-148",
+    "lang": "ko",
+    "request": false,
+    "form": "air ticket purchase confirmation",
+    "from": "하늘여행 <booking@example.com>",
+    "subject": "항공권 발권 완료",
+    "body": "김포-제주 왕복 2인\n총 결제 금액: 286,400원\n출발: 2월 12일 09:10\n좌석 지정은 출발 48시간 전부터 가능합니다."
+  },
+  {
+    "id": "m-ko-149",
+    "lang": "ko",
+    "request": false,
+    "form": "quantity increase request",
+    "from": "고은서 <eunseo.ko@example.com>",
+    "subject": "2벌 추가요",
+    "body": "신입이 들어와서 L 사이즈 2벌만 추가할게요. 기존이랑 같은 조건으로 부탁드립니다."
+  },
+  {
+    "id": "m-ko-150",
+    "lang": "ko",
+    "request": false,
+    "form": "tax payment notice",
+    "from": "구청 세무과 <district@example.com>",
+    "subject": "등록면허세 고지",
+    "body": "옥외광고업 면허분 등록면허세 27,000원이 부과되었습니다. 납부기한은 1월 31일입니다."
+  },
+  {
+    "id": "m-ko-151",
+    "lang": "ko",
+    "request": false,
+    "form": "hold order request",
+    "from": "도경희 <kyunghee.do@example.com>",
+    "subject": "제작 잠시 보류해주세요",
+    "body": "전시 일정이 미뤄져서요. 배너는 다음 주에 다시 말씀드릴 때까지 작업 멈춰주세요."
+  },
+  {
+    "id": "m-ko-152",
+    "lang": "ko",
+    "request": false,
+    "form": "new sign in alert",
+    "from": "미래은행 보안 <security@example.com>",
+    "subject": "새로운 기기에서 로그인",
+    "body": "12월 24일 21:14 새로운 기기에서 인터넷뱅킹에 접속했습니다. 본인이 아니면 즉시 고객센터로 연락하세요."
+  },
+  {
+    "id": "m-ko-153",
+    "lang": "ko",
+    "request": false,
+    "form": "marketplace sales settlement",
+    "from": "핸드메이드장터 <settle@example.com>",
+    "subject": "판매 정산 완료",
+    "body": "12월 2주차 판매 7건\n판매 금액: 186,000원\n판매 수수료: 22,320원\n정산 금액: 163,680원이 등록 계좌로 입금되었습니다."
+  },
+  {
+    "id": "m-ko-154",
+    "lang": "ko",
+    "request": false,
+    "form": "staff sick leave notice",
+    "from": "직원 수빈 <subin@example.com>",
+    "subject": "오늘 병원 들렀다 갈게요",
+    "body": "장염인 것 같아서 병원 갔다가 11시쯤 출근하겠습니다. 급한 건 지훈 씨한테 넘겼어요."
+  },
+  {
+    "id": "m-ko-155",
+    "lang": "ko",
+    "request": false,
+    "form": "proof revision request",
+    "from": "신동욱 <dongwook.shin@example.com>",
+    "subject": "시안 수정 요청",
+    "body": "전화번호 가운데 자리가 2841이 아니라 2814입니다. 그리고 상호 글씨를 조금만 더 크게 해주세요. 수정본 보고 확정하겠습니다."
+  },
+  {
+    "id": "m-ko-156",
+    "lang": "ko",
+    "request": false,
+    "form": "staff past price question",
+    "from": "직원 지훈 <jihoon@example.com>",
+    "subject": "작년 교회 현수막 얼마 받았죠?",
+    "body": "교회에서 작년이랑 같은 걸로 또 한대요. 그때 얼마 청구했는지 기억나세요? 장부에서 못 찾겠어요."
+  },
+  {
+    "id": "m-ko-157",
+    "lang": "ko",
+    "request": false,
+    "form": "building maintenance notice",
+    "from": "상가 관리사무소 <mgmt@example.com>",
+    "subject": "12월 관리비 및 점검 안내",
+    "body": "12월 관리비 184,300원이 부과되었습니다. 1월 5일 오전 소방점검이 있으니 문을 열어두시기 바랍니다."
+  },
+  {
+    "id": "m-ko-158",
+    "lang": "ko",
+    "request": false,
+    "form": "cold internet switching offer",
+    "from": "통신결합센터 <bundle@example.com>",
+    "subject": "인터넷 변경 시 현금 지원",
+    "body": "사업장 인터넷과 전화 변경 시 최대 47만원 지원. 위약금도 도와드립니다."
+  },
+  {
+    "id": "m-ko-159",
+    "lang": "ko",
+    "request": false,
+    "form": "color choice reply",
+    "from": "마현주 <hyunju.ma@example.com>",
+    "subject": "색상은 남색으로 할게요",
+    "body": "보내주신 샘플 중에 남색으로 정했습니다. 회색도 예뻤는데 회원들 투표 결과예요."
+  },
+  {
+    "id": "m-ko-160",
+    "lang": "ko",
+    "request": true,
+    "form": "opening banner price request",
+    "from": "김민정 <minjung.kim@example.com>",
+    "subject": "개업 현수막 견적 부탁드려요",
+    "body": "안녕하세요, 다음 달 3일에 분식집을 여는데 가게 앞에 걸 개업 현수막이 필요합니다. 가로 4미터, 세로 70센티 정도면 될 것 같아요. 디자인까지 해주시면 비용이 얼마나 나올까요?"
+  }
+]

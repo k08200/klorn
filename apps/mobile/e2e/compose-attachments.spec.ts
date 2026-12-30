@@ -221,7 +221,7 @@ test("a Klorn-drive file joins a new mail, and the hash covers the bytes that ca
 test("a drive file that would break the caps says why, and cannot be picked", async ({ page }) => {
   await phone(page, "/mail");
   const composer = await newMail(page);
-  // 8 MB here + the 18 MB deck would pass the 25 MB total.
+  // 8 MB here + the 18 MB deck would pass the 20 MB total.
   await composer.getByTestId("composer-file-input").setInputFiles([
     {
       name: "영상.mp4",
@@ -234,5 +234,5 @@ test("a drive file that would break the caps says why, and cannot be picked", as
   const picker = page.getByRole("dialog", { name: "Klorn 드라이브에서 첨부" });
   const row = picker.getByRole("button", { name: /투자 IR 덱 10월\.key/ });
   await expect(row).toBeDisabled();
-  await expect(row).toContainText("합계 25MB 초과");
+  await expect(row).toContainText("합계 20MB 초과");
 });

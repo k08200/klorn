@@ -21,7 +21,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "../../../components/toast";
 import { apiFetch } from "../../../lib/api";
-import { isEntitlementRefusal } from "../../../lib/entitlement";
+import { isEntitlementRefusal, isSendOutcomeUnknown } from "../../../lib/entitlement";
 import { useT } from "../../../lib/i18n";
 import { queryKeys } from "../../../lib/query-keys";
 import { captureClientError } from "../../../lib/sentry";
@@ -132,7 +132,14 @@ export function useApprovals() {
           return false;
         }
         captureClientError(err, { scope: "assistant.approvals.approve", actionId: id });
-        toast(t("assistantHub.approvals.approveFailed"), "error");
+        toast(
+          t(
+            isSendOutcomeUnknown(err)
+              ? "chat.action.sendUnknown"
+              : "assistantHub.approvals.approveFailed",
+          ),
+          "error",
+        );
         // The usual cause is a card that expired or was handled elsewhere:
         // re-read the list so it leaves instead of inviting another try.
         void invalidate();

@@ -39,6 +39,9 @@ vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
 // Stub the constant alone: importing the real module would drag the provider
 // registry (and Prisma's .env autoload) into an offline unit test.
 vi.mock("../llm/openai.js", () => ({ JUDGE_MODEL: SERVER_JUDGE_MODEL }));
+/** The day's row (playground-demo-budget.ts): nothing spent before this process. */
+const queryRaw = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []));
+vi.mock("../db.js", () => ({ prisma: { $executeRaw: async () => 1, $queryRaw: queryRaw } }));
 vi.mock("../config.js", () => ({
   get PLAYGROUND_NO_KEY_DEMO_ENABLED() {
     return configState.demoEnabled;
@@ -464,6 +467,19 @@ describe("no-key demo on facts (PLAYGROUND_FACTS_ENABLED)", () => {
     await app.close();
   });
 
+  it("under policy v3.3 reserves one more call and tells the sort to ask the deadline question", async () => {
+    vi.stubEnv("JUDGE_V3_POLICY_VERSION", "v3.3");
+    configState.demoBudgetCents = 0.85; // exactly one sort at 5 x 0.17 cents
+    const app = await buildApp();
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
+    expect(judgePlaygroundFacts).toHaveBeenCalledWith(expect.anything(), {
+      deadlineQuestion: true,
+    });
+    expect((await inject(app, DEMO_PAYLOAD)).json().error).toBe("demo_budget_exhausted");
+    await app.close();
+    vi.unstubAllEnvs();
+  });
+
   it("gives nothing back into a new day", async () => {
     vi.useFakeTimers({ now: new Date("2026-12-24T23:59:59Z"), toFake: ["Date"] });
     configState.demoBudgetCents = 1.3; // one reserve; two would need 1.36
@@ -479,14 +495,40 @@ describe("no-key demo on facts (PLAYGROUND_FACTS_ENABLED)", () => {
     await app.close();
   });
 
-  it("leaves a visitor's own key, and everyone while the flag is off, on the v2 judge", async () => {
+  it("while the flag is off, leaves everyone on the v2 judge, own key or not", async () => {
+    vi.stubEnv("PLAYGROUND_FACTS_ENABLED", "");
     const app = await buildApp();
     const own = { ...DEMO_PAYLOAD, provider: "anthropic", apiKey: "sk-ant-api03-visitor-123" };
     expect((await inject(app, own)).json()).toEqual(LLM_VERDICT);
-    vi.stubEnv("PLAYGROUND_FACTS_ENABLED", "");
     expect((await inject(app, { ...DEMO_PAYLOAD, timeZone: "Asia/Seoul" })).statusCode).toBe(200);
     expect(judgePlaygroundFacts).not.toHaveBeenCalled();
     expect(judgeEmail).toHaveBeenCalledTimes(2);
+    await app.close();
+  });
+});
+
+describe("no-key demo when the day's spending is unknown", () => {
+  it("refuses the free sort without taking the visitor's slot, and opens again by itself", async () => {
+    _resetPlaygroundDemoState();
+    const app = await buildApp();
+    for (let i = 0; i < 4; i++) {
+      queryRaw.mockRejectedValueOnce(new Error("down"));
+      const res = await inject(app, DEMO_PAYLOAD);
+      expect(res.statusCode).toBe(503);
+      expect(res.json()).toEqual({ error: "demo_unavailable", byokAvailable: true });
+    }
+    expect(judgeEmail).not.toHaveBeenCalled();
+    expect((await inject(app, DEMO_PAYLOAD)).statusCode).toBe(200);
+    await app.close();
+  });
+
+  it("does not stop a visitor's own key", async () => {
+    _resetPlaygroundDemoState();
+    queryRaw.mockRejectedValueOnce(new Error("down"));
+    const app = await buildApp();
+    const own = { ...DEMO_PAYLOAD, provider: "anthropic", apiKey: "sk-ant-api03-visitor-123" };
+    expect((await inject(app, own)).statusCode).toBe(200);
+    queryRaw.mockReset().mockResolvedValue([]);
     await app.close();
   });
 });

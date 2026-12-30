@@ -34,6 +34,8 @@ import {
 } from "./live-decision.js";
 import { extractFactsForDecision } from "./live-facts.js";
 import { type Hold, heldBudgetOf, type V3ItemFields, v3ItemFields } from "./live-item.js";
+import { MARKETING_SOURCE, marketingNeedsFacts } from "./marketing-check.js";
+import { policyRules } from "./policy.js";
 import { admitPushNotification, HELD_REASON_KEY } from "./push-budget-gate.js";
 import { loadRelationshipSnapshot } from "./relationship-loader.js";
 import { prismaShadowDeps, shadowMailFromRaw } from "./shadow.js";
@@ -291,7 +293,7 @@ async function resolveBasis(input: V3PlanInput, v2Tier: LiveTier): Promise<Resol
   if (input.liveRaw) {
     const mail = shadowMailFromRaw(input.email.id, input.liveRaw);
     // A precedence source decides without facts: no model call for it.
-    if (isPrecedence(input))
+    if (isPrecedence(input) && !mayBeDressedScam(input, mail.senderAuthenticated))
       return { basis: noFacts, senderAuthenticated: mail.senderAuthenticated };
     const result = await extractFactsForDecision(input.userId, mail, {
       v2Tier,
@@ -300,7 +302,13 @@ async function resolveBasis(input: V3PlanInput, v2Tier: LiveTier): Promise<Resol
     });
     return { basis: basisFromLive(result), senderAuthenticated: mail.senderAuthenticated };
   }
-  if (isPrecedence(input)) return { basis: noFacts, senderAuthenticated: undefined };
+  // The sender check is only known from the stored row, so under a version that
+  // reads marketing mail, decideLiveLane settles it with the facts at hand.
+  const readsMarketing =
+    input.judgement.source === MARKETING_SOURCE &&
+    policyRules(judgeV3LivePolicyVersion()).scamNeverHidden;
+  if (isPrecedence(input) && !readsMarketing)
+    return { basis: noFacts, senderAuthenticated: undefined };
   const stored = await findAttentionFacts(input.userId, "EMAIL", input.email.id);
   const auth = stored?.signals?.senderAuthenticated;
   return {
@@ -308,6 +316,10 @@ async function resolveBasis(input: V3PlanInput, v2Tier: LiveTier): Promise<Resol
     senderAuthenticated: typeof auth === "boolean" ? auth : undefined,
   };
 }
+
+const mayBeDressedScam = (input: V3PlanInput, auth: boolean | null): boolean =>
+  input.judgement.source === MARKETING_SOURCE &&
+  marketingNeedsFacts(judgeV3LivePolicyVersion(), input.email, auth);
 
 const isPrecedence = (input: V3PlanInput): boolean =>
   Boolean(input.judgement.source && PRECEDENCE_SOURCES[input.judgement.source]);

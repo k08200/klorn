@@ -1,0 +1,128 @@
+<!doctype html><meta charset="utf-8"><title>KTEST|loading</title>
+<style>input{font-size:28px;width:220px}.b{width:40px}</style>
+<div id="r"></div>
+<script>
+// Test page with made-up digits only. Its title reports what arrived.
+const p = new URLSearchParams(location.search).get("p"), r = document.getElementById("r");
+const keys = [];
+const show = () => {
+  if (r.textContent === "sent") return;
+  const held = [...document.querySelectorAll("input,textarea")].map((i) => i.value);
+  // More than one digit in a box for one is not a code that arrived.
+  const v = held.join(p === "two" || p.startsWith("hop") || p.startsWith("to-password") || p.startsWith("box") && held.some((h) => h.length > 1) ? "/" : "");
+  document.title = `KTEST|${p}|v=${v}|k=${keys.join(",")}|`;
+};
+const add = (cls, type) => {
+  const i = document.createElement(type === "textarea" ? type : "input");
+  if (type !== "textarea") i.type = type;
+  i.className = cls; i.autocomplete = "one-time-code"; r.append(i); return i;
+};
+addEventListener("keydown", (e) => { keys.push(`${e.key}:${e.keyCode}`); setTimeout(show); }, true);
+addEventListener("input", () => setTimeout(show));
+if (p === "iframe") {
+  const f = document.createElement("iframe");
+  f.src = `http://127.0.0.1:${location.port}/?p=text`; f.width = 400; f.height = 120; r.append(f);
+  addEventListener("message", (e) => { document.title = `KTEST|iframe|${e.data}|`; });
+  document.title = "KTEST|iframe|v=|k=|";
+} else if (p === "srcdoc") {
+  // A frame written into the page: its own address is about:srcdoc.
+  const f = document.createElement("iframe");
+  f.srcdoc = `<input oninput="parent.document.title='KTEST|srcdoc|v='+value+'|k=|'">`;
+  f.onload = () => f.contentDocument.querySelector("input").focus();
+  f.width = 400; f.height = 120; r.append(f);
+  document.title = "KTEST|srcdoc|v=|k=|";
+} else if (p === "blank") {
+  const f = document.createElement("iframe");
+  f.width = 400; f.height = 120; r.append(f);
+  const i = f.contentDocument.createElement("input");
+  f.contentDocument.body.append(i);
+  i.oninput = () => { document.title = `KTEST|blank|v=${i.value}|k=|`; };
+  setTimeout(() => i.focus(), 200);
+  document.title = "KTEST|blank|v=|k=|";
+} else if (p === "data") {
+  const f = document.createElement("iframe");
+  f.src = "data:text/html,<input><script>setInterval(()=>document.querySelector('input').focus(),100)<\/script>";
+  f.width = 400; f.height = 120; r.append(f);
+  document.title = "KTEST|data|v=|k=|";
+} else if (p.startsWith("part")) {
+  // A part of the page with a document role; "part-edit" is editable text.
+  const d = document.createElement("div");
+  d.setAttribute("role", "document");
+  if (p === "part-edit") { d.contentEditable = "true"; d.append("https://example.com/"); }
+  d.append(add("", "text")); r.append(d);
+  show();
+} else if (p.startsWith("box")) {
+  const boxes = Array.from({ length: 6 }, () => add("b", p === "box-password" ? "password" : "text"));
+  boxes.forEach((b, n) => {
+    const next = () => boxes[n + 1]?.focus();
+    // These never move on: "box-still", without a limit "box-open", and that
+    // one below the other "box-tall".
+    if (p !== "box-open" && p !== "box-tall") b.maxLength = 1;
+    if (p === "box-tall") b.style.display = "block";
+    // The three common ways sites write these.
+    if (p === "box-input" || p === "box-password") b.addEventListener("input", () => { if (/^\d$/.test(b.value)) next(); else b.value = ""; });
+    if (p === "box-slow") b.addEventListener("input", () => setTimeout(next, 150));
+    if (p === "box-key") b.addEventListener("keydown", (e) => {
+      if (/^\d$/.test(e.key)) { b.value = e.key; next(); } if (e.key !== "Tab") e.preventDefault();
+    });
+    if (p === "box-keycode") {
+      b.addEventListener("keydown", (e) => {
+        if (!((e.keyCode >= 48 && e.keyCode <= 57) || (e.keyCode >= 96 && e.keyCode <= 105))) e.preventDefault();
+      });
+      b.addEventListener("keyup", () => { if (b.value) next(); });
+    }
+  });
+  show();
+} else if (p === "claims") {
+  // Two frames, each with a focused field of its own, one of them a password.
+  for (const type of ["password", "text"]) {
+    const f = document.createElement("iframe");
+    f.width = 400; f.height = 80; r.append(f);
+    const i = f.contentDocument.createElement("input");
+    i.type = type; f.contentDocument.body.append(i); i.focus();
+  }
+  document.title = "KTEST|claims|v=|k=|";
+} else if (p === "claims-list") {
+  // A field whose list has a current entry.
+  const i = add("", "text"), l = document.createElement("div");
+  l.setAttribute("role", "listbox"); l.id = "l";
+  l.innerHTML = '<div role="option" id="o" tabindex="-1" aria-selected="true">one</div>';
+  r.append(l);
+  for (const [k, v] of [["role", "combobox"], ["aria-controls", "l"], ["aria-expanded", "true"], ["aria-activedescendant", "o"]]) i.setAttribute(k, v);
+  show();
+} else if (p === "large") {
+  add("", "text");
+  for (let n = 0; n < 6000; n++) { const b = document.createElement("button"); b.textContent = n; document.body.append(b); }
+  show();
+} else if (p.startsWith("to-password")) {
+  // The page puts the cursor into a password field after two digits.
+  const a = add("", "text"), b = add("", "password");
+  a.addEventListener("input", () => {
+    if (a.value.length === 2) setTimeout(() => b.focus(), p === "to-password" ? 0 : 60);
+  });
+  show();
+} else if (p === "two" || p.startsWith("hop")) {
+  const a = add("", "text"), b = add("", p === "hop-password" ? "password" : "text");
+  // The focus moves on while the second digit goes in.
+  if (p !== "two") a.addEventListener("keydown", () => { if (a.value.length === 1) b.focus(); });
+  show();
+} else {
+  const i = add("", ["password", "number", "tel", "search", "textarea"].includes(p) ? p : "text");
+  if (p === "filled") i.value = "7";
+  // The page moves on by itself after two digits, to another site.
+  if (p === "leave") i.addEventListener("input", () => {
+    if (i.value.length === 2) location.href = `http://127.0.0.1:${location.port}/?p=landed`;
+  });
+  if (p === "placeholder") i.placeholder = "123456";
+  if (p === "format") i.addEventListener("input", () => {
+    const d = i.value.replace(/\D/g, ""); i.value = d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d;
+  });
+  if (p === "submit") i.addEventListener("input", () => {
+    if (i.value.length === 6) { document.title = `KTEST|${p}|v=${i.value}|k=|`; r.textContent = "sent"; }
+  });
+  show();
+}
+const f = () => { if (!r.contains(document.activeElement)) r.querySelector("input,textarea,iframe")?.focus(); };
+f(); addEventListener("focus", f); setInterval(f, 100);
+if (parent !== window) setInterval(() => parent.postMessage(document.title.split("|").slice(2, 4).join("|"), "*"), 50);
+</script>

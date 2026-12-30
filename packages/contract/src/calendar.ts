@@ -5,7 +5,7 @@
  * the lightweight Up next feed for the tray, the menu bar and the Dock.
  *
  * Built by packages/api/src/routes/calendar.ts, calendar-freebusy.ts and
- * email-scheduling.ts. Every route here sits behind CALENDAR_V2 or
+ * email-scheduling.ts. Every route here but busy-days sits behind CALENDAR_V2 or
  * SCHEDULING_PANEL (both OFF by default, cohort-capable): while off they answer
  * an unregistered route's 404, and POST/PATCH /api/calendar ignore the fields
  * below exactly as before.
@@ -297,4 +297,14 @@ export interface CalendarRsvpStatus {
   unavailable?: CalendarRsvpUnavailable;
   /** POST only: a decline removed the event from the user's list (CALENDAR_HIDE_DECLINED_ENABLED). */
   removed?: boolean;
+}
+
+/**
+ * `GET /api/calendar/busy-days?from=2026-01-01&to=2027-01-01&timeZone=Asia/Seoul`:
+ * the days with events and how many each has, `to` exclusive. Not behind a flag;
+ * a server from before it answers 404.
+ */
+export interface CalendarBusyDaysResponse {
+  /** Earliest first; a day without events is left out. */
+  days: { date: string; count: number }[];
 }

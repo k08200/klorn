@@ -444,8 +444,8 @@ All on the Micro, 2026-12-24, UTC.
   announced downtime (below).
 - **Count connection refusals in Supabase's pooler log** (`EMAXCONNSESSION`).
   The API's own log prints only the length of the error, not its text.
-- **Save the container's log before recreating it.** It is deleted with the
-  container.
+- **The log used to die with the container.** With the journald driver it stays
+  in the journal, so nothing has to be saved before recreating a container.
 - **`/api/health` answered within 0.8 s at p95** for the two hours after the
   switch (602 checks, none failed), with 5 connections and about 330 MB for the
   API's memory and swap together.
@@ -458,7 +458,6 @@ image for that exact commit are green, and `HeldSend` has no `HELD` or
 
 ```bash
 sudo systemctl disable --now klorn-update.timer
-sudo sh -c 'umask 077; docker logs -t klorn-api-1 2>&1 | gzip > /root/klorn-api-$(date -u +%Y%m%dT%H%M).log.gz'
 sudo docker stop -t 30 klorn-api-1
 sudo timeout 600 docker pull -q ghcr.io/k08200/klorn-api:prod-<SHA>
 ```
@@ -486,7 +485,16 @@ see [Deploying on the Micro](#deploying-on-the-micro).
   `/opt/klorn/releases.log` → the API restarts and `start.sh` runs migrations.
   A restart takes about a minute; Gmail Pub/Sub retries pushes that fail in
   that window. The VM never runs the moving `:prod` tag itself.
-- **Logs:** `cd /opt/klorn && sudo docker compose logs -f api`.
+- **Logs:** `cd /opt/klorn && sudo docker compose logs -f api`. That shows the
+  running container only. For earlier ones too:
+  `sudo journalctl CONTAINER_TAG=klorn-api --since "2 days ago"` (Caddy:
+  `klorn-caddy`).
+- **Logs are gone within 30 days,** because they hold visitors' network
+  addresses. The journal removes each day's file at 29 days
+  (`klorn-journald.conf`), or earlier if it reaches 1 GB. Read logs on the VM
+  and take only counts away. If a copy must be saved, put it in
+  `/root/klorn-logs` and let it cover a day at most: `klorn-logs.timer` deletes
+  it after 28 days.
 - **Status:** `sudo /opt/klorn/status.sh`.
 - **Roll back a bad deploy: one edit of `/opt/klorn/.env`.** Pick the previous
   tag from `/opt/klorn/releases.log`, then set:

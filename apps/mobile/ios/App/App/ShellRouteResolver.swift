@@ -62,6 +62,8 @@ struct ShellRouteResolver {
     }
 
     static func resolve(_ rawPath: String, rules: Rules, exists: (String) -> Bool) -> String {
+        // Capacitor's own addresses (the HTTP proxy, device files) are never a page.
+        if rawPath.hasPrefix("/_capacitor_") { return rawPath }
         var path = rawPath.isEmpty ? "/" : rawPath
         while path.count > 1 && path.hasSuffix("/") { path.removeLast() }
         if path == "/" { return "/index.html" }

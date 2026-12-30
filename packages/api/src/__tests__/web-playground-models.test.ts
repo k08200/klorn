@@ -2,8 +2,7 @@
  * Playground model menu and storage rules — the pure rules behind the page:
  *   - the model menu is exactly the founder-approved list (option A, LOCKED,
  *     2026-10-30), per native provider tab since the Claude-only switch
- *     (2026-11-01): no proxy tab, no proxy-only models, one measured claim on
- *     the model Klorn's judge runs, native ids the API's own provider adapters
+ *     (2026-11-01): no proxy tab, no proxy-only models, no accuracy figure, native ids the API's own provider adapters
  *     pass through unchanged;
  *   - a key is stored only with consent, stale auto-saved keys are dropped,
  *     and a retired provider's key is dropped even with consent;
@@ -33,6 +32,9 @@ import {
   PLAYGROUND_MODELS,
   PLAYGROUND_PROVIDERS,
 } from "../../../web/src/app/playground/models";
+import en from "../../../web/src/lib/locales/en";
+import ko from "../../../web/src/lib/locales/ko";
+import zh from "../../../web/src/lib/locales/zh";
 import { RECOMMENDED_JUDGE_MODEL } from "../llm/judge-model-gate.js";
 import { toAnthropicModelId } from "../providers/anthropic-config.js";
 import { PLAYGROUND_MODEL_ID_PATTERN } from "../routes/playground.js";
@@ -65,16 +67,14 @@ describe("playground model list", () => {
     }
   });
 
-  it("makes exactly one measured claim: the model Klorn's judge runs, 52–55/56 over 5 runs", () => {
-    expect(KLORN_MODEL_ID).toBe("claude-haiku-5-5");
+  it("names the model Klorn's judge runs, and shows no accuracy figure for any model", () => {
     expect(KLORN_MODEL_ID).toBe(RECOMMENDED_JUDGE_MODEL);
-    const measured = allModels().filter((m) => m.measured);
-    expect(measured).toEqual([
-      expect.objectContaining({
-        id: KLORN_MODEL_ID,
-        measured: { low: 52, high: 55, total: 56, runs: 5 },
-      }),
-    ]);
+    expect(JSON.stringify(allModels())).not.toMatch(/measured/);
+    for (const locale of [en, ko, zh] as Array<Record<string, string>>) {
+      for (const [key, text] of Object.entries(locale)) {
+        if (key.startsWith("playground.model.")) expect(text, key).not.toMatch(/56/);
+      }
+    }
   });
 
   it("defaults to the Klorn model on its tab, the cheapest listed model elsewhere", () => {

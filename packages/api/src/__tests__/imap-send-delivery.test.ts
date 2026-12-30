@@ -49,16 +49,18 @@ vi.mock("../sentry.js", async () => {
   return { captureError: (...args: unknown[]) => h.captureError(...args) };
 });
 
+const { SendOutcomeUnknownError } = await import("../mail/providers/send-outcome-unknown.js");
 const { imapSendActions } = await import("../mail/providers/imap-send.js");
 const { resetImapSessionState } = await import("../mail/providers/imap-session.js");
 
 const naver = imapSendActions("NAVER");
+// An unconfirmed delivery is thrown; the tests read it as the result.
 const send = () =>
-  naver.sendEmail("u1", "bob@example.com", "Hi", "b", [], { linkedInboxAccountId: "row-1" });
+  naver
+    .sendEmail("u1", "bob@example.com", "Hi", "b", [], { linkedInboxAccountId: "row-1" })
+    .catch((e: unknown) => e);
 
 const NOT_SENT = "Could not reach Naver. The message was not sent; try again shortly.";
-const UNCONFIRMED =
-  "Naver did not confirm delivery. The message may or may not have been sent; check your Sent folder before trying again.";
 
 const err = (code: string, extra: Record<string, unknown> = {}, message?: string) =>
   Object.assign(new Error(message ?? `${code} ${PASSWORD} bob@example.com`), { code, ...extra });
@@ -132,16 +134,8 @@ describe("after the connection was established: 'delivery not confirmed'", () =>
   ])("%s", async (_name, error) => {
     failAfterConnect(error);
     const result = await send();
-    expect(result).toEqual({ error: UNCONFIRMED });
-    expect(JSON.stringify(result)).not.toMatch(/Could not reach|Try again shortly/);
-  });
-
-  it("names the Sent folder and never invites an immediate retry", async () => {
-    failAfterConnect(err("ETIMEDOUT", { command: "CONN" }));
-    const { error } = (await send()) as { error: string };
-    expect(error).toContain("Sent folder");
-    expect(error).toContain("before trying again");
-    expect(error).not.toMatch(/try again shortly/i);
+    expect(result).toBeInstanceOf(SendOutcomeUnknownError);
+    expect(String(result)).not.toMatch(/Could not reach|Try again shortly/);
   });
 
   it("does not start a cooldown (the mailbox itself is fine)", async () => {

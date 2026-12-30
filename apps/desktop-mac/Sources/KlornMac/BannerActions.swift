@@ -10,6 +10,8 @@ enum BannerCategory: String, Sendable {
     case mail = "klorn-mail"
     case meetingJoin = "klorn-meeting-join"
     case verification = "klorn-verification"
+    /// A code the server lets Klorn type (EnterCode.swift): Enter, Copy code.
+    case verificationEnter = "klorn-verification-enter"
 }
 
 /// The buttons. Reply is a foreground action: it brings Klorn forward on
@@ -22,6 +24,7 @@ enum BannerAction: String, CaseIterable, Sendable {
     case done = "klorn-done"
     case join = "klorn-join"
     case copyVerificationCode = "klorn-copy-verification"
+    case enterVerificationCode = "klorn-enter-verification"
 }
 
 enum BannerActions {
@@ -47,7 +50,14 @@ enum BannerActions {
         let copy = UNNotificationAction(
             identifier: BannerAction.copyVerificationCode.rawValue,
             title: L("verification.banner.copy"), options: [.authenticationRequired])
+        // In the background: the app in front keeps the focus and gets the code.
+        let enter = UNNotificationAction(
+            identifier: BannerAction.enterVerificationCode.rawValue,
+            title: L("enter.action"), options: [.authenticationRequired])
         return [
+            UNNotificationCategory(
+                identifier: BannerCategory.verificationEnter.rawValue, actions: [enter, copy],
+                intentIdentifiers: [], options: []),
             UNNotificationCategory(
                 identifier: BannerCategory.mail.rawValue, actions: [reply, later, done],
                 intentIdentifiers: [], options: []),
@@ -92,6 +102,8 @@ enum NotificationResponseAction: Equatable {
     /// Open the meeting's join link (already re-checked as safe https).
     case join(URL)
     case copyVerificationCode(emailID: String)
+    /// Type the code into the app in front (EnterCode.swift).
+    case enterVerificationCode(emailID: String)
 }
 
 extension PushNotifier {
@@ -116,6 +128,9 @@ extension PushNotifier {
         if action == .copyVerificationCode, let id = VerificationAlert.id(from: identifier) {
             return .copyVerificationCode(emailID: id)
         }
+        if action == .enterVerificationCode, let id = VerificationAlert.id(from: identifier) {
+            return .enterVerificationCode(emailID: id)
+        }
         if action == .join {
             guard identifier.hasPrefix(meetingPrefix),
                   let url = MeetingLink.safeURL(info[BannerActions.meetingLinkKey]) else { return tap }
@@ -130,7 +145,7 @@ extension PushNotifier {
             let emailID = info[BannerActions.emailIDKey]
             guard let emailID, BannerActions.isSafeID(emailID) else { return tap }
             return .later(itemID: itemID, emailID: emailID)
-        case .join, .copyVerificationCode: return tap
+        case .join, .copyVerificationCode, .enterVerificationCode: return tap
         }
     }
 }

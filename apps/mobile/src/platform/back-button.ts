@@ -6,11 +6,17 @@
  */
 import { App } from "@capacitor/app";
 import type { BackAction } from "../router/back";
+import { coverIsUp } from "./covers";
 import { platformName } from "./native";
 
 export function installBackButton(back: () => BackAction): () => void {
   if (platformName() !== "android") return () => {};
   const handle = App.addListener("backButton", () => {
+    // Under the lock or the update screen, back must not move the hidden app.
+    if (coverIsUp()) {
+      void App.minimizeApp();
+      return;
+    }
     const action = back();
     if (action.kind === "exit") void App.minimizeApp();
   });

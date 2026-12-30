@@ -65,15 +65,21 @@ export function quoteStatusKey(
   return item.quoteStatus ? (QUOTE_STATUS_KEYS[item.quoteStatus] ?? null) : null;
 }
 
-/** "Dec 7, 5:00 PM" in the reader's zone; the raw value when it does not parse. */
-export function formatDueAt(dueAt: string, intlTag: string, timeZone: string): string {
+/**
+ * "Dec 7, 5:00 PM" in the reader's zone, "Dec 7" when the mail names no hour
+ * (`dueTimeKnown: false`); the raw value when it does not parse.
+ */
+export function formatDueAt(
+  { dueAt, dueTimeKnown }: Pick<CustomerReply, "dueAt" | "dueTimeKnown">,
+  intlTag: string,
+  timeZone: string,
+): string {
   const date = new Date(dueAt);
   if (Number.isNaN(date.getTime())) return dueAt;
   return new Intl.DateTimeFormat(intlTag, {
     month: "short",
     day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
+    ...(dueTimeKnown === false ? {} : { hour: "numeric", minute: "2-digit" }),
     timeZone,
   }).format(date);
 }

@@ -164,6 +164,12 @@ export interface PendingActionWire {
   reasoning: string | null;
   result: string | null;
   createdAt: string;
+  /** How it ended (agentcore/approval-outcome.ts). These three are absent on an older server. */
+  outcome?: string;
+  /** The version of a prepared mail; sent back with the approval. */
+  draftVersion?: string | null;
+  /** The account a mail leaves from: "primary", a linked inbox id, or null when unknown. */
+  fromInbox?: string | null;
 }
 
 export interface PendingActionsResponse {
@@ -203,6 +209,17 @@ export interface EmailDetailWire {
   /** A reply written ahead of time (proactive drafts); null once answered. */
   proactiveDraft?: string | null;
   labels?: string[];
+  /** This mail can be forwarded (WEB_FORWARD); absent or false = no Forward button. */
+  canForward?: boolean;
+}
+
+/** GET /api/email/:id/forward (routes/email-forward.ts): what leaves under the note. */
+export interface ForwardPreviewWire {
+  subject: string;
+  text: string;
+  /** False when Klorn holds only the start of the mail, so `text` is cut. */
+  complete: boolean;
+  textHash: string;
 }
 
 // ── Calendar · Assistant · Files · Accounts · Settings · Push · Plans ─────
@@ -306,6 +323,8 @@ export interface ChatMessageWire {
     eventDraft?: unknown;
     /** A mail clean-up to confirm or undo: read it through readMailCard (screens/assistant). */
     mailActionDraft?: unknown;
+    /** The mail this reply proposes to send: read through pendingActionIdsOf. */
+    pendingActionIds?: unknown;
     turnError?: string;
     /** Why the turn stopped, as ChatTurnResponse.errorCode (stored by the API; absent on older servers). */
     turnErrorCode?: string;

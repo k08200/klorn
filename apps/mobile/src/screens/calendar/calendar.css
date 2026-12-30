@@ -185,6 +185,8 @@
   align-items: center;
   justify-content: center;
   font-size: calc(17 * var(--u) * var(--tab-text-cap, 1));
+  /* An inherited line height grows with Android's text size and stretches the circle. */
+  line-height: 1;
   font-weight: 600;
   color: var(--ink);
   transition: background-color var(--motion-state) var(--ease);
@@ -315,6 +317,7 @@
   align-items: center;
   justify-content: center;
   font-size: calc(16 * var(--u) * var(--tab-text-cap, 1));
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
@@ -692,6 +695,21 @@
 
 .rsvp__note--error {
   color: var(--state-danger-ink);
+}
+
+.event-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The date needs the room: at 320px an even split cuts its year off. */
+.form-row.event-edit__when {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+
+.event-edit__when input {
+  padding-inline: 12px;
 }
 
 .event-detail__description {
