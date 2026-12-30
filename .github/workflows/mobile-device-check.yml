@@ -56,43 +56,7 @@ jobs:
           (node device-check/proxy.cjs > /tmp/proxy.log 2>&1 &)
           sed 's#https://api.klorn.ai#http://127.0.0.1:8000#g; s#await wait(90000)#break#' device-check/account.cjs > device-check/local.cjs
           adb reverse tcp:8099 tcp:8099; adb install ../../app/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
-          for n in 1 2; do echo "RESULT ROUND $n"; adb shell pm clear ai.klorn.app; node device-check/local.cjs; done
-          sed 's/^/RESULT /' /tmp/proxy.log
+          for n in 1 2 3; do echo "RESULT ROUND $n"; adb wait-for-device; adb reverse tcp:8099 tcp:8099; adb shell pm clear ai.klorn.app; node device-check/local.cjs; done
+          sed 's/^/RESULT /' /tmp/proxy.log; tail -5 /tmp/emu.log | sed 's/^/RESULT emu /'
           grep -iE '"level":(50|60)|error' /tmp/api.log | cut -c1-500 | tail -20 | sed 's/^/RESULT api /'
-          pip install -q pillow; python3 device-check/print.py /tmp/shots
-  blank:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 22 }
-      - run: npm ci
-      - name: Cold starts and reloads of the try build, nobody signs in
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          mkdir -p /tmp/apk; curl -sL -o /tmp/apk/klorn-try.apk -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18228168529/zip
-          echo "RESULT sha $(sha256sum /tmp/apk/klorn-try.apk)"; cp /tmp/apk/klorn-try.apk /tmp/apk/plain; cp /tmp/apk/plain /tmp/apk/app-debug.apk
-          bash device-check/emulator.sh; export PATH=$PATH:$ANDROID_HOME/platform-tools; bash device-check/net.sh
-          node device-check/install.cjs; adb shell pm list packages | grep -q ai.klorn.app || adb install /tmp/apk/klorn-try.apk
-          node device-check/blank.cjs; pip install -q pillow; python3 device-check/print.py /tmp/shots
-  screens:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { path: team, ref: 7167fe0e2b9a463f7bc0af7558e52b2307cd1881 }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 22 }
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: "21" }
-      - name: The three screens, sample data
-        working-directory: team/apps/mobile
-        run: npm ci && npm run build:mock && rm -rf dist && cp -r dist-mock dist && npx cap sync android && cd android && ./gradlew --no-daemon -q assembleDebug
-      - run: npm ci
-      - name: The three screens with real taps
-        run: |
-          bash device-check/emulator.sh; export PATH=$PATH:$ANDROID_HOME/platform-tools
-          adb install ../../team/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk; node device-check/screens.cjs
           pip install -q pillow; python3 device-check/print.py /tmp/shots
