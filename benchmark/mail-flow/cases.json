@@ -979,6 +979,7 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
+          "use_now": "no",
           "todo": "yes"
         },
         "ring": true
@@ -1003,6 +1004,7 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
+          "use_now": "no",
           "todo": "yes"
         },
         "ring": false
@@ -1027,7 +1029,6 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
-          "todo": "no",
           "use_now": "yes"
         },
         "ring": true
@@ -1052,7 +1053,6 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
-          "todo": "no",
           "use_now": "yes"
         },
         "ring": true
@@ -1077,8 +1077,8 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
-          "todo": "no",
           "use_now": "no",
+          "todo": "no",
           "unusual": "yes"
         },
         "ring": false
@@ -1103,8 +1103,8 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
-          "todo": "no",
           "use_now": "no",
+          "todo": "no",
           "unusual": "yes"
         },
         "ring": false
@@ -1129,8 +1129,8 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
-          "todo": "no",
           "use_now": "no",
+          "todo": "no",
           "unusual": "no",
           "reads": "yes"
         },
@@ -1156,8 +1156,8 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
-          "todo": "no",
           "use_now": "no",
+          "todo": "no",
           "unusual": "no",
           "reads": "yes"
         },
@@ -1183,8 +1183,8 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
-          "todo": "no",
           "use_now": "no",
+          "todo": "no",
           "unusual": "no",
           "reads": "no",
           "ad": "yes"
@@ -1211,8 +1211,8 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
-          "todo": "no",
           "use_now": "no",
+          "todo": "no",
           "unusual": "no",
           "reads": "no",
           "ad": "yes"
@@ -1239,8 +1239,8 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
-          "todo": "no",
           "use_now": "no",
+          "todo": "no",
           "unusual": "no",
           "reads": "no",
           "ad": "no"
@@ -1267,8 +1267,8 @@
         "road": "automatic",
         "answers": {
           "real": "yes",
-          "todo": "no",
           "use_now": "no",
+          "todo": "no",
           "unusual": "no",
           "reads": "no",
           "ad": "no"

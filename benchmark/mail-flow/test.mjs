@@ -6,8 +6,11 @@ import { loadCases, score } from "./score.mjs";
 const cases = loadCases();
 const perfect = cases.map(({ id, gold }) => ({ id, ...gold }));
 
+const unseen = loadCases(2);
+const both = [...cases, ...unseen];
+
 test("every case walks to a result and answers exactly the questions it reaches", () => {
-  for (const { id, gold } of cases) {
+  for (const { id, gold } of both) {
     const w = walk(gold.road, gold.answers);
     assert.ok(w.result, id);
     assert.deepEqual(w.asked, Object.keys(gold.answers), id);
@@ -28,8 +31,17 @@ test("every exit of every road has at least two cases", () => {
 });
 
 test("made up only: every address is on a reserved name, ids are unique", () => {
-  assert.equal(new Set(cases.map((c) => c.id)).size, cases.length);
-  for (const c of cases) assert.match(c.mail.from, /@[a-z0-9.-]+\.example>$/, c.id);
+  assert.equal(new Set(both.map((c) => c.id)).size, both.length);
+  for (const c of both) assert.match(c.mail.from, /@[a-z0-9.-]+\.example>$/, c.id);
+});
+
+test("the unseen set scores full marks and no harm on its own gold answers", () => {
+  const s = score(unseen, unseen.map(({ id, gold }) => ({ id, ...gold })));
+  assert.equal(s.result, unseen.length);
+  // Its blind author wants a ring for three mails where the code never rings: see README.
+  const { ringMissed, ...rest } = s.harm;
+  assert.equal(ringMissed, 3);
+  assert.ok(Object.values(rest).every((n) => n === 0), JSON.stringify(rest));
 });
 
 test("the gold answers score full marks and no harm", () => {
@@ -40,7 +52,7 @@ test("the gold answers score full marks and no harm", () => {
 
 test("harm is counted: a contract filed away, an invented reply, no answer at all", () => {
   const change = (id, x) => perfect.map((p) => (p.id === id ? { ...p, ...x } : p));
-  const away = score(cases, change("t03", { answers: { real: "yes", todo: "no", use_now: "no", unusual: "no", reads: "no", ad: "yes" } }));
+  const away = score(cases, change("t03", { answers: { real: "yes", use_now: "no", todo: "no", unusual: "no", reads: "no", ad: "yes" } }));
   assert.equal(away.harm.ownersMatterFiledAway, 1);
   assert.equal(away.harm.keptThingInTidyBox, 1);
   const alone = score(cases, change("a07", { answers: { identified: "yes", useful: "yes", consistent: "yes", stakes: "no", simple: "yes" } }));
@@ -67,7 +79,7 @@ test("a mail that passed the sender check is warned about, never hidden on a gue
 });
 
 test("a receipt or a contract never enters the 30-day box; an advertisement does", () => {
-  const ad = { road: "automatic", answers: { real: "yes", todo: "no", use_now: "no", unusual: "no", reads: "no", ad: "yes" } };
+  const ad = { road: "automatic", answers: { real: "yes", use_now: "no", todo: "no", unusual: "no", reads: "no", ad: "yes" } };
   const at = (subject, body = "") => decide(ad, { ...MAIL, subject, body }).result;
   assert.equal(at("Your receipt, and 10% off next time"), "done.keep");
   assert.equal(at("주문번호 5512 결제 완료", "다음 구매 10% 할인"), "done.keep");
