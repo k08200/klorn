@@ -19,8 +19,8 @@
  */
 import { APP_VERSION } from "../../config";
 import type { Transport } from "../client";
-import { mockAppsRoute } from "./apps-routes";
 import { mockAccount, mockAccountRoute } from "./account-routes";
+import { mockAppsRoute } from "./apps-routes";
 import { createCustomerRepliesMock } from "./customer-replies";
 import { englishResponse } from "./english";
 import {
