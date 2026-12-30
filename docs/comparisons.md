@@ -30,7 +30,7 @@ its limits.
 | Source and hosting | AGPLv3. You can self-host the web app and API. The Windows app works only with the hosted service | Closed source | Closed source | Closed source |
 | AI spending | Daily limits on AI that runs on Klorn's key. If you use your own key, your provider bills you | Subscription | Subscription | Subscription |
 | MCP | On hosted Klorn, verified access is read-only and uses an API key on the Pro plan. It can read mail, calendar events and the Today queue of due customer and quote replies ([#1938](https://github.com/k08200/klorn/pull/1938)). It can't send, delete or archive mail. Write tools exist only on self-hosted servers that set `MCP_WRITE_TOOLS_ENABLED`. [More about MCP](../README.md#mcp) | — | — | — |
-| Platforms | Web, Mac and Windows beta. [Supported accounts](../README.md#accounts) depend on the server's settings | macOS, iOS, web | Web, mobile | Works with Gmail and Outlook |
+| Platforms | Web, Mac and Windows. [Supported accounts](../README.md#accounts) depend on the server's settings | macOS, iOS, web | Web, mobile | Works with Gmail and Outlook |
 
 "—" means this page doesn't compare that feature. It doesn't mean the product
 lacks it.

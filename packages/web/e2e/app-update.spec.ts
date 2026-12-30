@@ -8,6 +8,10 @@ import { expect, type Page, test } from "@playwright/test";
 const NEXT_BUILD = "feedfacefeedface";
 const CARD = /new version of Klorn is ready/i;
 
+// The built page registers the real service worker, which would fetch the
+// reloaded page itself, past the made-up one below.
+test.use({ serviceWorkers: "block" });
+
 async function open(page: Page, build: string | null) {
   await page.addInitScript(() => {
     const w = window as { __loads?: number };
