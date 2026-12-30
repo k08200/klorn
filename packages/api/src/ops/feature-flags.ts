@@ -58,6 +58,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       AUTO_TIER_EXECUTION: env.AUTO_TIER_EXECUTION === "true",
       CI_NOISE_SILENT_FLOOR: dynamicFlag(env, "CI_NOISE_SILENT_FLOOR"),
       JUDGE_PHISHING_FLOOR: dynamicFlag(env, "JUDGE_PHISHING_FLOOR"),
+      // Read per draft by mail/reply-draft-claims.ts honestReplyDraftsEnabled().
+      HONEST_REPLY_DRAFTS_ENABLED: env.HONEST_REPLY_DRAFTS_ENABLED === "true",
       SENDER_ADDRESS_INDEX_ENABLED: dynamicFlag(env, "SENDER_ADDRESS_INDEX_ENABLED"),
       LOG_RETENTION_ENABLED:
         env.LOG_RETENTION_ENABLED === "true" || env.LOG_RETENTION_ENABLED === "1",

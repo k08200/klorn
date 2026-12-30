@@ -23,7 +23,7 @@ import { buildVoicePromptHint } from "../learning/voice-profile-extractor.js";
 import { COST_CAP_HTTP_STATUS, costCapRefusal } from "../llm/cost-cap-refusal.js";
 import { describeLlmFailure } from "../llm/describe-failure.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
-import { createCompletion, DRAFT_MODEL } from "../llm/openai.js";
+import { DRAFT_MODEL } from "../llm/openai.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { extractEmailAddress } from "../mail/email-address.js";
 import {
@@ -40,7 +40,13 @@ import {
   SEND_UNSUPPORTED_MESSAGE,
 } from "../mail/providers/dispatch.js";
 import { replyTargetFor } from "../mail/providers/reply-target.js";
-import { buildReplySystemPrompt } from "../mail/reply-prompt.js";
+import { knownFileNames } from "../mail/reply-draft-claims.js";
+import { type ReplyDraftInput, writeReplyDraft } from "../mail/reply-draft-writer.js";
+import {
+  REPLY_OPTION_PRESETS,
+  SUGGESTED_REPLY_PRESETS,
+  toSuggestedReply,
+} from "../mail/reply-presets.js";
 import {
   replyEnvelopeFor,
   SEND_OUTCOME_UNKNOWN_MESSAGE,
@@ -53,7 +59,6 @@ import { cachedThreadBrief, threadBriefFacts } from "../mail/thread-brief.js";
 import { websiteFormFor, websiteFormReplyRefusal } from "../mail/website-form-reply.js";
 import { publicFailure } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import { wrapUntrusted } from "../untrusted.js";
 import { cohortGate } from "./cohort-gate.js";
 import { parseJsonArray, safeAttachmentFilename } from "./email.js";
 import { buildEmailAttachmentBrief } from "./email-attachments.js";
@@ -210,79 +215,29 @@ async function calendarFactsFor(
   }
 }
 
-async function generateReplyDraft(input: {
-  userId: string;
-  from: string;
-  subject: string;
-  body: string | null;
-  summary: string | null;
-  actionItems: string[];
-  candidateProfile: ReturnType<typeof buildAttachmentCandidateProfile>;
-  intent?: string;
-  calendarFacts?: string | null;
-  senderContext?: string | null;
-  /** Thread reasoning: why they wrote NOW, what is owed either way. */
-  threadBrief?: string | null;
-  /** "background" for drafts nobody asked for yet (proactive drafts), so
-   *  the quota limiter ranks them below what the user is waiting on. */
-  priority?: CallPriority;
-}): Promise<string> {
+async function generateReplyDraft(
+  input: Omit<ReplyDraftInput, "voiceHint" | "toneHint"> & {
+    userId: string;
+    /** "background" for drafts nobody asked for yet (proactive drafts), so
+     *  the quota limiter ranks them below what the user is waiting on. */
+    priority?: CallPriority;
+  },
+): Promise<string> {
   const [credentials, voiceHint, toneHint] = await Promise.all([
     getUserLlmCredentials(input.userId),
     buildVoicePromptHint(input.userId),
     buildReplyToneHint(input.userId),
   ]);
-  const candidateContext = input.candidateProfile
-    ? `Candidate profile:
-Summary: ${input.candidateProfile.summary}
-Next action: ${input.candidateProfile.nextAction}
-Missing fields: ${input.candidateProfile.missingFields.join(", ") || "none"}
-Manual review files: ${
-        input.candidateProfile.manualReviewFiles
-          .map((file) => `${file.filename} (${file.reason})`)
-          .join(", ") || "none"
-      }
-Evidence files: ${
-        input.candidateProfile.evidenceFiles
-          .map((file) =>
-            [file.filename, file.category, file.analysisStatus, file.reviewReason]
-              .filter(Boolean)
-              .join(" / "),
-          )
-          .join(", ") || "none"
-      }`
-    : "Candidate profile: none";
-
-  const response = await createCompletion(
-    {
-      model: DRAFT_MODEL,
-      temperature: 0.25,
-      messages: [
-        {
-          role: "system",
-          content: buildReplySystemPrompt({ voiceHint, toneHint }),
-        },
-        {
-          role: "user",
-          content: `User intent: ${wrapUntrusted(input.intent || "Draft a helpful reply.", "reply:intent")}
-From: ${wrapUntrusted(input.from, "email:from")}
-Subject: ${wrapUntrusted(input.subject, "email:subject")}
-Klorn summary: ${wrapUntrusted(input.summary || "", "email:summary")}
-Action items: ${wrapUntrusted(input.actionItems.join("; "), "email:actions")}
-${wrapUntrusted(candidateContext, "email:candidate")}
-${input.calendarFacts ? `\n${input.calendarFacts}\n` : ""}${input.senderContext ? `\n${input.senderContext}\n` : ""}${input.threadBrief ? `\nThread context (why this arrived now — answer THIS, not just the last message):\n${wrapUntrusted(input.threadBrief, "thread-brief")}\n` : ""}
-Email body:
-${wrapUntrusted((input.body || "").slice(0, 3000), "email:body")}`,
-        },
-      ],
-    },
+  return writeReplyDraft(
+    { ...input, voiceHint, toneHint },
     {
       credentials,
       userId: input.userId,
+      // The usage ledger's name for these calls, kept when the writer moved out.
+      feature: "routes/email-replies",
       ...(input.priority ? { priority: input.priority } : {}),
     },
   );
-  return response.choices[0]?.message?.content?.trim() || "";
 }
 
 /**
@@ -305,6 +260,7 @@ export async function replyDraftContextFor(uid: string, dbEmail: EmailMessage) {
     summary: dbEmail.summary,
     actionItems,
     candidateProfile,
+    attachments: knownFileNames(dbEmail.gmailId, attachments),
     calendarFacts,
     senderContext,
     threadBrief,
@@ -326,63 +282,6 @@ export async function draftReplyForEmailId(
   if (!dbEmail) return null;
   const draftContext = await replyDraftContextFor(userId, dbEmail);
   return generateReplyDraft({ ...draftContext, priority });
-}
-
-// Fixed tone presets for /reply-options. The order is wire contract: clients
-// (desktop PushCard) bind keys 1/2/3 positionally, so accept/decline/info must
-// never be reordered. The "Accept"/"decline" wording also steers the draft LLM
-// via the existing intent channel — no new prompt surface.
-const REPLY_OPTION_PRESETS: ReadonlyArray<{ tone: ReplyOptionTone; intent: string }> = [
-  {
-    tone: "accept",
-    intent: "Accept or agree to the sender's request. Keep it short and positive.",
-  },
-  {
-    tone: "decline",
-    intent: "Politely decline or defer the sender's request without over-apologizing.",
-  },
-  {
-    tone: "info",
-    intent:
-      "Ask one concise clarifying question or request the missing information needed to proceed.",
-  },
-];
-
-// Suggested replies (MAIL_V3, mail.md §12 A8): three one-line answers the
-// reader shows as chips that fill the composer. Same draft generation as
-// /reply-options (the intent channel steers it); the order is fixed so a
-// client can bind keys positionally.
-const SUGGESTED_REPLY_PRESETS: ReadonlyArray<{ tone: ReplyOptionTone; intent: string }> = [
-  {
-    tone: "accept",
-    intent:
-      "Write ONE short sentence (at most 15 words) that accepts or agrees. No greeting, no sign-off.",
-  },
-  {
-    tone: "decline",
-    intent:
-      "Write ONE short sentence (at most 15 words) that politely declines or defers. No greeting, no sign-off.",
-  },
-  {
-    tone: "info",
-    intent:
-      "Write ONE short sentence (at most 15 words) that asks the single most useful clarifying question. No greeting, no sign-off.",
-  },
-];
-
-/** Longest suggested reply kept (a chip, not a draft). */
-export const SUGGESTED_REPLY_MAX_CHARS = 160;
-
-/** A draft cut down to a chip: its first non-empty line, clipped. */
-export function toSuggestedReply(draft: string): string {
-  const line =
-    draft
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .find((l) => l.length > 0) ?? "";
-  return line.length > SUGGESTED_REPLY_MAX_CHARS
-    ? `${line.slice(0, SUGGESTED_REPLY_MAX_CHARS - 1).trimEnd()}…`
-    : line;
 }
 
 /**
@@ -575,6 +474,7 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
               summary: dbEmail.summary,
               actionItems,
               candidateProfile,
+              attachments: knownFileNames(dbEmail.gmailId, attachments),
               intent: preset.intent,
               calendarFacts,
               senderContext,
