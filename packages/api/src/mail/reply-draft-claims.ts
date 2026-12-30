@@ -146,10 +146,15 @@ Write the reply again without them. Keep everything else, the language and the l
 
 /** The drafter talking about its task instead of writing the reply. */
 const ABOUT_THE_TASK =
-  /\buser(?:'s|’s)? (?:intent|stated intent)\b|\bno greeting (?:or|and) (?:no )?sign-?off\b|\bthe (?:reply|email body) (?:should|must) be\b|\bemail is in (?:english|korean|chinese)\b/i;
+  /\buser(?:'s|’s)? (?:intent|stated intent)\b|\bthe user, who\b|\bno greeting (?:or|and) (?:no )?sign-?off\b|\bsign-?off is omitted\b|\b(?:can(?:'|’)?t|cannot) sign with a name\b|\bthe (?:reply|email body) (?:should|must) be\b|\bemail is in (?:english|korean|chinese)\b|\bthat(?:'|’)?s a clear (?:yes|no)\b/i;
 
-/** The draft without such paragraphs. Pure. */
+/** "Sentence: "Yes, …"": the reply itself, wrapped. */
+const LABELLED = /^(?:sentence|reply|draft|answer)\s*[:：]\s*["“「](.+?)["”」]/iu;
+
+/** The draft without such paragraphs, or out of its label. Pure. */
 export function withoutTaskNotes(draft: string): string {
+  const inside = LABELLED.exec(draft.trim())?.[1];
+  if (inside) return inside.trim();
   if (!ABOUT_THE_TASK.test(draft)) return draft;
   return draft
     .split(/\n+/)

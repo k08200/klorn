@@ -249,6 +249,15 @@ describe("withoutTaskNotes", () => {
     const note =
       "The email is in Chinese, so the reply should be too. The user's intent is to decline.";
     expect(withoutTaskNotes(`${note}\n\n谢谢，这次我不参加了。`)).toBe("谢谢，这次我不参加了。");
+    expect(
+      withoutTaskNotes("Yes, that works.\n\n(Written as the user, who is not named in the email.)"),
+    ).toBe("Yes, that works.");
+    expect(withoutTaskNotes('Sentence: "네, B로 하겠습니다." That\'s a clear yes, short.')).toBe(
+      "네, B로 하겠습니다.",
+    );
+    expect(withoutTaskNotes("The user cannot log in since Monday.")).toBe(
+      "The user cannot log in since Monday.",
+    );
     expect(withoutTaskNotes("Hi Nadia,\n\nYes, book it.")).toBe("Hi Nadia,\n\nYes, book it.");
   });
 });

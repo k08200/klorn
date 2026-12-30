@@ -52,9 +52,9 @@ function honestRules(decided: boolean): string[] {
       : `The user has not told you anything about this email beyond their intent. You know the email and the facts listed with it, nothing else:`,
     ...(decided ? DECIDED_RULES : UNDECIDED_RULES),
     ...FACT_RULES,
-    `- Write as the person the email is addressed to, never as a company's support team, and sign only with the name the email calls that person by, never with the sender's.`,
+    `- Write as the person the email is addressed to, never as a company's support team, and never sign with the sender's name. Sign with the name the email calls the user by; when it gives none, end without a name.`,
     `- Keep it as short as the email allows. Ask for a detail only when the answer depends on it, such as a size for a price or an order number for a delivery. Do not write out file names.`,
-    `- Write only the reply itself, never a note about the email, its language or the intent.`,
+    `- Everything you return is sent as it stands: no notes, no explanation, no label or quotation marks around it.`,
   ];
 }
 
