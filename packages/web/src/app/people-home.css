@@ -399,6 +399,11 @@
     height: 28px;
     font-size: 12px;
   }
+  .ph-face-row {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
   .ph-face-md {
     width: 44px;
     height: 44px;
@@ -616,6 +621,224 @@
   .ph-frame:not([data-strip="full"]) .ph-pointer {
     display: none;
   }
+  /* ── Mail as a table: no mail is open ────────────────────── */
+  .ph-mail {
+    min-height: 100%;
+    padding-bottom: 24px;
+    font-size: 15px;
+    line-height: 24px;
+    letter-spacing: -0.01em;
+    color: var(--ph-ink);
+    background: var(--ph-paper);
+  }
+  .ph-mail > :not(section, .ph-mail-head) {
+    margin: 0 40px 12px;
+  }
+  .ph-mail-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 64px;
+    padding: 8px 32px 8px 28px;
+  }
+  /* The switcher and the field are Mail's own, dressed in utilities; !important
+     lets this layer restyle them here only. */
+  .ph-mail-head [data-testid="lane-switcher"] > button {
+    height: 36px !important;
+    padding-inline: 12px !important;
+    border-radius: 12px !important;
+    font-size: 15px !important;
+    color: var(--ph-ink-2) !important;
+  }
+  .ph-mail-head [data-testid="lane-switcher"] > [aria-checked="true"] {
+    color: var(--ph-ink) !important;
+    background: var(--ph-tint) !important;
+    box-shadow: none !important;
+  }
+  .ph-mail-new {
+    flex: none;
+    min-height: 44px !important;
+    padding-inline: 8px !important;
+    font-size: 15px !important;
+    font-weight: 600 !important;
+    white-space: nowrap;
+    color: var(--ph-blue) !important;
+  }
+  /* The field is its magnifier until it is used. */
+  .ph-mail-search {
+    flex: none;
+    width: 44px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .ph-mail-search input {
+    height: 44px !important;
+    padding-left: 44px !important;
+    border-color: transparent !important;
+    background: transparent !important;
+    cursor: pointer;
+  }
+  .ph-mail-search form > svg:first-child {
+    left: 14px !important;
+  }
+  .ph-mail-search:hover {
+    background: var(--ph-tint);
+  }
+  .ph-mail-search:is(:focus-within, [data-used]) {
+    width: min(320px, 32vw);
+    overflow: visible;
+    background: none;
+  }
+  .ph-mail-search:is(:focus-within, [data-used]) input {
+    border-color: var(--ph-edge) !important;
+    background: var(--ph-paper) !important;
+    cursor: text;
+  }
+  .ph-mail-row {
+    position: relative;
+    width: 100%;
+    transition: background-color 120ms ease-out;
+  }
+  .ph-mail-row:is(:hover, :focus-within) {
+    z-index: 10;
+    background-color: var(--ph-tint);
+  }
+  .ph-mail-row:has([aria-expanded="true"]) {
+    z-index: 30;
+  }
+  .ph-mail-row-link {
+    display: block;
+    /* A size container has no width of its own to give. */
+    width: 100%;
+    padding-inline: 40px;
+    container-type: inline-size;
+  }
+  .ph-mail-row-link:focus-visible {
+    outline-offset: -2px;
+  }
+  .ph-mail-row-cells {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 128px) 84px minmax(0, 1fr) 112px 72px;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+  }
+  .ph-mail-row-account {
+    display: none;
+  }
+  @container (min-width: 960px) {
+    .ph-mail-row-cells {
+      grid-template-columns: 32px minmax(0, 160px) 96px minmax(0, 1fr) 128px 80px;
+    }
+    .ph-mail-row-cells[data-accounts] {
+      grid-template-columns: 32px minmax(0, 160px) 96px minmax(0, 1fr) 128px 120px 80px;
+    }
+    .ph-mail-row-account {
+      display: block;
+    }
+  }
+  /* Too narrow for one line: name and lane over the subject, time over deadline. */
+  @container (max-width: 700px) {
+    .ph-mail-row-cells,
+    .ph-mail-row-cells[data-accounts] {
+      grid-template-columns: 32px fit-content(50%) auto minmax(0, 1fr) auto;
+      grid-template-areas: "face name lane . time" "face subject subject subject due";
+      gap: 0 12px;
+      min-height: 72px;
+      align-content: center;
+    }
+    .ph-mail-row-face {
+      grid-area: face;
+    }
+    .ph-mail-row-name {
+      grid-area: name;
+    }
+    .ph-mail-row-lane {
+      grid-area: lane;
+    }
+    .ph-mail-row-subject {
+      grid-area: subject;
+    }
+    .ph-mail-row-due {
+      grid-area: due;
+      text-align: right;
+    }
+    .ph-mail-row-time {
+      grid-area: time;
+    }
+  }
+  .ph-mail-row-dot {
+    position: absolute;
+    left: 20px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    margin-top: -3px;
+    border-radius: 50%;
+    background: var(--ph-blue);
+  }
+  .ph-mail-row-name,
+  .ph-mail-row-due,
+  .ph-mail-row-account {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ph-mail-row-subject {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ph-mail-row[data-unread] :is(.ph-mail-row-name, .ph-mail-row-title) {
+    font-weight: 600;
+  }
+  .ph-mail-row-snippet {
+    margin-left: 8px;
+    color: var(--ph-ink-2);
+  }
+  .ph-mail-row-due,
+  .ph-mail-row-account,
+  .ph-mail-row-time {
+    font-size: 14px;
+    letter-spacing: -0.006em;
+    color: var(--ph-ink-2);
+  }
+  .ph-mail-row-time {
+    white-space: nowrap;
+    text-align: right;
+  }
+  /* Over the face: the row is picked where the person is. */
+  .ph-mail-row-pick {
+    position: absolute;
+    inset-block: 0;
+    left: 34px;
+    width: 44px;
+  }
+  .ph-mail section > ul {
+    border-top: 1px solid var(--ph-line);
+  }
+  .ph-mail section > ul > li {
+    border-color: var(--ph-line);
+  }
+  @media (max-width: 899px) {
+    .ph-mail-head {
+      padding-inline: 12px;
+    }
+    .ph-mail > :not(section, .ph-mail-head) {
+      margin-inline: 24px;
+    }
+    .ph-mail-row-link {
+      padding-inline: 24px;
+    }
+    .ph-mail-row-dot {
+      left: 10px;
+    }
+    .ph-mail-row-pick {
+      left: 18px;
+    }
+  }
+
   .ph-home {
     display: flex;
     flex-direction: column;

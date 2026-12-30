@@ -67,6 +67,7 @@ import {
 } from "../../../components/mail/use-mail-v3";
 import { MailTidyNotice } from "../../../components/mail-tidy-notice";
 import { PAGE_SHELL } from "../../../components/page-shell";
+import { usePeopleHome } from "../../../components/people-home/people-state";
 import { useToast } from "../../../components/toast";
 import Button from "../../../components/ui/button";
 import { useLaneName } from "../../../components/ui/lane-chip";
@@ -152,6 +153,8 @@ function readerUndoFrom(params: ReturnType<typeof useSearchParams>): ReaderUndo 
 interface MailPane {
   /** The mail open in the reader beside the list; null when none is. */
   selectedId: string | null;
+  /** PEOPLE_HOME: no mail is open, and the list is a table over the whole sheet. */
+  table?: boolean;
 }
 
 /**
@@ -297,6 +300,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
 
   // MAIL_V3 (F2 / MD-1): the first visit in this tab opens on the first lane with mail.
   const allMail = peopleHomeOn(authUser);
+  const deadlineOf = usePeopleHome()?.deadlineOf;
   const setEntryLane = useCallback(
     // PEOPLE_HOME calls this screen "All mail", so it opens on all of it.
     (entry: LiveTier) => setView((prev) => ({ ...prev, lane: allMail ? "ALL" : entry })),
@@ -485,6 +489,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
     timeZone,
   };
   const rowCount = emails.length + threads.length;
+  const table = pane?.table === true;
 
   return (
     <>
@@ -507,13 +512,16 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
         // MAIL_V3: the density tokens (row heights, controls) follow the row density.
         data-density={v3 ? density : undefined}
         className={
-          pane
-            ? "flex flex-col gap-3 pb-6 pt-[18px] phone-landscape:gap-2 phone-landscape:pt-0 [&>*:not(section)]:mx-4"
-            : `${PAGE_SHELL} flex flex-col gap-3 phone-landscape:gap-2 phone-landscape:pt-0`
+          table
+            ? "ph-mail"
+            : pane
+              ? "flex flex-col gap-3 pb-6 pt-[18px] phone-landscape:gap-2 phone-landscape:pt-0 [&>*:not(section)]:mx-4"
+              : `${PAGE_SHELL} flex flex-col gap-3 phone-landscape:gap-2 phone-landscape:pt-0`
         }
       >
         <MailHeader
           compact={Boolean(pane)}
+          table={table}
           view={view}
           onChange={changeView}
           searchDraft={searchDraft}
@@ -539,7 +547,8 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                       onChange={runSearchOrLane}
                       disabled={filter === "threads"}
                       onDropMail={isDemo ? undefined : dropOnLane}
-                      wrap={Boolean(pane)}
+                      wrap={Boolean(pane) && !table}
+                      plain={table}
                     />
                   ),
                   search: (
@@ -643,7 +652,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
           }
         />
 
-        <MailTidyNotice className={pane ? "mx-4" : ""} />
+        <MailTidyNotice className={pane && !table ? "mx-4" : ""} />
 
         <section aria-label={t("nav.mail")} aria-busy={list.loading}>
           {list.loading ? (
@@ -677,6 +686,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
                   cursorId={pane?.selectedId ?? cursorId}
                   compact={Boolean(pane)}
                   everyTag={allMail}
+                  table={table ? { deadlineOf } : null}
                   pickedIds={pickedIds}
                   v3={
                     v3

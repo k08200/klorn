@@ -20,6 +20,7 @@ import type {
 import { dayKeyIn } from "../components/calendar/zoned-time";
 
 export { type PeopleHomeUser, peopleHomeOn } from "./people-home-flag";
+export { faceLetters, isPersonMail } from "./person-mail";
 
 // ── People ──────────────────────────────────────────────────────────────
 
@@ -336,6 +337,41 @@ export function whenWords(
   };
 }
 
+/** A row of the mail list, as far as its deadline goes. */
+export interface DeadlineSource {
+  id: string;
+  v3?: { due: string | null; dueBucket?: string | null; dueTimeKnown?: boolean };
+}
+
+/**
+ * A mail's deadline in words, for the mail table: what the strip says about it,
+ * else "Due soon", else what the judge read. Never when it came.
+ */
+export function deadlineWords(
+  email: DeadlineSource,
+  known: {
+    waiting: readonly PersonWaiting[];
+    deadlines: readonly Pick<DueSoonItem, "emailId" | "dueAt" | "dueBucket" | "dueTimeKnown">[];
+  },
+  locale: string,
+  clock: Clock,
+): TimeWords | null {
+  const words = (dueAt: string | null, overdue: boolean, dueTimeKnown?: boolean) =>
+    dueAt || overdue
+      ? whenWords({ dueAt, overdue, dueTimeKnown, receivedAt: null }, locale, clock)
+      : null;
+  for (const person of known.waiting) {
+    const mail = person.mails.find((m) => m.emailId === email.id);
+    const said = mail && words(mail.dueAt, mail.overdue, mail.dueTimeKnown);
+    if (said) return said;
+  }
+  const soon = known.deadlines.find((item) => item.emailId === email.id);
+  if (soon) return words(soon.dueAt, soon.dueBucket === "overdue", soon.dueTimeKnown);
+  // No bucket: the server keeps deadlines out of the list for this user.
+  if (!email.v3?.dueBucket) return null;
+  return words(email.v3.due, email.v3.dueBucket === "overdue", email.v3.dueTimeKnown);
+}
+
 export type Headline = { key: string; count: string };
 
 /** The two-line headline: today's deadlines, else who waits, else nothing. */
@@ -364,26 +400,6 @@ export function headline(
   if (input.failed || input.incomplete) return { key: "peopleHome.headline.unknown", count: "0" };
   if (input.others > 0) return { key: "peopleHome.headline.check", count: `${input.others}` };
   return { key: "peopleHome.headline.none", count: "0" };
-}
-
-const HANGUL_NAME = /^[가-힣]{2,4}$/;
-
-/**
- * The letters on a face without a photo. A Korean name reads by its given name
- * ("하늘") where there is room and by its surname where there is not; others
- * by their initials. A sender with no letters at all gets "@".
- */
-export function faceLetters(name: string, large: boolean): string {
-  const clean = name.trim();
-  if (HANGUL_NAME.test(clean)) return large ? clean.slice(-2) : clean.slice(0, 1);
-  const words = clean
-    .split("@")[0]
-    .split(/[\s._-]+/)
-    .map((word) => word.replace(/[^\p{L}\p{N}]/gu, ""))
-    .filter(Boolean);
-  if (words.length === 0) return "@";
-  const letters = words.slice(0, large ? 2 : 1).map((word) => [...word][0] ?? "");
-  return letters.join("").toLocaleUpperCase();
 }
 
 // ── The mail ────────────────────────────────────────────────────────────
