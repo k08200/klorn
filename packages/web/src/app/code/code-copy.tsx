@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { MailNotes } from "../../components/mail-notes";
 import Button from "../../components/ui/button";
 import { apiFetch } from "../../lib/api";
 import { useT } from "../../lib/i18n";
@@ -114,25 +115,28 @@ export function CodeCopy({ mailId }: { mailId: string }) {
     timeZone,
   }).format(new Date(state.expiresAt));
   return (
-    <section
-      aria-label={t("codeCopy.title")}
-      className="mt-6 flex max-w-md flex-col items-start gap-4 rounded-card border border-hairline bg-surface-panel p-6"
-    >
-      <p
-        data-testid="code"
-        className="select-all text-role-page tabular-nums tracking-widest text-ink"
+    <div className="mt-6 flex max-w-md flex-col gap-4">
+      <section
+        aria-label={t("codeCopy.title")}
+        className="flex flex-col items-start gap-4 rounded-card border border-hairline bg-surface-panel p-6"
       >
-        {code}
-      </p>
-      <Button className="min-h-11 w-full" onClick={() => void copyCode()}>
-        {t(copy === "copied" ? "codeCopy.copied" : "codeCopy.copy")}
-      </Button>
-      <p role="status" className={copy === "failed" ? "text-role-body text-ink" : "sr-only"}>
-        {copy === "copied" && t("codeCopy.copied")}
-        {copy === "failed" && t("codeCopy.copyFailed")}
-      </p>
-      <p className="text-role-caption text-ink-2">{t("codeCopy.until", { time: until })}</p>
-      {openMail}
-    </section>
+        <p
+          data-testid="code"
+          className="select-all text-role-page tabular-nums tracking-widest text-ink"
+        >
+          {code}
+        </p>
+        <Button className="min-h-11 w-full" onClick={() => void copyCode()}>
+          {t(copy === "copied" ? "codeCopy.copied" : "codeCopy.copy")}
+        </Button>
+        <p role="status" className={copy === "failed" ? "text-role-body text-ink" : "sr-only"}>
+          {copy === "copied" && t("codeCopy.copied")}
+          {copy === "failed" && t("codeCopy.copyFailed")}
+        </p>
+        <p className="text-role-caption text-ink-2">{t("codeCopy.until", { time: until })}</p>
+        {openMail}
+      </section>
+      <MailNotes emailId={mailId} />
+    </div>
   );
 }

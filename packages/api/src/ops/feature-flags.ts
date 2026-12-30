@@ -171,6 +171,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per judged mail by config.ts codeMailRingOpenTo
       // (judge/firewall-push.ts). True for "true" or "cohort".
       CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),
+      // Read per request by config.ts codeTidyOfferOpenTo (mail/mail-notes.ts); also
+      // needs MAIL_AUTO_TIDY_ENABLED. True for "true" or "cohort".
+      CODE_TIDY_OFFER_ENABLED: cohortCapableFlag(env, "CODE_TIDY_OFFER_ENABLED"),
       // Read per request by config.ts customerReplyGmailDoneOpenTo
       // (mail/today-customer-replies.ts): "Mark as done" on a Gmail thread.
       // True for "true" or "cohort".

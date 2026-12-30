@@ -4768,6 +4768,12 @@ const en: Record<string, string> = {
   "codeCopy.retry": "Try again",
   "codeCopy.openMail": "Open the mail",
   "codeCopy.until": "Available until {time}",
+  "mailNotes.code.offer": "From now on, delete mail like this 10 minutes after it arrives?",
+  "mailNotes.code.on": "On. Code mail that arrives from now on goes to Trash after 10 minutes.",
+  "mailNotes.code.failed": "Couldn't turn it on. Try again.",
+  "mailNotes.code.where": "You can turn it off at any time:",
+  "mailNotes.code.settings": "Auto-delete settings",
+  "mailNotes.code.turnOn": "Turn on",
   "mailTidy.title": "Auto-delete",
   "mailTidy.desc":
     "Klorn moves this mail to Trash. You can restore it here for 30 days. Starred mail always stays.",

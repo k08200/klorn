@@ -4756,6 +4756,12 @@ const ko: Record<string, string> = {
   "codeCopy.retry": "다시 시도",
   "codeCopy.openMail": "메일 열기",
   "codeCopy.until": "{time}까지 볼 수 있습니다",
+  "mailNotes.code.offer": "앞으로 이런 인증번호 메일을 도착 10분 뒤에 지울까요?",
+  "mailNotes.code.on": "켰습니다. 앞으로 오는 인증번호 메일은 10분 뒤 휴지통으로 옮깁니다.",
+  "mailNotes.code.failed": "켜지 못했습니다. 다시 시도해 주세요.",
+  "mailNotes.code.where": "언제든 끌 수 있습니다:",
+  "mailNotes.code.settings": "자동 삭제 설정",
+  "mailNotes.code.turnOn": "켜기",
   "mailTidy.title": "자동 삭제",
   "mailTidy.desc":
     "Klorn이 아래 메일을 휴지통으로 옮깁니다. 30일 안에는 여기서 되돌릴 수 있습니다. 별표한 메일은 항상 남겨 둡니다.",

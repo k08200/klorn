@@ -53,6 +53,7 @@ import {
   keyboardTriageOpenTo,
   mailAutoTidyOpenTo,
   mailCleanupOpenTo,
+  mailNotesOpenTo,
   mailSpamActionsOpenTo,
   mailV2Enabled,
   naverLoginEnabled,
@@ -933,6 +934,9 @@ export function authRoutes(app: FastifyInstance) {
           // MAIL_AUTO_TIDY_ENABLED: the web shows the auto-delete switches and
           // questions only when this is true, as /api/email/tidy answers.
           mailAutoTidy: mailAutoTidyOpenTo(user.id),
+          // Klorn's own line above an open mail (GET /api/email/:id/notes): the web
+          // asks for it only when this is true, as the route answers.
+          mailNotes: mailNotesOpenTo(user.id),
           // Server-driven client flag (MAIL_CLEANUP_ENABLED and
           // LIST_UNSUBSCRIBE_ALL_PROVIDERS, cohort-aware): the web confirms an
           // unsubscribe with "also archive existing mail" and offers the
