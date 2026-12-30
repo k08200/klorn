@@ -37,6 +37,8 @@ function PhotoPanel({ name }: { name: string }) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [picture, setPicture] = useState<ImageBitmap | null>(null);
   const [busy, setBusy] = useState(false);
+  // The choice being saved: marked at once, taken back if the server refuses it.
+  const [choosing, setChoosing] = useState<PhotoSharingWire | null>(null);
   const [errorKey, setErrorKey] = useState<string | null>(null);
   const [doneKey, setDoneKey] = useState<string | null>(null);
 
@@ -70,6 +72,7 @@ function PhotoPanel({ name }: { name: string }) {
       // The company's limit moved meanwhile: show what can be chosen now.
       if (code?.startsWith("SHARING_")) void load();
     } finally {
+      setChoosing(null);
       setBusy(false);
     }
   };
@@ -100,7 +103,9 @@ function PhotoPanel({ name }: { name: string }) {
     }, "settings.photo.saved");
   };
 
-  const share = (sharing: PhotoSharingWire) =>
+  const share = (sharing: PhotoSharingWire) => {
+    if (busy) return;
+    setChoosing(sharing);
     void change(
       () =>
         apiFetch<ProfilePhotoResponse>(`${PATH}/sharing`, {
@@ -109,6 +114,7 @@ function PhotoPanel({ name }: { name: string }) {
         }),
       "settings.photo.sharingSaved",
     );
+  };
 
   return (
     <section className="mb-8" aria-labelledby={titleId}>
@@ -173,7 +179,7 @@ function PhotoPanel({ name }: { name: string }) {
               data-testid="photo-file"
               onChange={(event) => void pick(event)}
             />
-            <Sharing view={view} busy={busy} onChange={share} />
+            <Sharing view={view} choosing={choosing} onChange={share} />
             {view.addresses.length > 0 && (
               <p className="text-role-caption text-ink-2 [overflow-wrap:anywhere]">
                 {t("settings.photo.addresses", { addresses: view.addresses.join(", ") })}
@@ -217,11 +223,11 @@ function OwnPhoto({ name, view }: { name: string; view: ProfilePhotoResponse }) 
 
 function Sharing({
   view,
-  busy,
+  choosing,
   onChange,
 }: {
   view: ProfilePhotoResponse;
-  busy: boolean;
+  choosing: PhotoSharingWire | null;
   onChange: (sharing: PhotoSharingWire) => void;
 }) {
   const { t } = useT();
@@ -229,7 +235,8 @@ function Sharing({
   const { current, options, company } = view.sharing;
   const words = { company: company?.name ?? "" };
   return (
-    <fieldset disabled={busy} className="space-y-1">
+    // Never disabled while saving: that would drop the keyboard focus.
+    <fieldset aria-busy={choosing !== null} className="space-y-1">
       <legend className="text-role-label font-semibold text-ink">
         {t("settings.photo.sharing.title")}
       </legend>
@@ -242,7 +249,7 @@ function Sharing({
             type="radio"
             name={name}
             value={option}
-            checked={current === option}
+            checked={(choosing ?? current) === option}
             onChange={() => onChange(option)}
             className="focus-ring mt-0.5 size-4 shrink-0 accent-accent-solid"
           />
