@@ -17,11 +17,21 @@
  *    neighbouring day, Home/End to the first / last; Enter or Space opens it.
  */
 
-import { type KeyboardEvent, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useT } from "../../../lib/i18n";
 import { ContextMenu } from "../../ui/context-menu";
 import type { MenuSection } from "../../ui/menu";
 import { EventBlock } from "../event-block";
+import { hourLabel, type MailDeadline } from "../people-week";
 import { formatHhMm, noonOfKey } from "../zoned-time";
 import {
   allDayEventsFor,
@@ -36,6 +46,9 @@ import {
 export const PX_PER_MINUTE = 0.8;
 const DAY_PX = 1440 * PX_PER_MINUTE;
 const SCROLL_TO_MINUTES = 7 * 60;
+/** PEOPLE_HOME opens on the working day, its first line just under the header. */
+const FLAT_SCROLL_TO_MINUTES = 9 * 60;
+const FLAT_TOP_ROOM_MINUTES = 15;
 
 export interface GridEvent extends GridEventInput {
   title: string;
@@ -67,6 +80,8 @@ export interface TimeGridProps<E extends GridEvent> {
    * null or absent = the browser's own menu, as before.
    */
   contextMenu?: (event: E) => { label: string; sections: MenuSection[] } | null;
+  /** PEOPLE_HOME: flat blocks in one colour, and the mail deadlines between them. */
+  flat?: { deadlines: readonly MailDeadline[]; deadlineLabel: (item: MailDeadline) => string };
 }
 
 interface DragState {
@@ -74,6 +89,43 @@ interface DragState {
   from: number;
   to: number;
   pointerId: number;
+}
+
+/** The height of a deadline's words, in minutes of the grid. */
+const DUE_WORDS_MINUTES = 35;
+
+/** A mail's deadline: an outlined day, or a line at its hour. It opens the mail. */
+function DueMark({
+  item,
+  label,
+  style,
+  above = false,
+}: {
+  item: MailDeadline;
+  label: string;
+  style?: CSSProperties;
+  above?: boolean;
+}) {
+  const props = {
+    title: item.title,
+    style,
+    "data-calendar-event": "",
+    "data-testid": "calendar-deadline",
+    "data-urgent": item.urgent || undefined,
+    "data-above": above || undefined,
+    className: item.minutes === null ? "ph-cal-due-day" : "ph-cal-due",
+  };
+  const words = <span>{label}</span>;
+  if (!item.emailId) return <div {...props}>{words}</div>;
+  return (
+    <Link
+      {...props}
+      href={`/email/${encodeURIComponent(item.emailId)}?markRead=false&queue=all`}
+      className={`${props.className} focus-ring`}
+    >
+      {words}
+    </Link>
+  );
 }
 
 export function TimeGrid<E extends GridEvent>({
@@ -91,6 +143,7 @@ export function TimeGrid<E extends GridEvent>({
   onNudge,
   onOpenDay,
   contextMenu,
+  flat,
 }: TimeGridProps<E>) {
   const { t, locale } = useT();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -99,7 +152,9 @@ export function TimeGrid<E extends GridEvent>({
     () => new Map(days.map((d) => [d, allDayEventsFor(events, d, timeZone)])),
     [events, days, timeZone],
   );
-  const hasAllDay = [...allDay.values()].some((list) => list.length > 0);
+  const due = flat?.deadlines.filter((item) => days.includes(item.dayKey)) ?? [];
+  const dueDays = due.filter((item) => item.minutes === null);
+  const hasAllDay = dueDays.length > 0 || [...allDay.values()].some((list) => list.length > 0);
 
   // Roving focus over the positioned blocks, in column then time order.
   const order = useMemo(() => {
@@ -121,18 +176,22 @@ export function TimeGrid<E extends GridEvent>({
   // first timed event in view. Set once the scroller is shorter than the day —
   // on mount the flex parent may not have constrained it yet, and a scrollTop
   // set then clamps to 0 (founder report 2026-12-18: the week opened at 00:00).
+  const isFlat = flat !== undefined;
   const firstEventMin = useMemo(() => {
-    let first = SCROLL_TO_MINUTES;
+    let first = isFlat ? FLAT_SCROLL_TO_MINUTES : SCROLL_TO_MINUTES;
     for (const list of layout.values()) for (const p of list) first = Math.min(first, p.top);
     return first;
-  }, [layout]);
+  }, [layout, isFlat]);
   const scrolled = useRef(false);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || scrolled.current) return;
     const place = () => {
       if (scrolled.current || el.scrollHeight <= el.clientHeight) return;
-      el.scrollTop = Math.max(0, (firstEventMin - 30) * PX_PER_MINUTE);
+      el.scrollTop = Math.max(
+        0,
+        (firstEventMin - (isFlat ? FLAT_TOP_ROOM_MINUTES : 30)) * PX_PER_MINUTE,
+      );
       scrolled.current = true;
     };
     place();
@@ -140,7 +199,7 @@ export function TimeGrid<E extends GridEvent>({
     const observer = new ResizeObserver(place);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [firstEventMin]);
+  }, [firstEventMin, isFlat]);
 
   const moveFocus = (id: string | undefined) => {
     if (!id) return;
@@ -227,36 +286,51 @@ export function TimeGrid<E extends GridEvent>({
     day: "numeric",
     timeZone: "UTC",
   });
-  const columns = `3.5rem repeat(${days.length}, minmax(0, 1fr))`;
+  const columns = `${flat ? "var(--ph-cal-hours)" : "3.5rem"} repeat(${days.length}, minmax(0, 1fr))`;
 
   return (
     <div
       ref={scrollRef}
-      className="relative min-h-0 flex-1 overflow-y-auto rounded-card border border-hairline bg-surface-panel"
+      className={
+        flat
+          ? "ph-cal-grid relative min-h-0 flex-1 overflow-y-auto"
+          : "relative min-h-0 flex-1 overflow-y-auto rounded-card border border-hairline bg-surface-panel"
+      }
     >
       {/* Day headers and all-day row stay on top while the hours scroll. */}
       <div className="sticky top-0 z-20 bg-surface-panel">
-        <div className="grid border-b border-hairline" style={{ gridTemplateColumns: columns }}>
+        <div
+          className={flat ? "ph-cal-days" : "grid border-b border-hairline"}
+          style={{ gridTemplateColumns: columns }}
+        >
           <div aria-hidden="true" />
           {days.map((day) => {
             const isToday = day === todayKey;
             const label = `${dayLong.format(noonOfKey(day))}${isToday ? `, ${t("calendar.v2.today")}` : ""}`;
             return (
-              <div key={day} className="flex justify-center py-1.5">
+              <div key={day} className={flat ? undefined : "flex justify-center py-1.5"}>
                 <button
                   type="button"
                   onClick={() => onOpenDay?.(day)}
                   aria-label={label}
                   aria-current={isToday ? "date" : undefined}
-                  className="focus-ring flex min-h-hit-sm items-baseline gap-1.5 rounded-control px-2 text-role-label text-ink-2 hover:bg-hover"
+                  className={
+                    flat
+                      ? "ph-cal-day focus-ring"
+                      : "focus-ring flex min-h-hit-sm items-baseline gap-1.5 rounded-control px-2 text-role-label text-ink-2 hover:bg-hover"
+                  }
                 >
                   <span>{weekday.format(noonOfKey(day))}</span>
                   <span
-                    className={`inline-flex min-w-6 justify-center rounded-full px-1 tabular-nums ${
-                      isToday ? "bg-accent-solid text-accent-solid-ink" : "text-ink"
-                    }`}
+                    className={
+                      flat
+                        ? "ph-cal-date"
+                        : `inline-flex min-w-6 justify-center rounded-full px-1 tabular-nums ${
+                            isToday ? "bg-accent-solid text-accent-solid-ink" : "text-ink"
+                          }`
+                    }
                   >
-                    {dayNum.format(noonOfKey(day))}
+                    {flat ? Number(day.slice(8)) : dayNum.format(noonOfKey(day))}
                   </span>
                 </button>
               </div>
@@ -266,12 +340,28 @@ export function TimeGrid<E extends GridEvent>({
 
         {/* All-day row */}
         {hasAllDay && (
-          <div className="grid border-b border-hairline" style={{ gridTemplateColumns: columns }}>
-            <div className="px-1 py-1 text-right text-role-caption text-ink-3">
+          <div
+            className={flat ? "ph-cal-allday" : "grid border-b border-hairline"}
+            style={{ gridTemplateColumns: columns }}
+          >
+            <div
+              className={flat ? "ph-cal-hour" : "px-1 py-1 text-right text-role-caption text-ink-3"}
+            >
               {t("calendar.v2.allDay")}
             </div>
             {days.map((day) => (
-              <ul key={day} className="flex min-w-0 flex-col gap-0.5 px-0.5 py-1">
+              <ul
+                key={day}
+                className={flat ? "ph-cal-cell" : "flex min-w-0 flex-col gap-0.5 px-0.5 py-1"}
+              >
+                {flat &&
+                  dueDays
+                    .filter((item) => item.dayKey === day)
+                    .map((item) => (
+                      <li key={item.key} className="min-w-0">
+                        <DueMark item={item} label={flat.deadlineLabel(item)} />
+                      </li>
+                    ))}
                 {(allDay.get(day) ?? []).map((event) => {
                   const color = colorOf(event) ?? "var(--color-accent)";
                   return (
@@ -280,11 +370,21 @@ export function TimeGrid<E extends GridEvent>({
                         type="button"
                         onClick={() => onOpen(event)}
                         aria-label={describe(event, null)}
-                        className="focus-ring flex w-full min-h-hit-sm items-center gap-1 truncate rounded-chip border-l-[3px] px-1.5 text-left text-role-caption text-ink hover:bg-hover"
-                        style={{
-                          borderLeftColor: color,
-                          backgroundColor: `color-mix(in srgb, ${color} 12%, var(--color-surface-panel))`,
-                        }}
+                        data-past={event.readOnly || day < todayKey || undefined}
+                        data-selected={event.id === selectedId || undefined}
+                        className={
+                          flat
+                            ? "ph-cal-event ph-cal-event-day focus-ring"
+                            : "focus-ring flex w-full min-h-hit-sm items-center gap-1 truncate rounded-chip border-l-[3px] px-1.5 text-left text-role-caption text-ink hover:bg-hover"
+                        }
+                        style={
+                          flat
+                            ? undefined
+                            : {
+                                borderLeftColor: color,
+                                backgroundColor: `color-mix(in srgb, ${color} 12%, var(--color-surface-panel))`,
+                              }
+                        }
                       >
                         <span className="truncate">{event.title || t("common.untitled")}</span>
                       </button>
@@ -303,10 +403,14 @@ export function TimeGrid<E extends GridEvent>({
           {Array.from({ length: 23 }, (_, i) => i + 1).map((hour) => (
             <span
               key={hour}
-              className="absolute right-1.5 -translate-y-1/2 text-role-caption tabular-nums text-ink-3"
+              className={
+                flat
+                  ? "ph-cal-hour absolute"
+                  : "absolute right-1.5 -translate-y-1/2 text-role-caption tabular-nums text-ink-3"
+              }
               style={{ top: hour * 60 * PX_PER_MINUTE }}
             >
-              {formatHhMm(hour * 60)}
+              {flat ? hourLabel(hour, locale) : formatHhMm(hour * 60)}
             </span>
           ))}
         </div>
@@ -324,7 +428,7 @@ export function TimeGrid<E extends GridEvent>({
               onPointerCancel={() => setDrag(null)}
             >
               {/* Hour and half-hour lines */}
-              {Array.from({ length: 48 }, (_, i) => i).map((slot) => (
+              {Array.from({ length: flat ? 24 : 48 }, (_, i) => (flat ? i * 2 : i)).map((slot) => (
                 <div
                   key={slot}
                   aria-hidden="true"
@@ -376,6 +480,7 @@ export function TimeGrid<E extends GridEvent>({
                     onKeyDown={(e) => onBlockKey(e, p.event, dayIndex)}
                     draftLabel={t("calendar.v2.draft")}
                     readOnlyLabel={t("calendar.v2.readOnly")}
+                    flat={flat && { past: Date.parse(p.event.endTime) <= now.getTime() }}
                   />
                 );
                 // `contents`: the menu's wrapper adds no box, so the block keeps
@@ -396,12 +501,37 @@ export function TimeGrid<E extends GridEvent>({
               {nowAt !== null && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 z-10 border-t border-accent"
+                  className={`pointer-events-none absolute inset-x-0 z-10 ${
+                    flat ? "ph-cal-now" : "border-t border-accent"
+                  }`}
                   style={{ top: nowAt * PX_PER_MINUTE }}
                 >
-                  <span className="absolute -top-1 -left-1 size-2 rounded-full bg-accent" />
+                  {!flat && (
+                    <span className="absolute -top-1 -left-1 size-2 rounded-full bg-accent" />
+                  )}
                 </div>
               )}
+              {flat &&
+                due
+                  .filter((item) => item.dayKey === day && item.minutes !== null)
+                  .map((item) => {
+                    const at = item.minutes ?? 0;
+                    // The words go above the line when an event, or the day's end, is under it.
+                    const under =
+                      at > 1440 - DUE_WORDS_MINUTES ||
+                      positioned.some(
+                        (p) => p.top < at + DUE_WORDS_MINUTES && p.top + p.height > at,
+                      );
+                    return (
+                      <DueMark
+                        key={item.key}
+                        item={item}
+                        label={flat.deadlineLabel(item)}
+                        style={{ top: at * PX_PER_MINUTE }}
+                        above={under}
+                      />
+                    );
+                  })}
             </section>
           );
         })}
