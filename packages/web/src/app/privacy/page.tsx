@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   description: "How Klorn handles Gmail, Calendar, and account data during beta.",
 };
 
-const updatedAt = "December 25, 2026";
+const updatedAt = "December 30, 2026";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
 function slug(title: string): string {
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
               Klorn is an AI attention firewall for your email. It reviews Gmail and Calendar
               context, classifies incoming messages into attention tiers ({TIER_NAMES}), summarizes
               what matters into daily briefings, and prepares actions — replies, labels, archiving —
-              that touch your mailbox only with your approval.
+              that touch your mailbox only with your approval, or by a rule you turned on yourself.
             </p>
           </Section>
 
@@ -179,6 +179,25 @@ export default function PrivacyPage() {
                 it is encrypted at rest (AES-256-GCM) — never stored in plaintext.
               </li>
               <li>
+                If you connect an iCloud mailbox over IMAP: the mailbox address and the app-specific
+                password you made for Klorn, plus the same categories of mail data as above for that
+                mailbox. It is not your Apple Account password, and it is encrypted at rest in the
+                same way.
+              </li>
+              <li>
+                If you connect an Outlook account: you sign in at Microsoft, and Klorn never sees
+                that password. Klorn stores the account address and the access tokens Microsoft
+                issues, encrypted at rest, plus the same categories of mail data as above for that
+                mailbox, and, if you connect its calendar, the same calendar data.
+              </li>
+              <li>
+                If you link Telegram: the id of your Telegram chat. From then on the notices you
+                receive there, and what you ask and are answered there, pass through Telegram&apos;s
+                servers and can include mail content such as a sender, a subject or a summary.
+                Nothing goes to Telegram before you link it, and you can disconnect it in Settings
+                at any time.
+              </li>
+              <li>
                 If you use the Klorn mobile app: the push token your device issues when you allow
                 notifications, the device platform (iOS or Android), and, if you subscribe in the
                 app, the store&apos;s record of that subscription.
@@ -199,6 +218,17 @@ export default function PrivacyPage() {
                 and the messages they matched. No message content. It is kept at most 30 days, so
                 you can undo the action and so Klorn&apos;s spam-folder check does not bring the
                 mail you cleaned up back into your lists, then deleted.
+              </li>
+              <li>
+                <strong className="text-ink">Auto-delete.</strong> It is off until you turn it on in
+                Settings. While it is on, Klorn moves promotional mail, or sign-in code mail about
+                10 minutes after it arrives, to your mailbox&apos;s Trash without asking each time.
+                Mail from before you turned it on is never moved. For each move it keeps the reason,
+                the sender and the subject for at most 30 days, so you can see and restore it. To
+                tell a shop&apos;s sale from mail you may want, it sends a sender&apos;s address and
+                a few subjects, never a body, to the AI provider, and stores the topic it found and
+                your choice to keep or delete that sender with your account. You can turn it off at
+                any time.
               </li>
               <li>
                 For each email Klorn classifies, when you first opened it or marked it read, replied
@@ -388,8 +418,8 @@ export default function PrivacyPage() {
                 <code className="text-ink">gmail.modify</code> — toggle read/star labels, archive,
                 move messages to trash (reversible), report spam (move a message to the spam folder,
                 reversible) and, if you set rules to block senders, move mail from the senders you
-                block out of your inbox, on commands you initiate or approve. Klorn never deletes a
-                message permanently.
+                block out of your inbox, on commands you initiate or approve, or by auto-delete if
+                you turned it on. Klorn never deletes a message permanently.
               </li>
               <li>
                 <code className="text-ink">gmail.send</code> — send a reply only after you
