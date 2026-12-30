@@ -1470,12 +1470,26 @@
   .ph-answer-main[hidden] {
     display: none;
   }
+  /* The button stays on the last line while the question grows. */
+  .ph-ask:has(.ph-ask-input) {
+    align-items: flex-end;
+  }
+  .ph-ask:has(.ph-ask-input) > svg {
+    margin-block: 12px;
+  }
   .ph-ask-input {
+    display: block;
+    padding-block: 10px;
+    line-height: 24px;
+    resize: none;
     outline: none;
     color: var(--ph-ink);
     background: none;
   }
   .ph-ask-input::placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--ph-ink-2);
     opacity: 1;
   }

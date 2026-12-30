@@ -20,6 +20,7 @@ import {
   writeAnswerSheet,
   writeReplyDraft,
 } from "../mail/reply-draft-writer.js";
+import { REPLY_OPTION_PRESETS, SUGGESTED_REPLY_PRESETS } from "../mail/reply-presets.js";
 
 const mail = {
   from: "Elena Brandt <elena@brandtlaw.example>",
@@ -101,6 +102,59 @@ describe("findUnsupportedClaims", () => {
     expect(findUnsupportedClaims("네, Design B로 하겠습니다.", ko)).toEqual([]);
     expect(findUnsupportedClaims("好的,可以。", zh)).toEqual([]);
     expect(findUnsupportedClaims("Yes.", { ...ko, intent: "영어로 답장해 줘" })).toEqual([]);
+  });
+
+  it("a footer or a quoted mail that names an attachment is no missing file", () => {
+    const meet = "Can we meet Thursday at 3?";
+    const yes = "Yes, Thursday at 3 works for me.";
+    for (const tail of [
+      "\n\n--\nThis email and any attachment is confidential and intended only for the recipient.",
+      "\n\nOn Mon, Dec 28, 2026 at 9:12 AM Dana Park <dana@example.com> wrote:\n> The plan is attached.",
+      "\n\n이 메일과 첨부 파일은 기밀이며 수신인만 볼 수 있습니다.",
+    ])
+      expect(findUnsupportedClaims(yes, { ...plain, attachments: [], body: meet + tail })).toEqual(
+        [],
+      );
+    expect(
+      findUnsupportedClaims(yes, {
+        ...plain,
+        attachments: [],
+        body: `${meet} The plan is attached.`,
+      }),
+    ).toHaveLength(1);
+  });
+
+  it("what the user asked to have said is kept", () => {
+    const said = (intent: string, draft: string) =>
+      findUnsupportedClaims(draft, { ...plain, intent });
+    expect(said("Tell them I paid the invoice yesterday", "I paid the invoice yesterday.")).toEqual(
+      [],
+    );
+    expect(said("견적서 어제 보냈다고 해 줘", "견적서는 어제 보냈습니다.")).toEqual([]);
+    expect(said("告诉他我昨天已经付款了", "我昨天已经付款了。")).toEqual([]);
+    // The fixed answers say nothing of the kind, so there a deed is still caught.
+    for (const { intent } of [...REPLY_OPTION_PRESETS, ...SUGGESTED_REPLY_PRESETS])
+      expect(said(intent, "I paid the invoice yesterday."), intent).toHaveLength(1);
+    expect(said("Yes", "I paid the invoice yesterday.")).toHaveLength(1);
+    expect(said("네, 좋아요", "입금했습니다.")).toHaveLength(1);
+  });
+
+  it("everyday words are no claims", () => {
+    for (const draft of [
+      "I'm looking forward to meeting you.",
+      "I'm going to have to pass this time.",
+      "그 일정으로 진행했으면 합니다.",
+    ])
+      expect(findUnsupportedClaims(draft, plain), draft).toEqual([]);
+    expect(findUnsupportedClaims("I'm looking into it.", plain)).toHaveLength(1);
+    expect(findUnsupportedClaims("I'm going through the plan now.", plain)).toHaveLength(1);
+  });
+
+  it("a very long mail is not walked to its end", () => {
+    const start = performance.now();
+    const body = "표지 시안을 봐 주세요. ".repeat(120_000);
+    expect(findUnsupportedClaims("네, 좋습니다.", { ...plain, attachments: [], body })).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(500);
   });
 
   it("a day is the user's own once they said what to answer", () => {
