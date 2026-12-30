@@ -6,7 +6,7 @@
  */
 
 import { stripQuotedReply } from "../judge/v3/due-refine.js";
-import { MONEY, type Money, readMoney } from "./money-text.js";
+import { findMoney, MONEY, type Money, readMoney } from "./money-text.js";
 
 export const BILL_KINDS = [
   "electricity",
@@ -20,16 +20,22 @@ export const BILL_KINDS = [
   "card",
   "cloud",
   "subscription",
+  /** Whatever it is for, it is taken automatically: that alone makes it recurring. */
+  "automatic",
 ] as const;
 export type BillKind = (typeof BILL_KINDS)[number];
 
 export interface BillFacts extends Money {
   kind: BillKind;
+  /** A notice that it was paid (automatically, by card): compared with other such notices only. */
+  paid: boolean;
   /** The customer or account number the mail names; two contracts are never compared. */
   account: string | null;
 }
 
 export interface BillMail {
+  /** The From header: "City Power" says the kind when the words do not. */
+  from?: string;
   subject: string;
   body: string | null;
 }
@@ -38,10 +44,16 @@ export interface BillMail {
 export const BILL_BODY_CHARS = 16_000;
 
 const BILL_SUBJECT =
-  /\b(?:e-?)?(?:bills?|invoices?|statements?)\b|\b(?:amount|payment)\s+due\b|청구|명세서|고지서|요금|관리비|보험료|결제\s?예정|账单|帐单|缴费|电费|水费|燃气费|话费|物业费|应缴/iu;
-/** Paid, returned, offered or explained: a different kind of mail with the same words. */
+  /\b(?:e-?)?(?:bills?|invoices?|statements?)\b|\b(?:amount|payment)\s+due\b|청구|명세서|고지서|요금|관리비|보험료|결제\s?예정|이용료|구독료|账单|帐单|缴费|电费|水费|燃气费|话费|物业费|应缴/iu;
+/** Paid already: the owner still wants to know why it was more. */
+const PAID =
+  /\breceipts?\b|\bpayment\s+(?:was\s+)?(?:received|confirm\w+|successful)|\bthank\s+you\s+for\s+your\s+payment|\b(?:has\s+been|was|is)\s+paid\b|\bpaid\s+(?:automatically|in\s+full|successfully|by\s+card)|\bauto-?pay\b|(?:납부|결제|수납|출금|이체)\s?(?:가\s?|이\s?)?(?:완료|되었|됐)|자동\s?(?:이체|납부|결제)|입금\s?확인|납부\s?확인|영수증|(?:缴费|支付|付款|扣款|扣费)成功|已(?:自动)?(?:缴|支付|扣)|自动扣(?:款|费)|收据/iu;
+/** Taken from the account without the user: recurring by nature. */
+const AUTOMATIC =
+  /\b(?:paid|charged|collected)\s+automatically|\bauto-?pay\b|\bdirect\s+debit\b|자동\s?(?:이체|납부|결제)|자동으로\s?(?:결제|출금)|自动扣(?:款|费)/iu;
+/** Returned, refused, offered or explained: a different kind of mail with the same words. */
 const NOT_A_BILL =
-  /\b(?:receipts?|refund(?:ed|s)?|(?:payment|we)\s+(?:was\s+)?received|payment\s+(?:confirm\w+|successful|failed|declined)|thank\s+you\s+for\s+your\s+payment|(?:has\s+been|was|is)\s+paid|paid\s+(?:in\s+full|successfully)|quotes?|estimates?|proposal|credit\s+note|orders?|disputes?|surveys?|pay\s?slips?|payroll|salary|how\s+to|tips|new\s+(?:rates?|prices?|tariffs?)|(?:rate|price|tariff)\s+(?:change|increase|update)s?|(?:bill|invoice)\s+(?:template|splitting))\b|납부\s?완료|결제\s?완료|수납\s?완료|입금\s?확인|납부\s?확인|영수증|환불|환급|견적|주문|급여|연봉|이의\s?(?:신청|제기)|요금제|요금\s?(?:인상|변경|개편|할인|제도)|절약|신청\s?완료|(?:缴费|支付|付款|扣款)成功|已(?:缴|支付)|退款|订单|工资|收据|报价|(?:电价|费率|资费)(?:调整|变更)/iu;
+  /\b(?:refund(?:ed|s)?|(?:payment|autopay|card)\s+(?:has\s+)?(?:failed|declined)|quotes?|estimates?|proposal|credit\s+note|orders?|disputes?|surveys?|pay\s?slips?|payroll|salary|how\s+to|tips|set\s+up|new\s+(?:rates?|prices?|tariffs?)|(?:rate|price|tariff)\s+(?:change|increase|update)s?|(?:bill|invoice)\s+(?:template|splitting))\b|환불|환급|실패|취소|견적|주문|급여|연봉|이의\s?(?:신청|제기)|요금제|요금\s?(?:인상|변경|개편|할인|제도)|절약|신청|退款|失败|取消|订单|工资|报价|(?:电价|费率|资费)(?:调整|变更)/iu;
 
 /** Money the user has, not money to pay. */
 const HOLDINGS =
@@ -79,13 +91,13 @@ const KINDS: [BillKind, RegExp][] = [
     "cloud",
     /\b(?:cloud|hosting|api|compute|server|usage-based)\b|클라우드|호스팅|서버|云(?:服务|计算|主机|账单)/iu,
   ],
-  ["subscription", /\bsubscriptions?\b|\bmonthly\s+(?:plan|fee)\b|구독|월\s?이용료|订阅|会员费/iu],
+  ["subscription", /\bsubscriptions?\b|\bmonthly\s+(?:plan|fee)\b|구독|이용료|订阅|会员费/iu],
 ];
 
 /** The amount to pay, best label first. */
 const TOTAL_LABELS = [
   /(?:total\s+)?amount\s+(?:due|payable|owed|to\s+pay)|total\s+(?:amount\s+)?(?:due|payable)|(?:new|statement)\s+balance(?:\s+due)?|total\s+balance\s+due|balance\s+due|청구\s?(?:금액|요금|액)|납부\s?(?:하실|할|예정|하셔야\s?할)?\s?(?:금액|요금|액|총액)|결제\s?(?:하실|할|예정)?\s?금액|(?:이번\s?달|당월|금월)\s?(?:청구|납부|결제)?\s?(?:금액|요금|관리비|보험료)|应(?:缴|还|付)(?:款|费用|电费|水费|话费|总)?(?:金额|总额|额)?|本期(?:应还|应缴|账单|电费|水费|费用|话费)?(?:金额|总额|款)?|(?:账单|缴费)(?:总)?金额/iu,
-  /(?:your|this\s+month.?s)\s+(?:[a-z]+\s+){0,3}(?:bill|invoice|statement|total|premium)(?:\s+for\s+[a-z]+(?:\s+20\d\d)?)?\s+(?:is|comes\s+to|totals)|(?:total|current)\s+(?:charges|cost)|total\s+amount|invoice\s+total|premium\s+due|합계(?:\s?금액)?|총\s?(?:금액|요금|액)|월\s?보험료|보험료|요금은|관리비는|(?:电费|水费|话费|燃气费|物业费)(?:为|是|共计|共|合计)|合计|总计|共计/iu,
+  /(?:your|this\s+month.?s)\s+(?:[a-z]+\s+){0,3}(?:bill|invoice|statement|total|premium)(?:\s+for\s+[a-z]+(?:\s+20\d\d)?)?\s+(?:is|comes\s+to|totals)|(?:total|current)\s+(?:charges|cost)|total\s+amount|invoice\s+total|premium\s+due|합계(?:\s?금액)?|총\s?(?:금액|요금|액)|월\s?보험료|보험료|요금은|관리비는|amount\s+paid|you\s+paid|we\s+charged(?:\s+you)?|payment\s+of|(?:결제|납부|출금|이체)\s?(?:완료|금액)|이용료|구독료|(?:扣款|扣费|支付|实付)金额|(?:电费|水费|话费|燃气费|物业费)(?:为|是|共计|共|合计)|合计|总计|共计/iu,
   /\btotal\b|\b(?:bill|invoice)\s+(?:of|for)\b/iu,
 ];
 /** A label that belongs to another month, or to a part of the bill. */
@@ -133,22 +145,39 @@ function totalIn(text: string): Money | null {
   return null;
 }
 
+/** A payment notice often gives its one amount without a label. */
+function onlyAmountIn(text: string): Money | null {
+  const amounts = findMoney(text);
+  const [first] = amounts;
+  if (!first || first.amount <= 0) return null;
+  const same = amounts.every((m) => m.amount === first.amount && m.currency === first.currency);
+  return same ? { amount: first.amount, currency: first.currency } : null;
+}
+
 /** Whether the subject alone can be a bill's: the cheap test before a body is read. */
 export function isBillSubject(subject: string): boolean {
-  return BILL_SUBJECT.test(subject) && !NOT_A_BILL.test(subject);
+  return (BILL_SUBJECT.test(subject) || PAID.test(subject)) && !NOT_A_BILL.test(subject);
 }
 
 export function readBill(mail: BillMail): BillFacts | null {
   if (!isBillSubject(mail.subject)) return null;
   const own = stripQuotedReply((mail.body ?? "").slice(0, BILL_BODY_CHARS));
   const kindOf = (text: string) => KINDS.find(([, words]) => words.test(text))?.[0];
-  const kind = kindOf(mail.subject) ?? kindOf(own.slice(0, 1_500));
+  const from = mail.from ?? "";
+  const kind =
+    kindOf(mail.subject) ??
+    kindOf(from) ??
+    (/\b(?:power|energy)\b/iu.test(from) ? "electricity" : undefined) ??
+    (/통신|텔레콤|电信|联通|\btelecom\b/iu.test(from) ? "phone" : undefined) ??
+    kindOf(own.slice(0, 1_500)) ??
+    (AUTOMATIC.test(`${mail.subject}\n${own.slice(0, 1_500)}`) ? "automatic" : undefined);
   if (!kind || HOLDINGS.test(`${mail.subject}\n${own.slice(0, 1_500)}`)) return null;
   const text = `${mail.subject}\n${own}`;
-  const total = totalIn(text);
+  const paid = PAID.test(text.slice(0, 1_500));
+  const total = totalIn(text) ?? (paid ? onlyAmountIn(text) : null);
   const account = accountIn(text);
   if (!total || account === undefined) return null;
-  return { kind, ...total, account };
+  return { kind, ...total, account, paid };
 }
 
 // ── The mail's own reason ───────────────────────────────────────────────
@@ -220,6 +249,7 @@ export function compareBill(bill: DatedBill, others: readonly DatedBill[]): Bill
       (other) =>
         other.receivedAt < bill.receivedAt &&
         other.kind === bill.kind &&
+        other.paid === bill.paid &&
         other.currency === bill.currency &&
         other.account === bill.account,
     )

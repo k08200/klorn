@@ -3,11 +3,14 @@
  * TUNED: the rules were adjusted on them. HELD: written before any adjustment and
  * scored once on the rules as they then stood. HARD: awkward layouts and sentences
  * that only sound like a reason, scored once after both. FINAL: scored once on the
- * rules after the corrections HARD asked for.
+ * rules after the corrections HARD asked for. PAID: notices of an automatic payment.
+ * "founder" and "benchmark" cases are from the mail benchmark the founder answered; the
+ * others were scored once on the rules made for the two "founder" ones.
  */
 
 export interface BillCase {
   name: string;
+  from?: string;
   subject: string;
   /** "{x}" is the amount. */
   body: string;
@@ -256,7 +259,7 @@ export const TUNED: BillCase[] = [
     body: "Amount due: ${x}",
     amount: "214.60",
     before: months("100.00", "100.00", "100.00"),
-    want: null,
+    want: { more: 114.6, earlier: [100, 100, 100], reason: null },
   },
   {
     name: "supplier invoices for different jobs",
@@ -447,7 +450,7 @@ export const HELD: BillCase[] = [
     body: "We charged ${x} to your card.",
     amount: "95.00",
     before: months("60.00", "60.00", "60.00"),
-    want: null,
+    want: { more: 35, earlier: [60, 60, 60], reason: null },
   },
   {
     name: "phone shop's offer",
@@ -487,7 +490,7 @@ export const HELD: BillCase[] = [
     body: "납부금액 {x}원",
     amount: "128,000",
     before: months("44,000", "43,000", "42,000"),
-    want: null,
+    want: { more: 84000, earlier: [44000, 43000, 42000], reason: null },
   },
   {
     name: "카드 두 장",
@@ -506,7 +509,7 @@ export const HELD: BillCase[] = [
     body: "缴费金额：{x}元",
     amount: "300.00",
     before: months("150.00", "150.00", "150.00"),
-    want: null,
+    want: { more: 150, earlier: [150, 150, 150], reason: null },
   },
   {
     name: "small amounts double",
@@ -813,5 +816,139 @@ export const FINAL: BillCase[] = [
     amount: "88.00",
     before: months("10.00", "10.00", "10.00"),
     want: null,
+  },
+];
+
+export const PAID: BillCase[] = [
+  {
+    name: "founder: power bill three times the usual",
+    from: "City Power <bills@citypower.example>",
+    subject: "Your February bill: ${x}, paid automatically",
+    body: "Your bill of ${x} was paid automatically on 10 February.",
+    amount: "612",
+    before: months("201", "188", "195"),
+    want: { more: 411, earlier: [201, 188, 195], reason: null },
+  },
+  {
+    name: "founder: 클라우드 결제 완료",
+    from: "클라우드박스 <billing@cloudbox.example>",
+    subject: "결제 완료 {x}원",
+    body: "2월 이용료 {x}원이 결제되었습니다.",
+    amount: "330,000",
+    before: months("11,000", "11,000", "11,000"),
+    want: { more: 319000, earlier: [11000, 11000, 11000], reason: null },
+  },
+  {
+    name: "bill and payment notice every month",
+    from: "Riverton Water <pay@water.example>",
+    subject: "Your water bill has been paid",
+    body: "Amount paid: ${x}",
+    amount: "96.00",
+    before: [
+      { days: 24, amount: "95.00", subject: "Your water bill", body: "Amount due: ${x}" },
+      { days: 30, amount: "40.00" },
+      { days: 54, amount: "40.00", subject: "Your water bill", body: "Amount due: ${x}" },
+      { days: 60, amount: "41.00" },
+    ],
+    want: { more: 56, earlier: [40, 41], reason: null },
+  },
+  {
+    name: "통신비 자동이체",
+    from: "모두통신 <bill@modu.example>",
+    subject: "[모두통신] 자동이체 출금 안내",
+    body: "출금금액: {x}원\n출금일: 12월 28일",
+    amount: "88,000",
+    before: months("52,000", "52,000", "52,000"),
+    want: { more: 36000, earlier: [52000, 52000, 52000], reason: null },
+  },
+  {
+    name: "燃气自动扣款",
+    from: "城市燃气 <bill@gas.example>",
+    subject: "燃气费自动扣款成功",
+    body: "扣款金额：{x}元",
+    amount: "260.00",
+    before: months("120.00", "110.00", "115.00"),
+    want: { more: 140, earlier: [120, 110, 115], reason: null },
+  },
+  {
+    name: "hosting receipt",
+    from: "Quarry Hosting <billing@quarry.example>",
+    subject: "Your receipt from Quarry Hosting",
+    body: "Receipt for December\nAmount paid ${x}",
+    amount: "84.00",
+    before: months("29.00", "29.00", "29.00"),
+    want: { more: 55, earlier: [29, 29, 29], reason: null },
+  },
+  {
+    name: "shop receipts",
+    from: "OfficeMart <receipts@officemart.example>",
+    subject: "Your receipt",
+    body: "5 boxes of paper\nAmount paid ${x}",
+    amount: "205.00",
+    before: months("40.00", "62.00", "38.00"),
+    want: null,
+  },
+  {
+    name: "payment refused",
+    from: "City Power <bills@citypower.example>",
+    subject: "Your bill: automatic payment failed",
+    body: "Your bill of ${x} could not be paid.",
+    amount: "612",
+    before: months("201", "188", "195"),
+    want: null,
+  },
+  {
+    name: "refund of a bill",
+    from: "City Power <bills@citypower.example>",
+    subject: "Refund of ${x} for your power bill",
+    body: "A refund of ${x} is on its way.",
+    amount: "612",
+    before: months("201", "188", "195"),
+    want: null,
+  },
+  {
+    name: "taxi",
+    from: "고고택시 <ride@taxi.example>",
+    subject: "결제 완료 {x}원",
+    body: "강남역에서 판교역까지 이용해 주셔서 감사합니다.",
+    amount: "41,000",
+    before: months("12,000", "9,000", "15,000"),
+    want: null,
+  },
+  {
+    name: "same subscription as ever",
+    from: "클라우드박스 <billing@cloudbox.example>",
+    subject: "결제 완료 {x}원",
+    body: "2월 이용료 {x}원이 결제되었습니다.",
+    amount: "11,000",
+    before: months("11,000", "11,000", "11,000"),
+    want: null,
+  },
+  {
+    name: "자동결제 신청",
+    from: "클라우드박스 <billing@cloudbox.example>",
+    subject: "자동결제 신청이 접수되었습니다",
+    body: "이용료 {x}원",
+    amount: "99,000",
+    before: months("11,000", "11,000", "11,000"),
+    want: null,
+  },
+  {
+    name: "benchmark n39: supplier taken automatically",
+    from: "墨丰耗材 <receipt@mofeng-supply.example>",
+    subject: "五月付款收据",
+    body: "樊老板您好:\n五月耗材款 {x} 元已从您的账户自动扣款成功,本邮件为付款收据,无需任何操作。\n感谢您的支持!",
+    amount: "2,980.00",
+    before: months("340.00", "300.00", "355.00"),
+    want: { more: 2640, earlier: [340, 300, 355], reason: null },
+  },
+  {
+    name: "benchmark n69: power bill by direct debit",
+    from: "Calder Power <bills@calderpower.example>",
+    subject: "Your February bill is ready",
+    body: "Hello Joanna,\n\nyour bill for February is GBP {x}. You pay by direct debit, so there is nothing you need to do. We'll collect it on 19 March.\n\nThank you for being with Calder Power.",
+    amount: "893.40",
+    before: months("231.00", "245.00", "210.00"),
+    want: { more: 662.4, earlier: [231, 245, 210], reason: null },
   },
 ];

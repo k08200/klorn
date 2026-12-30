@@ -4861,7 +4861,7 @@ const en: Record<string, string> = {
   "peopleHome.coupons.credit.worth": "{value} credit",
   "peopleHome.coupons.gift.worth": "{value} gift card",
   "peopleHome.coupons.until": "until {day}",
-  "peopleHome.coupons.noEnd": "no end date in the mail",
+  "peopleHome.coupons.noEnd": "no end date found",
   "peopleHome.coupons.copy": "Copy",
   "peopleHome.coupons.copy.label": "Copy code {code}",
   "peopleHome.coupons.copied": "Code copied",

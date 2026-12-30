@@ -53,7 +53,7 @@ const KINDS: [CouponKind, RegExp][] = [
   ],
   [
     "coupon",
-    /\bcoupons?\b|\bvouchers?\b|\byour\s+next\s+(?:[a-z]+\s+){1,3}is\s+\d{1,2}%\s+off\b|\b(?:promo(?:tion(?:al)?)?|discount|offer|reward)\s+codes?\b|\bcode\b[^.\n]{0,60}\b(?:off|discount)\b|\b(?:off|discount)\b[^.\n]{0,60}\bcode\b|쿠폰|할인\s?(?:코드|권)|优惠[券码]|折扣[券码]|代金券|抵用券|红包/iu,
+    /\bcoupons?\b|\bvouchers?\b|\byour\s+next\s+(?:[a-z]+\s+){1,3}is\s+\d{1,2}%\s+off\b|\b[Uu]se\s+["“]?[A-Z][A-Z0-9]{3,19}["”]?\s+(?:for|to\s+(?:get|take|save))\b[^.\n]{0,40}\b(?:off|discount)\b|\b(?:promo(?:tion(?:al)?)?|discount|offer|reward)\s+codes?\b|\bcode\b[^.\n]{0,60}\b(?:off|discount)\b|\b(?:off|discount)\b[^.\n]{0,60}\bcode\b|쿠폰|할인\s?(?:코드|권)|优惠[券码]|折扣[券码]|代金券|抵用券|红包/iu,
   ],
 ];
 
@@ -73,10 +73,13 @@ const QUESTION = /[?？]\s*$/u;
 
 /** Why it is this person's: what they did, or what happened to them. */
 const CAUSE =
-  /\b(?:sorry|apolog\w+|inconvenience|frustrat\w+|let\s+you\s+down|make\s+(?:it\s+up|this\s+right|things\s+right)|goodwill|your\s+(?:recent\s+|last\s+|first\s+)?(?:order|purchase|stay|visit|booking|flight|trip|claim|ticket|case|complaint|feedback|review|survey|return|patience|birthday|anniversary|loyalty|delivery)|happy\s+birthday|birthday\s+(?:gift|treat|coupon|credit)|(?:your\s+friend|\w+)\s+(?:joined|signed\s+up)\s+(?:with|using|through)|thank(?:s|\s+you)\s+for\s+(?:your|being|waiting|ordering|shopping|staying|visiting|letting|reporting|taking))\b|죄송|미안|사과|불편을?\s?(?:드|끼)|생일|(?:주문|구매|이용|후기|리뷰|설문|문의|예약|방문|신고|양해|기다려|참여)(?:에|을|를)?\s?(?:해\s?)?(?:주셔서|주신|감사|하신|해\s?주)|(?:후기|리뷰|설문)\s?(?:작성|참여)\s?(?:감사|보상|적립)|기다려\s?주셔서|抱歉|歉意|对不起|不便|致歉|补偿|生日|感谢您(?:的|购买|参与|耐心|反馈|评价|下单|光临)/iu;
+  /\b(?:receipt\s+(?:for|from)|sorry|apolog\w+|inconvenience|frustrat\w+|let\s+you\s+down|make\s+(?:it\s+up|this\s+right|things\s+right)|goodwill|your\s+(?:recent\s+|last\s+|first\s+)?(?:order|purchase|stay|visit|booking|flight|trip|claim|ticket|case|complaint|feedback|review|survey|return|patience|birthday|anniversary|loyalty|delivery)|happy\s+birthday|birthday\s+(?:gift|treat|coupon|credit)|(?:your\s+friend|\w+)\s+(?:joined|signed\s+up)\s+(?:with|using|through)|thank(?:s|\s+you)\s+for\s+(?:your|being|waiting|ordering|shopping|staying|visiting|letting|reporting|taking))\b|죄송|미안|사과|불편을?\s?(?:드|끼)|생일|(?:주문|구매|이용|후기|리뷰|설문|문의|예약|방문|신고|양해|기다려|참여)(?:에|을|를)?\s?(?:해\s?)?(?:주셔서|주신|감사|하신|해\s?주)|(?:후기|리뷰|설문)\s?(?:작성|참여)\s?(?:감사|보상|적립)|기다려\s?주셔서|抱歉|歉意|对不起|不便|致歉|补偿|生日|感谢您(?:的|购买|参与|耐心|反馈|评价|下单|光临)/iu;
 /** The coupon's own sentence puts it in the reader's hands. */
 const GIVEN =
-  /\b(?:(?:we.?ve|we\s+have|i.?ve|i\s+have|we|i)\s+(?:just\s+)?(?:added|credited|issued|applied|put|attached|included|sent|created|given)|(?:has|have)\s+been\s+(?:added|credited|issued|applied|deposited)|(?:was|were)\s+(?:added|credited|issued)|you(?:.?ve|\s+have)?\s+(?:just\s+)?(?:received|been\s+given|got)|(?:we|i).?d\s+like\s+to\s+(?:offer|give|send)|please\s+(?:accept|use|enjoy)|here(?:.?s|\s+is|\s+are)\s+(?:a|an|your|the|\$?\d+)|you\s+will\s+find\s+your|sent\s+you|is\s+yours|your\s+(?:birthday|anniversary)\s+(?:gift|coupon|voucher|credit|treat)|(?:your|a)\s+next\s+(?:[a-z]+\s+)?(?:order|purchase|visit|stay|booking|trip|ride|meal|dinner|month))\b|(?:발급|지급|적립|발송|제공)(?:해\s?|하여\s?)?(?:드렸|드립|드리|되었|됐|했|완료)|(?:보내|넣어|준비해|담아|함께)\s?(?:드렸|드립|드리)|(?:쿠폰|할인권|상품권|적립금|코드|기프티콘)(?:을|를|도)?\s?(?:함께\s?)?(?:드립니다|드려요|드릴게요)|다음\s?(?:주문|구매|방문|이용|결제)|재(?:구매|방문)|(?:为|给|向)您[^。\n]{0,14}(?:发放|存入|赠|送|奉上)|(?:送|赠送|赠与)您|您(?:已)?(?:收到|获得)|已(?:发放|存入|到账)|下次/iu;
+  /\b(?:(?:we.?ve|we\s+have|i.?ve|i\s+have|we|i)\s+(?:just\s+)?(?:added|credited|issued|applied|put|attached|included|sent|created|given)|(?:has|have)\s+been\s+(?:added|credited|issued|applied|deposited)|(?:was|were)\s+(?:added|credited|issued)|you(?:.?ve|\s+have)?\s+(?:just\s+)?(?:received|been\s+given|got)|(?:we|i).?d\s+like\s+to\s+(?:offer|give|send)|please\s+(?:accept|use|enjoy)|here(?:.?s|\s+is|\s+are)\s+(?:a|an|your|the|\$?\d+)|you\s+will\s+find\s+your|sent\s+you|is\s+yours|your\s+(?:birthday|anniversary)\s+(?:gift|coupon|voucher|credit|treat)|(?:your|a)\s+next\s+(?:[a-z]+\s+)?(?:one|order|purchase|visit|stay|booking|trip|ride|meal|dinner|month)|(?:off|discount)[^.\n]{0,20}\snext\s+time)\b|(?:발급|지급|적립|발송|제공)(?:해\s?|하여\s?)?(?:드렸|드립|드리|되었|됐|했|완료)|(?:보내|넣어|준비해|담아|함께)\s?(?:드렸|드립|드리)|(?:쿠폰|할인권|상품권|적립금|코드|기프티콘)(?:을|를|도)?\s?(?:함께\s?)?(?:드립니다|드려요|드릴게요)|다음\s?(?:주문|구매|방문|이용|결제)|재(?:구매|방문)|(?:为|给|向)您[^。\n]{0,14}(?:发放|存入|赠|送|奉上)|(?:送|赠送|赠与)您|您(?:已)?(?:收到|获得)|已(?:发放|存入|到账)|下次/iu;
+/** The receipt of the reader's own order: a code printed on it is theirs to use. */
+const RECEIPT =
+  /\breceipt\b|\bthank(?:s|\s+you)\s+for\s+your\s+(?:order|purchase)|\bpaid\s+by\s+card\b|영수증|주문해\s?주셔서|구매해\s?주셔서|收据|感谢您的(?:购买|下单|订单)/iu;
 /** Words that it is already in the reader's account or hands: no further reason is needed. */
 const RECEIVED =
   /\b(?:(?:to|in|on)\s+your\s+(?:account|wallet|profile|workspace)|credited\s+your\s+account|sent\s+you|you(?:.?ve|\s+have)?\s+(?:just\s+)?(?:received|been\s+given)|is\s+yours|issued)\b|(?:계정|고객님|회원님)[^.\n]{0,12}(?:지급|발급|적립)|(?:발급|지급|발송)(?:해\s?)?(?:드렸|되었|됐|했)|보내\s?드렸|(?:为|向)您[^。\n]{0,14}(?:发放|存入)|送您|您收到|已(?:发放|存入|到账)/iu;
@@ -109,6 +112,9 @@ const CODE_AFTER_COLON =
 /** "AB12CD34, EF56GH78": a batch, not one person's code. */
 const CODE_LIST =
   /(?<![A-Z0-9_-])(?=[A-Z0-9_-]*\d)[A-Z0-9_-]{5,20}(?:\s*[,;、]\s*|\s+)(?=[A-Z0-9_-]*\d)[A-Z0-9_-]{5,20}(?![A-Z0-9_-])/u;
+/** "Use SPRING for 10% off": the code without the word. */
+const CODE_IN_USE =
+  /\b[Uu]se\s+["“]?([A-Z][A-Z0-9]{3,19})["”]?\s+(?:for|to\s+(?:get|take|save))\b/gu;
 const CODE_FIRST =
   /(?<![A-Za-z0-9_-])([A-Z0-9][A-Z0-9_-]{3,28})["'”’*]{0,3}\s*(?:쿠폰\s?)?(?:코드|优惠码|code\b)/gu;
 const OTHER_CODES =
@@ -124,7 +130,7 @@ function looksLikeCode(text: string): boolean {
 function codesIn(text: string): Set<string> {
   const codes = new Set<string>();
   if (OTHER_CODES.test(text)) return codes;
-  for (const pattern of [CODE_RE, CODE_AFTER_COLON, CODE_FIRST]) {
+  for (const pattern of [CODE_RE, CODE_AFTER_COLON, CODE_IN_USE, CODE_FIRST]) {
     for (const [, code] of text.matchAll(pattern)) if (looksLikeCode(code)) codes.add(code);
   }
   return codes;
@@ -177,12 +183,17 @@ export function readCoupon(mail: CouponMail): CouponFacts | null {
   if (!KINDS.some(([, noun]) => noun.test(text)) || EVERYONE.test(text) || ABOUT_COUPONS.test(text))
     return null;
   const toMany = mail.list || isClearMarketing({ labels: [...mail.labels], subject: mail.subject });
+  const receipt = !toMany && RECEIPT.test(text);
   const sentences = sentencesOf(text);
 
   for (const [at, sentence] of sentences.entries()) {
     const kind = KINDS.find(([, noun]) => noun.test(sentence))?.[0];
     if (!kind) continue;
-    if (doubtful(sentence) || UP_TO.test(sentence) || !GIVEN.test(sentence)) continue;
+    if (doubtful(sentence) || UP_TO.test(sentence)) continue;
+    // On a receipt the code and its worth in one sentence are enough.
+    const printed =
+      receipt && codesIn(sentence).size === 1 && worthIn(sentence, text).percent !== null;
+    if (!printed && !GIVEN.test(sentence)) continue;
     const near = sentences
       .slice(Math.max(0, at - NEAR), at + NEAR + 1)
       .filter((part) => !doubtful(part));
@@ -190,7 +201,7 @@ export function readCoupon(mail: CouponMail): CouponFacts | null {
     // A thank-you or an apology near a coupon proves little by itself: the coupon's
     // own sentence must hand it over, and mail to a list needs the reason and that
     // it is already theirs.
-    const cause = CAUSE.test(around);
+    const cause = printed || CAUSE.test(around);
     const received = RECEIVED.test(sentence);
     if (toMany ? !(cause && received) : !(cause || received)) continue;
     const codes = codesIn(around);

@@ -4561,7 +4561,7 @@ const zh: Record<string, string> = {
   "peopleHome.coupons.credit.worth": "{value} 余额",
   "peopleHome.coupons.gift.worth": "{value} 礼品卡",
   "peopleHome.coupons.until": "有效期至 {day}",
-  "peopleHome.coupons.noEnd": "邮件未注明期限",
+  "peopleHome.coupons.noEnd": "期限请查看邮件",
   "peopleHome.coupons.copy": "复制",
   "peopleHome.coupons.copy.label": "复制优惠码 {code}",
   "peopleHome.coupons.copied": "已复制优惠码",

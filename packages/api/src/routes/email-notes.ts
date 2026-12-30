@@ -35,6 +35,7 @@ export async function emailNotesRoutes(app: FastifyInstance) {
         where: { userId, OR: [{ id }, { gmailId: id }] },
         select: {
           id: true,
+          from: true,
           subject: true,
           snippet: true,
           body: true,

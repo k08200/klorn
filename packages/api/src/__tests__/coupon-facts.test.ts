@@ -9,6 +9,7 @@ import {
   FRESH,
   HELD,
   LAST,
+  RECEIPT,
   RECEIVED_DAY,
   TUNED,
 } from "./fixtures/coupon-mails.js";
@@ -37,7 +38,7 @@ function seen(mail: CouponCase, facts: CouponFacts | null) {
   );
 }
 
-const cases = [...TUNED, ...HELD, ...FRESH, ...LAST, ...FINAL];
+const cases = [...TUNED, ...HELD, ...FRESH, ...LAST, ...FINAL, ...RECEIPT];
 const theirs = cases.filter((mail) => mail.want !== null);
 const others = cases.filter((mail) => mail.want === null);
 

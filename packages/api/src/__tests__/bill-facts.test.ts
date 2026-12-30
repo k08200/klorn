@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { compareBill, type DatedBill, readBill, statedReason } from "../mail/bill-facts.js";
-import { type BillCase, FINAL, HARD, HELD, TUNED } from "./fixtures/bill-mails.js";
+import { type BillCase, FINAL, HARD, HELD, PAID, TUNED } from "./fixtures/bill-mails.js";
 
 const NOW = new Date("2026-12-30T03:00:00Z");
 const at = (days: number) => new Date(NOW.getTime() - days * 86_400_000);
@@ -10,10 +10,11 @@ const fill = (text: string, amount: string) => text.replaceAll("{x}", amount);
 
 function line(mail: BillCase) {
   const body = fill(mail.body, mail.amount) + (mail.extra ?? "");
-  const facts = readBill({ subject: mail.subject, body });
+  const facts = readBill({ from: mail.from, subject: mail.subject, body });
   if (!facts) return null;
   const others = mail.before.flatMap((row): DatedBill[] => {
     const earlier = readBill({
+      from: mail.from,
       subject: row.subject ?? mail.subject,
       body: fill(row.body ?? mail.body, row.amount),
     });
@@ -30,7 +31,7 @@ function line(mail: BillCase) {
   );
 }
 
-const cases = [...TUNED, ...HELD, ...HARD, ...FINAL];
+const cases = [...TUNED, ...HELD, ...HARD, ...FINAL, ...PAID];
 const higher = cases.filter((mail) => mail.want !== null);
 const others = cases.filter((mail) => mail.want === null);
 

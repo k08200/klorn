@@ -153,7 +153,7 @@ test("copies the code, opens the rest, and Done takes one away", async ({ page, 
   await rows.getByRole("button", { name: "1 more" }).click();
   await expect(rows.getByRole("listitem")).toHaveCount(3);
   await expect(rows).toContainText("$12.50 credit");
-  await expect(rows).toContainText("no end date in the mail");
+  await expect(rows).toContainText("no end date found");
   await rows.getByRole("button", { name: "Done with 15% off from Northwind Support" }).click();
   await expect(rows.getByRole("listitem")).toHaveCount(2);
   await expect(rows.getByRole("heading")).toBeFocused();

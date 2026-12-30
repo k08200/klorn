@@ -15,6 +15,7 @@ import { mailNotesFor } from "../mail/mail-notes.js";
 
 const mail = (subject: string, body = "") => ({
   id: "m1",
+  from: "Acme <no-reply@acme.example>",
   subject,
   snippet: null,
   body,

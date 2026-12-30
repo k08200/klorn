@@ -4,7 +4,8 @@
  * rules were adjusted and scored once on the rules as they then stood. FRESH:
  * written after that and scored once too. LAST: look-alikes only, scored once
  * after the corrections FRESH asked for. FINAL: scored once on the rules after
- * the coupon's own sentence had to hand it over.
+ * the coupon's own sentence had to hand it over. RECEIPT: a coupon on a receipt,
+ * the founder's own example first; the rest scored once on the rules made for it.
  */
 
 export interface CouponCase {
@@ -840,5 +841,51 @@ export const FINAL: CouponCase[] = [
     subject: "优惠券问题",
     body: "您好，我收到的优惠券用不了，订单号8821，请帮我看看。",
     want: null,
+  },
+];
+
+export const RECEIPT: CouponCase[] = [
+  {
+    name: "founder: receipt with 10% off the next one",
+    subject: "Receipt for order 5512, and 10% off your next one",
+    body: "Thank you. 5 boxes, $205, paid by card. Use SPRING for 10% off next time.",
+    want: { percent: 10, code: "SPRING", lastDay: null },
+  },
+  {
+    name: "bakery receipt",
+    subject: "Your receipt from Alder Bakery",
+    body: "Total $14.20, paid.\nUse CRUMB5 to get 5% off your next visit, before March 1, 2027.",
+    want: { percent: 5, code: "CRUMB5", lastDay: "2027-03-01" },
+  },
+  {
+    name: "영수증 쿠폰",
+    subject: "주문 5512 영수증",
+    body: "주문해 주셔서 감사합니다. 총 205,000원 결제되었습니다.\n다음 주문에 쓰실 수 있는 10% 할인 코드: SPRING10",
+    want: { percent: 10, code: "SPRING10" },
+  },
+  {
+    name: "receipt, sale for all",
+    subject: "Receipt for order 5513",
+    body: "Thank you. $20 paid. Use SALE to get up to 50% off boots this week.",
+    want: null,
+  },
+  {
+    name: "flyer without the word code",
+    subject: "Spring is here",
+    body: "Use SPRING for 10% off next time you shop.",
+    list: true,
+    want: null,
+  },
+  {
+    name: "receipt, no coupon",
+    subject: "Receipt for order 5514",
+    body: "Thank you. $80 paid by card. Use VISA for your next order.",
+    want: null,
+  },
+  {
+    name: "benchmark n34: a code printed on the receipt",
+    subject: "Thank you! Plus 30% off just for you",
+    body: "Hi Elspeth,\n\nthanks for your order. Here is your receipt.\n\nOrder 8817\n3 x oat shampoo 5 l   GBP 57.00\nDelivery              GBP 7.80\nPaid by card          GBP 64.80\n\nYour parcel leaves us tomorrow.\n\n*** BECAUSE YOU'RE GREAT: 30% off brushes and combs until Sunday with the code WOOF. Shop now! ***",
+    want: { percent: 30, code: "WOOF" },
   },
 ];

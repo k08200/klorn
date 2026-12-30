@@ -4848,7 +4848,7 @@ const ko: Record<string, string> = {
   "peopleHome.coupons.credit.worth": "{value} 적립금",
   "peopleHome.coupons.gift.worth": "{value} 상품권",
   "peopleHome.coupons.until": "{day}까지",
-  "peopleHome.coupons.noEnd": "메일에 기한이 없습니다",
+  "peopleHome.coupons.noEnd": "기한은 메일에서 확인하세요",
   "peopleHome.coupons.copy": "복사",
   "peopleHome.coupons.copy.label": "코드 {code} 복사",
   "peopleHome.coupons.copied": "코드를 복사했습니다",
