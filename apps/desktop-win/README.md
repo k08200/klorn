@@ -333,6 +333,13 @@ to the file with any other setting, so a stored `system` without
 `windowChromeChosen` counts as no choice. `KLORN_WIN_CHROME` overrides the
 setting for one run (testing).
 
+The frame is checked with a real pointer and keys by
+`scripts/frame-check.ps1`, started by hand from the workflow "Desktop Windows
+frame check" (Windows 11 and Windows Server runners, about half an hour each).
+Run it before a release that changes the window. One of its limits: in each of
+20 first starts with the app data deleted, Windows' bar must give way within
+15 s, counted from the moment the window opens.
+
 ## Shell settings
 
 `%APPDATA%\ai.klorn.desktop.win\shell-settings.json`, read at start and
