@@ -1197,7 +1197,7 @@ export const es: Messages = {
   "accounts.provider.icloud": "iCloud",
   "accounts.provider.imap": "Otro correo (IMAP)",
   "accounts.status.connected": "Conectada",
-  "accounts.status.beta": "Beta",
+  "accounts.status.beta": "Limitado",
   "accounts.status.reconnect": "Reconectar",
   "accounts.status.add": "Añadir",
   "accounts.calendar.name": "Calendario",
@@ -1220,7 +1220,7 @@ export const es: Messages = {
   "accounts.add.startFailed": "No se pudo empezar a conectar. Inténtalo de nuevo.",
   "accounts.add.needsPro": "Otra cuenta necesita Pro.",
   "accounts.betaNote":
-    "Este proveedor está en beta: se lee el correo y algunas acciones aún no están disponibles.",
+    "Se lee el correo y algunas acciones aún no están disponibles.",
   "accounts.reconnectNote":
     "Klorn perdió el acceso a esta cuenta. Reconéctala para seguir sincronizando.",
   "accounts.reconnect": "Reconectar",

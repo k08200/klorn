@@ -395,7 +395,6 @@
 "account.disconnect" = "断开连接";
 "account.disconnect.confirm" = "要断开 %@ 吗？Klorn 将停止读取它。已同步的邮件会保留。";
 "account.naver.connect" = "连接 Naver 邮箱…";
-"common.beta" = "测试版";
 "account.naver.email" = "Naver 地址";
 "account.naver.password" = "应用专用密码";
 "account.naver.password.hint" = "Naver 邮件 > 设置 > IMAP/SMTP：打开它，并使用那里的应用专用密码，而不是登录密码。";
@@ -406,7 +405,7 @@
 "account.icloud.connect" = "连接 iCloud 邮件…";
 "account.icloud.title" = "连接 iCloud 邮件";
 "account.naver.title" = "连接 Naver 邮件";
-"account.icloud.body" = "iCloud Mail (beta) 通过 IMAP 连接。新邮件会分到与 Gmail 相同的通道。";
+"account.icloud.body" = "iCloud Mail 通过 IMAP 连接。新邮件会分到与 Gmail 相同的通道。";
 "account.icloud.email" = "Apple ID 电子邮件";
 "account.icloud.password" = "App 专用密码";
 "account.icloud.password.hint" = "请使用 App 专用密码，而不是 Apple ID 密码。可在 appleid.apple.com ▸ 登录与安全 ▸ App 专用密码中创建，且必须已开启双重认证。";
@@ -426,7 +425,7 @@
 "account.imap.connectClosed" = "Klorn 已暂停 %@ 同步。你仍可以断开邮箱的连接。";
 "account.preset.connect" = "连接 %@ 邮箱…";
 "account.preset.title" = "连接 %@ 邮箱";
-"account.preset.body" = "此邮箱通过 IMAP 连接（beta）。新邮件会分到与 Gmail 相同的通道。";
+"account.preset.body" = "此邮箱通过 IMAP 连接。新邮件会分到与 Gmail 相同的通道。";
 "account.preset.email" = "电子邮件地址";
 "account.preset.password" = "应用专用密码";
 "account.preset.help.link" = "打开 %@ 帮助";
