@@ -3,6 +3,7 @@ import { SAMPLES } from "../src/app/playground/samples";
 import en from "../src/lib/locales/en";
 import ko from "../src/lib/locales/ko";
 import zh from "../src/lib/locales/zh";
+import { openPlayground } from "./support/playground";
 
 /**
  * The signed-out playground's language: from the website's link, or picked on
@@ -22,7 +23,7 @@ test.describe("playground: language for a signed-out visitor", () => {
     test(`a ${language} link opens the page in ${language} and stores nothing`, async ({
       page,
     }) => {
-      await page.goto(`/playground?lang=${language}&lp=%2F${language}%2Fpricing%2F`);
+      await openPlayground(page, `?lang=${language}&lp=%2F${language}%2Fpricing%2F`);
       await expect(title(page, table)).toBeVisible();
       await expect(page.locator("html")).toHaveAttribute("lang", htmlLang);
       await expect(picker(page)).toHaveValue(language);
@@ -31,7 +32,7 @@ test.describe("playground: language for a signed-out visitor", () => {
   }
 
   test("an unknown language in the link reads as English", async ({ page }) => {
-    await page.goto("/playground?lang=ja");
+    await openPlayground(page, "?lang=ja");
     await expect(picker(page)).toHaveValue("en");
     await expect(title(page, en)).toBeVisible();
   });
@@ -40,14 +41,14 @@ test.describe("playground: language for a signed-out visitor", () => {
     await page.addInitScript(() =>
       localStorage.setItem("klorn-profile", JSON.stringify({ language: "zh" })),
     );
-    await page.goto("/playground?lang=ko");
+    await openPlayground(page, "?lang=ko");
     await expect(title(page, zh)).toBeVisible();
     await expect(picker(page)).toHaveValue("zh");
   });
 
   test("the link's language ends with the playground", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/playground?lang=ko");
+    await openPlayground(page, "?lang=ko");
     await page.getByRole("link", { name: ko["playground.nav.login"], exact: true }).click();
     await page.waitForURL(/\/login/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -56,7 +57,7 @@ test.describe("playground: language for a signed-out visitor", () => {
   test("the choice works by keyboard and is kept over the link after a reload", async ({
     page,
   }) => {
-    await page.goto("/playground?lang=ko");
+    await openPlayground(page, "?lang=ko");
     await expect(title(page, ko)).toBeVisible();
     await page.getByRole("combobox", { name: ko["settings.language"] }).focus();
     await page.keyboard.press("ArrowDown");
@@ -71,7 +72,7 @@ test.describe("playground: language for a signed-out visitor", () => {
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const language of ["en", "ko", "zh"]) {
-      await page.goto(`/playground?lang=${language}`);
+      await openPlayground(page, `?lang=${language}`);
       await expect(picker(page)).toHaveValue(language);
       const box = await picker(page).boundingBox();
       expect(box?.height).toBeGreaterThanOrEqual(44);
@@ -85,7 +86,7 @@ test.describe("playground: language for a signed-out visitor", () => {
   });
 
   test("an untouched sample follows the page's language", async ({ page }) => {
-    await page.goto("/playground?lang=ko");
+    await openPlayground(page, "?lang=ko");
     const subject = page.locator("main input").nth(1);
     await expect(subject).toHaveValue(SAMPLES.ko[0].subject);
     await page.getByRole("button", { name: ko["playground.samples.receipt"], exact: true }).click();
@@ -95,7 +96,7 @@ test.describe("playground: language for a signed-out visitor", () => {
   });
 
   test("a visitor's own text is kept when the language changes", async ({ page }) => {
-    await page.goto("/playground?lang=ko");
+    await openPlayground(page, "?lang=ko");
     const subject = page.locator("main input").nth(1);
     await expect(subject).toHaveValue(SAMPLES.ko[0].subject);
     await subject.fill("내가 쓴 제목");
