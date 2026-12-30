@@ -1,11 +1,11 @@
 /**
- * `forms.json` and `forms-unseen.json`: mails from a business's contact form
- * and mails laid out like one, every one made up, by authors who had seen
- * nothing of this repository, half English and half Korean, two in five a
- * request. The first (640) was scored blind once, then opened to fix
- * mail/website-form.ts and the model's form note. The second (320) was written
- * for the judgement after that: do not read it to change either, or it stops
- * measuring.
+ * `forms.json` (640), `forms-second.json` (320) and `forms-unseen.json` (320):
+ * mails from a business's contact form and mails laid out like one, every one
+ * made up, by authors who had seen nothing of this repository, half English and
+ * half Korean, two in five a request. The first two were scored blind once and
+ * then opened to fix mail/website-form.ts and the model's form note. The third
+ * was scored after both were final: do not read it to change either, or it
+ * stops measuring.
  *
  * What the product does with one of these mails, short of the model's answer.
  */

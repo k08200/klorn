@@ -73,7 +73,8 @@ on:
         # after a change to the prompt, stops at $0.20. "all": every set, 3 runs,
         # stops at $2.50. "forms": mails from a website's contact form
         # (scripts/quote-request-forms-bench.ts), the newest blind set, 3 runs,
-        # stops at $0.40. "forms-check": the opened set once, stops at $0.20.
+        # stops at $0.40. "forms-check": the second, opened set once,
+        # stops at $0.12.
         # Dispatch only; never on a pull request.
         description: "Measure the quote-request model read instead of the gate"
         type: choice
@@ -357,7 +358,7 @@ jobs:
           cd packages/api
           case "$SETS" in
             forms) args="--set=forms-unseen --runs=3 --cap-usd=0.40" ;;
-            forms-check) args="--set=forms-unseen --runs=1 --cap-usd=0.12 --why" ;;
+            forms-check) args="--set=forms-second --runs=1 --cap-usd=0.12 --why" ;;
             *) args="" ;;
           esac
           if [ -n "$args" ]; then

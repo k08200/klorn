@@ -302,7 +302,9 @@ const isEmailLabel = (label: string) =>
 
 /** A field's label that says neither whose address stands there nor that it is a message. */
 const isPlainLabel = (label: string) =>
-  !NOT_THE_VISITORS.test(label) && !label.endsWith(",") && fieldOf(label) !== "message";
+  !NOT_THE_VISITORS.test(label) &&
+  !label.endsWith(",") &&
+  (fieldOf(label) !== "message" || /^(?:your|contact|customer) details$/i.test(label));
 
 export interface VisitorSources {
   /** The mail's Reply-To header, where it was read. */

@@ -8,6 +8,7 @@ import { addressResult, loadFormCases, readFormCase } from "./fixtures/quote-req
  */
 describe.each([
   ["forms", 320, 130],
+  ["forms-second", 160, 70],
   ["forms-unseen", 160, 70],
 ])("website form set %s", (set, size, requests) => {
   const cases = loadFormCases(set);
