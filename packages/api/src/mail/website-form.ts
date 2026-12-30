@@ -57,7 +57,7 @@ const DECORATION = /^[\s>*└┗•·■□●○▪▶◆◇※\-–—|[【(<]
 
 /** Local parts a website or a form tool sends from, besides what isAutomatedSender names. */
 const FORM_LOCAL_PART =
-  /^(?:wordpress|www|web(?:site|master|form)?|(?:no-?reply[._-]?|contact[._-]?)?forms?|form-?(?:responses?|mail)|(?:e-?)?mail|mailer|postmaster|master|contact|info|hello|office|admin|enquir(?:y|ies)|inquir(?:y|ies)|notif(?:y|ier|ications?)|submissions?|help|support|leads?|alerts?|requests?|nobody|[a-z]*notif[a-z]*|[a-z]*forms?[a-z]*)(?:[._+-].*)?$/i;
+  /^(?:wordpress|www|web(?:site|master|form)?|(?:no-?reply[._-]?|contact[._-]?)?forms?|form-?(?:responses?|mail)|(?:e-?)?mail|mailer|postmaster|master|contact|info|hello|office|admin|enquir(?:y|ies)|inquir(?:y|ies)|notif(?:y|ier|ications?)|submissions?|help|support|leads?|alerts?|alarms?|(?:[a-z]+-)?(?:talk|chat)|requests?|nobody|[a-z]*notif[a-z]*|[a-z]*forms?[a-z]*)(?:[._+-].*)?$/i;
 /** Those that only a machine is called. */
 const MACHINE_LOCAL_PART = /form|submission|mailer|nobody|wordpress/i;
 
@@ -175,13 +175,13 @@ export function readWebsiteForm(
 
 /**
  * Whether the model is to be asked about the mail as a possible form's: from an
- * automated sender, the user's own address or company, laid out in lines with
+ * automated or form-like sender, the user's own address or company, laid out in lines with
  * labels, or naming an address of somebody outside the sender's own company.
  * The headers of a mail that a person quotes below their reply are no such lines.
  */
 export function mayBeForm(mail: FormMail, mine: ReadonlySet<string>): boolean {
-  if (isAutomatedSender(mail.from) || maybeFromOwn(mail.from, mine)) return true;
-  const text = isFormSender(mail.from, new Set()) ? mail : unquoted(mail);
+  if (isFormSender(mail.from, mine) || isFromOwn(mail.from, mine)) return true;
+  const text = unquoted(mail);
   const notTheVisitor = new Set([...mine, extractEmailAddress(boundedFromValue(mail.from))]);
   return (
     formFields(text).labels >= 2 ||
@@ -200,14 +200,15 @@ export function namedAddress(mail: FormMail, named: string, own: ReadonlySet<str
   return whole && !GLUED_LABEL.test(address) && usable(address, notTheVisitor) ? address : null;
 }
 
-function maybeFromOwn(from: string, mine: ReadonlySet<string>): boolean {
+/** From one of the user's own addresses, or somebody at their company. */
+export function isFromOwn(from: string, mine: ReadonlySet<string>): boolean {
   const address = extractEmailAddress(boundedFromValue(from));
   return mine.has(address) || sharesCompany(address, mine);
 }
 
 /** Worth reading the text of, by its sender alone. */
 export function maybeFormSender(from: string, mine: ReadonlySet<string>): boolean {
-  return isFormSender(from, mine) || maybeFromOwn(from, mine);
+  return isFormSender(from, mine) || isFromOwn(from, mine);
 }
 
 /** Which of name, email, phone and message the text has fields for, and how many labelled lines. */

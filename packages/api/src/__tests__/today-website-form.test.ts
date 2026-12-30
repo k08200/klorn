@@ -281,6 +281,35 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
     expect(gates).toHaveBeenCalledTimes(3);
   });
 
+  it("reads what a form marks with > as the visitor's, not as an earlier mail", async () => {
+    mocks.rows = [row("a", "Order enquiry\n\n>> Two posts\n>> What would a new gate be?\n\nOpen")];
+    await afterReading();
+    const user = gates.mock.calls[0]?.[0].messages[1]?.content;
+    expect(user).toContain("What would a new gate be?");
+    expect(user).not.toContain("Quoted earlier messages");
+  });
+
+  it("still tells an earlier mail from what a person wrote above it", async () => {
+    const text =
+      "Name: Jo\nPhone: 1\nNo.\n\nOn Mon, Jun 1, 2026 at 9:00 AM Me wrote:\n> What would a new gate be?";
+    mocks.rows = [row("a", text)];
+    await afterReading();
+    expect(gates.mock.calls[0]?.[0].messages[1]?.content).toContain("Quoted earlier messages");
+  });
+
+  it("lists a chat that the model does not call a form, from a sender nobody writes from", async () => {
+    mocks.rows = [row("a", "2 unread chats.\nLion: What would a new gate be?")];
+    const { second } = await afterReading();
+    expect(second.undatedQuotes?.[0]?.websiteForm).toMatchObject({ replyTo: null });
+  });
+
+  it("tells the model that the user's own site sent it", async () => {
+    mocks.rows = [row("a", FORM_TEXT, { from: "Shop <me@shop.example.com>" })];
+    await afterReading();
+    const user = gates.mock.calls[0]?.[0].messages[1]?.content;
+    expect(user).toContain("Sent by the business's own website");
+  });
+
   it("tells the model which address in the text is the user's own", async () => {
     mocks.rows = [row("a", "Ticket opened by me@shop.example.com.\nWhat would a new gate be?")];
     await afterReading();

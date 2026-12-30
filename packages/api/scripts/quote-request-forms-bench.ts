@@ -32,7 +32,7 @@ import {
   modelReadMail,
   modelReadModel,
 } from "../src/mail/quote-request-model-read.js";
-import { ownAddressesIn } from "../src/mail/website-form.js";
+import { isFromOwn, ownAddressesIn } from "../src/mail/website-form.js";
 
 const text = (name: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -130,6 +130,7 @@ async function run(): Promise<Run> {
                 }
               : {}),
             ...(ask.formOnly ? { formOnly: true } : {}),
+            ...(isFromOwn(from, new Set(mail.to ? [mail.to] : [])) ? { fromOwn: true } : {}),
           },
           {
             complete: (async (params: object) => {

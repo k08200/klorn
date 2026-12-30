@@ -44,7 +44,13 @@ import {
 import { onPageShortlist, personalMailIds } from "./quote-request-unread.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
-import { isFormSender, isOwnEnquirySentBack, mayBeForm, ownAddressesIn } from "./website-form.js";
+import {
+  isFormSender,
+  isFromOwn,
+  isOwnEnquirySentBack,
+  mayBeForm,
+  ownAddressesIn,
+} from "./website-form.js";
 import { type WebsiteForms, websiteFormSource, websiteForms } from "./website-form-reply.js";
 
 interface CandidateDue {
@@ -415,6 +421,7 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
           ? { form: true as const, ownAddresses: ownAddressesIn(row, mine) }
           : {}),
         ...(formOnly ? { formOnly: true as const } : {}),
+        ...(isFromOwn(row.from, mine) ? { fromOwn: true as const } : {}),
       });
     }
     // Settled: all but the mails now asked about and the senders past this
