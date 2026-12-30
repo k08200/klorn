@@ -57,6 +57,8 @@ export interface MailMockState {
     bcc?: string[];
     /** The mail a /send answers (reply-all goes through /send). */
     inReplyTo?: string;
+    /** POST /:id/forward: the client's id for this send. */
+    requestId?: string;
     /** POST /:id/forward: the mail forwarded (`body` is then the note). */
     forwardOf?: string;
     /** POST /:id/forward: the original's attachments carried (ids). */
@@ -593,10 +595,16 @@ function mailRoute(ctx: MailMockContext): Response | null {
       const subject = /^\s*(?:fwd?|fw|전달)\s*:/i.test(row.subject)
         ? row.subject
         : `Fwd: ${row.subject}`;
-      state.sent.push({
+      const requestId = typeof body.requestId === "string" ? body.requestId : undefined;
+      // The same request again is answered with the first one (mail/send-queue.ts).
+      const again =
+        requestId !== undefined &&
+        state.sent.some((m) => m.requestId === requestId && m.to === to && m.body === note);
+      const mailOut = {
         to,
         subject,
         body: note,
+        ...(requestId ? { requestId } : {}),
         forwardOf: row.id,
         ...(cc.length > 0 ? { cc } : {}),
         ...(bcc.length > 0 ? { bcc } : {}),
@@ -605,7 +613,10 @@ function mailRoute(ctx: MailMockContext): Response | null {
         ...(typeof body.confirmedTextHash === "string"
           ? { confirmedTextHash: body.confirmedTextHash }
           : {}),
-      });
+      };
+      if (!again) state.sent.push(mailOut);
+      // It left, but the answer never arrives.
+      if (scenario === "forwardLost" && !again) throw new TypeError("Failed to fetch");
       // The real server refuses a confirmedHash that differs from its own, so
       // a forward that went out always carries the hash the device showed.
       return json(200, {

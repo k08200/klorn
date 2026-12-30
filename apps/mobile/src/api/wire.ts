@@ -213,15 +213,6 @@ export interface EmailDetailWire {
   canForward?: boolean;
 }
 
-/** GET /api/email/:id/forward (routes/email-forward.ts): what leaves under the note. */
-export interface ForwardPreviewWire {
-  subject: string;
-  text: string;
-  /** False when Klorn holds only the start of the mail, so `text` is cut. */
-  complete: boolean;
-  textHash: string;
-}
-
 // ── Calendar · Assistant · Files · Accounts · Settings · Push · Plans ─────
 
 /**
