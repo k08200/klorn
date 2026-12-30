@@ -31,10 +31,10 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           echo "RESULT link ${{ steps.up.outputs.artifact-url }}"
-          L=$(curl -s -o /dev/null -w '%{redirect_url}' -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/${{ steps.up.outputs.artifact-id }}/zip)
-          curl -s -D /tmp/h -o /tmp/apk/plain "$L"; grep -iE '^(HTTP|content-)' /tmp/h | sed 's/^/RESULT header /'
+          curl -sL -D /tmp/h -o /tmp/apk/plain -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/${{ steps.up.outputs.artifact-id }}/zip
+          grep -iE '^(HTTP|content-)' /tmp/h | sed 's/^/RESULT header /'
           echo "RESULT same file: $(cmp /tmp/apk/plain /tmp/apk/app-debug.apk && echo yes)"
-          echo "TYPE=$(grep -i '^content-type' /tmp/h | cut -d' ' -f2- | tr -d '\r')" >> $GITHUB_ENV
+          echo "TYPE=$(grep -i '^content-type' /tmp/h | tail -1 | cut -d' ' -f2- | tr -d '\r')" >> $GITHUB_ENV
       - run: npm ci
       - name: Clean emulator, live server, signed out
         run: |
