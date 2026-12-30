@@ -221,13 +221,14 @@ export default function PrivacyPage() {
               </li>
               <li>
                 <strong className="text-ink">Auto-delete.</strong> It is off until you turn it on in
-                Settings. While it is on, Klorn moves promotional mail or used sign-in code mail
-                that arrives from then on to your mailbox&apos;s Trash without asking each time. For
-                each move it keeps the reason, the sender and the subject for at most 30 days, so
-                you can see and restore it. To tell a shop&apos;s sale from mail you may want, it
-                sends a sender&apos;s address and a few subjects, never a body, to the AI provider,
-                and stores the topic it found and your choice to keep or delete that sender with
-                your account. You can turn it off at any time.
+                Settings. While it is on, Klorn moves promotional mail, or sign-in code mail about
+                10 minutes after it arrives, to your mailbox&apos;s Trash without asking each time.
+                Mail from before you turned it on is never moved. For each move it keeps the reason,
+                the sender and the subject for at most 30 days, so you can see and restore it. To
+                tell a shop&apos;s sale from mail you may want, it sends a sender&apos;s address and
+                a few subjects, never a body, to the AI provider, and stores the topic it found and
+                your choice to keep or delete that sender with your account. You can turn it off at
+                any time.
               </li>
               <li>
                 For each email Klorn classifies, when you first opened it or marked it read, replied

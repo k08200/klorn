@@ -20,8 +20,8 @@
  *
  * Density, while the DENSITY_V3 flag is on (default ON since 2026-12-30;
  * NEXT_PUBLIC_DENSITY_V3=0 at build time turns it off): the person's choice in
- * localStorage `klorn.density`, else compact in the Tauri shell and on the web at >= 1200px with a fine pointer,
- * comfortable on a touch (coarse) pointer or in the mobile shell, default
+ * localStorage `klorn.density`, else compact in the Tauri shell and on the web
+ * at >= 1200px with a fine pointer, comfortable on a touch (coarse) pointer or in the mobile shell, default
  * otherwise. A coarse pointer never gets compact. With the flag off every
  * device is `default`: the sizes the web has always had (globals.css still
  * gives a coarse pointer its 44px targets).
