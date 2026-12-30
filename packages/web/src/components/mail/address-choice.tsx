@@ -34,7 +34,7 @@ export function AddressChoice({
             className={`focus-ring min-h-11 max-w-full rounded-control border px-3 py-2 text-left text-role-body text-ink [overflow-wrap:anywhere] disabled:opacity-50 ${
               value === address
                 ? "border-accent bg-accent/10 font-semibold"
-                : "border-hairline-control bg-surface-panel hover:bg-surface-hover"
+                : "border-hairline-control bg-surface-panel hover:bg-hover"
             }`}
           >
             {address}
