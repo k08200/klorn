@@ -14,7 +14,15 @@ import { shortcutsHelpRequest } from "../../app/requests";
 import { useTheme } from "../../app/theme";
 import { useSession } from "../../auth/session";
 import { signOutDevice } from "../../auth/sign-out";
-import { APP_VERSION, SPAM_BLOCK, TEAM_ADMIN } from "../../config";
+import {
+  AGENT_MODE,
+  APP_VERSION,
+  CONNECTED_APPS,
+  LANE_RULES,
+  PROFILE_DATA,
+  SPAM_BLOCK,
+  TEAM_ADMIN,
+} from "../../config";
 import { isLocale, LOCALE_NAMES, LOCALES } from "../../i18n";
 import { useI18n } from "../../i18n/I18nProvider";
 import {
@@ -29,10 +37,14 @@ import type { SettingsSection } from "../../router/routes";
 import { Icon } from "../../ui/Icon";
 import { SkeletonRows } from "../../ui/StateView";
 import { Switch } from "../../ui/Switch";
+import { AgentModeScreen } from "./AgentModeScreen";
 import { BlockedSendersScreen } from "./BlockedSendersScreen";
+import { ConnectedAppsScreen, useConnectedApps } from "./ConnectedAppsScreen";
 import { DeleteAccountScreen } from "./DeleteAccountScreen";
+import { LaneRulesScreen } from "./LaneRulesScreen";
 import { NotificationsScreen } from "./NotificationsScreen";
 import { PlansScreen } from "./PlansScreen";
+import { ProfileScreen } from "./ProfileScreen";
 import { HELP_URL, PRIVACY_URL, SettingsBack, SettingsRow, TERMS_URL } from "./parts";
 import { planLabel } from "./plans-model";
 import { blockedSendersOpen } from "./sections";
@@ -46,6 +58,7 @@ function SettingsHome() {
   const me = useMe();
   const inboxes = useInboxes();
   const billing = useBillingStatus();
+  const apps = useConnectedApps();
   const lock = useAppLock();
   const org = useOrg(me.data?.teams === true);
   const subtitle = useProfileSubtitle(me.data, org.view);
@@ -94,6 +107,13 @@ function SettingsHome() {
       ) : null}
 
       <ul className="set-list card">
+        {PROFILE_DATA ? (
+          <SettingsRow
+            icon="people"
+            label={t("profile.title")}
+            to={{ name: "settings", section: "profile" }}
+          />
+        ) : null}
         <SettingsRow
           icon="mail"
           label={t("accounts.title")}
@@ -102,6 +122,20 @@ function SettingsHome() {
           }
           to={{ name: "accounts" }}
         />
+        {apps.open ? (
+          <SettingsRow
+            icon="lock"
+            label={t("apps.title")}
+            to={{ name: "settings", section: "connected-apps" }}
+          />
+        ) : null}
+        {LANE_RULES ? (
+          <SettingsRow
+            icon="mail"
+            label={t("rules.title")}
+            to={{ name: "settings", section: "lane-rules" }}
+          />
+        ) : null}
         {blockedSendersOpen(SPAM_BLOCK, user) ? (
           <SettingsRow
             icon="alert"
@@ -174,6 +208,13 @@ function SettingsHome() {
             }
             to={{ name: "settings", section: "notifications" }}
           />
+          {AGENT_MODE ? (
+            <SettingsRow
+              icon="assistant"
+              label={t("agent.title")}
+              to={{ name: "settings", section: "assistant" }}
+            />
+          ) : null}
           <SettingsRow
             icon="info"
             label={t("settings.keys")}
@@ -272,17 +313,33 @@ function TeamSection() {
   return pending ? <SkeletonRows rows={3} label={t("team.loading")} /> : <SettingsHome />;
 }
 
+/** While the server has no connected apps, its address alone shows Settings. */
+function ConnectedAppsSection() {
+  const { t } = useI18n();
+  const { query, open } = useConnectedApps();
+  if (CONNECTED_APPS && query.isPending) return <SkeletonRows rows={2} label={t("apps.loading")} />;
+  return open ? <ConnectedAppsScreen /> : <SettingsHome />;
+}
+
 export function SettingsScreen({ section }: { section?: SettingsSection }) {
   return (
     <div className="screen settings-screen">
       {section === "notifications" ? (
         <NotificationsScreen />
+      ) : section === "assistant" && AGENT_MODE ? (
+        <AgentModeScreen />
       ) : section === "plans" ? (
         <PlansScreen />
+      ) : section === "profile" && PROFILE_DATA ? (
+        <ProfileScreen />
       ) : section === "blocked-senders" ? (
         <BlockedSendersSection />
       ) : section === "team" && TEAM_ADMIN ? (
         <TeamSection />
+      ) : section === "connected-apps" ? (
+        <ConnectedAppsSection />
+      ) : section === "lane-rules" && LANE_RULES ? (
+        <LaneRulesScreen />
       ) : section === "delete-account" ? (
         <DeleteAccountScreen />
       ) : (

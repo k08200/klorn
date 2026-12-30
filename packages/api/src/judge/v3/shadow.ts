@@ -12,7 +12,7 @@
 import { db } from "../../db.js";
 import { getUserLlmCredentials } from "../../llm/llm-credentials.js";
 import type { GmailRawEmail } from "../../mail/gmail-fetch.js";
-import { isAuthenticatedSender } from "../../mail/klorn-inbound-map.js";
+import { isAuthenticatedSender, type MailAuthentication } from "../../mail/klorn-inbound-map.js";
 import type { ProviderCredentials } from "../../providers/index.js";
 import { captureError } from "../../sentry.js";
 import {
@@ -22,7 +22,8 @@ import {
   type FactsMailInput,
 } from "./facts-extractor.js";
 import { type StoreFactsInput, saveAttentionFacts } from "./facts-store.js";
-import { isJudgeV3ShadowEnabled } from "./flags.js";
+import { isJudgeV3ShadowEnabled, judgeV3LivePolicyVersion } from "./flags.js";
+import { readsMissingVerdict } from "./policy.js";
 import type { RelationshipSnapshot } from "./relationship.js";
 import { loadRelationshipSnapshot, SENT_EVIDENCE_WHERE } from "./relationship-loader.js";
 import { type BudgetVerdict, shadowBudgetVerdict, withShadowSlot } from "./shadow-budget.js";
@@ -48,6 +49,18 @@ export interface ShadowMail {
   senderAuthenticated: boolean | null;
 }
 
+/**
+ * The From verdict of a mailbox that reports DKIM and DMARC results. A result
+ * that says neither pass nor fail ("none", "unknown", absent) is no verdict
+ * (null), not a failure. From policy v3.3 on: the versions before it read
+ * anything but a full pass as failed, and were measured that way.
+ */
+export function senderVerdict(authentication: MailAuthentication): boolean | null {
+  if (isAuthenticatedSender(authentication)) return true;
+  if (!readsMissingVerdict(judgeV3LivePolicyVersion())) return false;
+  return authentication.dmarc === "fail" ? false : null;
+}
+
 /** The shadow's view of a freshly ingested message (any provider). */
 export function shadowMailFromRaw(emailId: string, email: GmailRawEmail): ShadowMail {
   return {
@@ -67,8 +80,7 @@ export function shadowMailFromRaw(emailId: string, email: GmailRawEmail): Shadow
     autoSubmitted: email.autoSubmitted ?? null,
     dateHeader: email.dateHeader ?? null,
     senderAuthenticated:
-      email.dmarcPass ??
-      (email.authentication ? isAuthenticatedSender(email.authentication) : null),
+      email.dmarcPass ?? (email.authentication ? senderVerdict(email.authentication) : null),
     // Gmail walks every MIME part; other producers report named attachments
     // only, so without one the answer is unknown (null), not "no invite".
     hasCalendarInvite:

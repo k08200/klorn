@@ -17,6 +17,11 @@ enum Entry {
         if CommandLine.arguments.contains("--self-check") {
             exit(runSelfChecksBlocking() ? 0 : 1)
         }
+        #if DEBUG
+        if let i = CommandLine.arguments.firstIndex(of: "--enter-live-check") {
+            MainActor.assumeIsolated { EnterLiveCheck.run(Array(CommandLine.arguments.dropFirst(i + 1))) }
+        }
+        #endif
         // Design tooling: render the real surfaces to PNG and exit. Screen
         // capture is unavailable in some environments, and judging a UI change
         // by reading its diff does not work.

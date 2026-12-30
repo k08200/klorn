@@ -10,6 +10,7 @@
  * /api/orgs and /api/today/needs-you routes 404 (TEAMS_ENABLED, SHELL_V3).
  */
 
+import { busyDaysOfYear } from "../../screens/calendar/model";
 import type {
   CalendarEventWire,
   ChatMessageWire,
@@ -61,6 +62,12 @@ interface HubState {
   /** Per conversation, once it was read or written. */
   messages: Map<string, ChatMessageWire[]>;
   conversations: Array<{ id: string; title: string | null; updatedAt: string }> | null;
+  /** Mail proposed by a chat turn, with what became of it. */
+  chatSends: PendingActionWire[];
+  /** What the next approval meets (Playwright sets it): see `approveMail`. */
+  approveFault: "lost" | "gateway" | "unsure" | "held" | null;
+  /** The list of approvals cannot be read (Playwright sets it). */
+  approvalsDown: boolean;
   /** An account was connected in this session (the noAccounts scenario then has mail). */
   connected: boolean;
   /** Edits and deletes by event id (PATCH / DELETE /api/calendar/:id). */
@@ -68,6 +75,8 @@ interface HubState {
   /** How many edits were sent, for Playwright. */
   patches: number;
   deletedEvents: Set<string>;
+  /** The years asked for as days. */
+  yearReads: string[];
   removedInboxes: Set<string>;
   removedCalendars: Set<string>;
   removedDrive: Set<string>;
@@ -89,10 +98,14 @@ function freshState(): HubState {
     edited: new Map(),
     patches: 0,
     deletedEvents: new Set(),
+    yearReads: [],
     decided: new Set(),
     decisionLog: [],
     messages: new Map(),
     conversations: null,
+    chatSends: [],
+    approveFault: null,
+    approvalsDown: false,
     connected: false,
     removedInboxes: new Set(),
     removedCalendars: new Set(),
@@ -126,7 +139,49 @@ const NOT_FOUND = () =>
   json(404, { message: "Route not found", error: "Not Found", statusCode: 404 });
 
 function pendingActions(now: number, empty: boolean): PendingActionWire[] {
-  return mockPendingActions(now, empty).filter((a) => !state.decided.has(a.id));
+  return [...state.chatSends, ...mockPendingActions(now, empty)]
+    .filter((a) => !state.decided.has(a.id) && a.status === "PENDING")
+    .map(served);
+}
+
+/** Not a real hash, only different for different text. */
+const mockVersion = (toolArgs: unknown) =>
+  [...JSON.stringify(toolArgs)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16);
+
+/** A row as the server lists it: with its version and the account it leaves from. */
+function served(a: PendingActionWire): PendingActionWire {
+  if (a.toolName !== "send_email") return { outcome: "PENDING", ...a };
+  const reply = !!(a.toolArgs as { in_reply_to_email_id?: string }).in_reply_to_email_id;
+  return {
+    outcome: "PENDING",
+    draftVersion: mockVersion(a.toolArgs),
+    fromInbox: reply ? "inbox-work" : "primary",
+    ...a,
+  };
+}
+
+/** A prepared mail approved from the chat, ending the way `approveFault` says. */
+function approveMail(send: PendingActionWire): Response {
+  const fault = state.approveFault;
+  state.approveFault = null;
+  send.status = "EXECUTED";
+  if (fault === "held") {
+    send.outcome = "RUNNING";
+    return json(200, { success: true, queued: true });
+  }
+  if (fault === "unsure") {
+    send.status = "FAILED";
+    send.outcome = "UNKNOWN";
+    return json(502, {
+      error: "The message may already have been sent. Check Sent Items before retrying.",
+      code: "SEND_OUTCOME_UNKNOWN",
+    });
+  }
+  send.outcome = "DONE";
+  send.result = '{"success":true}';
+  if (fault === "lost") throw new TypeError("Failed to fetch");
+  if (fault === "gateway") return json(502, { error: "Bad gateway" });
+  return json(200, { success: true, result: send.result });
 }
 
 function readBody<T>(body: unknown): T {
@@ -179,7 +234,19 @@ function mockUndoCard(now: number) {
 function cannedReply(
   text: string,
   now: number,
-): { reply: string; eventDraft: EventDraftWire | null; mailActionDraft?: unknown } {
+): {
+  reply: string;
+  eventDraft: EventDraftWire | null;
+  mailActionDraft?: unknown;
+  sends?: boolean;
+} {
+  if (/메일.*(써|보내)|write .*email/i.test(text)) {
+    return {
+      reply: "메일을 준비했어요. 확인하기 전에는 보내지 않아요.",
+      eventDraft: null,
+      sends: true,
+    };
+  }
   if (/되돌려|undo/i.test(text)) {
     return {
       reply: "마지막 정리를 되돌릴 수 있어요. 카드에서 확인해 주세요.",
@@ -249,6 +316,14 @@ export function handleHub(req: HubRequest): Response | null {
     return json(200, {
       events: eventsInRange(all, searchParams.get("start"), searchParams.get("end")),
     });
+  }
+  // Scenario oldServer answers this as an event id it does not know (404, below).
+  if (pathname === "/api/calendar/busy-days" && scenario !== "oldServer") {
+    const zone = searchParams.get("timeZone") ?? "UTC";
+    const year = (searchParams.get("from") ?? "").slice(0, 4);
+    state.yearReads.push(year);
+    const days = [...busyDaysOfYear(empty ? [] : allEvents(now), year, zone)].sort();
+    return json(200, { days: days.map((date) => ({ date, count: 1 })) });
   }
   if (pathname === "/api/calendar" && method === "POST") {
     const draft = readBody<EventDraftWire>(req.body);
@@ -395,6 +470,7 @@ export function handleHub(req: HubRequest): Response | null {
 
   // ── Assistant ─────────────────────────────────────────────────────────
   if (pathname === "/api/chat/pending-actions" && method === "GET") {
+    if (state.approvalsDown) return json(503, { error: "Service unavailable" });
     return json(200, { actions: pendingActions(now, empty) });
   }
   const decision = pathname.match(
@@ -402,13 +478,31 @@ export function handleHub(req: HubRequest): Response | null {
   );
   if (decision?.[1] && method === "POST") {
     const id = decodeURIComponent(decision[1]);
-    if (state.decided.has(id)) return json(400, { error: "Action already executed" });
+    if (state.decided.has(id))
+      return json(400, { error: "Action already executed", code: "ACTION_ALREADY_DECIDED" });
+    const shown = readBody<{ draftVersion?: string }>(req.body).draftVersion;
+    const stored = pendingActions(now, empty).find((a) => a.id === id);
+    if (shown && stored?.draftVersion !== shown)
+      return json(409, { error: "The draft changed", code: "DRAFT_CHANGED" });
     state.decided.add(id);
     state.decisionLog.push([id, decision[2] ?? ""]);
+    const send = state.chatSends.find((a) => a.id === id);
+    if (send) {
+      if (decision[2] === "approve") return approveMail(send);
+      send.status = "REJECTED";
+      send.outcome = decision[2] === "edited-sent" ? "EDITED_SENT" : "REJECTED";
+    }
     if (decision[2] === "approve") return json(200, { success: true, result: "ok" });
     if (decision[2] === "snooze")
       return json(200, { success: true, snoozedUntil: new Date(now + 3_600_000).toISOString() });
     return json(200, { success: true, neverSuggested: false });
+  }
+  const actionsOf = pathname.match(/^\/api\/chat\/conversations\/([^/]+)\/pending-actions$/);
+  if (actionsOf?.[1]) {
+    const id = decodeURIComponent(actionsOf[1]);
+    return json(200, {
+      actions: state.chatSends.filter((a) => a.conversationId === id).map(served),
+    });
   }
   if (pathname === "/api/chat/conversations" && method === "GET") {
     state.conversations ??= empty ? [] : [MOCK_CONVERSATION, ...MOCK_OLDER_CONVERSATIONS];
@@ -454,6 +548,25 @@ export function handleHub(req: HubRequest): Response | null {
     if (!text?.trim()) return json(400, { error: "text is required" });
     const turn = cannedReply(text, now);
     const at = new Date(now).toISOString();
+    const send: PendingActionWire | null = turn.sends
+      ? {
+          id: `pa-chat-${state.chatSends.length + 1}`,
+          conversationId: id,
+          conversationTitle: null,
+          status: "PENDING",
+          toolName: "send_email",
+          toolArgs: {
+            to: "jihoon@studio.example",
+            subject: "내일 회의 시간",
+            body: "지훈 님, 안녕하세요.\n\n내일 회의를 오후 3시로 옮겨도 될까요?",
+          },
+          targetLabel: null,
+          reasoning: null,
+          result: null,
+          createdAt: at,
+        }
+      : null;
+    if (send) state.chatSends.push(send);
     state.messages.set(id, [
       ...messages,
       {
@@ -471,6 +584,7 @@ export function handleHub(req: HubRequest): Response | null {
           source: "chat",
           ...(turn.eventDraft ? { eventDraft: turn.eventDraft } : {}),
           ...(turn.mailActionDraft ? { mailActionDraft: turn.mailActionDraft } : {}),
+          ...(send ? { pendingActionIds: [send.id] } : {}),
         },
         createdAt: at,
       },
@@ -634,6 +748,8 @@ export function handleHub(req: HubRequest): Response | null {
       ...state.notifications,
       ...readBody<Partial<typeof state.notifications>>(req.body),
     };
+    // The server did it, but its answer never arrives.
+    if (scenario === "agentLost") throw new TypeError("Failed to fetch");
     return json(200, state.notifications);
   }
   if (pathname === "/api/auth/account" && method === "DELETE") {

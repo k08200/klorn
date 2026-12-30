@@ -41,9 +41,15 @@ function phone() {
   w.__nativeCalls = calls;
   const prefs = new Map<string, string>();
   let receive = "prompt";
-  // What a test sets and reads: the lock, and what reached the clipboard.
-  const device = { lock: false, unlocks: false, copied: [] as unknown[] };
+  // What a test sets and reads: the lock, what reached the clipboard, and a
+  // call the phone leaves unanswered until __answer().
+  const device = { lock: false, unlocks: false, copied: [] as unknown[], silent: "" };
   w.__device = device;
+  const held: Array<() => void> = [];
+  w.__answer = () => {
+    device.silent = "";
+    for (const send of held.splice(0)) send();
+  };
   const listeners = new Map<string, { callbackId: string; pluginId: string }>();
   w.__emit = (event: string, data: unknown) => {
     const to = listeners.get(event);
@@ -99,7 +105,9 @@ function phone() {
       const { callbackId, pluginId, methodName } = call;
       const reply = { callbackId, pluginId, methodName, save: false, success: true, data };
       const bridge = w.androidBridge as { onmessage(e: { data: string }): void };
-      setTimeout(() => bridge.onmessage({ data: JSON.stringify(reply) }), 0);
+      const send = () => bridge.onmessage({ data: JSON.stringify(reply) });
+      if (name === device.silent) held.push(send);
+      else setTimeout(send, 0);
     },
   };
 }
@@ -122,11 +130,14 @@ test("turning notifications on registers the phone for push", async ({ page }) =
 });
 
 /** The app on the stand-in phone, notifications already answered. */
-async function onPhone(page: Page, options: { lock?: boolean } = {}) {
+async function onPhone(page: Page, options: { lock?: boolean; silent?: string } = {}) {
   await page.addInitScript(phone);
-  await page.addInitScript((lock) => {
-    (window as unknown as { __device: { lock: boolean } }).__device.lock = lock;
-  }, options.lock === true);
+  await page.addInitScript(
+    (set) => {
+      Object.assign((window as unknown as { __device: object }).__device, set);
+    },
+    { lock: options.lock === true, silent: options.silent ?? "" },
+  );
   await page.addInitScript({ content: BRIDGE });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/today");
@@ -226,4 +237,46 @@ test("the in-app banner offers Copy code while the code lives", async ({ page })
   await expect(page.getByText("인증번호를 복사했어요.")).toBeVisible();
   await expect(button).toHaveCount(0);
   expect(await copied(page)).toEqual([{ text: "482913", seconds: 60 }]);
+});
+
+const trouble = (page: Page) => page.getByRole("heading", { name: "Klorn을 열지 못했어요" });
+const LATE = { timeout: 15_000 };
+
+for (const silent of ["Preferences.get", "SecureStorage.internalGetItem"]) {
+  test(`no answer to ${silent} at the start ends in words, not an empty screen`, async ({
+    page,
+  }) => {
+    await onPhone(page, { silent });
+    await expect(trouble(page)).toBeVisible(LATE);
+    const retry = page.getByRole("button", { name: "다시 시도" });
+    expect((await retry.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    if (process.env.KLORN_SHOTS_DIR) {
+      await page.screenshot({ path: `${process.env.KLORN_SHOTS_DIR}/start-trouble.png` });
+    }
+    // A late answer goes on by itself.
+    await page.evaluate(() => (window as unknown as { __answer(): void }).__answer());
+    await expect(page.getByRole("navigation").first()).toBeVisible();
+    await expect(trouble(page)).toHaveCount(0);
+  });
+}
+
+test("no answer about the lock says so and keeps the app closed", async ({ page }) => {
+  await onPhone(page, { lock: true, silent: "BiometricAuthNative.checkBiometry" });
+  await expect(trouble(page)).toBeVisible(LATE);
+  await expect(page.locator(".app-lock-content")).toHaveAttribute("inert", "");
+  await page.evaluate(() => (window as unknown as { __answer(): void }).__answer());
+  await expect(page.getByRole("dialog", { name: "Klorn이 잠겨 있어요" })).toBeVisible();
+});
+
+test("a file that does not load at the start can be tried again", async ({ page }) => {
+  let failed = false;
+  await page.route("**/assets/transport-*.js", (route) => {
+    if (failed) return route.continue();
+    failed = true;
+    return route.abort();
+  });
+  await page.goto("/today");
+  await expect(trouble(page)).toBeVisible();
+  await page.getByRole("button", { name: "다시 시도" }).click();
+  await expect(page.getByRole("navigation").first()).toBeVisible();
 });

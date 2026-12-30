@@ -32,7 +32,9 @@ export function createCustomerRepliesMock() {
       subject: "납품 일정 확인",
       reason: "오늘 중으로 회신 부탁드립니다",
       deadline: "오늘",
-      dueAt: new Date(now - HOUR_MS).toISOString(),
+      // "Today" names no hour, so the row shows the day only.
+      dueAt: new Date(now - 24 * HOUR_MS).toISOString(),
+      dueTimeKnown: false,
       overdue: true,
       linkedInboxAccountId: null,
     },

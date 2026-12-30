@@ -13,10 +13,14 @@ import { Sheet } from "../../ui/Sheet";
 import { EmptyState, ProblemState, SkeletonRows } from "../../ui/StateView";
 import { notify } from "../../ui/StatusNote";
 import { Switch } from "../../ui/Switch";
-import { BLOCK_MODE_LABEL, blockErrorKey, blockName, blockUnanswered } from "../mail/block-model";
+import {
+  BLOCK_MODE_LABEL,
+  BLOCKS_KEY,
+  blockErrorKey,
+  blockName,
+  blockUnanswered,
+} from "../mail/block-model";
 import { SettingsBack } from "./parts";
-
-const KEY = ["mail", "sender-blocks"] as const;
 
 export function BlockedSendersScreen() {
   const { t, tn } = useI18n();
@@ -27,7 +31,7 @@ export function BlockedSendersScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const blocks = useQuery({
-    queryKey: KEY,
+    queryKey: BLOCKS_KEY,
     queryFn: ({ signal }) => getServices().ep.senderBlocks.list({ signal }),
     staleTime: 0,
   });

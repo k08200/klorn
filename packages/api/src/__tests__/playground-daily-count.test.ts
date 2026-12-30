@@ -5,7 +5,8 @@ const executeRaw = vi.hoisted(() => vi.fn());
 const judgeEmail = vi.hoisted(() => vi.fn());
 const logDbFailure = vi.hoisted(() => vi.fn());
 const config = vi.hoisted(() => ({ budget: 50 }));
-vi.mock("../db.js", () => ({ prisma: { $executeRaw: executeRaw } }));
+// $queryRaw is the day's spending (playground-demo-budget.ts): nothing yet.
+vi.mock("../db.js", () => ({ prisma: { $executeRaw: executeRaw, $queryRaw: async () => [] } }));
 vi.mock("../report-db-failure.js", () => ({ logDbFailure }));
 vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
 vi.mock("../llm/openai.js", () => ({ JUDGE_MODEL: "claude-haiku-5-5" }));

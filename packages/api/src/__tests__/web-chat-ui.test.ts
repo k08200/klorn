@@ -295,6 +295,21 @@ describe("send-email approval cards", () => {
     expect(chatActionCard({ ...sendAction, status: "REJECTED", result: "no" })?.error).toBeNull();
   });
 
+  it("a send that may have left is 'unknown', never 'failed'", () => {
+    expect(
+      chatActionCard({
+        ...sendAction,
+        status: "FAILED",
+        result: "The message may already have been sent.",
+        outcome: "UNKNOWN",
+      }),
+    ).toMatchObject({ phase: "unknown", error: null });
+    for (const locale of [en, ko, zh]) {
+      expect(locale["chat.action.sendUnknown"]).toBeTruthy();
+      expect(locale["chat.action.status.unknown"]).not.toBe(locale["chat.action.status.failed"]);
+    }
+  });
+
   it("only send_email becomes a card (clean-ups are MailActionCard); order follows the message", () => {
     expect(chatActionCard({ ...sendAction, toolName: "create_event" })).toBeNull();
     expect(chatActionCard({ ...sendAction, toolName: "trash_email" })).toBeNull();

@@ -4,15 +4,18 @@
  * is injected.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { clockWordFits, localMinuteOfDay } from "../judge/v3/clock-word.js";
 import {
   applyDeadline,
+  asksSomeoneElse,
   buildDeadlineCheckPrompt,
   deadlineFromAnswer,
   deadlineHaystack,
-  mayAskDeadline,
+  deadlineQuestionFor,
   plainDurationMinutes,
   stripQuotedReply,
 } from "../judge/v3/due-refine.js";
+import { evidenceStatesTimeWider, verifyFactsEvidence } from "../judge/v3/evidence.js";
 import { extractFacts, type FactsMailInput } from "../judge/v3/facts-extractor.js";
 import type { FactsV1 } from "../judge/v3/facts-schema.js";
 import { laneFromFactsV3 } from "../judge/v3/policy.js";
@@ -60,6 +63,27 @@ describe("stripQuotedReply", () => {
       "收到，谢谢。",
     ],
     ["Fine by me.\n> can you confirm in 20 minutes?\n> thanks", "Fine by me."],
+    [
+      "Thanks, got it.\n\nOn Tue, 8 Dec 2026 at 10:02, Dana Whitfield\n<dana@northwind.example> wrote:\n\nreply within the hour",
+      "Thanks, got it.",
+    ],
+    [
+      "Passt, danke.\n\nAm 08.12.2026 um 10:02 schrieb Dana Weiß <dana@northwind.example>:\nBitte sofort antworten",
+      "Passt, danke.",
+    ],
+    [
+      "Passt, danke.\n\nAm Di., 8. Dez. 2026 um 10:02 Uhr schrieb Dana Weiß\n<dana@northwind.example>:\nBitte sofort antworten",
+      "Passt, danke.",
+    ],
+    [
+      "Passt, danke.\n\nVon: Dana Weiß <dana@northwind.example>\nGesendet: Dienstag, 8. Dezember 2026 10:02\nAn: Alex\nBetreff: Angebot\n\nBitte sofort antworten",
+      "Passt, danke.",
+    ],
+    ["Passt.\n\n-----Ursprüngliche Nachricht-----\nBitte sofort antworten", "Passt."],
+    [
+      "Works for me.\n\nFrom: Dana <dana@northwind.example>\nTo: Alex\nSubject: Quote\nDate: Tue, 8 Dec 2026\n\nreply right now",
+      "Works for me.",
+    ],
   ])("keeps only what the sender wrote now", (body, own) => {
     expect(stripQuotedReply(body)).toBe(own);
   });
@@ -71,6 +95,42 @@ describe("stripQuotedReply", () => {
     const header =
       "네, 확인했습니다.\n\n보낸 사람: 김민서\n보낸 날짜: 2026년 12월 9일\n제목: 견적\n지금 바로 회신 부탁드립니다";
     expect(stripQuotedReply(header)).toBe("네, 확인했습니다.");
+  });
+
+  it.each([
+    "New message from your website\n\nFrom: Kim Taylor\nSubject: Gate is locked\n\nI'm at the gate, can you open it?",
+    "New enquiry\nFrom: Kim Taylor\nEmail: kim@example.com\nDate: 2026-12-10\nSubject: Gate\nMessage: I'm at the gate, can you open it?",
+    "새 문의가 도착했습니다\n보낸 사람: 김민서\n제목: 문 앞\n내용: 지금 문 앞이에요",
+    "Neue Anfrage\nVon: Dana Weiß\nBetreff: Tür\n\nIch stehe vor der Tür",
+  ])("keeps a whole contact form", (form) => {
+    expect(stripQuotedReply(form)).toBe(form);
+  });
+
+  it.each([
+    "New booking request\n\nFrom: Kim Taylor\nSubject: Table for six\nDate: 12 December\n\nWe are outside, can you open up?",
+    "새 예약 문의\n\n보낸 사람: 김민서\n날짜: 2026년 12월 12일\n제목: 단체 예약\n\n지금 문 앞이에요",
+    "新预约\n\n发件人：陈立\n日期：12月12日\n主题：包间\n\n我现在在门口",
+  ])("keeps a form whose Date: line is the booking's, not a sent time", (form) => {
+    expect(stripQuotedReply(form)).toBe(form);
+  });
+
+  it.each([
+    "On 8 December we agreed on the price.\nCan you send it today?",
+    "On 8 Dec the customer wrote:\nthe gate is locked, can you open it now?",
+    "On 8 Dec we had the same outage. It is back.\nThe customer just wrote:\nnobody can pay",
+    "Am 8. Dezember schrieb der Kunde:\ndie Tür ist zu",
+  ])("keeps prose that starts like an attribution", (prose) => {
+    expect(stripQuotedReply(prose)).toBe(prose);
+  });
+
+  it("keeps a reply written below or between marked quotes", () => {
+    const at = "On Tue, 8 Dec 2026 at 10:02, Dana <dana@northwind.example> wrote:";
+    expect(stripQuotedReply(`${at}\n> is it open?\n\nNo, I'm locked out right now.`)).toBe(
+      "No, I'm locked out right now.",
+    );
+    expect(stripQuotedReply(`Hi,\n\n${at}\n\n> first?\nYes.\n> second?\nNo.`)).toBe(
+      "Hi,\n\nYes.\nNo.",
+    );
   });
 
   it("leaves a mail without a quoted reply alone", () => {
@@ -155,7 +215,27 @@ describe("deadlineFromAnswer", () => {
   });
 });
 
-describe("mayAskDeadline", () => {
+const mayAskDeadline = (f: FactsV1, at: Date, senderAuthenticated: boolean | null | undefined) =>
+  deadlineQuestionFor(f, at, { senderAuthenticated, spam: false }) === "deadline";
+
+describe("deadlineQuestionFor", () => {
+  it("asks nothing whose answer cannot change the lane", () => {
+    const open = { senderAuthenticated: null, spam: false };
+    const at = (h: number) => new Date(RECEIVED.getTime() + h * 60 * MIN).toISOString();
+    const f = (over: Partial<FactsV1>) => ({ ...base, ...over });
+    // Spam never interrupts; an ask due next week leaves no empty due to fill.
+    expect(deadlineQuestionFor(base, RECEIVED, { ...open, spam: true })).toBeNull();
+    const later = f({ asks: [ask("by next Friday", at(24 * 8))] });
+    expect(deadlineQuestionFor(later, RECEIVED, open)).toBeNull();
+    // Due soon: settled for a direct mail, still "whose ask?" for a copied user.
+    const soon = f({ asks: [ask("by 6pm", at(4))] });
+    expect(deadlineQuestionFor(soon, RECEIVED, open)).toBeNull();
+    expect(deadlineQuestionFor({ ...soon, addressedTo: "me_cc" }, RECEIVED, open)).toBe(
+      "whose_ask",
+    );
+    expect(deadlineQuestionFor(f({ addressedTo: "group" }), RECEIVED, open)).toBeNull();
+  });
+
   it("asks about a person's mail that has no due time", () => {
     expect(mayAskDeadline({ ...base, asks: [ask("where are you?")] }, RECEIVED, null)).toBe(true);
     expect(mayAskDeadline({ ...base, kind: "personal" }, RECEIVED, true)).toBe(true);
@@ -449,5 +529,295 @@ describe("extractFacts and the deadline question", () => {
       await extractFacts(input(body, over), { complete, refineDue: true });
       expect(complete).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("counts a second answer that is not JSON, or empty, as paid", async () => {
+    const message = (content: string) => ({
+      model: "claude-haiku-5-5",
+      choices: [{ message: { content } }],
+      usage: { prompt_tokens: 1000, completion_tokens: 100 },
+    });
+    for (const content of ["Sorry, I cannot say.", "null", ""]) {
+      const complete = vi
+        .fn()
+        .mockResolvedValueOnce(answer(facts("can you let me in?")))
+        .mockResolvedValueOnce(message(content));
+      const r = await extractFacts(input(body), { complete, refineDue: true });
+      expect(r.facts?.asks[0].due, content).toBeNull();
+      expect(r.usage?.promptTokens, content).toBe(2000);
+    }
+  });
+
+  it("returns the paid facts when the second answer is late, and does not start it past the limit", async () => {
+    vi.useFakeTimers({ now: RECEIVED });
+    try {
+      const complete = vi
+        .fn()
+        .mockResolvedValueOnce(answer(facts("can you let me in?")))
+        .mockReturnValueOnce(new Promise(() => {}));
+      const refineUntil = Date.now() + 5000;
+      const pending = extractFacts(input(body), { complete, refineDue: true, refineUntil });
+      await vi.advanceTimersByTimeAsync(5000);
+      const r = await pending;
+      expect(r.source).toBe("llm");
+      expect(r.facts?.asks[0].due).toBeNull();
+      expect(complete).toHaveBeenCalledTimes(2);
+
+      const late = vi.fn().mockResolvedValue(answer(facts("can you let me in?")));
+      await extractFacts(input(body), { complete: late, refineDue: true, refineUntil });
+      expect(late).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  describe("the user is only copied", () => {
+    const text = "Devon, the certificate expires tonight. Please rotate it right now.";
+    const copied = { to: "Devon Park <devon@acme.example>", cc: `Jiwoo Han <${me}>` };
+    const run = async (first: Record<string, unknown>, second: unknown) => {
+      const complete = vi
+        .fn()
+        .mockResolvedValueOnce(answer({ ...facts("Please rotate it right now"), ...first }))
+        .mockResolvedValueOnce(answer(second));
+      const r = await extractFacts(input(text, copied), { complete, refineDue: true });
+      const lane = laneFromFactsV3({
+        facts: r.facts as FactsV1,
+        relationship: null,
+        asksSomeoneElse: r.signals.asksSomeoneElse,
+        decidedAt: RECEIVED,
+        version: "v3.3",
+      }).lane;
+      return { r, lane, complete };
+    };
+    const now = { minutes: 0, evidence: "rotate it right now" };
+    const dueNow = {
+      asks: [
+        {
+          kind: "reply",
+          object: "rotate",
+          due: RECEIVED.toISOString(),
+          evidence: "rotate it right now",
+        },
+      ],
+    };
+
+    it("someone else asked by name does not interrupt, whichever call found the due time", async () => {
+      for (const first of [{}, dueNow]) {
+        const { r, lane, complete } = await run(first, {
+          ...now,
+          asked: "Devon",
+          asked_is_cc: false,
+        });
+        expect(complete).toHaveBeenCalledTimes(2);
+        expect(r.signals.asksSomeoneElse).toBe(true);
+        expect(lane).toBe("QUEUE");
+      }
+    });
+
+    it("nobody named, an invented name or the user's own name still interrupts", async () => {
+      const answers = [null, "Morgan", "Jiwoo", "me", 7].map((asked) => ({
+        asked,
+        asked_is_cc: false as unknown,
+      }));
+      answers.push({ asked: "Devon", asked_is_cc: true }, { asked: "Devon", asked_is_cc: null });
+      for (const whose of answers) {
+        const { r, lane } = await run({}, { ...now, ...whose });
+        expect(r.signals.asksSomeoneElse, JSON.stringify(whose)).toBeUndefined();
+        expect(lane, JSON.stringify(whose)).toBe("PUSH");
+      }
+    });
+
+    it("tells the model who is copied; a direct mail's question does not change", async () => {
+      const { complete } = await run({}, { ...now, asked: null, asked_is_cc: false });
+      const prompt = complete.mock.calls[1][0].messages[1].content as string;
+      expect(prompt).toContain("asked_is_cc");
+      expect(prompt).toContain(`Jiwoo Han <${me}>`);
+      const direct = buildDeadlineCheckPrompt({
+        from: "a",
+        subject: "b",
+        body: "c",
+        receivedLocal: "d",
+      });
+      expect(direct).not.toContain("asked_is_cc");
+      expect(direct.startsWith("How many minutes after")).toBe(true);
+    });
+  });
+});
+
+describe("asksSomeoneElse", () => {
+  it.each([
+    ["긴급 (민수 씨 확인)", "민수 씨, 지금 바로 보내 주세요.", "민수"],
+    ["URGENT — Mark, sign it", "Mark, within the next hour", "Mark"],
+  ])("finds the name in %s", (subject, body, asked) => {
+    const hay = deadlineHaystack({ subject, body });
+    expect(asksSomeoneElse({ asked, asked_is_cc: false }, hay, ["jiwoo"])).toBe(true);
+  });
+
+  const veto = (asked: string, own: string[], to?: string) =>
+    asksSomeoneElse(
+      { asked, asked_is_cc: false },
+      deadlineHaystack({ subject: "x", body: `${asked}, please do it now.` }),
+      own,
+      to,
+    );
+
+  it.each([
+    ["민수", ["minsu"]],
+    ["민수님", ["Min-soo Kim minsoo.kim"]],
+    ["김민수 님", ["minsu.kim"]],
+    ["민수님", ["김민수"]],
+    ["지우 씨", ["jiwoo"]],
+    ["하은", ["haeun"]],
+    ["Minsu", ["김민수"]],
+    ["李雷", ["lei.li"]],
+    ["李雷", ["李雷 lilei"]],
+    ["Lei", ["李雷"]],
+  ])("the user's own name in any script is not someone else: %s for %j", (asked, own) => {
+    expect(veto(asked, own)).toBe(false);
+  });
+
+  it.each([
+    "team",
+    "Platform team",
+    "all",
+    "everyone",
+    "whoever",
+    "on-call",
+    "팀",
+    "개발팀",
+    "여러분",
+    "담당자님",
+    "大家",
+    "运维团队",
+    "值班同事们",
+  ])("a group or nobody is not a name: %s", (asked) => {
+    expect(veto(asked, ["jiwoo"])).toBe(false);
+  });
+
+  it("a name in characters is someone else's only when the addressee carries it", () => {
+    expect(veto("李雷", ["jiwoo"])).toBe(false);
+    expect(veto("李雷", ["jiwoo"], "李雷 <lei.li@acme.example>")).toBe(true);
+    expect(veto("王芳", ["李雷"])).toBe(true);
+  });
+});
+
+const NOON = { receivedLocal: "2026-12-10T13:00:00+08:00" };
+
+describe("policy v3.5 reads more time words and names", () => {
+  const zh = { subject: "发票", body: "能不能下班前重开一张给我？今晚十一点付印，谢谢。" };
+
+  it("keeps a due whose quote says tonight, before leaving work or a clock time", () => {
+    for (const quote of [
+      "能不能下班前重开一张给我",
+      "今晚十一点付印",
+      "半小时内回复我",
+      "퇴근 전에 부탁드려요",
+    ]) {
+      expect(evidenceStatesTimeWider(quote), quote).toBe(true);
+    }
+    expect(evidenceStatesTimeWider("请重新开一张发票")).toBe(false);
+    const f = { ...base, asks: [ask("能不能下班前重开一张给我", "2026-12-10T10:00:00.000Z")] };
+    const hay = deadlineHaystack(zh);
+    expect(verifyFactsEvidence(f, hay).facts.asks[0]?.due).toBeNull();
+    expect(verifyFactsEvidence(f, hay, evidenceStatesTimeWider).facts.asks[0]?.due).not.toBeNull();
+  });
+
+  it("accepts a three-character clock as the deadline's quote, only when it is one and in the mail", () => {
+    const hay = deadlineHaystack(zh);
+    const answer = { minutes: 300, evidence: "下班前" };
+    expect(deadlineFromAnswer(answer, hay)).toBeNull();
+    expect(deadlineFromAnswer(answer, hay, NOON)?.minutes).toBe(300);
+    expect(deadlineFromAnswer({ minutes: 5, evidence: "下班前" }, hay, NOON)).toBeNull();
+    expect(deadlineFromAnswer({ minutes: 300, evidence: "明早" }, hay, NOON)).toBeNull();
+    expect(deadlineFromAnswer({ minutes: 300, evidence: "谢谢" }, hay, NOON)).toBeNull();
+  });
+
+  it.each([
+    // word, minutes that fit after 13:00, minutes that do not
+    ["下班前", 300, 5],
+    ["퇴근 전", 270, 900],
+    ["今晚", 420, 60],
+    ["今晚八点", 420, 300],
+    ["八点", 420, 60],
+    ["오후 6시", 300, 60],
+    ["明早九点", 1200, 480],
+    ["明早", 1200, 300],
+    ["三点半", 150, 30],
+    ["十二点", 660, 100],
+    ["지금 바로", 0, 120],
+    ["马上", 10, 300],
+  ])("the word %s means %i minutes after 13:00, not %i", (word, fits, not) => {
+    expect(clockWordFits(word, fits, 13 * 60)).toBe(true);
+    expect(clockWordFits(word, not, 13 * 60)).toBe(false);
+  });
+
+  it("refuses a lone word that names no time of its own, and a clock without a local time", () => {
+    for (const word of ["today", "Friday", "오늘", "바로", "今天", "周五", "soon"]) {
+      for (const minutes of [0, 5, 300]) {
+        expect(clockWordFits(word, minutes, 13 * 60), word).toBe(false);
+      }
+    }
+    expect(clockWordFits("下班前", 300, localMinuteOfDay("2026-12-10T04:00:00Z"))).toBe(false);
+    expect(localMinuteOfDay(NOON.receivedLocal)).toBe(13 * 60);
+  });
+
+  it("accepts a quote of several sentences, each of them word for word in the mail", () => {
+    const hay = deadlineHaystack({
+      subject: "漏水",
+      body: "天花板一直在滴水。\n\n物业敲门没有人。水表还在转。\n要您同意才能开门关总阀。",
+    });
+    const read = (evidence: string, wider = true) =>
+      deadlineFromAnswer({ minutes: 0, evidence }, hay, wider ? NOON : undefined)?.minutes;
+    for (const quote of [
+      "天花板一直在滴水。物业敲门没有人。",
+      "天花板一直在滴水。要您同意才能开门关总阀。",
+      "天花板一直在滴水 ... 要您同意才能开门关总阀",
+    ]) {
+      expect(read(quote), quote).toBe(0);
+      expect(read(quote, false), quote).toBeUndefined();
+    }
+    // One invented or altered sentence, or only scraps, and the quote is refused.
+    for (const quote of ["天花板一直在滴水。请马上过来。", "滴水。没有人。", "。。。", "…"]) {
+      expect(read(quote), quote).toBeUndefined();
+    }
+    const en = deadlineHaystack({
+      subject: "x",
+      body: "We are at the gate.\nIt is shut. The driver leaves soon. Can you open it?",
+    });
+    const quote = "We are at the gate. Can you open it?";
+    expect(deadlineFromAnswer({ minutes: 0, evidence: quote }, en, NOON)?.minutes).toBe(0);
+    const cut = "We are at the gate. an you open it?";
+    expect(deadlineFromAnswer({ minutes: 0, evidence: cut }, en, NOON)).toBeNull();
+    // The same sentences in another order, or from far apart, are not one quote.
+    const turned = "Can you open it? We are at the gate.";
+    expect(deadlineFromAnswer({ minutes: 0, evidence: turned }, en, NOON)).toBeNull();
+    const far = deadlineHaystack({
+      subject: "x",
+      body: `We are at the gate. ${"Nothing to see here at all. ".repeat(8)}Can you open it?`,
+    });
+    expect(deadlineFromAnswer({ minutes: 0, evidence: quote }, far, NOON)).toBeNull();
+  });
+
+  it.each([
+    ["小鹿", ["alex"], "xiaolu@acme.example", true],
+    ["阿敏", ["jiwoo"], "amin@acme.example", true],
+    ["阿凯", ["owner"], "kai@acme.example", true],
+    ["罗启明", ["alex"], "qm.luo@acme.example", true],
+    ["可欣", ["alex"], "kexin.tang@acme.example", true],
+    ["王经理", ["alex"], "Wang Fang <fang.wang@acme.example>", true],
+    // Could be the user's own name, or nothing shows whose it is.
+    ["李雷", ["lei.li"], "lin@acme.example", false],
+    ["阿敏", ["amin"], "min@acme.example", false],
+    ["陈立", ["Alex Chen alex"], "xiaolu@acme.example", false],
+    ["小鹿", ["alex"], "service@acme.example", false],
+    // A shared first letter is not a name; an older romanisation is not read.
+    ["陈静", ["alex"], "Charlie Jones <charlie.jones@acme.example>", false],
+    ["小伟", ["jiwoo"], "wendy@acme.example", false],
+    ["采潔", ["alex"], "tsaichieh@acme.example", false],
+  ] as const)("%s, user %j, To %s: someone else is %s", (asked, own, to, expected) => {
+    const hay = deadlineHaystack({ subject: "x", body: `${asked}，请今晚给我。` });
+    const parsed = { asked, asked_is_cc: false };
+    expect(asksSomeoneElse(parsed, hay, own, to, true)).toBe(expected);
+    expect(asksSomeoneElse(parsed, hay, own, to)).toBe(false);
   });
 });

@@ -34,3 +34,26 @@
   font-weight: 600;
   color: var(--state-ok-ink);
 }
+
+/* The whole mail, as it would go out (SendCards.tsx). */
+.send-card__body {
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+
+.send-card__waiting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.send-card__waiting .button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.send-card__leaving {
+  flex-basis: 100%;
+}

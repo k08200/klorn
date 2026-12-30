@@ -70,6 +70,37 @@
   color: var(--ink-dim);
 }
 
+.set-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.set-agent__modes {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A fieldset lays its legend out by itself: the group's gap does not reach it. */
+.set-agent__modes legend {
+  margin-bottom: 8px;
+}
+
+.set-agent__mode input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent-deep);
+}
+
+.set-agent__mode input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .set-list {
   list-style: none;
   margin: 0;
@@ -421,4 +452,42 @@
   min-height: 44px;
   font-weight: 600;
   color: var(--accent-deep);
+}
+
+/* Lane rules */
+.rule__lane {
+  flex: none;
+  font-size: var(--type-subhead);
+  font-weight: 650;
+  letter-spacing: var(--tracking-caption);
+}
+
+.rule__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rule__hint {
+  overflow-wrap: anywhere;
+}
+
+.rule__delete {
+  width: 100%;
+  min-height: 44px;
+  font-size: var(--type-subhead);
+  font-weight: 600;
+  color: var(--state-danger-ink);
+}
+
+/* ── Profile and data ───────────────────────────────────────────────────── */
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+}
+
+.profile-form > p {
+  margin: 0;
 }

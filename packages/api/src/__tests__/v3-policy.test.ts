@@ -785,7 +785,8 @@ describe("laneFromFactsV3 — properties", () => {
       const d = laneFromFactsV3(input);
       if (input.facts.addressedTo === "me_direct" && input.facts.asks.length > 0) {
         // v3.3 files what the extractor itself calls a promotion, call to action or not.
-        if (d.policyVersion === "v3.3" && input.facts.kind === "promotion") continue;
+        if (policyRules(d.policyVersion).promotionNeverAsks && input.facts.kind === "promotion")
+          continue;
         expect(d.lane, `case ${i}`).not.toBe("SILENT");
       }
     }
@@ -800,7 +801,9 @@ describe("laneFromFactsV3 — properties", () => {
       }
       if (i % 2 === 0 && d.pushCandidate) {
         // v3.3 also lets a relayed ask due inside the window interrupt.
-        const allowed = d.policyVersion === "v3.3" ? ["risk", "ask_due_soon"] : ["risk"];
+        const allowed = policyRules(d.policyVersion).relayedAskMayPush
+          ? ["risk", "ask_due_soon"]
+          : ["risk"];
         expect(allowed, `case ${i}`).toContain(d.reasons[0].code);
       }
     }
@@ -926,11 +929,14 @@ describe("laneFromFactsV3 — v3.3 (opt-in: lane benchmark fixes)", () => {
     ).not.toBe("PUSH");
   });
 
-  it("a due ask interrupts only when the mail is written to the user, not when they are copied", () => {
+  it("a due ask interrupts a copied user too, unless the mail asks someone else by name", () => {
     const due = facts({ asks: [replyAsk(inHours(2))] });
     expect(v33(due).lane).toBe("PUSH");
-    expect(v33({ ...due, addressedTo: "me_cc" }).lane).toBe("QUEUE");
-    expect(decide({ ...due, addressedTo: "me_cc" }).lane).toBe("PUSH"); // v3.1 unchanged
+    const copied = facts({ ...due, addressedTo: "me_cc" });
+    expect(v33(copied).lane).toBe("PUSH");
+    expect(v33(copied, { asksSomeoneElse: true }).lane).toBe("QUEUE");
+    expect(v33(due, { asksSomeoneElse: true }).lane).toBe("PUSH"); // written to the user
+    expect(decide(copied, { asksSomeoneElse: true }).lane).toBe("PUSH"); // v3.1 unchanged
     // A trusted risk still reaches a copied user.
     const review = {
       kind: "review" as const,
@@ -944,7 +950,7 @@ describe("laneFromFactsV3 — v3.3 (opt-in: lane benchmark fixes)", () => {
       risk: ["payment_failed"],
       asks: [review],
     });
-    expect(v33(risk, trusted).lane).toBe("PUSH");
+    expect(v33(risk, { ...trusted, asksSomeoneElse: true }).lane).toBe("PUSH");
   });
 
   it("keeps the safety floors: phishing and spam never interrupt", () => {
@@ -964,6 +970,73 @@ describe("laneFromFactsV3 — v3.3 (opt-in: lane benchmark fixes)", () => {
         expect(["PUSH", "MEETING"], `case ${i}`).not.toContain(d.lane);
       }
       if (f.ambiguous) expect(["SILENT", "INFO"], `case ${i}`).not.toContain(d.lane);
+    }
+  });
+});
+
+describe("laneFromFactsV3 — v3.5 (opt-in: a suspected scam is never hidden)", () => {
+  const v35 = (f: FactsV1, extra: Partial<Parameters<typeof laneFromFactsV3>[0]> = {}) =>
+    decide(f, { version: "v3.5", ...extra });
+  const wants = (kind: FactsV1["asks"][number]["kind"]) => ({
+    kind,
+    object: "it",
+    due: null,
+    evidence: "claim your points",
+  });
+  const dressed = (over: Partial<FactsV1>) =>
+    facts({ kind: "promotion", addressedTo: "bulk", ...over });
+
+  it("is v3.4 plus this one rule, and not the default", () => {
+    expect(policyRules("v3.5")).toEqual({ ...policyRules("v3.4"), scamNeverHidden: true });
+    expect(POLICY_VERSION).toBe("v3.1");
+  });
+
+  it.each([
+    "pay",
+    "provide",
+    "decide",
+    "review",
+  ] as const)("a promotion that looks like a scam and wants a %s stays visible with its warning", (kind) => {
+    const f = dressed({ risk: ["phishing_suspect"], asks: [wants(kind)] });
+    expect(decide(f, { version: "v3.4" }).lane).toBe("SILENT");
+    const d = v35(f);
+    expect(d.lane).toBe("QUEUE");
+    expect(d.pushCandidate).toBe(false);
+    expect(d.reasons[0]).toMatchObject({ code: "risk", params: { risk: "phishing_suspect" } });
+  });
+
+  it("a failed sender check needs a real demand, and does not earn the warning", () => {
+    const f = dressed({ asks: [wants("provide")] });
+    const failed = { senderAuthenticated: false, wantsHandover: true };
+    const d = v35(f, failed);
+    expect(d.lane).toBe("QUEUE");
+    expect(d.reasons[0]).toMatchObject({ code: "ask", params: { askKind: "provide" } });
+    expect(JSON.stringify(d.reasons)).not.toContain("phishing");
+    expect(v35(f, { ...failed, senderAuthenticated: null }).lane).toBe("SILENT");
+    // "Log in" in passing, or an ask that hands nothing over: a forwarded list, a small shop.
+    expect(v35(dressed({}), failed).lane).toBe("SILENT");
+    expect(v35(dressed({ asks: [wants("review")] }), failed).lane).toBe("SILENT");
+    expect(v35(facts({ kind: "newsletter", addressedTo: "bulk" }), failed).lane).toBe("INFO");
+    expect(v35(f, { ...failed, wantsHandover: false }).lane).toBe("SILENT");
+    expect(v35(dressed({ risk: ["phishing_suspect"] }), { senderAuthenticated: false }).lane).toBe(
+      "QUEUE",
+    );
+  });
+
+  it("a cold pitch that wants a reply or a call, and a plain promotion, stay quiet", () => {
+    const pitch = dressed({ risk: ["phishing_suspect"], asks: [wants("reply"), wants("attend")] });
+    expect(v35(pitch).lane).toBe("SILENT");
+    expect(v35(dressed({ asks: [wants("pay")] })).lane).toBe("SILENT");
+    expect(v35(dressed({}), { senderAuthenticated: false }).lane).toBe("SILENT");
+  });
+
+  it("property: such a mail is never SILENT or INFO", () => {
+    for (const { i, input } of cases(35)) {
+      if (input.pinnedTier || input.manualOverrideTier) continue;
+      if (!input.facts.risk.includes("phishing_suspect")) continue;
+      if (!input.facts.asks.some((a) => a.kind === "pay" || a.kind === "provide")) continue;
+      const d = laneFromFactsV3({ ...input, version: "v3.5" });
+      expect(["SILENT", "INFO"], `case ${i}`).not.toContain(d.lane);
     }
   });
 });

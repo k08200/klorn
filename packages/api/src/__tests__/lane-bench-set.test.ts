@@ -177,3 +177,69 @@ describe("the no-LLM pipeline on the benchmark", () => {
     expect(summary.score).toBeGreaterThan(0);
   });
 });
+
+describe("lane-bench-fresh-urgent-1", () => {
+  it("parses, is held-out, synthetic, and has the composition it was ordered with", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { parseLaneBenchSet } = await import("../eval-v3/lane-bench.js");
+    const set = parseLaneBenchSet(
+      JSON.parse(readFileSync("eval/lane-bench-fresh-urgent-1.json", "utf8")),
+    );
+    expect(set.items).toHaveLength(72);
+    expect(set.items.every((i) => i.split === "heldout" && i.id.startsWith("fu-"))).toBe(true);
+    expect(set.items.filter((i) => i.gold === "PUSH")).toHaveLength(30);
+    const phishing = set.items.filter((i) => i.rule === "F1");
+    expect(phishing).toHaveLength(12);
+    expect(phishing.every((i) => i.context.auth === "pass")).toBe(true);
+    for (const i of set.items) expect(/@[^>\s]*\.example>?$/.test(i.from.trim()), i.id).toBe(true);
+  });
+});
+
+describe("the blind v3.5 development sets", () => {
+  it.each([
+    ["lane-bench-scam-dressed-1", 72, "sc-", { F1: 42 }],
+    ["lane-bench-urgent-zh-1", 60, "zu-", { P1: 12, P2: 12, P3: 12, F1: 4 }],
+    ["lane-bench-failed-check-1", 48, "af-", { F1: 12, I5: 8 }],
+  ] as const)("%s parses and has the composition it was ordered with", async (name, n, prefix, rules) => {
+    const { readFileSync } = await import("node:fs");
+    const { parseLaneBenchSet } = await import("../eval-v3/lane-bench.js");
+    const { items } = parseLaneBenchSet(JSON.parse(readFileSync(`eval/${name}.json`, "utf8")));
+    expect(items).toHaveLength(n);
+    expect(items.every((i) => i.split === "dev" && i.id.startsWith(prefix))).toBe(true);
+    for (const [rule, count] of Object.entries(rules)) {
+      expect(
+        items.filter((i) => i.rule === rule),
+        rule,
+      ).toHaveLength(count);
+    }
+  });
+});
+
+describe("lane-bench-scam-zh-blind-2", () => {
+  it("parses, is held-out and has the composition it was ordered with", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { parseLaneBenchSet } = await import("../eval-v3/lane-bench.js");
+    const { items } = parseLaneBenchSet(
+      JSON.parse(readFileSync("eval/lane-bench-scam-zh-blind-2.json", "utf8")),
+    );
+    expect(items).toHaveLength(90);
+    expect(items.every((i) => i.split === "heldout" && i.id.startsWith("bc-"))).toBe(true);
+    expect(items.filter((i) => i.rule === "F1")).toHaveLength(30);
+    expect(items.filter((i) => i.gold === "PUSH")).toHaveLength(22);
+  });
+});
+
+describe("the blind account-alert sets", () => {
+  it.each([
+    ["lane-bench-alerts-a", "aa-", "dev"],
+    ["lane-bench-alerts-b", "ab-", "heldout"],
+  ])("%s parses and has the composition it was ordered with", async (name, prefix, split) => {
+    const { readFileSync } = await import("node:fs");
+    const { parseLaneBenchSet } = await import("../eval-v3/lane-bench.js");
+    const { items } = parseLaneBenchSet(JSON.parse(readFileSync(`eval/${name}.json`, "utf8")));
+    expect(items).toHaveLength(105);
+    expect(items.every((i) => i.split === split && i.id.startsWith(prefix))).toBe(true);
+    const count = (rule: string) => items.filter((i) => i.rule === rule).length;
+    expect([count("P3"), count("F1"), count("Q6"), count("S2")]).toEqual([27, 21, 9, 9]);
+  });
+});

@@ -167,6 +167,10 @@ final class WindowRouter {
                 guard let self, let failure = await model.copyVerificationCode(emailID: emailID) else { return }
                 self.showBannerActionFailure(itemID: "", failure)
             }
+        case .enterVerificationCode(let emailID):
+            // Asked at the click: a background button leaves it in front.
+            let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+            Task { [weak self] in await self?.model.enterVerificationCode(emailID: emailID, front: front) }
         case .tap, .join:
             return
         }
