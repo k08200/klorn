@@ -59,6 +59,9 @@ const EVENTS = [
   },
 ];
 
+/** What the calendar holds; each test opens with these unless it says others. */
+let shown = EVENTS;
+
 const need = (id: string, name: string, title: string, dueAt: string) => ({
   id: `replyDeadline:${id}`,
   kind: "replyDeadline",
@@ -78,7 +81,7 @@ const need = (id: string, name: string, title: string, dueAt: string) => ({
 const handler: Handler = (call) => {
   const fixed: Record<string, unknown> = {
     "/api/auth/me": { user: { ...signedInUser(PEOPLE), calendarV2: true, entitled: true } },
-    "/api/calendar": { events: EVENTS },
+    "/api/calendar": { events: shown },
     "/api/calendar/calendars": { accounts: [], defaultRef: null },
     "/api/calendar/next": { now: NOW.toISOString(), timeZone: "UTC", events: [] },
     "/api/today/needs-you": {
@@ -118,10 +121,18 @@ const handler: Handler = (call) => {
 
 async function open(
   page: Page,
-  options: { lang?: Lang; theme?: Theme; width?: number; height?: number } = {},
+  options: {
+    lang?: Lang;
+    theme?: Theme;
+    width?: number;
+    height?: number;
+    now?: Date;
+    events?: typeof EVENTS;
+  } = {},
 ) {
   const { lang = "ko", theme = "light", width = 1600, height = 900 } = options;
-  await page.clock.setFixedTime(NOW);
+  shown = options.events ?? EVENTS;
+  await page.clock.setFixedTime(options.now ?? NOW);
   await page.setViewportSize({ width, height });
   await signIn(page, { flags: PEOPLE, lang, theme, handler });
   await page.goto("/calendar");
@@ -226,3 +237,53 @@ test("the month lies on the sheet", async ({ page }) => {
   await expect(page.locator(".ph-cal-title")).toContainText("12월");
   await shot(page, "people-calendar-month-dark");
 });
+
+for (const lang of ["ko", "en"] as const) {
+  for (const width of [390, 480]) {
+    test(`a long title and "overlap" cover nothing at ${width}, ${lang}`, async ({ page }) => {
+      // 28 December to 3 January, with two events at one time.
+      await open(page, {
+        width,
+        height: 844,
+        lang,
+        now: new Date(2026, 11, 28, 11, 20),
+        events: [...EVENTS, event("v-7", "면접", 5, 10, 11.5)],
+      });
+      const title = page.locator(".ph-cal-title");
+      await expect(title.locator("span")).toBeVisible();
+      const covered = await page.evaluate(() => {
+        const words = document.createRange();
+        words.selectNodeContents(document.querySelector(".ph-cal-title") as Element);
+        const lines = [...words.getClientRects()];
+        return [...document.querySelectorAll(".ph-cal-head button")]
+          .filter((button) => {
+            const b = button.getBoundingClientRect();
+            return lines.some(
+              (r) =>
+                r.left < b.right - 1 &&
+                r.right > b.left + 1 &&
+                r.top < b.bottom - 1 &&
+                r.bottom > b.top + 1,
+            );
+          })
+          .map((button) => button.textContent);
+      });
+      expect(covered).toEqual([]);
+      // Two lines at most, New event beside them, and the views on the row below.
+      const [dates, add, views] = await Promise.all([
+        title.evaluate((h) => {
+          const text = document.createRange();
+          text.selectNode(h.firstChild as Node);
+          return text.getBoundingClientRect().height;
+        }),
+        page.getByRole("button", { name: /^(새 일정|New event)$/ }).boundingBox(),
+        page.getByRole("radiogroup").boundingBox(),
+      ]);
+      if (!add || !views) throw new Error("not drawn");
+      expect(dates).toBeLessThan(50);
+      expect(views.y).toBeGreaterThanOrEqual(add.y + add.height - 1);
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+      await shot(page, `people-calendar-title-${width}-${lang}`);
+    });
+  }
+}

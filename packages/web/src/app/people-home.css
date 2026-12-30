@@ -1857,10 +1857,17 @@
     }
     .ph-cal-title {
       order: -3;
-      flex: 1 1 0%;
+      /* All of the row that the arrows and "New event" leave: the views go below. */
+      flex: 1 1 calc(100% - 232px);
       margin-right: 0;
       font-size: 17px;
-      white-space: nowrap;
+      line-height: 22px;
+      word-break: keep-all;
+    }
+    /* Under the dates: on their line it lay over the arrows and "New event". */
+    .ph-cal-title > span {
+      display: block;
+      margin-left: 0 !important;
     }
     .ph-cal-step {
       order: -2;
