@@ -124,6 +124,25 @@ describe("verification code copy", () => {
     expect(parseVerificationCode(subject, null, body)).toBeNull();
   });
 
+  it.each([
+    ["Your code: 402913", "Use 402913 to sign in. It expires in 5 minutes.", "402913"],
+    ["402913 is your Acme code", "It is valid for 10 minutes.", "402913"],
+    ["Your Acme code is 402 918", "Enter it to log in.", "402918"],
+  ])("reads a code whose subject names no purpose: %s", (subject, body, code) => {
+    expect(isVerificationSubject(subject)).toBe(true);
+    expect(parseVerificationCode(subject, null, body)).toBe(code);
+  });
+
+  it.each([
+    ["Your code: 20405", "Take 20% off everything this weekend."],
+    ["Your discount code: 20405", "Sign in to use it."],
+    ["Your order code is 402913", "It ships in 30 minutes."],
+    ["Your code review is ready 2026", "Log in to read it."],
+    ["Your code: 402913", "Use 771205 to sign in. It expires in 5 minutes."],
+  ])("does not read: %s / %s", (subject, body) => {
+    expect(parseVerificationCode(subject, null, body)).toBeNull();
+  });
+
   it("keeps a Chinese code out of notification text", () => {
     const mail = {
       from: "云盘 <login@example.test>",
