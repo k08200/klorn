@@ -22,7 +22,7 @@ export function meetingPrepRoutes(app: FastifyInstance): void {
     async (request, reply) => {
       const now = new Date();
       try {
-        const block = await buildMeetingPrep(getUserId(request), now);
+        const block = await buildMeetingPrep(getUserId(request), now, { questions: true });
         const meetingPrep: MeetingPrepBlock = block ?? {
           generatedAt: now.toISOString(),
           meetings: [],

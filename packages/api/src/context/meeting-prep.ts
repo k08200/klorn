@@ -33,6 +33,7 @@ import {
   type PrepMail,
   type PrepMeetingInput,
 } from "./meeting-prep-link.js";
+import { newestOpenFrom, readQuestions } from "./meeting-questions.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Recent threads: mail from the attendees in this window. */
@@ -263,6 +264,23 @@ function unionCounterparts(
   return { addresses: [...addresses], domains: [...domains] };
 }
 
+/** Adds what each meeting's people asked in their newest unanswered mail. */
+async function withQuestions(
+  userId: string,
+  block: MeetingPrepBlock,
+  mail: readonly PrepMail[],
+): Promise<MeetingPrepBlock> {
+  const asking = block.meetings.map(({ attendees }) => newestOpenFrom(mail, attendees));
+  const found = await readQuestions(userId, [...new Set(asking.filter((row) => row !== null))]);
+  return {
+    ...block,
+    meetings: block.meetings.map((meeting, index) => {
+      const asked = found.get(asking[index]?.id ?? "");
+      return asked ? { ...meeting, asked } : meeting;
+    }),
+  };
+}
+
 /**
  * The prep block for the next 24 hours, or null when there is nothing to prep.
  * Throws on a database error; a calendar provider failure means no meeting.
@@ -270,6 +288,7 @@ function unionCounterparts(
 export async function buildMeetingPrep(
   userId: string,
   now: Date,
+  { questions = false }: { questions?: boolean } = {},
 ): Promise<MeetingPrepBlock | null> {
   const meetings = await readMeetings(userId, now);
   if (meetings.length === 0) return null;
@@ -280,5 +299,6 @@ export async function buildMeetingPrep(
   const threadIds = [...new Set(mail.flatMap((m) => (m.threadId ? [m.threadId] : [])))];
   const commitments = await readCommitments(userId, counterparts, threadIds, now);
   const block = buildPrepBlock(meetings, { mail, commitments }, own, now);
-  return block.meetings.length > 0 ? block : null;
+  if (block.meetings.length === 0) return null;
+  return questions ? withQuestions(userId, block, mail) : block;
 }

@@ -9,10 +9,13 @@ import { useLaneMail, useTodayEvents } from "../../app/today/use-today-data";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { safeMeetingHref } from "../../lib/meeting-link";
+import { whenWords } from "../../lib/people-home";
 import { ACCOUNTS_SETTINGS_HREF } from "../../lib/shell-v3";
+import { Icon, Icons } from "../icons";
 import { AskSide } from "./ask-side";
-import { LetterRows } from "./letter";
+import { LetterHead, LetterRows } from "./letter";
 import { type PeopleState, useOpenedFocus } from "./people-context";
+import { useMeetingQuestions } from "./use-mail";
 
 const QUEUE_ROWS = 5;
 
@@ -40,13 +43,20 @@ export function QuietSheet({ people }: { people: PeopleState }) {
   // First run: a zero is not true while mail is still being sorted.
   const sorting = initSync.status === "syncing" && !failed;
   const unsure = failed || incomplete;
+  const check = others.approvals + others.accounts > 0;
+  const asked = useMeetingQuestions(loading ? undefined : next?.id);
+  // What is wrong or waits for a check goes first.
+  const meeting = loading || unsure || sorting || check ? null : asked;
+  const sent =
+    meeting &&
+    whenWords({ dueAt: null, overdue: false, receivedAt: meeting.receivedAt }, locale, clock);
   const title = loading
     ? "peopleHome.quiet.loading"
     : unsure
       ? "peopleHome.quiet.failed"
       : sorting
         ? "peopleHome.quiet.sorting"
-        : others.approvals + others.accounts > 0
+        : check
           ? "peopleHome.quiet.check"
           : "peopleHome.quiet.none";
 
@@ -93,13 +103,49 @@ export function QuietSheet({ people }: { people: PeopleState }) {
       </section>
       <section aria-labelledby="people-question" className="ph-answer">
         <AskSide
-          context={null}
-          label={t("peopleHome.ask.day")}
-          chips={[t("peopleHome.ask.tomorrow")]}
+          context={
+            meeting ? { kind: "email", emailId: meeting.emailId, label: meeting.from } : null
+          }
+          label={t(meeting ? "peopleHome.ask.mail" : "peopleHome.ask.day")}
+          chips={
+            meeting
+              ? [t("peopleHome.ask.prepare"), t("peopleHome.ask.history")]
+              : [t("peopleHome.ask.tomorrow")]
+          }
         >
+          {meeting && (
+            <LetterHead
+              name={meeting.from}
+              note={t("peopleHome.meeting.mail")}
+              time={sent && t(sent.key, sent.vars)}
+            />
+          )}
           <h1 id="people-question" ref={headingRef} tabIndex={-1} className="ph-question">
-            {t(title)}
+            {meeting
+              ? t(
+                  meeting.questions.length === 1
+                    ? "peopleHome.meeting.question"
+                    : "peopleHome.meeting.questions",
+                  { count: String(meeting.questions.length) },
+                )
+              : t(title)}
           </h1>
+          {meeting && (
+            <>
+              <ol className="ph-asks" data-testid="people-meeting-questions">
+                {meeting.questions.map((question) => (
+                  <li key={question}>{question}</li>
+                ))}
+              </ol>
+              <Link
+                href={`/email/${encodeURIComponent(meeting.emailId)}`}
+                className="ph-link focus-ring"
+              >
+                {t("peopleHome.letter.open")}
+                <Icon icon={Icons.disclosure} size={16} />
+              </Link>
+            </>
+          )}
           {unsure && !loading && (
             <div className="ph-actions">
               <button type="button" onClick={people.retry} className="ph-second focus-ring">
@@ -126,7 +172,7 @@ export function QuietSheet({ people }: { people: PeopleState }) {
           </div>
           <LetterRows
             title={t("lane.name.QUEUE")}
-            rows={queue.emails.slice(0, QUEUE_ROWS).map((email) => ({
+            rows={(meeting ? [] : queue.emails).slice(0, QUEUE_ROWS).map((email) => ({
               key: email.id,
               who: email.from.replace(/<[^>]*>/, "").trim() || email.from,
               text: email.subject,
@@ -135,7 +181,7 @@ export function QuietSheet({ people }: { people: PeopleState }) {
             }))}
           />
           <div className="ph-actions ph-actions-quiet">
-            {queue.total > QUEUE_ROWS && (
+            {(meeting ? queue.total > 0 : queue.total > QUEUE_ROWS) && (
               <Link
                 href={MAIL_HREF}
                 onClick={() => preselectMailLane("QUEUE")}

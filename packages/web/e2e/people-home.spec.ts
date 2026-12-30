@@ -52,6 +52,9 @@ interface Server {
   full?: boolean;
   /** The auto-delete overview, when the server has one. */
   tidy?: unknown;
+  /** Today's events and what was asked before them. */
+  events?: unknown[];
+  asks?: unknown[];
 }
 
 async function open(
@@ -101,6 +104,10 @@ async function open(
     }
     if (url.pathname === "/api/email/tidy" && server.tidy) {
       return json({ success: true, data: server.tidy });
+    }
+    if (url.pathname === "/api/calendar" && server.events) return json({ events: server.events });
+    if (url.pathname === "/api/briefing/meeting-prep" && server.asks) {
+      return json({ meetingPrep: { generatedAt: "", meetings: server.asks } });
     }
     if (server.full) {
       const later = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
@@ -292,6 +299,59 @@ test("a short answer to a quote request does not take the customer away", async 
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(faces).toHaveCount(1);
   expect(server.sent).toHaveLength(2);
+});
+
+test("nobody waits: what the other side asked before the meeting, with their mail", async ({
+  page,
+}) => {
+  const server = await open(page);
+  const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+  server.items = [];
+  server.events = [
+    {
+      id: "ev1",
+      title: "Investor meeting",
+      startTime: at(1),
+      endTime: at(45),
+      location: "Google Meet",
+      meetingLink: "https://meet.google.com/abc-defg-hij",
+      allDay: false,
+    },
+  ];
+  await page.reload();
+  // A server that does not offer it: the quiet page as before.
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText("No email needs a reply now");
+  server.asks = [
+    {
+      eventId: "ev1",
+      asked: {
+        emailId: "e7",
+        from: "Hazel Kang",
+        receivedAt: at(-1500),
+        questions: [
+          "What is your revenue goal for the first half of next year?",
+          "How many people do you want to hire?",
+        ],
+      },
+    },
+  ];
+  await page.reload();
+  await expect(heading).toHaveText("2 questions before your meeting");
+  await expect(page.getByTestId("people-meeting-questions").getByRole("listitem")).toHaveText([
+    "What is your revenue goal for the first half of next year?",
+    "How many people do you want to hire?",
+  ]);
+  await expect(page.getByText("Hazel Kang")).toBeVisible();
+  await expect(page.locator(".ph-answer .ph-link")).toHaveAttribute("href", "/email/e7");
+  await shot(page, "people-meeting");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(heading).toBeVisible();
+  await shot(page, "people-meeting-390");
+  // Questions for another event are not this one's.
+  server.asks = [{ ...(server.asks[0] as object), eventId: "ev2" }];
+  await page.reload();
+  await expect(heading).toHaveText("No email needs a reply now");
 });
 
 test("one click, one send: nothing can send again while it is on its way", async ({ page }) => {

@@ -2,7 +2,7 @@
 
 /** The reads behind Home's sheet: one mail, its thread, its answers. */
 
-import type { AnswerChoicesResponse, MailCautionResponse } from "@klorn/contract";
+import type { AnswerChoicesResponse, MailCautionResponse, MeetingPrepBlock } from "@klorn/contract";
 import { useQuery } from "@tanstack/react-query";
 import type { EmailDetail } from "../../app/email/[id]/types";
 import { apiFetch } from "../../lib/api";
@@ -74,6 +74,22 @@ export function useCaution(emailId: string) {
     queryFn: () => apiFetch<MailCautionResponse>(`${path(emailId)}/caution`),
     staleTime: Number.POSITIVE_INFINITY,
   });
+}
+
+/**
+ * What the other side asked by mail before this event; null when nothing was
+ * asked, the server does not offer it, or it could not be read: the page then
+ * says nothing about questions.
+ */
+export function useMeetingQuestions(eventId: string | undefined) {
+  const query = useQuery({
+    queryKey: ["people-home", "meeting-questions"],
+    queryFn: () => apiFetch<{ meetingPrep: MeetingPrepBlock }>("/api/briefing/meeting-prep"),
+    enabled: eventId !== undefined,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  return query.data?.meetingPrep?.meetings.find((m) => m.eventId === eventId)?.asked ?? null;
 }
 
 /** What to say when answers did not come; null when they did, or need a plan. */

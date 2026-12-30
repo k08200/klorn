@@ -1135,6 +1135,36 @@
     letter-spacing: -0.006em;
     color: var(--ph-ink-2);
   }
+  /* What the other side asked before a meeting. */
+  .ph-asks {
+    margin-block: 24px 12px;
+    font-size: 17px;
+    line-height: 26px;
+    letter-spacing: -0.01em;
+    counter-reset: asks;
+  }
+  .ph-asks li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 14px;
+    padding-block: 14px;
+    counter-increment: asks;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+  .ph-asks li + li {
+    border-top: 1px solid var(--ph-line);
+  }
+  .ph-asks li::before {
+    content: counter(asks);
+    height: 26px;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--ph-ink);
+    background: var(--ph-tint);
+  }
   .ph-choices {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
