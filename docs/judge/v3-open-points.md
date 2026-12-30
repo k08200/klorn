@@ -59,25 +59,30 @@ playground cannot run v3.7 alone.
 
 ## The v2 alerts that did not ring (2026-12-30)
 
-The live v2 judge on 54 new made-up mails (`lane-bench-alerts-c`), 3 runs per setting:
+The live v2 judge on made-up mail. "Anchor" is
+`JUDGE_TIME_ANCHOR`, as the founder's account runs.
 
-| setting | genuine alerts found, of 21 | false alerts, of 32 |
-|---|---|---|
-| `JUDGE_TIME_ANCHOR` off | 15 · 15 · 15 | 7 · 6 · 7 |
-| on | 15 · 15 · 15 | 4 · 4 · 4 |
-| on, `JUDGE_ALERT_PUSH` | 19 · 19 · 19 | 4 · 4 · 4 |
-| on, `JUDGE_ALERT_PUSH`, `JUDGE_PHISHING_FLOOR` | 19 · 19 · 19 | 0 · 0 · 0 |
+| set | anchor | + `JUDGE_ALERT_PUSH` | + `JUDGE_PHISHING_FLOOR` too |
+|---|---|---|---|
+| **`alerts-e`, unseen, run once**: genuine alerts of 14 / false of 18 | 0 / 1 | **11 / 1** | **10 / 0** |
+| `alerts-d`, of 10 / of 10 (read) | 0 / 1 | 8 / 2 | 8 / 0 |
+| `alerts-c`, of 21 / of 32 (read) | 15 / 4 | 19 / 4 | not run on this version |
+| `alerts-b`, of 27 / of 78 (read) | 21 / 31 | 25 / 32 | not run on this version |
 
-- The time anchor loses no genuine alert here. It stops mail due later this week.
-- What loses them is the automated-sender floor: every one of the 6 missed with the
-  anchor on came from a no-reply or notifications address and was scored 0.8 or more.
-- `JUDGE_ALERT_PUSH` needs DMARC and proven history, so a mailbox with no sender check
-  (Naver) gains nothing: 2 of the 21 stay in QUEUE for that reason.
-- The phishing floor also holds genuine alerts: 3 more of 27 on `lane-bench-alerts-b`,
-  one run.
-- "Known sender" in v2 means the interaction graph, and that graph leaves out no-reply
-  addresses. So in production the phishing question is told that a genuine service is
-  unknown, and any rule that asks for it never applies to one. `JUDGE_ALERT_PUSH` looks
-  at the stored mail instead.
+- **The anchor loses no genuine alert** (`alerts-c`, 3 runs with and without: 15 of 21
+  each time). It stops mail due later this week.
+- **The automated-sender floor loses them.** In `alerts-d` and `alerts-e` every genuine
+  alert comes from a no-reply or notifications address, so without the flag none rings.
+- **Word rules for the exception failed on unseen mail**: 19 of 21 on the set they were
+  adjusted on, 2 of 10 on the next. The model is asked instead, with v3's alert question.
+- **Still held on purpose:** a sender the mailbox does not check (Naver), 2 of the 14.
+  The third missed one the model scored 0.3: a domain transfer asked for by a stranger.
+- **The phishing check** no longer asks about a proven sender whose links all lead to its
+  own domain and who asks for no secret, call or payment to a new account: none of 130
+  made-up scams fits that, 53 of 113 genuine alerts do. It still held 1 of 14 in
+  `alerts-e`.
+- **"Known sender" in v2 means the interaction graph, which leaves out no-reply
+  addresses.** In production the phishing question is told that such a service is
+  unknown. `JUDGE_ALERT_PUSH` looks at the stored mail instead.
 - `toJudgeContext` gives a known service an interaction history even when it writes from
   a no-reply address. Production never has one. A v2 figure that rests on it is too good.
