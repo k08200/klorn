@@ -681,7 +681,11 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
           ) : view === "month" ? (
             <MonthView {...commonView} describe={(e) => describe(e, null)} />
           ) : view === "agenda" ? (
-            <AgendaView {...commonView} describe={(e) => describe(e, null)} />
+            <AgendaView
+              {...commonView}
+              describe={(e) => describe(e, null)}
+              due={people ? { deadlines, deadlineLabel } : undefined}
+            />
           ) : (
             <TimeGrid
               days={days}

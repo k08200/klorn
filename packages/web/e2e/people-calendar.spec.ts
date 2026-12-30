@@ -200,6 +200,26 @@ for (const [name, options] of [
   });
 }
 
+test("a phone's schedule has the deadlines, and New event on the title's row", async ({ page }) => {
+  await open(page, { width: 390, height: 844 });
+  await expect(due(page)).toHaveCount(3);
+  const contract = due(page).filter({ hasText: "박서연님께 답장 오후 6시" });
+  await expect(contract).toHaveAttribute("data-urgent", "true");
+  await expect(contract).toHaveAttribute("href", /^\/email\/e-1\?markRead=false/);
+  // Between the day's events, at its time: after the 5 PM one.
+  const today = page.getByRole("region", { name: /12월 23일/ }).getByRole("listitem");
+  await expect(today).toHaveText([/디자인 리뷰/, /투자자 미팅/, /주간 계획/, /박서연님께 답장/]);
+  const title = await page.locator(".ph-cal-title").boundingBox();
+  const add = await page.getByRole("button", { name: "새 일정" }).boundingBox();
+  if (!title || !add) throw new Error("not drawn");
+  expect(Math.abs(title.y + title.height / 2 - (add.y + add.height / 2))).toBeLessThan(6);
+  // "Calendars" shares the views' row.
+  const views = await page.getByRole("radiogroup").boundingBox();
+  const calendars = await page.getByRole("button", { name: "캘린더", exact: true }).boundingBox();
+  if (!views || !calendars) throw new Error("not drawn");
+  expect(calendars.y).toBeLessThan(views.y + views.height);
+});
+
 test("the month lies on the sheet", async ({ page }) => {
   await open(page, { theme: "dark" });
   await page.getByRole("radio", { name: "월", exact: true }).click();

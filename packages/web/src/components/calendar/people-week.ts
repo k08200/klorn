@@ -77,6 +77,34 @@ export interface MailDeadline {
   urgent: boolean;
 }
 
+/** The mail behind a deadline, opened without marking it read. */
+export const deadlineHref = (emailId: string) =>
+  `/email/${encodeURIComponent(emailId)}?markRead=false&queue=all`;
+
+/**
+ * One day's events with its deadlines between them: a deadline without a time
+ * comes first with the all-day events, the others at their time.
+ */
+export function withDeadlines<E extends { allDay: boolean; startTime: string }>(
+  events: readonly E[],
+  deadlines: readonly MailDeadline[],
+): ({ event: E } | { deadline: MailDeadline })[] {
+  const entries = [
+    ...deadlines.map((deadline) => ({
+      at: deadline.minutes === null ? Number.NEGATIVE_INFINITY : deadline.at.getTime(),
+      entry: { deadline },
+    })),
+    ...events.map((event) => ({
+      at: event.allDay ? Number.NEGATIVE_INFINITY : new Date(event.startTime).getTime(),
+      entry: { event },
+    })),
+  ];
+  // Equal keys keep their order: -Infinity minus itself would not be a number.
+  return entries
+    .sort((a, b) => (a.at === b.at ? 0 : a.at < b.at ? -1 : 1))
+    .map(({ entry }) => entry);
+}
+
 /** A deadline given as a day only is stored as its last minute. */
 const END_OF_DAY = 23 * 60 + 59;
 

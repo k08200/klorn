@@ -31,7 +31,7 @@ import { useT } from "../../../lib/i18n";
 import { ContextMenu } from "../../ui/context-menu";
 import type { MenuSection } from "../../ui/menu";
 import { EventBlock } from "../event-block";
-import { hourLabel, type MailDeadline } from "../people-week";
+import { deadlineHref, hourLabel, type MailDeadline } from "../people-week";
 import { formatHhMm, noonOfKey } from "../zoned-time";
 import {
   allDayEventsFor,
@@ -118,11 +118,7 @@ function DueMark({
   const words = <span>{label}</span>;
   if (!item.emailId) return <div {...props}>{words}</div>;
   return (
-    <Link
-      {...props}
-      href={`/email/${encodeURIComponent(item.emailId)}?markRead=false&queue=all`}
-      className={`${props.className} focus-ring`}
-    >
+    <Link {...props} href={deadlineHref(item.emailId)} className={`${props.className} focus-ring`}>
       {words}
     </Link>
   );

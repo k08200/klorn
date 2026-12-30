@@ -10,6 +10,7 @@
  * are the separate MailActionCard.
  */
 
+import type { InboxesResponse } from "@klorn/contract";
 import { useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
@@ -25,8 +26,12 @@ import { isEntitlementRefusal, isSendOutcomeUnknown } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
+import { sourceGlyph } from "../lib/source-provider";
+import { Icon, Icons } from "./icons";
+import { usePeopleHome } from "./people-home/people-state";
 import { ProFeatureNotice } from "./pro-feature-notice";
 import Button from "./ui/button";
+import { ProviderMark } from "./ui/provider-mark";
 
 type Verdict = "approve" | "reject";
 
@@ -125,6 +130,38 @@ const PHASE: Record<Exclude<ChatActionPhase, "pending">, { key: string; style: s
   },
 };
 
+/** The account a prepared mail leaves from, as the server will send it. */
+function SendingAccount({ inbox }: { inbox: string | null }) {
+  const { t } = useT();
+  // The same cache entry as Mail's account list.
+  const query = useQuery({
+    queryKey: queryKeys.email.inboxes(),
+    queryFn: () => apiFetch<InboxesResponse>("/api/email/inboxes"),
+    staleTime: 5 * 60_000,
+    enabled: inbox !== null,
+  });
+  if (inbox !== null && query.isLoading) return <>…</>;
+  // The primary row's own id is null, so an unknown account must not look for it.
+  const account =
+    inbox === null
+      ? undefined
+      : query.data?.inboxes?.find((a) =>
+          inbox === "primary" ? a.kind === "primary" : a.id === inbox,
+        );
+  if (!account) return <>{t("chat.action.send.fromUnknown")}</>;
+  const label = account.label?.trim();
+  const address = account.email ?? sourceGlyph(account.provider).name;
+  return (
+    <span className="inline-flex max-w-full flex-wrap items-center gap-x-2">
+      <span className="-my-1 inline-flex">
+        <ProviderMark provider={account.provider} />
+      </span>
+      {label && <span className="font-semibold">{label}</span>}
+      <span className={label ? "break-all text-ink-3" : "break-all"}>{address}</span>
+    </span>
+  );
+}
+
 function ActionCard({
   card,
   conversationId,
@@ -140,6 +177,13 @@ function ActionCard({
   const [editing, setEditing] = useState(false);
   const headingId = useId();
   const queryClient = useQueryClient();
+  // On the People home the person is named, with the address beside it.
+  const people = usePeopleHome();
+  const person =
+    people && card.to
+      ? [...people.waiting, ...people.awaited].find((p) => p.address === card.to?.toLowerCase())
+      : undefined;
+  const named = person && person.name.toLowerCase() !== person.address ? person.name : null;
 
   const decide = useMutation({
     mutationKey: decisionKey(card.id),
@@ -208,7 +252,20 @@ function ActionCard({
         <div className="mt-3 space-y-2">
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-role-body">
             <dt className="text-ink-muted">{t("chat.action.send.to")}</dt>
-            <dd className="min-w-0 break-words text-ink-strong">{card.to ?? "—"}</dd>
+            <dd className="min-w-0 break-words text-ink-strong">
+              {named && <span className="mr-2 font-semibold">{named}</span>}
+              <span className={named ? "break-all text-ink-3" : undefined}>
+                {card.to ?? "—"}
+              </span>
+            </dd>
+            {card.fromInbox !== undefined && (
+              <>
+                <dt className="text-ink-3">{t("chat.action.send.from")}</dt>
+                <dd className="min-w-0 text-ink">
+                  <SendingAccount inbox={card.fromInbox} />
+                </dd>
+              </>
+            )}
             <dt className="text-ink-muted">{t("chat.action.send.subject")}</dt>
             <dd className="min-w-0 break-words text-ink-strong">{card.subject ?? "—"}</dd>
           </dl>
@@ -254,9 +311,10 @@ function ActionCard({
                 loading={deciding === "approve"}
                 disabled={deciding !== null}
                 onClick={() => run("approve")}
-                className="max-sm:flex-1"
+                className="chat-send max-sm:flex-1"
               >
-                {t("chat.action.send.approve")}
+                {people ? t("peopleHome.sendMail") : t("chat.action.send.approve")}
+                {people && <Icon icon={Icons.send} size={16} />}
               </Button>
               {editable && (
                 <Button

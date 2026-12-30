@@ -1121,6 +1121,8 @@ const en: Record<string, string> = {
     "This email may already have been sent. Check your Sent folder before trying again.",
   "chat.action.send.title": "Send this email?",
   "chat.action.send.to": "To",
+  "chat.action.send.from": "From",
+  "chat.action.send.fromUnknown": "Couldn't check the account",
   "chat.action.send.subject": "Subject",
   "chat.action.send.body": "Email body",
   "chat.action.send.approve": "Send",

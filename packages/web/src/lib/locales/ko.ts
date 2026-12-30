@@ -1110,6 +1110,8 @@ const ko: Record<string, string> = {
     "메일이 이미 나갔을 수 있어요. 다시 보내기 전에 보낸편지함을 확인해 주세요.",
   "chat.action.send.title": "이 메일을 보낼까요?",
   "chat.action.send.to": "받는 사람",
+  "chat.action.send.from": "보내는 계정",
+  "chat.action.send.fromUnknown": "계정을 확인하지 못했어요",
   "chat.action.send.subject": "제목",
   "chat.action.send.body": "메일 본문",
   "chat.action.send.approve": "보내기",

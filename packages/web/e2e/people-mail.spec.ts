@@ -269,6 +269,27 @@ test("the list is a table: faces for people, a deadline, the account", async ({ 
 
   await expect(row(page, 1).locator(".ph-mail-row-account")).toHaveText("회사 Gmail");
   await expect(row(page, 3).locator(".ph-mail-row-account")).toHaveText("네이버");
+  // One rule between two rows, from the first cell to the last.
+  const rules = await page.locator(".ph-mail li").evaluateAll((items) =>
+    items.map((item) => {
+      const cells = item.querySelector(".ph-mail-row-cells");
+      const own = getComputedStyle(item);
+      return [
+        Number.parseFloat(own.borderTopWidth) + Number.parseFloat(own.borderBottomWidth),
+        cells ? Number.parseFloat(getComputedStyle(cells).borderTopWidth) : -1,
+      ];
+    }),
+  );
+  expect(rules).toHaveLength(ROWS.length);
+  for (const [item, cells] of rules) {
+    expect(item).toBe(0);
+    expect(cells).toBeGreaterThan(0);
+    expect(cells).toBeLessThanOrEqual(1);
+  }
+  await expect(row(page, 4).locator(".lane-chip")).toHaveCSS(
+    "background-color",
+    "rgb(249, 233, 200)",
+  );
   await shot(page, "people-mail-ko-1600");
 });
 
@@ -285,6 +306,11 @@ test("a row works as before: open, back, pick, done", async ({ page }) => {
   await expect(page.getByText("Two times that suit you, please.").first()).toBeVisible();
   await expect(page.getByRole("separator", { name: /./ }).first()).toBeVisible();
   expect((await row(page, 1).boundingBox())?.width).toBeLessThan(500);
+  // All lanes, "All" too, on one line.
+  const lanes = await page.getByTestId("lane-switcher").getByRole("radio").all();
+  expect(lanes).toHaveLength(6);
+  const tops = await Promise.all(lanes.map(async (lane) => (await lane.boundingBox())?.y));
+  expect(new Set(tops).size).toBe(1);
   await shot(page, "people-mail-open");
   await page.goBack();
   await expect(row(page, 1)).toHaveAttribute("data-row-density", "table");
@@ -356,6 +382,17 @@ for (const [width, height] of [
     await shot(page, `people-mail-${width}`);
   });
 }
+
+test("the last mail scrolls clear of the tab bar", async ({ page }) => {
+  await open(page, { width: 480, height: 620 });
+  await page.locator("#main").evaluate((main) => main.scrollTo(0, main.scrollHeight));
+  const last = await rows(page).last().boundingBox();
+  const bar = await page.getByRole("navigation").last().boundingBox();
+  if (!last || !bar) throw new Error("not drawn");
+  expect(bar.y).toBeGreaterThan(400);
+  expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
+  await shot(page, "people-mail-480-end");
+});
 
 test("dark, and a phone keeps its own list", async ({ page }) => {
   await open(page, { theme: "dark" });

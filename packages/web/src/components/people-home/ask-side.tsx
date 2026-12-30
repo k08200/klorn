@@ -16,6 +16,9 @@ import { Icon, Icons } from "../icons";
 import { useRightPanel } from "../shell-v3/right-panel";
 import { AskBar } from "./ask-bar";
 
+/** Between "Back" and the question under it. */
+const GAP = 8;
+
 /**
  * Brings the newest question under "Back". Only the pane that scrolls moves:
  * scrollIntoView() would push the whole frame up with it.
@@ -24,7 +27,7 @@ function scrollUnder(back: Element | null, target: Element) {
   let pane = target.parentElement;
   while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) pane = pane.parentElement;
   if (!pane) return;
-  const room = pane.getBoundingClientRect().top + (back?.getBoundingClientRect().height ?? 0);
+  const room = pane.getBoundingClientRect().top + (back?.getBoundingClientRect().height ?? 0) + GAP;
   pane.scrollTop += target.getBoundingClientRect().top - room;
 }
 

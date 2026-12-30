@@ -30,14 +30,20 @@
  *   inline (the app shell)  below 600px, on the home screen and Settings: a card
  *                           at the top of the page. The bottom of a phone holds
  *                           the tab bar, and Reply / Later / Done in the reader.
+ *
+ * On the People home (PEOPLE_HOME) it is inline at every width: the bottom of
+ * its sheet holds Send and the question bar. It is away while a mail is being
+ * answered or asked about there (people-home.css `.push-ask`).
  */
 
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import { shouldOfferPushBanner } from "../lib/alert-devices";
 import { useAuth } from "../lib/auth";
+import { TODAY_HOME } from "../lib/home";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
+import { peopleHomeOn } from "../lib/people-home-flag";
 import {
   fetchVapidKey,
   getOrCreatePushSubscription,
@@ -56,12 +62,13 @@ const DISMISS_TTL_MS = 24 * 60 * 60 * 1000;
 const WIDE = "(min-width: 37.5rem)";
 
 export default function PushOnboardingBanner({ inline = false }: { inline?: boolean }) {
-  const { token, loading } = useAuth();
+  const { token, loading, user } = useAuth();
   const { t } = useT();
   const pathname = usePathname();
   const onOnboarding = pathname?.startsWith("/onboarding") === true;
   const wide = useMediaMatch(WIDE);
-  const placed = wide !== null && wide !== inline;
+  const onPeopleHome = pathname === TODAY_HOME && peopleHomeOn(user);
+  const placed = wide !== null && (onPeopleHome ? inline : wide !== inline);
   const titleId = useId();
   const [show, setShow] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -126,7 +133,7 @@ export default function PushOnboardingBanner({ inline = false }: { inline?: bool
     return (
       <section
         aria-labelledby={titleId}
-        className="mx-4 mt-3 rounded-card border border-hairline bg-surface-elevated p-4"
+        className="push-ask mx-4 mt-3 rounded-card border border-hairline bg-surface-elevated p-4"
       >
         {/* Not a heading: the card renders above the page's own h1. */}
         <p id={titleId} className="text-role-label text-ink">
@@ -149,7 +156,7 @@ export default function PushOnboardingBanner({ inline = false }: { inline?: bool
             {t("pwa.update.later")}
           </Button>
           <Button
-            variant="primary"
+            variant={onPeopleHome ? "secondary" : "primary"}
             size="lg"
             className="min-h-11"
             onClick={enable}

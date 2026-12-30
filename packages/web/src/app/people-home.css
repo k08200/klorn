@@ -816,10 +816,42 @@
   }
   /* The rules start at the face, as the picture has it. */
   .ph-mail section > ul > li {
-    border: 0;
+    border: 0 !important;
   }
   .ph-mail-row-cells {
     border-top: 1px solid var(--ph-line);
+  }
+  /* The designed tag colours; dark keeps the product's own. Contrast is pinned
+     by api web-people-tags.test.ts. */
+  html:not(.dark) .ph-frame .lane-chip[data-lane="PUSH"] {
+    color: #a3172f !important;
+    background: #fbdce1 !important;
+  }
+  html:not(.dark) .ph-frame .lane-chip[data-lane="MEETING"] {
+    color: #2140a0 !important;
+    background: #d9e2fc !important;
+  }
+  html:not(.dark) .ph-frame .lane-chip[data-lane="QUEUE"] {
+    color: #6d4709 !important;
+    background: #f9e9c8 !important;
+  }
+  html:not(.dark) .ph-frame .lane-chip[data-lane="INFO"] {
+    color: #3b4d68 !important;
+    background: #e4ebf3 !important;
+  }
+  html:not(.dark) .ph-frame .lane-chip[data-lane="SILENT"] {
+    color: #525c6e !important;
+    background: #eff1f5 !important;
+  }
+  /* Beside an open mail the lanes stay on one line: no dot, less air. */
+  .ph-frame [data-testid="lane-switcher"].flex-wrap {
+    gap: 0;
+  }
+  .ph-frame [data-testid="lane-switcher"].flex-wrap > button {
+    padding-inline: 7px;
+  }
+  .ph-frame [data-testid="lane-switcher"].flex-wrap > button > .rounded-full {
+    display: none;
   }
   /* The tag's colour is enough here. */
   .ph-mail-row .lane-chip > [aria-hidden="true"] {
@@ -1423,15 +1455,15 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 16px;
+    gap: 12px;
   }
   .ph-talk > .ph-ghost {
     display: flex;
     align-items: center;
     justify-content: flex-start;
     gap: 4px;
-    margin: 0 0 -8px -12px;
-    padding-block: 28px 8px;
+    margin: 0 0 -4px -12px;
+    padding-block: 16px 8px;
     position: sticky;
     top: 0;
     z-index: 2;
@@ -1443,12 +1475,32 @@
   .ph-asked {
     align-self: flex-start;
     max-width: 85%;
-    padding: 10px 16px;
+    padding: 8px 16px;
     border-radius: 12px;
     font-weight: 600;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     background: var(--ph-tint);
+  }
+  main:has(.ph-talk, .ph-send) > .push-ask {
+    display: none;
+  }
+  /* One quiet row above Home; the page keeps its own primary button. */
+  @media (width >= 37.5rem) {
+    .ph-frame .push-ask {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      margin: 0 !important;
+      padding: 8px 24px 8px 40px !important;
+      border-width: 0 0 1px !important;
+      border-radius: 0 !important;
+      background: none !important;
+    }
+    .ph-frame .push-ask > div {
+      grid-area: 1 / 2 / span 3;
+      margin: 0 !important;
+    }
   }
   /* The mail stays beside the conversation, however long that gets. */
   @container (min-width: 761px) {
@@ -1466,7 +1518,7 @@
   }
   /* The ready mail, as the sheet's own send card. */
   .ph-talk article article {
-    padding: 16px 24px 24px !important;
+    padding: 16px 24px !important;
     border: 0 !important;
     border-radius: 16px !important;
     background: var(--ph-paper) !important;
@@ -1476,13 +1528,27 @@
       0 8px 24px rgb(47 107 255 / 0.1) !important;
   }
   .ph-talk article article section {
-    margin-top: 16px;
-    padding: 16px 0 8px !important;
+    margin-top: 12px;
+    padding: 12px 0 0 !important;
     border-width: 1px 0 0 !important;
     border-radius: 0 !important;
     font-size: 17px !important;
     line-height: 28px !important;
     background: none !important;
+  }
+  .ph-talk .chat-send {
+    height: auto !important;
+    min-height: 48px !important;
+    padding-inline: 24px !important;
+    border-radius: 12px !important;
+    font-size: 15px !important;
+    background: linear-gradient(#3166ea, #1d4fd7) !important;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.28),
+      0 8px 20px rgb(29 79 215 / 0.26) !important;
+  }
+  .ph-talk .chat-send:hover:not(:disabled) {
+    background: linear-gradient(#2658da, #1846c2) !important;
   }
   .ph-talk .ph-question {
     margin-bottom: 8px;
@@ -1731,6 +1797,49 @@
   }
   .ph-cal-now {
     border-top: 2px solid var(--ph-ink);
+  }
+  /* The schedule: its deadlines are the outlined days of the week view. */
+  .ph-cal-agenda-due {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+  }
+  .ph-cal-agenda-due > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* No room beside the title: "New event" stays on the title's row, the views
+     and "Calendars" share the next. */
+  @container (max-width: 520px) {
+    .ph-cal-head {
+      column-gap: 0;
+    }
+    .ph-cal-title {
+      order: -3;
+      flex: 1 1 0%;
+      margin-right: 0;
+      font-size: 17px;
+      white-space: nowrap;
+    }
+    .ph-cal-step {
+      order: -2;
+      gap: 0;
+    }
+    .ph-cal-tools {
+      display: contents;
+    }
+    .ph-cal-head .ph-cal-new {
+      order: -1;
+    }
+    .ph-cal-head button {
+      padding-inline: 8px !important;
+    }
+    .ph-cal-head [role="radiogroup"] {
+      margin-left: -8px;
+      padding-inline: 0 !important;
+    }
   }
   @container (max-width: 760px) {
     .ph-cal-body {

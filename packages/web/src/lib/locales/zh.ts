@@ -1049,6 +1049,8 @@ const zh: Record<string, string> = {
   "chat.action.sendUnknown": "邮件可能已经发出。重试前请先查看已发送邮件。",
   "chat.action.send.title": "发送这封邮件？",
   "chat.action.send.to": "收件人",
+  "chat.action.send.from": "发件账户",
+  "chat.action.send.fromUnknown": "无法确认账户",
   "chat.action.send.subject": "主题",
   "chat.action.send.body": "邮件正文",
   "chat.action.send.approve": "发送",

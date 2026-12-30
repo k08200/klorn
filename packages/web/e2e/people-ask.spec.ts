@@ -32,6 +32,8 @@ interface Server {
   mailsSent: number;
   panelV2: boolean;
   fail: boolean;
+  /** The account the server says the mail leaves from. */
+  fromInbox: string | null;
   /** An answer waits for this. */
   gate: Promise<void>;
 }
@@ -43,6 +45,7 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
     mailsSent: 0,
     panelV2: true,
     fail: false,
+    fromInbox: "naver",
     gate: Promise.resolve(),
     ...change,
   };
@@ -103,6 +106,23 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
           body: "도윤님, 안녕하세요.\n\n말씀 나눈 홈페이지 작업의 견적서를 부탁드립니다. 일정도 함께 알려주시면 좋겠습니다.\n\n감사합니다.",
           snippet: "",
         },
+      });
+    }
+    if (pathname === "/api/email/inboxes") {
+      const inbox = (id: string | null, provider: string, label: string, email: string) => ({
+        id,
+        kind: id ? "linked" : "primary",
+        email,
+        label,
+        provider,
+        needsReconnect: false,
+        purpose: null,
+      });
+      return json({
+        inboxes: [
+          inbox(null, "GOOGLE", "회사 Gmail", USER.email),
+          inbox("naver", "NAVER", "네이버 업무", "nora@naver.example"),
+        ],
       });
     }
     if (pathname === "/api/email/send") {
@@ -169,6 +189,7 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
               body: "도윤님, 요청드린 견적서 준비되셨을까요? 이번 주 안에 받아볼 수 있을지 알려주시면 감사하겠습니다.",
             },
             result: server.approved.length > 0 ? "sent" : null,
+            fromInbox: server.fromInbox,
           },
         ],
       });
@@ -219,7 +240,20 @@ test("the answer comes beside the mail, with the ready mail; only Send sends it"
   expect(server.questions).toHaveLength(1);
   expect(server.questions[0].context).toEqual({ threadId: "t1" });
   expect(server.approved).toEqual([]);
+  // Who gets it and which account it leaves from, as the server says it.
+  const card = talk(page).locator("article article");
+  await expect(card).toContainText("김도윤");
+  await expect(card).toContainText("doyun@web.example");
+  await expect(card).toContainText("네이버 업무");
+  await expect(card).toContainText("nora@naver.example");
+  const send = card.getByRole("button", { name: "메일 보내기" });
+  expect((await send.boundingBox())?.height).toBeGreaterThanOrEqual(48);
   await shot(page, "people-ask-ko-1600");
+  // The whole card, and air before the question bar.
+  const cardBox = await card.boundingBox();
+  const barBox = await page.locator(".ph-ask").boundingBox();
+  if (!cardBox || !barBox) throw new Error("not drawn");
+  expect(barBox.y - (cardBox.y + cardBox.height)).toBeGreaterThanOrEqual(8);
 
   // A follow-up goes to the same conversation.
   await page.getByRole("button", { name: "더 부드럽게 써줘" }).click();
@@ -233,7 +267,7 @@ test("the answer comes beside the mail, with the ready mail; only Send sends it"
   await expect(talk(page).getByText("더 부드럽게 써줘")).toBeInViewport();
   const backBox = await talk(page).getByRole("button", { name: "뒤로" }).boundingBox();
   const askedBox = await talk(page).getByText("더 부드럽게 써줘").boundingBox();
-  expect(askedBox?.y ?? 0).toBeGreaterThanOrEqual((backBox?.y ?? 0) + (backBox?.height ?? 0) - 1);
+  expect(askedBox?.y ?? 0).toBeGreaterThanOrEqual((backBox?.y ?? 0) + (backBox?.height ?? 0) + 7);
   await expect(talk(page).locator(".ph-question")).toBeInViewport();
   await shot(page, "people-ask-followup");
   expect(server.mailsSent).toBe(0);
@@ -265,6 +299,43 @@ test("a reply being written survives a question", async ({ page }) => {
   await expect(reply).toHaveValue("500장에 6만 원이고 사흘 걸려요.");
   expect(server.mailsSent).toBe(0);
 });
+
+for (const [name, fromInbox, said] of [
+  ["the main account", "primary", "회사 Gmail"],
+  ["an account that could not be read", null, "계정을 확인하지 못했어요"],
+] as const) {
+  test(`the card names ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, { fromInbox });
+    await page.getByRole("button", { name: "짧게 요약해줘" }).click();
+    await expect(talk(page).locator("article article")).toContainText(said);
+  });
+}
+
+for (const [width, height] of [
+  [1600, 900],
+  [700, 800],
+] as const) {
+  test(`the alerts card covers nothing at ${width}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Notification, "permission", { get: () => "default" });
+    });
+    await page.setViewportSize({ width, height });
+    await open(page);
+    const offer = page.getByText("Klorn 알림 켜기");
+    await expect(offer).toBeVisible();
+    // In the page, above Home; nothing floats over it.
+    await expect(page.locator("#main .push-ask")).toBeVisible();
+    await shot(page, `people-alerts-${width}`);
+    await page.getByRole("button", { name: "직접 쓰기" }).click();
+    await expect(offer).toBeHidden();
+    await page.getByRole("button", { name: "뒤로" }).click();
+    await expect(offer).toBeVisible();
+    await page.getByRole("button", { name: "짧게 요약해줘" }).click();
+    await expect(talk(page)).toBeVisible();
+    await expect(offer).toBeHidden();
+  });
+}
 
 test("a question that fails says so and is not lost", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
