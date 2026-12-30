@@ -20,6 +20,11 @@ export interface HeldSend {
   restore?: () => void;
   /** The hold is over and the server says the message went out. */
   sent?: () => void;
+  /**
+   * Undo was pressed: "asking" while its request runs, "waiting" while the
+   * server restarts and cannot say yet. The countdown ends nothing meanwhile.
+   */
+  undo?: "asking" | "waiting";
 }
 
 type Listener = () => void;
@@ -51,6 +56,17 @@ export function clearHeldSend(outboxId?: string): void {
   if (!current || (outboxId !== undefined && current.outboxId !== outboxId)) return;
   current = null;
   emit();
+}
+
+/** False when another send has taken its place meanwhile. */
+export function updateHeldSend(
+  outboxId: string,
+  change: Partial<Pick<HeldSend, "sendAt" | "undo">>,
+): boolean {
+  if (current?.outboxId !== outboxId) return false;
+  current = { ...current, ...change };
+  emit();
+  return true;
 }
 
 export function currentHeldSend(): HeldSend | null {

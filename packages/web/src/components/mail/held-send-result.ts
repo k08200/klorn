@@ -5,6 +5,7 @@
  */
 
 import type { HeldSendStatusResponse } from "@klorn/contract";
+import { isAnswerLost, isRestarting } from "../../lib/write-failure";
 import { apiErrorStatus } from "./mail-v3-model";
 
 /** "unknown": nobody can say it went out, so the user checks Sent. */
@@ -44,4 +45,64 @@ export async function heldSendResult(
     }
   }
   return "unknown";
+}
+
+/** How often the state is read while the server restarts, and for how long. */
+const UNDO_READ_MS = 3_000;
+const UNDO_GIVE_UP_MS = 3 * 60_000;
+
+/** The server is away or leaving: what it says of the mail comes later. */
+export function undoMustWait(err: unknown): boolean {
+  const status = apiErrorStatus(err);
+  return isRestarting(err) || isAnswerLost(status) || status === 503;
+}
+
+/** "held": it still waits and could not be taken back; it leaves at `sendAt`. */
+export type UndoResult = { kind: "cancelled" | HeldSendResult } | { kind: "held"; sendAt: string };
+
+/**
+ * Carries an Undo over a restart. A held mail waits its undo time once more
+ * after the start, so once the server says HELD the Undo is sent again by
+ * itself. CANCELLED means the first one arrived and only its answer was lost.
+ * Null when there is nobody left to tell (signed out).
+ */
+export async function undoAfterRestart(io: {
+  read: (
+    signal: AbortSignal,
+  ) => Promise<Pick<HeldSendStatusResponse, "status" | "errorCode" | "sendAt">>;
+  cancel: () => Promise<unknown>;
+  wait?: (ms: number) => Promise<void>;
+  now?: () => number;
+}): Promise<UndoResult | null> {
+  const { read, cancel, now = Date.now } = io;
+  const wait = io.wait ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+  const end = now() + UNDO_GIVE_UP_MS;
+  while (now() < end) {
+    await wait(UNDO_READ_MS);
+    let state: Awaited<ReturnType<typeof read>>;
+    try {
+      // The front lets a read wait for the server: not given up before the end.
+      state = await read(AbortSignal.timeout(Math.max(1, end - now())));
+    } catch (err) {
+      const code = apiErrorStatus(err);
+      if (code === 401) return null;
+      if (code === 404) return { kind: "unknown" };
+      continue;
+    }
+    if (state.status === "SENT") return { kind: "sent" };
+    if (state.status === "CANCELLED") return { kind: "cancelled" };
+    if (state.status === "FAILED") {
+      return { kind: state.errorCode === "OUTCOME_UNKNOWN" ? "unknown" : "failed" };
+    }
+    if (state.status !== "HELD") continue;
+    try {
+      await cancel();
+      return { kind: "cancelled" };
+    } catch (err) {
+      // Still leaving, or it began to go this very moment: the next read tells.
+      if (undoMustWait(err) || apiErrorStatus(err) === 409) continue;
+      return state.sendAt ? { kind: "held", sendAt: state.sendAt } : { kind: "unknown" };
+    }
+  }
+  return { kind: "unknown" };
 }

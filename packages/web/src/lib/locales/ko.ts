@@ -4459,6 +4459,9 @@ const ko: Record<string, string> = {
   "mailV3.undoSend.title": "보내는 중",
   "mailV3.undoSend.countdown": "{seconds}초 후",
   "mailV3.undoSend.undo": "실행 취소",
+  "mailV3.undoSend.waiting":
+    "Klorn을 업데이트하는 중이에요. 보내기를 취소할 수 있는지 확인하고 있어요.",
+  "mailV3.undoSend.stillHeld": "보내기를 취소하지 못했어요. 아직 나가지 않았으니 다시 눌러 주세요.",
   "mailV3.undoSend.sent": "보냈어요.",
   "mailV3.undoSend.notSent": "메일을 보내지 못했어요. 나간 메일은 없으니 다시 보내 주세요.",
   "mailV3.undoSend.cancelled": "보내기를 취소했어요. 메일은 쓰던 곳에 그대로 있어요.",

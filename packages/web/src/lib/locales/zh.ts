@@ -4181,6 +4181,8 @@ const zh: Record<string, string> = {
   "mailV3.undoSend.title": "正在发送",
   "mailV3.undoSend.countdown": "{seconds} 秒后",
   "mailV3.undoSend.undo": "撤销",
+  "mailV3.undoSend.waiting": "Klorn 正在更新。正在确认是否还能撤销发送。",
+  "mailV3.undoSend.stillHeld": "未能撤销发送。邮件还没有发出，请再试一次。",
   "mailV3.undoSend.sent": "已发送。",
   "mailV3.undoSend.notSent": "邮件未发送成功，没有发出任何内容。请重试。",
   "mailV3.undoSend.cancelled": "已撤销发送，邮件已放回原处。",

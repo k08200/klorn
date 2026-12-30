@@ -4472,6 +4472,8 @@ const en: Record<string, string> = {
   "mailV3.undoSend.title": "Sending",
   "mailV3.undoSend.countdown": "in {seconds}s",
   "mailV3.undoSend.undo": "Undo",
+  "mailV3.undoSend.waiting": "Klorn is updating. Checking whether the send can still be undone.",
+  "mailV3.undoSend.stillHeld": "Couldn't undo the send. It hasn't left yet; press Undo again.",
   "mailV3.undoSend.sent": "Sent.",
   "mailV3.undoSend.notSent": "This email wasn't sent. Nothing went out; try again.",
   "mailV3.undoSend.cancelled": "Send undone. Your mail is back where you wrote it.",
