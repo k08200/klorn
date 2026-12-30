@@ -44,6 +44,9 @@ Updated 2026-10-23: **Klorn Drive** now also appears on the web, on /files
 drive answers for the person. Localized as on the Mac: "Klorn 드라이브" (ko),
 "Klorn ドライブ" (ja), "Klorn 云盘" (zh); "Klorn Drive" in en, de, es and fr.
 
+Updated 2026-12-30: added **Profile photo** (behind `PROFILE_PHOTOS_ENABLED`,
+default OFF; `design/profile-photos.md`).
+
 ## The nouns
 
 | Term | Means | Where it appears | Never means |
@@ -72,6 +75,7 @@ drive answers for the person. Localized as on the Mac: "Klorn 드라이브" (ko)
 | **Assistant panel** | The conversation panel that opens on the right of any screen (Ctrl/⌘+J, the toolbar button; a full page on phones). "Assistant" stays the name of the AI itself. Replaces the Assistant nav section behind `SHELL_V3`. | Every desktop screen; phone tab "Assistant" | A nav section, Approvals, or agent mode. |
 | **Plan & usage** | One Settings screen for the plan, billing and AI usage. Extends "Plan and billing"; replaces the separate Billing and Usage pages behind `SHELL_V3`. | Settings → Plan & usage (`/settings/plan`) | **Subscriptions** (mailing lists in Mail). |
 | **Chats** | The user's past conversations with the Assistant: pin, search, rename, delete, the same list on every platform. | The Assistant panel's conversation list | **Activity** / its History view (what Klorn did), or Approvals. |
+| **Profile photo** | A person's own photo, uploaded by them in Settings and shown beside their proven mail to the people they chose: **Nobody**, **Only people at {company}** or **Everyone who uses Klorn**. The organization's owner sets the widest choice (`photoSharing`). Behind `PROFILE_PHOTOS_ENABLED` (default OFF). In Korean 프로필 사진. | Settings → Profile & sign-in; Settings → Team (the owner's limit); a sender's face on Home, in an open mail and in the mail table | A company logo, a photo taken from Google, contacts or Gravatar, or a sign that a sender without one is not on Klorn. Never shown on a sender that is not proven or beside a caution. |
 | **Account name** | The user's own short name for one connected mail account ("Work", "Naver"), at most 24 characters. Asked once at first run, edited in Settings → Accounts. With none set the account goes by its Gmail local part, or by its provider's name. | First run ("Name your accounts", `SHELL_V3`), Settings → Accounts → "Account names", and wherever the account is shown | An account switcher, or a colour tag. Labels only (README §2.1). |
 
 ## The lanes
