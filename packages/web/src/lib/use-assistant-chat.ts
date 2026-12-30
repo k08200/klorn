@@ -8,11 +8,13 @@
 // component, so leaving the page mid-turn and coming back keeps "Thinking…"
 // and shows the reply when it lands.
 
+import type { ChatMessageContext } from "@klorn/contract";
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { EventDraft } from "../components/event-draft-card";
 import { apiFetch } from "./api";
 import { CHAT_CARDS } from "./chat-cards";
+import { contextBody } from "./chat-context";
 import {
   baseUserCountOf,
   chatViewers,
@@ -84,7 +86,7 @@ async function runTurn(
   queryClient: QueryClient,
   text: string,
   activeId: string | null,
-  contextEmailId: string | null,
+  context: ChatMessageContext | null,
   onSendError?: () => void,
 ): Promise<void> {
   const cached = activeId
@@ -93,6 +95,7 @@ async function runTurn(
   updateChatSession({
     sendError: false,
     input: "",
+    handed: null,
     pending: {
       conversationId: activeId,
       text,
@@ -116,7 +119,7 @@ async function runTurn(
       method: "POST",
       body: JSON.stringify({
         text,
-        ...(contextEmailId ? { context: { emailId: contextEmailId } } : {}),
+        ...(context ? { context } : {}),
         // This client renders the clean-up and calendar change cards; without
         // them the API adds a line telling the user where to confirm (the Mac app).
         cards: CHAT_CARDS,
@@ -191,16 +194,23 @@ export function useAssistantChat(options?: {
     (raw: string) => {
       const text = raw.trim();
       if (!text || getChatSession().pending) return;
-      void runTurn(queryClient, text, activeId, contextEmailId, onSendError);
+      const context =
+        contextBody(getChatSession().context) ??
+        (contextEmailId ? { emailId: contextEmailId } : null);
+      void runTurn(queryClient, text, activeId, context, onSendError);
     },
     [queryClient, activeId, contextEmailId, onSendError],
   );
 
-  const newChat = useCallback(() => updateChatSession({ selection: { kind: "new" } }), []);
+  const newChat = useCallback(
+    () => updateChatSession({ selection: { kind: "new" }, context: null }),
+    [],
+  );
 
   /** Opens an earlier conversation (the Chats list). */
   const select = useCallback(
-    (id: string) => updateChatSession({ selection: { kind: "id", id }, sendError: false }),
+    (id: string) =>
+      updateChatSession({ selection: { kind: "id", id }, sendError: false, context: null }),
     [],
   );
 
@@ -221,6 +231,9 @@ export function useAssistantChat(options?: {
     activeId,
     input: session.input,
     setInput: setChatInput,
+    /** What the questions are about (handed over with one); null takes it away. */
+    context: session.context,
+    clearContext: () => updateChatSession({ context: null }),
     send,
     newChat,
     select,

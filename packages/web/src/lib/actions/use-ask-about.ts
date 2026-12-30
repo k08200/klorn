@@ -23,7 +23,7 @@ export function useAskAbout(): ((context: AssistantContext | null) => void) | nu
     (context: AssistantContext | null) => {
       if (!context || !setContext || !openPanel) return;
       setContext(context);
-      openPanel();
+      openPanel(undefined, context);
     },
     [setContext, openPanel],
   );

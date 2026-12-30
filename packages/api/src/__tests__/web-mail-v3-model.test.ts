@@ -110,6 +110,17 @@ describe("W1 row density (F2)", () => {
     );
   });
 
+  it("never puts the one-line row in a window under 600px, whatever was chosen", () => {
+    const windows = { ...base, shell: "tauri" as const };
+    const chosen = { ...base, densityV3: true, stamped: "compact" as const };
+    for (const inputs of [windows, chosen]) {
+      expect(rowDensity({ ...inputs, width: 599 })).toBe("default");
+      expect(rowDensity({ ...inputs, width: 390 })).toBe("default");
+      expect(rowDensity({ ...inputs, width: 600 })).toBe("compact");
+    }
+    expect(rowDensity({ ...chosen, width: 390, coarsePointer: true })).toBe("comfortable");
+  });
+
   it("never puts the one-line row in the split view's narrow list column", () => {
     expect(paneRowDensity("compact", true)).toBe("default");
     expect(paneRowDensity("compact", false)).toBe("compact");

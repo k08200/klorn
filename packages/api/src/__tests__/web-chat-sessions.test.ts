@@ -9,10 +9,15 @@
 import { describe, expect, it } from "vitest";
 import {
   type ChatSelection,
+  getChatSession,
+  handedInput,
+  handToChat,
   type PendingTurn,
+  resetChatSession,
   resolveActiveId,
   runningConversationIds,
   selectionAfterDelete,
+  updateChatSession,
 } from "../../../web/src/lib/chat-turn-store";
 
 const pending = (conversationId: string | null): PendingTurn => ({
@@ -64,5 +69,42 @@ describe("selectionAfterDelete", () => {
 
   it("a pick from the list is what the thread shows", () => {
     expect(resolveActiveId({ kind: "id", id: "c-5" }, "c-1")).toBe("c-5");
+  });
+});
+
+describe("a question handed to the Chat page", () => {
+  const mail = { kind: "email", emailId: "e1", label: "Quote" } as const;
+
+  it("waits in the composer with its mail, in a conversation of its own", () => {
+    resetChatSession();
+    updateChatSession({ selection: { kind: "id", id: "c-old" } });
+    handToChat("Summarize", mail);
+    expect(getChatSession()).toMatchObject({
+      selection: { kind: "new" },
+      input: "Summarize",
+      context: mail,
+      pending: null,
+    });
+    // Another suggestion takes the untouched one's place, and the last mail never stays.
+    handToChat("What is tomorrow?", null);
+    expect(getChatSession()).toMatchObject({ input: "What is tomorrow?", context: null });
+    resetChatSession();
+  });
+
+  it("opens the chat as it was when nothing is handed over", () => {
+    resetChatSession();
+    updateChatSession({ selection: { kind: "id", id: "c-old" }, input: "typed" });
+    handToChat("");
+    expect(getChatSession()).toMatchObject({
+      selection: { kind: "id", id: "c-old" },
+      input: "typed",
+    });
+    resetChatSession();
+  });
+
+  it("never loses words the user typed", () => {
+    expect(handedInput("typed", "Summarize", null)).toBe("typed\nSummarize");
+    expect(handedInput("typed", "", "Summarize")).toBe("typed");
+    expect(handedInput("Summarize", "", "Summarize")).toBe("");
   });
 });
