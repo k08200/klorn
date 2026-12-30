@@ -4,6 +4,7 @@
  */
 import type { NeedsYouItem, WaitingOnItemWire } from "@klorn/contract";
 import { describe, expect, it } from "vitest";
+import { weekEndReminder } from "../../../web/src/app/email/_v2/reminders.js";
 import {
   changeStep,
   deadlineWords,
@@ -26,6 +27,7 @@ import {
   selectedPerson,
   splitLead,
   stillWaiting,
+  subjectTopic,
   whenWords,
   withHeld,
 } from "../../../web/src/lib/people-home.js";
@@ -210,15 +212,19 @@ describe("words", () => {
   });
   it("never claims nobody waits when it does not know", () => {
     const base = { loading: false, failed: false, incomplete: false, people: [], others: 0 };
-    expect(headline(base, clock).key).toBe("peopleHome.headline.none");
-    expect(headline({ ...base, incomplete: true }, clock).key).toBe("peopleHome.headline.unknown");
-    expect(headline({ ...base, loading: true }, clock).key).toBe("peopleHome.headline.loading");
-    expect(headline({ ...base, others: 2 }, clock)).toEqual({
+    expect(headline(base, clock, "en").key).toBe("peopleHome.headline.none");
+    expect(headline({ ...base, incomplete: true }, clock, "en").key).toBe(
+      "peopleHome.headline.unknown",
+    );
+    expect(headline({ ...base, loading: true }, clock, "en").key).toBe(
+      "peopleHome.headline.loading",
+    );
+    expect(headline({ ...base, others: 2 }, clock, "en")).toEqual({
       key: "peopleHome.headline.check",
       count: "2",
     });
     const people = peopleWaiting([item({ sourceId: "1", overdue: true })], [], clock);
-    expect(headline({ ...base, people }, clock).key).toBe("peopleHome.headline.due.one");
+    expect(headline({ ...base, people }, clock, "en").key).toBe("peopleHome.headline.due.one");
   });
   it("draws letters for a face", () => {
     expect(faceLetters("김하늘", true)).toBe("하늘");
@@ -260,6 +266,80 @@ it("a reply deadline without an hour says only the day", () => {
   const reply = item({ kind: "replyDeadline", at: "2026-12-23T03:30:00Z", dueTimeKnown: false });
   const [person] = peopleWaiting([reply], [], clock);
   expect(whenWords(person.mails[0], "en-US", clock)?.key).toBe("peopleHome.when.dueTodayOnly");
+});
+
+describe("what a mail is about, from its subject", () => {
+  it("keeps the matter and drops the asking around it", () => {
+    const cases: [string, string][] = [
+      ["계약서 수정안 확인 부탁드립니다", "계약서 수정안"],
+      ["Re: 계약서 수정본, 오늘 확인 가능할까요?", "계약서 수정본"],
+      ["면접 가능 시간 회신 요청", "면접 가능 시간"],
+      ["[외부] 명함 견적 문의드립니다", "명함 견적"],
+      ["견적서 요청드립니다", "견적서"],
+      ["사진을 보내드립니다", "사진"],
+      ["Contract: 30 or 45 days?", "Contract"],
+      ["Fwd: Question about pricing", "Pricing"],
+      ["Budget numbers for Q1", "Budget numbers"],
+    ];
+    for (const [subject, topic] of cases) expect(subjectTopic(subject), subject).toBe(topic);
+  });
+
+  it("says nothing when what is left would not read well", () => {
+    for (const subject of [
+      "안녕하세요",
+      "확인 부탁드립니다",
+      "지급일이 45일로 바뀌었어요",
+      "이번 주 금요일까지 자료 보내주세요",
+      "Can we move Thursday's review?",
+      "Invoice #1234",
+      "合同修改请确认",
+      "",
+    ])
+      expect(subjectTopic(subject), subject).toBeNull();
+  });
+
+  it("leads the headline only for one mail due today, in the user's language", () => {
+    const now = new Date("2026-12-23T02:20:00Z");
+    const clock = { now, timeZone: "Asia/Seoul" };
+    const base = { loading: false, failed: false, incomplete: false, others: 0 };
+    const row = (id: string, title: string, at: string, overdue = false) => ({
+      id: `replyDeadline:${id}`,
+      kind: "replyDeadline" as const,
+      sourceId: id,
+      title,
+      why: "",
+      from: `${id} <${id}@mail.example>`,
+      inboxAccountId: null,
+      inboxLabel: null,
+      primaryAction: "reply" as const,
+      href: "",
+      at,
+      overdue,
+    });
+    const today = "2026-12-23T09:00:00Z";
+    const said = (rows: ReturnType<typeof row>[], locale: string) =>
+      headline({ ...base, people: peopleWaiting(rows, [], clock) }, clock, locale);
+    const contract = row("a", "계약서 수정안 확인 부탁드립니다", today);
+    expect(said([contract], "ko")).toMatchObject({
+      key: "peopleHome.headline.due.topic",
+      topic: "계약서",
+    });
+    const counted = "peopleHome.headline.due.one";
+    expect(said([contract], "en").key).toBe(counted);
+    expect(said([row("a", contract.title, "2026-12-22T09:00:00Z", true)], "ko").key).toBe(counted);
+    expect(said([row("a", "확인 부탁드립니다", today)], "ko").key).toBe(counted);
+    expect(said([contract, row("b", "명함 견적", today)], "ko").key).toBe(
+      "peopleHome.headline.due.many",
+    );
+  });
+
+  it("offers the coming Friday; on a Friday the Monday after", () => {
+    const day = (date: number) => weekEndReminder(new Date(2026, 11, date, 15, 0));
+    expect(day(23)).toEqual(new Date(2026, 11, 25, 9, 0));
+    expect(day(24)).toEqual(new Date(2026, 11, 25, 9, 0));
+    expect(day(25)).toEqual(new Date(2026, 11, 28, 9, 0));
+    expect(day(26)).toEqual(new Date(2027, 0, 1, 9, 0));
+  });
 });
 
 describe("the answer's first sentence", () => {

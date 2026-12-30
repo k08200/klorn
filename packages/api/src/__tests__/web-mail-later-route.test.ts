@@ -31,9 +31,7 @@ describe("web Later → POST /api/email/:id/later", () => {
   it("postReminder posts only the chosen time to the mail's later route", () => {
     const src = read("app/email/_v2/post-reminder.ts");
     expect(src).toContain("/api/email/${encodeURIComponent(emailId)}/later");
-    expect(src).toMatch(
-      /JSON\.stringify\(\{ remindAt: reminderDate\(key, now\)\.toISOString\(\) \}\)/,
-    );
+    expect(src).toMatch(/JSON\.stringify\(\{ remindAt: at\.toISOString\(\) \}\)/);
     expect(src).not.toMatch(/title:|description:/);
   });
 
