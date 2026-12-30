@@ -13,6 +13,8 @@
  */
 
 import { prisma } from "../db.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
+import { track } from "../handover/running-work.js";
 import { notifyConversationsUpdated } from "../notify/conversations-updated.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
@@ -39,6 +41,8 @@ async function tickOnce(): Promise<void> {
   // Run serially — IMAP providers rate-limit aggressively when you open
   // multiple LOGIN sessions from the same IP in quick succession.
   for (const owner of owners) {
+    // A hand-over waits for this tick: leave the rest to the next process.
+    if (!mayStartBackgroundWork()) return;
     const provider = IMAP_PROVIDERS[owner.provider as ImapProviderKey];
     if (!provider) continue; // groupBy is provider-filtered; belt and braces
     // IMAP_PRESETS_ENABLED=cohort: the presets are live, but only the cohort's rows
@@ -95,14 +99,14 @@ export function startImapScheduler(): void {
   firstTickTimer = setTimeout(
     newWork(() => {
       firstTickTimer = null;
-      runImapTick().catch((err) =>
+      track("imap", runImapTick()).catch((err) =>
         captureDbFailure("[imap-scheduler] first tick failed", err, {
           tags: { scope: "imap-scheduler.first-tick" },
         }),
       );
       intervalId = setInterval(
         newWork(() => {
-          runImapTick().catch((err) =>
+          track("imap", runImapTick()).catch((err) =>
             captureDbFailure("[imap-scheduler] tick failed", err, {
               tags: { scope: "imap-scheduler.tick" },
             }),

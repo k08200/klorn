@@ -277,11 +277,12 @@ describe("a database error quoting the reminder never reaches Sentry or the cons
 });
 
 describe("reminder scheduler bootstrap", () => {
-  it("the server starts the scheduler unless background work is switched off", () => {
-    const index = readFileSync(new URL("../index.ts", import.meta.url), "utf8");
-    const block = index.match(
-      /if \(!BG_DISABLED\) \{\s*import\("\.\/pim\/reminder-scheduler\.js"\)\s*\.then\(\(\{ startReminderScheduler \}\) => \{\s*startReminderScheduler\(\);/,
-    );
-    expect(block).not.toBeNull();
+  it("the server starts the scheduler unless background work is switched off", async () => {
+    const { SCHEDULERS } = await import("../handover/schedulers.js");
+    const reminder = SCHEDULERS.find(({ name }) => name === "reminder");
+    // `underBrake` would start it under BACKGROUND_AGENTS_DISABLED too.
+    expect(reminder?.underBrake).toBeUndefined();
+    const { startReminderScheduler } = await import("../pim/reminder-scheduler.js");
+    expect((await reminder?.load())?.start).toBe(startReminderScheduler);
   });
 });

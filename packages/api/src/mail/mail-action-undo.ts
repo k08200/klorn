@@ -17,6 +17,7 @@
  */
 
 import { prisma } from "../db.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
 import { INLINE_LIMIT, relabelRows, UNDO_STEP_OF } from "./mail-action-apply.js";
@@ -257,7 +258,11 @@ export async function undoMailBatch(
     const first = await itemsToUndo(batch, INLINE_LIMIT + 1);
     if (first.length > INLINE_LIMIT) {
       // Within the same process-wide cap as background clean-ups.
-      void runInBackground(() => undoInBackground(batch, now));
+      void track(
+        "mail-action-undo",
+        runInBackground(() => undoInBackground(batch, now)),
+        "request",
+      );
       return { kind: "running" };
     }
     const result = await undoChunk(batch, first);

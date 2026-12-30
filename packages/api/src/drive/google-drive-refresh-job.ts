@@ -27,6 +27,7 @@
  */
 
 import { cohortRestriction, GOOGLE_DRIVE_FLAGS } from "../config.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { newWork } from "../work-context.js";
@@ -132,7 +133,7 @@ let intervalId: ReturnType<typeof setInterval> | null = null;
 let firstRunTimer: ReturnType<typeof setTimeout> | null = null;
 
 function tick(): void {
-  void driveGoogleRefreshTick();
+  void track("drive-google-refresh", driveGoogleRefreshTick());
 }
 
 export function startDriveGoogleRefreshScheduler(): void {

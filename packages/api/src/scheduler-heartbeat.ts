@@ -60,6 +60,8 @@ const MIN_STALE_THRESHOLD_MS = 120_000;
  * there is a legitimate window where the registry is still filling in.
  */
 const STARTUP_GRACE_MS = 120_000;
+/** How long the process that answers may be without the background work. */
+const NOT_LIVE_LIMIT_MS = 120_000;
 
 interface SchedulerState {
   intervalMs: number;
@@ -140,7 +142,10 @@ export function resetSchedulerHeartbeats(): void {
 export interface SchedulerHealthReport {
   statusCode: 200 | 503;
   body: {
-    status: "ok" | "stale" | "disabled";
+    /** "not_live": this process has not done the background work for a while. */
+    status: "ok" | "stale" | "disabled" | "not_live";
+    /** handover/role.ts; left out while API_START_ROLE is unset. */
+    role?: string;
     inStartupGrace?: boolean;
     schedulers?: SchedulerHealthEntry[];
     missing?: string[];
@@ -167,16 +172,31 @@ export function buildSchedulerHealthReport(opts: {
   uptimeMs?: number;
   /** getPublicJudgeHealth() — injected by index.ts (see the import note). */
   judge?: PublicJudgeHealth;
+  /** currentRole() */
+  role?: { name: string; forMs: number } | null;
 }): SchedulerHealthReport {
-  const { judge } = opts;
-  if (opts.disabled) {
-    return { statusCode: 200, body: { status: "disabled", ...(judge ? { judge } : {}) } };
+  const { judge, role } = opts;
+  const named = role ? { role: role.name } : {};
+  if (role && role.name !== "live") {
+    // A hand-over passes through this in seconds. Longer, with requests still
+    // coming here, means that it broke off and nobody checks mail.
+    const tooLong = role.forMs > NOT_LIVE_LIMIT_MS;
+    return {
+      statusCode: tooLong ? 503 : 200,
+      body: { status: tooLong ? "not_live" : "ok", ...named, ...(judge ? { judge } : {}) },
+    };
   }
-  const health = getSchedulerHealth({ now: opts.now, uptimeMs: opts.uptimeMs });
+  if (opts.disabled) {
+    return { statusCode: 200, body: { status: "disabled", ...named, ...(judge ? { judge } : {}) } };
+  }
+  // The schedulers began with the role, not with the process.
+  const uptimeMs = opts.uptimeMs ?? role?.forMs;
+  const health = getSchedulerHealth({ now: opts.now, uptimeMs });
   return {
     statusCode: health.ok ? 200 : 503,
     body: {
       status: health.ok ? "ok" : "stale",
+      ...named,
       inStartupGrace: health.inStartupGrace,
       schedulers: health.schedulers,
       missing: health.missing,

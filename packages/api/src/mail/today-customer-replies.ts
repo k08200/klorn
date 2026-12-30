@@ -16,6 +16,8 @@ import {
 } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
+import { track } from "../handover/running-work.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { loadOwnAddresses } from "../pim/coattendance/coattendance-store.js";
 import { namesDueHour } from "../pim/commitment-due.js";
@@ -1082,8 +1084,8 @@ export async function todayCustomerReplies(
   // Asked before the search below marks itself as begun.
   const stillReading =
     page !== null && !cursor && quoteRequestFormsOpenTo(userId) && modelReadsPending(userId);
-  if (page && persistVerified && !cursor) {
-    void findUnreadForModel(userId, page, timeZone).catch((err: unknown) =>
+  if (page && persistVerified && !cursor && mayStartBackgroundWork()) {
+    void track("quote-search", findUnreadForModel(userId, page, timeZone)).catch((err: unknown) =>
       reportSentError("customer-replies.model-search", err, userId),
     );
   }

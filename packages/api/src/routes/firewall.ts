@@ -37,6 +37,8 @@ import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { KEYBOARD_TRIAGE_FLAGS, keyboardTriageEnabled } from "../config.js";
 import { prisma } from "../db.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
+import { track } from "../handover/running-work.js";
 import { dismissEmailAttention, snoozeEmailAttention } from "../judge/attention-by-email.js";
 import { dismissAttentionItem } from "../judge/attention-dismiss.js";
 import {
@@ -314,7 +316,8 @@ function healStaleAttentionItem(
   emailDbId: string,
   options: { keepLane: boolean },
 ): void {
-  void (async () => {
+  if (!mayStartBackgroundWork()) return;
+  const heal = async () => {
     try {
       const row = await prisma.emailMessage.findFirst({
         where: { id: emailDbId, userId },
@@ -359,7 +362,8 @@ function healStaleAttentionItem(
         extra: { emailDbId },
       });
     }
-  })();
+  };
+  void track("firewall-heal", heal());
 }
 
 const firewallGraphQuerySchema = {
@@ -379,6 +383,591 @@ const firewallListQuerySchema = {
     lang: LANG_QUERY_PROPERTY,
   },
 } as const;
+
+/**
+ * The open items of GET /api/inbox/firewall. `readOnly` (the speed check before
+ * an update, handover/warm-up.ts) answers the same and starts nothing: no mail
+ * pull, no Gmail watch, no repair.
+ */
+export async function firewallList(
+  userId: string,
+  {
+    inbox,
+    reasonLanguage,
+    readOnly = false,
+  }: {
+    inbox?: string;
+    reasonLanguage: Awaited<ReturnType<typeof readerLanguageFor>>;
+    readOnly?: boolean;
+  },
+): Promise<FirewallResponse> {
+  // Attention engine v3, for a user under the policy only: QUEUE in ranked
+  // order, a v3 block per item, and Today's fields.
+  const policyUser = isJudgeV3PolicyEnabled(userId);
+
+  // Activity-driven self-heal: the firewall view is the app's front door,
+  // so opening it re-registers an expired Gmail watch even when the
+  // in-process renewal scheduler slept through the expiry (free-tier
+  // dynos). Fire-and-forget — never blocks or fails the queue response.
+  if (!readOnly) void ensureFreshGmailWatch(userId);
+  // Activity-driven mail pull: the scheduler's sync sits behind gates a user
+  // can silently fall out of (no AutomationConfig row, flag off, token
+  // dropped from the connected set), and with Gmail push unconfigured there
+  // is no second path — mail simply stops with no in-app signal (observed
+  // 2026-08-04 → 08-10). Opening the app now always pulls. Debounced 60 s
+  // per user inside the helper; never blocks or fails this response.
+  if (!readOnly) void track("opened-app-sync", ensureRecentMailSync(userId));
+
+  // Pull OPEN items only — resolved/dismissed don't belong in the live queue.
+  // tier is nullable on AttentionItem because the migration backfill is
+  // lazy; anything still null gets bucketed as QUEUE so it's visible.
+  // inputHash is also nullable (legacy rows pre-PR #468) and is verified
+  // soft-mode below; null hash short-circuits the check.
+  const recentItems = await (
+    prisma.attentionItem as unknown as {
+      findMany: (args: unknown) => Promise<
+        Array<{
+          id: string;
+          source: string;
+          sourceId: string;
+          type: string;
+          title: string;
+          tier: string | null;
+          tierReason: string | null;
+          priority: number;
+          surfacedAt: Date;
+          createdAt: Date;
+          inputHash: string | null;
+          agentTierSetAt: Date | null;
+          isManualOverride: boolean;
+          // Selected only for a user under policy v3 (FIREWALL_V3_SELECT).
+          heldAt?: Date | null;
+          v3PolicyVersion?: string | null;
+          v3Decision?: unknown;
+          v3Due?: Date | null;
+          v3Importance?: number | null;
+        }>
+      >;
+    }
+  ).findMany({
+    where: { userId, status: "OPEN" },
+    select: {
+      ...(policyUser ? FIREWALL_V3_SELECT : {}),
+      id: true,
+      source: true,
+      sourceId: true,
+      type: true,
+      title: true,
+      tier: true,
+      tierReason: true,
+      priority: true,
+      surfacedAt: true,
+      createdAt: true,
+      inputHash: true,
+      agentTierSetAt: true,
+      isManualOverride: true,
+    },
+    // Window by RECENCY, rank by priority below. Windowing by priority was
+    // the board-freeze bug: email items are never auto-resolved, so once
+    // the OPEN pool passed 200 the query returned the same high-priority
+    // set forever and every newer (lower-priority) mail was invisible in
+    // all four lanes — the board pinned itself to the saturation date
+    // (observed in production 2026-08-07, frozen at 07-21 with lane counts
+    // summing to exactly the window size).
+    orderBy: [{ surfacedAt: "desc" }],
+    take: 200,
+  });
+  // NEWEST FIRST inside every lane. Priority ordering here buried today's
+  // mail in the middle of an 88-row Queue while 8/4 items held the top —
+  // the founder read that as "mail stopped arriving" three times running
+  // (2026-08-10). The TIER is the priority signal; a list of mail must be
+  // a list of mail, ordered the way every mail client orders one. Priority
+  // stays as the tie-break for items surfaced in the same instant.
+  const items = [...recentItems].sort(
+    (a, b) => b.surfacedAt.getTime() - a.surfacedAt.getTime() || b.priority - a.priority,
+  );
+
+  // Batch-fetch PendingActions referenced by the PENDING_ACTION items —
+  // gives us toolName / toolArgs / reasoning to render in the card.
+  const pendingActionIds = items
+    .filter((row) => row.source === "PENDING_ACTION")
+    .map((row) => row.sourceId);
+  const pendingActions = pendingActionIds.length
+    ? await prisma.pendingAction.findMany({
+        where: { id: { in: pendingActionIds } },
+        select: { id: true, toolName: true, toolArgs: true },
+      })
+    : [];
+  const paById = new Map(pendingActions.map((pa) => [pa.id, pa]));
+
+  // Batch-fetch EmailMessage rows for any PA that references an email
+  // (by Gmail id) AND for any EMAIL-source AttentionItem (by EmailMessage id).
+  const gmailIdsNeeded = new Set<string>();
+  for (const pa of pendingActions) {
+    const args = safeRecord(pa.toolArgs);
+    const emailId = extractEmailId(pa.toolName, args);
+    if (emailId) gmailIdsNeeded.add(emailId);
+  }
+  const emailRowIds = items.filter((row) => row.source === "EMAIL").map((row) => row.sourceId);
+
+  const [emailRowsByGmailId, emailRowsById] = await Promise.all([
+    gmailIdsNeeded.size
+      ? prisma.emailMessage.findMany({
+          where: { userId, gmailId: { in: [...gmailIdsNeeded] } },
+          select: {
+            id: true,
+            gmailId: true,
+            subject: true,
+            from: true,
+            snippet: true,
+            receivedAt: true,
+            category: true,
+            needsReply: true,
+            repliedAt: true,
+            proactiveDraft: true,
+            // The provider thread id: the preview's `threadId` (NT0).
+            threadId: true,
+            // The mailbox (also the `inbox=` scope) and the read flag.
+            ...accountFactsSelect,
+          },
+        })
+      : Promise.resolve([] as never[]),
+    emailRowIds.length
+      ? prisma.emailMessage.findMany({
+          where: { userId, id: { in: emailRowIds } },
+          // labels is needed for the hash-verify integration — it's one
+          // of the four hashed fields (see attention-input-hash.ts).
+          select: {
+            id: true,
+            gmailId: true,
+            subject: true,
+            from: true,
+            snippet: true,
+            labels: true,
+            receivedAt: true,
+            category: true,
+            needsReply: true,
+            repliedAt: true,
+            proactiveDraft: true,
+            // Gmail thread id — used to collapse a multi-message conversation
+            // (N EmailMessage rows) to a single firewall card. See below.
+            threadId: true,
+            // Which mailbox the message lives on — drives the `inbox=` scope
+            // — plus the read flag.
+            ...accountFactsSelect,
+          },
+        })
+      : Promise.resolve([] as never[]),
+  ]);
+  const emailByGmailId = new Map(emailRowsByGmailId.map((e) => [e.gmailId, e]));
+  const emailById = new Map(emailRowsById.map((e) => [e.id, e]));
+  // An EMAIL item whose mail row is gone (trashed, archived, purged) has no
+  // mail behind it to act on, so it is not listed — otherwise deleted mail
+  // kept showing on PUSH (docs/design/mail-cleanup-actions.md, PR1). The
+  // userId-scoped read above also makes another user's id one of these.
+  const listedItems = items.filter((row) => row.source !== "EMAIL" || emailById.has(row.sourceId));
+  // ...and closed, so every other count of open items (Today, the bell)
+  // converges too: the mail is gone, so the item is the system's RESOLVED.
+  // Fire-and-forget like the stale-hash heal below; never fails the read.
+  const orphanIds = items
+    .filter((row) => row.source === "EMAIL" && !emailById.has(row.sourceId))
+    .map((row) => row.sourceId);
+  if (orphanIds.length > 0 && !readOnly) {
+    void resolveAttentionForEmails(userId, orphanIds).catch((err) => {
+      captureDbFailure("[FIREWALL] orphaned attention resolve failed", err, {
+        tags: { scope: "firewall.orphanResolve" },
+      });
+    });
+  }
+
+  // The source badge and the attachment glyph: two lookups for the whole
+  // page, run together, each bounded by this page's ids and by userId (a
+  // stale or foreign id resolves to nothing). No linked mail → no account
+  // lookup; no mail → neither. FAIL-OPEN like the chips below — a failed
+  // read means no badge / no glyph claim, never a 500.
+  const pageEmails = [...emailRowsByGmailId, ...emailRowsById];
+  const linkedIds = new Set<string>();
+  for (const e of pageEmails) {
+    if (e.linkedInboxAccountId) linkedIds.add(e.linkedInboxAccountId);
+  }
+  const pageEmailIds = [...new Set(pageEmails.map((e) => e.id))];
+  const loadLinkedAccounts = async (): Promise<Map<string, LinkedAccountFact> | null> => {
+    if (!linkedIds.size) return new Map();
+    try {
+      const accountRows = await prisma.linkedInboxAccount.findMany({
+        where: { userId, id: { in: [...linkedIds] } },
+        select: { id: true, provider: true, email: true },
+      });
+      return new Map(accountRows.map((a) => [a.id, { provider: a.provider, email: a.email }]));
+    } catch (err) {
+      captureDbFailure("[FIREWALL] linked accounts read failed", err, {
+        tags: { scope: "firewall.linkedAccounts" },
+      });
+      return null;
+    }
+  };
+  const loadMailWithAttachment = async (): Promise<Set<string> | null> => {
+    if (!pageEmailIds.length) return new Set();
+    try {
+      const groups = await prisma.emailAttachment.groupBy({
+        by: ["emailId"],
+        where: attachmentLookupWhere(userId, pageEmailIds),
+      });
+      return new Set(groups.map((g) => g.emailId));
+    } catch (err) {
+      captureDbFailure("[FIREWALL] attachment lookup failed", err, {
+        tags: { scope: "firewall.attachments" },
+      });
+      return null;
+    }
+  };
+  const [linkedAccounts, withAttachment] = await Promise.all([
+    loadLinkedAccounts(),
+    loadMailWithAttachment(),
+  ]);
+
+  // Batch-fetch trust scores for every distinct sender address surfaced
+  // by this page. One round-trip; the bulk helper returns a Map keyed by
+  // normalized lowercase email.
+  const senderAddrs = new Set<string>();
+  for (const e of emailRowsByGmailId) {
+    const addr = senderEmail(e.from);
+    if (addr) senderAddrs.add(addr);
+  }
+  for (const e of emailRowsById) {
+    const addr = senderEmail(e.from);
+    if (addr) senderAddrs.add(addr);
+  }
+  const trustMap = senderAddrs.size
+    ? await getTrustScoresBulk(userId, [...senderAddrs])
+    : new Map();
+  // Reply-history counts for the same sender set (row chips: "replied N
+  // times" / "first contact"). One round-trip; contactEmail is stored
+  // lowercased by recordContactEngagement. FAIL-OPEN like the engagement
+  // writes themselves: chips are observability, not control flow — a
+  // lookup failure must render as "no chip", never 500 the inbox. A null
+  // map also nulls repliedCount below, and rowSignalFor treats a missing
+  // fact as no claim.
+  let repliedMap: Map<string, number> | null = null;
+  if (senderAddrs.size) {
+    try {
+      const engagementRows = await prisma.contactEngagementScore.findMany({
+        where: { userId, contactEmail: { in: [...senderAddrs] } },
+        select: { contactEmail: true, outboundCount: true },
+      });
+      repliedMap = new Map(engagementRows.map((r) => [r.contactEmail, r.outboundCount]));
+    } catch (err) {
+      captureDbFailure("[FIREWALL] row signals read failed", err, {
+        tags: { scope: "firewall.rowSignals" },
+      });
+    }
+  }
+
+  // Declared company domains → the 회사 chip is a recorded fact (the
+  // sender's domain), never a guess. FAIL-OPEN like the reply lookup:
+  // a failed read means no chip, never a 500.
+  // The same read carries the user's own address: the primary account's
+  // label on the source badge.
+  let companyDomains: string[] = [];
+  let primaryEmail: string | null = null;
+  try {
+    const owner = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { companyDomains: true, email: true },
+    });
+    companyDomains = owner?.companyDomains ?? [];
+    primaryEmail = owner?.email ?? null;
+  } catch (err) {
+    captureDbFailure("[FIREWALL] company domains read failed", err, {
+      tags: { scope: "firewall.companyDomains" },
+    });
+  }
+
+  // The user's own corrections ("this sender is a customer") — the top
+  // of the evidence ladder. Same fail-open contract as the lookups above.
+  let userLabels = new Map<string, UserLabelCategory>();
+  try {
+    userLabels = await senderLabelsFor(userId, [...senderAddrs]);
+  } catch (err) {
+    captureDbFailure("[FIREWALL] sender labels read failed", err, {
+      tags: { scope: "firewall.senderLabels" },
+    });
+  }
+
+  const accountContext = { primaryEmail, linked: linkedAccounts, withAttachment };
+
+  const tiers: Record<Tier, FirewallItem[]> = {
+    SILENT: [],
+    INFO: [],
+    QUEUE: [],
+    MEETING: [],
+    PUSH: [],
+    AUTO: [],
+  };
+
+  // Apply the per-inbox scope. An item's mailbox is its linked email's
+  // linkedInboxAccountId; items with no email at all (GITHUB source, or a
+  // PENDING_ACTION whose tool doesn't reference mail) have none and belong
+  // to "primary" and "all" only. undefined = no email; null = primary mail.
+  const linkedInboxIdOf = (row: (typeof items)[number]): string | null | undefined => {
+    if (row.source === "EMAIL") {
+      return emailById.get(row.sourceId)?.linkedInboxAccountId;
+    }
+    if (row.source === "PENDING_ACTION") {
+      const pa = paById.get(row.sourceId);
+      const emailId = pa ? extractEmailId(pa.toolName, safeRecord(pa.toolArgs)) : undefined;
+      return emailId ? emailByGmailId.get(emailId)?.linkedInboxAccountId : undefined;
+    }
+    return undefined;
+  };
+  const scopedItems =
+    !inbox || inbox === "all"
+      ? listedItems
+      : listedItems.filter((row) => {
+          const linkedId = linkedInboxIdOf(row);
+          // == null covers both "primary mail" (null) and "no email" (undefined).
+          return inbox === "primary" ? linkedId == null : linkedId === inbox;
+        });
+
+  // Collapse a multi-message email conversation to one card. Items are ordered
+  // [priority desc, surfacedAt desc], so the kept row is the thread's
+  // highest-priority (newest on ties) message. Without this, a reschedule
+  // thread or a repeated "Deployment failed" shows once per message, each with
+  // a different judge-authored tierReason (the duplicate seen in dogfooding).
+  // The thread key is account-scoped, like the web's `threads=1` grouping,
+  // so the card's threadCount (messages of the thread in this scoped list)
+  // matches what the web shows for the same thread.
+  const threadKeyOf = (row: (typeof items)[number]) => emailThreadKey(emailById.get(row.sourceId));
+  const dedupedItems = collapseEmailThreads(scopedItems, threadKeyOf);
+  const threadCounts = countEmailThreads(scopedItems, threadKeyOf);
+
+  const now = new Date();
+  const todayPushIds: string[] = [];
+  // Today's window is judged per THREAD, like the web's grouped PUSH page
+  // (messages are filtered before grouping): a collapsed card is in when
+  // any PUSH message of its thread is, so an old kept card with a fresh
+  // sibling still shows. A row's time is its mail's receivedAt, else the
+  // item's createdAt (no mail behind it).
+  const windowTimeOf = (row: (typeof items)[number]): Date | string =>
+    emailById.get(row.sourceId)?.receivedAt ?? row.createdAt;
+  const endedMail = new Set(await endedMailIds(userId, todayPushCutoff(now), now));
+  const pushThreadInWindow = new Set<string>();
+  for (const row of scopedItems) {
+    const key = row.source === "EMAIL" ? threadKeyOf(row) : null;
+    if (
+      key &&
+      toLiveTier(row.tier) === "PUSH" &&
+      !endedMail.has(row.sourceId) &&
+      isInTodayPushWindow(windowTimeOf(row), row.createdAt, now)
+    ) {
+      pushThreadInWindow.add(key);
+    }
+  }
+  const inTodayPushWindow = (row: (typeof items)[number], item: FirewallItem): boolean => {
+    const key = row.source === "EMAIL" ? threadKeyOf(row) : null;
+    if (key) return pushThreadInWindow.has(key);
+    if (row.source === "EMAIL" && endedMail.has(row.sourceId)) return false;
+    return isInTodayPushWindow(item.email?.receivedAt, row.createdAt, now);
+  };
+  const rowById = new Map(dedupedItems.map((row) => [row.id, row]));
+  for (const row of dedupedItems) {
+    // toLiveTier maps legacy CALL rows → PUSH (not QUEUE), the retired
+    // v1 AUTO lane → QUEUE, and any unknown/null tier → QUEUE. The AUTO
+    // bucket stays on the wire (always empty) because the desktop decodes
+    // it as a required field. See tiers.ts.
+    const tier = toLiveTier(row.tier);
+    const item: FirewallItem = {
+      id: row.id,
+      source: row.source,
+      sourceId: row.sourceId,
+      type: row.type,
+      title: row.title,
+      tier,
+      tierReason: resolveTierReason(row.tierReason, reasonLanguage),
+      priority: row.priority,
+      surfacedAt: row.surfacedAt.toISOString(),
+      // Only when an MCP agent set the lane; the key is absent otherwise.
+      ...(row.agentTierSetAt ? { agentSet: true as const } : {}),
+    };
+
+    // Enrich PENDING_ACTION items with tool context + maybe email
+    if (row.source === "PENDING_ACTION") {
+      const pa = paById.get(row.sourceId);
+      if (pa) {
+        item.toolName = pa.toolName;
+        const args = safeRecord(pa.toolArgs);
+        if (args) item.toolArgs = args;
+        const emailId = extractEmailId(pa.toolName, args);
+        if (emailId) {
+          const email = emailByGmailId.get(emailId);
+          if (email) {
+            const addr = senderEmail(email.from);
+            const trust = addr ? trustMap.get(addr) : null;
+            item.email = {
+              emailDbId: email.id,
+              threadId: email.threadId ?? null,
+              subject: email.subject ?? null,
+              from: email.from ?? null,
+              snippet: email.snippet ?? null,
+              receivedAt: email.receivedAt?.toISOString() ?? null,
+              replyState: replyStateOf(email),
+              draftReady: draftReadyFor(email),
+              ...accountFactsOf(email, accountContext),
+              signal: rowSignalFor({
+                userLabel: addr ? (userLabels.get(addr) ?? null) : null,
+                internal: isInternalSender(email.from, companyDomains),
+                judgeCategory: email.category,
+                category: null,
+                repliedCount: addr && repliedMap ? (repliedMap.get(addr) ?? 0) : null,
+              }),
+              trust: trust
+                ? {
+                    badge: trust.badge,
+                    label: trust.label,
+                    onTimeRate: trust.onTimeRate,
+                    totalCount: trust.totalCount,
+                  }
+                : null,
+            };
+            item.href = `/email/${email.id}`;
+          }
+        }
+      }
+    }
+
+    // Enrich EMAIL items directly from EmailMessage. sourceId is the
+    // EmailMessage.id, set by poc-judge when the email syncs.
+    if (row.source === "EMAIL") {
+      const email = emailById.get(row.sourceId);
+      if (email) {
+        // Hash-verify integration (the read-side half of PR #468). For each
+        // row that has a stored inputHash, recompute the hash of the email's
+        // current bytes and compare. Mismatch means something mutated the
+        // input after classification — the cached tier is stale. Soft mode
+        // (checkAttentionInputHash, not verify) so the page still renders,
+        // and clients see hashStale=true to either re-classify or warn.
+        const hashCheck = checkAttentionInputHash(row.inputHash, attentionHashInputOf(email));
+        if (!hashCheck.ok) {
+          item.hashStale = true;
+          // Alert + heal exactly ONCE per (row, storedHash). Repeats stay
+          // silent: hashStale on the wire already tells clients, and the
+          // desktop's 60s poll would otherwise re-page the same benign
+          // mutation (e.g. reading a mail flips its UNREAD label — one of
+          // the four hashed fields) forever. Measured before this guard:
+          // 333 Sentry events in the first 12 minutes of DSN going live.
+          if (!readOnly && registerHashMismatch(hashMismatchesSeen, row.id, hashCheck.storedHash)) {
+            captureError(
+              new Error(
+                `AttentionItem hash mismatch — stored=${hashCheck.storedHash.slice(0, 12)}… current=${hashCheck.currentHash.slice(0, 12)}…`,
+              ),
+              {
+                tags: { scope: "firewall.hashVerify" },
+                extra: {
+                  attentionItemId: row.id,
+                  emailDbId: email.id,
+                  storedTier: row.tier,
+                },
+              },
+            );
+            healStaleAttentionItem(userId, email.id, {
+              keepLane: row.agentTierSetAt != null || row.isManualOverride,
+            });
+          }
+        }
+
+        const addr = senderEmail(email.from);
+        const trust = addr ? trustMap.get(addr) : null;
+        item.email = {
+          emailDbId: email.id,
+          threadId: email.threadId ?? null,
+          subject: email.subject ?? null,
+          from: email.from ?? null,
+          snippet: email.snippet ?? null,
+          receivedAt: email.receivedAt?.toISOString() ?? null,
+          replyState: replyStateOf(email),
+          draftReady: draftReadyFor(email),
+          ...accountFactsOf(email, accountContext),
+          threadCount: threadCounts.get(emailThreadKey(email) ?? "") ?? 1,
+          signal: rowSignalFor({
+            userLabel: addr ? (userLabels.get(addr) ?? null) : null,
+            internal: isInternalSender(email.from, companyDomains),
+            judgeCategory: email.category,
+            category: gmailCategoryOf(email.labels),
+            repliedCount: addr && repliedMap ? (repliedMap.get(addr) ?? 0) : null,
+          }),
+          trust: trust
+            ? {
+                badge: trust.badge,
+                label: trust.label,
+                onTimeRate: trust.onTimeRate,
+                totalCount: trust.totalCount,
+              }
+            : null,
+        };
+        item.href = `/email/${email.id}`;
+      }
+    }
+
+    tiers[tier].push(item);
+    if (tier === "PUSH" && inTodayPushWindow(row, item)) {
+      todayPushIds.push(item.id);
+    }
+  }
+
+  // DUE_HORIZON (stage SD): each mail item's deadline, bucket and quote for
+  // the Mac's D-n chip. Read only for a user under both policies; fail-soft
+  // inside dueInputsFor (no deadline fields rather than a failed list).
+  const dueMailIds =
+    policyUser && isDueHorizonOpenTo(userId)
+      ? dedupedItems
+          .filter((row) => row.source === "EMAIL" && emailById.has(row.sourceId))
+          .map((row) => row.sourceId)
+      : null;
+  const dueInputs = dueMailIds ? await dueInputsFor(userId, dueMailIds) : null;
+  const lanes = policyUser
+    ? withV3Lanes(tiers, {
+        rowOf: (itemId) => firewallV3Row(rowById.get(itemId)),
+        receivedAtOf: (itemId) => {
+          const row = rowById.get(itemId);
+          return (row && emailById.get(row.sourceId)?.receivedAt) ?? row?.createdAt ?? now;
+        },
+        now,
+        ...(dueInputs
+          ? {
+              dueOf: (itemId: string) => {
+                const row = rowById.get(itemId);
+                if (!row || row.source !== "EMAIL") return undefined;
+                return {
+                  inputs: dueInputs.byEmail.get(row.sourceId) ?? NO_DUE_INPUTS,
+                  timeZone: dueInputs.timeZone,
+                };
+              },
+            }
+          : {}),
+      })
+    : tiers;
+  const today = policyUser ? await v3TodayFields(userId, inbox, now) : {};
+  return {
+    tiers: lanes,
+    ...today,
+    // Today's PUSH block (today-push-window.ts): which PUSH cards it lists.
+    // Additive; the lanes and the summary above stay whole for Mail.
+    todayPush: {
+      windowHours: TODAY_PUSH_WINDOW_HOURS,
+      since: todayPushCutoff(now).toISOString(),
+      ids: todayPushIds,
+    },
+    summary: {
+      SILENT: tiers.SILENT.length,
+      INFO: tiers.INFO.length,
+      QUEUE: tiers.QUEUE.length,
+      MEETING: tiers.MEETING.length,
+      PUSH: tiers.PUSH.length,
+      AUTO: tiers.AUTO.length,
+      total: scopedItems.length,
+    },
+  };
+}
 
 export async function firewallRoutes(app: FastifyInstance) {
   const laneWriteLimit = laneWriteLimiter(app);
@@ -580,575 +1169,7 @@ export async function firewallRoutes(app: FastifyInstance) {
       // on every query below is the IDOR guard — a foreign or malformed id can
       // only ever match the caller's own rows (zero).
       const { inbox } = request.query as { inbox?: string };
-      // Attention engine v3, for a user under the policy only: QUEUE in ranked
-      // order, a v3 block per item, and Today's fields.
-      const policyUser = isJudgeV3PolicyEnabled(userId);
-
-      // Activity-driven self-heal: the firewall view is the app's front door,
-      // so opening it re-registers an expired Gmail watch even when the
-      // in-process renewal scheduler slept through the expiry (free-tier
-      // dynos). Fire-and-forget — never blocks or fails the queue response.
-      void ensureFreshGmailWatch(userId);
-      // Activity-driven mail pull: the scheduler's sync sits behind gates a user
-      // can silently fall out of (no AutomationConfig row, flag off, token
-      // dropped from the connected set), and with Gmail push unconfigured there
-      // is no second path — mail simply stops with no in-app signal (observed
-      // 2026-08-04 → 08-10). Opening the app now always pulls. Debounced 60 s
-      // per user inside the helper; never blocks or fails this response.
-      void ensureRecentMailSync(userId);
-
-      // Pull OPEN items only — resolved/dismissed don't belong in the live queue.
-      // tier is nullable on AttentionItem because the migration backfill is
-      // lazy; anything still null gets bucketed as QUEUE so it's visible.
-      // inputHash is also nullable (legacy rows pre-PR #468) and is verified
-      // soft-mode below; null hash short-circuits the check.
-      const recentItems = await (
-        prisma.attentionItem as unknown as {
-          findMany: (args: unknown) => Promise<
-            Array<{
-              id: string;
-              source: string;
-              sourceId: string;
-              type: string;
-              title: string;
-              tier: string | null;
-              tierReason: string | null;
-              priority: number;
-              surfacedAt: Date;
-              createdAt: Date;
-              inputHash: string | null;
-              agentTierSetAt: Date | null;
-              isManualOverride: boolean;
-              // Selected only for a user under policy v3 (FIREWALL_V3_SELECT).
-              heldAt?: Date | null;
-              v3PolicyVersion?: string | null;
-              v3Decision?: unknown;
-              v3Due?: Date | null;
-              v3Importance?: number | null;
-            }>
-          >;
-        }
-      ).findMany({
-        where: { userId, status: "OPEN" },
-        select: {
-          ...(policyUser ? FIREWALL_V3_SELECT : {}),
-          id: true,
-          source: true,
-          sourceId: true,
-          type: true,
-          title: true,
-          tier: true,
-          tierReason: true,
-          priority: true,
-          surfacedAt: true,
-          createdAt: true,
-          inputHash: true,
-          agentTierSetAt: true,
-          isManualOverride: true,
-        },
-        // Window by RECENCY, rank by priority below. Windowing by priority was
-        // the board-freeze bug: email items are never auto-resolved, so once
-        // the OPEN pool passed 200 the query returned the same high-priority
-        // set forever and every newer (lower-priority) mail was invisible in
-        // all four lanes — the board pinned itself to the saturation date
-        // (observed in production 2026-08-07, frozen at 07-21 with lane counts
-        // summing to exactly the window size).
-        orderBy: [{ surfacedAt: "desc" }],
-        take: 200,
-      });
-      // NEWEST FIRST inside every lane. Priority ordering here buried today's
-      // mail in the middle of an 88-row Queue while 8/4 items held the top —
-      // the founder read that as "mail stopped arriving" three times running
-      // (2026-08-10). The TIER is the priority signal; a list of mail must be
-      // a list of mail, ordered the way every mail client orders one. Priority
-      // stays as the tie-break for items surfaced in the same instant.
-      const items = [...recentItems].sort(
-        (a, b) => b.surfacedAt.getTime() - a.surfacedAt.getTime() || b.priority - a.priority,
-      );
-
-      // Batch-fetch PendingActions referenced by the PENDING_ACTION items —
-      // gives us toolName / toolArgs / reasoning to render in the card.
-      const pendingActionIds = items
-        .filter((row) => row.source === "PENDING_ACTION")
-        .map((row) => row.sourceId);
-      const pendingActions = pendingActionIds.length
-        ? await prisma.pendingAction.findMany({
-            where: { id: { in: pendingActionIds } },
-            select: { id: true, toolName: true, toolArgs: true },
-          })
-        : [];
-      const paById = new Map(pendingActions.map((pa) => [pa.id, pa]));
-
-      // Batch-fetch EmailMessage rows for any PA that references an email
-      // (by Gmail id) AND for any EMAIL-source AttentionItem (by EmailMessage id).
-      const gmailIdsNeeded = new Set<string>();
-      for (const pa of pendingActions) {
-        const args = safeRecord(pa.toolArgs);
-        const emailId = extractEmailId(pa.toolName, args);
-        if (emailId) gmailIdsNeeded.add(emailId);
-      }
-      const emailRowIds = items.filter((row) => row.source === "EMAIL").map((row) => row.sourceId);
-
-      const [emailRowsByGmailId, emailRowsById] = await Promise.all([
-        gmailIdsNeeded.size
-          ? prisma.emailMessage.findMany({
-              where: { userId, gmailId: { in: [...gmailIdsNeeded] } },
-              select: {
-                id: true,
-                gmailId: true,
-                subject: true,
-                from: true,
-                snippet: true,
-                receivedAt: true,
-                category: true,
-                needsReply: true,
-                repliedAt: true,
-                proactiveDraft: true,
-                // The provider thread id: the preview's `threadId` (NT0).
-                threadId: true,
-                // The mailbox (also the `inbox=` scope) and the read flag.
-                ...accountFactsSelect,
-              },
-            })
-          : Promise.resolve([] as never[]),
-        emailRowIds.length
-          ? prisma.emailMessage.findMany({
-              where: { userId, id: { in: emailRowIds } },
-              // labels is needed for the hash-verify integration — it's one
-              // of the four hashed fields (see attention-input-hash.ts).
-              select: {
-                id: true,
-                gmailId: true,
-                subject: true,
-                from: true,
-                snippet: true,
-                labels: true,
-                receivedAt: true,
-                category: true,
-                needsReply: true,
-                repliedAt: true,
-                proactiveDraft: true,
-                // Gmail thread id — used to collapse a multi-message conversation
-                // (N EmailMessage rows) to a single firewall card. See below.
-                threadId: true,
-                // Which mailbox the message lives on — drives the `inbox=` scope
-                // — plus the read flag.
-                ...accountFactsSelect,
-              },
-            })
-          : Promise.resolve([] as never[]),
-      ]);
-      const emailByGmailId = new Map(emailRowsByGmailId.map((e) => [e.gmailId, e]));
-      const emailById = new Map(emailRowsById.map((e) => [e.id, e]));
-      // An EMAIL item whose mail row is gone (trashed, archived, purged) has no
-      // mail behind it to act on, so it is not listed — otherwise deleted mail
-      // kept showing on PUSH (docs/design/mail-cleanup-actions.md, PR1). The
-      // userId-scoped read above also makes another user's id one of these.
-      const listedItems = items.filter(
-        (row) => row.source !== "EMAIL" || emailById.has(row.sourceId),
-      );
-      // ...and closed, so every other count of open items (Today, the bell)
-      // converges too: the mail is gone, so the item is the system's RESOLVED.
-      // Fire-and-forget like the stale-hash heal below; never fails the read.
-      const orphanIds = items
-        .filter((row) => row.source === "EMAIL" && !emailById.has(row.sourceId))
-        .map((row) => row.sourceId);
-      if (orphanIds.length > 0) {
-        void resolveAttentionForEmails(userId, orphanIds).catch((err) => {
-          captureDbFailure("[FIREWALL] orphaned attention resolve failed", err, {
-            tags: { scope: "firewall.orphanResolve" },
-          });
-        });
-      }
-
-      // The source badge and the attachment glyph: two lookups for the whole
-      // page, run together, each bounded by this page's ids and by userId (a
-      // stale or foreign id resolves to nothing). No linked mail → no account
-      // lookup; no mail → neither. FAIL-OPEN like the chips below — a failed
-      // read means no badge / no glyph claim, never a 500.
-      const pageEmails = [...emailRowsByGmailId, ...emailRowsById];
-      const linkedIds = new Set<string>();
-      for (const e of pageEmails) {
-        if (e.linkedInboxAccountId) linkedIds.add(e.linkedInboxAccountId);
-      }
-      const pageEmailIds = [...new Set(pageEmails.map((e) => e.id))];
-      const loadLinkedAccounts = async (): Promise<Map<string, LinkedAccountFact> | null> => {
-        if (!linkedIds.size) return new Map();
-        try {
-          const accountRows = await prisma.linkedInboxAccount.findMany({
-            where: { userId, id: { in: [...linkedIds] } },
-            select: { id: true, provider: true, email: true },
-          });
-          return new Map(accountRows.map((a) => [a.id, { provider: a.provider, email: a.email }]));
-        } catch (err) {
-          captureDbFailure("[FIREWALL] linked accounts read failed", err, {
-            tags: { scope: "firewall.linkedAccounts" },
-          });
-          return null;
-        }
-      };
-      const loadMailWithAttachment = async (): Promise<Set<string> | null> => {
-        if (!pageEmailIds.length) return new Set();
-        try {
-          const groups = await prisma.emailAttachment.groupBy({
-            by: ["emailId"],
-            where: attachmentLookupWhere(userId, pageEmailIds),
-          });
-          return new Set(groups.map((g) => g.emailId));
-        } catch (err) {
-          captureDbFailure("[FIREWALL] attachment lookup failed", err, {
-            tags: { scope: "firewall.attachments" },
-          });
-          return null;
-        }
-      };
-      const [linkedAccounts, withAttachment] = await Promise.all([
-        loadLinkedAccounts(),
-        loadMailWithAttachment(),
-      ]);
-
-      // Batch-fetch trust scores for every distinct sender address surfaced
-      // by this page. One round-trip; the bulk helper returns a Map keyed by
-      // normalized lowercase email.
-      const senderAddrs = new Set<string>();
-      for (const e of emailRowsByGmailId) {
-        const addr = senderEmail(e.from);
-        if (addr) senderAddrs.add(addr);
-      }
-      for (const e of emailRowsById) {
-        const addr = senderEmail(e.from);
-        if (addr) senderAddrs.add(addr);
-      }
-      const trustMap = senderAddrs.size
-        ? await getTrustScoresBulk(userId, [...senderAddrs])
-        : new Map();
-      // Reply-history counts for the same sender set (row chips: "replied N
-      // times" / "first contact"). One round-trip; contactEmail is stored
-      // lowercased by recordContactEngagement. FAIL-OPEN like the engagement
-      // writes themselves: chips are observability, not control flow — a
-      // lookup failure must render as "no chip", never 500 the inbox. A null
-      // map also nulls repliedCount below, and rowSignalFor treats a missing
-      // fact as no claim.
-      let repliedMap: Map<string, number> | null = null;
-      if (senderAddrs.size) {
-        try {
-          const engagementRows = await prisma.contactEngagementScore.findMany({
-            where: { userId, contactEmail: { in: [...senderAddrs] } },
-            select: { contactEmail: true, outboundCount: true },
-          });
-          repliedMap = new Map(engagementRows.map((r) => [r.contactEmail, r.outboundCount]));
-        } catch (err) {
-          captureDbFailure("[FIREWALL] row signals read failed", err, {
-            tags: { scope: "firewall.rowSignals" },
-          });
-        }
-      }
-
-      // Declared company domains → the 회사 chip is a recorded fact (the
-      // sender's domain), never a guess. FAIL-OPEN like the reply lookup:
-      // a failed read means no chip, never a 500.
-      // The same read carries the user's own address: the primary account's
-      // label on the source badge.
-      let companyDomains: string[] = [];
-      let primaryEmail: string | null = null;
-      try {
-        const owner = await prisma.user.findUnique({
-          where: { id: userId },
-          select: { companyDomains: true, email: true },
-        });
-        companyDomains = owner?.companyDomains ?? [];
-        primaryEmail = owner?.email ?? null;
-      } catch (err) {
-        captureDbFailure("[FIREWALL] company domains read failed", err, {
-          tags: { scope: "firewall.companyDomains" },
-        });
-      }
-
-      // The user's own corrections ("this sender is a customer") — the top
-      // of the evidence ladder. Same fail-open contract as the lookups above.
-      let userLabels = new Map<string, UserLabelCategory>();
-      try {
-        userLabels = await senderLabelsFor(userId, [...senderAddrs]);
-      } catch (err) {
-        captureDbFailure("[FIREWALL] sender labels read failed", err, {
-          tags: { scope: "firewall.senderLabels" },
-        });
-      }
-
-      const accountContext = { primaryEmail, linked: linkedAccounts, withAttachment };
-
-      const tiers: Record<Tier, FirewallItem[]> = {
-        SILENT: [],
-        INFO: [],
-        QUEUE: [],
-        MEETING: [],
-        PUSH: [],
-        AUTO: [],
-      };
-
-      // Apply the per-inbox scope. An item's mailbox is its linked email's
-      // linkedInboxAccountId; items with no email at all (GITHUB source, or a
-      // PENDING_ACTION whose tool doesn't reference mail) have none and belong
-      // to "primary" and "all" only. undefined = no email; null = primary mail.
-      const linkedInboxIdOf = (row: (typeof items)[number]): string | null | undefined => {
-        if (row.source === "EMAIL") {
-          return emailById.get(row.sourceId)?.linkedInboxAccountId;
-        }
-        if (row.source === "PENDING_ACTION") {
-          const pa = paById.get(row.sourceId);
-          const emailId = pa ? extractEmailId(pa.toolName, safeRecord(pa.toolArgs)) : undefined;
-          return emailId ? emailByGmailId.get(emailId)?.linkedInboxAccountId : undefined;
-        }
-        return undefined;
-      };
-      const scopedItems =
-        !inbox || inbox === "all"
-          ? listedItems
-          : listedItems.filter((row) => {
-              const linkedId = linkedInboxIdOf(row);
-              // == null covers both "primary mail" (null) and "no email" (undefined).
-              return inbox === "primary" ? linkedId == null : linkedId === inbox;
-            });
-
-      // Collapse a multi-message email conversation to one card. Items are ordered
-      // [priority desc, surfacedAt desc], so the kept row is the thread's
-      // highest-priority (newest on ties) message. Without this, a reschedule
-      // thread or a repeated "Deployment failed" shows once per message, each with
-      // a different judge-authored tierReason (the duplicate seen in dogfooding).
-      // The thread key is account-scoped, like the web's `threads=1` grouping,
-      // so the card's threadCount (messages of the thread in this scoped list)
-      // matches what the web shows for the same thread.
-      const threadKeyOf = (row: (typeof items)[number]) =>
-        emailThreadKey(emailById.get(row.sourceId));
-      const dedupedItems = collapseEmailThreads(scopedItems, threadKeyOf);
-      const threadCounts = countEmailThreads(scopedItems, threadKeyOf);
-
-      const now = new Date();
-      const todayPushIds: string[] = [];
-      // Today's window is judged per THREAD, like the web's grouped PUSH page
-      // (messages are filtered before grouping): a collapsed card is in when
-      // any PUSH message of its thread is, so an old kept card with a fresh
-      // sibling still shows. A row's time is its mail's receivedAt, else the
-      // item's createdAt (no mail behind it).
-      const windowTimeOf = (row: (typeof items)[number]): Date | string =>
-        emailById.get(row.sourceId)?.receivedAt ?? row.createdAt;
-      const endedMail = new Set(await endedMailIds(userId, todayPushCutoff(now), now));
-      const pushThreadInWindow = new Set<string>();
-      for (const row of scopedItems) {
-        const key = row.source === "EMAIL" ? threadKeyOf(row) : null;
-        if (
-          key &&
-          toLiveTier(row.tier) === "PUSH" &&
-          !endedMail.has(row.sourceId) &&
-          isInTodayPushWindow(windowTimeOf(row), row.createdAt, now)
-        ) {
-          pushThreadInWindow.add(key);
-        }
-      }
-      const inTodayPushWindow = (row: (typeof items)[number], item: FirewallItem): boolean => {
-        const key = row.source === "EMAIL" ? threadKeyOf(row) : null;
-        if (key) return pushThreadInWindow.has(key);
-        if (row.source === "EMAIL" && endedMail.has(row.sourceId)) return false;
-        return isInTodayPushWindow(item.email?.receivedAt, row.createdAt, now);
-      };
-      const rowById = new Map(dedupedItems.map((row) => [row.id, row]));
-      for (const row of dedupedItems) {
-        // toLiveTier maps legacy CALL rows → PUSH (not QUEUE), the retired
-        // v1 AUTO lane → QUEUE, and any unknown/null tier → QUEUE. The AUTO
-        // bucket stays on the wire (always empty) because the desktop decodes
-        // it as a required field. See tiers.ts.
-        const tier = toLiveTier(row.tier);
-        const item: FirewallItem = {
-          id: row.id,
-          source: row.source,
-          sourceId: row.sourceId,
-          type: row.type,
-          title: row.title,
-          tier,
-          tierReason: resolveTierReason(row.tierReason, reasonLanguage),
-          priority: row.priority,
-          surfacedAt: row.surfacedAt.toISOString(),
-          // Only when an MCP agent set the lane; the key is absent otherwise.
-          ...(row.agentTierSetAt ? { agentSet: true as const } : {}),
-        };
-
-        // Enrich PENDING_ACTION items with tool context + maybe email
-        if (row.source === "PENDING_ACTION") {
-          const pa = paById.get(row.sourceId);
-          if (pa) {
-            item.toolName = pa.toolName;
-            const args = safeRecord(pa.toolArgs);
-            if (args) item.toolArgs = args;
-            const emailId = extractEmailId(pa.toolName, args);
-            if (emailId) {
-              const email = emailByGmailId.get(emailId);
-              if (email) {
-                const addr = senderEmail(email.from);
-                const trust = addr ? trustMap.get(addr) : null;
-                item.email = {
-                  emailDbId: email.id,
-                  threadId: email.threadId ?? null,
-                  subject: email.subject ?? null,
-                  from: email.from ?? null,
-                  snippet: email.snippet ?? null,
-                  receivedAt: email.receivedAt?.toISOString() ?? null,
-                  replyState: replyStateOf(email),
-                  draftReady: draftReadyFor(email),
-                  ...accountFactsOf(email, accountContext),
-                  signal: rowSignalFor({
-                    userLabel: addr ? (userLabels.get(addr) ?? null) : null,
-                    internal: isInternalSender(email.from, companyDomains),
-                    judgeCategory: email.category,
-                    category: null,
-                    repliedCount: addr && repliedMap ? (repliedMap.get(addr) ?? 0) : null,
-                  }),
-                  trust: trust
-                    ? {
-                        badge: trust.badge,
-                        label: trust.label,
-                        onTimeRate: trust.onTimeRate,
-                        totalCount: trust.totalCount,
-                      }
-                    : null,
-                };
-                item.href = `/email/${email.id}`;
-              }
-            }
-          }
-        }
-
-        // Enrich EMAIL items directly from EmailMessage. sourceId is the
-        // EmailMessage.id, set by poc-judge when the email syncs.
-        if (row.source === "EMAIL") {
-          const email = emailById.get(row.sourceId);
-          if (email) {
-            // Hash-verify integration (the read-side half of PR #468). For each
-            // row that has a stored inputHash, recompute the hash of the email's
-            // current bytes and compare. Mismatch means something mutated the
-            // input after classification — the cached tier is stale. Soft mode
-            // (checkAttentionInputHash, not verify) so the page still renders,
-            // and clients see hashStale=true to either re-classify or warn.
-            const hashCheck = checkAttentionInputHash(row.inputHash, attentionHashInputOf(email));
-            if (!hashCheck.ok) {
-              item.hashStale = true;
-              // Alert + heal exactly ONCE per (row, storedHash). Repeats stay
-              // silent: hashStale on the wire already tells clients, and the
-              // desktop's 60s poll would otherwise re-page the same benign
-              // mutation (e.g. reading a mail flips its UNREAD label — one of
-              // the four hashed fields) forever. Measured before this guard:
-              // 333 Sentry events in the first 12 minutes of DSN going live.
-              if (registerHashMismatch(hashMismatchesSeen, row.id, hashCheck.storedHash)) {
-                captureError(
-                  new Error(
-                    `AttentionItem hash mismatch — stored=${hashCheck.storedHash.slice(0, 12)}… current=${hashCheck.currentHash.slice(0, 12)}…`,
-                  ),
-                  {
-                    tags: { scope: "firewall.hashVerify" },
-                    extra: {
-                      attentionItemId: row.id,
-                      emailDbId: email.id,
-                      storedTier: row.tier,
-                    },
-                  },
-                );
-                healStaleAttentionItem(userId, email.id, {
-                  keepLane: row.agentTierSetAt != null || row.isManualOverride,
-                });
-              }
-            }
-
-            const addr = senderEmail(email.from);
-            const trust = addr ? trustMap.get(addr) : null;
-            item.email = {
-              emailDbId: email.id,
-              threadId: email.threadId ?? null,
-              subject: email.subject ?? null,
-              from: email.from ?? null,
-              snippet: email.snippet ?? null,
-              receivedAt: email.receivedAt?.toISOString() ?? null,
-              replyState: replyStateOf(email),
-              draftReady: draftReadyFor(email),
-              ...accountFactsOf(email, accountContext),
-              threadCount: threadCounts.get(emailThreadKey(email) ?? "") ?? 1,
-              signal: rowSignalFor({
-                userLabel: addr ? (userLabels.get(addr) ?? null) : null,
-                internal: isInternalSender(email.from, companyDomains),
-                judgeCategory: email.category,
-                category: gmailCategoryOf(email.labels),
-                repliedCount: addr && repliedMap ? (repliedMap.get(addr) ?? 0) : null,
-              }),
-              trust: trust
-                ? {
-                    badge: trust.badge,
-                    label: trust.label,
-                    onTimeRate: trust.onTimeRate,
-                    totalCount: trust.totalCount,
-                  }
-                : null,
-            };
-            item.href = `/email/${email.id}`;
-          }
-        }
-
-        tiers[tier].push(item);
-        if (tier === "PUSH" && inTodayPushWindow(row, item)) {
-          todayPushIds.push(item.id);
-        }
-      }
-
-      // DUE_HORIZON (stage SD): each mail item's deadline, bucket and quote for
-      // the Mac's D-n chip. Read only for a user under both policies; fail-soft
-      // inside dueInputsFor (no deadline fields rather than a failed list).
-      const dueMailIds =
-        policyUser && isDueHorizonOpenTo(userId)
-          ? dedupedItems
-              .filter((row) => row.source === "EMAIL" && emailById.has(row.sourceId))
-              .map((row) => row.sourceId)
-          : null;
-      const dueInputs = dueMailIds ? await dueInputsFor(userId, dueMailIds) : null;
-      const lanes = policyUser
-        ? withV3Lanes(tiers, {
-            rowOf: (itemId) => firewallV3Row(rowById.get(itemId)),
-            receivedAtOf: (itemId) => {
-              const row = rowById.get(itemId);
-              return (row && emailById.get(row.sourceId)?.receivedAt) ?? row?.createdAt ?? now;
-            },
-            now,
-            ...(dueInputs
-              ? {
-                  dueOf: (itemId: string) => {
-                    const row = rowById.get(itemId);
-                    if (!row || row.source !== "EMAIL") return undefined;
-                    return {
-                      inputs: dueInputs.byEmail.get(row.sourceId) ?? NO_DUE_INPUTS,
-                      timeZone: dueInputs.timeZone,
-                    };
-                  },
-                }
-              : {}),
-          })
-        : tiers;
-      const today = policyUser ? await v3TodayFields(userId, inbox, now) : {};
-      return {
-        tiers: lanes,
-        ...today,
-        // Today's PUSH block (today-push-window.ts): which PUSH cards it lists.
-        // Additive; the lanes and the summary above stay whole for Mail.
-        todayPush: {
-          windowHours: TODAY_PUSH_WINDOW_HOURS,
-          since: todayPushCutoff(now).toISOString(),
-          ids: todayPushIds,
-        },
-        summary: {
-          SILENT: tiers.SILENT.length,
-          INFO: tiers.INFO.length,
-          QUEUE: tiers.QUEUE.length,
-          MEETING: tiers.MEETING.length,
-          PUSH: tiers.PUSH.length,
-          AUTO: tiers.AUTO.length,
-          total: scopedItems.length,
-        },
-      };
+      return firewallList(userId, { inbox, reasonLanguage });
     },
   );
 

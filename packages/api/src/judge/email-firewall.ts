@@ -14,6 +14,7 @@ import type { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
 import { mailAutoTidyOpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { track } from "../handover/running-work.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
@@ -386,23 +387,26 @@ export async function persistGmailEmail(
   // mid-flight) the email is persisted but has no AttentionItem — the
   // backfill sweep (backfillEmailAttentionItems, run by the scheduler) is the
   // safety net that re-judges any email left without one.
-  void judgeAndMirrorEmail(
-    userId,
-    {
-      id: createdEmail.id,
-      gmailId: email.gmailId,
-      from: email.from,
-      subject: email.subject,
-      snippet: email.snippet,
-      body: email.body,
-      labels: email.labels,
-      receivedAt: email.receivedAt,
-      hasListUnsubscribe: email.hasListUnsubscribe,
-      linkedInboxAccountId: options.linkedInboxAccountId ?? null,
-    },
-    undefined,
-    undefined,
-    { liveRaw: email },
+  void track(
+    "sort-new-mail",
+    judgeAndMirrorEmail(
+      userId,
+      {
+        id: createdEmail.id,
+        gmailId: email.gmailId,
+        from: email.from,
+        subject: email.subject,
+        snippet: email.snippet,
+        body: email.body,
+        labels: email.labels,
+        receivedAt: email.receivedAt,
+        hasListUnsubscribe: email.hasListUnsubscribe,
+        linkedInboxAccountId: options.linkedInboxAccountId ?? null,
+      },
+      undefined,
+      undefined,
+      { liveRaw: email },
+    ),
   )
     .then((tier) => {
       // Actionable tiers (PUSH/QUEUE) trigger an immediate agent run so the
@@ -642,9 +646,9 @@ function startFactsAfterJudge(
 ): void {
   if (isJudgeV3PolicyEnabled(userId)) return;
   if (isV3FactsAllMailEnabled(userId)) {
-    void startFactsAllMail(userId, emailId, email, tier);
+    void track("facts", startFactsAllMail(userId, emailId, email, tier));
   } else if (isJudgeV3ShadowEnabled(userId)) {
-    void startFactsShadow(userId, emailId, email, tier);
+    void track("facts", startFactsShadow(userId, emailId, email, tier));
   }
 }
 

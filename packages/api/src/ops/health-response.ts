@@ -20,6 +20,8 @@ export const HEALTH_DB_PROBE_TIMEOUT_MS = 3_000;
 export interface HealthMeta {
   version: string | null;
   commit: string | null;
+  /** handover/role.ts; left out while API_START_ROLE is unset. */
+  role?: string;
   now: Date;
   uptimeSeconds: number;
 }
@@ -31,6 +33,7 @@ export interface HealthBody {
   uptime: number;
   version: string | null;
   commit: string | null;
+  role?: string;
 }
 
 export async function healthResponse(
@@ -59,6 +62,7 @@ export async function healthResponse(
       uptime: meta.uptimeSeconds,
       version: meta.version,
       commit: meta.commit,
+      ...(meta.role ? { role: meta.role } : {}),
     },
   };
 }

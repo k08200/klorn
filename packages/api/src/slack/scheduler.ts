@@ -12,6 +12,7 @@
  */
 
 import { slackLive } from "../config.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { createSchedulerLease } from "../scheduler-lease.js";
@@ -73,7 +74,7 @@ export function startSlackScheduler(): void {
   registerScheduler("slack-episodes", SLACK_SCHEDULER_INTERVAL_MS);
   intervalId = setInterval(
     newWork(() => {
-      void slackSchedulerTick();
+      void track("slack-episodes", slackSchedulerTick());
     }),
     SLACK_SCHEDULER_INTERVAL_MS,
   );
