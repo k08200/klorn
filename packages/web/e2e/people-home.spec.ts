@@ -328,8 +328,18 @@ test("a held reply that fails late comes back with its words; one that left does
   await expect(faces).toHaveCount(2);
   await expect(page.getByLabel("Your message")).toHaveValue("Two hours of words.");
 
-  // Sent for certain, and the request is still open: the next answer starts empty.
+  // Sent for certain, and the quote is still owed: the next answer starts empty.
   server.held = { status: "SENT", errorCode: null };
+  server.items = [
+    {
+      ...server.items[0],
+      id: "replyDeadline:e1",
+      kind: "replyDeadline",
+      at: new Date(Date.now() + 3_600_000).toISOString(),
+      quoteStatus: "awaitingQuote",
+    } as (typeof server.items)[number],
+    server.items[1],
+  ];
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByText("Sent.", { exact: true })).toBeVisible();
   await expect(faces).toHaveCount(2, { timeout: 10_000 });
