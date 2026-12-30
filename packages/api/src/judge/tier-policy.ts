@@ -82,6 +82,12 @@ export interface TierSignals {
   scheduling: boolean;
   /** Automated transactional notice (receipt/alert), not bulk marketing. */
   transactional: boolean;
+  /**
+   * JUDGE_SCHEDULING_V2 only: a time proposal, an availability request or a
+   * booking changed by the other side (scheduling-signals.ts). Weaker evidence
+   * than `scheduling`, so it yields to an urgent or promotional score.
+   */
+  schedulingWide?: boolean;
 }
 
 /**
@@ -250,6 +256,21 @@ export function tierFromFeaturesV2(
       reason: "Promotional / marketing — no human attention needed",
       autoEligible: false,
       rule: "promotional",
+    };
+  }
+
+  // 4b. (JUDGE_SCHEDULING_V2) A proposal or availability request found by the
+  //     wider detector → MEETING. After the urgent and promotional branches on
+  //     purpose: "can you talk at 5 today?" stays PUSH (standard P1 outranks
+  //     M1), and a cold pitch the model already scored as promotion stays
+  //     SILENT. Before the transactional branch: a booking the other side
+  //     cancelled is a change to the user's calendar, not a record.
+  if (signals.schedulingWide === true && f.confidence >= t.lowConfidenceFloor) {
+    return {
+      tier: "MEETING",
+      reason: "Scheduling — meeting lane",
+      autoEligible: eligible,
+      rule: "scheduling",
     };
   }
 
