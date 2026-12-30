@@ -80,6 +80,19 @@ describe("findUnsupportedClaims", () => {
     expect(findUnsupportedClaims("Thank you.", { ...known, attachments: null })).toEqual([]);
   });
 
+  it("a listed file is not called missing, and the reply is not signed by its receiver", () => {
+    const known = { ...plain, from: "Callum Reid <c@reid.example>", attachments: ["a.pdf"] };
+    for (const s of [
+      "I can't see the attachment.",
+      "첨부 파일이 보이지 않습니다.",
+      "我没有看到附件。",
+    ]) {
+      expect(findUnsupportedClaims(s, known)).toHaveLength(1);
+    }
+    expect(findUnsupportedClaims("Yes.\n\nBest,\nCallum", known)).toHaveLength(1);
+    expect(findUnsupportedClaims("Hi Callum,\n\nYes.\n\nBest,\nAnna", known)).toEqual([]);
+  });
+
   it("a day is the user's own once they said what to answer", () => {
     const known = { ...plain, intent: "Accept, I will send it on Thursday." };
     expect(findUnsupportedClaims("I'll send it on Thursday.", known)).toEqual([]);

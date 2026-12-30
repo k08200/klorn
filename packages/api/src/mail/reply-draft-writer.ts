@@ -105,6 +105,7 @@ export async function writeReplyDraft(
   if (!honest || !draft) return draft;
 
   const claims = findUnsupportedClaims(draft, {
+    from: input.from,
     subject: input.subject,
     body: input.body,
     attachments: input.attachments ?? null,
@@ -154,6 +155,7 @@ export async function writeAnswerSheet(
 
   const claims = sheet.choices.flatMap(({ label, reply }) =>
     findUnsupportedClaims(reply, {
+      from: input.from,
       subject: input.subject,
       body: input.body,
       attachments: input.attachments,

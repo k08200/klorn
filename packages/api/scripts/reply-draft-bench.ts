@@ -36,6 +36,8 @@ interface Mail {
   attachments: string[] | null;
   calendarFacts: string | null;
   threadBrief: string | null;
+  /** Set 3: a yes, a no and a question all fit. */
+  pickable?: boolean;
 }
 
 /** Four mails a language of set 2 that a yes, a no and a question all fit. */
@@ -120,7 +122,7 @@ async function main() {
   const jobs = paths.flatMap((path) =>
     variants.flatMap((variant) =>
       cases
-        .filter((mail) => path === "plain" || PICKED.includes(mail.id))
+        .filter((mail) => path === "plain" || (mail.pickable ?? PICKED.includes(mail.id)))
         .flatMap((mail) =>
           Array.from({ length: runs }, (_, i) => ({ path, variant, mail, run: i + 1 })),
         ),

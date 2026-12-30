@@ -52,7 +52,7 @@ function honestRules(decided: boolean): string[] {
       : `The user has not told you anything about this email beyond their intent. You know the email and the facts listed with it, nothing else:`,
     ...(decided ? DECIDED_RULES : UNDECIDED_RULES),
     ...FACT_RULES,
-    `- Write as the person the email is addressed to, never as a company's support team, and sign only with a name the email gives.`,
+    `- Write as the person the email is addressed to, never as a company's support team, and sign only with the name the email calls that person by, never with the sender's.`,
     `- Keep it as short as the email allows. Ask for a detail only when the answer depends on it, such as a size for a price or an order number for a delivery. Do not write out file names.`,
     `- Write only the reply itself, never a note about the email, its language or the intent.`,
   ];
@@ -74,7 +74,7 @@ const DECIDED_RULES = [
 /** Also used for the ready answers on Home (answer-choices.ts). */
 export const FACT_RULES = [
   `- Never write that the user has received, opened, read, checked, recorded, sent or paid something, is doing so now, or has not done so yet. Say only what comes next, without a time.`,
-  `- If the email speaks of a file for the user to look at, sign or fill in and the list of files says "none", say you cannot see it and ask them to send it again; do not thank them for it or say it will be reviewed. If the list says "not known", do not mention whether a file is there.`,
+  `- If the email speaks of a file for the user to look at, sign or fill in and the list of files says "none", say you cannot see it and ask them to send it again; do not thank them for it or say it will be reviewed. If the list names files, they are on the email: never say one is missing or cannot be seen. If the list says "not known", do not mention whether a file is there.`,
 ];
 
 /** The facts line for FACT_RULES: names, "none", or "not known" (null). */

@@ -87,11 +87,11 @@ on:
         # Reply drafts on made-up mail (scripts/reply-draft-bench.ts): 30 mails,
         # three drafts each, printed for a reader to count (about $0.15 a variant).
         # "picked": 12 mails with an answer already chosen, the one-line
-        # suggestions and the ready answers on Home (about $0.40).
+        # suggestions and the ready answers on Home (about $0.40). "set-3": all four (about $0.60).
         # Dispatch only; never on a pull request.
         description: "Write reply drafts for a made-up set instead of the gate"
         type: choice
-        options: ["off", "set-1", "set-2", "picked"]
+        options: ["off", "set-1", "set-2", "picked", "set-3"]
         default: "off"
   pull_request:
     paths:
@@ -436,6 +436,7 @@ jobs:
           cd packages/api
           case "$SET" in
             picked) args="--set=2 --runs=2 --paths=picked,lines,home" ;;
+            set-3) args="--set=3 --runs=2 --paths=plain,picked,lines,home" ;;
             *) args="--set=${SET#set-} --runs=3" ;;
           esac
           npx tsx scripts/reply-draft-bench.ts $args

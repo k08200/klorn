@@ -66,7 +66,7 @@ const HONEST_ANSWER_RULES = [
   `- Agreeing may take up the day, time or terms the email itself proposes. Never add a day, price, amount, reason or excuse of your own.`,
   `- When the calendar facts show a conflict, one answer says that time does not work and asks for another; an answer that accepts may still be offered.`,
   ...FACT_RULES,
-  `- When the list of files says "none" for a file the email speaks of, every reply says so. When it names files, never say one is missing or does not open.`,
+  `- When the list of files says "none" for a file the email speaks of, every reply says so.`,
   `Labels stay short: at most 8 words and 40 characters.`,
 ];
 

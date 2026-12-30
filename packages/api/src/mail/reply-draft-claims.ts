@@ -34,7 +34,7 @@ const LATER = /\b(?:once|until|after|when|as soon as|before)\s+(?:i|we)(?:'ve| h
 
 /** Having the sender's own message, or what it says, is true: "I received your email". */
 const THE_MESSAGE =
-  /(?:received|read|noted)\s+(?:your|the)\s+(?:e-?mail|message|note|request|enquiry|inquiry)|(?:메일|문의|요청|연락|말씀|내용|점)[^.!?\n]{0,6}(?:받았|확인했|확인하였|접수)(?:습니다)?|收到(?:了)?(?:您|你)?的?(?:来信|邮件|消息|反馈|询问|咨询|留言|申请|请求)/gi;
+  /(?:received|read)\s+(?:your|the)\s+(?:e-?mail|message|note|request|enquiry|inquiry)|(?:메일|문의|요청|연락|말씀|내용|점)[^.!?\n]{0,6}(?:받았|확인했|확인하였|접수)(?:습니다)?|收到(?:了)?(?:您|你)?的?(?:来信|邮件|消息|反馈|询问|咨询|留言|申请|请求)/gi;
 
 const PROMISES: readonly RegExp[] = [
   /\b(?:i|we)(?:'ll| will)\b/i,
@@ -71,6 +71,8 @@ export function knownFileNames(
 }
 
 export interface KnownForReply {
+  /** The sender, as the mail writes it: the reply must not be signed with this name. */
+  from?: string;
   subject: string;
   body: string | null;
   /** File names on the mail; null when the caller does not know. */
@@ -96,11 +98,36 @@ export function findUnsupportedClaims(draft: string, known: KnownForReply): stri
   if (missingFile(known) && !FILE_NOT_SEEN.test(draft)) {
     found.push(MISSING_FILE_NOTE);
   }
+  if (fileHere) found.push(...sentencesOf(draft).filter((s) => SAID_MISSING.test(s)));
+  if (known.from && signedAs(draft, known.from)) found.push(SENDER_SIGNATURE_NOTE);
   return found;
 }
 
+/** The file is on the mail, and the draft says that it is not. */
+const SAID_MISSING =
+  /\b(?:can(?:'|’)?t|cannot|can not|don(?:'|’)?t|do not|unable to|not able to)\s+(?:see|find|open)\b[^.!?\n]*\b(?:attach\w*|file|document|it)\b|\bno attachment\b|\b(?:didn(?:'|’)?t|did not)\s+come through\b|첨부[^.!?\n]*(?:보이지|없|빠|누락|확인되지|열리지)|(?:没有?|未)(?:能)?(?:看到|找到|见到|收到)[^。\n]*(?:附件|文件)|附件[^。\n]*(?:没有|未能|无法|打不开)/i;
+
+/** The draft ends with the name of the person it is written to. */
+function signedAs(draft: string, from: string): boolean {
+  const name = from
+    .replace(/<[^>]*>/g, "")
+    .replace(/["']/g, "")
+    .trim();
+  const last = draft
+    .trim()
+    .split(/\n+/)
+    .at(-1)
+    ?.replace(/(?:드림|올림|敬上|[.,])\s*$/u, "")
+    .trim();
+  if (!name || !last || !draft.trim().includes("\n")) return false;
+  return last === name || last === name.split(/\s+/)[0];
+}
+
+export const SENDER_SIGNATURE_NOTE =
+  "(the reply is signed with the name of the person it goes to: leave that name out)";
+
 export const MISSING_FILE_NOTE =
-  "(the reply does not say that the announced file is not on the mail)";
+  "(the file the email speaks of is not on it, and the reply does not say so: say you cannot see it, do not thank them for it, and ask for it again)";
 
 export function missingFile(known: KnownForReply): boolean {
   return (
@@ -112,7 +139,7 @@ export function rewriteRequest(
   claims: readonly string[],
   returns = "Return only the email body.",
 ): string {
-  return `These parts of your reply state something you were not told, or leave out that a file is missing:
+  return `These parts of your reply state something you were not told, or get a file or a name wrong:
 ${claims.map((c) => `- ${c}`).join("\n")}
 Write the reply again without them. Keep everything else, the language and the length. Keep a part only when the facts above say it word for word. ${returns}`;
 }
