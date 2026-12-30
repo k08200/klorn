@@ -204,15 +204,16 @@ for (const lang of ["ko", "en"] as const) {
       await expect(page.locator(".ph-crowd")).toHaveCSS("height", "72px");
       await shot(page, `people-strip-${name}-${lang}-1440`);
       await page.setViewportSize({ width: 1280, height: 800 });
-      // No tile is cut: one that does not fit is left out.
-      const cut = await tiles.evaluateAll((all) => {
-        const pane = document.querySelector(".ph-scroll")?.getBoundingClientRect();
-        return all.filter((tile) => {
-          const box = tile.getBoundingClientRect();
-          return box.width > 0 && pane !== undefined && box.right > pane.right + 1;
-        }).length;
-      });
-      expect(cut).toBe(0);
+      // No tile is cut: one that does not fit is left out, with the next frame.
+      const cut = () =>
+        tiles.evaluateAll((all) => {
+          const pane = document.querySelector(".ph-scroll")?.getBoundingClientRect();
+          return all.filter((tile) => {
+            const box = tile.getBoundingClientRect();
+            return box.width > 0 && pane !== undefined && box.right > pane.right + 1;
+          }).length;
+        });
+      await expect.poll(cut).toBe(0);
       await shot(page, `people-strip-${name}-${lang}-1280`);
       await page.setViewportSize({ width: 390, height: 844 });
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
