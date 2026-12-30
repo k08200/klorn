@@ -33,14 +33,14 @@ jobs:
         with: { distribution: temurin, java-version: "21" }
       - name: The API on this runner, an empty database
         working-directory: app
-        env: { DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/klorn_test", NODE_ENV: production, PORT: "8000", JWT_SECRET: "only-for-this-run-0123456789abcdef0123456789", TOKEN_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", WEB_URL: "http://localhost:8001" }
+        env: { DATABASE_URL: "postgresql://postgres:postgres@localhost:5432/klorn_test", NODE_ENV: production, PORT: "8000", JWT_SECRET: "only-for-this-run-0123456789abcdef0123456789", TOKEN_ENCRYPTION_KEY: "b25seS1mb3ItdGhpcy1ydW4tMDEyMzQ1Njc4OWFiY2Q=", WEB_URL: "http://localhost:8001" }
         run: |
           NODE_ENV=development pnpm install --frozen-lockfile >/dev/null
           pnpm --filter @klorn/contract build 2>/dev/null || true
           cd packages/api; pnpm exec prisma generate >/dev/null; pnpm build; pnpm exec prisma migrate deploy | tail -1
           nohup node dist/index.js > /tmp/api.log 2>&1 &
           for i in $(seq 1 40); do curl -sf localhost:8000/api/health && break; sleep 2; done || true
-          curl -s localhost:8000/api/health | cut -c1-200; tail -15 /tmp/api.log | cut -c1-300
+          curl -s localhost:8000/api/health | cut -c1-200; tail -15 /tmp/api.log | cut -c1-300; curl -sf localhost:8000/api/health >/dev/null
       - name: The app, same as the try build but for the server it talks to
         working-directory: app/apps/mobile
         env: { VITE_KLORN_API_URL: "http://localhost:8099", VITE_CUSTOMER_REPLIES: "1" }
