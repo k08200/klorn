@@ -29,6 +29,7 @@ import { QUOTE_SHORT_SEARCH_TERMS } from "./customer-reply-deadline.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
 import { quoteDeliveredBy, readQuoteMessage } from "./gmail-quote-delivery.js";
+import { LastChecks } from "./last-check.js";
 import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
 import {
@@ -47,6 +48,7 @@ import {
 import { onPageShortlist, personalMailIds } from "./quote-request-unread.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
+import type { SharedUserAccounts } from "./user-accounts.js";
 import {
   isFormSender,
   isFromOwn,
@@ -56,7 +58,7 @@ import {
   ownAddressesIn,
 } from "./website-form.js";
 import {
-  addressChoices,
+  addressChoicesIn,
   type WebsiteForms,
   websiteFormSource,
   websiteForms,
@@ -207,15 +209,18 @@ export function hasGmailCustomerReply(
  * Outlook (its rows are stored without a thread id, and its Sent Items are not
  * read). Each of their mails is its own request.
  */
-async function connectedInboxes(userId: string) {
+async function connectedInboxes(userId: string, shared?: SharedUserAccounts) {
   const outlook = customerReplyOutlookOpenTo(userId);
-  const [primary, linked] = await Promise.all([
-    prisma.userToken.findFirst({ where: { userId, provider: "google" }, select: { id: true } }),
-    prisma.linkedInboxAccount.findMany({
-      where: { userId },
-      select: { id: true, provider: true },
-    }),
-  ]);
+  const known = await shared;
+  const [primary, linked] = known
+    ? [known.tokens.some(({ provider }) => provider === "google"), known.linked]
+    : await Promise.all([
+        prisma.userToken.findFirst({ where: { userId, provider: "google" }, select: { id: true } }),
+        prisma.linkedInboxAccount.findMany({
+          where: { userId },
+          select: { id: true, provider: true },
+        }),
+      ]);
   return {
     gmail: [
       ...(primary ? [null] : []),
@@ -259,6 +264,8 @@ const candidateSelect = {
   threadId: true,
   linkedInboxAccountId: true,
   from: true,
+  to: true,
+  cc: true,
   subject: true,
   body: true,
   snippet: true,
@@ -271,8 +278,20 @@ const candidateSelect = {
   repliedAt: true,
 } as const;
 
-async function listCustomerMail(userId: string, now: Date, cursor?: string) {
-  const [inboxes, labels] = await Promise.all([connectedInboxes(userId), listSenderLabels(userId)]);
+async function listCustomerMail(
+  userId: string,
+  now: Date,
+  cursor?: string,
+  accounts?: SharedUserAccounts,
+) {
+  const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);
+  const [inboxes, labels, quoteIds] = await Promise.all([
+    connectedInboxes(userId, accounts),
+    listSenderLabels(userId),
+    quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL),
+    // The model's finds come with the first page only. Kept in memory once read.
+    cursor ? undefined : loadModelReads(userId),
+  ]);
   const { gmail, imap } = inboxes;
   if (!gmail.length && !imap.length) return null;
   const byLabel = labelIndex(labels);
@@ -284,8 +303,6 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
         mode: "insensitive" as const,
       },
     }));
-  const receivedSince = new Date(now.getTime() - CUSTOMER_REPLY_WINDOW_DAYS * DAY_MS);
-  const quoteIds = await quoteBodyMailIds(userId, receivedSince, NOT_BULK_MAIL);
   const quoteBody = quoteIds ? { id: { in: quoteIds } } : quoteBodyMatch;
   const open = {
     userId,
@@ -302,7 +319,7 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
       },
     ],
   };
-  const rows = await prisma.emailMessage.findMany({
+  const reading = prisma.emailMessage.findMany({
     where: {
       ...open,
       AND: [
@@ -321,10 +338,14 @@ async function listCustomerMail(userId: string, now: Date, cursor?: string) {
     ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
     select: candidateSelect,
   });
+  const [rows, modelFinds] = await Promise.all([
+    reading,
+    cursor ? [] : listModelFinds(userId, open),
+  ]);
   const outlook = new Set(
     imap.filter(({ provider }) => provider === "OUTLOOK").map(({ id }) => id),
   );
-  return { rows, byLabel, outlook, open };
+  return { rows, modelFinds, byLabel, outlook, open };
 }
 
 type CustomerMail = NonNullable<Awaited<ReturnType<typeof listCustomerMail>>>;
@@ -333,20 +354,16 @@ type CustomerMail = NonNullable<Awaited<ReturnType<typeof listCustomerMail>>>;
  * Requests the page query does not name or only the model read, beside the first
  * page and never inside its rows, so they cannot push out a request
  * classifyCustomerRequest reads.
- * No query while the flag is closed or nothing is remembered.
+ * No query while the flag is closed or nothing is remembered. Read beside the
+ * page: enough of them that those also on the page can be left out after.
  */
-async function listModelFinds(
-  userId: string,
-  { open }: CustomerMail,
-  pageIds: readonly string[],
-): Promise<CustomerMail["rows"]> {
-  const onPage = new Set(pageIds);
-  const ids = modelReadRequestIds(userId).filter((id) => !onPage.has(id));
+async function listModelFinds(userId: string, open: Prisma.EmailMessageWhereInput) {
+  const ids = modelReadRequestIds(userId);
   if (!ids.length) return [];
   return prisma.emailMessage.findMany({
     where: { ...open, id: { in: ids } },
     orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
-    take: MAX_MODEL_FINDS,
+    take: MAX_MODEL_FINDS + PAGE_SIZE,
     select: candidateSelect,
   });
 }
@@ -678,24 +695,34 @@ function toCandidate(
  */
 function deferredOutsidePage(
   userId: string,
-  threads: readonly Thread[],
-  pageIds: readonly string[],
+  pageRows: readonly CandidateRow[],
   end: Date,
-) {
-  const targets = threads.filter(
-    ({ threadId, candidates }) => threadId !== null && candidates.some(({ due }) => !due),
+): Promise<CandidateRow[]> {
+  // Every thread of the page, so that this need not wait until it is known
+  // which of them hold an undated request.
+  const targets = new Map(
+    pageRows.flatMap(({ threadId, linkedInboxAccountId }) =>
+      threadId === null
+        ? []
+        : [
+            [
+              JSON.stringify([linkedInboxAccountId, threadId]),
+              { linkedInboxAccountId, threadId },
+            ] as const,
+          ],
+    ),
   );
-  if (!targets.length) return Promise.resolve([]);
+  if (!targets.size) return Promise.resolve([]);
   return prisma.emailMessage.findMany({
     where: {
       userId,
-      id: { notIn: [...pageIds] },
+      id: { notIn: pageRows.map(({ id }) => id) },
       gmailQuoteManualDueAt: { gte: end },
       gmailCustomerReplyVerifiedAt: null,
       listUnsubscribeMailto: null,
       listUnsubscribeUrl: null,
       NOT: { labels: { hasSome: EXCLUDED_LABELS } },
-      OR: targets.map(({ inboxId, threadId }) => ({ linkedInboxAccountId: inboxId, threadId })),
+      OR: [...targets.values()],
     },
     orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
     take: MAX_DEFERRED_LOOKUP,
@@ -703,11 +730,30 @@ function deferredOutsidePage(
   });
 }
 
-async function findThreads(userId: string, timeZone: string, now: Date, cursor?: string) {
-  const page = await listCustomerMail(userId, now, cursor);
+async function findThreads(
+  userId: string,
+  now: Date,
+  cursor: string | undefined,
+  options: TodayCustomerRepliesOptions,
+) {
+  const [timeZone, page, ownAddresses] = await Promise.all([
+    getUserTimeZone(userId),
+    listCustomerMail(userId, now, cursor, options.accounts),
+    quoteRequestFormsOpenTo(userId) ? loadOwnAddresses(userId, options.accounts) : undefined,
+  ]);
   if (!page) {
     const none = new Set<string>();
-    return { page, threads: [], nextCursor: null, outlook: none, forms: undefined };
+    const sentAt = new Map<string, number>();
+    return {
+      page,
+      timeZone,
+      threads: [],
+      nextCursor: null,
+      outlook: none,
+      forms: undefined,
+      sentAt,
+      pageRows: [],
+    };
   }
   const { rows, byLabel, outlook } = page;
   // The model's finds come with the first page only, all of them.
@@ -727,25 +773,27 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
     threads.set(candidate.threadKey, thread);
   };
   const pageRows = rows.slice(0, PAGE_SIZE);
-  if (modelUser) {
-    await loadModelReads(modelUser);
-    const pageIds = pageRows.map(({ id }) => id);
-    pageRows.push(...(await listModelFinds(modelUser, page, pageIds)));
-  }
-  const forms = await websiteForms(userId, pageRows);
+  const onPage = new Set(pageRows.map(({ id }) => id));
+  pageRows.push(...page.modelFinds.filter(({ id }) => !onPage.has(id)).slice(0, MAX_MODEL_FINDS));
+  options.onPage?.(pageRows.map(({ id }) => id));
+  const [forms, outside, sentAt] = await Promise.all([
+    websiteForms(userId, pageRows, ownAddresses),
+    deferredOutsidePage(userId, pageRows, end),
+    lastSentAt(userId, pageRows),
+  ]);
   for (const row of pageRows) add(row);
-  const outside = await deferredOutsidePage(
-    userId,
-    [...threads.values()],
-    pageRows.map(({ id }) => id),
-    end,
+  const undated = new Set(
+    [...threads].flatMap(([key, { candidates }]) =>
+      candidates.some(({ due }) => !due) ? [key] : [],
+    ),
   );
   for (const row of outside) {
-    // Only joins a thread already on this page; never adds a new one.
-    if (threads.has(customerThreadKey(row))) add(row);
+    // Only joins an undated request's thread on this page; never adds a new one.
+    if (undated.has(customerThreadKey(row))) add(row);
   }
   return {
     page,
+    timeZone,
     // A thread holding only scheduled quotes has nothing to show today and
     // needs no Gmail read.
     threads: [...threads.values()].filter(({ candidates }) =>
@@ -754,7 +802,35 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
     nextCursor: rows.length > PAGE_SIZE ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
     outlook,
     forms,
+    sentAt,
+    pageRows,
   };
+}
+
+const sentKey = (inboxId: string | null, threadId: string) => JSON.stringify([inboxId, threadId]);
+
+/**
+ * When the user last wrote in each of these Gmail threads, as far as the
+ * database knows: sends through Klorn at once, others after the next Sent scan
+ * (sent-messages.ts). A remembered check from before that is not used.
+ */
+async function lastSentAt(
+  userId: string,
+  rows: readonly CandidateRow[],
+): Promise<Map<string, number>> {
+  const threadIds = [...new Set(rows.flatMap(({ threadId }) => (threadId ? [threadId] : [])))];
+  if (!threadIds.length) return new Map();
+  const sent = await prisma.sentMessage.findMany({
+    where: { userId, threadId: { in: threadIds } },
+    select: { inbox: true, threadId: true, sentAt: true },
+  });
+  const last = new Map<string, number>();
+  for (const { inbox, threadId, sentAt } of sent) {
+    if (!threadId) continue;
+    const key = sentKey(inbox === "primary" ? null : inbox, threadId);
+    last.set(key, Math.max(last.get(key) ?? 0, +sentAt));
+  }
+  return last;
 }
 
 async function readGmailThread(
@@ -994,27 +1070,77 @@ export interface TodayCustomerRepliesOptions {
    * as it is (no reconnect flag or notification) instead of being marked.
    */
   persistVerified?: boolean;
+  /** The user's accounts, when the caller reads them anyway. */
+  accounts?: SharedUserAccounts;
+  /** Told the ids of the page's mails, before the slower checks. */
+  onPage?: (mailIds: readonly string[]) => void;
+}
+
+/** What Today needs of one thread's check. */
+interface ThreadCheck {
+  outcomes: ReadonlyMap<string, Outcome>;
+  /** The Reply-To header of a website form's mail, by mail id. */
+  replyTo: ReadonlyMap<string, string>;
+  /** Gmail could not be asked. */
+  failed: boolean;
+}
+
+/**
+ * The last check of each open thread. Asking Gmail about a page of threads takes
+ * seconds, and every open screen asks for the list once a minute, so a list
+ * shows the last answer and Gmail is asked behind it. An answer given in another
+ * mail app can therefore stay on the list until the next refresh, no longer; one
+ * given through Klorn is asked about at once.
+ */
+export const THREAD_CHECK_FRESH_MS = 30_000;
+/** A day later the person waits for Gmail once more. */
+export const THREAD_CHECK_MAX_AGE_MS = DAY_MS;
+const threadChecks = new LastChecks<ThreadCheck>({
+  name: "customer-reply-check",
+  freshMs: THREAD_CHECK_FRESH_MS,
+  maxAgeMs: THREAD_CHECK_MAX_AGE_MS,
+  maxEntries: 5_000,
+});
+const threadCheckPrefix = (userId: string) => `${userId} `;
+
+/** Drops what is remembered of a user whose data is wiped or whose account is deleted. */
+export function forgetThreadChecks(userId: string): void {
+  threadChecks.forget(threadCheckPrefix(userId));
+}
+
+/** Tests only: forget every check. */
+export function resetThreadChecks(): void {
+  threadChecks.forget("");
+}
+
+function answeredIn(outcomes: ReadonlyMap<string, Outcome>): Map<string, ClosedBy> {
+  return new Map(
+    [...outcomes].flatMap(([emailId, { answered, by }]) =>
+      answered ? [[emailId, by ?? ("reply-in-gmail" as const)] as const] : [],
+    ),
+  );
+}
+
+/** Remembers requests Gmail proved answered, so later pages skip them. */
+function closeAnswered(userId: string, answered: ReadonlyMap<string, ClosedBy>, at: Date) {
+  return setClosed(
+    userId,
+    { userId, id: { in: [...answered.keys()] }, gmailCustomerReplyVerifiedAt: null },
+    at,
+    (id) => answered.get(id),
+  );
 }
 
 export async function todayCustomerReplies(
   userId: string,
   now = new Date(),
   cursor?: string,
-  { persistVerified = true }: TodayCustomerRepliesOptions = {},
+  options: TodayCustomerRepliesOptions = {},
 ): Promise<CustomerRepliesResponse> {
-  const timeZone = await getUserTimeZone(userId);
-  const { page, threads, nextCursor, outlook, forms } = await findThreads(
-    userId,
-    timeZone,
-    now,
-    cursor,
-  );
-  // Watched for a week after bulk mail left the page query (2026-12-19): pages
-  // now fill with real candidates, so one may read more threads than before. At
-  // most PAGE_SIZE, as before, plus MAX_MODEL_FINDS while their flag is open. A
-  // count only, no user or mail data.
-  const gmailReads = threads.filter(({ threadId }) => threadId !== null).length;
-  console.log(`[customer-replies] gmail thread reads=${gmailReads} max=${PAGE_SIZE}`);
+  const { persistVerified = true } = options;
+  const { page, pageRows, timeZone, threads, nextCursor, outlook, forms, sentAt } =
+    await findThreads(userId, now, cursor, options);
+  const gmailThreads = threads.filter(({ threadId }) => threadId !== null).length;
   const repliedImap = await repliedThroughKlorn(userId, threads, outlook);
   const gmailDone = customerReplyGmailDoneOpenTo(userId);
   const concurrency = new Semaphore(5);
@@ -1027,29 +1153,62 @@ export async function todayCustomerReplies(
       : resolveMailClient(userId, inboxId, { markUnusable: false });
   // Several visitors' forms can share one Gmail thread: it is read once.
   const threadReads = new Map<string, ReturnType<typeof readGmailThread>>();
-  const checked = await concurrency.all(
-    threads.map((thread) => async () => {
+  let waited = 0;
+  /** Asks Gmail about one thread. Nothing of the thread is kept but what Today shows. */
+  const checkGmail = async (thread: Thread, threadId: string, ordered: readonly Candidate[]) => {
+    const auth = mailboxAuth.get(thread.inboxId) ?? resolveAuth(thread.inboxId);
+    mailboxAuth.set(thread.inboxId, auth);
+    const readKey = JSON.stringify([thread.inboxId, threadId]);
+    const reading = threadReads.get(readKey) ?? readGmailThread(userId, threadId, auth);
+    threadReads.set(readKey, reading);
+    const read = await reading;
+    const outcomes = await checkThread(userId, thread, read, ordered);
+    const replyTo = new Map(
+      ordered.flatMap(({ emailId, gmailId }) => {
+        const value = headers(
+          read?.messages.find((mail) => mail.id === gmailId),
+          "reply-to",
+        );
+        return forms?.has(emailId) && value ? [[emailId, value] as const] : [];
+      }),
+    );
+    return { outcomes, replyTo, failed: read === null };
+  };
+  const gmailCheck = (thread: Thread, threadId: string, ordered: readonly Candidate[]) => {
+    const key = `${threadCheckPrefix(userId)}${ordered[0].threadKey}`;
+    const question = JSON.stringify(
+      ordered.map((c) => [c.emailId, c.sender, c.quote, forms?.has(c.emailId) ?? false]),
+    );
+    const checkNow = (behind: boolean) => {
+      if (!behind) waited += 1;
+      return concurrency.run(() => checkGmail(thread, threadId, ordered));
+    };
+    // A read-only caller answers from Gmail itself, as it always did.
+    if (!persistVerified) return threadChecks.start(key, { question, check: checkNow });
+    return threadChecks.ask(key, {
+      question,
+      // The user wrote in it since: the last check cannot know.
+      notBefore: Math.max(
+        sentAt.get(sentKey(thread.inboxId, threadId)) ?? 0,
+        ...ordered.map(({ repliedAt }) => (repliedAt ? +repliedAt : 0)),
+      ),
+      check: checkNow,
+      usable: ({ failed }) => !failed,
+      afterBehind: async ({ outcomes }) => {
+        const closed = answeredIn(outcomes);
+        if (closed.size) await closeAnswered(userId, closed, new Date());
+      },
+      onError: (err) => reportSentError("customer-replies.check-behind", err, userId),
+    });
+  };
+  const checked = await Promise.all(
+    threads.map(async (thread) => {
       const ordered = [...thread.candidates].sort(compareCandidates);
-      let outcomes: Map<string, Outcome>;
-      let messages: readonly gmail_v1.Schema$Message[] = [];
-      if (thread.threadId === null) {
-        outcomes = checkImapMail(ordered, repliedImap);
-      } else {
-        const auth = mailboxAuth.get(thread.inboxId) ?? resolveAuth(thread.inboxId);
-        mailboxAuth.set(thread.inboxId, auth);
-        const readKey = JSON.stringify([thread.inboxId, thread.threadId]);
-        const reading = threadReads.get(readKey) ?? readGmailThread(userId, thread.threadId, auth);
-        threadReads.set(readKey, reading);
-        const read = await reading;
-        messages = read?.messages ?? [];
-        outcomes = await checkThread(userId, thread, read, ordered);
-      }
-      const answered = new Map(
-        ordered.flatMap(({ emailId }) => {
-          const outcome = outcomes.get(emailId);
-          return outcome?.answered ? [[emailId, outcome.by ?? "reply-in-gmail"] as const] : [];
-        }),
-      );
+      const { outcomes, replyTo }: ThreadCheck =
+        thread.threadId === null
+          ? { outcomes: checkImapMail(ordered, repliedImap), replyTo: new Map(), failed: false }
+          : await gmailCheck(thread, thread.threadId, ordered);
+      const answered = answeredIn(outcomes);
       // One item per mailbox thread: the first open request in thread order,
       // chosen before date visibility (a scheduled quote hides the thread).
       const row = ordered.find(({ emailId }) => !answered.has(emailId));
@@ -1063,33 +1222,26 @@ export async function todayCustomerReplies(
         canMarkDone: thread.threadId === null || gmailDone || form !== undefined,
         doneScope: thread.threadId === null || form ? undefined : ("thread" as const),
         websiteForm:
-          row && form
-            ? websiteFormSource(
-                form,
-                headers(
-                  messages.find((mail) => mail.id === row.gmailId),
-                  "reply-to",
-                ),
-              )
-            : undefined,
+          row && form ? websiteFormSource(form, replyTo.get(row.emailId) ?? "") : undefined,
         quoteStatus: row ? outcomes.get(row.emailId)?.quoteStatus : undefined,
         answered,
       };
     }),
   );
-  const answered = new Map(checked.flatMap((result) => [...result.answered]));
-  if (persistVerified && answered.size) {
-    await setClosed(
-      userId,
-      { userId, id: { in: [...answered.keys()] }, gmailCustomerReplyVerifiedAt: null },
-      now,
-      (id) => answered.get(id),
-    );
-  }
-  const noForm = checked.flatMap(({ row, websiteForm }) =>
-    row && !row.deferred && !websiteForm ? [row.emailId] : [],
+  const listed = new Set(
+    checked.flatMap(({ row, websiteForm }) => (row && !websiteForm ? [row.emailId] : [])),
   );
-  const choices = forms?.mine ? await addressChoices(userId, noForm, forms.mine) : undefined;
+  const choices =
+    forms?.mine &&
+    addressChoicesIn(
+      pageRows.filter(({ id }) => listed.has(id)),
+      forms.mine,
+    );
+  // Counts only, no user or mail data: how many threads there are, and for how
+  // many the person waited while Gmail was asked.
+  console.log(`[customer-replies] gmail threads=${gmailThreads} waited=${waited}`);
+  const answered = new Map(checked.flatMap((result) => [...result.answered]));
+  if (persistVerified && answered.size) await closeAnswered(userId, answered, now);
   // Asked before the search below marks itself as begun.
   const stillReading =
     page !== null && !cursor && quoteRequestFormsOpenTo(userId) && modelReadsPending(userId);

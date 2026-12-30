@@ -17,9 +17,9 @@ import type {
   InboxProvider,
   MailSyncErrorCode,
 } from "@klorn/contract";
-import { prisma } from "../db.js";
 import { IMAP_PRESET_KEYS } from "./imap-preset-keys.js";
 import { SYNC_ERROR_CODES } from "./sync-error-code.js";
+import { readUserAccounts, type SharedUserAccounts } from "./user-accounts.js";
 
 const PROVIDERS: readonly InboxProvider[] = [
   "GOOGLE",
@@ -59,27 +59,12 @@ function asProvider(value: string): InboxProvider {
   return PROVIDERS.find((provider) => provider === value) ?? "GOOGLE";
 }
 
-export async function listAccountHealth(userId: string): Promise<AccountHealthResponse> {
-  const [user, googleToken, linked] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
-    prisma.userToken.findFirst({
-      where: { userId, provider: "google" },
-      select: { refreshToken: true, lastSyncedAt: true, googleEmail: true },
-    }),
-    prisma.linkedInboxAccount.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        email: true,
-        provider: true,
-        needsReconnect: true,
-        lastSyncedAt: true,
-        syncErrorCode: true,
-        syncErrorAt: true,
-      },
-      orderBy: { createdAt: "asc" },
-    }),
-  ]);
+export async function listAccountHealth(
+  userId: string,
+  shared?: SharedUserAccounts,
+): Promise<AccountHealthResponse> {
+  const { user, tokens, linked } = (await shared) ?? (await readUserAccounts(userId));
+  const googleToken = tokens.find(({ provider }) => provider === "google");
 
   const accounts: AccountHealthEntry[] = [];
   if (googleToken) {
@@ -93,7 +78,7 @@ export async function listAccountHealth(userId: string): Promise<AccountHealthRe
       kind: "primary",
       // An invalidated grant keeps its row but loses the refresh token.
       ...accountHealthStatus({
-        needsReconnect: !googleToken.refreshToken,
+        needsReconnect: !googleToken.hasRefreshToken,
         errorCode: null,
         lastSyncedAt,
         polled: true,

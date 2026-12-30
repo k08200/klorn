@@ -76,8 +76,15 @@ vi.mock("googleapis", () => ({
   },
 }));
 
-import { setCustomerReplyDone, todayCustomerReplies } from "../mail/today-customer-replies.js";
+import {
+  resetThreadChecks,
+  setCustomerReplyDone,
+  todayCustomerReplies,
+} from "../mail/today-customer-replies.js";
 import { websiteFormFor } from "../mail/website-form-reply.js";
+
+// A thread's last check is remembered; each test starts with none.
+beforeEach(resetThreadChecks);
 
 const receivedAt = new Date("2026-12-07T17:00:00Z");
 const today = new Date("2026-12-07T22:00:00Z");
@@ -255,6 +262,7 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
   it("lists two visitors whose mails Gmail put in one thread, reading it once", async () => {
     mocks.rows = [row("a"), row("b", FORM_TEXT.replaceAll("Jo", "Ann").replace("jo@", "ann@"))];
     await afterReading();
+    resetThreadChecks();
     mocks.threadGet.mockClear();
     const { undatedQuotes = [] } = await load();
     expect(undatedQuotes.map(({ websiteForm }) => websiteForm?.replyTo).sort()).toEqual([
@@ -418,6 +426,7 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
       ["noreply@other.example.com", 1],
       ["jo@example.com", 0],
     ] as const) {
+      resetThreadChecks();
       mocks.sent = [sent(to)];
       mocks.gmailGet.mockResolvedValue({ data: sent(to) });
       expect((await load()).undatedQuotes?.length ?? 0).toBe(open);
