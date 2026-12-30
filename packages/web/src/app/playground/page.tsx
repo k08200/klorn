@@ -15,6 +15,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { FrameLight } from "@/components/people-home/frame-light";
 import Button from "@/components/ui/button";
 import ErrorAlert from "@/components/ui/error-alert";
 import { useT } from "@/lib/i18n";
@@ -37,7 +38,8 @@ import { type PlaygroundSample, SAMPLES, sampleIn } from "./samples";
 import { useClassify } from "./use-classify";
 import { useProviderKey } from "./use-provider-key";
 
-const CARD = "min-w-0 rounded-sheet border border-line bg-surface-panel p-4 md:p-6";
+const CARD =
+  "min-w-0 rounded-[24px] bg-(--ph-paper) p-4 shadow-[0_16px_64px_rgb(3_12_50/0.38)] md:p-6";
 const PHONE_QUERY = "(max-width: 767px)";
 /** Static: the disclosure button's aria-controls has to name this panel. */
 const BYOK_PANEL_ID = "pg-byok";
@@ -175,12 +177,13 @@ export default function PlaygroundPage() {
   }
 
   return (
-    <div className="glass-playground min-h-screen bg-surface-app text-ink">
+    <div className="ph-frame min-h-screen" data-strip="page">
+      <FrameLight />
       <PlaygroundHeader />
-      <main id="main" className="mx-auto max-w-310 px-4 pb-16 pt-8 md:px-12 md:pt-12">
+      <main id="main" className="mx-auto w-full max-w-310 px-4 pb-16 pt-8 md:px-12 md:pt-12">
         <div className="mb-6 max-w-180 md:mb-8">
-          <h1 className="text-role-page text-ink">{t("playground.title")}</h1>
-          <p className="mt-3 text-role-body text-ink-soft md:text-role-head md:font-normal">
+          <h1 className="text-role-page text-white">{t("playground.title")}</h1>
+          <p className="mt-3 text-role-body text-(--ph-frame-ink-2) md:text-role-head md:font-normal">
             <span className="md:hidden">{t("playground.leadShort")}</span>
             <span className="max-md:hidden">{t("playground.lead")}</span>
           </p>

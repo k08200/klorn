@@ -60,7 +60,8 @@ function isTextField(target: EventTarget | null): boolean {
   );
 }
 
-function textOnPage(): boolean {
+/** Somebody's text is on the page, not sent yet. */
+export function textOnPage(): boolean {
   return [...document.querySelectorAll("textarea, [contenteditable='true']")].some((el) =>
     el instanceof HTMLTextAreaElement
       ? el.value.trim() !== ""

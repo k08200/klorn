@@ -55,7 +55,7 @@ test("the sign-in page is not refreshed alone; the button refreshes it", async (
   await open(page, NEXT_BUILD);
   await page.clock.runFor(30 * 60_000);
   expect(await loads(page)).toBe(1);
-  await page.getByRole("button", { name: "Refresh" }).click();
+  await page.getByRole("button", { name: "Update" }).click();
   await expect.poll(() => loads(page)).toBe(2);
 });
 

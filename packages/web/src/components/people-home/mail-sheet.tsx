@@ -241,7 +241,7 @@ function AnswerSide({
   const change = warning ? null : (answers.data?.change ?? null);
   const failure = answersFailureKey(answers.error);
   // Not asked for yet: the click that makes the model call.
-  const canPrepare = !warning && !people.wantsAnswers && !answers.data;
+  const canPrepare = !warning && !answers.wanted && !answers.data;
   const following = nextWaiting(people.waiting, person.key);
 
   const remind = async (key: ReminderKey) => {

@@ -194,11 +194,9 @@ test("picking an answer sends nothing; Send sends what is on screen and opens th
 }) => {
   const { sent, asked } = await open(page);
   await expect(page.getByTestId("people-face")).toHaveCount(2);
-  // Home opened this mail by itself: no model call until the user asks.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
-  expect(asked).toEqual([]);
-  await page.getByRole("button", { name: "Suggest answers" }).click();
+  // Home opened this mail by itself: its answers are there without a click, asked for once.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
+  expect(asked).toEqual(["e1"]);
   await expect(page.locator("mark")).toHaveText("45 days");
 
   await page.getByRole("button", { name: "No I would rather" }).click();
@@ -227,13 +225,49 @@ test("picking an answer sends nothing; Send sends what is on screen and opens th
   ]);
 });
 
+test("a plan without written answers keeps the button, and nothing is asked", async ({ page }) => {
+  const { asked } = await open(page, { ...USER, plan: "FREE", entitled: false, peopleHome: true });
+  await expect(page.getByRole("button", { name: "Suggest answers" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
+  expect(asked).toEqual([]);
+});
+
+test("Update in the menu: loads a newer Klorn at once, else says it is the newest", async ({
+  page,
+}) => {
+  let build = "";
+  await page.route("**/build-mark.json", (r) => r.fulfill({ json: { build } }));
+  await open(page);
+  const press = () => page.getByRole("button", { name: "Update Klorn" }).click();
+  await page.getByTestId("people-account-menu").click();
+  await press();
+  await expect(page.getByText("Could not check.", { exact: false })).toBeVisible();
+  await page.evaluate(() => {
+    (window as { __same?: boolean }).__same = true;
+  });
+  const same = () => page.evaluate(() => (window as { __same?: boolean }).__same === true);
+  // The mark of this very page: nothing to load.
+  build = await page.evaluate(async () => {
+    const js = await (await fetch("/build-mark.js")).text();
+    return /"([0-9a-f]+)"/.exec(js)?.[1] ?? "";
+  });
+  await press();
+  await expect(page.getByText("You have the newest version.")).toBeVisible();
+  expect(await same()).toBe(true);
+  await shot(page, "people-home-update");
+  build = "feedfacefeedface";
+  const loaded = page.waitForEvent("load");
+  await press();
+  await loaded;
+  expect(await same()).toBe(false);
+});
+
 test("one click, one send: nothing can send again while it is on its way", async ({ page }) => {
   const server = await open(page);
   let answer = (_status: number) => {};
   server.sendAnswer = new Promise((resolve) => {
     answer = resolve;
   });
-  await page.getByRole("button", { name: "Suggest answers" }).click();
   await page.getByRole("button", { name: "Yes Yes, that works." }).click();
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByRole("button", { name: "No", exact: true })).toBeDisabled();
@@ -258,7 +292,6 @@ test("one click, one send: nothing can send again while it is on its way", async
 test("new mail never takes the place of the mail on screen", async ({ page }) => {
   await page.clock.install();
   const server = await open(page);
-  await page.getByRole("button", { name: "Suggest answers" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
   await page.getByRole("button", { name: "No I would rather" }).click();
   await page.getByRole("button", { name: "Edit" }).click();
@@ -277,7 +310,6 @@ test("new mail never takes the place of the mail on screen", async ({ page }) =>
 test("says so when answers are over the limit, and tries again", async ({ page }) => {
   const server = await open(page);
   server.answersStatus = 429;
-  await page.getByRole("button", { name: "Suggest answers" }).click();
   await expect(page.getByText("Too many at once.", { exact: false })).toBeVisible();
   server.answersStatus = 200;
   await page
@@ -361,7 +393,8 @@ for (const [alerts, permission] of [
       Object.defineProperty(Notification, "permission", { get: () => value });
     }, permission);
     await page.setViewportSize({ width: 480, height: 520 });
-    await open(page);
+    // Without ready answers the button is what the mail offers.
+    await open(page, { ...USER, plan: "FREE", entitled: false, peopleHome: true });
     const button = page.getByRole("button", { name: "Suggest answers" });
     await expect(button).toBeVisible();
     const above = async () => {

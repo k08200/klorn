@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { isNewer, mayRefreshAlone, servedBuild, watchWindow } from "../lib/app-update";
 
 const LOOK_MS = 30_000;
@@ -23,6 +23,18 @@ async function letWorkerIn() {
   reg?.waiting?.postMessage({ type: "SKIP_WAITING" });
 }
 
+/** Loads the page of `build`. What is typed on this one is gone: the caller has asked. */
+export function refreshTo(build: string | null): void {
+  try {
+    if (build) sessionStorage.setItem(REFRESHED_FOR_KEY, build);
+  } catch {
+    // Storage is blocked: the refresh itself still works.
+  }
+  void letWorkerIn()
+    .catch(() => {})
+    .finally(() => window.location.reload());
+}
+
 /**
  * Notices that the site serves a newer version than this window shows, and
  * refreshes the window when that costs nobody anything (lib/app-update.ts).
@@ -31,17 +43,6 @@ async function letWorkerIn() {
 export function useAppUpdate() {
   const queryClient = useQueryClient();
   const [served, setServed] = useState<string | null>(null);
-
-  const refresh = useCallback((build: string | null) => {
-    try {
-      if (build) sessionStorage.setItem(REFRESHED_FOR_KEY, build);
-    } catch {
-      // Storage is blocked: the refresh itself still works.
-    }
-    void letWorkerIn()
-      .catch(() => {})
-      .finally(() => window.location.reload());
-  }, []);
 
   useEffect(() => {
     let stopped = false;
@@ -69,13 +70,13 @@ export function useAppUpdate() {
     const watch = watchWindow(() => queryClient.isMutating() > 0);
     const timer = setInterval(() => {
       if (!served || refreshedFor() === served) return;
-      if (navigator.onLine && mayRefreshAlone(watch.state())) refresh(served);
+      if (navigator.onLine && mayRefreshAlone(watch.state())) refreshTo(served);
     }, LOOK_MS);
     return () => {
       clearInterval(timer);
       watch.stop();
     };
-  }, [served, queryClient, refresh]);
+  }, [served, queryClient]);
 
-  return { served, refresh: () => refresh(served) };
+  return { served, refresh: () => refreshTo(served) };
 }

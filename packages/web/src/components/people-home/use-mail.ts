@@ -6,6 +6,7 @@ import type { AnswerChoicesResponse, MailCautionResponse } from "@klorn/contract
 import { useQuery } from "@tanstack/react-query";
 import type { EmailDetail } from "../../app/email/[id]/types";
 import { apiFetch } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
@@ -85,9 +86,16 @@ export function answersFailureKey(error: unknown): string | null {
  * What the mail asks and the answers to pick. A model call, so it is asked once
  * per mail and never repeated by new mail (its key is outside `email.all`).
  */
-export function useAnswerChoices(emailId: string, enabled: boolean) {
+export function useAnswerChoices(emailId: string, userOpened: boolean) {
   const { locale } = useT();
-  return useQuery({
+  const { user } = useAuth();
+  const caution = useCaution(emailId);
+  // A mail Home opened by itself shows its answers too, on a plan that has them.
+  // The server keeps them for hours, so coming back costs no second call. A
+  // suspicious mail is never read for answers unasked.
+  const byItself = user?.entitled === true && caution.data?.caution === null;
+  const enabled = userOpened || byItself;
+  const query = useQuery({
     queryKey: ["people-home", "answers", emailId, locale],
     queryFn: async () => {
       try {
@@ -105,4 +113,5 @@ export function useAnswerChoices(emailId: string, enabled: boolean) {
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
+  return { ...query, wanted: enabled };
 }

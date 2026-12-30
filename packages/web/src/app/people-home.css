@@ -74,6 +74,11 @@
   .ph-frame:not([data-strip="full"]) .ph-light {
     top: -58px;
   }
+  /* A page without a strip: the arc passes behind the cards, never behind words. */
+  .ph-frame[data-strip="page"] .ph-light {
+    top: 88px;
+    height: max(900px, 100% - 88px);
+  }
   .ph-red {
     color: var(--ph-red);
     font-weight: 600;

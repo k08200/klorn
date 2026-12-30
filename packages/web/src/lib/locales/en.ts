@@ -474,7 +474,7 @@ const en: Record<string, string> = {
   "pwa.update.region": "App update available",
   "pwa.update.ready":
     "A new version of Klorn is ready. Send or copy anything you are writing first.",
-  "pwa.update.refresh": "Refresh",
+  "pwa.update.refresh": "Update",
   "pwa.update.later": "Later",
   "pwa.install.title": "Install Klorn",
   "pwa.install.body": "Open Klorn from your home screen.",
@@ -535,6 +535,11 @@ const en: Record<string, string> = {
   "alertDevices.toast.testArrived": "Test alert arrived on the device.",
   "alertDevices.toast.testNoReceipt":
     "Test alert sent, but the device hasn't confirmed it. Check that notifications are allowed there.",
+  "appUpdate.action": "Update Klorn",
+  "appUpdate.checking": "Looking for a new version…",
+  "appUpdate.latest": "You have the newest version.",
+  "appUpdate.typed": "You have text that is not sent. Send or copy it, then press again.",
+  "appUpdate.failed": "Could not check. Press again.",
   "windowsUpdate.label": "App update",
   "windowsUpdate.ready": "Klorn {version} is ready.",
   "windowsUpdate.ready.body":

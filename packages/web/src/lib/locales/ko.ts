@@ -470,7 +470,7 @@ const ko: Record<string, string> = {
     "오프라인 상태입니다. 저장된 화면은 그대로 쓸 수 있고, 새 메일은 다시 연결되면 들어옵니다.",
   "pwa.update.region": "앱 업데이트 있음",
   "pwa.update.ready": "Klorn 새 버전이 준비됐습니다. 쓰던 글이 있으면 먼저 보내거나 복사하세요.",
-  "pwa.update.refresh": "새로고침",
+  "pwa.update.refresh": "업데이트",
   "pwa.update.later": "나중에",
   "pwa.install.title": "Klorn 설치",
   "pwa.install.body": "홈 화면에서 바로 Klorn을 여세요.",
@@ -531,6 +531,11 @@ const ko: Record<string, string> = {
   "alertDevices.toast.testArrived": "테스트 알림이 기기에 도착했습니다.",
   "alertDevices.toast.testNoReceipt":
     "테스트 알림을 보냈지만 기기에서 확인되지 않았습니다. 해당 기기에서 알림이 허용되어 있는지 확인하세요.",
+  "appUpdate.action": "업데이트",
+  "appUpdate.checking": "새 버전을 찾고 있어요…",
+  "appUpdate.latest": "지금이 최신 버전이에요.",
+  "appUpdate.typed": "아직 보내지 않은 글이 있어요. 보내거나 복사한 뒤 다시 눌러 주세요.",
+  "appUpdate.failed": "확인하지 못했어요. 다시 눌러 주세요.",
   "windowsUpdate.label": "앱 업데이트",
   "windowsUpdate.ready": "Klorn {version}이 나왔어요.",
   "windowsUpdate.ready.body":
