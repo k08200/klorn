@@ -1,7 +1,7 @@
 import Foundation
 
 // Self-check for the 2026-10-23 polish pass: the calendar keeps clear of the
-// assistant button, the beta mail sources say so, the two "Auto" settings
+// assistant button, no mail source is called beta, the two "Auto" settings
 // read apart in every language, and the web-chosen display zone resolves
 // safely. Pure and source scans only — no window, no network, no Keychain.
 
@@ -22,19 +22,11 @@ func polishOct23SelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     check("no calendar scope pads for a floating assistant button any more",
           !calendar.contains("AssistantDock.") && !calendar.contains("AssistantPanel."))
 
-    // MARK: 2. beta mail sources
-    check("naver and iCloud are beta", MailSourceCatalog.isBeta("NAVER") && MailSourceCatalog.isBeta("icloud"))
-    check("gmail, Outlook and unknown sources carry no beta tag",
-          !MailSourceCatalog.isBeta("GOOGLE") && !MailSourceCatalog.isBeta("OUTLOOK")
-              && !MailSourceCatalog.isBeta(nil))
-    let sidebar = text("NavSidebar.swift")
-    check("the sidebar rows say beta to VoiceOver without a visible chip",
-          sidebar.contains("MailSourceCatalog.isBeta(inbox.provider) ? \", \\(L(\"common.beta\"))\"")
-              && !sidebar.contains("BetaChip()"))
-    let prefs = text("PreferencesView.swift")
-    check("settings ▸ Accounts tags beta rows and the Naver connect button",
-          prefs.contains("beta: MailSourceCatalog.isBeta(inbox.provider)")
-              && prefs.components(separatedBy: "BetaChip()").count - 1 >= 2)
+    // MARK: 2. no mail source is called beta (Klorn is out of beta)
+    check("no screen shows a beta tag",
+          !files.filter { !$0.lastPathComponent.hasPrefix("SelfCheck") }.contains {
+              (try? String(contentsOf: $0, encoding: .utf8))?.contains("common.beta") ?? false
+          })
     check("outlook is never offered as a connectable source",
           !files.filter { !$0.lastPathComponent.hasPrefix("SelfCheck") }.contains {
               (try? String(contentsOf: $0, encoding: .utf8))?.contains("account.outlook") ?? false
@@ -49,7 +41,10 @@ func polishOct23SelfChecks(sourceDir: URL) async -> [(String, Bool)] {
         let agent = table["auto.mode.auto"] ?? ""
         check("\(language): reply mode and agent mode name their Auto differently",
               !reply.isEmpty && !agent.isEmpty && reply != agent)
-        check("\(language): the beta tag is translated", !(table["common.beta"] ?? "").isEmpty)
+        check("\(language): no text calls Klorn or a mail source beta",
+              !table.values.contains { value in
+                  ["beta", "베타", "测试版"].contains { value.localizedCaseInsensitiveContains($0) }
+              })
     }
     check("en: Auto-reply vs Run safe actions",
           L("mode.auto") != L("auto.mode.auto"))

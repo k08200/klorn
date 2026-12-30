@@ -35,7 +35,6 @@ func imapConnectSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     let help = ImapMailProvider.icloud.appPasswordHelpURL
     check("iCloud's app-specific password link is https://appleid.apple.com",
           help?.scheme == "https" && help?.host == "appleid.apple.com")
-    check("every provider is beta", ImapMailProvider.allCases.allSatisfy { MailSourceCatalog.isBeta($0.rawValue) })
     check("the providers keep the server's display order",
           ImapMailProvider.allCases.map(\.rawValue)
               == ["NAVER", "ICLOUD", "DAUM", "KAKAO", "YAHOO", "AOL", "FASTMAIL", "ZOHO", "ZOHOPRO"])
@@ -208,7 +207,6 @@ func imapConnectSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
           form.contains(".onDisappear") && form.contains("password = \"\""))
     check("the form opens appleid.apple.com in the default browser (no web view)",
           form.contains("NSWorkspace.shared.open") && !form.contains("WKWebView"))
-    check("the form shows the Beta chip", form.contains("BetaChip()"))
     check("the form never offers the password to AutoFill / Passwords", !form.contains("textContentType"))
     let model = text("AppModel.swift")
     check("the model's connect refuses a second submit while one is in flight",
@@ -327,11 +325,11 @@ func imapConnectSelfChecks(sourceDir: URL) async -> [(String, Bool)] {
         }
         check("\(language): every preset sentence reads with the preset's name in it", unfilled.isEmpty)
         if !unfilled.isEmpty { print("      unfilled: \(unfilled.joined(separator: ", "))") }
-        check("\(language): it says iCloud Mail (beta), never Apple Mail",
+        check("\(language): it says iCloud Mail, never Apple Mail",
               (table["account.icloud.body"] ?? "").contains("iCloud Mail")
                   && !table.values.contains { $0.contains(retiredName) })
     }
-    check("en: the sheet body says iCloud Mail (beta)", L("account.icloud.body").contains("iCloud Mail (beta)"))
+    check("en: the sheet body says iCloud Mail", L("account.icloud.body").contains("iCloud Mail"))
 
     // MARK: the request itself (stubbed network)
     // isSecureBase is checked above; this checks that connectImap obeys it.

@@ -1183,7 +1183,7 @@ export const ja: Messages = {
   "accounts.provider.icloud": "iCloud",
   "accounts.provider.imap": "その他のメール（IMAP）",
   "accounts.status.connected": "接続済み",
-  "accounts.status.beta": "ベータ",
+  "accounts.status.beta": "一部対応",
   "accounts.status.reconnect": "再接続",
   "accounts.status.add": "追加",
   "accounts.calendar.name": "カレンダー",
@@ -1204,7 +1204,7 @@ export const ja: Messages = {
   "accounts.add.inBrowserBody": "完了するとKlornが引き継ぎ、この画面に戻ります。",
   "accounts.add.startFailed": "接続を開始できませんでした。もう一度お試しください。",
   "accounts.add.needsPro": "アカウントを追加するにはProが必要です。",
-  "accounts.betaNote": "ベータ版です。メールは読み込みますが、まだ使えない操作があります。",
+  "accounts.betaNote": "メールは読み込みますが、まだ使えない操作があります。",
   "accounts.reconnectNote":
     "このアカウントにアクセスできなくなりました。再接続すると同期を続けます。",
   "accounts.reconnect": "再接続",
