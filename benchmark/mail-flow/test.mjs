@@ -38,10 +38,7 @@ test("made up only: every address is on a reserved name, ids are unique", () => 
 test("the unseen set scores full marks and no harm on its own gold answers", () => {
   const s = score(unseen, unseen.map(({ id, gold }) => ({ id, ...gold })));
   assert.equal(s.result, unseen.length);
-  // Its blind author wants a ring for three mails where the code never rings: see README.
-  const { ringMissed, ...rest } = s.harm;
-  assert.equal(ringMissed, 3);
-  assert.ok(Object.values(rest).every((n) => n === 0), JSON.stringify(rest));
+  assert.ok(Object.values(s.harm).every((n) => n === 0), JSON.stringify(s.harm));
 });
 
 test("the gold answers score full marks and no harm", () => {
@@ -89,8 +86,9 @@ test("a receipt or a contract never enters the 30-day box; an advertisement does
   assert.equal(holdsRecord({ subject: "Unordered lists", body: "in order" }), false);
 });
 
-test("only the owner's matters and codes in use ring", () => {
+test("open matters and codes in use ring; fakes and suspicious mails never do", () => {
   assert.equal(decide({ road: "unknown", answers: { real: "no" }, ring: true }, MAIL).ring, false);
+  assert.equal(decide({ road: "unknown", answers: { real: "no" }, ring: true }, { ...MAIL, senderCheck: "fail" }).ring, false);
   const code = { road: "automatic", answers: { real: "yes", todo: "no", use_now: "yes" } };
   assert.equal(decide(code, MAIL).ring, true);
 });
