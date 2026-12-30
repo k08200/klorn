@@ -513,7 +513,8 @@ const zh: Record<string, string> = {
   "appUpdate.action": "更新 Klorn",
   "appUpdate.checking": "正在查找新版本…",
   "appUpdate.latest": "已是最新版本。",
-  "appUpdate.typed": "有尚未发送的内容。请先发送或复制，然后再点一次。",
+  "appUpdate.typed":
+    "有尚未发送的内容或已关闭的邮件草稿。继续操作将会丢失，请先发送或复制，然后再点一次。",
   "appUpdate.failed": "无法检查，请再点一次。",
   "windowsUpdate.label": "应用更新",
   "windowsUpdate.ready": "Klorn {version} 已推出。",

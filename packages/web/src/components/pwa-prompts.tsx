@@ -107,7 +107,7 @@ export default function PwaPrompts() {
       )}
 
       {update.served && update.served !== laterFor && (
-        <section className={FLOATING} aria-label={t("pwa.update.region")}>
+        <section data-update-card="" className={FLOATING} aria-label={t("pwa.update.region")}>
           <p role="status" className="min-w-0 flex-1 text-role-body text-ink">
             {t(warned ? "appUpdate.typed" : "pwa.update.ready")}
           </p>

@@ -542,7 +542,8 @@ const en: Record<string, string> = {
   "appUpdate.action": "Update Klorn",
   "appUpdate.checking": "Looking for a new version…",
   "appUpdate.latest": "You have the newest version.",
-  "appUpdate.typed": "You have text that is not sent. Send or copy it, then press again.",
+  "appUpdate.typed":
+    "You have text or a closed mail that is not sent. It will be lost: send or copy it first, then press again.",
   "appUpdate.failed": "Could not check. Press again.",
   "windowsUpdate.label": "App update",
   "windowsUpdate.ready": "Klorn {version} is ready.",

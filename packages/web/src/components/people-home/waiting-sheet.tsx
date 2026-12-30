@@ -145,6 +145,9 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
                 }}
                 sendLabel={t("peopleHome.sendMail")}
                 onSent={() => people?.markReminded(sent.gmailId)}
+                onGone={(text) => {
+                  if (people?.drafts.get(sent.gmailId) === text) people.drafts.delete(sent.gmailId);
+                }}
                 onRestored={() => people?.restoreAnswered(sent.gmailId, person.key)}
               />
             )

@@ -539,7 +539,8 @@ const ko: Record<string, string> = {
   "appUpdate.action": "업데이트",
   "appUpdate.checking": "새 버전을 찾고 있어요…",
   "appUpdate.latest": "지금이 최신 버전이에요.",
-  "appUpdate.typed": "아직 보내지 않은 글이 있어요. 보내거나 복사한 뒤 다시 눌러 주세요.",
+  "appUpdate.typed":
+    "아직 보내지 않은 글이나 닫아 둔 메일이 있어요. 이대로 진행하면 사라지니, 먼저 보내거나 복사한 뒤 다시 눌러 주세요.",
   "appUpdate.failed": "확인하지 못했어요. 다시 눌러 주세요.",
   "windowsUpdate.label": "앱 업데이트",
   "windowsUpdate.ready": "Klorn {version}이 나왔어요.",

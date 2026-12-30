@@ -497,6 +497,7 @@ function AnswerSide({
               }}
               onGone={(text) => {
                 if (!contact) people.dropSentWords(mail.emailId, text);
+                else if (people.drafts.get(slot) === text) people.drafts.delete(slot);
               }}
               onRestored={() => people.restoreAnswered(mail.emailId, person.key)}
             >

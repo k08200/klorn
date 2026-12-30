@@ -1260,3 +1260,9 @@ body {
     animation: none;
   }
 }
+
+/* One button for one thing: while the update card stands, its button also
+   brings back a file that is missing (lib/missing-files.ts). */
+body:has([data-update-card]) > #klorn-missing-files {
+  display: none !important;
+}

@@ -811,7 +811,14 @@ for (const [width, height] of [
     const reply = page.locator(".ph-send-box");
     await reply.fill("500장에 6만 원이고 사흘 걸려요.");
     await askForGoneFile(page);
-    await expect(missingLine(page)).toBeVisible({ timeout: 10_000 });
+    // One button for one thing: the line steps aside while the update card stands.
+    const card = page.locator("[data-update-card]");
+    await expect(card).toBeVisible();
+    await expect(missingLine(page)).toHaveCount(1, { timeout: 10_000 });
+    await expect(missingLine(page)).toBeHidden();
+    await shot(page, `missing-files-one-notice-${width}`);
+    await card.getByRole("button", { name: "나중에" }).click();
+    await expect(missingLine(page)).toBeVisible();
     expect(await samePage(page)).toBe(true);
     await expect(reply).toHaveValue("500장에 6만 원이고 사흘 걸려요.");
     const send = page.locator(".ph-send .ph-primary");
@@ -822,7 +829,7 @@ for (const [width, height] of [
     // The words are named before the button lets them go.
     const reload = missingLine(page).getByRole("button", { name: "다시 불러오기" });
     await reload.click();
-    await expect(missingLine(page)).toContainText("아직 보내지 않은 글이 있어요");
+    await expect(missingLine(page)).toContainText("아직 보내지 않은 글이나 닫아 둔 메일이 있어요");
     expect(await samePage(page)).toBe(true);
     await expect(reply).toHaveValue("500장에 6만 원이고 사흘 걸려요.");
     await shot(page, `missing-files-draft-warned-${width}`);
@@ -842,6 +849,10 @@ test("a missing file waits for a draft kept while another person is open", async
   await expect(page.locator(".ph-send-box")).toHaveCount(0);
   await askForGoneFile(page);
   await expect(missingLine(page)).toBeVisible({ timeout: 10_000 });
+  expect(await samePage(page)).toBe(true);
+  // No field shows the words now, and the button still names them first.
+  await missingLine(page).getByRole("button").click();
+  await expect(missingLine(page)).toContainText("닫아 둔 메일");
   expect(await samePage(page)).toBe(true);
   await page.getByTestId("people-face").filter({ hasText: "최민지" }).first().click();
   await expect(page.locator(".ph-send-box")).toHaveValue("500장에 6만 원이고 사흘 걸려요.");

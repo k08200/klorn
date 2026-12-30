@@ -7,9 +7,9 @@ import {
   mayRefreshAlone,
   refreshCosts,
   servedBuild,
-  textOnPage,
   watchWindow,
 } from "../lib/app-update";
+import { keptUnsent } from "../lib/unsent-words";
 import { writesInFlight } from "../lib/writes-in-flight";
 import { currentHeldSend } from "./mail/held-send-store";
 
@@ -89,8 +89,8 @@ export function useAppUpdate() {
     watchRef.current = watch;
     // For the reload after a file that cannot be loaded (lib/missing-files.ts).
     window.klornPageGuard = {
-      keep: () => refreshCosts(watch.state()),
-      unsent: () => watch.unsent() || textOnPage(),
+      keep: () => refreshCosts(watch.state()) || keptUnsent(),
+      unsent: () => watch.unsent() || keptUnsent(),
     };
     return () => {
       watch.stop();
@@ -102,14 +102,14 @@ export function useAppUpdate() {
     const timer = setInterval(() => {
       if (!served || refreshedFor() === served) return;
       const now = watchRef.current?.state();
-      if (navigator.onLine && now && mayRefreshAlone(now)) refreshTo(served);
+      if (navigator.onLine && now && mayRefreshAlone(now) && !keptUnsent()) refreshTo(served);
     }, LOOK_MS);
     return () => clearInterval(timer);
   }, [served]);
 
   return {
     served,
-    unsent: () => watchRef.current?.unsent() ?? false,
+    unsent: () => window.klornPageGuard?.unsent() ?? false,
     refresh: () => refreshTo(served),
   };
 }

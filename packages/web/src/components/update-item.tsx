@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isNewer, servedBuild, textOnPage } from "../lib/app-update";
+import { isNewer, servedBuild } from "../lib/app-update";
 import { useT } from "../lib/i18n";
 import { refreshTo } from "./use-app-update";
 import { askWindowsUpdate } from "./windows-update-line";
@@ -21,7 +21,10 @@ export function UpdateItem({ onClose }: { onClose: () => void }) {
     setState("checking");
     const build = await servedBuild();
     if (build === "") return setState("failed");
-    if (isNewer(build)) return !warned && textOnPage() ? setState("typed") : refreshTo(build);
+    if (isNewer(build)) {
+      const unsent = window.klornPageGuard?.unsent() ?? false;
+      return !warned && unsent ? setState("typed") : refreshTo(build);
+    }
     try {
       if (await askWindowsUpdate()) return onClose();
     } catch (err) {

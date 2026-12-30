@@ -100,6 +100,10 @@ export function handToChat(text: string, about?: AssistantContext | null): void 
   }));
 }
 
+/** Words in the assistant's box that no button put there. */
+export const chatWordsWait = (): boolean =>
+  state.input.trim() !== "" && state.input.trim() !== state.handed;
+
 /** Back to a fresh session (sign-out, tests). */
 export function resetChatSession(): void {
   state = INITIAL;
