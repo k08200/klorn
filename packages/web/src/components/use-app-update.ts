@@ -11,7 +11,7 @@ import {
 } from "../lib/app-update";
 import { keptUnsent } from "../lib/unsent-words";
 import { writesInFlight } from "../lib/writes-in-flight";
-import { currentHeldSend } from "./mail/held-send-store";
+import { sendUnsettled, undoPending } from "./mail/held-send-store";
 
 const LOOK_MS = 30_000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -24,12 +24,6 @@ function refreshedFor(): string | null {
   } catch {
     return null;
   }
-}
-
-/** A mail that can still be taken back: the offer goes with the page. */
-function sendHeld(): boolean {
-  const held = currentHeldSend();
-  return held !== null && Date.parse(held.sendAt) > Date.now();
 }
 
 /** A waiting worker takes over; the pages load their own code from the network either way. */
@@ -85,12 +79,14 @@ export function useAppUpdate() {
 
   // From the first moment, not from the update on: what was typed before counts too.
   useEffect(() => {
-    const watch = watchWindow(() => queryClient.isMutating() > 0 || writesInFlight() || sendHeld());
+    const watch = watchWindow(
+      () => queryClient.isMutating() > 0 || writesInFlight() || sendUnsettled(),
+    );
     watchRef.current = watch;
     // For the reload after a file that cannot be loaded (lib/missing-files.ts).
     window.klornPageGuard = {
       keep: () => refreshCosts(watch.state()) || keptUnsent(),
-      unsent: () => watch.unsent() || keptUnsent(),
+      unsent: () => watch.unsent() || keptUnsent() || undoPending(),
     };
     return () => {
       watch.stop();

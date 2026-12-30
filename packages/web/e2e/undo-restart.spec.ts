@@ -41,14 +41,19 @@ interface Server {
   read: () => Reply;
 }
 
-async function sendOne(page: Page, server: Server, lang: Lang = "en") {
+async function sendOne(
+  page: Page,
+  server: Server,
+  lang: Lang = "en",
+  { hold = 10, user = {} }: { hold?: number; user?: Record<string, unknown> } = {},
+) {
   const handler: Handler = (call) => {
     if (call.path === "/api/auth/me") {
-      return { body: { user: { ...signedInUser(FLAGS_ON), mailV3: true } } };
+      return { body: { user: { ...signedInUser(FLAGS_ON), mailV3: true, ...user } } };
     }
     if (call.path === "/api/email/compose") {
-      const sendAt = new Date(Date.now() + 10_000).toISOString();
-      return { status: 202, body: { held: true, outboxId: "h-1", sendAt, delaySeconds: 10 } };
+      const sendAt = new Date(Date.now() + hold * 1000).toISOString();
+      return { status: 202, body: { held: true, outboxId: "h-1", sendAt, delaySeconds: hold } };
     }
     if (call.path === "/api/email/outbox/h-1/cancel") return server.cancel();
     if (call.path === "/api/email/outbox/h-1") return server.read();
@@ -177,3 +182,144 @@ test("the second Undo is refused: the button is back with the new time", async (
   await expect(compose).toBeVisible();
   await expect(compose.locator("textarea")).toHaveValue("A test message.");
 });
+
+test("the time ends while the server is away, then the mail is held anew: Undo is back", async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  let read: Reply = AWAY;
+  const { api, compose, toast, undo } = await sendOne(
+    page,
+    { cancel: () => ({ body: { cancelled: true } }), read: () => read },
+    "en",
+    { hold: 2 },
+  );
+  await expect(toast).toBeHidden({ timeout: 5_000 });
+  await page.waitForTimeout(4_000);
+  await expect(page.getByText(/may already have been sent|^Sent\.$/)).toHaveCount(0);
+  read = state("HELD", 12);
+  await expect(toast).toBeVisible({ timeout: 8_000 });
+  await expect(toast).toContainText("Sending");
+  await expect(undo).toBeEnabled();
+  await undo.click();
+  await expect(compose.locator("textarea")).toHaveValue("A test message.");
+  expect(api.writes("/api/email/outbox/h-1/cancel")).toHaveLength(1);
+});
+
+test("held anew and left alone: the second time ends with Sent, once", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  let read: Reply = AWAY;
+  const { api, toast } = await sendOne(page, { cancel: () => AWAY, read: () => read }, "en", {
+    hold: 2,
+  });
+  await expect(toast).toBeHidden({ timeout: 5_000 });
+  read = state("HELD", 8);
+  await expect(toast).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByText("Sent.", { exact: true })).toHaveCount(0);
+  read = state("SENT");
+  await expect(toast).toBeHidden({ timeout: 12_000 });
+  await expect(page.getByText("Sent.", { exact: true })).toBeVisible({ timeout: 5_000 });
+  expect(api.writes("/api/email/compose")).toHaveLength(1);
+  expect(api.writes("/api/email/outbox/h-1/cancel")).toHaveLength(0);
+});
+
+// ── The layout every account has now ──
+const PEOPLE = { peopleHome: true, unifiedHome: true, shellV3: true };
+
+for (const viewport of [DESKTOP, PHONE]) {
+  test(`people layout, a new mail: Undo is carried over, ${viewport.width}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    let up = false;
+    const { compose, toast, undo } = await sendOne(
+      page,
+      {
+        cancel: () => (up ? { body: { cancelled: true } } : RESTARTING),
+        read: () => (up ? state("HELD") : AWAY),
+      },
+      "ko",
+      { user: PEOPLE },
+    );
+    await undo.click();
+    await expect(toast.getByText(WAITING.ko)).toBeVisible();
+    await expect(toast).toBeInViewport({ ratio: 1 });
+    await shot(page, `people-undo-restart-mail-${viewport.width}`);
+    up = true;
+    await expect(compose.locator("textarea")).toHaveValue("A test message.", { timeout: 10_000 });
+  });
+
+  test(`people layout, Home's reply: Undo is carried over, ${viewport.width}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    let up = false;
+    const row = (id: string, from: string, title: string) => ({
+      id: `pushMail:${id}`,
+      kind: "pushMail",
+      sourceId: id,
+      title,
+      why: "가격을 물어봤어요",
+      from,
+      tier: "PUSH",
+      inboxAccountId: null,
+      inboxLabel: null,
+      primaryAction: "reply",
+      href: `/email/${id}`,
+      at: new Date(Date.now() - 86_400_000).toISOString(),
+      overdue: false,
+    });
+    const handler: Handler = (call) => {
+      if (call.path === "/api/auth/me") {
+        return { body: { user: { ...signedInUser(FLAGS_ON), mailV3: true, ...PEOPLE } } };
+      }
+      if (call.path === "/api/today/needs-you") {
+        const items = [
+          row("e1", "최민지 <minji@studio.example>", "명함 견적 문의드립니다"),
+          row("e2", "김도윤 <doyun@web.example>", "홈페이지 일정"),
+        ];
+        return { body: { items, needsYouCount: 2, incomplete: [], generatedAt: "" } };
+      }
+      if (call.path === "/api/email/send") {
+        const sendAt = new Date(Date.now() + 10_000).toISOString();
+        return { status: 202, body: { held: true, outboxId: "h-1", sendAt, delaySeconds: 10 } };
+      }
+      if (call.path === "/api/email/outbox/h-1/cancel") {
+        return up ? { body: { cancelled: true } } : RESTARTING;
+      }
+      if (call.path === "/api/email/outbox/h-1") return up ? state("HELD") : AWAY;
+      const id = /^\/api\/email\/(e[12])$/.exec(call.path)?.[1];
+      if (id) {
+        return {
+          body: {
+            id,
+            gmailId: `g-${id}`,
+            threadId: null,
+            linkedInboxAccountId: null,
+            from: "최민지 <minji@studio.example>",
+            senderEmail: "minji@studio.example",
+            to: "nora@work.example",
+            subject: "명함 견적 문의드립니다",
+            body: "안녕하세요. 명함 500장 가격과 제작 기간이 궁금합니다.",
+            snippet: null,
+            date: new Date().toISOString(),
+            attachments: [],
+          },
+        };
+      }
+      return undefined;
+    };
+    await signIn(page, { flags: FLAGS_ON, lang: "ko", handler: mailbox([], handler).handler });
+    await page.goto("/today");
+    await page.getByRole("button", { name: "직접 쓰기" }).click();
+    const box = page.locator(".ph-send-box");
+    await box.fill("500장에 6만 원이고 사흘 걸려요.");
+    await page.locator(".ph-send .ph-primary").click();
+    const toast = page.getByTestId("undo-send-toast");
+    await toast.getByRole("button", { name: "실행 취소" }).click();
+    await expect(toast.getByText(WAITING.ko)).toBeVisible();
+    await expect(toast).toBeInViewport({ ratio: 1 });
+    await shot(page, `people-undo-restart-reply-${viewport.width}`);
+    // Past the moment the answered person leaves the strip.
+    await page.waitForTimeout(13_000);
+    up = true;
+    await expect(box).toHaveValue("500장에 6만 원이고 사흘 걸려요.", { timeout: 10_000 });
+    await expect(page.getByTestId("people-face")).toHaveCount(2);
+  });
+}

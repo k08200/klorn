@@ -29,6 +29,9 @@ export interface HeldSend {
 
 type Listener = () => void;
 
+/** Sends whose countdown is over and whose end is not known yet. */
+const owed = new Set<string>();
+
 let current: HeldSend | null = null;
 const listeners = new Set<Listener>();
 
@@ -50,6 +53,30 @@ export function holdSend(
   };
   emit();
 }
+
+/**
+ * The server holds it anew: its undo time runs once more after a restart. False
+ * when another send is on offer meanwhile; there is room for one.
+ */
+export function holdAgain(send: HeldSend, sendAt: string): boolean {
+  if (current) return false;
+  current = { ...send, sendAt, undo: undefined };
+  emit();
+  return true;
+}
+
+/** While `on`, somebody still asks how this send ended. */
+export function markOwed(outboxId: string, on: boolean): void {
+  if (on) owed.add(outboxId);
+  else owed.delete(outboxId);
+}
+
+/** An Undo is on its way. Loading the page again would end it, and the mail would leave. */
+export const undoPending = (): boolean => current?.undo !== undefined;
+
+/** A mail on offer, being taken back or not known to have ended: it needs this page. */
+export const sendUnsettled = (now: number = Date.now()): boolean =>
+  undoPending() || owed.size > 0 || (current !== null && Date.parse(current.sendAt) > now);
 
 /** Forget the held send (it left, it was taken back, or the toast was dismissed). */
 export function clearHeldSend(outboxId?: string): void {

@@ -7,6 +7,7 @@
  * means the mail already left and the toast says so instead of pretending.
  * An Undo pressed while the server restarts is carried over it: the toast stays,
  * says so and asks again until the server can tell (undoAfterRestart).
+ * A mail that a restart holds anew comes back with its new time and Undo.
  * When the hold ends the server's answer is read (held-send-result.ts) before
  * anything says "Sent": the provider can still refuse the mail.
  * Mounted once by the Mail layout; it reads held-send-store. Drawn at the end
@@ -34,6 +35,8 @@ import {
   clearHeldSend,
   currentHeldSend,
   type HeldSend,
+  holdAgain,
+  markOwed,
   subscribeHeldSend,
   updateHeldSend,
 } from "./held-send-store";
@@ -58,9 +61,23 @@ export function UndoSendToast() {
 
   const tellResult = useCallback(
     async (send: HeldSend) => {
-      const result = await heldSendResult(() =>
-        apiFetch<HeldSendStatusResponse>(heldSendPath(send.outboxId)),
-      );
+      let leftAt = send.sendAt;
+      let result: Awaited<ReturnType<typeof heldSendResult>>;
+      markOwed(send.outboxId, true);
+      try {
+        for (;;) {
+          result = await heldSendResult(
+            () => apiFetch<HeldSendStatusResponse>(heldSendPath(send.outboxId)),
+            leftAt,
+          );
+          if (result === null || typeof result === "string") break;
+          // Undo is offered again; the countdown asks once more when it ends.
+          if (holdAgain(send, result.heldUntil)) return;
+          leftAt = result.heldUntil;
+        }
+      } finally {
+        markOwed(send.outboxId, false);
+      }
       if (result === "sent") {
         send.sent?.();
         toast(t("mailV3.undoSend.sent"), "success");

@@ -25,15 +25,42 @@ export function heldSendPath(outboxId: string): string {
   return `/api/email/outbox/${encodeURIComponent(outboxId)}`;
 }
 
-/** Null when there is nothing to tell: it was cancelled, or the user signed out. */
+/** How often the state is read while the server restarts, and for how long. */
+const AWAY_READ_MS = 3_000;
+const AWAY_GIVE_UP_MS = 3 * 60_000;
+
+/**
+ * Null when there is nothing to tell: it was cancelled, or the user signed out.
+ * A restart gives a held mail its undo time once more: a time later than
+ * `leftAt`, the one that just ran out, means it can be taken back again.
+ */
 export async function heldSendResult(
-  read: () => Promise<Pick<HeldSendStatusResponse, "status" | "errorCode">>,
+  read: () => Promise<Pick<HeldSendStatusResponse, "status" | "errorCode" | "sendAt">>,
+  leftAt: string,
   wait: (ms: number) => Promise<void> = (ms) => new Promise((done) => setTimeout(done, ms)),
-): Promise<HeldSendResult | null> {
-  for (const ms of RESULT_WAITS_MS) {
-    await wait(ms);
+  now: () => number = Date.now,
+): Promise<HeldSendResult | { heldUntil: string } | null> {
+  let away = false;
+  let awayReads = AWAY_GIVE_UP_MS / AWAY_READ_MS;
+  for (let i = 0; i < RESULT_WAITS_MS.length; ) {
+    // Back after a restart the new time is short: read soon, not every 20 s.
+    if (away && awayReads > 0) {
+      awayReads -= 1;
+      await wait(AWAY_READ_MS);
+    } else {
+      await wait(RESULT_WAITS_MS[i]);
+      i += 1;
+    }
     try {
-      const { status, errorCode } = await read();
+      const { status, errorCode, sendAt } = await read();
+      if (away) {
+        away = false;
+        i = 0;
+      }
+      if (status === "HELD" && sendAt) {
+        const until = Date.parse(sendAt);
+        if (until > Date.parse(leftAt) && until > now()) return { heldUntil: sendAt };
+      }
       if (status === "SENT") return "sent";
       if (status === "CANCELLED") return null;
       if (status === "FAILED") return errorCode === "OUTCOME_UNKNOWN" ? "unknown" : "failed";
@@ -42,14 +69,11 @@ export async function heldSendResult(
       if (code === 401) return null;
       if (code === 404) return "unknown";
       // Offline or a server hiccup: ask again.
+      away = undoMustWait(err);
     }
   }
   return "unknown";
 }
-
-/** How often the state is read while the server restarts, and for how long. */
-const UNDO_READ_MS = 3_000;
-const UNDO_GIVE_UP_MS = 3 * 60_000;
 
 /** The server is away or leaving: what it says of the mail comes later. */
 export function undoMustWait(err: unknown): boolean {
@@ -76,9 +100,9 @@ export async function undoAfterRestart(io: {
 }): Promise<UndoResult | null> {
   const { read, cancel, now = Date.now } = io;
   const wait = io.wait ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
-  const end = now() + UNDO_GIVE_UP_MS;
+  const end = now() + AWAY_GIVE_UP_MS;
   while (now() < end) {
-    await wait(UNDO_READ_MS);
+    await wait(AWAY_READ_MS);
     let state: Awaited<ReturnType<typeof read>>;
     try {
       // The front lets a read wait for the server: not given up before the end.
