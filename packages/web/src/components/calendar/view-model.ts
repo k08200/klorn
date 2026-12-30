@@ -108,8 +108,16 @@ export function yearMonths(dayKey: string): MiniMonthGrid[] {
   });
 }
 
-/** The days a view shows, in order. */
-export function visibleDays(view: CalendarViewKind, anchor: string, workWeek = false): string[] {
+/**
+ * The days a view shows, in order. `rolling`: the week begins on the anchor
+ * (PEOPLE_HOME opens it on today), not on its Monday.
+ */
+export function visibleDays(
+  view: CalendarViewKind,
+  anchor: string,
+  workWeek = false,
+  rolling = false,
+): string[] {
   if (!isDayKey(anchor)) return [];
   switch (view) {
     case "day":
@@ -119,7 +127,7 @@ export function visibleDays(view: CalendarViewKind, anchor: string, workWeek = f
     case "agenda":
       return [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(anchor, i));
     case "week": {
-      const start = weekStartKey(anchor);
+      const start = rolling ? anchor : weekStartKey(anchor);
       return Array.from({ length: workWeek ? 5 : 7 }, (_, i) => addDays(start, i));
     }
     case "month": {

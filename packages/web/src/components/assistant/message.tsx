@@ -25,7 +25,8 @@ import Button from "../ui/button";
 import { CitationChip, type OpenSource, SourcesRow } from "./sources";
 import { FoldedStepTrace } from "./step-trace";
 
-export function UserMessage({ text }: { text: string }) {
+export function UserMessage({ text, start = false }: { text: string; start?: boolean }) {
+  if (start) return <p className="ph-asked">{text}</p>;
   return (
     <div className="flex justify-end">
       <div className="max-w-[85%] rounded-card rounded-br-chip bg-accent-solid/10 px-3.5 py-2 text-role-body text-ink">
@@ -43,6 +44,7 @@ export function AssistantMessage({
   onOpenSource,
   onRetry,
   onAskAgain,
+  lead,
 }: {
   message: AssistantChatMessage;
   conversationId: string | null;
@@ -54,6 +56,8 @@ export function AssistantMessage({
   onRetry?: () => void;
   /** Sends the question this message answers once more (an expired clean-up card). */
   onAskAgain?: () => void;
+  /** Draws the answer's first sentence large (Home, PEOPLE_HOME); null when there is none. */
+  lead?: { text: string; rest: string } | null;
 }) {
   const { t } = useT();
   const meta = message.metadata as Record<string, unknown> | null;
@@ -92,7 +96,13 @@ export function AssistantMessage({
         <DailyCapLine code={capCode} />
       ) : (
         <CitationContext.Provider value={renderCitation}>
-          <ChatMarkdown content={message.content} className="max-w-[72ch] [word-break:keep-all]" />
+          {lead && <h2 className="ph-question">{lead.text}</h2>}
+          {lead?.rest !== "" && (
+            <ChatMarkdown
+              content={lead?.rest ?? message.content}
+              className="max-w-[72ch] [word-break:keep-all]"
+            />
+          )}
         </CitationContext.Provider>
       )}
       {failed && <p className="text-role-label text-state-danger-ink">{t("chat.panel.failed")}</p>}

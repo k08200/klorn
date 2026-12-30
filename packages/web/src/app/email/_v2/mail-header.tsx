@@ -103,6 +103,8 @@ interface MailHeaderProps {
    * Sync out of the header row. Absent while the flag is off.
    */
   v3?: HeaderV3 | null;
+  /** PEOPLE_HOME's mail table: one line, with the filters and the account in More. */
+  table?: boolean;
 }
 
 export interface HeaderV3 {
@@ -125,6 +127,7 @@ export interface HeaderCleanup {
 export function MailHeader(props: MailHeaderProps) {
   const { view, onChange, counts, accounts, isDemo } = props;
   const compact = props.compact === true;
+  const table = props.table === true;
   const { t, locale } = useT();
   const laneName = useLaneName();
   const viewName = useViewName();
@@ -206,31 +209,37 @@ export function MailHeader(props: MailHeaderProps) {
 
   // Phone landscape: the header's second row is gone, so More carries the
   // account and filter choices and Sync.
-  const landscapeSections: MenuSection[] = landscape
-    ? [
-        ...(accounts.length > 1
-          ? [
-              {
-                ...accountSections[0],
-                id: "landscape-accounts",
-                heading: t("mailV2.accounts.label"),
-              },
-            ]
-          : []),
-        { ...filterSections[0], id: "landscape-filter", heading: t("mailV2.filter.label") },
-        {
-          id: "landscape-sync",
-          items: [
-            {
-              id: "sync",
-              label: props.syncing ? t("common.syncing") : t("common.syncNow"),
-              disabled: props.syncing || isDemo,
-              onSelect: props.onSync,
-            },
-          ],
-        },
-      ]
-    : [];
+  const landscapeSections: MenuSection[] =
+    landscape || table
+      ? [
+          ...(accounts.length > 1
+            ? [
+                {
+                  ...accountSections[0],
+                  id: "landscape-accounts",
+                  heading: t("mailV2.accounts.label"),
+                },
+              ]
+            : []),
+          { ...filterSections[0], id: "landscape-filter", heading: t("mailV2.filter.label") },
+          // The v3 section below has its own Sync.
+          ...(table
+            ? []
+            : [
+                {
+                  id: "landscape-sync",
+                  items: [
+                    {
+                      id: "sync",
+                      label: props.syncing ? t("common.syncing") : t("common.syncNow"),
+                      disabled: props.syncing || isDemo,
+                      onSelect: props.onSync,
+                    },
+                  ],
+                },
+              ]),
+        ]
+      : [];
 
   const silenced = view.lane === "SILENT";
   const { cleanup } = props;
@@ -303,6 +312,44 @@ export function MailHeader(props: MailHeaderProps) {
     segment.count === undefined
       ? segment.label
       : `${segment.label} · ${number.format(segment.count)}`;
+
+  const more = (
+    <Menu
+      label={t("mailV2.more.label")}
+      variant="icon"
+      align="end"
+      scroll={landscape || table}
+      sections={moreSections}
+    >
+      <MoreIcon />
+    </Menu>
+  );
+  if (table && props.v3) {
+    const narrowed = view.filter !== "none" || view.account !== ALL_ACCOUNTS;
+    return (
+      <header className="ph-mail-head">
+        <h1 className="sr-only">{t("nav.mail")}</h1>
+        <div className="min-w-0 flex-1">{props.v3.laneControl}</div>
+        {narrowed && (
+          <Button
+            variant="chip"
+            onClick={() => onChange({ filter: "none", account: ALL_ACCOUNTS })}
+            aria-label={`${t("mailV2.clearFilters")}: ${viewName(view, true)}`}
+          >
+            <span className="max-w-48 truncate">{viewName(view, true)}</span>
+            <span aria-hidden="true">×</span>
+          </Button>
+        )}
+        <div className="ph-mail-search" data-used={props.searchDraft || view.search || undefined}>
+          {props.v3.search}
+        </div>
+        {more}
+        <Button variant="link" className="ph-mail-new" onClick={props.onCompose} disabled={isDemo}>
+          {t("mail.compose")}
+        </Button>
+      </header>
+    );
+  }
 
   return (
     <header className="flex flex-col gap-2">
@@ -413,15 +460,7 @@ export function MailHeader(props: MailHeaderProps) {
             <SyncIcon spinning={props.syncing} />
           </Button>
         )}
-        <Menu
-          label={t("mailV2.more.label")}
-          variant="icon"
-          align="end"
-          scroll={landscape}
-          sections={moreSections}
-        >
-          <MoreIcon />
-        </Menu>
+        {more}
       </div>
 
       <div

@@ -107,7 +107,9 @@ describe("every v3 surface is gated (OFF keeps the v2 Mail as it was)", () => {
     expect(rows).toMatch(
       /const v3Row = props\.v3 && props\.v3\.density !== "comfortable" \? props\.v3\.density : null;/,
     );
-    expect(rows).toMatch(/\{v3Row \? \(\s*<MailRowV3/);
+    // The mail table (PEOPLE_HOME) comes first; without it nothing changes.
+    expect(rows).toMatch(/\{props\.table \? \(\s*<MailTableRow/);
+    expect(rows).toMatch(/\) : v3Row \? \(\s*<MailRowV3/);
     expect(rows).toMatch(/<MailRow\s+variant="brief"/);
   });
 
@@ -130,6 +132,8 @@ describe("component contracts", () => {
     expect(row).toMatch(/\[@media\(hover:none\)\]:hidden/);
     expect(row).toMatch(/motion-reduce:transition-none/);
     expect(row).toMatch(/forced-colors:/);
+    const table = code(read(`${MAIL}/mail-table-row.tsx`));
+    expect(table.match(/<Link\b/g)).toHaveLength(1);
   });
 
   it("the lane switcher is a radio group with a roving tab stop, all five lanes", () => {

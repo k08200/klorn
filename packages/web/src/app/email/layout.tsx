@@ -21,6 +21,10 @@
  * can be taken back from the list or the reader alike. The layout waits for
  * the width query to resolve before it renders (one frame), so the reader is
  * never mounted outside the split and then again inside it.
+ *
+ * PEOPLE_HOME (founder design v10): with no mail open the list is a table over
+ * the whole sheet and the reader's side is folded away; opening a mail brings
+ * the split back around the same, still mounted list.
  */
 
 import { usePathname } from "next/navigation";
@@ -34,6 +38,7 @@ import { SplitPane } from "../../components/ui/split-pane";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { mailReaderId } from "../../lib/mail-routes";
+import { peopleHomeOn } from "../../lib/people-home-flag";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { MailV2 } from "./_v2/mail-v2";
 
@@ -54,6 +59,7 @@ export default function EmailLayout({ children }: { children: ReactNode }) {
 
 function EmailLayoutV3({ children }: { children: ReactNode }) {
   const { t } = useT();
+  const peopleHome = peopleHomeOn(useAuth().user);
   const pathname = usePathname() ?? "";
   const wide = useMediaMatch(SPLIT_QUERY);
   const selectedId = mailReaderId(pathname);
@@ -61,6 +67,7 @@ function EmailLayoutV3({ children }: { children: ReactNode }) {
   // The Assistant beside the page can take the room of three columns: then the
   // list folds away beside an open mail, and the empty reader beside the list.
   const assistantBeside = useAssistantBeside();
+  const table = peopleHome && selectedId === null;
   if (wide === null) return <UndoSendToast />;
   if (!wide || !splitRoute) {
     return (
@@ -81,12 +88,15 @@ function EmailLayoutV3({ children }: { children: ReactNode }) {
         className="h-full w-full flex-1"
         keepRoom={READER_ROOM_REM}
         foldWhenTight={assistantBeside ? (selectedId ? "start" : "end") : undefined}
+        fold={table ? "end" : undefined}
         start={
           <section
             data-mail-scroll
-            className="h-full overflow-y-auto border-r border-hairline bg-surface-panel pb-[var(--main-clear,0px)]"
+            className={`h-full overflow-y-auto pb-[var(--main-clear,0px)] ${
+              table ? "" : "border-r border-hairline bg-surface-panel"
+            }`}
           >
-            <MailV2 pane={{ selectedId }} />
+            <MailV2 pane={{ selectedId, table }} />
           </section>
         }
         end={
@@ -94,7 +104,7 @@ function EmailLayoutV3({ children }: { children: ReactNode }) {
             data-reader-scroll
             className="h-full min-w-0 overflow-y-auto bg-surface-app pb-[var(--main-clear,0px)]"
           >
-            {selectedId ? children : <SplitEmpty />}
+            {selectedId ? children : table ? null : <SplitEmpty />}
           </div>
         }
       />

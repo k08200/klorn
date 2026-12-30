@@ -39,7 +39,14 @@ interface LaneSwitcherProps {
    * total stays in the spoken name and the tooltip.
    */
   wrap?: boolean;
+  /**
+   * The mail table (PEOPLE_HOME): All comes first, and a lane is its name and how
+   * much is in it; the lane's colour is on the rows' tags.
+   */
+  plain?: boolean;
 }
+
+const ALL_FIRST: readonly V3Lane[] = ["ALL", ...LANE_SWITCHER.filter((lane) => lane !== "ALL")];
 
 export function LaneSwitcher({
   value,
@@ -48,7 +55,9 @@ export function LaneSwitcher({
   disabled,
   onDropMail,
   wrap = false,
+  plain = false,
 }: LaneSwitcherProps) {
+  const lanes = plain ? ALL_FIRST : LANE_SWITCHER;
   const { t, locale } = useT();
   const laneName = useLaneName();
   const number = new Intl.NumberFormat(locale);
@@ -87,24 +96,24 @@ export function LaneSwitcher({
     refs.current[lane]?.focus();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, lane: V3Lane) => {
-    const index = LANE_SWITCHER.indexOf(lane);
-    const last = LANE_SWITCHER.length - 1;
+    const index = lanes.indexOf(lane);
+    const last = lanes.length - 1;
     const target =
       event.key === "ArrowRight"
-        ? LANE_SWITCHER[index === last ? 0 : index + 1]
+        ? lanes[index === last ? 0 : index + 1]
         : event.key === "ArrowLeft"
-          ? LANE_SWITCHER[index === 0 ? last : index - 1]
+          ? lanes[index === 0 ? last : index - 1]
           : event.key === "Home"
-            ? LANE_SWITCHER[0]
+            ? lanes[0]
             : event.key === "End"
-              ? LANE_SWITCHER[last]
+              ? lanes[last]
               : null;
     if (!target) return;
     event.preventDefault();
     select(target);
   };
 
-  const tabStop = value ?? LANE_SWITCHER[0];
+  const tabStop = value ?? lanes[0];
   return (
     <div
       role="radiogroup"
@@ -112,7 +121,7 @@ export function LaneSwitcher({
       data-testid="lane-switcher"
       className={`flex min-w-0 items-center gap-1 ${wrap ? "flex-wrap" : "overflow-x-auto [scrollbar-width:none]"}`}
     >
-      {LANE_SWITCHER.map((lane) => {
+      {lanes.map((lane) => {
         const name = lane === "ALL" ? t("mailV2.lane.all") : laneName(lane);
         const tally = laneSegmentCounts(lane, counts);
         const checked = value === lane;
@@ -123,7 +132,7 @@ export function LaneSwitcher({
               total: String(tally.total),
             })
           : name;
-        const ink = lane === "ALL" ? "text-ink" : LANE_INK_CLASS[lane as LiveTier];
+        const ink = plain || lane === "ALL" ? "text-ink" : LANE_INK_CLASS[lane as LiveTier];
         return (
           // biome-ignore lint/a11y/useSemanticElements: a radio group of buttons (roving tab stop, counts inside) as SegmentedControl does; native radios cannot hold this layout
           <button
@@ -150,14 +159,19 @@ export function LaneSwitcher({
                 : `hover:bg-hover ${tally?.empty ? "text-ink-3" : "text-ink-2"}`
             }`}
           >
-            {lane !== "ALL" && (
+            {!plain && lane !== "ALL" && (
               <span
                 aria-hidden="true"
                 className={`size-1.5 rounded-full ${LANE_DOT_CLASS[lane as LiveTier]}`}
               />
             )}
             <span aria-hidden="true">{name}</span>
-            {tally && !(wrap && tally.unread === 0) && (
+            {plain && tally && lane !== "ALL" && (
+              <span aria-hidden="true" className="tabular-nums">
+                {number.format(tally.total)}
+              </span>
+            )}
+            {!plain && tally && !(wrap && tally.unread === 0) && (
               <span aria-hidden="true" className="tabular-nums">
                 {tally.unread > 0 && (
                   <span className="font-semibold">{number.format(tally.unread)}</span>

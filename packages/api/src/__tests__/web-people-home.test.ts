@@ -6,8 +6,10 @@ import type { NeedsYouItem, WaitingOnItemWire } from "@klorn/contract";
 import { describe, expect, it } from "vitest";
 import {
   changeStep,
+  deadlineWords,
   faceLetters,
   headline,
+  isPersonMail,
   letterParagraphs,
   mailbox,
   mailLanguage,
@@ -20,6 +22,7 @@ import {
   recipients,
   replySubject,
   selectedPerson,
+  splitLead,
   whenWords,
   withHeld,
 } from "../../../web/src/lib/people-home.js";
@@ -39,6 +42,49 @@ const item = (over: Partial<NeedsYouItem>): NeedsYouItem =>
     overdue: false,
     ...over,
   }) as NeedsYouItem;
+
+describe("the mail table", () => {
+  const v3 = (due: string | null, dueBucket: string | null = "thisWeek") => ({ due, dueBucket });
+  const known = {
+    waiting: peopleWaiting(
+      [item({ sourceId: "1" }), item({ sourceId: "2", from: "B <b@x.com>" })],
+      [{ emailId: "1", dueAt: "2026-12-23T09:00:00Z", dueBucket: "today" }],
+      clock,
+    ),
+    deadlines: [
+      { emailId: "3", dueAt: "2026-12-26T03:00:00Z", dueBucket: "thisWeek" as const },
+      { emailId: "4", dueAt: "2026-12-20T03:00:00Z", dueBucket: "overdue" as const },
+    ],
+  };
+  const words = (id: string, mail?: ReturnType<typeof v3>) =>
+    deadlineWords({ id, v3: mail }, known, "en", clock);
+  it("says the same deadline as the strip; red is today's or a missed one", () => {
+    expect(words("1", v3("2026-12-30T00:00:00Z"))?.urgent).toBe(true);
+    expect(words("3")?.urgent).toBe(false);
+    expect(words("4")?.urgent).toBe(true);
+    expect(words("5", v3("2026-12-27T00:00:00Z"))?.urgent).toBe(false);
+  });
+  it("never puts the day it came in the deadline's place", () => {
+    expect(words("2")).toBeNull();
+    expect(words("5")).toBeNull();
+    expect(words("5", v3(null))).toBeNull();
+    // No bucket: the server keeps deadlines out of the list for this user.
+    expect(words("5", v3("2026-12-27T00:00:00Z", null))).toBeNull();
+  });
+  it("gives a face to people, not to lists and machines", () => {
+    const mail = (address: string, more: object = {}) =>
+      isPersonMail({ from: `N <${address}>`, senderEmail: address, labels: [], ...more });
+    for (const a of ["kim@x.com", "newsom@x.com", "hello@x.com", "alerta.kim@x.com"]) {
+      expect(mail(a), a).toBe(true);
+    }
+    for (const a of ["no-reply@x.com", "noreply+1@x.com", "donotreply@x.com", "News@x.com"]) {
+      expect(mail(a), a).toBe(false);
+    }
+    expect(mail("kim@x.com", { unsubscribable: true })).toBe(false);
+    expect(mail("kim@x.com", { labels: ["CATEGORY_PROMOTIONS"] })).toBe(false);
+    expect(isPersonMail({ from: "N <noreply@x.com>", senderEmail: null, labels: [] })).toBe(false);
+  });
+});
 
 describe("people", () => {
   it("is on only on top of SHELL_V3", () => {
@@ -183,4 +229,41 @@ it("a reply deadline without an hour says only the day", () => {
   const reply = item({ kind: "replyDeadline", at: "2026-12-23T03:30:00Z", dueTimeKnown: false });
   const [person] = peopleWaiting([reply], [], clock);
   expect(whenWords(person.mails[0], "en-US", clock)?.key).toBe("peopleHome.when.dueTodayOnly");
+});
+
+describe("the answer's first sentence", () => {
+  it("stands large above the rest", () => {
+    expect(splitLead("아직 안 왔어요. 메일이 없어요.\n\n다시 물어볼까요?")).toEqual({
+      text: "아직 안 왔어요",
+      rest: "메일이 없어요.\n\n다시 물어볼까요?",
+    });
+    expect(splitLead("Not yet!")).toEqual({ text: "Not yet!", rest: "" });
+    expect(splitLead("Two mails came\n\n- one\n- two")).toEqual({
+      text: "Two mails came",
+      rest: "- one\n- two",
+    });
+    // A number or a short title is not the end of a sentence.
+    expect(splitLead("It costs 3.5 dollars. Fine?")?.text).toBe("It costs 3.5 dollars");
+    expect(splitLead("Mr. Kim wrote. Today.")?.text).toBe("Mr. Kim wrote");
+  });
+  it("keeps the source mark with the answer", () => {
+    expect(splitLead("It is due Friday.[S1] Send it.")).toEqual({
+      text: "It is due Friday",
+      rest: "[S1] Send it.",
+    });
+  });
+  it("leaves lists, marked up, long and wrapped text alone", () => {
+    for (const answer of [
+      "- one\n- two",
+      "1. one",
+      "# Title",
+      "**Due** Friday. Yes.",
+      "See [this](https://x.com). Yes.",
+      `${"a very long sentence ".repeat(5)}ends.`,
+      "wrapped line without a stop\nand on",
+      "",
+    ]) {
+      expect(splitLead(answer), answer).toBeNull();
+    }
+  });
 });
