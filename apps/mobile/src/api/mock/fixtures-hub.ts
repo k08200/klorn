@@ -139,6 +139,7 @@ export const MOCK_ORG_VIEW: OrgViewResponse = {
     companyDomains: ["hanbit.example"],
     autoReplyDisabled: false,
     agentModeCap: null,
+    photoSharing: "COMPANY",
     seats: {
       purchased: 10,
       used: 7,

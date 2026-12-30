@@ -124,7 +124,7 @@ function PhotoPanel({ name }: { name: string }) {
       <div className={`${PANEL} space-y-5 p-5`} data-testid="profile-photo">
         {loadFailed && <LoadFailed onRetry={() => void load()} />}
         {!view && !loadFailed && (
-          <p role="status" className="text-role-body text-ink-dim">
+          <p role="status" className="text-role-body text-ink-3">
             {t("settings.photo.loading")}
           </p>
         )}
@@ -142,7 +142,7 @@ function PhotoPanel({ name }: { name: string }) {
               <div className="flex flex-wrap items-center gap-4">
                 <OwnPhoto name={name} view={view} />
                 <div className="min-w-0 flex-1 basis-56 space-y-2">
-                  <p className="text-role-body text-ink-mid">
+                  <p className="text-role-body text-ink-2">
                     {t(view.hasPhoto ? "settings.photo.intro" : "settings.photo.none")}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -216,7 +216,7 @@ function OwnPhoto({ name, view }: { name: string; view: ProfilePhotoResponse }) 
       alt={t("settings.photo.alt")}
       width={64}
       height={64}
-      className="size-16 shrink-0 rounded-full border border-line object-cover"
+      className="size-16 shrink-0 rounded-full border border-hairline object-cover"
     />
   );
 }
@@ -243,7 +243,7 @@ function Sharing({
       {options.map((option) => (
         <label
           key={option}
-          className="flex min-h-11 cursor-pointer items-start gap-3 rounded-control px-2 py-2 hover:bg-surface-hover"
+          className="flex min-h-11 cursor-pointer items-start gap-3 rounded-control px-2 py-2 hover:bg-hover"
         >
           <input
             type="radio"

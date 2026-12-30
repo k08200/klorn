@@ -47,7 +47,7 @@ export function PhotoCropper({
   };
 
   const slider = (key: keyof PhotoCrop, min: number, max: number) => (
-    <label className="block text-role-label text-ink-mid">
+    <label className="block text-role-label text-ink-2">
       {t(`settings.photo.crop.${key}`)}
       <input
         type="range"
@@ -87,7 +87,7 @@ export function PhotoCropper({
               last.current = null;
             }}
             style={{ width: PREVIEW_PX, height: PREVIEW_PX }}
-            className="block cursor-grab touch-none rounded-full border border-line-strong active:cursor-grabbing"
+            className="block cursor-grab touch-none rounded-full border border-hairline-control active:cursor-grabbing"
           />
         </div>
         <div className="w-full space-y-2 sm:max-w-xs">
