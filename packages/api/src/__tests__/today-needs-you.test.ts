@@ -252,6 +252,19 @@ async function get(url = "/api/today/needs-you?lang=en") {
   }
 }
 
+const { queueMine } = vi.hoisted(() => ({
+  queueMine: vi.fn(async (_userId: string, _now: Date, _scope: unknown) => [] as unknown[]),
+}));
+type Answered = (mails: readonly unknown[]) => Promise<ReadonlySet<string>>;
+vi.mock("../judge/queue-mine.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../judge/queue-mine.js")>()),
+  queueMineMails: async (userId: string, now: Date, scope: unknown, answered: Answered) => {
+    const mails = (await queueMine(userId, now, scope)) as Array<{ id: string }>;
+    const done = await answered(mails);
+    return mails.filter(({ id }) => !done.has(id));
+  },
+}));
+
 const NOW = Date.now();
 const hoursAgo = (hours: number) => new Date(NOW - hours * 3_600_000);
 
@@ -667,7 +680,97 @@ describe("GET /api/today/needs-you — the list", () => {
     }
   });
 
-  it("never reads QUEUE, and reads PUSH / MEETING inside Today's window without handled mail", async () => {
+  describe("HOME_QUEUE_MINE_ENABLED", () => {
+    const own = (id: string, hours: number, over: Partial<EmailRow> = {}) => {
+      const row = email({ id, receivedAt: hoursAgo(hours), isRead: true, ...over });
+      emails.push(row);
+      return { ...row, reason: "answer" };
+    };
+    const kinds = async (query = "&own=1"): Promise<NeedsYouResponse> =>
+      (await get(`/api/today/needs-you?lang=en${query}`)).json();
+    beforeEach(() => {
+      process.env.PEOPLE_HOME = "true";
+      process.env.HOME_QUEUE_MINE_ENABLED = "true";
+    });
+    afterEach(() => {
+      delete process.env.PEOPLE_HOME;
+      delete process.env.HOME_QUEUE_MINE_ENABLED;
+      queueMine.mockReset();
+      queueMine.mockResolvedValue([]);
+      reminders.length = 0;
+      sentMails.length = 0;
+    });
+
+    it("is not read while the flag, or the People home under it, is off", async () => {
+      queueMine.mockResolvedValue([own("q1", 1)]);
+      delete process.env.HOME_QUEUE_MINE_ENABLED;
+      expect((await kinds()).items).toEqual([]);
+      process.env.HOME_QUEUE_MINE_ENABLED = "true";
+      delete process.env.PEOPLE_HOME;
+      expect((await kinds()).items).toEqual([]);
+      expect(queueMine).not.toHaveBeenCalled();
+    });
+
+    it("is never sent to a client that does not say it knows the kind", async () => {
+      queueMine.mockResolvedValue([own("q1", 1)]);
+      const { items, needsYouCount } = await kinds("");
+      expect([items, needsYouCount]).toEqual([[], 0]);
+      expect(queueMine).not.toHaveBeenCalled();
+      expect((await kinds()).needsYouCount).toBe(1);
+    });
+
+    it("lists five at most, newest first, below the urgent mail, and counts them", async () => {
+      emails.push(email({ id: "push-old", needsReply: true, receivedAt: hoursAgo(60) }));
+      laneIds.set("PUSH", ["push-old"]);
+      queueMine.mockResolvedValue(["a", "b", "c", "d", "e", "f"].map((id, i) => own(id, i + 1)));
+      const { items, needsYouCount } = await kinds();
+      expect(items.map(({ sourceId }) => sourceId)).toEqual(["push-old", "a", "b", "c", "d", "e"]);
+      expect(needsYouCount).toBe(6);
+      expect(items[1]).toMatchObject({
+        id: "queueMail:a",
+        kind: "queueMail",
+        tier: "QUEUE",
+        primaryAction: "reply",
+        why: "Waiting for your answer.",
+        from: "Someone <someone@example.com>",
+      });
+    });
+
+    it("an answered or put-off mail leaves, and never takes another's place", async () => {
+      sentMails.push({
+        userId: "user-1",
+        threadId: "thread-gmail",
+        inbox: "primary",
+        to: "someone@example.com",
+        sentAt: hoursAgo(0.5),
+        origin: null,
+      });
+      reminders.push({ description: "From: Someone\nOpen: /email/later" });
+      queueMine.mockResolvedValue([
+        own("gmail", 1),
+        own("later", 1),
+        ...["a", "b", "c", "d", "e"].map((id, i) => own(id, i + 2)),
+      ]);
+      expect((await kinds()).items.map(({ sourceId }) => sourceId)).toEqual([
+        "a",
+        "b",
+        "c",
+        "d",
+        "e",
+      ]);
+    });
+
+    it("a failed read costs the rest nothing and puts no error on Home", async () => {
+      emails.push(email({ id: "push-1", needsReply: true }));
+      laneIds.set("PUSH", ["push-1"]);
+      queueMine.mockRejectedValue(new Error("down"));
+      const { items, incomplete } = await kinds();
+      expect(items.map(({ sourceId }) => sourceId)).toEqual(["push-1"]);
+      expect(incomplete).toEqual([]);
+    });
+  });
+
+  it("never lists QUEUE, and reads PUSH / MEETING inside Today's window without handled mail", async () => {
     await get();
     const lanes = pageEmailIdsInLane.mock.calls.map(([query]) => query.lane).sort();
     expect(lanes).toEqual(["MEETING", "PUSH"]);

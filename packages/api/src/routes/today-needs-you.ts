@@ -20,8 +20,10 @@
  * - accounts: mail/account-health.ts `listAccountHealth`
  *   (`GET /api/email/accounts/health`).
  *
- * QUEUE is never read: it is the default lane and would turn the badge into
- * the 99+ the redesign removes. A row leaves the list only once handled:
+ * QUEUE is not listed: it is the default lane and would turn the badge into
+ * the 99+ the redesign removes. The one exception is HOME_QUEUE_MINE_ENABLED on
+ * the People home: at most five QUEUE mails that wait for the user's own answer
+ * or decision (judge/queue-mine.ts). A row leaves the list only once handled:
  * answered, Done / Later, decided, or reconnected. Each source fails on its
  * own: a failed one is named in `incomplete` and the rest still answer.
  *
@@ -44,7 +46,7 @@ import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js
 import { isUndoProposal } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
-import { peopleHomeOpenTo, SHELL_V3_FLAGS, shellV3Live } from "../config.js";
+import { homeQueueMineOpenTo, peopleHomeOpenTo, SHELL_V3_FLAGS, shellV3Live } from "../config.js";
 import { prisma } from "../db.js";
 import {
   type InboxScope,
@@ -52,6 +54,7 @@ import {
   newestEmailIdsInLane,
   resolveInboxScope,
 } from "../judge/email-lanes.js";
+import { QUEUE_MINE_LIMIT, queueMineMails, queueMineWhy } from "../judge/queue-mine.js";
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
 import { endedMailIds } from "../judge/today-ended-mail.js";
 import { todayPushCutoff } from "../judge/today-push-window.js";
@@ -82,6 +85,9 @@ const needsYouQuerySchema = {
     inbox: { type: "string", maxLength: 500 },
     // The client's UI language for lane reasons (request-language.ts).
     lang: LANG_QUERY_PROPERTY,
+    // "1" from a client that can open a "queueMail" row. The Mac app and a tab
+    // loaded before it do not know the kind, so they are never sent one.
+    own: { type: "string", enum: ["1"] },
   },
 } as const;
 
@@ -92,6 +98,7 @@ type RankGroup =
   | "meeting"
   | "approval"
   | "undatedDeadline"
+  | "queueMail"
   | "account";
 const RANK: Record<RankGroup, number> = {
   datedDeadline: 1,
@@ -99,7 +106,8 @@ const RANK: Record<RankGroup, number> = {
   meeting: 3,
   approval: 4,
   undatedDeadline: 5,
-  account: 6,
+  queueMail: 6,
+  account: 7,
 };
 
 /** An item before ranking: the group it ranks in and its thread (mail only). */
@@ -461,6 +469,41 @@ async function laneCandidates(
     });
 }
 
+/**
+ * The user's own matters in QUEUE, newest first and one per conversation, at
+ * most QUEUE_MINE_LIMIT. Answered and put-off mail is dropped before the cut, so
+ * it never takes another mail's place.
+ */
+async function queueMineCandidates(
+  userId: string,
+  now: Date,
+  scope: InboxScope,
+  language: string,
+  putOff: Promise<ReadonlySet<string>>,
+): Promise<RankedCandidate[]> {
+  const [mine, later] = await Promise.all([
+    queueMineMails(userId, now, scope, (mails) => answeredElsewhere(userId, mails)),
+    putOff,
+  ]);
+  return mine
+    .filter(({ id }) => !later.has(id))
+    .slice(0, QUEUE_MINE_LIMIT)
+    .map((mail) => ({
+      group: "queueMail" as const,
+      threadKey: customerThreadKey(mail),
+      item: makeItem("queueMail", mail.id, {
+        title: mail.subject || mail.from,
+        why: queueMineWhy(mail.reason, language),
+        inboxAccountId: mail.linkedInboxAccountId,
+        primaryAction: mail.reason === "act" ? "open" : "reply",
+        href: `/email/${encodeURIComponent(mail.id)}`,
+        at: mail.receivedAt.toISOString(),
+        from: mail.from,
+        tier: "QUEUE",
+      }),
+    }));
+}
+
 /** "send_email" → "Send email": a readable fallback title for a proposal. */
 function toolTitle(toolName: string): string {
   const words = toolName.replace(/[_-]+/g, " ").trim();
@@ -610,19 +653,33 @@ async function putOffMails(userId: string): Promise<ReadonlySet<string>> {
   }
 }
 
-const MAIL_GROUPS: ReadonlySet<string> = new Set(["replyDeadline", "pushMail", "meeting"]);
+const MAIL_GROUPS: ReadonlySet<string> = new Set([
+  "replyDeadline",
+  "pushMail",
+  "meeting",
+  "queueMail",
+]);
 
 /** The whole answer for one user. Exported for tests and future readers (bell, Dock). */
 export async function buildNeedsYou(
   userId: string,
   scope: InboxScope,
-  { now = new Date(), language = "en" }: { now?: Date; language?: string } = {},
+  {
+    now = new Date(),
+    language = "en",
+    ownQueue = false,
+  }: {
+    now?: Date;
+    language?: string /** The client knows "queueMail". */;
+    ownQueue?: boolean;
+  } = {},
 ): Promise<NeedsYouResponse> {
   const incomplete = new Set<NeedsYouKind>();
   // Requests found answered in this very read: their lane row was read beside it.
   const answered = new Set<string>();
   // Read once for all that need them; whoever gets nothing reads for itself.
   const shared = readUserAccounts(userId).catch(() => undefined);
+  const reminders = putOffMails(userId);
   // Everything is read at once: nothing here waits for the account list, which
   // only names the rows' accounts. Without it rows still carry their ids.
   const [accounts, customLabels, putOff, ...groups] = await Promise.all([
@@ -638,7 +695,7 @@ export async function buildNeedsYou(
       },
     ),
     customLabelsOf(userId, shared),
-    putOffMails(userId),
+    reminders,
     settle("replyDeadline", userId, incomplete, () =>
       replyDeadlineCandidates(userId, now, scope, shared, (ids) => {
         for (const id of ids) answered.add(id);
@@ -650,6 +707,13 @@ export async function buildNeedsYou(
     settle("meeting", userId, incomplete, () =>
       laneCandidates(userId, "MEETING", now, scope, language),
     ),
+    ownQueue && homeQueueMineOpenTo(userId)
+      ? // Reported when it fails, never named in `incomplete`: these rows are an
+        // extra, and an error line on Home for them would be worse than none.
+        settle("queueMail", userId, new Set(), () =>
+          queueMineCandidates(userId, now, scope, language, reminders),
+        )
+      : [],
     settle("approval", userId, incomplete, () => approvalCandidates(userId, now, scope)),
   ]);
   const peopleOpen = peopleHomeOpenTo(userId);
@@ -686,7 +750,7 @@ export async function todayNeedsYouRoutes(app: FastifyInstance) {
     },
     async (request, reply): Promise<NeedsYouResponse> => {
       const userId = getUserId(request);
-      const { inbox } = request.query as { inbox?: string };
+      const { inbox, own } = request.query as { inbox?: string; own?: "1" };
       // The owner is part of the lookup: an id that is not the caller's own
       // account is a 404, and nothing below runs for it.
       const scope = await resolveInboxScope(userId, inbox);
@@ -695,7 +759,7 @@ export async function todayNeedsYouRoutes(app: FastifyInstance) {
       }
       const language = await readerLanguageFor(request, reply, userId);
       reply.header("Cache-Control", "private, no-store");
-      return buildNeedsYou(userId, scope, { language });
+      return buildNeedsYou(userId, scope, { language, ownQueue: own === "1" });
     },
   );
 }
