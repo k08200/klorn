@@ -1,0 +1,5290 @@
+{
+  "metadata": {
+    "version": "lane-bench-home-150",
+    "standard": "1.1",
+    "count": 150,
+    "note": "Synthetic. Written blind to the rule of judge/v3/home-mine.ts, to test which QUEUE mail comes to Home. Lanes here are placeholders, not an answer key."
+  },
+  "items": [
+    {
+      "id": "en-01",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Clara Jensen <clara@nordvikfund.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Re: Lumibook numbers",
+      "body": "Hi Jiwoo,\n\nThanks for sending the deck and the retention figures so quickly. The numbers raise a few questions on our side, mostly about churn in the clinic segment, and I want to talk them through with my two partners first.\n\nThey are both travelling this week. I'll come back to you after the 25th with our questions and a view on next steps.\n\nBest,\nClara",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-15T17:03:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-02",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Gwen Abbott <gwen.abbott@postbox.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Mum's birthday",
+      "body": "I just wanted you to know the vase made my mother cry (in a good way!). She's 81 and says it reminds her of one her grandmother had. It's on the piano now where nobody is allowed near it.\n\nDon't feel you have to write back, I know you're on your own there and must be busy. Thank you, truly.\n\nGwen",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-10T20:05:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-03",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Rui Tanaka <r.tanaka@kilnworks-osaka.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Re: Kiln element replacement",
+      "body": "Thank you for the photos. As I suspected, the lower elements are worn, which explains the cold spot you described.\n\nI can supply two types. The standard set costs 210,000 won and lasts about 120 firings. The heavy-duty set costs 340,000 won and lasts about twice as long, but takes three weeks to arrive. Both fit your model.\n\nI will order as soon as I hear which set you prefer.\n\nR. Tanaka",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-26T14:02:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-04",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Sunhee Bang <sunhee@bangtax.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "VAT return filed",
+      "body": "Dear Jiwoo,\n\nThe VAT return for the second half of last year was filed this morning. The amount is as we discussed, and it will be taken from the company account by direct debit on the 25th, so there is nothing for you to transfer.\n\nThe confirmation is attached for your records. If you have any questions, do let me know.\n\nSunhee Bang",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T16:15:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-05",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Yuna Seo <yuna@riverhallgallery.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Spring group show",
+      "body": "Dear Dalbit Craft,\n\nThe jury has met, and we would be very pleased to include your moon jars in our spring group show, 3 to 25 April. There is no participation fee; the gallery keeps 35% of any sales.\n\nI am holding a plinth near the window for you. If you would rather not take part, that is perfectly fine too, there is a waiting list. I only need to know one way or the other by 5 February, when the catalogue goes to print.\n\nWith warm regards,\nYuna Seo\nRiver Hall Gallery",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-14T10:55:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-06",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "CloudBox Storage <notice@cloudbox-renewal.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "FINAL NOTICE: your photos will be deleted",
+      "body": "Dear customer,\n\nYour cloud storage is full and your payment method has expired. All of your photos and documents will be permanently removed.\n\nPay SGD 1.95 now to keep your files. You will be asked to enter your card number and the code sent by your bank.\n\nRenew now\n\nCustomer ID: 88-2041-X",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-09T02:51:00+08:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "fail",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-07",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Ingrid Solheim <ingrid.solheim@fjordmail.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Parcel arrived today",
+      "body": "The parcel came this morning, thank you for wrapping everything so carefully. The teapot is even prettier than in the photo and the green one is already in use.\n\nSadly one of the four cups has a crack from the rim down to the foot. I'm attaching a picture. I don't mind which, a new cup or the money back for that one, whatever is easier for you.\n\nHugs from a very snowy Bergen,\nIngrid",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-19T19:33:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-08",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Grace Lim <grace.lim@harbourarts.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Fee for the festival poster",
+      "body": "Dear Alex,\n\nYour name was passed on to me by Marcus at the print shop. We run a small theatre festival each June and are looking for a designer for the poster and an eight-page programme.\n\nCould you tell me roughly what you would charge for the two together, and whether you have room in April? Last year's programme is attached so that you can see the scale of it. We are a charity, so I should be honest that the budget is modest.\n\nKind regards,\nGrace Lim",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-13T09:48:00+08:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-09",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Workspace Administrator <security@lumibook-mailadmin.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Your mailbox password expires today",
+      "body": "Dear jiwoo@lumibook.example,\n\nYour mailbox password expires today. To keep your current password and avoid losing incoming messages, confirm your account below:\n\nKeep my current password\n\nIf no action is taken, 11 pending messages will be deleted.\n\nLumibook IT Helpdesk",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-25T08:47:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "fail",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-10",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Colin Archer <colin.archer.office@quickpost.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Re: outstanding transfer",
+      "body": "Good afternoon,\n\nFurther to our conversation, the supplier's bank has changed and the balance of USD 18,400 must now go to the new account below. Please process this today and send me the confirmation. I am in meetings and cannot take calls, so email only.\n\nPlease keep this between us until the announcement is made.\n\nColin Archer\nChief Executive",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-28T15:22:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "none",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-11",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Pixelvault <no-reply@pixelvault.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Your Pro trial ends in 3 days",
+      "body": "Hi Alex,\n\nYour 14-day Pro trial ends on Friday. After that your account moves back to the Free plan. All your files stay where they are, and we don't have a card on file, so you won't be charged.\n\nWant to keep unlimited boards and version history? Upgrade for SGD 15 a month.\n\nUpgrade to Pro\n\nThe Pixelvault team",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-19T11:00:00+08:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-12",
+      "lang": "en",
+      "persona": "shop",
+      "from": "James Whitmore <jameswhitmore.orders@quickpost.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "ORDER INQUIRY",
+      "body": "Hello,\n\nI want to order pottery items for my new house, total up to 3,000 dollars. Do you accept credit card?\n\nI will pay the full amount plus 800 dollars extra for my private shipping agent. He does not accept cards, so once my payment clears you will send him the 800 dollars by bank transfer and he will come for pickup. Kindly reply with your full name, bank and phone number so we can start.\n\nJames",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-16T04:38:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "none",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-13",
+      "lang": "en",
+      "persona": "founder",
+      "from": "The Founder Letter <hello@founderletter.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "What would you do with an extra day a week?",
+      "body": "Be honest: when did you last take a full Friday off?\n\nThis week I spoke to four founders who moved to a four-day week. Two loved it. One went back after a month. The fourth sold the company, though she says that's unrelated.\n\nThen: are annual plans making you lazy? And a reader asks whether to hire a friend.\n\nWhat's your take? Hit reply, I read every one.\n\nSee you next Tuesday,\nJonas",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": "founderletter.founderletter.example",
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-19T08:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-14",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Theo Lind <theo@cafeurban.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "cups for the cafe",
+      "body": "Got the sample cups, they're lovely, staff are fighting over them.\n\nWe'll take 40. Handle or no handle though? The barista says no handle stacks better, my wife says people will burn their fingers. You know clay better than both of them so whatever you think is right, just tell me which one it'll be so I can order saucers or not.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-12T13:19:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-15",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Marta Oliveira <marta@pilatesnorte.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "two studios, one account?",
+      "body": "Hi Jiwoo,\n\nWe finally signed the lease on the second studio (the one with the terrible parking, you'll remember). Opening is sometime in March.\n\nCan one Lumibook account handle both locations with separate class schedules, or do I need a second subscription? I'm in no rush, just trying to get the budget straight before my accountant comes back from holiday.\n\nMarta",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-06T10:12:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-16",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Grace Lim <grace.lim@harbourarts.example>",
+      "to": "weiling@harbourarts.example",
+      "cc": "alex@chenstudio.example",
+      "subject": "Festival programme: text and photos",
+      "body": "Dear Wei Ling,\n\nWould you please send the cast photos and the director's note by 15 February? Could you also check whether we still have permission to use the photograph from last year's opening night?\n\nI am copying Alex, who is designing the programme, so that you have each other's addresses. Alex, everything will come to you in one folder when it is complete.\n\nThank you both,\nGrace",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-28T10:44:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-17",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Ben Foster <ben@tidewaterbrew.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Re: Re: label files",
+      "body": "Got the files, all open fine this end, cheers.\n\nThe canning line guy needs the barcode moved to the left side, not the right, otherwise their scanner misses it. Same size is ok. He's not running the job until the 8th of Feb.\n\nHow was Penang btw? Did you find that noodle place",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-27T16:50:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-18",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Mr. Cho <cho@seongbukstudios.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Studio 2B",
+      "body": "Hello,\n\nYour lease for studio 2B runs out on 31 March. I would be glad to have you stay. The rent would go up by 30,000 won a month, the rest stays the same.\n\nThere is a photographer who would like the room, so I would need your decision by mid February. The hallway light is being fixed next week, sorry that took so long.\n\nCho",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-21T09:40:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-19",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Tomasz Wilk <tomasz@lumibook.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "search is slow, know why",
+      "body": "fyi the slow search people noticed yesterday was the index I dropped by accident on Monday. put it back, it's down to 80ms again. I was wondering if we should add an alert for it, then just added one, took ten minutes.\n\nmaking tea now",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T15:41:00+09:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-20",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Sasha Romano <sasha@northquaytalent.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Senior Designer role - thought of you, Alex",
+      "body": "Hi Alex,\n\nI came across your portfolio and was really impressed. I'm working with a fast-growing fintech that needs a Senior Product Designer, hybrid, very competitive package.\n\nAre you open to a chat this week? And what salary would you be looking for? If the timing isn't right, do you know anyone who might be interested? We pay a referral bonus.\n\nSasha Romano\nNorthquay Talent\nTo stop receiving roles from us, click here.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-14T10:05:00+08:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-21",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Marcus Goh <marcus@gohprint.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Business cards job",
+      "body": "Alex, cards for the vet clinic are printed and cut. Colour's spot on, that warm grey was a pain but we got there. The courier takes them straight to the clinic on Thursday like we said, and the bill goes to them too.\n\nSent a theatre lady your way last week by the way. Good egg. All good with you?",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-12T15:58:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-22",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Hyejin Moon <hyejin@seolabridge.example>",
+      "to": "daniel@lumibook.example",
+      "cc": "jiwoo@lumibook.example",
+      "subject": "Pricing page copy",
+      "body": "Daniel,\n\nThe draft pricing page looks good to us. Two things are still open: is the yearly discount 15 or 20 percent, and can you send me the final screenshots by Friday? I'll lay out the page over the weekend.\n\nJiwoo is copied so everyone has the same version.\n\nHyejin",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T10:08:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-23",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Ben Foster <ben@tidewaterbrew.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "labels on cans!!",
+      "body": "Look at these beauties (photo attached). First pallet came off the line an hour ago. Barcode scans, the gold didn't rub off, and my mum has already asked for a poster.\n\nWe might do a winter stout later in the year, still arguing about the name. I'll shout when there's something real to talk about. Are you proud? You should be.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-29T11:20:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-24",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Helen Whitcombe <helen.whitcombe@postbox.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "the blue bowls",
+      "body": "Hello! I bought one of your small speckled blue bowls at the market in October and my husband has now claimed it for his porridge every single morning, so I need more.\n\nDo you still make them, and what would six cost including shipping to Leeds, England? They don't have to match exactly. I rather like that they don't.\n\nHelen",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-07T22:48:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-25",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Potters' Row Association <news@pottersrow.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Member survey: how was your year?",
+      "body": "Dear members,\n\nHow was 2026 for your studio? Did you sell more at markets or online? Would you like more joint kiln days?\n\nOur yearly survey has nine questions and takes about four minutes. It is anonymous and voluntary, and the results will be in the March bulletin.\n\nTake the survey\n\nPotters' Row Association",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": "members.pottersrow.example",
+        "precedence": "list",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-11T12:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-26",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Prof. Edmund Yeo <e.yeo@lasallebridge.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "A former student of mine, and a small favour",
+      "body": "Dear Alex,\n\nI hope the studio is keeping you busy. I saw the museum signage you did and showed it to my second-years, who were suitably jealous.\n\nWe have a portfolio day on 12 March and I am looking for one outside practitioner to give feedback to about ten students, from 2 to 5 in the afternoon. Would you be willing to do it? We can offer only a small honorarium and a rather good lunch.\n\nWarmly,\nEdmund Yeo",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-22T11:36:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-27",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Marketside <no-reply@marketside.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Valentine's is coming. Is your shop ready?",
+      "body": "Hi Dalbit Craft,\n\nShoppers are already searching for handmade gifts. Have you thought about a small Valentine's collection?\n\nShops that add a seasonal section get more visits on average. Here are three easy ideas:\n- Pair two mugs as a set\n- Add a gift-wrap option\n- Refresh your cover photo\n\nTry it now\n\nYou are receiving this because you sell on Marketside. Unsubscribe",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-18T10:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-28",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Daniel Reyes <daniel@lumibook.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Refund for Hawthorn Dental",
+      "body": "Morning! Hawthorn Dental was double-charged in December, my mistake, I ran the invoice twice. The refund is 480,000 won, which is over what I can release myself. I've got it staged in the payments dashboard and will push it through once you say ok. They've been pretty nice about it so far.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-05T09:21:00+09:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-29",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Rui Tanaka <r.tanaka@kilnworks-osaka.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Visit on Wednesday, new time",
+      "body": "Good morning,\n\nThe job before yours will take longer than planned, so I will come on Wednesday 27 January at 15:00 instead of 13:00. The address and the work stay the same.\n\nPlease excuse the change.\n\nR. Tanaka",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-25T09:14:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-30",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Typeharbor <billing@typeharbor.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Payment for your font licence did not go through",
+      "body": "Hi Alex,\n\nWe tried to charge the card ending 4410 for your annual Studio licence (SGD 168) and the bank declined it. We won't try again automatically.\n\nYour fonts stay active until 2 February. If the payment hasn't been completed by then, they will be deactivated on your devices and the 14 web projects that load them will fall back to system fonts.\n\nYou can update the card in Account > Billing.\n\nTypeharbor",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-19T07:15:00+08:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-31",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Theo Lind <theo@cafeurban.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Re: cups for the cafe",
+      "body": "No handle it is then! Saucers cancelled, wife informed, she's taking it well.\n\nDeposit went out this morning. Take the time you need with them, we open the terrace in April and not a day before.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-14T09:26:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-32",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Nadia Karim <nadia@fernandfold.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "logo round 2",
+      "body": "Alex these are SO good. I had them all up on the kitchen wall over the weekend and the leaf one won by a mile.\n\nOne thing my printer brought up: is that green going to work on brown kraft paper or does it go muddy? He says he's seen it go wrong before. We're not printing until March so no panic.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-11T10:27:00+08:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-33",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Typeharbor <no-reply@typeharbor.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Your sign-in code is 604 218",
+      "body": "Hi Alex,\n\n604 218 is your Typeharbor sign-in code. It works for 10 minutes.\n\nDidn't ask for a code? Then you can ignore this email. Nobody can sign in without it.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T09:02:00+08:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-34",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Stackmeter <no-reply@stackmeter.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Payment received: invoice SM-20418",
+      "body": "Hi Jiwoo,\n\nWe received your payment of USD 64.00 for invoice SM-20418 (server monitoring, January 2027). The charge was made to your card ending 7731.\n\nAmount due: USD 0.00\nNext invoice: 5 February 2027, charged automatically.\n\nQuestions about this invoice? Visit the help centre.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-05T06:30:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-35",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Daniel Reyes <daniel@lumibook.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Invitation: Q1 roadmap @ Thu 21 Jan 2027 2pm - 3pm (KST)",
+      "body": "Daniel Reyes has invited you to an event.\n\nQ1 roadmap\nThursday 21 January 2027, 2:00pm - 3:00pm, Korea Standard Time\nWhere: small meeting room / video link in the event\n\nGoing? Yes - Maybe - No",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": true
+      },
+      "receivedAt": "2027-01-18T09:55:00+09:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-36",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Tomasz Wilk <tomasz@lumibook.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "calendar sync: A or B",
+      "body": "hey, so I got both versions working on the test server.\n\nA syncs every 5 min and is basically bulletproof. B is instant but we'd be paying roughly 90 dollars more a month for the queue, and I'd want another week on it.\n\nI lean A tbh but it's your money :) I'm on the invoice bug till Thursday so whichever you pick I'd start after that",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-18T15:07:00+09:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-37",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Registry Desk <no-reply@hanbitdomains.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "lumibook-app.example: registration ends 9 February 2027",
+      "body": "Hello,\n\nThe registration period for lumibook-app.example ends on 9 February 2027. Auto-renew is switched off for this domain.\n\nTo keep the domain, renew it from your account before that date. Once it lapses, the website and email addresses on it stop working and the name may be registered by someone else.\n\nRenewal price: 24,000 KRW / 1 year\n\nHanbit Domains",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-11T03:02:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-38",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Bella Ortiz <bella.ortiz@postbox.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "kids class??",
+      "body": "hiii me again, the one whose daughter made the wonky cat plate 😅\n\nshe will not stop talking about it. do you ever do birthday parties? there'd be 8 of them, all turning 9 this spring. no idea what's normal for this kind of thing so even a ballpark is fine",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-23T21:16:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-39",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Post Haste Couriers <no-reply@posthaste.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Out for delivery: parcel PH 5520 917",
+      "body": "Good morning,\n\nYour parcel from Clay & Oxide Supply is on its way and should reach you today between 13:00 and 16:00.\n\nNobody home? Our driver will leave it with the building office, as set in your delivery preferences.\n\nWant to change that for next time? You can edit your preferences in the app.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-07T08:12:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-40",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Nadia Karim <nadia@fernandfold.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Re: Invoice 0117",
+      "body": "Paid this morning, should be with you tomorrow! Sorry it sat there, I was convinced I'd done it already.\n\nThe kraft paper test came back too and you were right, the darker green holds up perfectly. My printer has gone very quiet.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-26T13:37:00+08:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-41",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Lucas Meyer <lucas@brightreachcreators.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Collab with Dalbit Craft?? 😍",
+      "body": "Hey Dalbit Craft!\n\nWe're obsessed with your feed! We match handmade brands with creators and have picked 12 influencers who would LOVE your pieces.\n\nWould you be open to a quick call this week? Our starter package is normally 900 dollars but it's 590 for brands that join in January. Which day suits you best?\n\nLucas, BrightReach Creators\nOpt out",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-13T23:10:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-42",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Owen Pritchard <owen@greenlinephysio.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Re: Which export do you use?",
+      "body": "Hi Jiwoo,\n\nWe use the CSV one, once a month, and it goes straight to our bookkeeper. Never touched the PDF export, to be honest I didn't know it existed.\n\nHope that helps with your planning.\n\nOwen",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-12T12:11:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-43",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Priya Nair <priya.nair@eastgate-journal.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Question for a piece on no-shows",
+      "body": "Hi Jiwoo, I write about small business for the Eastgate Journal. I'm working on an article on how salons and clinics deal with customers who don't turn up, and one of the salon owners I interviewed mentioned that your software cut her no-shows by half.\n\nDoes that match what you see across your other customers? One or two lines I can quote would be great. The piece runs in mid-February, so anytime before the 5th works.\n\nPriya",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T17:25:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-44",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Yuna Seo <yuna@riverhallgallery.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Re: Lighting for the April show",
+      "body": "Hello,\n\nYes, that is no problem at all. We can point two of the warm spots at your plinth and leave out the cold one. I have written it on the plan so that Minho sees it when he sets up.\n\nHave a good weekend!\nYuna",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-29T17:45:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-45",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Sunhee Bang <sunhee@bangtax.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Year-end papers, one gap",
+      "body": "Dear Jiwoo,\n\nThank you for the folder. The payroll and card statements are complete and I have started on the return.\n\nThe only thing I could not find is the lease contract for the office, the version signed last July. The deposit has to be booked against it. If you could send me a scan at some point before the end of the month, that is early enough.\n\nBest wishes for the new year,\nSunhee Bang",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-08T11:30:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-46",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Aria, assistant at Corvane Logistics <aria@corvane.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Data hosting question for Lumibook",
+      "body": "Hello,\n\nI'm Aria, the AI assistant for the procurement team at Corvane Logistics. Our facilities group would like to use Lumibook for booking meeting rooms across four warehouses, around 220 staff.\n\nBefore it can go on the shortlist, the team needs to know in which country customer data is stored, and whether you can sign our standard data processing agreement. A short answer to this address is enough; Helen Marsh from procurement reads the replies.\n\nKind regards,\nAria",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-13T16:44:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-47",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Sora Baek <sora@hanokguesthouse.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Plates for the breakfast room",
+      "body": "Hi! The plates are out on the tables and guests keep turning them over to look for your stamp. One couple from Lyon asked where to buy them, so I gave them your card.\n\nI'm thinking about bowls to go with them, but we have to see how the winter season goes first. If it works out I'll write to you in spring.\n\nStay warm, how is it already this cold?",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-22T14:31:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-48",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Ryan Castellano <ryan@pipelinepeak.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Jiwoo, quick question about Lumibook",
+      "body": "Hi Jiwoo,\n\nI was looking at Lumibook and had one question: how are you currently booking demos with clinics and salons?\n\nWe helped a company very similar to yours add 31 qualified meetings a month without hiring a single salesperson. I put together three ideas specifically for you.\n\nDo you have 15 minutes on Tuesday or Wednesday? If you're not the right person, who should I talk to?\n\nRyan\nPipelinePeak\n\nNot interested? Unsubscribe here.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-12T21:30:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-49",
+      "lang": "en",
+      "persona": "shop",
+      "from": "Marketside Seller Support <no-reply@marketside.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Your shop: bank details could not be confirmed",
+      "body": "Hello Dalbit Craft,\n\nOur bank returned the January payout to your shop because the account holder name does not match the name on your seller profile.\n\nPlease correct the bank details under Shop settings > Payouts by 29 January. Until then your payouts are on hold, and after that date your listings will be paused.\n\nYou can find this notice in your seller inbox as well.\n\nMarketside",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-15T08:05:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "en-50",
+      "lang": "en",
+      "persona": "founder",
+      "from": "Marcus Bell <marcus@bellbarbers.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Best January yet",
+      "body": "Jiwoo, had to tell you. Three chairs full every day since the 2nd and my phone hasn't rung once for a booking, it's all coming through the app. My dad ran this place for 30 years with a paper diary and even he's stopped complaining.\n\nWho'd have thought, eh?\n\nMarcus",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-14T18:20:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-01",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "성하준 <hajun@lumibook.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "어젯밤 서버 작업 결과",
+      "body": "대표님, 어젯밤 데이터베이스 이전 작업은 새벽 2시 10분에 끝났습니다. 예정보다 20분 빨랐고 그 사이 들어온 예약 4건도 모두 정상 확인했습니다. 옛 서버는 만일을 대비해 2주간 켜두었다가 제가 내리겠습니다. 비용은 월 3만 원 정도 줄어들 것 같습니다. 저는 오늘 오후에 출근합니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-14T07:58:00+09:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-02",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "메일관리자 <admin@mail-quota-center.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "메일함 용량 99% 초과 - 수신 차단 예정",
+      "body": "jiwoo@lumibook.example 사용자 귀하\n\n귀하의 메일함 용량이 99% 사용되었음. 1월 31일까지 재인증하지 않을 경우 모든 메일이 영구 삭제됨을 알려드립니다. 아래 버튼을 클릭하여 현재 비밀번호를 입력하고 용량을 무료로 확장하십시오.\n[용량 확장하기]\n\n메일 시스템 관리팀",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-28T04:17:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "fail",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-03",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "변호사 남기훈 <kh.nam@namlaw.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Re: 숙박협회 제휴계약서 검토",
+      "body": "대표님, 검토 마쳤습니다. 전반적으로 무난하며 오탈자 몇 군데는 제가 바로잡아 두었습니다.\n다만 제9조는 대표님께서 정하셔야 합니다. 1안은 계약기간 2년에 중도해지 불가이고 수수료가 낮습니다. 2안은 1년 단위이며 수수료가 1.5퍼센트포인트 높습니다. 법적으로는 어느 쪽도 문제가 없습니다. 정해 주시는 안으로 최종본을 만들어 협회에 보내겠습니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-25T13:40:00+09:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-04",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "든든클라우드 <billing@dndncloud.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "1월 이용요금 납부 완료",
+      "body": "루미북 고객님, 2027년 1월 이용요금 412,300원이 등록하신 카드로 정상 결제되었습니다. 세부 내역과 영수증은 요금 관리 화면에서 내려받으실 수 있습니다. 전월보다 28,000원 줄었습니다. 이용해 주셔서 감사합니다.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-26T06:20:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-05",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "한울화재 계약관리 <notice@hanulfire.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "[한울화재] 작업장 화재보험 만기 및 재계약 안내",
+      "body": "달빛크래프트 고객님, 가입하신 작업장 화재보험(전기가마 특약 포함)이 2027년 2월 11일 24시에 만기됩니다. 이 상품은 자동으로 갱신되지 않습니다. 재계약을 원하시면 만기 전까지 홈페이지에서 작업장 면적과 가마 대수를 다시 확인하신 뒤 신청해 주십시오. 만기 이후 발생한 사고는 보상되지 않습니다. 예상 보험료는 연 214,000원으로 작년과 같습니다.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-22T08:30:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-06",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "여다정 <dajeong@bookstay.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "덕분에 책방 손님이 늘었어요",
+      "body": "안녕하세요 알렉스님, 작년에 간판 디자인 해주셨던 다정책방이에요. 잘 지내고 계시죠? 요즘 간판 앞에서 사진 찍는 분들이 부쩍 늘어서 꼭 말씀드리고 싶었어요. 어제는 어떤 분이 간판 보고 들어오셨다가 책을 여섯 권이나 사 가셨답니다. 고양이 사장님도 살이 좀 쪘지만 건강해요. 한국은 꽁꽁 얼었는데 그곳은 따뜻하겠네요. 올해도 하시는 일 다 잘되시길 바랄게요.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-17T15:46:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-07",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "조은별 기자 <eunbyeol@localbiznews.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "기사 내용 확인 부탁드립니다",
+      "body": "대표님, 지난주 인터뷰 시간 내주셔서 감사했습니다. 녹취를 풀다 보니 이용 업체 수를 말씀하신 부분이 주변 소음에 묻혔습니다. 저는 '310곳'으로 들었는데 맞는지요? 기사는 다음 주 목요일 자에 나갈 예정이고, 사진은 창가에서 찍은 걸로 골랐습니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-15T17:12:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-08",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "물레방아장터 운영팀 <team@mullemarket.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "2월 장터 참가 확정 안내 (12번 자리)",
+      "body": "달빛크래프트 사장님, 2월 27일 물레방아장터 참가자로 선정되셨습니다. 축하드립니다!\n자리는 입구 쪽 12번이고, 테이블 하나와 의자 두 개는 저희가 준비합니다. 자리비 5만 원을 1월 29일까지 입금해 주시면 확정되고, 입금이 안 되면 대기하시는 분께 자리가 넘어갑니다. 계좌는 신청하실 때 보신 안내문과 같습니다. 올해는 군고구마 트럭도 옵니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-19T18:10:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-09",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "보자기택배 <no-reply@bojagiship.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "고객님의 의견을 들려주세요",
+      "body": "달빛크래프트 고객님, 지난 12월 보자기택배를 이용해 주셔서 감사합니다. 기사님의 방문 시간과 포장 상태는 만족스러우셨나요? 2분이면 끝나는 설문에 참여해 주시면 추첨을 통해 50분께 커피 쿠폰을 드립니다. 설문은 1월 31일에 마감됩니다. 여러분의 한마디가 더 나은 서비스를 만듭니다.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-15T11:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-10",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "그림마루 <no-reply@grimmaru.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "프로필이 70% 완성되었어요",
+      "body": "알렉스님, 조금만 더 채우면 프로필이 완성돼요! 자기소개와 대표 작품 3개를 등록한 디자이너는 방문자가 평균 2배 많다고 해요. 지금 어떤 작품을 가장 먼저 보여주고 싶으신가요? 앱에서 바로 추가해 보세요. 지금 상태로도 포트폴리오는 계속 공개됩니다.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-10T18:30:00+08:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-11",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "세무사 어진경 <jk.eo@eotax.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "부가세 신고 완료했습니다",
+      "body": "사장님, 2기 부가가치세 신고를 오늘 마쳤습니다. 가마 교체하신 비용이 커서 이번에는 내실 세금이 없고 오히려 38만 원 정도 돌려받으십니다. 환급금은 2월 중에 신고된 계좌로 들어옵니다. 접수증은 첨부했으니 보관만 해두세요. 5월 종합소득세 때 필요한 자료는 제가 4월에 따로 안내드리겠습니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-21T16:18:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-12",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "배준호 <junho.bae@mailbox.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "이거 보고 네 생각남",
+      "body": "사무실 이사하다가 우리 대학 때 밴드 공연 사진 나왔다ㅋㅋㅋ 첨부함. 너 머리 왜 저러냐 진짜. 드럼 치던 형은 지금 치과 한다더라, 세상 참. 바쁠 텐데 답장은 됐고 혼자 보고 웃어라",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-27T22:50:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-13",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "보자기택배 <no-reply@bojagiship.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "[보자기택배] 오늘 도착 예정입니다",
+      "body": "달빛크래프트님, 청명도재에서 보낸 상품(유약 2통)이 오늘 14시~16시 사이에 도착할 예정입니다. 부재 시에는 요청하신 대로 작업실 문 앞에 놓아드립니다. 배송 기사: 양재식. 운송장 번호: 5521-0098-3410",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-15T08:42:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-14",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "임채원 <chaewon@lumibook.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "모니터",
+      "body": "대표님, 제 자리 모니터가 어제부터 반쪽이 까맣게 나와요. 수리 맡기면 18만 원이고 새로 사면 27만 원이라고 합니다. 저는 새로 사는 쪽이 나을 것 같은데 결제해도 될까요? 일단은 노트북 화면으로 버티고 있어요.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-19T09:55:00+09:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-15",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "윤가람 <garam.yoon@mailbox.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "밥그릇 보고 연락드려요",
+      "body": "안녕하세요, 지난달 연희동 편집숍에서 달빛크래프트 밥그릇을 보고 한참 들었다 놨다 했던 사람입니다. 그날은 결국 못 사고 나왔는데 집에 와서도 계속 생각이 나더라고요. 저희 부모님이 3월에 결혼 40주년이셔서 같은 모양으로 두 점을 맞추고 싶어요. 굽 안쪽에 두 분 이름 한 글자씩 새기는 것도 되는지, 된다면 두 점에 얼마 정도인지 궁금합니다. 색은 매장에 있던 회백색이 제일 좋았어요. 날이 추운데 가마 앞은 좀 따뜻하시려나요.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-06T21:14:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-16",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "든든클라우드 <notice@dndncloud.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "[안내] 2월 3일 새벽 정기 점검",
+      "body": "고객님, 안정적인 서비스를 위해 2월 3일(수) 02:00~04:00에 정기 점검을 진행합니다. 점검 중 관리 화면 접속이 일시적으로 제한되지만 운영 중인 서버는 중단되지 않습니다. 고객님께서 별도로 조치하실 사항은 없습니다. 이용에 참고 부탁드립니다.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-26T10:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-17",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "큰이모 <sunja.kwon@mailbox.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "설에",
+      "body": "얘야 이모다. 설에 올 거지? 이번에는 식구가 많아서 방을 미리 나눠야 하는데 너 토요일에 오는지 일요일에 오는지만 알려다오. 만두는 벌써 이백 개 빚어서 얼려 놨다. 네가 준 국그릇 하나는 네 이모부가 깨먹었다. 옷 따뜻하게 입고 다녀라.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-23T19:02:00+09:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-18",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "구름서랍 <billing@cloudseorap.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "결제가 완료되지 않았습니다",
+      "body": "Alex Chen 님, 구름서랍 2TB 요금제의 1월 결제가 카드 유효기간 만료로 처리되지 않았습니다.\n현재 파일은 읽기 전용 상태입니다. 2월 3일까지 결제 수단을 변경하지 않으시면 요금제가 해지되며, 무료 용량 10GB를 초과하는 파일은 순차적으로 삭제됩니다. 결제 수단은 앱의 설정 > 요금제에서 바꾸실 수 있습니다. 현재 사용 중인 용량은 1.3TB입니다.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-19T07:15:00+08:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-19",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "청명도재 우상철 <sc.woo@cmceramics.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Re: 백유 재고 문의",
+      "body": "사장님 문의하신 투명백유 20kg짜리 재고 있습니다. 가격은 작년과 같이 한 통에 64,000원이고요. 영업시간은 평일 9시부터 6시까지, 토요일은 1시에 닫습니다. 예약 없이 그냥 오셔도 됩니다. 입구 공사 중이라 뒷문으로 들어오시면 돼요.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-12T11:05:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-20",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "한소율 <soyul@moaebakery.example>",
+      "to": "print@hanjipress.example",
+      "cc": "alex@chenstudio.example",
+      "subject": "쿠키 상자 인쇄 일정",
+      "body": "기사님 안녕하세요, 모애베이커리입니다. 디자이너님이 주신 쿠키 상자 파일을 첨부합니다. 2,000장 인쇄하면 단가가 얼마인지, 2월 8일까지 납품이 되는지 기사님께서 확인 부탁드려요. 종이는 지난번 케이크 상자와 같은 걸로요. 알렉스님은 파일이 넘어갔다는 것만 아시면 될 것 같아 참조로 넣었습니다!",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-26T11:37:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-21",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "맹주아 <jua.maeng@mailbox.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Re: 접시 지름 문의",
+      "body": "앗 사장님 방금 메일 드린 사람인데요, 상품 설명 맨 아래에 지름 21cm라고 쓰여 있는 걸 이제 봤네요ㅎㅎ 앞에 드린 질문은 신경 안 쓰셔도 돼요. 방금 두 장 주문 넣었습니다. 천천히 보내주세요!",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-16T14:13:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-22",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "표민재 <minjae.pyo@haedamresort.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Re: 해담리조트 안내책자 시안",
+      "body": "알렉스님, 시안 세 가지 모두 잘 받았습니다. 첫인상은 두 번째가 제일 좋은데, 제가 혼자 정할 수 있는 건 아니라서요. 이번 주 금요일 임원 회의에 올려보고 다음 주 화요일쯤 결과를 정리해서 다시 연락드리겠습니다. 그때까지는 추가 작업 없이 그대로 두시면 됩니다. 빠르게 작업해 주셔서 감사합니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T15:33:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-23",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "스타트업한마당 <event@startuphanmadang.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "얼리버드 마감 D-3, 대표님 자리 아직 비어 있어요",
+      "body": "대표님, 스타트업한마당 2027에 아직 등록하지 않으셨네요! 1월 15일까지 등록하시면 입장권을 40% 할인된 59,000원에 구입하실 수 있습니다. 연사 32명, 투자사 부스 50곳이 기다리고 있습니다. 올해는 어떤 만남을 기대하고 계신가요? 지금 바로 자리를 확정해 주세요.\n\n수신거부",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-12T08:00:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-24",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "구본재 <bonjae@gallerysoop.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "봄 기획전 '밥상' 참여 제안",
+      "body": "달빛크래프트 작가님께.\n성북동에서 작은 전시장 '갤러리 숲'을 운영하는 구본재라고 합니다. 작년 가을 공예마당에서 작가님의 찻사발을 두 점 구입해 지금도 매일 쓰고 있습니다. 4월에 여섯 분의 작가와 '밥상'이라는 제목의 전시를 준비하고 있는데, 작가님의 식기 열 점 안팎을 꼭 모시고 싶습니다. 판매 수수료는 30퍼센트이고 운송과 보험은 저희가 맡습니다. 2월 5일에 참여 작가를 확정하려 하니 그 전에 의향을 들려주시면 좋겠습니다. 나머지 다섯 분 명단은 첨부해 두었습니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-18T15:27:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-25",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "나래초 2학년 3반 담임 문선영 <sy.moon@naraeschool.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Re: 겨울 독서교실 신청서",
+      "body": "학부모님, 보내주신 신청서 잘 받았습니다. 하율이는 화요일 오전반으로 등록해 두었습니다. 준비물은 따로 없고 교재도 학교에서 나누어 줍니다. 첫날에는 제가 현관에서 아이들을 데리고 올라가겠습니다. 편안한 저녁 보내세요.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-06T17:25:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-26",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "마예린 <yerin.ma@dongbaekuniv.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "디자인과 학생입니다",
+      "body": "안녕하세요. 동백대 시각디자인과 3학년 마예린이라고 합니다. 갑자기 메일 드려 죄송합니다. 작가님이 만드신 '느린 우체국' 포스터를 보고 졸업 작품 방향을 바꿨을 정도로 좋아합니다. 한 가지만 여쭙고 싶은데, 그 포스터의 제목 글자는 기존 서체를 고치신 건가요 아니면 처음부터 직접 그리신 건가요? 교수님도 모르시겠다고 하셔서요. 바쁘시겠지만 짧게라도 알려주시면 정말 큰 도움이 될 것 같습니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-24T22:08:00+08:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-27",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "색채노트 <hello@saekchaenote.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "프로 체험이 3일 후 종료됩니다",
+      "body": "알렉스님, 14일 무료 체험은 즐거우셨나요? 1월 24일이 지나면 계정이 자동으로 무료 요금제로 바뀝니다. 요금은 청구되지 않으며 지금까지 만든 색상표는 모두 그대로 남습니다. 프로 기능이 마음에 드셨다면 연간 결제 시 20% 할인을 받아보세요. 어떤 요금제가 맞을지 모르겠다면 비교표를 참고해 주세요.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-21T09:00:00+08:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-28",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "서해민박 오정례 <jr.oh@seohaestay.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "예약 자료 문의",
+      "body": "지우 대표님 안녕하세요. 서해민박입니다. 작년 한 해 덕분에 전화 받는 일이 많이 줄었어요. 다름이 아니라 세무사님이 작년 예약 내역을 엑셀로 달라고 하시는데 화면에서 아무리 찾아도 받는 데가 안 보입니다. 제가 못 찾는 건지 원래 없는 건지요? 눈이 어두워서 그럴 수도 있어요.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-11T10:32:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-29",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "글자곳간 고객지원 <support@geuljagotgan.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Re: 웹폰트 라이선스가 표시되지 않아요",
+      "body": "알렉스님, 불편을 드려 죄송합니다. 확인해 보니 결제 기록이 다른 계정에 연결되어 있어 저희가 바로잡았습니다. 지금은 라이선스 목록에 '늘봄바탕' 3종이 모두 보이실 거예요. 이 문의는 해결된 것으로 처리하겠습니다. 다른 궁금한 점이 있으시면 언제든지 말씀해 주세요.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-07T16:40:00+08:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-30",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "페이다리 가맹점심사 <merchant@paydari.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "[페이다리] 가맹점 서류 재제출 요청",
+      "body": "루미북 담당자님, 정기 심사 결과 등록된 사업자등록증의 주소가 현재 사업장 주소와 달라 갱신이 필요합니다. 가맹점 관리자에 로그인하신 뒤 [서류 관리]에서 최신 사업자등록증을 올려 주세요. 2월 10일까지 제출되지 않으면 2월 정산금 지급이 보류됩니다. 현재 결제 기능은 정상적으로 이용하실 수 있습니다.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-27T10:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-31",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "진세아 <sea.jin@badaro.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "초대: 바다로투어 x 루미북 분기 미팅",
+      "body": "진세아 님이 회의에 초대했습니다.\n\n일시: 2027년 2월 2일(화) 오후 3:00 ~ 4:00\n장소: 화상회의\n참석자: 진세아, 임채원, 지우\n\n안건: 지난 분기 예약 연동 결과, 여름 성수기 준비",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": true
+      },
+      "receivedAt": "2027-01-22T14:15:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-32",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "고태린 <taerin.ko@mailbox.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "오랜만이에요!",
+      "body": "알렉스 잘 지내요? 같이 야근하던 게 벌써 4년 전이네요. 저는 작년에 이직해서 이제 교육 앱 만들고 있어요. 혹시 예전에 같이 일했다던 일러스트레이터분, 고양이 잘 그리시던 분이요, 그분 소개 좀 해줄 수 있어요? 급한 건 아니고 봄에 시작하는 프로젝트라 천천히 알려줘도 돼요. 싱가포르는 1월에도 덥죠? 부럽다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-09T13:22:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-33",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "준호 <junho.bae.new@quickmail.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "나 준호야",
+      "body": "지우야 나 준호. 폰이 물에 빠져서 지금 전화가 안 돼. 거래처에 급하게 보낼 돈이 있는데 인증이 안 돼서 그러는데 95만 원만 대신 보내줄 수 있어? 저녁에 바로 갚을게. 계좌는 처음 보는 이름일 텐데 거래처 직원 거야. 전화하지 말고 메일로만 답 줘 지금 수리점이라.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T15:52:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "none",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-34",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "피플브릿지 헤드헌팅 <talent@peoplebridge.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "[포지션 제안] 핀테크사 시니어 디자이너",
+      "body": "안녕하세요, 후보자님. 피플브릿지 헤드헌팅팀입니다.\n후보자님의 공개 프로필을 인상 깊게 보고 연락드립니다. 현재 누적 투자 500억 규모의 핀테크 기업에서 시니어 디자이너를 찾고 있으며, 연봉은 협의 가능합니다. 이직 의향이 있으신가요? 관심 있으시면 최신 이력서와 희망 연봉을 이번 주 안에 회신 부탁드립니다. 주변에 적합하신 분을 추천해 주셔도 좋습니다.\n\n수신거부",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-18T10:11:00+08:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-35",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "월요일의 창업가 <letter@mondayfounder.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "당신은 마지막으로 언제 고객에게 전화했나요?",
+      "body": "좋은 아침이에요, 구독자님. 월요일의 창업가 142호입니다.\n마지막으로 고객에게 직접 전화를 걸어본 게 언제인가요? 이번 호에서는 매주 금요일마다 고객 다섯 명에게 전화하는 반찬가게 대표님의 이야기를 담았습니다. 처음에는 다들 스팸인 줄 알고 끊었다고 해요. 여러분은 어떻게 하고 계신가요? 답장으로 사연을 보내주시면 다음 호에 소개해 드릴게요. 다음 주에는 가격을 올린 뒤의 이야기로 찾아오겠습니다.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": "<letter.mondayfounder.example>",
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-18T07:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-36",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "정다온 / 결인출판 경영지원 <daon.jung@gyeorin.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "12월 표지 작업 청구서 관련",
+      "body": "알렉스님 안녕하세요, 결인출판 정다온입니다.\n12월분 청구서를 처리하던 중 금액이 계약서와 달라 연락드립니다. 계약서에는 표지 2종에 180만 원인데 청구서는 160만 원으로 되어 있습니다. 회사 규정상 두 문서가 일치해야 지급이 가능하여, 수정된 청구서를 1월 25일까지 보내주시면 이달 지급분에 포함하겠습니다. 그 이후에 접수되면 2월 말로 넘어가는 점 양해 부탁드립니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-14T11:20:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-37",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "한소율 <soyul@moaebakery.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Re: 모애베이커리 로고 최종본",
+      "body": "알렉스님, 최종본 잘 받았습니다! 대표님도 보시고 바로 오케이 하셨어요. 간판 업체에도 오늘 넘겼고 다음 주면 달린다고 하네요. 정말 고생 많으셨어요.\n\n아 그리고 간판집에서 PDF 말고 ai 원본 파일이 있어야 한다는데 그것도 보내주실 수 있나요?",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-13T16:05:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-38",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "류지안 <jian.ryu@mailbox.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "주문한 접시요",
+      "body": "안녕하세요 월요일에 받은 접시 세트 이제야 열어봤는데 한 장이 금이 가 있네요ㅠㅠ 사진 첨부했어요. 포장은 정말 꼼꼼하게 해주셨던데 택배가 던졌나 봐요. 나머지 세 장은 너무 예뻐서 벌써 썼어요. 금 간 것만 한 장 다시 받을 수 있을까요?",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-08T20:36:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-39",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "페이다리 <no-reply@paydari.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "[페이다리] 인증번호 안내",
+      "body": "인증번호는 408213입니다. 로그인 화면에 5분 안에 입력해 주세요. 본인이 요청하지 않으셨다면 이 메일은 무시하셔도 됩니다. 인증번호는 누구에게도 알려주지 마세요.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-05T09:31:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-40",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "공예마당 사무국 <office@gongyemadang.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "달빛크래프트 작품이 표지에 실렸습니다",
+      "body": "사장님, 반가운 소식입니다. 작년 가을 행사에서 찍은 달빛크래프트 찻사발 사진이 올해 공예마당 소식지 표지로 뽑혔습니다. 그때 동의해 주신 범위 안에서 쓴 것이라 새로 해주실 일은 없습니다. 오늘 인쇄가 끝나서 열 부를 작업실로 부쳤고 모레쯤 도착합니다. 편집하시는 분들도 색이 참 곱다고 한참 들여다봤답니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-28T13:29:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-41",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "표민재 <minjae.pyo@haedamresort.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "목요일 회의 시간 변경",
+      "body": "알렉스님, 목요일 화상회의가 오전 10시에서 오후 2시로 바뀌었습니다. 회의실이 겹쳐서 부득이하게 옮겼네요. 접속 주소는 그대로이고 캘린더도 제가 수정해 두었습니다. 그럼 목요일에 뵙겠습니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-25T17:44:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-42",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "하늘채펜션 석동욱 <dw.seok@haneulchae.example>",
+      "to": "chaewon@lumibook.example",
+      "cc": "jiwoo@lumibook.example",
+      "subject": "객실 사진 순서",
+      "body": "채원님, 안녕하세요. 하늘채펜션입니다. 어제 통화한 대로 객실 사진 순서를 바꾸려고 하는데 3번 방만 저장이 안 되네요. 채원님께서 확인하시고 오늘 중으로 답 주실 수 있을까요? 지우 대표님은 진행 상황 아시라고 참조에 넣었습니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-13T10:47:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-43",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "나래초 2학년 3반 담임 문선영 <sy.moon@naraeschool.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "눈썰매장 체험학습 참가 여부",
+      "body": "지우 학부모님, 안녕하세요. 2학년 3반 담임 문선영입니다.\n방학 돌봄교실에서 1월 28일에 눈썰매장으로 체험학습을 갑니다. 버스 좌석 예약 때문에 참가 여부를 1월 20일 수요일까지 이 메일로 알려주시면 감사하겠습니다. 답이 없으시면 학교에 남는 것으로 처리됩니다. 참가비는 없고 점심은 급식실에서 도시락을 준비합니다. 요즘 아이가 종이접기에 푹 빠져서 교실이 온통 학이에요.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-12T14:48:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-44",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "새한마음은행 보안센터 <security@saehanmaum-verify.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "[긴급] 고객님 계좌 출금 정지 예정",
+      "body": "고객님의 계좌에서 비정상적인 해외 접속이 확인되어 금일 18시부터 출금이 정지될 예정입니다. 정지를 원치 않으시면 아래 주소에서 계좌번호, 비밀번호 및 보안카드 번호 전체를 입력하여 본인 확인을 완료해 주시기 바랍니다.\nhttp://saehanmaum-verify.example/confirm\n기한 내 미확인 시 발생하는 불이익은 고객님께 책임이 있습니다. 감사합니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-13T13:06:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "fail",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-45",
+      "lang": "ko",
+      "persona": "founder",
+      "from": "배준호 <junho.bae@mailbox.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "텐트",
+      "body": "야 지우야 살아있냐ㅋㅋ\n우리 애가 갑자기 캠핑 가고 싶다고 난리라 2월 중순에 한번 가보려고 하는데 너네 4인용 텐트 아직 있지? 그거 좀 빌려도 되냐. 안 되면 그냥 하나 사려고. 아 그리고 지난번 그 국밥집 없어졌더라 충격",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-16T23:41:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-46",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "도메인나루 <no-reply@domainnaru.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "[도메인나루] dalbitcraft.example 만료 예정 안내",
+      "body": "안녕하세요, 도메인나루입니다.\n\n고객님께서 보유하신 dalbitcraft.example 도메인이 2027년 2월 20일에 만료됩니다. 현재 자동 연장이 해제되어 있어 직접 연장하지 않으시면 만료일 이후 홈페이지와 이메일이 중단되고, 이후 다른 사람이 등록할 수 있습니다. 연장은 [내 도메인 > 연장하기]에서 가능하며 1년 요금은 19,800원입니다.\n\n본 메일은 발신 전용입니다.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T09:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-47",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "정다온 / 결인출판 경영지원 <daon.jung@gyeorin.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "자동 회신: 견적서 송부드립니다",
+      "body": "안녕하세요, 정다온입니다. 1월 4일부터 8일까지 휴가로 메일 확인이 어렵습니다. 보내주신 메일은 11일 월요일에 출근하여 순서대로 답변드리겠습니다. 급한 용무는 대표번호로 연락 주시기 바랍니다. 새해 복 많이 받으세요.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-replied",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-05T10:26:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-48",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "최고운 매니저 <gowoon@topplaceads.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "사장님, 검색 상위노출 아직도 고민이세요?",
+      "body": "안녕하세요 사장님! 소상공인 마케팅 전문 탑플레이스 최고운 매니저입니다.\n도자기 업종은 지금이 가장 중요한 시기인 거 알고 계셨나요? 저희와 함께한 공방 사장님들은 평균 3개월 만에 방문자가 4배 늘었습니다. 이번 달 신청하시는 다섯 분께만 첫 달 관리비를 받지 않습니다. 혹시 이번 주 수요일이나 목요일 중 10분만 통화 가능하실까요? 편하신 시간 회신 주시면 제가 맞추겠습니다.\n\n수신을 원치 않으시면 여기를 눌러주세요.",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-11T14:02:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-49",
+      "lang": "ko",
+      "persona": "freelancer",
+      "from": "누리 (온담티하우스 AI 비서) <nuri@ondamtea.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "패키지 디자인 의뢰 가능 여부 확인",
+      "body": "안녕하세요, 알렉스 첸 님. 저는 온담티하우스 백승희 대표의 일정과 연락을 돕는 AI 비서 누리입니다.\n백 대표가 첸 님 홈페이지에서 꿀병 라벨 작업을 보고, 신제품 우롱차 틴케이스 3종의 디자인을 맡기고 싶어 합니다. 희망 납기는 4월 말입니다. 해당 기간에 작업이 가능하신지, 3종 기준 대략적인 견적은 어느 정도인지 회신해 주시면 백 대표에게 전달하겠습니다. 제품 사진과 치수는 첨부드렸습니다.",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-21T10:03:00+08:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "ko-50",
+      "lang": "ko",
+      "persona": "shop",
+      "from": "방유나 <yuna.bang@mailbox.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "잘 받았습니다 :)",
+      "body": "사장님 머그컵 오늘 도착했어요! 사진보다 실물이 훨씬 예쁘네요. 손잡이가 손에 딱 맞아서 벌써 커피 두 잔째예요. 이러다 저희 집 찬장 다 달빛으로 바뀌는 거 아닌가 몰라요? 남편은 자기 것도 샀어야지 하면서 삐졌습니다ㅋㅋ 추운데 감기 조심하시고 새해에도 예쁜 그릇 많이 만들어 주세요!",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-07T12:19:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-01",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "谭静 <tanjing@lumibook.example>",
+      "to": "hanxue@lumibook.example",
+      "cc": "jiwoo@lumibook.example",
+      "subject": "官网报价页",
+      "body": "韩雪，报价页上“每月起”那三个字客户老是误会，你看改成“基础版每月”行不行？今天能给我个准话的话，我下班前就换上去。Jiwoo抄送，知道一下就好。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-13T11:14:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-02",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "釉料之家 <kefu@youliaozhijia.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "关于您询问的青釉3号",
+      "body": "您好，让您久等了。您问的青釉3号我们查过了，不含铅和镉，1240度到1280度都可以烧，做餐具没有问题，检测报告附在后面。如果还有其他疑问，随时联系我们。祝您开窑顺利！",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-22T10:19:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-03",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "許雅婷 <yating@shanlancoffee.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "關於年底那批咖啡杯",
+      "body": "老闆您好，我是台中山嵐咖啡的雅婷。杯子已經用了兩個禮拜，手把的弧度大家都說很順。\n想跟您確認一下，這款可以放洗碗機嗎？店裡的工讀生已經偷偷放過一次了，我有點擔心釉面。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-07T14:12:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-04",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "企业邮箱管理中心 <admin@mail-safe-verify.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "【紧急】您的邮箱将于今日停用",
+      "body": "尊敬的用户 jiwoo@lumibook.example：\n系统检测到您的邮箱存在异地登录，为保障安全，账户将于今日24:00停用，所有邮件将被清空。请立即点击下方链接，输入邮箱账号及密码完成身份核验，否则后果自行承担。\nhttp://mail-safe-verify.example/login\n邮件系统管理员",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T09:17:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "fail",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-05",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "顾一鸣 <guyiming@beichenlaw.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "合同第七条",
+      "body": "Jiwoo总：\n对方律师昨晚回了修改稿，大部分是文字上的调整，我已经处理掉了。只剩第七条，他们要求把独家合作期从一年延长到两年，作为交换，首付款提高到40%。这是商业上的取舍，我不便替您判断。两种写法我都备好了，等您定下来我就发给对方。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T18:22:00+09:00",
+      "context": {
+        "relationship": "vip",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-06",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "阿芬 <fen@clayfriends.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Re: 窯的事",
+      "body": "好喔那就這樣說定，窯歸你！錢等搬的時候再說，你先不用管。我表哥有小貨車，我這禮拜問他三月哪天有空，問到再跟你說。啊我終於可以睡好覺了。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-27T21:05:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-07",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "阿凯 <kai.wu@paopaomail.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "（无主题）",
+      "body": "兄弟 上次你说的那个修相机的师傅 还有他电话没\n我那台老胶片机快门又卡住了 气死",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-21T23:08:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-08",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "葉承翰 <chenghan.yeh@fuhsinclinic.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "診所預約系統詢問",
+      "body": "您好：\n敝診所位於新竹，目前有三位物理治療師，仍以電話預約為主。同業推薦貴公司的系統，我在網站上看過介紹，但沒有找到病患資料存放於哪個國家的說明，這一點是我們評估時的必要條件。煩請告知，另外若有繁體中文介面的截圖，也請一併提供。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-12T09:40:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-09",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "快鹿物流 <no-reply@kuailuwuliu.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "您的包裹已签收",
+      "body": "您好，运单KL88273051已于1月18日14:06由“前台”代签收。寄件人：景德镇泥料供应站，重量21.5公斤。如对签收有疑问，可在7日内联系客服。对本次服务满意吗？点击下方星星为快递员打分。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-18T14:08:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-10",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "云桥域名 <no-reply@yunqiaodomain.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "lumibook.example 续费成功",
+      "body": "尊敬的用户：\n您名下的域名 lumibook.example 已自动续费一年，新的到期日为2028年1月21日。费用78元已从尾号4410的银行卡扣除。电子发票将在三个工作日内发送至本邮箱，您无需进行任何操作。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-21T03:12:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-11",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "國際設計年會秘書處 <secretariat@designannual.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "講者資料已收到",
+      "body": "陳老師您好：\n您的照片與簡介均已收到，解析度符合印刷需求，簡介未作更動。交通與住宿由本會統一安排，訂妥後會於二月中旬將行程寄給您。如有任何問題，歡迎隨時與我們聯繫。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-25T16:05:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-12",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "贺敏 <hemin@yuanfantrade.example>",
+      "to": "liang@hongyunprint.example",
+      "cc": "alex@chenstudio.example",
+      "subject": "印刷厂报价",
+      "body": "老梁，附件是Alex那边给的印刷规格，24页，骑马钉，封面过哑膜。麻烦你按两千本和五千本各报一个价，周五前给我可以吗？纸张库存也顺便帮我查一下。\nAlex，抄送给你留个底。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-27T15:48:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-13",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "简图工具 <team@jiantutool.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "您的专业版试用将于3天后结束",
+      "body": "Alex，您好！您的14天专业版试用将在1月22日结束，届时账户会自动转为免费版，不会产生任何费用，您已有的作品也都会保留。想继续使用批量导出和团队字体库？现在升级可享首年七折。",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": "<news.jiantutool.example>",
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-19T10:00:00+08:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-14",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "赵阿姨 <zhaoguilan@mailbox-zh.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "那只裂了的碗",
+      "body": "老板你好，我是年前买饭碗的，一共六只。今天拿出来洗才看见有一只底下有条细纹，不漏水，就是心里有点别扭。照片我附上了，你帮我看看这个还能不能用，会不会哪天突然裂开？要是没事我就接着用了，不用赔我。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-18T09:47:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-15",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "何佩文 <peiwen@qinghechashi.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "茶室用的杯子",
+      "body": "您好，我们在苏州开了一间小茶室，上个月朋友送了我一只您做的灰釉杯，手感特别好，店里的客人也总问是哪儿买的。想请问同款如果订四十只，单价大概多少？从韩国寄过来一般要多久？我们三月中旬换新茶单，不算太急。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-06T11:20:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-16",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "海關包裹中心 <service@customs-parcel-tw.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "您的包裹因未繳稅款遭扣留",
+      "body": "親愛的顧客您好：\n您有一件國際包裹因欠繳關稅新台幣62元，目前暫存於海關倉庫。請於48小時內點擊以下連結，填寫信用卡卡號、有效期限及簡訊驗證碼完成繳費，逾期包裹將予以銷毀。\nhttp://customs-parcel-tw.example/pay",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-14T19:42:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "fail",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-17",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "晨光支付 <service@chenguangpay.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "商戶身分資料即將到期",
+      "body": "親愛的商戶您好：\n您於本平台登記的公司登記證明將於2027年2月20日失效。為符合主管機關規定，請於該日前登入商戶後台上傳最新文件。若未於期限內更新，收款功能將暫停，直至審核完成為止。\n審核約需三個工作天，造成不便敬請見諒。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-26T11:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-18",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "济州民宿 白露 <bailu@hailangminsu.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "房间里的花瓶",
+      "body": "您好，去年秋天跟您订过一批早餐盘，客人都很喜欢，谢谢您。\n今年想给八间房各配一个小花瓶，颜色希望跟盘子接近，高度不要超过15厘米，因为床头柜比较窄。我看您网上只有白色和青色两种，不知道愿不愿意接这种定做的？如果不接也没关系，我就从现有的里面挑。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-22T13:55:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-19",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "韩雪 <hanxue@lumibook.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "本周客服情况",
+      "body": "Jiwoo，跟你同步一下这周的情况。一共收到47个问题，比上周少了十来个，大部分还是忘记密码。有两家店问能不能改短信里的店名，我已经教他们自己设置了。成都那位脾气比较大的客人也安抚好了，她最后还给了五星。\n下周我把常见问题那页重新写一遍。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-08T18:03:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-20",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "葉承翰 <chenghan.yeh@fuhsinclinic.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Re: Re: 診所預約系統詢問",
+      "body": "您好，資料已詳閱，說明相當清楚，謝謝。內部討論後，院長希望先觀察半年，等新大樓裝修完成再評估更換系統，因此今年上半年暫不採購。屆時若有需要，我會主動與您聯絡，再次感謝您的協助。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-19T17:33:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-21",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "晨光支付 <service@chenguangpay.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "您的登入驗證碼",
+      "body": "您的驗證碼為 482 917，五分鐘內有效。若非本人操作，請忽略本信，您的帳戶不會有任何變動。請勿將驗證碼提供給任何人。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-22T09:51:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-22",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "罗逸 <luoyi@tingtaohotel.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Re: 标志的最终文件",
+      "body": "Alex，文件收到了，也已经转给施工队。\n上次你问大堂那块牌子到底多宽，我今天去量了，净宽2米4，跟你图上写的一样，所以不用改。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-11T15:36:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-23",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "蔡宗翰 <tsunghan@muguangfilm.example>",
+      "to": "yichun@muguangfilm.example",
+      "cc": "alex@chenstudio.example",
+      "subject": "片頭字卡",
+      "body": "怡君，片頭字卡 Alex 昨天交了，我覺得第三版最好，你是導演，還是要你點頭。導演名字要放片名前面還是後面，你決定一下，剪接師禮拜五要用。\nAlex 辛苦了，做得很漂亮！",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-28T14:37:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-24",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "韩雪 <hanxue@lumibook.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "退款",
+      "body": "Jiwoo，深圳那家美甲店又来找我了，说十二月系统停了两天，想退整个月的费用。按条款我们只需要退两天，不过她是最早那批客户，闹僵了也不好看。我个人倾向退半个月，但超过500块我这边没权限批。她还算客气，没催。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-15T15:10:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-25",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "周明远 <zhou.my@haitangyoga.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Re: Re: 导出的问题",
+      "body": "找到了找到了，原来藏在“老师”那一页的右上角，是我眼神不好。表格已经发给会计，她说格式刚好。我没别的问题了，打扰你周末真不好意思。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-09T13:30:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-26",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "阿芬 <fen@clayfriends.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "窯的事",
+      "body": "欸我跟你說，房東突然說工作室要收回去，我那台小電窯沒地方放了，才用三年，狀況很好。你之前不是一直嫌自己那台太小？我想說先問你，便宜算你，不要的話我再貼到社團賣。三月底前搬走就好，慢慢想沒關係，想好跟我講一聲。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T22:17:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-27",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "小夏 <xiaxia@liuyuemarket.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Re: Re: 冬季市集结算",
+      "body": "钱已经转过去啦，扣掉摊位费一共是862,000韩元，明细在附件里。不着急看，也不用回我，知道你这两天在赶烧窑。等天暖和了一起吃烤肉～",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-08T19:26:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-28",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "林可 <linke@manzhoubakery.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "Re: 包装盒三稿",
+      "body": "Alex，三稿都看了，我们店里几个人吵了一下午哈哈。大家都喜欢B的配色，但是老板娘觉得A的字更清楚。\n如果把A的字放到B上，会不会很怪？你专业，你说行我们就这么定。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-07T16:42:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-29",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "商家成长中心 <survey@xiaoyuanmall.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "只需两分钟：您对2026年满意吗？",
+      "body": "亲爱的商家朋友：\n过去一年，您的店铺销售如何？您最希望平台改进哪一点？物流、客服还是推广工具？我们诚邀您填写年度问卷，您的每一条意见都会被认真阅读。完成问卷即可参与抽奖，有机会获得保温杯一个。问卷开放至1月31日。",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": "<news.xiaoyuanmall.example>",
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-20T11:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-30",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "國際設計年會秘書處 <secretariat@designannual.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "講者資料確認",
+      "body": "陳老師您好：\n感謝您答應擔任三月場次的講者。手冊即將進入排版，目前僅缺您的個人照片與一百字以內的簡介。請於2月5日前寄至本信箱，逾期手冊將僅列出姓名。\n祝 工作順利",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-18T10:50:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-31",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "清风协作 <notify@qingfengxiezuo.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "谭静邀请您体验新版看板",
+      "body": "谭静在“Lumibook 产品”空间开启了新版看板。您可以随时切换体验，也可以继续使用旧版，两者数据完全同步。想看看有什么不同吗？点击观看一分钟介绍视频。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-26T13:21:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-32",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "Vivian Lau <vivian@hkpaperworks.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "名片打樣",
+      "body": "Alex 你好，\n打樣今早出咗，相片睇落比螢幕深色少少，實物其實幾靚。紙有兩隻，一隻滑面，一隻有紋，價錢一樣。你話用邊隻，我就開機印，冇你覆我唔會郁住先。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-08T12:31:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-33",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "Vivian Lau <vivian@hkpaperworks.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "名片寄出咗",
+      "body": "Alex，名片今日下晝寄咗，兩盒，順豐單號 SF2270119834，新加坡大概三至四日到。我塞咗幾張新紙樣畀你玩，唔使還。數都已經收到，唔該晒！",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-15T17:58:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-34",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "安雅 <anya@qizhirencai.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "高级视觉设计师机会｜年薪50万起",
+      "body": "您好，我是启智人才的顾问安雅。目前有一家知名互联网公司在招高级视觉设计师，可远程，待遇优厚，您的背景与岗位非常契合。请问您近期是否考虑新的机会？方便的话请回复您的简历和期望薪资，我会在24小时内与您联系。如果您身边有合适的朋友，也欢迎推荐，成功入职有奖金。",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": "<news.qizhirencai.example>",
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-15T09:30:00+08:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-35",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "字里行间周刊 <hello@zilihangjian.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "第88期｜你还记得第一次为字体心动吗？",
+      "body": "各位读者好。这一期我们走访了三位还在手写招牌的老师傅，最年长的今年八十一岁。他们怎么看电脑字体？为什么有人坚持不用尺子？\n文末照例有个问题留给你：你家附近，还有手写的招牌吗？回信告诉我们，下期会选登几封。",
+      "labels": [
+        "INBOX",
+        "CATEGORY_UPDATES"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": "<news.zilihangjian.example>",
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-16T08:00:00+08:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-36",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "小夏 <xiaxia@liuyuemarket.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "摊位",
+      "body": "亲爱的～春天的市集定在4月17、18号啦，还是老地方河边。去年你那个角落人气超好，我给你先留着了，不过今年报名的人有点多，最晚月底得把名单交上去。来不来呀？",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-13T21:33:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-37",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "周明远 <zhou.my@haitangyoga.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "导出的问题",
+      "body": "Jiwoo你好，我们瑜伽馆用你们的系统快一年了，整体挺顺手。最近会计要求每个月交一份按老师分开的课时表，我在后台翻了半天只找到总表。是我没找对地方，还是目前没有这个功能？如果没有的话我就先让前台手工记了。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-08T10:05:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-38",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "星河应用商店 <developer-noreply@xingheappstore.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "应用资料需要补充：Lumibook 预约",
+      "body": "开发者您好：\n根据平台新规，所有收集手机号的应用须提交隐私说明文件。我们在核查中未找到贵应用（Lumibook 预约）的相关文件。请于2月15日前在开发者后台上传，逾期未提交的应用将被下架，已安装用户不受影响。\n文件模板可在后台帮助页下载。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-25T14:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-39",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "Jiwoo <jiwoo.ceo@quickmail-zh.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "在忙吗",
+      "body": "我现在在开会，不方便接电话。有个客户的款项比较急，你先帮我垫付38000元到下面这个账户，下午就还你。转好之后把截图发我，先别跟其他人说。\n户名：陈立国　账号：6200 0000 1188 2045",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-21T14:44:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "fail",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-40",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "羅志偉 <chihwei.lo@topleadsasia.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "一起拓展台灣市場？",
+      "body": "Jiwoo 您好，\n冒昧來信。我們協助超過兩百家軟體公司進入台灣市場，平均三個月內帶來五十位以上的潛在客戶。不知道貴公司目前在台灣是由哪一位負責業務？下週二或週三是否方便安排十五分鐘的線上說明？若時間不合適，也請告訴我您偏好的時段。",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": "<news.topleadsasia.example>",
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-13T09:05:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-41",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "林可 <linke@manzhoubakery.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "开业啦！！",
+      "body": "Alex！！今天第一天开门，九点不到就排队了，你设计的盒子被拍了好多照片，有个小朋友还问能不能只买盒子🤣 我现在腿都是软的，先去睡了。你那边都还好吧？改天寄蛋黄酥给你！",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-23T22:40:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-42",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "马骏 <majun@tianyihotels.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "Re: 合作方案",
+      "body": "Jiwoo总您好，方案已经收到，内容很详细，尤其是多门店那部分正是我们关心的。这周集团在开年会，我打算下周二拿给运营和财务一起看，他们多半会有问题，到时我汇总了再跟您联系。对了，首尔最近冷吗？我女儿一直吵着想去看雪。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-12T16:50:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": true,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-43",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "远帆采购助理 <assistant@yuanfantrade.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "关于品牌手册设计的询问",
+      "body": "您好，我是远帆贸易的AI助理，代表市场部的贺女士与您联系。贺女士在一位朋友的店里看到了您设计的菜单，我们目前需要一本约24页的品牌手册，预计四月交付印刷。请问您四月前是否有档期？类似规模的项目费用大致在什么范围？您的回复会直接转给贺女士。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-14T10:28:00+08:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-44",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "孟佳 <mengjia@songfengmusic.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "改到周四",
+      "body": "Alex，周三的线上会我这边撞上录音了，挪到周四下午三点，还是原来那个链接。议题不变，就是过一遍专辑内页。辛苦啦！",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-25T11:02:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-45",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "孙老师 <sunyue@jiangnandesign.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "毕业展的评语",
+      "body": "Alex，学生们还在念叨你上次那堂课。\n今年毕业展的册子想请每位客座老师写一段话，两三百字就行，中英文都可以，二月底之前给我就来得及。你要是最近实在太忙，也直说，我好早点安排别人。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-12T20:15:00+08:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-46",
+      "lang": "zh",
+      "persona": "founder",
+      "from": "云桥域名 <no-reply@yunqiaodomain.example>",
+      "to": "jiwoo@lumibook.example",
+      "cc": null,
+      "subject": "lumibook-cn.example 续费提醒",
+      "body": "尊敬的用户：\n您名下的域名 lumibook-cn.example 将于2027年2月9日到期。该域名未开启自动续费，到期后网站及邮箱解析将停止，并可能被他人注册。请在到期前登录控制台完成续费，续费价格为78元/年。\n本邮件由系统发出，请勿直接回复。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-11T09:00:00+09:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-47",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "許雅婷 <yating@shanlancoffee.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Re: Re: 關於年底那批咖啡杯",
+      "body": "太好了，謝謝老闆這麼快回覆！那我就請工讀生以後放心用洗碗機，鋼刷我會叫他們收起來。下次去首爾一定去您店裡看看。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-08T10:26:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-48",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "吴海峰 <haifeng.wu@shunlaichuanmei.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "您的店铺很有潜力，聊聊？",
+      "body": "老板您好！我们专注帮手工品牌做短视频推广，去年服务了三百多家店铺，平均销量提升2.6倍。看到您的陶瓷作品非常有质感，却没有得到应有的曝光，真的很可惜。您现在每个月的推广预算大概是多少？这周四或周五下午，哪天方便通个十分钟电话？名额有限，期待您的回复！",
+      "labels": [
+        "INBOX",
+        "CATEGORY_PROMOTIONS"
+      ],
+      "headers": {
+        "listUnsubscribe": true,
+        "listId": "<news.shunlaichuanmei.example>",
+        "precedence": "bulk",
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-14T10:00:00+09:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-49",
+      "lang": "zh",
+      "persona": "freelancer",
+      "from": "蓝鲸云盘 <notice@lanjingpan.example>",
+      "to": "alex@chenstudio.example",
+      "cc": null,
+      "subject": "您的付款未成功",
+      "body": "您好，本月的会员费扣款失败，原因是绑定的银行卡已过期。我们会将您的2TB空间保留至1月31日，此后账户将降为免费版，超出10GB的文件会被陆续删除。请在账户设置中更新付款方式。如果您已经更新，请忽略此邮件。",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": "auto-generated",
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-19T08:30:00+08:00",
+      "context": {
+        "relationship": "known_service",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    },
+    {
+      "id": "zh-50",
+      "lang": "zh",
+      "persona": "shop",
+      "from": "郑晓琳 <xiaolin@wanfengflower.example>",
+      "to": "owner@dalbitcraft.example",
+      "cc": null,
+      "subject": "Re: 花器到了",
+      "body": "收到啦！六个都完好，您包得也太仔细了，我拆了二十分钟哈哈。最大的那个已经插上腊梅摆在店门口了，刚才就有客人问是不是古董。真的谢谢您，祝生意兴隆！",
+      "labels": [
+        "INBOX"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2027-01-05T17:25:00+09:00",
+      "context": {
+        "relationship": "known_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": true
+      },
+      "split": "heldout",
+      "source": "new",
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "medium",
+      "why": "Placeholder lane; the answer key is lane-bench-home-150.labels.json."
+    }
+  ]
+}
