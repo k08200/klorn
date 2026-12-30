@@ -10,7 +10,7 @@
  * mail costs no query.
  */
 
-import type { MailNote } from "@klorn/contract";
+import type { SecondLookNote } from "@klorn/contract";
 import { stripQuotedReply } from "../judge/v3/due-refine.js";
 
 const BODY_CHARS = 8_000;
@@ -164,8 +164,8 @@ export function wantedChecks(mail: SecondLookMail): WantedChecks {
 }
 
 /** The notes, most serious first. */
-export function secondLookNotes(wanted: WantedChecks, facts: SecondLookFacts): MailNote[] {
-  const notes: MailNote[] = [];
+export function secondLookNotes(wanted: WantedChecks, facts: SecondLookFacts): SecondLookNote[] {
+  const notes: SecondLookNote[] = [];
   if (facts.stranger && (wanted.giftCards || facts.suspected)) {
     notes.push({ kind: "scamAsk", giftCards: wanted.giftCards });
   }

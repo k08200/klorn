@@ -4862,6 +4862,7 @@ const en: Record<string, string> = {
   "peopleHome.kind.replyDeadline": "Reply due",
   "peopleHome.kind.pushMail": "Email",
   "peopleHome.kind.meeting": "Meeting",
+  "peopleHome.kind.queueMail": "Email",
   "peopleHome.letter": "Email from {name}",
   "peopleHome.letter.empty": "This email has no text to show here.",
   "peopleHome.letter.whole": "Read the whole email",
@@ -4911,6 +4912,20 @@ const en: Record<string, string> = {
   "peopleHome.waiting.group":
     "This email went to {count} people. The reminder goes only to {name}.",
   "peopleHome.waiting.others": "Other emails without a reply",
+  "secondLook.title": "Worth checking",
+  "secondLook.scamAsk":
+    "This may be a scam. Do not send money, codes or passwords before you know who this is.",
+  "secondLook.giftCards":
+    "Someone you don't know wants you to buy gift cards. This is a common scam: do not send the numbers.",
+  "secondLook.claimsPast":
+    "They speak of an earlier agreement or call, but there is no mail between you and this address. Check before you go ahead.",
+  "secondLook.noSuchRequest":
+    "They say you asked for this, but you have sent no mail to this address.",
+  "secondLook.notInCalendar": "Your calendar has nothing on {when}.",
+  "secondLook.missingFile": "The mail says a file is attached, but there is none.",
+  "secondLook.missingFile.ask": "Ask them to send it again",
+  "secondLook.missingFile.words":
+    "Hello,\n\nThe file does not seem to be attached. Could you check and send it again?\n\nThank you.",
   "peopleHome.caution.title": "Check before you reply",
   "peopleHome.caution.firstMail": "You haven't emailed this address before.",
   "peopleHome.caution.failed":

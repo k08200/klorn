@@ -1597,7 +1597,7 @@ export async function emailRoutes(app: FastifyInstance) {
       const candidateIntake = candidateProfile
         ? await syncCandidateIntakeForEmail({ userId: uid, emailId: dbEmail.id })
         : null;
-      const notes = await secondLookFor(
+      const secondLook = await secondLookFor(
         uid,
         { ...dbEmail, ...listTargets, id: dbEmail.id },
         attachments.length > 0,
@@ -1671,7 +1671,7 @@ export async function emailRoutes(app: FastifyInstance) {
         // A website form's mail: where its visitor can be answered. Absent for any other.
         ...(websiteForm ? { websiteForm } : {}),
         // What the mail says that does not hold when checked. Absent when nothing.
-        ...(notes.length > 0 ? { notes } : {}),
+        ...(secondLook.length > 0 ? { secondLook } : {}),
         labels: dbEmail.labels,
         isRead: dbEmail.isRead,
         isStarred: dbEmail.isStarred,

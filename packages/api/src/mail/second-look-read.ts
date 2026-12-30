@@ -4,7 +4,7 @@
  * mail's own words, or a suspicion in those facts, call for it. No model call.
  */
 
-import type { MailNote } from "@klorn/contract";
+import type { SecondLookNote } from "@klorn/contract";
 import { mailSecondLookOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { findAttentionFacts, type StoredFacts } from "../judge/v3/facts-store.js";
@@ -89,7 +89,7 @@ export async function secondLookFor(
   mail: SecondLookRow,
   hasFile: boolean,
   now = new Date(),
-): Promise<MailNote[]> {
+): Promise<SecondLookNote[]> {
   if (!mailSecondLookOpenTo(userId)) return [];
   const wanted = wantedChecks({
     subject: mail.subject,
@@ -124,6 +124,6 @@ export async function secondLookFor(
 }
 
 /** A note after which no ready-made answer is offered: first find out who this is. */
-export function holdsAnswers(notes: readonly MailNote[]): boolean {
+export function holdsAnswers(notes: readonly SecondLookNote[]): boolean {
   return notes.some(({ kind }) => kind === "scamAsk" || kind === "claimsPast");
 }

@@ -34,6 +34,7 @@ import { captureClientError } from "../../lib/sentry";
 import { Icon, Icons } from "../icons";
 import { AddressChoice } from "../mail/address-choice";
 import { MailNotes } from "../mail-notes";
+import { SecondLook } from "../second-look";
 import { useRightPanel } from "../shell-v3/right-panel";
 import { useToast } from "../toast";
 import { LaneChip } from "../ui/lane-chip";
@@ -661,6 +662,15 @@ export function MailSheet({ person, scam }: { person: PersonWaiting; scam: Repor
             <div className="mb-4 empty:hidden">
               <MailNotes emailId={mail.emailId} />
             </div>
+            {detail.secondLook && (
+              <div className="mb-4">
+                <SecondLook
+                  notes={detail.secondLook}
+                  timeZone={clock.timeZone}
+                  text={detail.body ?? detail.subject}
+                />
+              </div>
+            )}
             <LetterBody
               body={detail.body ?? detail.snippet ?? ""}
               highlights={answers.data?.highlights}

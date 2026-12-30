@@ -60,9 +60,9 @@ export interface MailCautionResponse {
 
 /**
  * What a mail says that does not hold when checked, on `GET /api/email/:id` as
- * `notes` (MAIL_SECOND_LOOK_ENABLED). Facts only; the client words them.
+ * `secondLook` (MAIL_SECOND_LOOK_ENABLED). Facts only; the client words them.
  */
-export type MailNote =
+export type SecondLookNote =
   /** A stranger's mail that looks like a scam; `giftCards`: it asks for gift cards. */
   | { kind: "scamAsk"; giftCards: boolean }
   /** A stranger speaks of an earlier call or agreement; there is no mail between them. */
