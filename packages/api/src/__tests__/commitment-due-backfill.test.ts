@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type DueBackfillRow,
   planDueBackfill,
+  planDueReread,
   summarizeDueBackfill,
 } from "../pim/commitment-due-backfill.js";
 
@@ -86,5 +87,34 @@ describe("summarizeDueBackfill", () => {
     expect(summarizeDueBackfill(decisions, new Date("2026-11-20T00:00:00.000Z"))).toMatchObject({
       resolvedAlreadyPast: 2,
     });
+  });
+});
+
+describe("planDueReread", () => {
+  const DAY_END = new Date("2026-11-20T14:59:00.000Z");
+  const stored = (overrides: object = {}) => ({
+    ...row({
+      dueText: "11월 20일",
+      evidenceText: "견적서는 11월 20일(금요일) 오후 3시까지 보내드리겠습니다.",
+    }),
+    dueAt: DAY_END,
+    ...overrides,
+  });
+
+  it("finds the hour the old rules left behind", () => {
+    const decision = planDueReread(stored(), "Asia/Seoul");
+    expect(decision).toMatchObject({ from: DAY_END, dueText: "11월 20일(금요일) 오후 3시" });
+    expect(decision?.to.toISOString()).toBe("2026-11-20T06:00:00.000Z");
+  });
+
+  it("never replaces a date the wording did not give", () => {
+    const byHand = stored({ dueAt: new Date("2026-11-19T03:00:00.000Z") });
+    expect(planDueReread(byHand, "Asia/Seoul")).toBeNull();
+  });
+
+  it("leaves a row whose reading stands, or that keeps no evidence", () => {
+    const same = stored({ evidenceText: "11월 20일(금)까지 보내드리겠습니다." });
+    expect(planDueReread(same, "Asia/Seoul")).toBeNull();
+    expect(planDueReread(stored({ evidenceText: null }), "Asia/Seoul")).toBeNull();
   });
 });

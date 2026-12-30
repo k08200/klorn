@@ -9,7 +9,7 @@
  * that says "log in" is read as a promotion and stays SILENT.
  */
 
-import { linkHostsOf, wantsSecretByReply } from "./mail-links.js";
+import { asksToCall, linkHostsOf, wantsSecretByReply } from "./mail-links.js";
 import { type PolicyInput, type PolicyVersion, policyRules } from "./policy.js";
 
 const HANDOVER_RE = new RegExp(
@@ -43,7 +43,7 @@ export function wantsHandover(mail: MarketingMail): boolean {
 /** Everything the policy reads from the mail's own text, not from the extractor. */
 export function textSigns(
   mail: MarketingMail & { from: string },
-): Pick<PolicyInput, "wantsHandover" | "linkHosts" | "wantsSecretByReply"> {
+): Pick<PolicyInput, "wantsHandover" | "linkHosts" | "wantsSecretByReply" | "asksToCall"> {
   const signs = { wantsHandover: wantsHandover(mail) };
   // A snippet is cut: what it does not show proves nothing.
   if (!mail.body) return signs;
@@ -52,6 +52,7 @@ export function textSigns(
     ...signs,
     linkHosts: linkHostsOf(mail.from, text),
     wantsSecretByReply: wantsSecretByReply(text),
+    asksToCall: asksToCall(text),
   };
 }
 
