@@ -26,16 +26,16 @@ export function ScreenerSender({ row }: { row: PendingSender }) {
         {name ?? row.sender}
       </span>
       {name && (
-        <span className="block truncate text-role-caption text-ink-muted" title={row.sender}>
+        <span className="block truncate text-role-caption text-ink-2" title={row.sender}>
           {row.sender}
         </span>
       )}
       {latest && (
-        <span className="block truncate text-role-meta text-ink-soft">
+        <span className="block truncate text-role-meta text-ink-2">
           {latest.subject || t("common.noSubject")}
         </span>
       )}
-      <span className="block text-role-caption text-ink-muted">{meta}</span>
+      <span className="block text-role-caption text-ink-2">{meta}</span>
     </>
   );
   if (!latest) return <div>{lines}</div>;
