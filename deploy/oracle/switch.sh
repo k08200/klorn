@@ -1,0 +1,107 @@
+#!/bin/bash
+# Update without a stop: moves the users and the background work from the API that
+# is live to the one that waits beside it (docs/deploy/no-stop-update.md). Run as
+# root on the VM with the public address. Started by hand, never by a timer.
+#
+#   switch.sh to <a|b> <commit>   the whole switch. The same call with the other
+#                                 side is the way back, while that one still runs
+#   switch.sh status              who is live, and where Caddy sends the users
+#   switch.sh stop-old            stops the side that is not live
+#
+# /opt/klorn/sides says how to reach both, e.g.
+#   A_BOX=klorn-api-1  A_AT=api:3001         A_RUN=
+#   B_BOX=klorn-api-1  B_AT=10.77.0.2:3001   B_RUN="ssh -o BatchMode=yes klorn-b"
+#
+# Exit 0: done. 1: nothing has changed, or all is as before again.
+# 2: LOOK AT IT NOW: a step back failed; "status" and the guide say what to do.
+set -uo pipefail
+DIR=${KLORN_DIR:-/opt/klorn}
+WAIT=${STOP_WAIT:-90}
+OVER=${CLOSE_OVER:-10}
+# shellcheck source=/dev/null
+. "$DIR/sides" || { echo "NOTHING DONE: no $DIR/sides"; exit 1; }
+say() { echo "$(date -u +%H:%M:%S.%3N) $*"; }
+v() { local n="${1^^}_$2"; echo "${!n:-}"; }
+other() { [ "$1" = a ] && echo b || echo a; }
+
+# order <side> <METHOD> </path>: prints the answer, 0 only for a 200
+order() {
+	local run; run=$(v "$1" RUN)
+	timeout $((WAIT + 60)) ${run:-env} docker exec -i "$(v "$1" BOX)" node - "$2" "$3" <<-'JS'
+		const [method, path] = process.argv.slice(2);
+		fetch(`http://127.0.0.1:3002${path}`, { method })
+		  .then(async (r) => { console.log((await r.text()).trim()); process.exit(r.status === 200 ? 0 : 1); })
+		  .catch((e) => { console.log(e.cause?.code ?? e.message); process.exit(1); });
+	JS
+}
+role() { order "$1" GET /role 2>/dev/null | sed -nE 's/.*"role":"([a-z]+)".*/\1/p'; }
+
+case "${1:-}" in
+status)
+	for s in a b; do r=$(role $s); echo "$s ($(v $s AT)): ${r:-no answer}"; done
+	echo "users go to: $("$DIR/front.sh" show)"
+	exit 0
+	;;
+stop-old)
+	ra=$(role a); rb=$(role b)
+	[ "$ra" = live ] && old=b; [ "$rb" = live ] && old=a
+	[ -n "${old:-}" ] && [ "$ra" != "$rb" ] || { echo "NOTHING DONE: not exactly one is live (a ${ra:-no answer}, b ${rb:-no answer})"; exit 1; }
+	[ "$("$DIR/front.sh" show)" = "$(v "$(other $old)" AT)" ] || { echo "NOTHING DONE: users still go to $old"; exit 1; }
+	run=$(v $old RUN)
+	# With a role the process may take 120 s to end what it does.
+	${run:-env} docker stop -t 150 "$(v $old BOX)" >/dev/null && say "STOPPED $old" && exit 0
+	echo "NOT STOPPED: $old"; exit 1
+	;;
+to) ;;
+*) echo "usage: switch.sh to <a|b> <commit> | status | stop-old"; exit 1 ;;
+esac
+
+new=${2:-}; commit=${3:-}
+[[ $new =~ ^[ab]$ && $commit =~ ^[0-9a-f]{40}$ ]] || { echo "NOTHING DONE: switch.sh to <a|b> <full commit>"; exit 1; }
+exec 9>"$DIR/switch.lock"; flock -n 9 || { echo "NOTHING DONE: another switch runs"; exit 1; }
+old=$(other "$new")
+
+[ "$(role "$old")" = live ] || { say "NOTHING DONE: $old is not live"; exit 1; }
+[[ $(role "$new") =~ ^(standby|stopped)$ ]] || { say "NOTHING DONE: $new does not wait"; exit 1; }
+[ "$("$DIR/front.sh" show)" = "$(v "$old" AT)" ] || { say "NOTHING DONE: users do not go to $old"; exit 1; }
+"$DIR/front.sh" check "$(v "$new" AT)" "$commit" || exit 1
+# A process that has just started is slow at first. Asked three times at most: each
+# time sorts two made-up mails, which the playground's daily count includes.
+for n in 1 2 3; do
+	w=$(order "$new" POST /warm-up) && break
+	[ $n = 3 ] && { say "NOTHING DONE: $new is not warm: $w"; exit 1; }
+	say "not warm yet: $w"; sleep "${WARM_PAUSE:-30}"
+done
+say "WARM $new"
+
+# From here on until a take-over succeeds, nobody works in the background. Every
+# way out, also Ctrl-C and a lost session, gives the work back first.
+back() {
+	trap '' INT TERM HUP
+	local n
+	for n in 1 2 3; do
+		b=$(order "$old" POST /take-over) && { say "AS BEFORE: $old is live again"; exit 1; }
+		# The new one took over although its answer did not arrive: go forward.
+		if grep -q another_is_live <<<"$b"; then
+			"$DIR/front.sh" "$(v "$new" AT)" "$commit" && { say "DONE: $new is live, it had taken over already"; exit 0; }
+			say "LOOK AT IT NOW: $new is live, users still go to $old"; exit 2
+		fi
+		sleep 2
+	done
+	say "LOOK AT IT NOW: $old did not take the work back: $b"; exit 2
+}
+trap back INT TERM HUP
+s=$(order "$old" POST "/stop-background?waitSeconds=$WAIT") || { say "$old did not stop its work: $s"; back; }
+say "BACKGROUND STOPPED on $old"
+l=$(order "$new" POST /take-over) || { say "$new did not take over: $l"; back; }
+say "LIVE $new"
+"$DIR/front.sh" "$(v "$new" AT)" "$commit"; f=$?
+if [ $f = 1 ]; then
+	order "$new" POST "/stop-background?waitSeconds=$WAIT" >/dev/null ||
+		{ say "LOOK AT IT NOW: users are on $old, the work is on $new and does not stop"; exit 2; }
+	back
+fi
+trap - INT TERM HUP
+c=$(order "$old" POST "/close-connections?overSeconds=$OVER") || say "REPORT: live connections were not moved: $c"
+say "DONE: $new is live. $old waits as the way back; stop it later with stop-old"
+[ $f = 0 ] || { say "LOOK AT IT NOW: Caddy's file was not written"; exit 2; }

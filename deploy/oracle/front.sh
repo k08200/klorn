@@ -3,6 +3,7 @@
 # (docs/deploy/oracle-cloud.md). Run as root on the VM that has the public address.
 #
 #   front.sh <host:port> <commit>   e.g. front.sh 10.77.0.2:3001 c3b36081...
+#   front.sh check <host:port> <commit>   only asks, changes nothing
 #   front.sh show                   where Caddy sends the users now
 #
 # Asks the target from inside Caddy's container first, so the way itself is tested
@@ -16,6 +17,7 @@ now() { sed -nE 's/^[[:space:]]*reverse_proxy[[:space:]]+([^[:space:]]+).*/\1/p'
 stop() { echo "NOTHING DONE: $1"; exit 1; }
 
 [ "${1:-}" = show ] && { now; exit 0; }
+only=; [ "${1:-}" = check ] && { only=1; shift; }
 to=${1:-}; commit=${2:-}
 [[ $to =~ ^[a-z0-9.-]+:[0-9]{2,5}$ ]] || stop "first argument must be host:port"
 [[ $commit =~ ^[0-9a-f]{40}$ ]] || stop "second argument must be the full commit"
@@ -25,6 +27,7 @@ to=${1:-}; commit=${2:-}
 health=$(docker exec "$C" wget -T 5 -qO- "http://$to/api/health" 2>/dev/null) || stop "$to does not answer"
 grep -q '"status":"ok"' <<<"$health" || stop "$to is not healthy"
 grep -q "$commit" <<<"$health" || stop "$to runs another commit"
+[ -n "$only" ] && { echo "OK $to"; exit 0; }
 
 old=$(now)
 new=$(sed -E "s/^([[:space:]]*reverse_proxy[[:space:]]+)[^[:space:]]+/\1$to/" "$DIR/Caddyfile")
