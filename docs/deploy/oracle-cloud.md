@@ -462,8 +462,10 @@ described in [no-stop-update.md](no-stop-update.md).
 
 **What users see in the stop.** Caddy lets reads wait, up to 240 s, and answers
 them once the new API listens. A write (POST, PATCH, PUT, DELETE) fails at once
-and never reaches the API, so sending again cannot send twice. The phone app
-gives up on a read after 20 s and shows its error. `/api/health` does not wait.
+and never reaches the API, so sending again cannot send twice. In a browser the
+write can also wait: the page is on another address, so the browser asks first
+(OPTIONS), that question waits like a read, and the write is then sent once,
+after the start. The phone app gives up on a read after 20 s and shows its error. `/api/health` does not wait.
 Nothing that reached the API is sent to it a second time.
 
 Expect about 5 minutes with a reboot, less without. Before it: CI and the
