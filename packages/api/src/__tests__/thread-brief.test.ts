@@ -229,6 +229,27 @@ describe("getThreadBrief", () => {
     expect((await getThreadBrief("u1", "t1", { lang: "ko" })).whyNow).toBe("cached reason");
   });
 
+  it.each([
+    '{"whyNow": ""}',
+    "{}",
+  ])("keeps the brief in the old language when the rewrite answers %s (#2116)", async (reply) => {
+    state.thread = THREAD;
+    state.cached = {
+      whyNow: "cached reason",
+      asks: [],
+      weOwe: null,
+      theyOwe: null,
+      stance: null,
+      analyzedMessageCount: 3,
+      language: "en",
+      lastMessageAt: null,
+    };
+    state.llmJson = reply;
+    expect((await getThreadBrief("u1", "t1", { lang: "ko" })).whyNow).toBe("cached reason");
+    expect(state.completions).toHaveLength(1);
+    expect(state.upserts).toHaveLength(0);
+  });
+
   it("skips the LLM for a single-message thread, no thread id, and no provider", async () => {
     state.thread = [THREAD[0]];
     expect((await getThreadBrief("u1", "t1")).whyNow).toBe("");

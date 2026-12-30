@@ -6,12 +6,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const userFindUnique = vi.hoisted(() => vi.fn());
-const tokenFindFirst = vi.hoisted(() => vi.fn());
+const tokenFindMany = vi.hoisted(() => vi.fn());
 const linkedFindMany = vi.hoisted(() => vi.fn());
 vi.mock("../db.js", () => ({
   prisma: {
     user: { findUnique: userFindUnique },
-    userToken: { findFirst: tokenFindFirst },
+    userToken: { findMany: tokenFindMany },
     linkedInboxAccount: { findMany: linkedFindMany },
   },
   db: {},
@@ -56,7 +56,7 @@ describe("listAccountHealth", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     userFindUnique.mockResolvedValue({ email: "me@gmail.com" });
-    tokenFindFirst.mockResolvedValue({ refreshToken: "rt", lastSyncedAt: T });
+    tokenFindMany.mockResolvedValue([{ provider: "google", refreshToken: "rt", lastSyncedAt: T }]);
     linkedFindMany.mockResolvedValue([
       {
         id: "acc-icloud",
@@ -91,8 +91,8 @@ describe("listAccountHealth", () => {
   it("lists the primary inbox and every linked account, scoped to the caller", async () => {
     const { accounts } = await listAccountHealth("u1");
 
-    expect(tokenFindFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { userId: "u1", provider: "google" } }),
+    expect(tokenFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: "u1" } }),
     );
     expect(linkedFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: "u1" } }),
@@ -152,7 +152,9 @@ describe("listAccountHealth", () => {
   });
 
   it("says reconnect for a primary grant that lost its refresh token, and omits a missing one", async () => {
-    tokenFindFirst.mockResolvedValueOnce({ refreshToken: null, lastSyncedAt: null });
+    tokenFindMany.mockResolvedValueOnce([
+      { provider: "google", refreshToken: null, lastSyncedAt: null },
+    ]);
     linkedFindMany.mockResolvedValueOnce([]);
     expect((await listAccountHealth("u1")).accounts[0]).toMatchObject({
       kind: "primary",
@@ -160,18 +162,21 @@ describe("listAccountHealth", () => {
       action: "reconnect",
     });
 
-    tokenFindFirst.mockResolvedValueOnce(null);
+    tokenFindMany.mockResolvedValueOnce([]);
     linkedFindMany.mockResolvedValueOnce([]);
     expect((await listAccountHealth("u1")).accounts).toEqual([]);
   });
 
   it("shows the Gmail address Google verified for the grant, not the Klorn login", async () => {
     userFindUnique.mockResolvedValueOnce({ email: "login@klorn-user.com" });
-    tokenFindFirst.mockResolvedValueOnce({
-      refreshToken: "rt",
-      lastSyncedAt: T,
-      googleEmail: "verified@gmail.com",
-    });
+    tokenFindMany.mockResolvedValueOnce([
+      {
+        provider: "google",
+        refreshToken: "rt",
+        lastSyncedAt: T,
+        googleEmail: "verified@gmail.com",
+      },
+    ]);
     linkedFindMany.mockResolvedValueOnce([
       {
         id: "acc-gmail-work",
@@ -187,8 +192,13 @@ describe("listAccountHealth", () => {
     const { accounts } = await listAccountHealth("u1");
 
     // Only the address column joins the select; the grant's secrets never do.
-    const select = tokenFindFirst.mock.calls[0]?.[0]?.select ?? {};
-    expect(select).toEqual({ refreshToken: true, lastSyncedAt: true, googleEmail: true });
+    const select = tokenFindMany.mock.calls[0]?.[0]?.select ?? {};
+    expect(select).toEqual({
+      provider: true,
+      refreshToken: true,
+      lastSyncedAt: true,
+      googleEmail: true,
+    });
     expect(accounts[0]).not.toHaveProperty("refreshToken");
 
     expect(accounts).toEqual([

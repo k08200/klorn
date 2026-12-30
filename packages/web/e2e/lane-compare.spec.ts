@@ -33,7 +33,7 @@ for (const lang of ["en", "ko", "zh"] as const) {
     await signIn(page, { flags: FLAGS_ON, lang, handler: box.handler });
     await page.goto("/lane-compare");
     await expect(page.getByRole("heading", { level: 1, name: TITLE[lang] })).toBeVisible();
-    const links = page.locator('main a[href^="/email/e-"]');
+    const links = page.getByRole("main").locator('a[href^="/email/e-"]');
     await expect(links).toHaveCount(2);
     await expect(links.first()).toHaveAttribute("href", "/email/e-1?markRead=false");
     await expect(links.nth(1).locator("[data-lane]")).toHaveCount(3);

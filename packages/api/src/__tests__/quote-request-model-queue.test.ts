@@ -149,6 +149,18 @@ describe("the quote-request model read", () => {
     expect(after).not.toHaveBeenCalled();
   });
 
+  it("keeps a lost answer apart from a no", async () => {
+    await start(model("no JSON at all"));
+    queueModelReads(USER, [mail("lost")]);
+    await vi.waitFor(() => expect(mocks.stored).toHaveLength(1));
+    expect(mocks.stored[0]?.meta).toMatchObject({ request: false, unreadable: true });
+    await start(model(no));
+    queueModelReads(USER, [mail("no")]);
+    await vi.waitFor(() => expect(mocks.stored).toHaveLength(2));
+    expect(mocks.stored[1]?.meta).toMatchObject({ request: false });
+    expect(mocks.stored[1]?.meta).not.toHaveProperty("unreadable");
+  });
+
   it("asks again after the model or the prompt changed", async () => {
     await start(model(yes));
     queueModelReads(USER, [mail("m1")]);
@@ -328,6 +340,51 @@ describe("the quote-request model read", () => {
     await load();
     expect(modelReadRequestIds(USER)).toHaveLength(backlog.length);
     expect(complete).toHaveBeenCalledTimes(backlog.length);
+  });
+
+  it("logs why nothing is read, and nothing of the mail or the user", async () => {
+    const lines: string[] = [];
+    const keep = (...args: unknown[]) => void lines.push(args.map(String).join(" "));
+    const spies = (["log", "warn", "error"] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation(keep),
+    );
+    const failing = (name: string) =>
+      vi.fn(async () => {
+        throw Object.assign(new Error(`${ASK} pat@example.com`), { name, status: 429 });
+      });
+    try {
+      await start(failing("RateLimitError"));
+      queueModelReads(USER, [mail("m1")]);
+      await vi.waitFor(() => expect(lines).toHaveLength(1));
+      await start(failing("DailyCostCapExceededError"));
+      queueModelReads(USER, [mail("m1")]);
+      await vi.waitFor(() => expect(lines).toHaveLength(2));
+      mocks.money.mockResolvedValueOnce(false);
+      await start(model(yes));
+      queueModelReads(USER, many(3));
+      await vi.waitFor(() => expect(lines).toHaveLength(3));
+      mocks.money.mockRejectedValueOnce(new Error("no database"));
+      await start(model(yes));
+      queueModelReads(USER, many(3));
+      await vi.waitFor(() => expect(lines).toHaveLength(4));
+      // A read that works, and a pacer slot taken first, say nothing.
+      await start(failing("PacerBusyError"));
+      queueModelReads(USER, [mail("m2")]);
+      await start(model(yes));
+      queueModelReads(USER, [mail("m3")]);
+      await vi.waitFor(() => expect(readMail("m3")).not.toBeNull());
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toContain("[quote-request-read] call failed: RateLimitError 429");
+    expect(lines[1]).toContain("paused, allowance spent: DailyCostCapExceededError");
+    expect(lines[2]).toContain("paused: the money left today is kept for mail sorting");
+    expect(lines[3]).toContain("paused, failed before the call");
+    for (const secret of [ASK, "pat@example.com", "Fence", USER, "m1"]) {
+      for (const line of lines)
+        expect(line.replace("quote-request-read", "")).not.toContain(secret);
+    }
   });
 
   it("does not hold a spent allowance against the mail", async () => {

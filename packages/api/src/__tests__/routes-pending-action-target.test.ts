@@ -148,6 +148,25 @@ describe("GET /api/chat/pending-actions — what the client shows", () => {
     expect(actions[0]?.draftVersion).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it("names the account the server chose for a mail with no stored row, and none when it is unknown", async () => {
+    const { db } = await import("../db.js");
+    const base = {
+      conversationId: "c-1",
+      status: "PENDING",
+      toolName: "send_email",
+      reasoning: null,
+      result: null,
+      createdAt: new Date(),
+    };
+    const mail = { to: "a@example.com", subject: "S", body: "B" };
+    vi.mocked(db.pendingAction.findMany).mockResolvedValueOnce([
+      { ...base, id: "chosen", toolArgs: { ...mail, from_inbox: "inbox-work" } },
+      { ...base, id: "gone", toolArgs: { ...mail, in_reply_to_email_id: "gone" } },
+    ] as never);
+    emailFindMany.mockResolvedValueOnce([]);
+    expect((await list()).map((a) => a.fromInbox)).toEqual(["inbox-work", null]);
+  });
+
   it("still lists everything when the account cannot be read", async () => {
     emailFindMany.mockRejectedValueOnce(new Error("down"));
     const actions = await list();

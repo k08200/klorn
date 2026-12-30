@@ -255,7 +255,7 @@ describe("executeToolCall — floor enforcement for send_email", () => {
     }
   });
 
-  it("falls back to the primary account when in_reply_to_email_id resolves to nothing", async () => {
+  it("sends nothing when in_reply_to_email_id resolves to nothing: the account is not known", async () => {
     sendEmailMock.mockClear();
     findFirstMock.mockClear();
     findFirstMock.mockResolvedValueOnce(null); // stale / foreign id → no row
@@ -267,15 +267,14 @@ describe("executeToolCall — floor enforcement for send_email", () => {
       approvedAt: new Date("2026-06-04T09:00:00Z"),
       approvedBy: userId,
     });
-    await executeToolCall(
+    const result = await executeToolCall(
       userId,
       "send_email",
       { ...args, in_reply_to_email_id: "does-not-exist" },
       receipt,
     );
-    expect(sendEmailMock).toHaveBeenCalledWith(userId, args.to, args.subject, args.body, [], {
-      linkedInboxAccountId: undefined,
-    });
+    expect(JSON.parse(result)).toMatchObject({ error: expect.any(String) });
+    expect(sendEmailMock).not.toHaveBeenCalled();
   });
 
   describe("sent-mail origin", () => {

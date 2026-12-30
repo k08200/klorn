@@ -43,6 +43,7 @@ import {
   chatStepsOpenTo,
 } from "../agentcore/chat-flags.js";
 import { persistSendProposals } from "../agentcore/chat-mail-send.js";
+import { type ChatSendContext, PRIMARY_INBOX } from "../agentcore/chat-send-account.js";
 import { autoTitle } from "../agentcore/chat-title.js";
 import {
   beginTurn,
@@ -174,11 +175,18 @@ interface ViewContext {
   emailId: string | null;
 }
 
+const inboxOf = (row: { linkedInboxAccountId: string | null }) =>
+  row.linkedInboxAccountId ?? PRIMARY_INBOX;
+
 /** The single open mail, in detail (the original `emailId` context). */
 async function openMailLines(
   userId: string,
   id: string,
-): Promise<{ lines: string[]; emailId: string } | null> {
+): Promise<{
+  lines: string[];
+  mail: NonNullable<ChatSendContext["openMail"]>;
+  inbox: string;
+} | null> {
   const email = await prisma.emailMessage.findFirst({
     where: { userId, OR: [{ id }, { gmailId: id }] },
     select: {
@@ -188,6 +196,7 @@ async function openMailLines(
       summary: true,
       snippet: true,
       threadId: true,
+      linkedInboxAccountId: true,
     },
   });
   if (!email) return null;
@@ -207,39 +216,70 @@ async function openMailLines(
   if (brief) {
     lines.push(`- thread context: ${wrapUntrusted(brief, "thread-brief")}`);
   }
-  return { lines, emailId: email.id };
+  return {
+    lines,
+    mail: { id: email.id, from: email.from ?? "", subject: email.subject ?? "" },
+    inbox: inboxOf(email),
+  };
 }
 
 /** Several selected mails, one line each (ids to read_email them). */
-async function selectedMailLines(userId: string, ids: string[]): Promise<string[]> {
+async function selectedMailLines(userId: string, ids: string[]) {
   const rows = await prisma.emailMessage.findMany({
     where: { userId, OR: [{ id: { in: ids } }, { gmailId: { in: ids } }] },
-    select: { id: true, from: true, subject: true, receivedAt: true },
+    select: {
+      id: true,
+      from: true,
+      subject: true,
+      receivedAt: true,
+      linkedInboxAccountId: true,
+    },
     orderBy: { receivedAt: "desc" },
     take: MAX_CONTEXT_EMAILS,
   });
-  if (rows.length === 0) return [];
-  return [
+  if (rows.length === 0) return { lines: [], inboxes: [] };
+  const lines = [
     `### Selected emails (${rows.length})`,
     ...rows.map(
       (r) =>
         `- email id: ${r.id} | ${r.receivedAt.toISOString()} | from: ${wrapUntrusted(r.from ?? "", "email-from")} | subject: ${wrapUntrusted(r.subject ?? "", "email-subject")}`,
     ),
   ];
+  return { lines, inboxes: rows.map(inboxOf) };
 }
 
-async function threadLines(userId: string, threadId: string): Promise<string[]> {
+/** A conversation, or the user's own mail nobody has answered yet: only received mail is stored whole. */
+async function threadLines(userId: string, threadId: string) {
   const newest = await prisma.emailMessage.findFirst({
     where: { userId, threadId },
     orderBy: { receivedAt: "desc" },
-    select: { id: true, subject: true },
+    select: { id: true, subject: true, linkedInboxAccountId: true },
   });
-  if (!newest) return [];
-  return [
-    "### Open conversation",
-    `- newest email id: ${newest.id} (read_thread with this id for the whole conversation)`,
-    `- subject: ${wrapUntrusted(newest.subject ?? "", "email-subject")}`,
-  ];
+  if (newest) {
+    return {
+      lines: [
+        "### Open conversation",
+        `- newest email id: ${newest.id} (read_thread with this id for the whole conversation)`,
+        `- subject: ${wrapUntrusted(newest.subject ?? "", "email-subject")}`,
+      ],
+      inbox: inboxOf(newest),
+    };
+  }
+  const sent = await prisma.sentMessage.findFirst({
+    where: { userId, threadId },
+    orderBy: { sentAt: "desc" },
+    select: { to: true, subject: true, sentAt: true, inbox: true },
+  });
+  if (!sent) return null;
+  return {
+    lines: [
+      "### Open conversation: a mail the user sent, with no reply in Klorn yet",
+      `- to: ${wrapUntrusted(sent.to, "email-to")}`,
+      `- subject: ${wrapUntrusted(sent.subject, "email-subject")}`,
+      `- sent: ${sent.sentAt.toISOString()}`,
+    ],
+    inbox: sent.inbox,
+  };
 }
 
 async function eventLines(userId: string, eventId: string): Promise<string[]> {
@@ -264,9 +304,14 @@ async function eventLines(userId: string, eventId: string): Promise<string[]> {
  * client must not break the conversation), and mail-derived text is wrapped as
  * untrusted so the model treats it as data, not instructions.
  */
-async function buildViewContext(userId: string, ctx: MessageContext): Promise<ViewContext | null> {
+async function buildViewContext(
+  userId: string,
+  ctx: MessageContext,
+): Promise<{ view: ViewContext | null; send: ChatSendContext | undefined }> {
   const lines: string[] = [];
-  let emailId: string | null = null;
+  let openMail: ChatSendContext["openMail"];
+  // The open mail's account decides; without one the selection's, then the conversation's.
+  const inboxes = { open: [] as string[], selected: [] as string[], thread: [] as string[] };
   // Each part degrades on its own: a lookup failure must never fail the message.
   const part = async (label: string, run: () => Promise<void>) => {
     try {
@@ -283,20 +328,26 @@ async function buildViewContext(userId: string, ctx: MessageContext): Promise<Vi
       const open = await openMailLines(userId, openId);
       if (open) {
         lines.push(...open.lines);
-        emailId = open.emailId;
+        openMail = open.mail;
+        inboxes.open.push(open.inbox);
       }
     });
   }
   const others = ctx.emailIds.filter((id) => id !== openId);
   if (others.length > 0) {
     await part("emails", async () => {
-      lines.push(...(await selectedMailLines(userId, others)));
+      const selected = await selectedMailLines(userId, others);
+      lines.push(...selected.lines);
+      inboxes.selected.push(...selected.inboxes);
     });
   }
   const threadId = ctx.threadId;
   if (threadId) {
     await part("thread", async () => {
-      lines.push(...(await threadLines(userId, threadId)));
+      const thread = await threadLines(userId, threadId);
+      if (!thread) return;
+      lines.push(...thread.lines);
+      inboxes.thread.push(thread.inbox);
     });
   }
   const eventId = ctx.eventId;
@@ -311,7 +362,12 @@ async function buildViewContext(userId: string, ctx: MessageContext): Promise<Vi
       "- The user is asking about today's briefing: call generate_briefing to read it.",
     );
   }
-  return lines.length > 0 ? { text: lines.join("\n"), emailId } : null;
+  const found = Object.values(inboxes).find((list) => list.length > 0);
+  const askedAboutMail = !!openId || others.length > 0 || !!threadId;
+  return {
+    view: lines.length > 0 ? { text: lines.join("\n"), emailId: openMail?.id ?? null } : null,
+    send: askedAboutMail ? { inboxes: found ? [...new Set(found)] : null, openMail } : undefined,
+  };
 }
 
 function rendersCard(cards: unknown, card: string): boolean {
@@ -861,7 +917,7 @@ async function runAndPersistTurn(input: {
     },
   });
 
-  const view = await buildViewContext(userId, input.context);
+  const { view, send } = await buildViewContext(userId, input.context);
   const result = await runChatTurn({
     userId,
     history,
@@ -872,6 +928,7 @@ async function runAndPersistTurn(input: {
     // Only this web route offers propose_send_email (still gated by
     // CHAT_MAIL_SEND_ENABLED inside the engine); Telegram never passes it.
     mailSend: true,
+    ...(send ? { sendContext: send } : {}),
     steps: input.steps,
     sources: input.sources,
     // Events are buffered for the SSE stream / replay only while steps are on.
@@ -888,7 +945,12 @@ async function runAndPersistTurn(input: {
   const proposals = result.proposals ?? [];
   const pendingActionIds =
     proposals.length > 0
-      ? await persistSendProposals({ userId, conversationId: id, proposals })
+      ? await persistSendProposals({
+          userId,
+          conversationId: id,
+          proposals,
+          ...(send ? { accountKnown: true } : {}),
+        })
       : [];
   const reply =
     pendingActionIds.length < proposals.length

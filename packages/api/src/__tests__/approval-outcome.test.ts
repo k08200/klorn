@@ -40,15 +40,16 @@ describe("draftVersion", () => {
     expect(draftVersion("send_email", JSON.stringify(mail))).toBe(draftVersion("send_email", mail));
   });
 
-  it("changes with every part of the mail, the one it answers included", () => {
+  it("changes with every part of the mail, the one it answers and its account included", () => {
     const versions = [
       mail,
       { ...mail, to: "b@x.example" },
       { ...mail, subject: "S2" },
       { ...mail, body: "B2" },
       { ...mail, in_reply_to_email_id: "email-1" },
+      { ...mail, from_inbox: "work" },
     ].map((m) => draftVersion("send_email", m));
-    expect(new Set(versions).size).toBe(5);
+    expect(new Set(versions).size).toBe(6);
   });
 
   it("is null for anything but a prepared mail", () => {

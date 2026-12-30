@@ -168,7 +168,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     };
     // FormData (a multipart upload) goes as-is: fetch sets the boundary itself.
     const multipart = typeof FormData !== "undefined" && body instanceof FormData;
-    if (body !== undefined && !multipart) headers["Content-Type"] = "application/json";
+    // Also without a body: Android labels a bare DELETE as a web form, and the API
+    // answers a form with 415, so nothing would be deleted.
+    if (method !== "GET" && !multipart) headers["Content-Type"] = "application/json";
     const token = requestOptions.anonymous ? null : options.getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
 

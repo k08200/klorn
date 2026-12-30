@@ -12,7 +12,7 @@
  *
  * - reply deadlines: mail/today-customer-replies.ts `todayCustomerReplies`
  *   (Today's customer replies block, `GET /api/inbox/customer-replies`);
- * - PUSH / MEETING mail: judge/email-lanes.ts `pageEmailIdsInLane` with Today's
+ * - PUSH / MEETING mail: judge/email-lanes.ts `newestEmailIdsInLane` with Today's
  *   PUSH window (judge/today-push-window.ts) and the cross-device handled rule
  *   (`hideHandled`), as Today's lane blocks page `GET /api/email`;
  * - approvals: PendingAction PENDING, as `GET /api/chat/pending-actions`
@@ -49,7 +49,7 @@ import { prisma } from "../db.js";
 import {
   type InboxScope,
   listLaneInfoByEmail,
-  pageEmailIdsInLane,
+  newestEmailIdsInLane,
   resolveInboxScope,
 } from "../judge/email-lanes.js";
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
@@ -57,6 +57,7 @@ import { endedMailIds } from "../judge/today-ended-mail.js";
 import { todayPushCutoff } from "../judge/today-push-window.js";
 import { listAccountHealth } from "../mail/account-health.js";
 import { customerThreadKey, todayCustomerReplies } from "../mail/today-customer-replies.js";
+import { readUserAccounts, type SharedUserAccounts } from "../mail/user-accounts.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { mailsWithPendingReminder } from "../pim/mail-reminder.js";
 import { captureDbFailure } from "../report-db-failure.js";
@@ -151,6 +152,8 @@ function inScope(scope: InboxScope, accountId: string | null): boolean {
 }
 
 type Labels = ReadonlyMap<string | null, string>;
+/** The mail sources run beside the account read; their rows get a label at the end. */
+const NO_LABELS: Labels = new Map();
 
 function makeItem(
   kind: NeedsYouKind,
@@ -158,7 +161,7 @@ function makeItem(
   fields: Omit<NeedsYouItem, "id" | "kind" | "sourceId" | "inboxLabel" | "overdue"> & {
     overdue?: boolean;
   },
-  labels: Labels,
+  labels: Labels = NO_LABELS,
 ): NeedsYouItem {
   return {
     id: `${kind}:${sourceId}`,
@@ -234,16 +237,22 @@ export function labelsOf(
  * The user's own account labels, keyed as `labelsOf` reads them. A failed read
  * is not a failed source: rows then fall back to the address.
  */
-async function customLabelsOf(userId: string): Promise<Map<string | null, string>> {
+async function customLabelsOf(
+  userId: string,
+  shared: SharedUserAccounts,
+): Promise<Map<string | null, string>> {
   const custom = new Map<string | null, string>();
   try {
-    const [user, linked] = await Promise.all([
-      prisma.user.findUnique({ where: { id: userId }, select: { primaryInboxLabel: true } }),
-      prisma.linkedInboxAccount.findMany({
-        where: { userId },
-        select: { id: true, label: true },
-      }),
-    ]);
+    const known = await shared;
+    const [user, linked] = known
+      ? [known.user, known.linked]
+      : await Promise.all([
+          prisma.user.findUnique({ where: { id: userId }, select: { primaryInboxLabel: true } }),
+          prisma.linkedInboxAccount.findMany({
+            where: { userId },
+            select: { id: true, label: true },
+          }),
+        ]);
     if (user?.primaryInboxLabel) custom.set(null, user.primaryInboxLabel);
     for (const { id, label } of linked) if (label) custom.set(id, label);
   } catch (err) {
@@ -259,58 +268,54 @@ async function replyDeadlineCandidates(
   userId: string,
   now: Date,
   scope: InboxScope,
-  labels: Labels,
+  accounts: SharedUserAccounts,
 ): Promise<RankedCandidate[]> {
-  const { replies, undatedQuotes = [] } = await todayCustomerReplies(userId, now);
   // PEOPLE_HOME shows each mail's sender and lane; nobody else gets, or pays for, either.
   const people = peopleHomeOpenTo(userId);
-  const lanes = people
-    ? await listLaneInfoByEmail(
-        userId,
-        [...replies, ...undatedQuotes].map(({ emailId }) => emailId),
-      )
-    : null;
+  // Read as soon as it is known which mails may be listed, beside their checks.
+  let reading: ReturnType<typeof listLaneInfoByEmail> | undefined;
+  const { replies, undatedQuotes = [] } = await todayCustomerReplies(userId, now, undefined, {
+    accounts,
+    onPage: (ids) => {
+      if (!people) return;
+      reading = listLaneInfoByEmail(userId, [...ids]);
+      // Awaited below; until then a failure must not count as unhandled.
+      reading.catch(() => undefined);
+    },
+  });
+  const listed = [...replies, ...undatedQuotes].map(({ emailId }) => emailId);
+  const lanes = people ? await (reading ?? listLaneInfoByEmail(userId, listed)) : null;
   const dated = replies
     .filter(({ linkedInboxAccountId = null }) => inScope(scope, linkedInboxAccountId))
     .map((reply) => ({
       group: "datedDeadline" as const,
       threadKey: reply.threadKey,
-      item: makeItem(
-        "replyDeadline",
-        reply.emailId,
-        {
-          title: reply.subject || reply.from,
-          why: reply.overdue ? `Overdue: ${reply.deadline}` : `Due ${reply.deadline}`,
-          inboxAccountId: reply.linkedInboxAccountId ?? null,
-          primaryAction: "reply",
-          href: `/email/${encodeURIComponent(reply.emailId)}`,
-          at: reply.dueAt,
-          ...(reply.dueTimeKnown === false && { dueTimeKnown: false as const }),
-          ...(people ? { from: reply.from, tier: lanes?.get(reply.emailId)?.tier } : {}),
-          overdue: reply.overdue,
-        },
-        labels,
-      ),
+      item: makeItem("replyDeadline", reply.emailId, {
+        title: reply.subject || reply.from,
+        why: reply.overdue ? `Overdue: ${reply.deadline}` : `Due ${reply.deadline}`,
+        inboxAccountId: reply.linkedInboxAccountId ?? null,
+        primaryAction: "reply",
+        href: `/email/${encodeURIComponent(reply.emailId)}`,
+        at: reply.dueAt,
+        ...(reply.dueTimeKnown === false && { dueTimeKnown: false as const }),
+        ...(people ? { from: reply.from, tier: lanes?.get(reply.emailId)?.tier } : {}),
+        overdue: reply.overdue,
+      }),
     }));
   const undated = undatedQuotes
     .filter(({ linkedInboxAccountId = null }) => inScope(scope, linkedInboxAccountId))
     .map((quote) => ({
       group: "undatedDeadline" as const,
       threadKey: quote.threadKey,
-      item: makeItem(
-        "replyDeadline",
-        quote.emailId,
-        {
-          title: quote.subject || quote.from,
-          why: "A quote request with no deadline yet. Set one so Klorn can remind you.",
-          inboxAccountId: quote.linkedInboxAccountId ?? null,
-          primaryAction: "setDeadline",
-          href: `/email/${encodeURIComponent(quote.emailId)}`,
-          at: null,
-          ...(people ? { from: quote.from, tier: lanes?.get(quote.emailId)?.tier } : {}),
-        },
-        labels,
-      ),
+      item: makeItem("replyDeadline", quote.emailId, {
+        title: quote.subject || quote.from,
+        why: "A quote request with no deadline yet. Set one so Klorn can remind you.",
+        inboxAccountId: quote.linkedInboxAccountId ?? null,
+        primaryAction: "setDeadline",
+        href: `/email/${encodeURIComponent(quote.emailId)}`,
+        at: null,
+        ...(people ? { from: quote.from, tier: lanes?.get(quote.emailId)?.tier } : {}),
+      }),
     }));
   return [...dated, ...undated];
 }
@@ -325,21 +330,22 @@ async function laneCandidates(
   lane: "PUSH" | "MEETING",
   now: Date,
   scope: InboxScope,
-  labels: Labels,
   language: string,
 ): Promise<RankedCandidate[]> {
   const since = todayPushCutoff(now);
-  const { ids } = await pageEmailIdsInLane({
-    userId,
-    lane,
-    scope,
-    hideHandled: true,
-    receivedSince: since,
+  const lookup = { userId, lane, scope, hideHandled: true, receivedSince: since, skip: 0 } as const;
+  // Read side by side, with room for the ended mail that is left out after.
+  const room = 2 * NEEDS_YOU_LANE_SCAN;
+  const [found, leaveOut] = await Promise.all([
+    newestEmailIdsInLane({ ...lookup, take: room }),
     // Only PUSH can hold a sign-in code or a promotion.
-    leaveOut: lane === "PUSH" ? await endedMailIds(userId, since, now) : undefined,
-    skip: 0,
-    take: NEEDS_YOU_LANE_SCAN,
-  });
+    lane === "PUSH" ? endedMailIds(userId, since, now) : [],
+  ]);
+  const ended = new Set(leaveOut);
+  let ids = found.filter((id) => !ended.has(id)).slice(0, NEEDS_YOU_LANE_SCAN);
+  if (found.length === room && ids.length < NEEDS_YOU_LANE_SCAN) {
+    ids = await newestEmailIdsInLane({ ...lookup, leaveOut, take: NEEDS_YOU_LANE_SCAN });
+  }
   if (ids.length === 0) return [];
   const people = peopleHomeOpenTo(userId);
   const [rows, laneInfo] = await Promise.all([
@@ -373,20 +379,15 @@ async function laneCandidates(
       return {
         group: lane === "PUSH" ? ("pushMail" as const) : ("meeting" as const),
         threadKey: customerThreadKey(row),
-        item: makeItem(
-          kind,
-          row.id,
-          {
-            title: row.subject || row.from,
-            why: resolveTierReason(laneInfo.get(row.id)?.reason, language) ?? fallbackWhy,
-            inboxAccountId: row.linkedInboxAccountId,
-            primaryAction: action,
-            href: `/email/${encodeURIComponent(row.id)}`,
-            at: row.receivedAt.toISOString(),
-            ...(people ? { from: row.from, tier: lane } : {}),
-          },
-          labels,
-        ),
+        item: makeItem(kind, row.id, {
+          title: row.subject || row.from,
+          why: resolveTierReason(laneInfo.get(row.id)?.reason, language) ?? fallbackWhy,
+          inboxAccountId: row.linkedInboxAccountId,
+          primaryAction: action,
+          href: `/email/${encodeURIComponent(row.id)}`,
+          at: row.receivedAt.toISOString(),
+          ...(people ? { from: row.from, tier: lane } : {}),
+        }),
       };
     });
 }
@@ -431,7 +432,6 @@ async function approvalCandidates(
   userId: string,
   now: Date,
   scope: InboxScope,
-  labels: Labels,
 ): Promise<RankedCandidate[]> {
   const pending = await prisma.pendingAction.findMany({
     where: { userId, status: "PENDING" },
@@ -492,19 +492,14 @@ async function approvalCandidates(
     candidates.push({
       group: "approval",
       threadKey: null,
-      item: makeItem(
-        "approval",
-        action.id,
-        {
-          title: subject ?? target ?? action.conversation?.title ?? toolTitle(action.toolName),
-          why: action.reasoning?.trim() || "The assistant is waiting for your go-ahead.",
-          inboxAccountId,
-          primaryAction: "review",
-          href: "/assistant/approvals",
-          at: action.createdAt.toISOString(),
-        },
-        labels,
-      ),
+      item: makeItem("approval", action.id, {
+        title: subject ?? target ?? action.conversation?.title ?? toolTitle(action.toolName),
+        why: action.reasoning?.trim() || "The assistant is waiting for your go-ahead.",
+        inboxAccountId,
+        primaryAction: "review",
+        href: "/assistant/approvals",
+        at: action.createdAt.toISOString(),
+      }),
     });
   }
   return candidates;
@@ -555,36 +550,42 @@ export async function buildNeedsYou(
   { now = new Date(), language = "en" }: { now?: Date; language?: string } = {},
 ): Promise<NeedsYouResponse> {
   const incomplete = new Set<NeedsYouKind>();
-  // Labels come from the account list; without it rows still carry their ids.
-  let accounts: AccountHealthEntry[] = [];
-  const customLabels = customLabelsOf(userId);
-  try {
-    accounts = (await listAccountHealth(userId)).accounts;
-  } catch (err) {
-    captureDbFailure("[NEEDS-YOU] source failed", err, {
-      tags: { scope: "today.needsYou.account" },
-      extra: { userId },
-    });
-    incomplete.add("account");
-  }
-  const labels = labelsOf(accounts, await customLabels);
-  const [putOff, ...groups] = await Promise.all([
+  // Read once for all that need them; whoever gets nothing reads for itself.
+  const shared = readUserAccounts(userId).catch(() => undefined);
+  // Everything is read at once: nothing here waits for the account list, which
+  // only names the rows' accounts. Without it rows still carry their ids.
+  const [accounts, customLabels, putOff, ...groups] = await Promise.all([
+    listAccountHealth(userId, shared).then(
+      (health) => health.accounts,
+      (err): AccountHealthEntry[] => {
+        captureDbFailure("[NEEDS-YOU] source failed", err, {
+          tags: { scope: "today.needsYou.account" },
+          extra: { userId },
+        });
+        incomplete.add("account");
+        return [];
+      },
+    ),
+    customLabelsOf(userId, shared),
     putOffMails(userId),
     settle("replyDeadline", userId, incomplete, () =>
-      replyDeadlineCandidates(userId, now, scope, labels),
+      replyDeadlineCandidates(userId, now, scope, shared),
     ),
     settle("pushMail", userId, incomplete, () =>
-      laneCandidates(userId, "PUSH", now, scope, labels, language),
+      laneCandidates(userId, "PUSH", now, scope, language),
     ),
     settle("meeting", userId, incomplete, () =>
-      laneCandidates(userId, "MEETING", now, scope, labels, language),
+      laneCandidates(userId, "MEETING", now, scope, language),
     ),
-    settle("approval", userId, incomplete, () => approvalCandidates(userId, now, scope, labels)),
+    settle("approval", userId, incomplete, () => approvalCandidates(userId, now, scope)),
   ]);
   const candidates = groups
     .flat()
     .filter(({ item }) => !(MAIL_GROUPS.has(item.kind) && putOff.has(item.sourceId)));
-  const items = rankNeedsYou([...candidates, ...accountCandidates(accounts, scope, labels)]);
+  const labels = labelsOf(accounts, customLabels);
+  const items = rankNeedsYou([...candidates, ...accountCandidates(accounts, scope, labels)]).map(
+    (item) => ({ ...item, inboxLabel: labels.get(item.inboxAccountId) ?? null }),
+  );
   const order: NeedsYouKind[] = ["replyDeadline", "pushMail", "meeting", "approval", "account"];
   return {
     items,

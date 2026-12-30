@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({
   findFirst: vi.fn(),
   linkedFindMany: vi.fn(),
-  tokenFindFirst: vi.fn(),
+  tokenFindMany: vi.fn(),
   userFindUnique: vi.fn(),
   createTransport: vi.fn(),
 }));
@@ -18,7 +18,7 @@ const h = vi.hoisted(() => ({
 vi.mock("../db.js", () => {
   const prisma = {
     linkedInboxAccount: { findFirst: h.findFirst, findMany: h.linkedFindMany },
-    userToken: { findFirst: h.tokenFindFirst },
+    userToken: { findMany: h.tokenFindMany },
     user: { findUnique: h.userFindUnique },
   };
   return { prisma, db: prisma };
@@ -106,7 +106,7 @@ describe("other per-provider lists", () => {
 
   it("Account Health reports a preset account as that preset, never as Gmail", async () => {
     h.userFindUnique.mockResolvedValue({ email: "me@example.com" });
-    h.tokenFindFirst.mockResolvedValue(null);
+    h.tokenFindMany.mockResolvedValue([]);
     h.linkedFindMany.mockResolvedValue(
       IMAP_PRESET_KEYS.map((provider, index) => ({
         id: `acc-${index}`,

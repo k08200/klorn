@@ -41,7 +41,7 @@ for (const lang of ["en", "ko", "zh"] as const) {
       await page.setViewportSize(theme === "light" ? DESKTOP : PHONE);
       await signIn(page, { flags: FLAGS_ON, handler: live(), lang, theme });
       await page.goto("/code?mail=mail-1");
-      const main = page.locator("main");
+      const main = page.getByRole("main");
       await expect(main.getByRole("heading", { name: TEXT[lang].title })).toBeVisible();
       await expect(page.getByTestId("code")).toHaveText(CODE);
       await main.getByRole("button", { name: TEXT[lang].copy }).click();

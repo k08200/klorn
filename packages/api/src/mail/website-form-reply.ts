@@ -132,19 +132,35 @@ export async function addressChoices(
       where: { userId, id: { in: ids.slice(at, at + CHUNK) } },
       select: { id: true, from: true, to: true, cc: true, body: true },
     });
-    for (const { id, from, to, cc, body } of rows) {
-      const lists = [...splitAddressList(to), ...splitAddressList(cc ?? "")];
-      const own = new Set([...mine, ...lists.map(extractEmailAddress).filter(Boolean)]);
-      const others = fieldAddressesOf({ from, body }, own);
-      // A site's address, or a site's at the user's own company; a colleague can be answered.
-      const nobody = isMachine(from) || (isFromOwn(from, mine) && isFormSender(from, mine));
-      if (!others.length && !nobody) continue;
-      const choices = [...(nobody ? [] : [extractEmailAddress(from)]), ...others];
-      found.set(id, {
-        replyTo: null,
-        ...(choices.length ? { choices: choices.slice(0, MAX_CHOICES) } : {}),
-      });
-    }
+    for (const [id, choice] of addressChoicesIn(rows, mine)) found.set(id, choice);
+  }
+  return found;
+}
+
+/** addressChoices for mails already read. */
+export function addressChoicesIn(
+  rows: ReadonlyArray<{
+    id: string;
+    from: string;
+    to: string;
+    cc: string | null;
+    body: string | null;
+  }>,
+  mine: ReadonlySet<string>,
+): Map<string, WebsiteFormSource> {
+  const found = new Map<string, WebsiteFormSource>();
+  for (const { id, from, to, cc, body } of rows) {
+    const lists = [...splitAddressList(to), ...splitAddressList(cc ?? "")];
+    const own = new Set([...mine, ...lists.map(extractEmailAddress).filter(Boolean)]);
+    const others = fieldAddressesOf({ from, body }, own);
+    // A site's address, or a site's at the user's own company; a colleague can be answered.
+    const nobody = isMachine(from) || (isFromOwn(from, mine) && isFormSender(from, mine));
+    if (!others.length && !nobody) continue;
+    const choices = [...(nobody ? [] : [extractEmailAddress(from)]), ...others];
+    found.set(id, {
+      replyTo: null,
+      ...(choices.length ? { choices: choices.slice(0, MAX_CHOICES) } : {}),
+    });
   }
   return found;
 }
