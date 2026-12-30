@@ -33,8 +33,23 @@ export interface SecondLookRow {
   listUnsubscribeMailto: string | null;
 }
 
-/** The one hour the mail names, still ahead; null for none, several, or a past one. */
-function meetingAhead(facts: StoredFacts["facts"], now: Date): Date | null {
+/**
+ * The one hour the mail names as settled, still ahead; null for none, several, or
+ * a past one. Settled by its own words, or because a person names an hour and
+ * asks nothing: no question, and no answer, decision or attendance wanted.
+ */
+function meetingAhead(
+  facts: StoredFacts["facts"],
+  wanted: { settledMeeting: boolean; question: boolean },
+  now: Date,
+): Date | null {
+  const told =
+    facts !== null &&
+    PEOPLE.has(facts.kind) &&
+    !facts.event?.hasInvite &&
+    !wanted.question &&
+    !facts.asks.some(({ kind }) => kind === "reply" || kind === "decide" || kind === "attend");
+  if (!wanted.settledMeeting && !told) return null;
   const times = facts?.event?.proposedTimes ?? [];
   const at = times.length === 1 ? new Date(times[0]) : null;
   return at && at.getTime() > now.getTime() ? at : null;
@@ -89,7 +104,7 @@ export async function secondLookFor(
     const [stranger, wroteTo, unknownMeetingAt] = await Promise.all([
       suspected || wanted.claimsPast || wanted.giftCards ? isStranger(userId, mail) : false,
       wanted.asAsked ? hasWrittenTo(userId, mail.from) : true,
-      wanted.settledMeeting ? unknownToCalendar(userId, meetingAhead(facts, now)) : null,
+      unknownToCalendar(userId, meetingAhead(facts, wanted, now)),
     ]);
     return secondLookNotes(wanted, {
       hasFile,

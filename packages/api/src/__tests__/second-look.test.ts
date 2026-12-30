@@ -120,6 +120,7 @@ describe("secondLookNotes", () => {
   const all: WantedChecks = {
     missingFile: true,
     settledMeeting: true,
+    question: true,
     asAsked: true,
     claimsPast: true,
     giftCards: true,
@@ -127,6 +128,7 @@ describe("secondLookNotes", () => {
   const none: WantedChecks = {
     missingFile: false,
     settledMeeting: false,
+    question: false,
     asAsked: false,
     claimsPast: false,
     giftCards: false,
