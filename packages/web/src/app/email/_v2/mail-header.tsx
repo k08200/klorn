@@ -142,9 +142,11 @@ export function MailHeader(props: MailHeaderProps) {
   const segments = laneSegments(view.lane).map((lane): Segment<LaneView> => {
     if (lane === "ALL") return { id: lane, label: t("mailV2.lane.all") };
     const name = laneName(lane);
-    const total = counts?.[lane].total ?? 0;
+    // Null while the counts are unknown: no number, never a made-up zero.
+    const total = counts?.[lane].total ?? null;
     const unread = counts?.[lane].unread ?? 0;
-    const spoken = t("mailV2.list.laneCount", { lane: name, count: String(total) });
+    const spoken =
+      total === null ? name : t("mailV2.list.laneCount", { lane: name, count: String(total) });
     const withUnread =
       unread > 0
         ? `${spoken}, ${t("mailV2.list.laneUnread", { lane: name, count: String(unread) })}`
@@ -155,7 +157,7 @@ export function MailHeader(props: MailHeaderProps) {
       leading: <span aria-hidden="true" className={`size-1.5 rounded-full ${LANE_DOT[lane]}`} />,
       // Same meaning as the tally under the control and the list itself: the
       // mail in the lane. Unread rides along in the spoken name and the title.
-      count: total,
+      count: total ?? undefined,
       checkedClass: LANE_INK_CLASS[lane],
       ariaLabel: withUnread,
       title: withUnread,
