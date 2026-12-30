@@ -1,5 +1,11 @@
 # Before v3 decides real mail for everyone
 
+**Update, 2026-12-30: it does.** On the founder's decision policy v3.7 decides real
+mail for every user since 09:17:51 UTC, without a cohort step
+(`JUDGE_V3_POLICY=true`, `JUDGE_V3_SHADOW=true`, `JUDGE_V3_POLICY_VERSION=v3.7`), and
+`JUDGE_ALERT_PUSH=true`. The v2 lane stands only when no facts come. Live counts are
+kept on #2120. What follows was written before; the accepted limits still hold.
+
 What still stands between policy v3.7 and being the judge for all real mail
 (2026-12-25). Accuracy figures and their sets: `lane-standard.md` and the PRs
 named here. Switching a policy version or a flag is a founder decision.
@@ -13,7 +19,7 @@ playground cannot run v3.7 alone.
 | # | Point | Why | State |
 |---|---|---|---|
 | 1 | Links behind a word, users' pages, redirects, phone numbers | A genuine service can carry a stranger's trap; v3.6 dropped the fraud suspicion without looking there | Built, in review |
-| 2 | A look at v3 on real mail, counts only | Every figure so far, point 3 too, is on synthetic mail. The shadow report (`JUDGE_V3_SHADOW`) compares lanes without showing a mail | Not started; needs someone with production access |
+| 2 | A look at v3 on real mail, counts only | Every figure so far, point 3 too, is on synthetic mail. The shadow report (`JUDGE_V3_SHADOW`) compares lanes without showing a mail | Skipped as a step before the switch; counted live since 2026-12-30 |
 | 3 | Unseen set for the final version | `lane-bench-final-1`, 150 mails across all lanes, written blind | Done 2026-12-25: 140 · 142 · 141 of 150 (94%), no scam rang or was hidden. The set counts as read from here on |
 | 4 | What happens without an answer | With no facts the v2 lane stands. In the benchmark at most one mail in a run of about 100 got no answer; the live rate and the added seconds per mail are unknown | Read from production logs |
 | 5 | Way back | Set the version back to v3.1, or `JUDGE_V3_POLICY` off for v2. Lanes already written stay as they are | Try once on the cohort before opening to everyone |
@@ -49,7 +55,7 @@ playground cannot run v3.7 alone.
   figure needs new sentences. An hour from 7 to 12 with no am/pm ("8시까지") stays
   unread on purpose; 1 to 6 is the afternoon.
 
-## Order proposed
+## Order proposed (not followed: the founder chose everyone at once)
 
 1. Merge point 1. (Point 3 is measured with it.)
 2. Select v3.7. The playground and the stored facts follow at once.
