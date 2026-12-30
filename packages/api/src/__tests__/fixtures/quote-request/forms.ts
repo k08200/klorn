@@ -1,9 +1,11 @@
 /**
- * `forms.json`: mails from a business's contact form and mails laid out like
- * one (per language 130 requests, 190 others of six kinds), every one made up,
- * by two authors who had seen nothing of this repository, after
- * mail/website-form.ts and the model's form note were written. Do not read it
- * to change either, or it stops measuring.
+ * `forms.json` and `forms-unseen.json`: mails from a business's contact form
+ * and mails laid out like one, every one made up, by authors who had seen
+ * nothing of this repository, half English and half Korean, two in five a
+ * request. The first (640) was scored blind once, then opened to fix
+ * mail/website-form.ts and the model's form note. The second (320) was written
+ * for the judgement after that: do not read it to change either, or it stops
+ * measuring.
  *
  * What the product does with one of these mails, short of the model's answer.
  */
@@ -28,7 +30,9 @@ export interface FormCase extends RequestCase {
 
 export function loadFormCases(set = "forms"): FormCase[] {
   const file = join(dirname(fileURLToPath(import.meta.url)), `${set}.json`);
-  return JSON.parse(readFileSync(file, "utf-8")) as FormCase[];
+  // The authors wrote people on free mail as jo@example.org; the rule knows such providers by name.
+  const text = readFileSync(file, "utf-8").replace(/@example\.(?:com|org|net)\b/g, "@gmail.com");
+  return JSON.parse(text) as FormCase[];
 }
 
 export interface FormReading {

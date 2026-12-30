@@ -43,6 +43,19 @@ describe("visitorAddress", () => {
       "a name under from:",
       "This is an enquiry via https://shop.example.com/ from:\nJo Bloggs <jo@example.com>\n\nHi",
     ],
+    ["the owner's own names", "Client | Jo\nPet | Rex\nContact | jo@example.com\nNote | how much?"],
+    ["name beside it", "Your details\nJo Bloggs, jo@example.com\n\nYour message\nHi"],
+    ["arrows", "[fullname] => Jo\n[mail] => jo@example.com\n[comments] => hi"],
+    ["a dash", "Name — Jo\nMail — jo@example.com\nMessage — hi"],
+    ["spaced labels", "이      름 : 김철수\n이  메  일 : jo@example.com"],
+    [
+      "numbered questions",
+      "1. Who are you?\n> Jo\n\n2. What for?\n> A gate\n\n3. How do we get hold of you?\n> jo@example.com",
+    ],
+    [
+      "a colleague beside it",
+      "Name: Jo\nEmail: jo@example.com\nMessage: my brother ann@example.com has the key",
+    ],
     ["typed twice", "Name: Jo\nEmail: jo@example.com\nConfirm email: JO@example.com"],
   ])("reads the email field: %s", (_, body) => {
     expect(isFormLayout(mail(body))).toBe(true);
@@ -73,6 +86,10 @@ describe("visitorAddress", () => {
       "Name: Jo\nEmail: jo@@naver\nMessage: hi\n--\nShop / 문의메일 hi@example.org",
     ],
     ["the shop's under any label", "Name: Jo\nMessage: hi\nEmail: sales@shop.example.com"],
+    [
+      "an answer wanted elsewhere",
+      "Name: Jo\nEmail: jo@example.com\nMessage: mailbox full, reply to ann@example.com",
+    ],
     ["one after the label's word", "Name: Jo\nMessage: hi\nQuestions? Write to a@example.com"],
   ])("takes none from %s", (_, body) => {
     expect(address(body)).toBeNull();
@@ -165,6 +182,8 @@ describe("the form itself", () => {
 
   it("shows a name only where one was typed", () => {
     expect(visitorName(mail("Name: Jo Bloggs\nEmail: jo@example.com"))).toBe("Jo Bloggs");
+    expect(visitorName(mail("From: Jo Bloggs <jo@example.com>\nSubject: hi"))).toBe("Jo Bloggs");
+    expect(visitorName(mail("From: jo@example.com\nSubject: hi"))).toBeNull();
     expect(visitorName(mail("이름\n김철수\n이메일\njo@example.com"))).toBe("김철수");
     expect(visitorName(mail("Name: https://example.com/win\nEmail: jo@example.com"))).toBeNull();
     expect(visitorName(mail(`Name: ${"a".repeat(80)}`))).toBeNull();

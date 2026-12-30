@@ -264,7 +264,7 @@ const ko: Record<string, string> = {
   "today.customerReplies.form.replyTo":
     "홈페이지 문의 양식으로 온 메일이에요. 답장은 방문자가 적은 {address} 주소로 가요.",
   "today.customerReplies.form.noAddress":
-    "홈페이지 문의 양식으로 온 메일인데 답장할 이메일 주소가 없어요. 메일에 전화번호가 있는지 확인해 주세요.",
+    "홈페이지 문의 양식으로 온 메일인데 이메일 칸에 쓸 수 있는 주소가 없어서 바로 답장할 수 없어요. 메일을 열어 연락할 방법을 확인해 주세요.",
   "today.customerReplies.quote.awaitingQuote": "견적 요청됨, 아직 보내지 않음",
   "today.customerReplies.quote.unverified": "견적 발송 여부를 확인하지 못했어요",
   "today.customerReplies.done.question": "다른 앱에서 답장했나요?",
@@ -1763,7 +1763,7 @@ const ko: Record<string, string> = {
   "emailDetail.replyDraft.form.replyTo":
     "홈페이지 문의 양식으로 온 메일이에요. 답장은 {address} 주소로 가요. 방문자가 직접 적은 주소라 Klorn이 확인할 수 없으니, 보내기 전에 맞는지 봐 주세요.",
   "emailDetail.replyDraft.form.noAddress":
-    "홈페이지 문의 양식으로 온 메일인데 답장할 이메일 주소가 없어요. 메일에 전화번호가 있는지 보거나, 받는 사람에 주소를 직접 적어 주세요.",
+    "홈페이지 문의 양식으로 온 메일인데 이메일 칸에 쓸 수 있는 주소가 없어요. 메일에서 다른 연락 방법을 찾거나, 받는 사람에 주소를 직접 적어 주세요.",
   "emailDetail.replyDraft.toLabel": "받는 사람",
   "emailDetail.replyDraft.subjectLabel": "제목",
   "emailDetail.replyDraft.attachBriefLabel": "첨부파일 분석 요약 첨부",

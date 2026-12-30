@@ -125,5 +125,5 @@ export async function websiteFormFor(
 export function websiteFormReplyRefusal({ replyTo }: WebsiteFormSource): string {
   return replyTo
     ? `This mail came from a website form, so a reply would not reach the visitor. They left ${replyTo}: open the mail in Klorn on the web to answer it, or write to that address.`
-    : "This mail came from a website form and holds no address to reply to.";
+    : "This mail came from a website form, and its email field holds no address to reply to.";
 }

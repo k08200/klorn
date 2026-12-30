@@ -79,14 +79,15 @@ Answer with JSON only: {"sender": "customer", "supplier", "colleague" or "other"
  * Added for a mail that is laid out as a contact form's. The rules above stand;
  * this says who "the sender" is.
  */
-export const MODEL_READ_FORM_NOTE = `This email was sent by a website or a form tool, not by a person, and is laid out in labelled fields. First tell who filled the form in, by whom the text speaks to:
+export const MODEL_READ_FORM_NOTE = `This email was sent by a website or a form tool, not by a person, and is laid out in labelled fields. Nearly always a visitor filled in the business's own form: "the sender" in everything above is then that visitor, whatever the From address says, so judge what they typed or chose. A few words are enough. A field is theirs too: a service, a subject or an enquiry type they chose that names a quote or an estimate asks for a price when they also describe what they want. "A new enquiry has been received", "문의가 접수되었습니다" and the like are said to the business about its visitor.
 
-- It speaks to the business about somebody else ("you have a new submission", "a new enquiry has come in", "새 문의가 등록되었습니다"), or only lists the fields: a visitor filled in the business's own form. "The sender" in everything above is that visitor, whatever the From address says; judge what they typed or chose. A field is theirs too: a service, a subject or an enquiry type they chose that names a quote or an estimate asks for a price when they also describe what they want.
-- It speaks to the very person who filled it in ("thanks for getting in touch", "we have received your message", "here is a copy of your answers", "문의해 주셔서 감사합니다", "접수되었습니다, 답변드리겠습니다"): the business itself wrote to another company and this is that company's confirmation. No customer asks anything, however plainly the repeated message asks for a price: "sender" is "other" and "request" is false.
+The exception is a confirmation from another company that repeats what the business itself typed into that company's form. It greets or thanks the very person who filled it in ("thanks for getting in touch, we will reply soon", "here is a copy of your answers", "문의해 주셔서 감사합니다, 곧 답변드리겠습니다"). No customer asks anything there, however plainly the repeated message asks for a price: "sender" is "other" and "request" is false.
 
 "sender" is also "other", and "request" false, for a notice of an order, a booking, a payment, a delivery or an account, and for a job application, a sign-up, a survey or a review. A visitor who offers the business their own services, a "free quote" among them, is a "supplier".
 
-A budget, a price list or a price that the visitor only mentions is no request; asking whether the job can be done for a sum they name is one. Haggling over a price the business already gave them is none. Always answer with all three keys, also for a message of a few words.`;
+A budget, a price list or a price that the visitor only mentions is no request; asking whether the job can be done for a sum they name is one. Haggling over a price the business already gave them is none.
+
+Answer with one JSON object that has all three keys, in this order: "sender", "request", "sentence".`;
 
 /** A forwarded mail: the request may stand in the part that is passed on. */
 const FORWARDED = /^\s*(?:fwd?|fw|전달)\s*:|^[-\s]*(?:forwarded message|전달된 메시지)/im;

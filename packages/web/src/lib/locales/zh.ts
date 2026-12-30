@@ -253,7 +253,7 @@ const zh: Record<string, string> = {
   "today.customerReplies.form.replyTo":
     "通过你的网站表单发来。回复将发送到访客填写的地址 {address}。",
   "today.customerReplies.form.noAddress":
-    "通过你的网站表单发来，但没有可回复的邮箱地址。请查看邮件中是否有电话号码。",
+    "通过你的网站表单发来，但邮箱栏中没有可用的地址，因此无法快速回复。请打开邮件查看如何联系访客。",
   "today.customerReplies.quote.awaitingQuote": "已请求报价，尚未发送",
   "today.customerReplies.quote.unverified": "无法核实是否已发送报价",
   "today.customerReplies.done.question": "已在其他应用中回复？",
@@ -1663,7 +1663,7 @@ const zh: Record<string, string> = {
   "emailDetail.replyDraft.form.replyTo":
     "这封邮件来自你的网站表单。回复将发送到 {address}。该地址由访客填写，Klorn 无法核实，发送前请确认。",
   "emailDetail.replyDraft.form.noAddress":
-    "这封邮件来自你的网站表单，没有可回复的邮箱地址。请查看其中是否有电话号码，或在“收件人”中填写地址。",
+    "这封邮件来自你的网站表单，邮箱栏中没有可用的地址。请在邮件中查找其他联系方式，或在“收件人”中填写地址。",
   "emailDetail.replyDraft.toLabel": "收件人",
   "emailDetail.replyDraft.subjectLabel": "主题",
   "emailDetail.replyDraft.attachBriefLabel": "附上附件分析摘要",

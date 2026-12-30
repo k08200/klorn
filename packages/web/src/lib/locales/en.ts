@@ -268,7 +268,7 @@ const en: Record<string, string> = {
   "today.customerReplies.form.replyTo":
     "Sent through your website form. Your reply goes to {address}, as the visitor typed it.",
   "today.customerReplies.form.noAddress":
-    "Sent through your website form, with no email address to reply to. Check the mail for a phone number.",
+    "Sent through your website form, but its email field has no usable address, so there is no quick reply. Open the mail to see how to reach the visitor.",
   "today.customerReplies.quote.awaitingQuote": "Quote requested, not sent yet",
   "today.customerReplies.quote.unverified": "Couldn't verify whether a quote was sent",
   "today.customerReplies.done.question": "Replied from another app?",
@@ -1776,7 +1776,7 @@ const en: Record<string, string> = {
   "emailDetail.replyDraft.form.replyTo":
     "This mail came from your website form. Your reply goes to {address}. The visitor typed it, and Klorn can't check it, so read it before you send.",
   "emailDetail.replyDraft.form.noAddress":
-    "This mail came from your website form and has no email address to reply to. Check it for a phone number, or enter an address under To.",
+    "This mail came from your website form, and its email field has no usable address. Look in the mail for another way to reach the visitor, or enter an address under To.",
   "emailDetail.replyDraft.toLabel": "To",
   "emailDetail.replyDraft.subjectLabel": "Subject",
   "emailDetail.replyDraft.attachBriefLabel": "Attach the attachment analysis brief",
