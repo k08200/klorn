@@ -89,7 +89,7 @@ export function usePeople(clock: Clock, hidden: ReadonlySet<string>, active: boo
       /** The one number (null until read). */
       needsYouCount: data?.needsYouCount ?? null,
       failed,
-      incomplete: (data?.incomplete.length ?? 0) > 0,
+      incomplete: (data?.incomplete?.length ?? 0) > 0,
     };
   }, [data, loading, failed, dueSoon.data, waitingOn.data, hidden, clock, dueLoading, active]);
   return { ...people, retry };
