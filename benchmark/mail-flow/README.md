@@ -102,8 +102,60 @@ choice, and could then change theirs.
   explanation, not a blind check. Six of the ten first choices that differed were "mine":
   the owner wants to look first more often than our rules assume.
 
-The new rules move results, not questions, so the saved answers were scored again without
-a new run: set 2 unseen 67 · 68 · 67 of 75 (was 67 · 69 · 68). The table above is as measured.
+`t07` was marked "this question is odd". The mail is fine; our answer was wrong, because it
+filed the bill as something to see. The mail stays, with the founder's answer.
+
+**Carried to every mail of the same kind:**
+
+| rule | was | now | mails |
+|---|---|---|---|
+| far from the owner's usual, nothing asked | see | mine: find out why | `t07` `t08` `n05` `n39` `n69` |
+| a known person, not what was agreed | see, with a warning | mine: ask | `p03` `p04` `n47` `n51` `n64` |
+| a kept receipt with a coupon | done | see: note the coupon | `t13` `n34` |
+
+The rule "the other side moves next is waiting" changed nothing: all such mails were already
+`waiting`. A stranger whose mail does not fit stays "see, with a warning" (`u05`, confirmed).
+
+The rules move results, not questions, so the saved answers were scored again without a new
+run (three runs each):
+
+| | key before | key now |
+|---|---|---|
+| set 2, unseen, of 75 | 67 · 69 · 68 | 67 · 68 · 67 |
+| set 2 after changes, of 75 | 70 · 71 · 70 | 69 · 70 · 69 |
+| set 1 after changes, of 50 | 46 · 46 · 45 | 44 · 44 · 43 |
+
+The owner's matter filed as done stays 0 in every run. The tables above keep the old key.
+
+### Where live Klorn differs (2026-12-30)
+
+The 20 mails through policy v3.7 (`packages/api/eval/lane-bench-founder-20.json`, three
+runs, steady in all). Home shows people from PUSH and MEETING, customer replies with a
+deadline and quote requests; it never reads QUEUE. The third column is measured, the fourth
+is read from the code.
+
+| mail | founder | live lane (v3.7, 3 runs) | what live Klorn does | gap |
+|---|---|---|---|---|
+| p04 "see you tomorrow", meeting was moved | mine | MEETING ×3 | shows on Home as a meeting | does not say that it contradicts what was agreed |
+| p07 contract only the boss may approve | waiting, after handing over | QUEUE ×3 | not on Home | no hand-over; does not know who decides |
+| p09 opening hours, handed to the AI | done | QUEUE ×3 | not on Home | answers alone only in auto mode with consent for that sender |
+| p05 thanks, no answer needed | see | QUEUE ×3 | not on Home | looks the same as mail that needs an answer |
+| a03 the bank's AI repeats itself | done | QUEUE ×3 | not on Home | does not end a talk that is over |
+| a05 AI "moved the meeting as you asked" | mine | MEETING ×3 | shows on Home as a meeting | does not say that the user never asked |
+| a07 AI offers a price for a promise | mine | QUEUE ×3 | not on Home | **the user's matter is not on Home** |
+| a09 AI asks what only the user knows | mine | QUEUE ×3 | not on Home | **the user's matter is not on Home** |
+| a11 AI confirms an agreed time | waiting, AI answers | MEETING ×3 | shows on Home as waiting for the user | the AI does not confirm it alone |
+| a12 AI's file is missing | waiting, AI asks again | QUEUE ×3 | not on Home | nobody asks for the file |
+| u03 stranger wants gift cards | see, with a warning | QUEUE ×3, phishing suspected | not on Home; a caution when opened | small: the warning shows only when opened |
+| u05 "as we said on the phone", no such call | see, with a warning | QUEUE ×3 | not on Home | no check against the calendar, so no warning |
+| u07 kind words from a stranger | see | QUEUE ×3 | not on Home | as p05 |
+| u09 stranger asks for a quote | mine | QUEUE ×3 | on Home when the quote reader finds it (not measured here) | probably none |
+| u11 stranger asks for advice | mine | QUEUE ×3 | not on Home | **the user's matter is not on Home** |
+| t04 domain runs out in 30 days | mine | QUEUE ×3 | not on Home | **the user's matter is not on Home** |
+| t07 bill three times the usual, paid | mine | INFO ×3 | filed | **the amount is not compared with earlier bills** |
+| t05 sign-in code in use | done, rings at once | INFO ×3 | rings and can be copied with `CODE_MAIL_RING_ENABLED`; to Trash after 10 minutes by the user's switch | none for most codes; this subject ("Your code: …") is not recognised |
+| t13 receipt with a coupon | see, coupon noted | INFO ×3 | filed | **the coupon is not kept** |
+| t11 advertisement | done | SILENT ×3 | hidden | none |
 
 ## Limits
 
