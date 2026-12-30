@@ -216,9 +216,11 @@ test.describe("desktop", () => {
     await expect(page.getByText("terms.txt")).toHaveCount(0);
     expect(api.writes("/api/email/compose")).toHaveLength(1);
     expect(api.writes("/api/email/send")).toHaveLength(0);
+    // Written during the wait: Undo keeps it, after the reply that comes back.
+    await page.getByLabel("Reply text").fill("One more thing.");
     await page.getByTestId("undo-send-toast").getByRole("button", { name: "Undo" }).click();
     await expect(page.getByRole("button", { name: "Remove terms.txt" })).toBeVisible();
-    await expect(page.getByLabel("Reply text")).toHaveValue("Here it is.");
+    await expect(page.getByLabel("Reply text")).toHaveValue("Here it is.\n\nOne more thing.");
   });
 
   test("a busy server says so, and the reply and its file stay", async ({ page, consoleGuard }) => {
