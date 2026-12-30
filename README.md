@@ -170,7 +170,7 @@ The [eval README](packages/api/eval/README.md) explains the method and lists ear
 | --- | --- |
 | Web | [app.klorn.ai](https://app.klorn.ai) |
 | Mac | [Releases](https://github.com/k08200/klorn/releases): macOS 14 or later, for Apple silicon and Intel, signed and notarized |
-| Windows | Beta on [Releases](https://github.com/k08200/klorn/releases): hosted app only. The installer isn't code-signed, so Windows may show a warning |
+| Windows | On [Releases](https://github.com/k08200/klorn/releases): hosted app only. The installer isn't code-signed, so Windows may show a warning |
 | iOS and Android | Not released. The source is in [`apps/mobile`](apps/mobile) |
 
 Get the latest desktop builds from [Releases](https://github.com/k08200/klorn/releases). Desktop builds and server releases are versioned separately.

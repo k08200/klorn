@@ -238,7 +238,7 @@ extension PreviewRender {
             $0.listMode = .label(.company)
         }
         shot("calendar-full", model) { $0.listMode = .calendar }
-        // Settings ▸ Accounts: the connected inboxes, beta sources tagged.
+        // Settings ▸ Accounts: the connected inboxes.
         ok = writeShot(
             "settings-accounts", size: CGSize(width: 560, height: 300), align: .top,
             model: model, dir: dir, dark: dark

@@ -395,7 +395,6 @@
 "account.disconnect" = "연결 해제";
 "account.disconnect.confirm" = "%@ 연결을 해제할까요? Klorn이 더 이상 읽지 않습니다. 이미 가져온 메일은 남습니다.";
 "account.naver.connect" = "네이버 메일함 연결…";
-"common.beta" = "베타";
 "account.naver.email" = "네이버 주소";
 "account.naver.password" = "앱 비밀번호";
 "account.naver.password.hint" = "네이버 메일 > 환경설정 > IMAP/SMTP에서 사용함으로 바꾸고, 로그인 비밀번호가 아니라 그곳의 앱 비밀번호를 입력하세요.";
@@ -406,7 +405,7 @@
 "account.icloud.connect" = "iCloud 메일 연결…";
 "account.icloud.title" = "iCloud 메일 연결";
 "account.naver.title" = "네이버 메일 연결";
-"account.icloud.body" = "iCloud Mail (beta)은 IMAP으로 연결됩니다. 새 메일은 Gmail과 같은 레인으로 분류됩니다.";
+"account.icloud.body" = "iCloud Mail은 IMAP으로 연결됩니다. 새 메일은 Gmail과 같은 레인으로 분류됩니다.";
 "account.icloud.email" = "Apple ID 이메일";
 "account.icloud.password" = "앱 암호";
 "account.icloud.password.hint" = "Apple ID 암호가 아니라 앱 암호를 입력하세요. appleid.apple.com ▸ 로그인 및 보안 ▸ 앱 암호에서 만들 수 있으며, 이중 인증이 켜져 있어야 합니다.";
@@ -426,7 +425,7 @@
 "account.imap.connectClosed" = "Klorn이 %@ 동기화를 일시 중지했습니다. 메일함 연결은 계속 해제할 수 있습니다.";
 "account.preset.connect" = "%@ 메일함 연결…";
 "account.preset.title" = "%@ 메일함 연결";
-"account.preset.body" = "이 메일함은 IMAP으로 연결됩니다(beta). 새 메일은 Gmail과 같은 레인으로 분류됩니다.";
+"account.preset.body" = "이 메일함은 IMAP으로 연결됩니다. 새 메일은 Gmail과 같은 레인으로 분류됩니다.";
 "account.preset.email" = "이메일 주소";
 "account.preset.password" = "앱 비밀번호";
 "account.preset.help.link" = "%@ 도움말 열기";
