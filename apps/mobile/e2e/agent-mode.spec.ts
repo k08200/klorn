@@ -70,3 +70,15 @@ test("it fits a 320px phone", async ({ page }) => {
     expect((await row.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
 });
+
+test("coming back shows a change made elsewhere a moment ago", async ({ page }) => {
+  await open(page);
+  await expect(mode(page, "먼저 물어보기")).toBeChecked();
+  await page.evaluate(() => {
+    const mock = window as unknown as { __klornHubMock: { notifications: { agentMode: string } } };
+    mock.__klornHubMock.notifications.agentMode = "AUTO";
+  });
+  await page.getByRole("link", { name: "설정" }).first().click();
+  await page.getByRole("link", { name: "비서 권한" }).click();
+  await expect(mode(page, "작은 일은 알아서")).toBeChecked();
+});

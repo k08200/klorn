@@ -32,6 +32,7 @@ import type {
   FirewallResponse,
   ForwardEmailRequest,
   ForwardEmailResponse,
+  ForwardPreviewResponse,
   GoogleDriveAccountsResponse,
   HeldSendResponse,
   HeldSendStatusResponse,
@@ -75,7 +76,6 @@ import type {
   EmailSubscriptionUnsubscribeResponse,
   EventDraftWire,
   ExchangeCodeResponse,
-  ForwardPreviewWire,
   ImapConnectResponse,
   ImapStatusWire,
   LinkCompleteResponse,
@@ -371,14 +371,14 @@ export function endpoints(api: ApiClient) {
        * receipt; 409 when the server's hash differs from `confirmedHash`,
        * or the stored text from `confirmedTextHash`.
        */
-      forward: (id: string, body: ForwardEmailRequest & { confirmedTextHash?: string }) =>
+      forward: (id: string, body: ForwardEmailRequest) =>
         api.post<ForwardEmailResponse | HeldSendResponse>(
           `/api/email/${encodeURIComponent(id)}/forward`,
           body,
         ),
       /** GET on the same path (WEB_FORWARD): the subject and text that would leave, and their hash. */
       forwardPreview: (id: string, o?: RequestOptions) =>
-        api.get<ForwardPreviewWire>(`/api/email/${encodeURIComponent(id)}/forward`, o),
+        api.get<ForwardPreviewResponse>(`/api/email/${encodeURIComponent(id)}/forward`, o),
       /**
        * routes/email-outbox.ts (MAIL_V3) — a send answered 202 is held for the
        * user's delay: where it is, and taking it back (409 once it is leaving).

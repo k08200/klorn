@@ -30,6 +30,7 @@ import { QuickActionRelay } from "./QuickActionRelay";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { ShareRelay } from "./ShareRelay";
 import { Shortcuts } from "./Shortcuts";
+import { Starting } from "./Starting";
 import { ThemeProvider } from "./theme";
 import { UpdateGate } from "./UpdateGate";
 import { WidgetSync } from "./WidgetSync";
@@ -118,7 +119,7 @@ function Root() {
     if (session.status !== "loading") hideSplash();
   }, [session.status]);
 
-  if (session.status === "loading") return <div className="boot" aria-busy="true" />;
+  if (session.status === "loading") return <Starting />;
   if (session.status === "signedOut") {
     return (
       <>
