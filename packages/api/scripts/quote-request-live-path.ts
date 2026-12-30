@@ -35,6 +35,31 @@ const PER_GROUP = 10;
 const WAIT_MS = 15 * 60_000;
 const LANGS = ["en", "ko"] as const;
 
+/** The shape of each answer as the provider sent it: key names and types, before any parsing. */
+const shapes = new Map<string, number>();
+const shapeOf = (value: unknown): string =>
+  typeof value === "object" && value !== null
+    ? `{${Object.entries(value)
+        .map(([key, inner]) => `${key}: ${shapeOf(inner)}`)
+        .sort()
+        .join(", ")}}`
+    : typeof value;
+const send = globalThis.fetch;
+globalThis.fetch = async (...args) => {
+  const response = await send(...args);
+  if (response.headers.get("content-type")?.includes("json")) {
+    const body = (await response
+      .clone()
+      .json()
+      .catch(() => null)) as { content?: Array<{ type: string; input?: unknown }> } | null;
+    for (const { type, input } of Array.isArray(body?.content) ? body.content : []) {
+      const shape = `${type} ${shapeOf(input)}`;
+      shapes.set(shape, (shapes.get(shape) ?? 0) + 1);
+    }
+  }
+  return response;
+};
+
 const { prisma } = await import("../src/db.js");
 const { MODEL_READ_EVENT } = await import("../src/mail/quote-request-model-queue.js");
 const { MAX_MODEL_FINDS, todayCustomerReplies } = await import(
@@ -126,6 +151,7 @@ console.log(
     `answer tokens min ${tokens[0]}, median ${tokens[tokens.length >> 1]}, max ${tokens.at(-1)}; ` +
     `$${(sum((row) => row.costMicroCents) / 1_000_000).toFixed(4)}`,
 );
+for (const [shape, count] of shapes) console.log(`answer shape, ${count} times: ${shape}`);
 if (listed.size < Math.min(MAX_MODEL_FINDS, stored.filter(({ request }) => request).length)) {
   good = false;
 }
