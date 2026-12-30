@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { path: tools }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { path: app, ref: 412e1fcf4e128d200e78e4ef4e4a5b737d8b2e76 }
+        with: { path: app, ref: 6ad2b66c0d8e9506da40b407d9bf3c293b71efb4 }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 22, cache: npm, cache-dependency-path: app/apps/mobile/package-lock.json }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -59,6 +59,7 @@ jobs:
       - run: |
           cp -r ../../../tools/apps/mobile/device-check .
           sed -i 's/agentModeCap: null,/agentModeCap: (sessionStorage.getItem("cap") ?? null) as never,/' src/api/mock/fixtures-hub.ts; grep -c 'getItem("cap")' src/api/mock/fixtures-hub.ts
+          python3 -c "p='src/api/queries-hub.ts';s=open(p).read();a='orgs.current({ signal })),\n    staleTime: 5 * 60_000';assert a in s;open(p,'w').write(s.replace(a,a.replace('5 * 60_000','0')))"
           npm ci && npm run build:mock && rm -rf dist && cp -r dist-mock dist && npx cap sync android && cd android && ./gradlew --no-daemon -q assembleDebug
       - run: |
           bash device-check/emulator.sh
