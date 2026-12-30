@@ -4,6 +4,13 @@
  * through its bridge. Pinned by packages/api/src/__tests__/web-window-frame.test.ts.
  */
 
+/**
+ * Whether Settings offers Klorn's own bar. Off: in 4 of 160 recorded first
+ * starts on Windows 11 the bar came late or was not seen, and the cause is not
+ * known. Everybody has the Windows title bar until it is.
+ */
+export const OWN_TITLE_BAR_OFFERED: boolean = false;
+
 interface FrameBridge {
   ownBar?: unknown;
   getSettings?: () => Promise<unknown>;

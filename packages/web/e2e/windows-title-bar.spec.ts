@@ -7,6 +7,7 @@
  */
 import { readFileSync } from "node:fs";
 import type { LaunchOptions, Page } from "@playwright/test";
+import { OWN_TITLE_BAR_OFFERED } from "../src/lib/native/window-frame";
 import {
   type ApiCall,
   test as base,
@@ -190,7 +191,7 @@ const PAGES = [
   ["home", "/today", null],
   ["calendar", "/calendar", null],
   ["chat", "/chat", null],
-  ["settings", "/settings/app", "Klorn's title bar"],
+  ["settings", "/settings/app", "Start at sign-in"],
   ["login", "/login", "Continue with Google"],
 ] as const;
 
@@ -315,7 +316,17 @@ test("the Windows title bar leaves the page as it was", async ({ page }) => {
   ).toBeVisible();
 });
 
+for (const chrome of ["system", "custom"] as const) {
+  test(`Settings does not offer Klorn's title bar (${chrome} frame)`, async ({ page }) => {
+    test.skip(OWN_TITLE_BAR_OFFERED, "offered again");
+    await open(page, "/settings/app", "light", chrome);
+    await expect(page.getByText("Start at sign-in").first()).toBeVisible();
+    await expect(page.getByText("Klorn's title bar")).toHaveCount(0);
+  });
+}
+
 test("Settings goes back to the Windows title bar and says when", async ({ page }) => {
+  test.skip(!OWN_TITLE_BAR_OFFERED, "not offered");
   await page.setViewportSize({ width: 1200, height: 800 });
   await open(page, "/settings/app", "light", "custom");
   const own = page.getByRole("switch", { name: "Klorn's title bar" });
@@ -408,6 +419,7 @@ test("a new step of the first run starts at its top", async ({ page }) => {
 });
 
 test("Settings says why a contrast theme has the Windows title bar", async ({ page }) => {
+  test.skip(!OWN_TITLE_BAR_OFFERED, "not offered");
   await page.emulateMedia({ forcedColors: "active" });
   await open(page, "/settings/app", "light", "system", { chosen: "custom" });
   await expect(page.getByRole("switch", { name: "Klorn's title bar" })).toBeChecked();

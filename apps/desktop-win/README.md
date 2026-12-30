@@ -315,8 +315,10 @@ start; a change applies on the next start):
   window that answers `WM_NCHITTEST` with `HTMAXBUTTON`, so hovering it still
   shows Windows 11's Snap Layouts flyout (WebView2 covers the client area, so
   an HTML button alone never would). The bar paints the Mica fallback
-  surfaces `#F3F3F3` / `#202020`, not live Mica. Settings → Keyboard & app
-  switches between this and `system`.
+  surfaces `#F3F3F3` / `#202020`, not live Mica. Settings does
+  not offer it for now: in 4 of 160 recorded first starts on Windows 11 the bar
+  came late or was not seen, and the cause is not known
+  (`OWN_TITLE_BAR_OFFERED` in `packages/web/src/lib/native/window-frame.ts`).
 
 The default is one line, `DEFAULT_CHROME` in `src/settings.rs`.
 

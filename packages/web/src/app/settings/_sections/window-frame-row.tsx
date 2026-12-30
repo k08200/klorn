@@ -4,17 +4,22 @@ import { useEffect, useId, useState } from "react";
 import { useToast } from "../../../components/toast";
 import Switch from "../../../components/ui/switch";
 import { useT } from "../../../lib/i18n";
-import { readOwnTitleBar, saveOwnTitleBar } from "../../../lib/native/window-frame";
+import {
+  OWN_TITLE_BAR_OFFERED,
+  readOwnTitleBar,
+  saveOwnTitleBar,
+} from "../../../lib/native/window-frame";
 import { captureClientError } from "../../../lib/sentry";
 
 /**
  * Windows app only: Klorn's own title bar (search and notifications in it), or
  * the Windows one. The window is built with its frame, so a change shows after
  * Klorn starts again, and the row says so. Renders nothing where there is no
- * choice (a browser, Windows 10, an older app) or when `hidden`, as in
- * launch-at-login-row.tsx.
+ * choice (a browser, Windows 10, an older app), while the bar is not offered
+ * (OWN_TITLE_BAR_OFFERED), or when `hidden`, as in launch-at-login-row.tsx.
  */
-export function WindowFrameRow({ hidden = false }: { hidden?: boolean }) {
+export function WindowFrameRow({ hidden: hiddenHere = false }: { hidden?: boolean }) {
+  const hidden = hiddenHere || !OWN_TITLE_BAR_OFFERED;
   const { t } = useT();
   const { toast } = useToast();
   const [own, setOwn] = useState<boolean | null>(null);
