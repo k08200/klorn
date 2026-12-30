@@ -2,47 +2,35 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
-  lane: vi.fn(async (_query: Record<string, unknown>) => ["m1", "m2", "m3", "m4", "m5"]),
-  settled: [] as string[],
+  rows: [] as unknown[],
   cautioned: new Set<string>(),
-  superseded: new Set<string>(),
-  facts: vi.fn(),
-  read: [] as unknown[][],
+  answered: new Set<string>(),
+  asked: [] as string[],
 }));
-vi.mock("../judge/email-lanes.js", () => ({ newestEmailIdsInLane: h.lane }));
-vi.mock("../mail/mail-caution.js", () => ({ cautionedAmong: async () => h.cautioned }));
-vi.mock("../db.js", () => ({
-  prisma: {
-    attentionFacts: { findMany: h.facts },
-    attentionItem: { findMany: async () => h.settled.map((sourceId) => ({ sourceId })) },
-    $queryRaw: async (sql: { values: unknown[] }) => {
-      h.read.push(sql.values);
-      return sql.values
-        .filter((v): v is string => typeof v === "string" && /^m\d$/.test(v))
-        .map((id) => ({
-          id,
-          subject: "Visit",
-          from: "Someone <someone@example.com>",
-          receivedAt: new Date("2026-12-30T00:00:00Z"),
-          threadId: `t-${id}`,
-          linkedInboxAccountId: null,
-          dmarcPass: id === "m5" ? false : true,
-          head: "Which date suits you?",
-          superseded: h.superseded.has(id),
-        }));
-    },
+vi.mock("../mail/mail-caution.js", () => ({
+  cautionedAmong: async (_userId: string, mails: { id: string }[]) => {
+    h.asked.push(...mails.map(({ id }) => id));
+    return h.cautioned;
   },
 }));
+vi.mock("../db.js", () => ({ prisma: { $queryRaw: async () => h.rows } }));
 
 const { queueMineMails, queueMineWhy } = await import("../judge/queue-mine.js");
 const { FACTS_VERSION } = await import("../judge/v3/facts-schema.js");
 
-const row = (sourceId: string, asks: unknown[]) => ({
-  sourceId,
+const row = (id: string, over: Record<string, unknown> = {}) => ({
+  id,
+  subject: "Visit",
+  from: "Someone <someone@example.com>",
+  receivedAt: new Date("2026-12-30T00:00:00Z"),
+  threadId: `t-${id}`,
+  linkedInboxAccountId: null,
+  dmarcPass: true,
+  head: "Which date suits you?",
   factsVersion: FACTS_VERSION,
   factsSource: "llm",
   facts: {
-    asks,
+    asks: [{ kind: "reply", object: "date", due: null, evidence: "Which date suits you?" }],
     addressedTo: "me_direct",
     threadTurn: "mine_to_reply",
     event: null,
@@ -51,50 +39,46 @@ const row = (sourceId: string, asks: unknown[]) => ({
     kind: "work_thread",
     ambiguous: false,
   },
-  certainFields: [],
+  certainFields: null,
   signals: null,
   relationship: null,
+  ...over,
 });
-const question = { kind: "reply", object: "date", due: null, evidence: "Which date suits you?" };
-const now = new Date("2026-12-31T00:00:00Z");
-const ids = async () => (await queueMineMails("user-1", now, { kind: "all" })).map((m) => m.id);
+const read = async () =>
+  (
+    await queueMineMails(
+      "user-1",
+      new Date("2026-12-31T00:00:00Z"),
+      { kind: "all" },
+      async () => h.answered,
+    )
+  ).map(({ id }) => id);
 
 beforeEach(() => {
-  h.settled = [];
+  h.rows = [
+    row("m1"),
+    row("m2", { facts: { asks: "broken" } }),
+    row("m3"),
+    row("m4", { factsVersion: FACTS_VERSION + 1 }),
+    row("m5", { signals: { spam: true } }),
+  ];
   h.cautioned = new Set();
-  h.superseded = new Set();
-  h.read.length = 0;
-  h.facts.mockResolvedValue([
-    row("m1", [question]),
-    row("m2", []),
-    row("m3", [question]),
-    row("m5", [question]),
-  ]);
+  h.answered = new Set();
+  h.asked = [];
 });
 
 describe("queueMineMails", () => {
-  it("takes mail with stored facts that pass the rule; no facts means no", async () => {
-    // m2 asks nothing, m4 has no facts, m5 failed its sender check.
-    expect(await ids()).toEqual(["m1", "m3"]);
-    expect(h.read[0]).not.toContain("m2");
-    expect(h.lane.mock.calls[0][0]).toMatchObject({
-      userId: "user-1",
-      lane: "QUEUE",
-      hideHandled: true,
-      hideAgedOut: true,
-      receivedSince: new Date("2026-12-24T00:00:00Z"),
-    });
+  it("takes mail whose stored facts are readable and pass the rule", async () => {
+    expect(await read()).toEqual(["m1", "m3"]);
+    // Only what passes is checked for a caution.
+    expect(h.asked).toEqual(["m1", "m3"]);
   });
 
-  it("leaves out mail with a caution, settled mail, and mail a later one speaks for", async () => {
+  it("leaves out mail with a caution and mail answered elsewhere", async () => {
     h.cautioned = new Set(["m1"]);
-    expect(await ids()).toEqual(["m3"]);
-    h.cautioned = new Set();
-    h.settled = ["m3"];
-    expect(await ids()).toEqual(["m1"]);
-    h.settled = [];
-    h.superseded = new Set(["m1"]);
-    expect(await ids()).toEqual(["m3"]);
+    expect(await read()).toEqual(["m3"]);
+    h.answered = new Set(["m3"]);
+    expect(await read()).toEqual([]);
   });
 
   it("says why in the reader's language", () => {

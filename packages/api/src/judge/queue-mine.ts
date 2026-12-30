@@ -14,15 +14,15 @@ import { prisma } from "../db.js";
 import { extractEmailAddress } from "../mail/email-address.js";
 import { cautionedAmong } from "../mail/mail-caution.js";
 import { toShippedLanguage } from "../shipped-languages.js";
-import { type InboxScope, newestEmailIdsInLane } from "./email-lanes.js";
+import { type InboxScope, inboxSql, lanesSql } from "./email-lanes.js";
 import { todayQueueCutoff } from "./today-push-window.js";
-import { parseStoredFacts } from "./v3/facts-store.js";
+import { parseStoredFacts, type StoredFactsRow } from "./v3/facts-store.js";
 import { HOME_MINE_TEXT_CAP, type HomeMineReason, homeMineReason } from "./v3/home-mine.js";
 
 /** At most this many on Home, newest first: more would hide the urgent ones. */
 export const QUEUE_MINE_LIMIT = 5;
-/** QUEUE mail read before the rule. */
-const QUEUE_MINE_SCAN = 200;
+/** QUEUE mail with a request in it read before the rule: plenty for five places. */
+export const QUEUE_MINE_SCAN = 60;
 
 const WHY: Record<HomeMineReason, Record<"en" | "ko" | "zh", string>> = {
   answer: {
@@ -56,100 +56,87 @@ export interface QueueMineMail {
   reason: HomeMineReason;
 }
 
+type Row = Omit<QueueMineMail, "reason"> &
+  Omit<StoredFactsRow, "certainFields"> & {
+    certainFields: string[] | null;
+    head: string | null;
+    dmarcPass: boolean | null;
+  };
+
 /**
- * Every QUEUE mail of the window that passes the rule, newest first; the caller
- * drops the answered ones and cuts to QUEUE_MINE_LIMIT. Throws on a failed read:
- * a caution that cannot be checked must not let a mail through.
+ * The newest open QUEUE mail with a request in its stored facts, in one read.
+ * The obvious noes are left out here so that their text is never sent: list and
+ * copied mail, suspected scams, failed sender checks, mail Klorn answered, and
+ * mail a later one in the same conversation speaks for.
+ */
+export function queueMineSql(userId: string, now: Date, scope: InboxScope): Prisma.Sql {
+  const lane = lanesSql(["QUEUE"]);
+  return Prisma.sql`
+    SELECT e."id", e."subject", e."from", e."receivedAt", e."threadId", e."linkedInboxAccountId",
+      e."dmarcPass", left(e."body", ${HOME_MINE_TEXT_CAP}::int) AS head,
+      f."factsVersion", f."factsSource", f."facts", f."certainFields", f."signals", f."relationship"
+    FROM "EmailMessage" e
+    ${lane.join}
+    JOIN "AttentionFacts" f
+      ON f."userId" = e."userId" AND f."source" = 'EMAIL' AND f."sourceId" = e."id"
+    WHERE e."userId" = ${userId}
+      ${lane.predicate}
+      ${inboxSql(scope)}
+      AND e."receivedAt" >= ${todayQueueCutoff(now)}
+      AND (a."status" = 'OPEN' OR (a."status" = 'SNOOZED' AND a."snoozedUntil" <= ${now}))
+      AND NOT a."isManualOverride"
+      AND e."dmarcPass" IS NOT FALSE
+      AND e."repliedAt" IS NULL AND e."gmailCustomerReplyVerifiedAt" IS NULL
+      AND f."factsSource" = 'llm'
+      AND f."facts"->'asks' <> '[]'::jsonb
+      AND f."facts"->>'addressedTo' NOT IN ('bulk', 'me_cc')
+      AND NOT f."facts"->'risk' @> '["phishing_suspect"]'::jsonb
+      AND NOT EXISTS (
+        SELECT 1 FROM "EmailMessage" n
+        WHERE n."userId" = e."userId" AND n."threadId" = e."threadId"
+          AND n."linkedInboxAccountId" IS NOT DISTINCT FROM e."linkedInboxAccountId"
+          AND n."receivedAt" > e."receivedAt"
+      )
+    ORDER BY e."receivedAt" DESC, e."id" DESC
+    LIMIT ${QUEUE_MINE_SCAN}`;
+}
+
+/**
+ * Every QUEUE mail that passes the rule, newest first; the caller cuts to
+ * QUEUE_MINE_LIMIT. `answered` names those answered elsewhere, read beside the
+ * cautions so that Home waits once. Throws on a failed read: a caution that
+ * cannot be checked must not let a mail through.
  */
 export async function queueMineMails(
   userId: string,
   now: Date,
   scope: InboxScope,
+  answered: (mails: readonly QueueMineMail[]) => Promise<ReadonlySet<string>>,
 ): Promise<QueueMineMail[]> {
-  const ids = await newestEmailIdsInLane({
-    userId,
-    lane: "QUEUE",
-    scope,
-    hideHandled: true,
-    hideAgedOut: true,
-    receivedSince: todayQueueCutoff(now),
-    skip: 0,
-    take: QUEUE_MINE_SCAN,
+  if (scope.kind === "unknown") return [];
+  const rows = await prisma.$queryRaw<Row[]>(queueMineSql(userId, now, scope));
+  const mine = rows.flatMap((row): QueueMineMail[] => {
+    const stored = parseStoredFacts({ ...row, certainFields: row.certainFields ?? [] });
+    const reason =
+      stored.facts &&
+      homeMineReason({
+        facts: stored.facts,
+        signals: stored.signals,
+        relationship: stored.relationship,
+        senderAuthenticated: row.dmarcPass,
+        subject: row.subject,
+        text: row.head ?? "",
+      });
+    if (!reason) return [];
+    const { id, subject, from, receivedAt, threadId, linkedInboxAccountId } = row;
+    return [{ id, subject, from, receivedAt, threadId, linkedInboxAccountId, reason }];
   });
-  if (ids.length === 0) return [];
-  const [storedFacts, items] = await Promise.all([
-    prisma.attentionFacts.findMany({
-      where: { userId, source: "EMAIL", sourceId: { in: ids } },
-      select: {
-        sourceId: true,
-        factsVersion: true,
-        factsSource: true,
-        facts: true,
-        certainFields: true,
-        signals: true,
-        relationship: true,
-      },
-    }),
-    // Closed already, or put in QUEUE by the user: that is their answer.
-    prisma.attentionItem.findMany({
-      where: {
-        userId,
-        source: "EMAIL",
-        sourceId: { in: ids },
-        OR: [{ status: "RESOLVED" }, { isManualOverride: true }],
-      },
-      select: { sourceId: true },
-    }),
-  ]);
-  const settled = new Set(items.map(({ sourceId }) => sourceId));
-  const known = new Map(
-    storedFacts.flatMap((row) => {
-      const stored = parseStoredFacts(row);
-      return stored.facts?.asks.length && !settled.has(row.sourceId)
-        ? [[row.sourceId, { ...stored, facts: stored.facts }] as const]
-        : [];
-    }),
-  );
-  if (known.size === 0) return [];
-
-  // The start of each body only: whole bodies of many mails are megabytes.
-  const rows = await prisma.$queryRaw<
-    Array<
-      Omit<QueueMineMail, "reason"> & {
-        head: string | null;
-        dmarcPass: boolean | null;
-        superseded: boolean;
-      }
-    >
-  >(Prisma.sql`
-    SELECT e."id", e."subject", e."from", e."receivedAt", e."threadId", e."linkedInboxAccountId",
-      e."dmarcPass", left(e."body", ${HOME_MINE_TEXT_CAP}::int) AS head,
-      EXISTS (
-        SELECT 1 FROM "EmailMessage" n
-        WHERE n."userId" = e."userId" AND n."threadId" = e."threadId"
-          AND n."linkedInboxAccountId" IS NOT DISTINCT FROM e."linkedInboxAccountId"
-          AND n."receivedAt" > e."receivedAt"
-      ) AS superseded
-    FROM "EmailMessage" e
-    WHERE e."userId" = ${userId} AND e."id" IN (${Prisma.join([...known.keys()])})
-    ORDER BY e."receivedAt" DESC, e."id" DESC`);
-  const mine = rows.flatMap(({ head, dmarcPass, superseded, ...mail }) => {
-    const stored = known.get(mail.id);
-    // A later mail in the same conversation speaks for it.
-    if (!stored || superseded) return [];
-    const reason = homeMineReason({
-      facts: stored.facts,
-      signals: stored.signals,
-      relationship: stored.relationship,
-      senderAuthenticated: dmarcPass,
-      subject: mail.subject,
-      text: head ?? "",
-    });
-    return reason ? [{ ...mail, reason }] : [];
-  });
-  const cautioned = await cautionedAmong(
-    userId,
-    mine.map(({ id, from, receivedAt }) => ({ id, sender: extractEmailAddress(from), receivedAt })),
-  );
-  return mine.filter(({ id }) => !cautioned.has(id));
+  if (mine.length === 0) return [];
+  const senders = mine.map(({ id, from, receivedAt }) => ({
+    id,
+    sender: extractEmailAddress(from),
+    receivedAt,
+  }));
+  const [cautioned, done] = await Promise.all([cautionedAmong(userId, senders), answered(mine)]);
+  return mine.filter(({ id }) => !cautioned.has(id) && !done.has(id));
 }

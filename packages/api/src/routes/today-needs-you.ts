@@ -85,6 +85,9 @@ const needsYouQuerySchema = {
     inbox: { type: "string", maxLength: 500 },
     // The client's UI language for lane reasons (request-language.ts).
     lang: LANG_QUERY_PROPERTY,
+    // "1" from a client that can open a "queueMail" row. The Mac app and a tab
+    // loaded before it do not know the kind, so they are never sent one.
+    own: { type: "string", enum: ["1"] },
   },
 } as const;
 
@@ -478,27 +481,12 @@ async function queueMineCandidates(
   language: string,
   putOff: Promise<ReadonlySet<string>>,
 ): Promise<RankedCandidate[]> {
-  if (!homeQueueMineOpenTo(userId)) return [];
-  const mine = await queueMineMails(userId, now, scope);
-  if (mine.length === 0) return [];
-  const [rows, elsewhere, later] = await Promise.all([
-    prisma.emailMessage.findMany({
-      where: { userId, id: { in: mine.map(({ id }) => id) } },
-      select: { id: true, repliedAt: true, gmailCustomerReplyVerifiedAt: true },
-    }),
-    answeredElsewhere(userId, mine),
+  const [mine, later] = await Promise.all([
+    queueMineMails(userId, now, scope, (mails) => answeredElsewhere(userId, mails)),
     putOff,
   ]);
-  const open = new Set(
-    rows
-      .filter(
-        ({ id, repliedAt, gmailCustomerReplyVerifiedAt }) =>
-          !repliedAt && !gmailCustomerReplyVerifiedAt && !elsewhere.has(id) && !later.has(id),
-      )
-      .map(({ id }) => id),
-  );
   return mine
-    .filter(({ id }) => open.has(id))
+    .filter(({ id }) => !later.has(id))
     .slice(0, QUEUE_MINE_LIMIT)
     .map((mail) => ({
       group: "queueMail" as const,
@@ -676,7 +664,15 @@ const MAIL_GROUPS: ReadonlySet<string> = new Set([
 export async function buildNeedsYou(
   userId: string,
   scope: InboxScope,
-  { now = new Date(), language = "en" }: { now?: Date; language?: string } = {},
+  {
+    now = new Date(),
+    language = "en",
+    ownQueue = false,
+  }: {
+    now?: Date;
+    language?: string /** The client knows "queueMail". */;
+    ownQueue?: boolean;
+  } = {},
 ): Promise<NeedsYouResponse> {
   const incomplete = new Set<NeedsYouKind>();
   // Requests found answered in this very read: their lane row was read beside it.
@@ -711,9 +707,13 @@ export async function buildNeedsYou(
     settle("meeting", userId, incomplete, () =>
       laneCandidates(userId, "MEETING", now, scope, language),
     ),
-    settle("queueMail", userId, incomplete, () =>
-      queueMineCandidates(userId, now, scope, language, reminders),
-    ),
+    ownQueue && homeQueueMineOpenTo(userId)
+      ? // Reported when it fails, never named in `incomplete`: these rows are an
+        // extra, and an error line on Home for them would be worse than none.
+        settle("queueMail", userId, new Set(), () =>
+          queueMineCandidates(userId, now, scope, language, reminders),
+        )
+      : [],
     settle("approval", userId, incomplete, () => approvalCandidates(userId, now, scope)),
   ]);
   const peopleOpen = peopleHomeOpenTo(userId);
@@ -727,14 +727,7 @@ export async function buildNeedsYou(
   const items = rankNeedsYou([...candidates, ...accountCandidates(accounts, scope, labels)]).map(
     (item) => ({ ...item, inboxLabel: labels.get(item.inboxAccountId) ?? null }),
   );
-  const order: NeedsYouKind[] = [
-    "replyDeadline",
-    "pushMail",
-    "meeting",
-    "queueMail",
-    "approval",
-    "account",
-  ];
+  const order: NeedsYouKind[] = ["replyDeadline", "pushMail", "meeting", "approval", "account"];
   return {
     items,
     needsYouCount: items.length,
@@ -757,7 +750,7 @@ export async function todayNeedsYouRoutes(app: FastifyInstance) {
     },
     async (request, reply): Promise<NeedsYouResponse> => {
       const userId = getUserId(request);
-      const { inbox } = request.query as { inbox?: string };
+      const { inbox, own } = request.query as { inbox?: string; own?: "1" };
       // The owner is part of the lookup: an id that is not the caller's own
       // account is a 404, and nothing below runs for it.
       const scope = await resolveInboxScope(userId, inbox);
@@ -766,7 +759,7 @@ export async function todayNeedsYouRoutes(app: FastifyInstance) {
       }
       const language = await readerLanguageFor(request, reply, userId);
       reply.header("Cache-Control", "private, no-store");
-      return buildNeedsYou(userId, scope, { language });
+      return buildNeedsYou(userId, scope, { language, ownQueue: own === "1" });
     },
   );
 }

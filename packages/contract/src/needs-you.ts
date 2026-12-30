@@ -22,7 +22,8 @@ export type NeedsYouKind =
   | "meeting"
   /**
    * QUEUE-lane mail that waits for the user's own answer or decision
-   * (HOME_QUEUE_MINE_ENABLED, People home only; at most five).
+   * (HOME_QUEUE_MINE_ENABLED, People home only; at most five). Sent only to a
+   * client that asks with `own=1`, and never named in `incomplete`.
    */
   | "queueMail"
   /** A PendingAction (status PENDING) the assistant proposed and the user has not decided. */
