@@ -70,6 +70,8 @@ test("without an answer it says unknown and reads the rules again", async ({ pag
   const sheet = await add(page, "acme.com", "INFO");
   await sheet.getByRole("button", { name: "저장" }).click();
   await expect(page.getByText(/바뀌었는지 알 수 없어요/)).toBeVisible();
+  // Not a tick: nobody knows yet whether it was done.
+  await expect(page.locator(".snackbar[data-icon]")).toHaveAttribute("data-icon", "info");
   await expect(rule(page, /@acme\.com.*INFO/)).toBeVisible();
 });
 

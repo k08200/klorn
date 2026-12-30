@@ -88,7 +88,7 @@ export function LaneRulesScreen() {
         setError(failed);
         return;
       }
-      notify(t("rules.error.unknown"));
+      notify(t("rules.error.unknown"), "info");
       setOpen(false);
     } finally {
       setBusy(false);

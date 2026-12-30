@@ -60,7 +60,7 @@ export function BlockedSendersScreen() {
       hapticWarning();
       if (blockUnanswered(err)) {
         // It may have gone through: say so, and read the blocks and the mail again.
-        notify(t("blocks.error.unblockUnknown", { target: blockName(asking) }));
+        notify(t("blocks.error.unblockUnknown", { target: blockName(asking) }), "info");
         setAsking(null);
         void qc.invalidateQueries({ queryKey: ["mail"] });
         return;
