@@ -7,6 +7,7 @@
 // chat only proposes, the user's Confirm there runs it.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { ContextChip } from "../../components/assistant/composer";
 import { ChatHistory } from "../../components/assistant/history";
 import { ChatActionCards } from "../../components/chat-action-cards";
 import { ChatMarkdown } from "../../components/chat-markdown";
@@ -92,6 +93,8 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
     activeId,
     input,
     setInput,
+    context,
+    clearContext,
     send,
     newChat,
     select,
@@ -220,7 +223,8 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
           ) : messages.length === 0 && !pendingText ? (
             <div className="mt-8 space-y-3">
               <p className="text-role-body text-ink-mid">{t("chat.emptyState")}</p>
-              <ul className="space-y-2">
+              {/* General suggestions make no sense beside a mail that came along. */}
+              <ul className="space-y-2" hidden={context !== null}>
                 {SUGGESTION_KEYS.map((key) => (
                   <li key={key}>
                     <button
@@ -274,6 +278,11 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
         </div>
       </div>
 
+      {context && (
+        <div className="mt-3 flex min-w-0">
+          <ContextChip context={context} onRemove={clearContext} />
+        </div>
+      )}
       <form
         className="mt-3 flex items-end gap-2"
         onSubmit={(e) => {

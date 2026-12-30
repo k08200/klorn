@@ -298,6 +298,34 @@ test("one account has no account column", async ({ page }) => {
   await expect(page.locator(".ph-mail-row-account")).toHaveCount(0);
 });
 
+for (const chosen of [false, true]) {
+  test(`a narrow window with a mouse shows the subject${chosen ? ", compact chosen" : ""}`, async ({
+    page,
+  }) => {
+    if (chosen) await page.addInitScript(() => localStorage.setItem("klorn.density", "compact"));
+    await open(page, { width: 1280, height: 800 });
+    for (const width of [480, 390]) {
+      // Narrowed while open: the row follows.
+      await page.setViewportSize({ width, height: 800 });
+      await expect(row(page, 1)).toHaveAttribute("data-row-density", "default");
+      await shot(page, `people-mail-mouse-${width}${chosen ? "-compact" : ""}`);
+      for (const i of [1, 3]) {
+        const line = await row(page, i).boundingBox();
+        const words = row(page, i).getByText(ROWS[i - 1][3]);
+        const subject = await words.boundingBox();
+        const room = await words.locator("..").boundingBox();
+        const lane = await row(page, i).locator(".lane-chip").boundingBox();
+        if (!line || !subject || !room || !lane) throw new Error("not drawn");
+        expect(room.width, `the subject's room in row ${i}`).toBeGreaterThanOrEqual(line.width / 2);
+        // And these subjects are short enough to be read whole.
+        expect(subject.x + subject.width).toBeLessThanOrEqual(room.x + room.width);
+        expect(lane.x + lane.width, `lane of row ${i}`).toBeLessThanOrEqual(line.x + line.width);
+      }
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+    }
+  });
+}
+
 test("a row works as before: open, back, pick, done", async ({ page }) => {
   const mock = await open(page, { width: 1200, height: 800 });
   await shot(page, "people-mail-ko-1200");

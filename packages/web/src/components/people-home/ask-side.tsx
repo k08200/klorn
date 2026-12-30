@@ -107,7 +107,7 @@ export function AskSide({ children, onAsking, ...ask }: AskSideProps) {
       {here ? (
         <AskHere {...ask} asking={asking} setAsking={setAsking} />
       ) : (
-        <AskBar label={ask.label} chips={ask.chips} />
+        <AskBar context={ask.context} label={ask.label} chips={ask.chips} />
       )}
     </>
   );
