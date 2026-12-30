@@ -4913,6 +4913,8 @@ const en: Record<string, string> = {
   "peopleHome.caution.body": "We didn't prepare a reply to this email.",
   "peopleHome.caution.write": "Email {name}",
   "peopleHome.caution.subject": "Checking an email I received",
+  "peopleHome.scam": "Report as scam",
+  "peopleHome.scam.done": "Moved to Spam",
   "peopleHome.caution.trust": "I know this sender",
   "peopleHome.ask.mail": "Ask about this email",
   "peopleHome.ask.talk": "Your question about this",

@@ -4897,6 +4897,8 @@ const ko: Record<string, string> = {
   "peopleHome.caution.body": "이 메일에는 답장을 미리 쓰지 않았어요.",
   "peopleHome.caution.write": "{name}님께 메일 쓰기",
   "peopleHome.caution.subject": "받은 메일 확인 부탁드립니다",
+  "peopleHome.scam": "사기 메일로 신고",
+  "peopleHome.scam.done": "스팸함으로 옮겼어요",
   "peopleHome.caution.trust": "아는 사람이에요",
   "peopleHome.ask.mail": "이 메일에 대해 물어보기",
   "peopleHome.ask.talk": "물어본 내용",

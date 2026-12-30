@@ -4610,6 +4610,8 @@ const zh: Record<string, string> = {
   "peopleHome.caution.body": "我们没有为此邮件预先写回复。",
   "peopleHome.caution.write": "给 {name} 写邮件",
   "peopleHome.caution.subject": "请帮忙确认一封邮件",
+  "peopleHome.scam": "举报诈骗邮件",
+  "peopleHome.scam.done": "已移到垃圾邮件",
   "peopleHome.caution.trust": "我认识此人",
   "peopleHome.ask.mail": "询问这封邮件",
   "peopleHome.ask.talk": "你的提问",
