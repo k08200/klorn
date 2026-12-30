@@ -20,6 +20,8 @@ import { usePeopleHome } from "./people-context";
 export interface OutgoingMail {
   to: string;
   toName: string;
+  /** `toName` is an address to read before sending: never cut short. */
+  wholeAddress?: boolean;
   subject: string;
   /** The account it leaves from (null = primary). */
   accountId: string | null;
@@ -77,7 +79,7 @@ export function SendCard({
   const mounted = useRef(false);
   const boxId = useId();
   const account = accounts.find((a) => a.linkedId === mail.accountId);
-  const ready = body.trim().length > 0 && !sending;
+  const ready = body.trim().length > 0 && mail.to !== "" && !sending;
 
   useEffect(() => {
     mounted.current = true;
@@ -149,7 +151,9 @@ export function SendCard({
   return (
     <div ref={cardRef} tabIndex={-1} className="ph-send" data-testid="people-send-card">
       <div className="ph-send-to">
-        <span className="min-w-0 truncate">
+        <span
+          className={mail.wholeAddress ? "min-w-0 [overflow-wrap:anywhere]" : "min-w-0 truncate"}
+        >
           {t("peopleHome.to")} <b title={mail.to}>{mail.toName}</b>
         </span>
         {account && (

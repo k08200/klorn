@@ -148,6 +148,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // read as a quote request (mail/quote-request-model-read.ts).
       // True for "true" or "cohort".
       QUOTE_REQUEST_MODEL_READ_ENABLED: cohortCapableFlag(env, "QUOTE_REQUEST_MODEL_READ_ENABLED"),
+      // Read per call by config.ts quoteRequestFormsOpenTo (mail/website-form-reply.ts):
+      // requests from a website's contact form; also needs
+      // QUOTE_REQUEST_MODEL_READ_ENABLED. True for "true" or "cohort".
+      QUOTE_REQUEST_FORMS_ENABLED: cohortCapableFlag(env, "QUOTE_REQUEST_FORMS_ENABLED"),
       // Read per judged mail by config.ts codeMailRingOpenTo
       // (judge/firewall-push.ts). True for "true" or "cohort".
       CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),

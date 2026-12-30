@@ -3,6 +3,7 @@ import type {
   CustomerReply,
   CustomerReplyQuoteStatus,
   CustomerUndatedQuote,
+  WebsiteFormSource,
 } from "@klorn/contract";
 import type { Prisma } from "@prisma/client";
 import { type gmail_v1, google } from "googleapis";
@@ -10,6 +11,7 @@ import {
   customerReplyClosedLogOpenTo,
   customerReplyGmailDoneOpenTo,
   customerReplyOutlookOpenTo,
+  quoteRequestFormsOpenTo,
 } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
@@ -27,8 +29,10 @@ import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
 import {
   loadModelReads,
+  modelReadRequest,
   modelReadRequestIds,
   modelReadSettled,
+  modelReadsPending,
   modelReadsWanted,
   passOverForModel,
   queueModelReads,
@@ -38,6 +42,7 @@ import {
 import { onPageShortlist, personalMailIds } from "./quote-request-unread.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
+import { type WebsiteForms, websiteFormSource, websiteForms } from "./website-form-reply.js";
 
 interface CandidateDue {
   deadline: string;
@@ -53,6 +58,7 @@ interface Candidate {
   gmailId: string;
   receivedAt: Date;
   from: string;
+  /** Who an answer goes to: the sender, or the address a form's visitor typed. */
   sender: string;
   subject: string;
   reason: string;
@@ -204,13 +210,20 @@ async function connectedInboxes(userId: string) {
 }
 
 /** One request per Gmail thread; an IMAP mail has no thread and stands alone. */
-export function customerThreadKey(row: {
-  id: string;
-  linkedInboxAccountId: string | null;
-  threadId: string | null;
-}) {
+export function customerThreadKey(
+  row: {
+    id: string;
+    linkedInboxAccountId: string | null;
+    threadId: string | null;
+  },
+  /**
+   * Gmail puts a form's mails in one thread when their subjects are alike, though
+   * each is another visitor's: there every mail is a request of its own.
+   */
+  standsAlone = false,
+) {
   return JSON.stringify(
-    row.threadId
+    row.threadId && !standsAlone
       ? [row.linkedInboxAccountId, row.threadId]
       : [row.linkedInboxAccountId, null, row.id],
   );
@@ -348,9 +361,10 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
   const wanted = modelReadsWanted(userId);
   if (!wanted) return;
   const { open, byLabel } = mail;
+  const formsOpen = quoteRequestFormsOpenTo(userId);
   let left = (await personalMailIds(userId, open)).filter((id) => !modelReadSettled(userId, id));
   const orderBy = [{ receivedAt: "desc" as const }, { id: "desc" as const }];
-  const toAsk: CandidateRow[] = [];
+  const toAsk: Array<CandidateRow & { form?: true }> = [];
   for (let page = 0; page < MAX_SEARCH_PAGES && left.length && toAsk.length < wanted; page++) {
     const ids = left.slice(0, SEARCH_PAGE);
     const senders = await prisma.emailMessage.findMany({
@@ -361,7 +375,8 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
     const askable = senders.filter(
       (row) =>
         !row.labels.includes("CATEGORY_PROMOTIONS") &&
-        requestSender({ ...row, body: null, snippet: null }, byLabel),
+        // An automated sender is among these ids only for a form's mail.
+        requestSender({ ...row, body: null, snippet: null }, byLabel, formsOpen),
     );
     const batch = new Set(askable.slice(0, wanted - toAsk.length).map(({ id }) => id));
     const rows = batch.size
@@ -371,15 +386,16 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
           select: candidateSelect,
         })
       : [];
+    const forms = await websiteForms(userId, rows);
     const asked = rows.filter((row) => {
-      if (!requestSender(row, byLabel)) return false;
-      if (!readRequest(row, byLabel, timeZone)) return true;
+      if (!requestSender(row, byLabel, forms.has(row.id))) return false;
+      if (!readRequest(row, byLabel, timeZone, undefined, forms)) return true;
       // classifyCustomerRequest reads it, but the page query does not name it: no
       // model needed, only remembering that it is one.
       if (!onPageShortlist(row)) rememberRequest(userId, row.id);
       return false;
     });
-    toAsk.push(...asked);
+    toAsk.push(...asked.map((row) => (forms.has(row.id) ? { ...row, form: true as const } : row)));
     // Settled: all but the mails now asked about and the senders past this
     // batch. An id the query left out is settled too: answered, moved or gone.
     const kept = new Set(asked.map(({ id }) => id));
@@ -394,9 +410,10 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
 function replySender(
   row: { from: string; category: string | null; labels: string[] },
   byLabel: ReadonlyMap<string, string>,
+  isForm: boolean,
 ) {
   const sender = address(row.from);
-  if (!sender || isAutomatedSender(row.from)) return null;
+  if (!sender || (isAutomatedSender(row.from) && !isForm)) return null;
   const domain = sender.split("@").at(-1);
   const label = byLabel.get(`sender:${sender}`) ?? byLabel.get(`domain:${domain}`);
   if (label && label !== "customer") return null;
@@ -429,10 +446,10 @@ const MASS_MAIL_TEXT = /unsubscribe|수신\s*거부|退订/i;
  * there the text itself must not offer to unsubscribe, unless the sender is a
  * known customer.
  */
-function requestSender(row: RequestRow, byLabel: ReadonlyMap<string, string>) {
+function requestSender(row: RequestRow, byLabel: ReadonlyMap<string, string>, isForm = false) {
   if (isBulkMail(row)) return null;
   if (row.labels.some((label) => EXCLUDED_LABELS.includes(label))) return null;
-  const identity = replySender(row, byLabel);
+  const identity = replySender(row, byLabel, isForm);
   if (!identity) return null;
   if (!row.threadId && identity.quoteOnly && MASS_MAIL_TEXT.test(row.body ?? "")) return null;
   return identity;
@@ -441,17 +458,23 @@ function requestSender(row: RequestRow, byLabel: ReadonlyMap<string, string>) {
 /**
  * What the row asks for. Without a user, or with
  * QUOTE_REQUEST_MODEL_READ_ENABLED closed to them, classifyCustomerRequest
- * alone decides.
+ * alone decides, except on a form's mail from an automated sender: order and
+ * booking notices are laid out alike, so there only the model does.
  */
 function readRequest(
   row: RequestRow,
   byLabel: ReadonlyMap<string, string>,
   timeZone: string,
   userId?: string,
+  forms?: WebsiteForms,
 ) {
-  const identity = requestSender(row, byLabel);
+  const isForm = forms?.has(row.id) === true;
+  const identity = requestSender(row, byLabel, isForm);
   if (!identity) return null;
-  const request = readCustomerRequestFor(row, row.receivedAt, timeZone, identity.quoteOnly, userId);
+  const request =
+    isForm && isAutomatedSender(row.from)
+      ? modelReadRequest(row, userId)
+      : readCustomerRequestFor(row, row.receivedAt, timeZone, identity.quoteOnly, userId);
   if (!request) return null;
   if (request.kind === "undated" && row.labels.includes("CATEGORY_PROMOTIONS")) return null;
   const quote = request.kind === "undated" || request.due.quote;
@@ -545,8 +568,10 @@ function toCandidate(
   now: Date,
   end: Date,
   userId?: string,
+  forms?: WebsiteForms,
 ): Candidate | null {
-  const read = readRequest(row, byLabel, timeZone, userId);
+  const form = forms?.get(row.id);
+  const read = readRequest(row, byLabel, timeZone, userId, forms);
   if (!read) return null;
   const { identity, request, quote } = read;
   // A user-set deadline wins over the parsed one (or its absence) on quotes.
@@ -567,11 +592,11 @@ function toCandidate(
   }
   return {
     emailId: row.id,
-    threadKey: customerThreadKey(row),
+    threadKey: customerThreadKey(row, form !== undefined),
     gmailId: row.gmailId,
     receivedAt: row.receivedAt,
     from: row.from,
-    sender: identity.sender,
+    sender: form?.typed ?? identity.sender,
     subject: row.subject,
     reason: request.kind === "dated" ? request.due.reason : request.reason,
     due,
@@ -618,14 +643,17 @@ function deferredOutsidePage(
 
 async function findThreads(userId: string, timeZone: string, now: Date, cursor?: string) {
   const page = await listCustomerMail(userId, now, cursor);
-  if (!page) return { page, threads: [], nextCursor: null, outlook: new Set<string>() };
+  if (!page) {
+    const none = new Set<string>();
+    return { page, threads: [], nextCursor: null, outlook: none, forms: undefined };
+  }
   const { rows, byLabel, outlook } = page;
   // The model's finds come with the first page only, all of them.
   const modelUser = cursor ? undefined : userId;
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
   const add = (row: CandidateRow) => {
-    const candidate = toCandidate(row, byLabel, timeZone, now, end, modelUser);
+    const candidate = toCandidate(row, byLabel, timeZone, now, end, modelUser, forms);
     if (!candidate) return;
     const thread = threads.get(candidate.threadKey) ?? {
       threadId: row.threadId,
@@ -641,6 +669,7 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
     const pageIds = pageRows.map(({ id }) => id);
     pageRows.push(...(await listModelFinds(modelUser, page, pageIds)));
   }
+  const forms = await websiteForms(userId, pageRows);
   for (const row of pageRows) add(row);
   const outside = await deferredOutsidePage(
     userId,
@@ -661,6 +690,7 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
     ),
     nextCursor: rows.length > PAGE_SIZE ? (rows[PAGE_SIZE - 1]?.id ?? null) : null,
     outlook,
+    forms,
   };
 }
 
@@ -910,7 +940,12 @@ export async function todayCustomerReplies(
   { persistVerified = true }: TodayCustomerRepliesOptions = {},
 ): Promise<CustomerRepliesResponse> {
   const timeZone = await getUserTimeZone(userId);
-  const { page, threads, nextCursor, outlook } = await findThreads(userId, timeZone, now, cursor);
+  const { page, threads, nextCursor, outlook, forms } = await findThreads(
+    userId,
+    timeZone,
+    now,
+    cursor,
+  );
   // Watched for a week after bulk mail left the page query (2026-12-19): pages
   // now fill with real candidates, so one may read more threads than before. At
   // most PAGE_SIZE, as before, plus MAX_MODEL_FINDS while their flag is open. A
@@ -927,16 +962,23 @@ export async function todayCustomerReplies(
     persistVerified
       ? resolveMailClient(userId, inboxId)
       : resolveMailClient(userId, inboxId, { markUnusable: false });
+  // Several visitors' forms can share one Gmail thread: it is read once.
+  const threadReads = new Map<string, ReturnType<typeof readGmailThread>>();
   const checked = await concurrency.all(
     threads.map((thread) => async () => {
       const ordered = [...thread.candidates].sort(compareCandidates);
       let outcomes: Map<string, Outcome>;
+      let messages: readonly gmail_v1.Schema$Message[] = [];
       if (thread.threadId === null) {
         outcomes = checkImapMail(ordered, repliedImap);
       } else {
         const auth = mailboxAuth.get(thread.inboxId) ?? resolveAuth(thread.inboxId);
         mailboxAuth.set(thread.inboxId, auth);
-        const read = await readGmailThread(userId, thread.threadId, auth);
+        const readKey = JSON.stringify([thread.inboxId, thread.threadId]);
+        const reading = threadReads.get(readKey) ?? readGmailThread(userId, thread.threadId, auth);
+        threadReads.set(readKey, reading);
+        const read = await reading;
+        messages = read?.messages ?? [];
         outcomes = await checkThread(userId, thread, read, ordered);
       }
       const answered = new Map(
@@ -948,13 +990,25 @@ export async function todayCustomerReplies(
       // One item per mailbox thread: the first open request in thread order,
       // chosen before date visibility (a scheduled quote hides the thread).
       const row = ordered.find(({ emailId }) => !answered.has(emailId));
+      const form = row && forms?.get(row.emailId);
       return {
         incomplete: [...outcomes.values()].some(({ incomplete }) => incomplete),
         row,
         inboxId: thread.inboxId,
-        // An IMAP mail always; a Gmail thread while its flag is open.
-        canMarkDone: thread.threadId === null || gmailDone,
-        doneScope: thread.threadId === null ? undefined : ("thread" as const),
+        // An IMAP mail always; a Gmail thread while its flag is open. A form's
+        // mail always: a visitor is often called back, or written to afresh.
+        canMarkDone: thread.threadId === null || gmailDone || form !== undefined,
+        doneScope: thread.threadId === null || form ? undefined : ("thread" as const),
+        websiteForm:
+          row && form
+            ? websiteFormSource(
+                form,
+                headers(
+                  messages.find((mail) => mail.id === row.gmailId),
+                  "reply-to",
+                ),
+              )
+            : undefined,
         quoteStatus: row ? outcomes.get(row.emailId)?.quoteStatus : undefined,
         answered,
       };
@@ -969,6 +1023,9 @@ export async function todayCustomerReplies(
       (id) => answered.get(id),
     );
   }
+  // Asked before the search below marks itself as begun.
+  const stillReading =
+    page !== null && !cursor && quoteRequestFormsOpenTo(userId) && modelReadsPending(userId);
   if (page && persistVerified && !cursor) {
     void findUnreadForModel(userId, page, timeZone).catch((err: unknown) =>
       reportSentError("customer-replies.model-search", err, userId),
@@ -976,7 +1033,8 @@ export async function todayCustomerReplies(
   }
   const replies: CustomerReply[] = [];
   const undated: Array<{ item: CustomerUndatedQuote; receivedAt: Date }> = [];
-  for (const { row, inboxId, quoteStatus, canMarkDone, doneScope } of checked) {
+  for (const result of checked) {
+    const { row, inboxId, quoteStatus, canMarkDone, doneScope, websiteForm } = result;
     // A thread whose chosen request is scheduled after today shows nothing yet,
     // not an older or newer request of the same thread.
     if (!row || row.deferred) continue;
@@ -996,6 +1054,7 @@ export async function todayCustomerReplies(
         ...(canMarkDone ? { canMarkDone, ...(doneScope ? { doneScope } : {}) } : {}),
         // The mailbox the thread was read from; null is the primary account.
         linkedInboxAccountId: inboxId,
+        ...(websiteForm ? { websiteForm } : {}),
       });
       continue;
     }
@@ -1009,6 +1068,7 @@ export async function todayCustomerReplies(
         ...(quoteStatus ? { quoteStatus } : {}),
         ...(canMarkDone ? { canMarkDone, ...(doneScope ? { doneScope } : {}) } : {}),
         linkedInboxAccountId: inboxId,
+        ...(websiteForm ? { websiteForm } : {}),
       },
       receivedAt: row.receivedAt,
     });
@@ -1023,6 +1083,7 @@ export async function todayCustomerReplies(
     ...(undatedQuotes.length ? { undatedQuotes } : {}),
     nextCursor,
     gmailCheckIncomplete: checked.some(({ incomplete }) => incomplete),
+    ...(stillReading ? { stillReading } : {}),
   };
 }
 
@@ -1086,7 +1147,8 @@ export async function setQuoteManualDeadline(
   const gmail = row.threadId !== null && inboxes.gmail.includes(row.linkedInboxAccountId);
   if (!imap && !gmail) return false;
   await loadModelReads(userId);
-  const read = readRequest(row, labelIndex(labels), timeZone, userId);
+  const forms = await websiteForms(userId, [row]);
+  const read = readRequest(row, labelIndex(labels), timeZone, userId, forms);
   if (!read?.quote) return false;
   // Recheck ownership, mailbox and open state on the very row just read, and,
   // in the same statement, that the row's mailbox is still connected (the
@@ -1136,6 +1198,9 @@ export async function setQuoteManualDeadline(
  *   customer sends after this one, which is judged as a new request, also when
  *   it reached Klorn before the user pressed the button. Taking it back clears
  *   exactly the mails that carry this mail's marker instant.
+ * - A website form's mail (while QUOTE_REQUEST_FORMS_ENABLED is open to the
+ *   user): that one mail, in any mailbox. Gmail may hold several visitors'
+ *   forms in one thread.
  */
 export async function setCustomerReplyDone(
   userId: string,
@@ -1165,7 +1230,8 @@ export async function setCustomerReplyDone(
         ]);
         const now = new Date();
         const { lt: end } = localDayUtcRange(now, timeZone);
-        const candidate = toCandidate(mail, labelIndex(labels), timeZone, now, end, userId);
+        const forms = await websiteForms(userId, [mail]);
+        const candidate = toCandidate(mail, labelIndex(labels), timeZone, now, end, userId, forms);
         if (candidate === null || candidate.deferred) return false;
         const { count } = await setClosed(
           userId,
@@ -1177,7 +1243,8 @@ export async function setCustomerReplyDone(
       }
     }
   }
-  if (!gmail.length || !customerReplyGmailDoneOpenTo(userId)) return false;
+  const gmailDone = customerReplyGmailDoneOpenTo(userId);
+  if (!gmail.length || (!gmailDone && !quoteRequestFormsOpenTo(userId))) return false;
   const row = await prisma.emailMessage.findFirst({
     where: {
       id: emailId,
@@ -1188,6 +1255,8 @@ export async function setCustomerReplyDone(
       OR: gmail.map((id) => ({ linkedInboxAccountId: id })),
     },
     select: {
+      id: true,
+      from: true,
       threadId: true,
       linkedInboxAccountId: true,
       receivedAt: true,
@@ -1195,6 +1264,9 @@ export async function setCustomerReplyDone(
     },
   });
   if (!row) return false;
+  // A form's mail is a request of its own, and closed as one.
+  const isForm = (await websiteForms(userId, [row])).has(row.id);
+  if (!gmailDone && !isForm) return false;
   const marker = row.gmailCustomerReplyVerifiedAt;
   // Already in the asked state: nothing to write.
   if (done === (marker !== null)) return true;
@@ -1203,6 +1275,7 @@ export async function setCustomerReplyDone(
     userId,
     linkedInboxAccountId: row.linkedInboxAccountId,
     threadId: row.threadId,
+    ...(isForm ? { id: row.id } : {}),
   };
   if (!done) {
     const { count } = await setClosed(
@@ -1229,9 +1302,12 @@ export async function setCustomerReplyDone(
   const now = new Date();
   const { lt: end } = localDayUtcRange(now, timeZone);
   const byLabel = labelIndex(labels);
+  const forms = await websiteForms(userId, mails);
   const open = mails
     .filter((mail) => {
-      const candidate = toCandidate(mail, byLabel, timeZone, now, end, userId);
+      // Another visitor's form in the same Gmail thread stays open.
+      if (forms.has(mail.id) !== isForm) return false;
+      const candidate = toCandidate(mail, byLabel, timeZone, now, end, userId, forms);
       return candidate !== null && !candidate.deferred;
     })
     .map(({ id }) => id);

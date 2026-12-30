@@ -1,0 +1,239 @@
+/**
+ * A mail that a website's contact form sent for a visitor: whether it is one,
+ * and which address the visitor left. Text only, no lookup.
+ *
+ * The From address of such a mail is the form tool's or the website's own
+ * (noreply@, wordpress@, info@), so a reply to it reaches nobody. The visitor
+ * is the one in the "Email" field, or in Reply-To.
+ *
+ * Whatever is read here was typed by a stranger. It is an address to show in
+ * full and let the user decide on, never one to send to unseen.
+ *
+ * Labels are read in English and Korean.
+ */
+
+import { isAutomatedSender } from "../judge/keyword-policy.js";
+import { boundedFromValue, extractEmailAddress, isPlainAddress } from "./email-address.js";
+import { htmlToPlainText } from "./email-text.js";
+import { checkSendRecipient } from "./outbound-message.js";
+
+/** Form text read; what a form adds past this is not looked at. */
+const MAX_TEXT = 20_000;
+const MAX_LABEL = 40;
+/** Blank lines allowed between a label and the value under it. */
+const MAX_GAP = 2;
+const MAX_NAME = 60;
+/** A label and its value are told from this much of a line. */
+const MAX_LINE = 400;
+
+/** What a form's label asks for. A label is a few words on a line of their own, or before a separator. */
+const FIELDS = {
+  email: /e-?mail|메일|전자우편/i,
+  phone: /phone|\btel\b|\bcell\b|\bmobile\b|contact (?:number|no)|전화|연락처|휴대폰|핸드폰/i,
+  name: /\bname\b|이름|성함|성명|작성자|고객명|담당자|신청자|문의자/i,
+  message:
+    /message|comment|enquiry|inquiry|question|detail|description|request|project|how can we|tell us|what (?:do|can|are)|문의|내용|요청|메시지|상담|말씀|도와/i,
+} as const;
+type Field = keyof typeof FIELDS;
+
+/** Labels that name an address or a consent which is not the visitor's own address. */
+const NOT_THE_VISITORS =
+  /support|admin|sent to|recipient|newsletter|marketing|consent|opt[- ]?in|subscribe|수신|관리자|받는|동의|마케팅|발신\s*전용/i;
+/** A sender's own line: the "From: name <address>" that WordPress forms write. */
+const FROM_LINE = /^(?:from|reply[- ]?to|sender|보낸\s*(?:사람|이)|회신)$/i;
+
+// Bounded, and only from where a word begins, so a long run costs one pass.
+const ADDRESS =
+  /(?<![a-z0-9.!#$%&'+/=?^_`{}~-])[a-z0-9.!#$%&'+/=?^_`{}~-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,8}/gi;
+/** HTML tables lose the gap between cells: "Email" and "jo@x.com" become one word. */
+const GLUED_LABEL = /^(?:e-?mail(?:address)?|address|mail|reply-?to|from)(?=[a-z0-9])/i;
+const DECORATION = /^[\s>*•·■□●○▪▶◆◇※\-–—|[【(<]+|[\s*:：|\]】)>=\-–—?.!]+$/g;
+
+/** Local parts a website or a form tool sends from, besides what isAutomatedSender names. */
+const FORM_LOCAL_PART =
+  /^(?:wordpress|www|web(?:site|master|form)?|(?:contact[._-]?)?forms?|mailer|postmaster|contact|info|hello|office|admin|enquir(?:y|ies)|inquir(?:y|ies)|notif(?:y|ier|ication)|submissions?|help|support)(?:[._+-].*)?$/i;
+
+export interface FormMail {
+  from: string;
+  body: string | null;
+  htmlBody?: string | null;
+}
+
+/** An address that sends for a website: automated, a site's usual one, or the user's own. */
+export function isFormSender(from: string, own: ReadonlySet<string>): boolean {
+  const address = extractEmailAddress(boundedFromValue(from));
+  return (
+    isAutomatedSender(from) ||
+    own.has(address) ||
+    FORM_LOCAL_PART.test(address.slice(0, address.lastIndexOf("@")))
+  );
+}
+
+interface Line {
+  label: string;
+  /** After the separator; null when the line is a label alone. */
+  value: string | null;
+}
+
+const bare = (text: string) => text.replace(DECORATION, "").trim();
+
+/** The label a line opens with, and what follows it. */
+function readLine(line: string): Line | null {
+  const text = line.trim().slice(0, MAX_LINE);
+  if (!text) return null;
+  // "[Label] value", "Label: value", "Label | value", "Label<tab>value".
+  const bracket = /^[\s*■●▪-]*[[【]([^\]】]{1,40})[\]】]\s*[:：]?\s*(.*)$/.exec(text);
+  if (bracket) return { label: bare(bracket[1] ?? ""), value: bracket[2] || null };
+  const at = text.search(/[:：\t|](?!\/\/)/);
+  // A leading bar is a table's border, not a separator.
+  const start = text.startsWith("|") ? 1 : 0;
+  const cut = start ? start + text.slice(start).search(/[:：\t|]/) : at;
+  if (cut > start && cut - start <= MAX_LABEL) {
+    const label = bare(text.slice(start, cut));
+    if (label) return { label, value: bareValue(text.slice(cut + 1)) };
+  }
+  if (text.length > MAX_LABEL) return null;
+  const label = bare(text);
+  return label && label.split(/\s+/).length <= 6 ? { label, value: null } : null;
+}
+
+const bareValue = (text: string) => text.replace(/^[\s*|:：]+|[\s|*]+$/g, "") || null;
+
+const fieldOf = (label: string): Field | null => {
+  if (NOT_THE_VISITORS.test(label) || label.includes("@")) return null;
+  for (const field of ["email", "phone", "name", "message"] as const) {
+    if (FIELDS[field].test(label)) return field;
+  }
+  return null;
+};
+
+/** The mail's text; its HTML, with table cells kept apart, where there is any. */
+function formTexts({ body, htmlBody }: FormMail): string[] {
+  const texts = [body ?? ""];
+  if (htmlBody) {
+    texts.push(htmlToPlainText(htmlBody.slice(0, 200_000).replace(/<\/t[dh]\s*>/gi, "$&\t")));
+  }
+  return texts.map((text) => text.slice(0, MAX_TEXT)).filter(Boolean);
+}
+
+/**
+ * Laid out as a form: at least two different fields among name, email, phone
+ * and message. Whether anybody asks for a price in it is the model's to say.
+ */
+export function isFormLayout(mail: FormMail): boolean {
+  return formTexts(mail).some((text) => {
+    const found = new Set<Field>();
+    for (const line of text.split("\n")) {
+      const read = readLine(line);
+      const field = read && fieldOf(read.label);
+      if (field) found.add(field);
+    }
+    // Also "From: Jo <jo@...>", and all fields on one line.
+    if (fieldAddresses(text).length) found.add("email");
+    return found.size >= 2;
+  });
+}
+
+const addressesIn = (text: string) => [
+  ...new Set((text.match(ADDRESS) ?? []).map((address) => address.toLowerCase())),
+];
+
+/** An address the reply could go to: one plain mailbox that is a person's to read. */
+function usable(address: string, notTheVisitor: ReadonlySet<string>): boolean {
+  return (
+    address.length <= 254 &&
+    isPlainAddress(address) &&
+    /\.[a-z]{2,}$/i.test(address) &&
+    !/\.\.|^\.|\.@/.test(address) &&
+    !notTheVisitor.has(address) &&
+    !/no[-_.]?reply|donotreply|발신전용/i.test(address) &&
+    checkSendRecipient(address) === null
+  );
+}
+
+/** Addresses standing in an email field: beside its label, or on the line under it. */
+function fieldAddresses(text: string): string[] {
+  const lines = text.split("\n").map((line) => line.trim());
+  const found: string[] = [];
+  lines.forEach((line, i) => {
+    const addresses = addressesIn(line);
+    if (!addresses.length) return;
+    const first = line.toLowerCase().indexOf(addresses[0] as string);
+    const before = line.slice(Math.max(0, first - MAX_LINE), first).replace(/<|mailto:|"/gi, "");
+    // Under a label of its own: nothing but the address on this line.
+    if (!bare(before)) {
+      let up = i - 1;
+      while (up >= 0 && i - up <= MAX_GAP && !lines[up]) up -= 1;
+      const above = up >= 0 ? readLine(lines[up] as string) : null;
+      if (above && !above.value && isEmailLabel(above.label)) found.push(...addresses);
+      return;
+    }
+    const read = readLine(before);
+    // "From: Jo Bloggs <jo@...>": the name stands between label and address.
+    if (read?.value && !FROM_LINE.test(read.label) && !isEmailLabel(read.label)) {
+      // A table or a list of fields on one line: the label next to the address counts.
+      const nearest = bare(before.split(/[\t|/,;]/).at(-1) || before);
+      if (isEmailLabel(nearest)) found.push(...addresses);
+      return;
+    }
+    if (read && (FROM_LINE.test(read.label) || isEmailLabel(read.label))) found.push(...addresses);
+  });
+  return [...new Set(found)];
+}
+
+const isEmailLabel = (label: string) =>
+  label.length <= MAX_LABEL && fieldOf(label) === "email" && label.split(/\s+/).length <= 5;
+
+export interface VisitorSources {
+  /** The mail's Reply-To header, where it was read. */
+  replyTo?: string | null;
+  /** The user's own addresses and those the mail was sent to. */
+  own: ReadonlySet<string>;
+}
+
+/**
+ * The one address the visitor left, or null when there is none to rely on: no
+ * field, a broken one, the business's own, a no-reply one, or two that differ.
+ * The email field comes first; Reply-To settles a field that names two, and
+ * stands in for one that names none. An address found anywhere else in the text
+ * is not taken: it may be a colleague's or the tool's.
+ */
+export function visitorAddress(mail: FormMail, { replyTo, own }: VisitorSources): string | null {
+  const notTheVisitor = new Set([...own, extractEmailAddress(boundedFromValue(mail.from))]);
+  const header = extractEmailAddress(boundedFromValue(replyTo ?? ""));
+  const fromHeader = usable(header, notTheVisitor) ? header : null;
+  let typed: string[] = [];
+  for (const text of formTexts(mail)) {
+    typed = fieldAddresses(text).filter(
+      (address) => !GLUED_LABEL.test(address) && usable(address, notTheVisitor),
+    );
+    if (typed.length) break;
+  }
+  if (typed.length === 1) return typed[0] ?? null;
+  if (!typed.length) return fromHeader;
+  return fromHeader && typed.includes(fromHeader) ? fromHeader : null;
+}
+
+/** Whether the email field holds one of the user's own addresses: their own enquiry, sent back to them. */
+export function isOwnEnquiry(mail: FormMail, own: ReadonlySet<string>): boolean {
+  return formTexts(mail).some((text) => fieldAddresses(text).some((address) => own.has(address)));
+}
+
+/** The name the visitor typed, to show; null when there is none that reads as a name. */
+export function visitorName(mail: FormMail): string | null {
+  for (const text of formTexts(mail)) {
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const read = readLine(lines[i] as string);
+      if (!read || read.label.split(/\s+/).length > 4 || fieldOf(read.label) !== "name") continue;
+      let value = read.value;
+      for (let down = 1; !value && down <= MAX_GAP + 1 && i + down < lines.length; down++) {
+        value = lines[i + down]?.trim() || null;
+      }
+      const name = value?.split(/[\t|]/)[0]?.replace(/\s+/g, " ").trim();
+      if (!name || name.length > MAX_NAME || /[@:：<>]|https?|www\./i.test(name)) continue;
+      return name;
+    }
+  }
+  return null;
+}

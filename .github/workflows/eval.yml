@@ -71,10 +71,12 @@ on:
         # its made-up fixtures. "threads": the newest blind set alone, 3 runs,
         # stops at $0.74 (about $0.60 expected). "check": a few older sets once,
         # after a change to the prompt, stops at $0.20. "all": every set, 3 runs,
-        # stops at $2.50. Dispatch only; never on a pull request.
+        # stops at $2.50. "forms": mails from a website's contact form
+        # (scripts/quote-request-forms-bench.ts), stops at $0.35.
+        # Dispatch only; never on a pull request.
         description: "Measure the quote-request model read instead of the gate"
         type: choice
-        options: ["off", "threads", "check", "all"]
+        options: ["off", "threads", "check", "all", "forms"]
         default: "off"
   pull_request:
     paths:
@@ -352,6 +354,10 @@ jobs:
         run: |
           set -o pipefail
           cd packages/api
+          if [ "$SETS" = forms ]; then
+            npx tsx scripts/quote-request-forms-bench.ts --runs=1 --cap-usd=0.35 --ids | tee quote-request.md
+            exit
+          fi
           case "$SETS" in
             threads) args="--sets=threads --runs=3 --cap-usd=0.74" ;;
             check) args="--sets=long,inject --runs=1 --cap-usd=0.2 --why" ;;

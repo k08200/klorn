@@ -50,6 +50,7 @@ import {
 export const MODEL_READ_EVENT = "quote_request_read";
 /** Bump when the prompt changes: older answers are then read again. */
 const PROMPT_VERSION = 2;
+const FORM_PROMPT_VERSION = 1;
 /**
  * Reads started per user per UTC day: what 200 mails a day hold for the model,
  * so that a mailbox that busy every day is still read whole, and one busier for
@@ -103,12 +104,14 @@ let retry: ReturnType<typeof setTimeout> | undefined;
 let completeForTests: Complete | undefined;
 
 const version = () => `${PROMPT_VERSION}:${modelReadModel()}`;
+/** Answers to a website form's mail, read with a prompt of their own. */
+const formVersion = () => `form${FORM_PROMPT_VERSION}:${modelReadModel()}`;
 const utcDay = (at: number) => new Date(at).toISOString().slice(0, 10);
 
 function readAnswer(meta: unknown): { emailId: string; answer: Answer } | null {
   if (typeof meta !== "object" || meta === null) return null;
   const { emailId, request, at, length, v } = meta as Record<string, unknown>;
-  if (typeof emailId !== "string" || v !== version()) return null;
+  if (typeof emailId !== "string" || (v !== version() && v !== formVersion())) return null;
   if (request !== true) return { emailId, answer: { request: false } };
   return {
     emailId,
@@ -237,7 +240,15 @@ export function readCustomerRequestFor(
   const text = row.body || row.snippet || row.subject;
   const request = classifyCustomerRequest(text, receivedAt, timeZone, quoteOnly);
   if (request || userId === undefined) return request;
-  const reason = modelReadReason(row, userId);
+  return modelReadRequest(row, userId);
+}
+
+/** The model's remembered answer alone, for a mail whose words prove nothing (an automated sender's). */
+export function modelReadRequest(
+  row: ModelReadMail,
+  userId?: string,
+): (CustomerRequest & { byModel: true }) | null {
+  const reason = userId === undefined ? null : modelReadReason(row, userId);
   return reason === null ? null : { kind: "undated", reason, byModel: true };
 }
 
@@ -265,6 +276,17 @@ export function modelReadsWanted(userId: string): number {
   const room = roomToday(mine);
   if (room > 0) mine.searchedAt = now;
   return room;
+}
+
+/**
+ * Whether mails still wait to be read, or the first look for them has not run
+ * yet: then what Today lists is not all there is. False while nothing is going
+ * to read them (the day's room used, reads resting, answers not loaded).
+ */
+export function modelReadsPending(userId: string): boolean {
+  const mine = quoteRequestModelReadOpenTo(userId) ? ready.get(userId) : undefined;
+  if (!mine || Date.now() < mine.pausedUntil || roomToday(mine) === 0) return false;
+  return mine.waiting.size > 0 || mine.searchedAt === 0;
 }
 
 /** Whether a search has nothing more to do with a mail: answered, or passed over today. */
@@ -297,11 +319,12 @@ export function queueModelReads(userId: string, mails: readonly ModelReadMail[])
   const mine = quoteRequestModelReadOpenTo(userId) ? ready.get(userId) : undefined;
   if (!mine) return;
   const since = workStartedAt();
-  for (const { id, from, subject, body, snippet } of mails) {
+  for (const { id, from, subject, body, snippet, form } of mails) {
     if (mine.waiting.size >= MAX_READS_PER_DAY) break;
     if (mine.answers.has(id)) continue;
     const text = body === null ? null : cutText(body, MODEL_READ_MAX_CHARS);
-    mine.waiting.set(id, { mail: { id, from, subject, body: text, snippet }, since });
+    const mail = { id, from, subject, body: text, snippet, ...(form ? { form } : {}) };
+    mine.waiting.set(id, { mail, since });
   }
   startNext();
 }
@@ -428,7 +451,7 @@ async function read(
         data: {
           userId,
           event: MODEL_READ_EVENT,
-          meta: { emailId: mail.id, ...answer, v: version() },
+          meta: { emailId: mail.id, ...answer, v: mail.form ? formVersion() : version() },
         },
       }),
     );

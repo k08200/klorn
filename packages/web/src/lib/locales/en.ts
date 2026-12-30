@@ -263,6 +263,12 @@ const en: Record<string, string> = {
   "today.customerReplies.due": "Due today",
   "today.customerReplies.overdue": "Overdue",
   "today.customerReplies.older": "Check older customer mail",
+  "today.customerReplies.stillReading":
+    "Klorn is still reading your recent mail. More requests may show up here.",
+  "today.customerReplies.form.replyTo":
+    "Sent through your website form. Your reply goes to {address}, as the visitor typed it.",
+  "today.customerReplies.form.noAddress":
+    "Sent through your website form, with no email address to reply to. Check the mail for a phone number.",
   "today.customerReplies.quote.awaitingQuote": "Quote requested, not sent yet",
   "today.customerReplies.quote.unverified": "Couldn't verify whether a quote was sent",
   "today.customerReplies.done.question": "Replied from another app?",
@@ -1767,6 +1773,10 @@ const en: Record<string, string> = {
   "emailDetail.replyDraft.draftButton": "Draft reply",
   "emailDetail.replyDraft.intentLabel": "What Klorn's draft should say",
   "emailDetail.replyDraft.intentPlaceholder": "Example: thank them and say you'll reply by Friday",
+  "emailDetail.replyDraft.form.replyTo":
+    "This mail came from your website form. Your reply goes to {address}. The visitor typed it, and Klorn can't check it, so read it before you send.",
+  "emailDetail.replyDraft.form.noAddress":
+    "This mail came from your website form and has no email address to reply to. Check it for a phone number, or enter an address under To.",
   "emailDetail.replyDraft.toLabel": "To",
   "emailDetail.replyDraft.subjectLabel": "Subject",
   "emailDetail.replyDraft.attachBriefLabel": "Attach the attachment analysis brief",
@@ -4762,6 +4772,7 @@ const en: Record<string, string> = {
   "peopleHome.next": "Next",
   "peopleHome.next.label": "Next: {name}",
   "peopleHome.to": "To",
+  "peopleHome.form.noAddress": "no address in this website form",
   "peopleHome.from": "Sent from {account}",
   "peopleHome.body": "Your message",
   "peopleHome.body.placeholder": "Write your message",
