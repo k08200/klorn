@@ -92,4 +92,24 @@ describe("homeMineReason", () => {
     expect(homeMineReason(mail({ facts: pay, text: "Amount due" }))).toBe("act");
     expect(homeMineReason(mail({ facts: code, text: "Expires soon" }))).toBeNull();
   });
+
+  it("a stranger who sells stays in QUEUE; a stranger who asks to buy comes", () => {
+    const at = (text: string) => homeMineReason(mail({ text, relationship: never }));
+    expect(at("We help studios grow. When can we talk?")).toBeNull();
+    expect(at("저희는 전담 개발팀을 제공하고 있습니다. 통화 가능하실까요?")).toBeNull();
+    expect(at("我们专注于包装盒生产，方便聊聊吗？")).toBeNull();
+    expect(at("저희는 지점 12개를 운영합니다. 도입 비용이 얼마인가요?")).toBe("answer");
+    expect(at("我们是一家茶饮品牌，想请您报价。")).toBe("answer");
+  });
+
+  it("a record of a finished payment is not a loss", () => {
+    const record = facts({
+      kind: "receipt",
+      threadTurn: "none",
+      transaction: { kind: "receipt", actionRequired: false } as FactsV1["transaction"],
+    });
+    expect(
+      homeMineReason(mail({ facts: record, text: "If this was not you, we will suspend it." })),
+    ).toBeNull();
+  });
 });
