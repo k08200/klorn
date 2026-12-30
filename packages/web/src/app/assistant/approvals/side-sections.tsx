@@ -8,9 +8,9 @@
  */
 
 import { useState } from "react";
+import { ScreenerSender } from "../../../components/screener-sender";
 import Button from "../../../components/ui/button";
 import { useT } from "../../../lib/i18n";
-import { formatRelativeIntl } from "../../../lib/text";
 import type { PendingSender, ScreenerVerdict } from "../../../lib/use-screener";
 
 export function SectionHeading({ id, title, count }: { id: string; title: string; count: number }) {
@@ -39,7 +39,7 @@ interface ScreenerSectionProps {
  * whether or not anyone rules here, and the copy says so.
  */
 export function ScreenerSection({ senders, deciding, onDecide }: ScreenerSectionProps) {
-  const { t, locale } = useT();
+  const { t } = useT();
   const [showAll, setShowAll] = useState(false);
   if (senders.length === 0) return null;
   const rows = showAll ? senders : senders.slice(0, SENDER_LIMIT);
@@ -59,17 +59,7 @@ export function ScreenerSection({ senders, deciding, onDecide }: ScreenerSection
               className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-soft py-2 last:border-b-0"
             >
               <div className="min-w-0 flex-1 basis-40">
-                <p className="truncate text-role-body font-medium text-ink" title={row.sender}>
-                  {row.sender}
-                </p>
-                <p className="text-role-caption text-ink-muted">
-                  {row.lastReceivedAt
-                    ? t("screener.meta", {
-                        count: String(row.messageCount),
-                        when: formatRelativeIntl(row.lastReceivedAt, locale, t("screener.justNow")),
-                      })
-                    : t("screener.metaNoDate", { count: String(row.messageCount) })}
-                </p>
+                <ScreenerSender row={row} />
               </div>
               <div className="flex shrink-0 gap-2">
                 <Button

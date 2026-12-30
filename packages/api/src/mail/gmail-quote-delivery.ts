@@ -60,9 +60,10 @@
  *     "will send / get back / 明天答复 / 다시 연락" in the reply vetoes price
  *     evidence, whatever it is about) and names no other party as the one who
  *     gave or holds the figure ("your budget", "they quoted", "X给的价格").
- *     A price sentence that speaks of the customer at all (you / your /
- *     고객님 / 您) never counts, nor a price followed by more than one further
- *     sentence that is not a closing line.
+ *     A price sentence that speaks of the customer (you / your / 고객님 / 您)
+ *     never counts, except one that only says "your quote is $690", nor a
+ *     price followed by more than one further sentence that is not a closing
+ *     line.
  *     Not a question, budget, range, guess, deposit / invoice / refund, past or
  *     expired price, someone else's price, an hourly or unit rate without a
  *     total or the customer's quantity, or a side fee (setup, design, sample,
@@ -499,6 +500,20 @@ const DENIED_PRICE = new RegExp(
 /** Any word for the customer. A price sentence that holds one may be about the customer's figure. */
 const SECOND_PERSON =
   /\b(?:you|your|yours|you're|you've|you'd|you'll)\b|고객님|귀하|귀사|님\s*쪽|손님|您|你|贵方|贵司|贵公司/i;
+/**
+ * "Your quote for 60 T-shirts is $690." "Here is your quote: $690 total.": the
+ * whole sentence hands the customer their own quote. "Your" then says whose
+ * quote it is, not whose figure. Nothing else may stand in the sentence: no
+ * condition, no source ("from PrintCo"), no "should be", no second clause.
+ */
+const YOUR_QUOTE_IS = new RegExp(
+  [
+    `^(?:(?:hi|hello|dear|hey)\\s+[^,.!?]{1,30},\\s*)?(?:(?:here(?:'s|\\s+is)|this\\s+is|below\\s+is)\\s+)?your\\s+(?:final\\s+|full\\s+|updated\\s+|revised\\s+)?(?:quote|quotation|estimate|total|price)(?:\\s+for\\s+(?:(?!\\b(?:if|when|once|unless|until|without|before|after|from|by|and|or|but|not|with|is|was)\\b)[^.,;:?!$€£¥₩]){1,60})?\\s*(?:\\s(?:is|comes\\s+to|comes\\s+out\\s+(?:to|at))|[:–—-])\\s*(?:a\\s+total\\s+of\\s+)?(?:${AMOUNT_SOURCE})(?:\\s*,?\\s*(?:in\\s+)?(?:total|all\\s+in|altogether|(?:plus|including|incl\\.?|excluding|excl\\.?|before|\\+)\\s+(?:sales\\s+)?(?:tax|vat|gst)))?\\s*[.!]?\\s*$`,
+    `^(?:고객님|귀하|귀사)(?:의|께서\\s*요청하신)?\\s*(?:[^.,?!]{1,30}\\s)?견적(?:서|가|\\s*금액)?(?:은|는)?\\s*(?:총\\s*)?(?:${AMOUNT_SOURCE})\\s*(?:입니다|이에요|예요)\\s*[.!]?\\s*$`,
+    `^(?:您|贵司|贵公司)的\\s*(?:[^，。,.？?！!]{1,20})?(?:报价|总价)(?:是|为|[:：])\\s*(?:${AMOUNT_SOURCE})\\s*[。.!！]?\\s*$`,
+  ].join("|"),
+  "i",
+);
 /** A line that only closes the mail. */
 const CLOSING_SENTENCE =
   /^(?:(?:many\s+)?thanks?(?:\s+you)?(?:\s+(?:again|so\s+much|very\s+much|a\s+lot))?|(?:best|kind|warm)\s+regards|regards|cheers|best|sincerely|have\s+a\s+(?:good|great|nice)\s+\w+|감사합니다|고맙습니다|수고하세요|좋은\s*하루\s*(?:되세요|보내세요)|谢谢|祝好|此致|敬礼)[\s,.!~。！]*$/i;
@@ -755,7 +770,9 @@ function priceEvidence(text: string, readings: readonly Reading[]): boolean {
   if (readings.some(({ promises }) => promises)) return false;
   // Nor in a sentence that speaks of the customer ("the ceiling on your side is
   // $2,000"): whose figure it is cannot be told.
-  const own = (reading: Reading) => !SECOND_PERSON.test(reading.text);
+  // The one exception names the quote as theirs and says nothing more.
+  const own = ({ text: said }: Reading) =>
+    !SECOND_PERSON.test(said) || YOUR_QUOTE_IS.test(said.trim());
   const stated = readings.findIndex((reading) => own(reading) && statesPrice(reading, false));
   if (stated >= 0) {
     // A price that is followed by more than a closing line is the start of a

@@ -8,6 +8,7 @@ import { useT } from "../../lib/i18n";
 import { splitLead } from "../../lib/people-home";
 import { PHONE_QUERY } from "../../lib/shell-v3";
 import { useAssistantPanel } from "../../lib/use-assistant-panel";
+import { useAutosizeTextarea } from "../../lib/use-autosize-textarea";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { COMPOSER_MAX_LENGTH } from "../assistant/composer";
 import { AssistantMessage, UserMessage } from "../assistant/message";
@@ -19,6 +20,8 @@ import { AskBar } from "./ask-bar";
 
 /** Between "Back" and the question under it, and between a card and the question bar. */
 const GAP = 8;
+/** About six lines of a question are seen at once; a longer one scrolls in its field. */
+const ASK_MAX_HEIGHT = 164;
 
 function scrollPane(of: Element): HTMLElement | null {
   let pane = of.parentElement;
@@ -64,6 +67,8 @@ interface AskSideProps {
   openMail?: OpenMail | null;
   label: string;
   chips: readonly string[];
+  /** Offered beside an answer: a click acts, nothing is asked. */
+  after?: { label: string; busy: boolean; onClick: () => void };
   /** The conversation covers the sheet's own content, or gave it back. */
   onAsking?: (asking: boolean) => void;
   children: ReactNode;
@@ -118,6 +123,7 @@ function AskHere({
   openMail = null,
   label,
   chips,
+  after,
   asking,
   setAsking,
 }: Omit<AskSideProps, "children" | "onAsking"> & {
@@ -127,7 +133,8 @@ function AskHere({
   const { t } = useT();
   const { features } = useChatFeatures();
   const chat = useAssistantPanel({ enabled: asking, features, context });
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useAutosizeTextarea(inputRef, chat.input, ASK_MAX_HEIGHT);
   const talkRef = useRef<HTMLElement>(null);
 
   const visible = asking ? chat.messages.filter((m) => m.role !== "SYSTEM") : [];
@@ -145,12 +152,15 @@ function AskHere({
     if (talkRef.current) revealSend(talkRef.current);
   }, [growth]);
 
-  // The card comes after its answer, and grows once its accounts are read.
+  // The card comes after its answer, and grows once its accounts are read; the
+  // question bar grows with what is typed.
   useEffect(() => {
     const talk = talkRef.current;
     if (!asking || !talk) return;
     const grown = new ResizeObserver(() => revealSend(talk));
     grown.observe(talk);
+    const bar = talk.parentElement?.querySelector(".ph-ask");
+    if (bar) grown.observe(bar);
     return () => grown.disconnect();
   }, [asking]);
 
@@ -240,9 +250,9 @@ function AskHere({
         }}
       >
         <Icon icon={Icons.assistant} size={20} className="shrink-0 text-nav-assistant" />
-        <input
+        <textarea
           ref={inputRef}
-          type="text"
+          rows={1}
           className="ph-ask-main ph-ask-input"
           aria-label={asking ? t("peopleHome.ask.more") : label}
           placeholder={asking ? t("peopleHome.ask.more") : label}
@@ -252,7 +262,10 @@ function AskHere({
           onChange={(event) => chat.setInput(event.target.value)}
           onKeyDown={(event) => {
             // The Enter that ends a Hangul syllable is not a question yet.
-            if (event.key === "Enter" && event.nativeEvent.isComposing) event.preventDefault();
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              ask(chat.input);
+            }
             if (event.key === "Escape" && asking && !event.nativeEvent.isComposing) {
               event.preventDefault();
               setAsking(false);
@@ -285,6 +298,16 @@ function AskHere({
                 {chip}
               </button>
             ))}
+            {answered && after && (
+              <button
+                type="button"
+                onClick={after.onClick}
+                disabled={after.busy}
+                className="ph-ask-chip focus-ring"
+              >
+                {after.label}
+              </button>
+            )}
           </span>
         )}
       </form>

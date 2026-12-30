@@ -6,13 +6,32 @@
 // response got pinned forever and the checkout overlay died silently on
 // every later visit (observed 2026-08-13). The version bump flushes any
 // cache poisoned that way.
+// The mark of this build (scripts/build-mark.mjs). It changes with every web
+// deploy, and that change is what makes a browser offer this file as new.
+try {
+  importScripts("/build-mark.js");
+} catch {
+  // Not served: the worker still works, it is only not offered as new.
+}
 const CACHE_NAME = "klorn-v10";
 const PRECACHE_URLS = ["/", "/chat", "/briefing", "/manifest.json"];
 
-// Install: precache shell
+// Install: precache shell. No skipWaiting here: a page that is open keeps its
+// worker until it says SKIP_WAITING (src/components/use-app-update.ts), because
+// windows from before that page reload the moment a new worker takes over, and
+// would lose a mail that is being written.
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)));
-  self.skipWaiting();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "SKIP_WAITING") return;
+  event.waitUntil(
+    // Only when no second window is open: it may still be on the old page.
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      if (windows.length <= 1) return self.skipWaiting();
+    }),
+  );
 });
 
 // Activate: clean old caches

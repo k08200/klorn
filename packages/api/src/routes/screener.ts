@@ -44,6 +44,7 @@ export async function screenerRoutes(app: FastifyInstance): Promise<void> {
         sender: p.sender,
         messageCount: p.messageCount,
         lastReceivedAt: p.lastReceivedAt?.toISOString() ?? null,
+        latest: p.latest,
       })),
     });
   });

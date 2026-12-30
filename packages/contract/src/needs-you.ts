@@ -1,3 +1,4 @@
+import type { CustomerReplyQuoteStatus } from "./customer-replies.js";
 import type { LiveTier } from "./firewall.js";
 
 /**
@@ -71,6 +72,12 @@ export interface NeedsYouItem {
   from?: string;
   /** The mail's lane, on mail rows whose lane was read. Absent on an older API. */
   tier?: LiveTier;
+  /**
+   * On a quote request the user already answered: the quote itself has not gone
+   * out ("awaitingQuote"), or that cannot be told. Absent before any answer, and
+   * on an older API.
+   */
+  quoteStatus?: CustomerReplyQuoteStatus;
   /** True only for a reply deadline already past. */
   overdue: boolean;
 }

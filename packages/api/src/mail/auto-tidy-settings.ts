@@ -61,6 +61,15 @@ export async function tidySettings(userId: string): Promise<TidyState> {
   };
 }
 
+/**
+ * Whether to offer the code rule: only to someone who never had it on. A user who
+ * turned it off, or whose restores stopped it, has answered.
+ */
+export async function codeTidyUntried(userId: string): Promise<boolean> {
+  const row = await prisma.automationConfig.findUnique({ where: { userId }, select: SELECT });
+  return !row || (!row.autoTidyCodes && !row.autoTidyCodesAt && !row.autoTidyStoppedAt);
+}
+
 /** Too many restores: both switches off until the user turns one on again. */
 export async function stopTidying(userId: string, now: Date): Promise<void> {
   await prisma.automationConfig.updateMany({

@@ -10,12 +10,22 @@ const dbHolder = vi.hoisted(() => ({ current: null as unknown }));
 const judgeEmail = vi.hoisted(() => vi.fn());
 const sendPushNotification = vi.hoisted(() => vi.fn(async () => ({})));
 const pushNotification = vi.hoisted(() => vi.fn());
+const mailCautionFor = vi.hoisted(() => vi.fn());
+const planV3Write = vi.hoisted(() => vi.fn());
 
 vi.mock("../db.js", async () => {
   const { fakePrismaClient } = await import("./helpers/fake-db.js");
   const prisma = fakePrismaClient(() => dbHolder.current as FakeDb);
   return { prisma, db: prisma };
 });
+vi.mock("../mail/mail-caution.js", () => ({ mailCautionFor }));
+vi.mock("../judge/v3/live-judge.js", () => ({
+  planV3Write,
+  judgementUnderPlan: (judgement: object, plan: { tier: string }) => ({
+    ...judgement,
+    tier: plan.tier,
+  }),
+}));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
 vi.mock("../judge/judge-context.js", () => ({
@@ -46,6 +56,9 @@ interface Mail {
   snippet?: string;
   labels?: string[];
   ageMs?: number;
+  dmarcPass?: boolean | null;
+  /** Hours since the same address wrote before; null = never. */
+  knownForHours?: number | null;
 }
 
 async function arrive(tier: string, mail: Mail = {}) {
@@ -60,9 +73,40 @@ async function arrive(tier: string, mail: Mail = {}) {
     receivedAt,
     linkedInboxAccountId: null,
   };
+  const hours = mail.knownForHours === undefined ? 48 : mail.knownForHours;
+  const before = new Date(receivedAt.getTime() - (hours ?? 0) * 60 * MINUTE);
+  const earlier =
+    hours === null
+      ? []
+      : [
+          {
+            ...row,
+            id: "email-0",
+            gmailId: "earlier",
+            userId: USER,
+            to: "me@example.com",
+            fromAddress: "login@shop.example",
+            subject: "Welcome",
+            snippet: "Hello",
+            labels: ["INBOX"],
+            receivedAt: before,
+            createdAt: before,
+            dmarcPass: true,
+          },
+        ];
   db = createFakeDb({
     automationConfig: [],
-    emailMessage: [{ ...row, userId: USER, to: "me@example.com", createdAt: receivedAt }],
+    emailMessage: [
+      {
+        ...row,
+        userId: USER,
+        to: "me@example.com",
+        createdAt: receivedAt,
+        fromAddress: "login@shop.example",
+        dmarcPass: mail.dmarcPass === undefined ? true : mail.dmarcPass,
+      },
+      ...earlier,
+    ],
     attentionItem: [],
     decisionLabel: [],
     linkedInboxAccount: [],
@@ -85,6 +129,7 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   vi.clearAllMocks();
   vi.stubEnv("CODE_MAIL_RING_ENABLED", "true");
+  mailCautionFor.mockResolvedValue(null);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -129,5 +174,76 @@ describe("ringing for a sign-in code", () => {
     vi.stubEnv("CODE_MAIL_RING_ENABLED", value);
     await arrive("QUEUE");
     expect(sendPushNotification).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet for a mail that calls for a second look", async () => {
+    mailCautionFor.mockResolvedValue({ reasons: [{ kind: "firstMail" }] });
+    await arrive("QUEUE");
+    expect(sendPushNotification).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    null,
+    false,
+  ])("no reading and no passed sender check (%j): stays quiet", async (dmarcPass) => {
+    await arrive("QUEUE", { dmarcPass });
+    expect(sendPushNotification).not.toHaveBeenCalled();
+  });
+
+  describe("under policy v3", () => {
+    const plan = (basis: string, risk: string[] = []) =>
+      planV3Write.mockResolvedValue({
+        tier: "QUEUE",
+        push: { kind: "none" },
+        v3: {
+          v3PolicyVersion: "v3.7",
+          v3Decision: {
+            basis,
+            reasons: risk.map((r) => ({ code: "risk", params: { risk: r } })),
+            threadTurn: null,
+          },
+          v3Due: null,
+          v3Importance: 0,
+          heldAt: null,
+        },
+      });
+    beforeEach(() => {
+      vi.stubEnv("JUDGE_V3_POLICY", "true");
+      vi.stubEnv("JUDGE_V3_SHADOW", "true");
+    });
+
+    it.each<[string, number, string, string[], boolean | null]>([
+      ["read, nothing suspicious, no sender verdict", 1, "llm", [], null],
+      ["read, a real security notice", 1, "llm", ["security_alert"], true],
+      ["read as phishing, though the sender check passed", 0, "llm", ["phishing_suspect"], true],
+      ["read, but the sender check failed", 0, "llm", [], false],
+      ["not read, no sender verdict", 0, "keyword", [], null],
+      ["not read, the sender check passed", 1, "keyword", [], true],
+    ])("%s: rings %i times", async (_why, rings, basis, risk, dmarcPass) => {
+      plan(basis, risk);
+      await arrive("QUEUE", { dmarcPass });
+      expect(planV3Write).toHaveBeenCalledTimes(1);
+      expect(sendPushNotification).toHaveBeenCalledTimes(rings);
+    });
+
+    it.each<[string, number, string, boolean | null, number | null]>([
+      ["both hold: a first mail rings", 1, "llm", true, null],
+      ["read, no sender verdict, a first mail", 0, "llm", null, null],
+      ["read, no sender verdict, first mail an hour ago", 0, "llm", null, 1],
+      ["not read, check passed, a first mail", 0, "keyword", true, null],
+      ["not read, no verdict, a known sender", 0, "keyword", null, 48],
+    ])("%s: rings %i times", async (_why, rings, basis, dmarcPass, knownForHours) => {
+      plan(basis);
+      await arrive("QUEUE", { dmarcPass, knownForHours });
+      expect(sendPushNotification).toHaveBeenCalledTimes(rings);
+    });
+
+    it("the plan failed: only a passed sender check rings", async () => {
+      planV3Write.mockRejectedValue(new Error("down"));
+      await arrive("QUEUE", { dmarcPass: null });
+      expect(sendPushNotification).not.toHaveBeenCalled();
+      await arrive("QUEUE", { dmarcPass: true });
+      expect(sendPushNotification).toHaveBeenCalledTimes(1);
+    });
   });
 });

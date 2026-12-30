@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useT } from "../lib/i18n";
-import { formatRelativeIntl } from "../lib/text";
 import { useScreener } from "../lib/use-screener";
+import { ScreenerSender } from "./screener-sender";
 
 /** Rows shown before the list collapses behind "show all". */
 const VISIBLE_LIMIT = 5;
@@ -40,7 +40,7 @@ const VISIBLE_LIMIT = 5;
  * no information, which is the behaviour this whole product argues against.
  */
 export default function ScreenerCard() {
-  const { t, locale } = useT();
+  const { t } = useT();
   const [expanded, setExpanded] = useState(false);
   const { pending, deciding, decide } = useScreener();
 
@@ -74,17 +74,7 @@ export default function ScreenerCard() {
               className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control border border-line bg-surface-raised px-3 py-2"
             >
               <div className="min-w-0 flex-1">
-                <p className="truncate text-role-body font-medium text-ink" title={row.sender}>
-                  {row.sender}
-                </p>
-                <p className="mt-0.5 text-role-caption text-ink-dim">
-                  {row.lastReceivedAt
-                    ? t("screener.meta", {
-                        count: String(row.messageCount),
-                        when: formatRelativeIntl(row.lastReceivedAt, locale, t("screener.justNow")),
-                      })
-                    : t("screener.metaNoDate", { count: String(row.messageCount) })}
-                </p>
+                <ScreenerSender row={row} />
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <button

@@ -43,7 +43,7 @@ an independent CASA Tier 2 assessment by TAC Security (result: In Compliance).
 The [security page](https://klorn.ai/security/) explains what the review does
 not mean.
 
-The beta has no uptime guarantee. See the
+Klorn has no uptime guarantee. See the
 [terms](https://app.klorn.ai/terms). For help, email `k0820086@gmail.com`.
 
 ## Pure AGPLv3 — no additional terms

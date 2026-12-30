@@ -74,6 +74,11 @@
   .ph-frame:not([data-strip="full"]) .ph-light {
     top: -58px;
   }
+  /* A page without a strip: the arc passes behind the cards, never behind words. */
+  .ph-frame[data-strip="page"] .ph-light {
+    top: 88px;
+    height: max(900px, 100% - 88px);
+  }
   .ph-red {
     color: var(--ph-red);
     font-weight: 600;
@@ -556,9 +561,15 @@
     align-items: center;
     padding-block: 0;
   }
-  .ph-crowd[data-compact] .ph-group-label,
-  .ph-crowd[data-compact] .ph-topic {
+  .ph-crowd[data-compact] :is(.ph-group-label, .ph-tile-art),
+  .ph-crowd[data-compact] .ph-person .ph-topic {
     display: none;
+  }
+  .ph-crowd[data-compact] .ph-tile {
+    width: auto;
+    max-width: 144px;
+    height: 48px;
+    padding-top: 3px;
   }
   .ph-crowd[data-compact] .ph-group + .ph-group::before {
     top: 4px;
@@ -611,10 +622,17 @@
     position: relative;
     display: flex;
     flex: 1 1 0%;
+    flex-direction: column;
     min-width: 0;
     overflow: hidden;
     border-radius: inherit;
     background: var(--ph-paper);
+  }
+  /* The Windows update line starts where the pages under it do. */
+  @media (width >= 37.5rem) {
+    .ph-sheet-in > section {
+      padding-inline: 40px !important;
+    }
   }
   .ph-pointer {
     position: absolute;
@@ -1130,6 +1148,36 @@
     letter-spacing: -0.006em;
     color: var(--ph-ink-2);
   }
+  /* What the other side asked before a meeting. */
+  .ph-asks {
+    margin-block: 24px 12px;
+    font-size: 17px;
+    line-height: 26px;
+    letter-spacing: -0.01em;
+    counter-reset: asks;
+  }
+  .ph-asks li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 14px;
+    padding-block: 14px;
+    counter-increment: asks;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+  .ph-asks li + li {
+    border-top: 1px solid var(--ph-line);
+  }
+  .ph-asks li::before {
+    content: counter(asks);
+    height: 26px;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--ph-ink);
+    background: var(--ph-tint);
+  }
   .ph-choices {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1452,12 +1500,26 @@
   .ph-answer-main[hidden] {
     display: none;
   }
+  /* The button stays on the last line while the question grows. */
+  .ph-ask:has(.ph-ask-input) {
+    align-items: flex-end;
+  }
+  .ph-ask:has(.ph-ask-input) > svg {
+    margin-block: 12px;
+  }
   .ph-ask-input {
+    display: block;
+    padding-block: 10px;
+    line-height: 24px;
+    resize: none;
     outline: none;
     color: var(--ph-ink);
     background: none;
   }
   .ph-ask-input::placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--ph-ink-2);
     opacity: 1;
   }
@@ -1852,10 +1914,17 @@
     }
     .ph-cal-title {
       order: -3;
-      flex: 1 1 0%;
+      /* All of the row that the arrows and "New event" leave: the views go below. */
+      flex: 1 1 calc(100% - 232px);
       margin-right: 0;
       font-size: 17px;
-      white-space: nowrap;
+      line-height: 22px;
+      word-break: keep-all;
+    }
+    /* Under the dates: on their line it lay over the arrows and "New event". */
+    .ph-cal-title > span {
+      display: block;
+      margin-left: 0 !important;
     }
     .ph-cal-step {
       order: -2;

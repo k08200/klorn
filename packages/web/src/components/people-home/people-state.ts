@@ -44,6 +44,16 @@ export interface PeopleState extends People {
    * the next person opens if the user is still on it.
    */
   markAnswered: (emailId: string, personKey: string, until?: Date) => void;
+  /**
+   * The reply leaves in `leavesInMs` (0: it has left). As markAnswered; a request
+   * that is still open after it, like a quote that was only promised, comes back.
+   */
+  markSent: (emailId: string, personKey: string, leavesInMs: number) => void;
+  /**
+   * `text` certainly went out: if the request is still open, its next answer
+   * starts empty. Until then the words stay, for a send that fails late.
+   */
+  dropSentWords: (emailId: string, text: string) => void;
   /** The send was taken back: the mail returns, selected again. */
   restoreAnswered: (emailId: string, personKey: string) => void;
   /** Mails answered, put off or reminded about here. */

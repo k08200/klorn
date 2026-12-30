@@ -1,9 +1,15 @@
 import path from "node:path";
 import type { NextConfig } from "next";
+import { writeBuildMark } from "./scripts/build-mark.mjs";
 import { copyPdfAssets } from "./scripts/pdf-assets.mjs";
 
 // The PDF viewer's worker, character maps and fonts, from our own site.
 copyPdfAssets();
+
+// How an open window learns of a new version (src/lib/app-update.ts). Not for
+// `next start`: it serves an older build, and a mark made then would ask every
+// window to refresh for nothing.
+const webBuild = process.argv[2] === "start" ? "" : writeBuildMark();
 
 // Production's API is api.klorn.ai, Klorn's own name for it, so the host
 // behind it can change with a DNS record and no client release
@@ -183,10 +189,11 @@ const nextConfig: NextConfig = {
     "127.0.2.3",
     "127.0.2.3:8001",
   ],
-  // The Picker switch is always defined ("" when off) so the bundler can drop
-  // the Picker's dynamic import, not just skip it at run time.
   env: {
     ...(apiUrl ? { NEXT_PUBLIC_API_URL: apiUrl } : {}),
+    NEXT_PUBLIC_WEB_BUILD: webBuild,
+    // The Picker switch is always defined ("" when off) so the bundler can drop
+    // the Picker's dynamic import, not just skip it at run time.
     NEXT_PUBLIC_GOOGLE_DRIVE_PICKER: googleDrivePicker ? "on" : "",
     // The MCP OAuth consent page's API origin (validated above); "" when off.
     NEXT_PUBLIC_MCP_OAUTH_API_URL: mcpOAuthApiUrl,

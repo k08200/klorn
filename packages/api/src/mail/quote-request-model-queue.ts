@@ -41,6 +41,7 @@ import { withTimeout } from "../with-timeout.js";
 import { workStartedAt } from "../work-context.js";
 import { type CustomerRequest, classifyCustomerRequest } from "./customer-reply-deadline.js";
 import { chineseQuoteDeadline, chineseReplyDeadline } from "./customer-request-zh.js";
+import { priceRequestWordsOpen, readPriceRequestMail } from "./price-request-read.js";
 import {
   type Complete,
   cutText,
@@ -249,7 +250,8 @@ function modelReadReason(mail: ModelReadMail, userId: string): string | null {
 
 /**
  * What a customer mail asks for, as Today reads it for one user:
- * classifyCustomerRequest, and where it finds nothing and the flag is open to
+ * classifyCustomerRequest, then price-request-words.ts while
+ * PRICE_REQUEST_WORDS_ENABLED is on, and where they find nothing and the flag is open to
  * the user, the model's remembered answer (`byModel`). With the flag closed
  * (or no user) this is classifyCustomerRequest. `chinese`
  * (CUSTOMER_REPLY_CHINESE_ENABLED): a Chinese request the model found gets the
@@ -267,6 +269,15 @@ export function readCustomerRequestFor(
   const text = row.body || row.snippet || row.subject;
   const request = classifyCustomerRequest(text, receivedAt, timeZone, quoteOnly);
   if (request) return request;
+  if (priceRequestWordsOpen()) {
+    const asked = readPriceRequestMail(
+      { subject: row.subject, text },
+      receivedAt,
+      timeZone,
+      chinese,
+    );
+    if (asked) return asked;
+  }
   const reason = userId === undefined ? null : modelReadReason(row, userId);
   if (reason === null) {
     return chinese && !quoteOnly ? chineseReplyDeadline(text, receivedAt, timeZone) : null;

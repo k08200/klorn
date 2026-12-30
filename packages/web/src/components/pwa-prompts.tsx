@@ -5,6 +5,7 @@ import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { isNativeShell } from "../lib/native/shell";
 import Button from "./ui/button";
+import { useAppUpdate } from "./use-app-update";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -31,7 +32,8 @@ export default function PwaPrompts() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showInstall, setShowInstall] = useState(false);
   const [offline, setOffline] = useState(false);
-  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const update = useAppUpdate();
+  const [laterFor, setLaterFor] = useState<string | null>(null);
 
   // Install prompt
   useEffect(() => {
@@ -69,22 +71,6 @@ export default function PwaPrompts() {
     };
   }, []);
 
-  // Service worker update detection
-  useEffect(() => {
-    if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.ready.then((reg) => {
-      reg.addEventListener("updatefound", () => {
-        const newWorker = reg.installing;
-        if (!newWorker) return;
-        newWorker.addEventListener("statechange", () => {
-          if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-            setUpdateAvailable(true);
-          }
-        });
-      });
-    });
-  }, []);
-
   const handleInstall = async () => {
     if (!installPrompt) return;
     await installPrompt.prompt();
@@ -101,11 +87,6 @@ export default function PwaPrompts() {
     localStorage.removeItem(LEGACY_INSTALL_DISMISSED_KEY);
   };
 
-  const handleUpdate = () => {
-    setUpdateAvailable(false);
-    window.location.reload();
-  };
-
   return (
     <>
       {offline && (
@@ -118,13 +99,13 @@ export default function PwaPrompts() {
         </div>
       )}
 
-      {updateAvailable && (
+      {update.served && update.served !== laterFor && (
         <section className={FLOATING} aria-label={t("pwa.update.region")}>
           <p className="min-w-0 flex-1 text-role-body text-ink">{t("pwa.update.ready")}</p>
-          <Button size="sm" onClick={handleUpdate}>
+          <Button size="sm" onClick={update.refresh}>
             {t("pwa.update.refresh")}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setUpdateAvailable(false)}>
+          <Button variant="ghost" size="sm" onClick={() => setLaterFor(update.served)}>
             {t("pwa.update.later")}
           </Button>
         </section>

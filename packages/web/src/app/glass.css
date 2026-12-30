@@ -84,12 +84,12 @@
     --accent-deep: #a2c3ff;
     --accent-deeper: #c2d7ff;
   }
-  :is(.glass-auth, .glass-status, .glass-document, .glass-onboarding, .glass-playground) {
+  :is(.glass-auth, .glass-status, .glass-document, .glass-onboarding) {
     isolation: isolate;
     position: relative;
     background: var(--surface-shell);
   }
-  :is(.glass-auth, .glass-status, .glass-document, .glass-onboarding, .glass-playground)::before {
+  :is(.glass-auth, .glass-status, .glass-document, .glass-onboarding)::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -282,7 +282,6 @@
       0 8px 28px -16px #17387636,
       inset 0 1px var(--c-edge);
   }
-  .glass-playground::before,
   .glass-status::before,
   .glass-onboarding::before {
     opacity: 0.38;

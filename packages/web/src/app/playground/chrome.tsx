@@ -21,13 +21,13 @@ export const PRIMARY_LINK =
   "focus-ring inline-flex min-h-9 items-center justify-center rounded-control bg-accent-solid px-3.5 text-role-label font-semibold text-accent-solid-ink transition-colors duration-120 ease-fluid hover:bg-accent-solid-hover pointer-coarse:min-h-11 max-md:min-h-11";
 
 const NAV_LINK =
-  "focus-ring inline-flex min-h-11 items-center rounded-control px-3 text-role-label text-ink-mid transition-colors duration-120 ease-fluid hover:text-ink";
+  "focus-ring inline-flex min-h-11 items-center rounded-control px-3 text-role-label text-[#e3ebff] transition-colors duration-120 ease-fluid hover:text-white";
 
 function Mark() {
   return (
     <span
       aria-hidden="true"
-      className="grid size-7 place-items-center rounded-chip bg-ink text-role-head font-bold text-surface-panel"
+      className="grid size-7 place-items-center rounded-chip bg-white text-role-head font-bold text-[#0a2170]"
     >
       K
     </span>
@@ -37,16 +37,16 @@ function Mark() {
 export function PlaygroundHeader() {
   const { t } = useT();
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-4 py-3 md:px-12">
+    <header className="flex flex-wrap items-center justify-between gap-4 px-4 py-3 md:px-12">
       <div className="flex items-center gap-3">
         <Link href="/" className="focus-ring flex min-h-11 items-center gap-3 rounded-control">
           <Mark />
-          <span className="hidden text-role-head text-ink md:inline">Klorn</span>
+          <span className="hidden text-role-head text-white md:inline">Klorn</span>
         </Link>
-        <span aria-hidden="true" className="hidden text-ink-dim md:inline">
+        <span aria-hidden="true" className="hidden text-(--ph-frame-ink-2) md:inline">
           /
         </span>
-        <span className="text-role-head font-medium text-ink-soft">
+        <span className="text-role-head font-medium text-(--ph-frame-ink-2)">
           {t("playground.brand.section")}
         </span>
       </div>
@@ -64,7 +64,10 @@ export function PlaygroundHeader() {
         <Link href={START_URL} className={`${NAV_LINK} max-md:hidden`}>
           {t("playground.nav.login")}
         </Link>
-        <Link href={START_URL} className={`${PRIMARY_LINK} ml-1`}>
+        <Link
+          href={START_URL}
+          className="focus-ring ml-1 inline-flex min-h-11 items-center justify-center rounded-control bg-white px-3.5 text-role-label font-semibold text-[#173fb0] transition-colors duration-120 ease-fluid hover:bg-[#eef3fd]"
+        >
           {t("playground.nav.startFree")}
         </Link>
       </nav>

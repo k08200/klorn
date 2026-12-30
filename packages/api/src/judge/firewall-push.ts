@@ -14,8 +14,10 @@ import { HIDDEN_CLAIM_TYPE } from "../agentcore/auto-reply-ledger-keys.js";
 import { codeMailRingOpenTo, pushQuoteOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
+import { extractEmailAddress } from "../mail/email-address.js";
 import { findReingestedHistory } from "../mail/imap-history.js";
 import { isImapMessageId } from "../mail/imap-message-id.js";
+import { mailCautionFor } from "../mail/mail-caution.js";
 import { isVerificationSubject, verificationCodeExpiry } from "../mail/verification-code.js";
 import { mailOpenPath } from "../notify/mail-path.js";
 import {
@@ -375,14 +377,68 @@ export async function pushForFirewallEmail(
  * urgent: the user is waiting for it, and a push is where it can be copied. Only
  * while CODE_MAIL_RING_ENABLED is open to the user, never for a mail the judge
  * silenced (a blocked sender), through the same gates as any firewall push.
+ * The caller leaves out a mail read as phishing; codeSenderHolds refuses the rest.
  */
 export async function pushForCodeEmail(
   userId: string,
   email: JudgeableEmailRow,
   tier: PocTier,
-  policyUser: boolean,
+  judged: { policyUser: boolean; factsRead: boolean },
 ): Promise<"sent" | "skipped"> {
   if (tier === "SILENT" || !codeMailRingOpenTo(userId)) return "skipped";
   if (email.labels.includes("SPAM") || !verificationCodeExpiry(email, new Date())) return "skipped";
-  return pushForFirewallEmail(userId, email, policyUser);
+  if (!(await codeSenderHolds(userId, email.id, judged.factsRead))) return "skipped";
+  return pushForFirewallEmail(userId, email, judged.policyUser);
+}
+
+/** Someone who first wrote today is not a known sender yet. */
+const KNOWN_SENDER_AGE_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A false "your code is" mail must not ring. Never with a failed DMARC check or
+ * a caution on the mail. A passed check shows only that the domain is the
+ * sender's own, and a model that read it (`factsRead`) can be wrong: with one of
+ * the two missing, the address must have written before. With both missing, never.
+ */
+async function codeSenderHolds(
+  userId: string,
+  emailId: string,
+  factsRead: boolean,
+): Promise<boolean> {
+  const mail = await prisma.emailMessage.findFirst({
+    where: { id: emailId, userId },
+    select: {
+      id: true,
+      from: true,
+      fromAddress: true,
+      subject: true,
+      body: true,
+      receivedAt: true,
+      dmarcPass: true,
+    },
+  });
+  if (!mail || mail.dmarcPass === false) return false;
+  const passed = mail.dmarcPass === true;
+  if (!factsRead && !passed) return false;
+  if (!(factsRead && passed) && !(await wroteBefore(userId, mail))) return false;
+  return (await mailCautionFor(userId, mail)) === null;
+}
+
+/** Mail from the same address that is at least a day older, outside spam. */
+async function wroteBefore(
+  userId: string,
+  mail: { from: string; fromAddress: string | null; receivedAt: Date },
+): Promise<boolean> {
+  const fromAddress = mail.fromAddress ?? extractEmailAddress(mail.from);
+  if (!fromAddress) return false;
+  const earlier = await prisma.emailMessage.findFirst({
+    where: {
+      userId,
+      fromAddress,
+      receivedAt: { lt: new Date(mail.receivedAt.getTime() - KNOWN_SENDER_AGE_MS) },
+      NOT: { labels: { has: "SPAM" } },
+    },
+    select: { id: true },
+  });
+  return earlier !== null;
 }

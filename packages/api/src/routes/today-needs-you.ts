@@ -56,6 +56,7 @@ import { resolveTierReason } from "../judge/tier-reason-strings.js";
 import { endedMailIds } from "../judge/today-ended-mail.js";
 import { todayPushCutoff } from "../judge/today-push-window.js";
 import { listAccountHealth } from "../mail/account-health.js";
+import { extractEmailAddress, splitAddressList } from "../mail/email-address.js";
 import { customerThreadKey, todayCustomerReplies } from "../mail/today-customer-replies.js";
 import { readUserAccounts, type SharedUserAccounts } from "../mail/user-accounts.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
@@ -269,6 +270,7 @@ async function replyDeadlineCandidates(
   now: Date,
   scope: InboxScope,
   accounts: SharedUserAccounts,
+  onAnswered: (mailIds: readonly string[]) => void,
 ): Promise<RankedCandidate[]> {
   // PEOPLE_HOME shows each mail's sender and lane; nobody else gets, or pays for, either.
   const people = peopleHomeOpenTo(userId);
@@ -276,6 +278,7 @@ async function replyDeadlineCandidates(
   let reading: ReturnType<typeof listLaneInfoByEmail> | undefined;
   const { replies, undatedQuotes = [] } = await todayCustomerReplies(userId, now, undefined, {
     accounts,
+    onAnswered,
     onPage: (ids) => {
       if (!people) return;
       reading = listLaneInfoByEmail(userId, [...ids]);
@@ -298,7 +301,13 @@ async function replyDeadlineCandidates(
         href: `/email/${encodeURIComponent(reply.emailId)}`,
         at: reply.dueAt,
         ...(reply.dueTimeKnown === false && { dueTimeKnown: false as const }),
-        ...(people ? { from: reply.from, tier: lanes?.get(reply.emailId)?.tier } : {}),
+        ...(people
+          ? {
+              from: reply.from,
+              tier: lanes?.get(reply.emailId)?.tier,
+              ...(reply.quoteStatus && { quoteStatus: reply.quoteStatus }),
+            }
+          : {}),
         overdue: reply.overdue,
       }),
     }));
@@ -314,10 +323,64 @@ async function replyDeadlineCandidates(
         primaryAction: "setDeadline",
         href: `/email/${encodeURIComponent(quote.emailId)}`,
         at: null,
-        ...(people ? { from: quote.from, tier: lanes?.get(quote.emailId)?.tier } : {}),
+        ...(people
+          ? {
+              from: quote.from,
+              tier: lanes?.get(quote.emailId)?.tier,
+              ...(quote.quoteStatus && { quoteStatus: quote.quoteStatus }),
+            }
+          : {}),
       }),
     }));
   return [...dated, ...undated];
+}
+
+interface AnswerableMail {
+  id: string;
+  from: string;
+  threadId: string | null;
+  linkedInboxAccountId: string | null;
+  receivedAt: Date;
+}
+
+/**
+ * Which of these mails the user answered in Gmail itself: a later mail of theirs
+ * in the same thread and account, to that sender. `repliedAt` knows only
+ * Klorn's own sends. A forward to somebody else, an unattended reply and an
+ * unsubscribe are no answer. The Sent scan brings such a mail in some minutes
+ * after it was sent.
+ */
+async function answeredElsewhere(
+  userId: string,
+  mails: readonly AnswerableMail[],
+): Promise<ReadonlySet<string>> {
+  const threadIds = [...new Set(mails.flatMap(({ threadId }) => (threadId ? [threadId] : [])))];
+  if (threadIds.length === 0) return new Set();
+  const sent = await prisma.sentMessage.findMany({
+    where: { userId, threadId: { in: threadIds } },
+    select: { threadId: true, inbox: true, to: true, sentAt: true, origin: true },
+  });
+  const byThread = new Map<string, typeof sent>();
+  for (const row of sent) {
+    if (!row.threadId || row.origin === "auto_reply" || row.origin === "unsubscribe") continue;
+    byThread.set(row.threadId, [...(byThread.get(row.threadId) ?? []), row]);
+  }
+  return new Set(
+    mails
+      .filter((mail) => {
+        const sender = extractEmailAddress(mail.from);
+        return (
+          sender !== "" &&
+          (byThread.get(mail.threadId ?? "") ?? []).some(
+            (row) =>
+              row.inbox === (mail.linkedInboxAccountId ?? "primary") &&
+              row.sentAt > mail.receivedAt &&
+              splitAddressList(row.to).map(extractEmailAddress).includes(sender),
+          )
+        );
+      })
+      .map(({ id }) => id),
+  );
 }
 
 /**
@@ -358,6 +421,7 @@ async function laneCandidates(
         isRead: true,
         needsReply: true,
         repliedAt: people,
+        gmailCustomerReplyVerifiedAt: people,
         receivedAt: true,
         threadId: true,
         linkedInboxAccountId: true,
@@ -369,9 +433,14 @@ async function laneCandidates(
   const fallbackWhy =
     lane === "PUSH" ? "Klorn put this in PUSH: it needs you now." : "A meeting request.";
   // PEOPLE_HOME: a mail the user answered leaves the list. The sync-time
-  // `needsReply` never clears on a reply, so without this it stayed.
+  // `needsReply` never clears on a reply, so without this it stayed. So does a
+  // customer's request that is closed: its quote went out, or the user said done.
+  const elsewhere = people ? await answeredElsewhere(userId, rows) : new Set<string>();
   return rows
-    .filter(({ repliedAt }) => !(people && repliedAt))
+    .filter(
+      ({ id, repliedAt, gmailCustomerReplyVerifiedAt }) =>
+        !(people && (repliedAt || gmailCustomerReplyVerifiedAt || elsewhere.has(id))),
+    )
     .filter(({ isRead, needsReply }) => !isRead || needsReply)
     .map((row) => {
       const action: NeedsYouAction =
@@ -550,6 +619,8 @@ export async function buildNeedsYou(
   { now = new Date(), language = "en" }: { now?: Date; language?: string } = {},
 ): Promise<NeedsYouResponse> {
   const incomplete = new Set<NeedsYouKind>();
+  // Requests found answered in this very read: their lane row was read beside it.
+  const answered = new Set<string>();
   // Read once for all that need them; whoever gets nothing reads for itself.
   const shared = readUserAccounts(userId).catch(() => undefined);
   // Everything is read at once: nothing here waits for the account list, which
@@ -569,7 +640,9 @@ export async function buildNeedsYou(
     customLabelsOf(userId, shared),
     putOffMails(userId),
     settle("replyDeadline", userId, incomplete, () =>
-      replyDeadlineCandidates(userId, now, scope, shared),
+      replyDeadlineCandidates(userId, now, scope, shared, (ids) => {
+        for (const id of ids) answered.add(id);
+      }),
     ),
     settle("pushMail", userId, incomplete, () =>
       laneCandidates(userId, "PUSH", now, scope, language),
@@ -579,9 +652,13 @@ export async function buildNeedsYou(
     ),
     settle("approval", userId, incomplete, () => approvalCandidates(userId, now, scope)),
   ]);
+  const peopleOpen = peopleHomeOpenTo(userId);
   const candidates = groups
     .flat()
-    .filter(({ item }) => !(MAIL_GROUPS.has(item.kind) && putOff.has(item.sourceId)));
+    .filter(({ item }) => !(MAIL_GROUPS.has(item.kind) && putOff.has(item.sourceId)))
+    .filter(
+      ({ item }) => !(MAIL_GROUPS.has(item.kind) && answered.has(item.sourceId) && peopleOpen),
+    );
   const labels = labelsOf(accounts, customLabels);
   const items = rankNeedsYou([...candidates, ...accountCandidates(accounts, scope, labels)]).map(
     (item) => ({ ...item, inboxLabel: labels.get(item.inboxAccountId) ?? null }),

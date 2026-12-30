@@ -182,6 +182,15 @@ function previewBriefing(content: string): string {
   return line.slice(0, 180);
 }
 
+/** A briefing as plain text, for a surface that draws no markdown (#2214). */
+export function plainBriefing(content: string): string {
+  return content
+    .split(/\r?\n/)
+    .map(stripMarkdown)
+    .filter((line) => line.length > 0)
+    .join("\n");
+}
+
 function stripMarkdown(value: string): string {
   return value
     .replace(/^#{1,6}\s+/, "")

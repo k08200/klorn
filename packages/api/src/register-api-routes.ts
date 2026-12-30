@@ -36,6 +36,7 @@ import { driveRoutes } from "./routes/drive.js";
 import { dueSoonRoutes } from "./routes/due-soon.js";
 import { emailRoutes } from "./routes/email.js";
 import { emailActionRoutes } from "./routes/email-actions.js";
+import { emailNotesRoutes } from "./routes/email-notes.js";
 import { emailSchedulingRoutes } from "./routes/email-scheduling.js";
 import { emailSenderBlockRoutes } from "./routes/email-sender-blocks.js";
 import { emailSenderRoutes } from "./routes/email-senders.js";
@@ -159,6 +160,8 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(emailRoutes, { prefix: "/api/email" });
   // The mail reader's Schedule panel (SCHEDULING_PANEL, dark while off).
   await app.register(emailSchedulingRoutes, { prefix: "/api/email" });
+  // Klorn's own lines about an open mail (dark while every part is off).
+  await app.register(emailNotesRoutes, { prefix: "/api/email" });
   await app.register(apiKeyRoutes, { prefix: "/api/keys" });
   await app.register(mcpRoutes, { prefix: "/api/mcp" });
   // Step A7: OAuth discovery documents at the API root (/.well-known/*), dark until
