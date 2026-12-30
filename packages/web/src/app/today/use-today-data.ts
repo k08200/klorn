@@ -27,6 +27,7 @@ import type {
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { apiFetch } from "../../lib/api";
+import { currentCounts, LANE_COUNTS_RETRY } from "../../lib/lane-counts-query";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
 import { ALL_ACCOUNTS, listRequestPath } from "../email/_v2/model";
@@ -201,11 +202,13 @@ export function useLaneCounts(enabled: boolean) {
     queryFn: () => apiFetch<EmailLaneCountsResponse>("/api/email/lane-counts"),
     staleTime: MAIL_STALE_MS,
     enabled,
+    ...LANE_COUNTS_RETRY,
   });
   return {
-    counts: query.data?.counts ?? null,
+    counts: currentCounts(query),
     loading: enabled && query.isLoading,
-    failed: query.isError && !query.data,
+    // Also with an earlier answer in hand: old counts are not shown as if current.
+    failed: query.isError,
     retry: () => void query.refetch(),
   };
 }
