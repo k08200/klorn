@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import en from "../src/lib/locales/en";
+import { openPlayground } from "./support/playground";
 
 /**
  * The playground's question about the sender: shown only when the server says
@@ -34,7 +35,7 @@ async function sortWith(page: Page, over: Record<string, unknown> = {}) {
       },
     });
   });
-  await page.goto("/playground");
+  await openPlayground(page);
   await page.getByRole("button", { name: en["playground.submit"] }).click();
   await expect(page.getByText(en["playground.headline.QUEUE"])).toBeVisible();
   return () => calls;
@@ -123,7 +124,7 @@ test.describe("playground: the question about the sender", () => {
         },
       }),
     );
-    await page.goto("/playground");
+    await openPlayground(page);
     await page.getByRole("button", { name: en["playground.submit"] }).click();
     await expect(page.getByText(en["playground.headline.scam"])).toBeVisible();
     await expect(button(page, "yes")).toHaveCount(0);

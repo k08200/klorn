@@ -40,6 +40,7 @@
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { INTERACTIVE_TX_OPTIONS, prisma } from "../../db.js";
+import type { SharedUserAccounts } from "../../mail/user-accounts.js";
 import type { CalendarProviderName } from "../calendar-rows.js";
 import { type CountedMeeting, normalizeAttendeeEmail, utcDayOf } from "./coattendance-rules.js";
 
@@ -67,17 +68,28 @@ export function eventKeyOf(identity: string): string {
   return createHash("sha256").update(identity).digest("hex");
 }
 
+async function ownAccountRows(userId: string, shared?: SharedUserAccounts) {
+  const known = await shared;
+  if (known) return [known.user, known.tokens, known.linked] as const;
+  return Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
+    prisma.userToken.findMany({ where: { userId }, select: { googleEmail: true } }),
+    prisma.linkedInboxAccount.findMany({ where: { userId }, select: { email: true } }),
+  ]);
+}
+
 /**
  * Every address of the user Klorn knows: the account, the primary Google login, and
  * each linked calendar and inbox. Excluded from counting alongside the calendar
  * owner's own (`self`) entry.
  */
-export async function loadOwnAddresses(userId: string): Promise<Set<string>> {
-  const [user, tokens, calendars, inboxes] = await Promise.all([
-    prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
-    prisma.userToken.findMany({ where: { userId }, select: { googleEmail: true } }),
+export async function loadOwnAddresses(
+  userId: string,
+  shared?: SharedUserAccounts,
+): Promise<Set<string>> {
+  const [[user, tokens, inboxes], calendars] = await Promise.all([
+    ownAccountRows(userId, shared),
     prisma.linkedCalendarAccount.findMany({ where: { userId }, select: { email: true } }),
-    prisma.linkedInboxAccount.findMany({ where: { userId }, select: { email: true } }),
   ]);
   const raw = [
     user?.email,

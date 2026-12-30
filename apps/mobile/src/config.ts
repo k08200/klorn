@@ -58,6 +58,24 @@ export const MAILBOX_ACTIONS = import.meta.env.VITE_MAILBOX_ACTIONS === "1";
 export const SPAM_BLOCK = import.meta.env.VITE_SPAM_BLOCK === "1";
 
 /**
+ * Settings → Team: invites, members, sharing free/busy and leaving, in the app.
+ * Off: the team's settings open on the web, as before.
+ */
+export const TEAM_ADMIN = import.meta.env.VITE_TEAM_ADMIN === "1";
+
+/**
+ * Settings → Connected apps: the apps that can read the user's mail through
+ * Klorn. Also needs MCP OAuth on the server, or the row stays hidden.
+ */
+export const CONNECTED_APPS = import.meta.env.VITE_CONNECTED_APPS === "1";
+
+/**
+ * Settings → Lane rules: always put mail from an address or a domain in one
+ * lane. Off until tried with a real mailbox.
+ */
+export const LANE_RULES = import.meta.env.VITE_LANE_RULES === "1";
+
+/**
  * Today's "Customers to reply to" block with "Mark as done"
  * (screens/today/CustomerReplies.tsx). On in the store builds
  * (mobile-release.yml), off by default: without it Today is as before and the

@@ -136,11 +136,13 @@ checked on 24 December.*
 | Connect Gmail, Outlook | NOT VERIFIED | needs the browser round trip on a phone |
 | Notification settings, quiet hours, languages | WORKS | drawn in the layout pass; saving a change not tested |
 | Plan screen | WORKS | `hub-behaviour.spec` |
+| Team management | BUILT, OFF | `VITE_TEAM_ADMIN` · `team.spec`. A real team not checked. Seats, billing and a new owner stay on the web |
+| Connected apps | BUILT, OFF | `VITE_CONNECTED_APPS` · `connected-apps.spec`. A real connection not checked. On the web only: what an app did |
+| Lane rules | BUILT, OFF | `VITE_LANE_RULES` · `lane-rules.spec`. A real mailbox not checked. On the web only: rules in your own words |
 | Assistant permissions (agent mode) | BUILT, OFF | `VITE_AGENT_MODE` · `agent-mode.spec`. On the web only: always-allowed tools, how often it runs, "run now" |
 | Name, password, a copy of the data | BUILT, OFF | `VITE_PROFILE_DATA` · `profile.spec` |
 | Buying and restoring Pro | NOT VERIFIED | it never started; fixed in #2094. Store keys and a real store account needed |
-| Lane rules, connected apps, team management | MISSING | web only |
-| Delete account | WORKS | `hub-behaviour.spec` |
+| Delete account | WORKS since 30 December | failed on Android before that; see [`mobile-release-later.md`](mobile-release-later.md) |
 | Sidebar v2, Home name | WORKS | `screens.spec` |
 | Push arriving, notification buttons | NOT VERIFIED | it never registered; fixed in #2094. Arrival still needs phones; Android buttons also need `ANDROID_DATA_PUSH_ENABLED` |
 | Widgets | NOT VERIFIED | the data they get is tested (`widget.spec`); the widget itself was not run |

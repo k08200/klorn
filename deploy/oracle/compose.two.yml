@@ -1,0 +1,10 @@
+# Added to compose.yml on both VMs while there are two (docs/deploy/oracle-two-vms.md):
+#   COMPOSE_FILE=compose.yml:compose.two.yml   in .env
+# The port is taken on one address only, never on the public one: 10.77.0.2 (the
+# encrypted line) on the second VM, the machine itself on the first.
+services:
+  api:
+    # With a role the process may take 120 s to end what it does.
+    stop_grace_period: 150s
+    ports:
+      - "${API_BIND:-127.0.0.1}:3001:3001"
