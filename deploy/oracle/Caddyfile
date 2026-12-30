@@ -40,7 +40,7 @@
 		not path /api/health /api/health/*
 	}
 	handle @read {
-		import api 150s
+		import api 240s
 	}
 	# A write is told at once that it failed, and never reaches the API. It must
 	# not wait: Caddy 2.10 loses its content on the second try, so the API gets it
