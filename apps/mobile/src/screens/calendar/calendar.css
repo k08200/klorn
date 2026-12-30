@@ -185,6 +185,8 @@
   align-items: center;
   justify-content: center;
   font-size: calc(17 * var(--u) * var(--tab-text-cap, 1));
+  /* An inherited line height grows with Android's text size and stretches the circle. */
+  line-height: 1;
   font-weight: 600;
   color: var(--ink);
   transition: background-color var(--motion-state) var(--ease);
@@ -315,6 +317,7 @@
   align-items: center;
   justify-content: center;
   font-size: calc(16 * var(--u) * var(--tab-text-cap, 1));
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 

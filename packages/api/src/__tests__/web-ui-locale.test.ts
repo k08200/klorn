@@ -16,14 +16,16 @@ function memoryStorage(initial: Record<string, string> = {}) {
   };
 }
 
-function stubBrowser(profile?: unknown) {
+function stubBrowser(profile?: unknown, address = "/") {
   const storage = memoryStorage(
     profile === undefined
       ? {}
       : { "klorn-profile": typeof profile === "string" ? profile : JSON.stringify(profile) },
   );
   vi.stubGlobal("localStorage", storage);
-  vi.stubGlobal("window", { localStorage: storage, location: { pathname: "/", search: "" } });
+  const { pathname, search } = new URL(address, "https://app.example");
+  vi.stubGlobal("window", { localStorage: storage, location: { pathname, search } });
+  return storage;
 }
 
 beforeEach(() => {
@@ -72,6 +74,83 @@ describe("activeUiLocale", () => {
     stubBrowser({ language });
     const { activeUiLocale } = await import("../../../web/src/lib/ui-locale");
     expect(activeUiLocale()).toBe("en");
+  });
+});
+
+describe("the playground link's language", () => {
+  const load = () => import("../../../web/src/lib/ui-locale");
+
+  it.each([
+    ["/playground?lang=ko", "ko"],
+    ["/playground/?utm_source=x&lang=zh&lp=%2Fzh%2F", "zh"],
+    ["/playground?lang=en", "en"],
+  ])("%s reads as %s", async (address, expected) => {
+    const storage = stubBrowser(undefined, address);
+    expect((await load()).activeUiLocale()).toBe(expected);
+    expect(storage.getItem("klorn-profile")).toBeNull();
+  });
+
+  it.each([
+    "/playground?lang=ja",
+    "/playground?lang=KO",
+    "/playground?lang=",
+    "/playground?lang=%3Cscript%3E",
+    "/login?lang=ko",
+    "/playground/other?lang=ko",
+  ])("%s stays English", async (address) => {
+    stubBrowser(undefined, address);
+    expect((await load()).activeUiLocale()).toBe("en");
+  });
+
+  it("never replaces a language already picked, English included", async () => {
+    stubBrowser({ language: "en" }, "/playground?lang=ko");
+    expect((await load()).activeUiLocale()).toBe("en");
+  });
+
+  it("applies when the stored profile holds no language it can read", async () => {
+    stubBrowser("{not json", "/playground?lang=ko");
+    expect((await load()).activeUiLocale()).toBe("ko");
+  });
+
+  it("is carried by the Korean and Chinese website pages, and not by the English ones", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { UI_LOCALES } = await load();
+    for (const language of UI_LOCALES) {
+      for (const page of ["methodology", "pricing"]) {
+        const dir = language === "en" ? page : `${language}/${page}`;
+        const html = readFileSync(
+          new URL(`../../../../website/${dir}/index.html`, import.meta.url),
+          "utf8",
+        );
+        const links = html.match(/https:\/\/app\.klorn\.ai\/playground[^"]*/g);
+        const query = language === "en" ? "" : `?lang=${language}`;
+        expect(links, dir).toEqual([`https://app.klorn.ai/playground${query}`]);
+      }
+    }
+  });
+});
+
+describe("savePickedLocale", () => {
+  it("wins over the link and leaves the rest of the profile alone", async () => {
+    const storage = stubBrowser({ timezone: "Asia/Seoul" }, "/playground?lang=ko");
+    const { activeUiLocale, savePickedLocale } = await import("../../../web/src/lib/ui-locale");
+    expect(savePickedLocale("zh")).toBe(true);
+    expect(activeUiLocale()).toBe("zh");
+    expect(JSON.parse(storage.getItem("klorn-profile") ?? "")).toEqual({
+      timezone: "Asia/Seoul",
+      language: "zh",
+    });
+  });
+
+  it("replaces a malformed profile, and says so when storage is blocked", async () => {
+    const storage = stubBrowser("{not json");
+    const { savePickedLocale } = await import("../../../web/src/lib/ui-locale");
+    expect(savePickedLocale("ko")).toBe(true);
+    expect(storage.getItem("klorn-profile")).toBe('{"language":"ko"}');
+    storage.setItem = () => {
+      throw new Error("blocked");
+    };
+    expect(savePickedLocale("ko")).toBe(false);
   });
 });
 

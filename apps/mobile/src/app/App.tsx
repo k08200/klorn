@@ -25,11 +25,14 @@ import { ReadySignal } from "../ui/ReadySignal";
 import { StatusNoteHost } from "../ui/StatusNote";
 import { AppBadge } from "./AppBadge";
 import { AppLockGate } from "./AppLock";
+import { HeldSendBar } from "./HeldSendBar";
 import { QuickActionRelay } from "./QuickActionRelay";
 import { ScreenBoundary } from "./ScreenBoundary";
 import { ShareRelay } from "./ShareRelay";
 import { Shortcuts } from "./Shortcuts";
+import { Starting } from "./Starting";
 import { ThemeProvider } from "./theme";
+import { UpdateGate } from "./UpdateGate";
 import { WidgetSync } from "./WidgetSync";
 
 // Today, Welcome and the Flip cover are first screens and ship in the main
@@ -116,7 +119,7 @@ function Root() {
     if (session.status !== "loading") hideSplash();
   }, [session.status]);
 
-  if (session.status === "loading") return <div className="boot" aria-busy="true" />;
+  if (session.status === "loading") return <Starting />;
   if (session.status === "signedOut") {
     return (
       <>
@@ -135,6 +138,7 @@ function SignedIn({ plan, freshSignIn }: { plan: LayoutPlan; freshSignIn: boolea
     <>
       <ReadySignal />
       <StatusNoteHost />
+      <HeldSendBar />
       <LinkRelay />
       <AppBadge />
       <WidgetSync />
@@ -183,7 +187,9 @@ export function App({
         <I18nProvider initialOverride={initialLocale}>
           <SessionProvider>
             <RouterProvider>
-              <Root />
+              <UpdateGate>
+                <Root />
+              </UpdateGate>
             </RouterProvider>
           </SessionProvider>
         </I18nProvider>

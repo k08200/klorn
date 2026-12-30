@@ -13,6 +13,7 @@
 import { useSyncExternalStore } from "react";
 import { cacheKey, openCache, sealCache } from "../../platform/cache-crypto";
 import { kv } from "../../platform/kv";
+import type { OutgoingMail } from "./compose";
 
 const KEY = "klorn-compose-drafts-v1";
 export const MAX_DRAFTS = 20;
@@ -151,4 +152,34 @@ export function resetDraftsForTest(): void {
   drafts = [];
   loaded = false;
   emit();
+}
+
+const outgoingDraftKey = (m: OutgoingMail): string | null =>
+  // A forward keeps no device draft (compose.tsx canKeep).
+  m.kind === "forward"
+    ? null
+    : m.kind === "reply" && m.emailId
+      ? replyDraftKey(m.emailId)
+      : NEW_DRAFT_KEY;
+
+export function removeOutgoingDraft(m: OutgoingMail): void {
+  const key = outgoingDraftKey(m);
+  if (key) removeDraft(key);
+}
+
+/** A mail the server gave back unsent; never over something written since. */
+export function restoreOutgoingDraft(m: OutgoingMail): void {
+  const key = outgoingDraftKey(m);
+  if (!key || getDraft(key)) return;
+  saveDraft({
+    key,
+    kind: m.kind === "reply" ? "reply" : "new",
+    emailId: m.kind === "reply" ? m.emailId : undefined,
+    to: m.to,
+    subject: m.subject,
+    body: m.body,
+    ...(m.cc?.length ? { cc: m.cc.join(", ") } : {}),
+    ...(m.bcc?.length ? { bcc: m.bcc.join(", ") } : {}),
+    fromId: m.from?.id ?? null,
+  });
 }

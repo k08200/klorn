@@ -6,15 +6,15 @@
  *
  * Chat only ever drafts (agentcore/chat-engine.ts): an event is written by the
  * card's Save alone, mail is cleaned up by the card's own button alone, and mail
- * is never sent from here.
+ * is sent only through the confirm sheet of its own card (SendCards.tsx).
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { useMe } from "../../api/queries";
+import { qk, useMe } from "../../api/queries";
 import { hk, useChatMessages, useConversations } from "../../api/queries-hub";
 import { type ChatMessageWire, createDraftOf } from "../../api/wire";
 import { getServices } from "../../app/services";
-import { CHAT_HISTORY } from "../../config";
+import { CHAT_HISTORY, CHAT_SEND } from "../../config";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useSpeechInput } from "../../platform/speech";
 import { Icon } from "../../ui/Icon";
@@ -27,6 +27,8 @@ import { onAssistantRequest, takeAssistantRequest } from "./handoff";
 import { MailActionCard } from "./MailActionCard";
 import { readMailCard } from "./mail-card-model";
 import { type ChatCapNotice, capNoticeOf, chatCapNotice, visibleMessages } from "./model";
+import { SendCards } from "./SendCards";
+import { pendingActionIdsOf } from "./send-card-model";
 
 const CHIPS = ["assistant.chip.urgent", "assistant.chip.receipts", "assistant.chip.week"] as const;
 
@@ -40,17 +42,22 @@ function SparkAvatar() {
 
 function Message({
   message,
+  conversationId,
   zone,
   cap,
   onAskAgain,
+  onDecide,
   onNavigate,
 }: {
   message: ChatMessageWire;
+  conversationId: string | null;
   zone: string;
   /** This reply is the server's allowance-reached text: say it in the app's language. */
   cap: ChatCapNotice | null;
   /** Sends the question this reply answered once more (an expired clean-up card). */
   onAskAgain?: () => void;
+  /** The user is about to send a prepared mail from this conversation: stay on it. */
+  onDecide?: () => void;
   onNavigate?: () => void;
 }) {
   const { t } = useI18n();
@@ -59,6 +66,7 @@ function Message({
   }
   const draft = createDraftOf(message.metadata?.eventDraft);
   const mailCard = readMailCard(message.metadata?.mailActionDraft);
+  const sendIds = CHAT_SEND ? pendingActionIdsOf(message.metadata) : [];
   return (
     <div className="chat-reply">
       <SparkAvatar />
@@ -78,6 +86,14 @@ function Message({
         )}
         {draft ? <EventDraftCard draft={draft} zone={zone} onNavigate={onNavigate} /> : null}
         {mailCard ? <MailActionCard card={mailCard} onAskAgain={onAskAgain} /> : null}
+        {conversationId && sendIds.length > 0 ? (
+          <SendCards
+            conversationId={conversationId}
+            ids={sendIds}
+            onDecide={onDecide}
+            onNavigate={onNavigate}
+          />
+        ) : null}
         {message.metadata?.turnError && !cap ? (
           <p className="chat-reply__error">{t("assistant.chat.turnError")}</p>
         ) : null}
@@ -174,6 +190,9 @@ export function ChatThread({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: hk.messages(id) }),
         queryClient.invalidateQueries({ queryKey: hk.conversations }),
+        queryClient.invalidateQueries({ queryKey: hk.chatActions(id) }),
+        // A mail the reply prepared is on Approvals too.
+        queryClient.invalidateQueries({ queryKey: qk.approvals }),
       ]);
     } catch {
       // Never eat the user's words: back into the box.
@@ -239,9 +258,11 @@ export function ChatThread({
               <Message
                 key={m.id}
                 message={m}
+                conversationId={activeId}
                 zone={zone}
                 cap={capNoticeOf(m, capped)}
                 onAskAgain={question ? () => void send(question) : undefined}
+                onDecide={() => setChosen(activeId)}
                 onNavigate={onNavigate}
               />
             );

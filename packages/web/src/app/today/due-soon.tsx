@@ -165,8 +165,7 @@ function DueSoonRow({
     : new Intl.DateTimeFormat(locale, {
         month: "short",
         day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
+        ...(item.dueTimeKnown !== false && { hour: "numeric", minute: "2-digit" }),
       }).format(due);
   const titleId = `due-soon-${item.id}`;
   const body = (

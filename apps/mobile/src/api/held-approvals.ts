@@ -40,3 +40,34 @@ export function useHeldApprovals(): ReadonlySet<string> {
     () => held,
   );
 }
+
+/**
+ * Approvals whose answer was lost, by when: they may have gone through. The old
+ * "pending" row must not offer Send or Edit again until the list has been read
+ * after that moment; a read that fails does not count.
+ */
+let lost: ReadonlyMap<string, number> = new Map();
+
+export function markApprovalLost(id: string): void {
+  lost = new Map(lost).set(id, Date.now());
+  for (const l of listeners) l();
+}
+
+/** The list was read at `readAt`: what it says now holds for these again. */
+export function settleLostApprovals(readAt: number): void {
+  const next = new Map([...lost].filter(([, at]) => at >= readAt));
+  if (next.size === lost.size) return;
+  lost = next;
+  for (const l of listeners) l();
+}
+
+export function useLostApprovals(): ReadonlyMap<string, number> {
+  return useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => lost,
+    () => lost,
+  );
+}

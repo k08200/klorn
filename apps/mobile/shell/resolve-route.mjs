@@ -55,7 +55,15 @@ function shellOf(path, rules) {
   return null;
 }
 
+/**
+ * Capacitor's own addresses on the app's origin: the CapacitorHttp proxy that
+ * every GET to the API goes through on Android, and device files. Answering
+ * those with a page hands the app its own HTML in place of the server's reply.
+ */
+const CAPACITOR_PREFIX = "/_capacitor_";
+
 export function resolveShellPath(rawPath, rules, exists) {
+  if (rawPath.startsWith(CAPACITOR_PREFIX)) return rawPath;
   let path = rawPath === "" ? "/" : rawPath;
   while (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
   if (path === "/") return "/index.html";

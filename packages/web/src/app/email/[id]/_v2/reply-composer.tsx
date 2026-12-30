@@ -22,13 +22,14 @@
  * the sheet only shows it. The original message is folded under a disclosure.
  */
 
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, useEffect, useId, useMemo, useRef } from "react";
 import Button from "../../../../components/ui/button";
 import { Sheet } from "../../../../components/ui/sheet";
 import { useT } from "../../../../lib/i18n";
 import { isPlainEscape, modalStack } from "../../../../lib/modal-stack";
 import { useMediaQuery } from "../../../../lib/use-media-query";
 import { useVisualViewport } from "../../../../lib/use-visual-viewport";
+import { REPLY_BODY_ID } from "../use-detail-triage";
 
 /** The reply box's own layout: in the reader, or inside the sheet / dock. */
 export type ReplyLayout = "inline" | "sheet";
@@ -125,9 +126,28 @@ function ComposerError({ error, onDismissError }: Pick<ComposerProps, "error" | 
   );
 }
 
+/**
+ * An empty reply takes the cursor, ready to type. A text that is there already,
+ * or that Klorn is writing, is read first: the content takes the focus, so the
+ * keyboard does not cover it.
+ */
+function replyFocusTarget(content: HTMLElement | null): HTMLElement | null {
+  const box = content?.querySelector<HTMLTextAreaElement>(`#${REPLY_BODY_ID}`);
+  const empty = box && box.value === "" && box.getAttribute("aria-busy") !== "true";
+  return empty ? box : content;
+}
+
 function ReplySheet({ open, onClose, subject, original, children, ...rest }: ComposerProps) {
   const { t } = useT();
   const contentRef = useRef<HTMLDivElement>(null);
+  const focusRef = useMemo(
+    () => ({
+      get current() {
+        return replyFocusTarget(contentRef.current);
+      },
+    }),
+    [],
+  );
   const visible = useVisualViewport(open);
   const maxHeight = visible
     ? `calc(${visible.height}px - ${SHEET_MAX_HEIGHT})`
@@ -140,9 +160,7 @@ function ReplySheet({ open, onClose, subject, original, children, ...rest }: Com
       description={subject}
       closeLabel={t("mailV2.dismiss")}
       handle
-      // The draft is read before anything is typed: focus the content, not a
-      // field, so the keyboard does not cover it on open.
-      initialFocusRef={contentRef}
+      initialFocusRef={focusRef}
       panelStyle={{ bottom: visible?.bottomInset ?? 0, maxHeight }}
     >
       <div ref={contentRef} tabIndex={-1} className="flex flex-col gap-3 outline-none">
@@ -170,7 +188,7 @@ function ReplyDock({ open, onClose, subject, original, children, ...rest }: Comp
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const token = Symbol("reply-dock");
     modalStack.push(token);
-    contentRef.current?.focus();
+    replyFocusTarget(contentRef.current)?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (!modalStack.isTop(token) || !isPlainEscape(event)) return;
       event.stopImmediatePropagation();

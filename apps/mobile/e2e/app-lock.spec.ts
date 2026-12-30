@@ -102,6 +102,27 @@ test("a short trip away only covers the app; a long one locks it again", async (
   expect(await prompts(page)).toBe(2);
 });
 
+test("with a sheet open the lock can still be opened, and the sheet is as it was", async ({
+  page,
+}) => {
+  await withBiometry(page, { available: true, method: "faceId", answer: "ok" });
+  await phone(page, "/mail");
+  await settle(page);
+  await page.getByRole("button", { name: "새 메일 쓰기" }).click();
+  await expect(page.getByRole("dialog", { name: "새 메일" })).toBeVisible();
+  await answerNext(page, "cancel");
+  await setVisible(page, false);
+  await page.clock.fastForward(61_000);
+  await setVisible(page, true);
+  await expect(lockDialog(page)).toBeVisible();
+  await expect(page.locator(".sheet")).toHaveAttribute("inert", "");
+  await answerNext(page, "ok");
+  await lockDialog(page).getByRole("button", { name: "잠금 해제 · Face ID" }).click();
+  await expect(lockDialog(page)).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "새 메일" })).toBeVisible();
+  await expect(page.locator(".sheet")).not.toHaveAttribute("inert", "");
+});
+
 test("Settings turns the lock off only after unlocking, and it stays off", async ({ page }) => {
   await withBiometry(page, { available: true, method: "faceId", answer: "ok" });
   await phone(page, "/settings");

@@ -60,6 +60,13 @@ export interface NeedsYouItem {
   href: string;
   /** ISO time the rank used: the deadline for a reply deadline, else when the item arrived. Null when unknown. */
   at: string | null;
+  /**
+   * On a reply deadline, false when the mail names no hour ("by today", "by tomorrow morning"): show
+   * the day of `at` and no time. Omitted
+   * when the hour is the sender's or the
+   * user's own, and by an older server.
+   */
+  dueTimeKnown?: false;
   /** The sender's From value, on mail rows only; the People home groups by it. Absent on an older API. */
   from?: string;
   /** The mail's lane, on mail rows whose lane was read. Absent on an older API. */

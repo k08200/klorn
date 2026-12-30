@@ -6,7 +6,10 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { replyDraftSendRequest } from "../../../web/src/app/email/[id]/reply-draft-send";
+import {
+  replyDraftSendRequest,
+  replyWithFilesForm,
+} from "../../../web/src/app/email/[id]/reply-draft-send";
 
 const DRAFT = {
   to: "  Carol <carol@example.com> ",
@@ -29,5 +32,23 @@ describe("replyDraftSendRequest", () => {
       body: "Sure, 3pm.\n\n— Y",
       inReplyToEmailId: "mail-1",
     });
+  });
+});
+
+describe("replyWithFilesForm", () => {
+  it("names the same mail and people as the reply without files", () => {
+    const extra = { cc: ["a@example.com", "b@example.com"], bcc: ["c@example.com"] };
+    const file = new File(["x"], "terms.txt", { type: "text/plain" });
+    const form = replyWithFilesForm(replyDraftSendRequest("mail-1", DRAFT, extra), [file, file]);
+    expect(form.get("to")).toBe(DRAFT.to);
+    expect(form.get("inReplyToEmailId")).toBe("mail-1");
+    expect(JSON.parse(String(form.get("cc")))).toEqual(extra.cc);
+    expect(JSON.parse(String(form.get("bcc")))).toEqual(extra.bcc);
+    expect(form.getAll("files")).toHaveLength(2);
+  });
+
+  it("names no extra people when there are none", () => {
+    const form = replyWithFilesForm(replyDraftSendRequest("mail-1", DRAFT), []);
+    expect([form.has("cc"), form.has("bcc")]).toEqual([false, false]);
   });
 });

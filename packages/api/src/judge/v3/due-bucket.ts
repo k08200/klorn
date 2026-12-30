@@ -39,21 +39,27 @@ export interface DuePosition {
 
 /**
  * The bucket for `due` seen at `now` in `timeZone`:
- *  - overdue: due is before now (even earlier today);
+ *  - overdue: due is before now (even earlier today). When the mail does not give
+ *    the hour (`timeKnown` false: "right now", "today"), only once its day is over;
  *  - today: due is later on the user's local today;
  *  - within24h: not today, but at most 24 real hours away (tomorrow morning);
  *  - thisWeek / nextWeek: on a later day of this Monday-start week, or of the next one;
  *  - later: after next week.
  * `due` equal to `now` is still today: it has not passed yet.
  */
-export function dueBucket(due: Date, now: Date, timeZone?: string | null): DuePosition {
+export function dueBucket(
+  due: Date,
+  now: Date,
+  timeZone?: string | null,
+  timeKnown = true,
+): DuePosition {
   const zone = normalizeTimeZone(timeZone);
   const today = localEpochDay(now, zone);
   const dueDay = localEpochDay(due, zone);
   const days = dueDay - today;
   const remaining = due.getTime() - now.getTime();
   const bucket: DueBucket =
-    remaining < 0
+    remaining < 0 && (timeKnown || days < 0)
       ? "overdue"
       : days === 0
         ? "today"

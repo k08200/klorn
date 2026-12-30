@@ -98,6 +98,15 @@ func assistantV2SelfChecks(sourceDir: URL) async -> [(String, Bool)] {
                   id: "x", status: "EXECUTED", toolName: "send_email", args: ChatSendArgsWire())) == .running
               && AssistantStoreRules.phase(ChatPendingActionWire(
                   id: "x", status: "REJECTED", toolName: "send_email", args: ChatSendArgsWire())) == .rejected)
+    let failed = decode(ChatPendingActionsWire.self, #"""
+    {"actions":[
+      {"id":"u","status":"FAILED","toolName":"send_email","toolArgs":{},"result":"x","outcome":"UNKNOWN"},
+      {"id":"f","status":"FAILED","toolName":"send_email","toolArgs":{},"result":"x"}
+    ]}
+    """#)?.actions ?? []
+    check("a send nobody can confirm says check Sent, never \"couldn't send\"",
+          failed.map(AssistantStoreRules.phase) == [.unknown, .failed]
+              && ChatSendCardRules.phaseLabel(.unknown) != ChatSendCardRules.phaseLabel(.failed))
     let original = ChatSendArgsWire(to: "a@b.co", subject: "s", body: "b")
     let patch = AssistantStoreRules.patch(
         original: original, edited: ChatSendArgsWire(to: "a@b.co", subject: "s", body: "b2"))
@@ -209,6 +218,9 @@ func assistantV2SelfChecks(sourceDir: URL) async -> [(String, Bool)] {
     check("a send card sends only through the approve route, on a pending card",
           storeSource.contains(#"\(approve ? "approve" : "reject")"#)
               && storeSource.contains("AssistantStoreRules.phase(action) == .pending"))
+    check("an unconfirmed send shows the check-Sent sentence, and a 502 reloads the card",
+          text("ChatActionCardV2.swift").contains(#"L("proposals.sendUnknown")"#)
+              && storeSource.contains("if case APIError.http(502, _) = error"))
     check("the stream reads bytes, not lines (lines drops the blank line that ends a frame)",
           !text("ChatTurnStream.swift").contains("bytes.lines"))
     check("the calendar's Ask opens the panel with the event",

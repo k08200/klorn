@@ -35,6 +35,8 @@ import {
   unlock,
 } from "../platform/app-lock";
 import { Icon } from "../ui/Icon";
+import { Cover } from "./Cover";
+import { Starting } from "./Starting";
 import "../ui/states.css";
 import "./app-lock.css";
 
@@ -191,14 +193,25 @@ export function AppLockGate({
           onUnlock={() => void tryUnlock()}
           buttonRef={unlockButton}
         />
-      ) : open ? null : (
-        <div className="app-lock app-lock--cover" aria-hidden="true" data-testid="app-lock-cover">
-          <span className="app-lock__mark">
-            <Icon name="lock" size={28} />
-          </span>
-        </div>
+      ) : open ? null : phase === "checking" ? (
+        // No answer about the lock never opens the app; it says so.
+        <Starting>
+          <PrivacyCover />
+        </Starting>
+      ) : (
+        <PrivacyCover />
       )}
     </AppLockContext.Provider>
+  );
+}
+
+function PrivacyCover() {
+  return (
+    <div className="app-lock app-lock--cover" aria-hidden="true" data-testid="app-lock-cover">
+      <span className="app-lock__mark">
+        <Icon name="lock" size={28} />
+      </span>
+    </div>
   );
 }
 
@@ -215,7 +228,7 @@ function LockScreen({
 }) {
   const { t } = useI18n();
   return (
-    <div className="app-lock" role="dialog" aria-modal="true" aria-labelledby="app-lock-title">
+    <Cover kind="lock" titleId="app-lock-title">
       <span className="app-lock__mark">
         <Icon name="lock" size={28} />
       </span>
@@ -234,6 +247,6 @@ function LockScreen({
       <p className="app-lock__note" role="status">
         {failed ? t("lock.failed") : ""}
       </p>
-    </div>
+    </Cover>
   );
 }

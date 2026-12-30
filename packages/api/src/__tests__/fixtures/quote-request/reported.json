@@ -1,0 +1,119 @@
+[
+  {
+    "id": "r-en-01",
+    "lang": "en",
+    "request": true,
+    "form": "indirect ask with answer deadline",
+    "from": "Dana Reyes <dana.reyes@example.com>",
+    "subject": "Shirts",
+    "body": "Can you let me know the cost by tomorrow afternoon?"
+  },
+  {
+    "id": "r-en-02",
+    "lang": "en",
+    "request": true,
+    "form": "casual imperative",
+    "from": "Mike Olsen <molsen@example.com>",
+    "subject": "shirts",
+    "body": "shoot me a price on 90 shirts"
+  },
+  {
+    "id": "r-en-03",
+    "lang": "en",
+    "request": true,
+    "form": "price as a verb",
+    "from": "Priya Nair <priya.nair@example.com>",
+    "subject": "Tent",
+    "body": "Can you price a 10x10 pop up tent"
+  },
+  {
+    "id": "r-en-04",
+    "lang": "en",
+    "request": true,
+    "form": "verbless fragment",
+    "from": "Gus Tran <gus.tran@example.com>",
+    "subject": "Raffle",
+    "body": "Quote please for 200 raffle tickets"
+  },
+  {
+    "id": "r-en-05",
+    "lang": "en",
+    "request": true,
+    "form": "verbless fragment",
+    "from": "Lena Park <lena.park@example.com>",
+    "subject": "Banner order",
+    "body": "Total cost?"
+  },
+  {
+    "id": "r-en-06",
+    "lang": "en",
+    "request": true,
+    "form": "run-together fragment",
+    "from": "Cody Marsh <cody.marsh@example.com>",
+    "subject": "stickers",
+    "body": "howmuch for stickers"
+  },
+  {
+    "id": "r-en-07",
+    "lang": "en",
+    "request": true,
+    "form": "item then price question",
+    "from": "Ruth Abbott <ruth.abbott@example.com>",
+    "subject": "Aprons",
+    "body": "Need 30 aprons with embroidered logo. How much and how fast?"
+  },
+  {
+    "id": "r-en-08",
+    "lang": "en",
+    "request": true,
+    "form": "slang without a price word",
+    "from": "Tony Vega <tony.vega@example.com>",
+    "subject": "50 hoodies",
+    "body": "What's the damage?"
+  },
+  {
+    "id": "r-en-09",
+    "lang": "en",
+    "request": true,
+    "form": "slang without a price word",
+    "from": "Sal Ortiz <sal.ortiz@example.com>",
+    "subject": "Yard signs",
+    "body": "send me your best number"
+  },
+  {
+    "id": "r-en-10",
+    "lang": "en",
+    "request": true,
+    "form": "reader accepts, no search term",
+    "from": "Hank Doyle <hank.doyle@example.com>",
+    "subject": "Vests",
+    "body": "need a cost for 20 safety vests"
+  },
+  {
+    "id": "r-en-11",
+    "lang": "en",
+    "request": true,
+    "form": "direct rate question",
+    "from": "Mona Ellis <mona.ellis@example.com>",
+    "subject": "Screen printing",
+    "body": "whats your rate for screen printing"
+  },
+  {
+    "id": "r-en-12",
+    "lang": "en",
+    "request": true,
+    "form": "explicit quote list",
+    "from": "Owen Blake <owen.blake@example.com>",
+    "subject": "Print job",
+    "body": "Please quote the following: 500 business cards, 16pt, double sided; 250 letterheads; 100 presentation folders"
+  },
+  {
+    "id": "r-en-13",
+    "lang": "en",
+    "request": true,
+    "form": "explicit quote ask",
+    "from": "Iris Chen <iris.chen@example.com>",
+    "subject": "Menus",
+    "body": "we'd like a quote on menu printing"
+  }
+]

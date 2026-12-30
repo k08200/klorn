@@ -22,6 +22,7 @@ import {
   listDesktopVerificationCodes,
   readCodeEnterSites,
   readDesktopVerificationCode,
+  withCodeEnter,
 } from "../notify/desktop-verification-codes.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { isSafePushEndpoint } from "../notify/is-safe-push-endpoint.js";
@@ -268,12 +269,21 @@ export async function notificationRoutes(app: FastifyInstance) {
   // secret on a fresh authenticated request, with neither preview nor code in the URL.
   // `for=enter`: the app would type it, which CODE_ENTER decides. Without it the
   // code is for copying, which no flag closes.
+  //
+  // An app that names itself (`?app=mac`) also gets `enter: true` on each code
+  // it may offer Enter for, so that its notification can have both buttons from
+  // the start. Without a name, or while CODE_ENTER is closed to that app, the
+  // answer has no such field.
   app.get(
     "/desktop-verification-codes",
     { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } },
     async (request, reply) => {
       reply.header("Cache-Control", "private, no-store");
-      return { items: await listDesktopVerificationCodes(getUserId(request)) };
+      const userId = getUserId(request);
+      const { app: name } = request.query as { app?: unknown };
+      const items = await listDesktopVerificationCodes(userId);
+      if (name === undefined || !codeEnterOpenTo(userId, name)) return { items };
+      return { items: await Promise.all(items.map((item) => withCodeEnter(userId, item))) };
     },
   );
 
