@@ -378,6 +378,18 @@ export function visitorAddress(mail: FormMail, { replyTo, own }: VisitorSources)
 }
 
 /**
+ * Addresses in a labelled field of the text that are neither the sender's nor of
+ * their company, nor the user's: whoever wrote may want the answer there.
+ * What a person quotes below their reply does not count.
+ */
+export function fieldAddressesOf(mail: FormMail, own: ReadonlySet<string>): string[] {
+  const known = new Set([...own, extractEmailAddress(boundedFromValue(mail.from))]);
+  return fieldAddresses(formTexts(unquoted(mail))[0] ?? "").filter(
+    (address) => !GLUED_LABEL.test(address) && usable(address, known),
+  );
+}
+
+/**
  * Those of the user's own addresses that stand in the text. The model is told
  * them, so that it can tell the user's own enquiry from a visitor's.
  */
