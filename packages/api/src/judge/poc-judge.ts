@@ -43,6 +43,7 @@ import { captureError } from "../sentry.js";
 import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
 import { DEFAULT_TIME_ZONE, normalizeTimeZone, offsetStringFor } from "../time-zone.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { isJudgeAlertPushOpenTo, mayRingAsAlert } from "./alert-push.js";
 import { detectCiNoise, isCiNoiseSilentEnabled } from "./ci-noise.js";
 import type { ClassifiableEmail, SlackConversationKind } from "./email-classifier.js";
 import { getCachedJudgeFeatures, judgeCacheKey, setCachedJudgeFeatures } from "./judge-cache.js";
@@ -146,6 +147,9 @@ export interface JudgeContext {
   /// "Now" for the time anchor. Absent → the wall clock; the eval pins it so
   /// a relative deadline in a fixed set always means the same hours.
   now?: Date | null;
+  /// The user has mail with a passed DMARC check from this exact address, over
+  /// time. Read only for a machine sender while JUDGE_ALERT_PUSH is open.
+  provenSender?: boolean;
 }
 
 export const EMPTY_JUDGE_CONTEXT: JudgeContext = {
@@ -1022,6 +1026,24 @@ function applyAutomatedSenderFloors(
 }
 
 /**
+ * JUDGE_ALERT_PUSH (default OFF; alert-push.ts): undo the automated-sender floor
+ * for a proven service's risk alert or a failed payment that stops a service.
+ * Only that one floor: a spam label or CI noise still wins.
+ */
+function alertKeepsPush(
+  email: ClassifiableEmail,
+  context: JudgeContext,
+  userId: string | undefined,
+  scored: { tier: Tier; reason: string },
+  floored: { tier: Tier; reason: string },
+): { tier: Tier; reason: string } {
+  if (email.slack || !isJudgeAlertPushOpenTo(userId)) return floored;
+  if (scored.tier !== "PUSH" || floored.tier !== "QUEUE") return floored;
+  if (hasSpamLabel(email.labels) || detectCiNoise(email)) return floored;
+  return mayRingAsAlert(email, context.provenSender === true) ? scored : floored;
+}
+
+/**
  * Phishing floor (JUDGE_PHISHING_FLOOR): a mail the judge scored as phishing
  * never interrupts. PUSH and MEETING go to QUEUE — visible, never hidden — and
  * every other lane is left alone. Pure, exported for the tests; a no-op when
@@ -1203,7 +1225,13 @@ export async function judgeEmail(
     const features = routineCapUnlessSlack(email, llm.features);
     const decided = decideTier(email, features);
     const scored = { tier: decided.tier, reason: modelReason(llm.reason) || decided.reason };
-    const afterFloors = slackOrFloored(email, scored);
+    const afterFloors = alertKeepsPush(
+      email,
+      context,
+      userId,
+      scored,
+      slackOrFloored(email, scored),
+    );
     const phishing =
       !email.slack &&
       isJudgePhishingFloorEnabled() &&

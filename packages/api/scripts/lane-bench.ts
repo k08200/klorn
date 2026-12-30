@@ -146,6 +146,8 @@ async function main(): Promise<number> {
         source: r.source,
         decidedBy: r.decidedBy,
         confidence: r.confidence ?? undefined,
+        // The v2 model's four scores: what a threshold or the time anchor moved.
+        features: r.source === "llm" ? r.features : undefined,
         predictedV32: v32 !== undefined && v32 !== r.predicted ? v32 : undefined,
         // v3 facts and the one pre-fact the policy reads, for the same reason:
         // a policy change over the same facts can be measured offline.
