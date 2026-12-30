@@ -74,10 +74,15 @@ export function laneCountsUserLimit(app: FastifyInstance) {
 
 /**
  * Answer a timed-out lane read as a retryable 503 and return true; return
- * false for any other error, which the caller rethrows.
+ * false for any other error, which the caller rethrows. One log line says which
+ * route and after how long: about the statement limit is a slow read, much more
+ * is a wait for a database connection.
  */
 export function replyIfQueryTimedOut(err: unknown, reply: FastifyReply): boolean {
   if (!(err instanceof QueryTimeoutError)) return false;
+  // The route's pattern and the time only: no user, no query, no mail data.
+  const route = reply.request.routeOptions.url ?? "unknown";
+  console.warn(`[LANE-READ] out of time route=${route} ms=${Math.round(reply.elapsedTime)}`);
   reply
     .code(HTTP_SERVICE_UNAVAILABLE)
     .header("retry-after", String(QUERY_TIMEOUT_RETRY_AFTER_S))

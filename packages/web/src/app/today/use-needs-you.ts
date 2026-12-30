@@ -22,7 +22,7 @@ const NEEDS_YOU_POLL_MS = 60_000;
 
 /** Every language variant of the list: invalidate this prefix. */
 export const needsYouRootKey = () => [...queryKeys.email.all, "today", "needs-you"] as const;
-const needsYouKey = (lang: string) => [...needsYouRootKey(), lang] as const;
+export const needsYouKey = (lang: string) => [...needsYouRootKey(), lang] as const;
 
 export function needsYouPath(lang: string): string {
   return `/api/today/needs-you?lang=${encodeURIComponent(lang)}`;
