@@ -8,11 +8,11 @@
 import type { HigherBill } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "../lib/i18n";
 import { MAIL_TIDY_KEY, saveTidySettings } from "../lib/mail-tidy";
 import { captureClientError } from "../lib/sentry";
-import { useMailNotes } from "../lib/use-mail-notes";
+import { MAIL_NOTES_KEY, useMailNotes } from "../lib/use-mail-notes";
 import { useDisplayTimeZone } from "../lib/use-time-zone";
 import { TIDY_SETTINGS_HREF } from "./mail-tidy-notice";
 import Button from "./ui/button";
@@ -24,10 +24,19 @@ function CodeTidyOffer() {
   const { t } = useT();
   const client = useQueryClient();
   const [state, setState] = useState<"off" | "saving" | "on" | "failed">("off");
+  // "On" stays on screen until the mail is left; what was kept of the offer goes then.
+  const turnedOn = useRef(false);
+  useEffect(
+    () => () => {
+      if (turnedOn.current) client.removeQueries({ queryKey: MAIL_NOTES_KEY });
+    },
+    [client],
+  );
   const turnOn = async () => {
     setState("saving");
     try {
       await saveTidySettings({ codes: true });
+      turnedOn.current = true;
       setState("on");
       void client.invalidateQueries({ queryKey: MAIL_TIDY_KEY });
     } catch (err) {

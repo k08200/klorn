@@ -118,6 +118,7 @@ function handler(server: Server): Handler {
         body: { emailId: "mail-1", offerCodeTidy: server.offer, bill: server.bill ?? null },
       };
     if (call.path === SETTINGS) {
+      if (server.settingsStatus === 200) server.offer = false;
       return server.settingsStatus === 200
         ? { body: { success: true, data: { promotions: false, codes: true } } }
         : { status: server.settingsStatus, body: { error: "no" } };
@@ -270,3 +271,15 @@ for (const [theme, size] of [
     }
   });
 }
+
+test("once turned on, it is not offered again on the way back", async ({ page }) => {
+  await signIn(page, { flags: FLAGS_ON, handler: handler(server()) });
+  await page.goto("/code?mail=mail-1");
+  await page.getByTestId("code-tidy-offer").getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByTestId("code-tidy-offer")).toContainText("On. Code mail");
+  // Inside the app: the page is not loaded again.
+  await page.getByRole("link", { name: "Open the mail" }).click();
+  await expect(page.getByRole("heading", { name: "Your sign-in code" })).toBeVisible();
+  await expect(page.getByText("Your code is 004219.")).toBeVisible();
+  await expect(page.getByTestId("code-tidy-offer")).toHaveCount(0);
+});
