@@ -57,3 +57,19 @@ export interface MailCautionResponse {
   emailId: string;
   caution: MailCaution | null;
 }
+
+/**
+ * What a mail says that does not hold when checked, on `GET /api/email/:id` as
+ * `notes` (MAIL_SECOND_LOOK_ENABLED). Facts only; the client words them.
+ */
+export type MailNote =
+  /** A stranger's mail that looks like a scam; `giftCards`: it asks for gift cards. */
+  | { kind: "scamAsk"; giftCards: boolean }
+  /** A stranger speaks of an earlier call or agreement; there is no mail between them. */
+  | { kind: "claimsPast" }
+  /** "As you asked", and the user never wrote to this address. */
+  | { kind: "noSuchRequest" }
+  /** A meeting said to be settled for `at` (ISO), and the calendar has nothing then. */
+  | { kind: "notInCalendar"; at: string }
+  /** A file is said to be attached, and there is none. */
+  | { kind: "missingFile" };

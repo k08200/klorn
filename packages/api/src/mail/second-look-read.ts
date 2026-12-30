@@ -1,0 +1,114 @@
+/**
+ * The notes of one opened mail (mail/second-look.ts), with what they need looked
+ * up. One read of the stored facts for every mail; anything more only when the
+ * mail's own words, or a suspicion in those facts, call for it. No model call.
+ */
+
+import type { MailNote } from "@klorn/contract";
+import { mailSecondLookOpenTo } from "../config.js";
+import { prisma } from "../db.js";
+import { findAttentionFacts, type StoredFacts } from "../judge/v3/facts-store.js";
+import { calendarSourceScope } from "../pim/calendar-scope.js";
+import { captureDbFailure } from "../report-db-failure.js";
+import { hasWrittenTo, isStranger } from "./mail-caution.js";
+import { secondLookNotes, wantedChecks } from "./second-look.js";
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
+/** A meeting this close to the hour the mail names is the same one. */
+const SAME_HOUR_MS = 30 * MINUTE_MS;
+/** Events this near prove that the user keeps a calendar here at all. */
+const CALENDAR_IN_USE_DAYS = 30;
+const PEOPLE: ReadonlySet<string> = new Set(["personal", "work_thread", "meeting"]);
+
+export interface SecondLookRow {
+  id: string;
+  from: string;
+  subject: string;
+  body: string | null;
+  snippet: string | null;
+  labels: readonly string[];
+  receivedAt: Date;
+  listUnsubscribeUrl: string | null;
+  listUnsubscribeMailto: string | null;
+}
+
+/** The one hour the mail names, still ahead; null for none, several, or a past one. */
+function meetingAhead(facts: StoredFacts["facts"], now: Date): Date | null {
+  const times = facts?.event?.proposedTimes ?? [];
+  const at = times.length === 1 ? new Date(times[0]) : null;
+  return at && at.getTime() > now.getTime() ? at : null;
+}
+
+/** `at` when the user keeps a calendar here and it has nothing at that hour. */
+async function unknownToCalendar(userId: string, at: Date | null): Promise<Date | null> {
+  if (!at) return null;
+  const visible = { userId, allDay: false, ...calendarSourceScope() };
+  const near = (ms: number) => new Date(at.getTime() + ms);
+  const [then, any] = await Promise.all([
+    prisma.calendarEvent.findFirst({
+      where: {
+        ...visible,
+        startTime: { lte: near(SAME_HOUR_MS), gte: near(-DAY_MS) },
+        endTime: { gte: near(-SAME_HOUR_MS) },
+      },
+      select: { id: true },
+    }),
+    prisma.calendarEvent.findFirst({
+      where: {
+        ...visible,
+        startTime: {
+          gte: near(-CALENDAR_IN_USE_DAYS * DAY_MS),
+          lte: near(CALENDAR_IN_USE_DAYS * DAY_MS),
+        },
+      },
+      select: { id: true },
+    }),
+  ]);
+  return !then && any ? at : null;
+}
+
+/** Empty, without a query, while the flag is closed; a failed read shows no note. */
+export async function secondLookFor(
+  userId: string,
+  mail: SecondLookRow,
+  hasFile: boolean,
+  now = new Date(),
+): Promise<MailNote[]> {
+  if (!mailSecondLookOpenTo(userId)) return [];
+  const wanted = wantedChecks({
+    subject: mail.subject,
+    body: mail.body ?? mail.snippet,
+    labels: mail.labels,
+    list: Boolean(mail.listUnsubscribeUrl || mail.listUnsubscribeMailto),
+  });
+  try {
+    const stored = await findAttentionFacts(userId, "EMAIL", mail.id);
+    const facts = stored?.facts ?? null;
+    const suspected = facts?.risk.includes("phishing_suspect") ?? false;
+    const [stranger, wroteTo, unknownMeetingAt] = await Promise.all([
+      suspected || wanted.claimsPast || wanted.giftCards ? isStranger(userId, mail) : false,
+      wanted.asAsked ? hasWrittenTo(userId, mail.from) : true,
+      wanted.settledMeeting ? unknownToCalendar(userId, meetingAhead(facts, now)) : null,
+    ]);
+    return secondLookNotes(wanted, {
+      hasFile,
+      stranger,
+      wroteTo,
+      suspected,
+      unknownMeetingAt,
+      fromPerson: facts !== null && PEOPLE.has(facts.kind),
+    });
+  } catch (err) {
+    captureDbFailure("[EMAIL] second look failed", err, {
+      tags: { scope: "email.second_look" },
+      extra: { userId, emailId: mail.id },
+    });
+    return [];
+  }
+}
+
+/** A note after which no ready-made answer is offered: first find out who this is. */
+export function holdsAnswers(notes: readonly MailNote[]): boolean {
+  return notes.some(({ kind }) => kind === "scamAsk" || kind === "claimsPast");
+}

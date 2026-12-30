@@ -28,6 +28,7 @@ import { mailCautionFor } from "../mail/mail-caution.js";
 import { honestReplyDraftsEnabled } from "../mail/reply-draft-claims.js";
 import { writeAnswerSheet } from "../mail/reply-draft-writer.js";
 import { replyEnvelopeFor } from "../mail/reply-send.js";
+import { holdsAnswers, secondLookFor } from "../mail/second-look-read.js";
 import { websiteFormFor } from "../mail/website-form-reply.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { cohortGate } from "./cohort-gate.js";
@@ -91,6 +92,8 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
 
       // No ready-made answer to a mail that may be a payment scam.
       if (await mailCautionFor(userId, email)) return answer(NO_ANSWERS, false);
+      // Nor to a stranger's mail that may be a scam or speaks of what never was.
+      if (holdsAnswers(await secondLookFor(userId, email, true))) return answer(NO_ANSWERS, false);
       // Nor to a website form's mail: its sender is not who wrote it.
       if (await websiteFormFor(userId, email)) return answer(NO_ANSWERS, false);
 

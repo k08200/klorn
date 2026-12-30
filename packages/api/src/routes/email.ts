@@ -116,6 +116,7 @@ import { canSendFrom } from "../mail/providers/dispatch.js";
 import { isPublicMailboxDomain } from "../mail/public-mailbox-domains.js";
 import { replyAllForEmail } from "../mail/reply-all.js";
 import { offeredDraftFor } from "../mail/reply-state.js";
+import { secondLookFor } from "../mail/second-look-read.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
 import { getThreadBrief } from "../mail/thread-brief.js";
 import {
@@ -1596,6 +1597,11 @@ export async function emailRoutes(app: FastifyInstance) {
       const candidateIntake = candidateProfile
         ? await syncCandidateIntakeForEmail({ userId: uid, emailId: dbEmail.id })
         : null;
+      const notes = await secondLookFor(
+        uid,
+        { ...dbEmail, ...listTargets, id: dbEmail.id },
+        attachments.length > 0,
+      );
       const addr = senderEmail(dbEmail.from);
       const trust = addr ? await getTrustScore(uid, addr) : null;
       // Learned engagement for the reading-pane "you engage with this sender"
@@ -1664,6 +1670,8 @@ export async function emailRoutes(app: FastifyInstance) {
         canReply: await canSendFrom(uid, dbEmail.linkedInboxAccountId),
         // A website form's mail: where its visitor can be answered. Absent for any other.
         ...(websiteForm ? { websiteForm } : {}),
+        // What the mail says that does not hold when checked. Absent when nothing.
+        ...(notes.length > 0 ? { notes } : {}),
         labels: dbEmail.labels,
         isRead: dbEmail.isRead,
         isStarred: dbEmail.isStarred,
