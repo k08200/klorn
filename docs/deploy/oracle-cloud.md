@@ -431,11 +431,20 @@ it up until a rollback syncs it by hand.
 - **Two hosts at once:** their `connection_limit` values together must fit the
   session pooler's 15 clients. Count refusals in Supabase's pooler log
   (`EMAXCONNSESSION`); the API's own log prints only the length of the error.
-- **Never pull an image while the API runs on that VM.** A pull starves
-  a 1/8 OCPU host. Stop the API first. The image unpacks to about 0.7 GB, but
-  a commit in our own code changes only its last layer, a few MB
+- **A pull beside the running API: small ones any time, a full one only at a
+  quiet hour, and always watched.** Measured at 1/8 OCPU under load, no request
+  failed and no write was lost: a small pull took 9 s and was not felt; a full
+  one took 4 minutes, and some pages took up to 4 s. End the pull when free
+  memory falls below 100 MB or `/api/health` takes over 5 s twice in a row. A
+  commit in our own code changes only its last layer, a few MB
   (`Dockerfile.api`); a changed lockfile adds about 60 MB, a new base image
   about 145 MB.
+- **A migration beside the running API only at a quiet hour, and announced.** The
+  Prisma CLI takes the CPU for a minute or two, and heavy pages can then take
+  many seconds.
+- **Read logs in small pieces and at the lowest priority**
+  (`nice -n19 ionice -c3`), and count on another computer. A long read slows
+  requests in the same way.
 - **The update timer stays off**, on every shape. `update.sh` runs
   `docker compose up -d` also with `AUTO_UPDATE=off`, so the timer would start
   an API that was stopped by hand. Deploys are announced and done by hand

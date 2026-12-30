@@ -128,8 +128,8 @@ stop goes the [old way](oracle-cloud.md#deploying).
 
    Look twice that this is not the live side: `docker rm -f` does not ask.
    When a is the side that waits, this pull runs beside Caddy, which serves the
-   users. A pull of a few megabytes beside a serving API was measured without a
-   failed request; a first pull of everything was not.
+   users. Small or full decides when: see
+   [Operating rules](oracle-cloud.md#operating-rules).
 3. When the container is `healthy`, on a, in `tmux` or `screen`:
 
    ```bash
@@ -157,6 +157,9 @@ Back to one VM: make a live, stop b, delete `sides` on a, take
 
 - **VM a**: Caddy starts and sends users where its file says, so to b if b was
   live. The line comes up by itself. A container that was stopped stays stopped.
+- **The line restarted on b alone**: no answer for up to half a minute, because
+  only a can open it again. It does so by itself; run `link.sh check` again
+  before anything else.
 - **VM b while it is live**: users get errors until its API is up again. It finds
   its own name in the database and goes on as live.
 - **Caddy**: no change of side.
