@@ -45,6 +45,8 @@ export function useNeedsYou(lang: string, enabled = true) {
   });
   return {
     data: query.data ?? null,
+    /** When the list on screen was read (ms; 0 = never). */
+    readAt: query.dataUpdatedAt,
     loading: enabled && query.isLoading,
     failed: query.isError && !query.data,
     retry: () => void query.refetch(),

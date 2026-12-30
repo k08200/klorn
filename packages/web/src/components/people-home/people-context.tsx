@@ -9,12 +9,14 @@ import {
   useRef,
   useState,
 } from "react";
+import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
 import {
   type Clock,
   type DeadlineSource,
   deadlineWords,
   type HeldMail,
   nextWaiting,
+  REPLY_SETTLE_MS,
   selectedPerson,
   type Writing,
   withHeld,
@@ -57,20 +59,17 @@ export function PeopleProvider({ active, children }: { active: boolean; children
   const clock = useClock();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [held, setHeld] = useState<HeldMail | null>(null);
-  // Hidden until this time (ms); a mail put off comes back with its reminder.
+  // Hidden until a list read after this time (ms); a mail put off comes back with
+  // its reminder, an answered one when the list still has it (replyLeft).
   const [hiddenUntil, setHiddenUntil] = useState<ReadonlyMap<string, number>>(new Map());
-  const hidden = useMemo(
-    () =>
-      new Set([...hiddenUntil].flatMap(([id, until]) => (until > clock.now.getTime() ? [id] : []))),
-    [hiddenUntil, clock],
-  );
   const drafts = useRef(new Map<string, string>()).current;
   const openDrafts = useRef(new Map<string, Writing>()).current;
   const inFlight = useRef(new Set<string>()).current;
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
   const focusAsked = useRef(false);
 
-  const people = usePeople(clock, hidden, active);
+  const people = usePeople(clock, hiddenUntil, active);
+  const refresh = useInvalidateNeedsYou();
   const { waiting, awaited, settled, deadlines } = people;
   const selected = useMemo(() => {
     const everyone = [...waiting, ...awaited];
@@ -152,6 +151,20 @@ export function PeopleProvider({ active, children }: { active: boolean; children
     },
     [hide],
   );
+  const replyLeft = useCallback(
+    (emailId: string, known: boolean) => {
+      if (known) {
+        // Sent words must not wait in the box of a person who comes back.
+        openDrafts.delete(emailId);
+        for (const slot of [...drafts.keys()]) {
+          if (slot.startsWith(`${emailId}:`)) drafts.delete(slot);
+        }
+      }
+      hide(emailId, Date.now() + REPLY_SETTLE_MS);
+      window.setTimeout(() => void refresh(), REPLY_SETTLE_MS);
+    },
+    [hide, refresh, drafts, openDrafts],
+  );
   const restoreAnswered = useCallback((emailId: string, personKey: string) => {
     setHiddenUntil((prev) => new Map([...prev].filter(([id]) => id !== emailId)));
     setPicked({ key: personKey, mailId: emailId, byUser: true });
@@ -199,8 +212,8 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       askAnswers,
       hold,
       markAnswered,
+      replyLeft,
       restoreAnswered,
-      hidden,
       markReminded,
       drafts,
       openDrafts,
@@ -221,8 +234,8 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       askAnswers,
       hold,
       markAnswered,
+      replyLeft,
       restoreAnswered,
-      hidden,
       markReminded,
       drafts,
       openDrafts,

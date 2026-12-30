@@ -46,6 +46,7 @@ export function SendCard({
   focusOnOpen = false,
   onDraft,
   onSent,
+  onLeft,
   onRestored,
   children,
 }: {
@@ -61,6 +62,8 @@ export function SendCard({
   /** The words changed or are about to leave: keep them until the mail is gone. */
   onDraft: (text: string) => void;
   onSent: () => void;
+  /** It is out: at once, or when the time to undo is over (`known` false: nobody can say). */
+  onLeft?: (known: boolean) => void;
   onRestored?: () => void;
   /** More actions beside Send. */
   children?: ReactNode;
@@ -120,11 +123,16 @@ export function SendCard({
         body: JSON.stringify(request),
       });
       if (isHeldSend(result)) {
-        holdSend(result, { subject: mail.subject || null, restore: onRestored });
+        holdSend(result, {
+          subject: mail.subject || null,
+          restore: onRestored,
+          left: onLeft,
+        });
       } else {
         toast(t("peopleHome.sent", { name: mail.toName }), "success");
       }
       onSent();
+      if (!isHeldSend(result)) onLeft?.(true);
     } catch (err) {
       const refused = isEntitlementRefusal(err);
       if (!refused) captureClientError(err, { scope: "peopleHome.send" });

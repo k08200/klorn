@@ -48,6 +48,8 @@ interface Server {
   sendAnswer: Promise<number>;
   cautionStatus: number;
   answersStatus: number;
+  /** Set: a send is held for Undo, and this is what became of it. */
+  held?: "HELD" | "SENT";
   /** Everything the strip can hold: a deadline, an event, mail set aside. */
   full?: boolean;
   /** The auto-delete overview, when the server has one. */
@@ -97,8 +99,13 @@ async function open(
     if (url.pathname === "/api/email/send") {
       server.sent.push(route.request().postDataJSON());
       const status = await server.sendAnswer;
+      if (server.held) {
+        const sendAt = new Date(Date.now() + 10_000).toISOString();
+        return json({ held: true, outboxId: "o1", sendAt, delaySeconds: 10 }, 202);
+      }
       return json(status === 200 ? { success: true, messageId: "m-1" } : { error: "no" }, status);
     }
+    if (url.pathname === "/api/email/outbox/o1") return json({ status: server.held });
     if (url.pathname === "/api/email/tidy" && server.tidy) {
       return json({ success: true, data: server.tidy });
     }
@@ -225,6 +232,58 @@ test("picking an answer sends nothing; Send sends what is on screen and opens th
       inReplyToEmailId: "e1",
     },
   ]);
+});
+
+test("a customer who got no quote comes back after a reply; an answered one does not", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const server = await open(page);
+  const faces = page.getByTestId("people-face");
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Got it, quote coming today.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(faces).toHaveCount(1);
+  // The list has not been read since: the reply just sent keeps the person away.
+  await page.clock.runFor(5_000);
+  await expect(faces).toHaveCount(1);
+  // The server still lists the mail: no quote went out.
+  await page.clock.runFor(10_000);
+  await expect(faces).toHaveCount(2);
+  // The mail being read stays open, and the sent words are gone from the box.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lunch");
+  await faces.first().click();
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await expect(page.getByLabel("Your message")).toHaveValue("");
+
+  // Now the quote goes, and the server takes the mail off its list.
+  await page.getByLabel("Your message").fill("The quote is attached.");
+  server.items = server.items.slice(1);
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(faces).toHaveCount(1);
+  await page.clock.runFor(70_000);
+  await expect(faces).toHaveCount(1);
+  expect(server.sent).toHaveLength(2);
+});
+
+test("a held reply comes back only once it has left", async ({ page }) => {
+  await page.clock.install();
+  const server = await open(page);
+  server.held = "HELD";
+  const faces = page.getByTestId("people-face");
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Got it");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByTestId("undo-send-toast")).toBeVisible();
+  await expect(faces).toHaveCount(1);
+  // The hold is over and the server is still sending: nobody comes back yet.
+  await page.clock.runFor(65_000);
+  await expect(faces).toHaveCount(1);
+  server.held = "SENT";
+  await page.clock.runFor(21_000);
+  await expect(page.getByText("Sent.", { exact: true }).first()).toBeVisible();
+  await page.clock.runFor(11_000);
+  await expect(faces).toHaveCount(2);
 });
 
 test("one click, one send: nothing can send again while it is on its way", async ({ page }) => {

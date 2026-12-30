@@ -11,6 +11,7 @@ import {
   fileKind,
   filePreview,
   headline,
+  hiddenMails,
   isPersonMail,
   letterParagraphs,
   mailbox,
@@ -44,6 +45,18 @@ const item = (over: Partial<NeedsYouItem>): NeedsYouItem =>
     overdue: false,
     ...over,
   }) as NeedsYouItem;
+
+describe("hiddenMails", () => {
+  it("hides an answered mail until a list was read after its time", () => {
+    const until = new Map([
+      ["sent", 100],
+      ["leaving", Number.POSITIVE_INFINITY],
+    ]);
+    expect([...hiddenMails(until, 0)]).toEqual(["sent", "leaving"]);
+    expect([...hiddenMails(until, 99)]).toEqual(["sent", "leaving"]);
+    expect([...hiddenMails(until, 100)]).toEqual(["leaving"]);
+  });
+});
 
 describe("the mail table", () => {
   const v3 = (due: string | null, dueBucket: string | null = "thisWeek") => ({ due, dueBucket });

@@ -188,6 +188,23 @@ export function looseDeadlines<T extends Pick<DueSoonItem, "emailId">>(
   return due.filter((item) => item.emailId === null || !shown.has(item.emailId));
 }
 
+/**
+ * How long the server gets to see a reply that just left (Gmail's thread, the
+ * mail's own mark) before its list is believed again.
+ */
+export const REPLY_SETTLE_MS = 10_000;
+
+/**
+ * Mails answered or put off here that stay off the strip: those whose time is
+ * not over, and those no list has been read about since.
+ */
+export function hiddenMails(
+  until: ReadonlyMap<string, number>,
+  listReadAt: number,
+): ReadonlySet<string> {
+  return new Set([...until].flatMap(([id, time]) => (time > listReadAt ? [id] : [])));
+}
+
 /** Who the sheet shows: the user's pick while it is still here, else the first. */
 export function selectedPerson(
   people: readonly HomePerson[],

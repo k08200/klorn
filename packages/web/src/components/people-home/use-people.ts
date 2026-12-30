@@ -16,6 +16,7 @@ import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import {
   type Clock,
+  hiddenMails,
   looseDeadlines,
   otherNeeds,
   peopleAwaited,
@@ -48,9 +49,9 @@ function useWaitingOn(enabled: boolean) {
  * One read of the list for the strip, the badge and the title; its key sits under
  * `email.all`, so a mail handled in Mail leaves the strip too.
  * `active`: the strip is on this page. Elsewhere only the badge's number is read.
- * `hidden`: mails answered or put off here, before the server's list says so.
+ * `hiddenUntil`: mails answered or put off here, before the server's list says so.
  */
-export function usePeople(clock: Clock, hidden: ReadonlySet<string>, active: boolean) {
+export function usePeople(clock: Clock, hiddenUntil: ReadonlyMap<string, number>, active: boolean) {
   const { user, hasMailSource } = useAuth();
   const enabled = active && user !== null && hasMailSource !== false;
   const { locale } = useT();
@@ -59,7 +60,8 @@ export function usePeople(clock: Clock, hidden: ReadonlySet<string>, active: boo
   const waitingOn = useWaitingOn(enabled);
 
   const dueLoading = dueSoon.isLoading;
-  const { data, loading, failed, retry } = needsYou;
+  const { data, loading, failed, retry, readAt } = needsYou;
+  const hidden = useMemo(() => hiddenMails(hiddenUntil, readAt), [hiddenUntil, readAt]);
 
   // New mail (the bell bridges the server's message to this event).
   const queryClient = useQueryClient();
@@ -92,7 +94,7 @@ export function usePeople(clock: Clock, hidden: ReadonlySet<string>, active: boo
       incomplete: (data?.incomplete?.length ?? 0) > 0,
     };
   }, [data, loading, failed, dueSoon.data, waitingOn.data, hidden, clock, dueLoading, active]);
-  return { ...people, retry };
+  return { ...people, hidden, retry };
 }
 
 export type People = ReturnType<typeof usePeople>;

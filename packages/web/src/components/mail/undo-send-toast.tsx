@@ -59,6 +59,7 @@ export function UndoSendToast() {
       const result = await heldSendResult(() =>
         apiFetch<HeldSendStatusResponse>(heldSendPath(send.outboxId)),
       );
+      if (result === "sent" || result === "unknown") send.left?.(result === "sent");
       if (result === "sent") toast(t("mailV3.undoSend.sent"), "success");
       else if (result === "unknown") toast(t("chat.action.sendUnknown"), "error");
       else if (result === "failed") {

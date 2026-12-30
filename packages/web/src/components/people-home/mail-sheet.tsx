@@ -427,6 +427,9 @@ function AnswerSide({
                 people.markAnswered(mail.emailId, person.key);
                 void refresh();
               }}
+              onLeft={(known) => {
+                if (!contact) people.replyLeft(mail.emailId, known);
+              }}
               onRestored={() => people.restoreAnswered(mail.emailId, person.key)}
             >
               <button

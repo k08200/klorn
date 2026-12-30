@@ -44,6 +44,12 @@ export interface PeopleState extends People {
    * the next person opens if the user is still on it.
    */
   markAnswered: (emailId: string, personKey: string, until?: Date) => void;
+  /**
+   * The reply is out. From the next read on the list decides: a customer who got
+   * "Got it" and no quote is still on it, and comes back. `known` false: nobody
+   * can say it went out, so its words are kept.
+   */
+  replyLeft: (emailId: string, known: boolean) => void;
   /** The send was taken back: the mail returns, selected again. */
   restoreAnswered: (emailId: string, personKey: string) => void;
   /** Mails answered, put off or reminded about here. */
