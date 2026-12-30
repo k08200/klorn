@@ -27,6 +27,8 @@ export interface EmailAttachment {
   category: string | null;
   analysisStatus: string;
   analysisError: string | null;
+  /** The server can show it on screen (ATTACHMENT_VIEW_ENABLED). */
+  canView?: boolean;
 }
 
 export interface AttachmentCandidateProfile {

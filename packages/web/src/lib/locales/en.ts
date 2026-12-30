@@ -1867,6 +1867,23 @@ const en: Record<string, string> = {
   "emailDetail.attachment.error.download":
     "Could not download the original attachment. Check Gmail connection.",
   "emailDetail.attachment.error.convertFailed": "Attachment conversion failed.",
+  "emailDetail.attachment.view.open": "Open",
+  "emailDetail.attachment.view.openNamed": "Open {filename}",
+  "emailDetail.attachment.view.area": "Picture",
+  "emailDetail.attachment.view.loading": "Loading the picture…",
+  "emailDetail.attachment.view.actualSize": "Actual size",
+  "emailDetail.attachment.view.previous": "Previous",
+  "emailDetail.attachment.view.next": "Next",
+  "emailDetail.attachment.view.position": "{index} of {total}",
+  "emailDetail.attachment.view.download": "Download",
+  "emailDetail.attachment.view.retry": "Try again",
+  "emailDetail.attachment.view.error.tooLarge":
+    "This picture is too large to show here. You can download it.",
+  "emailDetail.attachment.view.error.notViewable":
+    "This file cannot be shown here. You can download it.",
+  "emailDetail.attachment.view.error.busy":
+    "Klorn is busy with other files. Try again in a moment.",
+  "emailDetail.attachment.view.error.failed": "The picture could not be loaded.",
   "emailDetail.attachment.title": "Attachment analysis",
   "emailDetail.attachment.fileCount": "{count} files",
   "emailDetail.attachment.creatingBrief": "Creating...",

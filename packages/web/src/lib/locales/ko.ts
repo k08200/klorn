@@ -1854,6 +1854,23 @@ const ko: Record<string, string> = {
   "emailDetail.attachment.error.download":
     "원본 첨부파일을 다운로드하지 못했습니다. Gmail 연결을 확인해 주세요.",
   "emailDetail.attachment.error.convertFailed": "첨부파일 변환에 실패했습니다.",
+  "emailDetail.attachment.view.open": "열기",
+  "emailDetail.attachment.view.openNamed": "{filename} 열기",
+  "emailDetail.attachment.view.area": "사진",
+  "emailDetail.attachment.view.loading": "사진을 불러오는 중…",
+  "emailDetail.attachment.view.actualSize": "실제 크기",
+  "emailDetail.attachment.view.previous": "이전",
+  "emailDetail.attachment.view.next": "다음",
+  "emailDetail.attachment.view.position": "{total}개 중 {index}번째",
+  "emailDetail.attachment.view.download": "내려받기",
+  "emailDetail.attachment.view.retry": "다시 시도",
+  "emailDetail.attachment.view.error.tooLarge":
+    "사진이 너무 커서 여기서 볼 수 없습니다. 내려받아 볼 수 있습니다.",
+  "emailDetail.attachment.view.error.notViewable":
+    "이 파일은 여기서 볼 수 없습니다. 내려받아 볼 수 있습니다.",
+  "emailDetail.attachment.view.error.busy":
+    "다른 파일을 처리하고 있습니다. 잠시 후 다시 시도해 주세요.",
+  "emailDetail.attachment.view.error.failed": "사진을 불러오지 못했습니다.",
   "emailDetail.attachment.title": "첨부파일 분석",
   "emailDetail.attachment.fileCount": "파일 {count}개",
   "emailDetail.attachment.creatingBrief": "생성 중...",

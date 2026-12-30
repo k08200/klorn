@@ -399,6 +399,18 @@ export const REPLY_FILES_FLAGS = [COMPOSE_V2_FLAG, REPLY_FILES_FLAG] as const;
 export function replyFilesOpenTo(userId: string): boolean {
   return featureOpenTo(userId, REPLY_FILES_FLAGS);
 }
+// Pictures from a mail on screen in the web reader: an attachment's `canView`,
+// which draws the button, and GET /api/email/:id/attachments/:attachmentId/view
+// (routes/email-attachment-view.ts; dark while off). OFF by default,
+// cohort-capable, read per call.
+export const ATTACHMENT_VIEW_FLAG = "ATTACHMENT_VIEW_ENABLED";
+export const ATTACHMENT_VIEW_FLAGS = [ATTACHMENT_VIEW_FLAG] as const;
+export function attachmentViewEnabled(): boolean {
+  return flagMode(ATTACHMENT_VIEW_FLAG) !== "off";
+}
+export function attachmentViewOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, ATTACHMENT_VIEW_FLAGS);
+}
 // GET /api/email phase timing (ops/phase-timer.ts): a Server-Timing header and
 // one log line per list request. COHORT ONLY by design — a measurement tool,
 // never for everyone: "true"/"on" is treated as off, so a mistyped value

@@ -10,14 +10,19 @@
  * and renders it; the form is private to this file.
  */
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useToast } from "../../../components/toast";
+import Button from "../../../components/ui/button";
 import { API_BASE, authHeaders } from "../../../lib/api";
 import { useT } from "../../../lib/i18n";
 import { shareFileNatively } from "../../../lib/native/share-file";
 import { captureClientError } from "../../../lib/sentry";
 import { formatBytes } from "./atoms";
 import type { EmailAttachment } from "./types";
+
+// Its own chunk: loaded when a picture is opened, never with the mail.
+const AttachmentViewer = dynamic(() => import("./attachment-viewer"), { ssr: false });
 
 export type AttachmentConversionTarget =
   | "txt"
@@ -70,6 +75,7 @@ export function AttachmentAnalysis({
     Record<string, AttachmentConversionTarget>
   >({});
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [viewingId, setViewingId] = useState<string | null>(null);
   const { toast } = useToast();
   const { t } = useT();
 
@@ -239,6 +245,17 @@ export function AttachmentAnalysis({
                   {t("emailDetail.attachment.sourceReview")}
                 </span>
               )}
+              {attachment.canView === true && (
+                <Button
+                  variant="chip"
+                  onClick={() => setViewingId(attachment.id)}
+                  aria-label={t("emailDetail.attachment.view.openNamed", {
+                    filename: attachment.filename,
+                  })}
+                >
+                  {t("emailDetail.attachment.view.open")}
+                </Button>
+              )}
               <button
                 type="button"
                 onClick={() => downloadAttachment(attachment)}
@@ -362,6 +379,15 @@ export function AttachmentAnalysis({
           </div>
         ))}
       </div>
+      {viewingId !== null && (
+        <AttachmentViewer
+          emailId={emailId}
+          pictures={attachments.filter(({ canView }) => canView === true)}
+          startId={viewingId}
+          onDownload={downloadAttachment}
+          onClose={() => setViewingId(null)}
+        />
+      )}
     </section>
   );
 }
