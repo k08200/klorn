@@ -21,8 +21,13 @@ const runA = (c) => new Promise((r) => require("child_process").exec(c, { maxBuf
     shot(n + "b-install"); const did = /Install|Update/i.test(texts(screen())) && await tap(/^(Install|Update)$/i, "install"); await wait(20000); shot(n + "c-installed"); console.log("RESULT installer says", texts(screen())); return did;
   };
   await runA(`adb shell "am start -a android.intent.action.VIEW -d http://localhost:8000/klorn-try.apk com.android.chrome"`); await wait(8000); shot("1-browser"); console.log("RESULT browser", texts(screen()));
-  if (/Download anyway|Keep/i.test(texts(screen()))) await tap(/^(Download anyway|Keep)$/i, "keep");
-  for (let i = 0; i < 20 && !/File downloaded|Open/.test(texts(screen())); i++) await wait(1000);
+  for (let i = 0; i < 25; i++) {
+    const x = texts(screen());
+    if (/File downloaded/.test(x)) break;
+    if (/No thanks/.test(x)) { shot("1b-notifications"); await tap(/^No thanks$/i, "no notifications"); }
+    else if (/Download anyway|Keep/i.test(x)) { shot("1c-anyway"); await tap(/^(Download anyway|Keep)$/i, "keep"); }
+    await wait(1500);
+  }
   shot("2-downloaded"); console.log("RESULT browser", texts(screen()));
   if (!(await tap(/^Open$/i, "open file"))) { console.log("RESULT from the Downloads app instead"); sh("am start -a android.intent.action.VIEW_DOWNLOADS"); await wait(6000); await tap(/^klorn-try(\.apk)?$/, "apk"); }
   await wait(6000); shot("3-after-open"); console.log("RESULT then", texts(screen())); await allow("4"); console.log("RESULT INSTALLED BY TAPPING", has());
