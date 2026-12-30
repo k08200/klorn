@@ -50,7 +50,8 @@ interface UndoBatch {
   createdAt: Date;
 }
 
-const UNDO_ITEM_STATUSES = ["DONE", "UNDO_FAILED"];
+/** The items an undo of their batch would try to bring back. */
+export const UNDO_ITEM_STATUSES = ["DONE", "UNDO_FAILED"];
 
 /** Bring one restored mail's row back under its old id. True when it is back. */
 async function resyncOne(userId: string, target: RestoreTarget): Promise<boolean> {

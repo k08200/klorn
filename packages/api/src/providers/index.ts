@@ -86,6 +86,12 @@ type ChatResult =
   | OpenAI.Chat.Completions.ChatCompletion
   | AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>;
 
+/** Per-request limits (CompletionOptions.request in llm/openai.ts). */
+export interface RequestLimits {
+  maxRetries?: number;
+  signal?: AbortSignal;
+}
+
 export interface Provider {
   name: ProviderName;
   /** Stable non-secret key for per-API-key fallback cooldown state */
@@ -95,7 +101,7 @@ export interface Provider {
   /** Translate a caller-supplied model ID to this provider's namespace */
   resolveModel(requestedModel: string): string;
   /** Execute a chat completion with this provider */
-  call(params: ChatParams, model: string): Promise<ChatResult>;
+  call(params: ChatParams, model: string, request?: RequestLimits): Promise<ChatResult>;
   /** Direct OpenAI SDK client — null for providers that don't expose one */
   client: OpenAI | null;
   /** True if this provider reliably supports OpenAI-style function calling */
@@ -159,11 +165,11 @@ function buildOpenAI(apiKey: string, scope: string, maxRetries?: number): Provid
     defaultModel: "gpt-4o-mini",
     supportsTools: true,
     resolveModel: (m) => m.replace(/^openai\//, ""),
-    call: async (params, model) => {
+    call: async (params, model, request) => {
       const create = client.chat.completions.create.bind(client.chat.completions) as (
         ...args: unknown[]
       ) => Promise<ChatResult>;
-      return await create({ ...params, model });
+      return await (request ? create({ ...params, model }, request) : create({ ...params, model }));
     },
   };
 }
@@ -203,11 +209,11 @@ function buildOpenAICompat(): Provider | null {
     // Caller model IDs are Claude/Gemini-namespaced and meaningless to a local
     // server — the operator picked ONE local model, always use it.
     resolveModel: () => defaultModel,
-    call: async (params, model) => {
+    call: async (params, model, request) => {
       const create = client.chat.completions.create.bind(client.chat.completions) as (
         ...args: unknown[]
       ) => Promise<ChatResult>;
-      return await create({ ...params, model });
+      return await (request ? create({ ...params, model }, request) : create({ ...params, model }));
     },
   };
 }
@@ -228,12 +234,13 @@ function buildGemini(apiKey = process.env.GEMINI_API_KEY, scope = "env"): Provid
       if (!m.startsWith("gemini")) return defaultModel;
       return m.replace(/:free$/, "");
     },
-    call: async (params, model) => {
+    call: async (params, model, request) => {
       const shared = {
         model,
         messages: params.messages as Array<{ role: string; content: string | unknown }>,
         max_tokens: (params as { max_tokens?: number }).max_tokens,
         temperature: (params as { temperature?: number }).temperature,
+        signal: request?.signal,
       };
       if ((params as { stream?: boolean }).stream) {
         return geminiStreaming({ ...shared, stream: true }, apiKey);
@@ -297,11 +304,11 @@ function buildAnthropic(
     defaultModel,
     supportsTools: true,
     resolveModel: (m) => toAnthropicModelId(m, defaultModel),
-    call: async (params, model) => {
+    call: async (params, model, request) => {
       const { adapter, client } = await connect();
       return (params as { stream?: boolean }).stream
         ? adapter.streamAnthropicCompletion(client, params, model, options)
-        : await adapter.createAnthropicCompletion(client, params, model, options);
+        : await adapter.createAnthropicCompletion(client, params, model, options, request);
     },
   };
 }

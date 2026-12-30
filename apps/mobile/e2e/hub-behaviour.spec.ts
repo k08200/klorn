@@ -36,7 +36,7 @@ test("a send asks first, then waits 10 s before it goes out", async ({ page }) =
   await expect(confirm).toContainText("seoyeon@hanbitpartners.example");
   await expect(confirm).toContainText("Re: 계약서 수정본 — 오늘 서명 가능할까요?");
   await expect(confirm).toContainText("오늘 오후 4시 전에 서명해서 회신드릴게요.");
-  await expect(confirm).toContainText("답장하는 메일을 받은 계정");
+  await expect(confirm).toContainText("jisu@hanbit.example");
   expect(await decisions(page)).toEqual([]);
   await confirm.getByRole("button", { name: "보내기", exact: true }).click();
   // The card leaves at once; nothing reaches the server inside the window.
@@ -373,4 +373,14 @@ test("accounts: nothing offers the device calendar before it exists", async ({ p
   await expect(page.getByRole("button", { name: /계정 추가/ })).toBeVisible();
   await expect(page.getByText("기기 캘린더")).toHaveCount(0);
   await expect(page.getByText("이 기기", { exact: true })).toHaveCount(0);
+});
+
+test("Plans offers nothing to buy while the server keeps purchases closed", async ({ page }) => {
+  // The build carries a store (`?iap=ios`); MOBILE_PURCHASES_ENABLED is off.
+  await openApp(page, "/settings/plans?iap=ios", { scenario: "featuresOff" });
+  await settle(page);
+  await expect(page.getByRole("heading", { name: "Pro", level: 2, exact: true })).toBeVisible();
+  await expect(page.getByText("앱에서 구독하는 기능은 아직 준비 중이에요.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Klorn Pro" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "구매 복원" })).toHaveCount(0);
 });

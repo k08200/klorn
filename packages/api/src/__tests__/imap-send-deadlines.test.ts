@@ -55,6 +55,7 @@ vi.mock("../sentry.js", async () => {
   return { captureError: (...args: unknown[]) => h.captureError(...args) };
 });
 
+const { SendOutcomeUnknownError } = await import("../mail/providers/send-outcome-unknown.js");
 const { imapSendActions, SENT_COPY_DEADLINE_MS } = await import("../mail/providers/imap-send.js");
 const {
   MAX_OUTSTANDING_TASKS_PER_USER,
@@ -64,8 +65,11 @@ const {
 } = await import("../mail/providers/imap-session.js");
 
 const naver = imapSendActions("NAVER");
+// An unconfirmed delivery is thrown; the tests read it as the result.
 const send = (userId = "u1", rowId = "row-1", subject = "Hi") =>
-  naver.sendEmail(userId, "bob@example.com", subject, "b", [], { linkedInboxAccountId: rowId });
+  naver
+    .sendEmail(userId, "bob@example.com", subject, "b", [], { linkedInboxAccountId: rowId })
+    .catch((e: unknown) => e);
 
 /** A promise the test settles by hand. */
 function gate<T = void>() {
@@ -180,9 +184,6 @@ describe("the per-user cap", () => {
   });
 });
 
-const UNCONFIRMED =
-  "Naver did not confirm delivery. The message may or may not have been sent; check your Sent folder before trying again.";
-
 describe("the total task timeout", () => {
   it("destroys the SMTP socket and reports delivery as unconfirmed after TASK_TOTAL_TIMEOUT_MS", async () => {
     h.sendMail.mockImplementationOnce(() => new Promise(() => {}));
@@ -190,7 +191,7 @@ describe("the total task timeout", () => {
     await vi.advanceTimersByTimeAsync(TASK_TOTAL_TIMEOUT_MS - 1);
     expect(lastSmtpSocket().destroyed).toBe(false);
     await vi.advanceTimersByTimeAsync(1);
-    expect(await result).toEqual({ error: UNCONFIRMED });
+    expect(await result).toBeInstanceOf(SendOutcomeUnknownError);
     // transport.close() alone leaves an in-flight connection open; the socket is destroyed
     expect(lastSmtpSocket().destroyed).toBe(true);
     expect(h.transportClose).toHaveBeenCalled();
@@ -218,7 +219,7 @@ describe("the total task timeout", () => {
     h.sendMail.mockImplementationOnce(() => late.promise);
     const result = send();
     await vi.advanceTimersByTimeAsync(TASK_TOTAL_TIMEOUT_MS);
-    expect(await result).toEqual({ error: UNCONFIRMED });
+    expect(await result).toBeInstanceOf(SendOutcomeUnknownError);
 
     late.open({ accepted: ["bob@example.com"] });
     await vi.advanceTimersByTimeAsync(SENT_COPY_DEADLINE_MS);

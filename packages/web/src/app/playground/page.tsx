@@ -2,7 +2,7 @@
 
 /**
  * Public playground: paste one email, see the lane Klorn's real judge assigns
- * and the four scores behind it. Login-free, and key-free by default — the
+ * and why. Login-free, and key-free by default — the
  * sort runs on Klorn's own account, on the model Klorn's judge runs
  * (routes/playground.ts, guarded by a per-IP cap and a daily budget).
  *
@@ -14,13 +14,14 @@
  * this device" is ticked (key-storage.ts).
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/button";
 import ErrorAlert from "@/components/ui/error-alert";
 import { useT } from "@/lib/i18n";
 import { PlaygroundFooter, PlaygroundHeader } from "./chrome";
-import { API_KEY_MIN_LENGTH } from "./classify-wire";
+import { API_KEY_MIN_LENGTH, CLASSIFY_TIMEOUT_SECONDS } from "./classify-wire";
 import { type EmailDraft, EmailSection, KeyField } from "./email-form";
+import { FactsCard } from "./facts-card";
 import { LaneLegend } from "./lane-legend";
 import { ModelField, OTHER_MODEL } from "./model-field";
 import {
@@ -29,10 +30,11 @@ import {
   modelFitsProvider,
   type PlaygroundProvider,
   PROVIDER_LABEL,
+  shortModelName,
 } from "./models";
 import { ResultCard } from "./result-card";
-import { type PlaygroundSample, SAMPLES } from "./samples";
-import { CLASSIFY_TIMEOUT_SECONDS, useClassify } from "./use-classify";
+import { type PlaygroundSample, SAMPLES, sampleIn } from "./samples";
+import { useClassify } from "./use-classify";
 import { useProviderKey } from "./use-provider-key";
 
 const CARD = "min-w-0 rounded-sheet border border-line bg-surface-panel p-4 md:p-6";
@@ -45,8 +47,8 @@ function prefersReducedMotion(): boolean {
 }
 
 export default function PlaygroundPage() {
-  const { t } = useT();
-  const first = SAMPLES[0];
+  const { t, locale } = useT();
+  const first = SAMPLES.en[0];
   const [draft, setDraft] = useState<EmailDraft>({
     from: first.from,
     subject: first.subject,
@@ -101,11 +103,23 @@ export default function PlaygroundPage() {
     target?.focus({ preventScroll: true });
   }, [sorts]);
 
-  const pickSample = (sample: PlaygroundSample) => {
-    setDraft({ from: sample.from, subject: sample.subject, body: sample.body });
-    setActiveSample(sample.id);
-    reset();
-  };
+  const pickSample = useCallback(
+    (sample: PlaygroundSample) => {
+      setDraft({ from: sample.from, subject: sample.subject, body: sample.body });
+      setActiveSample(sample.id);
+      reset();
+    },
+    [reset],
+  );
+
+  // The page changed language: an untouched sample follows it. The visitor's
+  // own text (activeSample null) never does, nor does a mail being sorted.
+  const sampleLocale = useRef<typeof locale>("en");
+  useEffect(() => {
+    if (sampleLocale.current === locale) return;
+    sampleLocale.current = locale;
+    if (activeSample !== null && !loading) pickSample(sampleIn(locale, activeSample));
+  }, [locale, activeSample, loading, pickSample]);
 
   const changeDraft = (next: EmailDraft) => {
     setDraft(next);
@@ -244,6 +258,7 @@ export default function PlaygroundPage() {
                   {t(error.key, {
                     provider: PROVIDER_LABEL[keys.provider],
                     seconds: String(CLASSIFY_TIMEOUT_SECONDS),
+                    model: error.model ? shortModelName(error.model) : t("playground.model.label"),
                   })}
                 </span>
                 {error.detail && (
@@ -253,7 +268,13 @@ export default function PlaygroundPage() {
                 )}
               </ErrorAlert>
             )}
-            {result ? <ResultCard ref={headingRef} result={result} /> : <LaneLegend />}
+            {!result && <LaneLegend />}
+            {result &&
+              ("engine" in result ? (
+                <FactsCard ref={headingRef} result={result} />
+              ) : (
+                <ResultCard ref={headingRef} result={result} />
+              ))}
           </section>
         </div>
       </main>

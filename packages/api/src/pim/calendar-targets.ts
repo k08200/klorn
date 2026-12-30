@@ -19,6 +19,7 @@
 
 import type { CalendarAccountCalendars, CalendarRef, WritableCalendar } from "@klorn/contract";
 import { prisma } from "../db.js";
+import { classifyFailure } from "../public-failure.js";
 import { logDbFailure } from "../report-db-failure.js";
 import {
   calendarActionsForProvider,
@@ -297,11 +298,25 @@ export async function locateEventCalendar(
   };
   if (hint && (await ask(hint))) return hint;
   if (await ask(PRIMARY_CALENDAR_ID)) return PRIMARY_CALENDAR_ID;
-  const calendars = (await session.listCalendars?.()) ?? [];
+  const calendars = await otherCalendars(session);
   for (const c of calendars.filter((x) => x.writable && !x.primary).slice(0, MAX_PROBED)) {
     if (await ask(c.id)) return c.id;
   }
   return null;
+}
+
+/**
+ * The account's calendars, or none when the grant may not list them (it holds
+ * calendar.events without calendar.readonly). A quota refusal, a 5xx and a
+ * timeout still throw: then nobody knows where the event is.
+ */
+async function otherCalendars(session: CalendarSession): Promise<readonly ProviderCalendar[]> {
+  try {
+    return (await session.listCalendars?.()) ?? [];
+  } catch (err) {
+    if (classifyFailure(err) === "PROVIDER_SCOPE_MISSING") return [];
+    throw err;
+  }
 }
 
 /** Secondary calendars probed for an event before giving up. */

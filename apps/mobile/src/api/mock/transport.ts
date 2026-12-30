@@ -9,12 +9,18 @@
  *   default | empty | error | offline | loading | noAccounts | signedOut
  *   flagsOff (Mail's dark routes 404) | draftUnavailable (reply drafting 503)
  *   sendReceipts (MANUAL_SEND_RECEIPTS_ENABLED on: sends answer with a server receipt)
+ *   heldSend (MAIL_V3 undo send: sends answer 202, held; …Fails / …Unknown / …TooLate: how it ends)
  *   featuresOff (every flag-gated route as production's defaults answer it — Mail's too)
+ *   customerReplies (Today lists customers waiting for an answer; elsewhere the list is empty)
+ *   customerRepliesError (only that list fails) | customerRepliesSaveError ("Mark as done" fails)
  *
  * Content (`?content=en`, remembered the same way): the fixtures are Korean;
  * the English store screenshots ask for their English text (english.ts).
  */
+import { APP_VERSION } from "../../config";
 import type { Transport } from "../client";
+import { mockAccount, mockAccountRoute } from "./account-routes";
+import { createCustomerRepliesMock } from "./customer-replies";
 import { englishResponse } from "./english";
 import {
   MOCK_INBOXES,
@@ -25,7 +31,7 @@ import {
   mockPendingActions,
 } from "./fixtures";
 import { createMailMockState, mockMailRoute } from "./mail-transport";
-import { handleHub } from "./routes-hub";
+import { accountConnected, handleHub } from "./routes-hub";
 
 export const MOCK_SCENARIOS = [
   "default",
@@ -34,12 +40,30 @@ export const MOCK_SCENARIOS = [
   "offline",
   "loading",
   "noAccounts",
+  "needsReconnect",
   "signedOut",
+  "tooOld",
+  "tooOldNoStore",
+  "eventLost",
+  "rsvpDown",
+  "oldServer",
   "flagsOff",
   "draftUnavailable",
   "featuresOff",
+  "blockRefused",
+  "blockLost",
   "sendReceipts",
   "mailboxRefused",
+  "profileLost",
+  "noPassword",
+  "mailboxGone",
+  "customerReplies",
+  "customerRepliesError",
+  "customerRepliesSaveError",
+  "heldSend",
+  "heldSendFails",
+  "heldSendUnknown",
+  "heldSendTooLate",
 ] as const;
 export type MockScenario = (typeof MOCK_SCENARIOS)[number];
 
@@ -107,6 +131,7 @@ export function createMockTransport(options: MockOptions = {}): Transport {
   const nowOf = options.now ?? (() => Date.now());
   const latency = options.latencyMs ?? 0;
   const mailState = createMailMockState();
+  const customerReplies = createCustomerRepliesMock();
   // Playwright reads what the app sent (mock builds only — this module never ships).
   if (typeof window !== "undefined") {
     (window as unknown as { __klornMailMock?: unknown }).__klornMailMock = mailState;
@@ -122,6 +147,18 @@ export function createMockTransport(options: MockOptions = {}): Transport {
 
     if (scenario === "offline") throw new TypeError("Failed to fetch");
     if (latency) await new Promise((r) => setTimeout(r, latency));
+    // Playwright holds a chat answer back to look at the app while it waits.
+    if (method === "POST" && /^\/api\/chat\/conversations\/[^/]+\/messages$/.test(pathname)) {
+      await (globalThis as { __klornHoldChat?: Promise<void> }).__klornHoldChat;
+    }
+    // And an edit of an event.
+    if (method === "PATCH" && pathname.startsWith("/api/calendar/")) {
+      await (globalThis as { __klornHoldEvent?: Promise<void> }).__klornHoldEvent;
+    }
+    // Playwright holds an archive / trash back to look at the app while it waits.
+    if (method === "POST" && pathname === "/api/email/actions") {
+      await (globalThis as { __klornHoldMove?: Promise<void> }).__klornHoldMove;
+    }
 
     // ── Signed drive links (routes-hub /download): another host, no token ─
     if (new URL(url).hostname === "storage.mock.klorn.invalid" && method === "GET") {
@@ -129,6 +166,14 @@ export function createMockTransport(options: MockOptions = {}): Transport {
       return new Response(new TextEncoder().encode(`mock drive file ${pathname.slice(1)}\n`), {
         status: 200,
         headers: { "content-type": "application/octet-stream" },
+      });
+    }
+
+    if (pathname === "/api/mobile/update") {
+      const named = headers.get("X-Klorn-App") === `ios/${APP_VERSION}`;
+      return json(200, {
+        required: named && (scenario === "tooOld" || scenario === "tooOldNoStore"),
+        storeUrl: scenario === "tooOldNoStore" ? null : "https://apps.apple.com/app/id0000000000",
       });
     }
 
@@ -176,7 +221,14 @@ export function createMockTransport(options: MockOptions = {}): Transport {
     if (scenario === "loading") return new Promise<Response>(() => {});
     if (scenario === "error") return json(500, { error: "Internal Server Error" });
 
+    const customersWait = scenario === "customerReplies" || scenario === "customerRepliesSaveError";
+    const noAccounts = scenario === "noAccounts" && !accountConnected();
+    // Google refused the stored token: the server says "no mail" for this user too.
+    const needsReconnect = scenario === "needsReconnect";
     const empty = scenario === "empty" || scenario === "noAccounts";
+
+    const account = await mockAccountRoute(pathname, method, init.body, scenario);
+    if (account) return account;
 
     // Calendar, Assistant, Files, Accounts, Settings, Push, Plans (routes-hub.ts).
     // First: it answers the "Mail attachments" source's /api/email reads and
@@ -201,21 +253,26 @@ export function createMockTransport(options: MockOptions = {}): Transport {
         return json(200, {
           user: {
             ...MOCK_USER,
-            hasAnyMailSource: scenario !== "noAccounts",
+            name: mockAccount.name ?? MOCK_USER.name,
+            hasAnyMailSource: !noAccounts && !needsReconnect,
+            ...(needsReconnect ? { googleConnected: false, googleNeedsReconnect: true } : {}),
             // TEAMS_ENABLED and SHELL_V3 are open in the mock, closed in featuresOff.
             teams: scenario !== "featuresOff",
             shellV3: scenario !== "featuresOff",
+            mailCleanup: scenario !== "featuresOff",
+            mailSpamActions: scenario !== "featuresOff",
+            senderBlock: scenario !== "featuresOff",
           },
         });
       case "/api/inbox/firewall":
         return json(200, mockFirewall(now, empty));
       case "/api/email/lane-counts":
-        if (scenario === "noAccounts" || scenario === "empty") {
+        if (noAccounts || scenario === "empty") {
           const zero = { total: 0, unread: 0, threads: 0 };
           return json(200, {
             counts: { PUSH: zero, MEETING: zero, QUEUE: zero, INFO: zero, SILENT: zero },
-            source: scenario === "noAccounts" ? "demo" : "gmail",
-            ...(scenario === "noAccounts" ? { needsConnection: true } : {}),
+            source: noAccounts ? "demo" : "gmail",
+            ...(noAccounts ? { needsConnection: true } : {}),
           });
         }
         return json(200, MOCK_LANE_COUNTS);
@@ -228,6 +285,17 @@ export function createMockTransport(options: MockOptions = {}): Transport {
         return json(200, { events: mockEvents(now, empty) });
       case "/api/chat/pending-actions":
         return json(200, { actions: mockPendingActions(now, empty) });
+      case "/api/inbox/customer-replies":
+        if (scenario === "customerRepliesError")
+          return json(500, { error: "Internal Server Error" });
+        return json(200, {
+          replies: customersWait ? customerReplies.dated(now) : [],
+          ...(customersWait && customerReplies.undated().length
+            ? { undatedQuotes: customerReplies.undated() }
+            : {}),
+          gmailCheckIncomplete: false,
+          nextCursor: null,
+        });
       case "/api/briefing/status":
         return json(200, {
           date: new Date(now).toISOString().slice(0, 10),
@@ -252,6 +320,18 @@ export function createMockTransport(options: MockOptions = {}): Transport {
         });
       default:
         break;
+    }
+    const done = /^\/api\/inbox\/customer-replies\/([^/]+)\/done$/.exec(pathname);
+    if (done && method === "PATCH") {
+      if (scenario === "customerRepliesSaveError")
+        return json(500, { error: "Internal Server Error" });
+      const emailId = decodeURIComponent(done[1] ?? "");
+      const body = JSON.parse(typeof init.body === "string" ? init.body : "{}") as {
+        done?: unknown;
+      };
+      if (typeof body.done !== "boolean") return json(400, { error: "Bad Request" });
+      if (!customerReplies.setDone(emailId, body.done)) return json(404, { error: "Not found" });
+      return json(200, { emailId, done: body.done });
     }
     return json(404, { error: `Mock has no route for ${method} ${pathname}` });
   };

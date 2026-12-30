@@ -11,6 +11,7 @@ vi.mock("../mail/gmail.js", () => ({
   getLoginAuthUrl: vi.fn(),
   getAuthedClient: vi.fn(async () => null),
   isGoogleAuthError: vi.fn(() => false),
+  isGoogleNotFoundError: (err: { status?: number }) => err.status === 404 || err.status === 410,
   markGoogleTokenForReconnect: vi.fn(async () => {}),
   getGoogleUserInfo: vi.fn(),
   getOAuth2Client: vi.fn(),
@@ -18,7 +19,7 @@ vi.mock("../mail/gmail.js", () => ({
 vi.mock("../pim/calendar.js", () => ({
   createEvent: vi.fn(async () => ({ eventId: null })),
   updateEvent: vi.fn(async () => ({ success: true })),
-  deleteEvent: vi.fn(async () => {}),
+  deleteEvent: vi.fn(async () => ({ success: true })),
 }));
 
 const parseEventText = vi.fn(
@@ -72,6 +73,7 @@ vi.mock("../db.js", () => {
       ),
       delete: vi.fn(async ({ where }: { where: { id: string } }) => store.delete(where.id)),
     },
+    userToken: { findFirst: vi.fn(async () => ({ id: "tok-1" })) },
     user: { findUnique: vi.fn(async () => ({ id: "user-1", plan: "FREE", role: "USER" })) },
     device: {
       findUnique: vi.fn(async () => ({ id: "d1" })),
@@ -409,7 +411,7 @@ describe("calendar write validation + Google update (2026-09-11)", () => {
     await app.close();
   });
 
-  it("PATCH on an unsynced event never calls Google; a Google failure still saves locally", async () => {
+  it("PATCH on an unsynced event never calls Google; one Google refuses is not saved here either", async () => {
     const { updateEvent } = await import("../pim/calendar.js");
     vi.mocked(updateEvent).mockClear();
     store.set("ev-l", {
@@ -446,8 +448,147 @@ describe("calendar write validation + Google update (2026-09-11)", () => {
       headers: auth(),
       payload: { title: "F2" },
     });
-    expect(failed.statusCode).toBe(200);
-    expect(store.get("ev-f")?.title).toBe("F2");
+    expect(failed.statusCode).toBe(502);
+    expect(store.get("ev-f")?.title).toBe("T");
+    await app.close();
+  });
+
+  const synced = (id: string) =>
+    store.set(id, {
+      id,
+      userId: "user-1",
+      title: "T",
+      startTime: new Date("2026-08-01T09:00:00Z"),
+      endTime: new Date("2026-08-01T10:00:00Z"),
+      allDay: false,
+      googleId: `goog-${id}`,
+    });
+
+  it("an expired Google token changes nothing and says so, for an edit and a delete", async () => {
+    const { updateEvent, deleteEvent } = await import("../pim/calendar.js");
+    const expired = { error: "x", code: "PROVIDER_AUTH_FAILED" } as never;
+    synced("ev-x");
+    const app = await buildApp();
+    vi.mocked(updateEvent).mockResolvedValueOnce(expired);
+    const edit = await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/ev-x",
+      headers: auth(),
+      payload: { title: "N" },
+    });
+    vi.mocked(deleteEvent).mockResolvedValueOnce(expired);
+    const del = await app.inject({
+      method: "DELETE",
+      url: "/api/calendar/ev-x",
+      headers: auth(),
+    });
+    for (const res of [edit, del]) {
+      expect(res.statusCode).toBe(502);
+      expect(res.json()).toEqual({
+        error: "Google Calendar is not connected. Reconnect it in Settings.",
+        code: "PROVIDER_AUTH_FAILED",
+      });
+    }
+    expect(store.get("ev-x")?.title).toBe("T");
+    await app.close();
+  });
+
+  it("with Google disconnected altogether, a delete goes through and an edit does not", async () => {
+    const { updateEvent, deleteEvent } = await import("../pim/calendar.js");
+    const { prisma } = await import("../db.js");
+    const none = { error: "x", code: "PROVIDER_AUTH_FAILED" } as never;
+    synced("ev-n");
+    const app = await buildApp();
+    vi.mocked(updateEvent).mockResolvedValueOnce(none);
+    const edit = await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/ev-n",
+      headers: auth(),
+      payload: { title: "N" },
+    });
+    expect(edit.statusCode).toBe(502);
+    vi.mocked(prisma.userToken.findFirst).mockResolvedValueOnce(null);
+    vi.mocked(deleteEvent).mockResolvedValueOnce(none);
+    const del = await app.inject({
+      method: "DELETE",
+      url: "/api/calendar/ev-n",
+      headers: auth(),
+    });
+    expect(del.statusCode).toBe(204);
+    expect(store.has("ev-n")).toBe(false);
+    await app.close();
+  });
+
+  it("an event already gone at Google: a delete succeeds, an edit answers 404", async () => {
+    const { updateEvent, deleteEvent } = await import("../pim/calendar.js");
+    synced("ev-y");
+    const app = await buildApp();
+    vi.mocked(updateEvent).mockResolvedValueOnce({
+      error: "x",
+      code: "PROVIDER_NOT_FOUND",
+    } as never);
+    const edit = await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/ev-y",
+      headers: auth(),
+      payload: { title: "N" },
+    });
+    expect(edit.statusCode).toBe(404);
+    expect(store.get("ev-y")?.title).toBe("T");
+    for (const status of [404, 410]) {
+      synced("ev-y");
+      vi.mocked(deleteEvent).mockRejectedValueOnce(Object.assign(new Error("gone"), { status }));
+      const del = await app.inject({
+        method: "DELETE",
+        url: "/api/calendar/ev-y",
+        headers: auth(),
+      });
+      expect(del.statusCode).toBe(204);
+      expect(store.has("ev-y")).toBe(false);
+    }
+    await app.close();
+  });
+
+  it("an event written to another calendar is edited and deleted there", async () => {
+    const { updateEvent, deleteEvent } = await import("../pim/calendar.js");
+    synced("ev-s");
+    Object.assign(store.get("ev-s") as object, { calendarId: "work@corp.com" });
+    const app = await buildApp();
+    await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/ev-s",
+      headers: auth(),
+      payload: { title: "N" },
+    });
+    expect(updateEvent).toHaveBeenLastCalledWith("user-1", "goog-ev-s", {
+      summary: "N",
+      calendarId: "work@corp.com",
+    });
+    await app.inject({ method: "DELETE", url: "/api/calendar/ev-s", headers: auth() });
+    expect(deleteEvent).toHaveBeenLastCalledWith("user-1", "goog-ev-s", "work@corp.com");
+    await app.close();
+  });
+
+  it("switching all-day off without new times still tells Google the times", async () => {
+    const { updateEvent } = await import("../pim/calendar.js");
+    synced("ev-t");
+    Object.assign(store.get("ev-t") as object, {
+      allDay: true,
+      startTime: new Date("2026-08-01T00:00:00Z"),
+      endTime: new Date("2026-08-02T00:00:00Z"),
+    });
+    const app = await buildApp();
+    await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/ev-t",
+      headers: auth(),
+      payload: { allDay: false },
+    });
+    expect(updateEvent).toHaveBeenLastCalledWith("user-1", "goog-ev-t", {
+      startTime: "2026-08-01T00:00:00.000Z",
+      endTime: "2026-08-02T00:00:00.000Z",
+      allDay: false,
+    });
     await app.close();
   });
 });

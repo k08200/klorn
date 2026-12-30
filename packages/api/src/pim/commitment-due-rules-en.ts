@@ -4,6 +4,7 @@ import {
   dayOfWeek,
   endOfMonth,
   endOfWeek,
+  endOfYear,
   type LocalNow,
   plusDays,
   upcomingDayOfMonth,
@@ -19,6 +20,7 @@ import {
   monthDay,
   never,
   spanMs,
+  textBefore,
 } from "./commitment-due-rule-kit.js";
 
 const WEEKDAY = "monday|tuesday|wednesday|thursday|friday|saturday|sunday";
@@ -66,6 +68,36 @@ function weekday(now: LocalNow, modifier: string | undefined, dow: number): stri
   return upcomingWeekday(now, dow);
 }
 
+const HOUR_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+const MINUTE_WORDS: Record<string, number> = { fifteen: 15, thirty: 30, "forty-five": 45 };
+/** What may follow an hour said without "o'clock"; "by five people" and "by 5%" are amounts. */
+const AFTER_HOUR = `(?=\\s*(?:$|[;!?)]|[.,](?!\\s?\\d)|(?:today|tonight|tomorrow|please|pls|thanks|thank\\s+you|if|so|at\\s+the\\s+latest|sharp|(?:on|this|next)\\s+(?:${WEEKDAY}|the|${MONTH_NAME})|${WEEKDAY}|[ecmp][sd]?t)\\b))`;
+const SPOKEN_HOUR = `(?:(half|quarter)\\s+(past|to)\\s+)?(?:(one|two|three|four|five|six)(?:[\\s-](fifteen|thirty|forty-five))?|([1-6]))(?:\\s*o['’]?\\s?clock\\b|${AFTER_HOUR})`;
+const CHANGE_VERB =
+  /\b(?:(?:increas|decreas|reduc|lower|rais|multipl|divid|exceed|extend|adjust|mov|chang|widen|shorten|shrink|expand|trimm?|bump|push)(?:e[sd]?|ed|ing|s|y|ie[sd])?|cut(?:s|ting)?|drop(?:s|ped|ping)?|differ(?:s|ed)?|gr[eo]wn?|fall(?:s|en)?|fell|rises?|risen|rose|short|off)\b/gi;
+const ASK_VERB =
+  /\b(?:reply|respond|confirm|answer|send|get\s+back|let\s+(?:me|us)\s+know|quote|call|need|have|done|finish|deliver|submit|pay|sign)\b/gi;
+
+/** "reduce it by five", "a two by four", "one by one": an amount or a size, not an hour. */
+function isAmount(before: string): boolean {
+  if (/(?:\d|\b(?:one|two|three|four|five|six|eight|ten))["”']?\s+by\s+$/i.test(before))
+    return true;
+  if (!/\bby\s+$/i.test(before)) return false;
+  const lastAt = (re: RegExp) => [...before.matchAll(re)].pop()?.index ?? -1;
+  return lastAt(CHANGE_VERB) > lastAt(ASK_VERB);
+}
+
+/** "five", "four thirty", "half past two", "quarter to three", in the afternoon. */
+function spokenClock(m: RegExpMatchArray): string | null {
+  const hour = 12 + (m[3] ? HOUR_WORDS[m[3].toLowerCase()] : int(m[5]));
+  const added = m[4] ? MINUTE_WORDS[m[4].toLowerCase()] : 0;
+  if (!m[1]) return hhmm(hour, added);
+  const part = m[1].toLowerCase() === "half" ? 30 : 15;
+  if (added > 0) return null;
+  if (m[2].toLowerCase() === "past") return hhmm(hour, part);
+  return part === 15 ? hhmm(hour - 1, 45) : null;
+}
+
 export const EN_RULES: DueRule[] = [
   {
     // Past and recurring days are never a deadline: "last Friday", "every Monday".
@@ -87,6 +119,7 @@ export const EN_RULES: DueRule[] = [
   {
     kind: "day",
     re: new RegExp(`\\b(?:(this|next|coming)\\s+)?(${WEEKDAY})\\b`, "gi"),
+    weekday: (m) => (m[1] ? undefined : DOW[m[2].toLowerCase()]),
     resolve: (m, now) => weekday(now, m[1], DOW[m[2].toLowerCase()]),
   },
   {
@@ -103,6 +136,12 @@ export const EN_RULES: DueRule[] = [
     kind: "day",
     re: /\b(?:(?:the\s+)?end\s+of\s+(?:the\s+|this\s+)?month|eom|this\s+month)\b/gi,
     resolve: (_m, now) => endOfMonth(now, 0),
+  },
+  {
+    kind: "day",
+    re: /(?<=\b(?:by|before)\s+)(?:(?:the\s+)?end\s+of\s+(?:the\s+|this\s+)?year|eoy)\b/gi,
+    phraseRe: /\b(?:(?:the\s+)?end\s+of\s+(?:the\s+|this\s+)?year|eoy)\b/gi,
+    resolve: (_m, now) => endOfYear(now),
   },
   {
     kind: "day",
@@ -143,6 +182,24 @@ export const EN_RULES: DueRule[] = [
     resolve: (m) => hhmm(hour24(int(m[1]), m[3]), m[2] ? int(m[2]) : 0),
   },
   {
+    // "by five", "before 4", "by three o'clock": with no am/pm, one to six is
+    // the afternoon. Only right after a deadline word; elsewhere it stays unread.
+    kind: "time",
+    re: new RegExp(
+      `(?<=\\b(?:(?:by|before|no\\s+later\\s+than)|(?:today|tonight|tomorrow|${WEEKDAY}),?\\s+at)\\s+)${SPOKEN_HOUR}`,
+      "gi",
+    ),
+    phraseRe: new RegExp(`(?<=^\\s*|\\b(?:by|before|than|at)\\s+)${SPOKEN_HOUR}`, "gi"),
+    accept: (m) => /clock$/i.test(m[0]) || m[1] !== undefined || !isAmount(textBefore(m)),
+    resolve: spokenClock,
+  },
+  {
+    kind: "time",
+    re: /(?!)/g,
+    phraseRe: /(?<![\d:])([1-6]):([0-5]\d)\b(?!\s*[ap]\.?m)/gi,
+    resolve: (m) => hhmm(int(m[1]) + 12, int(m[2])),
+  },
+  {
     // 24h only from 13:00; "8:00" is AM or PM.
     kind: "time",
     re: /\b(\d{1,2}):(\d{2})\b(?!\s*[ap]\.?m)/gi,
@@ -152,6 +209,16 @@ export const EN_RULES: DueRule[] = [
     },
   },
   { kind: "time", re: /\b(?:noon|midday)\b/gi, resolve: () => END_OF_MORNING },
+  {
+    // Midnight closes the day it is named with. Not a color ("midnight blue").
+    kind: "time",
+    re: new RegExp(
+      `(?<=\\b(?:by|before|until|till|than|at|today|tomorrow|${WEEKDAY}),?\\s+)midnight\\b(?!\\s+(?:blue|black|navy|oil|snack|green|purple))|\\bmidnight(?=,?\\s+(?:today|tonight|tomorrow|(?:on|this|next)\\s+(?:${WEEKDAY})|${WEEKDAY})\\b)`,
+      "gi",
+    ),
+    phraseRe: /\bmidnight\b/gi,
+    resolve: () => END_OF_DAY,
+  },
   {
     kind: "time",
     re: /\b(?:eod|cob|eob|end\s+of\s+(?:the\s+)?(?:business\s+)?day|close\s+of\s+business)\b/gi,

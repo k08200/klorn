@@ -218,7 +218,7 @@ export interface CalendarEventPatch {
   readonly attendees?: readonly string[];
   /** The calendar the event lives in; the account's primary when absent. */
   readonly calendarId?: string;
-  /** As on create; absent sends nothing (the provider's default for an edit). */
+  /** As on create; absent emails no one. */
   readonly sendUpdates?: CalendarSendUpdates;
 }
 

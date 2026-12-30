@@ -357,6 +357,12 @@
           "markdownDescription": "Enables the copy_code command without any pre-configured scope."
         },
         {
+          "description": "Enables the enter_code command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-enter-code",
+          "markdownDescription": "Enables the enter_code command without any pre-configured scope."
+        },
+        {
           "description": "Enables the get_shell_settings command without any pre-configured scope.",
           "type": "string",
           "const": "allow-get-shell-settings",
@@ -415,6 +421,12 @@
           "type": "string",
           "const": "deny-copy-code",
           "markdownDescription": "Denies the copy_code command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the enter_code command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-enter-code",
+          "markdownDescription": "Denies the enter_code command without any pre-configured scope."
         },
         {
           "description": "Denies the get_shell_settings command without any pre-configured scope.",

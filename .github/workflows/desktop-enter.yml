@@ -1,0 +1,47 @@
+name: Desktop code entry
+
+# "Enter" on a sign-in code banner types into other apps (EnterTyping.swift):
+# made-up digits into Chrome and Safari test pages, on a Mac with a screen. Takes
+# a while, so it runs by itself and only when the code entry changes. Not a
+# required check. Building and the self-check are desktop.yml's.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/desktop-mac/Sources/KlornMac/Enter*.swift"
+      - "apps/desktop-mac/scripts/enter-live-check.*"
+      - ".github/workflows/desktop-enter.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/desktop-mac/Sources/KlornMac/Enter*.swift"
+      - "apps/desktop-mac/scripts/enter-live-check.*"
+      - ".github/workflows/desktop-enter.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-enter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browsers:
+    name: Code entry in real browsers
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select a Swift 6 toolchain
+        run: |
+          XC=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC"; fi
+          swift --version
+
+      - name: Build
+        run: cd apps/desktop-mac && swift build
+
+      - name: Type into real browsers
+        run: apps/desktop-mac/scripts/enter-live-check.sh

@@ -12,7 +12,7 @@
 import { db } from "../../db.js";
 import { getUserLlmCredentials } from "../../llm/llm-credentials.js";
 import type { GmailRawEmail } from "../../mail/gmail-fetch.js";
-import { isAuthenticatedSender } from "../../mail/klorn-inbound-map.js";
+import { isAuthenticatedSender, type MailAuthentication } from "../../mail/klorn-inbound-map.js";
 import type { ProviderCredentials } from "../../providers/index.js";
 import { captureError } from "../../sentry.js";
 import {
@@ -22,7 +22,9 @@ import {
   type FactsMailInput,
 } from "./facts-extractor.js";
 import { type StoreFactsInput, saveAttentionFacts } from "./facts-store.js";
-import { isJudgeV3ShadowEnabled } from "./flags.js";
+import { isJudgeV3ShadowEnabled, judgeV3LivePolicyVersion } from "./flags.js";
+import { htmlLinkHostsOf, type LinkHosts } from "./mail-links.js";
+import { readsMissingVerdict } from "./policy.js";
 import type { RelationshipSnapshot } from "./relationship.js";
 import { loadRelationshipSnapshot, SENT_EVIDENCE_WHERE } from "./relationship-loader.js";
 import { type BudgetVerdict, shadowBudgetVerdict, withShadowSlot } from "./shadow-budget.js";
@@ -46,6 +48,23 @@ export interface ShadowMail {
   hasCalendarInvite: boolean | null;
   /** DMARC pass for the From domain: Gmail's verdict, or the Klorn mailbox's. */
   senderAuthenticated: boolean | null;
+  /**
+   * Where the HTML part's links lead. Worked out when the mail arrives, so that a
+   * mail waiting in a queue (facts-all-mail.ts) does not hold its HTML in memory.
+   */
+  htmlLinks?: LinkHosts;
+}
+
+/**
+ * The From verdict of a mailbox that reports DKIM and DMARC results. A result
+ * that says neither pass nor fail ("none", "unknown", absent) is no verdict
+ * (null), not a failure. From policy v3.3 on: the versions before it read
+ * anything but a full pass as failed, and were measured that way.
+ */
+export function senderVerdict(authentication: MailAuthentication): boolean | null {
+  if (isAuthenticatedSender(authentication)) return true;
+  if (!readsMissingVerdict(judgeV3LivePolicyVersion())) return false;
+  return authentication.dmarc === "fail" ? false : null;
 }
 
 /** The shadow's view of a freshly ingested message (any provider). */
@@ -59,6 +78,10 @@ export function shadowMailFromRaw(emailId: string, email: GmailRawEmail): Shadow
     subject: email.subject,
     snippet: email.snippet,
     body: email.body,
+    // Outlook delivers its HTML as the body, so that is read for links too.
+    ...(email.htmlBody !== undefined && {
+      htmlLinks: htmlLinkHostsOf(email.from, `${email.htmlBody}\n${email.body}`),
+    }),
     labels: email.labels,
     receivedAt: email.receivedAt,
     hasListUnsubscribe: email.hasListUnsubscribe ?? null,
@@ -67,8 +90,7 @@ export function shadowMailFromRaw(emailId: string, email: GmailRawEmail): Shadow
     autoSubmitted: email.autoSubmitted ?? null,
     dateHeader: email.dateHeader ?? null,
     senderAuthenticated:
-      email.dmarcPass ??
-      (email.authentication ? isAuthenticatedSender(email.authentication) : null),
+      email.dmarcPass ?? (email.authentication ? senderVerdict(email.authentication) : null),
     // Gmail walks every MIME part; other producers report named attachments
     // only, so without one the answer is unknown (null), not "no invite".
     hasCalendarInvite:
@@ -172,6 +194,7 @@ export async function buildFactsMailInput(
     subject: mail.subject,
     snippet: mail.snippet,
     body: mail.body,
+    ...(mail.htmlLinks !== undefined && { htmlLinks: mail.htmlLinks }),
     labels: mail.labels,
     hasListUnsubscribe: mail.hasListUnsubscribe,
     listId: mail.listId,

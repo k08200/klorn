@@ -19,7 +19,7 @@ import {
   stripe,
 } from "../billing/stripe.js";
 import { verifyAnthropicKey } from "../billing/verify-provider-key.js";
-import { TRIAL_DAYS } from "../config.js";
+import { featureOpenTo, MOBILE_PURCHASES_FLAGS, TRIAL_DAYS } from "../config.js";
 import { encryptOptional } from "../crypto-tokens.js";
 import { db, prisma } from "../db.js";
 import { CURATED_MODELS, isCuratedModel, modelRequiresPro } from "../llm/model-catalog.js";
@@ -339,6 +339,9 @@ export async function billingRoutes(app: FastifyInstance) {
       // exists for them too (billing-page Manage button, Paddle launch 2026-07-20).
       hasPaddleCustomer: Boolean(user.paddleCustomerId),
       webCheckoutAvailable: isWebCheckoutAvailable(),
+      // Whether the phone app may offer Pro through the store (off = it shows
+      // the plan only, even in a build that carries the RevenueCat keys).
+      mobilePurchasesOpen: featureOpenTo(userId, MOBILE_PURCHASES_FLAGS),
       // Live subscription detail for the billing page: provider status,
       // renewal date, pending-cancel date, and whether the in-app cancel
       // route can act (Paddle-only — Stripe cancels live in its portal).

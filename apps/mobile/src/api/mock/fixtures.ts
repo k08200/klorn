@@ -29,6 +29,9 @@ export function nextFriday(now: number, hour: number): string {
 }
 
 export const MOCK_USER: MeUser = {
+  mailCleanup: true,
+  mailSpamActions: true,
+  senderBlock: true,
   id: "user-mock",
   email: "jisu@hanbit.example",
   name: "Jisu Shin",

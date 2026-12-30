@@ -136,6 +136,8 @@ test("forward: To and a note, the mail it carries, then a receipt of what was co
     composer.getByRole("checkbox", { name: /계약서_v3_한빛파트너스\.pdf/ }),
   ).toBeChecked();
   await expect(composer).not.toContainText("함께 가지 않아요");
+  // Exactly the text that leaves, before anything is confirmed.
+  await expect(composer).toContainText("3조와 7조 수정 반영했습니다");
   // One person in To, as for a new mail.
   await to.fill("haeun@hanbit.example, doyun@studio.example");
   await expect(composer.getByRole("button", { name: "검토", exact: true })).toBeDisabled();
@@ -149,15 +151,17 @@ test("forward: To and a note, the mail it carries, then a receipt of what was co
   await expect(confirm).toContainText("haeun@hanbit.example");
   await expect(confirm).toContainText("확인 부탁드려요.");
   await expect(confirm).toContainText("전달할 메일");
+  await expect(confirm).toContainText("3조와 7조 수정 반영했습니다");
   await expect(confirm).toContainText("seoyeon@hanbitpartners.example");
   await expect(confirm).toContainText("계약서_v3_한빛파트너스.pdf");
   await expect(confirm).not.toContainText("함께 가지 않아요");
   expect((await mockState(page)).sent).toEqual([]);
   await confirm.getByRole("button", { name: "보내기", exact: true }).click();
   const receipt = page.getByRole("dialog", { name: "보냈어요" });
-  await expect(receipt).toContainText(/내용 지문 [0-9a-f]{12}/);
+  // The server's own receipt: it covers the text and the files too, so this device
+  // has no hash of its own to hold against it.
+  await expect(receipt).toContainText("보내기 전에 Klorn 서버가 기록한 해시");
   await expect(receipt).toContainText("영수증 번호 rcpt-mock-1");
-  // The server's receipt names the hash the device computed: no "differs" line.
   await expect(receipt.getByRole("alert")).toHaveCount(0);
   // The hash the device sent is the server's forwardExternalPayloadHash of
   // exactly this: the mail, To, the note and the attachment carried.
@@ -182,6 +186,7 @@ test("forward: To and a note, the mail it carries, then a receipt of what was co
       forwardOf: "email-att-push-1",
       forwardIds: ["att-contract-v3"],
       confirmedHash: expected,
+      confirmedTextHash: "text-email-att-push-1",
     },
   ]);
 });

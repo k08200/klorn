@@ -1,0 +1,111 @@
+.first-run {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  background: var(--surface-app);
+  color: var(--ink);
+  padding: calc(var(--safe-top) + 40px) calc(24px + var(--safe-right))
+    calc(var(--safe-bottom) + 20px) calc(24px + var(--safe-left));
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.first-run > * {
+  width: 100%;
+  max-width: 480px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.first-run__text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.first-run__step {
+  font-size: var(--type-subhead);
+  font-weight: 600;
+  color: var(--ink-mid);
+}
+
+.first-run__title {
+  font-size: calc(26 * var(--u));
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: var(--tracking-title);
+  word-break: keep-all;
+  outline: none;
+}
+
+.first-run__body {
+  font-size: var(--type-body);
+  line-height: var(--type-body-lh);
+  color: var(--ink-soft);
+  word-break: keep-all;
+}
+
+.first-run__foot {
+  display: flex;
+  gap: 8px;
+  font-size: var(--type-footnote);
+  line-height: var(--type-footnote-lh);
+  color: var(--ink-mid);
+}
+
+.first-run__foot svg {
+  flex: none;
+}
+
+.first-run__lanes {
+  list-style: none;
+  margin-top: 0;
+  margin-bottom: 0;
+  padding: 4px 16px;
+}
+
+.first-run__lane {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.first-run__lane + .first-run__lane {
+  border-top: 1px solid var(--line);
+}
+
+.first-run__lane-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.first-run__lane-desc {
+  font-size: var(--type-callout);
+  line-height: var(--type-callout-lh);
+  color: var(--ink-soft);
+  word-break: keep-all;
+}
+
+.first-run__lane-count {
+  flex: none;
+  font-size: var(--type-body);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.first-run__actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.first-run__go {
+  height: 50px;
+  border-radius: 14px;
+}

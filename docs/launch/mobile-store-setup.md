@@ -193,6 +193,7 @@ the App Privacy / Data safety answers for that build
 | Variable | When |
 |---|---|
 | `MANUAL_SEND_RECEIPTS_ENABLED=true` | Now. Mail sent from the apps and the web leaves a SendReceipt (payload hash); the table and its migration are already in production. |
+| `MOBILE_PURCHASES_ENABLED` | Off until Pro is to be sold in the app. `cohort` = only the accounts in `ROLLOUT_COHORT_USER_IDS` (try a sandbox purchase first), `true` = everyone. Needs the keys in the build, the approved product and `REVENUECAT_WEBHOOK_AUTH`. Once someone has bought, do not switch it off: Restore and Manage would disappear from the app (the store's own subscription page still works). |
 | `ANDROID_DATA_PUSH_ENABLED=true` | After one real Android phone shows the three notification buttons with the app closed (Android §5). |
 
 ## Releasing

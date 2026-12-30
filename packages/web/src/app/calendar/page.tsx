@@ -701,7 +701,11 @@ function DayCell({
           <button
             type="button"
             onClick={openDay}
-            aria-label={`${dayLabel} — ${events.length} event${events.length === 1 ? "" : "s"}`}
+            aria-label={
+              events.length === 1
+                ? t("calendar.day.summaryOne", { date: dayLabel })
+                : t("calendar.day.summaryMany", { date: dayLabel, count: String(events.length) })
+            }
             // On touch the 24px number keeps its look but takes a 44px hit area.
             className={`${dayNumberClass} relative hover:ring-1 hover:ring-accent-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent pointer-coarse:after:absolute pointer-coarse:after:-inset-2.5 pointer-coarse:after:content-['']`}
           >
@@ -743,7 +747,7 @@ function EventChip({
   return (
     <Link
       href={`/calendar/${event.id}`}
-      title={`${timeLabel ? `${timeLabel} · ` : ""}${event.title || "Untitled"}`}
+      title={`${timeLabel ? `${timeLabel} · ` : ""}${event.title || t("common.untitled")}`}
       className={`flex items-center gap-1 truncate rounded-chip px-1 py-0.5 text-role-caption transition duration-150 ${
         dimmed
           ? "text-ink-dim hover:bg-surface-hover hover:text-ink-mid"

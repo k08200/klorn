@@ -26,6 +26,9 @@ on:
       # test-check-provision-profile.sh checks the release's signing order.
       - ".github/workflows/desktop-release.yml"
 
+permissions:
+  contents: read
+
 concurrency:
   group: desktop-${{ github.ref }}
   cancel-in-progress: true

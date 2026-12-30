@@ -135,9 +135,9 @@ const DMARC_SEGMENT_RE = /^dmarc=(\w+)(?:\s*\([^()]*\))?\s+header\.from=([a-z0-9
  * that is a whole `dmarc=… header.from=…`, and header.from equal to the From
  * mailbox's domain. null when Gmail left no usable verdict.
  *
- * A pass is trusted only when it is the ONLY mx.google.com verdict: mail that
- * never crossed Gmail's MX (an API import) has no Gmail verdict, so a
- * sender-written one would be first. A fail stays a fail. A From longer than
+ * A pass is trusted only when it is the ONLY mx.google.com verdict and stands
+ * where Gmail's delivery writes it (verdictFollowsGmailDelivery). Otherwise
+ * there is no verdict. A fail stays a fail. A From longer than
  * the parsed limit has no verdict (the domain checked must be the one the
  * sweep replies to).
  */
@@ -149,7 +149,38 @@ export function gmailDmarcPass(headers: HeaderList): boolean | null {
       h.name?.toLowerCase() === "authentication-results" &&
       (h.value ?? "").split(";")[0]?.trim().toLowerCase() === GMAIL_AUTHSERV_ID,
   );
-  return gmailVerdicts.length === 1 ? true : null;
+  return gmailVerdicts.length === 1 && verdictFollowsGmailDelivery(headers) ? true : null;
+}
+
+// One Received hop, comments removed: who took the mail in. "from" is a single
+// token, so text a sending server chose cannot stand in for the "by" part.
+const RECEIVED_BY_RE = /^(?:from \S+ )?by (\S+) with /;
+const GMAIL_INTERNAL_HOP_RE = /^2002:[0-9a-f:]+$/;
+
+/**
+ * Whether the first Authentication-Results sits where Gmail's own delivery puts
+ * it: below Gmail's internal hops and directly after the hop taken in by
+ * mx.google.com, with no other server's hop above it. Any layout we do not
+ * recognise is no.
+ */
+function verdictFollowsGmailDelivery(headers: HeaderList): boolean {
+  const verdictAt = headers.findIndex((h) => h.name?.toLowerCase() === "authentication-results");
+  const hops = headers
+    .slice(0, Math.max(verdictAt, 0))
+    .filter((h) => h.name?.toLowerCase() === "received")
+    .map((h) => {
+      const hop = (h.value ?? "")
+        .slice(0, 2000)
+        .toLowerCase()
+        .replace(/\([^()]*\)/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      return RECEIVED_BY_RE.exec(hop)?.[1] ?? "";
+    });
+  return (
+    hops.at(-1) === GMAIL_AUTHSERV_ID &&
+    hops.slice(0, -1).every((by) => GMAIL_INTERNAL_HOP_RE.test(by))
+  );
 }
 
 function firstGmailDmarcVerdict(headers: HeaderList): boolean | null {

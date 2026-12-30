@@ -40,6 +40,18 @@ tauri-plugin-global-shortcut = "2"
 # Windows: the shell posts its toasts with WinRT itself (src/banner.rs) so a
 # click carries a klorn:// launch URI (protocol activation), which reaches the
 # app from the Action Center too. Same version the notification plugin already
-# pulls in (tauri-winrt-notification 0.8), so no new crate.
+# pulls in (tauri-winrt-notification 0.8), so no new crate. The Win32 parts are
+# for typing a sign-in code into the app in front (src/typing.rs).
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", features = ["Data_Xml_Dom", "UI_Notifications"] }
+windows = { version = "0.62", features = [
+  "Data_Xml_Dom",
+  "UI_Notifications",
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Com",
+  "Win32_System_Threading",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Input_Ime",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }

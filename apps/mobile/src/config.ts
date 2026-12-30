@@ -22,10 +22,53 @@ export const MOCK_API = import.meta.env.VITE_KLORN_MOCK === "1";
  */
 export const DEVICE_CALENDAR = import.meta.env.VITE_DEVICE_CALENDAR === "1";
 
+/** Settings → Profile and data: name, password, a copy of the data. Off until tried on a real phone. */
+export const PROFILE_DATA = import.meta.env.VITE_PROFILE_DATA === "1";
+
+/** Assistant → earlier conversations (screens/assistant/ChatHistorySheet.tsx). Off until switched on. */
+export const CHAT_HISTORY = import.meta.env.VITE_CHAT_HISTORY === "1";
+
+/** A prepared mail can be sent from the chat (screens/assistant/SendCards.tsx). Off until switched on. */
+export const CHAT_SEND = import.meta.env.VITE_CHAT_SEND === "1";
+
+/**
+ * The first run for a user with no mail account (screens/first-run): connect,
+ * then see the lanes fill. Off until tried with a real new account.
+ */
+export const FIRST_RUN = import.meta.env.VITE_FIRST_RUN === "1";
+
+/**
+ * Edit and Delete on a calendar event (screens/calendar/EventActions.tsx). They
+ * change the user's real calendar, so they ship off until tried on one.
+ */
+export const EVENT_EDIT = import.meta.env.VITE_EVENT_EDIT === "1";
+
 /**
  * Star, Archive and Move to trash in Mail's menus (screens/mail/mailbox-actions.ts).
- * They change the user's real mailbox, so they ship off until switched on.
+ * They change the user's real mailbox, so they ship off until switched on;
+ * archive and trash also need MAIL_CLEANUP_ENABLED on the server.
  */
 export const MAILBOX_ACTIONS = import.meta.env.VITE_MAILBOX_ACTIONS === "1";
+
+/**
+ * Report spam and Block sender in the same menus, and Settings → Blocked
+ * senders. Off until tried on a real mailbox; each also needs its server flag
+ * (MAIL_SPAM_ACTIONS_ENABLED, SENDER_BLOCK_ENABLED).
+ */
+export const SPAM_BLOCK = import.meta.env.VITE_SPAM_BLOCK === "1";
+
+/**
+ * Today's "Customers to reply to" block with "Mark as done"
+ * (screens/today/CustomerReplies.tsx). On in the store builds
+ * (mobile-release.yml), off by default: without it Today is as before and the
+ * list is never requested.
+ */
+export const CUSTOMER_REPLIES = import.meta.env.VITE_CUSTOMER_REPLIES === "1";
+
+/**
+ * Calendar's Day and Week time grids, the List / Day / Week switch and the year
+ * (screens/calendar/TimeGrid.tsx, YearGrid.tsx). Reading only; off until tried on a phone.
+ */
+export const CALENDAR_GRID = import.meta.env.VITE_CALENDAR_GRID === "1";
 
 export const APP_VERSION = "1.0.0";

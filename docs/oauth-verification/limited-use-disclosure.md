@@ -113,6 +113,35 @@ Reviewed against `packages/web/src/app/privacy/page.tsx` (live at
 > to `k0820086@gmail.com` everywhere (policy already uses it consistently in 3
 > places; the consent screen must use the same literal). Switching to a domain
 > address later = brand re-review trigger; do it before submission or not at all.
+>
+> **2026-12-24** — Privacy page corrected ("Last updated" bumped to December
+> 24, 2026). The playground paragraph said a visitor's own AI key is needed and
+> always kept in the browser; the key-free demo has been open since
+> `PLAYGROUND_NO_KEY_DEMO_ENABLED` was turned on, and a key is stored only when
+> the visitor asks for it. The page now also names the API's request log and the
+> network address in it (`security/request-log.ts`). It gives no keeping time:
+> the server limits that log by size, not by age. Add the time once an age limit
+> runs. The playground sentence names Anthropic alone: checked on the production
+> server on 2026-12-24, `LLM_PROVIDER_ORDER=anthropic` and no Gemini key is set.
+> Change that sentence BEFORE a second provider's key is set in production. No
+> scope, Google user data use or sub-processor changed.
+>
+> **2026-12-24, second change** — The playground paragraph now says the browser's
+> time zone is sent to the Klorn API, and passed to Anthropic where the sort needs
+> the time. The page sends it with every key-free sort; the API passes it on only
+> while `PLAYGROUND_FACTS_ENABLED` is on (off by default). No scope, Google user
+> data use or sub-processor changed.
+>
+> **2026-12-24, third change** — The playground paragraph now says Klorn stores
+> daily totals of playground tries and how they ended
+> (`packages/api/src/routes/playground-daily-count.ts`): one row of numbers per
+> UTC day, with no text, network address, key or time of a single try. No scope,
+> Google user data use or sub-processor changed.
+>
+> **2026-12-25** — The playground paragraph now says the browser's time zone also
+> goes to the visitor's chosen provider when they sort on their own key, where the
+> sort needs the time (only while `PLAYGROUND_FACTS_ENABLED` is on). No scope,
+> Google user data use or sub-processor changed.
 
 1. **[적용 완료 2026-07-23] Scope list is incomplete and partially misattributed**
    (page.tsx:180-198). The page lists only `gmail.readonly`,

@@ -4,21 +4,27 @@
  * TEAM_REQUIRED) resolves to `null` — "this deployment does not have it" — so
  * the screen hides that source instead of showing an error.
  */
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { getServices } from "../app/services";
+import { busyDaysOfYear, dayStart } from "../screens/calendar/model";
 import { isApiError } from "./client";
 import type { ImapKind } from "./endpoints";
 import type { CalendarEventWire } from "./wire";
 
 export const hk = {
   calendarWeek: (from: string, to: string) => ["calendar", "week", from, to] as const,
+  calendarYear: (year: string, timeZone: string) => ["calendar", "year", year, timeZone] as const,
   calendarEvent: (id: string) => ["calendar", "event", id] as const,
   calendarRsvp: (id: string) => ["calendar", "rsvp", id] as const,
   teams: ["calendar", "teams"] as const,
   teamSlots: (id: string, from: string, minutes: number) =>
     ["calendar", "team-slots", id, from, minutes] as const,
   conversations: ["assistant", "conversations"] as const,
+  /** Under `conversations`, so a sent turn refreshes both. */
+  chatHistory: (q: string) => ["assistant", "conversations", "history", q] as const,
   messages: (id: string) => ["assistant", "messages", id] as const,
+  /** The proposals of one conversation; without an id, of every one. */
+  chatActions: (id?: string) => ["assistant", "chat-actions", ...(id ? [id] : [])] as const,
   receipt: ["assistant", "receipt"] as const,
   driveFiles: (q: string, provider: string) => ["files", "drive", q, provider] as const,
   driveFile: (id: string) => ["files", "drive-file", id] as const,
@@ -50,7 +56,7 @@ async function orNull<T>(read: () => Promise<T>): Promise<T | null> {
 
 // ── Calendar ────────────────────────────────────────────────────────────────
 
-export function useCalendarRange(start: Date, end: Date) {
+export function useCalendarRange(start: Date, end: Date, enabled = true) {
   const from = start.toISOString();
   const to = end.toISOString();
   return useQuery({
@@ -61,6 +67,40 @@ export function useCalendarRange(start: Date, end: Date) {
         .then((r) => (Array.isArray(r.events) ? r.events : [])),
     staleTime: 60_000,
     refetchInterval: 5 * 60_000,
+    enabled,
+  });
+}
+
+/**
+ * The days of `year` that have events; null for no year. Kept for the session:
+ * asked again only after an event changed here (["calendar"] is invalidated) or
+ * when a day old, never on a timer.
+ */
+export function useCalendarYear(year: string | null, timeZone: string) {
+  return useQuery({
+    queryKey: hk.calendarYear(year ?? "", timeZone),
+    queryFn: async ({ signal }): Promise<ReadonlySet<string>> => {
+      const { calendar } = getServices().ep;
+      const from = `${year}-01-01`;
+      const to = `${Number(year) + 1}-01-01`;
+      try {
+        const { days } = await calendar.busyDays(from, to, timeZone, { signal });
+        return new Set(days.map((d) => d.date));
+      } catch (err) {
+        // A server from before the route takes "busy-days" for an event's id.
+        if (!isApiError(err) || err.status !== 404) throw err;
+        const { events } = await calendar.events(dayStart(from, timeZone), dayStart(to, timeZone), {
+          signal,
+        });
+        return busyDaysOfYear(events, year ?? "", timeZone);
+      }
+    },
+    enabled: year !== null,
+    staleTime: 24 * 60 * 60_000,
+    gcTime: Number.POSITIVE_INFINITY,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    meta: { persist: false },
   });
 }
 
@@ -150,6 +190,19 @@ export function useConversations() {
         .ep.assistant.conversations({ signal })
         .then((r) => (Array.isArray(r.conversations) ? r.conversations : [])),
     staleTime: 30_000,
+  });
+}
+
+/** Every conversation, searched on the server and loaded a page at a time. */
+export function useChatHistory(q: string) {
+  return useInfiniteQuery({
+    queryKey: hk.chatHistory(q),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) =>
+      getServices().ep.assistant.history(q, pageParam, { signal }),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    staleTime: 30_000,
+    meta: { persist: false },
   });
 }
 

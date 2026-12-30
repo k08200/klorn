@@ -35,6 +35,68 @@ export interface MeUser {
    * /api/today/needs-you answers this user — the app's one number badge.
    */
   shellV3?: boolean;
+  /**
+   * Server flag (MAIL_CLEANUP_ENABLED, cohort-aware): /api/email/actions answers
+   * this user — recorded archive / trash with a server-side undo.
+   */
+  mailCleanup?: boolean;
+  /** Server flag (MAIL_SPAM_ACTIONS_ENABLED on MAIL_CLEANUP_ENABLED): `spam` is an action too. */
+  mailSpamActions?: boolean;
+  /** Server flag (SENDER_BLOCK_ENABLED on both above): /api/email/senders/blocks answers this user. */
+  senderBlock?: boolean;
+}
+
+export type SenderBlockScope = "SENDER" | "DOMAIN";
+export type SenderBlockMode = "SPAM" | "TRASH" | "ARCHIVE";
+
+/** routes/email-sender-blocks.ts — one block; it covers every connected account. */
+export interface SenderBlockWire {
+  id: string;
+  scope: SenderBlockScope;
+  /** The bare address, or the bare domain. */
+  value: string;
+  mode: SenderBlockMode;
+  appliedCount: number;
+}
+
+/** How much mail already in Klorn a block would move (`truncated`: only the newest). */
+export interface BlockPreviewSide {
+  value: string;
+  count: number;
+  truncated: boolean;
+}
+
+export interface BlockPreviewWire {
+  sender: BlockPreviewSide;
+  /** Null when the domain cannot be blocked (a public mailbox domain, or the user's own). */
+  domain: BlockPreviewSide | null;
+}
+
+export interface BlockCreatedWire {
+  block: SenderBlockWire;
+  /** What happened to the mail already here; null when that was not asked. */
+  existing:
+    | { status: "DONE" | "PARTIAL" | "FAILED" | "RUNNING"; requested: number; succeeded: number }
+    | { status: "NONE" | "BUSY" | "ERROR" }
+    | null;
+}
+
+/** POST /api/email/actions for one mail (mail/mail-actions.ts ExecuteResult). */
+export interface MailMoveAnswer {
+  success: boolean;
+  data?: {
+    batchId: string | null;
+    /** RUNNING: accepted, but the server could not confirm the mailbox yet. */
+    status: "RUNNING" | "DONE" | "PARTIAL" | "FAILED";
+    succeeded: number;
+    failed: Array<{ id: string; code: string }>;
+  };
+}
+
+/** POST /api/email/actions/:batchId/undo — `restored` is absent while it still runs (202). */
+export interface MailUndoAnswer {
+  success: boolean;
+  data?: { restored?: number };
 }
 
 /** POST /api/auth/login (200) and /register (201). */
@@ -102,6 +164,12 @@ export interface PendingActionWire {
   reasoning: string | null;
   result: string | null;
   createdAt: string;
+  /** How it ended (agentcore/approval-outcome.ts). These three are absent on an older server. */
+  outcome?: string;
+  /** The version of a prepared mail; sent back with the approval. */
+  draftVersion?: string | null;
+  /** The account a mail leaves from: "primary", a linked inbox id, or null when unknown. */
+  fromInbox?: string | null;
 }
 
 export interface PendingActionsResponse {
@@ -141,6 +209,17 @@ export interface EmailDetailWire {
   /** A reply written ahead of time (proactive drafts); null once answered. */
   proactiveDraft?: string | null;
   labels?: string[];
+  /** This mail can be forwarded (WEB_FORWARD); absent or false = no Forward button. */
+  canForward?: boolean;
+}
+
+/** GET /api/email/:id/forward (routes/email-forward.ts): what leaves under the note. */
+export interface ForwardPreviewWire {
+  subject: string;
+  text: string;
+  /** False when Klorn holds only the start of the mail, so `text` is cut. */
+  complete: boolean;
+  textHash: string;
 }
 
 // ── Calendar · Assistant · Files · Accounts · Settings · Push · Plans ─────
@@ -244,6 +323,8 @@ export interface ChatMessageWire {
     eventDraft?: unknown;
     /** A mail clean-up to confirm or undo: read it through readMailCard (screens/assistant). */
     mailActionDraft?: unknown;
+    /** The mail this reply proposes to send: read through pendingActionIdsOf. */
+    pendingActionIds?: unknown;
     turnError?: string;
     /** Why the turn stopped, as ChatTurnResponse.errorCode (stored by the API; absent on older servers). */
     turnErrorCode?: string;
@@ -353,6 +434,8 @@ export interface BillingStatusWire {
   cancelAt: string | null;
   messageLimit?: number | null;
   messageCount?: number;
+  /** MOBILE_PURCHASES_ENABLED reaches this user. Absent on an older server = closed. */
+  mobilePurchasesOpen?: boolean;
 }
 
 /** One attachment on GET /api/email/:id (mail/email-attachments.ts EmailAttachmentView). */

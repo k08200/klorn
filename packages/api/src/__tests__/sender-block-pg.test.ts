@@ -87,6 +87,7 @@ import {
   blockValueFor,
   createSenderBlock,
   listSenderBlocks,
+  previewSenderBlock,
   removeSenderBlock,
 } from "../mail/sender-blocks.js";
 import { unsubscribeSender } from "../mail/sender-unsubscribe.js";
@@ -712,6 +713,18 @@ describePg("sender block on Postgres", () => {
       await prisma.mailActionBatch.count({ where: { userId, senderBlockId: created.block.id } }),
     ).toBe(2);
 
+    // What the sheet promises: the mail that was here and the one that arrived.
+    expect((await listSenderBlocks(userId))[0]).toMatchObject({ appliedCount: 1, restorable: 2 });
+    await prisma.mailActionBatch.updateMany({
+      where: { userId, dayKey: null },
+      data: { undoExpiresAt: new Date(Date.now() - 1000) },
+    });
+    expect((await listSenderBlocks(userId))[0]).toMatchObject({ restorable: 1 });
+    await prisma.mailActionBatch.updateMany({
+      where: { userId },
+      data: { undoExpiresAt: new Date(Date.now() + 60_000) },
+    });
+
     const removed = await removeSenderBlock(userId, created.block.id, { restoreMoved: true });
     expect(removed).toEqual({ ok: true, restoring: 2 });
     expect(await prisma.senderBlock.count({ where: { userId } })).toBe(0);
@@ -723,6 +736,84 @@ describePg("sender block on Postgres", () => {
     expect(await removeSenderBlock(userId, created.block.id, { restoreMoved: false })).toEqual({
       ok: false,
     });
+  });
+
+  it("mail restored by an unblock leaves the lane the block's pin gave it; other lanes stay", async () => {
+    const userId = await newUser();
+    const created = await block(userId);
+    const lane = (sourceId: string, over: Record<string, unknown> = {}) =>
+      prisma.attentionItem.create({
+        data: {
+          userId,
+          source: "EMAIL",
+          sourceId,
+          type: "REPLY_NEEDED",
+          title: "Deals",
+          tier: "SILENT",
+          tierReason: "Pinned — you set this sender to always SILENT",
+          ...over,
+        },
+      });
+    const [byPin, byJudge, byHand] = [await mail(userId), await mail(userId), await mail(userId)];
+    await lane(byPin.id);
+    await lane(byJudge.id, { tierReason: "Promotional / marketing" });
+    await lane(byHand.id, { isManualOverride: true });
+    for (const row of [byPin, byJudge, byHand]) {
+      await enforceSenderBlockOnArrival(userId, arrival(row), "SILENT");
+    }
+    // A Gmail restore brings the row back under its old id (the resync is a fake here).
+    const rows = [byPin, byJudge, byHand];
+    p.resync.mockImplementationOnce(async () => {
+      for (const { id, gmailId, from, fromAddress } of rows) {
+        await prisma.emailMessage.upsert({
+          where: { id },
+          create: {
+            id,
+            userId,
+            gmailId,
+            from,
+            fromAddress,
+            to: "me@test.local",
+            subject: "Deals",
+            receivedAt: new Date(),
+          },
+          update: {},
+        });
+      }
+      return {};
+    });
+    await removeSenderBlock(userId, created.block.id, { restoreMoved: true });
+    const tierOf = async (sourceId: string) =>
+      (await prisma.attentionItem.findFirstOrThrow({ where: { userId, sourceId } })).tier;
+    await vi.waitFor(async () => expect(await tierOf(byPin.id)).toBe("QUEUE"));
+    expect(await tierOf(byJudge.id)).toBe("SILENT");
+    expect(await tierOf(byHand.id)).toBe("SILENT");
+  });
+
+  it("the preview warns about a customer and about an address many kinds of mail share", async () => {
+    const userId = await newUser();
+    const shop = await mail(userId);
+    const bank = await mail(userId, { from: "Bank <noreply@bank.example>" });
+    const buyer = await mail(userId, { from: "Minsu <minsu@customer.example>" });
+    await prisma.emailMessage.update({
+      where: { id: buyer.id },
+      data: { subject: "배너 견적 부탁드립니다", body: "배너 500장 견적 부탁드립니다." },
+    });
+    const colleague = await mail(userId, { from: "Jina <jina@customer.example>" });
+    const seen = async (emailId: string) => {
+      const reply = await previewSenderBlock(userId, { emailId });
+      if (!reply.ok) throw new Error(reply.refused);
+      const { sender, domain, sharedAddress } = reply.preview;
+      return [sender.customer, domain?.customer, sharedAddress];
+    };
+    expect(await seen(shop.id)).toEqual([false, false, false]);
+    expect(await seen(bank.id)).toEqual([false, false, true]);
+    expect(await seen(buyer.id)).toEqual([true, true, false]);
+    expect(await seen(colleague.id)).toEqual([false, true, false]);
+    await prisma.senderLabel.create({
+      data: { userId, scope: "sender", value: SENDER, category: "customer" },
+    });
+    expect(await seen(shop.id)).toEqual([true, true, false]);
   });
 
   it("another user's block or mail is invisible", async () => {

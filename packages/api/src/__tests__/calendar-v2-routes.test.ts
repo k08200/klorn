@@ -19,13 +19,14 @@ vi.mock("../mail/gmail.js", () => ({
   getLoginAuthUrl: vi.fn(),
   getAuthedClient: vi.fn(async () => null),
   isGoogleAuthError: vi.fn(() => false),
+  isGoogleNotFoundError: (err: { status?: number }) => err.status === 404 || err.status === 410,
   markGoogleTokenForReconnect: vi.fn(async () => {}),
   getGoogleUserInfo: vi.fn(),
   getOAuth2Client: vi.fn(),
 }));
 const legacyCreate = vi.fn(async () => ({ eventId: "legacy-g1" }));
 const legacyUpdate = vi.fn(async () => ({ success: true }));
-const legacyDelete = vi.fn(async () => {});
+const legacyDelete = vi.fn(async () => ({ success: true }));
 vi.mock("../pim/calendar.js", () => ({
   createEvent: (...a: unknown[]) => legacyCreate(...(a as [])),
   updateEvent: (...a: unknown[]) => legacyUpdate(...(a as [])),
@@ -837,6 +838,21 @@ describe("PATCH /api/calendar/:id", () => {
     await app.close();
   });
 
+  it("a plain edit Google refuses is not saved here either", async () => {
+    seed("g-1");
+    session.updateEvent.mockRejectedValueOnce(Object.assign(new Error("no"), { status: 403 }));
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/calendar/ev-seed",
+      headers: auth,
+      payload: { title: "Renamed" },
+    });
+    expect(res.statusCode).toBe(502);
+    expect(events.get("ev-seed")?.title).not.toBe("Renamed");
+    await app.close();
+  });
+
   it("changing guests without sendInvites tells no one and writes no receipt", async () => {
     seed("g-1");
     const app = await buildApp();
@@ -926,6 +942,85 @@ describe("DELETE /api/calendar/:id", () => {
     const res = await app.inject({ method: "DELETE", url: "/api/calendar/ev-p", headers: auth });
     expect(res.statusCode).toBe(204);
     expect(legacyDelete).toHaveBeenCalledWith("user-1", "g-p");
+    await app.close();
+  });
+
+  describe("a grant that may not list calendars, and an event already deleted at Google", () => {
+    const listed = session.listCalendars.getMockImplementation();
+    const refused = (status: number, reason: string) =>
+      Object.assign(new Error("no"), {
+        status,
+        response: { status, data: { error: { errors: [{ reason }] } } },
+      });
+    const lost = () =>
+      events.set("ev-r", {
+        id: "ev-r",
+        userId: "user-1",
+        title: "x",
+        startTime: new Date("2026-12-20T01:00:00Z"),
+        endTime: new Date("2026-12-20T02:00:00Z"),
+        googleId: "g-r",
+        sourceAccountId: null,
+        provider: "GOOGLE",
+      });
+    const send = async (method: "PATCH" | "DELETE") => {
+      const app = await buildApp();
+      const res = await app.inject({
+        method,
+        url: "/api/calendar/ev-r",
+        headers: auth,
+        ...(method === "PATCH" ? { payload: { title: "N" } } : {}),
+      });
+      await app.close();
+      return res;
+    };
+
+    it("deletes it here, and answers an edit with 404", async () => {
+      lost();
+      session.hasEvent.mockResolvedValue(false);
+      session.listCalendars.mockRejectedValue(refused(403, "insufficientPermissions"));
+      expect((await send("PATCH")).statusCode).toBe(404);
+      expect(events.get("ev-r")?.title).toBe("x");
+      legacyDelete.mockRejectedValueOnce(Object.assign(new Error("gone"), { status: 410 }));
+      expect((await send("DELETE")).statusCode).toBe(204);
+      expect(events.has("ev-r")).toBe(false);
+    });
+
+    it("keeps it while the list fails for another reason", async () => {
+      lost();
+      for (const err of [
+        refused(503, "backendError"),
+        refused(403, "rateLimitExceeded"),
+        Object.assign(new Error("timeout"), { code: "ETIMEDOUT" }),
+      ]) {
+        session.listCalendars.mockRejectedValue(err);
+        expect((await send("PATCH")).statusCode).toBe(502);
+        expect((await send("DELETE")).statusCode).toBe(502);
+      }
+      expect(events.has("ev-r")).toBe(true);
+      session.hasEvent.mockImplementation(async (cal: string) => cal === "primary");
+      if (listed) session.listCalendars.mockImplementation(listed);
+    });
+  });
+
+  it("keeps the event when Google cannot say where it is, and guesses no calendar", async () => {
+    legacyDelete.mockClear();
+    events.set("ev-q", {
+      id: "ev-q",
+      userId: "user-1",
+      title: "x",
+      startTime: new Date(),
+      endTime: new Date(Date.now() + 1000),
+      googleId: "g-q",
+      sourceAccountId: null,
+      provider: "GOOGLE",
+    });
+    session.hasEvent.mockRejectedValueOnce(Object.assign(new Error("down"), { status: 503 }));
+    const app = await buildApp();
+    const res = await app.inject({ method: "DELETE", url: "/api/calendar/ev-q", headers: auth });
+    expect(res.statusCode).toBe(502);
+    expect(events.has("ev-q")).toBe(true);
+    expect(legacyDelete).not.toHaveBeenCalled();
     await app.close();
   });
 });

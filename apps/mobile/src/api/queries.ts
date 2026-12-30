@@ -4,10 +4,11 @@
  */
 import type { EmailLaneCounts, FirewallResponse, LiveTier } from "@klorn/contract";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { getServices } from "../app/services";
 import { isApiError } from "./client";
 import type { InboxScope } from "./endpoints";
-import { useHeldApprovals } from "./held-approvals";
+import { settleLostApprovals, useHeldApprovals, useLostApprovals } from "./held-approvals";
 
 export const qk = {
   me: ["auth", "me"] as const,
@@ -21,6 +22,8 @@ export const qk = {
   briefing: ["assistant", "briefing"] as const,
   // Under "mail": every triage action and sync that refreshes Mail refreshes the badge too.
   needsYou: (lang: string) => ["mail", "today", "needs-you", lang] as const,
+  // Under "mail" for the same reason: an answer sent from the reader refreshes it.
+  customerReplies: ["mail", "today", "customer-replies"] as const,
 };
 
 export function useMe(enabled = true) {
@@ -114,18 +117,25 @@ export function useEvents(start: Date, end: Date) {
   });
 }
 
-/** Pending approvals, minus the ones the user already decided on (held-approvals). */
+/** Pending approvals, minus the ones the user already decided on or whose answer was lost (held-approvals). */
 export function usePendingApprovals() {
   const held = useHeldApprovals();
-  return useQuery({
+  const lost = useLostApprovals();
+  const query = useQuery({
     queryKey: qk.approvals,
     queryFn: ({ signal }) =>
       getServices()
         .ep.assistant.pendingActions({ signal })
         .then((r) => (Array.isArray(r.actions) ? r.actions : [])),
     refetchInterval: 60_000,
-    select: held.size > 0 ? (rows) => rows.filter((r) => !held.has(r.id)) : undefined,
+    select:
+      held.size + lost.size > 0
+        ? (rows) => rows.filter((r) => !held.has(r.id) && !lost.has(r.id))
+        : undefined,
   });
+  const { dataUpdatedAt } = query;
+  useEffect(() => settleLostApprovals(dataUpdatedAt), [dataUpdatedAt]);
+  return query;
 }
 
 /**

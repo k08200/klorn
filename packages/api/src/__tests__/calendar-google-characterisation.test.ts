@@ -292,6 +292,7 @@ describe("updateEvent", () => {
       calendarId: "primary",
       eventId: "evt-9",
       requestBody: { summary: "Renamed", location: "" },
+      sendUpdates: "none",
     });
     expect(result).toEqual({ success: true, canonicalStart: "2026-10-02", canonicalEnd: null });
   });
@@ -299,7 +300,8 @@ describe("updateEvent", () => {
   it("answers not-connected without reading the timezone or calling Google", async () => {
     m.getAuthedClient.mockResolvedValue(null);
     expect(await updateEvent("u1", "evt-9", { summary: "x" })).toEqual({
-      error: "Google Calendar not connected.",
+      error: RECONNECT,
+      code: "PROVIDER_AUTH_FAILED",
     });
     expect(m.automationConfigFindUnique).not.toHaveBeenCalled();
     expectNoGoogleCall();
@@ -322,18 +324,28 @@ describe("deleteEvent", () => {
   it("deletes from the primary calendar", async () => {
     expect(await deleteEvent("u1", "evt-3")).toEqual({ success: true });
     expect(m.googleCalendar).toHaveBeenCalledWith({ version: "v3", auth: AUTH });
-    expect(m.eventsDelete).toHaveBeenCalledWith({ calendarId: "primary", eventId: "evt-3" });
+    expect(m.eventsDelete).toHaveBeenCalledWith({
+      calendarId: "primary",
+      eventId: "evt-3",
+      sendUpdates: "none",
+    });
   });
 
   it("answers not-connected without calling Google", async () => {
     m.getAuthedClient.mockResolvedValue(null);
-    expect(await deleteEvent("u1", "evt-3")).toEqual({ error: "Google Calendar not connected." });
+    expect(await deleteEvent("u1", "evt-3")).toEqual({
+      error: RECONNECT,
+      code: "PROVIDER_AUTH_FAILED",
+    });
     expectNoGoogleCall();
   });
 
   it("flags the token on an auth failure but rethrows every other failure", async () => {
     m.eventsDelete.mockRejectedValueOnce({ response: { status: 401 } });
-    expect(await deleteEvent("u1", "evt-3")).toEqual({ error: RECONNECT });
+    expect(await deleteEvent("u1", "evt-3")).toEqual({
+      error: RECONNECT,
+      code: "PROVIDER_AUTH_FAILED",
+    });
     expect(m.markGoogleTokenForReconnect).toHaveBeenCalledWith("u1");
 
     const boom = new Error("network");

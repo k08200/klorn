@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyFailure,
+  eventWriteFailure,
   failureFacts,
   PROVIDER_FAILURE_CODES,
   providerFailureMessage,
@@ -55,6 +56,28 @@ describe("classifyFailure", () => {
     expect(classifyFailure(gaxiosError(403, { error: { status: "RESOURCE_EXHAUSTED" } }))).toBe(
       "PROVIDER_RATE_LIMITED",
     );
+  });
+
+  it("asks to reconnect after a refused event change only when Google names the scope", () => {
+    const reason = (r: string) => gaxiosError(403, { error: { errors: [{ reason: r }] } });
+    for (const guest of [
+      reason("forbiddenForNonOrganizer"),
+      reason("forbidden"),
+      gaxiosError(403, { error: { status: "PERMISSION_DENIED" } }),
+      gaxiosError(403),
+    ]) {
+      expect(eventWriteFailure(guest)).toEqual({
+        error: providerFailureMessage("INTERNAL_ERROR", "googleCalendar"),
+        code: "INTERNAL_ERROR",
+      });
+    }
+    const scope = { error: { details: [{ reason: "ACCESS_TOKEN_SCOPE_INSUFFICIENT" }] } };
+    expect(eventWriteFailure(gaxiosError(403, scope)).code).toBe("PROVIDER_SCOPE_MISSING");
+    expect(eventWriteFailure(reason("insufficientPermissions")).code).toBe(
+      "PROVIDER_SCOPE_MISSING",
+    );
+    expect(eventWriteFailure(reason("quotaExceeded")).code).toBe("PROVIDER_RATE_LIMITED");
+    expect(eventWriteFailure(gaxiosError(503)).code).toBe("PROVIDER_UNAVAILABLE");
   });
 
   it("reads 404 and 410 as PROVIDER_NOT_FOUND, 429 as PROVIDER_RATE_LIMITED", () => {

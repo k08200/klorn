@@ -15,7 +15,10 @@ import { hasSpamLabel, judgeEmail, keywordFallbackJudgement } from "../judge/poc
 import { toLiveTier } from "../judge/tiers.js";
 import { extractFacts } from "../judge/v3/facts-extractor.js";
 import type { FactsV1 } from "../judge/v3/facts-schema.js";
-import { laneFromFactsV3, type PolicyVersion } from "../judge/v3/policy.js";
+import { judgeV3LivePolicyVersion } from "../judge/v3/flags.js";
+import { MARKETING_SOURCE, marketingNeedsFacts, textSigns } from "../judge/v3/marketing-check.js";
+import { asksDeadline, asksKind, laneFromFactsV3, type PolicyVersion } from "../judge/v3/policy.js";
+import type { PreFactSignals } from "../judge/v3/pre-facts.js";
 import { deterministicFront } from "./front.js";
 import {
   type LaneBenchItem,
@@ -40,7 +43,15 @@ export interface LaneResult extends LaneRow {
   /** v3: merged facts, kept so another policy version can be scored without new calls. */
   facts?: FactsV1 | null;
   automatedSender?: boolean;
+  /** v3.3: the mail asks someone else by name, the user is only copied. */
+  asksSomeoneElse?: boolean;
+  /** v3.6: the answer to the alert question. */
+  alert?: PreFactSignals["alert"];
   issues?: string[];
+  /** v3.3 on: the raw answer to the one extra question, to explain a lane. */
+  shortAnswer?: string;
+  /** Asks or dues the evidence check removed. */
+  dropped?: { path: string; evidence: string }[];
 }
 
 const base = (item: LaneBenchItem) => ({
@@ -89,13 +100,20 @@ export function laneFromStoredFacts(
   facts: FactsV1,
   automatedSender: boolean,
   version?: PolicyVersion,
+  asksSomeoneElse = false,
+  answers: Pick<PreFactSignals, "alert"> = {},
 ): { lane: LiveTier; decidedBy: string } {
   const decision = laneFromFactsV3({
     facts,
     relationship: toRelationship(item),
     spam: hasSpamLabel(item.labels),
     automatedSender,
+    asksSomeoneElse,
     senderAuthenticated: senderAuthenticatedOf(item),
+    ...answers,
+    ...textSigns(toClassifiableEmail(item)),
+    // A benchmark mail is its text: there is no HTML part to hide a link in.
+    htmlLinkHosts: "none",
     decidedAt: new Date(item.receivedAt),
     version,
   });
@@ -108,17 +126,40 @@ export async function judgeLaneV3(
   version?: PolicyVersion,
 ): Promise<LaneResult> {
   const front = deterministicFront(toClassifiableEmail(item), toJudgeContext(item));
-  if (front) return { ...base(item), predicted: toLiveTier(front.tier), source: front.source };
-  const x = await extractFacts(toFactsInput(item), { model });
+  // No version given: the one JUDGE_V3_POLICY_VERSION selects, as live.
+  const policy = version ?? judgeV3LivePolicyVersion();
+  const decided = front && {
+    ...base(item),
+    predicted: toLiveTier(front.tier),
+    source: front.source,
+  };
+  const readsOn =
+    front?.source === MARKETING_SOURCE &&
+    marketingNeedsFacts(policy, toClassifiableEmail(item), senderAuthenticatedOf(item));
+  if (decided && !readsOn) return decided;
+  let shortAnswer: string | undefined;
+  const x = await extractFacts(toFactsInput(item), {
+    model,
+    refineDue: asksDeadline(policy),
+    refineKind: asksKind(policy),
+    onShortAnswer: (raw) => {
+      shortAnswer = raw.slice(0, 300);
+    },
+  });
   if (!x.facts) {
+    if (decided) return decided;
     // Live, the v2 lane stands here. The report counts these; a run with any is not a v3 measurement.
     return { ...base(item), predicted: "QUEUE", source: "v3-no-facts", issues: x.issues };
   }
+  const asksSomeoneElse = x.signals.asksSomeoneElse === true;
+  const { alert } = x.signals;
   const { lane, decidedBy } = laneFromStoredFacts(
     item,
     x.facts,
     x.signals.automatedSender,
-    version,
+    policy,
+    asksSomeoneElse,
+    { alert },
   );
   return {
     ...base(item),
@@ -127,6 +168,10 @@ export async function judgeLaneV3(
     decidedBy,
     facts: x.facts,
     automatedSender: x.signals.automatedSender,
+    asksSomeoneElse,
+    alert,
     issues: x.issues,
+    shortAnswer,
+    dropped: x.evidenceCheck.dropped,
   };
 }
