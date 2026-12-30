@@ -10,5 +10,9 @@
 # CLIENT_IP_SOURCE=x-forwarded-for with TRUSTED_PROXY_HOPS=1 reads.
 
 {$API_DOMAINS} {
-	reverse_proxy api:3001
+	reverse_proxy api:3001 {
+		# In an update without a stop the old API moves the live connections (/ws)
+		# one by one within 10 s. Without this a reload cuts all of them at once.
+		stream_close_delay 60s
+	}
 }
