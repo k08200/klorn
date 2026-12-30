@@ -165,6 +165,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // requests from a website's contact form; also needs
       // QUOTE_REQUEST_MODEL_READ_ENABLED. True for "true" or "cohort".
       QUOTE_REQUEST_FORMS_ENABLED: cohortCapableFlag(env, "QUOTE_REQUEST_FORMS_ENABLED"),
+      // Read per call by mail/price-request-read.ts: price requests found by
+      // their words, before any model. On or off for everyone, no cohort.
+      PRICE_REQUEST_WORDS_ENABLED: dynamicFlag(env, "PRICE_REQUEST_WORDS_ENABLED"),
       // Read per judged mail by config.ts codeMailRingOpenTo
       // (judge/firewall-push.ts). True for "true" or "cohort".
       CODE_MAIL_RING_ENABLED: cohortCapableFlag(env, "CODE_MAIL_RING_ENABLED"),

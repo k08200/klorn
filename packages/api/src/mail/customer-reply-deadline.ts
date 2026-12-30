@@ -334,7 +334,7 @@ function settle(spans: readonly DeadlineSpan[], rejectExplicitZone: boolean) {
 }
 
 /** The mail's own (unquoted) sentences, whitespace-normalized, negated requests dropped. */
-function requestSentences(text: string) {
+export function requestSentences(text: string) {
   const original = text.slice(0, 16_000).split(QUOTE_BOUNDARY, 1)[0] ?? "";
   return original
     .split(/\r?\n|[;!?。！？]+\s*|(?<!\b[ap]\.m)\.\s+(?=[A-Z가-힣])/i)
