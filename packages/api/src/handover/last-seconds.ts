@@ -40,12 +40,15 @@ export function registerLastSeconds(app: FastifyInstance): void {
  * keeps them for a minute and more), and close() waits for that too.
  */
 export async function closeServer(app: FastifyInstance): Promise<void> {
-  const sweep = setInterval(() => app.server.closeIdleConnections(), 100);
-  try {
-    await app.close();
-  } finally {
-    clearInterval(sweep);
+  let closed = false;
+  const closing = app.close().finally(() => {
+    closed = true;
+  });
+  while (!closed) {
+    app.server.closeIdleConnections();
+    await Promise.race([closing, new Promise((resolve) => setTimeout(resolve, 100))]);
   }
+  await closing;
 }
 
 /** Tests only. */
