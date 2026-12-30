@@ -14,7 +14,7 @@ import {
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
-import { duePartsOf } from "../pim/commitment-due.js";
+import { namesDueHour } from "../pim/commitment-due.js";
 import { Semaphore } from "../semaphore.js";
 import { localDateKey, localDayUtcRange, localMinuteOfDay } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
@@ -505,22 +505,10 @@ function manualDeadlineLabel(dueAt: Date, timeZone: string) {
   return `${localDateKey(dueAt, timeZone)} ${pad2(Math.floor(minute / 60))}:${pad2(minute % 60)}`;
 }
 
-/**
- * Whether deadline words name a clock time ("5pm", "오후 5시", "noon", also "5pm
- * ET"). "Today" and "tomorrow morning" do not: their due is a day's end or an
- * hour the reader chose (pim/commitment-due.ts).
- */
-function namesClockTime(deadline: string, now: Date, timeZone: string): boolean {
-  return duePartsOf(deadline, { referenceDate: now, timeZone }).some(
-    ({ kind, text, value }) =>
-      kind === "time" && typeof value === "string" && /\d|noon|정오/i.test(text),
-  );
-}
-
 /** The mail's own deadline. With no hour in it, it is overdue only once its day is over. */
 function parsedDue(deadline: string, dueAt: Date, now: Date, timeZone: string): CandidateDue {
   const due = { deadline, dueAt: dueAt.toISOString() };
-  if (namesClockTime(deadline, now, timeZone)) return { ...due, overdue: dueAt < now };
+  if (namesDueHour(deadline)) return { ...due, overdue: dueAt < now };
   const { gte: today } = localDayUtcRange(now, timeZone);
   return { ...due, dueTimeKnown: false, overdue: dueAt < today };
 }
