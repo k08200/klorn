@@ -839,6 +839,31 @@ for (const [width, height] of [
   });
 }
 
+test.describe("the update card on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("stands clear of Send and Back while a reply is written, and a tap sends", async ({
+    page,
+  }) => {
+    await page.route("**/build-mark.json*", (route) =>
+      route.fulfill({ json: { build: "feedfacefeedface" } }),
+    );
+    const server = await open(page);
+    const card = page.locator("[data-update-card]");
+    await expect(card).toBeVisible();
+    // Nothing is written yet: it stands above the bar, as on every page.
+    expect((await card.boundingBox())?.y).toBeGreaterThan(600);
+    await page.getByRole("button", { name: "직접 쓰기" }).tap();
+    await page.locator(".ph-send-box").fill("500장에 6만 원이고 사흘 걸려요.");
+    await expect.poll(async () => (await card.boundingBox())?.y).toBeLessThan(40);
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "뒤로", exact: true }).tap({ trial: true });
+    await shot(page, "update-card-phone-reply");
+    await page.locator(".ph-send .ph-primary").tap();
+    await expect.poll(() => server.mailsSent).toBe(1);
+  });
+});
+
 test("a missing file waits for a draft kept while another person is open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page);

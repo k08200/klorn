@@ -1266,3 +1266,13 @@ body {
 body:has([data-update-card]) > #klorn-missing-files {
   display: none !important;
 }
+
+/* On a phone a floating card stands where Send is. While somebody writes, or an
+   answer waits to be sent, it goes to the top, as the missing-file line does. */
+@media (width < 37.5rem) {
+  body:has(.ph-send, textarea:not(:placeholder-shown))
+    :is([data-update-card], [data-install-card]) {
+    top: calc(env(safe-area-inset-top) + 8px);
+    bottom: auto;
+  }
+}

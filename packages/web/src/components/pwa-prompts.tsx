@@ -121,7 +121,7 @@ export default function PwaPrompts() {
       )}
 
       {showInstall && (
-        <section className={FLOATING} aria-label={t("pwa.install.title")}>
+        <section data-install-card="" className={FLOATING} aria-label={t("pwa.install.title")}>
           <img src="/brand/mark.svg?v=matte2" alt="" className="h-9 w-9 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-role-label text-ink">{t("pwa.install.title")}</p>

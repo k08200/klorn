@@ -172,3 +172,37 @@ test("nothing kept: one press loads", async ({ page }) => {
   await page.getByRole("button", { name: "Update", exact: true }).click();
   await expect.poll(() => samePage(page)).toBe(false);
 });
+
+test.describe("the update card on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("stands clear of the buttons of a new mail and of a reply", async ({ page }) => {
+    await open(page, "/email", true);
+    const update = page.locator("[data-update-card]");
+    await expect(update).toBeVisible();
+    await page.getByRole("button", { name: "Compose", exact: true }).tap();
+    const compose = page.getByRole("dialog", { name: "New message" });
+    await compose.getByRole("textbox", { name: "Message", exact: true }).fill("Half written");
+    for (const name of ["Close", "Cancel"]) {
+      await compose.getByRole("button", { name, exact: true }).tap({ trial: true });
+    }
+    await expect(compose.getByRole("button", { name: "Send", exact: true })).toBeInViewport();
+    await shot(page, "update-card-phone-mail");
+    await compose.getByRole("button", { name: "Close", exact: true }).tap();
+
+    await page.getByText("Contract").first().tap();
+    await reader(page);
+    await page
+      .getByRole("toolbar", { name: "Mail actions" })
+      .getByRole("button", { name: /^Reply/ })
+      .tap();
+    await page.getByRole("textbox", { name: "Reply text" }).fill("Half a reply");
+    await shot(page, "update-card-phone-sheet");
+    await page.getByRole("button", { name: "Send this reply" }).tap({ trial: true });
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^(close|dismiss|hide)/i })
+      .first()
+      .tap({ trial: true });
+  });
+});
