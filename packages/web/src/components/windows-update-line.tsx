@@ -73,6 +73,24 @@ async function readOffer(): Promise<WindowsRelease | null> {
   });
 }
 
+const OFFER_EVENT = "klorn:windows-update";
+
+/**
+ * Asked for by hand: an offer put off with Later shows again. True when the
+ * installed Windows app is older than the release on offer.
+ */
+export async function askWindowsUpdate(): Promise<boolean> {
+  if (shellKind() !== "tauri") return false;
+  try {
+    localStorage.removeItem(LATER_KEY);
+  } catch {
+    // Storage unavailable: nothing was put off.
+  }
+  if (!(await readOffer())) return false;
+  window.dispatchEvent(new Event(OFFER_EVENT));
+  return true;
+}
+
 /**
  * One quiet line over the page when the installed Windows app is older than the
  * release on offer. Update opens the installer in the browser; the person runs
@@ -98,7 +116,12 @@ export default function WindowsUpdateLine() {
     if (shellKind() !== "tauri") return;
     void check();
     const timer = window.setInterval(() => void check(), CHECK_EVERY_MS);
-    return () => window.clearInterval(timer);
+    const onAsked = () => void check();
+    window.addEventListener(OFFER_EVENT, onAsked);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(OFFER_EVENT, onAsked);
+    };
   }, [check]);
 
   if (!offer) return null;

@@ -20,7 +20,20 @@ import { parseVerificationCode, VERIFICATION_CODE_TTL_MS } from "./verification-
 export const CODE_MAIL_TTL_MS = VERIFICATION_CODE_TTL_MS;
 export const CODE_SWEEP_INTERVAL_MS = 60 * 1000;
 /** Every subject the matcher accepts has one of these. */
-const SUBJECT_WORDS = ["code", "password", "passcode", "otp", "인증", "일회용"];
+const SUBJECT_WORDS = [
+  "code",
+  "password",
+  "passcode",
+  "otp",
+  "인증",
+  "일회용",
+  "验证码",
+  "校验码",
+  "动态码",
+  "登录码",
+  "动态密码",
+  "一次性密码",
+];
 
 function protects(context: TidyContext): boolean {
   const { facts, tier } = context;

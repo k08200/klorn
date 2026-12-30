@@ -31,6 +31,9 @@ export interface OutgoingMail {
   followUpGmailId?: string;
 }
 
+/** A held mail leaves a moment after its time is up. */
+const HELD_SEND_MARGIN_MS = 4_000;
+
 /**
  * One mail about to go out: to whom, from which account, and the exact words.
  * What is on screen is what is sent, only on the Send click, through the same
@@ -46,6 +49,7 @@ export function SendCard({
   focusOnOpen = false,
   onDraft,
   onSent,
+  onGone,
   onRestored,
   children,
 }: {
@@ -60,7 +64,10 @@ export function SendCard({
   focusOnOpen?: boolean;
   /** The words changed or are about to leave: keep them until the mail is gone. */
   onDraft: (text: string) => void;
-  onSent: () => void;
+  /** `leavesInMs`: how long the mail can still be taken back (0: it has left). */
+  onSent: (leavesInMs: number) => void;
+  /** It is certain that it went out: only now may the words be dropped. */
+  onGone?: (text: string) => void;
   onRestored?: () => void;
   /** More actions beside Send. */
   children?: ReactNode;
@@ -120,11 +127,16 @@ export function SendCard({
         body: JSON.stringify(request),
       });
       if (isHeldSend(result)) {
-        holdSend(result, { subject: mail.subject || null, restore: onRestored });
+        holdSend(result, {
+          subject: mail.subject || null,
+          restore: onRestored,
+          sent: () => onGone?.(body),
+        });
       } else {
         toast(t("peopleHome.sent", { name: mail.toName }), "success");
       }
-      onSent();
+      onSent(isHeldSend(result) ? result.delaySeconds * 1000 + HELD_SEND_MARGIN_MS : 0);
+      if (!isHeldSend(result)) onGone?.(body);
     } catch (err) {
       const refused = isEntitlementRefusal(err);
       if (!refused) captureClientError(err, { scope: "peopleHome.send" });
@@ -141,7 +153,11 @@ export function SendCard({
       } else if (refused) {
         setNeedsPlan(true);
       } else {
-        setError(serverErrorMessage(err, t("emailDetail.error.sendReply")));
+        setError(
+          apiErrorStatus(err) === null
+            ? t("compose.error.network")
+            : serverErrorMessage(err, t("emailDetail.error.sendReply")),
+        );
       }
     } finally {
       people.endSend(sendId);

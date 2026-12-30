@@ -20,6 +20,8 @@ export interface PendingSender {
   sender: string;
   messageCount: number;
   lastReceivedAt: string | null;
+  /** Their latest mail. Missing from an API older than the field. */
+  latest?: { emailId: string; name: string | null; subject: string } | null;
 }
 
 export type ScreenerVerdict = "ALLOW" | "BLOCK";

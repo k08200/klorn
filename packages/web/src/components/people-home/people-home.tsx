@@ -13,6 +13,7 @@ import EmptyState from "../ui/empty-state";
 import { MailSheet } from "./mail-sheet";
 import { usePeopleHome } from "./people-context";
 import { QuietSheet } from "./quiet-sheet";
+import { useReportScam } from "./report-scam";
 import { WaitingSheet } from "./waiting-sheet";
 
 /** First run with nothing connected, as Today v3 does it. */
@@ -27,6 +28,7 @@ export function PeopleHome() {
   const { hasMailSource } = useAuth();
   const router = useRouter();
   const people = usePeopleHome();
+  const scam = useReportScam(people);
   useRefreshOnNewMail();
 
   if (!people) return null;
@@ -51,8 +53,9 @@ export function PeopleHome() {
         <AiAllowanceBanner />
         <TrialEndingBanner />
         <MailTidyNotice summary quiet />
+        {scam.notice}
       </div>
-      {selected?.side === "me" && <MailSheet key={selected.key} person={selected} />}
+      {selected?.side === "me" && <MailSheet key={selected.key} person={selected} scam={scam} />}
       {selected?.side === "them" && <WaitingSheet key={selected.key} person={selected} />}
       {!selected && <QuietSheet people={people} />}
       <UndoSendToast />

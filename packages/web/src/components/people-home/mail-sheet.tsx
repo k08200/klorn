@@ -4,12 +4,13 @@ import type { MailCaution } from "@klorn/contract";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { postReminder } from "../../app/email/_v2/post-reminder";
+import { postReminderAt } from "../../app/email/_v2/post-reminder";
 import {
   REMINDER_KEYS,
   REMINDER_LABEL_KEYS,
   type ReminderKey,
   reminderDate,
+  weekEndReminder,
 } from "../../app/email/_v2/reminders";
 import type { EmailAttachment, EmailDetail } from "../../app/email/[id]/types";
 import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
@@ -31,6 +32,7 @@ import {
 import { captureClientError } from "../../lib/sentry";
 import { Icon, Icons } from "../icons";
 import { AddressChoice } from "../mail/address-choice";
+import { MailNotes } from "../mail-notes";
 import { useRightPanel } from "../shell-v3/right-panel";
 import { useToast } from "../toast";
 import { LaneChip } from "../ui/lane-chip";
@@ -38,6 +40,7 @@ import { AskSide } from "./ask-side";
 import { Face } from "./face";
 import { LetterBody, LetterHead, LetterRows } from "./letter";
 import { type PeopleState, useOpenedFocus, usePeopleHome } from "./people-context";
+import type { ReportScam } from "./report-scam";
 import { SendCard } from "./send-card";
 import { answersFailureKey, useAnswerChoices, useCaution, useMail, useThread } from "./use-mail";
 
@@ -200,7 +203,9 @@ function AnswerSide({
   mail,
   detail,
   people,
+  scam,
 }: {
+  scam: ReportScam;
   person: PersonWaiting;
   mail: WaitingMail;
   detail: EmailDetail;
@@ -241,16 +246,15 @@ function AnswerSide({
   const change = warning ? null : (answers.data?.change ?? null);
   const failure = answersFailureKey(answers.error);
   // Not asked for yet: the click that makes the model call.
-  const canPrepare = !warning && !people.wantsAnswers && !answers.data;
+  const canPrepare = !warning && !answers.wanted && !answers.data;
   const following = nextWaiting(people.waiting, person.key);
 
-  const remind = async (key: ReminderKey) => {
+  const remind = async (at: Date, when: string) => {
     setBusy(true);
-    const now = new Date();
     try {
-      await postReminder(mail.emailId, key, now);
-      toast(t("peopleHome.later.done", { when: t(REMINDER_LABEL_KEYS[key]) }), "success");
-      people.markAnswered(mail.emailId, person.key, reminderDate(key, now));
+      await postReminderAt(mail.emailId, at);
+      toast(t("peopleHome.later.done", { when }), "success");
+      people.markAnswered(mail.emailId, person.key, at);
       void refresh();
     } catch (err) {
       captureClientError(err, { scope: "peopleHome.later" });
@@ -258,6 +262,10 @@ function AnswerSide({
       setBusy(false);
     }
   };
+
+  const weekEnd = weekEndReminder(people.clock.now);
+  // The day the browser's own clock gives: the reminder is set by it too.
+  const weekEndDay = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(weekEnd);
 
   // A reply deadline's own reason is written by the server in English only.
   const when = mail.kind === "replyDeadline" ? whenWords(mail, locale, people.clock) : null;
@@ -328,6 +336,11 @@ function AnswerSide({
         context={{ kind: "email", emailId: mail.emailId, label: mail.title }}
         openMail={{ kind: "mail", inbox: detail.linkedInboxAccountId ?? "primary" }}
         onAsking={setAsking}
+        after={{
+          label: t("peopleHome.ask.remind", { day: weekEndDay }),
+          busy,
+          onClick: () => void remind(weekEnd, weekEndDay),
+        }}
         label={t("peopleHome.ask.mail")}
         chips={
           warning
@@ -340,6 +353,7 @@ function AnswerSide({
           {question}
         </h1>
         {change ? <Change change={change} /> : <p className="ph-why">{note}</p>}
+        {mail.quoteOwed && !warning && <p className="ph-why">{t("peopleHome.quoteOwed")}</p>}
 
         {writing === null && !caution.isLoading && choices.length > 0 && (
           <>
@@ -419,13 +433,15 @@ function AnswerSide({
               }
               focusOnOpen={fromList}
               sendLabel={t(contact ? "peopleHome.sendMail" : "peopleHome.sendReply")}
-              onSent={() => {
+              onSent={(leavesInMs) => {
                 if (contact) {
                   back();
                   return;
                 }
-                people.markAnswered(mail.emailId, person.key);
-                void refresh();
+                people.markSent(mail.emailId, person.key, leavesInMs);
+              }}
+              onGone={(text) => {
+                if (!contact) people.dropSentWords(mail.emailId, text);
               }}
               onRestored={() => people.restoreAnswered(mail.emailId, person.key)}
             >
@@ -485,6 +501,22 @@ function AnswerSide({
                 })}
               </button>
             )}
+            {warning && scam.report && (
+              <button
+                type="button"
+                disabled={scam.busy}
+                onClick={() =>
+                  void scam.report?.({
+                    emailId: mail.emailId,
+                    personKey: person.key,
+                    subject: mail.title,
+                  })
+                }
+                className="ph-ghost focus-ring"
+              >
+                {t("peopleHome.scam")}
+              </button>
+            )}
             {warning ? (
               <button
                 type="button"
@@ -514,7 +546,12 @@ function AnswerSide({
           </div>
         )}
         {writing === null && askLater && (
-          <LaterChoices onPick={(key) => void remind(key)} busy={busy} />
+          <LaterChoices
+            onPick={(key) =>
+              void remind(reminderDate(key, new Date()), t(REMINDER_LABEL_KEYS[key]))
+            }
+            busy={busy}
+          />
         )}
       </AskSide>
     </section>
@@ -522,7 +559,7 @@ function AnswerSide({
 }
 
 /** One person who waits: their mail on the left, the answer on the right. */
-export function MailSheet({ person }: { person: PersonWaiting }) {
+export function MailSheet({ person, scam }: { person: PersonWaiting; scam: ReportScam }) {
   const { t, locale } = useT();
   const people = usePeopleHome();
   const panel = useRightPanel();
@@ -588,6 +625,9 @@ export function MailSheet({ person }: { person: PersonWaiting }) {
         )}
         {detail && (
           <>
+            <div className="mb-4 empty:hidden">
+              <MailNotes emailId={mail.emailId} />
+            </div>
             <LetterBody
               body={detail.body ?? detail.snippet ?? ""}
               highlights={answers.data?.highlights}
@@ -629,6 +669,7 @@ export function MailSheet({ person }: { person: PersonWaiting }) {
           mail={mail}
           detail={detail}
           people={people}
+          scam={scam}
         />
       ) : (
         <section aria-hidden="true" className="ph-answer" />

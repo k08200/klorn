@@ -25,6 +25,7 @@
  */
 
 import { db } from "../db.js";
+import { displayNameOf } from "../mail/email-address.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 
 export type ScreenerVerdict = "ALLOW" | "BLOCK";
@@ -33,6 +34,8 @@ export interface PendingSender {
   sender: string;
   messageCount: number;
   lastReceivedAt: Date | null;
+  /** Who and what, from their latest mail (#2230). Null when it could not be read. */
+  latest: { emailId: string; name: string | null; subject: string } | null;
 }
 
 /**
@@ -188,6 +191,7 @@ export async function listPendingScreener(
         sender: normalizeSender(g.fromAddress ?? ""),
         messageCount: g._count?._all ?? 0,
         lastReceivedAt: g._max?.receivedAt ?? null,
+        latest: null,
       }))
       .filter((c) => c.sender.length > 0)
       .sort((a, b) => (b.lastReceivedAt?.getTime() ?? 0) - (a.lastReceivedAt?.getTime() ?? 0));
@@ -222,7 +226,8 @@ export async function listPendingScreener(
     const knownBefore = new Set(
       (prior as { fromAddress: string | null }[]).map((p) => normalizeSender(p.fromAddress ?? "")),
     );
-    return undecided.filter((c) => !knownBefore.has(c.sender)).slice(0, limit);
+    const pending = undecided.filter((c) => !knownBefore.has(c.sender)).slice(0, limit);
+    return await withLatestMail(userId, pending, cutoff);
   } catch (err) {
     logDbFailure("[screener] pending list failed", err);
     captureDbFailure("[screener] pending list failed", err, {
@@ -230,6 +235,43 @@ export async function listPendingScreener(
       extra: { userId },
     });
     return [];
+  }
+}
+
+/** Adds each sender's latest mail. The list stands without it, so a failure costs only that. */
+async function withLatestMail(
+  userId: string,
+  pending: PendingSender[],
+  cutoff: Date,
+): Promise<PendingSender[]> {
+  if (pending.length === 0) return pending;
+  try {
+    const rows = await db.emailMessage.findMany({
+      where: {
+        userId,
+        fromAddress: { in: pending.map((p) => p.sender) },
+        receivedAt: { gte: cutoff },
+      },
+      select: { id: true, from: true, fromAddress: true, subject: true },
+      orderBy: { receivedAt: "desc" },
+      distinct: ["fromAddress"],
+    });
+    const latest = new Map(rows.map((r) => [normalizeSender(r.fromAddress ?? ""), r]));
+    return pending.map((p) => {
+      const mail = latest.get(p.sender);
+      if (!mail) return p;
+      return {
+        ...p,
+        latest: { emailId: mail.id, name: displayNameOf(mail.from), subject: mail.subject },
+      };
+    });
+  } catch (err) {
+    logDbFailure("[screener] latest mail lookup failed", err);
+    captureDbFailure("[screener] latest mail lookup failed", err, {
+      tags: { scope: "screener-latest-mail" },
+      extra: { userId },
+    });
+    return pending;
   }
 }
 

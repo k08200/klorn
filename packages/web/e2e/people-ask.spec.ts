@@ -29,6 +29,8 @@ const ANSWER =
 interface Server {
   questions: { text: string; context?: unknown; conversation: string }[];
   approved: string[];
+  /** Times asked for a reminder about the mail. */
+  reminders: string[];
   mailsSent: number;
   panelV2: boolean;
   fail: boolean;
@@ -42,6 +44,7 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
   const server: Server = {
     questions: [],
     approved: [],
+    reminders: [],
     mailsSent: 0,
     panelV2: true,
     fail: false,
@@ -127,6 +130,10 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
     }
     if (pathname === "/api/email/send") {
       server.mailsSent += 1;
+      return json({ success: true });
+    }
+    if (pathname === "/api/email/e1/later" && post) {
+      server.reminders.push(request.postDataJSON().remindAt);
       return json({ success: true });
     }
     if (pathname === "/api/email/e1/caution") return json({ emailId: "e1", caution: null });
@@ -450,6 +457,34 @@ test("a question that fails says so and is not lost", async ({ page }) => {
   await expect(box(page)).toHaveValue("언제까지 답해야 해?");
 });
 
+test("every line of a long question is seen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const server = await open(page);
+  const tall = async () => (await box(page).boundingBox())?.height ?? 0;
+  const one = await tall();
+  expect(one).toBeLessThanOrEqual(46);
+  await box(page).click();
+  await page.keyboard.type("500장 견적을 물어본 메일이에요.");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("지난번 단가가 얼마였는지 찾아주고,");
+  await page.keyboard.press("Shift+Enter");
+  await page.keyboard.type("답장도 짧게 써줘.");
+  expect(server.questions).toHaveLength(0);
+  expect(await tall()).toBeGreaterThanOrEqual(one + 46);
+  const hidden = await box(page).evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(hidden).toBeLessThanOrEqual(1);
+  await shot(page, "people-ask-lines");
+  // Very long: it stops growing and scrolls, so the mail stays in view.
+  const words = await box(page).inputValue();
+  await box(page).fill(Array(20).fill("한 줄").join("\n"));
+  expect(await tall()).toBeLessThanOrEqual(166);
+  await box(page).fill(words);
+  await box(page).press("Enter");
+  await expect.poll(() => server.questions.length).toBe(1);
+  await expect(box(page)).toHaveValue("");
+  expect(await tall()).toBe(one);
+});
+
 test("a suggestion keeps the words being typed", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const server = await open(page);
@@ -551,3 +586,40 @@ test("without the new panel, and on a phone, the Assistant is asked as before", 
   await expect(box(page)).toHaveCount(0);
   expect(server.questions).toEqual([]);
 });
+
+for (const [language, now, ask, chip, due] of [
+  [
+    "ko",
+    new Date(2026, 11, 23, 11, 20),
+    "이거 급해?",
+    "금요일에 다시 알려줘",
+    new Date(2026, 11, 25, 9),
+  ],
+  [
+    "en",
+    new Date(2026, 11, 25, 11, 20),
+    "Urgent?",
+    "Remind me on Monday",
+    new Date(2026, 11, 28, 9),
+  ],
+] as const) {
+  test(`beside an answer, one click sets the reminder, ${language}`, async ({ page }) => {
+    await page.clock.setFixedTime(now);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const server = await open(page, {}, language);
+    const remind = page.getByRole("button", { name: chip });
+    await expect(box(page)).toBeVisible();
+    // Before anything is asked, "Remind me later" is on the sheet itself.
+    await expect(remind).toHaveCount(0);
+    await box(page).fill(ask);
+    await box(page).press("Enter");
+    await expect(remind).toBeInViewport({ ratio: 1 });
+    await shot(page, `people-ask-remind-${language}`);
+    await remind.click();
+    await expect.poll(() => server.reminders).toEqual([due.toISOString()]);
+    // The mail leaves the strip; nothing was asked for it and nothing was sent.
+    await expect(page.getByTestId("people-face").filter({ hasText: "최민지" })).toHaveCount(0);
+    expect(server.questions).toHaveLength(1);
+    expect(server.mailsSent).toBe(0);
+  });
+}

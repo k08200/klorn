@@ -12,6 +12,7 @@ import { userInitials } from "../bottom-tabs";
 import { TEAM_SETTINGS_HREF } from "../shell-v3/sidebar-team";
 import { useOrg } from "../shell-v3/use-org";
 import { ProviderMark } from "../ui/provider-mark";
+import { UpdateItem } from "../update-item";
 
 /** One mark per service, at most this many. */
 const MARKS_MAX = 4;
@@ -140,6 +141,7 @@ export function AccountMenu() {
           >
             {t("shellV3.menu.help")}
           </a>
+          <UpdateItem onClose={close} />
           <hr className="ph-menu-line" />
           <button
             type="button"

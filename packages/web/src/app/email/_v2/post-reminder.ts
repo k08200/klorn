@@ -15,8 +15,13 @@ export async function postReminder(
   key: ReminderKey,
   now: Date = new Date(),
 ): Promise<void> {
+  await postReminderAt(emailId, reminderDate(key, now));
+}
+
+/** The same for a time of its own. */
+export async function postReminderAt(emailId: string, at: Date): Promise<void> {
   await apiFetch(`/api/email/${encodeURIComponent(emailId)}/later`, {
     method: "POST",
-    body: JSON.stringify({ remindAt: reminderDate(key, now).toISOString() }),
+    body: JSON.stringify({ remindAt: at.toISOString() }),
   });
 }

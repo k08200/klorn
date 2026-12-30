@@ -14,6 +14,8 @@ import {
   isDueNow,
   type PersonAwaited,
   type PersonWaiting,
+  subjectTopic,
+  timeWords,
   whenWords,
 } from "../../lib/people-home";
 import { ACCOUNTS_SETTINGS_HREF, PHONE_QUERY } from "../../lib/shell-v3";
@@ -34,7 +36,7 @@ function facesOf<P extends HomePerson>(people: readonly P[], limit: number, open
 function FaceButton({
   person,
   emailId,
-  topic,
+  subject,
   when,
   urgent,
   selected,
@@ -43,7 +45,7 @@ function FaceButton({
   person: HomePerson;
   /** The mail the photo is asked for; none for someone the user waits for. */
   emailId?: string;
-  topic: string;
+  subject: string;
   when: string | null;
   urgent: boolean;
   selected: boolean;
@@ -57,12 +59,13 @@ function FaceButton({
         aria-pressed={selected}
         data-urgent={urgent || undefined}
         data-testid="people-face"
+        title={subject}
         className="ph-person focus-ring"
       >
         <Face name={person.name} size="lg" emailId={emailId} />
         <span className="ph-person-text">
           <span className="ph-name">{person.name}</span>
-          <span className="ph-topic">{topic}</span>
+          <span className="ph-topic">{subjectTopic(subject) ?? subject}</span>
           {when && <span className={urgent ? "ph-when ph-urgent" : "ph-when"}>{when}</span>}
         </span>
       </button>
@@ -81,7 +84,7 @@ function Tile({
   group: string;
   tile: React.ReactNode;
   title: string;
-  note?: string;
+  note?: string | null;
   href: string;
   onClick?: () => void;
 }) {
@@ -145,7 +148,7 @@ function TimeLeaf({
 }
 
 /** The strip's quiet end: a deadline nobody's face carries, the next event, Queue. */
-function Tiles({ people }: { people: PeopleState }) {
+function Tiles({ people, compact }: { people: PeopleState; compact: boolean }) {
   const { t, locale } = useT();
   const { clock, deadlines, others } = people;
   const calendar = useTodayEvents(clock.now, clock.timeZone, true);
@@ -155,6 +158,19 @@ function Tiles({ people }: { people: PeopleState }) {
     return phase === "now" || phase === "upcoming";
   });
   const [deadline] = deadlines;
+  // The low row has no calendar leaf: the line under the name says the day or the hour.
+  const dueDay =
+    deadline &&
+    whenWords(
+      {
+        dueAt: deadline.dueAt,
+        dueTimeKnown: deadline.dueTimeKnown,
+        overdue: deadline.dueBucket === "overdue",
+        receivedAt: null,
+      },
+      locale,
+      clock,
+    );
   const queued = queue.loading || queue.failed ? 0 : queue.total;
   return (
     <>
@@ -180,9 +196,11 @@ function Tiles({ people }: { people: PeopleState }) {
           tile={<DayLeaf value={deadline.dueAt} locale={locale} timeZone={clock.timeZone} />}
           title={deadline.title}
           note={
-            deadlines.length > 1
-              ? t("peopleHome.due.more", { count: String(deadlines.length - 1) })
-              : undefined
+            compact
+              ? dueDay && t(dueDay.key, dueDay.vars)
+              : deadlines.length > 1
+                ? t("peopleHome.due.more", { count: String(deadlines.length - 1) })
+                : undefined
           }
           href={
             deadline.emailId
@@ -196,7 +214,7 @@ function Tiles({ people }: { people: PeopleState }) {
           group={t("peopleHome.group.next")}
           tile={<TimeLeaf value={next.startTime} locale={locale} timeZone={clock.timeZone} />}
           title={next.title}
-          note={next.location ?? undefined}
+          note={compact ? timeWords(next.startTime, locale, clock) : (next.location ?? undefined)}
           href="/calendar"
         />
       )}
@@ -269,7 +287,7 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
   // and Calendar have what it says. Faces scroll. On a phone everything scrolls.
   useEffect(() => {
     const pane = rootRef.current?.querySelector<HTMLElement>(".ph-scroll");
-    if (!pane || compact) return;
+    if (!pane) return;
     const fit = () => {
       const tiles = [...pane.querySelectorAll<HTMLElement>(".ph-group-tile")];
       for (const tile of tiles) tile.hidden = false;
@@ -289,13 +307,14 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
       resized.disconnect();
       changed.disconnect();
     };
-  }, [compact, ready]);
+  }, [ready]);
 
   if (!people) return null;
   const { waiting, awaited, clock, others } = people;
   const title = headline(
     { ...people, people: waiting, others: others.approvals + others.accounts },
     clock,
+    locale,
   );
   const open = (key: string) => {
     people.select(key);
@@ -313,7 +332,7 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
         person={person}
         // The open mail when it is theirs: a caution on it takes the photo here too.
         emailId={(person.mails.find((m) => m.emailId === people.openId) ?? mail).emailId}
-        topic={mail.title}
+        subject={mail.title}
         when={when && (arrivedToday ?? t(when.key, when.vars))}
         urgent={when?.urgent === true}
         selected={person.key === openKey}
@@ -325,7 +344,7 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
     <FaceButton
       key={person.key}
       person={person}
-      topic={person.sent[0].subject}
+      subject={person.sent[0].subject}
       when={t("peopleHome.when.waitingDays", { days: String(person.sent[0].daysWaiting) })}
       urgent={false}
       selected={person.key === openKey}
@@ -340,7 +359,7 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
     <div className="ph-crowd" data-compact={compact || undefined}>
       <p className="ph-headline" data-testid="people-headline">
         <span className="ph-headline-lead">{t(`${title.key}.lead`)}</span>{" "}
-        <span>{t(title.key, { count: title.count })}</span>
+        <span>{t(title.key, { count: title.count, topic: title.topic ?? "" })}</span>
       </p>
       {/* A section, not a toolbar: Tab walks the faces in reading order. */}
       <section ref={rootRef} aria-label={t("peopleHome.strip")} className="ph-strip">
@@ -380,7 +399,7 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
               </ul>
             </div>
           )}
-          {!compact && <Tiles people={people} />}
+          <Tiles people={people} compact={compact} />
         </div>
       </section>
     </div>

@@ -1,3 +1,4 @@
+import "../people-home.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { TIER_COUNT } from "@/lib/tiers";

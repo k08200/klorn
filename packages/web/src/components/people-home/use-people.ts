@@ -20,6 +20,7 @@ import {
   otherNeeds,
   peopleAwaited,
   peopleWaiting,
+  stillWaiting,
 } from "../../lib/people-home";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
@@ -49,8 +50,14 @@ function useWaitingOn(enabled: boolean) {
  * `email.all`, so a mail handled in Mail leaves the strip too.
  * `active`: the strip is on this page. Elsewhere only the badge's number is read.
  * `hidden`: mails answered or put off here, before the server's list says so.
+ * `left`: when each answer went out.
  */
-export function usePeople(clock: Clock, hidden: ReadonlySet<string>, active: boolean) {
+export function usePeople(
+  clock: Clock,
+  hidden: ReadonlySet<string>,
+  left: ReadonlyMap<string, number>,
+  active: boolean,
+) {
   const { user, hasMailSource } = useAuth();
   const enabled = active && user !== null && hasMailSource !== false;
   const { locale } = useT();
@@ -59,7 +66,7 @@ export function usePeople(clock: Clock, hidden: ReadonlySet<string>, active: boo
   const waitingOn = useWaitingOn(enabled);
 
   const dueLoading = dueSoon.isLoading;
-  const { data, loading, failed, retry } = needsYou;
+  const { data, readAt, loading, failed, retry } = needsYou;
 
   // New mail (the bell bridges the server's message to this event).
   const queryClient = useQueryClient();
@@ -73,9 +80,10 @@ export function usePeople(clock: Clock, hidden: ReadonlySet<string>, active: boo
   }, [queryClient]);
 
   const people = useMemo(() => {
-    const items = (data?.items ?? []).filter((item) => !hidden.has(item.sourceId));
+    const items = stillWaiting(data?.items ?? [], hidden, left, readAt);
+    const open = new Set(items.map(({ sourceId }) => sourceId));
     const due = (dueSoon.data?.items ?? []).filter(
-      (item) => item.emailId === null || !hidden.has(item.emailId),
+      ({ emailId }) => emailId === null || !hidden.has(emailId) || open.has(emailId),
     );
     const waiting = peopleWaiting(items, due, clock);
     return {
@@ -91,7 +99,19 @@ export function usePeople(clock: Clock, hidden: ReadonlySet<string>, active: boo
       failed,
       incomplete: (data?.incomplete?.length ?? 0) > 0,
     };
-  }, [data, loading, failed, dueSoon.data, waitingOn.data, hidden, clock, dueLoading, active]);
+  }, [
+    data,
+    readAt,
+    loading,
+    failed,
+    dueSoon.data,
+    waitingOn.data,
+    hidden,
+    left,
+    clock,
+    dueLoading,
+    active,
+  ]);
   return { ...people, retry };
 }
 

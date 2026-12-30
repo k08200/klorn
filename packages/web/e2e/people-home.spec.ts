@@ -42,6 +42,8 @@ const mail = (id: string, from: string, title: string) => ({
 interface Server {
   items: ReturnType<typeof mail>[];
   sent: unknown[];
+  /** Undo send: each reply is held a second, and this is what the server says of it. */
+  held?: { status: string; errorCode: string | null };
   /** Mails whose answers were asked for: each is a model call. */
   asked: string[];
   /** Resolves when the send may answer, with its status. */
@@ -52,6 +54,9 @@ interface Server {
   full?: boolean;
   /** The auto-delete overview, when the server has one. */
   tidy?: unknown;
+  /** Today's events and what was asked before them. */
+  events?: unknown[];
+  asks?: unknown[];
 }
 
 async function open(
@@ -97,10 +102,22 @@ async function open(
     if (url.pathname === "/api/email/send") {
       server.sent.push(route.request().postDataJSON());
       const status = await server.sendAnswer;
+      if (server.held) {
+        const sendAt = new Date(Date.now() + 2000).toISOString();
+        return json({ held: true, outboxId: "h-1", sendAt, delaySeconds: 2 }, 202);
+      }
       return json(status === 200 ? { success: true, messageId: "m-1" } : { error: "no" }, status);
     }
+    if (url.pathname === "/api/email/outbox/h-1" && server.held) {
+      return json({ outboxId: "h-1", sendAt: null, result: null, ...server.held });
+    }
+    if (url.pathname === "/api/email/outbox/h-1/cancel") return json({ error: "late" }, 409);
     if (url.pathname === "/api/email/tidy" && server.tidy) {
       return json({ success: true, data: server.tidy });
+    }
+    if (url.pathname === "/api/calendar" && server.events) return json({ events: server.events });
+    if (url.pathname === "/api/briefing/meeting-questions" && server.asks) {
+      return json({ meetings: server.asks });
     }
     if (server.full) {
       const later = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
@@ -194,11 +211,9 @@ test("picking an answer sends nothing; Send sends what is on screen and opens th
 }) => {
   const { sent, asked } = await open(page);
   await expect(page.getByTestId("people-face")).toHaveCount(2);
-  // Home opened this mail by itself: no model call until the user asks.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
-  expect(asked).toEqual([]);
-  await page.getByRole("button", { name: "Suggest answers" }).click();
+  // Home opened this mail by itself: its answers are there without a click, asked for once.
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
+  expect(asked).toEqual(["e1"]);
   await expect(page.locator("mark")).toHaveText("45 days");
 
   await page.getByRole("button", { name: "No I would rather" }).click();
@@ -227,13 +242,198 @@ test("picking an answer sends nothing; Send sends what is on screen and opens th
   ]);
 });
 
+test("a plan without written answers keeps the button, and nothing is asked", async ({ page }) => {
+  const { asked } = await open(page, { ...USER, plan: "FREE", entitled: false, peopleHome: true });
+  await expect(page.getByRole("button", { name: "Suggest answers" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
+  expect(asked).toEqual([]);
+});
+
+test("Update in the menu: loads a newer Klorn at once, else says it is the newest", async ({
+  page,
+}) => {
+  let build = "";
+  await page.route("**/build-mark.json", (r) => r.fulfill({ json: { build } }));
+  await open(page);
+  const press = () => page.getByRole("button", { name: "Update Klorn" }).click();
+  await page.getByTestId("people-account-menu").click();
+  await press();
+  await expect(page.getByText("Could not check.", { exact: false })).toBeVisible();
+  await page.evaluate(() => {
+    (window as { __same?: boolean }).__same = true;
+  });
+  const same = () => page.evaluate(() => (window as { __same?: boolean }).__same === true);
+  // The mark of this very page: nothing to load.
+  build = await page.evaluate(async () => {
+    const js = await (await fetch("/build-mark.js")).text();
+    return /"([0-9a-f]+)"/.exec(js)?.[1] ?? "";
+  });
+  await press();
+  await expect(page.getByText("You have the newest version.")).toBeVisible();
+  expect(await same()).toBe(true);
+  await shot(page, "people-home-update");
+  build = "feedfacefeedface";
+  const loaded = page.waitForEvent("load");
+  await press();
+  await loaded;
+  expect(await same()).toBe(false);
+});
+
+test("a short answer to a quote request does not take the customer away", async ({ page }) => {
+  const server = await open(page);
+  const request = {
+    ...mail("e1", "Dana Park <dana@example.com>", "Contract"),
+    id: "replyDeadline:e1",
+    kind: "replyDeadline",
+    at: new Date(Date.now() + 3_600_000).toISOString(),
+  };
+  server.items = [request, server.items[1]];
+  await page.reload();
+  const faces = page.getByTestId("people-face");
+  await expect(faces).toHaveCount(2);
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Got it, quote coming today.");
+  server.items = [{ ...request, quoteStatus: "awaitingQuote" } as typeof request, server.items[1]];
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Lunch/);
+  // Still open on the server: back on the strip, and it says why.
+  await expect(faces).toHaveCount(2);
+  await faces.first().click();
+  await expect(page.getByText("The quote hasn’t gone out yet.", { exact: false })).toBeVisible();
+  await shot(page, "people-quote-owed");
+  // The words that left are not offered again. Then the quote goes out.
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await expect(page.getByLabel("Your message")).toHaveValue("");
+  await page.getByLabel("Your message").fill("Your quote: $690.");
+  server.items = [server.items[1]];
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(faces).toHaveCount(1);
+  expect(server.sent).toHaveLength(2);
+});
+
+test("a held reply that fails late comes back with its words; one that left does not", async ({
+  page,
+}) => {
+  const server = await open(page);
+  const heading = page.getByRole("heading", { level: 1 });
+  const faces = page.getByTestId("people-face");
+  // Still in line on the server well after the countdown.
+  server.held = { status: "PENDING", errorCode: null };
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Two hours of words.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(heading).toHaveText(/^Lunch/);
+  await page.waitForTimeout(6000);
+  server.held = { status: "FAILED", errorCode: "REFUSED" };
+  await expect(page.getByText("wasn't sent", { exact: false })).toBeVisible({ timeout: 12_000 });
+  await expect(faces).toHaveCount(2);
+  await expect(page.getByLabel("Your message")).toHaveValue("Two hours of words.");
+
+  // Sent for certain, and the quote is still owed: the next answer starts empty.
+  server.held = { status: "SENT", errorCode: null };
+  server.items = [
+    {
+      ...server.items[0],
+      id: "replyDeadline:e1",
+      kind: "replyDeadline",
+      at: new Date(Date.now() + 3_600_000).toISOString(),
+      quoteStatus: "awaitingQuote",
+    } as (typeof server.items)[number],
+    server.items[1],
+  ];
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByText("Sent.", { exact: true })).toBeVisible();
+  await expect(faces).toHaveCount(2, { timeout: 10_000 });
+  await faces.first().click();
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await expect(page.getByLabel("Your message")).toHaveValue("");
+});
+
+test("an undo that comes too late does not offer the sent words again", async ({ page }) => {
+  const server = await open(page);
+  server.held = { status: "SENT", errorCode: null };
+  server.items = [
+    {
+      ...server.items[0],
+      id: "replyDeadline:e1",
+      kind: "replyDeadline",
+      at: new Date(Date.now() + 3_600_000).toISOString(),
+      quoteStatus: "awaitingQuote",
+    } as (typeof server.items)[number],
+    server.items[1],
+  ];
+  await page.reload();
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Got it, quote coming today.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await page.getByTestId("undo-send-toast").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Too late to undo", { exact: false })).toBeVisible();
+  const faces = page.getByTestId("people-face");
+  await expect(faces).toHaveCount(2, { timeout: 12_000 });
+  await faces.first().click();
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await expect(page.getByLabel("Your message")).toHaveValue("");
+});
+
+test("nobody waits: what the other side asked before the meeting, with their mail", async ({
+  page,
+}) => {
+  const server = await open(page);
+  const at = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString();
+  server.items = [];
+  server.events = [
+    {
+      id: "ev1",
+      title: "Investor meeting",
+      startTime: at(1),
+      endTime: at(45),
+      location: "Google Meet",
+      meetingLink: "https://meet.google.com/abc-defg-hij",
+      allDay: false,
+    },
+  ];
+  await page.reload();
+  // A server that does not offer it: the quiet page as before.
+  const heading = page.getByRole("heading", { level: 1 });
+  await expect(heading).toHaveText("No email needs a reply now");
+  server.asks = [
+    {
+      eventId: "ev1",
+      asked: {
+        emailId: "e7",
+        from: "Hazel Kang",
+        receivedAt: at(-1500),
+        questions: [
+          "What is your revenue goal for the first half of next year?",
+          "How many people do you want to hire?",
+        ],
+      },
+    },
+  ];
+  await page.reload();
+  await expect(heading).toHaveText("2 questions before your meeting");
+  await expect(page.getByTestId("people-meeting-questions").getByRole("listitem")).toHaveText([
+    "What is your revenue goal for the first half of next year?",
+    "How many people do you want to hire?",
+  ]);
+  await expect(page.getByText("Hazel Kang")).toBeVisible();
+  await expect(page.locator(".ph-answer .ph-link")).toHaveAttribute("href", "/email/e7");
+  await shot(page, "people-meeting");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(heading).toBeVisible();
+  await shot(page, "people-meeting-390");
+  // Questions for another event are not this one's.
+  server.asks = [{ ...(server.asks[0] as object), eventId: "ev2" }];
+  await page.reload();
+  await expect(heading).toHaveText("No email needs a reply now");
+});
+
 test("one click, one send: nothing can send again while it is on its way", async ({ page }) => {
   const server = await open(page);
   let answer = (_status: number) => {};
   server.sendAnswer = new Promise((resolve) => {
     answer = resolve;
   });
-  await page.getByRole("button", { name: "Suggest answers" }).click();
   await page.getByRole("button", { name: "Yes Yes, that works." }).click();
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(page.getByRole("button", { name: "No", exact: true })).toBeDisabled();
@@ -258,7 +458,6 @@ test("one click, one send: nothing can send again while it is on its way", async
 test("new mail never takes the place of the mail on screen", async ({ page }) => {
   await page.clock.install();
   const server = await open(page);
-  await page.getByRole("button", { name: "Suggest answers" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Move payment to 45 days?");
   await page.getByRole("button", { name: "No I would rather" }).click();
   await page.getByRole("button", { name: "Edit" }).click();
@@ -277,7 +476,6 @@ test("new mail never takes the place of the mail on screen", async ({ page }) =>
 test("says so when answers are over the limit, and tries again", async ({ page }) => {
   const server = await open(page);
   server.answersStatus = 429;
-  await page.getByRole("button", { name: "Suggest answers" }).click();
   await expect(page.getByText("Too many at once.", { exact: false })).toBeVisible();
   server.answersStatus = 200;
   await page
@@ -361,7 +559,8 @@ for (const [alerts, permission] of [
       Object.defineProperty(Notification, "permission", { get: () => value });
     }, permission);
     await page.setViewportSize({ width: 480, height: 520 });
-    await open(page);
+    // Without ready answers the button is what the mail offers.
+    await open(page, { ...USER, plan: "FREE", entitled: false, peopleHome: true });
     const button = page.getByRole("button", { name: "Suggest answers" });
     await expect(button).toBeVisible();
     const above = async () => {

@@ -38,7 +38,10 @@
  * `reported.json` holds the example sentences the problem was reported with.
  * `second/` holds the blind sets of another session's attempt at the same
  * problem (PR #2167 at 88ea14e), copied unread as a second opinion: nothing
- * here was written or tuned against them. Every mail is synthetic.
+ * here was written or tuned against them. Since
+ * then five Korean mails of blind2, blind3 and inbox were read to fix
+ * price-request-words.ts, which was also checked by count on the other sets here.
+ * Every mail is synthetic.
  *
  * Print the tables: pnpm --filter @klorn/api bench:quote-request
  */

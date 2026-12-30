@@ -59,8 +59,10 @@ export function UndoSendToast() {
       const result = await heldSendResult(() =>
         apiFetch<HeldSendStatusResponse>(heldSendPath(send.outboxId)),
       );
-      if (result === "sent") toast(t("mailV3.undoSend.sent"), "success");
-      else if (result === "unknown") toast(t("chat.action.sendUnknown"), "error");
+      if (result === "sent") {
+        send.sent?.();
+        toast(t("mailV3.undoSend.sent"), "success");
+      } else if (result === "unknown") toast(t("chat.action.sendUnknown"), "error");
       else if (result === "failed") {
         send.restore?.();
         toast(t("mailV3.undoSend.notSent"), "error");
@@ -121,6 +123,8 @@ export function UndoSendToast() {
     } else {
       toast(t("mailV3.undoSend.failed"), "error");
     }
+    // Not stopped, so it goes out: its words must not be offered for a second send.
+    if (outcome === "too-late" || outcome === "failed") void tellResult(held);
   };
 
   return (

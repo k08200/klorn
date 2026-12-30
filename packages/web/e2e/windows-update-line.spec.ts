@@ -22,6 +22,14 @@ const URL_041 =
   "https://github.com/k08200/klorn/releases/download/desktop-win-v0.4.1/Klorn-windows-setup-0.4.1.exe";
 const FEED = { version: "0.4.1", platforms: { "windows-x86_64": { url: URL_041 } } };
 
+/** What Calendar and Settings read. */
+const EMPTY: Record<string, { body: unknown }> = {
+  "/api/calendar": { body: { events: [] } },
+  "/api/calendar/calendars": { body: { accounts: [], defaultRef: null } },
+  "/api/commitments/due-soon": { body: { items: [] } },
+  "/api/email/accounts/health": { body: { accounts: [] } },
+};
+
 interface App {
   /** 0.4.0 and later name their version on the bridge; 0.3.0 only through Tauri. */
   bridge?: string;
@@ -53,12 +61,13 @@ async function open(
     }, app);
   }
   const rows = ["Contract: 30 or 45 days?", "Visit on Friday", "Notes from Tuesday"];
+  const mail = mailbox(rows.map((subject, i) => listMail(`e-${i}`, subject))).handler;
   await signIn(page, {
     flags: look.flags ?? V3,
     lang: look.lang,
     theme: look.theme,
     lane: "INFO",
-    handler: mailbox(rows.map((subject, i) => listMail(`e-${i}`, subject))).handler,
+    handler: (call) => EMPTY[call.path] ?? mail(call),
   });
   await page.goto("/email");
   await expect(page.getByText("Visit on Friday").first()).toBeVisible();
@@ -110,6 +119,47 @@ test("an update that did not go through is said at the next start, with the down
 test("the older layout shows it too", async ({ page }) => {
   await open(page, { bridge: "0.4.0" }, json(FEED), { flags: FLAGS_ON });
   await expect(line(page)).toBeVisible();
+});
+
+for (const [name, path, width, height] of [
+  ["Home", "/today", 1200, 800],
+  ["a small Home", "/today", 480, 520],
+  ["Calendar", "/calendar", 1200, 800],
+  ["Settings", "/settings/accounts", 480, 520],
+] as const) {
+  test(`the people home shows it on ${name}`, async ({ page }) => {
+    const flags = { ...V3, peopleHome: true, calendarV2: true } as unknown as typeof FLAGS_ON;
+    await open(page, { bridge: "0.4.0" }, json(FEED), { flags });
+    await expect(line(page)).toBeVisible();
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    await expect(line(page).getByRole("button", { name: "Update" })).toBeInViewport({ ratio: 1 });
+    // It takes its own room: the page under it starts below the line and fits the window.
+    const [above, main] = await Promise.all([
+      line(page).boundingBox(),
+      page.locator("#main").boundingBox(),
+    ]);
+    if (!above || !main) throw new Error("not drawn");
+    expect(main.y).toBeGreaterThanOrEqual(above.y + above.height - 1);
+    expect(main.y + main.height).toBeLessThanOrEqual(height + 1);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/people-${name}.png` });
+    await line(page).getByRole("button", { name: "Update" }).click();
+    expect(await opened(page)).toEqual([URL_041]);
+  });
+}
+
+test("Update in the account menu brings back an offer put off with Later", async ({ page }) => {
+  await page.route("**/build-mark.json", async (route) => {
+    const js = await (await fetch(new URL("/build-mark.js", route.request().url()))).text();
+    await route.fulfill({ json: { build: /"([0-9a-f]+)"/.exec(js)?.[1] ?? "" } });
+  });
+  const flags = { ...V3, peopleHome: true } as unknown as typeof FLAGS_ON;
+  await open(page, { bridge: "0.4.0" }, json(FEED), { flags });
+  await line(page).getByRole("button", { name: "Later" }).click();
+  await expect(line(page)).toHaveCount(0);
+  await page.getByTestId("people-account-menu").click();
+  await page.getByRole("button", { name: "Update Klorn" }).click();
+  await expect(line(page)).toContainText("Klorn 0.4.1 is ready.");
 });
 
 test("Later hides it, also after a reload", async ({ page }) => {

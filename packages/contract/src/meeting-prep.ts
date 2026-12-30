@@ -61,3 +61,24 @@ export interface MeetingPrepBlock {
   /** Meetings in the next 24 hours with at least one item, earliest first. */
   meetings: MeetingPrep[];
 }
+
+/** What the other person asked in their own mail before the meeting, word for word. */
+export interface MeetingQuestions {
+  /** The mail they stand in: the client links to it. */
+  emailId: string;
+  /** Display name (or address) of the sender, as written in the mail. */
+  from: string;
+  receivedAt: string;
+  /** One to three, in the order they were asked. */
+  questions: string[];
+}
+
+/** GET /api/briefing/meeting-questions: the meetings of the next 24 hours with a question open. */
+export interface MeetingQuestionsResponse {
+  meetings: {
+    /** CalendarEvent id. */
+    eventId: string;
+    /** From an attendee's newest mail the user has not answered. */
+    asked: MeetingQuestions;
+  }[];
+}

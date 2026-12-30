@@ -96,6 +96,45 @@ describe("verification code copy", () => {
     expect(parseVerificationCode(subject, "인증번호는 004219입니다.")).toBe("004219");
   });
 
+  it.each([
+    ["登录验证码 771205", "您的验证码是 771205，5 分钟内有效。", "771205"],
+    ["【云盘】邮箱验证码", "您的验证码为：004219，请勿告诉他人。", "004219"],
+    ["您的动态密码", "771205 是您的动态密码，10 分钟内有效。", "771205"],
+    ["一次性密码", "一次性密码：【60431】", "60431"],
+  ])("reads a Chinese code mail: %s", (subject, body, code) => {
+    expect(isVerificationSubject(subject)).toBe(true);
+    expect(parseVerificationCode(subject, null, body)).toBe(code);
+  });
+
+  it("reads six digits written in two groups, and as one with the plain form", () => {
+    const subject = "Your sign-in code";
+    expect(parseVerificationCode(subject, "Your code is 402 918. It works for 10 minutes.")).toBe(
+      "402918",
+    );
+    expect(parseVerificationCode(subject, "Your code is 402918.", "402-918")).toBe("402918");
+  });
+
+  it.each([
+    ["您的订单 771205 已发货", "订单号 771205，预计明天送达。"],
+    ["关于验证码安全的提醒", "请勿将验证码告诉他人。客服电话 95588。"],
+    ["取件码", "您的取件码是 731846。"],
+    ["Your sign-in code", "Call 402 918 5512 if you need help."],
+    ["Your sign-in code", "Your code is 402 918 5512."],
+  ])("finds no code in: %s / %s", (subject, body) => {
+    expect(parseVerificationCode(subject, null, body)).toBeNull();
+  });
+
+  it("keeps a Chinese code out of notification text", () => {
+    const mail = {
+      from: "云盘 <login@example.test>",
+      subject: "登录验证码 771205",
+      language: "zh",
+    };
+    expect(
+      JSON.stringify([mailPushContent(mail as never), formatUrgentEmailBody([mail])]),
+    ).not.toContain("771205");
+  });
+
   it("does not mistake an order number in ordinary mail for a verification code", () => {
     const subject = "Your order confirmation";
     expect(isVerificationSubject(subject)).toBe(false);

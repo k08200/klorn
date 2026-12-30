@@ -45,3 +45,5 @@ packages/api/eval/.feature-cache.json
 
 # IP24 report output (packages/api ip24-report --out): per-user numbers, never commit
 ip24*.json
+# the web build mark, written at build time (packages/web/scripts/build-mark.mjs)
+packages/web/public/build-mark.js*

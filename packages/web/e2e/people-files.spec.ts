@@ -45,10 +45,10 @@ const CONTRACT = file("f-1", "계약서_수정본.pdf", {
 const PICTURE = file("f-2", "도장.png", { mimeType: "image/png", size: 9000, canView: true });
 
 const handler =
-  (suspicious: boolean): Handler =>
+  (suspicious: boolean, asks: boolean): Handler =>
   (call) => {
     const fixed: Record<string, unknown> = {
-      "/api/auth/me": { user: { ...signedInUser(PEOPLE), entitled: true } },
+      "/api/auth/me": { user: { ...signedInUser(PEOPLE), entitled: !asks } },
       "/api/today/needs-you": {
         needsYouCount: 1,
         items: [
@@ -119,11 +119,17 @@ const handler =
 
 async function open(
   page: Page,
-  options: { width?: number; height?: number; theme?: Theme; suspicious?: boolean } = {},
+  options: {
+    width?: number;
+    height?: number;
+    theme?: Theme;
+    suspicious?: boolean;
+    asks?: boolean;
+  } = {},
 ) {
-  const { width = 1600, height = 900, theme = "light", suspicious = false } = options;
+  const { width = 1600, height = 900, theme = "light", suspicious = false, asks = false } = options;
   await page.setViewportSize({ width, height });
-  await signIn(page, { flags: PEOPLE, lang: "ko", theme, handler: handler(suspicious) });
+  await signIn(page, { flags: PEOPLE, lang: "ko", theme, handler: handler(suspicious, asks) });
   await page.route("**/api/email/e-1/attachments/*/view", (route) =>
     route.fulfill({ contentType: "image/png", body: PIXEL }),
   );
@@ -133,7 +139,8 @@ async function open(
 const said = (page: Page) => page.getByTestId("people-file-said");
 
 test("the file says how it begins, then where the change stands", async ({ page }) => {
-  await open(page);
+  // A plan whose answers wait for a click shows both states.
+  await open(page, { asks: true });
   // The picture has no words, so only the contract says something.
   await expect(said(page)).toHaveCount(1);
   await expect(said(page)).toContainText("물품 공급 계약서");

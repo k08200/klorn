@@ -14,7 +14,7 @@
  * one mail query, the reply-state reads for that mail, and one commitment query.
  */
 
-import type { MeetingPrepBlock } from "@klorn/contract";
+import type { MeetingPrepBlock, MeetingQuestionsResponse } from "@klorn/contract";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { lastReplyByThread } from "../mail/thread-last-reply.js";
@@ -33,6 +33,7 @@ import {
   type PrepMail,
   type PrepMeetingInput,
 } from "./meeting-prep-link.js";
+import { newestOpenFrom, readQuestions } from "./meeting-questions.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Recent threads: mail from the attendees in this window. */
@@ -281,4 +282,30 @@ export async function buildMeetingPrep(
   const commitments = await readCommitments(userId, counterparts, threadIds, now);
   const block = buildPrepBlock(meetings, { mail, commitments }, own, now);
   return block.meetings.length > 0 ? block : null;
+}
+
+/**
+ * What the people of each meeting asked in their newest unanswered mail; a
+ * meeting nobody asked about is not in it. Throws on a database error.
+ */
+export async function buildMeetingQuestions(
+  userId: string,
+  now: Date,
+): Promise<MeetingQuestionsResponse["meetings"]> {
+  const meetings = await readMeetings(userId, now);
+  if (meetings.length === 0) return [];
+  const own = ownIdentityOf(await loadOwnAddresses(userId));
+  const counterparts = unionCounterparts(meetings, own, now);
+  if (counterparts.addresses.length === 0) return [];
+  const mail = await readMail(userId, counterparts, now);
+  const asking = meetings.flatMap((meeting) => {
+    const people = externalCounterparts(meeting, own, now)?.addresses ?? [];
+    const row = newestOpenFrom(mail, people);
+    return row ? [{ eventId: meeting.eventId, row }] : [];
+  });
+  const found = await readQuestions(userId, [...new Set(asking.map(({ row }) => row))]);
+  return asking.flatMap(({ eventId, row }) => {
+    const asked = found.get(row.id);
+    return asked ? [{ eventId, asked }] : [];
+  });
 }

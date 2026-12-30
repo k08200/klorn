@@ -218,7 +218,14 @@ describe("listPendingScreener", () => {
  * where clauses, so the two queries have to agree the way they do in Postgres.
  */
 describe("listPendingScreener — first contact against message history", () => {
-  type Msg = { userId: string; fromAddress: string; receivedAt: Date };
+  type Msg = {
+    userId: string;
+    fromAddress: string;
+    receivedAt: Date;
+    id?: string;
+    from?: string;
+    subject?: string;
+  };
   const DAY = 24 * 60 * 60 * 1000;
   const daysAgo = (n: number) => new Date(Date.now() - n * DAY);
   let messages: Msg[] = [];
@@ -249,8 +256,12 @@ describe("listPendingScreener — first contact against message history", () => 
       }));
     });
     emailFindMany.mockImplementation(async ({ where }: { where: MsgWhere }) => {
-      const seen = new Set(messages.filter((x) => matches(x, where)).map((m) => m.fromAddress));
-      return [...seen].map((fromAddress) => ({ fromAddress }));
+      const newestFirst = messages
+        .filter((x) => matches(x, where))
+        .sort((a, b) => b.receivedAt.getTime() - a.receivedAt.getTime());
+      return newestFirst
+        .filter((m, i) => newestFirst.findIndex((o) => o.fromAddress === m.fromAddress) === i)
+        .map((m) => ({ id: "m", from: m.fromAddress, subject: "", ...m }));
     });
     // The old check: any message at all from this sender, for this user.
     emailCount.mockImplementation(
@@ -279,8 +290,42 @@ describe("listPendingScreener — first contact against message history", () => 
     const pending = await listPendingScreener(USER);
 
     expect(pending).toEqual([
-      { sender: "new@example.com", messageCount: 2, lastReceivedAt: latest },
+      {
+        sender: "new@example.com",
+        messageCount: 2,
+        lastReceivedAt: latest,
+        latest: { emailId: "m", name: null, subject: "" },
+      },
     ]);
+  });
+
+  it("says who a new sender is and what their latest mail is about (#2230)", async () => {
+    const leo = { userId: USER, fromAddress: "leo@northpier.example" };
+    messages = [
+      { ...leo, id: "m-1", from: "Leo", subject: "Hello", receivedAt: daysAgo(5) },
+      {
+        ...leo,
+        id: "m-2",
+        from: '"Leo Park" <leo@northpier.example>',
+        subject: "Berth prices",
+        receivedAt: daysAgo(1),
+      },
+    ];
+
+    expect((await listPendingScreener(USER))[0]?.latest).toEqual({
+      emailId: "m-2",
+      name: "Leo Park",
+      subject: "Berth prices",
+    });
+  });
+
+  it("keeps the list when only the latest mail cannot be read", async () => {
+    messages = [{ userId: USER, fromAddress: "new@example.com", receivedAt: daysAgo(1) }];
+    emailFindMany.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("db down"));
+
+    const pending = await listPendingScreener(USER);
+
+    expect(pending.map((p) => [p.sender, p.latest])).toEqual([["new@example.com", null]]);
   });
 
   it("does not list a repeat sender who wrote before the window", async () => {

@@ -36,6 +36,7 @@ import { dueLineFor } from "../../../../components/mail/due-chip-model";
 import { MailBrief } from "../../../../components/mail/mail-brief";
 import { useViewName } from "../../../../components/mail/use-view-name";
 import MailHtmlBody from "../../../../components/mail-html-body";
+import { MailNotes } from "../../../../components/mail-notes";
 import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
 import { ContextMenu } from "../../../../components/ui/context-menu";
@@ -467,6 +468,7 @@ export function ReaderV2(props: ReaderV2Props) {
               quoteLabel={t("mailV3.due.reader.quote")}
             />
           )}
+          <MailNotes emailId={current.id} />
           {props.v3 && (
             <MailBrief
               emailId={current.id}

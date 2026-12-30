@@ -45,7 +45,9 @@ async function openMail(page: Page, { status = 200, me = () => ({}) }: Options =
   const reads: (string | null)[] = [];
   page.on("request", (request) => {
     const url = new URL(request.url());
-    if (url.pathname === "/api/email") reads.push(url.searchParams.get("tier"));
+    // The people strip's Queue tile asks for Today's window; the list never does.
+    const tile = url.searchParams.get("window") === "today";
+    if (url.pathname === "/api/email" && !tile) reads.push(url.searchParams.get("tier"));
   });
   let release = () => {};
   const counted = new Promise<void>((resolve) => {
