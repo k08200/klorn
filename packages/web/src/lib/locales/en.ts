@@ -541,6 +541,10 @@ const en: Record<string, string> = {
   "windowsUpdate.opened.body":
     "Open the installer when it has downloaded. If Windows warns that it is not signed, choose More info, then Run anyway.",
   "windowsUpdate.failed.body": "Your browser did not open. Please try again.",
+  "windowsUpdate.unfinished": "Klorn {version} is not installed yet.",
+  "windowsUpdate.unfinished.body":
+    "You still have the earlier version. Download the installer again and open it. If it fails again, restart the PC first.",
+  "windowsUpdate.again": "Download again",
   "windowsUpdate.action": "Update",
   "windowsUpdate.later": "Later",
   "alertHealth.noChannel.title": "Urgent mail can't reach you outside Klorn",
