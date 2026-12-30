@@ -616,10 +616,15 @@
     position: relative;
     display: flex;
     flex: 1 1 0%;
+    flex-direction: column;
     min-width: 0;
     overflow: hidden;
     border-radius: inherit;
     background: var(--ph-paper);
+  }
+  /* The Windows update line: its words clear the sheet's round corners. */
+  .ph-sheet-in > section {
+    padding: 8px 24px;
   }
   .ph-pointer {
     position: absolute;
