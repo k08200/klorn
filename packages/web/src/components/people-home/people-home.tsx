@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
 import { useRefreshOnNewMail } from "../../app/today/use-today-data";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
@@ -18,6 +19,22 @@ import { WaitingSheet } from "./waiting-sheet";
 
 /** First run with nothing connected, as Today v3 does it. */
 const CONNECT_HREF = "/onboarding";
+
+/** `?waiting=<sent mail>`, from its reminder: opens the person that mail waits on. */
+function OpenAwaited() {
+  const people = usePeopleHome();
+  const router = useRouter();
+  const id = useSearchParams().get("waiting");
+  const awaited = people?.awaited;
+  const select = people?.select;
+  useEffect(() => {
+    const person = id && awaited?.find((one) => one.sent.some((mail) => mail.gmailId === id));
+    if (!person) return;
+    select?.(person.key);
+    router.replace("/today");
+  }, [id, awaited, select, router]);
+  return null;
+}
 
 /**
  * Home under PEOPLE_HOME (founder design v10): the open person's mail and its
@@ -48,6 +65,9 @@ export function PeopleHome() {
   const { selected } = people;
   return (
     <div className="ph-home" data-testid="people-home">
+      <Suspense fallback={null}>
+        <OpenAwaited />
+      </Suspense>
       <div className="ph-banners empty:hidden">
         <AlertHealthBanner place="today" />
         <AiAllowanceBanner />

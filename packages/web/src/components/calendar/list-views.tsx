@@ -164,11 +164,11 @@ export function MonthView<E extends ListEvent>({
   );
 }
 
-/** A mail's deadline among the day's events; it opens the mail. */
+/** A mail's deadline, or a time it offers, among the day's events; it opens the mail. */
 function DueRow({ item, label }: { item: MailDeadline; label: string }) {
   const props = {
     title: item.title,
-    "data-testid": "calendar-deadline",
+    "data-testid": item.offer ? "calendar-offer" : "calendar-deadline",
     "data-urgent": item.urgent || undefined,
     className: "ph-cal-due-day ph-cal-agenda-due focus-ring",
   };

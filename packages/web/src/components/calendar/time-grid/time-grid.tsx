@@ -31,7 +31,7 @@ import { useT } from "../../../lib/i18n";
 import { ContextMenu } from "../../ui/context-menu";
 import type { MenuSection } from "../../ui/menu";
 import { EventBlock } from "../event-block";
-import { deadlineHref, hourLabel, type MailDeadline } from "../people-week";
+import { deadlineHref, hourLabel, type MailDeadline, OFFER_MINUTES } from "../people-week";
 import { formatHhMm, noonOfKey } from "../zoned-time";
 import {
   allDayEventsFor,
@@ -120,6 +120,39 @@ function DueMark({
   return (
     <Link {...props} href={deadlineHref(item.emailId)} className={`${props.className} focus-ring`}>
       {words}
+    </Link>
+  );
+}
+
+/** A time a mail offers: the outline of an hour that is not agreed. It opens the mail. */
+function OfferMark({
+  item,
+  label,
+  clash,
+}: {
+  item: MailDeadline;
+  label: string;
+  /** Something stands at that hour already: it keeps the left half. */
+  clash: boolean;
+}) {
+  const at = item.minutes ?? 0;
+  return (
+    <Link
+      href={deadlineHref(item.emailId ?? "")}
+      title={label}
+      aria-label={label}
+      data-calendar-event=""
+      data-testid="calendar-offer"
+      className="ph-cal-offer focus-ring"
+      style={{
+        top: at * PX_PER_MINUTE + 1,
+        height: Math.min(OFFER_MINUTES, 1440 - at) * PX_PER_MINUTE - 2,
+        left: clash ? "50%" : 2,
+        right: 4,
+      }}
+    >
+      <span>{item.title.replace(/[?？]$/, "")}?</span>
+      <span>{item.name}</span>
     </Link>
   );
 }
@@ -524,6 +557,24 @@ export function TimeGrid<E extends GridEvent>({
                   .filter((item) => item.dayKey === day && item.minutes !== null)
                   .map((item) => {
                     const at = item.minutes ?? 0;
+                    if (item.offer) {
+                      const meets = (from: number, to: number) =>
+                        from < at + OFFER_MINUTES && to > at;
+                      const clash =
+                        positioned.some((p) => meets(p.top, p.top + p.height)) ||
+                        due.slice(0, due.indexOf(item)).some((o) => {
+                          const from = o.minutes ?? 0;
+                          return o.offer && o.dayKey === day && meets(from, from + OFFER_MINUTES);
+                        });
+                      return (
+                        <OfferMark
+                          key={item.key}
+                          item={item}
+                          label={flat.deadlineLabel(item)}
+                          clash={clash}
+                        />
+                      );
+                    }
                     // The words go above the line when an event, or the day's end, is under it.
                     const under =
                       at > 1440 - DUE_WORDS_MINUTES ||

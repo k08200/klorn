@@ -1,6 +1,6 @@
 "use client";
 
-import type { MailCaution } from "@klorn/contract";
+import type { ChangedClause, MailCaution } from "@klorn/contract";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +18,7 @@ import { downloadAttachmentFile } from "../../lib/download-attachment";
 import { useT } from "../../lib/i18n";
 import {
   changeStep,
+  clauseLead,
   fileKind,
   filePreview,
   mailbox,
@@ -64,11 +65,14 @@ function Attachments({
   attachments,
   emailId,
   change,
+  clause,
   plain,
 }: {
   attachments: readonly EmailAttachment[];
   emailId: string;
   change: { to: string } | null;
+  /** The change's own line, when the server found it in one of the files. */
+  clause: ChangedClause | null;
   plain: boolean;
 }) {
   const { t } = useT();
@@ -87,7 +91,8 @@ function Attachments({
     <>
       <ul className="ph-files">
         {attachments.map((file) => {
-          const said = plain ? null : filePreview(file.textPreview, change);
+          const changed = !plain && clause?.attachmentId === file.id ? clause : null;
+          const said = plain || changed ? null : filePreview(file.textPreview, change);
           const size = sizeOf(file.size);
           const row = (
             <>
@@ -105,6 +110,21 @@ function Attachments({
           );
           return (
             <li key={file.id}>
+              {changed && (
+                <div className="ph-file-said" data-testid="people-file-changed">
+                  {changed.heading && <span className="ph-file-size">{changed.heading}</span>}
+                  <p>
+                    {clauseLead(changed.before)}
+                    {changed.from && (
+                      <>
+                        <s>{changed.from}</s>{" "}
+                      </>
+                    )}
+                    <b>{changed.to}</b>
+                    {changed.after}
+                  </p>
+                </div>
+              )}
               {said && (
                 <div className="ph-file-said" data-testid="people-file-said">
                   {said.heading && <span className="ph-file-size">{said.heading}</span>}
@@ -637,6 +657,7 @@ export function MailSheet({ person, scam }: { person: PersonWaiting; scam: Repor
               attachments={detail.attachments ?? []}
               emailId={mail.emailId}
               change={answers.data?.change ?? null}
+              clause={answers.data?.clause ?? null}
               plain={!checked}
             />
           </>

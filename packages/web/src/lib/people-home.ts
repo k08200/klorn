@@ -44,6 +44,8 @@ export interface WaitingMail {
   /** false: the mail does not give the deadline's hour, so only the day is said. */
   dueTimeKnown?: boolean;
   overdue: boolean;
+  /** Start times the mail offers for a meeting (ISO). */
+  offeredTimes?: readonly string[];
   /** Answered already, and the quote they asked for has not gone out. */
   quoteOwed?: true;
 }
@@ -140,6 +142,7 @@ export function peopleWaiting(
       ...(deadline && { dueTimeKnown: item.dueTimeKnown }),
       ...(!deadline && known && { dueTimeKnown: known.dueTimeKnown }),
       overdue: item.overdue || known?.dueBucket === "overdue",
+      ...(item.offeredTimes && { offeredTimes: item.offeredTimes }),
       ...(item.quoteStatus === "awaitingQuote" && { quoteOwed: true as const }),
     };
     const person = people.get(address);
@@ -534,6 +537,17 @@ export function filePreview(
     heading: above && above.length <= HEADING_MAX ? above : null,
     runs: markRuns(lines[at], phrases),
   };
+}
+
+/** So much of a clause stands before the change; more is cut at a word. */
+const CLAUSE_LEAD_MAX = 48;
+
+/** A clause's words before the change, short enough that the change is on screen. */
+export function clauseLead(before: string): string {
+  if (before.length <= CLAUSE_LEAD_MAX) return before;
+  const end = before.slice(-CLAUSE_LEAD_MAX);
+  const space = end.indexOf(" ");
+  return `…${space >= 0 && space < end.length - 1 ? end.slice(space + 1) : end}`;
 }
 
 /** "PDF" for "contract.pdf"; the type's own word when the name has no ending. */

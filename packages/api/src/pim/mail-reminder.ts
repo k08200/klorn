@@ -41,10 +41,6 @@ function oneLine(text: string): string {
   return text.replace(/[\r\n]+/g, " ");
 }
 
-function mailDescription(from: string, emailId: string): string {
-  return [`From: ${oneLine(from)}`, openLine(emailId)].join("\n");
-}
-
 /**
  * The mail a reminder is about, read from its description's Open line — or
  * null for a reminder that names no mail (or names one in any other shape).
@@ -65,6 +61,41 @@ export async function mailsWithPendingReminder(userId: string): Promise<Set<stri
   return new Set(rows.flatMap(({ description }) => mailReminderEmailId(description) ?? []));
 }
 
+/** Home with the person the sent mail went to open: a sent mail has no page of its own. */
+const SENT_PREFIX = "Open: /today?waiting=";
+const SENT_LINE = /(?:^|\n)Open: \/today\?waiting=([^\s&#]{1,1024})$/;
+
+export const sentMailPath = (gmailId: string) => `/today?waiting=${encodeURIComponent(gmailId)}`;
+
+/** The sent mail a reminder waits for an answer to; null for every other reminder. */
+export function mailReminderSentId(description: string | null | undefined): string | null {
+  const found = description ? SENT_LINE.exec(description)?.[1] : undefined;
+  if (!found) return null;
+  try {
+    return decodeURIComponent(found);
+  } catch {
+    return null;
+  }
+}
+
+/** The same for a mail the user sent and still waits on: their own SentMessage row. */
+export async function setSentMailReminder(
+  userId: string,
+  gmailId: string,
+  remindAt: Date,
+): Promise<MailReminderResult> {
+  const sent = await prisma.sentMessage.findFirst({
+    where: { userId, gmailId },
+    select: { gmailId: true, to: true, subject: true },
+  });
+  if (!sent) return { ok: false };
+  return placeReminder(userId, remindAt, "move", {
+    subject: sent.subject,
+    who: `To: ${oneLine(sent.to)}`,
+    open: `${SENT_PREFIX}${encodeURIComponent(sent.gmailId)}`,
+  });
+}
+
 export async function setMailReminder(
   userId: string,
   emailId: string,
@@ -76,18 +107,30 @@ export async function setMailReminder(
     select: { id: true, from: true, subject: true },
   });
   if (!email) return { ok: false };
+  return placeReminder(userId, remindAt, options.onPending, {
+    subject: email.subject,
+    who: `From: ${oneLine(email.from)}`,
+    open: openLine(email.id),
+  });
+}
 
+async function placeReminder(
+  userId: string,
+  remindAt: Date,
+  onPending: MailReminderPending,
+  mail: { subject: string | null; who: string; open: string },
+): Promise<MailReminderResult> {
   const pending = await prisma.reminder.findFirst({
     where: {
       userId,
       status: "PENDING",
       // The description's last line, exactly: no other mail's id (or a prefix of it) matches.
-      description: { endsWith: escapeLikePattern(`\n${openLine(email.id)}`) },
+      description: { endsWith: escapeLikePattern(`\n${mail.open}`) },
     },
     select: { id: true, remindAt: true },
   });
   if (pending) {
-    if (options.onPending === "keep") {
+    if (onPending === "keep") {
       return {
         ok: true,
         created: false,
@@ -110,12 +153,12 @@ export async function setMailReminder(
   }
 
   const language = await getUserNotificationLanguage(userId);
-  const subject = email.subject || notificationCopy(language).noSubject;
+  const subject = mail.subject || notificationCopy(language).noSubject;
   const { reminder } = await createReminder(
     userId,
     pushActionCopy(language).laterReminderTitle(subject),
     remindAt.toISOString(),
-    mailDescription(email.from, email.id),
+    [mail.who, mail.open].join("\n"),
   );
   return { ok: true, created: true, reminder: { id: reminder.id, remindAt: reminder.remindAt } };
 }

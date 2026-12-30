@@ -55,6 +55,7 @@ import {
 import { resolveTierReason } from "../judge/tier-reason-strings.js";
 import { endedMailIds } from "../judge/today-ended-mail.js";
 import { todayPushCutoff } from "../judge/today-push-window.js";
+import { offeredTimesByEmail } from "../judge/v3/offered-times.js";
 import { listAccountHealth } from "../mail/account-health.js";
 import { extractEmailAddress, splitAddressList } from "../mail/email-address.js";
 import { customerThreadKey, todayCustomerReplies } from "../mail/today-customer-replies.js";
@@ -411,7 +412,7 @@ async function laneCandidates(
   }
   if (ids.length === 0) return [];
   const people = peopleHomeOpenTo(userId);
-  const [rows, laneInfo] = await Promise.all([
+  const [rows, laneInfo, offered] = await Promise.all([
     prisma.emailMessage.findMany({
       where: { userId, id: { in: ids } },
       select: {
@@ -428,6 +429,15 @@ async function laneCandidates(
       },
     }),
     listLaneInfoByEmail(userId, ids),
+    // Extra to the row: a failed read costs the outline in the calendar, not the list.
+    people
+      ? offeredTimesByEmail(userId, ids, now).catch((err) => {
+          captureDbFailure("[NEEDS_YOU] offered times read failed", err, {
+            tags: { scope: "needs-you.offered" },
+          });
+          return new Map<string, string[]>();
+        })
+      : new Map<string, string[]>(),
   ]);
   const kind: NeedsYouKind = lane === "PUSH" ? "pushMail" : "meeting";
   const fallbackWhy =
@@ -456,6 +466,7 @@ async function laneCandidates(
           href: `/email/${encodeURIComponent(row.id)}`,
           at: row.receivedAt.toISOString(),
           ...(people ? { from: row.from, tier: lane } : {}),
+          ...(offered.has(row.id) ? { offeredTimes: offered.get(row.id) } : {}),
         }),
       };
     });

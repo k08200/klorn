@@ -93,6 +93,13 @@ const handler: Handler = (call) => {
         need("e-1", "박서연", "계약서 수정본, 오늘 확인 가능할까요?", at(0, 18)),
         need("e-2", "정하늘", "면접 가능 시간 회신 요청", at(1, 23, 59)),
         ...(early ? [need("e-6", "한지우", "출고 시간 확인", early)] : []),
+        {
+          ...need("e-5", "이준호", "커피챗 제안드립니다", at(0, 9)),
+          id: "pushMail:e-5",
+          kind: "pushMail",
+          // Free on Monday at two; on Thursday beside the call.
+          offeredTimes: [at(1, 11), at(5, 14)],
+        },
       ],
       incomplete: [],
       generatedAt: NOW.toISOString(),
@@ -145,6 +152,32 @@ async function open(
   await expect(page.locator(".ph-cal")).toBeVisible();
 }
 const due = (page: Page) => page.getByTestId("calendar-deadline");
+
+for (const [name, options] of [
+  ["ko-1280", {}],
+  ["en-1280-dark", { lang: "en", theme: "dark" }],
+] as const) {
+  test(`the times a mail offers stand as outlines, ${name}`, async ({ page }) => {
+    await open(page, { width: 1280, height: 800, ...options });
+    const offers = page.getByTestId("calendar-offer");
+    await expect(offers).toHaveCount(2);
+    // They are not deadlines, and not events.
+    await expect(due(page)).toHaveCount(3);
+    const free = offers.last();
+    await expect(free).toContainText("커피챗?");
+    await expect(free).toHaveAttribute("aria-label", /이준호/);
+    await expect(free).toHaveAttribute("href", /^\/email\/e-5\?/);
+    // Beside the call at that hour, whose name stays readable.
+    const call = await page.locator(".ph-cal-event", { hasText: "고객 통화" }).boundingBox();
+    const beside = await offers.first().boundingBox();
+    const alone = await free.boundingBox();
+    if (!call || !beside || !alone) throw new Error("not drawn");
+    expect(beside.x - call.x).toBeGreaterThan(call.width * 0.45);
+    expect(alone.width).toBeGreaterThan(beside.width);
+    await free.scrollIntoViewIfNeeded();
+    await shot(page, `people-calendar-offer-${name}`);
+  });
+}
 
 test("seven days from today, with the deadlines read from mail", async ({ page }) => {
   await open(page);
@@ -295,6 +328,14 @@ test("a phone's schedule has the deadlines, and New event on the title's row", a
   const calendars = await page.getByRole("button", { name: "캘린더", exact: true }).boundingBox();
   if (!views || !calendars) throw new Error("not drawn");
   expect(calendars.y).toBeLessThan(views.y + views.height);
+});
+
+test("a phone's schedule names who offers the time", async ({ page }) => {
+  await open(page, { width: 390, height: 844 });
+  const offer = page.getByRole("link", { name: /이준호님이 제안한 시간/ });
+  await expect(offer).toHaveCount(2);
+  await offer.last().scrollIntoViewIfNeeded();
+  await shot(page, "people-calendar-offer-390");
 });
 
 test("the month lies on the sheet", async ({ page }) => {

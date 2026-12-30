@@ -24,12 +24,14 @@ import {
   cachedAnswerSheet,
   storeAnswerSheet,
 } from "../mail/answer-choices.js";
+import { changedClauseFor } from "../mail/changed-clause.js";
 import { mailCautionFor } from "../mail/mail-caution.js";
 import { honestReplyDraftsEnabled } from "../mail/reply-draft-claims.js";
 import { writeAnswerSheet } from "../mail/reply-draft-writer.js";
 import { replyEnvelopeFor } from "../mail/reply-send.js";
 import { websiteFormFor } from "../mail/website-form-reply.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
+import { captureDbFailure } from "../report-db-failure.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
 import { replyDraftContextFor, sendReplyDraftFailure } from "./email-replies.js";
@@ -82,12 +84,26 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
       const email = await ownMail(userId, id);
       if (!email) return reply.code(404).send({ error: "Email not found" });
       const language = await readerLanguageFor(request, reply, userId);
-      const answer = (sheet: AnswerSheet, cached: boolean): AnswerChoicesResponse => ({
-        emailId: email.id,
-        ...replyEnvelopeFor(email),
-        ...sheet,
-        cached,
-      });
+      const answer = async (
+        sheet: AnswerSheet,
+        cached: boolean,
+      ): Promise<AnswerChoicesResponse> => {
+        // Beside the answers, never instead of them: a failed read only costs the preview.
+        const clause = await changedClauseFor(userId, email, sheet.change).catch((err) => {
+          captureDbFailure("[EMAIL] changed clause read failed", err, {
+            tags: { scope: "email.changed-clause" },
+            extra: { emailId: email.id },
+          });
+          return null;
+        });
+        return {
+          emailId: email.id,
+          ...replyEnvelopeFor(email),
+          ...sheet,
+          ...(clause ? { clause } : {}),
+          cached,
+        };
+      };
 
       // No ready-made answer to a mail that may be a payment scam.
       if (await mailCautionFor(userId, email)) return answer(NO_ANSWERS, false);

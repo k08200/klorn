@@ -78,6 +78,12 @@ export interface NeedsYouItem {
    * on an older API.
    */
   quoteStatus?: CustomerReplyQuoteStatus;
+  /**
+   * Start times the mail offers for a meeting, soonest first, all still ahead
+   * (ISO). No end: the mail's length for it is not read. On mail rows only;
+   * absent when it offers none, and on an older API.
+   */
+  offeredTimes?: string[];
   /** True only for a reply deadline already past. */
   overdue: boolean;
 }

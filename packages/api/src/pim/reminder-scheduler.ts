@@ -9,12 +9,13 @@
  */
 
 import { prisma } from "../db.js";
+import { isStillWaitingOn } from "../mail/sent-messages.js";
 import { sendPushNotification } from "../notify/push.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { pushNotification } from "../websocket.js";
 import { newWork } from "../work-context.js";
-import { mailReminderEmailId } from "./mail-reminder.js";
+import { mailReminderEmailId, mailReminderSentId, sentMailPath } from "./mail-reminder.js";
 
 let intervalId: ReturnType<typeof setInterval> | null = null;
 
@@ -34,7 +35,26 @@ async function deliverReminder(reminder: ReminderRecord): Promise<boolean> {
   // A mail's "Later" (pim/mail-reminder.ts) opens that mail: the bell row's
   // link, the push's url and the native deep link all point at it.
   const emailId = mailReminderEmailId(reminder.description);
-  const mailPath = emailId ? `/email/${emailId}` : null;
+  const sentId = mailReminderSentId(reminder.description);
+  const mailPath = emailId ? `/email/${emailId}` : sentId ? sentMailPath(sentId) : null;
+
+  // The answer came: there is nothing left to be reminded of. Unknown is not an answer.
+  if (sentId) {
+    const waiting = await isStillWaitingOn(reminder.userId, sentId).catch((err) => {
+      captureDbFailure("[REMINDER] waiting-on read failed", err, {
+        tags: { scope: "reminder.waiting-on" },
+        extra: { reminderId: reminder.id },
+      });
+      return true;
+    });
+    if (!waiting) {
+      await prisma.reminder.updateMany({
+        where: { id: reminder.id, status: "PENDING" },
+        data: { status: "DISMISSED" },
+      });
+      return false;
+    }
+  }
 
   const updated = await prisma.reminder.updateMany({
     where: {
@@ -58,7 +78,8 @@ async function deliverReminder(reminder: ReminderRecord): Promise<boolean> {
         type: "reminder",
         title: reminder.title,
         message: msg,
-        ...(emailId ? { link: mailPath, sourceEmailId: emailId } : {}),
+        ...(mailPath ? { link: mailPath } : {}),
+        ...(emailId ? { sourceEmailId: emailId } : {}),
       },
     });
   } catch (err) {

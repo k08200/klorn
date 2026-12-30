@@ -14,7 +14,7 @@ import type { FastifyInstance } from "fastify";
 import { getUserId } from "../auth.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { PUSH_LATER_HOURS } from "../notify/push-later.js";
-import { setMailReminder } from "../pim/mail-reminder.js";
+import { setMailReminder, setSentMailReminder } from "../pim/mail-reminder.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { rateLimitHook } from "./rate-limit-hook.js";
 
@@ -30,6 +30,12 @@ const laterParamsSchema = {
   type: "object",
   required: ["id"],
   properties: { id: { type: "string", minLength: 1, maxLength: 128 } },
+} as const;
+
+const sentParamsSchema = {
+  type: "object",
+  required: ["gmailId"],
+  properties: { gmailId: { type: "string", minLength: 1, maxLength: 512 } },
 } as const;
 
 const laterBodySchema = {
@@ -84,6 +90,37 @@ export function registerEmailLaterRoutes(app: FastifyInstance) {
         captureDbFailure("[EMAIL] set reminder (Later) failed", err, {
           tags: { scope: "email.later" },
           extra: { emailId: id },
+        });
+        return reply.code(500).send({ error: "Could not set the reminder" });
+      }
+    },
+  );
+
+  // The same for a mail the user sent and waits on (GET /waiting-on). It is not
+  // in the local mail, so its key is the provider's id, as on that list.
+  app.post(
+    "/sent/:gmailId/later",
+    {
+      schema: { params: sentParamsSchema, body: laterBodySchema },
+      preHandler: userLimit,
+    },
+    async (request, reply) => {
+      const userId = getUserId(request);
+      const { gmailId } = request.params as { gmailId: string };
+      const { remindAt: raw } = (request.body ?? {}) as { remindAt?: string };
+      const remindAt = resolveRemindAt(raw, new Date());
+      if (!remindAt) {
+        return reply
+          .code(400)
+          .send({ error: `remindAt must be in the next ${MAIL_REMINDER_MAX_DAYS} days` });
+      }
+      try {
+        const result = await setSentMailReminder(userId, gmailId, remindAt);
+        if (!result.ok) return reply.code(404).send({ error: "Email not found" });
+        return { ok: true, created: result.created, reminder: result.reminder };
+      } catch (err) {
+        captureDbFailure("[EMAIL] set reminder on a sent mail failed", err, {
+          tags: { scope: "email.later.sent" },
         });
         return reply.code(500).send({ error: "Could not set the reminder" });
       }

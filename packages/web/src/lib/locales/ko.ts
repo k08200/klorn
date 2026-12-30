@@ -1238,6 +1238,7 @@ const ko: Record<string, string> = {
   "calendar.v2.deleteTitle": "이 일정을 삭제할까요?",
   "calendar.v2.deleted": "“{title}”을(를) 삭제했어요.",
   "calendar.v2.draft": "초안",
+  "calendar.v2.offer": "{name}님이 제안한 시간, {time}: {title}",
   "calendar.v2.due.reply": "{name}님께 답장",
   "calendar.v2.edit": "편집",
   "calendar.v2.error.conflict": "그 캘린더에는 이 변경을 적용할 수 없어요.",

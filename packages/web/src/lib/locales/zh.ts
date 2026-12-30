@@ -1172,6 +1172,7 @@ const zh: Record<string, string> = {
   "calendar.v2.deleteTitle": "删除此日程？",
   "calendar.v2.deleted": "已删除“{title}”。",
   "calendar.v2.draft": "草稿",
+  "calendar.v2.offer": "{name}提议的时间，{time}：{title}",
   "calendar.v2.due.reply": "回复{name}",
   "calendar.v2.edit": "编辑",
   "calendar.v2.error.conflict": "该日历无法接受此更改。",
