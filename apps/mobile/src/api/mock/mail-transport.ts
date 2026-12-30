@@ -8,7 +8,7 @@
  * reader-context (MAIL_V2), the by-email lane move + undo (KEYBOARD_TRIAGE),
  * subscriptions (BULK_UNSUBSCRIBE_ENABLED).
  */
-import type { LiveTier } from "@klorn/contract";
+import type { LiveTier, TierPinInput, TierPinWire } from "@klorn/contract";
 import type { SenderBlockMode, SenderBlockScope, SenderBlockWire } from "../wire";
 import { MOCK_INBOXES } from "./fixtures";
 import {
@@ -45,6 +45,8 @@ export interface MailMockState {
   moved: Map<string, "archive" | "trash" | "spam">;
   /** Sender blocks (routes/email-sender-blocks.ts). */
   blocks: SenderBlockWire[];
+  /** Lane rules (routes/email-rules.ts pins). */
+  rules: TierPinWire[];
   unsubscribed: Set<string>;
   /** `from` = the linked inbox id a new mail was sent from (absent = primary). */
   sent: Array<{
@@ -87,6 +89,10 @@ export function createMailMockState(): MailMockState {
     starred: new Set(),
     moved: new Map(),
     blocks: [],
+    rules: [
+      { id: "rule-1", scope: "domain", value: "hanbit.example", tier: "PUSH" },
+      { id: "rule-2", scope: "sender", value: "billing@cloudpay.example", tier: "INFO" },
+    ],
     unsubscribed: new Set(),
     sent: [],
     outbox: new Map(),
@@ -386,6 +392,9 @@ function mailRoute(ctx: MailMockContext): Response | null {
         appliedCount: hit.length,
       };
       state.blocks.push(block);
+      const ruled = body.scope === "DOMAIN" ? "domain" : "sender";
+      state.rules = state.rules.filter((r) => r.scope !== ruled || r.value !== block.value);
+      state.rules.unshift({ id: block.id, scope: ruled, value: block.value, tier: "SILENT" });
       // The server did it, but its answer never arrives.
       if (scenario === "blockLost") throw new TypeError("Failed to fetch");
       const existing = { status: "DONE", requested: hit.length, succeeded: hit.length };
@@ -394,10 +403,37 @@ function mailRoute(ctx: MailMockContext): Response | null {
     const gone = state.blocks.find((b) => pathname.endsWith(`/${b.id}`));
     if (!gone) return refuse(404, "NOT_FOUND");
     state.blocks = state.blocks.filter((b) => b !== gone);
+    state.rules = state.rules.filter((r) => r.id !== gone.id);
     const restoring = searchParams.get("restoreMoved") === "true" ? gone.appliedCount : 0;
     if (restoring) state.moved.clear();
     if (scenario === "blockLost") throw new TypeError("Failed to fetch");
     return ok({ id: gone.id, removed: true, restoring });
+  }
+
+  // routes/email-rules.ts
+  if (pathname === "/api/email/rules/pins") {
+    if (method === "GET") return json(200, { pins: empty ? [] : state.rules });
+    const [pin] = (bodyOf(init).pins ?? []) as TierPinInput[];
+    if (!pin) return json(400, { error: "pins must be a non-empty array." });
+    if (scenario === "ruleRefused") return json(429, { error: "Too Many Requests" });
+    if (pin.scope === "domain" && pin.value === "gmail.com") {
+      const reason = "public mailbox domain — pin the sender instead.";
+      return json(200, { applied: [], rejected: [{ pin, reason }] });
+    }
+    const saved = { ...pin, id: `rule-${pin.value}` };
+    const others = state.rules.filter((r) => r.scope !== pin.scope || r.value !== pin.value);
+    state.rules = [saved, ...others];
+    // The server did it, but its answer never arrives.
+    if (scenario === "ruleLost") throw new TypeError("Failed to fetch");
+    return json(200, { applied: [saved], rejected: [] });
+  }
+  const rule = pathname.match(/^\/api\/email\/rules\/(.+)$/);
+  if (rule?.[1] && method === "DELETE") {
+    const id = decodeURIComponent(rule[1]);
+    if (!state.rules.some((r) => r.id === id)) return json(200, { error: "Rule not found" });
+    state.rules = state.rules.filter((r) => r.id !== id);
+    if (scenario === "ruleLost") throw new TypeError("Failed to fetch");
+    return json(200, { success: true });
   }
 
   if (pathname === "/api/email/sync" && method === "POST") {

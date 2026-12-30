@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import en from "../src/lib/locales/en";
+import { openPlayground } from "./support/playground";
 
 /**
  * Issue #1727 — a stale token must not bounce a visitor off a public page.
@@ -110,7 +111,7 @@ test.describe("a stale session does not withhold a public page", () => {
       return route.fulfill({ status: 401, json: { error: "unauthorized" } });
     });
 
-    await page.goto("/playground");
+    await openPlayground(page);
     await page.getByRole("button", { name: en["playground.submit"] }).click();
 
     await expect(page.getByText(en["playground.headline.QUEUE"])).toBeVisible();

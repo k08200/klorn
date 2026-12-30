@@ -237,7 +237,7 @@ test("the answer comes beside the mail, with the ready mail; only Send sends it"
   expect(await lead.evaluate((e) => getComputedStyle(e).fontSize)).toBe("36px");
   await expect(talk(page)).toContainText("김도윤님이 보낸 메일은 없어요");
   await expect(talk(page)).toContainText("견적서 준비되셨을까요?");
-  expect(server.questions).toHaveLength(1);
+  await expect.poll(() => server.questions.length).toBe(1);
   expect(server.questions[0].context).toEqual({ threadId: "t1" });
   expect(server.approved).toEqual([]);
   // Who gets it and which account it leaves from, as the server says it.
@@ -287,6 +287,7 @@ test("a reply being written survives a question", async ({ page }) => {
   await reply.fill("500장에 6만 원이고 사흘 걸려요.");
   await page.getByRole("button", { name: "짧게 요약해줘" }).click();
   await expect(talk(page)).toBeVisible();
+  await expect.poll(() => server.questions.length).toBe(1);
   expect(server.questions[0].context).toEqual({ emailId: "e1" });
   await expect(reply).toBeHidden();
   await page.keyboard.press("Escape");
@@ -339,6 +340,7 @@ for (const [context, wrong, right, line] of [
     await expect(card).toContainText(line);
     await expect(send).toHaveAccessibleDescription(line);
     await expect(send).not.toBeFocused();
+    await expect.poll(() => server.questions.length).toBe(1);
     expect(server.questions[0]).toMatchObject({
       context: context === "email" ? { emailId: "e1" } : { threadId: "t1" },
     });
@@ -456,7 +458,7 @@ test("a suggestion keeps the words being typed", async ({ page }) => {
   await box(page).fill("그리고");
   // While words are typed the button asks them, not a suggestion.
   await expect(page.getByRole("button", { name: "물어보기", exact: true })).toBeVisible();
-  expect(server.questions).toHaveLength(1);
+  await expect.poll(() => server.questions.length).toBe(1);
 });
 
 for (const [width, height, theme] of [

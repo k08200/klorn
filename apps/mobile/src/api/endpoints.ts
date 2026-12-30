@@ -4,6 +4,8 @@
  * contract has them, else from ./wire.ts.
  */
 import type {
+  ApplyTierPinsRequest,
+  ApplyTierPinsResponse,
   AttentionByEmailDismissResponse,
   AttentionByEmailSnoozeResponse,
   AuthProvidersResponse,
@@ -15,10 +17,12 @@ import type {
   ChatConversationListResponse,
   ComposeDraftRequest,
   ComposeDraftResponse,
+  ConnectedAppsResponse,
   CustomerRepliesResponse,
   CustomerReplyDoneRequest,
   CustomerReplyDoneResponse,
   DailyReceipt,
+  DisconnectAppResponse,
   DriveDownloadResponse,
   DriveFileResponse,
   DriveFilesListResponse,
@@ -42,12 +46,15 @@ import type {
   LiveTier,
   MobileUpdateResponse,
   NeedsYouResponse,
+  OrgInvitesResponse,
   OrgMembersResponse,
   OrgViewResponse,
   RecipientsResponse,
   SendEmailRequest,
   TeamAvailabilityResponse,
   TeamsListResponse,
+  TierPinInput,
+  TierPinsListResponse,
 } from "@klorn/contract";
 import { NATIVE_OAUTH_SCHEME } from "../config";
 import {
@@ -318,6 +325,27 @@ export function endpoints(api: ApiClient) {
             `/api/email/senders/blocks/${encodeURIComponent(id)}${query({ restoreMoved: restoreMoved ? "true" : undefined })}`,
           )
         ).data,
+    },
+    /** routes/mcp-oauth-grants.ts — a plain 404 while MCP OAuth is off on the server. */
+    connectedApps: {
+      list: (o?: RequestOptions) => api.get<ConnectedAppsResponse>("/api/mcp-oauth/grants", o),
+      disconnect: (id: string) =>
+        api.del<DisconnectAppResponse>(`/api/mcp-oauth/grants/${encodeURIComponent(id)}`),
+    },
+    /** routes/email-rules.ts — one lane for one address or domain; no plan needed. */
+    laneRules: {
+      list: async (o?: RequestOptions) =>
+        (await api.get<TierPinsListResponse>("/api/email/rules/pins", o)).pins,
+      /** Replaces the rule for the same address or domain, if there is one. */
+      save: (pin: TierPinInput) =>
+        api.post<ApplyTierPinsResponse>("/api/email/rules/pins", {
+          pins: [pin],
+        } satisfies ApplyTierPinsRequest),
+      /** A rule that is already gone answers 200 with `error`. */
+      remove: (id: string) =>
+        api.del<{ success?: boolean; error?: string }>(
+          `/api/email/rules/${encodeURIComponent(id)}`,
+        ),
     },
     /**
      * Replies and new mail. Sending is one of the three real-world actions
@@ -643,7 +671,7 @@ export function endpoints(api: ApiClient) {
     },
     /**
      * routes/orgs.ts — Klorn Teams v1, every route 404 while TEAMS_ENABLED is
-     * off for this user (`user.teams`). Neither read carries a member's mail
+     * off for this user (`user.teams`). No answer carries a member's mail
      * or calendar: names, roles and whether each shares free/busy.
      */
     orgs: {
@@ -651,6 +679,20 @@ export function endpoints(api: ApiClient) {
       current: (o?: RequestOptions) => api.get<OrgViewResponse>("/api/orgs/current", o),
       /** GET /current/members */
       members: (o?: RequestOptions) => api.get<OrgMembersResponse>("/api/orgs/current/members", o),
+      /** Owner only from here, but for the last two. A refusal carries a `code`. */
+      invites: async (o?: RequestOptions) =>
+        (await api.get<OrgInvitesResponse>("/api/orgs/current/invites", o)).invites,
+      /** Sends the invite email; a new invite to the same address replaces the old one. */
+      invite: (email: string) => api.post<unknown>("/api/orgs/current/invites", { email }),
+      revokeInvite: (id: string) =>
+        api.del<unknown>(`/api/orgs/current/invites/${encodeURIComponent(id)}`),
+      removeMember: (membershipId: string) =>
+        api.del<unknown>(`/api/orgs/current/members/${encodeURIComponent(membershipId)}`),
+      shareFreeBusy: (share: boolean) =>
+        api.request<unknown>("PUT", "/api/orgs/current/availability-grant", {
+          shareFreeBusy: share,
+        }),
+      leave: () => api.post<unknown>("/api/orgs/current/leave"),
     },
     today: {
       /**

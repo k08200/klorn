@@ -313,6 +313,21 @@ export interface LanePageQuery {
   take: number;
 }
 
+const pageIdsSql = (query: LanePageQuery, from: Prisma.Sql) =>
+  prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+      SELECT e."id" AS id
+      ${from}
+      ORDER BY e."receivedAt" DESC, e."id" DESC
+      LIMIT ${query.take} OFFSET ${query.skip}`);
+
+/** The ids of pageEmailIdsInLane, newest first, for a caller that shows no total. */
+export async function newestEmailIdsInLane(
+  query: Omit<LanePageQuery, "rankedAt" | "dueSortedAt">,
+): Promise<string[]> {
+  if (query.scope.kind === "unknown") return [];
+  return (await pageIdsSql(query, laneFromSql(query))).map(({ id }) => id);
+}
+
 /**
  * One page of a lane: mail ids newest first, and how many there are in all.
  *
@@ -331,11 +346,7 @@ export async function pageEmailIdsInLane(
   const order = queueOrder(query);
   if (order) return rankedLanePage(query, from, order.flat);
   const [rows, totals] = await Promise.all([
-    prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-      SELECT e."id" AS id
-      ${from}
-      ORDER BY e."receivedAt" DESC, e."id" DESC
-      LIMIT ${query.take} OFFSET ${query.skip}`),
+    pageIdsSql(query, from),
     prisma.$queryRaw<Array<{ total: number }>>(Prisma.sql`
       SELECT COUNT(*)::int AS total
       ${from}`),

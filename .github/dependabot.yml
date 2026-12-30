@@ -18,6 +18,10 @@ multi-ecosystem-groups:
 updates:
   - package-ecosystem: "npm"
     directory: "/"
+    # pnpm takes no version younger than three days (minimumReleaseAge). One
+    # that Dependabot proposed sooner failed, and the weekly PR with it.
+    cooldown:
+      default-days: 4
     patterns: ["*"]
     multi-ecosystem-group: "weekly"
     # Biome is version-locked to the CI Lint job's setup-biome pin — bumping
@@ -88,6 +92,8 @@ updates:
   # "/", Dependabot tried the workspace's packages in this folder and failed.
   - package-ecosystem: "npm"
     directory: "/apps/mobile"
+    cooldown:
+      default-days: 4
     patterns: ["*"]
     multi-ecosystem-group: "weekly"
     ignore:

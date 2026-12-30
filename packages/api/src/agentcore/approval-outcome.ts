@@ -75,6 +75,12 @@ function argsOf(raw: unknown): Record<string, unknown> {
     : {};
 }
 
+/** The linked account the server chose for a prepared send, or null. */
+export function sendInboxOf(toolArgs: unknown): string | null {
+  const id = argsOf(toolArgs).from_inbox;
+  return typeof id === "string" && id ? id : null;
+}
+
 /** The mail a prepared send answers, or null for a new one. */
 export function replyTargetOf(toolArgs: unknown): string | null {
   const id = argsOf(toolArgs).in_reply_to_email_id;
@@ -83,16 +89,24 @@ export function replyTargetOf(toolArgs: unknown): string | null {
 
 /**
  * The version of a prepared mail: recipient, subject, body and the mail it
- * answers (which decides the account it leaves from). A client sends back the
+ * answers and the linked account it leaves from. A client sends back the
  * version it showed; the approve route refuses when the draft is another one.
  */
 export function draftVersion(toolName: string, toolArgs: unknown): string | null {
   if (toolName !== "send_email") return null;
   const args = argsOf(toolArgs);
   const text = (key: string) => (typeof args[key] === "string" ? args[key] : "");
+  const inbox = text("from_inbox");
   return createHash("sha256")
     .update(
-      JSON.stringify([text("to"), text("subject"), text("body"), text("in_reply_to_email_id")]),
+      JSON.stringify([
+        text("to"),
+        text("subject"),
+        text("body"),
+        text("in_reply_to_email_id"),
+        // Only when set, so that drafts from before it keep their version.
+        ...(inbox ? [inbox] : []),
+      ]),
     )
     .digest("hex");
 }
