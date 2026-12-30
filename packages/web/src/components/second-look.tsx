@@ -18,6 +18,39 @@ function wordsKey(note: SecondLookNote): string {
     : `secondLook.${note.kind}`;
 }
 
+/** Where the notes stand on a page, for the line that leads to them. */
+const NOTES_ID = "second-look";
+
+/** A note after which no ready-made answer is offered: first find out who this is. */
+export function holdsAnswers(notes: readonly SecondLookNote[] | undefined): boolean {
+  return notes?.some(({ kind }) => kind === "scamAsk" || kind === "claimsPast") ?? false;
+}
+
+/**
+ * Home on a phone: the answers come before the mail, so the notes lie below the
+ * fold. This line above the buttons leads there. Hidden where both are in view.
+ */
+export function SecondLookPointer({ notes }: { notes?: readonly SecondLookNote[] }) {
+  const { t } = useT();
+  if (!notes?.length) return null;
+  return (
+    <button
+      type="button"
+      data-testid="second-look-pointer"
+      onClick={() => {
+        const target = document.getElementById(NOTES_ID);
+        target?.scrollIntoView({ block: "center" });
+        target?.focus({ preventScroll: true });
+      }}
+      className="ph-checks focus-ring"
+    >
+      {t(notes.length === 1 ? "secondLook.pointer.one" : "secondLook.pointer.many", {
+        count: String(notes.length),
+      })}
+    </button>
+  );
+}
+
 export function SecondLook({
   notes,
   timeZone,
@@ -45,9 +78,11 @@ export function SecondLook({
   const missingFile = notes.some(({ kind }) => kind === "missingFile");
   return (
     <section
+      id={NOTES_ID}
+      tabIndex={-1}
       data-testid="second-look"
       aria-label={t("secondLook.title")}
-      className="flex flex-col gap-2 rounded-control border border-state-warn-line bg-state-warn-bg px-3 py-2 text-role-body text-ink"
+      className="focus-ring flex flex-col gap-2 rounded-control border border-state-warn-line bg-state-warn-bg px-3 py-2 text-role-body text-ink"
     >
       <h2 className="m-0 text-role-label font-semibold">{t("secondLook.title")}</h2>
       <ul className="m-0 flex list-none flex-col gap-2 p-0">

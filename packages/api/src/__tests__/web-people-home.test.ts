@@ -162,6 +162,14 @@ describe("people", () => {
     expect(people[1].mails[0].notice).toBeUndefined();
     const [notice] = peopleWaiting([item({ kind: "queueMail", primaryAction: "open" })], [], clock);
     expect(notice.mails[0].notice).toBe(true);
+    const say = (list: typeof people) =>
+      headline(
+        { loading: false, failed: false, incomplete: false, people: list, others: 0 },
+        clock,
+        "en",
+      ).key;
+    expect(say([people[0], notice])).toBe("peopleHome.headline.turn");
+    expect(say([people[0]])).toBe("peopleHome.headline.waiting.one");
     expect(people[1].mails[0]).toMatchObject({ tier: "QUEUE", dueAt: "2026-12-23T09:00:00Z" });
   });
   it("counts what is not a person", () => {

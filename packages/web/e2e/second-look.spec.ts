@@ -34,7 +34,7 @@ const WORDS: Record<
     from: "윤도현",
     subject: "어제 통화한 현수막",
     body: "안녕하세요. 어제 통화한 대로 진행하겠습니다.\n시안을 첨부드립니다. 내일 오후 3시에 뵙겠습니다.",
-    says: [/전에 약속했다는데/, /캘린더에 없어요: .*오후 3:00/, /첨부했다는 파일이 없어요/],
+    says: [/약속했다는데/, /캘린더에 안 보여요: .*오후 3:00/, /첨부했다는 파일을/],
     ask: "파일 다시 부탁하기",
     words: "첨부파일이 보이지 않습니다",
   },
@@ -42,7 +42,7 @@ const WORDS: Record<
     from: "Tess Lane",
     subject: "The banners from our call",
     body: "Hello, following our call yesterday I will go ahead.\nThe draft is attached. See you tomorrow at 3 pm.",
-    says: [/agreed before/, /Not in your calendar: .*3:00/, /There is none/],
+    says: [/Says you agreed/, /Not found in calendar: .*3:00/, /found no attached file/],
     ask: "Ask for the file again",
     words: "does not seem to be attached",
   },
@@ -50,7 +50,7 @@ const WORDS: Record<
     from: "何敏",
     subject: "昨天电话里说的横幅",
     body: "您好，按照昨天电话里说好的，我们开始制作。\n设计稿见附件。明天下午三点见。",
-    says: [/没有往来邮件/, /没有这个安排/, /但没有文件/],
+    says: [/没有找到往来邮件/, /日历里没有找到/, /没有找到对方说的附件/],
     ask: "请对方重发文件",
     words: "好像没有附件",
   },
@@ -141,13 +141,12 @@ for (const lang of ["ko", "en", "zh"] as const) {
   test(`every note is one line on a phone, ${lang}`, async ({ page }) => {
     const rest = [
       { kind: "scamAsk", giftCards: false },
-      { kind: "noSuchRequest" },
       { kind: "claimsPast" },
       { kind: "notInCalendar", at: AT },
     ];
     await open(page, lang, 390, "/today", rest);
     const lines = page.getByTestId("second-look").getByRole("listitem");
-    await expect(lines).toHaveCount(4);
+    await expect(lines).toHaveCount(3);
     for (const line of await lines.all()) {
       expect((await line.boundingBox())?.height).toBeLessThanOrEqual(30);
     }
@@ -159,6 +158,37 @@ for (const lang of ["ko", "en", "zh"] as const) {
     expect((await line.boundingBox())?.height).toBeLessThanOrEqual(30);
   });
 }
+
+for (const [lang, line, own] of [
+  ["ko", "확인할 것 3가지", "직접 쓰기"],
+  ["en", "3 things to check", "Write my own"],
+  ["zh", "有 3 点要核对", null],
+] as const) {
+  test(`a phone says above the buttons that there is something to check, ${lang}`, async ({
+    page,
+  }) => {
+    await open(page, lang, 390, "/today");
+    const pointer = page.getByRole("button", { name: line });
+    await expect(pointer).toBeInViewport({ ratio: 1 });
+    expect((await pointer.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect((await lowestContrast(pointer)).ratio).toBeGreaterThanOrEqual(4.5);
+    await shot(page, `second-look-pointer-${lang}-390`);
+    if (own) {
+      // No ready-made answer to a claim no mail shows: writing one's own is the main button.
+      await expect(page.getByRole("button", { name: own })).toHaveClass(/ph-primary/);
+      await expect(page.locator(".ph-actions .ph-primary")).toHaveCount(1);
+    }
+    await pointer.click();
+    await expect(page.getByTestId("second-look")).toBeFocused();
+    await expect(page.getByTestId("second-look")).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test("a wide Home has no such line", async ({ page }) => {
+  await open(page, "en", 1280, "/today");
+  await expect(page.getByTestId("second-look")).toBeVisible();
+  await expect(page.getByTestId("second-look-pointer")).toBeHidden();
+});
 
 test("nothing is said when nothing stands out", async ({ page }) => {
   await open(page, "en", 1280, "/email/mail-1", null);
