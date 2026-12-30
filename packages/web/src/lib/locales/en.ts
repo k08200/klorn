@@ -1204,6 +1204,7 @@ const en: Record<string, string> = {
   "calendar.v2.deleteTitle": "Delete this event?",
   "calendar.v2.deleted": "Deleted “{title}”.",
   "calendar.v2.draft": "Draft",
+  "calendar.v2.due.reply": "Reply to {name}",
   "calendar.v2.edit": "Edit",
   "calendar.v2.error.conflict": "That calendar can't take this change.",
   "calendar.v2.error.forbidden": "That calendar can't be written to from Klorn.",

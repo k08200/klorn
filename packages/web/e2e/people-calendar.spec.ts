@@ -1,0 +1,208 @@
+import type { Page } from "@playwright/test";
+import {
+  expect,
+  FLAGS_ON,
+  type Flags,
+  type Handler,
+  horizontalOverflow,
+  type Lang,
+  shot,
+  signedInUser,
+  signIn,
+  type Theme,
+  test,
+} from "./support/mail-cleanup";
+
+/**
+ * The calendar under PEOPLE_HOME (founder design v10, picture 5): seven days
+ * from today over the whole sheet, flat events, and the deadlines read from
+ * mail between them. Every API call is mocked, with made-up events and mail.
+ */
+
+const PEOPLE = {
+  ...FLAGS_ON,
+  shellV3: true,
+  mailV3: true,
+  peopleHome: true,
+  dueDigest: true,
+  calendarV2: true,
+} as unknown as Flags;
+
+/** Wednesday 23 December 2026, 11:20 in the test browser's zone. */
+const NOW = new Date(2026, 11, 23, 11, 20);
+const at = (day: number, hour: number, minute = 0) =>
+  new Date(2026, 11, 23 + day, hour, minute).toISOString();
+
+const event = (id: string, title: string, day: number, from: number, to: number) => ({
+  id,
+  title,
+  description: null,
+  location: null,
+  startTime: at(day, from),
+  endTime: at(day, Math.floor(to), (to % 1) * 60),
+  allDay: false,
+  color: null,
+  readOnly: false,
+});
+const EVENTS = [
+  event("v-1", "디자인 리뷰", 0, 10, 11),
+  event("v-2", "투자자 미팅", 0, 14, 15),
+  event("v-3", "주간 계획", 0, 17, 17.75),
+  event("v-4", "고객 통화", 1, 11, 12),
+  event("v-5", "팀 회의", 5, 10, 11),
+  {
+    ...event("v-6", "성탄절", 2, 0, 0),
+    startTime: "2026-12-25T00:00:00.000Z",
+    endTime: "2026-12-26T00:00:00.000Z",
+    allDay: true,
+    readOnly: true,
+  },
+];
+
+const need = (id: string, name: string, title: string, dueAt: string) => ({
+  id: `replyDeadline:${id}`,
+  kind: "replyDeadline",
+  sourceId: id,
+  title,
+  why: "",
+  from: `${name} <${id}@mail.example>`,
+  tier: "PUSH",
+  inboxAccountId: null,
+  inboxLabel: null,
+  primaryAction: "reply",
+  href: `/email/${id}`,
+  at: dueAt,
+  overdue: false,
+});
+
+const handler: Handler = (call) => {
+  const fixed: Record<string, unknown> = {
+    "/api/auth/me": { user: { ...signedInUser(PEOPLE), calendarV2: true, entitled: true } },
+    "/api/calendar": { events: EVENTS },
+    "/api/calendar/calendars": { accounts: [], defaultRef: null },
+    "/api/calendar/next": { now: NOW.toISOString(), timeZone: "UTC", events: [] },
+    "/api/today/needs-you": {
+      needsYouCount: 2,
+      items: [
+        need("e-1", "박서연", "계약서 수정본, 오늘 확인 가능할까요?", at(0, 18)),
+        need("e-2", "정하늘", "면접 가능 시간 회신 요청", at(1, 23, 59)),
+      ],
+      incomplete: [],
+      generatedAt: NOW.toISOString(),
+    },
+    "/api/commitments/due-soon": {
+      items: [
+        {
+          id: "c-1",
+          title: "챌린지 접수",
+          dueAt: at(6, 23, 59),
+          dueText: "",
+          dueBucket: "thisWeek",
+          dueDays: 6,
+          evidence: null,
+          origin: "mail",
+          counterpartyName: null,
+          counterpartyEmail: null,
+          emailId: "e-4",
+          subject: null,
+          linkedInboxAccountId: null,
+        },
+      ],
+    },
+    "/api/email/waiting-on": { minDays: 2, items: [] },
+    "/api/notifications": { notifications: [], unread: 0 },
+  };
+  if (call.method === "GET" && call.path in fixed) return { body: fixed[call.path] };
+  return undefined;
+};
+
+async function open(
+  page: Page,
+  options: { lang?: Lang; theme?: Theme; width?: number; height?: number } = {},
+) {
+  const { lang = "ko", theme = "light", width = 1600, height = 900 } = options;
+  await page.clock.setFixedTime(NOW);
+  await page.setViewportSize({ width, height });
+  await signIn(page, { flags: PEOPLE, lang, theme, handler });
+  await page.goto("/calendar");
+  await expect(page.locator(".ph-cal")).toBeVisible();
+}
+const due = (page: Page) => page.getByTestId("calendar-deadline");
+
+test("seven days from today, with the deadlines read from mail", async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole("heading", { level: 2, name: "12월 23일부터 29일" })).toBeVisible();
+  await expect(page.locator(".ph-cal-day")).toHaveCount(7);
+  await expect(page.locator(".ph-cal-day").first()).toHaveAttribute("aria-current", "date");
+  await expect(page.locator(".ph-cal-hour", { hasText: "낮 12" })).toBeVisible();
+
+  const event = (title: string) => page.locator(".ph-cal-event", { hasText: title });
+  await expect(event("디자인 리뷰")).toHaveAttribute("data-past", "true");
+  await expect(event("투자자 미팅")).not.toHaveAttribute("data-past", "true");
+
+  await expect(due(page)).toHaveCount(3);
+  const contract = due(page).filter({ hasText: "박서연님께 답장 오후 6시" });
+  await expect(contract).toHaveAttribute("data-urgent", "true");
+  await expect(contract).toBeInViewport();
+  await expect(due(page).filter({ hasText: "정하늘님께 답장" })).not.toHaveAttribute(
+    "data-urgent",
+    "true",
+  );
+  await expect(contract).toHaveAttribute("href", /^\/email\/e-1\?/);
+  await shot(page, "people-calendar-ko-1600");
+});
+
+test("a week on and back; Today returns", async ({ page }) => {
+  await open(page);
+  const title = page.locator(".ph-cal-title");
+  await page.getByRole("button", { name: "다음 기간" }).click();
+  await expect(title).toHaveText("12월 30일부터 1월 5일");
+  await page.getByRole("button", { name: "이전 기간" }).click();
+  await expect(title).toHaveText("12월 23일부터 29일");
+  await page.getByRole("button", { name: "다음 기간" }).click();
+  await page.getByRole("button", { name: "오늘", exact: true }).click();
+  await expect(title).toHaveText("12월 23일부터 29일");
+});
+
+test("the calendars and the bar open on a click, and C goes to the bar", async ({ page }) => {
+  await open(page);
+  const bar = page.locator("#calendar-nl-bar");
+  await expect(bar).toHaveCount(0);
+  await page.getByRole("button", { name: "캘린더", exact: true }).click();
+  await expect(bar).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "캘린더" })).toBeVisible();
+  await shot(page, "people-calendar-tools");
+  await page.getByRole("button", { name: "캘린더", exact: true }).click();
+  await expect(bar).toHaveCount(0);
+  await page.keyboard.press("c");
+  await expect(bar).toBeFocused();
+});
+
+test("an event opens beside the week", async ({ page }) => {
+  await open(page);
+  await page.locator(".ph-cal-event", { hasText: "투자자 미팅" }).click();
+  await expect(page.getByRole("button", { name: "일정 상세 닫기" })).toBeVisible();
+  await expect(page.locator(".ph-cal-day")).toHaveCount(7);
+  await shot(page, "people-calendar-peek");
+});
+
+for (const [name, options] of [
+  ["1000-en", { width: 1000, height: 750, lang: "en" }],
+  ["700-dark", { width: 700, height: 800, theme: "dark" }],
+  ["390", { width: 390, height: 844 }],
+  ["1366", { width: 1366, height: 768 }],
+] as const) {
+  test(`fits ${name}`, async ({ page }) => {
+    await open(page, options);
+    await expect(page.locator(".ph-cal-title")).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+    await shot(page, `people-calendar-${name}`);
+  });
+}
+
+test("the month lies on the sheet", async ({ page }) => {
+  await open(page, { theme: "dark" });
+  await page.getByRole("radio", { name: "월", exact: true }).click();
+  await expect(page.locator(".ph-cal-title")).toContainText("12월");
+  await shot(page, "people-calendar-month-dark");
+});

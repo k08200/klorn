@@ -23,6 +23,7 @@
 import type { SuggestedSlotWire } from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import { type KeyboardEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { askContextForEvent } from "../../lib/actions/ask-about";
 import { useAskAbout } from "../../lib/actions/use-ask-about";
 import { isComposingEvent, isTypingTarget } from "../../lib/hotkeys";
@@ -32,6 +33,7 @@ import { captureClientError } from "../../lib/sentry";
 import { useFillMain } from "../../lib/use-fill-main";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useDisplayTimeZone } from "../../lib/use-time-zone";
+import { usePeopleHome } from "../people-home/people-state";
 import Button from "../ui/button";
 import Dialog from "../ui/dialog";
 import SegmentedControl from "../ui/segmented-control";
@@ -74,6 +76,7 @@ import { FindATimePanel } from "./find-a-time/find-a-time-panel";
 import { AgendaView, MonthView } from "./list-views";
 import { formatTime } from "./month-utils";
 import { NlBar } from "./nl-bar";
+import { dueTime, type MailDeadline, mailDeadlines, spanTitle } from "./people-week";
 import { layoutDays, overlapCount, type PositionedEvent } from "./time-grid/layout";
 import { TimeGrid } from "./time-grid/time-grid";
 import { joinableSoon } from "./up-next-model";
@@ -151,17 +154,27 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
   const railUp = useMediaQuery("(min-width: 37.5rem)");
   const fillHeight = useFillMain(railUp, rootRef, 512);
   const nlRef = useRef<HTMLInputElement>(null);
+  const people = usePeopleHome();
 
   // ── View state ──────────────────────────────────────────────────────────
   const [anchor, setAnchor] = useState(todayKey);
   const [chosenView, setChosenView] = useState<CalendarViewKind | null>(null);
   const view = chosenView ?? openingView(readStoredView(width), width);
   const days = useMemo(
-    () => visibleDays(view, anchor, workWeekForWidth(width)),
-    [view, anchor, width],
+    () => visibleDays(view, anchor, workWeekForWidth(width), people !== null),
+    [view, anchor, width, people !== null],
   );
   const range = useMemo(() => rangeForDays(days, timeZone), [days, timeZone]);
-  const showRail = width >= RAIL_MIN;
+  const wide = width >= RAIL_MIN;
+  // PEOPLE_HOME: the week has the whole sheet; the rail and the bar open on a click.
+  const [tools, setTools] = useState(false);
+  const showRail = people ? tools : wide;
+  const step = (direction: 1 | -1) =>
+    setAnchor((a) =>
+      people && view === "week"
+        ? addDays(a, days.length * direction)
+        : shiftAnchor(view, a, direction),
+    );
 
   // ── Data ────────────────────────────────────────────────────────────────
   const eventsQuery = useCalendarEvents(range.start, range.end);
@@ -422,10 +435,13 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
     const key = event.key;
     let handled = true;
     if (key === "t") setAnchor(todayKey);
-    else if (key === "j" || key === "n") setAnchor((a) => shiftAnchor(view, a, 1));
-    else if (key === "k" || key === "p") setAnchor((a) => shiftAnchor(view, a, -1));
-    else if (key === "c") nlRef.current?.focus();
-    else if (key === "f" && flags.schedulingPanel) setFinding(true);
+    else if (key === "j" || key === "n") step(1);
+    else if (key === "k" || key === "p") step(-1);
+    else if (key === "c") {
+      // The bar has to be on the page before it can take focus.
+      flushSync(() => setTools(true));
+      nlRef.current?.focus();
+    } else if (key === "f" && flags.schedulingPanel) setFinding(true);
     else if (key === "J") {
       const next = upNext.data?.events[0];
       const href = next ? safeMeetingHref(next.joinUrl) : null;
@@ -478,6 +494,29 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
     />
   );
 
+  const deadlines = useMemo(
+    () =>
+      people
+        ? mailDeadlines(
+            [
+              ...people.waiting.flatMap((person) =>
+                person.mails.map((mail) => ({ ...mail, name: person.name })),
+              ),
+              ...people.deadlines.map((item) => ({ ...item, name: null })),
+            ],
+            todayKey,
+            timeZone,
+          )
+        : [],
+    [people, todayKey, timeZone],
+  );
+  const deadlineLabel = (item: MailDeadline) => {
+    const words = item.name ? t("calendar.v2.due.reply", { name: item.name }) : item.title;
+    return item.minutes === null
+      ? words
+      : `${words} ${dueTime(item.at, item.minutes, locale, timeZone)}`;
+  };
+
   const commonView = {
     days,
     events,
@@ -497,15 +536,17 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
       tabIndex={-1}
       onKeyDown={onKeyDown}
       style={fillHeight === undefined ? undefined : { height: fillHeight }}
-      className="flex h-[calc(100dvh-4rem)] min-h-[32rem] flex-col gap-3 p-pane outline-none max-rail:h-auto"
+      className={`flex h-[calc(100dvh-4rem)] min-h-[32rem] flex-col gap-3 outline-none max-rail:h-auto ${
+        people ? "ph-cal" : "p-pane"
+      }`}
     >
-      <header className="flex flex-wrap items-center gap-2">
+      <header className={people ? "ph-cal-head" : "flex flex-wrap items-center gap-2"}>
         <h1 className="sr-only">{t("nav.calendar")}</h1>
-        <div className="flex items-center gap-1">
+        <div className={people ? "ph-cal-step" : "flex items-center gap-1"}>
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setAnchor((a) => shiftAnchor(view, a, -1))}
+            onClick={() => step(-1)}
             aria-label={t("calendar.v2.prev")}
           >
             ‹
@@ -513,24 +554,33 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setAnchor((a) => shiftAnchor(view, a, 1))}
+            onClick={() => step(1)}
             aria-label={t("calendar.v2.next")}
           >
             ›
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => setAnchor(todayKey)}>
+          <Button
+            variant={people ? "ghost" : "secondary"}
+            size="sm"
+            onClick={() => setAnchor(todayKey)}
+          >
             {t("calendar.v2.today")}
           </Button>
         </div>
-        <h2 className="min-w-0 truncate text-role-head text-ink" aria-live="polite">
-          {rangeTitle(view, days, locale)}
+        <h2
+          className={people ? "ph-cal-title" : "min-w-0 truncate text-role-head text-ink"}
+          aria-live="polite"
+        >
+          {people && view !== "month" && view !== "year"
+            ? spanTitle(days, todayKey, locale)
+            : rangeTitle(view, days, locale)}
           {overlaps > 0 && view !== "month" && view !== "year" && (
             <span className="ml-2 text-role-meta text-state-warn-ink">
               ⚠ {t("calendar.v2.overlapCount", { count: String(overlaps) })}
             </span>
           )}
         </h2>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className={people ? "ph-cal-tools" : "ml-auto flex flex-wrap items-center gap-2"}>
           <SegmentedControl
             segments={viewSegments}
             value={view}
@@ -539,20 +589,29 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
           />
           {flags.schedulingPanel && (
             <Button
-              variant="secondary"
+              variant={people ? "ghost" : "secondary"}
               onClick={() => setFinding((v) => !v)}
               aria-expanded={finding}
             >
               {t("calendar.v2.find.title")}
             </Button>
           )}
-          <Button variant="primary" onClick={() => openNew()}>
+          {people && (
+            <Button variant="ghost" onClick={() => setTools((v) => !v)} aria-expanded={tools}>
+              {t("calendar.v2.calendars")}
+            </Button>
+          )}
+          <Button
+            variant={people ? "ghost" : "primary"}
+            onClick={() => openNew()}
+            className={people ? "ph-cal-new" : ""}
+          >
             {t("calendar.newEvent")}
           </Button>
         </div>
       </header>
 
-      <NlBar ref={nlRef} onParsed={onParsed} />
+      {(!people || tools) && <NlBar ref={nlRef} onParsed={onParsed} />}
 
       {status && (
         <div
@@ -583,9 +642,12 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 gap-3">
+      <div className={people ? "ph-cal-body" : "flex min-h-0 flex-1 gap-3"}>
         {showRail && (
-          <nav aria-label={t("calendar.v2.rail")} className="w-60 shrink-0 overflow-y-auto">
+          <nav
+            aria-label={t("calendar.v2.rail")}
+            className={people ? "ph-cal-rail" : "w-60 shrink-0 overflow-y-auto"}
+          >
             <UpNext data={upNext.data} timeZone={timeZone} onOpen={setSelectedId} />
             <MiniMonth anchor={anchor} shown={days} todayKey={todayKey} onPick={openDay} />
             <CalendarsList
@@ -599,7 +661,7 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
 
         <div
           aria-busy={refetchingRange || undefined}
-          className={`min-h-0 min-w-0 flex-1 flex-col transition-opacity motion-reduce:transition-none ${
+          className={`${people ? "ph-cal-view " : ""}min-h-0 min-w-0 flex-1 flex-col transition-opacity motion-reduce:transition-none ${
             findFills ? "hidden" : "flex"
           } ${refetchingRange ? "opacity-70" : ""}`}
         >
@@ -659,6 +721,7 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
                     })
                   : undefined
               }
+              flat={people ? { deadlines, deadlineLabel } : undefined}
               onNudge={(e, d) => void onNudge(e, d)}
               onCreate={(dayKey, from, to) =>
                 openNew(
@@ -673,7 +736,7 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
           )}
         </div>
 
-        {(finding || (selected && showRail)) && (
+        {(finding || (selected && wide)) && (
           <div
             className={`flex flex-col gap-3 overflow-y-auto ${
               findFills ? "min-w-0 flex-1" : "w-[22.5rem] shrink-0"
@@ -687,13 +750,13 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
                 onClose={() => setFinding(false)}
               />
             )}
-            {showRail && peek}
+            {wide && peek}
           </div>
         )}
       </div>
 
       {/* Under 1200px the peek is a dialog over the view. */}
-      {!showRail && selected && (
+      {!wide && selected && (
         <Dialog
           open
           onClose={() => setSelectedId(null)}

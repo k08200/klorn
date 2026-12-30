@@ -15,6 +15,9 @@
     --ph-red: #c0203a;
     --ph-line: #e3eaf6;
     --ph-edge: #d5e0f5;
+    --ph-cal-tint: #dfe8fe;
+    --ph-cal-over: #f1f3f8;
+    --ph-cal-edge: #7f9ce6;
     --ph-mark: #cbdcff;
     --ph-on-bg: #e6eeff;
     --ph-on-ink: #173fb0;
@@ -49,6 +52,9 @@
     --ph-red: #ff8ea0;
     --ph-line: #2b2e37;
     --ph-edge: #3a3f4c;
+    --ph-cal-tint: #1d2f5c;
+    --ph-cal-over: #22252d;
+    --ph-cal-edge: #5c7fd0;
     --ph-mark: #27408a;
     --ph-on-bg: #1e2f5e;
     --ph-on-ink: #d3e0ff;
@@ -1495,6 +1501,244 @@
     --hairline-control: var(--ph-edge);
   }
 
+  /* ── The calendar's inside ───────────────────────────────── */
+  .ph-cal {
+    --ph-cal-hours: 64px;
+    gap: 0;
+    padding: 0 40px;
+    font-size: 15px;
+    line-height: 24px;
+    letter-spacing: -0.01em;
+    color: var(--ph-ink);
+    container-type: inline-size;
+  }
+  .ph-cal > :not(header, .ph-cal-body) {
+    margin-bottom: 12px;
+  }
+  .ph-cal-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    min-height: 64px;
+    padding-block: 8px;
+  }
+  .ph-cal-title {
+    order: -1;
+    min-width: 0;
+    margin-right: 8px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 28px;
+    letter-spacing: -0.02em;
+  }
+  .ph-cal-step,
+  .ph-cal-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .ph-cal-tools {
+    margin-left: auto;
+    margin-right: -8px;
+  }
+  .ph-cal-head button {
+    min-height: 36px;
+    border-radius: 12px !important;
+    font-size: 15px !important;
+    color: var(--ph-ink-2) !important;
+    white-space: nowrap;
+  }
+  .ph-cal-head button:is([aria-checked="true"], [aria-expanded="true"]) {
+    color: var(--ph-ink) !important;
+    background: var(--ph-tint) !important;
+    box-shadow: none !important;
+  }
+  .ph-cal-head [role="radiogroup"] {
+    border-color: transparent !important;
+    background: none !important;
+    box-shadow: none !important;
+  }
+  .ph-cal-head .ph-cal-new {
+    padding-inline: 8px !important;
+    font-weight: 600 !important;
+    color: var(--ph-blue) !important;
+  }
+  .ph-cal-body {
+    display: flex;
+    flex: 1 1 0%;
+    gap: 24px;
+    min-height: 0;
+  }
+  .ph-cal-rail {
+    flex: none;
+    width: 240px;
+    overflow-y: auto;
+  }
+  /* Month, year and schedule lie on the sheet too: no card in a card. */
+  .ph-cal-view > div {
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  .ph-cal-days,
+  .ph-cal-allday {
+    display: grid;
+  }
+  .ph-cal-day {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    margin-left: 4px;
+    padding-inline: 8px;
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--ph-ink-2);
+  }
+  .ph-cal-day:hover {
+    background: var(--ph-tint);
+  }
+  .ph-cal-date {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 32px;
+    letter-spacing: -0.02em;
+    color: var(--ph-ink);
+  }
+  [aria-current="date"] > .ph-cal-date {
+    min-width: 40px;
+    padding-inline: 8px;
+    border-radius: 10px;
+    text-align: center;
+    color: #fff;
+    background: #1d4fd7;
+  }
+  .ph-cal-hour {
+    left: 0;
+    font-size: 13px;
+    line-height: 20px;
+    letter-spacing: 0;
+    white-space: nowrap;
+    color: var(--ph-ink-2);
+  }
+  .ph-cal-hour.absolute {
+    transform: translateY(-50%);
+  }
+  .ph-cal-allday {
+    border-bottom: 1px solid var(--ph-line);
+  }
+  .ph-cal-allday > .ph-cal-hour {
+    padding-top: 4px;
+  }
+  .ph-cal-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 4px 8px;
+    border-left: 1px solid var(--ph-line);
+  }
+  .ph-cal-event {
+    display: flex;
+    flex-direction: column;
+    min-height: 18px;
+    overflow: hidden;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: left;
+    color: var(--ph-ink);
+    background: var(--ph-cal-tint);
+  }
+  .ph-cal-event:hover {
+    filter: brightness(0.97);
+  }
+  .ph-cal-event > span + span {
+    font-size: 13px;
+    color: var(--ph-ink-2);
+  }
+  .ph-cal-event[data-past] {
+    color: var(--ph-ink-2);
+    background: var(--ph-cal-over);
+  }
+  .ph-cal-event[data-draft] {
+    background: var(--ph-paper);
+    box-shadow: inset 0 0 0 1.5px var(--ph-cal-edge);
+  }
+  .ph-cal-event[data-selected] {
+    box-shadow: inset 0 0 0 2px var(--ph-blue);
+  }
+  .ph-cal-event-day,
+  .ph-cal-due-day {
+    display: block;
+    width: 100%;
+    min-height: 28px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ph-cal-due-day {
+    font-weight: 500;
+    color: var(--ph-blue);
+    box-shadow: inset 0 0 0 1.5px var(--ph-cal-edge);
+  }
+  .ph-cal-due-day[data-urgent] {
+    color: var(--ph-red);
+    box-shadow: inset 0 0 0 1.5px var(--ph-red);
+  }
+  a.ph-cal-due-day:hover {
+    background: var(--ph-tint);
+  }
+  .ph-cal-due {
+    position: absolute;
+    inset-inline: 0 4px;
+    z-index: 5;
+    padding: 4px 8px 0;
+    border-top: 2px solid var(--ph-blue);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: var(--ph-blue);
+  }
+  .ph-cal-due > span {
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: var(--ph-paper);
+  }
+  .ph-cal-due[data-urgent] {
+    border-color: var(--ph-red);
+    color: var(--ph-red);
+  }
+  .ph-cal-due[data-above] {
+    padding: 0 8px 4px;
+    border-top: 0;
+    border-bottom: 2px solid currentcolor;
+    transform: translateY(-100%);
+  }
+  .ph-cal-now {
+    border-top: 2px solid var(--ph-ink);
+  }
+  @container (max-width: 760px) {
+    .ph-cal-body {
+      flex-direction: column;
+    }
+    .ph-cal-rail {
+      width: auto;
+      max-height: 40%;
+    }
+  }
+
   /* ── Smaller windows ─────────────────────────────────────── */
   .ph-phone-bar {
     display: none;
@@ -1515,6 +1759,10 @@
     }
   }
   @media (max-width: 1000px) {
+    .ph-cal {
+      --ph-cal-hours: 56px;
+      padding-inline: 24px;
+    }
     .ph-crowd:not([data-compact]) {
       flex-direction: column;
       height: 252px;
@@ -1635,6 +1883,9 @@
     }
   }
   @media (width < 37.5rem) {
+    .ph-cal {
+      padding-inline: 16px;
+    }
     .ph-frame {
       --ph-gap: 0px;
       background:
