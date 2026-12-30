@@ -27,6 +27,8 @@ interface UseListTriageOptions {
   moveLane: (email: EmailListItem, tier: LiveTier) => void;
   undo: () => void;
   canUndo: boolean;
+  /** The action to undo is still running: Z says so instead of "nothing to undo". */
+  undoBusy?: boolean;
   compose: () => void;
   focusSearch: () => void;
   /**
@@ -178,7 +180,10 @@ export function useListTriage(options: UseListTriageOptions): {
       },
       "mail.undo": {
         run: options.undo,
-        disabledReason: () => (options.canUndo ? null : t("keys.reason.nothingToUndo")),
+        disabledReason: () => {
+          if (options.canUndo) return null;
+          return t(options.undoBusy ? "keys.reason.busy" : "keys.reason.nothingToUndo");
+        },
       },
       "mail.compose": { run: options.compose },
       "mail.search": { run: options.focusSearch },

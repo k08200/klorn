@@ -10,6 +10,9 @@
       "prisma",
       "esbuild"
     ],
+    "ignoredOptionalDependencies": [
+      "@napi-rs/canvas"
+    ],
     "overrides": {
       "@grpc/grpc-js": ">=1.14.5 <2",
       "@humanfs/node": ">=0.16.8 <0.17",
@@ -50,7 +53,7 @@
       "zod": ">=4.6.6 <5",
       "cross-spawn@^7.0.0": ">=7.1.2 <8",
       "glob@^14.0.0": ">=14.0.7 <15",
-      "minimatch@^11.0.0": ">=11.0.10 <12",
+      "minimatch@^11.0.0": ">=11.0.25 <12",
       "faye-websocket@0.11.4>websocket-driver": ">=0.8.3 <0.9"
     }
   },

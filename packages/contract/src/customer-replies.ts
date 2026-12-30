@@ -8,6 +8,18 @@
  */
 export type CustomerReplyQuoteStatus = "awaitingQuote" | "unverified";
 
+/** A mail a website's contact form sent for a visitor. */
+export interface WebsiteFormSource {
+  /**
+   * The address the visitor left, typed by a stranger and not checked: show it
+   * in full before anything is sent to it. Null when the form holds none to
+   * rely on; `from` is then no address to answer either.
+   */
+  replyTo: string | null;
+  /** The name the visitor typed. */
+  name?: string;
+}
+
 /** The source fields shared by dated replies and undated quote requests. */
 export interface CustomerReplySource {
   emailId: string;
@@ -34,6 +46,8 @@ export interface CustomerReplySource {
    * IMAP mail, which is closed alone. Optional so older clients keep parsing.
    */
   doneScope?: "thread";
+  /** Present when the request came through a website's contact form. */
+  websiteForm?: WebsiteFormSource;
 }
 
 export interface CustomerReply extends CustomerReplySource {
@@ -63,6 +77,8 @@ export interface CustomerRepliesResponse {
   undatedQuotes?: CustomerUndatedQuote[];
   gmailCheckIncomplete: boolean;
   nextCursor: string | null;
+  /** Mails still wait to be read, so requests may be missing. Omitted otherwise. */
+  stillReading?: true;
 }
 
 /**

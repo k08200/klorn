@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { attachmentViewOpenTo, pdfViewOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
@@ -6,6 +7,7 @@ import { createCompletion, MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
 import { storedFailure } from "../public-failure.js";
 import { wrapUntrusted } from "../untrusted.js";
+import { looksLikePdf, looksViewable } from "./attachment-view.js";
 
 const MAX_STORED_TEXT = 24_000;
 const MAX_ANALYSIS_TEXT = 8_000;
@@ -38,6 +40,8 @@ export interface EmailAttachmentView {
   category: string | null;
   analysisStatus: string;
   analysisError: string | null;
+  /** The web may show it on screen (ATTACHMENT_VIEW_ENABLED); absent otherwise. */
+  canView?: true;
 }
 
 export interface AttachmentCandidateProfile {
@@ -170,7 +174,14 @@ export async function listEmailAttachments(
     WHERE "userId" = ${userId} AND "emailId" = ANY(${emailIds})
     ORDER BY "createdAt" ASC
   `;
-  return rows.map(serialize);
+  const view = attachmentViewOpenTo(userId);
+  const pdf = pdfViewOpenTo(userId);
+  return rows.map((row) => ({
+    ...serialize(row),
+    ...((view && looksViewable(row)) || (pdf && looksLikePdf(row))
+      ? { canView: true as const }
+      : {}),
+  }));
 }
 
 function buildTextPreview(value: string | null): string | null {

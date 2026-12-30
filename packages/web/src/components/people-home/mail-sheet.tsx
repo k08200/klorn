@@ -206,6 +206,7 @@ function AnswerSide({
     : (answers.data?.question ?? mail.title);
 
   const contact = writing?.kind === "verify" ? warning?.knownContact : null;
+  const form = detail.websiteForm;
   const outgoing = contact
     ? {
         to: contact.address,
@@ -214,8 +215,12 @@ function AnswerSide({
         accountId: detail.linkedInboxAccountId ?? null,
       }
     : {
-        to: answers.data?.to ?? detail.senderEmail ?? person.address,
-        toName: person.name,
+        to: form
+          ? (form.replyTo ?? "")
+          : (answers.data?.to ?? detail.senderEmail ?? person.address),
+        // Typed by a stranger: the whole address, not a name.
+        toName: form ? (form.replyTo ?? t("peopleHome.form.noAddress")) : person.name,
+        wholeAddress: form !== undefined,
         subject: answers.data?.subject ?? replySubject(detail.subject),
         accountId: detail.linkedInboxAccountId ?? null,
         inReplyToEmailId: detail.id,

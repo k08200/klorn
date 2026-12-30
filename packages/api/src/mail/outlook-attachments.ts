@@ -76,10 +76,15 @@ export async function fetchOutlookAttachmentBytes(
   graphMessageId: string,
   attachmentId: string,
   maxBytes: number,
+  stop?: AbortSignal,
 ): Promise<OutlookBytesResult> {
+  const limit = AbortSignal.timeout(GRAPH_TIMEOUT_MS);
   const res = await fetch(
     `${attachmentsUrl(graphMessageId)}/${encodeURIComponent(attachmentId)}/$value`,
-    { headers: graphHeaders(accessToken), signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS) },
+    {
+      headers: graphHeaders(accessToken),
+      signal: stop ? AbortSignal.any([limit, stop]) : limit,
+    },
   );
   if (!res.ok) {
     await res.body?.cancel().catch(() => undefined);

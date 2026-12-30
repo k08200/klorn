@@ -181,6 +181,16 @@ export function htmlLinkHostsOf(from: string, html: string): LinkHosts {
   return judgeHosts(from, hostsInHtml(html));
 }
 
+/** Both parts of a mail: "own" only when neither leads elsewhere. */
+export function mailLinkHosts(mail: { from: string; body: string; htmlBody?: string }): LinkHosts {
+  const found = [
+    linkHostsOf(mail.from, mail.body),
+    htmlLinkHostsOf(mail.from, mail.htmlBody ?? ""),
+  ];
+  if (found.includes("foreign")) return "foreign";
+  return found.includes("own") ? "own" : "none";
+}
+
 /** "Reply with the code", "카드번호를 회신", "把验证码回复": no service asks for that. */
 const REPLY_RE =
   /\b(?:reply|respond|send (?:us|it|them)|text back|e-?mail (?:us|back))\b|회신|답장|답신|回复|回覆|回信|发给我们|發給我們/i;

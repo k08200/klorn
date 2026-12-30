@@ -256,6 +256,108 @@ test("beside an open mail the list shows whole subjects and every lane", async (
   await snap(page, "split-reader");
 });
 
+const reader = (page: Page) => page.locator("[data-reader-scroll]");
+const widthOf = async (page: Page) => (await reader(page).boundingBox())?.width ?? 0;
+
+/** Room for the mail: what it gets alone, and beside the open Assistant. */
+const WIDTHS = [
+  { width: 1024, beside: false, list: true, room: 470 },
+  { width: 1200, beside: true, list: false, room: 480 },
+  { width: 1280, beside: true, list: false, room: 480 },
+  { width: 1440, beside: true, list: true, room: 480 },
+];
+
+for (const lang of ["en", "ko", "zh"] as const) {
+  for (const { width, beside, list, room } of WIDTHS) {
+    test(`an open mail stays readable with the Assistant open: ${lang}, ${width}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await signIn(page, { flags: V3, handler: splitApi(), lane: "PUSH", lang });
+      await page.goto("/email/e-1?markRead=false");
+      const body = page.getByText("The first line of the mail itself.").last();
+      await expect(body).toBeVisible();
+      await expect.poll(() => widthOf(page)).toBeGreaterThanOrEqual(room);
+      await expect(page.getByTestId("mail-row").first()).toBeVisible();
+
+      await page.keyboard.press("Control+j");
+      await expect(page.getByTestId("assistant-overlay")).toHaveCount(beside ? 0 : 1);
+      await expect(page.getByTestId("mail-row").first()).toBeVisible({ visible: list });
+      await expect.poll(() => widthOf(page)).toBeGreaterThanOrEqual(room);
+      await expect(body).toBeVisible();
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(over).toBeLessThanOrEqual(0);
+      await snap(page, `assistant-beside-mail-${lang}-${width}`);
+
+      await page.keyboard.press("Control+j");
+      await expect(page.getByTestId("mail-row").first()).toBeVisible();
+    });
+  }
+}
+
+test("the widest Assistant still leaves the mail its room, and gets its width back", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("klorn.split.assistant", "560"));
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await signIn(page, { flags: V3, handler: splitApi(), lane: "PUSH" });
+  await page.goto("/email/e-1?markRead=false");
+  await expect(page.getByTestId("mail-row").first()).toBeVisible();
+  await page.keyboard.press("Control+j");
+  await expect(page.getByTestId("mail-row").first()).toBeHidden();
+  await expect.poll(() => widthOf(page)).toBeGreaterThanOrEqual(480);
+  await page.setViewportSize({ width: 1800, height: 900 });
+  await expect(page.getByRole("separator").last()).toHaveAttribute("aria-valuenow", "560");
+  await expect(page.getByTestId("mail-row").first()).toBeVisible();
+});
+
+for (const [lang, name] of [
+  ["en", /Mail/],
+  ["ko", /메일/],
+  ["zh", /邮件/],
+] as const) {
+  test(`Back brings the folded list back, the Assistant stays open: ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await signIn(page, { flags: V3, handler: splitApi(), lane: "PUSH", lang });
+    const row = page.getByTestId("mail-row").first();
+    const panel = page.getByRole("separator");
+    const back = reader(page).getByRole("link", { name }).first();
+    for (const how of ["click", "keyboard"] as const) {
+      await page.goto("/email/e-1?markRead=false");
+      await expect(row).toBeVisible();
+      await page.keyboard.press("Control+j");
+      await expect(row).toBeHidden();
+      const box = await back.boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      if (how === "click") await back.click();
+      else {
+        await back.focus();
+        await page.keyboard.press("Enter");
+      }
+      await expect(page).toHaveURL(/\/email(\?|$)/);
+      await expect(row).toBeVisible();
+      await expect(panel).toHaveCount(1);
+    }
+  });
+}
+
+test("opening the Assistant keeps the page as it is, with what was typed", async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await signIn(page, { flags: V3, handler: splitApi(), lane: "PUSH" });
+  await page.goto("/email/e-1?markRead=false");
+  await expect(page.getByTestId("mail-row").first()).toBeVisible();
+  await page.locator("#main").evaluate((el) => el.setAttribute("data-same", ""));
+  const reply = page.getByPlaceholder("Write your reply");
+  await reply.fill("Half a sentence");
+  await page.keyboard.press("Control+j");
+  await expect(page.getByTestId("mail-row").first()).toBeHidden();
+  await expect(page.locator("#main[data-same]")).toHaveCount(1);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(page.getByTestId("assistant-overlay")).toBeVisible();
+  await expect(page.locator("#main[data-same]")).toHaveCount(1);
+  await expect(reply).toHaveValue("Half a sentence");
+});
+
 test("Up next names the day when the event is not today", async ({ page }) => {
   // Wide enough for the calendar's own rail, where Up next lives.
   await page.setViewportSize({ width: 1800, height: 900 });

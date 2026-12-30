@@ -46,6 +46,7 @@ import { storedFailure } from "../public-failure.js";
 import { dbFailureFacts } from "../report-db-failure.js";
 import { attachmentDisposition } from "../storage/download-name.js";
 import { parseJsonArray, parseJsonRecord, safeAttachmentFilename } from "./email.js";
+import { registerAttachmentViewRoute } from "./email-attachment-view.js";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────
 
@@ -492,6 +493,9 @@ export async function registerEmailAttachmentsRoutes(app: FastifyInstance) {
       return reply.send(buffer);
     },
   );
+
+  // GET /api/email/:id/attachments/:attachmentId/view (dark while off)
+  registerAttachmentViewRoute(app);
 
   // POST /api/email/:id/attachments/:attachmentId/convert
   app.post(

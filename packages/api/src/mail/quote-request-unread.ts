@@ -6,9 +6,13 @@
  * never saw the rest.
  *
  * Only id, sender and date are read, never a body, and after the first scan
- * only rows written since the last one.
+ * only rows written since the last one. While QUOTE_REQUEST_FORMS_ENABLED is open
+ * to the user, automated senders count too, and the user's own addresses: a
+ * website's form sends from either for its visitor, and no rule on the mail's
+ * looks told all of them from a notice.
  */
 
+import { quoteRequestFormsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { loadOwnAddresses } from "../pim/coattendance/coattendance-store.js";
@@ -34,7 +38,8 @@ const scans = new Map<string, Scan>();
 
 /**
  * Ids of the mails a person wrote to the user, newest first: neither an
- * automated sender nor one of the user's own addresses. `open` is the filter of
+ * automated sender nor one of the user's own addresses, unless website forms are
+ * read for the user. `open` is the filter of
  * Today's page query (owner, window, unanswered, connected mailbox, no bulk
  * mail). An id may be stale, so the caller fetches by id with `open` again.
  */
@@ -54,8 +59,10 @@ export async function personalMailIds(userId: string, open: object): Promise<str
   });
   const own = rows.length ? await loadOwnAddresses(userId) : new Set<string>();
   const mails = new Map(last?.mails);
+  const formsOpen = quoteRequestFormsOpenTo(userId);
   for (const { id, from, receivedAt } of rows) {
-    if (isAutomatedSender(from) || own.has(extractEmailAddress(from).toLowerCase())) continue;
+    const nobodys = isAutomatedSender(from) || own.has(extractEmailAddress(from).toLowerCase());
+    if (nobodys && !formsOpen) continue;
     mails.set(id, receivedAt.getTime());
   }
   const newest = [...mails].sort(([, a], [, b]) => b - a).slice(0, MAX_UNREAD_IDS);
