@@ -11,12 +11,24 @@
 -- It must be applied BEFORE the code: the new client selects the columns.
 -- Rollback: revert the code; the columns can stay.
 --
--- If it fails on lock_timeout, Prisma records the migration as failed: run
+-- If it fails, Prisma records the migration as failed: run
 -- `prisma migrate resolve --rolled-back 20261225120000_push_row_session` and redeploy.
-SET LOCAL lock_timeout = '5s';
+--
+-- Up to 5 tries, each waiting at most 3 s for the lock, with 2 s between them:
+-- a long query on the table then costs a pause, not a failed deploy. A try that
+-- times out leaves nothing behind. After the last one the migration fails.
+SET LOCAL lock_timeout = '3s';
 
--- AlterTable
-ALTER TABLE "DevicePushToken" ADD COLUMN     "sessionId" TEXT;
-
--- AlterTable
-ALTER TABLE "PushSubscription" ADD COLUMN     "sessionId" TEXT;
+DO $$
+BEGIN
+  FOR attempt IN 1..5 LOOP
+    BEGIN
+      ALTER TABLE "DevicePushToken" ADD COLUMN "sessionId" TEXT;
+      ALTER TABLE "PushSubscription" ADD COLUMN "sessionId" TEXT;
+      RETURN;
+    EXCEPTION WHEN lock_not_available THEN
+      IF attempt = 5 THEN RAISE; END IF;
+      PERFORM pg_sleep(2);
+    END;
+  END LOOP;
+END $$;
