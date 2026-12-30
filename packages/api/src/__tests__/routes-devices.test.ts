@@ -39,9 +39,9 @@ vi.mock("../db.js", () => {
         for (const d of store.values()) if (d.userId === where.userId) r.push(d);
         return r;
       }),
-      deleteMany: vi.fn(async ({ where }: { where: { userId: string; tokenHash: string } }) => {
+      deleteMany: vi.fn(async ({ where }: { where: { userId: string; id: { in: string[] } } }) => {
         for (const d of store.values())
-          if (d.userId === where.userId && d.tokenHash === where.tokenHash) store.delete(d.id);
+          if (d.userId === where.userId && where.id.in.includes(d.id)) store.delete(d.id);
         return { count: 1 };
       }),
       count: vi.fn(async () => store.size),

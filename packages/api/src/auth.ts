@@ -2,8 +2,7 @@ import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import jwt, { type SignOptions } from "jsonwebtoken";
-import { endAllSessions, endSession } from "./auth/end-sessions.js";
-import { closeSessionSockets } from "./auth/open-sockets.js";
+import { endAllSessions, endSessions } from "./auth/end-sessions.js";
 import { getEffectivePlan } from "./billing/stripe.js";
 import { db, prisma } from "./db.js";
 import { isDevOrTestEnv } from "./env.js";
@@ -429,9 +428,7 @@ export async function registerDevice(
     });
 
     if (devices.length > limit) {
-      const removed = devices.slice(limit);
-      await db.device.deleteMany({ where: { id: { in: removed.map((d) => d.id) } } });
-      for (const d of removed) closeSessionSockets(userId, d.tokenHash);
+      await endSessions(userId, devices.slice(limit));
     }
   }
 
@@ -505,9 +502,23 @@ export async function isDeviceSessionValid(token: string): Promise<boolean> {
  */
 export async function removeDeviceSession(token: string, pushDeviceId?: string): Promise<void> {
   const tokenHash = hashToken(token);
-  const device = await db.device.findUnique({ where: { tokenHash }, select: { userId: true } });
+  const device = await db.device.findUnique({
+    where: { tokenHash },
+    select: { id: true, userId: true },
+  });
   if (!device) return;
-  await endSession({ userId: device.userId, tokenHash }, pushDeviceId);
+  await endSessions(device.userId, [{ id: device.id, tokenHash }], pushDeviceId);
+}
+
+/** The Device row behind a request that passed requireAuth; null when it has none (demo). */
+export async function requestSessionId(request: FastifyRequest): Promise<string | null> {
+  const token = verifiedSessions.get(request)?.token;
+  if (!token) return null;
+  const device = await db.device.findUnique({
+    where: { tokenHash: hashToken(token) },
+    select: { id: true },
+  });
+  return device?.id ?? null;
 }
 
 /** Ensure demo user exists (for unauthenticated use) */
