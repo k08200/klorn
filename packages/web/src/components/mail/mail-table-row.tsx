@@ -40,12 +40,7 @@ export function MailTableRow(props: MailTableRowProps) {
         title={props.why?.text}
         className={`ph-mail-row-link focus-ring ${props.touchActions ? "[@media(hover:none)]:pr-14" : ""}`}
       >
-        {unread && (
-          <>
-            <span aria-hidden="true" className="ph-mail-row-dot" />
-            <span className="sr-only">{t("mailRow.unread")}</span>
-          </>
-        )}
+        {unread && <span className="sr-only">{t("mailRow.unread")}</span>}
         <span className="ph-mail-row-cells" data-accounts={props.accounts || undefined}>
           <span
             className={

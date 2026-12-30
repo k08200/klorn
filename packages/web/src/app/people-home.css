@@ -767,16 +767,6 @@
       grid-area: time;
     }
   }
-  .ph-mail-row-dot {
-    position: absolute;
-    left: 20px;
-    top: 50%;
-    width: 6px;
-    height: 6px;
-    margin-top: -3px;
-    border-radius: 50%;
-    background: var(--ph-blue);
-  }
   .ph-mail-row-name,
   .ph-mail-row-due,
   .ph-mail-row-account {
@@ -815,11 +805,16 @@
     left: 34px;
     width: 44px;
   }
-  .ph-mail section > ul {
+  /* The rules start at the face, as the picture has it. */
+  .ph-mail section > ul > li {
+    border: 0;
+  }
+  .ph-mail-row-cells {
     border-top: 1px solid var(--ph-line);
   }
-  .ph-mail section > ul > li {
-    border-color: var(--ph-line);
+  /* The tag's colour is enough here. */
+  .ph-mail-row .lane-chip > [aria-hidden="true"] {
+    display: none;
   }
   @media (max-width: 899px) {
     .ph-mail-head {
@@ -830,9 +825,6 @@
     }
     .ph-mail-row-link {
       padding-inline: 24px;
-    }
-    .ph-mail-row-dot {
-      left: 10px;
     }
     .ph-mail-row-pick {
       left: 18px;
