@@ -46,7 +46,11 @@ jobs and times, no user and no content.
 ## The order of steps
 
 1. New: start with `standby`, wait for `/api/health/ready`, then `/warm-up`.
-   Not 200: remove the new one, nothing has changed.
+   Not 200: ask again, at most three times and 65 s apart. The first sorted
+   mails after a start are slow, and the playground's own limits (3 mails a
+   minute, 10 a day for one client) apply to the check, which sorts two each
+   time: sooner, or more than five times a day, it fails for that reason alone.
+   Still not 200: remove the new one, nothing has changed.
 2. Old: `/stop-background`. **409: give the old one `/take-over` and end here.**
    A run that hangs is never ignored.
 3. New: `/take-over`. Not 200: `/take-over` on the old one and end here.
