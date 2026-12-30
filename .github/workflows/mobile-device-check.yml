@@ -12,7 +12,7 @@ defaults:
     working-directory: apps/mobile
 jobs:
   apk:
-    if: false
+    strategy: { fail-fast: false, matrix: { what: [person, starts] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -23,7 +23,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mkdir -p /tmp/apk
-          curl -sL -D /tmp/h -o /tmp/apk/plain -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18217736325/zip
+          curl -sL -D /tmp/h -o /tmp/apk/plain -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/18223760615/zip
           grep -iE '^(HTTP|content-)' /tmp/h | sed 's/^/RESULT header /'
           echo "RESULT sha $(sha256sum /tmp/apk/plain)"
           cp /tmp/apk/plain /tmp/apk/klorn-try.apk; cp /tmp/apk/plain /tmp/apk/app-debug.apk
@@ -34,36 +34,9 @@ jobs:
           bash device-check/emulator.sh
           export PATH=$PATH:$ANDROID_HOME/platform-tools
           bash device-check/net.sh
+          if [ "${{ matrix.what }}" = starts ]; then adb install -r /tmp/apk/app-debug.apk; node device-check/blank.cjs; else
           node device-check/install.cjs
           bash device-check/net.sh
-          adb shell pm list packages | grep -q ai.klorn.app && node device-check/signin.cjs
+          adb shell pm list packages | grep -q ai.klorn.app && node device-check/account.cjs; fi
           pip install -q pillow; python3 device-check/print.py /tmp/shots
 
-  agent:
-    strategy:
-      fail-fast: false
-      matrix: { lang: [ko, en] }
-    env: { APP_LANG: "${{ matrix.lang }}" }
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    defaults: { run: { working-directory: app/apps/mobile } }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { path: tools }
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { path: app, ref: 6ad2b66c0d8e9506da40b407d9bf3c293b71efb4 }
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 22, cache: npm, cache-dependency-path: app/apps/mobile/package-lock.json }
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with: { distribution: temurin, java-version: "21" }
-      - run: |
-          cp -r ../../../tools/apps/mobile/device-check .
-          sed -i 's/agentModeCap: null,/agentModeCap: (sessionStorage.getItem("cap") ?? null) as never,/' src/api/mock/fixtures-hub.ts; grep -c 'getItem("cap")' src/api/mock/fixtures-hub.ts
-          python3 -c "p='src/api/queries-hub.ts';s=open(p).read();a='orgs.current({ signal })),\n    staleTime: 5 * 60_000';assert a in s;open(p,'w').write(s.replace(a,a.replace('5 * 60_000','0')))"
-          npm ci && npm run build:mock && rm -rf dist && cp -r dist-mock dist && npx cap sync android && cd android && ./gradlew --no-daemon -q assembleDebug
-      - run: |
-          bash device-check/emulator.sh
-          export PATH=$PATH:$ANDROID_HOME/platform-tools
-          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-          node device-check/agent.cjs
-          pip install -q pillow; python3 device-check/print.py /tmp/shots
