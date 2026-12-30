@@ -86,7 +86,14 @@ import {
 import { formatBytes, ProfileFact, senderName } from "./atoms";
 import { AttachmentAnalysis } from "./attachment-analysis";
 import { COMPOSE_PATH, replyDraftSendRequest, replyWithFilesForm } from "./reply-draft-send";
-import { fillReply, keepReply, keptReply, typedText } from "./reply-text";
+import {
+  fillReply,
+  keepReply,
+  keptReply,
+  onReplyRestored,
+  restoreReply,
+  typedText,
+} from "./reply-text";
 import { EmailActionToolbar, EmailReminderQuickActions, UndoActionBanner } from "./toolbar";
 // Domain types and the reminder option list live in ./types.ts so
 // sibling components (atoms.tsx, toolbar.tsx, future
@@ -306,6 +313,13 @@ function EmailDetailView() {
     draftRef.current = draft;
     if (id) keepReply(id, draft);
   }, [id, draft]);
+  useEffect(
+    () =>
+      onReplyRestored((emailId, restored) => {
+        if (emailId === id) setDraft(restored);
+      }),
+    [id],
+  );
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -609,11 +623,8 @@ function EmailDetailView() {
         const sent = draft;
         holdSend(result, {
           subject: sent.subject || null,
-          restore: () => {
-            // Also when they have gone to another mail meanwhile.
-            if (!keptReply(id)) keepReply(id, sent);
-            setDraft((open) => open ?? sent);
-          },
+          // Also when they have gone to another mail, or written more, meanwhile.
+          restore: () => restoreReply(id, sent),
         });
       }
       setDraft(null);
