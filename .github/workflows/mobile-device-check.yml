@@ -40,6 +40,8 @@ jobs:
         run: |
           bash device-check/emulator.sh
           export PATH=$PATH:$ANDROID_HOME/platform-tools
+          bash device-check/net.sh
           node device-check/install.cjs
+          bash device-check/net.sh
           adb shell pm list packages | grep -q ai.klorn.app && node device-check/signin.cjs
           pip install -q pillow; python3 device-check/print.py /tmp/shots
