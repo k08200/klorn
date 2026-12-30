@@ -1869,8 +1869,8 @@ const en: Record<string, string> = {
   "emailDetail.attachment.error.convertFailed": "Attachment conversion failed.",
   "emailDetail.attachment.view.open": "Open",
   "emailDetail.attachment.view.openNamed": "Open {filename}",
-  "emailDetail.attachment.view.area": "Picture",
-  "emailDetail.attachment.view.loading": "Loading the picture…",
+  "emailDetail.attachment.view.area": "File",
+  "emailDetail.attachment.view.loading": "Loading the file…",
   "emailDetail.attachment.view.actualSize": "Actual size",
   "emailDetail.attachment.view.previous": "Previous",
   "emailDetail.attachment.view.next": "Next",
@@ -1878,12 +1878,22 @@ const en: Record<string, string> = {
   "emailDetail.attachment.view.download": "Download",
   "emailDetail.attachment.view.retry": "Try again",
   "emailDetail.attachment.view.error.tooLarge":
-    "This picture is too large to show here. You can download it.",
+    "This file is too large to show here. You can download it.",
   "emailDetail.attachment.view.error.notViewable":
     "This file cannot be shown here. You can download it.",
   "emailDetail.attachment.view.error.busy":
     "Klorn is busy with other files. Try again in a moment.",
-  "emailDetail.attachment.view.error.failed": "The picture could not be loaded.",
+  "emailDetail.attachment.view.error.failed": "The file could not be loaded.",
+  "emailDetail.attachment.view.zoomIn": "Zoom in",
+  "emailDetail.attachment.view.zoomOut": "Zoom out",
+  "emailDetail.attachment.view.page": "Page {index} of {total}",
+  "emailDetail.attachment.view.morePages":
+    "Only the first {count} pages are shown here. Download the file to see the rest.",
+  "emailDetail.attachment.view.error.locked":
+    "This PDF is locked with a password. You can download it.",
+  "emailDetail.attachment.view.error.damaged":
+    "This PDF is damaged and cannot be shown. You can download it.",
+  "emailDetail.attachment.view.error.page": "This page could not be drawn.",
   "emailDetail.attachment.title": "Attachment analysis",
   "emailDetail.attachment.fileCount": "{count} files",
   "emailDetail.attachment.creatingBrief": "Creating...",

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { attachmentViewOpenTo } from "../config.js";
+import { attachmentViewOpenTo, pdfViewOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
@@ -7,7 +7,7 @@ import { createCompletion, MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
 import { storedFailure } from "../public-failure.js";
 import { wrapUntrusted } from "../untrusted.js";
-import { looksViewable } from "./attachment-view.js";
+import { looksLikePdf, looksViewable } from "./attachment-view.js";
 
 const MAX_STORED_TEXT = 24_000;
 const MAX_ANALYSIS_TEXT = 8_000;
@@ -175,9 +175,12 @@ export async function listEmailAttachments(
     ORDER BY "createdAt" ASC
   `;
   const view = attachmentViewOpenTo(userId);
+  const pdf = pdfViewOpenTo(userId);
   return rows.map((row) => ({
     ...serialize(row),
-    ...(view && looksViewable(row) ? { canView: true as const } : {}),
+    ...((view && looksViewable(row)) || (pdf && looksLikePdf(row))
+      ? { canView: true as const }
+      : {}),
   }));
 }
 

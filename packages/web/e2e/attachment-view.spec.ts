@@ -141,7 +141,7 @@ test("a large picture fits, and scrolls at its actual size", async ({ page }) =>
   const dialog = page.getByRole("dialog", { name: "big.png" });
   const image = dialog.getByRole("img");
   await expect(image).toBeVisible();
-  const area = dialog.getByRole("region", { name: "Picture" });
+  const area = dialog.getByRole("region", { name: "File" });
   const fits = () => area.evaluate((el) => el.scrollWidth <= el.clientWidth);
   expect(await fits()).toBe(true);
   expect(await area.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
@@ -187,10 +187,31 @@ test("Try again loads it, and closing stops a load", async ({ page, consoleGuard
   await page.keyboard.press("Escape");
 
   await open.click();
-  await expect(dialog.getByRole("status")).toHaveText("Loading the picture…");
+  await expect(dialog.getByRole("status")).toHaveText("Loading the file…");
   const stopped = page.waitForEvent("requestfailed", (r) => r.url().endsWith("/a/view"));
   await page.keyboard.press("Escape");
   await stopped;
+});
+
+test("closes when the mail is read again without the file on screen", async ({ page }) => {
+  await openMail(page, [file("a", "one.png", true), file("b", "two.png", true)], picture());
+  let answer = () => {};
+  const asked = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route("**/api/email/e-1/attachments/analyze", async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    await asked;
+    const attachments = [file("b", "two.png", true)];
+    const body = { analyzed: 1, attachments, candidateProfile: null, candidateIntake: null };
+    return route.fulfill({ headers: CORS, json: body });
+  });
+  await page.getByRole("button", { name: "Reanalyze" }).click();
+  await page.getByRole("button", { name: "Open one.png" }).click();
+  await expect(page.getByRole("dialog", { name: "one.png" }).getByRole("img")).toBeVisible();
+  answer();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Open two.png" })).toBeVisible();
 });
 
 test("on a phone the picture and every button are inside the screen", async ({ page }) => {

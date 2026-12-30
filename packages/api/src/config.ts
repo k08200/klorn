@@ -411,6 +411,13 @@ export function attachmentViewEnabled(): boolean {
 export function attachmentViewOpenTo(userId: string): boolean {
   return featureOpenTo(userId, ATTACHMENT_VIEW_FLAGS);
 }
+// PDF files through the same button and route. Needs ATTACHMENT_VIEW_ENABLED too.
+// OFF by default, cohort-capable, read per call.
+export const PDF_VIEW_FLAG = "PDF_VIEW_ENABLED";
+export const PDF_VIEW_FLAGS = [ATTACHMENT_VIEW_FLAG, PDF_VIEW_FLAG] as const;
+export function pdfViewOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, PDF_VIEW_FLAGS);
+}
 // GET /api/email phase timing (ops/phase-timer.ts): a Server-Timing header and
 // one log line per list request. COHORT ONLY by design — a measurement tool,
 // never for everyone: "true"/"on" is treated as off, so a mistyped value

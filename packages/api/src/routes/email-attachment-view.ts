@@ -1,7 +1,7 @@
 /**
- * GET /api/email/:id/attachments/:attachmentId/view — one picture from a mail,
- * to be drawn on screen in the web reader (ATTACHMENT_VIEW_ENABLED; dark while
- * off). The download route stays as it is and serves every file.
+ * GET /api/email/:id/attachments/:attachmentId/view — one picture or PDF from a
+ * mail, to be drawn on screen in the web reader (ATTACHMENT_VIEW_ENABLED; dark
+ * while off; PDF files need PDF_VIEW_ENABLED too). The download route stays as it is and serves every file.
  *
  * The answer is checked bytes or a refusal, never a file of another kind: the
  * type is read from the bytes (mail/attachment-view.ts), not taken from the mail.
@@ -14,11 +14,13 @@
 import { Readable } from "node:stream";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { ATTACHMENT_VIEW_FLAGS, attachmentViewEnabled } from "../config.js";
+import { ATTACHMENT_VIEW_FLAGS, attachmentViewEnabled, pdfViewOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { fetchStoredAttachmentBytes } from "../mail/attachment-bytes.js";
 import { TURN_WAIT_MS, takePictureTurn } from "../mail/attachment-turn.js";
 import {
+  isPdf,
+  looksLikePdf,
   looksViewable,
   MAX_VIEW_BYTES,
   MAX_VIEW_PIXELS,
@@ -33,12 +35,12 @@ const VIEW_RATE_LIMIT = { max: 60, timeWindow: "1 minute" } as const;
 
 const PIECE_BYTES = 64 * 1024;
 
-const NOT_A_PICTURE = {
+const NOT_VIEWABLE = {
   error: "This file cannot be shown here. Download it instead.",
   code: "NOT_VIEWABLE",
 };
 const TOO_LARGE = {
-  error: "This picture is too large to show here. Download it instead.",
+  error: "This file is too large to show here. Download it instead.",
   code: "TOO_LARGE_TO_VIEW",
 };
 const BUSY = { error: "Other files are being handled. Try again shortly.", code: "VIEW_BUSY" };
@@ -62,8 +64,10 @@ export function registerAttachmentViewRoute(app: FastifyInstance): void {
       });
       if (!row) return reply.code(404).send({ error: "Attachment not found" });
       if (row.size !== null && row.size > MAX_VIEW_BYTES) return reply.code(413).send(TOO_LARGE);
-      if (!looksViewable(row)) return reply.code(415).send(NOT_A_PICTURE);
+      const pdf = pdfViewOpenTo(userId) && looksLikePdf(row);
+      if (!pdf && !looksViewable(row)) return reply.code(415).send(NOT_VIEWABLE);
 
+      // The turn is over, or nobody waits for the file any more: stop reading it.
       const late = new AbortController();
       const release = await turnFor(reply, userId, row.size, () => {
         late.abort();
@@ -71,19 +75,24 @@ export function registerAttachmentViewRoute(app: FastifyInstance): void {
         if (reply.raw.headersSent) reply.raw.destroy();
       });
       if (!release) return sendBusy(reply);
+      reply.raw.once("close", () => late.abort());
       try {
-        const fetched = await untilLate(fetchStoredAttachmentBytes(userId, row), late.signal);
+        const { signal } = late;
+        const fetched = await untilLate(
+          fetchStoredAttachmentBytes(userId, row, { signal }),
+          signal,
+        );
         if (!fetched) return sendBusy(reply);
         if (!fetched.ok) return reply.code(fetched.status).send({ error: fetched.error });
         const { bytes } = fetched;
         if (bytes.length > MAX_VIEW_BYTES) return reply.code(413).send(TOO_LARGE);
-        const picture = readPicture(bytes);
-        if (!picture) return reply.code(415).send(NOT_A_PICTURE);
-        if (picture.width * picture.height > MAX_VIEW_PIXELS) {
+        const picture = pdf ? null : readPicture(bytes);
+        if (!picture && !(pdf && isPdf(bytes))) return reply.code(415).send(NOT_VIEWABLE);
+        if (picture && picture.width * picture.height > MAX_VIEW_PIXELS) {
           return reply.code(413).send(TOO_LARGE);
         }
         return reply
-          .header("Content-Type", picture.type)
+          .header("Content-Type", picture?.type ?? "application/pdf")
           .header("Content-Length", String(bytes.length))
           .header("X-Content-Type-Options", "nosniff")
           .header(

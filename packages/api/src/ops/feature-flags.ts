@@ -89,6 +89,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       REPLY_FILES_ENABLED: cohortCapableFlag(env, "REPLY_FILES_ENABLED"),
       // Read per request by config.ts attachmentViewEnabled() and attachmentViewOpenTo().
       ATTACHMENT_VIEW_ENABLED: cohortCapableFlag(env, "ATTACHMENT_VIEW_ENABLED"),
+      // Read per request by config.ts pdfViewOpenTo().
+      PDF_VIEW_ENABLED: cohortCapableFlag(env, "PDF_VIEW_ENABLED"),
       // Read per call by config.ts listUnsubscribeAllOpenTo and
       // unsubscribeActionsOpenTo (docs/design/mail-cleanup-actions.md, PR5): the
       // IMAP and Outlook List-Unsubscribe headers, /api/email/senders.

@@ -281,6 +281,7 @@ describe("POST /:id/attachments/ocr → Outlook mailbox", () => {
       "AAMk=",
       "att-1",
       MAX_ATTACHMENT_DOWNLOAD_BYTES,
+      undefined,
     );
     expect(updates()).toEqual([expect.objectContaining({ analysisStatus: "ANALYZED" })]);
   });

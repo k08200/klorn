@@ -1856,8 +1856,8 @@ const ko: Record<string, string> = {
   "emailDetail.attachment.error.convertFailed": "첨부파일 변환에 실패했습니다.",
   "emailDetail.attachment.view.open": "열기",
   "emailDetail.attachment.view.openNamed": "{filename} 열기",
-  "emailDetail.attachment.view.area": "사진",
-  "emailDetail.attachment.view.loading": "사진을 불러오는 중…",
+  "emailDetail.attachment.view.area": "파일",
+  "emailDetail.attachment.view.loading": "파일을 불러오는 중…",
   "emailDetail.attachment.view.actualSize": "실제 크기",
   "emailDetail.attachment.view.previous": "이전",
   "emailDetail.attachment.view.next": "다음",
@@ -1865,12 +1865,21 @@ const ko: Record<string, string> = {
   "emailDetail.attachment.view.download": "내려받기",
   "emailDetail.attachment.view.retry": "다시 시도",
   "emailDetail.attachment.view.error.tooLarge":
-    "사진이 너무 커서 여기서 볼 수 없습니다. 내려받아 볼 수 있습니다.",
+    "파일이 너무 커서 여기서 볼 수 없습니다. 내려받아 볼 수 있습니다.",
   "emailDetail.attachment.view.error.notViewable":
     "이 파일은 여기서 볼 수 없습니다. 내려받아 볼 수 있습니다.",
   "emailDetail.attachment.view.error.busy":
     "다른 파일을 처리하고 있습니다. 잠시 후 다시 시도해 주세요.",
-  "emailDetail.attachment.view.error.failed": "사진을 불러오지 못했습니다.",
+  "emailDetail.attachment.view.error.failed": "파일을 불러오지 못했습니다.",
+  "emailDetail.attachment.view.zoomIn": "확대",
+  "emailDetail.attachment.view.zoomOut": "축소",
+  "emailDetail.attachment.view.page": "{total}쪽 중 {index}쪽",
+  "emailDetail.attachment.view.morePages":
+    "여기서는 처음 {count}쪽만 보입니다. 나머지는 파일을 내려받아 보세요.",
+  "emailDetail.attachment.view.error.locked": "비밀번호로 잠긴 PDF입니다. 내려받아 볼 수 있습니다.",
+  "emailDetail.attachment.view.error.damaged":
+    "손상된 PDF라 볼 수 없습니다. 파일은 내려받을 수 있습니다.",
+  "emailDetail.attachment.view.error.page": "이 쪽을 표시하지 못했습니다.",
   "emailDetail.attachment.title": "첨부파일 분석",
   "emailDetail.attachment.fileCount": "파일 {count}개",
   "emailDetail.attachment.creatingBrief": "생성 중...",

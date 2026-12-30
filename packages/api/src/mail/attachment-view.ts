@@ -1,7 +1,8 @@
 /**
  * Which attachments Klorn shows on screen (ATTACHMENT_VIEW_ENABLED), and the
- * check their bytes must pass first. Pictures only, in the four formats every
- * browser draws in an <img>, where nothing inside a file can run. SVG and HTML
+ * check their bytes must pass first. Pictures in the four formats every browser
+ * draws in an <img>, where nothing inside a file can run, and PDF files
+ * (PDF_VIEW_ENABLED), which the web draws page by page on a canvas. SVG and HTML
  * are documents that can carry script: they are never shown, only downloaded.
  *
  * What a sender calls a file (name, type) only decides whether the button is
@@ -33,6 +34,25 @@ export function looksViewable(file: {
   if (file.size !== null && file.size > MAX_VIEW_BYTES) return false;
   const mime = file.mimeType.trim();
   return PICTURE_MIME.test(mime) || (UNKNOWN_MIME.test(mime) && PICTURE_NAME.test(file.filename));
+}
+
+const PDF_NAME = /\.pdf$/i;
+const PDF_MIME = /^application\/(x-)?pdf\b/i;
+
+/** Like looksViewable, for a PDF. */
+export function looksLikePdf(file: {
+  filename: string;
+  mimeType: string;
+  size: number | null;
+}): boolean {
+  if (file.size !== null && file.size > MAX_VIEW_BYTES) return false;
+  const mime = file.mimeType.trim();
+  return PDF_MIME.test(mime) || (UNKNOWN_MIME.test(mime) && PDF_NAME.test(file.filename));
+}
+
+/** Readers accept some bytes before the header; so does this, within the first 1024. */
+export function isPdf(bytes: Buffer): boolean {
+  return bytes.subarray(0, 1024).includes("%PDF-", 0, "latin1");
 }
 
 export interface PictureFacts {

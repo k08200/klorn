@@ -53,6 +53,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete process.env.ATTACHMENT_VIEW_ENABLED;
+  delete process.env.PDF_VIEW_ENABLED;
   delete process.env.ROLLOUT_COHORT_USER_IDS;
 });
 
@@ -90,6 +91,38 @@ describe("a picture", () => {
     findFirst.mockResolvedValue(null);
     expect((await view()).statusCode).toBe(404);
     expect(takePictureTurn).not.toHaveBeenCalled();
+  });
+});
+
+describe("a PDF", () => {
+  const PDF_ROW = { ...ROW, filename: "계약서.pdf", mimeType: "application/pdf", size: 9 };
+  beforeEach(() => {
+    findFirst.mockResolvedValue(PDF_ROW);
+    fetchStoredAttachmentBytes.mockResolvedValue({ ok: true, bytes: Buffer.from("%PDF-1.7\n") });
+  });
+
+  it("needs its own switch, and the one for pictures", async () => {
+    expect((await view()).statusCode).toBe(415);
+    expect(fetchStoredAttachmentBytes).not.toHaveBeenCalled();
+    process.env.PDF_VIEW_ENABLED = "true";
+    delete process.env.ATTACHMENT_VIEW_ENABLED;
+    expect((await view()).statusCode).toBe(404);
+  });
+
+  it("is served as a PDF to save, not to open", async () => {
+    process.env.PDF_VIEW_ENABLED = "true";
+    const res = await view();
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe("application/pdf");
+    expect(res.headers["content-disposition"]).toMatch(/^attachment/);
+  });
+
+  it("another kind of file with a PDF name is refused, a picture too", async () => {
+    process.env.PDF_VIEW_ENABLED = "true";
+    for (const bytes of [Buffer.from("<html>"), PNG]) {
+      fetchStoredAttachmentBytes.mockResolvedValue({ ok: true, bytes });
+      expect((await view()).statusCode).toBe(415);
+    }
   });
 });
 
@@ -146,6 +179,8 @@ describe("a refusal", () => {
     const res = await view();
     expect(res.statusCode).toBe(503);
     expect(res.json().code).toBe("VIEW_BUSY");
+    // The read is told to stop, not left running.
+    expect(fetchStoredAttachmentBytes.mock.calls[0][2].signal.aborted).toBe(true);
   });
 
   it("a reader too slow for the turn is cut off, and holds it until then", async () => {

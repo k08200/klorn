@@ -1,7 +1,13 @@
 /** What may be shown on screen, by the file's own first bytes (mail/attachment-view.ts). */
 
 import { describe, expect, it } from "vitest";
-import { looksViewable, MAX_VIEW_BYTES, readPicture } from "../mail/attachment-view.js";
+import {
+  isPdf,
+  looksLikePdf,
+  looksViewable,
+  MAX_VIEW_BYTES,
+  readPicture,
+} from "../mail/attachment-view.js";
 
 const PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -91,5 +97,28 @@ describe("looksViewable", () => {
     expect(looksViewable(file("a.heic", "image/heic"))).toBe(false);
     expect(looksViewable(file("a.pdf", "application/pdf"))).toBe(false);
     expect(looksViewable(file("a.png", "image/png", MAX_VIEW_BYTES + 1))).toBe(false);
+  });
+});
+
+describe("PDF files", () => {
+  const file = (filename: string, mimeType: string, size: number | null = 1000) => ({
+    filename,
+    mimeType,
+    size,
+  });
+
+  it("are offered by type, or by name when the type says nothing", () => {
+    expect(looksLikePdf(file("계약서", "application/pdf; name=x"))).toBe(true);
+    expect(looksLikePdf(file("a.PDF", "application/octet-stream"))).toBe(true);
+    expect(looksLikePdf(file("a.pdf", "text/html"))).toBe(false);
+    expect(looksLikePdf(file("a.png", "image/png"))).toBe(false);
+    expect(looksLikePdf(file("a.pdf", "application/pdf", MAX_VIEW_BYTES + 1))).toBe(false);
+  });
+
+  it("are known by their header near the start", () => {
+    expect(isPdf(Buffer.from("%PDF-1.7\n"))).toBe(true);
+    expect(isPdf(Buffer.concat([Buffer.alloc(900), Buffer.from("%PDF-1.4")]))).toBe(true);
+    expect(isPdf(Buffer.concat([Buffer.alloc(1024), Buffer.from("%PDF-1.4")]))).toBe(false);
+    expect(isPdf(Buffer.from("<html>"))).toBe(false);
   });
 });
