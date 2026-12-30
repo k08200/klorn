@@ -4845,6 +4845,7 @@ const en: Record<string, string> = {
   "peopleHome.sendMail": "Send email",
   "peopleHome.sending": "Sending…",
   "peopleHome.sendFailed": "Couldn't send to {name}. Your message is saved.",
+  "peopleHome.quoteOwed": "You replied. The quote hasn’t gone out yet.",
   "peopleHome.sent": "Sent to {name}",
   "peopleHome.sentTo": "Sent to {name}",
   "peopleHome.waiting.title": "No reply yet. Send a reminder?",

@@ -262,6 +262,38 @@ test("Update in the menu: loads a newer Klorn at once, else says it is the newes
   expect(await same()).toBe(false);
 });
 
+test("a short answer to a quote request does not take the customer away", async ({ page }) => {
+  const server = await open(page);
+  const request = {
+    ...mail("e1", "Dana Park <dana@example.com>", "Contract"),
+    id: "replyDeadline:e1",
+    kind: "replyDeadline",
+    at: new Date(Date.now() + 3_600_000).toISOString(),
+  };
+  server.items = [request, server.items[1]];
+  await page.reload();
+  const faces = page.getByTestId("people-face");
+  await expect(faces).toHaveCount(2);
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Got it, quote coming today.");
+  server.items = [{ ...request, quoteStatus: "awaitingQuote" } as typeof request, server.items[1]];
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Lunch/);
+  // Still open on the server: back on the strip, and it says why.
+  await expect(faces).toHaveCount(2);
+  await faces.first().click();
+  await expect(page.getByText("The quote hasn’t gone out yet.", { exact: false })).toBeVisible();
+  await shot(page, "people-quote-owed");
+  // The words that left are not offered again. Then the quote goes out.
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await expect(page.getByLabel("Your message")).toHaveValue("");
+  await page.getByLabel("Your message").fill("Your quote: $690.");
+  server.items = [server.items[1]];
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(faces).toHaveCount(1);
+  expect(server.sent).toHaveLength(2);
+});
+
 test("one click, one send: nothing can send again while it is on its way", async ({ page }) => {
   const server = await open(page);
   let answer = (_status: number) => {};

@@ -25,6 +25,7 @@ import {
   replySubject,
   selectedPerson,
   splitLead,
+  stillWaiting,
   whenWords,
   withHeld,
 } from "../../../web/src/lib/people-home.js";
@@ -98,6 +99,34 @@ describe("people", () => {
   it("reads a mailbox header", () => {
     expect(mailbox('"Kim, Ha" <Ha@X.com>')).toEqual({ name: "Kim, Ha", address: "ha@x.com" });
     expect(mailbox("a@x.com")).toEqual({ name: "a@x.com", address: "a@x.com" });
+  });
+  it("a quote request comes back after an answer that was not the quote; other mail does not", () => {
+    const quote = item({ sourceId: "q", kind: "replyDeadline", quoteStatus: "awaitingQuote" });
+    const push = item({ sourceId: "p" });
+    const ids = (left: Array<[string, number]>, readAt: number) =>
+      stillWaiting([quote, push], new Set(["q", "p"]), new Map(left), readAt).map(
+        (i) => i.sourceId,
+      );
+    // Put off, or answered and still held back: gone.
+    expect(ids([], 100)).toEqual([]);
+    // The list on screen is older than the answer.
+    expect(ids([["q", 50]], 40)).toEqual([]);
+    expect(
+      ids(
+        [
+          ["q", 50],
+          ["p", 50],
+        ],
+        100,
+      ),
+    ).toEqual(["q"]);
+    // A server that does not say what is owed: the answer stands.
+    const silent = item({ sourceId: "q", kind: "replyDeadline" });
+    expect(stillWaiting([silent], new Set(["q"]), new Map([["q", 50]]), 100)).toEqual([]);
+    expect(peopleWaiting([quote, push], [], clock)[0].mails.map((m) => m.quoteOwed)).toEqual([
+      true,
+      undefined,
+    ]);
   });
   it("one face per person; today's deadline first, the rest in the server's order", () => {
     const people = peopleWaiting(

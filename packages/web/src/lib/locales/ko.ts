@@ -4833,6 +4833,7 @@ const ko: Record<string, string> = {
   "peopleHome.sendMail": "메일 보내기",
   "peopleHome.sending": "보내는 중…",
   "peopleHome.sendFailed": "{name}님께 보내지 못했어요. 쓴 글은 남아 있어요.",
+  "peopleHome.quoteOwed": "답장은 보냈어요. 견적은 아직 안 보냈어요.",
   "peopleHome.sent": "{name}님께 보냈어요",
   "peopleHome.sentTo": "{name}님께 보낸 메일",
   "peopleHome.waiting.title": "아직 답이 없어요. 한 번 더 물어볼까요?",

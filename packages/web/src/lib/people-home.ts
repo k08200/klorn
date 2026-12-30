@@ -42,6 +42,8 @@ export interface WaitingMail {
   /** false: the mail does not give the deadline's hour, so only the day is said. */
   dueTimeKnown?: boolean;
   overdue: boolean;
+  /** Answered already, and the quote they asked for has not gone out. */
+  quoteOwed?: true;
 }
 
 export interface Person {
@@ -136,6 +138,7 @@ export function peopleWaiting(
       ...(deadline && { dueTimeKnown: item.dueTimeKnown }),
       ...(!deadline && known && { dueTimeKnown: known.dueTimeKnown }),
       overdue: item.overdue || known?.dueBucket === "overdue",
+      ...(item.quoteStatus === "awaitingQuote" && { quoteOwed: true as const }),
     };
     const person = people.get(address);
     if (person) person.mails.push(mail);
@@ -152,6 +155,27 @@ export function peopleWaiting(
     .map((person) => ({ person, at: urgency(person) }))
     .sort((a, b) => (a.at === b.at ? 0 : a.at - b.at))
     .map(({ person }) => person);
+}
+
+/**
+ * What still waits, of the rows the server lists. A mail answered or put off
+ * here is hidden before the server's list says so (`hidden`). A request can stay
+ * open after an answer ("Got it, quote coming today" is not the quote), so it
+ * returns when a list read after the answer left (`left`, by mail, ms) says that
+ * the quote is still owed. A list that does not say so brings nobody back.
+ */
+export function stillWaiting(
+  items: readonly NeedsYouItem[],
+  hidden: ReadonlySet<string>,
+  left: ReadonlyMap<string, number>,
+  readAt: number,
+): NeedsYouItem[] {
+  return items.filter(
+    ({ quoteStatus, sourceId }) =>
+      !hidden.has(sourceId) ||
+      (quoteStatus === "awaitingQuote" &&
+        readAt > (left.get(sourceId) ?? Number.POSITIVE_INFINITY)),
+  );
 }
 
 /** The people the user waits for, longest wait first. */

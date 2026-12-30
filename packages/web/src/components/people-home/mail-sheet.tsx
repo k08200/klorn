@@ -340,6 +340,7 @@ function AnswerSide({
           {question}
         </h1>
         {change ? <Change change={change} /> : <p className="ph-why">{note}</p>}
+        {mail.quoteOwed && !warning && <p className="ph-why">{t("peopleHome.quoteOwed")}</p>}
 
         {writing === null && !caution.isLoading && choices.length > 0 && (
           <>
@@ -419,13 +420,12 @@ function AnswerSide({
               }
               focusOnOpen={fromList}
               sendLabel={t(contact ? "peopleHome.sendMail" : "peopleHome.sendReply")}
-              onSent={() => {
+              onSent={(leavesInMs) => {
                 if (contact) {
                   back();
                   return;
                 }
-                people.markAnswered(mail.emailId, person.key);
-                void refresh();
+                people.markSent(mail.emailId, person.key, leavesInMs);
               }}
               onRestored={() => people.restoreAnswered(mail.emailId, person.key)}
             >

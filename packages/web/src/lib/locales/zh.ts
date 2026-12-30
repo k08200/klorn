@@ -4548,6 +4548,7 @@ const zh: Record<string, string> = {
   "peopleHome.sendMail": "发送邮件",
   "peopleHome.sending": "正在发送…",
   "peopleHome.sendFailed": "未能发送给 {name}。您写的内容已保留。",
+  "peopleHome.quoteOwed": "您已回复，但报价还没有发出。",
   "peopleHome.sent": "已发送给 {name}",
   "peopleHome.sentTo": "发给 {name} 的邮件",
   "peopleHome.waiting.title": "还没有回复。要再问一次吗？",

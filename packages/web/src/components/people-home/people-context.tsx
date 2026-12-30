@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
 import {
   type Clock,
   type DeadlineSource,
@@ -64,13 +65,17 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       new Set([...hiddenUntil].flatMap(([id, until]) => (until > clock.now.getTime() ? [id] : []))),
     [hiddenUntil, clock],
   );
+  const [left, setLeft] = useState<ReadonlyMap<string, number>>(new Map());
+  const leaving = useRef(new Map<string, number>()).current;
+  const refresh = useInvalidateNeedsYou();
+  useEffect(() => () => leaving.forEach((timer) => void window.clearTimeout(timer)), [leaving]);
   const drafts = useRef(new Map<string, string>()).current;
   const openDrafts = useRef(new Map<string, Writing>()).current;
   const inFlight = useRef(new Set<string>()).current;
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
   const focusAsked = useRef(false);
 
-  const people = usePeople(clock, hidden, active);
+  const people = usePeople(clock, hidden, left, active);
   const { waiting, awaited, settled, deadlines } = people;
   const selected = useMemo(() => {
     const everyone = [...waiting, ...awaited];
@@ -141,6 +146,7 @@ export function PeopleProvider({ active, children }: { active: boolean; children
     (emailId: string, personKey: string, until?: Date) => {
       const now = latest.current;
       hide(emailId, until?.getTime() ?? Number.POSITIVE_INFINITY);
+      setLeft((prev) => new Map([...prev].filter(([id]) => id !== emailId)));
       setHeld((prev) => (prev?.id === emailId ? null : prev));
       if (now.selectedKey !== personKey || now.openId !== emailId) return;
       const person = now.waiting.find((p) => p.key === personKey);
@@ -152,10 +158,33 @@ export function PeopleProvider({ active, children }: { active: boolean; children
     },
     [hide],
   );
-  const restoreAnswered = useCallback((emailId: string, personKey: string) => {
-    setHiddenUntil((prev) => new Map([...prev].filter(([id]) => id !== emailId)));
-    setPicked({ key: personKey, mailId: emailId, byUser: true });
-  }, []);
+  const markSent = useCallback(
+    (emailId: string, personKey: string, leavesInMs: number) => {
+      markAnswered(emailId, personKey);
+      window.clearTimeout(leaving.get(emailId));
+      const gone = () => {
+        leaving.delete(emailId);
+        // The words are out: if the request is still open, its next answer starts empty.
+        openDrafts.delete(emailId);
+        for (const slot of [...drafts.keys()]) {
+          if (slot.startsWith(`${emailId}:`)) drafts.delete(slot);
+        }
+        setLeft((prev) => new Map([...prev, [emailId, Date.now()]]));
+        void refresh();
+      };
+      leaving.set(emailId, window.setTimeout(gone, leavesInMs));
+    },
+    [markAnswered, leaving, openDrafts, drafts, refresh],
+  );
+  const restoreAnswered = useCallback(
+    (emailId: string, personKey: string) => {
+      window.clearTimeout(leaving.get(emailId));
+      leaving.delete(emailId);
+      setHiddenUntil((prev) => new Map([...prev].filter(([id]) => id !== emailId)));
+      setPicked({ key: personKey, mailId: emailId, byUser: true });
+    },
+    [leaving],
+  );
   const markReminded = useCallback(
     (gmailId: string) => hide(gmailId, Number.POSITIVE_INFINITY),
     [hide],
@@ -199,6 +228,7 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       askAnswers,
       hold,
       markAnswered,
+      markSent,
       restoreAnswered,
       hidden,
       markReminded,
@@ -221,6 +251,7 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       askAnswers,
       hold,
       markAnswered,
+      markSent,
       restoreAnswered,
       hidden,
       markReminded,
