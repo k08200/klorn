@@ -51,7 +51,7 @@ export interface ModelReadMail {
   snippet: string | null;
   /** A website's contact form may have sent it for a visitor: asked with MODEL_READ_FORM_NOTE. */
   form?: true;
-  /** From an automated sender or the user's own address: a request only as a form's mail. */
+  /** From a machine's address or the user's own company: a request only as a form's mail. */
   formOnly?: true;
   /** From the user's own address or company: then no other company's confirmation. */
   fromOwn?: true;

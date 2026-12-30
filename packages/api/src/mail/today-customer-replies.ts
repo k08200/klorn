@@ -47,6 +47,7 @@ import { reportSentError } from "./sent-errors.js";
 import {
   isFormSender,
   isFromOwn,
+  isMachine,
   isOwnEnquirySentBack,
   mayBeForm,
   ownAddressesIn,
@@ -414,7 +415,7 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
       return false;
     });
     for (const row of asked) {
-      const formOnly = isAutomatedSender(row.from) || mine.has(address(row.from));
+      const formOnly = isMachine(row.from) || isFromOwn(row.from, mine);
       toAsk.push({
         ...row,
         ...(maybe.has(row.id)

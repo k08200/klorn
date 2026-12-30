@@ -302,6 +302,24 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
     expect(second.undatedQuotes?.[0]?.websiteForm).toMatchObject({ replyTo: null });
   });
 
+  it.each([
+    "Wix <alarm@wix.example.com>",
+    "Shop <web@shop.example.com>",
+  ])("offers no reply to %s when the model does not call its mail a form", async (from) => {
+    mocks.rows = [row("a", "New today. Lion: What would a new gate be?", { from })];
+    const { second } = await afterReading();
+    expect(second.undatedQuotes?.[0]?.websiteForm).toMatchObject({ replyTo: null });
+    expect(await websiteFormFor("user", mocks.rows[0] as never)).not.toBeNull();
+  });
+
+  it("offers no reply to a machine's address before the model has read its mail", async () => {
+    const mail = row("a", "Can you send me a quote?", {
+      from: "Site <wordpress@host.example.com>",
+    });
+    mocks.rows = [mail];
+    expect(await websiteFormFor("user", mail as never)).toMatchObject({ replyTo: null });
+  });
+
   it("lists nothing when the visitor the model names is the user", async () => {
     mocks.rows = [
       row("a", "We got this from you (me@shop.example.com): What would a new gate be?"),

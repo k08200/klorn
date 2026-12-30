@@ -17,6 +17,8 @@ import { isAutomatedSender } from "../../../judge/keyword-policy.js";
 import type { FormRead } from "../../../mail/quote-request-model-read.js";
 import {
   isFormSender,
+  isFromOwn,
+  isMachine,
   isOwnEnquiry,
   isOwnEnquirySentBack,
   mayBeForm,
@@ -57,7 +59,7 @@ export interface FormAsk {
 
 export function askOf(mail: FormCase): FormAsk {
   const mine = new Set(mail.to ? [mail.to] : []);
-  const formOnly = isAutomatedSender(mail.from) || mail.from.includes(mail.to ?? "\n");
+  const formOnly = isMachine(mail.from) || isFromOwn(mail.from, mine);
   const form = mayBeForm(mail, mine);
   const sentBack = isOwnEnquirySentBack(mail, mine);
   const mainReads = !sentBack && !isAutomatedSender(mail.from) && mainPipeline.read(mail);

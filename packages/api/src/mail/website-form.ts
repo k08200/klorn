@@ -59,7 +59,7 @@ const DECORATION = /^[\s>*└┗•·■□●○▪▶◆◇※\-–—|[【(<]
 const FORM_LOCAL_PART =
   /^(?:wordpress|www|web(?:site|master|form)?|(?:no-?reply[._-]?|contact[._-]?)?forms?|form-?(?:responses?|mail)|(?:e-?)?mail|mailer|postmaster|master|contact|info|hello|office|admin|enquir(?:y|ies)|inquir(?:y|ies)|notif(?:y|ier|ications?)|submissions?|help|support|leads?|alerts?|alarms?|(?:[a-z]+-)?(?:talk|chat)|requests?|nobody|[a-z]*notif[a-z]*|[a-z]*forms?[a-z]*)(?:[._+-].*)?$/i;
 /** Those that only a machine is called. */
-const MACHINE_LOCAL_PART = /form|submission|mailer|nobody|wordpress/i;
+const MACHINE_LOCAL_PART = /form|submission|mailer|nobody|wordpress|notif|^alarms?\b|^alerts?\b/i;
 
 export interface FormMail {
   from: string;
@@ -91,7 +91,8 @@ const localPartOf = (from: string) => {
   return address.slice(0, address.lastIndexOf("@"));
 };
 
-const isMachine = (from: string) =>
+/** Nobody reads what is sent to such an address. */
+export const isMachine = (from: string) =>
   isAutomatedSender(from) || MACHINE_LOCAL_PART.test(localPartOf(from));
 
 interface Line {

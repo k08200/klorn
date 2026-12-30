@@ -13,6 +13,7 @@ import type { WebsiteFormSource } from "@klorn/contract";
 import { google } from "googleapis";
 import { quoteRequestFormsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { loadOwnAddresses } from "../pim/coattendance/coattendance-store.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
@@ -21,6 +22,7 @@ import { ownWords } from "./quote-request-model-read.js";
 import { reportSentError } from "./sent-errors.js";
 import {
   type FormMail,
+  isMachine,
   isOwnEnquiry,
   maybeFormSender,
   namedAddress,
@@ -85,7 +87,13 @@ export async function websiteForms(
       const byRule = readWebsiteForm(mail, { mine, sentTo });
       const byModel = modelReadForm(userId, id);
       if (!byModel?.form || isOwnEnquiry(mail, mine)) {
+        // Main's word rule may list a machine's mail that no rule here reads as a
+        // form's: a reply to its sender would reach nobody.
+        const unread = isMachine(mail.from) && !isAutomatedSender(mail.from) && !byModel;
         if (byRule) forms.set(id, { mail, ...byRule });
+        else if (unread && !isOwnEnquiry(mail, mine)) {
+          forms.set(id, { mail, own: new Set([...mine, ...sentTo]), typed: null });
+        }
         continue;
       }
       const own = new Set([...mine, ...sentTo]);
