@@ -594,6 +594,7 @@ describe("GET /api/email/lane-counts", () => {
 
 describe("GET /api/email/lane-counts — query hardening", () => {
   it("answers a statement timeout with a retryable 503", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { Prisma } = await import("@prisma/client");
     userTokenFindFirst.mockResolvedValue(GOOGLE_TOKEN);
     queryRaw.mockRejectedValue(
@@ -608,6 +609,12 @@ describe("GET /api/email/lane-counts — query hardening", () => {
     expect(res.statusCode).toBe(503);
     expect(res.headers["retry-after"]).toBe("5");
     expect(res.json()).toMatchObject({ code: "query-timeout", retryable: true });
+    // One line for whoever reads the log: the route and the time, nothing of the user.
+    const lines = warn.mock.calls.map((call) => call.join(" "));
+    expect(lines.filter((line) => line.startsWith("[LANE-READ]"))).toEqual([
+      expect.stringMatching(/^\[LANE-READ\] out of time route=\/api\/email\/lane-counts ms=\d+$/),
+    ]);
+    warn.mockRestore();
     await app.close();
   });
 

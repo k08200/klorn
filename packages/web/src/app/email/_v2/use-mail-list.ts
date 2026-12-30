@@ -25,6 +25,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { withConversations } from "../../../components/mail/mail-v3-model";
 import { operatorSearchPath } from "../../../components/mail/search-model";
 import { apiFetch } from "../../../lib/api";
+import { currentCounts, LANE_COUNTS_RETRY } from "../../../lib/lane-counts-query";
 import { queryKeys } from "../../../lib/query-keys";
 import { captureClientError } from "../../../lib/sentry";
 import { type AccountOption, accountOptions, type ListView, listRequestPath } from "./model";
@@ -142,6 +143,7 @@ export function useMailList(view: ListView, conversations = false, operators = f
       return apiFetch<EmailLaneCountsResponse>(`/api/email/lane-counts${query}`);
     },
     staleTime: COUNTS_STALE_MS,
+    ...LANE_COUNTS_RETRY,
   });
 
   const listQuery = useInfiniteQuery({
@@ -204,7 +206,7 @@ export function useMailList(view: ListView, conversations = false, operators = f
     hasMore: listQuery.hasNextPage,
     loadingMore: listQuery.isFetchingNextPage,
     loadMore: () => void listQuery.fetchNextPage(),
-    counts: countsQuery.data?.counts ?? null,
+    counts: currentCounts(countsQuery),
     /** False until the first lane counts have arrived (MAIL_V3 picks the entry lane then). */
     countsLoaded: countsQuery.isSuccess,
     accounts,

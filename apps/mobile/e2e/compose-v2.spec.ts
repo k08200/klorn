@@ -183,6 +183,7 @@ test("forward: To and a note, the mail it carries, then a receipt of what was co
       to: "haeun@hanbit.example",
       subject: "Fwd: 계약서 수정본 — 오늘 서명 가능할까요?",
       body: "확인 부탁드려요.",
+      requestId: expect.stringMatching(/^[0-9a-f]{32}$/),
       forwardOf: "email-att-push-1",
       forwardIds: ["att-contract-v3"],
       confirmedHash: expected,
@@ -219,6 +220,37 @@ test("Edit from the forward's confirm sheet comes back to the forward, nothing l
     composer.getByRole("checkbox", { name: /계약서_v3_한빛파트너스\.pdf/ }),
   ).not.toBeChecked();
   await expect(composer).toContainText("첨부 1개는 함께 가지 않아요");
+});
+
+test("forward: sending again after a lost answer is one mail, and a later forward is a new one", async ({
+  page,
+}) => {
+  await phone(page, "/mail/email-att-push-1", "forwardLost");
+  const composer = page.getByRole("dialog", { name: "전달" });
+  const confirm = page.getByRole("dialog", { name: "보내기 전에 확인" });
+  const forward = async () => {
+    await page
+      .getByRole("navigation", { name: "메일 동작" })
+      .getByRole("button", { name: "전달" })
+      .click();
+    await composer.getByLabel("받는 사람", { exact: true }).fill("haeun@hanbit.example");
+    await composer.getByRole("button", { name: "검토", exact: true }).click();
+    await confirm.getByRole("button", { name: "보내기", exact: true }).click();
+  };
+  await forward();
+  await expect(confirm.getByRole("alert")).toContainText("보낸편지함");
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  if (await composer.isVisible()) await page.keyboard.press("Escape");
+  await forward();
+  const receipt = page.getByRole("dialog", { name: "보냈어요" });
+  await expect(receipt).toBeVisible();
+  expect((await mockState(page)).sent).toHaveLength(1);
+  // Answered now: the same words once more are the user's own second mail.
+  await receipt.getByRole("button", { name: "확인", exact: true }).click();
+  await forward();
+  await expect(confirm.getByRole("alert")).toContainText("보낸편지함");
+  expect((await mockState(page)).sent).toHaveLength(2);
 });
 
 test("with COMPOSE_V2 dark there is no Forward", async ({ page }) => {

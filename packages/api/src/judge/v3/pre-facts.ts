@@ -20,7 +20,9 @@ import {
   isTransactionalSender,
 } from "../keyword-policy.js";
 import type { AlertState } from "./alert-refine.js";
+import type { BesideMark } from "./beside.js";
 import type { FactField, FactsV1 } from "./facts-schema.js";
+import type { LinkHosts } from "./mail-links.js";
 
 export interface PreFactsInput {
   from: string;
@@ -45,6 +47,8 @@ export interface PreFactsInput {
   userRepliedAfter: boolean | null;
   /** The receiving server's DMARC verdict for the From domain (null = unknown). */
   senderAuthenticated?: boolean | null;
+  /** Where the HTML part's links lead (mail-links.ts); unset when the HTML was not at hand. */
+  htmlLinks?: LinkHosts;
 }
 
 export interface PreFactSignals {
@@ -77,6 +81,10 @@ export interface PreFactSignals {
   asksSomeoneElse?: true;
   /** Policy v3.6's answer (alert-refine.ts): what an account notice says. */
   alert?: AlertState;
+  /** Policy v3.6: where the HTML part's links lead. Absent when the HTML was not at hand. */
+  htmlLinks?: LinkHosts;
+  /** Not a header signal: v3's lane beside v2's (beside.ts), for the cohort of LANE_BESIDE_V2. */
+  beside?: BesideMark;
 }
 
 export interface PreFacts {
@@ -158,6 +166,7 @@ export function collectPreFactSignals(input: PreFactsInput): PreFactSignals {
     }),
     ...recipientSignals(input),
     senderAuthenticated: input.senderAuthenticated ?? null,
+    ...(input.htmlLinks !== undefined && { htmlLinks: input.htmlLinks }),
   };
 }
 

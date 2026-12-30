@@ -46,6 +46,7 @@ export const MOCK_SCENARIOS = [
   "tooOld",
   "tooOldNoStore",
   "eventLost",
+  "forwardLost",
   "rsvpDown",
   "oldServer",
   "flagsOff",

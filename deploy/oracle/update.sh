@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Pin and apply the production API image. Runs every 5 minutes from
-# klorn-update.timer; safe to run by hand.
+# Pin and apply the production API image. Run it by hand only: the
+# klorn-update.timer that could run it every 5 minutes stays off, because this
+# script also starts an API that was stopped by hand.
 #
 # The VM never runs the moving `prod` tag. With AUTO_UPDATE=on in .env, this
 # reads the commit baked into the current `prod` image (GIT_COMMIT_SHA, set by

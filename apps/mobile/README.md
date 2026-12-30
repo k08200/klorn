@@ -517,9 +517,13 @@ Calendar · Assistant · Files · push:
 
 Actions → **Mobile Try Build** → Run workflow. It builds a debug-signed APK
 against the production API with the unreleased features named in
-`.github/workflows/mobile-try.yml` (now `VITE_CUSTOMER_REPLIES`). Download the
-`klorn-android-try` artifact within 7 days (it needs a GitHub sign-in), unzip it
-on the phone, open `app-debug.apk` and allow installing from that app.
+`.github/workflows/mobile-try.yml` (now `VITE_CUSTOMER_REPLIES`). Then, on the
+phone, within 7 days:
+
+1. Open the run's page in Chrome, signed in to GitHub, and tap `klorn-try.apk`
+   under Artifacts (**Download anyway** if Chrome asks).
+2. Tap **Open**, allow installing from Chrome when Android asks, and tap
+   **Install** (go back once if it does not show by itself).
 
 - **Uninstall Klorn first.** Every run signs with a new key, and Android refuses
   to replace an app signed with another one. The same goes for moving on to the

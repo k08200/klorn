@@ -57,3 +57,38 @@ export function keepReply(emailId: string, draft: ReplyDraft | null): void {
 export function keptReply(emailId: string): ReplyDraft | null {
   return kept.get(emailId) ?? null;
 }
+
+/**
+ * A reply that did not leave (Undo, or the mail server refused it) joined with
+ * what was written in the same box meanwhile: its text first, then the new text,
+ * and the files of both. Text Klorn put in the box is not kept: it can be drafted again.
+ */
+export function joinReplies(open: ReplyDraft | null, back: ReplyDraft): ReplyDraft {
+  const typed = typedText(open);
+  const files = [...(back.files ?? [])];
+  for (const file of open?.files ?? []) {
+    if (!files.some((f) => f.name === file.name && f.size === file.size)) files.push(file);
+  }
+  return {
+    ...back,
+    body: typed === null || typed === back.body ? back.body : `${back.body}\n\n${typed}`,
+    files: files.length > 0 ? files : undefined,
+  };
+}
+
+type RestoreListener = (emailId: string, draft: ReplyDraft) => void;
+const restoreListeners = new Set<RestoreListener>();
+
+/** Puts it back, also into a reader that was opened after the reply was sent. */
+export function restoreReply(emailId: string, back: ReplyDraft): void {
+  const draft = joinReplies(keptReply(emailId), back);
+  keepReply(emailId, draft);
+  for (const listener of restoreListeners) listener(emailId, draft);
+}
+
+export function onReplyRestored(listener: RestoreListener): () => void {
+  restoreListeners.add(listener);
+  return () => {
+    restoreListeners.delete(listener);
+  };
+}
