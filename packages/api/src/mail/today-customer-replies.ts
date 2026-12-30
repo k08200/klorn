@@ -1074,6 +1074,8 @@ export interface TodayCustomerRepliesOptions {
   accounts?: SharedUserAccounts;
   /** Told the ids of the page's mails, before the slower checks. */
   onPage?: (mailIds: readonly string[]) => void;
+  /** Told the ids of the mails this read found answered, before it returns. */
+  onAnswered?: (mailIds: readonly string[]) => void;
 }
 
 /** What Today needs of one thread's check. */
@@ -1241,6 +1243,7 @@ export async function todayCustomerReplies(
   // many the person waited while Gmail was asked.
   console.log(`[customer-replies] gmail threads=${gmailThreads} waited=${waited}`);
   const answered = new Map(checked.flatMap((result) => [...result.answered]));
+  options.onAnswered?.([...answered.keys()]);
   if (persistVerified && answered.size) await closeAnswered(userId, answered, now);
   // Asked before the search below marks itself as begun.
   const stillReading =
