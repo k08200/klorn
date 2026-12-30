@@ -15,13 +15,17 @@ import { quoteRequestFormsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { loadOwnAddresses } from "../pim/coattendance/coattendance-store.js";
+import { classifyCustomerRequest } from "./customer-reply-deadline.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
-import { loadModelReads, modelReadForm } from "./quote-request-model-queue.js";
+import { loadModelReads, modelReadForm, modelReadRequestIds } from "./quote-request-model-queue.js";
 import { ownWords } from "./quote-request-model-read.js";
 import { reportSentError } from "./sent-errors.js";
 import {
   type FormMail,
+  fieldAddressesOf,
+  isFormSender,
+  isFromOwn,
   isMachine,
   isOwnEnquiry,
   maybeFormSender,
@@ -109,6 +113,53 @@ export async function websiteForms(
   return Object.assign(forms, { mine });
 }
 
+/** Addresses offered to pick from, the sender's included. */
+const MAX_CHOICES = 4;
+
+/**
+ * Requests that are no form's as far as Klorn can tell, but whose text names
+ * another usable address in a field, or that a machine sent: a reply to From may
+ * reach nobody, so the user picks. Only for mails known to be requests.
+ */
+export async function addressChoices(
+  userId: string,
+  ids: readonly string[],
+  mine: ReadonlySet<string>,
+): Promise<Map<string, WebsiteFormSource>> {
+  const found = new Map<string, WebsiteFormSource>();
+  for (let at = 0; at < ids.length; at += CHUNK) {
+    const rows = await prisma.emailMessage.findMany({
+      where: { userId, id: { in: ids.slice(at, at + CHUNK) } },
+      select: { id: true, from: true, to: true, cc: true, body: true },
+    });
+    for (const { id, from, to, cc, body } of rows) {
+      const lists = [...splitAddressList(to), ...splitAddressList(cc ?? "")];
+      const own = new Set([...mine, ...lists.map(extractEmailAddress).filter(Boolean)]);
+      const others = fieldAddressesOf({ from, body }, own);
+      // A site's address, or a site's at the user's own company; a colleague can be answered.
+      const nobody = isMachine(from) || (isFromOwn(from, mine) && isFormSender(from, mine));
+      if (!others.length && !nobody) continue;
+      const choices = [...(nobody ? [] : [extractEmailAddress(from)]), ...others];
+      found.set(id, {
+        replyTo: null,
+        ...(choices.length ? { choices: choices.slice(0, MAX_CHOICES) } : {}),
+      });
+    }
+  }
+  return found;
+}
+
+/** Whether Today would list the mail as a request, by its words or the model's answer. */
+async function isRequest(userId: string, id: string): Promise<boolean> {
+  if (modelReadRequestIds(userId).includes(id)) return true;
+  const row = await prisma.emailMessage.findFirst({
+    where: { id, userId },
+    select: { subject: true, body: true, snippet: true, receivedAt: true },
+  });
+  const text = row && (row.body || row.snippet || row.subject);
+  return !!text && classifyCustomerRequest(text, row.receivedAt, "UTC", true) !== null;
+}
+
 /** What a client is told about a form, with the Reply-To header where it was read. */
 export function websiteFormSource(form: WebsiteForm, replyTo: string | null): WebsiteFormSource {
   const name = visitorName(form.mail);
@@ -142,7 +193,8 @@ async function readReplyTo(
 
 /**
  * For the reader and every reply: the form this mail came through, or null when
- * it is none (or the flag is closed). Reads the mail's own mailbox only when the
+ * it is none (or the flag is closed). A request that may have to be answered
+ * elsewhere than at its sender comes with the addresses to pick from. Reads the mail's own mailbox only when the
  * text names no single address and the mail is Gmail's (it has a thread).
  */
 export async function websiteFormFor(
@@ -155,8 +207,13 @@ export async function websiteFormFor(
     linkedInboxAccountId: string | null;
   },
 ): Promise<WebsiteFormSource | null> {
-  const form = (await websiteForms(userId, [mail])).get(mail.id);
-  if (!form) return null;
+  const forms = await websiteForms(userId, [mail]);
+  const form = forms.get(mail.id);
+  if (!form) {
+    if (!forms.mine) return null;
+    const choice = (await addressChoices(userId, [mail.id], forms.mine)).get(mail.id);
+    return choice && (await isRequest(userId, mail.id)) ? choice : null;
+  }
   const replyTo =
     form.typed || !mail.threadId
       ? null
@@ -165,7 +222,10 @@ export async function websiteFormFor(
 }
 
 /** Why a one-tap reply to a form's mail is refused: the address it would go to was never shown. */
-export function websiteFormReplyRefusal({ replyTo }: WebsiteFormSource): string {
+export function websiteFormReplyRefusal({ replyTo, choices }: WebsiteFormSource): string {
+  if (choices) {
+    return `Klorn can't tell which address reaches the person who asked: ${choices.join(", ")}. Open the mail in Klorn on the web to pick one.`;
+  }
   return replyTo
     ? `This mail came from a website form, so a reply would not reach the visitor. They left ${replyTo}: open the mail in Klorn on the web to answer it, or write to that address.`
     : "This mail came from a website form, and its email field holds no address to reply to.";

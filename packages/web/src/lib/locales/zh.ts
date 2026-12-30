@@ -252,6 +252,8 @@ const zh: Record<string, string> = {
   "today.customerReplies.stillReading": "Klorn 仍在阅读你最近的邮件，之后可能会出现更多请求。",
   "today.customerReplies.form.replyTo":
     "通过你的网站表单发来。回复将发送到访客填写的地址 {address}。",
+  "today.customerReplies.form.choose":
+    "无法确定哪个地址能联系到对方，因此无法快速回复。请打开邮件选择：{addresses}",
   "today.customerReplies.form.noAddress":
     "通过你的网站表单发来，但邮箱栏中没有可用的地址，因此无法快速回复。请打开邮件查看如何联系访客。",
   "today.customerReplies.quote.awaitingQuote": "已请求报价，尚未发送",
@@ -1666,6 +1668,8 @@ const zh: Record<string, string> = {
   "emailDetail.replyDraft.intentPlaceholder": "例如：表示感谢，并说明周五前回复",
   "emailDetail.replyDraft.form.replyTo":
     "这封邮件来自你的网站表单。回复将发送到 {address}。该地址由访客填写，Klorn 无法核实，发送前请确认。",
+  "emailDetail.replyDraft.form.choose":
+    "Klorn 无法确定哪个地址能联系到询问的人。请选择回复要发送到的地址。",
   "emailDetail.replyDraft.form.noAddress":
     "这封邮件来自你的网站表单，邮箱栏中没有可用的地址。请在邮件中查找其他联系方式，或在“收件人”中填写地址。",
   "emailDetail.replyDraft.toLabel": "收件人",
@@ -4525,6 +4529,7 @@ const zh: Record<string, string> = {
   "peopleHome.next": "下一位",
   "peopleHome.next.label": "下一位：{name}",
   "peopleHome.to": "收件人",
+  "peopleHome.form.choose": "请选择地址",
   "peopleHome.form.noAddress": "此网站表单中没有地址",
   "peopleHome.from": "从 {account} 发送",
   "peopleHome.body": "邮件内容",

@@ -141,6 +141,39 @@ describe("with the flag open", () => {
     expect((await post("reply-draft", {})).json().to).toBe("");
   });
 
+  const TWO = { ...WITH_ADDRESS, from: "Site <web@hosting.example.net>", receivedAt: new Date() };
+  const asking = "이름 : 김하늘\n이메일 : haneul@sky.example.org\n책장 견적 부탁드립니다.";
+  it("refuses a request that names another address in a field, and names both", async () => {
+    given({ ...TWO, from: "Ann <ann@hosting.example.net>", body: asking });
+    const response = await post("reply", { body: "Hi" });
+    expect(response.statusCode).toBe(409);
+    expect(response.json().error).toContain("ann@hosting.example.net, haneul@sky.example.org");
+    expect((await post("reply-draft", {})).json().to).toBe("");
+    expect(mocks.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["asks for nothing", asking.replace("견적 부탁드립니다", "잘 받았습니다")],
+    [
+      "only quotes a mail with one",
+      `책장 견적 부탁드립니다.\n\nOn Mon, Jo wrote:\n> Email: jo@sky.example.org`,
+    ],
+    [
+      "signs with its own address",
+      "Please send me a quote.\n\nAnn\nEmail: ann@hosting.example.net",
+    ],
+    ["names one in a sentence", "Please send me a quote. My builder is jo@sky.example.org."],
+  ])("answers a person's mail as before when it %s", async (_, body) => {
+    given({ ...TWO, from: "Ann <ann@hosting.example.net>", body });
+    expect((await post("reply", { body: "Hi" })).statusCode).toBe(200);
+    expect(mocks.sendEmail.mock.calls[0]?.[1]).toBe("ann@hosting.example.net");
+  });
+
+  it("answers a colleague's request, whose address is at the user's company", async () => {
+    given({ ...TWO, from: "Ben <ben@shop.example.com>", body: "Please send me a quote." });
+    expect((await post("reply", { body: "Hi" })).statusCode).toBe(200);
+  });
+
   it("leaves a mail from a person alone", async () => {
     given({ ...WITH_ADDRESS, from: "Ann <ann@example.com>" });
     expect((await post("reply", { body: "Hi" })).statusCode).toBe(200);

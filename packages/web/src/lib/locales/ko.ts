@@ -263,6 +263,8 @@ const ko: Record<string, string> = {
     "최근 메일을 아직 읽는 중이에요. 요청이 더 나타날 수 있어요.",
   "today.customerReplies.form.replyTo":
     "홈페이지 문의 양식으로 온 메일이에요. 답장은 방문자가 적은 {address} 주소로 가요.",
+  "today.customerReplies.form.choose":
+    "어느 주소로 답해야 이분에게 닿는지 확실하지 않아서 바로 답장할 수 없어요. 메일을 열어 골라 주세요: {addresses}",
   "today.customerReplies.form.noAddress":
     "홈페이지 문의 양식으로 온 메일인데 이메일 칸에 쓸 수 있는 주소가 없어서 바로 답장할 수 없어요. 메일을 열어 연락할 방법을 확인해 주세요.",
   "today.customerReplies.quote.awaitingQuote": "견적 요청됨, 아직 보내지 않음",
@@ -1769,6 +1771,8 @@ const ko: Record<string, string> = {
   "emailDetail.replyDraft.intentPlaceholder": "예: 감사 인사와 함께 금요일까지 답하겠다고 전하기",
   "emailDetail.replyDraft.form.replyTo":
     "홈페이지 문의 양식으로 온 메일이에요. 답장은 {address} 주소로 가요. 방문자가 직접 적은 주소라 Klorn이 확인할 수 없으니, 보내기 전에 맞는지 봐 주세요.",
+  "emailDetail.replyDraft.form.choose":
+    "어느 주소로 답해야 문의한 분에게 닿는지 Klorn이 알 수 없어요. 답장을 보낼 주소를 골라 주세요.",
   "emailDetail.replyDraft.form.noAddress":
     "홈페이지 문의 양식으로 온 메일인데 이메일 칸에 쓸 수 있는 주소가 없어요. 메일에서 다른 연락 방법을 찾거나, 받는 사람에 주소를 직접 적어 주세요.",
   "emailDetail.replyDraft.toLabel": "받는 사람",
@@ -4810,6 +4814,7 @@ const ko: Record<string, string> = {
   "peopleHome.next": "다음",
   "peopleHome.next.label": "다음 {name}",
   "peopleHome.to": "받는 사람",
+  "peopleHome.form.choose": "주소를 골라 주세요",
   "peopleHome.form.noAddress": "문의 양식에 주소가 없음",
   "peopleHome.from": "{account}에서 보냄",
   "peopleHome.body": "보낼 내용",

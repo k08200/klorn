@@ -312,6 +312,15 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
     expect(await websiteFormFor("user", mocks.rows[0] as never)).not.toBeNull();
   });
 
+  it("offers both addresses when a request the model calls no form names a second one", async () => {
+    const body = "견적문의\n답변 받을 메일 : haneul@sky.example.org\nWhat would a new gate be?";
+    mocks.rows = [row("a", body, { from: "문의접수 <desk@tool.example.net>" })];
+    const { second } = await afterReading();
+    const both = { replyTo: null, choices: ["desk@tool.example.net", "haneul@sky.example.org"] };
+    expect(second.undatedQuotes?.[0]?.websiteForm).toEqual(both);
+    expect(await websiteFormFor("user", mocks.rows[0] as never)).toEqual(both);
+  });
+
   it("offers no reply to a machine's address before the model has read its mail", async () => {
     const mail = row("a", "Can you send me a quote?", {
       from: "Site <wordpress@host.example.com>",
