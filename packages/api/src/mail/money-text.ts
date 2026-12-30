@@ -28,6 +28,18 @@ const BEFORE: Record<string, string> = {
   hk$: "HKD",
   hkd: "HKD",
   nt$: "TWD",
+  twd: "TWD",
+  s$: "SGD",
+  sgd: "SGD",
+  nz$: "NZD",
+  nzd: "NZD",
+  c$: "CAD",
+  rm: "MYR",
+  "rs.": "INR",
+  rs: "INR",
+  inr: "INR",
+  "₹": "INR",
+  chf: "CHF",
   $: "USD",
   "€": "EUR",
   eur: "EUR",
@@ -48,9 +60,13 @@ const AFTER: Record<string, string> = {
   eur: "EUR",
   円: "JPY",
   元: "CNY",
+  圆: "CNY",
+  块: "CNY",
 };
-const quote = (token: string) => token.replace(/[$]/g, "\\$&");
-const either = (tokens: string[]) => tokens.map(quote).join("|");
+/** Longest first: "US$" before "$". */
+const longest = (tokens: string[]) => [...tokens].sort((a, b) => b.length - a.length);
+const quote = (token: string) => token.replace(/[$.]/g, "\\$&");
+const either = (tokens: string[]) => longest(tokens).map(quote).join("|");
 /** "USD" must not be the end of a word; a mark may follow one ("Total due$84": a table's cells). */
 const [WORDS, MARKS] = [/^[a-z]/, /^[^a-z]/].map((of) =>
   either(Object.keys(BEFORE).filter((token) => of.test(token))),

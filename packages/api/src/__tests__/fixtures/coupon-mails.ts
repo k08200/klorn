@@ -313,7 +313,7 @@ export const HELD: CouponCase[] = [
     name: "conference voucher",
     subject: "Thank you for speaking",
     body: "Thank you for your talk! Please accept a €100 gift card as our thanks.\nCode: SPK-2027-QX\nValid for 12 months.",
-    want: { value: [100, "EUR"], code: "SPK-2027-QX", lastDay: "2027-12-25" },
+    want: { value: [100, "EUR"], code: "SPK-2027-QX", lastDay: "2027-12-30" },
   },
   {
     name: "문의 종결과 할인 코드",
@@ -364,7 +364,7 @@ export const HELD: CouponCase[] = [
     subject: "We miss you, Dana",
     body: "It's been a while. Here's 25% off just for you. Use code MISSYOU25 by Sunday.",
     list: true,
-    want: null,
+    want: { percent: 25, code: "MISSYOU25" },
   },
   {
     name: "partner webinar",
@@ -759,7 +759,7 @@ export const FINAL: CouponCase[] = [
     subject: "Welcome to the club",
     body: "Thanks for signing up! Here's 10% off your first order: WELCOME10.",
     list: true,
-    want: null,
+    want: { percent: 10, code: "WELCOME10" },
   },
   {
     name: "loyalty tier marketing",

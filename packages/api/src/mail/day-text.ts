@@ -44,7 +44,7 @@ const PATTERNS: [RegExp, Read][] = [
     (m, from) => (m[3] ? dayKey(+m[3], month(m[2]), +m[1]) : nextDay(month(m[2]), +m[1], from)),
   ],
   [
-    /(?<![\d년年]\s?)(?<!\d)(\d{1,2})\s?[월月]\s?(\d{1,2})\s?[일日号]/gu,
+    /(?<!\d\s?[년年]\s?)(?<!\d)(\d{1,2})\s?[월月]\s?(\d{1,2})\s?[일日号]/gu,
     (m, from) => nextDay(+m[1], +m[2], from),
   ],
   [
@@ -56,10 +56,41 @@ const PATTERNS: [RegExp, Read][] = [
     },
   ],
 ];
+const HAN_NUMBER: Record<string, number> = {
+  一: 1,
+  两: 2,
+  二: 2,
+  三: 3,
+  四: 4,
+  五: 5,
+  六: 6,
+  七: 7,
+  八: 8,
+  九: 9,
+  十: 10,
+};
+const WORD_NUMBER: Record<string, number> = { one: 1, two: 2, three: 3, six: 6, twelve: 12 };
 const SPAN =
-  /(?<![\d.,])(\d{1,3})\s?(?:(days?)|(weeks?)|(months?)|(일)(?:간|\s?이내|\s?동안|\s?내)|(天)(?:内|有效)?|(개월)|(个月))/giu;
+  /(?<![\d.,])(\d{1,3}|[一两二三四五六七八九十]{1,3}|\b(?:one|two|three|six|twelve))\s?(?:(days?\b)|(weeks?\b)|(months?\b)|(일)(?:간|\s?이내|\s?동안|\s?내)|(天)(?:内|有效)?|(개월)|(个月))/giu;
 
-/** The latest day `text` names, counting spans ("within 30 days") from `from`; null if none. */
+function countOf(text: string): number {
+  if (/^\d+$/.test(text)) return Number(text);
+  const word = WORD_NUMBER[text.toLowerCase()];
+  if (word) return word;
+  // 三十 = 30, 十五 = 15, 二十五 = 25.
+  const [tens, ones] = text.includes("十") ? text.split("十") : ["", text];
+  const ten = text.includes("十") ? (HAN_NUMBER[tens] ?? 1) * 10 : 0;
+  return ten + (HAN_NUMBER[ones] ?? 0);
+}
+
+/** The same day so many months on; the last of the month when it is shorter. */
+function monthsLater(from: string, months: number): string {
+  const [year, month, day] = from.split("-").map(Number);
+  const end = new Date(Date.UTC(year, month - 1 + months + 1, 0));
+  return `${end.getUTCFullYear()}-${pad(end.getUTCMonth() + 1)}-${pad(Math.min(day, end.getUTCDate()))}`;
+}
+
+/** The latest day `text` names, counting spans ("within 30 days") from `from`; null if none. Han text simplified. */
 export function lastDayIn(text: string, from: string): string | null {
   const days: string[] = [];
   for (const [pattern, read] of PATTERNS) {
@@ -72,6 +103,8 @@ export function lastDayIn(text: string, from: string): string | null {
   const span = [...text.matchAll(SPAN)];
   if (span.length !== 1) return null;
   const [, count, , weeks, months, , , koMonths, zhMonths] = span[0];
-  const unit = weeks ? 7 : months || koMonths || zhMonths ? 30 : 1;
-  return addDaysToDateKey(from, Number(count) * unit);
+  const many = countOf(count);
+  if (many === 0) return null;
+  if (months || koMonths || zhMonths) return monthsLater(from, many);
+  return addDaysToDateKey(from, many * (weeks ? 7 : 1));
 }

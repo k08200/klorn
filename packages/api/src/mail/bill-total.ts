@@ -1,0 +1,111 @@
+/**
+ * The amount a bill asks for. Not a list of phrases: every amount is judged by the
+ * words that label it ("Total to pay", "이번 달 내실 금액", "本期应缴"), a label that
+ * belongs to something else (last month, a minimum, a limit) is set aside, and the
+ * best one wins. Two different amounts that are equally good are no answer.
+ */
+
+import { type FoundMoney, findMoney, type Money } from "./money-text.js";
+
+/** What a label may say, and how much each part weighs. Han text is simplified first. */
+const SAYS: [number, RegExp][] = [
+  [2, /\b(?:grand\s+)?totals?\b|합계|총|합산|合计|总|共计|实付/iu],
+  [
+    2,
+    /\b(?:due|payable|to\s+pay|you\s+owe|owed|collect(?:ed)?|charged?\s+(?:to|you)|we\s+charged|you\s+paid|paid|debit(?:ed)?|balance)\b|청구|납부|내실|내셔야|내야|결제|출금|고지|이체|应缴|应还|应付|应交|待缴|需缴|需付|扣款|扣缴|扣费|支付|缴费|付款/iu,
+  ],
+  [1, /\bamount\b|금액|금액은|액\s*$|金额|额/iu],
+  [
+    1,
+    /\bthis\s+(?:month|bill|period|invoice)\b|\b(?:new|current|statement)\b|이번\s?달|이달|당월|금월|이번|本期|本月|本次|当期/iu,
+  ],
+  [
+    1,
+    /\b(?:bill|invoice|premium|rent|fee|contribution|payment)s?\b|요금|관리비|보험료|이용료|구독료|임대료|월세|대금|费/iu,
+  ],
+];
+/** Another month's, a part's, a limit's, or money that comes off. */
+const NOT_THIS =
+  /\b(?:previous|prior|last|past|opening|received|minimum|average|sub-?\s?total|estimated?|next|credit(?:s|ed)?|discount(?:s|ed)?|late|overdue|arrears|unpaid|thank\w*|limit|available|remaining|saved?|savings|reward|points?|cover|excess|deductible|before\s+tax|taxable|deposit|refund\w*|per|each|rate|win|prizes?|up\s+to|from)\b|전월|지난|전년|직전|이전|최소|평균|예상|다음|미납|연체|할인|한도|잔액|감면|포인트|적립|공급가|단가|최대|환불|환급|보증금|1인|上期|上月|上个月|上次|去年|最低|平均|预计|下月|下期|优惠|折减|减免|滞纳|欠费|余额|额度|已付|已收|已缴|单价|最高|退款|积分|每/iu;
+/** Before the amount on its line, or the line above it when the amount stands alone. */
+const LABEL_CHARS = 60;
+/** After it: "330,000원이 결제되었습니다". */
+const AFTER_CHARS = 40;
+const UNIT_IN_LABEL: [RegExp, string][] = [
+  [/[(（]\s?(?:원|KRW)\s?[)）]/iu, "KRW"],
+  [/[(（]\s?元\s?[)）]/u, "CNY"],
+];
+const BARE = /^\s*[:：]?\s*(\d{1,3}(?:,\d{3})+|\d{3,9})(?:\.\d{2})?\s*$/u;
+const MAX_AMOUNTS = 80;
+
+const weigh = (label: string): number =>
+  SAYS.reduce((sum, [weight, words]) => sum + (words.test(label) ? weight : 0), 0);
+
+interface Candidate extends Money {
+  score: number;
+}
+
+function judge(line: string, above: string, money: FoundMoney, from: number): Candidate {
+  const before = line.slice(Math.max(from, money.start - LABEL_CHARS), money.start);
+  // "-17,250원" comes off the bill.
+  const minus = /[-−–]\s*$/u.test(before) && !/[\p{L}):]\s*[-–]\s*$/u.test(before);
+  const own = before.replace(/[\s:：|*•.,…(（-]+/gu, " ").trim();
+  const label = own === "" && from === 0 ? above.slice(-LABEL_CHARS) : own;
+  const taken = { amount: money.amount, currency: money.currency };
+  if (minus || money.amount <= 0 || NOT_THIS.test(label)) return { ...taken, score: 0 };
+  let score = weigh(label);
+  if (score < 2) {
+    const after = (
+      line.slice(money.end, money.end + AFTER_CHARS).split(/[.。!?]\s|\d/u)[0] ?? ""
+    ).slice(0, AFTER_CHARS);
+    if (!NOT_THIS.test(after)) score = Math.max(score, Math.min(3, weigh(`${label} ${after}`)));
+  }
+  return { ...taken, score };
+}
+
+/** `text` is the mail's own words, Han simplified. */
+export function billTotal(text: string): Money | null {
+  const candidates: Candidate[] = [];
+  let above = "";
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line === "") continue;
+    if (!/\d/.test(line)) {
+      above = line;
+      continue;
+    }
+    const unit = UNIT_IN_LABEL.find(([mark]) => mark.test(above))?.[1];
+    const bare = unit ? BARE.exec(line) : null;
+    const amounts = bare
+      ? [
+          {
+            amount: Number(bare[1].replaceAll(",", "")),
+            currency: unit ?? "",
+            start: 0,
+            end: line.length,
+          },
+        ]
+      : findMoney(line, text);
+    let from = 0;
+    for (const money of amounts) {
+      if (candidates.length >= MAX_AMOUNTS) return null;
+      candidates.push(judge(line, above, money, from));
+      from = money.end;
+    }
+    // "청구금액(원) 128,400" on one line.
+    const inline = UNIT_IN_LABEL.find(([mark]) => mark.test(line));
+    const rest = inline ? line.slice(line.search(inline[0])).replace(inline[0], "") : "";
+    const same = inline && amounts.length === 0 ? BARE.exec(rest) : null;
+    if (inline && same) {
+      const money = { amount: Number(same[1].replaceAll(",", "")), currency: inline[1] };
+      candidates.push({ ...money, score: NOT_THIS.test(line) ? 0 : weigh(line) });
+    }
+    above = line;
+  }
+  const best = Math.max(0, ...candidates.map((one) => one.score));
+  if (best === 0) return null;
+  const top = candidates.filter((one) => one.score === best);
+  const [first] = top;
+  const agree = top.every((one) => one.amount === first.amount && one.currency === first.currency);
+  return agree ? { amount: first.amount, currency: first.currency } : null;
+}
