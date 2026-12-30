@@ -64,7 +64,7 @@ const pageEmailIdsInLane = vi.fn(async (query: LaneQuery) => {
   return { ids: scoped, total: scoped.length };
 });
 vi.mock("../judge/email-lanes.js", () => ({
-  pageEmailIdsInLane: (query: LaneQuery) => pageEmailIdsInLane(query),
+  newestEmailIdsInLane: async (query: LaneQuery) => (await pageEmailIdsInLane(query)).ids,
   listLaneInfoByEmail: async (_userId: string, ids: string[]) =>
     new Map(
       ids
@@ -595,10 +595,29 @@ describe("GET /api/today/needs-you — the list", () => {
   });
 
   it("leaves mail whose moment has passed out of the PUSH rows only", async () => {
-    endedMailIds.mockResolvedValueOnce(["old-code"]);
-    await get();
-    const leftOut = pageEmailIdsInLane.mock.calls.map(([query]) => [query.lane, query.leaveOut]);
-    expect(Object.fromEntries(leftOut)).toEqual({ PUSH: ["old-code"], MEETING: undefined });
+    seedEverything();
+    const shown = async () =>
+      ((await get()).json() as NeedsYouResponse).items.map(({ id }) => id).sort();
+    const before = await shown();
+    expect(before).toEqual(expect.arrayContaining(["pushMail:push-unread", "meeting:meet-1"]));
+    endedMailIds.mockResolvedValueOnce(["push-unread", "meet-1"]);
+    expect(await shown()).toEqual(before.filter((id) => id !== "pushMail:push-unread"));
+  });
+
+  it("asks once more when ended mail fills the room, so that no open mail is missed", async () => {
+    const { NEEDS_YOU_LANE_SCAN } = await import("../routes/today-needs-you.js");
+    seedEverything();
+    const ended = Array.from({ length: 2 * NEEDS_YOU_LANE_SCAN }, (_, at) => `old-${at}`);
+    endedMailIds.mockResolvedValueOnce(ended);
+    const usual = pageEmailIdsInLane.getMockImplementation();
+    pageEmailIdsInLane.mockImplementation(async ({ lane, leaveOut, take }: LaneQuery) => {
+      const all = lane === "PUSH" ? [...ended, "push-unread"] : [];
+      const ids = all.filter((id) => !leaveOut?.includes(id)).slice(0, take);
+      return { ids, total: ids.length };
+    });
+    const ids = ((await get()).json() as NeedsYouResponse).items.map(({ id }) => id);
+    if (usual) pageEmailIdsInLane.mockImplementation(usual);
+    expect(ids).toContain("pushMail:push-unread");
   });
 
   it("narrows every source to one account with ?inbox=", async () => {

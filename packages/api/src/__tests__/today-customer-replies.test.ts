@@ -24,13 +24,18 @@ const mocks = vi.hoisted(() => ({
   reportSentError: vi.fn(),
   linkedInboxes: vi.fn(),
   sentMail: vi.fn(),
+  sentInThreads: vi.fn(),
 }));
 
 vi.mock("../db.js", () => ({
   prisma: {
     userToken: { findFirst: vi.fn(async () => ({ id: "primary-token" })) },
     linkedInboxAccount: { findMany: mocks.linkedInboxes },
-    sentMessage: { findMany: mocks.sentMail },
+    sentMessage: {
+      // When the user last wrote in a Gmail thread is asked apart from the rest.
+      findMany: async (args: { where: { threadId?: unknown } }) =>
+        args.where.threadId ? ((await mocks.sentInThreads(args)) ?? []) : mocks.sentMail(args),
+    },
     emailMessage: {
       // The body scan (quote-body-scan.ts) asks for ids alone; it is its own mock.
       findMany: async (args: { select?: object }) =>
@@ -58,10 +63,15 @@ vi.mock("googleapis", () => ({
 
 import {
   CUSTOMER_REPLY_WINDOW_DAYS,
+  forgetThreadChecks,
+  resetThreadChecks,
   setCustomerReplyDone,
   setQuoteManualDeadline,
   todayCustomerReplies,
 } from "../mail/today-customer-replies.js";
+
+// A thread's last check is remembered; each test starts with none.
+beforeEach(resetThreadChecks);
 
 const LINKED_GMAIL = { id: "linked", provider: "GOOGLE" };
 
@@ -905,6 +915,7 @@ describe("undated quote requests on Today", () => {
   ])("lists an unlabeled natural quote request without a date (%s) today and on later days", async (_name, body, reason) => {
     mailbox([{ ...undatedRow, category: "other", body }]);
     for (const now of [today, tomorrow, new Date("2026-12-14T17:00:00Z")]) {
+      resetThreadChecks();
       expect(await todayCustomerReplies("user", now)).toEqual({
         replies: [],
         undatedQuotes: [undatedItem(undatedRow, null, { reason })],
@@ -929,6 +940,7 @@ describe("undated quote requests on Today", () => {
     expect(mocks.saveReplies).not.toHaveBeenCalled();
 
     // Still owed the next day.
+    resetThreadChecks();
     mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack] } });
     expect((await todayCustomerReplies("user", tomorrow)).undatedQuotes).toEqual([
       undatedItem(undatedRow, null, { quoteStatus: "awaitingQuote" }),
@@ -942,6 +954,7 @@ describe("undated quote requests on Today", () => {
       row.gmailId,
       "gmail-quote",
     );
+    resetThreadChecks();
     mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack, quote] } });
     serve(full(ack, ACK), full(quote, INLINE_QUOTE));
     expect(await todayCustomerReplies("user", tomorrow)).toEqual({
@@ -989,6 +1002,7 @@ describe("undated quote requests on Today", () => {
 
     // The primary mailbox delivers a quote; only the linked request remains.
     const quote = sent("customer@example.com", +today, undefined, row.gmailId, "gmail-quote");
+    resetThreadChecks();
     mocks.gmailThread
       .mockResolvedValueOnce({ data: { messages: [inbound(), quote] } })
       .mockResolvedValueOnce(linkedThread);
@@ -1355,6 +1369,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
     });
 
     const ack = sent("customer@example.com", +tomorrow, undefined, row.gmailId, "gmail-ack");
+    resetThreadChecks();
     mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack] } });
     serve(full(ack, ACK));
     expect(await todayCustomerReplies("user", tomorrow)).toMatchObject({
@@ -1370,6 +1385,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
       row.gmailId,
       "gmail-quote",
     );
+    resetThreadChecks();
     mocks.gmailThread.mockResolvedValueOnce({ data: { messages: [inbound(), ack, quote] } });
     serve(full(ack, ACK), full(quote, INLINE_QUOTE));
     expect((await todayCustomerReplies("user", tomorrow)).replies).toEqual([]);
@@ -1433,6 +1449,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
 
     // The primary mailbox acknowledges; only its row awaits a quote.
     const ack = sent("customer@example.com", +today, undefined, row.gmailId, "gmail-ack");
+    resetThreadChecks();
     mocks.gmailThread
       .mockResolvedValueOnce({ data: { messages: [inbound(), ack] } })
       .mockResolvedValueOnce(linkedThread);
@@ -1452,6 +1469,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
       row.gmailId,
       "gmail-quote",
     );
+    resetThreadChecks();
     mocks.gmailThread
       .mockResolvedValueOnce({ data: { messages: [inbound(), ack, quote] } })
       .mockResolvedValueOnce(linkedThread);
@@ -1709,14 +1727,14 @@ describe("today's customer replies and Gmail reconciliation", () => {
       expect.objectContaining({ id: row.threadId }),
       expect.any(Object),
     );
-    // The scheduled-quote lookup only asks about the eligible thread.
+    // The scheduled-quote lookup asks about the page's threads, read beside the rest.
     expect(mocks.findRows).toHaveBeenCalledTimes(2);
-    expect(mocks.findRows).toHaveBeenLastCalledWith(
+    expect(mocks.findRows).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           userId: "user",
           id: { notIn: [row.id, unrelated.id] },
-          OR: [{ linkedInboxAccountId: null, threadId: row.threadId }],
+          OR: expect.arrayContaining([{ linkedInboxAccountId: null, threadId: row.threadId }]),
         }),
       }),
     );
@@ -1794,6 +1812,111 @@ describe("today's customer replies and Gmail reconciliation", () => {
     expect(result.replies[0]?.quoteStatus).toBeUndefined();
   });
 
+  describe("the last check of a thread", () => {
+    const START = +new Date("2026-12-07T22:00:00Z");
+    const ask = () => todayCustomerReplies("user", new Date());
+    const answered = { data: { messages: [inbound(), sent("customer@example.com", +today)] } };
+    const REFRESH_MS = 60_000;
+
+    beforeEach(() => {
+      vi.useFakeTimers({ now: START });
+      mocks.findRows.mockResolvedValue([{ ...row, body: generalRequest }]);
+      mocks.gmailThread.mockResolvedValue({ data: { messages: [inbound()] } });
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it("does not hold the list up, and an answer given in Gmail is gone one refresh later", async () => {
+      await ask();
+      vi.advanceTimersByTime(REFRESH_MS);
+      let arrive!: (value: unknown) => void;
+      mocks.gmailThread.mockReturnValueOnce(
+        new Promise((resolve) => {
+          arrive = resolve;
+        }),
+      );
+      expect((await ask()).replies).toHaveLength(1);
+      expect(mocks.saveReplies).not.toHaveBeenCalled();
+      arrive(answered);
+      await vi.advanceTimersByTimeAsync(0);
+      // Remembered in the database by the check itself, so it stays gone.
+      expect(mocks.saveReplies).toHaveBeenCalledWith({
+        where: { userId: "user", id: { in: [row.id] }, gmailCustomerReplyVerifiedAt: null },
+        data: { gmailCustomerReplyVerifiedAt: new Date(START + REFRESH_MS) },
+      });
+      vi.advanceTimersByTime(1_000);
+      expect((await ask()).replies).toEqual([]);
+    });
+
+    it("asks at once after a reply through Klorn", async () => {
+      await ask();
+      vi.advanceTimersByTime(2_000);
+      mocks.findRows.mockResolvedValue([
+        { ...row, body: generalRequest, repliedAt: new Date(START + 1_000) },
+      ]);
+      mocks.gmailThread.mockResolvedValue(answered);
+      expect((await ask()).replies).toEqual([]);
+    });
+
+    it("asks at once when the database knows of a later mail the user sent in the thread", async () => {
+      const sentRow = (inbox: string, at: number) => ({
+        inbox,
+        threadId: row.threadId,
+        sentAt: new Date(at),
+      });
+      await ask();
+      vi.advanceTimersByTime(2_000);
+      // Another mailbox's thread of the same id, and a mail from before the check, say nothing.
+      mocks.sentInThreads.mockResolvedValue([
+        sentRow("linked", START + 1_000),
+        sentRow("primary", START - 1_000),
+      ]);
+      await ask();
+      expect(mocks.gmailThread).toHaveBeenCalledTimes(1);
+      mocks.sentInThreads.mockResolvedValue([sentRow("primary", START + 1_000)]);
+      mocks.gmailThread.mockResolvedValue(answered);
+      expect((await ask()).replies).toEqual([]);
+      expect(mocks.sentInThreads.mock.calls[0]?.[0].where).toEqual({
+        userId: "user",
+        threadId: { in: [row.threadId] },
+      });
+    });
+
+    it("asks at once when the thread holds another request", async () => {
+      await ask();
+      const second = { ...row, id: "second", gmailId: "gmail-second", body: generalRequest };
+      mocks.findRows.mockResolvedValue([second, { ...row, body: generalRequest }]);
+      await ask();
+      expect(mocks.gmailThread).toHaveBeenCalledTimes(2);
+    });
+
+    it("asks at once when Gmail could not be reached the last time", async () => {
+      mocks.gmailThread.mockRejectedValueOnce(new Error("timeout"));
+      expect((await ask()).gmailCheckIncomplete).toBe(true);
+      expect((await ask()).gmailCheckIncomplete).toBe(false);
+    });
+
+    it("keeps one user's checks from another, and forgets a deleted user's", async () => {
+      await ask();
+      await todayCustomerReplies("other-user", new Date());
+      expect(mocks.gmailThread).toHaveBeenCalledTimes(2);
+      forgetThreadChecks("user");
+      await todayCustomerReplies("other-user", new Date());
+      expect(mocks.gmailThread).toHaveBeenCalledTimes(2);
+      await ask();
+      expect(mocks.gmailThread).toHaveBeenCalledTimes(3);
+    });
+
+    it("answers a read-only caller from Gmail itself", async () => {
+      await ask();
+      mocks.gmailThread.mockResolvedValue(answered);
+      const readOnly = await todayCustomerReplies("user", new Date(), undefined, {
+        persistVerified: false,
+      });
+      expect(readOnly.replies).toEqual([]);
+      expect(mocks.saveReplies).not.toHaveBeenCalled();
+    });
+  });
+
   it("marks a quote request unverified when the Gmail thread cannot be read", async () => {
     mocks.gmailThread.mockRejectedValueOnce(new Error("timeout"));
     expect(await todayCustomerReplies("user", today)).toMatchObject({
@@ -1823,7 +1946,7 @@ describe("today's customer replies and Gmail reconciliation", () => {
     });
     expect(mocks.gmailThread).not.toHaveBeenCalled();
     await todayCustomerReplies("user", today, "page-24");
-    expect(mocks.findRows).toHaveBeenLastCalledWith(
+    expect(mocks.findRows).toHaveBeenCalledWith(
       expect.objectContaining({ cursor: { id: "page-24" }, skip: 1, take: 26 }),
     );
   });
@@ -1956,7 +2079,7 @@ describe("the customer mail page query and bulk mail", () => {
     mailbox([row]);
     await todayCustomerReplies("user", today);
     expect(mocks.findRows.mock.calls[0]?.[0].take).toBe(26);
-    expect(log).toHaveBeenCalledWith("[customer-replies] gmail thread reads=1 max=25");
+    expect(log).toHaveBeenCalledWith("[customer-replies] gmail threads=1 waited=1");
     log.mockRestore();
   });
 });
