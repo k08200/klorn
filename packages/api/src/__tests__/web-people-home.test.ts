@@ -300,6 +300,7 @@ describe("what a mail is about, from its subject", () => {
       ["[외부] 명함 견적 문의드립니다", "명함 견적"],
       ["견적서 요청드립니다", "견적서"],
       ["사진을 보내드립니다", "사진"],
+      ["커피챗 제안드립니다", "커피챗"],
       ["Contract: 30 or 45 days?", "Contract"],
       ["Fwd: Question about pricing", "Pricing"],
       ["Budget numbers for Q1", "Budget numbers"],

@@ -75,6 +75,42 @@ export interface MailDeadline {
   minutes: number | null;
   /** Today's, or already past: the only ones in red. */
   urgent: boolean;
+  /** Not a deadline: a time the mail offers for a meeting, drawn as an outline. */
+  offer?: true;
+}
+
+/** The mail says when it would start, not for how long: an hour is drawn. */
+export const OFFER_MINUTES = 60;
+
+/** The times the waiting mails offer, one entry each, between the deadlines. */
+export function mailOffers(
+  items: readonly {
+    emailId: string;
+    title: string;
+    name: string;
+    offeredTimes?: readonly string[];
+  }[],
+  timeZone: string,
+): MailDeadline[] {
+  return items.flatMap((item) =>
+    (item.offeredTimes ?? []).flatMap((value) => {
+      const at = new Date(value);
+      if (Number.isNaN(at.getTime())) return [];
+      return [
+        {
+          key: `offer:${item.emailId}:${value}`,
+          emailId: item.emailId,
+          title: item.title,
+          name: item.name,
+          at,
+          dayKey: dayKeyIn(at, timeZone),
+          minutes: minutesIn(at, timeZone),
+          urgent: false,
+          offer: true as const,
+        },
+      ];
+    }),
+  );
 }
 
 /** The mail behind a deadline, opened without marking it read. */

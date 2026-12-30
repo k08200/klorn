@@ -37,8 +37,11 @@ export interface EventBlockProps {
   onFocus?: () => void;
   draftLabel: string;
   readOnlyLabel: string;
-  /** PEOPLE_HOME: one flat tint, grey once it is over. */
-  flat?: { past: boolean };
+  /**
+   * PEOPLE_HOME: one flat tint, grey once it is over. `beside`: the right half is
+   * covered, so the title ends before it and the time is left to the tooltip.
+   */
+  flat?: { past: boolean; beside: boolean };
 }
 
 export function EventBlock({
@@ -63,7 +66,7 @@ export function EventBlock({
 }: EventBlockProps) {
   const bar = color ?? "var(--color-accent)";
   const wash = `color-mix(in srgb, ${bar} 12%, var(--color-surface-panel))`;
-  const showTime = heightPx >= (flat ? 44 : 34);
+  const showTime = heightPx >= (flat ? 44 : 34) && !flat?.beside;
   return (
     <button
       ref={buttonRef}
@@ -76,6 +79,7 @@ export function EventBlock({
       onFocus={onFocus}
       data-calendar-event=""
       data-past={flat?.past || undefined}
+      data-beside={flat?.beside || undefined}
       data-draft={draft || undefined}
       data-selected={selected || undefined}
       style={

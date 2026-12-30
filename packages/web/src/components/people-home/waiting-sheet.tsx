@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { postSentReminderAt } from "../../app/email/_v2/post-reminder";
+import { weekEndReminder } from "../../app/email/_v2/reminders";
 import { translateIn, useT } from "../../lib/i18n";
 import { mailLanguage, type PersonAwaited, recipients, replySubject } from "../../lib/people-home";
+import { captureClientError } from "../../lib/sentry";
+import { useToast } from "../toast";
 import { AskSide } from "./ask-side";
 import { LetterBody, LetterHead, LetterRows } from "./letter";
 import { useOpenedFocus, usePeopleHome } from "./people-context";
@@ -13,6 +17,8 @@ import { useSentMail } from "./use-mail";
 export function WaitingSheet({ person }: { person: PersonAwaited }) {
   const { t, locale } = useT();
   const people = usePeopleHome();
+  const { toast } = useToast();
+  const [reminding, setReminding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const sent = person.sent.find((item) => item.gmailId === openId) ?? person.sent[0];
   const original = useSentMail(sent.gmailId, sent.inbox);
@@ -31,6 +37,21 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
     return Number.isNaN(at.getTime())
       ? ""
       : new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", timeZone }).format(at);
+  };
+  // As beside an answer about a received mail (mail-sheet.tsx); the person stays here.
+  const weekEnd = weekEndReminder(people?.clock.now ?? new Date());
+  const weekEndDay = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(weekEnd);
+  const remind = async () => {
+    setReminding(true);
+    try {
+      await postSentReminderAt(sent.gmailId, weekEnd);
+      toast(t("peopleHome.later.done", { when: weekEndDay }), "success");
+    } catch (err) {
+      captureClientError(err, { scope: "peopleHome.later.sent" });
+      toast(t("peopleHome.later.failed"), "error");
+    } finally {
+      setReminding(false);
+    }
   };
   const others = person.sent.filter((item) => item.gmailId !== sent.gmailId);
 
@@ -73,6 +94,13 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
             if (asking) hold?.({ person, id: sent.gmailId });
             else if (!people?.drafts.has(sent.gmailId)) hold?.(null);
           }}
+          after={
+            sent.canRemind && {
+              label: t("peopleHome.ask.remind", { day: weekEndDay }),
+              busy: reminding,
+              onClick: () => void remind(),
+            }
+          }
           label={t("peopleHome.ask.waiting")}
           chips={[t("peopleHome.ask.waitingHistory", { name: person.name })]}
         >
