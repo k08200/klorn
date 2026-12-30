@@ -18,6 +18,7 @@ import {
   type AssistantAskDetail,
 } from "../../lib/assistant-ask";
 import type { AssistantContext } from "../../lib/chat-context";
+import { handToChat } from "../../lib/chat-turn-store";
 import { useT } from "../../lib/i18n";
 import { ASSISTANT_PAGE, ASSISTANT_PANEL, PANEL_PUSH_QUERY, PHONE_QUERY } from "../../lib/shell-v3";
 import { useHotkeys } from "../../lib/use-hotkeys";
@@ -47,7 +48,8 @@ export interface RightPanelState {
   /** A question waiting for the composer (palette "Ask Klorn: …", Today's ask box). */
   pendingAsk: string | null;
   toggle: () => void;
-  openPanel: (ask?: string) => void;
+  /** `about` goes along on a phone, where this screen and its context are left. */
+  openPanel: (ask?: string, about?: AssistantContext | null) => void;
   close: () => void;
   /** The pending question was taken by the panel. */
   takeAsk: () => string | null;
@@ -82,13 +84,14 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
   const panelId = useId();
 
   const openPanel = useCallback(
-    (ask?: string) => {
-      if (ask) setPendingAsk(ask);
+    (ask?: string, about?: AssistantContext | null) => {
       // The phone has no side to open on: the Assistant is its own screen.
       if (phone) {
+        handToChat(ask ?? "", about);
         router.push(ASSISTANT_PAGE);
         return;
       }
+      if (ask) setPendingAsk(ask);
       const active = document.activeElement;
       returnFocusRef.current = active instanceof HTMLElement ? active : null;
       setOpen(true);
@@ -122,8 +125,8 @@ export function RightPanelProvider({ children }: { children: ReactNode }) {
   // open the panel instead of the floating dock.
   useEffect(() => {
     const onAsk = (event: Event) => {
-      const text = (event as CustomEvent<AssistantAskDetail>).detail?.text;
-      openPanel(typeof text === "string" ? text : undefined);
+      const { text, context: about } = (event as CustomEvent<AssistantAskDetail>).detail ?? {};
+      openPanel(typeof text === "string" ? text : undefined, about);
     };
     const onOpen = () => openPanel();
     window.addEventListener(ASSISTANT_ASK_EVENT, onAsk);
