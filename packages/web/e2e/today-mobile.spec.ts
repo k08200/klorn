@@ -578,10 +578,8 @@ test.describe("undated quote deadline on phone", () => {
       "en",
     );
     // Registered after openToday's catch-all, so it handles the PATCH first.
-    let patchBody: unknown = null;
     await page.route("**/api/inbox/customer-replies/undated-quote/deadline", (route) => {
       if (route.request().method() !== "PATCH") return route.fallback();
-      patchBody = route.request().postDataJSON();
       saved = true;
       return route.fulfill({
         contentType: "application/json",
@@ -613,8 +611,8 @@ test.describe("undated quote deadline on phone", () => {
         new URL(req.url()).pathname === "/api/inbox/customer-replies/undated-quote/deadline",
     );
     await row.getByRole("button", { name: "Save" }).click();
-    await patch;
-    expect(patchBody).toEqual({ dueAt });
+    // Read the body from the request itself: it is seen before the route handler runs.
+    expect((await patch).postDataJSON()).toEqual({ dueAt });
 
     // The refetch turns the row into a dated one, still on the linked Gmail.
     await expect(section.getByText("Deadline needs review", { exact: true })).toHaveCount(0);

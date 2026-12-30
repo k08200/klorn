@@ -8,6 +8,7 @@ import type {
 import type { Prisma } from "@prisma/client";
 import { type gmail_v1, google } from "googleapis";
 import {
+  customerReplyChineseOpenTo,
   customerReplyClosedLogOpenTo,
   customerReplyGmailDoneOpenTo,
   customerReplyOutlookOpenTo,
@@ -372,6 +373,9 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
   if (!wanted) return;
   const { open, byLabel } = mail;
   const formsOpen = quoteRequestFormsOpenTo(userId);
+  // Not the Chinese reading: a mail it lists for its answer may ask for a quote
+  // too, which only the model tells.
+  const reader: Reader = { modelUser: undefined, chinese: false };
   let left = (await personalMailIds(userId, open)).filter((id) => !modelReadSettled(userId, id));
   const orderBy = [{ receivedAt: "desc" as const }, { id: "desc" as const }];
   const toAsk: Parameters<typeof queueModelReads>[1][number][] = [];
@@ -408,7 +412,7 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
         return requestSender(row, byLabel, true) !== null && !isOwnEnquirySentBack(row, mine);
       }
       if (!requestSender(row, byLabel)) return false;
-      if (!readRequest(row, byLabel, timeZone)) return true;
+      if (!readRequest(row, byLabel, timeZone, reader)) return true;
       // classifyCustomerRequest reads it, but the page query does not name it: no
       // model needed, only remembering that it is one.
       if (!onPageShortlist(row)) rememberRequest(userId, row.id);
@@ -450,6 +454,19 @@ function replySender(
   if (quoteOnly && row.labels.includes("CATEGORY_PROMOTIONS")) return null;
   return { sender, quoteOnly };
 }
+
+/** Who reads a row besides classifyCustomerRequest. */
+interface Reader {
+  /** The user whose remembered model answers count; undefined: none do. */
+  modelUser: string | undefined;
+  /** Chinese deadlines are read (CUSTOMER_REPLY_CHINESE_ENABLED). */
+  chinese: boolean;
+}
+
+const readerFor = (userId: string, withModel = true): Reader => ({
+  modelUser: withModel ? userId : undefined,
+  chinese: customerReplyChineseOpenTo(userId),
+});
 
 interface RequestRow {
   id: string;
@@ -494,7 +511,7 @@ function readRequest(
   row: RequestRow,
   byLabel: ReadonlyMap<string, string>,
   timeZone: string,
-  userId?: string,
+  reader: Reader,
   forms?: WebsiteForms,
 ) {
   const isForm = forms?.has(row.id) === true;
@@ -502,18 +519,26 @@ function readRequest(
   if (forms?.mine && isOwnEnquirySentBack(row, forms.mine)) return null;
   const identity = requestSender(row, byLabel, isForm);
   if (!identity) return null;
+  const { modelUser, chinese } = reader;
   const request =
     isForm && isAutomatedSender(row.from)
-      ? modelReadRequest(row, userId)
-      : readCustomerRequestFor(row, row.receivedAt, timeZone, identity.quoteOnly, userId);
+      ? modelReadRequest(row, modelUser)
+      : readCustomerRequestFor(
+          row,
+          row.receivedAt,
+          timeZone,
+          identity.quoteOnly,
+          modelUser,
+          chinese,
+        );
   if (!request) return null;
   // A site's or a form tool's own summary ("Quote requests: 14") reads as a
   // request by its words. Where the model was asked about it, its no stands.
   if (
     request.kind === "undated" &&
-    userId !== undefined &&
+    modelUser !== undefined &&
     isFormSender(row.from, new Set()) &&
-    modelReadForm(userId, row.id)?.request === false
+    modelReadForm(modelUser, row.id)?.request === false
   ) {
     return null;
   }
@@ -552,12 +577,13 @@ export async function looksLikeCustomer(
     }),
   ]);
   const byLabel = labelIndex(labels);
+  const reader = readerFor(userId, false);
   return rows.some((row) => {
     const sender = address(row.from);
     const label =
       byLabel.get(`sender:${sender}`) ?? byLabel.get(`domain:${sender.split("@").at(-1)}`);
     if (label) return label === "customer";
-    return row.category === "customer" || readRequest(row, byLabel, timeZone) !== null;
+    return row.category === "customer" || readRequest(row, byLabel, timeZone, reader) !== null;
   });
 }
 
@@ -596,11 +622,11 @@ function toCandidate(
   timeZone: string,
   now: Date,
   end: Date,
-  userId?: string,
+  reader: Reader,
   forms?: WebsiteForms,
 ): Candidate | null {
   const form = forms?.get(row.id);
-  const read = readRequest(row, byLabel, timeZone, userId, forms);
+  const read = readRequest(row, byLabel, timeZone, reader, forms);
   if (!read) return null;
   const { identity, request, quote } = read;
   // A user-set deadline wins over the parsed one (or its absence) on quotes.
@@ -679,10 +705,11 @@ async function findThreads(userId: string, timeZone: string, now: Date, cursor?:
   const { rows, byLabel, outlook } = page;
   // The model's finds come with the first page only, all of them.
   const modelUser = cursor ? undefined : userId;
+  const reader = readerFor(userId, !cursor);
   const { lt: end } = localDayUtcRange(now, timeZone);
   const threads = new Map<string, Thread>();
   const add = (row: CandidateRow) => {
-    const candidate = toCandidate(row, byLabel, timeZone, now, end, modelUser, forms);
+    const candidate = toCandidate(row, byLabel, timeZone, now, end, reader, forms);
     if (!candidate) return;
     const thread = threads.get(candidate.threadKey) ?? {
       threadId: row.threadId,
@@ -1177,7 +1204,7 @@ export async function setQuoteManualDeadline(
   if (!imap && !gmail) return false;
   await loadModelReads(userId);
   const forms = await websiteForms(userId, [row]);
-  const read = readRequest(row, labelIndex(labels), timeZone, userId, forms);
+  const read = readRequest(row, labelIndex(labels), timeZone, readerFor(userId), forms);
   if (!read?.quote) return false;
   // Recheck ownership, mailbox and open state on the very row just read, and,
   // in the same statement, that the row's mailbox is still connected (the
@@ -1260,7 +1287,15 @@ export async function setCustomerReplyDone(
         const now = new Date();
         const { lt: end } = localDayUtcRange(now, timeZone);
         const forms = await websiteForms(userId, [mail]);
-        const candidate = toCandidate(mail, labelIndex(labels), timeZone, now, end, userId, forms);
+        const candidate = toCandidate(
+          mail,
+          labelIndex(labels),
+          timeZone,
+          now,
+          end,
+          readerFor(userId),
+          forms,
+        );
         if (candidate === null || candidate.deferred) return false;
         const { count } = await setClosed(
           userId,
@@ -1331,12 +1366,13 @@ export async function setCustomerReplyDone(
   const now = new Date();
   const { lt: end } = localDayUtcRange(now, timeZone);
   const byLabel = labelIndex(labels);
+  const reader = readerFor(userId);
   const forms = await websiteForms(userId, mails);
   const open = mails
     .filter((mail) => {
       // Another visitor's form in the same Gmail thread stays open.
       if (forms.has(mail.id) !== isForm) return false;
-      const candidate = toCandidate(mail, byLabel, timeZone, now, end, userId, forms);
+      const candidate = toCandidate(mail, byLabel, timeZone, now, end, reader, forms);
       return candidate !== null && !candidate.deferred;
     })
     .map(({ id }) => id);

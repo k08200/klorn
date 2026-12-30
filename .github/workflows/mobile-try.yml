@@ -1,6 +1,6 @@
 # An Android build to try unreleased work on a real phone, without a store
 # account. Run it by hand (Actions → Mobile Try Build → Run workflow), then
-# download the `klorn-android-try` artifact. How to install it: "Try it on an
+# open the `klorn-try.apk` artifact on the phone. How to install it: "Try it on an
 # Android phone" in apps/mobile/README.md.
 #
 # Not a release: debug-signed, no secrets, attached to nothing, gone after 7
@@ -51,9 +51,12 @@ jobs:
       - name: Debug APK
         working-directory: apps/mobile/android
         run: ./gradlew --no-daemon assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk klorn-try.apk
+      # Not zipped: Android's own Files app opens a zip but does not install an
+      # APK tapped inside it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: klorn-android-try
-          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          archive: false
+          path: apps/mobile/klorn-try.apk
           if-no-files-found: error
           retention-days: 7

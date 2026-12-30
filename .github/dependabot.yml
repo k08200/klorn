@@ -51,6 +51,19 @@ updates:
       # new major; its BYE-then-NO case must still read as a refusal.
       - dependency-name: "imapflow"
         update-types: ["version-update:semver-major"]
+      # Capacitor core, cli, the two platforms and every plugin move together, in
+      # packages/web and apps/mobile at once: a v9 plugin needs core 9, and 9
+      # drops iOS 15 and Android 7 and wants Node 24 for the CLI (#2260).
+      # Offered one by one, a plugin runs ahead of core (#2258,
+      # #2259). Minor/patch updates still flow; remove these when 9 lands.
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@capacitor-community/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@aparajita/capacitor-*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@ebarooni/capacitor-calendar"
+        update-types: ["version-update:semver-major"]
     # One PR per batch of routine bumps — review load stays flat. Security
     # updates are never grouped by Dependabot and still arrive individually.
     groups:

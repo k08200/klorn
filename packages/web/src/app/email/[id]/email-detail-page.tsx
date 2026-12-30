@@ -86,7 +86,14 @@ import {
 import { formatBytes, ProfileFact, senderName } from "./atoms";
 import { AttachmentAnalysis } from "./attachment-analysis";
 import { COMPOSE_PATH, replyDraftSendRequest, replyWithFilesForm } from "./reply-draft-send";
-import { fillReply, keepReply, keptReply, typedText } from "./reply-text";
+import {
+  fillReply,
+  keepReply,
+  keptReply,
+  onReplyRestored,
+  restoreReply,
+  typedText,
+} from "./reply-text";
 import { EmailActionToolbar, EmailReminderQuickActions, UndoActionBanner } from "./toolbar";
 // Domain types and the reminder option list live in ./types.ts so
 // sibling components (atoms.tsx, toolbar.tsx, future
@@ -306,6 +313,13 @@ function EmailDetailView() {
     draftRef.current = draft;
     if (id) keepReply(id, draft);
   }, [id, draft]);
+  useEffect(
+    () =>
+      onReplyRestored((emailId, restored) => {
+        if (emailId === id) setDraft(restored);
+      }),
+    [id],
+  );
   const mountedRef = useRef(true);
   useEffect(() => {
     mountedRef.current = true;
@@ -316,6 +330,8 @@ function EmailDetailView() {
   const [draftIntent, setDraftIntent] = useState("");
   const [drafting, setDrafting] = useState(false);
   const [sendingDraft, setSendingDraft] = useState(false);
+  /** The `error` a failed Send gave: said beside Send too, the page's own line is far above it. */
+  const [sendError, setSendError] = useState<string | null>(null);
   const [replySentCount, setReplySentCount] = useState(0);
   const [savingGmailDraft, setSavingGmailDraft] = useState(false);
   const [savingAttachmentCorrection, setSavingAttachmentCorrection] = useState<string | null>(null);
@@ -609,11 +625,8 @@ function EmailDetailView() {
         const sent = draft;
         holdSend(result, {
           subject: sent.subject || null,
-          restore: () => {
-            // Also when they have gone to another mail meanwhile.
-            if (!keptReply(id)) keepReply(id, sent);
-            setDraft((open) => open ?? sent);
-          },
+          // Also when they have gone to another mail, or written more, meanwhile.
+          restore: () => restoreReply(id, sent),
         });
       }
       setDraft(null);
@@ -628,7 +641,11 @@ function EmailDetailView() {
       // Waiting for a turn is no fault: no Sentry event.
       const refusal = fileRefusalKey(apiErrorField(err, "code"));
       if (!refusal) captureClientError(err, { scope: "email.reply-draft.send", id });
-      setError(refusal ? t(refusal) : serverErrorMessage(err, t("emailDetail.error.sendReply")));
+      const message = refusal
+        ? t(refusal)
+        : serverErrorMessage(err, t("emailDetail.error.sendReply"));
+      setError(message);
+      setSendError(message);
     } finally {
       setSendingDraft(false);
     }
@@ -1225,6 +1242,7 @@ function EmailDetailView() {
                         onDraftChange={setDraft}
                         onSaveGmailDraft={saveGmailDraft}
                         onSend={sendReplyDraft}
+                        sendError={error === sendError ? sendError : null}
                       />
                     </>
                   ),
@@ -1460,6 +1478,7 @@ function EmailDetailView() {
             onDraftChange={setDraft}
             onSaveGmailDraft={saveGmailDraft}
             onSend={sendReplyDraft}
+            sendError={error === sendError ? sendError : null}
           />
 
           {email.candidateProfile && (
@@ -1939,6 +1958,7 @@ function ReplyDraftBox({
   onDraftChange,
   onSaveGmailDraft,
   onSend,
+  sendError,
   canSend,
   websiteForm,
   presets = "inline",
@@ -1986,6 +2006,8 @@ function ReplyDraftBox({
   onDraftChange: (draft: ReplyDraft) => void;
   onSaveGmailDraft: () => void;
   onSend: () => void;
+  /** Why the last Send failed, while it is still on the page; the sheet shows it at its top. */
+  sendError: string | null;
 }) {
   const { t } = useT();
   // MAIL_V2 (P10): fields type at 16px on touch so iOS does not zoom into them.
@@ -2156,6 +2178,15 @@ function ReplyDraftBox({
               : t(draftLabelKey)}
         </Button>
       </div>
+      {/* At the top: below the text it is off screen when they come back to this reply. */}
+      {onFilesChange && draft?.filesDropped && (
+        <p
+          role="status"
+          className="m-0 mb-3 rounded-control border border-hairline-control px-3 py-2 text-role-body text-ink"
+        >
+          {t("emailDetail.replyDraft.filesDropped")}
+        </p>
+      )}
       {replyAll && onRecipientsChange && (
         <ReplyAllFields
           offer={replyAll}
@@ -2214,11 +2245,6 @@ function ReplyDraftBox({
             <div className="flex flex-col items-start gap-2 *:max-w-full [&>ul]:w-full">
               <AttachFilesButton files={files} onChange={onFilesChange} disabled={sending} />
               <MailFileList files={files} onChange={onFilesChange} disabled={sending} />
-              {draft.filesDropped && (
-                <p role="status" className="m-0 text-role-caption text-ink-2">
-                  {t("emailDetail.replyDraft.filesDropped")}
-                </p>
-              )}
             </div>
           )}
           {draftWishes}
@@ -2294,6 +2320,9 @@ function ReplyDraftBox({
                 <div className="flex justify-end">{saveGmailDraftButton}</div>
               </div>
             </details>
+          )}
+          {!inSheet && sendError && (
+            <p className="m-0 text-right text-role-body text-state-danger-ink">{sendError}</p>
           )}
           {/* In the sheet: pinned flush to the bottom edge (-bottom-4 / -mb-4 cancel
               the sheet body's 1rem bottom padding, so no draft text shows below it). */}

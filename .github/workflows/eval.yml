@@ -71,14 +71,15 @@ on:
         # its made-up fixtures. "threads": the newest blind set alone, 3 runs,
         # stops at $0.74 (about $0.60 expected). "check": a few older sets once,
         # after a change to the prompt, stops at $0.20. "all": every set, 3 runs,
-        # stops at $2.50. "forms": mails from a website's contact form
+        # stops at $2.50. "chinese": the Chinese set alone, 3 runs, stops at $0.40
+        # (about $0.20 expected). "forms": mails from a website's contact form
         # (scripts/quote-request-forms-bench.ts), the newest blind set (Korean)
         # once, stops at $0.055 (about $0.05 expected). "forms-check": an opened set
         # once, one language, stops at $0.06.
         # Dispatch only; never on a pull request.
         description: "Measure the quote-request model read instead of the gate"
         type: choice
-        options: ["off", "threads", "check", "all", "forms", "forms-check"]
+        options: ["off", "threads", "check", "chinese", "all", "forms", "forms-check"]
         default: "off"
   pull_request:
     paths:
@@ -260,7 +261,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -335,7 +336,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -367,6 +368,7 @@ jobs:
           fi
           case "$SETS" in
             threads) args="--sets=threads --runs=3 --cap-usd=0.74" ;;
+            chinese) args="--sets=chinese --runs=3 --cap-usd=0.4 --answers" ;;
             check) args="--sets=long,inject --runs=1 --cap-usd=0.2 --why" ;;
             *) args="--runs=3 --cap-usd=2.5" ;;
           esac

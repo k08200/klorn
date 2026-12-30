@@ -111,6 +111,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // v3 facts on every new mail (queued, never ahead of the v2 judge),
       // replacing the sampled shadow for those users. True for "true" or "cohort".
       V3_FACTS_ALL_MAIL: cohortCapableFlag(env, "V3_FACTS_ALL_MAIL"),
+      // Read per extraction, per scheduler cycle and per request by
+      // judge/v3/beside-flag.ts: v3's lane beside v2's, counted and never shown in
+      // a lane. True for "true" or "cohort"; either way only the cohort is compared.
+      LANE_BESIDE_V2: cohortCapableFlag(env, "LANE_BESIDE_V2"),
       // Per-user data collection for attention engine v3, read per user by
       // config.ts calendarCoattendanceOpenTo (the co-attendance queue, pass and
       // reader gate) and mail/sent-history-import.ts. True for "true" or "cohort".
@@ -173,6 +177,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // (mail/today-customer-replies.ts): Outlook mail in Today's customer
       // replies; also needs OUTLOOK_INBOX_ENABLED. True for "true" or "cohort".
       CUSTOMER_REPLY_OUTLOOK_ENABLED: cohortCapableFlag(env, "CUSTOMER_REPLY_OUTLOOK_ENABLED"),
+      // Read per request by config.ts customerReplyChineseOpenTo
+      // (mail/customer-request-zh.ts): Chinese requests in Today's customer
+      // replies. True for "true" or "cohort".
+      CUSTOMER_REPLY_CHINESE_ENABLED: cohortCapableFlag(env, "CUSTOMER_REPLY_CHINESE_ENABLED"),
       // Read per request by config.ts slackLive/slackOpenTo (routes/slack-*.ts,
       // /me user.slack). True for "true" or "cohort".
       SLACK_ENABLED: cohortCapableFlag(env, "SLACK_ENABLED"),

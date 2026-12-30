@@ -136,9 +136,10 @@ checked on 24 December.*
 | Connect Gmail, Outlook | NOT VERIFIED | needs the browser round trip on a phone |
 | Notification settings, quiet hours, languages | WORKS | drawn in the layout pass; saving a change not tested |
 | Plan screen | WORKS | `hub-behaviour.spec` |
+| Assistant permissions (agent mode) | BUILT, OFF | `VITE_AGENT_MODE` · `agent-mode.spec`. On the web only: always-allowed tools, how often it runs, "run now" |
 | Name, password, a copy of the data | BUILT, OFF | `VITE_PROFILE_DATA` · `profile.spec` |
 | Buying and restoring Pro | NOT VERIFIED | it never started; fixed in #2094. Store keys and a real store account needed |
-| Lane rules, agent mode, connected apps, team management | MISSING | web only |
+| Lane rules, connected apps, team management | MISSING | web only |
 | Delete account | WORKS | `hub-behaviour.spec` |
 | Sidebar v2, Home name | WORKS | `screens.spec` |
 | Push arriving, notification buttons | NOT VERIFIED | it never registered; fixed in #2094. Arrival still needs phones; Android buttons also need `ANDROID_DATA_PUSH_ENABLED` |
