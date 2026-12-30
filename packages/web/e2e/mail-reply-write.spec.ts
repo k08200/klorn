@@ -271,6 +271,18 @@ test.describe("on a desktop", () => {
     await expect(body(page)).toHaveValue("Half a reply");
   });
 
+  test("a server that is not reached: the note names the connection, and the text stays", async ({
+    page,
+  }) => {
+    await openMail(page);
+    await page.route("**/api/email/send", (route) => route.abort());
+    await body(page).fill("Friday works.");
+    await page.getByRole("button", { name: "Send this reply" }).click();
+    await expect(page.getByText(/^Could not reach the server/).first()).toBeVisible();
+    await expect(page.getByText(/Check the address and body/)).toHaveCount(0);
+    await expect(body(page)).toHaveValue("Friday works.");
+  });
+
   test("files stay with one unsent reply; the other keeps its text and says so", async ({
     page,
   }) => {

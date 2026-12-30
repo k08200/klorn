@@ -27,7 +27,7 @@ import { askContextForMails } from "../../../lib/actions/ask-about";
 import { useAskAbout } from "../../../lib/actions/use-ask-about";
 import { API_BASE, apiFetch, authHeaders } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
-import { apiErrorField, isEntitlementRefusal } from "../../../lib/entitlement";
+import { apiErrorField, apiErrorStatus, isEntitlementRefusal } from "../../../lib/entitlement";
 import { textWait } from "../../../lib/hotkeys";
 import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
@@ -645,7 +645,10 @@ function EmailDetailView() {
       if (!refusal) captureClientError(err, { scope: "email.reply-draft.send", id });
       const message = refusal
         ? t(refusal)
-        : serverErrorMessage(err, t("emailDetail.error.sendReply"));
+        : // No status: the server was never reached, so the address and text are not at fault.
+          apiErrorStatus(err) === null
+          ? t("compose.error.network")
+          : serverErrorMessage(err, t("emailDetail.error.sendReply"));
       setError(message);
       setSendError(message);
     } finally {

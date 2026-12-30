@@ -141,7 +141,11 @@ export function SendCard({
       } else if (refused) {
         setNeedsPlan(true);
       } else {
-        setError(serverErrorMessage(err, t("emailDetail.error.sendReply")));
+        setError(
+          apiErrorStatus(err) === null
+            ? t("compose.error.network")
+            : serverErrorMessage(err, t("emailDetail.error.sendReply")),
+        );
       }
     } finally {
       people.endSend(sendId);
