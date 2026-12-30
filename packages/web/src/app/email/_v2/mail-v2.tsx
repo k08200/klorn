@@ -61,6 +61,7 @@ import { MailSearchBar, SearchChipRow } from "../../../components/mail/search-ba
 import { mailSearchHref, SEARCH_MAX_CHARS } from "../../../components/mail/search-model";
 import {
   useConversations,
+  useEntryHold,
   useEntryLane,
   useRowDensity,
 } from "../../../components/mail/use-mail-v3";
@@ -188,7 +189,10 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   // Bumped when an undone send comes back, so an open compose card starts over with it.
   const [composeRound, setComposeRound] = useState(0);
 
-  const list = useMailList(view, v3 && conversations, v3);
+  // Nothing is read before the entry lane is known (#2273).
+  const entrySkip = listReturn !== null || readerOpen;
+  const entry = useEntryHold(v3 && !entrySkip);
+  const list = useMailList(view, v3 && conversations, v3, entry.held);
   const actions = useMailActions(list);
   const { emails, threads, isDemo, needsConnection } = list;
   const readerUndo = useMemo(() => readerUndoFrom(searchParams), [searchParams]);
@@ -286,6 +290,8 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
 
   const changeView = (patch: Partial<ListView>) => {
     actions.setError(null);
+    // The person chose: the entry lane no longer applies.
+    entry.finish();
     setView((prev) => ({ ...prev, ...patch }));
   };
 
@@ -298,9 +304,11 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
   );
   useEntryLane({
     enabled: v3,
-    skip: listReturn !== null || readerOpen,
+    entry,
+    skip: entrySkip,
     counts: list.counts,
-    countsLoaded: list.countsLoaded,
+    needsCounts: !allMail,
+    hasRows: emails.length > 0 || threads.length > 0,
     onLane: setEntryLane,
   });
   const nextLane = v3 && filter === "none" && !search ? nextNonEmptyLane(lane, list.counts) : null;
@@ -389,6 +397,7 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
     canUndo:
       Boolean(laneMove.notice || archived || cleanupUndoable || readerUndo || readerBatch.active) &&
       !busy,
+    undoBusy: busy || (cleanup.notice !== null && !cleanupUndoable),
     compose: () => setComposeOpen(true),
     focusSearch: () => searchRef.current?.focus(),
     // MAIL_V3 keys (W5); off, none of them is mounted.

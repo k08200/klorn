@@ -35,7 +35,7 @@ import type {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
-import { keyboardTriageEnabled } from "../config.js";
+import { KEYBOARD_TRIAGE_FLAGS, keyboardTriageEnabled } from "../config.js";
 import { prisma } from "../db.js";
 import { dismissEmailAttention, snoozeEmailAttention } from "../judge/attention-by-email.js";
 import { dismissAttentionItem } from "../judge/attention-dismiss.js";
@@ -95,6 +95,7 @@ import { senderEmail } from "../notify/notification-format.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { captureError } from "../sentry.js";
+import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
 
 // Tool args that carry a Gmail message id we can map back to a stored
@@ -186,6 +187,8 @@ function overrideWire(
 // While KEYBOARD_TRIAGE is off the two new routes answer Fastify's own 404,
 // before auth and validation, so they cannot be told from an unknown route.
 const triageGate = darkRouteGate(keyboardTriageEnabled);
+// In cohort mode everyone outside it gets that same 404 (cohort-gate.ts).
+const triageCohortGate = cohortGate(KEYBOARD_TRIAGE_FLAGS);
 
 // Fast keyboard triage is a few writes a second at most; this only stops a
 // scripted override/undo loop from churning the ledger.
@@ -1196,7 +1199,7 @@ export async function firewallRoutes(app: FastifyInstance) {
     "/:id/undo",
     {
       onRequest: triageGate,
-      preHandler: laneWriteLimit,
+      preHandler: [triageCohortGate, laneWriteLimit],
       schema: { params: idParamSchema("id"), body: undoBodySchema },
     },
     async (request, reply): Promise<LaneOverrideUndoResponse | LaneOverrideErrorResponse> => {
@@ -1222,7 +1225,7 @@ export async function firewallRoutes(app: FastifyInstance) {
     "/email/:emailId",
     {
       onRequest: triageGate,
-      preHandler: laneWriteLimit,
+      preHandler: [triageCohortGate, laneWriteLimit],
       schema: { params: idParamSchema("emailId"), body: liveLaneBodySchema },
     },
     async (request, reply): Promise<LaneOverrideByEmailResponse | LaneOverrideErrorResponse> => {

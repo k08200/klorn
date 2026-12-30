@@ -107,6 +107,7 @@
       "!!**/.next",
       "!!**/.next-dev",
       "!!packages/web/out",
+      "!!packages/web/public/pdfjs",
       "!!**/prisma/migrations",
       "!!**/.turbo",
       "!!**/test-results"

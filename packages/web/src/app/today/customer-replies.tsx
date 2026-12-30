@@ -42,6 +42,33 @@ function formatDueAt(dateFormat: Intl.DateTimeFormat, dueAt: string): string {
   return Number.isNaN(date.getTime()) ? dueAt : dateFormat.format(date);
 }
 
+/** Who asked: the name a website form's visitor typed, else the sender. */
+const askerName = (item: Pick<CustomerReplySource, "from" | "websiteForm">) =>
+  item.websiteForm?.name ?? senderName(item.from);
+
+/** The mail; it opens on the reply unless there is nobody the reply could go to. */
+export function requestHref(item: Pick<CustomerReplySource, "emailId" | "websiteForm">): string {
+  const mail = `/email/${encodeURIComponent(item.emailId)}?markRead=false&queue=all`;
+  return item.websiteForm?.replyTo === null ? mail : `${mail}&focus=reply`;
+}
+
+/** Where the answer to a website form's request goes, in full, or why it cannot be answered here. */
+function FormNote({ item }: { item: Pick<CustomerReplySource, "websiteForm"> }) {
+  const { t } = useT();
+  const form = item.websiteForm;
+  if (!form) return null;
+  return (
+    <p
+      data-testid="customer-reply-form"
+      className="mt-1 text-role-caption text-ink [overflow-wrap:anywhere]"
+    >
+      {form.replyTo
+        ? t("today.customerReplies.form.replyTo", { address: form.replyTo })
+        : t("today.customerReplies.form.noAddress")}
+    </p>
+  );
+}
+
 interface PageLike {
   replies: CustomerReply[];
   undatedQuotes?: CustomerUndatedQuote[];
@@ -172,6 +199,7 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
   const query = useCustomerReplies();
   const pages = query.data?.pages ?? [];
   const incomplete = pages.some((page) => page.gmailCheckIncomplete);
+  const stillReading = pages[0]?.stillReading === true;
   const { replies, undated } = mergeCustomerReplyPages(pages);
   const [saved, setSaved] = useState<SavedNotice | null>(null);
   const [closed, setClosed] = useState<CustomerReplySource | null>(null);
@@ -239,6 +267,7 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
         !query.isError &&
         !incomplete &&
         !query.hasNextPage &&
+        !stillReading &&
         replies.length === 0 &&
         undated.length === 0 && <BlockNote inset>{t("today.customerReplies.empty")}</BlockNote>}
       <ul className="divide-y divide-hairline">
@@ -249,10 +278,10 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
             <li key={item.emailId}>
               <Link
                 className="focus-ring block px-[18px] py-3 hover:bg-surface-hover focus-visible:-outline-offset-2"
-                href={`/email/${encodeURIComponent(item.emailId)}?markRead=false&queue=all&focus=reply`}
+                href={requestHref(item)}
               >
                 <p className="break-words text-role-label font-semibold text-ink">
-                  {senderName(item.from)} · {item.subject || t("today.mail.noSubject")}
+                  {askerName(item)} · {item.subject || t("today.mail.noSubject")}
                 </p>
                 {mailbox ? (
                   <p
@@ -263,6 +292,7 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
                   </p>
                 ) : null}
                 <p className="mt-1 break-words text-role-caption text-ink-muted">{item.reason}</p>
+                <FormNote item={item} />
                 <p className="mt-1 break-words text-role-caption text-ink">
                   {t(item.overdue ? "today.customerReplies.overdue" : "today.customerReplies.due")}{" "}
                   ·{" "}
@@ -294,6 +324,9 @@ export function CustomerReplies({ time, accounts }: CustomerRepliesProps) {
           />
         ))}
       </ul>
+      {stillReading && !query.isError ? (
+        <BlockNote inset>{t("today.customerReplies.stillReading")}</BlockNote>
+      ) : null}
       {query.hasNextPage && (
         <div className="border-t border-line-soft px-[18px] py-2">
           <Button disabled={query.isFetching} onClick={() => void query.fetchNextPage()}>
@@ -363,7 +396,7 @@ function ClosedNotice({ item, onDismiss }: { item: CustomerReplySource; onDismis
       <span className="min-w-0 flex-1 break-words">
         {mutation.isError
           ? t("today.customerReplies.done.error")
-          : t("today.customerReplies.done.closed", { name: senderName(item.from) })}
+          : t("today.customerReplies.done.closed", { name: askerName(item) })}
       </span>
       <Button
         variant="secondary"
@@ -476,10 +509,10 @@ function UndatedQuoteRow({
     <li>
       <Link
         className="focus-ring block px-[18px] pt-3 pb-2 hover:bg-surface-hover focus-visible:-outline-offset-2"
-        href={`/email/${encodeURIComponent(item.emailId)}?markRead=false&queue=all&focus=reply`}
+        href={requestHref(item)}
       >
         <p className="break-words text-role-label font-semibold text-ink">
-          {senderName(item.from)} · {item.subject || t("today.mail.noSubject")}
+          {askerName(item)} · {item.subject || t("today.mail.noSubject")}
         </p>
         {mailbox ? (
           <p
@@ -490,6 +523,7 @@ function UndatedQuoteRow({
           </p>
         ) : null}
         <p className="mt-1 break-words text-role-caption text-ink-muted">{item.reason}</p>
+        <FormNote item={item} />
         {quoteKey ? (
           <p className="mt-1 break-words text-role-caption text-ink-muted">{t(quoteKey)}</p>
         ) : null}

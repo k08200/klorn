@@ -39,11 +39,11 @@ export interface DialogProps {
   /** Escape and the scrim close the dialog (default). False while a step must finish. */
   dismissible?: boolean;
   initialFocusRef?: RefObject<HTMLElement | null>;
-  /** `sm` 384px (confirm) · `md` 512px (form). */
-  size?: "sm" | "md";
+  /** `sm` 384px (confirm) · `md` 512px (form) · `lg` 1024px (something to look at). */
+  size?: "sm" | "md" | "lg";
 }
 
-const SIZE_CLASS = { sm: "max-w-sm", md: "max-w-lg" } as const;
+const SIZE_CLASS = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-5xl" } as const;
 
 export function Dialog({
   open,
@@ -122,7 +122,7 @@ export function Dialog({
           tabIndex={-1}
           className={`w-full ${SIZE_CLASS[size]} max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-sheet border border-hairline bg-surface-elevated p-6 shadow-sheet outline-none animate-slide-up`}
         >
-          <h2 id={titleId} className="text-role-head text-ink">
+          <h2 id={titleId} className="wrap-anywhere text-role-head text-ink">
             {title}
           </h2>
           {description && (

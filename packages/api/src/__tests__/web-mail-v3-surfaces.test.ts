@@ -71,7 +71,7 @@ describe("every v3 surface is gated (OFF keeps the v2 Mail as it was)", () => {
   it("the list renders v3 rows, lane switcher, compose and conversations only when v3", () => {
     const list = code(read(`${WEB}/app/email/_v2/mail-v2.tsx`));
     expect(list).toMatch(/const v3 = mailV3On\(authUser\);/);
-    expect(list).toMatch(/useMailList\(view, v3 && conversations, v3\)/);
+    expect(list).toMatch(/useMailList\(view, v3 && conversations, v3, entry\.held\)/);
     // DUE_HORIZON (stage SD) adds `due` to the same object; still null with MAIL_V3 off.
     expect(list).toMatch(
       /v3=\{\s*v3\s*\?\s*\{\s*density,\s*chips,\s*contextMenu: rowMenu,\s*drag: rowDrag,\s*due: authUser\?\.dueHorizon === true,?\s*\}\s*:\s*null\s*\}/,
@@ -86,7 +86,7 @@ describe("every v3 surface is gated (OFF keeps the v2 Mail as it was)", () => {
   it("without the flag the list request is the v2 request, byte for byte", () => {
     const hook = code(read(`${WEB}/app/email/_v2/use-mail-list.ts`));
     expect(hook).toMatch(
-      /export function useMailList\(view: ListView, conversations = false, operators = false\)/,
+      /export function useMailList\(\s*view: ListView,\s*conversations = false,\s*operators = false,\s*held = false,?\s*\)/,
     );
     expect(hook).toMatch(/withConversations\(listRequestPath\(view, page\), view, conversations\)/);
     // W7: the operator search path is taken only with `operators` (MAIL_V3).

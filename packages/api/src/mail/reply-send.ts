@@ -38,6 +38,7 @@ import {
   verifySendOrRefuse,
 } from "./send-receipt.js";
 import { recordSentMessage } from "./sent-messages.js";
+import { websiteFormFor, websiteFormReplyRefusal } from "./website-form-reply.js";
 
 export const SEND_OUTCOME_UNKNOWN_MESSAGE =
   "The reply may already have been sent. Check Sent Items before retrying.";
@@ -222,6 +223,11 @@ export async function sendReplyToEmail(input: ReplySendInput): Promise<ReplySend
     },
   });
   if (!dbEmail) return { kind: "not_found" };
+
+  // The sender of a website form's mail is not who wrote it, and the address the
+  // visitor typed must be seen before anything goes to it. This path shows none.
+  const form = await websiteFormFor(uid, dbEmail);
+  if (form) return { kind: "refused", result: { error: websiteFormReplyRefusal(form) } };
 
   const { to, subject } = replyEnvelopeFor(dbEmail);
   const payloadHash = sendEmailPayloadHash({ to, subject, body });

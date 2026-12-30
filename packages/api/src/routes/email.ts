@@ -124,6 +124,7 @@ import {
 } from "../mail/triage-priorities.js";
 import { unsubscribeFromEmail } from "../mail/unsubscribe-action.js";
 import { recordUnsubscribeIfOpen } from "../mail/unsubscribe-ledger.js";
+import { websiteFormFor } from "../mail/website-form-reply.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
@@ -1589,6 +1590,7 @@ export async function emailRoutes(app: FastifyInstance) {
       // everything else — including a failed fetch, which then degrades to the
       // plain-text body exactly as genuinely-plain mail always has.
       const htmlBody = dbEmail.htmlBody ?? (await rehydrateHtmlBody(uid, dbEmail));
+      const websiteForm = await websiteFormFor(uid, dbEmail);
       const attachments = await listEmailAttachments([dbEmail.id], uid);
       const candidateProfile = buildAttachmentCandidateProfile(attachments);
       const candidateIntake = candidateProfile
@@ -1660,6 +1662,8 @@ export async function emailRoutes(app: FastifyInstance) {
           : null,
         // false = this mailbox cannot send from Klorn: the web shows no box to write a reply in.
         canReply: await canSendFrom(uid, dbEmail.linkedInboxAccountId),
+        // A website form's mail: where its visitor can be answered. Absent for any other.
+        ...(websiteForm ? { websiteForm } : {}),
         labels: dbEmail.labels,
         isRead: dbEmail.isRead,
         isStarred: dbEmail.isStarred,

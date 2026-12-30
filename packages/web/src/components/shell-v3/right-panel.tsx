@@ -65,6 +65,13 @@ export function useRightPanel(): RightPanelState | null {
   return useContext(RightPanelContext);
 }
 
+/** True while the open Assistant takes its width from the page (not laid over it). */
+export function useAssistantBeside(): boolean {
+  const panel = useRightPanel();
+  const push = useMediaQuery(PANEL_PUSH_QUERY);
+  return push && panel?.open === true;
+}
+
 export function RightPanelProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const phone = useMediaQuery(PHONE_QUERY);
@@ -164,26 +171,26 @@ export function RightPanelSlot({ children }: { children: ReactNode }) {
     />
   );
 
-  if (open && push) {
-    return (
+  // The page sits at one place in the tree, open or closed, beside or under
+  // the panel: opening the Assistant never mounts it again (a reply being
+  // written stays).
+  const beside = open && push;
+  return (
+    <>
       <SplitPane
         storageKey={ASSISTANT_PANEL.storageKey}
         anchor="end"
         defaultSize={ASSISTANT_PANEL.defaultSize}
         min={ASSISTANT_PANEL.min}
         max={ASSISTANT_PANEL.max}
+        keepRoom={ASSISTANT_PANEL.pageRoomRem}
+        fold={beside ? undefined : "end"}
         label={t("shellV3.assistant.resize")}
         className="h-full flex-1"
         start={<div className="flex h-full min-w-0 flex-col">{children}</div>}
-        end={content}
+        end={beside ? content : null}
       />
-    );
-  }
-
-  return (
-    <>
-      {children}
-      {open && (
+      {open && !push && (
         <div
           data-testid="assistant-overlay"
           className="panel-elevated fixed inset-y-0 right-0 z-[70] flex w-[min(400px,calc(100vw-72px))] flex-col border-l border-hairline bg-surface-panel pt-safe pb-safe pr-safe motion-safe:transition-transform motion-safe:duration-200 starting:motion-safe:translate-x-4"

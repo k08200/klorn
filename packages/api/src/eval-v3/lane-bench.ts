@@ -11,6 +11,7 @@ import type { LiveTier } from "@klorn/contract";
 import type { ClassifiableEmail } from "../judge/email-classifier.js";
 import { EMPTY_JUDGE_CONTEXT, type JudgeContext } from "../judge/poc-judge.js";
 import type { FactsMailInput } from "../judge/v3/facts-extractor.js";
+import { linkHostsOf } from "../judge/v3/mail-links.js";
 import { RISK_TRUST_MIN_HISTORY_MS, RISK_TRUST_MIN_INBOUND } from "../judge/v3/policy.js";
 import {
   NEW_SENDER,
@@ -318,6 +319,7 @@ export function toClassifiableEmail(item: LaneBenchItem): ClassifiableEmail {
     hasListUnsubscribe: item.headers.listUnsubscribe,
     receivedAt: item.receivedAt,
     senderAuthenticated: senderAuthenticatedOf(item),
+    linkHosts: linkHostsOf(item.from, item.body),
   };
 }
 
@@ -347,6 +349,8 @@ export function toJudgeContext(item: LaneBenchItem): JudgeContext {
           },
     timeZone: PERSONAS[item.persona].timeZone,
     now: new Date(item.receivedAt),
+    // Read by the judge only under JUDGE_ALERT_PUSH: a sender the user knows has history.
+    provenSender: rel !== "first_contact",
   };
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useAuth } from "./auth";
 import { type HotkeyHandler, type HotkeyScope, hotkeyRegistry } from "./hotkeys";
 
@@ -20,6 +20,9 @@ export function useKeyboardTriage(): boolean {
  * a page can pass a fresh object every render without re-registering, and a
  * handler always sees current state. Re-registers only when the set of ids
  * changes.
+ *
+ * Both effects run before the screen is painted: a key pressed the moment a
+ * list or an Undo button shows must meet that state, not the one before it.
  */
 export function useHotkeys(
   scope: HotkeyScope,
@@ -27,12 +30,12 @@ export function useHotkeys(
   active: boolean,
 ): void {
   const latest = useRef(handlers);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = handlers;
   });
   const ids = Object.keys(handlers).sort().join("|");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active || ids === "") return;
     const proxies = Object.fromEntries(
       ids.split("|").map((id): [string, HotkeyHandler] => [
