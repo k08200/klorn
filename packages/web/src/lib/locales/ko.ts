@@ -4899,16 +4899,13 @@ const ko: Record<string, string> = {
   "peopleHome.waiting.group": "{count}명에게 보낸 메일이에요. 다시 묻는 메일은 {name}님께만 가요.",
   "peopleHome.waiting.others": "답이 없는 다른 메일",
   "secondLook.title": "확인해 보세요",
-  "secondLook.scamAsk":
-    "사기 메일일 수 있어요. 누구인지 확인하기 전에는 돈이나 코드, 비밀번호를 보내지 마세요.",
-  "secondLook.giftCards":
-    "모르는 사람이 상품권을 사 달라고 해요. 흔한 사기이니 번호를 보내지 마세요.",
-  "secondLook.claimsPast":
-    "전에 약속하거나 통화했다고 하는데, 이 주소와 주고받은 메일이 없어요. 진행하기 전에 확인하세요.",
-  "secondLook.noSuchRequest": "내가 부탁했다고 하는데, 이 주소로 보낸 메일이 없어요.",
-  "secondLook.notInCalendar": "캘린더에는 {when}에 잡힌 일정이 없어요.",
-  "secondLook.missingFile": "파일을 첨부했다고 하는데, 첨부된 파일이 없어요.",
-  "secondLook.missingFile.ask": "다시 보내 달라고 쓰기",
+  "secondLook.scamAsk": "사기일 수 있어요. 돈이나 코드를 보내지 마세요.",
+  "secondLook.giftCards": "모르는 사람이 상품권을 원해요. 사기일 수 있어요.",
+  "secondLook.claimsPast": "전에 약속했다는데, 주고받은 메일이 없어요.",
+  "secondLook.noSuchRequest": "내가 부탁했다는데, 보낸 메일이 없어요.",
+  "secondLook.notInCalendar": "캘린더에 없는 일정이에요: {when}",
+  "secondLook.missingFile": "첨부했다는 파일이 없어요.",
+  "secondLook.missingFile.ask": "파일 다시 부탁하기",
   "secondLook.missingFile.words":
     "안녕하세요.\n\n첨부파일이 보이지 않습니다. 확인하시고 다시 보내주시겠어요?\n\n감사합니다.",
   "peopleHome.caution.title": "답하기 전에 확인하세요",

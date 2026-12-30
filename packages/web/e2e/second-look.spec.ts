@@ -34,24 +34,24 @@ const WORDS: Record<
     from: "윤도현",
     subject: "어제 통화한 현수막",
     body: "안녕하세요. 어제 통화한 대로 진행하겠습니다.\n시안을 첨부드립니다. 내일 오후 3시에 뵙겠습니다.",
-    says: [/통화했다고 하는데/, /오후 3:00에 잡힌 일정이 없어요/, /첨부된 파일이 없어요/],
-    ask: "다시 보내 달라고 쓰기",
+    says: [/전에 약속했다는데/, /캘린더에 없는 일정.*오후 3:00/, /첨부했다는 파일이 없어요/],
+    ask: "파일 다시 부탁하기",
     words: "첨부파일이 보이지 않습니다",
   },
   en: {
     from: "Tess Lane",
     subject: "The banners from our call",
     body: "Hello, following our call yesterday I will go ahead.\nThe draft is attached. See you tomorrow at 3 pm.",
-    says: [/earlier agreement or call/, /has nothing on .*3:00/, /there is none/],
-    ask: "Ask them to send it again",
+    says: [/agreed before/, /Not in your calendar: .*3:00/, /There is none/],
+    ask: "Ask for the file again",
     words: "does not seem to be attached",
   },
   zh: {
     from: "何敏",
     subject: "昨天电话里说的横幅",
     body: "您好，按照昨天电话里说好的，我们开始制作。\n设计稿见附件。明天下午三点见。",
-    says: [/没有往来邮件/, /没有安排/, /没有找到文件/],
-    ask: "请对方重新发送",
+    says: [/没有往来邮件/, /没有这个安排/, /但没有文件/],
+    ask: "请对方重发文件",
     words: "好像没有附件",
   },
 };
@@ -117,6 +117,10 @@ for (const lang of ["ko", "en", "zh"] as const) {
         const note = page.getByTestId("second-look");
         await expect(note).toBeVisible();
         for (const words of WORDS[lang].says) await expect(note).toContainText(words);
+        // One line each, also on the phone.
+        for (const line of await note.getByRole("listitem").all()) {
+          expect((await line.boundingBox())?.height).toBeLessThanOrEqual(30);
+        }
         expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
         expect((await lowestContrast(note)).ratio).toBeGreaterThanOrEqual(4.5);
         await note.scrollIntoViewIfNeeded();

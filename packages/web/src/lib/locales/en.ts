@@ -4913,17 +4913,13 @@ const en: Record<string, string> = {
     "This email went to {count} people. The reminder goes only to {name}.",
   "peopleHome.waiting.others": "Other emails without a reply",
   "secondLook.title": "Worth checking",
-  "secondLook.scamAsk":
-    "This may be a scam. Do not send money, codes or passwords before you know who this is.",
-  "secondLook.giftCards":
-    "Someone you don't know wants you to buy gift cards. This is a common scam: do not send the numbers.",
-  "secondLook.claimsPast":
-    "They speak of an earlier agreement or call, but there is no mail between you and this address. Check before you go ahead.",
-  "secondLook.noSuchRequest":
-    "They say you asked for this, but you have sent no mail to this address.",
-  "secondLook.notInCalendar": "Your calendar has nothing on {when}.",
-  "secondLook.missingFile": "The mail says a file is attached, but there is none.",
-  "secondLook.missingFile.ask": "Ask them to send it again",
+  "secondLook.scamAsk": "This may be a scam. Send no money or codes.",
+  "secondLook.giftCards": "A stranger wants gift cards. Often a scam.",
+  "secondLook.claimsPast": "Says you agreed before. No mail shows it.",
+  "secondLook.noSuchRequest": "Says you asked. You never wrote to them.",
+  "secondLook.notInCalendar": "Not in your calendar: {when}.",
+  "secondLook.missingFile": "Says a file is attached. There is none.",
+  "secondLook.missingFile.ask": "Ask for the file again",
   "secondLook.missingFile.words":
     "Hello,\n\nThe file does not seem to be attached. Could you check and send it again?\n\nThank you.",
   "peopleHome.caution.title": "Check before you reply",

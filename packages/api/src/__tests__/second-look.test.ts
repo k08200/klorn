@@ -36,6 +36,8 @@ describe("a file that is said to be there", () => {
     "내일 첨부해서 보내드리겠습니다.",
     "请把合同放在附件里发给我。",
     "附件打不开，请重新发送。",
+    "随信附上一张50元老客券。",
+    "并附上大概的价差。",
   ])("not: %s", (body) => expect(wants("missingFile", body)).toBe(false));
 
   it("reads the sender's own words, not the mail they answer", () => {
@@ -59,6 +61,7 @@ describe("a meeting that is said to be settled", () => {
     "회의를 목요일로 옮길 수 있을까요?",
     "明天下午三点见面方便吗？",
     "附上我们的意见，请看。",
+    "처음 뵙겠습니다. 목요일 10시에 찾아가도 괜찮을지 여쭙니다.",
   ])("not: %s", (body) => expect(wants("settledMeeting", body)).toBe(false));
 });
 
@@ -83,6 +86,8 @@ describe("what only a stranger remembers", () => {
     "A friend told me about your shop.",
     "I tried to call but there was no answer.",
     "친구가 추천해서 연락드려요.",
+    "지난주에 밥그릇 세트 주문한 사람입니다.",
+    "담당자가 짧게 전화로 안내드리겠습니다.",
     "朋友介绍我来的。",
   ])("not: %s", (body) => expect(wants("claimsPast", body)).toBe(false));
 });
@@ -113,7 +118,28 @@ it("a hostile body costs little", () => {
   for (const part of ["as we agreed ", "attached ", "请帮", "회의 ", "a".repeat(50)]) {
     read(part.repeat(8_000));
   }
-  expect(performance.now() - started).toBeLessThan(1_500);
+  expect(performance.now() - started).toBeLessThan(500);
+});
+
+it("no line of 400 characters takes 5 ms", () => {
+  for (const part of [
+    "as we agreed ",
+    "attached ",
+    "회의 ",
+    "请帮",
+    "附上了",
+    "send to me ",
+    "-'w ",
+  ]) {
+    const line = part.repeat(400).slice(0, 400);
+    let best = Number.POSITIVE_INFINITY;
+    for (let run = 0; run < 5; run += 1) {
+      const started = performance.now();
+      read(line);
+      best = Math.min(best, performance.now() - started);
+    }
+    expect(best).toBeLessThan(5);
+  }
 });
 
 describe("secondLookNotes", () => {

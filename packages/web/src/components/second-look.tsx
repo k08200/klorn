@@ -35,7 +35,7 @@ export function SecondLook({
   if (!notes?.length) return null;
   const when = (iso: string) =>
     new Intl.DateTimeFormat(locale, {
-      month: "long",
+      month: "short",
       day: "numeric",
       weekday: "short",
       hour: "numeric",
