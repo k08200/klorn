@@ -48,6 +48,7 @@ import {
   appleLoginEnabled,
   calendarV2OpenTo,
   chatMailActionsOpenTo,
+  couponKeepOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
   keyboardTriageOpenTo,
@@ -937,6 +938,8 @@ export function authRoutes(app: FastifyInstance) {
           // Klorn's own line above an open mail (GET /api/email/:id/notes): the web
           // asks for it only when this is true, as the route answers.
           mailNotes: mailNotesOpenTo(user.id),
+          // COUPON_KEEP_ENABLED: Home shows the kept coupons, as /api/coupons answers.
+          couponKeep: couponKeepOpenTo(user.id),
           // Server-driven client flag (MAIL_CLEANUP_ENABLED and
           // LIST_UNSUBSCRIBE_ALL_PROVIDERS, cohort-aware): the web confirms an
           // unsubscribe with "also archive existing mail" and offers the

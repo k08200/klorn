@@ -59,6 +59,7 @@ export const CLEARED_NOTIFICATION_RETENTION_DAYS = 30;
 
 /** Auto-tidy senders without an answer, after their last bulk mail. */
 export const UNANSWERED_TIDY_SENDER_RETENTION_DAYS = 180;
+export const KEPT_COUPON_RETENTION_DAYS = 365;
 
 export interface LogRetentionPolicy {
   name: string;
@@ -239,6 +240,28 @@ export const LOG_RETENTION_POLICIES: LogRetentionPolicy[] = [
         .then((rows) => rows.map((r) => r.id)),
     deleteByIds: (ids) =>
       prisma.mailTidySender.deleteMany({ where: { id: { in: ids }, choice: null } }),
+  },
+  {
+    // Coupons kept from mail, a year on: not one that can still be used.
+    name: "keptCoupon",
+    column: "createdAt",
+    days: KEPT_COUPON_RETENTION_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.keptCoupon
+        .findMany({
+          where: {
+            createdAt: { lt: cutoff },
+            OR: [
+              { closedAt: { not: null } },
+              { lastDay: null },
+              { lastDay: { lt: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10) } },
+            ],
+          },
+          select: { id: true },
+          take,
+        })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.keptCoupon.deleteMany({ where: { id: { in: ids } } }),
   },
   {
     name: "mailActionBatch",

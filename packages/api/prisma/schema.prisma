@@ -215,6 +215,7 @@ model User {
   senderBlocks               SenderBlock[]
   mailTidyShadows            MailTidyShadow[]
   mailTidySenders            MailTidySender[]
+  keptCoupons                KeptCoupon[]
   profilePhoto               ProfilePhoto?
 }
 
@@ -1093,6 +1094,37 @@ model MailTidySender {
 
   @@unique([userId, address])
   @@index([lastMailAt]) // the retention sweep's range scan
+}
+
+/// A coupon, credit or gift a mail gave the user (mail/kept-coupons.ts), kept so it
+/// is not forgotten: on Home until it is done or its last day has passed, with one
+/// reminder before that. No mail text beyond the code; the mail may be gone.
+model KeptCoupon {
+  id         String    @id @default(uuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailId    String
+  address    String // the sender's, lowercased
+  sender     String    @db.VarChar(200)
+  kind       String    @db.VarChar(16) // coupon | credit | gift
+  percent    Float?
+  amount     Decimal?  @db.Decimal(14, 2)
+  currency   String?   @db.VarChar(3)
+  code       String?   @db.VarChar(40)
+  /// YYYY-MM-DD in the user's own calendar; null when the mail names none.
+  lastDay    String?   @db.VarChar(10)
+  /// When to remind; null when there is no last day, or no time left before it.
+  remindAt   DateTime?
+  remindedAt DateTime?
+  /// The user said it is done.
+  closedAt   DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([userId, emailId])
+  @@index([userId, closedAt])
+  @@index([createdAt]) // the retention sweep's range scan
+  // The reminder sweep's KeptCoupon_due_idx is partial (only rows still to remind
+  // about), which Prisma cannot express: it lives in the migration alone.
 }
 
 /// No longer written: the shadow step auto-tidy started with. Ids and fixed codes

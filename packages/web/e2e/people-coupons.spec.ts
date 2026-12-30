@@ -1,0 +1,186 @@
+import {
+  expect,
+  expectTargets,
+  FLAGS_ON,
+  type Handler,
+  horizontalOverflow,
+  type Lang,
+  lowestContrast,
+  mailbox,
+  PHONE,
+  signedInUser,
+  signIn,
+  test,
+} from "./support/mail-cleanup";
+
+/**
+ * Coupons kept from mail (COUPON_KEEP_ENABLED) at the quiet end of Home: copy the
+ * code, open the mail, done. Every API call is mocked. COUPON_SHOTS=<dir> writes
+ * the pictures.
+ */
+
+const SHOTS = process.env.COUPON_SHOTS;
+const DESKTOP = { width: 1280, height: 800 };
+
+const coupon = (id: string, over: Record<string, unknown>) => ({
+  id,
+  emailId: `mail-${id}`,
+  sender: "Northwind Support",
+  kind: "coupon",
+  percent: null,
+  amount: null,
+  currency: null,
+  code: null,
+  lastDay: null,
+  ...over,
+});
+const COUPONS = [
+  coupon("c1", { percent: 15, code: "SORRY15", lastDay: "2027-01-31" }),
+  coupon("c2", {
+    sender: "한빛상점 고객센터",
+    kind: "gift",
+    amount: 50000,
+    currency: "KRW",
+    code: "1188-2204-7719",
+    lastDay: "2027-02-28",
+  }),
+  coupon("c3", { sender: "Klee Books", kind: "credit", amount: 12.5, currency: "USD" }),
+];
+
+const MAIL = {
+  id: "e1",
+  gmailId: "g-e1",
+  threadId: null,
+  linkedInboxAccountId: null,
+  from: "Dana Park <dana@example.com>",
+  senderEmail: "dana@example.com",
+  to: "first-user@example.com",
+  subject: "Contract",
+  body: "Can we move payment to 45 days?",
+  snippet: null,
+  date: new Date().toISOString(),
+  attachments: [],
+};
+const WAITING = {
+  id: "pushMail:e1",
+  kind: "pushMail",
+  sourceId: "e1",
+  title: "Contract",
+  why: "Asked you a question",
+  from: MAIL.from,
+  tier: "PUSH",
+  inboxAccountId: null,
+  inboxLabel: null,
+  primaryAction: "reply",
+  href: "/email/e1",
+  at: new Date().toISOString(),
+  overdue: false,
+};
+
+function handler(state: { open: boolean; closeStatus: number; coupons: typeof COUPONS }): Handler {
+  const box = mailbox([]);
+  return (call) => {
+    if (call.path === "/api/auth/me") {
+      const flags = { shellV3: true, peopleHome: true, entitled: true, couponKeep: state.open };
+      return { body: { user: { ...signedInUser(FLAGS_ON), ...flags } } };
+    }
+    if (call.path === "/api/today/needs-you") {
+      return { body: { items: [WAITING], needsYouCount: 1, incomplete: [], generatedAt: "" } };
+    }
+    if (call.path === "/api/coupons") return { body: { coupons: state.coupons } };
+    const closed = /^\/api\/coupons\/([^/]+)\/close$/.exec(call.path)?.[1];
+    if (closed) {
+      if (state.closeStatus !== 200)
+        return { status: state.closeStatus, body: { error: "Not found" } };
+      state.coupons = state.coupons.filter((row) => row.id !== closed);
+      return { body: { ok: true } };
+    }
+    if (call.path === "/api/email/e1") return { body: MAIL };
+    if (call.path === "/api/email/e1/caution") return { body: { emailId: "e1", caution: null } };
+    if (call.path === "/api/email/waiting-on") return { body: { minDays: 2, items: [] } };
+    if (call.path === "/api/commitments/due-soon") return { body: { items: [] } };
+    if (call.path === "/api/calendar") return { body: { events: [] } };
+    return box.handler(call);
+  };
+}
+const server = (over = {}) => ({ open: true, closeStatus: 200, coupons: COUPONS, ...over });
+
+const TITLE: Record<Lang, string> = {
+  en: "Coupons to use",
+  ko: "쓸 수 있는 쿠폰",
+  zh: "可用的优惠券",
+};
+
+for (const [lang, theme, size] of [
+  ["en", "light", DESKTOP],
+  ["en", "dark", DESKTOP],
+  ["en", "dark", PHONE],
+  ["ko", "light", PHONE],
+  ["ko", "light", DESKTOP],
+  ["zh", "dark", PHONE],
+] as const) {
+  test(`shows what was kept (${lang}, ${theme}, ${size.width})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await signIn(page, { flags: FLAGS_ON, handler: handler(server()), lang, theme });
+    await page.goto("/today");
+    const rows = page.getByRole("region", { name: TITLE[lang] });
+    await expect(rows.getByRole("listitem")).toHaveCount(2);
+    await expect(rows).toContainText("15%");
+    await expect(rows).toContainText("SORRY15");
+    await expectTargets(rows);
+    expect((await lowestContrast(rows)).ratio).toBeGreaterThanOrEqual(4.5);
+    expect(await horizontalOverflow(page)).toBe(0);
+    // Quiet: under the person who waits, whose mail stays the page's heading.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
+    if (SHOTS) {
+      await rows.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${SHOTS}/a-home-${lang}-${theme}-${size.width}.png` });
+    }
+  });
+}
+
+test("copies the code, opens the rest, and Done takes one away", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const api = await signIn(page, { flags: FLAGS_ON, handler: handler(server()) });
+  await page.goto("/today");
+  const rows = page.getByRole("region", { name: "Coupons to use" });
+  await rows.getByRole("button", { name: "Copy code SORRY15" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("SORRY15");
+  await expect(rows.getByRole("link", { name: "Open the mail from Northwind" })).toHaveAttribute(
+    "href",
+    "/email/mail-c1?markRead=false&queue=all",
+  );
+  await rows.getByRole("button", { name: "1 more" }).click();
+  await expect(rows.getByRole("listitem")).toHaveCount(3);
+  await expect(rows).toContainText("$12.50 credit");
+  await expect(rows).toContainText("no end date in the mail");
+  await rows.getByRole("button", { name: "Done with 15% off from Northwind Support" }).click();
+  await expect(rows.getByRole("listitem")).toHaveCount(2);
+  await expect(rows.getByRole("heading")).toBeFocused();
+  expect(api.writes("/api/coupons/c1/close")).toHaveLength(1);
+});
+
+test("a refused Done puts it back and says so", async ({ page, consoleGuard }) => {
+  consoleGuard.allow(/status of 503|API 503/);
+  await signIn(page, { flags: FLAGS_ON, handler: handler(server({ closeStatus: 503 })) });
+  await page.goto("/today");
+  const rows = page.getByRole("region", { name: "Coupons to use" });
+  await rows.getByRole("button", { name: /^Done with 15%/ }).click();
+  await expect(page.getByText("Couldn't remove it.")).toBeVisible();
+  await expect(rows).toContainText("SORRY15");
+});
+
+test("none kept, or not open to the user: nothing on Home, and closed asks nothing", async ({
+  page,
+}) => {
+  const state = server({ coupons: [] });
+  const api = await signIn(page, { flags: FLAGS_ON, handler: handler(state) });
+  await page.goto("/today");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
+  await expect(page.getByTestId("people-coupons")).toHaveCount(0);
+  state.open = false;
+  api.calls.length = 0;
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
+  expect(api.calls.filter((call) => call.path === "/api/coupons")).toEqual([]);
+});

@@ -12,7 +12,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
-import { mailAutoTidyOpenTo } from "../config.js";
+import { couponKeepOpenTo, mailAutoTidyOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { track } from "../handover/running-work.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
@@ -347,6 +347,14 @@ export async function persistGmailEmail(
   }
   // A restored mail keeps what it had: no fresh judge, mining or interrupt.
   if (options.restoreEmailId) return { emailId: createdEmail.id, isNew: true };
+  // A coupon this mail gives the user (COUPON_KEEP_ENABLED): fixed rules, no model
+  // call, and no query unless it holds one. Loaded only while the flag is on.
+  if (couponKeepOpenTo(userId)) {
+    void track(
+      "keep-coupon",
+      startCouponKeep(userId, createdEmail.id, email, options.linkedInboxAccountId ?? null),
+    );
+  }
   const commitmentText = [email.subject, email.body || email.snippet].filter(Boolean).join("\n\n");
   // Skip commitment mining for promotional/marketing mail: it never carries a
   // personal promise, and its "X will …" copy otherwise becomes a fake ledger
@@ -608,6 +616,32 @@ export interface JudgeableEmailRow {
   linkedInboxAccountId?: string | null;
   /** The provider thread id, when the caller selected it (NT0 push `threadId`). */
   threadId?: string | null;
+}
+
+async function startCouponKeep(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+): Promise<void> {
+  try {
+    const { keepCouponFrom } = await import("../mail/kept-coupons.js");
+    await keepCouponFrom(userId, emailId, {
+      from: email.from,
+      subject: email.subject,
+      body: coercePlainBody(email.body || null, email.htmlBody || null) || email.snippet,
+      accountId,
+      labels: email.labels,
+      receivedAt: email.receivedAt,
+      hasListUnsubscribe: email.hasListUnsubscribe,
+      dmarcPass: dmarcPassColumn(email).dmarcPass === true,
+    });
+  } catch (err) {
+    captureDbFailure("[FIREWALL] coupon keep failed", err, {
+      tags: { scope: "coupon.keep-load" },
+      extra: { userId, emailId },
+    });
+  }
 }
 
 /**

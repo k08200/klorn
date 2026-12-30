@@ -1020,6 +1020,21 @@ export function codeTidyOfferOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [CODE_TIDY_OFFER_FLAG, "MAIL_AUTO_TIDY_ENABLED"]);
 }
 
+// Coupons, credits and gifts a mail gave the user, kept on Home with one reminder
+// (mail/kept-coupons.ts). OFF by default (repo doctrine), cohort-capable, read per
+// call. Off: no mail is read for one, no reminder goes out, /api/coupons is a 404
+// and `/me` reports `user.couponKeep: false`.
+export const COUPON_KEEP_FLAG = "COUPON_KEEP_ENABLED";
+export function couponKeepReach(): CohortRestriction {
+  return cohortRestriction([COUPON_KEEP_FLAG]);
+}
+export function couponKeepOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [COUPON_KEEP_FLAG]);
+}
+export function couponKeepLive(): boolean {
+  return flagMode(COUPON_KEEP_FLAG) !== "off";
+}
+
 /** Whether an open mail may carry one of Klorn's own lines (mail/mail-notes.ts). */
 export function mailNotesOpenTo(userId: string): boolean {
   return codeTidyOfferOpenTo(userId);

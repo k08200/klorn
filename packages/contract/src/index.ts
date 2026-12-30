@@ -20,6 +20,7 @@ export type * from "./briefing.js";
 export type * from "./calendar.js";
 export type * from "./chat.js";
 export type * from "./connected-apps.js";
+export type * from "./coupons.js";
 export type * from "./customer-replies.js";
 export type * from "./drive.js";
 export type * from "./due-soon.js";

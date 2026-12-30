@@ -10,6 +10,7 @@ import { UndoSendToast } from "../mail/undo-send-toast";
 import { MailTidyNotice } from "../mail-tidy-notice";
 import { TrialEndingBanner } from "../trial-ending-banner";
 import EmptyState from "../ui/empty-state";
+import { CouponRows } from "./coupon-rows";
 import { MailSheet } from "./mail-sheet";
 import { usePeopleHome } from "./people-context";
 import { QuietSheet } from "./quiet-sheet";
@@ -58,6 +59,7 @@ export function PeopleHome() {
       {selected?.side === "me" && <MailSheet key={selected.key} person={selected} scam={scam} />}
       {selected?.side === "them" && <WaitingSheet key={selected.key} person={selected} />}
       {!selected && <QuietSheet people={people} />}
+      <CouponRows />
       <UndoSendToast />
     </div>
   );

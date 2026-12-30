@@ -123,6 +123,9 @@ interface User {
   // Server-driven client flag: Klorn may have a line of its own about an open
   // mail (GET /api/email/:id/notes). Undefined (older API) = off.
   mailNotes?: boolean;
+  // Server-driven client flag: the API's COUPON_KEEP_ENABLED, cohort-aware. True
+  // shows the kept coupons on Home. Undefined (older API) = off.
+  couponKeep?: boolean;
   // Server-driven client flag: the API's MAIL_CLEANUP_ENABLED and
   // LIST_UNSUBSCRIBE_ALL_PROVIDERS, cohort-aware (PR5). True confirms an
   // unsubscribe in a sheet with "also archive existing mail", and offers the

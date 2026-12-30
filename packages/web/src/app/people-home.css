@@ -1074,6 +1074,67 @@
     color: var(--ph-ink-2);
   }
 
+  /* Kept coupons: the sheet's quiet end. */
+  .ph-coupons {
+    /* Over the ask bar's own paper, which would cut the line. */
+    position: relative;
+    z-index: 1;
+    padding: 16px 40px 24px;
+    border-top: 1px solid var(--ph-line);
+    font-size: 15px;
+    line-height: 24px;
+  }
+  .ph-coupons h2 {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--ph-ink-2);
+    outline: none;
+  }
+  .ph-coupons li + li {
+    border-top: 1px solid var(--ph-line);
+  }
+  .ph-coupon {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding-block: 8px;
+  }
+  .ph-coupon-what {
+    display: flex;
+    flex: 1 1 280px;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ph-coupon-what span {
+    color: var(--ph-ink-2);
+  }
+  .ph-coupon-do {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 0;
+  }
+  .ph-coupon-do > :is(.ph-pill, .ph-ghost) {
+    padding-inline: 12px;
+  }
+  .ph-coupons > .ph-ghost {
+    margin-left: -12px;
+    padding-inline: 12px;
+  }
+  .ph-coupon-code {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  /* A conversation takes the whole sheet. */
+  .ph-home:has(.ph-talk) .ph-coupons {
+    display: none;
+  }
+
   .ph-answer {
     display: flex;
     flex-direction: column;
@@ -2039,6 +2100,9 @@
     .ph-letter {
       padding: 24px 32px;
     }
+    .ph-coupons {
+      padding-inline: 32px;
+    }
     .ph-answer {
       padding: 24px 32px 16px;
     }
@@ -2096,6 +2160,9 @@
     }
     .ph-banners {
       padding: 16px 24px;
+    }
+    .ph-coupons {
+      padding: 16px 24px 24px;
     }
   }
   @media (width < 37.5rem) {
