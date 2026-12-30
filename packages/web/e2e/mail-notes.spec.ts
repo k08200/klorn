@@ -278,7 +278,10 @@ for (const [theme, size] of [
   });
 }
 
-test("once turned on, it is not offered again on the way back", async ({ page }) => {
+test("once turned on, it is not offered again on the way back", async ({ page, consoleGuard }) => {
+  // The browser may ask for /favicon.ico, which the site does not have, while the
+  // page's icon tag is swapped by the navigation.
+  consoleGuard.allow(/status of 404/);
   await signIn(page, { flags: FLAGS_ON, handler: handler(server()) });
   await page.goto("/code?mail=mail-1");
   await page.getByTestId("code-tidy-offer").getByRole("button", { name: "Turn on" }).click();
