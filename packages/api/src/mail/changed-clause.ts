@@ -8,6 +8,7 @@
 
 import type { ChangedClause } from "@klorn/contract";
 import { prisma } from "../db.js";
+import { escapeLikePattern } from "../db-like.js";
 
 /** Longer than this is a sentence, not a heading. */
 const HEADING_MAX = 40;
@@ -92,7 +93,7 @@ export async function changedClauseFor(
         ? await prisma.emailAttachment.findMany({
             where: {
               userId,
-              contentText: { contains: oldWord },
+              contentText: { contains: escapeLikePattern(oldWord) },
               email: { userId, threadId: email.threadId, receivedAt: { lt: email.receivedAt } },
             },
             orderBy: { createdAt: "desc" },
