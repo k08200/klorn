@@ -337,6 +337,7 @@ describe("every AttentionItem reader is accounted for", () => {
     "judge/firewall-push.ts", // one mail's open EMAIL item: id, lane and reason (N1 push body)
     "judge/judge-context.ts",
     "judge/label-correction.ts",
+    "judge/queue-mine.ts", // EMAIL items of recent QUEUE mail: closed or hand-placed, sourceId only
     "judge/rejudge-open-items.ts",
     "judge/user-outcome.ts", // one item by id: source and sourceId to stamp, never shown
     "judge/v3/live-judge.ts", // one mail's EMAIL item: its budget hold only
