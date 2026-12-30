@@ -49,6 +49,7 @@ export function SendCard({
   focusOnOpen = false,
   onDraft,
   onSent,
+  onGone,
   onRestored,
   children,
 }: {
@@ -65,6 +66,8 @@ export function SendCard({
   onDraft: (text: string) => void;
   /** `leavesInMs`: how long the mail can still be taken back (0: it has left). */
   onSent: (leavesInMs: number) => void;
+  /** It is certain that it went out: only now may the words be dropped. */
+  onGone?: (text: string) => void;
   onRestored?: () => void;
   /** More actions beside Send. */
   children?: ReactNode;
@@ -124,11 +127,16 @@ export function SendCard({
         body: JSON.stringify(request),
       });
       if (isHeldSend(result)) {
-        holdSend(result, { subject: mail.subject || null, restore: onRestored });
+        holdSend(result, {
+          subject: mail.subject || null,
+          restore: onRestored,
+          sent: () => onGone?.(body),
+        });
       } else {
         toast(t("peopleHome.sent", { name: mail.toName }), "success");
       }
       onSent(isHeldSend(result) ? result.delaySeconds * 1000 + HELD_SEND_MARGIN_MS : 0);
+      if (!isHeldSend(result)) onGone?.(body);
     } catch (err) {
       const refused = isEntitlementRefusal(err);
       if (!refused) captureClientError(err, { scope: "peopleHome.send" });

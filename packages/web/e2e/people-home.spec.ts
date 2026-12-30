@@ -42,6 +42,8 @@ const mail = (id: string, from: string, title: string) => ({
 interface Server {
   items: ReturnType<typeof mail>[];
   sent: unknown[];
+  /** Undo send: each reply is held a second, and this is what the server says of it. */
+  held?: { status: string; errorCode: string | null };
   /** Mails whose answers were asked for: each is a model call. */
   asked: string[];
   /** Resolves when the send may answer, with its status. */
@@ -100,7 +102,14 @@ async function open(
     if (url.pathname === "/api/email/send") {
       server.sent.push(route.request().postDataJSON());
       const status = await server.sendAnswer;
+      if (server.held) {
+        const sendAt = new Date(Date.now() + 1000).toISOString();
+        return json({ held: true, outboxId: "h-1", sendAt, delaySeconds: 1 }, 202);
+      }
       return json(status === 200 ? { success: true, messageId: "m-1" } : { error: "no" }, status);
+    }
+    if (url.pathname === "/api/email/outbox/h-1" && server.held) {
+      return json({ outboxId: "h-1", sendAt: null, result: null, ...server.held });
     }
     if (url.pathname === "/api/email/tidy" && server.tidy) {
       return json({ success: true, data: server.tidy });
@@ -299,6 +308,34 @@ test("a short answer to a quote request does not take the customer away", async 
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(faces).toHaveCount(1);
   expect(server.sent).toHaveLength(2);
+});
+
+test("a held reply that fails late comes back with its words; one that left does not", async ({
+  page,
+}) => {
+  const server = await open(page);
+  const heading = page.getByRole("heading", { level: 1 });
+  const faces = page.getByTestId("people-face");
+  // Still in line on the server well after the countdown.
+  server.held = { status: "PENDING", errorCode: null };
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Two hours of words.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(heading).toHaveText(/^Lunch/);
+  await page.waitForTimeout(6000);
+  server.held = { status: "FAILED", errorCode: "REFUSED" };
+  await expect(page.getByText("wasn't sent", { exact: false })).toBeVisible({ timeout: 12_000 });
+  await expect(faces).toHaveCount(2);
+  await expect(page.getByLabel("Your message")).toHaveValue("Two hours of words.");
+
+  // Sent for certain, and the request is still open: the next answer starts empty.
+  server.held = { status: "SENT", errorCode: null };
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByText("Sent.", { exact: true })).toBeVisible();
+  await expect(faces).toHaveCount(2, { timeout: 10_000 });
+  await faces.first().click();
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await expect(page.getByLabel("Your message")).toHaveValue("");
 });
 
 test("nobody waits: what the other side asked before the meeting, with their mail", async ({

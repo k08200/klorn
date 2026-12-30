@@ -18,6 +18,8 @@ export interface HeldSend {
   subject: string | null;
   /** Put the message back where it was written, after a successful undo. */
   restore?: () => void;
+  /** The hold is over and the server says the message went out. */
+  sent?: () => void;
 }
 
 type Listener = () => void;
@@ -31,7 +33,7 @@ function emit(): void {
 
 export function holdSend(
   response: HeldSendResponse,
-  extra: { subject: string | null; restore?: () => void },
+  extra: Pick<HeldSend, "subject" | "restore" | "sent">,
 ): void {
   current = {
     outboxId: response.outboxId,
@@ -39,6 +41,7 @@ export function holdSend(
     delaySeconds: response.delaySeconds,
     subject: extra.subject,
     restore: extra.restore,
+    sent: extra.sent,
   };
   emit();
 }

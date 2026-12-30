@@ -164,17 +164,23 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       window.clearTimeout(leaving.get(emailId));
       const gone = () => {
         leaving.delete(emailId);
-        // The words are out: if the request is still open, its next answer starts empty.
-        openDrafts.delete(emailId);
-        for (const slot of [...drafts.keys()]) {
-          if (slot.startsWith(`${emailId}:`)) drafts.delete(slot);
-        }
         setLeft((prev) => new Map([...prev, [emailId, Date.now()]]));
         void refresh();
       };
       leaving.set(emailId, window.setTimeout(gone, leavesInMs));
     },
-    [markAnswered, leaving, openDrafts, drafts, refresh],
+    [markAnswered, leaving, refresh],
+  );
+  const dropSentWords = useCallback(
+    (emailId: string, text: string) => {
+      for (const [slot, words] of [...drafts]) {
+        // Words written since then are the next answer's.
+        if (!slot.startsWith(`${emailId}:`) || words !== text) continue;
+        drafts.delete(slot);
+        openDrafts.delete(emailId);
+      }
+    },
+    [drafts, openDrafts],
   );
   const restoreAnswered = useCallback(
     (emailId: string, personKey: string) => {
@@ -229,6 +235,7 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       hold,
       markAnswered,
       markSent,
+      dropSentWords,
       restoreAnswered,
       hidden,
       markReminded,
@@ -252,6 +259,7 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       hold,
       markAnswered,
       markSent,
+      dropSentWords,
       restoreAnswered,
       hidden,
       markReminded,

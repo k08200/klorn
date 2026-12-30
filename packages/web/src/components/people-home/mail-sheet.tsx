@@ -437,6 +437,9 @@ function AnswerSide({
                 }
                 people.markSent(mail.emailId, person.key, leavesInMs);
               }}
+              onGone={(text) => {
+                if (!contact) people.dropSentWords(mail.emailId, text);
+              }}
               onRestored={() => people.restoreAnswered(mail.emailId, person.key)}
             >
               <button
