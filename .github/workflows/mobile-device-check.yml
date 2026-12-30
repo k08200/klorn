@@ -29,24 +29,9 @@ jobs:
           cp /tmp/apk/plain /tmp/apk/klorn-try.apk; cp /tmp/apk/plain /tmp/apk/app-debug.apk
           echo "TYPE=$(grep -i '^content-type' /tmp/h | tail -1 | cut -d' ' -f2- | tr -d '\r')" >> $GITHUB_ENV
       - run: npm ci
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: true
-        with: { path: team, ref: 126004229628509ea2ee59fd2a23971647903041 }
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: true
-        with: { distribution: temurin, java-version: "21" }
-      - name: The three screens, sample data
-        if: true
-        working-directory: team/apps/mobile
-        run: npm ci && npm run build:mock && rm -rf dist && cp -r dist-mock dist && npx cap sync android && cd android && ./gradlew --no-daemon -q assembleDebug
       - name: Clean emulator, live server, signed out
         run: |
           bash device-check/emulator.sh
           export PATH=$PATH:$ANDROID_HOME/platform-tools
           bash device-check/net.sh
-          node device-check/install.cjs
-          bash device-check/net.sh
-          adb shell pm list packages | grep -q ai.klorn.app && node device-check/account.cjs
-          adb uninstall ai.klorn.app; adb install ../../team/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk; node device-check/screens.cjs
-          pip install -q pillow; python3 device-check/print.py /tmp/shots
-
+          adb install /tmp/apk/klorn-try.apk; node device-check/del.cjs
