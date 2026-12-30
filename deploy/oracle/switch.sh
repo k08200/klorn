@@ -66,11 +66,11 @@ old=$(other "$new")
 [ "$("$DIR/front.sh" show)" = "$(v "$old" AT)" ] || { say "NOTHING DONE: users do not go to $old"; exit 1; }
 "$DIR/front.sh" check "$(v "$new" AT)" "$commit" || exit 1
 # A process that has just started is slow at first. Asked three times at most: each
-# time sorts two made-up mails, which the playground's daily count includes.
+# time sorts two made-up mails, and one process may sort 3 a minute and 10 a day.
 for n in 1 2 3; do
 	w=$(order "$new" POST /warm-up) && break
 	[ $n = 3 ] && { say "NOTHING DONE: $new is not warm: $w"; exit 1; }
-	say "not warm yet: $w"; sleep "${WARM_PAUSE:-30}"
+	say "not warm yet: $w"; sleep "${WARM_PAUSE:-65}"
 done
 say "WARM $new"
 
