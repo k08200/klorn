@@ -36,6 +36,25 @@ jobs:
             */api/health) curl -fsS --max-time 30 --retry 2 "$KEEPALIVE_URL/ready" > /dev/null && echo "ready" ;;
             *) echo "::notice::KEEPALIVE_URL does not end in /api/health; readiness not checked." ;;
           esac
+      # An update without a stop hands the background work from one process to
+      # the next (docs/deploy/no-stop-update.md). If it breaks off halfway, the
+      # API still answers but pulls no mail: two minutes later its answer here is
+      # "not_live". Nothing else in this answer fails the job.
+      - name: Check that one process does the background work
+        if: vars.KEEPALIVE_URL != ''
+        env:
+          KEEPALIVE_URL: ${{ vars.KEEPALIVE_URL }}
+        run: |
+          case "$KEEPALIVE_URL" in
+            */api/health) ;;
+            *) exit 0 ;;
+          esac
+          answer=$(curl -sS --max-time 30 --retry 2 "$KEEPALIVE_URL/schedulers") || exit 0
+          case "$answer" in
+            *'"status":"not_live"'*)
+              echo "::error::The API answers, but no background work runs. See docs/deploy/no-stop-update.md."
+              exit 1 ;;
+          esac
       - name: Not configured
         if: vars.KEEPALIVE_URL == ''
         run: echo "::notice::Set repository variable KEEPALIVE_URL to enable keepalive pings."

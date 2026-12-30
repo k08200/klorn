@@ -5,6 +5,7 @@ import { listGrants } from "../agentcore/autonomy-grants.js";
 import { getUserId, requireAdmin, requireAuth } from "../auth.js";
 import { db, prisma } from "../db.js";
 import { exportDriveFiles } from "../drive/drive-export.js";
+import { currentRole } from "../handover/role.js";
 import { getPublicJudgeHealth, type PublicJudgeHealth } from "../judge/judge-fallback-check.js";
 import { healthResponse } from "../ops/health-response.js";
 import { logDbFailure } from "../report-db-failure.js";
@@ -35,6 +36,7 @@ function probeHealth() {
       process.env.GIT_COMMIT_SHA ||
       process.env.VERCEL_GIT_COMMIT_SHA ||
       null,
+    role: currentRole()?.name,
     now: new Date(),
     uptimeSeconds: Math.floor(process.uptime()),
   });
@@ -80,7 +82,11 @@ export function registerCoreRoutes(app: FastifyInstance): void {
     } catch (err) {
       logDbFailure("[JUDGE-HEALTH] public judge health read failed", err);
     }
-    const report = buildSchedulerHealthReport({ disabled: isBackgroundAgentsDisabled(), judge });
+    const report = buildSchedulerHealthReport({
+      disabled: isBackgroundAgentsDisabled(),
+      judge,
+      role: currentRole(),
+    });
     reply.code(report.statusCode);
     return report.body;
   });

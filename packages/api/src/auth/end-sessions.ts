@@ -1,7 +1,7 @@
 /**
  * Alerts follow the session: whatever ends a user's sessions also ends where
- * that user's alerts are sent. A push token or web push subscription names no
- * session, so it outlives one unless it is removed here. Every client registers
+ * that user's alerts are sent. A push token or web push subscription outlives its
+ * session unless it is removed here. Every client registers
  * again at its next sign-in (web: components/push-register.tsx; phone:
  * apps/mobile push/PushLayer.tsx). Telegram is linked to the account, not to a
  * session, and stays.
@@ -34,25 +34,26 @@ export async function endAllSessions(
 }
 
 /**
- * End ONE session: its Device row, its socket, and the alerts that are certainly
- * its own. No column ties a push row to a session, so only two things are
- * certain: the browser that signs out names itself (`pushDeviceId`), and a user
- * with no session left has none that may ring. That second check is part of the
- * DELETE itself. One transaction, so a failed sign-out can simply be repeated.
+ * End these sessions of the user (a sign-out, a device removed in Settings, the
+ * plan's device limit): their Device rows, their sockets, and their alerts. A
+ * push row goes when one of the sessions registered it, when it belongs to the
+ * browser that signs out and names itself (`pushDeviceId`), or when the user has
+ * no session left. A row from before `sessionId` existed has only the last two.
+ * One transaction, so a failed sign-out can simply be repeated.
  */
-export async function endSession(
-  session: { userId: string; tokenHash: string },
+export async function endSessions(
+  userId: string,
+  sessions: ReadonlyArray<{ id: string; tokenHash: string }>,
   pushDeviceId?: string,
 ): Promise<void> {
-  const { userId, tokenHash } = session;
-  const noSessionLeft = { where: { userId, user: { devices: { none: {} } } } };
+  const ids = sessions.map((session) => session.id);
+  const theirs = [{ sessionId: { in: ids } }, { user: { devices: { none: {} } } }];
   await prisma.$transaction([
-    prisma.device.deleteMany({ where: { userId, tokenHash } }),
-    ...(pushDeviceId
-      ? [prisma.pushSubscription.deleteMany({ where: { userId, deviceId: pushDeviceId } })]
-      : []),
-    prisma.devicePushToken.deleteMany(noSessionLeft),
-    prisma.pushSubscription.deleteMany(noSessionLeft),
+    prisma.device.deleteMany({ where: { userId, id: { in: ids } } }),
+    prisma.devicePushToken.deleteMany({ where: { userId, OR: theirs } }),
+    prisma.pushSubscription.deleteMany({
+      where: { userId, OR: [...theirs, ...(pushDeviceId ? [{ deviceId: pushDeviceId }] : [])] },
+    }),
   ]);
-  closeSessionSockets(userId, tokenHash);
+  for (const { tokenHash } of sessions) closeSessionSockets(userId, tokenHash);
 }

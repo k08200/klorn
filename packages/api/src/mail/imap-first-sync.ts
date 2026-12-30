@@ -15,6 +15,8 @@
  * the poll. A failure is logged and reported, never swallowed.
  */
 
+import { mayStartBackgroundWork } from "../handover/role.js";
+import { track } from "../handover/running-work.js";
 import { notifyConversationsUpdated } from "../notify/conversations-updated.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { isBackgroundAgentsDisabled } from "../scheduler-heartbeat.js";
@@ -27,8 +29,8 @@ export function startFirstImapSync(
   provider: ImapProviderConfig,
   rowId: string,
 ): boolean {
-  if (isBackgroundAgentsDisabled()) return false;
-  void syncImapAccountsForUser(userId, provider, { rowId })
+  if (isBackgroundAgentsDisabled() || !mayStartBackgroundWork()) return false;
+  void track("imap-first-sync", syncImapAccountsForUser(userId, provider, { rowId }))
     .then((result) => {
       if (result && result.inserted > 0) notifyConversationsUpdated(userId);
     })

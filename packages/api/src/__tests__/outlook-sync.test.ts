@@ -14,6 +14,9 @@ vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
+// With a database, a stored mail also asks Graph for its attachments, which
+// takes an answer meant for the next page.
+vi.stubEnv("DATABASE_URL", "");
 
 const { syncOutlookInbox } = await import("../mail/outlook-sync.js");
 

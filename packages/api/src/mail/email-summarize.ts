@@ -266,11 +266,63 @@ export const SUMMARY_BACKLOG_MAX_AGE_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
+ * How long summaries rest once the day's money is spent. Shorter than until the
+ * reset: a new plan or a key of the user's own lifts that limit during the day.
+ */
+export const COST_CAP_PAUSE_MS = 30 * 60_000;
+
+/**
+ * Users whose summaries wait, and until when. Every sync tick used to try each
+ * waiting mail again after the day's calls were used up: thousands of refused
+ * calls and log lines a day (2026-12-30). In memory, like the count it follows.
+ */
+const pausedUntil = new Map<string, number>();
+
+function isPaused(userId: string): boolean {
+  const until = pausedUntil.get(userId);
+  if (until === undefined) return false;
+  if (Date.now() < until) return true;
+  pausedUntil.delete(userId);
+  return false;
+}
+
+/** Of a refused allowance: how long to wait. Null: the failure is this mail's own. */
+function waitAfter(err: unknown): number | null {
+  if (!(err instanceof Error)) return null;
+  if (err.name === "DailyCostCapExceededError") {
+    return Math.min(COST_CAP_PAUSE_MS, DAY_MS - (Date.now() % DAY_MS));
+  }
+  if (err.name !== "UserRateLimitedError") return null;
+  const { retryAfterMs } = err as { retryAfterMs?: unknown };
+  return typeof retryAfterMs === "number" ? retryAfterMs : 0;
+}
+
+/** Starts the user's wait, with one line in the log, when an allowance refused the call. */
+function pauseWhenRefused(userId: string, err: unknown): boolean {
+  const wait = waitAfter(err);
+  if (wait === null) return false;
+  const waiting = isPaused(userId);
+  pausedUntil.set(userId, Date.now() + wait);
+  if (!waiting) {
+    const seconds = Math.ceil(wait / 1000);
+    console.warn(`[SUMMARIZE] allowance used up: one user's summaries wait ${seconds} s`);
+  }
+  return true;
+}
+
+/**
  * Summarize a batch of emails using LLM.
  * Processes unsummarized emails for a user, received in the last
- * SUMMARY_BACKLOG_MAX_AGE_DAYS days.
+ * SUMMARY_BACKLOG_MAX_AGE_DAYS days, newest first. Once the user's calls or
+ * money are used up, the rest waits for the reset; no mail is passed over.
+ * `asked`: the user pressed for it, so the wait does not hold it back.
  */
-export async function summarizeUnsummarizedEmails(userId: string, limit = 10): Promise<number> {
+export async function summarizeUnsummarizedEmails(
+  userId: string,
+  limit = 10,
+  { asked = false }: { asked?: boolean } = {},
+): Promise<number> {
+  if (!asked && isPaused(userId)) return 0;
   // BYOK: resolve once for the whole batch so each summary bills the user's own
   // key when set. Gate on the resolved provider chain (env OR the user's own
   // key), NOT the env-only `openai` client — a user with their own key can
@@ -320,6 +372,8 @@ export async function summarizeUnsummarizedEmails(userId: string, limit = 10): P
   let count = 0;
 
   for (const email of unsummarized) {
+    // Another batch of this user may have met the limit meanwhile.
+    if (!asked && isPaused(userId)) break;
     try {
       const result = await summarizeEmail(
         email.from,
@@ -340,11 +394,14 @@ export async function summarizeUnsummarizedEmails(userId: string, limit = 10): P
       await persistSummaryResult(email, result, userEmail);
       count++;
     } catch (err) {
+      const refused = pauseWhenRefused(userId, err);
       // The daily cost cap is expected back-pressure, not a per-email failure:
       // re-throw it so the scheduler's classify catch treats it as the cap
       // (and fires the free-tier upgrade nudge). Swallowing it here left the cap
       // invisible and the nudge never firing.
       if (err instanceof Error && err.name === "DailyCostCapExceededError") throw err;
+      // The next mail would be refused too.
+      if (refused) break;
       // Skip this email and retry next cycle, but don't go fully silent: a
       // persistent failure (e.g. the :free model is quota-locked for ~an hour,
       // or a misconfigured BYOK key 401s every call) would otherwise re-fail

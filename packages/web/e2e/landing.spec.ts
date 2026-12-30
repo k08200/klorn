@@ -39,6 +39,25 @@ test.describe("App root", () => {
     await expect(page).toHaveURL("https://klorn.ai/");
   });
 
+  test("the desktop app stays: signed out, the root goes to sign-in", async ({ page, baseURL }) => {
+    await mockAuthProbes(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "__TAURI_INTERNALS__", {
+        value: { invoke: () => Promise.resolve(null) },
+      });
+    });
+    await page.route("https://app.klorn.ai/**", async (route) => {
+      const { pathname, search } = new URL(route.request().url());
+      const response = await route.fetch({ url: new URL(pathname + search, baseURL).href });
+      await route.fulfill({ response });
+    });
+    await page.route("https://klorn.ai/**", (route) => route.fulfill({ body: "left the app" }));
+    await page.goto("https://app.klorn.ai/login");
+    await page.getByRole("link", { name: "Klorn", exact: true }).click();
+    await expect(page).toHaveURL("https://app.klorn.ai/login");
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in to Klorn" })).toBeVisible();
+  });
+
   test("a signed-in visitor goes to their home, not to sign-in", async ({ page }) => {
     await mockAuthProbes(page);
     await page.addInitScript(() => localStorage.setItem("klorn-token", "e2e-test-token"));

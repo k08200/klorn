@@ -21,6 +21,7 @@
  */
 
 import { prisma } from "./db.js";
+import { track } from "./handover/running-work.js";
 import { MAIL_ACTION_RETENTION_DAYS } from "./mail/mail-action-ledger.js";
 import { MOVED_MESSAGE_RETENTION_DAYS } from "./mail/providers/imap-moved.js";
 import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
@@ -374,7 +375,7 @@ export function startLogRetentionScheduler(): void {
     newWork(() => {
       firstRunTimer = null;
       recordSchedulerTick("log-retention");
-      runLogRetentionSweep().catch((err) =>
+      track("log-retention", runLogRetentionSweep()).catch((err) =>
         captureDbFailure("[RETENTION] first sweep failed", err, {
           tags: { scope: "log-retention.first-sweep" },
         }),
@@ -382,7 +383,7 @@ export function startLogRetentionScheduler(): void {
       intervalId = setInterval(
         newWork(() => {
           recordSchedulerTick("log-retention");
-          runLogRetentionSweep().catch((err) =>
+          track("log-retention", runLogRetentionSweep()).catch((err) =>
             captureDbFailure("[RETENTION] sweep failed", err, {
               tags: { scope: "log-retention.sweep" },
             }),

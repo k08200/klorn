@@ -26,6 +26,7 @@ import {
 } from "../../lib/people-home";
 import { captureClientError } from "../../lib/sentry";
 import { Icon, Icons } from "../icons";
+import { AddressChoice } from "../mail/address-choice";
 import { useRightPanel } from "../shell-v3/right-panel";
 import { useToast } from "../toast";
 import { LaneChip } from "../ui/lane-chip";
@@ -145,6 +146,8 @@ function AnswerSide({
   const caution = useCaution(mail.emailId);
   const answers = useAnswerChoices(mail.emailId, people.wantsAnswers);
   // Unsent words from an earlier visit open where they were left.
+  /** The address picked for a reply that has several. */
+  const [picked, setPicked] = useState<{ emailId: string; address: string } | null>(null);
   const [writing, setWriting] = useState<Writing | null>(
     () => people.openDrafts.get(mail.emailId) ?? null,
   );
@@ -207,6 +210,7 @@ function AnswerSide({
 
   const contact = writing?.kind === "verify" ? warning?.knownContact : null;
   const form = detail.websiteForm;
+  const formTo = form?.replyTo ?? (picked?.emailId === mail.emailId ? picked.address : null);
   const outgoing = contact
     ? {
         to: contact.address,
@@ -215,11 +219,11 @@ function AnswerSide({
         accountId: detail.linkedInboxAccountId ?? null,
       }
     : {
-        to: form
-          ? (form.replyTo ?? "")
-          : (answers.data?.to ?? detail.senderEmail ?? person.address),
+        to: form ? (formTo ?? "") : (answers.data?.to ?? detail.senderEmail ?? person.address),
         // Typed by a stranger: the whole address, not a name.
-        toName: form ? (form.replyTo ?? t("peopleHome.form.noAddress")) : person.name,
+        toName: form
+          ? (formTo ?? t(form.choices ? "peopleHome.form.choose" : "peopleHome.form.noAddress"))
+          : person.name,
         wholeAddress: form !== undefined,
         subject: answers.data?.subject ?? replySubject(detail.subject),
         accountId: detail.linkedInboxAccountId ?? null,
@@ -318,6 +322,14 @@ function AnswerSide({
                   );
                 })}
               </fieldset>
+            )}
+            {form?.choices && !contact && (
+              <AddressChoice
+                choices={form.choices}
+                value={formTo ?? ""}
+                onPick={(address) => setPicked({ emailId: mail.emailId, address })}
+                disabled={sending}
+              />
             )}
             <SendCard
               key={openKey}

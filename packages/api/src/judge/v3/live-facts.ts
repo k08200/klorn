@@ -16,6 +16,12 @@
  * New mail only: a re-judge or backfill reads the stored row and never calls
  * the model again (it would spend the judge reserve twice). Past the deadline
  * the call is not retried, so an answer nobody waits for costs one call at most.
+ *
+ * Every mail that got no facts leaves one log line with the kind and the time it
+ * took ("no facts: kind=timeout ms=20001"). A call that ends after its deadline
+ * leaves a second one ("late facts: kind=stored ms=24310"), so a slow model can
+ * be told from one that never answered. Kinds and milliseconds only: no mail
+ * text, address or id.
  */
 
 import { isDataWipeFenceError } from "../../privacy/data-wipe-fence.js";
@@ -117,12 +123,25 @@ async function settle(work: () => Promise<LiveFactsResult>, userId: string, emai
   }
 }
 
+/** What a finished call came to, for the log: "stored" is the only one with facts. */
+function outcomeKind(
+  result: LiveFactsResult,
+): "stored" | "no_answer" | "timeout" | "budget" | "error" {
+  if (result.status !== "ok") return result.status;
+  return result.extraction.source === "llm" ? "stored" : "no_answer";
+}
+
 export async function extractFactsForDecision(
   userId: string,
   mail: ShadowMail,
   opts: LiveFactsOptions,
   deps: LiveFactsDeps = prismaLiveFactsDeps,
 ): Promise<LiveFactsResult> {
+  const startedAt = performance.now();
+  const log = (what: string, result: LiveFactsResult) =>
+    console.warn(
+      `[judge-v3] ${what}: kind=${outcomeKind(result)} ms=${Math.round(performance.now() - startedAt)}`,
+    );
   // The work keeps running past the deadline; settle() means it can't reject.
   let pastDeadline = false;
   const work = settle(
@@ -138,7 +157,10 @@ export async function extractFactsForDecision(
     }, opts.deadlineMs);
   });
   try {
-    return await Promise.race([work, deadline]);
+    const result = await Promise.race([work, deadline]);
+    if (outcomeKind(result) !== "stored") log("no facts", result);
+    if (result.status === "timeout") void work.then((late) => log("late facts", late));
+    return result;
   } finally {
     clearTimeout(timer);
   }

@@ -348,4 +348,33 @@ describe("gmail-push sync single flight", () => {
     expect(sync).toHaveBeenCalledTimes(2);
     await app.close();
   });
+
+  it("a process that is not live asks Google to send the notice again", async () => {
+    process.env.GMAIL_PUSH_TOKEN = "t";
+    const { _resetRoleForTests, manageRole, setRole } = await import("../handover/role.js");
+    const { syncEmails } = await import("../mail/email-sync.js");
+    const data = Buffer.from(
+      JSON.stringify({ emailAddress: "known@example.com", historyId: "1" }),
+    ).toString("base64");
+    const app = await buildApp();
+    const push = () =>
+      app.inject({
+        method: "POST",
+        url: "/api/gmail/push",
+        headers: { authorization: "Bearer t" },
+        payload: { message: { data, messageId: "m" } },
+      });
+    try {
+      vi.mocked(syncEmails).mockClear();
+      manageRole("standby");
+      expect((await push()).statusCode).toBe(503);
+      expect(syncEmails).not.toHaveBeenCalled();
+      setRole("live");
+      expect((await push()).statusCode).toBe(204);
+      await vi.waitFor(() => expect(syncEmails).toHaveBeenCalled());
+    } finally {
+      _resetRoleForTests();
+      await app.close();
+    }
+  });
 });

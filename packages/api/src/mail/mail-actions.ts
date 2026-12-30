@@ -19,6 +19,7 @@
 
 import { randomUUID } from "node:crypto";
 import { INTERACTIVE_TX_OPTIONS, prisma } from "../db.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
 import { INLINE_LIMIT, runChunk } from "./mail-action-apply.js";
@@ -199,7 +200,7 @@ export async function executeMailAction(input: ExecuteInput): Promise<ExecuteRes
     failed: skipped,
   };
   if (!claimToken) {
-    void drainBatch(input.userId, batchId);
+    void track("mail-action", drainBatch(input.userId, batchId), "request");
     return running;
   }
   let outcomes: Map<string, RunOutcome>;

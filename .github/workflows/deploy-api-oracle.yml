@@ -20,8 +20,8 @@
 #
 # Every main commit is published, docs-only ones included, on purpose: the
 # prod-lag tripwire compares the commit /api/health reports against main HEAD,
-# so a skipped commit would read as a stuck deploy. GIT_COMMIT_SHA is the last
-# layer of the image, so such a commit reuses every cached build layer.
+# so a skipped commit would read as a stuck deploy. GIT_COMMIT_SHA adds no
+# layer, so such a commit has nothing new to pull.
 #
 # The tags live in the same package as the self-host images
 # (publish-image.yml), which self-hosters pull as `latest` or a version.
@@ -85,6 +85,13 @@ jobs:
           tags: ${{ env.LOCAL_TAG }}
           cache-from: type=gha,scope=api-${{ matrix.arch }}-prod
           cache-to: type=gha,scope=api-${{ matrix.arch }}-prod,mode=max
+
+      # What an update pulls: the layers whose digest the last image did not
+      # have. For a commit in our own code that must be the last one only.
+      - name: Size and layers
+        run: |
+          docker image inspect "$LOCAL_TAG" --format 'size: {{.Size}} bytes{{range .RootFS.Layers}}{{println}}{{.}}{{end}}'
+          docker history "$LOCAL_TAG" --format '{{.Size}} {{.CreatedBy}}'
 
       # Postgres 16 pinned by digest (the multi-arch index, so the runner's own
       # architecture is picked): the same pin ci.yml uses for the CLI suite.

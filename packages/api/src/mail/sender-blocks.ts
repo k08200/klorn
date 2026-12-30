@@ -21,6 +21,7 @@
 
 import { randomUUID } from "node:crypto";
 import { prisma } from "../db.js";
+import { track } from "../handover/running-work.js";
 import { isNoReplySender } from "../judge/keyword-policy.js";
 import { pinnedTierReason } from "../judge/tier-reason-strings.js";
 import { senderEmail } from "../notify/notification-format.js";
@@ -537,11 +538,15 @@ export async function removeSenderBlock(
     select: { id: true },
   });
   if (batches.length > 0) {
-    void runInBackground(() =>
-      restoreBatches(
-        userId,
-        batches.map((batch) => batch.id),
+    void track(
+      "block-restore",
+      runInBackground(() =>
+        restoreBatches(
+          userId,
+          batches.map((batch) => batch.id),
+        ),
       ),
+      "request",
     );
   }
   return { ok: true, restoring: batches.length };
