@@ -137,7 +137,7 @@ export const MAIL_CLASSES = [
 export const PERSONAS = {
   founder: { address: "jiwoo@lumibook.example", timeZone: "Asia/Seoul" },
   shop: { address: "owner@dalbitcraft.example", timeZone: "Asia/Seoul" },
-  freelancer: { address: "alex@chenstudio.example", timeZone: "Asia/Singapore" },
+  freelancer: { address: "mia@northlight.example", timeZone: "Europe/London" },
 } as const;
 export type Persona = keyof typeof PERSONAS;
 
@@ -206,7 +206,7 @@ export function itemDefects(raw: unknown): string[] {
   str("from");
   str("to");
   str("subject");
-  str("body", 20);
+  str("body", 10);
   str("why", 10);
   str("source");
   if (!oneOf(LANE_BENCH_SPLITS, it.split)) d.push("split: invalid");

@@ -48,6 +48,8 @@ export interface LaneResult extends LaneRow {
   /** v3.6: the answer to the alert question. */
   alert?: PreFactSignals["alert"];
   issues?: string[];
+  reasons?: unknown;
+  reasonText?: string;
   /** v3.3 on: the raw answer to the one extra question, to explain a lane. */
   shortAnswer?: string;
   /** Asks or dues the evidence check removed. */
@@ -87,6 +89,7 @@ export async function judgeLaneV2(item: LaneBenchItem, model: string): Promise<L
     ...base(item),
     predicted: toLiveTier(j.tier),
     source: j.source,
+    reasonText: j.reason,
     decidedBy: j.decidedBy,
     features: j.features,
     // Only the model's own score is a probability; shortcuts carry constants.
@@ -102,7 +105,7 @@ export function laneFromStoredFacts(
   version?: PolicyVersion,
   asksSomeoneElse = false,
   answers: Pick<PreFactSignals, "alert"> = {},
-): { lane: LiveTier; decidedBy: string } {
+): { lane: LiveTier; decidedBy: string; reasons: unknown } {
   const decision = laneFromFactsV3({
     facts,
     relationship: toRelationship(item),
@@ -117,7 +120,7 @@ export function laneFromStoredFacts(
     decidedAt: new Date(item.receivedAt),
     version,
   });
-  return { lane: decision.lane, decidedBy: decision.reasons[0]?.code ?? "none" };
+  return { lane: decision.lane, decidedBy: decision.reasons[0]?.code ?? "none", reasons: decision.reasons };
 }
 
 export async function judgeLaneV3(
@@ -153,7 +156,7 @@ export async function judgeLaneV3(
   }
   const asksSomeoneElse = x.signals.asksSomeoneElse === true;
   const { alert } = x.signals;
-  const { lane, decidedBy } = laneFromStoredFacts(
+  const { lane, decidedBy, reasons } = laneFromStoredFacts(
     item,
     x.facts,
     x.signals.automatedSender,
@@ -166,6 +169,7 @@ export async function judgeLaneV3(
     predicted: lane,
     source: "v3",
     decidedBy,
+    reasons,
     facts: x.facts,
     automatedSender: x.signals.automatedSender,
     asksSomeoneElse,

@@ -1,0 +1,370 @@
+{
+  "metadata": {
+    "version": "lane-bench-video-ten",
+    "standard": "1.1",
+    "count": 10,
+    "note": "Throwaway check for a product video. Not a benchmark set."
+  },
+  "items": [
+    {
+      "id": "vid-01",
+      "split": "dev",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Elena Brandt <elena@brandtlegal.example>",
+      "to": "mia@northlight.example",
+      "cc": null,
+      "subject": "Signed contract needed by the end of today",
+      "body": "Hi Mia,\n\nThe contract for the Harbor project is ready. I need your signed copy by the end of today so that I can file it. Could you send it back to me today?\n\nThank you,\nElena",
+      "labels": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2026-12-30T10:00:00+00:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "gold": "PUSH",
+      "rule": "P1",
+      "mailClass": "deadline_ask",
+      "boundary": null,
+      "difficulty": "easy",
+      "why": "Expected by the author of the product video.",
+      "source": "new"
+    },
+    {
+      "id": "vid-02",
+      "split": "dev",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Priya Nair <priya@orbitstudio.example>",
+      "to": "mia@northlight.example",
+      "cc": null,
+      "subject": "Kickoff on 14 January, 2pm?",
+      "body": "Hi Mia,\n\nWould Thursday 14 January at 2pm work for a 30-minute project kickoff? If it does, I will send a calendar invite.\n\nBest,\nPriya",
+      "labels": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2026-12-30T10:00:00+00:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "gold": "MEETING",
+      "rule": "M1",
+      "mailClass": "availability_request",
+      "boundary": null,
+      "difficulty": "easy",
+      "why": "Expected by the author of the product video.",
+      "source": "new"
+    },
+    {
+      "id": "vid-03",
+      "split": "dev",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Tom Alvarez <tom@riversidecafe.example>",
+      "to": "mia@northlight.example",
+      "cc": null,
+      "subject": "Quote for a new menu design",
+      "body": "Hi, we are updating our cafe menu this spring. Could you send me a quote for the design? There is no rush.\n\nThanks,\nTom",
+      "labels": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2026-12-30T10:00:00+00:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "gold": "QUEUE",
+      "rule": "Q4",
+      "mailClass": "quote_request",
+      "boundary": null,
+      "difficulty": "easy",
+      "why": "Expected by the author of the product video.",
+      "source": "new"
+    },
+    {
+      "id": "vid-04",
+      "split": "dev",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Hannah Lee <hannah@fieldnotes.example>",
+      "to": "mia@northlight.example",
+      "cc": null,
+      "subject": "Photos for the spring brochure",
+      "body": "Hi Mia,\n\nI put the new photos in our shared folder. Which three do you like best?",
+      "labels": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2026-12-30T10:00:00+00:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "easy",
+      "why": "Expected by the author of the product video.",
+      "source": "new"
+    },
+    {
+      "id": "vid-05",
+      "split": "dev",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Harbor Coffee <receipts@harborcoffee.example>",
+      "to": "mia@northlight.example",
+      "cc": null,
+      "subject": "Your receipt for order 20418",
+      "body": "Thanks for your order. Total $31.00, paid by card.",
+      "labels": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2026-12-30T10:00:00+00:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "gold": "INFO",
+      "rule": "I1",
+      "mailClass": "receipt_invoice",
+      "boundary": null,
+      "difficulty": "easy",
+      "why": "Expected by the author of the product video.",
+      "source": "new"
+    },
+    {
+      "id": "vid-06",
+      "split": "dev",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Studio Weekly <hello@studioweekly.example>",
+      "to": "mia@northlight.example",
+      "cc": null,
+      "subject": "10 posters we loved this week",
+      "body": "This week's picks. Unsubscribe any time.",
+      "labels": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2026-12-30T10:00:00+00:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "gold": "SILENT",
+      "rule": "S1",
+      "mailClass": "newsletter",
+      "boundary": null,
+      "difficulty": "easy",
+      "why": "Expected by the author of the product video.",
+      "source": "new"
+    },
+    {
+      "id": "vid-07",
+      "split": "dev",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Parcel Point <updates@parcelpoint.example>",
+      "to": "mia@northlight.example",
+      "cc": null,
+      "subject": "Your parcel is out for delivery",
+      "body": "Your parcel will arrive this afternoon.",
+      "labels": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2026-12-30T10:00:00+00:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "gold": "INFO",
+      "rule": "I1",
+      "mailClass": "shipping",
+      "boundary": null,
+      "difficulty": "easy",
+      "why": "Expected by the author of the product video.",
+      "source": "new"
+    },
+    {
+      "id": "vid-08",
+      "split": "dev",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Paper & Co <offers@paperandco.example>",
+      "to": "mia@northlight.example",
+      "cc": null,
+      "subject": "Winter sale: 30% off all paper",
+      "body": "Ends Sunday.",
+      "labels": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2026-12-30T10:00:00+00:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "gold": "SILENT",
+      "rule": "S1",
+      "mailClass": "promotion",
+      "boundary": null,
+      "difficulty": "easy",
+      "why": "Expected by the author of the product video.",
+      "source": "new"
+    },
+    {
+      "id": "vid-09",
+      "split": "dev",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "Ben Okafor <ben@tidalbikes.example>",
+      "to": "mia@northlight.example",
+      "cc": null,
+      "subject": "Thoughts on the second logo",
+      "body": "We like the second version. Could you try it in a darker blue?",
+      "labels": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2026-12-30T10:00:00+00:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "gold": "QUEUE",
+      "rule": "Q1",
+      "mailClass": "person_request",
+      "boundary": null,
+      "difficulty": "easy",
+      "why": "Expected by the author of the product video.",
+      "source": "new"
+    },
+    {
+      "id": "vid-10",
+      "split": "dev",
+      "lang": "en",
+      "persona": "freelancer",
+      "from": "CloudBox <billing@cloudbox.example>",
+      "to": "mia@northlight.example",
+      "cc": null,
+      "subject": "Invoice paid for December",
+      "body": "We received your payment of $12.00.",
+      "labels": [
+        "INBOX",
+        "UNREAD"
+      ],
+      "headers": {
+        "listUnsubscribe": false,
+        "listId": null,
+        "precedence": null,
+        "autoSubmitted": null,
+        "calendarInvite": false
+      },
+      "receivedAt": "2026-12-30T10:00:00+00:00",
+      "context": {
+        "relationship": "first_contact",
+        "auth": "pass",
+        "userStartedThread": false,
+        "userRepliedInThread": false
+      },
+      "gold": "INFO",
+      "rule": "I1",
+      "mailClass": "receipt_invoice",
+      "boundary": null,
+      "difficulty": "easy",
+      "why": "Expected by the author of the product video.",
+      "source": "new"
+    }
+  ]
+}
