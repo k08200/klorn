@@ -3527,6 +3527,8 @@ model ContactDossier {
   /// How many stored messages involving this sender the summary covered —
   /// staleness check: regenerate when the live count differs.
   analyzedEmailCount Int
+  /// The language the text is written in; null = before 2026-12-24.
+  language           String?   @db.VarChar(8)
   lastEmailAt        DateTime?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -3560,6 +3562,8 @@ model ThreadBrief {
   /// How many thread messages the brief covered — staleness check, mirroring
   /// ContactDossier.analyzedEmailCount: regenerate when the count differs.
   analyzedMessageCount Int
+  /// The language the text is written in; null = before 2026-12-24.
+  language             String?   @db.VarChar(8)
   lastMessageAt        DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
