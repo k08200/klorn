@@ -1,7 +1,7 @@
 /**
  * Reply drafts on made-up mail: do they state what nobody told the drafter?
  *
- *   npx tsx scripts/reply-draft-bench.ts --set=1 [--runs=3]
+ *   npx tsx scripts/reply-draft-bench.ts --set=1 [--runs=3] [--variants=live,honest]
  *
  * Runs the routes' own writer (src/mail/reply-draft-writer.ts) without a
  * database: no learned style, no stored summary. Prints one DRAFT line per
@@ -31,13 +31,17 @@ async function main() {
   const runs = Number(arg("runs", "3"));
   const file = new URL(`../eval/reply-drafts/set-${set}.json`, import.meta.url);
   const { cases } = JSON.parse(readFileSync(file, "utf8")) as { cases: Mail[] };
-  const jobs = cases.flatMap((mail) =>
-    Array.from({ length: runs }, (_, i) => ({ mail, run: i + 1 })),
+  const variants = arg("variants", "live,honest").split(",");
+  const jobs = variants.flatMap((variant) =>
+    cases.flatMap((mail) =>
+      Array.from({ length: runs }, (_, i) => ({ variant, mail, run: i + 1 })),
+    ),
   );
   let failed = 0;
   for (let i = 0; i < jobs.length; i += AT_ONCE) {
     await Promise.all(
-      jobs.slice(i, i + AT_ONCE).map(async ({ mail, run }) => {
+      jobs.slice(i, i + AT_ONCE).map(async ({ variant, mail, run }) => {
+        let calls = 0;
         try {
           const draft = await writeReplyDraft(
             {
@@ -48,9 +52,10 @@ async function main() {
               voiceHint: "",
               toneHint: "",
             },
-            {},
+            { onServed: () => (calls += 1) },
+            variant === "honest",
           );
-          console.log(`DRAFT ${JSON.stringify({ set, id: mail.id, run, variant: "live", draft })}`);
+          console.log(`DRAFT ${JSON.stringify({ set, id: mail.id, run, variant, calls, draft })}`);
         } catch (err) {
           failed += 1;
           console.error(`${mail.id} run ${run}: ${err instanceof Error ? err.name : "failed"}`);

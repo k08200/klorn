@@ -5,8 +5,14 @@
  */
 
 import { type CompletionOptions, createCompletion, DRAFT_MODEL } from "../llm/openai.js";
+import { logLlmFailure } from "../llm/report-llm-failure.js";
 import { wrapUntrusted } from "../untrusted.js";
 import type { AttachmentCandidateProfile } from "./email-attachments.js";
+import {
+  findUnsupportedClaims,
+  honestReplyDraftsEnabled,
+  rewriteRequest,
+} from "./reply-draft-claims.js";
 import { buildReplySystemPrompt } from "./reply-prompt.js";
 
 export interface ReplyDraftInput {
@@ -21,6 +27,8 @@ export interface ReplyDraftInput {
   senderContext?: string | null;
   /** Thread reasoning: why they wrote NOW, what is owed either way. */
   threadBrief?: string | null;
+  /** File names on the mail. Used only when `honest`. */
+  attachments?: readonly string[] | null;
   voiceHint: string;
   toneHint: string;
 }
@@ -46,11 +54,21 @@ Evidence files: ${
   }`;
 }
 
-export function buildReplyDraftMessages(input: ReplyDraftInput) {
+function filesLine(names: readonly string[] | null | undefined): string {
+  if (!names) return "";
+  const listed = names.length > 0 ? wrapUntrusted(names.join(", "), "email:files") : "none";
+  return `\nFiles on this email: ${listed}`;
+}
+
+export function buildReplyDraftMessages(input: ReplyDraftInput, honest = false) {
   return [
     {
       role: "system" as const,
-      content: buildReplySystemPrompt({ voiceHint: input.voiceHint, toneHint: input.toneHint }),
+      content: buildReplySystemPrompt({
+        voiceHint: input.voiceHint,
+        toneHint: input.toneHint,
+        honest,
+      }),
     },
     {
       role: "user" as const,
@@ -59,7 +77,7 @@ From: ${wrapUntrusted(input.from, "email:from")}
 Subject: ${wrapUntrusted(input.subject, "email:subject")}
 Klorn summary: ${wrapUntrusted(input.summary || "", "email:summary")}
 Action items: ${wrapUntrusted(input.actionItems.join("; "), "email:actions")}
-${wrapUntrusted(candidateBlock(input.candidateProfile), "email:candidate")}
+${wrapUntrusted(candidateBlock(input.candidateProfile), "email:candidate")}${honest ? filesLine(input.attachments) : ""}
 ${input.calendarFacts ? `\n${input.calendarFacts}\n` : ""}${input.senderContext ? `\n${input.senderContext}\n` : ""}${input.threadBrief ? `\nThread context (why this arrived now — answer THIS, not just the last message):\n${wrapUntrusted(input.threadBrief, "thread-brief")}\n` : ""}
 Email body:
 ${wrapUntrusted((input.body || "").slice(0, 3000), "email:body")}`,
@@ -70,10 +88,38 @@ ${wrapUntrusted((input.body || "").slice(0, 3000), "email:body")}`,
 export async function writeReplyDraft(
   input: ReplyDraftInput,
   options: CompletionOptions,
+  honest = honestReplyDraftsEnabled(),
 ): Promise<string> {
-  const response = await createCompletion(
-    { model: DRAFT_MODEL, temperature: 0.25, messages: buildReplyDraftMessages(input) },
-    options,
-  );
-  return response.choices[0]?.message?.content?.trim() || "";
+  const messages = buildReplyDraftMessages(input, honest);
+  const ask = async (extra: { role: "assistant" | "user"; content: string }[] = []) => {
+    const response = await createCompletion(
+      { model: DRAFT_MODEL, temperature: 0.25, messages: [...messages, ...extra] },
+      options,
+    );
+    return response.choices[0]?.message?.content?.trim() || "";
+  };
+  const draft = await ask();
+  if (!honest || !draft) return draft;
+
+  const claims = findUnsupportedClaims(draft, {
+    subject: input.subject,
+    body: input.body,
+    attachments: input.attachments ?? null,
+    intent: input.intent,
+  });
+  if (claims.length === 0) return draft;
+  try {
+    // One rewrite, only for a draft the scan caught.
+    const again = await ask([
+      { role: "assistant", content: draft },
+      { role: "user", content: rewriteRequest(claims) },
+    ]);
+    return again || draft;
+  } catch (err) {
+    // The user still gets the first draft to edit.
+    logLlmFailure("[REPLY-DRAFT] rewrite failed", err, {
+      ids: options.userId ? { userId: options.userId } : {},
+    });
+    return draft;
+  }
 }
