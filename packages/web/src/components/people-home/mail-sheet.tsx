@@ -1,6 +1,7 @@
 "use client";
 
 import type { MailCaution } from "@klorn/contract";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { postReminder } from "../../app/email/_v2/post-reminder";
@@ -12,9 +13,12 @@ import {
 } from "../../app/email/_v2/reminders";
 import type { EmailAttachment, EmailDetail } from "../../app/email/[id]/types";
 import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
+import { downloadAttachmentFile } from "../../lib/download-attachment";
 import { useT } from "../../lib/i18n";
 import {
   changeStep,
+  fileKind,
+  filePreview,
   mailbox,
   nextWaiting,
   type PersonWaiting,
@@ -37,6 +41,11 @@ import { type PeopleState, useOpenedFocus, usePeopleHome } from "./people-contex
 import { SendCard } from "./send-card";
 import { answersFailureKey, useAnswerChoices, useCaution, useMail, useThread } from "./use-mail";
 
+// Its own chunk, as in the reader: nobody loads it who opens no file.
+const AttachmentViewer = dynamic(() => import("../../app/email/[id]/attachment-viewer"), {
+  ssr: false,
+});
+
 const HISTORY_MAX = 3;
 const readerHref = (id: string) => `/email/${encodeURIComponent(id)}?markRead=false&queue=all`;
 
@@ -47,32 +56,89 @@ function sizeOf(bytes: number | null): string | null {
     : `${Math.max(1, Math.round(bytes / 1024))}KB`;
 }
 
+/** A mail's files. `plain` (a suspicious mail): their names only, read in Mail. */
 function Attachments({
   attachments,
   emailId,
+  change,
+  plain,
 }: {
   attachments: readonly EmailAttachment[];
   emailId: string;
+  change: { to: string } | null;
+  plain: boolean;
 }) {
   const { t } = useT();
+  const { toast } = useToast();
+  const [viewing, setViewing] = useState<string | null>(null);
   if (attachments.length === 0) return null;
+  const download = async (file: EmailAttachment) => {
+    try {
+      await downloadAttachmentFile(emailId, file);
+    } catch (err) {
+      captureClientError(err, { scope: "peopleHome.attachment.download", attachmentId: file.id });
+      toast(t("emailDetail.attachment.error.download"), "error");
+    }
+  };
   return (
-    <ul className="ph-files">
-      {attachments.map((file) => (
-        <li key={file.id}>
-          <Link href={readerHref(emailId)} className="ph-file focus-ring">
-            <span aria-hidden="true" className="ph-file-art">
-              <Icon icon={Icons.attach} size={20} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <b className="block truncate">{file.filename}</b>
-              <span className="ph-file-size">{sizeOf(file.size) ?? file.mimeType}</span>
-            </span>
-            <span className="ph-file-open">{t("peopleHome.open")}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="ph-files">
+        {attachments.map((file) => {
+          const said = plain ? null : filePreview(file.textPreview, change);
+          const size = sizeOf(file.size);
+          const row = (
+            <>
+              <span aria-hidden="true" className="ph-file-art">
+                <Icon icon={Icons.attach} size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <b className="block truncate">{file.filename}</b>
+                <span className="ph-file-size">
+                  {[fileKind(file.filename, file.mimeType), size].filter(Boolean).join(", ")}
+                </span>
+              </span>
+              <span className="ph-file-open">{t("peopleHome.open")}</span>
+            </>
+          );
+          return (
+            <li key={file.id}>
+              {said && (
+                <div className="ph-file-said" data-testid="people-file-said">
+                  {said.heading && <span className="ph-file-size">{said.heading}</span>}
+                  <p>
+                    {said.runs.map((run) =>
+                      run.marked ? <b key={run.at}>{run.text}</b> : run.text,
+                    )}
+                  </p>
+                </div>
+              )}
+              {file.canView && !plain ? (
+                <button
+                  type="button"
+                  onClick={() => setViewing(file.id)}
+                  className="ph-file focus-ring"
+                >
+                  {row}
+                </button>
+              ) : (
+                <Link href={readerHref(emailId)} className="ph-file focus-ring">
+                  {row}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {viewing !== null && (
+        <AttachmentViewer
+          emailId={emailId}
+          pictures={attachments.filter((file) => file.canView)}
+          startId={viewing}
+          onDownload={(file) => void download(file)}
+          onClose={() => setViewing(null)}
+        />
+      )}
+    </>
   );
 }
 
@@ -467,6 +533,9 @@ export function MailSheet({ person }: { person: PersonWaiting }) {
   const thread = useThread(detail?.threadId);
   // The same cache entry the right side fills: only a mail without a caution is marked.
   const answers = useAnswerChoices(mail.emailId, people?.wantsAnswers === true);
+  // Until the sender has been checked, a file is its name only.
+  const caution = useCaution(mail.emailId);
+  const checked = caution.data !== undefined && caution.data.caution === null;
 
   useEffect(() => {
     if (!setContext) return;
@@ -523,7 +592,12 @@ export function MailSheet({ person }: { person: PersonWaiting }) {
               highlights={answers.data?.highlights}
               readHref={readerHref(mail.emailId)}
             />
-            <Attachments attachments={detail.attachments ?? []} emailId={mail.emailId} />
+            <Attachments
+              attachments={detail.attachments ?? []}
+              emailId={mail.emailId}
+              change={answers.data?.change ?? null}
+              plain={!checked}
+            />
           </>
         )}
         <LetterRows
