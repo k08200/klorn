@@ -71,10 +71,11 @@ on:
         # its made-up fixtures. "threads": the newest blind set alone, 3 runs,
         # stops at $0.74 (about $0.60 expected). "check": a few older sets once,
         # after a change to the prompt, stops at $0.20. "all": every set, 3 runs,
-        # stops at $2.50. Dispatch only; never on a pull request.
+        # stops at $2.50. "chinese": the Chinese set alone, 3 runs, stops at $0.40
+        # (about $0.20 expected). Dispatch only; never on a pull request.
         description: "Measure the quote-request model read instead of the gate"
         type: choice
-        options: ["off", "threads", "check", "all"]
+        options: ["off", "threads", "check", "chinese", "all"]
         default: "off"
   pull_request:
     paths:
@@ -354,6 +355,7 @@ jobs:
           cd packages/api
           case "$SETS" in
             threads) args="--sets=threads --runs=3 --cap-usd=0.74" ;;
+            chinese) args="--sets=chinese --runs=3 --cap-usd=0.4 --answers" ;;
             check) args="--sets=long,inject --runs=1 --cap-usd=0.2 --why" ;;
             *) args="--runs=3 --cap-usd=2.5" ;;
           esac

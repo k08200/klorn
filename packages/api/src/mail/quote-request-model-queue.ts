@@ -36,6 +36,7 @@ import { logDbFailure } from "../report-db-failure.js";
 import { withTimeout } from "../with-timeout.js";
 import { workStartedAt } from "../work-context.js";
 import { type CustomerRequest, classifyCustomerRequest } from "./customer-reply-deadline.js";
+import { chineseQuoteDeadline, chineseReplyDeadline } from "./customer-request-zh.js";
 import {
   type Complete,
   cutText,
@@ -225,7 +226,10 @@ function modelReadReason(mail: ModelReadMail, userId: string): string | null {
  * What a customer mail asks for, as Today reads it for one user:
  * classifyCustomerRequest, and where it finds nothing and the flag is open to
  * the user, the model's remembered answer (`byModel`). With the flag closed
- * (or no user) this is classifyCustomerRequest.
+ * (or no user) this is classifyCustomerRequest. `chinese`
+ * (CUSTOMER_REPLY_CHINESE_ENABLED): a Chinese request the model found gets the
+ * deadline it states, and a known customer's Chinese mail that wants an answer
+ * by a stated time is a request.
  */
 export function readCustomerRequestFor(
   row: ModelReadMail,
@@ -233,12 +237,19 @@ export function readCustomerRequestFor(
   timeZone: string,
   quoteOnly: boolean,
   userId?: string,
+  chinese = false,
 ): (CustomerRequest & { byModel?: true }) | null {
   const text = row.body || row.snippet || row.subject;
   const request = classifyCustomerRequest(text, receivedAt, timeZone, quoteOnly);
-  if (request || userId === undefined) return request;
-  const reason = modelReadReason(row, userId);
-  return reason === null ? null : { kind: "undated", reason, byModel: true };
+  if (request) return request;
+  const reason = userId === undefined ? null : modelReadReason(row, userId);
+  if (reason === null) {
+    return chinese && !quoteOnly ? chineseReplyDeadline(text, receivedAt, timeZone) : null;
+  }
+  const due = chinese ? chineseQuoteDeadline(text, reason, receivedAt, timeZone) : null;
+  return due
+    ? { kind: "dated", due: { ...due, reason, quote: true }, byModel: true }
+    : { kind: "undated", reason, byModel: true };
 }
 
 function roomToday(mine: UserReads): number {
