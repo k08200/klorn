@@ -13,6 +13,7 @@ import {
   cutText,
   MODEL_READ_MAX_CHARS,
   modelReadPrompt,
+  parseFormRead,
   parseModelRead,
   QUOTE_REQUEST_MODEL_READ_FLAG,
 } from "../mail/quote-request-model-read.js";
@@ -322,6 +323,24 @@ describe("QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     const long = { ...mail, subject: "", body: `${"y".repeat(239)}\u{1F600} and on` };
     const yes = '{"sender": "customer", "request": true, "sentence": "not in the mail"}';
     expect(parseModelRead(yes, long)?.isWellFormed()).toBe(true);
+  });
+
+  it("reads an answer the model put inside one more object, and no other nesting", () => {
+    const asked = "What would 40 boards cost us?";
+    const mail = {
+      from: "a@example.com",
+      subject: "Boards",
+      body: asked,
+      snippet: null,
+      form: true,
+    };
+    const fields = { form: true, address: "", sender: "customer", request: true, sentence: asked };
+    const wrapped = JSON.stringify({ submit_json: fields });
+    expect(parseModelRead(wrapped, mail)).toBe(asked);
+    expect(parseFormRead(wrapped, mail)).toEqual({ form: true, address: null });
+    for (const other of [[fields], { a: { b: fields } }, { a: fields, b: 1 }, null]) {
+      expect(parseModelRead(JSON.stringify(other), mail)).toBeUndefined();
+    }
   });
 
   it("parses an answer, and quotes only the mail's own words", () => {

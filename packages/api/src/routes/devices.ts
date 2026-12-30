@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { endSession } from "../auth/end-sessions.js";
+import { endSessions } from "../auth/end-sessions.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { getEffectivePlan } from "../billing/stripe.js";
 import { db, prisma } from "../db.js";
@@ -66,7 +66,7 @@ export async function deviceRoutes(app: FastifyInstance) {
       return reply.code(404).send({ error: "Device not found" });
     }
 
-    await endSession({ userId, tokenHash: device.tokenHash });
+    await endSessions(userId, [device]);
     return { success: true };
   });
 }

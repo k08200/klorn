@@ -65,6 +65,6 @@ fi
 
 docker compose pull --quiet
 docker compose up -d --remove-orphans
-# Old images: each is about 1 GB and the boot volume is 50 GB. Images in use
+# Old images: each unpacks to about 0.7 GB, layers shared, and the boot volume is 50 GB. Images in use
 # are kept; a rollback target older than this is pulled again on demand.
 docker image prune -af --filter "until=168h" >/dev/null

@@ -312,7 +312,8 @@ test("no key sends a reply that is written and ready", async ({ page, consoleGua
       changes(api).filter((call) => sends.test(call.path)),
       keys,
     ).toEqual([]);
-    await page.unrouteAll({ behavior: "ignoreErrors" });
+    // The next round's mocks go on top of these. Taking them away first would
+    // leave the open page a moment with no server: a console error.
   }
 });
 

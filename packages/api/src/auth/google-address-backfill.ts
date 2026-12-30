@@ -6,6 +6,7 @@
  * stops the revoke; this keeps that set small.
  */
 
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
 import { backfillPrimaryGoogleAddresses } from "./google-grant-revoke.js";
@@ -33,7 +34,7 @@ export function startGoogleAddressBackfill(): void {
   firstRunTimer = setTimeout(
     newWork(() => {
       firstRunTimer = null;
-      void tick();
+      void track("google-address-backfill", tick());
       intervalId = setInterval(newWork(tick), BACKFILL_INTERVAL_MS);
       intervalId.unref?.();
     }),

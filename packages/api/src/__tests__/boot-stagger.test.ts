@@ -3,9 +3,11 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BOOT_DELAY_MAX_MS, BOOT_DELAY_MIN_MS, bootSchedulerDelayMs } from "../boot-stagger.js";
+import { SCHEDULERS } from "../handover/schedulers.js";
 
 const API = resolve(__dirname, "../..");
 const INDEX = readFileSync(resolve(API, "src/index.ts"), "utf8");
+const HANDOVER = readFileSync(resolve(API, "src/handover/index.ts"), "utf8");
 const START_SH = readFileSync(resolve(API, "scripts/start.sh"), "utf8");
 
 describe("boot scheduler delay", () => {
@@ -30,29 +32,21 @@ describe("boot scheduler delay", () => {
   });
 
   it("delays only the scheduler starts: one timer around them, the send queue still at once", () => {
-    const timer = INDEX.indexOf("setTimeout(() => {");
-    const end = INDEX.indexOf("}, bootDelayMs);");
+    const start = HANDOVER.slice(HANDOVER.indexOf("if (startRole === null)"));
+    const timer = start.indexOf("setTimeout(() => void startSchedulers({ brake }), bootDelayMs);");
     expect(timer).toBeGreaterThan(0);
-    expect(end).toBeGreaterThan(timer);
-    const delayed = INDEX.slice(timer, end);
-    for (const start of [
-      "startBackgroundAgent()",
-      "startReminderScheduler()",
-      "startAutomationScheduler()",
-      "startImapScheduler()",
-      "startOutlookScheduler()",
-      "startEgressMeter()",
-    ]) {
-      expect(delayed, start).toContain(start);
-      expect(INDEX.indexOf(start), start).toBeGreaterThan(timer);
-    }
     // User-sent mail held at restart is not a background loop: it leaves at once.
-    expect(INDEX.indexOf("startSendQueue();")).toBeLessThan(timer);
+    expect(start.indexOf("startSendQueue();")).toBeGreaterThan(0);
+    expect(start.indexOf("startSendQueue();")).toBeLessThan(timer);
+    for (const name of ["background-agent", "reminder", "automation", "imap", "outlook"]) {
+      expect(SCHEDULERS.map((s) => s.name)).toContain(name);
+    }
     // The data-wipe fence refresh is a safety control on every fenced write: it
     // starts at listen, never in the boot timer.
-    expect(INDEX.indexOf("startDataWipeRefresh();")).toBeGreaterThan(-1);
-    expect(INDEX.indexOf("startDataWipeRefresh();")).toBeLessThan(timer);
-    expect(delayed).not.toContain("startDataWipeRefresh");
+    expect(INDEX).toContain("startDataWipeRefresh();");
+    expect(INDEX.indexOf("startDataWipeRefresh();")).toBeLessThan(
+      INDEX.indexOf("await startBackgroundWork("),
+    );
   });
 });
 

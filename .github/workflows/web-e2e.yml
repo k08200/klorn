@@ -14,6 +14,7 @@ on:
     paths:
       - "packages/web/**"
       - "packages/contract/**"
+      - "apps/desktop-win/src-tauri/src/bridge.js"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -23,6 +24,7 @@ on:
     paths:
       - "packages/web/**"
       - "packages/contract/**"
+      - "apps/desktop-win/src-tauri/src/bridge.js"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"

@@ -49,7 +49,8 @@ const askerName = (item: Pick<CustomerReplySource, "from" | "websiteForm">) =>
 /** The mail; it opens on the reply unless there is nobody the reply could go to. */
 export function requestHref(item: Pick<CustomerReplySource, "emailId" | "websiteForm">): string {
   const mail = `/email/${encodeURIComponent(item.emailId)}?markRead=false&queue=all`;
-  return item.websiteForm?.replyTo === null ? mail : `${mail}&focus=reply`;
+  const nobody = item.websiteForm?.replyTo === null && !item.websiteForm.choices;
+  return nobody ? mail : `${mail}&focus=reply`;
 }
 
 /** Where the answer to a website form's request goes, in full, or why it cannot be answered here. */
@@ -64,7 +65,9 @@ function FormNote({ item }: { item: Pick<CustomerReplySource, "websiteForm"> }) 
     >
       {form.replyTo
         ? t("today.customerReplies.form.replyTo", { address: form.replyTo })
-        : t("today.customerReplies.form.noAddress")}
+        : form.choices
+          ? t("today.customerReplies.form.choose", { addresses: form.choices.join(", ") })
+          : t("today.customerReplies.form.noAddress")}
     </p>
   );
 }

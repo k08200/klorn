@@ -13,13 +13,16 @@ describe.each([
   ["forms-fourth", 160, 70],
   ["forms-fifth", 160, 70],
   ["forms-unseen", 160, 70],
+  ["forms-unseen-en", 140, 40],
 ])("website form set %s", (set, size, requests) => {
   const cases = loadFormCases(set);
 
-  // The last set is Korean alone.
+  // The last two have one language each.
   const langs = [...new Set(cases.map(({ lang }) => lang))];
   it("has its languages", () => {
-    expect(langs.sort()).toEqual(set === "forms-unseen" ? ["ko"] : ["en", "ko"]);
+    expect(langs.sort()).toEqual(
+      { "forms-unseen": ["ko"], "forms-unseen-en": ["en"] }[set] ?? ["en", "ko"],
+    );
   });
 
   it.each(langs)("%s: is whole, and no reply goes to the wrong person", (lang) => {

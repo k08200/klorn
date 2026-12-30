@@ -16,6 +16,8 @@ import {
 } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
+import { track } from "../handover/running-work.js";
 import { isAutomatedSender } from "../judge/keyword-policy.js";
 import { loadOwnAddresses } from "../pim/coattendance/coattendance-store.js";
 import { namesDueHour } from "../pim/commitment-due.js";
@@ -53,7 +55,12 @@ import {
   mayBeForm,
   ownAddressesIn,
 } from "./website-form.js";
-import { type WebsiteForms, websiteFormSource, websiteForms } from "./website-form-reply.js";
+import {
+  addressChoices,
+  type WebsiteForms,
+  websiteFormSource,
+  websiteForms,
+} from "./website-form-reply.js";
 
 interface CandidateDue {
   deadline: string;
@@ -1079,22 +1086,27 @@ export async function todayCustomerReplies(
       (id) => answered.get(id),
     );
   }
+  const noForm = checked.flatMap(({ row, websiteForm }) =>
+    row && !row.deferred && !websiteForm ? [row.emailId] : [],
+  );
+  const choices = forms?.mine ? await addressChoices(userId, noForm, forms.mine) : undefined;
   // Asked before the search below marks itself as begun.
   const stillReading =
     page !== null && !cursor && quoteRequestFormsOpenTo(userId) && modelReadsPending(userId);
-  if (page && persistVerified && !cursor) {
-    void findUnreadForModel(userId, page, timeZone).catch((err: unknown) =>
+  if (page && persistVerified && !cursor && mayStartBackgroundWork()) {
+    void track("quote-search", findUnreadForModel(userId, page, timeZone)).catch((err: unknown) =>
       reportSentError("customer-replies.model-search", err, userId),
     );
   }
   const replies: CustomerReply[] = [];
   const undated: Array<{ item: CustomerUndatedQuote; receivedAt: Date }> = [];
   for (const result of checked) {
-    const { row, inboxId, quoteStatus, canMarkDone, doneScope, websiteForm } = result;
+    const { row, inboxId, quoteStatus, canMarkDone, doneScope } = result;
     // A thread whose chosen request is scheduled after today shows nothing yet,
     // not an older or newer request of the same thread.
     if (!row || row.deferred) continue;
     const { emailId, threadKey, from, subject, reason, due } = row;
+    const websiteForm = result.websiteForm ?? choices?.get(emailId);
     if (due) {
       replies.push({
         emailId,

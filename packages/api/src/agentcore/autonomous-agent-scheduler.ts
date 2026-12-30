@@ -10,6 +10,8 @@
 
 import { AGENT_CHECK_INTERVAL_MS, AGENT_IDLE_THRESHOLD_MS } from "../config.js";
 import { db, prisma } from "../db.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
+import { track } from "../handover/running-work.js";
 import { bulkResolveAttentionForPendingActions } from "../judge/attention-mirror.js";
 import { recipientFromToolArgs, recordFeedback } from "../learning/feedback.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
@@ -223,6 +225,8 @@ async function runAgentTick() {
 
     // Run in parallel with concurrency limit (not sequential)
     for (let i = 0; i < usersToRun.length; i += CONCURRENCY_LIMIT) {
+      // A hand-over waits for this tick: leave the rest to the next process.
+      if (!mayStartBackgroundWork()) return;
       const batch = usersToRun.slice(i, i + CONCURRENCY_LIMIT);
       await Promise.allSettled(
         batch.map(({ userId, mode }) =>
@@ -261,7 +265,7 @@ export function startAutonomousAgent() {
   firstRunTimer = setTimeout(
     newWork(() => {
       firstRunTimer = null;
-      runAutonomousAgent();
+      void track("autonomous-agent", runAutonomousAgent());
     }),
     30_000,
   );

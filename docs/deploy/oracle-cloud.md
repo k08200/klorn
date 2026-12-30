@@ -431,8 +431,11 @@ it up until a rollback syncs it by hand.
 - **Two hosts at once:** their `connection_limit` values together must fit the
   session pooler's 15 clients. Count refusals in Supabase's pooler log
   (`EMAXCONNSESSION`); the API's own log prints only the length of the error.
-- **Never pull an image while the API runs on that VM.** The image is 1.9 GB
-  and the pull starves a 1/8 OCPU host. Stop the API first.
+- **Never pull an image while the API runs on that VM.** A pull starves
+  a 1/8 OCPU host. Stop the API first. The image unpacks to about 0.7 GB, but
+  a commit in our own code changes only its last layer, a few MB
+  (`Dockerfile.api`); a changed lockfile adds about 60 MB, a new base image
+  about 145 MB.
 - **The update timer stays off**, on every shape. `update.sh` runs
   `docker compose up -d` also with `AUTO_UPDATE=off`, so the timer would start
   an API that was stopped by hand. Deploys are announced and done by hand
@@ -443,6 +446,9 @@ it up until a rollback syncs it by hand.
   journal, so nothing has to be saved before recreating a container.
 
 ### Deploying
+
+This is the deploy with a stop. The one without needs a second VM and is
+described in [no-stop-update.md](no-stop-update.md).
 
 Expect about 5 minutes with a reboot, less without. Before it: CI and the
 image for that exact commit are green, and `HeldSend` has no `HELD` or

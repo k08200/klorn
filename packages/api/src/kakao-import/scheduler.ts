@@ -13,6 +13,7 @@
  */
 
 import { kakaoImportLive } from "../config.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { createSchedulerLease } from "../scheduler-lease.js";
@@ -91,7 +92,7 @@ export function startKakaoImportScheduler(): void {
   registerScheduler("kakao-import", KAKAO_SCHEDULER_INTERVAL_MS);
   intervalId = setInterval(
     newWork(() => {
-      void kakaoSchedulerTick();
+      void track("kakao-import", kakaoSchedulerTick());
     }),
     KAKAO_SCHEDULER_INTERVAL_MS,
   );

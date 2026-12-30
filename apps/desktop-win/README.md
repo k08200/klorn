@@ -306,7 +306,7 @@ Opt-in, like the Mac's login item; the shell never enables it on its own.
 `windowChrome` in the shell settings picks the main window's frame (read at
 start; a change applies on the next start):
 
-- `system` (default) — Windows' own title bar, as before.
+- `system` (default) — Windows' own title bar.
 - `mica` — Windows' title bar and caption buttons over the Mica backdrop,
   dark mode following the OS theme. Where Mica is unavailable (Windows 10,
   Windows 11 before 22H2) the caption is painted in the canvas colour.
@@ -315,11 +315,32 @@ start; a change applies on the next start):
   window that answers `WM_NCHITTEST` with `HTMAXBUTTON`, so hovering it still
   shows Windows 11's Snap Layouts flyout (WebView2 covers the client area, so
   an HTML button alone never would). The bar paints the Mica fallback
-  surfaces `#F3F3F3` / `#202020`, not live Mica.
+  surfaces `#F3F3F3` / `#202020`, not live Mica. Settings does
+  not offer it for now: in 4 of 160 recorded first starts on Windows 11 the bar
+  came late or was not seen, and the cause is not known
+  (`OWN_TITLE_BAR_OFFERED` in `packages/web/src/lib/native/window-frame.ts`).
+
+The default is one line, `DEFAULT_CHROME` in `src/settings.rs`.
+
+The page draws the `custom` bar, so it is used only while the page is there: a
+page that shows no bar within two seconds (no network, a server that does not
+answer) gets Windows' own title bar until one does (`src/bar.rs`). The main
+window stays on `app.klorn.ai`; any other web address opens in the system
+browser.
 
 With Windows' high-contrast mode on at start both fall back to `system`; the
-custom bar's CSS also follows `forced-colors`. `KLORN_WIN_CHROME` overrides the
+custom bar's CSS also follows `forced-colors`. Before Windows 11 `custom` falls
+back to `system` as well. Up to 0.4.0 the default was `system` and was written
+to the file with any other setting, so a stored `system` without
+`windowChromeChosen` counts as no choice. `KLORN_WIN_CHROME` overrides the
 setting for one run (testing).
+
+The frame is checked with a real pointer and keys by
+`scripts/frame-check.ps1`, started by hand from the workflow "Desktop Windows
+frame check" (Windows 11 and Windows Server runners, about half an hour each).
+Run it before a release that changes the window. One of its limits: in each of
+20 first starts with the app data deleted, Windows' bar must give way within
+15 s, counted from the moment the window opens.
 
 ## Shell settings
 
@@ -332,6 +353,7 @@ field is refused):
 | `quickAskEnabled` | `true` | the global Quick Ask shortcut (founder decision: ON by default) |
 | `quickAskShortcut` | `"Ctrl+Alt+K"` | 2–3 modifiers including Ctrl or Alt, plus a letter, digit or F1–F12; Win, Space and Alt+F4 are refused |
 | `windowChrome` | `"system"` | `system` / `mica` / `custom` |
+| `windowChromeChosen` | `false` | set when a person picks the frame; not part of a patch |
 | `toastActions` | `false` | the toast buttons but Copy code (`KLORN_TOAST_ACTIONS=1` for one run) |
 | `trayUpNext` | `true` | the tray's Up next section |
 

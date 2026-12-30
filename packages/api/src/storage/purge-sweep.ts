@@ -29,6 +29,7 @@
  */
 
 import { objectStorageEnabled } from "../config.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { captureError } from "../sentry.js";
@@ -161,7 +162,7 @@ export async function storagePurgeTick(): Promise<void> {
 }
 
 function tick(): void {
-  void storagePurgeTick();
+  void track("storage-purge", storagePurgeTick());
 }
 
 export function startStoragePurgeScheduler(): void {

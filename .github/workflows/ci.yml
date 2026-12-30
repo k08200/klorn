@@ -351,6 +351,17 @@ jobs:
           --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      # An update without a stop migrates the database while the old version still
+      # answers users. A migration that drops or renames is refused unless its
+      # migration.sql says "-- planned-stop: <why>".
+      - name: The old version survives new migrations
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          node --test .github/scripts/check-migration-no-stop.test.mjs
+          node .github/scripts/check-migration-no-stop.mjs "$BASE"
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

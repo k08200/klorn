@@ -18,6 +18,7 @@ import { planHasFeature } from "../billing/stripe.js";
 import { PATTERN_ANALYSIS_HOURS as CFG_PATTERN_HOURS, PATTERN_MIN_OCCURRENCES } from "../config.js";
 import { db, prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
 import { effectivePlansOrOwn } from "../org/effective-tier.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
@@ -596,6 +597,8 @@ async function runPatternAnalysisForAllUsers() {
     );
 
     for (const { userId } of configs.filter((c) => eligibleUserIds.has(c.userId))) {
+      // A hand-over waits for this tick: leave the rest to the next process.
+      if (!mayStartBackgroundWork()) return;
       try {
         await persistLearnedPatterns(userId);
       } catch (err) {

@@ -24,6 +24,7 @@
  */
 
 import { withSystem } from "../db-tenant.js";
+import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import {
   markSchedulerDisabled,
@@ -192,7 +193,7 @@ let intervalId: ReturnType<typeof setInterval> | null = null;
 let firstRunTimer: ReturnType<typeof setTimeout> | null = null;
 
 function tick(): void {
-  void orgAuditRetentionTick();
+  void track("org-audit-retention", orgAuditRetentionTick());
 }
 
 export function startOrgAuditRetentionScheduler(): void {

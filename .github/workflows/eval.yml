@@ -73,7 +73,7 @@ on:
         # after a change to the prompt, stops at $0.20. "all": every set, 3 runs,
         # stops at $2.50. "chinese": the Chinese set alone, 3 runs, stops at $0.40
         # (about $0.20 expected). "forms": mails from a website's contact form
-        # (scripts/quote-request-forms-bench.ts), the newest blind set (Korean)
+        # (scripts/quote-request-forms-bench.ts), the newest blind set (English)
         # once, stops at $0.055 (about $0.05 expected). "forms-check": an opened set
         # once, one language, stops at $0.06.
         # Dispatch only; never on a pull request.
@@ -359,7 +359,7 @@ jobs:
           set -o pipefail
           cd packages/api
           case "$SETS" in
-            forms) args="--set=forms-unseen --lang=ko --runs=1 --cap-usd=0.055" ;;
+            forms) args="--set=forms-unseen-en --lang=en --runs=1 --cap-usd=0.055" ;;
             forms-check) args="--set=forms-fifth --lang=en --runs=1 --cap-usd=0.06 --why" ;;
             *) args="" ;;
           esac

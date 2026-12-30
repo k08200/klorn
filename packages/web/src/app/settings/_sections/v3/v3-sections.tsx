@@ -25,6 +25,7 @@ import { NotificationsSection } from "../notifications-section";
 import { ProfilePanel } from "../profile-panel";
 import { SecurityPanel } from "../security-panel";
 import { PANEL, SECTION_TITLE } from "../shared";
+import { WindowFrameRow } from "../window-frame-row";
 import { AccountLabelsForm } from "./account-labels-form";
 import {
   DENSITY_CHOICES,
@@ -149,7 +150,7 @@ export function AccountsV3Section() {
   );
 }
 
-/** Keyboard & app: Quick Ask, start at sign-in (desktop shell), shortcuts. */
+/** Keyboard & app: Quick Ask, start at sign-in, title bar (desktop shell), shortcuts. */
 export function KeyboardAppSection() {
   const { t } = useT();
   const { isDesktopShell } = usePlatform();
@@ -161,6 +162,7 @@ export function KeyboardAppSection() {
           <div className={`${PANEL} divide-y divide-hairline`}>
             <QuickAskRow />
             <LaunchAtLoginRow />
+            <WindowFrameRow />
           </div>
         </section>
       )}
