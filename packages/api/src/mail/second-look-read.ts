@@ -58,12 +58,13 @@ function meetingAhead(
 /** `at` when the user keeps a calendar here and it has nothing at that hour. */
 async function unknownToCalendar(userId: string, at: Date | null): Promise<Date | null> {
   if (!at) return null;
-  const visible = { userId, allDay: false, ...calendarSourceScope() };
   const near = (ms: number) => new Date(at.getTime() + ms);
   const [then, any] = await Promise.all([
     prisma.calendarEvent.findFirst({
       where: {
-        ...visible,
+        userId,
+        allDay: false,
+        ...calendarSourceScope(),
         startTime: { lte: near(SAME_HOUR_MS), gte: near(-DAY_MS) },
         endTime: { gte: near(-SAME_HOUR_MS) },
       },
@@ -71,7 +72,9 @@ async function unknownToCalendar(userId: string, at: Date | null): Promise<Date 
     }),
     prisma.calendarEvent.findFirst({
       where: {
-        ...visible,
+        userId,
+        allDay: false,
+        ...calendarSourceScope(),
         startTime: {
           gte: near(-CALENDAR_IN_USE_DAYS * DAY_MS),
           lte: near(CALENDAR_IN_USE_DAYS * DAY_MS),
