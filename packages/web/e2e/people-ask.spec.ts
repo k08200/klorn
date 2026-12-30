@@ -356,6 +356,66 @@ for (const [context, wrong, right, line] of [
   });
 }
 
+/** Every button of the card can be seen whole and pressed: nothing lies over it. */
+async function expectButtonsClear(page: Page) {
+  const send = page.locator("article .chat-send").last();
+  await expect(send).toBeVisible();
+  const covered = () =>
+    send.evaluate((button) => {
+      const row = button.parentElement;
+      const wrong: string[] = [];
+      for (const b of row?.querySelectorAll("button") ?? []) {
+        const r = b.getBoundingClientRect();
+        for (const y of [r.top + 2, r.top + r.height / 2, r.bottom - 2]) {
+          const at = document.elementFromPoint(r.left + r.width / 2, y);
+          if (!at || !b.contains(at)) wrong.push(`${b.textContent}: ${at?.className ?? "outside"}`);
+        }
+      }
+      return wrong;
+    });
+  await expect.poll(covered).toEqual([]);
+  // And it stays so: nothing that comes late moves them away.
+  await page.waitForTimeout(400);
+  expect(await covered()).toEqual([]);
+}
+
+for (const [width, height] of [
+  [1600, 900],
+  [1280, 720],
+  [700, 800],
+  [390, 844],
+] as const) {
+  for (const [name, fromInbox] of [
+    ["another account", "naver"],
+    ["the same account", "primary"],
+  ] as const) {
+    test(`the card's buttons are clear at ${width} x ${height}, ${name}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, { fromInbox });
+      await page.getByRole("button", { name: "짧게 요약해줘" }).click();
+      if (width === 390) {
+        // A phone asks on the Assistant's own page.
+        await page.getByRole("textbox").last().fill("답장 써줘");
+        await page.getByRole("button", { name: "보내기", exact: true }).click();
+      }
+      await expectButtonsClear(page);
+      if (width >= 1280) await expect(page.locator(".ph-ask")).toBeInViewport({ ratio: 1 });
+      if (width !== 390) {
+        const line = page.getByText("에서 나갑니다");
+        await expect(line).toHaveCount(name === "another account" ? 1 : 0);
+        if (name === "another account") await expect(line).toBeInViewport({ ratio: 1 });
+      }
+      await shot(page, `people-ask-clear-${width}-${fromInbox}`);
+      if (width === 390) return;
+      // A second question brings a second card: the newest one's buttons.
+      await box(page).fill("더 짧게");
+      await box(page).press("Enter");
+      await expect(talk(page).locator(".ph-asked")).toHaveCount(2);
+      await expectButtonsClear(page);
+    });
+  }
+}
+
 for (const [width, height] of [
   [1600, 900],
   [700, 800],
@@ -413,8 +473,8 @@ for (const [width, height, theme] of [
     await waitingPerson(page).click();
     await box(page).fill("도윤님 견적서 왔어?");
     await box(page).press("Enter");
-    const lead = talk(page).getByRole("heading", { name: "아직 안 왔어요" });
-    await expect(lead).toBeInViewport();
+    // Too low for the answer's title and the whole card: the card's buttons come first.
+    await expectButtonsClear(page);
     const over = await page.locator("#main").evaluate((m) => m.scrollWidth - m.clientWidth);
     expect(over).toBeLessThanOrEqual(1);
     // Only the pane scrolls: the bar on top stays where it was.

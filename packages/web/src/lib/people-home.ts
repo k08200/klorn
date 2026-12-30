@@ -465,6 +465,38 @@ export function markRuns(paragraph: string, phrases: readonly string[]): TextRun
   return runs;
 }
 
+/** Longer than this is a sentence, not a heading. */
+const HEADING_MAX = 40;
+
+/**
+ * What a file says, in two lines: where the change the mail is about stands in
+ * it, else how it begins. The file's own words; null when none were read.
+ */
+export function filePreview(
+  text: string | null | undefined,
+  change: { to: string } | null,
+): { heading: string | null; runs: TextRun[] } | null {
+  const lines = (text ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (lines.length === 0) return null;
+  const phrases = change?.to.trim() ? [change.to] : [];
+  const found = lines.findIndex((line) => markRuns(line, phrases).some((run) => run.marked));
+  const at = found >= 0 ? found : lines.length > 1 && lines[0].length <= HEADING_MAX ? 1 : 0;
+  const above = at > 0 ? lines[at - 1] : null;
+  return {
+    heading: above && above.length <= HEADING_MAX ? above : null,
+    runs: markRuns(lines[at], phrases),
+  };
+}
+
+/** "PDF" for "contract.pdf"; the type's own word when the name has no ending. */
+export function fileKind(filename: string, mimeType: string): string {
+  const ending = /\.([a-z0-9]{1,5})$/i.exec(filename.trim())?.[1];
+  return (ending ?? mimeType.split("/").pop() ?? "").toUpperCase();
+}
+
 /** "45일" − "30일" = "+15일", only when both are one number in the same unit. */
 export function changeStep(from: string, to: string): { by: string; more: boolean } | null {
   const parse = (value: string) =>
