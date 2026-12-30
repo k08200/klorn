@@ -322,15 +322,3 @@ export async function isStranger(
   if (wroteTo.some((to) => extractEmailAddress(to) === sender)) return false;
   return !(await hasOldHistory(userId, sender, before));
 }
-
-/** Whether the user, not Klorn on its own, ever wrote to this address. */
-export async function hasWrittenTo(userId: string, from: string): Promise<boolean> {
-  const sender = extractEmailAddress(from);
-  const lately = await wroteToLately(userId);
-  if (lately.some((to) => extractEmailAddress(to) === sender)) return true;
-  const older = await prisma.sentMessage.findFirst({
-    where: { userId, AND: [{ OR: USER_SENT }, { OR: exactly(sender).map((to) => ({ to })) }] },
-    select: { id: true },
-  });
-  return older !== null;
-}

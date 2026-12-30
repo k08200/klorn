@@ -10,7 +10,9 @@ import { prisma } from "../db.js";
 import { findAttentionFacts, type StoredFacts } from "../judge/v3/facts-store.js";
 import { calendarSourceScope } from "../pim/calendar-scope.js";
 import { captureDbFailure } from "../report-db-failure.js";
-import { hasWrittenTo, isStranger } from "./mail-caution.js";
+import { gmailHasFile } from "./gmail-file-parts.js";
+import { isStranger } from "./mail-caution.js";
+import { hasAnyMailWith, historyIsComplete, isGmailId } from "./mail-history.js";
 import { secondLookNotes, wantedChecks } from "./second-look.js";
 
 const MINUTE_MS = 60_000;
@@ -23,10 +25,14 @@ const PEOPLE: ReadonlySet<string> = new Set(["personal", "work_thread", "meeting
 
 export interface SecondLookRow {
   id: string;
+  gmailId: string;
+  threadId: string | null;
+  linkedInboxAccountId: string | null;
   from: string;
   subject: string;
   body: string | null;
   snippet: string | null;
+  htmlBody: string | null;
   labels: readonly string[];
   receivedAt: Date;
   listUnsubscribeUrl: string | null;
@@ -86,6 +92,16 @@ async function unknownToCalendar(userId: string, at: Date | null): Promise<Date 
   return !then && any ? at : null;
 }
 
+/**
+ * True unless Gmail itself says that the mail carries no file. Other providers'
+ * rows prove nothing: a failed listing (Outlook, IMAP) and mail to a Klorn
+ * address (klorn-inbound-map.ts) are stored without any.
+ */
+async function fileIsThere(userId: string, mail: SecondLookRow): Promise<boolean> {
+  if (!isGmailId(mail.gmailId)) return true;
+  return (await gmailHasFile(userId, mail)) !== false;
+}
+
 /** Empty, without a query, while the flag is closed; a failed read shows no note. */
 export async function secondLookFor(
   userId: string,
@@ -97,6 +113,7 @@ export async function secondLookFor(
   const wanted = wantedChecks({
     subject: mail.subject,
     body: mail.body ?? mail.snippet,
+    html: mail.htmlBody,
     labels: mail.labels,
     list: Boolean(mail.listUnsubscribeUrl || mail.listUnsubscribeMailto),
   });
@@ -104,18 +121,22 @@ export async function secondLookFor(
     const stored = await findAttentionFacts(userId, "EMAIL", mail.id);
     const facts = stored?.facts ?? null;
     const suspected = facts?.risk.includes("phishing_suspect") ?? false;
-    const [stranger, wroteTo, unknownMeetingAt] = await Promise.all([
-      suspected || wanted.claimsPast || wanted.giftCards ? isStranger(userId, mail) : false,
-      wanted.asAsked ? hasWrittenTo(userId, mail.from) : true,
-      unknownToCalendar(userId, meetingAhead(facts, wanted, now)),
-    ]);
+    const [suspectedStranger, noMailFound, historyComplete, file, unknownMeetingAt] =
+      await Promise.all([
+        suspected ? isStranger(userId, mail) : false,
+        wanted.claimsPast || wanted.giftCards
+          ? hasAnyMailWith(userId, mail).then((any) => !any)
+          : false,
+        wanted.claimsPast ? historyIsComplete(userId, mail) : false,
+        wanted.missingFile && !hasFile ? fileIsThere(userId, mail) : true,
+        unknownToCalendar(userId, meetingAhead(facts, wanted, now)),
+      ]);
     return secondLookNotes(wanted, {
-      hasFile,
-      stranger,
-      wroteTo,
-      suspected,
+      hasFile: hasFile || file,
+      suspectedStranger,
+      noMailFound,
+      historyComplete,
       unknownMeetingAt,
-      fromPerson: facts !== null && PEOPLE.has(facts.kind),
     });
   } catch (err) {
     captureDbFailure("[EMAIL] second look failed", err, {

@@ -1,5 +1,6 @@
 /** What a mail says that can be checked (mail/second-look.ts). Every mail is made up. */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { hasFilePart } from "../mail/gmail-file-parts.js";
 import {
   type SecondLookFacts,
   secondLookNotes,
@@ -15,6 +16,8 @@ const read = (body: string, over: { subject?: string; labels?: string[]; list?: 
     list: over.list ?? false,
   });
 const wants = (key: keyof WantedChecks, body: string) => read(body)[key];
+
+vi.mock("../mail/gmail.js", () => ({ resolveMailClient: vi.fn() }));
 
 describe("a file that is said to be there", () => {
   it.each([
@@ -63,17 +66,6 @@ describe("a meeting that is said to be settled", () => {
     "附上我们的意见，请看。",
     "처음 뵙겠습니다. 목요일 10시에 찾아가도 괜찮을지 여쭙니다.",
   ])("not: %s", (body) => expect(wants("settledMeeting", body)).toBe(false));
-});
-
-describe("a favour nobody asked for", () => {
-  it.each([
-    "As you asked, I moved Thursday's meeting to 8am.",
-    "요청하신 대로 회의를 목요일로 옮겼습니다.",
-    "按您的要求，会议已改到周四。",
-  ])("%s", (body) => expect(wants("asAsked", body)).toBe(true));
-  it("not about colours", () => {
-    expect(wants("asAsked", "As you asked, I changed the colour to navy.")).toBe(false);
-  });
 });
 
 describe("what only a stranger remembers", () => {
@@ -147,7 +139,6 @@ describe("secondLookNotes", () => {
     missingFile: true,
     settledMeeting: true,
     question: true,
-    asAsked: true,
     claimsPast: true,
     giftCards: true,
   };
@@ -155,16 +146,14 @@ describe("secondLookNotes", () => {
     missingFile: false,
     settledMeeting: false,
     question: false,
-    asAsked: false,
     claimsPast: false,
     giftCards: false,
   };
   const facts = (over: Partial<SecondLookFacts> = {}): SecondLookFacts => ({
     hasFile: true,
-    stranger: false,
-    wroteTo: true,
-    fromPerson: true,
-    suspected: false,
+    suspectedStranger: false,
+    noMailFound: false,
+    historyComplete: true,
     unknownMeetingAt: null,
     ...over,
   });
@@ -174,20 +163,46 @@ describe("secondLookNotes", () => {
   it("words alone make no note: each needs its fact", () => {
     expect(kinds(all, {})).toEqual([]);
     expect(kinds(all, { hasFile: false })).toEqual(["missingFile"]);
-    expect(kinds(all, { stranger: true })).toEqual(["scamAsk", "claimsPast"]);
-    expect(kinds(all, { wroteTo: false })).toEqual(["noSuchRequest"]);
-    // "As you requested" from an ordering system is about a click, not a mail.
-    expect(kinds(all, { wroteTo: false, fromPerson: false })).toEqual([]);
+    expect(kinds(all, { noMailFound: true })).toEqual(["scamAsk", "claimsPast"]);
+    // Klorn does not hold enough mail to say that there is none.
+    expect(kinds(all, { noMailFound: true, historyComplete: false })).toEqual(["scamAsk"]);
     const at = new Date("2027-01-14T06:00:00Z");
     expect(secondLookNotes(all, facts({ unknownMeetingAt: at }))).toEqual([
       { kind: "notInCalendar", at: "2027-01-14T06:00:00.000Z" },
     ]);
   });
 
-  it("a stored suspicion is said about a stranger only", () => {
-    expect(secondLookNotes(none, facts({ suspected: true, stranger: true }))).toEqual([
+  it("a stored suspicion is said without speaking of gift cards", () => {
+    expect(secondLookNotes(none, facts({ suspectedStranger: true }))).toEqual([
       { kind: "scamAsk", giftCards: false },
     ]);
-    expect(kinds(none, { suspected: true })).toEqual([]);
+  });
+});
+
+it("a link to the file in the HTML is the file", () => {
+  const mail = { subject: "Plan", body: "The plan is attached.", labels: ["INBOX"], list: false };
+  const html = '<a class="chip" href="https://drive.google.com/file/d/1">plan</a>';
+  expect(wantedChecks({ ...mail, html }).missingFile).toBe(false);
+  expect(wantedChecks({ ...mail, html: '<a href="https://shop.example">us</a>' }).missingFile).toBe(
+    true,
+  );
+});
+
+describe("hasFilePart", () => {
+  it("knows a file by its name, its handle or its type, at any depth", () => {
+    const text = { mimeType: "text/plain", filename: "", body: {} };
+    const mixed = (part: object) => ({
+      mimeType: "multipart/mixed",
+      filename: "",
+      parts: [text, part],
+    });
+    expect(hasFilePart(mixed(text))).toBe(false);
+    expect(hasFilePart(mixed({ mimeType: "application/ms-tnef", filename: "winmail.dat" }))).toBe(
+      true,
+    );
+    expect(hasFilePart(mixed({ mimeType: "text/calendar", filename: "" }))).toBe(true);
+    expect(hasFilePart(mixed({ mimeType: "message/rfc822", filename: "" }))).toBe(true);
+    expect(hasFilePart(mixed(mixed({ mimeType: "image/png", filename: "" })))).toBe(true);
+    expect(hasFilePart(mixed({ ...text, body: { attachmentId: "a" } }))).toBe(true);
   });
 });

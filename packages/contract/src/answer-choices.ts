@@ -63,12 +63,10 @@ export interface MailCautionResponse {
  * `secondLook` (MAIL_SECOND_LOOK_ENABLED). Facts only; the client words them.
  */
 export type SecondLookNote =
-  /** A stranger's mail that looks like a scam; `giftCards`: it asks for gift cards. */
+  /** A new address's mail that looks like a scam; `giftCards`: it wants gift card numbers. */
   | { kind: "scamAsk"; giftCards: boolean }
-  /** A stranger speaks of an earlier call or agreement; there is no mail between them. */
+  /** It speaks of an earlier call or agreement, and Klorn found no mail with this address. */
   | { kind: "claimsPast" }
-  /** "As you asked", and the user never wrote to this address. */
-  | { kind: "noSuchRequest" }
   /** A meeting said to be settled for `at` (ISO), and the calendar has nothing then. */
   | { kind: "notInCalendar"; at: string }
   /** A file is said to be attached, and there is none. */

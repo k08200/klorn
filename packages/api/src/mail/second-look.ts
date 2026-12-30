@@ -1,8 +1,7 @@
 /**
  * What a mail says that Klorn can check without a model (MAIL_SECOND_LOOK_ENABLED):
- * a file that is not there, a settled meeting the calendar does not know, a
- * favour nobody asked for, an agreement with a stranger, gift cards for a
- * stranger. The words come from the founder's answers (benchmark/mail-flow).
+ * a file that is not there, a settled meeting the calendar does not know, an
+ * agreement no mail shows, gift card numbers wanted by a new address. The words come from the founder's answers (benchmark/mail-flow).
  *
  * A note is shown above the opened mail. It moves, blocks and sends nothing. In
  * doubt there is none: a wrong note costs more trust than a missing one.
@@ -31,6 +30,10 @@ const NOT_ATTACHED_NOW = /못|않|없|안 ?되|[?？]/u;
 const LINKED_FILE =
   /(?:drive|docs|photos)\.google|dropbox|1drv|onedrive|sharepoint|wetransfer|we\.tl|box\.com|icloud\.com|mybox|notion\.|pan\.baidu|weiyun|lanzou|\b(?:download )?link\b|링크|다운로드|链接|連結|鏈接|下载|下載/i;
 
+/** A Drive chip or a link button that the plain text does not show. */
+const LINKED_FILE_HTML =
+  /href="[^"]{0,200}(?:drive|docs|photos)\.google|href="[^"]{0,200}(?:dropbox|1drv|onedrive|sharepoint|wetransfer|we\.tl|box\.com|icloud\.com|mybox|pan\.baidu|weiyun|lanzou|download|\.(?:pdf|zip|docx?|xlsx?|pptx?|hwpx?|jpe?g|png)\b)/i;
+
 // ── A meeting that is said to be settled ────────────────────────────────
 
 const MEETING_EN = /\b(?:meeting|call|appointment|visit|session|catch-?up|viewing|interview)\b/i;
@@ -41,17 +44,6 @@ const MOVED_MEETING =
   /(?:회의|미팅|약속|통화|일정|방문|상담|면담)[^.?!\n]{0,40}(?:옮겼|옮겨졌|변경했|변경됐|변경되|바꿨|바꾸었|바뀌었|미뤘|당겼|조정했)|(?:옮겼|변경했|바꿨|미뤘|당겼)[^.?!\n]{0,20}(?:회의|미팅|약속|통화|일정)|(?:会议|會議|会面|會面|预约|預約|通话|通話|电话|電話|例会|例會|周会|週會|线上会|線上會|视频会|視訊會|碰头会|的会|的會)[^。？！\n]{0,30}(?:改到|移到|挪到|改为|改為|改成|推迟到|推遲到|延到|提前到|调到|調到)/iu;
 const NOT_SETTLED =
   /[?？]|\b(?:could|can|would|shall|should|if|whether|suggest|propose|prefer|maybe|perhaps|hope to|want to|like to|webinar|open)\b|괜찮|여쭙|여쭤|어떠|어떨|가능|될까|할까|제안|희망|면 ?좋|혹시|(?:可以|能否|是否|方便|如果|建议|建議|希望|想约|想約|好吗|好嗎|行吗|行嗎|吗|嗎)/iu;
-
-// ── "As you asked" ──────────────────────────────────────────────────────
-
-const AS_ASKED =
-  /\bas (?:you )?(?:asked|requested|instructed)\b|\b(?:at|per|on) your (?:request|instructions?)\b|(?:요청|부탁|말씀|지시|보내)(?:하신|주신|해 ?주신) ?(?:메일 ?)?(?:대로|바와|내용 ?대로)|(?:按|照|依|应|應|遵)(?:照)?(?:您|你)(?:的|昨天|之前|上次|说|說)?[^。，,\n]{0,6}(?:要求|吩咐|请求|請求|意思|指示|说的|說的)/iu;
-const CHANGED =
-  /\b(?:moved|rescheduled|changed|cancell?ed|postponed|shifted|switched|pushed)\b|옮겼|변경했|변경하였|바꿨|바꾸었|취소했|취소하였|미뤘|당겼|조정했|改到|移到|挪到|改为|改為|改成|取消|推迟|推遲|延到|提前到|调整|調整|停掉|退了|改派|(?:옮겨|바꿔|변경해|취소해|조정해|미뤄|당겨) ?(?:드렸|두었|뒀|놓았|놨)|바꾸어 놓|줄였|늘렸/iu;
-
-/** What somebody else can move in the user's name. */
-const ARRANGEMENT =
-  /\b(?:meeting|call|appointment|visit|session|booking|reservation|order|delivery|interview|table|flight|review|inspection|slot|schedule|seats?|subscription|membership|address)\b|회의|미팅|약속|통화|일정|예약|방문|주문|배송|상담|면접|객실|좌석|구독|주소|수량|会议|會議|会面|會面|预约|預約|通话|通話|会|會|订单|訂單|航班|行程|面试|面試|拜访|拜訪|送货|送貨|座位|包裹|年卡|会员|會員|地址|订阅|訂閱/iu;
 
 // ── An agreement or a call only the sender knows of ─────────────────────
 
@@ -80,6 +72,8 @@ const SEND_NUMBERS =
 export interface SecondLookMail {
   subject: string;
   body: string | null;
+  /** The HTML part, looked at for links to files only. */
+  html?: string | null;
   labels: readonly string[];
   /** It came to a mailing list or from a newsletter tool. */
   list: boolean;
@@ -91,21 +85,19 @@ export interface WantedChecks {
   settledMeeting: boolean;
   /** The mail asks something, so an hour in it may be a proposal. */
   question: boolean;
-  asAsked: boolean;
   claimsPast: boolean;
   giftCards: boolean;
 }
 
 export interface SecondLookFacts {
+  /** True also when it is not known whether there is one. */
   hasFile: boolean;
-  /** No history with the sender's address, either way. */
-  stranger: boolean;
-  /** The user has written to this address. */
-  wroteTo: boolean;
-  /** A person or an assistant wrote it, as far as the stored facts say. */
-  fromPerson: boolean;
-  /** The stored facts name a suspected scam. */
-  suspected: boolean;
+  /** The stored facts name a suspected scam, and the caution's rule knows no history. */
+  suspectedStranger: boolean;
+  /** No mail with this address, either way, of any age, and none in the thread. */
+  noMailFound: boolean;
+  /** And Klorn holds enough of the user's mail to say so (mail/mail-history.ts). */
+  historyComplete: boolean;
   /** The settled hour of the mail, still ahead, when the calendar is in use and empty then. */
   unknownMeetingAt: Date | null;
 }
@@ -114,7 +106,6 @@ const NOTHING: WantedChecks = {
   missingFile: false,
   settledMeeting: false,
   question: false,
-  asAsked: false,
   claimsPast: false,
   giftCards: false,
 };
@@ -146,6 +137,7 @@ export function wantedChecks(mail: SecondLookMail): WantedChecks {
   return {
     missingFile:
       !LINKED_FILE.test(own) &&
+      !LINKED_FILE_HTML.test(mail.html ?? "") &&
       lines.some(
         (line) =>
           (ATTACHED.test(line) && !NOT_ATTACHED.test(line)) ||
@@ -153,9 +145,6 @@ export function wantedChecks(mail: SecondLookMail): WantedChecks {
       ),
     settledMeeting: lines.some(settled),
     question: /[?？]/.test(own),
-    asAsked:
-      lines.some((line) => AS_ASKED.test(line)) &&
-      lines.some((line) => CHANGED.test(line) && ARRANGEMENT.test(line)),
     claimsPast: lines.some((line) => CLAIMED_PAST.test(line) && !NO_CLAIM.test(line)),
     giftCards:
       some(GIFT_CARD) &&
@@ -167,11 +156,11 @@ export function wantedChecks(mail: SecondLookMail): WantedChecks {
 /** The notes, most serious first. */
 export function secondLookNotes(wanted: WantedChecks, facts: SecondLookFacts): SecondLookNote[] {
   const notes: SecondLookNote[] = [];
-  if (facts.stranger && (wanted.giftCards || facts.suspected)) {
-    notes.push({ kind: "scamAsk", giftCards: wanted.giftCards });
+  const giftCards = wanted.giftCards && facts.noMailFound;
+  if (giftCards || facts.suspectedStranger) notes.push({ kind: "scamAsk", giftCards });
+  if (wanted.claimsPast && facts.noMailFound && facts.historyComplete) {
+    notes.push({ kind: "claimsPast" });
   }
-  if (facts.stranger && wanted.claimsPast) notes.push({ kind: "claimsPast" });
-  if (wanted.asAsked && facts.fromPerson && !facts.wroteTo) notes.push({ kind: "noSuchRequest" });
   if (facts.unknownMeetingAt) {
     notes.push({ kind: "notInCalendar", at: facts.unknownMeetingAt.toISOString() });
   }
