@@ -87,6 +87,13 @@ Supabase's free tier has no automated backups. The **DB backup** workflow
    `klorn-db-backups`. The bucket's rules keep each file 12 days and delete it
    after 13, inside the 14 days the privacy page promises.
 
+**The bucket is not in use until `BACKUP_UPLOAD_URL` and
+`BACKUP_UPLOAD_LINK_EXPIRES` are set.** Until then step 3 keeps the file as an
+artifact of this public repository for 14 days, there is no second copy, and a
+backup is fetched with `gh run list` and `gh run download` on `k08200/klorn`,
+workflow "DB backup". Before you set the two, the privacy, DPA and GDPR pages
+must name the bucket, because they say where backups are kept.
+
 A second copy is taken every day by the private repository `klorn-backups`
 (source: `deploy/backup/second-copy.yml`). It fetches the newest file from the
 bucket, checks it, and keeps it 5 days. It opens an issue when it fails.

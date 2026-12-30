@@ -73,6 +73,7 @@ class Bucket(http.server.BaseHTTPRequestHandler):
 def step_script(workflow, step):
     text = workflow.read_text(encoding="utf-8")
     text = text[text.index("- name: " + step) :]
+    text = "\n".join(text.split("\n      - ")[:1])
     lines = []
     for line in text[text.index("run: |") :].split("\n")[1:]:
         if line.strip() and not line.startswith(" " * 10):
@@ -140,10 +141,13 @@ newest = backup_name(2)
 content = b"age-encryption.org/v1\n" + os.urandom(300_000)
 (Path(work) / newest).write_bytes(content)
 
+check("backup: neither set, kept as an artifact", require(url="", day=""), True, "")
+assert "BACKUP_STORE=artifact" in (Path(work) / "env").read_text()
 check("backup: no link", require(url=""), False, "BACKUP_UPLOAD_URL")
 check("backup: no expiry day", require(day=""), False, "BACKUP_UPLOAD_LINK_EXPIRES")
 check("backup: impossible day", require(day="2027-02-31"), False, "BACKUP_UPLOAD_LINK_EXPIRES")
 check("backup: all set", require(), True, "")
+assert (Path(work) / "env").read_text().endswith("BACKUP_STORE=bucket\n")
 check("copy: empty bucket", fetch(), False, "No backup of the last 4 days")
 check("backup: upload", upload(), True, "Uploaded")
 assert bucket[newest] == content
