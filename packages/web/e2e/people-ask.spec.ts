@@ -33,6 +33,8 @@ interface Server {
   reminders: string[];
   /** The same about a mail the user sent, by its id. */
   sentReminders: string[];
+  /** Whether this server takes a reminder on a sent mail. */
+  canRemind: boolean;
   mailsSent: number;
   panelV2: boolean;
   fail: boolean;
@@ -48,6 +50,7 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
     approved: [],
     reminders: [],
     sentReminders: [],
+    canRemind: true,
     mailsSent: 0,
     panelV2: true,
     fail: false,
@@ -102,6 +105,7 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
             sentAt: at(5),
             daysWaiting: 5,
             inbox: "naver",
+            ...(server.canRemind && { canRemind: true }),
           },
         ],
       });
@@ -659,6 +663,18 @@ for (const [language, width, ask, chip] of [
     expect(server.mailsSent).toBe(0);
   });
 }
+
+test("no reminder on a sent mail when the server does not offer it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, { canRemind: false });
+  await page.getByTestId("people-face").filter({ hasText: "김도윤" }).click();
+  await box(page).fill("답이 왔어?");
+  await box(page).press("Enter");
+  // The answer is there and nothing is on its way: the button would stand by now.
+  await expect(talk(page)).toContainText("아직 안 왔어요");
+  await expect(talk(page).getByRole("status")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /다시 알려줘/ })).toHaveCount(0);
+});
 
 test("the reminder of a sent mail opens the person it waits for", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

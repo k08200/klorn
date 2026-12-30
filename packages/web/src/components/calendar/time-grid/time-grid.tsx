@@ -128,12 +128,14 @@ function DueMark({
 function OfferMark({
   item,
   label,
-  clash,
+  left,
+  width,
 }: {
   item: MailDeadline;
   label: string;
-  /** Something stands at that hour already: it keeps the left half. */
-  clash: boolean;
+  /** Per cent of the day's column. */
+  left: number;
+  width: number;
 }) {
   const at = item.minutes ?? 0;
   return (
@@ -147,8 +149,8 @@ function OfferMark({
       style={{
         top: at * PX_PER_MINUTE + 1,
         height: Math.min(OFFER_MINUTES, 1440 - at) * PX_PER_MINUTE - 2,
-        left: clash ? "50%" : 2,
-        right: 4,
+        left: `calc(${left}% + 2px)`,
+        width: `calc(${width}% - 4px)`,
       }}
     >
       <span>{item.title.replace(/[?？]$/, "")}?</span>
@@ -574,18 +576,20 @@ export function TimeGrid<E extends GridEvent>({
                     if (item.offer) {
                       const meets = (from: number, to: number) =>
                         from < at + OFFER_MINUTES && to > at;
-                      const clash =
-                        positioned.some((p) => meets(p.top, p.top + p.height)) ||
-                        due.slice(0, due.indexOf(item)).some((o) => {
-                          const from = o.minutes ?? 0;
-                          return o.offer && o.dayKey === day && meets(from, from + OFFER_MINUTES);
-                        });
+                      const peers = due.filter((o) => {
+                        const from = o.minutes ?? 0;
+                        return o.offer && o.dayKey === day && meets(from, from + OFFER_MINUTES);
+                      });
+                      // An event at that hour keeps the left half; offers share the rest.
+                      const start = positioned.some((p) => meets(p.top, p.top + p.height)) ? 50 : 0;
+                      const width = (100 - start) / peers.length;
                       return (
                         <OfferMark
                           key={item.key}
                           item={item}
                           label={flat.deadlineLabel(item)}
-                          clash={clash}
+                          left={start + peers.indexOf(item) * width}
+                          width={width}
                         />
                       );
                     }

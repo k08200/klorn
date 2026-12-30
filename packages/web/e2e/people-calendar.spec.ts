@@ -273,6 +273,30 @@ test("a week with nothing in it opens at nine, and going on does not jump", asyn
   expect(await top()).toBe(put);
 });
 
+test("two offers at one hour stand side by side, also beside an event", async ({ page }) => {
+  await open(page, {
+    width: 1600,
+    height: 800,
+    offers: [at(1, 11), at(1, 11, 30), at(5, 14), at(5, 14, 30)],
+  });
+  const offers = page.getByTestId("calendar-offer");
+  await expect(offers).toHaveCount(4);
+  const boxes = await offers.evaluateAll((marks) =>
+    marks
+      .map((mark) => mark.getBoundingClientRect())
+      .map(({ left, right }) => ({ left, right }))
+      .sort((a, b) => a.left - b.left),
+  );
+  // By place: the two beside the call, then the two of the free hour.
+  for (const [first, second] of [boxes.slice(0, 2), boxes.slice(2)]) {
+    expect(first.right).toBeLessThanOrEqual(second.left);
+  }
+  const call = await page.locator(".ph-cal-event", { hasText: "고객 통화" }).boundingBox();
+  if (!call) throw new Error("not drawn");
+  expect(boxes[0].left).toBeGreaterThan(call.x + call.width * 0.45);
+  await shot(page, "people-calendar-offers-two");
+});
+
 test("an offered time before nine opens in sight", async ({ page }) => {
   await open(page, { width: 1200, height: 520, offers: [at(1, 7)] });
   const offer = page.getByTestId("calendar-offer");

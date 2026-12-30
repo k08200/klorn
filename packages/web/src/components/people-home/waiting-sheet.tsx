@@ -94,11 +94,13 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
             if (asking) hold?.({ person, id: sent.gmailId });
             else if (!people?.drafts.has(sent.gmailId)) hold?.(null);
           }}
-          after={{
-            label: t("peopleHome.ask.remind", { day: weekEndDay }),
-            busy: reminding,
-            onClick: () => void remind(),
-          }}
+          after={
+            sent.canRemind && {
+              label: t("peopleHome.ask.remind", { day: weekEndDay }),
+              busy: reminding,
+              onClick: () => void remind(),
+            }
+          }
           label={t("peopleHome.ask.waiting")}
           chips={[t("peopleHome.ask.waitingHistory", { name: person.name })]}
         >
