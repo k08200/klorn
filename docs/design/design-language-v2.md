@@ -86,7 +86,8 @@ Three modes, set on `<html data-density>` before first paint
 (`lib/platform.ts`). `default` is the web as it has always been sized;
 `compact` is the desktop default (Windows app, and the web at ≥ 1200px with a
 fine pointer); `comfortable` is touch. While the `DENSITY_V3` flag
-(`NEXT_PUBLIC_DENSITY_V3`, default OFF) is off every device is `default`. A
+(`NEXT_PUBLIC_DENSITY_V3`, default ON; `0` at build time turns it off) is off
+every device is `default`. A
 person's choice is stored in `localStorage` `klorn.density`. **A coarse
 pointer always gets 44px targets, whatever the mode.**
 
