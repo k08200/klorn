@@ -2,7 +2,16 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { isNewer, mayRefreshAlone, servedBuild, watchWindow } from "../lib/app-update";
+import {
+  isNewer,
+  mayRefreshAlone,
+  refreshCosts,
+  servedBuild,
+  textOnPage,
+  watchWindow,
+} from "../lib/app-update";
+import { writesInFlight } from "../lib/writes-in-flight";
+import { currentHeldSend } from "./mail/held-send-store";
 
 const LOOK_MS = 30_000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -15,6 +24,12 @@ function refreshedFor(): string | null {
   } catch {
     return null;
   }
+}
+
+/** A mail that can still be taken back: the offer goes with the page. */
+function sendHeld(): boolean {
+  const held = currentHeldSend();
+  return held !== null && Date.parse(held.sendAt) > Date.now();
 }
 
 /** A waiting worker takes over; the pages load their own code from the network either way. */
@@ -70,9 +85,17 @@ export function useAppUpdate() {
 
   // From the first moment, not from the update on: what was typed before counts too.
   useEffect(() => {
-    const watch = watchWindow(() => queryClient.isMutating() > 0);
+    const watch = watchWindow(() => queryClient.isMutating() > 0 || writesInFlight() || sendHeld());
     watchRef.current = watch;
-    return watch.stop;
+    // For the reload after a file that cannot be loaded (lib/missing-files.ts).
+    window.klornPageGuard = {
+      keep: () => refreshCosts(watch.state()),
+      unsent: () => watch.unsent() || textOnPage(),
+    };
+    return () => {
+      watch.stop();
+      window.klornPageGuard = undefined;
+    };
   }, [queryClient]);
 
   useEffect(() => {

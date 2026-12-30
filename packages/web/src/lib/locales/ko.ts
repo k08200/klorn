@@ -532,6 +532,8 @@ const ko: Record<string, string> = {
   "alertDevices.toast.testArrived": "테스트 알림이 기기에 도착했습니다.",
   "alertDevices.toast.testNoReceipt":
     "테스트 알림을 보냈지만 기기에서 확인되지 않았습니다. 해당 기기에서 알림이 허용되어 있는지 확인하세요.",
+  "missingFiles.line": "화면 일부를 불러오지 못했어요.",
+  "missingFiles.reload": "다시 불러오기",
   "appUpdate.action": "업데이트",
   "appUpdate.checking": "새 버전을 찾고 있어요…",
   "appUpdate.latest": "지금이 최신 버전이에요.",

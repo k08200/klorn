@@ -777,3 +777,92 @@ test("the reminder opens its person also when both lists arrive at once", async 
     "true",
   );
 });
+
+// ── A file of the app that cannot be loaded (src/lib/missing-files.ts) ──
+
+const missingLine = (page: Page) => page.locator("#klorn-missing-files");
+const askForGoneFile = (page: Page) =>
+  page.evaluate(() => {
+    const script = document.createElement("script");
+    script.src = "/_next/static/chunks/0000-gone.js";
+    document.head.append(script);
+  });
+async function markPage(page: Page) {
+  await page.evaluate(() => {
+    (window as { __same?: boolean }).__same = true;
+  });
+}
+const samePage = (page: Page) =>
+  page.evaluate(() => (window as { __same?: boolean }).__same === true);
+
+for (const [width, height] of [
+  [1600, 900],
+  [390, 844],
+] as const) {
+  test(`a missing file never costs a reply being written at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const server = await open(page);
+    await markPage(page);
+    await page.getByRole("button", { name: "직접 쓰기" }).click();
+    const reply = page.locator(".ph-send-box");
+    await reply.fill("500장에 6만 원이고 사흘 걸려요.");
+    await askForGoneFile(page);
+    await expect(missingLine(page)).toBeVisible({ timeout: 10_000 });
+    expect(await samePage(page)).toBe(true);
+    await expect(reply).toHaveValue("500장에 6만 원이고 사흘 걸려요.");
+    const send = page.locator(".ph-send .ph-primary");
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await send.click({ trial: true });
+    await shot(page, `missing-files-draft-${width}`);
+
+    // The words are named before the button lets them go.
+    const reload = missingLine(page).getByRole("button", { name: "다시 불러오기" });
+    await reload.click();
+    await expect(missingLine(page)).toContainText("아직 보내지 않은 글이 있어요");
+    expect(await samePage(page)).toBe(true);
+    await expect(reply).toHaveValue("500장에 6만 원이고 사흘 걸려요.");
+    await shot(page, `missing-files-draft-warned-${width}`);
+    await reload.click();
+    await expect.poll(() => samePage(page).catch(() => true)).toBe(false);
+    expect(server.mailsSent).toBe(0);
+  });
+}
+
+test("a missing file waits for a draft kept while another person is open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  await markPage(page);
+  await page.getByRole("button", { name: "직접 쓰기" }).click();
+  await page.locator(".ph-send-box").fill("500장에 6만 원이고 사흘 걸려요.");
+  await waitingPerson(page).click();
+  await expect(page.locator(".ph-send-box")).toHaveCount(0);
+  await askForGoneFile(page);
+  await expect(missingLine(page)).toBeVisible({ timeout: 10_000 });
+  expect(await samePage(page)).toBe(true);
+  await page.getByTestId("people-face").filter({ hasText: "최민지" }).first().click();
+  await expect(page.locator(".ph-send-box")).toHaveValue("500장에 6만 원이고 사흘 걸려요.");
+});
+
+test("a missing file never interrupts what is being sent", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  await markPage(page);
+  // Nothing typed: one press, and the server takes its time.
+  let answered = () => {};
+  const answer = new Promise<void>((resolve) => {
+    answered = resolve;
+  });
+  let asked = 0;
+  await page.route("**/api/email/e1/later", async (route) => {
+    asked += 1;
+    await answer;
+    return route.fulfill({ json: { success: true } });
+  });
+  await page.locator(".ph-actions-quiet button[aria-expanded]").click();
+  await page.locator(".ph-later button").first().click();
+  await expect.poll(() => asked).toBe(1);
+  await askForGoneFile(page);
+  await expect(missingLine(page)).toBeVisible({ timeout: 10_000 });
+  expect(await samePage(page)).toBe(true);
+  answered();
+});

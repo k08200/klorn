@@ -9,6 +9,7 @@ import { useT } from "../lib/i18n";
 import { isPlainEscape } from "../lib/modal-stack";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
+import { trackWrite } from "../lib/writes-in-flight";
 import { useConfirm } from "./confirm-dialog";
 import {
   forgetComposeDraft,
@@ -250,11 +251,13 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
       // Raw fetch (not apiFetch): apiFetch forces Content-Type: application/json,
       // which would corrupt the multipart boundary. Let the browser set it.
       const token = getStoredAuthToken();
-      const res = await fetch(`${API_BASE}/api/email/compose`, {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: form,
-      });
+      const res = await trackWrite(
+        fetch(`${API_BASE}/api/email/compose`, {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: form,
+        }),
+      );
 
       if (!res.ok) {
         const payload = (await res.json().catch(() => null)) as {

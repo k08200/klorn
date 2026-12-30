@@ -16,6 +16,7 @@ import { useT } from "../lib/i18n";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
 import { useDisplayTimeZone } from "../lib/use-time-zone";
+import { trackWrite } from "../lib/writes-in-flight";
 import { formatDraftRange } from "./event-draft-card";
 import Button from "./ui/button";
 
@@ -156,17 +157,19 @@ export default function EventChangeCard({ draft }: { draft: EventChangeDraft }) 
     setState("working");
     try {
       const url = `${API_BASE}/api/calendar/${encodeURIComponent(draft.eventId)}`;
-      const res = isDelete
-        ? await fetch(`${url}?draftId=${encodeURIComponent(draft.draftId)}`, {
-            method: "DELETE",
-            headers: authHeaders(),
-          })
-        : await fetch(url, {
-            method: "PATCH",
-            headers: authHeaders(),
-            // The server applies the change it stored with the card, never fields from here.
-            body: JSON.stringify({ draftId: draft.draftId }),
-          });
+      const res = await trackWrite(
+        isDelete
+          ? fetch(`${url}?draftId=${encodeURIComponent(draft.draftId)}`, {
+              method: "DELETE",
+              headers: authHeaders(),
+            })
+          : fetch(url, {
+              method: "PATCH",
+              headers: authHeaders(),
+              // The server applies the change it stored with the card, never fields from here.
+              body: JSON.stringify({ draftId: draft.draftId }),
+            }),
+      );
       const body = (await res.json().catch(() => null)) as { code?: string } | null;
       const next = stateForResponse(res.status, body?.code);
       if (next === "error") throw new Error(`API ${res.status}`);

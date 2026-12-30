@@ -1,0 +1,157 @@
+import en from "./locales/en";
+import ko from "./locales/ko";
+import zh from "./locales/zh";
+import type { UiLocale } from "./ui-locale";
+
+/**
+ * When a script or style of Klorn itself cannot be loaded.
+ *
+ * For some seconds of a release the page is already the new one while one of
+ * its files still answers 404, and what needs that file stays empty. So the
+ * window waits a moment and loads itself again: once for each build and tab,
+ * and never while that would lose or interrupt something. Otherwise a quiet
+ * line offers the reload.
+ *
+ * It is plain inline code in the root layout and needs neither React nor the
+ * stylesheets: the missing file may be one of theirs. The running app says
+ * what a reload would cost (components/use-app-update.ts), with the one rule
+ * for all refreshes in app-update.ts.
+ */
+
+export interface PageGuard {
+  /** Loading the page again now would lose or interrupt something. */
+  keep: () => boolean;
+  /** Somebody's words are on the page, not sent yet. */
+  unsent: () => boolean;
+}
+
+declare global {
+  interface Window {
+    klornPageGuard?: PageGuard;
+  }
+}
+
+const WAIT_MS = 3_000;
+/** Until when a page whose failed files cannot be told must have started. */
+const START_MS = 10_000;
+/** One entry for each build: two builds served in turn cannot make a loop. */
+const RELOADED_KEY = "klorn.filesReloadedFor:";
+
+const WORDS: Record<UiLocale, [missing: string, unsent: string, reload: string]> = {
+  en: [en["missingFiles.line"], en["appUpdate.typed"], en["missingFiles.reload"]],
+  ko: [ko["missingFiles.line"], ko["appUpdate.typed"], ko["missingFiles.reload"]],
+  zh: [zh["missingFiles.line"], zh["appUpdate.typed"], zh["missingFiles.reload"]],
+};
+
+const SCRIPT = `(function () {
+  var words = __WORDS__, key = __KEY__, timer = 0, line = null;
+  function ours(address) {
+    try {
+      var url = new URL(address, location.href);
+      return url.origin === location.origin && /^\\/_next\\/static\\/.+\\.(js|css)$/.test(url.pathname);
+    } catch (e) { return false; }
+  }
+  // Before the app runs, only what the page's own fields hold can be lost.
+  function filled() {
+    return [].some.call(document.querySelectorAll("input, textarea"), function (field) {
+      return field.value !== field.defaultValue;
+    });
+  }
+  function ask(what) {
+    var guard = window.klornPageGuard;
+    return guard ? guard[what]() : filled();
+  }
+  function reloadedBefore() {
+    try { return sessionStorage.getItem(key) !== null; } catch (e) { return true; }
+  }
+  // Without storage nothing would stop a loop: then it never reloads alone.
+  function remember() {
+    try { sessionStorage.setItem(key, "1"); } catch (e) {}
+    try { return sessionStorage.getItem(key) === "1"; } catch (e) { return false; }
+  }
+  function missing() {
+    if (timer || line) return;
+    if (reloadedBefore()) return show();
+    timer = setTimeout(function () {
+      timer = 0;
+      if (navigator.onLine === false || ask("keep") || !remember()) show();
+      else location.reload();
+    }, __WAIT__);
+  }
+  function show() {
+    if (!document.body) return document.addEventListener("DOMContentLoaded", show, { once: true });
+    if (line) return;
+    var text = words.en, warned = false;
+    try { text = words[JSON.parse(localStorage.getItem("klorn-profile")).language] || text; } catch (e) {}
+    var dark = document.documentElement.classList.contains("dark");
+    var phone = matchMedia("(max-width: 599px)").matches;
+    // Nothing runs, so most likely nothing is drawn: the line is all there is to see.
+    var alone = !window.klornPageGuard;
+    line = document.createElement("div");
+    line.id = "klorn-missing-files";
+    line.style.cssText =
+      "position:fixed;z-index:2147483000;display:flex;align-items:center;gap:12px;box-sizing:border-box;" +
+      "padding:6px 6px 6px 16px;border-radius:12px;font:500 14px/20px var(--font-sans,system-ui,sans-serif);" +
+      // Clear of a mail's Send button, which stands at the bottom right.
+      (alone
+        ? "left:50%;top:40%;width:max-content;max-width:calc(100vw - 32px);transform:translate(-50%,-50%);"
+        : phone
+        ? "left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);"
+        : "left:24px;bottom:24px;max-width:min(440px,calc(100vw - 48px));") +
+      (dark
+        ? "color:#f4f4f5;background:#1c1c1f;box-shadow:0 0 0 1px #3f3f46,0 8px 24px rgb(0 0 0/.5);"
+        : "color:#18181b;background:#fff;box-shadow:0 0 0 1px #d4d4d8,0 8px 24px rgb(0 0 0/.16);");
+    var says = document.createElement("p");
+    says.setAttribute("role", "status");
+    says.style.cssText = "flex:1 1 auto;margin:0;word-break:keep-all;overflow-wrap:anywhere";
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "focus-ring";
+    button.textContent = text[2];
+    button.style.cssText =
+      "flex:none;min-height:44px;padding:0 16px;border:0;border-radius:8px;font:inherit;font-weight:600;" +
+      "cursor:pointer;" +
+      // The page's own main button stays the only blue one.
+      (alone ? "color:#fff;background:#1d4fd7"
+        : dark ? "color:#f4f4f5;background:#3f3f46" : "color:#18181b;background:#ececf0");
+    button.onclick = function () {
+      // Words that would be lost are named first, as the update card does.
+      if (!warned && ask("unsent")) {
+        warned = true;
+        says.textContent = text[1];
+      } else location.reload();
+    };
+    line.append(says, button);
+    document.body.append(line);
+    // Said once it is there, or a screen reader does not hear it.
+    setTimeout(function () { says.textContent = text[0]; }, 50);
+    // React may draw the whole body anew.
+    setInterval(function () { if (!line.isConnected) document.body.append(line); }, 1000);
+  }
+  // A file's own error does not bubble: it is only seen on its way down.
+  addEventListener("error", function (event) {
+    var file = event.target;
+    if (file instanceof HTMLScriptElement ? ours(file.src)
+      : file instanceof HTMLLinkElement && file.relList.contains("stylesheet") && ours(file.href)) missing();
+  }, true);
+  // The page's first files are asked for before this runs: some may have failed by now.
+  var tells = window.PerformanceResourceTiming && "responseStatus" in PerformanceResourceTiming.prototype;
+  if (tells) {
+    if (performance.getEntriesByType("resource").some(function (entry) {
+      return entry.responseStatus >= 400 && ours(entry.name);
+    })) missing();
+  } else addEventListener("load", function () {
+    setTimeout(function () { if (!window.klornPageGuard) missing(); }, __START__);
+  });
+})()`;
+
+/** The inline script for one build. "<" is escaped: no text can close the tag. */
+export function missingFilesScript(
+  build: string = process.env.NEXT_PUBLIC_WEB_BUILD ?? "",
+): string {
+  const literal = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+  return SCRIPT.replace("__WORDS__", () => literal(WORDS))
+    .replace("__KEY__", () => literal(RELOADED_KEY + build))
+    .replace("__WAIT__", String(WAIT_MS))
+    .replace("__START__", String(START_MS));
+}

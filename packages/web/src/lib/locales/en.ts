@@ -536,6 +536,8 @@ const en: Record<string, string> = {
   "alertDevices.toast.testArrived": "Test alert arrived on the device.",
   "alertDevices.toast.testNoReceipt":
     "Test alert sent, but the device hasn't confirmed it. Check that notifications are allowed there.",
+  "missingFiles.line": "Part of this page did not load.",
+  "missingFiles.reload": "Reload",
   "appUpdate.action": "Update Klorn",
   "appUpdate.checking": "Looking for a new version…",
   "appUpdate.latest": "You have the newest version.",
