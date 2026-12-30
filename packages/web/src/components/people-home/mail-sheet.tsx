@@ -4,12 +4,13 @@ import type { MailCaution } from "@klorn/contract";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { postReminder } from "../../app/email/_v2/post-reminder";
+import { postReminderAt } from "../../app/email/_v2/post-reminder";
 import {
   REMINDER_KEYS,
   REMINDER_LABEL_KEYS,
   type ReminderKey,
   reminderDate,
+  weekEndReminder,
 } from "../../app/email/_v2/reminders";
 import type { EmailAttachment, EmailDetail } from "../../app/email/[id]/types";
 import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
@@ -244,13 +245,12 @@ function AnswerSide({
   const canPrepare = !warning && !answers.wanted && !answers.data;
   const following = nextWaiting(people.waiting, person.key);
 
-  const remind = async (key: ReminderKey) => {
+  const remind = async (at: Date, when: string) => {
     setBusy(true);
-    const now = new Date();
     try {
-      await postReminder(mail.emailId, key, now);
-      toast(t("peopleHome.later.done", { when: t(REMINDER_LABEL_KEYS[key]) }), "success");
-      people.markAnswered(mail.emailId, person.key, reminderDate(key, now));
+      await postReminderAt(mail.emailId, at);
+      toast(t("peopleHome.later.done", { when }), "success");
+      people.markAnswered(mail.emailId, person.key, at);
       void refresh();
     } catch (err) {
       captureClientError(err, { scope: "peopleHome.later" });
@@ -258,6 +258,10 @@ function AnswerSide({
       setBusy(false);
     }
   };
+
+  const weekEnd = weekEndReminder(people.clock.now);
+  // The day the browser's own clock gives: the reminder is set by it too.
+  const weekEndDay = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(weekEnd);
 
   // A reply deadline's own reason is written by the server in English only.
   const when = mail.kind === "replyDeadline" ? whenWords(mail, locale, people.clock) : null;
@@ -328,6 +332,11 @@ function AnswerSide({
         context={{ kind: "email", emailId: mail.emailId, label: mail.title }}
         openMail={{ kind: "mail", inbox: detail.linkedInboxAccountId ?? "primary" }}
         onAsking={setAsking}
+        after={{
+          label: t("peopleHome.ask.remind", { day: weekEndDay }),
+          busy,
+          onClick: () => void remind(weekEnd, weekEndDay),
+        }}
         label={t("peopleHome.ask.mail")}
         chips={
           warning
@@ -514,7 +523,12 @@ function AnswerSide({
           </div>
         )}
         {writing === null && askLater && (
-          <LaterChoices onPick={(key) => void remind(key)} busy={busy} />
+          <LaterChoices
+            onPick={(key) =>
+              void remind(reminderDate(key, new Date()), t(REMINDER_LABEL_KEYS[key]))
+            }
+            busy={busy}
+          />
         )}
       </AskSide>
     </section>

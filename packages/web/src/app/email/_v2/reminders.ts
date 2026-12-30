@@ -33,3 +33,16 @@ export function reminderDate(key: ReminderKey, now: Date): Date {
   date.setHours(MORNING_HOUR, 0, 0, 0);
   return date;
 }
+
+const FRIDAY = 5;
+
+/**
+ * The week's last working morning, 09:00: the coming Friday. On a Friday that
+ * day is here already, so it is the Monday after.
+ */
+export function weekEndReminder(now: Date): Date {
+  const date = new Date(now.getTime());
+  date.setDate(date.getDate() + ((FRIDAY - date.getDay() + 7) % 7 || 3));
+  date.setHours(MORNING_HOUR, 0, 0, 0);
+  return date;
+}

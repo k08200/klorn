@@ -561,9 +561,15 @@
     align-items: center;
     padding-block: 0;
   }
-  .ph-crowd[data-compact] .ph-group-label,
-  .ph-crowd[data-compact] .ph-topic {
+  .ph-crowd[data-compact] :is(.ph-group-label, .ph-tile-art),
+  .ph-crowd[data-compact] .ph-person .ph-topic {
     display: none;
+  }
+  .ph-crowd[data-compact] .ph-tile {
+    width: auto;
+    max-width: 144px;
+    height: 48px;
+    padding-top: 3px;
   }
   .ph-crowd[data-compact] .ph-group + .ph-group::before {
     top: 4px;

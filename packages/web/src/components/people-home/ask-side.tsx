@@ -67,6 +67,8 @@ interface AskSideProps {
   openMail?: OpenMail | null;
   label: string;
   chips: readonly string[];
+  /** Offered beside an answer: a click acts, nothing is asked. */
+  after?: { label: string; busy: boolean; onClick: () => void };
   /** The conversation covers the sheet's own content, or gave it back. */
   onAsking?: (asking: boolean) => void;
   children: ReactNode;
@@ -121,6 +123,7 @@ function AskHere({
   openMail = null,
   label,
   chips,
+  after,
   asking,
   setAsking,
 }: Omit<AskSideProps, "children" | "onAsking"> & {
@@ -295,6 +298,16 @@ function AskHere({
                 {chip}
               </button>
             ))}
+            {answered && after && (
+              <button
+                type="button"
+                onClick={after.onClick}
+                disabled={after.busy}
+                className="ph-ask-chip focus-ring"
+              >
+                {after.label}
+              </button>
+            )}
           </span>
         )}
       </form>
