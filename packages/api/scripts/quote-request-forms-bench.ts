@@ -31,6 +31,7 @@ import {
   modelReadMail,
   modelReadModel,
 } from "../src/mail/quote-request-model-read.js";
+import { ownAddressesIn } from "../src/mail/website-form.js";
 
 const text = (name: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -118,7 +119,12 @@ async function run(): Promise<Run> {
             subject,
             body,
             snippet: snippetOf(body),
-            ...(ask.form ? { form: true } : {}),
+            ...(ask.form
+              ? {
+                  form: true,
+                  ownAddresses: ownAddressesIn(mail, new Set(mail.to ? [mail.to] : [])),
+                }
+              : {}),
             ...(ask.formOnly ? { formOnly: true } : {}),
           },
           {

@@ -1,9 +1,9 @@
 /**
- * `forms.json` (640) and `forms-second.json`, `forms-third.json` and
- * `forms-unseen.json` (320 each): mails from a business's contact form and mails
+ * `forms.json` (640) and `forms-second.json`, `forms-third.json`,
+ * `forms-fourth.json` and `forms-unseen.json` (320 each): mails from a business's contact form and mails
  * laid out like one, every one made up, by authors who had seen nothing of this
  * repository, half English and half Korean, two in five a request. The first
- * three were scored blind once and then opened to fix mail/website-form.ts and
+ * four were scored blind once and then opened to fix mail/website-form.ts and
  * the model's form note. The last was scored after both were final: do not read
  * it to change either, or it stops measuring.
  *
@@ -18,6 +18,7 @@ import type { FormRead } from "../../../mail/quote-request-model-read.js";
 import {
   isFormSender,
   isOwnEnquiry,
+  isOwnEnquirySentBack,
   mayBeForm,
   namedAddress,
   readWebsiteForm,
@@ -55,11 +56,13 @@ export interface FormAsk {
 }
 
 export function askOf(mail: FormCase): FormAsk {
-  const formOnly = isAutomatedSender(mail.from) || mail.from.includes(mail.to ?? "\n");
   const mine = new Set(mail.to ? [mail.to] : []);
+  const formOnly = isAutomatedSender(mail.from) || mail.from.includes(mail.to ?? "\n");
   const form = mayBeForm(mail, mine);
-  const mainReads = !isAutomatedSender(mail.from) && mainPipeline.read(mail);
-  return { form, formOnly, mainReads, asked: form ? !isOwnEnquiry(mail, mine) : !mainReads };
+  const sentBack = isOwnEnquirySentBack(mail, mine);
+  const mainReads = !sentBack && !isAutomatedSender(mail.from) && mainPipeline.read(mail);
+
+  return { form, formOnly, mainReads, asked: form ? !sentBack : !mainReads };
 }
 
 /** Whether Today lists the mail, given the model's answer (today-customer-replies.ts readRequest). */

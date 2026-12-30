@@ -40,7 +40,8 @@ export interface WebsiteForm {
   typed: string | null;
 }
 
-export type WebsiteForms = ReadonlyMap<string, WebsiteForm>;
+/** The forms, and the user's own addresses while forms are read for them. */
+export type WebsiteForms = ReadonlyMap<string, WebsiteForm> & { mine?: ReadonlySet<string> };
 const NONE: WebsiteForms = new Map();
 
 /**
@@ -97,7 +98,7 @@ export async function websiteForms(
       forms.set(id, { mail, own, typed: typed ?? byRule?.typed ?? null });
     }
   }
-  return forms;
+  return Object.assign(forms, { mine });
 }
 
 /** What a client is told about a form, with the Reply-To header where it was read. */

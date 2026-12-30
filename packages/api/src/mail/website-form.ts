@@ -13,6 +13,7 @@
  */
 
 import { isAutomatedSender } from "../judge/keyword-policy.js";
+import { stripQuotedReply } from "../judge/v3/due-refine.js";
 import { boundedFromValue, extractEmailAddress, isPlainAddress } from "./email-address.js";
 import { htmlToPlainText } from "./email-text.js";
 import { checkSendRecipient } from "./outbound-message.js";
@@ -41,9 +42,6 @@ type Field = keyof typeof FIELDS;
 /** Labels that name an address or a consent which is not the visitor's own address. */
 const NOT_THE_VISITORS =
   /support|admin|colleague|manager|partner|\bcc\b|customer service|contact us|문의\s*메일|고객\s*센터|대표\s*메일|sent to|recipient|newsletter|marketing|consent|opt[- ]?in|subscribe|수신|관리자|받는|동의|마케팅|발신\s*전용/i;
-/** Words that say where to answer, in the visitor's own words. */
-const ANSWER_HERE =
-  /repl(?:y|ies)|respond|answer|write (?:back |me |us )?(?:to|at)|e-?mail me|send .{0,40}\bto\b|답장|답변|회신/i;
 /** A sender's own line: the "From: name <address>" that WordPress forms write. */
 const FROM_LINE = /^(?:from|reply[- ]?to|sender|보낸\s*(?:사람|이)|회신)$/i;
 
@@ -178,10 +176,12 @@ export function readWebsiteForm(
 /**
  * Whether the model is to be asked about the mail as a possible form's: from an
  * automated sender or the user's own address, or laid out in lines with labels.
+ * The headers of a mail that a person quotes below their reply are no such lines.
  */
 export function mayBeForm(mail: FormMail, mine: ReadonlySet<string>): boolean {
   const own = mine.has(extractEmailAddress(boundedFromValue(mail.from)));
-  return own || isAutomatedSender(mail.from) || formFields(mail).labels >= 2;
+  const text = isFormSender(mail.from, new Set()) ? mail : unquoted(mail);
+  return own || isAutomatedSender(mail.from) || formFields(text).labels >= 2;
 }
 
 /**
@@ -336,7 +336,8 @@ export interface VisitorSources {
 /**
  * The one address the visitor left, or null when there is none to rely on: no
  * field, a broken one, one of the business or the form tool, a no-reply one, or
- * two that differ, one of them where the visitor asks to be answered included.
+ * another usable one anywhere in the text, which may be where they ask to be
+ * answered or correct the field.
  * The email field comes first; Reply-To settles a field that names two, and
  * stands in for one that names none. An address found anywhere else in the text
  * is not taken: it may be a colleague's or the tool's.
@@ -355,14 +356,10 @@ export function visitorAddress(mail: FormMail, { replyTo, own }: VisitorSources)
   if (typed.length === 1) {
     if (typed[0] === fromHeader) return fromHeader;
     const elsewhere = formTexts(mail).some((text) =>
-      [...text.matchAll(ADDRESS)].some(({ 0: address, index }) => {
-        const line = text.slice(Math.max(0, index - 50), index + address.length + 30).split("\n");
-        return (
-          address.toLowerCase() !== typed[0] &&
-          usable(address.toLowerCase(), notTheVisitor) &&
-          line.some((part) => part.includes(address) && ANSWER_HERE.test(part))
-        );
-      }),
+      addressesIn(text).some(
+        (other) =>
+          other !== typed[0] && !other.endsWith(typed[0] ?? "") && usable(other, notTheVisitor),
+      ),
     );
     return elsewhere ? null : (typed[0] ?? null);
   }
@@ -370,11 +367,33 @@ export function visitorAddress(mail: FormMail, { replyTo, own }: VisitorSources)
   return fromHeader && typed.includes(fromHeader) ? fromHeader : null;
 }
 
+/**
+ * Those of the user's own addresses that stand in the text. The model is told
+ * them, so that it can tell the user's own enquiry from a visitor's.
+ */
+export function ownAddressesIn(mail: FormMail, mine: ReadonlySet<string>): string[] {
+  const found = formTexts(mail).flatMap(addressesIn);
+  return [...new Set(found)].filter((address) => mine.has(address));
+}
+
 /** Whether the email field holds an address of the user's own company: their own enquiry, sent back to them. */
 export function isOwnEnquiry(mail: FormMail, own: ReadonlySet<string>): boolean {
   return formTexts(mail).some((text) =>
     fieldAddresses(text).some((address) => own.has(address) || sharesCompany(address, own)),
   );
+}
+
+const unquoted = ({ from, body }: FormMail): FormMail => ({
+  from,
+  body: stripQuotedReply(body ?? ""),
+});
+
+/**
+ * Whether another company's site sent back what the user typed into its form.
+ * Never a person's mail, and not told by the headers of a mail quoted below.
+ */
+export function isOwnEnquirySentBack(mail: FormMail, mine: ReadonlySet<string>): boolean {
+  return isFormSender(mail.from, new Set()) && isOwnEnquiry(unquoted(mail), mine);
 }
 
 /** The name in "From: Jo Bloggs <jo@...>", or in that line under one that ends in "from:". */

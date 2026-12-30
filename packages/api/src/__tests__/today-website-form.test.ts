@@ -281,6 +281,34 @@ describe("a website form's mail with QUOTE_REQUEST_FORMS_ENABLED", () => {
     expect(gates).toHaveBeenCalledTimes(3);
   });
 
+  it("tells the model which address in the text is the user's own", async () => {
+    mocks.rows = [row("a", "Ticket opened by me@shop.example.com.\nWhat would a new gate be?")];
+    await afterReading();
+    const user = gates.mock.calls[0]?.[0].messages[1]?.content;
+    expect(user).toContain("Addresses of the business itself: me@shop.example.com\n");
+  });
+
+  it.each([
+    "Jo <jo@example.com>",
+    "Jo <info@smith.example.com>",
+  ])("still lists a person's reply above a quoted mail of the user's own: %s", async (from) => {
+    const quoted = "From: me@shop.example.com\nSent: 1 June\nTo: jo@example.com\nSubject: Gates";
+    const body = `Hello again. What would a new gate be?\n\n${quoted}\n\nThanks for calling.`;
+    mocks.rows = [row("a", body, { from })];
+    const { second } = await afterReading();
+    expect(gates.mock.calls[0]?.[0].messages[0]?.content).toBe(MODEL_READ_SYSTEM);
+    expect(second.undatedQuotes).toHaveLength(1);
+    expect(second.undatedQuotes?.[0]?.websiteForm).toBeUndefined();
+  });
+
+  it("does not list the user's own enquiry sent back by a company's support desk", async () => {
+    const text = "Email: me@shop.example.com\nText: Can you send me a quote for a gate?";
+    mocks.rows = [row("a", text, { from: "Ropes <support@ropes.example.com>" })];
+    const { second } = await afterReading();
+    expect(gates).not.toHaveBeenCalled();
+    expect(second.undatedQuotes).toBeUndefined();
+  });
+
   it("takes a form tool's summary off the list once the model has said no to it", async () => {
     const summary = "Week: 1 June\nQuote request: can you send me a quote?\nContact: 6 entries";
     mocks.rows = [row("a", summary, { from: "Forms <mailer@forms.example.com>" })];

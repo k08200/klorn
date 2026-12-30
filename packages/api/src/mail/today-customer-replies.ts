@@ -44,7 +44,7 @@ import {
 import { onPageShortlist, personalMailIds } from "./quote-request-unread.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
-import { isFormSender, isOwnEnquiry, mayBeForm } from "./website-form.js";
+import { isFormSender, isOwnEnquirySentBack, mayBeForm, ownAddressesIn } from "./website-form.js";
 import { type WebsiteForms, websiteFormSource, websiteForms } from "./website-form-reply.js";
 
 interface CandidateDue {
@@ -367,7 +367,7 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
   const formsOpen = quoteRequestFormsOpenTo(userId);
   let left = (await personalMailIds(userId, open)).filter((id) => !modelReadSettled(userId, id));
   const orderBy = [{ receivedAt: "desc" as const }, { id: "desc" as const }];
-  const toAsk: Array<CandidateRow & { form?: true; formOnly?: true }> = [];
+  const toAsk: Parameters<typeof queueModelReads>[1][number][] = [];
   const mine = formsOpen ? await loadOwnAddresses(userId) : new Set<string>();
   for (let page = 0; page < MAX_SEARCH_PAGES && left.length && toAsk.length < wanted; page++) {
     const ids = left.slice(0, SEARCH_PAGE);
@@ -398,7 +398,7 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
     const asked = rows.filter((row) => {
       if (maybe.has(row.id)) {
         // A copy of what the user typed into another company's form asks nothing of them.
-        return requestSender(row, byLabel, true) !== null && !isOwnEnquiry(row, mine);
+        return requestSender(row, byLabel, true) !== null && !isOwnEnquirySentBack(row, mine);
       }
       if (!requestSender(row, byLabel)) return false;
       if (!readRequest(row, byLabel, timeZone)) return true;
@@ -411,7 +411,9 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
       const formOnly = isAutomatedSender(row.from) || mine.has(address(row.from));
       toAsk.push({
         ...row,
-        ...(maybe.has(row.id) ? { form: true as const } : {}),
+        ...(maybe.has(row.id)
+          ? { form: true as const, ownAddresses: ownAddressesIn(row, mine) }
+          : {}),
         ...(formOnly ? { formOnly: true as const } : {}),
       });
     }
@@ -488,6 +490,8 @@ function readRequest(
   forms?: WebsiteForms,
 ) {
   const isForm = forms?.has(row.id) === true;
+  // While forms are read: what the user typed into another company's asks them nothing.
+  if (forms?.mine && isOwnEnquirySentBack(row, forms.mine)) return null;
   const identity = requestSender(row, byLabel, isForm);
   if (!identity) return null;
   const request =

@@ -52,10 +52,6 @@ describe("visitorAddress", () => {
       "numbered questions",
       "1. Who are you?\n> Jo\n\n2. What for?\n> A gate\n\n3. How do we get hold of you?\n> jo@example.com",
     ],
-    [
-      "a colleague beside it",
-      "Name: Jo\nEmail: jo@example.com\nMessage: my brother ann@example.com has the key",
-    ],
     ["typed twice", "Name: Jo\nEmail: jo@example.com\nConfirm email: JO@example.com"],
   ])("reads the email field: %s", (_, body) => {
     expect(isFormLayout(mail(body))).toBe(true);
@@ -89,6 +85,10 @@ describe("visitorAddress", () => {
     [
       "an answer wanted elsewhere",
       "Name: Jo\nEmail: jo@example.com\nMessage: mailbox full, reply to ann@example.com",
+    ],
+    [
+      "a field corrected in the message",
+      "Name: Jo\nEmail: jo@example.com\nMessage: sorry, that one is old, it is ann@example.com now",
     ],
     ["one after the label's word", "Name: Jo\nMessage: hi\nQuestions? Write to a@example.com"],
   ])("takes none from %s", (_, body) => {

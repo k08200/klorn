@@ -365,11 +365,15 @@ export function queueModelReads(userId: string, mails: readonly ModelReadMail[])
   const mine = quoteRequestModelReadOpenTo(userId) ? ready.get(userId) : undefined;
   if (!mine) return;
   const since = workStartedAt();
-  for (const { id, from, subject, body, snippet, form, formOnly } of mails) {
+  for (const { id, from, subject, body, snippet, form, formOnly, ownAddresses } of mails) {
     if (mine.waiting.size >= MAX_READS_PER_DAY) break;
     if (mine.answers.has(id)) continue;
     const text = body === null ? null : cutText(body, MODEL_READ_MAX_CHARS);
-    const asForm = { ...(form ? { form } : {}), ...(formOnly ? { formOnly } : {}) };
+    const asForm = {
+      ...(form ? { form } : {}),
+      ...(formOnly ? { formOnly } : {}),
+      ...(ownAddresses?.length ? { ownAddresses } : {}),
+    };
     const mail = { id, from, subject, body: text, snippet, ...asForm };
     mine.waiting.set(id, { mail, since });
   }
