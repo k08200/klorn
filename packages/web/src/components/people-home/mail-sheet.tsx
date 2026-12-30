@@ -40,6 +40,7 @@ import { AskSide } from "./ask-side";
 import { Face } from "./face";
 import { LetterBody, LetterHead, LetterRows } from "./letter";
 import { type PeopleState, useOpenedFocus, usePeopleHome } from "./people-context";
+import type { ReportScam } from "./report-scam";
 import { SendCard } from "./send-card";
 import { answersFailureKey, useAnswerChoices, useCaution, useMail, useThread } from "./use-mail";
 
@@ -202,7 +203,9 @@ function AnswerSide({
   mail,
   detail,
   people,
+  scam,
 }: {
+  scam: ReportScam;
   person: PersonWaiting;
   mail: WaitingMail;
   detail: EmailDetail;
@@ -498,6 +501,22 @@ function AnswerSide({
                 })}
               </button>
             )}
+            {warning && scam.report && (
+              <button
+                type="button"
+                disabled={scam.busy}
+                onClick={() =>
+                  void scam.report?.({
+                    emailId: mail.emailId,
+                    personKey: person.key,
+                    subject: mail.title,
+                  })
+                }
+                className="ph-ghost focus-ring"
+              >
+                {t("peopleHome.scam")}
+              </button>
+            )}
             {warning ? (
               <button
                 type="button"
@@ -540,7 +559,7 @@ function AnswerSide({
 }
 
 /** One person who waits: their mail on the left, the answer on the right. */
-export function MailSheet({ person }: { person: PersonWaiting }) {
+export function MailSheet({ person, scam }: { person: PersonWaiting; scam: ReportScam }) {
   const { t, locale } = useT();
   const people = usePeopleHome();
   const panel = useRightPanel();
@@ -650,6 +669,7 @@ export function MailSheet({ person }: { person: PersonWaiting }) {
           mail={mail}
           detail={detail}
           people={people}
+          scam={scam}
         />
       ) : (
         <section aria-hidden="true" className="ph-answer" />
