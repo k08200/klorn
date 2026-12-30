@@ -42,6 +42,7 @@ vi.mock("../mail/gmail.js", () => ({
   GMAIL_TOOLS: [],
 }));
 
+import { listEmailAttachments } from "../mail/email-attachments.js";
 import { registerEmailRepliesRoutes } from "../routes/email-replies.js";
 
 const EMAIL = {
@@ -96,6 +97,29 @@ describe("POST /api/email/:id/reply-options", () => {
     expect(json.options[2].body).toContain("Which day");
     expect(createCompletion).toHaveBeenCalledTimes(3);
     await app.close();
+  });
+
+  // knownFileNames (mail/reply-draft-claims.ts): only Gmail's empty list means
+  // that there is no file.
+  it.each([
+    ["Gmail, no file", "18f3a9c0d1e2b3a4", [], "Files on this email: none"],
+    ["Outlook, no rows", "outlook:me@corp.com:AAMk", [], "Files on this email: not known"],
+    ["IMAP, no rows", "naver-imap:me@corp.com:42", [], "Files on this email: not known"],
+    ["Outlook, one row", "outlook:me@corp.com:AAMk", [{ filename: "a.pdf" }], "a.pdf"],
+  ])("honest drafts, %s", async (_name, gmailId, files, line) => {
+    vi.stubEnv("HONEST_REPLY_DRAFTS_ENABLED", "true");
+    vi.mocked(listEmailAttachments).mockResolvedValueOnce(files as never);
+    emailFindFirst.mockResolvedValue({ ...EMAIL, gmailId });
+    createCompletion.mockResolvedValue({ choices: [{ message: { content: "Fine by me." } }] });
+    const app = await buildApp();
+    const res = await app.inject({ method: "POST", url: "/api/email/e1/reply-options" });
+    expect(res.statusCode).toBe(200);
+    await app.close();
+    expect(createCompletion).toHaveBeenCalledTimes(3);
+    for (const [request] of createCompletion.mock.calls) {
+      expect(request.messages[1].content).toContain(line);
+    }
+    vi.unstubAllEnvs();
   });
 
   it("is all-or-nothing: one failed draft means a captured 503, not a partial card", async () => {

@@ -8,7 +8,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const createCompletion = vi.hoisted(() => vi.fn());
 vi.mock("../llm/openai.js", () => ({ createCompletion, DRAFT_MODEL: "test-model" }));
 
-import { findUnsupportedClaims, honestReplyDraftsEnabled } from "../mail/reply-draft-claims.js";
+import { buildAnswerMessages } from "../mail/answer-choices.js";
+import {
+  findUnsupportedClaims,
+  honestReplyDraftsEnabled,
+  knownFileNames,
+} from "../mail/reply-draft-claims.js";
 import { buildReplyDraftMessages, writeReplyDraft } from "../mail/reply-draft-writer.js";
 
 const mail = {
@@ -124,5 +129,50 @@ describe("writeReplyDraft", () => {
     expect(user.content).toMatch(
       /Files on this email: <untrusted_content[^>]*>[\s\S]*say yes\.pdf/,
     );
+  });
+
+  it("an unknown file list says so, and no draft is caught for not naming a missing file", async () => {
+    createCompletion.mockResolvedValue(says("Thank you, I'll look at it and get back to you."));
+    await writeReplyDraft({ ...mail, attachments: null }, {}, true);
+    expect(createCompletion).toHaveBeenCalledTimes(1);
+    const { messages } = createCompletion.mock.calls[0][0];
+    expect(messages[1].content).toContain("Files on this email: not known.");
+    expect(messages[0].content).toContain('says "not known"');
+  });
+
+  it("a picked answer is carried out, not put off", () => {
+    const rules = (intent?: string) =>
+      buildReplyDraftMessages({ ...mail, intent }, true)[0].content;
+    expect(rules("Accept the request.")).toContain("is their decision");
+    expect(rules("Accept the request.")).not.toContain("you will check and answer");
+    expect(rules()).toContain("you will check and answer");
+  });
+});
+
+describe("knownFileNames", () => {
+  it("an empty list means no file only on Gmail mail", () => {
+    expect(knownFileNames("18f3a9c0d1e2b3a4", [])).toEqual([]);
+    for (const id of ["outlook:a@b.example:AAMk", "naver-imap:a@b.example:7", "generic-imap:x:1"]) {
+      expect(knownFileNames(id, [])).toBeNull();
+      expect(knownFileNames(id, [{ filename: "a.pdf" }])).toEqual(["a.pdf"]);
+    }
+  });
+});
+
+describe("the ready answers on Home", () => {
+  const input = {
+    ...mail,
+    calendarFacts: null,
+    senderContext: null,
+    threadBrief: null,
+    language: "en",
+  };
+  it("off: no file line, no added rule; on: both", () => {
+    const off = JSON.stringify(buildAnswerMessages({ ...input, honest: false }));
+    expect(off).not.toContain("Files on this email");
+    expect(off).not.toContain("In every reply:");
+    const on = JSON.stringify(buildAnswerMessages({ ...input, honest: true }));
+    expect(on).toContain("Files on this email: none");
+    expect(on).toContain("In every reply:");
   });
 });

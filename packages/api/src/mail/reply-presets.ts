@@ -50,13 +50,16 @@ export const SUGGESTED_REPLY_PRESETS: ReadonlyArray<{ tone: ReplyOptionTone; int
 /** Longest suggested reply kept (a chip, not a draft). */
 export const SUGGESTED_REPLY_MAX_CHARS = 160;
 
-/** A draft cut down to a chip: its first non-empty line, clipped. */
+/** "Hi Nadia," alone on a line: a greeting, not an answer. */
+const GREETING_ONLY = /^.{1,40}[,，:：]$/u;
+
+/** A draft cut down to a chip: its first line that is not a bare greeting, clipped. */
 export function toSuggestedReply(draft: string): string {
-  const line =
-    draft
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .find((l) => l.length > 0) ?? "";
+  const lines = draft
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l.length > 0);
+  const line = lines.find((l) => !GREETING_ONLY.test(l)) ?? lines[0] ?? "";
   return line.length > SUGGESTED_REPLY_MAX_CHARS
     ? `${line.slice(0, SUGGESTED_REPLY_MAX_CHARS - 1).trimEnd()}…`
     : line;

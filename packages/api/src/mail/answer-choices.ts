@@ -62,9 +62,12 @@ export function buildAnswerPrompt(input: {
 /** Picking an answer decides only what its label says. */
 const HONEST_ANSWER_RULES = [
   `In every reply:`,
-  `- Say what the label says, plainly: agreeing is a clear yes, declining a clear no. Only the answer that asks for time says the user will check.`,
+  `- Carry out its label plainly: agreeing is a clear yes, declining a clear no. Only the answer that asks for time says the user will check, and it names no day.`,
   `- Agreeing may take up the day, time or terms the email itself proposes. Never add a day, price, amount, reason or excuse of your own.`,
+  `- When the calendar facts show a conflict, one answer says that time does not work and asks for another; an answer that accepts may still be offered.`,
   ...FACT_RULES,
+  `- When the list of files says "none" for a file the email speaks of, every reply says so. When it names files, never say one is missing or does not open.`,
+  `Labels stay short: at most 8 words and 40 characters.`,
 ];
 
 /** The one call behind the answers: the mail, its facts, the rules. */

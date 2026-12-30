@@ -60,17 +60,19 @@ function honestRules(decided: boolean): string[] {
 const UNDECIDED_RULES = [
   `- Never give a day or a deadline for what the user will do, not even the one the sender asks for.`,
   `- A yes or no, a choice, a price, a status, a cause or a free time is the user's to give. Do not guess it: say you will check and answer, as in "I'll look at it and get back to you."`,
+  `- Use what the facts do say, instead of promising to check it. When the calendar facts show the proposed time as free, accept it; when they show a conflict, say that time does not work and ask for another.`,
 ];
 
 const DECIDED_RULES = [
   `- Accepting may take up the day, time or terms the email itself proposes. Never add a day, price, amount, reason or excuse of your own.`,
+  `- The decision stands even where the calendar facts show a conflict: an accepted time is accepted.`,
+  `- A question goes to the sender, about something the sender knows. Never ask them the decision that is the user's own.`,
   `- When the email needs something the decision does not settle (which of two options, a figure, a file to sign), leave that part open in one short sentence instead of guessing it.`,
 ];
 
 /** Also used for the ready answers on Home (answer-choices.ts). */
 export const FACT_RULES = [
   `- Never write that the user has received, opened, read, checked, recorded, sent or paid something, is doing so now, or has not done so yet. Say only what comes next, without a time.`,
-  `- Use what the facts do say, instead of promising to check it. When the calendar facts show the proposed time as free, accept it; when they show a conflict, say that time does not work and ask for another.`,
   `- If the email speaks of a file for the user to look at, sign or fill in and the list of files says "none", say you cannot see it and ask them to send it again; do not thank them for it or say it will be reviewed. If the list says "not known", do not mention whether a file is there.`,
 ];
 
