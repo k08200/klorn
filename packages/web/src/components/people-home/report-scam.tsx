@@ -59,7 +59,8 @@ export function useReportScam(people: PeopleState | null) {
       captureClientError(err, { scope: "peopleHome.reportScam" });
       const why =
         err instanceof ReaderActionRefused ? failureKey(err.failures) : errorKey(errorCodeOf(err));
-      toast(`${t("mailClean.failed.none")} ${t(why)}`, "error");
+      const said = [t("mailClean.failed.none"), t(why)].join(" ");
+      toast(said, "error");
     } finally {
       setBusy(false);
     }

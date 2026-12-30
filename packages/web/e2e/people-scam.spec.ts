@@ -158,7 +158,8 @@ for (const lang of ["ko", "en"] as const) {
   }
 }
 
-test("a refusal keeps the mail and says so", async ({ page }) => {
+test("a refusal keeps the mail and says so", async ({ page, consoleGuard }) => {
+  consoleGuard.allow(/ReaderActionRefused/);
   await open(page, "en", { refuse: true });
   await page.getByRole("button", { name: WORDS.en.report }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Nothing was moved." })).toBeVisible();
