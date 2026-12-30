@@ -538,6 +538,10 @@ const ko: Record<string, string> = {
   "windowsUpdate.opened.body":
     "다 받으면 설치 파일을 여세요. 서명이 없다는 경고가 나오면 추가 정보, 실행을 차례로 누르세요.",
   "windowsUpdate.failed.body": "브라우저가 열리지 않았어요. 다시 시도해 주세요.",
+  "windowsUpdate.unfinished": "Klorn {version} 업데이트가 아직 끝나지 않았어요.",
+  "windowsUpdate.unfinished.body":
+    "쓰던 버전은 그대로예요. 설치 파일을 다시 받아 열어 주세요. 또 안 되면 PC를 다시 시작한 뒤 여세요.",
+  "windowsUpdate.again": "다시 받기",
   "windowsUpdate.action": "업데이트",
   "windowsUpdate.later": "나중에",
   "alertHealth.noChannel.title": "Klorn 밖에서는 긴급 메일 알림을 받을 수 없습니다",

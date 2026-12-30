@@ -512,6 +512,10 @@ const zh: Record<string, string> = {
   "windowsUpdate.opened.body":
     "下载完成后请打开安装程序。如果 Windows 提示未签名，请依次选择“更多信息”和“仍要运行”。",
   "windowsUpdate.failed.body": "浏览器没有打开。请重试。",
+  "windowsUpdate.unfinished": "Klorn {version} 尚未安装。",
+  "windowsUpdate.unfinished.body":
+    "目前仍是之前的版本。请重新下载并打开安装程序。如果再次失败，请先重启电脑。",
+  "windowsUpdate.again": "重新下载",
   "windowsUpdate.action": "更新",
   "windowsUpdate.later": "稍后",
   "alertHealth.noChannel.title": "在 Klorn 之外，紧急邮件无法提醒你",

@@ -13,6 +13,8 @@ import {
 import Button from "./ui/button";
 
 const LATER_KEY = "klorn.windowsUpdate.later";
+/** The version whose installer was opened: kept, and once more for this run of the app only. */
+const OPENED_KEY = "klorn.windowsUpdate.opened";
 /** The app stays open for days in the tray. */
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
@@ -21,6 +23,31 @@ function readLater(): string | null {
     return localStorage.getItem(LATER_KEY);
   } catch {
     return null;
+  }
+}
+
+type LineState = "ready" | "opened" | "failed" | "unfinished";
+
+/**
+ * An older app that was started again after its installer was opened did not
+ * get the update: the installer may have ended without a word, so say it here.
+ */
+function stateFor(version: string): LineState {
+  try {
+    if (sessionStorage.getItem(OPENED_KEY) === version) return "opened";
+    if (localStorage.getItem(OPENED_KEY) === version) return "unfinished";
+  } catch {
+    // Storage unavailable: the plain offer.
+  }
+  return "ready";
+}
+
+function rememberOpened(version: string): void {
+  try {
+    sessionStorage.setItem(OPENED_KEY, version);
+    localStorage.setItem(OPENED_KEY, version);
+  } catch {
+    // Storage unavailable: the next start shows the plain offer.
   }
 }
 
@@ -54,11 +81,13 @@ async function readOffer(): Promise<WindowsRelease | null> {
 export default function WindowsUpdateLine() {
   const { t } = useT();
   const [offer, setOffer] = useState<WindowsRelease | null>(null);
-  const [state, setState] = useState<"ready" | "opened" | "failed">("ready");
+  const [state, setState] = useState<LineState>("ready");
 
   const check = useCallback(async () => {
     try {
-      setOffer(await readOffer());
+      const next = await readOffer();
+      if (next) setState(stateFor(next.version));
+      setOffer(next);
     } catch (err) {
       // No network, or an answer that is not JSON: no offer, as before.
       console.warn("[WINDOWS-UPDATE] check failed:", err);
@@ -77,6 +106,7 @@ export default function WindowsUpdateLine() {
   const update = async () => {
     try {
       await openExternal(offer.url);
+      rememberOpened(offer.version);
       setState("opened");
     } catch (err) {
       console.error("[WINDOWS-UPDATE] could not open the installer:", err);
@@ -100,13 +130,15 @@ export default function WindowsUpdateLine() {
     >
       <p className="min-w-60 flex-1 text-role-meta text-ink-2" role="status">
         <span className="font-semibold text-ink">
-          {t("windowsUpdate.ready", { version: offer.version })}
+          {t(state === "unfinished" ? "windowsUpdate.unfinished" : "windowsUpdate.ready", {
+            version: offer.version,
+          })}
         </span>{" "}
         {t(`windowsUpdate.${state}.body`)}
       </p>
       <div className="flex items-center gap-2">
         <Button variant="secondary" size="sm" onClick={() => void update()}>
-          {t("windowsUpdate.action")}
+          {t(state === "unfinished" ? "windowsUpdate.again" : "windowsUpdate.action")}
         </Button>
         <Button variant="ghost" size="sm" onClick={later}>
           {t("windowsUpdate.later")}
