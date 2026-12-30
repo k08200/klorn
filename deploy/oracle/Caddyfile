@@ -34,7 +34,11 @@
 {$API_DOMAINS} {
 	# While the API restarts, a read waits and is answered once the API listens
 	# again. Who gives up earlier (the phone app after 20 s) takes the request along.
-	@read method GET HEAD OPTIONS
+	# The health check does not wait: who watches the server must hear at once.
+	@read {
+		method GET HEAD OPTIONS
+		not path /api/health /api/health/*
+	}
 	handle @read {
 		import api 150s
 	}
