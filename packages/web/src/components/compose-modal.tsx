@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { API_BASE, apiFetch, getStoredAuthToken } from "../lib/api";
 import { isEntitlementResponse } from "../lib/entitlement";
+import { focusFirst } from "../lib/focus-first";
 import { useT } from "../lib/i18n";
 import { isPlainEscape } from "../lib/modal-stack";
 import { queryKeys } from "../lib/query-keys";
@@ -139,7 +140,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
   useEffect(() => {
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusTimer = window.setTimeout(() => toInputRef.current?.focus(), 0);
+    const focusTimer = window.setTimeout(() => focusFirst(toInputRef.current), 0);
     const onKey = (event: KeyboardEvent) => {
       if (isPlainEscape(event)) {
         if (!sendingRef.current) closeRef.current();

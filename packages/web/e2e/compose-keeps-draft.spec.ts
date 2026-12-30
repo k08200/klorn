@@ -63,6 +63,36 @@ for (const [name, mailV3] of [
   test.describe(name, () => {
     test.use({ viewport: DESKTOP });
 
+    test("words written the moment the window opens stay in their field", async ({ page }) => {
+      // The window puts the cursor into Recipient a moment later; here that
+      // moment comes only when it is told to, after the click into Message.
+      await page.addInitScript(() => {
+        const w = window as unknown as { late: (() => void)[]; hold: boolean };
+        const real = window.setTimeout.bind(window);
+        w.late = [];
+        w.hold = false;
+        window.setTimeout = ((run: () => void, ms?: number, ...rest: unknown[]) => {
+          if (!w.hold || ms !== 0) return real(run, ms, ...rest);
+          w.late.push(run);
+          return 0;
+        }) as typeof window.setTimeout;
+      });
+      await openMail(page, mailV3);
+      await page.evaluate(() => {
+        (window as unknown as { hold: boolean }).hold = true;
+      });
+      await openCompose(page);
+      await field(page, "Message").click();
+      await page.evaluate(() => {
+        const w = window as unknown as { late: (() => void)[]; hold: boolean };
+        w.hold = false;
+        for (const run of w.late) run();
+      });
+      await page.keyboard.insertText("Second mail");
+      await expect(field(page, "Message")).toHaveValue("Second mail");
+      await expect(field(page, "Recipient")).toHaveValue("");
+    });
+
     test("Escape and Close keep the mail and its attachment", async ({ page }) => {
       await openMail(page, mailV3);
       await openCompose(page);

@@ -25,6 +25,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api";
 import { apiErrorField, isEntitlementRefusal } from "../../lib/entitlement";
+import { focusFirst } from "../../lib/focus-first";
 import { useT } from "../../lib/i18n";
 import { isPlainEscape } from "../../lib/modal-stack";
 import { queryKeys } from "../../lib/query-keys";
@@ -130,7 +131,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
 
   useEffect(() => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const timer = window.setTimeout(() => toRef.current?.focus(), 0);
+    const timer = window.setTimeout(() => focusFirst(toRef.current), 0);
     return () => {
       window.clearTimeout(timer);
       opener.current?.focus();
