@@ -91,7 +91,13 @@ async function stubRefusal(page: Page, status: number, body: Record<string, unkn
 const sortButton = (page: Page) => page.getByRole("button", { name: en["playground.submit"] });
 /** One label, state on aria-pressed: it switches whose account pays. */
 const byokToggle = (page: Page) => page.getByRole("button", { name: en["playground.byok.toggle"] });
-const keyField = (page: Page, label = ANTHROPIC_KEY_LABEL) => page.getByLabel(label);
+/**
+ * Visible only: on a busy machine React draws the page before the browser has
+ * moved the streamed server copy into place. That copy then waits for a frame in
+ * a hidden element, with a second key field that nobody can see or reach.
+ */
+const keyField = (page: Page, label = ANTHROPIC_KEY_LABEL) =>
+  page.getByLabel(label).filter({ visible: true });
 const resultPane = (page: Page) =>
   page.getByRole("region", { name: en["playground.result.label"] });
 const verdict = (page: Page) => page.getByText(en["playground.headline.QUEUE"]);
