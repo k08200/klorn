@@ -25,6 +25,8 @@ import { getUserId, requireAuth } from "../auth.js";
 import { MULTI_INBOX_SYNC_ENABLED } from "../config.js";
 import { prisma } from "../db.js";
 import { verifyGoogleOidcToken } from "../google-oidc.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
+import { track } from "../handover/running-work.js";
 import { syncEmails } from "../mail/email-sync.js";
 import { getAuthedInboxClient, registerGmailWatch, stopGmailWatch } from "../mail/gmail.js";
 import { createSingleFlight } from "../mail/sync-single-flight.js";
@@ -206,6 +208,10 @@ export async function gmailPushRoutes(app: FastifyInstance) {
       return reply.code(401).send({ error: "Unauthorized" });
     }
 
+    // Not live (an update is under way): the live process polls the same mailbox,
+    // so this one does not. Pub/Sub sends the push again, and it goes there.
+    if (!mayStartBackgroundWork()) return reply.code(503).send({ error: "Not live" });
+
     const body = request.body as PubSubPushBody;
     const dataB64 = body?.message?.data;
     if (!dataB64) {
@@ -247,7 +253,7 @@ export async function gmailPushRoutes(app: FastifyInstance) {
       syncKey: string,
       syncPromise: Promise<{ newCount: number }>,
     ) => {
-      syncPromise
+      void track("gmail-push-sync", syncPromise)
         .then((result) => {
           if (result.newCount > 0) {
             notifyConversationsUpdated(uid);

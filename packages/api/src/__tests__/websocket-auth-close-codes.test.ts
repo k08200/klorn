@@ -51,9 +51,8 @@ vi.mock("../db.js", () => {
 });
 
 const { signToken } = await import("../auth.js");
-const { initWebSocket, WS_AUTH_SUBPROTOCOL, WS_CLOSE_SESSION_CHECK_UNAVAILABLE } = await import(
-  "../websocket.js"
-);
+const { closeAllClients, initWebSocket, WS_AUTH_SUBPROTOCOL, WS_CLOSE_SESSION_CHECK_UNAVAILABLE } =
+  await import("../websocket.js");
 
 const USER_ID = "u-ws";
 
@@ -317,5 +316,24 @@ describe("websocket handshake — the socket while its session check is in fligh
       ws.once("error", reject);
     });
     expect(outcome).toEqual({ kind: "message", type: "connected" });
+  });
+});
+
+describe("closeAllClients — the apps move to the new process", () => {
+  it("closes every live connection as a restart, spread over the time given", async () => {
+    const closes: { code: number; at: number }[] = [];
+    const sockets = await Promise.all(
+      [0, 1, 2].map(async () => {
+        const ws = new WebSocket(baseUrl, [WS_AUTH_SUBPROTOCOL, signToken(USER_ID)]);
+        ws.once("close", (code) => closes.push({ code, at: performance.now() }));
+        await new Promise((resolve) => ws.once("message", resolve));
+        return ws;
+      }),
+    );
+    await closeAllClients(600);
+    await until(() => closes.length === sockets.length);
+    // 1012 "Service Restart": the apps come back by themselves, never signed out.
+    expect(closes.map(({ code }) => code)).toEqual([1012, 1012, 1012]);
+    expect((closes[2]?.at ?? 0) - (closes[0]?.at ?? 0)).toBeGreaterThan(200);
   });
 });

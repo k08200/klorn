@@ -22,6 +22,7 @@
  */
 
 import { prisma } from "../db.js";
+import { mayStartBackgroundWork } from "../handover/role.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 
 const mailSyncLastRun = new Map<string, number>();
@@ -65,6 +66,8 @@ export async function ensureRecentMailSync(
   sync?: (userId: string, maxResults: number) => Promise<unknown>,
 ): Promise<void> {
   if (activitySyncDisabled()) return;
+  // Not live (an update is under way): the process that is live pulls it.
+  if (!mayStartBackgroundWork()) return;
   const last = mailSyncLastRun.get(userId);
   if (last && Date.now() - last < MAIL_SYNC_DEBOUNCE_MS) return;
   mailSyncLastRun.set(userId, Date.now());
