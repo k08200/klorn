@@ -348,12 +348,18 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
-            {choosesFrom && (
-              <FromPicker options={options} value={from} onChange={setPicked} disabled={sending} />
+            {(choosesFrom || noSender) && (
+              <FromPicker
+                options={options}
+                none={noSender ? t(noSender) : undefined}
+                value={from}
+                onChange={setPicked}
+                disabled={sending}
+              />
             )}
-            {!fromUsable && (
+            {!fromUsable && !noSender && (
               <p className="m-0 text-role-caption text-state-danger-ink">
-                {t(noSender ?? "mailV3.from.reconnect")}
+                {t("mailV3.from.reconnect")}
               </p>
             )}
             <div>
