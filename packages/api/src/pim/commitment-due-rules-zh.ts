@@ -117,7 +117,7 @@ export const ZH_RULES: DueRule[] = [
   },
   {
     kind: "day",
-    re: re("明(?:天|日|(?=[早晚晨](?![年])))"),
+    re: re("[聽听]日(?![语語])|明(?:天|日|(?=[早晚晨](?![年])))"),
     resolve: (_m, now) => plusDays(now, 1),
   },
   {
