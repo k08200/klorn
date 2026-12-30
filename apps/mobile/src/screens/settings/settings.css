@@ -70,6 +70,37 @@
   color: var(--ink-dim);
 }
 
+.set-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.set-agent__modes {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* A fieldset lays its legend out by itself: the group's gap does not reach it. */
+.set-agent__modes legend {
+  margin-bottom: 8px;
+}
+
+.set-agent__mode input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent-deep);
+}
+
+.set-agent__mode input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .set-list {
   list-style: none;
   margin: 0;

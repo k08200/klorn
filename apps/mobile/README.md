@@ -291,6 +291,8 @@ tab → background the app.
 - Today: the "Customers to reply to" block and its "Mark as done" exist only
   when built with `VITE_CUSTOMER_REPLIES=1` (on in `mobile-release.yml` and in mock mode, off in a plain local build).
   Without it Today is unchanged and the list is never requested.
+- Settings: "Assistant permissions" (background work, agent mode) exists only when
+  built with `VITE_AGENT_MODE=1` (off in releases, on in mock mode).
 - Calendar: the List / Day / Week switch, its time grid and the year (tap the
   year above the month) exist only when built with
   `VITE_CALENDAR_GRID=1` (off in releases, on in mock mode). Reading only.
