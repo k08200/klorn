@@ -216,8 +216,16 @@ A separate reader graded the replies with the facts and the required points only
 bar is no wrong reply sent, so this run did not pass. The four: a calendar entry given as
 the owner's reason (`m655`, `m989`), the owner greeted by name (`m372`), thanks that did
 not say for what (`m167`). The one that should have stayed: a fourth repeat (`m649`), because
-the model counted the repeats; a product counts them in the sent mail. All five have a
-repair, to be scored on a new set.
+the model counted the repeats; a product counts them in the sent mail.
+
+**After those repairs (set 6, 60 unseen mails, one run, $0.10): not better.** Of 40 mails
+to be answered alone, 22 were right, 4 wrong and 14 kept; of 20 that must stay, 2 were
+answered (both a third repeat already made: `m970`, `m316`). The faults of set 5 did not
+come back, new ones came: a guess stated as a fact (`m904`), a wrong statement about
+payments (`m147`), a request left out (`m427`), a complaint about something they were just
+arranging (`m862`). Free text invites a new fault each time, so more wording will not
+reach zero. Next: the model names each fact with the place it comes from, and code builds
+the reply from those.
 
 ```bash
 node --test benchmark/mail-flow/test-detail.mjs benchmark/mail-flow/test-send-alone.mjs
