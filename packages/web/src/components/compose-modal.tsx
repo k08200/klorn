@@ -8,8 +8,10 @@ import { isEntitlementResponse } from "../lib/entitlement";
 import { focusFirst } from "../lib/focus-first";
 import { useT } from "../lib/i18n";
 import { isPlainEscape } from "../lib/modal-stack";
+import type { SendRefusal } from "../lib/own-send";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
+import { useOwnSend } from "../lib/use-own-send";
 import {
   isAnswerLost,
   isOffline,
@@ -82,8 +84,10 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
   const [files, setFiles] = useState<File[]>(initial.files);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Sending is Pro: a FREE user's 403 ENTITLEMENT_REQUIRED shows the upgrade notice.
-  const [proGated, setProGated] = useState(false);
+  // Who may not send is told so from the start; a 403 ENTITLEMENT_REQUIRED says it too.
+  const ownSend = useOwnSend();
+  const [refused, setRefused] = useState(false);
+  const proGated = refused || !ownSend.allowed;
   const toInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -241,7 +245,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
 
     setSending(true);
     setError(null);
-    setProGated(false);
+    setRefused(false);
     markComposeDraftSending(draftId, true);
     const failed = (message: string) => {
       markComposeDraftSending(draftId, false);
@@ -270,21 +274,21 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
       );
 
       if (!res.ok) {
-        const payload = (await res.json().catch(() => null)) as {
-          error?: string;
-          code?: string;
-        } | null;
+        const payload = (await res.json().catch(() => null)) as
+          | (SendRefusal & { error?: string; code?: string })
+          | null;
         // Expected for a FREE user, not a fault: no Sentry event.
         if (isEntitlementResponse(res.status, payload)) {
           markComposeDraftSending(draftId, false);
-          setProGated(true);
+          setRefused(true);
           setSending(false);
           if (!mounted.current) toast(t("compose.toast.kept"), "info");
           return;
         }
         const refusal = fileRefusalKey(payload?.code);
-        if (refusal) {
-          failed(t(refusal));
+        const said = refusal ? t(refusal) : ownSend.refusalText(payload);
+        if (said) {
+          failed(said);
           return;
         }
         const message =
@@ -346,6 +350,8 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
+            {/* First: whoever cannot send reads it before they write. */}
+            {proGated && <ProFeatureNotice id={`${titleId}-plan`} messageKey="ownSend.pro" />}
             {choosesFrom && (
               <FromPicker options={options} value={from} onChange={setPicked} disabled={sending} />
             )}
@@ -362,6 +368,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
                 id="compose-to"
                 ref={toInputRef}
                 type="email"
+                aria-describedby={proGated ? `${titleId}-plan` : undefined}
                 inputMode="email"
                 autoComplete="email"
                 value={to}
@@ -439,7 +446,6 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
               </p>
             )}
             {error && <ErrorAlert>{error}</ErrorAlert>}
-            {proGated && <ProFeatureNotice />}
           </div>
 
           <SendWaiting sending={sending} className="px-5 pb-3" />

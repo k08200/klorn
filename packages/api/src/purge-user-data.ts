@@ -1,4 +1,5 @@
 import type { db } from "./db.js";
+import { FREE_SEND_WINDOW_MS } from "./mail/free-send-count.js";
 import { NOT_KLORN_ADDRESS } from "./mail/klorn-mailbox.js";
 
 /** The Prisma client (or a $transaction client cast to it) — exposes every model. */
@@ -118,6 +119,11 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   // SendClaim: an in-flight smart-action Send's claim (mail id + payload hash),
   // normally gone once its receipt is written; a dead request's row stays until taken over.
   await tx.sendClaim.deleteMany(scope);
+  // FreeSendSlot: how many people a Free user's own mail went to, no address. The
+  // last day stays, as the daily AI allowance does: a wipe is not a new limit.
+  await tx.freeSendSlot.deleteMany({
+    where: { userId, createdAt: { lt: new Date(Date.now() - FREE_SEND_WINDOW_MS) } },
+  });
   // HeldSend: a message held for its undo window (MAIL_V3): recipient, subject
   // and body until it is sent, then the send outcome.
   await tx.heldSend.deleteMany(scope);

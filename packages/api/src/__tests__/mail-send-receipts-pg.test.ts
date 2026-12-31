@@ -39,7 +39,10 @@ vi.mock("../auth.js", async (importOriginal) => ({
   // The device-session lookup is not under test; getUserId still reads the token.
   requireAuth: async () => {},
 }));
-vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: async () => {} }));
+vi.mock("../billing/entitlement-guard.js", () => ({
+  requireEntitled: async () => {},
+  requireOwnSend: async () => {},
+}));
 
 import { signToken } from "../auth.js";
 import { encryptToken } from "../crypto-tokens.js";

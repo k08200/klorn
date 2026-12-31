@@ -135,7 +135,10 @@ vi.mock("../learning/contact-engagement.js", () => ({
   recordContactEngagement: vi.fn(async () => {}),
 }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
-vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: vi.fn(async () => {}) }));
+vi.mock("../billing/entitlement-guard.js", () => ({
+  requireEntitled: vi.fn(async () => {}),
+  requireOwnSend: vi.fn(async () => {}),
+}));
 vi.mock("../routes/email.js", () => ({ safeAttachmentFilename: (name: string) => name }));
 
 const TOKEN = signToken({ userId: "user-1", email: "test@example.com" });

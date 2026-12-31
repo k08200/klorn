@@ -803,6 +803,16 @@ export interface ForwardEmailRequest {
   requestId?: string;
 }
 
+/** 429 from send, compose, reply and forward: a Free user's day is full. Nothing was sent. */
+export interface FreeSendLimitError {
+  error: string;
+  code: "FREE_SEND_LIMIT";
+  /** People a Free user may write to in any 24 hours. */
+  limit: number;
+  /** ISO time from which this mail can be sent. */
+  opensAt: string;
+}
+
 /** The `code` beside `error` when a forward stopped before anything left. */
 export type ForwardErrorCode =
   | "FORWARD_CHANGED"

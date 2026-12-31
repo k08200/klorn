@@ -15,7 +15,7 @@ import type {
 import type { EmailMessage } from "@prisma/client";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireEntitled } from "../billing/entitlement-guard.js";
+import { requireEntitled, requireOwnSend } from "../billing/entitlement-guard.js";
 import type { CallPriority } from "../billing/quota-limiter.js";
 import { prisma } from "../db.js";
 import { buildReplyToneHint } from "../learning/reply-tone.js";
@@ -31,6 +31,7 @@ import {
   listEmailAttachments,
 } from "../mail/email-attachments.js";
 import { updateCandidateIntake } from "../mail/email-candidate-intake.js";
+import { sendNoRoom, takeSendRoom } from "../mail/free-send-limit.js";
 import { type GmailDraftAttachment, resolveMailClient } from "../mail/gmail.js";
 import { MAIL_V3_FLAGS } from "../mail/mail-v3-flag.js";
 import { formatCalendarFacts, getMeetingContext } from "../mail/meeting-context.js";
@@ -682,13 +683,13 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
 
   // POST /api/email/:id/reply
   // One-call threaded reply: send `body` to the original sender in the same Gmail
-  // thread (threadId + In-Reply-To/References), no draft step. Pro-only compose;
-  // rate-limited like /send since each call is a real Gmail send. The send path
+  // thread (threadId + In-Reply-To/References), no draft step. Same gate and
+  // limit as POST /send (requireOwnSend, takeSendRoom); rate-limited like /send since each call is a real Gmail send. The send path
   // itself is mail/reply-send.ts, shared with the smart action's Send.
   app.post(
     "/:id/reply",
     {
-      preHandler: [requireAuth, requireEntitled],
+      preHandler: [requireAuth, requireOwnSend],
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -723,25 +724,35 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
           // Never a 202 for what cannot leave: a held send would only fail later.
           return reply.code(501).send({ error: SEND_UNSUPPORTED_MESSAGE });
         }
-        const held = await holdSend({
-          userId: uid,
-          kind: "reply",
-          linkedInboxAccountId: answered.linkedInboxAccountId,
-          payload: { emailId: answered.id, body },
-          delaySeconds,
-        });
+        const taken = await takeSendRoom(request, { recipients: 1, hold: true });
+        if (!taken.ok) return sendNoRoom(reply, taken);
+        const { room } = taken;
+        const held = await room.hold(() =>
+          holdSend({
+            id: room.heldSendId,
+            userId: uid,
+            kind: "reply",
+            linkedInboxAccountId: answered.linkedInboxAccountId,
+            payload: { emailId: answered.id, body },
+            delaySeconds,
+          }),
+        );
         return reply.code(202).send(held);
       }
 
       // Deterministic floor (MANUAL_SEND_RECEIPTS_ENABLED): "if-enabled" keeps the
       // receipt behind its flag — null while off, and then nothing changes.
-      const outcome = await sendReplyToEmail({
-        userId: uid,
-        emailRef: id,
-        body,
-        receipt: "if-enabled",
-        route: "reply",
-      });
+      const taken = await takeSendRoom(request, { recipients: 1, hold: false });
+      if (!taken.ok) return sendNoRoom(reply, taken);
+      const outcome = await taken.room.send(() =>
+        sendReplyToEmail({
+          userId: uid,
+          emailRef: id,
+          body,
+          receipt: "if-enabled",
+          route: "reply",
+        }),
+      );
       switch (outcome.kind) {
         case "not_found":
           return reply.code(404).send({ error: "Email not found" });

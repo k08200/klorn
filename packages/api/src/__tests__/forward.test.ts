@@ -70,7 +70,10 @@ vi.mock("../mail/providers/dispatch.js", () => ({
 vi.mock("../mail/attachment-bytes.js", () => ({ openAttachmentSource: bytes.open }));
 vi.mock("../mail/sent-messages.js", () => ({ recordSentMessage: sent }));
 vi.mock("../learning/contact-engagement.js", () => ({ recordContactEngagement: engagement }));
-vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: vi.fn(async () => {}) }));
+vi.mock("../billing/entitlement-guard.js", () => ({
+  requireEntitled: vi.fn(async () => {}),
+  requireOwnSend: vi.fn(async () => {}),
+}));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const TOKEN = signToken({ userId: "user-1", email: "test@example.com" });

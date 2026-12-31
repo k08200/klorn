@@ -23,9 +23,9 @@
  */
 
 import type { ForwardErrorCode, ForwardPreviewResponse } from "@klorn/contract";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireEntitled } from "../billing/entitlement-guard.js";
+import { requireOwnSend } from "../billing/entitlement-guard.js";
 import { COMPOSE_V2_FLAGS, WEB_FORWARD_FLAGS } from "../config.js";
 import { prisma } from "../db.js";
 import { TURN_WAIT_MS, takeAttachmentTurn } from "../mail/attachment-turn.js";
@@ -43,6 +43,7 @@ import {
   MAX_FORWARD_NOTE_LENGTH,
   sendForward,
 } from "../mail/forward.js";
+import { type SendRoom, sendNoRoom, takeSendRoom } from "../mail/free-send-limit.js";
 import { ATTACHMENTS_BUSY } from "../mail/mail-upload.js";
 import { checkExtraRecipients, checkSendRecipient } from "../mail/outbound-message.js";
 import { canSendFrom } from "../mail/providers/dispatch.js";
@@ -231,8 +232,8 @@ export function emailForwardRoutes(opts: {
     app.post(
       "/:id/forward",
       {
-        // Sending mail is email_write (Pro), as POST /send.
-        preHandler: [requireAuth, requireEntitled, cohortGate(COMPOSE_V2_FLAGS)],
+        // The gate and the limit of POST /send.
+        preHandler: [requireAuth, requireOwnSend, cohortGate(COMPOSE_V2_FLAGS)],
         config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
       },
       async (request, reply) => {
@@ -307,7 +308,7 @@ export function emailForwardRoutes(opts: {
           // The same request may have been the one in front.
           const meanwhile = sendId ? await replayRequestedSend(uid, sendId) : null;
           if (meanwhile) return sendReplay(reply, meanwhile);
-          return await forwardNow(reply, {
+          return await forwardNow(request, reply, {
             userId: uid,
             mail,
             payload,
@@ -325,8 +326,23 @@ export function emailForwardRoutes(opts: {
 
 type ForwardableEmail = NonNullable<Awaited<ReturnType<typeof findForwardable>>>;
 
+/** openRequestedSend; the room goes back when this try does not send the mail. */
+async function openRequested(
+  room: SendRoom,
+  input: Parameters<typeof openRequestedSend>[0],
+): Promise<boolean> {
+  let opened = false;
+  try {
+    opened = await openRequestedSend(input);
+    return opened;
+  } finally {
+    if (!opened) await room.giveBack();
+  }
+}
+
 /** Fetch the picked files, then hold the finished message or send it at once. */
 async function forwardNow(
+  request: FastifyRequest,
   reply: FastifyReply,
   input: {
     userId: string;
@@ -349,27 +365,36 @@ async function forwardNow(
   const subject = forwardSubject(mail.subject);
   const body = buildForwardBody(mail, payload.note);
   const delaySeconds = await sendDelayFor(userId);
+  const taken = await takeSendRoom(request, {
+    recipients: 1 + payload.cc.length + payload.bcc.length,
+    hold: delaySeconds > 0,
+    heldSendId: sendId,
+  });
+  if (!taken.ok) return sendNoRoom(reply, taken);
+  const { room } = taken;
   if (delaySeconds > 0) {
-    const held = await holdForward({
-      userId,
-      id: sendId,
-      linkedInboxAccountId: mail.linkedInboxAccountId,
-      payload: {
-        mail: { id: mail.id, gmailId: mail.gmailId },
-        request: payload,
-        subject,
-        body,
-        attachmentCount,
-        bindContent,
-      },
-      files: files.attachments,
-      delaySeconds,
-    });
+    const held = await room.hold(() =>
+      holdForward({
+        userId,
+        id: room.heldSendId ?? sendId,
+        linkedInboxAccountId: mail.linkedInboxAccountId,
+        payload: {
+          mail: { id: mail.id, gmailId: mail.gmailId },
+          request: payload,
+          subject,
+          body,
+          attachmentCount,
+          bindContent,
+        },
+        files: files.attachments,
+        delaySeconds,
+      }),
+    );
     return reply.code(202).send(held);
   }
   if (
     sendId &&
-    !(await openRequestedSend({
+    !(await openRequested(room, {
       userId,
       id: sendId,
       linkedInboxAccountId: mail.linkedInboxAccountId,
@@ -380,14 +405,16 @@ async function forwardNow(
   }
   let outcome: ForwardOutcome | null = null;
   try {
-    outcome = await sendForward({
-      userId,
-      mail,
-      payload,
-      message: { subject, body, attachments: files.attachments },
-      bindContent,
-      attachmentCount,
-    });
+    outcome = await room.send(() =>
+      sendForward({
+        userId,
+        mail,
+        payload,
+        message: { subject, body, attachments: files.attachments },
+        bindContent,
+        attachmentCount,
+      }),
+    );
   } finally {
     if (sendId) await closeRequestedSend(sendId, outcome);
   }

@@ -165,6 +165,16 @@ export function featureOpenTo(userId: string, envNames: readonly string[]): bool
   return restriction.kind === "only" && restriction.userIds.includes(userId);
 }
 
+// Free users send the mail they wrote themselves: POST /api/email/send, /compose,
+// /:id/reply and /:id/forward, within FREE_OWN_SEND_RECIPIENTS a day
+// (billing/own-send.ts, mail/free-send-limit.ts). Everything that writes text with
+// AI stays Pro. OFF by default (repo doctrine), cohort-capable, read per call. It
+// changes nothing while PAYWALL_ENABLED is off: everyone may send then.
+export const FREE_OWN_SEND_FLAG = "FREE_OWN_SEND_ENABLED";
+export function freeOwnSendOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [FREE_OWN_SEND_FLAG]);
+}
+
 /** Which users a feature reaches: everyone, no one, or only these (the cohort). */
 export type CohortRestriction =
   | { kind: "all" }

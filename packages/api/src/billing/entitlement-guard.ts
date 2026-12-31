@@ -3,6 +3,7 @@ import { PAYWALL_ENABLED } from "../config.js";
 import { prisma } from "../db.js";
 import { effectiveTier } from "../org/effective-tier.js";
 import { captureDbFailure } from "../report-db-failure.js";
+import { canSendOwnMail, markFreeSender } from "./own-send.js";
 import { isEntitled, isHardPaywalled } from "./stripe.js";
 
 /** The 403 body for a non-entitled user; run-now reuses it so the shape never forks. */
@@ -64,6 +65,26 @@ export async function requireEntitled(request: FastifyRequest, reply: FastifyRep
   if (!isEntitled(who.tier, who.role)) {
     return reply.code(403).send(ENTITLEMENT_REQUIRED_BODY);
   }
+}
+
+/**
+ * Fastify preHandler of the ways to send a mail the user wrote themselves: send,
+ * compose, reply and forward, and nothing else. As requireEntitled, but with
+ * FREE_OWN_SEND_ENABLED open to them a Free user passes too, marked so that the
+ * route takes room in their daily limit first (mail/free-send-limit.ts).
+ * A hard-walled user never passes. While the switch is off this is requireEntitled.
+ */
+export async function requireOwnSend(request: FastifyRequest, reply: FastifyReply) {
+  if (!PAYWALL_ENABLED) return;
+
+  const who = await loadPlanRole(request, reply);
+  if (!who) return;
+  if (isEntitled(who.tier, who.role)) return;
+  const { userId } = request as unknown as { userId: string };
+  if (!canSendOwnMail(userId, who.tier, who.role)) {
+    return reply.code(403).send(ENTITLEMENT_REQUIRED_BODY);
+  }
+  markFreeSender(request);
 }
 
 /**

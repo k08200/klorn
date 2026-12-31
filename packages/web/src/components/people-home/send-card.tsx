@@ -6,8 +6,10 @@ import { SEND_PATH } from "../../app/email/[id]/reply-draft-send";
 import { apiFetch } from "../../lib/api";
 import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
+import { sendRefusalOf } from "../../lib/own-send";
 import { captureClientError } from "../../lib/sentry";
 import { useConnectedAccounts } from "../../lib/use-connected-accounts";
+import { useOwnSend } from "../../lib/use-own-send";
 import { isAnswerLost, isOffline, isRestarting, sendFailure } from "../../lib/write-failure";
 import { Icon, Icons } from "../icons";
 import { holdSend } from "../mail/held-send-store";
@@ -81,11 +83,15 @@ export function SendCard({
   const people = usePeopleHome();
   const sending = people?.sending.has(sendId) === true;
   const [error, setError] = useState<string | null>(null);
-  const [needsPlan, setNeedsPlan] = useState(false);
+  const ownSend = useOwnSend();
+  // The server refused; before that, its answer on the account says it (ownSend).
+  const [refused, setRefused] = useState(false);
+  const needsPlan = refused || !ownSend.allowed;
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
   const boxId = useId();
+  const planId = `${boxId}-plan`;
   const account = accounts.find((a) => a.linkedId === mail.accountId);
   const ready = body.trim().length > 0 && mail.to !== "" && !sending;
 
@@ -113,7 +119,7 @@ export function SendCard({
     if (!ready || !people?.beginSend(sendId)) return;
     onDraft(body);
     setError(null);
-    setNeedsPlan(false);
+    setRefused(false);
     const request: SendEmailRequest = {
       to: mail.to,
       subject: mail.subject,
@@ -140,17 +146,20 @@ export function SendCard({
       onSent(isHeldSend(result) ? result.delaySeconds * 1000 + HELD_SEND_MARGIN_MS : 0);
       if (!isHeldSend(result)) onGone?.(body);
     } catch (err) {
-      const refused = isEntitlementRefusal(err);
-      if (!refused) captureClientError(err, { scope: "peopleHome.send" });
-      if (!mounted.current) {
+      const planRefused = isEntitlementRefusal(err);
+      const full = ownSend.refusalText(sendRefusalOf(err));
+      if (!planRefused && !full) captureClientError(err, { scope: "peopleHome.send" });
+      if (!mounted.current && full) {
+        toast(full, "error");
+      } else if (!mounted.current) {
         // The user has moved on: say it where they are now.
         const sentence = t("peopleHome.sendFailed", { name: mail.toName });
         const known = !isRestarting(err) && !isAnswerLost(apiErrorStatus(err));
         toast(known ? sentence : sendFailure(err, sentence, offline), "error");
-      } else if (refused) {
-        setNeedsPlan(true);
+      } else if (planRefused) {
+        setRefused(true);
       } else {
-        setError(sendFailure(err, t("emailDetail.error.sendReply"), offline));
+        setError(full ?? sendFailure(err, t("emailDetail.error.sendReply"), offline));
       }
     } finally {
       people.endSend(sendId);
@@ -174,6 +183,8 @@ export function SendCard({
           </span>
         )}
       </div>
+      {/* Above the words: whoever cannot send reads it before they write. */}
+      {needsPlan && <ProFeatureNotice id={planId} messageKey="ownSend.pro" />}
       {editing ? (
         <>
           <label htmlFor={boxId} className="sr-only">
@@ -189,6 +200,7 @@ export function SendCard({
             }}
             placeholder={t("peopleHome.body.placeholder")}
             rows={3}
+            aria-describedby={needsPlan ? planId : undefined}
             readOnly={sending}
             // biome-ignore lint/a11y/noAutofocus: the user just asked to write
             autoFocus
@@ -203,7 +215,6 @@ export function SendCard({
           {error}
         </p>
       )}
-      {needsPlan && <ProFeatureNotice />}
       <div className="ph-actions">
         {/* In the row that stays in sight: above it, the row would cover the line. */}
         <SendWaiting sending={sending} className="w-full" />

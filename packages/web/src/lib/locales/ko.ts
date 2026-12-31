@@ -1526,6 +1526,7 @@ const ko: Record<string, string> = {
   "billing.plan.free.feature.briefings": "데일리 브리핑과 메일 트리아지",
   "billing.plan.free.feature.mailCalendar": "메일과 캘린더 읽기",
   "billing.plan.free.feature.tasksMemory": "할 일과 메모리",
+  "billing.plan.free.feature.ownMail": "직접 쓴 메일 보내기",
   "billing.plan.pro.name": "Pro",
   "billing.plan.pro.period": "/월",
   "billing.plan.pro.trialNote": "7일 무료 체험 · 종료 전 언제든 취소하면 결제되지 않습니다",
@@ -1545,6 +1546,8 @@ const ko: Record<string, string> = {
   "billing.faq.freeVsPro.q": "무료와 Pro의 차이는 무엇인가요?",
   "billing.faq.freeVsPro.a":
     "무료는 분류하고 설명합니다: 어느 서비스든 메일 계정 하나의 메일을 레인으로 나누고 메일마다 이유를 표시하며, 아침 브리핑을 쓰고, 캘린더를 읽고, 어시스턴트에서 답합니다. 일일 AI 할당량 안에서 동작하며 할당량은 00:00 UTC에 초기화됩니다. Pro에는 실제 AI 비용이 드는 기능이 더해집니다: 승인 후 보내는 답장 초안, 메일 계정 여러 개, 더 넉넉한 하루 AI 사용량, 내 AI 키 사용.",
+  "billing.faq.freeVsPro.ownMail":
+    "직접 쓴 메일은 무료 플랜에서도 24시간에 50명까지 보낼 수 있습니다.",
   "billing.faq.enterprise.q": "회사용은 무엇이 다른가요?",
   "billing.faq.enterprise.a":
     "구성원마다 Pro의 모든 기능을 쓰고, 필요하면 AGPL-3.0으로 자체 서버에서 Klorn을 운영할 수 있습니다. 가격은 첫 회사 고객과 함께 정하고 있으니 문의해 주세요.",
@@ -2327,6 +2330,13 @@ const ko: Record<string, string> = {
   "mailAccount.proGate.body":
     "무료 요금제는 제공업체와 관계없이 메일 계정 하나를 지원합니다. Pro에서는 여러 계정을 연결할 수 있습니다. 무료 요금제에서 계정을 바꾸려면 먼저 현재 계정의 연결을 해제하세요.",
   "mailAccount.proGate.upgrade": "업그레이드",
+  "ownSend.pro": "Klorn에서 메일 보내기는 Pro에 포함됩니다.",
+  "ownSend.limit":
+    "무료 플랜에서는 24시간 동안 {limit}명에게 보낼 수 있습니다. 이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있으며, {time}부터 보낼 수 있습니다.",
+  "ownSend.limitNoTime":
+    "무료 플랜에서는 24시간 동안 {limit}명에게 보낼 수 있습니다. 이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있습니다. 나중에 다시 시도하세요.",
+  "ownSend.unavailable":
+    "이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있습니다. 잠시 후 다시 시도하세요.",
   "proFeature.title": "Pro 기능입니다.",
   "proFeature.upgrade": "업그레이드",
   "proFeature.byok": "내 모델 키는 Pro에서 사용할 수 있습니다.",
