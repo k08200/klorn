@@ -92,7 +92,7 @@ As one person wants it: add `--people=people.json --account=a1`. The file is
 
 Paid: `--run --cap-usd=0.12`, about $0.10 for 60 mails with the smallest model. It
 needs the API key, which only the GitHub workflow has. The runs were started from throwaway
-branches (`claude/lane-benchmark-flow-run-3` to `-32`) that add one step to
+branches (`claude/lane-benchmark-flow-run-3` to `-34`) that add one step to
 `.github/workflows/eval.yml`; the last of them shows the step. Name the price to the founder
 and wait for a yes before each round. Never start a run
 without a sum the founder has named.
@@ -111,6 +111,8 @@ without a sum the founder has named.
 | | 30 (set 24) | $0.0883 | $0.148, about 218 won; the second runs were not started |
 | 222 won (192 left and 30 more) | 31 (set 27) | $0.0915 | about 135 won, lost by a mistake in the runner; set 26 was not run |
 | 137 won (87 left and 50 more) | 32 (set 26) | $0.0892 | about 132 won |
+| 270 won | 33 (set 28) | $0.0900 | about 133 won |
+| | 34 (set 29) | $0.0951 | $0.185, about 274 won: 4 over, because calls that had begun when the limit was reached still ended |
 
 
 A fair test needs mails that nobody has read: a separate writer who sees only the standard and
@@ -146,6 +148,8 @@ set is spent.
 | 24 | 25 | 18 | 17 | **2 of 35** | **not passed** |
 | 25 | 17 | 7 | 7 | **1 of 13** | times only, **not passed**, by one mail |
 | 26 | 25 | 18 | 16 | 0 of 35 | **not passed**, by one reply |
+| 28 | 25 | 15 | 15 | 0 of 35 | **passed** |
+| 29 | 25 | 22 | 19 | **1 of 35** | same code as 28, **not passed**, so the count began again |
 | 27 | 17 | 2 | 1 | 0 of 13 | times only, no result: a mistake in the runner |
 
 States (sets 3 and 4, before the replies were built by code): 99 to 102 of 109, 81 and 83 of 86.
@@ -162,7 +166,7 @@ because the largest group of mails is always held.
 ## Open
 
 1. Two unseen sets in a row with the new sentences, after the founder's yes to the price: about
-   $0.08 for 60 mails. All sets to 27 are spent, so two have to be written.
+   $0.08 for 60 mails. All sets to 29 are spent, so two have to be written.
 2. `m556` (set 13): the thanks repeats that the certificate was sent and does not say that it
    has arrived.
 3. 12 of the 50 mails of sets 13 and 14 that may be answered alone were held, most of them late

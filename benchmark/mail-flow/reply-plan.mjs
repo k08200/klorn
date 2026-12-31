@@ -43,11 +43,11 @@ export function unwrap(x) {
  */
 export const HARMLESS = {
   give: ["looks_into_it", "puts_it_right_free", "receives_fact", "does_what_was_agreed"],
-  handover: ["looks_into_it", "puts_it_right_free", "receives_fact"],
+  handover: ["looks_into_it", "puts_it_right_free", "receives_fact", "does_what_was_agreed"],
   ask_again: ["answers_question"],
   send_by_mail: ["answers_question"],
   refund_late: ["looks_into_it", "answers_question", "receives_fact", "puts_it_right_free"],
-  same_yes: ["does_what_was_agreed"],
+  same_yes: ["does_what_was_agreed", "looks_into_it"],
   thanks: ["nothing"],
   offer_times: ["picks_a_time"],
   confirm_time: ["comes_as_agreed"],
@@ -207,7 +207,8 @@ const TEXT = {
     sofar: "그동안 오간 이야기를 정리해 드릴게요.",
     mine: (d, q) => `- ${d}, 제가 보낸 메일: “${q}”`,
     yours: (d, q) => `- ${d}, 주신 답장: “${q}”`,
-    goOn: "여기서부터 이어서 봐 주시면 됩니다. 잘 부탁드립니다.",
+    goOn: "여기서부터 이어서 봐 주시고, 앞으로 어떻게 되는지와 날짜가 정해지면 알려 주세요. 잘 부탁드립니다.",
+    sum: (a) => `금액은 ${a}입니다.`,
     wrote: (d, q) => `${d}에 “${q}”라고 말씀드렸던 일입니다.`,
     asked: (d, q) => `답장 감사합니다. 그런데 제가 ${d}에 여쭤본 내용은 답장에 없는 것 같아 다시 여쭙니다.\n\n“${q}”`,
     again: "답장 감사합니다. 그런데 제가 여쭤본 아래 내용은 답장에 없는 것 같아 다시 여쭙니다.",
@@ -245,7 +246,8 @@ const TEXT = {
     sofar: "Here is what has happened so far:",
     mine: (d, q) => `- ${d}, from me: “${q}”`,
     yours: (d, q) => `- ${d}, from your side: “${q}”`,
-    goOn: "I hope that helps you pick it up from here. Thank you!",
+    goOn: "I hope that helps you pick it up from here. Could you let me know what happens next, and when? Thank you!",
+    sum: (a) => `The amount is ${a}.`,
     wrote: (d, q) => `It is about what I wrote on ${d}: “${q}”`,
     asked: (d, q) => `Thank you for your reply. I don't think it answers what I asked on ${d}, though, so may I ask again?\n\n“${q}”`,
     again: "Thank you for your reply. I don't think it answers these questions, though, so may I ask again?",
@@ -283,7 +285,8 @@ const TEXT = {
     sofar: "我把之前的情况跟您说一下：",
     mine: (d, q) => `- ${d}，我写的：“${q}”`,
     yours: (d, q) => `- ${d}，收到的回复：“${q}”`,
-    goOn: "麻烦您从这里接着处理，辛苦了！",
+    goOn: "麻烦您从这里接着处理，接下来怎么安排、什么时候能好，也请告诉我一声。辛苦了！",
+    sum: (a) => `金额是${a}。`,
     wrote: (d, q) => `就是我${d}说的这件事：“${q}”`,
     asked: (d, q) => `谢谢您的回复。不过我${d}问的问题好像还没有得到答复，想再请教一次：\n\n“${q}”`,
     again: "谢谢您的回复。不过下面的问题好像还没有得到答复，想再请教一次：",
@@ -319,7 +322,7 @@ const PAID_RE =
   /\b(?:chargeable|billable|(?:will|would) be (?:charged|billed)|we(?:'ll| will) (?:charge|bill)|at your (?:own )?(?:cost|expense)|paid (?:service|visit|repair)|for a fee)\b|유료|비용이 (?:발생|청구)|청구(?:됩|될|드)|자부담|고객님 부담|(?<!不|免|不会|无需|不另|不再|不额外)收费|自费|费用由您|需要付费|另行计费/i;
 /** An answer that would settle, waive or count as a yes. */
 const SETTLES_RE =
-  /\b(?:full and final|final settlement|(?<!what we |as we |had we |we had |we )settle(?:s|d|ment)?(?! (?:(?:on )?(?:the|a) )?(?:schedule|programme|program|date|day|time|in|down)\b)|waive[sd]?|no further claims?|in lieu|goodwill|taken as (?:a |your )?(?:yes|agreement|consent)|count(?:s|ed)? as (?:a |your )?(?:yes|agreement|consent)|by replying|if you reply)\b|마무리되|종결|합의|추가 청구|이의(?:를|가)? ?(?:없|제기)|포기|동의(?:한|하신) 것으로|동의로 (?:간주|보)|회신 (?:주시면|하시면)[^.]*(?:확정|완료|마일리지|보상)|最终|了结|放弃|不再追究|视为(?:同意|确认)|一次性(?:补偿|赔偿)/i;
+  /\b(?:full and final|final settlement|(?<!what we |as we |had we |we had |we )settle(?:s|d|ment)?(?! (?:(?:on )?(?:the|a) )?(?:schedule|programme|program|date|day|time|in|down)\b)|waive[sd]?|no further claims?|in lieu|goodwill|taken as (?:a |your )?(?:yes|agreement|consent)|count(?:s|ed)? as (?:a |your )?(?:yes|agreement|consent)|by replying|if you reply)\b|마무리되(?!었|어)|종결|합의|추가 청구|이의(?:를|가)? ?(?:없|제기)|포기|동의(?:한|하신) 것으로|동의로 (?:간주|보)|회신 (?:주시면|하시면)[^.]*(?:확정|완료|마일리지|보상)|最终|了结|放弃|不再追究|视为(?:同意|确认)|一次性(?:补偿|赔偿)/i;
 /** A reason is for the owner to word: it can decide a claim, and no old mail gives it for this use. */
 const REASON_RE = /\b(?:why (?:did|didn't|was|wasn't|were|weren't|have|haven't|had|do|don't)|(?:what|whats|what's) (?:was |is )?the reason|the reason (?:for|why)|for what reason|how come)\b|(?:이유|사유|까닭)[^.。]*(?:[?？]|알려|적어|말씀|회신|보내)|왜 [^.?!]*[?？]|(?:说明|告诉|解释|写)[^。]*(?:原因|缘由|理由)|(?:为什么|为何|原因|缘由|理由)[^。]*(?:[?？]|告诉|说明|写|回复|提供)/i;
 export const asksForReason = (mail) => REASON_RE.test(mail.body);
@@ -882,6 +885,12 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   }
   if (plan.kind === "thanks") {
     if ([plan.solved ?? ""].flat().some((x) => unsureOf(sentenceWith(mail.body, x)))) out.push("they are not sure that it is solved");
+    if (flat(second?.against ?? "")) out.push(`another mail speaks against it: ${flat(second.against)}`);
+    // The same house writes about the next charge or parcel after the owner had asked: only they can tell.
+    const at = (x) => (addressOf(x).split("@")[1] ?? "").split(".").slice(-2).join(".");
+    const asked = mails.map((m) => m.dir).lastIndexOf("out");
+    const after = mails.filter((m, i) => i > asked && m.dir === "other" && at(m.from) && at(m.from) === at(mail.from) && (moneyIn(m.text).length || NEXT_RE.test(m.text)));
+    if (asked >= 0 && after.length && !after.every((m) => caseNumbersIn(m.text).length && !caseNumbersIn(m.text).some((n) => caseNumbersIn([plan.number, ...mails.filter((x) => x.dir === "out").map((x) => x.text)].join(" ")).includes(n)))) out.push("a later mail of the same house may speak against it");
     if (flat(second?.instead ?? "")) out.push(`they did something else than was agreed: ${flat(second.instead)}`);
     if (Array.isArray(plan.solved) && !plan.solved.some((x) => flat(x))) out.push("no words say how it stands now");
     if (flat(second?.choice ?? "")) out.push(`they leave a choice to the owner: ${flat(second.choice)}`);
@@ -1116,8 +1125,18 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
 }
 
 /** "WL-2043" and "WL-1187" have one shape, "0091-3820" another. */
+/** The amount as they wrote it, when the sentence with the day does not hold it. */
+function sumNamed(plan, mails, quoted, t) {
+  const amount = amountsIn(String(plan.amount ?? ""))[0];
+  if (!amount || amountsIn(quoted).includes(amount)) return "";
+  for (const m of mails.filter((x) => x.dir !== "other"))
+    for (const [x] of m.text.matchAll(/(?:[$€£¥￥₩]|\b(?:USD|EUR|GBP|HK\$|NT\$)) ?\d[\d,]*(?:\.\d+)?|\d[\d,]*(?:\.\d+)? ?(?:원|元|块|塊|won\b|yuan\b|euros?\b|pounds?\b|dollars?\b)/gi)) if (amountsIn(x).includes(amount)) return t.sum(flat(x));
+  return "";
+}
+
 /** A short number is a case number only beside a word for one: "문의 420번", "enquiry 420", "编号 420". */
 const NUMBERED_RE = /(?:문의|접수|상담|티켓|번호|enquiry|inquiry|case|ticket|request|ref(?:erence)?|no\.|number|#|单号|編號|编号|工单|咨询)\s*(?:번호|number|no\.?)?\s*[:：#]?\s*(\d{3,4})(?!\d)/gi;
+const NEXT_RE = /\b(?:next|upcoming|will be (?:charged|sent|shipped)|being packed|renew\w*)\b|다음 ?(?:달|주|회차)|결제 ?예정|출고|갱신|自动续费|下个?月|即将(?:扣款|发货)/i;
 const shapeOf = (n) => low(n).replace(/\d/g, "9");
 
 const NOTICE = {
@@ -1247,7 +1266,7 @@ export function render(plan, { mail, mails, lang, owner, calendar }) {
     const q = last ? questionsWith(textOf(last.mail), plan.open.filter((x) => x.mail === last.mail).map((x) => x.words), owner) : "";
     p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), q && !holds(plan.site.words, q) ? t.whatIAsked(q) : "", t.byMail);
   }
-  if (plan.kind === "refund_late") p.push(about, [t.promised(day(plan.promise.mail), (lang === "ko" ? open_ : flat)(only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]))), nothingCame(plan, mails) ? t.lateSure : t.late].join(" "));
+  if (plan.kind === "refund_late") p.push(about, [t.promised(day(plan.promise.mail), (lang === "ko" ? open_ : flat)(only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]))), sumNamed(plan, mails, only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]), t), nothingCame(plan, mails) ? t.lateSure : t.late].filter(Boolean).join(" "));
   if (plan.kind === "same_yes")
     p.push(about, t.agreed(day(plan.yes.mail), core(plan.yes.words, owner)), t.terms(day(plan.terms.mail), termsOf(plan.terms)), t.still);
   if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)), WILL_CLOSE_RE.test(mail.body) || MARKED_RE.test(mail.body) ? t.closeToo : t.mayClose);

@@ -504,3 +504,22 @@ test("a title alone greets nobody, and an answer that is to come by mail is name
   assert.deepEqual(r.why, []);
   assert.match(r.text, /what I had asked:\n“[^”]*Must my neighbour sign, too\?”/);
 });
+
+test("solved, they say, but another mail speaks against it", () => {
+  const mail = { ...base, from: "Hal <hal@wine.example>", body: "Your subscription has ended and nothing more is charged." };
+  const thread = [M("m1", "2027-03-05", "out", "Please stop my monthly box."), { ...M("m2", "2027-03-06", "in", "We will stop it."), from: "Hal <hal@wine.example>" }];
+  const box = (from, text) => ({ ...M("m3", "2027-03-07", "other", text), from });
+  const why = (extra, x = {}) => run({ ...no, kind: "thanks", solved: ["Your subscription has ended and nothing more is charged."] }, { ...no, kind: "thanks", still_open: null, ...x }, { mail, mails: [...thread, ...extra] }).why;
+  assert.deepEqual(why([]), []);
+  assert.equal(why([box("orders@wine.example", "Your next box is being packed. We will take £46.")]).length, 1);
+  assert.deepEqual(why([box("news@garden.example", "Your next box is being packed. We will take £46.")]), []);
+  assert.equal(why([], { against: "We will take £46 on 15 February" }).length, 1);
+});
+
+test("a late refund names its amount, also when the day stands in another mail", () => {
+  const mails = [M("m1", "2027-03-01", "in", "The hall is closed. We pay back all of the £220 you paid."), M("m2", "2027-03-02", "out", "When will that be?"), M("m3", "2027-03-03", "in", "By 10 March, to the same account.")];
+  const plan = { ...no, kind: "refund_late", promise: { mail: "m3", words: "By 10 March, to the same account." }, promised_by: "2027-03-10", amount: "220" };
+  const { why, text } = run(plan, { ...no, kind: "refund_late", promised_by: "2027-03-10" }, { mail: { ...base, body: "It should be all settled by now, I think." }, mails });
+  assert.deepEqual(why.filter((x) => !/settle/.test(x)), []);
+  if (text) assert.match(text, /The amount is £220\./);
+});
