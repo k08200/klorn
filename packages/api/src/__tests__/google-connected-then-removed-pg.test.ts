@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Fastify, { type FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 
 // A person connects Google and later removes it, on real Postgres and with the
 // real routes. From then on the main account is no sender any more: a new mail
@@ -15,6 +16,8 @@ vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const { prisma } = await import("../db.js");
 const describePg = url ? describe : describe.skip;
+// It works off every held mail in the database.
+lockHeldSends(url, "alone");
 const MAIL = { to: "alice@example.com", subject: "Hi", body: "Hello" };
 
 describePg("Google connected, then removed", () => {

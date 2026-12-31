@@ -18,9 +18,9 @@ export const metadata: Metadata = {
 const KEEPS_UNSENT_MAIL = process.env.NEXT_PUBLIC_FAILED_SEND_KEPT === "1";
 /** The same sentence in the languages the app speaks. */
 const UNSENT_MAIL_KEPT = {
-  en: "If a mail you wrote could not be sent, Klorn keeps its recipients, subject, text and the names of its files for up to 30 days, so you can send it again or discard it. It is deleted as soon as you do either, and with your data.",
-  ko: "작성한 메일을 보내지 못하면 Klorn은 다시 보내거나 버릴 수 있도록 받는 사람, 제목, 본문, 첨부 파일 이름을 최대 30일 동안 보관합니다. 다시 보내거나 버리면 바로 삭제되며, 데이터를 삭제할 때도 함께 삭제됩니다.",
-  zh: "如果您写的邮件未能发送，Klorn 会将收件人、主题、正文和附件名称最多保留 30 天，以便您重新发送或丢弃。重新发送或丢弃后会立即删除，删除您的数据时也会一并删除。",
+  en: "If a mail you wrote could not be sent, or Klorn could not confirm that it was, Klorn keeps its recipients, subject, text and the names of its files for up to 30 days, so you can send it again or discard it. It is deleted as soon as you do either, and with your data.",
+  ko: "작성한 메일을 보내지 못했거나 보냈는지 확인하지 못하면 Klorn은 다시 보내거나 버릴 수 있도록 받는 사람, 제목, 본문, 첨부 파일 이름을 최대 30일 동안 보관합니다. 다시 보내거나 버리면 바로 삭제되며, 데이터를 삭제할 때도 함께 삭제됩니다.",
+  zh: "如果您写的邮件未能发送，或 Klorn 无法确认是否已发送，Klorn 会将收件人、主题、正文和附件名称最多保留 30 天，以便您重新发送或丢弃。重新发送或丢弃后会立即删除，删除您的数据时也会一并删除。",
 } as const;
 
 const updatedAt = "December 30, 2026";

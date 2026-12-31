@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { UnsentMail } from "@klorn/contract";
 import Fastify, { type FastifyInstance } from "fastify";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 
 // A mail that could not be sent stays, on real Postgres and with the real
 // routes. The account has no Google connection, so every held mail is refused.
@@ -22,6 +23,8 @@ const { prisma } = await import("../db.js");
 const queue = await import("../mail/send-queue.js");
 const { purgeUnsentMail } = await import("../mail/unsent-mail.js");
 const describePg = url ? describe : describe.skip;
+// It works off every held mail in the database.
+lockHeldSends(url, "alone");
 const DAY = 86_400_000;
 const SECRET = "the words I wrote";
 const TO = "alice@example.com";
@@ -213,16 +216,20 @@ describePg("a mail that could not be sent", () => {
       status: "FAILED",
       sendAt: new Date(Date.now() - 31 * DAY),
     });
-    queue.startSendQueue();
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     try {
+      queue.startSendQueue();
+      vi.advanceTimersByTime(30_000);
+      vi.useRealTimers();
       await vi.waitFor(async () => expect((await row(id)).payload).toBeNull(), {
-        timeout: 40_000,
-        interval: 250,
+        timeout: 10_000,
+        interval: 100,
       });
     } finally {
+      vi.useRealTimers();
       queue.stopSendQueue();
     }
-  }, 45_000);
+  });
 
   it("is in the data export, and goes with a data wipe and with the account", async () => {
     const id = await hold("compose", COMPOSE);
