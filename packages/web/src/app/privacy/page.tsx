@@ -10,6 +10,19 @@ export const metadata: Metadata = {
   description: "How Klorn handles Gmail, Calendar, and account data.",
 };
 
+/**
+ * On together with the API's FAILED_SEND_KEPT_ENABLED, at build time: the policy
+ * says a mail that could not be sent is kept only where it is. Set `updatedAt`
+ * to that day.
+ */
+const KEEPS_UNSENT_MAIL = process.env.NEXT_PUBLIC_FAILED_SEND_KEPT === "1";
+/** The same sentence in the languages the app speaks. */
+const UNSENT_MAIL_KEPT = {
+  en: "If a mail you wrote could not be sent, Klorn keeps its recipients, subject, text and the names of its files for up to 30 days, so you can send it again or discard it. It is deleted as soon as you do either, and with your data.",
+  ko: "작성한 메일을 보내지 못하면 Klorn은 다시 보내거나 버릴 수 있도록 받는 사람, 제목, 본문, 첨부 파일 이름을 최대 30일 동안 보관합니다. 다시 보내거나 버리면 바로 삭제되며, 데이터를 삭제할 때도 함께 삭제됩니다.",
+  zh: "如果您写的邮件未能发送，Klorn 会将收件人、主题、正文和附件名称最多保留 30 天，以便您重新发送或丢弃。重新发送或丢弃后会立即删除，删除您的数据时也会一并删除。",
+} as const;
+
 const updatedAt = "December 30, 2026";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
@@ -586,6 +599,18 @@ export default function PrivacyPage() {
                 it was taken. Data you delete leaves the database at once, and leaves the backups as
                 the copies that hold it expire.
               </li>
+              {KEEPS_UNSENT_MAIL && (
+                <li>
+                  <strong className="text-ink">Mail that could not be sent.</strong>{" "}
+                  {UNSENT_MAIL_KEPT.en}
+                  <span lang="ko" className="mt-2 block">
+                    {UNSENT_MAIL_KEPT.ko}
+                  </span>
+                  <span lang="zh" className="mt-2 block">
+                    {UNSENT_MAIL_KEPT.zh}
+                  </span>
+                </li>
+              )}
               <li>
                 <strong className="text-ink">Operational logs.</strong> Logs are deleted
                 automatically on a fixed schedule: agent, email-processing, and
