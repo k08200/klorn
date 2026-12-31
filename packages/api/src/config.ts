@@ -1456,6 +1456,33 @@ export const FREE_DAILY_COST_CAP_CENTS = intEnv("FREE_DAILY_COST_CAP_CENTS", 10)
 // while TEAMS_ENABLED is open to the user.
 export const TEAM_SEAT_DAILY_COST_CAP_CENTS = intEnv("TEAM_SEAT_DAILY_COST_CAP_CENTS", 80);
 
+// The AI limit counted per week (billing/ai-week.ts: Monday 00:00 UTC to Monday
+// 00:00 UTC) instead of per day, the account's own limit an admin can set
+// (billing/account-ai-limit.ts), and one plain bar of the share used
+// (billing/ai-share.ts). The daily figures above stay as the safety brake.
+// OFF by default, cohort-capable, read per call.
+export const AI_WEEKLY_LIMIT_FLAG = "AI_WEEKLY_LIMIT_ENABLED";
+export function aiWeeklyLimitOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [AI_WEEKLY_LIMIT_FLAG]);
+}
+
+// The plans' weekly amounts in cents: seven days of the daily one unless set.
+// 0 = no weekly limit, only the daily figure.
+export const WEEKLY_COST_CAP_CENTS = intEnv("WEEKLY_COST_CAP_CENTS", DAILY_COST_CAP_CENTS * 7);
+export const FREE_WEEKLY_COST_CAP_CENTS = intEnv(
+  "FREE_WEEKLY_COST_CAP_CENTS",
+  FREE_DAILY_COST_CAP_CENTS * 7,
+);
+export const TEAM_SEAT_WEEKLY_COST_CAP_CENTS = intEnv(
+  "TEAM_SEAT_WEEKLY_COST_CAP_CENTS",
+  TEAM_SEAT_DAILY_COST_CAP_CENTS * 7,
+);
+
+// How many times its daily figure an account may use in one day while the limit
+// is weekly. 1 keeps the daily figure exactly as it is; more lets a busy day
+// borrow from a quiet one, inside the week's limit.
+export const WEEKLY_LIMIT_DAY_FACTOR = Math.max(1, intEnv("WEEKLY_LIMIT_DAY_FACTOR", 1));
+
 // Slice of the per-user daily cap that ONLY the firewall judge may spend.
 // Chat, agent, briefing and summarize stop at (cap - reserve); the judge may
 // use the whole cap. 0 disables the reserve.

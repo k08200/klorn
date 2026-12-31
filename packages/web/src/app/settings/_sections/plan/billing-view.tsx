@@ -33,6 +33,7 @@ import {
   planAction,
   toSubscriptionState,
 } from "../../../../lib/subscription";
+import { useAiShare } from "../../../../lib/use-ai-share";
 import { useBillingReturn } from "../../../../lib/use-billing-return";
 import { PLAN_BILLING_ANCHOR, PLAN_USAGE_ANCHOR } from "../../sections";
 
@@ -126,6 +127,10 @@ function BillingContent({ embedded }: { embedded: boolean }) {
   const { toast } = useToast();
   const { t, locale } = useT();
   const { refreshUser } = useAuth();
+  // The bar below says it in one share while the weekly limit is on for the
+  // user; tokens and cost next to it would be a second, different measure.
+  const aiShare = useAiShare();
+  const plainUsage = !aiShare.share && !aiShare.loading;
   // Read once: the marker is stripped from the url right after, so a reload or
   // a shared link does not restart the confirmation for someone who did not
   // just pay.
@@ -309,13 +314,15 @@ function BillingContent({ embedded }: { embedded: boolean }) {
                 {status.messageCount.toLocaleString()}
               </span>
             </span>
-            <span>
-              {t("billing.tokens")}{" "}
-              <span className="font-medium text-ink tabular-nums">
-                {formatTokens(status.tokenUsage)}
+            {plainUsage && (
+              <span>
+                {t("billing.tokens")}{" "}
+                <span className="font-medium text-ink tabular-nums">
+                  {formatTokens(status.tokenUsage)}
+                </span>
               </span>
-            </span>
-            {status.estimatedCost > 0 && (
+            )}
+            {plainUsage && status.estimatedCost > 0 && (
               <span className="tabular-nums">
                 {t("billing.aboutCostThisMonth", { amount: formatUsd(status.estimatedCost) })}
               </span>

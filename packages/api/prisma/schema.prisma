@@ -55,6 +55,10 @@ model User {
   aiKeyFailingSince          DateTime?
   aiKeyFailure               String?
   aiKeyNoticeAt              DateTime?
+  /// The account's own weekly AI limit in US cents (billing/account-ai-limit.ts,
+  /// AI_WEEKLY_LIMIT_ENABLED), read before the plan's; null = the plan's. The
+  /// migration's CHECK keeps it from 1 to 100000: 0 would mean no limit at all.
+  aiWeeklyLimitCents         Int?
   // Naver IMAP connection (Korean ICP support).
   // OAuth is intentionally skipped — Naver issues a separate "외부 메일
   // 가져오기 비밀번호" the user generates in their Naver settings; we
@@ -210,6 +214,7 @@ model User {
   mcpWriteAudits             McpWriteAudit[]
   dataExportAudits           DataExportAudit[]
   ruleChangeAudits           RuleChangeAudit[]
+  aiLimitAudits              AiLimitAudit[]
   imapMovedMessages          ImapMovedMessage[]
   slackConnection            SlackConnection?
   slackEpisodes              SlackEpisode[]
@@ -439,6 +444,24 @@ model RuleChangeAudit {
   removedCount Int // rows deleted, older duplicate copies included
   textHash     String // SHA-256 hex of the applied text
   createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt]) // the retention sweep's range scan
+}
+
+/// One row per change of an account's own weekly AI limit
+/// (billing/account-ai-limit.ts): who changed whose, from what to what (null =
+/// the plan's limit). actorUserId is a plain id, so the row outlives that
+/// account. Swept after a year (log-retention.ts), removed with the User.
+model AiLimitAudit {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  actorUserId String
+  actorKind   String // "KLORN_ADMIN" | "ORG_OWNER"
+  fromCents   Int?
+  toCents     Int?
+  createdAt   DateTime @default(now())
 
   @@index([userId, createdAt])
   @@index([createdAt]) // the retention sweep's range scan

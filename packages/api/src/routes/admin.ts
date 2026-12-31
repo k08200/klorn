@@ -4,6 +4,12 @@ import { Resend } from "resend";
 import { runAllScenarios, summarizeEval } from "../agentcore/agent-eval.js";
 import { getRetentionMetrics } from "../analytics.js";
 import { getUserId, requireAdmin } from "../auth.js";
+import {
+  ACCOUNT_AI_LIMIT_MAX_CENTS,
+  ACCOUNT_AI_LIMIT_MIN_CENTS,
+  isAccountAiLimit,
+  setAccountAiLimit,
+} from "../billing/account-ai-limit.js";
 import { SubscriptionCancelError } from "../billing/cancel-on-account-deletion.js";
 import { checkGlobalCostGate } from "../billing/cost-guard.js";
 import { getCostTripSnapshot } from "../billing/cost-trip-alert.js";
@@ -260,6 +266,7 @@ export async function adminRoutes(app: FastifyInstance) {
         name: true,
         role: true,
         plan: true,
+        aiWeeklyLimitCents: true,
         stripeId: true,
         createdAt: true,
         _count: {
@@ -292,10 +299,22 @@ export async function adminRoutes(app: FastifyInstance) {
     return { users: usersWithUsage };
   });
 
-  // PATCH /api/admin/users/:id — Update user plan or role
+  // PATCH /api/admin/users/:id — Update user plan, role or weekly AI limit.
+  // `aiWeeklyLimitCents`: US cents a week, null = the plan's limit. It is
+  // recorded (AiLimitAudit) and read while AI_WEEKLY_LIMIT_ENABLED is on.
   app.patch("/users/:id", async (request, reply) => {
     const { id } = request.params as { id: string };
-    const { plan, role } = request.body as { plan?: string; role?: string };
+    const { plan, role, aiWeeklyLimitCents } = request.body as {
+      plan?: string;
+      role?: string;
+      aiWeeklyLimitCents?: unknown;
+    };
+    const setsLimit = aiWeeklyLimitCents !== undefined;
+    if (setsLimit && aiWeeklyLimitCents !== null && !isAccountAiLimit(aiWeeklyLimitCents)) {
+      return reply.code(400).send({
+        error: `aiWeeklyLimitCents must be null or a whole number from ${ACCOUNT_AI_LIMIT_MIN_CENTS} to ${ACCOUNT_AI_LIMIT_MAX_CENTS}`,
+      });
+    }
 
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) return reply.code(404).send({ error: "User not found" });
@@ -308,14 +327,30 @@ export async function adminRoutes(app: FastifyInstance) {
       data.role = role;
     }
 
-    if (Object.keys(data).length === 0) {
+    if (Object.keys(data).length === 0 && !setsLimit) {
       return reply.code(400).send({ error: "No valid fields to update" });
+    }
+
+    if (setsLimit) {
+      const found = await setAccountAiLimit({
+        userId: id,
+        limitCents: aiWeeklyLimitCents as number | null,
+        actor: { userId: getUserId(request), kind: "KLORN_ADMIN" },
+      });
+      if (!found) return reply.code(404).send({ error: "User not found" });
     }
 
     const updated = await prisma.user.update({
       where: { id },
       data,
-      select: { id: true, email: true, name: true, role: true, plan: true },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        plan: true,
+        aiWeeklyLimitCents: true,
+      },
     });
 
     return updated;

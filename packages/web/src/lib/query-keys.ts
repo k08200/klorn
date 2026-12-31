@@ -18,6 +18,7 @@ export const queryKeys = {
   billing: {
     all: ["billing"] as const,
     status: () => ["billing", "status"] as const,
+    aiShare: () => ["billing", "ai-share"] as const,
   },
   // Files (productization plan P12): the drive's metadata list, per search.
   drive: {

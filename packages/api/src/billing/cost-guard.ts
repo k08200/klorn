@@ -10,19 +10,29 @@
  * gate the worst case is one over-the-cap call (the one that crosses the
  * threshold), then every subsequent call short-circuits.
  *
+ * With AI_WEEKLY_LIMIT_ENABLED the account's limit runs for a week (ai-week.ts)
+ * and the daily figure is only the brake under it; an account's own limit
+ * (account-ai-limit.ts) is read before the plan's. Off, everything here is per
+ * day and by plan, as before.
+ *
  * Free models (cost = 0) still flow through here so we record the
  * `callCount` and `lastModel` for visibility, but they never trip the cap.
  */
 
 import {
+  aiWeeklyLimitOpenTo,
   DAILY_COST_CAP_CENTS,
   FREE_DAILY_COST_CAP_CENTS,
+  FREE_WEEKLY_COST_CAP_CENTS,
   GLOBAL_DAILY_COST_CAP_CENTS,
   PAYWALL_ENABLED,
   teamsOpenTo,
+  WEEKLY_COST_CAP_CENTS,
+  WEEKLY_LIMIT_DAY_FACTOR,
 } from "../config.js";
 import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { DAYS_IN_WEEK, utcDayKey, weekStart } from "./ai-week.js";
 import { notifyCostCapTrip } from "./cost-trip-alert.js";
 import { globalDailyCapCents } from "./global-cost-ceiling.js";
 import { sortingShareCents } from "./sorting-share.js";
@@ -40,16 +50,22 @@ export interface CostGateResult {
    * the gate blocks. Never true on the fail-open path (full cap applies there).
    */
   freeCapApplied?: boolean;
+  /** Which limit the figures above are of, and which one refused the call. */
+  period?: LimitPeriod;
   reason?: string;
 }
 
-function utcDayKey(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10);
-}
+/** "week" only while AI_WEEKLY_LIMIT_ENABLED is open to the user. */
+export type LimitPeriod = "day" | "week";
 
 interface ResolvedCap {
+  /** The day's cap; 0 disables the gate. */
   capCents: number;
+  /** The week's limit; 0 = the day's cap is the only limit. */
+  weekCents: number;
   freeCapApplied: boolean;
+  /** The week's limit is the account's own (account-ai-limit.ts), not a plan's. */
+  accountLimit?: boolean;
 }
 
 /**
@@ -61,10 +77,13 @@ interface ResolvedCap {
  */
 async function resolveCapCents(userId: string): Promise<ResolvedCap> {
   const own = await ownPlanCapCents(userId);
-  if (own.capCents <= 0 || !teamsOpenTo(userId)) return own;
+  // An account's own limit is the last word: no seat raises it.
+  if (own.capCents <= 0 || own.accountLimit || !teamsOpenTo(userId)) return own;
   let pool: number | null;
+  let weekPool: number | null = null;
   try {
     pool = await teamPoolCapCents(userId);
+    if (own.weekCents > 0) weekPool = await teamPoolCapCents(userId, new Date(), "week");
   } catch (err) {
     // Fall back to the own plan's cap (never to a larger one) and say so.
     logDbFailure("[cost-guard] team pool lookup failed, using the own plan's cap", err);
@@ -76,7 +95,39 @@ async function resolveCapCents(userId: string): Promise<ResolvedCap> {
   }
   if (pool === null) return own;
   // A seat holder is entitled: the upgrade nudge never applies to them.
-  return { capCents: Math.max(own.capCents, pool), freeCapApplied: false };
+  return {
+    capCents: Math.max(own.capCents, pool),
+    weekCents: own.weekCents > 0 ? Math.max(own.weekCents, weekPool ?? 0) : 0,
+    freeCapApplied: false,
+  };
+}
+
+/** The plan's figures; with the weekly limit on, a day may use the brake's share of them. */
+function planCaps(free: boolean, weekly: boolean): ResolvedCap {
+  const day = free ? FREE_DAILY_COST_CAP_CENTS : DAILY_COST_CAP_CENTS;
+  if (!weekly) return { capCents: day, weekCents: 0, freeCapApplied: free };
+  return {
+    capCents: day * WEEKLY_LIMIT_DAY_FACTOR,
+    weekCents: Math.max(0, free ? FREE_WEEKLY_COST_CAP_CENTS : WEEKLY_COST_CAP_CENTS),
+    freeCapApplied: free,
+  };
+}
+
+/**
+ * The account's own weekly limit in place of the plan's. The daily brake stays
+ * the plan's, or a seventh of the account's limit where that is more: a limit
+ * raised above the plan's could not be reached otherwise.
+ */
+function withAccountLimit(plan: ResolvedCap, limitCents: number | null | undefined): ResolvedCap {
+  if (limitCents == null) return plan;
+  const day = Math.ceil(limitCents / DAYS_IN_WEEK) * WEEKLY_LIMIT_DAY_FACTOR;
+  return {
+    capCents: plan.capCents > 0 ? Math.max(plan.capCents, day) : limitCents,
+    weekCents: limitCents,
+    // A bigger plan would not raise it, so there is nothing to sell here.
+    freeCapApplied: false,
+    accountLimit: true,
+  };
 }
 
 // The free tier's daily limit: when the paywall is on, a non-entitled (free)
@@ -85,17 +136,17 @@ async function resolveCapCents(userId: string): Promise<ResolvedCap> {
 // is entitled (paid/trial/admin), the normal cap applies and no extra lookup
 // happens. A Klorn Teams seat's share is added by resolveCapCents above.
 async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
-  if (!PAYWALL_ENABLED) return { capCents: DAILY_COST_CAP_CENTS, freeCapApplied: false };
+  const weekly = aiWeeklyLimitOpenTo(userId);
+  if (!PAYWALL_ENABLED && !weekly) return planCaps(false, false);
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { plan: true, role: true },
+      select: { plan: true, role: true, ...(weekly ? { aiWeeklyLimitCents: true } : {}) },
     });
     // The own plan on purpose: resolveCapCents layers the seat's pool on top.
     // effective-tier: own plan
-    if (user && !isEntitled(user.plan, user.role ?? undefined)) {
-      return { capCents: FREE_DAILY_COST_CAP_CENTS, freeCapApplied: true };
-    }
+    const free = PAYWALL_ENABLED && !!user && !isEntitled(user.plan, user.role ?? undefined);
+    return withAccountLimit(planCaps(free, weekly), user?.aiWeeklyLimitCents);
   } catch (err) {
     // Fail OPEN to the normal cap (not closed to the free cap) — a deliberate
     // tradeoff. resolveCapCents runs for EVERY user, so failing closed to the
@@ -112,7 +163,7 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
       extra: { userId },
     });
   }
-  return { capCents: DAILY_COST_CAP_CENTS, freeCapApplied: false };
+  return planCaps(false, weekly);
 }
 
 /**
@@ -148,12 +199,120 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
  * replaces the fixed cents (sorting-share.ts). Both at 0 disable the reserve and
  * restore the previous behaviour exactly.
  */
-function effectiveCap(fullCap: number, reserved: boolean | undefined): number {
-  return reserved ? fullCap : fullCap - sortingShareCents(fullCap);
+function effectiveCap(fullCap: number, reserved: boolean | undefined, days = 1): number {
+  return reserved ? fullCap : fullCap - sortingShareCents(fullCap, days);
+}
+
+/** What the account has used: today, and this week (the same as today while the limit is daily). */
+interface Spent {
+  day: number;
+  week: number;
+}
+
+async function readSpent(userId: string, weekly: boolean, now: Date): Promise<Spent> {
+  const today = utcDayKey(now);
+  if (!weekly) {
+    const row = await prisma.llmCostLedger.findUnique({
+      where: { userId_dayKey: { userId, dayKey: today } },
+      select: { cents: true },
+    });
+    const day = row?.cents ?? 0;
+    return { day, week: day };
+  }
+  const rows = await prisma.llmCostLedger.findMany({
+    where: { userId, dayKey: { gte: utcDayKey(weekStart(now)) } },
+    select: { dayKey: true, cents: true },
+  });
+  return {
+    day: rows.find((row) => row.dayKey === today)?.cents ?? 0,
+    week: rows.reduce((sum, row) => sum + row.cents, 0),
+  };
+}
+
+/** One limit a call has to stay under. `fullCents` is the limit before the sorting share. */
+interface Line {
+  period: LimitPeriod;
+  usedCents: number;
+  capCents: number;
+  fullCents: number;
+}
+
+/** The limits in force, the week's first: past both, the week's is the one to name. */
+function linesFor(caps: ResolvedCap, spent: Spent, reserved: boolean | undefined): Line[] {
+  const lines: Line[] = [
+    {
+      period: "week",
+      usedCents: spent.week,
+      capCents: effectiveCap(caps.weekCents, reserved, DAYS_IN_WEEK),
+      fullCents: caps.weekCents,
+    },
+    {
+      period: "day",
+      usedCents: spent.day,
+      capCents: effectiveCap(caps.capCents, reserved),
+      fullCents: caps.capCents,
+    },
+  ];
+  return lines.filter((line) => line.capCents > 0);
+}
+
+const roomIn = (line: Line) => line.capCents - line.usedCents;
+
+/**
+ * Tell the operator that an account ran into its limit: only for a plan's REAL
+ * ceiling. With a reserve active, an ordinary call stopping at (cap - reserve)
+ * is the feature working — the judge still has budget and nothing has degraded.
+ * Alerting there would spend the once-per-day dedupe and then swallow the
+ * full-cap alert, which is the one that means the judge has actually gone dark.
+ * A limit somebody set for this account is reached on purpose.
+ */
+function reportTrip(userId: string, caps: ResolvedCap, line: Line): void {
+  if (line.capCents !== line.fullCents || caps.accountLimit) return;
+  // Fire-and-forget visibility: once per user per UTC day (deduped inside).
+  void notifyCostCapTrip({
+    scope: "user",
+    userId,
+    usedCents: line.usedCents,
+    capCents: line.capCents,
+    ...(line.period === "week" ? { period: "week" as const } : {}),
+  });
+}
+
+/** What the gate says, without telling anyone. */
+function assess(caps: ResolvedCap, spent: Spent, reserved: boolean | undefined) {
+  const lines = linesFor(caps, spent, reserved);
+  const { freeCapApplied } = caps;
+  if (lines.length === 0) {
+    const result: CostGateResult = {
+      allowed: true,
+      remainingCents: Number.POSITIVE_INFINITY,
+      usedCents: 0,
+      capCents: 0,
+      freeCapApplied,
+    };
+    return { result, refusedBy: null };
+  }
+  const refusedBy = lines.find((line) => roomIn(line) <= 0) ?? null;
+  const line = refusedBy ?? lines.reduce((a, b) => (roomIn(b) < roomIn(a) ? b : a));
+  const { usedCents, capCents, period } = line;
+  const result: CostGateResult = {
+    allowed: !refusedBy,
+    remainingCents: refusedBy ? 0 : roomIn(line),
+    usedCents,
+    capCents,
+    freeCapApplied,
+    ...(caps.weekCents > 0 ? { period } : {}),
+    ...(refusedBy
+      ? {
+          reason: `${period === "week" ? "Weekly" : "Daily"} cap reached (${usedCents}¢/${capCents}¢)`,
+        }
+      : {}),
+  };
+  return { result, refusedBy };
 }
 
 /**
- * Check whether `userId` is allowed to make another paid LLM call today.
+ * Check whether `userId` is allowed to make another paid LLM call now.
  * Reads but does not mutate. Cap = 0 disables the gate entirely.
  *
  * `reserved` marks a call that may draw on the judge's reserved slice. Only
@@ -165,50 +324,40 @@ export async function checkCostGate(
   userId: string,
   options: { reserved?: boolean } = {},
 ): Promise<CostGateResult> {
-  const { capCents: fullCap, freeCapApplied } = await resolveCapCents(userId);
-  // Ordinary calls stop early so the judge always has somewhere to spend.
-  const cap = effectiveCap(fullCap, options.reserved);
-  if (cap <= 0) {
-    return {
-      allowed: true,
-      remainingCents: Number.POSITIVE_INFINITY,
-      usedCents: 0,
-      capCents: 0,
-      freeCapApplied,
-    };
+  const caps = await resolveCapCents(userId);
+  if (linesFor(caps, { day: 0, week: 0 }, options.reserved).length === 0) {
+    return assess(caps, { day: 0, week: 0 }, options.reserved).result;
   }
-  const row = await prisma.llmCostLedger.findUnique({
-    where: { userId_dayKey: { userId, dayKey: utcDayKey() } },
-    select: { cents: true },
-  });
-  const used = row?.cents ?? 0;
-  if (used >= cap) {
-    // Fire-and-forget visibility: once per user per UTC day (deduped inside).
-    // Only the REAL ceiling is an incident. With a reserve active, an ordinary
-    // call stopping at (cap - reserve) is the feature working — the judge still
-    // has budget and nothing has degraded. Alerting there would spend the
-    // once-per-day dedupe and then swallow the full-cap alert, which is the one
-    // that means the judge has actually gone dark. The alert text says exactly
-    // that ("judge degrades to keyword fallback"), so firing it early would also
-    // be false.
-    if (cap === fullCap) {
-      void notifyCostCapTrip({ scope: "user", userId, usedCents: used, capCents: cap });
-    }
-    return {
-      allowed: false,
-      remainingCents: 0,
-      usedCents: used,
-      capCents: cap,
-      freeCapApplied,
-      reason: `Daily cap reached (${used}¢/${cap}¢)`,
-    };
-  }
+  const spent = await readSpent(userId, caps.weekCents > 0, new Date());
+  const { result, refusedBy } = assess(caps, spent, options.reserved);
+  if (refusedBy) reportTrip(userId, caps, refusedBy);
+  return result;
+}
+
+/** Where the account stands this week, for the bar in Settings (ai-share.ts). */
+export interface WeekStanding {
+  /** Used this week, with what is still too small for the ledger's whole cents. */
+  usedCents: number;
+  limitCents: number;
+  /** What the gate would say to an ordinary call, and to mail sorting. */
+  ordinary: CostGateResult;
+  sorting: CostGateResult;
+}
+
+/** Null while the limit is not weekly for this account. Fires no alert. */
+export async function readWeekStanding(
+  userId: string,
+  now: Date = new Date(),
+): Promise<WeekStanding | null> {
+  const caps = await resolveCapCents(userId);
+  if (caps.weekCents <= 0) return null;
+  const spent = await readSpent(userId, true, now);
+  const carried = fractionalCarry.get(userId);
   return {
-    allowed: true,
-    remainingCents: cap - used,
-    usedCents: used,
-    capCents: cap,
-    freeCapApplied,
+    usedCents: spent.week + (carried?.dayKey === utcDayKey(now) ? carried.frac : 0),
+    limitCents: caps.weekCents,
+    ordinary: assess(caps, spent, false).result,
+    sorting: assess(caps, spent, true).result,
   };
 }
 
@@ -248,8 +397,9 @@ export async function readFreeAllowance(
   userId: string,
   now: Date = new Date(),
 ): Promise<FreeAllowance | null> {
-  const { capCents: fullCap, freeCapApplied } = await resolveCapCents(userId);
-  if (!freeCapApplied) return null;
+  const { capCents: fullCap, weekCents, freeCapApplied } = await resolveCapCents(userId);
+  // With the weekly limit the bar says it (ai-share.ts); a daily figure would contradict it.
+  if (!freeCapApplied || weekCents > 0) return null;
   const limitCents = effectiveCap(fullCap, false);
   if (limitCents <= 0) return null;
   const row = await prisma.llmCostLedger.findUnique({
@@ -283,9 +433,10 @@ export async function recordCostUsage(
   cents: number,
   model: string | null,
   options: { reserved?: boolean } = {},
-): Promise<{ totalCents: number; overCap: boolean } | null> {
+): Promise<{ totalCents: number; overCap: boolean; period?: LimitPeriod } | null> {
   const safeCents = Number.isFinite(cents) ? Math.max(0, cents) : 0;
-  const dayKey = utcDayKey();
+  const now = new Date();
+  const dayKey = utcDayKey(now);
   const carried = fractionalCarry.get(userId);
   const priorFrac = carried && carried.dayKey === dayKey ? carried.frac : 0;
   const combined = priorFrac + safeCents;
@@ -315,17 +466,17 @@ export async function recordCostUsage(
     // Commit the carry only after the DB write landed: on failure the whole
     // charge is dropped (existing best-effort contract), not half-absorbed.
     fractionalCarry.set(userId, { dayKey, frac: nextFrac });
-    const { capCents: fullCap } = await resolveCapCents(userId);
-    const cap = effectiveCap(fullCap, options.reserved);
-    const overCap = cap > 0 && row.cents > cap;
-    if (overCap && cap === fullCap) {
-      // The increment that crossed the REAL ceiling — surface it (deduped per
-      // day). An ordinary call crossing (cap - reserve) is the reserve doing
-      // its job, not an incident, and alerting there would spend the
-      // once-a-day dedupe before the trip that actually darkens the judge.
-      void notifyCostCapTrip({ scope: "user", userId, usedCents: row.cents, capCents: cap });
-    }
-    return { totalCents: row.cents, overCap };
+    const caps = await resolveCapCents(userId);
+    const weekly = caps.weekCents > 0;
+    const spent = weekly ? await readSpent(userId, true, now) : { day: row.cents, week: row.cents };
+    const crossed = linesFor(caps, spent, options.reserved).find((line) => roomIn(line) < 0);
+    // The increment that crossed the REAL ceiling — surface it (deduped per day).
+    if (crossed) reportTrip(userId, caps, crossed);
+    return {
+      totalCents: row.cents,
+      overCap: crossed !== undefined,
+      ...(weekly && crossed ? { period: crossed.period } : {}),
+    };
   } catch (err) {
     // The ledger is best-effort accounting; never fail the user-facing call
     // because of a write here. But a sustained failure means we're silently
@@ -378,7 +529,7 @@ export async function checkGlobalCostGate(): Promise<CostGateResult> {
     return { allowed: true, remainingCents: Number.POSITIVE_INFINITY, usedCents: 0, capCents: 0 };
   }
   const row = await prisma.globalCostLedger.findUnique({
-    where: { dayKey: utcDayKey() },
+    where: { dayKey: utcDayKey(new Date()) },
     select: { microCents: true },
   });
   const used = (row?.microCents ?? 0) / MICRO_PER_CENT;
@@ -416,7 +567,7 @@ export async function recordGlobalCostUsage(
   if (amount <= 0) return null;
   const micro = Math.round(amount * MICRO_PER_CENT);
   if (micro <= 0) return null;
-  const dayKey = utcDayKey();
+  const dayKey = utcDayKey(new Date());
   const row = await prisma.globalCostLedger.upsert({
     where: { dayKey },
     create: { dayKey, microCents: micro, callCount: 1 },

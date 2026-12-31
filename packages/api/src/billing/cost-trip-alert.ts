@@ -26,6 +26,8 @@ export interface CostCapTripInput {
   userId?: string;
   usedCents: number;
   capCents: number;
+  /** The weekly limit was reached (cost-guard.ts); absent = the daily one. */
+  period?: "week";
 }
 
 export interface CostTripSnapshot {
@@ -86,8 +88,9 @@ export async function notifyCostCapTrip(input: CostCapTripInput): Promise<void> 
     const label =
       input.scope === "global"
         ? "Global daily LLM cost ceiling tripped"
-        : `Daily LLM cost cap tripped for user ${input.userId}`;
-    const message = `${label}: ${usedRounded}¢/${input.capCents}¢ on ${tripState.dayKey}. Paid LLM calls in this scope are blocked (judge degrades to keyword fallback) until UTC midnight.`;
+        : `${input.period === "week" ? "Weekly" : "Daily"} LLM cost cap tripped for user ${input.userId}`;
+    const until = input.period === "week" ? "Monday 00:00 UTC" : "UTC midnight";
+    const message = `${label}: ${usedRounded}¢/${input.capCents}¢ on ${tripState.dayKey}. Paid LLM calls in this scope are blocked (judge degrades to keyword fallback) until ${until}.`;
 
     console.error(`[cost-guard] ${message}`);
     captureError(new Error(`Cost cap tripped (${input.scope})`), {

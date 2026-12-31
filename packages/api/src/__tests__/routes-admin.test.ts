@@ -20,6 +20,12 @@ vi.mock("../mail/email.js", () => ({
   sendBetaInviteEmail: (...args: unknown[]) => sendBetaInviteEmailSpy(...args),
 }));
 
+const setAccountAiLimit = vi.hoisted(() => vi.fn(async (_input: unknown) => true));
+vi.mock("../billing/account-ai-limit.js", async (original) => ({
+  ...(await original<typeof import("../billing/account-ai-limit.js")>()),
+  setAccountAiLimit,
+}));
+
 type StoredWaitlist = {
   id: string;
   email: string;
@@ -1593,5 +1599,46 @@ describe("GET /api/admin/llm-unit-economics", () => {
     }
     expect(loadUnitEconomicsReport).not.toHaveBeenCalled();
     await app.close();
+  });
+});
+
+describe("PATCH /api/admin/users/:id aiWeeklyLimitCents", () => {
+  const patch = async (payload: Record<string, unknown>) => {
+    const app = await buildApp();
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/admin/users/user-1",
+      headers: { authorization: `Bearer ${ADMIN_TOKEN}` },
+      payload,
+    });
+    await app.close();
+    return res;
+  };
+
+  beforeEach(() => {
+    delete process.env.ADMIN_EMAILS;
+    setAccountAiLimit.mockReset().mockResolvedValue(true);
+  });
+
+  it.each([
+    250,
+    null,
+  ])("sets %s through the function that records it, with the admin's id", async (limit) => {
+    expect((await patch({ aiWeeklyLimitCents: limit })).statusCode).toBe(200);
+    expect(setAccountAiLimit).toHaveBeenCalledExactlyOnceWith({
+      userId: "user-1",
+      limitCents: limit,
+      actor: { userId: expect.any(String), kind: "KLORN_ADMIN" },
+    });
+  });
+
+  it.each([0, -5, 1.5, 100_001, "50"])("refuses %s", async (limit) => {
+    expect((await patch({ aiWeeklyLimitCents: limit })).statusCode).toBe(400);
+    expect(setAccountAiLimit).not.toHaveBeenCalled();
+  });
+
+  it("leaves the limit alone when only the plan changes", async () => {
+    expect((await patch({ plan: "PRO" })).statusCode).toBe(200);
+    expect(setAccountAiLimit).not.toHaveBeenCalled();
   });
 });

@@ -2350,6 +2350,22 @@ const ko: Record<string, string> = {
     "Pro에서는 이 메일이 지금 온 이유와 보낸 사람과의 지난 대화를 함께 보여줍니다.",
   "proFeature.chatModel":
     "무료 요금제는 Claude Haiku로 대화합니다. Claude Sonnet과 Opus는 Pro에 포함됩니다.",
+  "aiShare.title": "이번 주 AI 사용량",
+  "aiShare.percent": "{percent}% 사용",
+  "aiShare.resets": "{when}에 새로 시작됩니다.",
+  "aiShare.covers":
+    "메일 분류, 요약, 대화, 답장 초안, 에이전트까지 AI가 하는 일을 모두 더한 값입니다.",
+  "aiShare.state.paused_today":
+    "오늘 많이 사용해서 대화, 요약, 초안은 잠시 쉽니다. {when}에 다시 시작됩니다. 메일 분류는 계속됩니다.",
+  "aiShare.state.sorting_only":
+    "대화, 요약, 초안은 {when}까지 쉽니다. 남은 양은 메일 분류에 씁니다.",
+  "aiShare.state.used_up":
+    "이번 주 한도를 모두 썼습니다. 대화, 요약, 초안은 {when}까지 쉽니다. 그때까지 메일은 간단한 규칙으로 분류합니다.",
+  "aiShare.ownKey": "내 AI 키가 연결되어 있습니다. 내 키로 처리한 일은 여기에 포함되지 않습니다.",
+  "weeklyCap.free":
+    "이번 주 무료 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 플랜 및 사용량에서 볼 수 있습니다.",
+  "weeklyCap.paid":
+    "이번 주 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 플랜 및 사용량에서 볼 수 있습니다.",
   "dailyCap.free": "오늘 무료 AI 할당량을 모두 사용했습니다. 00:00 UTC에 초기화됩니다.",
   "dailyCap.paid":
     "오늘 AI 할당량을 모두 사용했습니다. 00:00 UTC에 초기화되며, 설정에서 내 모델 키를 추가할 수도 있습니다.",
@@ -4422,6 +4438,7 @@ const ko: Record<string, string> = {
   "providerFailure.unavailable":
     "지금 {service}을(를) 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
   "providerFailure.tooManyRequests": "지금 요청이 너무 많습니다. 1분 후 다시 시도하세요.",
+  "providerFailure.weeklyCap": "이번 주 AI 한도를 모두 사용했습니다. 월요일에 새로 시작됩니다.",
   "providerFailure.dailyCap": "오늘의 AI 한도를 모두 사용했습니다. 내일 초기화됩니다.",
   "providerFailure.serviceUnavailable": "Klorn을 잠시 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
   "providerFailure.internal": "Klorn 쪽에서 문제가 발생했습니다. 잠시 후 다시 시도하세요.",

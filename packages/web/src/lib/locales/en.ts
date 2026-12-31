@@ -2368,6 +2368,22 @@ const en: Record<string, string> = {
   "proFeature.drive": "Connecting Google Drive is a Pro feature.",
   "proFeature.threadBrief": "Pro adds why this mail came now and your history with the sender.",
   "proFeature.chatModel": "Free talks in Claude Haiku. Claude Sonnet and Opus are part of Pro.",
+  "aiShare.title": "AI use this week",
+  "aiShare.percent": "{percent}% used",
+  "aiShare.resets": "Starts afresh on {when}.",
+  "aiShare.covers":
+    "Counts everything AI does for you: sorting, summaries, chat, drafts and the agent.",
+  "aiShare.state.paused_today":
+    "You used a lot today, so chat, summaries and drafts are waiting. They go on {when}. Your mail is still being sorted.",
+  "aiShare.state.sorting_only":
+    "Chat, summaries and drafts are waiting until {when}. What is left is kept for sorting your mail.",
+  "aiShare.state.used_up":
+    "This week's limit is used up. Chat, summaries and drafts are waiting until {when}. Until then your mail is sorted by simple rules.",
+  "aiShare.ownKey": "Your own AI key is connected. What runs on it is not counted here.",
+  "weeklyCap.free":
+    "You've used this week's free AI limit. Settings → Plan & usage shows when it starts afresh.",
+  "weeklyCap.paid":
+    "You've used this week's AI limit. Settings → Plan & usage shows when it starts afresh.",
   "dailyCap.free": "You've used today's free AI allowance. It resets at 00:00 UTC.",
   "dailyCap.paid":
     "You've used today's AI allowance. It resets at 00:00 UTC, or you can add your own model key in Settings.",
@@ -4435,6 +4451,7 @@ const en: Record<string, string> = {
   "providerFailure.rateLimited": "{service} is limiting requests right now. Try again in a minute.",
   "providerFailure.unavailable": "{service} is unavailable right now. Try again shortly.",
   "providerFailure.tooManyRequests": "Too many requests right now. Try again in a minute.",
+  "providerFailure.weeklyCap": "This week's AI limit is used up. It starts afresh on Monday.",
   "providerFailure.dailyCap": "Today's AI limit is used up. It resets tomorrow.",
   "providerFailure.serviceUnavailable": "Klorn is briefly unavailable. Try again shortly.",
   "providerFailure.internal": "Something went wrong on our side. Try again shortly.",

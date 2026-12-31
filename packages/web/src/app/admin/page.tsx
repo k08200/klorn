@@ -14,6 +14,8 @@ interface UserRow {
   name: string | null;
   role: string;
   plan: string;
+  /** The account's own weekly AI limit in US cents; null = the plan's. */
+  aiWeeklyLimitCents?: number | null;
   stripeId: string | null;
   createdAt: string;
   messageCount: number;
@@ -179,7 +181,7 @@ function AdminDashboard() {
       .finally(() => setLoading(false));
   }, [token, toast]);
 
-  const updateUser = async (id: string, data: { plan?: string; role?: string }) => {
+  const updateUser = async (id: string, data: UserChange) => {
     try {
       const updated = await apiFetch<UserRow>(`/api/admin/users/${id}`, {
         method: "PATCH",
@@ -590,6 +592,7 @@ function AdminDashboard() {
                     <th className="p-3 pr-4">Name</th>
                     <th className="p-3 pr-4">Role</th>
                     <th className="p-3 pr-4">Plan</th>
+                    <th className="p-3 pr-4">AI limit ($/week)</th>
                     <th className="p-3 pr-4">Turns</th>
                     <th className="p-3 pr-4">Threads</th>
                     <th className="p-3 pr-4">Joined</th>
@@ -633,6 +636,9 @@ function AdminDashboard() {
                           <option value="PRO">PRO</option>
                           <option value="ENTERPRISE">ENTERPRISE</option>
                         </select>
+                      </td>
+                      <td className="p-3 pr-4">
+                        <AiLimitField user={u} onUpdate={updateUser} />
                       </td>
                       <td className="p-3 pr-4 tabular-nums text-ink-mid">{u.messageCount}</td>
                       <td className="p-3 pr-4 tabular-nums text-ink-mid">
@@ -797,13 +803,70 @@ function RouteStat({
   );
 }
 
+interface UserChange {
+  plan?: string;
+  role?: string;
+  aiWeeklyLimitCents?: number | null;
+}
+
+/** The highest limit the API takes (api billing/account-ai-limit.ts), in dollars. */
+const AI_LIMIT_MAX_USD = 1000;
+
+/**
+ * The account's own AI limit per week, in dollars; empty = the plan's. In force
+ * while AI_WEEKLY_LIMIT_ENABLED is on for the user. Every change is recorded.
+ */
+function AiLimitField({
+  user,
+  onUpdate,
+}: {
+  user: UserRow;
+  onUpdate: (id: string, data: UserChange) => void;
+}) {
+  const cents = user.aiWeeklyLimitCents ?? null;
+  const stored = cents === null ? "" : String(cents / 100);
+  const [value, setValue] = useState(stored);
+  useEffect(() => setValue(stored), [stored]);
+  return (
+    <form
+      className="flex items-center gap-1.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onUpdate(user.id, {
+          aiWeeklyLimitCents: value.trim() === "" ? null : Math.round(Number(value) * 100),
+        });
+      }}
+    >
+      <input
+        aria-label={`AI limit per week in dollars for ${user.email}, empty for the plan's`}
+        type="number"
+        inputMode="decimal"
+        min={0.01}
+        max={AI_LIMIT_MAX_USD}
+        step={0.01}
+        placeholder="Plan"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        className="min-h-11 w-20 rounded border border-line bg-surface-panel px-2 py-1 text-role-caption text-ink focus:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent/25"
+      />
+      <button
+        type="submit"
+        disabled={value.trim() === stored}
+        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line px-2 text-role-caption font-medium text-ink disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/35"
+      >
+        Set
+      </button>
+    </form>
+  );
+}
+
 function UserCard({
   user,
   onUpdate,
   onDelete,
 }: {
   user: UserRow;
-  onUpdate: (id: string, data: { plan?: string; role?: string }) => void;
+  onUpdate: (id: string, data: UserChange) => void;
   onDelete: (id: string, email: string) => void;
 }) {
   return (
@@ -857,6 +920,10 @@ function UserCard({
             <option value="ENTERPRISE">ENTERPRISE</option>
           </select>
         </label>
+      </div>
+      <div className="mt-3 text-role-caption text-ink-mid">
+        <p className="mb-1">AI limit ($/week)</p>
+        <AiLimitField user={user} onUpdate={onUpdate} />
       </div>
       <div className="mt-3 flex gap-4 text-role-caption tabular-nums text-ink-mid">
         <span>Turns: {user.messageCount}</span>

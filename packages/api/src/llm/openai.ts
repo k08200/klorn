@@ -196,9 +196,14 @@ interface CallGate {
 /**
  * Stable machine-readable reason clients branch on (never on the message):
  * DAILY_COST_CAP_FREE is the free-tier cap, where upgrading helps;
- * DAILY_COST_CAP is the paid per-user cap or the shared global ceiling.
+ * DAILY_COST_CAP is the paid per-user cap or the shared global ceiling. The
+ * WEEKLY pair is the same while the limit runs for a week (billing/ai-week.ts).
  */
-export type DailyCostCapCode = "DAILY_COST_CAP" | "DAILY_COST_CAP_FREE";
+export type DailyCostCapCode =
+  | "DAILY_COST_CAP"
+  | "DAILY_COST_CAP_FREE"
+  | "WEEKLY_COST_CAP"
+  | "WEEKLY_COST_CAP_FREE";
 
 export class DailyCostCapExceededError extends Error {
   readonly code: DailyCostCapCode;
@@ -235,8 +240,22 @@ export function dailyCostCapMessageFor(freeCapApplied: boolean): string {
   return freeCapApplied ? DAILY_COST_CAP_UPGRADE_MESSAGE : DAILY_COST_CAP_MESSAGE;
 }
 
-/** The per-user cap refusal: message and code both follow freeCapApplied. */
-function perUserCapError(freeCapApplied: boolean): DailyCostCapExceededError {
+export const WEEKLY_COST_CAP_MESSAGE =
+  "You've used this week's AI limit. It starts afresh on Monday. To go on right now, add your own API key in Settings.";
+
+export const WEEKLY_COST_CAP_UPGRADE_MESSAGE =
+  "You've used this week's free AI limit. It starts afresh on Monday. Upgrade to Pro for a higher limit.";
+
+/** The per-user cap refusal: message and code follow the limit that was reached. */
+function perUserCapError(
+  freeCapApplied: boolean,
+  period: "day" | "week" = "day",
+): DailyCostCapExceededError {
+  if (period === "week") {
+    return freeCapApplied
+      ? new DailyCostCapExceededError(WEEKLY_COST_CAP_UPGRADE_MESSAGE, "WEEKLY_COST_CAP_FREE")
+      : new DailyCostCapExceededError(WEEKLY_COST_CAP_MESSAGE, "WEEKLY_COST_CAP");
+  }
   return new DailyCostCapExceededError(
     dailyCostCapMessageFor(freeCapApplied),
     freeCapApplied ? "DAILY_COST_CAP_FREE" : "DAILY_COST_CAP",
@@ -294,7 +313,7 @@ async function enforceCostGates(
       // Klorn's money once the cap is reached. Nothing is pre-billed: the
       // per-user and global pre-bills below are skipped for userKeyAvailable.
       if (userKeyAvailable) return { userKeyOnly: true };
-      throw perUserCapError(gate.freeCapApplied === true);
+      throw perUserCapError(gate.freeCapApplied === true, gate.period);
     }
     if (!userKeyAvailable) {
       // Await the pre-bill so the atomic increment lands before we return, and
@@ -303,7 +322,7 @@ async function enforceCostGates(
       // check-then-act TOCTOU under concurrency / multi-dyno).
       const usage = await recordCostUsage(userId, estCents, model, { reserved });
       if (usage?.overCap) {
-        throw perUserCapError(gate.freeCapApplied === true);
+        throw perUserCapError(gate.freeCapApplied === true, usage.period);
       }
     }
   }

@@ -2211,6 +2211,18 @@ const zh: Record<string, string> = {
   "proFeature.drive": "连接 Google Drive 是 Pro 功能。",
   "proFeature.threadBrief": "Pro 会说明这封邮件为何此时到来，以及你与发件人的往来。",
   "proFeature.chatModel": "免费版使用 Claude Haiku 对话。Claude Sonnet 和 Opus 属于 Pro。",
+  "aiShare.title": "本周 AI 用量",
+  "aiShare.percent": "已用 {percent}%",
+  "aiShare.resets": "将于{when}重新开始计算。",
+  "aiShare.covers": "包含 AI 为你做的所有事情：邮件分类、摘要、对话、回复草稿和代理。",
+  "aiShare.state.paused_today":
+    "今天用得较多，对话、摘要和草稿暂停，将于{when}恢复。邮件分类继续进行。",
+  "aiShare.state.sorting_only": "对话、摘要和草稿暂停至{when}。剩余额度留给邮件分类。",
+  "aiShare.state.used_up":
+    "本周额度已用完。对话、摘要和草稿暂停至{when}。在此之前，邮件按简单规则分类。",
+  "aiShare.ownKey": "你已连接自己的 AI 密钥。用它处理的内容不计入这里。",
+  "weeklyCap.free": "你本周的免费 AI 额度已用完。可在“设置 → 套餐与用量”查看何时重新开始。",
+  "weeklyCap.paid": "你本周的 AI 额度已用完。可在“设置 → 套餐与用量”查看何时重新开始。",
   "dailyCap.free": "你今天的免费 AI 配额已用完，将于 UTC 00:00 重置。",
   "dailyCap.paid":
     "你今天的 AI 配额已用完，将于 UTC 00:00 重置；你也可以在设置中添加自己的模型密钥。",
@@ -4148,6 +4160,7 @@ const zh: Record<string, string> = {
   "providerFailure.rateLimited": "{service} 目前正在限制请求。请一分钟后重试。",
   "providerFailure.unavailable": "{service} 目前不可用。请稍后重试。",
   "providerFailure.tooManyRequests": "当前请求过多。请一分钟后重试。",
+  "providerFailure.weeklyCap": "本周的 AI 额度已用完。将于周一重新开始计算。",
   "providerFailure.dailyCap": "今天的 AI 额度已用完。明天会重置。",
   "providerFailure.serviceUnavailable": "Klorn 暂时不可用。请稍后重试。",
   "providerFailure.internal": "Klorn 这边出了问题。请稍后重试。",

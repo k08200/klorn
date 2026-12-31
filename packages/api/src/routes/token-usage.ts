@@ -6,7 +6,9 @@
 
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
+import { readAiShare } from "../billing/ai-share.js";
 import { db, prisma } from "../db.js";
+import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 
 // Per-route rate limit config
 const rateLimitConfig = { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } };
@@ -29,6 +31,13 @@ const usageQuerySchema = {
 
 export async function tokenUsageRoutes(app: FastifyInstance) {
   app.addHook("preHandler", requireAuth);
+
+  // GET /api/usage/share — this week's share of the AI limit (billing/ai-share.ts).
+  // `share: null` = the weekly limit is not on for this user.
+  app.get("/share", rateLimitConfig, async (request) => {
+    const userId = getUserId(request);
+    return { share: await readAiShare(userId, await getUserLlmCredentials(userId)) };
+  });
 
   // GET /api/usage — Overall usage stats for the current user
   app.get(

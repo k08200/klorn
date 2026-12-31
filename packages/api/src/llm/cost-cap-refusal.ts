@@ -1,5 +1,17 @@
 import type { DailyCostCapCode } from "./openai.js";
 
+/** Every code once; the Record makes the compiler reject one that is missing. */
+const CODES: Readonly<Record<DailyCostCapCode, true>> = {
+  DAILY_COST_CAP: true,
+  DAILY_COST_CAP_FREE: true,
+  WEEKLY_COST_CAP: true,
+  WEEKLY_COST_CAP_FREE: true,
+};
+
+function isCostCapCode(value: unknown): value is DailyCostCapCode {
+  return typeof value === "string" && Object.hasOwn(CODES, value);
+}
+
 /** HTTP status every surface answers when the daily cost cap refuses a call. */
 export const COST_CAP_HTTP_STATUS = 429;
 
@@ -25,6 +37,6 @@ export function costCapRefusal(err: unknown): CostCapRefusal | null {
   const code = (err as { code?: unknown }).code;
   return {
     error: err.message,
-    code: code === "DAILY_COST_CAP_FREE" ? "DAILY_COST_CAP_FREE" : "DAILY_COST_CAP",
+    code: isCostCapCode(code) ? code : "DAILY_COST_CAP",
   };
 }
