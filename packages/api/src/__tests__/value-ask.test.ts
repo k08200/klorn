@@ -395,6 +395,13 @@ describe("the total the model names", () => {
       "CNY",
     ],
     ["a comma for the decimals", "Totale da pagare € 1.286,40", "€ 1.286,40", 1286.4, "EUR"],
+    [
+      "a yen sign that is yuan",
+      "本期应还 ¥3,412.87\n最低还款 ¥341.29",
+      "¥3,412.87",
+      3412.87,
+      "CNY",
+    ],
     ["a dollar sign of another dollar", "Please pay S$92.43", "$92.43", 92.43, "SGD"],
   ])("is taken beside %s", (_, text, stated, amount, currency) => {
     expect(total(text, stated)).toEqual({ amount, currency });

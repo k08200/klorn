@@ -253,11 +253,14 @@ export interface NamedTotal extends Money {
  */
 export function namedTotal(text: string, stated: string): NamedTotal | null {
   const digits = stated.match(DIGITS) ?? [];
-  const amounts = findMoney(stated, text).map((one) => one.amount);
+  // Read with the whole mail: "¥" is yuan in a Chinese one.
+  const money = findMoney(stated, text);
+  const amounts = money.map((one) => one.amount);
   const all = amounts.length > 0 ? amounts : digits.map((one) => Number(one.replaceAll(",", "")));
   const [amount] = all;
   if (all.length !== 1 || !(amount > 0)) return null;
-  const [said, ...others] = currenciesIn(stated);
+  const [said, ...others] =
+    money.length > 0 ? money.map((one) => one.currency) : currenciesIn(stated);
   if (others.length > 0) return null;
 
   // "Total due: $99.00" in so many words, and it names the plan's $40.00: no.
