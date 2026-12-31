@@ -2621,6 +2621,13 @@ const ko: Record<string, string> = {
   "assistantHub.approvals.rejected": "거절함",
   "assistantHub.approvals.rejectFailed":
     "거절을 처리하지 못했습니다. 목록에 다시 표시했으니 다시 시도해 주세요.",
+  "supportReply.dismiss": "보내지 않기",
+  "supportReply.lookFirst": "보내기 전에 확인해 주세요",
+  "supportReply.outdated": "답장을 쓴 뒤에 대화가 이어져서 보내지 않았습니다.",
+  "supportReply.editFailed": "내용을 저장하지 못했습니다. 다시 시도하세요.",
+  "supportReply.setting.title": "상담 답장",
+  "supportReply.setting.desc": "회사 상담 창구에서 답장이 오면 Klorn이 알려 드리고 답장을 써 둡니다. 스스로 보내는 것은 자동 모드에서 아래에 허락한 연락처에만 합니다. 개인정보와 마지막 확인은 언제나 직접 보내십니다.",
+  "supportReply.setting.failed": "상담 답장 설정을 바꾸지 못했습니다. 다시 시도하세요.",
   "assistantHub.approvals.syncFailed": "메일이 연결되어 있지 않습니다. 설정에서 다시 연결하세요.",
   "assistantHub.approvals.empty.title": "승인을 기다리는 항목이 없습니다",
   "assistantHub.approvals.empty.body":

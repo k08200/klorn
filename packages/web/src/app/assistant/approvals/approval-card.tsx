@@ -7,11 +7,12 @@
  * draft is on the card, not behind a click, because approving a send sends it.
  */
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import Button from "../../../components/ui/button";
 import { useT } from "../../../lib/i18n";
 import { formatRelativeIntl } from "../../../lib/text";
 import type { ApprovalFact, ApprovalModel } from "./model";
+import { SupportReplyEditor, SupportReplyNote } from "./support-reply";
 
 /** A draft longer than this is clamped until the reader opens it. */
 const CLAMP_CHARS = 320;
@@ -34,6 +35,8 @@ interface ApprovalCardProps {
   disabled: boolean;
   onApprove: () => void;
   onReject: () => void;
+  /** Save an edited support reply; false when it was not saved. Absent: no Edit here. */
+  onSaveEdit?: (patch: { subject?: string; body?: string }) => Promise<boolean>;
   timeZone: string;
 }
 
@@ -42,13 +45,22 @@ export function approvalDomId(id: string): string {
 }
 
 export function ApprovalCard(props: ApprovalCardProps) {
-  const { model, selected, expanded, onToggleExpanded, approving, disabled } = props;
+  const { model, selected, expanded, onToggleExpanded, approving, disabled, onSaveEdit } = props;
   const { t, locale } = useT();
   const headingId = useId();
   const previewId = useId();
   const action = t(model.titleKey);
   const title = model.undo ? t("assistantHub.approvals.undoOf", { action }) : action;
-  const long = isLongPreview(model.preview);
+  const { support } = model;
+  // What the owner is asked to look at stands above a text they see whole.
+  const long = !support && isLongPreview(model.preview);
+  const [editing, setEditing] = useState(false);
+  const editButtonId = useId();
+  const closeEditor = () => {
+    setEditing(false);
+    // The editor held the focus and is gone: back to the button that opened it.
+    requestAnimationFrame(() => document.getElementById(editButtonId)?.focus());
+  };
 
   return (
     <article
@@ -92,7 +104,13 @@ export function ApprovalCard(props: ApprovalCardProps) {
         </p>
       )}
 
-      {model.preview && (
+      {support && <SupportReplyNote support={support} />}
+
+      {support && editing && onSaveEdit && (
+        <SupportReplyEditor support={support} onSave={onSaveEdit} onClose={closeEditor} />
+      )}
+
+      {model.preview && !editing && (
         <div className="mt-3 rounded-control border border-line-soft bg-surface-raised px-3 py-2">
           <p className="text-role-caption font-medium text-ink-muted">
             {t(
@@ -124,7 +142,8 @@ export function ApprovalCard(props: ApprovalCardProps) {
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+      {/* Never beside an open edit: what is sent is what was saved and is on the card. */}
+      <div className={`mt-4 flex-wrap items-center gap-x-3 gap-y-2 ${editing ? "hidden" : "flex"}`}>
         <div className="flex gap-2 max-sm:w-full">
           <Button
             variant="primary"
@@ -139,13 +158,24 @@ export function ApprovalCard(props: ApprovalCardProps) {
                 : "assistantHub.approvals.approve",
             )}
           </Button>
+          {support && onSaveEdit && (
+            <Button
+              id={editButtonId}
+              variant="secondary"
+              disabled={disabled || approving}
+              onClick={() => setEditing(true)}
+              className="max-sm:flex-1"
+            >
+              {t("chat.action.edit")}
+            </Button>
+          )}
           <Button
             variant="secondary"
             disabled={disabled || approving}
             onClick={props.onReject}
             className="max-sm:flex-1"
           >
-            {t("assistantHub.approvals.reject")}
+            {t(support ? "supportReply.dismiss" : "assistantHub.approvals.reject")}
           </Button>
         </div>
         <p className="min-w-0 text-role-caption text-ink-muted [word-break:keep-all]">

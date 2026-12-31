@@ -79,6 +79,11 @@ export function isSendOutcomeUnknown(err: unknown): boolean {
   return bodyField(parseApiError(err)?.body, "code") === "SEND_OUTCOME_UNKNOWN";
 }
 
+/** A support reply whose conversation went on (409): it was closed and not sent. */
+export function isReplyOutdated(err: unknown): boolean {
+  return bodyField(parseApiError(err)?.body, "code") === "REPLY_OUTDATED";
+}
+
 /** BYOK save refusal: the coded one, or the uncoded one an older API sends. */
 export function isByokEntitlementRefusal(err: unknown): boolean {
   if (isEntitlementRefusal(err)) return true;

@@ -7,6 +7,7 @@
  * server sent — never the raw argument that names a row.
  */
 
+import type { SupportReplyFields } from "@klorn/contract";
 import { KNOWN_TOOL_IDS, toolLabelKey } from "../../../lib/tool-labels";
 
 /** One row of GET /api/chat/pending-actions. */
@@ -22,6 +23,23 @@ export interface PendingActionItem {
   reasoning: string | null;
   result: string | null;
   createdAt: string;
+  /** The version of a prepared mail; sent back when a support reply is approved. */
+  draftVersion?: string | null;
+  /** A reply to a support desk that the owner sends, edits first or leaves (SUPPORT_REPLY). */
+  supportReply?: SupportReplyFields;
+}
+
+/** What the card of a support reply needs beside the text itself. */
+export interface SupportReplyModel {
+  /** To look at before sending; empty when there is nothing to doubt. */
+  points: string[];
+  /** Who wrote and what for, as the notice said it. */
+  notice: string | null;
+  /** The text as stored: what an edit starts from. */
+  subject: string;
+  body: string;
+  /** What the owner sees is what is sent: the server refuses another version. */
+  draftVersion: string | null;
 }
 
 /** A labelled line under the title: who it goes to, when, where. */
@@ -55,6 +73,7 @@ export interface ApprovalModel {
   /** The proposed content itself: the draft body, the event description. */
   preview: string | null;
   createdAt: string;
+  support: SupportReplyModel | null;
 }
 
 const UNDO_PREFIX = "undo_";
@@ -226,6 +245,34 @@ const CONTENT_BY_TOOL: ReadonlyMap<string, (args: Args) => Content> = new Map([
   ["update_contact", contactContent],
 ]);
 
+function supportModel(action: PendingActionItem, args: Args): SupportReplyModel | null {
+  if (!action.supportReply || action.toolName !== "send_email") return null;
+  const raw = (key: string) => {
+    const value = args.get(key);
+    return typeof value === "string" ? value : "";
+  };
+  const { points } = action.supportReply;
+  return {
+    points: Array.isArray(points) ? points.filter((p) => typeof p === "string" && p !== "") : [],
+    notice: action.reasoning?.trim() || null,
+    subject: raw("subject"),
+    body: raw("body"),
+    draftVersion: action.draftVersion ?? null,
+  };
+}
+
+/** The PATCH body of an edited support reply: only what changed. The address is not the owner's to change. */
+export function supportReplyPatch(
+  model: Pick<SupportReplyModel, "subject" | "body">,
+  edited: { subject: string; body: string },
+): { subject?: string; body?: string } {
+  const subject = edited.subject.trim();
+  return {
+    ...(subject !== model.subject ? { subject } : {}),
+    ...(edited.body !== model.body ? { body: edited.body } : {}),
+  };
+}
+
 export function approvalModel(action: PendingActionItem): ApprovalModel {
   const raw = action.toolName || "";
   const undo = raw.startsWith(UNDO_PREFIX);
@@ -236,6 +283,7 @@ export function approvalModel(action: PendingActionItem): ApprovalModel {
     ...NO_CONTENT,
     facts: argumentFacts(args, !known),
   };
+  const support = supportModel(action, args);
   return {
     id: action.id,
     titleKey: known ? toolLabelKey(tool) : UNKNOWN_APPROVAL_TITLE_KEY,
@@ -244,9 +292,11 @@ export function approvalModel(action: PendingActionItem): ApprovalModel {
     subject:
       content.subject || action.targetLabel?.trim() || action.conversationTitle?.trim() || null,
     facts: content.facts,
-    why: splitReasoning(action.reasoning),
+    // The card of a support reply says it in its own place.
+    why: support ? null : splitReasoning(action.reasoning),
     preview: content.preview,
     createdAt: action.createdAt,
+    support,
   };
 }
 

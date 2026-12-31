@@ -190,8 +190,11 @@ export interface RowParts {
   person: boolean;
 }
 
+/** Notification.type of support replies (api support-reply/store.ts). */
+export const SUPPORT_REPLY_NOTICE = "support_reply";
+
 export function mailRowParts(n: CenterNotification): RowParts {
-  if (n.sourceEmailId) {
+  if (n.sourceEmailId && n.type !== SUPPORT_REPLY_NOTICE) {
     const match = MAIL_MESSAGE.exec(n.message.trim());
     if (match) return { who: match[1].trim(), subject: match[2].trim(), person: true };
   }

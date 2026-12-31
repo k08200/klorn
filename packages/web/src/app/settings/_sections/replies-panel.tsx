@@ -6,6 +6,7 @@ import { apiFetch } from "../../../lib/api";
 import { useT } from "../../../lib/i18n";
 import { ReplyApprovals } from "./reply-approvals";
 import { PANEL, SECTION_TITLE } from "./shared";
+import { SupportRepliesRow } from "./support-replies-row";
 import type { AutomationConfig } from "./use-automation-config";
 
 const REPLY_TONE_IDS = ["MATCH_ME", "FORMAL", "FRIENDLY", "CASUAL"] as const;
@@ -247,6 +248,7 @@ export function RepliesPanel({ config }: { config: AutomationConfig | null }) {
             </div>
           )}
         </div>
+        <SupportRepliesRow config={config} />
         <ReplyApprovals mode={config ? attentionMode : null} />
       </div>
     </section>

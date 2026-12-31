@@ -2470,6 +2470,13 @@ const zh: Record<string, string> = {
   "assistantHub.approvals.approveFailed": "批准未能完成，请重试。",
   "assistantHub.approvals.rejected": "已拒绝",
   "assistantHub.approvals.rejectFailed": "未能拒绝，该项已回到列表，请重试。",
+  "supportReply.dismiss": "不发送",
+  "supportReply.lookFirst": "发送前请先查看",
+  "supportReply.outdated": "回复写好后对话又有了新内容，因此没有发送。",
+  "supportReply.editFailed": "未能保存内容。请重试。",
+  "supportReply.setting.title": "客服回复",
+  "supportReply.setting.desc": "公司客服回信时，Klorn 会通知你并写好回复。只有在自动模式下，并且是你在下方允许的联系人，Klorn 才会自行发送。个人信息和最后确认始终由你亲自发送。",
+  "supportReply.setting.failed": "无法更改客服回复设置。请重试。",
   "assistantHub.approvals.syncFailed": "邮箱未连接，请在设置中重新连接。",
   "assistantHub.approvals.empty.title": "没有等待你批准的事项",
   "assistantHub.approvals.empty.body":

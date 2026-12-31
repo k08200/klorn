@@ -18,6 +18,7 @@ import {
   monogram,
   reasonLine,
   rowLane,
+  SUPPORT_REPLY_NOTICE,
 } from "../../lib/notification-center";
 import { notificationLinkTarget } from "../../lib/notification-target";
 import { formatRelativeIntl } from "../../lib/text";
@@ -196,7 +197,14 @@ export function NotificationRow(props: NotificationRowProps) {
               {formatRelativeIntl(n.createdAt, locale, t("notifCenter.justNow"))}
             </span>
           </span>
-          <span className="block truncate text-role-meta text-ink">{subject}</span>
+          {/* A support reply is told with its whole text: what was sent, or why it was not. */}
+          <span
+            className={`block text-role-meta text-ink ${
+              n.type === SUPPORT_REPLY_NOTICE ? "whitespace-pre-line break-words" : "truncate"
+            }`}
+          >
+            {subject}
+          </span>
           {reason && (
             <span className="mt-0.5 block line-clamp-2 text-role-meta text-ink-soft">
               {reason.kind === "quote"

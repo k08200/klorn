@@ -21,7 +21,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "../../../components/toast";
 import { apiFetch } from "../../../lib/api";
-import { isEntitlementRefusal, isSendOutcomeUnknown } from "../../../lib/entitlement";
+import { isEntitlementRefusal, isReplyOutdated, isSendOutcomeUnknown } from "../../../lib/entitlement";
 import { useT } from "../../../lib/i18n";
 import { queryKeys } from "../../../lib/query-keys";
 import { captureClientError } from "../../../lib/sentry";
@@ -76,6 +76,9 @@ export function useApprovals() {
     },
   });
 
+  const latest = useRef(query.data);
+  latest.current = query.data;
+
   const invalidate = useCallback(
     () =>
       Promise.all([
@@ -115,9 +118,13 @@ export function useApprovals() {
       approvingRef.current = true;
       setApproving(id);
       setProGated(false);
+      // A support reply is sent as it stands on the card: another device may have edited it.
+      const shown = latest.current?.find((action) => action.id === id);
+      const draftVersion = shown?.supportReply ? shown.draftVersion : null;
       try {
         await apiFetch(`/api/chat/pending-actions/${encodeURIComponent(id)}/approve`, {
           method: "POST",
+          ...(draftVersion ? { body: JSON.stringify({ draftVersion }) } : {}),
         });
         markDecided(id, true);
         drop(id);
@@ -131,12 +138,18 @@ export function useApprovals() {
           setProGated(true);
           return false;
         }
-        captureClientError(err, { scope: "assistant.approvals.approve", actionId: id });
+        // The conversation went on: expected, and the card leaves with the next read.
+        const outdated = isReplyOutdated(err);
+        if (!outdated) {
+          captureClientError(err, { scope: "assistant.approvals.approve", actionId: id });
+        }
         toast(
           t(
-            isSendOutcomeUnknown(err)
-              ? "chat.action.sendUnknown"
-              : "assistantHub.approvals.approveFailed",
+            outdated
+              ? "supportReply.outdated"
+              : isSendOutcomeUnknown(err)
+                ? "chat.action.sendUnknown"
+                : "assistantHub.approvals.approveFailed",
           ),
           "error",
         );
@@ -150,6 +163,25 @@ export function useApprovals() {
       }
     },
     [drop, invalidate, markDecided, t, toast],
+  );
+
+  /** Save an edited support reply. The new text is on the card before this resolves. */
+  const saveEdit = useCallback(
+    async (id: string, patch: { subject?: string; body?: string }): Promise<boolean> => {
+      if (Object.keys(patch).length === 0) return true;
+      try {
+        await apiFetch(`/api/chat/pending-actions/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify(patch),
+        });
+        await invalidate();
+        return true;
+      } catch (err) {
+        captureClientError(err, { scope: "assistant.approvals.edit", actionId: id });
+        return false;
+      }
+    },
+    [invalidate],
   );
 
   const sendReject = useCallback(
@@ -255,6 +287,7 @@ export function useApprovals() {
     refresh,
     approving,
     approve,
+    saveEdit,
     proGated,
     held,
     reject,

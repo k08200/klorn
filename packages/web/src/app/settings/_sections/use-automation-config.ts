@@ -36,6 +36,8 @@ export interface AutomationConfig {
   attentionMode?: string;
   autoReplyGuideline?: string | null;
   autoReplyGuidelineDefault?: string;
+  /** The account's switch for support replies; sent only while SUPPORT_REPLY is open to it. */
+  supportReplies?: boolean;
   /**
    * Attention engine v3 daily interrupt budget: sent only for a user under the
    * policy (routes/automations.ts interruptBudgetFields). null = the default.

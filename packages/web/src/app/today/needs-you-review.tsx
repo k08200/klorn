@@ -96,6 +96,7 @@ export function NeedsYouReview(props: NeedsYouReviewProps) {
               disabled={approvals.approving !== null}
               onApprove={() => void approve(model)}
               onReject={() => setRejecting(model)}
+              onSaveEdit={(patch) => approvals.saveEdit(model.id, patch)}
               timeZone={timeZone}
             />
           )}

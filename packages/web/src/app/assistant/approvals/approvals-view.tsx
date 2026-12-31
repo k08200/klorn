@@ -78,7 +78,12 @@ export function ApprovalsView() {
           )}
           {approvals.proGated && <ProFeatureNotice className="mb-3" />}
           {settled && (
-            <ApprovalList models={models} approving={approvals.approving} decisions={decisions} />
+            <ApprovalList
+              models={models}
+              approving={approvals.approving}
+              decisions={decisions}
+              onSaveEdit={approvals.saveEdit}
+            />
           )}
         </section>
 
@@ -118,9 +123,10 @@ interface ApprovalListProps {
   /** The card whose approval is on its way to the server, if any. */
   approving: string | null;
   decisions: ReturnType<typeof useApprovalDecisions>;
+  onSaveEdit: ReturnType<typeof useApprovals>["saveEdit"];
 }
 
-function ApprovalList({ models, approving, decisions }: ApprovalListProps) {
+function ApprovalList({ models, approving, decisions, onSaveEdit }: ApprovalListProps) {
   const { t } = useT();
   const router = useRouter();
   const timeZone = useDisplayTimeZone();
@@ -153,6 +159,7 @@ function ApprovalList({ models, approving, decisions }: ApprovalListProps) {
             disabled={approving !== null && approving !== model.id}
             onApprove={() => void decisions.approve(model)}
             onReject={() => decisions.startReject(model)}
+            onSaveEdit={(patch) => onSaveEdit(model.id, patch)}
             timeZone={timeZone}
           />
         </li>
