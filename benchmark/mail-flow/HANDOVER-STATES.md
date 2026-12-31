@@ -17,6 +17,37 @@ The same gap was found in the replies to support desks; they were tested again w
 set is little. A test with exactly what the product can give is due before anybody relies on the state. It costs
 money, so the founder has to agree to the sum first.
 
+## Seven questions, answered
+
+Looked up in the founder's own messages to this session. **Decided** is what the founder said; **proposed** is mine.
+
+1. **What a person sees.** Decided (12-30): not kinds of mail but the state of a *matter*, four of them, and a
+   yes/no path to get there that begins with who wrote the mail. Three groups were refused. A "hidden" group
+   was questioned, because clearing up already does that job. **Nothing was said or drawn here about a
+   screen, or about the states as Mail's main filter.** Proposed: one state for each matter, four filters, a
+   mail shows the state of its matter.
+2. **Situations changed by the founder:** 18 and 26 (personal data: the owner sends), 23 and 84 (last confirmations:
+   the owner sends), 28 (warm thanks sent alone, then "완료되었습니다"), 33 (a sales mail with only the name
+   changed), 35 (three times the usual bill, already paid, is the owner's), 38 and 70 (a coupon on a receipt is
+   remembered), 51 (copy button, bin after ten minutes), 72 (advertisements are kept 30 days, then deleted).
+   A meeting on Home that a later mail moved is shown as a difference. None was rejected. **The other ones were
+   never confirmed one by one.**
+3. **When the model is unsure.** Not decided. Fixed in code: a verified mail is never hidden on a guess. Proposed: never
+   `done`; `mine`, with the sentence that is in doubt; the same when there is no reading or two readings differ.
+4. **What moves by itself.** Written down, not built: the owner replied -> `waiting`; the other side answered ->
+   judged again; an answer beside the question -> stays `waiting`; the day they named, a deadline less one day, or
+   three working days have passed -> `mine`. To `done` without the person: only on a fact in a verified mail
+   (delivered, paid, cancelled, refused, code expired) and after the AI's thanks for a solved case (decided).
+   Proposed: never because time has passed or the talk went quiet, always visible, always to be taken back.
+5. **Replacing the lanes inside.** Not measured, so no. The phone does not follow from the state: `ring` is an answer
+   of its own (a code is `done` and rings; most of `mine` does not). Appointments need their own date and place.
+   Proposed: show the states, keep `tier` for alerts and the calendar until both have been compared on the same mail.
+6. **English and Chinese words.** Not decided. The Korean words were my wording on the page, the founder has used the page with
+   them. Proposed: "For you / Waiting / To read / Done" and "需要我处理 / 等待中 / 仅供查看 / 已完成".
+7. **What would go wrong from the branch alone:** taking `send` in the table as leave to send; trusting 81 of 86;
+   giving a state to each mail, so that four parcel mails become four things to do; `waiting` although no reply went out;
+   asking the model how often the owner has asked; using `flow.mjs` where the table is newer; reading only received mail.
+
 ## What gave 81 and 83 of 86
 
 - Commit `329c57a95`, set 4 (`cases-4a.json`, `cases-4b.json`), `claude-haiku-5-5`, temperature 0, two runs.
