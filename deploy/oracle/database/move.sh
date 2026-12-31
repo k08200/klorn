@@ -176,9 +176,14 @@ to-supabase)
 		  if exists (select 1 from pg_roles where rolname=r) then
 		    execute format('revoke all on all tables in schema public from %I', r); execute format('revoke all on all sequences in schema public from %I', r); execute format('revoke all on all functions in schema public from %I', r);
 		  end if; end loop; end $$;
+		-- A new function may be called by everybody, and the web roles are part of that. Not
+		-- so ours; those of an extension (pg_trgm) stay open.
+		do $$ declare f text; begin for f in select p.oid::regprocedure::text from pg_proc p where pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e') loop
+		  execute 'revoke execute on function ' || f || ' from public'; end loop; end $$;
 		analyze;
 	Q
 	[ "$(far_sql -c "select count(*) from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated')")" = 0 ] || undo "public web roles can still reach tables on Supabase"
+	[ "$(far_sql -c "select count(*) from pg_proc p, pg_roles r where r.rolname in ('anon','authenticated') and pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e') and has_function_privilege(r.oid, p.oid, 'execute')")" = 0 ] || undo "public web roles can still call our functions on Supabase"
 	say "RESTORED"; same || undo "the copy is not the same"
 	admin -c "comment on database klorn is null"
 	say "DONE. Ours stays read-only and untouched. Next: use-database.sh back on BOTH machines, start the API" ;;
