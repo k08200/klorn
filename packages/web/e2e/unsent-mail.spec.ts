@@ -346,6 +346,8 @@ for (const on of [true, false]) {
     server.outcome = "SEND_FAILED";
     if (!on) {
       // As today: said to be unsent, and the words are back in their window.
+      // Home has loaded all it asks for: leaving earlier would cut its calls off.
+      await page.waitForLoadState("networkidle");
       await page.goto("/email");
       await page.getByRole("button", { name: "Compose", exact: true }).click();
       const mail = page.getByRole("dialog", { name: "New message" });
