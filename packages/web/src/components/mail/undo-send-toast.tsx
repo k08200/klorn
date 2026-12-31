@@ -11,6 +11,8 @@
  * A mail that a restart holds anew comes back with its new time and Undo.
  * When the hold ends the server's answer is read (held-send-result.ts) before
  * anything says "Sent": the provider can still refuse the mail.
+ * A refused mail is back in its window; the copy kept for Home goes when it is
+ * sent from there or closed (lib/unsent-mail.ts).
  * Mounted once by the Mail layout; it reads held-send-store. Drawn at the end
  * of <body>: inside the shell's <main> (z-10) the notification card (z-90)
  * covers it, and the hold runs out before the user can reach Undo. While the
@@ -24,9 +26,12 @@
  */
 
 import type { HeldSendStatusResponse } from "@klorn/contract";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { apiFetch } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
+import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
 import { useSlow } from "../../lib/use-slow";
 import { useToast } from "../toast";
@@ -61,8 +66,36 @@ export function UndoSendToast() {
   const held = useHeldSend();
   const { t } = useT();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const kept = useAuth().user?.failedSendKept === true;
   const [now, setNow] = useState(() => Date.now());
   const slow = useSlow(held?.undo === "asking", UNDO_SLOW_MS);
+
+  // Home names it now, not at its next opening.
+  const listAgain = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.email.unsent() });
+  }, [queryClient]);
+
+  // No answer is not a no: with the kept mail on, such a send may have left, and
+  // Home keeps its words (packages/api/src/mail/unsent-mail.ts UNCONFIRMED).
+  const readState = useCallback(
+    async (outboxId: string, signal?: AbortSignal) => {
+      const state = await apiFetch<HeldSendStatusResponse>(heldSendPath(outboxId), { signal });
+      return kept && state.errorCode === "SEND_FAILED"
+        ? { ...state, errorCode: "OUTCOME_UNKNOWN" }
+        : state;
+    },
+    [kept],
+  );
+
+  // Refused: the words go back where they were written.
+  const putBack = useCallback(
+    (send: HeldSend) => {
+      if (!send.restore) return;
+      send.restore(kept ? send.outboxId : undefined);
+    },
+    [kept],
+  );
 
   const tellResult = useCallback(
     async (send: HeldSend) => {
@@ -71,10 +104,7 @@ export function UndoSendToast() {
       markOwed(send.outboxId, true);
       try {
         for (;;) {
-          result = await heldSendResult(
-            () => apiFetch<HeldSendStatusResponse>(heldSendPath(send.outboxId)),
-            leftAt,
-          );
+          result = await heldSendResult(() => readState(send.outboxId), leftAt);
           if (result === null || typeof result === "string") break;
           // Undo is offered again; the countdown asks once more when it ends.
           if (holdAgain(send, result.heldUntil)) return;
@@ -83,16 +113,17 @@ export function UndoSendToast() {
       } finally {
         markOwed(send.outboxId, false);
       }
+      if (result === "failed" || result === "unknown") listAgain();
       if (result === "sent") {
         send.sent?.();
         toast(t("mailV3.undoSend.sent"), "success");
       } else if (result === "unknown") toast(t("chat.action.sendUnknown"), "error");
       else if (result === "failed") {
-        send.restore?.();
+        putBack(send);
         toast(t("mailV3.undoSend.notSent"), "error");
       }
     },
-    [t, toast],
+    [t, toast, putBack, readState, listAgain],
   );
 
   // A countdown while something is held; the toast leaves when the hold ends.
@@ -129,7 +160,7 @@ export function UndoSendToast() {
   const undoLater = async (send: HeldSend) => {
     updateHeldSend(send.outboxId, { undo: "waiting" });
     const result = await undoAfterRestart({
-      read: (signal) => apiFetch<HeldSendStatusResponse>(heldSendPath(send.outboxId), { signal }),
+      read: (signal) => readState(send.outboxId, signal),
       cancel: () => apiFetch(cancelHeldSendPath(send.outboxId), { method: "POST", body: "{}" }),
     });
     if (result?.kind === "held") {
@@ -140,6 +171,7 @@ export function UndoSendToast() {
       return;
     }
     clearHeldSend(send.outboxId);
+    if (result?.kind === "failed" || result?.kind === "unknown") listAgain();
     if (result?.kind === "cancelled") {
       send.restore?.();
       toast(t("mailV3.undoSend.cancelled"), "success");
@@ -147,7 +179,7 @@ export function UndoSendToast() {
       send.sent?.();
       toast(t("mailV3.undoSend.tooLate"), "info");
     } else if (result?.kind === "failed") {
-      send.restore?.();
+      putBack(send);
       toast(t("mailV3.undoSend.notSent"), "error");
     } else if (result) toast(t("chat.action.sendUnknown"), "error");
   };

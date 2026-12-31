@@ -4,10 +4,18 @@ import type { SendEmailRequest } from "@klorn/contract";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { SEND_PATH } from "../../app/email/[id]/reply-draft-send";
 import { apiFetch } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { sendRefusalOf } from "../../lib/own-send";
 import { captureClientError } from "../../lib/sentry";
+import {
+  isRefused,
+  settleUnsent,
+  takeRefused,
+  tieRefused,
+  wordsAreHere,
+} from "../../lib/unsent-mail";
 import { useConnectedAccounts } from "../../lib/use-connected-accounts";
 import { useOwnSend } from "../../lib/use-own-send";
 import { isAnswerLost, isOffline, isRestarting, sendFailure } from "../../lib/write-failure";
@@ -78,6 +86,7 @@ export function SendCard({
   const { t } = useT();
   const { toast } = useToast();
   const { accounts } = useConnectedAccounts();
+  const { user } = useAuth();
   const [body, setBody] = useState(text);
   const [editing, setEditing] = useState(startEditing);
   const people = usePeopleHome();
@@ -134,10 +143,15 @@ export function SendCard({
         method: "POST",
         body: JSON.stringify(request),
       });
+      settleUnsent(user?.id, takeRefused(sendId));
       if (isHeldSend(result)) {
         holdSend(result, {
           subject: mail.subject || null,
-          restore: onRestored,
+          restore: (unsentId) => {
+            wordsAreHere(unsentId);
+            tieRefused(sendId, unsentId);
+            onRestored?.();
+          },
           sent: () => onGone?.(body),
         });
       } else {
@@ -208,6 +222,11 @@ export function SendCard({
         </>
       ) : (
         <p className="ph-send-text">{body}</p>
+      )}
+      {!error && !sending && isRefused(sendId) && (
+        <p role="alert" className="ph-send-error">
+          {t("unsent.here")}
+        </p>
       )}
       {error && (
         <p role="alert" className="ph-send-error">

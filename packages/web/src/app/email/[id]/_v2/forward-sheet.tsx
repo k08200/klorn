@@ -38,11 +38,13 @@ import ErrorAlert from "../../../../components/ui/error-alert";
 import { Sheet } from "../../../../components/ui/sheet";
 import { Skeleton, SkeletonGroup } from "../../../../components/ui/skeleton";
 import { apiFetch } from "../../../../lib/api";
+import { useAuth } from "../../../../lib/auth";
 import { apiErrorField, isEntitlementRefusal } from "../../../../lib/entitlement";
 import { useT } from "../../../../lib/i18n";
 import { sendRefusalOf } from "../../../../lib/own-send";
 import { queryKeys } from "../../../../lib/query-keys";
 import { captureClientError } from "../../../../lib/sentry";
+import { settleUnsent } from "../../../../lib/unsent-mail";
 import { useOwnSend } from "../../../../lib/use-own-send";
 import { useVisualViewport } from "../../../../lib/use-visual-viewport";
 import { formatBytes } from "../atoms";
@@ -119,6 +121,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const ids = useId();
+  const userId = useAuth().user?.id;
   const [draft, setDraft] = useState<ForwardDraft>(() => forwardDraft(email.id));
   const [error, setError] = useState<string | null>(null);
   const ownSend = useOwnSend();
@@ -164,10 +167,12 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
         ),
       });
       forgetForwardDraft(email.id);
+      settleUnsent(userId, draft.unsentId);
       if (isHeldSend(result)) {
         holdSend(result, {
           subject: shown.subject,
-          restore: () => restoreForwardDraft(email.id, draft),
+          restore: (unsentId) =>
+            restoreForwardDraft(email.id, { ...draft, unsentId, refused: true }),
         });
       } else {
         toast(t("forward.sent"), "success");
@@ -213,6 +218,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
       if (!confirmed) return;
     }
     forgetForwardDraft(email.id);
+    settleUnsent(userId, draft.unsentId);
     onClose();
   };
 
@@ -231,6 +237,11 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
         void send();
       }}
     >
+      {draft.refused && draft.unsentId && (
+        <p role="alert" className="m-0 text-role-body font-medium text-ink">
+          {t("unsent.here")}
+        </p>
+      )}
       {toldFirst && <ProFeatureNotice id={`${ids}-plan`} messageKey="ownSend.pro" />}
       <Field id={`${ids}-to`} label={t("compose.to")}>
         <input

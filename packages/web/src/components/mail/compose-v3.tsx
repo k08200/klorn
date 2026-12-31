@@ -23,7 +23,9 @@
 import type { InboxesResponse } from "@klorn/contract";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { splitAddresses } from "../../app/email/[id]/_v2/forward-model";
 import { apiFetch } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { apiErrorField, isEntitlementRefusal } from "../../lib/entitlement";
 import { focusFirst } from "../../lib/focus-first";
 import { useT } from "../../lib/i18n";
@@ -31,9 +33,11 @@ import { isPlainEscape } from "../../lib/modal-stack";
 import { sendRefusalOf } from "../../lib/own-send";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
+import { settleUnsent, wordsAreHere } from "../../lib/unsent-mail";
 import { useOwnSend } from "../../lib/use-own-send";
 import { isOffline, sendFailure } from "../../lib/write-failure";
 import { useConfirm } from "../confirm-dialog";
+import { useGoWithout } from "../go-without-files";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { useToast } from "../toast";
 import Button from "../ui/button";
@@ -92,6 +96,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const { t } = useT();
   const { toast } = useToast();
   const { confirm } = useConfirm();
+  const mayGoWithout = useGoWithout();
   const titleId = useId();
   const inboxes = useQuery({
     queryKey: queryKeys.email.inboxes(),
@@ -108,6 +113,12 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const [subject, setSubject] = useState(initial.subject);
   const [body, setBody] = useState(initial.body);
   const [files, setFiles] = useState<File[]>(initial.files);
+  const [cc, setCc] = useState(initial.cc ?? "");
+  const [bcc, setBcc] = useState(initial.bcc ?? "");
+  const { answers, unsentId, filesLost, refused } = initial;
+  const writtenFrom = initial.writtenFrom ?? initial.from;
+  const copies = Boolean(initial.cc || initial.bcc);
+  const userId = useAuth().user?.id;
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ownSend = useOwnSend();
@@ -118,8 +129,23 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    keepComposeDraft(draftId, { from, to, subject, body, files });
-  }, [draftId, from, to, subject, body, files]);
+    const more = { writtenFrom, cc, bcc, answers, unsentId, filesLost, refused };
+    keepComposeDraft(draftId, { from, to, subject, body, files, ...more });
+  }, [
+    draftId,
+    from,
+    writtenFrom,
+    to,
+    subject,
+    body,
+    files,
+    cc,
+    bcc,
+    answers,
+    unsentId,
+    filesLost,
+    refused,
+  ]);
 
   // An undone send can replace this card while its own request is still running.
   const mounted = useRef(false);
@@ -150,6 +176,15 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const noSender = noSenderKey(inboxes.data?.inboxes);
   const fromUsable =
     !noSender && (options.length === 0 || options.some((o) => o.value === from && !o.disabled));
+  // Its account cannot send any more, so another one took its place: never silently.
+  const now = options.find((option) => option.value === from);
+  const replaced =
+    writtenFrom !== null &&
+    now !== undefined &&
+    !options.some((option) => option.value === writtenFrom);
+  const was = replaced
+    ? accountChips(inboxes.data?.inboxes ?? []).find((chip) => chip.scope === writtenFrom)?.email
+    : null;
   const canSend =
     to.trim() !== "" &&
     subject.trim() !== "" &&
@@ -162,6 +197,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   // Closing keeps the mail for the next compose (compose-draft-store.ts).
   const close = () => {
     if (hasContent({ from, to, subject, body, files })) toast(t("compose.toast.kept"), "info");
+    if (refused) settleUnsent(userId, unsentId);
     onClose();
   };
 
@@ -178,15 +214,17 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
       if (!confirmed) return;
     }
     forgetComposeDraft(draftId);
+    settleUnsent(userId, unsentId);
     onClose();
   };
 
   const send = async () => {
     if (!canSend) return;
+    if (files.length === 0 && !(await mayGoWithout(filesLost))) return;
     setSending(true);
     setError(null);
     setProGated(false);
-    const draft: ComposeDraft = { from, to, subject, body, files };
+    const draft: ComposeDraft = { from, to, subject, body, files, cc, bcc, answers };
     markComposeDraftSending(draftId, true);
     const offline = isOffline();
     try {
@@ -195,9 +233,15 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
       form.append("subject", subject.trim());
       form.append("body", body);
       if (from) form.append("linkedInboxAccountId", from);
+      if (answers) form.append("inReplyToEmailId", answers);
+      for (const [name, people] of Object.entries({ cc, bcc })) {
+        const list = splitAddresses(people);
+        if (list.length > 0) form.append(name, JSON.stringify(list));
+      }
       for (const file of files) form.append("files", file);
       const result = await apiFetch<unknown>("/api/email/compose", { method: "POST", body: form });
       forgetComposeDraft(draftId);
+      settleUnsent(userId, unsentId);
       try {
         if (from) window.localStorage.setItem(LAST_FROM_STORAGE_KEY, from);
       } catch {
@@ -206,8 +250,9 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
       if (isHeldSend(result)) {
         holdSend(result, {
           subject: subject.trim(),
-          restore: () => {
-            keepComposeDraft(draftId, draft);
+          restore: (refusedId) => {
+            wordsAreHere(refusedId);
+            keepComposeDraft(draftId, { ...draft, unsentId: refusedId, refused: true });
             onRestore();
           },
         });
@@ -281,6 +326,12 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             </svg>
           </Button>
         </div>
+        {/* Out of the scrolled part: read before the window is closed. */}
+        {refused && unsentId && (
+          <p role="alert" className="m-0 px-4 pt-3 text-role-body font-medium text-ink">
+            {t("unsent.here")} {t("unsent.here.closing")}
+          </p>
+        )}
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
           {toldFirst && <ProFeatureNotice id={`${titleId}-plan`} messageKey="ownSend.pro" />}
           <FromPicker
@@ -290,6 +341,12 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             onChange={setFrom}
             disabled={sending}
           />
+          {replaced && (
+            <p role="status" className="m-0 text-role-body text-ink [overflow-wrap:anywhere]">
+              {was ? t("compose.from.was", { account: was }) : t("compose.from.gone")}{" "}
+              {t("compose.from.now", { account: now.email ?? now.label })}
+            </p>
+          )}
           <label className="sr-only" htmlFor={`${titleId}-to`}>
             {t("compose.recipient")}
           </label>
@@ -306,6 +363,29 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             disabled={sending}
             className={FIELD}
           />
+          {unsentId && !refused && to.trim() === "" && (
+            <p className="m-0 text-role-body text-ink">{t("unsent.noRecipient")}</p>
+          )}
+          {copies &&
+            (
+              [
+                ["cc", cc, setCc],
+                ["bcc", bcc, setBcc],
+              ] as const
+            ).map(([name, people, change]) => (
+              <input
+                key={name}
+                type="text"
+                inputMode="email"
+                spellCheck={false}
+                aria-label={t(`unsent.${name}`)}
+                placeholder={t(`unsent.${name}`)}
+                value={people}
+                onChange={(event) => change(event.target.value)}
+                disabled={sending}
+                className={FIELD}
+              />
+            ))}
           <label className="sr-only" htmlFor={`${titleId}-subject`}>
             {t("emailDetail.replyDraft.subjectLabel")}
           </label>
@@ -330,6 +410,11 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             rows={8}
             className={`${FIELD} min-h-32 flex-1 resize-none leading-6`}
           />
+          {filesLost?.length && files.length === 0 ? (
+            <p className="m-0 text-role-body text-ink">
+              {t("unsent.files", { names: filesLost.join(", ") })}
+            </p>
+          ) : null}
           <MailFileList files={files} onChange={setFiles} disabled={sending} />
           {!fromUsable && !noSender && (
             <p className="m-0 text-role-caption text-state-danger-ink">

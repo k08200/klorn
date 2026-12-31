@@ -52,7 +52,10 @@ export function isNativeShell(): boolean {
 /** Open a URL in the SYSTEM browser, whatever the shell. On the plain web this
  *  is a normal new-tab open; the popup-blocker caveat there is acceptable
  *  because the web login flow never calls this. */
-export async function openExternal(url: string): Promise<void> {
+export async function openExternal(
+  url: string,
+  { referrer = true }: { referrer?: boolean } = {},
+): Promise<void> {
   const kind = shellKind();
   if (kind === "capacitor") {
     const { Browser } = await import("@capacitor/browser");
@@ -68,7 +71,7 @@ export async function openExternal(url: string): Promise<void> {
     });
     return;
   }
-  window.open(url, "_blank", "noopener");
+  window.open(url, "_blank", referrer ? "noopener" : "noopener,noreferrer");
 }
 
 /** Call a Tauri command through the IPC global the desktop wrapper injects.

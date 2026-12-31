@@ -3827,7 +3827,8 @@ model HeldSend {
   kind                 String
   // The account it leaves from (null = primary), threaded end to end.
   linkedInboxAccountId String?
-  // The exact bytes to send (and, for compose, the attachments, base64).
+  // The exact bytes to send (and, for compose, the attachments, base64). A FAILED
+  // one keeps its text without the files for 30 days (mail/unsent-mail.ts).
   payload              Json?
   status               HeldSendStatus @default(HELD)
   sendAt               DateTime
