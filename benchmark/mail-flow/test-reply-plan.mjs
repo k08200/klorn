@@ -21,19 +21,19 @@ test("give: the value is shown word for word, with a request not to close", () =
   const mail = { ...base, body: "Hi, please send the order number. The case closes tomorrow. Bea" };
   const ask = { asked: "order number", value: "SD-41877", mail: "m1", words: "Order SD-41877 confirmed" };
   const plan = { ...no, kind: "give", to: "Bea", asks: [ask] };
-  const r = run(plan, { ...no, kind: "give", asks: [{ value: "SD-41877" }] }, { mail, mails: [order, asked, beside] });
+  const r = run(plan, { ...no, kind: "give", asks: [{ asked: "it", value: "SD-41877" }] }, { mail, mails: [order, asked, beside] });
   assert.deepEqual(r.why, []);
   assert.match(r.text, /Hello Bea,[\s\S]*order number: SD-41877[\s\S]*keep this request open[\s\S]*Ada Quill's AI assistant/);
   const wrong = { ...plan, asks: [{ ...ask, value: "SD-41878" }] };
-  assert.ok(run(wrong, { ...no, kind: "give", asks: [{ value: "SD-41878" }] }, { mail, mails: [order, asked] }).why.length);
-  assert.match(run(plan, { ...no, kind: "give", asks: [{ value: "SD-42410" }] }, { mail, mails: [order, asked] }).why.join(), /readings differ|second reading/);
+  assert.ok(run(wrong, { ...no, kind: "give", asks: [{ asked: "it", value: "SD-41878" }] }, { mail, mails: [order, asked] }).why.length);
+  assert.match(run(plan, { ...no, kind: "give", asks: [{ asked: "it", value: "SD-42410" }] }, { mail, mails: [order, asked] }).why.join(), /readings differ|second reading/);
 });
 
 test("a guess in the source is never passed on as a fact", () => {
   const mails = [M("m1", "2027-03-01", "in", "The blue bag might be yours, tag 5512."), asked];
   const mail = { ...base, body: "Which tag number?" };
   const plan = { ...no, kind: "give", asks: [{ asked: "tag number", value: "5512", mail: "m1", words: "tag 5512" }] };
-  assert.match(run(plan, { ...no, kind: "give", asks: [{ value: "5512" }] }, { mail, mails }).why.join(), /a guess/);
+  assert.match(run(plan, { ...no, kind: "give", asks: [{ asked: "it", value: "5512" }] }, { mail, mails }).why.join(), /a guess/);
 });
 
 test("ask again: the owner's own words; after three mails it stays with the owner", () => {
@@ -75,7 +75,11 @@ test("handover: the old number, the first mail and their last answer are all the
   const plan = { ...no, kind: "handover", old_number: "A-55210", new_number: "F-00318", steps };
   const second = { ...no, kind: "handover" };
   assert.match(run(plan, second, { mail, mails }).text, /A-55210[\s\S]*F-00318[\s\S]*my mail: “The lamp[\s\S]*your answer:/);
-  assert.ok(run({ ...plan, steps: steps.slice(1) }, second, { mail, mails }).why.length);
+  // A later answer about another case is never pulled in.
+  const more = [...mails, M("m8", "2027-03-09", "in", "Case B-77310: the brake is repaired.")];
+  assert.doesNotMatch(run(plan, second, { mail, mails: more }).text, /B-77310/);
+  // What the model leaves out at the beginning or the end is put back by code.
+  assert.match(run({ ...plan, steps: steps.slice(1) }, second, { mail, mails }).text, /my mail: “The lamp/);
 });
 
 test("thanks quotes what they fixed; the owner is never greeted", () => {
@@ -84,6 +88,15 @@ test("thanks quotes what they fixed; the owner is never greeted", () => {
   const r = run(plan, { ...no, kind: "thanks", solved_for_certain: true }, { mail, mails: [asked] });
   assert.match(r.text, /^Hello,\n\nThank you[\s\S]*the label is fixed now/);
   assert.ok(run(plan, { ...no, kind: "thanks", solved_for_certain: false }, { mail, mails: [asked] }).why.length);
+});
+
+test("a new price stops it; a known one and 'free of charge' do not", () => {
+  const mails = [asked, M("m3", "2027-03-07", "in", "The repair is £40 as listed.")];
+  const why = (body) => keepBefore({ mail: { ...base, body }, mails }).length;
+  assert.equal(why("I start once your recap is in, at $45 per half hour."), 1);
+  assert.equal(why("수리는 유료로 진행됩니다. 번호를 알려 주세요."), 1);
+  assert.equal(why("As I said, £40. Which order number?"), 0);
+  assert.equal(why("No charge at all. Which order number?"), 0);
 });
 
 test("before any model: sender, address, something secret", () => {

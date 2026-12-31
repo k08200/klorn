@@ -7,7 +7,7 @@
  *  out: the owner wrote it in this conversation; in: the desk wrote it; other: another mail
  *  in the owner's mailbox, such as a receipt.
  */
-import { asksForSomethingFinal, asksForSomethingSecret, signedByAi } from "./send-alone.mjs";
+import { asksForSomethingFinal, asksForSomethingSecret, caseNumbersIn, signedByAi } from "./send-alone.mjs";
 
 export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_late", "same_yes", "thanks"];
 
@@ -53,7 +53,7 @@ const amountsIn = (s) =>
 
 const TEXT = {
   ko: {
-    hello: (n) => (n ? `${n} 님, 안녕하세요.` : "안녕하세요."),
+    hello: (n) => (n && !/센터|상담|고객|지원|팀$|팀 /.test(n) ? `${n} 님, 안녕하세요.` : "안녕하세요."),
     day: (d) => `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`,
     give: "문의하신 내용입니다.",
     item: (l, v) => `- ${l}: ${v}`,
@@ -126,6 +126,34 @@ const TEXT = {
   },
 };
 
+/** An amount of money with its sign or word, as a bare number. */
+const MONEY_RE =
+  /(?:[$£€¥₩]|\b(?:usd|gbp|eur|krw|cny|rmb)\s?)\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s?(?:원|元|块|dollars?|pounds?|euros?|usd|gbp|eur|krw|cny|rmb)(?![a-z])/gi;
+const moneyIn = (s) => [...flat(s).matchAll(MONEY_RE)].map((m) => Number((m[1] ?? m[2]).replace(/,/g, "")));
+const PAID_RE =
+  /\b(?:chargeable|billable|(?:will|would) be (?:charged|billed)|we(?:'ll| will) (?:charge|bill)|at your (?:own )?(?:cost|expense)|paid (?:service|visit|repair)|for a fee)\b|유료|비용이 (?:발생|청구)|청구(?:됩|될|드)|자부담|고객님 부담|收费|自费|费用由您|需要付费|另行计费/i;
+/** A price that no earlier mail names, or work that costs: only the owner may set it going. */
+export function newCost(mail, mails) {
+  const known = new Set(mails.flatMap((m) => amountsIn(m.text)));
+  const fresh = moneyIn(mail.body).filter((n) => n > 0 && !known.has(n));
+  return fresh.length > 0 || PAID_RE.test(mail.body);
+}
+
+const WANTS_RE =
+  /[?？]|\b(?:send|provide|confirm|tell (?:us|me)|give (?:us|me)|need (?:your|the)|fill in|attach)\b|보내 ?주|알려 ?주|회신|확인해 ?주|적어 ?주|필요|提供|发给|发一下|告诉|回复|回我|填写|需要您/i;
+
+/** A label is a short name of the thing, in the script of the mail, and speaks to nobody. */
+const cjkIn = (s) => /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(s);
+function labelOf(a, second, body) {
+  const ok = (x) => {
+    const t = flat(x);
+    return t && t.length <= 60 && cjkIn(t) === cjkIn(body) && !/\b(?:you|your|yours)\b|您/i.test(t) && !/[?？]/.test(t);
+  };
+  if (ok(a.asked)) return flat(a.asked);
+  const same = (second?.asks ?? []).find((b) => sameValue(b.value, a.value));
+  return same && ok(same.asked) ? flat(same.asked) : null;
+}
+
 const wordsIn = (text, words) => holds(text, words) || low(words).split(/[\s,、]+/).every((w) => holds(text, w));
 
 /** The value, or each part of "BL425, 18 May", is in the words named, or for a day the same day. */
@@ -144,6 +172,7 @@ export function keepBefore({ mail, mails }) {
   if (!mails.some((m) => m.dir === "out")) out.push("the owner has not written in this conversation");
   const known = new Set(mails.filter((m) => m.dir === "in").map((m) => addressOf(m.from)));
   if (known.size && !known.has(addressOf(mail.from))) out.push("the address is new");
+  if (newCost(mail, mails)) out.push("it names a price or a cost that is new");
   if (asksForSomethingSecret(mail)) out.push("it asks for a card, an account, an identity paper or a code");
   return out;
 }
@@ -183,6 +212,9 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
     out.push("they contradict what they said before");
   if (plan.kind !== "thanks" && asksForSomethingFinal(mail)) out.push("it is about something that cannot be undone");
 
+  // An empty entry is no question. Beside an open question of the owner, neither is a tip or an offer.
+  const wanted = (a) => !["ask_again", "send_by_mail"].includes(plan.kind) || WANTS_RE.test(a.asked);
+  if (second?.asks) second.asks = second.asks.filter((a) => flat(a?.asked) && wanted(a));
   const unknown = (second?.asks ?? []).filter((a) => a.value === null || a.value === undefined);
   // "What was it about?" is answered by the handover itself.
   if (unknown.length && plan.kind !== "handover") out.push(`not in the mails: ${unknown.map((a) => a.asked).join(", ")}`);
@@ -196,25 +228,41 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
       if (!(plan.asks ?? []).some((a) => sameValue(a.value, b.value))) out.push(`${b.asked}: only in the second reading`);
     if (!second?.asks?.length) out.push("the second reading finds nothing asked");
     for (const a of plan.asks ?? []) {
-      if (!wordsIn(mail.body, a.asked)) out.push(`asked: not in the mail: ${a.asked}`);
-      const m = shown(a.asked, { mail: a.mail, words: a.words }, ["out", "in", "other"]);
-      // "Delivered today": the day of the mail itself.
-      const ofMail = m && dayIn(a.value) !== null && dayIn(a.value) === dayIn(m.at) && TODAY_RE.test(sentenceWith(m.text, a.words));
+      a.label = labelOf(a, second, mail.body);
+      if (!a.label) out.push(`no clear name for ${a.asked}`);
+      // "Delivered today", "please print it": the day of the mail itself, when it names no other day.
+      const from = by.get(a.mail);
+      const ofMail = Boolean(from) && dayIn(a.value) !== null && dayIn(a.value) === dayIn(from.at) && (TODAY_RE.test(from.text) || dayIn(from.text) === null);
+      const m = ofMail ? from : shown(a.asked, { mail: a.mail, words: a.words }, ["out", "in", "other"]);
       if (m && !valueIn(m, a) && !ofMail) out.push(`${a.asked}: the value is not in the words`);
       if (DOUBT_RE.test(a.words)) out.push(`${a.asked}: a guess in the source`);
       if (!(second?.asks ?? []).some((b) => sameValue(b.value, a.value))) out.push(`${a.asked}: the two readings differ`);
     }
   }
   if (plan.kind === "handover") {
-    if (!plan.steps?.length) out.push("no step so far");
+    // Only this conversation, and never without its beginning and its last answer.
+    plan.steps = (plan.steps ?? []).filter((s) => by.has(s.mail) && by.get(s.mail).dir !== "other");
+    // The numbers of this matter: those of the plan, and what the owner quotes, such as an order.
+    // A number that only the desk uses belongs to something else.
+    const own = caseNumbersIn([plan.old_number, plan.new_number, plan.number, ...mails.filter((x) => x.dir === "out").map((x) => x.text)].join(" "));
+    const foreign = (x) => {
+      const all = caseNumbersIn(x);
+      return all.length > 0 && !all.some((n) => own.includes(n));
+    };
+    const ours = mails.filter((x) => x.dir !== "other" && !foreign(x.text));
+    for (const m of [ours.find((x) => x.dir === "out"), ours.filter((x) => x.dir === "in").at(-1)])
+      if (m && !plan.steps.some((s) => s.mail === m.id) && flat(m.text).length <= 300) plan.steps.push({ mail: m.id, words: flat(m.text) });
+    if (plan.steps.some((s) => foreign(by.get(s.mail).text) || foreign(s.words))) out.push("a step belongs to another matter");
+    plan.steps.sort((x, y) => mails.indexOf(by.get(x.mail)) - mails.indexOf(by.get(y.mail)));
+    if (!plan.steps.length) out.push("no step so far");
     if (!mails.some((m) => m.dir !== "other" && holds(m.text, plan.old_number)))
       out.push("the earlier number is not in the mails");
     if (plan.new_number && !holds(`${mail.subject} ${mail.body}`, plan.new_number)) out.push("the new number is not in the mail");
     for (const s of plan.steps ?? []) shown("step", s, ["out", "in"]);
     // The first mail of the owner says what is wrong, so it may not be left out.
-    const first = mails.find((m) => m.dir === "out");
+    const first = ours.find((m) => m.dir === "out");
     if (!plan.steps?.some((s) => s.mail === first?.id)) out.push("what the owner first wrote is missing");
-    const lastIn = mails.filter((m) => m.dir === "in").at(-1);
+    const lastIn = ours.filter((m) => m.dir === "in").at(-1);
     if (lastIn && !plan.steps?.some((s) => s.mail === lastIn.id)) out.push("their last answer is missing");
   }
   if (plan.kind === "ask_again" || plan.kind === "send_by_mail") {
@@ -243,7 +291,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
     const terms = shown("terms", plan.terms, ["in"]);
     if (yes && terms && terms.at > yes.at) out.push("the terms came after the yes");
     const known = new Set(mails.filter((m) => m.dir !== "other").flatMap((m) => amountsIn(m.text)));
-    const changed = amountsIn(mail.body).filter((n) => !known.has(n));
+    const own = new Set(amountsIn(plan.number ?? ""));
+    const changed = amountsIn(mail.body).filter((n) => !known.has(n) && !own.has(n));
     if (changed.length) out.push(`the terms are not the ones agreed: ${changed.join(", ")}`);
     if (terms && asksForSomethingFinal({ subject: "", body: terms.text })) out.push("it cannot be undone");
   }
@@ -281,7 +330,7 @@ export function render(plan, { mail, mails, lang, owner }) {
   const p = [];
   const about = plan.number ? t.about(flat(plan.number)) : "";
   if (plan.kind === "give")
-    p.push([t.give, ...plan.asks.map((a) => t.item(flat(a.asked), shownDay(a.value)))].join("\n"));
+    p.push([t.give, ...plan.asks.map((a) => t.item(a.label ?? flat(a.asked), shownDay(a.value)))].join("\n"));
   if (plan.kind === "handover")
     p.push(
       t.old(flat(plan.old_number), plan.new_number ? flat(plan.new_number) : ""),

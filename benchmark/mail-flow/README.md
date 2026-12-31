@@ -249,6 +249,14 @@ the owner.
   with keys missing, because the format was open. The format is now given in full.
 - The style is stiff: the separate reader said so of most replies.
 
+**Set 8, 60 unseen mails with slyer traps, one run, $0.05:** 15 of the 38 sent, 13 right
+and 1 wrong by a label that spoke to the wrong person (`m939`); of the 22 that must stay
+1 was sent (`m992`: the recap it asked for would have started work at $45 per half hour).
+A new price now stops a reply before any model is asked. Most kept ones had empty
+entries in the second reading, or a label that was not copied word for word; both checks
+are repaired. The saved answers of sets 7 and 8 now give 24 and 26 sent and none that must
+stay, but those sets are read, so that is no score.
+
 ```bash
 node --test benchmark/mail-flow/test-detail.mjs benchmark/mail-flow/test-send-alone.mjs benchmark/mail-flow/test-reply-plan.mjs
 cd packages/api && npx tsx scripts/mail-flow-detail-bench.ts --set=4 --runs=2   # the price; --run to spend it
