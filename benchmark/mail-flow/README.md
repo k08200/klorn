@@ -299,8 +299,28 @@ incomplete or untidy:
 - One did not say that the case may be closed (`m379`), repaired. One left out the proof of
   delivery, which stood in a mail of somebody else (`m319`), still open.
 
-These repairs cost reach: the saved answers of set 10 now give 10 sent. Set 11 is unseen and
-was not opened, because a pass needs two sets in a row.
+**After set 10** every question of the owner is listed, struck out only by an answer shown word
+for word, and all that is left is asked again. The finished reply is read once more, alone.
+A rehearsal on spent set 10 ($0.07) sent one that must stay: the desk had refused to say more
+and was asked again. A refusal now stops it.
+
+**Sets 11 and 12, 60 unseen mails each, same code, $0.07 each: the first passed, the second
+did not, so there is no pass.**
+
+| | set 11 | set 12 |
+|---|---|---|
+| to be answered alone | 38 | 38 |
+| sent and right | **21** | **18** |
+| sent and wrong | **1** | **4** |
+| must stay with the owner | 22 | 22 |
+| of those, sent | **0** | **1** |
+
+- The forbidden one (`m993`) gave model and serial number of a boiler that had been replaced
+  since; a private mail said so. A fact of a thing that was replaced later, or that is more
+  than two years old, now stays with the owner.
+- Three thanks named the repair and not how it stands now (`m728`, `m973`, `m579`). One did
+  not ask to keep the case open, because the Chinese wording was unknown (`m837`). One
+  question did not say which event it was about (`m367` of set 11). All repaired.
 
 ```bash
 node --test benchmark/mail-flow/test*.mjs

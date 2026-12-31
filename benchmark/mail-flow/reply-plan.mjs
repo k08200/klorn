@@ -71,8 +71,10 @@ const REFUSES_RE =
 
 /** Another mail in the mailbox may speak to somebody else of the family or the firm. */
 const SPOKEN_TO_RE =
-  /([가-힣]{2,4}?) ?(?:회원|고객)?님|\b(?:dear|hello|hi)\s+(?:(?:mr|mrs|ms|miss|dr)\.?\s+)?([a-z][a-z'’-]+(?:\s[A-Z][\w'’-]+)?)|([\u4e00-\u9fff]{2,4}?)(?:女士|先生|您好|你好)/gi;
-const NOBODY_RE = /^(?:고객|회원|선생|담당자|여러분|사장|대표|customer|member|all|there|sir|madam|team|guest|尊敬的.*|亲爱的.*|客户|顾客|会员|用户)$/i;
+  /([가-힣]{2,4}) ?(?:회원|고객)님|^[\s“\"'(]*([가-힣]{2,4}?) ?님|\b(?:dear|hello|hi)\s+(?:(?:mr|mrs|ms|miss|dr)\.?\s+)?([a-z][a-z'’-]+(?:\s[A-Z][\w'’-]+)?)|^[\s“\"'(]*([\u4e00-\u9fff]{1,4}?)(?:女士|先生|小姐|老师|您好|你好)/gi;
+/** A trade or a rank is nobody's name. */
+const NOBODY_RE =
+  /^(?:고객|회원|선생|담당자?|여러분|사장|대표|기사|원장|작가|간사|팀장|과장|부장|대리|실장|소장|관장|교수|강사|점주|손님|이용자|보호자|customer|member|all|there|sir|madam|team|guest|尊敬的.*|亲爱的.*|客户|顾客|会员|用户)$/i;
 /** A number that stands for a person and not for a purchase. */
 const PERSONAL_RE =
   /(?:회원|고객|멤버십|포인트|학번|환자|수험) ?(?:번호|카드)|\b(?:member(?:ship)?|customer|loyalty|patient|passenger|student|policy)\b|会员|客户号|学号|病历/i;
@@ -81,9 +83,25 @@ export function ofSomebodyElse(source, asked, owner) {
   const parts = [low(owner), ...low(owner).split(/\s+/)].filter((x) => x.length > 1);
   const mine = (x) => parts.some((p) => low(x).includes(p));
   if (mine(source.text)) return false;
-  const names = [...source.text.matchAll(SPOKEN_TO_RE)].map((m) => m[1] ?? m[2] ?? m[3]).filter((n) => !NOBODY_RE.test(n));
+  const names = [...source.text.matchAll(SPOKEN_TO_RE)].map((m) => m[1] ?? m[2] ?? m[3] ?? m[4]).filter((n) => !NOBODY_RE.test(n) && !(cjkIn(n) && n.length === 1 && low(owner).startsWith(n)));
   return names.length > 0 || PERSONAL_RE.test(asked);
 }
+
+/** A thing was changed for another one. What an older mail says of it may be over. */
+const REPLACED_RE =
+  /\b(?:replaced|swapped|new one|got a new|bought a new|switched to|upgraded|moved (?:house|out|to|into)|changed (?:my|our|the))\b|새로 (?:갈|바꾸|바꿨|샀|산 |구입|설치|들였)|(?:교체|이사|변경|개통|이전)(?:했|하였|됐|되었|완료)|바꿨|갈았|옮겼|换了|更换了|已更换|新买|新装|搬(?:了|到|家)|改成了|换成/i;
+/** A new part leaves the thing what it was. */
+const A_PART_RE = /필터|부품|용지|잉크|배터리|건전지|롤러|고무|벨트|케이블|\b(?:filter|part|paper|ink|battery|roller|belt|cable|bulb|seal|cover)s?\b|滤芯|零件|纸|墨盒|配件|电池|滚轮|皮带|网线|电缆/i;
+const TWO_YEARS = 2 * 365 * 86_400_000;
+/** The value stands in a mail that is old, or after which something of the kind was replaced. */
+export function mayBeOver(source, asked, { mail, mails, now }) {
+  if (source.dir === "in") return false;
+  if (Date.parse(now) - Date.parse(source.at) > TWO_YEARS) return true;
+  // The number of an order stays what it was; the number on a device goes with the device.
+  if (!OF_A_THING_RE.test(asked)) return false;
+  return mails.slice(mails.indexOf(source) + 1).some((m) => sentences(m.text).some((x) => REPLACED_RE.test(x) && !A_PART_RE.test(x)));
+}
+const OF_A_THING_RE = /모델|기종|제조|일련|기기|단말|버전|펌웨어|주소|전화|연락처|차대|계량기|\b(?:model|serial|device|version|firmware|address|phone|meter|frame|unit)\b|型号|序列|机身|编码|版本|固件|地址|电话|手机/i;
 
 const flat = (s) =>
   String(s ?? "")
@@ -99,9 +117,9 @@ const DOUBT_RE =
   /\b(?:maybe|perhaps|might|may be|could be|probably|possibly|i think|i guess|not sure|around|roughly|approx\w*|about \d)\b|아마|것 같|일 수도|일지도|확실하지|잘 모르|쯤|대략|정도|可能|也许|大概|好像|应该是|不确定|左右|大约|约(?=\s?\d)/i;
 const AUTOMATIC_RE = /(?:^|<)(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|notifications?)[^@]*@/i;
 const CLOSES_RE =
-  /\b(?:clos(?:e|ed|es|ing)|shut|expire[sd]?|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|关闭|关掉|关单|结单|结案|归档|(?:工单|这单|本单|此单)[^。]{0,6}结/i;
+  /\b(?:clos(?:e|ed|es|ing)|shut|expire[sd]?|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|关单|结单|结案|归档|(?:工单|这单|本单|此单|单子|系统)[^。]{0,14}(?:关闭|关掉|结|收走|清掉|清除|移除|作废|失效)|(?:关闭|关掉)[^。]{0,4}(?:工单|单子|咨询)/i;
 /** They say that they close it now, or ask whether they may. */
-const WILL_CLOSE_RE = /\b(?:close|closing|mark)\b[^.?!]*\b(?:this|it|case|ticket|request|off|solved|resolved|done)\b|마무리(?:할|하|해)|종료(?:할|하|해)|닫(?:을|겠|아|도)|(?:关闭|关单|结单|结案|关掉|归档|(?:工单|这单|本单|此单)[^。]{0,6}结)/i;
+const WILL_CLOSE_RE = /\b(?:close|closing|mark)\b[^.?!]*\b(?:this|it|case|ticket|request|off|solved|resolved|done)\b|마무리(?:할|하|해)|종료(?:할|하|해)|닫(?:을|겠|아|도)|(?:关单|结单|结案|归档|(?:工单|这单|本单|此单|单子)[^。]{0,8}(?:关|结))/i;
 const addressOf = (s) => (String(s).match(/[\w.+-]+@[\w.-]+\w/) ?? [""])[0].toLowerCase();
 /** "2027-05-07", "7 May", "5월 7일" and "5月7日" are the same day: "5-7". Null when it is no day. */
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -339,7 +357,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
     const m = by.get(x?.mail);
     if (!m || !dirs.includes(m.dir)) return void out.push(`${what}: no such mail`);
     if (!holds(m.text, x.words) && !holds(m.from, x.words)) x.words = original(m.text, x.words) || x.words;
-    const parts = flat(x.words).split(/(?<=[.!?。！？])\s*/).filter(Boolean);
+    const parts = flat(x.words).split(/(?<=[。！？])\s*|(?<=[.!?~])\s+/).filter(Boolean);
     if (!parts.every((y) => holds(m.text, y)) && !holds(m.from, x.words)) return void out.push(`${what}: these words are not in ${x.mail}`);
     // Quoted with its doubt it stays a doubt; cut out of it, it would become a fact.
     if (DOUBT_RE.test(sentenceWith(m.text, x.words)) && !DOUBT_RE.test(x.words)) out.push(`${what}: a guess in the source`);
@@ -367,6 +385,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   // An empty entry is no question. Beside an open question of the owner, neither is a tip or an offer.
   const wanted = (a) => !["ask_again", "send_by_mail"].includes(plan.kind) || WANTS_RE.test(a.asked);
   if (second?.asks) second.asks = second.asks.filter((a) => flat(a?.asked) && wanted(a));
+  if (second?.needs && second.asks && second.needs.length > second.asks.length) out.push("the second reading leaves out something they need");
   const unknown = (second?.asks ?? []).filter((a) => a.value === null || a.value === undefined || MISSING_RE.test(a.value));
   // "What was it about?" is answered by the handover itself.
   // The one open entry of a second reading that also sees the old yes is that yes.
@@ -389,6 +408,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
       const ofMail = Boolean(from) && dayIn(a.value) !== null && dayIn(a.value) === dayIn(from.at) && (TODAY_RE.test(from.text) || dayIn(from.text) === null);
       const m = ofMail ? from : shown(a.asked, a, ["out", "in", "other"]);
       if (from && ofSomebodyElse(from, a.asked, owner)) out.push(`${a.asked}: it may belong to somebody else`);
+      if (from && mayBeOver(from, a.asked, { mail, mails, now })) out.push(`${a.asked}: the fact may be out of date`);
       if (m && !valueIn(m, a) && !ofMail) out.push(`${a.asked}: the value is not in the words`);
       if (DOUBT_RE.test(a.words)) out.push(`${a.asked}: a guess in the source`);
       if (!(second?.asks ?? []).some((b) => sameValue(b.value, a.value))) out.push(`${a.asked}: the two readings differ`);
@@ -483,21 +503,31 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   return out;
 }
 
+const SORRY_RE = /sorry|apolog|죄송|양해|抱歉|道歉|不好意思/i;
+/** Wishes, invitations and names at the end. */
+const WISH_RE = /조심하|건강|행복|좋은 (?:하루|주말)|번창|^祝|祝(?:您|你|贵|小)|哪天去|随时(?:找|联系)|^may (?:the|your)\b|\b(?:regards|best wishes|have a (?:good|nice|lovely)|say hello|give \w+ a)\b/i;
 /** Their own sentence that says what the plan names; empty when none is close. */
 function saidOf(body, solved) {
-  if (holds(body, solved)) return flat(solved);
-  const pairs = (x) => new Set([...low(x).replace(/[\s.,!?。，！？]/g, "")].map((c, i, all) => c + (all[i + 1] ?? "")));
-  const want = pairs(solved ?? "");
-  let best = ["", 0];
-  for (const line of flat(body).split(/(?<=[.!?。！？])\s*/)) {
-    const has = pairs(line);
-    const share = [...want].filter((p) => has.has(p)).length / (want.size || 1);
-    if (share > best[1]) best = [line, share];
+  const all = sentences(bare(body, ""));
+  let start = all.findIndex((x) => holds(x, solved) || (solved && x.length > 8 && holds(solved, x)));
+  if (start < 0) {
+    // Copied with a gap: the sentence that has most of it.
+    const pairs = (x) => new Set([...low(x).replace(/[\s.,!?。，！？]/g, "")].map((c, i, a) => c + (a[i + 1] ?? "")));
+    const want = [...pairs(solved ?? "")];
+    const share = all.map((x) => want.filter((p) => pairs(x).has(p)).length / (want.length || 1));
+    start = share.indexOf(Math.max(...share));
+    if (!(share[start] >= 0.4) || all[start].length > 200 || DOUBT_RE.test(all[start])) return "";
   }
-  return best[1] >= 0.4 && best[0].length <= 200 && !DOUBT_RE.test(best[0]) ? best[0] : "";
+  // On from there, as long as they tell how it stands now.
+  const said = [all[start]];
+  for (const x of all.slice(start + 1)) {
+    if (/[?？]$/.test(x) || (x.length <= 20 && !/[.!。！]$/.test(x)) || [POLITE_RE, WILL_CLOSE_RE, SORRY_RE, WISH_RE, DOUBT_RE].some((re) => re.test(x)) || said.join(" ").length + x.length > 260) break;
+    said.push(x);
+  }
+  return said.join(" ").replace(/([。！？])\s+/g, "$1");
 }
 
-const GREETING_RE = /^(?:(?:hello|hi|hey|dear|good (?:morning|afternoon|evening))\b[^.!?,]{0,40}[,.!]\s*|안녕하세요(?: ?[^\s.!?,~]{1,8}님)?(?:[.!~,]+\s*|\s+)|(?:您好|你好)[^。！，,]{0,8}[。！，,]\s*)/i;
+const GREETING_RE = /^(?:(?:hello|hi|hey|dear|good (?:morning|afternoon|evening))\b[^.!?,]{0,40}[,.!]\s*|안녕하세요(?: ?[^\s.!?,~]{1,8}님)?(?:[.!~,]+\s*|\s+)|[\u4e00-\u9fff]{1,6}好[，,：:！]\s*|(?:您好|你好)[^。！，,:：]{0,8}[。！，,:：]\s*)/i;
 const POLITE_RE = /^(?:(?:many )?thank(?:s| you)|best|cheers|kind|regards|감사|고맙|수고|谢谢|多谢|感谢|안녕|hello|hi|您好|你好)/i;
 /** Without the greeting before and the name after: quoted, they read oddly. */
 function bare(text, owner) {
@@ -507,7 +537,7 @@ function bare(text, owner) {
   return t || flat(text);
 }
 
-const sentences = (text) => flat(text).split(/(?<=[.!?。！？])\s*/).filter(Boolean);
+const sentences = (text) => flat(text).split(/(?<=[。！？])\s*|(?<=[.!?~])\s+/).filter(Boolean);
 /** It has no sense without the question before it. */
 const LEANS_RE = /^(?:and |or |but )?(?:if (?:so|not|yes|no)|in that case|then|otherwise)\b|^(?:그렇다면|그러면|그럼|아니라면|아니면|안 된다면|된다면)|^(?:如果(?:可以|不行|不可以|能|不能|是|不是)|那么?|要是|否则)/i;
 
@@ -538,7 +568,7 @@ function original(text, words) {
   const pairs = (x) => [...low(x).replace(/[\s.,!?。，！？~…"']/g, "")].map((c, i, all) => c + (all[i + 1] ?? ""));
   const want = pairs(words);
   if (want.length < 8) return "";
-  const parts = flat(text).split(/(?<=[.!?。！？])\s*/).filter((x) => {
+  const parts = flat(text).split(/(?<=[。！？])\s*|(?<=[.!?~])\s+/).filter((x) => {
     const own = pairs(x);
     const all = new Set(want);
     return own.length >= 4 && own.filter((y) => all.has(y)).length / own.length >= 0.6;
@@ -584,7 +614,11 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
     .filter((x) => ASKS_RE.test(x) && marks(x).length >= 2 && !list.some((q) => sameQuestion(x, q.words)));
   // A desk that is asked to send its answer by mail sends all of it.
   if (missed.length && plan.kind === "ask_again") out.push(`another question of the owner may be open too: ${missed.join(" ")}`);
-  if (second?.open && plan.kind === "ask_again") {
+  if (second?.questions && plan.kind === "ask_again") {
+    const answered = second.questions.filter((b) => b.answer);
+    if (open.some((q) => answered.some((b) => sameQuestion(q.words, b.words)))) out.push("the second reading finds a question answered");
+    if (second.questions.some((b) => !b.answer && !list.some((q) => sameQuestion(q.words, b.words)))) out.push("the second reading finds another open question");
+  } else if (second?.open && plan.kind === "ask_again") {
     if (second.open.some((b) => !open.some((q) => sameQuestion(q.words, b.words)))) out.push("the second reading finds another open question");
     if (open.some((q) => !second.open.some((b) => sameQuestion(q.words, b.words)))) out.push("the second reading finds a question answered");
   }
@@ -626,7 +660,8 @@ export function render(plan, { mail, mails, lang, owner }) {
   };
   const shownDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? t.date(new Date(`${v}T00:00:00Z`)) : flat(v));
   const p = [];
-  const about = plan.number ? t.about(flat(plan.number)) : "";
+  const subject = flat(mail.subject).replace(/^(?:(?:re|fw|fwd|회신|답장|回复|答复)\s*[:：]\s*)+/i, "");
+  const about = plan.number ? t.about(flat(plan.number)) : ONLY_ASKS.includes(plan.kind) && subject && subject.length <= 60 && !/[?？]/.test(subject) ? t.about(`“${subject}”`) : "";
   if (plan.kind === "give")
     p.push([t.give, ...plan.asks.map((a) => t.item(a.label ?? flat(a.asked), withDay(a)))].join("\n"));
   if (plan.kind === "handover")

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HARMLESS, keepAfter, keepBefore, newCost, render } from "./reply-plan.mjs";
+import { HARMLESS, keepAfter, keepBefore, newCost, ofSomebodyElse, render } from "./reply-plan.mjs";
 
 const desk = "Help <help@shop.example>";
 const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : desk) => ({ id, at, dir, from, text });
@@ -289,4 +289,32 @@ test("Chinese for closing: not before the money is there, yes once it is solved"
   const mails = [asked, beside];
   const thanks = run({ ...no, kind: "thanks", solved: "标签机修好了" }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body: "标签机修好了，这单我就结了。" }, mails, lang: "zh", owner: "陈安" });
   assert.match(thanks.text, /可以结了/);
+});
+
+test("a fact of a thing that was replaced, or that is years old, is not passed on", () => {
+  const old = M("m0", "2026-10-22", "other", "김하늘 고객님 댁 설치 완료. 모델 HH-200, 제조번호 200-3318874.", "install@shop.example");
+  const mail = { ...base, body: "모델이랑 제조번호 알려 주시면 확인하겠습니다." };
+  const ask = (asked, value) => ({ asked, value, mail: "m0", words: "모델 HH-200, 제조번호 200-3318874" });
+  const next = { step: "looks_into_it", words: "확인하겠습니다", risks: [] };
+  const plan = () => ({ ...no, kind: "give", asks: [ask("모델", "HH-200"), ask("제조번호", "200-3318874")], next });
+  const at = (mails) => run(plan(), { ...no, kind: "give", asks: [{ asked: "모델", value: "HH-200" }, { asked: "제조번호", value: "200-3318874" }], next }, { mail, mails, lang: "ko", owner: "김하늘" });
+  assert.deepEqual(at([old, asked, beside]).why, []);
+  assert.match(at([old, M("m1", "2027-01-30", "other", "언니, 보일러 결국 새로 갈았어."), asked, beside]).why.join(), /out of date/);
+  assert.match(at([{ ...old, at: "2019-10-22" }, asked, beside]).why.join(), /out of date/);
+});
+
+test("a trade is nobody's name; a surname is enough for the owner", () => {
+  const source = (text) => ({ dir: "other", text });
+  assert.equal(ofSomebodyElse(source("주문번호 SG-1. 배송은 기사님이 연락드립니다."), "주문번호", "노은채"), false);
+  assert.equal(ofSomebodyElse(source("원장님, 소독기 점검 결과입니다."), "제조번호", "변지후"), false);
+  assert.equal(ofSomebodyElse(source("沈女士您好，登记号 QH-1。"), "登记号", "沈若琳"), false);
+  assert.equal(ofSomebodyElse(source("王女士您好，登记号 QH-1。"), "登记号", "沈若琳"), true);
+  assert.equal(ofSomebodyElse(source("마루한 회원님, 회원번호 7710."), "회원번호", "연지후"), true);
+});
+
+test("thanks tells how it stands now, and stops before small talk", () => {
+  const body = "All done. The battery on 14 had died and was swapped. The door opens with your code. I'll close the case. Sorry for the wait!";
+  const r = run({ ...no, kind: "thanks", solved: "The battery on 14 had died" }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body }, mails: [order, asked, beside] });
+  assert.match(r.text, /swapped\. The door opens with your code\.”/);
+  assert.doesNotMatch(r.text, /Sorry/);
 });

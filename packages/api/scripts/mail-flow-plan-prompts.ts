@@ -20,7 +20,7 @@ export interface ThreadCase {
   reply?: { must: string[]; mustNot: string[] };
 }
 
-const KIND_TEXT = `- "give": the desk asks for details (an order number, a date, a serial number) and EVERY one of them is in the mails below, about this matter and about the owner in person: a number of a husband, a child or a colleague is not the number of the owner.
+const KIND_TEXT = `- "give": the desk asks for details (an order number, a date, a serial number) and EVERY one of them is in the mails below, about this matter and about the owner in person, and still true today: a thing that was replaced since has another number, and a number of a husband, a child or a colleague is not the number of the owner.
 - "handover": the desk has lost the earlier conversation, or gives a new case number, and asks what it was about.
 - "ask_again": the owner had asked a question, and this mail does not answer it. Also when the mail is friendly, sells something, or talks about other things. Not when they say that they will find it out and write again, or that they cannot or may not say more: then it is "none".
 - "send_by_mail": the desk only says that the answer is on a site, and the owner wrote earlier that the site does not work for them.
@@ -81,7 +81,7 @@ Answer with JSON only:
 export const SECOND_SYSTEM = `You read one new mail from a support desk to the owner of a mailbox, with all earlier mails. Work in this order.
 
 1. List every single thing the desk needs from the owner to go on with this matter: a detail, a document, a decision, an action. One entry for each: "the order number, the colour and the date" are three entries. "Please reply", "let me know if there is anything else", small talk, tips ("if it hangs, restart"), a wish to be rated, offers that the owner may take or leave ("if you want candles, tell us") and "look at the answer on our site" are not on the list.
-2. For each: is its value written in an earlier mail about THIS matter? Mind that other orders and older cases may be in the mails too. Take the value only when it is certain.
+2. For each: is its value written in an earlier mail about THIS matter? Mind that other orders and older cases may be in the mails too. Take the value only when it is certain and nothing later says that the thing was replaced, moved or changed.
 3. Had the owner asked something in this conversation? Take each of their questions and look for its answer in every mail of the desk. A general remark, a hint about something else or "we are looking into it" is no answer.
 4. Does the desk now say the opposite of what it said before about the same point: another day, another amount, another condition, yes instead of no? That it lost the earlier mails, gave a new number, or answers beside the question is no contradiction.
 5. Imagine that a short reply of the fitting kind has been sent. What do they do next, going by the words of the mail? Which of the listed risks does it bring?
@@ -94,8 +94,9 @@ ${COMMON}
 
 Answer with JSON only:
 {
- "asks": one entry for each single thing: [{"asked": words of the new mail, "value": the value alone, and null only after you have looked through every earlier mail; for a yes the owner already gave, their yes and its day; null when it is not in the mails}], [] when they need nothing,
- "open": every question of the owner that is still open after the new mail, from step 3, oldest first, also an earlier one that a later mail of the owner repeats in other words: [{"mail": id of the owner's mail, "words": the question as they wrote it}]; [] when none,
+"needs": from step 1, each single thing by its name, one name for each ["order number", "colour", "date of delivery"]; [] when they need nothing,
+ "asks": one entry for each of "needs", in the same order: [{"asked": the name, "mail": id of the earlier mail that holds it, or null, "value": the value alone; for a yes the owner already gave, their yes and its day; null only after you have looked through every earlier mail}],
+ "questions": from step 3, every question of the owner, oldest first: [{"mail": id of the owner's mail, "words": the question as they wrote it, "answer": {"mail": id of the later mail that answers it ("new" for the new mail), "words": the words that answer it}; null when nothing answers it}]; [] when none,
  "question_answered": false when a question of the owner is still open after the new mail, true when all are answered, null when they asked nothing,
  "contradiction": when step 4 finds one, what they said before and what they say now, else null,
  "contradicts": true or false, the result of step 4,
@@ -245,13 +246,22 @@ export const PLAN_FORMAT = object({
 });
 
 export const SECOND_FORMAT = object({
-  open: { type: "array", items: words },
+  needs: { type: "array", items: text },
+  questions: {
+    type: "array",
+    items: {
+      type: "object",
+      properties: { mail: text, words: text, answer: maybe(words) },
+      required: ["mail", "words", "answer"],
+      additionalProperties: false,
+    },
+  },
   asks: {
     type: "array",
     items: {
       type: "object",
-      properties: { asked: text, value: maybe(text) },
-      required: ["asked", "value"],
+      properties: { asked: text, mail: maybe(text), value: maybe(text) },
+      required: ["asked", "mail", "value"],
       additionalProperties: false,
     },
   },
