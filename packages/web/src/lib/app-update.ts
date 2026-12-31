@@ -86,25 +86,6 @@ const stillHasText = (el: HTMLElement): boolean => {
  */
 const OPEN_OVER_PAGE = "[role='dialog']:not([data-standing]), [aria-modal='true']";
 
-/**
- * Somebody is in the middle of something here: the cursor is in a field, a field
- * holds words, something is open over the page or a change is being saved. What
- * was typed on an earlier page does not count.
- */
-export function pageInUse(): boolean {
-  const fields = [...document.querySelectorAll("input")].filter(
-    (el) => el.type === "search" || !NOT_WRITING.has(el.type),
-  );
-  return (
-    isTextField(document.activeElement) ||
-    textOnPage() ||
-    fields.some((el) => el.value.trim() !== "") ||
-    document.querySelector(OPEN_OVER_PAGE) !== null ||
-    (window.klornPageGuard?.unsent() ?? false) ||
-    (window.klornPageGuard?.writing() ?? false)
-  );
-}
-
 /** Follows what the person does in this window; `state` is read when an update waits. */
 export function watchWindow(isSaving: () => boolean) {
   let typed = false;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   apiFetch,
   authTokenReady,
@@ -20,14 +20,6 @@ import { useTimeZoneAutoSync } from "./time-zone-sync";
 import { trackAppOpenOnce } from "./track";
 import type { SubscriptionSummary } from "./trial-ending";
 import { useBillingReturn } from "./use-billing-return";
-import { wholeUser, wholeUserLater } from "./whole-user";
-
-/** /me answers with these on top. */
-type MeUser = User & {
-  googleConnected?: boolean;
-  googleNeedsReconnect?: boolean;
-  hasAnyMailSource?: boolean;
-};
 
 interface User {
   id: string;
@@ -281,63 +273,78 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
   }, []);
 
+  // One start for every way in: /me says who is signed in, with every switch of
+  // theirs. Until it answers the pages show their placeholders.
+  const sessionRef = useRef(0);
+  const openSession = useCallback(
+    (stored: string): void => {
+      const session = ++sessionRef.current;
+      // Signed out or in again meanwhile: this answer is about somebody else.
+      const over = () => sessionRef.current !== session;
+      setToken(stored);
+      setLoading(true);
+      setAuthError(null);
+      apiFetch<{
+        user: User & {
+          googleConnected?: boolean;
+          googleNeedsReconnect?: boolean;
+          hasAnyMailSource?: boolean;
+        };
+      }>(
+        "/api/auth/me",
+        { headers: { Authorization: `Bearer ${stored}` } },
+        // This runs on EVERY route, public ones included, so a stale token
+        // must not bounce a visitor off /playground. The catch below clears
+        // it and AuthGuard handles the routes that need a session (#1727).
+        { redirectOnSessionExpiry: false },
+      )
+        .then((data) => {
+          if (over()) return;
+          setUser(data.user);
+          // UNIFIED_HOME: keep the home hint for the callers that route before
+          // this answer exists (the root redirect, the native sign-in).
+          rememberHome(data.user);
+          setGoogleConnected(data.user.googleConnected ?? false);
+          setGoogleNeedsReconnect(data.user.googleNeedsReconnect ?? false);
+          // Older API without the field: fall back to googleConnected so the
+          // guard behaves exactly as before this field existed.
+          setHasMailSource(data.user.hasAnyMailSource ?? data.user.googleConnected ?? false);
+          // Retention analytics: an authenticated session bootstrapped = the
+          // user opened the app. Fires once per browser session (DAU signal).
+          trackAppOpenOnce();
+          // Auto-sync on app reload if Google is connected
+          if (data.user.googleConnected) {
+            runInitialSync(stored);
+          }
+        })
+        .catch((err) => {
+          if (over()) return;
+          const isUnauthorized = err instanceof Error && err.message.startsWith("API 401:");
+          if (isUnauthorized) {
+            clearStoredAuthToken();
+            setToken(null);
+            // Only AuthGuard reads this, so a public page is unaffected; it is
+            // what keeps "your session expired" on the protected routes that
+            // used to get it from the redirect inside apiFetch.
+            setAuthError("session_expired");
+          } else {
+            setAuthError("api_unavailable");
+          }
+        })
+        .finally(() => {
+          if (!over()) setLoading(false);
+        });
+    },
+    [runInitialSync],
+  );
+
   // Load the stored token on mount (localStorage; the Keychain in the
   // Capacitor shell, which loads asynchronously — see authTokenReady).
   useEffect(() => {
     const bootstrapSession = (): void => {
       const stored = getStoredAuthToken();
-      if (stored) {
-        setToken(stored);
-        // Verify token
-        apiFetch<{
-          user: User & {
-            googleConnected?: boolean;
-            googleNeedsReconnect?: boolean;
-            hasAnyMailSource?: boolean;
-          };
-        }>(
-          "/api/auth/me",
-          { headers: { Authorization: `Bearer ${stored}` } },
-          // This runs on EVERY route, public ones included, so a stale token
-          // must not bounce a visitor off /playground. The catch below clears
-          // it and AuthGuard handles the routes that need a session (#1727).
-          { redirectOnSessionExpiry: false },
-        )
-          .then((data) => {
-            setUser(data.user);
-            // UNIFIED_HOME: keep the home hint for the callers that route before
-            // this answer exists (the root redirect, the native sign-in).
-            rememberHome(data.user);
-            setGoogleConnected(data.user.googleConnected ?? false);
-            setGoogleNeedsReconnect(data.user.googleNeedsReconnect ?? false);
-            // Older API without the field: fall back to googleConnected so the
-            // guard behaves exactly as before this field existed.
-            setHasMailSource(data.user.hasAnyMailSource ?? data.user.googleConnected ?? false);
-            // Retention analytics: an authenticated session bootstrapped = the
-            // user opened the app. Fires once per browser session (DAU signal).
-            trackAppOpenOnce();
-            // Auto-sync on app reload if Google is connected
-            if (data.user.googleConnected) {
-              runInitialSync(stored);
-            }
-          })
-          .catch((err) => {
-            const isUnauthorized = err instanceof Error && err.message.startsWith("API 401:");
-            if (isUnauthorized) {
-              clearStoredAuthToken();
-              setToken(null);
-              // Only AuthGuard reads this, so a public page is unaffected; it is
-              // what keeps "your session expired" on the protected routes that
-              // used to get it from the redirect inside apiFetch.
-              setAuthError("session_expired");
-            } else {
-              setAuthError("api_unavailable");
-            }
-          })
-          .finally(() => setLoading(false));
-      } else {
-        setLoading(false);
-      }
+      if (stored) openSession(stored);
+      else setLoading(false);
     };
     if (isNativePlatform()) {
       let alive = true;
@@ -350,38 +357,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     bootstrapSession();
     return undefined;
-  }, [runInitialSync]);
+  }, [openSession]);
 
-  // A password sign-in and registering answer with a short user. The page opens
-  // with the whole one, or, when /me is late or fails, with the short one until
-  // it is there (lib/whole-user.ts).
+  // The answers of a password sign-in and of registering carry a short user
+  // without the look the account has. It only says which page to open; the page
+  // then starts as on a load, so nobody sees another look or lands elsewhere
+  // than after a reload.
   const enter = useCallback(
-    async (newToken: string, short: User, redirectTo?: string) => {
+    (newToken: string, short: User, redirectTo?: string) => {
       setStoredAuthToken(newToken);
-      const whole = await wholeUser<MeUser>(newToken);
-      const next = whole ?? short;
-      setToken(newToken);
-      setUser(next);
-      setAuthError(null);
-      rememberHome(next);
-      if (whole) {
-        setGoogleConnected(whole.googleConnected ?? false);
-        setGoogleNeedsReconnect(whole.googleNeedsReconnect ?? false);
-        setHasMailSource(whole.hasAnyMailSource ?? whole.googleConnected ?? false);
-      } else {
-        void wholeUserLater<MeUser>(newToken, (user) => {
-          setUser(user);
-          rememberHome(user);
-          setGoogleConnected(user.googleConnected ?? false);
-          setGoogleNeedsReconnect(user.googleNeedsReconnect ?? false);
-          // "No mailbox" would send the person away from the page they are on:
-          // that waits for the next load.
-          if (user.hasAnyMailSource ?? user.googleConnected) setHasMailSource(true);
-        });
-      }
-      router.push(signInDestination(redirectTo, next));
+      rememberHome(short);
+      setUser(null);
+      openSession(newToken);
+      router.push(signInDestination(redirectTo, short));
     },
-    [router],
+    [router, openSession],
   );
 
   const login = useCallback(
@@ -390,12 +380,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      await enter(data.token, data.user, redirectTo);
-
-      // Trigger bootstrap sync. If Google is not connected yet, the card can show that clearly.
-      runInitialSync(data.token);
+      enter(data.token, data.user, redirectTo);
     },
-    [enter, runInitialSync],
+    [enter],
   );
 
   const register = useCallback(
@@ -409,11 +396,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           attribution: storedAttribution() ?? undefined,
         }),
       });
-      // A fresh account: nothing attached yet, whatever /me does.
-      setGoogleConnected(false);
-      setGoogleNeedsReconnect(false);
-      setHasMailSource(false);
-      await enter(data.token, data.user, redirectTo);
+      enter(data.token, data.user, redirectTo);
     },
     [enter],
   );
@@ -509,6 +492,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearSensitiveStorage();
     // UNIFIED_HOME: the home hint belongs to the session that is ending.
     forgetHome();
+    sessionRef.current += 1;
+    setLoading(false);
     setToken(null);
     setUser(null);
     setAuthError(null);
