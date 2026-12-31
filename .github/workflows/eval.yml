@@ -100,7 +100,7 @@ on:
         # Dispatch only; never on a pull request.
         description: "Score coupons and bills on a made-up set instead of the gate"
         type: choice
-        options: ["off", "set-3"]
+        options: ["off", "set-3", "set-3-saved"]
         default: "off"
   pull_request:
     paths:
@@ -453,7 +453,7 @@ jobs:
   # Report-only: the job is red only when it could not run.
   coupon-bill:
     name: Coupons and bills — one model question (dispatch only)
-    if: github.event_name == 'workflow_dispatch' && inputs.coupon_bill != 'off'
+    if: github.event_name == 'workflow_dispatch' && inputs.coupon_bill == 'set-3'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -495,3 +495,43 @@ jobs:
           name: coupon-bill-answers
           path: packages/api/coupon-bill-answers.json
           retention-days: 30
+
+  # Scores the paid run's saved answers again with the code of this branch: no key,
+  # no call, no cost. Prints the scorer's totals.
+  coupon-bill-saved:
+    name: Coupons and bills — score the saved answers again (dispatch only)
+    if: github.event_name == 'workflow_dispatch' && inputs.coupon_bill == 'set-3-saved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    env:
+      DATABASE_URL: "postgresql://eval:eval@localhost:5432/eval"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma types
+        run: cd packages/api && npx prisma generate
+
+      - name: Fetch the saved answers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 52881739267 --repo "$GITHUB_REPOSITORY" --name coupon-bill-answers --dir packages/api/saved
+
+      - name: Score
+        run: |
+          set -o pipefail
+          cd packages/api
+          npx tsx scripts/score-value-ask.ts 3 --from=saved/coupon-bill-answers.json | tee -a "$GITHUB_STEP_SUMMARY"
