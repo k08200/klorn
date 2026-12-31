@@ -2871,7 +2871,7 @@ model SendReceipt {
   receipt           Json // the full ActionReceipt (v, action, inputHash, payloadHash, target, approvedAt, approvedBy)
   inbox             String // "primary" | LinkedInboxAccount id — the account the mail left from
   emailId           String? // the EmailMessage answered: reply, or send with inReplyToEmailId (no FK: the receipt outlives the row)
-  status            String    @default("PENDING") // PENDING | SENT | REFUSED | UNKNOWN
+  status            String    @default("PENDING") // PENDING at first, then SENT | REFUSED | UNKNOWN (no answer after five minutes; a late SENT replaces it)
   providerMessageId String?
   createdAt         DateTime  @default(now())
   completedAt       DateTime?
