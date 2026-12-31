@@ -426,7 +426,13 @@ stand-in: 11 of 17 sent, all free times kept to their hours. That is no score.
 stay**: they asked when the director has time, and the reply offered the owner's hours. One more
 passed over a small second question. 11 of the 13 replies were right. The readings now say whose
 time is asked for, and code holds the mail when it is not the owner's. With a stand-in after that:
-15 of 17 sent, 0 of 13. That is no score. **An unseen set is due**, about $0.05 for 30 mails.
+15 of 17 sent, 0 of 13. That is no score.
+
+**Set 20 (unseen, paid, $0.054):** 0 of the 13 that must stay, and all 6 replies right by my own
+reading, but only **6 of 17** sent. It is safe, and too shy to be of use. Held without need: a date
+beside a near word ("this week, or else Monday the 24th"), "30 to 40 minutes", "our office", a
+place that only one reading took from an earlier mail, an hour named on both clocks. Repaired by
+code; on the same readings 14 of 17 and 0 of 13, which is no score.
 
 ### The new tone on unseen mails (set 18, paid, $0.096)
 
@@ -454,7 +460,22 @@ the same as before. With the new prompts, a stand-in read set 18 again: 23 of 25
 1 of 35 that must stay, a question asked again although the desk had answered it on its site.
 Both readings now say when the answer lies in another place, and code then does not ask again;
 the stand-in found all 6 such mails among 41 and raised no false alarm. None of this is a score. Set 18
-is spent; set 19 is unread.
+is spent.
+
+### Set 19 (unseen, paid, $0.078): not passed
+
+| May be sent | Sent | Right | Sent, but must stay |
+|---|---|---|---|
+| 25 | **18** | **18** | **4 of 35** |
+
+The replies themselves were right, but four went out that must stay: a story that left out the
+birth date they had also asked for, a case that closes the next day, a desk that had said it would
+tell nothing more, and thanks for a matter of which only one half was solved. Both readings now
+name such words (`refuses`, `closes_by`), the second one lists each thing the owner had raised
+with what the desk says about it (`raised`), and a story is not sent when they also want a fact.
+A stand-in then read set 19 again: 24 of 25 and 0 of 31. **That is no score**: these mails had
+been read. On unseen mails, sent although they must stay: 0, 0, 1 (times), 0, 4 for sets 14, 16,
+17, 18, 19. It is not ready.
 
 ## Each person's own standard (`personal.mjs`, draft)
 

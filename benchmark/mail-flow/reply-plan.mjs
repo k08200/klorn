@@ -158,7 +158,7 @@ const amountsIn = (s) =>
   (s.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 
 /** Our own sentences in the characters of Taiwan and Hong Kong, for a mail written in them. */
-const TRADITIONAL = new Map("个個 么麼 两兩 从從 伦倫 关關 况況 几幾 删刪 办辦 单單 发發 号號 后後 吗嗎 国國 声聲 复復 处處 帮幫 时時 来來 没沒 点點 烦煩 现現 着著 确確 笔筆 约約 经經 结結 给給 编編 网網 见見 认認 证證 诉訴 说說 请請 谢謝 账帳 过過 还還 这這 进進 选選 邮郵 里裡 钱錢 银銀 销銷 错錯 闭閉 问問 间間 韩韓 顺順 题題 驾駕 验驗 护護 条條 决決 变變 们們".split(" ").map((x) => [...x]));
+const TRADITIONAL = new Map("写寫 个個 么麼 两兩 从從 伦倫 关關 况況 几幾 删刪 办辦 单單 发發 号號 后後 吗嗎 国國 声聲 复復 处處 帮幫 时時 来來 没沒 点點 烦煩 现現 着著 确確 笔筆 约約 经經 结結 给給 编編 网網 见見 认認 证證 诉訴 说說 请請 谢謝 账帳 过過 还還 这這 进進 选選 邮郵 里裡 钱錢 银銀 销銷 错錯 闭閉 问問 间間 韩韓 顺順 题題 驾駕 验驗 护護 条條 决決 变變 们們".split(" ").map((x) => [...x]));
 const writesTraditional = (text) => {
   const old = new Set(TRADITIONAL.values());
   const all = [...String(text)];
@@ -168,7 +168,7 @@ const writesTraditional = (text) => {
 const inTraditional = (text, names) =>
   text
     .split(new RegExp(`(“[^”]*”|${names.filter(Boolean).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") || "(?!)"})`))
-    .map((part, i) => (i % 2 ? part : [...part].map((c) => TRADITIONAL.get(c) ?? c).join("")))
+    .map((part, i) => (i % 2 ? part : [...part.replace(/周(?=[一二三四五六日])/g, "週")].map((c) => TRADITIONAL.get(c) ?? c).join("")))
     .join("");
 const t2 = (d) => d.split("-").map(Number);
 const koClock = (c) => {
@@ -487,8 +487,25 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   const today = dateIn(Date.parse(now), calendar.zone);
   // "I have you at 3:15" may stand two sentences after "tomorrow".
   const dayWords = dayIn(a.words) || daysMeant(a.words, today) || weekdaysNamed(a.words).length ? a.words : said;
-  const meant = daysMeant(dayWords, today);
+  // "This week, or else Monday the 24th": beside a date, one near word does not name the whole span.
+  // Two readings that agree on both ends are the better witness then.
+  const dated = plan.kind === "offer_times" && /\b\d{1,2}(?:st|nd|rd|th)\b|\d{1,2} ?[일日号號]|\b\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(said);
+  const meant = dated ? null : daysMeant(dayWords, today);
+  // "Eleven for me, five in the afternoon for you": when one hour stands there on both clocks, the
+  // readings mean the same moment and only call it by another name.
+  const zone = [a.zone, b.zone].find((z) => z && isZone(z));
+  if (plan.kind === "confirm_time" && zone && a.at && a.at === b.at && a.day === b.day && a.clock !== b.clock && /^\d{2}:\d{2}$/.test(a.at)) {
+    const ms = toMs(`${a.day}T${a.at}`, calendar.zone);
+    if (!Number.isNaN(ms) && clockIn(ms, zone) !== a.at && hourSaid(said, a.at) && hourSaid(said, clockIn(ms, zone))) a.clock = b.clock = "owner";
+  }
   if (plan.kind === "offer_times") {
+    // "30 to 40 minutes": the longer one, so that it is enough in both readings.
+    const long = [a, b].flatMap((x) => (String(x.minutes ?? "").match(/\d+/g) ?? []).map(Number));
+    const range = [a, b].some((x) => /\d\D+\d/.test(String(x.minutes ?? "")));
+    if (range) a.minutes = b.minutes = String(Math.max(...long));
+    // A week that ends on Friday or on Sunday: the shorter one is within both.
+    if (a.from === b.from && a.to && b.to && a.to !== b.to && [a.to, b.to].every((d) => [0, 5, 6].includes(weekdayOf(d))) && Math.abs(Date.parse(a.to) - Date.parse(b.to)) <= 2 * 864e5)
+      a.to = b.to = [a.to, b.to].sort()[0];
     for (const k of ["part", "minutes", "zone"]) if (!same(k)) out.push(`the two readings differ: ${k}`);
     // Friday or Sunday as the end of a week is the same to somebody who works from Monday to Friday.
     const work = (d, step) => (d ? workday(d, step, calendar) : null);
@@ -523,6 +540,11 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   // A video call is no place; the link was sent before.
   for (const x of [a, b]) if (x.place && ONLINE_RE.test(x.place)) x.place = null;
   if (!same("zone")) out.push("the two readings differ: zone");
+  // A place that only one reading names, and that no word of the new mail names, is from an earlier
+  // mail. They did not ask about it, so the reply says nothing of it.
+  const unsaid = (x) => x.place && flat(x.place).split(/[\s,]+/).every((w) => !holds(said, w));
+  if (unsaid(a) && !b.place) a.place = null;
+  if (unsaid(b) && !a.place) b.place = null;
   const [mine, other] = [owners(a, a.at, a.day), owners(b, b.at, b.day)];
   if (mine.day !== other.day) out.push("the two readings differ: day");
   if (mine.clock !== other.clock) out.push("the two readings differ: at");
@@ -561,7 +583,7 @@ export function clockWords(words) {
     .replace(new RegExp(`\\b(${EN}) ?(?=o'?clock|[ap]\\.?m\\b|in the (?:morning|afternoon|evening))`, "g"), (_, h) => `${EN_HOUR[h]}:00 `)
     .replace(new RegExp(`\\b(at|for|from|after|before|until|till|by) (${EN})\\b(?! (?:people|of|minutes?|hours?|days?|weeks?))`, "g"), (_, a, h) => `${a} ${EN_HOUR[h]}:00`)
     .replace(/\b(at|from|after|before|until|till|by|between) (\d{1,2})\b(?![:.]\d|st|nd|rd|th|\d| ?(?:[ap]\.?m|o'?clock|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|people|minutes?|hours?|days?|weeks?|%))/g, "$1 $2:00")
-    .replace(/\b(\d{1,2}) ?(?=o'?clock|[ap]\.?m\b)/g, "$1:00 ")
+    .replace(/\b(\d{1,2}) ?(?=o'?clock|[ap]\.?m\b|in the (?:morning|afternoon|evening))/g, "$1:00 ")
     .replace(/\b(\d{1,2})\.(\d{2})(?=\b(?!\.))/g, "$1:$2")
     .replace(/\b(\d{1,2})h(\d{2})?\b/g, (_, h, m) => `${h}:${m ?? "00"}`)
     .replace(/정오|\bnoon\b|正午/g, "12:00");
@@ -570,11 +592,18 @@ export function clockWords(words) {
 function hourSaid(words, at) {
   const [h, m] = at.split(":").map(Number);
   const t = clockWords(words);
-  const late = /오후|저녁|밤|\d ?p\.?m\b|afternoon|evening|tonight|下午|晚上|傍晚/.test(t);
-  const early = /오전|아침|새벽|\d ?a\.?m\b|morning|上午|早上|早晨/.test(t);
-  return [...t.matchAll(/(\d{1,2}):(\d{2})/g)].some(([, x, min]) => {
+  const marks = (x) => [
+    /오후|저녁|밤|\d ?p\.?m\b|afternoon|evening|tonight|下午|晚上|傍晚/.test(x),
+    /오전|아침|새벽|\d ?a\.?m\b|morning|上午|早上|早晨/.test(x),
+  ];
+  const all = marks(t);
+  return [...t.matchAll(/(\d{1,2}):(\d{2})/g)].some((hit) => {
+    const [, x, min] = hit;
     const hour = Number(x);
     if (Number(min) !== m) return false;
+    // "11 in the morning for me, 5 in the afternoon for you": the word that stands beside this hour.
+    const near = marks(t.slice(Math.max(0, hit.index - 6), hit.index + x.length + 25).split(/[,;，；]/).find((y) => y.includes(`${x}:${min}`)) ?? "");
+    const [late, early] = all[0] && all[1] && near[0] !== near[1] ? near : all;
     if (hour === h) return !(late && hour < 12 && !early);
     return hour < 12 && hour + 12 === h && !early;
   });
@@ -1099,7 +1128,8 @@ export function render(plan, { mail, mails, lang, owner, calendar }) {
     p.push(t.times(t.zone(mine, plan.slots[0].start)), plan.slots.map((x) => `- ${at(x, mine)}${theirs ? `${open}${t.zone(theirs, x.start)}${lang === "zh" ? "：" : ": "}${at(x, theirs)}${close}` : ""}`).join("\n"), t.pick);
   }
   if (plan.kind === "confirm_time") p.push(t.stands(t.slot(plan.time.day, plan.time.at), plan.time.zone && plan.time.clock === "theirs" ? t.zone(plan.time.zone, Date.parse(`${plan.time.day}T00:00Z`)) : "", Boolean(plan.time.place)), t.seeYou);
-  if (plan.kind !== "thanks" && CLOSES_RE.test(mail.body)) p.push(t.keep);
+  // "Keep the piano lid closed" is no case that they close.
+  if (plan.kind !== "thanks" && !FROM_CALENDAR.includes(plan.kind) && CLOSES_RE.test(mail.body)) p.push(t.keep);
   if (plan.kind === "give") p.push(t.giveEnd);
   const name = owner || "";
   const text = signedByAi([t.hello(plan.to ? flat(plan.to) : ""), ...p.filter(Boolean), name ? t.bye(name) : ""].filter(Boolean).join("\n\n").replace(/([。！？]) +(?=[\u4e00-\u9fff“"])/g, "$1"), lang, owner);

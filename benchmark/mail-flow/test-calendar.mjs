@@ -288,7 +288,7 @@ test("whose clocks: an hour named for both sides is the owner's", () => {
   assert.deepEqual(at({ at: "10:00", clock: "theirs" }).why, []);
   assert.match(at({ at: "10:00", clock: "theirs" }).text, /10:00 \(/);
   assert.match(at({ at: "16:00", clock: "theirs" }).why.join(), /nothing begins/);
-  assert.match(at({ at: "16:00", clock: "owner" }, { second: { clock: "theirs" } }).why.join(), /differ: at/);
+  assert.deepEqual(at({ at: "16:00", clock: "owner" }, { second: { clock: "theirs" } }).why, [], "the mail names both hours, and they are one moment");
   assert.deepEqual(at({ at: "16:00", clock: "owner" }, { second: { at: "10:00", clock: "theirs" } }).why, [], "one moment, named from both sides");
   const free = { zone: "Asia/Shanghai", events: [] };
   const berlin = "저는 베를린에 있고 여기 시간으로 9시부터 됩니다. 다음 주 중에 언제 시간 되세요?";
@@ -325,4 +325,18 @@ test("an hour in bare digits, between two hours, and two names for one clock", (
   const july = { now: "2027-07-05T11:20:00+09:00" };
   const body = `${words} 여기 시간으로 아침 8시에서 10시 사이가 좋습니다.`;
   assert.match(run("offer_times", { ...ask, words, from: "2027-07-12", to: "2027-07-16", zone: "Europe/Lisbon" }, body, { ...july, second: { zone: "Europe/London" } }).why.join(), /^an hour that limits/);
+});
+
+test("what set 20 showed: a date beside a near word, a range of minutes, a place nobody asked about", () => {
+  const calendar = { zone: "Asia/Seoul", events: [e("2027-05-07T16:00", "2027-05-07T16:30", { title: "Hanbit Interior", place: "Hanbit Interior, 2nd floor", with: ["park@hanbit.example"] })] };
+  const dated = "I am away all of next week. When are you free in the week of the 17th? 30 to 40 minutes will do.";
+  const span = { words: "When are you free in the week of the 17th?", from: "2027-05-17", to: "2027-05-21", minutes: "30" };
+  const r = run("offer_times", span, dated, { lang: "en", calendar, second: { minutes: "30-40", to: "2027-05-23" } });
+  assert.deepEqual(r.why, []);
+  assert.match(r.text, /17 May|18 May|19 May/);
+  const body = "Is Friday 7 May at 16:00 still fine?";
+  const time = { words: body, day: "2027-05-07", at: "16:00" };
+  assert.deepEqual(run("confirm_time", { ...time, place: "Hanbit" }, body, { lang: "en", calendar, second: { place: null } }).why, []);
+  const moved = "Is Friday 7 May at 16:00 still fine, in our new shop on Carver Street?";
+  assert.notEqual(run("confirm_time", { ...time, words: moved, place: "Carver Street" }, moved, { lang: "en", calendar, second: { place: null } }).why.length, 0);
 });

@@ -128,6 +128,8 @@ export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any",
       if (out.length < count && !out.some((o) => s.start < o.end + GAP && s.end > o.start - GAP)) out.push(s);
     }
     for (const s of days.flat()) if (out.length < count && !out.some((o) => s.start < o.end + GAP && s.end > o.start - GAP)) out.push(s);
+    // Only one of them will be taken, so two may touch when there is no other way.
+    if (out.length < 2) for (const s of days.flat()) if (out.length < 2 && !out.some((o) => s.start < o.end && s.end > o.start)) out.push(s);
   }
   const spans = out.sort((a, b) => a.start - b.start).map(({ start: a, end: b }) => ({ start: a, end: b }));
   return spans.length >= 2 ? spans : [];
@@ -137,6 +139,7 @@ const plain = (s) => String(s ?? "").toLowerCase().replace(/[\s.,'"“”‘’(
 
 /** "Yours", "the", "앞에서", "您那边": words that point at a place without naming it. */
 const POINTS_RE = /\b(?:the|a|at|in|on|ours?|your?s?|my|mine|here|there|place|house|home)\b|(?<![가-힣])(?:우리|저희|그|이|거기|여기)(?![가-힣])|(?:에서|으로|에|로)(?=\s|$)|您|你|我|们|們|这里|那里|这边|那边|店里|家里|的|在/gi;
+const OWN_PLACE_RE = /^\s*(?:(?:저희|우리) ?(?:사무실|회사|센터|가게|병원|매장|공방|작업실|연구실)|our (?:office|place|shop|studio|clinic|premises)|(?:我们|我們|我)(?:的)?(?:公司|办公室|辦公室|店里|店裡|工作室|诊所|診所|事务所|事務所))\s*(?:에서|로|으로)?\s*$/i;
 const ROOM_RE = /^(?:상담실|회의실|사무실|진료실|응접실|미팅룸|office|room|meeting|conference|studio|会议室|會議室|办公室|辦公室|接待室)$/i;
 /** Every word that names the place stands in the entry too; north is not south, the 2nd floor not the 3rd. */
 export function samePlace(said, entry) {
@@ -168,7 +171,9 @@ export function appointment(calendar, { now, day, at, place, zone, address, name
   if (theirs.length !== 1) return { ok: false, why: "the entry in the calendar is not with them" };
   const [found] = theirs;
   if (found.event.status === "tentative") return { ok: false, why: "the entry is not firm yet" };
-  if (place && !samePlace(place, found.event.place)) return { ok: false, why: "the place is not the one in the calendar" };
+  // "Our office" is theirs, and the entry names it by the name that stands in its title.
+  const own = OWN_PLACE_RE.test(place ?? "") && found.event.title.toLowerCase().split(/[^\p{L}\p{N}]+/u).some((w) => w.length >= 3 && plain(found.event.place ?? "").includes(w));
+  if (place && !own && !samePlace(place, found.event.place)) return { ok: false, why: "the place is not the one in the calendar" };
   if (busy.some((b) => b !== found && b.from < found.to && b.to > found.from)) return { ok: false, why: "something else lies over it" };
   return { ok: true };
 }
@@ -184,7 +189,7 @@ export const weekdaysNamed = (text) => WEEKDAYS.filter(([re]) => re.test(text)).
 export function daysMeant(text, today) {
   const monday = addDays(today, -((weekdayOf(today) + 6) % 7));
   const t = text.replace(/\bday after tomorrow\b/gi, "모레").replace(/大后天|大後天/g, "글피");
-  const near = [[/내일|\btomorrow\b|明天/i, 1], [/모레|后天|後天/, 2], [/글피/, 3]].filter(([re]) => re.test(t)).map(([, n]) => n);
+  const near = [[/내일|(?<![가-힣])낼(?![가-힣])|\b(?:tomorrow|tmrw?|tomoz)\b|明天|明儿|明兒/i, 1], [/모레|后天|後天/, 2], [/글피/, 3]].filter(([re]) => re.test(t)).map(([, n]) => n);
   if (near.length) return [addDays(today, near[0]), addDays(today, near.at(-1))];
   if (/다다음 ?주|\bweek after next\b|下下(?:周|週|星期)/i.test(text)) return [addDays(monday, 14), addDays(monday, 20)];
   if (/다음 ?주|\bnext week\b|下(?:周|週|星期|礼拜|禮拜)/i.test(text)) return [addDays(monday, 7), addDays(monday, 13)];
