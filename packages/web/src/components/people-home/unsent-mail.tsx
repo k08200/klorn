@@ -9,6 +9,7 @@ import { keptReply, restoreReply } from "../../app/email/[id]/reply-text";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
+import { openExternal } from "../../lib/native/shell";
 import { queryKeys } from "../../lib/query-keys";
 import {
   doneUnsent,
@@ -17,6 +18,7 @@ import {
   subscribeUnsent,
   unsentWindow,
 } from "../../lib/unsent-mail";
+import { useConnectedAccounts } from "../../lib/use-connected-accounts";
 import { useConfirm } from "../confirm-dialog";
 import { openUnsentDraft } from "../mail/compose-draft-store";
 import { forwardDraft, restoreForwardDraft } from "../mail/forward-draft-store";
@@ -26,6 +28,13 @@ const ComposeV3 = dynamic(() => import("../mail/compose-v3").then((m) => m.Compo
 });
 
 const SHOWN = 2;
+/** Where each mailbox is on the web (packages/api/src/mail: gmail, outlook, imap-providers). */
+const MAILBOX: Readonly<Record<string, string | undefined>> = {
+  GOOGLE: "https://mail.google.com/mail/u/0/#sent",
+  OUTLOOK: "https://outlook.live.com/mail/",
+  NAVER: "https://mail.naver.com/",
+  ICLOUD: "https://www.icloud.com/mail/",
+};
 const NONE: ReadonlySet<string> = new Set();
 
 /**
@@ -45,6 +54,9 @@ function UnsentList({ userId }: { userId: string }) {
   const [all, setAll] = useState(false);
   // The mail open in the new mail's window; each opening is a window of its own.
   const [open, setOpen] = useState<{ id: string | null; round: number } | null>(null);
+  const { accounts } = useConnectedAccounts();
+  const mailbox = ({ fromInboxId }: Mail) =>
+    MAILBOX[accounts.find((account) => account.linkedId === fromInboxId)?.provider ?? ""];
   const done = useSyncExternalStore(subscribeUnsent, doneUnsent, () => NONE);
   const { data } = useQuery({
     queryKey: queryKeys.email.unsent(),
@@ -97,6 +109,7 @@ function UnsentList({ userId }: { userId: string }) {
               {t(mail.state === "not_sent" ? "unsent.title" : "unsent.unconfirmed")}
             </h2>
             <p>
+              {!mail.to && <span>{t("unsent.noRecipient")}</span>}
               {mail.to && <span>{t("unsent.to", { to: [mail.to, ...mail.cc].join(", ") })}</span>}
               <b>{mail.subject}</b>
             </p>
@@ -105,8 +118,24 @@ function UnsentList({ userId }: { userId: string }) {
             )}
           </div>
           <div className="ph-actions">
-            <button type="button" onClick={() => show(mail)} className="ph-second focus-ring">
-              {t("peopleHome.open")}
+            {/* Whether it left is seen in the mailbox: that comes first. */}
+            {mail.state === "unconfirmed" && mailbox(mail) && (
+              <button
+                type="button"
+                onClick={() => void openExternal(mailbox(mail) as string)}
+                className="ph-second focus-ring"
+              >
+                {t("unsent.look")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => show(mail)}
+              className={
+                mail.state === "unconfirmed" ? "ph-ghost focus-ring" : "ph-second focus-ring"
+              }
+            >
+              {t(mail.state === "unconfirmed" ? "unsent.again" : "peopleHome.open")}
             </button>
             <button
               type="button"

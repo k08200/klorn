@@ -79,6 +79,17 @@ async function open(
     if (call.path === "/api/today/needs-you") {
       return { body: { items: [], needsYouCount: 0, incomplete: [], generatedAt: "" } };
     }
+    if (call.path === "/api/email/inboxes") {
+      const primary = {
+        id: null,
+        kind: "primary",
+        email: "me@example.com",
+        label: null,
+        needsReconnect: false,
+        provider: "GOOGLE",
+      };
+      return { body: { inboxes: [primary] } };
+    }
     if (call.path === "/api/email/unsent") {
       server.asked += 1;
       return { body: { mails: server.mails } };
@@ -212,6 +223,14 @@ test("a new mail opens with everything in it; once sent the copy goes", async ({
   await button(page, "u-1", "Open").click();
   await mail.getByRole("textbox", { name: "Message" }).fill("Monday works.");
   await mail.getByRole("button", { name: "Send", exact: true }).click();
+  // Never without the file unless the person says so.
+  const ask = page.getByRole("dialog", { name: "Send without the file?" });
+  await expect(ask).toContainText("a.pdf");
+  await shot(page, "unsent-without-file");
+  await ask.getByRole("button", { name: "Go back" }).click();
+  expect(server.sent).toEqual([]);
+  await mail.getByRole("button", { name: "Send", exact: true }).click();
+  await ask.getByRole("button", { name: "Send without it" }).click();
   await expect(mail).toBeHidden();
   await expect(lines(page)).toHaveCount(0);
   await expect.poll(() => server.dropped).toEqual(["u-1"]);
@@ -257,7 +276,8 @@ for (const how of ["discarded", "sent again"] as const) {
     page,
     consoleGuard,
   }) => {
-    consoleGuard.allow(/status of 500/);
+    // Firefox names a page it was still fetching ahead when the reload cut it off.
+    consoleGuard.allow(/status of 500|Failed to fetch RSC payload/);
     const server = await open(page, [kept("u-1"), kept("u-2")], { refuse: true });
     if (how === "discarded") await discard(page, "u-1");
     else {
@@ -284,20 +304,61 @@ for (const how of ["discarded", "sent again"] as const) {
   });
 }
 
-test("refused while its window is there: the words are back, and the copy goes", async ({
-  page,
-}) => {
-  const server = await open(page, [kept("u-1")]);
-  server.held = true;
+for (const then of ["sent from there", "closed", "left open and reloaded"] as const) {
+  test(`refused while Klorn is open, the words are back, ${then}`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    if (then === "left open and reloaded") consoleGuard.allow(/Failed to fetch RSC payload/);
+    const server = await open(page, [kept("u-1")]);
+    server.held = true;
+    await button(page, "u-1", "Open").click();
+    const mail = page.getByRole("dialog", { name: "New message" });
+    await mail.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(mail).toBeHidden();
+    server.mails = [kept("h-1")];
+    await expect(mail.getByRole("textbox", { name: "Message" })).toHaveValue("Friday works. u-1", {
+      timeout: 20_000,
+    });
+    expect(server.dropped).toEqual(["u-1"]);
+    await expect(lines(page)).toHaveCount(0);
+    if (then === "left open and reloaded") {
+      // The words went with the page, so the kept mail stands on Home again.
+      await page.reload();
+      await expect(lines(page).filter({ hasText: "Renewal h-1" })).toBeVisible();
+      expect(server.dropped).toEqual(["u-1"]);
+      return;
+    }
+    server.held = false;
+    await mail.getByRole("button", { name: then === "closed" ? "Close" : "Send" }).click();
+    await expect.poll(() => server.dropped).toEqual(["u-1", "h-1"]);
+    await expect(mail).toBeHidden();
+    await expect(lines(page)).toHaveCount(0);
+  });
+}
+
+test("one nobody is sure of: the mailbox first, then sending again", async ({ page }) => {
+  const server = await open(page, [
+    kept("u-1", { state: "unconfirmed", reason: "OUTCOME_UNKNOWN" }),
+  ]);
+  const buttons = lines(page).getByRole("button");
+  await expect(buttons).toHaveText(["Check in the mailbox", "Open to send again", "Discard"]);
+  await buttons.nth(1).click();
+  await expect(page.getByRole("dialog", { name: "New message" })).toBeVisible();
+  expect(server.sent).toEqual([]);
+});
+
+test("an answer whose mail is gone: an empty recipient that says so", async ({ page }) => {
+  await open(page, [
+    kept("u-1", { kind: "reply", reason: "EMAIL_NOT_FOUND", answersEmailId: "e-9", to: "" }),
+  ]);
+  await expect(lines(page)).toContainText("There is no recipient any more.");
   await button(page, "u-1", "Open").click();
   const mail = page.getByRole("dialog", { name: "New message" });
-  await mail.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(mail).toBeHidden();
-  await expect(mail.getByRole("textbox", { name: "Message" })).toHaveValue("Friday works. u-1", {
-    timeout: 20_000,
-  });
-  await expect.poll(() => server.dropped).toEqual(["u-1", "h-1"]);
-  await expect(lines(page)).toHaveCount(0);
+  await expect(mail.getByRole("textbox", { name: "Recipient" })).toHaveValue("");
+  await expect(mail).toContainText("There is no recipient any more.");
+  await expect(mail.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+  await shot(page, "unsent-no-recipient");
 });
 
 test("more than two: the newest two, the rest on a press", async ({ page }) => {

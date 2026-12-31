@@ -166,7 +166,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
       if (isHeldSend(result)) {
         holdSend(result, {
           subject: shown.subject,
-          restore: () => restoreForwardDraft(email.id, draft),
+          restore: (unsentId) => restoreForwardDraft(email.id, { ...draft, unsentId }),
         });
       } else {
         toast(t("forward.sent"), "success");

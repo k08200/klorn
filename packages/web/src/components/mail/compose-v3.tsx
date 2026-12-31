@@ -35,6 +35,7 @@ import { captureClientError } from "../../lib/sentry";
 import { settleUnsent } from "../../lib/unsent-mail";
 import { isOffline, sendFailure } from "../../lib/write-failure";
 import { useConfirm } from "../confirm-dialog";
+import { useGoWithout } from "../go-without-files";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { useToast } from "../toast";
 import Button from "../ui/button";
@@ -92,6 +93,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const { t } = useT();
   const { toast } = useToast();
   const { confirm } = useConfirm();
+  const mayGoWithout = useGoWithout();
   const titleId = useId();
   const inboxes = useQuery({
     queryKey: queryKeys.email.inboxes(),
@@ -110,7 +112,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const [files, setFiles] = useState<File[]>(initial.files);
   const [cc, setCc] = useState(initial.cc ?? "");
   const [bcc, setBcc] = useState(initial.bcc ?? "");
-  const { answers, unsentId, filesLost } = initial;
+  const { answers, unsentId, filesLost, refused } = initial;
   const copies = Boolean(initial.cc || initial.bcc);
   const userId = useAuth().user?.id;
   const [sending, setSending] = useState(false);
@@ -120,9 +122,9 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const kept = { from, to, subject, body, files, cc, bcc, answers, unsentId, filesLost };
-    keepComposeDraft(draftId, kept);
-  }, [draftId, from, to, subject, body, files, cc, bcc, answers, unsentId, filesLost]);
+    const more = { cc, bcc, answers, unsentId, filesLost, refused };
+    keepComposeDraft(draftId, { from, to, subject, body, files, ...more });
+  }, [draftId, from, to, subject, body, files, cc, bcc, answers, unsentId, filesLost, refused]);
 
   // An undone send can replace this card while its own request is still running.
   const mounted = useRef(false);
@@ -162,6 +164,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   // Closing keeps the mail for the next compose (compose-draft-store.ts).
   const close = () => {
     if (hasContent({ from, to, subject, body, files })) toast(t("compose.toast.kept"), "info");
+    if (refused) settleUnsent(userId, unsentId);
     onClose();
   };
 
@@ -184,6 +187,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
 
   const send = async () => {
     if (!canSend) return;
+    if (files.length === 0 && !(await mayGoWithout(filesLost))) return;
     setSending(true);
     setError(null);
     setProGated(false);
@@ -213,8 +217,8 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
       if (isHeldSend(result)) {
         holdSend(result, {
           subject: subject.trim(),
-          restore: () => {
-            keepComposeDraft(draftId, draft);
+          restore: (refusedId) => {
+            keepComposeDraft(draftId, { ...draft, unsentId: refusedId, refused: true });
             onRestore();
           },
         });
@@ -304,6 +308,9 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             disabled={sending}
             className={FIELD}
           />
+          {unsentId && !refused && to.trim() === "" && (
+            <p className="m-0 text-role-body text-ink">{t("unsent.noRecipient")}</p>
+          )}
           {copies &&
             (
               [
@@ -348,7 +355,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             rows={8}
             className={`${FIELD} min-h-32 flex-1 resize-none leading-6`}
           />
-          {filesLost?.length ? (
+          {filesLost?.length && files.length === 0 ? (
             <p className="m-0 text-role-body text-ink">
               {t("unsent.files", { names: filesLost.join(", ") })}
             </p>

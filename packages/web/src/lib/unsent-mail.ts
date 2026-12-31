@@ -68,6 +68,30 @@ export function settleUnsent(userId: string | undefined, id: string | undefined)
   void dropOnServer(userId, id);
 }
 
+/**
+ * The words of these stand in a window of this page: after a refused send they
+ * are back in it, and Home does not name the mail a second time. Not remembered:
+ * once the page is gone so are the words, and the line comes back.
+ */
+export function wordsAreHere(id: string | undefined): void {
+  if (!id) return;
+  done = new Set([...done, id]);
+  for (const listener of listeners) listener();
+}
+
+/** Answers written on Home (send-card.tsx) that were refused, by the mail they answer. */
+const refused = new Map<string, string>();
+
+export function tieRefused(sendId: string, id: string | undefined): void {
+  if (id) refused.set(sendId, id);
+}
+
+export function takeRefused(sendId: string): string | undefined {
+  const id = refused.get(sendId);
+  refused.delete(sendId);
+  return id;
+}
+
 /** At the opening: what was done before stays off the list, and is asked for once more. */
 export function settleOwed(userId: string): void {
   const ids = owed(userId);

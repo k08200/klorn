@@ -8,6 +8,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import AuthGuard from "../../../components/auth-guard";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { useConfirm } from "../../../components/confirm-dialog";
+import { useGoWithout } from "../../../components/go-without-files";
 import { AddressChoice } from "../../../components/mail/address-choice";
 import { fileRefusalKey, mailFilesProblem } from "../../../components/mail/compose-limits";
 import { holdSend } from "../../../components/mail/held-send-store";
@@ -273,6 +274,7 @@ function EmailDetailView() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const { confirm } = useConfirm();
+  const mayGoWithout = useGoWithout();
   const id = useRouteParam("id", "/email/");
   const shouldMarkRead = searchParams?.get("markRead") === "true";
   const queue = normalizeEmailQueue(searchParams?.get("queue"));
@@ -606,6 +608,7 @@ function EmailDetailView() {
 
   const sendReplyDraft = async () => {
     if (!id || !email || !draft || sendingDraft) return;
+    if (!draft.files?.length && !(await mayGoWithout(draft.filesLost))) return;
     setSendingDraft(true);
     setError(null);
     setProGate(null);
@@ -633,7 +636,7 @@ function EmailDetailView() {
         holdSend(result, {
           subject: sent.subject || null,
           // Also when they have gone to another mail, or written more, meanwhile.
-          restore: () => restoreReply(id, sent),
+          restore: (unsentId) => restoreReply(id, { ...sent, unsentId }),
         });
       }
       setDraft(null);
@@ -2197,7 +2200,7 @@ function ReplyDraftBox({
           {t("emailDetail.replyDraft.filesDropped")}
         </p>
       )}
-      {draft?.filesLost?.length ? (
+      {draft?.filesLost?.length && !draft.files?.length ? (
         <p
           role="status"
           className="m-0 mb-3 rounded-control border border-hairline-control px-3 py-2 text-role-body text-ink"

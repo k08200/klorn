@@ -24,6 +24,8 @@ export interface ComposeDraft {
   /** Names of the files it had: to be added again. */
   filesLost?: readonly string[];
   unsentId?: string;
+  /** It never left this page: closing it is enough to let the kept copy go. */
+  refused?: boolean;
 }
 
 export interface KeptDraft {

@@ -16,8 +16,8 @@ export interface HeldSend {
   delaySeconds: number;
   /** What the toast names (the subject); null for none. */
   subject: string | null;
-  /** Put the message back where it was written, after a successful undo. */
-  restore?: () => void;
+  /** Put the message back where it was written. `unsentId`: refused, and kept for Home too. */
+  restore?: (unsentId?: string) => void;
   /** The hold is over and the server says the message went out. */
   sent?: () => void;
   /**
