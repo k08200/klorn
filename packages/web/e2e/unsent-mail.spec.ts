@@ -401,13 +401,13 @@ for (const kind of ["send", "forward"] as const) {
         : page.getByRole("dialog", { name: "Forward" }).locator("textarea").first();
     const words = kind === "send" ? "Friday works. u-1" : "Please look.";
     await expect(text).toHaveValue(words);
-    await page
+    const send = page
       .locator("section, [role=dialog]")
       .filter({ has: text })
       .last()
       .getByRole("button", { name: /^Send/ })
-      .last()
-      .click();
+      .last();
+    await send.click();
     await expect.poll(() => server.dropped).toEqual(["u-1"]);
     server.mails = [kept("h-1", mail)];
     await expect(page.getByText("This mail was not sent.", { exact: true }).first()).toBeVisible({
@@ -416,9 +416,20 @@ for (const kind of ["send", "forward"] as const) {
     await expect(text).toHaveValue(words);
     await shot(page, `unsent-refused-${kind}`);
     if (kind === "forward") await page.keyboard.press("Escape");
-    await page.getByRole("link", { name: "Home", exact: true }).first().click();
+    const home = page.getByRole("link", { name: "Home", exact: true }).first();
+    await home.click();
     await expect(lines(page).filter({ hasText: "Renewal h-1" })).toBeVisible();
     expect(server.dropped).toEqual(["u-1"]);
+    // Sent again from the reader: the copy and the line on Home go at once.
+    server.held = false;
+    await button(page, "h-1", "Open").click();
+    await expect(text).toHaveValue(words);
+    await send.click();
+    await expect.poll(() => server.dropped).toEqual(["u-1", "h-1"]);
+    expect(server.sent).toHaveLength(2);
+    if (!(await page.getByTestId("people-home").isVisible())) await home.click();
+    await expect(page.getByTestId("people-home")).toBeVisible();
+    await expect(lines(page)).toHaveCount(0);
   });
 }
 
