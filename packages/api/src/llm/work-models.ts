@@ -89,7 +89,7 @@ export interface WorkModelView {
   work: Array<{
     kind: WorkKind;
     recommended: { id: string; label: string };
-    /** Per model id, how many times the limit the recommended one uses up. */
+    /** Per model id, how many times as fast as the cheapest model it uses up the limit. */
     times: Record<string, number>;
   }>;
 }
@@ -97,9 +97,9 @@ export interface WorkModelView {
 /** Every catalog price has one ratio of input to output, so any mix gives the same factor. */
 const SAMPLE_CALL = { input: 10_000, output: 1_000 };
 
-function timesOf(model: string, recommended: string): number {
+function timesOf(model: string): number {
   const cost = (id: string) => estimateModelCostUsd(id, SAMPLE_CALL.input, SAMPLE_CALL.output);
-  return Math.round((cost(model) / cost(recommended)) * 10) / 10;
+  return Math.round((cost(model) / cost(FREE_CHAT_MODEL)) * 10) / 10;
 }
 
 export function workModelView(
@@ -118,7 +118,7 @@ export function workModelView(
       return {
         kind,
         recommended: { id, label: CURATED_MODELS.find((m) => m.id === id)?.label ?? id },
-        times: Object.fromEntries(CURATED_MODELS.map((m) => [m.id, timesOf(m.id, id)])),
+        times: Object.fromEntries(CURATED_MODELS.map((m) => [m.id, timesOf(m.id)])),
       };
     }),
   };

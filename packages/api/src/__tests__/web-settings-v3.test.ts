@@ -171,7 +171,7 @@ describe("matchSettingsSections", () => {
     expect(matchSettingsSections("theme", [{ ...sections[2], keywords: "thème" }])).toEqual([
       "appearance",
     ]);
-    const ko = [{ id: "plan" as const, label: "플랜 및 사용량", keywords: "결제, 구독" }];
+    const ko = [{ id: "plan" as const, label: "요금제 및 사용량", keywords: "결제, 구독" }];
     expect(matchSettingsSections("결제", ko)).toEqual(["plan"]);
     expect(matchSettingsSections("구", ko)).toEqual(["plan"]);
   });

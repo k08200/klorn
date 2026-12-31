@@ -206,7 +206,14 @@ describe("the setting", () => {
     expect(view.work[0]).toMatchObject({
       recommended: { id: HAIKU, label: "Claude Haiku 5.5" },
       // MODEL_RATES: $0.10, $2 and $5 a million tokens in; out in the same ratio.
-      times: { [HAIKU]: 1, [SONNET]: 20, [OPUS]: 50 },
+      times: {
+        [HAIKU]: 1,
+        [SONNET]: 20,
+        [OPUS]: 50,
+        "claude-sonnet-5-6": 20,
+        "claude-opus-5-6": 40,
+        "claude-fable-5-2": 80,
+      },
     });
     expect(parseWorkModels({ workModels: view })).toEqual(view);
   });

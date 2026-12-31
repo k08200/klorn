@@ -66,6 +66,7 @@ async function openPlans(page: Page, o: Options): Promise<{ posts: string[] }> {
     canChangePlan: false,
     plansV2: true,
     planExtras: ["coupons", "auto_tidy", "bills"],
+    maxPriceCents: 4999,
     trialDays: 0,
     ...STATES[o.state],
     ...o.more,

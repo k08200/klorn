@@ -6,7 +6,7 @@ import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { isEntitlementRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
-import { modelNoticeKey, planOfModelKey } from "../lib/model-plan";
+import { modelNoticeKey, PLAN_OF_MODELS } from "../lib/model-plan";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
 import {
@@ -134,7 +134,7 @@ export function WorkModelsForm({ view, ownKey }: { view: WorkModels; ownKey: boo
   );
 }
 
-/** The other models, each with how much faster it uses up the limit. */
+/** The models, each with how fast it uses up the limit, measured against the cheapest. */
 function ModelOptions({
   view,
   kind,
@@ -145,7 +145,6 @@ function ModelOptions({
   ownKey: boolean;
 }) {
   const { t } = useT();
-  const { user } = useAuth();
   return view.models.map((model) => {
     const times = kind.times[model.id];
     const pace = slowerOrFaster(times);
@@ -155,7 +154,7 @@ function ModelOptions({
       <option key={model.id} value={model.id} disabled={!model.allowed}>
         {model.label}
         {words ? ` · ${words}` : ""}
-        {model.allowed ? "" : ` · ${t(planOfModelKey(model.id, user))}`}
+        {model.allowed ? "" : ` · ${t(PLAN_OF_MODELS)}`}
       </option>
     );
   });

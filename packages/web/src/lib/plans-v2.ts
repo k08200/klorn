@@ -36,9 +36,10 @@ export const PLAN_LINES: Readonly<Record<PersonalPlan | "COMPANY", readonly Plan
     { key: "plans.pro.accounts" },
     { key: "plans.pro.rules" },
     { key: "plans.pro.bills", needs: "bills" },
+    { key: "plans.pro.models" },
     { key: "plans.pro.ai" },
   ],
-  MAX: [{ key: "plans.max.everything" }, { key: "plans.max.ai" }, { key: "plans.max.model" }],
+  MAX: [{ key: "plans.max.everything" }, { key: "plans.max.ai" }],
   COMPANY: [
     { key: "plans.company.everything" },
     { key: "plans.company.shared" },

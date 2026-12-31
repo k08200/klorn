@@ -13,6 +13,7 @@ import {
 } from "../billing/change-plan.js";
 import { type FreeAllowance, readFreeAllowance } from "../billing/cost-guard.js";
 import { extraUsageCheckoutUrl, extraUsageOnSaleTo } from "../billing/extra-usage.js";
+import { maxPriceCents } from "../billing/max-price.js";
 import {
   cancelPaddleSubscription,
   createPaddleCheckout,
@@ -225,8 +226,10 @@ export async function billingRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const userId = getUserId(request);
       // The plan the checkout asks for. effective-tier: not a gate
-      const { plan } = request.body as {
+      const { plan, shownCents } = request.body as {
         plan: "PRO" | "MAX";
+        /** The Max price the page showed, in cents. */
+        shownCents?: number;
       };
 
       // PRO and, once it is on sale, MAX. Legacy TEAM subscriptions keep working
@@ -257,6 +260,17 @@ export async function billingRoutes(app: FastifyInstance) {
       // configured on the Paddle price itself (dashboard), not passed here.
       if (isPaddleConfigured()) {
         const priceId = plan === "MAX" ? planPriceId("max") : null;
+        // Never charge another amount than the page showed: a page left open
+        // over the change of the Max price is told the new one instead.
+        if (priceId && shownCents !== undefined) {
+          const cents = await maxPriceCents({ fresh: true });
+          if (cents !== null && cents !== shownCents) {
+            return reply.code(409).send({
+              error: "The price has changed. Look at it again before you buy.",
+              code: "PRICE_CHANGED",
+            });
+          }
+        }
         const url = await createPaddleCheckout({
           userId,
           email: user.email,
@@ -504,6 +518,8 @@ export async function billingRoutes(app: FastifyInstance) {
       hasPaddleCustomer: Boolean(user.paddleCustomerId),
       webCheckoutAvailable: isWebCheckoutAvailable(),
       maxCheckoutAvailable: maxOnSaleTo(userId),
+      // What Max costs at the provider now; null = not known (billing/max-price.ts).
+      maxPriceCents: maxOnSaleTo(userId) ? await maxPriceCents() : null,
       canChangePlan: canChangePlan(user),
       // Whether the phone app may offer Pro through the store (off = it shows
       // the plan only, even in a build that carries the RevenueCat keys).

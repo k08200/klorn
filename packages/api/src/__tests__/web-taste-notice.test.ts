@@ -5,7 +5,7 @@ import { byokLocked, isEntitlementRefusal } from "../../../web/src/lib/entitleme
 import en from "../../../web/src/lib/locales/en.js";
 import ko from "../../../web/src/lib/locales/ko.js";
 import zh from "../../../web/src/lib/locales/zh.js";
-import { modelNoticeKey, planOfModelKey } from "../../../web/src/lib/model-plan.js";
+import { modelNoticeKey, PLAN_OF_MODELS } from "../../../web/src/lib/model-plan.js";
 import { draftsNeedPro } from "../../../web/src/lib/pro-moments.js";
 import {
   dismissTasteNotice,
@@ -85,11 +85,9 @@ describe("Free under the new plans", () => {
     expect([oldFree, newFree, paid].map(draftsNeedPro)).toEqual([true, false, false]);
   });
 
-  it("names Max for Opus only where Max exists", () => {
-    expect(planOfModelKey("claude-opus-4-8", oldFree)).toBe("billing.plan.pro.name");
-    expect(planOfModelKey("claude-opus-4-8", newFree)).toBe("billing.plan.max.name");
-    expect(planOfModelKey("claude-sonnet-5", paid)).toBe("billing.plan.pro.name");
+  it("names Pro for every model, and the own key where Free may use one", () => {
+    expect(PLAN_OF_MODELS).toBe("billing.plan.pro.name");
     expect(modelNoticeKey(oldFree)).toBe("proFeature.chatModel");
-    expect(modelNoticeKey(paid)).toBe("taste.models");
+    expect(modelNoticeKey(newFree)).toBe("taste.models");
   });
 });

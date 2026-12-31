@@ -62,6 +62,8 @@ export interface CostGateResult {
    * (own-ai-limit.ts). Ordinary calls are refused; sorting may go on, cheaply.
    */
   ownLimitReached?: boolean;
+  /** Only the share kept for sorting is left: sorting goes on, in the simplest model. */
+  sortingShareOnly?: boolean;
   reason?: string;
 }
 
@@ -377,6 +379,9 @@ function assess(caps: ResolvedCap, spent: Spent, reserved: boolean | undefined) 
     freeCapApplied,
     ...(caps.weekCents > 0 ? { period } : {}),
     ...(own > 0 && spent.week >= own ? { ownLimitReached: true } : {}),
+    ...(reserved && caps.weekCents > 0 && linesFor(caps, spent, false).some((l) => roomIn(l) <= 0)
+      ? { sortingShareOnly: true }
+      : {}),
     ...(refusedBy
       ? {
           reason: `${period === "week" ? "Weekly" : "Daily"} cap reached (${usedCents}¢/${capCents}¢)`,

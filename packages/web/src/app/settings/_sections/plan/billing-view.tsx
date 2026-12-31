@@ -69,6 +69,7 @@ interface BillingStatus {
   planExtras?: string[];
   proTrialEndsAt?: string | null;
   maxCheckoutAvailable?: boolean;
+  maxPriceCents?: number | null;
   canChangePlan?: boolean;
   tastes?: unknown;
   tastesResetAt?: string | null;
@@ -207,12 +208,18 @@ function BillingContent({ embedded }: { embedded: boolean }) {
     return () => cancelPoll.current?.();
   }, [checkoutReturn, confirmCheckout]);
 
-  async function handleUpgrade(plan: "PRO" | "MAX" = "PRO") {
-    const outcome = await startProCheckout(plan);
+  async function handleUpgrade(plan: "PRO" | "MAX" = "PRO", shownCents?: number) {
+    const outcome = await startProCheckout(plan, shownCents);
     if (outcome === "navigating") return;
     if (outcome === "alreadySubscribed") {
       // This page was showing a stale state: show the subscription instead.
       toast(t("billing.error.alreadySubscribed"), "info");
+      void loadStatus();
+      return;
+    }
+    if (outcome === "priceChanged") {
+      // The page was open while the price changed: show the new one first.
+      toast(t("billing.error.priceChanged"), "info");
       void loadStatus();
       return;
     }
@@ -304,7 +311,9 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               <p className="text-role-caption font-semibold uppercase tracking-wider text-ink-3 [:lang(ko)_&]:tracking-wide">
                 {t("billing.currentPlan")}
               </p>
-              <p className="mt-1 text-role-title text-ink">{status.planName}</p>
+              <p className="mt-1 text-role-title text-ink">
+                {status.planName === "Free" ? t("billing.plan.free.name") : status.planName}
+              </p>
               <SubscriptionStatusLine state={toSubscriptionState(status)} />
               <TrialLine endsAt={status.proTrialEndsAt ?? null} />
             </div>
@@ -357,8 +366,9 @@ function BillingContent({ embedded }: { embedded: boolean }) {
           }}
           extras={status.planExtras ?? []}
           trialEndsAt={status.proTrialEndsAt ?? null}
+          maxPriceCents={status.maxPriceCents ?? null}
           waiting={awaitingCheckout}
-          onBuy={(plan) => void handleUpgrade(plan)}
+          onBuy={(plan, shownCents) => void handleUpgrade(plan, shownCents)}
           onPortal={() => void openPortal()}
           onChanged={async () => {
             await loadStatus();

@@ -1,6 +1,6 @@
 import { apiFetch } from "./api";
 import { goToBillingUrl } from "./billing-navigation";
-import { isAlreadySubscribedRefusal } from "./entitlement";
+import { apiErrorField, isAlreadySubscribedRefusal } from "./entitlement";
 
 /**
  * Start the checkout of Pro (or Max) from anywhere in the app (the in-app Pro moments,
@@ -17,11 +17,17 @@ export type CheckoutOutcome =
   | "external"
   /** The account already has a subscription (409 ALREADY_SUBSCRIBED). */
   | "alreadySubscribed"
+  /** Max costs another amount than the page showed (409 PRICE_CHANGED). */
+  | "priceChanged"
   | "unsafe"
   | "failed";
 
-export function startProCheckout(plan: "PRO" | "MAX" = "PRO"): Promise<CheckoutOutcome> {
-  return startCheckout("/api/billing/checkout", { plan });
+/** `shownCents`: the price the page showed, so that no other one can be charged. */
+export function startProCheckout(
+  plan: "PRO" | "MAX" = "PRO",
+  shownCents?: number,
+): Promise<CheckoutOutcome> {
+  return startCheckout("/api/billing/checkout", shownCents ? { plan, shownCents } : { plan });
 }
 
 /** Extra AI usage, once (api billing/extra-usage.ts). */
@@ -29,7 +35,10 @@ export function startExtraUsageCheckout(): Promise<CheckoutOutcome> {
   return startCheckout("/api/billing/extra-usage", {});
 }
 
-async function startCheckout(path: string, body: Record<string, string>): Promise<CheckoutOutcome> {
+async function startCheckout(
+  path: string,
+  body: Record<string, string | number>,
+): Promise<CheckoutOutcome> {
   let url: string | undefined;
   try {
     ({ url } = await apiFetch<{ url: string }>(path, {
@@ -37,6 +46,7 @@ async function startCheckout(path: string, body: Record<string, string>): Promis
       body: JSON.stringify(body),
     }));
   } catch (err) {
+    if (apiErrorField(err, "code") === "PRICE_CHANGED") return "priceChanged";
     return isAlreadySubscribedRefusal(err) ? "alreadySubscribed" : "failed";
   }
   return goToBillingUrl(url);

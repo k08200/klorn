@@ -29,6 +29,7 @@ export type ProviderFailureCode =
   | "WEEKLY_COST_CAP_FREE"
   /** The weekly AI limit the user set for themselves is reached. */
   | "OWN_AI_LIMIT"
+  | "WEEKLY_MODEL_TOO_BIG"
   /** Klorn's own database could not be reached or answered in time: transient. */
   | "SERVICE_UNAVAILABLE"
   /** Anything else: a database fault, a code fault, an unreadable model answer. */

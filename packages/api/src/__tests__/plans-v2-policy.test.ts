@@ -1,6 +1,7 @@
 /** What each plan includes under PLANS_V2_ENABLED: models, own key, MCP, and work that runs by itself. */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { CURATED_MODEL_IDS } from "../llm/model-catalog.js";
 
 const state = vi.hoisted(() => {
   process.env.PAYWALL_ENABLED = "true";
@@ -71,10 +72,10 @@ beforeEach(() => {
 describe("models on Klorn's AI", () => {
   it.each([
     ["FREE", [HAIKU]],
-    ["PRO", [HAIKU, SONNET]],
-    ["TEAM", [HAIKU, SONNET]],
-    ["MAX", [HAIKU, SONNET, OPUS]],
-    ["ENTERPRISE", [HAIKU, SONNET, OPUS]],
+    ["PRO", CURATED_MODEL_IDS],
+    ["TEAM", CURATED_MODEL_IDS],
+    ["MAX", CURATED_MODEL_IDS],
+    ["ENTERPRISE", CURATED_MODEL_IDS],
   ])("%s: %o", async (plan, models) => {
     const { modelsOnKlornAi } = await import("../billing/plan-policy.js");
     expect(modelsOnKlornAi({ userId: "u1", plan })).toEqual(models);
@@ -83,7 +84,7 @@ describe("models on Klorn's AI", () => {
   it("while the new plans are closed Pro keeps every model", async () => {
     vi.stubEnv("PLANS_V2_ENABLED", "false");
     const { modelsOnKlornAi, mayUseOwnKey } = await import("../billing/plan-policy.js");
-    expect(modelsOnKlornAi({ userId: "u1", plan: "PRO" })).toEqual([HAIKU, SONNET, OPUS]);
+    expect(modelsOnKlornAi({ userId: "u1", plan: "PRO" })).toEqual(CURATED_MODEL_IDS);
     expect(mayUseOwnKey({ userId: "u1", plan: "FREE" })).toBe(false);
   });
 });
@@ -107,10 +108,9 @@ describe("the credentials an AI call runs with", () => {
     });
   });
 
-  it("Pro on Klorn's AI does not get Opus, Max does", async () => {
-    expect((await credentials({ plan: "PRO" })).userModel).toBeUndefined();
-    expect((await credentials({ plan: "PRO", chatModel: SONNET })).userModel).toBe(SONNET);
-    expect((await credentials({ plan: "MAX", chatModel: OPUS })).userModel).toBe(OPUS);
+  it.each(["PRO", "MAX"])("%s on Klorn's AI gets what was picked", async (plan) => {
+    expect((await credentials({ plan, chatModel: SONNET })).userModel).toBe(SONNET);
+    expect((await credentials({ plan, chatModel: OPUS })).userModel).toBe(OPUS);
   });
 
   it("with the choice per kind of work, Free's own key brings every model there too", async () => {

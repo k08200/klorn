@@ -26,6 +26,7 @@ import {
 import {
   formerProPrice,
   MAX_PRICE_WEB,
+  maxPrice,
   NEW_PRO_PRICE_WEB,
   PRO_PRICE_NATIVE,
 } from "../../../../lib/pricing";
@@ -47,9 +48,11 @@ export interface PlanCardsProps {
   standing: PlanStanding;
   extras: readonly string[];
   trialEndsAt: string | null;
+  /** What Max costs at the provider; null = not known. */
+  maxPriceCents: number | null;
   /** A checkout was just finished and its webhook is on its way: nothing may be bought twice. */
   waiting: boolean;
-  onBuy: (plan: "PRO" | "MAX") => void;
+  onBuy: (plan: "PRO" | "MAX", shownCents?: number) => void;
   onPortal: () => void;
   onChanged: () => Promise<void> | void;
 }
@@ -90,7 +93,7 @@ function PlanCard({ card, ...props }: PlanCardsProps & { card: PersonalPlan }) {
       <p className="mt-0.5 text-role-body text-ink-2 [word-break:keep-all]">
         {t(`plans.${card.toLowerCase()}.for`)}
       </p>
-      <Price card={card} native={standing.native} />
+      <Price card={card} standing={standing} maxPriceCents={props.maxPriceCents} />
       {trialUntil && (
         <p className="mt-2 text-role-body font-medium text-accent-deeper">
           {t("plans.trial.card", { date: trialUntil })}
@@ -104,26 +107,39 @@ function PlanCard({ card, ...props }: PlanCardsProps & { card: PersonalPlan }) {
   );
 }
 
-/** Pro shows what it cost before, struck through; a screen reader hears "was … now …". */
-function Price({ card, native }: { card: PersonalPlan; native: boolean }) {
+/** The amount of a card, and what is struck through beside it, in words for a screen reader. */
+function priceOf(card: PersonalPlan, native: boolean, maxPriceCents: number | null) {
+  const now = new Date();
+  if (card === "FREE") return { price: "$0", struck: null, heard: "" };
+  if (card === "MAX") {
+    const { price, regular } = maxPrice(maxPriceCents, now);
+    return { price, struck: regular, heard: "plans.priceRegular" };
+  }
+  if (native) return { price: PRO_PRICE_NATIVE, struck: null, heard: "" };
+  return { price: NEW_PRO_PRICE_WEB, struck: formerProPrice(now), heard: "plans.priceWas" };
+}
+
+function Price({
+  card,
+  standing,
+  maxPriceCents,
+}: {
+  card: PersonalPlan;
+  standing: PlanStanding;
+  maxPriceCents: number | null;
+}) {
   const { t } = useT();
-  const former = card === "PRO" && !native ? formerProPrice(new Date()) : null;
-  const price =
-    card === "FREE"
-      ? "$0"
-      : card === "MAX"
-        ? MAX_PRICE_WEB
-        : native
-          ? PRO_PRICE_NATIVE
-          : NEW_PRO_PRICE_WEB;
-  if (native && card === "MAX") return null;
+  const { price, struck, heard } = priceOf(card, standing.native, maxPriceCents);
+  if (standing.native && card === "MAX") return null;
+  // Whoever bought Max at the launch price keeps it, so the price for new buyers is not theirs.
+  if (standing.own === "MAX" && card === "MAX" && price !== MAX_PRICE_WEB) return null;
   return (
     <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-role-title text-ink tabular-nums">
-      {former && (
+      {struck && (
         <>
-          <span className="sr-only">{t("plans.priceWas", { price: former })}</span>
+          <span className="sr-only">{t(heard, { price: struck })}</span>
           <s aria-hidden="true" className="text-role-head font-normal text-ink-2">
-            {former}
+            {struck}
           </s>
         </>
       )}
@@ -133,6 +149,9 @@ function Price({ card, native }: { card: PersonalPlan; native: boolean }) {
           <span className="ml-1 text-role-body font-normal text-ink-2">{t("plans.perMonth")}</span>
         )}
       </span>
+      {struck && card === "MAX" && (
+        <span className="text-role-body font-medium text-accent-deeper">{t("plans.launch")}</span>
+      )}
     </p>
   );
 }
@@ -157,6 +176,7 @@ function CardAction({
   card,
   end,
   waiting,
+  maxPriceCents,
   onBuy,
   onPortal,
   onChanged,
@@ -192,7 +212,9 @@ function CardAction({
       size="lg"
       className="w-full"
       disabled={waiting}
-      onClick={() => onBuy(card)}
+      onClick={() =>
+        card === "MAX" ? onBuy(card, maxPrice(maxPriceCents, new Date()).cents) : onBuy(card)
+      }
     >
       {waiting ? t("billing.checkout.confirming") : t("plans.buy", { plan })}
     </Button>
@@ -325,6 +347,9 @@ export function TastesThisWeek({
           {t("plans.tastes.again", { day: tasteDay(resetsAt, locale, timeZone) })}
         </p>
       )}
+      <p className="mt-1 text-role-body text-ink-2 [word-break:keep-all]">
+        {t("plans.tastes.and")}
+      </p>
     </section>
   );
 }

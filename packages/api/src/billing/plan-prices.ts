@@ -60,13 +60,42 @@ export const OLD_PRO_PRICES_ENV = "PADDLE_PRO_PRICE_IDS_OLD";
 /** What Pro cost before, on every price in PADDLE_PRO_PRICE_IDS_OLD. */
 export const OLD_PRO_PRICE_CENTS = 2999;
 
+/**
+ * Max is sold at its launch price until 1 April 2027, midnight US Pacific. From
+ * then on new buyers pay MAX_REGULAR_CENTS, once PADDLE_MAX_PRICE_ID names that
+ * price (max-price.ts). The web and the website hold the same moment and amount
+ * (web-plans-v2.test.ts, check-price-consistency.mjs).
+ */
+export const MAX_REGULAR_CENTS = 5999;
+export const MAX_LAUNCH_ENDS_AT = "2027-04-01T07:00:00Z";
+
+/** The former Max prices, by comma: subscriptions sold on them stay Max, at their price. */
+export const OLD_MAX_PRICES_ENV = "PADDLE_MAX_PRICE_IDS_OLD";
+
 export function planPriceId(kind: PlanPriceKind): string | null {
   return (process.env[PLAN_PRICES[kind].envName] ?? "").trim() || null;
 }
 
-export function oldProPriceIds(): string[] {
-  const ids = (process.env[OLD_PRO_PRICES_ENV] ?? "").split(",").map((id) => id.trim());
+function idsIn(envName: string): string[] {
+  const ids = (process.env[envName] ?? "").split(",").map((id) => id.trim());
   return [...new Set(ids.filter(Boolean))];
+}
+
+export function oldProPriceIds(): string[] {
+  return idsIn(OLD_PRO_PRICES_ENV);
+}
+
+export function oldMaxPriceIds(): string[] {
+  return idsIn(OLD_MAX_PRICES_ENV);
+}
+
+/** What the Max price in use must charge: the launch amount, or the regular one once it is due. */
+export function expectedMaxCents(price: unknown, now: Date): number {
+  const amount = Number(
+    (price as { unit_price?: { amount?: unknown } } | null)?.unit_price?.amount,
+  );
+  const due = now.getTime() >= Date.parse(MAX_LAUNCH_ENDS_AT);
+  return due && amount === MAX_REGULAR_CENTS ? MAX_REGULAR_CENTS : PLAN_PRICES.max.cents;
 }
 
 export function expectationForPlanPrice(kind: PlanPriceKind): PriceExpectation {

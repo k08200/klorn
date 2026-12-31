@@ -817,6 +817,16 @@ export const CANCELLED_REPLY = "Stopped. Ask again whenever you're ready.";
 export const BUDGET_FALLBACK_REPLY =
   "I couldn't finish looking through everything for this message. Ask me to continue, or narrow the question (a sender, a subject, or a date range).";
 
+/**
+ * The conversation without the model's thinking, which rides on a symbol
+ * (anthropic-native.ts ANTHROPIC_CONTENT) that a copy through JSON leaves out. A
+ * thinking block is valid only behind the exact system prompt it was made with,
+ * and the closing instruction changes that prompt: newer models answer 400.
+ */
+function withoutThinking<T>(messages: T): T {
+  return JSON.parse(JSON.stringify(messages)) as T;
+}
+
 type CompletionOptions = NonNullable<Parameters<typeof createCompletion>[1]>;
 type ChatTool = OpenAI.Chat.Completions.ChatCompletionFunctionTool;
 
@@ -840,7 +850,7 @@ async function closingAnswer(
     const response = await createCompletion(
       {
         model,
-        messages: [...messages, { role: "system", content: CLOSING_INSTRUCTION }],
+        messages: [...withoutThinking(messages), { role: "system", content: CLOSING_INSTRUCTION }],
         tools,
         tool_choice: "none",
         temperature: 0.3,

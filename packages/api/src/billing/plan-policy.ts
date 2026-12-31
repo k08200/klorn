@@ -9,7 +9,7 @@
 
 import type { TasteKind } from "@klorn/contract";
 import { plansV2OpenTo } from "../config.js";
-import { CURATED_MODEL_IDS, FREE_CHAT_MODEL, modelsForPlan } from "../llm/model-catalog.js";
+import { modelsForPlan } from "../llm/model-catalog.js";
 import { type FeatureKey, isEntitled, planHasFeature } from "./stripe.js";
 
 /** How often a week, Monday to Monday UTC. */
@@ -49,15 +49,9 @@ export function planIncludes(holder: PlanHolder, feature: FeatureKey): boolean {
   return planHasFeature(plan, feature, role ?? undefined);
 }
 
-const OPUS_PLANS: ReadonlySet<string> = new Set(["MAX", "ENTERPRISE"]);
-
-/** The models a user may pick on Klorn's AI: Haiku; Pro and a seat add Sonnet; Max adds Opus. */
-export function modelsOnKlornAi({ userId, plan, role }: PlanHolder): string[] {
-  const entitled = isEntitled(plan, role ?? undefined);
-  if (!plansV2OpenTo(userId)) return modelsForPlan(entitled);
-  if (!entitled) return [FREE_CHAT_MODEL];
-  if (role === "ADMIN" || OPUS_PLANS.has(plan)) return [...CURATED_MODEL_IDS];
-  return CURATED_MODEL_IDS.filter((id) => !id.includes("opus"));
+/** The models a user may pick on Klorn's AI: Free the cheapest one, every other plan all of them. */
+export function modelsOnKlornAi({ plan, role }: PlanHolder): string[] {
+  return modelsForPlan(isEntitled(plan, role ?? undefined));
 }
 
 /** An own key pays for the AI, on every plan. It never opens a feature of a higher one. */

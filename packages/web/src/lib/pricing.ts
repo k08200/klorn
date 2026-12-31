@@ -53,12 +53,10 @@ export const PRO_PRICE_NATIVE = "$34.99";
 export const NEW_PRO_PRICE_WEB = "$19.99";
 /** Extra AI usage, once (api billing/plan-prices.ts "extra"). */
 export const EXTRA_USAGE_PRICE = "$10";
-export const MAX_PRICE_WEB = "$49.99";
 
 /**
  * The struck-through price beside Pro: what Pro really cost from 14 October 2026
- * until the change, and never any other amount. Max was never sold before, so it
- * has none. FORMER_PRO_PRICE_UNTIL is the last day it is shown, in UTC; after it
+ * until the change, and never any other amount. FORMER_PRO_PRICE_UNTIL is the last day it is shown, in UTC; after it
  * the plan shows its price alone. website/pro-price.js carries the same two
  * values for the public pages (check-price-consistency.mjs compares them).
  */
@@ -68,6 +66,44 @@ export const FORMER_PRO_PRICE_UNTIL = "2027-03-31";
 export function formerProPrice(now: Date): string | null {
   const end = Date.parse(`${FORMER_PRO_PRICE_UNTIL}T23:59:59.999Z`);
   return now.getTime() <= end ? FORMER_PRO_PRICE : null;
+}
+
+/**
+ * Max a month: sold at the launch price, beside the regular one struck through,
+ * until 1 April 2027, midnight US Pacific. From then on new buyers pay the
+ * regular price. It was never charged before, so no text may call it a former
+ * price. The same three values stand in website/pro-price.js and in the API
+ * (billing/plan-prices.ts); no screen shows the date.
+ */
+export const MAX_PRICE_WEB = "$49.99";
+export const MAX_REGULAR_PRICE = "$59.99";
+export const MAX_LAUNCH_ENDS_AT = "2027-04-01T07:00:00Z";
+
+export function dollars(cents: number): string {
+  return `$${(cents / 100).toFixed(2)}`;
+}
+
+export interface MaxPrice {
+  price: string;
+  cents: number;
+  /** The regular price to strike through beside it, with the launch words; null = none. */
+  regular: string | null;
+}
+
+/**
+ * What the Max card shows. `chargedCents` is what the price at the provider
+ * charges (status maxPriceCents) and always wins. Unknown, it is the launch
+ * price until the end and the regular one after it, never less than is charged.
+ */
+export function maxPrice(chargedCents: number | null | undefined, now: Date): MaxPrice {
+  const launch = now.getTime() < Date.parse(MAX_LAUNCH_ENDS_AT);
+  const assumed = launch ? MAX_PRICE_WEB : MAX_REGULAR_PRICE;
+  const price = chargedCents ? dollars(chargedCents) : assumed;
+  return {
+    price,
+    cents: Math.round(Number(price.slice(1)) * 100),
+    regular: launch && price === MAX_PRICE_WEB ? MAX_REGULAR_PRICE : null,
+  };
 }
 
 /** The price to show for the surface the user is on. */

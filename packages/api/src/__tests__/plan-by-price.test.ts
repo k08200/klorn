@@ -20,6 +20,7 @@ async function load(open: boolean) {
   vi.stubEnv("PADDLE_PRO_PRICE_ID", "pri_new");
   vi.stubEnv("PADDLE_PRO_PRICE_IDS_OLD", "pri_2999, pri_899");
   vi.stubEnv("PADDLE_MAX_PRICE_ID", "pri_max");
+  vi.stubEnv("PADDLE_MAX_PRICE_IDS_OLD", "pri_4999");
   vi.stubEnv("PADDLE_EXTRA_USAGE_PRICE_ID", "pri_extra");
   vi.stubEnv("STRIPE_PRO_PRICE_ID", "price_pro");
   vi.stubEnv("STRIPE_MAX_PRICE_ID", "price_max");
@@ -42,14 +43,14 @@ afterEach(() => {
 });
 
 describe("which plan a price sells", () => {
-  it("maps Paddle prices, the former Pro ones included", async () => {
+  it("maps Paddle prices, the former ones included", async () => {
     const m = await load(true);
     expect(["pri_new", "pri_2999", "pri_899"].map(m.planOfPaddlePrice)).toEqual([
       "PRO",
       "PRO",
       "PRO",
     ]);
-    expect(m.planOfPaddlePrice("pri_max")).toBe("MAX");
+    expect(["pri_max", "pri_4999"].map(m.planOfPaddlePrice)).toEqual(["MAX", "MAX"]);
     for (const id of ["pri_extra", "pri_else", "", null, undefined]) {
       expect(m.planOfPaddlePrice(id)).toBeNull();
     }

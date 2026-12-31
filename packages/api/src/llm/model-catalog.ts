@@ -1,13 +1,17 @@
 /**
- * The only models a user may select for the CHAT/ASSISTANT surface. Single
- * source of truth for the Settings picker and the PATCH whitelist.
+ * The only models a user may select, and the one place they are named: Settings,
+ * the checks on what is saved, the plans and an own key all read this list, so a
+ * model added here is there for every paid plan (founder, 31 Dec 2026: Free runs
+ * the cheapest one, everyone else may pick any).
  *
  * Claude-only, native Anthropic ids (founder decision 2026-11-01: Klorn runs
  * on the Claude API only). A non-Claude id here would be silently served as
  * the provider's default Claude model, so the picker would lie about what
- * answers. Every id is listed by Anthropic's GET /v1/models (2026-11-01) and
- * priced in MODEL_RATES (model-fallback.ts). Order matters: index 0 is the
- * recommended default.
+ * answers. Ids and prices are from Anthropic's models overview and pricing
+ * pages (read 2026-12-31); each has its row in MODEL_RATES (model-fallback.ts).
+ * Order matters: index 0 is the recommended default, then by price. Sonnet 5 and
+ * Opus 4.8 stay because people have picked them. A model that needs an access
+ * programme (Mythos) is not one Klorn can reach.
  *
  * Scope: User.chatModel applies ONLY to conversational surfaces (agent
  * conversations / chat). The firewall judge, summaries, drafts, and vision
@@ -40,15 +44,33 @@ export const CURATED_MODELS: ReadonlyArray<CuratedModel> = [
     requiresPro: false,
   },
   {
+    id: "claude-sonnet-5-6",
+    label: "Claude Sonnet 5.6",
+    note: "Anthropic — balanced",
+    requiresPro: true,
+  },
+  {
     id: "claude-sonnet-5",
     label: "Claude Sonnet 5",
-    note: "Anthropic — balanced",
+    note: "Anthropic — balanced, earlier version",
+    requiresPro: true,
+  },
+  {
+    id: "claude-opus-5-6",
+    label: "Claude Opus 5.6",
+    note: "Anthropic — for hard questions, pricier",
     requiresPro: true,
   },
   {
     id: "claude-opus-4-8",
     label: "Claude Opus 4.8",
-    note: "Anthropic — most capable, pricier",
+    note: "Anthropic — for hard questions, earlier version",
+    requiresPro: true,
+  },
+  {
+    id: "claude-fable-5-2",
+    label: "Claude Fable 5.2",
+    note: "Anthropic — strongest, priciest",
     requiresPro: true,
   },
 ] as const;

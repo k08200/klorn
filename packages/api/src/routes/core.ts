@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import { listGrants } from "../agentcore/autonomy-grants.js";
 import { getUserId, requireAdmin, requireAuth } from "../auth.js";
+import { maxPriceCents } from "../billing/max-price.js";
 import { db, prisma } from "../db.js";
 import { exportDriveFiles } from "../drive/drive-export.js";
 import { currentRole } from "../handover/role.js";
@@ -56,6 +57,12 @@ const WIPE_DATA_ROUTE = {
  * root instance (no prefix) by registerApiRoutes, after the route-auth guard.
  */
 export function registerCoreRoutes(app: FastifyInstance): void {
+  // What a new buyer pays for Max, for the price page (website/pro-price.js).
+  app.get("/api/prices", async (_request, reply) => {
+    reply.header("Cache-Control", "public, max-age=300");
+    return { maxMonthlyCents: await maxPriceCents() };
+  });
+
   // Liveness: 200 while the process serves requests; `db` in the body says
   // whether the database answered. See ops/health-response.ts.
   app.get("/api/health", async (_request, reply) => {

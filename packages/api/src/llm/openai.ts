@@ -3,13 +3,19 @@ import type {
   ChatCompletionCreateParamsNonStreaming,
   ChatCompletionCreateParamsStreaming,
 } from "openai/resources/chat/completions";
-import { estimatePrebillCents, recordLlmUsage, trueUpCostLedgers } from "../billing/llm-usage.js";
+import {
+  estimateCallCents,
+  estimatePrebillCents,
+  recordLlmUsage,
+  trueUpCostLedgers,
+} from "../billing/llm-usage.js";
 import {
   awaitUserCallSlot,
   type CallPriority,
   recordKlornKeyCall,
   UserRateLimitedError,
 } from "../billing/quota-limiter.js";
+import { DEFAULT_MAX_TOKENS, outputBudget } from "../providers/anthropic-native.js";
 import {
   getProviderChain,
   type Provider,
@@ -22,7 +28,7 @@ import { formatLlmFailureFacts, llmFailureFacts } from "./describe-failure.js";
 import { resolveJudgeModel } from "./judge-model-gate.js";
 import { llmCallerFeature } from "./llm-caller.js";
 import { type DispatchFailureTracker, trackDispatchFailures } from "./llm-failure-log.js";
-import { FREE_CHAT_MODEL, modelRequiresPro } from "./model-catalog.js";
+import { CURATED_MODELS, FREE_CHAT_MODEL, modelRequiresPro } from "./model-catalog.js";
 import {
   getProviderCooldownInfo,
   isConnectionError,
@@ -199,6 +205,15 @@ export interface CompletionOptions {
   _gated?: CallGate;
 }
 
+type ChatParamsAny = ChatCompletionCreateParamsNonStreaming | ChatCompletionCreateParamsStreaming;
+
+/** The model's safety check refused the request, and there is no answer in it. */
+function declined(result: object): boolean {
+  const choice =
+    "choices" in result ? (result as OpenAI.Chat.Completions.ChatCompletion).choices[0] : undefined;
+  return choice?.finish_reason === "content_filter" && !choice.message.content;
+}
+
 /** What the per-user gates decided for one call. */
 interface CallGate {
   /** The model the call runs in: the one asked for, or the economy one (economyModel). */
@@ -218,13 +233,16 @@ interface CallGate {
  * DAILY_COST_CAP is the paid per-user cap or the shared global ceiling. The
  * WEEKLY pair is the same while the limit runs for a week (billing/ai-week.ts).
  * OWN_AI_LIMIT is the limit the user set for themselves (billing/own-ai-limit.ts).
+ * WEEKLY_MODEL_TOO_BIG: some of the week is left, but not enough for one request
+ * in the model the user chose; a smaller one goes on.
  */
 export type DailyCostCapCode =
   | "DAILY_COST_CAP"
   | "DAILY_COST_CAP_FREE"
   | "WEEKLY_COST_CAP"
   | "WEEKLY_COST_CAP_FREE"
-  | "OWN_AI_LIMIT";
+  | "OWN_AI_LIMIT"
+  | "WEEKLY_MODEL_TOO_BIG";
 
 export class DailyCostCapExceededError extends Error {
   readonly code: DailyCostCapCode;
@@ -270,6 +288,15 @@ export const WEEKLY_COST_CAP_UPGRADE_MESSAGE =
 export const OWN_AI_LIMIT_MESSAGE =
   "You've reached the weekly AI limit you set. Your mail is still being sorted. You can change the limit in Settings.";
 
+/** Names the model that still works, so that the way on is one choice in Settings. */
+export function modelTooBigMessage(model: string): string {
+  const label = (id: string) => CURATED_MODELS.find((m) => m.id === id)?.label ?? id;
+  return (
+    `What is left of your AI limit is too little for ${label(model)}. ` +
+    `Choose ${label(FREE_CHAT_MODEL)} in Settings to go on.`
+  );
+}
+
 function ownLimitError(): DailyCostCapExceededError {
   return new DailyCostCapExceededError(OWN_AI_LIMIT_MESSAGE, "OWN_AI_LIMIT");
 }
@@ -305,6 +332,7 @@ async function enforceCostGates(
   playgroundOnly?: boolean,
   userKeyAvailable?: boolean,
   reserved?: boolean,
+  request?: OneRequest,
 ): Promise<{ userKeyOnly: boolean; model: string }> {
   // Playground calls run entirely on the visitor's own key (no server provider
   // in the chain), so they incur zero server cost. They must NOT be gated by
@@ -347,6 +375,15 @@ async function enforceCostGates(
     }
     // Only sorting is let in past the user's own limit (cost-guard.ts linesFor).
     if (gate.ownLimitReached && !userKeyAvailable) served = economyModel(model);
+    // A dear model may cost more in one request than the week has left. What
+    // nobody waits for, and an answer already begun, goes on in the simplest one.
+    if (!userKeyAvailable && gate.period && economyModel(served) !== served) {
+      const tooBig = request !== undefined && request.cents(served) > gate.remainingCents;
+      if (tooBig && request.mayRefuse) {
+        throw new DailyCostCapExceededError(modelTooBigMessage(served), "WEEKLY_MODEL_TOO_BIG");
+      }
+      if (tooBig || gate.sortingShareOnly) served = economyModel(served);
+    }
     if (!userKeyAvailable) {
       // Await the pre-bill so the atomic increment lands before we return, and
       // re-check the post-increment total: concurrent calls that both passed
@@ -374,8 +411,30 @@ async function enforceCostGates(
   return { userKeyOnly: false, model: served };
 }
 
+/** One request as the week's limit sees it before it is made. */
+interface OneRequest {
+  /** The most it can cost in this model. */
+  cents: (model: string) => number;
+  /** Someone waits for it and can choose another model: say so instead of taking another. */
+  mayRefuse: boolean;
+}
+
+function oneRequest(params: ChatParamsAny, options: CompletionOptions): OneRequest {
+  const { messages, tools, max_tokens: cap } = params;
+  const asked = options.work === "chat" || options.work === "drafts";
+  const begun = messages.some((message) => message.role === "tool");
+  return {
+    cents: (model) =>
+      estimateCallCents(model, {
+        text: JSON.stringify([messages, tools ?? null]),
+        maxOutputTokens: outputBudget(model, cap ?? DEFAULT_MAX_TOKENS),
+      }),
+    mayRefuse: asked && !begun && (options.priority ?? "foreground") === "foreground",
+  };
+}
+
 /**
- * What sorting runs in once the user's own weekly limit is reached: Klorn's
+ * What a call runs in when the picked model is too dear to go on: Klorn's
  * recommended sorting model in place of a dearer one (an escalation, or the
  * user's pick), never a dearer one in place of a cheaper.
  */
@@ -408,6 +467,7 @@ async function passCallGates(
   playgroundOnly: boolean,
   userKeyAvailable: boolean,
   ownKeyServes: boolean,
+  request?: OneRequest,
 ): Promise<CallGate> {
   // The user's own key did as much this week as its owner allows. Sorting goes
   // on on Klorn's key, cheaply; nothing else moves over to it by itself.
@@ -428,6 +488,7 @@ async function passCallGates(
     playgroundOnly,
     userKeyAvailable,
     options.reserved,
+    request,
   );
   return { ...gate, countedForOwnKey: ownKeyServes && !options.ownDailyLimit };
 }
@@ -443,6 +504,7 @@ async function passKlornKeyGates(
   model: string,
   options: CompletionOptions,
   gate: CallGate,
+  request?: OneRequest,
 ): Promise<string> {
   if (options.userId && gate.countedForOwnKey) {
     recordKlornKeyCall(options.userId, {
@@ -450,7 +512,8 @@ async function passKlornKeyGates(
       reserved: options.reserved,
     });
   }
-  return (await enforceCostGates(model, options.userId, false, false, options.reserved)).model;
+  const { userId, reserved } = options;
+  return (await enforceCostGates(model, userId, false, false, reserved, request)).model;
 }
 
 /**
@@ -847,6 +910,7 @@ async function createCompletionWithFailover(
         playgroundOnly,
         userKeyAvailable,
         ownKeyServesNext(fullChain, playgroundOnly),
+        oneRequest(params, options),
       );
   // Past the user's own limit sorting runs in the economy model.
   if (costGate.model !== params.model) params = { ...params, model: costGate.model };
@@ -978,7 +1042,12 @@ async function createCompletionWithFailover(
         : outsidePlan(pinnedModel)
           ? FREE_CHAT_MODEL
           : pinnedModel;
-      const allowed = await passKlornKeyGates(wanted, options, costGate);
+      const allowed = await passKlornKeyGates(
+        wanted,
+        options,
+        costGate,
+        oneRequest(params, options),
+      );
       if (allowed !== params.model) params = { ...params, model: allowed };
       prebilledCents = estimatePrebillCents(params.model);
       onKlornKey = true;
@@ -988,7 +1057,12 @@ async function createCompletionWithFailover(
     // on Gemini is served by Gemini's own default, and vice versa).
     const model = provider.resolveModel(params.model);
     try {
-      return await call(provider, model);
+      const result = await call(provider, model);
+      // The stronger models decline some mail that the pinned one reads.
+      const pinned = provider.resolveModel(pinnedModel);
+      if (playgroundOnly || pinned === model || !declined(result)) return result;
+      prebilledCents = 0;
+      return await call(provider, pinned);
     } catch (err) {
       lastError = err;
 

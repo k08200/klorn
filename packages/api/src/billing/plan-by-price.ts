@@ -12,7 +12,7 @@
 import { plansV2OpenTo } from "../config.js";
 import { higherTier, normalizeTier } from "../org/effective-tier.js";
 import { captureError } from "../sentry.js";
-import { oldProPriceIds, planPriceId } from "./plan-prices.js";
+import { oldMaxPriceIds, oldProPriceIds, planPriceId } from "./plan-prices.js";
 import { PAID_PLANS, PLANS } from "./stripe.js";
 
 export type SoldPlan = "PRO" | "MAX" | "TEAM";
@@ -27,7 +27,7 @@ function idsIn(name: string, fallback: string): string[] {
 /** The plan a Paddle price sells, or null. Extra usage is no plan. */
 export function planOfPaddlePrice(priceId: string | null | undefined): SoldPlan | null {
   if (!priceId) return null;
-  if (priceId === planPriceId("max")) return "MAX";
+  if (priceId === planPriceId("max") || oldMaxPriceIds().includes(priceId)) return "MAX";
   if (priceId === planPriceId("pro") || oldProPriceIds().includes(priceId)) return "PRO";
   return null;
 }

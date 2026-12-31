@@ -27,6 +27,7 @@ vi.mock("../db.js", () => {
 const calls: Array<{ method: string; path: string; body: Record<string, unknown> | null }> = [];
 let livePrice = "pri_pro";
 let refuse = false;
+let maxAmount = "4999";
 
 async function request(method: "GET" | "POST", url: string, payload?: unknown) {
   vi.resetModules();
@@ -46,6 +47,7 @@ beforeEach(() => {
   calls.length = 0;
   livePrice = "pri_pro";
   refuse = false;
+  maxAmount = "4999";
   state.user = {
     id: "u1",
     email: "a@example.com",
@@ -70,6 +72,14 @@ beforeEach(() => {
     const method = init.method ?? "GET";
     const body = init.body ? JSON.parse(String(init.body)) : null;
     calls.push({ method, path: pathname, body });
+    if (pathname === "/prices/pri_max") {
+      return Response.json({
+        data: {
+          unit_price: { amount: maxAmount, currency_code: "USD" },
+          billing_cycle: { interval: "month", frequency: 1 },
+        },
+      });
+    }
     if (pathname === "/transactions") {
       return Response.json({ data: { checkout: { url: "https://pay.example.test" } } });
     }
@@ -119,6 +129,18 @@ describe("checkout", () => {
       canChangePlan: false,
     });
     expect(calls).toEqual([]);
+  });
+
+  it("never charges another Max price than the page showed", async () => {
+    expect((await request("GET", "/status")).json()).toMatchObject({ maxPriceCents: 4999 });
+    const buy = () => request("POST", "/checkout", { plan: "MAX", shownCents: 4999 });
+    expect((await buy()).json()).toEqual({ url: "https://pay.example.test" });
+    maxAmount = "5999";
+    calls.length = 0;
+    const late = await buy();
+    expect(late.statusCode).toBe(409);
+    expect(late.json().code).toBe("PRICE_CHANGED");
+    expect(calls.some((c) => c.path === "/transactions")).toBe(false);
   });
 
   it("never opens a second subscription for a Max account", async () => {

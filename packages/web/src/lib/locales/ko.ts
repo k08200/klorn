@@ -26,7 +26,7 @@ const ko: Record<string, string> = {
   "nav.assistant": "어시스턴트",
   "nav.admin": "관리자",
   "nav.graph": "그래프",
-  "nav.billing": "플랜 및 결제",
+  "nav.billing": "요금제 및 결제",
   "nav.usage": "사용량",
   "nav.blog": "블로그",
   "nav.workspace": "워크스페이스",
@@ -1176,8 +1176,8 @@ const ko: Record<string, string> = {
   "draft.save": "캘린더에 저장",
   "draft.saving": "저장 중…",
   "draft.saved": "캘린더에 저장했어요 ✓",
-  "draft.paywall": "일정 저장에는 Pro 플랜이 필요해요.",
-  "draft.seePlans": "플랜 보기",
+  "draft.paywall": "일정 저장에는 Pro 요금제가 필요해요.",
+  "draft.seePlans": "요금제 보기",
   "draft.error": "일정을 저장하지 못했어요. 다시 시도해주세요.",
   // Mail
   "mail.filterAll": "모든 신호",
@@ -1466,21 +1466,21 @@ const ko: Record<string, string> = {
   "notif.categoryDailyBriefing": "데일리 브리핑",
   // Billing
   "billing.title": "결제",
-  "billing.subtitle": "내 플랜, 이번 달 사용량, Pro에서 더해지는 기능을 확인하세요.",
+  "billing.subtitle": "내 요금제, 이번 달 사용량, Pro에서 더해지는 기능을 확인하세요.",
   "billing.subscriptionActive": "구독이 활성화되었습니다.",
   "billing.checkoutCanceled": "결제가 취소되었습니다.",
-  "billing.currentPlan": "현재 플랜",
+  "billing.currentPlan": "현재 요금제",
   "billing.aboutCostThisMonth": "이번 달 약 {amount}",
   "billing.manageSubscription": "구독 관리",
   "billing.decisions": "채팅 메시지",
   "billing.tokens": "토큰",
   "billing.viewDetailedUsage": "자세한 사용량 보기",
   "billing.recommended": "추천",
-  "billing.includedWithEveryPlan": "모든 플랜에 포함됨",
+  "billing.includedWithEveryPlan": "모든 요금제에 포함됨",
   "billing.contactSales": "문의하기",
   "billing.subscriptionComingSoon": "구독 기능 준비 중",
-  "billing.startTrial": "7일 무료 체험 시작",
-  "billing.planDetailsHeading": "플랜 상세",
+  "billing.startTrial": "Pro 시작하기",
+  "billing.planDetailsHeading": "요금제 상세",
   "billing.error.loadStatus": "결제 상태를 불러오지 못했습니다.",
   "billing.error.unsafeRedirect": "안전하지 않은 결제 리디렉션 URL입니다.",
   "billing.error.checkoutFailed": "결제 세션을 생성하지 못했습니다.",
@@ -1491,8 +1491,8 @@ const ko: Record<string, string> = {
     "브라우저에서 결제 포털을 열었습니다. 끝나면 이곳으로 돌아오세요.",
   "billing.cancelSubscription": "구독 취소",
   "billing.noWebSubscription":
-    "이 플랜은 웹에서 결제된 것이 아니라 여기서 취소할 것이 없습니다. 모바일 앱에서 구독했다면 앱에서 관리하세요.",
-  "billing.enterpriseBilling": "회사용 플랜은 계약에 따라 청구됩니다 — 변경하려면 문의해 주세요.",
+    "이 요금제는 웹에서 결제된 것이 아니라 여기서 취소할 것이 없습니다. 모바일 앱에서 구독했다면 앱에서 관리하세요.",
+  "billing.enterpriseBilling": "회사용 요금제는 계약에 따라 청구됩니다 — 변경하려면 문의해 주세요.",
   "billing.teamSeatCoversPro":
     "팀 좌석에 Pro 기능이 모두 포함되어 있습니다. 개인 Pro는 계속 갱신되니, 둘 다 필요하지 않다면 해지하세요.",
   "billing.keepSubscription": "구독 유지",
@@ -1510,13 +1510,14 @@ const ko: Record<string, string> = {
   "billing.checkout.slow":
     "Paddle에서 결제를 아직 확인하는 중입니다. 다시 결제할 필요는 없습니다. 잠시 후 다시 확인하세요.",
   "billing.checkout.checkAgain": "다시 확인",
+  "billing.error.priceChanged": "Max 가격이 바뀌었어요. 새 가격을 확인한 뒤 다시 눌러 주세요.",
   "billing.error.alreadySubscribed":
     "이 계정에는 이미 구독이 있습니다. 새로 시작하지 말고 결제 화면에서 관리하세요.",
   "billing.cancelConfirm.title": "Klorn Pro를 취소할까요?",
   "billing.cancelConfirm.message":
-    "{date}까지는 Pro가 그대로 유지됩니다. 추가 결제는 없으며 삭제되는 데이터도 없습니다 — 그 날짜 이후 무료 플랜으로 전환됩니다. 적용 전에는 언제든 되돌릴 수 있습니다.",
+    "{date}까지는 Pro가 그대로 유지됩니다. 추가 결제는 없으며 삭제되는 데이터도 없습니다 — 그 날짜 이후 무료 요금제로 전환됩니다. 적용 전에는 언제든 되돌릴 수 있습니다.",
   "billing.cancelConfirm.messageNoDate":
-    "이미 결제한 기간이 끝날 때까지는 Pro가 유지됩니다. 추가 결제는 없으며 삭제되는 데이터도 없습니다 — 이후 무료 플랜으로 전환됩니다. 적용 전에는 언제든 되돌릴 수 있습니다.",
+    "이미 결제한 기간이 끝날 때까지는 Pro가 유지됩니다. 추가 결제는 없으며 삭제되는 데이터도 없습니다 — 이후 무료 요금제로 전환됩니다. 적용 전에는 언제든 되돌릴 수 있습니다.",
   "billing.cancelConfirm.confirm": "구독 취소",
   "billing.toast.cancelScheduled": "취소되었습니다. {date}까지 Pro가 유지됩니다.",
   "billing.toast.cancelScheduledNoDate":
@@ -1533,9 +1534,9 @@ const ko: Record<string, string> = {
   "billing.plan.free.feature.ownMail": "직접 쓴 메일 보내기",
   "billing.plan.pro.name": "Pro",
   "billing.plan.pro.period": "/월",
-  "billing.plan.pro.trialNote": "7일 무료 체험 · 종료 전 언제든 취소하면 결제되지 않습니다",
+  "billing.plan.pro.trialNote": "시작하는 날부터 결제됩니다. 앱에서 언제든 해지할 수 있습니다.",
   "billing.plan.pro.limit": "더 넉넉한 일일 AI 할당량 (00:00 UTC 초기화)",
-  "billing.plan.pro.feature.everythingFree": "무료 플랜의 모든 기능에 더해:",
+  "billing.plan.pro.feature.everythingFree": "무료 요금제의 모든 기능에 더해:",
   "billing.plan.pro.feature.replyDrafts": "승인 후 보내는 답장 초안",
   "billing.plan.pro.feature.moreAccounts": "메일 계정 여러 개",
   "billing.plan.pro.feature.aiBudget": "더 넉넉한 하루 AI 사용량",
@@ -1544,14 +1545,14 @@ const ko: Record<string, string> = {
   "billing.plan.enterprise.price": "가격 문의",
   "billing.plan.enterprise.feature.everythingPro": "구성원마다 Pro의 모든 기능",
   "billing.plan.enterprise.feature.selfHost": "AGPL-3.0으로 자체 서버에서 운영",
-  "billing.faq.trial.q": "7일 무료 체험은 어떻게 진행되나요?",
+  "billing.faq.trial.q": "언제 결제되나요?",
   "billing.faq.trial.a":
-    'Pro를 시작해도 오늘은 $0이며 Pro의 모든 기능이 바로 열립니다. {price}의 첫 결제는 7일 체험이 끝날 때 이루어집니다. 그전에 "구독 관리"에서 언제든 취소하면 결제되지 않습니다.',
+    'Pro는 시작하는 날부터 월 {price}입니다. "구독 관리"에서 언제든 해지할 수 있고, 이미 결제한 달이 끝날 때까지 Pro를 그대로 쓸 수 있습니다.',
   "billing.faq.freeVsPro.q": "무료와 Pro의 차이는 무엇인가요?",
   "billing.faq.freeVsPro.a":
     "무료는 분류하고 설명합니다: 어느 서비스든 메일 계정 하나의 메일을 레인으로 나누고 메일마다 이유를 표시하며, 아침 브리핑을 쓰고, 캘린더를 읽고, 어시스턴트에서 답합니다. 일일 AI 할당량 안에서 동작하며 할당량은 00:00 UTC에 초기화됩니다. Pro에는 실제 AI 비용이 드는 기능이 더해집니다: 승인 후 보내는 답장 초안, 메일 계정 여러 개, 더 넉넉한 하루 AI 사용량, 내 AI 키 사용.",
   "billing.faq.freeVsPro.ownMail":
-    "직접 쓴 메일은 무료 플랜에서도 24시간에 50명까지 보낼 수 있습니다.",
+    "직접 쓴 메일은 무료 요금제에서도 24시간에 50명까지 보낼 수 있습니다.",
   "billing.faq.enterprise.q": "회사용은 무엇이 다른가요?",
   "billing.faq.enterprise.a":
     "구성원마다 Pro의 모든 기능을 쓰고, 필요하면 AGPL-3.0으로 자체 서버에서 Klorn을 운영할 수 있습니다. 이메일로 문의해 주세요.",
@@ -1563,7 +1564,8 @@ const ko: Record<string, string> = {
     "결제는 결제 대행사 Paddle이 처리합니다. 카드, PayPal, Apple Pay, Google Pay는 대부분의 국가에서 사용할 수 있습니다. 그 밖의 현지 결제 수단은 국가, 통화, 기기에 따라 Paddle이 결정해 노출하므로 실제 결제창의 목록은 이 안내와 다를 수 있습니다.",
   // Usage
   "usage.title": "사용량",
-  "usage.subtitlePre": "어시스턴트가 실제로 사용한 토큰, 메시지, 예상 모델 비용입니다. 플랜 한도는",
+  "usage.subtitlePre":
+    "어시스턴트가 실제로 사용한 토큰, 메시지, 예상 모델 비용입니다. 요금제 한도는",
   "usage.subtitleLinkLabel": "결제",
   "usage.subtitlePost": " 페이지에서 확인하세요.",
   "usage.period.week": "이번 주",
@@ -2200,7 +2202,7 @@ const ko: Record<string, string> = {
   // Settings & first run, SHELL_V3 (shell-ia.md §11 S5/S6)
   "settings.nav.profile": "프로필 및 로그인",
   "settings.nav.app": "키보드 및 앱",
-  "settings.nav.plan": "플랜 및 사용량",
+  "settings.nav.plan": "요금제 및 사용량",
   "settings.group.you": "내 설정",
   "settings.group.mailAi": "메일 및 AI",
   "settings.group.workspace": "워크스페이스",
@@ -2337,9 +2339,9 @@ const ko: Record<string, string> = {
   "ownSend.pro": "Klorn에서 메일 보내기는 Pro에 포함됩니다.",
   "ownSend.limitTitle": "조금 뒤에 다시 보낼 수 있어요",
   "ownSend.limit":
-    "무료 플랜에서는 24시간 동안 {limit}명에게 보낼 수 있습니다. 이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있으며, {time}부터 보낼 수 있습니다.",
+    "무료 요금제에서는 24시간 동안 {limit}명에게 보낼 수 있습니다. 이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있으며, {time}부터 보낼 수 있습니다.",
   "ownSend.limitNoTime":
-    "무료 플랜에서는 24시간 동안 {limit}명에게 보낼 수 있습니다. 이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있습니다. 나중에 다시 시도하세요.",
+    "무료 요금제에서는 24시간 동안 {limit}명에게 보낼 수 있습니다. 이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있습니다. 나중에 다시 시도하세요.",
   "ownSend.unavailable":
     "이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있습니다. 잠시 후 다시 시도하세요.",
   "proFeature.title": "Pro 기능입니다.",
@@ -2349,7 +2351,7 @@ const ko: Record<string, string> = {
   "proFeature.threadBrief":
     "Pro에서는 이 메일이 지금 온 이유와 보낸 사람과의 지난 대화를 함께 보여줍니다.",
   "proFeature.chatModel":
-    "무료 요금제는 Claude Haiku로 대화합니다. Claude Sonnet과 Opus는 Pro에 포함됩니다.",
+    "무료 요금제는 Claude Haiku로 작동합니다. Pro에서는 모든 AI 모델 중에서 고를 수 있습니다.",
   "aiShare.title": "이번 주 AI 사용량",
   "aiShare.percent": "{percent}% 사용",
   "aiShare.resets": "{when}에 새로 시작됩니다.",
@@ -2365,8 +2367,10 @@ const ko: Record<string, string> = {
     "직접 정한 한도에 도달했습니다. 대화, 요약, 초안은 {when}까지, 또는 한도를 바꿀 때까지 쉽니다. 메일 분류는 가장 간단한 모델로 계속됩니다.",
   "workModels.all": "전체 AI 모델",
   "workModels.recommendedAll": "추천 모델",
-  "workModels.help": "큰 모델은 추천 모델보다 AI 한도를 더 빨리 씁니다.",
-  "workModels.helpOwnKey": "큰 모델은 추천 모델보다 내 키 비용이 더 듭니다.",
+  "workModels.help":
+    "강한 모델일수록 매주 쓰는 AI를 더 빨리 씁니다. 옆의 숫자는 Haiku와 비교한 속도입니다.",
+  "workModels.helpOwnKey":
+    "강한 모델일수록 내 키 비용이 더 듭니다. 옆의 숫자는 Haiku와 비교한 비용입니다.",
   "workModels.sortingTested":
     "메일 분류에는 {model} 모델을 가장 많이 시험했고, 결과도 가장 좋았습니다. 다른 모델은 시험에서 급한 메일을 더 많이 놓쳤습니다.",
   "workModels.perKind": "작업별로 고르기",
@@ -2377,10 +2381,10 @@ const ko: Record<string, string> = {
   "workModels.kind.chat": "대화",
   "workModels.kind.drafts": "답장 초안",
   "workModels.kind.agent": "에이전트",
-  "workModels.pace.faster": "한도를 {times}배 빨리 씀",
-  "workModels.pace.slower": "한도를 {times}배만 씀",
-  "workModels.cost.faster": "비용 {times}배",
-  "workModels.cost.slower": "비용 {times}배",
+  "workModels.pace.faster": "Haiku보다 약 {times}배 빨리 씀",
+  "workModels.pace.slower": "Haiku의 약 {times}배만 씀",
+  "workModels.cost.faster": "비용이 Haiku의 약 {times}배",
+  "workModels.cost.slower": "비용이 Haiku의 약 {times}배",
   "workModels.pictures": "이미지 읽기는 항상 Klorn이 정한 모델을 씁니다.",
   "workModels.saved": "모델을 저장했습니다.",
   "workModels.error": "모델을 저장하지 못했습니다. 다시 시도하세요.",
@@ -2411,12 +2415,14 @@ const ko: Record<string, string> = {
   "ownAiLimit.removed": "한도를 삭제했습니다.",
   "ownAiLimit.error": "한도를 저장하지 못했습니다. 다시 시도하세요.",
   "ownAiLimit.reached":
-    "직접 정한 주간 AI 한도에 도달했습니다. 메일 분류는 계속됩니다. 한도는 설정 → 플랜 및 사용량에서 바꿀 수 있습니다.",
+    "직접 정한 주간 AI 한도에 도달했습니다. 메일 분류는 계속됩니다. 한도는 설정 → 요금제 및 사용량에서 바꿀 수 있습니다.",
+  "weeklyCap.modelTooBig":
+    "남은 AI 한도가 고른 모델을 쓰기에는 부족합니다. 설정 → 어시스턴트에서 Claude Haiku를 고르면 계속할 수 있습니다.",
   "aiShare.ownKey": "내 AI 키가 연결되어 있습니다. 내 키로 처리한 일은 여기에 포함되지 않습니다.",
   "weeklyCap.free":
-    "이번 주 무료 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 플랜 및 사용량에서 볼 수 있습니다.",
+    "이번 주 무료 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 요금제 및 사용량에서 볼 수 있습니다.",
   "weeklyCap.paid":
-    "이번 주 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 플랜 및 사용량에서 볼 수 있습니다.",
+    "이번 주 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 요금제 및 사용량에서 볼 수 있습니다.",
   "dailyCap.free": "오늘 무료 AI 한도를 모두 사용했습니다. 00:00 UTC에 초기화됩니다.",
   "dailyCap.paid":
     "오늘 AI 한도를 모두 사용했습니다. 00:00 UTC에 초기화되며, 설정에서 내 모델 키를 추가할 수도 있습니다.",
@@ -3157,16 +3163,16 @@ const ko: Record<string, string> = {
   "subscription.title": "구독",
   "subscription.active": "활성 — Klorn을 응원해 주셔서 감사합니다.",
   "subscription.restore": "구매 복원",
-  "subscription.trialTerms": "7일 무료, 이후 월 {price}. 언제든 해지할 수 있습니다.",
+  "subscription.trialTerms": "월 {price}. 언제든 해지할 수 있습니다.",
   "subscription.starting": "시작하는 중...",
   "subscription.toast.checkoutFailed": "결제를 시작하지 못했습니다. 다시 시도해 주세요.",
   "subscription.toast.unavailable": "지금은 구독을 이용할 수 없습니다.",
   "subscription.toast.purchaseFailed": "구매를 완료하지 못했습니다. 다시 시도해 주세요.",
   "subscription.toast.noPurchase": "이전 구매 내역이 없습니다.",
-  "paywall.title": "7일 무료 체험 시작하기",
+  "paywall.title": "Klorn Pro 시작하기",
   "paywall.body":
     "Klorn Pro는 AI 이메일 방화벽입니다 — 무엇이 나에게 도달할지 분류합니다. 자동 답장을 켜지 않았다면 Klorn이 보내는 메일은 먼저 내 승인을 기다립니다.",
-  "paywall.startTrial": "무료 체험 시작",
+  "paywall.startTrial": "Pro 시작하기",
   "paywall.refunds": "환불",
   "paywall.valueProp.interrupt": "정말 중요한 메일에만 방해받기",
   "paywall.valueProp.noise":
@@ -4366,7 +4372,7 @@ const ko: Record<string, string> = {
   "settings.org.subscription.cancel": "구독 해지",
   "settings.org.subscription.cancelTitle": "팀 구독을 해지할까요?",
   "settings.org.subscription.cancelMessageNoDate":
-    "이미 결제한 기간이 끝날 때까지는 모두 시트를 유지합니다. 그 후 모든 멤버의 팀 플랜이 끝나고 더 이상 청구되지 않습니다.",
+    "이미 결제한 기간이 끝날 때까지는 모두 시트를 유지합니다. 그 후 모든 멤버의 팀 요금제가 끝나고 더 이상 청구되지 않습니다.",
   "settings.org.subscription.cancelConfirm": "기간 종료 시 해지",
   "settings.org.subscription.keep": "구독 유지",
   "settings.org.subscription.keepPayerOnly":
@@ -5128,7 +5134,7 @@ const ko: Record<string, string> = {
   "taste.used.from_mail":
     "이번 주에 메일로 만드는 일정과 할 일 {limit}개를 모두 쓰셨어요. {day}에 다시 만들 수 있고, Pro에서는 개수를 세지 않아요.",
   "taste.used.summary":
-    "이번 주 긴 요약 {limit}개를 모두 쓰셨어요. {day}에 다시 채워지고, Pro에서는 개수를 세지 않아요.",
+    "이번 주 긴 대화 요약 {limit}개를 모두 쓰셨어요. {day}에 다시 채워지고, Pro에서는 개수를 세지 않아요.",
   "taste.used.bulk":
     "이번 주 한꺼번에 정리하기를 이미 쓰셨어요. {day}에 다시 쓸 수 있고, Pro에서는 언제든 정리할 수 있어요.",
   "clearAds.title": "광고 메일",
@@ -5163,9 +5169,11 @@ const ko: Record<string, string> = {
   "taste.bill.lastTime": "지난번보다 올랐어요",
   "taste.bill.note": "이 청구서는 지난번보다 올랐어요. Pro는 얼마나, 왜 올랐는지 알려 드려요.",
   "taste.models":
-    "Claude Sonnet은 Pro에, Claude Opus는 Max에 들어 있습니다. 내 키를 쓰면 어느 요금제에서나 모든 모델을 쓸 수 있습니다.",
+    "Pro에서는 모든 AI 모델 중에서 고를 수 있습니다. 내 키를 쓰면 무료 요금제에서도 모든 모델을 쓸 수 있습니다.",
   "plans.subtitle": "요금제마다 Klorn이 해 드리는 일입니다.",
   "plans.priceWas": "이전 가격 {price}, 지금 가격",
+  "plans.priceRegular": "정가 {price}, 지금",
+  "plans.launch": "출시 할인",
   "plans.perMonth": "/월",
   "plans.free.for": "매일 정리된 메일",
   "plans.pro.for": "일은 Klorn이, 확인은 직접",
@@ -5179,7 +5187,7 @@ const ko: Record<string, string> = {
   "plans.free.coupons": "쿠폰을 한곳에 모아 둡니다",
   "plans.free.byHand": "직접 쓴 메일을 보내고 일정을 관리합니다",
   "plans.free.weekly":
-    "매주 AI 답장 초안 {drafts}개, 질문 {questions}개, 메일로 만드는 일정·할 일 {fromMail}개, 긴 요약 {summaries}개, 대청소 1번",
+    "매주 AI 답장 초안 {drafts}개, 질문 {questions}개, 메일로 만드는 일정·할 일 {fromMail}개, 긴 대화 요약 {summaries}개, 지난 메일 한꺼번에 정리 1번",
   "plans.pro.everything": "무료의 모든 기능을 주간 횟수 제한 없이",
   "plans.pro.drafts":
     "답장을 대신 써 둡니다. 자동 답장을 직접 켜지 않는 한, 모든 답장은 보내기 전에 확인합니다",
@@ -5187,10 +5195,10 @@ const ko: Record<string, string> = {
   "plans.pro.accounts": "메일 계정, 캘린더, 파일을 모두 함께 챙깁니다",
   "plans.pro.rules": "평소 말로 적은 규칙을 따릅니다",
   "plans.pro.bills": "청구서가 얼마나, 왜 올랐는지 알려 줍니다",
-  "plans.pro.ai": "매주 훨씬 많은 AI, 대화와 초안에는 Claude Sonnet",
+  "plans.pro.models": "모든 AI 모델을 원하는 대로 선택",
+  "plans.pro.ai": "매주 훨씬 많은 AI, 사용량은 설정에서 %로 표시",
   "plans.max.everything": "Pro의 모든 기능",
   "plans.max.ai": "매주 Pro의 3배인 AI",
-  "plans.max.model": "어려운 질문에는 Klorn에서 가장 강한 AI, Claude Opus",
   "plans.company.everything": "구성원마다 Pro의 모든 기능",
   "plans.company.shared": "팀 전체가 함께 쓰는 AI",
   "plans.company.selfHost": "원하면 회사 서버에서 직접 운영",
@@ -5205,11 +5213,13 @@ const ko: Record<string, string> = {
   "plans.tastes.title": "이번 주 무료 사용량",
   "plans.tastes.used": "{limit}개 중 {used}개 사용",
   "plans.tastes.again": "{day}에 다시 채워집니다.",
+  "plans.tastes.and":
+    "여기 횟수는 직접 맡긴 일만 세고, 아래 AI 사용량(%)은 메일 분류까지 AI가 한 모든 일을 더한 값입니다.",
   "plans.tastes.reply_draft": "AI 답장 초안",
   "plans.tastes.question": "어시스턴트에게 한 질문",
   "plans.tastes.from_mail": "메일로 만든 일정·할 일",
-  "plans.tastes.summary": "긴 요약",
-  "plans.tastes.bulk": "대청소",
+  "plans.tastes.summary": "긴 대화 요약",
+  "plans.tastes.bulk": "지난 메일 한꺼번에 정리",
   "plans.change.title": "{plan}로 바꿀까요?",
   "plans.change.charge":
     "이번 달 남은 기간만큼 지금 {now}를 내고, 다음부터 매월 {monthly}를 냅니다.",

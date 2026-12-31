@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
 import { signToken } from "../auth.js";
 import { decryptToken } from "../crypto-tokens.js";
+import { CURATED_MODEL_IDS } from "../llm/model-catalog.js";
 
 vi.mock("../mail/email.js", () => ({
   sendVerificationEmail: vi.fn(),
@@ -219,11 +220,7 @@ describe("billing routes", () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(Array.isArray(body.availableModels)).toBe(true);
-    expect(body.availableModels.map((m: { id: string }) => m.id)).toEqual([
-      "claude-haiku-5-5",
-      "claude-sonnet-5",
-      "claude-opus-4-8",
-    ]);
+    expect(body.availableModels.map((m: { id: string }) => m.id)).toEqual(CURATED_MODEL_IDS);
     // Default mock user's stored model is a legacy id → treated as unset.
     expect(body.selectedModel).toBeNull();
     await app.close();
@@ -345,11 +342,7 @@ describe("billing routes", () => {
       res
         .json()
         .availableModels.map((m: { id: string; requiresPro: boolean }) => [m.id, m.requiresPro]),
-    ).toEqual([
-      ["claude-haiku-5-5", false],
-      ["claude-sonnet-5", true],
-      ["claude-opus-4-8", true],
-    ]);
+    ).toEqual(CURATED_MODEL_IDS.map((id) => [id, id !== "claude-haiku-5-5"]));
     await app.close();
   });
 

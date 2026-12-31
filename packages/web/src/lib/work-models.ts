@@ -21,7 +21,7 @@ export interface WorkModels {
   work: Array<{
     kind: WorkKind;
     recommended: { id: string; label: string };
-    /** Per model id, how many times the limit the recommended one uses up. */
+    /** Per model id, how many times as fast as the cheapest model (Haiku) it uses up the limit. */
     times: Record<string, number>;
   }>;
 }
@@ -35,7 +35,7 @@ export function parseWorkModels(answer: unknown): WorkModels | null {
   return known ? (raw as WorkModels) : null;
 }
 
-/** Whether a model uses up the limit faster or slower than the recommended one. */
+/** Whether a model uses up the limit faster or slower than the cheapest one. */
 export function slowerOrFaster(times: number | undefined): "faster" | "slower" | null {
   if (times === undefined || times === 1) return null;
   return times > 1 ? "faster" : "slower";

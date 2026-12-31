@@ -1491,7 +1491,7 @@ const en: Record<string, string> = {
   "billing.includedWithEveryPlan": "Included with every plan",
   "billing.contactSales": "Contact us",
   "billing.subscriptionComingSoon": "Subscription coming soon",
-  "billing.startTrial": "Start 7-day free trial",
+  "billing.startTrial": "Get Pro",
   "billing.planDetailsHeading": "Plan details",
   "billing.error.loadStatus": "Could not load billing status.",
   "billing.error.unsafeRedirect": "Unsafe billing redirect URL.",
@@ -1522,6 +1522,8 @@ const en: Record<string, string> = {
   "billing.checkout.slow":
     "Still confirming your payment with Paddle. You don't need to pay again — check again in a minute.",
   "billing.checkout.checkAgain": "Check again",
+  "billing.error.priceChanged":
+    "The price of Max has changed. Please look at the new price before you buy.",
   "billing.error.alreadySubscribed":
     "This account already has a subscription. Manage it in Billing instead of starting a new one.",
   "billing.cancelConfirm.title": "Cancel Klorn Pro?",
@@ -1545,7 +1547,7 @@ const en: Record<string, string> = {
   "billing.plan.free.feature.ownMail": "Send your own mail",
   "billing.plan.pro.name": "Pro",
   "billing.plan.pro.period": "/mo",
-  "billing.plan.pro.trialNote": "7-day free trial · cancel anytime before it ends and pay nothing",
+  "billing.plan.pro.trialNote": "You pay from today. Cancel anytime, in the app.",
   "billing.plan.pro.limit": "A higher daily AI allowance (resets 00:00 UTC)",
   "billing.plan.pro.feature.everythingFree": "Everything in Free, plus:",
   "billing.plan.pro.feature.replyDrafts": "Reply drafts you approve and send",
@@ -1556,9 +1558,9 @@ const en: Record<string, string> = {
   "billing.plan.enterprise.price": "Let's talk",
   "billing.plan.enterprise.feature.everythingPro": "Everything in Pro, for each person",
   "billing.plan.enterprise.feature.selfHost": "Run it on your own servers, under AGPL-3.0",
-  "billing.faq.trial.q": "How does the 7-day free trial work?",
+  "billing.faq.trial.q": "When do I pay?",
   "billing.faq.trial.a":
-    'Starting Pro costs $0 today and unlocks everything in Pro immediately. The first charge of {price} happens when the 7-day trial ends. Cancel anytime before then from "Manage subscription" and you pay nothing.',
+    'Pro costs {price} a month from the day you start it. Cancel anytime from "Manage subscription": you keep Pro until the end of the month you paid for.',
   "billing.faq.freeVsPro.q": "What is the difference between Free and Pro?",
   "billing.faq.freeVsPro.a":
     "Free sorts and explains: Klorn sorts the mail of one mail account on any provider into lanes with the reason on every message, writes the morning briefing, reads your calendar, and answers in the assistant, within a daily AI allowance that resets at 00:00 UTC. Pro adds the parts with a real AI bill behind them: reply drafts you approve and send, more than one mail account, a larger daily AI budget, and your own AI key.",
@@ -2367,7 +2369,7 @@ const en: Record<string, string> = {
   "proFeature.byok": "Your own model key works on Pro.",
   "proFeature.drive": "Connecting Google Drive is a Pro feature.",
   "proFeature.threadBrief": "Pro adds why this mail came now and your history with the sender.",
-  "proFeature.chatModel": "Free talks in Claude Haiku. Claude Sonnet and Opus are part of Pro.",
+  "proFeature.chatModel": "Free runs on Claude Haiku. With Pro you choose from every AI model.",
   "aiShare.title": "AI use this week",
   "aiShare.percent": "{percent}% used",
   "aiShare.resets": "Starts afresh on {when}.",
@@ -2383,8 +2385,10 @@ const en: Record<string, string> = {
     "You've reached the limit you set. Chat, summaries and drafts are waiting until {when}, or until you change it. Your mail is still being sorted, with the simplest model.",
   "workModels.all": "AI model for everything",
   "workModels.recommendedAll": "Recommended models",
-  "workModels.help": "Bigger models use up your AI limit faster than the recommended ones.",
-  "workModels.helpOwnKey": "Bigger models cost more on your key than the recommended ones.",
+  "workModels.help":
+    "Stronger models use up your weekly AI faster. The number beside each one says how fast, compared with Haiku.",
+  "workModels.helpOwnKey":
+    "Stronger models cost more on your key. The number beside each one compares it with Haiku.",
   "workModels.sortingTested":
     "For sorting mail, {model} is the model we tested most, and it did best. The others missed more urgent mail in our tests.",
   "workModels.perKind": "Choose for each kind of work",
@@ -2395,10 +2399,10 @@ const en: Record<string, string> = {
   "workModels.kind.chat": "Chat",
   "workModels.kind.drafts": "Reply drafts",
   "workModels.kind.agent": "Agent",
-  "workModels.pace.faster": "uses up your limit {times}× faster",
-  "workModels.pace.slower": "uses {times}× of your limit",
-  "workModels.cost.faster": "costs {times}× as much",
-  "workModels.cost.slower": "costs {times}× as much",
+  "workModels.pace.faster": "about {times}× as fast as Haiku",
+  "workModels.pace.slower": "about {times}× as fast as Haiku",
+  "workModels.cost.faster": "costs about {times}× as much as Haiku",
+  "workModels.cost.slower": "costs about {times}× as much as Haiku",
   "workModels.pictures": "Reading pictures always uses Klorn's own choice of model.",
   "workModels.saved": "Your choice of model is saved.",
   "workModels.error": "Could not save your choice. Try again.",
@@ -2430,6 +2434,8 @@ const en: Record<string, string> = {
   "ownAiLimit.error": "Could not save your limit. Try again.",
   "ownAiLimit.reached":
     "You've reached the weekly AI limit you set. Your mail is still being sorted. You can change the limit in Settings → Plan & usage.",
+  "weeklyCap.modelTooBig":
+    "What is left of your AI limit is too little for the model you chose. Choose Claude Haiku in Settings → Assistant to go on.",
   "aiShare.ownKey": "Your own AI key is connected. What runs on it is not counted here.",
   "weeklyCap.free":
     "You've used this week's free AI limit. Settings → Plan & usage shows when it starts afresh.",
@@ -3171,16 +3177,16 @@ const en: Record<string, string> = {
   "subscription.title": "Subscription",
   "subscription.active": "Active — thanks for supporting Klorn.",
   "subscription.restore": "Restore purchase",
-  "subscription.trialTerms": "7 days free, then {price}/month. Cancel anytime.",
+  "subscription.trialTerms": "{price}/month. Cancel anytime.",
   "subscription.starting": "Starting...",
   "subscription.toast.checkoutFailed": "Could not start checkout. Please try again.",
   "subscription.toast.unavailable": "Subscriptions aren't available right now.",
   "subscription.toast.purchaseFailed": "Could not complete the purchase. Please try again.",
   "subscription.toast.noPurchase": "No previous purchase found.",
-  "paywall.title": "Start your 7-day free trial",
+  "paywall.title": "Get Klorn Pro",
   "paywall.body":
     "Klorn Pro is your AI email firewall — it sorts what reaches you. Mail Klorn sends waits for your approval, unless you turn on automatic replies.",
-  "paywall.startTrial": "Start free trial",
+  "paywall.startTrial": "Get Pro",
   "paywall.refunds": "Refunds",
   "paywall.valueProp.interrupt": "Only get interrupted by mail that actually matters",
   "paywall.valueProp.noise":
@@ -5142,9 +5148,9 @@ const en: Record<string, string> = {
   "taste.used.from_mail":
     "You have made this week's {limit} events and tasks from a mail. You can make more on {day}, and with Pro they are not counted.",
   "taste.used.summary":
-    "You have used this week's {limit} long summaries. You get new ones on {day}, and with Pro they are not counted.",
+    "You have used this week's {limit} summaries of long conversations. You get new ones on {day}, and with Pro they are not counted.",
   "taste.used.bulk":
-    "You have used this week's big tidy-up. The next one is there on {day}, and with Pro you tidy up on any day.",
+    "You have used this week's tidy-up of old mail. The next one is there on {day}, and with Pro you tidy up on any day.",
   "clearAds.title": "Advertising",
   "clearAds.action": "Clear all advertising",
   "clearAds.body": "Klorn moves it to your archive. Nothing is deleted, and you can undo it.",
@@ -5179,9 +5185,11 @@ const en: Record<string, string> = {
   "taste.bill.lastTime": "Higher than last time",
   "taste.bill.note": "This bill is higher than the one before. Pro shows by how much, and why.",
   "taste.models":
-    "Claude Sonnet comes with Pro and Claude Opus with Max. With your own key you can use every model on any plan.",
+    "With Pro you choose from every AI model. With your own key you can use all of them on Free too.",
   "plans.subtitle": "What Klorn does for you on each plan.",
   "plans.priceWas": "Was {price}, now",
+  "plans.priceRegular": "Regular price {price}, now",
+  "plans.launch": "Launch discount",
   "plans.perMonth": "a month",
   "plans.free.for": "Your mail in order, every day",
   "plans.pro.for": "Klorn does the work, you check it",
@@ -5195,7 +5203,7 @@ const en: Record<string, string> = {
   "plans.free.coupons": "Keeps your coupons in one place",
   "plans.free.byHand": "Sends the mail you write and keeps your calendar",
   "plans.free.weekly":
-    "Every week: {drafts} AI reply drafts, {questions} questions, {fromMail} events or tasks from a mail, {summaries} long summaries and 1 big tidy-up",
+    "Every week: {drafts} AI reply drafts, {questions} questions, {fromMail} events or tasks from a mail, {summaries} summaries of long conversations and 1 tidy-up of old mail",
   "plans.pro.everything": "Everything in Free, without the weekly counts",
   "plans.pro.drafts":
     "Writes your replies. You check every reply before it goes, unless you switch automatic replies on yourself",
@@ -5203,10 +5211,10 @@ const en: Record<string, string> = {
   "plans.pro.accounts": "Looks after all your mail accounts, calendars and files together",
   "plans.pro.rules": "Follows rules you write in your own words",
   "plans.pro.bills": "Tells you by how much a bill went up, and why",
-  "plans.pro.ai": "Far more AI every week, and Claude Sonnet for chat and drafts",
+  "plans.pro.models": "Every AI model, you choose",
+  "plans.pro.ai": "Far more AI every week; Settings shows your use in %",
   "plans.max.everything": "Everything in Pro",
   "plans.max.ai": "Three times the AI of Pro every week",
-  "plans.max.model": "The strongest AI in Klorn for hard questions: Claude Opus",
   "plans.company.everything": "Everything in Pro, for each person",
   "plans.company.shared": "AI that the whole team shares",
   "plans.company.selfHost": "On your own servers, if you want that",
@@ -5221,11 +5229,13 @@ const en: Record<string, string> = {
   "plans.tastes.title": "This week on Free",
   "plans.tastes.used": "{used} of {limit} used",
   "plans.tastes.again": "New ones on {day}.",
+  "plans.tastes.and":
+    "These counts are for what you ask Klorn to do; the AI use in % below adds up everything the AI does, sorting your mail included.",
   "plans.tastes.reply_draft": "AI reply drafts",
   "plans.tastes.question": "Questions to the assistant",
   "plans.tastes.from_mail": "Events and tasks from a mail",
-  "plans.tastes.summary": "Long summaries",
-  "plans.tastes.bulk": "Big tidy-up",
+  "plans.tastes.summary": "Summaries of long conversations",
+  "plans.tastes.bulk": "Tidy-up of old mail",
   "plans.change.title": "Change to {plan}?",
   "plans.change.charge": "You pay {now} now for the rest of this month, then {monthly} a month.",
   "plans.change.credit":

@@ -472,7 +472,7 @@
 "compose.sending" = "보내는 중…";
 "compose.cancel" = "취소";
 "compose.missingFields" = "받는 사람, 제목, 본문을 모두 입력해야 합니다.";
-"compose.needsPro" = "메일 발송은 Pro 플랜이 필요합니다.";
+"compose.needsPro" = "메일 발송은 Pro 요금제가 필요합니다.";
 
 /* Assistant dock */
 "assistant.dock.close.a11y" = "어시스턴트 닫기";
@@ -1019,7 +1019,7 @@
 "commitments.needsPro" = "약속한 일 추적은 Klorn Pro가 필요합니다.";
 
 /* Settings ▸ Accounts: the plan row (launch audit B7, 2026-12-08) */
-"plan.row.label" = "플랜";
+"plan.row.label" = "요금제";
 "plan.free" = "무료";
 "plan.trial" = "Pro 무료 체험";
 "plan.trial.endsToday" = "Pro 무료 체험 · 오늘 종료";
@@ -1031,7 +1031,7 @@
 "plan.paused" = "Pro 구독 일시중지됨";
 "plan.canceled" = "무료 · Pro 구독이 종료되었습니다";
 "plan.loading" = "불러오는 중…";
-"plan.loadFailed" = "플랜을 불러오지 못했습니다.";
+"plan.loadFailed" = "요금제를 불러오지 못했습니다.";
 "plan.manage" = "결제 관리";
 
 /* M3/M4 (2026-11-13): assistant toolbar panel, grouped General settings */
@@ -1287,7 +1287,7 @@
 "assistant.v2.empty" = "메일과 일정에 대해 물어보세요.";
 "assistant.v2.error.generic" = "문제가 생겼어요. 다시 시도해 주세요.";
 "assistant.v2.error.offline" = "Klorn에 연결할 수 없어요. 연결을 확인해 주세요.";
-"assistant.v2.error.plan" = "현재 플랜에 포함되지 않아요.";
+"assistant.v2.error.plan" = "현재 요금제에 포함되지 않아요.";
 "assistant.v2.expand" = "펼치기";
 "assistant.v2.history" = "대화 목록";
 "assistant.v2.history.delete" = "삭제";

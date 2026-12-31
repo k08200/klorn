@@ -33,6 +33,10 @@ export interface RouteAuthExemption {
 }
 
 export const ROUTE_AUTH_EXEMPTIONS: Readonly<Record<string, RouteAuthExemption>> = {
+  "GET /api/prices": {
+    kind: "public",
+    why: "The public price page shows what Max costs now; one amount, no user data.",
+  },
   // --- Health probes: uptime monitors and Render call these without credentials.
   "GET /api/health": {
     kind: "public",

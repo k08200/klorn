@@ -5,7 +5,7 @@ import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { byokLocked, isByokEntitlementRefusal, isEntitlementRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
-import { modelNoticeKey, planOfModelKey } from "../lib/model-plan";
+import { modelNoticeKey, PLAN_OF_MODELS } from "../lib/model-plan";
 import { type OwnKeyState, ownKeyView } from "../lib/own-key-state";
 import { captureClientError } from "../lib/sentry";
 import { serverErrorMessage } from "../lib/server-error";
@@ -333,7 +333,7 @@ export function ByokKeysSection() {
                     <option key={m.id} value={m.id} disabled={closed(m)}>
                       {m.label} — {modelNote(m, t)}
                       {(allowed ? closed(m) : m.requiresPro === true)
-                        ? ` · ${t(planOfModelKey(m.id, user))}`
+                        ? ` · ${t(PLAN_OF_MODELS)}`
                         : ""}
                     </option>
                   ))}
