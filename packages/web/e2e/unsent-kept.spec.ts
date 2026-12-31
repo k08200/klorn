@@ -186,6 +186,8 @@ test.describe("beside the card that offers notifications", () => {
     const offer = page.getByRole("dialog", { name: "Enable push notifications" });
     await expect(offer).toBeVisible();
     await expect(page.locator("[data-update-card]")).toBeVisible();
+    // A page left while it still loads reports the cut requests as errors.
+    await page.waitForLoadState("networkidle");
     return offer;
   };
 
