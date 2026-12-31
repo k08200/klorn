@@ -7,7 +7,7 @@
  *  out: the owner wrote it in this conversation; in: the desk wrote it; other: another mail
  *  in the owner's mailbox, such as a receipt.
  */
-import { appointment, clockIn, dateIn, daysMeant, freeTimes, isZone, weekdayOf, weekdaysNamed } from "./calendar.mjs";
+import { appointment, clockIn, dateIn, daysMeant, freeTimes, isZone, toMs, weekdayOf, weekdaysNamed } from "./calendar.mjs";
 import { asksForSomethingFinal, asksForSomethingSecret, caseNumbersIn, signedByAi } from "./send-alone.mjs";
 
 export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_late", "same_yes", "thanks", "offer_times", "confirm_time"];
@@ -416,6 +416,7 @@ const sentenceWith = (text, words) => {
  * Returns the reasons to keep it; empty means that every word can be shown.
  */
 const TIME_NEED_RE = /time|when|call|meet|visit|appointment|confirm|date|day|hour|slot|시간|시각|약속|일정|통화|방문|미팅|회의|날짜|언제|확인|时间|時間|日期|约|約|见面|見面|会议|會議|通话|确认|確認|哪天|几点/i;
+const THING_RE = /contract|document|file|photo|picture|payment|deposit|invoice|address|number|signature|price|quote|plan\b|drawing|계약|서류|사진|입금|주소|번호|파일|도면|견적|서명|비용|자료|合同|文件|照片|付款|地址|号码|號碼|签字|簽字|图纸|圖紙|报价|報價/i;
 /** Beside the time they want something done, sent, brought or paid. */
 const OTHER_WISH_RE =
   /\b(?:please|could you|can you|would you|kindly)(?: also)? (?:send|bring|sign|pay|transfer|prepare|fill|attach|forward|return|complete|upload)\b|(?:보내|가져와|가져다|챙겨 ?와|준비해|작성해|서명해|입금해|송금해|첨부해) ?주|(?:지참|입금|송금|서명)(?:해|하시|\s?부탁)|(?:请|請|麻烦|麻煩)(?:您|你)?(?:先|也|再|把)?[^。，,]{0,6}(?:发给|發給|带上|帶上|准备好|準備好|签|簽|付|转账|轉帳|填)/i;
@@ -456,7 +457,7 @@ const workday = (d, step, { hours, daysOff = [] }) => {
 };
 const ONLINE_RE = /\b(?:video|online|phone|call|zoom|teams|meet|link)\b|화상|온라인|전화|통화|줌|视频|視訊|視頻|线上|線上|电话|電話/i;
 /** What they ask about time, checked against their own words and the calendar. */
-function timeChecks(plan, second, { mail, now, calendar }) {
+function timeChecks(plan, second, { mail, mails, now, calendar }) {
   const out = [];
   if (!calendar || !isZone(calendar.zone)) return ["there is no calendar to look at"];
   const [a, b] = [plan.time, second?.time];
@@ -467,8 +468,15 @@ function timeChecks(plan, second, { mail, now, calendar }) {
   if (!holds(said, a.words)) out.push("the time is not in the words of the mail");
   if (a.changes !== false || b.changes !== false) out.push("they want to move it, or add something to it");
   // The time itself is often listed once more as what they need.
-  const needs = second?.needs ?? [];
-  if (plan.asks?.length || second?.asks?.length || needs.length > 1 || (needs.length === 1 && !TIME_NEED_RE.test(needs[0])) || OTHER_WISH_RE.test(mail.body)) out.push("they ask for something else too");
+  const needs = [...(plan.asks ?? []), ...(second?.asks ?? [])].map((x) => flat(x?.asked)).concat(second?.needs ?? []).filter(Boolean);
+  if (needs.some((x) => !TIME_NEED_RE.test(x) || THING_RE.test(x)) || OTHER_WISH_RE.test(mail.body)) out.push("they ask for something else too");
+  // Nine in Berlin and three in Shanghai are one moment: hours are compared on the owner's clocks.
+  const onTheirs = (x) => Boolean(x.zone && isZone(x.zone) && x.clock === "theirs");
+  const owners = (x, clock, day) => {
+    if (!clock || !/^\d{2}:\d{2}$/.test(clock) || !onTheirs(x)) return { day, clock: clock ?? null };
+    const ms = toMs(`${day}T${clock}`, x.zone);
+    return Number.isNaN(ms) ? { day, clock: "?" } : { day: dateIn(ms, calendar.zone), clock: clockIn(ms, calendar.zone) };
+  };
   if (a.zone && !isZone(a.zone)) out.push("the time zone is not known");
   const same = (k) => (a[k] ?? null) === (b[k] ?? null);
   const today = dateIn(Date.parse(now), calendar.zone);
@@ -490,18 +498,29 @@ function timeChecks(plan, second, { mail, now, calendar }) {
     if (meant && a.from && (a.from < meant[0] || (a.to ?? a.from) > meant[1])) out.push("the days are not the ones they mean");
     if (meant && !a.from) out.push("the days they name are left out");
     // The narrower of the two readings; and an hour that limits them in the mail must be on one of them.
-    const early = [a.earliest, b.earliest].filter(Boolean).sort().at(-1);
-    const latest = [a.latest, b.latest].filter(Boolean).sort()[0];
+    const limit = (x, clock) => {
+      if (!clock) return null;
+      const on = owners(x, clock, x.from ?? today);
+      // An hour that falls on another day for the owner is for the owner to sort out.
+      return on.day === (x.from ?? today) ? on.clock : "?";
+    };
+    const early = [limit(a, a.earliest), limit(b, b.earliest)].filter(Boolean).sort().at(-1);
+    const latest = [limit(a, a.latest), limit(b, b.latest)].filter(Boolean).sort()[0];
     if ([early, latest].some((x) => x && !/^\d{2}:\d{2}$/.test(x))) out.push("the hour that suits them is not clear");
-    if (limitsAnHour(mail.body) && !early && !latest) out.push("they name an hour that limits them, and it is left out");
+    // Also one from earlier in this conversation: "we open at ten".
+    const spoken = [mail.body, ...mails.filter((m) => m.dir !== "other").map((m) => m.text)];
+    if (spoken.some(limitsAnHour) && !early && !latest) out.push("an hour that limits them is left out");
     const minutes = a.minutes === null || a.minutes === undefined ? 60 : Number(a.minutes);
-    plan.slots = out.length ? [] : freeTimes(calendar, { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", not, early, latest, minutes, zone: a.zone ?? undefined, address: addressOf(mail.from) });
+    plan.slots = out.length ? [] : freeTimes(calendar, { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", not, early, latest, clocks: calendar.zone, minutes, zone: a.zone ?? undefined, address: addressOf(mail.from) });
     if (!out.length && !plan.slots.length) out.push("not enough free times in the days they ask for");
     return out;
   }
   // A video call is no place; the link was sent before.
   for (const x of [a, b]) if (x.place && ONLINE_RE.test(x.place)) x.place = null;
-  for (const k of ["day", "at", "zone"]) if (!same(k)) out.push(`the two readings differ: ${k}`);
+  if (!same("zone")) out.push("the two readings differ: zone");
+  const [mine, other] = [owners(a, a.at, a.day), owners(b, b.at, b.day)];
+  if (mine.day !== other.day) out.push("the two readings differ: day");
+  if (mine.clock !== other.clock) out.push("the two readings differ: at");
   if (Boolean(a.place) !== Boolean(b.place)) out.push("the two readings differ: place");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(a.day ?? "") || !/^\d{2}:\d{2}$/.test(a.at ?? "")) return [...out, "the day or the hour is not named"];
   // Their words must name this very day: by its date, by "tomorrow", or by its weekday.
@@ -513,7 +532,7 @@ function timeChecks(plan, second, { mail, now, calendar }) {
   if (a.place && !holds(said, a.place)) out.push("the place is not in the mail");
   if (out.length) return out;
   const names = [plan.to, flat(mail.from).replace(/\s*<.*/, "")].filter(Boolean);
-  const found = appointment(calendar, { now, day: a.day, at: a.at, place: a.place, zone: a.zone ?? undefined, address: addressOf(mail.from), names });
+  const found = appointment(calendar, { now, day: a.day, at: a.at, place: a.place, zone: onTheirs(a) ? a.zone : calendar.zone, address: addressOf(mail.from), names });
   return found.ok ? out : [`the calendar: ${found.why}`];
 }
 const KO_HOUR = { 열한: 11, 열두: 12, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 한: 1, 두: 2, 세: 3, 네: 4, 열: 10 };
@@ -590,7 +609,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   if (plan.kind === "give" && doubts === 2) out.push("both readings are not sure of a fact");
 
   if (FROM_CALENDAR.includes(plan.kind)) {
-    out.push(...timeChecks(plan, second, { mail, now, calendar }));
+    out.push(...timeChecks(plan, second, { mail, mails, now, calendar }));
     second.asks = [];
   }
 
@@ -1030,7 +1049,7 @@ export function render(plan, { mail, mails, lang, owner, calendar }) {
     const at = (x, zone) => t.slot(dateIn(x.start, zone), clockIn(x.start, zone), clockIn(x.end, zone));
     p.push(t.times(t.zone(mine, plan.slots[0].start)), plan.slots.map((x) => `- ${at(x, mine)}${theirs ? `${open}${t.zone(theirs, x.start)}${lang === "zh" ? "：" : ": "}${at(x, theirs)}${close}` : ""}`).join("\n"), t.pick);
   }
-  if (plan.kind === "confirm_time") p.push(t.stands(t.slot(plan.time.day, plan.time.at), plan.time.zone && plan.time.zone !== calendar.zone ? t.zone(plan.time.zone, Date.parse(`${plan.time.day}T00:00Z`)) : "", Boolean(plan.time.place)), t.seeYou);
+  if (plan.kind === "confirm_time") p.push(t.stands(t.slot(plan.time.day, plan.time.at), plan.time.zone && plan.time.clock === "theirs" ? t.zone(plan.time.zone, Date.parse(`${plan.time.day}T00:00Z`)) : "", Boolean(plan.time.place)), t.seeYou);
   if (plan.kind !== "thanks" && CLOSES_RE.test(mail.body)) p.push(t.keep);
   if (plan.kind === "give") p.push(t.giveEnd);
   const name = owner || "";

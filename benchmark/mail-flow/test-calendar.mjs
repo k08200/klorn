@@ -129,7 +129,7 @@ function run(kind, time, body, more = {}) {
   const c = {
     now, owner: "김하늘", lang: "ko", calendar: full, ...more,
     mail: { from: office, senderCheck: "pass", automaticHeaders: false, subject: "", body, ...more.mail },
-    mails: [
+    mails: more.mails ?? [
       { id: "m1", at: "2027-04-20", dir: "in", from: office, text: "도면을 보내 드립니다." },
       { id: "m2", at: "2027-04-21", dir: "out", from: "me@home.example", text: "네, 만나서 이야기해요." },
     ],
@@ -250,8 +250,8 @@ test("the hours that suit them are kept on their clocks, and never overlooked", 
   const words = "다음 주 중에 언제 시간 되세요?";
   const ask = { words, from: "2027-05-10", to: "2027-05-14" };
   const body = `${words} 저는 오후 2시 이후에만 됩니다.`;
-  assert.match(run("offer_times", ask, body).why.join(), /limits them/);
-  for (const x of ["I can only do after half past two.", "I am at my desk from nine, so when suits you?", "最早九点能上线。", "저는 오전 11시까지만 가능해요."]) assert.match(run("offer_times", { ...ask, words: x }, x).why.join(), /limits them/, x);
+  assert.match(run("offer_times", ask, body).why.join(), /hour that limits/);
+  for (const x of ["I can only do after half past two.", "I am at my desk from nine, so when suits you?", "最早九点能上线。", "저는 오전 11시까지만 가능해요."]) assert.match(run("offer_times", { ...ask, words: x }, x).why.join(), /hour that limits/, x);
   const r = run("offer_times", { ...ask, earliest: "14:00" }, body);
   assert.deepEqual(r.why, []);
   const starts = [...r.text.matchAll(/오후 (\d+)시~/g)].map((m) => Number(m[1]));
@@ -276,4 +276,36 @@ test("a video call has no place to compare", () => {
   const time = { words: "5월 7일 금요일 오후 3시 화상회의", day: "2027-05-07", at: "15:00", place: "화상회의" };
   const calendar = { zone, events: [{ ...meeting, place: undefined }] };
   assert.deepEqual(run("confirm_time", time, "5월 7일 금요일 오후 3시 화상회의 그대로지요?", { calendar }).why, []);
+});
+
+test("whose clocks: an hour named for both sides is the owner's", () => {
+  const calendar = { zone: "Asia/Singapore", events: [e("2027-05-07T16:00", "2027-05-07T16:30", { title: "Call", with: ["park@hanbit.example"] })] };
+  const body = "Ours is Friday 7 May, 10:00 for me and 16:00 for you. Does it stay like this?";
+  const time = { words: "Friday 7 May, 10:00 for me and 16:00 for you", day: "2027-05-07", zone: "Europe/Zurich" };
+  const at = (more, extra) => run("confirm_time", { ...time, ...more }, body, { lang: "en", calendar, ...extra });
+  assert.deepEqual(at({ at: "16:00", clock: "owner" }).why, []);
+  assert.match(at({ at: "16:00", clock: "owner" }).text, /Friday 7 May, 16:00 still stands/);
+  assert.deepEqual(at({ at: "10:00", clock: "theirs" }).why, []);
+  assert.match(at({ at: "10:00", clock: "theirs" }).text, /10:00 \(/);
+  assert.match(at({ at: "16:00", clock: "theirs" }).why.join(), /nothing begins/);
+  assert.match(at({ at: "16:00", clock: "owner" }, { second: { clock: "theirs" } }).why.join(), /differ: at/);
+  assert.deepEqual(at({ at: "16:00", clock: "owner" }, { second: { at: "10:00", clock: "theirs" } }).why, [], "one moment, named from both sides");
+  const free = { zone: "Asia/Shanghai", events: [] };
+  const berlin = "저는 베를린에 있고 여기 시간으로 9시부터 됩니다. 다음 주 중에 언제 시간 되세요?";
+  const ask = { words: "다음 주 중에 언제 시간 되세요?", from: "2027-05-10", to: "2027-05-14", zone: "Europe/Berlin" };
+  const r = run("offer_times", { ...ask, earliest: "09:00", clock: "theirs" }, berlin, { calendar: free, second: { earliest: "15:00", clock: "owner" } });
+  assert.deepEqual(r.why, []);
+  for (const [, h] of r.text.matchAll(/베를린 시간: [^\n]*?(?:오전|오후) (\d+)시/g)) assert.ok(Number(h) >= 9 || Number(h) <= 2, r.text);
+  const own = freeTimes({ zone: "Asia/Shanghai", events: [] }, { now, from: "2027-06-22", to: "2027-06-24", zone: "Europe/Berlin", early: "15:00", clocks: "Asia/Shanghai" });
+  assert.equal(own.length, 3);
+  for (const x of own) assert.ok(clockIn(x.start, "Asia/Shanghai") >= "15:00");
+});
+
+test("an hour named earlier in the conversation still holds", () => {
+  const ask = { words: "다음 주 중에 언제 시간 되세요?", from: "2027-05-10", to: "2027-05-14" };
+  const mails = [{ id: "m1", at: "2027-04-20", dir: "in", from: office, text: "도면을 보내 드립니다." }, { id: "m2", at: "2027-04-21", dir: "out", from: "me@home.example", text: "매장은 10시에 엽니다. 10시 이후에 오세요." }];
+  assert.match(run("offer_times", ask, ask.words, { mails }).why.join(), /hour that limits/);
+  const r = run("offer_times", { ...ask, earliest: "10:00" }, ask.words, { mails });
+  assert.deepEqual(r.why, []);
+  assert.doesNotMatch(r.text, /오전 9시/);
 });

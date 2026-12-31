@@ -81,7 +81,7 @@ const PART = { morning: ["00:00", "12:00"], afternoon: ["12:00", "18:00"], eveni
  * Free times to choose from, as spans; [] when fewer than two are free. They lie on different
  * days where that is possible, and in turn before and after noon, so that one of them suits.
  */
-export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any", zone: theirs, count = 3, address = "", not = [], early, latest }) {
+export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any", zone: theirs, count = 3, address = "", not = [], early, latest, clocks }) {
   const { zone, hours = HOURS, daysOff = [] } = calendar;
   const start = Date.parse(now) + LEAD;
   const first = from ?? dateIn(start, zone);
@@ -109,8 +109,8 @@ export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any",
       // Lunch.
       if (clock < "13:00" && endClock > "12:00") continue;
       if (busy.some((b) => s < b.to + GAP && e > b.from - GAP)) continue;
-      // Within the hours that suit them, on their clocks.
-      const own = theirs ?? zone;
+      // Within the hours that suit them, on the clocks they named them by.
+      const own = clocks ?? theirs ?? zone;
       if ((early && clockIn(s, own) < early) || (latest && (clockIn(e, own) > latest || dateIn(e, own) !== dateIn(s, own)))) continue;
       // Not in their night.
       if (theirs && (clockIn(s, theirs) < "08:00" || clockIn(e, theirs) > "20:00" || dateIn(s, theirs) !== dateIn(e, theirs))) continue;

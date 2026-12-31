@@ -55,7 +55,11 @@ async function ask(
       response_format: format,
       messages: [
         { role: "system", content: system },
-        { role: "user", content: user },
+        // The same question gives the same broken answer, so the second try asks for the form.
+        {
+          role: "user",
+          content: i ? `${user}\n\nAnswer with one complete JSON object, every key present.` : user,
+        },
       ],
     });
     spent += estimateModelCostUsd(
@@ -67,7 +71,7 @@ async function ask(
       const a = unwrap(parseLlmJson<Reading>(r.choices[0]?.message?.content ?? ""));
       if (a?.kind) return a;
     } catch {
-      // One more try; after that the mail stays with the owner.
+      console.log(`UNREAD ${i} ${(r.choices[0]?.message?.content ?? "").slice(-160)}`);
     }
   }
   return null;
