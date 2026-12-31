@@ -88,6 +88,9 @@ jobs:
           exe=$(ls target/release/bundle/nsis/*-setup.exe | head -1)
           [ -f "$exe" ] || { echo "::error::no NSIS installer produced"; exit 1; }
           cp "$exe" "$RUNNER_TEMP/$INSTALLER"
+          # The published file is compared with this. Read from stdin: sha256sum
+          # marks a name that has backslashes, and the hash with it.
+          echo "BUILT $INSTALLER sha256 $(sha256sum < "$RUNNER_TEMP/$INSTALLER" | cut -d' ' -f1)"
 
       - name: Install the PACKAGED app, launch it, and keep it alive
         shell: pwsh
