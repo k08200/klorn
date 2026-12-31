@@ -340,6 +340,7 @@ describe("commitment LLM refinement", () => {
       userId: "user-1",
       priority: "background",
       credentials,
+      work: "summaries",
       feature: "kakao-import",
     });
   });
@@ -366,6 +367,11 @@ describe("commitment LLM refinement", () => {
     expect(user).not.toContain("Message author:");
     expect(system).not.toContain("Message author");
     expect(system).not.toContain("KAKAO");
-    expect(options).toEqual({ userId: "user-1", priority: "background", credentials: {} });
+    expect(options).toEqual({
+      userId: "user-1",
+      priority: "background",
+      credentials: {},
+      work: "summaries",
+    });
   });
 });

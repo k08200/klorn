@@ -125,6 +125,7 @@ describe("the call goes through the shared LLM layer", () => {
       userId: "user-1",
       credentials: { userKey: "byok-of-user-1" },
       priority: "background",
+      work: "summaries",
     });
     expect(calls.completion[0]?.params.model).toBe("google/gemini-2.5-flash");
     expect(calls.completion[0]?.params.response_format).toEqual({ type: "json_object" });
