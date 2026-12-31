@@ -22,7 +22,7 @@ update "ActionOutbox" set status='DEAD', "completedAt"=now(), "updatedAt"=now(),
 -- 3 Receipts without an answer.
 update "SendReceipt" set status='UNKNOWN', "completedAt"=now() where status='PENDING';
 -- 4 Archive, delete, spam and block that were half done (mail/mail-action-drain.ts).
-update "MailActionItem" set status='FAILED', "failureCode"='OUTCOME_UNKNOWN', "updatedAt"=now() where status in ('PENDING','IN_FLIGHT');
+update "MailActionItem" set status='FAILED', "failureCode"='RECOVERY_UNCERTAIN', "updatedAt"=now() where status in ('PENDING','IN_FLIGHT');
 update "MailActionBatch" b set status=case when succeeded=0 then 'FAILED' else 'PARTIAL' end, failed=requested-succeeded, "claimToken"=null, "updatedAt"=now() where status='RUNNING';
 -- 5 Replies nobody approves one by one: mail that came after the copy looks new again
 --   and the note "answered" is gone (automation-scheduler.ts, auto-reply claim).
