@@ -1099,6 +1099,8 @@ for (const [width, height] of [
       );
       return json({ reply: content });
     });
+    // WebKit reports what a reload cuts off.
+    await page.waitForLoadState("networkidle");
     await page.reload();
     await expect(card).toBeVisible();
     await page.locator(".ph-ask-input").fill("줄마다 알려줘");
@@ -1141,6 +1143,8 @@ for (const [size, width, height] of [
     const send = page.locator(".ph-send > .ph-actions");
     await expect(send).toBeVisible();
     await page.waitForTimeout(400);
+    // From here on it is the keyboard that moves.
+    await page.keyboard.press("Tab");
     for (const place of [0, 0.5, 1]) {
       await page.locator("#main").evaluate((main, part) => {
         main.scrollTop = (main.scrollHeight - main.clientHeight) * part;
@@ -1149,6 +1153,9 @@ for (const [size, width, height] of [
       await shot(page, `run-send-${size}-${place * 2 + 1}`);
       const notice = await box(card);
       for (const button of await send.getByRole("button").all()) {
+        // A phone has one column: at its end, with the mail read, Send has gone by
+        // under the notice at the top. Coming back to it brings it clear.
+        if (size === "phone" && place === 1) await button.focus();
         const one = await box(button);
         const under =
           one.x < notice.right &&
@@ -1156,6 +1163,8 @@ for (const [size, width, height] of [
           one.y < notice.bottom &&
           one.bottom > notice.y;
         expect(under, `${await button.textContent()} at ${place}`).toBe(false);
+        expect(one.y).toBeGreaterThanOrEqual(0);
+        expect(one.bottom).toBeLessThanOrEqual(height);
       }
     }
     await send.getByRole("button", { name: "답장 보내기" }).click({ trial: true });

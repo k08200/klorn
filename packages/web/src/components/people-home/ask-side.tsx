@@ -6,6 +6,7 @@ import type { AssistantContext } from "../../lib/chat-context";
 import { useChatFeatures } from "../../lib/chat-features";
 import { useT } from "../../lib/i18n";
 import { splitLead } from "../../lib/people-home";
+import { scrollPane } from "../../lib/scroll-pane";
 import { PHONE_QUERY } from "../../lib/shell-v3";
 import { useAssistantPanel } from "../../lib/use-assistant-panel";
 import { useAutosizeTextarea } from "../../lib/use-autosize-textarea";
@@ -22,12 +23,6 @@ import { AskBar } from "./ask-bar";
 const GAP = 8;
 /** About six lines of a question are seen at once; a longer one scrolls in its field. */
 const ASK_MAX_HEIGHT = 164;
-
-function scrollPane(of: Element): HTMLElement | null {
-  let pane = of.parentElement;
-  while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) pane = pane.parentElement;
-  return pane;
-}
 
 /**
  * Keeps a prepared mail's buttons clear above the question bar, which stays at

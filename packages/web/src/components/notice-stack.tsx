@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef } from "react";
+import { clearOfNotices } from "../lib/scroll-pane";
 
 /** Also where the line about missing files goes (lib/missing-files.ts, plain script). */
 const STACK_ID = "klorn-notices";
@@ -30,7 +31,14 @@ export default function NoticeStack({ children }: { children: ReactNode }) {
       root.style.setProperty("--notice-room", `${height + 12}px`);
     });
     watch.observe(stack);
+    // Without liquid glass the page ends above them.
+    const onFocus = ({ target }: FocusEvent) => {
+      if (!root.hasAttribute("data-liquid") || !root.hasAttribute("data-notices")) return;
+      if (target instanceof Element && target.closest(".ph-sheet")) clearOfNotices(target, stack);
+    };
+    document.addEventListener("focusin", onFocus);
     return () => {
+      document.removeEventListener("focusin", onFocus);
       watch.disconnect();
       clear();
     };
