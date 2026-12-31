@@ -49,6 +49,12 @@ model User {
   anthropicApiKey            String?
   /// Legacy BYOK slot, encrypted: clear-only, no new writes.
   geminiApiKey               String?
+  /// Whether that key works (llm/own-key-status.ts, OWN_KEY_STATUS_ENABLED):
+  /// since when it does not (null = no trouble known), why (rejected |
+  /// no_credit | limit, never the provider's text), and when the user was told.
+  aiKeyFailingSince          DateTime?
+  aiKeyFailure               String?
+  aiKeyNoticeAt              DateTime?
   // Naver IMAP connection (Korean ICP support).
   // OAuth is intentionally skipped — Naver issues a separate "외부 메일
   // 가져오기 비밀번호" the user generates in their Naver settings; we

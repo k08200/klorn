@@ -5,8 +5,10 @@ import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { byokLocked, isByokEntitlementRefusal, isEntitlementRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
+import { type OwnKeyState, ownKeyView } from "../lib/own-key-state";
 import { captureClientError } from "../lib/sentry";
 import { serverErrorMessage } from "../lib/server-error";
+import { formatBillingDate } from "../lib/subscription";
 import { useConfirm } from "./confirm-dialog";
 import { ProFeatureNotice } from "./pro-feature-notice";
 import Button from "./ui/button";
@@ -28,6 +30,8 @@ interface ModelStatus {
   hasGeminiApiKey: boolean;
   availableModels: CuratedModelOption[];
   selectedModel: string | null;
+  /** Whether the stored key works. Null or absent = nothing to say about it. */
+  ownKey?: OwnKeyState | null;
 }
 
 // Single-key policy (2026-07-16 outage post-mortem): one BYOK slot. Since the
@@ -70,7 +74,7 @@ function modelNote(
 
 export function ByokKeysSection() {
   const { confirm } = useConfirm();
-  const { t } = useT();
+  const { t, locale } = useT();
   const { user } = useAuth();
   // BYOK is Pro: the server refuses to store a FREE user's key. `refused`
   // covers a stale `entitled` (and an older API that only refuses on save).
@@ -173,6 +177,8 @@ export function ByokKeysSection() {
     }
   };
 
+  const key = ownKeyView(status?.ownKey);
+
   return (
     <section className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-5">
       <header className="mb-3">
@@ -195,7 +201,7 @@ export function ByokKeysSection() {
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-role-body font-medium text-ink">{t(ANTHROPIC.labelKey)}</span>
               {status?.hasAnthropicApiKey && (
-                <StatusChip status="connected" label={t("byok.usingYourKey")} />
+                <StatusChip status={key.status} label={t(key.labelKey)} />
               )}
             </div>
             {/* Before the disabled field, so the reason is read first. */}
@@ -239,6 +245,19 @@ export function ByokKeysSection() {
                 >
                   {t("common.save")}
                 </Button>
+              </div>
+            )}
+            {status?.hasAnthropicApiKey && key.trouble && (
+              <div className="mt-2 rounded-control border border-state-danger-line bg-state-danger-bg p-3 text-role-body text-ink">
+                <p>
+                  {t("byok.key.since", {
+                    date: formatBillingDate(key.trouble.since, locale) ?? "",
+                  })}{" "}
+                  {t(key.trouble.reasonKey)}
+                </p>
+                <p className="mt-1">
+                  {t("byok.key.meanwhile")} {t(key.trouble.nextKey)}
+                </p>
               </div>
             )}
             <p className="mt-1.5 text-role-caption text-ink-dim">

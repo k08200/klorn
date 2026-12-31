@@ -128,6 +128,11 @@ export interface ProviderCredentials {
   openAiApiKey?: string | null;
   quotaScope?: string | null;
   /**
+   * The stored key was not working when it was read (llm/own-key-status.ts), so
+   * the first call it serves again clears that. Absent = no trouble known.
+   */
+  ownKeyFailing?: boolean;
+  /**
    * When true, the provider chain contains ONLY the explicitly supplied
    * visitor keys — never the server's env-level Anthropic/Gemini/compat
    * providers. This is the billing-theft guard for the public playground: a

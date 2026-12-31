@@ -175,6 +175,14 @@ export function freeOwnSendOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [FREE_OWN_SEND_FLAG]);
 }
 
+// The user is told when their own AI key stops working: once in the app, and next
+// to the key in Settings (llm/own-key-status.ts). Work goes on on Klorn's key
+// within the plan's limit either way. OFF by default, cohort-capable, read per call.
+export const OWN_KEY_STATUS_FLAG = "OWN_KEY_STATUS_ENABLED";
+export function ownKeyStatusOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [OWN_KEY_STATUS_FLAG]);
+}
+
 /** Which users a feature reaches: everyone, no one, or only these (the cohort). */
 export type CohortRestriction =
   | { kind: "all" }

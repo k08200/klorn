@@ -34,6 +34,7 @@ import {
   markCreditExhausted,
   markKeyLimited,
 } from "./model-fallback.js";
+import { ownKeyFailureOf } from "./own-key-failure.js";
 import { captureLlmFailure } from "./report-llm-failure.js";
 
 export { UserRateLimitedError };
@@ -568,6 +569,40 @@ function signalUserKeyUnusable(provider: Provider, err: unknown, userId?: string
   );
 }
 
+/**
+ * The user's own key just failed and no other key of theirs is left to try:
+ * remember it, so the user is told (own-key-status.ts). Only a failure that is
+ * the key's own; an outage or a bad request says nothing about it. Best effort
+ * and never awaited: the call goes on whatever becomes of the note.
+ */
+function noteOwnKeyFailure(chain: Provider[], provider: Provider, err: unknown): void {
+  if (provider.ownedByUser !== true) return;
+  if (chain.slice(chain.indexOf(provider) + 1).some((p) => p.ownedByUser === true)) return;
+  const failure = ownKeyFailureOf(err);
+  const userId = /:user:([^:]+)$/.exec(provider.quotaKey)?.[1];
+  if (!failure || !userId) return;
+  void import("./own-key-status.js")
+    .then(({ recordOwnKeyFailure }) => recordOwnKeyFailure(userId, failure))
+    .catch((e: unknown) =>
+      captureLlmFailure("[BYOK] own-key status not loaded", e, {
+        tags: { scope: "byok.own-key-status" },
+      }),
+    );
+}
+
+/** The user's own key served again after a failure: the trouble is over. */
+function noteOwnKeyServed(provider: Provider, options: CompletionOptions): void {
+  const userId = options.credentials?.quotaScope;
+  if (provider.ownedByUser !== true || !options.credentials?.ownKeyFailing || !userId) return;
+  void import("./own-key-status.js")
+    .then(({ recordOwnKeyServed }) => recordOwnKeyServed(userId))
+    .catch((e: unknown) =>
+      captureLlmFailure("[BYOK] own-key status not loaded", e, {
+        tags: { scope: "byok.own-key-status" },
+      }),
+    );
+}
+
 const PROVIDERS_EXHAUSTED_BASE =
   "All AI providers are unavailable right now. To unblock yourself, add your own Anthropic API key in Settings.";
 
@@ -806,6 +841,7 @@ async function createCompletionWithFailover(
       recordDispatchFailure(failures, provider, model, err, playgroundOnly);
       throw err;
     }
+    noteOwnKeyServed(provider, options);
     // v1 limitation: streaming responses carry no `usage` block — record a
     // usageMissing row with zero counts instead so the call is still visible
     // in the ledger.
@@ -877,6 +913,7 @@ async function createCompletionWithFailover(
       // sees "401 User not found" / "404 model not found"), and mutate no
       // cooldown state — a single BYOK key must never lock itself out.
       if (playgroundOnly) throw err;
+      noteOwnKeyFailure(chain, provider, err);
 
       // 403/429 quota: this provider is done — move to next provider.
       // markKeyLimited will pick a cooldown duration matching the actual
@@ -1033,6 +1070,7 @@ async function createVisionCompletionWithFailover(
       recordDispatchFailure(failures, provider, model, err, playgroundOnly);
       throw err;
     }
+    noteOwnKeyServed(provider, options);
     // Mirror the gate: BYOK and playground spend no Klorn budget, so the
     // pre-bill is 0 and the usage log must not show a cost Klorn never paid.
     // Estimate against the model that ACTUALLY dispatches (`model`, resolved
@@ -1074,6 +1112,7 @@ async function createVisionCompletionWithFailover(
       return await callVisionProvider(provider, model);
     } catch (err) {
       lastError = err;
+      if (!playgroundOnly) noteOwnKeyFailure(ordered, provider, err);
       // Budget / availability errors → fail over to the next provider.
       if (isKeyLimitError(err)) {
         markKeyLimited(provider.quotaKey, err, {
@@ -1093,6 +1132,11 @@ async function createVisionCompletionWithFailover(
       if (isOverloadedError(err)) continue;
       if (isProviderUnavailable(provider.quotaKey)) continue;
       if (provider.name === "openai-compat" && isConnectionError(err)) continue;
+      // The user's own key failing never fails the request: see createCompletion.
+      if (provider.ownedByUser === true && hasFailoverProvider(ordered, provider)) {
+        signalUserKeyUnusable(provider, err, options.userId);
+        continue;
+      }
       // Non-budget error (5xx, auth, malformed request, cloud network): don't
       // mask it behind a silent provider swap + AllProvidersExhaustedError the
       // way this used to — surface it like createCompletion does.

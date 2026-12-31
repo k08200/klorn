@@ -3054,6 +3054,17 @@ const ko: Record<string, string> = {
   "byok.activeModel": "사용 중인 모델:",
   "byok.usingYourKey": "내 키 사용 중",
   "byok.stored": "•••••••• 저장됨",
+  "byok.key.working": "작동 중",
+  "byok.key.failing": "작동 안 함",
+  "byok.key.since": "{date}부터 작동하지 않습니다.",
+  "byok.key.why.rejected":
+    "키가 더 이상 받아들여지지 않습니다. 삭제되었거나 새 키로 바뀌었을 수 있습니다.",
+  "byok.key.why.no_credit": "키가 연결된 계정에 남은 금액이 없습니다.",
+  "byok.key.why.limit": "키에 정해 둔 한도를 다 썼습니다.",
+  "byok.key.meanwhile": "그동안 요금제 한도 안에서 Klorn의 AI가 대신 처리합니다.",
+  "byok.key.next.rejected": "이 키를 삭제하고 새 키를 저장하세요.",
+  "byok.key.next.no_credit": "금액을 충전하면 Klorn이 알아서 내 키를 다시 씁니다.",
+  "byok.key.next.limit": "한도가 새로 시작되면 Klorn이 알아서 내 키를 다시 씁니다.",
   "byok.anthropicLabel": "Anthropic API 키",
   "byok.anthropicHelp":
     "Klorn은 Claude로 동작하므로 Anthropic 키 하나로 Klorn이 쓰는 모든 모델을 사용할 수 있습니다. 키는 저장 전에 Anthropic에서 검증됩니다. 키 발급:",

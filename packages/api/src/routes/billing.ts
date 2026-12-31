@@ -24,6 +24,7 @@ import { encryptOptional } from "../crypto-tokens.js";
 import { db, prisma } from "../db.js";
 import { CURATED_MODELS, isCuratedModel, modelRequiresPro } from "../llm/model-catalog.js";
 import { MODEL } from "../llm/openai.js";
+import { FRESH_OWN_KEY, forgetOwnKeyTrouble, ownKeyStateOf } from "../llm/own-key-status.js";
 import {
   effectivePlan,
   effectivePlanOrOwn,
@@ -398,6 +399,8 @@ export async function billingRoutes(app: FastifyInstance) {
       selectedModel: isCuratedModel(user.chatModel) ? user.chatModel : null,
       hasAnthropicApiKey: !!user.anthropicApiKey,
       hasGeminiApiKey: !!user.geminiApiKey,
+      // Whether the stored key works; null = nothing to say (own-key-status.ts).
+      ownKey: ownKeyStateOf(user),
       usage: {
         rpmUsed: usage.rpmUsed,
         rpmCap: usage.rpmCap,
@@ -521,10 +524,12 @@ export async function billingRoutes(app: FastifyInstance) {
         return reply.code(400).send({ error: "No key setting specified" });
       }
 
+      const keyChanged = "anthropicApiKey" in updateData || "geminiApiKey" in updateData;
       await prisma.user.update({
         where: { id: userId },
-        data: { ...updateData, updatedAt: new Date() },
+        data: { ...updateData, ...(keyChanged ? FRESH_OWN_KEY : {}), updatedAt: new Date() },
       });
+      if (keyChanged) forgetOwnKeyTrouble(userId);
 
       return {
         success: true,

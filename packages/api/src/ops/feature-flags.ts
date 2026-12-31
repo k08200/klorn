@@ -90,6 +90,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // /me user.canSendOwnMail): a Free user sends mail they wrote themselves,
       // within a daily limit. Needs the paywall on to mean anything.
       FREE_OWN_SEND_ENABLED: cohortCapableFlag(env, "FREE_OWN_SEND_ENABLED"),
+      // Read per call by config.ts ownKeyStatusOpenTo() (llm/own-key-status.ts):
+      // the user is told, once, when their own AI key stops working.
+      OWN_KEY_STATUS_ENABLED: cohortCapableFlag(env, "OWN_KEY_STATUS_ENABLED"),
       // Read per request by config.ts webForwardOpenTo(): Forward in the web
       // reader. Needs COMPOSE_V2_ENABLED too.
       WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),

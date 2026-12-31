@@ -10,6 +10,7 @@ type UserWithKeys = {
   anthropicApiKey?: string | null;
   geminiApiKey?: string | null;
   chatModel?: string | null;
+  aiKeyFailingSince?: Date | null;
   plan?: string | null;
   role?: string | null;
 };
@@ -65,6 +66,7 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
         anthropicApiKey: true,
         geminiApiKey: true,
         chatModel: true,
+        aiKeyFailingSince: true,
         plan: true,
         role: true,
       },
@@ -104,7 +106,13 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
   // Legacy slot: no new Gemini keys are accepted, but a stored one keeps
   // serving until the user clears it.
   const geminiApiKey = safeDecrypt(user.geminiApiKey, "geminiApiKey", userId);
-  return { anthropicApiKey, geminiApiKey, quotaScope: userId, userModel: chosenModel };
+  return {
+    anthropicApiKey,
+    geminiApiKey,
+    quotaScope: userId,
+    userModel: chosenModel,
+    ...(user.aiKeyFailingSince ? { ownKeyFailing: true } : {}),
+  };
 }
 
 /**
