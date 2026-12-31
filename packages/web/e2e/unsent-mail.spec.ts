@@ -38,6 +38,7 @@ const kept = (id: string, change: Partial<UnsentMail> = {}): UnsentMail => ({
   subject: `Renewal ${id}`,
   body: `Friday works. ${id}`,
   answersEmailId: null,
+  note: null,
   files: [],
   failedAt: "2026-12-30T20:00:00.000Z",
   keptUntil: "2027-01-29T20:00:00.000Z",
@@ -57,6 +58,7 @@ async function open(
     sent: [] as string[],
     held: false,
     outcome: "REFUSED",
+    linked: [] as object[],
   };
   const detail = {
     ...listMail("e-1", "Contract"),
@@ -91,7 +93,7 @@ async function open(
         needsReconnect: false,
         provider: "GOOGLE",
       };
-      return { body: { inboxes: [primary] } };
+      return { body: { inboxes: [primary, ...server.linked] } };
     }
     if (call.path === "/api/email/unsent") {
       server.asked += 1;
@@ -401,13 +403,12 @@ for (const kind of ["send", "forward"] as const) {
         : page.getByRole("dialog", { name: "Forward" }).locator("textarea").first();
     const words = kind === "send" ? "Friday works. u-1" : "Please look.";
     await expect(text).toHaveValue(words);
-    await page
-      .locator("section, [role=dialog]")
-      .filter({ has: text })
-      .last()
-      .getByRole("button", { name: /^Send/ })
-      .last()
-      .click();
+    const window =
+      kind === "forward"
+        ? page.getByRole("dialog", { name: "Forward" })
+        : page.locator("section, [role=dialog]").filter({ has: text }).last();
+    const send = window.getByRole("button", { name: /^Send/ }).last();
+    await send.click();
     await expect.poll(() => server.dropped).toEqual(["u-1"]);
     server.mails = [kept("h-1", mail)];
     await expect(page.getByText("This mail was not sent.", { exact: true }).first()).toBeVisible({
@@ -416,9 +417,57 @@ for (const kind of ["send", "forward"] as const) {
     await expect(text).toHaveValue(words);
     await shot(page, `unsent-refused-${kind}`);
     if (kind === "forward") await page.keyboard.press("Escape");
-    await page.getByRole("link", { name: "Home", exact: true }).first().click();
+    const home = page.getByRole("link", { name: "Home", exact: true }).first();
+    await home.click();
     await expect(lines(page).filter({ hasText: "Renewal h-1" })).toBeVisible();
     expect(server.dropped).toEqual(["u-1"]);
+    // Sent again from the reader: the copy and the line on Home go at once.
+    server.held = false;
+    await button(page, "h-1", "Open").click();
+    await expect(text).toHaveValue(words);
+    await send.click();
+    await expect.poll(() => server.dropped).toEqual(["u-1", "h-1"]);
+    expect(server.sent).toHaveLength(2);
+    if (!(await page.getByTestId("people-home").isVisible())) await home.click();
+    await expect(page.getByTestId("people-home")).toBeVisible();
+    await expect(lines(page)).toHaveCount(0);
+  });
+}
+
+for (const known of [true, false]) {
+  test(`its account cannot send any more, ${known ? "address known" : "not connected"}: said at From`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(CUT_OFF);
+    const server = await open(page, [kept("u-1", { fromInboxId: "in-2" })]);
+    if (known) {
+      server.linked = [
+        {
+          id: "in-2",
+          kind: "linked",
+          email: "shop@example.com",
+          label: null,
+          needsReconnect: false,
+          provider: "GOOGLE",
+          canSend: false,
+        },
+      ];
+    }
+    await page.reload();
+    await button(page, "u-1", "Open").click();
+    const mail = page.getByRole("dialog", { name: "New message" });
+    const said = `${
+      known
+        ? "shop@example.com can no longer send."
+        : "The account it was written with is no longer connected."
+    } This mail will go from me@example.com.`;
+    await expect(mail.getByRole("status").filter({ hasText: "will go from" })).toHaveText(said);
+    await shot(page, `unsent-other-account-${known ? "known" : "gone"}`);
+    // Closed and opened again, it still says so.
+    await mail.getByRole("button", { name: "Close", exact: true }).click();
+    await button(page, "u-1", "Open").click();
+    await expect(mail.getByRole("status").filter({ hasText: "will go from" })).toHaveText(said);
   });
 }
 

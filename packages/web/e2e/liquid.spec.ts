@@ -156,9 +156,11 @@ async function contrasts(page: Page, selector: string) {
       ];
     }),
   );
+  // Only the words and their icons: a button keeps its own ground.
+  const words = `:is(${selector})`;
   const hide = await page.addStyleTag({
     // Without the fades, or the words are still there when the picture is taken.
-    content: `*, *::before, *::after { transition: none !important; animation: none !important; } ${selector} , ${selector} * { color: transparent !important; } ${selector} svg { visibility: hidden !important; }`,
+    content: `*, *::before, *::after { transition: none !important; animation: none !important; } ${words}, ${words} * { color: transparent !important; } ${words} svg { visibility: hidden !important; }`,
   });
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),

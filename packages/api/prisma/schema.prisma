@@ -2871,7 +2871,7 @@ model SendReceipt {
   receipt           Json // the full ActionReceipt (v, action, inputHash, payloadHash, target, approvedAt, approvedBy)
   inbox             String // "primary" | LinkedInboxAccount id — the account the mail left from
   emailId           String? // the EmailMessage answered: reply, or send with inReplyToEmailId (no FK: the receipt outlives the row)
-  status            String    @default("PENDING") // PENDING | SENT | REFUSED | UNKNOWN
+  status            String    @default("PENDING") // PENDING at first, then SENT | REFUSED | UNKNOWN (no answer after five minutes; a late SENT replaces it)
   providerMessageId String?
   createdAt         DateTime  @default(now())
   completedAt       DateTime?
@@ -3809,7 +3809,8 @@ model HeldSend {
   kind                 String
   // The account it leaves from (null = primary), threaded end to end.
   linkedInboxAccountId String?
-  // The exact bytes to send (and, for compose, the attachments, base64).
+  // The exact bytes to send (and, for compose, the attachments, base64). A FAILED
+  // one keeps its text without the files for 30 days (mail/unsent-mail.ts).
   payload              Json?
   status               HeldSendStatus @default(HELD)
   sendAt               DateTime

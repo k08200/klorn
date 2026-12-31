@@ -42,6 +42,8 @@ const gmail = vi.hoisted(() => ({
 
 vi.mock("../db.js", () => {
   const prisma = {
+    // Google is connected.
+    userToken: { findFirst: async () => ({ id: "google" }) },
     sendReceipt: { create: db.receiptCreate, updateMany: db.receiptUpdateMany },
     linkedInboxAccount: { findFirst: db.linkedFindFirst },
     emailMessage: { findFirst: db.emailFindFirst, updateMany: db.emailUpdateMany },
@@ -196,7 +198,7 @@ describe("POST /api/email/send with receipts on", () => {
       }),
     );
     expect(db.receiptUpdateMany).toHaveBeenCalledWith({
-      where: { id: "rcpt-1", userId: "user-1", status: "PENDING" },
+      where: { id: "rcpt-1", userId: "user-1", status: { in: ["PENDING", "UNKNOWN"] } },
       data: { status: "SENT", providerMessageId: "sent-1", completedAt: expect.any(Date) },
     });
   });

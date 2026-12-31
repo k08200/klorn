@@ -79,13 +79,32 @@ RUN pnpm --filter @klorn/api build \
   && mkdir -p /out/app/packages/api/scripts \
   && cd packages/api \
   && cp -a dist prisma package.json /out/app/packages/api/ \
-  && cp -a scripts/start.sh /out/app/packages/api/scripts/ \
+  && cp -a scripts/start.sh scripts/compile-cache.mjs /out/app/packages/api/scripts/ \
   && find /out -exec touch -h -d @0 {} +
 
-FROM base
+FROM base AS app
 COPY --from=deps /out/ ./
 COPY --from=build /out/client/ ./
 COPY --from=build /out/app/ ./
+
+# The compiled form of every file the server loads, so that a start does not
+# compile them again (scripts/compile-cache.mjs). Made in the finished tree, by
+# the same Node and from the same paths as the server uses. The script loads the
+# modules only: no settings, no database, no secret. The build fails when it
+# leaves next to nothing.
+FROM app AS compile-cache
+COPY --from=build /app/packages/api/scripts/esm-import-smoke.mjs /tmp/
+RUN cd packages/api \
+  && cp /tmp/esm-import-smoke.mjs scripts/ \
+  && NODE_ENV=test NODE_COMPILE_CACHE=/out/packages/api/.compile-cache node scripts/esm-import-smoke.mjs dist \
+  && files="$(find /out -type f | wc -l)" \
+  && echo "compile cache: $files files, $(du -sk /out | cut -f1) kB" \
+  && test "$files" -ge 1000 \
+  && chmod -R a+rX,go-w /out \
+  && find /out -exec touch -h -d @0 {} +
+
+FROM app
+COPY --from=compile-cache /out/ ./
 # Set explicitly: a `user:` override with a uid missing from /etc/passwd would
 # otherwise get HOME=/ and nowhere to write the npx cache.
 ENV HOME=/home/klorn

@@ -590,6 +590,9 @@ const ko: Record<string, string> = {
   "settings.photo.loading": "사진을 불러오는 중…",
   "settings.photo.alt": "내 프로필 사진",
   "settings.photo.none": "사진이 없습니다. 다른 사람에게는 이름 첫 글자가 보입니다.",
+  "settings.photo.noPlan":
+    "프로필 사진은 Klorn과 계약한 회사에서 쓰는 기능입니다. 지금 이 사진은 아무에게도 보이지 않으며, 삭제할 수 있습니다.",
+  "settings.photo.planOnly": "프로필 사진은 Klorn과 계약한 회사에서 쓰는 기능입니다.",
   "settings.photo.intro": "아래에서 고른 사람에게, 내가 보낸 메일 옆에 보입니다.",
   "settings.photo.choose": "사진 고르기",
   "settings.photo.replace": "사진 바꾸기",
@@ -610,8 +613,9 @@ const ko: Record<string, string> = {
   "settings.photo.sharing.noneHint": "나만 봅니다.",
   "settings.photo.sharing.company": "{company} 사람들만",
   "settings.photo.sharing.companyHint": "내 메일을 받은 회사 동료에게 보입니다.",
-  "settings.photo.sharing.klorn": "Klorn을 쓰는 모든 사람",
-  "settings.photo.sharing.klornHint": "내 메일을 받은 다른 회사 사람에게도 보입니다.",
+  "settings.photo.sharing.klorn": "다른 회사 사람들에게도",
+  "settings.photo.sharing.klornHint":
+    "Klorn과 계약한 다른 회사 사람이 내 메일을 받았을 때도 보입니다.",
   "settings.photo.limit.none": "{company}에서 프로필 사진 공유를 막아 두었습니다.",
   "settings.photo.limit.company": "{company}에서 회사 안에서만 공유하도록 정했습니다.",
   "settings.photo.error.unreadable":
@@ -3369,6 +3373,9 @@ const ko: Record<string, string> = {
   "unsent.without.title": "파일 없이 보낼까요?",
   "unsent.without.confirm": "파일 없이 보내기",
   "unsent.without.back": "돌아가기",
+  "compose.from.was": "{account} 계정으로는 이제 보낼 수 없어요.",
+  "compose.from.gone": "이 메일을 쓴 계정이 더 이상 연결되어 있지 않아요.",
+  "compose.from.now": "{account} 계정으로 보내집니다.",
   "compose.discard.title": "쓰던 메일을 삭제할까요?",
   "compose.discard.message": "작성한 내용과 첨부 파일이 삭제됩니다.",
   "compose.discard.confirm": "삭제",
@@ -4227,7 +4234,7 @@ const ko: Record<string, string> = {
   "settings.org.admin.agentCap": "에이전트 모드 상한",
   "settings.org.admin.appliesToAll": "소유자를 포함해 조직의 모든 멤버에게 적용됩니다.",
   "settings.org.photo.label": "멤버의 프로필 사진 공유 범위",
-  "settings.org.photo.klorn": "Klorn을 쓰는 모든 사람까지",
+  "settings.org.photo.klorn": "Klorn과 계약한 다른 회사까지",
   "settings.org.photo.company": "조직 안에서만",
   "settings.org.photo.none": "공유 안 함",
   "settings.org.cap.none": "제한 없음",
@@ -4505,6 +4512,10 @@ const ko: Record<string, string> = {
     "추천은 답장 칸에 채워져요. 직접 보내기 전에는 아무것도 보내지 않아요.",
   "mailV3.from.label": "보내는 계정",
   "mailV3.from.none": "보낼 수 있는 계정이 없어요",
+  "mailV3.from.notConnected":
+    "연결된 계정이 없어요. 설정에서 계정을 연결하면 메일을 보낼 수 있어요.",
+  "mailV3.from.googleOff":
+    "구글이 연결되어 있지 않아 이 계정으로는 보낼 수 없어요. 메일은 보내지 않았어요. 다른 계정을 고르거나 설정에서 구글을 연결해 주세요.",
   "mailV3.from.reconnect": "이 계정으로 보내려면 다시 연결해 주세요",
   "mailV3.compose.sendHint": "보내기 (Ctrl/⌘ + Enter)",
   "mailV3.row.doneHint": "완료 (E)",

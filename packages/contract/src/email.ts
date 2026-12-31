@@ -298,6 +298,12 @@ export interface InboxOption {
   email: string | null;
   kind: "primary" | "linked";
   needsReconnect: boolean;
+  /**
+   * false = mail cannot leave from it: its provider has no sending, or it is the
+   * primary address of a person who never connected Google. An account that only
+   * needs reconnecting is `true` here. Optional on the wire: an older server sends none.
+   */
+  canSend?: boolean;
   provider: InboxProvider;
   /** Null until the user answers. */
   purpose: InboxPurpose | null;
@@ -759,11 +765,12 @@ export interface UnsentMail {
   cc: string[];
   bcc: string[];
   subject: string;
+  /** All of it: a forward's holds the forwarded mail too. */
   body: string;
+  /** A forward's own words, without the forwarded mail; null for the others. */
+  note: string | null;
   /** The mail it answers or forwards. */
   answersEmailId: string | null;
-  /** A forward: the person's own words above the forwarded mail. */
-  note?: string | null;
   /** Names only: the files themselves are not kept. */
   files: { name: string }[];
   failedAt: string;

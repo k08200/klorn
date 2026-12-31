@@ -7,12 +7,15 @@
  *   GET   /api/email/outbox/:id         where a held send is (HELD → SENT …)
  *   GET   /api/email/send-settings      the user's send delay
  *   PATCH /api/email/send-settings      set it: an integer 0–30, or null
+ *   GET    /api/email/unsent            mails that could not be sent (unsent-mail.ts)
+ *   DELETE /api/email/unsent/:id        discard one: its text is deleted
  *
- * Every one answers the default 404 while MAIL_V3 is closed to the caller
- * (cohortGate). `:id` is a HeldSend id or, for a chat-approved send, the
+ * Every one answers the default 404 while its switch is closed to the caller
+ * (cohortGate): FAILED_SEND_KEPT_ENABLED for `/unsent`, MAIL_V3 for the rest. `:id` is a HeldSend id or, for a chat-approved send, the
  * ActionOutbox id the approve route returned; another user's id is 404.
  */
 
+import type { UnsentMailResponse } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId } from "../auth.js";
 import { prisma } from "../db.js";
@@ -25,6 +28,7 @@ import {
   SEND_DELAY_DEFAULT_SECONDS,
   SEND_DELAY_MAX_SECONDS,
 } from "../mail/send-queue.js";
+import { discardUnsentMail, FAILED_SEND_KEPT_FLAGS, listUnsentMail } from "../mail/unsent-mail.js";
 import { cohortGate } from "./cohort-gate.js";
 
 const outboxParamsSchema = {
@@ -42,6 +46,7 @@ const sendSettingsBodySchema = {
 } as const;
 
 const OUTBOX_NOT_FOUND = "Held send not found";
+const UNSENT_NOT_FOUND = "Unsent mail not found";
 
 export function registerEmailOutboxRoutes(app: FastifyInstance) {
   const gate = cohortGate(MAIL_V3_FLAGS);
@@ -81,6 +86,26 @@ export function registerEmailOutboxRoutes(app: FastifyInstance) {
       const status = await heldSendStatus(uid, id);
       if (!status) return reply.code(404).send({ error: OUTBOX_NOT_FOUND });
       return { outboxId: id, ...status };
+    },
+  );
+
+  const kept = cohortGate(FAILED_SEND_KEPT_FLAGS);
+
+  app.get(
+    "/unsent",
+    { preHandler: kept },
+    async (request): Promise<UnsentMailResponse> => ({
+      mails: await listUnsentMail(getUserId(request)),
+    }),
+  );
+
+  app.delete(
+    "/unsent/:id",
+    { schema: { params: outboxParamsSchema }, preHandler: kept },
+    async (request, reply) => {
+      const { id } = request.params as { id: string };
+      const discarded = await discardUnsentMail(getUserId(request), id);
+      return discarded ? reply.code(204).send() : reply.code(404).send({ error: UNSENT_NOT_FOUND });
     },
   );
 

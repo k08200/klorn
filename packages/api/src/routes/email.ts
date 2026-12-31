@@ -112,7 +112,7 @@ import {
   READER_HEADERS_TIMEOUT_MS,
   withLazyListUnsubscribe,
 } from "../mail/outlook-list-unsubscribe.js";
-import { canSendFrom } from "../mail/providers/dispatch.js";
+import { canSendFrom, providerCanSend } from "../mail/providers/dispatch.js";
 import { isPublicMailboxDomain } from "../mail/public-mailbox-domains.js";
 import { replyAllForEmail } from "../mail/reply-all.js";
 import { offeredDraftFor } from "../mail/reply-state.js";
@@ -1941,6 +1941,8 @@ export async function emailRoutes(app: FastifyInstance) {
           // dead primary token indistinguishable from a quiet inbox on every
           // client that renders this field (2026-08-07 desktop diagnosis).
           needsReconnect: Boolean(googleToken) && !googleToken?.refreshToken,
+          // Signed up without Google: an address, but no mailbox to send from.
+          canSend: Boolean(googleToken),
           provider: "GOOGLE" as const,
           purpose: asPurpose(user?.primaryInboxPurpose),
           // The user's own name for the account (A2); null = show the address.
@@ -1952,6 +1954,7 @@ export async function emailRoutes(app: FastifyInstance) {
           email: l.email,
           kind: "linked" as const,
           needsReconnect: l.needsReconnect,
+          canSend: providerCanSend(l.provider),
           purpose: asPurpose(l.purpose),
           label: l.label ?? null,
           lastSyncedAt: l.lastSyncedAt?.toISOString() ?? null,

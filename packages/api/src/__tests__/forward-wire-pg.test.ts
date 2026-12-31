@@ -78,6 +78,7 @@ import { emailRoutes } from "../routes/email.js";
 import { emailForwardRoutes } from "../routes/email-forward.js";
 import { registerEmailMutationsRoutes } from "../routes/email-mutations.js";
 import { registerEmailRepliesRoutes } from "../routes/email-replies.js";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 import { type LocalSmtp, startLocalSmtp } from "./helpers/starttls-smtp.js";
 
 const SUBJECT = "계약서 수정본";
@@ -253,6 +254,7 @@ function hashOfWire(s: Awaited<ReturnType<typeof seed>>, subject: string, mime: 
 }
 
 const describePg = url ? describe : describe.skip;
+lockHeldSends(url, "shared");
 
 describePg("a forward from the web, from the route to the wire", () => {
   beforeAll(async () => {
@@ -521,10 +523,13 @@ describePg("a forward from the web, from the route to the wire", () => {
     it("can be tried again when it left at once and was refused", async () => {
       vi.stubEnv("MAIL_V3", "false");
       const s = await seed();
-      const [{ id, ...tokens }] = await prisma.userToken.findMany({ where: { userId: s.user.id } });
-      await prisma.userToken.delete({ where: { id } });
+      const where = { userId: s.user.id };
+      const [{ refreshToken, expiresAt }] = await prisma.userToken.findMany({ where });
+      // Connected, but run out: a removed connection is refused before the send.
+      const data = { refreshToken: null, expiresAt: new Date(0) };
+      await prisma.userToken.updateMany({ where, data });
       expect((await ask(s)).statusCode).toBe(400);
-      await prisma.userToken.create({ data: tokens });
+      await prisma.userToken.updateMany({ where, data: { refreshToken, expiresAt } });
       expect((await ask(s)).statusCode).toBe(200);
       expect(left).toHaveLength(1);
     });

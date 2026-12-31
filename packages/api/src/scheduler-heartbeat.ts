@@ -205,10 +205,9 @@ export function buildSchedulerHealthReport(opts: {
   };
 }
 
-/** Shared BACKGROUND_AGENTS_DISABLED check (same semantics as index.ts). */
+/** The brake of all background work. It must hold however "on" is written. */
 export function isBackgroundAgentsDisabled(): boolean {
-  return (
-    process.env.BACKGROUND_AGENTS_DISABLED === "true" ||
-    process.env.BACKGROUND_AGENTS_DISABLED === "1"
+  return ["true", "1", "yes", "on"].includes(
+    (process.env.BACKGROUND_AGENTS_DISABLED ?? "").trim().toLowerCase(),
   );
 }

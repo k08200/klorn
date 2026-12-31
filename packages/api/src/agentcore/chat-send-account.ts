@@ -10,7 +10,8 @@
 
 import { prisma } from "../db.js";
 import { extractEmailAddress } from "../mail/email-address.js";
-import { canSendFrom } from "../mail/providers/dispatch.js";
+import type { InboxProviderName } from "../mail/inbox-credentials.js";
+import { canSendFrom, providerCanSend } from "../mail/providers/dispatch.js";
 
 export const PRIMARY_INBOX = "primary";
 
@@ -45,6 +46,34 @@ export async function linkedAccountProblem(userId: string, id: string): Promise<
   if (!(await canSendFrom(userId, id))) return `Klorn cannot send mail from ${account.email}.`;
   return null;
 }
+
+/**
+ * The main account, when it can send. A person without Google has none: a mail
+ * about no other mail then leaves from their first account that can, as the new
+ * mail window starts from it. A mail that belongs to the main account never does.
+ */
+async function mainOrFirst(userId: string, account: SendingAccount & { ok: true }) {
+  if (await canSendFrom(userId, null)) return account;
+  if (account.inbox === PRIMARY_INBOX) {
+    return refused(
+      "Google is not connected, so nothing can be sent from the account of this mail.",
+    );
+  }
+  const linked = await prisma.linkedInboxAccount.findMany({
+    where: { userId, needsReconnect: false },
+    select: { id: true, provider: true },
+    orderBy: { email: "asc" },
+  });
+  const first = linked.find(({ provider }) => providerCanSend(provider as InboxProviderName));
+  return first
+    ? { ...account, inbox: first.id }
+    : refused("No account that can send mail is connected. One can be connected in Settings.");
+}
+
+const refused = (why: string): SendingAccount => ({
+  ok: false,
+  error: `${why} ${NOTHING_PREPARED}`,
+});
 
 const plainSubject = (subject: string) =>
   subject
@@ -113,9 +142,10 @@ export async function sendingAccount(
         answers: draft.answered.id,
       }
     : fromContext(context, draft);
-  if (!account.ok || !account.inbox || account.inbox === PRIMARY_INBOX) return account;
+  if (!account.ok) return account;
+  if (!account.inbox || account.inbox === PRIMARY_INBOX) return mainOrFirst(userId, account);
   const problem = await linkedAccountProblem(userId, account.inbox);
-  return problem ? { ok: false, error: `${problem} ${NOTHING_PREPARED}` } : account;
+  return problem ? refused(problem) : account;
 }
 
 /** The linked account the server stored on a draft, or null for none. */

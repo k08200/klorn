@@ -59,6 +59,7 @@ import {
   fromOptions,
   isHeldSend,
   LAST_FROM_STORAGE_KEY,
+  noSenderKey,
 } from "./mail-v3-model";
 import { SendWaiting } from "./send-waiting";
 
@@ -113,6 +114,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const [cc, setCc] = useState(initial.cc ?? "");
   const [bcc, setBcc] = useState(initial.bcc ?? "");
   const { answers, unsentId, filesLost, refused } = initial;
+  const writtenFrom = initial.writtenFrom ?? initial.from;
   const copies = Boolean(initial.cc || initial.bcc);
   const userId = useAuth().user?.id;
   const [sending, setSending] = useState(false);
@@ -122,9 +124,23 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const more = { cc, bcc, answers, unsentId, filesLost, refused };
+    const more = { writtenFrom, cc, bcc, answers, unsentId, filesLost, refused };
     keepComposeDraft(draftId, { from, to, subject, body, files, ...more });
-  }, [draftId, from, to, subject, body, files, cc, bcc, answers, unsentId, filesLost, refused]);
+  }, [
+    draftId,
+    from,
+    writtenFrom,
+    to,
+    subject,
+    body,
+    files,
+    cc,
+    bcc,
+    answers,
+    unsentId,
+    filesLost,
+    refused,
+  ]);
 
   // An undone send can replace this card while its own request is still running.
   const mounted = useRef(false);
@@ -135,9 +151,10 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
     };
   }, []);
 
-  // The default From, once the accounts are known (and only if none is set).
+  // The default From, once the accounts are known: when none is set, or the kept
+  // one is not offered (any more).
   useEffect(() => {
-    if (from !== null || options.length === 0) return;
+    if (options.length === 0 || options.some((option) => option.value === from)) return;
     setFrom(defaultFrom(options, { facet, lastUsed: readLastFrom() }));
   }, [from, options, facet]);
 
@@ -151,7 +168,18 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   }, []);
 
   const { tooMany, overSize } = mailFilesProblem(files);
-  const fromUsable = options.length === 0 || options.some((o) => o.value === from && !o.disabled);
+  const noSender = noSenderKey(inboxes.data?.inboxes);
+  const fromUsable =
+    !noSender && (options.length === 0 || options.some((o) => o.value === from && !o.disabled));
+  // Its account cannot send any more, so another one took its place: never silently.
+  const now = options.find((option) => option.value === from);
+  const replaced =
+    writtenFrom !== null &&
+    now !== undefined &&
+    !options.some((option) => option.value === writtenFrom);
+  const was = replaced
+    ? accountChips(inboxes.data?.inboxes ?? []).find((chip) => chip.scope === writtenFrom)?.email
+    : null;
   const canSend =
     to.trim() !== "" &&
     subject.trim() !== "" &&
@@ -299,7 +327,19 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
           </p>
         )}
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
-          <FromPicker options={options} value={from} onChange={setFrom} disabled={sending} />
+          <FromPicker
+            options={options}
+            none={noSender ? t(noSender) : undefined}
+            value={from}
+            onChange={setFrom}
+            disabled={sending}
+          />
+          {replaced && (
+            <p role="status" className="m-0 text-role-body text-ink [overflow-wrap:anywhere]">
+              {was ? t("compose.from.was", { account: was }) : t("compose.from.gone")}{" "}
+              {t("compose.from.now", { account: now.email ?? now.label })}
+            </p>
+          )}
           <label className="sr-only" htmlFor={`${titleId}-to`}>
             {t("compose.recipient")}
           </label>
@@ -368,7 +408,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             </p>
           ) : null}
           <MailFileList files={files} onChange={setFiles} disabled={sending} />
-          {!fromUsable && (
+          {!fromUsable && !noSender && (
             <p className="m-0 text-role-caption text-state-danger-ink">
               {t("mailV3.from.reconnect")}
             </p>

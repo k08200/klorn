@@ -53,6 +53,8 @@ services:
     #   context: .
     #   dockerfile: Dockerfile.api
     restart: unless-stopped
+    # Time to finish mail that is being sent or sorted; Docker's default is 10 s.
+    stop_grace_period: 30s
     ports:
       - "3001:3001"
     environment:
