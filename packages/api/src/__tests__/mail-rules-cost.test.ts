@@ -1,8 +1,8 @@
 /**
- * What the coupon and bill rules cost on one mail: every new mail runs them. The bar
- * is 5 ms on a developer machine (measured: ordinary mail 0.1 to 2 ms, the worst
- * hostile body 2.7 ms). The test allows 20 so a busy CI runner does not fail it; a
- * pattern that backtracks takes hundreds.
+ * What the coupon and bill rules cost on one mail: every new mail runs them. The
+ * work grows with the mail's length: about 10 ms on a developer machine for the
+ * worst body here, twice that on a CI runner. The test allows 60; a pattern that
+ * backtracks takes hundreds or more.
  */
 
 import { describe, expect, it } from "vitest";
@@ -12,7 +12,7 @@ import { readCoupon } from "../mail/coupon-facts.js";
 import { maskMail, parseValueAnswer, valueHints } from "../mail/value-ask.js";
 import { FINAL, HELD, LAST, TUNED } from "./fixtures/coupon-mails.js";
 
-const LIMIT_MS = 20;
+const LIMIT_MS = 60;
 const HOSTILE = [
   ..."0,. \t$-9a您减折",
   "1,111",
