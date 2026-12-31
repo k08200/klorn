@@ -100,6 +100,8 @@ export interface AccountChipInfo {
   email: string | null;
   provider: InboxProvider;
   needsReconnect: boolean;
+  /** false = mail cannot leave from it; absent = an older server does not say. */
+  canSend?: boolean;
 }
 
 function localPart(email: string | null): string | null {
@@ -163,6 +165,7 @@ export function accountChips(inboxes: readonly InboxOption[]): AccountChipInfo[]
       email: inbox.email,
       provider: inbox.provider,
       needsReconnect: inbox.needsReconnect,
+      canSend: inbox.canSend,
     };
   });
 }
@@ -373,13 +376,29 @@ export interface FromOption {
   disabled: boolean;
 }
 
+/** An account mail cannot leave from is not offered; one to reconnect is, and says so. */
 export function fromOptions(accounts: readonly AccountChipInfo[]): FromOption[] {
-  return accounts.map((account) => ({
-    value: account.scope,
-    label: account.name,
-    email: account.email,
-    disabled: account.needsReconnect,
-  }));
+  return accounts
+    .filter((account) => account.canSend !== false)
+    .map((account) => ({
+      value: account.scope,
+      label: account.name,
+      email: account.email,
+      disabled: account.needsReconnect,
+    }));
+}
+
+/**
+ * What to say when no account can be offered: none is connected, or none of them
+ * can send. Null while one can, or while the accounts are not known.
+ */
+export function noSenderKey(
+  inboxes: readonly InboxOption[] | undefined,
+): "mailV3.from.none" | "mailV3.from.notConnected" | null {
+  if (!inboxes?.length || inboxes.some((inbox) => inbox.canSend !== false)) return null;
+  return inboxes.some((inbox) => inbox.kind === "linked")
+    ? "mailV3.from.none"
+    : "mailV3.from.notConnected";
 }
 
 /** Where the last used From is remembered. */

@@ -25,14 +25,15 @@ export interface WindowState {
   idleMs: number;
 }
 
+/** A refresh now would lose or interrupt something, however long nobody touched the window. */
+export function refreshCosts(
+  state: Pick<WindowState, "typed" | "overlayOpen" | "saving">,
+): boolean {
+  return state.typed || state.overlayOpen || state.saving;
+}
+
 export function mayRefreshAlone(state: WindowState): boolean {
-  return (
-    CALM_ROUTES.test(state.path) &&
-    !state.typed &&
-    !state.overlayOpen &&
-    !state.saving &&
-    state.idleMs >= UPDATE_IDLE_MS
-  );
+  return CALM_ROUTES.test(state.path) && !refreshCosts(state) && state.idleMs >= UPDATE_IDLE_MS;
 }
 
 /** The build the site serves now; "" when it cannot be read. */

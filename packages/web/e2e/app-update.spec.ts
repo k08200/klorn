@@ -65,7 +65,7 @@ test("words that would be lost are named before the button refreshes", async ({ 
   await field.fill("mia@example.com");
   const update = page.getByRole("button", { name: "Update" });
   await update.click();
-  await expect(page.getByText(/text that is not sent/i)).toBeVisible();
+  await expect(page.getByText(/that is not sent/i)).toBeVisible();
   await expect(field).toHaveValue("mia@example.com");
   expect(await loads(page)).toBe(1);
   await update.click();
@@ -83,7 +83,7 @@ test("words typed before the new version came count too", async ({ page }) => {
   await page.clock.runFor(30 * 60_000);
   expect(await loads(page)).toBe(1);
   await page.getByRole("button", { name: "Update" }).click();
-  await expect(page.getByText(/text that is not sent/i)).toBeVisible();
+  await expect(page.getByText(/that is not sent/i)).toBeVisible();
   expect(await loads(page)).toBe(1);
 });
 

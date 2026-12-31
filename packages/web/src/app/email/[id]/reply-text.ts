@@ -58,6 +58,10 @@ export function keptReply(emailId: string): ReplyDraft | null {
   return kept.get(emailId) ?? null;
 }
 
+/** Somebody's own words or files wait in a reply. */
+export const repliesWait = (): boolean =>
+  [...kept.values()].some((draft) => typedText(draft) !== null || Boolean(draft.files?.length));
+
 /**
  * A reply that did not leave (Undo, or the mail server refused it) joined with
  * what was written in the same box meanwhile: its text first, then the new text,

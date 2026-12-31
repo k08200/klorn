@@ -318,29 +318,33 @@ for (const path of ["/calendar", "/settings"]) {
   test(`on the smallest window nothing ends under the bottom bar, ${path}`, async ({ page }) => {
     await open(page, { width: 466, height: 513 });
     await page.goto(path);
+    // Settings has no page of its own: it moves on to its first section.
+    if (path === "/settings") await page.waitForURL(/\/settings\/\w+/);
     const nav = page.getByRole("navigation").filter({ hasText: "어시스턴트" }).last();
     await expect(nav).toBeVisible();
     await page.waitForLoadState("networkidle");
-    const gap = await page.evaluate(() => {
-      for (const el of document.querySelectorAll("*")) {
-        const flow = getComputedStyle(el).overflowY;
-        if (/auto|scroll/.test(flow)) el.scrollTop = el.scrollHeight;
-      }
-      window.scrollTo(0, document.body.scrollHeight);
-      const bar = [...document.querySelectorAll("nav")].filter(
-        (n) => n.textContent?.includes("어시스턴트") && n.getBoundingClientRect().height > 0,
-      );
-      // The settings' own list of sections has that word too; the bar is the lowest.
-      const top = Math.max(...bar.map((n) => n.getBoundingClientRect().top));
-      const ends = [...document.querySelectorAll("#main a, #main button, #main input")]
-        .filter((e) => !bar.some((n) => n.contains(e)))
-        .map((e) => e.getBoundingClientRect())
-        .filter((r) => r.height > 2 && r.top < innerHeight)
-        .map((r) => r.bottom);
-      return ends.length === 0 ? null : top - Math.max(...ends);
-    });
-    expect(gap).not.toBeNull();
-    expect(gap as number).toBeGreaterThanOrEqual(0);
+    const readGap = () =>
+      page.evaluate(() => {
+        for (const el of document.querySelectorAll("*")) {
+          const flow = getComputedStyle(el).overflowY;
+          if (/auto|scroll/.test(flow)) el.scrollTop = el.scrollHeight;
+        }
+        window.scrollTo(0, document.body.scrollHeight);
+        const bar = [...document.querySelectorAll("nav")].filter(
+          (n) => n.textContent?.includes("어시스턴트") && n.getBoundingClientRect().height > 0,
+        );
+        // The settings' own list of sections has that word too; the bar is the lowest.
+        const top = Math.max(...bar.map((n) => n.getBoundingClientRect().top));
+        const ends = [...document.querySelectorAll("#main a, #main button, #main input")]
+          .filter((e) => !bar.some((n) => n.contains(e)))
+          .map((e) => e.getBoundingClientRect())
+          .filter((r) => r.height > 2 && r.top < innerHeight)
+          .map((r) => r.bottom);
+        return ends.length === 0 ? null : top - Math.max(...ends);
+      });
+    // Settings draws its rows a moment after the network is quiet.
+    await expect.poll(readGap).not.toBeNull();
+    expect((await readGap()) as number).toBeGreaterThanOrEqual(0);
   });
 }
 
@@ -476,3 +480,43 @@ for (const lang of ["ko", "en"] as const) {
     });
   }
 }
+
+test.describe("a file of the calendar is missing for a moment", () => {
+  // The worker would fetch the file itself, past the made-up 404.
+  test.use({ serviceWorkers: "block" });
+  test("coming from Home, it loads itself once more and is whole", async ({
+    page,
+    consoleGuard,
+  }) => {
+    // The missing file is this test's own doing.
+    consoleGuard.allow(/404 \(Not Found\)|ChunkLoadError/);
+    await page.clock.setFixedTime(NOW);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await signIn(page, { flags: PEOPLE, lang: "ko", theme: "light", handler });
+    let missing = true;
+    let lost = 0;
+    let opened = 0;
+    page.on("request", (request) => {
+      if (request.isNavigationRequest()) opened += 1;
+    });
+    await page.route(/\/_next\/static\/chunks\/app\/calendar\/page-[^/]+\.js$/, (route) => {
+      if (!missing) return route.continue();
+      lost += 1;
+      return route.fulfill({ status: 404, contentType: "text/html", body: "<p>Not found</p>" });
+    });
+    await page.goto("/today");
+    await page.locator(".ph-nav").getByRole("link", { name: "캘린더" }).click();
+    await expect.poll(() => lost).toBeGreaterThan(0);
+    await page.waitForTimeout(700);
+    await shot(page, "missing-files-calendar-before");
+    missing = false;
+    await expect.poll(() => opened, { timeout: 10_000 }).toBe(2);
+    await expect(page).toHaveURL(/\/calendar/);
+    await expect(page.locator(".ph-cal")).toBeVisible();
+    await expect(page.locator(".ph-cal-event", { hasText: "고객 통화" })).toBeVisible();
+    await expect(page.locator("#klorn-missing-files")).toHaveCount(0);
+    await page.waitForTimeout(3_500);
+    expect(opened).toBe(2);
+    await shot(page, "missing-files-calendar-after");
+  });
+});

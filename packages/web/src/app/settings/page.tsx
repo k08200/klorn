@@ -13,10 +13,18 @@ import { settingsIndexTarget } from "./sections";
  * `(sections)` group so, as before, the redirect happens before AuthGuard runs
  * on the section it lands on.
  */
+
+/** The router now and then never finishes a move it was given while the page starts. */
+const STUCK_MS = 2_000;
+
 export default function SettingsIndexPage() {
   const router = useRouter();
   useEffect(() => {
-    router.replace(settingsIndexTarget(window.location.search, window.location.hash));
+    const target = settingsIndexTarget(window.location.search, window.location.hash);
+    router.replace(target);
+    // This page is empty: rather a whole load than nothing at all.
+    const stuck = window.setTimeout(() => window.location.replace(target), STUCK_MS);
+    return () => window.clearTimeout(stuck);
   }, [router]);
   return null;
 }

@@ -107,7 +107,7 @@ export default function PwaPrompts() {
       )}
 
       {update.served && update.served !== laterFor && (
-        <section className={FLOATING} aria-label={t("pwa.update.region")}>
+        <section data-update-card="" className={FLOATING} aria-label={t("pwa.update.region")}>
           <p role="status" className="min-w-0 flex-1 text-role-body text-ink">
             {t(warned ? "appUpdate.typed" : "pwa.update.ready")}
           </p>
@@ -121,7 +121,7 @@ export default function PwaPrompts() {
       )}
 
       {showInstall && (
-        <section className={FLOATING} aria-label={t("pwa.install.title")}>
+        <section data-install-card="" className={FLOATING} aria-label={t("pwa.install.title")}>
           <img src="/brand/mark.svg?v=matte2" alt="" className="h-9 w-9 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-role-label text-ink">{t("pwa.install.title")}</p>

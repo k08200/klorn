@@ -532,10 +532,15 @@ const ko: Record<string, string> = {
   "alertDevices.toast.testArrived": "테스트 알림이 기기에 도착했습니다.",
   "alertDevices.toast.testNoReceipt":
     "테스트 알림을 보냈지만 기기에서 확인되지 않았습니다. 해당 기기에서 알림이 허용되어 있는지 확인하세요.",
+  "write.restarting":
+    "Klorn을 업데이트하는 중이에요. 아무것도 보내거나 바꾸지 않았어요. 1분 뒤 다시 해 주세요.",
+  "missingFiles.line": "화면 일부를 불러오지 못했어요.",
+  "missingFiles.reload": "다시 불러오기",
   "appUpdate.action": "업데이트",
   "appUpdate.checking": "새 버전을 찾고 있어요…",
   "appUpdate.latest": "지금이 최신 버전이에요.",
-  "appUpdate.typed": "아직 보내지 않은 글이 있어요. 보내거나 복사한 뒤 다시 눌러 주세요.",
+  "appUpdate.typed":
+    "아직 보내지 않은 글이나 닫아 둔 메일이 있어요. 이대로 진행하면 사라지니, 먼저 보내거나 복사한 뒤 다시 눌러 주세요.",
   "appUpdate.failed": "확인하지 못했어요. 다시 눌러 주세요.",
   "windowsUpdate.label": "앱 업데이트",
   "windowsUpdate.ready": "Klorn {version}이 나왔어요.",
@@ -4455,6 +4460,9 @@ const ko: Record<string, string> = {
   "mailV3.undoSend.title": "보내는 중",
   "mailV3.undoSend.countdown": "{seconds}초 후",
   "mailV3.undoSend.undo": "실행 취소",
+  "mailV3.undoSend.waiting":
+    "Klorn을 업데이트하는 중이에요. 보내기를 취소할 수 있는지 확인하고 있어요.",
+  "mailV3.undoSend.stillHeld": "보내기를 취소하지 못했어요. 아직 나가지 않았으니 다시 눌러 주세요.",
   "mailV3.undoSend.sent": "보냈어요.",
   "mailV3.undoSend.notSent": "메일을 보내지 못했어요. 나간 메일은 없으니 다시 보내 주세요.",
   "mailV3.undoSend.cancelled": "보내기를 취소했어요. 메일은 쓰던 곳에 그대로 있어요.",
@@ -4476,6 +4484,10 @@ const ko: Record<string, string> = {
     "추천은 답장 칸에 채워져요. 직접 보내기 전에는 아무것도 보내지 않아요.",
   "mailV3.from.label": "보내는 계정",
   "mailV3.from.none": "보낼 수 있는 계정이 없어요",
+  "mailV3.from.notConnected":
+    "연결된 계정이 없어요. 설정에서 계정을 연결하면 메일을 보낼 수 있어요.",
+  "mailV3.from.googleOff":
+    "구글이 연결되어 있지 않아 이 계정으로는 보낼 수 없어요. 메일은 보내지 않았어요. 다른 계정을 고르거나 설정에서 구글을 연결해 주세요.",
   "mailV3.from.reconnect": "이 계정으로 보내려면 다시 연결해 주세요",
   "mailV3.compose.sendHint": "보내기 (Ctrl/⌘ + Enter)",
   "mailV3.row.doneHint": "완료 (E)",

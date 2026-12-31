@@ -29,6 +29,7 @@ import {
   laneSegmentCounts,
   mailV3On,
   nextNonEmptyLane,
+  noSenderKey,
   paneRowDensity,
   parseBriefOpen,
   parseConversations,
@@ -324,6 +325,25 @@ describe("W4 compose: From (MD-5) and undo send (MD-6)", () => {
         lastUsed: null,
       }),
     ).toBeNull();
+  });
+
+  it("never offers an account that cannot send, and never starts from it", () => {
+    const inboxes = [
+      inbox({ email: "me@naver.com", canSend: false }),
+      inbox({ id: "naver", kind: "linked", email: "me@naver.com", canSend: true }),
+      inbox({ id: "other", kind: "linked", email: "me@other.com", canSend: false }),
+    ];
+    const some = fromOptions(accountChips(inboxes));
+    expect(some.map((option) => option.value)).toEqual(["naver"]);
+    for (const wanted of ["all", "primary", "other"]) {
+      expect(defaultFrom(some, { facet: wanted, lastUsed: "primary" })).toBe("naver");
+      expect(dialogFrom(some, { picked: "primary", facet: wanted })).toBe("naver");
+    }
+    expect(noSenderKey(inboxes.slice(0, 1))).toBe("mailV3.from.notConnected");
+    expect(noSenderKey([inboxes[0], inboxes[2]])).toBe("mailV3.from.none");
+    for (const known of [undefined, [], inboxes]) expect(noSenderKey(known)).toBeNull();
+    // An older server does not say: every account is offered, as before.
+    expect(fromOptions(accountChips([inbox({ email: "me@gmail.com" })]))).toHaveLength(1);
   });
 
   it("picks the older dialog's From: the pick, the list's account, then the primary (#2136)", () => {
