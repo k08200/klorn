@@ -20,6 +20,14 @@ import { useTimeZoneAutoSync } from "./time-zone-sync";
 import { trackAppOpenOnce } from "./track";
 import type { SubscriptionSummary } from "./trial-ending";
 import { useBillingReturn } from "./use-billing-return";
+import { wholeUser, wholeUserLater } from "./whole-user";
+
+/** /me answers with these on top. */
+type MeUser = User & {
+  googleConnected?: boolean;
+  googleNeedsReconnect?: boolean;
+  hasAnyMailSource?: boolean;
+};
 
 interface User {
   id: string;
@@ -347,23 +355,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return undefined;
   }, [runInitialSync]);
 
+  // A password sign-in and registering answer with a short user. The page opens
+  // with the whole one, or, when /me is late or fails, with the short one until
+  // it is there (lib/whole-user.ts).
+  const enter = useCallback(
+    async (newToken: string, short: User, redirectTo?: string) => {
+      setStoredAuthToken(newToken);
+      const whole = await wholeUser<MeUser>(newToken);
+      const next = whole ?? short;
+      setToken(newToken);
+      setUser(next);
+      setAuthError(null);
+      rememberHome(next);
+      if (whole) {
+        setGoogleConnected(whole.googleConnected ?? false);
+        setGoogleNeedsReconnect(whole.googleNeedsReconnect ?? false);
+        setHasMailSource(whole.hasAnyMailSource ?? whole.googleConnected ?? false);
+      } else {
+        void wholeUserLater<MeUser>(newToken, (user) => {
+          setUser(user);
+          rememberHome(user);
+          setGoogleConnected(user.googleConnected ?? false);
+          setGoogleNeedsReconnect(user.googleNeedsReconnect ?? false);
+          // "No mailbox" would send the person away from the page they are on:
+          // that waits for the next load.
+          if (user.hasAnyMailSource ?? user.googleConnected) setHasMailSource(true);
+        });
+      }
+      router.push(signInDestination(redirectTo, next));
+    },
+    [router],
+  );
+
   const login = useCallback(
     async (email: string, password: string, redirectTo?: string) => {
       const data = await apiFetch<{ token: string; user: User }>("/api/auth/login", {
         method: "POST",
         body: JSON.stringify({ email, password }),
       });
-      setStoredAuthToken(data.token);
-      setToken(data.token);
-      setUser(data.user);
-      setAuthError(null);
-      rememberHome(data.user);
-      router.push(signInDestination(redirectTo, data.user));
+      await enter(data.token, data.user, redirectTo);
 
       // Trigger bootstrap sync. If Google is not connected yet, the card can show that clearly.
       runInitialSync(data.token);
     },
-    [router, runInitialSync],
+    [enter, runInitialSync],
   );
 
   const register = useCallback(
@@ -377,17 +412,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           attribution: storedAttribution() ?? undefined,
         }),
       });
-      setStoredAuthToken(data.token);
-      setToken(data.token);
-      setUser(data.user);
-      setAuthError(null);
+      // A fresh account: nothing attached yet, whatever /me does.
       setGoogleConnected(false);
       setGoogleNeedsReconnect(false);
-      setHasMailSource(false); // fresh account — nothing attached yet
-      rememberHome(data.user);
-      router.push(signInDestination(redirectTo, data.user));
+      setHasMailSource(false);
+      await enter(data.token, data.user, redirectTo);
     },
-    [router],
+    [enter],
   );
 
   const loginWithToken = useCallback(
