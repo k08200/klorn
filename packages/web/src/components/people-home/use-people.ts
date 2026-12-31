@@ -96,7 +96,7 @@ export function usePeople(
       settled: active && !loading && !dueLoading,
       /** The one number (null until read), without what is hidden here before the server knows. */
       needsYouCount: data
-        ? Math.max(0, data.needsYouCount - (data.items.length - items.length))
+        ? Math.max(0, data.needsYouCount - ((data.items?.length ?? 0) - items.length))
         : null,
       failed,
       incomplete: (data?.incomplete?.length ?? 0) > 0,

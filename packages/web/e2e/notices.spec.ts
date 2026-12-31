@@ -200,7 +200,9 @@ for (const [width, height] of SIZES) {
       await page.getByRole("button", { name: "Write my own" }).click({ timeout: 5_000 });
       await page.getByLabel("Your message").fill("Friday works.");
       await shot(page, `notices-home-reply-${width}`);
-      await expect.poll(() => covered(page)).toEqual([]);
+      // On a phone it goes to the top meanwhile, over the bar there.
+      if (width >= 600) await expect.poll(() => covered(page)).toEqual([]);
+      await page.getByRole("button", { name: "Send reply" }).click({ trial: true });
     });
   });
 }
@@ -223,14 +225,23 @@ test.describe("1202×832", () => {
     await expect.poll(() => covered(page)).toEqual([]);
   });
 
+  test("a new mail's window leaves the notices free beside it", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, "/email", { alerts: true, update: true });
+    await expect(page.locator(ALERTS)).toBeVisible();
+    await page.getByRole("button", { name: "Compose", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "New message" })).toBeVisible();
+    await shot(page, "notices-new-mail-1440");
+    for (const card of [UPDATE, ALERTS]) {
+      await page.locator(card).getByRole("button", { name: "Later" }).click({ timeout: 5_000 });
+    }
+  });
+
   test("the line about a missing file joins the others", async ({ page, consoleGuard }) => {
     consoleGuard.allow(/status of 404/);
-    await open(page, "/today", { update: true });
-    // Words not sent yet: the page does not load itself again.
-    await page.getByRole("button", { name: "Write my own" }).click();
-    await page.getByLabel("Your message").fill("Friday works.");
+    await open(page, "/email", { alerts: true });
     await missFile(page);
-    await expect(page.locator(UPDATE)).toBeVisible();
+    await expect(page.locator(ALERTS)).toBeVisible();
     await shot(page, "notices-missing-1202");
     await expect.poll(() => covered(page)).toEqual([]);
   });

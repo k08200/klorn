@@ -9,8 +9,8 @@ const STACK_ID = "klorn-notices";
  * The notices that stand at the bottom until somebody answers: one above the
  * other, never on each other. While any stands, its room is published as
  * `--notice-room`: the People home's sheet ends above it (people-home.css), and
- * what comes and goes there (Undo, short messages) shows over it. A low window
- * shows only the last one, which is the most urgent.
+ * what comes and goes there (Undo, short messages) shows over it. The last one
+ * is the most urgent. Low windows, phones and a new mail's window: globals.css.
  */
 export default function NoticeStack({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -38,7 +38,7 @@ export default function NoticeStack({ children }: { children: ReactNode }) {
     <div
       ref={ref}
       id={STACK_ID}
-      className="pointer-events-none fixed left-1/2 bottom-[calc(74px+env(safe-area-inset-bottom))] z-[100] flex w-[min(92vw,28rem)] -translate-x-1/2 flex-col gap-2 *:pointer-events-auto rail:bottom-6 [@media(height<700px)]:[&>:not(:last-child)]:hidden"
+      className="pointer-events-none fixed left-1/2 bottom-[calc(74px+env(safe-area-inset-bottom))] z-[100] flex w-[min(92vw,28rem)] -translate-x-1/2 flex-col gap-2 *:pointer-events-auto rail:bottom-6"
     >
       {children}
     </div>
