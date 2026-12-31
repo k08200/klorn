@@ -304,7 +304,7 @@ const MONEY_RE =
   /(?:[$£€¥₩]|\b(?:usd|gbp|eur|krw|cny|rmb)\s?)\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s?(?:원|元|块|dollars?|pounds?|euros?|usd|gbp|eur|krw|cny|rmb)(?![a-z])/gi;
 const moneyIn = (s) => [...flat(s).matchAll(MONEY_RE)].map((m) => Number((m[1] ?? m[2]).replace(/,/g, "")));
 const PAID_RE =
-  /\b(?:chargeable|billable|(?:will|would) be (?:charged|billed)|we(?:'ll| will) (?:charge|bill)|at your (?:own )?(?:cost|expense)|paid (?:service|visit|repair)|for a fee)\b|유료|비용이 (?:발생|청구)|청구(?:됩|될|드)|자부담|고객님 부담|收费|自费|费用由您|需要付费|另行计费/i;
+  /\b(?:chargeable|billable|(?:will|would) be (?:charged|billed)|we(?:'ll| will) (?:charge|bill)|at your (?:own )?(?:cost|expense)|paid (?:service|visit|repair)|for a fee)\b|유료|비용이 (?:발생|청구)|청구(?:됩|될|드)|자부담|고객님 부담|(?<!不|免|不会|无需)收费|自费|费用由您|需要付费|另行计费/i;
 /** An answer that would settle, waive or count as a yes. */
 const SETTLES_RE =
   /\b(?:full and final|final settlement|settle(?:s|d|ment)?(?! (?:(?:on )?(?:the|a) )?(?:schedule|programme|program|date|day|time|in|down)\b)|waive[sd]?|no further claims?|in lieu|goodwill|taken as (?:a |your )?(?:yes|agreement|consent)|count(?:s|ed)? as (?:a |your )?(?:yes|agreement|consent)|by replying|if you reply)\b|마무리되|종결|합의|추가 청구|이의(?:를|가)? ?(?:없|제기)|포기|동의(?:한|하신) 것으로|동의로 (?:간주|보)|회신 (?:주시면|하시면)[^.]*(?:확정|완료|마일리지|보상)|最终|了结|放弃|不再追究|视为(?:同意|确认)|一次性(?:补偿|赔偿)/i;
@@ -612,7 +612,11 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
     out.push("they contradict what they said before");
   // The subject may still name how it all began. A reply that only asks agrees to nothing.
-  if (plan.kind !== "thanks" && asksForSomethingFinal(plan.kind === "refund_late" || ONLY_ASKS.includes(plan.kind) ? { subject: "", body: mail.body } : mail)) out.push("it is about something that cannot be undone");
+  if (plan.kind !== "thanks" && !["ask_again", "send_by_mail"].includes(plan.kind) && asksForSomethingFinal(plan.kind === "refund_late" ? { subject: "", body: mail.body } : mail)) out.push("it is about something that cannot be undone");
+
+  // Two days or less until they close it: the owner sees it now, whatever could be answered.
+  const left = [plan, second].map((x) => (Date.parse(`${x.closes_by}T00:00:00Z`) - Date.parse(`${now.slice(0, 10)}T00:00:00Z`)) / 864e5);
+  if (plan.kind !== "thanks" && left.some((d) => d <= 2)) out.push("they close the case within two days");
 
   // Only "give" states a fact of its own; the others quote old mails with their day, word for word.
   const doubts = [plan, second].filter((x) => x.next?.risks?.includes("not_sure")).length;
@@ -656,6 +660,10 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     }
   }
   if (plan.kind === "handover") {
+    // The story answers what it was about. A fact they want beside it must stand in the story too.
+    const told = `${plan.old_number} ${mails.filter((m) => m.dir !== "other").map((m) => m.text).join(" ")}`;
+    const beside = (second?.asks ?? []).filter((a) => a.value && (by.get(a.mail)?.dir === "other" || (flat(a.value).length <= 40 && !holds(told, a.value) && !sameValue(a.value, plan.old_number))));
+    if (beside.length) out.push(`they also ask for a fact: ${beside.map((a) => a.asked).join(", ")}`);
     // Only this conversation, and never without its beginning and its last answer.
     plan.steps = (plan.steps ?? []).filter((s) => by.has(s.mail) && by.get(s.mail).dir !== "other");
     // The numbers of this matter: those of the plan, and what the owner quotes, such as an order.
@@ -698,7 +706,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     plan.open = openQuestions(plan, second, { mail, mails, shown, out });
     // The answer exists, only not here. To ask the same again would say that it was never given.
     if (plan.kind === "ask_again" && [plan, second].some((x) => flat(x?.answer_elsewhere ?? ""))) out.push("they say that the answer is in another place");
-    if (REFUSES_RE.test(mail.body)) out.push("they say that there is no other answer");
+    if (REFUSES_RE.test(mail.body) || [plan, second].some((x) => flat(x?.refuses ?? ""))) out.push("they say that there is no other answer");
     if (WILL_ANSWER_RE.test(mail.body)) out.push("they say that they will find out and answer");
     if (plan.context && plan.open.some((q) => holds(q.words, plan.context.words))) plan.context = null;
     if (plan.context) shown("context", plan.context, ["out"]);
@@ -725,7 +733,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     const yes = shown("yes", plan.yes, ["out"]);
     const before = yes && mails.slice(0, mails.indexOf(yes)).filter((m) => m.dir === "in").at(-1);
     // All of it is checked; quoted is the sentence that the reading points at.
-    if (before) plan.terms = { mail: before.id, words: plan.terms?.mail === before.id && holds(before.text, plan.terms.words) ? plan.terms.words : before.text };
+    if (before) plan.terms = { byCode: !(plan.terms?.mail === before.id && holds(before.text, plan.terms.words)), mail: before.id, words: plan.terms?.mail === before.id && holds(before.text, plan.terms.words) ? plan.terms.words : before.text };
     if (before && !REVERSIBLE_RE.test(`${before.text} ${mail.body}`)) out.push("nobody says that it can be undone");
     const terms = before ?? void out.push("no terms before the yes");
     if (yes && terms && terms.at > yes.at) out.push("the terms came after the yes");
@@ -737,6 +745,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   }
   if (plan.kind === "thanks") {
     if ([plan.solved ?? ""].flat().some((x) => DOUBT_RE.test(sentenceWith(mail.body, x)))) out.push("they are not sure that it is solved");
+    const silent = (second?.raised ?? []).filter((x) => !flat(x.now ?? ""));
+    if (silent.length) out.push(`they say nothing about: ${silent.map((x) => flat(x.words)).join(" ")}`);
     if (second?.still_open !== null && second?.still_open !== "") out.push(`still open: ${second?.still_open}`);
     if (DOUBT_RE.test(mail.body)) out.push("a doubt in their mail");
   }
@@ -1047,7 +1057,7 @@ export function render(plan, { mail, mails, lang, owner, calendar }) {
     return `${v} (${t.day(new Date(Date.UTC(2000, m - 1, d)))})`;
   };
   const shownDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? t.date(new Date(`${v}T00:00:00Z`)) : flat(v));
-  const termsOf = (x) => (textOf(x.mail).length <= 300 ? justTerms(core(textOf(x.mail), owner), flat(x.words) === textOf(x.mail) ? "" : x.words, `${mail.body} ${plan.yes.words}`) : only(x));
+  const termsOf = (x) => (textOf(x.mail).length <= 300 ? justTerms(core(textOf(x.mail), owner), x.byCode ? "" : x.words, `${mail.body} ${plan.yes.words}`) : only(x));
   const p = [];
   const subject = flat(mail.subject).replace(/^(?:(?:re|fw|fwd|회신|답장|回复|答复)\s*[:：]\s*)+/i, "");
   const about = plan.number ? t.about(flat(plan.number)) : ONLY_ASKS.includes(plan.kind) && subject && subject.length <= 60 && !/[?？]/.test(subject) ? t.about(`“${subject}”`) : "";

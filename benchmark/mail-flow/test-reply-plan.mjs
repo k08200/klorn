@@ -419,3 +419,19 @@ test("the answer lies in another place: the same question is not asked again", (
   assert.deepEqual(why({}), []);
   assert.equal(why({ answer_elsewhere: "It is on your page." }).length, 1);
 });
+
+test("what stays with the owner after set 19: refused, closing soon, half solved", () => {
+  const ask = { ...no, kind: "ask_again", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
+  const again = { ...no, kind: "ask_again", question_answered: false };
+  const mail = { ...base, body: "Our opening hours are 9 to 5." };
+  const why = (x) => run(ask, { ...again, ...x }, { mail, mails: [asked, beside] }).why;
+  assert.deepEqual(why({}), []);
+  assert.equal(why({ refuses: "that is all" }).length, 1);
+  const day = (n) => new Date(Date.parse("2027-03-20T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+  assert.equal(why({ closes_by: day(1) }).length, 1);
+  assert.deepEqual(why({ closes_by: day(9) }), []);
+  const solved = { ...no, kind: "thanks", solved: ["The lamp is repaired."] };
+  const thanks = (raised) => run(solved, { ...no, kind: "thanks", still_open: null, raised }, { mail: { ...base, body: "The lamp is repaired." }, mails: [asked] }).why;
+  assert.deepEqual(thanks([{ words: "the lamp", now: "The lamp is repaired." }]), []);
+  assert.equal(thanks([{ words: "the lamp", now: "The lamp is repaired." }, { words: "the shade is missing", now: null }]).length, 1);
+});
