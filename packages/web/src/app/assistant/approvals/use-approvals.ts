@@ -21,7 +21,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "../../../components/toast";
 import { apiFetch } from "../../../lib/api";
-import { isEntitlementRefusal, isReplyOutdated, isSendOutcomeUnknown } from "../../../lib/entitlement";
+import {
+  isEntitlementRefusal,
+  isReplyOutdated,
+  isSendOutcomeUnknown,
+  isSupportRepliesOff,
+} from "../../../lib/entitlement";
 import { useT } from "../../../lib/i18n";
 import { queryKeys } from "../../../lib/query-keys";
 import { captureClientError } from "../../../lib/sentry";
@@ -140,16 +145,19 @@ export function useApprovals() {
         }
         // The conversation went on: expected, and the card leaves with the next read.
         const outdated = isReplyOutdated(err);
-        if (!outdated) {
+        const switchedOff = isSupportRepliesOff(err);
+        if (!outdated && !switchedOff) {
           captureClientError(err, { scope: "assistant.approvals.approve", actionId: id });
         }
         toast(
           t(
             outdated
               ? "supportReply.outdated"
-              : isSendOutcomeUnknown(err)
-                ? "chat.action.sendUnknown"
-                : "assistantHub.approvals.approveFailed",
+              : switchedOff
+                ? "supportReply.switchedOff"
+                : isSendOutcomeUnknown(err)
+                  ? "chat.action.sendUnknown"
+                  : "assistantHub.approvals.approveFailed",
           ),
           "error",
         );

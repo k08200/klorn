@@ -2637,10 +2637,13 @@ const en: Record<string, string> = {
   "assistantHub.approvals.rejectFailed": "Couldn't reject that. It's back in the list — try again.",
   "supportReply.dismiss": "Don't send",
   "supportReply.lookFirst": "Please look at this before you send it",
-  "supportReply.outdated": "This conversation went on after the reply was written, so it wasn't sent.",
+  "supportReply.outdated":
+    "This conversation went on after the reply was written, so it wasn't sent.",
+  "supportReply.switchedOff": "Support replies are switched off, so this one wasn't sent.",
   "supportReply.editFailed": "Couldn't save the text. Try again.",
   "supportReply.setting.title": "Support replies",
-  "supportReply.setting.desc": "When a company's support desk writes back to you, Klorn tells you and prepares the reply. It sends one by itself only to contacts you allow below, while the mode is Auto. You always send personal data and last confirmations yourself.",
+  "supportReply.setting.desc":
+    "When a company's support desk writes back to you, Klorn tells you and prepares the reply. It sends one by itself only to contacts you allow below, while the mode is Auto. You always send personal data and last confirmations yourself.",
   "supportReply.setting.failed": "Couldn't change support replies. Try again.",
   "assistantHub.approvals.syncFailed": "Mail isn't connected. Reconnect it in Settings.",
   "assistantHub.approvals.empty.title": "Nothing waiting for your approval",

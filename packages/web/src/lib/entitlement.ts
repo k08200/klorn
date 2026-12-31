@@ -84,6 +84,11 @@ export function isReplyOutdated(err: unknown): boolean {
   return bodyField(parseApiError(err)?.body, "code") === "REPLY_OUTDATED";
 }
 
+/** A support reply after the feature was switched off (409): it was closed and not sent. */
+export function isSupportRepliesOff(err: unknown): boolean {
+  return bodyField(parseApiError(err)?.body, "code") === "SUPPORT_REPLIES_OFF";
+}
+
 /** BYOK save refusal: the coded one, or the uncoded one an older API sends. */
 export function isByokEntitlementRefusal(err: unknown): boolean {
   if (isEntitlementRefusal(err)) return true;

@@ -19,7 +19,7 @@ async function open(page: Page, supportReply?: { points: string[] }) {
     version: 1,
     patches: [] as unknown[],
     approvals: [] as unknown[],
-    outdated: false,
+    refusal: null as string | null,
   };
   await page.addInitScript(() => localStorage.setItem("klorn-token", "e2e-test-token"));
   await page.route("**/api/**", (route) => route.fulfill({ status: 404, json: {} }));
@@ -52,8 +52,8 @@ async function open(page: Page, supportReply?: { points: string[] }) {
     }
     if (request.url().endsWith("/approve")) {
       state.approvals.push(request.postDataJSON());
-      return state.outdated
-        ? route.fulfill({ status: 409, json: { error: "x", code: "REPLY_OUTDATED" } })
+      return state.refusal
+        ? route.fulfill({ status: 409, json: { error: "x", code: state.refusal } })
         : route.fulfill({ json: { success: true } });
     }
     return route.fulfill({
@@ -122,14 +122,25 @@ test("the points stand above the text, and an edit is exactly what is sent", asy
 
 test("a reply that is out of date says so and is not sent", async ({ page }) => {
   const state = await open(page, { points: [] });
-  state.outdated = true;
+  state.refusal = "REPLY_OUTDATED";
   await page.getByRole("button", { name: en["assistantHub.approvals.approveSend"] }).click();
   await expect(page.getByText(en["supportReply.outdated"])).toBeVisible();
+});
+
+test("a reply whose feature was switched off says so and is not sent", async ({ page }) => {
+  const state = await open(page, { points: [] });
+  state.refusal = "SUPPORT_REPLIES_OFF";
+  await page.getByRole("button", { name: en["assistantHub.approvals.approveSend"] }).click();
+  await expect(page.getByText(en["supportReply.switchedOff"])).toBeVisible();
 });
 
 test("any other prepared mail keeps its card", async ({ page }) => {
   await open(page);
   await expect(page.getByText("Could you tell me on which date")).toBeVisible();
-  await expect(page.getByRole("button", { name: en["chat.action.edit"], exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: en["assistantHub.approvals.reject"] })).toBeVisible();
+  await expect(page.getByRole("button", { name: en["chat.action.edit"], exact: true })).toHaveCount(
+    0,
+  );
+  await expect(
+    page.getByRole("button", { name: en["assistantHub.approvals.reject"] }),
+  ).toBeVisible();
 });
