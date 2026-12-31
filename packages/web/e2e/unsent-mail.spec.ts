@@ -550,6 +550,17 @@ for (const lang of ["en", "ko", "zh"] as const) {
 
 /** Free mail (FREE_OWN_SEND_ENABLED) together with the kept mail. */
 const FREE = { plan: "FREE", entitled: false, canSendOwnMail: true };
+/** The refused mail's line; the limit says "not sent" too, further on in its sentence. */
+const REFUSED = /^This mail was not sent\./;
+const FULL_DAY = {
+  status: 429,
+  body: {
+    error: "server words",
+    code: "FREE_SEND_LIMIT",
+    limit: 50,
+    opensAt: "2027-01-01T05:04:12.000Z",
+  },
+};
 const KINDS = {
   compose: {},
   send: { answersEmailId: "e-1" },
@@ -582,15 +593,7 @@ for (const kind of ["compose", "send", "forward"] as const) {
   }) => {
     consoleGuard.allow(/status of 429/);
     const server = await open(page, [kept("u-1", { kind, ...KINDS[kind] })], { plan: FREE });
-    server.no = {
-      status: 429,
-      body: {
-        error: "server words",
-        code: "FREE_SEND_LIMIT",
-        limit: 50,
-        opensAt: "2027-01-01T05:04:12.000Z",
-      },
-    };
+    server.no = FULL_DAY;
     await button(page, "u-1", "Open").click();
     const window = windowOf(page, kind);
     const text = window.locator("textarea").first();
@@ -600,7 +603,7 @@ for (const kind of ["compose", "send", "forward"] as const) {
     await expect(page.getByText("You can send again later").first()).toBeVisible();
     await expect(text).toHaveValue(words);
     // The limit is not a refusal: no "not sent" in the window.
-    await expect(page.getByText("This mail was not sent.")).toHaveCount(0);
+    await expect(page.getByText(REFUSED)).toHaveCount(0);
     expect(server.dropped).toEqual([]);
     await shot(page, `unsent-full-day-${kind}`);
   });
@@ -637,8 +640,31 @@ for (const on of [true, false]) {
     if (on) await expect(mail.getByText("You can send again later")).toBeVisible();
     else await expect(mail.getByText(/Pro/).first()).toBeVisible();
     await expect(mail.getByRole("textbox", { name: "Message" })).toHaveValue("Friday works.");
-    await expect(page.getByText("This mail was not sent.")).toHaveCount(0);
+    await expect(page.getByText(REFUSED)).toHaveCount(0);
     await expect(lines(page)).toHaveCount(0);
     if (!on) expect(server.asked).toBe(0);
   });
 }
+
+test("refused earlier, then a full day: both are said, the limit says what comes next", async ({
+  page,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(/status of 429/);
+  const server = await open(page, [kept("u-1")], { plan: FREE });
+  server.held = true;
+  await button(page, "u-1", "Open").click();
+  const mail = windowOf(page, "compose");
+  await mail.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(mail).toBeHidden();
+  server.mails = [kept("h-1")];
+  await expect(mail.getByText(REFUSED)).toBeVisible({ timeout: 20_000 });
+  server.no = FULL_DAY;
+  await mail.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(mail.getByText("You can send again later")).toBeVisible();
+  await expect(mail.getByText(/you can send it from Jan 1/)).toBeVisible();
+  await expect(mail.getByText(REFUSED)).toBeVisible();
+  await expect(mail.getByRole("textbox", { name: "Message" })).toHaveValue("Friday works. u-1");
+  expect(server.dropped).toEqual(["u-1"]);
+  await shot(page, "unsent-refused-then-full-day");
+});
