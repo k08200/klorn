@@ -129,6 +129,8 @@ export async function upsertGoogleEventRow(
     where: { userId_googleId: { userId, googleId } },
     create: { userId, ...located, googleId, ...source },
     update: { ...located, provider: source.provider, externalId: source.externalId },
+    // Nothing of the row is used: without a select all of it comes back.
+    select: { id: true },
   });
 }
 
@@ -164,6 +166,7 @@ export async function upsertLinkedEventRow(
     },
     create: { userId, ...fields, ...source, ...calendar },
     update: { ...fields, ...calendar },
+    select: { id: true },
   });
 }
 
