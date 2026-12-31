@@ -8,7 +8,8 @@ const STACK_ID = "klorn-notices";
 /**
  * The notices that stand at the bottom until somebody answers: one above the
  * other, never on each other. While any stands, its room is published as
- * `--notice-room`: the People home's sheet ends above it (people-home.css), and
+ * `--notice-room`: the People home's sheet ends above it (people-home.css), or
+ * with liquid glass runs on under it and scrolls clear (liquid.css), and
  * what comes and goes there (Undo, short messages) shows over it. The last one
  * is the most urgent. Low windows, phones and a new mail's window: globals.css.
  */

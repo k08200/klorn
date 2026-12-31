@@ -123,7 +123,7 @@ function GraphPageInner() {
     : [];
 
   return (
-    <div className="h-full overflow-y-auto bg-surface-app px-4 pb-28 pt-6 text-ink sm:px-6 md:py-10">
+    <div className="mail-split overflow-y-auto bg-surface-app px-4 pb-[calc(7rem+var(--main-clear,0px))] pt-6 text-ink sm:px-6 md:pb-[calc(2.5rem+var(--main-clear,0px))] md:pt-10">
       <div className="mx-auto max-w-5xl">
         <div
           role="group"

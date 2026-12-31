@@ -612,29 +612,62 @@
 [data-liquid] #main:has([data-settings-nav]) {
   background: var(--lg-ground);
 }
-/* While a notice stands at the bottom the page ends above it (people-home.css):
-   the ground goes on below, and what scrolls fades out there, not cut through.
-   Only Settings and Mail: on Home, Send and Ask rest at that very edge. */
+/* The page is paper and runs to the window's edge, sharp; glass only floats over
+   it, and what lies under a notice can always be scrolled clear of it: every
+   scroller ends 16px above the topmost one (--notice-room: notice-stack.tsx). */
+[data-liquid][data-notices] .ph-sheet {
+  --notice-clear: calc(28px + var(--notice-room, 0px));
+}
+@media (width < 37.5rem) {
+  /* They stand above the tab bar there. */
+  [data-liquid][data-notices] .ph-sheet {
+    --notice-clear: calc(78px + env(safe-area-inset-bottom) + var(--notice-room, 0px));
+  }
+}
+[data-liquid][data-notices] .ph-frame .ph-sheet #main {
+  --main-clear: var(--notice-clear);
+  scroll-padding-bottom: var(--main-clear);
+}
+[data-liquid][data-notices] .ph-sheet :is([data-mail-scroll], [data-reader-scroll]) {
+  scroll-padding-bottom: var(--main-clear, 0px);
+}
+/* The Assistant beside the page: its last line and Send. */
+[data-liquid][data-notices]
+  .ph-sheet
+  :is([data-testid="assistant-panel-slot"], [data-testid="assistant-panel-placeholder"]) {
+  padding-bottom: var(--notice-clear);
+}
 @media (width >= 37.5rem) {
-  [data-liquid][data-notices] .ph-sheet-in:has(#main [data-settings-nav]) {
-    background: var(--lg-ground);
+  /* The calendar goes on below; its hours, months and lists end above. */
+  [data-liquid][data-notices] .ph-cal {
+    --cal-below: var(--main-clear, 0px);
+    margin-bottom: calc(-1 * var(--cal-below));
   }
-  [data-liquid][data-notices] #main:has([data-settings-nav]) {
-    background: none;
+  [data-liquid][data-notices] .ph-cal :is([data-cal-scroll], .ph-cal-rail) {
+    padding-bottom: var(--main-clear, 0px);
+    scroll-padding-bottom: var(--main-clear, 0px);
   }
-  [data-liquid][data-notices]
-    :is(#main:has([data-settings-nav]), [data-mail-scroll], [data-reader-scroll]) {
-    padding-bottom: 40px;
-    scroll-padding-bottom: 40px;
+  /* So does Home: both columns to the edge, their words above. */
+  [data-liquid][data-notices] #main > .ph-home {
+    margin-bottom: calc(-1 * var(--main-clear, 0px));
   }
-  /* A window or a menu drawn inside would fade with it: then no fade. (An open
-     mail always holds the phone's bar, which is not drawn at this width.) */
-  [data-liquid][data-notices]
-    :is(#main:has([data-settings-nav]), [data-mail-scroll], [data-reader-scroll]):not(
-      :has(.fixed:not(.rail\:hidden), dialog[open], [role="menu"], [role="listbox"]:not([hidden]))
-    ) {
-    -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
-    mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+  [data-liquid][data-notices] .ph-home > :last-child:not(.ph-two),
+  [data-liquid][data-notices] .ph-home > .ph-two:last-child > .ph-letter {
+    padding-bottom: calc(40px + var(--main-clear, 0px));
+  }
+  @container (width > 760px) {
+    [data-liquid][data-notices] .ph-home > .ph-two:last-child > .ph-answer {
+      padding-bottom: calc(24px + var(--main-clear, 0px));
+    }
+    /* A conversation scrolls inside its own column. */
+    [data-liquid][data-notices] .ph-frame .ph-answer:has(.ph-talk) {
+      padding-bottom: 0;
+      scroll-padding-bottom: var(--main-clear, 0px);
+    }
+    [data-liquid][data-notices] .ph-frame .ph-answer:has(.ph-talk) > .ph-ask {
+      bottom: calc(24px + var(--main-clear, 0px));
+      margin-bottom: calc(24px + var(--main-clear, 0px));
+    }
   }
 }
 @media (width >= 48rem) {

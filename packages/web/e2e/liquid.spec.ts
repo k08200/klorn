@@ -891,11 +891,12 @@ for (const [width, height] of [
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      if (card) {
-        await page.addInitScript(() => {
-          Object.defineProperty(Notification, "permission", { get: () => "default" });
-        });
-      }
+      // Browsers differ in what stands there when nobody was asked.
+      await page.addInitScript(
+        (permission) =>
+          Object.defineProperty(Notification, "permission", { get: () => permission }),
+        card ? "default" : "denied",
+      );
       await open(page, "/settings/profile");
       await expect(page.locator(OFFER)).toHaveCount(card ? 1 : 0);
       // Beside the sheet, and on it where nothing but its ground is drawn.
@@ -911,55 +912,163 @@ for (const [width, height] of [
   }
 }
 
-for (const [path, pane, last] of [
-  ["/settings/profile", "#main", "[data-settings-nav] a"],
-  ["/email", "[data-mail-scroll]", "[data-triage-row]"],
-  ["/email/e-1?markRead=false", "[data-reader-scroll]", "[data-reader-scroll] button:enabled"],
+/**
+ * The page is paper and runs to the window's edge, sharp; glass only floats over
+ * it, and what lies under it can always be scrolled clear. `pane` is what scrolls.
+ */
+const RUNS_ON = [
+  ["Settings", "/settings/profile", "#main", null],
+  ["Settings, long", "/settings/accounts", "#main", null],
+  ["Mail", "/email", "[data-mail-scroll]", null],
+  ["an open mail", "/email/e-1?markRead=false", "[data-reader-scroll]", null],
+  ["the list beside a mail", "/email/e-1?markRead=false", "[data-mail-scroll]", null],
+  ["the hours", "/calendar", ".ph-cal-grid", null],
+  ["the month", "/calendar", "[data-cal-scroll]", "월"],
+  ["the year", "/calendar", "[data-cal-scroll]", "연도"],
+  ["the schedule", "/calendar", "[data-cal-scroll]", "일정"],
+  ["approvals", "/assistant/approvals", "#main", null],
+  ["Home", "/today", "#main", null],
+] as const;
+
+for (const [size, width, height] of [
+  ["1366x768", 1366, 768],
+  ["1920x1080", 1920, 1080],
+  ["phone", 390, 844],
 ] as const) {
-  test(`above a notice what scrolls fades, its end stays clear: ${path}`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 640 });
-    await page.addInitScript(() => {
-      Object.defineProperty(Notification, "permission", { get: () => "default" });
-    });
-    await open(page, path);
-    await expect(page.locator(OFFER)).toBeVisible();
-    const scroller = page.locator(pane);
-    const mask = () => scroller.evaluate((el) => getComputedStyle(el).maskImage);
-    expect(await mask()).toContain("linear-gradient");
-    const end = await scroller.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-      return el.getBoundingClientRect().bottom;
-    });
-    const bottom = () =>
-      page
-        .locator(last)
-        .filter({ visible: true })
-        .last()
-        .evaluate((el) => el.getBoundingClientRect().bottom);
-    expect(await bottom()).toBeLessThanOrEqual(end - 40);
-    // Reached by keyboard from above: it comes to rest above the fade too.
-    await scroller.evaluate((el) => el.scrollTo(0, 0));
-    await page
-      .locator(last)
-      .filter({ visible: true })
-      .last()
-      .evaluate((el) => {
-        const target = el.matches("a, button") ? el : el.querySelector("a, button");
-        (target as HTMLElement).focus();
+  for (const [name, path, pane, view] of RUNS_ON) {
+    // Beside each other only on a computer.
+    if (size === "phone" && (/list beside/.test(name) || path === "/calendar")) continue;
+    for (const dark of [false, true]) {
+      test(`under a notice the page runs on and scrolls clear: ${name}, ${size}, ${dark ? "dark" : "light"}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await neverAsked(page);
+        // On Home and on a phone the offer lies in the page; a newer version floats.
+        await page.route("**/build-mark.json*", (route) =>
+          route.fulfill({ json: { build: "feedfacefeedface" } }),
+        );
+        await open(page, path, { dark });
+        const card = page.locator("#klorn-notices > *").filter({ visible: true });
+        await expect(card.first()).toBeVisible();
+        if (view) await page.getByRole("radio", { name: view, exact: true }).click();
+        // On a phone all pages scroll in #main.
+        const scroller = page.locator(size === "phone" ? "#main" : pane).first();
+        await expect(scroller).toBeVisible();
+        await page.waitForTimeout(400);
+        const at = `run-${name.replace(/\W+/g, "-")}-${size}-${dark ? "dark" : "light"}`;
+        await shot(page, `${at}-1top`);
+
+        const edge = await scroller.evaluate((el) => {
+          const soft: string[] = [];
+          for (let up: Element | null = el; up; up = up.parentElement) {
+            const { maskImage, filter } = getComputedStyle(up);
+            if (maskImage !== "none" || filter !== "none") soft.push(up.className || up.tagName);
+          }
+          const rest = innerHeight - el.getBoundingClientRect().bottom;
+          const main = document.querySelector("#main") as HTMLElement;
+          return { soft, rest, below: main.scrollHeight - main.clientHeight };
+        });
+        expect(edge.soft, "nothing fades").toEqual([]);
+        // A low window: the calendar keeps its least height, and the page scrolls.
+        if (edge.below <= 1)
+          expect(Math.abs(edge.rest), "to the window's edge").toBeLessThanOrEqual(1);
+
+        await scroller.evaluate((el) => {
+          el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+        });
+        await page.waitForTimeout(200);
+        await shot(page, `${at}-2middle`);
+        const toEnd = () =>
+          scroller.evaluate((el) => {
+            const main = document.querySelector("#main") as HTMLElement;
+            main.scrollTop = main.scrollHeight;
+            el.scrollTop = el.scrollHeight;
+          });
+        await toEnd();
+        await page.waitForTimeout(200);
+        await shot(page, `${at}-3end`);
+
+        const top = Math.min(
+          ...(await card.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))),
+        );
+        const last = await scroller.evaluate((el) => {
+          let low = { bottom: 0, text: "" };
+          const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          const note = (box: DOMRect, text: string) => {
+            if (box.width > 1 && box.height > 1 && box.bottom > low.bottom)
+              low = { bottom: box.bottom, text };
+          };
+          for (let node = words.nextNode(); node; node = words.nextNode()) {
+            const text = node.textContent?.trim();
+            const parent = node.parentElement;
+            // A phone's own bar floats as the notice does.
+            if (!text || !parent || parent.closest("[data-float], .sr-only, [role=dialog]"))
+              continue;
+            if (!parent.checkVisibility({ visibilityProperty: true })) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            for (const box of range.getClientRects()) note(box, text);
+          }
+          for (const button of el.querySelectorAll("button, a[href], input, textarea")) {
+            if (button.closest("[data-float], .sr-only, [role=dialog]")) continue;
+            if (button.checkVisibility({ visibilityProperty: true }))
+              note(button.getBoundingClientRect(), button.textContent ?? "");
+          }
+          return low;
+        });
+        expect(last.bottom, `the end: ${last.text}`).toBeLessThanOrEqual(top - 16);
+
+        // By keyboard: none comes to rest under a notice.
+        const hidden = await scroller.evaluate((el) => {
+          const out: string[] = [];
+          const cards = [...document.querySelectorAll("#klorn-notices > *")]
+            .map((card) => card.getBoundingClientRect())
+            .filter((box) => box.height > 0);
+          const all = [
+            ...el.querySelectorAll<HTMLElement>(
+              "button:enabled, a[href], input:enabled, textarea:enabled",
+            ),
+          ].filter(
+            (one) =>
+              one.checkVisibility({ visibilityProperty: true }) &&
+              !one.closest("[data-float], .sr-only, [role=dialog]"),
+          );
+          document.querySelector("#main")?.scrollTo(0, 0);
+          el.scrollTo(0, 0);
+          for (const one of all) {
+            one.focus();
+            const box = one.getBoundingClientRect();
+            for (const card of cards) {
+              if (box.left < card.right && box.right > card.left && box.bottom > card.top)
+                out.push(`${one.textContent?.trim() || one.getAttribute("aria-label")}`);
+            }
+          }
+          return out;
+        });
+        expect(hidden, "focus under a notice").toEqual([]);
       });
-    const at = await page.evaluate(
-      () => document.activeElement?.getBoundingClientRect().bottom ?? 0,
-    );
-    expect(at).toBeLessThanOrEqual(end - 39);
-    if (path !== "/email") return;
-    // A menu opened there is whole, and the page keeps its place.
-    const top = await scroller.evaluate((el) => el.scrollTop);
-    await page.locator("[data-triage-row]").nth(-2).click({ button: "right" });
-    await expect(page.getByRole("menu")).toBeVisible();
-    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
-    await shot(page, "liquid-notice-menu");
-  });
+    }
+  }
 }
+
+test("a menu opened over the end of the list is whole, and the list keeps its place", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await neverAsked(page);
+  await open(page, "/email");
+  await expect(page.locator(OFFER)).toBeVisible();
+  const scroller = page.locator("[data-mail-scroll]");
+  await scroller.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  const top = await scroller.evaluate((el) => el.scrollTop);
+  await page.locator("[data-triage-row]").nth(-2).click({ button: "right" });
+  await expect(page.getByRole("menu")).toBeVisible();
+  expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
+  await shot(page, "liquid-notice-menu");
+});
 
 for (const [width, height] of [
   [1280, 720],

@@ -254,6 +254,8 @@ test("the first start on a device lands on Home, also when the frame comes late"
   await expect(page).toHaveURL(/\/assistant\/approvals$/);
   await page.goto("/inbox?from=notice");
   await expect(page).toHaveURL(/\/assistant\/approvals\?from=notice$/);
+  // A file may still be on its way.
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("picking an answer sends nothing; Send sends what is on screen and opens the next person", async ({

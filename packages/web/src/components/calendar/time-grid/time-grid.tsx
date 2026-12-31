@@ -242,8 +242,12 @@ export function TimeGrid<E extends GridEvent>({
       const room = isFlat ? FLAT_TOP_ROOM_MINUTES : 30;
       let top = Math.max(0, (Math.min(firstEventMin, firstDueMin) - room) * PX_PER_MINUTE);
       // In a low window the grid keeps its least height and runs on below the page's
-      // edge: only what can be seen of it counts.
-      const page = el.closest("main")?.getBoundingClientRect().bottom ?? window.innerHeight;
+      // edge: only what can be seen of it counts, and nothing under a notice.
+      const main = el.closest("main");
+      const page = main
+        ? main.getBoundingClientRect().bottom -
+          (Number.parseFloat(getComputedStyle(main).paddingBottom) || 0)
+        : window.innerHeight;
       const seen = Math.min(page, window.innerHeight) - el.getBoundingClientRect().top;
       const head = headRef.current?.offsetHeight ?? 0;
       const hours = (seen > head + 40 ? Math.min(seen, el.clientHeight) : el.clientHeight) - head;
@@ -362,6 +366,7 @@ export function TimeGrid<E extends GridEvent>({
   return (
     <div
       ref={scrollRef}
+      data-cal-scroll
       className={
         flat
           ? "ph-cal-grid relative min-h-0 flex-1 overflow-y-auto"
