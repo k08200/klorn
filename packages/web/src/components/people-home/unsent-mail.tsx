@@ -30,11 +30,17 @@ const ComposeV3 = dynamic(() => import("../mail/compose-v3").then((m) => m.Compo
 const SHOWN = 2;
 /** Where each mailbox is on the web (packages/api/src/mail: gmail, outlook, imap-providers). */
 const MAILBOX: Readonly<Record<string, string | undefined>> = {
-  GOOGLE: "https://mail.google.com/mail/u/0/#sent",
   OUTLOOK: "https://outlook.live.com/mail/",
   NAVER: "https://mail.naver.com/",
   ICLOUD: "https://www.icloud.com/mail/",
 };
+/**
+ * With several Gmail accounts in one browser the first would open, and its Sent
+ * folder would not hold the mail. `authuser` asks for this one; Google has no
+ * page on it, and it has not been tried with a real account.
+ */
+const gmailSent = (address: string) =>
+  `https://mail.google.com/mail/?authuser=${encodeURIComponent(address)}#sent`;
 const NONE: ReadonlySet<string> = new Set();
 
 /**
@@ -55,8 +61,19 @@ function UnsentList({ userId }: { userId: string }) {
   // The mail open in the new mail's window; each opening is a window of its own.
   const [open, setOpen] = useState<{ id: string | null; round: number } | null>(null);
   const { accounts } = useConnectedAccounts();
-  const mailbox = ({ fromInboxId }: Mail) =>
-    MAILBOX[accounts.find((account) => account.linkedId === fromInboxId)?.provider ?? ""];
+  const sentFrom = ({ fromInboxId }: Mail) =>
+    accounts.find((account) => account.linkedId === fromInboxId);
+  const mailbox = (mail: Mail) => {
+    const account = sentFrom(mail);
+    return account?.provider === "GOOGLE" && account.email
+      ? gmailSent(account.email)
+      : MAILBOX[account?.provider ?? ""];
+  };
+  const heading = (mail: Mail) => {
+    if (mail.state === "not_sent") return t("unsent.title");
+    const account = sentFrom(mail)?.email;
+    return account ? t("unsent.unconfirmedFrom", { account }) : t("unsent.unconfirmed");
+  };
   const done = useSyncExternalStore(subscribeUnsent, doneUnsent, () => NONE);
   const { data } = useQuery({
     queryKey: queryKeys.email.unsent(),
@@ -105,8 +122,8 @@ function UnsentList({ userId }: { userId: string }) {
           data-state={mail.state}
         >
           <div className="min-w-0 flex-1">
-            <h2 id={`unsent-${mail.id}`}>
-              {t(mail.state === "not_sent" ? "unsent.title" : "unsent.unconfirmed")}
+            <h2 id={`unsent-${mail.id}`} className="[overflow-wrap:anywhere]">
+              {heading(mail)}
             </h2>
             <p>
               {!mail.to && <span>{t("unsent.noRecipient")}</span>}
@@ -122,7 +139,7 @@ function UnsentList({ userId }: { userId: string }) {
             {mail.state === "unconfirmed" && mailbox(mail) && (
               <button
                 type="button"
-                onClick={() => void openExternal(mailbox(mail) as string)}
+                onClick={() => void openExternal(mailbox(mail) as string, { referrer: false })}
                 className="ph-second focus-ring"
               >
                 {t("unsent.look")}

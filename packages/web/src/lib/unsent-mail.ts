@@ -86,6 +86,10 @@ export function tieRefused(sendId: string, id: string | undefined): void {
   if (id) refused.set(sendId, id);
 }
 
+export function isRefused(sendId: string): boolean {
+  return refused.has(sendId);
+}
+
 export function takeRefused(sendId: string): string | undefined {
   const id = refused.get(sendId);
   refused.delete(sendId);

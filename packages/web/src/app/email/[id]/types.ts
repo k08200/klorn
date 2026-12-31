@@ -91,6 +91,8 @@ export interface ReplyDraft {
   filesLost?: readonly string[];
   /** The mail on Home these words come from (lib/unsent-mail.ts). */
   unsentId?: string;
+  /** It came back here because it was refused. */
+  refused?: boolean;
   /** The text Klorn put in; a body that differs from it is the person's own. */
   filledBody?: string;
 }

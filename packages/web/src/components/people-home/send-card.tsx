@@ -8,7 +8,13 @@ import { useAuth } from "../../lib/auth";
 import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { captureClientError } from "../../lib/sentry";
-import { settleUnsent, takeRefused, tieRefused } from "../../lib/unsent-mail";
+import {
+  isRefused,
+  settleUnsent,
+  takeRefused,
+  tieRefused,
+  wordsAreHere,
+} from "../../lib/unsent-mail";
 import { useConnectedAccounts } from "../../lib/use-connected-accounts";
 import { isAnswerLost, isOffline, isRestarting, sendFailure } from "../../lib/write-failure";
 import { Icon, Icons } from "../icons";
@@ -136,6 +142,7 @@ export function SendCard({
         holdSend(result, {
           subject: mail.subject || null,
           restore: (unsentId) => {
+            wordsAreHere(unsentId);
             tieRefused(sendId, unsentId);
             onRestored?.();
           },
@@ -204,6 +211,11 @@ export function SendCard({
         </>
       ) : (
         <p className="ph-send-text">{body}</p>
+      )}
+      {!error && !sending && isRefused(sendId) && (
+        <p role="alert" className="ph-send-error">
+          {t("unsent.here")}
+        </p>
       )}
       {error && (
         <p role="alert" className="ph-send-error">

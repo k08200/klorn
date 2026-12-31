@@ -636,7 +636,7 @@ function EmailDetailView() {
         holdSend(result, {
           subject: sent.subject || null,
           // Also when they have gone to another mail, or written more, meanwhile.
-          restore: (unsentId) => restoreReply(id, { ...sent, unsentId }),
+          restore: (unsentId) => restoreReply(id, { ...sent, unsentId, refused: true }),
         });
       }
       setDraft(null);
@@ -2198,6 +2198,14 @@ function ReplyDraftBox({
           className="m-0 mb-3 rounded-control border border-hairline-control px-3 py-2 text-role-body text-ink"
         >
           {t("emailDetail.replyDraft.filesDropped")}
+        </p>
+      )}
+      {draft?.refused && draft.unsentId && (
+        <p
+          role="alert"
+          className="m-0 mb-3 rounded-control border border-hairline-control px-3 py-2 text-role-body font-medium text-ink"
+        >
+          {t("unsent.here")}
         </p>
       )}
       {draft?.filesLost?.length && !draft.files?.length ? (

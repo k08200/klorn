@@ -3352,6 +3352,10 @@ const ko: Record<string, string> = {
   "compose.confirm.attachments": "첨부: 파일 {count}개, {size}",
   "unsent.title": "보내지 못한 메일이 있어요",
   "unsent.unconfirmed": "보내졌는지 확인하지 못했어요. 보낸 메일함을 확인해 주세요.",
+  "unsent.unconfirmedFrom":
+    "보내졌는지 확인하지 못했어요. {account}의 보낸 메일함을 확인해 주세요.",
+  "unsent.here": "이 메일은 보내지 못했어요.",
+  "unsent.here.closing": "이 창을 닫으면 홈에 남지 않아요.",
   "unsent.to": "받는 사람: {to}",
   "unsent.files": "다시 첨부해야 하는 파일: {names}",
   "unsent.discard": "버리기",
