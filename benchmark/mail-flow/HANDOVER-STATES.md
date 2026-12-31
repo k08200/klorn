@@ -23,7 +23,8 @@ call for each incoming mail, about 90 calls of 6,000 to 8,000 tokens, $0.08 to $
 two sets for a result that counts, so about 330 won at most. No run before the founder has agreed to the sum.
 
 **Free times, for the record.** Set 34: 12 offers sent, 12 right, 0 of 20 that must stay: passed. Set 35: 6 sent, 3 right,
-0 of 20: not passed, since the model did sums wrongly; code does them now, and sets 36 and 37 follow (sum agreed).
+0 of 20: not passed, since the model did sums wrongly; code does them now. Set 36: 15 sent, 13 right, 1 of 20 that must
+stay: not passed (a condition of the owner's own was overlooked). Set 37 is written and not run.
 
 ## Seven questions, answered
 
