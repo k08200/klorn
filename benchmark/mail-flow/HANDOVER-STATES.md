@@ -17,6 +17,14 @@ The same gap was found in the replies to support desks; they were tested again w
 set is little. A test with exactly what the product can give is due before anybody relies on the state. It costs
 money, so the founder has to agree to the sum first.
 
+**The next set** is being written: `STATES-FORMAT.md`, whole mailboxes over time, about 120 mails, with only what the
+product can give. It is judged with the product's own code and prompt, so it waits until those stand. Expected price: one
+call for each incoming mail, about 90 calls of 6,000 to 8,000 tokens, $0.08 to $0.11 a run (120 to 165 won); two runs or
+two sets for a result that counts, so about 330 won at most. No run before the founder has agreed to the sum.
+
+**Free times, for the record.** Set 34: 12 offers sent, 12 right, 0 of 20 that must stay: passed. Set 35: 6 sent, 3 right,
+0 of 20: not passed, since the model did sums wrongly; code does them now, and sets 36 and 37 follow (sum agreed).
+
 ## Seven questions, answered
 
 Looked up in the founder's own messages to this session. **Decided** is what the founder said; **proposed** is mine.
