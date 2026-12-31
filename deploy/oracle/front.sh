@@ -36,7 +36,7 @@ known() {
 }
 # Whole or not at all: written beside its place, on the disk, then moved over it.
 word() {
-	install -d -m 700 "$DIR/front" && (umask 077; printf %s "$1" >"$WORD.next") && sync "$WORD.next" && mv "$WORD.next" "$WORD"
+	install -d -m 700 "$DIR/front" && (umask 077; printf %s "$1" >"$WORD.next") && chmod 600 "$WORD.next" && sync "$WORD.next" && mv "$WORD.next" "$WORD"
 }
 # What Caddy itself sees. No answer, or no file, is never a yes.
 seen() { local x; x=$(docker exec "$C" cat /etc/caddy/front/to 2>/dev/null) && [ -n "$x" ] && [ "$x" = "$1" ]; }
