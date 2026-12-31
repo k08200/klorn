@@ -74,7 +74,7 @@ Then the nightly copy (below). A database without a copy outside is not ready.
 
 | | Step | Check before the next one |
 |---|---|---|
-| 1 | Hours before: `move.sh check` on b. Changes nothing | `READY` |
+| 1 | Hours before: `move.sh check`, then `move.sh lock-test`, on b. Neither changes anything ([below](#the-lock-test)) | `READY`; `ALLOWED` and `UNCHANGED` |
 | 2 | The nightly backup of today is there | its run is green |
 | 3 | Caddy answers "back in a few minutes"; the API still runs and ends its work | a page shows it |
 | 4 | Wait a minute, so that held mails leave. Then stop **every** API, on both machines and anywhere else, and the update timer | `docker ps`; the old host is suspended |
@@ -97,6 +97,20 @@ Step 5 by itself:
   Supabase as before; nothing was lost.
 
 It costs Supabase traffic of about the size of the uncompressed data, once a try.
+
+### The lock test
+
+Step 5 makes our role on Supabase read-only. Whether Supabase allows that is asked
+before, by [lock-test.sql](../../deploy/oracle/database/lock-test.sql):
+
+- one transaction sets it, looks whether it is there, and is **always rolled back**;
+- until it is committed no other session sees it, so production writes on;
+- it reads and writes no table, waits for nothing longer than 2 seconds, and a
+  lost connection rolls it back too;
+- at the end it compares the role's settings with those from before.
+
+It cannot show that the pooler gives a **new** session the setting. `to-own` looks
+at that itself after the real lock, and its comparison of both sides finds any write.
 
 ## An update without a stop, with the database on b
 
@@ -131,6 +145,20 @@ A Microsoft mailbox, whose token changes with use, may ask to be connected again
 **Decide within a day of the move.** Until then Supabase stays untouched and read-only.
 Later the way still exists, but a free project that nobody uses is paused, and
 our data may have outgrown it. Then remove the project and its data for good.
+
+## A new password for the API
+
+A stop of a minute or two. Stop the update timer (it would start the API again) and
+the API, on every machine, then:
+
+```bash
+sudo /opt/klorn-db/setup.sh new-password --api-is-off        # on the primary
+sudo /opt/klorn-db/setup.sh pack <the partner's public key>  # on the primary: a sealed text
+sudo /opt/klorn-db/setup.sh take < pack.txt                  # on the partner, with that text
+sudo /opt/klorn-db/use-database.sh own                       # on both
+```
+
+Then start the API and the timer again. No value is shown at any step.
 
 ## If b dies
 
