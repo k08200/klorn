@@ -1,5 +1,5 @@
 // @ts-nocheck: a port, kept word for word so that later changes carry over file by file.
-// Source: benchmark/mail-flow/send-alone.mjs at commit 1a3a2ec1c of the mail-flow benchmark.
+// Source: benchmark/mail-flow/send-alone.mjs at commit cdae95379 of the mail-flow benchmark.
 // Changed: the imports, the formatting and a lint comment, nothing else. Do not edit the rules here first;
 // change them in the benchmark, measure, and carry the change over (support-reply/rules.ts
 // holds the types).
@@ -32,7 +32,7 @@ export const caseNumbersIn = (text) => [...new Set((text.match(CASE_RE) ?? []).m
 
 /** Something that cannot be undone, in what they ask: never answered alone. */
 const FINAL_RE =
-  /\b(?:shred|destroy|erase|delet\w+|wipe|permanent(?:ly)?|irreversib\w+|cannot be (?:undone|restored|recovered)|can't (?:bring|get) (?:it|any of it|them) back|cancel(?:lation)? of (?:the|your) (?:account|contract))\b|파기|폐기|삭제|영구|복구(?:가|는)?\s?(?:되지|안|불가)|되살릴 수 없|되돌릴 수 없|해지|销毁|删除|注销|无法恢复|不可恢复|不能恢复|解约/i;
+  /\b(?:shred|destroy|erase|delet\w+|wipe|permanent(?:ly)?|irreversib\w+|cannot be (?:undone|restored|recovered)|can't (?:bring|get) (?:it|any of it|them) back|cancel(?:lation)? of (?:the|your) (?:account|contract))\b|파기|폐기|삭제|영구|복구(?:가|는)?\s?(?:되지|안|불가)|되살릴 수 없|되돌릴 수 없|(?<!정|따뜻|조용|불편|시원|가능)해지|销毁|删除|注销|无法恢复|不可恢复|不能恢复|解约/i;
 export const asksForSomethingFinal = (mail) => FINAL_RE.test(`${mail.subject}\n${mail.body}`);
 
 /** They want something that identifies or pays for the owner: a card, an account, an identity paper, a code. */

@@ -1,6 +1,6 @@
 // biome-ignore-all lint/suspicious/noDuplicateElseIf: the ported loop asks again after it added one.
 // @ts-nocheck: a port, kept word for word so that later changes carry over file by file.
-// Source: benchmark/mail-flow/calendar.mjs at commit 1a3a2ec1c of the mail-flow benchmark.
+// Source: benchmark/mail-flow/calendar.mjs at commit cdae95379 of the mail-flow benchmark.
 // Changed: the imports, the formatting and a lint comment, nothing else. Do not edit the rules here first;
 // change them in the benchmark, measure, and carry the change over (support-reply/rules.ts
 // holds the types).

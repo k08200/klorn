@@ -1,4 +1,4 @@
-// Source: packages/api/scripts/mail-flow-plan-prompts.ts at commit 1a3a2ec1c of the mail-flow
+// Source: packages/api/scripts/mail-flow-plan-prompts.ts at commit cdae95379 of the mail-flow
 // benchmark. Changed: the import and the type threadPrompt takes, nothing of what the
 // model is asked.
 /** Two readings of one mail. Neither writes a sentence that is sent: they only point at words. */

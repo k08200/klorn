@@ -1,7 +1,7 @@
 /**
  * The ported rules with their types: the one door to reply-plan.ts and what
  * it stands on, which stay as the benchmark has them (untyped, see their head).
- * Types from benchmark/mail-flow/reply-plan.d.mts at commit 1a3a2ec1c.
+ * Types from benchmark/mail-flow/reply-plan.d.mts at commit cdae95379.
  */
 
 import * as plan from "./reply-plan.js";

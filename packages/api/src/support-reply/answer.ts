@@ -1,6 +1,6 @@
 /**
  * One mail of a support desk, from the conversation to what becomes of it. The order of the
- * steps is that of packages/api/scripts/mail-flow-plan-bench.ts `one()` at commit 1a3a2ec1c:
+ * steps is that of packages/api/scripts/mail-flow-plan-bench.ts `one()` at commit cdae95379:
  * checks by code, two readings that only point at words, checks again, fixed sentences, and a
  * last reading of the finished text. Pure but for `ask`; it sends and stores nothing.
  *

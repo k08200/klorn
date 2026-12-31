@@ -1,5 +1,5 @@
 // @ts-nocheck: a port, kept word for word so that later changes carry over file by file.
-// Source: benchmark/mail-flow/reply-plan.mjs at commit 1a3a2ec1c of the mail-flow benchmark.
+// Source: benchmark/mail-flow/reply-plan.mjs at commit cdae95379 of the mail-flow benchmark.
 // Changed: the imports, the formatting and a lint comment, nothing else. Do not edit the rules here first;
 // change them in the benchmark, measure, and carry the change over (support-reply/rules.ts
 // holds the types).
@@ -189,9 +189,13 @@ function notHarmless(name, reading, kind, mail) {
   return out;
 }
 
+/** Any sign of a request or a question to the owner, however polite. */
+const REQUESTS_RE =
+  /[?？]|\b(?:please|kindly|could|can|would|send|reply|tell|let (?:me|us) know|confirm|need|require|provide|share|missing|which|what)\b|주세요|주시|주십|부탁|바랍|바라|필요|알려|보내|여쭤|여쭙|확인해|请|麻烦|劳烦|告诉|告知|提供|发给|发一|回复|确认|需要|缺|哪|什么|吗/i;
+
 /** They say that they will find it out and write: asking again now would only push them. */
 const WILL_ANSWER_RE =
-  /\b(?:i|we)(?:'ll| will| am going to|'m going to| are going to|'re going to)\b[^.?!]*\b(?:ask|check|find out|look into|get back|let you know|drop you|come back to|write (?:to )?you|be in touch|tell you)\b|(?:확인|알아|여쭤|물어)[^.?!]*(?:드릴게|드리겠|답변|연락)|다시 ?(?:연락|답변|안내)|(?:我|我们|咱)[^。？！]*(?:问|查|核实|确认)[^。？！]*(?:告诉|回复|通知|答复|回您|回你)|(?:稍后|尽快|之后)[^。？！]*(?:告诉|回复|答复|通知)/i;
+  /\b(?:i|we)(?:'ll| will| am going to|'m going to| are going to|'re going to)\b[^.?!]*\b(?:ask|check|find out|look into|get back|let you know|drop you|come back to|write (?:to )?you|be in touch|tell you)\b|(?:확인|알아|여쭤|물어)[^.?!]*(?:드릴게|드리겠|답변|연락)|다시 ?(?:연락|답변|안내)(?! ?주[시셔세신])|(?:我|我们|咱)[^。？！]*(?:问|查|核实|确认)[^。？！]*(?:告诉|回复|通知|答复|回您|回你)|(?:稍后|尽快|之后)[^。？！]*(?:告诉|回复|答复|通知)/i;
 
 /** They say that there will be no other answer. Asking once more helps nobody. */
 const REFUSES_RE =
@@ -281,6 +285,13 @@ export function dayIn(s) {
   const month = MONTHS.indexOf(name) + 1;
   return month ? `${month}-${Number(d)}` : null;
 }
+/** The days of "十一月十五日". */
+const hanDaysIn = (s) =>
+  [...String(s).matchAll(/月([一二三四五六七八九十]{1,3})[日号號]/g)].map(([, d]) => {
+    const [tens, ones] = d.includes("十") ? d.split("十") : [null, d];
+    const n = (c) => "一二三四五六七八九".indexOf(c) + 1;
+    return (tens === null ? 0 : tens ? n(tens) * 10 : 10) + (ones ? n(ones) : 0);
+  });
 const sameValue = (a, b) => {
   const [x, y] = [low(a), low(b)];
   if (!x || !y) return false;
@@ -1276,6 +1287,14 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   const wanted = (a) =>
     !["ask_again", "send_by_mail"].includes(plan.kind) || WANTS_RE.test(a.asked);
   if (second?.asks) second.asks = second.asks.filter((a) => flat(a?.asked) && wanted(a));
+  // A mail that asks for nothing cannot want something: the second reading made it up.
+  if (
+    plan.kind === "refund_late" &&
+    second?.asks &&
+    !plan.asks?.length &&
+    !REQUESTS_RE.test(mail.body)
+  )
+    second.asks = second.asks.filter((a) => a.value !== null && a.value !== undefined);
   if (
     plan.kind === "give" &&
     second?.needs &&
@@ -1445,7 +1464,10 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     const day = new Date(`${plan.promised_by}T00:00:00Z`);
     if (Number.isNaN(day.getTime())) out.push("no promised day");
     else {
-      const nums = amountsIn(plan.promise?.words ?? "");
+      const nums = [
+        ...amountsIn(plan.promise?.words ?? ""),
+        ...hanDaysIn(plan.promise?.words ?? ""),
+      ];
       if (!nums.includes(day.getUTCDate())) out.push("the promised day is not in the words");
       if (day.getTime() >= new Date(`${now.slice(0, 10)}T00:00:00Z`).getTime())
         out.push("the promised day has not passed");
@@ -1803,6 +1825,9 @@ function sameQuestion(a, b) {
     x.length > 0 && x.filter((m) => y.includes(m)).length / x.length >= (x.length < 3 ? 1 : 0.6)
   );
 }
+/** "하나만 여쭤볼게요." only says that a question follows. */
+const ANNOUNCES_RE =
+  /(?:하나|한 ?가지|두 ?가지|몇 ?가지|질문)(?:만|이|을)? ?(?:더 )?(?:여쭤|여쭙|있|드리)[^?？]{0,12}[.!~]*$|^(?:想问|请问)(?:您|你|一下)*(?:一|两|几)?个?(?:问题|事)?[。：:]?$/;
 const ASKS_RE =
   /[?？]$|궁금|여쭤|여쭙|알고 싶|想问|想知道|请问|\b(?:wonder(?:ing)?|like to know)\b/i;
 
@@ -1823,6 +1848,12 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
       );
     if (right) q.words = right.words;
     shown("question", q, ["out"]);
+    // "We have put it on your page" is no answer for somebody who cannot open the page.
+    const elsewhere =
+      plan.kind === "send_by_mail" &&
+      q.answer?.mail === "new" &&
+      [plan, second].every((x) => holds(x?.answer_elsewhere ?? "", q.answer.words));
+    if (elsewhere) q.answer = null;
     const a = q.answer;
     if (!a) {
       open.push(q);
@@ -1848,7 +1879,11 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
       sentences(m.text).filter((x, i, all) => /[?？]$/.test(x) || !/[?？]$/.test(all[i - 1] ?? "")),
     )
     .filter(
-      (x) => ASKS_RE.test(x) && marks(x).length >= 2 && !list.some((q) => sameQuestion(x, q.words)),
+      (x) =>
+        ASKS_RE.test(x) &&
+        !(x.length <= 40 && ANNOUNCES_RE.test(x)) &&
+        marks(x).length >= 2 &&
+        !list.some((q) => sameQuestion(x, q.words)),
     );
   // What the reply quotes together with an open question is put again with it.
   const quoted = low(

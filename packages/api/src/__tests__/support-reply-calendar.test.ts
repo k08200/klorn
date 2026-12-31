@@ -1,5 +1,5 @@
 // @ts-nocheck: the benchmark's own tests of the ported rules (support-reply/calendar.ts).
-// Source: benchmark/mail-flow/test-calendar.mjs at commit 1a3a2ec1c.
+// Source: benchmark/mail-flow/test-calendar.mjs at commit cdae95379.
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import {

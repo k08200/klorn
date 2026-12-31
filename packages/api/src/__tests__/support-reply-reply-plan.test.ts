@@ -1,5 +1,5 @@
 // @ts-nocheck: the benchmark's own tests of the ported rules (support-reply/reply-plan.ts).
-// Source: benchmark/mail-flow/test-reply-plan.mjs at commit 1a3a2ec1c. Left out: what needs
+// Source: benchmark/mail-flow/test-reply-plan.mjs at commit cdae95379. Left out: what needs
 // personal.mjs, which is not ported, and the paid answers of sets 22 to 25.
 import assert from "node:assert/strict";
 import { test } from "vitest";
