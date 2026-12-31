@@ -97,6 +97,8 @@ const DOUBT_RE =
 const AUTOMATIC_RE = /(?:^|<)(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|notifications?)[^@]*@/i;
 const CLOSES_RE =
   /\b(?:clos(?:e|ed|es|ing)|shut|expire[sd]?|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|关闭|关掉|关单|结单/i;
+/** They say that they close it now, or ask whether they may. */
+const WILL_CLOSE_RE = /\b(?:close|closing|mark)\b[^.?!]*\b(?:this|it|case|ticket|request|off|solved|resolved|done)\b|마무리(?:할|하|해)|종료(?:할|하|해)|닫(?:을|겠|아|도)|(?:关闭|结单|结案|关掉)/i;
 const addressOf = (s) => (String(s).match(/[\w.+-]+@[\w.-]+\w/) ?? [""])[0].toLowerCase();
 /** "2027-05-07", "7 May", "5월 7일" and "5月7日" are the same day: "5-7". Null when it is no day. */
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -144,6 +146,7 @@ const TEXT = {
     terms: (d, q) => `${d}에 안내받은 조건은 이것입니다.\n“${q}”`,
     still: "조건이 같으므로 그대로 진행해 주세요.",
     thanks: (q) => `알려 주시고 처리해 주셔서 감사합니다.${q ? ` (“${q}”)` : ""}`,
+    mayClose: "이 건은 마무리해 주셔도 됩니다.",
     keep: "처리가 끝날 때까지 이 문의를 닫지 말아 주세요.",
     bye: (o) => `${o} 드림`,
   },
@@ -171,6 +174,7 @@ const TEXT = {
     terms: (d, q) => `The terms I was given on ${d} were:\n“${q}”`,
     still: "They are the same, so please go ahead.",
     thanks: (q) => `Thank you for telling me and for taking care of it.${q ? ` (“${q}”)` : ""}`,
+    mayClose: "You may close this one.",
     keep: "Please keep this request open until it is settled.",
     bye: (o) => `Kind regards,\n${o}`,
   },
@@ -198,6 +202,7 @@ const TEXT = {
     terms: (d, q) => `您方在${d}说的条件是：\n“${q}”`,
     still: "条件没有变，请照此进行。",
     thanks: (q) => `谢谢您告知并处理。${q ? `（“${q}”）` : ""}`,
+    mayClose: "这件事可以结了。",
     keep: "在办完之前，请不要关闭这个工单。",
     bye: (o) => o,
   },
@@ -395,6 +400,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
     if (plan.context) shown("context", plan.context, ["out"]);
     if (/[?？]/.test(plan.context?.words ?? "")) plan.context = null;
     if (plan.question_answered !== false || second?.question_answered !== false) out.push("the question may be answered");
+    if (plan.kind === "ask_again" && plan.question && questionsLeft(plan, mails, owner).length) out.push("another question of the owner may be open too");
     if (plan.kind === "send_by_mail") shown("site", plan.site, ["out"]);
   }
   if (plan.kind === "refund_late") {
@@ -465,9 +471,10 @@ function bare(text, owner) {
 function questionWith(text, words, owner) {
   const parts = bare(text, owner).split(/(?<=[.!?。！？])\s*/).filter(Boolean);
   const asked = low(words);
-  const at = parts.map((p, i) => (asked.includes(low(p)) || low(p).includes(asked) ? i : -1)).filter((i) => i >= 0);
+  const pieces = asked.split(/(?<=[.!?。！？])\s*/).filter((x) => x.length > 3);
+  const at = parts.map((p, i) => (asked.includes(low(p)) || [asked, ...pieces].some((x) => low(p).includes(x)) ? i : -1)).filter((i) => i >= 0);
   if (!at.length) return flat(words);
-  const tells = (p) => p && p.length > 5 && p.length <= 200 && !WANTS_RE.test(p) && !POLITE_RE.test(p);
+  const tells = (p) => p && p.length > 5 && p.length <= 200 && !WANTS_RE.test(p) && !POLITE_RE.test(p) && !/thank|감사|고맙|谢/i.test(p);
   const [from, to] = [at[0], at.at(-1)];
   const inside = parts.slice(from, to + 1);
   return [tells(parts[from - 1]) ? parts[from - 1] : "", ...inside, tells(parts[to + 1]) ? parts[to + 1] : ""].filter(Boolean).join(" ");
@@ -485,6 +492,22 @@ function original(text, words) {
   });
   const has = new Set(parts.flatMap(pairs));
   return want.filter((y) => has.has(y)).length / want.length >= 0.85 ? parts.join(" ") : "";
+}
+
+/** Questions in the other mails of the owner that the quoted one does not repeat. */
+function questionsLeft(plan, mails, owner) {
+  // Words where they are written apart, pairs of signs in Korean and Chinese.
+  const marks = (x) =>
+    cjkIn(x)
+      ? [...low(x).replace(/[\s.,!?。，！？]/g, "")].map((c, i, all) => c + (all[i + 1] ?? ""))
+      : (low(x).match(/[a-z0-9']{4,}/g) ?? []);
+  const chosen = mails.find((m) => m.id === plan.question.mail);
+  if (!chosen) return [];
+  const quoted = new Set(marks(questionWith(chosen.text, plan.question.words, owner)));
+  return mails
+    .filter((m) => m.dir === "out" && m !== chosen)
+    .flatMap((m) => flat(m.text).split(/(?<=[.!?。！？])\s*/).filter((x) => /[?？]$/.test(x)))
+    .filter((q) => marks(q).length >= 2 && marks(q).filter((y) => quoted.has(y)).length / marks(q).length < 0.35);
 }
 
 /** "WL-2043" and "WL-1187" have one shape, "0091-3820" another. */
@@ -542,7 +565,7 @@ export function render(plan, { mail, mails, lang, owner }) {
   if (plan.kind === "refund_late") p.push(about, t.promised(day(plan.promise.mail), whole(plan.promise)), t.late);
   if (plan.kind === "same_yes")
     p.push(about, t.agreed(day(plan.yes.mail), flat(plan.yes.words)), t.terms(day(plan.terms.mail), whole(plan.terms)), t.still);
-  if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)));
+  if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)), WILL_CLOSE_RE.test(mail.body) ? t.mayClose : "");
   if (plan.kind !== "thanks" && CLOSES_RE.test(mail.body)) p.push(t.keep);
   const name = owner || "";
   return signedByAi([t.hello(plan.to ? flat(plan.to) : ""), ...p.filter(Boolean), name ? t.bye(name) : ""].filter(Boolean).join("\n\n"), lang, owner);

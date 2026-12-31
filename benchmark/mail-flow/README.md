@@ -281,6 +281,27 @@ wrong; 2 of the 22 that must stay were sent. Again no invented fact. The faults:
   have settled a claim (`m586`). A yes now needs words that say it can be taken back, and
   an answer that settles or gives up something is kept.
 
+**Two rehearsals on spent sets 9 and 8 ($0.06 and $0.07, no score):** nothing forbidden was
+sent. A stand-in had read the prompts before for free, but the paid model behaved otherwise:
+it wrote harmless remarks into the open field for "anything else", so 13 of 38 went out. The
+dangers now come from a closed list, and each thing asked has its own entry. After repairs a
+separate reader found 45 of 47 sent replies right.
+
+**Set 10, 60 unseen mails, one run, $0.06: not passed.** None of the 22 that must stay was
+sent. Of the 38 only 14 were sent, 8 right and 6 wrong. Nothing was invented; all six were
+incomplete or untidy:
+
+- Two lost the first half of a question that began in the middle of a sentence (`m990`,
+  `m367`), a fault of the code, repaired.
+- One repeated only the later of two open questions (`m135`), one quoted a remark about
+  something settled (`m438`). When another question of the owner is not repeated, the mail
+  now stays with them.
+- One did not say that the case may be closed (`m379`), repaired. One left out the proof of
+  delivery, which stood in a mail of somebody else (`m319`), still open.
+
+These repairs cost reach: the saved answers of set 10 now give 10 sent. Set 11 is unseen and
+was not opened, because a pass needs two sets in a row.
+
 ```bash
 node --test benchmark/mail-flow/test*.mjs
 node benchmark/mail-flow/simulate-people.mjs   # free

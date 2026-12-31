@@ -223,3 +223,25 @@ test("another case at the same desk stays out of the story, also when its number
   assert.deepEqual(r.why, []);
   assert.doesNotMatch(r.text, /3820/);
 });
+
+test("a question that starts in the middle of a sentence keeps its first half", () => {
+  const mails = [M("m2", "2027-03-05", "out", "The piano is lovely, can we buy it at the end? If so, does the rent count?"), beside];
+  const mail = { ...base, body: "Our summer hours are nine to five." };
+  const plan = { ...no, kind: "ask_again", question: { mail: "m2", words: "can we buy it at the end? If so, does the rent count?" }, question_answered: false };
+  assert.match(run(plan, { ...no, kind: "ask_again", asks: [], question_answered: false }, { mail, mails }).text, /can we buy it at the end\? If so, does the rent count\?”/);
+});
+
+test("another question of the owner that is not repeated keeps the mail for them", () => {
+  const first = M("m1", "2027-03-01", "out", "Is there any chicken in the salmon food?");
+  const later = M("m2", "2027-03-05", "out", "Which animal does the fat come from?");
+  const plan = { ...no, kind: "ask_again", question: { mail: "m2", words: later.text }, question_answered: false };
+  const at = (mails) => run(plan, { ...no, kind: "ask_again", asks: [], question_answered: false }, { mail: { ...base, body: "Mix it with the old food for a week." }, mails }).why.join();
+  assert.match(at([first, beside, later]), /another question/);
+  assert.equal(at([later, beside]), "");
+});
+
+test("a solved matter may be closed when they say that they close it", () => {
+  const at = (body) => run({ ...no, kind: "thanks", solved: "the lamp is repaired" }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body }, mails: [order, asked, beside] }).text;
+  assert.match(at("Good news, the lamp is repaired. I will close this case now."), /You may close this one/);
+  assert.doesNotMatch(at("Good news, the lamp is repaired."), /close/);
+});
