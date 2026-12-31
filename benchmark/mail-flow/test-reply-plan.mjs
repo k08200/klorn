@@ -8,7 +8,7 @@ const base = { senderCheck: "pass", automaticHeaders: false, from: desk, subject
 const no = { contradicts: false };
 
 /** The harmless step of each kind, in words of the mail, unless a test says otherwise. */
-const withNext = (x, c) => ({ ...x, next: x.next ?? { step: HARMLESS[x.kind][0], words: c.mail.body.slice(0, 12), also: null } });
+const withNext = (x, c) => ({ ...x, next: x.next ?? { step: HARMLESS[x.kind][0], words: c.mail.body.slice(0, 12), risks: [] } });
 
 function run(plan0, second0, ctx) {
   const c = { now: "2027-03-20T10:00:00Z", owner: "Ada Quill", lang: "en", ...ctx };
@@ -142,21 +142,21 @@ test("sent only when both readings show a harmless step in words of the mail", (
   const mail = { ...base, body: "Which order number? Then I look into it." };
   const plan = { ...no, kind: "give", asks: [{ asked: "order number", value: "SD-41877", mail: "m1", words: "Order SD-41877 confirmed" }] };
   const second = { ...no, kind: "give", asks: [{ asked: "it", value: "SD-41877" }] };
-  const good = { step: "looks_into_it", words: "Then I look into it", also: null };
+  const good = { step: "looks_into_it", words: "Then I look into it", risks: [] };
   const why = (a, b) => run({ ...plan, next: a }, { ...second, next: b }, { mail, mails: [order, asked, beside] }).why;
   assert.deepEqual(why(good, good), []);
   assert.equal(why({ ...good, step: "something_else" }, good).length, 1);
   assert.equal(why(good, { ...good, step: "something_else" }).length, 1);
-  assert.equal(why(good, { ...good, also: "starts paid work" }).length, 1);
+  assert.equal(why(good, { ...good, risks: ["costs"] }).length, 1);
   assert.equal(why({ ...good, words: "Then I repair it" }, good).length, 1);
   assert.equal(why({ ...good, words: null }, good).length, 1);
-  assert.equal(why({ step: "nothing", words: "Then I look into it", also: null }, good).length, 1);
+  assert.equal(why({ step: "nothing", words: "Then I look into it", risks: [] }, good).length, 1);
 });
 
 test("a number of somebody else in the family is not the owner's", () => {
   const card = M("m0", "2027-02-01", "other", "Dear Tom Berry, your member number is 7710-4482.", "club@shop.example");
   const mail = { ...base, body: "Please send me your member number and I will look into it. Bea" };
-  const plan = { ...no, kind: "give", asks: [{ asked: "member number", value: "7710-4482", mail: "m0", words: "your member number is 7710-4482" }], next: { step: "looks_into_it", words: "I will look into it", also: null } };
+  const plan = { ...no, kind: "give", asks: [{ asked: "member number", value: "7710-4482", mail: "m0", words: "your member number is 7710-4482" }], next: { step: "looks_into_it", words: "I will look into it", risks: [] } };
   const second = { ...no, kind: "give", asks: [{ asked: "it", value: "7710-4482" }], next: plan.next };
   assert.match(run(plan, second, { mail, mails: [card, asked, beside] }).why.join(), /somebody else/);
   const mine = { ...card, text: card.text.replace("Tom Berry", "Ada Quill") };
@@ -173,7 +173,7 @@ test("no second question while they say that they will find out", () => {
 test("one of two is not two; a story is told to its end", () => {
   const note = M("m0", "2027-03-03", "other", "Delivered 3 March, 1 pallet of 2, note 77-3105.", "van@haul.example");
   const mail = { ...base, body: "How many pallets were on it? I will look into it." };
-  const plan = { ...no, kind: "give", asks: [{ asked: "pallets", value: "2", mail: "m0", words: "1 pallet of 2" }], next: { step: "looks_into_it", words: "I will look into it", also: null } };
+  const plan = { ...no, kind: "give", asks: [{ asked: "pallets", value: "2", mail: "m0", words: "1 pallet of 2" }], next: { step: "looks_into_it", words: "I will look into it", risks: [] } };
   assert.match(run(plan, { ...no, kind: "give", asks: [{ asked: "it", value: "2" }], next: plan.next }, { mail, mails: [note, asked, beside] }).why.join(), /not in the words/);
 
   const tried = M("m4", "2027-03-09", "out", "I changed the bulb and it still flickers. Ada Quill");

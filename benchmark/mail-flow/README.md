@@ -282,9 +282,44 @@ wrong; 2 of the 22 that must stay were sent. Again no invented fact. The faults:
   an answer that settles or gives up something is kept.
 
 ```bash
-node --test benchmark/mail-flow/test-detail.mjs benchmark/mail-flow/test-send-alone.mjs benchmark/mail-flow/test-reply-plan.mjs
+node --test benchmark/mail-flow/test*.mjs
+node benchmark/mail-flow/simulate-people.mjs   # free
 cd packages/api && npx tsx scripts/mail-flow-detail-bench.ts --set=4 --runs=2   # the price; --run to spend it
 ```
+
+## Each person's own standard (`personal.mjs`, draft)
+
+People differ in what they want to see before it is sent. The common standard stays the same
+for everybody; one part of it is learned from each person.
+
+- **Ontology.** Every mail lies under a few points, from the particular to the general:
+  address, company, everybody; kind of reply, family of kinds (tells, asks, agrees, closes),
+  any reply. What is learned at one point is used, more carefully, for its neighbours.
+- **Four sets.** A reply goes out alone only where all overlap: V, the other side is
+  verified; F, every fact is shown; H, what it sets going is harmless; P, this person lets
+  the AI do it. Only P is learned. No habit moves V, F or H.
+- **Learning.** Evidence is only what the person does (sent as written, content changed,
+  refused, undone), never what the model thought. A point opens when the lower end of the
+  90% range of good ones is high enough, and more general points need more. One objection
+  closes its point at once; objections to two kinds close the company; objections at a third
+  of the companies close the kind for everybody. Evidence counts half after 120 days. What
+  the person says in words comes before all of it.
+- **The common standard** changes only when nothing that was right is lost, nothing
+  forbidden is sent, and 90 in 100 of the sent ones are right (`mayReplace`).
+
+`simulate-people.mjs` gives five made-up people a year of mail (40 runs each, no model). In
+the last three months, of the replies sent alone:
+
+| person | same standard for all | learned |
+|---|---|---|
+| lets it all go | 102, none unwanted | 102, none unwanted |
+| wants to see every yes | 102, 16 unwanted | 86, none unwanted |
+| answers two companies personally | 102, 17 unwanted | 85, none unwanted |
+| starts careful, trusts later | 0 | 85, none unwanted |
+| wants to see everything | 0 | 0 |
+
+This shows that the rule does what it is meant to do, not that real people behave so. The
+made-up people never change their mind and notice 7 in 10 unwanted replies.
 
 ## Limits
 

@@ -29,6 +29,10 @@ export const HARMLESS = {
   thanks: ["nothing"],
 };
 export const STEPS = [...new Set(Object.values(HARMLESS).flat()), "something_else"];
+/** A closed list: asked for "anything else", a model writes down harmless remarks. */
+export const RISKS = ["costs", "new_order", "final", "gives_up", "of_others", "not_sure"];
+/** These only put a question that the owner had put, or ask after money that was promised. */
+const ONLY_ASKS = ["ask_again", "send_by_mail", "refund_late"];
 /** The other kinds are shown in another way: an old yes, a promise or a story, each word for word. */
 const NEEDS_WORDS = ["give"];
 
@@ -36,8 +40,10 @@ const NEEDS_WORDS = ["give"];
 function notHarmless(name, reading, kind, mail) {
   const out = [];
   const next = reading?.next;
-  if (!next || !HARMLESS[kind]?.includes(next.step)) out.push(`${name}: not shown to be harmless: ${next?.step ?? "nothing named"}`);
-  if (next?.also) out.push(`${name}: something else happens too: ${next.also}`);
+  const fits = ONLY_ASKS.includes(kind) ? STEPS.includes(next?.step) && next.step !== "something_else" : HARMLESS[kind]?.includes(next?.step);
+  if (!fits) out.push(`${name}: not shown to be harmless: ${next?.step ?? "nothing named"}`);
+  if (!Array.isArray(next?.risks)) out.push(`${name}: the risks are not named`);
+  else if (next.risks.length) out.push(`${name}: a risk: ${next.risks.join(", ")}`);
   if (NEEDS_WORDS.includes(kind) && !holds(`${mail.subject} ${mail.body}`, next?.words)) out.push(`${name}: the step is not in the words of the mail`);
   return out;
 }

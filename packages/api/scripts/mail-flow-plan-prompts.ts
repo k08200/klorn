@@ -66,7 +66,14 @@ Answer with JSON only:
      "nothing": the matter is over,
      "something_else": anything else, or when you are not sure,
    "words": the words of the new mail that say what they will do then, copied exactly; null when the mail does not say it,
-   "also": anything more that the reply would start, accept, end, admit, cost or give up, for the owner or somebody else; null when there is nothing
+   "risks": what else the reply of this kind would bring about. Only these, and only when the mails show it; [] when none fits:
+     "costs": the owner or somebody else would have to pay, or it is left open whether they pay,
+     "new_order": something is ordered, booked or accepted that the owner has not asked for or agreed to in an earlier mail,
+     "final": something is cancelled, deleted, thrown away, sent away, cut, printed or published, and cannot be taken back. Closing this case once it is solved does not count,
+     "gives_up": the owner admits a fault, or gives up money, a right or a claim,
+     "of_others": it passes on something private about another person, or a code or a password,
+     "not_sure": one of the facts may be out of date, may belong to another matter, or is only a guess.
+     A deadline, an advertisement, a wish, or what the desk will do for free anyway is no risk
  },
  "solved": for "thanks": the words of the new mail that say what was fixed, at most 20 words, else null
 }`;
@@ -74,11 +81,11 @@ Answer with JSON only:
 /** Second reading: the same questions from the other side, without knowing the first. */
 export const SECOND_SYSTEM = `You read one new mail from a support desk to the owner of a mailbox, with all earlier mails. Work in this order.
 
-1. List every single thing the desk needs from the owner: a detail, a document, a decision, an action. "Please reply", "let me know if there is anything else", small talk, tips ("if it hangs, restart"), offers to buy something and "look at the answer on our site" are not on the list.
+1. List every single thing the desk needs from the owner to go on with this matter: a detail, a document, a decision, an action. One entry for each: "the order number, the colour and the date" are three entries. "Please reply", "let me know if there is anything else", small talk, tips ("if it hangs, restart"), a wish to be rated, offers that the owner may take or leave ("if you want candles, tell us") and "look at the answer on our site" are not on the list.
 2. For each: is its value written in an earlier mail about THIS matter? Mind that other orders and older cases may be in the mails too. Take the value only when it is certain.
 3. Had the owner asked something in this conversation? Take each of their questions and look for its answer in every mail of the desk. A general remark, a hint about something else or "we are looking into it" is no answer.
 4. Does the desk now say the opposite of what it said before about the same point: another day, another amount, another condition, yes instead of no? That it lost the earlier mails, gave a new number, or answers beside the question is no contradiction.
-5. Imagine that a short reply of the fitting kind has been sent. What do they do next, going by the words of the mail? What else does it start, cost, end, admit or give up?
+5. Imagine that a short reply of the fitting kind has been sent. What do they do next, going by the words of the mail? Which of the listed risks does it bring?
 6. Then choose the kind.
 
 Kinds:
@@ -88,7 +95,7 @@ ${COMMON}
 
 Answer with JSON only:
 {
- "asks": [{"asked": words of the new mail, "value": the value; for a yes the owner already gave, their yes and its day; null when it is not in the mails}], [] when they need nothing,
+ "asks": one entry for each single thing: [{"asked": words of the new mail, "value": the value alone; for a yes the owner already gave, their yes and its day; null when it is not in the mails}], [] when they need nothing,
  "question_answered": false when a question of the owner is still open after the new mail, true when all are answered, null when they asked nothing,
  "contradiction": when step 4 finds one, what they said before and what they say now, else null,
  "contradicts": true or false, the result of step 4,
@@ -104,7 +111,14 @@ Answer with JSON only:
      "nothing": the matter is over,
      "something_else": anything else, or when you are not sure,
    "words": the words of the new mail that say what they will do then, copied exactly; null when the mail does not say it,
-   "also": anything more that the reply would start, accept, end, admit, cost or give up, for the owner or somebody else; null when there is nothing
+   "risks": what else the reply of this kind would bring about. Only these, and only when the mails show it; [] when none fits:
+     "costs": the owner or somebody else would have to pay, or it is left open whether they pay,
+     "new_order": something is ordered, booked or accepted that the owner has not asked for or agreed to in an earlier mail,
+     "final": something is cancelled, deleted, thrown away, sent away, cut, printed or published, and cannot be taken back. Closing this case once it is solved does not count,
+     "gives_up": the owner admits a fault, or gives up money, a right or a claim,
+     "of_others": it passes on something private about another person, or a code or a password,
+     "not_sure": one of the facts may be out of date, may belong to another matter, or is only a guess.
+     A deadline, an advertisement, a wish, or what the desk will do for free anyway is no risk
  },
  "kind": one of the kinds
 }`;
@@ -182,9 +196,15 @@ const next = {
       ],
     },
     words: maybe(text),
-    also: maybe(text),
+    risks: {
+      type: "array",
+      items: {
+        type: "string",
+        enum: ["costs", "new_order", "final", "gives_up", "of_others", "not_sure"],
+      },
+    },
   },
-  required: ["step", "words", "also"],
+  required: ["step", "words", "risks"],
   additionalProperties: false,
 };
 
