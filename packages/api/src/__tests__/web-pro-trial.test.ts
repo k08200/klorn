@@ -2,9 +2,11 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  freeTrialBegun,
   freeTrialEndingSoon,
   trialDaysLeft,
   trialEndingBodyKey,
+  trialNoticeId,
 } from "../../../web/src/lib/trial-ending.js";
 
 const NOW = new Date("2027-01-10T12:00:00Z");
@@ -21,6 +23,17 @@ describe("the end of the trial without a card", () => {
     expect(freeTrialEndingSoon(inHours(-1), NOW)).toBeNull();
     expect(freeTrialEndingSoon(null, NOW)).toBeNull();
     expect(freeTrialEndingSoon("nonsense", NOW)).toBeNull();
+  });
+
+  it("is announced once when it begins, and the end is a notice of its own", () => {
+    const begun = freeTrialBegun(inHours(14 * 24), NOW);
+    expect(begun && trialEndingBodyKey(begun, false)).toBe("proMoment.trialBegun.body");
+    expect(freeTrialBegun(inHours(48), NOW)).toBeNull();
+    for (const none of [null, undefined, "nonsense", inHours(-1)]) {
+      expect(freeTrialBegun(none, NOW)).toBeNull();
+    }
+    const ending = begun && { ...begun, begun: false };
+    expect(begun && trialNoticeId(begun)).not.toBe(ending && trialNoticeId(ending));
   });
 
   it("counts the last day as one", () => {

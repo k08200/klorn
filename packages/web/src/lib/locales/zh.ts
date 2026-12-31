@@ -1467,7 +1467,7 @@ const zh: Record<string, string> = {
   "billing.faq.freeVsPro.ownMail": "自己写的邮件在 Free 中也可以发送，24 小时内最多 50 人。",
   "billing.faq.enterprise.q": "企业版有什么不同？",
   "billing.faq.enterprise.a":
-    "每位成员都享有 Pro 的全部功能；如有需要，也可以基于 AGPL-3.0 在你自己的服务器上运行 Klorn。价格正在与首批企业客户一起确定——请联系我们。",
+    "每位成员都享有 Pro 的全部功能；如有需要，也可以基于 AGPL-3.0 在你自己的服务器上运行 Klorn。请写邮件联系我们。",
   "billing.faq.manage.q": "如何取消或管理我的订阅？",
   "billing.faq.manage.a":
     "本页的“取消订阅”会在你已付费的周期结束时终止订阅 — 在那之前 Pro 照常可用，不会再扣款，也不会删除任何内容。生效前可以用“保留订阅”撤销。“管理订阅”会打开我们的支付服务商 Paddle 的账单门户，可在其中更改支付方式和下载发票。",
@@ -2292,6 +2292,10 @@ const zh: Record<string, string> = {
     "之后 Pro 为每月 {price}，由 Paddle 收费。在此之前到“账单”页面取消，则不会收费。",
   "proMoment.trialEnding.renewsNative": "之后 Pro 会自动续订，除非你在此之前到“账单”页面取消。",
   "proMoment.trialEnding.cancelled": "你已安排取消：届时 Pro 功能将停止，不会收费。",
+  "proMoment.trialBegun.title": "你可免费使用 Pro 至 {time}",
+  "proMoment.trialBegun.titleNoTime": "你可免费使用 Pro 14 天",
+  "proMoment.trialBegun.body":
+    "每个账户都有一次。无需银行卡，也不会产生费用。之后账户恢复为 Free。",
   "proMoment.trialEnding.free": "不会产生费用。账户会变为 Free，Klorn 会继续为你分类邮件。",
   "proMoment.trialEnding.manage": "打开账单",
   "imapConnect.firstSync.started": "正在获取邮件，稍后会显示在邮件中。",

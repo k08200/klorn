@@ -1554,7 +1554,7 @@ const ko: Record<string, string> = {
     "직접 쓴 메일은 무료 플랜에서도 24시간에 50명까지 보낼 수 있습니다.",
   "billing.faq.enterprise.q": "회사용은 무엇이 다른가요?",
   "billing.faq.enterprise.a":
-    "구성원마다 Pro의 모든 기능을 쓰고, 필요하면 AGPL-3.0으로 자체 서버에서 Klorn을 운영할 수 있습니다. 가격은 첫 회사 고객과 함께 정하고 있으니 문의해 주세요.",
+    "구성원마다 Pro의 모든 기능을 쓰고, 필요하면 AGPL-3.0으로 자체 서버에서 Klorn을 운영할 수 있습니다. 이메일로 문의해 주세요.",
   "billing.faq.manage.q": "구독을 취소하거나 관리하려면 어떻게 하나요?",
   "billing.faq.manage.a":
     '이 페이지의 "구독 취소"를 누르면 이미 결제한 기간이 끝나는 시점에 구독이 종료됩니다 — 그때까지 Pro는 그대로 동작하고, 추가 결제는 없으며, 삭제되는 데이터도 없습니다. 적용 전에는 "구독 유지"로 되돌릴 수 있습니다. "구독 관리"는 결제 대행사 Paddle의 결제 포털을 열어 결제 수단 변경과 인보이스 다운로드를 처리합니다.',
@@ -2440,6 +2440,10 @@ const ko: Record<string, string> = {
   "proMoment.trialEnding.renewsNative": "그 전에 결제 화면에서 해지하지 않으면 Pro가 갱신됩니다.",
   "proMoment.trialEnding.cancelled":
     "해지가 예약되어 있습니다. 그때 Pro 기능이 종료되며 요금은 청구되지 않습니다.",
+  "proMoment.trialBegun.title": "{time}까지 Pro를 무료로 쓸 수 있습니다",
+  "proMoment.trialBegun.titleNoTime": "14일 동안 Pro를 무료로 쓸 수 있습니다",
+  "proMoment.trialBegun.body":
+    "모든 계정에 한 번 드립니다. 카드는 필요 없고 요금도 청구되지 않습니다. 이후에는 다시 무료 요금제로 돌아갑니다.",
   "proMoment.trialEnding.free":
     "요금은 청구되지 않습니다. 계정은 무료 요금제로 바뀌고, 메일 분류는 계속됩니다.",
   "proMoment.trialEnding.manage": "결제 화면 열기",

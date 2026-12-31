@@ -4,7 +4,9 @@
  * Trial-ending banner (paid-launch B5): from two days before the Pro trial
  * ends, Today and Inbox say when, what happens then (Paddle charges, or —
  * with a cancel scheduled — Pro stops and nothing is charged; the native app
- * names no web price or provider), and where to change it. Dismissible; the dismissal holds for that trial end. Never shown
+ * names no web price or provider), and where to change it. The trial without a
+ * card is announced once when it begins, too. Dismissible; the dismissal holds
+ * for that beginning or that end. Never shown
  * to a Free user: a trialing user is entitled, so it and the AI-allowance
  * banner never meet.
  */
@@ -16,12 +18,15 @@ import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { PRO_PRICE_WEB } from "../lib/pricing";
 import {
+  freeTrialBegun,
   freeTrialEndingSoon,
   markTrialBannerDismissed,
   readTrialBannerDismissed,
+  type TrialEnding,
   trialEndingBodyKey,
   trialEndingSoon,
   trialEndMoment,
+  trialNoticeId,
 } from "../lib/trial-ending";
 import { useDisplayTimeZone } from "../lib/use-time-zone";
 import Button from "./ui/button";
@@ -41,15 +46,18 @@ export function TrialEndingBanner({ className = "" }: { className?: string }) {
 
   const now = new Date();
   const ending =
-    trialEndingSoon(user?.subscription, now) ?? freeTrialEndingSoon(user?.proTrialEndsAt, now);
-  if (!userId || !ending || dismissedFor === undefined || dismissedFor === ending.endsAt) {
+    trialEndingSoon(user?.subscription, now) ??
+    freeTrialEndingSoon(user?.proTrialEndsAt, now) ??
+    freeTrialBegun(user?.proTrialEndsAt, now);
+  const noticeId = ending && trialNoticeId(ending);
+  if (!userId || !ending || !noticeId || dismissedFor === undefined || dismissedFor === noticeId) {
     return null;
   }
 
   const time = trialEndMoment(ending.endsAt, locale, timeZone);
   const dismiss = () => {
-    markTrialBannerDismissed(userId, ending.endsAt);
-    setDismissedFor(ending.endsAt);
+    markTrialBannerDismissed(userId, noticeId);
+    setDismissedFor(noticeId);
   };
 
   return (
@@ -58,7 +66,7 @@ export function TrialEndingBanner({ className = "" }: { className?: string }) {
       className={`rounded-card border border-state-info-line bg-state-info-bg p-4 ${className}`}
     >
       <h2 id={titleId} className="text-role-body font-semibold text-ink">
-        {time ? t("proMoment.trialEnding.title", { time }) : t("proMoment.trialEnding.titleNoTime")}
+        {trialNoticeTitle(ending, time, t)}
       </h2>
       <p className="mt-1 text-role-meta text-ink">
         {t(trialEndingBodyKey(ending, isNativePlatform()), { price: PRO_PRICE_WEB })}
@@ -76,4 +84,13 @@ export function TrialEndingBanner({ className = "" }: { className?: string }) {
       </div>
     </section>
   );
+}
+
+function trialNoticeTitle(
+  ending: TrialEnding,
+  time: string | null,
+  t: ReturnType<typeof useT>["t"],
+): string {
+  const event = ending.begun ? "proMoment.trialBegun" : "proMoment.trialEnding";
+  return time ? t(`${event}.title`, { time }) : t(`${event}.titleNoTime`);
 }

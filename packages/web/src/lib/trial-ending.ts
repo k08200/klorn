@@ -21,6 +21,8 @@ export interface TrialEnding {
   endsAt: string;
   /** The trial without a card (`/me` proTrialEndsAt): nothing is charged, the account becomes Free. */
   free?: boolean;
+  /** It has just begun, and its end is not near (freeTrialBegun). */
+  begun?: boolean;
   /** Paddle charges at the end (no cancel scheduled). */
   willRenew: boolean;
 }
@@ -48,6 +50,21 @@ export function freeTrialEndingSoon(
   return ending && { ...ending, free: true };
 }
 
+/**
+ * The one notice that the trial without a card has begun: until it is dismissed, or
+ * until the notice of its end takes its place.
+ */
+export function freeTrialBegun(endsAt: string | null | undefined, now: Date): TrialEnding | null {
+  const end = Date.parse(endsAt ?? "");
+  if (!endsAt || !(end - now.getTime() > TRIAL_ENDING_LEAD_MS)) return null;
+  return { endsAt, willRenew: false, free: true, begun: true };
+}
+
+/** What a dismissal holds for: this trial's beginning, or this trial's end. */
+export function trialNoticeId(notice: TrialEnding): string {
+  return notice.begun ? `begun:${notice.endsAt}` : notice.endsAt;
+}
+
 /** Whole days left of a trial, the last one counted as 1; 0 once it is over. */
 export function trialDaysLeft(endsAt: string, now: Date): number {
   return Math.max(0, Math.ceil((Date.parse(endsAt) - now.getTime()) / 86_400_000)) || 0;
@@ -59,6 +76,7 @@ export function trialDaysLeft(endsAt: string, now: Date): number {
  * outside payment provider (App Store 3.1.1) and only says how to stop it.
  */
 export function trialEndingBodyKey(ending: TrialEnding, native: boolean): string {
+  if (ending.begun) return "proMoment.trialBegun.body";
   if (ending.free) return "proMoment.trialEnding.free";
   if (!ending.willRenew) return "proMoment.trialEnding.cancelled";
   return native ? "proMoment.trialEnding.renewsNative" : "proMoment.trialEnding.renews";
@@ -66,7 +84,7 @@ export function trialEndingBodyKey(ending: TrialEnding, native: boolean): string
 
 const DISMISSED_PREFIX = "klorn.proMoment.trialEnding.";
 
-/** The trial end this user dismissed the banner for, or null. Per user: a shared browser. */
+/** The notice (trialNoticeId) this user dismissed last, or null. Per user: a shared browser. */
 export function readTrialBannerDismissed(userId: string): string | null {
   try {
     return localStorage.getItem(DISMISSED_PREFIX + userId);
@@ -76,9 +94,9 @@ export function readTrialBannerDismissed(userId: string): string | null {
   }
 }
 
-export function markTrialBannerDismissed(userId: string, endsAt: string): void {
+export function markTrialBannerDismissed(userId: string, noticeId: string): void {
   try {
-    localStorage.setItem(DISMISSED_PREFIX + userId, endsAt);
+    localStorage.setItem(DISMISSED_PREFIX + userId, noticeId);
   } catch {
     // Storage unavailable: the dismissal holds for this page view only.
   }

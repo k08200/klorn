@@ -27,7 +27,7 @@ vi.mock("../mail/email.js", async (original) => ({
 import { billingPlanForUser, resetBillingPlanCache } from "../billing/billing-plan.js";
 import { checkCostGate } from "../billing/cost-guard.js";
 import { TRIAL_USED } from "../billing/pro-trial.js";
-import { startDueTrials, startTrialIfDue } from "../billing/pro-trial-start.js";
+import { startTrialIfDue } from "../billing/pro-trial-start.js";
 import { sendTrialEndingReminders } from "../billing/trial-lifecycle.js";
 import { prisma } from "../db.js";
 import { effectivePlan, effectivePlans } from "../org/effective-tier.js";
@@ -118,15 +118,21 @@ describePg("the trial of Pro", () => {
     expect(await effectivePlan({ id: paying.id, plan: "FREE" })).toBe("FREE");
   });
 
-  it("the sweep starts it for the accounts that exist, only where the flag is open", async () => {
+  it("starts for an existing account when it opens Klorn, never while it is away", async () => {
+    const away = await account({ createdAt: new Date(Date.now() - 200 * DAY) });
+    await sendTrialEndingReminders();
+    expect(await stored(away.id)).toBeNull();
+    const back = new Date(Date.now() + 40 * DAY);
+    expect((await startTrialIfDue(away, back))?.getTime()).toBe(back.getTime() + 14 * DAY);
+  });
+
+  it("starts only where the flag is open", async () => {
     const mine = await account();
     const other = await account();
     vi.stubEnv("PLANS_V2_ENABLED", "cohort");
     vi.stubEnv("ROLLOUT_COHORT_USER_IDS", mine.id);
-    expect(await startDueTrials()).toBe(1);
-    expect(await stored(mine.id)).not.toBeNull();
-    expect(await stored(other.id)).toBeNull();
-    expect(await startDueTrials()).toBe(0);
+    expect(await startTrialIfDue(mine)).not.toBeNull();
+    expect(await startTrialIfDue(other)).toBeNull();
   });
 
   it("does nothing, and stops a running one, while the flag is off", async () => {
@@ -136,7 +142,6 @@ describePg("the trial of Pro", () => {
     expect(await effectivePlan({ id: user.id, plan: "FREE" })).toBe("FREE");
     const next = await account();
     expect(await startTrialIfDue(next)).toBeNull();
-    expect(await startDueTrials()).toBe(0);
   });
 
   it("writes once before the end, that nothing is charged, and never to a paying account", async () => {

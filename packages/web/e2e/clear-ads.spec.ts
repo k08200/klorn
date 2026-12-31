@@ -43,6 +43,7 @@ interface State {
   count: number;
   used?: boolean;
   plansV2?: boolean;
+  proTrialEndsAt?: string;
 }
 
 function handler(state: State): Handler {
@@ -54,6 +55,7 @@ function handler(state: State): Handler {
         peopleHome: true,
         entitled: true,
         clearAds: state.plansV2 !== false,
+        proTrialEndsAt: state.proTrialEndsAt ?? null,
       };
       return { body: { user: { ...signedInUser(FLAGS_ON), ...flags } } };
     }
@@ -227,3 +229,27 @@ test("nothing is asked while it is closed to the user", async ({ page }) => {
   await expect(page.getByRole("button", { name: ACTION.en })).toHaveCount(0);
   expect(api.calls.some((call) => call.path.includes("/ads"))).toBe(false);
 });
+
+for (const [lang, view] of [
+  ["en", DESKTOP],
+  ["ko", PHONE],
+  ["zh", PHONE],
+] as const) {
+  test(`Home says once that the free days of Pro have begun: ${lang}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-31T12:00:00Z"));
+    await page.setViewportSize(view);
+    const state = { count: 0, proTrialEndsAt: "2027-01-14T12:00:00.000Z" };
+    await signIn(page, { flags: FLAGS_ON, lang, handler: handler(state) });
+    await page.goto("/today");
+    const notice = page.locator("section", { has: page.getByRole("link", { name: /Pro/ }) }).last();
+    await expect(notice).toContainText("Pro");
+    await expect(notice).not.toContainText("$");
+    await settle(page);
+    expect(await horizontalOverflow(page)).toBe(0);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/trial-begun-${lang}.png` });
+    await notice.getByRole("button").click();
+    await page.reload();
+    await settle(page);
+    await expect(page.getByText(/14/).filter({ hasText: "Pro" })).toHaveCount(0);
+  });
+}

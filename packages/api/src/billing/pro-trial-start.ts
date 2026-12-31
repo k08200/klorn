@@ -1,6 +1,8 @@
 /**
- * Starts the trial of Pro (pro-trial.ts): at the first /me after sign-up, and by
- * an hourly sweep for the Free accounts that exist when PLANS_V2_ENABLED opens.
+ * Starts the trial of Pro (pro-trial.ts) at the first /me while PLANS_V2_ENABLED is
+ * open: for a new account right after sign-up, for a Free account that existed
+ * before when its owner next opens Klorn. Nothing starts it for somebody who is
+ * away, so nobody's 14 days run out unseen.
  *
  * Once per account, and once per address: the address, brought to one spelling,
  * is kept as a keyed hash in TrialClaim, which outlives the account. Deleting an
@@ -11,14 +13,13 @@
 
 import { createHmac } from "node:crypto";
 import { resolveEffectiveJwtSecret } from "../auth.js";
-import { PRO_TRIAL_DAYS, plansV2Live, plansV2OpenTo } from "../config.js";
+import { PRO_TRIAL_DAYS, plansV2OpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { withSystem } from "../db-tenant.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { TRIAL_USED } from "./pro-trial.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PAGE = 200;
 
 const CLAIM_KEY = createHmac("sha256", resolveEffectiveJwtSecret())
   .update("pro-trial-claim-v1")
@@ -107,38 +108,5 @@ export async function startTrialOrReport(user: TrialCandidate): Promise<Date | n
       extra: { userId: user.id },
     });
     return user.proTrialEndsAt;
-  }
-}
-
-/** Every account that never had the trial. Answers how many began one. */
-export async function startDueTrials(now = new Date()): Promise<number> {
-  if (!plansV2Live() || PRO_TRIAL_DAYS <= 0) return 0;
-  let started = 0;
-  let after = "";
-  for (;;) {
-    const page = await prisma.user.findMany({
-      where: {
-        id: { gt: after },
-        proTrialEndsAt: null,
-        emailVerified: true,
-        role: { not: "ADMIN" },
-      },
-      select: {
-        id: true,
-        email: true,
-        plan: true,
-        role: true,
-        emailVerified: true,
-        proTrialEndsAt: true,
-      },
-      orderBy: { id: "asc" },
-      take: PAGE,
-    });
-    for (const user of page) {
-      const ends = await startTrialOrReport(user);
-      if (ends && ends > now) started += 1;
-    }
-    if (page.length < PAGE) return started;
-    after = page[page.length - 1].id;
   }
 }

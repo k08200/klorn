@@ -22,7 +22,12 @@ import { useT } from "../../../lib/i18n";
 import { isNativePlatform } from "../../../lib/native/capacitor";
 import { isFreeUser, trialOfferLine } from "../../../lib/pro-moments";
 import { captureClientError } from "../../../lib/sentry";
-import { trialEndMoment } from "../../../lib/trial-ending";
+import {
+  freeTrialBegun,
+  markTrialBannerDismissed,
+  trialEndMoment,
+  trialNoticeId,
+} from "../../../lib/trial-ending";
 import { useBillingOffer } from "../../../lib/use-billing-offer";
 import { useDisplayTimeZone } from "../../../lib/use-time-zone";
 import { usePush } from "../../settings/_sections/use-push";
@@ -36,6 +41,14 @@ export function PlanNote() {
   const timeZone = useDisplayTimeZone();
   const free = isFreeUser(user);
   const { trialDays } = useBillingOffer(free);
+  const userId = user?.id;
+  const freeTrialEnd = user?.proTrialEndsAt;
+
+  // This step says that the trial has begun, so Home does not say it again.
+  useEffect(() => {
+    const begun = userId ? freeTrialBegun(freeTrialEnd, new Date()) : null;
+    if (userId && begun) markTrialBannerDismissed(userId, trialNoticeId(begun));
+  }, [userId, freeTrialEnd]);
 
   if (free) {
     const line = trialOfferLine(trialDays, isNativePlatform(), user?.plansV2);

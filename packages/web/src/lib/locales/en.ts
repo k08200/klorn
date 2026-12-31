@@ -1566,7 +1566,7 @@ const en: Record<string, string> = {
     "Free also sends the mail you write yourself, to up to 50 people in 24 hours.",
   "billing.faq.enterprise.q": "What do companies get?",
   "billing.faq.enterprise.a":
-    "Everything in Pro for each person, and Klorn on your own servers under AGPL-3.0 if you need it. Pricing is being set with our first company customers — contact us.",
+    "Everything in Pro for each person, and Klorn on your own servers under AGPL-3.0 if you need it. Write to us by email.",
   "billing.faq.manage.q": "How do I cancel or manage my subscription?",
   "billing.faq.manage.a":
     '"Cancel subscription" on this page ends the subscription at the end of the period you already paid for — Pro keeps working until that date, you are not charged again, and nothing is deleted. Until it takes effect you can undo it with "Keep subscription". "Manage subscription" opens the billing portal of Paddle, our merchant of record, for payment method changes and invoice downloads.',
@@ -2459,6 +2459,10 @@ const en: Record<string, string> = {
     "After that, Pro renews unless you cancel in Billing before then.",
   "proMoment.trialEnding.cancelled":
     "Your cancellation is set: Pro features stop then and you won't be charged.",
+  "proMoment.trialBegun.title": "You have Pro free until {time}",
+  "proMoment.trialBegun.titleNoTime": "You have Pro free for 14 days",
+  "proMoment.trialBegun.body":
+    "Every account gets this once. No card is needed and nothing is charged. After that your account is Free again.",
   "proMoment.trialEnding.free":
     "Nothing is charged. Your account becomes Free, and Klorn goes on sorting your mail.",
   "proMoment.trialEnding.manage": "Open Billing",

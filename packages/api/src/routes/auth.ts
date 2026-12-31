@@ -830,7 +830,7 @@ export function authRoutes(app: FastifyInstance) {
       // The plan the user actually gets: their own, or a Klorn Teams seat
       // derived from membership (org/effective-tier.ts, never written to
       // User.plan). No query while TEAMS_ENABLED is closed to the user.
-      // The one trial of Pro starts here for a new account; nothing while
+      // The one trial of Pro starts here, when its owner opens Klorn; nothing while
       // PLANS_V2_ENABLED is closed to the user.
       user.proTrialEndsAt = await startTrialOrReport(user);
       const tier = await effectiveTierOrOwnPlan(user.id, user.plan);
