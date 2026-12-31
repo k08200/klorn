@@ -5,10 +5,19 @@ import { useQuery } from "@tanstack/react-query";
 import { type ChangeEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import { API_BASE, apiFetch, getStoredAuthToken } from "../lib/api";
 import { isEntitlementResponse } from "../lib/entitlement";
+import { focusFirst } from "../lib/focus-first";
 import { useT } from "../lib/i18n";
 import { isPlainEscape } from "../lib/modal-stack";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
+import {
+  isAnswerLost,
+  isOffline,
+  isRestartingCode,
+  restartingMessage,
+  sendFailure,
+} from "../lib/write-failure";
+import { trackWrite } from "../lib/writes-in-flight";
 import { useConfirm } from "./confirm-dialog";
 import {
   forgetComposeDraft,
@@ -20,6 +29,7 @@ import {
 import { fileRefusalKey, MAX_MAIL_FILES, MAX_MAIL_FILES_BYTES } from "./mail/compose-limits";
 import { FromPicker } from "./mail/from-picker";
 import { accountChips, dialogFrom, fromOptions } from "./mail/mail-v3-model";
+import { SendWaiting } from "./mail/send-waiting";
 import { ProFeatureNotice } from "./pro-feature-notice";
 import { useToast } from "./toast";
 import ErrorAlert from "./ui/error-alert";
@@ -131,7 +141,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
   useEffect(() => {
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusTimer = window.setTimeout(() => toInputRef.current?.focus(), 0);
+    const focusTimer = window.setTimeout(() => focusFirst(toInputRef.current), 0);
     const onKey = (event: KeyboardEvent) => {
       if (isPlainEscape(event)) {
         if (!sendingRef.current) closeRef.current();
@@ -239,6 +249,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
       setError(message);
       if (!mounted.current) toast(message, "error");
     };
+    const offline = isOffline();
     try {
       const form = new FormData();
       form.append("to", to.trim());
@@ -250,11 +261,13 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
       // Raw fetch (not apiFetch): apiFetch forces Content-Type: application/json,
       // which would corrupt the multipart boundary. Let the browser set it.
       const token = getStoredAuthToken();
-      const res = await fetch(`${API_BASE}/api/email/compose`, {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: form,
-      });
+      const res = await trackWrite(
+        fetch(`${API_BASE}/api/email/compose`, {
+          method: "POST",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: form,
+        }),
+      );
 
       if (!res.ok) {
         const payload = (await res.json().catch(() => null)) as {
@@ -275,6 +288,8 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
           return;
         }
         const message =
+          (isRestartingCode(payload?.code) && restartingMessage()) ||
+          (isAnswerLost(res.status) && t("chat.action.sendUnknown")) ||
           (payload && typeof payload.error === "string" && payload.error) ||
           t("compose.error.sendFailed", { status: String(res.status) });
         // Emit a client signal too — a server-side outage is invisible here
@@ -295,7 +310,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
       if (mounted.current) onClose();
     } catch (err) {
       captureClientError(err, { context: "compose.send" });
-      failed(t("compose.error.network"));
+      failed(sendFailure(err, t("compose.error.network"), offline));
     }
   };
 
@@ -427,6 +442,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
             {proGated && <ProFeatureNotice />}
           </div>
 
+          <SendWaiting sending={sending} className="px-5 pb-3" />
           <div className="flex items-center justify-between gap-3 border-t border-line-soft px-5 py-4">
             <input ref={fileInputRef} type="file" multiple hidden onChange={onFileInputChange} />
             <button

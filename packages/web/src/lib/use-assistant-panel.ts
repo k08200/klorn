@@ -43,6 +43,7 @@ import { queryKeys } from "./query-keys";
 import { captureClientError } from "./sentry";
 import { activeUiLocale } from "./ui-locale";
 import type { AssistantChatMessage, MessagesResponse } from "./use-assistant-chat";
+import { trackWrite } from "./writes-in-flight";
 
 const persistSelection = (selection: ChatSelection) => {
   try {
@@ -121,7 +122,7 @@ async function runPanelTurn(
           onReconnect: () => setTurn(conversationId, (t) => ({ ...t, phase: "reconnecting" })),
         },
         {
-          fetch: (input, init) => fetch(input, init),
+          fetch: (input, init) => trackWrite(fetch(input, init)),
           base: API_BASE,
           headers: () => authHeaders({ "Accept-Language": activeUiLocale() }),
         },

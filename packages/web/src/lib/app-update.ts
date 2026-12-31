@@ -25,14 +25,15 @@ export interface WindowState {
   idleMs: number;
 }
 
+/** A refresh now would lose or interrupt something, however long nobody touched the window. */
+export function refreshCosts(
+  state: Pick<WindowState, "typed" | "overlayOpen" | "saving">,
+): boolean {
+  return state.typed || state.overlayOpen || state.saving;
+}
+
 export function mayRefreshAlone(state: WindowState): boolean {
-  return (
-    CALM_ROUTES.test(state.path) &&
-    !state.typed &&
-    !state.overlayOpen &&
-    !state.saving &&
-    state.idleMs >= UPDATE_IDLE_MS
-  );
+  return CALM_ROUTES.test(state.path) && !refreshCosts(state) && state.idleMs >= UPDATE_IDLE_MS;
 }
 
 /** The build the site serves now; "" when it cannot be read. */
@@ -79,6 +80,12 @@ const stillHasText = (el: HTMLElement): boolean => {
   return (el.textContent ?? "").trim() !== "";
 };
 
+/**
+ * Something is open over the page and a refresh would close it. A card that only
+ * stands there and asks nothing right now carries `data-standing` and does not count.
+ */
+const OPEN_OVER_PAGE = "[role='dialog']:not([data-standing]), [aria-modal='true']";
+
 /** Follows what the person does in this window; `state` is read when an update waits. */
 export function watchWindow(isSaving: () => boolean) {
   let typed = false;
@@ -101,7 +108,7 @@ export function watchWindow(isSaving: () => boolean) {
     state: (): WindowState => ({
       path: window.location.pathname,
       typed: typed || textOnPage(),
-      overlayOpen: document.querySelector("[role='dialog'], [aria-modal='true']") !== null,
+      overlayOpen: document.querySelector(OPEN_OVER_PAGE) !== null,
       saving: isSaving(),
       idleMs: Date.now() - touchedAt,
     }),

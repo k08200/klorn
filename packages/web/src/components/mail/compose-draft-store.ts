@@ -77,6 +77,9 @@ export function forgetComposeDraft(id: number): void {
   kept = kept.filter((k) => k.id !== id);
 }
 
+/** A new mail is kept. One on its way counts too: its send can still fail. */
+export const composeDraftsWait = (): boolean => kept.length > 0;
+
 /** Drop everything (sign-out, tests). */
 export function resetComposeDrafts(): void {
   kept = [];

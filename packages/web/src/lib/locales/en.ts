@@ -536,10 +536,16 @@ const en: Record<string, string> = {
   "alertDevices.toast.testArrived": "Test alert arrived on the device.",
   "alertDevices.toast.testNoReceipt":
     "Test alert sent, but the device hasn't confirmed it. Check that notifications are allowed there.",
+  "write.restarting": "Klorn is updating. Nothing was sent or changed. Try again in a minute.",
+  "write.waiting":
+    "Still waiting for an answer. Klorn may be updating. Please keep this window open.",
+  "missingFiles.line": "Part of this page did not load.",
+  "missingFiles.reload": "Reload",
   "appUpdate.action": "Update Klorn",
   "appUpdate.checking": "Looking for a new version…",
   "appUpdate.latest": "You have the newest version.",
-  "appUpdate.typed": "You have text that is not sent. Send or copy it, then press again.",
+  "appUpdate.typed":
+    "You have text or a closed mail that is not sent. It will be lost: send or copy it first, then press again.",
   "appUpdate.failed": "Could not check. Press again.",
   "windowsUpdate.label": "App update",
   "windowsUpdate.ready": "Klorn {version} is ready.",
@@ -4469,6 +4475,8 @@ const en: Record<string, string> = {
   "mailV3.undoSend.title": "Sending",
   "mailV3.undoSend.countdown": "in {seconds}s",
   "mailV3.undoSend.undo": "Undo",
+  "mailV3.undoSend.waiting": "Klorn is updating. Checking whether the send can still be undone.",
+  "mailV3.undoSend.stillHeld": "Couldn't undo the send. It hasn't left yet; press Undo again.",
   "mailV3.undoSend.sent": "Sent.",
   "mailV3.undoSend.notSent": "This email wasn't sent. Nothing went out; try again.",
   "mailV3.undoSend.cancelled": "Send undone. Your mail is back where you wrote it.",

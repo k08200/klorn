@@ -76,6 +76,10 @@ export function subscribeForwardReopen(listener: () => void): () => void {
   };
 }
 
+/** Somebody wrote in a forward that has not left. */
+export const forwardDraftsWait = (): boolean =>
+  [...kept.values()].some(({ to, cc, note }) => `${to}${cc}${note}`.trim() !== "");
+
 /** Drop everything (sign-out, tests). */
 export function resetForwardDrafts(): void {
   kept.clear();

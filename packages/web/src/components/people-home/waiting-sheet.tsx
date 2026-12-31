@@ -6,6 +6,7 @@ import { weekEndReminder } from "../../app/email/_v2/reminders";
 import { translateIn, useT } from "../../lib/i18n";
 import { mailLanguage, type PersonAwaited, recipients, replySubject } from "../../lib/people-home";
 import { captureClientError } from "../../lib/sentry";
+import { writeFailure } from "../../lib/write-failure";
 import { useToast } from "../toast";
 import { AskSide } from "./ask-side";
 import { LetterBody, LetterHead, LetterRows } from "./letter";
@@ -48,7 +49,7 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
       toast(t("peopleHome.later.done", { when: weekEndDay }), "success");
     } catch (err) {
       captureClientError(err, { scope: "peopleHome.later.sent" });
-      toast(t("peopleHome.later.failed"), "error");
+      toast(writeFailure(err, t("peopleHome.later.failed")), "error");
     } finally {
       setReminding(false);
     }
@@ -144,6 +145,9 @@ export function WaitingSheet({ person }: { person: PersonAwaited }) {
                 }}
                 sendLabel={t("peopleHome.sendMail")}
                 onSent={() => people?.markReminded(sent.gmailId)}
+                onGone={(text) => {
+                  if (people?.drafts.get(sent.gmailId) === text) people.drafts.delete(sent.gmailId);
+                }}
                 onRestored={() => people?.restoreAnswered(sent.gmailId, person.key)}
               />
             )
