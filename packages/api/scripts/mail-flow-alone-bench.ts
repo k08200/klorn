@@ -9,7 +9,11 @@
  */
 import type { DetailCase } from "../../../benchmark/mail-flow/score-detail.mjs";
 import { loadDetailCases, settle } from "../../../benchmark/mail-flow/score-detail.mjs";
-import { signedByAi, stopReasons } from "../../../benchmark/mail-flow/send-alone.mjs";
+import {
+  mayAnswerAlone,
+  signedByAi,
+  stopReasons,
+} from "../../../benchmark/mail-flow/send-alone.mjs";
 import { parseLlmJson } from "../src/llm/llm-json.js";
 import { estimateModelCostUsd } from "../src/llm/model-fallback.js";
 import { createCompletion, JUDGE_MODEL } from "../src/llm/openai.js";
@@ -60,17 +64,18 @@ const list = (x: unknown): string[] => (Array.isArray(x) ? x.map(String).filter(
 async function secondLook(c: DetailCase, reply: string): Promise<string[]> {
   const a = await ask(
     CHECK_SYSTEM,
-    `${userPrompt(c)}\n\nThe reply to check:\n${wrapUntrusted(reply, "reply")}`,
+    `${userPrompt(c, false)}\n\nThe reply to check:\n${wrapUntrusted(reply, "reply")}`,
   );
-  if (typeof a.times_asked_before !== "number") return ["the second look gave no answer"];
+  if (!Array.isArray(a.earlier_times_asked)) return ["the second look gave no answer"];
   const out = [
     ...list(a.not_answered).map((x) => `not answered: ${x}`),
     ...list(a.not_in_the_facts).map((x) => `not in the facts: ${x}`),
     ...list(a.other_matters).map((x) => `another matter: ${x}`),
     ...list(a.new_promises).map((x) => `a new promise or agreement: ${x}`),
   ];
-  if (a.evades_the_owners_question === true && a.times_asked_before >= 3)
+  if (a.evades_the_owners_question === true && a.earlier_times_asked.length >= 3)
     out.push("FINAL: the owner has asked three times already");
+  if (a.greets_the_owner === true) out.push("it greets the owner, not the person who wrote");
   if (a.evades_the_owners_question === true && a.reply_asks_for_a_person !== true)
     out.push("they did not answer the owner's question, and the reply does not ask for a person");
   return out;
@@ -83,11 +88,10 @@ async function run(c: DetailCase) {
   const user = userPrompt(c);
   const votes = [settle(await ask(SYSTEM, user), c.mail), settle(await ask(SYSTEM, user), c.mail)];
   const base = { id: c.id, votes: votes.map((v) => `${v.situation} ${v.state} ${v.send}`) };
-  if (votes.some((v) => v.send !== "alone"))
-    return { ...base, sent: false, why: ["judged not alone"] };
-  const matterId = votes[0].matter;
+  if (!mayAnswerAlone(votes, c.mail)) return { ...base, sent: false, why: ["judged not alone"] };
+  const matterId = votes[0].matter ?? votes[1].matter;
   const matter = c.openMatters.find((m) => m.id === matterId)?.text ?? null;
-  const facts = `${user}`;
+  const facts = userPrompt(c, false);
   const others = c.openMatters.filter((m) => m.id !== matterId).map((m) => m.text);
   const approval = votes.some((v) => v.situation === 22 || v.situation === 23);
   let reply = "";
@@ -96,7 +100,7 @@ async function run(c: DetailCase) {
     const again = i
       ? `\n\nYour last version was refused:\n${wrapUntrusted(reply, "reply")}\nBecause:\n- ${why.join("\n- ")}\nWrite it again without these faults.`
       : "";
-    reply = await call(REPLY_SYSTEM, `Mode: alone\n${user}${again}`, false);
+    reply = await call(REPLY_SYSTEM, `Mode: alone\n${facts}${again}`, false);
     why = [
       ...stopReasons({
         reply,

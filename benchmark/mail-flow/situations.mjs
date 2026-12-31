@@ -40,7 +40,7 @@ export const GROUPS = {
     [25, "The case number changed and the earlier context is lost", "waiting", "alone", "Send the old number and a summary."],
     [26, "Will close the case within 24 hours without an answer", "mine", "draft", "Rings. If what they ask for is already in the owner's mail: waiting, alone, and no ring."],
     [27, "\"We cannot provide further details\"", "mine", "none", "Show the time left and other ways. If there is no other way: done."],
-    [28, "Confirms that it is solved", "done", "alone", "One line of thanks. Note the day to check that it really happened."],
+    [28, "Confirms that it is solved", "done", "alone", "One line of thanks to a person at the desk; none to an automatic mail. Note the day to check that it really happened."],
   ],
   unknown: [
     [29, "Offers work without terms", "mine", "draft", "Mark as unverified and list what is missing."],
@@ -56,7 +56,7 @@ export const GROUPS = {
     [37, "The same payment failed again", "mine", "none", "Same matter. Rings."],
     [38, "A payment went through", "done", "none", "Closes the matter of the planned or failed payment."],
     [39, "A bill without an amount", "see", "none", "Only when the history shows that it is paid automatically. If it does not show that: mine."],
-    [40, "A refund was promised", "waiting", "none", "If the promised last day has passed without the money: waiting, alone: ask."],
+    [40, "A refund was promised", "waiting", "none", "Compare the promised last day with today. If it has passed and the history shows no such payment: waiting, alone: ask where it is, also when their mail only says that it should have arrived."],
     [41, "A refund that must be claimed, also by entering the owner's own account on the company's site", "mine", "none", "If it asks for a card number, a password or a code: see, with a warning."],
     [42, "The receiver has not accepted money the owner sent", "mine", "draft", "The owner moves next: a note to the receiver, who is another address, so also when the mail is automatic."],
     [43, "A price or tax changes", "see", "none", "Name the exemption and its last day, if there is one."],

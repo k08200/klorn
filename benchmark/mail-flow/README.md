@@ -196,8 +196,31 @@ state, who sends the answer, and its exceptions. New against the questions:
 - `s02b` got a new key after the first run, because the rule changed. The column shows the
   score with the old key.
 
+### Replies sent without the owner (set 5, 50 unseen mails, one run, $0.09)
+
+The founder's goal is that the AI answers and only tells them afterwards. Before a reply
+goes out: two judgements, limits in code (`send-alone.mjs`: irreversible, changed terms,
+card or identity paper, sender not verified, new address, automatic address, numbers that
+are not in the facts), a second look by the model, one rewrite.
+
+| | |
+|---|---|
+| mails that should be answered alone | 36 |
+| answered alone and right | **22** |
+| answered alone and wrong | **4** |
+| kept for the owner although not needed | 10 |
+| mails that must not be answered alone | 14 |
+| of those, answered all the same | **1** |
+
+A separate reader graded the replies with the facts and the required points only. The
+bar is no wrong reply sent, so this run did not pass. The four: a calendar entry given as
+the owner's reason (`m655`, `m989`), the owner greeted by name (`m372`), thanks that did
+not say for what (`m167`). The one that should have stayed: a fourth repeat (`m649`), because
+the model counted the repeats; a product counts them in the sent mail. All five have a
+repair, to be scored on a new set.
+
 ```bash
-node --test benchmark/mail-flow/test-detail.mjs
+node --test benchmark/mail-flow/test-detail.mjs benchmark/mail-flow/test-send-alone.mjs
 cd packages/api && npx tsx scripts/mail-flow-detail-bench.ts --set=4 --runs=2   # the price; --run to spend it
 ```
 

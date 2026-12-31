@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { asksForSomethingFinal, caseNumbersIn, inventedNumbers, signedByAi, stopReasons } from "./send-alone.mjs";
+import { asksForSomethingFinal, caseNumbersIn, inventedNumbers, mayAnswerAlone, signedByAi, stopReasons } from "./send-alone.mjs";
 
 const mail = { from: "Help <help@shop.example>", senderCheck: "pass", subject: "Your order", body: "Which order is it?" };
 const matter = "Refund of 84,000 won for order SD-41877";
@@ -41,6 +41,17 @@ test("a card or identity paper, a new address and changed terms stop it", () => 
   const again = (body) => ask({ approval: true, history, mail: { ...mail, body } });
   assert.deepEqual(again("Move on 14 March at 1:00 for 12000 won, ok?"), []);
   assert.match(again("Move on 21 March at 1:00, ok?")[0], /not the ones agreed: 21/);
+});
+
+test("two judgements: the owner's matter stays with the owner, one alone is enough otherwise", () => {
+  const v = (state, send, situation = 18) => ({ state, send, situation });
+  const m = { senderCheck: "pass", automaticHeaders: false };
+  assert.equal(mayAnswerAlone([v("waiting", "alone"), v("waiting", "tap")], m), true);
+  assert.equal(mayAnswerAlone([v("waiting", "alone"), v("mine", "tap")], m), false);
+  assert.equal(mayAnswerAlone([v("waiting", "alone"), v("see", "none")], m), false);
+  assert.equal(mayAnswerAlone([v("waiting", "none"), v("waiting", "none")], m), false);
+  assert.equal(mayAnswerAlone([v("done", "none", 28), v("done", "none", 28)], m), true);
+  assert.equal(mayAnswerAlone([v("done", "none", 28), v("done", "none", 28)], { ...m, automaticHeaders: true }), false);
 });
 
 test("a date is no case number; the last line names the AI", () => {

@@ -75,6 +75,18 @@ export function stopReasons({ reply, mail, matter, facts, history = "", approval
   return out;
 }
 
+/**
+ * Two judgements of the same mail. Any "mine" or "see" keeps it for the owner. Otherwise one
+ * "alone" is enough, because the written reply is still checked; a desk that says it is
+ * solved always gets its line of thanks.
+ */
+export function mayAnswerAlone(votes, mail) {
+  if (mail.senderCheck !== "pass" || mail.automaticHeaders || !votes.length) return false;
+  if (votes.some((v) => v.state !== "waiting" && v.state !== "done")) return false;
+  if (votes.some((v) => v.send === "draft")) return false;
+  return votes.some((v) => v.send === "alone") || votes.every((v) => v.situation === 28);
+}
+
 /** Added by code, so it is never forgotten and always worded the same. */
 export function signedByAi(reply, lang, owner) {
   const line =
