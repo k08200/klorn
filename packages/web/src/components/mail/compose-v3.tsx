@@ -32,7 +32,7 @@ import { useT } from "../../lib/i18n";
 import { isPlainEscape } from "../../lib/modal-stack";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
-import { settleUnsent } from "../../lib/unsent-mail";
+import { settleUnsent, wordsAreHere } from "../../lib/unsent-mail";
 import { isOffline, sendFailure } from "../../lib/write-failure";
 import { useConfirm } from "../confirm-dialog";
 import { useGoWithout } from "../go-without-files";
@@ -218,6 +218,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
         holdSend(result, {
           subject: subject.trim(),
           restore: (refusedId) => {
+            wordsAreHere(refusedId);
             keepComposeDraft(draftId, { ...draft, unsentId: refusedId, refused: true });
             onRestore();
           },
@@ -291,6 +292,12 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             </svg>
           </Button>
         </div>
+        {/* Out of the scrolled part: read before the window is closed. */}
+        {refused && unsentId && (
+          <p role="alert" className="m-0 px-4 pt-3 text-role-body font-medium text-ink">
+            {t("unsent.here")} {t("unsent.here.closing")}
+          </p>
+        )}
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
           <FromPicker options={options} value={from} onChange={setFrom} disabled={sending} />
           <label className="sr-only" htmlFor={`${titleId}-to`}>

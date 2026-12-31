@@ -23,6 +23,9 @@ import {
 
 test.use({ serviceWorkers: "block", viewport: DESKTOP });
 
+/** Only where a test reloads the page. */
+const CUT_OFF = /^Failed to fetch RSC payload for \S+\. Falling back to browser navigation\./;
+
 const kept = (id: string, change: Partial<UnsentMail> = {}): UnsentMail => ({
   id,
   state: "not_sent",
@@ -158,9 +161,12 @@ const discard = async (page: Page, id: string) => {
 };
 
 const SAID = {
-  en: ["This mail was not sent", "We could not confirm that this mail was sent."],
-  ko: ["보내지 못한 메일이 있어요", "보내졌는지 확인하지 못했어요. 보낸 메일함을 확인해 주세요."],
-  zh: ["有一封邮件未能发送", "无法确认这封邮件是否已发出。"],
+  en: ["This mail was not sent", "Please look in Sent of me@example.com."],
+  ko: [
+    "보내지 못한 메일이 있어요",
+    "보내졌는지 확인하지 못했어요. me@example.com의 보낸 메일함을 확인해 주세요.",
+  ],
+  zh: ["有一封邮件未能发送", "请查看 me@example.com 的已发送邮件。"],
 };
 
 for (const lang of ["ko", "en", "zh"] as const) {
@@ -277,7 +283,8 @@ for (const how of ["discarded", "sent again"] as const) {
     consoleGuard,
   }) => {
     // Firefox names a page it was still fetching ahead when the reload cut it off.
-    consoleGuard.allow(/status of 500|Failed to fetch RSC payload/);
+    consoleGuard.allow(CUT_OFF);
+    consoleGuard.allow(/status of 500/);
     const server = await open(page, [kept("u-1"), kept("u-2")], { refuse: true });
     if (how === "discarded") await discard(page, "u-1");
     else {
@@ -309,7 +316,7 @@ for (const then of ["sent from there", "closed", "left open and reloaded"] as co
     page,
     consoleGuard,
   }) => {
-    if (then === "left open and reloaded") consoleGuard.allow(/Failed to fetch RSC payload/);
+    if (then === "left open and reloaded") consoleGuard.allow(CUT_OFF);
     const server = await open(page, [kept("u-1")]);
     server.held = true;
     await button(page, "u-1", "Open").click();
@@ -322,6 +329,13 @@ for (const then of ["sent from there", "closed", "left open and reloaded"] as co
     });
     expect(server.dropped).toEqual(["u-1"]);
     await expect(lines(page)).toHaveCount(0);
+    // Said in the window for as long as it is open.
+    await expect(mail.getByRole("alert")).toContainText(
+      "This mail was not sent. If you close it, Home will not keep it.",
+    );
+    await page.waitForTimeout(6_000);
+    await expect(mail.getByRole("alert")).toBeInViewport();
+    await shot(page, "unsent-refused-window");
     if (then === "left open and reloaded") {
       // The words went with the page, so the kept mail stands on Home again.
       await page.reload();
@@ -373,12 +387,64 @@ for (const on of [true, false]) {
   });
 }
 
+for (const kind of ["send", "forward"] as const) {
+  test(`${kind === "send" ? "an answer" : "a forward"} refused while Klorn is open: Home names it, its window says so`, async ({
+    page,
+  }) => {
+    const mail = { kind, answersEmailId: "e-1", note: kind === "forward" ? "Please look." : null };
+    const server = await open(page, [kept("u-1", mail)]);
+    server.held = true;
+    await button(page, "u-1", "Open").click();
+    const text =
+      kind === "send"
+        ? page.getByRole("textbox", { name: "Reply text" })
+        : page.getByRole("dialog", { name: "Forward" }).locator("textarea").first();
+    const words = kind === "send" ? "Friday works. u-1" : "Please look.";
+    await expect(text).toHaveValue(words);
+    await page
+      .locator("section, [role=dialog]")
+      .filter({ has: text })
+      .last()
+      .getByRole("button", { name: /^Send/ })
+      .last()
+      .click();
+    await expect.poll(() => server.dropped).toEqual(["u-1"]);
+    server.mails = [kept("h-1", mail)];
+    await expect(page.getByText("This mail was not sent.", { exact: true }).first()).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(text).toHaveValue(words);
+    await shot(page, `unsent-refused-${kind}`);
+    if (kind === "forward") await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Home", exact: true }).first().click();
+    await expect(lines(page).filter({ hasText: "Renewal h-1" })).toBeVisible();
+    expect(server.dropped).toEqual(["u-1"]);
+  });
+}
+
 test("one nobody is sure of: the mailbox first, then sending again", async ({ page }) => {
   const server = await open(page, [
     kept("u-1", { state: "unconfirmed", reason: "OUTCOME_UNKNOWN" }),
   ]);
+  await page.evaluate(() => {
+    const opened: unknown[] = [];
+    Object.assign(window, { opened });
+    window.open = (...args) => {
+      opened.push(args);
+      return null;
+    };
+  });
   const buttons = lines(page).getByRole("button");
   await expect(buttons).toHaveText(["Check in the mailbox", "Open to send again", "Discard"]);
+  // Of the account it was sent from, and Google is not told which page asked.
+  await buttons.nth(0).click();
+  expect(await page.evaluate(() => (window as unknown as { opened: unknown[] }).opened)).toEqual([
+    [
+      "https://mail.google.com/mail/?authuser=me%40example.com#sent",
+      "_blank",
+      "noopener,noreferrer",
+    ],
+  ]);
   await buttons.nth(1).click();
   await expect(page.getByRole("dialog", { name: "New message" })).toBeVisible();
   expect(server.sent).toEqual([]);

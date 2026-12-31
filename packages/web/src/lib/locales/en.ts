@@ -3365,6 +3365,10 @@ const en: Record<string, string> = {
   "unsent.title": "This mail was not sent",
   "unsent.unconfirmed":
     "We could not confirm that this mail was sent. Please check your Sent mail.",
+  "unsent.unconfirmedFrom":
+    "We could not confirm whether this was sent. Please look in Sent of {account}.",
+  "unsent.here": "This mail was not sent.",
+  "unsent.here.closing": "If you close it, Home will not keep it.",
   "unsent.to": "To: {to}",
   "unsent.files": "These files have to be added again: {names}",
   "unsent.discard": "Discard",

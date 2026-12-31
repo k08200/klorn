@@ -33,7 +33,6 @@ import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
-import { wordsAreHere } from "../../lib/unsent-mail";
 import { useSlow } from "../../lib/use-slow";
 import { useToast } from "../toast";
 import Button from "../ui/button";
@@ -89,12 +88,10 @@ export function UndoSendToast() {
     [kept],
   );
 
-  // Refused: the words go back into their window, which now stands for the mail
-  // that Home would name.
+  // Refused: the words go back where they were written.
   const putBack = useCallback(
     (send: HeldSend) => {
       if (!send.restore) return;
-      if (kept) wordsAreHere(send.outboxId);
       send.restore(kept ? send.outboxId : undefined);
     },
     [kept],

@@ -166,7 +166,8 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
       if (isHeldSend(result)) {
         holdSend(result, {
           subject: shown.subject,
-          restore: (unsentId) => restoreForwardDraft(email.id, { ...draft, unsentId }),
+          restore: (unsentId) =>
+            restoreForwardDraft(email.id, { ...draft, unsentId, refused: true }),
         });
       } else {
         toast(t("forward.sent"), "success");
@@ -226,6 +227,11 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
         void send();
       }}
     >
+      {draft.refused && draft.unsentId && (
+        <p role="alert" className="m-0 text-role-body font-medium text-ink">
+          {t("unsent.here")}
+        </p>
+      )}
       <Field id={`${ids}-to`} label={t("compose.to")}>
         <input
           id={`${ids}-to`}

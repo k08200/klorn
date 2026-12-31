@@ -13,6 +13,8 @@ export interface ForwardDraft {
   leftOut: readonly string[];
   /** The mail on Home these words come from (lib/unsent-mail.ts). */
   unsentId?: string;
+  /** It came back here because it was refused. */
+  refused?: boolean;
 }
 
 export const EMPTY_FORWARD: ForwardDraft = { to: "", cc: "", note: "", leftOut: [] };
