@@ -397,6 +397,7 @@
   border-radius: 22px !important;
   background: var(--lg-spot) !important;
 }
+[data-liquid] [data-float="head"] button[aria-haspopup] > span,
 [data-liquid] [data-float="head"] button:not([role]) {
   border-radius: 22px;
 }
