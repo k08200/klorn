@@ -241,7 +241,12 @@ export function TimeGrid<E extends GridEvent>({
       if (el.scrollHeight <= el.clientHeight) return;
       const room = isFlat ? FLAT_TOP_ROOM_MINUTES : 30;
       let top = Math.max(0, (Math.min(firstEventMin, firstDueMin) - room) * PX_PER_MINUTE);
-      const hours = el.clientHeight - (headRef.current?.offsetHeight ?? 0);
+      // In a low window the grid keeps its least height and runs on below the page's
+      // edge: only what can be seen of it counts.
+      const page = el.closest("main")?.getBoundingClientRect().bottom ?? window.innerHeight;
+      const seen = Math.min(page, window.innerHeight) - el.getBoundingClientRect().top;
+      const head = headRef.current?.offsetHeight ?? 0;
+      const hours = (seen > head + 40 ? Math.min(seen, el.clientHeight) : el.clientHeight) - head;
       // Down as far as the last one due today needs, but never past the first one
       // due today. Today's win over an early one another day shows.
       const down = Math.min(

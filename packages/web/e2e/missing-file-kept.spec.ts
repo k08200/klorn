@@ -108,14 +108,13 @@ for (const worker of ["block", "allow"] as const) {
     });
     test.afterEach(() => site.stop());
 
-    test("one reload, and the page is whole", async ({ page, browserName }) => {
+    test("one reload, and the page is whole", async ({ page }) => {
       site.missing = 1;
       await page.goto(`${site.url}/login`);
-      await expect.poll(() => site.asked).toBeGreaterThan(0);
-      // Without the worker WebKit may ask once more by itself.
-      expect(browserName === "webkit" && worker === "block" ? [1, 2] : [1]).toContain(site.asked);
       await expect.poll(() => whole(page), { timeout: 15_000 }).toBe(true);
       expect(await loads(page)).toBe(2);
+      // The page itself and one look, then the reload.
+      expect(site.askedBefore).toBe(2);
       await expect(line(page)).toHaveCount(0);
     });
 

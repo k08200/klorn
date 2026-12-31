@@ -21,7 +21,7 @@ import {
  * the server's copy goes as soon as either is done.
  */
 
-test.use({ serviceWorkers: "block", viewport: DESKTOP });
+test.use({ serviceWorkers: "block", viewport: DESKTOP, timezoneId: "UTC" });
 
 /** Only where a test reloads the page. */
 const CUT_OFF = /^Failed to fetch RSC payload for \S+\. Falling back to browser navigation\./;
@@ -306,15 +306,21 @@ for (const how of ["discarded", "sent again"] as const) {
     }
     await expect(lines(page)).toHaveCount(1);
     await expect.poll(() => server.dropped).toEqual(["u-1"]);
+    // Reloading a page half loaded cuts its requests, which Safari reports as errors.
+    await page.waitForLoadState("networkidle");
     await page.reload();
     await expect(lines(page).filter({ hasText: "Renewal u-2" })).toBeVisible();
     await expect(lines(page)).toHaveCount(1);
     await expect.poll(() => server.dropped).toEqual(["u-1", "u-1"]);
     // Once it is gone, nothing is asked any more.
     server.refuse = false;
+    // Reloading a page half loaded cuts its requests, which Safari reports as errors.
+    await page.waitForLoadState("networkidle");
     await page.reload();
     await expect.poll(() => server.dropped.length).toBe(3);
     await expect(lines(page)).toHaveCount(1);
+    // Reloading a page half loaded cuts its requests, which Safari reports as errors.
+    await page.waitForLoadState("networkidle");
     await page.reload();
     await expect(lines(page)).toHaveCount(1);
     await page.waitForTimeout(500);
@@ -349,6 +355,8 @@ for (const then of ["sent from there", "closed", "left open and reloaded"] as co
     await shot(page, "unsent-refused-window");
     if (then === "left open and reloaded") {
       // The words went with the page, so the kept mail stands on Home again.
+      // Reloading a page half loaded cuts its requests, which Safari reports as errors.
+      await page.waitForLoadState("networkidle");
       await page.reload();
       await expect(lines(page).filter({ hasText: "Renewal h-1" })).toBeVisible();
       expect(server.dropped).toEqual(["u-1"]);
@@ -463,6 +471,8 @@ for (const known of [true, false]) {
         },
       ];
     }
+    // Reloading a page half loaded cuts its requests, which Safari reports as errors.
+    await page.waitForLoadState("networkidle");
     await page.reload();
     await button(page, "u-1", "Open").click();
     const mail = page.getByRole("dialog", { name: "New message" });
