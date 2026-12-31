@@ -1,0 +1,2522 @@
+[
+  {
+    "id": "t001",
+    "lang": "zh",
+    "request": false,
+    "form": "报价问题",
+    "from": "邵佳 <shao.jia@example.com>",
+    "subject": "Re: 地板报价",
+    "body": "您发来的报价里包含拆旧地板吗？还是要我们自己拆？"
+  },
+  {
+    "id": "t002",
+    "lang": "ko",
+    "request": false,
+    "form": "주문확인",
+    "from": "잉크마트 <order@example.com>",
+    "subject": "주문이 접수되었습니다",
+    "body": "주문하신 토너 4개가 접수되었습니다. 출고되면 송장번호를 문자로 보내드립니다."
+  },
+  {
+    "id": "t003",
+    "lang": "ko",
+    "request": false,
+    "form": "지원자 급여",
+    "from": "현지호 <jiho.hyun@example.com>",
+    "subject": "알바 지원합니다",
+    "body": "가게 앞 공고 보고 연락드려요. 제과점에서 1년 일했습니다. 시급이 얼마인지, 주말에도 근무하는지 궁금합니다."
+  },
+  {
+    "id": "t004",
+    "lang": "en",
+    "request": false,
+    "form": "insurer claim letter",
+    "from": "Marian Cole <marian.cole@example.com>",
+    "subject": "Claim for water damage at your premises",
+    "body": "I'm handling your claim for the damage in the stock room. Our assessor will visit on Monday at 10. Please keep any damaged items until then."
+  },
+  {
+    "id": "t005",
+    "lang": "ko",
+    "request": false,
+    "form": "업체 회신",
+    "from": "표세라 <sera.pyo@example.com>",
+    "subject": "Re: 원단 견적 문의",
+    "body": "문의 주셔서 감사합니다. 요청하신 원단 견적은 첨부파일에 있습니다. 샘플이 필요하시면 말씀해 주세요."
+  },
+  {
+    "id": "t006",
+    "lang": "en",
+    "request": false,
+    "form": "charity",
+    "from": "Joy Akintola <joy.akintola@example.com>",
+    "subject": "Raffle prize",
+    "body": "We're holding a raffle for the hospice in March and wondered whether you'd donate a small prize, perhaps a voucher for your shop. We'd put your name in the programme."
+  },
+  {
+    "id": "t007",
+    "lang": "zh",
+    "request": false,
+    "form": "银行",
+    "from": "江海银行 <notice@example.com>",
+    "subject": "对公账户条款变更通知",
+    "body": "自3月1日起，对公账户部分条款将有调整，您无需进行任何操作。"
+  },
+  {
+    "id": "t008",
+    "lang": "en",
+    "request": false,
+    "form": "question on quote received",
+    "from": "Anneke Visser <anneke.visser@example.com>",
+    "subject": "Re: Quote 0452",
+    "body": "Thank you for the quote. One question: does it include removal of the old carpet, or do we do that ourselves?"
+  },
+  {
+    "id": "t009",
+    "lang": "en",
+    "request": false,
+    "form": "booked job",
+    "from": "Diane Upton <diane.upton@example.com>",
+    "subject": "Thursday",
+    "body": "Just checking you're still coming on Thursday to do the oven and the windows. I'll leave the key with next door."
+  },
+  {
+    "id": "t010",
+    "lang": "ko",
+    "request": false,
+    "form": "나중에 견적",
+    "from": "옥주연 <juyeon.ok@example.com>",
+    "subject": "간판은 조금 더 있다가요",
+    "body": "아직 상호를 못 정해서 지금은 하실 일이 없습니다. 정해지면 그때 견적 부탁드릴게요. 잊은 건 아니라고 말씀드리려고 메일 드려요."
+  },
+  {
+    "id": "t011",
+    "lang": "ko",
+    "request": false,
+    "form": "동료 시간",
+    "from": "제갈민 <min.jegal@example.com>",
+    "subject": "2번 리프트 차",
+    "body": "2번 리프트에 있는 차 언제쯤 끝날 것 같으세요? 다음 차를 오늘 받을지 내일로 미룰지 정해야 해서요."
+  },
+  {
+    "id": "t012",
+    "lang": "ko",
+    "request": false,
+    "form": "후기 감사",
+    "from": "선우진 <woojin.sun@example.com>",
+    "subject": "사진 잘 받았습니다",
+    "body": "가족사진 정말 마음에 들어요. 부모님이 특히 좋아하십니다. 후기도 남겼습니다."
+  },
+  {
+    "id": "t013",
+    "lang": "en",
+    "request": true,
+    "form": "catering",
+    "from": "Bethany Cross <bethany@example.com>",
+    "subject": "Lunch for a training day",
+    "body": "Hi! We're running a training day on 5 Feb and need lunch for 45, of which six are vegan and two coeliac. Sandwiches, fruit, something sweet. Please could you quote with and without delivery to Harbour House?"
+  },
+  {
+    "id": "t014",
+    "lang": "zh",
+    "request": true,
+    "form": "餐饮",
+    "from": "孙丽华 <lihua.sun@example.com>",
+    "subject": "年会用餐",
+    "body": "你好，公司年会1月24号，60人左右，想订冷餐加甜品，送到科技园。能给个报价吗？有几位同事吃素。"
+  },
+  {
+    "id": "t015",
+    "lang": "en",
+    "request": true,
+    "form": "sign background first",
+    "from": "Marcus Oyelaran <m.oyelaran@example.com>",
+    "subject": "New shopfront on Mill Lane",
+    "body": "Hello,\n\nWe're opening a second bakery on Mill Lane at the start of March and the old tenant's fascia is still up. The board is roughly 4.2m by 60cm and we'd want the old one taken down as well.\n\nCould you send us a quote for the whole job, fitting included? Our fit-out meeting is on the 14th so it would help to have it before then.\n\nThanks,\nMarcus"
+  },
+  {
+    "id": "t016",
+    "lang": "en",
+    "request": false,
+    "form": "shipping",
+    "from": "SwiftParcel <tracking@example.com>",
+    "subject": "Your parcel is out for delivery",
+    "body": "Your parcel from Inkwell Supplies will arrive today between 13:10 and 14:10. No signature needed."
+  },
+  {
+    "id": "t017",
+    "lang": "en",
+    "request": true,
+    "form": "wedding stationery",
+    "from": "Fiona Leckie <fiona.leckie@example.com>",
+    "subject": "Invitations",
+    "body": "We're after eighty wedding invitations with envelopes, plus RSVP cards. I've seen a letterpress style I like (link below) but I've no idea whether that's wildly expensive. Would you mind quoting for letterpress and, separately, for ordinary digital printing so we can compare?"
+  },
+  {
+    "id": "t018",
+    "lang": "zh",
+    "request": false,
+    "form": "會計",
+    "from": "葉淑芬 <shufen.ye@example.com>",
+    "subject": "年底結帳資料",
+    "body": "要完成您的年度帳目，還需要十一月的銀行對帳單和烤箱的收據，下週五前給我就可以了。"
+  },
+  {
+    "id": "t019",
+    "lang": "zh",
+    "request": true,
+    "form": "蛋糕",
+    "from": "王子涵 <zihan.wang@example.com>",
+    "subject": "生日蛋糕",
+    "body": "请问十寸的水果蛋糕多少钱呀？周六下午来拿可以吗"
+  },
+  {
+    "id": "t020",
+    "lang": "ko",
+    "request": true,
+    "form": "케이크",
+    "from": "최은지 <eunji.choi@example.com>",
+    "subject": "돌잔치 케이크",
+    "body": "안녕하세요~ 2월 7일에 아기 돌잔치가 있어서 2단 케이크를 주문하고 싶어요. 토끼 모양 장식 넣으면 가격이 어떻게 될까요? 인원은 스무 명쯤이에요."
+  },
+  {
+    "id": "t021",
+    "lang": "zh",
+    "request": false,
+    "form": "人数变更",
+    "from": "倪虹 <ni.hong@example.com>",
+    "subject": "24号自助餐人数",
+    "body": "之前订好的24号自助餐，人数可能从55人增加到62人，周一给您准数。"
+  },
+  {
+    "id": "t022",
+    "lang": "ko",
+    "request": false,
+    "form": "설문",
+    "from": "피승아 <seunga.pi@example.com>",
+    "subject": "소상공인 가격 책정 설문 부탁드립니다",
+    "body": "안녕하세요. 대학원에서 작은 가게의 가격 결정 방식을 연구하고 있습니다. 5분 정도 걸리는 설문에 참여해 주실 수 있을까요?"
+  },
+  {
+    "id": "t023",
+    "lang": "zh",
+    "request": false,
+    "form": "员工留言价格",
+    "from": "雷鸣 <lei.ming@example.com>",
+    "subject": "今天来电",
+    "body": "开白色卡罗拉的客人打来问保养多少钱，我按价目表告诉他了，他说考虑一下。"
+  },
+  {
+    "id": "t024",
+    "lang": "zh",
+    "request": false,
+    "form": "开票",
+    "from": "史进 <shi.jin@example.com>",
+    "subject": "开发票",
+    "body": "上周做的贴纸麻烦开一张发票，抬头和税号在附件里。"
+  },
+  {
+    "id": "t025",
+    "lang": "en",
+    "request": false,
+    "form": "quote accepted w/ deposit",
+    "from": "Bernard Quill <bernard.quill@example.com>",
+    "subject": "Re: Estimate for the porch",
+    "body": "Happy with the estimate of £3,200. I've sent the deposit this morning. When can you start?"
+  },
+  {
+    "id": "t026",
+    "lang": "en",
+    "request": true,
+    "form": "signs follow-up from call",
+    "from": "Amira Haddad <amira.haddad@example.com>",
+    "subject": "As discussed on the phone",
+    "body": "Hi Joe, good to speak earlier. Sizes as promised: two hanging signs 600 x 600, one door plaque A4, brushed aluminium. Over to you for the quote. We'd need them up before we open on 2 March."
+  },
+  {
+    "id": "t027",
+    "lang": "ko",
+    "request": false,
+    "form": "주식",
+    "from": "오늘의증시 <daily@example.com>",
+    "subject": "관심종목 마감 시세",
+    "body": "관심종목 다섯 개의 오늘 마감 시세를 알려드립니다. 두 종목이 오르고 세 종목이 내렸습니다."
+  },
+  {
+    "id": "t028",
+    "lang": "en",
+    "request": false,
+    "form": "pricing survey",
+    "from": "Laura Finch <laura.finch@example.com>",
+    "subject": "How do small shops set their prices? 5 minute survey",
+    "body": "I'm a master's student researching how independent businesses decide on their prices. Would you be willing to fill in a short survey? All answers are anonymous."
+  },
+  {
+    "id": "t029",
+    "lang": "en",
+    "request": true,
+    "form": "price no quote word",
+    "from": "Priya Raman <priya.raman@example.com>",
+    "subject": "cake for 30",
+    "body": "hiya how much would a two tier lemon cake be for about thirty people? its for my mums birthday"
+  },
+  {
+    "id": "t030",
+    "lang": "zh",
+    "request": false,
+    "form": "订单确认",
+    "from": "墨香耗材 <order@example.com>",
+    "subject": "订单已确认",
+    "body": "您订购的四支硒鼓已确认，发货后会短信通知您单号。"
+  },
+  {
+    "id": "t031",
+    "lang": "en",
+    "request": false,
+    "form": "customer asks if work possible pickup",
+    "from": "Ernie Goss <ernie.goss@example.com>",
+    "subject": "Is my watch ready",
+    "body": "I left a watch with you a fortnight ago for a new strap and glass. Is it ready to collect yet?"
+  },
+  {
+    "id": "t032",
+    "lang": "en",
+    "request": false,
+    "form": "recipe newsletter",
+    "from": "The Crumb Letter <letter@example.com>",
+    "subject": "Three things to do with stale bread",
+    "body": "Bread pudding, panzanella and the best breadcrumbs you've ever had. Plus readers share their worst cake disasters."
+  },
+  {
+    "id": "t033",
+    "lang": "ko",
+    "request": false,
+    "form": "직원 메모",
+    "from": "금나래 <narae.geum@example.com>",
+    "subject": "오전 전화 메모",
+    "body": "파주에서 어떤 손님이 간판 견적 물어보셔서 오후에 사장님이 전화드린다고 했어요. 그리고 택배 기사님이 뒷문 비밀번호 바뀌었냐고 하십니다."
+  },
+  {
+    "id": "t034",
+    "lang": "ko",
+    "request": true,
+    "form": "사진촬영",
+    "from": "윤하늘 <haneul.yoon@example.com>",
+    "subject": "가족사진",
+    "body": "할머니 팔순이라 가족 열세 명이 같이 찍으려고 해요. 스튜디오 촬영 비용이랑 액자 포함하면 얼마인지 알려주세요!"
+  },
+  {
+    "id": "t035",
+    "lang": "en",
+    "request": true,
+    "form": "catering no number",
+    "from": "Alistair Munro <al.munro@example.com>",
+    "subject": "funeral tea",
+    "body": "Good morning. My father passed away last week and we would like to have a simple tea after the service. I don't know numbers yet. Could you let me know roughly what you charge per head for sandwiches and cakes?"
+  },
+  {
+    "id": "t036",
+    "lang": "ko",
+    "request": true,
+    "form": "책자",
+    "from": "문가영 <gayoung.moon@example.com>",
+    "subject": "졸업작품집 인쇄",
+    "body": "졸업준비위원회에서 작품집을 만들고 있습니다. 128쪽, 무선제본, 내지는 모조지 생각 중이고 부수는 150부입니다. 견적 요청드립니다. 다른 두 군데에도 같이 문의드린 상태입니다."
+  },
+  {
+    "id": "t037",
+    "lang": "ko",
+    "request": false,
+    "form": "직원 메모 가격",
+    "from": "좌동현 <donghyun.jwa@example.com>",
+    "subject": "오늘 온 전화",
+    "body": "흰색 아반떼 손님이 엔진오일 얼마냐고 전화하셔서 가격표대로 안내했습니다. 생각해 보고 오신대요."
+  },
+  {
+    "id": "t038",
+    "lang": "ko",
+    "request": true,
+    "form": "간판 배경",
+    "from": "박준호 <junho.park@example.com>",
+    "subject": "카페 간판 관련",
+    "body": "안녕하세요, 다음 달 말에 망원동에서 카페를 여는 박준호라고 합니다. 건물 1층이고 가로 3미터 정도 되는 자리에 간판을 달아야 합니다. 기존 간판 철거도 필요하고요.\n\n철거랑 설치까지 포함해서 견적 받아볼 수 있을까요? 이번 주 안에 업체를 정하려고 합니다."
+  },
+  {
+    "id": "t039",
+    "lang": "zh",
+    "request": false,
+    "form": "同事预算",
+    "from": "范磊 <fan.lei@example.com>",
+    "subject": "春季活动预算",
+    "body": "上次开会定的春季活动预算是多少来着？我在填表，会议记录里没找到。"
+  },
+  {
+    "id": "t040",
+    "lang": "en",
+    "request": false,
+    "form": "trade body",
+    "from": "Guild of Master Cleaners <members@example.com>",
+    "subject": "Pricing workshop for members",
+    "body": "Do you find it hard to price jobs? Join our online workshop on writing quotes that win work. Free for members, places are limited."
+  },
+  {
+    "id": "t041",
+    "lang": "en",
+    "request": false,
+    "form": "quote of the day",
+    "from": "Morning Pages <daily@example.com>",
+    "subject": "Quote of the day",
+    "body": "\"The secret of getting ahead is getting started.\" Share today's quote with a friend."
+  },
+  {
+    "id": "t042",
+    "lang": "ko",
+    "request": false,
+    "form": "견적 수락",
+    "from": "변지수 <jisu.byun@example.com>",
+    "subject": "Re: 견적서",
+    "body": "견적서 잘 받았습니다. 이대로 진행해 주세요. 계약금은 어디로 보내면 될까요?"
+  },
+  {
+    "id": "t043",
+    "lang": "zh",
+    "request": false,
+    "form": "同事客户价",
+    "from": "汪琳 <wang.lin@example.com>",
+    "subject": "给恒达的价格",
+    "body": "给恒达那个招牌您最后定的什么价？他们下午过来，我怕说错。"
+  },
+  {
+    "id": "t044",
+    "lang": "en",
+    "request": false,
+    "form": "web design spam",
+    "from": "Aaron Webb <aaron.webb@example.com>",
+    "subject": "Your website",
+    "body": "I came across your site and noticed it loads slowly on phones. We redesign websites for trades at very fair prices. Reply YES and I'll send you a quote."
+  },
+  {
+    "id": "t045",
+    "lang": "en",
+    "request": false,
+    "form": "reschedule",
+    "from": "Mei Tan <mei.tan@example.com>",
+    "subject": "Move Friday's fitting?",
+    "body": "Could we move my dress fitting from Friday to the following Tuesday? Same time if possible."
+  },
+  {
+    "id": "t046",
+    "lang": "en",
+    "request": false,
+    "form": "opening hours",
+    "from": "Hamish Orr <hamish.orr@example.com>",
+    "subject": "open Saturday?",
+    "body": "Are you open this Saturday and if so until what time? Need to collect my trousers."
+  },
+  {
+    "id": "t047",
+    "lang": "zh",
+    "request": false,
+    "form": "股票",
+    "from": "每日行情 <daily@example.com>",
+    "subject": "自选股收盘报价",
+    "body": "您的自选股今日收盘报价已更新，三只上涨，两只下跌。登录查看详细走势。"
+  },
+  {
+    "id": "t048",
+    "lang": "en",
+    "request": true,
+    "form": "end of tenancy",
+    "from": "Nkechi Obi <nkechi.obi@example.com>",
+    "subject": "End of tenancy clean, 2 bed flat",
+    "body": "I'm moving out on the 30th and the agent wants a professional clean with receipt. Two bedrooms, one bathroom, oven is honestly quite bad. How much do you charge and do you have anything free on the 29th?"
+  },
+  {
+    "id": "t049",
+    "lang": "zh",
+    "request": false,
+    "form": "应聘",
+    "from": "白露 <bai.lu@example.com>",
+    "subject": "应聘面包店店员",
+    "body": "看到店门口的招聘启事，我在面包店做过一年。请问工资是多少，周末要上班吗？"
+  },
+  {
+    "id": "t050",
+    "lang": "ko",
+    "request": false,
+    "form": "동료 전달",
+    "from": "위세정 <sejung.wi@example.com>",
+    "subject": "FW: 선반 견적서",
+    "body": "업체에서 이렇게 왔습니다. 조금 비싼 것 같은데 납기는 괜찮네요. 어떻게 생각하세요?"
+  },
+  {
+    "id": "t051",
+    "lang": "ko",
+    "request": false,
+    "form": "시안 승인",
+    "from": "모지훈 <jihun.mo@example.com>",
+    "subject": "시안 확인했습니다",
+    "body": "시안 좋습니다. 수정 없이 이대로 300부 인쇄해 주세요."
+  },
+  {
+    "id": "t052",
+    "lang": "ko",
+    "request": false,
+    "form": "위생점검",
+    "from": "구청 위생과 <hygiene@example.com>",
+    "subject": "식품위생 정기점검 안내",
+    "body": "이달 중 관내 음식점 정기 위생점검이 있을 예정입니다. 별도 신청은 필요하지 않습니다."
+  },
+  {
+    "id": "t053",
+    "lang": "en",
+    "request": true,
+    "form": "exhibition",
+    "from": "Sofia Lindqvist <sofia.lindqvist@example.com>",
+    "subject": "Exhibition stand graphics - urgent",
+    "body": "Hi team, our usual printer has let us down. We need a 3x2 pop-up backdrop and two roller banners delivered to Olympia by the 19th. If that's possible, please send your quote today. Artwork is ready to go."
+  },
+  {
+    "id": "t054",
+    "lang": "en",
+    "request": false,
+    "form": "applicant salary",
+    "from": "Jamal Reid <jamal.reid@example.com>",
+    "subject": "Bakery assistant job",
+    "body": "Hi, I saw your advert in the window. I've worked two years in a bakery and can start early. Could you tell me what the hourly pay is and whether weekends are included?"
+  },
+  {
+    "id": "t055",
+    "lang": "en",
+    "request": false,
+    "form": "colleague asks chase supplier quote",
+    "from": "Hugh Bannister <hugh.bannister@example.com>",
+    "subject": "the new oven",
+    "body": "Has the oven people's quote come in yet? I'd like to look at it before we see the bank."
+  },
+  {
+    "id": "t056",
+    "lang": "ko",
+    "request": true,
+    "form": "메뉴판",
+    "from": "송지은 <jieun.song@example.com>",
+    "subject": "메뉴판 제작",
+    "body": "메뉴판 A3 크기로 코팅해서 15부 만들고 싶은데요, 저번에 옆집 국수집 하신 거랑 비슷하게요. 견적 좀 내주세요. 다음 주 수요일이 오픈이라 그 전에 받아야 해요."
+  },
+  {
+    "id": "t057",
+    "lang": "zh",
+    "request": true,
+    "form": "画册",
+    "from": "郑雨桐 <yutong.zheng@example.com>",
+    "subject": "画册报价",
+    "body": "我们要印一本产品画册，36页，骑马钉，封面覆膜。请分别按300本和1000本报价。设计稿下周能给到。"
+  },
+  {
+    "id": "t058",
+    "lang": "zh",
+    "request": false,
+    "form": "设计稿",
+    "from": "钟灵 <zhong.ling@example.com>",
+    "subject": "横幅文件更新",
+    "body": "电话号码最后一位写错了，改好的文件在附件，请用这个印。"
+  },
+  {
+    "id": "t059",
+    "lang": "en",
+    "request": false,
+    "form": "colleague budget",
+    "from": "Martin Bewley <martin.bewley@example.com>",
+    "subject": "Budget for the spring open day",
+    "body": "Can you remind me what budget we agreed for the open day? I'm filling in the spreadsheet and can't find the figure from the last meeting."
+  },
+  {
+    "id": "t060",
+    "lang": "en",
+    "request": false,
+    "form": "overdue reminder",
+    "from": "Fay Donnelly <fay.donnelly@example.com>",
+    "subject": "Reminder: December statement",
+    "body": "Our records show your December statement is still outstanding. If you've paid in the last few days please ignore this email."
+  },
+  {
+    "id": "t061",
+    "lang": "zh",
+    "request": false,
+    "form": "感谢带引用",
+    "from": "贺梅 <he.mei@example.com>",
+    "subject": "Re: 菜单",
+    "body": "今天收到了，印得特别好，谢谢！\n\n> 贺梅 于12月3日写道：\n> 您好，菜单印10份，请报个价。"
+  },
+  {
+    "id": "t062",
+    "lang": "zh",
+    "request": true,
+    "form": "橫幅",
+    "from": "蔡佳玲 <jialing.cai@example.com>",
+    "subject": "社區活動布條",
+    "body": "您好，社區春節活動要做一條布條，長五公尺、寬九十公分。想先了解一下價格，另外最快幾天可以拿到？"
+  },
+  {
+    "id": "t063",
+    "lang": "ko",
+    "request": false,
+    "form": "친구 가격물음",
+    "from": "천우혁 <woohyuk.cheon@example.com>",
+    "subject": "제주도",
+    "body": "너 저번에 제주도 숙소 얼마 줬어? 우리도 설 지나고 가볼까 해서."
+  },
+  {
+    "id": "t064",
+    "lang": "zh",
+    "request": false,
+    "form": "卫生检查",
+    "from": "区市场监管所 <inspection@example.com>",
+    "subject": "食品卫生例行检查通知",
+    "body": "本月将对辖区餐饮店进行例行卫生检查，无需预约，请正常营业。"
+  },
+  {
+    "id": "t065",
+    "lang": "en",
+    "request": false,
+    "form": "friend asks reader for cost of holiday",
+    "from": "Carys Vaughan <carys.vaughan@example.com>",
+    "subject": "Your trip",
+    "body": "How much did you end up paying for the cottage in Pembroke? We're thinking of going there at Easter."
+  },
+  {
+    "id": "t066",
+    "lang": "en",
+    "request": true,
+    "form": "no greeting single",
+    "from": "Nina Castellano <ninac@example.com>",
+    "subject": "zip",
+    "body": "how much to replace the zip on a leather jacket"
+  },
+  {
+    "id": "t067",
+    "lang": "en",
+    "request": false,
+    "form": "colleague time estimate",
+    "from": "Ollie Trent <ollie.trent@example.com>",
+    "subject": "Bay 2",
+    "body": "How long do you reckon the gearbox in bay 2 will take? I need to know whether to book the MOT in after it or push it to Thursday."
+  },
+  {
+    "id": "t068",
+    "lang": "zh",
+    "request": true,
+    "form": "车身广告",
+    "from": "马超 <ma.chao@example.com>",
+    "subject": "面包车贴字",
+    "body": "刚买了辆五菱，想在两边贴公司名字和电话，后门也贴一个。麻烦给个报价，不急，这个月内回我就行。"
+  },
+  {
+    "id": "t069",
+    "lang": "en",
+    "request": false,
+    "form": "can you quote me",
+    "from": "Naomi Feld <naomi.feld@example.com>",
+    "subject": "Piece for the local paper",
+    "body": "Thanks for chatting to me today about the high street. Can I quote you on the bit about footfall being better since the market moved? I file on Thursday."
+  },
+  {
+    "id": "t070",
+    "lang": "en",
+    "request": true,
+    "form": "gearbox",
+    "from": "Ahmed Farouk <ahmed.farouk@example.com>",
+    "subject": "Clutch slipping",
+    "body": "My 2016 Passat diesel is slipping in 4th and 5th and a friend reckons it's the clutch. I've had one garage tell me it's the flywheel too. Can I have a quote for doing both? I'd leave the car with you for as long as you need."
+  },
+  {
+    "id": "t071",
+    "lang": "ko",
+    "request": true,
+    "form": "제품촬영",
+    "from": "황인성 <insung.hwang@example.com>",
+    "subject": "제품 사진 의뢰",
+    "body": "온라인몰에 올릴 비누 제품이 12종 있습니다. 흰 배경 컷 하나씩이랑 연출컷 몇 장이 필요합니다. 작업 가능하신지, 그리고 견적은 어떻게 되는지 회신 부탁드립니다."
+  },
+  {
+    "id": "t072",
+    "lang": "ko",
+    "request": false,
+    "form": "납품 영업",
+    "from": "함재욱 <jaewook.ham@example.com>",
+    "subject": "종이 납품 제안드립니다",
+    "body": "인쇄소에 용지를 공급하는 함재욱입니다. 지금 쓰시는 용지 기준으로 저희가 견적을 한번 드려보고 싶습니다. 다음 주에 샘플 들고 찾아뵈어도 될까요?"
+  },
+  {
+    "id": "t073",
+    "lang": "en",
+    "request": false,
+    "form": "cancel booking",
+    "from": "Vikram Sethi <vikram.sethi@example.com>",
+    "subject": "Cancel Wednesday",
+    "body": "Sorry for the short notice but I need to cancel the car service on Wednesday, I've got to work. I'll rebook when I know my shifts."
+  },
+  {
+    "id": "t074",
+    "lang": "zh",
+    "request": false,
+    "form": "辞职",
+    "from": "江涛 <jiang.tao@example.com>",
+    "subject": "离职申请",
+    "body": "老板，因为家里的原因，我打算做到一月底。交接工作我会做好，谢谢您一直以来的照顾。"
+  },
+  {
+    "id": "t075",
+    "lang": "en",
+    "request": false,
+    "form": "staff note call",
+    "from": "Becky Lowe <becky.lowe@example.com>",
+    "subject": "Phone messages",
+    "body": "Mrs Farrow rang about a quote for her curtains, I told her you'd call back after lunch. Also the courier can't find our back gate."
+  },
+  {
+    "id": "t076",
+    "lang": "ko",
+    "request": false,
+    "form": "건물주",
+    "from": "탁영수 <youngsoo.tak@example.com>",
+    "subject": "임대차 계약 갱신 안내",
+    "body": "임차인님, 계약 만기가 3월 말입니다. 갱신 의사가 있으신지 1월 중으로 알려주시기 바랍니다."
+  },
+  {
+    "id": "t077",
+    "lang": "zh",
+    "request": false,
+    "form": "房东",
+    "from": "黎伟明 <weiming.li@example.com>",
+    "subject": "铺面续租",
+    "body": "您的租约三月底到期，请在一月内告诉我是否续租。"
+  },
+  {
+    "id": "t078",
+    "lang": "en",
+    "request": false,
+    "form": "neighbour business",
+    "from": "Gina Rossi <gina.rossi@example.com>",
+    "subject": "Bins",
+    "body": "Someone's been putting their cardboard in our bin again. Is it your new lad? Not cross, just want to sort it out before collection day."
+  },
+  {
+    "id": "t079",
+    "lang": "en",
+    "request": false,
+    "form": "invoice query",
+    "from": "Stella Morton <stella.morton@example.com>",
+    "subject": "Invoice 881",
+    "body": "I think invoice 881 has the delivery on it twice. Could you check and send a corrected one?"
+  },
+  {
+    "id": "t080",
+    "lang": "zh",
+    "request": false,
+    "form": "营业时间",
+    "from": "尹浩 <yin.hao@example.com>",
+    "subject": "周六开门吗",
+    "body": "这周六你们开门吗？几点关？我要去拿改好的裤子。"
+  },
+  {
+    "id": "t081",
+    "lang": "zh",
+    "request": false,
+    "form": "分包报价",
+    "from": "牛奔 <niu.ben@example.com>",
+    "subject": "榆树路工地水管价格",
+    "body": "图纸看过了，榆树路的水管我8500元可以做，材料另算，19号能进场。"
+  },
+  {
+    "id": "t082",
+    "lang": "en",
+    "request": false,
+    "form": "friend asks who",
+    "from": "Neil Baxter <neil.baxter@example.com>",
+    "subject": "Decorator",
+    "body": "Who was it that did your hallway? Was he expensive? Our place needs doing and I don't know anyone."
+  },
+  {
+    "id": "t083",
+    "lang": "ko",
+    "request": false,
+    "form": "견적 거절",
+    "from": "공유진 <yujin.gong@example.com>",
+    "subject": "Re: 도배 견적 건",
+    "body": "신경 써서 견적 내주셨는데 죄송합니다. 가족들과 상의한 끝에 이번에는 다른 곳에서 하기로 했습니다. 다음에 기회가 되면 연락드리겠습니다."
+  },
+  {
+    "id": "t084",
+    "lang": "ko",
+    "request": false,
+    "form": "견적 감사",
+    "from": "육성훈 <sunghoon.yook@example.com>",
+    "subject": "Re: 창고 문 견적",
+    "body": "견적 감사합니다. 아내랑 상의해 보고 다음 주에 연락드리겠습니다."
+  },
+  {
+    "id": "t085",
+    "lang": "en",
+    "request": true,
+    "form": "range tiers",
+    "from": "Clara Voss <clara.voss@example.com>",
+    "subject": "Stickers - different quantities",
+    "body": "Hello,\nI make candles and need round labels, 50mm, waterproof. Could I get quotes for 250, 500 and 1000 please? I can supply print-ready PDFs.\nClara"
+  },
+  {
+    "id": "t086",
+    "lang": "zh",
+    "request": false,
+    "form": "供应商推销",
+    "from": "万鹏 <wan.peng@example.com>",
+    "subject": "纸张供应合作",
+    "body": "您好，我们专门给印刷店供纸，希望有机会给您报个价，跟您现在的供应商比一比。下周带样品去拜访您方便吗？"
+  },
+  {
+    "id": "t087",
+    "lang": "en",
+    "request": false,
+    "form": "thank you with quoted older mail",
+    "from": "Dana Prior <dana.prior@example.com>",
+    "subject": "Re: Menu boards",
+    "body": "Brilliant, they arrived this morning and look great. Thank you!\n\n> On 2 December Dana Prior wrote:\n> Hi, could you quote for three chalk-style menu boards, A1?"
+  },
+  {
+    "id": "t088",
+    "lang": "en",
+    "request": true,
+    "form": "forwarded internal",
+    "from": "Chris Yarrow <chris.yarrow@example.com>",
+    "subject": "FW: new uniforms",
+    "body": "Hi, see below from our ops manager. Could you please quote on this and reply to me directly?\n\n> We need 40 polo shirts, navy, logo left chest, and 15 aprons. Same logo file as last year."
+  },
+  {
+    "id": "t089",
+    "lang": "en",
+    "request": false,
+    "form": "review",
+    "from": "Trudy Beck <trudy.beck@example.com>",
+    "subject": "Thank you!",
+    "body": "I just wanted to say how pleased we are with the photographs. You were so patient with my nephew. I've left you a review."
+  },
+  {
+    "id": "t090",
+    "lang": "en",
+    "request": false,
+    "form": "trade fair",
+    "from": "Print & Sign Expo <info@example.com>",
+    "subject": "Your visitor badge",
+    "body": "Your badge for Print & Sign Expo is attached. Doors open at 9.30. Parking is free but fills up early."
+  },
+  {
+    "id": "t091",
+    "lang": "zh",
+    "request": false,
+    "form": "取消",
+    "from": "黃詩涵 <shihan.huang@example.com>",
+    "subject": "取消週三的預約",
+    "body": "不好意思，週三的汽車保養要先取消，等排班出來我再重新預約。"
+  },
+  {
+    "id": "t092",
+    "lang": "en",
+    "request": false,
+    "form": "vendor answers quote request",
+    "from": "Elena Petrova <elena.petrova@example.com>",
+    "subject": "Re: Your quote request - vinyl rolls",
+    "body": "Thank you for your enquiry. The quote you asked for is attached. Lead time is currently ten working days. Let me know if you'd like samples."
+  },
+  {
+    "id": "t093",
+    "lang": "en",
+    "request": false,
+    "form": "council",
+    "from": "Borough Licensing <licensing@example.com>",
+    "subject": "Food hygiene inspection",
+    "body": "An officer will visit your premises in the next 28 days to carry out a routine food hygiene inspection. You do not need to make an appointment."
+  },
+  {
+    "id": "t094",
+    "lang": "en",
+    "request": true,
+    "form": "deadline separate",
+    "from": "Janine Foley <jfoley@example.com>",
+    "subject": "Banner",
+    "body": "We need a vinyl banner for the school fete, three metres by one, with eyelets.\nCan you give me a price?\nI have to put it to the PTA committee tomorrow night."
+  },
+  {
+    "id": "t095",
+    "lang": "en",
+    "request": true,
+    "form": "plastering",
+    "from": "Tara Whelan <tara.whelan@example.com>",
+    "subject": "Ceiling",
+    "body": "Old artex ceiling in the back bedroom, 3.5 x 3. Want it skimmed over so it's flat. I'm in all day Saturday if you want to pop round and give me a quote."
+  },
+  {
+    "id": "t096",
+    "lang": "en",
+    "request": true,
+    "form": "comparison",
+    "from": "Ravi Menon <ravi.menon@example.com>",
+    "subject": "Menus",
+    "body": "Hi, we currently get our menus printed elsewhere but the last batch was poor. A3 folded to A4, wipe clean, sixty of them. Would you like to quote for them?"
+  },
+  {
+    "id": "t097",
+    "lang": "zh",
+    "request": false,
+    "form": "催货",
+    "from": "任晓东 <xiaodong.ren@example.com>",
+    "subject": "传单还没到",
+    "body": "说好昨天到的传单现在还没收到，麻烦查一下快递到哪了，我们明天就要发。"
+  },
+  {
+    "id": "t098",
+    "lang": "zh",
+    "request": false,
+    "form": "快递",
+    "from": "顺达快递 <track@example.com>",
+    "subject": "包裹今日派送",
+    "body": "您的包裹预计今天下午一点到三点送达，请保持电话畅通。"
+  },
+  {
+    "id": "t099",
+    "lang": "en",
+    "request": false,
+    "form": "notice period",
+    "from": "Kirsty Wall <kirsty.wall@example.com>",
+    "subject": "My notice",
+    "body": "I'm writing to let you know I'll be leaving at the end of January. My contract says four weeks' notice so my last day would be the 30th. Thank you for everything."
+  },
+  {
+    "id": "t100",
+    "lang": "zh",
+    "request": false,
+    "form": "调查",
+    "from": "孟凡 <meng.fan@example.com>",
+    "subject": "小店定价问卷",
+    "body": "您好，我是研究生，正在研究小店怎么给商品定价。能请您花五分钟填一份问卷吗？全部匿名。"
+  },
+  {
+    "id": "t101",
+    "lang": "ko",
+    "request": false,
+    "form": "홈페이지 영업",
+    "from": "명수빈 <subin.myung@example.com>",
+    "subject": "홈페이지 새로 만드세요",
+    "body": "사장님 가게 홈페이지가 휴대폰에서 잘 안 보여서 연락드립니다. 합리적인 비용으로 제작해 드립니다. 회신 주시면 견적 보내드릴게요."
+  },
+  {
+    "id": "t102",
+    "lang": "zh",
+    "request": false,
+    "form": "家人",
+    "from": "妈妈 <mama.l@example.com>",
+    "subject": "周日吃饭",
+    "body": "周日包饺子，你们几点到？路过那家面包店帮我带个吐司。"
+  },
+  {
+    "id": "t103",
+    "lang": "en",
+    "request": false,
+    "form": "order confirmation",
+    "from": "Inkwell Supplies <orders@example.com>",
+    "subject": "Order confirmed: toner x4",
+    "body": "We've received your order and it's being packed. You'll get a tracking link when it leaves the warehouse."
+  },
+  {
+    "id": "t104",
+    "lang": "zh",
+    "request": true,
+    "form": "名片",
+    "from": "陈思远 <siyuan.chen@example.com>",
+    "subject": "印名片",
+    "body": "你好，想印500张名片，双面彩色，哑膜，麻烦报个价。"
+  },
+  {
+    "id": "t105",
+    "lang": "ko",
+    "request": false,
+    "form": "취소",
+    "from": "소유빈 <yubin.so@example.com>",
+    "subject": "수요일 예약 취소",
+    "body": "죄송하지만 수요일 차량 점검 예약을 취소해야 할 것 같아요. 일정 나오면 다시 예약하겠습니다."
+  },
+  {
+    "id": "t106",
+    "lang": "en",
+    "request": true,
+    "form": "electrics",
+    "from": "Hollie Banks <hollie.banks@example.com>",
+    "subject": "EV charger",
+    "body": "we're getting an electric car in april. consumer unit is in the garage so should be a short run. can u quote for supplying + fitting a 7kw charger? happy to send pics"
+  },
+  {
+    "id": "t107",
+    "lang": "en",
+    "request": false,
+    "form": "broker mortgage",
+    "from": "Philippa Snow <philippa.snow@example.com>",
+    "subject": "Your mortgage deal ends in April",
+    "body": "Your current deal ends in April. I've attached quotes from three lenders so we can go through them on the phone. Tuesday or Wednesday?"
+  },
+  {
+    "id": "t108",
+    "lang": "en",
+    "request": false,
+    "form": "customer asks refund",
+    "from": "Shelley Abbott <shelley.abbott@example.com>",
+    "subject": "Refund",
+    "body": "I returned the faulty lamp last week and haven't seen the refund yet. When should it reach my account?"
+  },
+  {
+    "id": "t109",
+    "lang": "en",
+    "request": false,
+    "form": "customer sends measurements after order",
+    "from": "Frank Doyle <frank.doyle@example.com>",
+    "subject": "Measurements",
+    "body": "As requested, the window is 1120 wide by 940 high, measured twice. That's for the blind we've already ordered. Let me know when it's ready."
+  },
+  {
+    "id": "t110",
+    "lang": "ko",
+    "request": false,
+    "form": "동료 고객가격",
+    "from": "엄수진 <sujin.eom@example.com>",
+    "subject": "한솔상사 건 금액",
+    "body": "한솔상사에 간판 금액 얼마로 말씀하셨어요? 오후에 담당자분이 오신다고 해서 미리 맞춰두려고요."
+  },
+  {
+    "id": "t111",
+    "lang": "ko",
+    "request": false,
+    "form": "보험광고",
+    "from": "든든화재 <ad@example.com>",
+    "subject": "3분이면 화물차 보험료 확인",
+    "body": "간단한 정보만 입력하면 보험료 견적을 바로 확인할 수 있습니다. 지금 확인하고 사은품도 받아가세요."
+  },
+  {
+    "id": "t112",
+    "lang": "en",
+    "request": false,
+    "form": "reader is the customer, collection notice",
+    "from": "Graham Yates <graham.yates@example.com>",
+    "subject": "Your chairs are ready",
+    "body": "The two chairs you left with me are finished and ready to collect. I'm in the workshop until five most days, closed Mondays."
+  },
+  {
+    "id": "t113",
+    "lang": "en",
+    "request": true,
+    "form": "curtains",
+    "from": "Leah Goodman <leahg@example.com>",
+    "subject": "bay window curtains",
+    "body": "Hi, I have 9 metres of fabric already and would like it made into lined curtains for a bay window. Drop is 2.3m. Please quote for making up only."
+  },
+  {
+    "id": "t114",
+    "lang": "ko",
+    "request": false,
+    "form": "청구서",
+    "from": "남기철 <kichul.nam@example.com>",
+    "subject": "12월 전기공사 청구서",
+    "body": "지난달 매장 전기공사 청구서 첨부드립니다. 합계 385,000원이며 이달 말까지 입금 부탁드립니다."
+  },
+  {
+    "id": "t115",
+    "lang": "en",
+    "request": false,
+    "form": "declining quote",
+    "from": "Gareth Pugh <gareth.pugh@example.com>",
+    "subject": "Re: Quotation 118",
+    "body": "Thanks for taking the time to put this together. We've decided to go with another firm on this occasion but will keep your details."
+  },
+  {
+    "id": "t116",
+    "lang": "en",
+    "request": true,
+    "form": "car body",
+    "from": "Imogen Hart <imogen.hart@example.com>",
+    "subject": "scraped door",
+    "body": "Someone caught my rear passenger door in the car park. It's a long scrape, no dent that I can see. I'd rather not go through the insurance if it's not too bad so I'm after a quote for a repair and respray first. Silver Yaris, 2019."
+  },
+  {
+    "id": "t117",
+    "lang": "zh",
+    "request": true,
+    "form": "招牌",
+    "from": "林晓梅 <xiaomei.lin@example.com>",
+    "subject": "新店门头",
+    "body": "您好，我们在建设路租了一间铺面准备开奶茶店，门头大概5米宽、1.2米高，想做发光字。旧招牌也需要拆掉。\n\n请问全部做下来大概多少钱？我们月底前要定下来。"
+  },
+  {
+    "id": "t118",
+    "lang": "zh",
+    "request": false,
+    "form": "朋友花费",
+    "from": "田野 <tian.ye@example.com>",
+    "subject": "车修好了",
+    "body": "车终于修好了，花了我四千多，心疼死了。周六照常见啊。"
+  },
+  {
+    "id": "t119",
+    "lang": "zh",
+    "request": false,
+    "form": "同事转发",
+    "from": "邱實 <qiu.shi@example.com>",
+    "subject": "轉寄：層架報價單",
+    "body": "廠商回覆的報價在下面，我覺得有點貴，不過交期不錯。你覺得呢？"
+  },
+  {
+    "id": "t120",
+    "lang": "ko",
+    "request": false,
+    "form": "일정변경",
+    "from": "봉준석 <junseok.bong@example.com>",
+    "subject": "가봉 날짜 변경",
+    "body": "금요일 가봉을 다음 주 화요일로 옮길 수 있을까요? 시간은 그대로면 좋겠습니다."
+  },
+  {
+    "id": "t121",
+    "lang": "ko",
+    "request": false,
+    "form": "구독갱신",
+    "from": "포스나루 <billing@example.com>",
+    "subject": "정기결제 예정 안내",
+    "body": "1월 15일에 이용료 33,000원이 등록하신 카드로 결제될 예정입니다."
+  },
+  {
+    "id": "t122",
+    "lang": "ko",
+    "request": false,
+    "form": "영수증",
+    "from": "한빛철물 <receipt@example.com>",
+    "subject": "구매 영수증",
+    "body": "구매해 주셔서 감사합니다. 결제금액 27,500원, 카드결제 완료되었습니다."
+  },
+  {
+    "id": "t123",
+    "lang": "ko",
+    "request": false,
+    "form": "동료 예산",
+    "from": "채민규 <mingyu.chae@example.com>",
+    "subject": "봄 행사 예산",
+    "body": "지난 회의에서 봄 행사 예산을 얼마로 잡았었죠? 품의서 쓰는데 회의록에 안 보여서요."
+  },
+  {
+    "id": "t124",
+    "lang": "en",
+    "request": false,
+    "form": "bank",
+    "from": "Harbour Bank <notices@example.com>",
+    "subject": "Changes to your business account terms",
+    "body": "We're updating the terms of your business current account from 1 March. The main change is how we notify you of overdraft fees. You don't need to do anything."
+  },
+  {
+    "id": "t125",
+    "lang": "zh",
+    "request": false,
+    "form": "以后再询价",
+    "from": "段誉文 <yuwen.duan@example.com>",
+    "subject": "招牌先等等",
+    "body": "店名还没定下来，现在先不用做什么。等定了我们再找您报价，跟您说一声，没忘。"
+  },
+  {
+    "id": "t126",
+    "lang": "en",
+    "request": false,
+    "form": "platform ad leads",
+    "from": "LeadLocal <hello@example.com>",
+    "subject": "Homeowners near you want quotes",
+    "body": "Join LeadLocal and get in front of local homeowners looking for plumbers and cleaners. First month free."
+  },
+  {
+    "id": "t127",
+    "lang": "ko",
+    "request": false,
+    "form": "광고 가격없음",
+    "from": "종이나라상회 <hello@example.com>",
+    "subject": "신상 포장지 입고 안내",
+    "body": "크라프트 포장지와 리본 신상품이 입고되었습니다. 매장에 오셔서 직접 만져보세요."
+  },
+  {
+    "id": "t128",
+    "lang": "zh",
+    "request": false,
+    "form": "周刊",
+    "from": "烘焙周刊 <news@example.com>",
+    "subject": "本周烘焙：草莓季来了",
+    "body": "草莓上市了，这期介绍五款简单的草莓甜点，还有读者分享的翻车经历。如不想再收到邮件，请点击退订。"
+  },
+  {
+    "id": "t129",
+    "lang": "ko",
+    "request": false,
+    "form": "동료 업체견적",
+    "from": "팽도영 <doyoung.paeng@example.com>",
+    "subject": "오븐 업체",
+    "body": "오븐 업체에서 견적 왔나요? 은행 가기 전에 한번 보고 싶어서요."
+  },
+  {
+    "id": "t130",
+    "lang": "en",
+    "request": false,
+    "form": "parking",
+    "from": "Duncan Weir <duncan.weir@example.com>",
+    "subject": "collection",
+    "body": "Coming to pick up the sign at about 11. Is there anywhere to stop outside with a van?"
+  },
+  {
+    "id": "t131",
+    "lang": "ko",
+    "request": true,
+    "form": "차량랩핑",
+    "from": "권도현 <dohyun.kwon@example.com>",
+    "subject": "탑차 랩핑",
+    "body": "1톤 탑차 양옆이랑 뒷문에 상호랑 전화번호 넣고 싶습니다. 디자인은 없는데 디자인비 포함한 견적으로 부탁드려요. 급한 건 아닙니다."
+  },
+  {
+    "id": "t132",
+    "lang": "ko",
+    "request": false,
+    "form": "배송 문의",
+    "from": "석진우 <jinwoo.seok@example.com>",
+    "subject": "전단지 아직 안 왔어요",
+    "body": "어제 도착한다고 하셨는데 전단지가 아직 안 왔습니다. 택배 어디쯤인지 확인 부탁드려요. 내일부터 돌려야 합니다."
+  },
+  {
+    "id": "t133",
+    "lang": "en",
+    "request": true,
+    "form": "tailoring",
+    "from": "Osman Kaya <osman.kaya@example.com>",
+    "subject": "suit alterations",
+    "body": "Hello, I bought a suit second hand and the jacket is too wide at the waist, sleeves about an inch long too. Trousers need hemming. Could you quote me for the lot before I bring it in?"
+  },
+  {
+    "id": "t134",
+    "lang": "en",
+    "request": true,
+    "form": "cupcakes with budget",
+    "from": "Megan Rowe <megan.rowe@example.com>",
+    "subject": "Cupcakes with our logo",
+    "body": "Hello! Could you do 120 cupcakes with an edible logo on each for our launch on 20 Feb? We have about 300 pounds to spend, would that cover it? A proper quote would be great."
+  },
+  {
+    "id": "t135",
+    "lang": "en",
+    "request": true,
+    "form": "typos car",
+    "from": "Kev Dunmore <kevd@example.com>",
+    "subject": "brakes",
+    "body": "alright mate, front pads and discs on a 2014 focus, whats teh damage roughly? can drop it off any day exept thursday"
+  },
+  {
+    "id": "t136",
+    "lang": "en",
+    "request": true,
+    "form": "window cleaning",
+    "from": "Trevor Ngata <trevor.ngata@example.com>",
+    "subject": "Windows, 3 storey",
+    "body": "I'm looking for a quote for window cleaning at a three storey guest house, inside and out, every six weeks. There is a small conservatory as well."
+  },
+  {
+    "id": "t137",
+    "lang": "en",
+    "request": false,
+    "form": "supplier rep",
+    "from": "Carla Mendez <carla.mendez@example.com>",
+    "subject": "Paper supply for 2027",
+    "body": "I look after print shops in the south west for a paper merchant. I'd love to quote for your regular stock and show you how we compare. May I drop in with some samples next week?"
+  },
+  {
+    "id": "t138",
+    "lang": "zh",
+    "request": false,
+    "form": "同事催供应商报价",
+    "from": "文静 <wen.jing@example.com>",
+    "subject": "烤箱那家",
+    "body": "烤箱那家的报价来了没有？去银行之前我想先看一眼。"
+  },
+  {
+    "id": "t139",
+    "lang": "zh",
+    "request": true,
+    "form": "回复确认",
+    "from": "高翔 <gao.xiang@example.com>",
+    "subject": "Re: 展架",
+    "body": "谢谢回复。尺寸就按80x180，要四个，画面我们自己出。这样的话一共是多少，含运费吗？"
+  },
+  {
+    "id": "t140",
+    "lang": "ko",
+    "request": false,
+    "form": "교육 안내",
+    "from": "소상공인배움터 <edu@example.com>",
+    "subject": "견적서 잘 쓰는 법 무료 강의",
+    "body": "고객이 고개를 끄덕이는 견적서 작성법을 알려드립니다. 온라인으로 진행하며 신청은 선착순입니다."
+  },
+  {
+    "id": "t141",
+    "lang": "en",
+    "request": true,
+    "form": "corporate headshots",
+    "from": "Yvonne Baptiste <y.baptiste@example.com>",
+    "subject": "Headshots for our team",
+    "body": "Good afternoon,\n\nWe have 17 members of staff who need new headshots for the website. Ideally you would come to us in Reading for a morning.\n\nI would be grateful for a quotation, including edited files and travel. I'm collecting three proposals and will decide at the end of next week.\n\nKind regards,\nYvonne"
+  },
+  {
+    "id": "t142",
+    "lang": "en",
+    "request": false,
+    "form": "article quotes guide",
+    "from": "Tradesmith Weekly <editor@example.com>",
+    "subject": "How to write a quote customers say yes to",
+    "body": "In this issue: five mistakes builders make when quoting, what to do about late payers, and a reader's tidy van."
+  },
+  {
+    "id": "t143",
+    "lang": "en",
+    "request": false,
+    "form": "customer asks invoice copy",
+    "from": "Leon Fischer <leon.fischer@example.com>",
+    "subject": "copy of invoice",
+    "body": "Can you send me a copy of the invoice for the van repair in October? My accountant needs it."
+  },
+  {
+    "id": "t144",
+    "lang": "en",
+    "request": false,
+    "form": "delivery follow-up",
+    "from": "Wendy Achebe <wendy.achebe@example.com>",
+    "subject": "Where are my leaflets?",
+    "body": "Hi, the leaflets were due yesterday and nothing has turned up. Can you check with the courier please? We're handing them out at the weekend."
+  },
+  {
+    "id": "t145",
+    "lang": "en",
+    "request": true,
+    "form": "terse",
+    "from": "Steve Li <steveli@example.com>",
+    "subject": "quote pls",
+    "body": "2000 business cards, 400gsm, matt lam. quote pls"
+  },
+  {
+    "id": "t146",
+    "lang": "en",
+    "request": true,
+    "form": "photography",
+    "from": "Tomasz Wrona <t.wrona@example.com>",
+    "subject": "Wedding 12 September",
+    "body": "Hi there, we love the pictures you did for our friends Ola and Ben. We're getting married on 12 September at a barn near Ludlow, about seventy guests. Could we have a quote for a full day, and another if we only want you from the ceremony to the first dance?"
+  },
+  {
+    "id": "t147",
+    "lang": "en",
+    "request": true,
+    "form": "gutters casual",
+    "from": "Rob Sallis <rob.sallis@example.com>",
+    "subject": "gutters",
+    "body": "Hey Dan, got your number off the Facebook group but thought i'd email. Do you do gutters? Semi detached, front and back. Whats your price"
+  },
+  {
+    "id": "t148",
+    "lang": "en",
+    "request": false,
+    "form": "payment confirm",
+    "from": "Roger Dean <roger.dean@example.com>",
+    "subject": "Paid",
+    "body": "Hi, I've just paid the balance by bank transfer. Reference is my surname. Thanks for a tidy job."
+  },
+  {
+    "id": "t149",
+    "lang": "zh",
+    "request": false,
+    "form": "员工留言",
+    "from": "龙飞 <long.fei@example.com>",
+    "subject": "上午的电话",
+    "body": "有位姓严的客人打电话问招牌报价，我说您下午回电话给他。另外快递说后门打不开。"
+  },
+  {
+    "id": "t150",
+    "lang": "en",
+    "request": false,
+    "form": "thanks for quote",
+    "from": "Peter Lomax <peter.lomax@example.com>",
+    "subject": "Re: Quote - garage door",
+    "body": "Thanks for the quote, got it. I'll talk it over with my wife and come back to you next week."
+  },
+  {
+    "id": "t151",
+    "lang": "en",
+    "request": false,
+    "form": "colleague asks margin",
+    "from": "Jo Whitcombe <jo.whitcombe@example.com>",
+    "subject": "the Riley catering job",
+    "body": "What margin did we put on the Riley job in the end? I'm doing the monthly figures and it looks low."
+  },
+  {
+    "id": "t152",
+    "lang": "zh",
+    "request": false,
+    "form": "涨价通知",
+    "from": "常青 <chang.qing@example.com>",
+    "subject": "供货价格调整通知",
+    "body": "各位客户，由于黄油成本上涨，自2月1日起供货价格平均上调百分之五，新价目表见附件，敬请谅解。"
+  },
+  {
+    "id": "t153",
+    "lang": "ko",
+    "request": true,
+    "form": "수선",
+    "from": "오태경 <taekyung.oh@example.com>",
+    "subject": "코트 수선",
+    "body": "아버지가 입으시던 코트를 제가 입으려고 하는데 어깨랑 소매를 줄여야 합니다. 이런 것도 해주시나요? 하게 되면 비용은 얼마나 드는지 궁금합니다."
+  },
+  {
+    "id": "t154",
+    "lang": "en",
+    "request": false,
+    "form": "team rota",
+    "from": "Lucy Farrell <lucy.farrell@example.com>",
+    "subject": "Rota wc 12 Jan",
+    "body": "Rota attached. Sam is off Tuesday so I've put you on the counter in the morning. Shout if that's a problem."
+  },
+  {
+    "id": "t155",
+    "lang": "ko",
+    "request": false,
+    "form": "하청 금액",
+    "from": "복기태 <gitae.bok@example.com>",
+    "subject": "느티로 현장 배관 금액",
+    "body": "도면 봤습니다. 느티로 현장 배관은 210만원에 하겠습니다. 자재는 별도이고 19일부터 들어갈 수 있습니다."
+  },
+  {
+    "id": "t156",
+    "lang": "en",
+    "request": false,
+    "form": "price increase",
+    "from": "Deepak Joshi <deepak.joshi@example.com>",
+    "subject": "Price change from 1 February",
+    "body": "Dear customer, owing to the cost of butter and sugar we will be raising wholesale prices by around 6% from 1 February. The new list is attached. Thank you for your understanding."
+  },
+  {
+    "id": "t157",
+    "lang": "ko",
+    "request": true,
+    "form": "출장뷔페",
+    "from": "서정아 <junga.seo@example.com>",
+    "subject": "행사 케이터링",
+    "body": "안녕하세요. 3월 5일 창립기념 행사에 80명분 케이터링이 필요합니다. 핑거푸드 위주로 생각하고 있고 음료는 저희가 준비합니다. 견적서 보내주시면 내부 검토 후 연락드리겠습니다."
+  },
+  {
+    "id": "t158",
+    "lang": "zh",
+    "request": false,
+    "form": "推销报价",
+    "from": "钱志强 <zhiqiang.qian@example.com>",
+    "subject": "免费为您的店铺报价",
+    "body": "老板您好，我是做商用宽带的小钱。只要告诉我您现在用的套餐，我就可以免费给您出一份报价，保证比现在省。"
+  },
+  {
+    "id": "t159",
+    "lang": "ko",
+    "request": false,
+    "form": "알레르기",
+    "from": "설아름 <areum.seol@example.com>",
+    "subject": "토요일 케이크 관련",
+    "body": "토요일에 찾기로 한 초코 케이크에 견과류가 들어가나요? 알레르기 있는 아이가 온다고 해서요."
+  },
+  {
+    "id": "t160",
+    "lang": "ko",
+    "request": true,
+    "form": "격식 청소",
+    "from": "정민석 <minseok.jung@example.com>",
+    "subject": "사무실 정기 청소 견적 요청의 건",
+    "body": "귀사의 무궁한 발전을 기원합니다.\n당사 사무실(약 120평) 정기 청소 업체를 선정하고자 하오니, 주 3회 기준 견적서를 1월 16일까지 회신하여 주시기 바랍니다.\n감사합니다.\n총무팀 정민석 드림"
+  },
+  {
+    "id": "t161",
+    "lang": "zh",
+    "request": false,
+    "form": "付款",
+    "from": "秦岚 <qin.lan@example.com>",
+    "subject": "尾款已付",
+    "body": "尾款刚转过去了，请查收。活儿干得很细，谢谢。"
+  },
+  {
+    "id": "t162",
+    "lang": "ko",
+    "request": true,
+    "form": "재문의",
+    "from": "배현우 <hyunwoo.bae@example.com>",
+    "subject": "Re: 단체 티셔츠",
+    "body": "답변 감사합니다. 앞면만 1도 인쇄로 하고 수량은 서른다섯 벌입니다. 그럼 총 얼마 정도 될까요?"
+  },
+  {
+    "id": "t163",
+    "lang": "ko",
+    "request": false,
+    "form": "시안",
+    "from": "마은혜 <eunhye.ma@example.com>",
+    "subject": "현수막 시안 수정",
+    "body": "전화번호 끝자리가 틀려서 수정한 파일 다시 보냅니다. 이걸로 인쇄 부탁드려요."
+  },
+  {
+    "id": "t164",
+    "lang": "ko",
+    "request": true,
+    "form": "스티커 수량별",
+    "from": "임채원 <chaewon.lim@example.com>",
+    "subject": "스티커 수량별 단가",
+    "body": "원형 스티커 지름 5cm, 방수 재질로요. 500장, 1000장, 3000장 각각 단가 좀 부탁드려요."
+  },
+  {
+    "id": "t165",
+    "lang": "en",
+    "request": false,
+    "form": "estimate revised",
+    "from": "Tina Marsh <tina.marsh@example.com>",
+    "subject": "Revised estimate attached",
+    "body": "As you asked, I've taken the second coat off and revised the estimate. Everything else is unchanged. Hope that works for you."
+  },
+  {
+    "id": "t166",
+    "lang": "en",
+    "request": true,
+    "form": "plumbing photos",
+    "from": "Lorna Petrie <lorna.petrie@example.com>",
+    "subject": "Leak under sink",
+    "body": "I've attached two photos of the pipe under my kitchen sink. It drips constantly and the cupboard floor is starting to swell. Can you quote from the pictures or do you need to come and look?"
+  },
+  {
+    "id": "t167",
+    "lang": "en",
+    "request": true,
+    "form": "office catering regular",
+    "from": "Greg Paulson <greg.paulson@example.com>",
+    "subject": "Weekly breakfast order?",
+    "body": "We're thinking of putting on breakfast for the team every Wednesday, about 25 people, pastries plus coffee. Any chance of a quote for something regular like that?"
+  },
+  {
+    "id": "t168",
+    "lang": "en",
+    "request": false,
+    "form": "school visit",
+    "from": "Mrs K Osborne <k.osborne@example.com>",
+    "subject": "Year 4 visit",
+    "body": "The children loved seeing how the big printer works. They've written you some letters, which I'll drop round on Friday."
+  },
+  {
+    "id": "t169",
+    "lang": "en",
+    "request": false,
+    "form": "invoice",
+    "from": "Sean Tully <accounts.tully@example.com>",
+    "subject": "Invoice 2207",
+    "body": "Please find attached invoice 2207 for the electrical work at your unit in December. Total £418.00, due within 14 days. Bank details are on the invoice."
+  },
+  {
+    "id": "t170",
+    "lang": "en",
+    "request": true,
+    "form": "vehicle graphics",
+    "from": "Darren Shaw <darren.shaw@example.com>",
+    "subject": "van lettering",
+    "body": "Just bought a Transit Custom, white, and want the company name and phone number on both sides and the back doors. Ballpark figure?"
+  },
+  {
+    "id": "t171",
+    "lang": "ko",
+    "request": true,
+    "form": "현수막 오타",
+    "from": "조성민 <sungmin.jo@example.com>",
+    "subject": "현수막이요",
+    "body": "현수막 5m x 90cm 한장 급하게 필요한대 견적좀요. 금욜까지 받을수 있나요"
+  },
+  {
+    "id": "t172",
+    "lang": "en",
+    "request": false,
+    "form": "friend cost no sum",
+    "from": "Orla Keane <orla.keane@example.com>",
+    "subject": "Kitchen finally done",
+    "body": "It cost way more than we planned but it's gorgeous. Come over and see it! Bring the kids, they can christen the new floor."
+  },
+  {
+    "id": "t173",
+    "lang": "zh",
+    "request": false,
+    "form": "同事时间",
+    "from": "石磊 <shi.lei@example.com>",
+    "subject": "二号工位那台车",
+    "body": "二号工位那台车估计什么时候能修完？我好安排下一台是今天进还是明天进。"
+  },
+  {
+    "id": "t174",
+    "lang": "zh",
+    "request": false,
+    "form": "拒绝报价",
+    "from": "戴明 <dai.ming@example.com>",
+    "subject": "Re: 刷墙报价",
+    "body": "谢谢您特地跑一趟还给了报价。我们商量后决定找另外一家了，以后有机会再合作。"
+  },
+  {
+    "id": "t175",
+    "lang": "ko",
+    "request": false,
+    "form": "받은 견적 질문",
+    "from": "빈소연 <soyeon.bin@example.com>",
+    "subject": "Re: 견적서 문의",
+    "body": "보내주신 견적서에 기존 장판 철거도 포함된 건가요? 포함이면 바로 진행하려고 합니다."
+  },
+  {
+    "id": "t176",
+    "lang": "zh",
+    "request": false,
+    "form": "账单",
+    "from": "曹卫东 <weidong.cao@example.com>",
+    "subject": "12月电路维修账单",
+    "body": "附件是上个月您店里电路维修的账单，合计1280元，请于月底前付款。"
+  },
+  {
+    "id": "t177",
+    "lang": "en",
+    "request": true,
+    "form": "furniture repair",
+    "from": "Colin Rusk <colin.rusk@example.com>",
+    "subject": "Dining chairs",
+    "body": "I have six old dining chairs, two with broken stretchers and all of them needing new seats. Not antiques, just sentimental. Before I decide whether to keep them, I'd need to know what I'd be looking at to have them put right."
+  },
+  {
+    "id": "t178",
+    "lang": "zh",
+    "request": false,
+    "form": "改期",
+    "from": "郝帅 <hao.shuai@example.com>",
+    "subject": "试衣改时间",
+    "body": "周五的试衣能改到下周二吗？时间不变。"
+  },
+  {
+    "id": "t179",
+    "lang": "ko",
+    "request": false,
+    "form": "불만",
+    "from": "추경아 <kyunga.choo@example.com>",
+    "subject": "또 물이 새요",
+    "body": "월요일에 고쳐주신 수도꼭지에서 다시 물이 떨어집니다. 한 번 더 봐주시겠어요? 오후에는 계속 집에 있어요."
+  },
+  {
+    "id": "t180",
+    "lang": "ko",
+    "request": false,
+    "form": "견적서 받음",
+    "from": "양동근 <donggeun.yang@example.com>",
+    "subject": "요청하신 견적서 보내드립니다",
+    "body": "안녕하세요. 어제 말씀하신 주방 후드 교체 견적서 첨부합니다. 총 1,240,000원이고 유효기간은 한 달입니다. 검토해 보시고 연락 주세요."
+  },
+  {
+    "id": "t181",
+    "lang": "ko",
+    "request": false,
+    "form": "예약확인",
+    "from": "곽태수 <taesu.kwak@example.com>",
+    "subject": "목요일 청소",
+    "body": "목요일 오전 10시에 오시는 거 맞죠? 저는 출근하니까 비밀번호 문자로 보내드릴게요."
+  },
+  {
+    "id": "t182",
+    "lang": "zh",
+    "request": false,
+    "form": "确认上门",
+    "from": "汤燕 <tang.yan@example.com>",
+    "subject": "周四保洁",
+    "body": "周四上午十点过来对吧？我要上班，钥匙放在邻居家。"
+  },
+  {
+    "id": "t183",
+    "lang": "en",
+    "request": false,
+    "form": "allergens",
+    "from": "Pippa Lyle <pippa.lyle@example.com>",
+    "subject": "Order for Saturday - nuts",
+    "body": "We've ordered the chocolate cake for Saturday and have just heard that one of the children has a nut allergy. Is the cake made in the same kitchen as the almond ones?"
+  },
+  {
+    "id": "t184",
+    "lang": "ko",
+    "request": true,
+    "form": "누수",
+    "from": "강미라 <mira.kang@example.com>",
+    "subject": "화장실 누수",
+    "body": "아랫집에서 물이 샌다고 연락이 왔어요ㅠㅠ 화장실 쪽인 것 같은데 빨리 봐주실 수 있나요? 와서 보시고 견적도 같이 내주시면 좋겠어요"
+  },
+  {
+    "id": "t185",
+    "lang": "en",
+    "request": false,
+    "form": "landlord",
+    "from": "Bryony Tate <bryony.tate@example.com>",
+    "subject": "Rent review, Unit 6",
+    "body": "Dear tenant, your lease provides for a rent review on 25 March. I will write again with the proposed figure in February. No action is needed for now."
+  },
+  {
+    "id": "t186",
+    "lang": "ko",
+    "request": true,
+    "form": "반말체 짧게",
+    "from": "이도윤 <doyun.lee@example.com>",
+    "subject": "명함",
+    "body": "명함 200장 얼마에요?"
+  },
+  {
+    "id": "t187",
+    "lang": "ko",
+    "request": false,
+    "form": "세무사",
+    "from": "진미경 <mikyung.jin@example.com>",
+    "subject": "결산 자료",
+    "body": "결산 마무리하려면 11월 통장 내역이 필요합니다. 다음 주 금요일까지 보내주시면 됩니다."
+  },
+  {
+    "id": "t188",
+    "lang": "zh",
+    "request": true,
+    "form": "改衣",
+    "from": "周敏 <zhou.min@example.com>",
+    "subject": "改裙子",
+    "body": "有条连衣裙腰太大了，还要改短十公分左右，改一下什么价？"
+  },
+  {
+    "id": "t189",
+    "lang": "ko",
+    "request": false,
+    "form": "친구 비용 금액없음",
+    "from": "도지영 <jiyoung.do@example.com>",
+    "subject": "이사 끝!",
+    "body": "이사 끝났어. 입주청소까지 맡겼더니 생각보다 돈이 많이 들었는데 그래도 깨끗해서 좋다. 조만간 놀러 와!"
+  },
+  {
+    "id": "t190",
+    "lang": "zh",
+    "request": false,
+    "form": "朋友花费无金额",
+    "from": "姚瑶 <yaoyao@example.com>",
+    "subject": "装修完啦",
+    "body": "厨房总算装完了，比预算超了不少，不过真的好看。有空来家里吃饭！"
+  },
+  {
+    "id": "t191",
+    "lang": "zh",
+    "request": false,
+    "form": "收到的报价单",
+    "from": "彭大海 <dahai.peng@example.com>",
+    "subject": "您要的报价单",
+    "body": "您好，昨天去看了您的厨房，换油烟机连安装一共3600元，报价单在附件里，一个月内有效。没问题的话给我回个电话。"
+  },
+  {
+    "id": "t192",
+    "lang": "en",
+    "request": false,
+    "form": "software renewal",
+    "from": "TillMate <billing@example.com>",
+    "subject": "Your subscription renews soon",
+    "body": "Your TillMate plan renews on 15 January. You'll be charged $29.00 to the card on file. Manage your plan in settings."
+  },
+  {
+    "id": "t193",
+    "lang": "ko",
+    "request": true,
+    "form": "이사청소",
+    "from": "유소라 <sora.yoo@example.com>",
+    "subject": "입주청소 견적",
+    "body": "2월 14일 입주 예정이고 32평 새 아파트입니다. 입주청소 견적 문의드려요. 베란다 확장형이고 창틀 청소도 포함이면 좋겠습니다."
+  },
+  {
+    "id": "t194",
+    "lang": "en",
+    "request": false,
+    "form": "shop ad no price",
+    "from": "Baker's Pantry <hello@example.com>",
+    "subject": "Our winter flours are here",
+    "body": "Stoneground rye, a new spelt and our favourite strong white. Order by noon for next-day delivery."
+  },
+  {
+    "id": "t195",
+    "lang": "en",
+    "request": false,
+    "form": "quote sent to reader",
+    "from": "Mick Garvey <mick.garvey@example.com>",
+    "subject": "Quote for your roof",
+    "body": "Hi, thanks for showing me round on Tuesday. My quote for replacing the flat roof over the workshop is £2,850 including waste removal. It's good for 30 days. Give me a ring if you want to go ahead."
+  },
+  {
+    "id": "t196",
+    "lang": "en",
+    "request": false,
+    "form": "past quote declined politely delay",
+    "from": "Tess Harlow <tess.harlow@example.com>",
+    "subject": "Re: quote for wedding photos",
+    "body": "Thank you so much for your quote. It's a bit more than we can stretch to, so we're going to ask a friend to do it. Good luck with everything."
+  },
+  {
+    "id": "t197",
+    "lang": "en",
+    "request": false,
+    "form": "supplier out of stock",
+    "from": "Bogdan Ilie <bogdan.ilie@example.com>",
+    "subject": "Navy aprons out of stock",
+    "body": "The navy aprons in your order are out of stock until February. Would you accept black, or shall we wait?"
+  },
+  {
+    "id": "t198",
+    "lang": "zh",
+    "request": false,
+    "form": "过敏",
+    "from": "梁爽 <liang.shuang@example.com>",
+    "subject": "周六的蛋糕",
+    "body": "我们已经订好的周六那个巧克力蛋糕里有坚果吗？有个小朋友过敏。"
+  },
+  {
+    "id": "t199",
+    "lang": "zh",
+    "request": true,
+    "form": "摄影",
+    "from": "黄雅婷 <yating.huang@example.com>",
+    "subject": "婚禮攝影",
+    "body": "您好，我們預計十月在台中辦婚禮，看到您的作品很喜歡。想請您拍全天，包含迎娶和晚宴，可以給我們一份報價嗎？"
+  },
+  {
+    "id": "t200",
+    "lang": "en",
+    "request": false,
+    "form": "quoting text",
+    "from": "Harriet Moss <harriet.moss@example.com>",
+    "subject": "Reading at the service",
+    "body": "I'd like to quote a few lines from the Larkin poem at the end of my speech. Do you think Dad would have liked that or is it too gloomy?"
+  },
+  {
+    "id": "t201",
+    "lang": "en",
+    "request": true,
+    "form": "kitchen",
+    "from": "Matt Corrigan <mattcorrigan@example.com>",
+    "subject": "Kitchen fitting only",
+    "body": "We've bought the units ourselves (flat pack, 11 units) and just need somebody to fit them, plus worktop cut-outs for sink and hob. Can you do a quote for labour only? Plan attached."
+  },
+  {
+    "id": "t202",
+    "lang": "ko",
+    "request": true,
+    "form": "인테리어",
+    "from": "신유리 <yuri.shin@example.com>",
+    "subject": "도배 장판",
+    "body": "방 두 개랑 거실 도배, 장판까지 새로 하려고 합니다. 24평 아파트이고 짐이 있는 상태예요. 직접 보셔야 하면 주말에 오셔도 됩니다. 견적 내주실 수 있을까요?"
+  },
+  {
+    "id": "t203",
+    "lang": "zh",
+    "request": true,
+    "form": "水管",
+    "from": "吴建军 <jianjun.wu@example.com>",
+    "subject": "厨房漏水",
+    "body": "厨房水管接头一直滴水，柜子都泡坏了。照片在附件里。您先看看，报价给我，合适的话今天就过来修吧。"
+  },
+  {
+    "id": "t204",
+    "lang": "ko",
+    "request": true,
+    "form": "떡",
+    "from": "장혜순 <hyesoon.jang@example.com>",
+    "subject": "답례떡",
+    "body": "결혼식 답례떡으로 백설기 낱개포장 150개 생각하고 있습니다. 개당 얼마씩 하시는지요? 스티커도 붙여주시는지 궁금합니다."
+  },
+  {
+    "id": "t205",
+    "lang": "en",
+    "request": false,
+    "form": "seo spam",
+    "from": "Rita Kapoor <rita.kapoor@example.com>",
+    "subject": "First page of Google",
+    "body": "Hello owner, we can place your cleaning company on the first page. Packages start from $99 a month. Shall I send the price list?"
+  },
+  {
+    "id": "t206",
+    "lang": "en",
+    "request": false,
+    "form": "machine service booking",
+    "from": "Alec Stroud <alec.stroud@example.com>",
+    "subject": "Engineer visit for the cutter",
+    "body": "I can come and service the cutter on Wednesday morning. It needs to be switched off and cool. Is there someone in from eight?"
+  },
+  {
+    "id": "t207",
+    "lang": "ko",
+    "request": false,
+    "form": "친구 비용",
+    "from": "나은성 <eunsung.na@example.com>",
+    "subject": "차 고쳤다",
+    "body": "드디어 차 찾아왔다. 수리비 80만원 나옴 ㅋㅋ 이번 달은 라면만 먹어야겠다. 토요일에 보자"
+  },
+  {
+    "id": "t208",
+    "lang": "en",
+    "request": true,
+    "form": "photo restoration",
+    "from": "Ruth Abelson <ruth.abelson@example.com>",
+    "subject": "Old photographs",
+    "body": "I have a box of my grandparents' photographs, some torn. I would like perhaps ten restored and printed at 8x10. Would you kindly send me a quotation, and whether it's safe to post them to you?"
+  },
+  {
+    "id": "t209",
+    "lang": "en",
+    "request": false,
+    "form": "testimonial quoting",
+    "from": "Hazel Quinn <hazel.quinn@example.com>",
+    "subject": "Using your comment",
+    "body": "You wrote something lovely about our workshop in your feedback. May we quote it on our website with your first name?"
+  },
+  {
+    "id": "t210",
+    "lang": "zh",
+    "request": true,
+    "form": "贴纸",
+    "from": "何俊杰 <junjie.he@example.com>",
+    "subject": "標籤貼紙",
+    "body": "你好，我在做手工果醬，需要防水的標籤貼紙，6x4公分，大約八百張。可以幫我報價嗎？檔案是AI檔。"
+  },
+  {
+    "id": "t211",
+    "lang": "en",
+    "request": true,
+    "form": "carpets",
+    "from": "Joanne Tully <joanne.tully@example.com>",
+    "subject": "carpet cleaning",
+    "body": "Dog has been sick on the lounge carpet twice this week, joy. Roughly 5m x 4m, plus I may as well have the stairs done. What sort of money are we talking?"
+  },
+  {
+    "id": "t212",
+    "lang": "ko",
+    "request": true,
+    "form": "전기",
+    "from": "안재희 <jaehee.ahn@example.com>",
+    "subject": "가게 콘센트 증설",
+    "body": "가게에 커피머신을 새로 들이는데 전용 콘센트가 하나 필요하대요. 두꺼비집은 바로 옆에 있어요. 견적만 먼저 받아보고 싶습니다."
+  },
+  {
+    "id": "t213",
+    "lang": "en",
+    "request": false,
+    "form": "customer proof approval",
+    "from": "Abigail Shore <abigail.shore@example.com>",
+    "subject": "Proof approved",
+    "body": "Proof is perfect, please go ahead and print all 250. No changes."
+  },
+  {
+    "id": "t214",
+    "lang": "en",
+    "request": false,
+    "form": "complaint",
+    "from": "Ian Rushton <ian.rushton@example.com>",
+    "subject": "Still leaking",
+    "body": "You fixed the tap on Monday and it's dripping again this morning. Can you come back and have another look? I'm in until four."
+  },
+  {
+    "id": "t215",
+    "lang": "en",
+    "request": true,
+    "form": "second ask in thread",
+    "from": "Paul Denby <pauldenby@example.com>",
+    "subject": "Re: Hoodies",
+    "body": "Thanks for getting back to me so quickly. Yes, it's embroidery on the chest and print on the back. 28 hoodies, sizes to follow. So what would that come to all in?"
+  },
+  {
+    "id": "t216",
+    "lang": "ko",
+    "request": false,
+    "form": "가격인상",
+    "from": "길현정 <hyunjung.gil@example.com>",
+    "subject": "납품 단가 조정 안내",
+    "body": "거래처 여러분께 안내드립니다. 버터 원가 상승으로 2월 1일부터 납품 단가가 평균 5퍼센트 오릅니다. 새 단가표를 첨부하오니 참고해 주세요."
+  },
+  {
+    "id": "t217",
+    "lang": "en",
+    "request": false,
+    "form": "family",
+    "from": "Mum <mum.b@example.com>",
+    "subject": "Sunday lunch",
+    "body": "Lamb or chicken? Your brother says he's bringing a pudding from that bakery you like. Come any time after twelve."
+  },
+  {
+    "id": "t218",
+    "lang": "zh",
+    "request": false,
+    "form": "感谢报价",
+    "from": "侯勇 <hou.yong@example.com>",
+    "subject": "Re: 仓库门报价",
+    "body": "报价收到，谢谢。我跟家里人商量一下，下周回复您。"
+  },
+  {
+    "id": "t219",
+    "lang": "en",
+    "request": false,
+    "form": "accepting quote",
+    "from": "Patricia Holm <patricia.holm@example.com>",
+    "subject": "Re: Quote for front fence",
+    "body": "That all looks fine, we'd like to go ahead please. Any day after the 10th suits us. Do you need a deposit?"
+  },
+  {
+    "id": "t220",
+    "lang": "en",
+    "request": true,
+    "form": "tree/garden",
+    "from": "Bill Hanratty <bill.hanratty@example.com>",
+    "subject": "Hedge",
+    "body": "Hedge along the drive wants cutting back hard, about 20 yards of it and taller than me. Need it done before nesting starts. Let me know a price."
+  },
+  {
+    "id": "t221",
+    "lang": "en",
+    "request": false,
+    "form": "friend cost",
+    "from": "Jas Gill <jas.gill@example.com>",
+    "subject": "the car",
+    "body": "You'll never guess what the garage charged me for the exhaust. Nearly six hundred quid! I could have cried. Anyway it's running again so I can come up on Friday."
+  },
+  {
+    "id": "t222",
+    "lang": "en",
+    "request": false,
+    "form": "accountant",
+    "from": "Miriam Stone <miriam.stone@example.com>",
+    "subject": "Year end papers",
+    "body": "To finish your accounts I still need the November bank statement and the receipt for the oven. The end of next week is fine."
+  },
+  {
+    "id": "t223",
+    "lang": "en",
+    "request": false,
+    "form": "insurance ad",
+    "from": "Shieldwell Insurance <quotes@example.com>",
+    "subject": "Get your van insurance quote in 2 minutes",
+    "body": "Tradespeople save time with Shieldwell. Answer a few questions and get a quote today. Cover for tools included as standard."
+  },
+  {
+    "id": "t224",
+    "lang": "zh",
+    "request": false,
+    "form": "广告无价",
+    "from": "纸语文具 <hello@example.com>",
+    "subject": "新款包装纸到店",
+    "body": "新款牛皮纸和丝带已经到店，欢迎来店里挑选。"
+  },
+  {
+    "id": "t225",
+    "lang": "en",
+    "request": false,
+    "form": "printer vendor ad",
+    "from": "Colourway Machines <sales@example.com>",
+    "subject": "Trade in your old printer",
+    "body": "Upgrade to a new wide-format printer and we'll take the old one away. Ask our team for a tailored quote before the end of the month."
+  },
+  {
+    "id": "t226",
+    "lang": "ko",
+    "request": false,
+    "form": "택배",
+    "from": "바른택배 <track@example.com>",
+    "subject": "오늘 배송 예정",
+    "body": "고객님의 상품이 오늘 오후 1시에서 3시 사이에 도착합니다."
+  },
+  {
+    "id": "t227",
+    "lang": "en",
+    "request": false,
+    "form": "colleague price for a client",
+    "from": "Sinead Burke <sinead.burke@example.com>",
+    "subject": "Price for the Hendersons",
+    "body": "Did you ever settle on a price for the Henderson job? They're coming in at two and I don't want to say the wrong thing."
+  },
+  {
+    "id": "t228",
+    "lang": "ko",
+    "request": false,
+    "form": "세금계산서",
+    "from": "어수현 <suhyun.eo@example.com>",
+    "subject": "세금계산서 발행 요청",
+    "body": "지난주에 받은 스티커 건 세금계산서 발행 부탁드립니다. 사업자등록증 첨부합니다."
+  },
+  {
+    "id": "t229",
+    "lang": "ko",
+    "request": false,
+    "form": "영업시간",
+    "from": "방소희 <sohee.bang@example.com>",
+    "subject": "토요일도 여나요?",
+    "body": "이번 토요일에도 문 여시나요? 맡긴 바지 찾으러 가려고요."
+  },
+  {
+    "id": "t230",
+    "lang": "en",
+    "request": false,
+    "form": "stock quote",
+    "from": "MarketDesk Daily <alerts@example.com>",
+    "subject": "Your watchlist: closing quotes",
+    "body": "Closing quotes for your watchlist. Three up, two down. Log in for full charts and delayed quotes from London and New York."
+  },
+  {
+    "id": "t231",
+    "lang": "en",
+    "request": false,
+    "form": "staff note no quote",
+    "from": "Tyler Nash <tyler.nash@example.com>",
+    "subject": "messages from this morning",
+    "body": "Bloke with the red Golf called, wanted to know what a service costs. I gave him the price off the board and he's thinking about it. Nothing else to report."
+  },
+  {
+    "id": "t232",
+    "lang": "en",
+    "request": false,
+    "form": "estimate of numbers",
+    "from": "Chloe Barnes <chloe.barnes@example.com>",
+    "subject": "Numbers for the 24th",
+    "body": "We've had more replies, my best estimate is now 62 people rather than 55. That's for the buffet you're already doing for us. Final number by Monday."
+  },
+  {
+    "id": "t233",
+    "lang": "ko",
+    "request": false,
+    "form": "은행",
+    "from": "새물결은행 <notice@example.com>",
+    "subject": "사업자 통장 약관 변경 안내",
+    "body": "3월 1일부터 사업자 통장 약관 일부가 변경됩니다. 고객님께서 따로 하실 일은 없습니다."
+  },
+  {
+    "id": "t234",
+    "lang": "en",
+    "request": false,
+    "form": "newsletter",
+    "from": "Northgate Print News <news@example.com>",
+    "subject": "January at the print shop",
+    "body": "Happy new year from all of us. This month we look at three paper stocks that hold up well for menus, and Jess explains why your blacks sometimes look grey. Read more on the blog. Unsubscribe at any time."
+  },
+  {
+    "id": "t235",
+    "lang": "en",
+    "request": false,
+    "form": "receipt",
+    "from": "Corner Hardware <receipts@example.com>",
+    "subject": "Your receipt",
+    "body": "Thanks for shopping with us. 2 x masonry bit, 1 x box of screws. Total paid: £23.47 by card."
+  },
+  {
+    "id": "t236",
+    "lang": "en",
+    "request": false,
+    "form": "quote me on that",
+    "from": "Lewis Arkwright <lewis.a@example.com>",
+    "subject": "Saturday",
+    "body": "Think the new cafe on Bridge Street might be closing already, though don't quote me on that. Still on for football at three?"
+  },
+  {
+    "id": "t237",
+    "lang": "zh",
+    "request": false,
+    "form": "供应商回复",
+    "from": "苏婉 <wan.su@example.com>",
+    "subject": "Re: 布料询价",
+    "body": "感谢您的询价，报价已附上。如果需要样布，我可以给您寄。"
+  },
+  {
+    "id": "t238",
+    "lang": "en",
+    "request": true,
+    "form": "roof",
+    "from": "Gwen Tranter <gwen.tranter@example.com>",
+    "subject": "slates off after the storm",
+    "body": "Three or four slates came down on Sunday night and there's a damp patch on the landing ceiling. My neighbour at number 9 said you did hers. I'd like someone to come out and quote if you're taking work on this month."
+  },
+  {
+    "id": "t239",
+    "lang": "zh",
+    "request": false,
+    "form": "网站推销",
+    "from": "覃丽 <qin.li@example.com>",
+    "subject": "帮您重做网站",
+    "body": "看到您店里的网站在手机上显示不太好，我们可以帮您重做，价格实惠。有兴趣请回复，我马上发报价给您。"
+  },
+  {
+    "id": "t240",
+    "lang": "en",
+    "request": false,
+    "form": "artwork",
+    "from": "Simon Clegg <simon.clegg@example.com>",
+    "subject": "Artwork for the banner",
+    "body": "New file attached, I've added 5mm bleed and changed the blue. Can you send me a proof before it goes to print?"
+  },
+  {
+    "id": "t241",
+    "lang": "zh",
+    "request": true,
+    "form": "空调",
+    "from": "徐静 <xu.jing@example.com>",
+    "subject": "洗空调",
+    "body": "三台挂机一台柜机，清洗一次求报价，周末上门加钱不"
+  },
+  {
+    "id": "t242",
+    "lang": "ko",
+    "request": false,
+    "form": "퇴사",
+    "from": "국민지 <minji.kook@example.com>",
+    "subject": "퇴사 관련 말씀드립니다",
+    "body": "사장님, 개인 사정으로 1월 말까지만 근무하려고 합니다. 인수인계는 책임지고 하겠습니다. 그동안 감사했습니다."
+  },
+  {
+    "id": "t243",
+    "lang": "ko",
+    "request": false,
+    "form": "입금",
+    "from": "단예린 <yerin.dan@example.com>",
+    "subject": "입금했습니다",
+    "body": "잔금 방금 입금했습니다. 꼼꼼하게 해주셔서 감사해요."
+  },
+  {
+    "id": "t244",
+    "lang": "en",
+    "request": true,
+    "form": "formal tender-ish",
+    "from": "Helen Aldous <helen.aldous@example.com>",
+    "subject": "Request for quotation - office cleaning",
+    "body": "Dear Sir or Madam,\n\nWe are reviewing the cleaning arrangements for our offices at Castle Court (two floors, approximately 640 square metres). We require a daily clean Monday to Friday, after 18:00.\n\nPlease provide a written quotation, including consumables, by Friday 23 January.\n\nYours faithfully,\nHelen Aldous\nFacilities Manager"
+  },
+  {
+    "id": "t245",
+    "lang": "ko",
+    "request": true,
+    "form": "에어컨",
+    "from": "노승환 <seunghwan.noh@example.com>",
+    "subject": "에어컨 청소",
+    "body": "벽걸이 두 대, 스탠드 한 대 분해 청소하려고요. 가격 알려주시면 바로 날짜 잡을게요."
+  },
+  {
+    "id": "t246",
+    "lang": "zh",
+    "request": false,
+    "form": "朋友问价",
+    "from": "武媚 <wu.mei@example.com>",
+    "subject": "三亚",
+    "body": "你们上次去三亚住的那家酒店多少钱一晚？我们过年也想去。"
+  },
+  {
+    "id": "t247",
+    "lang": "zh",
+    "request": true,
+    "form": "刷墙",
+    "from": "谢芳 <xie.fang@example.com>",
+    "subject": "出租房刷墙",
+    "body": "两居室，租客刚搬走，墙面比较脏，有几处裂缝。想全部重新刷白。您方便来看一下然后报个价吗？我每天六点以后都在。"
+  },
+  {
+    "id": "t248",
+    "lang": "ko",
+    "request": false,
+    "form": "가족",
+    "from": "엄마 <mom.h@example.com>",
+    "subject": "일요일 점심",
+    "body": "일요일에 갈비찜 할 건데 몇 시에 오니? 올 때 그 빵집 식빵 하나만 사 와."
+  },
+  {
+    "id": "t249",
+    "lang": "ko",
+    "request": false,
+    "form": "인원 변경",
+    "from": "동하영 <hayoung.dong@example.com>",
+    "subject": "24일 뷔페 인원",
+    "body": "이미 예약한 24일 뷔페 인원이 55명에서 62명 정도로 늘 것 같습니다. 월요일에 확정해서 알려드릴게요."
+  },
+  {
+    "id": "t250",
+    "lang": "en",
+    "request": false,
+    "form": "later quote",
+    "from": "Isobel Grant <isobel.grant@example.com>",
+    "subject": "New signs, eventually",
+    "body": "We're still arguing over the name so there's nothing to do yet. Once we've settled it we'll get in touch and ask you for a quote. Just wanted you to know we haven't forgotten."
+  },
+  {
+    "id": "t251",
+    "lang": "zh",
+    "request": false,
+    "form": "广告有价",
+    "from": "快印通 <promo@example.com>",
+    "subject": "名片200张仅需29元",
+    "body": "本周日前下单，200张名片只要29元，满99元包邮。"
+  },
+  {
+    "id": "t252",
+    "lang": "zh",
+    "request": true,
+    "form": "产品拍摄",
+    "from": "郭倩 <guo.qian@example.com>",
+    "subject": "产品图拍摄",
+    "body": "我们淘宝店上新，十八款包包，每款需要白底图五张，再加模特图。请发一份报价给我，老板周四要看。"
+  },
+  {
+    "id": "t253",
+    "lang": "en",
+    "request": false,
+    "form": "subcontractor quote sent",
+    "from": "Zane Cooper <zane.cooper@example.com>",
+    "subject": "Price for the wiring at Elm Road",
+    "body": "Had a look at the drawings. I can do first and second fix at Elm Road for £1,950, materials on top. Could start on the 19th."
+  },
+  {
+    "id": "t254",
+    "lang": "en",
+    "request": true,
+    "form": "print one-liner",
+    "from": "Dana Whitlock <dana.w@example.com>",
+    "subject": "flyers",
+    "body": "Hi, can you quote me for 500 A5 flyers, double sided, full colour?"
+  },
+  {
+    "id": "t255",
+    "lang": "en",
+    "request": false,
+    "form": "friend jokes price",
+    "from": "Dom Ferris <dom.ferris@example.com>",
+    "subject": "your van",
+    "body": "Saw your van with the new lettering, looks the business. Bet that wasn't cheap! Pint on Thursday?"
+  },
+  {
+    "id": "t256",
+    "lang": "en",
+    "request": false,
+    "form": "sales offering quote",
+    "from": "Jordan Pike <jordan.pike@example.com>",
+    "subject": "Free quote for your business energy",
+    "body": "Hi, I help small firms like yours cut what they pay for electricity. If you send me a recent bill I'll put together a free, no-obligation quote by tomorrow. When is a good time to talk?"
+  },
+  {
+    "id": "t257",
+    "lang": "zh",
+    "request": false,
+    "form": "投诉",
+    "from": "毛莉 <mao.li@example.com>",
+    "subject": "水龙头又漏了",
+    "body": "周一刚修好的水龙头今天又开始滴水了，能再来看看吗？我下午都在家。"
+  },
+  {
+    "id": "t258",
+    "lang": "en",
+    "request": false,
+    "form": "colleague forwards vendor quote",
+    "from": "Rosa Delgado <rosa.delgado@example.com>",
+    "subject": "FW: quotation for shelving",
+    "body": "This is what they came back with. Seems steep to me but the delivery date is good. What do you think?"
+  },
+  {
+    "id": "t259",
+    "lang": "zh",
+    "request": false,
+    "form": "接受报价",
+    "from": "潘婷婷 <tingting.pan@example.com>",
+    "subject": "Re: 报价单",
+    "body": "报价单收到了，没问题，就按这个做吧。定金打到哪个账户？"
+  },
+  {
+    "id": "t260",
+    "lang": "zh",
+    "request": false,
+    "form": "收据",
+    "from": "五金之家 <receipt@example.com>",
+    "subject": "购物小票",
+    "body": "感谢惠顾。本次消费86.5元，已通过微信支付。"
+  },
+  {
+    "id": "t261",
+    "lang": "ko",
+    "request": true,
+    "form": "자동차",
+    "from": "한지훈 <jihoon.han@example.com>",
+    "subject": "범퍼 수리",
+    "body": "주차하다가 뒷범퍼를 긁었습니다. 깨진 건 아니고 도색만 하면 될 것 같은데 사진 보시고 대략 견적 좀 내주실 수 있을까요? 차는 2020년식 K5입니다."
+  },
+  {
+    "id": "t262",
+    "lang": "zh",
+    "request": false,
+    "form": "好评",
+    "from": "顾盼 <gu.pan@example.com>",
+    "subject": "照片收到了",
+    "body": "全家福拍得太好了，爸妈特别喜欢，我已经给您写了好评。"
+  },
+  {
+    "id": "t263",
+    "lang": "zh",
+    "request": false,
+    "form": "续费",
+    "from": "收银宝 <billing@example.com>",
+    "subject": "自动续费提醒",
+    "body": "您的收银宝套餐将于1月15日自动续费，届时将从绑定的银行卡扣款199元。"
+  },
+  {
+    "id": "t264",
+    "lang": "en",
+    "request": false,
+    "form": "recruiter",
+    "from": "Ellis Hart <ellis.hart@example.com>",
+    "subject": "Experienced sign fitter available",
+    "body": "I have a sign fitter with twelve years' experience looking for a move in your area. Would you like to see the CV?"
+  },
+  {
+    "id": "t265",
+    "lang": "ko",
+    "request": false,
+    "form": "광고 가격있음",
+    "from": "프린트마루 <event@example.com>",
+    "subject": "명함 200장 9,900원 특가",
+    "body": "이번 주 일요일까지 명함 200장을 9,900원에 만나보세요. 5만원 이상 주문 시 무료배송입니다."
+  },
+  {
+    "id": "t266",
+    "lang": "zh",
+    "request": true,
+    "form": "工服",
+    "from": "冯雪 <xue.feng@example.com>",
+    "subject": "工作服印logo",
+    "body": "您好，餐厅开业要做工作服，围裙20条，T恤45件，胸前印logo。请问报价是多少，大概几天能做好？"
+  },
+  {
+    "id": "t267",
+    "lang": "zh",
+    "request": true,
+    "form": "修车",
+    "from": "刘洋 <liu.yang@example.com>",
+    "subject": "刹车异响",
+    "body": "师傅，我的朗逸刹车的时候吱吱响，应该是刹车片该换了。前后都换要多少？明天能修的话我早上开过去。"
+  },
+  {
+    "id": "t268",
+    "lang": "zh",
+    "request": false,
+    "form": "保险广告",
+    "from": "安心车险 <ad@example.com>",
+    "subject": "两分钟获取车险报价",
+    "body": "输入车牌号，马上获取车险报价。现在投保还送道路救援。"
+  },
+  {
+    "id": "t269",
+    "lang": "en",
+    "request": true,
+    "form": "booklet formal",
+    "from": "Edmund Pryce <edmund.pryce@example.com>",
+    "subject": "Parish history booklet",
+    "body": "Dear Mr Hollis,\n\nThe local history society has completed a booklet of forty-eight pages, A5, mainly black and white with eight colour plates. We are considering a run of three hundred.\n\nMight I trouble you for an estimate? The committee does not meet until February, so there is no great hurry.\n\nWith good wishes,\nEdmund Pryce"
+  },
+  {
+    "id": "t270",
+    "lang": "ko",
+    "request": false,
+    "form": "감사 인용",
+    "from": "편혜진 <hyejin.pyun@example.com>",
+    "subject": "Re: 메뉴판",
+    "body": "오늘 받았어요. 너무 예쁘게 나왔네요, 감사합니다!\n\n> 12월 3일 편혜진 님이 작성:\n> 안녕하세요, 메뉴판 10부 견적 부탁드립니다."
+  },
+  {
+    "id": "t271",
+    "lang": "en",
+    "request": false,
+    "form": "question on quote guarantee",
+    "from": "Doug Merrill <doug.merrill@example.com>",
+    "subject": "your quote",
+    "body": "Got your quote through, cheers. How long is the work guaranteed for? And is it you or a subcontractor doing it?"
+  },
+  {
+    "id": "t272",
+    "lang": "en",
+    "request": false,
+    "form": "shop ad with price",
+    "from": "PaperBarn <offers@example.com>",
+    "subject": "500 business cards for £19",
+    "body": "This week only: 500 business cards from £19 with free delivery. Upload your design in minutes. Offer ends Sunday."
+  },
+  {
+    "id": "t273",
+    "lang": "zh",
+    "request": false,
+    "form": "课程",
+    "from": "小店学堂 <edu@example.com>",
+    "subject": "免费公开课：怎样写好报价单",
+    "body": "教您写出让客户一看就放心的报价单。线上直播，名额有限，先到先得。"
+  },
+  {
+    "id": "t274",
+    "lang": "ko",
+    "request": false,
+    "form": "영업 견적제안",
+    "from": "구본석 <bonseok.koo@example.com>",
+    "subject": "무료 견적 받아보세요",
+    "body": "사장님 안녕하세요. 매장 인터넷과 전화 요금을 줄여드리는 구본석입니다. 지금 쓰시는 요금제만 알려주시면 무료로 비교 견적을 내드리겠습니다."
+  },
+  {
+    "id": "t275",
+    "lang": "zh",
+    "request": false,
+    "form": "确认打样",
+    "from": "傅强 <fu.qiang@example.com>",
+    "subject": "样稿没问题",
+    "body": "样稿看过了，不用改，三百份直接印吧。"
+  },
+  {
+    "id": "t276",
+    "lang": "en",
+    "request": true,
+    "form": "boiler",
+    "from": "Sandra Eccles <sandra.eccles@example.com>",
+    "subject": "Annual boiler service",
+    "body": "Do you service Worcester boilers and if so what is the cost please. Mrs Eccles"
+  },
+  {
+    "id": "t277",
+    "lang": "en",
+    "request": false,
+    "form": "security",
+    "from": "Harbour Bank Security <security@example.com>",
+    "subject": "New sign-in to your account",
+    "body": "We noticed a new sign-in from a Windows computer. If this was you, there's nothing to do."
+  },
+  {
+    "id": "t278",
+    "lang": "ko",
+    "request": false,
+    "form": "뉴스레터",
+    "from": "주간 베이커리 <news@example.com>",
+    "subject": "이번 주 베이커리 소식",
+    "body": "겨울 제철 딸기로 만드는 디저트 다섯 가지를 소개합니다. 독자 여러분이 보내주신 실패담도 함께 실었어요. 수신을 원치 않으시면 아래를 눌러주세요."
+  },
+  {
+    "id": "t279",
+    "lang": "zh",
+    "request": true,
+    "form": "正式保洁",
+    "from": "赵国栋 <guodong.zhao@example.com>",
+    "subject": "办公室保洁询价",
+    "body": "贵公司您好：\n我司办公区约800平方米，拟从二月起外包日常保洁，每周五次。请贵司提供书面报价（含耗材），并于1月20日前回复。\n谢谢。\n行政部 赵国栋"
+  },
+  {
+    "id": "t280",
+    "lang": "ko",
+    "request": true,
+    "form": "전단지",
+    "from": "김서윤 <seoyun.kim@example.com>",
+    "subject": "전단지 문의",
+    "body": "안녕하세요. A4 전단지 양면 컬러로 2,000장 인쇄하려고 하는데 견적 부탁드립니다. 시안은 준비되어 있습니다."
+  }
+]
