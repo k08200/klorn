@@ -81,7 +81,7 @@ const PART = { morning: ["00:00", "12:00"], afternoon: ["12:00", "18:00"], eveni
  * Free times to choose from, as spans; [] when fewer than two are free. They lie on different
  * days where that is possible, and in turn before and after noon, so that one of them suits.
  */
-export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any", zone: theirs, count = 3, address = "" }) {
+export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any", zone: theirs, count = 3, address = "", not = [], early, latest }) {
   const { zone, hours = HOURS, daysOff = [] } = calendar;
   const start = Date.parse(now) + LEAD;
   const first = from ?? dateIn(start, zone);
@@ -96,7 +96,7 @@ export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any",
   const [low, high] = PART[part] ?? PART.any;
   const days = [];
   for (let d = first; d <= last; d = addDays(d, 1)) {
-    if (!hours.days.includes(weekdayOf(d)) || daysOff.includes(d)) continue;
+    if (!hours.days.includes(weekdayOf(d)) || daysOff.includes(d) || not.includes(d)) continue;
     const slots = [];
     for (let m = 0; m < 1440; m += 30) {
       const clock = `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
@@ -109,6 +109,9 @@ export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any",
       // Lunch.
       if (clock < "13:00" && endClock > "12:00") continue;
       if (busy.some((b) => s < b.to + GAP && e > b.from - GAP)) continue;
+      // Within the hours that suit them, on their clocks.
+      const own = theirs ?? zone;
+      if ((early && clockIn(s, own) < early) || (latest && (clockIn(e, own) > latest || dateIn(e, own) !== dateIn(s, own)))) continue;
       // Not in their night.
       if (theirs && (clockIn(s, theirs) < "08:00" || clockIn(e, theirs) > "20:00" || dateIn(s, theirs) !== dateIn(e, theirs))) continue;
       slots.push({ start: s, end: e, early: clock < "12:00", whole: m % 60 === 0 });
@@ -133,13 +136,16 @@ export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any",
 const plain = (s) => String(s ?? "").toLowerCase().replace(/[\s.,'"“”‘’()（）-]/g, "");
 
 /** "Yours", "the", "앞에서", "您那边": words that point at a place without naming it. */
-const POINTS_RE = /\b(?:the|a|at|in|on|ours?|your?s?|my|mine|here|there|place|house|home)\b|\b(?:우리|저희|그|이|거기|여기)\b|(?:에서|으로|에|로)(?=\s|$)|您|你|我|们|这里|那里|这边|那边|店里|家里|的|在/gi;
+const POINTS_RE = /\b(?:the|a|at|in|on|ours?|your?s?|my|mine|here|there|place|house|home)\b|(?<![가-힣])(?:우리|저희|그|이|거기|여기)(?![가-힣])|(?:에서|으로|에|로)(?=\s|$)|您|你|我|们|們|这里|那里|这边|那边|店里|家里|的|在/gi;
+const ROOM_RE = /^(?:상담실|회의실|사무실|진료실|응접실|미팅룸|office|room|meeting|conference|studio|会议室|會議室|办公室|辦公室|接待室)$/i;
 /** Every word that names the place stands in the entry too; north is not south, the 2nd floor not the 3rd. */
 export function samePlace(said, entry) {
   if (!entry) return false;
   const words = said.toLowerCase().replace(POINTS_RE, " ").split(/[\s,.()（），、'’"“”-]+/).filter(Boolean);
   const there = plain(entry);
-  return words.length > 0 && words.every((w) => there.includes(plain(w)));
+  // "3층 상담실" is in "맑은샘치과 3층": the kind of room may go unsaid once the rest fits.
+  const found = words.filter((w) => there.includes(plain(w)));
+  return found.length > 0 && words.every((w) => found.includes(w) || (ROOM_RE.test(w) && found.some((x) => !ROOM_RE.test(x))));
 }
 
 /**
@@ -169,18 +175,19 @@ export function appointment(calendar, { now, day, at, place, zone, address, name
 const SHARED_RE = /^(?:gmail|googlemail|naver|daum|hanmail|kakao|nate|outlook|hotmail|live|yahoo|icloud|me|proton|protonmail|qq|163|126|foxmail)\./;
 
 const WEEKDAYS = [
-  [/일요일|\bsun(?:day)?\b|(?:星期|周|礼拜)[日天]/i, 0], [/월요일|\bmon(?:day)?\b|(?:星期|周|礼拜)一/i, 1], [/화요일|\btue(?:s|sday)?\b|(?:星期|周|礼拜)二/i, 2],
-  [/수요일|\bwed(?:nesday)?\b|(?:星期|周|礼拜)三/i, 3], [/목요일|\bthu(?:rs|rsday)?\b|(?:星期|周|礼拜)四/i, 4], [/금요일|\bfri(?:day)?\b|(?:星期|周|礼拜)五/i, 5], [/토요일|\bsat(?:urday)?\b|(?:星期|周|礼拜)六/i, 6],
+  [/일요일|\bsun(?:day)?\b|(?:星期|周|週|礼拜|禮拜)[日天]/i, 0], [/월요일|\bmon(?:day)?\b|(?:星期|周|週|礼拜|禮拜)一/i, 1], [/화요일|\btue(?:s|sday)?\b|(?:星期|周|週|礼拜|禮拜)二/i, 2],
+  [/수요일|\bwed(?:nesday)?\b|(?:星期|周|週|礼拜|禮拜)三/i, 3], [/목요일|\bthu(?:rs|rsday)?\b|(?:星期|周|週|礼拜|禮拜)四/i, 4], [/금요일|\bfri(?:day)?\b|(?:星期|周|週|礼拜|禮拜)五/i, 5], [/토요일|\bsat(?:urday)?\b|(?:星期|周|週|礼拜|禮拜)六/i, 6],
 ];
 export const weekdaysNamed = (text) => WEEKDAYS.filter(([re]) => re.test(text)).map(([, n]) => n);
 
 /** The day that words such as "tomorrow" or "next week" mean, as [first, last]; null for none of them. */
 export function daysMeant(text, today) {
   const monday = addDays(today, -((weekdayOf(today) + 6) % 7));
-  if (/모레|\bday after tomorrow\b|后天/i.test(text)) return [addDays(today, 2), addDays(today, 2)];
-  if (/내일|\btomorrow\b|明天/i.test(text)) return [addDays(today, 1), addDays(today, 1)];
-  if (/다다음 ?주|\bweek after next\b|下下(?:周|星期)/i.test(text)) return [addDays(monday, 14), addDays(monday, 20)];
-  if (/다음 ?주|\bnext week\b|下(?:周|星期|礼拜)/i.test(text)) return [addDays(monday, 7), addDays(monday, 13)];
-  if (/이번 ?주|금주|\bthis week\b|这(?:周|星期)|本周/i.test(text)) return [today, addDays(monday, 6)];
+  const t = text.replace(/\bday after tomorrow\b/gi, "모레").replace(/大后天|大後天/g, "글피");
+  const near = [[/내일|\btomorrow\b|明天/i, 1], [/모레|后天|後天/, 2], [/글피/, 3]].filter(([re]) => re.test(t)).map(([, n]) => n);
+  if (near.length) return [addDays(today, near[0]), addDays(today, near.at(-1))];
+  if (/다다음 ?주|\bweek after next\b|下下(?:周|週|星期)/i.test(text)) return [addDays(monday, 14), addDays(monday, 20)];
+  if (/다음 ?주|\bnext week\b|下(?:周|週|星期|礼拜|禮拜)/i.test(text)) return [addDays(monday, 7), addDays(monday, 13)];
+  if (/이번 ?주|금주|\bthis week\b|这(?:周|星期)|這(?:週|周|星期)|本周|本週/i.test(text)) return [today, addDays(monday, 6)];
   return null;
 }

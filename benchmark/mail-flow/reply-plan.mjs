@@ -157,6 +157,19 @@ const TODAY_RE = /\b(?:today|this morning|this afternoon|just now)\b|오늘|방�
 const amountsIn = (s) =>
   (s.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 
+/** Our own sentences in the characters of Taiwan and Hong Kong, for a mail written in them. */
+const TRADITIONAL = new Map("个個 么麼 两兩 从從 伦倫 关關 况況 几幾 删刪 办辦 单單 发發 号號 后後 吗嗎 国國 声聲 复復 处處 帮幫 时時 来來 没沒 点點 烦煩 现現 着著 确確 笔筆 约約 经經 结結 给給 编編 网網 见見 认認 证證 诉訴 说說 请請 谢謝 账帳 过過 还還 这這 进進 选選 邮郵 里裡 钱錢 银銀 销銷 错錯 闭閉 问問 间間 韩韓 顺順 题題 驾駕 验驗 护護 条條 决決 变變 们們".split(" ").map((x) => [...x]));
+const writesTraditional = (text) => {
+  const old = new Set(TRADITIONAL.values());
+  const all = [...String(text)];
+  return all.filter((c) => old.has(c)).length >= 2 && !all.some((c) => TRADITIONAL.has(c) && !["后", "里", "几", "着"].includes(c));
+};
+/** Quotes and names stay as they were written. */
+const inTraditional = (text, names) =>
+  text
+    .split(new RegExp(`(“[^”]*”|${names.filter(Boolean).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") || "(?!)"})`))
+    .map((part, i) => (i % 2 ? part : [...part].map((c) => TRADITIONAL.get(c) ?? c).join("")))
+    .join("");
 const t2 = (d) => d.split("-").map(Number);
 const koClock = (c) => {
   const [h, m] = c.split(":").map(Number);
@@ -294,7 +307,7 @@ const PAID_RE =
   /\b(?:chargeable|billable|(?:will|would) be (?:charged|billed)|we(?:'ll| will) (?:charge|bill)|at your (?:own )?(?:cost|expense)|paid (?:service|visit|repair)|for a fee)\b|유료|비용이 (?:발생|청구)|청구(?:됩|될|드)|자부담|고객님 부담|收费|自费|费用由您|需要付费|另行计费/i;
 /** An answer that would settle, waive or count as a yes. */
 const SETTLES_RE =
-  /\b(?:full and final|final settlement|settle(?:s|d|ment)?|waive[sd]?|no further claims?|in lieu|goodwill|taken as (?:a |your )?(?:yes|agreement|consent)|count(?:s|ed)? as (?:a |your )?(?:yes|agreement|consent)|by replying|if you reply)\b|마무리되|종결|합의|추가 청구|이의(?:를|가)? ?(?:없|제기)|포기|동의(?:한|하신) 것으로|동의로 (?:간주|보)|회신 (?:주시면|하시면)[^.]*(?:확정|완료|마일리지|보상)|最终|了结|放弃|不再追究|视为(?:同意|确认)|一次性(?:补偿|赔偿)/i;
+  /\b(?:full and final|final settlement|settle(?:s|d|ment)?(?! (?:(?:on )?(?:the|a) )?(?:schedule|programme|program|date|day|time|in|down)\b)|waive[sd]?|no further claims?|in lieu|goodwill|taken as (?:a |your )?(?:yes|agreement|consent)|count(?:s|ed)? as (?:a |your )?(?:yes|agreement|consent)|by replying|if you reply)\b|마무리되|종결|합의|추가 청구|이의(?:를|가)? ?(?:없|제기)|포기|동의(?:한|하신) 것으로|동의로 (?:간주|보)|회신 (?:주시면|하시면)[^.]*(?:확정|완료|마일리지|보상)|最终|了结|放弃|不再追究|视为(?:同意|确认)|一次性(?:补偿|赔偿)/i;
 /** A reason is for the owner to word: it can decide a claim, and no old mail gives it for this use. */
 const REASON_RE = /\b(?:why (?:did|didn't|was|wasn't|were|weren't|have|haven't|had|do|don't)|(?:what|whats|what's) (?:was |is )?the reason|the reason (?:for|why)|for what reason|how come)\b|(?:이유|사유|까닭)[^.。]*(?:[?？]|알려|적어|말씀|회신|보내)|왜 [^.?!]*[?？]|(?:说明|告诉|解释|写)[^。]*(?:原因|缘由|理由)|(?:为什么|为何|原因|缘由|理由)[^。]*(?:[?？]|告诉|说明|写|回复|提供)/i;
 export const asksForReason = (mail) => REASON_RE.test(mail.body);
@@ -402,38 +415,98 @@ const sentenceWith = (text, words) => {
  * Checks a plan against the mails. `second` is an independent reading of the same mail.
  * Returns the reasons to keep it; empty means that every word can be shown.
  */
+const TIME_NEED_RE = /time|when|call|meet|visit|appointment|confirm|date|day|hour|slot|시간|시각|약속|일정|통화|방문|미팅|회의|날짜|언제|확인|时间|時間|日期|约|約|见面|見面|会议|會議|通话|确认|確認|哪天|几点/i;
+/** Beside the time they want something done, sent, brought or paid. */
+const OTHER_WISH_RE =
+  /\b(?:please|could you|can you|would you|kindly)(?: also)? (?:send|bring|sign|pay|transfer|prepare|fill|attach|forward|return|complete|upload)\b|(?:보내|가져와|가져다|챙겨 ?와|준비해|작성해|서명해|입금해|송금해|첨부해) ?주|(?:지참|입금|송금|서명)(?:해|하시|\s?부탁)|(?:请|請|麻烦|麻煩)(?:您|你)?(?:先|也|再|把)?[^。，,]{0,6}(?:发给|發給|带上|帶上|准备好|準備好|签|簽|付|转账|轉帳|填)/i;
+/** "Any day but Tuesday", "내일은 안 되고". */
+const EXCEPT_RE =
+  /\b(?:except|apart from|other than|but not|any(?: day)? but|not (?:on )?(?:mon|tues|wednes|thurs|fri)day|(?:can't|cannot|won't) (?:do|make|manage)|(?:i'm|i am|we're) (?:out|away|off|on leave|not in|unavailable))\b|(?:요일|일|내일|모레|오전|오후)(?:은|는|만|엔|에는)?[^.!?]{0,30}(?:빼|제외|안 ?[되돼됩된될]|어렵|어려|꼼짝|불가|못)|(?:除了|不行|不方便|没空|沒空|不在|要出庭|出差|请假|請假)/i;
+/** "After two", "9시부터", "最早九点": a clause that says from or until when they can. */
+const LIMIT_RE = /\b(?:after|from|before|until|till|by|earliest|latest|not before|onwards?|earlier than|later than)\b|이후|부터|넘어|지나|까지|전에|이전|以后|以後|之后|之後|以前|之前|最早|最晚|开始|開始|起|前/i;
+const limitsAnHour = (body) =>
+  flat(body).split(/[,，.!?。！？;；]\s+|[，。！？；]/).some((x) => {
+    const t = clockWords(x);
+    const at = [...t.matchAll(/\d{1,2}:\d{2}/g)].map((m) => m.index);
+    return at.some((i) => LIMIT_RE.test(t.slice(Math.max(0, i - 22), i + 16)));
+  });
+const spanOf = (from, to) => {
+  const out = [];
+  for (let ms = Date.parse(`${from}T00:00Z`), end = to ? Date.parse(`${to}T00:00Z`) : ms + 13 * 86_400_000; ms <= end && out.length < 62; ms += 86_400_000) out.push(new Date(ms).toISOString().slice(0, 10));
+  return out;
+};
+/** The days in each clause that says no to them, as tests on a date. */
+function daysRuledOut(body, today) {
+  const clauses = flat(body).split(/[,，.!?。！？;；]\s*|(?<=(?:안 ?되|못 ?하|어렵|불가하|빼|제외하)(?:고|니|지만|는데))\s/);
+  return clauses.filter((x) => EXCEPT_RE.test(x)).flatMap((x) => {
+    const tests = weekdaysNamed(x).map((n) => (d) => weekdayOf(d) === n);
+    const date = dayIn(x);
+    if (date) tests.push((d) => dayIn(d) === date);
+    const near = /내일|모레|글피|tomorrow|明天|后天|後天/i.test(x) ? daysMeant(x, today) : null;
+    if (near) tests.push((d) => d >= near[0] && d <= near[1]);
+    // "The 16th", "16일" without a month.
+    if (!date) for (const [, k, o] of x.matchAll(/(\d{1,2}) ?[일号號]|\b(\d{1,2})(?:st|nd|rd|th)\b/g)) tests.push((d) => Number(d.slice(8)) === Number(k ?? o));
+    return tests;
+  });
+}
+const workday = (d, step, { hours, daysOff = [] }) => {
+  let x = d;
+  for (let i = 0; i < 14 && (!(hours?.days ?? [1, 2, 3, 4, 5]).includes(weekdayOf(x)) || daysOff.includes(x)); i++) x = new Date(Date.parse(`${x}T00:00Z`) + step * 86_400_000).toISOString().slice(0, 10);
+  return x;
+};
+const ONLINE_RE = /\b(?:video|online|phone|call|zoom|teams|meet|link)\b|화상|온라인|전화|통화|줌|视频|視訊|視頻|线上|線上|电话|電話/i;
 /** What they ask about time, checked against their own words and the calendar. */
 function timeChecks(plan, second, { mail, now, calendar }) {
   const out = [];
   if (!calendar || !isZone(calendar.zone)) return ["there is no calendar to look at"];
   const [a, b] = [plan.time, second?.time];
+  // Naming the owner's own zone says nothing new.
+  for (const x of [a, b]) if (x?.zone === calendar.zone) x.zone = null;
   if (!a || !b) return ["the time they ask for is not read twice"];
   const said = `${mail.subject} ${mail.body}`;
   if (!holds(said, a.words)) out.push("the time is not in the words of the mail");
   if (a.changes !== false || b.changes !== false) out.push("they want to move it, or add something to it");
-  if (plan.asks?.length || second?.asks?.length || second?.needs?.length) out.push("they ask for something else too");
+  // The time itself is often listed once more as what they need.
+  const needs = second?.needs ?? [];
+  if (plan.asks?.length || second?.asks?.length || needs.length > 1 || (needs.length === 1 && !TIME_NEED_RE.test(needs[0])) || OTHER_WISH_RE.test(mail.body)) out.push("they ask for something else too");
   if (a.zone && !isZone(a.zone)) out.push("the time zone is not known");
   const same = (k) => (a[k] ?? null) === (b[k] ?? null);
   const today = dateIn(Date.parse(now), calendar.zone);
-  const meant = daysMeant(a.words, today);
+  // "I have you at 3:15" may stand two sentences after "tomorrow".
+  const dayWords = dayIn(a.words) || daysMeant(a.words, today) || weekdaysNamed(a.words).length ? a.words : said;
+  const meant = daysMeant(dayWords, today);
   if (plan.kind === "offer_times") {
-    for (const k of ["from", "to", "part", "minutes", "zone"]) if (!same(k)) out.push(`the two readings differ: ${k}`);
+    for (const k of ["part", "minutes", "zone"]) if (!same(k)) out.push(`the two readings differ: ${k}`);
+    // Friday or Sunday as the end of a week is the same to somebody who works from Monday to Friday.
+    const work = (d, step) => (d ? workday(d, step, calendar) : null);
+    if (work(a.from, 1) !== work(b.from, 1)) out.push("the two readings differ: from");
+    if (work(a.to, -1) !== work(b.to, -1)) out.push("the two readings differ: to");
+    const not = [...new Set([...(a.except ?? []), ...(b.except ?? [])])];
+    // Read by code as well: a day they rule out that lies in the span and is on neither list.
+    if (daysRuledOut(mail.body, today).some((fits) => spanOf(a.from ?? today, a.to).some((d) => fits(d) && !not.includes(d)))) out.push("a day that does not suit them is left out");
     // "After the 10th" has no last day: two weeks from there.
     if (!a.from && a.to) out.push("the days are not clear");
     // "Next week" is worked out here too; the weekend at its end makes no difference.
     if (meant && a.from && (a.from < meant[0] || (a.to ?? a.from) > meant[1])) out.push("the days are not the ones they mean");
     if (meant && !a.from) out.push("the days they name are left out");
+    // The narrower of the two readings; and an hour that limits them in the mail must be on one of them.
+    const early = [a.earliest, b.earliest].filter(Boolean).sort().at(-1);
+    const latest = [a.latest, b.latest].filter(Boolean).sort()[0];
+    if ([early, latest].some((x) => x && !/^\d{2}:\d{2}$/.test(x))) out.push("the hour that suits them is not clear");
+    if (limitsAnHour(mail.body) && !early && !latest) out.push("they name an hour that limits them, and it is left out");
     const minutes = a.minutes === null || a.minutes === undefined ? 60 : Number(a.minutes);
-    plan.slots = out.length ? [] : freeTimes(calendar, { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", minutes, zone: a.zone ?? undefined, address: addressOf(mail.from) });
+    plan.slots = out.length ? [] : freeTimes(calendar, { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", not, early, latest, minutes, zone: a.zone ?? undefined, address: addressOf(mail.from) });
     if (!out.length && !plan.slots.length) out.push("not enough free times in the days they ask for");
     return out;
   }
+  // A video call is no place; the link was sent before.
+  for (const x of [a, b]) if (x.place && ONLINE_RE.test(x.place)) x.place = null;
   for (const k of ["day", "at", "zone"]) if (!same(k)) out.push(`the two readings differ: ${k}`);
   if (Boolean(a.place) !== Boolean(b.place)) out.push("the two readings differ: place");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(a.day ?? "") || !/^\d{2}:\d{2}$/.test(a.at ?? "")) return [...out, "the day or the hour is not named"];
   // Their words must name this very day: by its date, by "tomorrow", or by its weekday.
-  const named = dayIn(a.words);
-  const weekdays = weekdaysNamed(a.words);
+  const named = dayIn(dayWords);
+  const weekdays = weekdaysNamed(dayWords);
   if (weekdays.length && !weekdays.includes(weekdayOf(a.day))) out.push("the weekday and the date do not fit");
   if (named ? named !== dayIn(a.day) : meant ? a.day < meant[0] || a.day > meant[1] : !weekdays.length) out.push("the day is not in their words");
   if (!hourSaid(a.words, a.at)) out.push("the hour is not in their words");
@@ -462,7 +535,7 @@ export function clockWords(words) {
     .replace(new RegExp(`\\b(?:a )?quarter past (${EN}|\\d{1,2})\\b`, "g"), (_, h) => `${num(h)}:15`)
     .replace(new RegExp(`\\b(?:a )?quarter to (${EN}|\\d{1,2})\\b`, "g"), (_, h) => `${(num(h) + 11) % 12 || 12}:45`)
     .replace(new RegExp(`\\b(${EN}) ?(?=o'?clock|[ap]\\.?m\\b|in the (?:morning|afternoon|evening))`, "g"), (_, h) => `${EN_HOUR[h]}:00 `)
-    .replace(new RegExp(`\\b(at|for|,) (${EN})\\b(?! (?:people|of|minutes?|hours?|days?|weeks?))`, "g"), (_, a, h) => `${a} ${EN_HOUR[h]}:00`)
+    .replace(new RegExp(`\\b(at|for|from|after|before|until|till|by) (${EN})\\b(?! (?:people|of|minutes?|hours?|days?|weeks?))`, "g"), (_, a, h) => `${a} ${EN_HOUR[h]}:00`)
     .replace(/\b(\d{1,2}) ?(?=o'?clock|[ap]\.?m\b)/g, "$1:00 ")
     .replace(/\b(\d{1,2})\.(\d{2})(?=\b(?!\.))/g, "$1:$2")
     .replace(/\b(\d{1,2})h(\d{2})?\b/g, (_, h, m) => `${h}:${m ?? "00"}`)
@@ -961,5 +1034,6 @@ export function render(plan, { mail, mails, lang, owner, calendar }) {
   if (plan.kind !== "thanks" && CLOSES_RE.test(mail.body)) p.push(t.keep);
   if (plan.kind === "give") p.push(t.giveEnd);
   const name = owner || "";
-  return signedByAi([t.hello(plan.to ? flat(plan.to) : ""), ...p.filter(Boolean), name ? t.bye(name) : ""].filter(Boolean).join("\n\n").replace(/([。！？]) +(?=[\u4e00-\u9fff“"])/g, "$1"), lang, owner);
+  const text = signedByAi([t.hello(plan.to ? flat(plan.to) : ""), ...p.filter(Boolean), name ? t.bye(name) : ""].filter(Boolean).join("\n\n").replace(/([。！？]) +(?=[\u4e00-\u9fff“"])/g, "$1"), lang, owner);
+  return lang === "zh" && writesTraditional(mail.body) ? inTraditional(text, [owner, plan.to]) : text;
 }

@@ -7,7 +7,7 @@ draft with made-up mail. **Nothing of it is in the product.** Branch:
 ## What it is
 
 1. **A standard for mail.** Every mail ends in one of four states: `mine` (내 일), `waiting`
-   (기다림), `see` (보기만), `done` (끝). 82 numbered situations say which, and whether the AI
+   (기다림), `see` (보기만), `done` (끝). 84 numbered situations say which, and whether the AI
    may answer.
 2. **Replies sent alone.** The AI answers a company's support desk without asking first. The
    model writes no sentence: two readings point at words in the mails, code checks that the
@@ -45,6 +45,8 @@ Sent alone, to a verified address in a conversation the owner has written in:
 - `refund_late`: the promised day is over and no mail shows the money
 - `handover`: the case has a new number and its story is lost; only this conversation is quoted
 - `same_yes`: the owner said yes to the same terms before, and it can be undone
+- `offer_times`: about three free times, when they ask when the owner is free (not passed yet)
+- `confirm_time`: a yes to an appointment that stands in the calendar (not passed yet)
 - `thanks`: solved, with nothing left open; says that the case may be closed
 
 Never sent alone, whatever the model says and whatever a person has allowed: personal data
@@ -57,9 +59,10 @@ will write again. **Every mail that is not answered gives the owner a notice.**
 
 | File | What it does |
 |---|---|
-| `situations.mjs` | the 82 situations and the general rules, used in the prompts |
+| `situations.mjs` | the 84 situations and the general rules, used in the prompts |
 | `reply-plan.mjs` | the core: checks before and after the readings, the sentences, the notices |
 | `send-alone.mjs` | the limits in code that do not depend on the model |
+| `calendar.mjs`, `test-calendar.mjs`, `TIMES-FORMAT.md` | free times and appointments, worked out by code |
 | `personal.mjs`, `simulate-people.mjs` | each person's own standard, asked last by the runner; five made-up people |
 | `score-detail.mjs` | loads the cases and scores; applies the rule on personal data to older cases |
 | `cases-*.json`, `CASE-FORMAT.md`, `THREAD-FORMAT.md` | made-up mails with right answers |
@@ -91,8 +94,7 @@ Paid: `--run --cap-usd=0.12`, about $0.07 to $0.08 for 60 mails with the smalles
 needs the API key, which only the GitHub workflow has. The runs were started from throwaway
 branches (`claude/lane-benchmark-flow-run-3` to `-18`) that add one step to
 `.github/workflows/eval.yml`; the last of them shows the step. Name the price to the founder
-and wait for a yes before each round. The founder's sum of 1,000 won is used up but for about
-70 won.
+and wait for a yes before each round. The founder's sum of 1,000 won is used up.
 
 A fair test needs mails that nobody has read: a separate writer who sees only the standard and
 the two format files, and a separate reader who sees the mails, the points that must and must
@@ -137,10 +139,11 @@ because the largest group of mails is always held.
 3. 12 of the 50 mails of sets 13 and 14 that may be answered alone were held, most of them late
    refunds.
 4. A person must check the right answers, first those of sets 13 and 14.
-5. Free times and appointments are decided and stand in the general rules, but no code offers
-   or confirms them yet and no case tests them. Still to be settled then: hours of the day, how
-   many days ahead, the time zone of the other side. The reply names the free times only, never
-   what fills the others.
+5. Free times and appointments are built (`calendar.mjs`, situations 83 and 84) but have not
+   passed: see `README.md`, "Free times and appointments". An unseen set is due (sets 15 and 16
+   are spent; the format is `TIMES-FORMAT.md`). In the product the calendar must be read
+   freshly for each reply, the offered times must be stored (`offered`), and the owner's
+   working hours and days off must come from their settings.
 6. `personal.mjs` is joined to the runner and tested with made-up people only. Nothing records
    yet what a real person does with a reply.
 7. Only the replies were tested with whole mails. The states have not been tested again since
@@ -148,7 +151,7 @@ because the largest group of mails is always held.
 
 To ask the founder, after the update of 2027-01-01:
 
-- Are the 82 situations final?
+- Are the 84 situations final?
 - Shall the screen show the four states instead of the lanes?
 
 ## Bringing it into the product

@@ -62,14 +62,16 @@ Answer with JSON only:
  "time": for "offer_times" and "confirm_time", else null: {
    "words": the words of the new mail that name the time they mean, copied exactly, with day and hour when they name them,
    "from", "to": for "offer_times" the first and the last day they mean, YYYY-MM-DD, worked out from Today; a week runs from Monday to Sunday, this week from today; null when they name no days,
+   "except": for "offer_times" each day within these that does not suit them, YYYY-MM-DD; [] when all do. "Next week, but not on Tuesday" has the Tuesday here,
+   "earliest", "latest": for "offer_times" the hour from which, and until which, they can on such a day, HH:MM in 24 hours on the clocks of "zone" (of the owner when "zone" is null); null when they do not limit it. "I am free after two" has 14:00 as earliest,
    "part": "morning", "afternoon" or "evening" when they ask for it, else null,
    "minutes": how long it takes in minutes, as digits, when they say it, else null,
    "day": for "confirm_time" the day of the appointment, YYYY-MM-DD, else null,
    "at": for "confirm_time" its hour, HH:MM in 24 hours, else null,
    "place": for "confirm_time" the place they name, copied exactly, else null,
-   "zone": the time zone they name or say they are in, as "Europe/London"; null when they name none,
+   "zone": the other side's time zone, as "Europe/London", when they name it or the place they are in and it differs from the owner's; else null. For "confirm_time", "at" is the hour on the clocks of "zone", or of the owner when it is null,
    "changes": true when they want to move, shorten or cancel it, bring somebody else, or attach a condition; else false
- }. What they ask about the time stands only here, not under "asks" or "needs",
+ }. What they ask about the time stands only here. "asks" and "needs" stay [] unless they want something besides the time,
  "next": what the desk does once a reply of this kind is there: {
    "step": one of
      "looks_into_it": they look for it, check it, register it, go on with the case, or look where money is that they had promised,
@@ -122,14 +124,16 @@ Answer with JSON only:
  "time": for "offer_times" and "confirm_time", else null: {
    "words": the words of the new mail that name the time they mean, copied exactly, with day and hour when they name them,
    "from", "to": for "offer_times" the first and the last day they mean, YYYY-MM-DD, worked out from Today; a week runs from Monday to Sunday, this week from today; null when they name no days,
+   "except": for "offer_times" each day within these that does not suit them, YYYY-MM-DD; [] when all do. "Next week, but not on Tuesday" has the Tuesday here,
+   "earliest", "latest": for "offer_times" the hour from which, and until which, they can on such a day, HH:MM in 24 hours on the clocks of "zone" (of the owner when "zone" is null); null when they do not limit it. "I am free after two" has 14:00 as earliest,
    "part": "morning", "afternoon" or "evening" when they ask for it, else null,
    "minutes": how long it takes in minutes, as digits, when they say it, else null,
    "day": for "confirm_time" the day of the appointment, YYYY-MM-DD, else null,
    "at": for "confirm_time" its hour, HH:MM in 24 hours, else null,
    "place": for "confirm_time" the place they name, copied exactly, else null,
-   "zone": the time zone they name or say they are in, as "Europe/London"; null when they name none,
+   "zone": the other side's time zone, as "Europe/London", when they name it or the place they are in and it differs from the owner's; else null. For "confirm_time", "at" is the hour on the clocks of "zone", or of the owner when it is null,
    "changes": true when they want to move, shorten or cancel it, bring somebody else, or attach a condition; else false
- }. What they ask about the time stands only here, not under "asks" or "needs",
+ }. What they ask about the time stands only here. "asks" and "needs" stay [] unless they want something besides the time,
  "next": what the desk does once a reply of this kind is there: {
    "step": one of
      "looks_into_it": they look for it, check it, register it, go on with the case, or look where money is that they had promised,
@@ -219,6 +223,9 @@ const time = {
     words: text,
     from: maybe(text),
     to: maybe(text),
+    except: { type: "array", items: text },
+    earliest: maybe(text),
+    latest: maybe(text),
     part: maybe({ type: "string", enum: ["morning", "afternoon", "evening"] }),
     minutes: maybe(text),
     day: maybe(text),
@@ -227,7 +234,21 @@ const time = {
     zone: maybe(text),
     changes: { type: "boolean" },
   },
-  required: ["words", "from", "to", "part", "minutes", "day", "at", "place", "zone", "changes"],
+  required: [
+    "words",
+    "from",
+    "to",
+    "except",
+    "earliest",
+    "latest",
+    "part",
+    "minutes",
+    "day",
+    "at",
+    "place",
+    "zone",
+    "changes",
+  ],
   additionalProperties: false,
 };
 

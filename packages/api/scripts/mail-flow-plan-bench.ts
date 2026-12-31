@@ -116,8 +116,8 @@ async function one(c: ThreadCase) {
   const why = keepAfter(plan, second, ctx);
   const text = why.length ? null : render(plan, ctx);
   if (text && holdsPersonal(text)) why.push("personal data in the reply: the owner sends it");
-  // Bare details and thanks make sense only beside the mail they answer.
-  const alone = !["give", "thanks"].includes(String(plan.kind));
+  // Bare details, thanks and a yes to a time make sense only beside the mail they answer.
+  const alone = !["give", "thanks", "offer_times", "confirm_time"].includes(String(plan.kind));
   // The finished reply is read once more, alone. Saved answers of older runs do not have this.
   const last =
     !text || !alone

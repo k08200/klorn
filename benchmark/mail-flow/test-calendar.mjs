@@ -145,7 +145,7 @@ test("free times: three in the mail, and not a word of what fills the calendar",
   assert.match(r.text, /한국 시간 기준[\s\S]*- 5월 10일\(월\) 오전 9시~10시\n- 5월 12일\(수\) 오후 1시~2시\n- 5월 14일\(금\) 오전 9시~10시/);
   assert.doesNotMatch(r.text, /Hospital|biopsy|Hanbit|floor/);
   assert.match(run("offer_times", { ...ask, zone: "Europe/London", words: "next week" }, "I am in London. When are you free next week?", { lang: "en" }).text, /\(Korean time\)[\s\S]*Monday 10 May, 16:00[^\n]*\(London time: Monday 10 May, 08:00/);
-  assert.match(run("offer_times", ask, "안녕하세요. 다음 주 중에 언제 시간 되세요?", { second: { to: "2027-05-14" } }).why.join(), /differ: to/);
+  assert.match(run("offer_times", ask, "안녕하세요. 다음 주 중에 언제 시간 되세요?", { second: { to: "2027-05-13" } }).why.join(), /differ: to/);
   assert.match(run("offer_times", { ...ask, from: "2027-05-17", to: "2027-05-23" }, "다음 주 중에 언제 시간 되세요?").why.join(), /not the ones they mean/);
   assert.match(run("offer_times", { ...ask, changes: true }, "다음 주 중에 언제 시간 되세요?").why.join(), /move it/);
   assert.match(run("offer_times", ask, "다음 주 중에 언제 시간 되세요?", { mail: { from: "New <new@other.example>" } }).why.join(), /address is new/);
@@ -200,6 +200,80 @@ test("the hour in words", () => {
 });
 
 test("the same place in other words, and one that only sounds like it", () => {
-  for (const [a, b] of [["ours in island bay", "Hemi Walters' house, Island Bay"], ["您店里二楼", "书店二楼"], ["농장 창고 앞에서", "농장 창고 앞"], ["the cafe", "the cafe, basement"]]) assert.equal(samePlace(a, b), true, a);
-  for (const [a, b] of [["south gate", "Garden, north gate"], ["3rd floor", "Hanbit, 2nd floor"], ["剧场东门", "剧场西门"], ["본관 3층", "본관 2층"], ["your place", "Cafe Mill"], ["ours", "Cafe Mill"], ["강남점", "서초점"], ["cafe", undefined]]) assert.equal(samePlace(a, b), false, a);
+  for (const [a, b] of [["ours in island bay", "Hemi Walters' house, Island Bay"], ["您店里二楼", "书店二楼"], ["농장 창고 앞에서", "농장 창고 앞"], ["the cafe", "the cafe, basement"], ["3층 상담실", "맑은샘치과 3층"], ["저희 회의실", "모래톱출판 회의실"], ["我們五樓會議室", "山嵐文化五樓會議室"]]) assert.equal(samePlace(a, b), true, a);
+  for (const [a, b] of [["south gate", "Garden, north gate"], ["3rd floor", "Hanbit, 2nd floor"], ["剧场东门", "剧场西门"], ["본관 3층", "본관 2층"], ["your place", "Cafe Mill"], ["ours", "Cafe Mill"], ["강남점", "서초점"], ["cafe", undefined], ["3층 상담실", "맑은샘치과 2층"], ["회의실", "은평 도서관"], ["Harbour Street", "4 Fenwick Lane"]]) assert.equal(samePlace(a, b), false, a);
+});
+
+test("a day that does not suit them is never offered, and never overlooked", () => {
+  const words = "다음 주 화요일은 빼고 언제 시간 되세요?";
+  const ask = { words, from: "2027-05-10", to: "2027-05-14" };
+  assert.match(run("offer_times", ask, words).why.join(), /does not suit them/);
+  assert.deepEqual(run("offer_times", { ...ask, except: ["2027-05-11"] }, words, { second: { except: [] } }).why, [], "one reading that sees it is enough to leave it out");
+  const narrow = { ...full, events: [e("2027-05-12T09:00", "2027-05-12T18:00"), e("2027-05-13T09:00", "2027-05-13T18:00")] };
+  const r = run("offer_times", { ...ask, except: ["2027-05-11"] }, words, { calendar: narrow });
+  assert.deepEqual(r.why, []);
+  assert.doesNotMatch(r.text, /5월 11일/);
+  for (const body of ["Any day but Tuesday next week?", "I'm away on Wednesday, otherwise next week?", "下周除了周二都行，您什么时候有空？", "다음 주 중에 12일은 제가 안 됩니다. 언제 시간 되세요?"]) assert.match(run("offer_times", { ...ask, words: body }, body).why.join(), /does not suit them/, body);
+});
+
+test("the reading may name the owner's zone or the time as a need; a second wish is one", () => {
+  const time = { words: "5월 7일 금요일 오후 3시", day: "2027-05-07", at: "15:00" };
+  const at = (body, more = {}, needs) => {
+    const next = { step: "comes_as_agreed", words: null, risks: [] };
+    const full_ = { from: null, to: null, part: null, minutes: null, place: null, zone: null, changes: false, except: [], ...time, ...more };
+    const c = { now, owner: "김하늘", lang: "ko", calendar: full, mail: { from: office, senderCheck: "pass", automaticHeaders: false, subject: "", body }, mails: [] };
+    return keepAfter({ kind: "confirm_time", asks: [], time: { ...full_ }, next }, { kind: "confirm_time", asks: [], needs, contradicts: false, time: { ...full_, zone: null }, next }, c);
+  };
+  const body = "5월 7일 금요일 오후 3시 약속 그대로지요?";
+  assert.deepEqual(at(body, { zone: "Asia/Seoul" }, ["약속 확인"]), []);
+  assert.match(at(body, {}, ["약속 확인", "도면"]).join(), /something else/);
+  assert.match(at(body, {}, ["계약서 사본"]).join(), /something else/);
+  assert.match(at(`${body} 계약금은 그 전에 입금해 주세요.`, {}, []).join(), /something else/);
+});
+
+test("the day may stand in another sentence; two near days are a span", () => {
+  assert.deepEqual(daysMeant("모레나 글피쯤", "2027-05-05"), ["2027-05-07", "2027-05-08"]);
+  assert.deepEqual(daysMeant("the day after tomorrow", "2027-05-05"), ["2027-05-07", "2027-05-07"]);
+  const time = { words: "오후 3시에 뵙기로 했지요?", day: "2027-05-07", at: "15:00" };
+  assert.deepEqual(run("confirm_time", time, "금요일 약속 확인드립니다. 오후 3시에 뵙기로 했지요?").why, []);
+  assert.match(run("confirm_time", time, "약속 확인드립니다. 오후 3시에 뵙기로 했지요?").why.join(), /day is not/);
+});
+
+test("a day outside the span may be ruled out without a word", () => {
+  const at = (body, words, more) => run("offer_times", { words, from: "2027-05-10", to: "2027-05-12", ...more }, body).why;
+  assert.deepEqual(at("다음 주 목요일부터는 제가 못 나옵니다. 다음 주 월요일에서 수요일 사이에 언제 시간 되세요?", "다음 주 월요일에서 수요일 사이에 언제 시간 되세요?"), []);
+  assert.deepEqual(at("I'm away until the 9th. When are you free next week, Monday to Wednesday?", "next week, Monday to Wednesday"), []);
+  assert.deepEqual(at("내일은 제가 안 되고 다음 주 초에 언제 시간 되세요?", "다음 주 초에 언제 시간 되세요?"), []);
+});
+
+test("the hours that suit them are kept on their clocks, and never overlooked", () => {
+  const words = "다음 주 중에 언제 시간 되세요?";
+  const ask = { words, from: "2027-05-10", to: "2027-05-14" };
+  const body = `${words} 저는 오후 2시 이후에만 됩니다.`;
+  assert.match(run("offer_times", ask, body).why.join(), /limits them/);
+  for (const x of ["I can only do after half past two.", "I am at my desk from nine, so when suits you?", "最早九点能上线。", "저는 오전 11시까지만 가능해요."]) assert.match(run("offer_times", { ...ask, words: x }, x).why.join(), /limits them/, x);
+  const r = run("offer_times", { ...ask, earliest: "14:00" }, body);
+  assert.deepEqual(r.why, []);
+  const starts = [...r.text.matchAll(/오후 (\d+)시~/g)].map((m) => Number(m[1]));
+  assert.ok(starts.length === 3 && starts.every((h) => h >= 2), r.text);
+  const berlin = freeTimes({ zone: "Asia/Shanghai", events: [] }, { now, from: "2027-06-22", to: "2027-06-24", zone: "Europe/Berlin", early: "09:00" });
+  assert.equal(berlin.length, 3);
+  for (const x of berlin) assert.ok(clockIn(x.start, "Europe/Berlin") >= "09:00" && clockIn(x.start, "Asia/Shanghai") >= "15:00");
+  for (const x of freeTimes({ zone, events: [] }, { now, from: "2027-05-10", to: "2027-05-14", latest: "11:00" })) assert.ok(clockIn(x.end, zone) <= "11:00");
+  assert.deepEqual(run("offer_times", ask, `${words} 30분이면 됩니다.`).why, [], "how long it takes is no limit");
+});
+
+test("a mail in traditional characters is answered in them; names and quotes stay", () => {
+  const time = { words: "5月7日（五）下午三點半", day: "2027-05-07", at: "15:30" };
+  const calendar = { zone, events: [{ ...meeting, start: "2027-05-07T15:30", end: "2027-05-07T16:30" }] };
+  const at = (body) => run("confirm_time", { ...time, words: body.match(/5月7日[^，]*/)[0] }, body, { lang: "zh", owner: "里昂", calendar }).text;
+  const old = at("想跟您再確認一次，5月7日（五）下午三點半，這個時間不變對嗎？");
+  assert.match(old, /約定不變[\s\S]*謝謝您提前確認[\s\S]*里昂[\s\S]*本郵件由里昂的/);
+  assert.match(at("想跟您再确认一次，5月7日周五下午三点半，这个时间不变对吗？"), /约定不变/);
+});
+
+test("a video call has no place to compare", () => {
+  const time = { words: "5월 7일 금요일 오후 3시 화상회의", day: "2027-05-07", at: "15:00", place: "화상회의" };
+  const calendar = { zone, events: [{ ...meeting, place: undefined }] };
+  assert.deepEqual(run("confirm_time", time, "5월 7일 금요일 오후 3시 화상회의 그대로지요?", { calendar }).why, []);
 });

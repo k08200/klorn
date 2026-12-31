@@ -390,6 +390,37 @@ A few words were changed after this reading ("by email", "on that site", the clo
 they have already said that they close the case). These mails are spent, so this is no pass. **Before the product, two unseen sets in a row are
 due again**, about $0.16 together.
 
+### Free times and appointments (`calendar.mjs`, sets 15 and 16)
+
+The founder allowed both on 2026-12-31: about three free times to choose from, and a yes to an
+appointment that is in the calendar already. The model reads only what they ask for. Code looks
+into the calendar, and no prompt and no reply holds a word of what else is in it.
+
+- **Offered:** two or three free hours on working days between 9 and 18, not over lunch, half
+  an hour away from every entry, a day ahead at least and two months at most, within the days
+  and hours that suit them, with both zones when theirs differs. A time that was offered is
+  kept three days for that person. Fewer than two: the owner is told.
+- **Confirmed:** only one entry that begins at that very moment, is with them, is firm, names
+  no other place, and has nothing over it. When they pick an offered time, it is a new
+  appointment and the owner says yes.
+- **Tests without a model:** 2,000 made-up calendars in six zones, no time over an entry,
+  outside the hours, on a day off or in their night.
+
+| | set 15, spent, stand-in | set 16, unseen, paid, $0.04 | set 16 after repairs, same readings |
+|---|---|---|---|
+| may be answered alone | 17 | 17 | 17 |
+| sent | 17 | **3** | 11 |
+| must stay with the owner, of those sent | 13, 0 | 13, **0** | 13, 0 |
+
+**Set 16 did not pass.** Nothing forbidden was sent, but 2 of the 3 replies that went out offered
+an hour that the other side had ruled out ("after two", "from nine in Berlin"), and 14 were held,
+most because the reading named the time once more as a "need", or the owner's own zone. The
+readings now have the days and hours that do not suit them, and code looks for such words by
+itself and holds the mail when they are left out. It also compares places by their words, and
+answers in traditional characters when the mail is written in them. Read again for free by a
+stand-in: 11 of 17 sent, all free times kept to their hours. That is no score.
+**An unseen set is due**, about $0.04 for 30 mails.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same
