@@ -243,7 +243,7 @@ Keep it concise and actionable. Respond in the same language as the notes.`,
         },
       ],
     },
-    { userId, credentials: await getUserLlmCredentials(userId) },
+    { userId, credentials: await getUserLlmCredentials(userId), work: "summaries" },
   );
 
   const content = response.choices[0]?.message?.content || "{}";

@@ -346,6 +346,7 @@ async function askCheck(userId: string, system: string, user: string): Promise<s
       userId,
       priority: "background" as const,
       credentials: await getUserLlmCredentials(userId),
+      work: "drafts",
     },
   );
   return response.choices[0]?.message?.content ?? "";
@@ -528,6 +529,7 @@ export async function draftGuidelineReply(
       userId: input.userId,
       priority: "background" as const,
       credentials: await getUserLlmCredentials(input.userId),
+      work: "drafts",
     },
   );
   let answer: unknown;

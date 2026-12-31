@@ -97,7 +97,7 @@ export async function writeReplyDraft(
   const ask = async (extra: { role: "assistant" | "user"; content: string }[] = []) => {
     const response = await createCompletion(
       { model: DRAFT_MODEL, temperature: 0.25, messages: [...messages, ...extra] },
-      options,
+      { ...options, work: "drafts" },
     );
     const text = response.choices[0]?.message?.content?.trim() || "";
     return withoutProductSignature(honest ? withoutTaskNotes(text) : text, [
@@ -153,7 +153,7 @@ export async function writeAnswerSheet(
         response_format: { type: "json_object" },
         messages: [...messages, ...extra],
       },
-      options,
+      { ...options, work: "drafts" },
     );
     return response.choices[0]?.message?.content ?? "";
   };

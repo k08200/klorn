@@ -39,6 +39,7 @@ import { loadMemoriesForPrompt } from "../learning/memory.js";
 import { getFeedbackPolicyContextForPrompt } from "../learning/policy-extraction.js";
 import { AGENT_MODEL, createCompletion } from "../llm/openai.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
+import { workModel } from "../llm/work-models.js";
 import { isNoReplyAddress } from "../mail/gmail.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { humanizeAutoExec } from "../notify/notification-format.js";
@@ -361,7 +362,7 @@ export async function runAgentForUser(
     // key-holder's cycles bill their own account.
     const { getUserLlmCredentials } = await import("../llm/llm-credentials.js");
     const agentCredentials = await getUserLlmCredentials(userId);
-    const agentModelForUser = agentCredentials.userModel ?? AGENT_MODEL;
+    const agentModelForUser = workModel(agentCredentials, "agent", AGENT_MODEL);
 
     const { analyzePatterns } = await import("../learning/pattern-learner.js");
     const { buildTrustHintForPrompt } = await import("../learning/trust-score.js");
@@ -653,7 +654,13 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
           temperature: 0.3,
           max_tokens: 1000,
         },
-        { userId, priority: "background", credentials: agentCredentials, useUserModel: true },
+        {
+          userId,
+          priority: "background",
+          credentials: agentCredentials,
+          useUserModel: true,
+          work: "agent",
+        },
       );
 
       // Track token usage for cost monitoring

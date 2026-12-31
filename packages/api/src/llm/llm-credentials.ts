@@ -5,12 +5,19 @@ import { prisma } from "../db.js";
 import { effectivePlanCached } from "../org/seat-cache.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import { FREE_CHAT_MODEL, isCuratedModel } from "./model-catalog.js";
+import {
+  CURATED_MODEL_IDS,
+  FREE_CHAT_MODEL,
+  isCuratedModel,
+  modelsForPlan,
+} from "./model-catalog.js";
+import { aiModelChoiceOpenTo, readWorkModelChoice, resolveWorkModels } from "./work-models.js";
 
 type UserWithKeys = {
   anthropicApiKey?: string | null;
   geminiApiKey?: string | null;
   chatModel?: string | null;
+  aiModels?: unknown;
   aiKeyFailingSince?: Date | null;
   aiOwnKeyWeeklyCents?: number | null;
   aiOwnKeyWeeklyTokens?: number | null;
@@ -57,6 +64,7 @@ function safeDecrypt(
  * routes to the shared env provider unchanged.
  */
 export async function getUserLlmCredentials(userId: string): Promise<ProviderCredentials> {
+  const choiceOpen = aiModelChoiceOpenTo(userId);
   let user: UserWithKeys | null;
   try {
     // select only the BYOK columns — this runs on the firewall hot path, so
@@ -71,6 +79,7 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
         chatModel: true,
         aiKeyFailingSince: true,
         ...ownKeyLimitSelect(userId),
+        ...(choiceOpen ? { aiModels: true as const } : {}),
         plan: true,
         role: true,
       },
@@ -93,6 +102,12 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
   // (conversational surfaces), never the judge/summarize/draft/vision pins.
   const chosenModel = isCuratedModel(user.chatModel) ? (user.chatModel as string) : undefined;
 
+  // The pick per kind of work replaces the chat model while it is open.
+  const picksFrom = (allowed: readonly string[]) =>
+    choiceOpen
+      ? { workModels: resolveWorkModels(readWorkModelChoice(user.aiModels, chosenModel), allowed) }
+      : { userModel: chosenModel };
+
   // BYOK is a subscriber-only feature: bringing your own key must not be a way
   // to use Klorn for free. When the paywall is on, a non-entitled user's stored
   // key is ignored (resolves to the shared env key, which the locked FREE tier
@@ -103,24 +118,28 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
   // leave Free on Haiku. PATCH /api/billing/models refuses new Pro picks.
   // A Klorn Teams seat counts (org/effective-tier.ts, read via org/seat-cache.ts).
   if (!(await byokEntitled(userId, user))) {
-    return { userModel: FREE_CHAT_MODEL };
+    return { ...picksFrom(modelsForPlan(false)), userModel: FREE_CHAT_MODEL };
   }
 
   // Past the weekly limit the user set for their own key it is not used:
   // openai.ts makes everything but mail sorting wait.
   if ((user.anthropicApiKey || user.geminiApiKey) && (await ownKeyLimitReached(userId, user))) {
-    return { quotaScope: userId, userModel: chosenModel, ownKeyAtLimit: true };
+    return { quotaScope: userId, ...picksFrom(modelsForPlan(true)), ownKeyAtLimit: true };
   }
 
   const anthropicApiKey = safeDecrypt(user.anthropicApiKey, "anthropicApiKey", userId);
   // Legacy slot: no new Gemini keys are accepted, but a stored one keeps
   // serving until the user clears it.
   const geminiApiKey = safeDecrypt(user.geminiApiKey, "geminiApiKey", userId);
+  // On their own key every model of the catalog; else the plan decides. Klorn's
+  // key can still stand in for a failing own one, so the plan's list goes along.
+  const planModels = modelsForPlan(true);
   return {
     anthropicApiKey,
     geminiApiKey,
     quotaScope: userId,
-    userModel: chosenModel,
+    ...picksFrom(anthropicApiKey ? CURATED_MODEL_IDS : planModels),
+    ...(choiceOpen && anthropicApiKey ? { planModels } : {}),
     ...(user.aiKeyFailingSince ? { ownKeyFailing: true } : {}),
   };
 }

@@ -144,6 +144,7 @@ async function completionOptions(input: CommitmentRefinementInput): Promise<Comp
     priority: "background",
     // A caller with many messages reads them once; mail and Slack leave it to us.
     credentials: input.credentials ?? (await getUserLlmCredentials(input.userId)),
+    work: "summaries",
     ...(input.feature ? { feature: input.feature } : {}),
   };
 }

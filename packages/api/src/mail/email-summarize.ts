@@ -169,7 +169,7 @@ export async function summarizeEmailOnDemand(
         },
       ],
     },
-    { userId, priority: "foreground", credentials },
+    { userId, priority: "foreground", credentials, work: "summaries" },
   );
 
   const result = parseAiSummary(response.choices[0]?.message?.content || "{}", email.subject);
@@ -637,6 +637,7 @@ async function summarizeEmail(
     {
       ...(userId ? { userId, priority: "background" as const } : {}),
       ...(credentials ? { credentials } : {}),
+      work: "summaries",
     },
   );
 

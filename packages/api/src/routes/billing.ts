@@ -38,9 +38,22 @@ import {
 } from "../config.js";
 import { encryptOptional } from "../crypto-tokens.js";
 import { db, prisma } from "../db.js";
-import { CURATED_MODELS, isCuratedModel, modelRequiresPro } from "../llm/model-catalog.js";
-import { MODEL } from "../llm/openai.js";
+import {
+  CURATED_MODEL_IDS,
+  CURATED_MODELS,
+  isCuratedModel,
+  modelRequiresPro,
+} from "../llm/model-catalog.js";
+import { MODEL, PINNED_MODELS } from "../llm/openai.js";
 import { FRESH_OWN_KEY, forgetOwnKeyTrouble, ownKeyStateOf } from "../llm/own-key-status.js";
+import {
+  aiModelChoiceOpenTo,
+  RECOMMENDED,
+  readWorkModelChoice,
+  WORK_KINDS,
+  type WorkModelChoice,
+  workModelView,
+} from "../llm/work-models.js";
 import {
   effectivePlan,
   effectivePlanOrOwn,
@@ -143,6 +156,30 @@ export function hasOpenSubscription(user: {
 function maxOnSaleTo(userId: string): boolean {
   if (!plansV2OpenTo(userId)) return false;
   return isPaddleConfigured() ? planPriceId("max") !== null : Boolean(stripe && PLANS.MAX.priceId);
+}
+
+const WORK_MODEL_USER = {
+  id: true,
+  plan: true,
+  role: true,
+  chatModel: true,
+  aiModels: true,
+} as const;
+const WORK_MODEL_FIELDS = ["all", ...WORK_KINDS] as const;
+const workModelSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: WORK_MODEL_FIELDS,
+  properties: {
+    all: { enum: [null, ...CURATED_MODEL_IDS] },
+    ...Object.fromEntries(
+      WORK_KINDS.map((kind) => [kind, { enum: [null, RECOMMENDED, ...CURATED_MODEL_IDS] }]),
+    ),
+  },
+};
+
+async function mayPickAll(user: { id: string; plan: string; role: string }): Promise<boolean> {
+  return isEntitled(await effectivePlan({ id: user.id, plan: user.plan }), user.role);
 }
 
 export async function billingRoutes(app: FastifyInstance) {
@@ -479,6 +516,52 @@ export async function billingRoutes(app: FastifyInstance) {
       },
     };
   });
+
+  // GET /api/billing/work-models — the model per kind of AI work, and what may be
+  // picked (llm/work-models.ts). Null while the choice is not open to the user.
+  app.get("/work-models", async (request, reply) => {
+    const userId = getUserId(request);
+    if (!aiModelChoiceOpenTo(userId)) return { workModels: null };
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: WORK_MODEL_USER });
+    if (!user) return reply.code(404).send({ error: "User not found" });
+    const choice = readWorkModelChoice(user.aiModels, user.chatModel);
+    return { workModels: workModelView(choice, PINNED_MODELS, await mayPickAll(user)) };
+  });
+
+  // PUT /api/billing/work-models — the whole choice at once, as the screen shows it.
+  app.put<{ Body: WorkModelChoice }>(
+    "/work-models",
+    {
+      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+      schema: { body: workModelSchema },
+    },
+    async (request, reply) => {
+      const userId = getUserId(request);
+      if (!aiModelChoiceOpenTo(userId)) return reply.code(404).send({ error: "Not available" });
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: WORK_MODEL_USER });
+      if (!user) return reply.code(404).send({ error: "User not found" });
+      const entitled = await mayPickAll(user);
+      const choice = request.body;
+      const stored = readWorkModelChoice(user.aiModels, user.chatModel);
+      // A pick kept from a former plan may stay stored (it is not run); only a
+      // new one is refused.
+      const refused = WORK_MODEL_FIELDS.some(
+        (field) => !entitled && modelRequiresPro(choice[field]) && choice[field] !== stored[field],
+      );
+      if (refused) {
+        return reply.code(403).send({
+          error: "This model requires an active subscription",
+          code: "ENTITLEMENT_REQUIRED",
+        });
+      }
+      await prisma.user.update({
+        where: { id: userId },
+        data: { aiModels: { ...choice } },
+        select: { id: true },
+      });
+      return { workModels: workModelView(choice, PINNED_MODELS, entitled) };
+    },
+  );
 
   // PATCH /api/billing/models — BYOK key updates + the user's chat/assistant
   // model choice (curated catalog; Sonnet/Opus need an entitled plan).

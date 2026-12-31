@@ -35,6 +35,7 @@ import { costCapRefusal } from "../llm/cost-cap-refusal.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { AGENT_MODEL, createCompletion, type DailyCostCapCode } from "../llm/openai.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
+import { workModel } from "../llm/work-models.js";
 import type { MailActionDraft } from "../mail/chat-mail-plan.js";
 import {
   type CalendarReadRow,
@@ -1060,12 +1061,13 @@ export async function runChatTurn(opts: {
 
   try {
     const credentials = await getUserLlmCredentials(userId);
-    const model = credentials.userModel ?? AGENT_MODEL;
+    const model = workModel(credentials, "chat", AGENT_MODEL);
     const completionOptions = {
       userId,
       priority: "foreground" as const,
       credentials,
       useUserModel: true,
+      work: "chat" as const,
     };
 
     const cacheRounds = chatTurnCacheOpenTo(userId);

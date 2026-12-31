@@ -154,7 +154,7 @@ export async function getSenderDossier(
         },
       ],
     },
-    { userId, priority: "foreground", credentials },
+    { userId, priority: "foreground", credentials, work: "summaries" },
   ).catch((err: unknown) => {
     // Up to date but in the previous language: better than an error.
     if (current) return null;

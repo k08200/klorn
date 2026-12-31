@@ -785,7 +785,7 @@ ${wrapUntrusted(text, "attachment:text")}`,
         },
       ],
     },
-    { credentials, userId: input.userId, priority: "background" },
+    { credentials, userId: input.userId, priority: "background", work: "summaries" },
   );
   const content = response.choices[0]?.message?.content || "{}";
   const parsed = parseLlmJson<Partial<AttachmentAnalysis>>(content);

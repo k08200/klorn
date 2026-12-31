@@ -110,7 +110,7 @@ ${wrapUntrusted(input.body || "(empty)", "compose:body")}`,
         },
       ],
     },
-    { credentials, userId },
+    { credentials, userId, work: "drafts" },
   );
   const draft = parseComposeDraft(response.choices[0]?.message?.content ?? "", input.subject);
   if (!draft) return null;

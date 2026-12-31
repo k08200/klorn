@@ -45,6 +45,9 @@ model User {
   /// reads it as a required string.
   chatModel                  String                     @default("")
   agentModel                 String?
+  /// The model picked per kind of AI work (llm/work-models.ts). null = never
+  /// picked there: chatModel stands for chat and agent.
+  aiModels                   Json?
   /// BYOK Anthropic key, encrypted (crypto-tokens). Paid plans only.
   anthropicApiKey            String?
   /// Legacy BYOK slot, encrypted: clear-only, no new writes.

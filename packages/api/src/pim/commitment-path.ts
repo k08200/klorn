@@ -15,6 +15,7 @@ import { prisma } from "../db.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { createCompletion, MODEL } from "../llm/openai.js";
+import { workModel } from "../llm/work-models.js";
 
 export interface PathStep {
   step: string;
@@ -69,6 +70,7 @@ export async function buildPath(userId: string, commitmentId: string): Promise<C
   );
 
   const prompt = buildPathPrompt(commitment, now, daysUntilDue);
+  const credentials = await getUserLlmCredentials(userId);
   const response = await createCompletion(
     {
       model: MODEL,
@@ -83,7 +85,7 @@ export async function buildPath(userId: string, commitmentId: string): Promise<C
       max_tokens: 600,
       temperature: 0.2,
     },
-    { userId, credentials: await getUserLlmCredentials(userId) },
+    { userId, credentials, work: "summaries" },
   );
 
   const raw = response.choices[0]?.message?.content?.trim() ?? "[]";
@@ -97,14 +99,15 @@ export async function buildPath(userId: string, commitmentId: string): Promise<C
     }
   ).commitmentPath;
 
+  const madeBy = workModel(credentials, "summaries", MODEL);
   if (!model) {
-    return { id: "tmp", commitmentId, steps, builtAt: now.toISOString(), model: MODEL };
+    return { id: "tmp", commitmentId, steps, builtAt: now.toISOString(), model: madeBy };
   }
 
   const row = (await model.upsert({
     where: { commitmentId },
-    create: { commitmentId, steps, model: MODEL },
-    update: { steps, builtAt: now, model: MODEL },
+    create: { commitmentId, steps, model: madeBy },
+    update: { steps, builtAt: now, model: madeBy },
   })) as { id: string; builtAt: Date; model: string | null };
 
   return {

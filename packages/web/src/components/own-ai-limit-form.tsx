@@ -65,6 +65,7 @@ export function OwnAiLimitForm({
         <div className="mt-3 max-w-sm">
           <Select
             id="own-ai-limit-share"
+            className="min-h-11"
             label={t("ownAiLimit.shareLabel")}
             value={share.ownSharePercent ?? ""}
             disabled={saving}
@@ -123,6 +124,7 @@ function OwnKeyFields({
     >
       <Select
         id="own-ai-limit-unit"
+        className="min-h-11"
         label={t("ownAiLimit.unit")}
         value={unit}
         disabled={saving}
@@ -137,6 +139,7 @@ function OwnKeyFields({
       </Select>
       <Input
         id="own-ai-limit-amount"
+        className="min-h-11"
         label={t("ownAiLimit.amount")}
         inputMode={unit === "usd" ? "decimal" : "numeric"}
         value={typed}
@@ -146,13 +149,14 @@ function OwnKeyFields({
         onChange={(e) => setTyped(e.target.value)}
       />
       <div className="flex gap-2 sm:pt-6">
-        <Button type="submit" variant="primary" disabled={saving || typed.trim() === ""}>
+        <Button type="submit" variant="primary" size="lg" disabled={saving || typed.trim() === ""}>
           {t("common.save")}
         </Button>
         {stored && (
           <Button
             type="button"
             variant="secondary"
+            size="lg"
             disabled={saving}
             onClick={() => void onSave({ ownKey: null })}
           >
