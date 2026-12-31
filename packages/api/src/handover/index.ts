@@ -12,7 +12,7 @@ import { createHandOver, type HandOver } from "./hand-over.js";
 import { createLiveLease, type LiveLease } from "./live-lease.js";
 import type { StartRole } from "./role.js";
 import { startSchedulers } from "./schedulers.js";
-import { warmUp, warmUpReads, warmUpUserId } from "./warm-up.js";
+import { databaseChecks, warmUp, warmUpReads, warmUpUserId } from "./warm-up.js";
 
 /** The hard limit of an exit from before the hand-over. */
 export const EXIT_LIMIT_MS = 10_000;
@@ -57,7 +57,7 @@ export async function startBackgroundWork(options: {
   handOver = made;
   await openDoor({
     handOver: made,
-    warmUp: () => warmUp(warmUpReads(app, warmUpUserId())),
+    warmUp: () => warmUp(warmUpReads(app, warmUpUserId()), databaseChecks(warmUpUserId())),
     closeConnections: closeAllClients,
     connections: () => getClientCount(),
   });
