@@ -4,7 +4,8 @@
  * A turn over the per-user daily cost cap answers with `errorCode`:
  * DAILY_COST_CAP_FREE for a free user on the free allowance (the line offers
  * the upgrade), DAILY_COST_CAP for everyone else (no upsell to someone who
- * already pays); the WEEKLY pair says the same of the limit counted per week.
+ * already pays); the WEEKLY pair says the same of the limit counted per week,
+ * OWN_AI_LIMIT of the one the user set for themselves.
  * The reply itself is the server's English sentence, so the
  * bubble that carries it renders the localized line instead. A turn without
  * the field (an older API) renders exactly as before.
@@ -14,7 +15,8 @@ export type DailyCapCode =
   | "DAILY_COST_CAP_FREE"
   | "DAILY_COST_CAP"
   | "WEEKLY_COST_CAP_FREE"
-  | "WEEKLY_COST_CAP";
+  | "WEEKLY_COST_CAP"
+  | "OWN_AI_LIMIT";
 
 export interface DailyCapNotice {
   messageKey: string;
@@ -26,6 +28,7 @@ const NOTICES: Record<DailyCapCode, DailyCapNotice> = {
   DAILY_COST_CAP: { messageKey: "dailyCap.paid", upgrade: false },
   WEEKLY_COST_CAP_FREE: { messageKey: "weeklyCap.free", upgrade: true },
   WEEKLY_COST_CAP: { messageKey: "weeklyCap.paid", upgrade: false },
+  OWN_AI_LIMIT: { messageKey: "ownAiLimit.reached", upgrade: false },
 };
 
 function isDailyCapCode(value: unknown): value is DailyCapCode {

@@ -52,6 +52,11 @@ export interface CostGateResult {
   freeCapApplied?: boolean;
   /** Which limit the figures above are of, and which one refused the call. */
   period?: LimitPeriod;
+  /**
+   * The week's use has reached the limit the user set for themselves
+   * (own-ai-limit.ts). Ordinary calls are refused; sorting may go on, cheaply.
+   */
+  ownLimitReached?: boolean;
   reason?: string;
 }
 
@@ -66,6 +71,8 @@ interface ResolvedCap {
   freeCapApplied: boolean;
   /** The week's limit is the account's own (account-ai-limit.ts), not a plan's. */
   accountLimit?: boolean;
+  /** The share of the week's limit the user allows themselves (own-ai-limit.ts). */
+  ownSharePercent?: number | null;
 }
 
 /**
@@ -99,6 +106,7 @@ async function resolveCapCents(userId: string): Promise<ResolvedCap> {
     capCents: Math.max(own.capCents, pool),
     weekCents: own.weekCents > 0 ? Math.max(own.weekCents, weekPool ?? 0) : 0,
     freeCapApplied: false,
+    ownSharePercent: own.ownSharePercent,
   };
 }
 
@@ -141,12 +149,17 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { plan: true, role: true, ...(weekly ? { aiWeeklyLimitCents: true } : {}) },
+      select: {
+        plan: true,
+        role: true,
+        ...(weekly ? { aiWeeklyLimitCents: true, aiOwnSharePercent: true } : {}),
+      },
     });
     // The own plan on purpose: resolveCapCents layers the seat's pool on top.
     // effective-tier: own plan
     const free = PAYWALL_ENABLED && !!user && !isEntitled(user.plan, user.role ?? undefined);
-    return withAccountLimit(planCaps(free, weekly), user?.aiWeeklyLimitCents);
+    const caps = withAccountLimit(planCaps(free, weekly), user?.aiWeeklyLimitCents);
+    return weekly ? { ...caps, ownSharePercent: user?.aiOwnSharePercent } : caps;
   } catch (err) {
     // Fail OPEN to the normal cap (not closed to the free cap) — a deliberate
     // tradeoff. resolveCapCents runs for EVERY user, so failing closed to the
@@ -235,11 +248,25 @@ interface Line {
   usedCents: number;
   capCents: number;
   fullCents: number;
+  /** The limit the user set for themselves. */
+  own?: boolean;
 }
 
-/** The limits in force, the week's first: past both, the week's is the one to name. */
+/** The user's own limit in cents; 0 = none set. */
+function ownLimitCents(caps: ResolvedCap): number {
+  if (!caps.ownSharePercent || caps.weekCents <= 0) return 0;
+  return Math.max(1, Math.floor((caps.weekCents * caps.ownSharePercent) / 100));
+}
+
+/**
+ * The limits in force. Past several, the first is the one to name: the user's
+ * own, which they can change at once, then the week's, then the day's. Sorting
+ * is not held to the user's own limit: mail never stops being sorted for it.
+ */
 function linesFor(caps: ResolvedCap, spent: Spent, reserved: boolean | undefined): Line[] {
+  const own = reserved ? 0 : ownLimitCents(caps);
   const lines: Line[] = [
+    { period: "week", usedCents: spent.week, capCents: own, fullCents: own, own: true },
     {
       period: "week",
       usedCents: spent.week,
@@ -267,7 +294,7 @@ const roomIn = (line: Line) => line.capCents - line.usedCents;
  * A limit somebody set for this account is reached on purpose.
  */
 function reportTrip(userId: string, caps: ResolvedCap, line: Line): void {
-  if (line.capCents !== line.fullCents || caps.accountLimit) return;
+  if (line.own || line.capCents !== line.fullCents || caps.accountLimit) return;
   // Fire-and-forget visibility: once per user per UTC day (deduped inside).
   void notifyCostCapTrip({
     scope: "user",
@@ -295,6 +322,7 @@ function assess(caps: ResolvedCap, spent: Spent, reserved: boolean | undefined) 
   const refusedBy = lines.find((line) => roomIn(line) <= 0) ?? null;
   const line = refusedBy ?? lines.reduce((a, b) => (roomIn(b) < roomIn(a) ? b : a));
   const { usedCents, capCents, period } = line;
+  const own = ownLimitCents(caps);
   const result: CostGateResult = {
     allowed: !refusedBy,
     remainingCents: refusedBy ? 0 : roomIn(line),
@@ -302,6 +330,7 @@ function assess(caps: ResolvedCap, spent: Spent, reserved: boolean | undefined) 
     capCents,
     freeCapApplied,
     ...(caps.weekCents > 0 ? { period } : {}),
+    ...(own > 0 && spent.week >= own ? { ownLimitReached: true } : {}),
     ...(refusedBy
       ? {
           reason: `${period === "week" ? "Weekly" : "Daily"} cap reached (${usedCents}¢/${capCents}¢)`,
@@ -339,6 +368,8 @@ export interface WeekStanding {
   /** Used this week, with what is still too small for the ledger's whole cents. */
   usedCents: number;
   limitCents: number;
+  /** The share of it the user allows themselves; null = no limit of their own. */
+  ownSharePercent: number | null;
   /** What the gate would say to an ordinary call, and to mail sorting. */
   ordinary: CostGateResult;
   sorting: CostGateResult;
@@ -356,6 +387,7 @@ export async function readWeekStanding(
   return {
     usedCents: spent.week + (carried?.dayKey === utcDayKey(now) ? carried.frac : 0),
     limitCents: caps.weekCents,
+    ownSharePercent: caps.ownSharePercent ?? null,
     ordinary: assess(caps, spent, false).result,
     sorting: assess(caps, spent, true).result,
   };
@@ -433,7 +465,12 @@ export async function recordCostUsage(
   cents: number,
   model: string | null,
   options: { reserved?: boolean } = {},
-): Promise<{ totalCents: number; overCap: boolean; period?: LimitPeriod } | null> {
+): Promise<{
+  totalCents: number;
+  overCap: boolean;
+  period?: LimitPeriod;
+  ownLimitReached?: boolean;
+} | null> {
   const safeCents = Number.isFinite(cents) ? Math.max(0, cents) : 0;
   const now = new Date();
   const dayKey = utcDayKey(now);
@@ -476,6 +513,7 @@ export async function recordCostUsage(
       totalCents: row.cents,
       overCap: crossed !== undefined,
       ...(weekly && crossed ? { period: crossed.period } : {}),
+      ...(crossed?.own ? { ownLimitReached: true } : {}),
     };
   } catch (err) {
     // The ledger is best-effort accounting; never fail the user-facing call

@@ -133,6 +133,12 @@ export interface ProviderCredentials {
    */
   ownKeyFailing?: boolean;
   /**
+   * The user's own key has reached the weekly limit its owner set
+   * (billing/own-ai-limit.ts), so it is left out. Mail sorting goes on on Klorn's
+   * key; every other call waits.
+   */
+  ownKeyAtLimit?: boolean;
+  /**
    * When true, the provider chain contains ONLY the explicitly supplied
    * visitor keys — never the server's env-level Anthropic/Gemini/compat
    * providers. This is the billing-theft guard for the public playground: a

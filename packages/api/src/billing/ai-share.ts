@@ -6,38 +6,69 @@
  * (team-cost-pool.ts).
  */
 
+import { prisma } from "../db.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import { nextWeekStart } from "./ai-week.js";
-import { type CostGateResult, readWeekStanding } from "./cost-guard.js";
+import { type CostGateResult, readWeekStanding, type WeekStanding } from "./cost-guard.js";
+import {
+  canLimitOwnKey,
+  type OwnKeyLimit,
+  ownKeyLimitOf,
+  ownKeyLimitSelect,
+  readOwnKeyUse,
+  useOf,
+} from "./own-ai-limit.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface AiShare {
-  /** 0 to 100. 100 only once the limit is reached. */
+  /**
+   * 0 to 100. 100 only once the limit is reached. Of the user's own limit when
+   * they set one, else of the account's.
+   */
   percent: number;
   /** When it starts afresh: next Monday 00:00 UTC. */
   resetsAt: string;
   /**
    * open: everything runs.
+   * own_limit: the limit the user set is reached; all but sorting waits.
    * paused_today: a lot was used today, so all but sorting waits until `resumesAt`.
    * sorting_only: what is left this week is kept for mail sorting.
    * used_up: nothing is left; mail is sorted by simple rules.
    */
-  state: "open" | "paused_today" | "sorting_only" | "used_up";
+  state: "open" | "own_limit" | "paused_today" | "sorting_only" | "used_up";
   /** Only with paused_today: next 00:00 UTC. */
   resumesAt: string | null;
   /** The user's own AI key is connected; what runs on it is not in `percent`. */
   ownKey: boolean;
+  /** The share of the account's limit the user allows themselves; null = none set. */
+  ownSharePercent: number | null;
+  /** Null without an own key, or where its use is not measured. */
+  ownKeyUse: OwnKeyShare | null;
 }
 
-function percentOf(usedCents: number, limitCents: number): number {
-  if (usedCents <= 0) return 0;
-  const share = Math.floor((usedCents / limitCents) * 100);
+/** How the user's own key stands against the limit its owner set for it. */
+export interface OwnKeyShare {
+  limit: OwnKeyLimit | null;
+  /** Null while there is no limit to compare with. */
+  percent: number | null;
+}
+
+function percentOf(used: number, limit: number): number {
+  if (used <= 0) return 0;
+  const share = Math.floor((used / limit) * 100);
   // Something used is never shown as nothing.
   return Math.min(100, Math.max(1, share));
 }
 
-function stateOf(ordinary: CostGateResult, sorting: CostGateResult): AiShare["state"] {
+function stateOf(
+  ordinary: CostGateResult,
+  sorting: CostGateResult,
+  ownKeyAtLimit: boolean,
+): AiShare["state"] {
+  const own = ownKeyAtLimit || ordinary.ownLimitReached === true;
+  // With nothing left even for sorting, that is what has to be said.
+  if (own && (sorting.allowed || sorting.period === "day")) return "own_limit";
   if (ordinary.allowed) return "open";
   if (ordinary.period === "day") return "paused_today";
   return sorting.allowed || sorting.period === "day" ? "sorting_only" : "used_up";
@@ -45,6 +76,25 @@ function stateOf(ordinary: CostGateResult, sorting: CostGateResult): AiShare["st
 
 function nextUtcMidnight(now: Date): Date {
   return new Date(Math.floor(now.getTime() / DAY_MS) * DAY_MS + DAY_MS);
+}
+
+function shownLimitCents(standing: WeekStanding): number {
+  if (standing.ownSharePercent === null) return standing.limitCents;
+  return Math.max(1, Math.floor((standing.limitCents * standing.ownSharePercent) / 100));
+}
+
+async function readOwnKeyShare(userId: string, now: Date): Promise<OwnKeyShare | null> {
+  if (!canLimitOwnKey()) return null;
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, ...ownKeyLimitSelect(userId) },
+  });
+  const limit = user ? ownKeyLimitOf(user) : null;
+  if (!limit) return { limit: null, percent: null };
+  return {
+    limit,
+    percent: percentOf(useOf(limit, await readOwnKeyUse(userId, now)), limit.amount),
+  };
 }
 
 /** Null while the weekly limit is not on for the user, or no limit applies. */
@@ -55,12 +105,16 @@ export async function readAiShare(
 ): Promise<AiShare | null> {
   const standing = await readWeekStanding(userId, now);
   if (!standing) return null;
-  const state = stateOf(standing.ordinary, standing.sorting);
+  const ownKeyAtLimit = credentials.ownKeyAtLimit === true;
+  const state = stateOf(standing.ordinary, standing.sorting, ownKeyAtLimit);
+  const ownKey = Boolean(credentials.anthropicApiKey || credentials.geminiApiKey || ownKeyAtLimit);
   return {
-    percent: percentOf(standing.usedCents, standing.limitCents),
+    percent: percentOf(standing.usedCents, shownLimitCents(standing)),
     resetsAt: nextWeekStart(now).toISOString(),
     state,
     resumesAt: state === "paused_today" ? nextUtcMidnight(now).toISOString() : null,
-    ownKey: Boolean(credentials.anthropicApiKey || credentials.geminiApiKey),
+    ownKey,
+    ownSharePercent: standing.ownSharePercent,
+    ownKeyUse: ownKey ? await readOwnKeyShare(userId, now) : null,
   };
 }

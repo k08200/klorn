@@ -2379,6 +2379,29 @@ const en: Record<string, string> = {
     "Chat, summaries and drafts are waiting until {when}. What is left is kept for sorting your mail.",
   "aiShare.state.used_up":
     "This week's limit is used up. Chat, summaries and drafts are waiting until {when}. Until then your mail is sorted by simple rules.",
+  "aiShare.state.own_limit":
+    "You've reached the limit you set. Chat, summaries and drafts are waiting until {when}, or until you change it. Your mail is still being sorted.",
+  "aiShare.ownKeyTitle": "Your own key this week",
+  "ownAiLimit.title": "Your own limit",
+  "ownAiLimit.shareLabel": "Use at most",
+  "ownAiLimit.shareNone": "All of it (no limit of your own)",
+  "ownAiLimit.shareOption": "{percent}% of my plan's weekly limit",
+  "ownAiLimit.help":
+    "When it is reached, chat, summaries and drafts wait until Monday. Your mail keeps being sorted, with the simplest model.",
+  "ownAiLimit.keyHelp":
+    "When it is reached, Klorn stops using your key: chat, summaries and drafts wait until Monday. Your mail keeps being sorted by Klorn's AI, within your plan's limit.",
+  "ownAiLimit.unit": "Count in",
+  "ownAiLimit.unit.usd": "Dollars",
+  "ownAiLimit.unit.tokens": "Tokens",
+  "ownAiLimit.amount": "Most per week",
+  "ownAiLimit.remove": "Remove limit",
+  "ownAiLimit.badAmount.usd": "Enter an amount from $0.01 to $1,000.",
+  "ownAiLimit.badAmount.tokens": "Enter a number from 1,000 to 1,000,000,000.",
+  "ownAiLimit.saved": "Your limit is saved.",
+  "ownAiLimit.removed": "Your limit is removed.",
+  "ownAiLimit.error": "Could not save your limit. Try again.",
+  "ownAiLimit.reached":
+    "You've reached the weekly AI limit you set. Your mail is still being sorted. You can change the limit in Settings → Plan & usage.",
   "aiShare.ownKey": "Your own AI key is connected. What runs on it is not counted here.",
   "weeklyCap.free":
     "You've used this week's free AI limit. Settings → Plan & usage shows when it starts afresh.",

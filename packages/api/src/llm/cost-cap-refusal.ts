@@ -6,6 +6,7 @@ const CODES: Readonly<Record<DailyCostCapCode, true>> = {
   DAILY_COST_CAP_FREE: true,
   WEEKLY_COST_CAP: true,
   WEEKLY_COST_CAP_FREE: true,
+  OWN_AI_LIMIT: true,
 };
 
 function isCostCapCode(value: unknown): value is DailyCostCapCode {

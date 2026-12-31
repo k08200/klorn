@@ -2220,6 +2220,28 @@ const zh: Record<string, string> = {
   "aiShare.state.sorting_only": "对话、摘要和草稿暂停至{when}。剩余额度留给邮件分类。",
   "aiShare.state.used_up":
     "本周额度已用完。对话、摘要和草稿暂停至{when}。在此之前，邮件按简单规则分类。",
+  "aiShare.state.own_limit":
+    "已达到你自己设定的上限。对话、摘要和草稿暂停至{when}，或直到你更改上限。邮件分类继续进行。",
+  "aiShare.ownKeyTitle": "本周自己密钥的用量",
+  "ownAiLimit.title": "自己设定的上限",
+  "ownAiLimit.shareLabel": "最多使用",
+  "ownAiLimit.shareNone": "全部（不另设上限）",
+  "ownAiLimit.shareOption": "套餐每周额度的 {percent}%",
+  "ownAiLimit.help": "达到上限后，对话、摘要和草稿暂停至周一。邮件会用最简单的模型继续分类。",
+  "ownAiLimit.keyHelp":
+    "达到上限后，Klorn 不再使用你的密钥：对话、摘要和草稿暂停至周一，邮件由 Klorn 的 AI 在你的套餐额度内继续分类。",
+  "ownAiLimit.unit": "计算单位",
+  "ownAiLimit.unit.usd": "美元",
+  "ownAiLimit.unit.tokens": "令牌",
+  "ownAiLimit.amount": "每周最多",
+  "ownAiLimit.remove": "移除上限",
+  "ownAiLimit.badAmount.usd": "请输入 $0.01 到 $1,000 之间的金额。",
+  "ownAiLimit.badAmount.tokens": "请输入 1,000 到 1,000,000,000 之间的数字。",
+  "ownAiLimit.saved": "上限已保存。",
+  "ownAiLimit.removed": "上限已移除。",
+  "ownAiLimit.error": "无法保存上限。请重试。",
+  "ownAiLimit.reached":
+    "已达到你自己设定的每周 AI 上限。邮件分类继续进行。可在“设置 → 套餐与用量”更改上限。",
   "aiShare.ownKey": "你已连接自己的 AI 密钥。用它处理的内容不计入这里。",
   "weeklyCap.free": "你本周的免费 AI 额度已用完。可在“设置 → 套餐与用量”查看何时重新开始。",
   "weeklyCap.paid": "你本周的 AI 额度已用完。可在“设置 → 套餐与用量”查看何时重新开始。",

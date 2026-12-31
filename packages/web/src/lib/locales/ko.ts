@@ -2361,6 +2361,29 @@ const ko: Record<string, string> = {
     "대화, 요약, 초안은 {when}까지 쉽니다. 남은 양은 메일 분류에 씁니다.",
   "aiShare.state.used_up":
     "이번 주 한도를 모두 썼습니다. 대화, 요약, 초안은 {when}까지 쉽니다. 그때까지 메일은 간단한 규칙으로 분류합니다.",
+  "aiShare.state.own_limit":
+    "직접 정한 한도에 도달했습니다. 대화, 요약, 초안은 {when}까지, 또는 한도를 바꿀 때까지 쉽니다. 메일 분류는 계속됩니다.",
+  "aiShare.ownKeyTitle": "이번 주 내 키 사용량",
+  "ownAiLimit.title": "내가 정하는 한도",
+  "ownAiLimit.shareLabel": "최대 사용량",
+  "ownAiLimit.shareNone": "전부 사용 (따로 정한 한도 없음)",
+  "ownAiLimit.shareOption": "요금제 주간 한도의 {percent}%",
+  "ownAiLimit.help":
+    "한도에 도달하면 대화, 요약, 초안은 월요일까지 쉽니다. 메일 분류는 가장 간단한 모델로 계속됩니다.",
+  "ownAiLimit.keyHelp":
+    "한도에 도달하면 Klorn이 내 키를 더 쓰지 않습니다. 대화, 요약, 초안은 월요일까지 쉬고, 메일 분류는 요금제 한도 안에서 Klorn의 AI로 계속됩니다.",
+  "ownAiLimit.unit": "기준",
+  "ownAiLimit.unit.usd": "달러",
+  "ownAiLimit.unit.tokens": "토큰",
+  "ownAiLimit.amount": "일주일 최대",
+  "ownAiLimit.remove": "한도 삭제",
+  "ownAiLimit.badAmount.usd": "$0.01부터 $1,000까지 입력하세요.",
+  "ownAiLimit.badAmount.tokens": "1,000부터 1,000,000,000까지 입력하세요.",
+  "ownAiLimit.saved": "한도를 저장했습니다.",
+  "ownAiLimit.removed": "한도를 삭제했습니다.",
+  "ownAiLimit.error": "한도를 저장하지 못했습니다. 다시 시도하세요.",
+  "ownAiLimit.reached":
+    "직접 정한 주간 AI 한도에 도달했습니다. 메일 분류는 계속됩니다. 한도는 설정 → 플랜 및 사용량에서 바꿀 수 있습니다.",
   "aiShare.ownKey": "내 AI 키가 연결되어 있습니다. 내 키로 처리한 일은 여기에 포함되지 않습니다.",
   "weeklyCap.free":
     "이번 주 무료 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 플랜 및 사용량에서 볼 수 있습니다.",

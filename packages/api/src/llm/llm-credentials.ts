@@ -1,3 +1,4 @@
+import { ownKeyLimitReached, ownKeyLimitSelect } from "../billing/own-ai-limit.js";
 import { isEntitled } from "../billing/stripe.js";
 import { decryptOptional } from "../crypto-tokens.js";
 import { prisma } from "../db.js";
@@ -11,6 +12,8 @@ type UserWithKeys = {
   geminiApiKey?: string | null;
   chatModel?: string | null;
   aiKeyFailingSince?: Date | null;
+  aiOwnKeyWeeklyCents?: number | null;
+  aiOwnKeyWeeklyTokens?: number | null;
   plan?: string | null;
   role?: string | null;
 };
@@ -67,6 +70,7 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
         geminiApiKey: true,
         chatModel: true,
         aiKeyFailingSince: true,
+        ...ownKeyLimitSelect(userId),
         plan: true,
         role: true,
       },
@@ -100,6 +104,12 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
   // A Klorn Teams seat counts (org/effective-tier.ts, read via org/seat-cache.ts).
   if (!(await byokEntitled(userId, user))) {
     return { userModel: FREE_CHAT_MODEL };
+  }
+
+  // Past the weekly limit the user set for their own key it is not used:
+  // openai.ts makes everything but mail sorting wait.
+  if ((user.anthropicApiKey || user.geminiApiKey) && (await ownKeyLimitReached(userId, user))) {
+    return { quotaScope: userId, userModel: chosenModel, ownKeyAtLimit: true };
   }
 
   const anthropicApiKey = safeDecrypt(user.anthropicApiKey, "anthropicApiKey", userId);

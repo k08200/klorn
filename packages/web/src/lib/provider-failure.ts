@@ -17,6 +17,7 @@ const KEYS: Readonly<Record<ProviderFailureCode, string>> = {
   DAILY_COST_CAP_FREE: "providerFailure.dailyCap",
   WEEKLY_COST_CAP: "providerFailure.weeklyCap",
   WEEKLY_COST_CAP_FREE: "providerFailure.weeklyCap",
+  OWN_AI_LIMIT: "ownAiLimit.reached",
   SERVICE_UNAVAILABLE: "providerFailure.serviceUnavailable",
   INTERNAL_ERROR: "providerFailure.internal",
 };

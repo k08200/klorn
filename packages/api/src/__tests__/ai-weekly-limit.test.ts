@@ -182,6 +182,8 @@ describe("the bar", () => {
       state: "open",
       resumesAt: null,
       ownKey: false,
+      ownSharePercent: null,
+      ownKeyUse: null,
     });
   });
 
@@ -220,7 +222,9 @@ describe("the bar", () => {
     for (const junk of [null, {}, { percent: 120, resetsAt: TODAY, state: "open" }]) {
       expect(parseAiShare(junk)).toBeNull();
     }
-    const keys = (["paused_today", "sorting_only", "used_up"] as const).map(shareStateKey);
+    const keys = (["own_limit", "paused_today", "sorting_only", "used_up"] as const).map(
+      shareStateKey,
+    );
     for (const locale of [en, ko, zh]) {
       for (const key of [...keys, "aiShare.title", "aiShare.resets", "weeklyCap.free"]) {
         expect(locale[key ?? ""], String(key)).toBeTruthy();

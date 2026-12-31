@@ -184,6 +184,8 @@ export interface CompletionOptions {
 
 /** What the per-user gates decided for one call. */
 interface CallGate {
+  /** The model the call runs in: the one asked for, or the economy one (economyModel). */
+  model: string;
   /** Past the per-user cost cap: the call may run on the user's own key alone. */
   userKeyOnly: boolean;
   /**
@@ -198,12 +200,14 @@ interface CallGate {
  * DAILY_COST_CAP_FREE is the free-tier cap, where upgrading helps;
  * DAILY_COST_CAP is the paid per-user cap or the shared global ceiling. The
  * WEEKLY pair is the same while the limit runs for a week (billing/ai-week.ts).
+ * OWN_AI_LIMIT is the limit the user set for themselves (billing/own-ai-limit.ts).
  */
 export type DailyCostCapCode =
   | "DAILY_COST_CAP"
   | "DAILY_COST_CAP_FREE"
   | "WEEKLY_COST_CAP"
-  | "WEEKLY_COST_CAP_FREE";
+  | "WEEKLY_COST_CAP_FREE"
+  | "OWN_AI_LIMIT";
 
 export class DailyCostCapExceededError extends Error {
   readonly code: DailyCostCapCode;
@@ -246,6 +250,13 @@ export const WEEKLY_COST_CAP_MESSAGE =
 export const WEEKLY_COST_CAP_UPGRADE_MESSAGE =
   "You've used this week's free AI limit. It starts afresh on Monday. Upgrade to Pro for a higher limit.";
 
+export const OWN_AI_LIMIT_MESSAGE =
+  "You've reached the weekly AI limit you set. Your mail is still being sorted. You can change the limit in Settings.";
+
+function ownLimitError(): DailyCostCapExceededError {
+  return new DailyCostCapExceededError(OWN_AI_LIMIT_MESSAGE, "OWN_AI_LIMIT");
+}
+
 /** The per-user cap refusal: message and code follow the limit that was reached. */
 function perUserCapError(
   freeCapApplied: boolean,
@@ -268,7 +279,8 @@ function perUserCapError(
  *  - the per-user daily cap (only when a userId is present).
  * Pre-bills the estimated floor cost to both so a runaway loop of individually
  * cheap calls can't sneak under either cap. Throws DailyCostCapExceededError
- * when either gate is closed.
+ * when either gate is closed. `model` in the answer is the one to run: the
+ * economy one for sorting that goes on past the user's own limit.
  */
 async function enforceCostGates(
   model: string,
@@ -276,18 +288,18 @@ async function enforceCostGates(
   playgroundOnly?: boolean,
   userKeyAvailable?: boolean,
   reserved?: boolean,
-): Promise<{ userKeyOnly: boolean }> {
+): Promise<{ userKeyOnly: boolean; model: string }> {
   // Playground calls run entirely on the visitor's own key (no server provider
   // in the chain), so they incur zero server cost. They must NOT be gated by
   // or recorded against the shared global ceiling — otherwise unauthenticated
   // traffic could trip the cap and lock out real users.
-  if (playgroundOnly) return { userKeyOnly: false };
+  if (playgroundOnly) return { userKeyOnly: false, model };
 
   const { checkCostGate, recordCostUsage, checkGlobalCostGate, recordGlobalCostUsage } =
     await import("../billing/cost-guard.js");
   // Single source of truth for the pre-bill arithmetic lives in llm-usage.ts
   // (nominal-token floor; the post-call true-up settles against actuals).
-  const estCents = estimatePrebillCents(model);
+  let served = model;
 
   // BYOK: a signed-in user with their OWN provider key spends their credit, not
   // Klorn's, so the shared global ceiling neither gates nor bills them — that
@@ -312,16 +324,22 @@ async function enforceCostGates(
       // env providers from the chain, so a broken key cannot fall through to
       // Klorn's money once the cap is reached. Nothing is pre-billed: the
       // per-user and global pre-bills below are skipped for userKeyAvailable.
-      if (userKeyAvailable) return { userKeyOnly: true };
+      if (userKeyAvailable) return { userKeyOnly: true, model };
+      if (gate.ownLimitReached && !reserved) throw ownLimitError();
       throw perUserCapError(gate.freeCapApplied === true, gate.period);
     }
+    // Only sorting is let in past the user's own limit (cost-guard.ts linesFor).
+    if (gate.ownLimitReached && !userKeyAvailable) served = economyModel(model);
     if (!userKeyAvailable) {
       // Await the pre-bill so the atomic increment lands before we return, and
       // re-check the post-increment total: concurrent calls that both passed
       // the read-side gate above can't both slip past the cap (closes the
       // check-then-act TOCTOU under concurrency / multi-dyno).
-      const usage = await recordCostUsage(userId, estCents, model, { reserved });
+      const usage = await recordCostUsage(userId, estimatePrebillCents(served), served, {
+        reserved,
+      });
       if (usage?.overCap) {
+        if (usage.ownLimitReached) throw ownLimitError();
         throw perUserCapError(gate.freeCapApplied === true, usage.period);
       }
     }
@@ -331,12 +349,21 @@ async function enforceCostGates(
     // Await the pre-bill and re-check the post-increment total, exactly as the
     // per-user path does: the read-side gate above is check-then-act, so two
     // concurrent calls could otherwise both pass it and both spend.
-    const globalUsage = await recordGlobalCostUsage(estCents);
+    const globalUsage = await recordGlobalCostUsage(estimatePrebillCents(served));
     if (globalUsage?.overCap) {
       throw new DailyCostCapExceededError(DAILY_COST_CAP_MESSAGE);
     }
   }
-  return { userKeyOnly: false };
+  return { userKeyOnly: false, model: served };
+}
+
+/**
+ * What sorting runs in once the user's own weekly limit is reached: Klorn's
+ * recommended sorting model in place of a dearer one (an escalation, or the
+ * user's pick), never a dearer one in place of a cheaper.
+ */
+function economyModel(model: string): string {
+  return estimatePrebillCents(model) > estimatePrebillCents(JUDGE_MODEL) ? JUDGE_MODEL : model;
 }
 
 /**
@@ -365,6 +392,10 @@ async function passCallGates(
   userKeyAvailable: boolean,
   ownKeyServes: boolean,
 ): Promise<CallGate> {
+  // The user's own key did as much this week as its owner allows. Sorting goes
+  // on on Klorn's key, cheaply; nothing else moves over to it by itself.
+  const ownKeyAtLimit = options.credentials?.ownKeyAtLimit === true;
+  if (ownKeyAtLimit && !options.reserved) throw ownLimitError();
   if (options.userId) {
     await awaitUserCallSlot(options.userId, {
       priority: options.priority ?? "foreground",
@@ -374,34 +405,35 @@ async function passCallGates(
       ...(ownKeyServes ? { ownKey: true } : {}),
     });
   }
-  const { userKeyOnly } = await enforceCostGates(
-    model,
+  const gate = await enforceCostGates(
+    ownKeyAtLimit ? economyModel(model) : model,
     options.userId,
     playgroundOnly,
     userKeyAvailable,
     options.reserved,
   );
-  return { userKeyOnly, countedForOwnKey: ownKeyServes && !options.ownDailyLimit };
+  return { ...gate, countedForOwnKey: ownKeyServes && !options.ownDailyLimit };
 }
 
 /**
  * A call that was let in on the user's own key is about to run on Klorn's
  * (the key failed, or is cooling down): from here it is an ordinary call. It
  * takes its place in the daily count, passes both cost gates and is pre-billed,
- * so a broken key can never spend past the plan's normal limit.
+ * so a broken key can never spend past the plan's normal limit. Answers with the
+ * model to run in.
  */
 async function passKlornKeyGates(
   model: string,
   options: CompletionOptions,
   gate: CallGate,
-): Promise<void> {
+): Promise<string> {
   if (options.userId && gate.countedForOwnKey) {
     recordKlornKeyCall(options.userId, {
       priority: options.priority ?? "foreground",
       reserved: options.reserved,
     });
   }
-  await enforceCostGates(model, options.userId, false, false, options.reserved);
+  return (await enforceCostGates(model, options.userId, false, false, options.reserved)).model;
 }
 
 /**
@@ -795,6 +827,8 @@ async function createCompletionWithFailover(
         userKeyAvailable,
         ownKeyServesNext(fullChain, playgroundOnly),
       );
+  // Past the user's own limit sorting runs in the economy model.
+  if (costGate.model !== params.model) params = { ...params, model: costGate.model };
 
   // Background-priority calls dispatch through the global pacer: a burst
   // (summarize sweep, batch judge) launched concurrently trips the provider's
@@ -913,16 +947,16 @@ async function createCompletionWithFailover(
     const provider = chain[i];
     if (!playgroundOnly && isProviderUnavailable(provider.quotaKey)) continue;
 
-    // Resolve the caller's model into this provider's namespace (a Claude pin
-    // on Gemini is served by Gemini's own default, and vice versa).
-    const model = provider.resolveModel(params.model);
-
     if (!onKlornKey && standsInForOwnKey(chain, i)) {
-      await passKlornKeyGates(params.model, options, costGate);
+      const allowed = await passKlornKeyGates(params.model, options, costGate);
+      if (allowed !== params.model) params = { ...params, model: allowed };
       prebilledCents = estimatePrebillCents(params.model);
       onKlornKey = true;
     }
 
+    // Resolve the caller's model into this provider's namespace (a Claude pin
+    // on Gemini is served by Gemini's own default, and vice versa).
+    const model = provider.resolveModel(params.model);
     try {
       return await call(provider, model);
     } catch (err) {
@@ -1045,6 +1079,7 @@ async function createVisionCompletionWithFailover(
   const gated: CompletionOptions = {
     userId: options.userId,
     priority: options.priority ?? "background",
+    credentials: options.credentials,
   };
   const costGate = await passCallGates(
     params.model,

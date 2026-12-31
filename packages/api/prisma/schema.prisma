@@ -59,6 +59,12 @@ model User {
   /// AI_WEEKLY_LIMIT_ENABLED), read before the plan's; null = the plan's. The
   /// migration's CHECK keeps it from 1 to 100000: 0 would mean no limit at all.
   aiWeeklyLimitCents         Int?
+  /// The weekly limit the user sets for themselves (billing/own-ai-limit.ts):
+  /// a share (1-99) of the account's limit, and for their own AI key US cents
+  /// or tokens, never both. null = none. The migration's CHECKs keep the bounds.
+  aiOwnSharePercent          Int?
+  aiOwnKeyWeeklyCents        Int?
+  aiOwnKeyWeeklyTokens       Int?
   // Naver IMAP connection (Korean ICP support).
   // OAuth is intentionally skipped — Naver issues a separate "외부 메일
   // 가져오기 비밀번호" the user generates in their Naver settings; we
