@@ -27,6 +27,18 @@ vi.mock("../db.js", () => {
         id: where.id,
         provider: box.provider,
       }),
+      findMany: async () => [
+        {
+          id: "row-1",
+          userId: "u1",
+          provider: "NAVER",
+          email: "me@naver.com",
+          imapHost: "imap.naver.com:993",
+          imapPasswordCipher: "cipher",
+          needsReconnect: false,
+        },
+      ],
+      updateMany: async () => ({ count: 1 }),
     },
     heldSend: {
       findUnique: async ({ where }: { where: { id: string } }) => rows.get(where.id) ?? null,
@@ -47,6 +59,19 @@ vi.mock("../db.js", () => {
 vi.mock("../mail/held-files.js", async (original) => ({
   ...(await original<typeof import("../mail/held-files.js")>()),
   heldFileBytes: async () => 0,
+}));
+vi.mock("../crypto-tokens.js", () => ({ decryptToken: () => "pw" }));
+// The regular fetching connects and then never gets an answer.
+const fetching = vi.hoisted(() => ({ connects: 0 }));
+vi.mock("imapflow", () => ({
+  ImapFlow: class {
+    on() {}
+    connect() {
+      fetching.connects += 1;
+      return new Promise(() => {});
+    }
+    close() {}
+  },
 }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 // The provider half, on the mailbox's real queue: a mail takes `box.ms`.
@@ -219,6 +244,32 @@ describe("held mails of one mailbox due together", () => {
     expect(states()).toEqual(["SENDING", "SENDING", "SENDING"]);
     await vi.advanceTimersByTimeAsync(7_000);
     await all;
+  });
+});
+
+describe("what else the mailbox is used for", () => {
+  it("the regular fetching of new mail, however long, does not hold a held mail up", async () => {
+    const { syncImapAccountsForUser } = await import("../mail/imap-accounts.js");
+    let fetched = false;
+    void syncImapAccountsForUser("u1", IMAP_PROVIDERS.NAVER).finally(() => {
+      fetched = true;
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(fetching.connects).toBe(1);
+    const sent = flushHeldSend(hold(1)[0]);
+    await vi.advanceTimersByTimeAsync(2_100);
+    expect(await sent).toBe("sent");
+    expect(fetched).toBe(false);
+  });
+
+  it("a chat-approved send that meets a full mailbox is tried again, not given up", async () => {
+    const own = Array.from({ length: MAX_OUTSTANDING_TASKS_PER_USER }, () => direct("own"));
+    const busy = await direct("one more");
+    expect(busy).toHaveProperty("error");
+    const { isTransientToolError } = await import("../agentcore/action-outbox.js");
+    expect(isTransientToolError(new Error((busy as { error: string }).error))).toBe(true);
+    await vi.advanceTimersByTimeAsync(2_000);
+    await Promise.all(own);
   });
 });
 
