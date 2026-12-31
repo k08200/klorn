@@ -370,7 +370,11 @@ async function forwardNow(
     hold: delaySeconds > 0,
     heldSendId: sendId,
   });
-  if (!taken.ok) return sendNoRoom(reply, taken);
+  if (!taken.ok) {
+    // Another try of this request may be leaving: then "not sent" would be wrong.
+    const first = sendId ? await replayRequestedSend(userId, sendId) : null;
+    return first ? sendReplay(reply, first) : sendNoRoom(reply, taken);
+  }
   const { room } = taken;
   if (delaySeconds > 0) {
     const held = await room.hold(() =>

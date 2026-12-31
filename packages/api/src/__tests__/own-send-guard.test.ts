@@ -48,6 +48,7 @@ describe("requireOwnSend", () => {
   it("Free: refused while off, admitted with the limit while on", async () => {
     expect(await guard({ plan: "FREE" }, { FREE_OWN_SEND_ENABLED: "" })).toEqual(REFUSED);
     expect(await guard({ plan: "FREE" }, ON)).toEqual(FREE_PASS);
+    expect(await guard({ plan: "FREE" }, { FREE_OWN_SEND_ENABLED: "on" })).toEqual(FREE_PASS);
   });
 
   it("cohort: only the users in it", async () => {
@@ -107,6 +108,7 @@ describe("the switch in the operator's list", () => {
     [undefined, false],
     ["false", false],
     ["true", true],
+    ["on", true],
     ["cohort", true],
   ])("%s reads %s", (value, on) => {
     const env = value === undefined ? {} : { FREE_OWN_SEND_ENABLED: value };

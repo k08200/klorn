@@ -36,9 +36,11 @@ import { prisma } from "../db.js";
 import { FREE_OWN_SEND_RECIPIENTS } from "../mail/free-send-count.js";
 import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.js";
 import { cancelHeldSend, flushHeldSend, stopSendQueue } from "../mail/send-queue.js";
+import { purgeUserData } from "../purge-user-data.js";
 import { emailForwardRoutes } from "../routes/email-forward.js";
 import { registerEmailMutationsRoutes } from "../routes/email-mutations.js";
 import { registerEmailRepliesRoutes } from "../routes/email-replies.js";
+import { deleteUserAndAllData } from "../user-deletion.js";
 
 const describePg = url ? describe : describe.skip;
 const DAY = 24 * 3_600_000;
@@ -270,6 +272,92 @@ describePg("a Free user's own mail", () => {
     expect(provider.sendEmail).toHaveBeenCalledTimes(delay ? 0 : 1);
     expect(await prisma.heldSend.count({ where: { userId } })).toBe(1);
     expect((await send()).statusCode).toBe(429);
+  });
+
+  it.each([
+    ["the last room", FREE_OWN_SEND_RECIPIENTS - 1],
+    ["room to spare", 0],
+  ])("a second try while the first is leaving never says it was not sent (%s)", async (_n, was) => {
+    if (was) await used(was);
+    let leave = () => {};
+    const leaving = new Promise<void>((resolve) => {
+      leave = resolve;
+    });
+    let started = () => {};
+    const atProvider = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    provider.sendEmail.mockImplementationOnce(async () => {
+      started();
+      await leaving;
+      return { success: true, messageId: "sent-once" };
+    });
+    // The second try passed its first look before the first one was written down.
+    const look = prisma.heldSend.findFirst.bind(prisma.heldSend);
+    const body = { to: "to@partner.example", note: SECRET, requestId: "request-0002" };
+    const first = post(`/${mailId}/forward`, body);
+    await atProvider;
+    const looks = vi
+      .spyOn(prisma.heldSend, "findFirst")
+      .mockImplementationOnce((async () => null) as never)
+      .mockImplementationOnce((async () => null) as never)
+      .mockImplementation(look as never);
+    const second = await post(`/${mailId}/forward`, body);
+    expect(looks).toHaveBeenCalledTimes(3);
+    expect(second.statusCode).toBe(502);
+    expect(second.json().code).toBe("SEND_OUTCOME_UNKNOWN");
+    leave();
+    expect((await first).statusCode).toBe(200);
+    expect(provider.sendEmail).toHaveBeenCalledTimes(1);
+    expect(await slots()).toHaveLength(was ? 2 : 1);
+  });
+
+  it("a second try whose count cannot be read is answered by the first one", async () => {
+    const body = { to: "to@partner.example", note: SECRET, requestId: "request-0003" };
+    const look = prisma.heldSend.findFirst.bind(prisma.heldSend);
+    expect((await post(`/${mailId}/forward`, body)).statusCode).toBe(200);
+    vi.spyOn(prisma.heldSend, "findFirst")
+      .mockImplementationOnce((async () => null) as never)
+      .mockImplementationOnce((async () => null) as never)
+      .mockImplementation(look as never);
+    vi.spyOn(prisma, "$transaction").mockRejectedValue(new Error("database away"));
+    expect((await post(`/${mailId}/forward`, body)).statusCode).toBe(200);
+    expect(provider.sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("a held mail leaves although the plan or the switch changed meanwhile", async () => {
+    const setPlan = (plan: "FREE" | "PRO") =>
+      prisma.user.update({ where: { id: userId }, data: { plan, sendDelaySeconds: 30 } });
+    const leaves = async (id: string) =>
+      expect(await flushHeldSend(id, { force: true })).toBe("sent");
+
+    await setPlan("PRO");
+    const fromPro = await send();
+    await setPlan("FREE");
+    await leaves(fromPro.json().outboxId);
+    // Sent on Pro: nothing of it counts on Free.
+    expect(await slots()).toHaveLength(0);
+
+    const fromFree = await send();
+    await setPlan("PRO");
+    await leaves(fromFree.json().outboxId);
+
+    await setPlan("FREE");
+    const beforeOff = await send();
+    vi.stubEnv("FREE_OWN_SEND_ENABLED", "");
+    await leaves(beforeOff.json().outboxId);
+    expect((await send()).statusCode).toBe(403);
+    expect(provider.sendEmail).toHaveBeenCalledTimes(3);
+  });
+
+  it("wiping the data keeps the last day's count, deleting the account removes it", async () => {
+    await used(FREE_OWN_SEND_RECIPIENTS);
+    await used(3, 30);
+    await prisma.$transaction((tx) => purgeUserData(tx as never, userId), { timeout: 30_000 });
+    expect(await slots()).toMatchObject([{ recipients: FREE_OWN_SEND_RECIPIENTS }]);
+    expect((await send()).statusCode).toBe(429);
+    await deleteUserAndAllData(userId);
+    expect(await slots()).toHaveLength(0);
   });
 
   it("refuses when the count cannot be read, and says nothing of the mail", async () => {
