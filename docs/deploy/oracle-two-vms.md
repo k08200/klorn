@@ -143,15 +143,19 @@ Let the old one run for a while: it is the way back. Then
 **The version.** While the old one still runs: `sudo /opt/klorn/switch.sh to <the
 old side> <the old commit>`. It is the same switch, also without a stop. After
 `stop-old`, or when the new version does not work any more:
-`sudo /opt/klorn/sides.sh to <the old commit>`. When nobody is live it stops the
-broken side and starts the other one; users get errors until then.
+`sudo /opt/klorn/sides.sh to <the old commit>`. When nobody says that it is live **and** the users really get errors, three times
+in a row, it stops the broken side and starts the other one. While the users are
+served it refuses: a line that hangs for a moment must not stop a healthy side.
 
 **A switch.** `sudo /opt/klorn/sides.sh set NAME=false`. Never edit one `api.env`
 by hand: the switch would come back with the next change of side. The order writes
 both files, makes both containers anew, one after the other without a stop, and
 asks both what they have. Both sides run the live version afterwards. When the
-other side cannot help, the live one starts again in its place: a short stop, and
-exit 3 says that the other side still has to follow.
+new word breaks the start, both files are put back and the live side is not touched.
+When the other side cannot help at all, nothing is done. Only for a brake (`false`,
+`off`) there is a way then, with a short stop, on the live side alone:
+`sudo /opt/klorn/sides.sh set NAME=false here`. Exit 3 says that the other side
+still has to follow.
 
 ```bash
 sudo /opt/klorn/sides.sh show NAME        # what both really have
@@ -162,8 +166,8 @@ sudo /opt/klorn/sides.sh show NAME        # what both really have
 
 ## A migration that failed
 
-The new version does not get healthy, `sides.sh to` stops it again and names the
-error. The users notice nothing: the other side goes on. But the mark in the
+The new version does not get healthy, `sides.sh to` stops it again, looks for the
+mark, names the migration and ends with 2. The users notice nothing: the other side goes on. But the mark in the
 database blocks **every** later start, also of the version before. So take it away
 at once, on either VM:
 
@@ -172,6 +176,10 @@ sudo /opt/klorn/mend.sh                   # which one: FAILED <name>
 sudo /opt/klorn/mend.sh back <name>       # only if nothing of it is in the database
 sudo /opt/klorn/mend.sh                   # must say: none
 ```
+
+A migration that is at work right now looks the same in the database. `mend.sh`
+therefore refuses while Prisma holds its lock or an API is starting. On b it cannot
+see a's container, so use a when you can.
 
 Prisma sends a file as one transaction, so nothing of it stays, unless the file
 says `CONCURRENTLY` or has its own `BEGIN` and `COMMIT`. Do not restart anything
