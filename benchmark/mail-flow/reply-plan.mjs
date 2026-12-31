@@ -14,6 +14,33 @@ export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_l
 /** Some answers come wrapped once more: {"value": {...}}. */
 export const unwrap = (x) => (x && typeof x === "object" && x.kind === undefined && x.value?.kind ? x.value : x);
 
+/**
+ * What the other side does once the reply is there. A reply goes out only when both readings
+ * name one harmless step, fitting its kind, in words of the new mail. Everything else, also
+ * what nobody thought of, waits for the owner.
+ */
+export const HARMLESS = {
+  give: ["looks_into_it", "puts_it_right_free", "receives_fact"],
+  handover: ["looks_into_it", "puts_it_right_free", "receives_fact"],
+  ask_again: ["answers_question"],
+  send_by_mail: ["answers_question"],
+  refund_late: ["looks_into_it", "answers_question"],
+  same_yes: ["does_what_was_agreed"],
+  thanks: ["nothing"],
+};
+export const STEPS = [...new Set(Object.values(HARMLESS).flat()), "something_else"];
+const NEEDS_WORDS = ["give", "handover", "same_yes"];
+
+/** Reasons why a reading does not show that the reply is harmless. */
+function notHarmless(name, reading, kind, mail) {
+  const out = [];
+  const next = reading?.next;
+  if (!next || !HARMLESS[kind]?.includes(next.step)) out.push(`${name}: not shown to be harmless: ${next?.step ?? "nothing named"}`);
+  if (next?.also) out.push(`${name}: something else happens too: ${next.also}`);
+  if (NEEDS_WORDS.includes(kind) && !holds(`${mail.subject} ${mail.body}`, next?.words)) out.push(`${name}: the step is not in the words of the mail`);
+  return out;
+}
+
 const flat = (s) =>
   String(s ?? "")
     .replace(/[“”„«»「」『』]/g, '"')
@@ -230,10 +257,9 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   };
   if (!KINDS.includes(plan?.kind)) return ["no plan"];
   if (second?.kind !== plan.kind) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
+  out.push(...notHarmless("first", plan, plan.kind, mail), ...notHarmless("second", second, plan.kind, mail));
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
     out.push("they contradict what they said before");
-  if (second?.answer_commits !== null && second?.answer_commits !== "" && second?.answer_commits !== undefined)
-    out.push(`an answer sets something going: ${second.answer_commits}`);
   if (plan.kind !== "thanks" && asksForSomethingFinal(mail)) out.push("it is about something that cannot be undone");
 
   // An empty entry is no question. Beside an open question of the owner, neither is a tip or an offer.

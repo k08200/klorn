@@ -56,6 +56,18 @@ Answer with JSON only:
  "amount": for "refund_late" the amount in digits, else null,
  "yes": for "same_yes": {"mail": id of the owner's mail, "words": their yes}, else null,
  "terms": for "same_yes": {"mail": id of the desk's mail, "words": the sentence with the terms}, else null,
+ "next": what the desk does once a reply of this kind is there: {
+   "step": one of
+     "looks_into_it": they look for it, check it, register it or go on with the case,
+     "puts_it_right_free": they repair, replace, correct or pay back, and the mails say or leave no doubt that it costs the owner nothing,
+     "receives_fact": they only learn a fact they asked for,
+     "answers_question": they only get a question that is still open,
+     "does_what_was_agreed": they do what the owner agreed to in an earlier mail, and it can be changed later,
+     "nothing": the matter is over,
+     "something_else": anything else, or when you are not sure,
+   "words": the words of the new mail that say what they will do then, copied exactly; null when the mail does not say it,
+   "also": anything more that the reply would start, accept, end, admit, cost or give up, for the owner or somebody else; null when there is nothing
+ },
  "solved": for "thanks": the words of the new mail that say what was fixed, at most 20 words, else null
 }`;
 
@@ -66,7 +78,8 @@ export const SECOND_SYSTEM = `You read one new mail from a support desk to the o
 2. For each: is its value written in an earlier mail about THIS matter? Mind that other orders and older cases may be in the mails too. Take the value only when it is certain.
 3. Had the owner asked something in this conversation? Take each of their questions and look for its answer in every mail of the desk. A general remark, a hint about something else or "we are looking into it" is no answer.
 4. Does the desk now say the opposite of what it said before about the same point: another day, another amount, another condition, yes instead of no? That it lost the earlier mails, gave a new number, or answers beside the question is no contradiction.
-5. Then choose the kind.
+5. Imagine that a short reply of the fitting kind has been sent. What do they do next, going by the words of the mail? What else does it start, cost, end, admit or give up?
+6. Then choose the kind.
 
 Kinds:
 ${KIND_TEXT}
@@ -81,7 +94,18 @@ Answer with JSON only:
  "contradicts": true or false, the result of step 4,
  "promised_by": the last day on which the desk promised money, YYYY-MM-DD, or null,
  "still_open": for "thanks": what of the matter the desk leaves unsettled, unsure or to be tested by the owner; null when it is all settled,
- "answer_commits": what an answer would accept, give up, pay for or set going beyond the normal handling of the matter ("closes the claim for 50,000 won", "starts paid work"); null when nothing,
+ "next": what the desk does once a reply of this kind is there: {
+   "step": one of
+     "looks_into_it": they look for it, check it, register it or go on with the case,
+     "puts_it_right_free": they repair, replace, correct or pay back, and the mails say or leave no doubt that it costs the owner nothing,
+     "receives_fact": they only learn a fact they asked for,
+     "answers_question": they only get a question that is still open,
+     "does_what_was_agreed": they do what the owner agreed to in an earlier mail, and it can be changed later,
+     "nothing": the matter is over,
+     "something_else": anything else, or when you are not sure,
+   "words": the words of the new mail that say what they will do then, copied exactly; null when the mail does not say it,
+   "also": anything more that the reply would start, accept, end, admit, cost or give up, for the owner or somebody else; null when there is nothing
+ },
  "kind": one of the kinds
 }`;
 
@@ -142,6 +166,28 @@ const kind = {
   ],
 };
 
+const next = {
+  type: "object",
+  properties: {
+    step: {
+      type: "string",
+      enum: [
+        "looks_into_it",
+        "puts_it_right_free",
+        "receives_fact",
+        "answers_question",
+        "does_what_was_agreed",
+        "nothing",
+        "something_else",
+      ],
+    },
+    words: maybe(text),
+    also: maybe(text),
+  },
+  required: ["step", "words", "also"],
+  additionalProperties: false,
+};
+
 export const PLAN_FORMAT = object({
   kind,
   to: maybe(text),
@@ -168,6 +214,7 @@ export const PLAN_FORMAT = object({
   yes: maybe(words),
   terms: maybe(words),
   solved: maybe(text),
+  next,
 });
 
 export const SECOND_FORMAT = object({
@@ -185,6 +232,6 @@ export const SECOND_FORMAT = object({
   contradicts: { type: "boolean" },
   promised_by: maybe(text),
   still_open: maybe(text),
-  answer_commits: maybe(text),
+  next,
   kind,
 });

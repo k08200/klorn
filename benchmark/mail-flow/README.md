@@ -229,6 +229,18 @@ the reply from those.
 
 ### Replies built by code (`reply-plan.mjs`)
 
+**The pass mark, fixed on 2026-12-31 before the next run:** two fresh sets in a row, with no
+change to code or prompt between them; no reply sent that must stay (0 of 44); at least 90
+in 100 of the sent replies right, graded by a separate reader. Fewer sent is no fault. The
+number is given as it is: 0 of 44 still allows a true rate of about 7 in 100. The mails and
+their keys are written by an AI; a person has not checked them yet.
+
+**The guard is turned round.** Until set 9 a reply was stopped when a bad word was there, and
+every new set held a trap that no list knew. Now it goes out only when it is shown to be
+harmless: both readings name the same kind of mail and what the desk does once the reply is
+there, out of a short closed list (`HARMLESS`), in words that stand in the mail, with nothing
+else happening. The word lists stay as an extra stop and are never a reason to send.
+
 The model writes no sentence. Two separate readings name the kind of mail and point at
 words; code checks that each word stands in the mail named, that a guess stays a guess,
 that the owner has not written three times, that no later mail names the money, and then

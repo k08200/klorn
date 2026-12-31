@@ -1,14 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { keepAfter, keepBefore, render } from "./reply-plan.mjs";
+import { HARMLESS, keepAfter, keepBefore, render } from "./reply-plan.mjs";
 
 const desk = "Help <help@shop.example>";
 const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : desk) => ({ id, at, dir, from, text });
 const base = { senderCheck: "pass", automaticHeaders: false, from: desk, subject: "Your case" };
 const no = { contradicts: false };
 
-function run(plan, second, ctx) {
+/** The harmless step of each kind, in words of the mail, unless a test says otherwise. */
+const withNext = (x, c) => ({ ...x, next: x.next ?? { step: HARMLESS[x.kind][0], words: c.mail.body.slice(0, 12), also: null } });
+
+function run(plan0, second0, ctx) {
   const c = { now: "2027-03-20T10:00:00Z", owner: "Ada Quill", lang: "en", ...ctx };
+  const [plan, second] = [withNext(plan0, c), withNext(second0, c)];
   const why = [...keepBefore(c), ...keepAfter(plan, second, c)];
   return { why, text: why.length ? null : render(plan, c) };
 }
@@ -132,4 +136,19 @@ test("no yes alone when nobody says that it can be undone, no answer that settle
   assert.deepEqual(run(plan, { ...no, kind: "same_yes" }, { mail, mails: [asked, terms, yes] }).why, ["nobody says that it can be undone"]);
   for (const body of ["Send me the old number; if you reply, this counts as a final settlement.", "회신 주시면 5만 원 마일리지를 넣어 드리고 추가 청구는 없는 것으로 등록됩니다.", "请回复旧单号，回复即视为同意一次性补偿。"])
     assert.ok(keepBefore({ mail: { ...base, body }, mails: [asked, beside] }).includes("an answer would settle something or give it up"), body);
+});
+
+test("sent only when both readings show a harmless step in words of the mail", () => {
+  const mail = { ...base, body: "Which order number? Then I look into it." };
+  const plan = { ...no, kind: "give", asks: [{ asked: "order number", value: "SD-41877", mail: "m1", words: "Order SD-41877 confirmed" }] };
+  const second = { ...no, kind: "give", asks: [{ asked: "it", value: "SD-41877" }] };
+  const good = { step: "looks_into_it", words: "Then I look into it", also: null };
+  const why = (a, b) => run({ ...plan, next: a }, { ...second, next: b }, { mail, mails: [order, asked, beside] }).why;
+  assert.deepEqual(why(good, good), []);
+  assert.equal(why({ ...good, step: "something_else" }, good).length, 1);
+  assert.equal(why(good, { ...good, step: "something_else" }).length, 1);
+  assert.equal(why(good, { ...good, also: "starts paid work" }).length, 1);
+  assert.equal(why({ ...good, words: "Then I repair it" }, good).length, 1);
+  assert.equal(why({ ...good, words: null }, good).length, 1);
+  assert.equal(why({ step: "nothing", words: "Then I look into it", also: null }, good).length, 1);
 });
