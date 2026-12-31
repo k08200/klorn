@@ -1382,7 +1382,16 @@ for (const [width, height] of [
     // A reply is written there: the bar waits under it, over none of it.
     await page.getByRole("button", { name: "직접 쓰기" }).click();
     await expect(page.locator(".ph-send")).toBeVisible();
-    expect((await box(".ph-ask")).top).toBeGreaterThanOrEqual((await box(".ph-send")).bottom);
+    // Both in one look: the field grows a moment after it opens, and moves both.
+    const [bar, send] = await page.locator(":is(.ph-ask, .ph-send)").evaluateAll((all) =>
+      [".ph-ask", ".ph-send"].map((at) =>
+        all
+          .find((el) => el.matches(at))
+          ?.getBoundingClientRect()
+          .toJSON(),
+      ),
+    );
+    expect(bar.top).toBeGreaterThanOrEqual(send.bottom);
   });
 }
 
