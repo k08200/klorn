@@ -29,7 +29,7 @@ export default function Tabs({ tabs, active, onChange, ariaLabel = "View" }: Tab
           type="button"
           aria-pressed={active === tab.id}
           onClick={() => onChange(tab.id)}
-          className={`focus-ring inline-flex min-h-9 items-center rounded-control px-3 text-role-label transition-colors duration-120 ease-fluid pointer-coarse:min-h-11 ${
+          className={`focus-ring [overflow-wrap:break-word] inline-flex min-h-9 items-center rounded-control px-3 text-role-label transition-colors duration-120 ease-fluid pointer-coarse:min-h-11 ${
             active === tab.id
               ? "panel-elevated bg-surface-panel text-accent-deep"
               : "text-ink-2 hover:bg-hover hover:text-ink"

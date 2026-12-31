@@ -88,6 +88,7 @@ import { getLinkedInboxClients, renewExpiringGmailWatches } from "./mail/gmail.j
 import { findReingestedHistoryFailClosed } from "./mail/imap-history.js";
 import { imapPollOpenTo } from "./mail/imap-poll-now.js";
 import { enabledImapProviderKeys } from "./mail/imap-providers.js";
+import { COUPON_SWEEP_INTERVAL_MS, sweepCouponReminders } from "./mail/kept-coupons.js";
 import { runProactiveDrafts } from "./mail/proactive-drafts.js";
 import { startDetachedReconcile } from "./mail/reconcile-job.js";
 import { retryBlockedMoves } from "./mail/sender-block-retry.js";
@@ -188,6 +189,7 @@ let lastWatchRenewalAt = 0;
 let lastAttentionAgingAt = 0;
 let lastOverrideUndoSweepAt = 0;
 let lastAutoTidySweepAt = 0;
+let lastCouponSweepAt = 0;
 let lastCodeSweepAt = 0;
 // Own constant on purpose: piggybacking WATCH_RENEWAL_INTERVAL_MS would let
 // a Gmail-quota retune silently change the aging cadence too.
@@ -1368,6 +1370,13 @@ async function runAutomationTick(): Promise<void> {
     if (Date.now() - lastCodeSweepAt >= CODE_SWEEP_INTERVAL_MS) {
       lastCodeSweepAt = Date.now();
       void track("auto-tidy-codes", sweepCodeMail());
+    }
+
+    // Coupons kept from mail (mail/kept-coupons.ts): one reminder before the last
+    // day. No query while COUPON_KEEP_ENABLED is off; detached, never rejects.
+    if (Date.now() - lastCouponSweepAt >= COUPON_SWEEP_INTERVAL_MS) {
+      lastCouponSweepAt = Date.now();
+      void track("coupon-reminders", sweepCouponReminders());
     }
 
     // --- Hourly: device calendar sources no device refreshes any more (C6, P4) ---

@@ -10,10 +10,22 @@ vi.mock("../db.js", () => {
   const db = { automationConfig: { findUnique } };
   return { prisma: db, db };
 });
+const isSuspectedFraud = vi.hoisted(() => vi.fn());
+vi.mock("../mail/suspected-fraud.js", () => ({ isSuspectedFraud, fraudAmong: vi.fn() }));
 
 import { mailNotesFor } from "../mail/mail-notes.js";
 
-const mail = (subject: string, body = "") => ({ id: "m1", subject, snippet: null, body });
+const mail = (subject: string, body = "") => ({
+  id: "m1",
+  from: "Acme <no-reply@acme.example>",
+  subject,
+  snippet: null,
+  body,
+  fromAddress: "no-reply@acme.example",
+  linkedInboxAccountId: null,
+  dmarcPass: true,
+  receivedAt: new Date("2026-12-30T03:00:00Z"),
+});
 const offered = async (subject: string, body?: string) =>
   (await mailNotesFor("u1", mail(subject, body))).offerCodeTidy;
 
@@ -22,6 +34,7 @@ beforeEach(() => {
   vi.stubEnv("MAIL_AUTO_TIDY_ENABLED", "on");
   vi.stubEnv("CODE_TIDY_OFFER_ENABLED", "on");
   findUnique.mockReset().mockResolvedValue(null);
+  isSuspectedFraud.mockReset().mockResolvedValue(false);
 });
 
 /** 30 code mails, then 30 that look like one. */
@@ -60,9 +73,15 @@ describe("the offer in a code's mail", () => {
     expect(await hits(LOOKALIKES)).toEqual([]);
   });
 
-  it("a mail without a code costs no settings read", async () => {
+  it("not beside a mail suspected of fraud", async () => {
+    isSuspectedFraud.mockResolvedValue(true);
+    expect(await offered(...(CODES[0] as [string, string]))).toBe(false);
+  });
+
+  it("a mail without a code costs no settings read, and no look for fraud", async () => {
     await offered("Lunch on Friday?");
     expect(findUnique).not.toHaveBeenCalled();
+    expect(isSuspectedFraud).not.toHaveBeenCalled();
   });
 
   it.each([

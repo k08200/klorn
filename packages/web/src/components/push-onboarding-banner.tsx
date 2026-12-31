@@ -175,8 +175,10 @@ export default function PushOnboardingBanner({ inline = false }: { inline?: bool
   return (
     <div
       role="dialog"
+      // It stands there for days: it keeps the window only while it works (lib/app-update.ts).
+      data-standing={submitting ? undefined : ""}
       aria-label={t("pushBanner.label")}
-      className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[90] w-[min(94vw,420px)] bg-surface-panel border border-line rounded-control shadow-2xl shadow-slate-900/15 px-4 py-3.5 flex items-start gap-3 animate-slide-up pb-safe"
+      className="bg-surface-panel border border-line rounded-control shadow-2xl shadow-slate-900/15 px-4 py-3.5 flex items-start gap-3 animate-slide-up motion-reduce:animate-none"
     >
       <div className="w-10 h-10 rounded-control bg-gradient-to-br from-accent-light to-sky-600 flex items-center justify-center text-base shrink-0">
         <span aria-hidden="true">🔔</span>

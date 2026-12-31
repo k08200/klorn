@@ -5,12 +5,14 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "./api";
 import { useAuth } from "./auth";
 
+export const MAIL_NOTES_KEY = ["mail-notes"] as const;
+
 /** What Klorn itself says about one mail; asked for only while /me opens it. */
 export function useMailNotes(emailId: string | null): MailNotesResponse | undefined {
   const { user } = useAuth();
   const enabled = user?.mailNotes === true && emailId !== null && emailId !== "";
   const { data } = useQuery({
-    queryKey: ["mail-notes", emailId],
+    queryKey: [...MAIL_NOTES_KEY, emailId],
     queryFn: () =>
       apiFetch<MailNotesResponse>(`/api/email/${encodeURIComponent(emailId ?? "")}/notes`),
     enabled,

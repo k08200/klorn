@@ -104,12 +104,18 @@ describe("GET /api/email list reads (B1, B2)", () => {
   it("never reads the full bodies for a list page: every row fetch omits them", () => {
     expect(ROUTE).toContain("const EMAIL_LIST_OMIT = { body: true, htmlBody: true } as const;");
     const handler = ROUTE.slice(
-      ROUTE.indexOf("const listPage = () =>"),
+      ROUTE.indexOf("const listPage = async ()"),
       ROUTE.indexOf("const [[emails, total], unreadCount] = pageResult;"),
     );
     const fetches = handler.match(/prisma\.emailMessage\.findMany\(\{[\s\S]*?\}\)/g) ?? [];
-    expect(fetches.length).toBe(4);
-    for (const fetch of fetches) expect(fetch).toContain("omit: EMAIL_LIST_OMIT");
+    // The plain list reads which mails; every page takes its rows from listedMails.
+    expect(fetches.length).toBe(1);
+    expect(fetches[0]).toContain("select: { id: true, updatedAt: true }");
+    expect(handler.match(/listedMails\.read(At)?\(/g)?.length).toBe(4);
+    const load = ROUTE.match(/const listedMails = [\s\S]*?\n\}\);/)?.[0] ?? "";
+    expect(load).toContain(
+      "findMany({ where: { userId, id: { in: ids } }, omit: EMAIL_LIST_OMIT })",
+    );
   });
 
   it("runs only the read-only enrichments together; the writing backfill runs after them", () => {

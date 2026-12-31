@@ -169,6 +169,15 @@ describe("reply-wait reminders, flag off (fixes ship on)", () => {
     expect(db.created.length).toBe(2);
   });
 
+  it("reads no waiting mail once both reminders went out today", async () => {
+    vi.setSystemTime(MORNING);
+    db.mails = [waiting("Jun Park <jun@x.com>", "Deck")];
+    db.existing = { id: "n0" };
+    await runProactiveActions("u1");
+    expect(db.emailFindMany).toEqual([]);
+    expect(db.created).toEqual([]);
+  });
+
   it("cuts a long push body on a word boundary, never mid-word", async () => {
     vi.setSystemTime(MORNING);
     db.config = { timezone: "Asia/Seoul", notificationLanguage: "en" };

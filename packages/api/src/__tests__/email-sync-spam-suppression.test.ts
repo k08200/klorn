@@ -11,6 +11,7 @@ const m = vi.hoisted(() => ({
   fetch: vi.fn(),
   persist: vi.fn(async () => ({ emailId: "e", isNew: true })),
   suppressed: vi.fn(async () => new Set<string>()),
+  stored: vi.fn(async () => new Map<string, unknown>()),
 }));
 
 vi.mock("../mail/gmail-fetch.js", () => ({
@@ -19,6 +20,7 @@ vi.mock("../mail/gmail-fetch.js", () => ({
   fetchGmailEmailById: vi.fn(),
   fetchGmailHistory: vi.fn(),
 }));
+vi.mock("../mail/stored-mails.js", () => ({ storedMails: m.stored }));
 vi.mock("../judge/email-firewall.js", () => ({ persistGmailEmail: m.persist }));
 vi.mock("../mail/mail-action-ledger.js", () => ({ suppressedProviderIds: m.suppressed }));
 vi.mock("../resolve-user-email.js", () => ({ resolveUserEmail: vi.fn(async () => "me@x.com") }));
@@ -57,6 +59,23 @@ describe("syncSpamLane", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     m.suppressed.mockRejectedValueOnce(new Error("pooler dropped"));
     expect(await syncSpamLane("u1")).toBe(3);
+  });
+
+  it("asks for the stored rows of the batch in one read, and does without when it fails", async () => {
+    const row = { id: "e-2" };
+    m.stored.mockResolvedValueOnce(new Map([["gm-2", row]]));
+    await syncSpamLane("u1");
+    expect(m.stored).toHaveBeenCalledExactlyOnceWith("u1", ["gm-1", "gm-2", "gm-3"]);
+    const passed = () =>
+      m.persist.mock.calls.map((call) => ((call as unknown[])[2] as { stored?: unknown }).stored);
+    expect(passed()).toEqual([undefined, row, undefined]);
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    m.persist.mockClear();
+    m.stored.mockRejectedValueOnce(new Error("pooler dropped"));
+    expect(await syncSpamLane("u1")).toBe(3);
+    expect(passed()).toEqual([undefined, undefined, undefined]);
   });
 
   it("does nothing with the spam lane off, and answers 0 for a dead grant", async () => {

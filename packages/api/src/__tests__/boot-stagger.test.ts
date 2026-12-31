@@ -35,7 +35,7 @@ describe("boot scheduler delay", () => {
     const start = HANDOVER.slice(HANDOVER.indexOf("if (startRole === null)"));
     const timer = start.indexOf("setTimeout(() => void startSchedulers({ brake }), bootDelayMs);");
     expect(timer).toBeGreaterThan(0);
-    // User-sent mail held at restart is not a background loop: it leaves at once.
+    // User-sent mail held at restart is not a background loop: its queue starts at once.
     expect(start.indexOf("startSendQueue();")).toBeGreaterThan(0);
     expect(start.indexOf("startSendQueue();")).toBeLessThan(timer);
     for (const name of ["background-agent", "reminder", "automation", "imap", "outlook"]) {
@@ -54,7 +54,7 @@ describe("start.sh migrate connection limit", () => {
   it("gives the migrate steps one connection and hands the server its own URL back", () => {
     expect(START_SH).toContain('SERVER_DATABASE_URL="$DATABASE_URL"');
     expect(START_SH).toMatch(
-      /DATABASE_URL="\$SERVER_DATABASE_URL"\s+export DATABASE_URL\s+exec node dist\/index\.js/,
+      /DATABASE_URL="\$SERVER_DATABASE_URL"\s+export DATABASE_URL\n(?:(?!DATABASE_URL)[\s\S])*exec node dist\/index\.js\s*$/,
     );
     expect(START_SH.indexOf("connection_limit=1")).toBeLessThan(
       START_SH.indexOf("npx prisma migrate deploy"),

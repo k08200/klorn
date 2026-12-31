@@ -7,7 +7,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const emailFindMany = vi.hoisted(() => vi.fn());
-const attentionFindMany = vi.hoisted(() => vi.fn());
+/** The scan: the unjudged mails' ids, oldest first (email-backfill-pg.test.ts proves the SQL). */
+const queryRaw = vi.hoisted(() => vi.fn());
 const notifFindFirst = vi.hoisted(() => vi.fn(async () => null));
 const notifCreate = vi.hoisted(() => vi.fn(async () => ({ id: "n1", createdAt: new Date() })));
 const judgeEmail = vi.hoisted(() => vi.fn());
@@ -32,7 +33,8 @@ const userFindUnique = vi.hoisted(() => vi.fn(async () => null));
 vi.mock("../db.js", () => {
   const prisma = {
     emailMessage: { findMany: emailFindMany },
-    attentionItem: { findMany: attentionFindMany, findFirst: attentionItemFindFirst },
+    attentionItem: { findFirst: attentionItemFindFirst },
+    $queryRaw: queryRaw,
     notification: { findFirst: notifFindFirst, create: notifCreate },
     // judgeAndMirrorEmail resolves the user's BYOK credentials; a keyless user
     // (null) yields {} and the call falls through to the shared env key.
@@ -75,7 +77,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(T0);
   emailFindMany.mockReset();
-  attentionFindMany.mockReset();
+  queryRaw.mockReset();
   notifFindFirst.mockReset();
   notifFindFirst.mockResolvedValue(null);
   notifCreate.mockClear();
@@ -97,39 +99,29 @@ beforeEach(() => {
 
 const judgedSubjects = () => judgeEmail.mock.calls.map((c) => c[0].subject);
 
+/** Mails without an item, given oldest first as the scan answers. */
+function unjudged(...mails: ReturnType<typeof recent>[]) {
+  queryRaw.mockResolvedValue(mails.map(({ id }) => ({ id })));
+  emailFindMany.mockResolvedValue([...mails].reverse());
+}
+
 describe("backfillEmailAttentionItems", () => {
-  it("no-ops when there are no recent emails", async () => {
-    emailFindMany.mockResolvedValue([]);
-    const n = await backfillEmailAttentionItems("u1");
-    expect(n).toBe(0);
-    expect(attentionFindMany).not.toHaveBeenCalled();
+  it("reads no row at all when every recent mail is judged", async () => {
+    queryRaw.mockResolvedValue([]);
+    expect(await backfillEmailAttentionItems("u1")).toBe(0);
+    expect(queryRaw).toHaveBeenCalledTimes(1);
+    expect(emailFindMany).not.toHaveBeenCalled();
     expect(judgeEmail).not.toHaveBeenCalled();
   });
 
-  it("only judges emails that have no AttentionItem yet", async () => {
-    emailFindMany.mockResolvedValue([recent("a", 1), recent("b", 2), recent("c", 3)]);
-    attentionFindMany.mockResolvedValue([{ sourceId: "b" }]); // b already judged
-    const n = await backfillEmailAttentionItems("u1");
-    expect(n).toBe(2);
-    expect(judgedSubjects().sort()).toEqual(["a", "c"]);
-    expect(upsert).toHaveBeenCalledTimes(2);
-  });
-
-  it("no-ops (no judging) when every recent email already has an AttentionItem", async () => {
-    emailFindMany.mockResolvedValue([recent("a", 1), recent("b", 2)]);
-    attentionFindMany.mockResolvedValue([{ sourceId: "a" }, { sourceId: "b" }]);
-    const n = await backfillEmailAttentionItems("u1");
-    expect(n).toBe(0);
-    expect(judgeEmail).not.toHaveBeenCalled();
-  });
-
-  it("caps work at the batch limit so a big backlog drains over several ticks", async () => {
-    const many = Array.from({ length: 30 }, (_, i) => recent(`e${i}`, i + 1));
-    emailFindMany.mockResolvedValue(many);
-    attentionFindMany.mockResolvedValue([]);
-    const n = await backfillEmailAttentionItems("u1");
-    expect(n).toBe(10); // BACKFILL_BATCH
-    expect(judgeEmail).toHaveBeenCalledTimes(10);
+  it("judges the unjudged mails in arrival order and reads their columns alone", async () => {
+    unjudged(recent("old", 3), recent("mid", 2), recent("new", 1));
+    expect(await backfillEmailAttentionItems("u1")).toBe(3);
+    expect(judgedSubjects()).toEqual(["old", "mid", "new"]);
+    expect(upsert).toHaveBeenCalledTimes(3);
+    const [read] = emailFindMany.mock.calls[0];
+    expect(read.where).toEqual({ userId: "u1", id: { in: ["old", "mid", "new"] } });
+    expect(read.select).toMatchObject({ id: true, body: true, subject: true });
   });
 
   it("resolves the user's BYOK credentials once for the whole sweep, not per email", async () => {
@@ -137,8 +129,7 @@ describe("backfillEmailAttentionItems", () => {
     // N emails for one user costs ONE credential lookup, not N. The sweep
     // resolves before the loop and threads the result into every
     // judgeAndMirrorEmail, whose `credentials ?? resolve` then short-circuits.
-    emailFindMany.mockResolvedValue([recent("a", 1), recent("b", 2), recent("c", 3)]);
-    attentionFindMany.mockResolvedValue([]);
+    unjudged(recent("c", 3), recent("b", 2), recent("a", 1));
 
     await backfillEmailAttentionItems("u1");
 
@@ -150,55 +141,15 @@ describe("backfillEmailAttentionItems", () => {
     }
   });
 
-  it("drains oldest-first (arrival order), not newest-first", async () => {
-    // findMany returns newest-first (receivedAt desc); the sweep reverses so
-    // the oldest stranded mail is judged first.
-    emailFindMany.mockResolvedValue([recent("new", 1), recent("mid", 2), recent("old", 3)]);
-    attentionFindMany.mockResolvedValue([]);
-    await backfillEmailAttentionItems("u1");
-    expect(judgedSubjects()).toEqual(["old", "mid", "new"]);
-  });
-
-  it("scans ids only and reads the judgeable columns of the unjudged rows alone", async () => {
-    // The scan runs every sync tick for every user and nearly always finds
-    // nothing; reading 200 bodies to discard them was ~1.5 GB a day from the DB.
-    emailFindMany.mockImplementation(async (args: { select: Record<string, boolean> }) =>
-      args.select.body
-        ? [recent("c", 3)]
-        : [{ id: "a" }, { id: "b" }, { id: "c" }].map((row) => ({ ...row })),
-    );
-    attentionFindMany.mockResolvedValue([{ sourceId: "a" }, { sourceId: "b" }]);
-
-    const n = await backfillEmailAttentionItems("u1");
-
-    expect(n).toBe(1);
-    expect(judgedSubjects()).toEqual(["c"]);
-    const [scan, read] = emailFindMany.mock.calls.map((call) => call[0]);
-    expect(scan.select).toEqual({ id: true });
-    expect(scan.take).toBe(200);
-    expect(read.where).toEqual({ userId: "u1", id: { in: ["c"] } });
-    expect(read.select).toMatchObject({ id: true, body: true, subject: true });
-  });
-
-  it("reads no row at all when every scanned mail is judged", async () => {
-    emailFindMany.mockResolvedValue([{ id: "a" }]);
-    attentionFindMany.mockResolvedValue([{ sourceId: "a" }]);
-    expect(await backfillEmailAttentionItems("u1")).toBe(0);
-    expect(emailFindMany).toHaveBeenCalledTimes(1);
-  });
-
   it("skips a row deleted between the scan and the read", async () => {
-    emailFindMany.mockImplementation(async (args: { select: Record<string, boolean> }) =>
-      args.select.body ? [recent("b", 2)] : [{ id: "a" }, { id: "b" }],
-    );
-    attentionFindMany.mockResolvedValue([]);
+    unjudged(recent("b", 2), recent("a", 1));
+    emailFindMany.mockResolvedValue([recent("b", 2)]);
     expect(await backfillEmailAttentionItems("u1")).toBe(1);
     expect(judgedSubjects()).toEqual(["b"]);
   });
 
   it("swallows a per-email failure and keeps going (count excludes the failure)", async () => {
-    emailFindMany.mockResolvedValue([recent("a", 1), recent("b", 2), recent("c", 3)]);
-    attentionFindMany.mockResolvedValue([]);
+    unjudged(recent("c", 3), recent("b", 2), recent("a", 1));
     judgeEmail
       .mockResolvedValueOnce({ tier: "QUEUE", reason: "r", features: {}, source: "llm" })
       .mockRejectedValueOnce(new Error("LLM blip"))

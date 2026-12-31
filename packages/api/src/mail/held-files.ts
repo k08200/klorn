@@ -66,12 +66,17 @@ export async function heldFileBytes(id: string): Promise<number> {
   return row?.bytes ?? 0;
 }
 
-/** A large row's payload with its files as bytes, read piece by piece; null when it is gone. */
+/**
+ * A large row's payload with its files as bytes, read piece by piece; null when it
+ * is gone, or when its files went while they were read (a mail given up as cut off):
+ * it must never leave without them.
+ */
 export async function readHeldPieces<T extends { attachments: HeldFiles }>(
   id: string,
 ): Promise<{ payload: Omit<T, "attachments">; attachments: MailAttachment[] } | null> {
   const [row] = await prisma.$queryRaw<Array<{ payload: Omit<T, "attachments"> | null }>>`
-    SELECT payload - 'attachments' AS payload FROM "HeldSend" WHERE id = ${id}`;
+    SELECT payload - 'attachments' AS payload FROM "HeldSend"
+    WHERE id = ${id} AND payload ? 'attachments'`;
   if (!row?.payload) return null;
   const files = await prisma.$queryRaw<
     Array<{ filename: string; mimeType: string; chars: number }>
@@ -95,5 +100,7 @@ export async function readHeldPieces<T extends { attachments: HeldFiles }>(
       content: content.subarray(0, end),
     });
   }
-  return { payload: row.payload, attachments };
+  const [still] = await prisma.$queryRaw<Array<{ there: boolean }>>`
+    SELECT payload ? 'attachments' AS there FROM "HeldSend" WHERE id = ${id}`;
+  return still?.there ? { payload: row.payload, attachments } : null;
 }

@@ -150,7 +150,7 @@ export async function canForwardFrom(
   userId: string,
   linkedInboxAccountId: string | null,
 ): Promise<boolean> {
-  if (!linkedInboxAccountId) return true;
+  if (!linkedInboxAccountId) return canSendFrom(userId, null);
   const row = await prisma.linkedInboxAccount.findFirst({
     where: { id: linkedInboxAccountId, userId },
     select: { provider: true },

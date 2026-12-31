@@ -338,7 +338,8 @@ test.describe("rail width (700 × 900)", () => {
   test("the reply box stays inline; no sheet", async ({ page }) => {
     await openReader(page);
     await expect(page.getByRole("button", { name: "답장 초안 작성" })).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // Firefox and WebKit have not been asked about notifications: that card is no sheet.
+    await expect(page.locator('[role="dialog"]:not(#klorn-notices *)')).toHaveCount(0);
   });
 });
 
@@ -350,7 +351,9 @@ test.describe("half-folded (two vertical segments, 412 × 915, hinge at 445–47
 
   test("reader on the top segment, composer on the bottom one, nothing under the hinge", async ({
     page,
+    browserName,
   }) => {
+    test.skip(browserName !== "chromium", "only Chromium can stand in for a folded phone");
     const cdp = await page.context().newCDPSession(page);
     await cdp.send("Emulation.setDeviceMetricsOverride", {
       width: 412,

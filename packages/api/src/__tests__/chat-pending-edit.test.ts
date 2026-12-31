@@ -77,6 +77,8 @@ vi.mock("../db.js", () => {
     }),
   };
   const prisma = {
+    // Google is connected.
+    userToken: { findFirst: async () => ({ id: "google" }) },
     pendingAction,
     actionOutbox: { findUnique: vi.fn(async () => ({ id: "ob-1", pendingActionId: "pa-1" })) },
     emailMessage: { findFirst: emailFindFirst },

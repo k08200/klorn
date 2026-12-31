@@ -2,9 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import en from "./locales/en";
-import ko from "./locales/ko";
-import zh from "./locales/zh";
+import { translateIn, translations } from "./translate";
 import { activeUiLocale, LEGACY_PROFILE_KEY, PROFILE_KEY, type UiLocale } from "./ui-locale";
 
 /**
@@ -14,10 +12,7 @@ import { activeUiLocale, LEGACY_PROFILE_KEY, PROFILE_KEY, type UiLocale } from "
  */
 export type Locale = UiLocale;
 
-// English is the source of truth for keys; every other locale is a full
-// mirror, enforced in CI by .github/scripts/check-i18n-parity.mjs. Tables
-// live one-per-file under ./locales.
-const translations: Record<Locale, Record<string, string>> = { en, ko, zh };
+export { translateIn };
 
 /**
  * Dev-time echo of the CI parity guard. The guard
@@ -56,16 +51,6 @@ interface I18nContextType {
   locale: Locale;
   setLocale: (l: Locale) => void;
   t: (key: string, vars?: Record<string, string>) => string;
-}
-
-/** Words in a given language, for a mail that is not in the app's language. */
-export function translateIn(locale: Locale, key: string, vars?: Record<string, string>): string {
-  let str = translations[locale]?.[key] || translations.en[key] || key;
-  for (const [k, v] of Object.entries(vars ?? {})) {
-    // A function replacement: a value such as a file name may hold "$&".
-    str = str.replace(`{${k}}`, () => v);
-  }
-  return str;
 }
 
 const I18nContext = createContext<I18nContextType | null>(null);

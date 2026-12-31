@@ -44,6 +44,8 @@ interface Server {
   sent: unknown[];
   /** Undo send: each reply is held a second, and this is what the server says of it. */
   held?: { status: string; errorCode: string | null };
+  /** An Undo comes in time. */
+  undone?: boolean;
   /** Mails whose answers were asked for: each is a model call. */
   asked: string[];
   /** Resolves when the send may answer, with its status. */
@@ -63,6 +65,7 @@ async function open(
   page: Page,
   user: Record<string, unknown> = { ...USER, peopleHome: true },
   full = false,
+  path = "/today",
 ) {
   const server: Server = {
     items: [
@@ -111,7 +114,9 @@ async function open(
     if (url.pathname === "/api/email/outbox/h-1" && server.held) {
       return json({ outboxId: "h-1", sendAt: null, result: null, ...server.held });
     }
-    if (url.pathname === "/api/email/outbox/h-1/cancel") return json({ error: "late" }, 409);
+    if (url.pathname === "/api/email/outbox/h-1/cancel") {
+      return server.undone ? json({ cancelled: true }) : json({ error: "late" }, 409);
+    }
     if (url.pathname === "/api/email/tidy" && server.tidy) {
       return json({ success: true, data: server.tidy });
     }
@@ -202,9 +207,62 @@ async function open(
     }
     return json({ error: "not mocked" }, 404);
   });
-  await page.goto("/today");
+  await page.goto(path);
   return server;
 }
+
+test.describe("the first start", () => {
+  // The app's worker fetches the frame's file by itself, and what a worker asks
+  // for is not seen by page.route: Home would be held back here for ever.
+  test.use({ serviceWorkers: "block" });
+
+  test("the first start on a device lands on Home, also when the frame comes late", async ({
+    page,
+  }) => {
+    let moves = () => {};
+    const moving = new Promise<void>((done) => {
+      moves = done;
+    });
+    let arrives = () => {};
+    const arrived = new Promise<void>((done) => {
+      arrives = done;
+    });
+    // What draws the page inside the frame comes only once the move to Home has begun …
+    await page.route("**/_next/static/chunks/*.js", async (route) => {
+      const answer = await route.fetch();
+      const body = await answer.text();
+      if (body.includes("people-account-menu")) {
+        await moving;
+        arrives();
+      }
+      await route.fulfill({ response: answer, body });
+    });
+    // … and Home itself later still.
+    await page.route(
+      (url) => url.pathname === "/today",
+      async (route) => {
+        moves();
+        await arrived;
+        await new Promise((done) => setTimeout(done, 700));
+        await route.continue();
+      },
+    );
+    await open(page, { ...USER, peopleHome: true }, false, "/");
+    await expect(page.getByTestId("people-face")).toHaveCount(2);
+    await expect(page).toHaveURL(/\/today$/);
+    // The very next thing in this window: the approvals, asked for on purpose.
+    await page.evaluate(() => {
+      (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push(
+        "/inbox",
+      );
+    });
+    await expect(page).toHaveURL(/\/assistant\/approvals$/);
+    await page.goto("/inbox?from=notice");
+    await expect(page).toHaveURL(/\/assistant\/approvals\?from=notice$/);
+    // A file may still be on its way.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  });
+});
 
 test("picking an answer sends nothing; Send sends what is on screen and opens the next person", async ({
   page,
@@ -309,6 +367,53 @@ test("a short answer to a quote request does not take the customer away", async 
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(faces).toHaveCount(1);
   expect(server.sent).toHaveLength(2);
+});
+
+test("whoever is still owed a quote comes back, also when the list answers before the page draws", async ({
+  page,
+}) => {
+  // React draws on a message to itself: held back here, so that the answer is first.
+  await page.addInitScript(() => {
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (this: MessagePort, message: unknown) {
+      const late = (window as { drawsLate?: boolean }).drawsLate === true;
+      if (late) setTimeout(() => post.call(this, message), 500);
+      else post.call(this, message);
+    };
+  });
+  const server = await open(page);
+  const request = { ...server.items[0], id: "replyDeadline:e1", kind: "replyDeadline" };
+  server.items = [request, server.items[1]];
+  await page.reload();
+  const faces = page.getByTestId("people-face");
+  await expect(faces).toHaveCount(2);
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Got it, quote coming today.");
+  server.items = [{ ...request, quoteStatus: "awaitingQuote" } as typeof request, server.items[1]];
+  await page.evaluate(() => {
+    (window as { drawsLate?: boolean }).drawsLate = true;
+  });
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Lunch/);
+  await expect(faces).toHaveCount(2);
+});
+
+test("the number follows a held reply at once, and Undo brings it back", async ({ page }) => {
+  const server = await open(page);
+  // The server's list names the mail until the reply has left.
+  server.held = { status: "HELD", errorCode: null };
+  server.undone = true;
+  const home = page.locator(".ph-nav").getByRole("link", { name: /^Home/ });
+  await expect(home).toContainText("2");
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Fine with me.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByTestId("people-face")).toHaveCount(1);
+  await expect(home).toContainText("1", { timeout: 1_000 });
+  await expect(page).toHaveTitle(/1/);
+  await page.getByTestId("undo-send-toast").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByTestId("people-face")).toHaveCount(2);
+  await expect(home).toContainText("2");
 });
 
 test("a held reply that fails late comes back with its words; one that left does not", async ({

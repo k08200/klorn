@@ -63,6 +63,36 @@ for (const [name, mailV3] of [
   test.describe(name, () => {
     test.use({ viewport: DESKTOP });
 
+    test("words written the moment the window opens stay in their field", async ({ page }) => {
+      // The window puts the cursor into Recipient a moment later; here that
+      // moment comes only when it is told to, after the click into Message.
+      await page.addInitScript(() => {
+        const w = window as unknown as { late: (() => void)[]; hold: boolean };
+        const real = window.setTimeout.bind(window);
+        w.late = [];
+        w.hold = false;
+        window.setTimeout = ((run: () => void, ms?: number, ...rest: unknown[]) => {
+          if (!w.hold || ms !== 0) return real(run, ms, ...rest);
+          w.late.push(run);
+          return 0;
+        }) as typeof window.setTimeout;
+      });
+      await openMail(page, mailV3);
+      await page.evaluate(() => {
+        (window as unknown as { hold: boolean }).hold = true;
+      });
+      await openCompose(page);
+      await field(page, "Message").click();
+      await page.evaluate(() => {
+        const w = window as unknown as { late: (() => void)[]; hold: boolean };
+        w.hold = false;
+        for (const run of w.late) run();
+      });
+      await page.keyboard.insertText("Second mail");
+      await expect(field(page, "Message")).toHaveValue("Second mail");
+      await expect(field(page, "Recipient")).toHaveValue("");
+    });
+
     test("Escape and Close keep the mail and its attachment", async ({ page }) => {
       await openMail(page, mailV3);
       await openCompose(page);
@@ -246,3 +276,47 @@ test("a mail whose send is still running cannot be reopened and sent twice", asy
   await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
   await expect(field(page, "Message")).toHaveValue("Third mail");
 });
+
+for (const [name, mailV3] of [
+  ["docked card", true],
+  ["dialog", false],
+] as const) {
+  test(`refused while Klorn updates, or its answer lost: the mail stays (${name})`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/\[client error\]|status of 50[23]/);
+    await page.setViewportSize(DESKTOP);
+    let answer = {
+      status: 503,
+      body: { error: "Klorn is restarting.", code: "RESTARTING" } as object,
+    };
+    await openMail(page, mailV3, (call) =>
+      call.path === "/api/email/compose" ? answer : undefined,
+    );
+    await openCompose(page);
+    await write(page, "Friday works.");
+    const send = async () => {
+      await button(page, "Send").click();
+      if (!mailV3) await confirmSend(page);
+    };
+    await send();
+    await expect(
+      card(page).getByText(
+        "Klorn is updating. Nothing was sent or changed. Try again in a minute.",
+      ),
+    ).toBeVisible();
+    await expect(field(page, "Message")).toHaveValue("Friday works.");
+    await shot(page, `write-restarting-compose-${mailV3 ? "card" : "dialog"}`);
+
+    answer = { status: 502, body: {} };
+    await send();
+    await expect(card(page).getByText(/^This email may already have been sent/)).toBeVisible();
+    await expect(card(page).getByText(/Nothing was sent/)).toHaveCount(0);
+    await expect(field(page, "Message")).toHaveValue("Friday works.");
+
+    answer = { status: 200, body: { success: true, messageId: "m-1" } };
+    await send();
+    await expect(card(page)).toBeHidden();
+  });
+}

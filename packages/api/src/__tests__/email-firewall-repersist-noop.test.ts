@@ -180,6 +180,24 @@ describe("persistGmailEmail re-sync of a stored message", () => {
     expect(update).toHaveBeenCalledTimes(3);
   });
 
+  it("spares the read when the batch's row says nothing changed, never when it writes", async () => {
+    const options = { linkedInboxAccountId: "lia-1", stored };
+    expect(await persistGmailEmail("u1", unchangedEmail(), options)).toEqual({
+      emailId: "row-1",
+      isNew: false,
+    });
+    expect(findUnique).not.toHaveBeenCalled();
+
+    // A difference, or files to store: decided on a fresh read, as without the row.
+    findUnique.mockResolvedValue({ ...stored, isRead: true });
+    await persistGmailEmail("u1", unchangedEmail({ isRead: true }), options);
+    expect(findUnique).toHaveBeenCalledTimes(1);
+    expect(update).not.toHaveBeenCalled();
+    findUnique.mockResolvedValue(stored);
+    await persistGmailEmail("u1", unchangedEmail({ attachments: [{ partKey: "1" }] }), options);
+    expect(findUnique).toHaveBeenCalledTimes(2);
+  });
+
   it("reads only the columns it compares, never the stored HTML", async () => {
     findUnique.mockResolvedValue(stored);
 

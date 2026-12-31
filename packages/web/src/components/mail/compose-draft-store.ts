@@ -12,10 +12,22 @@
 export interface ComposeDraft {
   /** The account it is sent from; null = not chosen. */
   from: string | null;
+  /** The account it was written with, once another one had to take its place. */
+  writtenFrom?: string | null;
   to: string;
   subject: string;
   body: string;
   files: File[];
+  /** From here on only in a mail that could not be sent (lib/unsent-mail.ts). */
+  cc?: string;
+  bcc?: string;
+  /** The mail it answers. */
+  answers?: string;
+  /** Names of the files it had: to be added again. */
+  filesLost?: readonly string[];
+  unsentId?: string;
+  /** It never left this page: closing it is enough to let the kept copy go. */
+  refused?: boolean;
 }
 
 export interface KeptDraft {
@@ -63,6 +75,16 @@ export function keepComposeDraft(id: number, draft: ComposeDraft): void {
     : [...kept, entry];
 }
 
+/** A mail from Home opens next. One that is open already comes back as it was left. */
+export function openUnsentDraft(draft: ComposeDraft): void {
+  const known = kept.find((k) => k.draft.unsentId === draft.unsentId);
+  if (known) kept = [...kept.filter((k) => k !== known), known];
+  else {
+    lastId += 1;
+    keepComposeDraft(lastId, draft);
+  }
+}
+
 /** Call with true before the send request starts, with false when it failed. */
 export function markComposeDraftSending(id: number, on: boolean): void {
   const next = new Set(sending);
@@ -76,6 +98,9 @@ export function forgetComposeDraft(id: number): void {
   markComposeDraftSending(id, false);
   kept = kept.filter((k) => k.id !== id);
 }
+
+/** A new mail is kept. One on its way counts too: its send can still fail. */
+export const composeDraftsWait = (): boolean => kept.length > 0;
 
 /** Drop everything (sign-out, tests). */
 export function resetComposeDrafts(): void {

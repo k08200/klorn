@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   expect,
   FLAGS_ON,
@@ -30,6 +30,8 @@ const PEOPLE = {
 
 /** Wednesday 23 December 2026, 11:20 in the test browser's zone. */
 const NOW = new Date(2026, 11, 23, 11, 20);
+/** What was due today at six is past: then an early one of another day comes first. */
+const EVENING = new Date(2026, 11, 23, 19);
 const at = (day: number, hour: number, minute = 0) =>
   new Date(2026, 11, 23 + day, hour, minute).toISOString();
 
@@ -214,11 +216,88 @@ test("seven days from today, with the deadlines read from mail", async ({ page }
   await shot(page, "people-calendar-ko-1600");
 });
 
+/** Where a mark stands: whole, below the days, above the notice. */
+const placeOf = (mark: Locator) =>
+  mark.evaluate((el) => {
+    const words = el.querySelector("span") as HTMLElement;
+    const box = words.getBoundingClientRect();
+    const grid = el.closest(".ph-cal-grid") as HTMLElement;
+    const head = grid.firstElementChild as HTMLElement;
+    const notice = document.querySelector("#klorn-notices > *");
+    const card = notice?.getBoundingClientRect();
+    const on = document.elementFromPoint(box.left + 20, box.top + box.height / 2);
+    return {
+      underDays: box.top >= head.getBoundingClientRect().bottom,
+      inGrid: box.bottom <= Math.min(grid.getBoundingClientRect().bottom, innerHeight),
+      overNotice: !card || card.height === 0 || box.bottom <= card.top,
+      onTop: on === words || words.contains(on),
+    };
+  });
+const IN_SIGHT = { underDays: true, inGrid: true, overNotice: true, onTop: true };
+
+for (const [width, height] of [
+  [1440, 900],
+  [1366, 650],
+  [1366, 520],
+] as const) {
+  for (const asks of [false, true]) {
+    test(`today's deadline is in sight, ${width}x${height}, ${asks ? "with" : "without"} a notice`, async ({
+      page,
+    }) => {
+      // The card that offers notifications stands while they are not decided on.
+      await page.addInitScript(
+        (permission) => {
+          Object.defineProperty(Notification, "permission", { get: () => permission });
+        },
+        asks ? "default" : "denied",
+      );
+      await open(page, { width, height });
+      const mark = due(page).filter({ hasText: "박서연님께 답장" });
+      await expect(mark).toBeVisible();
+      const card = page.locator("#klorn-notices > *");
+      // It comes a little later than the calendar. A low window has no room for it.
+      if (asks) await expect(card.first()).toBeAttached();
+      if (asks && height >= 700) await expect(card.first()).toBeVisible();
+      else await expect(card.filter({ visible: true })).toHaveCount(0);
+      await expect.poll(() => placeOf(mark)).toEqual(IN_SIGHT);
+      await shot(page, `people-calendar-today-${height}-${asks ? "notice" : "plain"}`);
+    });
+  }
+}
+
+test("today's open deadline comes before an early one of another day", async ({ page }) => {
+  await open(page, { width: 1200, height: 520, early: at(1, 8, 5) });
+  await expect(due(page)).toHaveCount(4);
+  const mark = due(page).filter({ hasText: "박서연님께 답장" });
+  await expect.poll(() => placeOf(mark)).toEqual(IN_SIGHT);
+});
+
+for (const [name, from, to] of [
+  ["the keyboard opens", [1200, 900], [1200, 520]],
+  // A phone held upright shows a list of days, without this grid.
+  ["a tablet is turned", [1024, 768], [768, 1024]],
+] as const) {
+  test(`who has scrolled is not thrown back when ${name}`, async ({ page }) => {
+    await open(page, { width: from[0], height: from[1] });
+    await expect(due(page).first()).toBeAttached();
+    const grid = page.locator(".ph-cal-grid");
+    await page.waitForLoadState("networkidle");
+    await grid.evaluate((el) => {
+      el.scrollTop = 150;
+    });
+    for (const [width, height] of [to, from]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+      expect(await grid.evaluate((el) => el.scrollTop)).toBe(150);
+    }
+  });
+}
+
 for (const height of [900, 520]) {
   test(`a deadline before nine opens in sight, not under the header, ${height}`, async ({
     page,
   }) => {
-    await open(page, { width: 1200, height, early: at(1, 8, 5) });
+    await open(page, { width: 1200, height, early: at(1, 8, 5), now: EVENING });
     const mark = due(page).filter({ hasText: "한지우님께 답장" });
     await expect(mark).toBeVisible();
     // What lies on top at the middle of its words is the mark itself.
@@ -245,7 +324,7 @@ for (const height of [900, 520]) {
 }
 
 test("a deadline just after midnight opens in sight", async ({ page }) => {
-  await open(page, { width: 1200, height: 800, early: at(1, 0, 20) });
+  await open(page, { width: 1200, height: 800, early: at(1, 0, 20), now: EVENING });
   const mark = due(page).filter({ hasText: "한지우님께 답장" });
   await expect
     .poll(() =>
@@ -300,7 +379,7 @@ test("two offers at one hour stand side by side, also beside an event", async ({
 });
 
 test("an offered time before nine opens in sight", async ({ page }) => {
-  await open(page, { width: 1200, height: 520, offers: [at(1, 7)] });
+  await open(page, { width: 1200, height: 520, offers: [at(1, 7)], now: EVENING });
   const offer = page.getByTestId("calendar-offer");
   await expect(offer).toHaveCount(1);
   await expect
@@ -317,30 +396,37 @@ test("an offered time before nine opens in sight", async ({ page }) => {
 for (const path of ["/calendar", "/settings"]) {
   test(`on the smallest window nothing ends under the bottom bar, ${path}`, async ({ page }) => {
     await open(page, { width: 466, height: 513 });
+    // Leaving a page half loaded cuts its requests, which Firefox reports as errors.
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
     await page.goto(path);
+    // Settings has no page of its own: it moves on to its first section.
+    if (path === "/settings") await page.waitForURL(/\/settings\/\w+/);
     const nav = page.getByRole("navigation").filter({ hasText: "어시스턴트" }).last();
     await expect(nav).toBeVisible();
     await page.waitForLoadState("networkidle");
-    const gap = await page.evaluate(() => {
-      for (const el of document.querySelectorAll("*")) {
-        const flow = getComputedStyle(el).overflowY;
-        if (/auto|scroll/.test(flow)) el.scrollTop = el.scrollHeight;
-      }
-      window.scrollTo(0, document.body.scrollHeight);
-      const bar = [...document.querySelectorAll("nav")].filter(
-        (n) => n.textContent?.includes("어시스턴트") && n.getBoundingClientRect().height > 0,
-      );
-      // The settings' own list of sections has that word too; the bar is the lowest.
-      const top = Math.max(...bar.map((n) => n.getBoundingClientRect().top));
-      const ends = [...document.querySelectorAll("#main a, #main button, #main input")]
-        .filter((e) => !bar.some((n) => n.contains(e)))
-        .map((e) => e.getBoundingClientRect())
-        .filter((r) => r.height > 2 && r.top < innerHeight)
-        .map((r) => r.bottom);
-      return ends.length === 0 ? null : top - Math.max(...ends);
-    });
-    expect(gap).not.toBeNull();
-    expect(gap as number).toBeGreaterThanOrEqual(0);
+    const readGap = () =>
+      page.evaluate(() => {
+        for (const el of document.querySelectorAll("*")) {
+          const flow = getComputedStyle(el).overflowY;
+          if (/auto|scroll/.test(flow)) el.scrollTop = el.scrollHeight;
+        }
+        window.scrollTo(0, document.body.scrollHeight);
+        const bar = [...document.querySelectorAll("nav")].filter(
+          (n) => n.textContent?.includes("어시스턴트") && n.getBoundingClientRect().height > 0,
+        );
+        // The settings' own list of sections has that word too; the bar is the lowest.
+        const top = Math.max(...bar.map((n) => n.getBoundingClientRect().top));
+        const ends = [...document.querySelectorAll("#main a, #main button, #main input")]
+          .filter((e) => !bar.some((n) => n.contains(e)))
+          .map((e) => e.getBoundingClientRect())
+          .filter((r) => r.height > 2 && r.top < innerHeight)
+          .map((r) => r.bottom);
+        return ends.length === 0 ? null : top - Math.max(...ends);
+      });
+    // Settings draws its rows a moment after the network is quiet.
+    await expect.poll(readGap).not.toBeNull();
+    expect((await readGap()) as number).toBeGreaterThanOrEqual(0);
   });
 }
 
@@ -476,3 +562,56 @@ for (const lang of ["ko", "en"] as const) {
     });
   }
 }
+
+/** The card that offers notifications: it stands over the page and asks nothing now. */
+const PUSH_OFFER = "푸시 알림 켜기";
+
+test.describe("a file of the calendar is missing for a moment", () => {
+  // The worker would fetch the file itself, past the made-up 404.
+  test.use({ serviceWorkers: "block" });
+  for (const asked of [false, true]) {
+    const name = asked ? ", also beside the offer of notifications" : "";
+    test(`coming from Home, it loads itself once more and is whole${name}`, async ({
+      page,
+      consoleGuard,
+    }) => {
+      // The missing file is this test's own doing. Firefox names the error only "Error".
+      consoleGuard.allow(/404 \(Not Found\)|ChunkLoadError|^Error$/);
+      if (asked) {
+        // Nobody has said yes or no yet, as in most browsers; a test browser says no.
+        await page.addInitScript(() =>
+          Object.defineProperty(Notification, "permission", { get: () => "default" }),
+        );
+      }
+      await page.clock.setFixedTime(NOW);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await signIn(page, { flags: PEOPLE, lang: "ko", theme: "light", handler });
+      let missing = true;
+      let lost = 0;
+      let opened = 0;
+      page.on("request", (request) => {
+        if (request.isNavigationRequest()) opened += 1;
+      });
+      await page.route(/\/_next\/static\/chunks\/app\/calendar\/page-[^/]+\.js$/, (route) => {
+        if (!missing) return route.continue();
+        lost += 1;
+        return route.fulfill({ status: 404, contentType: "text/html", body: "<p>Not found</p>" });
+      });
+      await page.goto("/today");
+      await page.locator(".ph-nav").getByRole("link", { name: "캘린더" }).click();
+      await expect.poll(() => lost).toBeGreaterThan(0);
+      if (asked) await expect(page.getByLabel(PUSH_OFFER)).toBeVisible();
+      await page.waitForTimeout(700);
+      await shot(page, "missing-files-calendar-before");
+      missing = false;
+      await expect.poll(() => opened, { timeout: 10_000 }).toBe(2);
+      await expect(page).toHaveURL(/\/calendar/);
+      await expect(page.locator(".ph-cal")).toBeVisible();
+      await expect(page.locator(".ph-cal-event", { hasText: "고객 통화" })).toBeVisible();
+      await expect(page.locator("#klorn-missing-files")).toHaveCount(0);
+      await page.waitForTimeout(3_500);
+      expect(opened).toBe(2);
+      await shot(page, "missing-files-calendar-after");
+    });
+  }
+});

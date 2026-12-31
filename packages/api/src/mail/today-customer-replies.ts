@@ -30,6 +30,7 @@ import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
 import { quoteDeliveredBy, readQuoteMessage } from "./gmail-quote-delivery.js";
 import { LastChecks } from "./last-check.js";
+import { withBodies } from "./mail-text-cache.js";
 import { priceRequestsRefused } from "./price-request-refused.js";
 import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
@@ -281,6 +282,10 @@ const candidateSelect = {
   repliedAt: true,
 } as const;
 
+/** The same without the text, for reads on every refresh (mail-text-cache.ts). */
+const { body: _text, ...candidateMeta } = candidateSelect;
+const candidateMetaSelect = { ...candidateMeta, updatedAt: true } as const;
+
 async function listCustomerMail(
   userId: string,
   now: Date,
@@ -322,25 +327,27 @@ async function listCustomerMail(
       },
     ],
   };
-  const reading = prisma.emailMessage.findMany({
-    where: {
-      ...open,
-      AND: [
-        ...open.AND,
-        {
-          OR: [
-            { category: "customer" },
-            ...customerMatches,
-            { OR: [quoteBody, ...quoteMatches], NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
-          ],
-        },
-      ],
-    },
-    orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
-    take: PAGE_SIZE + 1,
-    ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    select: candidateSelect,
-  });
+  const reading = prisma.emailMessage
+    .findMany({
+      where: {
+        ...open,
+        AND: [
+          ...open.AND,
+          {
+            OR: [
+              { category: "customer" },
+              ...customerMatches,
+              { OR: [quoteBody, ...quoteMatches], NOT: { labels: { has: "CATEGORY_PROMOTIONS" } } },
+            ],
+          },
+        ],
+      },
+      orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
+      take: PAGE_SIZE + 1,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      select: candidateMetaSelect,
+    })
+    .then((found) => withBodies(userId, found));
   const [rows, modelFinds] = await Promise.all([
     reading,
     cursor ? [] : listModelFinds(userId, open),
@@ -363,12 +370,13 @@ type CustomerMail = NonNullable<Awaited<ReturnType<typeof listCustomerMail>>>;
 async function listModelFinds(userId: string, open: Prisma.EmailMessageWhereInput) {
   const ids = modelReadRequestIds(userId);
   if (!ids.length) return [];
-  return prisma.emailMessage.findMany({
+  const found = await prisma.emailMessage.findMany({
     where: { ...open, id: { in: ids } },
     orderBy: [{ receivedAt: "desc" }, { id: "desc" }],
     take: MAX_MODEL_FINDS + PAGE_SIZE,
-    select: candidateSelect,
+    select: candidateMetaSelect,
   });
+  return withBodies(userId, found);
 }
 
 /** What tells whether a mail may be put to the model at all: no body, no preview. */

@@ -11,13 +11,15 @@ import multipart from "@fastify/multipart";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { recordEvent } from "../analytics.js";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireEntitled } from "../billing/entitlement-guard.js";
+import { requireOwnSend } from "../billing/entitlement-guard.js";
 import { composeV2OpenTo, peopleHomeOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { digestAttachments, normalizeAttachmentMime } from "../mail/attachment-digest.js";
 import { MAX_MAIL_FILES_BYTES } from "../mail/attachment-turn.js";
+import { sendNoRoom, takeSendRoom } from "../mail/free-send-limit.js";
+import { dropKeptOfDeleted } from "../mail/kept-rows.js";
 import { closeLeftInboxAttention, removeLeftInboxRow } from "../mail/left-inbox.js";
 import {
   ClientGoneError,
@@ -34,11 +36,7 @@ import {
   sendNewMessage,
 } from "../mail/manual-send.js";
 import { checkExtraRecipients } from "../mail/outbound-message.js";
-import {
-  canSendFrom,
-  mailActionsFor,
-  SEND_UNSUPPORTED_MESSAGE,
-} from "../mail/providers/dispatch.js";
+import { cannotSendAnswer, canSendFrom, mailActionsFor } from "../mail/providers/dispatch.js";
 import { imapRefusal, isImapFamily } from "../mail/providers/error-semantics.js";
 import { logProviderSoftFailure } from "../mail/providers/log-soft-failure.js";
 import { SEND_OUTCOME_UNKNOWN_MESSAGE } from "../mail/providers/send-outcome-unknown.js";
@@ -428,41 +426,50 @@ async function composeInTurn(request: FastifyRequest, reply: FastifyReply) {
     return reply.code(409).send({ error: COMPOSE_HASH_MISMATCH_MESSAGE });
   }
 
+  const recipients = 1 + extra.cc.length + extra.bcc.length;
   // Undo send (MAIL_V3): held with its attachments, then sent by the queue.
+  // Never a 202 for what cannot leave: a held send would only fail later.
+  if (!(await canSendFrom(uid, linkedId))) return reply.code(501).send(cannotSendAnswer(linkedId));
   const delaySeconds = await sendDelayFor(uid);
   if (delaySeconds > 0) {
-    if (!(await canSendFrom(uid, linkedId))) {
-      // Never a 202 for what cannot leave: a held send would only fail later.
-      return reply.code(501).send({ error: SEND_UNSUPPORTED_MESSAGE });
-    }
-    const held = await holdCompose({
-      userId: uid,
-      linkedInboxAccountId: linkedId,
-      payload: {
-        to,
-        subject,
-        body,
-        ...(original ? { originalEmailId: original.id } : {}),
-        ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
-        ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
-      },
-      files: attachments,
-      delaySeconds,
-    });
+    const taken = await takeSendRoom(request, { recipients, hold: true });
+    if (!taken.ok) return sendNoRoom(reply, taken);
+    const { room } = taken;
+    const held = await room.hold(() =>
+      holdCompose({
+        id: room.heldSendId,
+        userId: uid,
+        linkedInboxAccountId: linkedId,
+        payload: {
+          to,
+          subject,
+          body,
+          ...(original ? { originalEmailId: original.id } : {}),
+          ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
+          ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
+        },
+        files: attachments,
+        delaySeconds,
+      }),
+    );
     return reply.code(202).send({ ...held, attachedCount: attachments.length });
   }
 
-  const outcome = await sendComposedMessage({
-    userId: uid,
-    to,
-    subject,
-    body,
-    attachments,
-    linkedId,
-    cc: extra.cc,
-    bcc: extra.bcc,
-    original,
-  });
+  const taken = await takeSendRoom(request, { recipients, hold: false });
+  if (!taken.ok) return sendNoRoom(reply, taken);
+  const outcome = await taken.room.send(() =>
+    sendComposedMessage({
+      userId: uid,
+      to,
+      subject,
+      body,
+      attachments,
+      linkedId,
+      cc: extra.cc,
+      bcc: extra.bcc,
+      original,
+    }),
+  );
   switch (outcome.kind) {
     case "failed":
       return reply.code(502).send({ error: "Failed to send the email through Gmail." });
@@ -499,10 +506,10 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
   app.post(
     "/send",
     {
-      // Pro-only: sending mail is email_write, excluded from the free taster.
-      // The parent email plugin now uses requireAppAccess (free-tier gate), so
-      // this MUST carry its own requireEntitled or a free token could send.
-      preHandler: [requireAuth, requireEntitled],
+      // Mail the user wrote: Pro, and with FREE_OWN_SEND_ENABLED Free within a daily
+      // limit (takeSendRoom below). The parent email plugin only uses
+      // requireAppAccess, so this MUST carry its own guard.
+      preHandler: [requireAuth, requireOwnSend],
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -581,43 +588,54 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
           .send({ error: derived ? ANSWERED_INBOX_UNLINKED_MESSAGE : "Linked inbox not found" });
       }
       const linkedId = inbox.kind === "linked" ? inbox.id : null;
+      const recipients = 1 + extra.cc.length + extra.bcc.length;
       // Undo send (MAIL_V3): held for the user's delay, then sent by the queue
       // through the same code as below. 0 (MAIL_V3 closed: always) = at once.
+      // Never a 202 for what cannot leave: a held send would only fail later.
+      if (!(await canSendFrom(uid, linkedId))) {
+        return reply.code(501).send(cannotSendAnswer(linkedId));
+      }
       const delaySeconds = await sendDelayFor(uid);
       if (delaySeconds > 0) {
-        if (!(await canSendFrom(uid, linkedId))) {
-          // Never a 202 for what cannot leave: a held send would only fail later.
-          return reply.code(501).send({ error: SEND_UNSUPPORTED_MESSAGE });
-        }
-        const held = await holdSend({
-          userId: uid,
-          kind: "send",
-          linkedInboxAccountId: linkedId,
-          payload: {
-            to,
-            subject,
-            body,
-            originalEmailId: original?.id ?? null,
-            ...(followUp ? { followUpGmailId: followUp.gmailId } : {}),
-            ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
-            ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
-          },
-          delaySeconds,
-        });
+        const taken = await takeSendRoom(request, { recipients, hold: true });
+        if (!taken.ok) return sendNoRoom(reply, taken);
+        const { room } = taken;
+        const held = await room.hold(() =>
+          holdSend({
+            id: room.heldSendId,
+            userId: uid,
+            kind: "send",
+            linkedInboxAccountId: linkedId,
+            payload: {
+              to,
+              subject,
+              body,
+              originalEmailId: original?.id ?? null,
+              ...(followUp ? { followUpGmailId: followUp.gmailId } : {}),
+              ...(extra.cc.length > 0 ? { cc: extra.cc } : {}),
+              ...(extra.bcc.length > 0 ? { bcc: extra.bcc } : {}),
+            },
+            delaySeconds,
+          }),
+        );
         return reply.code(202).send(held);
       }
 
-      const outcome = await sendNewMessage({
-        userId: uid,
-        to,
-        subject,
-        body,
-        cc: extra.cc,
-        bcc: extra.bcc,
-        linkedId,
-        original,
-        followUp,
-      });
+      const taken = await takeSendRoom(request, { recipients, hold: false });
+      if (!taken.ok) return sendNoRoom(reply, taken);
+      const outcome = await taken.room.send(() =>
+        sendNewMessage({
+          userId: uid,
+          to,
+          subject,
+          body,
+          cc: extra.cc,
+          bcc: extra.bcc,
+          linkedId,
+          original,
+          followUp,
+        }),
+      );
       switch (outcome.kind) {
         case "receipt_unavailable":
           return reply.code(503).send(receiptUnavailable("send"));
@@ -645,8 +663,8 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
   app.post(
     "/compose",
     {
-      // Pro-only: compose+send is email_write. Same gate as /send.
-      preHandler: [requireAuth, requireEntitled],
+      // Same gate and limit as /send.
+      preHandler: [requireAuth, requireOwnSend],
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -780,6 +798,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
         // Gmail not connected — just remove from DB
         await prisma.emailMessage.deleteMany({ where: { id: email.id } });
         await closeLeftInboxAttention(uid, email.id);
+        await dropKeptOfDeleted(uid, [email.id]);
         noteEmailOutcome(uid, email.id, "ARCHIVED");
         return { success: true, warning: "Gmail not connected, removed locally only" };
       }
@@ -797,6 +816,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
     // mail left the inbox.
     await removeLeftInboxRow(uid, email.id);
     await closeLeftInboxAttention(uid, email.id);
+    await dropKeptOfDeleted(uid, [email.id]);
     noteEmailOutcome(uid, email.id, "ARCHIVED");
     return { success: true };
   });

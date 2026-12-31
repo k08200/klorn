@@ -146,7 +146,7 @@ describe("email routes (demo mode)", () => {
     vi.mocked(prisma.linkedInboxAccount.findFirst).mockResolvedValueOnce({
       id: "li-icloud",
     } as never);
-    vi.mocked(prisma.emailMessage.findMany).mockResolvedValueOnce([
+    const rows = [
       {
         id: "imap-1",
         gmailId: "icloud:42",
@@ -169,7 +169,11 @@ describe("email routes (demo mode)", () => {
         sentiment: null,
         needsReply: false,
       },
-    ] as never);
+    ];
+    // Which mails, then their rows.
+    vi.mocked(prisma.emailMessage.findMany)
+      .mockResolvedValueOnce(rows as never)
+      .mockResolvedValueOnce(rows as never);
     vi.mocked(prisma.emailMessage.count).mockResolvedValueOnce(1);
     const app = await buildApp();
     const res = await app.inject({ method: "GET", url: "/api/email", headers: auth() });
@@ -241,7 +245,9 @@ describe("email routes (demo mode)", () => {
       vi.mocked(prisma.linkedInboxAccount.findFirst).mockResolvedValueOnce({
         id: "li-icloud",
       } as never);
-      vi.mocked(prisma.emailMessage.findMany).mockResolvedValueOnce(rows as never);
+      vi.mocked(prisma.emailMessage.findMany)
+        .mockResolvedValueOnce(rows as never)
+        .mockResolvedValueOnce(rows as never);
       vi.mocked(prisma.emailMessage.count).mockResolvedValueOnce(2);
       const app = await buildApp();
       const res = await app.inject({ method: "GET", url: "/api/email", headers: auth() });
@@ -402,6 +408,7 @@ describe("email routes (demo mode)", () => {
           kind: "primary",
           purpose: null,
           needsReconnect: false,
+          canSend: false,
           provider: "GOOGLE",
           label: null,
           lastSyncedAt: null,
@@ -412,6 +419,7 @@ describe("email routes (demo mode)", () => {
           kind: "linked",
           purpose: null,
           needsReconnect: false,
+          canSend: true,
           provider: "GOOGLE",
           label: null,
           lastSyncedAt: null,
@@ -476,6 +484,45 @@ describe("email routes (demo mode)", () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().inboxes[0]).toMatchObject({ kind: "primary", needsReconnect: true });
     await app.close();
+  });
+
+  it("GET /inboxes says which account can send; one never connected is not 'reconnect'", async () => {
+    process.env.PROVIDER_INBOX_SELECTOR_ENABLED = "true";
+    process.env.IMAP_SEND_ENABLED = "true";
+    try {
+      const { prisma } = await import("../db.js");
+      const linked = (id: string, provider: string) => ({
+        id,
+        email: `${id}@example.com`,
+        needsReconnect: false,
+        provider,
+      });
+      const app = await buildApp();
+      const read = async () =>
+        (await app.inject({ method: "GET", url: "/api/email/inboxes", headers: auth() })).json()
+          .inboxes as { kind: string; needsReconnect: boolean; canSend: boolean }[];
+
+      vi.mocked(prisma.userToken.findFirst).mockResolvedValueOnce(null as never);
+      vi.mocked(prisma.linkedInboxAccount.findMany).mockResolvedValueOnce([
+        linked("naver", "NAVER"),
+        linked("outlook", "OUTLOOK"),
+        linked("other", "IMAP"),
+      ] as never);
+      const without = await read();
+      expect(without.map((i) => i.canSend)).toEqual([false, true, true, false]);
+      expect(without[0]).toMatchObject({ kind: "primary", needsReconnect: false });
+
+      // A connection that ran out is still an account: it says "reconnect", not "none".
+      for (const refreshToken of ["x", null]) {
+        vi.mocked(prisma.userToken.findFirst).mockResolvedValueOnce({ refreshToken } as never);
+        vi.mocked(prisma.linkedInboxAccount.findMany).mockResolvedValueOnce([] as never);
+        expect((await read())[0]).toMatchObject({ canSend: true, needsReconnect: !refreshToken });
+      }
+      await app.close();
+    } finally {
+      delete process.env.PROVIDER_INBOX_SELECTOR_ENABLED;
+      delete process.env.IMAP_SEND_ENABLED;
+    }
   });
 
   it("GET /inboxes carries the declared company domains", async () => {
@@ -746,6 +793,7 @@ describe("email routes (demo mode)", () => {
           kind: "primary",
           purpose: null,
           needsReconnect: false,
+          canSend: false,
           provider: "GOOGLE",
           label: null,
           lastSyncedAt: null,
@@ -756,6 +804,7 @@ describe("email routes (demo mode)", () => {
           kind: "linked",
           purpose: null,
           needsReconnect: false,
+          canSend: true,
           provider: "GOOGLE",
           label: null,
           lastSyncedAt: null,
@@ -766,6 +815,7 @@ describe("email routes (demo mode)", () => {
           kind: "linked",
           purpose: null,
           needsReconnect: false,
+          canSend: false,
           provider: "NAVER",
           label: null,
           lastSyncedAt: null,
@@ -1311,7 +1361,11 @@ describe("email routes (demo mode)", () => {
       expect(res.statusCode).toBe(200);
       return res.json().canReply;
     };
+    vi.mocked(prisma.userToken.findFirst).mockResolvedValueOnce({ id: "google" } as never);
     expect(await canReply(null)).toBe(true);
+    // Google never connected, or removed: the old mail is there, no way to send is.
+    vi.mocked(prisma.userToken.findFirst).mockResolvedValueOnce(null as never);
+    expect(await canReply(null)).toBe(false);
     // A mailbox on a server of the user's own: Klorn has no way to send from it.
     vi.mocked(prisma.linkedInboxAccount.findFirst).mockResolvedValue({ provider: "IMAP" } as never);
     try {

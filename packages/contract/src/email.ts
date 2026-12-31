@@ -298,6 +298,12 @@ export interface InboxOption {
   email: string | null;
   kind: "primary" | "linked";
   needsReconnect: boolean;
+  /**
+   * false = mail cannot leave from it: its provider has no sending, or it is the
+   * primary address of a person who never connected Google. An account that only
+   * needs reconnecting is `true` here. Optional on the wire: an older server sends none.
+   */
+  canSend?: boolean;
   provider: InboxProvider;
   /** Null until the user answers. */
   purpose: InboxPurpose | null;
@@ -744,6 +750,39 @@ export interface HeldSendStatusResponse {
   result: unknown;
 }
 
+/** A mail that could not be sent, kept for the person to open or discard. */
+export interface UnsentMail {
+  id: string;
+  /** "unconfirmed": no answer came, so it may have left; the person looks in Sent. */
+  state: "not_sent" | "unconfirmed";
+  /** The fixed code of HeldSendStatusResponse.errorCode, or null. */
+  reason: string | null;
+  kind: "send" | "compose" | "reply" | "forward";
+  /** The linked account it was to leave from; null = the main one. */
+  fromInboxId: string | null;
+  /** Empty for a reply whose answered mail is gone. */
+  to: string;
+  cc: string[];
+  bcc: string[];
+  subject: string;
+  /** All of it: a forward's holds the forwarded mail too. */
+  body: string;
+  /** A forward's own words, without the forwarded mail; null for the others. */
+  note: string | null;
+  /** The mail it answers or forwards. */
+  answersEmailId: string | null;
+  /** Names only: the files themselves are not kept. */
+  files: { name: string }[];
+  failedAt: string;
+  /** ISO time the text is deleted. */
+  keptUntil: string;
+}
+
+/** `GET /api/email/unsent` (FAILED_SEND_KEPT_ENABLED), newest first. */
+export interface UnsentMailResponse {
+  mails: UnsentMail[];
+}
+
 /** `POST /api/email/outbox/:id/cancel` (MAIL_V3); 409 when it already left. */
 export interface CancelHeldSendResponse {
   cancelled: true;
@@ -801,6 +840,16 @@ export interface ForwardEmailRequest {
    * a second try after a lost answer: the same request is then sent only once.
    */
   requestId?: string;
+}
+
+/** 429 from send, compose, reply and forward: a Free user's day is full. Nothing was sent. */
+export interface FreeSendLimitError {
+  error: string;
+  code: "FREE_SEND_LIMIT";
+  /** People a Free user may write to in any 24 hours. */
+  limit: number;
+  /** ISO time from which this mail can be sent. */
+  opensAt: string;
 }
 
 /** The `code` beside `error` when a forward stopped before anything left. */

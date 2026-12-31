@@ -24,4 +24,6 @@ beforeEach(async () => {
   // factory left out. The module's type still names it, so a rename fails tsc.
   if ("resetOverrideCache" in overrides) overrides.resetOverrideCache();
   resetSchedulerHeartbeats();
+  // Rows an earlier test left in memory; imported here for a test that resets modules.
+  (await import("../kept-rows-memory.js")).clearKeptRows();
 });

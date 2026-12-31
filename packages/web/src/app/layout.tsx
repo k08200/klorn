@@ -13,15 +13,18 @@ import DesktopToastRouter from "../components/desktop-toast-router";
 import GoogleReconnectBanner from "../components/google-reconnect-banner";
 import KeyboardShortcuts from "../components/keyboard-shortcuts";
 import NativeBridgeMount from "../components/native-bridge-mount";
+import NoticeStack from "../components/notice-stack";
 import Providers from "../components/providers";
 import PushOnboardingBanner from "../components/push-onboarding-banner";
 import PushRegister from "../components/push-register";
 import PwaPrompts from "../components/pwa-prompts";
 import SkipLink from "../components/skip-link";
 import ServiceWorkerRegister from "../components/sw-register";
+import { missingFilesScript } from "../lib/missing-files";
 import { densityV3Enabled, platformStampScript } from "../lib/platform-stamp";
 import "./globals.css";
 import "./glass.css";
+import "./liquid.css";
 
 // Self-hosted at build time by next/font (no runtime request to Google —
 // the strict CSP stays intact). Korean text falls through to Pretendard
@@ -83,6 +86,8 @@ export const viewport: Viewport = {
 // DENSITY_V3 build flag (default ON; =0 stamps every device "default").
 const PLATFORM_STAMP = platformStampScript(densityV3Enabled());
 
+const MISSING_FILES = missingFilesScript();
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
@@ -91,6 +96,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <head>
+        {/* Before any other script of ours: it sees one that cannot be loaded. */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a build-time constant, no request data
+          dangerouslySetInnerHTML={{ __html: MISSING_FILES }}
+        />
         {/* Stamp .dark before first paint (stored override, else OS) — a
             post-hydration toggle would flash the wrong theme. */}
         <script
@@ -116,8 +126,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ServiceWorkerRegister />
           <PushRegister />
           <GoogleReconnectBanner />
-          <PushOnboardingBanner />
-          <PwaPrompts />
+          <NoticeStack>
+            <PushOnboardingBanner />
+            <PwaPrompts />
+          </NoticeStack>
           <AutostartPrompt />
           <DesktopToastRouter />
           <NativeBridgeMount />

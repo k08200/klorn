@@ -10,9 +10,14 @@
  * cycle. Must NOT import email-sync.ts (the sync orchestrator imports THIS).
  */
 
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
-import { mailAutoTidyOpenTo } from "../config.js";
+import {
+  billCompareOpenTo,
+  couponKeepOpenTo,
+  mailAutoTidyOpenTo,
+  valueAskMayRun,
+} from "../config.js";
 import { prisma } from "../db.js";
 import { track } from "../handover/running-work.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
@@ -35,6 +40,7 @@ import {
 } from "../mail/list-unsubscribe.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { enforceSenderBlockOnArrival } from "../mail/sender-block-enforce.js";
+import { RESYNC_SELECT, type StoredMail } from "../mail/stored-mails.js";
 import { reserveAutoUnsubscribe } from "../mail/unsubscribe-quota.js";
 import { isVerificationSubject } from "../mail/verification-code.js";
 import { notifyConversationsUpdated } from "../notify/conversations-updated.js";
@@ -123,25 +129,6 @@ async function storedHtmlMissing(rowId: string): Promise<boolean> {
   return false;
 }
 
-/// The columns a re-sync of a stored message compares, instead of the whole row
-/// (the select names its columns in the SQL, which leaves the API on every pass).
-/// Never the stored HTML: its presence is checked apart (storedHtmlMissing).
-function resyncSelect() {
-  return {
-    id: true,
-    isRead: true,
-    isStarred: true,
-    labels: true,
-    fromAddress: true,
-    snippet: true,
-    listUnsubscribeMailto: true,
-    listUnsubscribeUrl: true,
-    listUnsubscribeOneClick: true,
-    linkedInboxAccountId: true,
-    messageIdHeader: true,
-  } satisfies Prisma.EmailMessageSelect;
-}
-
 function sameStoredValue(stored: unknown, next: unknown): boolean {
   if (Array.isArray(stored) && Array.isArray(next)) {
     return stored.length === next.length && stored.every((value, i) => value === next[i]);
@@ -156,25 +143,13 @@ function changesStoredRow(stored: object, data: Record<string, unknown>): boolea
   return Object.entries(data).some(([column, value]) => !sameStoredValue(row[column], value));
 }
 
-/**
- * Bring the stored row of a message up to date (flags, labels, backfills) and
- * resolve with its id, or null when it has no row. Never creates one: the IMAP
- * poll calls it for a message it listed without its body, and a row deleted in
- * between must not come back empty.
- */
-export async function resyncStoredEmail(
-  userId: string,
+/// The columns a re-sync writes when any of them differs from the stored row.
+async function resyncedColumns(
+  existing: StoredMail,
   email: GmailRawEmail,
-  options: { linkedInboxAccountId?: string | null; refreshBody?: boolean } = {},
-): Promise<string | null> {
-  const existing = await prisma.emailMessage.findUnique({
-    where: { userId_gmailId: { userId, gmailId: email.gmailId } },
-    select: resyncSelect(),
-  });
-
-  if (!existing) return null;
-
-  const resynced = {
+  options: ResyncOptions,
+): Promise<Prisma.EmailMessageUncheckedUpdateInput> {
+  return {
     isRead: email.isRead,
     isStarred: email.isStarred,
     labels: email.labels,
@@ -206,15 +181,60 @@ export async function resyncStoredEmail(
       ? { messageIdHeader: email.messageIdHeader }
       : {}),
   };
+}
+
+interface ResyncOptions {
+  linkedInboxAccountId?: string | null;
+  refreshBody?: boolean;
+  /// The row as storedMails (mail/stored-mails.ts) just read it for the whole
+  /// batch. It only spares the read of a mail that needs no write; a write is
+  /// always decided on a fresh read.
+  stored?: StoredMail;
+}
+
+/// The stored row of a message that a re-sync would leave as it is, or null.
+async function unchangedStored(
+  email: GmailRawEmail,
+  options: ResyncOptions,
+): Promise<StoredMail | null> {
+  const { stored } = options;
+  if (!stored || email.attachments.length > 0) return null;
+  return changesStoredRow(stored, await resyncedColumns(stored, email, options)) ? null : stored;
+}
+
+/**
+ * Bring the stored row of a message up to date (flags, labels, backfills) and
+ * resolve with its id, or null when it has no row. Never creates one: the IMAP
+ * poll calls it for a message it listed without its body, and a row deleted in
+ * between must not come back empty.
+ */
+export async function resyncStoredEmail(
+  userId: string,
+  email: GmailRawEmail,
+  options: ResyncOptions = {},
+): Promise<string | null> {
+  const unchanged = await unchangedStored(email, options);
+  const existing =
+    unchanged ??
+    (await prisma.emailMessage.findUnique({
+      where: { userId_gmailId: { userId, gmailId: email.gmailId } },
+      select: RESYNC_SELECT,
+    }));
+
+  if (!existing) return null;
+
   // Most re-syncs change nothing (the IMAP poll re-reads its window every
   // cycle, the spam sweep every minute). Writing those back cost an UPDATE
   // per message per pass, and returning the whole row made its SQL ~1.7 KB.
-  if (changesStoredRow(existing, resynced)) {
-    await prisma.emailMessage.update({
-      where: { id: existing.id },
-      data: resynced,
-      select: { id: true },
-    });
+  if (!unchanged) {
+    const resynced = await resyncedColumns(existing, email, options);
+    if (changesStoredRow(existing, resynced)) {
+      await prisma.emailMessage.update({
+        where: { id: existing.id },
+        data: resynced,
+        select: { id: true },
+      });
+    }
   }
   if (email.attachments.length > 0) {
     await upsertEmailAttachments({
@@ -258,6 +278,11 @@ export async function persistGmailEmail(
     /// lane come back with it, and run no judge, commitment mining or attachment
     /// analysis — the mail was judged when it first arrived. Never set by a sync.
     restoreEmailId?: string;
+    /// See ResyncOptions.
+    stored?: StoredMail;
+    /// With restoreEmailId: read it for a coupon or a higher bill again, because what
+    /// was kept of it was deleted with it (mail/kept-rows.ts).
+    keepAgain?: boolean;
   } = {},
 ): Promise<{ emailId: string; isNew: boolean }> {
   const storedId = await resyncStoredEmail(userId, email, options);
@@ -346,7 +371,13 @@ export async function persistGmailEmail(
     }
   }
   // A restored mail keeps what it had: no fresh judge, mining or interrupt.
-  if (options.restoreEmailId) return { emailId: createdEmail.id, isNew: true };
+  if (options.restoreEmailId) {
+    if (options.keepAgain) {
+      const accountId = options.linkedInboxAccountId ?? null;
+      void track("keep-from-mail", keepFromMail(userId, createdEmail.id, email, accountId, true));
+    }
+    return { emailId: createdEmail.id, isNew: true };
+  }
   const commitmentText = [email.subject, email.body || email.snippet].filter(Boolean).join("\n\n");
   // Skip commitment mining for promotional/marketing mail: it never carries a
   // personal promise, and its "X will …" copy otherwise becomes a fake ledger
@@ -455,6 +486,21 @@ export async function persistGmailEmail(
         extra: { userId, emailId: createdEmail.id, gmailId: email.gmailId },
       });
       return null;
+    })
+    // Coupons and higher bills: after the lane is set and rung for, so they can neither
+    // delay nor change it, and the judge's suspicion of fraud is known.
+    .then((tier) => {
+      void track(
+        "keep-from-mail",
+        keepFromMail(
+          userId,
+          createdEmail.id,
+          email,
+          options.linkedInboxAccountId ?? null,
+          tier !== null,
+        ),
+      );
+      return tier;
     })
     // Sender block (docs/design/mail-cleanup-actions.md, PR4): once the judge
     // settled (its item written, or failed), mail from a sender the user blocked
@@ -608,6 +654,112 @@ export interface JudgeableEmailRow {
   linkedInboxAccountId?: string | null;
   /** The provider thread id, when the caller selected it (NT0 push `threadId`). */
   threadId?: string | null;
+}
+
+/**
+ * A bill clearly higher than usual (BILL_COMPARE_ENABLED) and a coupon the mail gives the
+ * user (COUPON_KEEP_ENABLED), by fixed rules. Then one question to the model about a mail
+ * that may hold either (VALUE_MODEL_READ_ENABLED), only for a mail that has its lane, and
+ * only once the rules have written what they keep: the answer corrects it. Each is loaded
+ * only while its switch is on. Never rejects.
+ */
+async function keepFromMail(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+  hasLane: boolean,
+): Promise<void> {
+  if (billCompareOpenTo(userId)) await startBillKeep(userId, emailId, email, accountId);
+  if (couponKeepOpenTo(userId)) await startCouponKeep(userId, emailId, email, accountId);
+  if (hasLane && valueAskMayRun(userId)) {
+    await startValueAsk(userId, emailId, email, accountId);
+  }
+}
+
+async function startBillKeep(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+): Promise<void> {
+  try {
+    const { keepBillFrom } = await import("../mail/kept-bills.js");
+    await keepBillFrom(userId, {
+      id: emailId,
+      from: email.from,
+      subject: email.subject,
+      snippet: email.snippet,
+      body: coercePlainBody(email.body || null, email.htmlBody || null),
+      fromAddress: normalizedFromAddress(email.from),
+      linkedInboxAccountId: accountId,
+      dmarcPass: dmarcPassColumn(email).dmarcPass ?? null,
+      receivedAt: email.receivedAt,
+      html: email.htmlBody,
+    });
+  } catch (err) {
+    captureDbFailure("[FIREWALL] bill keep failed", err, {
+      tags: { scope: "bill.keep-load" },
+      extra: { userId, emailId },
+    });
+  }
+}
+
+async function startCouponKeep(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+): Promise<void> {
+  try {
+    const { keepCouponFrom } = await import("../mail/kept-coupons.js");
+    await keepCouponFrom(userId, emailId, {
+      from: email.from,
+      subject: email.subject,
+      body: coercePlainBody(email.body || null, email.htmlBody || null) || email.snippet,
+      accountId,
+      labels: email.labels,
+      receivedAt: email.receivedAt,
+      hasListUnsubscribe: email.hasListUnsubscribe,
+      dmarcPass: dmarcPassColumn(email).dmarcPass === true,
+      html: email.htmlBody,
+    });
+  } catch (err) {
+    captureDbFailure("[FIREWALL] coupon keep failed", err, {
+      tags: { scope: "coupon.keep-load" },
+      extra: { userId, emailId },
+    });
+  }
+}
+
+async function startValueAsk(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+): Promise<void> {
+  try {
+    const { queueValueAsk } = await import("../mail/value-ask-queue.js");
+    queueValueAsk(userId, {
+      id: emailId,
+      from: email.from,
+      subject: email.subject,
+      snippet: email.snippet,
+      body: coercePlainBody(email.body || null, email.htmlBody || null),
+      html: email.htmlBody,
+      labels: email.labels,
+      receivedAt: email.receivedAt,
+      hasListUnsubscribe: email.hasListUnsubscribe,
+      fromAddress: normalizedFromAddress(email.from),
+      linkedInboxAccountId: accountId,
+      dmarcPass: dmarcPassColumn(email).dmarcPass ?? null,
+    });
+  } catch (err) {
+    captureDbFailure("[FIREWALL] value ask not queued", err, {
+      tags: { scope: "value-ask.load" },
+      extra: { userId, emailId },
+    });
+  }
 }
 
 /**
@@ -924,6 +1076,34 @@ const BACKFILL_SCAN_LIMIT = 200;
 const BACKFILL_BATCH = 10;
 
 /**
+ * Among the BACKFILL_SCAN_LIMIT newest recent mails, those without an
+ * AttentionItem: at most BACKFILL_BATCH, the oldest first so a backlog drains in
+ * arrival order. The database compares the two tables, because this runs on
+ * every sync tick for every user and almost always finds nothing.
+ */
+async function unjudgedMailIds(userId: string): Promise<string[]> {
+  const cutoff = new Date(Date.now() - BACKFILL_LOOKBACK_MS);
+  const oldEnough = isJudgeV3PolicyEnabled(userId)
+    ? Prisma.sql`AND e."createdAt" <= ${new Date(Date.now() - V3_BACKFILL_MIN_AGE_MS)}`
+    : Prisma.empty;
+  const rows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+    SELECT r."id"
+    FROM (
+      SELECT e."id", e."receivedAt" FROM "EmailMessage" e
+      WHERE e."userId" = ${userId} AND e."receivedAt" >= ${cutoff} ${oldEnough}
+      ORDER BY e."receivedAt" DESC
+      LIMIT ${BACKFILL_SCAN_LIMIT}
+    ) r
+    WHERE NOT EXISTS (
+      SELECT 1 FROM "AttentionItem" a
+      WHERE a."userId" = ${userId} AND a."source" = 'EMAIL' AND a."sourceId" = r."id"
+    )
+    ORDER BY r."receivedAt" ASC
+    LIMIT ${BACKFILL_BATCH}`);
+  return rows.map(({ id }) => id);
+}
+
+/**
  * Re-judge recently-synced emails that have no AttentionItem.
  *
  * The inline judge (above) is fire-and-forget: a transient LLM/DB failure, or
@@ -936,35 +1116,7 @@ const BACKFILL_BATCH = 10;
  * re-judged.
  */
 export async function backfillEmailAttentionItems(userId: string): Promise<number> {
-  const cutoff = new Date(Date.now() - BACKFILL_LOOKBACK_MS);
-  const youngest = isJudgeV3PolicyEnabled(userId)
-    ? { createdAt: { lte: new Date(Date.now() - V3_BACKFILL_MIN_AGE_MS) } }
-    : {};
-  // The scan reads ids only. It runs on every sync tick for every user and
-  // almost always finds nothing to judge, so reading the judgeable columns
-  // (the body above all) for all BACKFILL_SCAN_LIMIT rows moved ~1.5 GB a day
-  // from the database to throw away. Those columns are read below for the at
-  // most BACKFILL_BATCH rows that are actually judged.
-  const recent = (await prisma.emailMessage.findMany({
-    where: { userId, receivedAt: { gte: cutoff }, ...youngest },
-    select: { id: true },
-    orderBy: { receivedAt: "desc" },
-    take: BACKFILL_SCAN_LIMIT,
-  })) as Array<{ id: string }>;
-  if (recent.length === 0) return 0;
-
-  const judged = (await prisma.attentionItem.findMany({
-    where: { userId, source: "EMAIL", sourceId: { in: recent.map((e) => e.id) } },
-    select: { sourceId: true },
-  })) as Array<{ sourceId: string }>;
-  const judgedIds = new Set(judged.map((a) => a.sourceId));
-
-  // Oldest-first within the batch so a backlog drains in arrival order.
-  const unjudgedIds = recent
-    .filter((e) => !judgedIds.has(e.id))
-    .reverse()
-    .slice(0, BACKFILL_BATCH)
-    .map((e) => e.id);
+  const unjudgedIds = await unjudgedMailIds(userId);
   if (unjudgedIds.length === 0) return 0;
 
   const rows = (await prisma.emailMessage.findMany({

@@ -7,6 +7,7 @@
 import type { ForwardEmailRequest, ForwardErrorCode } from "@klorn/contract";
 import type { ForwardDraft } from "../../../../components/mail/forward-draft-store";
 import { apiErrorField, apiErrorStatus, isSendOutcomeUnknown } from "../../../../lib/entitlement";
+import { isRestarting } from "../../../../lib/write-failure";
 
 export const MAX_FORWARD_FILES = 10;
 export const MAX_FORWARD_BYTES = 20 * 1024 * 1024;
@@ -77,6 +78,7 @@ const ERROR_KEYS: Record<ForwardErrorCode, string> = {
 /** The sentence for a forward that was refused, or whose answer never came, as an i18n key. */
 export function forwardErrorKey(err: unknown): string {
   if (isSendOutcomeUnknown(err)) return "chat.action.sendUnknown";
+  if (isRestarting(err)) return "write.restarting";
   const code = apiErrorField(err, "code");
   if (code === "FORWARD_FILE_UNREADABLE" && apiErrorField(err, "file")) {
     return "forward.error.fileNamed";

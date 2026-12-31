@@ -87,6 +87,12 @@ export interface ReplyDraft {
   files?: File[];
   /** Its files were let go while another reply took some; said until new ones are picked. */
   filesDropped?: boolean;
+  /** Names of files a mail that could not be sent had: to be added again. */
+  filesLost?: readonly string[];
+  /** The mail on Home these words come from (lib/unsent-mail.ts). */
+  unsentId?: string;
+  /** It came back here because it was refused. */
+  refused?: boolean;
   /** The text Klorn put in; a body that differs from it is the person's own. */
   filledBody?: string;
 }

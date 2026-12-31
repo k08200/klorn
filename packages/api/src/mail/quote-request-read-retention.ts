@@ -9,6 +9,9 @@
  * indexed query a day
  * ((event, createdAt)). Two instances running at once only delete the same
  * rows, so there is no lease.
+ *
+ * The same daily run removes kept coupons and bills whose mail or workspace went while
+ * a release without them ran (kept-rows-heal.ts).
  */
 
 import { withSystem } from "../db-tenant.js";
@@ -17,6 +20,7 @@ import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { newWork } from "../work-context.js";
 import { CLOSED_EVENT } from "./customer-reply-closed-log.js";
+import { healKeptRows } from "./kept-rows-heal.js";
 import { MODEL_READ_EVENT, MODEL_READ_KEEP_DAYS } from "./quote-request-model-queue.js";
 
 const event = { in: [MODEL_READ_EVENT, CLOSED_EVENT] };
@@ -61,6 +65,7 @@ async function tick(): Promise<void> {
       tags: { scope: SCHEDULER },
     });
   }
+  await healKeptRows();
 }
 
 let intervalId: ReturnType<typeof setInterval> | null = null;

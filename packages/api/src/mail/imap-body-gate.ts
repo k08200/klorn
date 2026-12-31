@@ -18,8 +18,8 @@
  * process, so one the server cannot serve does not take the place of the others.
  */
 
-import { prisma } from "../db.js";
 import { formatImapMessageId } from "./imap-message-id.js";
+import { type StoredMail, storedMails } from "./stored-mails.js";
 
 export const BODY_RECHECKS_PER_POLL = 5;
 const MAX_RECHECKS = 3;
@@ -54,17 +54,16 @@ export function rememberBodyRead(scope: BodyGateScope, uid: number, complete: bo
   reads.set(key, next);
 }
 
-/** The window's UIDs split into those to download and those whose flags are enough. */
+/**
+ * The window's UIDs split into those to download and those whose flags are enough,
+ * the latter with their stored row.
+ */
 export async function splitWindow(
   scope: BodyGateScope,
   uids: readonly number[],
-): Promise<{ download: Set<number>; flagsOnly: Set<number> }> {
+): Promise<{ download: Set<number>; flagsOnly: Map<number, StoredMail> }> {
   const idOf = (uid: number) => formatImapMessageId(scope.idPrefix, scope.email, uid);
-  const rows = await prisma.emailMessage.findMany({
-    where: { userId: scope.userId, gmailId: { in: uids.map(idOf) } },
-    select: { gmailId: true },
-  });
-  const stored = new Set(rows.map((row) => row.gmailId));
+  const stored = await storedMails(scope.userId, uids.map(idOf));
   const recheck = uids
     .filter((uid) => stored.has(idOf(uid)))
     .map((uid) => ({ uid, tries: reads.get(readKey(scope, uid)) ?? 0 }))
@@ -73,7 +72,12 @@ export async function splitWindow(
     .slice(0, BODY_RECHECKS_PER_POLL)
     .map(({ uid }) => uid);
   const download = new Set([...uids.filter((uid) => !stored.has(idOf(uid))), ...recheck]);
-  return { download, flagsOnly: new Set(uids.filter((uid) => !download.has(uid))) };
+  const flagsOnly = new Map<number, StoredMail>();
+  for (const uid of uids) {
+    const row = stored.get(idOf(uid));
+    if (row && !download.has(uid)) flagsOnly.set(uid, row);
+  }
+  return { download, flagsOnly };
 }
 
 /** Test hook. */

@@ -74,6 +74,7 @@ vi.mock("../learning/contact-engagement.js", () => ({
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: vi.fn(async () => {}),
+  requireOwnSend: vi.fn(async () => {}),
 }));
 vi.mock("../routes/email.js", () => ({
   safeAttachmentFilename: (name: string) => name,

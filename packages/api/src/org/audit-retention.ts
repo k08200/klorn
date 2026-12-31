@@ -53,8 +53,9 @@ const SCHEDULER = "org-audit-retention";
 const OVERDUE_GRACE_MS = 2 * DAY_MS;
 
 export function isOrgAuditRetentionDisabled(): boolean {
-  const raw = (process.env.ORG_AUDIT_RETENTION_DISABLED ?? "").trim().toLowerCase();
-  return raw === "true" || raw === "1";
+  return ["true", "1", "yes", "on"].includes(
+    (process.env.ORG_AUDIT_RETENTION_DISABLED ?? "").trim().toLowerCase(),
+  );
 }
 
 export function orgAuditCutoff(now: Date): Date {

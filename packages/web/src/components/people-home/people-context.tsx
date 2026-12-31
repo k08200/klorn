@@ -20,6 +20,7 @@ import {
   type Writing,
   withHeld,
 } from "../../lib/people-home";
+import { alsoUnsent } from "../../lib/unsent-words";
 import { useDisplayTimeZone } from "../../lib/use-time-zone";
 import { PeopleContext, type PeopleState, usePeopleHome } from "./people-state";
 import { usePeople } from "./use-people";
@@ -70,6 +71,7 @@ export function PeopleProvider({ active, children }: { active: boolean; children
   const refresh = useInvalidateNeedsYou();
   useEffect(() => () => leaving.forEach((timer) => void window.clearTimeout(timer)), [leaving]);
   const drafts = useRef(new Map<string, string>()).current;
+  useEffect(() => alsoUnsent(() => [...drafts.values()].some((text) => text.trim())), [drafts]);
   const openDrafts = useRef(new Map<string, Writing>()).current;
   const inFlight = useRef(new Set<string>()).current;
   const [sending, setSending] = useState<ReadonlySet<string>>(new Set());
@@ -171,7 +173,9 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       window.clearTimeout(leaving.get(emailId));
       const gone = () => {
         leaving.delete(emailId);
-        setLeft((prev) => new Map([...prev, [emailId, Date.now()]]));
+        // Read here: the updater may run only once the page draws, after the list came.
+        const at = Date.now();
+        setLeft((prev) => new Map([...prev, [emailId, at]]));
         void refresh();
       };
       leaving.set(emailId, window.setTimeout(gone, leavesInMs));

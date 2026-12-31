@@ -1,28 +1,35 @@
 # Profile photos
 
 Status: built behind `PROFILE_PHOTOS_ENABLED` (default OFF). Founder order of
-2026-12-30: a company joins Klorn as a whole, its people have a photo, and the
-photo of a mail's sender is shown to other Klorn users, with three choices: only
-my company, other companies too, or not at all.
+2026-12-30, made precise on 2026-12-31: photos work as in a company's own chat.
+They exist only between people of companies on the team plan. Each person chooses:
+only my company, people of other such companies too, or not at all.
 
 ## Who sees a photo
 
-Two levels, both read on every request (`src/profile-photo/sharing.ts`), so a
-change, a leave or a removal counts on the next read and nothing is rewritten.
+A **company** here is an organization with an active (or trialing) team
+subscription, while `TEAMS_ENABLED` is open (`company.ts`). Everyone in it counts,
+with or without a seat: the company is the customer. Someone outside such a
+company has no photo setting, shows no photo and sees none.
+
+Two levels, both read on every request (`sharing.ts`), so a change, a leave, a
+removal or an ended plan counts on the next read and nothing is rewritten.
 
 | | Set by | Values | Default |
 |---|---|---|---|
-| Company limit, `Organization.photoSharing` | the owner, audited as `settings.changed` | nobody, company, every Klorn user | company |
-| Own choice, `ProfilePhoto.sharing` | the person | the same, never wider than the limit | company; without a company, nobody |
+| Company limit, `Organization.photoSharing` | the owner, audited as `settings.changed` | nobody, company, other companies too | company |
+| Own choice, `ProfilePhoto.sharing` | the person | the same, never wider than the limit | company |
 
+- The widest value is stored as `KLORN`. It means people of other companies on the
+  plan, never someone without one.
 - Raising the limit widens nobody by itself: a person who never chose stays at
   "company".
-- A choice counts only in the organization it was made in (`sharingOrgId`).
-  Someone who shared with every Klorn user under one company is back to "nobody"
-  after leaving it. "Nobody" counts everywhere.
-- Membership and the limit are read whatever `TEAMS_ENABLED` says: closing the
-  organization pages must not lift an owner's limit.
-- A paid seat is not required.
+- A choice counts only in the organization it was made in (`sharingOrgId`), so
+  nobody goes on sharing widely after changing companies. "Nobody" counts
+  everywhere.
+- When the plan ends or the person leaves, the photo is shown to nobody and stays
+  stored. Its owner still finds it in Settings and can remove it; it is shown
+  again when the company's plan is active again.
 
 ## When a sender's photo is answered
 
@@ -36,7 +43,8 @@ response, with a fixed number of queries (`sender-photos.ts`). All must hold:
    accounts hold (a shared mailbox) is no single person's face. The asking user's
    own address does not count: a website's contact form often sends from it under
    the visitor's name.
-4. The person's choice, under the company's limit, includes the asking user.
+4. Both are in a company on the team plan, and the person's choice, under their
+   company's limit, includes the asking user.
 5. The mail carries no caution (`mail/mail-caution.ts`, `cautionedAmong`).
 
 Anything else is absent without a reason, so the answer never says whether an
@@ -96,5 +104,5 @@ wipe delete the row. `GET /api/user/me/export` holds the picture and the choice.
 ## Before turning it on for everyone
 
 1. The migration `20261230120000_profile_photo` applied before the code.
-2. For "only my company" to mean anything, companies must be able to join:
-   `TEAMS_ENABLED` and the team prices (`pricing-tiers.md`).
+2. `TEAMS_ENABLED` and the team prices (`pricing-tiers.md`): until a company can
+   subscribe, nobody has a photo setting.

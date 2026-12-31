@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { ADVERTISED_PRO_PRICE_WEB } from "../billing/advertised-price.js";
 import { cancelOrphanSubscription } from "../billing/cancel-orphan-subscription.js";
 import { verifyPaddleSignature } from "../billing/paddle.js";
+import { checkPlanPaddlePriceEvent } from "../billing/paddle-plan-price-check.js";
 import { checkPaddlePriceEvent } from "../billing/paddle-price-check.js";
 import { checkTeamPaddlePriceEvent } from "../billing/paddle-team-price-check.js";
 import { PLANS, stripe } from "../billing/stripe.js";
@@ -446,6 +447,13 @@ export async function webhookRoutes(app: FastifyInstance) {
         } catch (err) {
           captureDbFailure("[PADDLE] webhook team price check failed", err, {
             tags: { scope: "paddle.webhook.team_price_check" },
+          });
+        }
+        try {
+          checkPlanPaddlePriceEvent({ eventType: body.event_type, data: body.data });
+        } catch (err) {
+          captureDbFailure("[PADDLE] webhook plan price check failed", err, {
+            tags: { scope: "paddle.webhook.plan_price_check" },
           });
         }
       }

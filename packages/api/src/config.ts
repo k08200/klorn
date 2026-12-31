@@ -165,6 +165,16 @@ export function featureOpenTo(userId: string, envNames: readonly string[]): bool
   return restriction.kind === "only" && restriction.userIds.includes(userId);
 }
 
+// Free users send the mail they wrote themselves: POST /api/email/send, /compose,
+// /:id/reply and /:id/forward, within FREE_OWN_SEND_RECIPIENTS a day
+// (billing/own-send.ts, mail/free-send-limit.ts). Everything that writes text with
+// AI stays Pro. OFF by default (repo doctrine), cohort-capable, read per call. It
+// changes nothing while PAYWALL_ENABLED is off: everyone may send then.
+export const FREE_OWN_SEND_FLAG = "FREE_OWN_SEND_ENABLED";
+export function freeOwnSendOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [FREE_OWN_SEND_FLAG]);
+}
+
 /** Which users a feature reaches: everyone, no one, or only these (the cohort). */
 export type CohortRestriction =
   | { kind: "all" }
@@ -895,7 +905,8 @@ export function teamsOpenTo(userId: string): boolean {
 // Profile photos (src/profile-photo/): a person's own photo, shown beside their
 // proven mail to the people they chose. OFF by default (repo doctrine). Takes
 // the rollout cohort; read per call. The pictures are in the database, so no
-// other flag or service is needed. While closed every route answers the default 404 and `/me` reports `user.profilePhotos: false`.
+// service is needed. Photos are for companies on the team plan, so they also
+// need TEAMS_ENABLED (profile-photo/company.ts). While closed every route answers the default 404 and `/me` reports `user.profilePhotos: false`.
 export const PROFILE_PHOTOS_FLAG = "PROFILE_PHOTOS_ENABLED";
 export function profilePhotosLive(): boolean {
   return flagMode(PROFILE_PHOTOS_FLAG) !== "off";
@@ -1020,12 +1031,53 @@ export function codeTidyOfferOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [CODE_TIDY_OFFER_FLAG, "MAIL_AUTO_TIDY_ENABLED"]);
 }
 
+// Coupons, credits and gifts a mail gave the user, kept on Home with one reminder
+// (mail/kept-coupons.ts). OFF by default (repo doctrine), cohort-capable, read per
+// call. Off: no mail is read for one, no reminder goes out, /api/coupons is a 404
+// and `/me` reports `user.couponKeep: false`.
+export const COUPON_KEEP_FLAG = "COUPON_KEEP_ENABLED";
+export function couponKeepReach(): CohortRestriction {
+  return cohortRestriction([COUPON_KEEP_FLAG]);
+}
+export function couponKeepOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [COUPON_KEEP_FLAG]);
+}
+export function couponKeepLive(): boolean {
+  return flagMode(COUPON_KEEP_FLAG) !== "off";
+}
+
+// "₩84,000 more than last month" above a recurring bill that is clearly higher than
+// the user's own earlier ones (mail/bill-note.ts). OFF by default (repo doctrine),
+// cohort-capable, read per call. Off: no bill is read and no earlier mail is looked up.
+export const BILL_COMPARE_FLAG = "BILL_COMPARE_ENABLED";
+export function billCompareOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [BILL_COMPARE_FLAG]);
+}
+
+export function billCompareLive(): boolean {
+  return flagMode(BILL_COMPARE_FLAG) !== "off";
+}
+
+// One short question to the cheap model about a mail that may hold a coupon or a
+// recurring bill (mail/value-ask.ts), beside the rules of the two switches above. OFF by
+// default (repo doctrine), cohort-capable, read per call. Off: no call, and answers
+// given before are not used. Each call counts into the user's own daily allowance; the
+// measured price is about $0.17 per 1,000 mails asked about.
+export const VALUE_MODEL_READ_FLAG = "VALUE_MODEL_READ_ENABLED";
+export function valueAskOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [VALUE_MODEL_READ_FLAG]);
+}
+/** Whether a new mail may be asked about: the question serves these two only. */
+export function valueAskMayRun(userId: string): boolean {
+  return valueAskOpenTo(userId) && (couponKeepOpenTo(userId) || billCompareOpenTo(userId));
+}
+
 /** Whether an open mail may carry one of Klorn's own lines (mail/mail-notes.ts). */
 export function mailNotesOpenTo(userId: string): boolean {
-  return codeTidyOfferOpenTo(userId);
+  return codeTidyOfferOpenTo(userId) || billCompareOpenTo(userId) || couponKeepOpenTo(userId);
 }
 export function mailNotesLive(): boolean {
-  return flagMode(CODE_TIDY_OFFER_FLAG) !== "off";
+  return flagMode(CODE_TIDY_OFFER_FLAG) !== "off" || billCompareLive() || couponKeepLive();
 }
 
 // "Mark as done" on a Gmail thread in Today's customer replies
@@ -1245,6 +1297,15 @@ export function peopleHomeOpenTo(userId: string): boolean {
   return shellV3OpenTo(userId) && featureOpenTo(userId, PEOPLE_HOME_FLAGS);
 }
 
+// Liquid glass (founder, 2026-12-30): the People home's bars, buttons, menus and
+// notices as glass over the blue frame. Looks only; nothing else changes. OFF by
+// default (repo doctrine), and only on top of PEOPLE_HOME; `cohort` opens it only
+// to ROLLOUT_COHORT_USER_IDS. Read per call: a flip needs no redeploy.
+export const LIQUID_GLASS_FLAGS = ["LIQUID_GLASS"] as const;
+export function liquidGlassOpenTo(userId: string): boolean {
+  return peopleHomeOpenTo(userId) && featureOpenTo(userId, LIQUID_GLASS_FLAGS);
+}
+
 // The user's own matters in QUEUE, on the People home (judge/queue-mine.ts): at
 // most five QUEUE mails that wait for the user's answer or decision, below the
 // urgent ones. No lane changes and no model is called. OFF by default (repo
@@ -1419,7 +1480,7 @@ export const GLOBAL_DAILY_COST_CAP_CENTS = intEnv("GLOBAL_DAILY_COST_CAP_CENTS",
 // Ground-truth usage log (LlmUsageLog, llm-usage.ts). OFF = writes happen
 // (prod default). DB-less contexts (CI eval/canary jobs) set "true" so the
 // fire-and-forget write doesn't warn + Sentry-capture on every LLM call.
-export const LLM_USAGE_LOG_DISABLED = process.env.LLM_USAGE_LOG_DISABLED === "true";
+export const LLM_USAGE_LOG_DISABLED = flagMode("LLM_USAGE_LOG_DISABLED") === "on";
 
 // LLM unit economics (billing/llm-unit-economics.ts): what each feature costs
 // per Free / Pro user-day and whether the Pro price covers it. OFF by default

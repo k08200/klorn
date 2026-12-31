@@ -23,6 +23,9 @@ export const MAIL_ACTION_RETENTION_MS = MAIL_ACTION_RETENTION_DAYS * DAY_MS;
 /** Actions after which the mail is out of the inbox (its row leaves Klorn). */
 export const LEAVES_INBOX: ReadonlySet<MailAction> = new Set(["trash", "archive", "spam"]);
 
+/** Items whose mail is where the action moved it: what an undo would try to bring back. */
+export const UNDO_ITEM_STATUSES = ["DONE", "UNDO_FAILED"];
+
 /** A background-sized action while another of the user's background batches runs. */
 export class MailActionBusyError extends Error {
   readonly code = "BATCH_RUNNING";

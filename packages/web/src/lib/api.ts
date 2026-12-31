@@ -6,6 +6,7 @@ import { linkRelayQuery, NATIVE_OAUTH_SCHEME } from "./native/deep-links";
 import { isNativeShell, openExternal, shellKind } from "./native/shell";
 import { safeHttpsUrl } from "./safe-path";
 import { activeUiLocale } from "./ui-locale";
+import { trackWrite } from "./writes-in-flight";
 
 // Keep SSR and client in sync: both must resolve to the same string so React
 // hydration does not mismatch (e.g. an <a href> rendered on the server must
@@ -203,10 +204,12 @@ export async function apiFetch<T>(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const request = fetch(`${API_BASE}${path}`, {
     ...init,
     headers,
   });
+  const reads = !init?.method || init.method.toUpperCase() === "GET";
+  const res = await (reads ? request : trackWrite(request));
 
   if (
     res.status === 401 &&
