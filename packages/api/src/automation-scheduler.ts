@@ -1662,7 +1662,13 @@ async function runAutomationTick(): Promise<void> {
       void track(
         "trial-lifecycle",
         import("./billing/trial-lifecycle.js")
-          .then(({ sendTrialEndingReminders }) => sendTrialEndingReminders())
+          .then(async ({ sendTrialEndingReminders }) => {
+            // The one trial of Pro for accounts that never had it (PLANS_V2_ENABLED).
+            const { startDueTrials } = await import("./billing/pro-trial-start.js");
+            const started = await startDueTrials();
+            if (started > 0) console.log("[AUTOMATION] trials of Pro started", { started });
+            return sendTrialEndingReminders();
+          })
           .then((tally) => {
             // Counts only (no ids, no addresses): a trace of runs that did something.
             if (tally.sent > 0 || tally.errors > 0) {

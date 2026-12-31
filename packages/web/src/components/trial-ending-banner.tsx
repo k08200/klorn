@@ -16,6 +16,7 @@ import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { PRO_PRICE_WEB } from "../lib/pricing";
 import {
+  freeTrialEndingSoon,
   markTrialBannerDismissed,
   readTrialBannerDismissed,
   trialEndingBodyKey,
@@ -38,7 +39,9 @@ export function TrialEndingBanner({ className = "" }: { className?: string }) {
     setDismissedFor(userId ? readTrialBannerDismissed(userId) : undefined);
   }, [userId]);
 
-  const ending = trialEndingSoon(user?.subscription, new Date());
+  const now = new Date();
+  const ending =
+    trialEndingSoon(user?.subscription, now) ?? freeTrialEndingSoon(user?.proTrialEndsAt, now);
   if (!userId || !ending || dismissedFor === undefined || dismissedFor === ending.endsAt) {
     return null;
   }
@@ -65,7 +68,7 @@ export function TrialEndingBanner({ className = "" }: { className?: string }) {
           href="/billing"
           className="focus-ring inline-flex min-h-11 items-center rounded-control text-role-label text-accent-deep underline"
         >
-          {t("proMoment.trialEnding.manage")}
+          {t(ending.free ? "taste.seePro" : "proMoment.trialEnding.manage")}
         </Link>
         <Button variant="ghost" size="lg" onClick={dismiss}>
           {t("common.dismiss")}

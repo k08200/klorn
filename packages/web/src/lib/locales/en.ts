@@ -2452,6 +2452,8 @@ const en: Record<string, string> = {
     "After that, Pro renews unless you cancel in Billing before then.",
   "proMoment.trialEnding.cancelled":
     "Your cancellation is set: Pro features stop then and you won't be charged.",
+  "proMoment.trialEnding.free":
+    "Nothing is charged. Your account becomes Free, and Klorn goes on sorting your mail.",
   "proMoment.trialEnding.manage": "Open Billing",
   "imapConnect.firstSync.started": "Fetching your mail now. It shows up in Mail shortly.",
   "imapConnect.firstSync.delayed": "First mail from this account can take up to ~5 minutes.",

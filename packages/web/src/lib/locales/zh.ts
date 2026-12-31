@@ -2286,6 +2286,7 @@ const zh: Record<string, string> = {
     "之后 Pro 为每月 {price}，由 Paddle 收费。在此之前到“账单”页面取消，则不会收费。",
   "proMoment.trialEnding.renewsNative": "之后 Pro 会自动续订，除非你在此之前到“账单”页面取消。",
   "proMoment.trialEnding.cancelled": "你已安排取消：届时 Pro 功能将停止，不会收费。",
+  "proMoment.trialEnding.free": "不会产生费用。账户会变为 Free，Klorn 会继续为你分类邮件。",
   "proMoment.trialEnding.manage": "打开账单",
   "imapConnect.firstSync.started": "正在获取邮件，稍后会显示在邮件中。",
   "imapConnect.firstSync.delayed": "此账户的第一封邮件最多可能需要约 5 分钟才会出现。",

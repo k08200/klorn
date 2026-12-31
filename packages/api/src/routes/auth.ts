@@ -44,6 +44,8 @@ import {
 } from "../billing/mail-account-entitlement.js";
 import { canSendOwnMail } from "../billing/own-send.js";
 import { onNewFree } from "../billing/plan-policy.js";
+import { runningTrialEnd } from "../billing/pro-trial.js";
+import { startTrialOrReport } from "../billing/pro-trial-start.js";
 import { isEntitled, isHardPaywalled, isWebCheckoutAvailable } from "../billing/stripe.js";
 import { subscriptionSummary } from "../billing/trial-state.js";
 import {
@@ -827,6 +829,9 @@ export function authRoutes(app: FastifyInstance) {
       // The plan the user actually gets: their own, or a Klorn Teams seat
       // derived from membership (org/effective-tier.ts, never written to
       // User.plan). No query while TEAMS_ENABLED is closed to the user.
+      // The one trial of Pro starts here for a new account; nothing while
+      // PLANS_V2_ENABLED is closed to the user.
+      user.proTrialEndsAt = await startTrialOrReport(user);
       const tier = await effectiveTierOrOwnPlan(user.id, user.plan);
       // No query while PROFILE_PHOTOS_ENABLED is closed to the user.
       const photosShown = await profilePhotosShownTo(user.id);
@@ -865,6 +870,8 @@ export function authRoutes(app: FastifyInstance) {
           // renews — for the trial-ending banner and the onboarding plan line
           // (billing/trial-state.ts). Null when there has never been one.
           subscription: subscriptionSummary(user),
+          // The trial of Pro without a card, while it runs (billing/pro-trial.ts).
+          proTrialEndsAt: (tier === "PRO" && runningTrialEnd(user)?.toISOString()) || null,
           // Stored IANA timezone (AutomationConfig.timezone, default
           // "Asia/Seoul"), the same zone the server's briefing/receipt days
           // use. Surfaced so the web client renders calendar/briefing times in

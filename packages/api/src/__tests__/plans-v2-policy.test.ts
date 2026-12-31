@@ -38,7 +38,8 @@ vi.mock("../db.js", () => {
     user: {
       ...model,
       findUnique: async () => ({ ...state.user }),
-      findMany: async () => [{ ...state.user }],
+      findMany: async (q: { where?: Record<string, unknown> }) =>
+        q?.where?.proTrialEndsAt ? [] : [{ ...state.user }],
     },
     emailMessage: { ...model, findMany: async () => state.mails },
     attentionItem: { ...model, findMany: async () => state.filed },

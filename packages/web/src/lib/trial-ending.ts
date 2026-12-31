@@ -19,6 +19,8 @@ export const TRIAL_ENDING_LEAD_MS = 48 * 60 * 60 * 1000;
 
 export interface TrialEnding {
   endsAt: string;
+  /** The trial without a card (`/me` proTrialEndsAt): nothing is charged, the account becomes Free. */
+  free?: boolean;
   /** Paddle charges at the end (no cancel scheduled). */
   willRenew: boolean;
 }
@@ -36,12 +38,28 @@ export function trialEndingSoon(
   return { endsAt: sub.trialEndsAt, willRenew: sub.willRenew === true };
 }
 
+/** The same for the trial without a card. */
+export function freeTrialEndingSoon(
+  endsAt: string | null | undefined,
+  now: Date,
+): TrialEnding | null {
+  const sub = { status: "trialing", trialEndsAt: endsAt ?? null, willRenew: false };
+  const ending = trialEndingSoon(sub, now);
+  return ending && { ...ending, free: true };
+}
+
+/** Whole days left of a trial, the last one counted as 1; 0 once it is over. */
+export function trialDaysLeft(endsAt: string, now: Date): number {
+  return Math.max(0, Math.ceil((Date.parse(endsAt) - now.getTime()) / 86_400_000)) || 0;
+}
+
 /**
  * The banner's second line. A renewing trial names the web price Paddle will
  * charge — except inside the native app, which names no web price and no
  * outside payment provider (App Store 3.1.1) and only says how to stop it.
  */
 export function trialEndingBodyKey(ending: TrialEnding, native: boolean): string {
+  if (ending.free) return "proMoment.trialEnding.free";
   if (!ending.willRenew) return "proMoment.trialEnding.cancelled";
   return native ? "proMoment.trialEnding.renewsNative" : "proMoment.trialEnding.renews";
 }

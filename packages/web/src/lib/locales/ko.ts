@@ -2433,6 +2433,8 @@ const ko: Record<string, string> = {
   "proMoment.trialEnding.renewsNative": "그 전에 결제 화면에서 해지하지 않으면 Pro가 갱신됩니다.",
   "proMoment.trialEnding.cancelled":
     "해지가 예약되어 있습니다. 그때 Pro 기능이 종료되며 요금은 청구되지 않습니다.",
+  "proMoment.trialEnding.free":
+    "요금은 청구되지 않습니다. 계정은 무료 요금제로 바뀌고, 메일 분류는 계속됩니다.",
   "proMoment.trialEnding.manage": "결제 화면 열기",
   "imapConnect.firstSync.started": "지금 메일을 가져오는 중입니다. 곧 메일함에 표시됩니다.",
   "imapConnect.firstSync.delayed":

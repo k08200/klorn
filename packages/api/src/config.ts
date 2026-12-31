@@ -1436,6 +1436,12 @@ if (process.env.NODE_ENV === "production" && !PAYWALL_ENABLED) {
 // Length of the card-required free trial granted by checkout (Stripe
 // trial_period_days; the iOS IAP intro offer mirrors this at launch).
 export const TRIAL_DAYS = intEnv("TRIAL_DAYS", 7);
+// The trial of Pro without a card, once per account (billing/pro-trial.ts), only
+// with PLANS_V2_ENABLED. The checkout then has no trial of its own.
+export const PRO_TRIAL_DAYS = intEnv("PRO_TRIAL_DAYS", 14);
+export function checkoutTrialDays(userId: string): number {
+  return plansV2OpenTo(userId) ? 0 : TRIAL_DAYS;
+}
 
 // ── Feedback adaptor ──────────────────────────────────────────────────
 export const FEEDBACK_DISMISS_THRESHOLD = intEnv("FEEDBACK_DISMISS_THRESHOLD", 4);

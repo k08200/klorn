@@ -20,6 +20,7 @@ import {
 } from "../billing/paddle.js";
 import { mayUseOwnKey, modelsOnKlornAi, onNewFree } from "../billing/plan-policy.js";
 import { planPriceId } from "../billing/plan-prices.js";
+import { runningTrialEnd } from "../billing/pro-trial.js";
 import { getUserUsage } from "../billing/quota-limiter.js";
 import {
   getEffectivePlan,
@@ -33,11 +34,11 @@ import {
 import { verifyAnthropicKey } from "../billing/verify-provider-key.js";
 import { tastesThisWeek } from "../billing/weekly-taste.js";
 import {
+  checkoutTrialDays,
   featureOpenTo,
   freeOwnSendOpenTo,
   MOBILE_PURCHASES_FLAGS,
   plansV2OpenTo,
-  TRIAL_DAYS,
 } from "../config.js";
 import { encryptOptional } from "../crypto-tokens.js";
 import { db, prisma } from "../db.js";
@@ -277,16 +278,17 @@ export async function billingRoutes(app: FastifyInstance) {
         }
       }
 
+      const trialDays = checkoutTrialDays(userId);
       const session = await stripe.checkout.sessions.create({
         mode: "subscription",
         customer_email: customerId ? undefined : user.email,
         customer: customerId,
         line_items: [{ price: planConfig.priceId, quantity: 1 }],
         // Card-required free trial: Stripe collects the card now, charges nothing
-        // until day TRIAL_DAYS, then auto-converts. The card requirement (and one
+        // until day TRIAL_DAYS, then auto-converts (none with PLANS_V2_ENABLED). The card requirement (and one
         // trial per customer) is what makes this the high-conversion model and
         // blocks re-signup trial farming on web.
-        subscription_data: TRIAL_DAYS > 0 ? { trial_period_days: TRIAL_DAYS } : undefined,
+        subscription_data: trialDays > 0 ? { trial_period_days: trialDays } : undefined,
         success_url: `${process.env.WEB_URL || "http://localhost:8001"}/billing?success=true`,
         cancel_url: `${process.env.WEB_URL || "http://localhost:8001"}/billing?canceled=true`,
         metadata: { userId, plan },
@@ -483,7 +485,9 @@ export async function billingRoutes(app: FastifyInstance) {
       teamSeatCoversPersonalPlan: seatCoversPersonalPlan(user.plan, plan, user),
       // The trial checkout grants, so in-app offers quote it instead of a
       // hard-coded number.
-      trialDays: TRIAL_DAYS,
+      trialDays: checkoutTrialDays(userId),
+      // The trial of Pro without a card, while it runs (billing/pro-trial.ts).
+      proTrialEndsAt: (plan === "PRO" && runningTrialEnd(user)?.toISOString()) || null,
       // Today's free AI allowance, for a user on the FREE cap only (null for
       // Pro, a Teams seat, or the paywall off). billing/cost-guard.ts.
       aiAllowance,

@@ -38,6 +38,7 @@ import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { DAYS_IN_WEEK, utcDayKey, weekStart } from "./ai-week.js";
 import { notifyCostCapTrip } from "./cost-trip-alert.js";
 import { globalDailyCapCents } from "./global-cost-ceiling.js";
+import { runningTrialEnd } from "./pro-trial.js";
 import { sortingShareCents } from "./sorting-share.js";
 import { isEntitled } from "./stripe.js";
 import { teamPoolCapCents } from "./team-cost-pool.js";
@@ -172,14 +173,18 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
       select: {
         plan: true,
         role: true,
-        ...(weekly ? { aiWeeklyLimitCents: true, aiOwnSharePercent: true } : {}),
+        ...(weekly
+          ? { aiWeeklyLimitCents: true, aiOwnSharePercent: true, proTrialEndsAt: true }
+          : {}),
       },
     });
     // The own plan on purpose: resolveCapCents layers the seat's pool on top.
     // effective-tier: own plan
     const free = PAYWALL_ENABLED && !!user && !isEntitled(user.plan, user.role ?? undefined);
     const plan =
-      user && plansV2OpenTo(userId) ? planCapsV2(user.plan, user.role) : planCaps(free, weekly);
+      user && plansV2OpenTo(userId)
+        ? planCapsV2(runningTrialEnd({ ...user, id: userId }) ? "PRO" : user.plan, user.role)
+        : planCaps(free, weekly);
     const caps = withAccountLimit(plan, user?.aiWeeklyLimitCents);
     return weekly ? { ...caps, ownSharePercent: user?.aiOwnSharePercent } : caps;
   } catch (err) {

@@ -36,10 +36,16 @@ interface LifecycleCopy {
   welcomeLead: string;
   /** Mirrors the web's billing.plan.pro.feature.* lines. */
   welcomeFeatures: readonly string[];
+  /** The same under the plans of 31 Dec 2026 (PLANS_V2_ENABLED): work done for the person. */
+  welcomeFeaturesV2: readonly string[];
   welcomeTrial: (date: string) => string;
   welcomeReceipts: string;
   manage: string;
   signoff: string;
+  /** The trial without a card (billing/pro-trial.ts): nothing is ever charged. */
+  freeEndingLead: (date: string) => string;
+  freeEndingThen: string;
+  freeEndingKeep: string;
 }
 
 export const LIFECYCLE_COPY: Record<NotificationLanguage, LifecycleCopy> = {
@@ -60,10 +66,20 @@ export const LIFECYCLE_COPY: Record<NotificationLanguage, LifecycleCopy> = {
       "A larger daily AI budget",
       "Bring your own AI key",
     ],
+    welcomeFeaturesV2: [
+      "Reply drafts and questions without a weekly count",
+      "Advertising tidied away by itself, if you switch it on",
+      "All your mail accounts in one place (Settings → Accounts)",
+      "What went up on a bill, and why",
+    ],
     welcomeTrial: (date) => `Your free trial runs until ${date}.`,
     welcomeReceipts: "Paddle, our payment provider, emails your receipts.",
     manage: "Manage or cancel anytime in Billing:",
     signoff: "— Klorn",
+    freeEndingLead: (date) => `Your free days of Klorn Pro end on ${date}.`,
+    freeEndingThen:
+      "You don't need to do anything, and nothing is charged. Your account becomes Free: Klorn goes on sorting your mail, telling you what is urgent and warning you about scams, and you have a few AI drafts and questions every week.",
+    freeEndingKeep: "If you want to keep Pro, choose it here:",
   },
   ko: {
     greeting: (first) => `${first}님, 안녕하세요.`,
@@ -83,10 +99,20 @@ export const LIFECYCLE_COPY: Record<NotificationLanguage, LifecycleCopy> = {
       "더 넉넉한 하루 AI 사용량",
       "내 AI 키로도 사용 가능",
     ],
+    welcomeFeaturesV2: [
+      "답장 초안과 질문을 횟수 제한 없이",
+      "켜 두면 광고 메일을 알아서 정리",
+      "여러 메일 계정을 한곳에서 (설정 → 계정)",
+      "청구서 금액이 얼마나, 왜 올랐는지",
+    ],
     welcomeTrial: (date) => `무료 체험은 ${date}까지입니다.`,
     welcomeReceipts: "영수증은 결제 대행사 Paddle이 이메일로 보내 드립니다.",
     manage: "결제 화면에서 언제든 관리하거나 해지할 수 있습니다:",
     signoff: "— Klorn",
+    freeEndingLead: (date) => `Klorn Pro를 무료로 쓰는 기간이 ${date}에 끝납니다.`,
+    freeEndingThen:
+      "따로 하실 일은 없고 요금도 청구되지 않습니다. 계정은 무료 요금제로 바뀝니다. 메일 분류, 급한 메일 알림, 사기 메일 경고는 그대로이고, AI 답장 초안과 질문은 매주 조금씩 쓸 수 있습니다.",
+    freeEndingKeep: "Pro를 계속 쓰시려면 여기에서 고르세요:",
   },
   zh: {
     greeting: (first) => `${first}，你好：`,
@@ -104,10 +130,20 @@ export const LIFECYCLE_COPY: Record<NotificationLanguage, LifecycleCopy> = {
       "更高的每日 AI 预算",
       "可使用你自己的 AI 密钥",
     ],
+    welcomeFeaturesV2: [
+      "回复草稿和提问不计每周次数",
+      "开启后自动清理广告邮件",
+      "所有邮箱账户集中在一处（设置 → 账户）",
+      "账单涨了多少、为什么涨",
+    ],
     welcomeTrial: (date) => `你的免费试用期至 ${date}。`,
     welcomeReceipts: "收据由我们的支付服务商 Paddle 通过邮件发送。",
     manage: "可随时在“账单”页面管理或取消：",
     signoff: "— Klorn",
+    freeEndingLead: (date) => `你的 Klorn Pro 免费使用期将于 ${date} 结束。`,
+    freeEndingThen:
+      "你无需做任何事，也不会产生费用。账户会变为 Free：Klorn 继续为你分类邮件、提醒紧急邮件、警告诈骗邮件，每周还有少量 AI 草稿和提问。",
+    freeEndingKeep: "如果想继续使用 Pro，请在这里选择：",
   },
 };
 
@@ -190,17 +226,46 @@ export function buildTrialEndingEmail(to: Recipient, trialEndsAt: Date): ProLife
   return { subject: copy.endingSubject(when), html, text };
 }
 
+/** The mail two days before the trial without a card ends (billing/pro-trial.ts). */
+export function buildFreeTrialEndingEmail(to: Recipient, trialEndsAt: Date): ProLifecycleEmail {
+  const copy = LIFECYCLE_COPY[to.language];
+  const first = greetingName(to.name, to.email);
+  const when = formatLifecycleMoment(trialEndsAt, to.language, to.timeZone);
+  const text = [
+    copy.greeting(first),
+    "",
+    copy.freeEndingLead(when),
+    "",
+    copy.freeEndingThen,
+    "",
+    copy.freeEndingKeep,
+    to.billingUrl,
+    "",
+    copy.signoff,
+  ].join("\n");
+  const html =
+    SHELL_OPEN +
+    paragraph(copy.greeting(first)) +
+    paragraph(copy.freeEndingLead(when)) +
+    paragraph(copy.freeEndingThen) +
+    linkParagraph(copy.freeEndingKeep, to.billingUrl) +
+    `<p style="color:#6b7280">${escapeHtml(copy.signoff)}</p></div>`;
+  return { subject: copy.endingSubject(when), html, text };
+}
+
 /** "Pro is on": what Pro adds and where, plus the trial end when trialing. */
 export function buildProWelcomeEmail(
   to: Recipient,
   trialEndsAt: Date | null,
   plan = "PRO",
+  newPlans = false,
 ): ProLifecycleEmail {
   const words = LIFECYCLE_COPY[to.language];
   const copy = {
     ...words,
     welcomeSubject: forPlan(words.welcomeSubject, plan),
     welcomeLead: forPlan(words.welcomeLead, plan),
+    welcomeFeatures: newPlans ? words.welcomeFeaturesV2 : words.welcomeFeatures,
   };
   const first = greetingName(to.name, to.email);
   const trialLine = trialEndsAt
