@@ -12,7 +12,7 @@ uses it.
 
 What "collected" means: Apple — data sent off the device and kept longer than
 needed to answer the request; Google — data sent off the device. Klorn's API
-(`packages/api`, Postgres on Supabase) keeps account, mail, calendar, chat and
+(`packages/api`, our own Postgres on Oracle Cloud) keeps account, mail, calendar, chat and
 action data while the account exists, so all of that counts. Data that only
 stays on the phone (the offline cache below) is not "collected" for either
 store, but it is described here because reviewers and the privacy policy ask.
@@ -90,7 +90,8 @@ Audio Data, Gameplay Content, Customer Support, Other Data.
 
 Third parties inside the binary: **RevenueCat** (purchase history + the
 account id, only with a key), **Apple APNs** (the token). Service providers on
-the server side — Render, Supabase, Cloudflare (Pages), Anthropic (Claude API), Google
+the server side — Oracle Cloud, Render, Supabase (until its copy is deleted),
+GitHub (encrypted backups), Cloudflare (Pages), Anthropic (Claude API), Google
 Gemini API, Resend — process data for Klorn and are listed in the privacy
 policy.
 
