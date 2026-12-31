@@ -243,12 +243,12 @@ export function TimeGrid<E extends GridEvent>({
       let top = Math.max(0, (Math.min(firstEventMin, firstDueMin) - room) * PX_PER_MINUTE);
       const hours = el.clientHeight - (headRef.current?.offsetHeight ?? 0);
       // Down as far as the last one due today needs, but never past the first one
-      // due today, nor past an early one another day shows.
+      // due today. Today's win over an early one another day shows.
       const down = Math.min(
         Math.min(aheadTo + DUE_WORDS_MINUTES, 1440) * PX_PER_MINUTE - hours,
         (aheadFrom - DUE_WORDS_MINUTES) * PX_PER_MINUTE,
       );
-      const lower = ahead.length > 0 && firstDueMin >= firstEventMin && down > top;
+      const lower = ahead.length > 0 && down > top;
       if (lower) top = down;
       if (placedAt.current !== null) {
         // The mail's times can come after the events; a grid the user scrolled stays.
