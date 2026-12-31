@@ -32,7 +32,7 @@ docker compose up -d >/dev/null 2>&1; t "a starts as live" healthy klorn-api-1 1
 (cd /opt/klorn-b && docker compose up -d --no-deps api >/dev/null 2>&1); t "b starts" healthy klornb-api-1 180
 printf 'A_BOX=klorn-api-1\nA_AT=api:3001\nA_RUN=\nB_BOX=klornb-api-1\nB_AT=%s:3001\nB_DIR=/opt/klorn-b\nB_RUN="env LANG=C"\n' $BIP > sides; umask 022
 $W show $K DATABASE_URL | tee /tmp/s | sed 's/^/   /'; t "one live, one waits" [ "$(grep -c 'role=live' /tmp/s) $(grep -c 'role=standby' /tmp/s)" = "1 1" ]; t "a secret is not shown" bash -c '! grep -q postgres /tmp/s && grep -q "DATABASE_URL=set, not a plain word" /tmp/s'
-case "${PART:-}" in reload | file) ;; *) false ;; esac && . "$T/h2.sh"
+case "${PART:-}" in reload | file | fifty) ;; *) false ;; esac && . "$T/h2.sh"
 cat > /usr/local/bin/docker <<'X'
 #!/bin/bash
 [ "$1" = exec ] && [ -s /tmp/hx ] && [[ " $* " == *" $(cat /tmp/hx) "* ]] && exit 1
