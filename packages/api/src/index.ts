@@ -21,6 +21,7 @@ import { warnRetiredJudgeHealthEnv } from "./judge/judge-fallback-check.js";
 import { reportJudgeModelResolution, reportJudgeServing } from "./llm/judge-model-gate.js";
 import { JUDGE_MODEL, JUDGE_MODEL_RESOLUTION } from "./llm/openai.js";
 import { trackOutboundSockets } from "./ops/egress-meter.js";
+import { warnOfSwitchesNotUnderstood } from "./ops/feature-flags.js";
 import { attachPerfMonitor } from "./perf-monitor.js";
 import { getProviderChain } from "./providers/index.js";
 import { registerApiRoutes } from "./register-api-routes.js";
@@ -323,6 +324,7 @@ try {
   void checkStoragePurgesAtStartup({ backgroundDisabled: BG_DISABLED });
   // The Klorn drive refuses every upload without KLORN_DRIVE_QUOTA_BYTES (P3).
   warnIfKlornDriveQuotaMissing();
+  warnOfSwitchesNotUnderstood();
   reportRolloutCohort([
     "KEYBOARD_TRIAGE",
     "COMPOSE_V2_ENABLED",

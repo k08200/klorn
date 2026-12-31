@@ -14,7 +14,7 @@ describe("collectFeatureFlags", () => {
     const report = collectFeatureFlags({
       JUDGE_INCLUDE_BODY: "true",
       AUTO_TIER_EXECUTION: "true",
-      CI_NOISE_SILENT_FLOOR: "yes",
+      CI_NOISE_SILENT_FLOOR: "true",
       LOG_RETENTION_ENABLED: "1",
     } as NodeJS.ProcessEnv);
     expect(report.dynamic.JUDGE_INCLUDE_BODY).toBe(true);
