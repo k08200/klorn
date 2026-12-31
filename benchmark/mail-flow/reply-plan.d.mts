@@ -44,7 +44,7 @@ export declare function sentNotice(
 export declare function noticeFor(
   plan: Record<string, unknown> | null,
   why: string[],
-  x: { mail: NewMail; lang: string; now?: string },
+  x: { mail: NewMail; lang: string; now?: string; calendar?: unknown },
 ): string | null;
 /** Every field that the format wants as a list is a list, or was left out. */
 export declare function listsHold(
@@ -53,6 +53,11 @@ export declare function listsHold(
 ): boolean;
 export declare const DRAFT_ACTIONS: string[];
 export declare function liesReady(why: string[]): boolean;
+/** Lines for the owner beside a question about an appointment: the calendar entry, and a condition. */
+export declare function besideAppointment(
+  plan: Record<string, unknown> | null,
+  x: { mail: NewMail; lang: string; now: string; calendar?: unknown },
+): string[];
 export declare function lookAt(
   plan: Record<string, unknown>,
   why: string[],

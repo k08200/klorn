@@ -641,6 +641,23 @@ What it does not prove: mails, right answers and grades come from an AI. With 0 
 in 100 such mails could still go out wrongly. English and Chinese replies have not been read by a
 person.
 
+### Free times and appointments after sets 32 and 33 (saved readings, free, no score)
+
+**Appointments** are sent by a person now, so the question is no longer whether the AI may say yes but
+whether the owner can see at a glance if it is right. Beside the reply, and in the notice of a held
+mail, stands what the calendar has with them, and a condition they put (`besideAppointment`). The reply
+itself never shows the calendar. On the saved readings of sets 16, 17, 20, 21, 23 and 25, 43 of 44
+wanted replies lie ready. Of 40 mails that need the owner's own answer two lie ready as well, and both
+show the very thing to look at: the entry is at another place (`17-m671`), or it holds only if all three
+drafts are done (`23-m614`). Most of these checks were mended after those sets were seen.
+
+**Free times** are still sent alone and still have not passed. Mended: one reading in another week when
+the mail names only one, a zone that one reading leaves out, hours of their own evening. On the same
+sets 38 of 58 offers go out; 9 stop because their saved answers have no third reading, 3 could not be read. The
+four wrong offers of those sets are met by questions that have been added since (whose time it is, what
+a time would agree to), which no paid run has tested. **Two unseen sets are due**, with only what the
+product has. No reply to a support desk has changed (14 sets, letter by letter).
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

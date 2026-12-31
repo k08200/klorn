@@ -59,7 +59,8 @@ Sent alone, to a verified address in a conversation the owner has written in:
 Written in full, and **always sent by a person** (`OWNER_CONFIRMS`, actions `send`, `edit`, `dismiss`):
 
 - `same_yes`: the owner said yes to the same terms before, and it can be undone
-- `confirm_time`: a yes to an appointment that stands in the calendar (not passed yet)
+- `confirm_time`: a yes to an appointment that stands in the calendar (not passed yet). The owner sees
+  the calendar entry and any condition beside it (`besideAppointment`)
 
 Neither learning nor what a person has allowed lifts this. A reply that a person sends has no line
 about the AI (`byOwner`), as decided on 12-31. In the product the notice needs the text,

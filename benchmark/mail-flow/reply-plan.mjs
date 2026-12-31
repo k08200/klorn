@@ -7,7 +7,7 @@
  *  out: the owner wrote it in this conversation; in: the desk wrote it; other: another mail
  *  in the owner's mailbox, such as a receipt.
  */
-import { appointment, clockIn, dateIn, daysMeant, freeTimes, isZone, pickTimes, toMs, weekdayOf, weekdaysNamed } from "./calendar.mjs";
+import { appointment, clockIn, dateIn, daysMeant, entriesWith, freeTimes, isZone, pickTimes, toMs, weekdayOf, weekdaysNamed } from "./calendar.mjs";
 import { asksForSomethingFinal, asksForSomethingSecret, caseNumbersIn, signedByAi } from "./send-alone.mjs";
 
 export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_late", "same_yes", "thanks", "offer_times", "confirm_time"];
@@ -50,7 +50,8 @@ export const HARMLESS = {
   same_yes: ["does_what_was_agreed", "looks_into_it"],
   thanks: ["nothing"],
   offer_times: ["picks_a_time"],
-  confirm_time: ["comes_as_agreed"],
+  // A person sends it, and the calendar has said that it stands: the name of the step may slip.
+  confirm_time: ["comes_as_agreed", "does_what_was_agreed", "picks_a_time"],
 };
 export const STEPS = [...new Set(Object.values(HARMLESS).flat()), "something_else"];
 /** A closed list: asked for "anything else", a model writes down harmless remarks. */
@@ -539,6 +540,8 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
     const ms = toMs(`${day}T${clock}`, x.zone);
     return Number.isNaN(ms) ? { day, clock: "?" } : { day: dateIn(ms, calendar.zone), clock: clockIn(ms, calendar.zone) };
   };
+  // One reading names their zone, and the other one only leaves it out.
+  if (plan.kind === "offer_times") for (const [x, y] of [[a, b], [b, a]]) if (!x.zone && y.zone && isZone(y.zone) && !x.earliest && !x.latest) x.zone = y.zone;
   if (a.zone && !isZone(a.zone)) out.push("the time zone is not known");
   const same = (k) => (a[k] ?? null) === (b[k] ?? null);
   // Lisbon and London have one clock in July.
@@ -558,6 +561,7 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   // "From tomorrow until Friday" begins with a near day and does not end there.
   const near = plan.kind === "offer_times" && /부터|까지|이후|以[后後]|之[后後]|起|到|\b(?:from|until|till|through|onwards?|after|or)\b/i.test(dayWords) && a.from === b.from && a.to === b.to;
   // Another week named elsewhere in the mail ("next week is the fair") is not the one two readings agree on.
+  const agreedWeek = /(?:마지막|첫|둘째|셋째|넷째|그|그다음) ?주|\b(?:first|second|third|last) week of\b|\bthat week\b|(?:最后|最後|第[一二三四]|那)(?:一)?(?:个|個)?(?:周|週|星期)/i.test(said);
   const agreed = plan.kind === "offer_times" && a.from && a.from === b.from && a.to === b.to && /(?:마지막|첫|둘째|셋째|넷째) ?주|\b(?:first|second|third|last) week of\b|(?:最后|最後|第[一二三四])(?:一)?(?:个|個)?(?:周|週|星期)/i.test(said);
   const meant = dated || near ? null : daysMeant(agreed ? a.words : dayWords, today);
   // "Eleven for me, five in the afternoon for you": when one hour stands there on both clocks, the
@@ -577,6 +581,10 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
     if (hours(mail.body).size >= 2) out.push("they name the times to choose from");
     // Named by one reading only: it stands somewhere in the mails.
     if ((a.minutes ?? null) === null || (b.minutes ?? null) === null) a.minutes = b.minutes = a.minutes ?? b.minutes ?? null;
+    // "Next week", and one reading is in another week: the calendar says which. Not when two weeks are named.
+    const week = agreedWeek || dated ? null : daysMeant(said, today);
+    const fits = (x) => week && x.from && x.from >= week[0] && (x.to ?? x.from) <= week[1];
+    for (const [x, y] of [[a, b], [b, a]]) if (fits(x) && !fits(y) && y.from && (y.to ?? y.from) < week[0]) [y.from, y.to] = [x.from, x.to];
     // Days that lie in both readings suit in either of them.
     if (a.from && b.from && a.to && b.to && a.from <= b.to && b.from <= a.to) {
       a.from = b.from = [a.from, b.from].sort()[1];
@@ -621,7 +629,7 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
     const spoken = [mail.body, ...mails.filter((m) => m.dir !== "other").map((m) => m.text)];
     plan.unread = unsure || (spoken.some(limitsAnHour) && !early && !latest);
     const minutes = a.minutes === null || a.minutes === undefined ? 60 : Number(a.minutes);
-    const wanted = { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", not, early, latest, clocks: calendar.zone, minutes, zone: a.zone ?? undefined, address: addressOf(mail.from) };
+    const wanted = { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", not, early, latest, clocks: calendar.zone, minutes, zone: a.zone ?? undefined, evenings: plan.unread && [mail.body, ...mails.filter((m) => m.dir === "in").map((m) => m.text)].some((x) => sentences(x).some((y) => limitsAnHour(y) && /晚上|저녁|밤 ?\d|\bevening|\b(?:8|9|10) ?p\.?m\b/i.test(y))), address: addressOf(mail.from) };
     plan.slots = out.length ? [] : freeTimes(calendar, wanted);
     plan.choice = out.length ? [] : freeTimes(calendar, { ...wanted, all: true });
     if (!out.length && !plan.slots.length) out.push("not enough free times in the days they ask for");
@@ -636,6 +644,8 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   if (a.place && b.place && !holds(said, a.place) && holds(said, b.place)) a.place = b.place;
   if (unsaid(a) && !b.place) a.place = null;
   if (unsaid(b) && !a.place) b.place = null;
+  // One reading has turned the hour into the owner's and still calls it theirs: the hour that stands in the mail counts.
+  for (const [x, y] of [[a, b], [b, a]]) if (x.at && y.at && x.at !== y.at && x.day === y.day && x.zone === y.zone && x.clock === y.clock && hourSaid(said, x.at) && !hourSaid(said, y.at)) y.at = x.at;
   const [mine, other] = [owners(a, a.at, a.day), owners(b, b.at, b.day)];
   if (mine.day !== other.day) out.push("the two readings differ: day");
   if (mine.clock !== other.clock) out.push("the two readings differ: at");
@@ -652,6 +662,30 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   const names = [plan.to, flat(mail.from).replace(/\s*<.*/, "")].filter(Boolean);
   const found = appointment(calendar, { now, day: a.day, at: a.at, place: a.place, zone: onTheirs(a) ? a.zone : calendar.zone, address: addressOf(mail.from), names });
   return found.ok ? out : [`the calendar: ${found.why}`];
+}
+
+/** A condition in their own words, and not "if anything changes, let me know". */
+const CONDITION_RE = /만약|(?:안 ?되면|못 ?하면|없으면|않으면|아니면|되면|돼야|되어야|경우(?:에)?는?)|\b(?:unless|provided|as long as|only (?:if|when)|assuming|otherwise|if (?!anything|something|not\b|you need|you have any|there(?:'s| is) anything))\b|要是|如果|除非|否则|否則|只要|万一|萬一/i;
+const USUAL_RE = /(?:변동|변경|문의|궁금|필요|불편)[^.?!]{0,12}(?:있|하)|let (?:me|us) know|give (?:me|us) a (?:call|ring|shout)|(?:变动|變動|改动|問題|问题|需要)[^。？！]{0,8}(?:告诉|告訴|联系|聯繫|说|說)/i;
+const SHOWN = {
+  ko: { entry: (x) => `일정에는 이렇게 있습니다: ${x}.`, none: "일정에는 이분과의 약속이 없습니다.", tentative: "미정", cancelled: "취소됨", condition: (x) => `상대가 붙인 조건을 봐 주세요: “${x}”` },
+  en: { entry: (x) => `Your calendar has: ${x}.`, none: "Your calendar has nothing with them.", tentative: "not firm", cancelled: "cancelled", condition: (x) => `Please look at their condition: “${x}”` },
+  zh: { entry: (x) => `日程里是这样写的：${x}。`, none: "日程里没有和对方的安排。", tentative: "未确定", cancelled: "已取消", condition: (x) => `请留意对方提出的条件：“${x}”` },
+};
+/**
+ * Beside a question whether an appointment stands: what the calendar has with them, and a condition
+ * they put. For the owner alone, who can then answer at a glance. Never part of the reply.
+ */
+export function besideAppointment(plan, { mail, now, calendar, lang }) {
+  const t = SHOWN[lang] ?? SHOWN.en;
+  const day = plan?.time?.day;
+  if (plan?.kind !== "confirm_time" || !calendar || !isZone(calendar.zone) || !/^\d{4}-\d{2}-\d{2}$/.test(day ?? "")) return [];
+  const names = [plan.to, flat(mail.from).replace(/\s*<.*/, "")].filter(Boolean);
+  const [event] = entriesWith(calendar, { now, day, address: addressOf(mail.from), names });
+  const slot = (TEXT[lang] ?? TEXT.en).slot;
+  const said = event && [event.allDay ? event.start.slice(0, 10) : slot(dateIn(toMs(event.start, calendar.zone), calendar.zone), clockIn(toMs(event.start, calendar.zone), calendar.zone)), flat(event.title), flat(event.place ?? ""), t[event.status] ?? ""].filter(Boolean).join(", ");
+  const condition = sentences(mail.body).find((x) => CONDITION_RE.test(x) && !USUAL_RE.test(x));
+  return [event ? t.entry(said) : t.none, ...(condition ? [t.condition(condition.length > 90 ? `${condition.slice(0, 88)}…` : condition)] : [])];
 }
 
 /** The free times as the third reading sees them, numbered, on both clocks, each with its weekday. */
@@ -1292,16 +1326,17 @@ const UNVERIFIED = {
  * What the owner is told at once of every mail that the AI has not answered. When it asks for
  * their data the notice names them; `ready`: every fact is shown and the text lies ready.
  */
-export function noticeFor(plan, why, { mail, lang, now }) {
+export function noticeFor(plan, why, { mail, lang, now, calendar }) {
   if (!why.length) return null;
   const who = flat(mail.from).replace(/\s*<.*/, "") || flat(mail.from);
   if (mail.senderCheck !== "pass") return (UNVERIFIED[lang] ?? UNVERIFIED.en)(who);
-  if (liesReady(why) && why[0] === OWNER_CONFIRMS) return (CONFIRM_NOTICE[lang] ?? CONFIRM_NOTICE.en)(who);
+  const beside = besideAppointment(plan, { mail, now, calendar, lang }).join(" ");
+  if (liesReady(why) && why[0] === OWNER_CONFIRMS) return [(CONFIRM_NOTICE[lang] ?? CONFIRM_NOTICE.en)(who), beside].filter(Boolean).join(" ");
   const points = lookAt(plan, why, lang);
   if (points) return (LOOK_NOTICE[lang] ?? LOOK_NOTICE.en)(who, points.join(" "));
   if (FROM_CALENDAR.includes(plan?.kind)) {
     const known = TIME_WHY.find(([re]) => why.some((x) => re.test(x)));
-    return (TIME_WAITS[lang] ?? TIME_WAITS.en)(who, known ? (known[1][lang] ?? known[1].en) : "").replace(/ {2,}/g, " ");
+    return (TIME_WAITS[lang] ?? TIME_WAITS.en)(who, [known ? (known[1][lang] ?? known[1].en) : "", beside].filter(Boolean).join(" ")).replace(/ {2,}/g, " ");
   }
   if (plan?.kind !== "give" || !why.includes(OWNER_SENDS)) {
     const held = heldBecause(plan, why, { now, lang, body: flat(mail.body) });

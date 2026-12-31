@@ -11,6 +11,7 @@
 import { readFileSync } from "node:fs";
 import { decide, type PersonStore, personOf } from "../../../benchmark/mail-flow/personal.mjs";
 import {
+  besideAppointment,
   choiceText,
   DRAFT_ACTIONS,
   holdsPersonal,
@@ -203,7 +204,7 @@ async function one(c: ThreadCase) {
       notice,
       draft: render(plan, { ...ctx, byOwner: true }),
       actions: DRAFT_ACTIONS,
-      points,
+      points: [...(points ?? []), ...besideAppointment(plan, ctx)],
       plan,
       second,
       check,

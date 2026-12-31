@@ -81,7 +81,7 @@ const PART = { morning: ["00:00", "12:00"], afternoon: ["12:00", "18:00"], eveni
  * Free times to choose from, as spans; [] when fewer than two are free. They lie on different
  * days where that is possible, and in turn before and after noon, so that one of them suits.
  */
-export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any", zone: theirs, count = 3, address = "", not = [], early, latest, clocks, all = false }) {
+export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any", zone: theirs, count = 3, address = "", not = [], early, latest, clocks, evenings = false, all = false }) {
   const { zone, hours = HOURS, daysOff = [] } = calendar;
   const start = Date.parse(now) + LEAD;
   const first = from ?? dateIn(start, zone);
@@ -112,8 +112,8 @@ export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any",
       // Within the hours that suit them, on the clocks they named them by.
       const own = clocks ?? theirs ?? zone;
       if ((early && clockIn(s, own) < early) || (latest && (clockIn(e, own) > latest || dateIn(e, own) !== dateIn(s, own)))) continue;
-      // Not in their night.
-      if (theirs && (clockIn(s, theirs) < "08:00" || clockIn(e, theirs) > "20:00" || dateIn(s, theirs) !== dateIn(e, theirs))) continue;
+      // Not in their night; until eleven when they name an hour of their evening themselves.
+      if (theirs && (clockIn(s, theirs) < "08:00" || clockIn(e, theirs) > (evenings ? "23:00" : "20:00") || dateIn(s, theirs) !== dateIn(e, theirs))) continue;
       slots.push({ start: s, end: e, early: clock < "12:00", whole: m % 60 === 0 });
     }
     if (slots.length) days.push(slots);
@@ -180,6 +180,14 @@ export function samePlace(said, entry) {
   return found.length > 0 && words.every((w) => found.includes(w) || (ROOM_RE.test(w) && found.some((x) => !ROOM_RE.test(x))));
 }
 
+/** The entry names their address or firm; without addresses, its title names them. */
+function withThem(event, address, names) {
+  const domain = (a) => a.toLowerCase().split("@")[1];
+  const people = (event.with ?? []).map((a) => a.toLowerCase());
+  if (people.length) return people.some((a) => a === address.toLowerCase() || (domain(a) === domain(address) && !SHARED_RE.test(domain(a))));
+  return names.some((n) => plain(n).length >= 2 && plain(event.title).includes(plain(n)));
+}
+
 /**
  * Does the appointment stand that they name? `ok` only when one entry begins at that very time,
  * is with them, is firm, names no other place, and nothing else lies over it. Else `why`.
@@ -191,12 +199,7 @@ export function appointment(calendar, { now, day, at, place, zone, address, name
   const busy = busyIn(calendar);
   const same = busy.filter((b) => b.from === ms && !b.event.allDay);
   if (!same.length) return { ok: false, why: "nothing begins in the calendar at that time" };
-  const domain = (a) => a.toLowerCase().split("@")[1];
-  const theirs = same.filter(({ event }) => {
-    const people = (event.with ?? []).map((a) => a.toLowerCase());
-    if (people.length) return people.some((a) => a === address.toLowerCase() || (domain(a) === domain(address) && !SHARED_RE.test(domain(a))));
-    return names.some((n) => plain(n).length >= 2 && plain(event.title).includes(plain(n)));
-  });
+  const theirs = same.filter(({ event }) => withThem(event, address, names));
   if (theirs.length !== 1) return { ok: false, why: "the entry in the calendar is not with them" };
   const [found] = theirs;
   if (found.event.status === "tentative") return { ok: false, why: "the entry is not firm yet" };
@@ -206,7 +209,18 @@ export function appointment(calendar, { now, day, at, place, zone, address, name
   const own = OWN_PLACE_RE.test(place ?? "") && found.event.title.toLowerCase().split(/[^\p{L}\p{N}]+/u).some((w) => w.length >= 3 && plain(found.event.place ?? "").includes(w));
   if (place && !own && !samePlace(place, found.event.place)) return { ok: false, why: "the place is not the one in the calendar" };
   if (busy.some((b) => b !== found && b.from < found.to && b.to > found.from)) return { ok: false, why: "something else lies over it" };
-  return { ok: true };
+  return { ok: true, event: found.event };
+}
+
+/** What the calendar has with them, nearest to the day they name: for the owner's eyes, never for the reply. */
+export function entriesWith(calendar, { now, day, address, names = [] }) {
+  const near = toMs(`${day}T12:00`, calendar.zone);
+  return (calendar.events ?? [])
+    .filter((e) => withThem(e, address, names))
+    .map((event) => ({ event, ms: toMs(event.allDay ? event.start.slice(0, 10) : event.start, calendar.zone) }))
+    .filter((x) => x.ms > Date.parse(now) && Math.abs(x.ms - near) <= 14 * DAY)
+    .sort((x, y) => Math.abs(x.ms - near) - Math.abs(y.ms - near))
+    .map((x) => x.event);
 }
 const SHARED_RE = /^(?:gmail|googlemail|naver|daum|hanmail|kakao|nate|outlook|hotmail|live|yahoo|icloud|me|proton|protonmail|qq|163|126|foxmail)\./;
 

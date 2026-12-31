@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { appointment, clockIn, dateIn, daysMeant, freeTimes, samePlace, toMs, weekdayOf } from "./calendar.mjs";
-import { OWNER_CONFIRMS, choiceText, clockWords, keepAfter, keepBefore, keepChoice, noticeFor, render } from "./reply-plan.mjs";
+import { OWNER_CONFIRMS, besideAppointment, choiceText, clockWords, keepAfter, keepBefore, keepChoice, noticeFor, render } from "./reply-plan.mjs";
 
 const MIN = 60_000;
 const zone = "Asia/Seoul";
@@ -176,7 +176,7 @@ test("an appointment: a yes to what they named, else a notice that says why", ()
   assert.match(at("5월 8일 오후 3시").why.join(), /day is not/);
   const other = at("5월 7일 금요일 오후 4시", { at: "16:00" });
   assert.match(other.why.join(), /nothing begins/);
-  assert.equal(other.notice, "Park에서 시간을 물었습니다. AI가 답하지 않았습니다. 그 시간에 시작하는 약속이 일정에 없습니다. 일정을 보고 직접 답해 주세요.");
+  assert.equal(other.notice, "Park에서 시간을 물었습니다. AI가 답하지 않았습니다. 그 시간에 시작하는 약속이 일정에 없습니다. 일정에는 이렇게 있습니다: 5월 7일(금) 오후 3시, Hanbit, floor plan, Hanbit Interior, 2nd floor. 일정을 보고 직접 답해 주세요.");
 });
 
 test("a time that was offered is kept three days for the first; the next one gets others", () => {
@@ -401,4 +401,24 @@ test("an hour that limits somebody: offers stay on one side of it", () => {
   const fit = choice.map((s, i) => [clockIn(s.start, "Asia/Seoul"), i + 1]).filter(([c]) => c >= "13:00").map(([, i]) => i);
   assert.deepEqual(keepChoice(plan, { whose: "owner", kind: "open", limits, fit }, { calendar }), []);
   assert.ok(plan.slots.every((s) => clockIn(s.start, "Asia/Seoul") >= "14:00"));
+});
+
+test("beside a question about an appointment the owner sees the entry and their condition", () => {
+  const time = { words: "5월 7일 금요일 오후 3시", day: "2027-05-07", at: "15:00" };
+  const see = (body, calendar = full, lang = "ko") => besideAppointment({ kind: "confirm_time", to: null, time }, { mail: { from: office, body }, now, calendar, lang });
+  assert.deepEqual(see("5월 7일 금요일 오후 3시 약속 그대로지요? 변동 있으면 알려 주세요."), ["일정에는 이렇게 있습니다: 5월 7일(금) 오후 3시, Hanbit, floor plan, Hanbit Interior, 2nd floor."]);
+  assert.match(see("금요일 오후 3시 맞지요? 도면이 다 안 되면 다음 주로 미루겠습니다.")[1], /조건을 봐 주세요: “도면이/);
+  assert.match(see("Friday at three? Unless the plans are late.", full, "en").join(" "), /Your calendar has: Friday 7 May, 15:00.*condition: “Unless/);
+  assert.equal(see("If anything changes, let me know.", full, "en").length, 1);
+  assert.deepEqual(see("금요일 오후 3시 맞지요?", { ...full, events: [] }), ["일정에는 이분과의 약속이 없습니다."]);
+  assert.deepEqual(besideAppointment({ kind: "offer_times", time }, { mail: { from: office, body: "" }, now, calendar: full, lang: "ko" }), [], "free times never show the calendar");
+});
+
+test("one reading slips: another week, a zone left out, their hour already turned round", () => {
+  const words = "화요일부터 금요일 사이에 언제 시간 되세요?";
+  const right = { words, from: "2027-05-11", to: "2027-05-14" };
+  const early = { from: "2027-05-04", to: "2027-05-07" };
+  assert.deepEqual(run("offer_times", right, `다음 주에 갈게요. ${words}`, { second: early }).why, []);
+  assert.match(run("offer_times", right, `이달 마지막 주에 갈게요. 다음 주는 바빠요. ${words}`, { second: early }).why.join(), /differ/, "two weeks are named");
+  assert.match(run("offer_times", right, words, { second: early }).why.join(), /differ/, "no week is named");
 });
