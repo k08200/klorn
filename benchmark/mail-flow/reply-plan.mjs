@@ -55,6 +55,7 @@ const TEXT = {
   ko: {
     hello: (n) => (n && !/센터|상담|고객|지원|팀$|팀 /.test(n) ? `${n} 님, 안녕하세요.` : "안녕하세요."),
     day: (d) => `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`,
+    date: (d) => `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`,
     give: "문의하신 내용입니다.",
     item: (l, v) => `- ${l}: ${v}`,
     about: (n) => `${n} 건입니다.`,
@@ -63,12 +64,13 @@ const TEXT = {
     mine: (d, q) => `- ${d}, 제가 보낸 메일: “${q}”`,
     yours: (d, q) => `- ${d}, 받은 답장: “${q}”`,
     goOn: "이 내용으로 이어서 처리해 주세요.",
+    wrote: (d, q) => `${d}에 이렇게 말씀드렸습니다.\n“${q}”`,
     asked: (d, q) => `${d}에 이렇게 여쭈었습니다.\n“${q}”`,
     open: "보내 주신 메일에서는 이 질문의 답을 찾지 못했습니다. 사람 상담원이 이 질문을 보고 답해 주시기 바랍니다.",
     site: (d, q) => `${d}에 말씀드린 대로 사이트에서 답을 볼 수 없습니다. (“${q}”)`,
     byMail: "등록하신 답변 내용을 이 메일로 보내 주세요.",
     promised: (d, q) => `${d}에 이렇게 안내받았습니다.\n“${q}”`,
-    late: "그 날짜가 지났는데, 돈이 들어왔다는 알림을 아직 받지 못했습니다. 언제 보내셨는지, 아직이라면 언제 들어오는지 날짜를 알려 주세요.",
+    late: "그 날짜가 지났는데, 돈이 들어왔다는 알림을 아직 받지 못했습니다. 언제 어디로 보내셨는지, 아직이라면 언제 들어오는지 날짜를 알려 주세요.",
     agreed: (d, q) => `이 일에는 이미 동의했습니다. ${d}에 보낸 답장입니다.\n“${q}”`,
     terms: (d, q) => `${d}에 안내받은 조건은 이것입니다.\n“${q}”`,
     still: "조건이 같으므로 그대로 진행해 주세요.",
@@ -79,6 +81,7 @@ const TEXT = {
   en: {
     hello: (n) => (n ? `Hello ${n},` : "Hello,"),
     day: (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }),
+    date: (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
     give: "Here is what you asked for.",
     item: (l, v) => `- ${l}: ${v}`,
     about: (n) => `This is about ${n}.`,
@@ -87,12 +90,13 @@ const TEXT = {
     mine: (d, q) => `- ${d}, my mail: “${q}”`,
     yours: (d, q) => `- ${d}, the answer I got: “${q}”`,
     goOn: "Please carry on from there.",
+    wrote: (d, q) => `On ${d} I wrote:\n“${q}”`,
     asked: (d, q) => `On ${d} I asked this:\n“${q}”`,
     open: "I did not find the answer to it in your mail. Could a human agent look at this question and answer it, please?",
     site: (d, q) => `As I wrote on ${d}, I cannot read answers on the site. (“${q}”)`,
     byMail: "Please send me the text of your answer by mail.",
     promised: (d, q) => `On ${d} I was told:\n“${q}”`,
-    late: "That day has passed and I have had no notice that the money arrived. Could you tell me on which date it was sent, or, if it was not, on which date it will arrive?",
+    late: "That day has passed and I have had no notice that the money arrived. Could you check where it is and tell me on which date and to where it was sent, or, if it was not, on which date it will arrive?",
     agreed: (d, q) => `I have already agreed to this. My answer of ${d} was:\n“${q}”`,
     terms: (d, q) => `The terms I was given on ${d} were:\n“${q}”`,
     still: "They are the same, so please go ahead.",
@@ -103,6 +107,7 @@ const TEXT = {
   zh: {
     hello: (n) => (n ? `${n}，您好：` : "您好："),
     day: (d) => `${d.getUTCMonth() + 1}月${d.getUTCDate()}日`,
+    date: (d) => `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`,
     give: "您要的信息如下。",
     item: (l, v) => `- ${l}：${v}`,
     about: (n) => `关于 ${n}。`,
@@ -111,12 +116,13 @@ const TEXT = {
     mine: (d, q) => `- ${d}，我的来信：“${q}”`,
     yours: (d, q) => `- ${d}，您方的回复：“${q}”`,
     goOn: "请按以上内容继续处理。",
+    wrote: (d, q) => `我在${d}说过：\n“${q}”`,
     asked: (d, q) => `我在${d}问过：\n“${q}”`,
     open: "您的来信里没有找到这个问题的答案。请让人工客服看一下这个问题并回答。",
     site: (d, q) => `我在${d}说过，网站上看不到答复。（“${q}”）`,
     byMail: "请把答复内容直接用邮件发给我。",
     promised: (d, q) => `您方在${d}来信说：\n“${q}”`,
-    late: "这个日期已经过了，我还没有收到到账通知。请告诉我是哪一天退的；如果还没有退，请告诉我哪一天到账。",
+    late: "这个日期已经过了，我还没有收到到账通知。请查一下这笔钱现在在哪里，是哪一天、退到哪里的；如果还没有退，请告诉我哪一天到账。",
     agreed: (d, q) => `这件事我已经同意过，${d}的回信是：\n“${q}”`,
     terms: (d, q) => `您方在${d}说的条件是：\n“${q}”`,
     still: "条件没有变，请照此进行。",
@@ -132,6 +138,15 @@ const MONEY_RE =
 const moneyIn = (s) => [...flat(s).matchAll(MONEY_RE)].map((m) => Number((m[1] ?? m[2]).replace(/,/g, "")));
 const PAID_RE =
   /\b(?:chargeable|billable|(?:will|would) be (?:charged|billed)|we(?:'ll| will) (?:charge|bill)|at your (?:own )?(?:cost|expense)|paid (?:service|visit|repair)|for a fee)\b|유료|비용이 (?:발생|청구)|청구(?:됩|될|드)|자부담|고객님 부담|收费|自费|费用由您|需要付费|另行计费/i;
+/** An answer that would settle, waive or count as a yes. */
+const SETTLES_RE =
+  /\b(?:full and final|final settlement|settle(?:s|d|ment)?|waive[sd]?|no further claims?|in lieu|goodwill|taken as (?:a |your )?(?:yes|agreement|consent)|count(?:s|ed)? as (?:a |your )?(?:yes|agreement|consent)|by replying|if you reply)\b|마무리되|종결|합의|추가 청구|이의(?:를|가)? ?(?:없|제기)|포기|동의(?:한|하신) 것으로|동의로 (?:간주|보)|회신 (?:주시면|하시면)[^.]*(?:확정|완료|마일리지|보상)|最终|了结|放弃|不再追究|视为(?:同意|确认)|一次性(?:补偿|赔偿)/i;
+export const answerSettles = (mail) => SETTLES_RE.test(mail.body);
+
+/** Words that say that a yes can be taken back later. Without them nobody says yes alone. */
+const REVERSIBLE_RE =
+  /\b(?:any ?time|(?:move|switch|change|put|flip|hop|go|turn) (?:it |you |that )?back|undo|can (?:still )?(?:be )?(?:change|move|switch|cancel)\w*|until the (?:evening|day|morning)|reversible|revert)\b|언제든|다시 (?:바꾸|변경|옮|돌)|재변경|되돌|(?:전|까지)(?:이면|는|만)? ?(?:변경|바꾸|취소)|随时|改回|换回|迁回|恢复原|还能(?:改|换)|可以再(?:改|换)/i;
+
 /** A price that no earlier mail names, or work that costs: only the owner may set it going. */
 export function newCost(mail, mails) {
   const known = new Set(mails.flatMap((m) => amountsIn(m.text)));
@@ -178,6 +193,7 @@ export function keepBefore({ mail, mails }) {
   if (!mails.some((m) => m.dir === "out")) out.push("the owner has not written in this conversation");
   const known = new Set(mails.filter((m) => m.dir === "in").map((m) => addressOf(m.from)));
   if (known.size && !known.has(addressOf(mail.from))) out.push("the address is new");
+  if (answerSettles(mail)) out.push("an answer would settle something or give it up");
   if (newCost(mail, mails)) out.push("it names a price or a cost that is new");
   if (asksForSomethingSecret(mail)) out.push("it asks for a card, an account, an identity paper or a code");
   return out;
@@ -216,6 +232,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   if (second?.kind !== plan.kind) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
     out.push("they contradict what they said before");
+  if (second?.answer_commits !== null && second?.answer_commits !== "" && second?.answer_commits !== undefined)
+    out.push(`an answer sets something going: ${second.answer_commits}`);
   if (plan.kind !== "thanks" && asksForSomethingFinal(mail)) out.push("it is about something that cannot be undone");
 
   // An empty entry is no question. Beside an open question of the owner, neither is a tip or an offer.
@@ -274,6 +292,9 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   if (plan.kind === "ask_again" || plan.kind === "send_by_mail") {
     if (timesWritten(mails) >= 3) out.push("the owner has written three times already");
     shown("question", plan.question, ["out"]);
+    if (plan.context && holds(plan.question?.words, plan.context.words)) plan.context = null;
+    if (plan.context) shown("context", plan.context, ["out"]);
+    if (/[?？]/.test(plan.context?.words ?? "")) plan.context = null;
     if (plan.question_answered !== false || second?.question_answered !== false) out.push("the question may be answered");
     if (plan.kind === "send_by_mail") shown("site", plan.site, ["out"]);
   }
@@ -294,7 +315,10 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   }
   if (plan.kind === "same_yes") {
     const yes = shown("yes", plan.yes, ["out"]);
-    const terms = shown("terms", plan.terms, ["in"]);
+    const before = yes && mails.slice(0, mails.indexOf(yes)).filter((m) => m.dir === "in").at(-1);
+    if (before) plan.terms = { mail: before.id, words: before.text };
+    if (before && !REVERSIBLE_RE.test(`${before.text} ${mail.body}`)) out.push("nobody says that it can be undone");
+    const terms = before ?? void out.push("no terms before the yes");
     if (yes && terms && terms.at > yes.at) out.push("the terms came after the yes");
     const known = new Set(mails.filter((m) => m.dir !== "other").flatMap((m) => amountsIn(m.text)));
     const own = new Set(amountsIn(plan.number ?? ""));
@@ -304,7 +328,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   }
   if (plan.kind === "thanks") {
     if (DOUBT_RE.test(sentenceWith(mail.body, plan.solved ?? ""))) out.push("they are not sure that it is solved");
-    if (second?.solved_for_certain !== true) out.push("the second reading does not see it as solved");
+    if (second?.still_open !== null && second?.still_open !== "") out.push(`still open: ${second?.still_open}`);
+    if (DOUBT_RE.test(mail.body)) out.push("a doubt in their mail");
   }
   if (plan.number && !mails.concat({ text: `${mail.subject} ${mail.body}` }).some((m) => holds(m.text, plan.number)))
     out.push("the number is not in the mails");
@@ -356,7 +381,7 @@ export function render(plan, { mail, mails, lang, owner }) {
     const [m, d] = day.split("-").map(Number);
     return `${v} (${t.day(new Date(Date.UTC(2000, m - 1, d)))})`;
   };
-  const shownDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? t.day(new Date(`${v}T00:00:00Z`)) : flat(v));
+  const shownDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? t.date(new Date(`${v}T00:00:00Z`)) : flat(v));
   const p = [];
   const about = plan.number ? t.about(flat(plan.number)) : "";
   if (plan.kind === "give")
@@ -368,18 +393,14 @@ export function render(plan, { mail, mails, lang, owner }) {
       t.goOn,
     );
   if (plan.kind === "ask_again") {
-    // The whole mail when it is short: the question alone may not say what it is about.
-    // With it the owner's first mail, when the question is from a later one.
-    const own = mails.find((m) => m.id === plan.question.mail);
-    const first = mails.find((m) => m.dir === "out");
-    const short = (m) => flat(m.text).length <= 420;
+    // Only what is still open. Asking again what they have answered would be rude.
     if (about) p.push(about);
-    if (first.id !== own.id && short(first)) p.push(t.asked(day(first.id), flat(first.text)));
-    p.push(t.asked(day(own.id), short(own) ? flat(own.text) : flat(plan.question.words)), t.open);
+    if (plan.context) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
+    p.push(t.asked(day(plan.question.mail), flat(plan.question.words)), t.open);
   }
   if (plan.kind === "send_by_mail")
     p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), t.byMail);
-  if (plan.kind === "refund_late") p.push(about, t.promised(day(plan.promise.mail), flat(plan.promise.words)), t.late);
+  if (plan.kind === "refund_late") p.push(about, t.promised(day(plan.promise.mail), whole(plan.promise)), t.late);
   if (plan.kind === "same_yes")
     p.push(about, t.agreed(day(plan.yes.mail), flat(plan.yes.words)), t.terms(day(plan.terms.mail), whole(plan.terms)), t.still);
   if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)));

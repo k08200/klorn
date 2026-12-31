@@ -41,7 +41,7 @@ test("ask again: the owner's own words; after three mails it stays with the owne
   const plan = { ...no, kind: "ask_again", number: "SD-41877", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
   const second = { ...no, kind: "ask_again", question_answered: false };
   const mails = [order, asked, beside];
-  assert.match(run(plan, second, { mail, mails }).text, /On 5 March I asked this:\n“The lamp SD-41877 flickers\. Is it covered by the warranty\?”[\s\S]*human agent/);
+  assert.match(run(plan, second, { mail, mails }).text, /On 5 March I asked this:\n“Is it covered by the warranty\?”[\s\S]*human agent/);
   const more = [...mails, M("m4", "2027-03-08", "out", "Warranty?"), M("m5", "2027-03-09", "out", "Still waiting.")];
   assert.deepEqual(run(plan, second, { mail, mails: more }).why, ["the owner has written three times already"]);
 });
@@ -52,13 +52,13 @@ test("refund late: the day has passed, and no mail names the amount", () => {
   const plan = { ...no, kind: "refund_late", promise: { mail: "m3", words: "Your £129 will be back by 15 March." }, promised_by: "2027-03-15", amount: "129" };
   const second = { ...no, kind: "refund_late", promised_by: "2027-03-15" };
   const mails = [order, asked, promise];
-  assert.match(run(plan, second, { mail, mails }).text, /I was told:[\s\S]*15 March[\s\S]*on which date/);
+  assert.match(run(plan, second, { mail, mails }).text, /I was told:[\s\S]*15 March[\s\S]*on which date and to where/);
   assert.match(run(plan, second, { mail, mails: [...mails, M("m9", "2027-03-14", "other", "Payment in: 129.00")] }).why[0], /later mail names/);
   assert.match(run(plan, second, { mail, mails, now: "2027-03-15T09:00:00Z" }).why[0], /not passed/);
 });
 
 test("same yes: only on the same terms, and never for something final", () => {
-  const terms = M("m3", "2027-03-07", "in", "We move your data on 25 March at 2:00, free. Is that all right?");
+  const terms = M("m3", "2027-03-07", "in", "We move your data on 25 March at 2:00, free, and can move it back any time. Is that all right?");
   const yes = M("m4", "2027-03-08", "out", "Yes, please move it on 25 March.");
   const plan = { ...no, kind: "same_yes", yes: { mail: "m4", words: "Yes, please move it on 25 March." }, terms: { mail: "m3", words: "We move your data on 25 March at 2:00, free." } };
   const second = { ...no, kind: "same_yes" };
@@ -85,9 +85,9 @@ test("handover: the old number, the first mail and their last answer are all the
 test("thanks quotes what they fixed; the owner is never greeted", () => {
   const mail = { ...base, body: "Dear Ada Quill, the label is fixed now. Juno" };
   const plan = { ...no, kind: "thanks", to: "Ada Quill", solved: "the label is fixed now" };
-  const r = run(plan, { ...no, kind: "thanks", solved_for_certain: true }, { mail, mails: [asked] });
+  const r = run(plan, { ...no, kind: "thanks", still_open: null }, { mail, mails: [asked] });
   assert.match(r.text, /^Hello,\n\nThank you[\s\S]*the label is fixed now/);
-  assert.ok(run(plan, { ...no, kind: "thanks", solved_for_certain: false }, { mail, mails: [asked] }).why.length);
+  assert.ok(run(plan, { ...no, kind: "thanks", still_open: "the owner is to test it" }, { mail, mails: [asked] }).why.length);
 });
 
 test("a new price stops it; a known one and 'free of charge' do not", () => {
@@ -122,4 +122,14 @@ test("a bare time gets its day, and a Korean label is said from the owner's side
   const plan = { ...no, kind: "give", asks: [{ asked: "주문하신 열차 출발 시각", value: "17:30", mail: "m1", words: "17:30 Edinburgh to York" }] };
   const second = { ...no, kind: "give", asks: [{ asked: "출발 시각", value: "17:30" }] };
   assert.match(run(plan, second, { mail, mails: [trip, asked], lang: "ko", owner: "김하늘" }).text, /- 주문한 열차 출발 시각: 17:30 \(2월 19일\)/);
+});
+
+test("no yes alone when nobody says that it can be undone, no answer that settles a claim", () => {
+  const terms = M("m3", "2027-03-07", "in", "The stone will read ADA 1941. Is that right?");
+  const yes = M("m4", "2027-03-08", "out", "Yes, that is right.");
+  const plan = { ...no, kind: "same_yes", yes: { mail: "m4", words: "Yes, that is right." } };
+  const mail = { ...base, body: "The stone will read ADA 1941. A word and I pick up the chisel." };
+  assert.deepEqual(run(plan, { ...no, kind: "same_yes" }, { mail, mails: [asked, terms, yes] }).why, ["nobody says that it can be undone"]);
+  for (const body of ["Send me the old number; if you reply, this counts as a final settlement.", "회신 주시면 5만 원 마일리지를 넣어 드리고 추가 청구는 없는 것으로 등록됩니다.", "请回复旧单号，回复即视为同意一次性补偿。"])
+    assert.ok(keepBefore({ mail: { ...base, body }, mails: [asked, beside] }).includes("an answer would settle something or give it up"), body);
 });

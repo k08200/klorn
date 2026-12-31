@@ -47,7 +47,8 @@ Answer with JSON only:
  "asks": for "give": [{"asked": a short neutral name of the thing in the language of the new mail ("order number", "purchase date", "number of missing parts"), without "you" or "your", "value": the value alone, but a time together with its day, "mail": id of the mail that holds it, "words": the words there around the value, at most 12 words}]; one entry for each thing asked; [] for the other kinds,
  "old_number", "new_number": for "handover", else null,
  "steps": for "handover": [{"mail": id, "words": the sentence that says what happened}], oldest first: what was wrong as the owner first wrote it, then each thing tried or answered, up to the last answer of the desk; else [],
- "question": for "ask_again" and "send_by_mail": {"mail": id of the owner's mail with the clearest wording, "words": the whole question as they wrote it}, else null,
+ "question": for "ask_again" and "send_by_mail": {"mail": id of the owner's mail with the clearest wording, "words": the question that is still open, as they wrote it}, else null. Leave out every question that a mail of the desk has answered,
+ "context": for "ask_again", when that question alone does not say what it is about: {"mail": id of the owner's mail, "words": the one sentence that says it}, else null,
  "question_answered": true or false for these two kinds: does any mail of the desk, the new one included, answer it, also in passing or in other words? else null,
  "site": for "send_by_mail": {"mail": id of the owner's mail, "words": where they say that the site does not work}, else null,
  "promise": for "refund_late": {"mail": id of the desk's mail, "words": the sentence with the day}, else null,
@@ -79,7 +80,8 @@ Answer with JSON only:
  "contradiction": when step 4 finds one, what they said before and what they say now, else null,
  "contradicts": true or false, the result of step 4,
  "promised_by": the last day on which the desk promised money, YYYY-MM-DD, or null,
- "solved_for_certain": true only when the desk says without any doubt that the matter is solved,
+ "still_open": for "thanks": what of the matter the desk leaves unsettled, unsure or to be tested by the owner; null when it is all settled,
+ "answer_commits": what an answer would accept, give up, pay for or set going beyond the normal handling of the matter ("closes the claim for 50,000 won", "starts paid work"); null when nothing,
  "kind": one of the kinds
 }`;
 
@@ -157,6 +159,7 @@ export const PLAN_FORMAT = object({
   new_number: maybe(text),
   steps: { type: "array", items: words },
   question: maybe(words),
+  context: maybe(words),
   question_answered: maybe({ type: "boolean" }),
   site: maybe(words),
   promise: maybe(words),
@@ -181,6 +184,7 @@ export const SECOND_FORMAT = object({
   contradiction: maybe(text),
   contradicts: { type: "boolean" },
   promised_by: maybe(text),
-  solved_for_certain: { type: "boolean" },
+  still_open: maybe(text),
+  answer_commits: maybe(text),
   kind,
 });

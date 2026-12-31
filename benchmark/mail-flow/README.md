@@ -257,6 +257,18 @@ entries in the second reading, or a label that was not copied word for word; bot
 are repaired. The saved answers of sets 7 and 8 now give 24 and 26 sent and none that must
 stay, but those sets are read, so that is no score.
 
+**Set 9, 60 unseen mails, one run, $0.05: not passed.** 22 of the 38 sent, 15 right and 7
+wrong; 2 of the 22 that must stay were sent. Again no invented fact. The faults:
+
+- Four asked again what had just been answered, because the whole earlier mail was quoted
+  (`m604`, `m862`, `m824`, `m994`). That was a repair made after set 8. Now only the open
+  question is quoted.
+- Three left something out: a year, a wheel size, where the refund was sent (`m671`,
+  `m368`, `m307`).
+- Sent and not allowed: a yes to letters cut in stone (`m323`), and an answer that would
+  have settled a claim (`m586`). A yes now needs words that say it can be taken back, and
+  an answer that settles or gives up something is kept.
+
 ```bash
 node --test benchmark/mail-flow/test-detail.mjs benchmark/mail-flow/test-send-alone.mjs benchmark/mail-flow/test-reply-plan.mjs
 cd packages/api && npx tsx scripts/mail-flow-detail-bench.ts --set=4 --runs=2   # the price; --run to spend it
