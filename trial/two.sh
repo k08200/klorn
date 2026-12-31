@@ -1,7 +1,7 @@
 # Two sides with their own folders, settings and compose projects on one throw-away machine. Everything is made up.
 . "$(dirname "$0")/lib.sh"; HERE=$PWD; T=$HERE/trial; REPO=ghcr.io/k08200/klorn-api; BIP=10.77.0.2; W=/opt/klorn/sides.sh; K=CHAT_TURN_CACHE_ENABLED
-A=7b52ea54acc03bc7dffefad71295a111258d799b; B=$(printf b%.0s {1..40}); C=$(printf c%.0s {1..40}); D=$(printf d%.0s {1..40}); E=$(printf e%.0s {1..40}); F=$(printf f%.0s {1..40}); Z=TRIAL_BREAK_ENABLED
-docker pull -q $REPO:prod-$A && docker pull -q $PG && docker pull -q caddy:2.10-alpine && docker pull -q node:22-alpine || exit 1
+A=${NEWA:-7b52ea54acc03bc7dffefad71295a111258d799b}; B=$(printf b%.0s {1..40}); C=$(printf c%.0s {1..40}); D=$(printf d%.0s {1..40}); E=$(printf e%.0s {1..40}); F=$(printf f%.0s {1..40}); Z=TRIAL_BREAK_ENABLED
+{ docker pull -q $REPO:prod-$A 2>/dev/null || { echo "   not published yet, built here: ${A:0:9}"; git archive $A | docker build -q -f Dockerfile.api --build-arg GIT_COMMIT_SHA=$A -t $REPO:prod-$A - >/dev/null; }; } && docker pull -q $PG && docker pull -q caddy:2.10-alpine && docker pull -q node:22-alpine || exit 1
 as(){ mkdir -p /tmp/i$1; printf 'FROM %s\nENV GIT_COMMIT_SHA=%s\n%s\n' $REPO:prod-$A $2 "${3:-}" > /tmp/i$1/Dockerfile; docker build -q -t $REPO:prod-$2 /tmp/i$1 >/dev/null; }
 mkdir -p /tmp/iC /tmp/iD/m; echo 'process.exit(3)' > /tmp/iC/x.js; printf "SET LOCAL lock_timeout = '5s';\nALTER TABLE \"User\" ADD COLUMN \"trialColumn\" INTEGER;\n" > /tmp/iD/m/migration.sql; BADM=20991231000000_trial_column
 as B $B && as C $C 'COPY x.js /app/packages/api/dist/index.js' && as D $D "USER root
