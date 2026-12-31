@@ -274,7 +274,8 @@ test("today's open deadline comes before an early one of another day", async ({ 
 
 for (const [name, from, to] of [
   ["the keyboard opens", [1200, 900], [1200, 520]],
-  ["the phone is turned", [844, 390], [390, 844]],
+  // A phone held upright shows a list of days, without this grid.
+  ["a tablet is turned", [1024, 768], [768, 1024]],
 ] as const) {
   test(`who has scrolled is not thrown back when ${name}`, async ({ page }) => {
     await open(page, { width: from[0], height: from[1] });
@@ -395,6 +396,9 @@ test("an offered time before nine opens in sight", async ({ page }) => {
 for (const path of ["/calendar", "/settings"]) {
   test(`on the smallest window nothing ends under the bottom bar, ${path}`, async ({ page }) => {
     await open(page, { width: 466, height: 513 });
+    // Leaving a page half loaded cuts its requests, which Firefox reports as errors.
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
     await page.goto(path);
     // Settings has no page of its own: it moves on to its first section.
     if (path === "/settings") await page.waitForURL(/\/settings\/\w+/);

@@ -106,11 +106,17 @@ interface ComposerProps {
   original: string | null;
   /** The reader's error (a failed draft or send), shown inside: the page's banner is covered. */
   error: string | null;
+  /** A heading over it, when the sentence has one of its own. */
+  errorTitle?: string;
   onDismissError: () => void;
   children: ReactNode;
 }
 
-function ComposerError({ error, onDismissError }: Pick<ComposerProps, "error" | "onDismissError">) {
+function ComposerError({
+  error,
+  errorTitle,
+  onDismissError,
+}: Pick<ComposerProps, "error" | "errorTitle" | "onDismissError">) {
   const { t } = useT();
   if (!error) return null;
   return (
@@ -118,7 +124,10 @@ function ComposerError({ error, onDismissError }: Pick<ComposerProps, "error" | 
       role="alert"
       className="flex items-center gap-2 rounded-control border border-state-danger-line bg-state-danger-bg py-1 pl-3 pr-1 text-role-body text-state-danger-ink"
     >
-      <p className="min-w-0 flex-1">{error}</p>
+      <p className="min-w-0 flex-1">
+        {errorTitle && <b className="block font-semibold">{errorTitle}</b>}
+        {error}
+      </p>
       <Button variant="ghost" size="sm" onClick={onDismissError} className="min-h-11">
         {t("mailV2.dismiss")}
       </Button>

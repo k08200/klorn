@@ -1146,6 +1146,7 @@ function EmailDetailView() {
           email={email}
           loading={loading}
           error={error}
+          errorTitle={error ? ownSend.headingFor(error) : undefined}
           onDismissError={() => setError(null)}
           onRetry={() => void load()}
           reader={reader}
@@ -1258,6 +1259,7 @@ function EmailDetailView() {
                         onSaveGmailDraft={saveGmailDraft}
                         onSend={sendReplyDraft}
                         sendError={error === sendError ? sendError : null}
+                        sendErrorTitle={sendError ? ownSend.headingFor(sendError) : undefined}
                       />
                     </>
                   ),
@@ -1494,6 +1496,7 @@ function EmailDetailView() {
             onSaveGmailDraft={saveGmailDraft}
             onSend={sendReplyDraft}
             sendError={error === sendError ? sendError : null}
+            sendErrorTitle={sendError ? ownSend.headingFor(sendError) : undefined}
           />
 
           {email.candidateProfile && (
@@ -1974,6 +1977,7 @@ function ReplyDraftBox({
   onSaveGmailDraft,
   onSend,
   sendError,
+  sendErrorTitle,
   canSend,
   websiteForm,
   presets = "inline",
@@ -2023,6 +2027,7 @@ function ReplyDraftBox({
   onSend: () => void;
   /** Why the last Send failed, while it is still on the page; the sheet shows it at its top. */
   sendError: string | null;
+  sendErrorTitle?: string;
 }) {
   const { t } = useT();
   // MAIL_V2 (P10): fields type at 16px on touch so iOS does not zoom into them.
@@ -2365,7 +2370,10 @@ function ReplyDraftBox({
             </details>
           )}
           {!inSheet && sendError && (
-            <p className="m-0 text-right text-role-body text-state-danger-ink">{sendError}</p>
+            <p className="m-0 text-right text-role-body text-state-danger-ink">
+              {sendErrorTitle && <b className="block font-semibold">{sendErrorTitle}</b>}
+              {sendError}
+            </p>
           )}
           {/* In the sheet: pinned flush to the bottom edge (-bottom-4 / -mb-4 cancel
               the sheet body's 1rem bottom padding, so no draft text shows below it). */}
