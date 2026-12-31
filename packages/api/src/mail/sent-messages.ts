@@ -397,6 +397,41 @@ export function computeWaitingOn(
   return out.sort((a, b) => (a.sentAt < b.sentAt ? -1 : a.sentAt > b.sentAt ? 1 : 0));
 }
 
+/** Whether this sent mail is still waited on: true unless an answer to it is there to see. */
+export async function isStillWaitingOn(
+  userId: string,
+  gmailId: string,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const mail = await prisma.sentMessage.findFirst({
+    where: { userId, gmailId },
+    select: { threadId: true },
+  });
+  // Gone, or without its conversation: nothing says that it was answered.
+  if (!mail?.threadId) return true;
+  const [sent, replies, user] = await Promise.all([
+    prisma.sentMessage.findMany({
+      where: { userId, threadId: mail.threadId },
+      select: {
+        gmailId: true,
+        threadId: true,
+        to: true,
+        subject: true,
+        sentAt: true,
+        inbox: true,
+        origin: true,
+      },
+    }),
+    prisma.emailMessage.findMany({
+      where: { userId, threadId: mail.threadId },
+      select: { threadId: true, receivedAt: true, from: true },
+    }),
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
+  ]);
+  const opts = { now, minDays: 0, userEmail: user?.email ?? null };
+  return computeWaitingOn(sent, replies, opts).length > 0;
+}
+
 export const WAITING_ON_DEFAULT_MIN_DAYS = 2;
 const WAITING_ON_WINDOW_DAYS = 30;
 

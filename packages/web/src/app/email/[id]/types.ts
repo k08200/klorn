@@ -12,6 +12,7 @@ import type {
   CandidateIntakeStatus,
   EmailPriority,
   ReplyAllWire,
+  SecondLookNote,
   WebsiteFormSource,
 } from "@klorn/contract";
 import type { TrustScoreData } from "../../../components/trust-badge";
@@ -114,6 +115,8 @@ export interface EmailDetail {
   canReply?: boolean;
   /** Present on a website form's mail: its sender is not the visitor who wrote it. */
   websiteForm?: WebsiteFormSource;
+  /** What the mail says that does not hold when checked; absent when nothing. */
+  secondLook?: SecondLookNote[];
   from: string;
   senderEmail?: string | null;
   trust?: TrustScoreData | null;

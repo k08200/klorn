@@ -18,6 +18,14 @@ export async function postReminder(
   await postReminderAt(emailId, reminderDate(key, now));
 }
 
+/** For a mail the user sent and waits on; the server drops it when the answer comes. */
+export async function postSentReminderAt(gmailId: string, at: Date): Promise<void> {
+  await apiFetch(`/api/email/sent/${encodeURIComponent(gmailId)}/later`, {
+    method: "POST",
+    body: JSON.stringify({ remindAt: at.toISOString() }),
+  });
+}
+
 /** The same for a time of its own. */
 export async function postReminderAt(emailId: string, at: Date): Promise<void> {
   await apiFetch(`/api/email/${encodeURIComponent(emailId)}/later`, {

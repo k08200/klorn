@@ -14,8 +14,14 @@ import { cleanText, type PrepMail } from "./meeting-prep-link.js";
 
 export const MAX_QUESTIONS = 3;
 const BODY_CAP = 16_000;
-/** The sentence pattern starts again at every letter: a longer line is cut. */
+/** One line is read this far. */
 const LINE_CAP = 2_000;
+/**
+ * A sentence with its question mark. It starts only where one can start, after
+ * the end of another or first in the line: tried at every letter, a long line
+ * without a question mark cost its length squared.
+ */
+const ASKED = /(?<![^.!?。！？])[^.!?。！？]*(?:\.(?=\S)[^.!?。！？]*)*[?？]+/g;
 /** "Ok?" says nothing on its own; Korean and Chinese say more in fewer letters. */
 const MIN_LETTERS = 5;
 /** A link's own "?" is no question. */
@@ -37,9 +43,7 @@ export function questionsIn(body: string): string[] {
   for (const line of own.split(/\r?\n/)) {
     const read = line.slice(0, LINE_CAP);
     if (!/[?？]/.test(read) || /^\s*>/.test(read)) continue;
-    for (const sentence of read
-      .replace(BULLET, "")
-      .match(/[^.!?。！？]*(?:\.(?=\S)[^.!?。！？]*)*[?？]+/g) ?? []) {
+    for (const sentence of read.replace(BULLET, "").match(ASKED) ?? []) {
       const said = cleanText(sentence);
       if ((said.match(/\p{L}/gu) ?? []).length < MIN_LETTERS || COURTESY.test(said)) continue;
       found.add(said);

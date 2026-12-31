@@ -80,6 +80,64 @@ describe("with PRICE_REQUEST_WORDS_ENABLED on", () => {
     expect(read(body)).toBeNull();
   });
 
+  // The price is not the reader's to name, or has been paid already.
+  it.each([
+    "Can you get a quote from the printer for the flyers? I need it before Friday.",
+    "Could you ask the print shop for a price on the banner?",
+    "How much does the print shop charge for 500 flyers?",
+    "What did the new tiles cost?",
+    "Can you give me the cost of the website redesign so far?",
+    "How much is the cake for the party? I'll pay you back.",
+    "How much are the shirts? It is for my expense report.",
+    "How much does a new roof cost? Read our guide.",
+    "Could you let us know the price you had in mind? It is about our quote for the banners.",
+    "인쇄소에 전단지 견적 요청해서 금요일까지 알려주세요.",
+    "현수막 제작비 얼마 나왔어요?",
+    "케이크 얼마예요? 내가 살게",
+    "티셔츠 얼마예요? 경비 정산 중입니다.",
+    "인테리어 비용은 얼마나 들까요? 지금 바로 확인하세요.",
+    "보내드린 스티커 견적 금액 괜찮으신지 알려주세요.",
+    "请让印刷厂给传单报个价，周五前告诉我。",
+    "上次做横幅的费用是多少？",
+    "蛋糕多少钱？我来付。",
+    "帽子多少钱？我在做报销。",
+    "装修要多少钱？点击了解更多。",
+    "请告诉我横幅的尺寸，以便给您报价。",
+  ])("does not read %j, where the price is not the reader's to name", (body) => {
+    expect(read(body)).toBeNull();
+  });
+
+  it.each([
+    "How much would a cake for my mother's birthday be?",
+    "Our budget is small. Could you quote 40 shirts for our team?",
+    "What are your fees for bookkeeping?",
+    "엄마 생신 케이크 얼마인가요?",
+    "벽걸이 에어컨 설치비가 얼마나 나올까요?",
+    "上次的名片很好，这次再印500张多少钱？",
+  ])("still reads %j", (body) => {
+    expect(read(body)).not.toBeNull();
+  });
+
+  it("is quick on long lines made to be slow", () => {
+    const lines = [
+      "how much ",
+      "quote from the ",
+      "a",
+      "얼마 ",
+      "견적 ",
+      "多少",
+      "报价给我",
+      "我们的",
+    ];
+    for (const line of lines) {
+      const body = line.repeat(Math.ceil(12_000 / line.length));
+      const start = performance.now();
+      read(body);
+      // Measured below 5 ms; the rest is room for a busy machine.
+      expect(performance.now() - start).toBeLessThan(100);
+    }
+  });
+
   it("reads nothing of the older mail below", () => {
     expect(
       read("Thanks, the banner looks great!\n\nOn Mon, Pat wrote:\n> How much is a banner?"),

@@ -31,7 +31,7 @@ import { useT } from "../../../lib/i18n";
 import { ContextMenu } from "../../ui/context-menu";
 import type { MenuSection } from "../../ui/menu";
 import { EventBlock } from "../event-block";
-import { deadlineHref, hourLabel, type MailDeadline } from "../people-week";
+import { deadlineHref, hourLabel, type MailDeadline, OFFER_MINUTES } from "../people-week";
 import { formatHhMm, noonOfKey } from "../zoned-time";
 import {
   allDayEventsFor,
@@ -124,6 +124,41 @@ function DueMark({
   );
 }
 
+/** A time a mail offers: the outline of an hour that is not agreed. It opens the mail. */
+function OfferMark({
+  item,
+  label,
+  left,
+  width,
+}: {
+  item: MailDeadline;
+  label: string;
+  /** Per cent of the day's column. */
+  left: number;
+  width: number;
+}) {
+  const at = item.minutes ?? 0;
+  return (
+    <Link
+      href={deadlineHref(item.emailId ?? "")}
+      title={label}
+      aria-label={label}
+      data-calendar-event=""
+      data-testid="calendar-offer"
+      className="ph-cal-offer focus-ring"
+      style={{
+        top: at * PX_PER_MINUTE + 1,
+        height: Math.min(OFFER_MINUTES, 1440 - at) * PX_PER_MINUTE - 2,
+        left: `calc(${left}% + 2px)`,
+        width: `calc(${width}% - 4px)`,
+      }}
+    >
+      <span>{item.title.replace(/[?？]$/, "")}?</span>
+      <span>{item.name}</span>
+    </Link>
+  );
+}
+
 export function TimeGrid<E extends GridEvent>({
   days,
   events,
@@ -178,9 +213,11 @@ export function TimeGrid<E extends GridEvent>({
     for (const list of layout.values()) for (const p of list) first = Math.min(first, p.top);
     return first;
   }, [layout, isFlat]);
-  // A deadline before that hour must not open under the header.
+  // A deadline or an offered time before that hour must not open under the header.
   const firstDueMin = Math.min(
-    ...due.flatMap((item) => (item.minutes === null ? [] : [item.minutes - DUE_WORDS_MINUTES])),
+    ...due.flatMap((item) =>
+      item.minutes === null ? [] : [item.minutes - (item.offer ? 0 : DUE_WORDS_MINUTES)],
+    ),
   );
   /** Where this grid put itself; null until it has. */
   const placedAt = useRef<number | null>(null);
@@ -459,6 +496,18 @@ export function TimeGrid<E extends GridEvent>({
               {positioned.map((p) => {
                 const width = 100 / p.columns;
                 const heightPx = p.height * PX_PER_MINUTE - 2;
+                // An offered time covers the right half where this block has its words.
+                const beside =
+                  p.columns === 1 &&
+                  due.some((o) => {
+                    const from = o.minutes ?? 0;
+                    return (
+                      o.offer &&
+                      o.dayKey === day &&
+                      from < p.top + OFFER_MINUTES &&
+                      from + OFFER_MINUTES > p.top
+                    );
+                  });
                 const menu = contextMenu?.(p.event) ?? null;
                 const block = (
                   <EventBlock
@@ -488,7 +537,7 @@ export function TimeGrid<E extends GridEvent>({
                     onKeyDown={(e) => onBlockKey(e, p.event, dayIndex)}
                     draftLabel={t("calendar.v2.draft")}
                     readOnlyLabel={t("calendar.v2.readOnly")}
-                    flat={flat && { past: Date.parse(p.event.endTime) <= now.getTime() }}
+                    flat={flat && { past: Date.parse(p.event.endTime) <= now.getTime(), beside }}
                   />
                 );
                 // `contents`: the menu's wrapper adds no box, so the block keeps
@@ -524,6 +573,32 @@ export function TimeGrid<E extends GridEvent>({
                   .filter((item) => item.dayKey === day && item.minutes !== null)
                   .map((item) => {
                     const at = item.minutes ?? 0;
+                    if (item.offer) {
+                      const meets = (from: number, to: number) =>
+                        from < at + OFFER_MINUTES && to > at;
+                      const peers = due.filter((o) => {
+                        const from = o.minutes ?? 0;
+                        return o.offer && o.dayKey === day && meets(from, from + OFFER_MINUTES);
+                      });
+                      // An event at the hour of any of them keeps the left half; they share the rest.
+                      const busy = peers.some((o) => {
+                        const from = o.minutes ?? 0;
+                        return positioned.some(
+                          (p) => p.top < from + OFFER_MINUTES && p.top + p.height > from,
+                        );
+                      });
+                      const start = busy ? 50 : 0;
+                      const width = (100 - start) / peers.length;
+                      return (
+                        <OfferMark
+                          key={item.key}
+                          item={item}
+                          label={flat.deadlineLabel(item)}
+                          left={start + peers.indexOf(item) * width}
+                          width={width}
+                        />
+                      );
+                    }
                     // The words go above the line when an event, or the day's end, is under it.
                     const under =
                       at > 1440 - DUE_WORDS_MINUTES ||

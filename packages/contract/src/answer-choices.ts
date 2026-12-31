@@ -21,6 +21,18 @@ export interface AnswerChange {
   to: string;
 }
 
+/** The line of the mail's own file that holds the new value, split around it. */
+export interface ChangedClause {
+  attachmentId: string;
+  /** The short line above it ("3조 대금 지급"); null when there is none. */
+  heading: string | null;
+  before: string;
+  /** The old value, only when an earlier file of the conversation has it in the same line. */
+  from: string | null;
+  to: string;
+  after: string;
+}
+
 /** `POST /api/email/:id/answer-choices` (404 while PEOPLE_HOME is closed to the caller). */
 export interface AnswerChoicesResponse {
   emailId: string;
@@ -30,6 +42,8 @@ export interface AnswerChoicesResponse {
   /** The decision the mail asks for, in the reader's language; null when it asks for none. */
   question: string | null;
   change: AnswerChange | null;
+  /** Where the change stands in the mail's file; absent when it was not found, or on an older API. */
+  clause?: ChangedClause;
   /** Sentences that carry the ask, verbatim from the mail body. */
   highlights: string[];
   /** Two or three, or empty: a mail with nothing to answer, or a caution. */
@@ -57,3 +71,17 @@ export interface MailCautionResponse {
   emailId: string;
   caution: MailCaution | null;
 }
+
+/**
+ * What a mail says that does not hold when checked, on `GET /api/email/:id` as
+ * `secondLook` (MAIL_SECOND_LOOK_ENABLED). Facts only; the client words them.
+ */
+export type SecondLookNote =
+  /** A new address's mail that looks like a scam; `giftCards`: it wants gift card numbers. */
+  | { kind: "scamAsk"; giftCards: boolean }
+  /** It speaks of an earlier call or agreement, and Klorn found no mail with this address. */
+  | { kind: "claimsPast" }
+  /** A meeting said to be settled for `at` (ISO), and the calendar has nothing then. */
+  | { kind: "notInCalendar"; at: string }
+  /** A file is said to be attached, and there is none. */
+  | { kind: "missingFile" };

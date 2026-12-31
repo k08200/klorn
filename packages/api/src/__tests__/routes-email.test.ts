@@ -630,6 +630,8 @@ describe("email routes (demo mode)", () => {
         .json()
         .items.map((i: { threadId: string; daysWaiting: number }) => [i.threadId, i.daysWaiting]),
     ).toEqual([["t1", 3]]);
+    // The web shows its reminder button only on a server that says so.
+    expect(res.json().items[0].canRemind).toBe(true);
     // Garbage days falls back to the default floor, never a 400.
     vi.mocked(prisma.sentMessage.findMany).mockResolvedValueOnce([] as never);
     const bad = await app.inject({

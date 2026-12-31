@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => ({
   linkedInboxes: vi.fn(),
   findFirst: vi.fn(),
   updateMany: vi.fn(),
+  facts: vi.fn(),
 }));
 
 vi.mock("../mail/quote-request-read-room.js", () => ({ moneyForRead: async () => true }));
@@ -52,6 +53,7 @@ vi.mock("../db.js", () => ({
       create: vi.fn(async () => ({})),
       deleteMany: vi.fn(async () => ({ count: 0 })),
     },
+    attentionFacts: { findMany: mocks.facts },
     emailMessage: {
       findMany: async (args: Args) =>
         // The body scan (quote-body-scan.ts) asks for ids alone, unordered.
@@ -216,6 +218,51 @@ describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED unset", () =>
     mocks.scanBodies.mockResolvedValue(Array.from({ length: 2_001 }, (_, i) => ({ id: `m${i}` })));
     await listed("user");
     expect(pageShortlist()).toEqual([MAIN_BODY_MATCH, ...MAIN_SHORT_MATCHES]);
+  });
+});
+
+describe("Customers to reply with PRICE_REQUEST_WORDS_ENABLED and stored facts", () => {
+  const WORDS_READ = row("words", "How much would two window decals be?", "Decals");
+  const nothingAsked = {
+    sourceId: "words",
+    factsVersion: 1,
+    factsSource: "llm",
+    facts: {
+      asks: [],
+      addressedTo: "me_direct",
+      threadTurn: "none",
+      event: null,
+      transaction: null,
+      risk: [],
+      kind: "personal",
+      ambiguous: false,
+    },
+    certainFields: [],
+    signals: null,
+    relationship: null,
+    escalate: false,
+  };
+  beforeEach(() => {
+    vi.stubEnv("PRICE_REQUEST_WORDS_ENABLED", "true");
+    mocks.facts.mockResolvedValue([]);
+    mailbox([MAIN_READS, WORDS_READ], [MAIN_READS, WORDS_READ]);
+  });
+
+  it("lists what the words find, but not where the facts say nothing is asked", async () => {
+    expect((await listed("user")).sort()).toEqual(["main", "words"]);
+    mocks.facts.mockResolvedValue([nothingAsked]);
+    expect(await listed("user")).toEqual(["main"]);
+    // One query for the page, not one for each mail.
+    expect(mocks.facts).toHaveBeenCalledTimes(2);
+  });
+
+  it("neither remembers such a mail nor sends it to the model", async () => {
+    vi.stubEnv(FLAG, "true");
+    const complete = fenceOnly();
+    resetQuoteRequestModelReads(complete as never);
+    mocks.facts.mockResolvedValue([nothingAsked]);
+    expect(await afterReading("user")).toEqual(["main"]);
+    expect(complete).not.toHaveBeenCalled();
   });
 });
 

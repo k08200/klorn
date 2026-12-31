@@ -29,9 +29,6 @@ export function shellV3On(user: ShellV3User | null | undefined): boolean {
   return user?.shellV3 === true && user?.unifiedHome === true;
 }
 
-/** `GET /api/today/needs-you` — the one number and its list (shell S0, #1945). */
-export const NEEDS_YOU_PATH = "/api/today/needs-you";
-
 /** React Query key for the needs-you list; one cache for the nav, the tab bar and the bell (on Today: the page's own key). */
 export const NEEDS_YOU_QUERY_KEY = ["shell", "needs-you"] as const;
 

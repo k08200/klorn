@@ -103,7 +103,7 @@ describe("row look", () => {
   it("keeps lane colour for PUSH and MEETING mail and a neutral bar for the rest", () => {
     expect(railClass("pushMail")).toContain("bg-tier-push-ink");
     expect(railClass("meeting")).toContain("bg-tier-meeting-ink");
-    for (const kind of ["replyDeadline", "approval", "account"] as const) {
+    for (const kind of ["replyDeadline", "queueMail", "approval", "account"] as const) {
       expect(railClass(kind)).toContain("bg-ink-3");
       expect(railClass(kind)).not.toContain("tier-");
     }
