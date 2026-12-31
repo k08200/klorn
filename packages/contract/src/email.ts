@@ -744,6 +744,38 @@ export interface HeldSendStatusResponse {
   result: unknown;
 }
 
+/** A mail that could not be sent, kept for the person to open or discard. */
+export interface UnsentMail {
+  id: string;
+  /** "unconfirmed": no answer came, so it may have left; the person looks in Sent. */
+  state: "not_sent" | "unconfirmed";
+  /** The fixed code of HeldSendStatusResponse.errorCode, or null. */
+  reason: string | null;
+  kind: "send" | "compose" | "reply" | "forward";
+  /** The linked account it was to leave from; null = the main one. */
+  fromInboxId: string | null;
+  /** Empty for a reply whose answered mail is gone. */
+  to: string;
+  cc: string[];
+  bcc: string[];
+  subject: string;
+  body: string;
+  /** The mail it answers or forwards. */
+  answersEmailId: string | null;
+  /** A forward: the person's own words above the forwarded mail. */
+  note?: string | null;
+  /** Names only: the files themselves are not kept. */
+  files: { name: string }[];
+  failedAt: string;
+  /** ISO time the text is deleted. */
+  keptUntil: string;
+}
+
+/** `GET /api/email/unsent` (FAILED_SEND_KEPT_ENABLED), newest first. */
+export interface UnsentMailResponse {
+  mails: UnsentMail[];
+}
+
 /** `POST /api/email/outbox/:id/cancel` (MAIL_V3); 409 when it already left. */
 export interface CancelHeldSendResponse {
   cancelled: true;

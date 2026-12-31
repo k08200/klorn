@@ -15,6 +15,7 @@ import { MailSheet } from "./mail-sheet";
 import { usePeopleHome } from "./people-context";
 import { QuietSheet } from "./quiet-sheet";
 import { useReportScam } from "./report-scam";
+import { UnsentMail } from "./unsent-mail";
 import { WaitingSheet } from "./waiting-sheet";
 
 /** First run with nothing connected, as Today v3 does it. */
@@ -69,6 +70,7 @@ export function PeopleHome() {
         <OpenAwaited />
       </Suspense>
       <div className="ph-banners empty:hidden">
+        <UnsentMail />
         <AlertHealthBanner place="today" />
         <AiAllowanceBanner />
         <TrialEndingBanner />

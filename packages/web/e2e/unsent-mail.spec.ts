@@ -1,0 +1,308 @@
+import type { UnsentMail } from "@klorn/contract";
+import type { Page } from "@playwright/test";
+import {
+  DESKTOP,
+  expect,
+  FLAGS_ON,
+  type Lang,
+  listMail,
+  mailbox,
+  PHONE,
+  shot,
+  signedInUser,
+  signIn,
+  test,
+  uncovered,
+} from "./support/mail-cleanup";
+
+/**
+ * A mail that could not be sent stays on Home (FAILED_SEND_KEPT_ENABLED) until
+ * it is opened and sent again, or discarded. Klorn never sends it by itself, and
+ * the server's copy goes as soon as either is done.
+ */
+
+test.use({ serviceWorkers: "block", viewport: DESKTOP });
+
+const kept = (id: string, change: Partial<UnsentMail> = {}): UnsentMail => ({
+  id,
+  state: "not_sent",
+  reason: "REFUSED",
+  kind: "compose",
+  fromInboxId: null,
+  to: "dana@example.com",
+  cc: [],
+  bcc: [],
+  subject: `Renewal ${id}`,
+  body: `Friday works. ${id}`,
+  answersEmailId: null,
+  files: [],
+  failedAt: "2026-12-30T20:00:00.000Z",
+  keptUntil: "2027-01-29T20:00:00.000Z",
+  ...change,
+});
+
+async function open(
+  page: Page,
+  mails: UnsentMail[],
+  { lang = "en", on = true, refuse = false }: { lang?: Lang; on?: boolean; refuse?: boolean } = {},
+) {
+  const server = {
+    mails,
+    refuse,
+    asked: 0,
+    dropped: [] as string[],
+    sent: [] as string[],
+    held: false,
+    outcome: "REFUSED",
+  };
+  const detail = {
+    ...listMail("e-1", "Contract"),
+    threadId: null,
+    cc: null,
+    body: "Text",
+    renderHtml: null,
+    unsubscribe: null,
+    attachments: [],
+    canForward: true,
+    canReply: true,
+  };
+  const me = {
+    ...signedInUser(FLAGS_ON),
+    mailV3: true,
+    shellV3: true,
+    peopleHome: true,
+    webForward: true,
+    failedSendKept: on,
+  };
+  const box = mailbox([listMail("e-1", "Contract")], (call) => {
+    if (call.path === "/api/auth/me") return { body: { user: me } };
+    if (call.path === "/api/today/needs-you") {
+      return { body: { items: [], needsYouCount: 0, incomplete: [], generatedAt: "" } };
+    }
+    if (call.path === "/api/email/unsent") {
+      server.asked += 1;
+      return { body: { mails: server.mails } };
+    }
+    const one = call.path.match(/^\/api\/email\/unsent\/(.+)$/)?.[1];
+    if (one && call.method === "DELETE") {
+      server.dropped.push(one);
+      if (server.refuse) return { status: 500, body: { error: "later" } };
+      server.mails = server.mails.filter((mail) => mail.id !== one);
+      return { body: {} };
+    }
+    if (call.path === "/api/email/outbox/h-1") {
+      return {
+        body: {
+          outboxId: "h-1",
+          status: "FAILED",
+          sendAt: null,
+          errorCode: server.outcome,
+          result: null,
+        },
+      };
+    }
+    if (/^\/api\/email\/(send|compose|e-1\/forward)$/.test(call.path) && call.method === "POST") {
+      server.sent.push(call.path);
+      if (!server.held) return { body: { success: true, sent: true, messageId: "m-1" } };
+      const sendAt = new Date(Date.now() + 2_000).toISOString();
+      return { status: 202, body: { held: true, outboxId: "h-1", sendAt, delaySeconds: 2 } };
+    }
+    if (call.path === "/api/email/e-1" && call.method === "GET") return { body: detail };
+    if (call.path === "/api/email/e-1/next") return { body: { next: null } };
+    if (call.path === "/api/email/e-1/reader-context") {
+      return {
+        body: {
+          tier: "INFO",
+          tierReason: null,
+          linkedInboxAccountId: null,
+          firstContact: false,
+          repliedCount: null,
+          senderLabel: null,
+          newerId: null,
+          olderId: null,
+        },
+      };
+    }
+    if (call.path === "/api/email/e-1/forward") {
+      return {
+        body: { subject: "Fwd: Contract", text: "Text", complete: true, textHash: "a".repeat(64) },
+      };
+    }
+    return undefined;
+  });
+  await signIn(page, { flags: FLAGS_ON, lang, handler: box.handler });
+  await page.goto("/today");
+  await expect(page.getByTestId("people-home")).toBeVisible();
+  return server;
+}
+
+const lines = (page: Page) => page.getByTestId("unsent-mail");
+const button = (page: Page, id: string, name: string) =>
+  lines(page)
+    .filter({ hasText: `Renewal ${id}` })
+    .getByRole("button", { name, exact: true });
+const discard = async (page: Page, id: string) => {
+  await button(page, id, "Discard").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Discard", exact: true }).click();
+};
+
+const SAID = {
+  en: ["This mail was not sent", "We could not confirm that this mail was sent."],
+  ko: ["보내지 못한 메일이 있어요", "보내졌는지 확인하지 못했어요. 보낸 메일함을 확인해 주세요."],
+  zh: ["有一封邮件未能发送", "无法确认这封邮件是否已发出。"],
+};
+
+for (const lang of ["ko", "en", "zh"] as const) {
+  for (const viewport of [DESKTOP, PHONE]) {
+    test(`first on Home, ${lang}, ${viewport.width}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await open(
+        page,
+        [
+          kept("u-1", { files: [{ name: "offer.pdf" }] }),
+          kept("u-2", { state: "unconfirmed", reason: "OUTCOME_UNKNOWN" }),
+        ],
+        { lang },
+      );
+      await expect(lines(page)).toHaveCount(2);
+      await expect(lines(page).nth(0)).toContainText(SAID[lang][0] as string);
+      await expect(lines(page).nth(0)).toContainText("dana@example.com");
+      await expect(lines(page).nth(0)).toContainText("Renewal u-1");
+      await expect(lines(page).nth(0)).toContainText("offer.pdf");
+      await expect(lines(page).nth(1)).toContainText(SAID[lang][1] as string);
+      await expect(lines(page).nth(1)).not.toContainText(SAID[lang][0] as string);
+      await shot(page, `unsent-${lang}-${viewport.width}`);
+      for (const one of await lines(page).getByRole("button").all()) {
+        await one.scrollIntoViewIfNeeded();
+        await expect.poll(() => uncovered(one)).toBe(true);
+      }
+    });
+  }
+}
+
+test("switched off: nothing is asked and nothing shows", async ({ page }) => {
+  const server = await open(page, [kept("u-1")], { on: false });
+  await page.waitForTimeout(1_000);
+  await expect(lines(page)).toHaveCount(0);
+  expect(server.asked).toBe(0);
+});
+
+test("a new mail opens with everything in it; once sent the copy goes", async ({ page }) => {
+  const server = await open(page, [
+    kept("u-1", { cc: ["min@example.com"], bcc: ["lee@example.com"], files: [{ name: "a.pdf" }] }),
+  ]);
+  await button(page, "u-1", "Open").click();
+  const mail = page.getByRole("dialog", { name: "New message" });
+  await expect(mail.getByRole("textbox", { name: "Recipient" })).toHaveValue("dana@example.com");
+  await expect(mail.getByRole("textbox", { name: "Cc", exact: true })).toHaveValue(
+    "min@example.com",
+  );
+  await expect(mail.getByRole("textbox", { name: "Bcc", exact: true })).toHaveValue(
+    "lee@example.com",
+  );
+  await expect(mail.getByRole("textbox", { name: "Subject" })).toHaveValue("Renewal u-1");
+  await expect(mail.getByRole("textbox", { name: "Message" })).toHaveValue("Friday works. u-1");
+  await expect(mail).toContainText("a.pdf");
+  await shot(page, "unsent-opened");
+  // Closed without sending: it is still there, and nothing was asked of the server.
+  await mail.getByRole("button", { name: "Close" }).click();
+  await expect(lines(page)).toHaveCount(1);
+  expect(server.sent).toEqual([]);
+  expect(server.dropped).toEqual([]);
+  await button(page, "u-1", "Open").click();
+  await mail.getByRole("textbox", { name: "Message" }).fill("Monday works.");
+  await mail.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(mail).toBeHidden();
+  await expect(lines(page)).toHaveCount(0);
+  await expect.poll(() => server.dropped).toEqual(["u-1"]);
+  expect(server.sent).toEqual(["/api/email/compose"]);
+});
+
+test("an answer opens under its mail; once sent the copy goes", async ({ page }) => {
+  const server = await open(page, [
+    kept("u-1", { kind: "send", answersEmailId: "e-1", subject: "Re: Renewal u-1" }),
+  ]);
+  await button(page, "u-1", "Open").click();
+  await expect(page).toHaveURL(/\/email\/e-1/);
+  const text = page.getByRole("textbox", { name: "Reply text" });
+  await expect(text).toHaveValue("Friday works. u-1");
+  await shot(page, "unsent-opened-answer");
+  expect(server.dropped).toEqual([]);
+  await page
+    .locator("section, [role=dialog]")
+    .filter({ has: text })
+    .last()
+    .getByRole("button", { name: /^Send/ })
+    .last()
+    .click();
+  await expect.poll(() => server.dropped).toEqual(["u-1"]);
+  expect(server.sent).toEqual(["/api/email/send"]);
+});
+
+test("a forward opens with the person's own words; once sent the copy goes", async ({ page }) => {
+  const server = await open(page, [
+    kept("u-1", { kind: "forward", answersEmailId: "e-1", note: "Please look.", body: "all" }),
+  ]);
+  await button(page, "u-1", "Open").click();
+  const sheet = page.getByRole("dialog", { name: "Forward" });
+  await expect(sheet.getByLabel("To", { exact: true })).toHaveValue("dana@example.com");
+  await expect(sheet.locator("textarea").first()).toHaveValue("Please look.");
+  await sheet.getByRole("button", { name: /^Send/ }).last().click();
+  await expect.poll(() => server.dropped).toEqual(["u-1"]);
+  expect(server.sent).toEqual(["/api/email/e-1/forward"]);
+});
+
+for (const how of ["discarded", "sent again"] as const) {
+  test(`${how}, but the copy could not be deleted: no line, asked again`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/status of 500/);
+    const server = await open(page, [kept("u-1"), kept("u-2")], { refuse: true });
+    if (how === "discarded") await discard(page, "u-1");
+    else {
+      await button(page, "u-1", "Open").click();
+      const mail = page.getByRole("dialog", { name: "New message" });
+      await mail.getByRole("button", { name: "Send", exact: true }).click();
+      await expect(mail).toBeHidden();
+    }
+    await expect(lines(page)).toHaveCount(1);
+    await expect.poll(() => server.dropped).toEqual(["u-1"]);
+    await page.reload();
+    await expect(lines(page).filter({ hasText: "Renewal u-2" })).toBeVisible();
+    await expect(lines(page)).toHaveCount(1);
+    await expect.poll(() => server.dropped).toEqual(["u-1", "u-1"]);
+    // Once it is gone, nothing is asked any more.
+    server.refuse = false;
+    await page.reload();
+    await expect.poll(() => server.dropped.length).toBe(3);
+    await expect(lines(page)).toHaveCount(1);
+    await page.reload();
+    await expect(lines(page)).toHaveCount(1);
+    await page.waitForTimeout(500);
+    expect(server.dropped.length).toBe(3);
+  });
+}
+
+test("refused while its window is there: the words are back, and the copy goes", async ({
+  page,
+}) => {
+  const server = await open(page, [kept("u-1")]);
+  server.held = true;
+  await button(page, "u-1", "Open").click();
+  const mail = page.getByRole("dialog", { name: "New message" });
+  await mail.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(mail).toBeHidden();
+  await expect(mail.getByRole("textbox", { name: "Message" })).toHaveValue("Friday works. u-1", {
+    timeout: 20_000,
+  });
+  await expect.poll(() => server.dropped).toEqual(["u-1", "h-1"]);
+  await expect(lines(page)).toHaveCount(0);
+});
+
+test("more than two: the newest two, the rest on a press", async ({ page }) => {
+  await open(page, [kept("u-1"), kept("u-2"), kept("u-3"), kept("u-4")]);
+  await expect(lines(page)).toHaveCount(2);
+  await page.getByRole("button", { name: "Show 2 more" }).click();
+  await expect(lines(page)).toHaveCount(4);
+});

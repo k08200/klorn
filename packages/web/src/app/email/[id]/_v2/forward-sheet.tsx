@@ -38,10 +38,12 @@ import ErrorAlert from "../../../../components/ui/error-alert";
 import { Sheet } from "../../../../components/ui/sheet";
 import { Skeleton, SkeletonGroup } from "../../../../components/ui/skeleton";
 import { apiFetch } from "../../../../lib/api";
+import { useAuth } from "../../../../lib/auth";
 import { apiErrorField, isEntitlementRefusal } from "../../../../lib/entitlement";
 import { useT } from "../../../../lib/i18n";
 import { queryKeys } from "../../../../lib/query-keys";
 import { captureClientError } from "../../../../lib/sentry";
+import { settleUnsent } from "../../../../lib/unsent-mail";
 import { useVisualViewport } from "../../../../lib/use-visual-viewport";
 import { formatBytes } from "../atoms";
 import type { EmailDetail } from "../types";
@@ -117,6 +119,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
   const { toast } = useToast();
   const { confirm } = useConfirm();
   const ids = useId();
+  const userId = useAuth().user?.id;
   const [draft, setDraft] = useState<ForwardDraft>(() => forwardDraft(email.id));
   const [error, setError] = useState<string | null>(null);
   const [proGated, setProGated] = useState(false);
@@ -159,6 +162,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
         ),
       });
       forgetForwardDraft(email.id);
+      settleUnsent(userId, draft.unsentId);
       if (isHeldSend(result)) {
         holdSend(result, {
           subject: shown.subject,
@@ -203,6 +207,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
       if (!confirmed) return;
     }
     forgetForwardDraft(email.id);
+    settleUnsent(userId, draft.unsentId);
     onClose();
   };
 

@@ -11,6 +11,7 @@
  * A mail that a restart holds anew comes back with its new time and Undo.
  * When the hold ends the server's answer is read (held-send-result.ts) before
  * anything says "Sent": the provider can still refuse the mail.
+ * A refused mail is back in its window, so the copy kept for Home goes.
  * Mounted once by the Mail layout; it reads held-send-store. Drawn at the end
  * of <body>: inside the shell's <main> (z-10) the notification card (z-90)
  * covers it, and the hold runs out before the user can reach Undo. While the
@@ -26,8 +27,10 @@
 import type { HeldSendStatusResponse } from "@klorn/contract";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { apiFetch } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { captureClientError } from "../../lib/sentry";
+import { settleUnsent } from "../../lib/unsent-mail";
 import { useSlow } from "../../lib/use-slow";
 import { useToast } from "../toast";
 import Button from "../ui/button";
@@ -61,6 +64,7 @@ export function UndoSendToast() {
   const held = useHeldSend();
   const { t } = useT();
   const { toast } = useToast();
+  const { user } = useAuth();
   const [now, setNow] = useState(() => Date.now());
   const slow = useSlow(held?.undo === "asking", UNDO_SLOW_MS);
 
@@ -89,10 +93,11 @@ export function UndoSendToast() {
       } else if (result === "unknown") toast(t("chat.action.sendUnknown"), "error");
       else if (result === "failed") {
         send.restore?.();
+        if (send.restore && user?.failedSendKept) settleUnsent(user.id, send.outboxId);
         toast(t("mailV3.undoSend.notSent"), "error");
       }
     },
-    [t, toast],
+    [t, toast, user],
   );
 
   // A countdown while something is held; the toast leaves when the hold ends.
@@ -148,6 +153,7 @@ export function UndoSendToast() {
       toast(t("mailV3.undoSend.tooLate"), "info");
     } else if (result?.kind === "failed") {
       send.restore?.();
+      if (send.restore && user?.failedSendKept) settleUnsent(user.id, send.outboxId);
       toast(t("mailV3.undoSend.notSent"), "error");
     } else if (result) toast(t("chat.action.sendUnknown"), "error");
   };

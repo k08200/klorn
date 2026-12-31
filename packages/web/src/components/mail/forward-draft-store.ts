@@ -11,6 +11,8 @@ export interface ForwardDraft {
   note: string;
   /** The attachments left out, by id; every other one goes along. */
   leftOut: readonly string[];
+  /** The mail on Home these words come from (lib/unsent-mail.ts). */
+  unsentId?: string;
 }
 
 export const EMPTY_FORWARD: ForwardDraft = { to: "", cc: "", note: "", leftOut: [] };
