@@ -36,7 +36,7 @@ import { runSupportReplies } from "../support-reply/sweep.js";
 
 afterEach(() => vi.unstubAllEnvs());
 
-const user = { userId: "u1", plan: "PRO" };
+const user = { userId: "u1", entitled: true };
 const email = {
   id: "e1",
   gmailId: "g1",

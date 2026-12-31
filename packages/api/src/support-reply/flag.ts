@@ -11,6 +11,7 @@
  * nothing here runs: no query, no model, no screen.
  */
 
+import { replyLedgerKeys, supportReplyKey } from "../agentcore/auto-reply-ledger-keys.js";
 import { featureOpenTo } from "../config.js";
 
 export const SUPPORT_REPLY_FLAG = "SUPPORT_REPLY";
@@ -25,4 +26,13 @@ export function supportReplyOpenTo(userId: string): boolean {
 /** Sending alone needs both: the second switch by itself does nothing. */
 export function supportReplySendOpenTo(userId: string): boolean {
   return featureOpenTo(userId, SUPPORT_REPLY_SEND_FLAGS);
+}
+
+/**
+ * Every ledger key that says "no unattended reply to this mail": answered already, or, while the
+ * feature is open to the user, taken here. Auto mode and the EmailRule replies ask with these.
+ */
+export function takenKeys(userId: string, gmailId: string): string[] {
+  const answered = replyLedgerKeys(gmailId);
+  return supportReplyOpenTo(userId) ? [...answered, supportReplyKey(gmailId)] : answered;
 }

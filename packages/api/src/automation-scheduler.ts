@@ -24,7 +24,6 @@ import {
 import {
   HIDDEN_CLAIM_TYPE,
   replyLedgerKey,
-  replyLedgerKeys,
 } from "./agentcore/auto-reply-ledger-keys.js";
 import {
   AutoReplyNotSentError,
@@ -140,6 +139,7 @@ import { draftReplyForEmailId } from "./routes/email-replies.js";
 import { recordSchedulerTick, registerScheduler } from "./scheduler-heartbeat.js";
 import { createSchedulerLease } from "./scheduler-lease.js";
 import { captureError } from "./sentry.js";
+import { takenKeys } from "./support-reply/flag.js";
 import { runSupportReplies } from "./support-reply/sweep.js";
 import {
   localDateKey,
@@ -594,7 +594,7 @@ export async function ensureCalendarDisconnectNotification(
 export async function hasAutoReplyClaim(userId: string, gmailId: string): Promise<boolean> {
   // Index hit on (userId, dedupeKey) first — the common case for any real claim.
   const claim = await prisma.notification.findFirst({
-    where: { userId, dedupeKey: { in: replyLedgerKeys(gmailId) } },
+    where: { userId, dedupeKey: { in: takenKeys(userId, gmailId) } },
     select: { id: true },
   });
   if (claim) return true;
@@ -1874,7 +1874,8 @@ async function syncLinkedOnlyMailbox(userId: string): Promise<void> {
 
 /** Takes the new mails of support desks; reading and answering them goes on beside the tick. */
 async function startSupportReplies(userId: string, plan: string, role?: string): Promise<void> {
-  const { done } = await runSupportReplies({ userId, plan, role });
+  // Paid for by the plan like every other draft, once the paywall is on.
+  const { done } = await runSupportReplies({ userId, entitled: isEntitled(plan, role) });
   void track("support-replies", done);
 }
 

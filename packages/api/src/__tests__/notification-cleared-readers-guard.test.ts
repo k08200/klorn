@@ -126,6 +126,15 @@ const SEES_CLEARED: Record<string, { reads: number; why: string }> = {
     reads: 1,
     why: "one unattended reply per thread per 24h",
   },
+  "support-reply/sweep.ts#take": {
+    reads: 1,
+    why: "a desk's mail taken once stays taken, and an answered one is not answered again",
+  },
+  "support-reply/store.ts#claimsSince": { reads: 1, why: "daily limit on mails read by the model" },
+  "support-reply/store.ts#staleClaims": {
+    reads: 1,
+    why: "mails taken before a restart still get their notice, also after a clear",
+  },
   "mail/automatic-replies.ts#threadsWithAutomaticReply": {
     reads: 1,
     why: "which conversations Klorn answered: a cleared slot still counts",

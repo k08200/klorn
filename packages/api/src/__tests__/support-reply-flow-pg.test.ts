@@ -287,7 +287,7 @@ describePg("support replies, end to end (Postgres)", () => {
 
   async function sweep(row: Row, now: Date, before?: (step: string) => void) {
     const run = await runSupportReplies(
-      { userId: state.userId, plan: "PRO" },
+      { userId: state.userId, entitled: true },
       now,
       reader(row, before),
     );

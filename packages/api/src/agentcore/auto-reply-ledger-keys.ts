@@ -16,8 +16,8 @@ export const REPLY_LEDGER_PREFIX = "auto-reply:";
 const LEGACY_AUTO_MODE_PREFIX = "auto-mode-reply:";
 /**
  * A mail of a support desk that support-reply/ has taken (SUPPORT_REPLY). Not a send: the owner
- * was told, or a reply lies ready for them. Both unattended paths leave such a mail alone, and
- * the daily cap and the sent-origin labels do not count it.
+ * was told, or a reply lies ready for them. Both unattended paths leave such a mail alone
+ * (support-reply/flag.ts takenKeys), and the daily cap and the sent-origin labels do not count it.
  */
 export const SUPPORT_REPLY_PREFIX = "support-reply:";
 
@@ -30,13 +30,9 @@ export function replyLedgerKey(gmailId: string): string {
   return `${REPLY_LEDGER_PREFIX}${gmailId}`;
 }
 
-/** Every key that says "no unattended reply to this mail any more": answered, or taken. */
+/** Every key that reads as "an unattended reply already claimed this mail". */
 export function replyLedgerKeys(gmailId: string): string[] {
-  return [
-    replyLedgerKey(gmailId),
-    `${LEGACY_AUTO_MODE_PREFIX}${gmailId}`,
-    supportReplyKey(gmailId),
-  ];
+  return [replyLedgerKey(gmailId), `${LEGACY_AUTO_MODE_PREFIX}${gmailId}`];
 }
 
 /**

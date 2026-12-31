@@ -121,6 +121,8 @@ export async function giveNotice(userId: string, claimId: string, notice: Notice
     data: {
       type: SUPPORT_REPLY_NOTICE,
       isRead: false,
+      // "Clear all" may have hidden the claim meanwhile; the notice is new.
+      clearedAt: null,
       createdAt: now,
       title,
       message,

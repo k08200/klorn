@@ -22,8 +22,8 @@
 
 import { prisma } from "../db.js";
 import { findReingestedHistoryFailClosed } from "../mail/imap-history.js";
+import { takenKeys } from "../support-reply/flag.js";
 import type { AutoModeCandidate } from "./auto-mode-sweep.js";
-import { replyLedgerKeys } from "./auto-reply-ledger-keys.js";
 
 /// Upper bound on items scanned per tick before exclusion. Items are already
 /// limited to the sweep's 6h lookback, so this is a safety cap, not a window.
@@ -90,7 +90,7 @@ export async function findAutoModeCandidates(
   // Mail a previous tick (or the rule sweep) already claimed, whatever became
   // of that send. The ledger keys are per gmailId.
   const ledgers = await prisma.notification.findMany({
-    where: { userId, dedupeKey: { in: emails.flatMap((row) => replyLedgerKeys(row.gmailId)) } },
+    where: { userId, dedupeKey: { in: emails.flatMap((row) => takenKeys(userId, row.gmailId)) } },
     select: { dedupeKey: true },
   });
   const claimedKeys = new Set(ledgers.map((row) => row.dedupeKey));
@@ -114,7 +114,7 @@ export async function findAutoModeCandidates(
       // No row = the email is gone; the sweep would skip it anyway.
       if (!row) return false;
       if (history.has(row.id)) return false;
-      if (replyLedgerKeys(row.gmailId).some((key) => claimedKeys.has(key))) return false;
+      if (takenKeys(userId, row.gmailId).some((key) => claimedKeys.has(key))) return false;
       return canAutoSendFromMailbox(row.linkedInboxAccountId, linkedInboxes);
     })
     .slice(0, take);

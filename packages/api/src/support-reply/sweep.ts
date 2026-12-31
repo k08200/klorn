@@ -10,9 +10,7 @@
  * While SUPPORT_REPLY is closed to the account the first line returns: no query, no model.
  */
 
-import { replyLedgerKeys } from "../agentcore/auto-reply-ledger-keys.js";
 import { isOwnAddress } from "../agentcore/unattended-reply-guards.js";
-import { isEntitled } from "../billing/stripe.js";
 import { prisma } from "../db.js";
 import { resolveAttentionForEmails } from "../judge/attention-resolve.js";
 import {
@@ -21,6 +19,7 @@ import {
 } from "../mail/auto-response-headers.js";
 import { parseAddress } from "../mail/email-address.js";
 import { replySubject } from "../mail/reply-subject.js";
+import { setCustomerReplyDone } from "../mail/today-customer-replies.js";
 import { mailLanguage } from "../mail/unattended-reply-check.js";
 import { mailOpenPath } from "../notify/mail-path.js";
 import { resolveNotificationLanguage } from "../notify/notification-strings.js";
@@ -35,7 +34,7 @@ import {
 } from "./conversation.js";
 import { COPY, deskName } from "./copy.js";
 import { isSupportDesk } from "./desk.js";
-import { supportReplyOpenTo } from "./flag.js";
+import { supportReplyOpenTo, takenKeys } from "./flag.js";
 import { askModel } from "./readings.js";
 import { type NewMail, noticeFor, type ReplyLanguage } from "./rules.js";
 import { consentToSendAlone } from "./send-alone-gate.js";
@@ -110,15 +109,15 @@ export interface Run {
 const NOTHING: Run = { taken: 0, done: Promise.resolve() };
 
 export async function runSupportReplies(
-  user: { userId: string; plan: string; role?: string },
+  /** `entitled`: the account's effective plan may use paid features (billing/stripe.ts). */
+  user: { userId: string; entitled: boolean },
   now = new Date(),
   ask: (emailId: string) => Ask = (emailId) => askModel(user.userId, { emailId }),
 ): Promise<Run> {
   const { userId } = user;
   if (!supportReplyOpenTo(userId)) return NOTHING;
   if (working.has(userId)) return NOTHING;
-  // Paid for by the account's plan like every other draft, once the paywall is on.
-  if (!isEntitled(user.plan, user.role)) return NOTHING;
+  if (!user.entitled) return NOTHING;
   try {
     const account = await accountOf(userId);
     if (!account) return NOTHING;
@@ -130,7 +129,7 @@ export async function runSupportReplies(
     const done = workOff(account, taken, now, ask).finally(() => working.delete(userId));
     return { taken: taken.length, done };
   } catch (err) {
-    report("[SUPPORT-REPLY] sweep failed", err, { userId });
+    report(err, { userId });
     return NOTHING;
   }
 }
@@ -183,7 +182,7 @@ async function take(account: Account, now: Date): Promise<Taken[]> {
       await prisma.notification.findMany({
         where: {
           userId,
-          dedupeKey: { in: candidates.flatMap((row) => replyLedgerKeys(row.gmailId)) },
+          dedupeKey: { in: candidates.flatMap((row) => takenKeys(userId, row.gmailId)) },
         },
         select: { dedupeKey: true },
       })
@@ -193,7 +192,7 @@ async function take(account: Account, now: Date): Promise<Taken[]> {
   let readToday: number | null = null;
   for (const email of candidates) {
     if (taken.length >= MAX_PER_TICK) break;
-    if (replyLedgerKeys(email.gmailId).some((key) => claimed.has(key))) continue;
+    if (takenKeys(userId, email.gmailId).some((key) => claimed.has(key))) continue;
     const loaded = await loadOnce(account, email, now);
     if (!loaded) continue;
     readToday ??= await claimsSince(userId, startOfUtcDay(now));
@@ -244,13 +243,13 @@ async function workOff(
     try {
       await one(account, mail, now, ask(mail.email.id));
     } catch (err) {
-      report("[SUPPORT-REPLY] mail failed", err, {
+      report(err, {
         userId: account.userId,
         emailId: mail.email.id,
       });
       // The owner is told all the same; if even this fails, the next runs find the claim.
       await giveNotice(account.userId, mail.claimId, plainNotice(account, mail.email)).catch(
-        (again) => report("[SUPPORT-REPLY] notice failed", again, { userId: account.userId }),
+        (again) => report(again, { userId: account.userId }),
       );
     }
   }
@@ -385,6 +384,10 @@ async function closeOpenItems(userId: string, email: DeskEmail, state: "done" | 
         })
       : [];
   await resolveAttentionForEmails(userId, [...new Set([email.id, ...over.map((mail) => mail.id)])]);
+  // Home's waiting people come from these items and from the open customer requests, which have a
+  // "done" of their own: the same one the owner's button writes. It answers false for a mail that
+  // is no such request, and a later mail of theirs is a new one.
+  if (state === "done") await setCustomerReplyDone(userId, email.id, true);
 }
 
 async function tellUnconfirmed(
@@ -434,7 +437,11 @@ async function noticeForCutOff(account: Account, now: Date): Promise<void> {
   }
 }
 
-function report(label: string, err: unknown, ids: { userId: string; emailId?: string }): void {
-  logDbFailure(label, err, { ids });
-  captureDbFailure(label, err, { tags: { scope: "support-reply" }, extra: ids });
+/** Facts only: no text of a mail, no address, no name. */
+function report(err: unknown, ids: { userId: string; emailId?: string }): void {
+  logDbFailure("[SUPPORT-REPLY] failed", err, { ids });
+  captureDbFailure("[SUPPORT-REPLY] failed", err, {
+    tags: { scope: "support-reply" },
+    extra: ids,
+  });
 }
