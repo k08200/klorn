@@ -41,6 +41,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import type { OutboxRow } from "../agentcore/action-outbox.js";
 import { CANCELLED_LAST_ERROR, withdrawApproval } from "../agentcore/withdrawn-approval.js";
+import { flagMode } from "../config.js";
 import { db, prisma } from "../db.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
@@ -73,6 +74,14 @@ import {
 import type { MailAttachment } from "./providers/types.js";
 import { sendReplyToEmail } from "./reply-send.js";
 import { receiptUnavailable } from "./send-receipt.js";
+import {
+  dropFileBytes,
+  FAILED_SEND_KEPT_FLAG,
+  failedSendKeptFor,
+  forgetUnsentNotice,
+  purgeUnsentMail,
+  tellUnsent,
+} from "./unsent-mail.js";
 
 export const SEND_DELAY_MAX_SECONDS = 30;
 export const SEND_DELAY_DEFAULT_SECONDS = 10;
@@ -82,6 +91,7 @@ const ADOPT_BATCH = 500;
 /** A SENDING row older than this was cut off mid-send. */
 const STALE_SENDING_MS = 5 * 60_000;
 const FLUSH_BATCH = 50;
+const PURGE_INTERVAL_MS = 60 * 60_000;
 
 export type HeldSendKind = "send" | "compose" | "reply" | "forward";
 
@@ -399,6 +409,31 @@ export async function closeRequestedSend(
   await settleRow(id, settled);
 }
 
+/** With FAILED_SEND_KEPT_ENABLED open a mail that failed keeps its text (unsent-mail.ts). */
+async function settleHeld(id: string, userId: string, settled: Settled): Promise<void> {
+  const keeps = failedSendKeptFor(userId);
+  if (!keeps || settled.status === "SENT") {
+    await settleRow(id, settled);
+    // It may have been called unconfirmed before its late answer.
+    if (keeps) await forgetUnsentNotice(userId, id);
+    return;
+  }
+  const { status, errorCode, result } = settled;
+  await prisma.$transaction([
+    prisma.heldSend.update({
+      where: { id },
+      data: {
+        status,
+        errorCode,
+        result: (result ?? Prisma.DbNull) as Prisma.InputJsonValue,
+        completedAt: new Date(),
+      },
+    }),
+    dropFileBytes([id]),
+  ]);
+  await tellUnsent(userId, id, errorCode);
+}
+
 async function settleRow(id: string, settled: Settled): Promise<void> {
   await prisma.heldSend.update({
     where: { id },
@@ -636,7 +671,7 @@ async function flushClaimed(
     });
     settled = { status: "FAILED", result: null, errorCode: "SEND_FAILED" };
   }
-  await settleRow(id, settled);
+  await settleHeld(id, head.userId, settled);
   return settled.status === "SENT" ? "sent" : "failed";
 }
 
@@ -824,21 +859,38 @@ export async function flushDueHeldSends(options: { now?: Date } = {}): Promise<n
  */
 export async function settleStaleSending(now: Date): Promise<void> {
   const before = new Date(now.getTime() - STALE_SENDING_MS);
+  const stale = { status: "SENDING", updatedAt: { lt: before } } as const;
+  const cutOff = { status: "FAILED", errorCode: "OUTCOME_UNKNOWN", completedAt: now } as const;
+  // Whose text stays (unsent-mail.ts). Nobody's while the switch is off.
+  const kept =
+    flagMode(FAILED_SEND_KEPT_FLAG) === "off"
+      ? []
+      : (
+          await prisma.heldSend.findMany({ where: stale, select: { id: true, userId: true } })
+        ).filter((row) => failedSendKeptFor(row.userId));
+  const ids = kept.map((row) => row.id);
   await prisma.$transaction([
-    prisma.heldSend.updateMany({
-      where: { status: "SENDING", updatedAt: { lt: before } },
-      data: {
-        status: "FAILED",
-        errorCode: "OUTCOME_UNKNOWN",
-        payload: Prisma.DbNull,
-        completedAt: now,
-      },
-    }),
+    ...(ids.length > 0
+      ? [
+          prisma.heldSend.updateMany({ where: { ...stale, id: { in: ids } }, data: cutOff }),
+          dropFileBytes(ids),
+        ]
+      : []),
+    prisma.heldSend.updateMany({ where: stale, data: { ...cutOff, payload: Prisma.DbNull } }),
     prisma.sendReceipt.updateMany({
       where: { status: "PENDING", createdAt: { lt: before } },
       data: { status: "UNKNOWN", completedAt: now },
     }),
   ]);
+  for (const row of kept) await tellUnsent(row.userId, row.id, cutOff.errorCode);
+}
+
+/** Once at the start and once an hour: texts kept longer than they may be are deleted. */
+let purgedAt = 0;
+async function purgeKeptTexts(now: number = Date.now()): Promise<void> {
+  if (now - purgedAt < PURGE_INTERVAL_MS) return;
+  purgedAt = now;
+  await purgeUnsentMail(new Date(now));
 }
 
 /** The undo time a held send gets again after a restart. */
@@ -971,7 +1023,7 @@ export function startSendQueue(options: { keepUndoTimes?: boolean } = {}): void 
       // Stale rows too: a restart within STALE_SENDING_MS leaves them to the sweep.
       void track(
         "held-send-sweep",
-        Promise.all([settleStaleSending(new Date()), flushDueHeldSends()]),
+        Promise.all([settleStaleSending(new Date()), flushDueHeldSends(), purgeKeptTexts()]),
       ).catch((err) => {
         logDbFailure("[SEND-QUEUE] sweep failed", err, { level: "error" });
       });

@@ -99,6 +99,7 @@ import {
   markGoogleTokenForReconnect,
 } from "../mail/gmail.js";
 import { mailV3OpenTo } from "../mail/mail-v3-flag.js";
+import { failedSendKeptFor } from "../mail/unsent-mail.js";
 import { maybeSendWelcomeEmail } from "../notify/welcome-email.js";
 import {
   EMAIL_VERIFY_TOKEN_TTL_MS,
@@ -876,6 +877,8 @@ export function authRoutes(app: FastifyInstance) {
           // Forward key only when this is true. The button itself follows each
           // mail's own `canForward`.
           webForward: webForwardOpenTo(user.id),
+          // Mails that could not be sent stay on Home (FAILED_SEND_KEPT_ENABLED).
+          failedSendKept: failedSendKeptFor(user.id),
           // Server-driven client flag (UNIFIED_HOME, productization plan P6):
           // the web makes Today the home and switches to the unified nav only
           // when this is true.

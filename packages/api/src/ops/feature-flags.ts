@@ -274,6 +274,7 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       DUE_DIGEST: cohortCapableFlag(env, "DUE_DIGEST"),
       // Missing here until 2026-12-31. Read by config.ts
       // flagMode, for everyone or the cohort.
+      FAILED_SEND_KEPT_ENABLED: cohortCapableFlag(env, "FAILED_SEND_KEPT_ENABLED"),
       AGENT_SKIP_UNCHANGED_ENABLED: cohortCapableFlag(env, "AGENT_SKIP_UNCHANGED_ENABLED"),
       CHAT_DRAFT_EDIT_ENABLED: cohortCapableFlag(env, "CHAT_DRAFT_EDIT_ENABLED"),
       CHAT_SOURCES_ENABLED: cohortCapableFlag(env, "CHAT_SOURCES_ENABLED"),
