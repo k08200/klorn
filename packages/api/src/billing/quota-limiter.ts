@@ -15,6 +15,12 @@
  *              Each bucket has its own counter; foreground keeps working even
  *              after background hits its cap, which is the entire point.
  *
+ * A call that the user's OWN provider key (BYOK) serves costs Klorn nothing, so
+ * it takes nothing from those two buckets (pricing-tiers.md). It is counted
+ * apart, only against LLM_OWN_KEY_DAILY_BRAKE: a high stop for a runaway loop,
+ * never a plan limit. When such a call ends up on Klorn's key after all,
+ * openai.ts takes the ordinary count then (recordKlornKeyCall).
+ *
  * The limiter is intentionally in-process: it is a safety net against bursts
  * and a fairness guarantee, not a billing source of truth. The real budget
  * ledger lives in TokenUsage (DB) and cost-guard.ts.
@@ -23,12 +29,14 @@
 import {
   JUDGE_BUDGET_RESERVE_CENTS,
   LLM_BACKGROUND_RPM_MAX_WAIT_MS,
+  LLM_OWN_KEY_DAILY_BRAKE,
   LLM_RPM_FOREGROUND_RESERVE,
   LLM_USER_BACKGROUND_DAILY_CAP,
   LLM_USER_FOREGROUND_DAILY_CAP,
   LLM_USER_RPM,
 } from "../config.js";
 import { nextDailyResetMs } from "../llm/model-fallback.js";
+import { captureError } from "../sentry.js";
 
 export type CallPriority = "foreground" | "background";
 
@@ -37,6 +45,10 @@ interface UserWindow {
   recent: number[];
   /** Calls within the current UTC day, per bucket */
   daily: { foreground: number; background: number };
+  /** Calls the user's own key was to serve today: only the brake reads them. */
+  ownKeyDaily: { foreground: number; background: number };
+  /** The brake's trip was reported today. */
+  ownKeyBrakeReported: boolean;
   /** Epoch ms at which the daily counters reset to 0 */
   dailyResetAt: number;
 }
@@ -83,6 +95,8 @@ function getWindow(userId: string, now: number): UserWindow {
     w = {
       recent: [],
       daily: { foreground: 0, background: 0 },
+      ownKeyDaily: { foreground: 0, background: 0 },
+      ownKeyBrakeReported: false,
       dailyResetAt: nextDailyResetMs(new Date(now)),
     };
     windows.set(userId, w);
@@ -90,6 +104,8 @@ function getWindow(userId: string, now: number): UserWindow {
   if (now >= w.dailyResetAt) {
     w.daily.foreground = 0;
     w.daily.background = 0;
+    w.ownKeyDaily = { foreground: 0, background: 0 };
+    w.ownKeyBrakeReported = false;
     w.dailyResetAt = nextDailyResetMs(new Date(now));
   }
   const cutoff = now - RPM_WINDOW_MS;
@@ -97,6 +113,55 @@ function getWindow(userId: string, now: number): UserWindow {
     w.recent.shift();
   }
   return w;
+}
+
+interface CountOptions {
+  cost?: number;
+  priority?: CallPriority;
+  /** A new-mail judge call: see checkAndRecordUserCall. */
+  reserved?: boolean;
+  /**
+   * The caller holds a daily limit of its own, so the call is neither checked
+   * against nor counted in the shared daily count: it can never take a call from
+   * mail sorting. The per-minute window still applies. Never waits.
+   */
+  ownDailyLimit?: boolean;
+  /**
+   * The user's own key is to serve the call: counted against
+   * LLM_OWN_KEY_DAILY_BRAKE alone. The per-minute window still applies.
+   */
+  ownKey?: boolean;
+}
+
+/** The counter a call belongs to, and how far that counter may go today. */
+function dailyCount(
+  w: UserWindow,
+  priority: CallPriority,
+  options: CountOptions,
+): { counter: UserWindow["daily"]; cap: number } {
+  return options.ownKey
+    ? { counter: w.ownKeyDaily, cap: LLM_OWN_KEY_DAILY_BRAKE }
+    : { counter: w.daily, cap: dailyCapFor(priority, options.reserved) };
+}
+
+/** The refusal for a full daily count. A tripped brake is a bug, so it is reported once a day. */
+function dailyRefusal(
+  userId: string,
+  w: UserWindow,
+  priority: CallPriority,
+  options: CountOptions,
+): UserRateLimitedError {
+  if (options.ownKey && !w.ownKeyBrakeReported) {
+    w.ownKeyBrakeReported = true;
+    console.warn(
+      `[quota] own-key brake: ${LLM_OWN_KEY_DAILY_BRAKE} ${priority} calls today (user ${userId})`,
+    );
+    captureError(new Error("Own-key daily call brake tripped"), {
+      tags: { scope: "quota.own_key_brake" },
+      extra: { userId, priority, brake: LLM_OWN_KEY_DAILY_BRAKE },
+    });
+  }
+  return new UserRateLimitedError("daily", Math.max(0, w.dailyResetAt - Date.now()), priority);
 }
 
 export class UserRateLimitedError extends Error {
@@ -124,15 +189,7 @@ export class UserRateLimitedError extends Error {
  * — callers that come from background workers (autonomous-agent, briefing,
  * email classifier, etc.) MUST pass "background" so they can't starve chat.
  */
-export function checkAndRecordUserCall(
-  userId: string,
-  options: {
-    cost?: number;
-    priority?: CallPriority;
-    reserved?: boolean;
-    ownDailyLimit?: boolean;
-  } = {},
-): void {
+export function checkAndRecordUserCall(userId: string, options: CountOptions = {}): void {
   const cost = options.cost ?? 1;
   const priority = options.priority ?? "foreground";
   const now = Date.now();
@@ -152,13 +209,30 @@ export function checkAndRecordUserCall(
   // stays bounded — a mail flood, or a free/local model the cost cap cannot
   // see, cannot make it unlimited. Reserve off leaves the count exactly as it
   // was.
-  const cap = dailyCapFor(priority, options.reserved);
-  if (!options.ownDailyLimit && w.daily[priority] + cost > cap) {
-    throw new UserRateLimitedError("daily", Math.max(0, w.dailyResetAt - now), priority);
+  const { counter, cap } = dailyCount(w, priority, options);
+  if (!options.ownDailyLimit && counter[priority] + cost > cap) {
+    throw dailyRefusal(userId, w, priority, options);
   }
 
   for (let i = 0; i < cost; i++) w.recent.push(now);
-  if (!options.ownDailyLimit) w.daily[priority] += cost;
+  if (!options.ownDailyLimit) counter[priority] += cost;
+}
+
+/**
+ * A call admitted for the user's own key ends up on Klorn's key: take it from
+ * the ordinary daily count now, or refuse it when that is used up. The
+ * per-minute window already holds the call, so it is not read again.
+ */
+export function recordKlornKeyCall(
+  userId: string,
+  options: Pick<CountOptions, "priority" | "reserved"> = {},
+): void {
+  const priority = options.priority ?? "foreground";
+  const w = getWindow(userId, Date.now());
+  if (w.daily[priority] + 1 > dailyCapFor(priority, options.reserved)) {
+    throw dailyRefusal(userId, w, priority, options);
+  }
+  w.daily[priority] += 1;
 }
 
 // Small random delay added to each re-check so a burst of parked waiters
@@ -169,17 +243,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export interface AwaitSlotOptions {
-  cost?: number;
-  priority?: CallPriority;
-  /** A new-mail judge call: see checkAndRecordUserCall. */
-  reserved?: boolean;
-  /**
-   * The caller holds a daily limit of its own, so the call is neither checked
-   * against nor counted in the shared daily count: it can never take a call from
-   * mail sorting. The per-minute window still applies. Never waits.
-   */
-  ownDailyLimit?: boolean;
+export interface AwaitSlotOptions extends CountOptions {
   /**
    * Max time a background call may park for an RPM slot, counted from its turn
    * (a user's earlier background calls go first, see awaitUserCallSlot).
@@ -227,9 +291,8 @@ export async function awaitUserCallSlot(
   const cost = options.cost ?? 1;
   const ahead = pendingTurns.get(userId) ?? 0;
   const w = getWindow(userId, Date.now());
-  if (w.daily.background + ahead + cost > dailyCapFor("background", options.reserved)) {
-    throw new UserRateLimitedError("daily", Math.max(0, w.dailyResetAt - Date.now()), priority);
-  }
+  const { counter, cap } = dailyCount(w, "background", options);
+  if (counter.background + ahead + cost > cap) throw dailyRefusal(userId, w, priority, options);
   pendingTurns.set(userId, ahead + cost);
   const previous = backgroundTurns.get(userId) ?? Promise.resolve();
   let finishTurn: () => void = () => {};

@@ -288,8 +288,8 @@ describe("createVisionCompletion — usage ledger threading", () => {
     // The user's own Anthropic key leads the chain (user-owned first) but 402s
     // → we fail over to env Gemini's native key (separate quota) so a
     // credit-less key still degrades gracefully. Klorn paid for that call, so
-    // the true-up must bill it: servedByUserKey false, nothing pre-billed
-    // (the gate skipped the pre-bill because a user key was in the chain).
+    // the true-up must bill it: servedByUserKey false, and the pre-bill is
+    // the one Klorn's gate charged when its key stood in for the user's.
     const userKey = makeProvider("anthropic", "anthropic:user:u6", async () => {
       throw { status: 402, message: "insufficient credits" };
     });
@@ -308,7 +308,7 @@ describe("createVisionCompletion — usage ledger threading", () => {
     expect(trueUpSpy).toHaveBeenCalledTimes(1);
     expect(trueUpSpy.mock.calls[0]?.[0]).toMatchObject({
       servedByUserKey: false,
-      prebilledCents: 0,
+      prebilledCents: SERVED_MODEL_PREBILL_CENTS,
     });
   });
 });

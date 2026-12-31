@@ -7,6 +7,7 @@ import { estimatePrebillCents, recordLlmUsage, trueUpCostLedgers } from "../bill
 import {
   awaitUserCallSlot,
   type CallPriority,
+  recordKlornKeyCall,
   UserRateLimitedError,
 } from "../billing/quota-limiter.js";
 import {
@@ -177,7 +178,18 @@ export interface CompletionOptions {
    * `_paced`, and only for a pass createCompletion issued (single use); any
    * other value is ignored and the gates run.
    */
-  _gated?: { userKeyOnly: boolean };
+  _gated?: CallGate;
+}
+
+/** What the per-user gates decided for one call. */
+interface CallGate {
+  /** Past the per-user cost cap: the call may run on the user's own key alone. */
+  userKeyOnly: boolean;
+  /**
+   * The call was admitted for the user's own key, so it is not in the ordinary
+   * daily count. If Klorn's key serves it after all, it is counted then.
+   */
+  countedForOwnKey: boolean;
 }
 
 /**
@@ -319,6 +331,9 @@ async function enforceCostGates(
  * to the permanent keyword fallback. It parks before queueing for the pacer,
  * so the wait never holds a shared slot.
  *
+ * `ownKeyServes`: the user's own key is next in line, so the call leaves the
+ * daily count alone (it costs Klorn nothing) and only the own-key brake holds it.
+ *
  * Cost gates: enforced BEFORE the call so we don't burn budget twice when a
  * runaway loop has already crossed the cap. Covers the global ceiling (always)
  * and the per-user cap (when a userId is present).
@@ -328,22 +343,45 @@ async function passCallGates(
   options: CompletionOptions,
   playgroundOnly: boolean,
   userKeyAvailable: boolean,
-): Promise<{ userKeyOnly: boolean }> {
+  ownKeyServes: boolean,
+): Promise<CallGate> {
   if (options.userId) {
     await awaitUserCallSlot(options.userId, {
       priority: options.priority ?? "foreground",
       reserved: options.reserved,
       ...(options.noWait ? { maxWaitMs: 0 } : {}),
       ...(options.ownDailyLimit ? { ownDailyLimit: true } : {}),
+      ...(ownKeyServes ? { ownKey: true } : {}),
     });
   }
-  return enforceCostGates(
+  const { userKeyOnly } = await enforceCostGates(
     model,
     options.userId,
     playgroundOnly,
     userKeyAvailable,
     options.reserved,
   );
+  return { userKeyOnly, countedForOwnKey: ownKeyServes && !options.ownDailyLimit };
+}
+
+/**
+ * A call that was let in on the user's own key is about to run on Klorn's
+ * (the key failed, or is cooling down): from here it is an ordinary call. It
+ * takes its place in the daily count, passes both cost gates and is pre-billed,
+ * so a broken key can never spend past the plan's normal limit.
+ */
+async function passKlornKeyGates(
+  model: string,
+  options: CompletionOptions,
+  gate: CallGate,
+): Promise<void> {
+  if (options.userId && gate.countedForOwnKey) {
+    recordKlornKeyCall(options.userId, {
+      priority: options.priority ?? "foreground",
+      reserved: options.reserved,
+    });
+  }
+  await enforceCostGates(model, options.userId, false, false, options.reserved);
 }
 
 /**
@@ -353,16 +391,14 @@ async function passCallGates(
  */
 const issuedGatePasses = new WeakSet<object>();
 
-function issueGatePass(gate: { userKeyOnly: boolean }): { userKeyOnly: boolean } {
-  const pass = { userKeyOnly: gate.userKeyOnly };
+function issueGatePass(gate: CallGate): CallGate {
+  const pass = { ...gate };
   issuedGatePasses.add(pass);
   return pass;
 }
 
 /** One pass, one dispatch: returns the pass and spends it, or undefined. */
-function redeemGatePass(
-  pass: { userKeyOnly: boolean } | undefined,
-): { userKeyOnly: boolean } | undefined {
+function redeemGatePass(pass: CallGate | undefined): CallGate | undefined {
   if (!pass || !issuedGatePasses.delete(pass)) return undefined;
   return pass;
 }
@@ -376,14 +412,14 @@ function redeemGatePass(
  * cap for BYOK, without taking a second call slot or pre-billing.
  */
 async function confirmGateAtDispatch(
-  gated: { userKeyOnly: boolean },
+  gated: CallGate,
   options: CompletionOptions,
   userKeyAvailable: boolean,
-): Promise<{ userKeyOnly: boolean }> {
+): Promise<CallGate> {
   if (gated.userKeyOnly || !userKeyAvailable || !options.userId) return gated;
   const { checkCostGate } = await import("../billing/cost-guard.js");
   const gate = await checkCostGate(options.userId, { reserved: options.reserved });
-  return gate.allowed ? gated : { userKeyOnly: true };
+  return gate.allowed ? gated : { ...gated, userKeyOnly: true };
 }
 
 /**
@@ -423,6 +459,23 @@ function hasUserOwnedProvider(chain: Provider[], playgroundOnly: boolean): boole
   // would have the global pre-bill skipped for BYOK users — acceptable because
   // the true-up settles the real cost post-call.
   return !playgroundOnly && chain.some((p) => p.ownedByUser === true);
+}
+
+/** True when the user's own key is the next provider in line that is not cooling down. */
+function ownKeyServesNext(chain: Provider[], playgroundOnly: boolean): boolean {
+  if (playgroundOnly) return false;
+  return chain.find((p) => !isProviderUnavailable(p.quotaKey))?.ownedByUser === true;
+}
+
+/**
+ * Is `chain[index]` Klorn's key standing in for the user's own? A provider in
+ * front of the user's key (only the self-host local one) is not: it was chosen,
+ * not fallen back to.
+ */
+function standsInForOwnKey(chain: Provider[], index: number): boolean {
+  return (
+    chain[index].ownedByUser !== true && chain.slice(0, index).some((p) => p.ownedByUser === true)
+  );
 }
 
 // A key hit its limit. Two audiences, both previously under-served:
@@ -681,7 +734,13 @@ async function createCompletionWithFailover(
   const gatePass = options._paced ? redeemGatePass(options._gated) : undefined;
   const costGate = gatePass
     ? await confirmGateAtDispatch(gatePass, options, userKeyAvailable)
-    : await passCallGates(params.model, options, playgroundOnly, userKeyAvailable);
+    : await passCallGates(
+        params.model,
+        options,
+        playgroundOnly,
+        userKeyAvailable,
+        ownKeyServesNext(fullChain, playgroundOnly),
+      );
 
   // Background-priority calls dispatch through the global pacer: a burst
   // (summarize sweep, batch judge) launched concurrently trips the provider's
@@ -703,18 +762,19 @@ async function createCompletionWithFailover(
   // Ground-truth usage ledger context, frozen before the failover loop so
   // every retry records the same caller identity + the same pre-bill
   // estimate the gate charged (computed from the REQUESTED model, exactly
-  // like enforceCostGates). A BYOK call pre-bills 0 (the gate skipped it), so
-  // the true-up charges the full actual cost only on an env fallthrough.
+  // like enforceCostGates).
   const isStreaming = params.stream === true;
   const usageContext = {
     userId: options.userId ?? null,
     source: options.priority ?? "foreground",
-    // 0 for BYOK (gate skipped the pre-bill) and for playground (visitor-paid,
-    // gate exits early) — both spend no Klorn budget, so the usage log must not
-    // show a cost they never incurred.
-    estimatedCostCents: userKeyAvailable || playgroundOnly ? 0 : estimatePrebillCents(params.model),
     feature: options.feature ?? null,
   } as const;
+  // 0 for BYOK (gate skipped the pre-bill) and for playground (visitor-paid,
+  // gate exits early) — both spend no Klorn budget, so the usage log must not
+  // show a cost they never incurred. Set once Klorn's key stands in for the
+  // user's own (passKlornKeyGates pre-bills then).
+  let prebilledCents = userKeyAvailable || playgroundOnly ? 0 : estimatePrebillCents(params.model);
+  let onKlornKey = !userKeyAvailable;
 
   /**
    * Per-provider call. Strips OpenAI-only params that providers like Gemini's
@@ -754,6 +814,7 @@ async function createCompletionWithFailover(
       : ((result as OpenAI.Chat.Completions.ChatCompletion).usage ?? null);
     void recordLlmUsage({
       ...usageContext,
+      estimatedCostCents: prebilledCents,
       provider: provider.name,
       model,
       usage,
@@ -767,7 +828,7 @@ async function createCompletionWithFailover(
     void trueUpCostLedgers({
       userId: usageContext.userId,
       model,
-      prebilledCents: usageContext.estimatedCostCents,
+      prebilledCents,
       usage,
       servedByUserKey: provider.ownedByUser === true,
     });
@@ -800,6 +861,12 @@ async function createCompletionWithFailover(
     // Resolve the caller's model into this provider's namespace (a Claude pin
     // on Gemini is served by Gemini's own default, and vice versa).
     const model = provider.resolveModel(params.model);
+
+    if (!onKlornKey && standsInForOwnKey(chain, i)) {
+      await passKlornKeyGates(params.model, options, costGate);
+      prebilledCents = estimatePrebillCents(params.model);
+      onKlornKey = true;
+    }
 
     try {
       return await call(provider, model);
@@ -911,24 +978,24 @@ async function createVisionCompletionWithFailover(
   // own key leads the chain; the true-up settles per served provider.
   const userKeyAvailable = hasUserOwnedProvider(chain, playgroundOnly);
 
-  // Per-user RPM + daily-call gate, same as createCompletion. Vision/OCR was
-  // skipping this entirely, so attachment analysis bypassed the per-user rate
-  // limit and daily-call bucket. Charge it against the background bucket (it's
-  // a worker-triggered batch) so it can never starve foreground chat.
-  if (options.userId) {
-    await awaitUserCallSlot(options.userId, { priority: options.priority ?? "background" });
-  }
-
-  // Daily-cost gate: vision/OCR calls bill the same ledgers as chat. Without
-  // this, a runaway attachment-analysis batch can blow past the cap.
+  // The per-user gates, same as createCompletion. Vision/OCR once skipped the
+  // call slot, so attachment analysis bypassed the per-minute and daily counts.
+  // It goes to the background bucket (a worker-triggered batch), so it can never
+  // starve foreground chat. The cost gate bills the same ledgers as chat: without
+  // it a runaway batch can blow past the cap.
   // Deliberately NOT passing options.reserved: the judge never goes through
   // the vision path, and the reserve exists for exactly one surface. Honouring
   // it here would widen who can reach the judge's budget for no caller.
-  const costGate = await enforceCostGates(
+  const gated: CompletionOptions = {
+    userId: options.userId,
+    priority: options.priority ?? "background",
+  };
+  const costGate = await passCallGates(
     params.model,
-    options.userId,
+    gated,
     playgroundOnly,
     userKeyAvailable,
+    chain.some((p) => p.ownedByUser === true && !isProviderUnavailable(p.quotaKey)),
   );
 
   // Vision prefers Gemini when it is configured (best OCR), but a BYOK user's
@@ -947,6 +1014,8 @@ async function createVisionCompletionWithFailover(
   // Vision stays on its measured pin — the user's CHAT model choice must not
   // steer OCR/attachment analysis (a text-focused pick may not be multimodal).
   const visionModel = VISION_MODEL;
+  // False while the user's own key is to serve; see createCompletionWithFailover.
+  let onKlornKey = !userKeyAvailable;
 
   // One provider call + ledger settle (mirrors createCompletion's `call`
   // closure).
@@ -968,7 +1037,7 @@ async function createVisionCompletionWithFailover(
     // pre-bill is 0 and the usage log must not show a cost Klorn never paid.
     // Estimate against the model that ACTUALLY dispatches (`model`, resolved
     // per provider), not the requested `params.model`.
-    const prebill = userKeyAvailable || playgroundOnly ? 0 : estimatePrebillCents(model);
+    const prebill = onKlornKey && !playgroundOnly ? estimatePrebillCents(model) : 0;
     // Ground-truth usage ledger — record the provider+model that actually
     // served the request, fire-and-forget. Default source "background": vision
     // is a worker-triggered batch and the per-user gate above charges it to the
@@ -994,9 +1063,13 @@ async function createVisionCompletionWithFailover(
   };
 
   let lastError: unknown;
-  for (const provider of ordered) {
+  for (const [i, provider] of ordered.entries()) {
     if (isProviderUnavailable(provider.quotaKey)) continue;
     const model = provider.resolveModel(visionModel);
+    if (!onKlornKey && standsInForOwnKey(ordered, i)) {
+      await passKlornKeyGates(params.model, gated, costGate);
+      onKlornKey = true;
+    }
     try {
       return await callVisionProvider(provider, model);
     } catch (err) {
