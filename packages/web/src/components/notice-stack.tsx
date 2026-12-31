@@ -1,0 +1,46 @@
+"use client";
+
+import { type ReactNode, useEffect, useRef } from "react";
+
+/** Also where the line about missing files goes (lib/missing-files.ts, plain script). */
+const STACK_ID = "klorn-notices";
+
+/**
+ * The notices that stand at the bottom until somebody answers: one above the
+ * other, never on each other. While any stands, its room is published as
+ * `--notice-room`: the People home's sheet ends above it (people-home.css), and
+ * what comes and goes there (Undo, short messages) shows over it. The last one
+ * is the most urgent. Low windows, phones and a new mail's window: globals.css.
+ */
+export default function NoticeStack({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stack = ref.current;
+    if (!stack) return;
+    const root = document.documentElement;
+    const clear = () => {
+      root.removeAttribute("data-notices");
+      root.style.removeProperty("--notice-room");
+    };
+    const watch = new ResizeObserver(() => {
+      const height = Math.ceil(stack.getBoundingClientRect().height);
+      if (height === 0) return clear();
+      root.setAttribute("data-notices", "");
+      root.style.setProperty("--notice-room", `${height + 12}px`);
+    });
+    watch.observe(stack);
+    return () => {
+      watch.disconnect();
+      clear();
+    };
+  }, []);
+  return (
+    <div
+      ref={ref}
+      id={STACK_ID}
+      className="pointer-events-none fixed left-1/2 bottom-[calc(74px+env(safe-area-inset-bottom))] z-[100] flex w-[min(92vw,28rem)] -translate-x-1/2 flex-col gap-2 *:pointer-events-auto rail:bottom-6"
+    >
+      {children}
+    </div>
+  );
+}
