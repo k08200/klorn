@@ -905,7 +905,8 @@ export function teamsOpenTo(userId: string): boolean {
 // Profile photos (src/profile-photo/): a person's own photo, shown beside their
 // proven mail to the people they chose. OFF by default (repo doctrine). Takes
 // the rollout cohort; read per call. The pictures are in the database, so no
-// other flag or service is needed. While closed every route answers the default 404 and `/me` reports `user.profilePhotos: false`.
+// service is needed. Photos are for companies on the team plan, so they also
+// need TEAMS_ENABLED (profile-photo/company.ts). While closed every route answers the default 404 and `/me` reports `user.profilePhotos: false`.
 export const PROFILE_PHOTOS_FLAG = "PROFILE_PHOTOS_ENABLED";
 export function profilePhotosLive(): boolean {
   return flagMode(PROFILE_PHOTOS_FLAG) !== "off";
@@ -1429,7 +1430,7 @@ export const GLOBAL_DAILY_COST_CAP_CENTS = intEnv("GLOBAL_DAILY_COST_CAP_CENTS",
 // Ground-truth usage log (LlmUsageLog, llm-usage.ts). OFF = writes happen
 // (prod default). DB-less contexts (CI eval/canary jobs) set "true" so the
 // fire-and-forget write doesn't warn + Sentry-capture on every LLM call.
-export const LLM_USAGE_LOG_DISABLED = process.env.LLM_USAGE_LOG_DISABLED === "true";
+export const LLM_USAGE_LOG_DISABLED = flagMode("LLM_USAGE_LOG_DISABLED") === "on";
 
 // LLM unit economics (billing/llm-unit-economics.ts): what each feature costs
 // per Free / Pro user-day and whether the Pro price covers it. OFF by default

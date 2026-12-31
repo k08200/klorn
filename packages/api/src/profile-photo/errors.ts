@@ -4,7 +4,7 @@ export type ProfilePhotoErrorCode =
   | "PHOTO_INVALID"
   | "PHOTO_TOO_LARGE"
   | "SHARING_INVALID"
-  | "SHARING_NEEDS_COMPANY"
+  | "COMPANY_PLAN_REQUIRED"
   | "SHARING_ABOVE_COMPANY_LIMIT";
 
 export class ProfilePhotoError extends Error {

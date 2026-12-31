@@ -34,10 +34,10 @@ export function UndoBar(props: UndoBarProps) {
   return (
     <OverlayPortal>
       <div
-        className={`pointer-events-none fixed inset-x-0 z-[102] flex justify-center px-4 max-rail:pr-20 rail:bottom-6 ${
+        className={`pointer-events-none fixed inset-x-0 z-[102] flex justify-center px-4 max-rail:pr-20 rail:bottom-[calc(24px+var(--notice-room,0px))] ${
           raised
-            ? "bottom-[calc(158px+env(safe-area-inset-bottom))]"
-            : "bottom-[calc(74px+env(safe-area-inset-bottom))]"
+            ? "bottom-[calc(158px+env(safe-area-inset-bottom)+var(--notice-room,0px))]"
+            : "bottom-[calc(74px+env(safe-area-inset-bottom)+var(--notice-room,0px))]"
         }`}
       >
         <div

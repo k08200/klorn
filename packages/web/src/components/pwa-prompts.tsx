@@ -17,11 +17,9 @@ const INSTALL_DISMISSED_KEY = "klorn-install-dismissed";
 const LEGACY_KEY_PREFIX = "ev" + "e";
 const LEGACY_INSTALL_DISMISSED_KEY = `${LEGACY_KEY_PREFIX}-install-dismissed`;
 
-// Floating cards sit above the phone tab bar (62px + home indicator) and at
-// the corner on desktop, so they never sit on top of the bar's targets.
-// Shared with the Windows shell's start-at-sign-in prompt (autostart-prompt.tsx).
-export const FLOATING =
-  "fixed left-1/2 z-[100] flex w-[min(92vw,28rem)] -translate-x-1/2 items-center gap-3 rounded-control border border-line bg-surface-panel px-4 py-3 shadow-sheet animate-slide-up motion-reduce:animate-none bottom-[calc(62px+env(safe-area-inset-bottom)+12px)] rail:bottom-6";
+// Both stand in the stack at the bottom (notice-stack.tsx).
+const CARD =
+  "flex items-center gap-3 rounded-control border border-line bg-surface-panel px-4 py-3 shadow-sheet animate-slide-up motion-reduce:animate-none";
 
 /**
  * App-wide PWA chrome: offline notice, "new version" refresh, and the
@@ -112,22 +110,8 @@ export default function PwaPrompts() {
         </div>
       )}
 
-      {update.served && update.served !== laterFor && (
-        <section data-update-card="" className={FLOATING} aria-label={t("pwa.update.region")}>
-          <p role="status" className="min-w-0 flex-1 text-role-body text-ink">
-            {t(writing ? "write.waiting" : warned ? "appUpdate.typed" : "pwa.update.ready")}
-          </p>
-          <Button size="sm" onClick={pressUpdate}>
-            {t("pwa.update.refresh")}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => setLaterFor(update.served)}>
-            {t("pwa.update.later")}
-          </Button>
-        </section>
-      )}
-
       {showInstall && (
-        <section data-install-card="" className={FLOATING} aria-label={t("pwa.install.title")}>
+        <section data-install-card="" className={CARD} aria-label={t("pwa.install.title")}>
           <img src="/brand/mark.svg?v=matte2" alt="" className="h-9 w-9 shrink-0" />
           <div className="min-w-0 flex-1">
             <p className="text-role-label text-ink">{t("pwa.install.title")}</p>
@@ -143,6 +127,20 @@ export default function PwaPrompts() {
             onClick={dismissInstall}
           >
             <CloseGlyph />
+          </Button>
+        </section>
+      )}
+
+      {update.served && update.served !== laterFor && (
+        <section data-update-card="" className={CARD} aria-label={t("pwa.update.region")}>
+          <p role="status" className="min-w-0 flex-1 text-role-body text-ink">
+            {t(writing ? "write.waiting" : warned ? "appUpdate.typed" : "pwa.update.ready")}
+          </p>
+          <Button size="sm" onClick={pressUpdate}>
+            {t("pwa.update.refresh")}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setLaterFor(update.served)}>
+            {t("pwa.update.later")}
           </Button>
         </section>
       )}

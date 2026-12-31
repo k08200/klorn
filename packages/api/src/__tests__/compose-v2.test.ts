@@ -55,6 +55,8 @@ const gmail = vi.hoisted(() => ({
 
 vi.mock("../db.js", () => {
   const prisma = {
+    // Google is connected.
+    userToken: { findFirst: async () => ({ id: "google" }) },
     sendReceipt: { create: db.receiptCreate, updateMany: db.receiptUpdateMany },
     linkedInboxAccount: { findFirst: db.linkedFindFirst },
     emailMessage: {

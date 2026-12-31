@@ -186,7 +186,7 @@ describe("settleSendReceipt", () => {
     if (!handle) throw new Error("expected a receipt");
     await settleSendReceipt(handle, "user-1", { status: "SENT", providerMessageId: "sent-1" });
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: "rcpt-1", userId: "user-1", status: "PENDING" },
+      where: { id: "rcpt-1", userId: "user-1", status: { in: ["PENDING", "UNKNOWN"] } },
       data: { status: "SENT", providerMessageId: "sent-1", completedAt: expect.any(Date) },
     });
   });
@@ -199,6 +199,31 @@ describe("settleSendReceipt", () => {
       settleSendReceipt(handle, "user-1", { status: "REFUSED" }),
     ).resolves.toBeUndefined();
     expect(captureError).toHaveBeenCalled();
+  });
+});
+
+describe("an answer that comes after the sweep said UNKNOWN", () => {
+  const handle = { id: "r-1", receipt: {} } as never;
+  /** One row that the update changes only where Prisma would. */
+  const settle = async (status: string, outcome: Parameters<typeof settleSendReceipt>[2]) => {
+    const row = { status };
+    updateMany.mockImplementation(async ({ where, data }) => {
+      const wanted = typeof where.status === "string" ? [where.status] : where.status.in;
+      if (wanted.includes(row.status)) row.status = data.status;
+      return { count: 1 };
+    });
+    await settleSendReceipt(handle, "user-1", outcome);
+    return row.status;
+  };
+
+  it("SENT replaces PENDING and UNKNOWN, nothing else does more than settle a PENDING one", async () => {
+    expect(await settle("PENDING", { status: "SENT" })).toBe("SENT");
+    expect(await settle("UNKNOWN", { status: "SENT" })).toBe("SENT");
+    expect(await settle("REFUSED", { status: "SENT" })).toBe("REFUSED");
+    expect(await settle("PENDING", { status: "REFUSED" })).toBe("REFUSED");
+    expect(await settle("UNKNOWN", { status: "REFUSED" })).toBe("UNKNOWN");
+    expect(await settle("SENT", { status: "REFUSED" })).toBe("SENT");
+    expect(await settle("SENT", { status: "UNKNOWN" })).toBe("SENT");
   });
 });
 

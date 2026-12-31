@@ -183,7 +183,7 @@ export function UndoSendToast() {
     <OverlayPortal>
       <div
         data-testid="undo-send-toast"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(74px+env(safe-area-inset-bottom))] z-[110] flex justify-center px-4 rail:bottom-6 rail:[body:has([data-docked-compose])_&]:bottom-[88px]"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(74px+env(safe-area-inset-bottom)+var(--notice-room,0px))] z-[110] flex justify-center px-4 rail:bottom-[calc(24px+var(--notice-room,0px))] rail:[body:has([data-docked-compose])_&]:bottom-[max(88px,calc(24px+var(--notice-room,0px)))]"
       >
         <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-control border border-hairline-control bg-surface-elevated py-1 pl-4 pr-1 shadow-menu forced-colors:border-[CanvasText]">
           <p

@@ -18,6 +18,8 @@ const upsertAttentionForPendingAction = vi.fn(async () => {});
 
 vi.mock("../db.js", () => {
   const prisma = {
+    // Google is connected.
+    userToken: { findFirst: async () => ({ id: "google" }) },
     emailMessage: { findFirst: emailFindFirst },
     message: { create: messageCreate },
     pendingAction: {
