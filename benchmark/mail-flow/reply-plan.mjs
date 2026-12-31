@@ -411,7 +411,7 @@ function saidOf(body, solved) {
   return best[1] >= 0.4 && best[0].length <= 200 && !DOUBT_RE.test(best[0]) ? best[0] : "";
 }
 
-const GREETING_RE = /^(?:(?:hello|hi|hey|dear|good (?:morning|afternoon|evening))\b[^.!?,]{0,40}[,.!]\s*|안녕하세요(?: ?[^\s.!?,~]{1,8}님)?[.!~,]+\s*|(?:您好|你好)[^。！，,]{0,8}[。！，,]\s*)/i;
+const GREETING_RE = /^(?:(?:hello|hi|hey|dear|good (?:morning|afternoon|evening))\b[^.!?,]{0,40}[,.!]\s*|안녕하세요(?: ?[^\s.!?,~]{1,8}님)?(?:[.!~,]+\s*|\s+)|(?:您好|你好)[^。！，,]{0,8}[。！，,]\s*)/i;
 const POLITE_RE = /^(?:(?:many )?thank(?:s| you)|best|cheers|kind|regards|감사|고맙|수고|谢谢|多谢|感谢|안녕|hello|hi|您好|你好)/i;
 /** Without the greeting before and the name after: quoted, they read oddly. */
 function bare(text, owner) {

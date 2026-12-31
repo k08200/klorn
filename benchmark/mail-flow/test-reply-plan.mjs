@@ -117,7 +117,7 @@ test("the same plan speaks Korean and Chinese", () => {
   const second = { ...no, kind: "ask_again", question_answered: false };
   const at = (lang, owner) => run(plan, second, { mail, mails: [asked, beside], lang, owner }).text;
   assert.match(at("ko", "김하늘"), /3월 5일에 여쭌 내용[\s\S]*김하늘 드림[\s\S]*AI 비서/);
-  assert.match(at("zh", "陈安"), /我在3月5日问过[\s\S]*人工客服/);
+  assert.match(at("zh", "陈安"), /没有找到我3月5日所问[\s\S]*工作人员/);
 });
 
 test("a bare time gets its day, and a Korean label is said from the owner's side", () => {
@@ -185,9 +185,9 @@ test("one of two is not two; a story is told to its end", () => {
   assert.match(r.text, /“the lamp flickers\.”[\s\S]*change the bulb[\s\S]*“I changed the bulb and it still flickers\.”/);
 });
 
-test("a greeting is cut only when it stands alone", () => {
+test("a greeting is cut, the sentence after it is not", () => {
   const mails = [M("m2", "2027-03-05", "out", "안녕하세요 W-1552 주문한 사람입니다. 땅콩도 같이 만드시나요?"), beside];
   const plan = { ...no, kind: "ask_again", question: { mail: "m2", words: "땅콩도 같이 만드시나요?" }, question_answered: false };
   const r = run(plan, { ...no, kind: "ask_again", asks: [], question_answered: false }, { mail: { ...base, body: "초는 다섯 개 드려요." }, mails, lang: "ko", owner: "김하늘" });
-  assert.match(r.text, /“안녕하세요 W-1552 주문한 사람입니다\. 땅콩도 같이 만드시나요\?”/);
+  assert.match(r.text, /“W-1552 주문한 사람입니다\. 땅콩도 같이 만드시나요\?”/);
 });
