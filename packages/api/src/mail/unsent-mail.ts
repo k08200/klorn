@@ -81,7 +81,7 @@ type Row = {
 };
 type Content = Pick<
   UnsentMail,
-  "to" | "cc" | "bcc" | "subject" | "body" | "answersEmailId" | "files"
+  "to" | "cc" | "bcc" | "subject" | "body" | "note" | "answersEmailId" | "files"
 >;
 
 const named = (stored: StoredFiles) => (stored.files ?? []).map((name) => ({ name }));
@@ -100,6 +100,7 @@ function contentOf(
       bcc: p.bcc ?? [],
       subject: p.subject,
       body: p.body,
+      note: null,
       answersEmailId: p.originalEmailId ?? null,
       files: named(p),
     };
@@ -112,6 +113,7 @@ function contentOf(
       bcc: [...p.request.bcc],
       subject: p.subject,
       body: p.body,
+      note: p.request.note,
       answersEmailId: p.mail.id,
       files: named(p),
     };
@@ -120,7 +122,16 @@ function contentOf(
   const p = payload as HeldReplyPayload;
   const mail = answered.get(p.emailId);
   const { to, subject } = mail ? replyEnvelopeFor(mail) : { to: "", subject: "" };
-  return { to, cc: [], bcc: [], subject, body: p.body, answersEmailId: p.emailId, files: [] };
+  return {
+    to,
+    cc: [],
+    bcc: [],
+    subject,
+    body: p.body,
+    note: null,
+    answersEmailId: p.emailId,
+    files: [],
+  };
 }
 
 /** The caller's own mails that could not be sent, newest first. */

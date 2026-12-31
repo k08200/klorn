@@ -85,6 +85,7 @@ describePg("a mail that could not be sent", () => {
       vi.fn(async () => new Response("{}", { status: 500 })),
     );
     app = Fastify();
+    await app.register((await import("../routes/auth.js")).authRoutes, { prefix: "/api/auth" });
     await app.register((await import("../routes/email.js")).emailRoutes, { prefix: "/api/email" });
     await (await import("../routes/core.js")).registerCoreRoutes(app);
   });
@@ -118,6 +119,7 @@ describePg("a mail that could not be sent", () => {
         bcc: [],
         subject: "Offer",
         body: SECRET,
+        note: null,
         files: [{ name: "offer.pdf" }],
       },
     ]);
@@ -157,6 +159,38 @@ describePg("a mail that could not be sent", () => {
       answersEmailId: mail.id,
     });
     expect(kept.to).toContain(TO);
+  });
+
+  it("shows a forward with the person's own words apart", async () => {
+    const id = await hold("forward", {
+      mail: { id: "mail-1", gmailId: "g-1" },
+      request: { gmailId: "g-1", to: TO, note: "See below", cc: [], bcc: [], attachmentIds: [] },
+      subject: "Fwd: Question",
+      body: "See below\n\nthe forwarded mail",
+      attachments: [],
+      attachmentCount: 0,
+      bindContent: false,
+      fileBytes: 0,
+    });
+    await queue.flushHeldSend(id);
+    expect(await list()).toMatchObject([
+      {
+        kind: "forward",
+        to: TO,
+        subject: "Fwd: Question",
+        note: "See below",
+        body: "See below\n\nthe forwarded mail",
+        answersEmailId: "mail-1",
+        files: [],
+      },
+    ]);
+  });
+
+  it("tells the client whether the switch is open to this person", async () => {
+    const kept = async () => (await call("GET", "/api/auth/me")).json().user.failedSendKept;
+    expect(await kept()).toBe(true);
+    vi.stubEnv("FAILED_SEND_KEPT_ENABLED", "");
+    expect(await kept()).toBe(false);
   });
 
   it("says unconfirmed, not unsent, when no answer came", async () => {

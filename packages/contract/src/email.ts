@@ -765,7 +765,10 @@ export interface UnsentMail {
   cc: string[];
   bcc: string[];
   subject: string;
+  /** All of it: a forward's holds the forwarded mail too. */
   body: string;
+  /** A forward's own words, without the forwarded mail; null for the others. */
+  note: string | null;
   /** The mail it answers or forwards. */
   answersEmailId: string | null;
   /** Names only: the files themselves are not kept. */
