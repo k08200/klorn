@@ -42,6 +42,14 @@ sb -v mails="${1:-2000}" <"$HERE/rehearsal-data.sql"
 # A migration name may stand twice, after one that was started again.
 sb -c 'insert into "_prisma_migrations" select gen_random_uuid()::text, checksum, finished_at, migration_name, logs, now(), started_at, applied_steps_count from "_prisma_migrations" order by migration_name limit 1'
 
+# Supabase has things of its own beside ours. A comparison must not count them.
+sb <<'Q'
+create schema auth; create type auth.level as enum ('one','two'); create schema storage; create table storage.objects(id int);
+create function storage.touch() returns trigger language plpgsql as 'begin return new; end';
+create trigger touch before update on storage.objects for each row execute function storage.touch();
+alter table storage.objects enable row level security; create policy own on storage.objects using (true); create sequence storage.counter;
+Q
+
 step "primary on b, standby on a"
 on b "$HERE/setup.sh" primary $B $A
 # No machine logs in to the other. What crosses is sealed, and is kept here to look at.
@@ -54,9 +62,15 @@ is "$(cat "$T/b/source-url")" "$SB" "b knows where Supabase is"
 is "$(grep -c -e made-up -f <(cat "$T"/b/*-password) "$T/crossed")" 0 "nothing readable crossed"
 own b -c 'show server_version'; on b "$HERE/setup.sh" status; on a "$HERE/setup.sh" status
 
+step "a copy that fails leaves no password behind"
+cp "$T/b/checksums.sql" "$T/sums"; echo 'select 1/0;' >>"$T/b/checksums.sql"
+must_fail on b "$T/b/move.sh" try-copy; cp "$T/sums" "$T/b/checksums.sql"
+is "$(find "$T/b" -name '.source-env' | wc -l) $(find "$T/b/work" -type f | wc -l)" "0 0" "neither the address nor data is left behind"
+
 step "a whole copy while people go on working"
 (while [ ! -e "$T/enough" ]; do sb -c "update \"User\" set name='busy '||clock_timestamp() where id='user-1'" >/dev/null; sleep 0.1; done) & BUSY=$!
 on b "$HERE/move.sh" try-copy; touch "$T/enough"; wait $BUSY
+is "$(find "$T/b" -name '.source-env' | wc -l)" 0 "the address with the password is gone"
 is "$(sb -c 'create table y(); drop table y' && echo yes)" yes "Supabase takes writes as before"
 is "$(own b -c "select count(*) from \"User\" where name like 'busy %'")" 1 "the copy holds a moment in the middle of the work"
 is "$(find "$T/b/work" -type f | wc -l)" 0 "nothing readable is left behind"

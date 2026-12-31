@@ -86,7 +86,7 @@ try-copy)
 	[ -z "$(served)" ] || stop "ours is in service already ($(served)): a copy from Supabase would destroy newer data"
 	checks || stop "see above"; no_client || stop "an API is connected to our Postgres"
 	bad() { say "NO COPY: $1. Supabase was only read, nothing changed there"; exit 1; }
-	trap 'rm -f "$W"/move.* "$W"/try.*' EXIT
+	trap 'rm -f "$DIR/.source-env" "$W"/move.* "$W"/try.*' EXIT
 	dev=$(ip route get 1.1.1.1 2>/dev/null | sed -nE 's/.* dev ([^ ]+).*/\1/p'); rx() { cat "/sys/class/net/$dev/statistics/rx_bytes" 2>/dev/null || echo 0; }
 	install -m 644 "$DIR/checksums.sql" "$W/try.sql"; r0=$(rx); t0=$SECONDS
 	# The session that exports the snapshot stays open until the dump and the sums are done.
