@@ -14,6 +14,7 @@ import {
   CONTACT_ENGAGEMENT_IN_JUDGE,
   FALLBACK_REJUDGE_SWEEP,
   LEARNED_RULES_IN_JUDGE,
+  LLM_USAGE_LOG_DISABLED,
   MULTI_INBOX_SYNC_ENABLED,
   PAYWALL_ENABLED,
   PLAYGROUND_NO_KEY_DEMO_ENABLED,
@@ -49,6 +50,7 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       AUTO_REPLY_LINKED_INBOX_ENABLED,
       PAYWALL_ENABLED,
       PLAYGROUND_NO_KEY_DEMO_ENABLED,
+      LLM_USAGE_LOG_DISABLED,
       // Scheduler-scoped consts (module-private there; same boot-time freeze).
       PROACTIVE_ACTIONS_ENABLED: env.PROACTIVE_ACTIONS_ENABLED === "true",
       DB_HEARTBEAT_ENABLED: env.DB_HEARTBEAT_ENABLED === "true",
@@ -64,8 +66,7 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per draft by mail/reply-draft-claims.ts honestReplyDraftsEnabled().
       HONEST_REPLY_DRAFTS_ENABLED: env.HONEST_REPLY_DRAFTS_ENABLED === "true",
       SENDER_ADDRESS_INDEX_ENABLED: withoutOnFlag(env, "SENDER_ADDRESS_INDEX_ENABLED"),
-      LOG_RETENTION_ENABLED:
-        env.LOG_RETENTION_ENABLED === "true" || env.LOG_RETENTION_ENABLED === "1",
+      LOG_RETENTION_ENABLED: trueOrOneFlag(env, "LOG_RETENTION_ENABLED"),
       PHONE_ESCALATION_ENABLED: onlyTrueFlag(env, "PHONE_ESCALATION_ENABLED"),
       // Read at request time by config.ts `providerInboxSelectorEnabled()`, so
       // it belongs here rather than in the boot-frozen map above.
@@ -273,6 +274,12 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       DUE_DIGEST: cohortCapableFlag(env, "DUE_DIGEST"),
       // Missing here until 2026-12-31. Read by config.ts
       // flagMode, for everyone or the cohort.
+      AGENT_SKIP_UNCHANGED_ENABLED: cohortCapableFlag(env, "AGENT_SKIP_UNCHANGED_ENABLED"),
+      CHAT_DRAFT_EDIT_ENABLED: cohortCapableFlag(env, "CHAT_DRAFT_EDIT_ENABLED"),
+      CHAT_SOURCES_ENABLED: cohortCapableFlag(env, "CHAT_SOURCES_ENABLED"),
+      CHAT_STEPS_ENABLED: cohortCapableFlag(env, "CHAT_STEPS_ENABLED"),
+      CHAT_TURN_CACHE_ENABLED: cohortCapableFlag(env, "CHAT_TURN_CACHE_ENABLED"),
+      KLORN_MAILBOX_ENABLED: cohortCapableFlag(env, "KLORN_MAILBOX_ENABLED"),
       CONTEXT_MEETING_PREP_ENABLED: cohortCapableFlag(env, "CONTEXT_MEETING_PREP_ENABLED"),
       DRIVE_ENABLED: cohortCapableFlag(env, "DRIVE_ENABLED"),
       DRIVE_SUMMARIES_ENABLED: cohortCapableFlag(env, "DRIVE_SUMMARIES_ENABLED"),
@@ -288,6 +295,22 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       MEETING_QUESTIONS_ENABLED: cohortCapableFlag(env, "MEETING_QUESTIONS_ENABLED"),
       TIME_ZONE_TRAVEL_PROMPT: cohortCapableFlag(env, "TIME_ZONE_TRAVEL_PROMPT"),
       // Read by a config.ts function each, for everyone or no one.
+      ACTIVITY_MAIL_SYNC_DISABLED: dynamicFlag(env, "ACTIVITY_MAIL_SYNC_DISABLED"),
+      CALDAV_CALENDAR_ENABLED: dynamicFlag(env, "CALDAV_CALENDAR_ENABLED"),
+      CALENDAR_CANCELLATION_SYNC_ENABLED: dynamicFlag(env, "CALENDAR_CANCELLATION_SYNC_ENABLED"),
+      CALENDAR_HIDE_DECLINED_ENABLED: dynamicFlag(env, "CALENDAR_HIDE_DECLINED_ENABLED"),
+      DEVICE_CALENDAR_ENABLED: dynamicFlag(env, "DEVICE_CALENDAR_ENABLED"),
+      GENERIC_IMAP_ENABLED: dynamicFlag(env, "GENERIC_IMAP_ENABLED"),
+      LINKED_CALENDAR_SYNC_ENABLED: dynamicFlag(env, "LINKED_CALENDAR_SYNC_ENABLED"),
+      MCP_OAUTH_ENABLED: dynamicFlag(env, "MCP_OAUTH_ENABLED"),
+      MCP_WRITE_TOOLS_ENABLED: dynamicFlag(env, "MCP_WRITE_TOOLS_ENABLED"),
+      NAVER_LOGIN_ENABLED: dynamicFlag(env, "NAVER_LOGIN_ENABLED"),
+      OUTLOOK_CALENDAR_ENABLED: dynamicFlag(env, "OUTLOOK_CALENDAR_ENABLED"),
+      PADDLE_CANCEL_ORPHANS_ENABLED: dynamicFlag(env, "PADDLE_CANCEL_ORPHANS_ENABLED"),
+      PUSH_QUIET_HOLD_DISABLED: dynamicFlag(env, "PUSH_QUIET_HOLD_DISABLED"),
+      PUSH_ZOMBIE_EVICTION: dynamicFlag(env, "PUSH_ZOMBIE_EVICTION"),
+      TEAM_MODE_ENABLED: dynamicFlag(env, "TEAM_MODE_ENABLED"),
+      UNIFIED_CALENDAR_READ_ENABLED: dynamicFlag(env, "UNIFIED_CALENDAR_READ_ENABLED"),
       APPLE_LOGIN_ENABLED: dynamicFlag(env, "APPLE_LOGIN_ENABLED"),
       IMAP_ACTIONS_ENABLED: dynamicFlag(env, "IMAP_ACTIONS_ENABLED"),
       IMAP_MOVE_ACTIONS_ENABLED: dynamicFlag(env, "IMAP_MOVE_ACTIONS_ENABLED"),
@@ -296,12 +319,21 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       MANUAL_SEND_RECEIPTS_ENABLED: dynamicFlag(env, "MANUAL_SEND_RECEIPTS_ENABLED"),
       ONBOARDING_V2: dynamicFlag(env, "ONBOARDING_V2"),
       UNIFIED_HOME: dynamicFlag(env, "UNIFIED_HOME"),
-      // Only the word "true" turns these on (routes/auth.ts, judge/screener.ts).
+      // Only the word "true" turns these on, each in the file that reads it.
+      APNS_PRODUCTION: onlyTrueFlag(env, "APNS_PRODUCTION"),
+      DAILY_DIGEST_ENABLED: onlyTrueFlag(env, "DAILY_DIGEST_ENABLED"),
+      EGRESS_METER_ENABLED: onlyTrueFlag(env, "EGRESS_METER_ENABLED"),
+      GMAIL_LABEL_MODE_ENABLED: onlyTrueFlag(env, "GMAIL_LABEL_MODE_ENABLED"),
+      PMF_PROBE_ENABLED: onlyTrueFlag(env, "PMF_PROBE_ENABLED"),
+      PROACTIVE_DRAFT_ENABLED: onlyTrueFlag(env, "PROACTIVE_DRAFT_ENABLED"),
       BETA_GATE_ENABLED: onlyTrueFlag(env, "BETA_GATE_ENABLED"),
       SCREENER_ENABLED: onlyTrueFlag(env, "SCREENER_ENABLED"),
       // mail/html-body-prune.ts: "true" or "1".
-      HTML_BODY_PRUNE_ENABLED:
-        env.HTML_BODY_PRUNE_ENABLED === "true" || env.HTML_BODY_PRUNE_ENABLED === "1",
+      HTML_BODY_PRUNE_ENABLED: trueOrOneFlag(env, "HTML_BODY_PRUNE_ENABLED"),
+      // The brake of all background work (scheduler-heartbeat.ts), and the pause
+      // of the audit clean-up (org/audit-retention.ts).
+      BACKGROUND_AGENTS_DISABLED: trueOrOneFlag(env, "BACKGROUND_AGENTS_DISABLED"),
+      ORG_AUDIT_RETENTION_DISABLED: trueOrOneFlag(env, "ORG_AUDIT_RETENTION_DISABLED"),
     },
     configured: {
       GMAIL_PUBSUB_TOPIC: Boolean(env.GMAIL_PUBSUB_TOPIC),
@@ -328,6 +360,11 @@ function cohortCapableFlag(env: NodeJS.ProcessEnv, key: string): boolean {
 /** Read as `=== "true"`: any other word leaves it off. */
 function onlyTrueFlag(env: NodeJS.ProcessEnv, key: string): boolean {
   return env[key] === "true";
+}
+
+/** Read as true or 1; "on" and "yes" leave it off. */
+function trueOrOneFlag(env: NodeJS.ProcessEnv, key: string): boolean {
+  return env[key] === "true" || env[key] === "1";
 }
 
 /** Read as true, 1 or yes; "on" leaves it off. */

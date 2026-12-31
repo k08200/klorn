@@ -33,19 +33,58 @@ describe("switches set to a word nobody reads", () => {
     ]);
   });
 
-  it("the report agrees with every reader that takes only the word true", () => {
-    const root = join(__dirname, "..");
-    const source = readdirSync(root, { recursive: true, encoding: "utf8" })
-      .filter((file) => file.endsWith(".ts") && !file.includes("__tests__"))
-      .filter((file) => !file.includes("feature-flags"))
-      .map((file) => readFileSync(join(root, file), "utf8"))
-      .join("\n");
+  /** The code of packages/api/src without comments, tests and the list itself. */
+  const root = join(__dirname, "..");
+  const source = readdirSync(root, { recursive: true, encoding: "utf8" })
+    .filter(
+      (file) => file.endsWith(".ts") && !/__tests__|feature-flags|[\\/]?scripts[\\/]/.test(file),
+    )
+    .map((file) => readFileSync(join(root, file), "utf8"))
+    .join("\n")
+    .replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, "");
+
+  it("knows every switch the source reads", () => {
+    const NOT_A_SWITCH_OF_THE_SERVER: Record<string, string> = {
+      AGENT_DISABLED: "the code of an answer (routes/automations.ts), not a setting",
+      ENABLE_DEMO_USER: "works only in development and tests",
+      EMAIL_LIST_TIMING: "a measurement for the cohort; on for everyone means nothing",
+      OPENAI_COMPAT_SUPPORTS_TOOLS: "says what a self-hosted model can do",
+      RENDER: "set by the host Render itself, never by us",
+    };
+    const patterns = [
+      // By name: *_ENABLED and *_DISABLED, read from env or handed on as a string.
+      /(?:env\.|env\["|")([A-Z][A-Z0-9_]*_(?:ENABLED|DISABLED))\b/g,
+      // By reader: flagMode("X"), X_FLAG = "X", X_FLAGS = ["X"].
+      /flagMode\(\s*"([A-Z0-9_]+)"/g,
+      /_FLAGS? = \[?\s*"([A-Z0-9_]+)"/g,
+      // By what it is compared with.
+      /env\.([A-Z0-9_]+) [=!]== "true"/g,
+      /"yes", "on"\]\.includes\(\s*\(process\.env\.([A-Z0-9_]+)/g,
+    ];
+    const read = new Set(
+      patterns.flatMap((pattern) => [...source.matchAll(pattern)].map((match) => match[1] ?? "")),
+    );
+    expect(read.size).toBeGreaterThan(100);
+    const unknown = [...read].filter((name) => !names.includes(name));
+    expect(unknown.sort()).toEqual(Object.keys(NOT_A_SWITCH_OF_THE_SERVER).sort());
+  });
+
+  it("agrees with every reader that takes only the word true", () => {
     const strict = [...source.matchAll(/\benv\.([A-Z0-9_]+) === "true"(?!\s*\|\|)/g)].flatMap(
       (match) => (match[1] && match[1] in empty.dynamic ? [match[1]] : []),
     );
     expect(strict.length).toBeGreaterThan(5);
     for (const name of strict)
       expect(collectFeatureFlags(env({ [name]: "on" })).dynamic[name], name).toBe(false);
+  });
+
+  it("agrees with every reader that also takes the word on", () => {
+    const wide = [
+      ...source.matchAll(/"yes", "on"\]\.includes\(\s*\(process\.env\.([A-Z0-9_]+)/g),
+    ].flatMap((match) => (match[1] && match[1] in empty.dynamic ? [match[1]] : []));
+    expect(wide.length).toBeGreaterThan(20);
+    for (const name of wide)
+      expect(collectFeatureFlags(env({ [name]: "on" })).dynamic[name], name).toBe(true);
   });
 
   it("says the names in one line, never a value, and nothing when all are understood", () => {
