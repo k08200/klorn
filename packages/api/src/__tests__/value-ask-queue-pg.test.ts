@@ -17,7 +17,21 @@ const PG_URL = vi.hoisted(() => {
 });
 vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: async () => ({}) }));
 vi.mock("../notify/push.js", () => ({ sendPushNotification: vi.fn() }));
+/** Users past their share of the minute. */
+const busy = vi.hoisted(() => new Set<string>());
+vi.mock("../billing/quota-limiter.js", async (original) => {
+  const real = await original<typeof import("../billing/quota-limiter.js")>();
+  return {
+    ...real,
+    getUserUsage: (userId: string) => {
+      const usage = real.getUserUsage(userId);
+      return busy.has(userId) ? { ...usage, rpmUsed: usage.rpmCap } : usage;
+    },
+  };
+});
 
+import { estimatePrebillCents } from "../billing/llm-usage.js";
+import { getUserUsage } from "../billing/quota-limiter.js";
 import { prisma } from "../db.js";
 import { whenIdle } from "../handover/running-work.js";
 import { persistGmailEmail } from "../judge/email-firewall.js";
@@ -25,10 +39,14 @@ import type { GmailRawEmail } from "../mail/gmail-fetch.js";
 import { openBills } from "../mail/kept-bills.js";
 import { closeCoupon, openCoupons } from "../mail/kept-coupons.js";
 import { VALUE_ASK_EVENT } from "../mail/told-totals.js";
+import { valueAskModel } from "../mail/value-ask.js";
 import {
   forgetValueAsks,
+  MAX_WAITING_PER_USER,
+  OUTAGE_REST_MS,
   queueValueAsk,
   resetValueAsks,
+  VALUE_ASK_DAILY_CENTS,
   valueAsksDone,
 } from "../mail/value-ask-queue.js";
 
@@ -251,7 +269,11 @@ describe.skipIf(!PG_URL)("the value question", () => {
     // Next month's asks about itself alone. No amount is in what is remembered.
     await arrive({ ...bill("313.00"), subject: "Studio invoice" });
     expect(asked).toHaveLength(4);
-    expect(JSON.stringify((await answers()).map((row) => row.meta))).not.toMatch(/198|201|312/);
+    const told = (await answers()).map((row) => {
+      const { emailId: _id, ...said } = row.meta as Record<string, unknown>;
+      return said;
+    });
+    expect(JSON.stringify(told)).not.toMatch(/198|201|312/);
     // With the switch off again the answers are not used.
     vi.stubEnv("VALUE_MODEL_READ_ENABLED", "off");
     const mail = await prisma.emailMessage.findUniqueOrThrow({ where: { id: emailId } });
@@ -311,5 +333,119 @@ describe.skipIf(!PG_URL)("the value question", () => {
     for (let i = 0; i < 4; i++) await arrive(wash);
     expect(asked).toHaveLength(2);
     expect(JSON.stringify(logs)).not.toContain(CODE);
+  });
+
+  describe("between users", () => {
+    const more: string[] = [];
+    const mails = new Map<string, number>();
+    async function another(): Promise<string> {
+      const id = randomUUID();
+      more.push(id);
+      await prisma.user.create({ data: { id, email: `${id}@example.test` } });
+      return id;
+    }
+    /** Straight into the line: nothing else of an arrival is needed here. */
+    const hand = (userId: string): boolean => {
+      const n = (mails.get(userId) ?? 0) + 1;
+      mails.set(userId, n);
+      return queueValueAsk(userId, {
+        id: `${userId}-${n}`,
+        from: "Tidewater <hello@tidewater.example>",
+        fromAddress: "hello@tidewater.example",
+        subject: `About ${userId}`,
+        snippet: null,
+        body: wash.body,
+        html: null,
+        labels: ["INBOX"],
+        receivedAt: new Date(),
+        linkedInboxAccountId: null,
+        dmarcPass: true,
+      });
+    };
+    const askedFor = (userId: string) => asked.filter((one) => one.includes(userId)).length;
+
+    afterEach(async () => {
+      busy.clear();
+      if (PG_URL) await prisma.user.deleteMany({ where: { id: { in: more.splice(0) } } });
+    });
+
+    it("one user fills only their own share of the line", async () => {
+      const other = await another();
+      busy.add(user);
+      const taken = Array.from({ length: MAX_WAITING_PER_USER + 5 }, () => hand(user));
+      expect(taken.filter(Boolean).length).toBeLessThanOrEqual(MAX_WAITING_PER_USER + 1);
+      expect(hand(other)).toBe(true);
+      forgetValueAsks(user);
+      await valueAsksDone();
+    });
+
+    it("a busy user's mail goes to the end, and is asked about once they are free", async () => {
+      const other = await another();
+      busy.add(user);
+      hand(user);
+      hand(other);
+      await vi.waitFor(() => expect(askedFor(other)).toBe(1));
+      expect(askedFor(user)).toBe(0);
+      busy.clear();
+      await valueAsksDone();
+      expect(askedFor(user)).toBe(1);
+    });
+
+    it("failed calls of one user leave the others' mails in line", async () => {
+      const other = await another();
+      answer = (prompt) => {
+        if (prompt.includes(user)) throw new Error("no");
+        return { gift: null, bill: null };
+      };
+      for (let i = 0; i < 4; i++) hand(user);
+      for (let i = 0; i < 3; i++) hand(other);
+      await valueAsksDone();
+      expect(askedFor(user)).toBe(2);
+      expect(askedFor(other)).toBe(3);
+      expect(hand(user)).toBe(false);
+      expect(hand(other)).toBe(true);
+      await valueAsksDone();
+    });
+
+    it("a provider that is down makes all wait, and empties nothing", async () => {
+      const others = [await another(), await another(), await another()];
+      let down = true;
+      answer = () => {
+        if (down) throw new Error("no");
+        return { gift: null, bill: null };
+      };
+      resetValueAsks(model as never, 20);
+      for (const id of others) hand(id);
+      hand(user);
+      await vi.waitFor(() => expect(asked).toHaveLength(3));
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      expect(askedFor(user)).toBe(0);
+      down = false;
+      const now = Date.now;
+      const clock = vi.spyOn(Date, "now").mockImplementation(() => now() + OUTAGE_REST_MS);
+      await vi.waitFor(() => expect(askedFor(user)).toBe(1));
+      await valueAsksDone();
+      clock.mockRestore();
+    });
+  });
+
+  it("stops at its own small share of the day, also after a restart", async () => {
+    const calls = Math.floor(VALUE_ASK_DAILY_CENTS / estimatePrebillCents(valueAskModel()));
+    expect(calls).toBeGreaterThan(5);
+    expect(calls).toBeLessThan(60);
+    expect(VALUE_ASK_DAILY_CENTS).toBeLessThanOrEqual(getUserUsage(user).backgroundDailyCap);
+    await prisma.analyticsEvent.createMany({
+      data: Array.from({ length: calls - 2 }, (_, i) => ({
+        userId: user,
+        event: VALUE_ASK_EVENT,
+        meta: { emailId: `before-${i}` },
+      })),
+    });
+    for (let i = 0; i < 4; i++) await arrive(wash);
+    expect(asked).toHaveLength(2);
+    // The process starts anew: what was asked today still counts.
+    resetValueAsks(model as never, 5);
+    await arrive(wash);
+    expect(asked).toHaveLength(2);
   });
 });
