@@ -69,6 +69,8 @@
     z-index: -1;
     width: 100%;
     height: 900px;
+    /* The blue under the arc goes on to the frame's end, whatever its height. */
+    overflow: visible;
     pointer-events: none;
   }
   .ph-frame:not([data-strip="full"]) .ph-light {
@@ -2394,6 +2396,11 @@
 :is(.ph-bell, .ph-phone-bar) button[aria-haspopup],
 :is(.ph-bell, .ph-phone-bar) button[aria-haspopup]:hover {
   color: #fff;
+}
+/* The dot beside it lies on dark blue in both themes: the dark theme's inks. */
+:is(.ph-bell, .ph-phone-bar) span:has(+ button[aria-haspopup]) {
+  --state-ok-ink: #6ee7b7;
+  --ink-dim: #8e8e9a;
 }
 /* Icon-only search in a narrow window: the key hint carries its own display. */
 @media (max-width: 1000px) {

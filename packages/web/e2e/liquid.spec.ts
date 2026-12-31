@@ -812,6 +812,113 @@ test("Home's ground reaches the right edge", async ({ page }) => {
   expect(grounds[1]).toBe("none");
 });
 
+/** The largest change of colour from one row to the next in a one pixel wide column. */
+async function hardestStep(page: Page, x: number, from: number, to: number) {
+  const png = (await page.screenshot()).toString("base64");
+  return page.evaluate(
+    async ({ png, x, from, to }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const context = canvas.getContext("2d");
+      if (!context) throw new Error("no canvas");
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(x, from, 1, to - from);
+      let step = 0;
+      let at = from;
+      for (let i = 4; i < data.length; i += 4) {
+        const change = Math.max(...[0, 1, 2].map((c) => Math.abs(data[i + c] - data[i + c - 4])));
+        if (change > step) [step, at] = [change, from + i / 4];
+      }
+      return { step, at };
+    },
+    { png, x, from, to },
+  );
+}
+
+const OFFER = "#klorn-notices [data-standing]";
+for (const [width, height] of [
+  [1440, 900],
+  [1920, 1080],
+] as const) {
+  for (const card of [true, false]) {
+    test(`the ground reaches the bottom edge, ${width}x${height}, ${card ? "a notice stands" : "no notice"}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      if (card) {
+        await page.addInitScript(() => {
+          Object.defineProperty(Notification, "permission", { get: () => "default" });
+        });
+      }
+      await open(page, "/settings/profile");
+      await expect(page.locator(OFFER)).toHaveCount(card ? 1 : 0);
+      // Beside the sheet, and on it where nothing but its ground is drawn.
+      // (The arc of light crosses the upper half beside it.)
+      for (const [x, from] of [
+        [10, height / 2],
+        [width - 34, 130],
+      ] as const) {
+        const { step, at } = await hardestStep(page, x, from, height);
+        expect.soft(step, `at ${x},${at}`).toBeLessThanOrEqual(3);
+      }
+    });
+  }
+}
+
+for (const [path, pane, last] of [
+  ["/settings/profile", "#main", "[data-settings-nav] a"],
+  ["/email", "[data-mail-scroll]", "[data-triage-row]"],
+  ["/email/e-1?markRead=false", "[data-reader-scroll]", "[data-reader-scroll] button:enabled"],
+] as const) {
+  test(`above a notice what scrolls fades, its end stays clear: ${path}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 640 });
+    await page.addInitScript(() => {
+      Object.defineProperty(Notification, "permission", { get: () => "default" });
+    });
+    await open(page, path);
+    await expect(page.locator(OFFER)).toBeVisible();
+    const scroller = page.locator(pane);
+    const mask = () => scroller.evaluate((el) => getComputedStyle(el).maskImage);
+    expect(await mask()).toContain("linear-gradient");
+    const end = await scroller.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return el.getBoundingClientRect().bottom;
+    });
+    const bottom = () =>
+      page
+        .locator(last)
+        .filter({ visible: true })
+        .last()
+        .evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(await bottom()).toBeLessThanOrEqual(end - 40);
+    // Reached by keyboard from above: it comes to rest above the fade too.
+    await scroller.evaluate((el) => el.scrollTo(0, 0));
+    await page
+      .locator(last)
+      .filter({ visible: true })
+      .last()
+      .evaluate((el) => {
+        const target = el.matches("a, button") ? el : el.querySelector("a, button");
+        (target as HTMLElement).focus();
+      });
+    const at = await page.evaluate(
+      () => document.activeElement?.getBoundingClientRect().bottom ?? 0,
+    );
+    expect(at).toBeLessThanOrEqual(end - 39);
+    if (path !== "/email") return;
+    // A menu opened there is whole, and the page keeps its place.
+    const top = await scroller.evaluate((el) => el.scrollTop);
+    await page.locator("[data-triage-row]").nth(-2).click({ button: "right" });
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
+    await shot(page, "liquid-notice-menu");
+  });
+}
+
 const HEAD = '[data-float="head"]';
 for (const [size, width, height, path] of [
   ["table", 1655, 875, "/email"],

@@ -612,6 +612,31 @@
 [data-liquid] #main:has([data-settings-nav]) {
   background: var(--lg-ground);
 }
+/* While a notice stands at the bottom the page ends above it (people-home.css):
+   the ground goes on below, and what scrolls fades out there, not cut through.
+   Only Settings and Mail: on Home, Send and Ask rest at that very edge. */
+@media (width >= 37.5rem) {
+  [data-liquid][data-notices] .ph-sheet-in:has(#main [data-settings-nav]) {
+    background: var(--lg-ground);
+  }
+  [data-liquid][data-notices] #main:has([data-settings-nav]) {
+    background: none;
+  }
+  [data-liquid][data-notices]
+    :is(#main:has([data-settings-nav]), [data-mail-scroll], [data-reader-scroll]) {
+    padding-bottom: 40px;
+    scroll-padding-bottom: 40px;
+  }
+  /* A window or a menu drawn inside would fade with it: then no fade. (An open
+     mail always holds the phone's bar, which is not drawn at this width.) */
+  [data-liquid][data-notices]
+    :is(#main:has([data-settings-nav]), [data-mail-scroll], [data-reader-scroll]):not(
+      :has(.fixed:not(.rail\:hidden), dialog[open], [role="menu"], [role="listbox"]:not([hidden]))
+    ) {
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 40px), transparent);
+  }
+}
 @media (width >= 48rem) {
   [data-liquid] [data-settings-nav] {
     padding: 14px 10px;
