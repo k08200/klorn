@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   test as base,
   expect,
@@ -891,11 +891,12 @@ for (const [width, height] of [
       page,
     }) => {
       await page.setViewportSize({ width, height });
-      if (card) {
-        await page.addInitScript(() => {
-          Object.defineProperty(Notification, "permission", { get: () => "default" });
-        });
-      }
+      // Browsers differ in what stands there when nobody was asked.
+      await page.addInitScript(
+        (permission) =>
+          Object.defineProperty(Notification, "permission", { get: () => permission }),
+        card ? "default" : "denied",
+      );
       await open(page, "/settings/profile");
       await expect(page.locator(OFFER)).toHaveCount(card ? 1 : 0);
       // Beside the sheet, and on it where nothing but its ground is drawn.
@@ -911,55 +912,451 @@ for (const [width, height] of [
   }
 }
 
-for (const [path, pane, last] of [
-  ["/settings/profile", "#main", "[data-settings-nav] a"],
-  ["/email", "[data-mail-scroll]", "[data-triage-row]"],
-  ["/email/e-1?markRead=false", "[data-reader-scroll]", "[data-reader-scroll] button:enabled"],
+/**
+ * The page is paper and runs to the window's edge, sharp; glass only floats over
+ * it, and what lies under it can always be scrolled clear. `pane` is what scrolls.
+ */
+const RUNS_ON = [
+  ["Settings", "/settings/profile", "#main", null],
+  ["Settings, long", "/settings/accounts", "#main", null],
+  ["Mail", "/email", "[data-mail-scroll]", null],
+  ["an open mail", "/email/e-1?markRead=false", "[data-reader-scroll]", null],
+  ["the list beside a mail", "/email/e-1?markRead=false", "[data-mail-scroll]", null],
+  ["the hours", "/calendar", ".ph-cal-grid", null],
+  ["the month", "/calendar", "[data-cal-scroll]", "월"],
+  ["the year", "/calendar", "[data-cal-scroll]", "연도"],
+  ["the schedule", "/calendar", "[data-cal-scroll]", "일정"],
+  ["approvals", "/assistant/approvals", "#main", null],
+  ["Home", "/today", "#main", null],
+] as const;
+
+for (const [size, width, height] of [
+  ["1366x768", 1366, 768],
+  ["1920x1080", 1920, 1080],
+  ["phone", 390, 844],
 ] as const) {
-  test(`above a notice what scrolls fades, its end stays clear: ${path}`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 640 });
-    await page.addInitScript(() => {
-      Object.defineProperty(Notification, "permission", { get: () => "default" });
-    });
-    await open(page, path);
-    await expect(page.locator(OFFER)).toBeVisible();
-    const scroller = page.locator(pane);
-    const mask = () => scroller.evaluate((el) => getComputedStyle(el).maskImage);
-    expect(await mask()).toContain("linear-gradient");
-    const end = await scroller.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-      return el.getBoundingClientRect().bottom;
-    });
-    const bottom = () =>
-      page
-        .locator(last)
-        .filter({ visible: true })
-        .last()
-        .evaluate((el) => el.getBoundingClientRect().bottom);
-    expect(await bottom()).toBeLessThanOrEqual(end - 40);
-    // Reached by keyboard from above: it comes to rest above the fade too.
-    await scroller.evaluate((el) => el.scrollTo(0, 0));
-    await page
-      .locator(last)
-      .filter({ visible: true })
-      .last()
-      .evaluate((el) => {
-        const target = el.matches("a, button") ? el : el.querySelector("a, button");
-        (target as HTMLElement).focus();
+  for (const [name, path, pane, view] of RUNS_ON) {
+    // Beside each other only on a computer.
+    if (size === "phone" && (/list beside/.test(name) || path === "/calendar")) continue;
+    for (const dark of [false, true]) {
+      test(`under a notice the page runs on and scrolls clear: ${name}, ${size}, ${dark ? "dark" : "light"}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height });
+        await neverAsked(page);
+        // On Home and on a phone the offer lies in the page; a newer version floats.
+        await page.route("**/build-mark.json*", (route) =>
+          route.fulfill({ json: { build: "feedfacefeedface" } }),
+        );
+        await open(page, path, { dark });
+        const card = page.locator("#klorn-notices > *").filter({ visible: true });
+        await expect(card.first()).toBeVisible();
+        if (view) await page.getByRole("radio", { name: view, exact: true }).click();
+        // On a phone all pages scroll in #main.
+        const scroller = page.locator(size === "phone" ? "#main" : pane).first();
+        await expect(scroller).toBeVisible();
+        await page.waitForTimeout(400);
+        const at = `run-${name.replace(/\W+/g, "-")}-${size}-${dark ? "dark" : "light"}`;
+        await shot(page, `${at}-1top`);
+
+        const edge = await scroller.evaluate((el) => {
+          const soft: string[] = [];
+          for (let up: Element | null = el; up; up = up.parentElement) {
+            const { maskImage, filter } = getComputedStyle(up);
+            if (maskImage !== "none" || filter !== "none") soft.push(up.className || up.tagName);
+          }
+          const rest = innerHeight - el.getBoundingClientRect().bottom;
+          const main = document.querySelector("#main") as HTMLElement;
+          return { soft, rest, below: main.scrollHeight - main.clientHeight };
+        });
+        expect(edge.soft, "nothing fades").toEqual([]);
+        // A low window: the calendar keeps its least height, and the page scrolls.
+        if (edge.below <= 1)
+          expect(Math.abs(edge.rest), "to the window's edge").toBeLessThanOrEqual(1);
+
+        await scroller.evaluate((el) => {
+          el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+        });
+        await page.waitForTimeout(200);
+        await shot(page, `${at}-2middle`);
+        const toEnd = () =>
+          scroller.evaluate((el) => {
+            const main = document.querySelector("#main") as HTMLElement;
+            main.scrollTop = main.scrollHeight;
+            el.scrollTop = el.scrollHeight;
+          });
+        await toEnd();
+        await page.waitForTimeout(200);
+        await shot(page, `${at}-3end`);
+
+        const top = Math.min(
+          ...(await card.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))),
+        );
+        const last = await scroller.evaluate((el) => {
+          let low = { bottom: 0, text: "" };
+          const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          const note = (box: DOMRect, text: string) => {
+            if (box.width > 1 && box.height > 1 && box.bottom > low.bottom)
+              low = { bottom: box.bottom, text };
+          };
+          for (let node = words.nextNode(); node; node = words.nextNode()) {
+            const text = node.textContent?.trim();
+            const parent = node.parentElement;
+            // A phone's own bar floats as the notice does.
+            if (!text || !parent || parent.closest("[data-float], .sr-only, [role=dialog]"))
+              continue;
+            if (!parent.checkVisibility({ visibilityProperty: true })) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            for (const box of range.getClientRects()) note(box, text);
+          }
+          for (const button of el.querySelectorAll("button, a[href], input, textarea")) {
+            if (button.closest("[data-float], .sr-only, [role=dialog]")) continue;
+            if (button.checkVisibility({ visibilityProperty: true }))
+              note(button.getBoundingClientRect(), button.textContent ?? "");
+          }
+          return low;
+        });
+        expect(last.bottom, `the end: ${last.text}`).toBeLessThanOrEqual(top - 16);
+
+        // By keyboard: none comes to rest under a notice.
+        await page.keyboard.press("Tab");
+        const hidden = await scroller.evaluate((el) => {
+          const out: string[] = [];
+          const cards = [...document.querySelectorAll("#klorn-notices > *")]
+            .map((card) => card.getBoundingClientRect())
+            .filter((box) => box.height > 0);
+          const all = [
+            ...el.querySelectorAll<HTMLElement>(
+              "button:enabled, a[href], input:enabled, textarea:enabled",
+            ),
+          ].filter(
+            (one) =>
+              one.checkVisibility({ visibilityProperty: true }) &&
+              !one.closest("[data-float], .sr-only, [role=dialog]"),
+          );
+          document.querySelector("#main")?.scrollTo(0, 0);
+          el.scrollTo(0, 0);
+          for (const one of all) {
+            one.focus();
+            const box = one.getBoundingClientRect();
+            for (const card of cards) {
+              if (box.left < card.right && box.right > card.left && box.bottom > card.top)
+                out.push(`${one.textContent?.trim() || one.getAttribute("aria-label")}`);
+            }
+          }
+          return out;
+        });
+        expect(hidden, "focus under a notice").toEqual([]);
       });
-    const at = await page.evaluate(
-      () => document.activeElement?.getBoundingClientRect().bottom ?? 0,
-    );
-    expect(at).toBeLessThanOrEqual(end - 39);
-    if (path !== "/email") return;
-    // A menu opened there is whole, and the page keeps its place.
-    const top = await scroller.evaluate((el) => el.scrollTop);
-    await page.locator("[data-triage-row]").nth(-2).click({ button: "right" });
-    await expect(page.getByRole("menu")).toBeVisible();
-    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
-    await shot(page, "liquid-notice-menu");
+    }
+  }
+}
+
+/** A newer version stands at the bottom of Home; `box` in the window. */
+async function homeUnderNotice(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await neverAsked(page);
+  await page.route("**/build-mark.json*", (route) =>
+    route.fulfill({ json: { build: "feedfacefeedface" } }),
+  );
+  await open(page, "/today");
+  const card = page.locator("[data-update-card]");
+  await expect(card).toBeVisible();
+  const box = async (at: Locator) => {
+    const found = await at.boundingBox();
+    if (!found) throw new Error("not drawn");
+    return { ...found, bottom: found.y + found.height, right: found.x + found.width };
+  };
+  return { card, box };
+}
+
+for (const [width, height] of [
+  [1366, 768],
+  [1920, 1080],
+] as const) {
+  test(`under a notice: a conversation on Home ends above it, ${width}x${height}`, async ({
+    page,
+  }) => {
+    const { card, box } = await homeUnderNotice(page, width, height);
+    const lines = Array.from({ length: 40 }, (_, i) => `${i + 1}번째 줄입니다.`);
+    const said: Record<string, unknown>[] = [];
+    await page.route(/\/api\/chat\//, (route) => {
+      const { pathname } = new URL(route.request().url());
+      const post = route.request().method() === "POST";
+      const json = (body: unknown) => route.fulfill({ json: body });
+      if (pathname.endsWith("/features")) {
+        return json({ panelV2: true, steps: false, sources: true, draftEdit: true });
+      }
+      if (pathname.endsWith("/conversations"))
+        return json(post ? { id: "c-1" } : { conversations: [] });
+      if (pathname.endsWith("/pending-actions")) return json({ actions: [] });
+      if (!post) return json({ messages: said, turnInFlight: false });
+      const createdAt = new Date().toISOString();
+      const content = lines.join("\n\n");
+      said.push(
+        { id: "m-1", role: "USER", content: route.request().postDataJSON().text, createdAt },
+        { id: "m-2", role: "ASSISTANT", content, metadata: null, createdAt },
+      );
+      return json({ reply: content });
+    });
+    // WebKit reports what a reload cuts off.
+    await page.waitForLoadState("networkidle");
+    await page.reload();
+    await expect(card).toBeVisible();
+    await page.locator(".ph-ask-input").fill("줄마다 알려줘");
+    await page.locator(".ph-ask-input").press("Enter");
+    const talk = page.getByTestId("people-talk");
+    await expect(talk.getByText("40번째 줄입니다.")).toBeAttached();
+    // The column that scrolls, and the mail beside it, run on to the window's edge.
+    const column = page.locator(".ph-answer");
+    for (const side of [column, page.locator(".ph-letter")]) {
+      expect(Math.abs((await box(side)).bottom - height)).toBeLessThanOrEqual(1);
+      expect(await side.evaluate((el) => getComputedStyle(el).maskImage)).toBe("none");
+    }
+    const free = (await box(card)).y - 16;
+    const ask = page.locator(".ph-ask");
+    expect((await box(ask)).bottom).toBeLessThanOrEqual(free);
+    await column.evaluate((el) => {
+      el.scrollTop = el.scrollHeight / 2;
+    });
+    await shot(page, `run-talk-${width}-2middle`);
+    expect((await box(ask)).bottom).toBeLessThanOrEqual(free);
+    await column.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await shot(page, `run-talk-${width}-3end`);
+    const asked = await box(ask);
+    expect(asked.bottom).toBeLessThanOrEqual(free);
+    expect((await box(talk.getByText("40번째 줄입니다."))).bottom).toBeLessThanOrEqual(asked.y);
   });
 }
+
+for (const [size, width, height] of [
+  ["1366x768", 1366, 768],
+  ["1920x1080", 1920, 1080],
+  ["phone", 390, 844],
+] as const) {
+  test(`under a notice: Send on Home stays free, ${size}`, async ({ page }) => {
+    const { card, box } = await homeUnderNotice(page, width, height);
+    await page.getByRole("button", { name: "답 추천받기" }).click();
+    await page.locator(".ph-choice").first().click();
+    const send = page.locator(".ph-send > .ph-actions");
+    await expect(send).toBeVisible();
+    await page.waitForTimeout(400);
+    // From here on it is the keyboard that moves.
+    await page.keyboard.press("Tab");
+    for (const place of [0, 0.5, 1]) {
+      await page.locator("#main").evaluate((main, part) => {
+        main.scrollTop = (main.scrollHeight - main.clientHeight) * part;
+      }, place);
+      await page.waitForTimeout(150);
+      await shot(page, `run-send-${size}-${place * 2 + 1}`);
+      const notice = await box(card);
+      for (const button of await send.getByRole("button").all()) {
+        // A phone has one column: at its end, with the mail read, Send has gone by
+        // under the notice at the top. Coming back to it brings it clear.
+        if (size === "phone" && place === 1) {
+          // The key above may have come to it already, and that would be no coming back.
+          await button.blur();
+          await button.focus();
+        }
+        const one = await box(button);
+        const under =
+          one.x < notice.right &&
+          one.right > notice.x &&
+          one.y < notice.bottom &&
+          one.bottom > notice.y;
+        expect(under, `${await button.textContent()} at ${place}`).toBe(false);
+        expect(one.y).toBeGreaterThanOrEqual(0);
+        expect(one.bottom).toBeLessThanOrEqual(height);
+      }
+    }
+    await send.getByRole("button", { name: "답장 보내기" }).click({ trial: true });
+  });
+}
+
+test("while somebody writes on a phone the notice stands at the top and takes no room below, phone", async ({
+  page,
+}) => {
+  const { card, box } = await homeUnderNotice(page, 390, 844);
+  await page.getByRole("button", { name: "직접 쓰기" }).click();
+  const field = page.locator(".ph-send-box");
+  await field.fill("첫 줄입니다.\n둘째 줄입니다.\n셋째 줄입니다.\n지금 쓰는 줄입니다.");
+  await page.waitForTimeout(400);
+  await shot(page, "run-write-phone-1");
+  const notice = await box(card);
+  expect(notice.y).toBeLessThan(60);
+  // Only the tab bar's own room is left at the end.
+  const main = page.locator("#main");
+  expect(await main.evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingBottom))).toBe(
+    78,
+  );
+  const tabs = await box(page.getByTestId("bottom-tabs"));
+  const send = page.getByRole("button", { name: "답장 보내기" });
+  for (const one of [field, send]) {
+    const at = await box(one);
+    expect(at.y).toBeGreaterThanOrEqual(notice.bottom);
+    expect(at.bottom).toBeLessThanOrEqual(tabs.y);
+  }
+  await send.click({ trial: true });
+  await main.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await shot(page, "run-write-phone-3end");
+});
+
+/** An open mail with its reply field, and both notices standing. */
+async function replyUnderNotices(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await neverAsked(page);
+  await page.route("**/build-mark.json*", (route) =>
+    route.fulfill({ json: { build: "feedfacefeedface" } }),
+  );
+  await open(page, "/email/e-1?markRead=false");
+  await expect(page.locator("[data-update-card]")).toBeVisible();
+  await expect(page.locator(OFFER)).toBeVisible();
+  const field = page.getByRole("textbox", { name: "답장 본문" });
+  await expect(field).toBeVisible();
+  const cards = page.locator("#klorn-notices > *").filter({ visible: true });
+  const cardTop = async () =>
+    Math.min(
+      ...(await cards.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))),
+    );
+  /** A line of the field in the window, the caret's own if none is named; none here wraps. */
+  const line = (which?: number) =>
+    field.evaluate((el, named) => {
+      const text = el as HTMLTextAreaElement;
+      const style = getComputedStyle(text);
+      const n = named ?? text.value.slice(0, text.selectionStart).split("\n").length;
+      const each = Number.parseFloat(style.lineHeight);
+      const box = text.getBoundingClientRect();
+      const top =
+        box.top +
+        text.clientTop +
+        Number.parseFloat(style.paddingTop) -
+        text.scrollTop +
+        (n - 1) * each;
+      const bar = document.querySelector('[data-reader-scroll] [data-float="row"]') as HTMLElement;
+      return { top, bottom: top + each, right: box.right, bar: bar.getBoundingClientRect().bottom };
+    }, which);
+  const pull = (px: number) =>
+    field.evaluate((el, high) => {
+      el.style.height = `${high}px`;
+    }, px);
+  return { field, cardTop, line, pull };
+}
+
+for (const [width, height, lines] of [
+  [1366, 768, 25],
+  [1920, 1080, 45],
+] as const) {
+  // As it is, and pulled taller by its corner than the room above the notices.
+  for (const tall of [false, true]) {
+    test(`under a notice: the line being written in a reply stays free, ${width}x${height}, ${tall ? "tall" : "as it is"}`, async ({
+      page,
+    }) => {
+      const { field, cardTop, line, pull } = await replyUnderNotices(page, width, height);
+      if (tall) await pull(height);
+      const free = async (when: string, which?: number) => {
+        await page.waitForTimeout(60);
+        const at = await line(which);
+        expect(at.bottom, `${when}: above the notices`).toBeLessThanOrEqual(await cardTop());
+        expect(at.top, `${when}: below the bar`).toBeGreaterThanOrEqual(at.bar);
+      };
+      await field.focus();
+      await free("arriving", 1);
+      await shot(page, `run-reply-${width}-${tall ? "tall" : "plain"}-1`);
+      await field.fill("");
+      for (let i = 1; i <= lines; i++) {
+        if (i > 1) await page.keyboard.press("Enter");
+        await page.keyboard.type(`${i}`);
+        await free(`line ${i}`);
+      }
+      await shot(page, `run-reply-${width}-${tall ? "tall" : "plain"}-end`);
+      for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowUp");
+      await page.keyboard.type("가");
+      await free("a line in the middle");
+    });
+  }
+}
+
+for (const touch of [false, true]) {
+  test.describe(touch ? "by touch" : "by mouse", () => {
+    test.use({ hasTouch: touch });
+    test(`under a notice: a press into a long reply moves nothing, 1366x768, ${touch ? "touch" : "mouse"}`, async ({
+      page,
+    }) => {
+      const { field, cardTop, line, pull } = await replyUnderNotices(page, 1366, 768);
+      await pull(500);
+      const words = Array.from({ length: 18 }, (_, i) => `${i + 1}번째 줄`);
+      await field.fill(words.join("\n"));
+      const pane = page.locator("[data-reader-scroll]");
+      const card = await cardTop();
+      // Its first five lines in sight, the others under the notices.
+      await field.evaluate((el, to) => {
+        el.blur();
+        el.scrollTop = 0;
+        const by = el.closest("[data-reader-scroll]") as HTMLElement;
+        by.scrollTop += el.getBoundingClientRect().top - to;
+      }, card - 130);
+      const before = await pane.evaluate((el) => el.scrollTop);
+      const third = await line(3);
+      expect(third.bottom).toBeLessThan(card);
+      // Behind the line's last word, where the caret goes to its end.
+      const x = third.right - 60;
+      const y = (third.top + third.bottom) / 2;
+      if (touch) await page.touchscreen.tap(x, y);
+      else {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.waitForTimeout(80);
+        await page.mouse.move(x, y + 2);
+        await page.mouse.up();
+      }
+      await page.waitForTimeout(200);
+      await expect(field).toBeFocused();
+      expect(await pane.evaluate((el) => el.scrollTop)).toBe(before);
+      const end = words.slice(0, 3).join("\n").length;
+      expect(
+        await field.evaluate((el) => {
+          const { selectionStart, selectionEnd } = el as HTMLTextAreaElement;
+          return [selectionStart, selectionEnd];
+        }),
+      ).toEqual([end, end]);
+      await page.keyboard.type("x");
+      const written = [...words];
+      written[2] += "x";
+      await expect(field).toHaveValue(written.join("\n"));
+    });
+  });
+}
+
+test("under a notice: a menu over the end of the list is whole, and the list keeps its place, 1280x720", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await neverAsked(page);
+  await open(page, "/email");
+  await expect(page.locator(OFFER)).toBeVisible();
+  const scroller = page.locator("[data-mail-scroll]");
+  await scroller.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  const top = await scroller.evaluate((el) => el.scrollTop);
+  await page.locator("[data-triage-row]").nth(-2).click({ button: "right" });
+  await expect(page.getByRole("menu")).toBeVisible();
+  expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
+  // By keyboard through it: the list behind keeps its place.
+  const items = await page.getByRole("menu").getByRole("menuitem").count();
+  expect(items).toBeGreaterThan(1);
+  for (let i = 0; i <= items; i++) {
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
+  }
+  await shot(page, "liquid-notice-menu");
+});
 
 for (const [width, height] of [
   [1280, 720],

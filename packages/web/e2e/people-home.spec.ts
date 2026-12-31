@@ -211,49 +211,57 @@ async function open(
   return server;
 }
 
-test("the first start on a device lands on Home, also when the frame comes late", async ({
-  page,
-}) => {
-  let moves = () => {};
-  const moving = new Promise<void>((done) => {
-    moves = done;
-  });
-  let arrives = () => {};
-  const arrived = new Promise<void>((done) => {
-    arrives = done;
-  });
-  // What draws the page inside the frame comes only once the move to Home has begun …
-  await page.route("**/_next/static/chunks/*.js", async (route) => {
-    const answer = await route.fetch();
-    const body = await answer.text();
-    if (body.includes("people-account-menu")) {
-      await moving;
-      arrives();
-    }
-    await route.fulfill({ response: answer, body });
-  });
-  // … and Home itself later still.
-  await page.route(
-    (url) => url.pathname === "/today",
-    async (route) => {
-      moves();
-      await arrived;
-      await new Promise((done) => setTimeout(done, 700));
-      await route.continue();
-    },
-  );
-  await open(page, { ...USER, peopleHome: true }, false, "/");
-  await expect(page.getByTestId("people-face")).toHaveCount(2);
-  await expect(page).toHaveURL(/\/today$/);
-  // The very next thing in this window: the approvals, asked for on purpose.
-  await page.evaluate(() => {
-    (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push(
-      "/inbox",
+test.describe("the first start", () => {
+  // The app's worker fetches the frame's file by itself, and what a worker asks
+  // for is not seen by page.route: Home would be held back here for ever.
+  test.use({ serviceWorkers: "block" });
+
+  test("the first start on a device lands on Home, also when the frame comes late", async ({
+    page,
+  }) => {
+    let moves = () => {};
+    const moving = new Promise<void>((done) => {
+      moves = done;
+    });
+    let arrives = () => {};
+    const arrived = new Promise<void>((done) => {
+      arrives = done;
+    });
+    // What draws the page inside the frame comes only once the move to Home has begun …
+    await page.route("**/_next/static/chunks/*.js", async (route) => {
+      const answer = await route.fetch();
+      const body = await answer.text();
+      if (body.includes("people-account-menu")) {
+        await moving;
+        arrives();
+      }
+      await route.fulfill({ response: answer, body });
+    });
+    // … and Home itself later still.
+    await page.route(
+      (url) => url.pathname === "/today",
+      async (route) => {
+        moves();
+        await arrived;
+        await new Promise((done) => setTimeout(done, 700));
+        await route.continue();
+      },
     );
+    await open(page, { ...USER, peopleHome: true }, false, "/");
+    await expect(page.getByTestId("people-face")).toHaveCount(2);
+    await expect(page).toHaveURL(/\/today$/);
+    // The very next thing in this window: the approvals, asked for on purpose.
+    await page.evaluate(() => {
+      (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push(
+        "/inbox",
+      );
+    });
+    await expect(page).toHaveURL(/\/assistant\/approvals$/);
+    await page.goto("/inbox?from=notice");
+    await expect(page).toHaveURL(/\/assistant\/approvals\?from=notice$/);
+    // A file may still be on its way.
+    await page.unrouteAll({ behavior: "ignoreErrors" });
   });
-  await expect(page).toHaveURL(/\/assistant\/approvals$/);
-  await page.goto("/inbox?from=notice");
-  await expect(page).toHaveURL(/\/assistant\/approvals\?from=notice$/);
 });
 
 test("picking an answer sends nothing; Send sends what is on screen and opens the next person", async ({

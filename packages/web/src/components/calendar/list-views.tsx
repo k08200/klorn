@@ -94,7 +94,10 @@ export function MonthView<E extends ListEvent>({
   });
   const month = days[15]?.slice(0, 7);
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto rounded-card border border-hairline bg-surface-panel">
+    <div
+      data-cal-scroll
+      className="min-h-0 flex-1 overflow-y-auto rounded-card border border-hairline bg-surface-panel"
+    >
       <div className="grid grid-cols-7 border-b border-hairline">
         {days.slice(0, 7).map((d) => (
           <div key={d} className="px-2 py-1.5 text-center text-role-caption text-ink-3">
@@ -213,7 +216,10 @@ export function AgendaView<E extends ListEvent>({
   }));
   const empty = withEvents.every((d) => d.list.length === 0);
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto rounded-card border border-hairline bg-surface-panel p-2">
+    <div
+      data-cal-scroll
+      className="min-h-0 flex-1 overflow-y-auto rounded-card border border-hairline bg-surface-panel p-2"
+    >
       {empty ? (
         <p className="px-2 py-6 text-center text-role-body text-ink-2">
           {t("calendar.v2.agendaEmpty")}
