@@ -80,7 +80,7 @@ export function ProOfferActions({
   const native = isNativePlatform();
   const { trialDays } = useBillingOffer(true);
   const { starting, start } = useStartTrial();
-  const line = trialOfferLine(trialDays, native);
+  const line = trialOfferLine(trialDays, native, user?.plansV2);
   const label = startTrialLabel(trialDays);
   const canStart = canStartWebTrial({ native, webCheckoutAvailable: user?.webCheckoutAvailable });
   const startText = starting ? t("proOffer.starting") : t(label.key, label.vars);

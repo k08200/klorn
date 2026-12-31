@@ -72,6 +72,11 @@ export const PLAN_ACTION_LABEL_KEYS: Record<PlanAction, string> = {
   startTrial: "billing.startTrial",
 };
 
+/** A finished sentence that names Pro, for the plan the user has (api billing/plan-words.ts). */
+export function forPlan(sentence: string, plan: string | undefined): string {
+  return plan === "MAX" ? sentence.replaceAll("Pro", "Max") : sentence;
+}
+
 /** A cancellation is pending when the provider gave us an end date. */
 export function hasPendingCancel(state: SubscriptionState): boolean {
   return Boolean(state.cancelAt);

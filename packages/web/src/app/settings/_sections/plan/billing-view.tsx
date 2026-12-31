@@ -36,6 +36,7 @@ import {
 import { useAiShare } from "../../../../lib/use-ai-share";
 import { useBillingReturn } from "../../../../lib/use-billing-return";
 import { PLAN_BILLING_ANCHOR, PLAN_USAGE_ANCHOR } from "../../sections";
+import { PlanAnswers, PlanCards, TastesThisWeek, TrialLine } from "./plans-v2";
 
 interface BillingStatus {
   plan: string;
@@ -63,6 +64,14 @@ interface BillingStatus {
   freeOwnSend?: boolean;
   /** True when the in-app cancel route can act (Paddle subscription on file). */
   canCancelInApp?: boolean;
+  /** The plans of 31 Dec 2026 are open to the user (./plans-v2.tsx); the rest is theirs. */
+  plansV2?: boolean;
+  planExtras?: string[];
+  proTrialEndsAt?: string | null;
+  maxCheckoutAvailable?: boolean;
+  canChangePlan?: boolean;
+  tastes?: unknown;
+  tastesResetAt?: string | null;
 }
 
 /**
@@ -126,7 +135,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
   const [portalBusy, setPortalBusy] = useState(false);
   const { toast } = useToast();
   const { t, locale } = useT();
-  const { refreshUser } = useAuth();
+  const { refreshUser, user } = useAuth();
   // The bar below says it in one share while the weekly limit is on for the
   // user; tokens and cost next to it would be a second, different measure.
   const aiShare = useAiShare();
@@ -198,8 +207,8 @@ function BillingContent({ embedded }: { embedded: boolean }) {
     return () => cancelPoll.current?.();
   }, [checkoutReturn, confirmCheckout]);
 
-  async function handleUpgrade() {
-    const outcome = await startProCheckout();
+  async function handleUpgrade(plan: "PRO" | "MAX" = "PRO") {
+    const outcome = await startProCheckout(plan);
     if (outcome === "navigating") return;
     if (outcome === "alreadySubscribed") {
       // This page was showing a stale state: show the subscription instead.
@@ -226,6 +235,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
   // What the Pro card offers, from the subscription — not from `plan`, which
   // the webhook sets to FREE for a past_due or paused subscription.
   const action: PlanAction | null = status ? planAction(toSubscriptionState(status)) : null;
+  const newPlans = (status ?? user)?.plansV2 === true;
   const hasPortal = Boolean(status?.stripeId || status?.hasPaddleCustomer);
   const awaitingCheckout = confirm === "pending" || confirm === "slow";
   const confirmedLine =
@@ -241,7 +251,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
 
   return (
     <div className={billingFrameClass(embedded)}>
-      <BillingHeader embedded={embedded} />
+      <BillingHeader embedded={embedded} newPlans={newPlans} />
 
       {success && (
         <div className="mb-6 rounded-control border border-state-ok-line bg-state-ok-bg p-4 text-role-body text-state-ok-ink">
@@ -296,6 +306,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               </p>
               <p className="mt-1 text-role-title text-ink">{status.planName}</p>
               <SubscriptionStatusLine state={toSubscriptionState(status)} />
+              <TrialLine endsAt={status.proTrialEndsAt ?? null} />
             </div>
             {/* Portal + in-app cancel. Renders nothing inside the native app
                 (App Store anti-steering 3.1.1) and nothing for an account
@@ -329,114 +340,142 @@ function BillingContent({ embedded }: { embedded: boolean }) {
             )}
             <DetailedUsageLink embedded={embedded} />
           </div>
+          <TastesThisWeek tastes={status.tastes} resetsAt={status.tastesResetAt} />
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {BILLING_PLANS.map((plan) => {
-          const isCurrent = status?.plan === plan.key;
-          return (
-            <div
-              key={plan.key}
-              className={`panel-elevated flex flex-col rounded-card border bg-surface-panel p-6 ${
-                isCurrent
-                  ? "border-accent/70"
-                  : plan.key === "PRO"
-                    ? "border-accent/45 ring-1 ring-accent/15"
-                    : "border-hairline"
-              }`}
-            >
-              {plan.key === "PRO" && (
-                <span className="mb-2 self-start rounded-full bg-accent-solid px-2 py-0.5 text-role-caption font-semibold uppercase text-accent-solid-ink">
-                  {t("billing.recommended")}
-                </span>
-              )}
-              <p className="mb-1 text-role-head text-ink">{t(plan.nameKey)}</p>
-              <p className="mb-1 text-role-title text-ink tabular-nums">
-                {plan.priceKey ? t(plan.priceKey) : plan.price}
-                <span className="text-role-body text-ink-2">
-                  {plan.periodKey ? t(plan.periodKey) : ""}
-                </span>
-              </p>
-              {plan.limitKey && (
-                <p className="mb-1 text-role-body text-ink-2">{t(plan.limitKey)}</p>
-              )}
-              {plan.trialNoteKey ? (
-                <p className="mb-4 text-role-caption font-medium text-state-ok-ink">
-                  {t(plan.trialNoteKey)}
-                </p>
-              ) : (
-                <div className="mb-4" />
-              )}
-
-              <ul className="mb-6 flex-1 space-y-2">
-                {(plan.key === "FREE" && status?.freeOwnSend
-                  ? [...plan.featureKeys, FREE_OWN_MAIL_KEY]
-                  : plan.featureKeys
-                ).map((fKey) => (
-                  <li key={fKey} className="flex items-start gap-2 text-role-body text-ink-2">
-                    <span aria-hidden="true" className="mt-0.5 text-state-ok-ink">
-                      ✓
-                    </span>
-                    {t(fKey)}
-                  </li>
-                ))}
-              </ul>
-
-              {isCurrent ? (
-                <div className="rounded-control border border-accent/45 bg-accent/8 py-2 text-center text-role-body font-medium text-accent-deeper">
-                  {t("billing.currentPlan")}
-                </div>
-              ) : plan.key === "FREE" ? (
-                // Non-current FREE card: render a neutral pill (not an empty div)
-                // so every plan card keeps the same footer height and alignment.
-                <div className="rounded-control border border-hairline-control bg-hover py-2 text-center text-role-body font-medium text-ink-2">
-                  {t("billing.includedWithEveryPlan")}
-                </div>
-              ) : plan.key === "ENTERPRISE" ? (
-                <a
-                  href="mailto:k0820086@gmail.com"
-                  className="ease-strong block rounded-control border border-hairline-control bg-surface-panel/70 py-2.5 text-center text-role-label text-ink-2 shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] focus-ring min-h-11"
+      {newPlans && status && action && (
+        <PlanCards
+          standing={{
+            own: status.plan,
+            onTrial: Boolean(status.proTrialEndsAt),
+            action,
+            canChangePlan: status.canChangePlan === true,
+            proOnSale: status.webCheckoutAvailable !== false,
+            maxOnSale: status.maxCheckoutAvailable === true,
+            native: isNativePlatform(),
+          }}
+          extras={status.planExtras ?? []}
+          trialEndsAt={status.proTrialEndsAt ?? null}
+          waiting={awaitingCheckout}
+          onBuy={(plan) => void handleUpgrade(plan)}
+          onPortal={() => void openPortal()}
+          onChanged={async () => {
+            await loadStatus();
+            await refreshUser();
+          }}
+        />
+      )}
+      {newPlans && <PlanAnswers embedded={embedded} native={isNativePlatform()} />}
+      {!newPlans && (
+        <>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {BILLING_PLANS.map((plan) => {
+              const isCurrent = status?.plan === plan.key;
+              return (
+                <div
+                  key={plan.key}
+                  className={`panel-elevated flex flex-col rounded-card border bg-surface-panel p-6 ${
+                    isCurrent
+                      ? "border-accent/70"
+                      : plan.key === "PRO"
+                        ? "border-accent/45 ring-1 ring-accent/15"
+                        : "border-hairline"
+                  }`}
                 >
-                  {t("billing.contactSales")}
-                </a>
-              ) : isNativePlatform() ? (
-                // iOS app: no Stripe checkout (anti-steering). The IAP purchase
-                // button takes this slot at launch.
-                <div aria-hidden="true" />
-              ) : status?.webCheckoutAvailable === false ? (
-                // Stripe not configured server-side (native-IAP-only launch) —
-                // a live button here would fire a checkout that 400s.
-                <Button variant="secondary" disabled>
-                  {t("billing.subscriptionComingSoon")}
-                </Button>
-              ) : awaitingCheckout ? (
-                // Just paid: never a second trial button while the webhook is
-                // on its way (it would open a second subscription).
-                <Button variant="primary" disabled>
-                  {t("billing.checkout.confirming")}
-                </Button>
-              ) : action === null ? (
-                // Status not loaded yet: the subscriber may be past_due, so no
-                // trial button until we know. Same height keeps the card still.
-                <div aria-hidden="true" className="min-h-11" />
-              ) : action === "startTrial" ? (
-                <Button variant="primary" onClick={() => void handleUpgrade()}>
-                  {t(PLAN_ACTION_LABEL_KEYS.startTrial)}
-                </Button>
-              ) : hasPortal ? (
-                <Button variant="primary" onClick={openPortal} disabled={portalBusy}>
-                  {t(PLAN_ACTION_LABEL_KEYS[action])}
-                </Button>
-              ) : (
-                <div aria-hidden="true" />
-              )}
-            </div>
-          );
-        })}
-      </div>
+                  {plan.key === "PRO" && (
+                    <span className="mb-2 self-start rounded-full bg-accent-solid px-2 py-0.5 text-role-caption font-semibold uppercase text-accent-solid-ink">
+                      {t("billing.recommended")}
+                    </span>
+                  )}
+                  <p className="mb-1 text-role-head text-ink">{t(plan.nameKey)}</p>
+                  <p className="mb-1 text-role-title text-ink tabular-nums">
+                    {plan.priceKey ? t(plan.priceKey) : plan.price}
+                    <span className="text-role-body text-ink-2">
+                      {plan.periodKey ? t(plan.periodKey) : ""}
+                    </span>
+                  </p>
+                  {plan.limitKey && (
+                    <p className="mb-1 text-role-body text-ink-2">{t(plan.limitKey)}</p>
+                  )}
+                  {plan.trialNoteKey ? (
+                    <p className="mb-4 text-role-caption font-medium text-state-ok-ink">
+                      {t(plan.trialNoteKey)}
+                    </p>
+                  ) : (
+                    <div className="mb-4" />
+                  )}
 
-      <PlanDetails embedded={embedded} freeOwnSend={status?.freeOwnSend === true} />
+                  <ul className="mb-6 flex-1 space-y-2">
+                    {(plan.key === "FREE" && status?.freeOwnSend
+                      ? [...plan.featureKeys, FREE_OWN_MAIL_KEY]
+                      : plan.featureKeys
+                    ).map((fKey) => (
+                      <li key={fKey} className="flex items-start gap-2 text-role-body text-ink-2">
+                        <span aria-hidden="true" className="mt-0.5 text-state-ok-ink">
+                          ✓
+                        </span>
+                        {t(fKey)}
+                      </li>
+                    ))}
+                  </ul>
+
+                  {isCurrent ? (
+                    <div className="rounded-control border border-accent/45 bg-accent/8 py-2 text-center text-role-body font-medium text-accent-deeper">
+                      {t("billing.currentPlan")}
+                    </div>
+                  ) : plan.key === "FREE" ? (
+                    // Non-current FREE card: render a neutral pill (not an empty div)
+                    // so every plan card keeps the same footer height and alignment.
+                    <div className="rounded-control border border-hairline-control bg-hover py-2 text-center text-role-body font-medium text-ink-2">
+                      {t("billing.includedWithEveryPlan")}
+                    </div>
+                  ) : plan.key === "ENTERPRISE" ? (
+                    <a
+                      href="mailto:k0820086@gmail.com"
+                      className="ease-strong block rounded-control border border-hairline-control bg-surface-panel/70 py-2.5 text-center text-role-label text-ink-2 shadow-[0_1px_1px_rgba(15,23,42,0.04)] transition duration-150 hover:bg-surface-panel hover:text-ink active:scale-[0.97] focus-ring min-h-11"
+                    >
+                      {t("billing.contactSales")}
+                    </a>
+                  ) : isNativePlatform() ? (
+                    // iOS app: no Stripe checkout (anti-steering). The IAP purchase
+                    // button takes this slot at launch.
+                    <div aria-hidden="true" />
+                  ) : status?.webCheckoutAvailable === false ? (
+                    // Stripe not configured server-side (native-IAP-only launch) —
+                    // a live button here would fire a checkout that 400s.
+                    <Button variant="secondary" disabled>
+                      {t("billing.subscriptionComingSoon")}
+                    </Button>
+                  ) : awaitingCheckout ? (
+                    // Just paid: never a second trial button while the webhook is
+                    // on its way (it would open a second subscription).
+                    <Button variant="primary" disabled>
+                      {t("billing.checkout.confirming")}
+                    </Button>
+                  ) : action === null ? (
+                    // Status not loaded yet: the subscriber may be past_due, so no
+                    // trial button until we know. Same height keeps the card still.
+                    <div aria-hidden="true" className="min-h-11" />
+                  ) : action === "startTrial" ? (
+                    <Button variant="primary" onClick={() => void handleUpgrade()}>
+                      {t(PLAN_ACTION_LABEL_KEYS.startTrial)}
+                    </Button>
+                  ) : hasPortal ? (
+                    <Button variant="primary" onClick={openPortal} disabled={portalBusy}>
+                      {t(PLAN_ACTION_LABEL_KEYS[action])}
+                    </Button>
+                  ) : (
+                    <div aria-hidden="true" />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          <PlanDetails embedded={embedded} freeOwnSend={status?.freeOwnSend === true} />
+        </>
+      )}
     </div>
   );
 }
@@ -447,7 +486,7 @@ function billingFrameClass(embedded: boolean): string {
 }
 
 /** h1 on /billing; under Settings it is an h2 below the section heading. */
-function BillingHeader({ embedded }: { embedded: boolean }) {
+function BillingHeader({ embedded, newPlans }: { embedded: boolean; newPlans: boolean }) {
   const { t } = useT();
   return (
     <header className={embedded ? "mb-6" : "mb-8"}>
@@ -458,7 +497,9 @@ function BillingHeader({ embedded }: { embedded: boolean }) {
       ) : (
         <h1 className="text-role-page text-ink">{t("billing.title")}</h1>
       )}
-      <p className="mt-2 max-w-3xl text-role-body text-ink-2">{t("billing.subtitle")}</p>
+      <p className="mt-2 max-w-3xl text-role-body text-ink-2">
+        {t(newPlans ? "plans.subtitle" : "billing.subtitle")}
+      </p>
     </header>
   );
 }

@@ -139,8 +139,12 @@ export interface CopyLine {
 
 /** "Pro is $29.99/month after a 7-day free trial…", or the price alone when
  *  the API grants no trial or did not say. */
-export function trialOfferLine(trialDays: number | null, native: boolean): CopyLine {
-  const price = proPrice(native);
+export function trialOfferLine(
+  trialDays: number | null,
+  native: boolean,
+  newPlans = false,
+): CopyLine {
+  const price = proPrice(native, newPlans);
   if (trialDays && trialDays > 0) {
     return { key: "proOffer.trialLine", vars: { price, days: String(trialDays) } };
   }

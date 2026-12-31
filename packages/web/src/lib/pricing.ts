@@ -44,7 +44,32 @@ export const PRO_PRICE_WEB = "$29.99";
  */
 export const PRO_PRICE_NATIVE = "$34.99";
 
+/**
+ * The plans of 31 December 2026 (PLANS_V2_ENABLED), a month, on the web. Shown
+ * only where the API says the new plans are open to the user, so the app changes
+ * at the moment the server does. api billing/plan-prices.ts holds Paddle to the
+ * same amounts (web-plans-v2.test.ts compares the two).
+ */
+export const NEW_PRO_PRICE_WEB = "$19.99";
+export const MAX_PRICE_WEB = "$49.99";
+
+/**
+ * The struck-through price beside Pro: what Pro really cost from 14 October 2026
+ * until the change, and never any other amount. Max was never sold before, so it
+ * has none. FORMER_PRO_PRICE_UNTIL is the last day it is shown, in UTC; after it
+ * the plan shows its price alone. website/pro-price.js carries the same two
+ * values for the public pages (check-price-consistency.mjs compares them).
+ */
+export const FORMER_PRO_PRICE = "$29.99";
+export const FORMER_PRO_PRICE_UNTIL = "2027-03-31";
+
+export function formerProPrice(now: Date): string | null {
+  const end = Date.parse(`${FORMER_PRO_PRICE_UNTIL}T23:59:59.999Z`);
+  return now.getTime() <= end ? FORMER_PRO_PRICE : null;
+}
+
 /** The price to show for the surface the user is on. */
-export function proPrice(native: boolean): string {
-  return native ? PRO_PRICE_NATIVE : PRO_PRICE_WEB;
+export function proPrice(native: boolean, newPlans = false): string {
+  if (native) return PRO_PRICE_NATIVE;
+  return newPlans ? NEW_PRO_PRICE_WEB : PRO_PRICE_WEB;
 }

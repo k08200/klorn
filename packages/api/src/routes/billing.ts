@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import type { PlanExtra } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { nextWeekStart } from "../billing/ai-week.js";
@@ -34,10 +35,13 @@ import {
 import { verifyAnthropicKey } from "../billing/verify-provider-key.js";
 import { tastesThisWeek } from "../billing/weekly-taste.js";
 import {
+  billCompareOpenTo,
   checkoutTrialDays,
+  couponKeepOpenTo,
   featureOpenTo,
   freeOwnSendOpenTo,
   MOBILE_PURCHASES_FLAGS,
+  mailAutoTidyOpenTo,
   plansV2OpenTo,
 } from "../config.js";
 import { encryptOptional } from "../crypto-tokens.js";
@@ -154,6 +158,15 @@ export function hasOpenSubscription(user: {
       user.subscriptionStatus &&
       OPEN_SUBSCRIPTION_STATUSES.has(user.subscriptionStatus),
   );
+}
+
+/** The card lines whose feature is switched on for the user: nothing off is ever offered. */
+function planExtras(userId: string): PlanExtra[] {
+  const extras: PlanExtra[] = [];
+  if (couponKeepOpenTo(userId)) extras.push("coupons");
+  if (mailAutoTidyOpenTo(userId)) extras.push("auto_tidy");
+  if (billCompareOpenTo(userId)) extras.push("bills");
+  return extras;
 }
 
 /** Max can be bought: the new plans are open to the user and it has a price at the provider. */
@@ -495,6 +508,7 @@ export async function billingRoutes(app: FastifyInstance) {
       freeOwnSend: freeOwnSendOpenTo(userId),
       // The plans of 31 Dec 2026 are open to the user: the plan screen shows them.
       plansV2: plansV2OpenTo(userId),
+      planExtras: planExtras(userId),
       tastes,
       tastesResetAt: tastes ? nextWeekStart(now).toISOString() : null,
     };

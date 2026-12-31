@@ -3,7 +3,7 @@ import { goToBillingUrl } from "./billing-navigation";
 import { isAlreadySubscribedRefusal } from "./entitlement";
 
 /**
- * Start the Pro checkout from anywhere in the app (the in-app Pro moments,
+ * Start the checkout of Pro (or Max) from anywhere in the app (the in-app Pro moments,
  * paid-launch B1/B3/B4, /billing, the paywall, Settings): the one
  * POST /api/billing/checkout. Paddle answers with our own /billing?_ptxn=… URL,
  * where Paddle.js opens the overlay. The URL comes from an API response, so it
@@ -20,12 +20,12 @@ export type CheckoutOutcome =
   | "unsafe"
   | "failed";
 
-export async function startProCheckout(): Promise<CheckoutOutcome> {
+export async function startProCheckout(plan: "PRO" | "MAX" = "PRO"): Promise<CheckoutOutcome> {
   let url: string | undefined;
   try {
     ({ url } = await apiFetch<{ url: string }>("/api/billing/checkout", {
       method: "POST",
-      body: JSON.stringify({ plan: "PRO" }),
+      body: JSON.stringify({ plan }),
     }));
   } catch (err) {
     return isAlreadySubscribedRefusal(err) ? "alreadySubscribed" : "failed";

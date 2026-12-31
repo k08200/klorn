@@ -38,11 +38,13 @@ export function PlanNote() {
   const { trialDays } = useBillingOffer(free);
 
   if (free) {
-    const line = trialOfferLine(trialDays, isNativePlatform());
+    const line = trialOfferLine(trialDays, isNativePlatform(), user?.plansV2);
     return (
       <div className="mt-6">
         <h2 className="text-role-head text-ink">{t("onboardingV2.finish.planTitle")}</h2>
-        <p className="mt-2 text-role-body text-ink-mid">{t("onboardingV2.finish.planFree")}</p>
+        <p className="mt-2 text-role-body text-ink-mid">
+          {t(user?.plansV2 ? "onboardingV2.finish.planFreeV2" : "onboardingV2.finish.planFree")}
+        </p>
         <p className="mt-1 text-role-caption text-ink-mid">{t(line.key, line.vars)}</p>
         <Link href="/billing" className={QUIET_LINK}>
           {t("proOffer.seePro")}
@@ -52,10 +54,9 @@ export function PlanNote() {
   }
 
   const sub = user?.subscription;
-  const trialEnd =
-    sub?.status === "trialing" && sub.trialEndsAt
-      ? trialEndMoment(sub.trialEndsAt, locale, timeZone)
-      : null;
+  const trialEndsAt =
+    sub?.status === "trialing" && sub.trialEndsAt ? sub.trialEndsAt : user?.proTrialEndsAt;
+  const trialEnd = trialEndsAt ? trialEndMoment(trialEndsAt, locale, timeZone) : null;
   const onPro = user?.plan === "PRO" || user?.effectiveTier === "PRO";
   if (!trialEnd && !onPro) return null;
   return (

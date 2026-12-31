@@ -5153,6 +5153,76 @@ const ko: Record<string, string> = {
   "taste.bill.note": "이 청구서는 지난번보다 올랐어요. Pro는 얼마나, 왜 올랐는지 알려 드려요.",
   "taste.models":
     "Claude Sonnet은 Pro에, Claude Opus는 Max에 들어 있습니다. 내 키를 쓰면 어느 요금제에서나 모든 모델을 쓸 수 있습니다.",
+  "plans.subtitle": "요금제마다 Klorn이 해 드리는 일입니다.",
+  "plans.priceWas": "이전 가격 {price}, 지금 가격",
+  "plans.perMonth": "/월",
+  "plans.free.for": "매일 정리된 메일",
+  "plans.pro.for": "일은 Klorn이, 확인은 직접",
+  "plans.max.for": "메일이 많고 어려운 질문이 잦은 분께",
+  "plans.company.name": "회사용",
+  "plans.company.for": "이메일로 팀에 대해 알려 주세요.",
+  "plans.free.sorts": "메일을 분류하고 이유를 알려 줍니다",
+  "plans.free.alerts": "급한 메일을 알리고 사기 메일을 경고합니다",
+  "plans.free.waiting": "누가 답장을 기다리는지, 누가 견적을 물었는지 보여 줍니다",
+  "plans.free.morning": "매일 아침 하루를 정리해 줍니다",
+  "plans.free.coupons": "쿠폰을 한곳에 모아 둡니다",
+  "plans.free.byHand": "직접 쓴 메일을 보내고 일정을 관리합니다",
+  "plans.free.weekly":
+    "매주 AI 답장 초안 {drafts}개, 질문 {questions}개, 메일로 만드는 일정·할 일 {fromMail}개, 긴 요약 {summaries}개, 대청소 1번",
+  "plans.pro.everything": "무료의 모든 기능을 주간 횟수 제한 없이",
+  "plans.pro.drafts":
+    "답장을 대신 써 둡니다. 자동 답장을 직접 켜지 않는 한, 모든 답장은 보내기 전에 확인합니다",
+  "plans.pro.tidies": "켜 두면 광고 메일을 알아서 정리합니다",
+  "plans.pro.accounts": "메일 계정, 캘린더, 파일을 모두 함께 챙깁니다",
+  "plans.pro.rules": "평소 말로 적은 규칙을 따릅니다",
+  "plans.pro.bills": "청구서가 얼마나, 왜 올랐는지 알려 줍니다",
+  "plans.pro.ai": "매주 훨씬 많은 AI, 대화와 초안에는 Claude Sonnet",
+  "plans.max.everything": "Pro의 모든 기능",
+  "plans.max.ai": "매주 Pro의 3배인 AI",
+  "plans.max.model": "어려운 질문에는 Klorn에서 가장 강한 AI, Claude Opus",
+  "plans.company.everything": "구성원마다 Pro의 모든 기능",
+  "plans.company.shared": "팀 전체가 함께 쓰는 AI",
+  "plans.company.selfHost": "원하면 회사 서버에서 직접 운영",
+  "plans.buy": "{plan} 선택",
+  "plans.changeTo": "{plan}로 변경",
+  "plans.included": "모든 요금제에 포함",
+  "plans.soon": "아직 판매하지 않습니다",
+  "plans.trial.now":
+    "{date}까지 Pro를 무료로 쓰고 있습니다. 요금은 청구되지 않고, 이후 무료 요금제로 바뀝니다.",
+  "plans.trial.card": "{date}까지 무료로 사용 중",
+  "plans.trial.offer": "모든 계정은 카드 없이 한 번, 14일 동안 Pro를 씁니다.",
+  "plans.tastes.title": "이번 주 무료 사용량",
+  "plans.tastes.used": "{limit}개 중 {used}개 사용",
+  "plans.tastes.again": "{day}에 다시 채워집니다.",
+  "plans.tastes.reply_draft": "AI 답장 초안",
+  "plans.tastes.question": "어시스턴트에게 한 질문",
+  "plans.tastes.from_mail": "메일로 만든 일정·할 일",
+  "plans.tastes.summary": "긴 요약",
+  "plans.tastes.bulk": "대청소",
+  "plans.change.title": "{plan}로 바꿀까요?",
+  "plans.change.charge":
+    "이번 달 남은 기간만큼 지금 {now}를 내고, 다음부터 매월 {monthly}를 냅니다.",
+  "plans.change.credit":
+    "지금 내는 돈은 없습니다. 다음 결제에서 {now}가 빠지고, 이후 매월 {monthly}입니다.",
+  "plans.change.nothing": "지금 내는 돈은 없고, 이후 매월 {monthly}입니다.",
+  "plans.change.unknown":
+    "이번 달 남은 기간의 차액은 결제 대행사 Paddle이 계산해 바로 청구하거나 돌려줍니다.",
+  "plans.change.done": "이제 {plan} 요금제입니다.",
+  "plans.change.failed": "요금제가 바뀌지 않았고 요금도 청구되지 않았습니다. 다시 시도해 주세요.",
+  "plans.faq.limits.q": "한 주 분량을 다 쓰면 어떻게 되나요?",
+  "plans.faq.limits.a":
+    "메일 분류, 급한 메일 알림, 사기 경고는 계속됩니다. 다 쓴 기능만 새 주까지 쉬고, 언제 다시 되는지 알려 드립니다. 쓰던 글은 그대로 남습니다.",
+  "plans.faq.trial.q": "14일 무료는 어떻게 되나요?",
+  "plans.faq.trial.a":
+    "모든 계정이 카드 없이 한 번, 14일 동안 Pro 전체를 씁니다. 끝나기 이틀 전에 알려 드립니다. 이후 저절로 무료 요금제로 바뀌며 요금은 청구되지 않습니다.",
+  "plans.faq.change.q": "Pro와 Max를 서로 바꿀 수 있나요?",
+  "plans.faq.change.a":
+    "네, 이 화면에서 언제든 바꿀 수 있습니다. 동의하기 전에 금액을 먼저 보여 드립니다. 올릴 때는 이번 달에 남은 날만 계산합니다.",
+  "plans.faq.ownKey.q": "내 AI 키를 쓸 수 있나요?",
+  "plans.faq.ownKey.a":
+    "네, 모든 요금제에서 됩니다. AI 비용은 내 키로 결제되고, 그 키로 쓸 수 있는 모델을 모두 고를 수 있습니다. 요금제에 들어 있는 기능은 그대로입니다.",
+  "onboardingV2.finish.planFreeV2":
+    "무료 요금제입니다. 메일은 매일 분류되고, AI 답장 초안과 질문은 매주 조금씩 쓸 수 있습니다.",
   "billing.plan.max.name": "Max",
 };
 

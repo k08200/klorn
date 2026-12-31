@@ -67,6 +67,7 @@ import {
   naverLoginEnabled,
   onboardingV2Enabled,
   peopleHomeOpenTo,
+  plansV2OpenTo,
   rulesDslOpenTo,
   schedulingPanelOpenTo,
   senderBlockOpenTo,
@@ -852,6 +853,8 @@ export function authRoutes(app: FastifyInstance) {
           canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
           // On Free under the new plans: tastes are counted, own key and calendar open.
           newFree: onNewFree({ userId: user.id, plan: tier, role: user.role }),
+          // The plans of 31 Dec 2026 are open to the user: their prices and words show.
+          plansV2: plansV2OpenTo(user.id),
           // Same answer as `plan` unless a Klorn Teams seat raises it.
           effectiveTier: tier,
           // A team seat already covers this user's own paid Pro, which still

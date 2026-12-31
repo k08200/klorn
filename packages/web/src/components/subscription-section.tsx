@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
@@ -112,7 +113,9 @@ export function SubscriptionSection() {
         {showSubscription ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-role-head text-ink">Klorn Pro</p>
+              <p className="text-role-head text-ink">
+                Klorn {t(user.plan === "MAX" ? "billing.plan.max.name" : "billing.plan.pro.name")}
+              </p>
               {/* The provider's own line when there is one — "Free trial ·
                   first charge on {date}", a renewal, a pending cancel or a
                   payment problem — instead of a flat "Active" for all. */}
@@ -138,6 +141,24 @@ export function SubscriptionSection() {
               // only ever produced "No billing account".
               <SubscriptionManager state={subscription} onChanged={reloadSubscription} />
             )}
+          </div>
+        ) : user.plansV2 && !native ? (
+          // The new plans have their own screen, with the prices and the buttons.
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-role-head text-ink">
+                {t(user.proTrialEndsAt ? "billing.plan.pro.name" : "billing.plan.free.name")}
+              </p>
+              <p className="mt-0.5 text-role-body text-ink-2">
+                {t("proOffer.priceLine", { price: proPrice(false, true) })}
+              </p>
+            </div>
+            <Link
+              href="/billing"
+              className="focus-ring inline-flex min-h-11 items-center rounded-control border border-hairline-control px-4 text-role-label font-medium text-ink hover:bg-hover"
+            >
+              {t("taste.seePro")}
+            </Link>
           </div>
         ) : (
           <div>

@@ -176,6 +176,8 @@ interface User {
   subscription?: SubscriptionSummary | null;
   // The one trial of Pro without a card, while it runs: when it ends (ISO).
   proTrialEndsAt?: string | null;
+  // The plans of 31 Dec 2026 are open: their prices and words show (lib/plans-v2.ts).
+  plansV2?: boolean;
 }
 
 interface AuthContextType {
