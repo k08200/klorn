@@ -39,7 +39,7 @@ alter default privileges for role owner_sb in schema public grant all on functio
 Q
 (cd "$API" && DATABASE_URL=$SB npx prisma migrate deploy | tail -1)
 sb -v mails="${1:-2000}" <"$HERE/rehearsal-data.sql"
-# As in the live data: one migration name that stands twice.
+# A migration name may stand twice, after one that was started again.
 sb -c 'insert into "_prisma_migrations" select gen_random_uuid()::text, checksum, finished_at, migration_name, logs, now(), started_at, applied_steps_count from "_prisma_migrations" order by migration_name limit 1'
 
 step "primary on b, standby on a"
@@ -61,6 +61,8 @@ sb -c "delete from \"HeldSend\""
 
 step "the move"
 on b "$HERE/move.sh" check
+on b "$HERE/move.sh" lock-test
+sb -c 'create table still_writable(); drop table still_writable'
 on b "$HERE/move.sh" to-own
 is "$(sb -c 'create table x()' 2>&1 | grep -c read-only)" 1 "Supabase takes no more writes"
 must_fail on b "$HERE/move.sh" to-own
@@ -101,6 +103,13 @@ is "$(head -c 21 "$T"/bucket/*.age)" "age-encryption.org/v1" "only the encrypted
 is "$(find "$T/b/work" -type f | wc -l)" 0 "nothing readable is left behind"
 on a "$HERE/copy-out.sh"
 
+step "a new password for the API"
+old=$(sha256sum <"$T/b/app-password"); on b "$HERE/setup.sh" new-password --api-is-off
+on b "$HERE/setup.sh" pack "$KA" | on a "$HERE/setup.sh" take
+for m in a b; do on $m "$HERE/use-database.sh" own; done
+is "$([ "$old" = "$(sha256sum <"$T/b/app-password")" ] && echo old || echo new)" new "it is another one"
+is "$(url a 'select 1')" 1 "a connects with it"
+
 step "the primary dies, a person promotes the standby"
 must_fail on a "$HERE/setup.sh" promote --old-is-off
 sleep 1; docker kill rehearse-b >/dev/null
@@ -120,6 +129,7 @@ step "the way back to Supabase, with everything written since"
 on b "$HERE/setup.sh" url
 cp -p "$T/b/source-url" "$T/a/source-url"
 on a "$HERE/move.sh" to-supabase
+on a "$HERE/use-database.sh" back; is "$(cmp "$T/before-a" "$T/api-a/api.env" && echo same)" same "back means Supabase, also after a promotion"
 is "$(sb -c "select name from \"User\" where id='user-1'")" "written on a" "the write after the move came along"
 is "$(sb -c "select count(*) from pg_class c, aclexplode(relacl) a where relnamespace='public'::regnamespace and a.grantee in (select oid from pg_roles where rolname in ('anon','authenticated'))")" 0 "no public role reaches a table"
 is "$(own a -c "select name from \"User\" where id='user-1'")" "written on a" "our own data is still there too"

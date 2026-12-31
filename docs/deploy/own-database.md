@@ -1,9 +1,7 @@
 # Our own Postgres on the two VMs
 
-**Status: prepared, not in use.** Until `/opt/klorn-db/` exists on a machine,
-production runs on Supabase and [the credential runbook](../launch/db-credential-runbook.md)
-is all that applies. Everything here was rehearsed with made-up data only:
-`sudo -E deploy/oracle/database/rehearse.sh`.
+**Status: in use since [DATE OF THE MOVE].** Rehearse a change to anything here with
+made-up data first: `sudo -E deploy/oracle/database/rehearse.sh`.
 
 ## What runs where
 
@@ -22,9 +20,7 @@ is all that applies. Everything here was rehearsed with made-up data only:
   out the API. The API needs its swap file.
 
 **An API and the primary share b only during a switch, never for days.** After an
-update the API goes back to a. In the rehearsal they fit together with room to
-spare; but when everything the API had put into swap came back at once, about
-20 MB were left. Klorn still answered, slowly, and had no reserve for anything else.
+update the API goes back to a.
 
 **The copy on a is asynchronous. If b dies, what was saved in the last moment,
 normally less than a second, can be lost.** Waiting for a at every save would
@@ -76,7 +72,7 @@ Then the nightly copy (below). A database without a copy outside is not ready.
 
 | | Step | Check before the next one |
 |---|---|---|
-| 1 | Hours before: `move.sh check` on b. Changes nothing | `READY` |
+| 1 | Hours before: `move.sh check`, then `move.sh lock-test`, on b. Neither changes anything ([below](#the-lock-test)) | `READY`; `ALLOWED` and `UNCHANGED` |
 | 2 | The nightly backup of today is there | its run is green |
 | 3 | Caddy answers "back in a few minutes"; the API still runs and ends its work | a page shows it |
 | 4 | Wait a minute, so that held mails leave. Then stop **every** API, on both machines and anywhere else, and the update timer | `docker ps`; the old host is suspended |
@@ -100,6 +96,35 @@ Step 5 by itself:
 
 It costs Supabase traffic of about the size of the uncompressed data, once a try.
 
+### The lock test
+
+Step 5 makes our role on Supabase read-only. Whether Supabase allows that is asked
+before, by [lock-test.sql](../../deploy/oracle/database/lock-test.sql):
+
+- one transaction sets it, looks whether it is there, and is **always rolled back**;
+- until it is committed no other session sees it, so production writes on;
+- it reads and writes no table, waits for nothing longer than 2 seconds, and a
+  lost connection rolls it back too;
+- at the end it compares the role's settings with those from before.
+
+It cannot show that the pooler gives a **new** session the setting. `to-own` looks
+at that itself after the real lock, and its comparison of both sides finds any write.
+
+## An update without a stop, with the database on b
+
+b is a guest house for the API, not its home. One update is two switches:
+
+1. Start the new version on b, `switch.sh to b`. Users are on b for some minutes.
+2. Stop the old API on a, start the new version there, `switch.sh to a`.
+3. `switch.sh stop-old`: b has its memory and processor back for Postgres.
+
+An API that has just started needs much less memory than one that ran for days,
+so b holds the guest and the database together. If the trial on b says NO-GO, do
+not do this: keep the database on b and update the API on a with its short stop.
+
+Two small machines carry this. They do not carry a failure without a stop, nor
+an API that lives on b.
+
 ## The way back to Supabase
 
 After each of these: `use-database.sh back` on both machines, then start the API.
@@ -118,6 +143,20 @@ A Microsoft mailbox, whose token changes with use, may ask to be connected again
 **Decide within a day of the move.** Until then Supabase stays untouched and read-only.
 Later the way still exists, but a free project that nobody uses is paused, and
 our data may have outgrown it. Then remove the project and its data for good.
+
+## A new password for the API
+
+A stop of a minute or two. Stop the update timer (it would start the API again) and
+the API, on every machine, then:
+
+```bash
+sudo /opt/klorn-db/setup.sh new-password --api-is-off        # on the primary
+sudo /opt/klorn-db/setup.sh pack <the partner's public key>  # on the primary: a sealed text
+sudo /opt/klorn-db/setup.sh take < pack.txt                  # on the partner, with that text
+sudo /opt/klorn-db/use-database.sh own                       # on both
+```
+
+Then start the API and the timer again. No value is shown at any step.
 
 ## If b dies
 
@@ -175,8 +214,8 @@ sudo cp /opt/klorn-db/klorn-db-copy.* /etc/systemd/system/ && sudo systemctl ena
 sudo /opt/klorn-db/copy-out.sh          # by hand, once, on the primary: "COPIED"
 ```
 
-`db-backup.yml` keeps reading Supabase until its secret is taken away; at the
-move switch it off, and let `prod-lag-tripwire.yml` watch the second copy instead.
+`db-backup.yml` read Supabase and is switched off; `prod-lag-tripwire.yml` watches
+the second copy instead (secret `BACKUPS_RUNS_TOKEN`).
 
 Once a quarter restore a copy from GitHub, not from the machine.
 
@@ -222,10 +261,3 @@ On a larger Arm machine (A1):
   `shared_buffers` to a quarter of it, `effective_cache_size` to half,
   `work_mem`, `max_connections`; and `connection_limit` in `DATABASE_URL`.
 - Keep an x86 machine as the place for the copy, not as a standby.
-
-## To change with the move
-
-- `packages/web/src/app/privacy/page.tsx`, `website/dpa`, `website/gdpr` and their
-  `ko` and `zh` copies, `apps/mobile/store-pack/privacy-labels.md`,
-  `docs/oauth-verification/limited-use-disclosure.md`: they name Supabase and Seoul.
-- `CLAUDE.md`, the credential runbook, `oracle-cloud.md`: where production data is.

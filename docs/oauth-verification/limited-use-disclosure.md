@@ -214,6 +214,10 @@ _2026-10-19: the live page now reads "stored only in Klorn's own database and
 its encrypted backups", and names GitHub as the store of the nightly encrypted
 backups (expiring after 14 days). See .github/workflows/db-backup.yml._
 
+_[DATE OF THE MOVE]: the database is Klorn's own, on Oracle Cloud in Tokyo. The
+nightly encrypted backups are there too, with a second copy in a private GitHub
+repository. See docs/deploy/own-database.md._
+
 <!--
 CODE EVIDENCE (strip before submission)
 - Privacy page reviewed: packages/web/src/app/privacy/page.tsx (line refs inline above;

@@ -12,6 +12,8 @@
 #   setup.sh status                               role, copy, memory, disk
 #   setup.sh url                                  writes the API's DATABASE_URL, for the primary
 #                                                 of now, to /opt/klorn-db/database-url
+#   setup.sh new-password --api-is-off            another password for the API; then "pack"
+#   setup.sh take                                 the pack again, on the partner
 #   setup.sh promote --old-is-off                 this standby becomes the primary
 #   setup.sh fence                                stops this primary and keeps it stopped
 #
@@ -138,6 +140,17 @@ url)
 	fi
 	(umask 077; printf 'postgresql://klorn:%s@%s:5432/klorn?connection_limit=6&sslmode=require\n' "$(cat "$DIR/app-password")" "$at" >"$DIR/database-url")
 	echo "written: $DIR/database-url for $at" ;;
+new-password)
+	[ "${2:-}" = --api-is-off ] || stop "first stop every API, then add --api-is-off"
+	[ "$(sql -c 'select pg_is_in_recovery()')" = f ] || stop "this is not the primary"
+	[ "$(sql -c "select count(*) from pg_stat_activity where usename='klorn'")" = 0 ] || stop "an API is still connected"
+	umask 077; openssl rand -hex 24 >"$DIR/app-password.new"
+	echo "alter role klorn password '$(cat "$DIR/app-password.new")'" | sql || { rm -f "$DIR/app-password.new"; stop "Postgres did not take it"; }
+	mv "$DIR/app-password.new" "$DIR/app-password"; echo "NEW PASSWORD. Next: pack here, take on the partner, use-database.sh own on both" ;;
+take)
+	umask 077; read -r a p c < <(open_seal pack) || true
+	[ -n "${c:-}" ] || stop "that was not sealed for this machine by 'pack'"
+	echo "$a" >"$DIR/admin-password"; echo "$p" >"$DIR/app-password"; echo "$c" >"$DIR/copy-password"; echo "TAKEN" ;;
 promote)
 	[ "${2:-}" = --old-is-off ] || stop "first make sure that the old primary is OFF (Oracle's console: the instance is stopped), then add --old-is-off"
 	[ "$(sql -c 'select pg_is_in_recovery()')" = t ] || stop "this is no standby"

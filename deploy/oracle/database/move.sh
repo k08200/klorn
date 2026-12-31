@@ -5,6 +5,8 @@
 # Supabase's session pooler URL (port 5432), mode 600: "setup.sh source" puts it there.
 #
 #   move.sh check               changes nothing; says what is not ready
+#   move.sh lock-test           asks Supabase whether the lock is allowed, in one transaction
+#                               that is rolled back; changes nothing (lock-test.sql)
 #   move.sh to-own              Supabase -> here. Every API must be stopped
 #   move.sh to-supabase         here -> Supabase, with everything written since
 #   move.sh unlock-supabase     lets Supabase take writes again (the quick way back)
@@ -75,6 +77,8 @@ check)
 	checks; r=$?; [ -z "$(served)" ] || { say "NOT READY: ours is in service already ($(served))"; r=1; }
 	far_sql <"$DIR/open-work.sql" | open_work || say "(right now this is still open; it must be empty when the API has stopped)"
 	[ $r = 0 ] && say "READY"; exit $r ;;
+lock-test)
+	far_sql <"$DIR/lock-test.sql" || stop "Supabase refused; nothing was changed" ;;
 to-own)
 	[ -z "$(served)" ] || stop "ours is in service already ($(served)): a copy from Supabase would destroy newer data"
 	checks || stop "see above"
@@ -82,7 +86,9 @@ to-own)
 	undo() { far_lock off && say "AS BEFORE: Supabase takes writes again, start the API on it. $1" && exit 1; say "LOOK AT IT NOW: Supabase is still read-only: move.sh unlock-supabase"; exit 2; }
 	trap 'undo interrupted' INT TERM HUP
 	far_lock on || undo "it could not be made read-only"
-	say "LOCKED: new sessions on Supabase can only read"
+	# The pooler may hand out a session from before. Not fatal: "same" below finds any write.
+	if [ "$(far_sql -c 'show default_transaction_read_only')" = on ]; then say "LOCKED: new sessions on Supabase can only read"
+	else say "LOCK SET, but this session of the pooler does not show it yet: make sure that nothing else can write"; fi
 	# shellcheck disable=SC2086
 	far pg_dump $DUMP --file=/work/move.dump || undo "the dump failed"
 	say "DUMPED $(du -m "$W/move.dump" | cut -f1) MB"; chown 999:999 "$W/move.dump"
@@ -135,5 +141,5 @@ to-supabase)
 	admin -c "comment on database klorn is null"
 	say "DONE. Ours stays read-only and untouched. Next: use-database.sh back on BOTH machines, start the API" ;;
 unlock-supabase) far_lock off && say "Supabase takes writes again. What our own Postgres got since the move is NOT in it" ;;
-*) stop "usage: move.sh check | to-own | to-supabase | unlock-supabase" ;;
+*) stop "usage: move.sh check | lock-test | to-own | to-supabase | unlock-supabase" ;;
 esac

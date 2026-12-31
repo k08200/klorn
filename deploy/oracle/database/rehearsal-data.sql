@@ -1,6 +1,6 @@
--- Made-up data for rehearsal.sh, and nothing else: 19 accounts, about 10,000 mails.
+-- Made-up data for rehearse.sh and trial.sh, and nothing else: 20 accounts, about 10,000 mails.
 -- No real address, name or text. \set mails before including it for another size.
-\if :{?mails} \else \set mails 9800 \endif
+\if :{?mails} \else \set mails 10000 \endif
 \set ON_ERROR_STOP on
 SET synchronous_commit = off;
 SELECT setseed(0.42) \g /dev/null
@@ -13,11 +13,11 @@ CREATE UNIQUE INDEX ON phrase (i);
 ANALYZE phrase;
 
 INSERT INTO "User" (id, email, name, "updatedAt")
-SELECT 'user-' || i, 'person' || i || '@example.test', 'Person ' || i, now() FROM generate_series(1, 19) i;
+SELECT 'user-' || i, 'person' || i || '@example.test', 'Person ' || i, now() FROM generate_series(1, 20) i;
 
 -- Half of all mail belongs to one account: the heaviest page is the one to measure.
 CREATE TEMP TABLE mail AS
-SELECT i, 'user-' || CASE WHEN i % 2 = 0 THEN 1 ELSE 2 + i % 18 END AS u,
+SELECT i, 'user-' || CASE WHEN i % 2 = 0 THEN 1 ELSE 2 + i % 19 END AS u,
        now()::timestamp - (i * interval '17 minutes') AS at
 FROM generate_series(1, :mails) i;
 
@@ -47,6 +47,6 @@ INSERT INTO "EmailAttachment" (id, "userId", "emailId", "gmailAttachmentId", "pa
 SELECT gen_random_uuid(), m.u, 'mail-' || m.i, 'a' || m.i, '1', 'file' || m.i || '.pdf', 'application/pdf', (SELECT string_agg(t, ' ') FROM phrase WHERE phrase.i BETWEEN m.i % 4900 AND m.i % 4900 + 60)
 FROM mail m WHERE i % 5 = 0;
 
-INSERT INTO "Conversation" (id, "userId", "updatedAt") SELECT 'chat-' || i, 'user-' || 1 + i % 19, now() FROM generate_series(1, 100) i;
+INSERT INTO "Conversation" (id, "userId", "updatedAt") SELECT 'chat-' || i, 'user-' || 1 + i % 20, now() FROM generate_series(1, 100) i;
 INSERT INTO "Message" (id, "conversationId", role, content)
 SELECT 'msg-' || p.i, 'chat-' || 1 + p.i % 100, 'USER', p.t FROM phrase p;

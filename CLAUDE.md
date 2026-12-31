@@ -53,15 +53,15 @@ Gotchas:
 
 ## Production database
 
-Supabase (`ap-northeast-2`), reached through the **session pooler** on port
-5432 — the mode Prisma migrations need. `DATABASE_URL` is `sync: false` in
-`render.yaml`, i.e. it lives in the Render dashboard, not the blueprint.
+Our own Postgres 17 on the two Oracle Cloud VMs in Tokyo: the primary on b, a
+standby on a, reachable only on the encrypted line between them. How it runs,
+what to do when a machine dies, and the way back to Supabase:
+`docs/deploy/own-database.md`. `DATABASE_URL` lives in `/opt/klorn/api.env` on
+each VM and is written by `use-database.sh`, never by hand.
 
-**Rotating that password has a required order** — Suspend the Render service
-first, or the outgoing container keeps auth-failing, arms Supabase's
-connection circuit breaker, and locks every replacement out. That is what
-took production down for 40 minutes on 2026-08-04. Full procedure, plus the
-manual backup/restore drill (the free tier has no automated backups):
+**Never two primaries:** fence the old one before promoting the standby.
+**Never start an API on an older copy** before `before-start.sql`: it would send
+mail again. Passwords, the nightly encrypted copy and the restore drill:
 `docs/launch/db-credential-runbook.md`.
 
 ## Product vocabulary
