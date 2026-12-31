@@ -40,7 +40,7 @@ export declare function holdsPersonal(text: string): boolean;
 export declare function noticeFor(
   plan: Record<string, unknown> | null,
   why: string[],
-  x: { mail: NewMail; lang: string },
+  x: { mail: NewMail; lang: string; now?: string },
 ): string | null;
 /** Every field that the format wants as a list is a list, or was left out. */
 export declare function listsHold(
@@ -49,3 +49,8 @@ export declare function listsHold(
 ): boolean;
 export declare const DRAFT_ACTIONS: string[];
 export declare function liesReady(why: string[]): boolean;
+export declare function lookAt(
+  plan: Record<string, unknown>,
+  why: string[],
+  lang: string,
+): string[] | null;

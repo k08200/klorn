@@ -607,6 +607,14 @@ softer. On the saved readings of 21 sets all 95 that had been sent now lie ready
 the other 282 replies are the same word for word. So the result of sets 30 and 31 stands for what is
 still sent alone.
 
+**The notices (measured on saved readings, free, no score).** Of 222 held mails of nine sets, without
+those that ask for data, 167 say why now; before, only those of an unverified sender did. In sets 29 to 31 the
+reasons were read against the right answers: they fit, or are weaker than they could be ("the terms
+may differ" where another person was named). On 14 sets 17 more replies lie ready with a point to look
+at, 13 of them wanted; the other 4 carry the very warning that matters. Two wider rules were tried and
+not kept: where one reading saw no reply at all, there was nothing to ask in six of seven mails. No reply
+that is sent alone has changed.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

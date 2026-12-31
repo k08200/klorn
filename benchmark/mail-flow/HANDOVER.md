@@ -66,6 +66,14 @@ price, an answer that settles or gives up something, a reason or an excuse, a ca
 an identity paper, a code, a third repeat, a desk that has said its answer is final or that it
 will write again. **Every mail that is not answered gives the owner a notice.**
 
+Because a person has the last word, the notice says what to look at:
+
+- `lookAt`: four doubts that one look clears up (the same amount came in; nobody says that it can be
+  changed; another question may be open; the readings differ on a late refund). The reply lies ready
+  with that point. It is never sent alone.
+- `HELD_WHY`: for every other held mail the gravest reason in one sentence, with the figure or the
+  words as they stand in the mail, or that there is nothing to do yet.
+
 ## Files
 
 | File | What it does |

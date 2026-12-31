@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { decide } from "./personal.mjs";
-import { CONFIRM_KINDS, DRAFT_ACTIONS, HARMLESS, OWNER_CONFIRMS, OWNER_SENDS, holdsPersonal, keepAfter, keepBefore, liesReady, listsHold, newCost, noticeFor, ofSomebodyElse, render } from "./reply-plan.mjs";
+import { CONFIRM_KINDS, DRAFT_ACTIONS, HARMLESS, OWNER_CONFIRMS, OWNER_SENDS, holdsPersonal, keepAfter, keepBefore, liesReady, listsHold, lookAt, newCost, noticeFor, ofSomebodyElse, render } from "./reply-plan.mjs";
 
 const desk = "Help <help@shop.example>";
 const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : desk) => ({ id, at, dir, from, text });
@@ -547,4 +547,35 @@ test("a last confirmation is written by the AI and sent by a person, always", ()
   }
   assert.ok(!liesReady([OWNER_CONFIRMS, "the address is new"]));
   assert.deepEqual(DRAFT_ACTIONS, ["send", "edit", "dismiss"]);
+});
+
+test("a doubt that one look clears up: the reply lies ready with the point to look at", () => {
+  const say = (kind, why, lang = "en") => lookAt({ kind }, why, lang);
+  assert.match(say("refund_late", ["a later mail names that amount"]).join(), /same amount/);
+  assert.match(say("same_yes", ["nobody says that it can be undone", OWNER_CONFIRMS], "ko").join(), /되돌리지 못할/);
+  assert.match(noticeFor({ kind: "refund_late" }, ["a later mail names that amount"], { mail: { ...base, body: "" }, lang: "zh" }), /同样金额.*先修改再发送/);
+  // Nothing lies ready where it would lead the wrong way.
+  for (const [kind, why] of [
+    ["refund_late", ["a later mail names that amount", "the address is new"]],
+    ["same_yes", ["the terms are not the ones agreed: 10", OWNER_CONFIRMS]],
+    ["ask_again", ["the two readings differ: ask_again, none"]],
+    ["thanks", ["still open: the second part"]],
+    ["same_yes", [OWNER_CONFIRMS]],
+    ["ask_again", []],
+  ])
+    assert.equal(say(kind, why), null);
+});
+
+test("a held mail says why, with the figure as it was written, and never tells the wrong thing to do", () => {
+  const say = (why, lang = "ko", body = "", plan = {}) => noticeFor({ kind: "same_yes", ...plan }, why, { mail: { ...base, body }, lang, now: "2027-03-20T10:00:00Z" });
+  assert.match(say(["the terms are not the ones agreed: 69000", OWNER_CONFIRMS], "ko", "월 69,000원으로 할까요?"), /새로 나온 숫자: 69,000원\./);
+  assert.match(say(["the two readings differ: thanks, ask_again", "they say nothing about: the shade is missing"], "en"), /They say nothing about this: “the shade is missing”/);
+  // The gravest reason comes first, whatever the order.
+  assert.match(say(["they contradict what they said before", "first: a risk: costs", "the address is new"], "en"), /another address/);
+  assert.match(say(["they say that they will find out and answer"], "en", "We will let you know by Friday."), /You can wait for now\.$/);
+  assert.doesNotMatch(say(["they say that they will find out and answer"], "en", "Thank you for writing again. The path is 9 km long."), /wait/);
+  // What the first reading saw is told also when it found no reply.
+  assert.match(say(["no plan"], "zh", "", { kind: "none", next: { risks: ["costs"] } }), /费用/);
+  assert.match(say(["no plan"], "ko", "", { kind: "none", closes_by: "2027-03-21" }), /오늘 확인해 주세요\.$/);
+  assert.match(say(["no plan"], "en"), /answer it yourself\.$/);
 });

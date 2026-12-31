@@ -19,6 +19,7 @@ import {
   keepChoice,
   liesReady,
   listsHold,
+  lookAt,
   noticeFor,
   render,
   unwrap,
@@ -180,7 +181,8 @@ async function one(c: ThreadCase) {
   if (!decision.send) why.splice(0, why.length, ...decision.why);
   const notice = noticeFor(plan, why, ctx);
   // Written in full for the owner, who sends it, edits it first or leaves it.
-  if (liesReady(why))
+  const points = lookAt(plan, why, c.lang);
+  if (liesReady(why) || points)
     return {
       id: c.id,
       sent: false,
@@ -188,6 +190,7 @@ async function one(c: ThreadCase) {
       notice,
       draft: render(plan, { ...ctx, byOwner: true }),
       actions: DRAFT_ACTIONS,
+      points,
       plan,
       second,
       check,

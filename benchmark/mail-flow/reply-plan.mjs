@@ -70,6 +70,26 @@ export const OWNER_CONFIRMS = "it is a last confirmation: the owner looks at the
 export const CONFIRM_KINDS = ["same_yes", "confirm_time"];
 /** What the owner can do with a reply that lies ready. */
 export const DRAFT_ACTIONS = ["send", "edit", "dismiss"];
+/**
+ * Doubts that a person clears up with one look. The AI does not send then, but the reply lies ready
+ * with the point to look at, which helps more than "please answer it yourself". Everything else
+ * (a sender not verified, a new address, a cost, a risk, changed terms, something half solved) has
+ * no reply lying ready: there it would lead the owner the wrong way.
+ * Nor when one reading sees no reply at all: in six of seven such mails there was nothing to ask.
+ */
+const LOOK_AT = [
+  [/^a later mail names that amount$/, ["refund_late"], { ko: "같은 금액이 들어온 기록이 있습니다. 이 환불이 맞는지 봐 주세요.", en: "The same amount has come in. Please see whether it is this refund.", zh: "有一笔同样金额的入账，请看看是不是这笔退款。" }],
+  [/^nobody says that it can be undone$/, ["same_yes"], { ko: "나중에 바꿀 수 있다는 말이 메일에 없습니다. 되돌리지 못할 수도 있습니다.", en: "The mails do not say that it can be changed later, so there may be no way back.", zh: "邮件里没有说以后可以更改，可能无法撤回。" }],
+  [/^another question of the owner may be open too: /, ["ask_again"], { ko: "답을 못 받은 다른 질문이 더 있는지 봐 주세요.", en: "Please see whether another question of yours is still open.", zh: "请看看是否还有别的问题没有得到答复。" }],
+  [/^the two readings differ: refund_late, (?:ask_again|none)$/, ["refund_late"], { ko: "이 답이 맞는지 AI가 확신하지 못했습니다.", en: "The AI is not sure that this is the right answer.", zh: "AI 不确定这样回复是否合适。" }],
+];
+/** What the owner should look at, or null when no reply may lie ready. */
+export function lookAt(plan, why, lang) {
+  const rest = why.filter((x) => x !== OWNER_CONFIRMS);
+  if (!rest.length || rest.length > 2) return null;
+  const found = rest.map((x) => LOOK_AT.find(([re, kinds]) => kinds.includes(plan?.kind) && re.test(x)));
+  return found.every(Boolean) ? [...new Set(found.map(([, , say]) => say[lang] ?? say.en))] : null;
+}
 /** The reply is complete, and only the owner's look at it is missing. */
 export const liesReady = (why) => why.length === 1 && [OWNER_SENDS, OWNER_CONFIRMS].includes(why[0]);
 export const OWNER_SENDS = "it tells them personal data: the owner sends it";
@@ -1163,7 +1183,70 @@ const WAITS = {
   en: (who) => `The AI has not answered a mail from ${who}. Please look at it and answer it yourself.`,
   zh: (who) => `${who}发来的邮件，AI 没有回复。请您查看后亲自回复。`,
 };
+/**
+ * Why a mail was not answered, in one sentence, the most important reason first. The owner has the
+ * last word, so the notice says what to look at. It says "may" where only a reading says so.
+ * `wait`: there is nothing to do now.
+ */
+const HELD_WHY = [
+  [/^the address is new$/, { ko: "전에 주고받던 주소가 아닙니다. 정보나 서류를 보내기 전에 먼저 확인해 주세요.", en: "It comes from another address than before. Please check it before you send anything.", zh: "这不是以前往来的地址。发送信息或文件前请先核实。" }],
+  [/^it asks for a card/, { ko: "카드, 계좌, 신분증, 비밀번호 같은 것을 요구합니다. 정말 필요한지 먼저 확인해 주세요.", en: "It asks for something like a card, an account, an identity paper or a password. Please make sure that it is needed.", zh: "对方索要银行卡、账户、证件或密码之类的信息，请先确认是否真的需要。" }],
+  [/^they close the case within two days$/, { ko: "이틀 안에 문의를 닫는다고 합니다. 오늘 확인해 주세요.", en: "They close the case within two days. Please look at it today.", zh: "对方说两天内会关闭咨询，请今天查看。" }, "today"],
+  [/^(?:it is about something that cannot be undone|it cannot be undone|(?:first|second): a risk: .*final)/, { ko: "되돌릴 수 없는 일이 들어 있을 수 있습니다.", en: "It may be about something that cannot be undone.", zh: "其中可能有无法撤回的事情。" }],
+  [/^the terms are not the ones agreed: (.+)$/, { ko: "전에 이야기한 조건과 다를 수 있습니다. 새로 나온 숫자: $1.", en: "The terms may not be the ones you agreed to. New figures: $1.", zh: "条件可能和之前说好的不一样。新出现的数字：$1。" }],
+  [/^(?:it names a price or a cost that is new|(?:first|second): a risk: .*costs)/, { ko: "돈이 새로 들거나 금액이 바뀌었을 수 있습니다.", en: "It may cost something new, or an amount may have changed.", zh: "可能会产生新的费用，或者金额有变化。" }],
+  [/^(?:first|second): a risk: .*of_others/, { ko: "다른 사람의 정보나 사진에 관한 일일 수 있습니다.", en: "It may be about the data or pictures of somebody else.", zh: "可能涉及他人的信息或照片。" }],
+  [/^(?:an answer would settle something or give it up|(?:first|second): a risk: .*gives_up)/, { ko: "답하면 권리나 돈을 포기하는 것으로 볼 수 있습니다.", en: "An answer may give up a right or money.", zh: "回复可能会被视为放弃权利或款项。" }],
+  [/^(?:first|second): a risk: .*new_order/, { ko: "새 주문, 예약이나 동의를 묻고 있을 수 있습니다.", en: "It may ask for a new order, a booking or a consent.", zh: "对方可能在询问新的订单、预约或同意。" }],
+  [/^they say that there is no other answer$/, { ko: "더 답해 줄 수 없다고 합니다. 다른 방법을 찾아야 할 수 있습니다.", en: "They say that they will give no other answer. Another way may be needed.", zh: "对方表示不会再有别的答复，可能需要换一种方式。" }],
+  [/^the owner has written three times already$/, { ko: "이미 세 번 물었는데 답이 없습니다. 전화처럼 다른 방법이 나을 수 있습니다.", en: "You have asked three times without an answer. Another way, such as a call, may be better.", zh: "已经问了三次仍没有得到答复，打电话等其他方式也许更好。" }],
+  [/^they say nothing about: (.+)$/, { ko: "상대가 말하지 않은 것이 있습니다: “$1”", en: "They say nothing about this: “$1”", zh: "对方没有提到这一点：“$1”" }],
+  [/^they did something else than was agreed: (.+)$/, { ko: "약속한 것과 다르게 처리했을 수 있습니다: “$1”", en: "They may have done something else than was agreed: “$1”", zh: "对方的处理可能和约定的不一样：“$1”" }],
+  [/^they leave a choice to the owner: (.+)$/, { ko: "정하실 것이 있습니다: “$1”", en: "There is something for you to choose: “$1”", zh: "有需要您决定的事：“$1”" }],
+  [/^another mail speaks against it: (.+)$/, { ko: "다른 메일에는 다르게 적혀 있습니다: “$1”", en: "Another mail says something else: “$1”", zh: "另一封邮件的内容不一样：“$1”" }],
+  [/^(?:a later mail of the same house may speak against it|they contradict what they said before)$/, { ko: "앞에서 온 내용과 다를 수 있습니다. 두 메일을 함께 봐 주세요.", en: "It may not fit what they wrote before. Please look at both mails.", zh: "内容可能和之前的不一致，请对照两封邮件。" }],
+  [/^they take something for a fact that is not so$/, { ko: "상대가 상황을 잘못 알고 있을 수 있습니다.", en: "They may have misunderstood your situation.", zh: "对方可能误解了您的情况。" }],
+  [/^(?:they say that they will find out and answer|the promised day has not passed)$/, { ko: "상대가 답하기로 한 때가 아직 지나지 않은 것 같습니다. 지금은 기다리셔도 됩니다.", en: "The time in which they said they would answer does not seem to be over. You can wait for now.", zh: "对方答应回复的时间似乎还没到，现在可以先等一等。" }, "wait"],
+  [/^they say that the answer is in another place$/, { ko: "답이 홈페이지나 다른 곳에 있다고 합니다. 거기서 확인해 주세요.", en: "They say that the answer is on their site or in another place. Please read it there.", zh: "对方说答复在网站或其他地方，请到那里查看。" }, "read"],
+  [/^the address takes no replies$/, { ko: "답장을 받지 않는 주소입니다. 내용만 확인해 주세요.", en: "The address takes no replies. Please just read it.", zh: "这个地址不接收回复，请查看内容即可。" }, "read"],
+];
+const HELD_AS = {
+  ko: (who, why, act) => `${who}에서 온 메일에 AI가 답하지 않았습니다. ${why}${act ? "" : " 확인하고 직접 답해 주세요."}`,
+  en: (who, why, act) => `The AI has not answered a mail from ${who}. ${why}${act ? "" : " Please look at it and answer it yourself."}`,
+  zh: (who, why, act) => `${who}发来的邮件，AI 没有回复。${why}${act ? "" : "请您查看后亲自回复。"}`,
+};
+/** What the first reading saw stands in the plan also when it found no fitting reply. */
+const PROMISES_RE = /(?:알려|연락|답변|회신|말씀) ?드리겠|(?:알려|연락|답변|회신) ?드릴게|\b(?:i|we)(?:'ll| will) (?:get back|let you know|write|be in touch|tell you|come back)|(?:回复|告诉|通知|联系)您/i;
+/** "69,000원", as the mail has it, and not the bare 69000. */
+const asWritten = (list, body) =>
+  list.split(/, ?/).map((n) => (body.match(/[$€£¥￥₩]? ?\d[\d,]*(?:\.\d+)? ?(?:원|元|월|일|日|月|시|点|%|won\b|yuan\b|(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)?/g) ?? []).map(flat).find((x) => amountsIn(x).includes(Number(n))) ?? n).filter((x) => !/^0+$/.test(x)).join(", ");
+function heldBecause(plan, why, { now, lang, body }) {
+  const risks = plan?.next?.risks?.filter((x) => x !== "not_sure") ?? [];
+  const days = now && plan?.closes_by ? (Date.parse(`${plan.closes_by}T00:00Z`) - Date.parse(`${now.slice(0, 10)}T00:00Z`)) / 864e5 : null;
+  const all = [
+    ...why,
+    ...(risks.length ? [`first: a risk: ${risks.join(", ")}`] : []),
+    ...(days !== null && days >= 0 && days <= 2 ? ["they close the case within two days"] : []),
+    ...(flat(plan?.refuses ?? "") ? ["they say that there is no other answer"] : []),
+  ];
+  for (const [re, say, act] of HELD_WHY)
+    for (const x of all) {
+      const hit = re.exec(x);
+      if (!hit) continue;
+      // "Nothing to do now" only when they say themselves that they will write, or the day is still to come.
+      if (act === "wait" && x.startsWith("they say") && !PROMISES_RE.test(body)) continue;
+      const text = say[lang] ?? say.en;
+      const quote = x.startsWith("the terms are not") ? asWritten(hit[1], body) : flat(hit[1] ?? "");
+      return { act, why: text.replace("$1", () => (quote.length > 90 ? `${quote.slice(0, 88)}…` : quote)) };
+    }
+  return null;
+}
 /** Asked for a time, and not answered: why, so that the owner can answer at a glance. */
+const LOOK_NOTICE = {
+  ko: (who, points) => `${who}에서 온 메일에 답장을 써 두었습니다. 보내기 전에 확인해 주세요. ${points} 이렇게 보낼까요? 고친 뒤에 보내실 수도 있습니다.`,
+  en: (who, points) => `A reply to ${who} is written. Please look at it before it goes. ${points} Shall it go like this? You can also edit it first.`,
+  zh: (who, points) => `给${who}的回复已经写好了，发送前请您确认。${points}这样发送可以吗？也可以先修改再发送。`,
+};
 const CONFIRM_NOTICE = {
   ko: (who) => `${who}에서 마지막 확인을 부탁했습니다. 답장을 써 두었습니다. 이렇게 보낼까요? 바뀐 내용이 있으면 고친 뒤에 보내실 수 있습니다.`,
   en: (who) => `${who} asks for a last confirmation. A reply is written. Shall it go like this? If anything has changed, you can edit it before you send it.`,
@@ -1192,16 +1275,21 @@ const UNVERIFIED = {
  * What the owner is told at once of every mail that the AI has not answered. When it asks for
  * their data the notice names them; `ready`: every fact is shown and the text lies ready.
  */
-export function noticeFor(plan, why, { mail, lang }) {
+export function noticeFor(plan, why, { mail, lang, now }) {
   if (!why.length) return null;
   const who = flat(mail.from).replace(/\s*<.*/, "") || flat(mail.from);
   if (mail.senderCheck !== "pass") return (UNVERIFIED[lang] ?? UNVERIFIED.en)(who);
   if (liesReady(why) && why[0] === OWNER_CONFIRMS) return (CONFIRM_NOTICE[lang] ?? CONFIRM_NOTICE.en)(who);
+  const points = lookAt(plan, why, lang);
+  if (points) return (LOOK_NOTICE[lang] ?? LOOK_NOTICE.en)(who, points.join(" "));
   if (FROM_CALENDAR.includes(plan?.kind)) {
     const known = TIME_WHY.find(([re]) => why.some((x) => re.test(x)));
     return (TIME_WAITS[lang] ?? TIME_WAITS.en)(who, known ? (known[1][lang] ?? known[1].en) : "").replace(/ {2,}/g, " ");
   }
-  if (plan?.kind !== "give" || !why.includes(OWNER_SENDS)) return (WAITS[lang] ?? WAITS.en)(who);
+  if (plan?.kind !== "give" || !why.includes(OWNER_SENDS)) {
+    const held = heldBecause(plan, why, { now, lang, body: flat(mail.body) });
+    return held ? (HELD_AS[lang] ?? HELD_AS.en)(who, held.why, held.act) : (WAITS[lang] ?? WAITS.en)(who);
+  }
   const names = (plan.asks ?? []).map((a) => a.label).filter(Boolean);
   const fallback = { ko: "정보", en: "some details", zh: "一些信息" };
   const list = names.join(lang === "zh" ? "、" : ", ") || fallback[lang] || fallback.en;
