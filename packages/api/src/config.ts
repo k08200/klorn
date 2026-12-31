@@ -1472,6 +1472,11 @@ export const TEAM_SEAT_DAILY_COST_CAP_CENTS = intEnv("TEAM_SEAT_DAILY_COST_CAP_C
 // with an upgrade. Recommended first value: 25.
 export const JUDGE_BUDGET_RESERVE_CENTS = intEnv("JUDGE_BUDGET_RESERVE_CENTS", 0);
 
+// The same, as a share of the account's own limit instead of a fixed amount
+// (billing/sorting-share.ts). Above 0 it takes the place of the cents above; at
+// most half is ever kept. 0 = OFF. Suggested first value: 20.
+export const SORTING_SHARE_PERCENT = intEnv("SORTING_SHARE_PERCENT", 0);
+
 // Global hard cap across ALL users + system-initiated calls per UTC day, in
 // cents (USD). The per-user gate can't see calls made without a userId
 // (background reconcilers, system briefings), so a runaway system loop is

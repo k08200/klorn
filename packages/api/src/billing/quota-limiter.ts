@@ -27,7 +27,6 @@
  */
 
 import {
-  JUDGE_BUDGET_RESERVE_CENTS,
   LLM_BACKGROUND_RPM_MAX_WAIT_MS,
   LLM_OWN_KEY_DAILY_BRAKE,
   LLM_RPM_FOREGROUND_RESERVE,
@@ -37,6 +36,7 @@ import {
 } from "../config.js";
 import { nextDailyResetMs } from "../llm/model-fallback.js";
 import { captureError } from "../sentry.js";
+import { sortingShareOn } from "./sorting-share.js";
 
 export type CallPriority = "foreground" | "background";
 
@@ -74,7 +74,7 @@ export function judgeCallsLeft(userId: string): number {
 
 /** The daily count a call may reach, including the lane judge's headroom. */
 function dailyCapFor(priority: CallPriority, reserved: boolean | undefined): number {
-  const judgeHeadroom = reserved === true && JUDGE_BUDGET_RESERVE_CENTS > 0;
+  const judgeHeadroom = reserved === true && sortingShareOn();
   return dailyCap(priority) * (judgeHeadroom ? JUDGE_COUNT_HEADROOM : 1);
 }
 
@@ -201,7 +201,7 @@ export function checkAndRecordUserCall(userId: string, options: CountOptions = {
     const retryAfter = Math.max(0, oldestRelevant + RPM_WINDOW_MS - now);
     throw new UserRateLimitedError("rpm", retryAfter, priority);
   }
-  // With the judge reserve on (JUDGE_BUDGET_RESERVE_CENTS > 0), a reserved
+  // With the judge reserve on (billing/sorting-share.ts), a reserved
   // (lane judge) call may go past this count, up to JUDGE_COUNT_HEADROOM times
   // it: classification runs up to ~4 calls a message, so 200 background calls
   // are gone by mid-morning on a busy mailbox and the cost reserve would never

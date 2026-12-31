@@ -18,7 +18,6 @@ import {
   DAILY_COST_CAP_CENTS,
   FREE_DAILY_COST_CAP_CENTS,
   GLOBAL_DAILY_COST_CAP_CENTS,
-  JUDGE_BUDGET_RESERVE_CENTS,
   PAYWALL_ENABLED,
   teamsOpenTo,
 } from "../config.js";
@@ -26,6 +25,7 @@ import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { notifyCostCapTrip } from "./cost-trip-alert.js";
 import { globalDailyCapCents } from "./global-cost-ceiling.js";
+import { sortingShareCents } from "./sorting-share.js";
 import { isEntitled } from "./stripe.js";
 import { teamPoolCapCents } from "./team-cost-pool.js";
 
@@ -144,18 +144,12 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
  * tier the clamp bites — a 25¢ reserve against a 10¢ cap leaves ordinary calls
  * 5¢, halving them.
  *
- * 0 disables the reserve and restores the previous behaviour exactly.
+ * SORTING_SHARE_PERCENT says the same as a share of the account's limit and then
+ * replaces the fixed cents (sorting-share.ts). Both at 0 disable the reserve and
+ * restore the previous behaviour exactly.
  */
 function effectiveCap(fullCap: number, reserved: boolean | undefined): number {
-  return reserved ? fullCap : fullCap - reserveCents(fullCap);
-}
-
-function reserveCents(capCents: number): number {
-  if (JUDGE_BUDGET_RESERVE_CENTS <= 0 || capCents <= 0) return 0;
-  // A reserve at or above the cap would leave every other surface nothing,
-  // which presents as "chat is broken" rather than "the reserve is too big".
-  // Never take more than half.
-  return Math.min(JUDGE_BUDGET_RESERVE_CENTS, Math.floor(capCents / 2));
+  return reserved ? fullCap : fullCap - sortingShareCents(fullCap);
 }
 
 /**
