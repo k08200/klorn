@@ -8,3 +8,8 @@ services:
     stop_grace_period: 150s
     ports:
       - "${API_BIND:-127.0.0.1}:3001:3001"
+  caddy:
+    volumes:
+      # One word, front/to: the side that answers the users (front.sh, way "file").
+      # The whole folder, since a file that is moved into place would not be seen.
+      - ./front:/etc/caddy/front:ro
