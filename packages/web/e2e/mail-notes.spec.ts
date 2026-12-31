@@ -306,6 +306,7 @@ for (const [lang, theme, size, words] of [
     const coupon = {
       id: "c1",
       emailId: "mail-0",
+      mailHere: true,
       sender: "Acme",
       kind: "coupon",
       percent: 10,

@@ -25,6 +25,7 @@ const DESKTOP = { width: 1280, height: 800 };
 const coupon = (id: string, over: Record<string, unknown>) => ({
   id,
   emailId: `mail-${id}`,
+  mailHere: true,
   sender: "Northwind Support",
   kind: "coupon",
   percent: null,
@@ -44,7 +45,13 @@ const COUPONS = [
     code: "1188-2204-7719",
     lastDay: "2027-02-28",
   }),
-  coupon("c3", { sender: "Klee Books", kind: "credit", amount: 12.5, currency: "USD" }),
+  coupon("c3", {
+    mailHere: false,
+    sender: "Klee Books",
+    kind: "credit",
+    amount: 12.5,
+    currency: "USD",
+  }),
 ];
 
 const MAIL = {
@@ -81,6 +88,7 @@ const BILLS = [
   {
     id: "b1",
     emailId: "mail-b1",
+    mailHere: true,
     sender: "City Power",
     currency: "KRW",
     amount: 184000,
@@ -175,9 +183,9 @@ test("copies the code, opens the rest, and Done takes one away", async ({ page, 
   const api = await signIn(page, { flags: FLAGS_ON, handler: handler(server()) });
   await page.goto("/today");
   const rows = page.getByRole("region", { name: "Coupons to use" });
-  await rows.getByRole("button", { name: "Copy code SORRY15" }).click();
+  await rows.getByRole("button", { name: "SORRY15 Copy code" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("SORRY15");
-  await expect(rows.getByRole("link", { name: "Open the mail from Northwind" })).toHaveAttribute(
+  await expect(rows.getByRole("link", { name: "Open mail from Northwind" })).toHaveAttribute(
     "href",
     "/email/mail-c1?markRead=false&queue=all",
   );
@@ -185,11 +193,41 @@ test("copies the code, opens the rest, and Done takes one away", async ({ page, 
   await expect(rows.getByRole("listitem")).toHaveCount(3);
   await expect(rows).toContainText("$12.50 credit");
   await expect(rows).toContainText("no end date found");
+  // Klorn no longer has that one's mail.
+  await expect(rows.getByRole("link", { name: "Open mail from Klee Books" })).toHaveCount(0);
+  await expect(rows.getByRole("link")).toHaveCount(2);
   await rows.getByRole("button", { name: "Done with 15% off from Northwind Support" }).click();
   await expect(rows.getByRole("listitem")).toHaveCount(2);
   await expect(rows.getByRole("heading")).toBeFocused();
   expect(api.writes("/api/coupons/c1/close")).toHaveLength(1);
 });
+
+test("after the last row the focus is on the open mail's heading", async ({ page }) => {
+  await signIn(page, { flags: FLAGS_ON, handler: handler(server({ coupons: [COUPONS[0]] })) });
+  await page.goto("/today");
+  const rows = page.getByRole("region", { name: "Coupons to use" });
+  await rows.getByRole("button", { name: /^Done with 15%/ }).press("Enter");
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+});
+
+for (const lang of ["en", "ko", "zh"] as const) {
+  test(`what a control is called contains what it shows (${lang})`, async ({ page }) => {
+    await signIn(page, { flags: FLAGS_ON, handler: handler(server({ bills: BILLS })), lang });
+    await page.goto("/today");
+    const named = page.locator(".ph-kept :is(a, button)[aria-label]");
+    await expect(named).toHaveCount(8);
+    const wrong = await named.evaluateAll((all) =>
+      all
+        .map((one) => {
+          const shown = [...one.childNodes].map((part) => part.textContent?.trim()).join(" ");
+          return { shown, name: one.getAttribute("aria-label") ?? "" };
+        })
+        .filter(({ shown, name }) => !name.includes(shown)),
+    );
+    expect(wrong).toEqual([]);
+  });
+}
 
 test("a refused Done puts it back and says so", async ({ page, consoleGuard }) => {
   consoleGuard.allow(/status of 503|API 503/);
@@ -251,7 +289,8 @@ for (const [lang, theme, size] of [
     }
     await rows.getByRole("button").click();
     await expect(rows).toHaveCount(0);
-    await expect(page.getByTestId("people-coupons")).toBeVisible();
+    // The last bill is gone with its heading: the coupons' has the focus.
+    await expect(page.getByTestId("people-coupons").getByRole("heading")).toBeFocused();
     expect(api.writes("/api/bills/b1/close")).toHaveLength(1);
   });
 }

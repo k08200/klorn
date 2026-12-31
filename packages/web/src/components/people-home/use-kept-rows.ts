@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api";
 import { useT } from "../../lib/i18n";
+import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
 import { useToast } from "../toast";
 
@@ -21,9 +22,10 @@ export function useKeptRows<Row extends { id: string }>(
   const client = useQueryClient();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [all, setAll] = useState(false);
-  const [removed, setRemoved] = useState(0);
+  const lostFocus = useRef(false);
   const path = `/api/${name}`;
-  const queryKey = ["people-home", name];
+  // Under the mail's own key: deleting a mail or a new one asks for these again.
+  const queryKey = [...queryKeys.email.all, "people-home", name];
   const { data } = useQuery({
     queryKey,
     queryFn: async () => (await apiFetch<Record<string, Row[]>>(path))[name] ?? [],
@@ -31,19 +33,27 @@ export function useKeptRows<Row extends { id: string }>(
     staleTime: STALE_MS,
     retry: false,
   });
-  // The button that had focus is gone with its row, or with "N more".
-  useEffect(() => {
-    if (all || removed > 0) headingRef.current?.focus();
-  }, [all, removed]);
   const rows = (enabled && data) || [];
+  // The button that had focus is gone with its row, or with "N more". With the last row
+  // the heading is gone too: then the other list's, or the open mail's.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once the rows changed.
+  useEffect(() => {
+    if (!lostFocus.current) return;
+    lostFocus.current = false;
+    const next =
+      headingRef.current ??
+      document.querySelector<HTMLElement>(".ph-kept h2") ??
+      document.getElementById("people-question");
+    next?.focus({ preventScroll: next.id === "people-question" });
+  }, [all, rows.length]);
   const shown = all ? rows : rows.slice(0, SHOWN);
 
   const done = async (id: string) => {
+    lostFocus.current = true;
     client.setQueryData<Row[]>(
       queryKey,
       rows.filter((row) => row.id !== id),
     );
-    setRemoved((count) => count + 1);
     try {
       await apiFetch(`${path}/${encodeURIComponent(id)}/close`, { method: "POST" });
     } catch (err) {
@@ -55,7 +65,10 @@ export function useKeptRows<Row extends { id: string }>(
   return {
     shown,
     hidden: rows.length - shown.length,
-    showAll: () => setAll(true),
+    showAll: () => {
+      lostFocus.current = true;
+      setAll(true);
+    },
     done,
     headingRef,
   };

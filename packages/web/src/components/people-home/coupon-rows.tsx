@@ -1,11 +1,11 @@
 "use client";
 
 import type { KeptCouponWire } from "@klorn/contract";
-import Link from "next/link";
 import { useAuth } from "../../lib/auth";
 import { couponWorth } from "../../lib/coupon-worth";
 import { useT } from "../../lib/i18n";
 import { useCopyCode } from "../../lib/use-copy-code";
+import { OpenKeptMail } from "./open-kept-mail";
 import { useKeptRows } from "./use-kept-rows";
 
 function CouponRow({ coupon, onDone }: { coupon: KeptCouponWire; onDone: () => void }) {
@@ -42,13 +42,7 @@ function CouponRow({ coupon, onDone }: { coupon: KeptCouponWire; onDone: () => v
             {t("peopleHome.coupons.copy")}
           </button>
         )}
-        <Link
-          href={`/email/${encodeURIComponent(coupon.emailId)}?markRead=false&queue=all`}
-          aria-label={t("peopleHome.coupons.open.label", { sender })}
-          className="ph-ghost focus-ring"
-        >
-          {t("peopleHome.coupons.open")}
-        </Link>
+        <OpenKeptMail row={coupon} />
         <button
           type="button"
           onClick={onDone}
