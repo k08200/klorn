@@ -346,7 +346,8 @@
   }
 }
 /* What is reached by keyboard comes to rest below them. */
-[data-liquid] #main:has([data-float="nav"]) {
+[data-liquid] #main:has([data-float="nav"]),
+[data-liquid] [data-reader-scroll]:has([data-float="nav"], [data-float="row"]) {
   scroll-padding-top: 76px;
 }
 [data-liquid] [role="menu"] {

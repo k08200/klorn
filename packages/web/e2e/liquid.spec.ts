@@ -1020,6 +1020,7 @@ for (const [size, width, height] of [
         expect(last.bottom, `the end: ${last.text}`).toBeLessThanOrEqual(top - 16);
 
         // By keyboard: none comes to rest under a notice.
+        await page.keyboard.press("Tab");
         const hidden = await scroller.evaluate((el) => {
           const out: string[] = [];
           const cards = [...document.querySelectorAll("#klorn-notices > *")]
@@ -1201,65 +1202,73 @@ test("while somebody writes on a phone the notice stands at the top and takes no
   await shot(page, "run-write-phone-3end");
 });
 
-for (const [width, height] of [
-  [1366, 768],
-  [1920, 1080],
+/** An open mail with its reply field, and both notices standing. */
+async function replyUnderNotices(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await neverAsked(page);
+  await page.route("**/build-mark.json*", (route) =>
+    route.fulfill({ json: { build: "feedfacefeedface" } }),
+  );
+  await open(page, "/email/e-1?markRead=false");
+  await expect(page.locator("[data-update-card]")).toBeVisible();
+  await expect(page.locator(OFFER)).toBeVisible();
+  const field = page.getByRole("textbox", { name: "답장 본문" });
+  await expect(field).toBeVisible();
+  const cards = page.locator("#klorn-notices > *").filter({ visible: true });
+  const cardTop = async () =>
+    Math.min(
+      ...(await cards.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))),
+    );
+  /** A line of the field in the window, the caret's own if none is named; none here wraps. */
+  const line = (which?: number) =>
+    field.evaluate((el, named) => {
+      const text = el as HTMLTextAreaElement;
+      const style = getComputedStyle(text);
+      const n = named ?? text.value.slice(0, text.selectionStart).split("\n").length;
+      const each = Number.parseFloat(style.lineHeight);
+      const box = text.getBoundingClientRect();
+      const top =
+        box.top +
+        text.clientTop +
+        Number.parseFloat(style.paddingTop) -
+        text.scrollTop +
+        (n - 1) * each;
+      const bar = document.querySelector('[data-reader-scroll] [data-float="row"]') as HTMLElement;
+      return { top, bottom: top + each, right: box.right, bar: bar.getBoundingClientRect().bottom };
+    }, which);
+  const pull = (px: number) =>
+    field.evaluate((el, high) => {
+      el.style.height = `${high}px`;
+    }, px);
+  return { field, cardTop, line, pull };
+}
+
+for (const [width, height, lines] of [
+  [1366, 768, 25],
+  [1920, 1080, 45],
 ] as const) {
   // As it is, and pulled taller by its corner than the room above the notices.
   for (const tall of [false, true]) {
     test(`under a notice: the line being written in a reply stays free, ${width}x${height}, ${tall ? "tall" : "as it is"}`, async ({
       page,
     }) => {
-      await page.setViewportSize({ width, height });
-      await neverAsked(page);
-      await page.route("**/build-mark.json*", (route) =>
-        route.fulfill({ json: { build: "feedfacefeedface" } }),
-      );
-      await open(page, "/email/e-1?markRead=false");
-      const cards = page.locator("#klorn-notices > *").filter({ visible: true });
-      await expect(page.locator("[data-update-card]")).toBeVisible();
-      await expect(page.locator(OFFER)).toBeVisible();
-      const field = page.getByRole("textbox", { name: "답장 본문" });
-      await expect(field).toBeVisible();
-      if (tall)
-        await field.evaluate((el, px) => {
-          el.style.height = `${px}px`;
-        }, height);
-      await field.focus();
-      /** The line the caret is on, in the window; no line here is long enough to wrap. */
-      const line = () =>
-        field.evaluate((el) => {
-          const text = el as HTMLTextAreaElement;
-          const style = getComputedStyle(text);
-          const n = text.value.slice(0, text.selectionStart).split("\n").length;
-          const each = Number.parseFloat(style.lineHeight);
-          const top =
-            text.getBoundingClientRect().top +
-            Number.parseFloat(style.borderTopWidth) +
-            Number.parseFloat(style.paddingTop) -
-            text.scrollTop +
-            (n - 1) * each;
-          const pane = document.querySelector("[data-reader-scroll]") as HTMLElement;
-          return { top, bottom: top + each, from: pane.getBoundingClientRect().top };
-        });
-      const free = async (when: string) => {
-        await page.waitForTimeout(150);
-        const card = Math.min(
-          ...(await cards.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))),
-        );
-        const at = await line();
-        expect(at.bottom, `${when}: above the notices`).toBeLessThanOrEqual(card);
-        expect(at.top, `${when}: in the pane`).toBeGreaterThanOrEqual(at.from);
+      const { field, cardTop, line, pull } = await replyUnderNotices(page, width, height);
+      if (tall) await pull(height);
+      const free = async (when: string, which?: number) => {
+        await page.waitForTimeout(60);
+        const at = await line(which);
+        expect(at.bottom, `${when}: above the notices`).toBeLessThanOrEqual(await cardTop());
+        expect(at.top, `${when}: below the bar`).toBeGreaterThanOrEqual(at.bar);
       };
+      await field.focus();
+      await free("arriving", 1);
+      await shot(page, `run-reply-${width}-${tall ? "tall" : "plain"}-1`);
       await field.fill("");
-      await field.pressSequentially("첫 줄");
-      await free("the first line");
-      for (let i = 2; i <= 40; i++) {
-        await page.keyboard.press("Enter");
+      for (let i = 1; i <= lines; i++) {
+        if (i > 1) await page.keyboard.press("Enter");
         await page.keyboard.type(`${i}`);
-        if (i % 6 === 0) await free(`line ${i}`);
+        await free(`line ${i}`);
       }
-      await free("the last line");
       await shot(page, `run-reply-${width}-${tall ? "tall" : "plain"}-end`);
       for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowUp");
       await page.keyboard.type("가");
@@ -1268,7 +1277,58 @@ for (const [width, height] of [
   }
 }
 
-test("a menu opened over the end of the list is whole, and the list keeps its place", async ({
+for (const touch of [false, true]) {
+  test.describe(touch ? "by touch" : "by mouse", () => {
+    test.use({ hasTouch: touch });
+    test(`under a notice: a press into a long reply moves nothing, 1366x768, ${touch ? "touch" : "mouse"}`, async ({
+      page,
+    }) => {
+      const { field, cardTop, line, pull } = await replyUnderNotices(page, 1366, 768);
+      await pull(500);
+      const words = Array.from({ length: 18 }, (_, i) => `${i + 1}번째 줄`);
+      await field.fill(words.join("\n"));
+      const pane = page.locator("[data-reader-scroll]");
+      const card = await cardTop();
+      // Its first five lines in sight, the others under the notices.
+      await field.evaluate((el, to) => {
+        el.blur();
+        el.scrollTop = 0;
+        const by = el.closest("[data-reader-scroll]") as HTMLElement;
+        by.scrollTop += el.getBoundingClientRect().top - to;
+      }, card - 130);
+      const before = await pane.evaluate((el) => el.scrollTop);
+      const third = await line(3);
+      expect(third.bottom).toBeLessThan(card);
+      // Behind the line's last word, where the caret goes to its end.
+      const x = third.right - 60;
+      const y = (third.top + third.bottom) / 2;
+      if (touch) await page.touchscreen.tap(x, y);
+      else {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.waitForTimeout(80);
+        await page.mouse.move(x, y + 2);
+        await page.mouse.up();
+      }
+      await page.waitForTimeout(200);
+      await expect(field).toBeFocused();
+      expect(await pane.evaluate((el) => el.scrollTop)).toBe(before);
+      const end = words.slice(0, 3).join("\n").length;
+      expect(
+        await field.evaluate((el) => {
+          const { selectionStart, selectionEnd } = el as HTMLTextAreaElement;
+          return [selectionStart, selectionEnd];
+        }),
+      ).toEqual([end, end]);
+      await page.keyboard.type("x");
+      const written = [...words];
+      written[2] += "x";
+      await expect(field).toHaveValue(written.join("\n"));
+    });
+  });
+}
+
+test("under a notice: a menu over the end of the list is whole, and the list keeps its place, 1280x720", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -1283,6 +1343,14 @@ test("a menu opened over the end of the list is whole, and the list keeps its pl
   await page.locator("[data-triage-row]").nth(-2).click({ button: "right" });
   await expect(page.getByRole("menu")).toBeVisible();
   expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
+  // By keyboard through it: the list behind keeps its place.
+  const items = await page.getByRole("menu").getByRole("menuitem").count();
+  expect(items).toBeGreaterThan(1);
+  for (let i = 0; i <= items; i++) {
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menu")).toBeVisible();
+    expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
+  }
   await shot(page, "liquid-notice-menu");
 });
 

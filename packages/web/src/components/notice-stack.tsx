@@ -37,12 +37,30 @@ export default function NoticeStack({ children }: { children: ReactNode }) {
       if (target instanceof Element && target.closest(".ph-sheet"))
         clearOfNotices(target, stack, typing);
     };
-    const onFocus = ({ target }: FocusEvent) => clearOf(target, false);
+    // Never for a pointer: words that move away under it between down and up
+    // would be selected, and the next key would replace them.
+    let pointer = false;
+    const onPointer = () => {
+      pointer = true;
+    };
+    const onKey = () => {
+      pointer = false;
+    };
+    const onFocus = ({ target }: FocusEvent) => {
+      if (!pointer) clearOf(target, false);
+    };
     // A field grows after what was typed is in it.
-    const onInput = ({ target }: Event) => requestAnimationFrame(() => clearOf(target, true));
+    const onInput = ({ target }: Event) =>
+      requestAnimationFrame(() => {
+        if (!pointer) clearOf(target, true);
+      });
+    document.addEventListener("pointerdown", onPointer, true);
+    document.addEventListener("keydown", onKey, true);
     document.addEventListener("focusin", onFocus);
     document.addEventListener("input", onInput);
     return () => {
+      document.removeEventListener("pointerdown", onPointer, true);
+      document.removeEventListener("keydown", onKey, true);
       document.removeEventListener("focusin", onFocus);
       document.removeEventListener("input", onInput);
       watch.disconnect();
