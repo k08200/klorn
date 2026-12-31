@@ -15,6 +15,7 @@ import { contextReader } from "./auto-tidy-context.js";
 import { DAY_MS, moveToTrash, notInLedger, reportTidyFailure, roomLeft } from "./auto-tidy-move.js";
 import type { TidyContext } from "./auto-tidy-rule.js";
 import { usersTidying } from "./auto-tidy-settings.js";
+import { withBodies } from "./mail-text-cache.js";
 import { parseVerificationCode, VERIFICATION_CODE_TTL_MS } from "./verification-code.js";
 
 export const CODE_MAIL_TTL_MS = VERIFICATION_CODE_TTL_MS;
@@ -73,14 +74,15 @@ export async function tidyCodes(userId: string, since: Date, now: Date): Promise
       threadId: true,
       subject: true,
       snippet: true,
-      body: true,
+      updatedAt: true,
     },
     orderBy: { receivedAt: "asc" },
   });
-  const coded = rows.filter(
+  // Only the text of mail still to decide on, and of that only what changed.
+  const undecided = await withBodies(userId, await notInLedger(userId, rows));
+  const fresh = undecided.filter(
     (row) => parseVerificationCode(row.subject, row.snippet, row.body) !== null,
   );
-  const fresh = await notInLedger(userId, coded);
   if (fresh.length === 0) return 0;
   const contextOf = await contextReader(userId, fresh, now);
   const targets = fresh
