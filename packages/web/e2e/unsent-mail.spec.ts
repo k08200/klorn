@@ -337,6 +337,40 @@ for (const then of ["sent from there", "closed", "left open and reloaded"] as co
   });
 }
 
+for (const on of [true, false]) {
+  test(`no answer from the provider while Klorn is open, kept mail ${on ? "on" : "off"}`, async ({
+    page,
+  }) => {
+    const server = await open(page, [kept("u-1")], { on });
+    server.held = true;
+    server.outcome = "SEND_FAILED";
+    if (!on) {
+      // As today: said to be unsent, and the words are back in their window.
+      await page.goto("/email");
+      await page.getByRole("button", { name: "Compose", exact: true }).click();
+      const mail = page.getByRole("dialog", { name: "New message" });
+      await mail.getByRole("textbox", { name: "Recipient" }).fill("dana@example.com");
+      await mail.getByRole("textbox", { name: "Subject" }).fill("Renewal");
+      await mail.getByRole("textbox", { name: "Message" }).fill("Friday works.");
+      await mail.getByRole("button", { name: "Send", exact: true }).click();
+      await expect(page.getByText(/wasn't sent/).first()).toBeVisible({ timeout: 20_000 });
+      await expect(mail.getByRole("textbox", { name: "Message" })).toHaveValue("Friday works.");
+      return;
+    }
+    await button(page, "u-1", "Open").click();
+    const mail = page.getByRole("dialog", { name: "New message" });
+    await mail.getByRole("button", { name: "Send", exact: true }).click();
+    server.mails = [kept("h-1", { state: "unconfirmed", reason: "SEND_FAILED" })];
+    await expect(page.getByText(/may already have been sent/).first()).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByText(/wasn't sent/)).toHaveCount(0);
+    await expect(mail).toBeHidden();
+    await expect(lines(page).filter({ hasText: "Renewal h-1" })).toBeVisible();
+    expect(server.dropped).toEqual(["u-1"]);
+  });
+}
+
 test("one nobody is sure of: the mailbox first, then sending again", async ({ page }) => {
   const server = await open(page, [
     kept("u-1", { state: "unconfirmed", reason: "OUTCOME_UNKNOWN" }),
