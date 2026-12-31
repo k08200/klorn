@@ -48,6 +48,17 @@ Looked up in the founder's own messages to this session. **Decided** is what the
    giving a state to each mail, so that four parcel mails become four things to do; `waiting` although no reply went out;
    asking the model how often the owner has asked; using `flow.mjs` where the table is newer; reading only received mail.
 
+8. **No answer to the owner's own mail after three working days.** Decided: when they are told (urgent one day, a
+   deadline one day before, else three working days). The state is not decided. Proposed: it comes back as `mine`, with
+   the reason ("no answer since Tuesday: ask again?"), because now the owner has something to choose; when they ask
+   again it is `waiting` again, and "leave it" puts it off. Where the AI asks a support desk again by itself it stays
+   `waiting`; after two repeats without an answer it is `mine` (decided).
+9. **Not read by the AI yet.** Not decided. Proposed: shown apart as "not sorted yet", never as `see`: `see` says that
+   there is nothing to do, and nobody knows that yet. If a reading fails for good: `mine`, as in 3.
+10. **83 and 84 count.** 84 is `mine` until the owner has sent the reply, then `done` for this mail; the appointment itself
+   stands in the calendar. 83 is `mine` as long as the AI may not offer times (not passed, not in the product), and
+   `waiting` once times have really been sent, by whoever.
+
 ## What gave 81 and 83 of 86
 
 - Commit `329c57a95`, set 4 (`cases-4a.json`, `cases-4b.json`), `claude-haiku-5-5`, temperature 0, two runs.
