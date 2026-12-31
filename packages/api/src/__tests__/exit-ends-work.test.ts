@@ -64,13 +64,12 @@ describe("the exit without a role", () => {
     expect(over).toBe(true);
   });
 
-  it("goes at once when nothing runs, and a start not yet due never comes", async () => {
+  it("goes at once when nothing runs, and stops the background work first", async () => {
     await start();
     void beforeExit();
     await vi.advanceTimersByTimeAsync(500);
     expect(calls.at(-1)).toBe("connections closed");
-    await vi.advanceTimersByTimeAsync(120_000);
-    expect(calls).not.toContain("schedulers on");
+    expect(calls.lastIndexOf("schedulers on")).toBeLessThan(calls.indexOf("schedulers off"));
   });
 
   it("does not wait for ever, says what it cuts off, and fits in the hosts' 30 s", async () => {
