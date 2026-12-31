@@ -52,7 +52,7 @@ test("refund late: the day has passed, and no mail names the amount", () => {
   const plan = { ...no, kind: "refund_late", promise: { mail: "m3", words: "Your £129 will be back by 15 March." }, promised_by: "2027-03-15", amount: "129" };
   const second = { ...no, kind: "refund_late", promised_by: "2027-03-15" };
   const mails = [order, asked, promise];
-  assert.match(run(plan, second, { mail, mails }).text, /you wrote:[\s\S]*15 March[\s\S]*on which date/);
+  assert.match(run(plan, second, { mail, mails }).text, /I was told:[\s\S]*15 March[\s\S]*on which date/);
   assert.match(run(plan, second, { mail, mails: [...mails, M("m9", "2027-03-14", "other", "Payment in: 129.00")] }).why[0], /later mail names/);
   assert.match(run(plan, second, { mail, mails, now: "2027-03-15T09:00:00Z" }).why[0], /not passed/);
 });
@@ -74,7 +74,7 @@ test("handover: the old number, the first mail and their last answer are all the
   const mails = [M("m2", "2027-03-05", "out", "The lamp SD-41877 flickers. Is it covered?"), M("m3", "2027-03-07", "in", "Case A-55210. Lamps should be dusted weekly.")];
   const plan = { ...no, kind: "handover", old_number: "A-55210", new_number: "F-00318", steps };
   const second = { ...no, kind: "handover" };
-  assert.match(run(plan, second, { mail, mails }).text, /A-55210[\s\S]*F-00318[\s\S]*my mail: “The lamp[\s\S]*your answer:/);
+  assert.match(run(plan, second, { mail, mails }).text, /A-55210[\s\S]*F-00318[\s\S]*my mail: “The lamp[\s\S]*the answer I got:/);
   // A later answer about another case is never pulled in.
   const more = [...mails, M("m8", "2027-03-09", "in", "Case B-77310: the brake is repaired.")];
   assert.doesNotMatch(run(plan, second, { mail, mails: more }).text, /B-77310/);
@@ -114,4 +114,12 @@ test("the same plan speaks Korean and Chinese", () => {
   const at = (lang, owner) => run(plan, second, { mail, mails: [asked, beside], lang, owner }).text;
   assert.match(at("ko", "김하늘"), /3월 5일에 이렇게 여쭈었습니다[\s\S]*김하늘 드림[\s\S]*AI 비서/);
   assert.match(at("zh", "陈安"), /我在3月5日问过[\s\S]*人工客服/);
+});
+
+test("a bare time gets its day, and a Korean label is said from the owner's side", () => {
+  const trip = M("m1", "2027-02-01", "other", "Return: Fri 19 Feb, 17:30 Edinburgh to York, coach F.");
+  const mail = { ...base, body: "주문하신 열차의 출발 시각을 알려 주세요." };
+  const plan = { ...no, kind: "give", asks: [{ asked: "주문하신 열차 출발 시각", value: "17:30", mail: "m1", words: "17:30 Edinburgh to York" }] };
+  const second = { ...no, kind: "give", asks: [{ asked: "출발 시각", value: "17:30" }] };
+  assert.match(run(plan, second, { mail, mails: [trip, asked], lang: "ko", owner: "김하늘" }).text, /- 주문한 열차 출발 시각: 17:30 \(2월 19일\)/);
 });

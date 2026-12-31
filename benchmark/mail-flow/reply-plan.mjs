@@ -61,16 +61,16 @@ const TEXT = {
     old: (n, now) => `예전 번호는 ${n}입니다.${now ? ` (새 번호: ${now})` : ""}`,
     sofar: "지금까지 주고받은 내용입니다.",
     mine: (d, q) => `- ${d}, 제가 보낸 메일: “${q}”`,
-    yours: (d, q) => `- ${d}, 보내 주신 답장: “${q}”`,
+    yours: (d, q) => `- ${d}, 받은 답장: “${q}”`,
     goOn: "이 내용으로 이어서 처리해 주세요.",
     asked: (d, q) => `${d}에 이렇게 여쭈었습니다.\n“${q}”`,
     open: "보내 주신 메일에서는 이 질문의 답을 찾지 못했습니다. 사람 상담원이 이 질문을 보고 답해 주시기 바랍니다.",
     site: (d, q) => `${d}에 말씀드린 대로 사이트에서 답을 볼 수 없습니다. (“${q}”)`,
     byMail: "등록하신 답변 내용을 이 메일로 보내 주세요.",
-    promised: (d, q) => `${d}에 이렇게 안내해 주셨습니다.\n“${q}”`,
+    promised: (d, q) => `${d}에 이렇게 안내받았습니다.\n“${q}”`,
     late: "그 날짜가 지났는데, 돈이 들어왔다는 알림을 아직 받지 못했습니다. 언제 보내셨는지, 아직이라면 언제 들어오는지 날짜를 알려 주세요.",
     agreed: (d, q) => `이 일에는 이미 동의했습니다. ${d}에 보낸 답장입니다.\n“${q}”`,
-    terms: (d, q) => `${d}에 안내해 주신 조건은 이것입니다.\n“${q}”`,
+    terms: (d, q) => `${d}에 안내받은 조건은 이것입니다.\n“${q}”`,
     still: "조건이 같으므로 그대로 진행해 주세요.",
     thanks: (q) => `알려 주시고 처리해 주셔서 감사합니다.${q ? ` (“${q}”)` : ""}`,
     keep: "처리가 끝날 때까지 이 문의를 닫지 말아 주세요.",
@@ -85,16 +85,16 @@ const TEXT = {
     old: (n, now) => `The earlier number is ${n}.${now ? ` It is the same matter as ${now}.` : ""}`,
     sofar: "This is what we have written so far.",
     mine: (d, q) => `- ${d}, my mail: “${q}”`,
-    yours: (d, q) => `- ${d}, your answer: “${q}”`,
+    yours: (d, q) => `- ${d}, the answer I got: “${q}”`,
     goOn: "Please carry on from there.",
     asked: (d, q) => `On ${d} I asked this:\n“${q}”`,
     open: "I did not find the answer to it in your mail. Could a human agent look at this question and answer it, please?",
     site: (d, q) => `As I wrote on ${d}, I cannot read answers on the site. (“${q}”)`,
     byMail: "Please send me the text of your answer by mail.",
-    promised: (d, q) => `On ${d} you wrote:\n“${q}”`,
+    promised: (d, q) => `On ${d} I was told:\n“${q}”`,
     late: "That day has passed and I have had no notice that the money arrived. Could you tell me on which date it was sent, or, if it was not, on which date it will arrive?",
     agreed: (d, q) => `I have already agreed to this. My answer of ${d} was:\n“${q}”`,
-    terms: (d, q) => `The terms you gave on ${d} were:\n“${q}”`,
+    terms: (d, q) => `The terms I was given on ${d} were:\n“${q}”`,
     still: "They are the same, so please go ahead.",
     thanks: (q) => `Thank you for telling me and for taking care of it.${q ? ` (“${q}”)` : ""}`,
     keep: "Please keep this request open until it is settled.",
@@ -149,10 +149,16 @@ function labelOf(a, second, body) {
     const t = flat(x);
     return t && t.length <= 60 && cjkIn(t) === cjkIn(body) && !/\b(?:you|your|yours)\b|您/i.test(t) && !/[?？]/.test(t);
   };
-  if (ok(a.asked)) return flat(a.asked);
+  if (ok(a.asked)) return plain(a.asked);
   const same = (second?.asks ?? []).find((b) => sameValue(b.value, a.value));
-  return same && ok(same.asked) ? flat(same.asked) : null;
+  return same && ok(same.asked) ? plain(same.asked) : null;
 }
+/** "받으신 날" is said to the owner; from the owner it is "받은 날". */
+const plain = (x) =>
+  flat(x)
+    .replace(/하신/g, "한").replace(/하시는/g, "하는").replace(/보내신/g, "보낸").replace(/쓰시는/g, "쓰는").replace(/쓰신/g, "쓴")
+    .replace(/가신/g, "간").replace(/타신/g, "탄").replace(/사신/g, "산").replace(/고객님(?:의|께서)?\s*/g, "").replace(/으신/g, "은").replace(/으시는/g, "는")
+    .replace(/성함/g, "이름");
 
 const wordsIn = (text, words) => holds(text, words) || low(words).split(/[\s,、]+/).every((w) => holds(text, w));
 
@@ -321,20 +327,44 @@ function saidOf(body, solved) {
   return best[1] >= 0.4 && best[0].length <= 200 && !DOUBT_RE.test(best[0]) ? best[0] : "";
 }
 
+/** One line for each mail; the parts of a long one are joined. */
+function oneEach(steps) {
+  const out = [];
+  for (const s of steps) {
+    const same = out.find((o) => o.mail === s.mail);
+    if (!same) out.push({ ...s });
+    else if (!holds(same.words, s.words)) same.words = `${flat(same.words)} … ${flat(s.words)}`;
+  }
+  return out;
+}
+
 /** The reply, word for word from the plan and the fixed sentences. */
 export function render(plan, { mail, mails, lang, owner }) {
   const t = TEXT[lang] ?? TEXT.en;
   const day = (id) => t.day(new Date(`${mails.find((m) => m.id === id).at}T00:00:00Z`));
   const dir = (id) => mails.find((m) => m.id === id).dir;
+  /** The whole mail when it is short, so that nothing it says is cut away. */
+  const whole = (x, limit = 300) => {
+    const text = flat(mails.find((m) => m.id === x.mail).text);
+    return text.length <= limit ? text : flat(x.words);
+  };
+  /** A bare time gets the day that stands beside it in the source. */
+  const withDay = (a) => {
+    const v = shownDay(a.value);
+    const day = /^\D{0,3}\d{1,2}[:시点]\d{0,2}\D{0,3}$/.test(v) ? dayIn(sentenceWith(mails.find((m) => m.id === a.mail)?.text ?? "", a.words)) : null;
+    if (!day) return v;
+    const [m, d] = day.split("-").map(Number);
+    return `${v} (${t.day(new Date(Date.UTC(2000, m - 1, d)))})`;
+  };
   const shownDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? t.day(new Date(`${v}T00:00:00Z`)) : flat(v));
   const p = [];
   const about = plan.number ? t.about(flat(plan.number)) : "";
   if (plan.kind === "give")
-    p.push([t.give, ...plan.asks.map((a) => t.item(a.label ?? flat(a.asked), shownDay(a.value)))].join("\n"));
+    p.push([t.give, ...plan.asks.map((a) => t.item(a.label ?? flat(a.asked), withDay(a)))].join("\n"));
   if (plan.kind === "handover")
     p.push(
       t.old(flat(plan.old_number), plan.new_number ? flat(plan.new_number) : ""),
-      [t.sofar, ...plan.steps.map((s) => (dir(s.mail) === "out" ? t.mine : t.yours)(day(s.mail), flat(s.words)))].join("\n"),
+      [t.sofar, ...oneEach(plan.steps).map((s) => (dir(s.mail) === "out" ? t.mine : t.yours)(day(s.mail), whole(s)))].join("\n"),
       t.goOn,
     );
   if (plan.kind === "ask_again") {
@@ -351,7 +381,7 @@ export function render(plan, { mail, mails, lang, owner }) {
     p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), t.byMail);
   if (plan.kind === "refund_late") p.push(about, t.promised(day(plan.promise.mail), flat(plan.promise.words)), t.late);
   if (plan.kind === "same_yes")
-    p.push(about, t.agreed(day(plan.yes.mail), flat(plan.yes.words)), t.terms(day(plan.terms.mail), flat(plan.terms.words)), t.still);
+    p.push(about, t.agreed(day(plan.yes.mail), flat(plan.yes.words)), t.terms(day(plan.terms.mail), whole(plan.terms)), t.still);
   if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)));
   if (plan.kind !== "thanks" && CLOSES_RE.test(mail.body)) p.push(t.keep);
   const name = owner || "";
