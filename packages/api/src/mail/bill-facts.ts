@@ -145,24 +145,21 @@ const EARLIER_PAYMENT =
 const METHOD =
   /\bauto-?pay\b|\bdirect\s+debit\b|자동\s?(?:이체|납부|결제)|自动扣(?:款|费)(?!成功)/giu;
 
-/** "10月电费", "9월분": the month a bill is for, not a day in it. */
-const BILL_MONTH =
-  /(?<!\d)(\d{1,2})\s?(?:월\s?(?:분|[가-힣]{0,6}(?:요금|료|비|세)(?![가-힣]))|月[\u4e00-\u9fff]{0,4}(?:费|账单))/gu;
-const billMonths = (text: string) => [...text.matchAll(BILL_MONTH)].map((match) => match[1]);
+/** In the body a receipt is as often one to keep or to send. */
+const RECEIPT = /\breceipts?\b|영수증|收据/giu;
 
-function saysPaid(subject: string, head: string): boolean {
+/** `total`: a line that names other amounts only speaks of another bill. */
+function saysPaid(subject: string, head: string, total: Money | null): boolean {
   if (PAID.test(subject)) return true;
-  const own = billMonths(subject);
-  const another = (line: string) => {
-    const months = billMonths(line);
-    return own.length > 0 && months.length > 0 && !months.some((month) => own.includes(month));
-  };
-  return head
-    .split("\n")
-    .some(
-      (line) =>
-        !EARLIER_PAYMENT.test(line) && !another(line) && PAID.test(line.replace(METHOD, " ")),
-    );
+  return head.split("\n").some((line) => {
+    if (EARLIER_PAYMENT.test(line) || !PAID.test(line.replace(METHOD, " ").replace(RECEIPT, " "))) {
+      return false;
+    }
+    // "Payment received -$41.00": taken off this bill, so it is the last one's.
+    if (total && /[-−–]\s?[$£€₩¥]?\s?\d[\d,.]*\s*$/u.test(line)) return false;
+    const amounts = total ? findMoney(line) : [];
+    return amounts.length === 0 || amounts.some(({ amount }) => amount === total?.amount);
+  });
 }
 
 /** The mail's own words as every amount is read from them: bounded, Han simplified. */
@@ -176,7 +173,8 @@ export function billText(mail: Pick<BillMail, "subject" | "body">): string {
 
 /**
  * `told`: the total the mail's own markup or the model names, already checked against
- * the mail's text. It must agree with the total the rules read, when they read one.
+ * the mail's text. The markup's must agree with the total the rules read, when they read
+ * one; the model's goes before it.
  * The model says besides that the bill comes back every month (`recurring`), which no
  * subject needs to say then.
  */
@@ -206,11 +204,12 @@ export function readBill(mail: BillMail, told: ToldTotal | null = null): BillFac
   const kind = named ?? kindOf(head) ?? (recurring ? "automatic" : "other");
   // A "statement" of nobody knows what is as likely money the user has.
   if (kind === "other" && /\bstatements?\b/iu.test(subject)) return null;
-  const paid = saysPaid(subject, head);
-  const read = billTotal(text) ?? (paid ? onlyAmountIn(text) : null);
-  // Two sources with two amounts: neither.
-  if (told && read && (told.amount !== read.amount || told.currency !== read.currency)) return null;
+  const read = billTotal(text) ?? (saysPaid(subject, head, null) ? onlyAmountIn(text) : null);
+  // The model names the amount asked for; the mail's markup may mean another: then neither.
+  const differ = told && read && (told.amount !== read.amount || told.currency !== read.currency);
+  if (differ && !told.recurring) return null;
   const total = told ? { amount: told.amount, currency: told.currency } : read;
+  const paid = saysPaid(subject, head, total);
   const account = accountIn(text);
   if (!total || account === undefined) return null;
   return { kind, sure: named !== undefined, ...total, account, paid };
@@ -294,12 +293,25 @@ export function compareBill(
   others: readonly DatedBill[],
   unread: readonly Date[] = [],
 ): BillComparison | null {
+  // A sender may announce a bill and later say it is paid: each is compared with its
+  // like. Only where that gives nothing do both kinds count, as when the words changed.
+  const like = others.filter(({ paid }) => paid === bill.paid);
+  return (
+    compareWith(bill, like, unread) ??
+    (like.length < others.length ? compareWith(bill, others, unread) : null)
+  );
+}
+
+function compareWith(
+  bill: DatedBill,
+  others: readonly DatedBill[],
+  unread: readonly Date[] = [],
+): BillComparison | null {
   const like = others
     .filter(
       (other) =>
         other.receivedAt < bill.receivedAt &&
         (other.kind === bill.kind || !other.sure || !bill.sure) &&
-        other.paid === bill.paid &&
         other.currency === bill.currency &&
         other.account === bill.account,
     )

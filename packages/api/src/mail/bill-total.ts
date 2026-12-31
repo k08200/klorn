@@ -56,6 +56,13 @@ interface Candidate extends Money {
   off: boolean;
 }
 
+/** "Your cover is paid: we collected": what follows the colon is about the amount. */
+const lastClause = (label: string) =>
+  label
+    .split(/[:：;；]\s*/u)
+    .filter((part) => /\p{L}/u.test(part))
+    .at(-1) ?? label;
+
 function judge(line: string, above: string, money: FoundMoney, from: number): Candidate {
   const before = line.slice(Math.max(from, money.start - LABEL_CHARS), money.start);
   // "-17,250원" comes off the bill.
@@ -63,13 +70,16 @@ function judge(line: string, above: string, money: FoundMoney, from: number): Ca
   const minus =
     /\s[-−–]$/u.test(before) ||
     (/[-−–]\s*$/u.test(before) && !/[\p{L}):]\s*[-–]\s*$/u.test(before));
-  const own = before.replace(/[\s:：|*•.,…(（-]+/gu, " ").trim();
+  const own = before
+    .replace(/[\s|*•.,…(（-]+/gu, " ")
+    .replace(/[\s:：]+$/u, "")
+    .trim();
   const label = own === "" && from === 0 ? above.slice(-LABEL_CHARS) : own;
   const taken = { amount: money.amount, currency: money.currency };
   if (
     minus ||
     money.amount <= 0 ||
-    NOT_THIS.test(label) ||
+    NOT_THIS.test(lastClause(label)) ||
     NOT_THIS_AFTER.test(line.slice(money.end, money.end + AFTER_CHARS))
   )
     return { ...taken, score: 0, aside: true, off: minus || DISCOUNT.test(label) };
@@ -138,12 +148,15 @@ const sameMoney = (a: Money, b: Money): boolean =>
  * A larger amount of the same money that nothing sets aside: then `total` may be only
  * a part of it. Not when what comes off the bill makes up the difference.
  */
-function outdone(total: Money, candidates: readonly Candidate[]): boolean {
+function outdone(total: Money, candidates: readonly Candidate[], speaks = 0): boolean {
   const alike = candidates.filter((one) => one.currency === total.currency);
   const off = alike.reduce((sum, one) => sum + (one.off ? one.amount : 0), 0);
   // "Last bill 3,408.12, paid 3,408.12": set aside once, it is set aside wherever it stands.
   const aside = new Set(alike.flatMap((one) => (one.aside ? [one.amount] : [])));
-  return alike.some((one) => !aside.has(one.amount) && one.amount - off > total.amount + 0.005);
+  return alike.some(
+    (one) =>
+      !aside.has(one.amount) && one.amount - off > total.amount + 0.005 && one.score >= speaks,
+  );
 }
 
 /**
@@ -197,7 +210,10 @@ export function confirmedTotal(text: string, stated: string): Money | null {
   if (standing.some((one) => one.currency !== total.currency)) return null;
   if (found && standing.every((one) => one.aside)) return null;
   if (standing.length > 0 && isOutspoken(standing, candidates)) return null;
-  return outdone(total, candidates) ? null : total;
+  // A larger amount competes only when its own words ask for it as much: a deposit, a
+  // budget or a yearly sum that says nothing of the kind does not.
+  const said = Math.max(0, ...standing.map((one) => one.score));
+  return outdone(total, candidates, said >= 2 ? said : 0) ? null : total;
 }
 
 const NUMBER = /\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?/u;

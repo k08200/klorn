@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastDayIn, onlyDayIn } from "../mail/day-text.js";
+import { lastDayIn } from "../mail/day-text.js";
 import { simplified } from "../mail/han-text.js";
 
 /** A Wednesday. */
@@ -59,10 +59,5 @@ describe("the last day a mail names", () => {
     "version 3.11.12",
   ])("is not guessed from: %s", (text) => {
     expect(read(text)).toBeNull();
-  });
-  it("is the only one when no other is named", () => {
-    expect(onlyDayIn("on 7 March", FROM)).toBe("2027-03-07");
-    expect(onlyDayIn("on 7 March or 8 March", FROM)).toBeNull();
-    expect(onlyDayIn("within 30 days", FROM)).toBeNull();
   });
 });

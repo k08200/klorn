@@ -22,7 +22,7 @@ export const MAIL_TOTAL_EVENT = "mail_total";
 /** Past the days a bill looks back (bill-note.ts). */
 export const TOLD_TOTAL_KEEP_DAYS = 220;
 /** Bump when the question or billText changes: older answers are then not used. */
-const VERSION = 1;
+const VERSION = 2;
 
 const askId = (emailId: string) => `${VALUE_ASK_EVENT}:${emailId}`;
 const markupId = (emailId: string) => `${MAIL_TOTAL_EVENT}:${emailId}`;

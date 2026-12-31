@@ -168,7 +168,8 @@ const WORD_NUMBER: Record<string, number> = { one: 1, two: 2, three: 3, six: 6, 
 const SPAN =
   /(?<![\d.,第这])(\d{1,3}|[一两二三四五六七八九十]{1,3}|\b(?:one|two|three|six|twelve))\s?(?:(days?\b)|(weeks?\b|주(?:일|간)?\s?(?:안|이내|내|동안)|(?:周|星期|礼拜)(?:之?内|有效))|(months?\b)|(일)(?:간|\s?(?:이내|동안|내|안)|이\s?지나면|(?<=(?:부터|기간은?)\s?\d{1,3}\s?일)입니다)|(天)(?:内|有效)?|(개월)|(个月)|(years?\b|년\s?(?:이내|내|안)|年(?:之?内|有效)))/giu;
 
-function countOf(text: string): number {
+/** A count in digits, Han numerals or an English word; 0 when it is none. */
+export function countOf(text: string): number {
   if (/^\d+$/.test(text)) return Number(text);
   const word = WORD_NUMBER[text.toLowerCase()];
   if (word) return word;
@@ -189,7 +190,7 @@ function monthsLater(from: string, months: number): string {
 const GONE_THEN = /^[^\d\n]{0,10}(?:清零|作废|失效|소멸|사라)/u;
 
 /** Every day `text` names, in order; spans aside. */
-function daysIn(text: string, from: string): string[] {
+export function daysIn(text: string, from: string): string[] {
   const days = new Set<string>();
   const gone = new Set<string>();
   for (const [pattern, read] of [...PATTERNS, ...WRITTEN, ...SAID]) {
@@ -201,12 +202,6 @@ function daysIn(text: string, from: string): string[] {
     }
   }
   return [...days].filter((day) => !(gone.has(day) && days.has(addDaysToDateKey(day, -1)))).sort();
-}
-
-/** The one day `text` names in full; null when it names none or several. */
-export function onlyDayIn(text: string, from: string): string | null {
-  const days = daysIn(text, from);
-  return days.length === 1 ? days[0] : null;
 }
 
 /** "Cat, 9 years": in English a span of years only where it says how long something holds. */
