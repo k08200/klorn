@@ -834,8 +834,44 @@ const CHANGED_ROWS_SQL =
   'LEFT JOIN "EmailMessage" t ON t."userId" = $3 AND t."gmailId" = k."key" ' +
   'WHERE COALESCE((extract(epoch FROM t."updatedAt") * 1000)::bigint::text, $4::text) <> k."version"';
 
+/** The backfill scan of judge/email-firewall.ts, for a user under policy v3. */
+const UNJUDGED_SQL =
+  'SELECT r."id" FROM ( SELECT e."id", e."receivedAt" FROM "EmailMessage" e ' +
+  'WHERE e."userId" = $1 AND e."receivedAt" >= $2 AND e."createdAt" <= $3 ' +
+  'ORDER BY e."receivedAt" DESC LIMIT $4 ) r WHERE NOT EXISTS ( SELECT 1 FROM "AttentionItem" a ' +
+  `WHERE a."userId" = $5 AND a."source" = 'EMAIL' AND a."sourceId" = r."id" ) ` +
+  'ORDER BY r."receivedAt" ASC LIMIT $6';
+
+function unjudged(db: FakeDb, values: unknown[]): Row[] {
+  const [userId, cutoff, youngest, scan, owner, batch] = values as [
+    string,
+    Date,
+    Date,
+    number,
+    string,
+    number,
+  ];
+  const time = (row: Row) => (row.receivedAt as Date).getTime();
+  const judged = (row: Row) =>
+    (db.tables.attentionItem ?? []).some(
+      (item) => item.userId === owner && item.source === "EMAIL" && item.sourceId === row.id,
+    );
+  return (db.tables.emailMessage ?? [])
+    .filter((r) => r.userId === userId && time(r) >= cutoff.getTime())
+    .filter((r) => (r.createdAt as Date).getTime() <= youngest.getTime())
+    .sort((a, b) => time(b) - time(a))
+    .slice(0, scan)
+    .filter((row) => !judged(row))
+    .reverse()
+    .slice(0, batch)
+    .map(({ id }) => ({ id }));
+}
+
 async function queryRaw(db: FakeDb, statement: unknown): Promise<Row[]> {
   const { text, values } = statement as { text?: string; values?: unknown[] };
+  if (typeof text === "string" && normalisedSql(text) === UNJUDGED_SQL) {
+    return unjudged(db, values ?? []);
+  }
   if (typeof text !== "string" || normalisedSql(text) !== CHANGED_ROWS_SQL) {
     throw new Error(`fake-db: unsupported raw query: ${String(text)}`);
   }

@@ -10,7 +10,7 @@
  * cycle. Must NOT import email-sync.ts (the sync orchestrator imports THIS).
  */
 
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
 import { mailAutoTidyOpenTo } from "../config.js";
 import { prisma } from "../db.js";
@@ -941,6 +941,34 @@ const BACKFILL_SCAN_LIMIT = 200;
 const BACKFILL_BATCH = 10;
 
 /**
+ * Among the BACKFILL_SCAN_LIMIT newest recent mails, those without an
+ * AttentionItem: at most BACKFILL_BATCH, the oldest first so a backlog drains in
+ * arrival order. The database compares the two tables, because this runs on
+ * every sync tick for every user and almost always finds nothing.
+ */
+async function unjudgedMailIds(userId: string): Promise<string[]> {
+  const cutoff = new Date(Date.now() - BACKFILL_LOOKBACK_MS);
+  const oldEnough = isJudgeV3PolicyEnabled(userId)
+    ? Prisma.sql`AND e."createdAt" <= ${new Date(Date.now() - V3_BACKFILL_MIN_AGE_MS)}`
+    : Prisma.empty;
+  const rows = await prisma.$queryRaw<{ id: string }[]>(Prisma.sql`
+    SELECT r."id"
+    FROM (
+      SELECT e."id", e."receivedAt" FROM "EmailMessage" e
+      WHERE e."userId" = ${userId} AND e."receivedAt" >= ${cutoff} ${oldEnough}
+      ORDER BY e."receivedAt" DESC
+      LIMIT ${BACKFILL_SCAN_LIMIT}
+    ) r
+    WHERE NOT EXISTS (
+      SELECT 1 FROM "AttentionItem" a
+      WHERE a."userId" = ${userId} AND a."source" = 'EMAIL' AND a."sourceId" = r."id"
+    )
+    ORDER BY r."receivedAt" ASC
+    LIMIT ${BACKFILL_BATCH}`);
+  return rows.map(({ id }) => id);
+}
+
+/**
  * Re-judge recently-synced emails that have no AttentionItem.
  *
  * The inline judge (above) is fire-and-forget: a transient LLM/DB failure, or
@@ -953,35 +981,7 @@ const BACKFILL_BATCH = 10;
  * re-judged.
  */
 export async function backfillEmailAttentionItems(userId: string): Promise<number> {
-  const cutoff = new Date(Date.now() - BACKFILL_LOOKBACK_MS);
-  const youngest = isJudgeV3PolicyEnabled(userId)
-    ? { createdAt: { lte: new Date(Date.now() - V3_BACKFILL_MIN_AGE_MS) } }
-    : {};
-  // The scan reads ids only. It runs on every sync tick for every user and
-  // almost always finds nothing to judge, so reading the judgeable columns
-  // (the body above all) for all BACKFILL_SCAN_LIMIT rows moved ~1.5 GB a day
-  // from the database to throw away. Those columns are read below for the at
-  // most BACKFILL_BATCH rows that are actually judged.
-  const recent = (await prisma.emailMessage.findMany({
-    where: { userId, receivedAt: { gte: cutoff }, ...youngest },
-    select: { id: true },
-    orderBy: { receivedAt: "desc" },
-    take: BACKFILL_SCAN_LIMIT,
-  })) as Array<{ id: string }>;
-  if (recent.length === 0) return 0;
-
-  const judged = (await prisma.attentionItem.findMany({
-    where: { userId, source: "EMAIL", sourceId: { in: recent.map((e) => e.id) } },
-    select: { sourceId: true },
-  })) as Array<{ sourceId: string }>;
-  const judgedIds = new Set(judged.map((a) => a.sourceId));
-
-  // Oldest-first within the batch so a backlog drains in arrival order.
-  const unjudgedIds = recent
-    .filter((e) => !judgedIds.has(e.id))
-    .reverse()
-    .slice(0, BACKFILL_BATCH)
-    .map((e) => e.id);
+  const unjudgedIds = await unjudgedMailIds(userId);
   if (unjudgedIds.length === 0) return 0;
 
   const rows = (await prisma.emailMessage.findMany({
