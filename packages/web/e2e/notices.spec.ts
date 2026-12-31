@@ -41,7 +41,19 @@ async function open(page: Page, path: string, { alerts = false, update = false }
     renderHtml: null,
     unsubscribe: null,
     attachments: [
-      { id: "a-1", filename: "contract.pdf", mimeType: "application/pdf", size: 482_000 },
+      {
+        id: "a-1",
+        filename: "contract.pdf",
+        mimeType: "application/pdf",
+        size: 482_000,
+        summary: null,
+        textPreview: null,
+        keyPoints: [],
+        extractedFields: {},
+        category: null,
+        analysisStatus: "DONE",
+        analysisError: null,
+      },
     ],
     canForward: true,
     canReply: true,
@@ -114,13 +126,25 @@ const covered = (page: Page) =>
     const out: string[] = [];
     const name = (el: Element) =>
       (el.textContent || el.getAttribute("aria-label") || el.tagName).trim();
+    /** The part of it that is drawn: what a scrolled pane cuts off is not there. */
+    const drawn = (el: Element) => {
+      let { left, top, right, bottom } = el.getBoundingClientRect();
+      for (let up = el.parentElement; up; up = up.parentElement) {
+        if (getComputedStyle(up).overflowY === "visible") continue;
+        const pane = up.getBoundingClientRect();
+        left = Math.max(left, pane.left);
+        right = Math.min(right, pane.right);
+        top = Math.max(top, pane.top);
+        bottom = Math.min(bottom, pane.bottom);
+      }
+      return { left, top, right, bottom };
+    };
     for (const el of document.querySelectorAll("button, a[href], input, textarea")) {
-      const box = el.getBoundingClientRect();
-      const x = box.left + box.width / 2;
-      if (box.width < 4 || x < 0 || x > innerWidth) continue;
-      for (const y of [box.top + 2, box.top + box.height / 2, box.bottom - 2]) {
-        const top = y < 0 || y > innerHeight ? null : document.elementFromPoint(x, y);
-        const over = top?.closest(notices);
+      const { left, top, right, bottom } = drawn(el);
+      if (right - left < 4 || bottom - top < 4) continue;
+      const x = (left + right) / 2;
+      for (const y of [top + 2, (top + bottom) / 2, bottom - 2]) {
+        const over = document.elementFromPoint(x, y)?.closest(notices);
         if (over && !over.contains(el)) out.push(`${name(el)} under ${name(over)}`);
       }
     }
@@ -199,7 +223,8 @@ test.describe("1202×832", () => {
     await expect.poll(() => covered(page)).toEqual([]);
   });
 
-  test("the line about a missing file joins the others", async ({ page }) => {
+  test("the line about a missing file joins the others", async ({ page, consoleGuard }) => {
+    consoleGuard.allow(/status of 404/);
     await open(page, "/today", { update: true });
     // Words not sent yet: the page does not load itself again.
     await page.getByRole("button", { name: "Write my own" }).click();
