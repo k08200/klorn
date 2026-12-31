@@ -552,7 +552,11 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
       ref={rootRef}
       tabIndex={-1}
       onKeyDown={onKeyDown}
-      style={fillHeight === undefined ? undefined : { height: fillHeight }}
+      style={
+        fillHeight === undefined
+          ? undefined
+          : { height: `calc(${fillHeight}px + var(--cal-below, 0px))` }
+      }
       className={`flex h-[calc(100dvh-4rem)] min-h-[32rem] flex-col gap-3 outline-none max-rail:h-auto ${
         people ? "ph-cal" : "p-pane"
       }`}
@@ -759,6 +763,7 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
 
         {(finding || (selected && wide)) && (
           <div
+            data-cal-scroll
             className={`flex flex-col gap-3 overflow-y-auto ${
               findFills ? "min-w-0 flex-1" : "w-[22.5rem] shrink-0"
             }`}
