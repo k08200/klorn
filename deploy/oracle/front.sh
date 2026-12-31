@@ -16,8 +16,9 @@
 #
 # Asks the target from inside Caddy's container first, so the way itself is tested
 # too. Anything but a healthy API with this commit changes nothing (exit 1).
-# Exit 3: Caddy already sends users there, but the file could not be written, so
-# a restart of Caddy would go back to the old one.
+# Exit 3: do not go back to the old side. Either Caddy already sends users there,
+# but the file could not be written, so a restart of Caddy would go back to the old
+# one; or it sees neither word, and nobody knows where the users go.
 set -uo pipefail
 DIR=${KLORN_DIR:-/opt/klorn}
 C=${CADDY_CONTAINER:-klorn-caddy-1}
@@ -37,7 +38,8 @@ known() {
 word() {
 	install -d -m 700 "$DIR/front" && (umask 077; printf %s "$1" >"$WORD.next") && sync "$WORD.next" && mv "$WORD.next" "$WORD"
 }
-seen() { [ "$(docker exec "$C" cat /etc/caddy/front/to 2>/dev/null)" = "$1" ]; }
+# What Caddy itself sees. No answer, or no file, is never a yes.
+seen() { local x; x=$(docker exec "$C" cat /etc/caddy/front/to 2>/dev/null) && [ -n "$x" ] && [ "$x" = "$1" ]; }
 # Caddy keeps the running configuration when the new one is refused. Requests
 # under way finish on the old API; live connections (/ws) are closed and come back.
 load() {
@@ -75,7 +77,12 @@ fi
 
 if [ "${1:-}" = mend ]; then
 	old=$(now)
-	known "$old" && [[ $old =~ ^[a-z0-9.-]+:[0-9]+$ ]] && { echo "OK, users go to $old"; exit 0; }
+	if known "$old" && [[ $old =~ ^[a-z0-9.-]+:[0-9]+$ ]]; then
+		# The word on this VM says nothing if Caddy does not see it.
+		[ "$(line)" != "$FILE" ] || seen "${old%:3001}" ||
+			{ echo "LOOK AT IT NOW: Caddy does not see the folder, make its container anew with compose.two.yml"; exit 2; }
+		echo "OK, users go to $old"; exit 0
+	fi
 	[ "$(line)" = "$FILE" ] && [ -r "$DIR/sides" ] || stop "no word to put right here"
 	exec 8>"$DIR/sides.lock"; flock -n 8 || stop "another order runs"
 	# The side that really holds the work, as it says itself, not as a file says.
@@ -99,6 +106,9 @@ known "$to" || stop "$to is not one of the two sides"
 health=$(docker exec "$C" wget -T 5 -qO- "http://$to/api/health" 2>/dev/null) || stop "$to does not answer"
 grep -q '"status":"ok"' <<<"$health" || stop "$to is not healthy"
 grep -q "$commit" <<<"$health" || stop "$to runs another commit"
+# Before anything is moved: does Caddy see the word at all?
+[ "$(line)" != "$FILE" ] || [ ! -s "$WORD" ] || seen "$(cat "$WORD")" ||
+	stop "Caddy does not see the folder: make its container anew with compose.two.yml"
 [ -n "$only" ] && { echo "OK $to"; exit 0; }
 
 old=$(now)
@@ -106,7 +116,10 @@ if [ "$(line)" = "$FILE" ]; then
 	[[ $to == *:3001 ]] || stop "the port must be 3001"
 	before=$(cat "$WORD" 2>/dev/null)
 	word "${to%:3001}" || stop "the word was not written, users stay on $old"
-	seen "${to%:3001}" || { word "$before"; stop "Caddy does not see the new word, users stay on $old"; }
+	seen "${to%:3001}" || {
+		word "$before" && seen "$before" && stop "Caddy did not see the new word, users stay on $old"
+		echo "LOOK AT IT NOW: Caddy sees neither the new word nor the old one, nobody knows where the users go"; exit 3
+	}
 else
 	load "$to"
 fi
