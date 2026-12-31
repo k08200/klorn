@@ -64,9 +64,19 @@ function byPrivacy(c) {
   return { ...rest, ready: reply, gold: { ...c.gold, state: "mine", send: "draft", ring: true, why: `Personal data: the owner sends them. ${c.gold.why}` } };
 }
 
+/**
+ * The founder's rule after reading the replies of sets 30 and 31: a last confirmation (23, 84) is
+ * written by the AI and sent by a person.
+ */
+function byConfirmation(c) {
+  if (![23, 84].includes(c.situation) || c.gold.send !== "alone") return c;
+  return { ...c, gold: { ...c.gold, state: "mine", send: "tap", ring: true, why: `A last confirmation: the owner sends it. ${c.gold.why}` } };
+}
+
 export const loadDetailCases = (set = 3) =>
   ["a", "b", "c"]
     .map((p) => new URL(`./cases-${set}${p}.json`, import.meta.url))
     .filter((u) => existsSync(u))
     .flatMap((u) => JSON.parse(readFileSync(u, "utf8")).cases)
-    .map(byPrivacy);
+    .map(byPrivacy)
+    .map(byConfirmation);

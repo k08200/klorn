@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { HARMLESS, OWNER_SENDS, holdsPersonal, keepAfter, keepBefore, listsHold, newCost, noticeFor, ofSomebodyElse, render } from "./reply-plan.mjs";
+import { decide } from "./personal.mjs";
+import { CONFIRM_KINDS, DRAFT_ACTIONS, HARMLESS, OWNER_CONFIRMS, OWNER_SENDS, holdsPersonal, keepAfter, keepBefore, liesReady, listsHold, newCost, noticeFor, ofSomebodyElse, render } from "./reply-plan.mjs";
 
 const desk = "Help <help@shop.example>";
 const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : desk) => ({ id, at, dir, from, text });
@@ -17,7 +18,8 @@ function run(plan0, second0, ctx) {
   const all = [...keepBefore(c), ...keepAfter(plan, second, c)];
   // Data are never sent alone; the other checks say whether the text may lie ready for the owner.
   assert.equal(all.includes(OWNER_SENDS), plan.kind === "give" && all.length > 0 && !all[0].startsWith("no plan"));
-  const why = all.filter((x) => x !== OWNER_SENDS);
+  assert.equal(all.includes(OWNER_CONFIRMS), CONFIRM_KINDS.includes(plan.kind) && !all[0].startsWith("no plan"));
+  const why = all.filter((x) => ![OWNER_SENDS, OWNER_CONFIRMS].includes(x));
   return { why, text: why.length ? null : render(plan, c), notice: noticeFor(plan, all, c) };
 }
 
@@ -71,7 +73,7 @@ test("same yes: only on the same terms, and never for something final", () => {
   const plan = { ...no, kind: "same_yes", yes: { mail: "m4", words: "Yes, please move it on 25 March." }, terms: { mail: "m3", words: "We move your data on 25 March at 2:00, free." } };
   const second = { ...no, kind: "same_yes" };
   const mails = [asked, terms, yes];
-  assert.match(run(plan, second, { mails, mail: { ...base, body: "Is 25 March at 2:00 fine for the move?" } }).text, /Yes, please go ahead\. I replied on/);
+  assert.match(run(plan, second, { mails, mail: { ...base, body: "Is 25 March at 2:00 fine for the move?" } }).text, /Yes, please do go ahead, thank you\. Nothing has changed since I wrote on/);
   assert.match(run(plan, second, { mails, mail: { ...base, body: "Is 28 March fine for the move?" } }).why[0], /not the ones agreed: 28/);
   assert.ok(run(plan, second, { mails, mail: { ...base, body: "Shall we delete the old copy too?" } }).why.length);
 });
@@ -523,4 +525,25 @@ test("a late refund names its amount, also when the day stands in another mail",
   const { why, text } = run(plan, { ...no, kind: "refund_late", promised_by: "2027-03-10" }, { mail: { ...base, body: "It should be all settled by now, I think." }, mails });
   assert.deepEqual(why.filter((x) => !/settle/.test(x)), []);
   if (text) assert.match(text, /The amount is £220\./);
+});
+
+test("a last confirmation is written by the AI and sent by a person, always", () => {
+  const next = { step: "does_what_was_agreed", words: null, risks: [] };
+  const mails = [M("m1", "2027-03-01", "in", "We could move your locker to row 2. It is free and you can change back at any time. Shall we?"), M("m2", "2027-03-02", "out", "Yes, row 2 please.")];
+  for (const [lang, asks, again, rude] of [["en", /Shall it go like this\?.*edit it before/, /Yes, please do go ahead, thank you/, /I replied/], ["ko", /이렇게 보낼까요\?.*고친 뒤에 보내실/, /진행해 주시면 감사하겠습니다/, /그렇게 답장을 드렸습니다/], ["zh", /这样发送可以吗？.*修改再发送/, /麻烦您就这样安排/, /也回过信/]]) {
+    const plan = { ...no, kind: "same_yes", yes: { mail: "m2", words: "Yes, row 2 please." }, terms: { mail: "m1", words: "We could move your locker to row 2." }, next };
+    const mail = { ...base, body: "Row 2, free, change back at any time: is that right?" };
+    const c = { now: "2027-03-20T10:00:00Z", owner: "Ada Quill", lang, mail, mails };
+    const why = keepAfter(plan, { ...no, kind: "same_yes", next }, c);
+    assert.deepEqual(why, [OWNER_CONFIRMS]);
+    assert.ok(liesReady(why));
+    assert.match(noticeFor(plan, why, c), asks);
+    assert.match(render(plan, c), again);
+    assert.doesNotMatch(render(plan, c), rude);
+    // What a person has allowed does not lift it.
+    const person = { start: "alone", words: [{ key: "*|same_yes", may: true, at: "2027-01-01" }], events: [] };
+    assert.equal(decide({ why: [...why], person, address: "help@shop.example", kind: "same_yes", now: Date.parse(c.now) }).send, false);
+  }
+  assert.ok(!liesReady([OWNER_CONFIRMS, "the address is new"]));
+  assert.deepEqual(DRAFT_ACTIONS, ["send", "edit", "dismiss"]);
 });

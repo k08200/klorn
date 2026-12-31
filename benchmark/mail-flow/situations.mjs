@@ -35,7 +35,7 @@ export const GROUPS = {
     [20, "Asked three times or more in the history, and still no answer", "mine", "draft", "Count the owner's questions. Sum up and propose another way."],
     [21, "Asks for an identity document or certificate", "mine", "draft", "List what is accepted, what must be visible and what may be covered."],
     [22, "Asks to approve something that cannot be undone", "mine", "tap", "Name the account, the date and what is lost."],
-    [23, "Asks again for an approval the owner already gave", "waiting", "alone", "Only when the terms are the same and it can be undone; quote the earlier approval. If the terms changed or it cannot be undone: mine, tap."],
+    [23, "Asks again for an approval the owner already gave", "mine", "tap", "Rings. The reply lies ready and quotes the earlier approval; a person looks at it, changes it if need be and sends it. If the terms changed or it cannot be undone, the notice says so and no reply lies ready."],
     [24, "Contradicts what they said before", "mine", "draft", "Put both sentences side by side."],
     [25, "The case number changed and the earlier context is lost", "waiting", "alone", "Send the old number and a summary."],
     [26, "Will close the case within 24 hours without an answer", "mine", "draft", "Rings, also when what they ask for is in the owner's mail: the owner sends it."],
@@ -110,7 +110,7 @@ export const GROUPS = {
     [81, "Turns the owner down and offers another chance", "mine", "draft", "If it only says \"apply again some day\": done, none."],
     [82, "A sign-in code or password reset although the owner did nothing", "see", "none", "Only when the history says so. Warn: do not pass it on."],
     [83, "Asks when the owner is free, without naming times", "waiting", "alone", "Offer about three free times from the calendar, with the time zone. Never the calendar itself. A stranger, no free time in those days, or a cost: mine, draft."],
-    [84, "Asks whether an appointment stands, naming its day and hour", "waiting", "alone", "Only when the calendar has this very entry with them, firm, at the same time and place, and nothing over it. If anything differs, or they want to move it: mine, draft."],
+    [84, "Asks whether an appointment stands, naming its day and hour", "mine", "tap", "Rings. The reply lies ready for a person to send only when the calendar has this very entry with them, firm, at the same time and place, and nothing over it. If anything differs, or they want to move it: mine, draft."],
   ],
 };
 

@@ -61,6 +61,17 @@ const ONLY_ASKS = ["ask_again", "send_by_mail", "refund_late"];
  * The founder's rule of 2026-12-31: personal data never leave without the owner. A reply that
  * tells the desk something from the mailbox is written, shown and announced, not sent.
  */
+/**
+ * "Shall we go ahead?", "does Friday stand?": the last word is a person's, always. Things may have
+ * changed on the phone since. The reply is written in full, and the owner sends it, changes it first
+ * or leaves it. Nothing that a person allows or that the AI learns lifts this.
+ */
+export const OWNER_CONFIRMS = "it is a last confirmation: the owner looks at the reply and sends it";
+export const CONFIRM_KINDS = ["same_yes", "confirm_time"];
+/** What the owner can do with a reply that lies ready. */
+export const DRAFT_ACTIONS = ["send", "edit", "dismiss"];
+/** The reply is complete, and only the owner's look at it is missing. */
+export const liesReady = (why) => why.length === 1 && [OWNER_SENDS, OWNER_CONFIRMS].includes(why[0]);
 export const OWNER_SENDS = "it tells them personal data: the owner sends it";
 /** Data of a person in a text that only repeats this conversation: also then the owner sends it. */
 const PRIVATE_RE =
@@ -219,9 +230,9 @@ const TEXT = {
     promised: (d, q) => `${d}에 “${q}”라고 안내받았습니다.`,
     late: "그런데 그 날짜가 지났는데도 아직 돈이 들어온 것이 확인되지 않습니다. 보내셨다면 언제 어디로 보내셨는지, 아직이라면 언제쯤 받을 수 있는지 날짜를 알려 주시겠어요? 확인해 주시면 감사하겠습니다.",
     lateSure: "그런데 그 날짜가 지났는데도 아직 돈이 들어오지 않았습니다. 보내셨다면 언제 어디로 보내셨는지, 아직이라면 언제쯤 받을 수 있는지 날짜를 알려 주시겠어요? 확인해 주시면 감사하겠습니다.",
-    agreed: (d, q) => `네, 그대로 진행해 주세요. ${d}에도 그렇게 답장을 드렸습니다.\n“${q}”`,
-    terms: (d, q) => `조건은 ${d}에 안내받은 그대로면 됩니다.\n“${q}”`,
-    still: "다시 확인해 주셔서 감사합니다.",
+    agreed: (d, q) => `네, 그대로 진행해 주시면 감사하겠습니다. ${d}에 말씀드린 내용에서 달라진 것은 없습니다.\n“${q}”`,
+    terms: (d, q) => `${d}에 친절히 안내해 주신 아래 내용 그대로 부탁드립니다.\n“${q}”`,
+    still: "한 번 더 꼼꼼히 챙겨 주셔서 감사합니다.",
     thanks: (q) => `끝까지 신경 써 주시고 이렇게 알려 주셔서 정말 감사합니다.${q ? `\n\n반가운 소식입니다.\n“${q}”` : ""}`,
     zone: (z, ms) => zoneName(z, "ko", ms),
     slot: (d, a, b) => `${t2(d)[1]}월 ${t2(d)[2]}일(${"일월화수목금토"[weekdayOf(d)]}) ${koClock(a)}${b ? `~${a < "12" === b < "12" ? koClock(b).slice(3) : koClock(b)}` : ""}`,
@@ -258,9 +269,9 @@ const TEXT = {
     promised: (d, q) => `On ${d} I was told: “${q}”`,
     late: "That day has passed, and as far as I can see the money hasn't arrived yet. If it has been sent, could you tell me when and where to? If not, on which date should I expect it? Thank you for checking.",
     lateSure: "That day has passed, and the money has not arrived yet. If it has been sent, could you tell me when and where to? If not, on which date should I expect it? Thank you for checking.",
-    agreed: (d, q) => `Yes, please go ahead. I replied on ${d} as well:\n“${q}”`,
-    terms: (d, q) => `The terms are fine as I was given them on ${d}:\n“${q}”`,
-    still: "Thank you for checking with me again.",
+    agreed: (d, q) => `Yes, please do go ahead, thank you. Nothing has changed since I wrote on ${d}:\n“${q}”`,
+    terms: (d, q) => `What you kindly set out on ${d} suits me well:\n“${q}”`,
+    still: "Thank you for taking the trouble to check.",
     thanks: (q) => `Thank you so much for seeing this through and for letting me know.${q ? `\n\nThat is good news:\n“${q}”` : ""}`,
     zone: (z, ms) => zoneName(z, "en", ms),
     slot: (d, a, b) => `${new Date(`${d}T00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}, ${a}${b ? ` to ${b}` : ""}`,
@@ -297,9 +308,9 @@ const TEXT = {
     promised: (d, q) => `${d}的来信里说：“${q}”`,
     late: "现在已经过了这个日子，我还没看到这笔钱到账。如果已经退了，能告诉我是哪天、退到哪里的吗？如果还没有，大概哪一天能到账？麻烦您查一下，谢谢！",
     lateSure: "现在已经过了这个日子，钱还没有到账。如果已经退了，能告诉我是哪天、退到哪里的吗？如果还没有，大概哪一天能到账？麻烦您查一下，谢谢！",
-    agreed: (d, q) => `可以的，就这么办吧。我${d}也回过信：\n“${q}”`,
-    terms: (d, q) => `条件就按${d}来信里说的：\n“${q}”`,
-    still: "谢谢您再跟我确认一次。",
+    agreed: (d, q) => `可以的，麻烦您就这样安排，谢谢！和我${d}说的一样，没有变化：\n“${q}”`,
+    terms: (d, q) => `您${d}介绍的下面这些内容，我都没有问题：\n“${q}”`,
+    still: "谢谢您这么细心地再确认一次。",
     thanks: (q) => `非常感谢您一直跟进，还特意告诉我结果。${q ? `\n\n太好了：\n“${q}”` : ""}`,
     zone: (z, ms) => zoneName(z, "zh", ms),
     slot: (d, a, b) => `${t2(d)[1]}月${t2(d)[2]}日（周${"日一二三四五六"[weekdayOf(d)]}）${a}${b ? `–${b}` : ""}`,
@@ -902,6 +913,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     if (unsureOf(mail.body)) out.push("a doubt in their mail");
   }
   if (plan.kind === "give") out.push(OWNER_SENDS);
+  if (CONFIRM_KINDS.includes(plan.kind)) out.push(OWNER_CONFIRMS);
   // A number they do not know yet, from another mail in the mailbox, is not named to them either.
   if (plan.number && plan.kind !== "give" && !mails.filter((m) => m.dir !== "other").concat({ text: `${mail.subject} ${mail.body}` }).some((m) => holds(m.text, plan.number))) plan.number = null;
   if (plan.number && !mails.concat({ text: `${mail.subject} ${mail.body}` }).some((m) => holds(m.text, plan.number)))
@@ -1152,6 +1164,11 @@ const WAITS = {
   zh: (who) => `${who}发来的邮件，AI 没有回复。请您查看后亲自回复。`,
 };
 /** Asked for a time, and not answered: why, so that the owner can answer at a glance. */
+const CONFIRM_NOTICE = {
+  ko: (who) => `${who}에서 마지막 확인을 부탁했습니다. 답장을 써 두었습니다. 이렇게 보낼까요? 바뀐 내용이 있으면 고친 뒤에 보내실 수 있습니다.`,
+  en: (who) => `${who} asks for a last confirmation. A reply is written. Shall it go like this? If anything has changed, you can edit it before you send it.`,
+  zh: (who) => `${who}请您做最后确认。回复已经写好了，这样发送可以吗？如果内容有变动，可以先修改再发送。`,
+};
 const TIME_WAITS = {
   ko: (who, why) => `${who}에서 시간을 물었습니다. AI가 답하지 않았습니다. ${why} 일정을 보고 직접 답해 주세요.`,
   en: (who, why) => `${who} asks about a time. The AI has not answered. ${why} Please look at your calendar and answer it yourself.`,
@@ -1179,6 +1196,7 @@ export function noticeFor(plan, why, { mail, lang }) {
   if (!why.length) return null;
   const who = flat(mail.from).replace(/\s*<.*/, "") || flat(mail.from);
   if (mail.senderCheck !== "pass") return (UNVERIFIED[lang] ?? UNVERIFIED.en)(who);
+  if (liesReady(why) && why[0] === OWNER_CONFIRMS) return (CONFIRM_NOTICE[lang] ?? CONFIRM_NOTICE.en)(who);
   if (FROM_CALENDAR.includes(plan?.kind)) {
     const known = TIME_WHY.find(([re]) => why.some((x) => re.test(x)));
     return (TIME_WAITS[lang] ?? TIME_WAITS.en)(who, known ? (known[1][lang] ?? known[1].en) : "").replace(/ {2,}/g, " ");

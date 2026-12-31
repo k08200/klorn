@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { appointment, clockIn, dateIn, daysMeant, freeTimes, samePlace, toMs, weekdayOf } from "./calendar.mjs";
-import { choiceText, clockWords, keepAfter, keepBefore, keepChoice, noticeFor, render } from "./reply-plan.mjs";
+import { OWNER_CONFIRMS, choiceText, clockWords, keepAfter, keepBefore, keepChoice, noticeFor, render } from "./reply-plan.mjs";
 
 const MIN = 60_000;
 const zone = "Asia/Seoul";
@@ -134,9 +134,11 @@ function run(kind, time, body, more = {}) {
       { id: "m2", at: "2027-04-21", dir: "out", from: "me@home.example", text: "네, 만나서 이야기해요." },
     ],
   };
-  const why = [...keepBefore(c), ...keepAfter(plan, second, c)];
+  const all = [...keepBefore(c), ...keepAfter(plan, second, c)];
+  // A last confirmation is always sent by the owner; the other checks say whether it may lie ready.
+  const why = all.filter((x) => x !== OWNER_CONFIRMS);
   if (!why.length && kind === "offer_times") why.push(...keepChoice(plan, null, c));
-  return { why, text: why.length ? null : render(plan, c), notice: noticeFor(plan, why, c) };
+  return { why, text: why.length ? null : render(plan, c), notice: noticeFor(plan, all, c) };
 }
 
 test("free times: three in the mail, and not a word of what fills the calendar", () => {
@@ -229,7 +231,7 @@ test("the reading may name the owner's zone or the time as a need; a second wish
     return keepAfter({ kind: "confirm_time", asks: [], time: { ...full_ }, next }, { kind: "confirm_time", asks: [], needs, contradicts: false, time: { ...full_, zone: null }, next }, c);
   };
   const body = "5월 7일 금요일 오후 3시 약속 그대로지요?";
-  assert.deepEqual(at(body, { zone: "Asia/Seoul" }, ["약속 확인"]), []);
+  assert.deepEqual(at(body, { zone: "Asia/Seoul" }, ["약속 확인"]), [OWNER_CONFIRMS]);
   assert.match(at(body, {}, ["약속 확인", "도면"]).join(), /something else/);
   assert.match(at(body, {}, ["계약서 사본"]).join(), /something else/);
   assert.match(at(`${body} 계약금은 그 전에 입금해 주세요.`, {}, []).join(), /something else/);

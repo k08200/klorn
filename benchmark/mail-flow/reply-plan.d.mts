@@ -40,3 +40,5 @@ export declare function listsHold(
   answer: Record<string, unknown>,
   properties: Record<string, unknown>,
 ): boolean;
+export declare const DRAFT_ACTIONS: string[];
+export declare function liesReady(why: string[]): boolean;

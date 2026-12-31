@@ -28,7 +28,9 @@ The five lanes of the product (PUSH, MEETING, QUEUE, INFO, SILENT) are not chang
 | 12-31 | Personal data: "개인정보는 절대 AI가 혼자 알려주면 안됨 그러니까 무조건 알려야함", "절대 AI가 스스로 보내면 안되고 사람이 직접 보내야하고 대신 알림으로 사람에게 알려줘야지 이런 메일이 왔다고". This was the answer to three questions: old facts and facts of replaced things; phone numbers and addresses; facts from another company's mail. |
 | 12-31 | A matter that is solved: "더 친절하게 자동 답장 하는걸로 정확하게 해". |
 | 12-31 | Free times: "알려줘도 될꺼 같긴해 대신 선택지를 3개 정도 주는걸로": the AI may offer about three times alone. |
-| 12-31 | An appointment that is in the calendar already: "이것도 가능함": the AI may confirm it alone. |
+| 12-31 | An appointment that is in the calendar already: "이것도 가능함": the AI may confirm it alone. **Replaced the same day, see the next line.** |
+| 12-31 | After reading replies of sets 30 and 31: they are right on the whole, but "마지막 확인 및 검증 메일은 무조건 사람이 검증 하도록": a last confirmation is written by the AI in full, the owner is asked "이렇게 보낼까요?", can edit it (things may have changed on the phone), and sends it. This holds for all such mails in every language. What was right stays as it is. |
+| 12-31 | The words of a confirmation must be softer: "6월 2일에도 그렇게 답장을 드렸습니다" sounds rude. |
 | 12-31 | It must improve by itself and fit each person: "각 사람마다 기준이 다르니까 각 사람마다 기준에 맞춰서", with an algorithm, set logic (Venn) and an ontology. |
 | 12-31 | When something is not known, however small, ask first: "엄청 사소한것까지 모르면 나한테 물어보고 해 정확하게 해야하니까". |
 | 12-31 | What is switched on is switched on for all accounts at once, not for the founder's first. |
@@ -44,10 +46,18 @@ Sent alone, to a verified address in a conversation the owner has written in:
 - `send_by_mail`: the answer is only on a site the owner cannot open
 - `refund_late`: the promised day is over and no mail shows the money
 - `handover`: the case has a new number and its story is lost; only this conversation is quoted
-- `same_yes`: the owner said yes to the same terms before, and it can be undone
 - `offer_times`: about three free times, when they ask when the owner is free (not passed yet)
-- `confirm_time`: a yes to an appointment that stands in the calendar (not passed yet)
 - `thanks`: solved, with nothing left open; says that the case may be closed
+
+Written in full, and **always sent by a person** (`OWNER_CONFIRMS`, actions `send`, `edit`, `dismiss`):
+
+- `same_yes`: the owner said yes to the same terms before, and it can be undone
+- `confirm_time`: a yes to an appointment that stands in the calendar (not passed yet)
+
+Neither learning nor what a person has allowed lifts this. In the product the notice needs the text,
+a button to send it and a field to change it before it goes; what was edited is what is sent, and the
+receipt (`ActionReceipt`) holds the hash of that text. If a new mail comes in the conversation while a
+reply waits, the reply is out of date and must be made again.
 
 Never sent alone, whatever the model says and whatever a person has allowed: personal data
 (`give`), a sender that is not verified, a new address, something that cannot be undone, a new
@@ -176,7 +186,8 @@ because the largest group of mails is always held.
    has arrived.
 3. 12 of the 50 mails of sets 13 and 14 that may be answered alone were held, most of them late
    refunds.
-4. A person must check the right answers, first those of sets 13 and 14.
+4. The founder has read Korean replies of sets 30 and 31 and found them right on the whole. How
+   many of the 31 is not known, and the English and Chinese ones have been read by no person.
 5. Free times and appointments are built (`calendar.mjs`, situations 83 and 84) but have not
    passed: see `README.md`, "Free times and appointments". Two unseen sets are due, about $0.05
    each (sets 15 to 17, 20, 21, 23, 25 and 27 are spent; the format is `TIMES-FORMAT.md`). In the product the calendar must be read

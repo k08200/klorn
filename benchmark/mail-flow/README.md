@@ -601,6 +601,12 @@ What it does not prove: the mails, the right answers and the grades come from an
 up to about 4 in 100 such mails could still go out wrongly. Any change to the replies or to the
 questions put to the model makes the two sets due again.
 
+**After the founder read them:** the last confirmations (`same_yes`, `confirm_time`; situations 23
+and 84) are no longer sent alone. They lie ready with "shall it go like this?", and their words are
+softer. On the saved readings of 21 sets all 95 that had been sent now lie ready, none is sent, and
+the other 282 replies are the same word for word. So the result of sets 30 and 31 stands for what is
+still sent alone.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

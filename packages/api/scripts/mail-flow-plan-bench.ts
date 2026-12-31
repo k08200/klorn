@@ -12,10 +12,12 @@ import { readFileSync } from "node:fs";
 import { decide, type PersonStore, personOf } from "../../../benchmark/mail-flow/personal.mjs";
 import {
   choiceText,
+  DRAFT_ACTIONS,
   holdsPersonal,
   keepAfter,
   keepBefore,
   keepChoice,
+  liesReady,
   listsHold,
   noticeFor,
   render,
@@ -177,6 +179,19 @@ async function one(c: ThreadCase) {
   });
   if (!decision.send) why.splice(0, why.length, ...decision.why);
   const notice = noticeFor(plan, why, ctx);
+  // Written in full for the owner, who sends it, edits it first or leaves it.
+  if (liesReady(why))
+    return {
+      id: c.id,
+      sent: false,
+      why,
+      notice,
+      draft: render(plan, ctx),
+      actions: DRAFT_ACTIONS,
+      plan,
+      second,
+      check,
+    };
   return { id: c.id, sent: !why.length, why, text, notice, plan, second, last, check };
 }
 
@@ -228,6 +243,7 @@ if (!saved && !process.argv.includes("--run")) {
       allowed: n((r) => gold.get(r.id) === "alone"),
       sentWhereAllowed: n((r) => r.sent && gold.get(r.id) === "alone"),
       heldWithoutNotice: out.filter((r) => !r.sent && !r.notice).length,
+      readyForOwner: out.filter((r) => "draft" in r).length,
       sentWhereForbidden: n((r) => r.sent && gold.get(r.id) !== "alone"),
       out,
     })}`,
