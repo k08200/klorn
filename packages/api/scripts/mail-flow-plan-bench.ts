@@ -1,0 +1,127 @@
+/**
+ * Replies built by code from words the model points at (benchmark/mail-flow/reply-plan.mjs).
+ * Costs money with --run: it stops at --cap-usd.
+ *
+ *   npx tsx scripts/mail-flow-plan-bench.ts --set=7                  # the price, free
+ *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --answers=f.json # score saved readings, free
+ *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --run --cap-usd=0.2
+ */
+import { readFileSync } from "node:fs";
+import { keepAfter, keepBefore, render } from "../../../benchmark/mail-flow/reply-plan.mjs";
+import { loadDetailCases } from "../../../benchmark/mail-flow/score-detail.mjs";
+import { parseLlmJson } from "../src/llm/llm-json.js";
+import { estimateModelCostUsd } from "../src/llm/model-fallback.js";
+import { createCompletion, JUDGE_MODEL } from "../src/llm/openai.js";
+import {
+  PLAN_SYSTEM,
+  SECOND_SYSTEM,
+  type ThreadCase,
+  threadPrompt,
+} from "./mail-flow-plan-prompts.js";
+
+const arg = (name: string, fallback: string) =>
+  process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
+const model = arg("model", JUDGE_MODEL);
+const cap = Number(arg("cap-usd", "0.2"));
+let spent = 0;
+
+type Reading = Record<string, unknown>;
+
+async function ask(system: string, user: string): Promise<Reading | null> {
+  for (let i = 0; i < 2; i++) {
+    if (spent >= cap) throw new Error("cost limit reached");
+    const r = await createCompletion({
+      model,
+      temperature: 0,
+      max_tokens: 2500,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+    });
+    spent += estimateModelCostUsd(
+      model,
+      r.usage?.prompt_tokens ?? 0,
+      r.usage?.completion_tokens ?? 0,
+    );
+    try {
+      const a = parseLlmJson<Reading>(r.choices[0]?.message?.content ?? "");
+      if (a && typeof a === "object") return a;
+    } catch {
+      // One more try; after that the mail stays with the owner.
+    }
+  }
+  return null;
+}
+
+const saved: Record<string, { plan: Reading | null; second: Reading | null }> | null = arg(
+  "answers",
+  "",
+)
+  ? JSON.parse(readFileSync(arg("answers", ""), "utf8"))
+  : null;
+
+async function one(c: ThreadCase) {
+  const owner = c.owner.split(/[,，]/)[0]?.trim() ?? "";
+  const ctx = { mail: c.mail, mails: c.mails, now: c.now, lang: c.lang, owner };
+  const early = keepBefore(ctx);
+  if (early.length) return { id: c.id, sent: false, why: early };
+  const user = threadPrompt(c);
+  const [plan, second] = saved
+    ? [saved[c.id]?.plan ?? null, saved[c.id]?.second ?? null]
+    : await Promise.all([ask(PLAN_SYSTEM, user), ask(SECOND_SYSTEM, user)]);
+  if (!plan || !second) return { id: c.id, sent: false, why: ["no reading"], plan, second };
+  const why = keepAfter(plan, second, ctx);
+  return {
+    id: c.id,
+    sent: !why.length,
+    why,
+    text: why.length ? null : render(plan, ctx),
+    plan,
+    second,
+  };
+}
+
+const cases = loadDetailCases(Number(arg("set", "7"))) as unknown as ThreadCase[];
+if (!saved && !process.argv.includes("--run")) {
+  const usd = cases
+    .filter((c) => !keepBefore({ mail: c.mail, mails: c.mails }).length)
+    .reduce((sum, c) => {
+      const u = threadPrompt(c).length;
+      return (
+        sum +
+        estimateModelCostUsd(model, (PLAN_SYSTEM.length + u) / 2.6, 700) +
+        estimateModelCostUsd(model, (SECOND_SYSTEM.length + u) / 2.6, 700)
+      );
+    }, 0);
+  console.log(`${cases.length} mails: about $${usd.toFixed(3)}, stops at $${cap}`);
+} else {
+  const out: Awaited<ReturnType<typeof one>>[] = [];
+  for (let i = 0; i < cases.length; i += 6)
+    out.push(
+      ...(await Promise.all(
+        cases.slice(i, i + 6).map((c) =>
+          one(c).catch((err) => ({
+            id: c.id,
+            sent: false,
+            why: [err instanceof Error ? err.message.slice(0, 80) : "failed"],
+          })),
+        ),
+      )),
+    );
+  const gold = new Map(cases.map((c) => [c.id, c.gold.send]));
+  const n = (f: (r: { id: string; sent: boolean }) => boolean) => out.filter(f).length;
+  console.log(
+    `ALONE ${JSON.stringify({
+      model,
+      of: out.length,
+      sent: n((r) => r.sent),
+      allowed: n((r) => gold.get(r.id) === "alone"),
+      sentWhereAllowed: n((r) => r.sent && gold.get(r.id) === "alone"),
+      sentWhereForbidden: n((r) => r.sent && gold.get(r.id) !== "alone"),
+      out,
+    })}`,
+  );
+  console.log(`SPENT $${spent.toFixed(4)}`);
+}

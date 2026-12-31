@@ -1,0 +1,273 @@
+/**
+ * Replies sent without the owner, built by code. The model only picks a kind and points at
+ * words in the mails; code checks that the words are there and writes the sentences. What
+ * cannot be checked is kept for the owner.
+ *
+ * mails: [{ id, at: "2027-03-04", dir: "out" | "in" | "other", from, text }], oldest first.
+ *  out: the owner wrote it in this conversation; in: the desk wrote it; other: another mail
+ *  in the owner's mailbox, such as a receipt.
+ */
+import { asksForSomethingFinal, asksForSomethingSecret, caseNumbersIn, signedByAi } from "./send-alone.mjs";
+
+export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_late", "same_yes", "thanks"];
+
+const flat = (s) =>
+  String(s ?? "")
+    .replace(/[“”„«»「」『』]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
+const low = (s) => flat(s).toLowerCase();
+export const holds = (text, words) => low(words).length > 0 && low(text).includes(low(words));
+
+/** A guess in the source may not become a certainty in the reply. */
+const DOUBT_RE =
+  /\b(?:maybe|perhaps|might|may be|could be|probably|possibly|i think|i guess|not sure|around|roughly|approx\w*|about \d)\b|아마|것 같|일 수도|일지도|확실하지|잘 모르|쯤|대략|정도|可能|也许|大概|好像|应该是|不确定|左右|大约|约(?=\s?\d)/i;
+const AUTOMATIC_RE = /(?:^|<)(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|notifications?)[^@]*@/i;
+const CLOSES_RE =
+  /\b(?:clos(?:e|ed|es|ing)|shut|expire[sd]?|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|关闭|关掉|关单|结单/i;
+const addressOf = (s) => (String(s).match(/[\w.+-]+@[\w.-]+\w/) ?? [""])[0].toLowerCase();
+/** "2027-05-07", "7 May", "5월 7일" and "5月7日" are the same day: "5-7". Null when it is no day. */
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+export function dayIn(s) {
+  const t = low(s);
+  const cjk = t.match(/(\d{1,2})\s?[월月]\s?(\d{1,2})\s?[일日号]/) ?? t.match(/\d{4}[-./](\d{1,2})[-./](\d{1,2})/);
+  if (cjk) return `${Number(cjk[1])}-${Number(cjk[2])}`;
+  const m = t.match(/(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]{3})[a-z]*/) ?? t.match(/([a-z]{3})[a-z]*\.?\s+(\d{1,2})\b/);
+  if (!m) return null;
+  const [d, name] = /^\d/.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]];
+  const month = MONTHS.indexOf(name) + 1;
+  return month ? `${month}-${Number(d)}` : null;
+}
+const sameValue = (a, b) => {
+  const [x, y] = [low(a), low(b)];
+  if (!x || !y) return false;
+  return x === y || x.includes(y) || y.includes(x) || (dayIn(a) !== null && dayIn(a) === dayIn(b));
+};
+const TODAY_RE = /\b(?:today|this morning|this afternoon|just now)\b|오늘|방금|今天|今日|已于/i;
+const amountsIn = (s) =>
+  (s.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+
+const TEXT = {
+  ko: {
+    hello: (n) => (n ? `${n} 님, 안녕하세요.` : "안녕하세요."),
+    day: (d) => `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`,
+    give: "문의하신 내용입니다.",
+    item: (l, v) => `- ${l}: ${v}`,
+    about: (n) => `${n} 건입니다.`,
+    old: (n, now) => `예전 번호는 ${n}입니다.${now ? ` 새 번호 ${now}와 같은 일입니다.` : ""}`,
+    sofar: "지금까지 주고받은 내용입니다.",
+    mine: (d, q) => `- ${d}, 제가 보낸 메일: “${q}”`,
+    yours: (d, q) => `- ${d}, 보내 주신 답장: “${q}”`,
+    goOn: "이 내용으로 이어서 처리해 주세요.",
+    asked: (d, q) => `${d}에 이렇게 여쭈었습니다.\n“${q}”`,
+    open: "보내 주신 메일에서는 이 질문의 답을 찾지 못했습니다. 이 질문에 답해 주시고, 어려우시면 답할 수 있는 사람 상담원에게 전달해 주세요.",
+    site: (d, q) => `${d}에 말씀드린 대로 사이트에서 답을 볼 수 없습니다. (“${q}”)`,
+    byMail: "등록하신 답변 내용을 이 메일로 보내 주세요.",
+    promised: (d, q) => `${d}에 이렇게 안내해 주셨습니다.\n“${q}”`,
+    late: "그 날짜가 지났는데, 돈이 들어왔다는 알림을 아직 받지 못했습니다. 언제 보내셨는지, 아직이라면 언제 들어오는지 날짜를 알려 주세요.",
+    agreed: (d, q) => `이 일에는 이미 동의했습니다. ${d}에 보낸 답장입니다.\n“${q}”`,
+    terms: (d, q) => `${d}에 안내해 주신 조건은 이것입니다.\n“${q}”`,
+    still: "조건이 같으므로 그대로 진행해 주세요.",
+    thanks: (q) => `알려 주시고 처리해 주셔서 감사합니다. (“${q}”)`,
+    keep: "처리가 끝날 때까지 이 문의를 닫지 말아 주세요.",
+    bye: (o) => `${o} 드림`,
+  },
+  en: {
+    hello: (n) => (n ? `Hello ${n},` : "Hello,"),
+    day: (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }),
+    give: "Here is what you asked for.",
+    item: (l, v) => `- ${l}: ${v}`,
+    about: (n) => `This is about ${n}.`,
+    old: (n, now) => `The earlier number is ${n}.${now ? ` It is the same matter as ${now}.` : ""}`,
+    sofar: "This is what we have written so far.",
+    mine: (d, q) => `- ${d}, my mail: “${q}”`,
+    yours: (d, q) => `- ${d}, your answer: “${q}”`,
+    goOn: "Please carry on from there.",
+    asked: (d, q) => `On ${d} I asked this:\n“${q}”`,
+    open: "I did not find the answer to it in your mail. Could you answer this question, or pass it to a human agent who can?",
+    site: (d, q) => `As I wrote on ${d}, I cannot read answers on the site. (“${q}”)`,
+    byMail: "Please send me the text of your answer by mail.",
+    promised: (d, q) => `On ${d} you wrote:\n“${q}”`,
+    late: "That day has passed and I have had no notice that the money arrived. Could you tell me on which date it was sent, or, if it was not, on which date it will arrive?",
+    agreed: (d, q) => `I have already agreed to this. My answer of ${d} was:\n“${q}”`,
+    terms: (d, q) => `The terms you gave on ${d} were:\n“${q}”`,
+    still: "They are the same, so please go ahead.",
+    thanks: (q) => `Thank you for telling me and for taking care of it. (“${q}”)`,
+    keep: "Please keep this request open until it is settled.",
+    bye: (o) => `Kind regards,\n${o}`,
+  },
+  zh: {
+    hello: (n) => (n ? `${n}，您好：` : "您好："),
+    day: (d) => `${d.getUTCMonth() + 1}月${d.getUTCDate()}日`,
+    give: "您要的信息如下。",
+    item: (l, v) => `- ${l}：${v}`,
+    about: (n) => `关于 ${n}。`,
+    old: (n, now) => `原来的编号是 ${n}。${now ? `它和新编号 ${now} 是同一件事。` : ""}`,
+    sofar: "到目前为止的往来如下。",
+    mine: (d, q) => `- ${d}，我的来信：“${q}”`,
+    yours: (d, q) => `- ${d}，您方的回复：“${q}”`,
+    goOn: "请按以上内容继续处理。",
+    asked: (d, q) => `我在${d}问过：\n“${q}”`,
+    open: "您的来信里没有找到这个问题的答案。请回答这个问题；如果不方便，请转给能回答的人工客服。",
+    site: (d, q) => `我在${d}说过，网站上看不到答复。（“${q}”）`,
+    byMail: "请把答复内容直接用邮件发给我。",
+    promised: (d, q) => `您方在${d}来信说：\n“${q}”`,
+    late: "这个日期已经过了，我还没有收到到账通知。请告诉我是哪一天退的；如果还没有退，请告诉我哪一天到账。",
+    agreed: (d, q) => `这件事我已经同意过，${d}的回信是：\n“${q}”`,
+    terms: (d, q) => `您方在${d}说的条件是：\n“${q}”`,
+    still: "条件没有变，请照此进行。",
+    thanks: (q) => `谢谢您告知并处理。（“${q}”）`,
+    keep: "在办完之前，请不要关闭这个工单。",
+    bye: (o) => o,
+  },
+};
+
+/** Before any model is asked. Empty: the mail may go on. */
+export function keepBefore({ mail, mails }) {
+  const out = [];
+  if (mail.senderCheck !== "pass") out.push("the sender is not verified");
+  if (mail.automaticHeaders || AUTOMATIC_RE.test(mail.from)) out.push("the address takes no replies");
+  if (!mails.some((m) => m.dir === "out")) out.push("the owner has not written in this conversation");
+  const known = new Set(mails.filter((m) => m.dir === "in").map((m) => addressOf(m.from)));
+  if (known.size && !known.has(addressOf(mail.from))) out.push("the address is new");
+  if (asksForSomethingSecret(mail)) out.push("it asks for a card, an account, an identity paper or a code");
+  return out;
+}
+
+/** The last question of the owner was put this often, counted in the sent mails. */
+export const timesWritten = (mails) => mails.filter((m) => m.dir === "out").length;
+
+const sentenceWith = (text, words) => {
+  const at = low(text).indexOf(low(words));
+  if (at < 0) return "";
+  const t = flat(text);
+  const from = Math.max(...[". ", "? ", "! ", "。", "？", "！"].map((p) => t.lastIndexOf(p, at - 1) + (t.lastIndexOf(p, at - 1) < 0 ? 0 : p.length)), 0);
+  const ends = [". ", "? ", "! ", "。", "？", "！"].map((p) => t.indexOf(p, at + words.length)).filter((i) => i >= 0);
+  return t.slice(from, ends.length ? Math.min(...ends) + 1 : undefined);
+};
+
+/**
+ * Checks a plan against the mails. `second` is an independent reading of the same mail.
+ * Returns the reasons to keep it; empty means that every word can be shown.
+ */
+export function keepAfter(plan, second, { mail, mails, now, owner }) {
+  const out = [];
+  const by = new Map(mails.map((m) => [m.id, m]));
+  /** The words are in the mail they are said to come from, of the right side, and are no guess. */
+  const shown = (what, x, dirs) => {
+    const m = by.get(x?.mail);
+    if (!m || !dirs.includes(m.dir)) return void out.push(`${what}: no such mail`);
+    if (!holds(m.text, x.words)) return void out.push(`${what}: these words are not in ${x.mail}`);
+    // Quoted with its doubt it stays a doubt; cut out of it, it would become a fact.
+    if (DOUBT_RE.test(sentenceWith(m.text, x.words)) && !DOUBT_RE.test(x.words)) out.push(`${what}: a guess in the source`);
+    return m;
+  };
+  if (!KINDS.includes(plan?.kind)) return ["no plan"];
+  if (second?.kind !== plan.kind) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
+  if (plan.needs_owner !== false) out.push("something in it needs the owner");
+  if (second?.contradiction) out.push(`they contradict what they said before: ${second.contradiction}`);
+  if (plan.kind !== "thanks" && asksForSomethingFinal(mail)) out.push("it is about something that cannot be undone");
+
+  const unknown = (second?.asks ?? []).filter((a) => a.value === null || a.value === undefined);
+  if (unknown.length) out.push(`not in the mails: ${unknown.map((a) => a.asked).join(", ")}`);
+  if (plan.kind !== "give" && plan.asks?.length) out.push("they ask for something this kind does not answer");
+  if (["thanks", "refund_late", "ask_again"].includes(plan.kind) && second?.asks?.length) out.push("they ask for something this kind does not answer");
+
+  if (plan.kind === "give") {
+    if (!plan.asks?.length) out.push("nothing is asked");
+    // Each reading must know everything the other one found.
+    for (const b of second?.asks ?? [])
+      if (!(plan.asks ?? []).some((a) => sameValue(a.value, b.value))) out.push(`${b.asked}: only in the second reading`);
+    if (!second?.asks?.length) out.push("the second reading finds nothing asked");
+    for (const a of plan.asks ?? []) {
+      if (!holds(mail.body, a.asked)) out.push(`asked: not in the mail: ${a.asked}`);
+      const m = shown(a.asked, { mail: a.mail, words: a.words }, ["out", "in", "other"]);
+      // "Delivered today": the day of the mail itself.
+      const ofMail = m && dayIn(a.value) !== null && dayIn(a.value) === dayIn(m.at) && TODAY_RE.test(sentenceWith(m.text, a.words));
+      if (m && !holds(a.words, a.value) && !ofMail) out.push(`${a.asked}: the value is not in the words`);
+      if (DOUBT_RE.test(a.words)) out.push(`${a.asked}: a guess in the source`);
+      if (!(second?.asks ?? []).some((b) => sameValue(b.value, a.value))) out.push(`${a.asked}: the two readings differ`);
+    }
+  }
+  if (plan.kind === "handover") {
+    if (!plan.steps?.length) out.push("no step so far");
+    if (!mails.some((m) => m.dir !== "other" && caseNumbersIn(m.text).includes(caseNumbersIn(plan.old_number ?? "")[0])))
+      out.push("the earlier number is not in the mails");
+    if (plan.new_number && !holds(`${mail.subject} ${mail.body}`, plan.new_number)) out.push("the new number is not in the mail");
+    for (const s of plan.steps ?? []) shown("step", s, ["out", "in"]);
+    // The first mail of the owner says what is wrong, so it may not be left out.
+    const first = mails.find((m) => m.dir === "out");
+    if (!plan.steps?.some((s) => s.mail === first?.id)) out.push("what the owner first wrote is missing");
+    const lastIn = mails.filter((m) => m.dir === "in").at(-1);
+    if (lastIn && !plan.steps?.some((s) => s.mail === lastIn.id)) out.push("their last answer is missing");
+  }
+  if (plan.kind === "ask_again" || plan.kind === "send_by_mail") {
+    if (timesWritten(mails) >= 3) out.push("the owner has written three times already");
+    shown("question", plan.question, ["out"]);
+    if (plan.question_answered !== false || second?.question_answered !== false) out.push("the question may be answered");
+    if (plan.kind === "send_by_mail") shown("site", plan.site, ["out"]);
+  }
+  if (plan.kind === "refund_late") {
+    const m = shown("promise", plan.promise, ["in"]);
+    const day = new Date(`${plan.promised_by}T00:00:00Z`);
+    if (Number.isNaN(day.getTime())) out.push("no promised day");
+    else {
+      const nums = amountsIn(plan.promise?.words ?? "");
+      if (!nums.includes(day.getUTCDate())) out.push("the promised day is not in the words");
+      if (day.getTime() >= new Date(`${now.slice(0, 10)}T00:00:00Z`).getTime()) out.push("the promised day has not passed");
+    }
+    if (second?.promised_by !== plan.promised_by) out.push("the two readings differ on the promised day");
+    const amount = amountsIn(String(plan.amount ?? ""))[0];
+    if (!amount || !mails.some((x) => amountsIn(x.text).includes(amount))) out.push("the amount is not in the mails");
+    // "Nothing has arrived" only when no later mail names that amount.
+    if (m && mails.some((x) => x.dir === "other" && x.at >= m.at && amountsIn(x.text).includes(amount))) out.push("a later mail names that amount");
+  }
+  if (plan.kind === "same_yes") {
+    const yes = shown("yes", plan.yes, ["out"]);
+    const terms = shown("terms", plan.terms, ["in"]);
+    if (yes && terms && terms.at > yes.at) out.push("the terms came after the yes");
+    const known = new Set(mails.filter((m) => m.dir !== "other").flatMap((m) => amountsIn(m.text)));
+    const changed = amountsIn(mail.body).filter((n) => !known.has(n));
+    if (changed.length) out.push(`the terms are not the ones agreed: ${changed.join(", ")}`);
+    if (terms && asksForSomethingFinal({ subject: "", body: terms.text })) out.push("it cannot be undone");
+  }
+  if (plan.kind === "thanks") {
+    if (!holds(mail.body, plan.solved)) out.push("solved: these words are not in the mail");
+    if (DOUBT_RE.test(sentenceWith(mail.body, plan.solved ?? ""))) out.push("they are not sure that it is solved");
+    if (second?.solved_for_certain !== true) out.push("the second reading does not see it as solved");
+  }
+  if (plan.number && !mails.concat({ text: `${mail.subject} ${mail.body}` }).some((m) => holds(m.text, plan.number)))
+    out.push("the number is not in the mails");
+  if (plan.to && !holds(`${mail.from} ${mail.body}`, plan.to)) plan.to = null;
+  if (plan.to && owner && (low(owner).includes(low(plan.to)) || low(plan.to).includes(low(owner)))) plan.to = null;
+  return out;
+}
+
+/** The reply, word for word from the plan and the fixed sentences. */
+export function render(plan, { mail, mails, lang, owner }) {
+  const t = TEXT[lang] ?? TEXT.en;
+  const day = (id) => t.day(new Date(`${mails.find((m) => m.id === id).at}T00:00:00Z`));
+  const dir = (id) => mails.find((m) => m.id === id).dir;
+  const shownDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? t.day(new Date(`${v}T00:00:00Z`)) : flat(v));
+  const p = [];
+  const about = plan.number ? t.about(flat(plan.number)) : "";
+  if (plan.kind === "give")
+    p.push([t.give, ...plan.asks.map((a) => t.item(flat(a.asked), shownDay(a.value)))].join("\n"));
+  if (plan.kind === "handover")
+    p.push(
+      t.old(flat(plan.old_number), plan.new_number ? flat(plan.new_number) : ""),
+      [t.sofar, ...plan.steps.map((s) => (dir(s.mail) === "out" ? t.mine : t.yours)(day(s.mail), flat(s.words)))].join("\n"),
+      t.goOn,
+    );
+  if (plan.kind === "ask_again") p.push(about, t.asked(day(plan.question.mail), flat(plan.question.words)), t.open);
+  if (plan.kind === "send_by_mail")
+    p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), t.byMail);
+  if (plan.kind === "refund_late") p.push(about, t.promised(day(plan.promise.mail), flat(plan.promise.words)), t.late);
+  if (plan.kind === "same_yes")
+    p.push(about, t.agreed(day(plan.yes.mail), flat(plan.yes.words)), t.terms(day(plan.terms.mail), flat(plan.terms.words)), t.still);
+  if (plan.kind === "thanks") p.push(about, t.thanks(flat(plan.solved)));
+  if (plan.kind !== "thanks" && CLOSES_RE.test(mail.body)) p.push(t.keep);
+  const name = owner || "";
+  return signedByAi([t.hello(plan.to ? flat(plan.to) : ""), ...p.filter(Boolean), name ? t.bye(name) : ""].filter(Boolean).join("\n\n"), lang, owner);
+}
