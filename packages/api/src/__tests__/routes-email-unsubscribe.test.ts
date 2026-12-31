@@ -355,7 +355,7 @@ describe("unsubscribe reports and records what it did (docs/design/mail-cleanup-
     );
     expect(receiptUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "rcpt-1", userId: "user-1", status: "PENDING" },
+        where: { id: "rcpt-1", userId: "user-1", status: { in: ["PENDING", "UNKNOWN"] } },
         data: expect.objectContaining({ status: "SENT", providerMessageId: "gm-8" }),
       }),
     );

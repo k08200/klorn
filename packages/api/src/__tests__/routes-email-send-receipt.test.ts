@@ -196,7 +196,7 @@ describe("POST /api/email/send with receipts on", () => {
       }),
     );
     expect(db.receiptUpdateMany).toHaveBeenCalledWith({
-      where: { id: "rcpt-1", userId: "user-1", status: "PENDING" },
+      where: { id: "rcpt-1", userId: "user-1", status: { in: ["PENDING", "UNKNOWN"] } },
       data: { status: "SENT", providerMessageId: "sent-1", completedAt: expect.any(Date) },
     });
   });
