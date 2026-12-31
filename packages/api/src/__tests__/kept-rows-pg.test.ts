@@ -26,7 +26,9 @@ import { listLaneInfoByEmail, listV3RowsByEmail } from "../judge/email-lanes.js"
 import { dueInputsFor } from "../judge/v3/due-source.js";
 import { CheckedRows, updatedAtVersion } from "../kept-rows.js";
 import { clearKeptRows } from "../kept-rows-memory.js";
+import { googleTokenRow } from "../mail/google-token-row.js";
 import { relabelRows } from "../mail/mail-action-apply.js";
+import { storedMails } from "../mail/stored-mails.js";
 
 const describePg = url ? describe : describe.skip;
 const users = [randomUUID(), randomUUID()];
@@ -165,5 +167,49 @@ describePg("rows kept in memory (Postgres)", () => {
     expect(await due()).toEqual(new Date("2026-12-18T09:00:00Z"));
     await prisma.attentionFacts.delete({ where });
     expect(await due()).toBeUndefined();
+  });
+
+  it("keeps a grant through the marks of a sync, and sees a new token or none at once", async () => {
+    const where = { userId_provider: { userId: users[0], provider: "google" } };
+    expect(await googleTokenRow(users[0])).toBeNull();
+    const expiresAt = new Date("2026-12-31T10:00:00.123Z");
+    const grant = { accessToken: "sealed-a", refreshToken: "sealed-r", expiresAt };
+    await prisma.userToken.create({ data: { userId: users[0], provider: "google", ...grant } });
+    const findFirst = vi.spyOn(prisma.userToken, "findFirst");
+    for (const historyId of ["1", "2", "3"]) {
+      expect(await googleTokenRow(users[0])).toMatchObject(grant);
+      await prisma.userToken.update({ where, data: { historyId, lastSyncedAt: new Date() } });
+    }
+    expect(findFirst).toHaveBeenCalledTimes(1);
+    expect(await googleTokenRow(users[1])).toBeNull();
+
+    for (const data of [
+      { accessToken: "sealed-b" },
+      { refreshToken: null },
+      { expiresAt: null },
+      { gmailWatchExpiresAt: expiresAt },
+    ]) {
+      await prisma.userToken.update({ where, data });
+      expect(await googleTokenRow(users[0])).toMatchObject(data);
+    }
+    findFirst.mockClear();
+    await googleTokenRow(users[0]);
+    expect(findFirst).not.toHaveBeenCalled();
+    await prisma.userToken.delete({ where });
+    expect(await googleTokenRow(users[0])).toBeNull();
+  });
+
+  it("looks up polled mail by its id at the provider, and sees a flag set elsewhere", async () => {
+    const id = await mail();
+    const { gmailId } = await prisma.emailMessage.findUniqueOrThrow({ where: { id } });
+    const read = async (userId = users[0]) => (await storedMails(userId, [gmailId])).get(gmailId);
+    const findMany = vi.spyOn(prisma.emailMessage, "findMany");
+    for (let i = 0; i < 3; i += 1) expect(await read()).toMatchObject({ id, isRead: false });
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(await read(users[1])).toBeUndefined();
+    await prisma.emailMessage.update({ where: { id }, data: { isRead: true } });
+    expect(await read()).toMatchObject({ id, isRead: true });
+    await prisma.emailMessage.delete({ where: { id } });
+    expect(await read()).toBeUndefined();
   });
 });
