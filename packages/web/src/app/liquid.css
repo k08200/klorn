@@ -486,7 +486,7 @@
 /* A row reached by the keyboard comes clear of the head. */
 [data-liquid] [data-triage-row],
 [data-liquid] [data-triage-row] a {
-  scroll-margin-top: 232px;
+  scroll-margin-top: var(--lg-head, 248px);
 }
 [data-liquid] .ph-mail [data-triage-row],
 [data-liquid] .ph-mail [data-triage-row] a {

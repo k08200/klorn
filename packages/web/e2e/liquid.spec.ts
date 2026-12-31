@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
+  test as base,
   expect,
   FLAGS_ON,
   listMail,
@@ -7,10 +8,21 @@ import {
   shot,
   signedInUser,
   signIn,
-  test,
 } from "./support/mail-cleanup";
 
 /** Liquid glass (LIQUID_GLASS, app/liquid.css): looks only, off by default. */
+
+/** A phone lays its scroll bar over the page and is touched; a small desktop window
+    keeps 15 px free for it. Firefox cannot be told to be a phone. */
+const isPhone = (title: string) => /phone|390/.test(title);
+const test = base.extend({
+  isMobile: async ({ browserName }, use, { title }) => {
+    await use(browserName !== "firefox" && isPhone(title));
+  },
+  hasTouch: async ({ browserName: _ }, use, { title }) => {
+    await use(isPhone(title));
+  },
+});
 
 test.use({ serviceWorkers: "block", locale: "ko-KR" });
 

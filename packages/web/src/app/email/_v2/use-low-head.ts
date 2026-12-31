@@ -28,12 +28,15 @@ export function useLowHead(head: RefObject<HTMLElement | null>, on: boolean) {
       if (el.hasAttribute("data-low")) return;
       whole = el.offsetHeight;
       setHeight(whole);
+      // The room a row keeps above itself when the keyboard reaches it.
+      pane.style.setProperty("--lg-head", `${whole + 16}px`);
       look();
     });
     sized.observe(el);
     pane.addEventListener("scroll", look, { passive: true });
     return () => {
       sized.disconnect();
+      pane.style.removeProperty("--lg-head");
       pane.removeEventListener("scroll", look);
     };
   }, [head, on]);
