@@ -4,7 +4,9 @@
 name: klorn-db
 services:
   db:
-    image: ${DB_IMAGE:-postgres:17}
+    # By digest, the same on both machines: with another sorting library an index could be
+    # wrong after a promotion. move.sh and the rehearsal read it from this line.
+    image: ${DB_IMAGE:-postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57}
     container_name: ${DB_NAME:-klorn-db}
     # start.sh refuses to run a second primary beside the partner.
     entrypoint: ["bash", "/etc/klorn-db/start.sh"]
@@ -22,7 +24,8 @@ services:
       PARTNER: ${PARTNER:-}
       # Only used for the first start on an empty volume; setup.sh takes it away after.
       POSTGRES_PASSWORD_FILE: ${INIT_PASSWORD_FILE:-}
-      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=libc --locale=en_US.UTF-8 --data-checksums"
+      # As on Supabase, so that names and subjects keep their order. "move.sh check" compares it.
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale-provider=icu --icu-locale=en-US --locale=en_US.UTF-8 --data-checksums"
     ports:
       # The encrypted line between the machines, never the public address.
       - "${DB_BIND:?setup.sh writes it}:5432:5432"

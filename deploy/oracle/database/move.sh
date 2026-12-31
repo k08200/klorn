@@ -39,7 +39,8 @@ print(f"PGHOST={p.hostname}\nPGPORT={p.port or 5432}\nPGUSER={u.unquote(p.userna
 P
 trap 'rm -f "$DIR/.source-env" "$W"/move.*' EXIT
 APP_PASSWORD=$(cat "$DIR/app-password"); export PGPASSWORD=$APP_PASSWORD
-far() { docker run --rm -i --network "$NET" --memory 150m --env-file "$DIR/.source-env" -v "$W:/work" "${DB_IMAGE:-postgres:17}" "$@"; }
+IMG=$(sed -nE 's/^ *image: \$\{DB_IMAGE:-(.*)\}$/\1/p' "$DIR/compose.yml"); IMG=${DB_IMAGE:-$IMG}; [ -n "$IMG" ] || stop "compose.yml names no image"
+far() { docker run --rm -i --network "$NET" --memory 150m --env-file "$DIR/.source-env" -v "$W:/work" "$IMG" "$@"; }
 far_sql() { far psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 own() { docker exec -i -e PGPASSWORD "$NAME" "$@"; }
 own_sql() { own psql -h 127.0.0.1 -U klorn -d klorn -X -q -At -v ON_ERROR_STOP=1; }
@@ -58,7 +59,11 @@ checks() { # everything that can be known without a change
 	v=$(far_sql -c 'show server_version_num' 2>/dev/null) || { b "Supabase does not answer"; return 1; }
 	[ "${v%????}" -le 17 ] || b "Supabase runs a newer Postgres than ours"
 	[ "$(admin -c "select count(*) from pg_stat_replication where application_name='standby' and state='streaming'")" = 1 ] || b "no standby follows"
-	say "Supabase holds $(far_sql -c 'select pg_size_pretty(pg_database_size(current_database()))'), sorts by $(far_sql -c 'select datcollate from pg_database where datname=current_database()'); ours by $(admin -c "select datcollate from pg_database where datname='klorn'")"
+	say "Supabase holds $(far_sql -c 'select pg_size_pretty(pg_database_size(current_database()))')"
+	# Provider, locale and encoding, and what the search and the dates lean on.
+	v="select datlocprovider::text || ' ' || coalesce(datlocale,'-') || ' ' || lower(replace(datcollate,'-','')) || ' ' || lower(replace(datctype,'-','')) || ' ' || pg_encoding_to_char(encoding) || ' ' || current_setting('default_text_search_config') || ' ' || (select string_agg(x, ' ' order by x) from (values ('a'),('B'),('_c'),('ä'),('Z'),('가'),('-b'),('10'),('9')) w(x)) from pg_database where datname=current_database()"
+	local f o; f=$(far_sql -c "$v"); o=$(admin -d klorn -c "$v")
+	if [ -n "$f" ] && [ "$f" = "$o" ]; then say "sorts and searches alike: $o"; else b "they sort or search differently. Supabase: $f. Ours: $o"; fi
 	[ "$(df -Pm "$DIR" | awk 'NR==2{print $4}')" -gt $((4 * $(far_sql -c 'select pg_database_size(current_database())/1048576') + 3000)) ] || b "too little disk"
 	return $bad
 }
@@ -93,7 +98,7 @@ try-copy)
 	far bash -s -- "$DUMP" <<-'IN' || bad "the dump or the sums at Supabase"
 		set -euo pipefail
 		mkfifo /tmp/q; psql -X -q -At -v ON_ERROR_STOP=1 </tmp/q >/work/try.snap & p=$!; exec 3>/tmp/q
-		echo "begin isolation level repeatable read read only; select pg_export_snapshot();" >&3
+		echo "set idle_in_transaction_session_timeout=0; begin isolation level repeatable read read only; select pg_export_snapshot();" >&3
 		for _ in $(seq 150); do [ -s /work/try.snap ] && break; kill -0 $p; sleep 0.2; done
 		snap=$(head -1 /work/try.snap); [ -n "$snap" ]
 		# shellcheck disable=SC2086
