@@ -150,8 +150,8 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       automationConfig,
       agentLogs,
       profilePhoto,
-      contactAutonomyGrants,
       unsentMails,
+      contactAutonomyGrants,
       exportedAt: new Date().toISOString(),
     };
   });
