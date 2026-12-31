@@ -43,31 +43,35 @@ vi.mock("../privacy/account-write-check.js", () => ({
   accountAllowsWork: vi.fn(async () => true),
   writeUnlessWiped: vi.fn(async () => true),
 }));
-vi.mock("../db.js", () => ({
-  prisma: {
-    userToken: { findFirst: vi.fn(async () => ({ id: "primary-token" })) },
-    linkedInboxAccount: { findMany: mocks.linkedInboxes },
-    sentMessage: { findMany: vi.fn(async () => []) },
-    analyticsEvent: {
-      findMany: vi.fn(async () => []),
-      create: vi.fn(async () => ({})),
-      deleteMany: vi.fn(async () => ({ count: 0 })),
+vi.mock("../db.js", async () => {
+  const { servesMailTexts } = await import("./helpers/mail-texts.js");
+  return {
+    prisma: {
+      userToken: { findFirst: vi.fn(async () => ({ id: "primary-token" })) },
+      linkedInboxAccount: { findMany: mocks.linkedInboxes },
+      sentMessage: { findMany: vi.fn(async () => []) },
+      analyticsEvent: {
+        findMany: vi.fn(async () => []),
+        create: vi.fn(async () => ({})),
+        deleteMany: vi.fn(async () => ({ count: 0 })),
+      },
+      attentionFacts: { findMany: mocks.facts },
+      emailMessage: {
+        findMany: servesMailTexts(async (args: Args) =>
+          // The body scan (quote-body-scan.ts) asks for ids alone, unordered.
+          Object.keys(args.select ?? {}).join() === "id" && !("orderBy" in args)
+            ? mocks.scanBodies(args)
+            : // The search for unread mail (quote-request-unread.ts).
+              Object.keys(args.select ?? {}).join() === "id,from,receivedAt"
+              ? mocks.scanPeople(args)
+              : mocks.findRows(args),
+        ),
+        findFirst: mocks.findFirst,
+        updateMany: mocks.updateMany,
+      },
     },
-    attentionFacts: { findMany: mocks.facts },
-    emailMessage: {
-      findMany: async (args: Args) =>
-        // The body scan (quote-body-scan.ts) asks for ids alone, unordered.
-        Object.keys(args.select ?? {}).join() === "id" && !("orderBy" in args)
-          ? mocks.scanBodies(args)
-          : // The search for unread mail (quote-request-unread.ts).
-            Object.keys(args.select ?? {}).join() === "id,from,receivedAt"
-            ? mocks.scanPeople(args)
-            : mocks.findRows(args),
-      findFirst: mocks.findFirst,
-      updateMany: mocks.updateMany,
-    },
-  },
-}));
+  };
+});
 vi.mock("../user-timezone.js", () => ({
   getUserTimeZone: vi.fn(async () => "America/Los_Angeles"),
 }));
