@@ -1,0 +1,8 @@
+{
+  "version": "0.4.1",
+  "platforms": {
+    "windows-x86_64": {
+      "url": "https://github.com/k08200/klorn/releases/download/desktop-win-v0.4.1/Klorn-windows-setup-0.4.1.exe"
+    }
+  }
+}
