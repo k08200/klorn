@@ -540,6 +540,7 @@ test("a last confirmation is written by the AI and sent by a person, always", ()
     assert.match(noticeFor(plan, why, c), asks);
     assert.match(render(plan, c), again);
     assert.doesNotMatch(render(plan, c), rude);
+    assert.doesNotMatch(render(plan, { ...c, byOwner: true }), /AI/);
     // What a person has allowed does not lift it.
     const person = { start: "alone", words: [{ key: "*|same_yes", may: true, at: "2027-01-01" }], events: [] };
     assert.equal(decide({ why: [...why], person, address: "help@shop.example", kind: "same_yes", now: Date.parse(c.now) }).send, false);

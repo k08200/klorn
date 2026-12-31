@@ -21,7 +21,14 @@ export declare function keepAfter(
 ): string[];
 export declare function render(
   plan: Record<string, unknown>,
-  x: { mail: NewMail; mails: ThreadMail[]; lang: string; owner: string; calendar?: unknown },
+  x: {
+    mail: NewMail;
+    mails: ThreadMail[];
+    lang: string;
+    owner: string;
+    calendar?: unknown;
+    byOwner?: boolean;
+  },
 ): string;
 export declare function choiceText(plan: Record<string, unknown>, calendar: unknown): string;
 export declare function keepChoice(

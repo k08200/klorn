@@ -1227,7 +1227,7 @@ function oneEach(steps) {
 }
 
 /** The reply, word for word from the plan and the fixed sentences. */
-export function render(plan, { mail, mails, lang, owner, calendar }) {
+export function render(plan, { mail, mails, lang, owner, calendar, byOwner = false }) {
   const t = TEXT[lang] ?? TEXT.en;
   const day = (id) => t.day(new Date(`${mails.find((m) => m.id === id).at}T00:00:00Z`));
   const dir = (id) => mails.find((m) => m.id === id).dir;
@@ -1302,6 +1302,8 @@ export function render(plan, { mail, mails, lang, owner, calendar }) {
   if (plan.kind !== "thanks" && !FROM_CALENDAR.includes(plan.kind) && CLOSES_RE.test(mail.body)) p.push(t.keep);
   if (plan.kind === "give") p.push(t.giveEnd);
   const name = owner || "";
-  const text = signedByAi([t.hello(plan.to ? flat(plan.to) : ""), ...p.filter(Boolean), name ? t.bye(name) : ""].filter(Boolean).join("\n\n").replace(/([。！？]) +(?=[\u4e00-\u9fff“"])/g, "$1"), lang, owner);
+  const own = [t.hello(plan.to ? flat(plan.to) : ""), ...p.filter(Boolean), name ? t.bye(name) : ""].filter(Boolean).join("\n\n").replace(/([。！？]) +(?=[\u4e00-\u9fff“"])/g, "$1");
+  // What a person has read and sends is their own mail: no line about the AI (decided 2026-12-31).
+  const text = byOwner ? own : signedByAi(own, lang, owner);
   return lang === "zh" && writesTraditional(mail.body) ? inTraditional(text, [owner, plan.to]) : text;
 }

@@ -54,7 +54,8 @@ Written in full, and **always sent by a person** (`OWNER_CONFIRMS`, actions `sen
 - `same_yes`: the owner said yes to the same terms before, and it can be undone
 - `confirm_time`: a yes to an appointment that stands in the calendar (not passed yet)
 
-Neither learning nor what a person has allowed lifts this. In the product the notice needs the text,
+Neither learning nor what a person has allowed lifts this. A reply that a person sends has no line
+about the AI (`byOwner`), as decided on 12-31. In the product the notice needs the text,
 a button to send it and a field to change it before it goes; what was edited is what is sent, and the
 receipt (`ActionReceipt`) holds the hash of that text. If a new mail comes in the conversation while a
 reply waits, the reply is out of date and must be made again.

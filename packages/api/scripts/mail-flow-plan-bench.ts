@@ -186,7 +186,7 @@ async function one(c: ThreadCase) {
       sent: false,
       why,
       notice,
-      draft: render(plan, ctx),
+      draft: render(plan, { ...ctx, byOwner: true }),
       actions: DRAFT_ACTIONS,
       plan,
       second,
