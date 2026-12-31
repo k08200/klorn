@@ -155,6 +155,13 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // (routes/email-sender-blocks.ts, mail/sender-block-enforce.ts, /me
       // user.senderBlock). True for "true" or "cohort".
       SENDER_BLOCK_ENABLED: cohortCapableFlag(env, "SENDER_BLOCK_ENABLED"),
+      // Read per scheduler tick and per request by support-reply/flag.ts: mails of support desks
+      // are read, the owner is told, and replies lie ready on Approvals. True for "true" or
+      // "cohort".
+      SUPPORT_REPLY: cohortCapableFlag(env, "SUPPORT_REPLY"),
+      // On top of SUPPORT_REPLY: the kinds that passed the benchmark are sent without the owner,
+      // within every guard and consent for unattended mail. Alone it does nothing.
+      SUPPORT_REPLY_SEND: cohortCapableFlag(env, "SUPPORT_REPLY_SEND"),
       // Read per scheduler tick and per request by config.ts mailAutoTidyReach
       // (mail/auto-tidy.ts, routes/mail-tidy.ts, /me user.mailAutoTidy).
       // True for "true" or "cohort".
