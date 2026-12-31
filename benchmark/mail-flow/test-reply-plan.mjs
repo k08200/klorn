@@ -191,3 +191,35 @@ test("a greeting is cut, the sentence after it is not", () => {
   const r = run(plan, { ...no, kind: "ask_again", asks: [], question_answered: false }, { mail: { ...base, body: "초는 다섯 개 드려요." }, mails, lang: "ko", owner: "김하늘" });
   assert.match(r.text, /“W-1552 주문한 사람입니다\. 땅콩도 같이 만드시나요\?”/);
 });
+
+test("a reason is worded by the owner, and a remark is no value", () => {
+  const mails = [order, asked, beside];
+  for (const body of ["When did it start, and what was the reason for not telling us?", "늦게 알리신 이유를 적어 주세요.", "请说明当时没有告诉我们的原因，谢谢。"])
+    assert.match(keepBefore({ mail: { ...base, body }, mails }).join(), /a reason/);
+  assert.deepEqual(keepBefore({ mail: { ...base, body: "Please send the order number. That is why I write." }, mails }), []);
+  const mail = { ...base, body: "Which order number, and how old is it?" };
+  const plan = { ...no, kind: "give", asks: [{ asked: "order number", value: "SD-41877", mail: "m1", words: "Order SD-41877 confirmed" }] };
+  assert.match(run(plan, { ...no, kind: "give", asks: [{ asked: "it", value: "SD-41877; its age is not in the mails" }] }, { mail, mails }).why.join(), /not in the mails/);
+});
+
+test("a sentence copied with a slip is quoted as it was written", () => {
+  const mail = { ...base, body: "Our lamps are lovely in the evening." };
+  const plan = (words) => ({ ...no, kind: "ask_again", question: { mail: "m2", words }, question_answered: false });
+  const at = (words) => run(plan(words), { ...no, kind: "ask_again", asks: [], question_answered: false }, { mail, mails: [order, asked, beside] });
+  assert.match(at("Is it covered by the waranty?").text, /Is it covered by the warranty\?/);
+  assert.match(at("Can I have my money back at once?").why.join(), /not in m2/);
+});
+
+test("another case at the same desk stays out of the story, also when its number has no letter", () => {
+  const mails = [
+    M("m1", "2027-02-20", "in", "Your paper bill is case 0091-3820."),
+    M("m2", "2027-03-05", "out", "The voicemail is dead."),
+    M("m3", "2027-03-07", "in", "Your case is 0091-4476. Please restart the phone."),
+  ];
+  const plan = { ...no, kind: "handover", old_number: "0091-4476", new_number: "LK-7718203", steps: [{ mail: "m1", words: "Your paper bill is case 0091-3820." }, { mail: "m2", words: "The voicemail is dead." }] };
+  const mail = { ...base, body: "It is now LK-7718203. What was it about?" };
+  assert.match(run(plan, { ...no, kind: "handover", asks: [] }, { mail, mails }).why.join(), /another matter/);
+  const r = run({ ...plan, steps: [plan.steps[1]] }, { ...no, kind: "handover", asks: [] }, { mail, mails });
+  assert.deepEqual(r.why, []);
+  assert.doesNotMatch(r.text, /3820/);
+});

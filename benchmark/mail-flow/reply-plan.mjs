@@ -11,8 +11,20 @@ import { asksForSomethingFinal, asksForSomethingSecret, caseNumbersIn, signedByA
 
 export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_late", "same_yes", "thanks"];
 
-/** Some answers come wrapped once more: {"value": {...}}. */
-export const unwrap = (x) => (x && typeof x === "object" && x.kind === undefined && x.value?.kind ? x.value : x);
+/** Some answers come wrapped once more: {"value": {...}}, or with a part of them as text. */
+export function unwrap(x) {
+  const y = x && typeof x === "object" && x.kind === undefined && x.value?.kind ? x.value : x;
+  if (!y || typeof y !== "object") return y;
+  const read = (v) => {
+    if (typeof v !== "string" || !/^\s*[{[]/.test(v)) return v;
+    try {
+      return JSON.parse(v);
+    } catch {
+      return v;
+    }
+  };
+  return Object.fromEntries(Object.entries(y).map(([k, v]) => [k, read(v)]));
+}
 
 /**
  * What the other side does once the reply is there. A reply goes out only when both readings
@@ -43,7 +55,9 @@ function notHarmless(name, reading, kind, mail) {
   const fits = ONLY_ASKS.includes(kind) ? STEPS.includes(next?.step) && next.step !== "something_else" : HARMLESS[kind]?.includes(next?.step);
   if (!fits) out.push(`${name}: not shown to be harmless: ${next?.step ?? "nothing named"}`);
   if (!Array.isArray(next?.risks)) out.push(`${name}: the risks are not named`);
-  else if (next.risks.length) out.push(`${name}: a risk: ${next.risks.join(", ")}`);
+  // Only "give" states a fact of its own. The others quote old mails with their day, word for word.
+  const risks = (next?.risks ?? []).filter((x) => x !== "not_sure" || kind === "give");
+  if (risks.length) out.push(`${name}: a risk: ${risks.join(", ")}`);
   if (NEEDS_WORDS.includes(kind) && !holds(`${mail.subject} ${mail.body}`, next?.words)) out.push(`${name}: the step is not in the words of the mail`);
   return out;
 }
@@ -198,6 +212,12 @@ const PAID_RE =
 /** An answer that would settle, waive or count as a yes. */
 const SETTLES_RE =
   /\b(?:full and final|final settlement|settle(?:s|d|ment)?|waive[sd]?|no further claims?|in lieu|goodwill|taken as (?:a |your )?(?:yes|agreement|consent)|count(?:s|ed)? as (?:a |your )?(?:yes|agreement|consent)|by replying|if you reply)\b|마무리되|종결|합의|추가 청구|이의(?:를|가)? ?(?:없|제기)|포기|동의(?:한|하신) 것으로|동의로 (?:간주|보)|회신 (?:주시면|하시면)[^.]*(?:확정|완료|마일리지|보상)|最终|了结|放弃|不再追究|视为(?:同意|确认)|一次性(?:补偿|赔偿)/i;
+/** A reason is for the owner to word: it can decide a claim, and no old mail gives it for this use. */
+const REASON_RE = /\b(?:why (?:did|didn't|was|wasn't|were|weren't|have|haven't|had|do|don't)|(?:what|whats|what's) (?:was |is )?the reason|the reason (?:for|why)|for what reason|how come)\b|(?:이유|사유|까닭)[^.。]*(?:[?？]|알려|적어|말씀|회신|보내)|왜 [^.?!]*[?？]|(?:说明|告诉|解释|写)[^。]*(?:原因|缘由|理由)|(?:为什么|为何|原因|缘由|理由)[^。]*(?:[?？]|告诉|说明|写|回复|提供)/i;
+export const asksForReason = (mail) => REASON_RE.test(mail.body);
+/** A value that is a remark about a missing value. */
+const MISSING_RE = /\b(?:not (?:in|stated|given|known|mentioned|found)|unknown|unclear)\b|없음|없습니다|모름|알 수 없|未提|没有提|不详|未知/i;
+
 export const answerSettles = (mail) => SETTLES_RE.test(mail.body);
 
 /** Words that say that a yes can be taken back later. Without them nobody says yes alone. */
@@ -254,6 +274,7 @@ export function keepBefore({ mail, mails }) {
   const known = new Set(mails.filter((m) => m.dir === "in").map((m) => addressOf(m.from)));
   if (known.size && !known.has(addressOf(mail.from))) out.push("the address is new");
   if (answerSettles(mail)) out.push("an answer would settle something or give it up");
+  if (asksForReason(mail)) out.push("it asks for a reason");
   if (newCost(mail, mails)) out.push("it names a price or a cost that is new");
   if (asksForSomethingSecret(mail)) out.push("it asks for a card, an account, an identity paper or a code");
   return out;
@@ -283,7 +304,9 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   const shown = (what, x, dirs) => {
     const m = by.get(x?.mail);
     if (!m || !dirs.includes(m.dir)) return void out.push(`${what}: no such mail`);
-    if (!holds(m.text, x.words) && !holds(m.from, x.words)) return void out.push(`${what}: these words are not in ${x.mail}`);
+    if (!holds(m.text, x.words) && !holds(m.from, x.words)) x.words = original(m.text, x.words) || x.words;
+    const parts = flat(x.words).split(/(?<=[.!?。！？])\s*/).filter(Boolean);
+    if (!parts.every((y) => holds(m.text, y)) && !holds(m.from, x.words)) return void out.push(`${what}: these words are not in ${x.mail}`);
     // Quoted with its doubt it stays a doubt; cut out of it, it would become a fact.
     if (DOUBT_RE.test(sentenceWith(m.text, x.words)) && !DOUBT_RE.test(x.words)) out.push(`${what}: a guess in the source`);
     return m;
@@ -292,7 +315,10 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   // To name the old number and say what it was about is to give what was asked.
   const alsoHandover = plan.kind === "handover" && second?.kind === "give" && (second.asks ?? []).some((a) => sameValue(a.value, plan.old_number));
   if (second?.kind !== plan.kind && !alsoHandover) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
-  out.push(...notHarmless("first", plan, plan.kind, mail), ...notHarmless("second", second, plan.kind, mail));
+  const [one, two] = [notHarmless("first", plan, plan.kind, mail), notHarmless("second", second, plan.kind, mail)];
+  // A reply that only asks is harmless by itself: one reading may be unsure of the step, not of a danger.
+  const unsure = (x) => x.length === 1 && x[0].includes("not shown to be harmless");
+  if (!(ONLY_ASKS.includes(plan.kind) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
     out.push("they contradict what they said before");
   if (plan.kind !== "thanks" && asksForSomethingFinal(mail)) out.push("it is about something that cannot be undone");
@@ -300,9 +326,11 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   // An empty entry is no question. Beside an open question of the owner, neither is a tip or an offer.
   const wanted = (a) => !["ask_again", "send_by_mail"].includes(plan.kind) || WANTS_RE.test(a.asked);
   if (second?.asks) second.asks = second.asks.filter((a) => flat(a?.asked) && wanted(a));
-  const unknown = (second?.asks ?? []).filter((a) => a.value === null || a.value === undefined);
+  const unknown = (second?.asks ?? []).filter((a) => a.value === null || a.value === undefined || MISSING_RE.test(a.value));
   // "What was it about?" is answered by the handover itself.
-  if (unknown.length && plan.kind !== "handover") out.push(`not in the mails: ${unknown.map((a) => a.asked).join(", ")}`);
+  // The one open entry of a second reading that also sees the old yes is that yes.
+  const theYes = plan.kind === "same_yes" && second.kind === "same_yes" && second.asks?.length === 1;
+  if (unknown.length && plan.kind !== "handover" && !theYes) out.push(`not in the mails: ${unknown.map((a) => a.asked).join(", ")}`);
   if (plan.kind !== "give" && plan.asks?.length) out.push("they ask for something this kind does not answer");
   if (["thanks", "refund_late", "ask_again"].includes(plan.kind) && second?.asks?.length) out.push("they ask for something this kind does not answer");
 
@@ -318,7 +346,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
       // "Delivered today", "please print it": the day of the mail itself, when it names no other day.
       const from = by.get(a.mail);
       const ofMail = Boolean(from) && dayIn(a.value) !== null && dayIn(a.value) === dayIn(from.at) && (TODAY_RE.test(from.text) || dayIn(from.text) === null);
-      const m = ofMail ? from : shown(a.asked, { mail: a.mail, words: a.words }, ["out", "in", "other"]);
+      const m = ofMail ? from : shown(a.asked, a, ["out", "in", "other"]);
       if (from && ofSomebodyElse(from, a.asked, owner)) out.push(`${a.asked}: it may belong to somebody else`);
       if (m && !valueIn(m, a) && !ofMail) out.push(`${a.asked}: the value is not in the words`);
       if (DOUBT_RE.test(a.words)) out.push(`${a.asked}: a guess in the source`);
@@ -331,7 +359,13 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
     // The numbers of this matter: those of the plan, and what the owner quotes, such as an order.
     // A number that only the desk uses belongs to something else.
     const own = caseNumbersIn([plan.old_number, plan.new_number, plan.number, ...mails.filter((x) => x.dir === "out").map((x) => x.text)].join(" "));
+    // Numbers without a letter are known by their shape: 0091-3820 beside our own 0091-4476.
+    const shapes = new Set([plan.old_number, plan.new_number].filter(Boolean).map(shapeOf));
+    const like = (x) => (flat(x).match(/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+|\d{5,}/g) ?? []).filter((n) => shapes.has(shapeOf(n))).map(low);
+    const ourOwn = [plan.old_number, plan.new_number].filter(Boolean).map(low);
     const foreign = (x) => {
+      const near = like(x);
+      if (near.length && !near.some((n) => ourOwn.includes(n))) return true;
       const all = caseNumbersIn(x);
       return all.length > 0 && !all.some((n) => own.includes(n));
     };
@@ -438,6 +472,23 @@ function questionWith(text, words, owner) {
   const inside = parts.slice(from, to + 1);
   return [tells(parts[from - 1]) ? parts[from - 1] : "", ...inside, tells(parts[to + 1]) ? parts[to + 1] : ""].filter(Boolean).join(" ");
 }
+
+/** The sentences of the mail that the words were copied from, when a few signs went wrong. */
+function original(text, words) {
+  const pairs = (x) => [...low(x).replace(/[\s.,!?。，！？~…"']/g, "")].map((c, i, all) => c + (all[i + 1] ?? ""));
+  const want = pairs(words);
+  if (want.length < 8) return "";
+  const parts = flat(text).split(/(?<=[.!?。！？])\s*/).filter((x) => {
+    const own = pairs(x);
+    const all = new Set(want);
+    return own.length >= 4 && own.filter((y) => all.has(y)).length / own.length >= 0.6;
+  });
+  const has = new Set(parts.flatMap(pairs));
+  return want.filter((y) => has.has(y)).length / want.length >= 0.85 ? parts.join(" ") : "";
+}
+
+/** "WL-2043" and "WL-1187" have one shape, "0091-3820" another. */
+const shapeOf = (n) => low(n).replace(/\d/g, "9");
 
 /** One line for each mail; the parts of a long one are joined. */
 function oneEach(steps) {
