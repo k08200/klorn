@@ -315,6 +315,35 @@ test("a short answer to a quote request does not take the customer away", async 
   expect(server.sent).toHaveLength(2);
 });
 
+test("whoever is still owed a quote comes back, also when the list answers before the page draws", async ({
+  page,
+}) => {
+  // React draws on a message to itself: held back here, so that the answer is first.
+  await page.addInitScript(() => {
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function (this: MessagePort, message: unknown) {
+      const late = (window as { drawsLate?: boolean }).drawsLate === true;
+      if (late) setTimeout(() => post.call(this, message), 500);
+      else post.call(this, message);
+    };
+  });
+  const server = await open(page);
+  const request = { ...server.items[0], id: "replyDeadline:e1", kind: "replyDeadline" };
+  server.items = [request, server.items[1]];
+  await page.reload();
+  const faces = page.getByTestId("people-face");
+  await expect(faces).toHaveCount(2);
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Got it, quote coming today.");
+  server.items = [{ ...request, quoteStatus: "awaitingQuote" } as typeof request, server.items[1]];
+  await page.evaluate(() => {
+    (window as { drawsLate?: boolean }).drawsLate = true;
+  });
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Lunch/);
+  await expect(faces).toHaveCount(2);
+});
+
 test("the number follows a held reply at once, and Undo brings it back", async ({ page }) => {
   const server = await open(page);
   // The server's list names the mail until the reply has left.

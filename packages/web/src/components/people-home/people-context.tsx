@@ -173,7 +173,9 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       window.clearTimeout(leaving.get(emailId));
       const gone = () => {
         leaving.delete(emailId);
-        setLeft((prev) => new Map([...prev, [emailId, Date.now()]]));
+        // Read here: the updater may run only once the page draws, after the list came.
+        const at = Date.now();
+        setLeft((prev) => new Map([...prev, [emailId, at]]));
         void refresh();
       };
       leaving.set(emailId, window.setTimeout(gone, leavesInMs));

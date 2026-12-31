@@ -381,7 +381,7 @@ export function MailHeader(props: MailHeaderProps) {
               size="icon"
               aria-label={t("mail.searchMail")}
               onClick={openSearch}
-              className={view.search ? "text-accent" : ""}
+              className={view.search ? "text-accent-deep" : ""}
             >
               <SearchIcon />
             </Button>
