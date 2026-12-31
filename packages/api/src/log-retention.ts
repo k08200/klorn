@@ -24,6 +24,7 @@ import { prisma } from "./db.js";
 import { track } from "./handover/running-work.js";
 import { MAIL_ACTION_RETENTION_DAYS } from "./mail/mail-action-ledger.js";
 import { MOVED_MESSAGE_RETENTION_DAYS } from "./mail/providers/imap-moved.js";
+import { MAIL_TOTAL_EVENT, TOLD_TOTAL_KEEP_DAYS, VALUE_ASK_EVENT } from "./mail/told-totals.js";
 import { captureDbFailure, logDbFailure } from "./report-db-failure.js";
 import {
   markSchedulerDisabled,
@@ -59,6 +60,8 @@ export const CLEARED_NOTIFICATION_RETENTION_DAYS = 30;
 
 /** Auto-tidy senders without an answer, after their last bulk mail. */
 export const UNANSWERED_TIDY_SENDER_RETENTION_DAYS = 180;
+export const KEPT_COUPON_RETENTION_DAYS = 365;
+export const KEPT_BILL_RETENTION_DAYS = 30;
 
 export interface LogRetentionPolicy {
   name: string;
@@ -239,6 +242,57 @@ export const LOG_RETENTION_POLICIES: LogRetentionPolicy[] = [
         .then((rows) => rows.map((r) => r.id)),
     deleteByIds: (ids) =>
       prisma.mailTidySender.deleteMany({ where: { id: { in: ids }, choice: null } }),
+  },
+  {
+    // Higher bills, off Home after two weeks (mail/kept-bills.ts).
+    name: "keptBill",
+    column: "createdAt",
+    days: KEPT_BILL_RETENTION_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.keptBill
+        .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.keptBill.deleteMany({ where: { id: { in: ids } } }),
+  },
+  {
+    // Where a mail's total stands (mail/told-totals.ts), past the bills it is compared with.
+    name: "analyticsEvent",
+    column: "createdAt",
+    days: TOLD_TOTAL_KEEP_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.analyticsEvent
+        .findMany({
+          where: {
+            event: { in: [VALUE_ASK_EVENT, MAIL_TOTAL_EVENT] },
+            createdAt: { lt: cutoff },
+          },
+          select: { id: true },
+          take,
+        })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.analyticsEvent.deleteMany({ where: { id: { in: ids } } }),
+  },
+  {
+    // Coupons kept from mail, a year on: not one that can still be used.
+    name: "keptCoupon",
+    column: "createdAt",
+    days: KEPT_COUPON_RETENTION_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.keptCoupon
+        .findMany({
+          where: {
+            createdAt: { lt: cutoff },
+            OR: [
+              { closedAt: { not: null } },
+              { lastDay: null },
+              { lastDay: { lt: new Date(Date.now() - 86_400_000).toISOString().slice(0, 10) } },
+            ],
+          },
+          select: { id: true },
+          take,
+        })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.keptCoupon.deleteMany({ where: { id: { in: ids } } }),
   },
   {
     name: "mailActionBatch",

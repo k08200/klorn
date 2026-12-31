@@ -25,6 +25,7 @@ const srcDir = join(here, "..");
 const GATE_HELPERS = [
   "isEntitled",
   "isHardPaywalled",
+  "canSendOwnMail",
   "planHasFeature",
   "getEffectivePlan",
   "isToolAllowedForPlan",
@@ -43,6 +44,7 @@ const GATE_HELPERS = [
  */
 const PLAN_PARAMETER_ONLY = new Set([
   "billing/stripe.ts",
+  "billing/own-send.ts",
   "billing/mail-sync-scope.ts",
   "agentcore/tool-executor.ts",
   "agentcore/agent-eval.ts",

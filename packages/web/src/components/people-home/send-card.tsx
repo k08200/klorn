@@ -4,10 +4,20 @@ import type { SendEmailRequest } from "@klorn/contract";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { SEND_PATH } from "../../app/email/[id]/reply-draft-send";
 import { apiFetch } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
+import { sendRefusalOf } from "../../lib/own-send";
 import { captureClientError } from "../../lib/sentry";
+import {
+  isRefused,
+  settleUnsent,
+  takeRefused,
+  tieRefused,
+  wordsAreHere,
+} from "../../lib/unsent-mail";
 import { useConnectedAccounts } from "../../lib/use-connected-accounts";
+import { useOwnSend } from "../../lib/use-own-send";
 import { isAnswerLost, isOffline, isRestarting, sendFailure } from "../../lib/write-failure";
 import { Icon, Icons } from "../icons";
 import { holdSend } from "../mail/held-send-store";
@@ -76,16 +86,21 @@ export function SendCard({
   const { t } = useT();
   const { toast } = useToast();
   const { accounts } = useConnectedAccounts();
+  const { user } = useAuth();
   const [body, setBody] = useState(text);
   const [editing, setEditing] = useState(startEditing);
   const people = usePeopleHome();
   const sending = people?.sending.has(sendId) === true;
   const [error, setError] = useState<string | null>(null);
+  const ownSend = useOwnSend();
   const [needsPlan, setNeedsPlan] = useState(false);
+  // Before they write; a refused send says it next to the button instead.
+  const toldFirst = !ownSend.allowed && !needsPlan;
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
   const boxId = useId();
+  const planId = `${boxId}-plan`;
   const account = accounts.find((a) => a.linkedId === mail.accountId);
   const ready = body.trim().length > 0 && mail.to !== "" && !sending;
 
@@ -128,10 +143,15 @@ export function SendCard({
         method: "POST",
         body: JSON.stringify(request),
       });
+      settleUnsent(user?.id, takeRefused(sendId));
       if (isHeldSend(result)) {
         holdSend(result, {
           subject: mail.subject || null,
-          restore: onRestored,
+          restore: (unsentId) => {
+            wordsAreHere(unsentId);
+            tieRefused(sendId, unsentId);
+            onRestored?.();
+          },
           sent: () => onGone?.(body),
         });
       } else {
@@ -141,8 +161,11 @@ export function SendCard({
       if (!isHeldSend(result)) onGone?.(body);
     } catch (err) {
       const refused = isEntitlementRefusal(err);
-      if (!refused) captureClientError(err, { scope: "peopleHome.send" });
-      if (!mounted.current) {
+      const full = ownSend.refusalText(sendRefusalOf(err));
+      if (!refused && !full) captureClientError(err, { scope: "peopleHome.send" });
+      if (!mounted.current && full) {
+        toast(full, "error");
+      } else if (!mounted.current) {
         // The user has moved on: say it where they are now.
         const sentence = t("peopleHome.sendFailed", { name: mail.toName });
         const known = !isRestarting(err) && !isAnswerLost(apiErrorStatus(err));
@@ -150,7 +173,7 @@ export function SendCard({
       } else if (refused) {
         setNeedsPlan(true);
       } else {
-        setError(sendFailure(err, t("emailDetail.error.sendReply"), offline));
+        setError(full ?? sendFailure(err, t("emailDetail.error.sendReply"), offline));
       }
     } finally {
       people.endSend(sendId);
@@ -174,6 +197,7 @@ export function SendCard({
           </span>
         )}
       </div>
+      {toldFirst && <ProFeatureNotice id={planId} messageKey="ownSend.pro" className="mt-4" />}
       {editing ? (
         <>
           <label htmlFor={boxId} className="sr-only">
@@ -189,6 +213,7 @@ export function SendCard({
             }}
             placeholder={t("peopleHome.body.placeholder")}
             rows={3}
+            aria-describedby={toldFirst ? planId : undefined}
             readOnly={sending}
             // biome-ignore lint/a11y/noAutofocus: the user just asked to write
             autoFocus
@@ -198,8 +223,16 @@ export function SendCard({
       ) : (
         <p className="ph-send-text">{body}</p>
       )}
+      {!error && !sending && isRefused(sendId) && (
+        <p role="alert" className="ph-send-error">
+          {t("unsent.here")}
+        </p>
+      )}
       {error && (
         <p role="alert" className="ph-send-error">
+          {ownSend.headingFor(error) && (
+            <b className="block font-semibold">{ownSend.headingFor(error)}</b>
+          )}
           {error}
         </p>
       )}

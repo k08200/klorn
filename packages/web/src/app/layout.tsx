@@ -13,6 +13,7 @@ import DesktopToastRouter from "../components/desktop-toast-router";
 import GoogleReconnectBanner from "../components/google-reconnect-banner";
 import KeyboardShortcuts from "../components/keyboard-shortcuts";
 import NativeBridgeMount from "../components/native-bridge-mount";
+import NoticeStack from "../components/notice-stack";
 import Providers from "../components/providers";
 import PushOnboardingBanner from "../components/push-onboarding-banner";
 import PushRegister from "../components/push-register";
@@ -23,6 +24,7 @@ import { missingFilesScript } from "../lib/missing-files";
 import { densityV3Enabled, platformStampScript } from "../lib/platform-stamp";
 import "./globals.css";
 import "./glass.css";
+import "./liquid.css";
 
 // Self-hosted at build time by next/font (no runtime request to Google —
 // the strict CSP stays intact). Korean text falls through to Pretendard
@@ -124,8 +126,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ServiceWorkerRegister />
           <PushRegister />
           <GoogleReconnectBanner />
-          <PushOnboardingBanner />
-          <PwaPrompts />
+          <NoticeStack>
+            <PushOnboardingBanner />
+            <PwaPrompts />
+          </NoticeStack>
           <AutostartPrompt />
           <DesktopToastRouter />
           <NativeBridgeMount />

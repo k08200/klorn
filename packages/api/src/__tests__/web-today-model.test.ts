@@ -31,6 +31,7 @@ import { connectedAccounts } from "../../../web/src/lib/connected-accounts";
 import {
   assistantHref,
   forgetHome,
+  hasLegacyLanding,
   homePath,
   LEGACY_HOME,
   landingHome,
@@ -383,6 +384,22 @@ describe("the home hint and the landing mark", () => {
     expect(landingHome()).toBe(LEGACY_HOME);
     expect(takeLegacyLanding()).toBe(true);
     expect(takeLegacyLanding()).toBe(false);
+  });
+
+  it("holds the hub back while the move to Today is on its way, and no longer", () => {
+    landingHome();
+    expect(hasLegacyLanding()).toBe(true);
+    takeLegacyLanding();
+    expect(hasLegacyLanding()).toBe(true);
+    // The next route takes no mark.
+    takeLegacyLanding();
+    expect(hasLegacyLanding()).toBe(false);
+  });
+
+  it("holds nothing back when the mark is dropped without a move", () => {
+    landingHome();
+    expect(takeLegacyLanding(false)).toBe(true);
+    expect(hasLegacyLanding()).toBe(false);
   });
 
   it("lands on Today, unmarked, once the server has said so", () => {

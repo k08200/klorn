@@ -53,6 +53,7 @@ vi.mock("../db.js", () => {
 });
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: vi.fn(async () => {}),
+  requireOwnSend: vi.fn(async () => {}),
   requireAppAccess: vi.fn(async () => {}),
 }));
 vi.mock("../mail/list-unsubscribe.js", async (importOriginal) => {
@@ -355,7 +356,7 @@ describe("unsubscribe reports and records what it did (docs/design/mail-cleanup-
     );
     expect(receiptUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: "rcpt-1", userId: "user-1", status: "PENDING" },
+        where: { id: "rcpt-1", userId: "user-1", status: { in: ["PENDING", "UNKNOWN"] } },
         data: expect.objectContaining({ status: "SENT", providerMessageId: "gm-8" }),
       }),
     );

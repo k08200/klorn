@@ -39,7 +39,10 @@ vi.mock("../auth.js", async (importOriginal) => ({
   // The device-session lookup is not under test; getUserId still reads the token.
   requireAuth: async () => {},
 }));
-vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: async () => {} }));
+vi.mock("../billing/entitlement-guard.js", () => ({
+  requireEntitled: async () => {},
+  requireOwnSend: async () => {},
+}));
 
 import { signToken } from "../auth.js";
 import { encryptToken } from "../crypto-tokens.js";
@@ -49,6 +52,7 @@ import { flushHeldSend } from "../mail/send-queue.js";
 import { emailForwardRoutes } from "../routes/email-forward.js";
 import { registerEmailMutationsRoutes } from "../routes/email-mutations.js";
 import { registerEmailRepliesRoutes } from "../routes/email-replies.js";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 
 interface SentMail {
   token: string;
@@ -179,6 +183,7 @@ const receiptsOf = (userId: string) =>
   prisma.sendReceipt.findMany({ where: { userId }, orderBy: { createdAt: "asc" } });
 
 const describePg = url ? describe : describe.skip;
+lockHeldSends(url, "shared");
 
 describePg("a user's reply and forward, from the route to the wire", () => {
   beforeAll(async () => {

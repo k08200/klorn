@@ -12,7 +12,12 @@
 
 import { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
-import { mailAutoTidyOpenTo } from "../config.js";
+import {
+  billCompareOpenTo,
+  couponKeepOpenTo,
+  mailAutoTidyOpenTo,
+  valueAskMayRun,
+} from "../config.js";
 import { prisma } from "../db.js";
 import { track } from "../handover/running-work.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
@@ -275,6 +280,9 @@ export async function persistGmailEmail(
     restoreEmailId?: string;
     /// See ResyncOptions.
     stored?: StoredMail;
+    /// With restoreEmailId: read it for a coupon or a higher bill again, because what
+    /// was kept of it was deleted with it (mail/kept-rows.ts).
+    keepAgain?: boolean;
   } = {},
 ): Promise<{ emailId: string; isNew: boolean }> {
   const storedId = await resyncStoredEmail(userId, email, options);
@@ -363,7 +371,13 @@ export async function persistGmailEmail(
     }
   }
   // A restored mail keeps what it had: no fresh judge, mining or interrupt.
-  if (options.restoreEmailId) return { emailId: createdEmail.id, isNew: true };
+  if (options.restoreEmailId) {
+    if (options.keepAgain) {
+      const accountId = options.linkedInboxAccountId ?? null;
+      void track("keep-from-mail", keepFromMail(userId, createdEmail.id, email, accountId, true));
+    }
+    return { emailId: createdEmail.id, isNew: true };
+  }
   const commitmentText = [email.subject, email.body || email.snippet].filter(Boolean).join("\n\n");
   // Skip commitment mining for promotional/marketing mail: it never carries a
   // personal promise, and its "X will …" copy otherwise becomes a fake ledger
@@ -472,6 +486,21 @@ export async function persistGmailEmail(
         extra: { userId, emailId: createdEmail.id, gmailId: email.gmailId },
       });
       return null;
+    })
+    // Coupons and higher bills: after the lane is set and rung for, so they can neither
+    // delay nor change it, and the judge's suspicion of fraud is known.
+    .then((tier) => {
+      void track(
+        "keep-from-mail",
+        keepFromMail(
+          userId,
+          createdEmail.id,
+          email,
+          options.linkedInboxAccountId ?? null,
+          tier !== null,
+        ),
+      );
+      return tier;
     })
     // Sender block (docs/design/mail-cleanup-actions.md, PR4): once the judge
     // settled (its item written, or failed), mail from a sender the user blocked
@@ -625,6 +654,112 @@ export interface JudgeableEmailRow {
   linkedInboxAccountId?: string | null;
   /** The provider thread id, when the caller selected it (NT0 push `threadId`). */
   threadId?: string | null;
+}
+
+/**
+ * A bill clearly higher than usual (BILL_COMPARE_ENABLED) and a coupon the mail gives the
+ * user (COUPON_KEEP_ENABLED), by fixed rules. Then one question to the model about a mail
+ * that may hold either (VALUE_MODEL_READ_ENABLED), only for a mail that has its lane, and
+ * only once the rules have written what they keep: the answer corrects it. Each is loaded
+ * only while its switch is on. Never rejects.
+ */
+async function keepFromMail(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+  hasLane: boolean,
+): Promise<void> {
+  if (billCompareOpenTo(userId)) await startBillKeep(userId, emailId, email, accountId);
+  if (couponKeepOpenTo(userId)) await startCouponKeep(userId, emailId, email, accountId);
+  if (hasLane && valueAskMayRun(userId)) {
+    await startValueAsk(userId, emailId, email, accountId);
+  }
+}
+
+async function startBillKeep(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+): Promise<void> {
+  try {
+    const { keepBillFrom } = await import("../mail/kept-bills.js");
+    await keepBillFrom(userId, {
+      id: emailId,
+      from: email.from,
+      subject: email.subject,
+      snippet: email.snippet,
+      body: coercePlainBody(email.body || null, email.htmlBody || null),
+      fromAddress: normalizedFromAddress(email.from),
+      linkedInboxAccountId: accountId,
+      dmarcPass: dmarcPassColumn(email).dmarcPass ?? null,
+      receivedAt: email.receivedAt,
+      html: email.htmlBody,
+    });
+  } catch (err) {
+    captureDbFailure("[FIREWALL] bill keep failed", err, {
+      tags: { scope: "bill.keep-load" },
+      extra: { userId, emailId },
+    });
+  }
+}
+
+async function startCouponKeep(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+): Promise<void> {
+  try {
+    const { keepCouponFrom } = await import("../mail/kept-coupons.js");
+    await keepCouponFrom(userId, emailId, {
+      from: email.from,
+      subject: email.subject,
+      body: coercePlainBody(email.body || null, email.htmlBody || null) || email.snippet,
+      accountId,
+      labels: email.labels,
+      receivedAt: email.receivedAt,
+      hasListUnsubscribe: email.hasListUnsubscribe,
+      dmarcPass: dmarcPassColumn(email).dmarcPass === true,
+      html: email.htmlBody,
+    });
+  } catch (err) {
+    captureDbFailure("[FIREWALL] coupon keep failed", err, {
+      tags: { scope: "coupon.keep-load" },
+      extra: { userId, emailId },
+    });
+  }
+}
+
+async function startValueAsk(
+  userId: string,
+  emailId: string,
+  email: GmailRawEmail,
+  accountId: string | null,
+): Promise<void> {
+  try {
+    const { queueValueAsk } = await import("../mail/value-ask-queue.js");
+    queueValueAsk(userId, {
+      id: emailId,
+      from: email.from,
+      subject: email.subject,
+      snippet: email.snippet,
+      body: coercePlainBody(email.body || null, email.htmlBody || null),
+      html: email.htmlBody,
+      labels: email.labels,
+      receivedAt: email.receivedAt,
+      hasListUnsubscribe: email.hasListUnsubscribe,
+      fromAddress: normalizedFromAddress(email.from),
+      linkedInboxAccountId: accountId,
+      dmarcPass: dmarcPassColumn(email).dmarcPass ?? null,
+    });
+  } catch (err) {
+    captureDbFailure("[FIREWALL] value ask not queued", err, {
+      tags: { scope: "value-ask.load" },
+      extra: { userId, emailId },
+    });
+  }
 }
 
 /**

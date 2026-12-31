@@ -93,6 +93,8 @@ export interface ReaderV2Props {
   email: EmailDetail | null;
   loading: boolean;
   error: string | null;
+  /** A heading over it, when the sentence has one of its own. */
+  errorTitle?: string;
   onDismissError: () => void;
   onRetry: () => void;
   reader: ReaderContext;
@@ -154,6 +156,7 @@ function TopBar({ reader, keyboardTriage, onOpen, actions, v3 }: TopBarProps) {
   return (
     <nav
       aria-label={t("mailV2.reader.back")}
+      data-float="nav"
       className="sticky top-0 z-20 -mx-4 flex items-center gap-1 bg-surface-canvas px-1 max-rail:pt-[env(safe-area-inset-top)] md:-mx-8 md:px-5"
     >
       <Link
@@ -172,6 +175,7 @@ function TopBar({ reader, keyboardTriage, onOpen, actions, v3 }: TopBarProps) {
           router.replace("/email");
         }}
         title={hint(t("mailV2.reader.back"), "Esc")}
+        data-float="back"
         className="focus-ring flex h-11 min-w-0 items-center gap-2 rounded-control px-3 text-role-label text-ink-mid transition-colors duration-120 ease-fluid hover:bg-surface-hover hover:text-ink"
       >
         <BackIcon />
@@ -184,49 +188,51 @@ function TopBar({ reader, keyboardTriage, onOpen, actions, v3 }: TopBarProps) {
         </span>
       </Link>
       <span className="flex-1" />
-      {/* Phone only: the floating button stands down on the full-screen reader. */}
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label={t("assistantDock.open")}
-        data-testid="reader-assistant"
-        onClick={openAssistant}
-        className="size-11 rail:hidden"
-      >
-        <span
-          aria-hidden="true"
-          className="flex size-7 items-center justify-center rounded-full bg-accent-solid text-role-caption font-bold text-accent-solid-ink"
+      <span data-float="ends" className="contents">
+        {/* Phone only: the floating button stands down on the full-screen reader. */}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t("assistantDock.open")}
+          data-testid="reader-assistant"
+          onClick={openAssistant}
+          className="size-11 rail:hidden"
         >
-          K
-        </span>
-      </Button>
-      {actions && (
-        <span className="rail:hidden">
-          <ReaderPhoneMore {...actions} />
-        </span>
-      )}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="max-rail:hidden"
-        aria-label={t("keys.prev")}
-        title={newerId ? hint(t("keys.prev"), "K") : t("mailV2.reader.noPrev")}
-        disabled={!newerId}
-        onClick={() => newerId && onOpen(newerId)}
-      >
-        <ChevronUpIcon />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="max-rail:hidden"
-        aria-label={t("keys.next")}
-        title={olderId ? hint(t("keys.next"), "J") : t("mailV2.reader.noNext")}
-        disabled={!olderId}
-        onClick={() => olderId && onOpen(olderId)}
-      >
-        <ChevronDownIcon />
-      </Button>
+          <span
+            aria-hidden="true"
+            className="flex size-7 items-center justify-center rounded-full bg-accent-solid text-role-caption font-bold text-accent-solid-ink"
+          >
+            K
+          </span>
+        </Button>
+        {actions && (
+          <span className="rail:hidden">
+            <ReaderPhoneMore {...actions} />
+          </span>
+        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="max-rail:hidden"
+          aria-label={t("keys.prev")}
+          title={newerId ? hint(t("keys.prev"), "K") : t("mailV2.reader.noPrev")}
+          disabled={!newerId}
+          onClick={() => newerId && onOpen(newerId)}
+        >
+          <ChevronUpIcon />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="max-rail:hidden"
+          aria-label={t("keys.next")}
+          title={olderId ? hint(t("keys.next"), "J") : t("mailV2.reader.noNext")}
+          disabled={!olderId}
+          onClick={() => olderId && onOpen(olderId)}
+        >
+          <ChevronDownIcon />
+        </Button>
+      </span>
     </nav>
   );
 }
@@ -393,7 +399,10 @@ export function ReaderV2(props: ReaderV2Props) {
           role="alert"
           className="mt-2 flex items-center gap-2 rounded-control border border-state-danger-line bg-state-danger-bg py-1 pl-3 pr-1 text-role-body text-state-danger-ink"
         >
-          <p className="min-w-0 flex-1">{props.error}</p>
+          <p className="min-w-0 flex-1">
+            {props.errorTitle && <b className="block font-semibold">{props.errorTitle}</b>}
+            {props.error}
+          </p>
           <Button variant="ghost" size="sm" onClick={props.onDismissError}>
             {t("mailV2.dismiss")}
           </Button>
@@ -545,6 +554,7 @@ export function ReaderV2(props: ReaderV2Props) {
               open={replyOpen}
               onClose={() => setReplyOpen(false)}
               error={props.error}
+              errorTitle={props.errorTitle}
               onDismissError={props.onDismissError}
               subject={current.subject || t("common.noSubject")}
               original={current.body || current.snippet || null}

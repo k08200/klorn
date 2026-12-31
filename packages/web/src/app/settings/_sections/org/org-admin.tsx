@@ -68,7 +68,7 @@ export function OrgCeilings({ org, onChanged }: { org: OrgWire; onChanged: () =>
           </option>
         ))}
       </Select>
-      {profilePhotosOn(user) && (
+      {profilePhotosOn(user) && org.seats.active && (
         <Select
           id="org-photo-limit"
           label={t("settings.org.photo.label")}

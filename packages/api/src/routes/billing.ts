@@ -19,7 +19,7 @@ import {
   stripe,
 } from "../billing/stripe.js";
 import { verifyAnthropicKey } from "../billing/verify-provider-key.js";
-import { featureOpenTo, MOBILE_PURCHASES_FLAGS, TRIAL_DAYS } from "../config.js";
+import { featureOpenTo, freeOwnSendOpenTo, MOBILE_PURCHASES_FLAGS, TRIAL_DAYS } from "../config.js";
 import { encryptOptional } from "../crypto-tokens.js";
 import { db, prisma } from "../db.js";
 import { CURATED_MODELS, isCuratedModel, modelRequiresPro } from "../llm/model-catalog.js";
@@ -358,6 +358,8 @@ export async function billingRoutes(app: FastifyInstance) {
       // Today's free AI allowance, for a user on the FREE cap only (null for
       // Pro, a Teams seat, or the paywall off). billing/cost-guard.ts.
       aiAllowance,
+      // Whether Free includes sending your own mail: a line on the Free plan card.
+      freeOwnSend: freeOwnSendOpenTo(userId),
     };
   });
 

@@ -7,6 +7,7 @@ import { db, prisma } from "../db.js";
 import { exportDriveFiles } from "../drive/drive-export.js";
 import { currentRole } from "../handover/role.js";
 import { getPublicJudgeHealth, type PublicJudgeHealth } from "../judge/judge-fallback-check.js";
+import { listUnsentMail } from "../mail/unsent-mail.js";
 import { healthResponse } from "../ops/health-response.js";
 import { exportProfilePhoto } from "../profile-photo/own-photo.js";
 import { logDbFailure } from "../report-db-failure.js";
@@ -108,6 +109,9 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       agentLogs,
       contactAutonomyGrants,
       profilePhoto,
+      keptCoupons,
+      keptBills,
+      unsentMails,
     ] = await Promise.all([
       prisma.task.findMany({ where: { userId } }),
       prisma.note.findMany({ where: { userId } }),
@@ -133,6 +137,10 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       // Every approval for unattended replies, revoked ones included (epic #1844).
       listGrants(userId),
       exportProfilePhoto(userId),
+      prisma.keptCoupon.findMany({ where: { userId } }),
+      prisma.keptBill.findMany({ where: { userId } }),
+      // Mails that could not be sent, with their text (mail/unsent-mail.ts).
+      listUnsentMail(userId),
     ]);
     return {
       tasks,
@@ -146,6 +154,9 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       automationConfig,
       agentLogs,
       profilePhoto,
+      keptCoupons,
+      keptBills,
+      unsentMails,
       contactAutonomyGrants,
       exportedAt: new Date().toISOString(),
     };

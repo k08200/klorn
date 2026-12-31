@@ -94,8 +94,10 @@ export function usePeople(
       loading,
       /** The order will not change by itself any more: every ranked source is here. */
       settled: active && !loading && !dueLoading,
-      /** The one number (null until read). */
-      needsYouCount: data?.needsYouCount ?? null,
+      /** The one number (null until read), without what is hidden here before the server knows. */
+      needsYouCount: data
+        ? Math.max(0, data.needsYouCount - ((data.items?.length ?? 0) - items.length))
+        : null,
       failed,
       incomplete: (data?.incomplete?.length ?? 0) > 0,
     };

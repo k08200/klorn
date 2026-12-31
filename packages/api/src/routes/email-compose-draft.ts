@@ -31,6 +31,7 @@ import {
   parseComposeDraft,
 } from "../mail/compose-prompt.js";
 import { extractEmailAddress } from "../mail/email-address.js";
+import { withoutProductSignature } from "../mail/product-signature.js";
 import { senderDossierFacts } from "../mail/sender-dossier.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { wrapUntrusted } from "../untrusted.js";
@@ -111,7 +112,10 @@ ${wrapUntrusted(input.body || "(empty)", "compose:body")}`,
     },
     { credentials, userId },
   );
-  return parseComposeDraft(response.choices[0]?.message?.content ?? "", input.subject);
+  const draft = parseComposeDraft(response.choices[0]?.message?.content ?? "", input.subject);
+  if (!draft) return null;
+  const said = [input.intent, input.to, input.subject, input.body, voiceHint];
+  return { ...draft, body: withoutProductSignature(draft.body, said) };
 }
 
 /** Same answers as a failed reply draft: cost cap 429, quota 429, else a 503 naming the class. */

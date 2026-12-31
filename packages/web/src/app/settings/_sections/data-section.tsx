@@ -125,7 +125,7 @@ export function DataSection() {
               <h3 className="font-medium">{t("settings.exportData")}</h3>
               <p className="text-role-body text-ink-mid">{t("settings.exportWorkspace.desc")}</p>
             </div>
-            <Button variant="secondary" onClick={exportData}>
+            <Button variant="secondary" onClick={exportData} className="shrink-0 whitespace-nowrap">
               {t("settings.export")}
             </Button>
           </div>
@@ -144,7 +144,7 @@ export function DataSection() {
               <h3 className="font-medium">{t("settings.confirm.deleteWorkspace.title")}</h3>
               <p className="text-role-body text-ink-mid">{t("settings.deleteWorkspace.desc")}</p>
             </div>
-            <Button variant="danger" onClick={clearAllData}>
+            <Button variant="danger" onClick={clearAllData} className="shrink-0 whitespace-nowrap">
               {t("settings.deleteAll")}
             </Button>
           </div>
@@ -155,7 +155,7 @@ export function DataSection() {
                 {t("settings.deleteAccount.desc")}
               </p>
             </div>
-            <Button variant="danger" onClick={deleteAccount}>
+            <Button variant="danger" onClick={deleteAccount} className="shrink-0 whitespace-nowrap">
               {t("settings.deleteBtn")}
             </Button>
           </div>

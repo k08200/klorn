@@ -97,7 +97,7 @@ describe("who sees a photo", () => {
     sharingOrgId,
   });
 
-  it("defaults to the company, and to nobody without one", () => {
+  it("defaults to the company, and to nobody without one on the plan", () => {
     expect(effectiveSharing(null, null)).toBe("NONE");
     expect(effectiveSharing(null, acme("COMPANY"))).toBe("COMPANY");
     // An owner who allows more does not widen anyone who never chose.
@@ -119,8 +119,8 @@ describe("who sees a photo", () => {
     expect(effectiveSharing(chosen("KLORN", "acme"), { orgId: "beta", limit: "KLORN" })).toBe(
       "COMPANY",
     );
-    // Chosen without a company: it counts again without one, not inside one.
-    expect(effectiveSharing(chosen("KLORN", null), null)).toBe("KLORN");
+    // Chosen before photos were for companies: it counts nowhere.
+    expect(effectiveSharing(chosen("KLORN", null), null)).toBe("NONE");
     expect(effectiveSharing(chosen("KLORN", null), acme("KLORN"))).toBe("COMPANY");
     // "Nobody" holds everywhere.
     expect(effectiveSharing(chosen("NONE", null), acme("KLORN"))).toBe("NONE");
@@ -128,7 +128,7 @@ describe("who sees a photo", () => {
   });
 
   it("offers only what is allowed", () => {
-    expect(sharingOptions(null)).toEqual(["NONE", "KLORN"]);
+    expect(sharingOptions(null)).toEqual([]);
     expect(sharingOptions(acme("NONE"))).toEqual(["NONE"]);
     expect(sharingOptions(acme("COMPANY"))).toEqual(["NONE", "COMPANY"]);
     expect(sharingOptions(acme("KLORN"))).toEqual(["NONE", "COMPANY", "KLORN"]);
@@ -139,6 +139,10 @@ describe("who sees a photo", () => {
     expect(mayViewPhoto({ userId: "c", orgId: "acme" }, owner)).toBe(true);
     expect(mayViewPhoto({ userId: "x", orgId: "beta" }, owner)).toBe(false);
     expect(mayViewPhoto({ userId: "x", orgId: null }, owner)).toBe(false);
+    const wide = { userId: "o", choice: chosen("KLORN", "acme"), company: acme("KLORN") };
+    expect(mayViewPhoto({ userId: "x", orgId: "beta" }, wide)).toBe(true);
+    // Never someone outside a company on the plan.
+    expect(mayViewPhoto({ userId: "x", orgId: null }, wide)).toBe(false);
     const hidden = { userId: "o", choice: chosen("NONE", null), company: null };
     expect(mayViewPhoto({ userId: "x", orgId: null }, hidden)).toBe(false);
     expect(mayViewPhoto({ userId: "o", orgId: null }, hidden)).toBe(true);

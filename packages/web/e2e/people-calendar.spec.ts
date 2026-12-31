@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   expect,
   FLAGS_ON,
@@ -30,6 +30,8 @@ const PEOPLE = {
 
 /** Wednesday 23 December 2026, 11:20 in the test browser's zone. */
 const NOW = new Date(2026, 11, 23, 11, 20);
+/** What was due today at six is past: then an early one of another day comes first. */
+const EVENING = new Date(2026, 11, 23, 19);
 const at = (day: number, hour: number, minute = 0) =>
   new Date(2026, 11, 23 + day, hour, minute).toISOString();
 
@@ -214,11 +216,88 @@ test("seven days from today, with the deadlines read from mail", async ({ page }
   await shot(page, "people-calendar-ko-1600");
 });
 
+/** Where a mark stands: whole, below the days, above the notice. */
+const placeOf = (mark: Locator) =>
+  mark.evaluate((el) => {
+    const words = el.querySelector("span") as HTMLElement;
+    const box = words.getBoundingClientRect();
+    const grid = el.closest(".ph-cal-grid") as HTMLElement;
+    const head = grid.firstElementChild as HTMLElement;
+    const notice = document.querySelector("#klorn-notices > *");
+    const card = notice?.getBoundingClientRect();
+    const on = document.elementFromPoint(box.left + 20, box.top + box.height / 2);
+    return {
+      underDays: box.top >= head.getBoundingClientRect().bottom,
+      inGrid: box.bottom <= Math.min(grid.getBoundingClientRect().bottom, innerHeight),
+      overNotice: !card || card.height === 0 || box.bottom <= card.top,
+      onTop: on === words || words.contains(on),
+    };
+  });
+const IN_SIGHT = { underDays: true, inGrid: true, overNotice: true, onTop: true };
+
+for (const [width, height] of [
+  [1440, 900],
+  [1366, 650],
+  [1366, 520],
+] as const) {
+  for (const asks of [false, true]) {
+    test(`today's deadline is in sight, ${width}x${height}, ${asks ? "with" : "without"} a notice`, async ({
+      page,
+    }) => {
+      // The card that offers notifications stands while they are not decided on.
+      await page.addInitScript(
+        (permission) => {
+          Object.defineProperty(Notification, "permission", { get: () => permission });
+        },
+        asks ? "default" : "denied",
+      );
+      await open(page, { width, height });
+      const mark = due(page).filter({ hasText: "박서연님께 답장" });
+      await expect(mark).toBeVisible();
+      const card = page.locator("#klorn-notices > *");
+      // It comes a little later than the calendar. A low window has no room for it.
+      if (asks) await expect(card.first()).toBeAttached();
+      if (asks && height >= 700) await expect(card.first()).toBeVisible();
+      else await expect(card.filter({ visible: true })).toHaveCount(0);
+      await expect.poll(() => placeOf(mark)).toEqual(IN_SIGHT);
+      await shot(page, `people-calendar-today-${height}-${asks ? "notice" : "plain"}`);
+    });
+  }
+}
+
+test("today's open deadline comes before an early one of another day", async ({ page }) => {
+  await open(page, { width: 1200, height: 520, early: at(1, 8, 5) });
+  await expect(due(page)).toHaveCount(4);
+  const mark = due(page).filter({ hasText: "박서연님께 답장" });
+  await expect.poll(() => placeOf(mark)).toEqual(IN_SIGHT);
+});
+
+for (const [name, from, to] of [
+  ["the keyboard opens", [1200, 900], [1200, 520]],
+  // A phone held upright shows a list of days, without this grid.
+  ["a tablet is turned", [1024, 768], [768, 1024]],
+] as const) {
+  test(`who has scrolled is not thrown back when ${name}`, async ({ page }) => {
+    await open(page, { width: from[0], height: from[1] });
+    await expect(due(page).first()).toBeAttached();
+    const grid = page.locator(".ph-cal-grid");
+    await page.waitForLoadState("networkidle");
+    await grid.evaluate((el) => {
+      el.scrollTop = 150;
+    });
+    for (const [width, height] of [to, from]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+      expect(await grid.evaluate((el) => el.scrollTop)).toBe(150);
+    }
+  });
+}
+
 for (const height of [900, 520]) {
   test(`a deadline before nine opens in sight, not under the header, ${height}`, async ({
     page,
   }) => {
-    await open(page, { width: 1200, height, early: at(1, 8, 5) });
+    await open(page, { width: 1200, height, early: at(1, 8, 5), now: EVENING });
     const mark = due(page).filter({ hasText: "한지우님께 답장" });
     await expect(mark).toBeVisible();
     // What lies on top at the middle of its words is the mark itself.
@@ -245,7 +324,7 @@ for (const height of [900, 520]) {
 }
 
 test("a deadline just after midnight opens in sight", async ({ page }) => {
-  await open(page, { width: 1200, height: 800, early: at(1, 0, 20) });
+  await open(page, { width: 1200, height: 800, early: at(1, 0, 20), now: EVENING });
   const mark = due(page).filter({ hasText: "한지우님께 답장" });
   await expect
     .poll(() =>
@@ -300,7 +379,7 @@ test("two offers at one hour stand side by side, also beside an event", async ({
 });
 
 test("an offered time before nine opens in sight", async ({ page }) => {
-  await open(page, { width: 1200, height: 520, offers: [at(1, 7)] });
+  await open(page, { width: 1200, height: 520, offers: [at(1, 7)], now: EVENING });
   const offer = page.getByTestId("calendar-offer");
   await expect(offer).toHaveCount(1);
   await expect
@@ -317,6 +396,9 @@ test("an offered time before nine opens in sight", async ({ page }) => {
 for (const path of ["/calendar", "/settings"]) {
   test(`on the smallest window nothing ends under the bottom bar, ${path}`, async ({ page }) => {
     await open(page, { width: 466, height: 513 });
+    // Leaving a page half loaded cuts its requests, which Firefox reports as errors.
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => document.fonts.ready);
     await page.goto(path);
     // Settings has no page of its own: it moves on to its first section.
     if (path === "/settings") await page.waitForURL(/\/settings\/\w+/);

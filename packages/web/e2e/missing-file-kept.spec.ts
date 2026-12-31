@@ -14,23 +14,32 @@ const KEEP = "public, max-age=31536000, immutable";
 
 interface Site {
   url: string;
-  /** Answers left that say 404; Infinity: always. */
+  /** Looks left that still find nothing; Infinity: all of them. */
   missing: number;
+  /** A look found the file: from then on it is there for everybody. */
+  found: boolean;
   /** The page asks for the file, as one of its own scripts. */
   wanted: boolean;
-  asked: number;
-  /** How often it was asked for when the page was opened the last time. */
-  askedBefore: number;
+  /** The page's own second looks. What a browser asks for by itself is not counted:
+      WebKit sometimes asks for a script twice. */
+  looks: number;
+  /** How many there had been when the page was opened the last time. */
+  looksBefore: number;
   stop: () => Promise<void>;
 }
 
 async function serve(target: string): Promise<Site> {
-  const site = { missing: 0, wanted: false, asked: 0, askedBefore: 0 } as Site;
+  const site = { missing: 0, found: false, wanted: false, looks: 0, looksBefore: 0 } as Site;
   const server: Server = createServer((req, res) => {
     if (req.url === FILE) {
-      site.asked += 1;
-      const gone = site.missing > 0;
-      if (gone) site.missing -= 1;
+      // Past the browser's cache: only the second look asks like that.
+      const look = req.headers["cache-control"]?.includes("no-cache") === true;
+      if (look) {
+        site.looks += 1;
+        if (site.missing > 0) site.missing -= 1;
+        else site.found = true;
+      }
+      const gone = !site.found;
       res.writeHead(gone ? 404 : 200, {
         "Content-Type": gone ? "text/html" : "text/javascript",
         "Cache-Control": KEEP,
@@ -50,7 +59,7 @@ async function serve(target: string): Promise<Site> {
         from.pipe(res);
         return;
       }
-      site.askedBefore = site.asked;
+      site.looksBefore = site.looks;
       const parts: Buffer[] = [];
       from.on("data", (part: Buffer) => parts.push(part));
       from.on("end", () => {
@@ -109,21 +118,23 @@ for (const worker of ["block", "allow"] as const) {
     test.afterEach(() => site.stop());
 
     test("one reload, and the page is whole", async ({ page }) => {
-      site.missing = 1;
       await page.goto(`${site.url}/login`);
-      await expect.poll(() => site.asked).toBe(1);
       await expect.poll(() => whole(page), { timeout: 15_000 }).toBe(true);
+      expect(await loads(page)).toBe(2);
+      expect(site.looksBefore).toBe(1);
+      // It stays whole, and there is no second reload.
+      await page.waitForTimeout(3_000);
+      expect(await whole(page)).toBe(true);
       expect(await loads(page)).toBe(2);
       await expect(line(page)).toHaveCount(0);
     });
 
     test("missing for longer than one look: it looks again before it reloads", async ({ page }) => {
-      site.missing = 2;
+      site.missing = 1;
       await page.goto(`${site.url}/login`);
       await expect.poll(() => whole(page), { timeout: 20_000 }).toBe(true);
       expect(await loads(page)).toBe(2);
-      // The page itself and two looks. WebKit asks once more after the reload.
-      expect(site.askedBefore).toBe(3);
+      expect(site.looksBefore).toBe(2);
     });
 
     test("still missing: the line, no reload, and the button heals it later", async ({ page }) => {
@@ -132,7 +143,7 @@ for (const worker of ["block", "allow"] as const) {
       await expect(line(page)).toBeVisible({ timeout: 20_000 });
       await page.waitForTimeout(4_000);
       expect(await loads(page)).toBe(1);
-      expect(site.asked).toBe(3);
+      expect(site.looks).toBe(2);
 
       site.missing = 0;
       await line(page).getByRole("button", { name: "다시 불러오기" }).click();

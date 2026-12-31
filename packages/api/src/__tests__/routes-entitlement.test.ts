@@ -21,6 +21,8 @@ const state = vi.hoisted(() => ({ plan: "FREE", role: "USER" }));
 
 vi.mock("../db.js", () => {
   const prisma = {
+    // Google is connected.
+    userToken: { findFirst: async () => ({ id: "google" }) },
     user: {
       findUnique: vi.fn(async () => ({ id: "user-1", plan: state.plan, role: state.role })),
     },
