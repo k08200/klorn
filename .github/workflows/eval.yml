@@ -96,11 +96,12 @@ on:
       coupon_bill:
         # Coupons and higher bills by the rules and the one model question
         # (scripts/score-value-ask.ts) on eval/{coupon,bill}-blind-3.json, made-up
-        # mail, once: about $0.06, stops at $0.14.
+        # mail, once: about $0.06, stops at $0.14. With Sonnet
+        # as well: about $2 more, stops at $2.60.
         # Dispatch only; never on a pull request.
         description: "Score coupons and bills on a made-up set instead of the gate"
         type: choice
-        options: ["off", "set-3"]
+        options: ["off", "set-3", "haiku-and-sonnet"]
         default: "off"
   pull_request:
     paths:
@@ -480,10 +481,15 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+          WHAT: ${{ inputs.coupon_bill }}
         run: |
           set -o pipefail
           cd packages/api
-          npx tsx scripts/score-value-ask.ts 3 --run --cap-usd=0.14 --save=coupon-bill-answers.json | tee coupon-bill.md
+          npx tsx scripts/score-value-ask.ts 3 --run --cap-usd=0.14 --answers --save=coupon-bill-answers.json | tee coupon-bill.md
+          if [ "$WHAT" = haiku-and-sonnet ]; then
+            VALUE_MODEL_READ_MODEL=claude-sonnet-5-6 ANTHROPIC_EFFORT=low \
+              npx tsx scripts/score-value-ask.ts 3 --run --cap-usd=2.6 --answers --save=coupon-bill-answers-sonnet.json | tee -a coupon-bill.md
+          fi
 
       - name: Report
         if: always()
@@ -493,5 +499,5 @@ jobs:
         if: always()
         with:
           name: coupon-bill-answers
-          path: packages/api/coupon-bill-answers.json
+          path: packages/api/coupon-bill-answers*.json
           retention-days: 30
