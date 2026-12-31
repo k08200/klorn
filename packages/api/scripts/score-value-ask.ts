@@ -194,7 +194,7 @@ function couponOf(mail: CouponItem): CouponFacts | null {
     list: mail.listUnsubscribe === true,
     receivedDay: dayOf(mail),
   });
-  const { gift } = hintsOf(mail).gift ? answerOf(mail) : { gift: undefined };
+  const { gift } = answerOf(mail);
   if (gift === undefined) return rules;
   return gift && mergeCoupon(rules, gift, null);
 }
@@ -225,7 +225,7 @@ for (const mail of coupons) {
 function linesOf(group: (typeof bills)[number]) {
   const unread: Date[] = [];
   const read = group.mails.flatMap((mail): (DatedBill & { address: string | null })[] => {
-    const { bill } = hintsOf(mail).bill ? answerOf(mail) : { bill: undefined };
+    const { bill } = answerOf(mail);
     if (bill === null) return [];
     const receivedAt = new Date(mail.receivedAt);
     const facts = readBill(mail, bill ? { ...bill, recurring: true } : null);

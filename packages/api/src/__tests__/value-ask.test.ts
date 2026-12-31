@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { compareBill, type DatedBill, readBill } from "../mail/bill-facts.js";
-import { confirmedTotal } from "../mail/bill-total.js";
+import { confirmedTotal, namedTotal } from "../mail/bill-total.js";
 import type { CouponFacts } from "../mail/coupon-facts.js";
 import { simplified } from "../mail/han-text.js";
 import { findMoney } from "../mail/money-text.js";
@@ -52,6 +52,11 @@ describe("what is sent", () => {
       expect(user).not.toContain(secret);
     }
     expect(user).toContain("[CODE 1]");
+    const korean = maskMail({
+      ...GIFT,
+      body: "번호 : 별밤-7Q2M-KD, 날짜 2027-01-05, 茶-6618-0405",
+    });
+    expect(korean.codes).toEqual(["별밤-7Q2M-KD", "茶-6618-0405"]);
     expect(user).toContain("[LINK]");
     expect(user).toContain("12345678원");
   });
@@ -344,5 +349,81 @@ describe("the total beside numbers of something else", () => {
     expect(total("항목, 금액(USD)\n전송 1,792GB, 161.30\n합계, 331.72", "161.30 USD")).toBeNull();
     expect(total("항목, 금액(USD)\n합계, 331.72", "331.72 EUR")).toBeNull();
     expect(total("Total due $144.00\nof which seats $96.00", "$96.00")).toBeNull();
+  });
+});
+
+describe("the total the model names", () => {
+  const total = (text: string, stated: string) => {
+    const found = namedTotal(simplified(text), simplified(stated));
+    return found && { amount: found.amount, currency: found.currency };
+  };
+
+  it.each([
+    [
+      "a deposit",
+      "Hay 96.00\nThat's £525.00, by the 10th please. Deposit held £3,310.",
+      "£525.00",
+      525,
+      "GBP",
+    ],
+    [
+      "a held amount in Chinese",
+      "請轉帳 14,860 元，1/7 前\n押金 18,000 元續存",
+      "14,860 元",
+      14860,
+      "CNY",
+    ],
+    [
+      "amounts in a table with its unit above",
+      "单位：元\n租金 4,800.00\n合计请付 8,940.00\n保证金 9,600.00",
+      "8,940.00元",
+      8940,
+      "CNY",
+    ],
+    [
+      "no currency anywhere",
+      "信用额度 25,000.00\n本期应还款额 6,742.35",
+      "6,742.35 CNY",
+      6742.35,
+      "CNY",
+    ],
+    [
+      "the currency's code behind it",
+      "应付总额 2,947.60 CNY，当前余额 3,134.65",
+      "2,947.60 CNY",
+      2947.6,
+      "CNY",
+    ],
+    ["a comma for the decimals", "Totale da pagare € 1.286,40", "€ 1.286,40", 1286.4, "EUR"],
+    [
+      "a yen sign that is yuan",
+      "本期应还 ¥3,412.87\n最低还款 ¥341.29",
+      "¥3,412.87",
+      3412.87,
+      "CNY",
+    ],
+    ["a dollar sign of another dollar", "Please pay S$92.43", "$92.43", 92.43, "SGD"],
+  ])("is taken beside %s", (_, text, stated, amount, currency) => {
+    expect(total(text, stated)).toEqual({ amount, currency });
+  });
+
+  it.each([
+    ["is not there", "Total due $78.08", "$87.08"],
+    ["is in another currency", "Total due $78.08", "€78.08"],
+    ["is last month's only", "Total due $78.08\nPrevious balance $66.10", "$66.10"],
+    ["is a minimum only", "本期应还款额 6,742.35\n最低还款额 674.24", "674.24元"],
+    ["stands beside the total due", "Plan $40.00\nTotal due: $99.00", "$40.00"],
+    ["is a count", "12 bales of hay\nTotal due $78.08", "12"],
+    ["is two amounts", "Total due $78.08, tax $6.41", "$78.08 and $6.41"],
+    ["is no amount", "Total due $78.08", "the total"],
+    ["stands in two currencies", "Total US$50.00 or €50.00", "50.00"],
+  ])("is refused when it %s", (_, text, stated) => {
+    expect(total(text, stated)).toBeNull();
+  });
+
+  it("is found again where it stood", () => {
+    const text = "Rent 310.00\nThat's £525.00, by the 10th please.";
+    const found = namedTotal(text, "£525.00");
+    expect(found && text.slice(found.at, found.at + found.length)).toBe("£525.00");
   });
 });

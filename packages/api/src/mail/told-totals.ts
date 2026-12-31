@@ -5,7 +5,7 @@
  *
  * One AnalyticsEvent row per mail and source, under an id made from the mail's, so a
  * look-up is by primary key and a mail is never asked about twice. No amount and no mail
- * text is kept: only where in the mail the total stands, and it is checked against the
+ * text is kept: only where in the mail the total stands and its currency, and it is checked against the
  * mail again each time it is read.
  */
 
@@ -13,7 +13,7 @@ import { valueAskOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { writeUnlessWiped } from "../privacy/account-write-check.js";
 import { type BillMail, billText, type ToldTotal } from "./bill-facts.js";
-import { confirmedTotal, placeOfTotal } from "./bill-total.js";
+import { confirmedTotal, namedTotal, placeOfTotal } from "./bill-total.js";
 import type { Money } from "./money-text.js";
 import { valueAskModel } from "./value-ask.js";
 
@@ -22,7 +22,7 @@ export const MAIL_TOTAL_EVENT = "mail_total";
 /** Past the days a bill looks back (bill-note.ts). */
 export const TOLD_TOTAL_KEEP_DAYS = 220;
 /** Bump when the question or billText changes: older answers are then not used. */
-const VERSION = 2;
+const VERSION = 3;
 
 const askId = (emailId: string) => `${VALUE_ASK_EVENT}:${emailId}`;
 const markupId = (emailId: string) => `${MAIL_TOTAL_EVENT}:${emailId}`;
@@ -34,15 +34,24 @@ export interface Told {
   asked: boolean;
   /** The model says it is no recurring bill. */
   noBill: boolean;
-  place: { at: number; length: number } | null;
+  /** `currency`: the model's, which the words at that place may lack. */
+  place: { at: number; length: number; currency: string } | null;
   markupPlace: { at: number; length: number } | null;
 }
 export const NOTHING_TOLD: Told = { asked: false, noBill: false, place: null, markupPlace: null };
 
-function placeIn(meta: Record<string, unknown>): Told["place"] {
+function placeIn(meta: Record<string, unknown>): Told["markupPlace"] {
   const { at, length } = meta;
   return typeof at === "number" && typeof length === "number" && length > 0 && length <= 40
     ? { at, length }
+    : null;
+}
+
+function askedPlaceIn(meta: Record<string, unknown>): Told["place"] {
+  const place = placeIn(meta);
+  const { currency } = meta;
+  return place && typeof currency === "string" && /^[A-Z]{3}$/.test(currency)
+    ? { ...place, currency }
     : null;
 }
 
@@ -68,13 +77,17 @@ export async function toldTotals(
         {
           asked: asked != null,
           noBill: current && asked.bill === "none",
-          place: current ? placeIn(asked) : null,
+          place: current ? askedPlaceIn(asked) : null,
           markupPlace: markup != null && markup.v === VERSION ? placeIn(markup) : null,
         },
       ];
     }),
   );
 }
+
+/** "1,286.40" and "¥1,286.40" as "1,286.40 CNY". */
+const withCurrency = (words: string, currency: string) =>
+  `${words.replace(/[^\d.,]/g, "")} ${currency}`;
 
 /**
  * The total to read a bill with, checked against its text. `refused`: the sources
@@ -85,17 +98,24 @@ export function toldTotal(
   told: Told,
 ): { total: ToldTotal | null; refused: boolean } {
   if (told.noBill) return { total: null, refused: true };
-  const places = [told.place, told.markupPlace].filter((place) => place !== null);
-  if (places.length === 0) return { total: null, refused: false };
+  const { place, markupPlace } = told;
+  if (!place && !markupPlace) return { total: null, refused: false };
   const text = billText(mail);
-  const totals = places.map(({ at, length }) => confirmedTotal(text, text.slice(at, at + length)));
+  const at = (one: { at: number; length: number }) => text.slice(one.at, one.at + one.length);
+  const totals = [
+    ...(place ? [namedTotal(text, withCurrency(at(place), place.currency))] : []),
+    ...(markupPlace ? [confirmedTotal(text, at(markupPlace))] : []),
+  ];
   const [first] = totals;
   if (!first) return { total: null, refused: true };
   const agree = totals.every(
     (one) => one?.amount === first.amount && one.currency === first.currency,
   );
   return agree
-    ? { total: { ...first, recurring: told.place !== null }, refused: false }
+    ? {
+        total: { amount: first.amount, currency: first.currency, recurring: place !== null },
+        refused: false,
+      }
     : { total: null, refused: true };
 }
 
@@ -106,7 +126,10 @@ export async function keepAnswer(
   answer: { bill: Money | null | undefined; gift: "yes" | "no" | "unusable" },
   since: Date,
 ): Promise<Told | null> {
-  const place = answer.bill ? placeOfTotal(billText(mail), answer.bill) : null;
+  const total = answer.bill
+    ? namedTotal(billText(mail), withCurrency(String(answer.bill.amount), answer.bill.currency))
+    : null;
+  const place = total && { at: total.at, length: total.length, currency: total.currency };
   const bill = answer.bill === null ? "none" : place ? "total" : "unusable";
   const kept = await writeUnlessWiped(userId, since, (tx) =>
     tx.analyticsEvent.createMany({

@@ -32,7 +32,8 @@ const WEEKDAYS: RegExp[] = [
   /(?<![a-z])fri(?:day)?(?![a-z])|금요일|[(（]\s?[금五]\s?[)）]|(?:周|星期|礼拜)五/iu,
   /(?<![a-z])sat(?:urday)?(?![a-z])|토요일|[(（]\s?[토六]\s?[)）]|(?:周|星期|礼拜)六/iu,
 ];
-const HAN_NUMBER = /[一二三四五六七八九十]{1,3}(?=\s?[月日号天周年个])/gu;
+/** "最后一天" is the last day, not one day. */
+const HAN_NUMBER = /(?<![后第这])[一二三四五六七八九十]{1,3}(?=\s?[月日号天周年个])/gu;
 const WORD_NUMBER: Record<string, number> = {
   a: 1,
   one: 1,
@@ -113,11 +114,14 @@ export function wordsAllowDay(words: string, day: string, from: string): boolean
   ];
   if (LENGTH.test(text) && lengths.some((n) => isAfter(from, day, n))) return true;
   if (onWeekday && ahead >= 0 && ahead <= WEEK_DAYS) return true;
+  const noOther = numbers.every((n) => n === month || n === year);
+  // "The last Sunday of March".
+  if (onWeekday && monthSaid && noOther) return true;
   // "The end of March", "3월까지", and "until your birthday month is over".
   const monthEnd = addDaysToDateKey(day, 1).endsWith("-01");
   if (!monthEnd) return false;
   if (names.length > 0 || numbers.length > 0) {
-    return monthSaid && numbers.every((n) => n === month || n === year);
+    return monthSaid && noOther;
   }
   return !/\d/.test(words) && weekdays.length === 0 && ahead >= 0 && ahead <= MONTH_END_DAYS;
 }

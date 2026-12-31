@@ -149,11 +149,9 @@ export function queueValueAsk(userId: string, mail: ArrivedMail): boolean {
   if (!valueAskOpenTo(userId) || mail.dmarcPass !== true || !mail.fromAddress) return false;
   if (Date.now() - mail.receivedAt.getTime() > NEWS_MS || paused(userId)) return false;
   const hints = valueHints(mail);
-  const wanted = {
-    gift: hints.gift && couponKeepOpenTo(userId),
-    bill: hints.bill && billCompareOpenTo(userId),
-  };
-  if (!wanted.gift && !wanted.bill) return false;
+  const wanted = { gift: couponKeepOpenTo(userId), bill: billCompareOpenTo(userId) };
+  // Worth the question for one of the two; the answer to both is used, as it is paid for.
+  if (!(hints.gift && wanted.gift) && !(hints.bill && wanted.bill)) return false;
   if (waiting.length >= MAX_WAITING || waiting.some((job) => job.emailId === mail.id)) return false;
   if (waiting.filter((job) => job.userId === userId).length >= MAX_WAITING_PER_USER) return false;
   // The markup is small, the HTML is not: read it now, and let it go.

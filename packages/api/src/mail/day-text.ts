@@ -166,7 +166,7 @@ const HAN_NUMBER: Record<string, number> = {
 };
 const WORD_NUMBER: Record<string, number> = { one: 1, two: 2, three: 3, six: 6, twelve: 12 };
 const SPAN =
-  /(?<![\d.,第这])(\d{1,3}|[一两二三四五六七八九十]{1,3}|\b(?:one|two|three|six|twelve))\s?(?:(days?\b)|(weeks?\b|주(?:일|간)?\s?(?:안|이내|내|동안)|(?:周|星期|礼拜)(?:之?内|有效))|(months?\b)|(일)(?:간|\s?(?:이내|동안|내|안)|이\s?지나면|(?<=(?:부터|기간은?)\s?\d{1,3}\s?일)입니다)|(天)(?:内|有效)?|(개월)|(个月)|(years?\b|년\s?(?:이내|내|안)|年(?:之?内|有效)))/giu;
+  /(?<![\d.,第这后])(\d{1,3}|[一两二三四五六七八九十]{1,3}|\b(?:one|two|three|six|twelve))\s?(?:(days?\b)|(weeks?\b|주(?:일|간)?\s?(?:안|이내|내|동안)|(?:周|星期|礼拜)(?:之?内|有效))|(months?\b)|(일)(?:간|\s?(?:이내|동안|내|안)|이\s?지나면|(?<=(?:부터|기간은?)\s?\d{1,3}\s?일)입니다)|(天)(?:内|有效)?|(개월)|(个月)|(years?\b|년\s?(?:이내|내|안)|年(?:之?内|有效)))/giu;
 
 /** A count in digits, Han numerals or an English word; 0 when it is none. */
 export function countOf(text: string): number {
