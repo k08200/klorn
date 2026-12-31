@@ -1,0 +1,13 @@
+// The load of our own server's last two days, asked at the API itself. six.mjs <base> <tokens> <seconds> <normal|evening|worst>
+import { readFileSync } from "node:fs";
+const [base, tf, secs, kind] = process.argv.slice(2); const tokens = readFileSync(tf, "utf8").trim().split("\n");
+const W = { "/api/today/needs-you": 2817, "/api/email": 2164, "/api/auth/signup-status": 1416, "/api/notifications": 1397, "/api/calendar/next": 1380, "/api/auth/providers": 1037, "/api/commitments/due-soon": 330, "/api/email/inboxes": 146, "/api/email/lane-counts": 104, "/api/email/waiting-on": 72, "/api/chat/pending-actions": 70, "/api/briefing/status": 60 };
+// what one person's app asks for at once when it is opened
+const OPEN = ["/api/auth/me", "/api/today/needs-you", "/api/email", "/api/email/inboxes", "/api/email/lane-counts", "/api/notifications", "/api/calendar/next", "/api/calendar/today/summary", "/api/commitments/due-soon", "/api/chat/pending-actions", "/api/briefing/today", "/api/automations"];
+const bag = Object.entries(W).flatMap(([p, n]) => Array(Math.ceil(n / 60)).fill(p)); let n = 0, now = 0, most = 0; const R = []; const open = [];
+const ask = (path, u) => { const at = Date.now(); most = Math.max(most, ++now); const ip = `10.9.${(n >> 8) & 255}.${n++ & 255}`; open.push(fetch(base + path, { headers: { authorization: `Bearer ${tokens[u % tokens.length]}`, "x-forwarded-for": ip }, signal: AbortSignal.timeout(60000) }).then(async (r) => { await r.text(); return r.status; }).catch(() => 0).then((s) => { now--; R.push([path, s, Date.now() - at]); })); };
+const wait = (ms) => new Promise((f) => setTimeout(f, ms)); const end = Date.now() + secs * 1000; const [perMinute, every, people] = { normal: [22, 0, 0], evening: [53, 15, 1], worst: [53, 10, 2] }[kind];
+(async () => { while (every && Date.now() < end) { for (let p = 0; p < people; p++) for (const x of OPEN) ask(x, p + n); await wait(every * 1000); } })();
+while (Date.now() < end) { ask(bag[(n * 7919) % bag.length], n); await wait(60000 / perMinute); }
+await Promise.all(open); const q = (v, f) => v[Math.min(v.length - 1, Math.floor(v.length * f))] ?? 0; const say = (name, L) => { const v = L.map((x) => x[2]).sort((a, b) => a - b); console.log(`   ${name}: ${v.length} asked, half under ${q(v, 0.5)} ms, 95 of 100 under ${q(v, 0.95)}, 99 of 100 under ${q(v, 0.99)}, slowest ${v.at(-1) ?? 0}, not 200: ${L.filter((x) => x[1] !== 200).length}`); };
+say(kind, R); say("  of it Home", R.filter((x) => x[0].endsWith("needs-you"))); console.log(`   at once at most ${most}; not 200: ${JSON.stringify(R.filter((x) => x[1] !== 200).reduce((a, x) => ({ ...a, [`${x[1]} ${x[0]}`]: (a[`${x[1]} ${x[0]}`] ?? 0) + 1 }), {}))}`);
