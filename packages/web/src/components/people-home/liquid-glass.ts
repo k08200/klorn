@@ -11,6 +11,7 @@ const LENSES = [
   '[data-float="back"]',
   '[data-float="ends"]',
   '[data-float="group"]',
+  '[data-float="head"]',
   '[data-float="bar"]',
   '[data-testid="bottom-tabs"]',
 ].join(",");

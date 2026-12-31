@@ -29,6 +29,7 @@
   --lg-clear: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(222 234 255 / 0.56));
   --lg-clear-blur: blur(9px) saturate(1.9);
   --lg-clear-ink: #0b1430;
+  --lg-field-edge: rgb(29 79 215 / 0.3);
   --lg-float: 0 12px 32px -8px rgb(12 34 104 / 0.34), 0 2px 8px rgb(12 34 104 / 0.14);
   /* The strip is wide: calmer, so the arc behind it has no corner. */
   --lg-strip-blur: blur(18px) saturate(1.2);
@@ -53,6 +54,7 @@
   --lg-spot: rgb(150 184 255 / 0.11);
   --lg-clear: linear-gradient(180deg, rgb(34 46 82 / 0.7), rgb(18 26 50 / 0.74));
   --lg-clear-ink: #ffffff;
+  --lg-field-edge: rgb(160 190 255 / 0.36);
   --lg-float: 0 14px 34px -8px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.4);
   --lg-thick: linear-gradient(180deg, rgb(34 43 71 / 0.94), rgb(22 29 50 / 0.95));
   --lg-ground:
@@ -161,6 +163,7 @@
     [data-float="back"],
     [data-float="ends"],
     [data-float="group"],
+    [data-float="head"],
     [data-float="bar"],
     [data-testid="bottom-tabs"]
   ) {
@@ -182,6 +185,7 @@
     [data-float="back"],
     [data-float="ends"],
     [data-float="group"],
+    [data-float="head"],
     [data-float="bar"],
     [data-testid="bottom-tabs"]
   )::before {
@@ -297,6 +301,123 @@
 [data-liquid] .ph-ask-chip {
   border-radius: 22px;
   background: var(--lg-spot);
+}
+
+/* ── Over the list ──
+   Search, lanes and filters are one glass head; the rows run behind it. */
+[data-liquid] [data-float="head"] {
+  position: sticky;
+  top: 8px;
+  z-index: 31;
+}
+[data-liquid] [data-float="head"]:not(.ph-mail-head) {
+  margin-inline: 8px;
+  padding: 10px 12px;
+}
+[data-liquid] .ph-mail-head[data-float="head"] {
+  min-height: 56px;
+  margin: 8px 24px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 28px;
+}
+[data-liquid]
+  [data-float="head"]
+  :is(
+    h1,
+    p,
+    p *,
+    input,
+    select,
+    label,
+    button:not([role^="menuitem"]),
+    button:not([role^="menuitem"]) *
+  ) {
+  color: var(--lg-clear-ink) !important;
+}
+[data-liquid] [data-float="head"] input::placeholder {
+  color: var(--lg-clear-ink) !important;
+  opacity: 1;
+}
+[data-liquid] [data-float="head"] input,
+[data-liquid] [data-float="head"] select {
+  border-color: var(--lg-field-edge) !important;
+  border-radius: 22px !important;
+  background: var(--lg-spot) !important;
+}
+[data-liquid] .ph-mail-search:not(:focus-within, [data-used]) input {
+  border-color: transparent !important;
+  background: none !important;
+}
+[data-liquid]
+  [data-float="head"]
+  :is([data-testid="lane-switcher"] > button, button[aria-haspopup]) {
+  border-color: transparent !important;
+  border-radius: 22px !important;
+  background: none;
+}
+[data-liquid]
+  [data-float="head"]
+  :is(
+    [data-testid="lane-switcher"] > button:is(:hover, [aria-checked="true"]),
+    button[aria-haspopup]:is(:hover, [aria-expanded="true"])
+  ) {
+  background: var(--lg-spot) !important;
+}
+[data-liquid] [data-float="head"] [data-testid="lane-switcher"] > [aria-checked="true"] {
+  box-shadow: inset 0 0 0 1px var(--lg-field-edge) !important;
+}
+[data-liquid] [data-float="head"] [data-new]:not(:disabled) {
+  min-width: 44px;
+  min-height: 44px !important;
+  border-radius: 22px;
+  color: #fff !important;
+  background: var(--lg-tint);
+  box-shadow: var(--lg-tint-rim);
+}
+[data-liquid] [data-float="head"] [data-new]:not(:disabled) * {
+  color: inherit !important;
+}
+/* Its own colour is set in a layer with !important, which wins over this file. */
+[data-liquid] .ph-mail-new[data-new] {
+  --ph-blue: #fff;
+  min-width: 104px;
+}
+/* A row reached by the keyboard comes clear of the head. */
+[data-liquid] [data-triage-row],
+[data-liquid] [data-triage-row] a {
+  scroll-margin-top: 232px;
+}
+[data-liquid] .ph-mail [data-triage-row],
+[data-liquid] .ph-mail [data-triage-row] a {
+  scroll-margin-top: 76px;
+}
+/* Little height: the title goes with the page, the rest stays. */
+@media (height < 600px) {
+  [data-liquid] [data-float="head"]:not(.ph-mail-head) {
+    top: -48px;
+  }
+}
+@media (orientation: landscape) and (height < 500px) {
+  [data-liquid] [data-float="head"]:not(.ph-mail-head) {
+    top: 4px;
+    padding-block: 0;
+  }
+}
+
+@media (width < 37.5rem) {
+  [data-liquid] [data-float="head"]:not(.ph-mail-head) {
+    gap: 4px;
+    margin-inline: -4px;
+  }
+}
+/* A sheet's foot holds still over what scrolls: solid, in the sheet's own colour. */
+[data-liquid] [data-sheet-foot] {
+  border-color: transparent;
+  border-radius: 0 0 24px 24px;
+  background: #ecf2ff;
+}
+.dark[data-liquid] [data-sheet-foot] {
+  background: #1b2338;
 }
 
 /* ── Over everything ── */

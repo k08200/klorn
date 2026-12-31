@@ -75,7 +75,11 @@ async function open(
     webForward: true,
   };
   const box = mailbox(
-    PEOPLE.map(([id, , title]) => listMail(id, title)),
+    [
+      ...PEOPLE.map(([id, , title]) => listMail(id, title)),
+      // Enough to scroll.
+      ...Array.from({ length: 25 }, (_, i) => listMail(`m-${i}`, `납품 일정과 견적 확인 ${i + 1}`)),
+    ],
     (call) => {
       if (call.path === "/api/auth/me") return { body: { user: me } };
       if (call.path === "/api/today/needs-you") {
@@ -199,7 +203,7 @@ async function contrasts(page: Page, selector: string) {
   // Only the words and their icons: a button keeps its own ground.
   const words = `:is(${selector})`;
   const hide = await page.addStyleTag({
-    content: `${words}, ${words} * { color: transparent !important; } ${words} svg { visibility: hidden !important; }`,
+    content: `${words}, ${words} * { color: transparent !important; -webkit-text-fill-color: transparent !important; } ${words} svg { visibility: hidden !important; }`,
   });
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
@@ -567,8 +571,8 @@ const each = (inner: string) =>
     .join(", ");
 const BAR_WORDS = "[data-word]";
 /** Marks what holds words of its own in a bar, also beside an icon. */
-const markWords = (page: Page) =>
-  page.locator(BARS).evaluateAll((all) => {
+const markWords = (page: Page, bars = BARS) =>
+  page.locator(bars).evaluateAll((all) => {
     for (const el of all.flatMap((bar) => [...bar.querySelectorAll("*")])) {
       const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim());
       if (own && !el.matches(":disabled")) el.setAttribute("data-word", "");
@@ -753,3 +757,82 @@ test("Home's ground reaches the right edge", async ({ page }) => {
   expect(grounds[0]).toContain("radial-gradient");
   expect(grounds[1]).toBe("none");
 });
+
+const HEAD = '[data-float="head"]';
+for (const [size, width, height, path] of [
+  ["table", 1655, 875, "/email"],
+  ["column", 1280, 720, "/email/e-1?markRead=false"],
+  ["phone", 390, 844, "/email"],
+] as const) {
+  for (const dark of [false, true]) {
+    test(`the list runs behind its head, ${size} ${dark ? "dark" : "light"}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, path, { dark });
+      const head = page.locator(HEAD).filter({ visible: true });
+      await expect(head).toHaveCount(1);
+      await markWords(page, HEAD);
+      const low: unknown[] = [];
+      const measure = async (ground: string) => {
+        const all = await contrasts(page, BAR_WORDS);
+        expect(all.length).toBeGreaterThan(3);
+        const sorted = [...all].sort((a, b) => a.ratio - b.ratio);
+        console.log(
+          `contrast head ${size} ${dark ? "dark" : "light"} over ${ground}, ${all.length} words: ${JSON.stringify(sorted.slice(0, 3))}`,
+        );
+        low.push(...sorted.filter(({ ratio }) => ratio < 4.5).map((one) => ({ ground, ...one })));
+      };
+      let stays = 0;
+      for (const top of [0, 93, 240, 377]) {
+        await head.evaluate((el, y) => {
+          for (let at: Element | null = el; at; at = at.parentElement) {
+            if (/auto|scroll/.test(getComputedStyle(at).overflowY)) at.scrollTop = y;
+          }
+        }, top);
+        await page.waitForTimeout(120);
+        const at = await head.evaluate((el) => {
+          const { top, height } = el.getBoundingClientRect();
+          const pane = (el.closest("[data-mail-scroll]") ?? el.closest("#main")) as HTMLElement;
+          return {
+            from: Math.round(top - pane.getBoundingClientRect().top),
+            height,
+            y: pane.scrollTop,
+          };
+        });
+        expect(at.y).toBe(top);
+        if (top === 240) stays = at.from;
+        if (top > 240) expect(at.from).toBe(stays);
+        await measure(`rows at ${top}`);
+        if (top === 0 || top === 240) {
+          await shot(page, `liquid-head-${size}-${dark ? "dark" : "light"}-${top}`);
+        }
+      }
+      // The next row by keyboard comes clear of the head.
+      const free = await page.locator("[data-triage-row] a").evaluateAll((all, selector) => {
+        const row = all[2] as HTMLElement;
+        row.focus();
+        const head = document.querySelector(selector) as HTMLElement;
+        return row.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
+      }, HEAD);
+      expect(free).toBeGreaterThanOrEqual(-1);
+      for (const ground of ["#fff", "#000"]) {
+        const style = await onlyOver(page, HEAD, ground);
+        await measure(ground);
+        await style.evaluate((el) => (el as HTMLElement).remove());
+      }
+      expect(low).toEqual([]);
+      if (!dark) {
+        const small = await page
+          .locator(`${HEAD} [data-new]`)
+          .filter({ visible: true })
+          .evaluateAll(
+            (all) =>
+              all.filter((el) => {
+                const { width, height } = el.getBoundingClientRect();
+                return width < 43.5 || height < 43.5;
+              }).length,
+          );
+        expect(small).toBe(0);
+      }
+    });
+  }
+}

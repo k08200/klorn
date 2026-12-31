@@ -327,7 +327,7 @@ export function MailHeader(props: MailHeaderProps) {
   if (table && props.v3) {
     const narrowed = view.filter !== "none" || view.account !== ALL_ACCOUNTS;
     return (
-      <header className="ph-mail-head">
+      <header className="ph-mail-head" data-float="head">
         <h1 className="sr-only">{t("nav.mail")}</h1>
         <div className="min-w-0 flex-1">{props.v3.laneControl}</div>
         {narrowed && (
@@ -344,7 +344,13 @@ export function MailHeader(props: MailHeaderProps) {
           {props.v3.search}
         </div>
         {more}
-        <Button variant="link" className="ph-mail-new" onClick={props.onCompose} disabled={isDemo}>
+        <Button
+          variant="link"
+          className="ph-mail-new"
+          data-new=""
+          onClick={props.onCompose}
+          disabled={isDemo}
+        >
           {t("mail.compose")}
         </Button>
       </header>
@@ -352,7 +358,7 @@ export function MailHeader(props: MailHeaderProps) {
   }
 
   return (
-    <header className="flex flex-col gap-2">
+    <header className="flex flex-col gap-2" data-float="head">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-3 phone-landscape:h-13 phone-landscape:flex-nowrap">
         <h1
           className={`mr-auto shrink-0 text-ink phone-landscape:mr-0 phone-landscape:text-role-title ${
@@ -430,6 +436,7 @@ export function MailHeader(props: MailHeaderProps) {
             variant="primary"
             size="sm"
             icon={<ComposeIcon />}
+            data-new=""
             onClick={props.onCompose}
             disabled={isDemo}
             className="max-md:hidden"
@@ -440,6 +447,7 @@ export function MailHeader(props: MailHeaderProps) {
         <Button
           variant="primary"
           size="icon"
+          data-new=""
           aria-label={t("mail.compose")}
           onClick={props.onCompose}
           disabled={isDemo}
