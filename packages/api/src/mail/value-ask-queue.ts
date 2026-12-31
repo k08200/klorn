@@ -12,8 +12,11 @@
  * It cannot touch a mail's lane or delay it: it starts after the lane is set and the
  * notification went out, writes to
  * KeptCoupon, KeptBill and its own AnalyticsEvent rows, and no lane rule reads those.
- * It never takes a call from sorting either: the same limits as the quote-request read
- * (quote-request-model-queue.ts) hold it back.
+ *
+ * Each question counts into the user's own daily allowance, on every plan, like any other
+ * background call, so it adds nothing to what a user can cost in a day. When that is used
+ * up, the rules go on alone. Sorting keeps its share: the judge's reserve
+ * (JUDGE_BUDGET_RESERVE_CENTS), or without one the second half of the day's allowance.
  *
  * What waits is held in memory only, and is dropped when the user's data is wiped or the
  * account deleted (forgetValueAsks, user-deletion.ts). Each call and each write also
@@ -21,8 +24,14 @@
  */
 
 import { AsyncResource } from "node:async_hooks";
+import { checkCostGate } from "../billing/cost-guard.js";
 import { getUserUsage } from "../billing/quota-limiter.js";
-import { billCompareOpenTo, couponKeepOpenTo, valueAskOpenTo } from "../config.js";
+import {
+  billCompareOpenTo,
+  couponKeepOpenTo,
+  JUDGE_BUDGET_RESERVE_CENTS,
+  valueAskOpenTo,
+} from "../config.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
 import { backgroundLlmPacer } from "../llm/background-pacer.js";
@@ -157,6 +166,17 @@ async function ask(userId: string, mail: Asked, stopped: () => boolean) {
   return null;
 }
 
+const ALLOWANCE_SPENT = new Set(["UserRateLimitedError", "DailyCostCapExceededError"]);
+
+/** With a reserve the gates of the call itself hold back what is the judge's. */
+async function leavesRoomForSorting(userId: string): Promise<boolean> {
+  if (JUDGE_BUDGET_RESERVE_CENTS > 0) return true;
+  const { backgroundDailyUsed, backgroundDailyCap } = getUserUsage(userId);
+  if (backgroundDailyUsed >= backgroundDailyCap / 2) return false;
+  const { allowed, usedCents, capCents } = await checkCostGate(userId);
+  return allowed && (capCents <= 0 || usedCents < capCents / 2);
+}
+
 async function askNow(
   userId: string,
   mail: Asked,
@@ -173,8 +193,7 @@ async function askNow(
     const credentials = await getUserLlmCredentials(userId);
     // Nothing of a suspected fraud is kept, so there is nothing to ask.
     if (await isSuspectedFraud(userId, mail)) return null;
-    const { moneyForRead } = await import("./quote-request-read-room.js");
-    if (!(await moneyForRead(userId, credentials, valueAskModel())) || stopped()) return null;
+    if (!(await leavesRoomForSorting(userId)) || stopped()) return null;
     const receivedDay = localDateKey(mail.receivedAt, await getUserTimeZone(userId));
     asksToday.set(userId, (asksToday.get(userId) ?? 0) + 1);
     answer = await askValue(maskMail(mail), receivedDay, {
@@ -182,8 +201,6 @@ async function askNow(
       credentials,
       // Take a free pacer slot now or not at all: never in line with sorting.
       noWait: true,
-      // Counted by MAX_ASKS_PER_DAY, never in the count sorting draws on.
-      ownDailyLimit: true,
       // One try, and an answer that takes this long is none.
       request: { maxRetries: 0, signal: AbortSignal.timeout(ANSWER_MS) },
       ...(completeForTests ? { complete: completeForTests } : {}),
@@ -194,6 +211,8 @@ async function askNow(
       asksToday.set(userId, Math.max(0, (asksToday.get(userId) ?? 1) - 1));
       return "busy";
     }
+    // The day's allowance is used up: nothing was sent, and nothing is wrong.
+    if (err instanceof Error && ALLOWANCE_SPENT.has(err.name)) return null;
     // Class and status only: no mail, no address, no code.
     logLlmFailure("[value-ask] not answered", err);
     failures += 1;

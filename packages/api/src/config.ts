@@ -1050,7 +1050,8 @@ export function billCompareLive(): boolean {
 // One short question to the cheap model about a mail that may hold a coupon or a
 // recurring bill (mail/value-ask.ts), beside the rules of the two switches above. OFF by
 // default (repo doctrine), cohort-capable, read per call. Off: no call, and answers
-// given before are not used. It costs money: about $0.15 per 1,000 mails asked about.
+// given before are not used. Each call counts into the user's own daily allowance; the
+// measured price is about $0.17 per 1,000 mails asked about.
 export const VALUE_MODEL_READ_FLAG = "VALUE_MODEL_READ_ENABLED";
 export function valueAskOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [VALUE_MODEL_READ_FLAG]);
