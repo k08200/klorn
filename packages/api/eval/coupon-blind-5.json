@@ -1,0 +1,3404 @@
+{
+ "items": [
+  {
+   "id": "en-m01",
+   "lang": "en",
+   "from": "Tamper & Sleeper Models <signalbox@tamperandsleeper.example>",
+   "to": "me@mybox.example",
+   "subject": "The branch line is having a clear-out",
+   "body": "Hello from the signal box,\n\nStocktake is done and we found rather more OO gauge coal wagons than any layout needs. From this morning they are three for £21, and all second-hand track is a third cheaper on the website and at the counter.\n\nAlso new in:\n- weathered water tower kit, £34.50\n- station cat, sitting (N and OO), £2.20\n- the reprinted 1961 shed plans everybody asked about at the Stafford show\n\nPrices are as marked, there's nothing to type in at the till. When the wagons are gone, they're gone.\n\nColin and Bev\nTamper & Sleeper Models, Unit 4 Goods Yard, Leek\nYou get this because you joined our list. Leave the list any time.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-08T07:15:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "everyone sale newsletter, model railways"
+  },
+  {
+   "id": "en-m02",
+   "lang": "en",
+   "from": "Marta at Clun Forest Falconry <marta@clunfalconry.example>",
+   "to": "me@mybox.example",
+   "subject": "Saturday's owl walk",
+   "body": "Dear walker,\n\nI'm so sorry we had to call Saturday off at the gate. With gusts over forty the birds simply won't settle, and Bramble in particular sulks for days if we try.\n\nYour card payment for the day stands as the tea and cake you did have, and in place of the walk itself please come again on us. I've written you into the book for one Dusk Owl Walk, two people, under the reference OWL-7719. Ring or email a few days ahead with that number and choose any Saturday we're flying, up to the end of October. After that the birds are moulting and we close to visitors.\n\nBring proper boots. The lower field is a bog.\n\nWarm wishes,\nMarta Fenwick-Rees\nClun Forest Falconry, Shropshire",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-06T10:42:00+00:00",
+   "gives": true,
+   "code": "OWL-7719",
+   "expires": "2027-10-31",
+   "kind": "rebooked walk after weather cancellation"
+  },
+  {
+   "id": "en-m03",
+   "lang": "en",
+   "from": "Desmond Achterberg <desmond@rollingpinbakeries.example>",
+   "to": "me@mybox.example",
+   "subject": "Re: Re: snow-day promo",
+   "body": "Hey,\n\nWent through the numbers with Lucille. If we text a free cinnamon knot to everybody in the loyalty file every time school's cancelled, we give away about 900 knots per snow day across the six stores. She's fine with four days, not with nine.\n\nSo: cap it at 4, single-use codes, dead at close of business the same day. Can you ask the POS people whether the codes can be limited per store? Utica ran out last February and it got ugly.\n\nI want to lock the wording by Tuesday. Nothing goes out before Lucille signs.\n\nD.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-13T16:05:00-05:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "colleague discussing coupon campaign"
+  },
+  {
+   "id": "en-m04",
+   "lang": "en",
+   "from": "Southern Petrel Air <cloudclub@southernpetrel.example>",
+   "to": "me@mybox.example",
+   "subject": "Your Cloud Club summary, December",
+   "body": "Member 40 118 226 | Tier: Stratus\n\nOpening balance    18,240\nEarned (HBA-MEL, 11 Dec)    +860\nEarned (partner fuel)    +115\nRedeemed    0\nClosing balance    19,215\n\nYou need 5 more status flights before 30 June to move up to Cirrus. Points lapse after 24 months without activity; yours are active.\n\nA one-way seat between Hobart and Melbourne starts from 9,000 points plus taxes when seats are released.\n\nSouthern Petrel Air Pty Ltd. Manage what we send you in your profile.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-04T11:00:00+11:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "loyalty points statement, airline"
+  },
+  {
+   "id": "en-m05",
+   "lang": "en",
+   "from": "Paddle Kaki <hello@paddlekaki.example>",
+   "to": "me@mybox.example",
+   "subject": "Please disregard Friday's message about a $25 voucher",
+   "body": "Hi there,\n\nLast Friday evening our system messaged about 2,000 past customers saying a $25 kayak rental voucher had been added to their profile. That message was meant for the 38 people whose Pulau Ubin tour we cancelled in November, and you were not on that tour.\n\nWe have removed the voucher from your profile and the code in the message will not work at our counters or online. No booking of yours is affected.\n\nWe are embarrassed, and sorry for getting your hopes up. If you have already made a booking counting on it, write to us before the trip and we will let you cancel without charge.\n\nWen Jie\nPaddle Kaki Pte Ltd, Changi",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-11T09:20:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "voucher withdrawn, sent in error"
+  },
+  {
+   "id": "en-m06",
+   "lang": "en",
+   "from": "PlatformThali <orders@platformthali.example>",
+   "to": "me@mybox.example",
+   "subject": "Travelling again soon? Lunch is waiting at Itarsi",
+   "body": "Namaste,\n\nIt has been four months since we handed you a veg thali at coach B4, seat 31. We remember because you asked for extra achaar!\n\nYour next train meal is Rs. 120 less with TIFFIN120. Enter it on the payment page after giving your PNR.\n\nFine print, in plain words:\n• order value Rs. 349 or above, before GST\n• one time only, on the mobile number this mail is linked to\n• meal date must be on or before 26 January\n• cash on delivery is OK\n\nWe deliver at 212 stations, and hot means hot.\n\nPlatformThali Foods LLP, Bhopal | FSSAI details on website | Unsubscribe",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-15T12:30:00+05:30",
+   "gives": true,
+   "code": "TIFFIN120",
+   "expires": "2027-01-26",
+   "kind": "come-back offer, train meals"
+  },
+  {
+   "id": "en-m07",
+   "lang": "en",
+   "from": "The Copper Diver <bookings@copperdiver.example>",
+   "to": "me@mybox.example",
+   "subject": "Thanks for tonight. Voucher CD-3382 used in full",
+   "body": "Good evening,\n\nThis is a record that dining voucher CD-3382 (£60.00) was handed in at table 9 on 7 January and has now been closed.\n\nBill    £83.40\nVoucher    -£60.00\nPaid by card    £23.40\nRemaining on voucher    £0.00\n\nService was left to your discretion and went to the staff in full. If you left a grey scarf, it's behind the bar.\n\nThe Copper Diver, Harbour Street, Whitstable",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-07T18:44:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "coupon already used, redemption confirmation"
+  },
+  {
+   "id": "en-m08",
+   "lang": "en",
+   "from": "Reward Dept <notice-8841@parcel-thankyou-desk.example>",
+   "to": "me@mybox.example",
+   "subject": "FINAL: your $500 card could not be delivered",
+   "body": "Dear Valued Costumer,\n\nWe try to deliver your $500 HomeBarn shopping card on 01/18 but nobody confirm the address. Your card is ON HOLD at our facility and it will be given to other person after 12 hours.\n\nTo release please pay the small handling $1.95 with debit or credit card here: parcel-thankyou-desk.example/release\n\nYou must also enter SSN last 4 for tax reasons.\n\nDo not reply this message. Do not share with family, one winner per household.\n\nDispatch Officer Raymond",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-20T08:12:00-07:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "scam, fake parcel gift card"
+  },
+  {
+   "id": "en-m09",
+   "lang": "en",
+   "from": "Mossback Mushroom Logs <spores@mossbacklogs.example>",
+   "to": "me@mybox.example",
+   "subject": "Know somebody with a shady backyard?",
+   "body": "Howdy, log parent,\n\nShiitake season chugs along even in January, and a lot of you tell us the neighbors keep asking about the odd stack of wood by the fence.\n\nSo here's how our neighbor deal works. Give them your personal link (it's under Account > Neighbors). When they buy their first inoculated log, they save $12 and we knock $12 off an order of yours. No neighbor, no twelve bucks, naturally.\n\nGrowing question of the month: \"Mine turned green, is it dead?\" Probably just algae. Scrub, soak, wait.\n\nMossback Mushroom Logs, Coos Bay, OR\nunsubscribe | update address",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-05T06:30:00-08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "refer a friend"
+  },
+  {
+   "id": "en-m10",
+   "lang": "en",
+   "from": "Tiong Optical House <care@tiongoptical.example>",
+   "to": "me@mybox.example",
+   "subject": "Happy birthday month from Uncle Tiong's team",
+   "body": "Dear customer,\n\nFebruary babies, this one is for you.\n\nDrop by any time before your birthday month is over and we will put a blue-light and anti-smudge coating on one pair of lenses for free (usual price S$88). It can be your existing pair, no need to buy a new frame. Just show the staff your NRIC or driving licence so that they can see the month.\n\nCoating takes about 2 working days, so bring a spare pair of specs.\n\nBranches: Toa Payoh Central, Bedok North, Jurong East (closed Wednesdays)\n\nNot for coloured lenses. One pair per person each year.\nTo stop birthday mails, reply STOP.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-02-01T10:00:00+08:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-02-28",
+   "kind": "birthday month treat at optician"
+  },
+  {
+   "id": "en-m11",
+   "lang": "en",
+   "from": "Lisnagry Nominees <custody@lisnagrynominees.example>",
+   "to": "me@mybox.example",
+   "subject": "Coupon paid: Corrib Wind 4.75% 2031",
+   "body": "Dear client,\n\nWe confirm that the semi-annual coupon on the holding below was received and passed to your cash account.\n\nSecurity: Corrib Wind Finance DAC 4.75% Notes due 2031\nNominal held: €12,000\nCoupon rate for the period: 2.375%\nGross: €285.00\nDIRT withheld: nil (you've a declaration on file)\nValue date: 12 January 2027\n\nThe next coupon falls due on 12 July. No action is needed.\n\nLisnagry Nominees Ltd is regulated in Ireland. Tax certificates issue each March.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-12T13:37:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "bond coupon payment notice"
+  },
+  {
+   "id": "en-m12",
+   "lang": "en",
+   "from": "Jacinta Poole <jacinta.poole@fernmail.example>",
+   "to": "me@mybox.example",
+   "subject": "any discount going?",
+   "body": "Hi, I've been eyeing off the big saltbush wreath on your site for about three weeks now and it's a bit over what I can spend, with postage to Broken Hill on top.\n\nDo you ever do codes for first-time buyers? My sister got 15% off from you before Christmas, she reckons it came with her parcel. I'd grab two if I could get the same.\n\nNo worries if not, love your stuff either way.\n\nJacinta",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-09T15:02:00+11:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "customer asks shop owner for coupon"
+  },
+  {
+   "id": "en-m13",
+   "lang": "en",
+   "from": "Suds on Dovercourt <manager@sudsondovercourt.example>",
+   "to": "me@mybox.example",
+   "subject": "Washer 11 ate your toonies",
+   "body": "Hi,\n\nThanks for the note you taped to number 11. The repair guy found a bent coin chute and, uh, forty-one dollars.\n\nI can't tell who lost what, so everyone who left a note gets the same: three regular washes, sitting on your blue laundry card right now. Tap the card on any top-loader and pick PREPAID instead of COINS. Dryers are separate, sorry. They'll sit there till you need them, there's no deadline.\n\nWasher 11 is back in service and has been spoken to.\n\nFemi\nSuds on Dovercourt, Toronto. Last wash 9:30 pm",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-14T19:25:00-05:00",
+   "gives": true,
+   "code": null,
+   "expires": null,
+   "kind": "free washes after machine fault"
+  },
+  {
+   "id": "en-m14",
+   "lang": "en",
+   "from": "Friends of Pellow Botanic Garden <friends@pellowgarden.example>",
+   "to": "me@mybox.example",
+   "subject": "Name the corpse flower: the result",
+   "body": "Dear friend of the garden,\n\nThank you for sending in a name for our titan arum. We had 1,316 suggestions, and the committee argued over them for two evenings and most of a fruit cake.\n\nThe winning name is \"Gladys\", sent in by a Year 5 class from Truro, who win the behind-the-scenes evening and the hamper. Yours wasn't picked this time, I'm sorry to say, though it did make several of us laugh.\n\nGladys should bloom in late May. She will smell like a drain, and visiting is included with ordinary admission.\n\nHester Pellow-Crane\nHonorary Secretary",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-18T10:11:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "draw not won"
+  },
+  {
+   "id": "en-m15",
+   "lang": "en",
+   "from": "Tenfoot Drift Ski Hire <desk@tenfootdrift.example>",
+   "to": "me@mybox.example",
+   "subject": "We've sent $74.00 back to your Visa",
+   "body": "Hello,\n\nYou turned in both snowboards two days early on Tuesday, so we only charged the days you used.\n\nOriginal rental, 5 days x 2    $185.00\nUsed, 3 days x 2    $111.00\nGoing back to card ending 0932    $74.00\n\nBanks take 3 to 7 business days to show it. It'll appear as TENFOOT DRFT. There was a scratch on the smaller board but that was there already, so don't worry about it.\n\nReceipt no. 55190\nTenfoot Drift Ski Hire, Lutsen, Minnesota",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-21T14:50:00-06:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "refund to card, ski rental"
+  },
+  {
+   "id": "en-m16",
+   "lang": "en",
+   "from": "Krueger's True Bolt Hardware <arlene@kruegerstruebolt.example>",
+   "to": "me@mybox.example",
+   "subject": "That was a mighty nice review",
+   "body": "Arlene here, from the paint counter.\n\nSomebody printed out what you wrote about Gus and the garbage disposal and it's up on the break room fridge now. He's pretending he hasn't seen it.\n\nWe'd like to say thank you with something useful. Come borrow the carpet shampooer for a day, no charge (it's normally $36), detergent included. Your name's on the clipboard at the rental desk, so just say who you are. Please pick it up by Friday, January 29, since the church has it booked all February.\n\nIf you'd rather have the post-hole digger, tell Gus.\n\nKrueger's True Bolt Hardware\nMain & 3rd, Decorah, Iowa. Open 7 to 6, Sundays 10 to 2",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-10T17:18:00-06:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-01-29",
+   "kind": "thanks for review, free rental"
+  },
+  {
+   "id": "en-m17",
+   "lang": "en",
+   "from": "People Team, Zirconet Systems <people@zirconet.example>",
+   "to": "me@mybox.example",
+   "subject": "Change to meal vouchers from 1 February",
+   "body": "Dear all,\n\nThe monthly meal card of Rs. 2,200 will be discontinued after the January cycle. The vendor has closed its Pune operations, and following feedback the management has decided to run a subsidised canteen instead.\n\nWhat this means:\n1. No recharge will happen on 1 February.\n2. Balance already on your card must be used at listed outlets by the vendor's closing date, which they will inform separately.\n3. Payroll declaration under perquisites will be corrected automatically.\n\nCanteen menu trials begin on Monday. Please do not send queries to Finance; write to this address.\n\nRegards,\nShalaka Deodhar",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-16T08:00:00+05:30",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "staff policy, vouchers discontinued"
+  },
+  {
+   "id": "en-m18",
+   "lang": "en",
+   "from": "Larder & Loom <post@larderandloom.example>",
+   "to": "me@mybox.example",
+   "subject": "Something's being stitched",
+   "body": "We're not quite ready to show you, but the new members' area is nearly done.\n\nWhen it opens in the spring, members will find a personal voucher in there every season: wool one time, chutney another. We haven't settled the amounts and we're still testing on ourselves (Nuala has claimed eleven jars).\n\nFor now there's nothing you need to do. We'll write once the doors are open.\n\nMeanwhile, the darning workshop on 23 January has four chairs left at £18.\n\nLarder & Loom, Hebden Bridge\nNot for you? Unsubscribe",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-06T12:00:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "coming soon coupons teaser"
+  },
+  {
+   "id": "en-m19",
+   "lang": "en",
+   "from": "Aoibhinn Tuohy <aoibhinn.tuohy@bogcotton.example>",
+   "to": "me@mybox.example",
+   "subject": "you will not believe it",
+   "body": "Remember the seaweed baths in Enniscrone where I slipped on the step? They sent ME a voucher for two, with a handwritten card and all. €90 worth. I only wanted the plaster.\n\nMam's coming with me on the 16th because she's been dropping hints since the minute the envelope landed. So that's that gone before you ask!\n\nAre you still on for Sunday lunch? Dad's doing the lamb. Bring the good mustard and that book I lent you in about 2023.\n\nA x",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-03T20:16:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "coupon someone else got"
+  },
+  {
+   "id": "en-m20",
+   "lang": "en",
+   "from": "Bass Pelican Ferries <guestcare@basspelican.example>",
+   "to": "me@mybox.example",
+   "subject": "Your sailing on 7 January, booking 7QX41",
+   "body": "Good evening,\n\nThe Pelican III left Burnie 5 hours and 40 minutes late on Thursday night. A bearing in the port shaft was running hot and the master would not put to sea until it had been changed. That was the right call, but we know many of you spent the evening on the terminal floor with tired kids.\n\nYou asked whether the vehicle fare would be repaid. Under our conditions of carriage fares are only repaid for delays over eight hours, so the answer there is no.\n\nWhat we have done is set aside $85 for you to spend with us, on a cabin, a recliner or in the galley. Quote PELICAN-6RT2-88 when you book or pay on board. It holds good for six months from the date of this email and can be used in parts.\n\nYour dog's kennel fee has been waived separately.\n\nGuest Care, Bass Pelican Ferries\nReference GC/27/0113",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-09T21:05:00+11:00",
+   "gives": true,
+   "code": "PELICAN-6RT2-88",
+   "expires": "2027-07-09",
+   "kind": "apology for delayed sailing, credit"
+  },
+  {
+   "id": "en-m21",
+   "lang": "en",
+   "from": "Oskar Lindqvist-Bey <oskar@thirdkettle.example>",
+   "to": "me@mybox.example",
+   "subject": "Proofs v3, Marlow Tire winter postcard",
+   "body": "Morning,\n\nAttached are the third-round proofs for the 6x9. Changes since v2:\n\n- \"$40 off a set of four\" is now bigger than the tire, as Greg asked\n- code on the front reads SNOWGRIP40, back still says SNOWGRIP30. Which one is right? Printer needs one answer\n- expiry moved to the bottom margin, 03/31\n- the moose is gone\n\nIf I get an OK by noon Thursday we make the mail drop on the 28th: 14,200 households, three ZIPs. After that it slides a week.\n\nOskar\nThird Kettle Print & Post",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-19T09:09:00-05:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "agency proof with dummy codes"
+  },
+  {
+   "id": "en-m22",
+   "lang": "en",
+   "from": "Nib & Gall <shop@nibandgall.example>",
+   "to": "me@mybox.example",
+   "subject": "Order 20714 is packed",
+   "body": "Thank you for your order. It's in a box with far too much tissue paper.\n\n1 x Iron gall ink, 50 ml, \"Wet Slate\"    £11.50\n1 x Broad stub nib, no. 6    £24.00\n2 x Blotting sheets    £3.00\nSubtotal    £38.50\nCode INKYJANUARY    -£5.78\nPostage    £3.20\nTotal paid    £35.92\n\nRoyal Mail should have it with you by Wednesday. Iron gall ink bites steel, so please rinse your pen every couple of weeks.\n\nNib & Gall Ltd, VAT reg. shown on the enclosed invoice",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-08T17:31:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "order receipt with discount applied"
+  },
+  {
+   "id": "en-m23",
+   "lang": "en",
+   "from": "Hudson Lantern Cinema Group <insights@hudsonlantern.example>",
+   "to": "me@mybox.example",
+   "subject": "4 minutes about popcorn",
+   "body": "Hi moviegoer,\n\nWe're rethinking the concession stand and want your honest opinion on butter, sizes, and whether anyone actually likes the pickle cup.\n\nTake the survey by January 24 and you'll be entered in a drawing for one of five $100 snack cards. Odds depend on the number of entries. No purchase necessary, NY and NJ residents 18+, full rules at the link.\n\n[Start the survey]\n\nAnswers are anonymous unless you leave an email for the drawing.\n\nHudson Lantern Cinema Group, Beacon, NY | Privacy | Opt out",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-12T05:00:00-05:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "survey with chance to win"
+  },
+  {
+   "id": "en-m24",
+   "lang": "en",
+   "from": "The Tolpuddle Electric Picture House <boxoffice@tolpuddleelectric.example>",
+   "to": "me@mybox.example",
+   "subject": "Imogen has treated you to a night at the pictures",
+   "body": "Hello,\n\nImogen B. dropped in on New Year's Eve and bought you this:\n\n  Two seats, any film, any evening, plus a pot of tea\n\nHer message: \"For feeding the tortoise. He's put on weight. Ix\"\n\nHOW TO USE IT\nBooking reference to give us: QUIET-SEATS-404\nWhere: by phone, at the kiosk, or type it into \"I have a gift\" online\nLast evening: 31/03/2027\nNot for: live opera relays\n\nRow F has the best springs.\n\nThe Tolpuddle Electric is run by volunteers. Registered charity.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-02T09:30:00+00:00",
+   "gives": true,
+   "code": "QUIET-SEATS-404",
+   "expires": "2027-03-31",
+   "kind": "gift from a friend, cinema evening"
+  },
+  {
+   "id": "en-m25",
+   "lang": "en",
+   "from": "Baywater Furnishing Credit <accounts@baywaterfurnishing.example>",
+   "to": "me@mybox.example",
+   "subject": "Store account ending 7730: statement ready",
+   "body": "Dear Mdm/Sir,\n\nYour Baywater store credit account statement for January is available.\n\nCredit limit: S$6,000.00\nAvailable credit: S$4,215.60\nOutstanding: S$1,784.40\nMinimum payment: S$90.00\nPay by: 5 Feb 2027\n\nA late fee of S$40 applies after the due date. Interest is 1.9% per month on instalment plans past the free period.\n\nPay with PayNow to the UEN on your statement or at any showroom cashier before 8pm.\n\nThis is a computer-generated notice.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-15T11:48:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "store credit account payment due"
+  },
+  {
+   "id": "en-m26",
+   "lang": "en",
+   "from": "Ironwood Row Club <frontdesk@ironwoodrow.example>",
+   "to": "me@mybox.example",
+   "subject": "Towels, and a few other housekeeping things",
+   "body": "Members,\n\nStarting this week the complimentary towel and smoothie perk that came with Founders memberships is over. It was promised for the club's first two years and those ran out on December 31. Your rate stays where it is.\n\nTowels can be rented at the desk for $2. The smoothie bar takes cards.\n\nAlso: please re-rack the kettlebells by color, the 6 am class is now capped at 14 ergs, and whoever keeps turning the sauna up to 210, we know.\n\nSee you on the water,\nIronwood Row Club, Sacramento",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-05T14:14:00-08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "free perk ended, gym"
+  },
+  {
+   "id": "en-m27",
+   "lang": "en",
+   "from": "Turnip Republic <mayor@turniprepublic.example>",
+   "to": "me@mybox.example",
+   "subject": "Your scarecrow has been asking about you",
+   "body": "Citizen,\n\nYour farm has been empty for 61 days. The scarecrow is wearing your hat. The turnips have formed a government.\n\nCome back and we'll hand over a Moon Goose, a farm animal that never went on sale and lays one lantern egg a night. You also get 300 seeds so you can overthrow the turnips.\n\nRedeem at Town Hall > Noticeboard:\n\n    HARVESTMOON-GOOSE\n\nitem=moon_goose;qty=1;seeds=300;redeem_by=2027-02-14;per_account=1\n\nNew since you left: rain you can bottle, a second bridge, fewer wasps.\n\nTurnip Republic is made by nine people in Halifax. Mute the mayor (unsubscribe)",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-17T13:00:00-05:00",
+   "gives": true,
+   "code": "HARVESTMOON-GOOSE",
+   "expires": "2027-02-14",
+   "kind": "in-game item for returning player"
+  },
+  {
+   "id": "en-m28",
+   "lang": "en",
+   "from": "Accounts, Gorsebrook Flooring Supplies <ledger@gorsebrookflooring.example>",
+   "to": "me@mybox.example",
+   "subject": "Credit note CN-0498 against invoice 61177",
+   "body": "Please find details of a credit note raised on your trade account.\n\nReason: 3 packs engineered oak returned, batch mismatch\nNet    £214.20\nVAT @ 20%    £42.84\nTotal credited    £257.04\n\nThis has been set against invoice 61177, leaving £1,038.96 to pay on the usual 30-day terms. A copy is attached for your bookkeeper.\n\nThe replacement batch goes out on Thursday's van. Someone must be there to sign.\n\nGorsebrook Flooring Supplies Ltd, Wakefield",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-13T10:26:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "supplier credit note"
+  },
+  {
+   "id": "en-m29",
+   "lang": "en",
+   "from": "Bidri & Brass <namaste@bidriandbrass.example>",
+   "to": "me@mybox.example",
+   "subject": "Republic Day weekend: flat 26% off everything, lamps included",
+   "body": "For three days the whole workshop is on offer.\n\nLamps, trays, those little elephants your aunt likes: every price on the site has already been cut by 26%. No coupon needed, no minimum, open to all from Saturday to Monday midnight.\n\nKarigar of the month is Shafiuddin sahib, who has been inlaying silver in Bidar for 44 years. We filmed him for eleven minutes and he spoke twice.\n\nOrders placed over the long weekend ship from Wednesday.\n\nBidri & Brass, Hyderabad\nWrite to us, visit us, or unsubscribe here.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-22T18:00:00+05:30",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "sitewide sale for everybody"
+  },
+  {
+   "id": "en-m30",
+   "lang": "en",
+   "from": "Walter Pruitt <w.pruitt.office@execmailbox.example>",
+   "to": "me@mybox.example",
+   "subject": "Are you at your desk",
+   "body": "I'm stuck in a board session and can't take calls.\n\nI need you to pick up 6 Pinebark gift cards at $200 each for some clients, I promised them this morning. Any grocery store has them. Scratch the back and send me clear pictures of the numbers here, keep the receipts and I'll have you reimbursed before end of day.\n\nKeep this between us for now, it's a surprise.\n\nHow soon can you get it done?\n\nWalter\nSent from my mobile",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-07T07:55:00-07:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "CEO gift-card scam"
+  },
+  {
+   "id": "en-m31",
+   "lang": "en",
+   "from": "Muttropolis Daycare <pack@muttropolisdaycare.example>",
+   "to": "me@mybox.example",
+   "subject": "Biscuit's report card, week of Jan 4",
+   "body": "BISCUIT (beagle, 3 yrs)\nEnergy: too much\nNap: 1:10 to 1:25 pm, reluctantly\nBest friend: Colonel, the greyhound\nAte: his lunch, half of Olive's\nIncident log: rolled in something behind the shed. We don't know either.\n\nFriday was his 20th day with us, which means a warm oatmeal bath and nail trim is on the house. It's on his profile already, so there's nothing to print. Mention it at drop-off any day in the next 3 weeks and he'll go home smelling like a cookie. Given the shed situation, sooner is better.\n\nReminder: his bordetella shot is due in March. Please email the vet record.\n\nMuttropolis Daycare, Durham, NC",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-11T18:40:00-05:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-02-01",
+   "kind": "loyalty reward, dog bath"
+  },
+  {
+   "id": "en-m32",
+   "lang": "en",
+   "from": "Severnside Coaches Customer Relations <relations@severnsidecoaches.example>",
+   "to": "me@mybox.example",
+   "subject": "Your letter of 11 January",
+   "body": "Dear passenger,\n\nThank you for writing about the 08:12 from Lydney, and for enclosing the drawing of the seat.\n\nI have spoken with the driver and looked at the tracker. The coach left Lydney two minutes down and arrived in Gloucester on time. I accept that the heater was making the noise you describe, and it has since been repaired.\n\nYou asked for travel vouchers in recognition. Our policy is to offer these only when a service is cancelled or more than an hour late, so I am unable to do so on this occasion.\n\nIf you remain unhappy you may write to the passenger body named on our website.\n\nYours faithfully,\nG. Attwood\nSevernside Coaches",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-20T16:33:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "compensation request declined"
+  },
+  {
+   "id": "en-m33",
+   "lang": "en",
+   "from": "Wattlebird Records <hello@wattlebirdrecords.example>",
+   "to": "me@mybox.example",
+   "subject": "Sent! Kiran's gift card is in their inbox",
+   "body": "Thanks for shopping with us.\n\nYou bought: 1 x digital gift card, $70.00\nFor: Kiran S.\nDelivered to them: 10 Jan, 10:00 pm AEDT\nYour note: \"Buy something loud.\"\nPaid with: card ending 6614\n\nWe've emailed the number and PIN straight to Kiran, so you won't see them here. If they can't find it, ask them to check spam, then ring the shop.\n\nTax receipt attached. No GST is charged on gift cards.\n\nWattlebird Records, Fitzroy VIC",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-10T22:01:00+11:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "gift card the reader bought for another person"
+  },
+  {
+   "id": "en-m34",
+   "lang": "en",
+   "from": "Quiltbarn Seller Desk <sellers@quiltbarn.example>",
+   "to": "me@mybox.example",
+   "subject": "Opt in by Jan 22: Spring Batting Event",
+   "body": "Hi seller,\n\nOur spring event runs March 5 to 14. Shoppers in your category will be shown a 15% voucher on listings that take part.\n\nHow the cost is split:\nQuiltbarn funds    5%\nYou fund    10%\nListing fee during event    waived\n\nLast spring participating stores saw 2.3x their usual orders, although results vary. To join, tick \"Spring Batting\" under Promotions. Leave it alone and nothing changes for your store.\n\nQuestions go to your category manager, Tawnya.\n\nQuiltbarn Marketplace, Paducah, KY",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-14T08:20:00-06:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "marketplace asks seller to fund vouchers"
+  },
+  {
+   "id": "en-m35",
+   "lang": "en",
+   "from": "Hanlon's Mountain Lamb <orders@hanlonslamb.example>",
+   "to": "me@mybox.example",
+   "subject": "Your half lamb is on the road",
+   "body": "Hi there,\n\nYour box left us at 2 today with the Athlone driver and it should be at your door before noon tomorrow. If nobody's in he'll leave it with the neighbour you named, not on the step. We've had words with the foxes.\n\nWhat's inside: 1 leg, 1 shoulder (boned), 8 loin chops, 6 gigot chops, 2 lb of mince and the liver, which you did ask for.\n\nGet it into the fridge straight away. Freeze what you won't eat by Sunday.\n\nAll the best,\nBernie Hanlon\nSlieve Aughty, Co. Galway\n\nP.S. You ordered from us three times last year and we don't take that for granted. Put SLIABH-10 in the notes on your next box and I'll take a tenner off. Any time up to and including Paddy's Day (17 March), after that we're lambing and I won't be looking at emails.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-12T15:22:00+00:00",
+   "gives": true,
+   "code": "SLIABH-10",
+   "expires": "2027-03-17",
+   "kind": "thank-you in P.S. after an order"
+  },
+  {
+   "id": "en-m36",
+   "lang": "en",
+   "from": "Bubble & Squeegee <hello@bubbleandsqueegee.example>",
+   "to": "me@mybox.example",
+   "subject": "Your free Gold Wash ran out last night",
+   "body": "Hi,\n\nJust so you know where things stand: the free Gold Wash we put on your number plate in October wasn't used, and it lapsed at midnight on 31 December.\n\nWe did send reminders on the 1st and the 20th. As it says in the terms, we can't bring them back once the date has gone.\n\nWinter prices for reference:\nBronze £7 | Silver £10 | Gold £15 | Underbody salt rinse £4\n\nOpen every day but New Year's Day, 8 till 6.\n\nBubble & Squeegee, A38 Bromsgrove\nStop these emails",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-01T08:00:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "expired benefit notice"
+  },
+  {
+   "id": "en-m37",
+   "lang": "en",
+   "from": "Inn at Quoddy Narrows <innkeepers@quoddynarrows.example>",
+   "to": "me@mybox.example",
+   "subject": "The fog, the stove, and the summer calendar",
+   "body": "Dear guests,\n\nJanuary is when we repaint the porch chairs and answer the letters. Several of you wrote to say you enjoyed the $50 chowder certificate we tucked into last winter's card. We aren't doing certificates this year, because the money went into a new roof over rooms 5 through 8. You'll thank us in August.\n\nSummer bookings open February 1 at 9 am Eastern. Weekend stays are two nights minimum. Rates are the same as 2026 apart from the Lighthouse Room, which is up $15.\n\nThe seal is back, by the way. He has the good rock.\n\nLorna and Pete\nInn at Quoddy Narrows, Lubec, Maine\nReply \"no more letters\" and we'll take you off the list.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-19T10:00:00-05:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "last year's present mentioned in passing"
+  },
+  {
+   "id": "en-m38",
+   "lang": "en",
+   "from": "Lantana Travel Desk <docs@lantanatravel.example>",
+   "to": "me@mybox.example",
+   "subject": "Hotel voucher for Penang, 22 to 25 Jan",
+   "body": "Hi,\n\nAttached is your accommodation voucher. Please print it or show it on your phone when checking in.\n\nVoucher no.: LTD-226190\nProperty: Kapitan Shophouse Suites, George Town\nRoom: 1 x Courtyard Twin, breakfast included\nIn/out: 22 Jan 2027 (3 pm) / 25 Jan 2027 (12 noon)\nPayment: paid in full to Lantana, S$612.00\nTo pay at hotel: tourism tax RM10 per room per night\n\nFree cancellation has passed. For changes call our Peninsula Plaza office.\n\nBon voyage,\nRosalind",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-06T13:19:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "hotel booking voucher (paid travel document)"
+  },
+  {
+   "id": "en-m39",
+   "lang": "en",
+   "from": "Slowreel <support@slowreel.example>",
+   "to": "me@mybox.example",
+   "subject": "About Saturday night",
+   "body": "You pressed play on Saturday and got a spinning teapot. So did most of the West Coast.\n\nWhat happened: a storage cluster in Oregon filled up at 7:52 pm and the backup thought it was the primary. Streams were down for 3 hours 11 minutes. We've changed how the two talk to each other, and an engineer named Dolores now has a bigger button.\n\nWhat we owe you: a month of Slowreel Plus. We didn't want to burn it automatically while you're busy, so it's parked under Account > Extras. Hit \"Start my month\" whenever you've got the time for long documentaries about canals. It stays there until you do, and your normal billing pauses while it runs.\n\nThe Slowreel team\n510 Alder St, Portland | Email settings",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-18T09:45:00-08:00",
+   "gives": true,
+   "code": null,
+   "expires": null,
+   "kind": "apology for outage, free month kept in account"
+  },
+  {
+   "id": "en-m40",
+   "lang": "en",
+   "from": "Tobias Marchetti-Lowe <tobias.ml@quayletter.example>",
+   "to": "me@mybox.example",
+   "subject": "Code not working at your checkout",
+   "body": "Hello,\n\nI'm trying to buy the bat box and two swift bricks from your shop. Your leaflet at the Slimbridge fair says SWIFTNEST takes 10% off until the end of the month, but the basket says \"not recognised\". I've tried with and without capitals.\n\nThe basket comes to £96 without it. I'd like to get them up before the birds are back, so could you either fix it or tell me how to pay the right price?\n\nThanks,\nTobias",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-17T12:12:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "customer complaint about code in reader's shop"
+  },
+  {
+   "id": "en-m41",
+   "lang": "en",
+   "from": "Tallybird Point of Sale <digest@tallybird.example>",
+   "to": "me@mybox.example",
+   "subject": "Weekly digest: Jan 8 to Jan 14",
+   "body": "Store: Gowanus Terrarium Supply\n\nSales    $6,418.22\nOrders    131\nAverage ticket    $48.99\nReturns    3\n\nPromotions used\nMOSSBOSS10    14 times    -$71.40\nFree jar with $60+    9 times\n\nTop item: springtail starter culture (yes, again)\n\nMOSSBOSS10 is set to stop on Jan 31. To extend it, open Promotions in your dashboard.\n\nYou are receiving this digest as the account owner.\nTallybird Inc.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-15T06:40:00-05:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "merchant report on coupon use"
+  },
+  {
+   "id": "en-m42",
+   "lang": "en",
+   "from": "Portrush Lifeboat Supporters <raffle@portrushsupporters.example>",
+   "to": "me@mybox.example",
+   "subject": "Your raffle numbers",
+   "body": "Thank you for supporting the crew.\n\nYou bought 5 tickets at £2 each: 0711, 0712, 0713, 0714, 0715\n\nThe draw takes place in the Harbour Bar on Saturday 6 February at 9 pm.\n1st prize: weekend for two on Rathlin\n2nd prize: £150 butcher's voucher\n3rd prize: a very large ham\n\nWinners will be telephoned, and you needn't be there on the night. Last year's ham went to a vegetarian, who took it well.\n\nPromoter: S. McAleese, Portrush. Gambling responsibly information on our page.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-08T19:02:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "charity raffle ticket confirmation"
+  },
+  {
+   "id": "en-m43",
+   "lang": "en",
+   "from": "Bijli Pump EV <sahayata@bijlipump.example>",
+   "to": "me@mybox.example",
+   "subject": "Ticket 3091 closed: charger stopped at 41%, Hosur Road",
+   "body": "Dear customer,\n\nYour complaint about the DC fast charger at Hosur Road (Gun 2) is resolved. The connector lock was defective and has been changed on 15 January.\n\nSession details\nUnits delivered: 9.6 kWh\nAmount billed: Rs. 201.60\nRefund of session amount: not applicable, units were delivered\n\nAs goodwill for the 50 minutes you lost, your next charge up to 25 kWh is free of cost. In the app, tap \"Have a token?\" before plugging in and type DOCK-FAULT-3091. Please use it by 15.02.2027 at any Bijli Pump station in Karnataka or Tamil Nadu.\n\nKindly rate how we handled this ticket.\n\nTeam Bijli Pump\n24x7 helpline number is on every charger",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-16T20:55:00+05:30",
+   "gives": true,
+   "code": "DOCK-FAULT-3091",
+   "expires": "2027-02-15",
+   "kind": "free charging after fault, EV"
+  },
+  {
+   "id": "en-m44",
+   "lang": "en",
+   "from": "Glenelg Tram Museum Cafe <admin@tramcafe.example>",
+   "to": "me@mybox.example",
+   "subject": "Re: voucher never turned up",
+   "body": "Hi,\n\nThanks for letting us know that the high tea voucher your workmates ordered hasn't reached you.\n\nI can see an order from a T. Ng on 14 December, but the address on it doesn't match yours, so I need to check with them before I do anything. I've left a message. If it turns out it was posted to the wrong place we'll sort out what happens next, but I can't promise a replacement until I've heard back.\n\nI'll write again by Wednesday.\n\nCheers,\nRobyn",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-21T09:33:00+10:30",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "missing voucher claim under review"
+  },
+  {
+   "id": "en-m45",
+   "lang": "en",
+   "from": "Bramblecourt Yarn Co-op <members@bramblecourtyarn.example>",
+   "to": "me@mybox.example",
+   "subject": "$38 to go",
+   "body": "Hi knitter,\n\nHere's your progress toward this year's member thank-you:\n\nSpent since November 1:  $212\nNeeded:  $250\nStill to go:  $38\n\nMembers who cross $250 by February 28 receive a $20 certificate in the spring mailing. Fiber festival purchases count, class fees don't.\n\nThree skeins of the oatmeal tweed would get you there, but so would a very nice pair of scissors.\n\nBramblecourt Yarn Co-op, Northampton, MA\nUnsubscribe or change how often we write",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-11T12:00:00-05:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "spend more to earn reward"
+  },
+  {
+   "id": "en-m46",
+   "lang": "en",
+   "from": "Écoute! French School <bonjour@ecoutefrench.example>",
+   "to": "me@mybox.example",
+   "subject": "Welcome aboard, and your placement result",
+   "body": "Bonjour and welcome,\n\nYou placed at A2.2, which means you can order in a restaurant and argue about the bill, but not yet about politics.\n\nYour group: Tuesdays, 6:30 pm, with Solange (starts February 2)\nRoom: upstairs over the shoe repair, Somerset St W\nBring: a notebook, and patience for the subjunctive\n\nA little something for new students:\n\n| What | Code | Worth | Last day |\n| Books or a Saturday workshop | KLASSE30 | C$30 | 28-Feb-2027 |\n\nHand it in at the front desk or enter it in the student shop. It won't cover tuition, and whatever's left over is not paid out.\n\nÀ bientôt,\nÉcoute! French School, Ottawa\nUnsubscribe from school news",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-13T11:11:00-05:00",
+   "gives": true,
+   "code": "KLASSE30",
+   "expires": "2027-02-28",
+   "kind": "welcome credit at language school"
+  },
+  {
+   "id": "en-m47",
+   "lang": "en",
+   "from": "Pennywhistle Spa Barn <gifts@pennywhistlespa.example>",
+   "to": "me@mybox.example",
+   "subject": "A gift addressed to you has been cancelled",
+   "body": "Hello,\n\nOn 3 January we emailed you a gift for a hot stone session. The person who bought it has since asked us to cancel, within the 14 days they're allowed, and we have paid them back.\n\nThe gift number in that email is therefore no longer valid. We can't share the reason with you, so please speak to the sender if you're unsure what happened.\n\nIf you'd already pencilled in Thursday 28 January at 11, that slot has been released.\n\nPennywhistle Spa Barn\nNr Ludlow",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-09T09:00:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "gift cancelled by sender"
+  },
+  {
+   "id": "en-m48",
+   "lang": "en",
+   "from": "Ngozi Farrant <ngozi@eastriverliteracy.example>",
+   "to": "me@mybox.example",
+   "subject": "receipts for the volunteer cards",
+   "body": "Hi, me again with the shoebox.\n\nFor the tutor appreciation night I bought:\n- 12 coffee shop gift cards at $10 = $120\n- 2 bookstore cards at $25 = $50\n- envelopes, $6.49\n\nTotal $176.49, on my own Mastercard. They've all been handed out, and I've got a sign-out sheet with initials because the auditor asked last time.\n\nCan you run the reimbursement with Friday's batch? Budget line is Volunteer Recognition, there should be about $90 left after this.\n\nThanks!\nNgozi",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-20T17:45:00-05:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "expense claim for gift cards bought"
+  },
+  {
+   "id": "en-m49",
+   "lang": "en",
+   "from": "The Thrifty Heron <editor@thriftyheron.example>",
+   "to": "me@mybox.example",
+   "subject": "Issue 88: why your vouchers go off",
+   "body": "In this week's letter:\n\n1. THE DRAWER. A reader in Dundee found £340 of old shop vouchers behind the cutlery. Four were still good. Our rule: photograph them, then put the last day in your calendar.\n\n2. ADMINISTRATION. If a shop goes bust its gift cards usually rank behind the bank. If you paid over £100 by credit card you may have a claim.\n\n3. SOUP. Leek tops. That's the whole tip.\n\n4. LETTERS. Mrs Idowu asks whether \"stacking\" codes is cheating. It isn't, but the till may disagree.\n\nThe Thrifty Heron is free and takes no advertising.\nUnsubscribe | Read older issues",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-23T07:00:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "money-saving column, no personal coupon"
+  },
+  {
+   "id": "en-m50",
+   "lang": "en",
+   "from": "Marchmont & Tull Credit Services <decisions@marchmonttullcredit.example>",
+   "to": "me@mybox.example",
+   "subject": "Your store card application",
+   "body": "Dear applicant,\n\nThank you for applying for a Marchmont & Tull store card on 2 January.\n\nWe are unable to open an account for you at this time. The decision was made automatically, using information from a credit reference agency and what you told us.\n\nThe new-cardholder offer shown in store applies to approved accounts only, so the 20% shown on your application form will not be used and your purchase that day stays at full price.\n\nYou can ask for a person to review the decision within 30 days. It does not affect purchases you make by other means.\n\nMarchmont & Tull Credit Services, Leicester",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-05T10:10:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "store card declined"
+  },
+  {
+   "id": "en-m51",
+   "lang": "en",
+   "from": "Ouseburn Cabs <ride@ouseburncabs.example>",
+   "to": "me@mybox.example",
+   "subject": "£6 off your next cab: WETSHOES",
+   "body": "Sorry about the 35 minutes in the rain last night. Driver's sat nav took him to the other Albion Row.\n\nWorks once in the app, until Sunday.\n\nOuseburn Cabs, Newcastle",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-19T08:03:00+00:00",
+   "gives": true,
+   "code": "WETSHOES",
+   "expires": "2027-01-24",
+   "kind": "taxi apology, short mail"
+  },
+  {
+   "id": "en-m52",
+   "lang": "en",
+   "from": "Yackandandah Blacksmiths' Guild <anvil@yackforge.example>",
+   "to": "me@mybox.example",
+   "subject": "Come and hit something hot",
+   "body": "G'day,\n\nThe forge is open to anyone who's curious on Sunday 7 February, 9 till 2. Entry costs nothing and you don't need to book. Kids over eight can make a hook if a grown-up stands next to them.\n\nThere'll be a sausage sizzle (gold coin), Merv's collection of tongs, and a demonstration of pattern welding at 11 provided the coke arrives.\n\nWear cotton and closed shoes. No synthetics near the hearth, we mean it.\n\nThe next paid beginners' weekend is 20 and 21 March, $310.\n\nYackandandah Blacksmiths' Guild Inc.\nUnsubscribe",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-14T10:00:00+11:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "open day free for all"
+  },
+  {
+   "id": "en-m53",
+   "lang": "en",
+   "from": "Cartwheel Commerce <changelog@cartwheelcommerce.example>",
+   "to": "me@mybox.example",
+   "subject": "Action needed: coupon module 3.x retires March 1",
+   "body": "Hello store admin,\n\nVersion 3 of the Coupons & Gift Cards module stops receiving security fixes on March 1, 2027.\n\nBefore you upgrade to version 4:\n- export active codes (Settings > Coupons > Export)\n- check any code using \"first order only\", because the rule is now evaluated per email rather than per device\n- gift card balances migrate on their own, but test one\n\nStores still on 3.x after March 1 will keep working but the checkout will show a warning to staff.\n\nDocs and a rollback guide are linked in your dashboard.\n\nCartwheel Commerce, Kitchener, Ontario",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-07T15:28:00-05:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "software notice about coupon module"
+  },
+  {
+   "id": "en-m54",
+   "lang": "en",
+   "from": "Air Travell Compensation <claims@skyvoucher-release.example>",
+   "to": "me@mybox.example",
+   "subject": "Rs 15,000 flight voucher pending in your name (Last Reminder)",
+   "body": "Dear Passenger,\n\nAs per aviation record you were passenger on delayed flight in 2024 and Rs 15,000 travel voucher was issued but NOT claimed. Government rule says unclaimed amount will be lapse today 6 PM.\n\nFor releasing voucher kindly fill:\n1) Full name as per Aadhaar\n2) Bank account and IFSC\n3) OTP which you will receive after submission\n\nOpen: skyvoucher-release.example/claim\n\nProcessing officer is waiting on line. Do not call airline as they will deny.\n\nRegards\nClaim Settlement Cell",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-12T09:51:00+05:30",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "unclaimed airline voucher phishing"
+  },
+  {
+   "id": "en-m55",
+   "lang": "en",
+   "from": "Hotel Merbau Tanjong Katong <stay@hotelmerbau.example>",
+   "to": "me@mybox.example",
+   "subject": "Folio for your stay, 10 to 13 January",
+   "body": "Dear guest,\n\nThank you for staying with us. Your folio is settled and a copy is attached for your claim.\n\nRoom, 3 nights    S$747.00\nLaundry    S$22.00\nService charge and GST    S$153.03\nPaid by card    S$922.03\n\nYou filled in the breakfast card on Tuesday and our chef read it aloud to the kitchen. We would be happy to see you downstairs again, resident or not:\n\nDINING VOUCHER\nValue: S$40\nOutlet: Merbau Kopi Bar, dinner only\nVoucher no.: MERBAU-40-7716\nValid till: 1/3/27\nNot exchangeable for cash\n\nWe hope the pillows were better the second night.\n\nFront Office",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-13T14:44:00+08:00",
+   "gives": true,
+   "code": "MERBAU-40-7716",
+   "expires": null,
+   "kind": "hotel stay thank-you, dining voucher, ambiguous date"
+  },
+  {
+   "id": "en-m56",
+   "lang": "en",
+   "from": "Dr. Halloran-Yee Family Dentistry <hygiene@halloranyee.example>",
+   "to": "me@mybox.example",
+   "subject": "You're due: Thursday, February 4 at 7:40 am",
+   "body": "Hello,\n\nThis is a reminder of your six-month cleaning with Bettina.\n\nYour insurance plan covers two cleanings per calendar year at 100%, so your expected portion is $0. X-rays are due this time and may carry a $25 copay.\n\nReply C to confirm or call us to move it. We charge $50 for no-shows with less than 24 hours' notice.\n\nPlease arrive five minutes early to update your medication list. The parking lot entrance is on Fir while the sidewalk is dug up.\n\nHalloran-Yee Family Dentistry, Bellingham, WA",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-18T08:30:00-08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "dental appointment reminder"
+  },
+  {
+   "id": "en-m57",
+   "lang": "en",
+   "from": "Greycoat Books Members <members@greycoatbooks.example>",
+   "to": "me@mybox.example",
+   "subject": "Your membership level for 2027",
+   "body": "Dear reader,\n\nEach January we look at the year just gone. In 2026 you bought 7 books with us, and as Folio level begins at 12, your card moves to Quarto from today.\n\nWith Quarto you keep:\n- first refusal on signed copies\n- free coffee stamps in the Bath shop\n\nThe quarterly £5 book tokens belong to Folio, so the one you had in October was the last. Any purchases this year count towards next January.\n\nWe thought your run of Icelandic crime novels in March was excellent.\n\nGreycoat Books, Bath and Frome",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-10T11:07:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "membership tier dropped, vouchers stop"
+  },
+  {
+   "id": "en-m58",
+   "lang": "en",
+   "from": "Papergoose Stationers <cards@papergoose.example>",
+   "to": "me@mybox.example",
+   "subject": "Gift card ending 5108: balance update",
+   "body": "Hi,\n\nYou used your gift card today at our Halifax shop.\n\nBalance before    $18.35\nSpent    $18.35\nBalance now    $0.00\n\nThere's nothing left on this card, so you can recycle it. The rest of your purchase ($4.10) went on debit.\n\nIf you didn't make this purchase, let us know within 60 days.\n\nPapergoose Stationers",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-21T12:25:00-05:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "gift card balance zero"
+  },
+  {
+   "id": "en-m59",
+   "lang": "en",
+   "from": "Cobweb & Daughters Rope Works <twine@cobwebrope.example>",
+   "to": "me@mybox.example",
+   "subject": "Postage is free on every order till Monday",
+   "body": "The van's going out half empty in January, so between now and Monday night we aren't charging delivery to anybody in mainland Britain. It comes off by itself in the basket.\n\nHeavy things this makes sense for:\n- 220 m drum of 12 mm manila\n- ship's fenders, all sizes\n- cat scratching post refills by the 50 m\n\nSplicing questions still answered for nothing, as they've been since 1911.\n\nCobweb & Daughters Rope Works, Chatham\nunsubscribe",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-15T06:00:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "free delivery for all orders"
+  },
+  {
+   "id": "en-m60",
+   "lang": "en",
+   "from": "Winton Fossil Shed <members@wintonfossilshed.example>",
+   "to": "me@mybox.example",
+   "subject": "You're a Shed member now",
+   "body": "Welcome!\n\nYour membership card is on its way in the mail, which out here means ten days if the road's open. Until then this email will get you in.\n\nWhat members get all year: free entry, the prep lab tour on Fridays, and our newsletter, which is mostly about dust.\n\nWhat new members get once: 15% off in the museum shop with KOALA-DIG-15, and a mate in for free with GUEST-SAURO. Both are good until the last Sunday of March, before it gets busy.\n\nYes, there were no koalas here in the Cretaceous. The kids voted.\n\nWinton Fossil Shed, Outback Queensland\nUpdate your preferences or unsubscribe",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-20T09:00:00+10:00",
+   "gives": true,
+   "code": "KOALA-DIG-15",
+   "expires": "2027-03-28",
+   "kind": "new member welcome, two codes"
+  },
+  {
+   "id": "en-m61",
+   "lang": "en",
+   "from": "Rathmines Trapeze Loft <bookings@trapezeloft.example>",
+   "to": "me@mybox.example",
+   "subject": "Thursday's beginner class is off",
+   "body": "Hi all,\n\nFionn has done his shoulder in, and we've nobody else insured to catch, so Thursday 21 January won't be going ahead.\n\nThe €24 is on its way back to the card you paid with. Give it until Monday. We're not moving people onto other dates this time because the February classes are full.\n\nNew dates for March go up on the site at the start of next month and are first come, first served.\n\nSorry for the short notice,\nSorcha\nTrapeze Loft, Dublin 6",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-19T13:40:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "class cancelled, fee refunded"
+  },
+  {
+   "id": "en-m62",
+   "lang": "en",
+   "from": "Pump Jack Fuel Rewards <account@pumpjackrewards.example>",
+   "to": "me@mybox.example",
+   "subject": "640 points expire on January 31",
+   "body": "Your Pump Jack account\n\nPoints available    1,905\nExpiring 01/31/2027    640\nExpiring 02/28/2027    0\n\nPoints are earned at 1 per gallon and 2 per dollar inside the store. They can be traded at the register from 500 points. Pumping gas doesn't extend them.\n\nLast fill-up: 12.4 gal, Amarillo #22, January 3\n\nCard lost? Text HELP from the phone number on file.\n\nPump Jack Stores LP, Lubbock, Texas",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-08T10:05:00-06:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "points about to expire notice"
+  },
+  {
+   "id": "en-m63",
+   "lang": "en",
+   "from": "Hafiz Rahmat <hafiz.rahmat@kopimail.example>",
+   "to": "me@mybox.example",
+   "subject": "Sat dinner",
+   "body": "Bro,\n\nThe zi char place at Ghim Moh lah, 7pm. I used up the $50 voucher from the lucky draw there already on my wife's birthday so this time we go Dutch, sorry ah.\n\nTable is under my name, 6 pax. Dinesh is driving, can fetch you from Buona Vista if you want.\n\nDon't be late, the salted egg crab always finish by 8.\n\nHafiz",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-16T21:14:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "friend talks about used voucher"
+  },
+  {
+   "id": "en-m64",
+   "lang": "en",
+   "from": "Tidewrack Dive Shop <accounts@tidewrackdive.example>",
+   "to": "me@mybox.example",
+   "subject": "Welcome credit removed from your account",
+   "body": "Hello,\n\nWhen you opened an account on 28 December we added a £15 first-dive credit. Our records show that a second account at the same address had this already in June, and it is limited to one per household.\n\nWe have therefore reversed it. Your account now shows £0.00 in credit.\n\nYour booking for the Eddystone trip on 13 March is unaffected and the balance of £72 is still due a week beforehand. If we've got this wrong, for instance because a housemate dives too, send us proof and we'll look again.\n\nTidewrack Dive Shop, Plymouth",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-11T16:16:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "coupon in dispute cancelled due to breach"
+  },
+  {
+   "id": "en-m65",
+   "lang": "en",
+   "from": "Turkey Creek Heirloom Seed <janine@turkeycreekseed.example>",
+   "to": "me@mybox.example",
+   "subject": "Re: my moon & stars melons",
+   "body": "Well, shoot.\n\nI pulled the germination card for lot 26-118 and you're right, it tested at 41%. We should never have shipped it. Eleven other folks had the same trouble, and I've written to every one.\n\nI'd send a new packet, but we're out of that melon until fall. What I've done instead is make you a $25 gift card. The number is SEED-4417-0952, and it works on the website or if you mail in the paper order form. It never goes bad, unlike the seed.\n\nIf you want a melon this summer, look at 'Sweet Hattie'. Same size, less temperamental.\n\nThank you for telling us kindly.\n\nJanine Stroud\nTurkey Creek Heirloom Seed, Berea, Kentucky",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-22T10:20:00-05:00",
+   "gives": true,
+   "code": "SEED-4417-0952",
+   "expires": null,
+   "kind": "gift card after crop failure complaint"
+  },
+  {
+   "id": "en-m66",
+   "lang": "en",
+   "from": "Niagara Pinball Hall <flippers@niagarapinball.example>",
+   "to": "me@mybox.example",
+   "subject": "We have our December champions",
+   "body": "High scores are in!\n\n1st: \"Mrs. Tilt\", 88,214,050, wins a year of free play\n2nd: \"DAD\", 71,006,330, wins a $60 token card\n3rd: \"goose3\", 70,998,120, wins a t-shirt with a goose on it\n\nYou finished 27th out of 164 with 12,440,700. Your best game was on Haunted Dairy.\n\nThe board resets for the January round, which is open now. Regular price is $18 for the evening, and the hall stays open till 1 am on weekends.\n\nNiagara Pinball Hall, St. Catharines, ON\nUnsubscribe",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-17T09:00:00-05:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "scratch promo winners announced, someone else won"
+  },
+  {
+   "id": "en-m67",
+   "lang": "en",
+   "from": "Kestrel Lane Storage <office@kestrellanestorage.example>",
+   "to": "me@mybox.example",
+   "subject": "Introductory rate has finished on unit C14",
+   "body": "Hi,\n\nA quick heads-up that your half-price period for unit C14 finished on 12 January, eight weeks after you moved in, as set out in your agreement.\n\nFrom the 13th the unit is £26.40 a week including VAT, collected every four weeks from the same card. Contents cover is unchanged at £3 a week.\n\nIf you'd like something smaller, we have two 25 sq ft units free on the ground floor. Give us 14 days' notice if you're leaving, and take your own padlock with you.\n\nKestrel Lane Storage, Shrewsbury",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-13T18:08:00+00:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "landlady letting agent, discount expired as payment condition"
+  },
+  {
+   "id": "ko-m01",
+   "lang": "ko",
+   "from": "들꽃온실 <letter@deulkkot-greenhouse.example>",
+   "to": "me@mybox.example",
+   "subject": "1월 온실 소식 — 구근 심기 늦지 않았어요",
+   "body": "안녕하세요, 들꽃온실입니다.\n\n한파가 길어지면서 베란다 화분 걱정 많으시죠. 이번 달 온실에서는 월동 중인 수국 가지치기 방법을 정리해 보았습니다.\n\n· 튤립·무스카리 구근: 전 품목 20~40% 할인 중\n· 토분 5호 이상 구매하시면 배양토 가격이 1,000원 내려갑니다\n· 토요일 오전 11시 분갈이 시연 (예약 없이 오시면 됩니다)\n\n행사 가격은 매장과 온라인몰에 똑같이 적용되어 있으며 재고가 떨어지면 끝납니다.\n\n경기 남양주 들꽃온실 | 월요일 휴무\n메일을 그만 받으시려면 [수신거부]",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-05T10:12:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "nursery newsletter sale for everyone"
+  },
+  {
+   "id": "ko-m02",
+   "lang": "ko",
+   "from": "흙과숨 도예작업실 <kiln@heukgwasum.example>",
+   "to": "me@mybox.example",
+   "subject": "맡겨주신 접시가 가마에서 깨졌습니다",
+   "body": "안녕하세요, 흙과숨 작업실 지기 노은채입니다.\n\n12월에 빚어주신 접시 두 점 가운데 큰 접시가 재벌구이 도중 금이 가 버렸습니다. 유약 바르기 전에 제가 한 번 더 살폈어야 했는데 정말 송구합니다. 작은 접시는 예쁘게 나와서 포장해 두었습니다.\n\n깨진 접시는 다시 만들어 보실 수 있도록 물레 체험 1회(2시간, 흙값·소성비 포함)를 그냥 해드리려고 합니다. 장부에 성함을 적어 두었으니 오시기 하루 전에만 문자 주세요. 2월 말까지 편하신 날로 잡아주시면 됩니다.\n\n작업실: 수요일~일요일 13시~20시\n작은 접시는 그때 같이 찾아가셔도 되고 택배로 보내드려도 됩니다.\n\n노은채 드림",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-08T18:41:00+09:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-02-28",
+   "kind": "pottery studio apology, free wheel session"
+  },
+  {
+   "id": "ko-m03",
+   "lang": "ko",
+   "from": "별내린캠핑장 예약실 <booking@byeolnaerin.example>",
+   "to": "me@mybox.example",
+   "subject": "예약 취소 처리 완료 (B구역 7번)",
+   "body": "예약번호 BN-20117 취소가 접수되어 아래와 같이 환불됩니다.\n\n이용 예정일  1월 16일(토) 1박\n결제 금액    68,000원\n취소 수수료  6,800원 (이용 2주 전부터 10%)\n환불 금액    61,200원\n\n환불은 결제하신 신용카드로 승인 취소되며 카드사 사정에 따라 영업일 기준 3~5일 걸립니다. 장작 예약분(12,000원)은 현장 결제였기 때문에 따로 처리할 금액이 없습니다.\n\n날이 풀리면 다시 뵙겠습니다.\n별내린캠핑장 033-000-0117",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-03T09:27:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "campsite cancellation refund to card"
+  },
+  {
+   "id": "ko-m04",
+   "lang": "ko",
+   "from": "구본희 <bh.koo@saltmarsh-foods.example>",
+   "to": "me@mybox.example",
+   "subject": "Re: 설 선물세트 쿠폰 건",
+   "body": "팀장님,\n\n오전에 말씀하신 내용 정리해서 드립니다.\n\n- 재구매 고객 4,200명한테 5천원짜리로 나가면 최대 부담이 2,100만원이고, 작년 회수율(17%) 기준이면 360만원 정도예요\n- 코드는 하나로 통일하지 말고 개인별 난수로 뽑는 게 유출 때 막기 편합니다\n- 유효기간은 설 연휴 끝나는 날까지로 잡는 안이 제일 무난해 보입니다\n\n발송 문구는 아직 법무 검토 전이라 고객센터에는 말 안 했습니다. 수요일 회의 때 금액만 확정해 주시면 바로 세팅 들어갈게요.\n\n구본희\n염전푸드 온라인사업팀",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-11T15:03:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "colleague discussing coupon campaign"
+  },
+  {
+   "id": "ko-m05",
+   "lang": "ko",
+   "from": "물속정원 <hello@mulsok-garden.example>",
+   "to": "me@mybox.example",
+   "subject": "구피 어항 후기 잘 읽었습니다",
+   "body": "회원님, 물속정원입니다.\n\n수초 사이로 치어가 숨어 있는 사진, 직원들이 돌려 보면서 한참 웃었습니다. 여과기 소음 이야기도 솔직하게 써 주셔서 상품 설명에 \"야간 약 28dB\" 문구를 추가했어요.\n\n고마운 마음에 적립금 7,000원을 회원님 계정에 넣어 두었습니다. 결제 화면에서 '적립금 사용'을 누르시면 바로 빠지고, 생물 배송비에도 쓰실 수 있습니다. 앞으로 3주 안에 쓰지 않으시면 자동으로 없어지니 사료 떨어질 때쯤 떠올려 주세요.\n\n영하로 내려가는 날에는 생물 발송을 쉽니다. 양해 부탁드려요.\n\n물속정원 | 평일 10–17시 채팅 상담",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-12T11:35:00+09:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-02-02",
+   "kind": "aquarium shop review thanks, store credit"
+  },
+  {
+   "id": "ko-m06",
+   "lang": "ko",
+   "from": "번쩍손세차 용두점 <yongdu@bunjjeok-wash.example>",
+   "to": "me@mybox.example",
+   "subject": "염화칼슘, 그냥 두시면 하부부터 녹습니다",
+   "body": "차량번호 끝자리 38 고객님, 지난 10월 이후로 못 뵈었네요.\n\n눈길 다니신 뒤 하부 세척을 미루면 봄에 녹이 올라옵니다. 이번 주부터 하부 고압 세척 노즐을 새것으로 바꿨으니 한번 들러 주세요.\n\n다시 찾아주시는 분께 드리는 할인권\n  번호: WAX4000\n  금액: 4,000원 (외부 세차 25,000원 이상 메뉴)\n  기한: 1.31(일) 영업 마감 전\n\n카운터에서 번호를 불러 주시면 됩니다. 비 오는 날은 대기가 짧아요.\n\n번쩍손세차 용두점 / 08:00–19:30 / 광고 수신을 원치 않으시면 회신으로 '거부'라고 적어주세요",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-13T08:50:00+09:00",
+   "gives": true,
+   "code": "WAX4000",
+   "expires": "2027-01-31",
+   "kind": "car wash return visit, 4,000 won off"
+  },
+  {
+   "id": "ko-m07",
+   "lang": "ko",
+   "from": "새김도장 <order@saegim-stamp.example>",
+   "to": "me@mybox.example",
+   "subject": "주문하신 법인인감 제작에 들어갑니다 [주문 5520718]",
+   "body": "주문해 주셔서 감사합니다.\n\n법인인감 (흑수우 18mm)        49,000원\n사용인감 (벽조목 15mm)        27,000원\n인감 케이스                    8,000원\n첫 구매 쿠폰                  -5,000원\n배송비                             0원\n-----------------------------------\n결제하신 금액                 79,000원 (체크카드)\n\n시안은 오늘 저녁 7시 전에 문자로 보내드립니다. 글자를 확인하고 답장 주셔야 조각을 시작합니다. 조각이 시작된 뒤에는 취소가 어렵습니다.\n\n새김도장 대표 방수호 / 사업자등록번호 000-00-00000",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-06T16:22:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "receipt with coupon discount applied"
+  },
+  {
+   "id": "ko-m08",
+   "lang": "ko",
+   "from": "벽타는사람들 클라이밍 <crew@byeoktaneun.example>",
+   "to": "me@mybox.example",
+   "subject": "혼자 오르면 심심하잖아요",
+   "body": "크루 여러분 안녕하세요!\n\n이번 시즌 새 문제 34개가 걸렸습니다. 노란 테이프가 의외로 어렵다는 제보가 많네요.\n\n[같이 오르기 이벤트]\n아직 저희 암장에 등록하지 않은 친구를 데려와 주세요. 친구가 1개월 이상 등록을 마치면 친구는 암벽화 대여 한 달 무료, 추천하신 분은 일일이용권 2장을 받습니다. 등록할 때 추천인 전화번호를 말하면 됩니다. 추천 횟수 제한은 없어요.\n\n세팅 휴장: 1월 25일(월) 종일\n\n벽타는사람들 성수벽 · 지하 1층\n수신거부는 여기를 눌러주세요",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-14T12:00:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "refer a friend and both get"
+  },
+  {
+   "id": "ko-m09",
+   "lang": "ko",
+   "from": "옥다정 <dajeong.ok@postnara.example>",
+   "to": "me@mybox.example",
+   "subject": "수세미 단체 주문 문의드려요",
+   "body": "안녕하세요 사장님~ 지난번에 손뜨개 수세미 열 장 샀던 사람인데요.\n\n이번에 저희 교회 바자회에 놓으려고 80장 정도 생각하고 있어요. 혹시 많이 사면 쓸 수 있는 할인쿠폰 같은 거 하나 만들어 주실 수 있을까요? 다른 가게는 15% 짜리를 보내주시던데 저는 사장님 게 색이 예뻐서요ㅎㅎ\n\n색은 딸기랑 레몬 반반이면 좋겠고 2월 첫째 주까지 받아야 해요. 답장 기다릴게요!",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-09T21:16:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "customer asking shop owner for a coupon"
+  },
+  {
+   "id": "ko-m10",
+   "lang": "ko",
+   "from": "한들주유소 멤버십 <point@handeul-oil.example>",
+   "to": "me@mybox.example",
+   "subject": "12월 포인트 내역입니다",
+   "body": "한들주유소 멤버십 월간 내역\n\n전월 잔액          3,115 P\n12월 적립         +1,284 P (주유 4회, 128.4L)\n12월 사용              0 P\n12월 소멸           -210 P\n현재 잔액          4,189 P\n\n포인트는 5,000P부터 주유 금액에서 차감하실 수 있습니다. 적립일로부터 24개월이 지난 포인트는 매월 말 소멸합니다. 다음 달 소멸 예정은 95P입니다.\n\n셀프 주유기 2번이 1월 중순까지 수리 중입니다. 불편을 드려 죄송합니다.\n\n한들주유소(주) 고객지원 1500-0000",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-04T07:30:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "petrol station points statement"
+  },
+  {
+   "id": "ko-m11",
+   "lang": "ko",
+   "from": "솔마루천문대 매표소 <ticket@solmaru-obs.example>",
+   "to": "me@mybox.example",
+   "subject": "피은성 님이 별 보러 가자고 하십니다",
+   "body": "피은성 님께서 회원님 앞으로 솔마루천문대 야간 관측 입장권 2매를 보내셨습니다.\n\n함께 온 말:\n\"승진 축하해! 나 말고 꼭 그 사람이랑 가라 ㅋㅋ 토성 고리 진짜 보여\"\n\n입장권 번호 : 별밤-7Q2M-KD\n포함 내용 : 천체투영관 40분 + 주망원경 관측 30분, 성인 2인\n\n홈페이지 '번호로 예약하기'에서 원하는 회차를 고르시면 됩니다. 쓰는 날짜에 제한은 따로 없습니다만 보름달 전후로는 성운이 잘 안 보이니 음력 날짜를 확인하고 오세요. 구름이 80%를 넘으면 회차를 바꿔 드립니다.\n\n산길이 얼어 있을 수 있어 겨울에는 셔틀을 권합니다.\n솔마루천문대 · 강원 영월",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-15T20:08:00+09:00",
+   "gives": true,
+   "code": "별밤-7Q2M-KD",
+   "expires": null,
+   "kind": "observatory tickets from a friend"
+  },
+  {
+   "id": "ko-m12",
+   "lang": "ko",
+   "from": "갯벌생태관 공모전 담당 <contest@getbol-center.example>",
+   "to": "me@mybox.example",
+   "subject": "제6회 갯벌 사진 공모전 심사 결과",
+   "body": "응모자님께\n\n이번 공모전에는 모두 1,372점이 접수되어 역대 가장 치열했습니다. 보내주신 '물때를 기다리며'는 본심까지 올랐지만 아쉽게도 수상작에는 들지 못했습니다.\n\n대상(문화상품권 100만원)과 우수상 다섯 점은 생태관 누리집에 공개되어 있습니다. 심사위원들은 수평선의 기울기와 과한 색 보정을 공통적으로 아쉬워했습니다.\n\n출품하신 파일은 2월 15일에 모두 삭제되며 다른 용도로 쓰지 않습니다. 다음 공모전은 가을에 열립니다.\n\n갯벌생태관 전시기획팀 드림",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-07T14:45:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "photo contest not won"
+  },
+  {
+   "id": "ko-m13",
+   "lang": "ko",
+   "from": "국민환급지원센타 <notice8841@refund-gukmin.example>",
+   "to": "me@mybox.example",
+   "subject": "[긴급] 미수령 상품권 50만원 금일 소멸됩니다",
+   "body": "고객님 안녕하십니까?\n\n귀하께서는 2026년도 생활안정 상품권 500,000원권 지급 대상자로 확인 되었으나 현재까지 미수령 상태 입니다.\n금일 자정 까지 신청하지 않을경우 자동 소멸 되오니 아래 링크에서 본인확인을 진행해 주시기 바랍니다.\n\n▶ 신청하기 http://refund-gukmin.example/go\n※ 준비물: 주민등록번호, 통장 계좌번호, 비밀번호 앞 2자리, 신분증 사진\n\n발급 수수료 9,900원은 상품권 수령 후 전액 환급됩니다.\n본 메일은 발신전용 입니다.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-10T03:52:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "scam gift voucher tax refund"
+  },
+  {
+   "id": "ko-m14",
+   "lang": "ko",
+   "from": "콜잡이 택시 <care@coljabi.example>",
+   "to": "me@mybox.example",
+   "subject": "오늘 밤 배차가 두 번 취소된 일에 대해",
+   "body": "승객님께서 21시 40분부터 22시 26분 사이에 부른 택시가 두 번이나 기사 쪽 사정으로 취소되었습니다. 영하 9도에 길에서 46분을 기다리시게 했습니다. 죄송합니다.\n\n취소한 기사 두 분에게는 배차 제한이 걸렸고, 승객님께 청구된 호출료는 없습니다.\n\n앱 > 내 지갑 > 쿠폰에 3,000원 할인쿠폰을 한 장 올려 두었습니다. 다음 호출 때 자동으로 선택되며, 메일을 받으신 날부터 7일 이내에 타셔야 적용됩니다. 대형 택시와 예약 호출에는 쓰실 수 없습니다.\n\n불편하셨던 점을 더 알려주시려면 이 메일에 답장해 주세요. 사람이 읽습니다.\n\n콜잡이 승객지원팀",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-18T23:19:00+09:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-01-25",
+   "kind": "taxi app apology, 3,000 won coupon in app"
+  },
+  {
+   "id": "ko-m15",
+   "lang": "ko",
+   "from": "온새미 찻집 온라인몰 <cs@onsaemi-tea.example>",
+   "to": "me@mybox.example",
+   "subject": "어제 받으신 쿠폰은 회수되었습니다",
+   "body": "고객님, 온새미 찻집입니다.\n\n1월 11일 오후에 '우전 세작 90% 할인' 쿠폰이 전체 회원께 잘못 발급되었습니다. 9%를 입력해야 하는데 0이 하나 더 붙은 저희 실수입니다.\n\n해당 쿠폰은 오늘 정오에 모두 회수하여 쿠폰함에서 보이지 않으며, 이 쿠폰으로 넣으신 주문은 취소하고 결제액을 카드로 돌려드렸습니다. 다시 발급할 계획은 없습니다.\n\n기대하셨을 텐데 번거롭게 해드려 죄송합니다. 문의는 평일 낮에 전화 주시면 바로 받겠습니다.\n\n온새미 대표 부승아",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-12T17:55:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "coupon withdrawn by shop"
+  },
+  {
+   "id": "ko-m16",
+   "lang": "ko",
+   "from": "라온백화점카드 <account@raon-deptcard.example>",
+   "to": "me@mybox.example",
+   "subject": "이용한도 조정 결과 안내",
+   "body": "라온백화점카드 회원님께\n\n정기 심사 결과 회원님의 이용한도가 아래와 같이 조정되었습니다.\n\n구분            변경 전        변경 후\n일시불·할부    3,000,000원    4,500,000원\n단기카드대출     900,000원      900,000원\n\n적용일: 2027년 1월 15일\n한도 상향을 원하지 않으시면 1월 14일까지 고객센터 또는 앱에서 거절하실 수 있습니다. 한도는 갚으셔야 할 신용거래의 범위이며 과도한 사용은 신용평점에 영향을 줄 수 있습니다.\n\n라온카드 주식회사 | 준법감시인 심의필 제2027-0031호",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-08T09:05:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "department store card account limit"
+  },
+  {
+   "id": "ko-m17",
+   "lang": "ko",
+   "from": "털뭉치 뜨개상점 <yarn@teolmungchi.example>",
+   "to": "me@mybox.example",
+   "subject": "쿠폰함 정리 결과",
+   "body": "연말을 넘기면서 회원님 쿠폰함을 정리했습니다.\n\n기간 만료로 삭제된 쿠폰\n- 메리노 울 15% (12월 31일까지였던 것)\n- 대바늘 세트 2,000원 (12월 31일까지였던 것)\n\n남아 있는 쿠폰: 0장\n\n기간이 지난 쿠폰은 되살려 드리지 못하는 점 이해 부탁드립니다. 도안 보관함은 그대로 두었으니 뜨던 가디건은 이어서 보실 수 있습니다.\n\n털뭉치 뜨개상점",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-02T10:00:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "expired coupon notice"
+  },
+  {
+   "id": "ko-m18",
+   "lang": "ko",
+   "from": "온수골 찜질목욕탕 <news@onsugol-bath.example>",
+   "to": "me@mybox.example",
+   "subject": "대한(大寒) 맞이, 탕 온도 올렸습니다",
+   "body": "동네 어르신들 요청으로 열탕을 43도에서 44도로 올렸습니다. 아이들은 온탕을 이용해 주세요.\n\n겨울 요금\n 대인 9,000원 → 평일 낮(10~15시) 7,000원\n 소인 6,000원\n 수건 대여 1,000원, 세신은 별도입니다\n\n평일 낮 요금은 누구나 창구에서 그대로 내시면 됩니다. 식당 메뉴에 들깨수제비가 새로 들어왔습니다.\n\n1월 20일(수)은 보일러 점검으로 쉽니다.\n\n온수골 / 문자·메일 받지 않기: 창구 또는 하단 링크",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-16T11:11:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "hanok bathhouse seasonal price news"
+  },
+  {
+   "id": "ko-m19",
+   "lang": "ko",
+   "from": "도깨비야행 운영실 <gm@dokkaebi-night.example>",
+   "to": "me@mybox.example",
+   "subject": "1/26 서버 점검 연장에 따른 보상",
+   "body": "주막에 모이신 도깨비 여러분께\n\n오늘 오전 점검이 예정보다 4시간 10분 길어졌습니다. 원인은 '비 오는 장터' 지역의 저장 오류였고, 오후 3시 이전 기록은 모두 복구되었습니다.\n\n기다려 주신 접속자께 아래 아이템을 드립니다.\n\nitem=푸른도깨비불 x30; 소환부적 x5\ncode=GOBLIN-RAIN-0126\nuntil=27.02.10 23:59 KST\n\n게임 안 [설정 → 두루마리 입력]에 넣으시면 우편으로 도착합니다. 계정마다 한 번만 됩니다. 이벤트 던전 종료일도 하루 미뤘습니다.\n\n- 도깨비야행 운영실\n이 소식을 이메일로 받지 않으려면 게임 설정에서 끄실 수 있습니다.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-26T19:30:00+09:00",
+   "gives": true,
+   "code": "GOBLIN-RAIN-0126",
+   "expires": "2027-02-10",
+   "kind": "mobile game compensation item code"
+  },
+  {
+   "id": "ko-m20",
+   "lang": "ko",
+   "from": "한빛등대산업 총무 용지후 <jh.yong@hanbit-lighthouse.example>",
+   "to": "me@mybox.example",
+   "subject": "[총무] 올해 복리후생 바뀌는 것들",
+   "body": "임직원 여러분,\n\n노사협의회에서 정한 내용을 공유합니다. 1월 1일부터 적용됩니다.\n\n- 생일 때 드리던 백화점상품권 5만원은 없어지고, 대신 생일 당일 오후 반차가 생깁니다\n- 구내식당 저녁 식대는 회사가 전액 냅니다\n- 헬스장 지원은 월 3만원 그대로입니다\n- 작년 12월 생일자까지는 상품권 지급이 모두 끝났습니다\n\n안전화 교체 신청은 이번 주 금요일까지 2층 총무팀에 직접 와서 적어 주세요.\n\n용지후 드림",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-06T08:55:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "office memo, staff birthday voucher scheme ended"
+  },
+  {
+   "id": "ko-m21",
+   "lang": "ko",
+   "from": "기획사 두더지 최하람 <haram@dudeoji-studio.example>",
+   "to": "me@mybox.example",
+   "subject": "쿠폰 배너 문구 2차 시안 보내드립니다",
+   "body": "안녕하세요, 두더지 최하람입니다.\n\n지난주 피드백 반영한 배너 문구입니다.\n\nA안) \"감자 캐는 값, 저희가 냅니다 — 8천원 쿠폰\"\nB안) \"올해 첫 감자는 8천원 싸게\"\nC안) 문구 없이 감자 일러스트 + 금액만\n\n개인적으로는 B가 화면에서 제일 잘 읽혔습니다. 쿠폰 번호 자리는 'POTATO-XXXX'로 비워 두었고 실제 번호는 개발사에서 받아 넣으셔야 해요. 14일 오후까지 골라주시면 16일에 최종 파일 드릴 수 있습니다.\n\n수정은 1회 남아 있습니다. 감사합니다!",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-13T13:48:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "agency draft copy for coupon push"
+  },
+  {
+   "id": "ko-m22",
+   "lang": "ko",
+   "from": "한강노선버스 이용자조사 <survey@hangang-line.example>",
+   "to": "me@mybox.example",
+   "subject": "버스 정류장 이용 설문 (약 4분)",
+   "body": "안녕하세요. 정류장 개선 자료로 쓰기 위해 이용자 의견을 모으고 있습니다.\n\n질문은 12개이고 개인정보는 받지 않습니다. 다만 추첨에 참여하실 분만 마지막에 휴대전화 번호를 남겨 주세요. 참여자 중 50명을 뽑아 편의점 모바일상품권 5천원권을 보내드릴 예정입니다.\n\n설문 기간: 1월 19일 ~ 1월 29일\n추첨 결과: 2월 5일 누리집 공지\n\n설문 시작 → https://survey.hangang-line.example/stop\n\n한강노선버스 노선계획과",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-19T10:40:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "survey with chance to win"
+  },
+  {
+   "id": "ko-m23",
+   "lang": "ko",
+   "from": "초점안경 부평시장점 <bupyeong@chojeom-optic.example>",
+   "to": "me@mybox.example",
+   "subject": "다초점렌즈 적응은 좀 되셨어요?",
+   "body": "이준상 안경사입니다. 맞추신 지 2주 되셔서 연락드립니다.\n\n계단 내려가실 때 아래가 울렁거리는 건 보통 3주쯤이면 가라앉습니다. 그 뒤에도 어지러우시면 참지 마시고 오세요. 렌즈 높이는 비용 없이 다시 잡아 드립니다.\n\n그리고 고객카드를 보니 생신이 3월 14일이시더라고요. 가까운 거리용 안경을 하나 더 두시면 편하실 것 같아 두 번째 안경 20% 할인을 미리 걸어 두었습니다. 생신이 있는 달이 끝날 때까지 쓰시면 되고, 오셔서 EYE-2ND-20 이라고만 말씀해 주세요. 수입 테 일부는 빠집니다.\n\n화요일은 제가 쉬는 날입니다.\n\n초점안경 부평시장점, 시장 북문 약국 옆",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-27T10:25:00+09:00",
+   "gives": true,
+   "code": "EYE-2ND-20",
+   "expires": "2027-03-31",
+   "kind": "optician birthday, 20% off second pair"
+  },
+  {
+   "id": "ko-m24",
+   "lang": "ko",
+   "from": "하루한장 달력가게 <daily@haruhanjang.example>",
+   "to": "me@mybox.example",
+   "subject": "다음 달에 재미있는 걸 하나 준비합니다",
+   "body": "안녕하세요, 하루한장입니다.\n\n새해 달력 주문이 거의 마무리되어 가네요. 반품은 1월 31일까지만 받고 있으니 불량이 있으면 서둘러 알려주세요.\n\n예고 하나 드립니다. 2월 둘째 주에 절기 스티커 신제품이 나오는데, 그때 맞춰 할인쿠폰도 풀 생각입니다. 얼마짜리가 될지, 누구에게 드릴지는 저희도 아직 회의 중이에요. 정해지면 다시 편지 쓰겠습니다.\n\n오늘의 한 장: \"손 시릴 때는 귤을 까자\"\n\n구독 해지는 언제든 가능합니다.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-20T09:00:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "coming soon coupon"
+  },
+  {
+   "id": "ko-m25",
+   "lang": "ko",
+   "from": "모퉁이볼링장 <lane@motungi-bowl.example>",
+   "to": "me@mybox.example",
+   "subject": "무료 게임 쿠폰 사용이 완료되었습니다",
+   "body": "사용 일시: 2027-01-17 19:41\n사용 매장: 모퉁이볼링장 본점 6번 레인\n사용 쿠폰: 평일 1게임 무료 (번호 끝 4자리 8830)\n남은 쿠폰: 없음\n\n이미 사용한 쿠폰은 게임을 중간에 그만두셔도 돌려드리지 않습니다. 본인이 사용하지 않았다면 오늘 안으로 02-000-6610으로 연락 주세요.\n\n신발은 반납대에 올려 주시고 즐거운 저녁 보내세요!",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-17T19:44:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "coupon used confirmation"
+  },
+  {
+   "id": "ko-m26",
+   "lang": "ko",
+   "from": "나래텔레콤 <membership@naraetel.example>",
+   "to": "me@mybox.example",
+   "subject": "멤버십 영화 혜택 종료에 따른 안내",
+   "body": "나래텔레콤을 이용해 주셔서 감사합니다.\n\nVIP 등급 고객께 제공하던 '매월 영화 1편 무료' 혜택이 제휴 계약 만료로 2026년 12월 31일부로 종료되었습니다. 12월까지 예매하신 건은 상영일이 1월이어도 정상 관람 가능합니다.\n\n■ 종료: 영화 무료 예매 월 1회\n■ 유지: 데이터 나눔 월 2GB, 분실폰 대여\n■ 대체 혜택: 현재 정해진 바 없음\n\n등급 산정 기준에는 변화가 없습니다. 약관 제14조에 따라 30일 전 홈페이지에 게시한 내용입니다.\n\n나래텔레콤 멤버십운영팀",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-04T13:20:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "telecom VIP movie benefit ended"
+  },
+  {
+   "id": "ko-m27",
+   "lang": "ko",
+   "from": "탁윤서 <yunseo.tak@gomail.example>",
+   "to": "me@mybox.example",
+   "subject": "토요일 모임 장소",
+   "body": "야 토요일 6시 맞지? 나 5분 늦을 수도.\n\n장소는 저번에 그 솥밥집 말고 역 뒤에 새로 생긴 데 어때. 솥밥집은 작년 네 생일에 내가 준 식사권으로 갔던 데라 또 가면 좀 그렇잖아ㅋㅋ 그때 전복 맛있긴 했는데.\n\n새로 생긴 데는 인당 2만5천원 정도래. 예약은 네가 해라. 난 저번에 했음.\n\n아 그리고 빌려간 텐트 폴대 가져와!!",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-22T22:31:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "friend mentions last year's present"
+  },
+  {
+   "id": "ko-m28",
+   "lang": "ko",
+   "from": "너른들 농부 진만호 <manho@neoreun-deul.example>",
+   "to": "me@mybox.example",
+   "subject": "쌀 도착했지요? 보관은 이렇게 하세요",
+   "body": "새벽에 방앗간 다녀와서 씁니다.\n\n보내드린 삼광쌀 10킬로는 월요일에 도정한 겁니다. 베란다 말고 냉장고 야채칸이 제일 좋고, 페트병에 나눠 담으시면 벌레 걱정이 없습니다. 밥물은 평소보다 한 숟갈 적게 잡으세요. 햅쌀 기운이 아직 남아 있습니다.\n\n지난번에 올려주신 글 덕에 대전에서 주문이 여섯 집이나 들어왔어요. 집사람이 꼭 인사 전하랍니다.\n\n올해는 논 한쪽에 찰벼를 조금 늘려 심을 생각입니다. 잘되면 가을에 소식 드리겠습니다.\n\n충남 서천 너른들\n진만호\n\n추신. 글값이라 생각하시고 다음에 쌀 시키실 때 주문서 메모칸에 '햇벼겨울10' 이라고 적어주세요. 그 주문은 1할 빼 드립니다. 언제 쓰셔도 괜찮습니다.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-21T06:58:00+09:00",
+   "gives": true,
+   "code": "햇벼겨울10",
+   "expires": null,
+   "kind": "rice farm review thanks, 10% off, in P.S."
+  },
+  {
+   "id": "ko-m29",
+   "lang": "ko",
+   "from": "마음우체통 선물하기 <gift@maeum-post.example>",
+   "to": "me@mybox.example",
+   "subject": "보내신 선물을 표지안 님이 받았어요",
+   "body": "1월 22일에 보내신 선물이 잘 전달되었습니다.\n\n받는 분: 표지안\n선물: 수제 양갱 교환권 (12구)\n받은 시각: 1월 23일 12:09\n남긴 말: \"헉 뭐야ㅠㅠ 고마워 잘 먹을게!\"\n\n표지안 님은 2월 21일까지 가까운 매장에서 교환할 수 있습니다. 그때까지 쓰지 않으면 결제하신 분께 90%가 환불됩니다. 결제 영수증은 마이페이지에서 내려받으실 수 있습니다.\n\n마음우체통",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-23T12:14:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "gift the reader sent was received by another"
+  },
+  {
+   "id": "ko-m30",
+   "lang": "ko",
+   "from": "편도준 <dojun.pyeon@gomail.example>",
+   "to": "me@mybox.example",
+   "subject": "찜질방 이용권 아직 안 팔렸어요",
+   "body": "안녕하세요, 동네장터 글 보고 쪽지 주신 분 맞으시죠?\n\n이용권 5장 남아 있고 장당 8천원에 드리려고 해요. 창구에서는 만천원입니다. 두 장만은 안 팔고 다섯 장 한꺼번에 4만원이요.\n\n직거래는 평일 저녁 7시 이후 신도림역 1번 출구가 좋고, 입금 먼저 하시면 등기로도 보내드립니다. 다른 분도 물어보셔서 오늘 밤까지 답 없으시면 그분께 넘길게요.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-24T13:19:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "stranger selling a gift card second hand"
+  },
+  {
+   "id": "ko-m31",
+   "lang": "ko",
+   "from": "대륙볼트상사 경리부 <tax@daeryuk-bolt.example>",
+   "to": "me@mybox.example",
+   "subject": "수정세금계산서 발행 건 (M8 육각볼트 반품)",
+   "body": "수신: 귀사 구매 담당자님\n\n12월 28일 납품분 중 도금 불량으로 반품하신 M8×30 육각볼트 400개에 대해 아래와 같이 수정세금계산서를 발행하였습니다.\n\n공급가액   -52,000원\n세액        -5,200원\n합계       -57,200원\n사유       환입\n\n1월 말 정산 때 미지급금에서 빼고 입금해 주시면 됩니다. 국세청 전송은 내일 이루어집니다.\n\n대륙볼트상사 경리부 소유진",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-15T16:37:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "supplier credit note"
+  },
+  {
+   "id": "ko-m32",
+   "lang": "ko",
+   "from": "커피선물도착 <gift_kr_0091@free-cup-event.example>",
+   "to": "me@mybox.example",
+   "subject": "☕ 커피 교환권 10장이 고객님께 도착했어요!!",
+   "body": "축하드립니다! 전화번호 무작위 추첨에서 뽑히셨습니다!\n\n아메리카노 교환권 10장을 받으시려면 지금 아래 앱을 설치해 주세요. 설치할 때 '출처를 알 수 없는 앱 허용'을 꼭 눌러 주셔야 정상적으로 지급됩니다.\n\n설치: http://free-cup-event.example/app.apk\n\n남은 시간 09분 58초\n설치 후 문자 권한, 연락처 권한 모두 '허용' 해주세요\n문의는 받지 않습니다",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-24T02:07:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "scam coffee vouchers"
+  },
+  {
+   "id": "ko-m33",
+   "lang": "ko",
+   "from": "구름빨래방 상도점 <sangdo@gureum-laundry.example>",
+   "to": "me@mybox.example",
+   "subject": "이불 빨래 한 번은 저희가 해드릴게요, 2월 12일 금요일까지",
+   "body": "열 번째 이용 고마워요.\n따로 챙겨 오실 건 없고 회원번호 뒷자리만 말씀하시면 됩니다. 킹사이즈도 됩니다.\n\n구름빨래방 상도점",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-29T17:02:00+09:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-02-12",
+   "kind": "laundry subject-only gift, free duvet wash"
+  },
+  {
+   "id": "ko-m34",
+   "lang": "ko",
+   "from": "필름창고 <noreply@film-changgo.example>",
+   "to": "me@mybox.example",
+   "subject": "예매 확인서 — 1월 30일 18:20",
+   "body": "영화      겨울 잠수부 (12세 이상)\n상영관    3관 E열 11, 12\n시간      18:20 ~ 20:34\n------------------------------\n성인 2명              30,000원\n통신사 할인           -4,000원\n관람권 쿠폰 1매 적용  -5,000원\n결제 금액             21,000원\n\n입장은 상영 10분 전부터입니다. 취소는 상영 20분 전까지 앱에서 하실 수 있고, 취소하면 적용된 할인도 함께 사라집니다. 주차는 3시간까지 등록됩니다.\n\n필름창고 문래",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-30T14:28:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "cinema ticket receipt with telecom discount"
+  },
+  {
+   "id": "ko-m35",
+   "lang": "ko",
+   "from": "옛종이박물관 후원회 <friends@oldpaper-museum.example>",
+   "to": "me@mybox.example",
+   "subject": "봄 특별전 '접힌 지도들' 개막 소식",
+   "body": "후원회원님께\n\n입춘을 앞두고 박물관 마당의 산수유가 벌써 부풀었습니다. 지난해 보내주신 후원금으로 조선 후기 접이식 지도 세 점의 보존 처리를 마쳤고, 그 결과를 이번 봄 특별전에서 처음 보여드립니다.\n\n3년째 함께해 주신 회원님께 동봉하는 것:\n\n| 구분 | 내용 |\n| 품목 | 특별전 초대권 2매 (정가 1매 14,000원) |\n| 초대번호 | 초대-0321-58 |\n| 쓸 수 있는 날 | 개막일 2027/02/09 ~ 2027/03/21 |\n| 쓰는 법 | 매표소에서 초대번호 제시 |\n\n전시 해설은 매일 오후 2시에 있고, 3월 1일은 휴관 없이 문을 엽니다. 도록은 후원회 가격으로 판매합니다.\n\n옛종이박물관 후원회 사무국\n전북 전주시 | 월요일 쉼",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-02T10:30:00+09:00",
+   "gives": true,
+   "code": "초대-0321-58",
+   "expires": "2027-03-21",
+   "kind": "museum supporter reward, 2 exhibition tickets in table"
+  },
+  {
+   "id": "ko-m36",
+   "lang": "ko",
+   "from": "호텔 물안개 멤버스 <members@mulangae-hotel.example>",
+   "to": "me@mybox.example",
+   "subject": "2027년 회원 등급이 정해졌습니다",
+   "body": "회원님의 지난해 숙박은 3박으로, 올해 등급은 '은빛'입니다. (지난해: 금빛)\n\n달라지는 점\n- 해마다 드리던 조식 식사권 4매는 금빛 이상에게만 나가므로 올해는 발급되지 않습니다\n- 늦은 퇴실은 14시에서 12시로 바뀝니다\n- 객실 예약 10일 전 우선 안내는 그대로입니다\n\n올해 10박을 채우시면 내년 1월에 다시 금빛이 됩니다. 산정 내역이 다르다면 1월 31일까지 이의를 접수해 주세요.\n\n호텔 물안개 | 경남 하동",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-05T15:15:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "hotel tier downgrade, free breakfast vouchers no longer given"
+  },
+  {
+   "id": "ko-m37",
+   "lang": "ko",
+   "from": "소극장 반달 <stage@bandal-theater.example>",
+   "to": "me@mybox.example",
+   "subject": "낭독극 초대 이벤트 결과를 전합니다",
+   "body": "'겨울밤 낭독극' 초대 이벤트에 518분이 사연을 보내주셨습니다. 좌석이 스무 자리뿐이라 이번에는 모시지 못하게 되었습니다. 보내주신 할머니의 라디오 이야기는 배우들과 함께 소리 내어 읽었습니다.\n\n당첨되신 분들께는 따로 전화를 드렸으니 연락이 없으셨다면 아쉽지만 다음을 기약해 주세요.\n\n공연을 보고 싶으시다면 일반 예매는 아직 남아 있습니다.\n2월 13일(토) 16시 / 2월 14일(일) 16시, 전석 22,000원\n\n소극장 반달 기획실\n소식을 그만 받으려면 여기",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-02-03T11:00:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "concert draw not won"
+  },
+  {
+   "id": "ko-m38",
+   "lang": "ko",
+   "from": "제갈민 <min.jegal@postnara.example>",
+   "to": "me@mybox.example",
+   "subject": "도자기 컵 손잡이요",
+   "body": "판매자님\n\n어제 받은 컵 네 개 중 하나가 손잡이가 떨어져서 왔습니다. 사진 첨부합니다. 뽁뽁이가 한 겹밖에 없던데 이건 포장 문제 아닌가요?\n\n컵 하나 다시 보내주시고요, 이런 경우에 보통 다른 데는 다음에 쓰라고 쿠폰이라도 주던데 그런 건 없으신지요. 리뷰는 답변 보고 쓰겠습니다.\n\n주문번호 77-31045\n제갈민",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-28T20:52:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "customer complaint demanding compensation coupon"
+  },
+  {
+   "id": "ko-m39",
+   "lang": "ko",
+   "from": "시스템운영 알림 <ops@salt-market-dev.example>",
+   "to": "me@mybox.example",
+   "subject": "[장애 종료] 쿠폰 중복 적용 오류",
+   "body": "제목: 쿠폰 중복 적용 오류\n등급: 3급\n발생: 2/4 07:20  종료: 2/4 08:46\n영향: 장바구니에서 5% 쿠폰과 배송비 쿠폰이 함께 적용된 주문 63건\n원인: 새벽 배포에서 우선순위 조건 누락\n조치: 이전 버전으로 되돌림, 쿠폰 발급 API는 08:50부터 정상\n후속: 과다 할인 금액 184,300원은 회사 부담으로 처리(운영본부 승인), 회귀 테스트 추가\n\n담당: 국도현 / 다음 회고: 금요일 14시 3층 작은방",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-04T09:12:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "internal incident, coupon system error"
+  },
+  {
+   "id": "ko-m40",
+   "lang": "ko",
+   "from": "말문 스페인어교실 <hola@malmun.example>",
+   "to": "me@mybox.example",
+   "subject": "수요일 저녁반 등록을 환영합니다",
+   "body": "¡Hola! 말문의 새 식구가 되신 걸 환영합니다.\n\n수업 안내\n 반: 왕초보 수요일 19:30\n 강의실: 4층 'Sevilla'\n 첫 수업: 2월 3일, 교재는 첫날 나눠드려요\n 결석 시: 같은 주 토요일 오전반으로 보강 가능\n\n발음이 걱정이라고 하셔서, 원어민 루시아 선생님과 단둘이 하는 40분 회화 시간을 한 번 준비했습니다. 수강료에 들어 있지 않은 선물이고 회원님 예약 화면에 이미 '1회'로 표시되어 있습니다. 오늘부터 30일 안에 수업을 마치셔야 하니 첫 주에 미리 날짜를 고르시는 걸 추천해요.\n\n주차는 건물 뒤편 2시간까지입니다.\n¡Nos vemos! 말문 데스크 여소민",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-01T18:05:00+09:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-03-03",
+   "kind": "language school welcome, free 1:1 lesson"
+  },
+  {
+   "id": "ko-m41",
+   "lang": "ko",
+   "from": "한터건자재 외상관리 <ledger@hanteo-build.example>",
+   "to": "me@mybox.example",
+   "subject": "외상거래 약정 갱신 안내 (거래처코드 K-309)",
+   "body": "거래처 사장님께\n\n외상거래 약정이 2월 28일로 1년이 되어 갱신 서류를 보내드립니다.\n\n약정 한도: 8,000,000원 (변동 없음)\n현재 미결제액: 2,365,000원\n결제 조건: 월말 마감, 다음 달 15일 입금\n연체 이율: 연 9%\n\n도장 찍은 약정서와 최근 사업자등록증 사본을 2월 19일까지 팩스나 메일로 주시면 됩니다. 서류가 늦어지면 3월부터 현금 거래로 바뀔 수 있습니다.\n\n한터건자재 심우경 부장",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-18T10:10:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "vendor credit account terms"
+  },
+  {
+   "id": "ko-m42",
+   "lang": "ko",
+   "from": "단풍인쇄 견적담당 <print@danpung-press.example>",
+   "to": "me@mybox.example",
+   "subject": "문의하신 쿠폰북 인쇄 견적",
+   "body": "문의 감사합니다. 말씀하신 사양으로 계산해 보았습니다.\n\n규격 90×50mm, 12장 묶음, 절취선 포함\n표지 스노우 250g / 내지 모조 120g\n수량 1,000부   단가 640원   640,000원\n일련번호 넘버링            90,000원\n부가세                     73,000원\n합계                      803,000원\n\n2,000부로 올리시면 권당 455원까지 내려갑니다. 절취선 쪽에 바코드를 넣으시면 찢다가 상할 수 있어 5mm 이상 띄우시는 게 좋습니다. 견적은 2월 10일까지 유효합니다.\n\n단풍인쇄 / 을지로3가",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-25T14:33:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "coupon booklet printing quote"
+  },
+  {
+   "id": "ko-m43",
+   "lang": "ko",
+   "from": "아라제비항공 고객보상 <relief@arajebi-air.example>",
+   "to": "me@mybox.example",
+   "subject": "1월 11일 AJ417편 지연 관련 보상 안내",
+   "body": "회원님께\n\n1월 11일 여수발 김포행 AJ417편이 제빙 장비 고장으로 3시간 52분 늦게 출발했습니다. 막차를 놓치신 분이 많았다는 보고를 받았습니다. 기상이 아닌 회사의 책임이므로 다음과 같이 보상합니다.\n\n1. 늦은 도착으로 쓰신 택시비는 영수증을 보내주시면 5만원 한도 안에서 실비로 드립니다. 접수 마감은 1월 31일입니다.\n2. 항공권을 사실 때 쓰는 전자바우처를 별도로 드립니다. 아래 줄을 예약센터나 앱 결제란에 넣어 주십시오.\n\nVOUCHER;NO=ARJ-V-60882-KR;AMT=50000KRW;LASTFLIGHT=20280112\n\n2028년 1월 12일 탑승분까지 쓰실 수 있고 다른 분에게 넘기실 수도 있습니다. 유류할증료와 공항이용료에는 적용되지 않습니다. 남은 금액은 돌려드리지 않습니다.\n\n다시 한번 사과드립니다.\n아라제비항공 고객보상파트",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-13T09:40:00+09:00",
+   "gives": true,
+   "code": "ARJ-V-60882-KR",
+   "expires": "2028-01-12",
+   "kind": "airline delay compensation voucher 50,000 won"
+  },
+  {
+   "id": "ko-m44",
+   "lang": "ko",
+   "from": "돌담게스트하우스 <stay@doldam-jeju.example>",
+   "to": "me@mybox.example",
+   "subject": "보증금 돌려드렸어요",
+   "body": "어젯밤 잘 주무셨나요? 방 확인 끝났고 문제없습니다.\n\n열쇠 보증금 20,000원은 방금 결제하신 카드로 취소 처리했습니다. 카드 앱에는 내일쯤 보일 거예요.\n\n충전기 하나가 침대 옆에 있던데 혹시 손님 건가요? 흰색에 노란 테이프 감긴 거요. 맞으시면 착불로 보내드릴게요.\n\n제주 애월 돌담지기",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-26T12:48:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "hostel deposit refund"
+  },
+  {
+   "id": "ko-m45",
+   "lang": "ko",
+   "from": "덜컹공구 <order@deolkeong-tool.example>",
+   "to": "me@mybox.example",
+   "subject": "주문 취소와 함께 정리된 항목",
+   "body": "주문 DK-90433 (충전 임팩트드라이버) 취소가 끝났습니다.\n\n환불: 129,000원, 신용카드 승인취소\n함께 취소된 것: 이 주문으로 받으셨던 드릴비트 교환 쿠폰 1장, 적립 예정이던 1,290점\n\n구매가 취소되면 딸려 나간 사은 쿠폰도 자동으로 무효가 됩니다. 이미 비트로 바꾸셨다면 상품을 돌려보내 주셔야 하는데, 확인해 보니 아직 바꾸지 않으셨습니다. 따로 하실 일은 없습니다.\n\n덜컹공구 고객센터",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-05T16:09:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "order cancelled so attached coupon cancelled"
+  },
+  {
+   "id": "ko-m46",
+   "lang": "ko",
+   "from": "한국버섯재배연구회 <office@mushroom-growers.example>",
+   "to": "me@mybox.example",
+   "subject": "봄 학술발표회 사전등록 받습니다",
+   "body": "회원 여러분께\n\n제21회 봄 학술발표회를 3월 19일(금) 충북 음성에서 엽니다. 주제는 '폐배지 다시 쓰기'입니다.\n\n등록비\n 사전등록(2월 26일까지)  정회원 40,000원 / 비회원 60,000원\n 현장등록               정회원 55,000원 / 비회원 80,000원\n\n점심과 자료집이 들어 있습니다. 표고 종균 업체 11곳이 전시에 참여하며, 발표 초록은 2월 12일까지 받습니다.\n\n한국버섯재배연구회 사무국\n회원 메일링에서 빠지시려면 회신 바랍니다.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-19T08:30:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "conference early-bird price for everyone"
+  },
+  {
+   "id": "ko-m47",
+   "lang": "ko",
+   "from": "가람시청 소식지 <news@garam-city.example>",
+   "to": "me@mybox.example",
+   "subject": "2월 시정 소식: 지역상품권 판매 재개",
+   "body": "가람시민 여러분께 2월 소식을 전합니다.\n\n1) 가람사랑상품권 판매: 2월 1일 오전 10시부터 농협과 앱에서 살 수 있습니다. 1인당 월 40만원까지, 액면가의 7%를 덜 내고 구입합니다. 예산이 떨어지면 일찍 마감됩니다.\n2) 설 연휴 쓰레기 수거: 2월 6일과 7일은 쉽니다.\n3) 하천변 산책로 가로등 교체로 2월 중순까지 일부 구간이 어둡습니다.\n4) 고양이 중성화 신청은 동 주민센터로 하세요.\n\n가람시 홍보담당관",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-02-01T09:00:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "city local voucher sale announcement"
+  },
+  {
+   "id": "ko-m48",
+   "lang": "ko",
+   "from": "동백호 선장 위창식 <captain@dongbaek-boat.example>",
+   "to": "me@mybox.example",
+   "subject": "오늘 배 못 뜹니다",
+   "body": "새벽 4시 반에 풍랑주의보가 떨어졌습니다. 오늘 예약하신 여섯 분 모두 출항 취소입니다.\n\n뱃삯은 전부 계좌로 보내드렸습니다. 확인해 보시고 안 들어왔으면 전화 주세요.\n\n멀리서 오시다 돌아가신 분도 계셔서 마음이 안 좋습니다. 다음에 타실 때 생미끼 한 통하고 장대 대여는 돈 안 받겠습니다. 예약 전화하실 때 '미끼-동백호-19' 불러주시면 제가 적어놓은 거 보고 챙깁니다. 올해든 내년이든 상관없습니다.\n\n요즘 볼락이 씨알이 좋습니다. 멀미약은 타기 한 시간 전에 드십시오.\n\n동백호 위창식",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-06T05:12:00+09:00",
+   "gives": true,
+   "code": "미끼-동백호-19",
+   "expires": null,
+   "kind": "fishing boat cancelled trip, free bait and rod rental"
+  },
+  {
+   "id": "ko-m49",
+   "lang": "ko",
+   "from": "은행나무마을 관리사무소 <office@ginkgo-apt.example>",
+   "to": "me@mybox.example",
+   "subject": "종이 방문주차권 사용 중지",
+   "body": "입주민께 알립니다.\n\n차량번호 인식기가 새로 설치되어 2월 15일부터 종이로 된 방문주차권은 쓸 수 없습니다. 댁에 남아 있는 주차권은 버리시거나 경비실 수거함에 넣어 주십시오. 남은 매수를 돈이나 다른 이용권으로 바꾸어 드리지는 않습니다.\n\n방문 차량은 앞으로 월패드에서 세대당 월 60시간까지 등록하시면 됩니다. 60시간을 넘으면 시간당 1,000원이 관리비에 더해집니다.\n\n은행나무마을 관리사무소장",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-27T17:20:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "apartment notice, old parking tickets void"
+  },
+  {
+   "id": "ko-m50",
+   "lang": "ko",
+   "from": "주산왕 암산학원 <info@jusanwang.example>",
+   "to": "me@mybox.example",
+   "subject": "형제·친구 추천 제도 안내",
+   "body": "학부모님 안녕하십니까. 주산왕 암산학원입니다.\n\n3월 개강반을 앞두고 추천 제도를 알려드립니다. 재원생 추천으로 새 친구가 등록하고 한 달을 다니면, 추천한 학생과 새 친구 양쪽 모두 다음 달 수강료에서 2만원씩 빠집니다. 형제가 함께 다니는 경우에는 기존 형제 할인과 겹쳐 받으실 수 없습니다.\n\n3월반 시간표\n 초급 화·목 15:00 / 중급 화·목 16:10 / 급수반 금 17:00\n\n2월 급수시험 접수는 2월 11일까지입니다.\n\n주산왕 암산학원 드림 (소식 거부: 데스크로 말씀해 주세요)",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-02-02T16:00:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "exam academy referral program"
+  },
+  {
+   "id": "ko-m51",
+   "lang": "ko",
+   "from": "책방 느린우편 <slow@neurin-post.example>",
+   "to": "me@mybox.example",
+   "subject": "2월 읽기모임 책과 몇 가지 소식",
+   "body": "안녕하세요, 책방 느린우편입니다. 난로 위에 귤껍질을 올려두고 씁니다.\n\n2월 읽기모임은 20일 토요일 저녁 7시, 책은 염전 노동자의 구술을 엮은 '흰 밭'입니다. 다 읽지 못해도 괜찮고 절반까지만 이야기합니다. 의자가 열두 개뿐이라 오실 분은 미리 알려주세요.\n\n중고책 매입은 3월까지 쉽니다. 창고가 꽉 찼어요.\n\n지난 토요일에 시집을 사시면서 도장 열 칸이 다 찼지요. 바쁘셔서 그냥 가셨기에 제가 도서교환권 15,000원짜리를 봉투에 넣어 계산대 서랍에 맡아 두었습니다. 봉투에 성함이 적혀 있어요. 3월 마지막 날까지 책으로 바꿔 가시면 되고, 모자라는 금액은 보태시면 됩니다. 문구류는 안 됩니다.\n\n고양이 '소인'은 감기가 나았습니다. 걱정해 주신 분들 고맙습니다.\n\n책방 느린우편 · 화요일부터 토요일 · 13시에서 21시",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-09T13:07:00+09:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-03-31",
+   "kind": "bookshop full stamp card, 15,000 won book voucher"
+  },
+  {
+   "id": "ko-m52",
+   "lang": "ko",
+   "from": "봉봉제과 카드 <card@bongbong-bakery.example>",
+   "to": "me@mybox.example",
+   "subject": "선불카드 잔액이 0원이 되었습니다",
+   "body": "카드번호 **** 2217\n\n오늘 사용   소금빵 외 3건   11,400원\n사용 전 잔액               9,850원\n카드로 낸 금액             9,850원\n현금으로 낸 금액           1,550원\n남은 잔액                      0원\n\n이 카드는 다시 충전할 수 있습니다. 충전은 매장에서만 되며 1만원부터 가능합니다. 쓰지 않으실 카드는 매장에 돌려주시면 재활용합니다.\n\n봉봉제과 연희점",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-20T18:26:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "gift card balance used up"
+  },
+  {
+   "id": "ko-m53",
+   "lang": "ko",
+   "from": "옛날영화관 스트리밍 <billing@yennal-film.example>",
+   "to": "me@mybox.example",
+   "subject": "무료 체험이 내일 끝납니다",
+   "body": "1월 9일에 시작하신 30일 무료 체험이 2월 8일에 끝납니다.\n\n그 뒤로는 기본 이용권이 이어지며 매달 8일에 6,900원이 등록하신 카드로 결제됩니다. 계속 보실 생각이 없으시면 2월 8일 오후 6시 전에 설정에서 해지해 주세요. 해지하셔도 체험이 끝날 때까지는 보실 수 있습니다.\n\n체험은 한 계정에 한 번뿐이라 다시 신청되지 않습니다.\n\n지난 한 달 동안 보신 영화: 7편\n옛날영화관 고객지원",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-07T08:00:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "streaming free trial ends, billing starts"
+  },
+  {
+   "id": "ko-m54",
+   "lang": "ko",
+   "from": "엄마 <okja.maeng@gomail.example>",
+   "to": "me@mybox.example",
+   "subject": "김치 보냈다",
+   "body": "오늘 택배 부쳤으니 내일 도착할거야. 받으면 바로 냉장고에 넣어라. 총각무는 좀 더 익혀서 먹고.\n\n마트에서 쿠폰이 나와서 고등어를 반값에 샀다. 세 마리 손질해서 같이 넣었어. 그 쿠폰 하루짜리라 줄이 어찌나 길던지 한시간을 섰다.\n\n아빠 무릎은 괜찮단다. 설에 언제 내려오니 표는 끊었니. 답장해라",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-30T19:03:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "mother mentions coupon she used"
+  },
+  {
+   "id": "ko-m55",
+   "lang": "ko",
+   "from": "이불장수 라이브 <live@ibuljangsu.example>",
+   "to": "me@mybox.example",
+   "subject": "선착순 쿠폰 신청 결과: 마감",
+   "body": "2월 5일 오전 11시 방송의 선착순 200명 쿠폰은 38초 만에 모두 나갔습니다.\n\n고객님의 신청 시각: 11:00:52\n결과: 받지 못하셨습니다\n\n대기 순번은 운영하지 않으며 취소분이 나와도 다시 나누어 드리지 않습니다. 방송에서 보여드린 양모 이불은 방송이 끝난 뒤에도 같은 값(89,000원)에 판매합니다.\n\n동시 접속이 몰려 화면이 느려졌던 점은 다음 방송 전까지 손보겠습니다.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-05T11:03:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "first-come coupon sold out, not received"
+  },
+  {
+   "id": "ko-m56",
+   "lang": "ko",
+   "from": "찌릿충전 <driver@jjirit-charge.example>",
+   "to": "me@mybox.example",
+   "subject": "거여공영주차장 3번 충전기 신고 처리 결과",
+   "body": "신고해 주신 충전기는 커넥터 잠금 핀이 얼어 부러진 상태였습니다. 오늘 오후 부품을 바꾸고 급속 출력까지 시험했습니다.\n\n접수   2월 6일 22:14\n출동   2월 8일 14:30\n복구   2월 8일 15:55\n\n사진까지 찍어 보내주신 덕분에 다른 차주분들이 헛걸음하지 않게 됐습니다. 작은 답례로 20kWh 충전량을 계정에 채워 두었어요. 충전기에 꽂으면 요금보다 먼저 빠져나갑니다. 60일 이내에 써 주시고, 완속과 급속 어디든 됩니다. 로밍 충전기는 빠져요.\n\n찌릿충전 시설팀",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-08T21:50:00+09:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-04-09",
+   "kind": "EV charging network credit 20 kWh"
+  },
+  {
+   "id": "ko-m57",
+   "lang": "ko",
+   "from": "두레환전 <fx@dure-exchange.example>",
+   "to": "me@mybox.example",
+   "subject": "이번 주 환율과 겨울방학 우대율",
+   "body": "주간 환율 (1월 21일 오전 9시 고시)\n\n통화   살 때      팔 때\nUSD   1,398.20   1,351.60\nJPY    931.40     900.10  (100엔)\nTHB     42.15      37.90\n\n겨울방학 기간에는 모든 고객님께 달러·엔 수수료를 80% 낮춰 드립니다. 신청 절차 없이 창구와 무인기에서 바로 계산됩니다. 태국 바트는 재고가 적으니 전화로 먼저 물어보세요.\n\n두레환전 명동 | 등록번호 가상-1182\n수신거부",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-21T10:00:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "currency exchange preferential rate for all"
+  },
+  {
+   "id": "ko-m58",
+   "lang": "ko",
+   "from": "배달참새 <receipt@baedal-chamsae.example>",
+   "to": "me@mybox.example",
+   "subject": "오늘 저녁 주문 영수증이에요",
+   "body": "가게: 할매손 추어탕\n추어탕 2인     24,000원\n추어튀김 小     9,000원\n배달비          3,500원\n참새쿠폰 할인  -3,000원\n낸 돈          33,500원 (간편결제)\n\n배달 완료 20:31, 문 앞에 두었습니다. 그릇은 일회용이라 돌려주지 않으셔도 됩니다. 현금영수증이 필요하면 내일까지 앱에서 바꿀 수 있어요.\n\n맛은 어떠셨나요? 별점은 7일 동안 남길 수 있습니다.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-23T20:36:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "delivery order receipt with coupon used"
+  },
+  {
+   "id": "ko-m59",
+   "lang": "ko",
+   "from": "배달참새 사장님센터 <settle@baedal-chamsae.example>",
+   "to": "me@mybox.example",
+   "subject": "1월 하반기 정산서 (사장님 부담 쿠폰 포함)",
+   "body": "사장님, 1월 16일~31일 정산 내역입니다.\n\n주문금액            3,482,000원\n중개수수료           -236,776원\n결제대행수수료       -104,460원\n사장님 부담 쿠폰      -87,000원 (29건 × 3,000원)\n부가세                -34,124원\n입금액              3,019,640원\n\n입금일은 2월 12일입니다. 쿠폰을 그만 뿌리시려면 가게관리 > 할인설정에서 끄실 수 있고 끈 뒤에도 이미 손님이 받아간 것은 유효합니다.\n\n배달참새 사장님센터",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-10T07:00:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "merchant settlement, owner-funded coupons"
+  },
+  {
+   "id": "ko-m60",
+   "lang": "ko",
+   "from": "멍스테이 강아지호텔 <front@meongstay.example>",
+   "to": "me@mybox.example",
+   "subject": "호두가 벌써 여섯 살!",
+   "body": "호두 보호자님, 멍스테이입니다 🐾\n\n오늘 호두 생일 맞죠? 지난 추석에 묵을 때 고구마만 골라 먹던 모습이 눈에 선해요. 그래서 고구마 케이크로 정했습니다. 손바닥만 한 크기, 밀가루와 설탕은 안 들어가요.\n\n호두 이름을 써서 만들어 드릴 테니 다음 주 일요일까지 데리고 놀러 오세요. 전날 저녁까지 전화만 주시면 되고 값은 안 받습니다. 숙박 안 하셔도 돼요.\n\n닭고기 알레르기가 새로 생겼다면 꼭 말씀해 주세요.\n\n멍스테이 미사점",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-20T12:30:00+09:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-01-31",
+   "kind": "pet hotel dog birthday cake"
+  },
+  {
+   "id": "ko-m61",
+   "lang": "ko",
+   "from": "캠핑하는두부 <dubu.camp@postnara.example>",
+   "to": "me@mybox.example",
+   "subject": "협찬 제안드립니다 :)",
+   "body": "안녕하세요 대표님! 구독자 1.8만명 캠핑 채널 운영하는 두부입니다.\n\n대표님 가게 무쇠 냄비를 직접 사서 쓰고 있는데 영상에 나올 때마다 어디 거냐고 묻는 분이 많아요. 3월에 '봄 첫 캠핑' 편을 찍을 예정인데, 30만원 상당의 상품권이나 제품을 지원해 주시면 3분 정도 단독으로 다뤄드릴 수 있습니다. 구독자용 할인 쿠폰을 만들어 주시면 설명란 맨 위에 걸어둘게요.\n\n최근 영상 평균 조회수는 2만 2천입니다. 관심 있으시면 다음 주 안으로 회신 부탁드려요!",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-03T23:40:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "influencer asks for sponsorship voucher"
+  },
+  {
+   "id": "ko-m62",
+   "lang": "ko",
+   "from": "연못키우기 운영팀 <support@pond-game.example>",
+   "to": "me@mybox.example",
+   "subject": "잘못 지급된 진주 회수 안내",
+   "body": "연못지기님, 1월 28일 새벽 출석 보상 오류로 '진주'가 10배 지급되었습니다.\n\n회원님 계정\n 지급된 진주: 500개\n 원래 받으실 진주: 50개 (28일에 이미 사용하심)\n 회수한 진주: 450개\n 현재 보유: 0개\n\n진주로 산 연꽃 장식은 그대로 두었습니다. 회수로 인해 보유량이 마이너스가 된 경우는 0으로 맞추었습니다. 이용 제한 같은 불이익은 없으니 안심하세요.\n\n연못키우기 운영팀",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-29T15:00:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "game currency taken back"
+  },
+  {
+   "id": "ko-m63",
+   "lang": "ko",
+   "from": "이음카드 <terms@ieum-card.example>",
+   "to": "me@mybox.example",
+   "subject": "전월 실적 산정 기준 변경 사전 안내",
+   "body": "회원님이 쓰고 계신 '이음 생활카드'의 약관이 바뀝니다.\n\n바뀌는 날: 2027년 5월 1일\n바뀌는 내용: 모바일상품권과 선불카드 충전 금액을 전월 실적에서 제외\n그대로인 내용: 연회비 12,000원, 대중교통 10% 청구할인\n\n이제까지는 백화점상품권을 사신 금액도 실적에 들어갔지만 5월부터는 빠집니다. 동의하지 않으시면 4월 30일까지 해지하실 수 있고 남은 연회비는 날짜로 나누어 돌려드립니다.\n\n이음카드 주식회사",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-01T08:20:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "card terms change about gift voucher purchases"
+  },
+  {
+   "id": "ko-m64",
+   "lang": "ko",
+   "from": "나무숟가락 공방 <wood@namu-sutgarak.example>",
+   "to": "me@mybox.example",
+   "subject": "밥주걱은 손에 익으셨나요",
+   "body": "산벚나무 주걱을 받으신 지 보름이 지났습니다.\n\n처음 며칠은 나무 냄새가 밥에 살짝 밸 수 있는데 쌀뜨물에 한 번 담갔다 말리면 덜합니다. 식기세척기는 피해 주세요. 두세 달에 한 번 들기름을 얇게 먹이면 오래 갑니다.\n\n써 보신 느낌을 상품 페이지에 몇 줄 남겨 주시면 다음 손님이 고를 때 큰 도움이 됩니다. 사례를 따로 드리지는 못하지만 하나하나 읽고 답을 답니다.\n\n나무숟가락 공방, 계룡산 아래에서",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-08T14:05:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "review request without reward"
+  },
+  {
+   "id": "ko-m65",
+   "lang": "ko",
+   "from": "깡깡철물 온라인 <shop@kkangkkang.example>",
+   "to": "me@mybox.example",
+   "subject": "경첩 다는 법, 그림으로 보내드려요",
+   "body": "첫 주문 감사합니다! 싱크대 경첩은 오늘 오후 4시 택배차에 실립니다.\n\n달기 전에 세 가지만 확인하세요.\n① 문짝 구멍 지름이 35mm인지\n② 왼쪽 문과 오른쪽 문을 바꿔 달지 않았는지\n③ 나사를 끝까지 조이기 전에 문 높이를 맞췄는지\n\n손 대신 전동드릴을 쓰실 때는 회전력을 가장 낮게 두세요. 합판이 헛돕니다.\n\n집 고치는 일은 하나로 안 끝나더라고요. 두 번째 장바구니에서 5,000원 빼드리는 번호를 하나 드릴게요: KKW-NEW-5000\n3만원 이상 담으셨을 때 먹히고, 기한은 안 정했습니다. 파이프 절단품은 제외.\n\n깡깡철물 온라인 | 전화 상담 08–17시 | 광고성 정보 수신거부",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-02-11T09:33:00+09:00",
+   "gives": true,
+   "code": "KKW-NEW-5000",
+   "expires": null,
+   "kind": "hardware store thanks after first order, 5,000 won off"
+  },
+  {
+   "id": "ko-m66",
+   "lang": "ko",
+   "from": "통합포인트관리 <admin@point-tonghap.example>",
+   "to": "me@mybox.example",
+   "subject": "(필독) 고객님 포인트 184,200점 자동소멸 예정",
+   "body": "고객님께서 보유중인 통합포인트 184,200점이 24시간내 소멸될 예정 입니다.\n\n소멸을 방지 하려면 아래에서 로그인 후 현금 또는 쿠폰으로 전환 하세요.\n전환하기: http://point-tonghap.example/login\n\n* 카드번호 16자리와 CVC를 입력하셔야 본인확인이 완료 됩니다\n* 전환된 쿠폰은 전국 모든 마트에서 사용가능\n* 기한내 미전환시 이의제기 불가\n\n통합포인트관리센타 드림",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-31T04:18:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "phishing points expiry login"
+  },
+  {
+   "id": "ko-m67",
+   "lang": "ko",
+   "from": "바다건너 직구몰 상담원 차은결 <help@badageonneo.example>",
+   "to": "me@mybox.example",
+   "subject": "문의 답변: 1월 이벤트 쿠폰이 안 보여요",
+   "body": "안녕하세요, 상담원 차은결입니다.\n\n말씀하신 '10만원 이상 구매 시 1만원 쿠폰' 이벤트는 1월 24일 자정에 끝났습니다. 고객님의 주문은 1월 25일 00시 07분에 결제되어 대상에 들어가지 않습니다. 결제창을 여신 시각이 아니라 결제가 끝난 시각으로 계산하는 점 양해 부탁드립니다.\n\n예외로 넣어 드릴 수 있는지 담당 부서에도 물어보았으나 어렵다는 답을 받았습니다.\n\n주문하신 커피 그라인더는 현재 인천에서 통관 중이고 2월 8일쯤 받아보실 수 있습니다.\n\n더 궁금하신 점은 이 문의에 이어서 적어 주세요.",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-02-04T15:47:00+09:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "support answer, no coupon for this order"
+  },
+  {
+   "id": "zh-m01",
+   "lang": "zh",
+   "from": "铆钉街五金城 <news@maoding-hardware.example>",
+   "to": "me@mybox.example",
+   "subject": "年前最后一波：电动工具区全场八五折，膨胀螺丝论斤卖",
+   "body": "各位老师傅、装修业主：\n\n年关将近，铆钉街五金城1号楼到4号楼联合清仓，时间从1月9日到1月24日。\n· 电动工具区：标价八五折，角磨机、电锤都算\n· 水暖区：PPR管件满500元减40元，收银台直接减\n· 膨胀螺丝、自攻钉：12.8元一斤，自己抓\n· 二楼灯具样品处理，卖完为止\n\n本活动到店人人都有，无需凭证。大货车请从北门进，南门这几天在修路。\n春节放假：2月3日至2月14日。\n\n铆钉街五金城商户管理处\n您收到本邮件是因为曾在服务台登记过送货地址。不想再收请回复\"退订\"。",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-08T10:12:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "五金批发市场全场促销通讯"
+  },
+  {
+   "id": "zh-m02",
+   "lang": "zh",
+   "from": "半音阶钢琴调律 <service@banyinjie.example>",
+   "to": "me@mybox.example",
+   "subject": "关于昨天下午没能上门的事",
+   "body": "您好，我是半音阶的店长老莫。\n\n昨天约好两点半给您家那台立式琴调音，结果调律师的车在高架上被追尾，人没事，但电话摔坏了，一直没能联系上您。让您白等了一下午，是我们不对。\n\n重新上门的时间，您看这周六上午行不行？费用照旧按原来谈好的380元算，音准不满意不收。\n\n另外，我在您的档案里记了一次免费调律，算是赔礼。这一次跟周六那次分开，今年三月底以前您随时打电话约，师傅上门不收工费，也不收路费。换弦、换榔头这类配件要另算。\n\n再次说声抱歉。\n老莫\n半音阶钢琴调律 | 周一休息",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-06T19:40:00+08:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-03-31",
+   "kind": "调律爽约致歉，送免费调律一次"
+  },
+  {
+   "id": "zh-m03",
+   "lang": "zh",
+   "from": "岩羊室内攀岩 <hi@yanyang-climb.example>",
+   "to": "me@mybox.example",
+   "subject": "一个人爬多没劲，叫上搭子",
+   "body": "Hi 岩友：\n\n你的季卡还有47天。\n最近不少人问怎么拉朋友入坑，规则写在这里：\n\n1. 在小程序\"我的-带新人\"里生成你的海报\n2. 朋友第一次来并买下任意次卡\n3. 次日系统给你们两位各发一张岩鞋租借券\n\n没成功带来新人是不会发的，自己用小号注册也不算，前台会核对手机号。\n\n另：周四晚的抱石路线已经换过，粉色V4那条请注意落地。\n\n岩羊室内攀岩（创意园B座负一层）\n退订邮件请点这里",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2026-12-11T12:05:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "攀岩馆老带新双方得券"
+  },
+  {
+   "id": "zh-m04",
+   "lang": "zh",
+   "from": "晴耕家飾 <member@qinggeng-home.example>",
+   "to": "me@mybox.example",
+   "subject": "您有一張窗簾訂製券已於 12/31 失效",
+   "body": "親愛的會員您好：\n\n系統通知，您帳戶內下列票券已超過使用期限：\n\n票券名稱：窗簾訂製折 NT$600\n發放日：2026/10/01\n到期日：2026/12/31\n狀態：已失效\n\n依會員條款第七條，逾期票券無法展延、補發或折換現金，敬請見諒。\n若您在 12/31 前已下單但尚未付款，該筆訂單會恢復為原價，請至「訂單查詢」確認金額。\n\n晴耕家飾 客服中心\n服務時間 週一至週五 09:30–18:00\n本信由系統自動發送，請勿直接回覆",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-03T09:00:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "提醒券已过期"
+  },
+  {
+   "id": "zh-m05",
+   "lang": "zh",
+   "from": "《雾港拾荒者》运营组 <ops@wugang-game.example>",
+   "to": "me@mybox.example",
+   "subject": "【补偿】1月14日停服超时说明",
+   "body": "各位拾荒者：\n\n今天的停服原计划上午十点结束，实际拖到了晚上九点二十。原因是跨服仓库的数据回滚，程序同学把每一格背包都核对过，没有道具丢失。\n\n以下兑换码只对收到本邮件的账号有效，限兑一次：\n\n兑换码：BGQ-7F2K-VOID\n内容：锈蚀潜水钟外观×1、燃油罐×20、仓库扩容（永久）×1\n领取路径：主界面-灯塔-兑换\n截止：1月24日（周日）23:59\n\n背包满的时候东西会进邮箱，邮箱保留七天，记得取。\n\n另外，排位赛本周不扣分。\n雾港拾荒者运营组\n健康游戏忠告：抵制不良游戏，拒绝盗版游戏。",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-14T23:10:00+08:00",
+   "gives": true,
+   "code": "BGQ-7F2K-VOID",
+   "expires": "2027-01-24",
+   "kind": "网游维护延时补偿礼包"
+  },
+  {
+   "id": "zh-m06",
+   "lang": "zh",
+   "from": "栾小满 <luan.xm@heyetang-tea.example>",
+   "to": "me@mybox.example",
+   "subject": "Re: 情人节那张20元券到底发不发",
+   "body": "我跟财务对过了，结论先说：可以发，但是别全量。\n\n- 面额20元，门槛从79提到99，不然毛利扛不住\n- 只给90天没下过单的那批人，大概1.4万\n- 有效期别写\"领取后N天\"，上次客服被问疯了，写死日期\n- 码由系统生成，不要再用拼音缩写那种，去年被羊毛党猜出来了\n\n设计稿周四前给我，我周五要跟平台报备。你那边文案谁写？小葛下周休假。\n\n小满",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-15T16:33:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "同事讨论发券方案"
+  },
+  {
+   "id": "zh-m07",
+   "lang": "zh",
+   "from": "菌临家 <order@junlinjia.example>",
+   "to": "me@mybox.example",
+   "subject": "订单 J26121900318 付款成功",
+   "body": "感谢购买！您的菌包正在恒温间待命，预计明天发出。\n\n商品                数量    单价     小计\n平菇种植包（灰）      2     29.90    59.80\n榆黄菇种植包         1     36.00    36.00\n喷壶（赠）            1      0.00     0.00\n商品合计                             95.80\n新人立减                            -15.00\n运费                                  8.00\n实付                                 88.80元（支付宝）\n\n收到后请先放阴凉处静置一天再开袋。冬天出菇慢，15度以下要等十天左右，不是坏了。\n发票请在签收后于订单页申请。\n\n菌临家种植社",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-19T08:47:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "蘑菇种植包订单收据，折扣已用"
+  },
+  {
+   "id": "zh-m08",
+   "lang": "zh",
+   "from": "泡泡鲸自助洗衣 <hello@paopaojing-laundry.example>",
+   "to": "me@mybox.example",
+   "subject": "下个月是你的月份 🐳",
+   "body": "泡泡鲸的朋友：\n\n资料上写着你2月11日过生日，那就提前说声生日快乐。\n\n洗衣店能送的礼物不多，想来想去还是送干净：一次大桶洗加烘（25公斤机，平时46元），已经放进你的会员卡，到店扫机器上的码，选\"生日桶\"就会显示0元。\n羽绒被、四件套都塞得下，毛毯请先抖一抖。\n\n从今天起就能用，用到你生日那个月的最后一天。每人一次，不能拆成两次小桶。\n\n温馨提示：文汇路店的3号机排水慢，正在等配件，建议去隔壁的5号机。\n\n泡泡鲸自助洗衣 24小时营业\n不想收到会员邮件？在卡包-设置里关掉即可",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-20T11:00:00+08:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-02-28",
+   "kind": "生日月免费洗烘"
+  },
+  {
+   "id": "zh-m09",
+   "lang": "zh",
+   "from": "雲頂松濤山莊 訂房組 <booking@songtao-villa.example>",
+   "to": "me@mybox.example",
+   "subject": "取消訂房退款完成通知（訂單 ST-40917）",
+   "body": "貴賓您好：\n\n您於 12/20 取消之訂房已處理完畢，明細如下：\n\n入住日期：2027/01/09（六）一晚\n房型：檜木湯屋雙人房\n已付金額：NT$7,200\n取消手續費（入住前 14–20 日，10%）:NT$720\n退回金額：NT$6,480\n\n款項已退回原刷卡之信用卡，依各發卡銀行作業約需 7 至 14 個工作天，可能出現在下一期帳單。\n山區近日清晨低溫，若您改期前來請備妥保暖衣物。\n\n雲頂松濤山莊 敬上",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-22T15:26:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "度假村退款至信用卡"
+  },
+  {
+   "id": "zh-m10",
+   "lang": "zh",
+   "from": "北迴石油會員中心 <points@beihui-oil.example>",
+   "to": "me@mybox.example",
+   "subject": "12 月點數對帳單",
+   "body": "會員編號 ****6620 您好\n\n上期結餘  1,284 點\n本期新增    212 點（92 無鉛 3 次、洗車 1 次）\n本期使用   -300 點（兌換面紙 2 盒，關渡站）\n本期結餘  1,196 點\n其中 410 點將於 2027/06/30 到期\n\n點數為消費累積紀錄，不可轉讓或換回現金。兌換品項請洽各站櫃檯公告。\n若有加油紀錄未入點，請保留發票並於 30 天內來電補登。\n\n北迴石油股份有限公司 會員中心",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-05T07:30:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "加油站点数对账"
+  },
+  {
+   "id": "zh-m11",
+   "lang": "zh",
+   "from": "百步射箭馆 <gift@baibu-archery.example>",
+   "to": "me@mybox.example",
+   "subject": "林栖送了你一小时箭道",
+   "body": "你好，\n\n林栖上周在我们馆射出了人生第一个十环，一高兴，给你也买了一份。TA留的话是：\"别整天对着电脑了，来拉弓。\"\n\n送你的内容：单人箭道1小时，含弓、12支箭、护具和一次教练指导\n预约时报：ARROW-LIN-0929\n什么时候能来：收到这封信起三周内，周二到周日10:00-21:30\n年龄：8岁以上\n\n第一次来请穿紧身一点的上衣，长发扎起来。手臂上被弦打一下是正常的，第二天会青，别怕。\n\n百步射箭馆 | 体育公园西门地下一层\n预约可直接回复这封邮件",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-05T14:18:00+08:00",
+   "gives": true,
+   "code": "ARROW-LIN-0929",
+   "expires": "2027-01-26",
+   "kind": "朋友赠送射箭体验"
+  },
+  {
+   "id": "zh-m12",
+   "lang": "zh",
+   "from": "橘子猫宠物保险 <info@juzimao-pet.example>",
+   "to": "me@mybox.example",
+   "subject": "剧透一下：三月有大动作",
+   "body": "铲屎官们：\n\n橘子猫的三周年庆定在3月8日那一周。\n目前能剧透的：会有保费抵扣券，会有驱虫药兑换，数量和领取方式还在跟合作医院谈，定下来再告诉大家。现在App里还没有入口，有人私信说能提前代领的，都是骗子。\n\n这期想聊聊别的：冬天猫不爱喝水怎么办？\n一、把水碗从饭碗旁边挪开\n二、温水比凉水受欢迎\n三、罐头里兑两勺水，别兑太多，它会看穿你\n\n下期见。\n橘子猫宠物保险（本邮件不构成投保建议）\n退订",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-07T18:00:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "预告春季发券，尚未发放"
+  },
+  {
+   "id": "zh-m13",
+   "lang": "zh",
+   "from": "城市听觉研究小组 <survey@tingjue-lab.example>",
+   "to": "me@mybox.example",
+   "subject": "邀请您参与《地铁噪声与睡眠》问卷，约6分钟",
+   "body": "您好！\n\n我们正在调查地铁沿线居民的睡眠情况，您的邮箱来自去年的社区讲座签到表。\n\n问卷共21题，匿名填写，1月15日截止。完成后可留下手机号参加抽奖，我们将从全部答卷中抽出10位，各送出50元话费；未留手机号的不参与抽奖。\n结果会在2月初公布在项目网页上，中奖者单独短信联系。\n\n如您不住在地铁沿线，也欢迎转发给邻居。\n研究数据仅用于论文，不会提供给第三方。\n\n城市听觉研究小组 敬上",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-09T13:22:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "问卷抽奖承诺"
+  },
+  {
+   "id": "zh-m14",
+   "lang": "zh",
+   "from": "江汇银行信用卡中心 <card@jianghui-bank.example>",
+   "to": "me@mybox.example",
+   "subject": "您尾号3074的信用卡临时额度调整结果",
+   "body": "尊敬的客户：\n\n您于12月27日申请的临时额度已审核通过。\n固定额度：30,000元\n临时额度：45,000元\n生效期：2026年12月28日至2027年1月26日\n到期后自动恢复固定额度，超出部分需一次性还清，不可分期。\n\n信用额度是您可透支的上限，并非赠送款项，使用后请按账单日还款，以免影响征信记录。\n如非本人申请，请立即致电卡片背面的客服热线。\n\n江汇银行信用卡中心",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-28T09:05:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "信用卡账户额度邮件"
+  },
+  {
+   "id": "zh-m15",
+   "lang": "zh",
+   "from": "字裡行間活版印刷所 <studio@zili-letterpress.example>",
+   "to": "me@mybox.example",
+   "subject": "壽星請進，鉛字已經排好了",
+   "body": "賴小姐您好：\n\n印刷所的老習慣，會員生日那週，阿坤師會把名字排成一行鉛字放在櫃檯。您的那一行已經排好，下次來可以帶走。\n\n除了鉛字，也準備了一份小小心意：\n\n項目 | 內容\n折抵金 | NT$250\n代碼 | LIB88HE\n可用於 | 名片、藏書票、週末體驗課\n低消 | 單筆滿 NT$1,000\n使用期限 | 二〇二七年三月十五日\n\n客製燙金因為要外送協力廠，恕不能折抵。\n過年前名片交件較趕，要趕開工的朋友請在 1/20 前送稿。\n\n字裡行間活版印刷所\n週三公休，來之前請先打電話，機器很吵會漏接\n若不想再收到本所來信，請回信告知",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2026-12-30T10:20:00+08:00",
+   "gives": true,
+   "code": "LIB88HE",
+   "expires": "2027-03-15",
+   "kind": "活版印刷工作室壽星折抵"
+  },
+  {
+   "id": "zh-m16",
+   "lang": "zh",
+   "from": "方阿姨 <fangyuzhen58@mailwu.example>",
+   "to": "me@mybox.example",
+   "subject": "老板,上次那种优惠还有没有",
+   "body": "老板你好,我是上个月买了两条羊毛护膝的那个,收货人姓方。\n\n护膝很好,我老姐妹也想要,她要三条,灰色的有没有?\n我看别人说你们店里有时候会发十块钱的券,我一直没收到过,能不能也给我发一张?买三条总该便宜点吧。\n\n还有上次那个快递放在门卫没跟我说,这次麻烦写明送上楼。\n不会用那个客服窗口,就发邮件了。",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-11T20:51:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "顾客向店主要优惠券"
+  },
+  {
+   "id": "zh-m17",
+   "lang": "zh",
+   "from": "万汇广场客户部 <prize8841@wanhui-claim.example>",
+   "to": "me@mybox.example",
+   "subject": "您的2000元购物卡今晚24点作废！！！",
+   "body": "尊敬的用户：\n\n恭喜您被系统选中成为本月幸运顾客，获赠价值2000元购物卡一张，仅剩最后3个名额！\n\n领取步骤：\n① 点击链接填写姓名、身份证号、银行卡号\n② 支付保证金9.9元（领取后全额返还）\n③ 输入手机收到的验证码\n\nhttp://wanhui-claim.example/card?id=8841\n\n逾期不领视为自动放弃，后果自负。请勿向他人透露本信息，以免名额被占。\n\n万汇广场客户部 官方唯一通知",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-24T03:17:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "冒充商场的礼品卡诈骗"
+  },
+  {
+   "id": "zh-m18",
+   "lang": "zh",
+   "from": "拾味便当 <notice@shiwei-bento.example>",
+   "to": "me@mybox.example",
+   "subject": "关于今早误发\"免单券\"的说明",
+   "body": "您好：\n\n今天上午9点02分，由于后台测试时选错了人群，系统向约三千位用户的账户误发了一张\"工作日免单券\"。\n\n这张券原是内部员工餐使用的。我们已于中午12点把它从所有账户撤回，您现在打开卡包应该看不到了。\n在撤回之前已经用掉并出餐的订单，我们认，不会追讨；尚未出餐的订单已自动取消，没有扣款。\n\n给您造成困惑，很抱歉。日后发放前我们会增加一道人工复核。\n\n拾味便当 运营部",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-17T17:45:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "误发的券被收回"
+  },
+  {
+   "id": "zh-m19",
+   "lang": "zh",
+   "from": "海角觀測站文創 <event@haijiao-goods.example>",
+   "to": "me@mybox.example",
+   "subject": "跨年抽獎結果通知",
+   "body": "嗨，感謝你參加「把月球帶回家」跨年抽獎！\n\n這次共收到 5,318 份報名，月球燈 3 座與百元購物金 20 份皆已於 1/2 直播中抽出。\n很可惜，你的編號 04471 這回沒有被抽到。\n\n得獎名單公布在官網最新消息，為保護個資僅顯示編號。\n下一場活動暫定在流星雨季，屆時會另外開放報名，本次編號不會沿用。\n\n祝你新的一年抬頭都有好天氣。\n海角觀測站文創 編輯小隊\n取消訂閱",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-04T12:00:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "抽奖未中"
+  },
+  {
+   "id": "zh-m20",
+   "lang": "zh",
+   "from": "毛孩水疗馆 Paws & Laps <care@pawslaps.example>",
+   "to": "me@mybox.example",
+   "subject": "Milo 完成第10次水疗",
+   "body": "陈先生您好，\n\nMilo 今天在水里走了12分钟，后腿发力比上个月好，治疗师Hui Ling说可以把水位再降一格。\n\n本次记录\n体重：27.4 公斤（-0.3）\n水温：30°C\n心率：正常\n下次建议：两周后\n\n做满十次的狗狗，我们都会给主人一点心意：S$25 已加进您在本馆的账户，下次付款时跟柜台说一声就能扣，洗澡、水疗、买零食都行，31/07/2027 之后系统会自动清掉。\n\n地铁站A出口的电梯正在维修，推车来的话请走B出口。\n\n毛孩水疗馆，宏茂桥工业园二楼\nTel: 6000 0148",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-13T15:45:00+08:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-07-31",
+   "kind": "泳池水疗余额入账"
+  },
+  {
+   "id": "zh-m21",
+   "lang": "zh",
+   "from": "知更鸟有声书 <vip@zhigengniao-audio.example>",
+   "to": "me@mybox.example",
+   "subject": "您的联名会员权益今日结束",
+   "body": "您好：\n\n您通过\"宽带套餐赠送\"获得的知更鸟会员，服务期为2026年1月1日至2026年12月31日，今晚24点后结束。\n\n结束后：\n- 会员专享书籍无法继续收听，已下载的文件会变灰\n- 收听进度、书签、笔记都会保留\n- 免费书库（约2.1万集）照常可用\n\n运营商已告知我们，2027年的套餐不再包含此项内容，因此不会自动续上。如需继续收听，可自行在App内开通，连续包月18元。\n\n谢谢这一年的陪伴，您总共听了213小时。\n知更鸟有声书",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-31T20:00:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "权益到期终止"
+  },
+  {
+   "id": "zh-m22",
+   "lang": "zh",
+   "from": "祁远 <qiyuan.q@mailwu.example>",
+   "to": "me@mybox.example",
+   "subject": "笑死,修手机修出一张券",
+   "body": "你猜怎么着,我昨天去换屏幕,店家装反了排线,又跑了一趟,最后赔了我一张80块的配件券。\n\n我当场就拿去换了个壳和两张膜,还倒贴了6块钱。\n你那台要是也想换屏,别去商场一楼那家,去天桥底下那家,姓耿的师傅,手稳。\n\n周日羽毛球还打不打?场地我先订了七点到九点,老许说带他表弟来。",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-12T22:07:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "朋友收到券,与自己无关"
+  },
+  {
+   "id": "zh-m23",
+   "lang": "zh",
+   "from": "觀塘晨曦牙科 <reception@sunhei-dental.example>",
+   "to": "me@mybox.example",
+   "subject": "多謝你嘅耐心等候，林小姐",
+   "body": "林小姐：\n\n多謝你今日到診。因為前面一位小朋友臨時要補牙，令你多等了五十分鐘，實在不好意思。\n\n【今日診療】右下第二臼齒補牙（瓷化樹脂）\n【術後提示】今晚避免用右邊咬硬物，麻醉大約兩小時後消退\n【覆診】無需，如有痛楚請致電\n\n我哋想補償番你的時間：請你下次來洗牙一次，費用全免（原價 HK$650），包括拋光，不包括X光。\n請由今日起計 30 日內到診，預約時講出編號 1ST-CLEAN-KW3 就可以，亦可轉贈同住家人。\n\n除夕至年初五休息。\n\n觀塘晨曦牙科\n開源道工廈 11 樓 星期日休息",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-05T17:32:00+08:00",
+   "gives": true,
+   "code": "1ST-CLEAN-KW3",
+   "expires": "2027-02-04",
+   "kind": "診所送免費洗牙一次"
+  },
+  {
+   "id": "zh-m24",
+   "lang": "zh",
+   "from": "姑姑 <meihui.auntie@mailbox-tw.example>",
+   "to": "me@mybox.example",
+   "subject": "過年要不要回來吃飯",
+   "body": "阿哲：\n\n除夕那天大家約五點到，你爸說要自己滷豬腳，我勸不動他。\n\n去年你送我的那張溫泉券，我跟隔壁阿春去年三月就泡掉了，很舒服，她到現在還在講。今年真的不要再花錢買東西，人回來就好。\n\n你表妹考上了師培，可以的話幫她看一下那個履歷。還有，家裡的印表機又卡紙，你回來順便修。\n\n高鐵票買到跟我說一聲，姑丈去接你。",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-02T21:14:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "回忆去年礼物的家常信"
+  },
+  {
+   "id": "zh-m25",
+   "lang": "zh",
+   "from": "德昌包装材料 财务部 <ar@dechang-pack.example>",
+   "to": "me@mybox.example",
+   "subject": "贵司11月气泡袋退货-红字发票已开",
+   "body": "您好，\n\n贵司11月27日退回的气泡袋（规格25×30，共14箱）仓库已点收无误。\n\n对应红字发票：-1,176.00元（含税13%）\n处理方式：冲减11月应收账款\n冲减前应收：8,940.00元\n冲减后应收：7,764.00元\n\n烦请按冲减后的金额于12月31日前付款，账号不变。\n红字发票PDF见附件，请转交贵司会计入账。\n\n德昌包装材料有限公司 财务部 小闵",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-16T10:28:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "供应商红字冲账单"
+  },
+  {
+   "id": "zh-m26",
+   "lang": "zh",
+   "from": "永昇百貨 簽帳卡部 <account@yongsheng-dept.example>",
+   "to": "me@mybox.example",
+   "subject": "永昇簽帳卡 12 月份結單",
+   "body": "客戶號碼：88-20417\n結單日期：2026年12月18日\n\n信用額 HK$20,000.00\n可用信用額 HK$17,412.00\n本期結欠 HK$2,588.00\n最低付款額 HK$260.00\n到期付款日 2027年1月12日\n\n交易撮要\n12/02 家電部 電飯煲 1,980.00\n12/09 超市部 608.00\n\n「信用額」只限於永昇百貨簽帳之用，須按期清還。逾期未付將收取每月 2.5% 利息。\n如對結單有疑問，請於 60 日內書面通知本部。\n\n永昇百貨有限公司 簽帳卡部",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-20T08:00:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "百货记账卡月结单"
+  },
+  {
+   "id": "zh-m27",
+   "lang": "zh",
+   "from": "秋刀鱼数字营销 <bd@qiudaoyu-mkt.example>",
+   "to": "me@mybox.example",
+   "subject": "卡券小程序搭建方案与报价（V2）",
+   "body": "您好，昨天电话里聊的几点已更新到方案里：\n\n一、功能：满减券、兑换券、次卡三种模板，支持核销员手机扫码\n二、周期：确认后18个工作日上线\n三、费用：搭建19,800元，年维护3,600元\n四、数据：每日领取、核销、带动销售额可导出\n\n您问到\"发多少才不亏\"，我们一般建议先拿2,000张试水，核销率在11%上下算健康，咖啡类会高一些。\n\n如可行，周四下午我带同事过来演示，大概40分钟。\n\n秋刀鱼数字营销 客户经理 庞",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-12T09:55:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "代理公司卡券系统报价"
+  },
+  {
+   "id": "zh-m28",
+   "lang": "zh",
+   "from": "站前格子寄存 <locker@gezijicun.example>",
+   "to": "me@mybox.example",
+   "subject": "寄存结束，箱子已取出",
+   "body": "您于1月14日 21:16 存放在南站负一层的 C-27 号柜已清空。\n\n时长 9小时31分 | 中柜 | 已付 18.00元\n\n小票看完了，再说件好事：这是您今年第一次过夜寄存，我们往您手机号名下放了4小时大柜时长，够您吃顿饭、逛个街。下次开柜时选\"用时长\"，屏幕上就不会让您付钱。\n春运期间柜子紧张，这4小时请在2027.02.05（含当天）前用，超过的部分照常按每小时3元计。\n\n遗落物品保管15天，请联系站内服务台。\n\n站前格子寄存",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-15T06:50:00+08:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-02-05",
+   "kind": "行李寄存赠送时长"
+  },
+  {
+   "id": "zh-m29",
+   "lang": "zh",
+   "from": "鲸落海鲜市场 <pos@jingluo-seafood.example>",
+   "to": "me@mybox.example",
+   "subject": "核销提醒：您的一张券刚刚被使用",
+   "body": "券名：活蟹加工费抵用\n券号尾数：5581\n核销时间：2026-12-26 19:02\n核销档口：B区16号 阿伟水产\n抵扣金额：30.00元\n\n本券为一次性使用，核销后已从卡包移除。\n\n若不是您本人操作，请在24小时内联系市场服务台，我们会调档口监控核对。\n螃蟹带回家请尽快蒸，别放冰箱过夜。",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-26T19:03:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "优惠券已核销通知"
+  },
+  {
+   "id": "zh-m30",
+   "lang": "zh",
+   "from": "小步日語教室 <info@xiaobu-nihongo.example>",
+   "to": "me@mybox.example",
+   "subject": "揪同學一起背五十音？",
+   "body": "同學你好：\n\n一月新班陸續額滿中，目前 N4 週六早班剩 3 位、N3 平日晚班剩 5 位。\n\n舊生推薦辦法照舊：朋友報名時填你的學號，繳費完成且上滿兩堂後，你和朋友各折學費 NT$500，折在各自的下一期。\n朋友中途退費的話，雙方的折抵都會取消。\n\n一月起教室搬到三樓，電梯要刷卡，請提前五分鐘到樓下集合。\n\n小步日語教室 板橋校\n不想收到開課通知，請點此取消",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2026-12-08T11:11:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "推荐好友双方得奖励"
+  },
+  {
+   "id": "zh-m31",
+   "lang": "zh",
+   "from": "蓝顶集装箱民宿 <stay@landing-box.example>",
+   "to": "me@mybox.example",
+   "subject": "订单取消成功，费用说明",
+   "body": "您好，您预订的12月19日\"海边2号箱\"已取消。\n\n房费 468元\n下单时使用优惠券 -60元\n实付 408元\n退款 408元，原路退回微信零钱，预计1-3天\n\n说明：下单所用的60元优惠券因取消时距入住不足7天，按规则作废，不再返回卡包。\n押金未收取，无需处理。\n\n那几天有大风蓝色预警，改天来也好。\n蓝顶集装箱民宿 前台小岑",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-14T14:09:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "退单后券不退回"
+  },
+  {
+   "id": "zh-m32",
+   "lang": "zh",
+   "from": "旧锅炉房小剧场 <boxoffice@guolufang-theatre.example>",
+   "to": "me@mybox.example",
+   "subject": "谢谢您那篇800字的观后感",
+   "body": "您好：\n\n您在12月写的《三个和尚没水喝》观后感，导演打印出来贴在了后台的镜子旁边。演挑水和尚的演员说，第一次有人看懂他为什么一直背对观众。\n\n剧团没什么钱，能拿得出手的就是座位。我们给您留了一张票，演出时报您的姓名即可入场，不用付款，位置按到场先后安排在前五排。\n\n一月还有这几场可以选：\n1月16日（周六） 19:30\n1月23日（周六） 19:30\n1月30日（周六） 14:30 末场\n\n哪一场来都可以，不必提前告诉我们。末场之后舞台要拆，这张票也就没处用了。\n\n锅炉房冬天漏风，请多穿一件。\n旧锅炉房小剧场 票务 阿芒",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-11T13:37:00+08:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-01-30",
+   "kind": "小剧场赠票"
+  },
+  {
+   "id": "zh-m33",
+   "lang": "zh",
+   "from": "島嶼漁具博物館 <epaper@yuju-museum.example>",
+   "to": "me@mybox.example",
+   "subject": "電子報 No.47|一只浮球的旅行",
+   "body": "【特展】一只浮球的旅行\n2026/12/19 – 2027/4/11，二樓展廳\n從琉球漂到台東的玻璃浮球，背後有十七位漁民的口述。\n\n【票價】全票 120 元，學生 80 元，設籍本縣免費（請帶證件）\n元旦當天全館開放自由參觀，不收門票，人多時會分批入場。\n\n【講座】1/10（日）14:00 補網師傅現場示範，自由入座\n\n【休館】每週一，除夕至初二\n\n博物館停車場僅 12 格，建議搭公車至「舊漁會」站。\n島嶼漁具博物館 推廣組 ‧ 取消訂閱電子報",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2026-12-18T10:00:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "博物馆特展通讯"
+  },
+  {
+   "id": "zh-m34",
+   "lang": "zh",
+   "from": "松果文具铺 <shop@songguo-stationery.example>",
+   "to": "me@mybox.example",
+   "subject": "您购买的礼品卡已送达对方邮箱",
+   "body": "下单成功，谢谢惠顾。\n\n购买内容：电子礼品卡 200元 ×1\n收件人：杜若（du****@mailwu.example）\n寄语：\"实习顺利，少熬夜\"\n支付方式：银行卡 尾号9102\n实付：200.00元\n\n对方已于16:19打开邮件。为安全起见，卡号和密码只显示给收件人，我们无法向付款方提供。\n发票抬头如需更改，请于本月内联系。\n\n松果文具铺 线上店",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-23T16:20:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "自己买给别人的礼品卡收据"
+  },
+  {
+   "id": "zh-m35",
+   "lang": "zh",
+   "from": "冰壶俱乐部\"大本营\" <member@dabenying-curling.example>",
+   "to": "me@mybox.example",
+   "subject": "年度会籍已续，扣款1,880元",
+   "body": "您好，您的年度会籍今天自动续期成功。\n\n会籍：平日场\n标准价 2,180元，老会员价 1,880元\n有效期：2027年1月1日至2027年12月31日\n扣款账户：微信支付\n\n会籍包含每周二、四的练习冰道，比赛日除外；冰刷和鞋套仍需自备或租用（15元/次）。\n如需取消自动续期，请在下一扣款日前三天操作。\n\n新年第一场练习是1月5日，冰面刚重新打点过，滑得很。\n大本营",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-01T08:15:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "会员费续费扣款"
+  },
+  {
+   "id": "zh-m36",
+   "lang": "zh",
+   "from": "范姜宜庭 <yiting.fj@luzhou-print.example>",
+   "to": "me@mybox.example",
+   "subject": "滷味攤那批折價券的紙要改嗎",
+   "body": "早，\n\n客戶剛回電，說樣張的銅版紙沾到滷汁會糊，想換成合成紙。\n\n目前狀況：\n數量 3,000 張，正面四色背面單色，打流水號\n原報價 NT$4,650，換紙後約 NT$6,300\n流水號從 0001 起，客戶說 13 跟 4 結尾的要跳過（對，他很認真）\n\n交期 1/20 不變的話，明天中午前一定要上機。你可以先問紙行有沒有現貨嗎？\n券上的日期客戶還沒給，先空著，別印下去。\n\n宜庭",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-06T11:48:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "同事讨论印折价券"
+  },
+  {
+   "id": "zh-m37",
+   "lang": "zh",
+   "from": "早鸟晨跑App <daily@zaoniao-run.example>",
+   "to": "me@mybox.example",
+   "subject": "连续签到第3天,再坚持4天就能翻牌",
+   "body": "早!外面2°C,东北风三级,适合慢跑。\n\n本周打卡:一 ● 二 ○ 三 ○ 四 ○ 五 ○ 六 ○ 日 ○\n累计里程:14.6公里\n\n连续签到满7天可翻一次牌,牌面可能是头像框、5元话费或者\"谢谢参与\"。中断则从头开始。\n\n今日小知识:冬天起跑前先原地踏步三分钟,膝盖会感谢你。\n\n早鸟晨跑\n关闭每日提醒:设置-通知",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-04T06:00:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "签到集章活动"
+  },
+  {
+   "id": "zh-m38",
+   "lang": "zh",
+   "from": "老皮匠修鞋铺 <laopijiang@xiuxie.example>",
+   "to": "me@mybox.example",
+   "subject": "鞋修好了，可以来取",
+   "body": "您那双棕色短靴修好了。\n\n换了前掌，补了右脚内侧那道口子，线是打蜡的麻线，结实。鞋跟我看还能再穿一冬，就没动，免得您多花钱。工费85元，取的时候付。\n铺子早九点到晚七点，中午十二点到一点我吃饭，门虚掩着，喊一声就行。鞋放我这儿不收保管费，但别放过年。\n\n冬天皮子干，回去抹点油，别用湿布擦完就靠暖气。\n\n老皮匠\n\n又及：您上次帮我把店名在地图上改对了，一直没谢您。下回再修什么，少收您20块，我怕记性不好，编了个号：PATCH-20-OLDSHOE，给我看这行就成，啥时候来都算数。",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-11-26T18:25:00+08:00",
+   "gives": true,
+   "code": "PATCH-20-OLDSHOE",
+   "expires": null,
+   "kind": "修鞋铺附言送二十元"
+  },
+  {
+   "id": "zh-m39",
+   "lang": "zh",
+   "from": "江畔铁锅炖 <tuan@jiangpan-stew.example>",
+   "to": "me@mybox.example",
+   "subject": "入九了！88元买100元代金券，门店同步开抢",
+   "body": "东北老铁们：\n\n九九第一天，锅给您烧上。\n即日起至12月31日，线上售卖100元代金券，每张88元，每桌最多叠加3张，酒水除外，周末通用。不买券的朋友到店点大锅套餐，也送酸菜一份，桌桌都有。\n\n新上菜：鲟鱼炖粉条、冻豆腐小锅。\n订位电话早十点后有人接。锅热需要四十分钟，早点儿打招呼。\n\n江畔铁锅炖 五家店同庆\n退订回T",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2026-12-22T17:00:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "付费购买代金券推广"
+  },
+  {
+   "id": "zh-m40",
+   "lang": "zh",
+   "from": "白鷺航空 飛行常客計畫 <miles@egret-air.example>",
+   "to": "me@mybox.example",
+   "subject": "您有 3,150 哩將於 1/31 到期",
+   "body": "親愛的旅客：\n\n會員卡號 EG 5520 1183\n目前里程 21,870 哩\n即將到期 3,150 哩（2024 年 1 月累積）\n\n里程依搭乘日起算 36 個月有效，本次到期者為您 2024/1/13 台中—沖繩來回所累積。\n可用於兌換機票、升等或捐給偏鄉飛行教室計畫；實際可兌換座位視航班而定。\n到期後里程歸零，無法申請恢復。\n\n提醒您：農曆年間櫃檯報到時間提前至起飛前 150 分鐘。\n\n白鷺航空 敬上",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-07T09:30:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "里程到期提醒"
+  },
+  {
+   "id": "zh-m41",
+   "lang": "zh",
+   "from": "雁程航空 旅客关怀部 <care@yancheng-air.example>",
+   "to": "me@mybox.example",
+   "subject": "YN6417航班延误 后续处理结果（案件号 2027-00381）",
+   "body": "尊敬的旅客：\n\n您就1月3日YN6417（兰州—厦门）延误5小时20分一事提交的意见，我们已核查完毕。\n\n延误原因为机组执勤超时，属于航空公司自身原因。您反映的登机口广播不清、餐食发放遗漏，情况属实，已责成地面服务部整改。\n\n处理结果如下：\n（一）您垫付的晚餐费用46元，凭小票已转入您的银行卡；\n（二）另向您签发电子旅行抵用金400元，已记入您的常旅客账户\"我的钱包\"栏，购票时勾选即可抵扣票款，不可抵扣机建燃油，不可提现；\n（三）抵用金自签发日起一年内有效，最后使用日为2028年1月8日，以出票日期为准。\n\n如对上述结果有异议，可在30日内向本部申请复核。\n\n雁程航空股份有限公司 旅客关怀部\n2027年1月9日",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-09T16:12:00+08:00",
+   "gives": true,
+   "code": null,
+   "expires": "2028-01-08",
+   "kind": "航班延误旅行抵用金"
+  },
+  {
+   "id": "zh-m42",
+   "lang": "zh",
+   "from": "云雀连锁药房 <vip@yunque-pharm.example>",
+   "to": "me@mybox.example",
+   "subject": "年末清分提醒",
+   "body": "会员您好，\n\n截至12月26日，您名下积分为 864 分。\n按照章程，2025年度获得的积分在2026年12月31日营业结束后清零，涉及您 502 分，其余 362 分顺延。\n\n积分可在柜台换购创可贴、口罩、体温计等，以各店陈列为准。换购时请出示会员手机号。\n\n冬季流感多发，如发热超过三天请及时就医，不要自行加药量。\n\n云雀连锁药房\n地址变更或号码停用，请到任一门店修改",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2026-12-27T10:40:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "会员积分年末清零"
+  },
+  {
+   "id": "zh-m43",
+   "lang": "zh",
+   "from": "快闪仓前置超市 <legal@kuaishancang.example>",
+   "to": "me@mybox.example",
+   "subject": "《卡券使用规则》修订公告，2027年1月1日起施行",
+   "body": "各位用户：\n\n我们对《卡券使用规则》作了如下修改，全文可在App\"关于-协议\"中查看。\n\n第四条 原\"每单限用一张\"改为\"每单限用一张满减券，可与运费券同时使用\"。\n第九条 新增：通过非正常手段批量取得的卡券，平台有权冻结。\n第十二条 退货时，按实付比例分摊券面金额。\n\n本次修订不影响您账户内现有卡券的数量与日期。继续使用本服务即表示您同意修订后的规则；如不同意，可申请注销账户。\n\n快闪仓 法务与合规部",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-21T12:30:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "优惠券规则条款变更"
+  },
+  {
+   "id": "zh-m44",
+   "lang": "zh",
+   "from": "半山唱片行 <counter@banshan-records.example>",
+   "to": "me@mybox.example",
+   "subject": "禮物卡扣款通知，餘額 NT$0",
+   "body": "您好，今日消費已由禮物卡支付：\n\n黑膠《雨港夜曲》二手 VG+ …… NT$680\n內袋 10 入 …… NT$120\n合計 NT$800\n\n禮物卡 末四碼 2093\n扣款前餘額 NT$635\n本次扣款 NT$635\n不足額 NT$165 以現金補足\n目前餘額 NT$0\n\n此卡已無餘額，可留作紀念或交回櫃檯回收。二手唱片七日內如有跳針可換不可退。\n\n半山唱片行 店員 阿寬",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-29T19:55:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "礼物卡余额用完"
+  },
+  {
+   "id": "zh-m45",
+   "lang": "zh",
+   "from": "行政部 茹姐 <admin@zhengheng-valve.example>",
+   "to": "me@mybox.example",
+   "subject": "年会奖品领取名单，请得奖同事本周来领",
+   "body": "各位同事：\n\n年会辛苦，尤其是跳科目三的仓储部。奖品发放如下：\n\n一等奖 空气炸锅：陆工（研发）\n二等奖 超市购物卡300元：小秦（仓储）、老贺（质检）\n三等奖 保温杯：名单见公告栏，共12人\n\n得奖的带工牌到302找我签字，卡是不记名的，丢了不补。\n没得奖的同事别灰心，年货礼盒每人一份，等物流到了另行通知。\n\n会场捡到一只左手手套，深灰色，谁的？\n\n行政部",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-18T15:02:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "年会奖品发放名单"
+  },
+  {
+   "id": "zh-m46",
+   "lang": "zh",
+   "from": "听雪茶舍 <card@tingxue-teahouse.example>",
+   "to": "me@mybox.example",
+   "subject": "褚老师为您存了一壶茶",
+   "body": "您好，有位客人在柜台坐了一下午，临走时给您留下这份东西。\n\n赠送人：褚云帆\n面额：¥300\n卡号：茶-6618-0405\n适用：堂饮、茶点、散茶称重\n期限：长期有效，用完为止\n\n褚老师的附言：\n\"谢谢你替我代了三周的课。嗓子好了，请你喝岩茶，那个穿蓝布衫的伙计泡得最好。\"\n\n用法很简单，来时把卡号报给伙计，余额写在本子上，也写在电脑里。\n茶舍不设WiFi，二楼靠窗的两张桌子需要预约。\n\n听雪茶舍 · 桐荫巷9号",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-05T20:30:00+08:00",
+   "gives": true,
+   "code": "茶-6618-0405",
+   "expires": null,
+   "kind": "好友赠送茶馆储值卡"
+  },
+  {
+   "id": "zh-m47",
+   "lang": "zh",
+   "from": "ETC服务中心 <etc-notice@etc-verify88.example>",
+   "to": "me@mybox.example",
+   "subject": "【重要】您的通行补贴680元待签收",
+   "body": "车主您好：\n\n根据2027年春运通行政策，您的车辆符合补贴条件，可获得高速通行抵扣金680元。\n\n由于您的ETC信息未完成二次认证，款项暂时冻结。请于今日18:00前点击下方链接完成认证，否则补贴失效，同时您的ETC设备将被停用：\n\netc-verify88.example/rz\n\n认证需准备：行驶证照片、银行卡、预留手机号、短信动态码。\n系统邮件，请勿回复。",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-10T02:44:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "ETC诈骗邮件"
+  },
+  {
+   "id": "zh-m48",
+   "lang": "zh",
+   "from": "Winnie 曾 <winnie.tsang@hkpost-mail.example>",
+   "to": "me@mybox.example",
+   "subject": "婚禮回禮蠟燭 60 份，可唔可以有優惠？",
+   "body": "你好，\n\n我喺市集見過你哋的手工蠟燭，好鍾意白茶味。我三月結婚，想訂 60 份做回禮，每份連小卡。\n\n想請問：\n1. 大量訂購有冇折扣或者優惠碼？我朋友話佢上年訂有九折\n2. 可唔可以印新人名，最遲幾時要交稿\n3. 送去西貢運費點計\n\n預算大概每份 $45 以內。如果可以，我想先買兩個試味。\n麻煩晒！\n\nWinnie",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-16T13:19:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "客人向店主讨优惠"
+  },
+  {
+   "id": "zh-m49",
+   "lang": "zh",
+   "from": "蜗居租房 <no-reply@woju-rent.example>",
+   "to": "me@mybox.example",
+   "subject": "您的验证码是 730146",
+   "body": "您正在新设备上登录蜗居租房。\n\n验证码:730146\n5分钟内有效,仅可使用一次。\n\n工作人员不会以任何理由向您索要这组数字,包括\"领取租房补贴券\"。如果不是您在操作,请立即修改密码。\n\n登录设备:Android 平板\n大致位置:合肥",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-03T22:58:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "登录验证码"
+  },
+  {
+   "id": "zh-m50",
+   "lang": "zh",
+   "from": "秤砣农具 <ship@chengtuo-farmtool.example>",
+   "to": "me@mybox.example",
+   "subject": "您买的果树剪已出库",
+   "body": "包裹已交给快递，单号 CT90021734，预计后天到县里。\n\n内含：\n高枝剪（伸缩3米）1把\n嫁接刀 1把\n磨刀石 1块\n\n本单满99元，运费由店里承担，您不用再付给快递员任何钱。送到村口代收点的话，有的点会收1元保管费，跟我们没关系，可以要求送上门。\n\n剪子刃口涂了防锈油，头一回用先擦干净。\n有事打电话，晚上也接。\n秤砣农具 老边",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-13T09:16:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "发货通知，本单包邮"
+  },
+  {
+   "id": "zh-m51",
+   "lang": "zh",
+   "from": "蜂巢坡養蜂場 <bee@fengchaopo-farm.example>",
+   "to": "me@mybox.example",
+   "subject": "您的評論我們唸給蜜蜂聽了",
+   "body": "陳媽媽平安：\n\n謝謝您花時間寫了那麼長的評論，還附上孫子舔湯匙的照片。我先生把它印出來貼在蜂箱旁，說要讓「員工」知道。\n\n最近在忙冬季管理，蜜源少，每天要去看有沒有虎頭蜂來偷襲。今年荔枝蜜預估五月初採，龍眼蜜要看天氣，天公不作美的話可能只有去年六成。結晶是正常的，隔水 45 度慢慢化開就好，不要微波。\n\n您的會員帳號裡多了一張免運券，本島冷熱不限，買一小罐花粉也能用，結帳時會自己跳出來，2/28（日）止。\n離島的運費因為要走船，這張沒辦法抵，先跟您說聲抱歉。\n\n祝全家身體健康\n蜂巢坡養蜂場 秀枝",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-16T08:08:00+08:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-02-28",
+   "kind": "农场评论致谢免运"
+  },
+  {
+   "id": "zh-m52",
+   "lang": "zh",
+   "from": "南洋旧木家具 <mailer@nanyang-oldwood.example>",
+   "to": "me@mybox.example",
+   "subject": "Moving Out Sale：加冷店全场最后三周",
+   "body": "各位朋友：\n\n租约到期，加冷店将在27/12/2026结束营业，之后只保留裕廊仓库展厅。\n\n全店现货七折起，价钱已直接写在牌子上，不讲价（老板娘说的）。\n柚木餐桌 S$1,280 → S$890\n藤椅一对 S$360 → S$250\n旧门板 S$95 起\n\n送货：组屋电梯能到的楼层 S$60，没电梯每层加 S$10。\n付款：PayNow、NETS，暂不收信用卡。\n\n营业时间 11am–8pm，周三休息。\n南洋旧木家具\nTo unsubscribe, reply STOP",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2026-12-04T10:00:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "新加坡门店全民促销"
+  },
+  {
+   "id": "zh-m53",
+   "lang": "zh",
+   "from": "候鸟影像节组委会 <jury@houniao-photo.example>",
+   "to": "me@mybox.example",
+   "subject": "第六届候鸟影像节评选结果",
+   "body": "作者您好：\n\n感谢您投来组照《滩涂上的自行车》（编号 HN6-1127）。\n\n本届共收到有效作品2,906组，经三轮评审，您的作品进入第二轮，遗憾未能入围终评。奖金与器材代金券只颁发给终评的十五位作者，名单将于1月20日公布。\n\n评委杨先生留了一句评语：\"第三张的地平线很勇敢，但前两张太客气。\"\n\n作品版权仍归您所有，我们会在三月底前删除投稿原图。\n期待下一届再见。",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-15T18:36:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "摄影比赛落选"
+  },
+  {
+   "id": "zh-m54",
+   "lang": "zh",
+   "from": "小樽軒壽喜燒 <crm@otaru-ken.example>",
+   "to": "me@mybox.example",
+   "subject": "2027 年會員制度調整說明",
+   "body": "各位會員：\n\n因食材與人事成本上漲，本店自 2027 年 1 月 1 日起調整會員制度：\n\n一、當月壽星肉盤招待停止辦理。\n二、原集點卡停發新卡，舊卡集滿者仍可於 12 月底前到店換取甜點。\n三、會員訂位保留時間由 10 分鐘延長為 15 分鐘。\n\n您的生日在四月，明年起將不會再收到壽星招待簡訊，造成不便請多包涵。\n菜單價格另於店內公告。\n\n小樽軒壽喜燒 全體同仁\n取消會員通知請洽門市",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2026-12-01T14:00:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "生日优惠制度取消"
+  },
+  {
+   "id": "zh-m55",
+   "lang": "zh",
+   "from": "6栋楼长 老钮 <niu.6dong@linli-mail.example>",
+   "to": "me@mybox.example",
+   "subject": "电梯年检+一点小事",
+   "body": "6栋的邻居们：\n\n① 1月19日上午9点到11点电梯年检，左边那台先停，右边那台后停，买菜的赶早。\n② 402的燃气安检没人在家，师傅周五再来一次，请留人。\n③ 物业中秋发给每户的那张理发券，有三户到现在来问我，我再说一遍：去年10月底就过期了，理发店也搬走了，别再跑。\n④ 楼道里的腌菜缸请搬走，味儿大。\n\n有事群里喊我，别半夜喊。\n老钮",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-13T19:27:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "邻居用券占座闲聊"
+  },
+  {
+   "id": "zh-m56",
+   "lang": "zh",
+   "from": "弈心圍棋院 <school@yixin-go.example>",
+   "to": "me@mybox.example",
+   "subject": "給想回來下棋的你",
+   "body": "郭同學 好久不見\n\n你最後一次來棋院是去年六月，那盤和周老師的讓四子棋下到一半，封手紙還夾在我的抽屜裡。\n\n聽說你換了工作，晚上比較有空了。周老師說，想請你回來免費上一個月的課，週二或週四晚班任選，教材也不用再買。這個月的額度已經幫你登記好，直接走進教室就可以。\n\n（方案代號：復課月/學號 G-0317/費用：0 元/可開始使用至結束之期限：民國 116 年 4 月 30 日）\n\n因為整個月的課必須在期限內上完，建議三月就來。那盤棋，輪到你下。\n\n弈心圍棋院 新竹\n電話 03-000-0172\n不便收信請回覆告知",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2027-01-19T12:25:00+08:00",
+   "gives": true,
+   "code": null,
+   "expires": "2027-04-30",
+   "kind": "棋院復課送一個月"
+  },
+  {
+   "id": "zh-m57",
+   "lang": "zh",
+   "from": "数据组 阚一鸣 <kan.yiming@guozhang-juice.example>",
+   "to": "me@mybox.example",
+   "subject": "双旦发券复盘(初版)",
+   "body": "各位,双旦数据出来了,先看大数:\n\n渠道      发放     核销    核销率\n短信      8,000    392     4.9%\n企微      3,500    511    14.6%\n店内扫码  1,200    684    57.0%\n\n店内扫码好看,但基本是本来就要买的人,增量我估计不到两成。\n短信那批建议停掉,成本每条4分5,划不来。\n14.6%的企微值得加码,春节可以做一版\"第二杯给爸妈\"。\n\n明细表放共享盘了,密码没变。有口径问题明早例会说。\n一鸣",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-05T17:58:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "活动复盘数据"
+  },
+  {
+   "id": "zh-m58",
+   "lang": "zh",
+   "from": "蘑菇云笔记 <billing@moguyun-note.example>",
+   "to": "me@mybox.example",
+   "subject": "专业版续费未成功",
+   "body": "您好，\n\n您的14天试用已于1月7日结束，我们尝试从尾号5520的银行卡扣取首月费用25元，但银行返回\"余额不足\"。\n\n接下来会怎样：\n1月11日 再次尝试扣款\n1月15日 仍未成功则转为免费版\n转为免费版后，超过1GB的附件变为只读，不会删除。\n\n更换付款方式：设置-订阅-支付\n若您本就不打算继续，什么都不用做。\n\n蘑菇云笔记 账单系统",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-08T05:33:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "试用结束扣款失败"
+  },
+  {
+   "id": "zh-m59",
+   "lang": "zh",
+   "from": "荃灣海濱薈 <promo@tw-seaside-mall.example>",
+   "to": "me@mybox.example",
+   "subject": "冬日賞：即日消費滿指定金額有禮",
+   "body": "12月15日至1月3日，荃灣海濱薈與你過冬！\n\n· 同日電子消費滿 $800，換領暖笠笠手套一對\n· 同日電子消費滿 $2,000，換領 $100 商場現金券\n· 數量有限，每日首 80 名，換完即止\n\n換領地點：二樓顧客服務台，須出示當日機印單據（最多兩張）及同名信用卡。\n珠寶金飾、藥房、增值服務及繳費單據不計算在內。\n\n商場聖誕樹旁設免費拍照區，逢星期六、日有氣球表演。\n泊車優惠詳情請參閱停車場告示。\n\n荃灣海濱薈保留一切最終決定權\n取消訂閱",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": true,
+   "receivedAt": "2026-12-15T11:30:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "商场满额赠送活动"
+  },
+  {
+   "id": "zh-m60",
+   "lang": "zh",
+   "from": "清耳助听器验配中心 <fitting@qinger-hearing.example>",
+   "to": "me@mybox.example",
+   "subject": "戴了三个月，还习惯吗？免费深度清洁一次等您来",
+   "body": "叔叔您好，我是验配师小丛。\n\n令郎说您最近看电视已经不用开到40格了，真替您高兴。\n\n耳机用久了，出声孔容易被耳垢堵住，声音会发闷，这不是机器坏了。标题里说的那次清洁，机器吸尘、换滤网、换耳塞都做，一分钱不收，到店跟前台说\"QING-0-HEAR\"或者直接说找小丛都行。没有时间限制，您腿脚不便，等天暖和了再来也不迟。\n\n平时晚上睡觉摘下来，打开电池仓，放进干燥盒。千万别用酒精擦。\n\n清耳助听器验配中心\n人民路钟楼东侧50米，门口有坡道",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-02T09:48:00+08:00",
+   "gives": true,
+   "code": "QING-0-HEAR",
+   "expires": null,
+   "kind": "助听器店回访赠保养"
+  },
+  {
+   "id": "zh-m61",
+   "lang": "zh",
+   "from": "骑鲸共享皮划艇 <deposit@qijing-kayak.example>",
+   "to": "me@mybox.example",
+   "subject": "押金已退",
+   "body": "您今天租用的双人艇（编号 27）已归还并检查完毕。\n\n租金：120元/2小时，已从预付款扣除\n押金：300元，已退回微信零钱，单号尾数 77410\n桨叶磕碰：轻微，不收费\n\n一般几分钟到账，如两小时后仍未看到，请把单号发给我们。\n水温只有9度了，本周末之后码头停航，明年三月再开。\n\n骑鲸共享皮划艇 东湖码头",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-06T16:41:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "押金退回零钱"
+  },
+  {
+   "id": "zh-m62",
+   "lang": "zh",
+   "from": "鼎豐烘焙原料行 會計 <acct@dingfeng-baking.example>",
+   "to": "me@mybox.example",
+   "subject": "折讓證明單 請用印後寄回",
+   "body": "您好：\n\n12/24 出貨之發酵奶油因外箱受潮，經協議以折讓處理，明細如下：\n\n原發票號碼 ZK-30418827\n品名 發酵奶油 1kg × 12\n折讓金額（未稅） NT$1,050\n營業稅 NT$53\n合計 NT$1,103\n\n此金額會從 1 月份貨款中直接扣除，貴店 1 月應付款將以扣除後金額開立對帳單。\n附件折讓證明單一式二聯，請蓋發票章後寄回一聯，謝謝。\n\n鼎豐烘焙原料行 會計 簡小姐",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-07T14:14:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "供应商折让单"
+  },
+  {
+   "id": "zh-m63",
+   "lang": "zh",
+   "from": "木鱼搬家 <feedback@muyu-moving.example>",
+   "to": "me@mybox.example",
+   "subject": "搬完家了，耽误您一分钟说说感受？",
+   "body": "您好，昨天为您服务的是冯师傅和小卓，4.2米厢货，全程3小时50分。\n\n想请您打个分：\n1 准不准时  2 东西有没有磕碰  3 有没有中途加价\n\n先说清楚，评价没有红包也没有券，平台不许我们拿东西换好评，差评我们照样看、照样改。\n如果发现有物件损坏，请在72小时内拍照发来，走理赔，跟评价是两回事。\n\n纸箱不要的话，周末可以上门回收。\n木鱼搬家",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2026-12-25T12:12:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "评价邀请，明确无奖励"
+  },
+  {
+   "id": "zh-m64",
+   "lang": "zh",
+   "from": "青嵐渡輪 客服組 <cs@qinglan-ferry.example>",
+   "to": "me@mybox.example",
+   "subject": "回覆您 1/9 反映之船班延誤",
+   "body": "林先生您好：\n\n來信已收到。1/9（六）16:20 往小琉球航班延後 35 分鐘開船，係因港區湧浪超過安全標準，經船長判斷暫緩離港。\n\n您詢問是否能提供補償，經查本公司運送契約第十一條，因海象所致之延誤不在補償範圍，故無法依您的要求提供票券或折抵，謹向您致歉。\n\n候船室座位不足一事我們已記錄，預計春節前增設 40 張折疊椅。\n如您當日曾改搭他船而未使用船票，可憑票根至售票口辦理退票。\n\n青嵐渡輪股份有限公司 客服組 敬啟",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-12T11:06:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "致歉信，无任何补偿"
+  },
+  {
+   "id": "zh-m65",
+   "lang": "zh",
+   "from": "上海佬理髮公司 <barber@shlo-barber.example>",
+   "to": "me@mybox.example",
+   "subject": "剪完個頭，滿唔滿意？",
+   "body": "程先生：\n\n昨日你坐三號櫈，由權叔操刀，飛髮連剃鬚合共 HK$220。權叔話你頭頂有兩個旋，旁邊唔可以剷得太高，已經寫低喺你張客人卡度，下次換師傅都知。\n\n| 送畀你 | 現金券 HK$60 |\n| 編號 | RETRO-HK60 |\n| 到期日 | 31/3/2027 |\n| 用得喺 | 飛髮、剃鬚、染髮（洗頭水除外） |\n\n年廿三至年廿九只收現金，同埋每位加收 $30 利是，呢張券嗰幾日都照用得。\n\n上海佬理髮公司\n北角 春秧街 閣樓\n新年前最後一日營業到夜晚八點",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-14T13:05:00+08:00",
+   "gives": true,
+   "code": "RETRO-HK60",
+   "expires": "2027-03-31",
+   "kind": "舊式理髮店回頭客現金券"
+  },
+  {
+   "id": "zh-m66",
+   "lang": "zh",
+   "from": "十八只爪寄养 <hello@shibazhua.example>",
+   "to": "me@mybox.example",
+   "subject": "春节寄养价目与空位",
+   "body": "您好，您问的春节寄养还有位置：\n\n2月3日—2月12日，共9晚\n中型犬 平日98元/晚，春节138元/晚\n9晚合计 1,242元\n接送（单程15公里内）40元\n\n订金300元，1月24日前付，取消不退。\n疫苗本、狗粮、一件有您味道的旧衣服，三样都要带。上次有只边牧想家，抱着主人的拖鞋睡了五天。\n\n想先来看环境的话，周末下午都可以，不用预约。\n十八只爪 小鹿",
+   "labels": [
+    "INBOX"
+   ],
+   "listUnsubscribe": false,
+   "receivedAt": "2027-01-17T10:10:00+08:00",
+   "gives": false,
+   "code": null,
+   "expires": null,
+   "kind": "宠物寄养新客报价单"
+  }
+ ]
+}
