@@ -20,6 +20,10 @@ export interface DetailCase {
   reply?: { must: string[]; mustNot: string[] };
 }
 export declare function loadDetailCases(set?: number): DetailCase[];
+export declare function settle(
+  given: Record<string, unknown>,
+  mail: DetailCase["mail"],
+): { state: string | null; send: string | null; ring: boolean; matter: string | null; situation: number | null };
 export declare function scoreDetail(
   cases: DetailCase[],
   given: { id: string }[],
