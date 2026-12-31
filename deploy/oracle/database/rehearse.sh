@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# The whole life of our own Postgres in one go, with made-up data only
+# (docs/deploy/own-database.md): a stand-in for Supabase, two "machines" on this one,
+# the move, a write after it, the death of the primary, and the way back with that write.
+# Needs docker, root, and packages/api with its dependencies. Touches no real server.
+#
+#   sudo -E deploy/oracle/database/rehearse.sh [number of mails]
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd); API=$(cd "$HERE/../../../packages/api" && pwd)
+T=$(mktemp -d); A=10.77.0.1 B=10.77.0.2 SB="postgresql://owner_sb:made-up@127.0.0.1:55439/app?sslmode=disable"
+export NO_PORT_UNIT=1 DB_ENV_EXTRA=$'LOG_DRIVER=json-file\nDB_OOM_SCORE=0'
+on() { local m=$1; shift; KLORN_DB_DIR=$T/$m KLORN_DB_NAME=rehearse-$m API_ENV_FILE=$T/api-$m/api.env API_PROJECT=rehearse-api "$@"; }
+BUCKET=''
+cleanup() {
+	[ -z "$BUCKET" ] || kill "$BUCKET" 2>/dev/null || true
+	docker rm -fv rehearse-api rehearse-a rehearse-b rehearse-supabase >/dev/null 2>&1 || true
+	docker volume rm rehearse-a_data rehearse-b_data >/dev/null 2>&1 || true
+	docker network rm rehearse-a_default rehearse-b_default >/dev/null 2>&1 || true
+	ip addr del $A/32 dev lo 2>/dev/null || true; ip addr del $B/32 dev lo 2>/dev/null || true; rm -rf "$T"
+}
+trap cleanup EXIT
+step() { echo; echo "== $* ($SECONDS s)"; }
+must_fail() { if "$@" >"$T/out" 2>&1; then echo "THIS SHOULD HAVE BEEN REFUSED: $*"; exit 1; fi; echo "refused, as it should: $(tail -1 "$T/out")"; }
+is() { [ "$1" = "$2" ] || { echo "WRONG: $3: $1, not $2"; exit 1; }; echo "ok: $3"; }
+sb() { docker exec -i -e PGPASSWORD=made-up rehearse-supabase psql -h 127.0.0.1 -U owner_sb -d app -X -qAt -v ON_ERROR_STOP=1 "$@"; }
+own() { docker exec -i -u postgres "rehearse-$1" psql -d klorn -X -qAt -v ON_ERROR_STOP=1 "${@:2}"; }
+ip addr add $A/32 dev lo; ip addr add $B/32 dev lo
+
+step "a stand-in for Supabase, our migrations, made-up data"
+docker run -d --name rehearse-supabase -p 127.0.0.1:55439:5432 -e POSTGRES_PASSWORD=made-up -e POSTGRES_DB=app postgres:17 >/dev/null
+for _ in $(seq 60); do docker exec rehearse-supabase pg_isready -q -h 127.0.0.1 && break; sleep 1; done
+docker exec -i rehearse-supabase psql -U postgres -d app -q <<'Q'
+create role anon; create role authenticated; create role service_role bypassrls;
+create role owner_sb login bypassrls createrole password 'made-up';
+alter database app owner to owner_sb; grant all on schema public to owner_sb; grant usage on schema public to anon, authenticated, service_role;
+grant set on parameter session_replication_role to owner_sb;
+alter default privileges for role owner_sb in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges for role owner_sb in schema public grant all on functions to anon, authenticated, service_role;
+Q
+(cd "$API" && DATABASE_URL=$SB npx prisma migrate deploy | tail -1)
+sb -v mails="${1:-2000}" <"$HERE/rehearsal-data.sql"
+# As in the live data: one migration name that stands twice.
+sb -c 'insert into "_prisma_migrations" select gen_random_uuid()::text, checksum, finished_at, migration_name, logs, now(), started_at, applied_steps_count from "_prisma_migrations" order by migration_name limit 1'
+
+step "primary on b, standby on a"
+on b "$HERE/setup.sh" primary $B $A
+# No machine logs in to the other. What crosses is sealed, and is kept here to look at.
+KA=$(on a "$HERE/setup.sh" key) KB=$(on b "$HERE/setup.sh" key)
+on b "$HERE/setup.sh" pack "$KA" >"$T/crossed"; on a "$HERE/setup.sh" standby $A $B <"$T/crossed"
+for m in a b; do mkdir -p "$T/api-$m"; (umask 077; printf 'FIRST=1\n# a remark\nDATABASE_URL=\x27%s\x27\nLAST="x = $y"' "$SB" >"$T/api-$m/api.env"); cp -p "$T/api-$m/api.env" "$T/before-$m"; done
+on a "$HERE/setup.sh" pack-source "$KB" >>"$T/crossed"; on a "$HERE/setup.sh" pack-source "$KB" | on b "$HERE/setup.sh" source
+must_fail on b "$HERE/setup.sh" source <"$T/crossed"
+is "$(cat "$T/b/source-url")" "$SB" "b knows where Supabase is"
+is "$(grep -c -e made-up -f <(cat "$T"/b/*-password) "$T/crossed")" 0 "nothing readable crossed"
+own b -c 'show server_version'; on b "$HERE/setup.sh" status; on a "$HERE/setup.sh" status
+
+step "the move is refused while a mail is held"
+sb -c "insert into \"HeldSend\"(id,\"userId\",kind,\"sendAt\",\"updatedAt\") values('h1','user-1','reply',now(),now())"
+must_fail on b "$HERE/move.sh" to-own
+sb -c "delete from \"HeldSend\""
+
+step "the move"
+on b "$HERE/move.sh" check
+on b "$HERE/move.sh" to-own
+is "$(sb -c 'create table x()' 2>&1 | grep -c read-only)" 1 "Supabase takes no more writes"
+must_fail on b "$HERE/move.sh" to-own
+docker run -d --name rehearse-api --label com.docker.compose.project=rehearse-api --label com.docker.compose.service=api postgres:17 sleep 600 >/dev/null
+must_fail on a "$HERE/use-database.sh" own
+docker rm -fv rehearse-api >/dev/null
+for m in a b; do on $m "$HERE/use-database.sh" own | tee -a "$T/said"; on $m "$HERE/use-database.sh" status | tee -a "$T/said"; done
+is "$(on a "$HERE/use-database.sh" status)" "$(on b "$HERE/use-database.sh" status)" "both sides use the same database"
+is "$(diff "$T/before-a" "$T/api-a/api.env" | grep -c '^[<>]')" 2 "one line changed, nothing else"
+is "$(stat -c %a "$T/api-a/api.env" "$T"/a/api-env/* | sort -u)" 600 "the file and its copies are for root only"
+is "$(grep -c -e made-up -e postgresql -f <(cat "$T"/b/*-password) "$T/said")" 0 "no value was shown"
+on a "$HERE/use-database.sh" own
+on a "$HERE/use-database.sh" back; is "$(cmp "$T/before-a" "$T/api-a/api.env" && echo same)" same "and back, byte for byte"
+on a "$HERE/use-database.sh" own
+is "$(stat -c %a "$T/b/database-url")" 600 "the address is readable for root only"
+url() { sed "s/^/DATABASE_URL=/" "$T/$1/database-url" >"$T/env"; docker run --rm --env-file "$T/env" postgres:17 sh -c 'u=$(echo "$DATABASE_URL" | sed "s/connection_limit=[0-9]*&//"); psql "$u" -X -qAt -c "$1"' - "$2"; }
+is "$(url b 'select ssl::text from pg_stat_ssl where pid=pg_backend_pid()')" true "a container of this machine connects, over TLS"
+(cd "$API" && DATABASE_URL=$(cat "$T/b/database-url") npx prisma migrate status | grep -i "up to date")
+url b "update \"User\" set name='written after the move' where id='user-1'"
+
+step "the nightly copy: restored, compared, encrypted, handed in through a link that only adds"
+cat >"$T/bucket.py" <<'P'
+import http.server, os, sys, hashlib, base64
+class H(http.server.BaseHTTPRequestHandler):
+    def do_PUT(self):
+        f = os.path.join(sys.argv[1], os.path.basename(self.path)); d = self.rfile.read(int(self.headers["Content-Length"]))
+        ok = not os.path.exists(f) and base64.b64encode(hashlib.md5(d).digest()).decode() == self.headers["Content-MD5"]
+        if ok: open(f, "wb").write(d)
+        self.send_response(200 if ok else 412); self.send_header("Content-Length", "0"); self.end_headers()
+    def log_message(self, *a): pass
+http.server.HTTPServer(("127.0.0.1", 55440), H).serve_forever()
+P
+mkdir "$T/bucket"; python3 "$T/bucket.py" "$T/bucket" & BUCKET=$!
+age-keygen -o "$T/key" 2>/dev/null
+(umask 077; printf 'AGE_RECIPIENT=%s\nUPLOAD_URL=http://127.0.0.1:55440/o/\nLINK_EXPIRES=2099-01-01\n' "$(age-keygen -y "$T/key")" >"$T/b/copy.env")
+on b "$HERE/copy-out.sh"; on b "$HERE/copy-out.sh" check
+is "$(head -c 21 "$T"/bucket/*.age)" "age-encryption.org/v1" "only the encrypted file left the machine"
+is "$(find "$T/b/work" -type f | wc -l)" 0 "nothing readable is left behind"
+on a "$HERE/copy-out.sh"
+
+step "the primary dies, a person promotes the standby"
+must_fail on a "$HERE/setup.sh" promote --old-is-off
+sleep 1; docker kill rehearse-b >/dev/null
+s=$SECONDS; on a "$HERE/setup.sh" promote --old-is-off; echo "took $((SECONDS - s)) s"
+on a "$HERE/use-database.sh" own
+is "$(url a "select name from \"User\" where id='user-1'")" "written after the move" "the last write is there"
+
+step "the old primary comes back: it does not start beside the new one"
+docker start rehearse-b >/dev/null; sleep 8
+docker logs --tail 1 rehearse-b
+is "$(docker exec rehearse-b pg_isready -q -h 127.0.0.1 && echo up || echo down)" down "no second primary"
+on b "$HERE/setup.sh" standby $B $A --replace-old-data
+own a -c "update \"User\" set name='written on a' where id='user-1'"; sleep 1
+is "$(own b -c "select name from \"User\" where id='user-1'")" "written on a" "the old machine now follows"
+
+step "the way back to Supabase, with everything written since"
+on b "$HERE/setup.sh" url
+cp -p "$T/b/source-url" "$T/a/source-url"
+on a "$HERE/move.sh" to-supabase
+is "$(sb -c "select name from \"User\" where id='user-1'")" "written on a" "the write after the move came along"
+is "$(sb -c "select count(*) from pg_class c, aclexplode(relacl) a where relnamespace='public'::regnamespace and a.grantee in (select oid from pg_roles where rolname in ('anon','authenticated'))")" 0 "no public role reaches a table"
+is "$(own a -c "select name from \"User\" where id='user-1'")" "written on a" "our own data is still there too"
+(cd "$API" && DATABASE_URL=$SB npx prisma migrate status | grep -i "up to date")
+
+step "an older copy: what must not run twice is closed before an API starts"
+sb <<'Q'
+insert into "HeldSend"(id,"userId",kind,"sendAt","updatedAt") values('h1','user-1','reply',now(),now()),('h2','user-1','reply',now(),now());
+update "HeldSend" set status='SENDING' where id='h2';
+insert into "Reminder"(id,"userId",title,"remindAt") values('old','user-1','x',now()-interval '3 days'),('since','user-1','x',now()-interval '1 hour'),('later','user-1','x',now()+interval '1 day');
+insert into "AutomationConfig"(id,"userId","attentionMode","updatedAt") values('c1','user-3','AUTO',now()) on conflict do nothing;
+Q
+sb -v copy_time="$(date -u -d '1 day ago' '+%F %RZ')" <"$HERE/before-start.sql"
+is "$(sb -c 'select string_agg(distinct status::text||coalesce("errorCode",$$$$),$$ $$) from "HeldSend"')" "FAILEDOUTCOME_UNKNOWN" "held mails do not leave"
+is "$(sb -c 'select string_agg(id||status, $$ $$ order by id) from "Reminder" where id in ($$old$$,$$since$$,$$later$$)')" "laterPENDING oldPENDING sinceSENT" "reminders since the copy count as sent"
+is "$(sb -c 'select "attentionMode" from "AutomationConfig" where id=$$c1$$')" BASIC "replies without a person are off"
+sb <"$HERE/after-sync.sql"
+is "$(sb -c 'select "attentionMode" from "AutomationConfig" where id=$$c1$$')" AUTO "and on again after the sync"
+echo; echo "ALL GOOD after $SECONDS s"
