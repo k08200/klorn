@@ -15,6 +15,7 @@ import Button from "./ui/button";
 import ErrorAlert from "./ui/error-alert";
 import { Input, Select } from "./ui/input";
 import StatusChip from "./ui/status-chip";
+import { useWorkModels, WorkModelsForm } from "./work-models-form";
 
 interface CuratedModelOption {
   id: string;
@@ -178,6 +179,7 @@ export function ByokKeysSection() {
   };
 
   const key = ownKeyView(status?.ownKey);
+  const workModels = useWorkModels();
 
   return (
     <section className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-5">
@@ -186,14 +188,14 @@ export function ByokKeysSection() {
         <p className="mt-1 text-role-body text-ink-mid">
           {t(locked ? "byok.bodyFree" : "byok.body")}
         </p>
-        {status?.activeModel && (
+        {status?.activeModel && !workModels.view && (
           <p className="mt-2 text-role-caption text-ink-dim">
             {t("byok.activeModel")} <span className="text-ink-mid">{status.activeModel}</span>
           </p>
         )}
       </header>
 
-      {loading ? (
+      {loading || workModels.loading ? (
         <div className="text-role-caption text-ink-dim">{t("common.loading")}</div>
       ) : (
         <div className="space-y-4">
@@ -296,7 +298,11 @@ export function ByokKeysSection() {
               </div>
             </div>
           )}
+          {workModels.view && (
+            <WorkModelsForm view={workModels.view} ownKey={status?.hasAnthropicApiKey === true} />
+          )}
           {(() => {
+            if (workModels.view) return null;
             const options = status?.availableModels ?? [];
             // Unpicked: show the model the chat surface actually runs
             // (CHAT_MODEL) when it is in the catalog, not merely index 0.

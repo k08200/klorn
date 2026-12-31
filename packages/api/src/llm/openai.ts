@@ -36,6 +36,7 @@ import {
 } from "./model-fallback.js";
 import { ownKeyFailureOf } from "./own-key-failure.js";
 import { captureLlmFailure } from "./report-llm-failure.js";
+import type { PinnedModels, WorkKind } from "./work-models.js";
 
 export { UserRateLimitedError };
 
@@ -74,6 +75,15 @@ export const DRAFT_MODEL = process.env.DRAFT_MODEL || JUDGE_MODEL;
 // Vision needs a multimodal model, so it keeps its own knob (a CHAT_MODEL
 // override may be text-only). Claude Haiku 5.5 reads images natively.
 export const VISION_MODEL = process.env.VISION_MODEL || DEFAULT_MODEL;
+
+/** Klorn's own model per kind of work: what "recommended" means (work-models.ts). */
+export const PINNED_MODELS: PinnedModels = {
+  sorting: JUDGE_MODEL,
+  summaries: MODEL,
+  chat: AGENT_MODEL,
+  drafts: DRAFT_MODEL,
+  agent: AGENT_MODEL,
+};
 
 /**
  * User-facing error thrown when every configured provider has failed.
@@ -131,6 +141,12 @@ export interface CompletionOptions {
    * user's chat preference never touches those.
    */
   useUserModel?: boolean;
+  /**
+   * The kind of AI work this call is, for the user's pick of model per kind
+   * (work-models.ts). Every call made for a user names one
+   * (own-key-surfaces-guard.test.ts), except reading pictures, which is pinned.
+   */
+  work?: WorkKind;
   /**
    * Told which provider and model actually served a successful call, after
    * failover. createCompletion returns a plain ChatCompletion with no provider
@@ -806,9 +822,13 @@ async function createCompletionWithFailover(
   // options.useUserModel. Judge/summarize/draft/vision keep their measured
   // pins — a chat preference must never silently change classification
   // quality. Reassign once so the provider call + cost ledgers agree.
+  const pinnedModel = params.model;
   if (options.useUserModel && options.credentials?.userModel) {
     params = { ...params, model: options.credentials.userModel };
   }
+  // Their pick for this kind of work, while that is open to them.
+  const picked = options.work && options.credentials?.workModels?.[options.work];
+  if (picked) params = { ...params, model: picked };
 
   // Per-user gates run BEFORE a background call queues for the shared pacer.
   // The pacer is one queue for every user: when these ran inside it, a call
@@ -948,7 +968,11 @@ async function createCompletionWithFailover(
     if (!playgroundOnly && isProviderUnavailable(provider.quotaKey)) continue;
 
     if (!onKlornKey && standsInForOwnKey(chain, i)) {
-      const allowed = await passKlornKeyGates(params.model, options, costGate);
+      // Klorn's key runs what the plan allows, not all the own key could.
+      const planModels = options.credentials?.planModels;
+      const wanted =
+        picked && planModels && !planModels.includes(picked) ? pinnedModel : params.model;
+      const allowed = await passKlornKeyGates(wanted, options, costGate);
       if (allowed !== params.model) params = { ...params, model: allowed };
       prebilledCents = estimatePrebillCents(params.model);
       onKlornKey = true;

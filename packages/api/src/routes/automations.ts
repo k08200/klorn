@@ -300,7 +300,7 @@ export async function automationRoutes(app: FastifyInstance) {
               { role: "user", content: guideline },
             ],
           },
-          { userId, credentials: await getUserLlmCredentials(userId) },
+          { userId, credentials: await getUserLlmCredentials(userId), work: "drafts" },
         );
         const advice = response.choices[0]?.message?.content?.trim();
         if (!advice) return reply.code(502).send({ error: "No advice produced" });

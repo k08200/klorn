@@ -96,6 +96,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per call by config.ts aiWeeklyLimitOpenTo() (billing/cost-guard.ts):
       // the AI limit per week, an account's own limit, and the bar in Settings.
       AI_WEEKLY_LIMIT_ENABLED: cohortCapableFlag(env, "AI_WEEKLY_LIMIT_ENABLED"),
+      // Read per call by llm/work-models.ts aiModelChoiceOpenTo(): the user picks
+      // the model for every kind of AI work, sorting included.
+      AI_MODEL_CHOICE_ENABLED: cohortCapableFlag(env, "AI_MODEL_CHOICE_ENABLED"),
       // Read per request by config.ts webForwardOpenTo(): Forward in the web
       // reader. Needs COMPOSE_V2_ENABLED too.
       WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),

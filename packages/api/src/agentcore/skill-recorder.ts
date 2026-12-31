@@ -242,6 +242,7 @@ async function generateSkillName(seq: ToolSequence, userId?: string): Promise<st
             userId,
             priority: "background" as const,
             credentials: await getUserLlmCredentials(userId),
+            work: "agent" as const,
           }
         : {},
     );

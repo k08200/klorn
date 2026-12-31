@@ -9,10 +9,12 @@
  * priced in MODEL_RATES (model-fallback.ts). Order matters: index 0 is the
  * recommended default.
  *
- * Scope: this choice applies ONLY to conversational surfaces (agent
+ * Scope: User.chatModel applies ONLY to conversational surfaces (agent
  * conversations / chat). The firewall judge, summaries, drafts, and vision
  * stay on their measured pins (JUDGE_MODEL etc.) — a user's chat preference
- * must never silently change classification quality.
+ * must never silently change classification quality. While
+ * AI_MODEL_CHOICE_ENABLED is on, the user picks per kind of work instead, sorting
+ * included (work-models.ts).
  */
 export interface CuratedModel {
   id: string;
@@ -55,6 +57,11 @@ export const CURATED_MODEL_IDS: ReadonlyArray<string> = CURATED_MODELS.map((m) =
 
 /** Recommended default for users who never picked (index 0 of the catalog). */
 export const DEFAULT_CHAT_MODEL = CURATED_MODELS[0].id;
+
+/** What a plan may run on Klorn's key: the one list per plan. */
+export function modelsForPlan(entitled: boolean): string[] {
+  return CURATED_MODELS.filter((m) => entitled || !m.requiresPro).map((m) => m.id);
+}
 
 export function isCuratedModel(id: string | null | undefined): boolean {
   return typeof id === "string" && CURATED_MODEL_IDS.includes(id);

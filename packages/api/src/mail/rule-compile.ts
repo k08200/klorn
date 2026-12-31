@@ -65,7 +65,7 @@ export async function compileRuleText(
       temperature: 0,
       max_tokens: 500,
     },
-    { userId, priority: "foreground", credentials },
+    { userId, priority: "foreground", credentials, work: "sorting" },
   );
   const content = completion.choices[0]?.message?.content ?? "";
 

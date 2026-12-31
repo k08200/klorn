@@ -44,16 +44,25 @@ function callText(source: string, open: number): string {
   return source.slice(open);
 }
 
-function sitesWithoutCredentials(): string[] {
+/** Call sites whose kind of work is named elsewhere, or that have none. */
+const WORK_ALLOWED: Readonly<Record<string, string>> = {
+  "agentcore/chat-engine.ts": "the turn's options say chat",
+  "pim/commitment-refiner.ts": "completionOptions says summaries",
+  "routes/email-attachments.ts": "reading pictures has its own pinned model",
+  "judge/v3/playground-facts.ts": "the public demo has no user",
+  "eval-v3/extract.ts": "offline eval",
+};
+
+function sitesWithout(word: RegExp, calls: RegExp): string[] {
   const found: string[] = [];
   for (const file of sourceFiles(SRC)) {
     const name = path.relative(SRC, file).split(path.sep).join("/");
     if (name.startsWith("llm/")) continue;
     const source = readFileSync(file, "utf8").replace(/^\s*(\*|\/\/).*$/gm, "");
-    for (const match of source.matchAll(CALL)) {
+    for (const match of source.matchAll(calls)) {
       if (/function\s+$/.test(source.slice(0, match.index))) continue;
       const text = callText(source, match.index + match[0].length - 1);
-      if (!/credentials/i.test(text)) found.push(name);
+      if (!word.test(text)) found.push(name);
     }
   }
   return [...new Set(found)];
@@ -61,7 +70,13 @@ function sitesWithoutCredentials(): string[] {
 
 describe("AI calls made for a user", () => {
   it("pass the user's credentials, or say here why not", () => {
-    const unexplained = sitesWithoutCredentials().filter((name) => !(name in ALLOWED));
+    const unexplained = sitesWithout(/credentials/i, CALL).filter((n) => !(n in ALLOWED));
+    expect(unexplained).toEqual([]);
+  });
+
+  it("name the kind of work, so the user's pick of model reaches them", () => {
+    const direct = /(?<![\w.])(createCompletion|createVisionCompletion)\(/g;
+    const unexplained = sitesWithout(/\bwork: "/, direct).filter((n) => !(n in WORK_ALLOWED));
     expect(unexplained).toEqual([]);
   });
 });
@@ -81,7 +96,7 @@ describe("an automatic reply", () => {
     await generateSmartReply("t", { from: "a@b.c", subject: "s", body: "b" }, "u1");
     expect(createCompletion.mock.calls[0]).toMatchObject([
       {},
-      { userId: "u1", priority: "background", credentials: own },
+      { userId: "u1", priority: "background", credentials: own, work: "drafts" },
     ]);
   });
 });

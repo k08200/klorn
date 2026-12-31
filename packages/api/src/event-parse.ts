@@ -79,7 +79,7 @@ export async function parseEventText(
       temperature: 0,
       max_tokens: 300,
     },
-    { userId, priority: "foreground", credentials },
+    { userId, priority: "foreground", credentials, work: "agent" },
   );
 
   const content = response.choices[0]?.message?.content ?? "";
