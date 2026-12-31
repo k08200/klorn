@@ -170,3 +170,32 @@ describe("change-plan", () => {
     expect((await request("POST", "/change-plan", { plan: "ENTERPRISE" })).statusCode).toBe(400);
   });
 });
+
+describe("extra usage", () => {
+  const buy = () => request("POST", "/extra-usage", {});
+  beforeEach(() => {
+    vi.stubEnv("EXTRA_USAGE_ENABLED", "true");
+    vi.stubEnv("PADDLE_EXTRA_USAGE_PRICE_ID", "pri_extra");
+  });
+
+  it("is sold to an account with a paid plan of its own", async () => {
+    state.user.plan = "MAX";
+    expect((await buy()).json()).toEqual({ url: "https://pay.example.test" });
+    expect(calls[0].body).toEqual({
+      items: [{ price_id: "pri_extra", quantity: 1 }],
+      custom_data: { userId: "u1", kind: "extra_usage" },
+    });
+  });
+
+  it.each([
+    ["Free", {}, "FREE"],
+    ["the switch off", { EXTRA_USAGE_ENABLED: "false" }, "PRO"],
+    ["the new plans off", { PLANS_V2_ENABLED: "false" }, "PRO"],
+    ["no price", { PADDLE_EXTRA_USAGE_PRICE_ID: "" }, "PRO"],
+  ])("is refused with %s", async (_why, env, plan) => {
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    state.user.plan = plan;
+    expect((await buy()).statusCode).toBe(409);
+    expect(calls).toEqual([]);
+  });
+});

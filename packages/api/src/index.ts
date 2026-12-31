@@ -334,6 +334,7 @@ try {
   warnOfSwitchesNotUnderstood();
   reportRolloutCohort([
     "PLANS_V2_ENABLED",
+    "EXTRA_USAGE_ENABLED",
     "KEYBOARD_TRIAGE",
     "COMPOSE_V2_ENABLED",
     "WEB_FORWARD_ENABLED",

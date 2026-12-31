@@ -50,12 +50,13 @@ interface Options {
   now?: string;
   more?: Record<string, unknown>;
   preview?: Record<string, unknown>;
+  extra?: Record<string, unknown>;
 }
 
 async function openPlans(page: Page, o: Options): Promise<{ posts: string[] }> {
   const posts: string[] = [];
   const free = o.state === "free";
-  const status = {
+  const status: Record<string, unknown> = {
     messageCount: 12,
     tokenUsage: 0,
     estimatedCost: 0,
@@ -89,7 +90,13 @@ async function openPlans(page: Page, o: Options): Promise<{ posts: string[] }> {
       }
       if (call.path === "/api/billing/status") return { body: status };
       if (call.path === "/api/usage/share") {
-        const share = { percent: 24, resetsAt: NEXT_WEEK, state: "open", ownKey: false };
+        const share = {
+          percent: o.extra ? 100 : 24,
+          resetsAt: NEXT_WEEK,
+          state: "open",
+          ownKey: false,
+          extra: o.extra,
+        };
         return { body: { share } };
       }
       if (call.path === "/api/usage/conversations") return { body: { conversations: [] } };
@@ -205,6 +212,21 @@ test("Pro changes to Max only after the cost was said", async ({ page }) => {
   await expect(card(page, "MAX")).toContainText("Current plan");
   expect(posts.at(-1)).toBe("/api/billing/change-plan MAX");
 });
+
+for (const lang of ["en", "ko", "zh"] as const) {
+  test(`extra usage says what is left and what 10 dollars add: ${lang}`, async ({ page }) => {
+    const extra = { leftPercent: 140, packPercent: 250, onSale: true };
+    const width = lang === "en" ? 1280 : 360;
+    await openPlans(page, { state: "pro", extra, lang, width });
+    expect(await horizontalOverflow(page)).toBe(0);
+    const buy = page.getByRole("button", { name: /\$10/ });
+    await expect(buy).toBeVisible();
+    expect((await buy.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator("main")).toContainText("140%");
+    await expect(page.locator("main")).toContainText("250%");
+    await picture(page, width, `extra-${lang}`);
+  });
+}
 
 test("what is switched off is not named, and Max waits until it is on sale", async ({ page }) => {
   await openPlans(page, { state: "free", more: { planExtras: [], maxCheckoutAvailable: false } });

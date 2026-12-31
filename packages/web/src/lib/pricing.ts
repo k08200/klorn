@@ -51,6 +51,8 @@ export const PRO_PRICE_NATIVE = "$34.99";
  * same amounts (web-plans-v2.test.ts compares the two).
  */
 export const NEW_PRO_PRICE_WEB = "$19.99";
+/** Extra AI usage, once (api billing/plan-prices.ts "extra"). */
+export const EXTRA_USAGE_PRICE = "$10";
 export const MAX_PRICE_WEB = "$49.99";
 
 /**

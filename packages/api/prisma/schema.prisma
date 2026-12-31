@@ -61,6 +61,10 @@ model User {
   /// When the one trial of Pro ends (billing/pro-trial.ts, PLANS_V2_ENABLED).
   /// null = never had one; 1970 = used up without having run.
   proTrialEndsAt             DateTime?
+  /// What is left of the extra usage the account bought, in US cents of AI at
+  /// list cost (billing/extra-usage.ts).
+  extraUsageCents            Int                        @default(0)
+  extraUsagePurchases        ExtraUsagePurchase[]
   /// The account's own weekly AI limit in US cents (billing/account-ai-limit.ts,
   /// AI_WEEKLY_LIMIT_ENABLED), read before the plan's; null = the plan's. The
   /// migration's CHECK keeps it from 1 to 100000: 0 would mean no limit at all.
@@ -3033,6 +3037,18 @@ model WeeklyTaste {
   @@id([userId, week, kind])
 }
 
+/// Extra AI usage somebody bought (billing/extra-usage.ts). The key is Paddle's
+/// transaction, so a repeated webhook credits nothing twice.
+model ExtraUsagePurchase {
+  transactionId String   @id
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grantedCents  Int
+  createdAt     DateTime @default(now())
+
+  @@index([userId])
+}
+
 /// An address that had its trial of Pro, as a keyed hash (billing/pro-trial-start.ts).
 /// Belongs to no user: it outlives the account, so a new sign-up gets no second one.
 model TrialClaim {
@@ -3793,15 +3809,17 @@ enum WaitlistStatus {
 // calls succeed. Free models add 0 — they still appear so we can see
 // "how active was this user today" even when the cost is zero.
 model LlmCostLedger {
-  id        String   @id @default(uuid())
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  dayKey    String // "YYYY-MM-DD" in UTC, stable for fast upsert
-  cents     Int      @default(0) // accumulated USD cents
-  callCount Int      @default(0)
-  lastModel String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dayKey     String // "YYYY-MM-DD" in UTC, stable for fast upsert
+  cents      Int      @default(0) // accumulated USD cents
+  /// The part of `cents` that bought extra usage paid for: no limit counts it.
+  extraCents Int      @default(0)
+  callCount  Int      @default(0)
+  lastModel  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@unique([userId, dayKey])
 }

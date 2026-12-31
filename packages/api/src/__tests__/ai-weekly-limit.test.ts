@@ -184,6 +184,7 @@ describe("the bar", () => {
       ownKey: false,
       ownSharePercent: null,
       ownKeyUse: null,
+      extra: null,
     });
   });
 

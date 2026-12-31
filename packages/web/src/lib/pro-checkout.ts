@@ -20,12 +20,21 @@ export type CheckoutOutcome =
   | "unsafe"
   | "failed";
 
-export async function startProCheckout(plan: "PRO" | "MAX" = "PRO"): Promise<CheckoutOutcome> {
+export function startProCheckout(plan: "PRO" | "MAX" = "PRO"): Promise<CheckoutOutcome> {
+  return startCheckout("/api/billing/checkout", { plan });
+}
+
+/** Extra AI usage, once (api billing/extra-usage.ts). */
+export function startExtraUsageCheckout(): Promise<CheckoutOutcome> {
+  return startCheckout("/api/billing/extra-usage", {});
+}
+
+async function startCheckout(path: string, body: Record<string, string>): Promise<CheckoutOutcome> {
   let url: string | undefined;
   try {
-    ({ url } = await apiFetch<{ url: string }>("/api/billing/checkout", {
+    ({ url } = await apiFetch<{ url: string }>(path, {
       method: "POST",
-      body: JSON.stringify({ plan }),
+      body: JSON.stringify(body),
     }));
   } catch (err) {
     return isAlreadySubscribedRefusal(err) ? "alreadySubscribed" : "failed";

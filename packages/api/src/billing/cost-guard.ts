@@ -37,6 +37,7 @@ import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { DAYS_IN_WEEK, utcDayKey, weekStart } from "./ai-week.js";
 import { notifyCostCapTrip } from "./cost-trip-alert.js";
+import { takeExtraUsage, usableExtraCents } from "./extra-usage.js";
 import { globalDailyCapCents } from "./global-cost-ceiling.js";
 import { runningTrialEnd } from "./pro-trial.js";
 import { sortingShareCents } from "./sorting-share.js";
@@ -77,6 +78,8 @@ interface ResolvedCap {
   accountLimit?: boolean;
   /** The share of the week's limit the user allows themselves (own-ai-limit.ts). */
   ownSharePercent?: number | null;
+  /** Extra usage the account bought and has left (extra-usage.ts), in cents. */
+  extraCents?: number;
 }
 
 /**
@@ -111,6 +114,7 @@ async function resolveCapCents(userId: string): Promise<ResolvedCap> {
     weekCents: own.weekCents > 0 ? Math.max(own.weekCents, weekPool ?? 0) : 0,
     freeCapApplied: false,
     ownSharePercent: own.ownSharePercent,
+    extraCents: own.extraCents,
   };
 }
 
@@ -174,7 +178,12 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
         plan: true,
         role: true,
         ...(weekly
-          ? { aiWeeklyLimitCents: true, aiOwnSharePercent: true, proTrialEndsAt: true }
+          ? {
+              aiWeeklyLimitCents: true,
+              aiOwnSharePercent: true,
+              proTrialEndsAt: true,
+              extraUsageCents: true,
+            }
           : {}),
       },
     });
@@ -186,7 +195,9 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
         ? planCapsV2(runningTrialEnd({ ...user, id: userId }) ? "PRO" : user.plan, user.role)
         : planCaps(free, weekly);
     const caps = withAccountLimit(plan, user?.aiWeeklyLimitCents);
-    return weekly ? { ...caps, ownSharePercent: user?.aiOwnSharePercent } : caps;
+    if (!weekly) return caps;
+    const extraCents = user ? usableExtraCents(user) : 0;
+    return { ...caps, ownSharePercent: user?.aiOwnSharePercent, extraCents };
   } catch (err) {
     // Fail OPEN to the normal cap (not closed to the free cap) — a deliberate
     // tradeoff. resolveCapCents runs for EVERY user, so failing closed to the
@@ -261,11 +272,15 @@ async function readSpent(userId: string, weekly: boolean, now: Date): Promise<Sp
   }
   const rows = await prisma.llmCostLedger.findMany({
     where: { userId, dayKey: { gte: utcDayKey(weekStart(now)) } },
-    select: { dayKey: true, cents: true },
+    select: { dayKey: true, cents: true, extraCents: true },
   });
+  // What bought extra usage paid for is no part of the week.
+  const counted = (row: { cents: number; extraCents?: number }) =>
+    row.cents - (row.extraCents ?? 0);
+  const todays = rows.find((row) => row.dayKey === today);
   return {
-    day: rows.find((row) => row.dayKey === today)?.cents ?? 0,
-    week: rows.reduce((sum, row) => sum + row.cents, 0),
+    day: todays ? counted(todays) : 0,
+    week: rows.reduce((sum, row) => sum + counted(row), 0),
   };
 }
 
@@ -289,21 +304,25 @@ function ownLimitCents(caps: ResolvedCap): number {
  * The limits in force. Past several, the first is the one to name: the user's
  * own, which they can change at once, then the week's, then the day's. Sorting
  * is not held to the user's own limit: mail never stops being sorted for it.
+ * Extra usage the account bought lengthens the week and lifts the daily brake;
+ * the user's own limit it leaves alone.
  */
 function linesFor(caps: ResolvedCap, spent: Spent, reserved: boolean | undefined): Line[] {
   const own = reserved ? 0 : ownLimitCents(caps);
+  const extra = caps.weekCents > 0 ? (caps.extraCents ?? 0) : 0;
+  const week = effectiveCap(caps.weekCents, reserved, DAYS_IN_WEEK);
   const lines: Line[] = [
     { period: "week", usedCents: spent.week, capCents: own, fullCents: own, own: true },
     {
       period: "week",
       usedCents: spent.week,
-      capCents: effectiveCap(caps.weekCents, reserved, DAYS_IN_WEEK),
+      capCents: week > 0 ? week + extra : week,
       fullCents: caps.weekCents,
     },
     {
       period: "day",
       usedCents: spent.day,
-      capCents: effectiveCap(caps.capCents, reserved),
+      capCents: extra > 0 ? 0 : effectiveCap(caps.capCents, reserved),
       fullCents: caps.capCents,
     },
   ];
@@ -390,6 +409,28 @@ export async function checkCostGate(
   return result;
 }
 
+/**
+ * What this call used past the week's own amount, paid from the extra usage the
+ * account bought. `caps` and `spent` are as they stand after the call; the
+ * answer is both as they stand once it is paid.
+ */
+async function payFromExtraUsage(
+  userId: string,
+  dayKey: string,
+  caps: ResolvedCap,
+  spent: Spent,
+  call: { cents: number; reserved: boolean | undefined },
+): Promise<{ caps: ResolvedCap; spent: Spent }> {
+  const extra = caps.extraCents ?? 0;
+  if (extra <= 0 || caps.weekCents <= 0) return { caps, spent };
+  const past = spent.week - effectiveCap(caps.weekCents, call.reserved, DAYS_IN_WEEK);
+  const taken = await takeExtraUsage(userId, dayKey, Math.min(call.cents, past, extra));
+  return {
+    caps: { ...caps, extraCents: extra - taken },
+    spent: { day: spent.day - taken, week: spent.week - taken },
+  };
+}
+
 /** Where the account stands this week, for the bar in Settings (ai-share.ts). */
 export interface WeekStanding {
   /** Used this week, with what is still too small for the ledger's whole cents. */
@@ -397,6 +438,8 @@ export interface WeekStanding {
   limitCents: number;
   /** The share of it the user allows themselves; null = no limit of their own. */
   ownSharePercent: number | null;
+  /** Extra usage left (extra-usage.ts), in cents. */
+  extraCents: number;
   /** What the gate would say to an ordinary call, and to mail sorting. */
   ordinary: CostGateResult;
   sorting: CostGateResult;
@@ -415,6 +458,7 @@ export async function readWeekStanding(
     usedCents: spent.week + (carried?.dayKey === utcDayKey(now) ? carried.frac : 0),
     limitCents: caps.weekCents,
     ownSharePercent: caps.ownSharePercent ?? null,
+    extraCents: caps.extraCents ?? 0,
     ordinary: assess(caps, spent, false).result,
     sorting: assess(caps, spent, true).result,
   };
@@ -530,9 +574,13 @@ export async function recordCostUsage(
     // Commit the carry only after the DB write landed: on failure the whole
     // charge is dropped (existing best-effort contract), not half-absorbed.
     fractionalCarry.set(userId, { dayKey, frac: nextFrac });
-    const caps = await resolveCapCents(userId);
-    const weekly = caps.weekCents > 0;
-    const spent = weekly ? await readSpent(userId, true, now) : { day: row.cents, week: row.cents };
+    const resolved = await resolveCapCents(userId);
+    const weekly = resolved.weekCents > 0;
+    const used = weekly ? await readSpent(userId, true, now) : { day: row.cents, week: row.cents };
+    const { caps, spent } = await payFromExtraUsage(userId, dayKey, resolved, used, {
+      cents: wholeCents,
+      reserved: options.reserved,
+    });
     const crossed = linesFor(caps, spent, options.reserved).find((line) => roomIn(line) < 0);
     // The increment that crossed the REAL ceiling — surface it (deduped per day).
     if (crossed) reportTrip(userId, caps, crossed);

@@ -4,6 +4,7 @@ import { useId } from "react";
 import { type AiShare, shareMoment, shareStateKey, showsBar } from "../lib/ai-share";
 import { useT } from "../lib/i18n";
 import { useDisplayTimeZone } from "../lib/use-time-zone";
+import { ExtraUsage } from "./extra-usage";
 import { OwnAiLimitForm } from "./own-ai-limit-form";
 
 /**
@@ -59,6 +60,7 @@ export function AiShareCard({ share, heading: Heading }: { share: AiShare; headi
           {t(stateKey, { when: shareMoment(share.resumesAt ?? share.resetsAt, locale, timeZone) })}
         </p>
       )}
+      <ExtraUsage share={share} heading={Heading === "h2" ? "h3" : "h4"} />
       <OwnAiLimitForm share={share} heading={Heading === "h2" ? "h3" : "h4"} />
     </section>
   );

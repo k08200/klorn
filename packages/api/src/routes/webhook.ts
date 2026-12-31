@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type Stripe from "stripe";
 import { ADVERTISED_PRO_PRICE_WEB } from "../billing/advertised-price.js";
 import { cancelOrphanSubscription } from "../billing/cancel-orphan-subscription.js";
+import { creditExtraUsage } from "../billing/extra-usage.js";
 import { verifyPaddleSignature } from "../billing/paddle.js";
 import { checkPlanPaddlePriceEvent } from "../billing/paddle-plan-price-check.js";
 import { checkPaddlePriceEvent } from "../billing/paddle-price-check.js";
@@ -443,6 +444,8 @@ export async function webhookRoutes(app: FastifyInstance) {
             "/settings/team",
           );
         }
+      } else if (body.event_type === "transaction.completed") {
+        await creditExtraUsage(body.data);
       } else if (body.event_type === "transaction.payment_failed") {
         const customerId = body.data.customer_id;
         const user = customerId

@@ -6,10 +6,12 @@
  * (team-cost-pool.ts).
  */
 
+import { extraUsageOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import { nextWeekStart } from "./ai-week.js";
 import { type CostGateResult, readWeekStanding, type WeekStanding } from "./cost-guard.js";
+import { EXTRA_USAGE_GRANT_CENTS, extraUsageOnSaleTo } from "./extra-usage.js";
 import {
   canLimitOwnKey,
   type OwnKeyLimit,
@@ -45,6 +47,16 @@ export interface AiShare {
   ownSharePercent: number | null;
   /** Null without an own key, or where its use is not measured. */
   ownKeyUse: OwnKeyShare | null;
+  /** Bought extra usage; null = none left and none for sale to this account. */
+  extra: ExtraShare | null;
+}
+
+/** Extra usage in percent of the account's own week: over 100 is more than one week. */
+export interface ExtraShare {
+  leftPercent: number;
+  /** What one purchase adds. */
+  packPercent: number;
+  onSale: boolean;
 }
 
 /** How the user's own key stands against the limit its owner set for it. */
@@ -97,6 +109,25 @@ async function readOwnKeyShare(userId: string, now: Date): Promise<OwnKeyShare |
   };
 }
 
+async function readExtraShare(
+  userId: string,
+  { extraCents, limitCents }: WeekStanding,
+): Promise<ExtraShare | null> {
+  const user = extraUsageOpenTo(userId)
+    ? await prisma.user.findUnique({ where: { id: userId }, select: { plan: true } })
+    : null;
+  // The own plan is what may buy it. effective-tier: own plan
+  const onSale = user !== null && extraUsageOnSaleTo(userId, user.plan);
+  if (!onSale && extraCents <= 0) return null;
+  const ofWeek = (cents: number) =>
+    cents > 0 ? Math.max(1, Math.floor((cents / limitCents) * 100)) : 0;
+  return {
+    leftPercent: ofWeek(extraCents),
+    packPercent: ofWeek(EXTRA_USAGE_GRANT_CENTS),
+    onSale,
+  };
+}
+
 /** Null while the weekly limit is not on for the user, or no limit applies. */
 export async function readAiShare(
   userId: string,
@@ -118,5 +149,6 @@ export async function readAiShare(
     ownKey,
     ownSharePercent: standing.ownSharePercent,
     ownKeyUse: ownKey ? await readOwnKeyShare(userId, now) : null,
+    extra: await readExtraShare(userId, standing),
   };
 }

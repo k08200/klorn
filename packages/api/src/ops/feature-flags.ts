@@ -99,6 +99,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per call by config.ts plansV2OpenTo(): the plans of 31 Dec 2026
       // (weekly amounts, Free's weekly tastes, the trial, Max, strict webhooks).
       PLANS_V2_ENABLED: cohortCapableFlag(env, "PLANS_V2_ENABLED"),
+      // Read per call by config.ts extraUsageOpenTo() (billing/extra-usage.ts):
+      // the sale of extra AI usage. Needs PLANS_V2_ENABLED too.
+      EXTRA_USAGE_ENABLED: cohortCapableFlag(env, "EXTRA_USAGE_ENABLED"),
       // Read per call by llm/work-models.ts aiModelChoiceOpenTo(): the user picks
       // the model for every kind of AI work, sorting included.
       AI_MODEL_CHOICE_ENABLED: cohortCapableFlag(env, "AI_MODEL_CHOICE_ENABLED"),

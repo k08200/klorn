@@ -131,7 +131,7 @@ describe("cost cap — TEAMS_ENABLED on, seat holder", () => {
     // cents only. Read once for the organization; my own share is left out
     // of my pool arithmetic.
     expect(args.where).toEqual({ userId: { in: ["u-owner", "u-me"] }, dayKey: TODAY });
-    expect(args._sum).toEqual({ cents: true });
+    expect(args._sum).toEqual({ cents: true, extraCents: true });
   });
 
   it("counts every other seated member as at least half a seat target", async () => {

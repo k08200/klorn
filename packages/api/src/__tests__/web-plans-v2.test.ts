@@ -1,6 +1,7 @@
 /** The plan screen of 31 Dec 2026 (packages/web/src/lib/plans-v2.ts) against what the server sells and gives. */
 
 import { describe, expect, it } from "vitest";
+import { leftoverOf, parseAiShare } from "../../../web/src/lib/ai-share.js";
 import {
   type CardEnd,
   cardEnd,
@@ -12,6 +13,7 @@ import {
   WEEKLY_TASTES,
 } from "../../../web/src/lib/plans-v2.js";
 import {
+  EXTRA_USAGE_PRICE,
   FORMER_PRO_PRICE,
   formerProPrice,
   MAX_PRICE_WEB,
@@ -102,6 +104,23 @@ describe("before a change of plan", () => {
     const won = changeSentence({ dueNow: 29000, thenMonthly: 65000, currency: "KRW" }, "ko");
     expect(won.vars.now).toContain("29,000");
     expect(changeSentence({ ...preview, dueNow: null }, "en").key).toBe("plans.change.unknown");
+  });
+});
+
+describe("extra usage", () => {
+  const share = { percent: 100, resetsAt: "2027-01-04T00:00:00Z", state: "open" };
+  it("costs what Paddle is held to", () => {
+    expect(cents(EXTRA_USAGE_PRICE)).toBe(PLAN_PRICES.extra.cents);
+  });
+  it("is read as a share of a week, more than one too", () => {
+    const extra = { leftPercent: 250, packPercent: 250, onSale: true };
+    expect(parseAiShare({ ...share, extra })?.extra).toEqual(extra);
+    expect(leftoverOf(extra)).toEqual(["extraUsage.left", { percent: "250" }]);
+    expect(leftoverOf({ ...extra, leftPercent: 0 })[0]).toBe("extraUsage.none");
+  });
+  it("is absent for an older API or junk", () => {
+    expect(parseAiShare(share)?.extra).toBeNull();
+    expect(parseAiShare({ ...share, extra: { leftPercent: -1 } })?.extra).toBeNull();
   });
 });
 

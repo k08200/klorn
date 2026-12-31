@@ -2403,6 +2403,13 @@ const en: Record<string, string> = {
   "workModels.saved": "Your choice of model is saved.",
   "workModels.error": "Could not save your choice. Try again.",
   "aiShare.ownKeyTitle": "Your own key this week",
+  "extraUsage.title": "Extra usage",
+  "extraUsage.left": "You have {percent}% of a week of AI left.",
+  "extraUsage.none": "You have none left.",
+  "extraUsage.how": "It is used only when this week's AI use is up, and it stays until it is used.",
+  "extraUsage.offer":
+    "{price} once adds about {percent}% of a week of AI. It is there within a minute of paying.",
+  "extraUsage.buy": "Buy extra usage for {price}",
   "ownAiLimit.title": "Your own limit",
   "ownAiLimit.shareLabel": "Use at most",
   "ownAiLimit.shareNone": "All of it (no limit of your own)",

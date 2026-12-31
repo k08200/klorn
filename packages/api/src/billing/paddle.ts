@@ -131,10 +131,12 @@ export async function createPaddleCheckout(opts: {
   email: string;
   /** The price to sell; the Pro price unless another plan is asked for. */
   priceId?: string;
+  /** What the transaction is for, when it is no subscription (extra-usage.ts). */
+  kind?: string;
 }): Promise<string> {
   const data = (await paddleFetch("/transactions", {
     items: [{ price_id: opts.priceId ?? process.env.PADDLE_PRO_PRICE_ID, quantity: 1 }],
-    custom_data: { userId: opts.userId },
+    custom_data: { userId: opts.userId, ...(opts.kind ? { kind: opts.kind } : {}) },
   })) as { data?: { checkout?: { url?: string | null } } };
   const url = data?.data?.checkout?.url;
   if (!url) {

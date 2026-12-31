@@ -132,14 +132,14 @@ async function readSeatedSpend(
         userId: { in: [...seat.seatedUserIds] },
         dayKey: period === "day" ? sinceKey : { gte: sinceKey },
       },
-      _sum: { cents: true },
+      _sum: { cents: true, extraCents: true },
     })
     .catch((err: unknown) => {
       remember(key, { sinceKey, expiresAt: now + FAILURE_TTL_MS, spent: null });
       throw err;
     });
   const spent: ReadonlyMap<string, number> = new Map(
-    rows.map((row) => [row.userId, row._sum.cents ?? 0]),
+    rows.map((row) => [row.userId, (row._sum.cents ?? 0) - (row._sum.extraCents ?? 0)]),
   );
   remember(key, { sinceKey, expiresAt: now + SPEND_TTL_MS, spent });
   return spent;

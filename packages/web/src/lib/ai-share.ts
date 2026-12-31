@@ -16,6 +16,15 @@ export interface AiShare {
   ownSharePercent: number | null;
   /** The limit on the user's own key; null = no key, or its use is not measured. */
   ownKeyUse: OwnKeyUse | null;
+  /** Extra usage; null = none left and none for sale to this account. */
+  extra: ExtraShare | null;
+}
+
+/** In percent of the account's own week: over 100 is more than one week. */
+export interface ExtraShare {
+  leftPercent: number;
+  packPercent: number;
+  onSale: boolean;
 }
 
 /** `amount` is US cents for "usd", tokens for "tokens". */
@@ -50,6 +59,23 @@ function parseOwnKeyUse(raw: unknown): OwnKeyUse | null {
   return { limit: { unit: limit.unit, amount: limit.amount }, percent };
 }
 
+function parseExtra(raw: unknown): ExtraShare | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { leftPercent, packPercent, onSale } = raw as Partial<Record<keyof ExtraShare, unknown>>;
+  if (!isShareOfWeeks(leftPercent) || !isShareOfWeeks(packPercent)) return null;
+  return { leftPercent, packPercent, onSale: onSale === true };
+}
+
+function isShareOfWeeks(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0;
+}
+
+/** The sentence that says what is left, for the i18n `t`. */
+export function leftoverOf({ leftPercent }: ExtraShare): [string, { percent: string }] {
+  const key = leftPercent > 0 ? "extraUsage.left" : "extraUsage.none";
+  return [key, { percent: String(leftPercent) }];
+}
+
 function isInstant(value: unknown): value is string {
   return typeof value === "string" && !Number.isNaN(Date.parse(value));
 }
@@ -70,6 +96,7 @@ export function parseAiShare(raw: unknown): AiShare | null {
     ownKey: ownKey === true,
     ownSharePercent: isPercent(value.ownSharePercent) ? value.ownSharePercent : null,
     ownKeyUse: parseOwnKeyUse(value.ownKeyUse),
+    extra: parseExtra(value.extra),
   };
 }
 

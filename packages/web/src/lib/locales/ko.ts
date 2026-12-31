@@ -2385,6 +2385,13 @@ const ko: Record<string, string> = {
   "workModels.saved": "모델을 저장했습니다.",
   "workModels.error": "모델을 저장하지 못했습니다. 다시 시도하세요.",
   "aiShare.ownKeyTitle": "이번 주 내 키 사용량",
+  "extraUsage.title": "추가 사용량",
+  "extraUsage.left": "일주일 AI 사용량의 {percent}%만큼 남아 있습니다.",
+  "extraUsage.none": "남은 추가 사용량이 없습니다.",
+  "extraUsage.how": "이번 주 AI 사용량을 다 쓴 뒤에만 쓰이고, 다 쓸 때까지 없어지지 않습니다.",
+  "extraUsage.offer":
+    "{price}를 한 번 결제하면 일주일 AI 사용량의 약 {percent}%가 더해집니다. 결제 후 1분 안에 들어옵니다.",
+  "extraUsage.buy": "{price}로 추가 사용량 구매",
   "ownAiLimit.title": "내가 정하는 한도",
   "ownAiLimit.shareLabel": "최대 사용량",
   "ownAiLimit.shareNone": "전부 사용 (따로 정한 한도 없음)",

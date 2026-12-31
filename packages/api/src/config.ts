@@ -190,6 +190,13 @@ export function plansV2Live(): boolean {
   return PAYWALL_ENABLED && flagMode(PLANS_V2_FLAG) !== "off";
 }
 
+// Extra AI usage is for sale to paid plans (billing/extra-usage.ts), only together
+// with the plans above. OFF by default, cohort-capable, read per call.
+export const EXTRA_USAGE_FLAG = "EXTRA_USAGE_ENABLED";
+export function extraUsageOpenTo(userId: string): boolean {
+  return plansV2OpenTo(userId) && featureOpenTo(userId, [EXTRA_USAGE_FLAG]);
+}
+
 // The user is told when their own AI key stops working: once in the app, and next
 // to the key in Settings (llm/own-key-status.ts). Work goes on on Klorn's key
 // within the plan's limit either way. OFF by default, cohort-capable, read per call.

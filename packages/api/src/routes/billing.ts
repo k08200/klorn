@@ -12,6 +12,7 @@ import {
   previewPlanChange,
 } from "../billing/change-plan.js";
 import { type FreeAllowance, readFreeAllowance } from "../billing/cost-guard.js";
+import { extraUsageCheckoutUrl, extraUsageOnSaleTo } from "../billing/extra-usage.js";
 import {
   cancelPaddleSubscription,
   createPaddleCheckout,
@@ -308,6 +309,27 @@ export async function billingRoutes(app: FastifyInstance) {
       });
 
       return { url: session.url };
+    },
+  );
+
+  // POST /api/billing/extra-usage — the checkout for extra AI usage, once
+  // (billing/extra-usage.ts). The webhook credits it when Paddle has the money.
+  app.post(
+    "/extra-usage",
+    { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
+    async (request, reply) => {
+      const user = await prisma.user.findUnique({
+        where: { id: getUserId(request) },
+        select: { id: true, email: true, plan: true },
+      });
+      if (!user) return reply.code(404).send({ error: "User not found" });
+      // Sold on top of a plan the account pays for itself. effective-tier: own plan
+      if (!extraUsageOnSaleTo(user.id, user.plan)) {
+        return reply
+          .code(409)
+          .send({ error: "Extra usage is not on sale for this account.", code: "NOT_ON_SALE" });
+      }
+      return { url: await extraUsageCheckoutUrl(user) };
     },
   );
 
