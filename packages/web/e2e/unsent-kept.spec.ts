@@ -194,7 +194,8 @@ test.describe("beside the card that offers notifications", () => {
     consoleGuard,
     browserName,
   }) => {
-    // The reload cuts the list that is being fetched, and these two say so.
+    // The reload cuts the list that is being fetched, and these two say so. Firefox
+    // prints no text of an Error; what it is about is pinned by WebKit's line here.
     if (browserName === "webkit")
       consoleGuard.allow(/^\[client error\] TypeError: Load failed \{scope: email\.v2\.load,/);
     if (browserName === "firefox") consoleGuard.allow(/^\[client error\] \S+ JSHandle@object$/);
