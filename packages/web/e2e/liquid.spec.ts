@@ -483,6 +483,8 @@ const wordsIn = (at: string) =>
 /** Browsers differ in whether they were ever asked: here the card that asks stands. */
 const neverAsked = (page: Page) =>
   page.addInitScript(() => {
+    // A phone's browser has none outside an installed app.
+    if (!("Notification" in window)) return;
     Object.defineProperty(Notification, "permission", { get: () => "default" });
   });
 
@@ -841,8 +843,27 @@ for (const [size, width, height, path] of [
             if (/auto|scroll/.test(getComputedStyle(at).overflowY)) at.scrollTop = y;
           }
         }, top);
-      for (const top of [0, 93, 240, 377]) {
+      for (const top of [0, 93, 320, 460]) {
+        const row = page.locator("[data-triage-row]").nth(8);
+        const y = () => row.evaluate((el) => el.getBoundingClientRect().top);
+        const [from, was] = [
+          await y(),
+          await head.evaluate((el) => el.getBoundingClientRect().top),
+        ];
+        const went =
+          top -
+          (await head.evaluate(
+            (el) => (el.closest("[data-mail-scroll]") ?? el.closest("#main"))?.scrollTop ?? 0,
+          ));
         await scrollTo(top);
+        // The rows move by what was scrolled and by nothing else.
+        await page.waitForTimeout(250);
+        expect(Math.abs(from - (await y()) - went)).toBeLessThanOrEqual(1);
+        // The whole head goes with them.
+        if (size !== "table" && top === 93) {
+          const now = await head.evaluate((el) => el.getBoundingClientRect().top);
+          expect(Math.abs(was - now - went)).toBeLessThanOrEqual(1);
+        }
         await page.waitForTimeout(120);
         const at = await head.evaluate((el) => {
           const { top, height } = el.getBoundingClientRect();
@@ -854,12 +875,12 @@ for (const [size, width, height, path] of [
           };
         });
         expect(at.y).toBe(top);
-        if (top === 240) stays = at.from;
-        if (top > 240) expect(at.from).toBe(stays);
+        if (top === 320) stays = at.from;
+        if (top > 320) expect(at.from).toBe(stays);
         if (size !== "table" && top === 0) expect(at.height).toBeGreaterThan(120);
-        if (size !== "table" && top >= 240) expect(at.height).toBeLessThanOrEqual(58);
+        if (size !== "table" && top >= 320) expect(at.height).toBeLessThanOrEqual(58);
         await measure(`rows at ${top}`);
-        if (top === 0 || top === 240) {
+        if (top !== 460) {
           await shot(page, `liquid-head-${size}-${dark ? "dark" : "light"}-${top}`);
         }
       }
@@ -874,8 +895,8 @@ for (const [size, width, height, path] of [
       }, HEAD);
       expect(free).toBeGreaterThanOrEqual(-1);
       for (const [ground, top] of [
-        ["#fff", 377],
-        ["#000", 377],
+        ["#fff", 460],
+        ["#000", 460],
         ["#fff", 0],
         ["#000", 0],
       ] as const) {
@@ -887,7 +908,7 @@ for (const [size, width, height, path] of [
       }
       expect(low).toEqual([]);
       if (size !== "table") {
-        await scrollTo(377);
+        await scrollTo(460);
         await expect(head).toHaveAttribute("data-low", "");
         const signs = await head.locator("button").evaluateAll((all) =>
           all

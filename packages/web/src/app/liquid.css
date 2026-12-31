@@ -7,6 +7,18 @@
 [data-liquid] {
   /* Over the blue frame: dark glass, light words, in both themes. */
   --lg-frame-fill: linear-gradient(180deg, rgb(10 28 92 / 0.6), rgb(7 20 70 / 0.7));
+  /* The strip lies on the arc of light. Its own arc is soft, so that no line runs
+     through the names; the drawn one ends at its edge. */
+  --lg-strip-fill:
+    linear-gradient(180deg, rgb(8 22 76 / 0.3), rgb(7 20 70 / 0.42)),
+    radial-gradient(
+      90% 210% at 46% 214%,
+      #3a72ea 34%,
+      #2c60d8 46%,
+      #1a3f9f 62%,
+      #0f2873 80%,
+      #0a1c58
+    );
   --lg-frame-rim:
     inset 0 1px 0 rgb(255 255 255 / 0.62), inset 1px 0 0 rgb(255 255 255 / 0.24),
     inset -1px 0 0 rgb(255 255 255 / 0.18), inset 0 -1px 0 rgb(160 196 255 / 0.42),
@@ -98,6 +110,7 @@
 [data-liquid] .ph-strip {
   --ph-frame-ink-2: #e3ecff;
   border-radius: 30px;
+  background: var(--lg-strip-fill);
 }
 
 /* ── On the sheet ── */
@@ -447,7 +460,15 @@
   text-decoration: none;
   min-width: 104px;
 }
-/* Scrolled: one row, with the search as a sign (use-low-head.ts). */
+/* At the top it goes with the rows, and nothing passes behind it. */
+[data-liquid] [data-float="head"][data-away] {
+  position: relative;
+  top: 0;
+}
+[data-liquid] [data-float="head"][data-away]::after {
+  display: none;
+}
+/* Once it is gone: one row, with the search as a sign (use-low-head.ts). */
 [data-liquid] [data-float="head"][data-low]:not(.ph-mail-head) {
   height: 56px;
   padding: 6px 6px 6px 16px;
@@ -486,7 +507,7 @@
 /* A row reached by the keyboard comes clear of the head. */
 [data-liquid] [data-triage-row],
 [data-liquid] [data-triage-row] a {
-  scroll-margin-top: var(--lg-head, 248px);
+  scroll-margin-top: 80px;
 }
 [data-liquid] .ph-mail [data-triage-row],
 [data-liquid] .ph-mail [data-triage-row] a {
@@ -494,7 +515,7 @@
 }
 /* Little height: the title goes with the page, the rest stays. */
 @media (height < 600px) {
-  [data-liquid] [data-float="head"]:not(.ph-mail-head) {
+  [data-liquid] [data-float="head"]:not(.ph-mail-head, [data-away], [data-low]) {
     top: -48px;
   }
 }
@@ -728,6 +749,7 @@
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   [data-liquid] {
     --lg-frame-fill: #0b1d5c;
+    --lg-strip-fill: #0b1d5c;
     --lg-frame-spot: #2a4bb0;
     --lg-fill: #ffffff;
     --lg-fill-hover: #e6eeff;

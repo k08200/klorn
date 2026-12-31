@@ -6,10 +6,10 @@ import { type FocusEvent, type RefObject, useEffect, useLayoutEffect, useState }
 const LOW = 56;
 
 /**
- * LIQUID_GLASS: the list's head draws together to one row once its own height
- * has been scrolled away, and is whole again at the top, while it is searched
- * in, and when the keyboard reaches it. What it gives up in height it keeps as
- * a margin, so the rows do not jump and the threshold cannot flicker.
+ * LIQUID_GLASS: the list's head scrolls away with the rows; once it is gone,
+ * one row of it stands over them. While it is searched in, and when the keyboard
+ * reaches it, it is whole over the rows (`data-open`). What the one row lacks in
+ * height it keeps as a margin, so the rows never jump.
  */
 export function useLowHead(head: RefObject<HTMLElement | null>, on: boolean) {
   const [height, setHeight] = useState(0);
@@ -22,21 +22,20 @@ export function useLowHead(head: RefObject<HTMLElement | null>, on: boolean) {
     const el = head.current;
     const pane = el?.closest<HTMLElement>("[data-mail-scroll]") ?? el?.closest("main");
     if (!on || !el || !pane) return;
-    let whole = 0;
-    const look = () => setScrolled(whole > LOW + 24 && pane.scrollTop > whole - LOW);
+    // Where the whole head ends in what is scrolled.
+    let end = 0;
+    const look = () => setScrolled(end > 0 && pane.scrollTop >= end);
     const sized = new ResizeObserver(() => {
-      if (el.hasAttribute("data-low")) return;
-      whole = el.offsetHeight;
-      setHeight(whole);
-      // The room a row keeps above itself when the keyboard reaches it.
-      pane.style.setProperty("--lg-head", `${whole + 16}px`);
+      if (!el.hasAttribute("data-away")) return;
+      setHeight(el.offsetHeight);
+      const { bottom } = el.getBoundingClientRect();
+      end = bottom - pane.getBoundingClientRect().top + pane.scrollTop;
       look();
     });
     sized.observe(el);
     pane.addEventListener("scroll", look, { passive: true });
     return () => {
       sized.disconnect();
-      pane.style.removeProperty("--lg-head");
       pane.removeEventListener("scroll", look);
     };
   }, [head, on]);
@@ -54,6 +53,7 @@ export function useLowHead(head: RefObject<HTMLElement | null>, on: boolean) {
     props: on
       ? {
           "data-low": low ? "" : undefined,
+          "data-away": low || open ? undefined : "",
           style: low ? { marginBottom: height - LOW } : undefined,
           onFocus: (event: FocusEvent<HTMLElement>) => {
             if (event.target.matches(":focus-visible")) setOpen(true);
