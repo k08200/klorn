@@ -15,6 +15,8 @@ import type { FromOption } from "./mail-v3-model";
 
 interface FromPickerProps {
   options: readonly FromOption[];
+  /** What to say when there is none. */
+  none?: string;
   value: string | null;
   onChange: (value: string) => void;
   disabled?: boolean;
@@ -23,6 +25,7 @@ interface FromPickerProps {
 
 export function FromPicker({
   options,
+  none,
   value,
   onChange,
   disabled,
@@ -42,7 +45,9 @@ export function FromPicker({
     return (
       <p className={`m-0 flex items-center gap-2 text-role-body text-ink-2 ${className}`}>
         <span className="text-ink-3">{t("mailV3.from.label")}</span>
-        <span className="truncate">{only ? describe(only) : t("mailV3.from.none")}</span>
+        <span className={only ? "truncate" : ""}>
+          {only ? describe(only) : (none ?? t("mailV3.from.none"))}
+        </span>
       </p>
     );
   }

@@ -43,6 +43,8 @@
  *     saying the mailbox was busy and nothing was sent or saved, and the task is
  *     never started afterwards, so a "busy" answer can never become a late send.
  *   - MAX_OUTSTANDING_TASKS_PER_USER: tasks a user may have queued or running.
+ *     A held mail (withPatience, held-line.ts) is exempt from this limit and waits
+ *     PATIENT_QUEUE_WAIT_MS: nobody waits for its answer, and one leaves at a time.
  *   - TASK_TOTAL_TIMEOUT_MS: a running task's whole duration. Past it the
  *     connection is closed (the task's AbortSignal) and the caller is told the
  *     outcome is unconfirmed.
@@ -51,6 +53,7 @@
  * second instance only doubles the caps, it does not break them.
  */
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { ImapFlow } from "imapflow";
 import { captureDbFailure, logDbFailure } from "../../report-db-failure.js";
 import { Semaphore } from "../../semaphore.js";
@@ -93,6 +96,8 @@ export const IMAP_TRANSPORT_CAPTURE_INTERVAL_MS = 10 * 60_000;
 // One-shot tasks (step B3). Worst case for a caller: TASK_QUEUE_WAIT_MS waiting
 // plus TASK_TOTAL_TIMEOUT_MS running, under a typical 100 s request limit.
 export const TASK_QUEUE_WAIT_MS = 20_000;
+/** For a held mail; short enough that a row is never taken for one cut off mid-send. */
+export const PATIENT_QUEUE_WAIT_MS = 60_000;
 export const TASK_TOTAL_TIMEOUT_MS = 60_000;
 export const MAX_OUTSTANDING_TASKS_PER_USER = 10;
 
@@ -180,6 +185,33 @@ function serially<T>(rowId: string, work: () => Promise<T>): Promise<T> {
     if (rowChains.get(rowId) === tail) rowChains.delete(rowId);
   });
   return run;
+}
+
+/**
+ * Resolves when nothing is queued or running on this mailbox, or after `maxMs`.
+ * What joins meanwhile is waited for too, so a caller never gets ahead of it.
+ */
+export async function mailboxIdle(rowId: string, maxMs: number): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let over = false;
+  const limit = new Promise<void>((resolve) => {
+    timer = setTimeout(() => {
+      over = true;
+      resolve();
+    }, maxMs);
+    timer.unref?.();
+  });
+  for (let tail = rowChains.get(rowId); tail && !over; tail = rowChains.get(rowId)) {
+    await Promise.race([tail, limit]);
+  }
+  clearTimeout(timer);
+}
+
+const patience = new AsyncLocalStorage<true>();
+
+/** The tasks `run` starts are not turned away for a crowd, and wait longer for their turn. */
+export function withPatience<T>(run: () => Promise<T>): Promise<T> {
+  return patience.run(true, run);
 }
 
 const authFailure = (label: string): MailActionFailure =>
@@ -768,7 +800,9 @@ export function runAccountTask<T>(
 ): Promise<T | MailActionFailure> {
   const cooling = cooldownFailure(provider, account);
   if (cooling) return Promise.resolve(cooling);
-  if ((outstandingTasks.get(account.userId) ?? 0) >= MAX_OUTSTANDING_TASKS_PER_USER) {
+  const patient = patience.getStore() === true;
+  const open = outstandingTasks.get(account.userId) ?? 0;
+  if (!patient && open >= MAX_OUTSTANDING_TASKS_PER_USER) {
     return Promise.resolve(busyFailure(provider));
   }
   adjustOutstanding(account.userId, 1);
@@ -788,7 +822,7 @@ export function runAccountTask<T>(
       if (turn !== "queued") return;
       turn = "expired";
       finish(busyFailure(provider));
-    }, TASK_QUEUE_WAIT_MS);
+    }, patient ? PATIENT_QUEUE_WAIT_MS : TASK_QUEUE_WAIT_MS);
 
     const takeTurn = async (): Promise<void> => {
       if (turn === "expired") return;

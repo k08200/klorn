@@ -188,8 +188,10 @@ export async function verifySendOrRefuse(
 /**
  * Record the outcome. Fail-soft: by now the provider has answered (or the mail
  * may have gone out), so a bookkeeping miss must never turn into a failed
- * response — the row then stays PENDING, which reads as "may have gone out".
+ * response — the row then stays PENDING, and UNKNOWN after five minutes
+ * (send-queue.ts settleStaleSending): it "may have gone out".
  * Scoped by owner and to a PENDING row, so a settle never rewrites a settled one.
+ * Only SENT also replaces UNKNOWN: a send slower than that did leave after all.
  */
 export async function settleSendReceipt(
   handle: SendReceiptHandle,
@@ -198,7 +200,11 @@ export async function settleSendReceipt(
 ): Promise<void> {
   try {
     await prisma.sendReceipt.updateMany({
-      where: { id: handle.id, userId, status: "PENDING" },
+      where: {
+        id: handle.id,
+        userId,
+        status: outcome.status === "SENT" ? { in: ["PENDING", "UNKNOWN"] } : "PENDING",
+      },
       data: {
         status: outcome.status,
         ...(outcome.status === "SENT"

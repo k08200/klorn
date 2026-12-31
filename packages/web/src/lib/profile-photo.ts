@@ -88,7 +88,7 @@ const ERROR_KEYS: Record<string, string> = {
   PHOTO_INVALID: "settings.photo.error.unreadable",
   PHOTO_TOO_LARGE: "settings.photo.error.unreadable",
   SHARING_ABOVE_COMPANY_LIMIT: "settings.photo.error.limit",
-  SHARING_NEEDS_COMPANY: "settings.photo.error.limit",
+  COMPANY_PLAN_REQUIRED: "settings.photo.error.limit",
   "rate-limited": "settings.photo.error.tooMany",
 };
 

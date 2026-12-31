@@ -23,7 +23,7 @@ import { PANEL, SECTION_TITLE } from "./shared";
 
 const PATH = "/api/profile-photo";
 
-/** Profile photo and who sees it; nothing while PROFILE_PHOTOS_ENABLED is closed to the user. */
+/** Profile photo and who sees it; nothing outside a company on the team plan. */
 export function ProfilePhotoPanel() {
   const { user } = useAuth();
   return profilePhotosOn(user) ? <PhotoPanel name={user?.name || user?.email || ""} /> : null;
@@ -70,7 +70,10 @@ function PhotoPanel({ name }: { name: string }) {
       if (code === null) captureClientError(err, { scope: "profile-photo.change" });
       setErrorKey(photoErrorKey(code));
       // The company's limit moved meanwhile: show what can be chosen now.
-      if (code?.startsWith("SHARING_")) void load();
+      if (code?.startsWith("SHARING_") || code === "COMPANY_PLAN_REQUIRED") {
+        setPicture(null);
+        void load();
+      }
     } finally {
       setChoosing(null);
       setBusy(false);
@@ -116,6 +119,9 @@ function PhotoPanel({ name }: { name: string }) {
     );
   };
 
+  // Without a company on the team plan a photo from before can only be removed.
+  const company = view?.sharing.company ?? null;
+
   return (
     <section className="mb-8" aria-labelledby={titleId}>
       <h2 id={titleId} className={SECTION_TITLE}>
@@ -143,16 +149,26 @@ function PhotoPanel({ name }: { name: string }) {
                 <OwnPhoto name={name} view={view} />
                 <div className="min-w-0 flex-1 basis-56 space-y-2">
                   <p className="text-role-body text-ink-2">
-                    {t(view.hasPhoto ? "settings.photo.intro" : "settings.photo.none")}
+                    {t(
+                      !company
+                        ? view.hasPhoto
+                          ? "settings.photo.noPlan"
+                          : "settings.photo.planOnly"
+                        : view.hasPhoto
+                          ? "settings.photo.intro"
+                          : "settings.photo.none",
+                    )}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant={view.hasPhoto ? "secondary" : "primary"}
-                      disabled={busy}
-                      onClick={() => file.current?.click()}
-                    >
-                      {t(view.hasPhoto ? "settings.photo.replace" : "settings.photo.choose")}
-                    </Button>
+                    {company && (
+                      <Button
+                        variant={view.hasPhoto ? "secondary" : "primary"}
+                        disabled={busy}
+                        onClick={() => file.current?.click()}
+                      >
+                        {t(view.hasPhoto ? "settings.photo.replace" : "settings.photo.choose")}
+                      </Button>
+                    )}
                     {view.hasPhoto && (
                       <Button
                         variant="danger"
@@ -179,8 +195,8 @@ function PhotoPanel({ name }: { name: string }) {
               data-testid="photo-file"
               onChange={(event) => void pick(event)}
             />
-            <Sharing view={view} choosing={choosing} onChange={share} />
-            {view.addresses.length > 0 && (
+            {company && <Sharing view={view} choosing={choosing} onChange={share} />}
+            {company && view.addresses.length > 0 && (
               <p className="text-role-caption text-ink-2 [overflow-wrap:anywhere]">
                 {t("settings.photo.addresses", { addresses: view.addresses.join(", ") })}
               </p>

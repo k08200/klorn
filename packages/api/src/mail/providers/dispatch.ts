@@ -171,12 +171,16 @@ export async function canSendFrom(
   userId: string,
   linkedInboxAccountId: string | null | undefined,
 ): Promise<boolean> {
-  if (!linkedInboxAccountId) return true;
+  if (!linkedInboxAccountId) return primaryConnected(userId);
   const row = await prisma.linkedInboxAccount.findFirst({
     where: { id: linkedInboxAccountId, userId },
     select: { provider: true },
   });
-  const provider = (row?.provider as InboxProviderName | undefined) ?? "GOOGLE";
+  return providerCanSend((row?.provider as InboxProviderName | undefined) ?? "GOOGLE");
+}
+
+/** canSendFrom for a linked account whose provider the caller already holds. */
+export function providerCanSend(provider: InboxProviderName): boolean {
   if (!isImapKey(provider)) return NATIVE_SENDERS.has(provider);
   return (
     (enabledImapProviderKeys() as readonly string[]).includes(provider) &&
@@ -185,6 +189,31 @@ export async function canSendFrom(
   );
 }
 
+/**
+ * Whether Google was ever connected and not removed. A person who signed up
+ * without it has a primary address but no mailbox behind it. A connection that
+ * ran out keeps its row: that account is there and needs reconnecting.
+ */
+async function primaryConnected(userId: string): Promise<boolean> {
+  const token = await prisma.userToken.findFirst({
+    where: { userId, provider: "google" },
+    select: { id: true },
+  });
+  return token !== null;
+}
+
 /** The refusal for a send from an account canSendFrom says no to. */
+export function cannotSendAnswer(linkedInboxAccountId: string | null | undefined): {
+  error: string;
+  code?: "SENDER_NOT_CONNECTED";
+} {
+  return linkedInboxAccountId
+    ? { error: SEND_UNSUPPORTED_MESSAGE }
+    : { error: SENDER_NOT_CONNECTED_MESSAGE, code: "SENDER_NOT_CONNECTED" };
+}
+
+const SENDER_NOT_CONNECTED_MESSAGE =
+  "Google is not connected, so mail cannot leave from this account. Nothing was sent. Choose another account, or connect Google in Settings.";
+
 export const SEND_UNSUPPORTED_MESSAGE =
   "This mailbox's provider does not support sending mail from Klorn yet.";

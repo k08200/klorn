@@ -1060,6 +1060,10 @@ struct InboxOption: Codable, Sendable, Identifiable, Hashable {
     /// The user's short name for the account (MAIL_V3 A2, `label: string | null`).
     /// nil = never named, or an older server.
     var label: String? = nil
+    /// false = mail cannot leave from it (the primary address of a person who
+    /// never connected Google, or a provider without sending). nil = an older
+    /// server does not say.
+    var canSend: Bool? = nil
 
     /// Selector value ("primary" for the nil-id primary row) — matches the
     /// web InboxSelector's value scheme and the API's `inbox=` param.

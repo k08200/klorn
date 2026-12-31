@@ -410,6 +410,22 @@ export async function closeAllClients(
   return open.length;
 }
 
+/**
+ * Before the exit: take no new client, say goodbye to every open one, and do
+ * not wait for one that does not answer. An open connection, also one whose
+ * session check still runs, would hold server.close().
+ */
+export async function dropAllClients(graceMs = 1_000): Promise<void> {
+  if (!wss) return;
+  wss.close();
+  await closeAllClients(0);
+  const deadline = performance.now() + graceMs;
+  while (wss.clients.size > 0 && performance.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  for (const ws of wss.clients) ws.terminate();
+}
+
 /** Get count of connected clients */
 export function getClientCount(userId?: string): number {
   if (!userId) return clients.size;

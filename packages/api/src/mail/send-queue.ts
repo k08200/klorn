@@ -22,13 +22,16 @@
  * Both are claimed with a compare-and-set, so a cancel and a flush can never
  * both win: whichever flips the row first decides it.
  *
- * Restart policy (documented in the PR and mail.md): held items are flushed
- * immediately on boot. A HeldSend still HELD when the API starts is sent at
- * once, and a held chat send (QUEUED, never attempted, nextAttemptAt ahead) is
- * made due now — the undo window is lost across a restart, the mail never is.
+ * Restart policy: whoever pressed Undo while the API was away could not reach
+ * it, so a held item gets its undo time once more, counted from the start: the
+ * user's own delay, at least 10 s and at most the longest one there is. Then it
+ * leaves, once. It never waits for anything else, so the mail is never lost.
  * A HeldSend left SENDING by a crash mid-send is NOT retried (the provider may
  * have accepted it): at boot, or by the sweep once it is stale, it is marked FAILED with OUTCOME_UNKNOWN, which clients
  * show as "may have been sent, check Sent".
+ *
+ * Held mails of one IMAP mailbox leave one after another, each HELD until its
+ * own turn (held-line.ts).
  *
  * Timers are in-process (one per held row) with a slow sweep as the backstop,
  * so a send leaves within about a second of its time on a running instance.
@@ -57,6 +60,8 @@ import {
   holdFiles,
   readHeldPieces,
 } from "./held-files.js";
+import { closeLines, inMailboxLine } from "./held-line.js";
+import { IMAP_PROVIDERS } from "./imap-providers.js";
 import { mailV3OpenTo } from "./mail-v3-flag.js";
 import {
   loadFollowedMessage,
@@ -571,12 +576,31 @@ export async function flushHeldSend(
 ): Promise<"sent" | "failed" | "skipped"> {
   // Its turn comes before the claim: a mail that waited is still HELD, so it can
   // be taken back until it really starts to leave.
-  const release = await takeAttachmentTurn(await heldFileBytes(id));
-  try {
-    return await flushClaimed(id, options);
-  } finally {
-    release?.();
-  }
+  const send = async () => {
+    const release = await takeAttachmentTurn(await heldFileBytes(id));
+    try {
+      return await flushClaimed(id, options);
+    } finally {
+      release?.();
+    }
+  };
+  const mailbox = await imapMailboxOf(id);
+  if (!mailbox) return send();
+  return (await inMailboxLine(mailbox, id, send)) ?? "skipped";
+}
+
+/** The linked row a held mail leaves from when that is an IMAP mailbox, else null. */
+async function imapMailboxOf(id: string): Promise<string | null> {
+  const held = await prisma.heldSend.findUnique({
+    where: { id },
+    select: { userId: true, linkedInboxAccountId: true },
+  });
+  if (!held?.linkedInboxAccountId) return null;
+  const inbox = await prisma.linkedInboxAccount.findFirst({
+    where: { id: held.linkedInboxAccountId, userId: held.userId },
+    select: { id: true, provider: true },
+  });
+  return inbox && Object.hasOwn(IMAP_PROVIDERS, inbox.provider) ? inbox.id : null;
 }
 
 async function flushClaimed(
@@ -761,13 +785,11 @@ export function scheduleHeldChatSend(outboxId: string, sendAt: Date): void {
   });
 }
 
-/** Send every HELD row that is due (or every one, with `force`: the boot flush). */
-export async function flushDueHeldSends(
-  options: { now?: Date; force?: boolean } = {},
-): Promise<number> {
+/** Send every HELD row that is due. */
+export async function flushDueHeldSends(options: { now?: Date } = {}): Promise<number> {
   const now = options.now ?? new Date();
   const due = await prisma.heldSend.findMany({
-    where: { status: "HELD", ...(options.force ? {} : { sendAt: { lte: now } }) },
+    where: { status: "HELD", sendAt: { lte: now } },
     orderBy: { sendAt: "asc" },
     take: FLUSH_BATCH,
     select: { id: true },
@@ -782,7 +804,7 @@ export async function flushDueHeldSends(
   const flushEach = async (ids: readonly string[]) => {
     let flushed = 0;
     for (const id of ids) {
-      const outcome = await flushHeldSend(id, { now, force: options.force });
+      const outcome = await flushHeldSend(id, { now });
       if (outcome !== "skipped") flushed += 1;
     }
     return flushed;
@@ -791,34 +813,69 @@ export async function flushDueHeldSends(
   return first + second;
 }
 
-/** Mark rows cut off mid-send FAILED/OUTCOME_UNKNOWN; they are never resent. */
-async function settleStaleSending(now: Date): Promise<void> {
-  await prisma.heldSend.updateMany({
-    where: { status: "SENDING", updatedAt: { lt: new Date(now.getTime() - STALE_SENDING_MS) } },
-    data: {
-      status: "FAILED",
-      errorCode: "OUTCOME_UNKNOWN",
-      payload: Prisma.DbNull,
-      completedAt: now,
-    },
-  });
+/**
+ * Mark rows cut off mid-send FAILED/OUTCOME_UNKNOWN; they are never resent.
+ *
+ * Their receipts say UNKNOWN in the same step. A receipt does not name its held
+ * row, and needs not: one still PENDING this late is as unknown, whether its
+ * mail was held or left at once. A receipt written some seconds after its row
+ * was claimed follows with the next sweep. A send that ends later than this
+ * still says SENT, in its row (settleRow) and in its receipt.
+ */
+export async function settleStaleSending(now: Date): Promise<void> {
+  const before = new Date(now.getTime() - STALE_SENDING_MS);
+  await prisma.$transaction([
+    prisma.heldSend.updateMany({
+      where: { status: "SENDING", updatedAt: { lt: before } },
+      data: {
+        status: "FAILED",
+        errorCode: "OUTCOME_UNKNOWN",
+        payload: Prisma.DbNull,
+        completedAt: now,
+      },
+    }),
+    prisma.sendReceipt.updateMany({
+      where: { status: "PENDING", createdAt: { lt: before } },
+      data: { status: "UNKNOWN", completedAt: now },
+    }),
+  ]);
+}
+
+/** The undo time a held send gets again after a restart. */
+export function undoTimeAfterRestart(held: { createdAt: Date; sendAt: Date }): number {
+  const own = held.sendAt.getTime() - held.createdAt.getTime();
+  // A row that was renewed before (a second restart) looks longer than it is.
+  return Math.min(Math.max(own, SEND_DELAY_DEFAULT_SECONDS * 1000), SEND_DELAY_MAX_SECONDS * 1000);
 }
 
 /**
- * The restart policy, run once at boot: every held item leaves now. HeldSend
- * rows still HELD are sent; held chat sends are made due for the outbox
- * worker; a row cut off mid-send is settled as outcome unknown.
+ * The restart policy, run once at boot: every held item gets its undo time once
+ * more, and leaves then (adoptHeldSends, with the sweep behind it). A row cut
+ * off mid-send is settled as outcome unknown.
  */
-export async function flushHeldOnBoot(now: Date = new Date()): Promise<void> {
+export async function renewHeldOnBoot(now: Date = new Date()): Promise<void> {
   await settleStaleSending(now);
+  const minimum = new Date(now.getTime() + SEND_DELAY_DEFAULT_SECONDS * 1000);
+  // A chat send does not record its delay: it gets the default.
   await db.actionOutbox.updateMany({
-    where: heldChatSendWhere(now),
-    data: { nextAttemptAt: now },
+    where: {
+      toolName: "send_email",
+      status: "QUEUED",
+      attempts: 0,
+      nextAttemptAt: { lt: minimum },
+    },
+    data: { nextAttemptAt: minimum },
   });
-  // Every batch until none is left: a boot flush leaves nothing HELD behind.
-  for (let i = 0; i < 100; i += 1) {
-    const flushed = await flushDueHeldSends({ now, force: true });
-    if (flushed < FLUSH_BATCH) break;
+  const held = await prisma.heldSend.findMany({
+    where: { status: "HELD" },
+    select: { id: true, createdAt: true, sendAt: true },
+  });
+  for (const row of held) {
+    // Never earlier than its own time, however far ahead that is.
+    const sendAt = new Date(now.getTime() + undoTimeAfterRestart(row));
+    if (row.sendAt >= sendAt) continue;
+    // Still HELD: a cancel in between wins.
+    await prisma.heldSend.updateMany({ where: { id: row.id, status: "HELD" }, data: { sendAt } });
   }
 }
 
@@ -833,8 +890,7 @@ const ADOPT_FOR_MS = 2 * 60_000;
 
 /**
  * Take over what another process held: each mail leaves at its own time, once
- * (the claim in flushClaimed), and can be taken back until then. Nothing is
- * forced out, unlike flushHeldOnBoot.
+ * (the claim in flushClaimed), and can be taken back until then.
  */
 export async function adoptHeldSends(now: Date = new Date()): Promise<void> {
   const soon = new Date(now.getTime() + ADOPT_AHEAD_MS);
@@ -886,9 +942,9 @@ function startAdopting(): void {
 
 /**
  * Start the queue once per process (index.ts, at boot). Restart policy: held
- * items are flushed immediately — whatever MAIL_V3 says now, so a send held
- * before the flag was turned off is never stranded. Then a slow sweep backs up
- * the per-send timers. Both are cheap indexed reads when nothing is held.
+ * items get their undo time once more and leave then (renewHeldOnBoot), whatever
+ * MAIL_V3 says now, so a send held before the flag was turned off is never
+ * stranded. A slow sweep backs up the per-send timers. Both are cheap indexed reads when nothing is held.
  *
  * `keepUndoTimes` (a hand-over, handover/hand-over.ts): nobody lost their undo
  * time to a stop, so each held mail keeps it and leaves at its own time.
@@ -897,11 +953,16 @@ export function startSendQueue(options: { keepUndoTimes?: boolean } = {}): void 
   if (sweep) return;
   if (options.keepUndoTimes) startAdopting();
   else {
-    void track("held-sends-at-boot", flushHeldOnBoot()).catch((err) => {
-      captureDbFailure("[SEND-QUEUE] boot flush failed", err, {
-        tags: { scope: "email.send-queue.boot" },
+    // If this fails, the sweep sends each at the time it already had.
+    void track("held-sends-at-boot", renewHeldOnBoot())
+      .catch((err) => {
+        captureDbFailure("[SEND-QUEUE] undo times not renewed at boot", err, {
+          tags: { scope: "email.send-queue.boot" },
+        });
+      })
+      .then(() => {
+        if (sweep) startAdopting();
       });
-    });
   }
   // Each tick is its own unit of work (work-context.ts), so a tick's writes
   // carry its own start for the data-wipe fence, never the process start's.
@@ -928,4 +989,5 @@ export function stopSendQueue(): void {
   adopting = null;
   for (const timer of timers.values()) clearTimeout(timer);
   timers.clear();
+  closeLines();
 }

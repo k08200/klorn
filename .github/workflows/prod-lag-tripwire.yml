@@ -1,23 +1,25 @@
 # Prod-lag tripwire — catches the "prod silently frozen" failure mode.
 #
-# Render deploys have silently stalled twice (2026-07-15 alone): the tsc
-# build OOM'd (#807/#809, prod stuck 7 PRs behind) and the dashboard-managed
-# buildCommand kept referencing the deleted packages/core (#829, prod stuck
-# 19 commits behind for 6+ hours). CI stays green in both cases — the gap is
-# that nothing compares WHAT IS LIVE against main. /api/health exposes the
-# running commit SHA, so this workflow does exactly that comparison and
-# fails (GitHub's workflow-failure notification is the alarm, same channel
-# as judge-canary) when the oldest undeployed main commit is older than the
-# threshold.
+# main is not live by itself: the API is updated by hand at two planned times a
+# day, and an update can be missed or go back to the version before. CI stays
+# green in both cases, because nothing there compares WHAT IS LIVE against main.
+# /api/health exposes the running commit SHA, so this workflow does exactly that
+# comparison and fails (GitHub's workflow-failure notification is the alarm, same
+# channel as judge-canary) when the oldest commit that is not live is older than
+# the threshold.
+#
+# The threshold: up to 16 hours lie between two planned updates, and what goes
+# into one is fixed some hours before it, so a commit can wait about 20 hours
+# with nothing wrong.
 #
 # Reuses the KEEPALIVE_URL repository variable (see keepalive.yml) — no new
 # configuration. If the variable is unset, the run is a no-op notice.
 #
 # States:
 #   - prod == main HEAD                        → OK
-#   - prod behind, newest gap < threshold      → OK (deploy in flight)
-#   - prod behind, gap ≥ threshold             → FAIL (deploys are stuck)
-#   - prod commit unknown to main (diverged)   → FAIL (manual deploy/rollback
+#   - prod behind, newest gap < threshold      → OK (waits for the next update)
+#   - prod behind, gap ≥ threshold             → FAIL (an update was missed)
+#   - prod commit unknown to main (diverged)   → FAIL (rollback, or not from main
 #                                                 — worth a human look)
 #   - health endpoint unreachable              → FAIL (service down beats lag)
 
@@ -31,7 +33,7 @@ on:
       lag-hours:
         description: "Alert when the oldest undeployed main commit is older than this many hours"
         type: string
-        default: "2"
+        default: "21"
 
 permissions:
   contents: read
@@ -48,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      LAG_HOURS: ${{ inputs.lag-hours || '2' }}
+      LAG_HOURS: ${{ inputs.lag-hours || '21' }}
     steps:
       - name: Not configured
         if: vars.KEEPALIVE_URL == ''
@@ -88,7 +90,7 @@ jobs:
             exit 0
           fi
           if [ "$status" != "ahead" ]; then
-            echo "::error::Prod commit ${prod_sha} is '${status}' relative to main — manual deploy or rollback? Check the Render dashboard."
+            echo "::error::Prod commit ${prod_sha} is '${status}' relative to main — a rollback, or a version that is not from main? See docs/deploy/oracle-cloud.md."
             exit 1
           fi
 
@@ -99,10 +101,10 @@ jobs:
 
           echo "Prod is ${ahead} commit(s) behind main; oldest undeployed commit is from ${oldest} (~${lag_hours}h ago)."
           if [ "$lag_hours" -ge "$LAG_HOURS" ]; then
-            echo "::error::Prod deploys look stuck: ${ahead} undeployed commit(s), oldest is ~${lag_hours}h old (threshold ${LAG_HOURS}h). Check the Render dashboard (Events/Deploys) — see #829 and #809 for the two known failure modes."
+            echo "::error::A planned update looks missed: ${ahead} undeployed commit(s), oldest is ~${lag_hours}h old (threshold ${LAG_HOURS}h). How the API is updated: docs/deploy/oracle-cloud.md."
             exit 1
           fi
-          echo "OK: within threshold (${LAG_HOURS}h) — a deploy is likely in flight."
+          echo "OK: within threshold (${LAG_HOURS}h) — it waits for the next planned update."
 
   # A scheduled run that GitHub drops or delays sends no failure email, so the
   # nightly backup (db-backup.yml) can stop without anyone hearing. Until the

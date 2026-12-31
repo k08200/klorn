@@ -47,6 +47,7 @@ import { heldFileBytes, holdFiles } from "../mail/held-files.js";
 import { buildPlainTextMime } from "../mail/outbound-message.js";
 import { cancelHeldSend, flushHeldSend } from "../mail/send-queue.js";
 import { registerEmailMutationsRoutes } from "../routes/email-mutations.js";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 
 const TO = "accountant@office.example";
 const SUBJECT = "계약서 수정본 📎 合同";
@@ -106,6 +107,7 @@ async function compose(token: string, files: TestFile[]) {
 }
 
 const describePg = url ? describe : describe.skip;
+lockHeldSends(url, "shared");
 
 describePg("a new mail with files, from the route to the wire", () => {
   beforeAll(async () => {
