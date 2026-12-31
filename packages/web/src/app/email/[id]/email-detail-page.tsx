@@ -1380,7 +1380,7 @@ function EmailDetailView() {
 
       {loading && <LoadingState rows={3} rowHeight="h-20" label={t("emailDetail.loadingLabel")} />}
 
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
 
       {email && (
         <article>

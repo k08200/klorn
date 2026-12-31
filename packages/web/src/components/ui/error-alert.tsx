@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useT } from "../../lib/i18n";
 
 interface ErrorAlertProps {
-  /** Short summary shown as the alert title. Required. */
+  /** Short summary shown as the heading; "Something went wrong" when there is none. */
   title?: string;
   /** Detail body. Can be a string or rich content like an action button. */
   children: ReactNode;

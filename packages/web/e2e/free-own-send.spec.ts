@@ -78,6 +78,12 @@ const LIMIT_WORDS = {
   zh: /24 小时内最多可以发送给 50 人.*没有发送.*1月1日 14:05/,
 };
 type Lang = keyof typeof LIMIT_WORDS;
+/** The heading of the shared box, and the one it has for a real fault. */
+const LIMIT_TITLE = {
+  en: ["You can send again later", "Something went wrong"],
+  ko: ["조금 뒤에 다시 보낼 수 있어요", "문제가 발생했습니다"],
+  zh: ["稍后可以再次发送", "出了点问题"],
+};
 
 async function start(page: Page, user: User, path: string, over = false, lang: Lang = "en") {
   const sent: string[] = [];
@@ -297,7 +303,12 @@ for (const [name, way] of Object.entries(WAYS)) {
         const { area, words } = await way.open(page, lang);
         await area.locator(words).fill(WORDS);
         await way.send(page, lang);
-        await expect(area.getByRole("alert")).toHaveText(LIMIT_WORDS[lang]);
+        const alert = area.getByRole("alert");
+        await expect(alert).toHaveText(LIMIT_WORDS[lang]);
+        const [title, fault] = LIMIT_TITLE[lang];
+        // Home says it in a plain line, without the box.
+        if (name !== "Home") await expect(alert).toContainText(title);
+        await expect(alert).not.toContainText(fault);
         await expect(area.locator(words)).toHaveValue(WORDS);
         await expect(notice(area)).toHaveCount(0);
         expect(sent).toHaveLength(1);
@@ -343,14 +354,21 @@ test.describe("a reply in the reader", () => {
     ).toBeVisible();
   });
 
-  test("Free over the limit: said, and the words stay", async ({ page }) => {
-    await start(page, FREE_OPEN, "/email/e-1?markRead=false", true);
-    const box = await reply(page);
-    await box.fill(WORDS);
-    await page.getByRole("button", { name: "Send this reply" }).click();
-    await expect(page.getByRole("alert").filter({ hasText: LIMIT_WORDS.en }).first()).toBeVisible();
-    await expect(box).toHaveValue(WORDS);
-  });
+  for (const mailV2 of [true, false]) {
+    test(`Free over the limit: said, and the words stay (mailV2 ${mailV2})`, async ({ page }) => {
+      await start(page, { ...FREE_OPEN, mailV2 }, "/email/e-1?markRead=false", true);
+      // The older reader has the reply open.
+      const box = mailV2 ? await reply(page) : page.locator("#email-reply-body");
+      await box.fill(WORDS);
+      await page.getByRole("button", { name: "Send this reply" }).click();
+      const alert = page.getByRole("alert").filter({ hasText: LIMIT_WORDS.en }).first();
+      await expect(alert).toBeVisible();
+      // The newer reader says it without a heading.
+      if (!mailV2) await expect(alert).toContainText(LIMIT_TITLE.en[0]);
+      await expect(page.getByText(LIMIT_TITLE.en[1])).toHaveCount(0);
+      await expect(box).toHaveValue(WORDS);
+    });
+  }
 });
 
 test("Home, Suggest answers on Free: the refusal says that it is Pro", async ({ page }) => {

@@ -349,7 +349,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
 
       <div className="sticky -bottom-4 -mx-5 -mb-4 flex flex-col gap-2 border-t border-hairline bg-surface-elevated px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div ref={errorRef} className="empty:hidden">
-          {error && <ErrorAlert>{error}</ErrorAlert>}
+          {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
           {proGated && <ProFeatureNotice />}
         </div>
         <SendWaiting sending={sending} />

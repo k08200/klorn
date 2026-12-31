@@ -2335,6 +2335,7 @@ const ko: Record<string, string> = {
     "무료 요금제는 제공업체와 관계없이 메일 계정 하나를 지원합니다. Pro에서는 여러 계정을 연결할 수 있습니다. 무료 요금제에서 계정을 바꾸려면 먼저 현재 계정의 연결을 해제하세요.",
   "mailAccount.proGate.upgrade": "업그레이드",
   "ownSend.pro": "Klorn에서 메일 보내기는 Pro에 포함됩니다.",
+  "ownSend.limitTitle": "조금 뒤에 다시 보낼 수 있어요",
   "ownSend.limit":
     "무료 플랜에서는 24시간 동안 {limit}명에게 보낼 수 있습니다. 이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있으며, {time}부터 보낼 수 있습니다.",
   "ownSend.limitNoTime":

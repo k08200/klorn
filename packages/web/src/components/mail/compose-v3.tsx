@@ -336,7 +336,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
               {t("mailV3.from.reconnect")}
             </p>
           )}
-          {error && <ErrorAlert>{error}</ErrorAlert>}
+          {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
           {proGated && <ProFeatureNotice />}
         </div>
         <SendWaiting sending={sending} className="px-4 pb-2" />

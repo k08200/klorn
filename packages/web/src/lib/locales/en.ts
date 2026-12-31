@@ -2355,6 +2355,7 @@ const en: Record<string, string> = {
     "Free covers one mail account from any provider. Pro connects more than one. To switch accounts on Free, disconnect the current one first.",
   "mailAccount.proGate.upgrade": "Upgrade",
   "ownSend.pro": "Sending mail from Klorn is part of Pro.",
+  "ownSend.limitTitle": "You can send again later",
   "ownSend.limit":
     "On Free you can write to {limit} people in 24 hours. This mail was not sent. Your words are still here, and you can send it from {time}.",
   "ownSend.limitNoTime":

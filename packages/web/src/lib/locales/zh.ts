@@ -2199,6 +2199,7 @@ const zh: Record<string, string> = {
     "Free 支持一个邮箱账户，服务商不限。Pro 可连接多个账户。在 Free 上切换账户，请先断开当前账户。",
   "mailAccount.proGate.upgrade": "升级",
   "ownSend.pro": "从 Klorn 发送邮件属于 Pro。",
+  "ownSend.limitTitle": "稍后可以再次发送",
   "ownSend.limit":
     "Free 在 24 小时内最多可以发送给 {limit} 人。这封邮件没有发送。您写的内容仍在，{time} 起可以发送。",
   "ownSend.limitNoTime":
