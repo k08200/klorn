@@ -136,7 +136,7 @@ take_over() {
 mark() {
 	local n m r
 	for n in 1 2 3 4; do
-		m=$(MEND_FRONT=no "$DIR/mend.sh"); r=$?
+		m=$(MEND_INSIDE=yes "$DIR/mend.sh"); r=$?
 		[ $r = 0 ] && return 0
 		[ $r = 1 ] && break
 		[ $n = 4 ] || sleep 20
@@ -188,6 +188,8 @@ if [ "$1" = to ]; then
 		say "nobody is live (a: $RA, b: $RB) and the users get errors, starting $w"
 	else
 		w=$(other "$l")
+		# Before the other side opens its connections. switch.sh asks once more.
+		"$DIR/switch.sh" no-dump "$l" || exit 1
 	fi
 	at "$w" make "$commit" || { [ -n "$l" ] || look "$w was not started, the users get errors"; stop "$w was not started"; }
 	say "STARTED ${commit:0:9} on $w"
@@ -216,6 +218,8 @@ w=$(other "$l"); both=1
 now=$(at "$l" commit)
 [[ $now =~ ^[0-9a-f]{40}$ ]] || stop "cannot read the version of $l"
 
+# A brake does not wait for a backup: what it stops may be doing harm now.
+if [ -n "$brake" ]; then export DUMP_WAIT=no; else "$DIR/switch.sh" no-dump "$l" || exit 1; fi
 # Can the other side help? Tried BEFORE the word is written, with the version that
 # is live. What fails afterwards is then the word's fault, not the side's.
 if [ "$(at "$w" commit)" = "$now" ] && at "$w" wait "$now" 6 >/dev/null || { at "$w" make "$now" && at "$w" wait "$now" "$START"; }; then

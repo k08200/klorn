@@ -84,7 +84,8 @@ if [ "${1:-}" = mend ]; then
 		echo "OK, users go to $old"; exit 0
 	fi
 	[ "$(line)" = "$FILE" ] && [ -r "$DIR/sides" ] || stop "no word to put right here"
-	exec 8>"$DIR/sides.lock"; flock -n 8 || stop "another order runs"
+	# mend.sh holds the lock already when it asks.
+	[ -n "${MEND_INSIDE:-}" ] || { exec 8>"$DIR/sides.lock"; flock -n 8 || stop "another order runs"; }
 	# The side that really holds the work, as it says itself, not as a file says.
 	live=$("$DIR/sides.sh" show | sed -nE 's/^([ab]): .* role=live.*/\1/p')
 	[[ $live =~ ^[ab]$ ]] || { echo "LOOK AT IT NOW: the users go nowhere (\"$old\"), and not exactly one side says live"; exit 2; }

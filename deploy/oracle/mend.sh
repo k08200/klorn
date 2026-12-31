@@ -61,8 +61,14 @@ starting() {
 	fi
 }
 
-if [ -z "${MEND_FRONT:-}" ] && [ -r sides ] && [ -s Caddyfile ]; then
-	f=$(./front.sh mend); r=$?
+# Called by hand: not beside an order or a switch. sides.sh calls it while it holds
+# the lock itself, and says so with MEND_INSIDE.
+if [ -z "${MEND_INSIDE:-}" ] && [ -r sides ]; then
+	exec 8>sides.lock 9>switch.lock
+	flock -n 8 && flock -n 9 || { echo "NOTHING DONE: a switch or another order runs. Wait and look again"; exit 2; }
+fi
+if [ -z "${MEND_INSIDE:-}" ] && [ -r sides ] && [ -s Caddyfile ]; then
+	f=$(MEND_INSIDE=yes ./front.sh mend); r=$?
 	[[ $f == OK* ]] || echo "$f" >&2
 	[ $r != 2 ] || exit 2
 fi
