@@ -32,9 +32,8 @@ async function serve(target: string): Promise<Site> {
   const site = { missing: 0, found: false, wanted: false, looks: 0, looksBefore: 0 } as Site;
   const server: Server = createServer((req, res) => {
     if (req.url === FILE) {
-      const look =
-        req.headers["sec-fetch-dest"] === "empty" ||
-        req.headers["cache-control"]?.includes("no-cache") === true;
+      // Past the browser's cache: only the second look asks like that.
+      const look = req.headers["cache-control"]?.includes("no-cache") === true;
       if (look) {
         site.looks += 1;
         if (site.missing > 0) site.missing -= 1;
