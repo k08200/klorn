@@ -380,6 +380,7 @@
 /* Its own colour is set in a layer with !important, which wins over this file. */
 [data-liquid] .ph-mail-new[data-new] {
   --ph-blue: #fff;
+  text-decoration: none;
   min-width: 104px;
 }
 /* A row reached by the keyboard comes clear of the head. */
@@ -420,12 +421,83 @@
   background: #1b2338;
 }
 
+/* ── Calendar, Settings, new mail ──
+   The controls are glass; hours, cards and what is typed stay solid. */
+[data-liquid]
+  :is(#main, [data-overlay], [data-docked-compose], #klorn-notices)
+  :is(button, a).bg-accent-solid:not(:disabled) {
+  color: #fff;
+  border-radius: 22px;
+  background: var(--lg-tint);
+  box-shadow: var(--lg-tint-rim);
+}
+[data-liquid]
+  :is(#main, [data-overlay], [data-docked-compose], #klorn-notices)
+  :is(button, a).bg-accent-solid:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+[data-liquid] .ph-cal-head {
+  /* These two are used there with !important in a layer. */
+  --ph-tint: var(--lg-field-edge);
+}
+[data-liquid] :is(.ph-cal-step, .ph-cal-tools) {
+  padding: 3px;
+  border-radius: 24px;
+  background: var(--lg-fill);
+  box-shadow: var(--lg-rim);
+}
+[data-liquid] .ph-cal-tools {
+  margin-right: -4px;
+}
+[data-liquid] :is(.ph-cal-head, .ph-mail-head) {
+  --ph-round: 22px;
+}
+[data-liquid] .ph-cal-new:not(:disabled) {
+  --ph-blue: #fff;
+  border-radius: 20px !important;
+  background: var(--lg-tint);
+  box-shadow: var(--lg-tint-rim);
+}
+@media (width >= 37.5rem) {
+  [data-liquid] .ph-cal-new {
+    min-width: 104px;
+  }
+}
+@media (width < 37.5rem) {
+  [data-liquid] :is(.ph-cal-step, .ph-cal-tools) {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+}
+[data-liquid] #main:has([data-settings-nav]) {
+  background: var(--lg-ground);
+}
+@media (width >= 48rem) {
+  [data-liquid] [data-settings-nav] {
+    padding: 14px 10px;
+    border-radius: 26px;
+    background: var(--lg-fill);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow: var(--lg-rim), var(--lg-float);
+  }
+}
+[data-liquid] [data-settings-nav] a {
+  border-radius: 22px;
+}
+[data-liquid] [data-settings-nav] a[aria-current="page"] {
+  background: var(--lg-field-edge);
+  color: var(--lg-clear-ink);
+}
+
 /* ── Over everything ── */
 [data-liquid]
   :is(
     .ph-menu,
     #klorn-notices > *,
     [data-testid="undo-send-toast"] > div,
+    [data-docked-compose],
     [data-overlay] > [role="dialog"]
   ) {
   background: var(--lg-thick) !important;
@@ -438,6 +510,12 @@
     0 24px 56px -12px rgb(3 12 50 / 0.36) !important;
 }
 
+@media (width < 37.5rem) {
+  /* The new mail comes up from the bottom edge. */
+  [data-liquid] [data-docked-compose] {
+    border-radius: 24px 24px 0 0 !important;
+  }
+}
 @media (width < 37.5rem) {
   /* Capsules with room at the edges; the page runs on behind and below them. */
   [data-liquid] :is([data-testid="bottom-tabs"], [data-float="bar"]) {

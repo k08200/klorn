@@ -71,6 +71,7 @@ async function open(
     mailV3: true,
     shellV3: true,
     peopleHome: true,
+    calendarV2: true,
     liquidGlass: glass,
     webForward: true,
   };
@@ -82,6 +83,35 @@ async function open(
     ],
     (call) => {
       if (call.path === "/api/auth/me") return { body: { user: me } };
+      if (call.path === "/api/calendar/calendars") {
+        return { body: { accounts: [], defaultRef: null } };
+      }
+      if (/^\/api\/calendar$/.test(call.path) && call.method === "GET") {
+        const at = (hour: number) => new Date(new Date().setHours(hour, 0, 0, 0)).toISOString();
+        const base = { description: null, location: null, allDay: false, color: null };
+        return {
+          body: {
+            events: [
+              {
+                id: "v-1",
+                title: "디자인 리뷰",
+                ...base,
+                startTime: at(10),
+                endTime: at(11),
+                readOnly: false,
+              },
+              {
+                id: "v-2",
+                title: "투자자 미팅",
+                ...base,
+                startTime: at(14),
+                endTime: at(15),
+                readOnly: false,
+              },
+            ],
+          },
+        };
+      }
       if (call.path === "/api/today/needs-you") {
         return { body: { items, needsYouCount: 5, incomplete: [], generatedAt: "" } };
       }
@@ -181,6 +211,12 @@ async function contrasts(page: Page, selector: string) {
         top + height <= innerHeight;
       // A picture letter has its own colours, and is no word.
       if (!seen || !/[\p{L}\p{N}]/u.test(el.textContent ?? "")) return [];
+      // Scrolled out of its own pane: nobody reads it there.
+      for (let pane = el.parentElement; pane; pane = pane.parentElement) {
+        if (getComputedStyle(pane).overflowY === "visible") continue;
+        const edge = pane.getBoundingClientRect();
+        if (top < edge.top - 1 || top + height > edge.bottom + 1) return [];
+      }
       // Behind a bar or a card: nobody reads it there.
       const spots = [0.02, 0.5, 0.98].flatMap((x) =>
         [0.1, 0.5, 0.9].map((y) => document.elementFromPoint(left + width * x, top + height * y)),
@@ -395,6 +431,7 @@ const FLOATS = {
     open: (page: Page) =>
       page.getByRole("button", { name: "Forward", exact: true }).first().click(),
   },
+  compose: { path: "/email", at: "[data-docked-compose]", open: write },
   dialog: {
     path: "/email",
     at: '[data-overlay] > [role="dialog"]',
@@ -834,5 +871,42 @@ for (const [size, width, height, path] of [
         expect(small).toBe(0);
       }
     });
+  }
+}
+
+const PAGES = {
+  calendar: { path: "/calendar", words: "#main :is(h1, h2, h3, p, span, button, a, label)" },
+  settings: {
+    path: "/settings/profile",
+    words: "#main :is(h1, h2, h3, p, span, button, a, label)",
+  },
+} as const;
+for (const [name, { path, words }] of Object.entries(PAGES)) {
+  for (const [size, width, height] of [
+    ["wide", 1655, 875],
+    ["phone", 390, 844],
+  ] as const) {
+    for (const dark of [false, true]) {
+      test(`${name} on glass, ${size} ${dark ? "dark" : "light"}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await open(page, path, { dark });
+        await page.waitForLoadState("networkidle");
+        await page.waitForTimeout(400);
+        await shot(page, `liquid-${name}-${size}-${dark ? "dark" : "light"}`);
+        const all = await contrasts(
+          page,
+          words.replace(
+            /:is\((.*)\)$/,
+            ":is($1):not(:has(> :not(svg)), :disabled, [aria-hidden=true], .sr-only)",
+          ),
+        );
+        const sorted = [...all].sort((a, b) => a.ratio - b.ratio);
+        console.log(
+          `contrast ${name} ${size} ${dark ? "dark" : "light"}, ${all.length} words: ${JSON.stringify(sorted.slice(0, 6))}`,
+        );
+        expect(all.length).toBeGreaterThan(5);
+        expect(sorted.filter(({ ratio }) => ratio < 4.5)).toEqual([]);
+      });
+    }
   }
 }

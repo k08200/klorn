@@ -692,7 +692,7 @@
   .ph-mail-head [data-testid="lane-switcher"] > button {
     height: 36px !important;
     padding-inline: 12px !important;
-    border-radius: 12px !important;
+    border-radius: var(--ph-round, 12px) !important;
     font-size: 15px !important;
     color: var(--ph-ink-2) !important;
   }
@@ -1802,7 +1802,7 @@
   }
   .ph-cal-head button {
     min-height: 36px;
-    border-radius: 12px !important;
+    border-radius: var(--ph-round, 12px) !important;
     font-size: 15px !important;
     color: var(--ph-ink-2) !important;
     white-space: nowrap;
