@@ -45,6 +45,7 @@ is(){ # side commit value
  local x; x=$($W show $K | grep "^$1: "); [[ $x == "$1: ${2:0:9} role=live $K=$3" ]]; }
 
 echo "=== 1b. the front as a word in a file"; served(){ curl -s -m 5 http://localhost/api/health | grep -q "$1"; }; put(){ printf "$1" > front/to; }
+mv sides sides.x; run ./front.sh way file; t "refused while the sides are not named" [ $R = 1 ]; mv sides.x sides; t "the Caddyfile is as it was" grep -qE "reverse_proxy api:3001" Caddyfile
 run ./front.sh way file; t "the way is the file" [ "$R $(cat front/to)" = "0 api" ]; t "the users are served" served $A; run ./front.sh way file; t "a second time does nothing" grep -q ALREADY /tmp/o
 t "root's only" [ "$(stat -c '%a %U' front front/to | tr '\n' ' ')" = "700 root 600 root " ]; t "Caddy cannot write it" bash -c '! docker exec klorn-caddy-1 sh -c "echo x > /etc/caddy/front/to" 2>/dev/null'; t "nothing is left beside it" [ "$(ls front)" = to ]
 run ./front.sh 10.9.9.9:3001 $A; t "an unknown side is refused" [ "$R $(cat front/to)" = "1 api" ]; run ./front.sh $BIP:3001 $B; t "the wrong version is refused" [ "$R $(cat front/to)" = "1 api" ]
