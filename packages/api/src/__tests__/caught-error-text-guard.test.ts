@@ -69,6 +69,13 @@ const ALLOWED: ReadonlyArray<{
       "Classification only: the local is read by two regex tests (invalid_rapt, invalid_grant) and never returned.",
   },
   {
+    file: "billing/paddle-catalog.ts",
+    fragment: "say(`STOPPED: ${err.message}`)",
+    count: 1,
+    reason:
+      "Inside `instanceof CatalogStop`: a sentence written there for the person who runs scripts/paddle-prices.ts, with Paddle's own error code and detail for a refused call. A failed fetch gives only its error name, and `say` takes the key out.",
+  },
+  {
     file: "billing/paddle-price-check.ts",
     fragment: "problems: [(err as Error).message]",
     count: 1,

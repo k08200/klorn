@@ -5,6 +5,7 @@ import Fastify from "fastify";
 import { reportPendingGoogleRevokes } from "./auth/google-grant-revoke.js";
 import { ensureDemoUser, revokeDemoAccessIfDisabled } from "./auth.js";
 import { ADVERTISED_PRO_PRICE_WEB } from "./billing/advertised-price.js";
+import { checkPlanPaddlePrices } from "./billing/paddle-plan-price-check.js";
 import { checkPaddlePriceMatchesAdvertised } from "./billing/paddle-price-check.js";
 import { checkTeamPaddlePrices } from "./billing/paddle-team-price-check.js";
 import { makeCorsOriginCallback } from "./cors-origin.js";
@@ -237,6 +238,12 @@ void checkPaddlePriceMatchesAdvertised({ advertised: ADVERTISED_PRO_PRICE_WEB })
 // A no-op until PADDLE_TEAM_PRICE_ID_MONTHLY / _ANNUAL are set.
 void checkTeamPaddlePrices().catch((err) => {
   logDbFailure("[PADDLE] team price check failed unexpectedly", err);
+});
+
+// Max, extra usage, and the former Pro prices that people may still pay. A no-op
+// for every one whose setting is unset.
+void checkPlanPaddlePrices().catch((err) => {
+  logDbFailure("[PADDLE] plan price check failed unexpectedly", err);
 });
 
 // Startup DB calls are wrapped in withDbRetry so a Neon cold-start (suspended
