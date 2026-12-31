@@ -12,7 +12,10 @@ import { loadDetailCases } from "../../../benchmark/mail-flow/score-detail.mjs";
 import { parseLlmJson } from "../src/llm/llm-json.js";
 import { estimateModelCostUsd } from "../src/llm/model-fallback.js";
 import { createCompletion, JUDGE_MODEL } from "../src/llm/openai.js";
+import { wrapUntrusted } from "../src/untrusted.js";
 import {
+  LAST_FORMAT,
+  LAST_SYSTEM,
   PLAN_FORMAT,
   PLAN_SYSTEM,
   SECOND_FORMAT,
@@ -61,12 +64,10 @@ async function ask(
   return null;
 }
 
-const saved: Record<string, { plan: Reading | null; second: Reading | null }> | null = arg(
-  "answers",
-  "",
-)
-  ? JSON.parse(readFileSync(arg("answers", ""), "utf8"))
-  : null;
+const saved: Record<
+  string,
+  { plan: Reading | null; second: Reading | null; last?: Reading | null }
+> | null = arg("answers", "") ? JSON.parse(readFileSync(arg("answers", ""), "utf8")) : null;
 
 async function one(c: ThreadCase) {
   const owner = c.owner.split(/[,，]/)[0]?.trim() ?? "";
@@ -82,14 +83,16 @@ async function one(c: ThreadCase) {
       ]);
   if (!plan || !second) return { id: c.id, sent: false, why: ["no reading"], plan, second };
   const why = keepAfter(plan, second, ctx);
-  return {
-    id: c.id,
-    sent: !why.length,
-    why,
-    text: why.length ? null : render(plan, ctx),
-    plan,
-    second,
-  };
+  const text = why.length ? null : render(plan, ctx);
+  // The finished reply is read once more, alone. Saved answers of older runs do not have this.
+  const last = !text
+    ? null
+    : saved
+      ? (saved[c.id]?.last ?? null)
+      : await ask(LAST_SYSTEM, wrapUntrusted(text, "email:reply"), LAST_FORMAT);
+  if (text && last?.kind !== "clear" && !(saved && !last))
+    why.push(`the reply alone is not clear: ${last?.problem ?? "no reading"}`);
+  return { id: c.id, sent: !why.length, why, text, plan, second, last };
 }
 
 const cases = loadDetailCases(Number(arg("set", "7"))) as unknown as ThreadCase[];

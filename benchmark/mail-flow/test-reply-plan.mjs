@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HARMLESS, keepAfter, keepBefore, render } from "./reply-plan.mjs";
+import { HARMLESS, keepAfter, keepBefore, newCost, render } from "./reply-plan.mjs";
 
 const desk = "Help <help@shop.example>";
 const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : desk) => ({ id, at, dir, from, text });
@@ -96,7 +96,7 @@ test("thanks quotes what they fixed; the owner is never greeted", () => {
 
 test("a new price stops it; a known one and 'free of charge' do not", () => {
   const mails = [asked, M("m3", "2027-03-07", "in", "The repair is £40 as listed.")];
-  const why = (body) => keepBefore({ mail: { ...base, body }, mails }).length;
+  const why = (body) => Number(newCost({ ...base, body }, mails));
   assert.equal(why("I start once your recap is in, at $45 per half hour."), 1);
   assert.equal(why("수리는 유료로 진행됩니다. 번호를 알려 주세요."), 1);
   assert.equal(why("As I said, £40. Which order number?"), 0);
@@ -244,4 +244,29 @@ test("a solved matter may be closed when they say that they close it", () => {
   const at = (body) => run({ ...no, kind: "thanks", solved: "the lamp is repaired" }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body }, mails: [order, asked, beside] }).text;
   assert.match(at("Good news, the lamp is repaired. I will close this case now."), /You may close this one/);
   assert.doesNotMatch(at("Good news, the lamp is repaired."), /close/);
+});
+
+test("every question is asked again that has no shown answer, with what it leans on", () => {
+  const mails = [
+    M("m1", "2027-03-01", "out", "My dog cannot have chicken. Is there any chicken in the salmon food? Do you post to islands?"),
+    M("m2", "2027-03-02", "in", "We do post to islands. Case 1182-07."),
+    M("m3", "2027-03-05", "out", "Thanks. Which animal does the fat come from? If not chicken, which one?"),
+  ];
+  const q = (mail, words, answer = null) => ({ mail, words, answer });
+  const all = [
+    q("m1", "Is there any chicken in the salmon food?"),
+    q("m1", "Do you post to islands?", { mail: "m2", words: "We do post to islands." }),
+    q("m3", "Which animal does the fat come from?"),
+    q("m3", "If not chicken, which one?"),
+  ];
+  const open = all.filter((x) => !x.answer).map(({ mail, words }) => ({ mail, words }));
+  const mail = { ...base, body: "Mix it with the old food for a week, now only 14.90." };
+  const at = (questions, seen = open) => run({ ...no, kind: "ask_again", questions }, { ...no, kind: "ask_again", asks: [], open: seen, question_answered: false }, { mail, mails });
+  const r = at(all);
+  assert.deepEqual(r.why, []);
+  assert.match(r.text, /these questions[\s\S]*1 March: “My dog cannot have chicken\. Is there any chicken in the salmon food\?”[\s\S]*5 March: “Which animal does the fat come from\? If not chicken, which one\?”/);
+  assert.doesNotMatch(r.text, /islands/);
+  assert.match(at(all.slice(1)).why.join(), /another question/);
+  assert.match(at(all, open.slice(1)).why.join(), /finds a question answered/);
+  assert.match(at([{ ...all[0], answer: { mail: "m2", words: "No chicken at all" } }, ...all.slice(1)]).why.join(), /not shown/);
 });

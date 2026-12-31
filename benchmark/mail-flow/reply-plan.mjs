@@ -32,7 +32,7 @@ export function unwrap(x) {
  * what nobody thought of, waits for the owner.
  */
 export const HARMLESS = {
-  give: ["looks_into_it", "puts_it_right_free", "receives_fact"],
+  give: ["looks_into_it", "puts_it_right_free", "receives_fact", "does_what_was_agreed"],
   handover: ["looks_into_it", "puts_it_right_free", "receives_fact"],
   ask_again: ["answers_question"],
   send_by_mail: ["answers_question"],
@@ -55,8 +55,8 @@ function notHarmless(name, reading, kind, mail) {
   const fits = ONLY_ASKS.includes(kind) ? STEPS.includes(next?.step) && next.step !== "something_else" : HARMLESS[kind]?.includes(next?.step);
   if (!fits) out.push(`${name}: not shown to be harmless: ${next?.step ?? "nothing named"}`);
   if (!Array.isArray(next?.risks)) out.push(`${name}: the risks are not named`);
-  // Only "give" states a fact of its own. The others quote old mails with their day, word for word.
-  const risks = (next?.risks ?? []).filter((x) => x !== "not_sure" || kind === "give");
+  // Doubt alone is weighed over both readings, below.
+  const risks = (next?.risks ?? []).filter((x) => x !== "not_sure");
   if (risks.length) out.push(`${name}: a risk: ${risks.join(", ")}`);
   if (NEEDS_WORDS.includes(kind) && !holds(`${mail.subject} ${mail.body}`, next?.words)) out.push(`${name}: the step is not in the words of the mail`);
   return out;
@@ -137,6 +137,7 @@ const TEXT = {
     goOn: "이 내용으로 이어서 처리해 주세요.",
     wrote: (d, q) => `${d}에 이렇게 말씀드렸습니다.\n“${q}”`,
     asked: (d, q) => `${d}에 여쭌 내용의 답을 보내 주신 메일에서 찾지 못해 다시 여쭙니다.\n“${q}”`,
+    again: "아래 질문의 답을 보내 주신 메일에서 찾지 못해 다시 여쭙니다.",
     open: "내용을 잘 아는 직원분이 직접 확인하고 답해 주시면 감사하겠습니다.",
     site: (d, q) => `${d}에 말씀드린 대로 사이트에서 답을 볼 수 없습니다. (“${q}”)`,
     byMail: "등록하신 답변 내용을 이 메일로 보내 주세요.",
@@ -165,6 +166,7 @@ const TEXT = {
     goOn: "Please carry on from there.",
     wrote: (d, q) => `On ${d} I wrote:\n“${q}”`,
     asked: (d, q) => `I could not find the answer to what I asked on ${d} in your mail, so I am asking again:\n“${q}”`,
+    again: "I could not find the answers to these questions in your mail, so I am asking again:",
     open: "Could a member of staff who knows about this look at it in person and answer, please? Thank you.",
     site: (d, q) => `As I wrote on ${d}, I cannot read answers on the site. (“${q}”)`,
     byMail: "Please send me the text of your answer by mail.",
@@ -193,6 +195,7 @@ const TEXT = {
     goOn: "请按以上内容继续处理。",
     wrote: (d, q) => `我在${d}说过：\n“${q}”`,
     asked: (d, q) => `您的来信里没有找到我${d}所问内容的答案，所以再问一次：\n“${q}”`,
+    again: "您的来信里没有找到下面这些问题的答案，所以再问一次：",
     open: "麻烦请了解情况的工作人员亲自看一下并回答，谢谢。",
     site: (d, q) => `我在${d}说过，网站上看不到答复。（“${q}”）`,
     byMail: "请把答复内容直接用邮件发给我。",
@@ -280,7 +283,6 @@ export function keepBefore({ mail, mails }) {
   if (known.size && !known.has(addressOf(mail.from))) out.push("the address is new");
   if (answerSettles(mail)) out.push("an answer would settle something or give it up");
   if (asksForReason(mail)) out.push("it asks for a reason");
-  if (newCost(mail, mails)) out.push("it names a price or a cost that is new");
   if (asksForSomethingSecret(mail)) out.push("it asks for a card, an account, an identity paper or a code");
   return out;
 }
@@ -324,9 +326,14 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   // A reply that only asks is harmless by itself: one reading may be unsure of the step, not of a danger.
   const unsure = (x) => x.length === 1 && x[0].includes("not shown to be harmless");
   if (!(ONLY_ASKS.includes(plan.kind) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
+  if (!["ask_again", "send_by_mail"].includes(plan.kind) && newCost(mail, mails)) out.push("it names a price or a cost that is new");
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
     out.push("they contradict what they said before");
   if (plan.kind !== "thanks" && asksForSomethingFinal(mail)) out.push("it is about something that cannot be undone");
+
+  // Only "give" states a fact of its own; the others quote old mails with their day, word for word.
+  const doubts = [plan, second].filter((x) => x.next?.risks?.includes("not_sure")).length;
+  if (plan.kind === "give" && doubts === 2) out.push("both readings are not sure of a fact");
 
   // An empty entry is no question. Beside an open question of the owner, neither is a tip or an offer.
   const wanted = (a) => !["ask_again", "send_by_mail"].includes(plan.kind) || WANTS_RE.test(a.asked);
@@ -390,17 +397,20 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
     if (!plan.steps?.some((s) => s.mail === first?.id)) out.push("what the owner first wrote is missing");
     const lastIn = ours.filter((m) => m.dir === "in").at(-1);
     if (lastIn && !plan.steps?.some((s) => s.mail === lastIn.id)) out.push("their last answer is missing");
+    // A proof of delivery stands in the mail of the carrier: the owner knows whether it belongs here.
+    const desk = flat(mail.from).replace(/<.*/, "").split(/\s+/).slice(0, 2).join(" ").trim();
+    const start = mails.indexOf(ours[0]);
+    if (desk.length > 3 && mails.some((m, k) => k > start && m.dir === "other" && holds(m.text, desk) && !foreign(m.text))) out.push("a mail of somebody else may belong to the story");
     if (ours.some((m) => !plan.steps.some((s) => s.mail === m.id))) out.push("a part of the story is missing");
   }
   if (plan.kind === "ask_again" || plan.kind === "send_by_mail") {
     if (timesWritten(mails) >= 3) out.push("the owner has written three times already");
-    shown("question", plan.question, ["out"]);
+    plan.open = openQuestions(plan, second, { mail, mails, shown, out });
     if (WILL_ANSWER_RE.test(mail.body)) out.push("they say that they will find out and answer");
-    if (plan.context && holds(plan.question?.words, plan.context.words)) plan.context = null;
+    if (plan.context && plan.open.some((q) => holds(q.words, plan.context.words))) plan.context = null;
     if (plan.context) shown("context", plan.context, ["out"]);
     if (/[?？]/.test(plan.context?.words ?? "")) plan.context = null;
-    if (plan.question_answered !== false || second?.question_answered !== false) out.push("the question may be answered");
-    if (plan.kind === "ask_again" && plan.question && questionsLeft(plan, mails, owner).length) out.push("another question of the owner may be open too");
+    if (!plan.questions && (plan.question_answered !== false || second?.question_answered !== false)) out.push("the question may be answered");
     if (plan.kind === "send_by_mail") shown("site", plan.site, ["out"]);
   }
   if (plan.kind === "refund_late") {
@@ -467,17 +477,27 @@ function bare(text, owner) {
   return t || flat(text);
 }
 
-/** The question together with the statement before and after it, which say what it is about. */
-function questionWith(text, words, owner) {
-  const parts = bare(text, owner).split(/(?<=[.!?。！？])\s*/).filter(Boolean);
-  const asked = low(words);
-  const pieces = asked.split(/(?<=[.!?。！？])\s*/).filter((x) => x.length > 3);
-  const at = parts.map((p, i) => (asked.includes(low(p)) || [asked, ...pieces].some((x) => low(p).includes(x)) ? i : -1)).filter((i) => i >= 0);
-  if (!at.length) return flat(words);
+const sentences = (text) => flat(text).split(/(?<=[.!?。！？])\s*/).filter(Boolean);
+/** It has no sense without the question before it. */
+const LEANS_RE = /^(?:and |or |but )?(?:if (?:so|not|yes|no)|in that case|then|otherwise)\b|^(?:그렇다면|그러면|그럼|아니라면|아니면|안 된다면|된다면)|^(?:如果(?:可以|不行|不可以|能|不能|是|不是)|那么?|要是|否则)/i;
+
+/** Every open question of one mail, each with what it leans on and the statements beside it. */
+function questionsWith(text, all, owner) {
+  const parts = sentences(bare(text, owner));
+  const keep = new Set();
   const tells = (p) => p && p.length > 5 && p.length <= 200 && !WANTS_RE.test(p) && !POLITE_RE.test(p) && !/thank|감사|고맙|谢/i.test(p);
-  const [from, to] = [at[0], at.at(-1)];
-  const inside = parts.slice(from, to + 1);
-  return [tells(parts[from - 1]) ? parts[from - 1] : "", ...inside, tells(parts[to + 1]) ? parts[to + 1] : ""].filter(Boolean).join(" ");
+  for (const words of all) {
+    const pieces = [low(words), ...sentences(words).map(low).filter((x) => x.length > 3)];
+    const at = parts.map((p, i) => (pieces.some((x) => low(p).includes(x) || x.includes(low(p))) ? i : -1)).filter((i) => i >= 0);
+    if (!at.length) return all.map(flat).join(" … ");
+    let from = at[0];
+    while (from > 0 && LEANS_RE.test(parts[from])) from--;
+    for (let k = from; k <= at.at(-1); k++) keep.add(k);
+    if (tells(parts[from - 1])) keep.add(from - 1);
+    if (tells(parts[at.at(-1) + 1])) keep.add(at.at(-1) + 1);
+  }
+  const order = [...keep].sort((a, b) => a - b);
+  return order.map((k, n) => (n && order[n - 1] !== k - 1 ? "… " : "") + parts[k]).join(" ");
 }
 
 /** The sentences of the mail that the words were copied from, when a few signs went wrong. */
@@ -494,20 +514,48 @@ function original(text, words) {
   return want.filter((y) => has.has(y)).length / want.length >= 0.85 ? parts.join(" ") : "";
 }
 
-/** Questions in the other mails of the owner that the quoted one does not repeat. */
-function questionsLeft(plan, mails, owner) {
-  // Words where they are written apart, pairs of signs in Korean and Chinese.
-  const marks = (x) =>
-    cjkIn(x)
-      ? [...low(x).replace(/[\s.,!?。，！？]/g, "")].map((c, i, all) => c + (all[i + 1] ?? ""))
-      : (low(x).match(/[a-z0-9']{4,}/g) ?? []);
-  const chosen = mails.find((m) => m.id === plan.question.mail);
-  if (!chosen) return [];
-  const quoted = new Set(marks(questionWith(chosen.text, plan.question.words, owner)));
-  return mails
-    .filter((m) => m.dir === "out" && m !== chosen)
-    .flatMap((m) => flat(m.text).split(/(?<=[.!?。！？])\s*/).filter((x) => /[?？]$/.test(x)))
-    .filter((q) => marks(q).length >= 2 && marks(q).filter((y) => quoted.has(y)).length / marks(q).length < 0.35);
+/** Words where they are written apart, pairs of signs in Korean and Chinese. */
+const marks = (x) =>
+  cjkIn(x) ? [...low(x).replace(/[\s.,!?。，！？]/g, "")].map((c, i, all) => c + (all[i + 1] ?? "")) : (low(x).match(/[a-z0-9']{4,}/g) ?? []);
+/** Both speak of the same question: one holds the other, or most of the shorter one is in it. */
+function sameQuestion(a, b) {
+  if (holds(a, b) || holds(b, a)) return true;
+  if (sentences(b).some((x) => x.length > 8 && holds(a, x)) || sentences(a).some((x) => x.length > 8 && holds(b, x))) return true;
+  const [x, y] = [marks(a), marks(b)].sort((p, q) => p.length - q.length);
+  return x.length > 0 && x.filter((m) => y.includes(m)).length / x.length >= (x.length < 3 ? 1 : 0.6);
+}
+const ASKS_RE = /[?？]$|궁금|여쭤|여쭙|알고 싶|想问|想知道|请问|\b(?:wonder(?:ing)?|like to know)\b/i;
+
+/**
+ * Every question of the owner is on the list, and each is open or has its answer, word for
+ * word in a mail. Returns the open ones; reasons to keep the mail go to `out`.
+ */
+function openQuestions(plan, second, { mail, mails, shown, out }) {
+  const list = plan.questions ?? (plan.question ? [plan.question] : []);
+  const open = [];
+  for (const q of list) {
+    shown("question", q, ["out"]);
+    const a = q.answer;
+    if (!a) {
+      open.push(q);
+      continue;
+    }
+    const from = a.mail === "new" ? { text: mail.body, dir: "in" } : mails.find((m) => m.id === a.mail);
+    const later = a.mail === "new" || mails.findIndex((m) => m.id === a.mail) > mails.findIndex((m) => m.id === q.mail);
+    if (!from || from.dir === "other" || !later || !(holds(from.text, a.words) || original(from.text, a.words))) out.push("the answer to a question is not shown");
+  }
+  const missed = mails
+    .filter((m) => m.dir === "out")
+    .flatMap((m) => sentences(m.text))
+    .filter((x) => ASKS_RE.test(x) && marks(x).length >= 2 && !list.some((q) => sameQuestion(x, q.words)));
+  // A desk that is asked to send its answer by mail sends all of it.
+  if (missed.length && plan.kind === "ask_again") out.push(`another question of the owner may be open too: ${missed.join(" ")}`);
+  if (second?.open) {
+    if (second.open.some((b) => !open.some((q) => sameQuestion(q.words, b.words)))) out.push("the second reading finds another open question");
+    if (open.some((q) => !second.open.some((b) => sameQuestion(q.words, b.words)))) out.push("the second reading finds a question answered");
+  }
+  if (!open.length) out.push("no question is open");
+  return open;
 }
 
 /** "WL-2043" and "WL-1187" have one shape, "0091-3820" another. */
@@ -556,9 +604,11 @@ export function render(plan, { mail, mails, lang, owner }) {
   if (plan.kind === "ask_again") {
     // Only what is still open. Asking again what they have answered would be rude.
     if (about) p.push(about);
-    const question = questionWith(mails.find((m) => m.id === plan.question.mail).text, plan.question.words, owner);
-    if (plan.context && !holds(question, plan.context.words)) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
-    p.push(t.asked(day(plan.question.mail), question), t.open);
+    const asked = mails
+      .filter((m) => plan.open.some((q) => q.mail === m.id))
+      .map((m) => [day(m.id), questionsWith(m.text, plan.open.filter((q) => q.mail === m.id).map((q) => q.words), owner)]);
+    if (plan.context && !asked.some(([, q]) => holds(q, plan.context.words))) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
+    p.push(asked.length === 1 ? t.asked(...asked[0]) : [t.again, ...asked.map(([d, q]) => `- ${d}: “${q}”`)].join("\n"), t.open);
   }
   if (plan.kind === "send_by_mail")
     p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), t.byMail);
