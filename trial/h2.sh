@@ -8,15 +8,18 @@ rss(){ awk '/VmRSS/{print int($2/1024)}' /proc/$(docker inspect -f '{{.State.Pid
 measure(){ docker restart klorn-caddy-1 >/dev/null; sleep 4; local a=$(rss); local c0=$(docker exec klorn-caddy-1 awk '{print $14+$15}' /proc/1/stat); local r=$(node $T/rate.mjs 50 60); local c1=$(docker exec klorn-caddy-1 awk '{print $14+$15}' /proc/1/stat); echo "   $1: 50 a second for 60 s: $r; Caddy's memory $a MB before, $(rss) after, peak $(peak); processor $(( (c1-c0) ))0 ms in 60 s"; }
 measure "as it is now"
 if [ $PART = file ]; then
- mkdir -p front; chmod 755 front; echo api:3001 > front/to; chmod 644 front/to; cp $T/compose.front.yml .; sed -i 's/^COMPOSE_FILE=.*/&:compose.front.yml/' .env; cp $T/front3.sh front.sh; chmod 755 front.sh
- sed -i -E 's#^([[:space:]]*reverse_proxy[[:space:]]+)[^[:space:]]+#\1{file./etc/caddy/front/to}#' Caddyfile; grep -n reverse_proxy Caddyfile
+ mkdir -p front; chmod 755 front; printf api > front/to; chmod 644 front/to; cp $T/compose.front.yml .; sed -i 's/^COMPOSE_FILE=.*/&:compose.front.yml/' .env; cp $T/front3.sh front.sh; chmod 755 front.sh
+ sed -i -E 's#^([[:space:]]*reverse_proxy[[:space:]]+)[^[:space:]]+#\1{file./etc/caddy/front/to}:3001#' Caddyfile; grep -n reverse_proxy Caddyfile
  docker compose up -d --no-deps caddy 2>&1 | tail -1; sleep 4; echo "   Caddy's own words for the address: $(docker exec klorn-caddy-1 caddy adapt --config /etc/caddy/Caddyfile --adapter caddyfile 2>/dev/null | grep -oE '"dial":"[^"]*"' | sort -u | tr '\n' ' ')"
+ D=$(docker exec klorn-caddy-1 caddy adapt --config /etc/caddy/Caddyfile --adapter caddyfile 2>/dev/null | grep -oE '"dial":"[^"]*"' | sort -u); t "Caddy dials the word and port 3001, nothing behind it" [ "$D" = '"dial":"{file./etc/caddy/front/to}:3001"' ]
  curl -s -m 5 http://localhost/api/health | grep -q $A; t "the file names the front" [ $? = 0 ] || true; [ $bad = 0 ] || { docker logs klorn-caddy-1 2>&1 | tail -8 | cut -c1-300; exit 1; }
+ echo "=== one switch of the front first"; cmt(){ docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $1 | sed -n 's/^GIT_COMMIT_SHA=//p'; }; KA=$(cmt klorn-api-1); KB=$(cmt klornb-api-1)
+ ./front.sh $BIP:3001 $KB; t "the front goes to b" [ $? = 0 ]; curl -s -m 5 http://localhost/api/health | grep -q "$KB"; t "b answers the user" [ $? = 0 ]; ./front.sh api:3001 $KA; curl -s -m 5 http://localhost/api/health | grep -q "$KA"; t "and a again" [ $? = 0 ]; [ $bad = 0 ] || { docker logs klorn-caddy-1 2>&1 | tail -8 | cut -c1-300; exit 1; }
  measure "with the file"
  echo "=== bad words"; CS=$(docker inspect -f '{{.State.StartedAt}}' klorn-caddy-1)
  try(){ echo "   $1: read $(curl -sk -m 12 -o /dev/null -w '%{http_code} after %{time_total} s' -H "authorization: Bearer x" https://localhost/api/auth/me), write $(curl -sk -m 12 -o /dev/null -w '%{http_code} after %{time_total} s' -X POST -H 'content-type: application/json' -d '{}' https://localhost/api/memories)"; }
  word(){ printf "$1" > front/x; chmod 644 front/x; mv front/x front/to; }
- try "good word"; word ''; try "empty"; mv front/to front/away; try "missing"; word 'api:30'; try "half written"; word 'ap'; try "half written, no port"; word 'nowhere:3001\n'; try "unknown name"; word 'api:3001 \n'; try "a space at the end"; word 'api:3001\r\n'; try "Windows line end"; word 'api:3001\n'; try "good again"
+ try "good word"; word ''; try "empty"; mv front/to front/away; try "missing"; word 'ap'; try "half written"; word 'nowhere'; try "unknown name"; word 'api\n'; try "a line end"; word 'api\r\n'; try "a Windows line end"; word 'api '; try "a space at the end"; word 'api'; try "good again"
  curl -s -m 5 http://localhost/api/health | grep -q $A; t "the next good word heals it" [ $? = 0 ]; t "Caddy was not restarted" [ "$(docker inspect -f '{{.State.StartedAt}}' klorn-caddy-1)" = "$CS" ]
 fi
 SPKI=$(openssl s_client -connect localhost:443 -servername klorn.internal </dev/null 2>/dev/null | openssl x509 -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64); google-chrome --version
