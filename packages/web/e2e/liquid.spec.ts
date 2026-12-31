@@ -1587,6 +1587,8 @@ for (const [name, { path, words }] of Object.entries(PAGES)) {
   ] as const) {
     for (const dark of [false, true]) {
       test(`${name} on glass, ${size} ${dark ? "dark" : "light"}`, async ({ page }) => {
+        // Between two events: at 10:15 the line for "now" runs through the first one's words.
+        await page.clock.setFixedTime(new Date(new Date().setHours(12, 30, 0, 0)));
         await page.setViewportSize({ width, height });
         await open(page, path, { dark });
         await page.waitForLoadState("networkidle");
