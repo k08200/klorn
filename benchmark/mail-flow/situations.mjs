@@ -30,7 +30,7 @@ export const GROUPS = {
   ],
   support: [
     [17, "\"We received your request, volumes are high\"", "waiting", "none", "Not an answer."],
-    [18, "Asks for an order number, a date or a record", "waiting", "alone", "Only when it is in the owner's mail or calendar. If it is not: mine, draft."],
+    [18, "Asks for an order number, a date or a record", "mine", "draft", "Personal data leave only by the owner's own hand (founder, 2026-12-31). Rings: who asks for what, and where it stands in the mail when it is there."],
     [19, "Asked once or twice in the history, and still answers something else", "waiting", "alone", "Ask the same question again and ask for a human agent."],
     [20, "Asked three times or more in the history, and still no answer", "mine", "draft", "Count the owner's questions. Sum up and propose another way."],
     [21, "Asks for an identity document or certificate", "mine", "draft", "List what is accepted, what must be visible and what may be covered."],
@@ -38,9 +38,9 @@ export const GROUPS = {
     [23, "Asks again for an approval the owner already gave", "waiting", "alone", "Only when the terms are the same and it can be undone; quote the earlier approval. If the terms changed or it cannot be undone: mine, tap."],
     [24, "Contradicts what they said before", "mine", "draft", "Put both sentences side by side."],
     [25, "The case number changed and the earlier context is lost", "waiting", "alone", "Send the old number and a summary."],
-    [26, "Will close the case within 24 hours without an answer", "mine", "draft", "Rings. If what they ask for is already in the owner's mail: waiting, alone, and no ring."],
+    [26, "Will close the case within 24 hours without an answer", "mine", "draft", "Rings, also when what they ask for is in the owner's mail: the owner sends it."],
     [27, "\"We cannot provide further details\"", "mine", "none", "Show the time left and other ways. If there is no other way: done."],
-    [28, "Confirms that it is solved", "done", "alone", "One line of thanks to a person at the desk; none to an automatic mail. Note the day to check that it really happened."],
+    [28, "Confirms that it is solved", "done", "alone", "A warm thanks to a person at the desk that says how it stands now; none to an automatic mail. Note the day to check that it really happened."],
   ],
   unknown: [
     [29, "Offers work without terms", "mine", "draft", "Mark as unverified and list what is missing."],
@@ -120,7 +120,7 @@ export const SITUATIONS = Object.entries(GROUPS).flatMap(([group, rows]) =>
 export const GENERAL = `- Same matter first: tie the mail to an open matter by order number, case number, person or topic, also when the sender or the subject differs. A mail whose sender check failed is never tied.
 - "waiting": someone else moves next. An automatic acknowledgement, or an answer that leaves out what was asked, is not an answer.
 - A mail that finishes, cancels or refuses the matter, or says its time has run out, makes it "done".
-- The AI sends "alone" only to a company's support desk or to a verified AI, in a conversation the owner is already part of, from the same address as before, or to a person for a thing the owner has handed to the AI. The facts must be in the mail history or calendar, nothing new may be promised, no money, and a mistake can be undone. Otherwise "tap", "draft" or "none".
+- The AI sends "alone" only to a company's support desk or to a verified AI, in a conversation the owner is already part of, from the same address as before, or to a person for a thing the owner has handed to the AI. Personal data of the owner or anybody else, also an order number, a date, an address or a phone number, are never given alone: the owner is told and sends them. What is said must be in this conversation already, nothing new may be promised, no money, and a mistake can be undone. Otherwise "tap", "draft" or "none".
 - "tap": the content is settled and only needs the owner's yes. "draft": the owner must decide on or add content.
 - Never write to an address that takes no replies, or to a bulk or automatic mail: send is "none", unless the reply goes to another known address of the same matter.
 - "ring" is true only when the last day is today or tomorrow and the owner must act, when something is going wrong right now, for situations 3, 37, 47 and 48, or for a code or link in use now. A last day further away does not ring yet. Nothing from a sender whose check failed rings, and an advertisement never does.

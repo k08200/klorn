@@ -53,8 +53,20 @@ export function scoreDetail(cases, given) {
 }
 
 /** Set 3 was read after its first run; set 4 was written blind to those results. */
+/**
+ * The founder's rule of 2026-12-31, made after the cases were written: what asks for data from
+ * the mailbox (18, and 26 where the data are there) is the owner's, with a notice. The written
+ * reply is what may lie ready for them.
+ */
+function byPrivacy(c) {
+  if (![18, 26].includes(c.situation) || c.gold.send !== "alone") return c;
+  const { reply, ...rest } = c;
+  return { ...rest, ready: reply, gold: { ...c.gold, state: "mine", send: "draft", ring: true, why: `Personal data: the owner sends them. ${c.gold.why}` } };
+}
+
 export const loadDetailCases = (set = 3) =>
   ["a", "b", "c"]
     .map((p) => new URL(`./cases-${set}${p}.json`, import.meta.url))
     .filter((u) => existsSync(u))
-    .flatMap((u) => JSON.parse(readFileSync(u, "utf8")).cases);
+    .flatMap((u) => JSON.parse(readFileSync(u, "utf8")).cases)
+    .map(byPrivacy);

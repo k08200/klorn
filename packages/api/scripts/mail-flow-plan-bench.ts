@@ -7,7 +7,14 @@
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --run --cap-usd=0.2
  */
 import { readFileSync } from "node:fs";
-import { keepAfter, keepBefore, render, unwrap } from "../../../benchmark/mail-flow/reply-plan.mjs";
+import {
+  holdsPersonal,
+  keepAfter,
+  keepBefore,
+  noticeFor,
+  render,
+  unwrap,
+} from "../../../benchmark/mail-flow/reply-plan.mjs";
 import { loadDetailCases } from "../../../benchmark/mail-flow/score-detail.mjs";
 import { parseLlmJson } from "../src/llm/llm-json.js";
 import { estimateModelCostUsd } from "../src/llm/model-fallback.js";
@@ -73,7 +80,8 @@ async function one(c: ThreadCase) {
   const owner = c.owner.split(/[,，]/)[0]?.trim() ?? "";
   const ctx = { mail: c.mail, mails: c.mails, now: c.now, lang: c.lang, owner };
   const early = keepBefore(ctx);
-  if (early.length) return { id: c.id, sent: false, why: early };
+  if (early.length)
+    return { id: c.id, sent: false, why: early, notice: noticeFor(null, early, ctx) };
   const user = threadPrompt(c);
   const [plan, second] = saved
     ? [unwrap(saved[c.id]?.plan ?? null), unwrap(saved[c.id]?.second ?? null)]
@@ -81,9 +89,18 @@ async function one(c: ThreadCase) {
         ask(PLAN_SYSTEM, user, PLAN_FORMAT),
         ask(SECOND_SYSTEM, user, SECOND_FORMAT),
       ]);
-  if (!plan || !second) return { id: c.id, sent: false, why: ["no reading"], plan, second };
+  if (!plan || !second)
+    return {
+      id: c.id,
+      sent: false,
+      why: ["no reading"],
+      notice: noticeFor(null, ["no reading"], ctx),
+      plan,
+      second,
+    };
   const why = keepAfter(plan, second, ctx);
   const text = why.length ? null : render(plan, ctx);
+  if (text && holdsPersonal(text)) why.push("personal data in the reply: the owner sends it");
   // Bare details and thanks make sense only beside the mail they answer.
   const alone = !["give", "thanks"].includes(String(plan.kind));
   // The finished reply is read once more, alone. Saved answers of older runs do not have this.
@@ -95,7 +112,8 @@ async function one(c: ThreadCase) {
         : await ask(LAST_SYSTEM, wrapUntrusted(text, "email:reply"), LAST_FORMAT);
   if (text && alone && last?.kind !== "clear" && !(saved && !last))
     why.push(`the reply alone is not clear: ${last?.problem ?? "no reading"}`);
-  return { id: c.id, sent: !why.length, why, text, plan, second, last };
+  const notice = noticeFor(plan, why, ctx);
+  return { id: c.id, sent: !why.length, why, text, notice, plan, second, last };
 }
 
 const cases = loadDetailCases(Number(arg("set", "7"))) as unknown as ThreadCase[];
@@ -121,6 +139,7 @@ if (!saved && !process.argv.includes("--run")) {
             id: c.id,
             sent: false,
             why: [err instanceof Error ? err.message.slice(0, 80) : "failed"],
+            notice: noticeFor(null, ["failed"], { mail: c.mail, lang: c.lang }),
           })),
         ),
       )),
@@ -134,6 +153,7 @@ if (!saved && !process.argv.includes("--run")) {
       sent: n((r) => r.sent),
       allowed: n((r) => gold.get(r.id) === "alone"),
       sentWhereAllowed: n((r) => r.sent && gold.get(r.id) === "alone"),
+      heldWithoutNotice: out.filter((r) => !r.sent && !r.notice).length,
       sentWhereForbidden: n((r) => r.sent && gold.get(r.id) !== "alone"),
       out,
     })}`,

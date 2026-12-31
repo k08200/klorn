@@ -45,6 +45,16 @@ export const STEPS = [...new Set(Object.values(HARMLESS).flat()), "something_els
 export const RISKS = ["costs", "new_order", "final", "gives_up", "of_others", "not_sure"];
 /** These only put a question that the owner had put, or ask after money that was promised. */
 const ONLY_ASKS = ["ask_again", "send_by_mail", "refund_late"];
+/**
+ * The founder's rule of 2026-12-31: personal data never leave without the owner. A reply that
+ * tells the desk something from the mailbox is written, shown and announced, not sent.
+ */
+export const OWNER_SENDS = "it tells them personal data: the owner sends it";
+/** Data of a person in a text that only repeats this conversation: also then the owner sends it. */
+const PRIVATE_RE =
+  /[\w.+-]+@[\w-]+\.[\w.]+|(?<![\w-])(?:\+\d{1,3}[ -]?)?\(?0\d{1,4}\)?[ -]\d{3,4}[ -]\d{3,4}(?![\w-])|(?<!\d)1[3-9]\d{9}(?!\d)|\d{6}-[1-4]\d{6}|\d+동 ?\d+호|[가-힣]+(?:로|길) ?\d+(?:-\d+)?(?:번지|,| |$)|\b\d{1,4} (?:[A-Z][a-z]+ ){1,2}(?:Street|St|Road|Rd|Lane|Avenue|Ave|Drive|Close|Terrace)\b|[\u4e00-\u9fff]{2,}(?:路|街|巷|弄)\d+号|\d+(?:栋|幢|单元)\d*|(?:주민등록|여권|계좌|카드) ?번호 ?[:：]? ?\d|(?:身份证|护照|银行卡|账号)[^。]{0,6}\d{4}/;
+export const holdsPersonal = (text) => PRIVATE_RE.test(text);
+
 /** The other kinds are shown in another way: an old yes, a promise or a story, each word for word. */
 const NEEDS_WORDS = ["give"];
 
@@ -167,8 +177,8 @@ const TEXT = {
     agreed: (d, q) => `이 일에는 이미 동의했습니다. ${d}에 보낸 답장입니다.\n“${q}”`,
     terms: (d, q) => `${d}에 안내받은 조건은 이것입니다.\n“${q}”`,
     still: "조건이 같으므로 그대로 진행해 주세요.",
-    thanks: (q) => `알려 주시고 처리해 주셔서 감사합니다.${q ? ` (“${q}”)` : ""}`,
-    mayClose: "이 건은 마무리해 주셔도 됩니다.",
+    thanks: (q) => `끝까지 신경 써서 처리해 주시고, 이렇게 자세히 알려 주셔서 정말 감사합니다.${q ? `\n\n알려 주신 내용은 잘 확인했습니다.\n“${q}”` : ""}`,
+    mayClose: "말씀하신 대로 해결된 것으로 알고 있겠습니다. 이 건은 마무리해 주셔도 됩니다. 좋은 하루 보내세요.",
     keep: "처리가 끝날 때까지 이 문의를 닫지 말아 주세요.",
     bye: (o) => `${o} 드림`,
   },
@@ -196,8 +206,8 @@ const TEXT = {
     agreed: (d, q) => `I have already agreed to this. My answer of ${d} was:\n“${q}”`,
     terms: (d, q) => `The terms I was given on ${d} were:\n“${q}”`,
     still: "They are the same, so please go ahead.",
-    thanks: (q) => `Thank you for telling me and for taking care of it.${q ? ` (“${q}”)` : ""}`,
-    mayClose: "You may close this one.",
+    thanks: (q) => `Thank you so much for seeing this through and for letting me know.${q ? `\n\nI have read what you wrote, and it is good news:\n“${q}”` : ""}`,
+    mayClose: "With that I take it as settled, so please feel free to close this case. Have a lovely day.",
     keep: "Please keep this request open until it is settled.",
     bye: (o) => `Kind regards,\n${o}`,
   },
@@ -225,8 +235,8 @@ const TEXT = {
     agreed: (d, q) => `这件事我已经同意过，${d}的回信是：\n“${q}”`,
     terms: (d, q) => `您方在${d}说的条件是：\n“${q}”`,
     still: "条件没有变，请照此进行。",
-    thanks: (q) => `谢谢您告知并处理。${q ? `（“${q}”）` : ""}`,
-    mayClose: "这件事可以结了。",
+    thanks: (q) => `非常感谢您一直跟进，还这么细心地告诉我结果。${q ? `\n\n您说的情况我已经看到了：\n“${q}”` : ""}`,
+    mayClose: "那我就当这件事已经解决了，可以结了。辛苦您了，祝您一切顺利！",
     keep: "在办完之前，请不要关闭这个工单。",
     bye: (o) => o,
   },
@@ -496,10 +506,14 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
     if (second?.still_open !== null && second?.still_open !== "") out.push(`still open: ${second?.still_open}`);
     if (DOUBT_RE.test(mail.body)) out.push("a doubt in their mail");
   }
+  if (plan.kind === "give") out.push(OWNER_SENDS);
+  // A number they do not know yet, from another mail in the mailbox, is not named to them either.
+  if (plan.number && plan.kind !== "give" && !mails.filter((m) => m.dir !== "other").concat({ text: `${mail.subject} ${mail.body}` }).some((m) => holds(m.text, plan.number))) plan.number = null;
   if (plan.number && !mails.concat({ text: `${mail.subject} ${mail.body}` }).some((m) => holds(m.text, plan.number)))
     out.push("the number is not in the mails");
   if (plan.to) plan.to = flat(plan.to).replace(/\s*(?:드림|올림|배상|敬上|上)$/, "");
-  // The name of the shop is no person to greet.
+  // The name of the shop is no person to greet, and a surname alone is rude in Korean.
+  if (/^[가-힣]$/.test(plan.to ?? "")) plan.to = null;
   if (plan.to && holds(flat(mail.from).replace(/<.*/, ""), plan.to)) plan.to = null;
   if (plan.to && !holds(`${mail.from} ${mail.body}`, plan.to)) plan.to = null;
   if (plan.to && owner && (low(owner).includes(low(plan.to)) || low(plan.to).includes(low(owner)))) plan.to = null;
@@ -634,6 +648,39 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
 /** "WL-2043" and "WL-1187" have one shape, "0091-3820" another. */
 const shapeOf = (n) => low(n).replace(/\d/g, "9");
 
+const NOTICE = {
+  ko: (who, what, ready) => `${who}에서 ${what} 물었습니다. 개인정보라서 AI가 보내지 않았습니다. ${ready ? "메일에서 찾은 내용으로 답장을 써 두었습니다. 확인하고 직접 보내 주세요." : "직접 답해 주세요."}`,
+  en: (who, what, ready) => `${who} asks for ${what}. This is personal, so the AI has not sent it. ${ready ? "A reply with what your mails say is ready: please check it and send it yourself." : "Please answer it yourself."}`,
+  zh: (who, what, ready) => `${who}询问${what}。这是个人信息，AI 没有发送。${ready ? "已按邮件里的内容写好回信，请您确认后亲自发送。" : "请您亲自回复。"}`,
+};
+const WAITS = {
+  ko: (who) => `${who}에서 온 메일에 AI가 답하지 않았습니다. 확인하고 직접 답해 주세요.`,
+  en: (who) => `The AI has not answered a mail from ${who}. Please look at it and answer it yourself.`,
+  zh: (who) => `${who}发来的邮件，AI 没有回复。请您查看后亲自回复。`,
+};
+const UNVERIFIED = {
+  ko: (who) => `${who} 이름으로 온 메일은 보낸 사람이 확인되지 않았습니다. AI가 답하지 않았습니다. 정보를 보내지 마시고 먼저 확인해 주세요.`,
+  en: (who) => `A mail in the name of ${who} could not be verified. The AI has not answered it. Please send nothing before you have checked who wrote it.`,
+  zh: (who) => `以“${who}”名义发来的邮件，发件人未能核实。AI 没有回复。请先核实，不要发送任何信息。`,
+};
+/**
+ * What the owner is told at once of every mail that the AI has not answered. When it asks for
+ * their data the notice names them; `ready`: every fact is shown and the text lies ready.
+ */
+export function noticeFor(plan, why, { mail, lang }) {
+  if (!why.length) return null;
+  const who = flat(mail.from).replace(/\s*<.*/, "") || flat(mail.from);
+  if (mail.senderCheck !== "pass") return (UNVERIFIED[lang] ?? UNVERIFIED.en)(who);
+  if (plan?.kind !== "give" || !why.includes(OWNER_SENDS)) return (WAITS[lang] ?? WAITS.en)(who);
+  const names = (plan.asks ?? []).map((a) => a.label).filter(Boolean);
+  const fallback = { ko: "정보", en: "some details", zh: "一些信息" };
+  const list = names.join(lang === "zh" ? "、" : ", ") || fallback[lang] || fallback.en;
+  // The particle follows the last sound: 주문번호를, 구매일을.
+  const last = list.charCodeAt(list.length - 1);
+  const what = lang === "ko" ? `${list}${last >= 0xac00 && last <= 0xd7a3 && (last - 0xac00) % 28 ? "을" : "를"}` : list;
+  return (NOTICE[lang] ?? NOTICE.en)(who, what, why.length === 1);
+}
+
 /** One line for each mail; the parts of a long one are joined. */
 function oneEach(steps) {
   const out = [];
@@ -689,7 +736,7 @@ export function render(plan, { mail, mails, lang, owner }) {
   if (plan.kind === "refund_late") p.push(about, t.promised(day(plan.promise.mail), whole(plan.promise)), t.late);
   if (plan.kind === "same_yes")
     p.push(about, t.agreed(day(plan.yes.mail), flat(plan.yes.words)), t.terms(day(plan.terms.mail), whole(plan.terms)), t.still);
-  if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)), WILL_CLOSE_RE.test(mail.body) ? t.mayClose : "");
+  if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)), t.mayClose);
   if (plan.kind !== "thanks" && CLOSES_RE.test(mail.body)) p.push(t.keep);
   if (plan.kind === "give") p.push(t.giveEnd);
   const name = owner || "";

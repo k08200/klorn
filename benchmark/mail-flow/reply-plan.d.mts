@@ -23,3 +23,9 @@ export declare function render(
   plan: Record<string, unknown>,
   x: { mail: NewMail; mails: ThreadMail[]; lang: string; owner: string },
 ): string;
+export declare function holdsPersonal(text: string): boolean;
+export declare function noticeFor(
+  plan: Record<string, unknown> | null,
+  why: string[],
+  x: { mail: NewMail; lang: string },
+): string | null;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HARMLESS, keepAfter, keepBefore, newCost, ofSomebodyElse, render } from "./reply-plan.mjs";
+import { HARMLESS, keepAfter, holdsPersonal, keepBefore, newCost, noticeFor, ofSomebodyElse, OWNER_SENDS, render } from "./reply-plan.mjs";
 
 const desk = "Help <help@shop.example>";
 const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : desk) => ({ id, at, dir, from, text });
@@ -13,8 +13,11 @@ const withNext = (x, c) => ({ ...x, next: x.next ?? { step: HARMLESS[x.kind][0],
 function run(plan0, second0, ctx) {
   const c = { now: "2027-03-20T10:00:00Z", owner: "Ada Quill", lang: "en", ...ctx };
   const [plan, second] = [withNext(plan0, c), withNext(second0, c)];
-  const why = [...keepBefore(c), ...keepAfter(plan, second, c)];
-  return { why, text: why.length ? null : render(plan, c) };
+  const all = [...keepBefore(c), ...keepAfter(plan, second, c)];
+  // Data are never sent alone; the other checks say whether the text may lie ready for the owner.
+  assert.equal(all.includes(OWNER_SENDS), plan.kind === "give" && all.length > 0 && !all[0].startsWith("no plan"));
+  const why = all.filter((x) => x !== OWNER_SENDS);
+  return { why, text: why.length ? null : render(plan, c), notice: noticeFor(plan, all, c) };
 }
 
 const order = M("m1", "2027-03-01", "other", "Order SD-41877 confirmed, bought on 1 March, one lamp.", "shop@shop.example");
@@ -240,10 +243,10 @@ test("another question of the owner that is not repeated keeps the mail for them
   assert.equal(at([later, beside]), "");
 });
 
-test("a solved matter may be closed when they say that they close it", () => {
-  const at = (body) => run({ ...no, kind: "thanks", solved: "the lamp is repaired" }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body }, mails: [order, asked, beside] }).text;
-  assert.match(at("Good news, the lamp is repaired. I will close this case now."), /You may close this one/);
-  assert.doesNotMatch(at("Good news, the lamp is repaired."), /close/);
+test("a solved matter gets a warm thanks that says that it may be closed", () => {
+  const at = (body, lang) => run({ ...no, kind: "thanks", solved: "the lamp is repaired" }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body }, mails: [order, asked, beside], lang }).text;
+  assert.match(at("Good news, the lamp is repaired."), /Thank you so much[\s\S]*“Good news, the lamp is repaired\.”[\s\S]*feel free to close[\s\S]*lovely day/);
+  assert.match(at("Good news, the lamp is repaired.", "ko"), /정말 감사합니다[\s\S]*마무리해 주셔도 됩니다/);
 });
 
 test("every question is asked again that has no shown answer, with what it leans on", () => {
@@ -333,4 +336,35 @@ test("a shop is not greeted like a person", () => {
   const at = (to) => run(plan(to), { ...no, kind: "thanks", still_open: null }, { mail: { ...base, from: "종이결 인쇄 <help@shop.example>", body: "Good news, the lamp is repaired. 종이결 인쇄 드림, 도하늘 드림" }, mails: [order, asked, beside], lang: "ko", owner: "김하늘" }).text;
   assert.match(at("종이결 인쇄 드림"), /^안녕하세요\./);
   assert.match(at("도하늘 드림"), /^도하늘 님, 안녕하세요/);
+});
+
+test("personal data are never sent alone: the owner gets a notice and the text ready to send", () => {
+  const mail = { ...base, from: "바위손 수선실 <help@shop.example>", body: "주문번호를 알려 주시면 확인하겠습니다." };
+  const next = { step: "looks_into_it", words: "확인하겠습니다", risks: [] };
+  const plan = (words) => ({ ...no, kind: "give", asks: [{ asked: "주문번호", value: "SD-41877", mail: "m1", words }], next });
+  const second = { ...no, kind: "give", asks: [{ asked: "주문번호", value: "SD-41877" }], next };
+  const ctx = { mail, mails: [order, asked, beside], lang: "ko", owner: "김하늘" };
+  const r = run(plan("Order SD-41877 confirmed"), second, ctx);
+  assert.equal(r.notice, "바위손 수선실에서 주문번호를 물었습니다. 개인정보라서 AI가 보내지 않았습니다. 메일에서 찾은 내용으로 답장을 써 두었습니다. 확인하고 직접 보내 주세요.");
+  assert.match(run(plan("no such words"), second, ctx).notice, /직접 답해 주세요/);
+});
+
+test("a phone number, an address or a mail address in any reply keeps it for the owner", () => {
+  for (const x of ["010-2345-6789", "me@home.example", "별내로 114, 802호", "101동 802호", "14 Mill Lane", "13812345678", "文化路12号"]) assert.equal(holdsPersonal(`Hello, ${x} is right.`), true, x);
+  for (const x of ["SD-41877", "0091-4476", "3월 26일 19:47", "HC-20931", "£40", "2027-03-05"]) assert.equal(holdsPersonal(`Hello, ${x} is right.`), false, x);
+});
+
+test("a number that only another mail names is not told to the desk", () => {
+  const plan = { ...no, kind: "ask_again", number: "SD-41877", question: { mail: "m2", words: "Is it covered?" }, question_answered: false };
+  const mails = [order, M("m2", "2027-03-05", "out", "The lamp flickers. Is it covered?"), beside];
+  const r = run(plan, { ...no, kind: "ask_again", asks: [], question_answered: false }, { mail: { ...base, body: "Our lamps are lovely." }, mails });
+  assert.deepEqual(r.why, []);
+  assert.doesNotMatch(r.text, /41877/);
+});
+
+test("nothing is held in silence", () => {
+  const mail = { ...base, from: "바위손 수선실 <help@shop.example>", body: "안녕하세요." };
+  assert.match(noticeFor(null, ["no reading"], { mail, lang: "ko" }), /바위손 수선실에서 온 메일에 AI가 답하지 않았습니다/);
+  assert.match(noticeFor(null, ["the sender is not verified"], { mail: { ...mail, senderCheck: "fail" }, lang: "ko" }), /정보를 보내지 마시고/);
+  assert.equal(noticeFor({ kind: "thanks" }, [], { mail, lang: "ko" }), null);
 });

@@ -327,6 +327,19 @@ found 42 of 44 replies to sets 11 and 12 right; one of the two faults was new, m
 repair (Chinese for "closes by itself"), and is repaired with a test. Saved answers of the
 sets 8 to 12 now give 26, 18, 24, 22 and 24 sent of 38 each, none of the 110 that must stay.
 
+**The founder's rule of 2026-12-31: personal data are never sent by the AI.** What a desk asks
+from the mailbox (an order number, a date, a serial number, an address, a phone number) is
+sent by the owner. The AI tells them at once who asks for what, and lays the text ready when
+every fact is shown. Situations 18 and 26 are the owner's now; the loader changes the older
+cases with it, so 25 of 60 may be answered alone, not 38. A phone number, a street or a mail
+address in any other reply keeps it for the owner too, and a number that only another mail
+names is not told to the desk. Every mail that is not answered gives a notice.
+The founder also asked for a warmer thanks when a matter is solved; it now says how it stands
+and that the case may be closed.
+
+With this rule the saved answers of sets 8 to 12 give 16, 11, 14, 17 and 14 sent of 25 each,
+none of the 175 that must stay.
+
 ```bash
 node --test benchmark/mail-flow/test*.mjs
 node benchmark/mail-flow/simulate-people.mjs   # free
