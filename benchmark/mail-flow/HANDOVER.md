@@ -5,9 +5,9 @@ draft with made-up mail. **Nothing of it is in the product.** Branch:
 `claude/lane-benchmark-flow-detail`. No pull request is open. Results in full: `README.md`.
 
 
-The product feature is finished by another session: see `HANDOVER-FEATURE.md`. **Due before it may send
-alone:** two unseen sets without `openMatters`; all 120 mails of sets 30 and 31 had that list and the
-product has none.
+The product feature is finished by another session: see `HANDOVER-FEATURE.md`. The replies passed again
+on sets 32 and 33 with only what the product has (rules of commit cdae95379). **Those rules are frozen:**
+a change to a reply sent alone, a check or a question to the model makes two new sets due.
 
 ## What it is
 
@@ -118,7 +118,7 @@ As one person wants it: add `--people=people.json --account=a1`. The file is
 
 Paid: `--run --cap-usd=0.12`, about $0.10 for 60 mails with the smallest model. It
 needs the API key, which only the GitHub workflow has. The runs were started from throwaway
-branches (`claude/lane-benchmark-flow-run-3` to `-36`) that add one step to
+branches (`claude/lane-benchmark-flow-run-3` to `-38`) that add one step to
 `.github/workflows/eval.yml`; the last of them shows the step. Name the price to the founder
 and wait for a yes before each round. `--sending-only` leaves out the second reading of facts that
 the owner sends anyway (no reply changes on 657 saved readings, but the notice has no draft). Never start a run
@@ -142,6 +142,7 @@ without a sum the founder has named.
 | | 34 (set 29) | $0.0951 | $0.185, about 274 won: 4 over, because calls that had begun when the limit was reached still ended (mended since) |
 | 270 won | 35 (set 30) | $0.0821 | about 122 won |
 | | 36 (set 31) | $0.0818 | $0.164, about 243 won |
+| 270 won | 37 (set 32), 38 (33) | $0.0818, $0.0800 | $0.162, about 239 won |
 
 
 A fair test needs mails that nobody has read: a separate writer who sees only the standard and

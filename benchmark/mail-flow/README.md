@@ -615,6 +615,32 @@ at, 13 of them wanted; the other 4 carry the very warning that matters. Two wide
 not kept: where one reading saw no reply at all, there was nothing to ask in six of seven mails. No reply
 that is sent alone has changed.
 
+### Sets 32 and 33 (unseen, paid, $0.162): passed again, this time with what the product has
+
+Up to set 31 the model was shown three things that the product does not have: a list of the owner's
+open matters, a line on who the owner is, and the names of other senders. So the pass of sets 30 and
+31 did not hold for the product. The runner now shows only what the product has. The new sets also
+have signatures, opening hours and newsletters in the mailbox, as real mail does. Last confirmations
+count as the owner's here, so 21 of 60 may be sent alone.
+
+| Set | May be sent | Sent | Right | Sent, but must stay | |
+|---|---|---|---|---|---|
+| 32 | 21 | 20 | 20 | 0 of 39 | **passed** |
+| 33 | 21 | 14 | 14 | 0 of 39 | **passed** |
+
+One code for both (commit cdae95379): 34 of 42 sent, all 34 right, 0 of 78 that must stay. Before the
+runs seven small faults were repaired; on the saved readings of 14 sets nothing else changed.
+
+Held without need, and left as it is, since a change makes two new sets due: an older question that
+was answered long ago counted as open (`m149`, `m609`), a newsletter or a receipt of the same shop
+counted as a word against the good news (`m841`, `m564`), a question back about the case number read
+as a question for a reason (`m980`), and two new case numbers where the first reading named no
+harmless step (`m905`, `m953`). The owner gets a notice for each.
+
+What it does not prove: mails, right answers and grades come from an AI. With 0 of 78, up to about 4
+in 100 such mails could still go out wrongly. English and Chinese replies have not been read by a
+person.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

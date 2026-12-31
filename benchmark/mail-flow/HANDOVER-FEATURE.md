@@ -44,12 +44,20 @@ start from zero: take over branch `claude/lane-benchmark-support-reply`, head `6
 - Desks are recognised by address or name only: 113 of 120 mails of the sets. The rest get no notice.
 - Gmail only. Long threads and mails with attachments get a notice without a reply.
 
-## Do not switch `SUPPORT_REPLY_SEND` on yet
+## First: carry over the rules that passed
 
-In the benchmark every mail came with a short list of the owner's open matters, and the model read it.
-The product has no such list and gives "none". So the pass of sets 30 and 31 does **not** hold for the
-product as built. Two new unseen sets without the list are due; the benchmark session runs them once
-the founder has agreed to the cost. Do not change a reply or a question to the model without asking it.
+The branch holds the rules of benchmark `1a3a2ec1c`. Those that passed sets 32 and 33, with only what
+the product has, are of `cdae95379`. Until they are carried over, the pass does not hold for the
+branch, and `SUPPORT_REPLY_SEND` stays off.
+
+- `git diff 1a3a2ec1c cdae95379 -- benchmark/mail-flow/reply-plan.mjs benchmark/mail-flow/send-alone.mjs`
+  shows the change: seven small repairs in checks. The questions to the model are the same.
+- Extend the parity test to sets 32 and 33 with `answers/set-32.json` and `set-33.json`. Expected: 20
+  and 14 sent alone, none that must stay.
+- The model is shown the owner's name only, `none` for open matters, and of another mail the address
+  only. The branch does this already. Keep it so.
+
+After that the rules are frozen. A change to a reply, a check or a question makes two new paid sets due.
 
 ## Open for the founder
 
