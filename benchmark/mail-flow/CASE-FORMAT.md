@@ -1,10 +1,10 @@
-# Case format, set 3
+# Case format, sets 3 and 4
 
 One JSON file per author: `{ "cases": [ ... ] }`.
 
 ```json
 {
-  "id": "s18a",
+  "id": "m018",
   "situation": 18,
   "variant": "base",
   "lang": "ko",

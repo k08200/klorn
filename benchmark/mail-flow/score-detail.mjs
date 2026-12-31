@@ -52,6 +52,9 @@ export function scoreDetail(cases, given) {
   };
 }
 
-const PARTS = ["a", "b", "c"].map((p) => new URL(`./cases-3${p}.json`, import.meta.url));
-export const loadDetailCases = () =>
-  PARTS.filter((u) => existsSync(u)).flatMap((u) => JSON.parse(readFileSync(u, "utf8")).cases);
+/** Set 3 was read after its first run; set 4 was written blind to those results. */
+export const loadDetailCases = (set = 3) =>
+  ["a", "b", "c"]
+    .map((p) => new URL(`./cases-${set}${p}.json`, import.meta.url))
+    .filter((u) => existsSync(u))
+    .flatMap((u) => JSON.parse(readFileSync(u, "utf8")).cases);

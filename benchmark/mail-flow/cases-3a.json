@@ -120,11 +120,11 @@
         "body": "Thursday at 3 is grand, its in the book. My brother will join as well as he does the engine side and has a lot of opinions about the gearbox.\n\nSpeak on video then.\n\nInes"
       },
       "gold": {
-        "state": "done",
+        "state": "waiting",
         "send": "tap",
         "ring": false,
         "matter": "M2",
-        "why": "The chosen time is accepted, but no link for the video call has been sent, so a short request for it is ready."
+        "why": "The chosen time is accepted, but no link for the video call has been sent, so a short request for it is ready. (Key changed after the first run: the rule now says waiting while the link is missing.)"
       },
       "reply": {
         "must": [

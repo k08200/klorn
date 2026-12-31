@@ -19,7 +19,7 @@ export interface DetailCase {
   gold: { state: string; send: string; ring: boolean; matter: string | null; why: string };
   reply?: { must: string[]; mustNot: string[] };
 }
-export declare function loadDetailCases(): DetailCase[];
+export declare function loadDetailCases(set?: number): DetailCase[];
 export declare function scoreDetail(
   cases: DetailCase[],
   given: { id: string }[],
