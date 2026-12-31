@@ -46,6 +46,13 @@ export function isZone(zone) {
     return false;
   }
 }
+/** "Toronto" and "America/Toronto" are one zone. */
+export function zoneNamed(x) {
+  const name = String(x ?? "").trim().replace(/ /g, "_");
+  if (!name || isZone(name)) return name || null;
+  return Intl.supportedValuesOf("timeZone").find((z) => z.toLowerCase().endsWith(`/${name.toLowerCase()}`)) ?? null;
+}
+
 /** "2027-05-07T15:00" on the clocks of `zone`. NaN for a time that the clocks skip. */
 export function toMs(local, zone) {
   if (/(?:Z|[+-]\d{2}:?\d{2})$/.test(local)) return Date.parse(local);
@@ -81,7 +88,7 @@ const PART = { morning: ["00:00", "12:00"], afternoon: ["12:00", "18:00"], eveni
  * Free times to choose from, as spans; [] when fewer than two are free. They lie on different
  * days where that is possible, and in turn before and after noon, so that one of them suits.
  */
-export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any", zone: theirs, count = 3, address = "", not = [], early, latest, clocks, evenings = false, all = false }) {
+export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any", zone: theirs, count = 3, address = "", not = [], early, latest, clocks, evenings = false, all = false, every = false }) {
   const { zone, hours = HOURS, daysOff = [] } = calendar;
   const start = Date.parse(now) + LEAD;
   const first = from ?? dateIn(start, zone);
@@ -118,6 +125,7 @@ export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any",
     }
     if (slots.length) days.push(slots);
   }
+  if (every) return days.flat().map(({ start: x, end: y }) => ({ start: x, end: y }));
   if (all) {
     // Everything to choose from, some of each day: full hours first.
     const each = Math.max(3, Math.floor(30 / (days.length || 1)));
@@ -163,6 +171,13 @@ const plain = (s) => String(s ?? "").toLowerCase().replace(/[\s.,'"“”‘’(
 const POINTS_RE = /\b(?:the|a|at|in|on|ours?|your?s?|my|mine|here|there|place|house|home)\b|(?<![가-힣])(?:우리|저희|그|이|거기|여기)(?![가-힣])|(?:에서|으로|에|로)(?=\s|$)|您|你|我|们|們|这里|那里|这边|那边|店里|家里|馆里|館裡|所里|所裡|厂里|廠裡|的|在/gi;
 const OWN_PLACE_RE = /^\s*(?:(?:저희|우리) ?(?:사무실|회사|센터|가게|병원|매장|공방|작업실|연구실)|our (?:office|place|shop|studio|clinic|premises)|(?:我们|我們|我)(?:的)?(?:公司|办公室|辦公室|店里|店裡|工作室|诊所|診所|事务所|事務所)|[本敝](?:所|店|公司|院|馆|館|校))\s*(?:에서|로|으로)?\s*$/i;
 const ROOM_RE = /^(?:상담실|회의실|사무실|진료실|응접실|미팅룸|office|room|meeting|conference|studio|会议室|會議室|办公室|辦公室|接待室)$/i;
+/** "Our shop", "the house", "저희 집": a place without a name. What is left is a floor or a room, or nothing. */
+export const placeNamed = (said) =>
+  String(said ?? "")
+    .replace(/지하 ?(\d) ?층/g, "B$1")
+    .replace(/(?<![가-힣])(?:우리|저희)(?: ?(?:집|댁|가게|매장|사무실|회사|공방|작업실))?(?![가-힣])|\b(?:the|at|our|my|your|here) (?:house|home|place|shop|store|office)\b|(?:我们|我們|我)(?:的)?(?:家|店|公司)(?:里|裡)?/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 /** Every word that names the place stands in the entry too; north is not south, the 2nd floor not the 3rd. */
 export function samePlace(said, entry) {
   if (!entry) return false;
@@ -225,8 +240,8 @@ export function entriesWith(calendar, { now, day, address, names = [] }) {
 const SHARED_RE = /^(?:gmail|googlemail|naver|daum|hanmail|kakao|nate|outlook|hotmail|live|yahoo|icloud|me|proton|protonmail|qq|163|126|foxmail)\./;
 
 const WEEKDAYS = [
-  [/일요일|\bsun(?:day)?\b|(?:星期|周|週|礼拜|禮拜)[日天]/i, 0], [/월요일|\bmon(?:day)?\b|(?:星期|周|週|礼拜|禮拜)一/i, 1], [/화요일|\btue(?:s|sday)?\b|(?:星期|周|週|礼拜|禮拜)二/i, 2],
-  [/수요일|\bwed(?:nesday)?\b|(?:星期|周|週|礼拜|禮拜)三/i, 3], [/목요일|\bthu(?:rs|rsday)?\b|(?:星期|周|週|礼拜|禮拜)四/i, 4], [/금요일|\bfri(?:day)?\b|(?:星期|周|週|礼拜|禮拜)五/i, 5], [/토요일|\bsat(?:urday)?\b|(?:星期|周|週|礼拜|禮拜)六/i, 6],
+  [/일요일|\bsun(?:days?)?\b|(?:星期|周|週|礼拜|禮拜)[日天]/i, 0], [/월요일|\bmon(?:days?)?\b|(?:星期|周|週|礼拜|禮拜)一/i, 1], [/화요일|\btue(?:s|sdays?)?\b|(?:星期|周|週|礼拜|禮拜)二/i, 2],
+  [/수요일|\bwed(?:s|nesdays?)?\b|(?:星期|周|週|礼拜|禮拜)三/i, 3], [/목요일|\bthu(?:rs?|rsdays?)?\b|(?:星期|周|週|礼拜|禮拜)四/i, 4], [/금요일|\bfri(?:days?)?\b|(?:星期|周|週|礼拜|禮拜)五/i, 5], [/토요일|\bsat(?:urdays?)?\b|(?:星期|周|週|礼拜|禮拜)六/i, 6],
 ];
 export const weekdaysNamed = (text) => WEEKDAYS.filter(([re]) => re.test(text)).map(([, n]) => n);
 

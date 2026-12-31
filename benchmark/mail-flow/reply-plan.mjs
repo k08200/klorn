@@ -7,7 +7,7 @@
  *  out: the owner wrote it in this conversation; in: the desk wrote it; other: another mail
  *  in the owner's mailbox, such as a receipt.
  */
-import { appointment, clockIn, dateIn, daysMeant, entriesWith, freeTimes, isZone, pickTimes, toMs, weekdayOf, weekdaysNamed } from "./calendar.mjs";
+import { appointment, clockIn, dateIn, daysMeant, entriesWith, freeTimes, isZone, toMs, weekdayOf, weekdaysNamed, zoneNamed, placeNamed } from "./calendar.mjs";
 import { asksForSomethingFinal, asksForSomethingSecret, caseNumbersIn, signedByAi } from "./send-alone.mjs";
 
 export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_late", "same_yes", "thanks", "offer_times", "confirm_time"];
@@ -481,8 +481,8 @@ const OTHER_WISH_RE =
 const EXCEPT_RE =
   /\b(?:except|apart from|other than|but not|any(?: day)? but|not (?:on )?(?:mon|tues|wednes|thurs|fri)day|(?:can't|cannot|won't) (?:do|make|manage)|(?:i'm|i am|we're) (?:out|away|off|on leave|not in|unavailable))\b|(?:요일|일|내일|모레|오전|오후)(?:은|는|만|엔|에는)?[^.!?]{0,30}(?:빼|제외|안 ?[되돼됩된될]|어렵|어려|꼼짝|불가|못)|(?:除了|不行|不方便|没空|沒空|不在|要出庭|出差|请假|請假)/i;
 /** "After two", "9시부터", "最早九点": a clause that says from or until when they can. */
-const LIMIT_RE = /\b(?:after|from|before|until|till|by|earliest|latest|not before|onwards?|earlier than|later than)\b|between|이후|부터|사이|넘어|지나|까지|전에|이전|以后|以後|之后|之後|以前|之前|最早|最晚|开始|開始|起|前|之间|之間|到/i;
-const limitsAnHour = (body) =>
+const LIMIT_RE = /\b(?:after|from|before|until|till|by|earliest|latest|not before|onwards?|earlier than|later than)\b|between|이후|부터|사이|넘어|지나|까지|전에|이전|돼야|되어야|以后|以後|之后|之後|以前|之前|最早|最晚|开始|開始|起|前|之间|之間|到/i;
+export const limitsAnHour = (body) =>
   flat(body).split(/[,，.!?。！？;；]\s+|[，。！？；]/).some((x) => {
     const t = clockWords(x);
     const at = [...t.matchAll(/\d{1,2}:\d{2}/g)].map((m) => m.index);
@@ -516,11 +516,24 @@ const ONLINE_RE = /\b(?:video|online|phone|call|zoom|teams|meet|link)\b|화상|�
 /** "If it interests you, when are you free?": to name a time says that it does. */
 const INTEREST_RE = /관심(?:이)? ?있으시|생각(?:이)? ?있으시|의향(?:이)? ?있으시|\bif (?:you(?:'re| are|'d be| would be)? ?(?:at all )?(?:interested|keen|tempted|up for it)|(?:it|this|that) (?:interests|appeals|sounds))|(?:感兴趣|感興趣|有兴趣|有興趣|有意向|有意愿|有意願)的?(?:话|話)?/i;
 /** "Hi Dana", and the owner is Niamh, who only gets a copy: then it is Dana's time. */
-const GREETS_RE = /^(?:(?:to|cc|from|date|subject|an):[^\n]*\n+)*\s*(?:(?:dear|hello|hi|hey|good (?:morning|afternoon|evening)|morning)[,\s]+(?:(?:mr|mrs|ms|miss|dr|prof)\.?\s+)?([a-zà-ÿ][\w'’à-ÿ-]+)|([가-힣]{2,4}) 님)/i;
+const GREETS_RE = /^(?:(?:to|cc|from|date|subject|an):[^\n]*\n+)*\s*(?:(?:dear|hello|hi|hey|good (?:morning|afternoon|evening)|morning)[,\s]+(?:(?:mr|mrs|ms|miss|dr|prof)\.?\s+)?([a-zà-ÿ][\w'’à-ÿ-]+)(?=[^\S\n]*(?:[,!.:;\n–-]|$))|([가-힣]{2,4}) 님)/i;
 function greetsSomebodyElse(body, owner) {
   const m = GREETS_RE.exec(body);
   const name = m?.[1] ?? m?.[2];
-  return Boolean(name && owner && !NOBODY_RE.test(name) && !/^(?:both|again|folks|guys|friend|friends|neighbou?r|everyone|everybody|from|and)$/i.test(name) && !low(owner).includes(low(name)));
+  return Boolean(name && owner && !NOBODY_RE.test(name) && !/^(?:both|again|folks|guys|friend|friends|neighbou?r|everyone|everybody|from|and)$/i.test(name) && !low(owner).includes(low(name)) && !low(owner).split(/\s+/).some((w) => w.slice(0, 2) === low(name).slice(0, 2)));
+}
+const TITLES = "대표|관장|원장|사장|이사장|이사|팀장|소장|교수|감독|과장|부장|차장|대리|실장|선생|작가|변호사|세무사|회계사|국장|회장|점장|단장|교장|총무";
+const ASKS_OF_KO = new RegExp(`((?:[가-힣]{1,3} )?(?:${TITLES})님?)(?:은|이|께서는|께서|께선)? ?(?:(?:다음|이번|다다음) ?주[가-힣]* ?)?(?:중에? ?)?(?:언제|시간이? ?(?:언제|되)|일정)`);
+const ASKS_OF_ZH = /([\u4e00-\u9fff](?:总|總|馆长|館長|院长|院長|校长|校長|所长|所長|主任|经理|經理|老师|老師|教授|律师|律師|导演|導演|老板|老闆|董事长|董事長))(?:[他她])?(?:这周|這週|下周|下週|本周|本週)?(?:哪天|什么时候|什麼時候|何时|何時|几点|幾點|哪个时间|哪個時間)/;
+const ASKS_OF_EN = /\bwhen (?:is|does|can|could|will|would|might) (?!you\b|i\b|we\b|it\b|that\b|this\b|there\b|be\b|your\b)((?:(?:mr|mrs|ms|dr|prof)\.? )?[A-Z][\w'’-]+|the \w+)\b/;
+/** "최 대표님 언제 시간 되실까요?" in a mail that greets a 대리: it is the time of the 대표. */
+function asksOfSomebodyElse(body, owner) {
+  const greeting = flat(body).split(/[.!?,，。：:！？]/)[0].slice(0, 40);
+  const [ko, zh, en] = [ASKS_OF_KO, ASKS_OF_ZH, ASKS_OF_EN].map((re) => re.exec(flat(body)));
+  const title = (x) => x.match(new RegExp(`(${TITLES})님?$`))?.[1];
+  if (ko && title(ko[1]) && greeting.indexOf(ko[1]) !== 0 && !greeting.includes(`${title(ko[1])}님`)) return new RegExp(`(?:${TITLES})님`).test(greeting) || / /.test(ko[1]);
+  if (zh && !greeting.slice(0, 12).includes(zh[1])) return true;
+  return Boolean(en && !low(owner ?? "").includes(low(en[1]).replace(/^(?:mr|mrs|ms|dr|prof)\.? /, "")));
 }
 /** What they ask about time, checked against their own words and the calendar. */
 function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
@@ -528,6 +541,7 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
   if (!calendar || !isZone(calendar.zone)) return ["there is no calendar to look at"];
   const [a, b] = [plan.time, second?.time];
   // Naming the owner's own zone says nothing new.
+  for (const x of [a, b]) if (x?.zone) x.zone = zoneNamed(x.zone) ?? x.zone;
   for (const x of [a, b]) if (x?.zone === calendar.zone) x.zone = null;
   if (!a || !b) return ["the time they ask for is not read twice"];
   const said = `${mail.subject} ${mail.body}`;
@@ -538,7 +552,7 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
   if ([a, b].some((x) => flat(x.says_yes_to ?? "")) || (plan.kind === "offer_times" && INTEREST_RE.test(mail.body))) out.push("a time would say yes to more than a time");
   if (a.changes !== false || b.changes !== false) out.push("they want to move it, or add something to it");
   // The calendar knows the owner's time, not that of a director or a wife.
-  if ([a, b].some((x) => x.who && x.who !== "owner") || greetsSomebodyElse(mail.body, owner)) out.push("they ask for the time of somebody else");
+  if ([a, b].some((x) => x.who && x.who !== "owner") || greetsSomebodyElse(mail.body, owner) || (plan.kind === "offer_times" && asksOfSomebodyElse(mail.body, owner))) out.push("they ask for the time of somebody else");
   // The time itself is often listed once more as what they need.
   const needs = [...(plan.asks ?? []), ...(second?.asks ?? [])].map((x) => flat(x?.asked)).concat(second?.needs ?? []).filter(Boolean);
   if (needs.some((x) => !TIME_NEED_RE.test(x) || THING_RE.test(x)) || OTHER_WISH_RE.test(mail.body)) out.push("they ask for something else too");
@@ -550,7 +564,7 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
     return Number.isNaN(ms) ? { day, clock: "?" } : { day: dateIn(ms, calendar.zone), clock: clockIn(ms, calendar.zone) };
   };
   // One reading names their zone, and the other one only leaves it out.
-  if (plan.kind === "offer_times") for (const [x, y] of [[a, b], [b, a]]) if (!x.zone && y.zone && isZone(y.zone) && !x.earliest && !x.latest) x.zone = y.zone;
+  if (plan.kind === "offer_times") for (const [x, y] of [[a, b], [b, a]]) if (!x.zone && y.zone && isZone(y.zone)) x.zone = y.zone;
   if (a.zone && !isZone(a.zone)) out.push("the time zone is not known");
   const same = (k) => (a[k] ?? null) === (b[k] ?? null);
   // Lisbon and London have one clock in July.
@@ -590,6 +604,13 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
     if (hours(mail.body).size >= 2) out.push("they name the times to choose from");
     // Named by one reading only: it stands somewhere in the mails.
     if ((a.minutes ?? null) === null || (b.minutes ?? null) === null) a.minutes = b.minutes = a.minutes ?? b.minutes ?? null;
+    // "다음 주 목금": the readings often take the days before or after. Counted here, in that week or in the seven days to come.
+    const short = /(?<![가-힣])([월화수목금토일]{2,5})(?= |에|중|,|$)/.exec(said)?.[1] ?? "";
+    if (short && !dated) {
+      const [first, last] = daysMeant(said, today) ?? [spanOf(today)[1], spanOf(today)[7]];
+      const hit = spanOf(first, last).filter((d) => short.includes("일월화수목금토"[weekdayOf(d)]));
+      if (hit.length) [a.from, a.to, b.from, b.to] = [hit[0], hit.at(-1), hit[0], hit.at(-1)];
+    }
     // "Next week", and one reading is in another week: the calendar says which. Not when two weeks are named.
     const week = agreedWeek || dated ? null : daysMeant(said, today);
     const fits = (x) => week && x.from && x.from >= week[0] && (x.to ?? x.from) <= week[1];
@@ -602,11 +623,7 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
     // A week that ends on Friday or on Sunday: the shorter one is within both.
     if (a.from === b.from && a.to && b.to && a.to !== b.to && [a.to, b.to].every((d) => [0, 5, 6].includes(weekdayOf(d))) && Math.abs(Date.parse(a.to) - Date.parse(b.to)) <= 2 * 864e5)
       a.to = b.to = [a.to, b.to].sort()[0];
-    // The part of the day that one reading names: narrower, and the third reading looks at it again.
-    // "Morning" on their clocks may be the afternoon here: their hours say it, or the third reading.
-    for (const x of [a, b]) if (x.part && onTheirs(x)) x.part = null;
-    if (!a.part || !b.part) a.part = b.part = a.part ?? b.part ?? null;
-    for (const k of ["part", "minutes", "zone"]) if (!same(k)) out.push(`the two readings differ: ${k}`);
+    for (const k of ["minutes", "zone"]) if (!same(k)) out.push(`the two readings differ: ${k}`);
     // Friday or Sunday as the end of a week is the same to somebody who works from Monday to Friday.
     const work = (d, step) => (d ? workday(d, step, calendar) : null);
     if (work(a.from, 1) !== work(b.from, 1)) out.push("the two readings differ: from");
@@ -619,28 +636,10 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
     // "Next week" is worked out here too; the weekend at its end makes no difference.
     if (meant && a.from && (a.from < meant[0] || (a.to ?? a.from) > meant[1])) out.push("the days are not the ones they mean");
     if (meant && !a.from) out.push("the days they name are left out");
-    // The narrower of the two readings; and an hour that limits them in the mail must be on one of them.
-    const limit = (x, clock, end) => {
-      if (!clock) return null;
-      const on = owners(x, clock, x.from ?? today);
-      // Until five in Berlin is midnight in Seoul: later than the owner works, so it limits nothing.
-      if (end ? on.day > (x.from ?? today) : on.day < (x.from ?? today)) return null;
-      // An hour that falls on another day for the owner is for the owner to sort out.
-      return on.day === (x.from ?? today) ? on.clock : "?";
-    };
-    const [starts, ends] = [[limit(a, a.earliest), limit(b, b.earliest)].filter(Boolean).sort(), [limit(a, a.latest, true), limit(b, b.latest, true)].filter(Boolean).sort()];
-    // Two different hours for one limit: the wider span goes to the third reading, which must find the limit itself.
-    const unsure = starts.length === 2 && ends.length === 2 && starts[0] !== starts[1] && ends[0] !== ends[1];
-    const early = unsure ? starts[0] : starts.at(-1);
-    const latest = unsure ? ends[1] : ends[0];
-    if ([early, latest].some((x) => x && !/^\d{2}:\d{2}$/.test(x))) out.push("the hour that suits them is not clear");
-    // Also one from earlier in this conversation: "we open at ten".
-    const spoken = [mail.body, ...mails.filter((m) => m.dir !== "other").map((m) => m.text)];
-    plan.unread = unsure || (spoken.some(limitsAnHour) && !early && !latest);
+    // The hours that suit both sides are read apart, sentence by sentence, and worked out in limits.mjs.
     const minutes = a.minutes === null || a.minutes === undefined ? 60 : Number(a.minutes);
-    const wanted = { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", not, early, latest, clocks: calendar.zone, minutes, zone: a.zone ?? undefined, evenings: plan.unread && [mail.body, ...mails.filter((m) => m.dir === "in").map((m) => m.text)].some((x) => sentences(x).some((y) => limitsAnHour(y) && /晚上|저녁|밤 ?\d|\bevening|\b(?:8|9|10) ?p\.?m\b/i.test(y))), address: addressOf(mail.from) };
-    plan.slots = out.length ? [] : freeTimes(calendar, wanted);
-    plan.choice = out.length ? [] : freeTimes(calendar, { ...wanted, all: true });
+    plan.wanted = { now, from: a.from ?? undefined, to: a.to ?? undefined, not, minutes, address: addressOf(mail.from) };
+    plan.slots = out.length ? [] : freeTimes(calendar, plan.wanted);
     if (!out.length && !plan.slots.length) out.push("not enough free times in the days they ask for");
     return out;
   }
@@ -658,6 +657,10 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
   const [mine, other] = [owners(a, a.at, a.day), owners(b, b.at, b.day)];
   if (mine.day !== other.day) out.push("the two readings differ: day");
   if (mine.clock !== other.clock) out.push("the two readings differ: at");
+  // A person sends the reply and sees the entry beside it. "At our house" names no place that could be
+  // held against it, so the reply does not say that the place is right.
+  if (a.place && !holds(said, a.place)) out.push("the place is not in the mail");
+  for (const x of [a, b]) if (x.place) x.place = placeNamed(x.place) || null;
   if (Boolean(a.place) !== Boolean(b.place)) out.push("the two readings differ: place");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(a.day ?? "") || !/^\d{2}:\d{2}$/.test(a.at ?? "")) return [...out, "the day or the hour is not named"];
   // Their words must name this very day: by its date, by "tomorrow", or by its weekday.
@@ -666,7 +669,6 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
   if (weekdays.length && !weekdays.includes(weekdayOf(a.day))) out.push("the weekday and the date do not fit");
   if (named ? named !== dayIn(a.day) : meant ? a.day < meant[0] || a.day > meant[1] : !weekdays.length) out.push("the day is not in their words");
   if (!hourSaid(a.words, a.at)) out.push("the hour is not in their words");
-  if (a.place && !holds(said, a.place)) out.push("the place is not in the mail");
   if (out.length) return out;
   const names = [plan.to, flat(mail.from).replace(/\s*<.*/, "")].filter(Boolean);
   const found = appointment(calendar, { now, day: a.day, at: a.at, place: a.place, zone: onTheirs(a) ? a.zone : calendar.zone, address: addressOf(mail.from), names });
@@ -697,49 +699,6 @@ export function besideAppointment(plan, { mail, now, calendar, lang }) {
   return [event ? t.entry(said) : t.none, ...(condition ? [t.condition(condition.length > 90 ? `${condition.slice(0, 88)}…` : condition)] : [])];
 }
 
-/** The free times as the third reading sees them, numbered, on both clocks, each with its weekday. */
-export function choiceText(plan, calendar) {
-  const theirs = plan.time.zone && plan.time.zone !== calendar.zone ? plan.time.zone : null;
-  const at = (x, zone) => `${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: zone }).format(x.start)}, ${clockIn(x.start, zone)} to ${clockIn(x.end, zone)}`;
-  return plan.choice.map((x, i) => `${i + 1}. ${at(x, calendar.zone)}${theirs ? ` for the owner; ${at(x, theirs)} in ${theirs}` : ""}`).join("\n");
-}
-/**
- * A wish from an earlier mail ("never on Wednesdays") is easily lost when the days are worked out.
- * So the times themselves are held against every mail once more, and only those that fit are offered.
- */
-export function keepChoice(plan, check, { calendar, owner, mail, mails }) {
-  // Without the third reading, an hour that code sees and the first two leave out holds the mail.
-  if (plan.unread && !(check?.limits ?? []).some((x) => limitsAnHour(x.words))) return ["an hour that limits them is left out"];
-  if (!check && !plan.fresh) return [];
-  if (!check?.kind || !Array.isArray(check.fit)) return ["the times were not checked"];
-  // The owner by name. The one who writes asks for no time of their own: that is a slip of the reading.
-  const who = low(check.whose);
-  const signed = who.length > 1 && low(mail?.body ?? "").slice(-30).includes(who);
-  const known = who === "owner" || signed || (who.length > 2 && [owner, flat(mail?.from).replace(/<.*/, "")].some((x) => x && low(x).includes(who)));
-  if (!known) return ["they ask for the time of somebody else"];
-  // Days are no choice between hours: without two hours in the mail there is nothing to choose from.
-  if (check.kind !== "open" && !(mail && (clockWords(mail.body).match(/\d{1,2}:\d{2}/g) ?? []).length < 2)) return ["they name the times to choose from"];
-  // "Two hours at least" stood in an earlier mail and both readings missed it.
-  const length = plan.choice[0] ? (plan.choice[0].end - plan.choice[0].start) / 60_000 : 0;
-  if (Number(check.minutes) > length) return ["it takes longer than the times that are free"];
-  const broken = new Set((check.limits ?? []).flatMap((x) => x.breaks ?? []));
-  let fit = plan.choice.filter((_, i) => check.fit.includes(i + 1) && !broken.has(i + 1));
-  // An hour that limits somebody has one good side. Times on both sides of it: the smaller side was overlooked.
-  for (const x of check.limits ?? []) {
-    if (!limitsAnHour(x.words)) continue;
-    const theirs = (x.mail === "new" || (mails ?? []).find((m) => m.id === x.mail)?.dir === "in") && plan.time?.zone && isZone(plan.time.zone) ? plan.time.zone : calendar.zone;
-    for (const [, h, min] of clockWords(x.words).matchAll(/(\d{1,2}):(\d{2})/g)) {
-      const at = [Number(h), Number(h) + 12].filter((y) => y < 24).map((y) => `${String(y).padStart(2, "0")}:${min}`).filter((y) => hourSaid(x.words, y));
-      const hour = at.find((y) => y >= "08:00") ?? at[0];
-      if (!hour) continue;
-      const before = fit.filter((s) => clockIn(s.end, theirs) <= hour);
-      const after = fit.filter((s) => clockIn(s.start, theirs) >= hour);
-      if (before.length && after.length) fit = before.length > after.length ? before : after.length > before.length ? after : [];
-    }
-  }
-  plan.slots = pickTimes(fit, calendar.zone);
-  return plan.slots.length ? [] : ["not enough free times that fit what they and the owner have written"];
-}
 const KO_HOUR = { 열한: 11, 열두: 12, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 한: 1, 두: 2, 세: 3, 네: 4, 열: 10 };
 const CJK_HOUR = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
 const EN_HOUR = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
@@ -749,8 +708,10 @@ export function clockWords(words) {
   const two = (n) => String(n).padStart(2, "0");
   const num = (x) => EN_HOUR[x] ?? Number(x);
   return low(words)
-    .replace(new RegExp(`(${Object.keys(KO_HOUR).join("|")}) ?시`, "g"), (_, x) => `${KO_HOUR[x]}시`)
-    .replace(/(\d{1,2}) ?시 ?(?:(반)|(\d{1,2}) ?분)?/g, (_, h, half, m) => `${h}:${half ? "30" : two(m ?? 0)} `)
+    // "틀어 두시고요" is no two o'clock.
+    .replace(/(?<!(?:오전|오후|낮|새벽|밤|아침|저녁) ?)두시(?=고|면|는|지|니|길|던|기)/g, "두-시")
+    .replace(new RegExp(`(${Object.keys(KO_HOUR).join("|")}) ?시(?!간)`, "g"), (_, x) => `${KO_HOUR[x]}시`)
+    .replace(/(\d{1,2}) ?시(?!간) ?(?:(반)|(\d{1,2}) ?분)?/g, (_, h, half, m) => `${h}:${half ? "30" : two(m ?? 0)} `)
     .replace(/(十[一二]?|[一二两三四五六七八九]|\d{1,2}) ?[点點时時](?!间|間|候) ?(?:(半)|(一刻)|(三刻)|(\d{1,2}|[一二三四五]?十[一二三四五六七八九]?) ?分?)?/g, (_, h, half, q, q3, m) => {
       const min = half ? 30 : q ? 15 : q3 ? 45 : m === undefined ? 0 : /\d/.test(m) ? Number(m) : (CJK_HOUR[m[0]] === 10 ? 1 : CJK_HOUR[m[0]]) * 10 + (/[一二三四五六七八九]$/.test(m) && m.length > 1 ? CJK_HOUR[m.at(-1)] : 0);
       return `${CJK_HOUR[h] ?? h}:${two(min)} `;
@@ -767,7 +728,7 @@ export function clockWords(words) {
     .replace(/정오|\bnoon\b|正午/g, "12:00");
 }
 /** Do these words say this hour? Beside "오후" or "pm" 3 is 15:00; with nothing beside it, it may be either. */
-function hourSaid(words, at) {
+export function hourSaid(words, at) {
   const [h, m] = at.split(":").map(Number);
   const t = clockWords(words);
   const marks = (x) => [

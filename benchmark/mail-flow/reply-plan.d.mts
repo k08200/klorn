@@ -30,12 +30,6 @@ export declare function render(
     byOwner?: boolean;
   },
 ): string;
-export declare function choiceText(plan: Record<string, unknown>, calendar: unknown): string;
-export declare function keepChoice(
-  plan: Record<string, unknown>,
-  check: Record<string, unknown> | null,
-  x: { calendar?: unknown; owner?: string; mail?: NewMail; mails?: ThreadMail[] },
-): string[];
 export declare function holdsPersonal(text: string): boolean;
 export declare function sentNotice(
   plan: { kind: string } | null,

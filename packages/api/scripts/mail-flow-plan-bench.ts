@@ -9,15 +9,14 @@
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --run --cap-usd=0.2
  */
 import { readFileSync } from "node:fs";
+import { keepLimits } from "../../../benchmark/mail-flow/limits.mjs";
 import { decide, type PersonStore, personOf } from "../../../benchmark/mail-flow/personal.mjs";
 import {
   besideAppointment,
-  choiceText,
   DRAFT_ACTIONS,
   holdsPersonal,
   keepAfter,
   keepBefore,
-  keepChoice,
   liesReady,
   listsHold,
   lookAt,
@@ -31,8 +30,8 @@ import { estimateModelCostUsd } from "../src/llm/model-fallback.js";
 import { createCompletion, JUDGE_MODEL } from "../src/llm/openai.js";
 import { wrapUntrusted } from "../src/untrusted.js";
 import {
-  CHECK_FORMAT,
-  CHECK_SYSTEM,
+  LIMITS_FORMAT,
+  LIMITS_SYSTEM,
   LAST_FORMAT,
   LAST_SYSTEM,
   planFormat,
@@ -57,7 +56,7 @@ type Reading = Record<string, unknown>;
 async function ask(
   system: string,
   user: string,
-  format: ReturnType<typeof planFormat> | typeof CHECK_FORMAT,
+  format: ReturnType<typeof planFormat> | typeof LIMITS_FORMAT,
 ): Promise<Reading | null> {
   for (let i = 0; i < 2; i++) {
     if (spent + (running + 1) * dearest > cap) throw new Error("cost limit reached");
@@ -101,7 +100,7 @@ async function ask(
 
 const saved: Record<
   string,
-  { plan: Reading | null; second: Reading | null; last?: Reading | null; check?: unknown }
+  { plan: Reading | null; second: Reading | null; last?: Reading | null; limits?: unknown }
 > | null = arg("answers", "") ? JSON.parse(readFileSync(arg("answers", ""), "utf8")) : null;
 
 /** What people have said and done, by account. Without it everybody lets the AI answer. */
@@ -160,16 +159,13 @@ async function one(c: ThreadCase) {
       second,
     };
   const why = keepAfter(plan, second, ctx);
-  // Older saved answers have no such reading: they show what the first two readings gave.
-  let check: Record<string, unknown> | null = null;
+  let limits: Record<string, unknown> | null = null;
   if (!why.length && plan.kind === "offer_times") {
-    const list = `${user}\n\nThe times:\n${choiceText(plan, ctx.calendar)}`;
-    if (process.argv.includes("--show-times")) console.log(`######## ${c.id}\n${list}\n`);
-    check = saved
-      ? unwrap(saved[c.id]?.check ?? null)
-      : await ask(CHECK_SYSTEM, list, CHECK_FORMAT);
-    plan.fresh = !saved;
-    why.push(...keepChoice(plan, check, ctx));
+    if (process.argv.includes("--show-limits")) console.log(`######## ${c.id}\n${user}\n`);
+    limits = saved
+      ? unwrap(saved[c.id]?.limits ?? null)
+      : await ask(LIMITS_SYSTEM, user, LIMITS_FORMAT);
+    why.push(...keepLimits(plan, limits, ctx));
   }
   const text = why.length ? null : render(plan, ctx);
   if (text && holdsPersonal(text)) why.push("personal data in the reply: the owner sends it");
@@ -207,9 +203,9 @@ async function one(c: ThreadCase) {
       points: [...(points ?? []), ...besideAppointment(plan, ctx)],
       plan,
       second,
-      check,
+      limits,
     };
-  return { id: c.id, sent: !why.length, why, text, notice, plan, second, last, check };
+  return { id: c.id, sent: !why.length, why, text, notice, plan, second, last, limits };
 }
 
 const cases = loadDetailCases(Number(arg("set", "7"))) as unknown as ThreadCase[];
@@ -223,7 +219,7 @@ if (!saved && !process.argv.includes("--run")) {
         sum +
         estimateModelCostUsd(model, (planSystem(timed).length + u) / 2.6, 700) +
         estimateModelCostUsd(model, (secondSystem(timed).length + u) / 2.6, 700) +
-        (c.calendar ? estimateModelCostUsd(model, (CHECK_SYSTEM.length + u) / 2.6, 300) : 0)
+        (c.calendar ? estimateModelCostUsd(model, (LIMITS_SYSTEM.length + u) / 2.6, 300) : 0)
       );
     }, 0);
   console.log(`${cases.length} mails: about $${usd.toFixed(3)}, stops at $${cap}`);

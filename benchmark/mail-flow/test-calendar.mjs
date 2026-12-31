@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { appointment, clockIn, dateIn, daysMeant, freeTimes, samePlace, toMs, weekdayOf } from "./calendar.mjs";
-import { OWNER_CONFIRMS, besideAppointment, choiceText, clockWords, keepAfter, keepBefore, keepChoice, noticeFor, render } from "./reply-plan.mjs";
+import { keepLimits } from "./limits.mjs";
+import { OWNER_CONFIRMS, besideAppointment, clockWords, keepAfter, keepBefore, noticeFor, render } from "./reply-plan.mjs";
 
 const MIN = 60_000;
 const zone = "Asia/Seoul";
@@ -137,7 +139,13 @@ function run(kind, time, body, more = {}) {
   const all = [...keepBefore(c), ...keepAfter(plan, second, c)];
   // A last confirmation is always sent by the owner; the other checks say whether it may lie ready.
   const why = all.filter((x) => x !== OWNER_CONFIRMS);
-  if (!why.length && kind === "offer_times") why.push(...keepChoice(plan, null, c));
+  if (!why.length && kind === "offer_times") {
+    // What the third reading says of the new mail, unless a test gives another one.
+    const { earliest, latest, part, zone: far, clock } = plan.time;
+    const hours = earliest || latest ? [earliest ?? null, latest ?? null] : { morning: [null, "12:00"], afternoon: ["12:00", null], evening: ["18:00", null] }[part];
+    const limits = hours ? [{ mail: "new", words: body, can: true, from: hours[0], until: hours[1], days: [], clock: clock ?? "owner" }] : [];
+    why.push(...keepLimits(plan, more.limits === undefined ? { whose: "owner", minutes: null, zone: far ?? null, limits } : more.limits, c));
+  }
   return { why, text: why.length ? null : render(plan, c), notice: noticeFor(plan, all, c) };
 }
 
@@ -311,7 +319,8 @@ test("an hour named earlier in the conversation still holds", () => {
   const ask = { words: "다음 주 중에 언제 시간 되세요?", from: "2027-05-10", to: "2027-05-14" };
   const mails = [{ id: "m1", at: "2027-04-20", dir: "in", from: office, text: "도면을 보내 드립니다." }, { id: "m2", at: "2027-04-21", dir: "out", from: "me@home.example", text: "매장은 10시에 엽니다. 10시 이후에 오세요." }];
   assert.match(run("offer_times", ask, ask.words, { mails }).why.join(), /hour that limits/);
-  const r = run("offer_times", { ...ask, earliest: "10:00" }, ask.words, { mails });
+  const limits = { whose: "owner", minutes: null, zone: null, limits: [{ mail: "m2", words: "10시 이후에 오세요.", can: true, from: "10:00", until: null, days: [], clock: "owner" }, { mail: "m2", words: "매장은 10시에 엽니다.", can: true, from: "10:00", until: null, days: [], clock: "owner" }] };
+  const r = run("offer_times", ask, ask.words, { mails, limits });
   assert.deepEqual(r.why, []);
   assert.doesNotMatch(r.text, /오전 9시/);
 });
@@ -331,21 +340,6 @@ test("an hour in bare digits, between two hours, and two names for one clock", (
   const july = { now: "2027-07-05T11:20:00+09:00" };
   const body = `${words} 여기 시간으로 아침 8시에서 10시 사이가 좋습니다.`;
   assert.match(run("offer_times", { ...ask, words, from: "2027-07-12", to: "2027-07-16", zone: "Europe/Lisbon" }, body, { ...july, second: { zone: "Europe/London" } }).why.join(), /^an hour that limits/);
-});
-
-test("offered times are held against every mail by a third reading", () => {
-  const calendar = { zone: "Asia/Seoul", events: [] };
-  const plan = { kind: "offer_times", fresh: true, choice: freeTimes(calendar, { now, from: "2027-05-10", to: "2027-05-14", all: true }), time: { zone: null } };
-  assert.ok(plan.choice.length >= 10);
-  const n = plan.choice.map((_, i) => i + 1);
-  assert.match(choiceText(plan, calendar), /^1\. Monday 10 May, /);
-  const check = { whose: "owner", kind: "open", limits: [], fit: n };
-  assert.deepEqual(keepChoice(plan, check, { calendar }), []);
-  assert.equal(plan.slots.length, 3);
-  const monday = n.filter((i) => dateIn(plan.choice[i - 1].start, "Asia/Seoul") === "2027-05-10");
-  keepChoice(plan, { ...check, limits: [{ mail: "t1", words: "never on Mondays", breaks: monday }] }, { calendar });
-  assert.ok(plan.slots.every((s) => dateIn(s.start, "Asia/Seoul") !== "2027-05-10"));
-  for (const x of [null, { ...check, minutes: 120 }, { ...check, whose: "the director" }, { ...check, kind: "choices" }, { ...check, fit: [1] }]) assert.equal(keepChoice(plan, x, { calendar }).length, 1);
 });
 
 test("a place in Chinese: a part may be left out, but not another floor", () => {
@@ -396,16 +390,6 @@ test("a time that would say yes to more than a time is for the owner; their own 
   assert.equal(at("本所9楼").length, 1);
 });
 
-test("an hour that limits somebody: offers stay on one side of it", () => {
-  const calendar = { zone: "Asia/Seoul", events: [] };
-  const choice = freeTimes(calendar, { now, from: "2027-05-10", to: "2027-05-14", all: true });
-  const plan = { kind: "offer_times", fresh: true, choice, time: { zone: null } };
-  const limits = [{ mail: "t1", words: "제가 전화를 받을 수 있는 건 오후 2시부터입니다.", breaks: [] }];
-  const fit = choice.map((s, i) => [clockIn(s.start, "Asia/Seoul"), i + 1]).filter(([c]) => c >= "13:00").map(([, i]) => i);
-  assert.deepEqual(keepChoice(plan, { whose: "owner", kind: "open", limits, fit }, { calendar }), []);
-  assert.ok(plan.slots.every((s) => clockIn(s.start, "Asia/Seoul") >= "14:00"));
-});
-
 test("beside a question about an appointment the owner sees the entry and their condition", () => {
   const time = { words: "5월 7일 금요일 오후 3시", day: "2027-05-07", at: "15:00" };
   const see = (body, calendar = full, lang = "ko") => besideAppointment({ kind: "confirm_time", to: null, time }, { mail: { from: office, body }, now, calendar, lang });
@@ -435,8 +419,99 @@ test("a mail that greets somebody else asks for the time of somebody else", () =
   for (const [body, owner] of [["Hi Niamh,", "Niamh Castellane"], ["Dear Ms. Castellane,", "Niamh Castellane"], ["Hi there,", "Niamh Castellane"], ["Hello again,", "Niamh Castellane"], ["하늘 님, 안녕하세요.", "김하늘"], ["Hi Niamh,", ""]]) assert.equal(at(body, owner), "", body);
 });
 
+test("two weekdays in short, 목금, are counted by code", () => {
+  const at = (body) => run("offer_times", { words: body, from: "2027-05-14", to: "2027-05-15" }, body);
+  for (const body of ["다음 주 목금 중에 언제 괜찮으세요?", "다음주 목금에 언제 시간 되세요?"]) {
+    const r = at(body);
+    assert.deepEqual(r.why, []);
+    assert.doesNotMatch(r.text, /\((?:월|화|수|토|일)\)/, r.text);
+  }
+  assert.match(at("목금 그쪽에 있는데 언제 가면 돼요?").text ?? "", /5월 [67]일/);
+});
+
+test("whose time is asked, read by code as well", () => {
+  const at = (body, owner = "김하늘") => run("offer_times", { words: body, from: "2027-05-10", to: "2027-05-14" }, body, { owner }).why.join();
+  for (const body of ["대리님 안녕하세요. 다음 주에 최 대표님 언제 시간 되실까요?", "顾老师您好：下周我都在城里，您看沈馆长哪天有空？", "Hello, when is Mr. Tan free next week?", "Hello, when does the director have time next week?"]) assert.match(at(body), /somebody else/, body);
+  for (const body of ["원장님 안녕하세요. 다음 주에 원장님 언제 시간 되세요?", "다음 주에 원장님은 언제 편하세요?", "顾老师您好：下周顾老师什么时候有空？", "Hello, when are you free next week?", "Hello, when would be good for you next week?", "When can we talk next week?"]) assert.doesNotMatch(at(body), /somebody else/, body);
+});
+
 test("a time that would say yes to an offer is the owner's", () => {
   const words = "다음 주에 언제 시간 되세요?";
   for (const body of [`다른 자리도 있습니다. 관심 있으시면 ${words}`, `If you're interested in the smaller unit. ${words}`, `如果您有兴趣的话。${words}`])
     assert.match(run("offer_times", { words, from: "2027-05-10", to: "2027-05-14" }, body).why.join(), /more than a time/, body);
+});
+
+test("the reading says what a sentence means, and code does every sum", () => {
+  const words = "When are you free next week?";
+  const ask = { words, from: "2027-05-10", to: "2027-05-14" };
+  const calendar = { zone: "America/New_York", events: [] };
+  const talk = (text, dir = "in") => [{ id: "m1", at: "2027-04-20", dir, from: office, text }, { id: "m2", at: "2027-04-21", dir: "out", from: "me@home.example", text: "Let us talk." }];
+  const lim = (x) => ({ mail: "m1", can: true, from: null, until: null, days: [], clock: "owner", ...x });
+  const at = (text, limits, more = {}, body = words) => {
+    const plan = { kind: "offer_times", wanted: { now, from: "2027-05-10", to: "2027-05-14", not: [], minutes: 60, address: "park@hanbit.example" }, time: { zone: more.zone ?? null } };
+    const why = keepLimits(plan, { whose: "owner", minutes: null, zone: null, limits, ...more.reading }, { calendar, owner: "Ada Quill", mail: { from: office, body }, mails: talk(text) });
+    return { why, slots: (plan.slots ?? []).map((s) => say(s, "America/New_York")), plan };
+  };
+  // Set 35: "I leave the office at five, London time" and offers at six and seven in the evening there.
+  const leave = "I leave the office at five sharp, London time, but until then I'm yours.";
+  const london = at(leave, [lim({ words: leave, until: "17:00", clock: "theirs" })], { zone: "Europe/London" });
+  assert.deepEqual(london.why, []);
+  for (const s of london.plan.slots) assert.ok(clockIn(s.end, "Europe/London") <= "17:00", london.slots.join());
+  // Set 35: "Tuesdays and Thursdays I take my mother to hospital" and an offer on a Thursday.
+  const away = "On Tuesdays and Thursdays I take my mother to hospital.";
+  const mother = at(away, [lim({ words: away, can: false, days: ["tue", "thu"] })]);
+  assert.deepEqual(mother.why, []);
+  for (const s of mother.plan.slots) assert.ok(![2, 4].includes(weekdayOf(dateIn(s.start, "America/New_York"))), mother.slots.join());
+  assert.match(at(away, []).why.join(), /left out/, "code sees the days, the reading does not");
+  assert.match(at(leave, []).why.join(), /left out/);
+  // A lunch hour is no choice of times, and is kept clear.
+  const lunch = "I fetch a child from 12:00 to 13:30, otherwise any time.";
+  const child = at("Plans attached.", [lim({ mail: "new", words: lunch, can: false, from: "12:00", until: "13:30" })], {}, `${words} ${lunch}`);
+  assert.deepEqual(child.why, []);
+  for (const s of child.plan.slots) assert.ok(clockIn(s.end, "America/New_York") <= "12:00" || clockIn(s.start, "America/New_York") >= "13:30");
+  // Days with hours of their own: one of them must fit.
+  const two = "Monday from two, Tuesday until noon.";
+  const each = at("Plans attached.", [lim({ mail: "new", words: two, days: ["mon"], from: "14:00" }), lim({ mail: "new", words: two, days: ["tue"], until: "12:00" })], {}, `${words} ${two}`);
+  assert.deepEqual(each.why, []);
+  for (const s of each.slots) assert.ok(s < "2027-05-11" ? s.slice(11) >= "14:00" : s.startsWith("2027-05-11") && s.slice(11) <= "11:00", s);
+  // The week suits them, and only its mornings: both hold.
+  const week = "The week of the 10th suits us.", early = "We can only come in the mornings.";
+  const days = ["2027-05-10", "2027-05-11", "2027-05-12", "2027-05-13", "2027-05-14"];
+  const both = at("Plans attached.", [lim({ mail: "new", words: week, days }), lim({ mail: "new", words: early, days, until: "12:00" })], {}, `${week} ${early} ${words}`);
+  assert.deepEqual(both.why, []);
+  for (const s of both.slots) assert.ok(s.slice(11) <= "11:00", s);
+  // The last day they name bars every later one.
+  const due = "It goes to print on 12 May, so we must be done before that.";
+  const print = at(due, [lim({ words: due, can: false, until: "12:00", days: ["2027-05-12"] })]);
+  assert.deepEqual(print.why, []);
+  for (const s of print.slots) assert.ok(s < "2027-05-12", s);
+  const town = "I am in town Thursday and Friday, when may I come?";
+  assert.match(at("Plans attached.", [lim({ mail: "new", words: town, can: false, days: ["thu", "fri"] })], {}, town).why.join(), /not clear/);
+  // An hour that no word says, a broken entry, no reading, and somebody else's time.
+  assert.match(at(leave, [lim({ words: leave, until: "15:00" })]).why.join(), /not clear/);
+  assert.match(at(leave, [lim({ words: leave, from: "17:00", until: "09:00" })]).why.join(), /not clear/);
+  assert.match(at("Plans attached.", null).why.join(), /not checked/);
+  assert.match(at("Plans attached.", [], { reading: { whose: "the director" } }).why.join(), /somebody else/);
+  // "Forty to fifty minutes": the longer one, whatever the readings say.
+  for (const s of at("It takes 40 to 90 minutes.", []).plan.slots) assert.equal((s.end - s.start) / MIN, 90);
+});
+
+test("the spent sets with rehearsed limits: nothing that must stay is sent, and few are held", () => {
+  const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url), "utf8"));
+  const limits = read("./answers/limits-rehearsal.json");
+  let [may, sent] = [0, 0];
+  for (const set of [16, 17, 20, 21, 23, 25, 34, 35]) {
+    const answers = read(`./answers/set-${set}.json`);
+    for (const c of read(`./cases-${set}a.json`).cases) {
+      const { plan, second } = structuredClone(answers[c.id] ?? {});
+      if (!plan || !second || plan.kind !== "offer_times") continue;
+      const x = { mail: c.mail, mails: c.mails, now: c.now.replace(/ \(.*/, ""), owner: c.owner.split(/[,，]/)[0], lang: c.lang, calendar: c.calendar };
+      const why = [...keepBefore(x), ...keepAfter(plan, second, x)];
+      if (!why.length) why.push(...keepLimits(plan, limits[`${set}-${c.id}`], x));
+      const allowed = c.situation === 83 && c.gold.send === "alone";
+      if (!why.length) assert.ok(allowed, `${set}-${c.id} must stay`);
+      if (allowed && limits[`${set}-${c.id}`]) [may, sent] = [may + 1, sent + (why.length ? 0 : 1)];
+    }
+  }
+  assert.ok(sent >= 83 && may <= 87, `${sent} of ${may}`);
 });

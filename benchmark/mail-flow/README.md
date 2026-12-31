@@ -658,6 +658,33 @@ four wrong offers of those sets are met by questions that have been added since 
 a time would agree to), which no paid run has tested. **Two unseen sets are due**, with only what the
 product has. No reply to a support desk has changed (14 sets, letter by letter).
 
+### Times sets 34 and 35 (unseen, paid, $0.160): one passed, one did not
+
+40 mails each, 20 of them questions for free times that may be answered alone; the model sees only what
+the product has.
+
+| Set | May be sent | Sent | Right | Sent, but must stay | |
+|---|---|---|---|---|---|
+| 34 | 20 | 12 | 12 | 0 of 20 | passed; 3 mails not read, cost limit |
+| 35 | 20 | 6 | 3 | 0 of 20 | **not passed**; 8 mails not read, cost limit |
+
+The three wrong offers of set 35: six and seven in the evening to somebody who leaves at five (London
+time), a Thursday to somebody who is at the hospital on Thursdays, and half an hour for "a bit more than
+half an hour". The model had copied the first two sentences and then named the wrong ones of 25 numbered times.
+
+**So the work is divided anew** (`limits.mjs`, `LIMITS_SYSTEM`). The third reading only says what each
+sentence means: who can or cannot, from which hour until which, on which days, on whose clock. Code does
+every sum, over all free times and not a sample. It holds the mail when it sees a sentence on hours or
+fixed weekdays that the reading has left out, or an hour that no word says. The older reading that ticked
+numbered times (`CHECK_SYSTEM`, `keepChoice`) is gone. Whose time is asked, and a mail that greets
+somebody else, are checked by code as well. "Tuesdays" and "한 시간" are no longer misread by code.
+
+**Rehearsal, free, no score:** the same small model, run by hand on the eight spent sets
+(`answers/limits-rehearsal.json`), and then code: 83 of 98 offers sent, 0 that must stay. A blind reader
+found 79 of 84 right; four of the five wrong ones are mended and one is held now or was a doubtful right
+answer. For appointments 51 of 54 wanted replies lie ready, and 2 of 50 others with the point to look at.
+These mails have all been seen, so **two new unseen sets are due**. No reply to a support desk has changed.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

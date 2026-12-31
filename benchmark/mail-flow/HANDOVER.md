@@ -89,6 +89,7 @@ Because a person has the last word, the notice says what to look at:
 | `situations.mjs` | the 84 situations and the general rules, used in the prompts |
 | `reply-plan.mjs` | the core: checks before and after the readings, the sentences, the notices |
 | `send-alone.mjs` | the limits in code that do not depend on the model |
+| `limits.mjs` | when each side can and cannot: the model says what a sentence means, code does the sums |
 | `calendar.mjs`, `test-calendar.mjs`, `TIMES-FORMAT.md` | free times and appointments, worked out by code |
 | `personal.mjs`, `simulate-people.mjs` | each person's own standard, asked last by the runner; five made-up people |
 | `score-detail.mjs` | loads the cases and scores; applies the rule on personal data to older cases |
@@ -119,7 +120,7 @@ As one person wants it: add `--people=people.json --account=a1`. The file is
 
 Paid: `--run --cap-usd=0.12`, about $0.10 for 60 mails with the smallest model. It
 needs the API key, which only the GitHub workflow has. The runs were started from throwaway
-branches (`claude/lane-benchmark-flow-run-3` to `-38`) that add one step to
+branches (`claude/lane-benchmark-flow-run-3` to `-40`) that add one step to
 `.github/workflows/eval.yml`; the last of them shows the step. Name the price to the founder
 and wait for a yes before each round. `--sending-only` leaves out the second reading of facts that
 the owner sends anyway (no reply changes on 657 saved readings, but the notice has no draft). Never start a run
@@ -144,6 +145,7 @@ without a sum the founder has named.
 | 270 won | 35 (set 30) | $0.0821 | about 122 won |
 | | 36 (set 31) | $0.0818 | $0.164, about 243 won |
 | 270 won | 37 (set 32), 38 (33) | $0.0818, $0.0800 | $0.162, about 239 won |
+| 240 won | 39 (set 34), 40 (35) | $0.0799, $0.0801 | $0.160, about 237 won |
 
 
 A fair test needs mails that nobody has read: a separate writer who sees only the standard and
