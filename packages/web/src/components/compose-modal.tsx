@@ -29,6 +29,7 @@ import {
 import { fileRefusalKey, MAX_MAIL_FILES, MAX_MAIL_FILES_BYTES } from "./mail/compose-limits";
 import { FromPicker } from "./mail/from-picker";
 import { accountChips, dialogFrom, fromOptions } from "./mail/mail-v3-model";
+import { SendWaiting } from "./mail/send-waiting";
 import { ProFeatureNotice } from "./pro-feature-notice";
 import { useToast } from "./toast";
 import ErrorAlert from "./ui/error-alert";
@@ -441,6 +442,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
             {proGated && <ProFeatureNotice />}
           </div>
 
+          <SendWaiting sending={sending} className="px-5 pb-3" />
           <div className="flex items-center justify-between gap-3 border-t border-line-soft px-5 py-4">
             <input ref={fileInputRef} type="file" multiple hidden onChange={onFileInputChange} />
             <button

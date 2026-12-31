@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { isNativeShell } from "../lib/native/shell";
+import { afterWrites, writesInFlight } from "../lib/writes-in-flight";
 import Button from "./ui/button";
 import { useAppUpdate } from "./use-app-update";
 
@@ -35,6 +36,7 @@ export default function PwaPrompts() {
   const update = useAppUpdate();
   const [laterFor, setLaterFor] = useState<string | null>(null);
   const [warned, setWarned] = useState(false);
+  const [writing, setWriting] = useState(false);
 
   // Install prompt
   useEffect(() => {
@@ -72,8 +74,12 @@ export default function PwaPrompts() {
     };
   }, []);
 
-  // One press updates. Only words that would be lost are named first.
+  useEffect(() => (writing ? afterWrites(() => setWriting(false)) : undefined), [writing]);
+
+  // One press updates. Only words that would be lost are named first, and a
+  // request without an answer is never cut off: nobody would learn how it ended.
   const pressUpdate = () => {
+    if (writesInFlight()) return setWriting(true);
     if (!warned && update.unsent()) return setWarned(true);
     update.refresh();
   };
@@ -109,7 +115,7 @@ export default function PwaPrompts() {
       {update.served && update.served !== laterFor && (
         <section data-update-card="" className={FLOATING} aria-label={t("pwa.update.region")}>
           <p role="status" className="min-w-0 flex-1 text-role-body text-ink">
-            {t(warned ? "appUpdate.typed" : "pwa.update.ready")}
+            {t(writing ? "write.waiting" : warned ? "appUpdate.typed" : "pwa.update.ready")}
           </p>
           <Button size="sm" onClick={pressUpdate}>
             {t("pwa.update.refresh")}

@@ -32,6 +32,8 @@ export interface PageGuard {
   keep: () => boolean;
   /** Somebody's words are on the page, not sent yet. */
   unsent: () => boolean;
+  /** A change is on its way to the server, without an answer yet. */
+  writing: () => boolean;
 }
 
 declare global {
@@ -52,11 +54,27 @@ const START_MS = 10_000;
 /** One entry for each build: two builds served in turn cannot make a loop. */
 const RELOADED_KEY = "klorn.filesReloadedFor:";
 
-const WORDS: Record<UiLocale, [missing: string, unsent: string, reload: string]> = {
-  en: [en["missingFiles.line"], en["appUpdate.typed"], en["missingFiles.reload"]],
-  ko: [ko["missingFiles.line"], ko["appUpdate.typed"], ko["missingFiles.reload"]],
-  zh: [zh["missingFiles.line"], zh["appUpdate.typed"], zh["missingFiles.reload"]],
-};
+const WORDS: Record<UiLocale, [missing: string, unsent: string, reload: string, writing: string]> =
+  {
+    en: [
+      en["missingFiles.line"],
+      en["appUpdate.typed"],
+      en["missingFiles.reload"],
+      en["write.waiting"],
+    ],
+    ko: [
+      ko["missingFiles.line"],
+      ko["appUpdate.typed"],
+      ko["missingFiles.reload"],
+      ko["write.waiting"],
+    ],
+    zh: [
+      zh["missingFiles.line"],
+      zh["appUpdate.typed"],
+      zh["missingFiles.reload"],
+      zh["write.waiting"],
+    ],
+  };
 
 const SCRIPT = `(function () {
   var words = __WORDS__, build = __BUILD__, key = __KEY__, busy = false, line = null, lost = {};
@@ -74,6 +92,7 @@ const SCRIPT = `(function () {
   }
   function ask(what) {
     var guard = window.klornPageGuard;
+    if (what === "writing") return guard ? guard.writing() : false;
     return guard ? guard[what]() : filled();
   }
   function reloadedBefore() {
@@ -136,7 +155,7 @@ const SCRIPT = `(function () {
   function show() {
     if (!document.body) return document.addEventListener("DOMContentLoaded", show, { once: true });
     if (line) return;
-    var text = words.en, warned = false, pressed = false;
+    var text = words.en, warned = false, pressed = false, waits = false;
     try { text = words[JSON.parse(localStorage.getItem("klorn-profile")).language] || text; } catch (e) {}
     var dark = document.documentElement.classList.contains("dark");
     var phone = matchMedia("(max-width: 599px)").matches;
@@ -170,14 +189,23 @@ const SCRIPT = `(function () {
       (alone ? "color:#fff;background:#1d4fd7"
         : dark ? "color:#f4f4f5;background:#3f3f46" : "color:#18181b;background:#ececf0");
     button.onclick = function () {
-      // Words that would be lost are named first, as the update card does.
-      if (!warned && ask("unsent")) {
+      // A request without an answer is never cut off, and words that would be
+      // lost are named first, as the update card does.
+      if (!pressed && ask("writing")) {
+        waits = true;
+        says.textContent = text[3];
+      } else if (!warned && ask("unsent")) {
         warned = true;
         says.textContent = text[1];
       } else if (!pressed) {
         pressed = true;
         button.setAttribute("aria-busy", "true");
-        look(__PRESS__).then(function () { location.reload(); });
+        look(__PRESS__).then(function () {
+          if (!ask("writing")) return location.reload();
+          pressed = false;
+          button.removeAttribute("aria-busy");
+          button.click();
+        });
       }
     };
     line.append(says, button);
@@ -185,7 +213,13 @@ const SCRIPT = `(function () {
     // Said once it is there, or a screen reader does not hear it.
     setTimeout(function () { says.textContent = text[0]; }, 50);
     // React may draw the whole body anew.
-    setInterval(function () { if (!line.isConnected) document.body.append(line); }, 1000);
+    setInterval(function () {
+      if (!line.isConnected) document.body.append(line);
+      if (waits && !ask("writing")) {
+        waits = false;
+        says.textContent = text[warned ? 1 : 0];
+      }
+    }, 1000);
   }
   // A file's own error does not bubble: it is only seen on its way down.
   addEventListener("error", function (event) {

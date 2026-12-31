@@ -87,6 +87,7 @@ export function useAppUpdate() {
     window.klornPageGuard = {
       keep: () => refreshCosts(watch.state()) || keptUnsent(),
       unsent: () => watch.unsent() || keptUnsent() || undoPending(),
+      writing: writesInFlight,
     };
     return () => {
       watch.stop();

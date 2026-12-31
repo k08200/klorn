@@ -6,7 +6,8 @@
  * Undo posts the HeldSend cancel (POST /api/email/outbox/:id/cancel); a 409
  * means the mail already left and the toast says so instead of pretending.
  * An Undo pressed while the server restarts is carried over it: the toast stays,
- * says so and asks again until the server can tell (undoAfterRestart).
+ * says so and asks again until the server can tell (undoAfterRestart). A request
+ * that gets no answer at all says the same, and nothing is asked beside it.
  * A mail that a restart holds anew comes back with its new time and Undo.
  * When the hold ends the server's answer is read (held-send-result.ts) before
  * anything says "Sent": the provider can still refuse the mail.
@@ -27,6 +28,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { apiFetch } from "../../lib/api";
 import { useT } from "../../lib/i18n";
 import { captureClientError } from "../../lib/sentry";
+import { useSlow } from "../../lib/use-slow";
 import { useToast } from "../toast";
 import Button from "../ui/button";
 import { OverlayPortal } from "../ui/overlay-portal";
@@ -48,6 +50,8 @@ import {
 } from "./mail-v3-model";
 
 const TICK_MS = 250;
+/** An Undo without an answer for this long: the server is away, not refusing. */
+const UNDO_SLOW_MS = 3_000;
 
 function useHeldSend(): HeldSend | null {
   return useSyncExternalStore(subscribeHeldSend, currentHeldSend, () => null);
@@ -58,6 +62,7 @@ export function UndoSendToast() {
   const { t } = useT();
   const { toast } = useToast();
   const [now, setNow] = useState(() => Date.now());
+  const slow = useSlow(held?.undo === "asking", UNDO_SLOW_MS);
 
   const tellResult = useCallback(
     async (send: HeldSend) => {
@@ -118,7 +123,8 @@ export function UndoSendToast() {
 
   if (!held) return null;
   const seconds = undoSecondsLeft(held.sendAt, now);
-  const waiting = held.undo === "waiting";
+  // Only the words change while the first request runs on: its answer decides.
+  const waiting = held.undo === "waiting" || slow;
 
   const undoLater = async (send: HeldSend) => {
     updateHeldSend(send.outboxId, { undo: "waiting" });
