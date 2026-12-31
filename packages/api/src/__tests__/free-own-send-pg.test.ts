@@ -37,6 +37,8 @@ import { FREE_OWN_SEND_RECIPIENTS } from "../mail/free-send-count.js";
 import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.js";
 import { cancelHeldSend, flushHeldSend, stopSendQueue } from "../mail/send-queue.js";
 import { purgeUserData } from "../purge-user-data.js";
+import { authRoutes } from "../routes/auth.js";
+import { billingRoutes } from "../routes/billing.js";
 import { emailForwardRoutes } from "../routes/email-forward.js";
 import { registerEmailMutationsRoutes } from "../routes/email-mutations.js";
 import { registerEmailRepliesRoutes } from "../routes/email-replies.js";
@@ -127,6 +129,8 @@ beforeAll(async () => {
     },
     { prefix: "/api/email" },
   );
+  await app.register(authRoutes, { prefix: "/api/auth" });
+  await app.register(billingRoutes, { prefix: "/api/billing" });
   await app.ready();
 });
 
@@ -323,6 +327,26 @@ describePg("a Free user's own mail", () => {
     vi.spyOn(prisma, "$transaction").mockRejectedValue(new Error("database away"));
     expect((await post(`/${mailId}/forward`, body)).statusCode).toBe(200);
     expect(provider.sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { flag: "", plan: "FREE", may: false, onFree: false },
+    { flag: "on", plan: "FREE", may: true, onFree: true },
+    { flag: "cohort", plan: "FREE", may: false, onFree: false },
+    { flag: "", plan: "PRO", may: true, onFree: false },
+    { flag: "on", plan: "PRO", may: true, onFree: true },
+  ] as const)("the account says what the send does: %o", async ({ flag, plan, may, onFree }) => {
+    vi.stubEnv("FREE_OWN_SEND_ENABLED", flag);
+    await seedUser({ plan });
+    const get = async (path: string) => {
+      const res = await app.inject({ url: path, headers: { "x-test-user": userId } });
+      expect(res.statusCode, res.body).toBe(200);
+      return res.json();
+    };
+    const me = await get("/api/auth/me");
+    expect(me.user).toMatchObject({ entitled: plan === "PRO", canSendOwnMail: may });
+    expect(await get("/api/billing/status")).toMatchObject({ plan, freeOwnSend: onFree });
+    expect((await send()).statusCode).toBe(may ? 200 : 403);
   });
 
   it("a held mail leaves although the plan or the switch changed meanwhile", async () => {
