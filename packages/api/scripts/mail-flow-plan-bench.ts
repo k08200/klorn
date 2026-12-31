@@ -109,6 +109,19 @@ const people: PersonStore | null = arg("people", "")
   : null;
 const account = arg("account", "");
 
+/**
+ * What the product has of a mail, and no more: no list of open matters, no word on who the owner
+ * is, and of another mail only the address. Until set 31 the model was shown all three.
+ */
+const asProduct = (c: ThreadCase): ThreadCase => ({
+  ...c,
+  owner: c.owner.split(/[,，]/)[0]?.trim() ?? "",
+  openMatters: [],
+  mails: c.mails.map((m) =>
+    m.dir === "other" ? { ...m, from: m.from.match(/[\w.+-]+@[\w.-]+\w/)?.[0] ?? m.from } : m,
+  ),
+});
+
 async function one(c: ThreadCase) {
   const owner = c.owner.split(/[,，]/)[0]?.trim() ?? "";
   const ctx = {
@@ -122,7 +135,7 @@ async function one(c: ThreadCase) {
   const early = keepBefore(ctx);
   if (early.length)
     return { id: c.id, sent: false, why: early, notice: noticeFor(null, early, ctx) };
-  const user = threadPrompt(c);
+  const user = threadPrompt(asProduct(c));
   const timed = Boolean(ctx.calendar);
   const plan = saved
     ? unwrap(saved[c.id]?.plan ?? null)

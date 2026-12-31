@@ -595,3 +595,20 @@ test("after a reply went out alone: thanks close the matter, the others wait", (
   for (const kind of ["give", "same_yes", "confirm_time", "offer_times"]) assert.equal(at(kind), null);
   assert.equal(sentNotice(null, { mail: { from: "x" }, lang: "ko" }), null);
 });
+
+test("small faults found in the paid runs are repaired, and their neighbours still held", () => {
+  const read = (f) => JSON.parse(readFileSync(new URL(f, import.meta.url), "utf8"));
+  const whyOf = (set, id, change = (body) => body) => {
+    const c = ["a", "b"].flatMap((h) => read(`./cases-${set}${h}.json`).cases).find((x) => x.id === id);
+    const { plan, second } = structuredClone(read(`./answers/set-${set}.json`)[id]);
+    return keepAfter(plan, second, { ...c, now: c.now.replace(/ \(.*/, ""), owner: c.owner.split(/[,，]/)[0], calendar: undefined, mail: { ...c.mail, body: change(c.mail.body) } });
+  };
+  // Needs that nobody named, 정해지면 taken for 해지, "다시 연락 주셔서", an answer on a closed page,
+  // a day in Chinese figures, "하나만 여쭤볼게요".
+  for (const [set, id] of [[28, "m988"], [31, "m720"], [28, "m778"], [30, "m718"], [30, "m941"], [30, "m736"], [31, "m874"]])
+    assert.deepEqual(whyOf(set, id), [], `${set} ${id}`);
+  // The same mails, when they really ask, cancel or promise something.
+  assert.match(whyOf(28, "m988", (b) => `${b}\nWhich account should it go to?`).join(), /not in the mails/);
+  assert.match(whyOf(28, "m778", (b) => `${b}\n회원권은 해지 처리됩니다.`).join(), /cannot be undone/);
+  assert.match(whyOf(30, "m718", (b) => `${b}\n확인하고 다시 연락드리겠습니다.`).join(), /find out and answer/);
+});

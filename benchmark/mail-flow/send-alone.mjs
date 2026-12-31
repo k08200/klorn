@@ -23,7 +23,7 @@ export const caseNumbersIn = (text) => [...new Set((text.match(CASE_RE) ?? []).m
 
 /** Something that cannot be undone, in what they ask: never answered alone. */
 const FINAL_RE =
-  /\b(?:shred|destroy|erase|delet\w+|wipe|permanent(?:ly)?|irreversib\w+|cannot be (?:undone|restored|recovered)|can't (?:bring|get) (?:it|any of it|them) back|cancel(?:lation)? of (?:the|your) (?:account|contract))\b|파기|폐기|삭제|영구|복구(?:가|는)?\s?(?:되지|안|불가)|되살릴 수 없|되돌릴 수 없|해지|销毁|删除|注销|无法恢复|不可恢复|不能恢复|解约/i;
+  /\b(?:shred|destroy|erase|delet\w+|wipe|permanent(?:ly)?|irreversib\w+|cannot be (?:undone|restored|recovered)|can't (?:bring|get) (?:it|any of it|them) back|cancel(?:lation)? of (?:the|your) (?:account|contract))\b|파기|폐기|삭제|영구|복구(?:가|는)?\s?(?:되지|안|불가)|되살릴 수 없|되돌릴 수 없|(?<!정|따뜻|조용|불편|시원|가능)해지|销毁|删除|注销|无法恢复|不可恢复|不能恢复|解约/i;
 export const asksForSomethingFinal = (mail) => FINAL_RE.test(`${mail.subject}\n${mail.body}`);
 
 /** They want something that identifies or pays for the owner: a card, an account, an identity paper, a code. */
