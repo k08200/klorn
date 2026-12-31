@@ -919,6 +919,20 @@
     container-type: inline-size;
     letter-spacing: -0.01em;
   }
+  /* With an offer above it, Home fills what is left: Ask stays in the window. */
+  @media (width >= 37.5rem) {
+    main:has(> .ph-home) {
+      display: flex;
+      flex-direction: column;
+    }
+    main > :not(.ph-home) {
+      flex: none;
+    }
+    main > .ph-home {
+      flex: 1 0 auto;
+      min-height: 0;
+    }
+  }
   .ph-banners {
     display: grid;
     gap: 8px;
@@ -2231,6 +2245,11 @@
     .ph-ask {
       position: relative;
       bottom: auto;
+    }
+    /* Beside a bare question there is room for it: it stays in the window. */
+    .ph-answer:not(:has(.ph-send, .ph-talk, .ph-choice)) > .ph-ask {
+      position: sticky;
+      bottom: 16px;
     }
   }
   @container (max-width: 1100px) {

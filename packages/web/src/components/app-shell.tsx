@@ -154,8 +154,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const step = landingStep(pathname, userLoaded);
     if (step === "wait") return;
-    const marked = takeLegacyLanding();
-    if (step === "resolve" && marked && unifiedHome) router.replace(TODAY_HOME);
+    const moves = step === "resolve" && unifiedHome;
+    if (takeLegacyLanding(moves) && moves) router.replace(TODAY_HOME);
   }, [userLoaded, unifiedHome, pathname, router]);
 
   const showDock = !DOCKLESS_ROUTES.some((route) => pathname.startsWith(route));

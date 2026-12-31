@@ -214,6 +214,7 @@ export function landingStep(pathname: string, userLoaded: boolean): LandingStep 
  * asks before handing over to the hub: a marked landing belongs to Today.
  */
 export function hasLegacyLanding(): boolean {
+  if (landingTaken) return true;
   try {
     return window.sessionStorage.getItem(LEGACY_LANDING_KEY) === "1";
   } catch {
@@ -221,10 +222,22 @@ export function hasLegacyLanding(): boolean {
   }
 }
 
-/** Whether this visit was a marked landing on the legacy home; clears the mark. */
-export function takeLegacyLanding(): boolean {
+/**
+ * The mark was just taken and the move to Today is still on its way: a legacy
+ * page that mounts only now must not send the visitor to the hub instead. The
+ * next route takes no mark, and that ends it.
+ */
+let landingTaken = false;
+
+/**
+ * Whether this visit was a marked landing on the legacy home; clears the mark.
+ * `moves`: the caller moves a marked visitor on to Today.
+ */
+export function takeLegacyLanding(moves = true): boolean {
+  landingTaken = false;
   try {
     const marked = window.sessionStorage.getItem(LEGACY_LANDING_KEY) === "1";
+    landingTaken = marked && moves;
     if (marked) window.sessionStorage.removeItem(LEGACY_LANDING_KEY);
     return marked;
   } catch {

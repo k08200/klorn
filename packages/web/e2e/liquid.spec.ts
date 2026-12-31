@@ -43,6 +43,47 @@ const LONG = Array.from(
     `${i + 1}. 지급 조건과 납품 일정은 아래와 같습니다. 1차 납품은 1월 12일이고, 2차 납품은 1월 26일입니다. 검수는 납품일부터 닷새 안에 마치고, 문제가 있으면 바로 알려 주시기 바랍니다. 자세한 내용은 붙임 문서를 봐 주세요.`,
 ).join("\n\n");
 
+/** What the Settings pages ask for, so that each is drawn whole. */
+const SETTINGS: Record<string, unknown> = {
+  "/api/teams": { teams: [] },
+  "/api/email/accounts/health": { accounts: [] },
+  "/api/email/rules/pins": { pins: [] },
+  "/api/email/senders/blocks": { blocks: [] },
+  "/api/keys": { keys: [] },
+  "/api/mcp-oauth/grants": { apps: [] },
+  "/api/telegram/link": { linked: false },
+  "/api/autonomy/contacts": { grants: [], suggestions: [], inboxes: [], autoSend: "on" },
+  "/api/feedback/policy-candidates": { since: "2027-01-01T00:00:00.000Z", candidates: [] },
+  "/api/billing/models": {
+    activeModel: "",
+    hasAnthropicApiKey: false,
+    hasGeminiApiKey: false,
+    availableModels: [],
+    selectedModel: null,
+  },
+  "/api/billing/status": {
+    plan: "PRO",
+    planName: "Pro",
+    messageCount: 12,
+    tokenUsage: 3400,
+    estimatedCost: 0.2,
+    stripeId: null,
+  },
+  "/api/usage": {
+    period: "month",
+    since: "2027-01-01T00:00:00.000Z",
+    summary: {
+      totalTokens: 3400,
+      totalPromptTokens: 3000,
+      totalCompletionTokens: 400,
+      totalCost: 0.2,
+      messageCount: 12,
+    },
+    daily: [],
+  },
+  "/api/usage/conversations": { conversations: [] },
+};
+
 async function open(
   page: Page,
   path: string,
@@ -95,6 +136,7 @@ async function open(
     ],
     (call) => {
       if (call.path === "/api/auth/me") return { body: { user: me } };
+      if (call.method === "GET" && call.path in SETTINGS) return { body: SETTINGS[call.path] };
       if (call.path === "/api/calendar/calendars") {
         return { body: { accounts: [], defaultRef: null } };
       }
@@ -916,6 +958,79 @@ for (const [path, pane, last] of [
     await expect(page.getByRole("menu")).toBeVisible();
     expect(await scroller.evaluate((el) => el.scrollTop)).toBe(top);
     await shot(page, "liquid-notice-menu");
+  });
+}
+
+for (const [width, height] of [
+  [1280, 720],
+  [1366, 768],
+  [1280, 800],
+] as const) {
+  test(`Home with an offer on top: Ask stays in the window, ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await neverAsked(page);
+    await open(page, "/today");
+    await expect(page.locator("#main > .push-ask")).toBeVisible();
+    const box = async (at: string) => {
+      const found = await page.locator(at).boundingBox();
+      if (!found) throw new Error(`${at} is not drawn`);
+      return { top: found.y, bottom: found.y + found.height };
+    };
+    const ask = await box(".ph-ask");
+    expect(ask.bottom).toBeLessThanOrEqual(height - 8);
+    expect((await box(".ph-answer-main")).top).toBeLessThan(ask.top);
+    await shot(page, `liquid-home-offer-${width}x${height}`);
+    // A reply is written there: the bar waits under it, over none of it.
+    await page.getByRole("button", { name: "직접 쓰기" }).click();
+    await expect(page.locator(".ph-send")).toBeVisible();
+    expect((await box(".ph-ask")).top).toBeGreaterThanOrEqual((await box(".ph-send")).bottom);
+  });
+}
+
+for (const [size, width] of [
+  ["phone", 390],
+  ["tablet", 820],
+] as const) {
+  test(`Settings: a short word on a button stays on one line, ${size}`, async ({ page }) => {
+    test.slow();
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, "/settings/data");
+    for (const section of [
+      "data",
+      "accounts",
+      "lanes",
+      "assistant",
+      "notifications",
+      "team",
+      "integrations",
+      "appearance",
+      "profile",
+      "app",
+      "plan",
+    ]) {
+      await page.goto(`/settings/${section}`);
+      await expect(page.locator("#main h1").first()).toBeVisible();
+      await page.waitForTimeout(500);
+      const broken = await page.locator("#main").evaluate((main) => {
+        const out: string[] = [];
+        for (const button of main.querySelectorAll("button, [role=button], [role=tab]")) {
+          const words = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+          for (let node = words.nextNode(); node; node = words.nextNode()) {
+            const text = node.textContent?.trim() ?? "";
+            if (!text || text.length > 12) continue;
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            const lines = [...range.getClientRects()].filter((r) => r.width > 0);
+            if (new Set(lines.map((r) => Math.round(r.top))).size > 1) out.push(text);
+          }
+        }
+        return out;
+      });
+      expect.soft(broken, section).toEqual([]);
+      await shot(page, `liquid-settings-${section}-${width}`);
+    }
   });
 }
 

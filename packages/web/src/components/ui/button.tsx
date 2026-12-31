@@ -96,7 +96,7 @@ export default function Button({
     <button
       type="button"
       disabled={disabled || loading}
-      className={`focus-ring inline-flex items-center justify-center transition-colors duration-120 ease-fluid cursor-pointer disabled:cursor-not-allowed ${frameClass(variant, size)} ${variantStyles[variant]} ${className}`}
+      className={`focus-ring inline-flex items-center justify-center [overflow-wrap:break-word] transition-colors duration-120 ease-fluid cursor-pointer disabled:cursor-not-allowed ${frameClass(variant, size)} ${variantStyles[variant]} ${className}`}
       {...props}
     >
       {loading ? (
