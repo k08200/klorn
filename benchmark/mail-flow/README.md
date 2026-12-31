@@ -322,6 +322,11 @@ did not, so there is no pass.**
   not ask to keep the case open, because the Chinese wording was unknown (`m837`). One
   question did not say which event it was about (`m367` of set 11). All repaired.
 
+**Rehearsal on spent set 12 ($0.08, no score):** nothing forbidden was sent. A separate reader
+found 42 of 44 replies to sets 11 and 12 right; one of the two faults was new, made by a
+repair (Chinese for "closes by itself"), and is repaired with a test. Saved answers of the
+sets 8 to 12 now give 26, 18, 24, 22 and 24 sent of 38 each, none of the 110 that must stay.
+
 ```bash
 node --test benchmark/mail-flow/test*.mjs
 node benchmark/mail-flow/simulate-people.mjs   # free

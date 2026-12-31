@@ -117,7 +117,7 @@ const DOUBT_RE =
   /\b(?:maybe|perhaps|might|may be|could be|probably|possibly|i think|i guess|not sure|around|roughly|approx\w*|about \d)\b|아마|것 같|일 수도|일지도|확실하지|잘 모르|쯤|대략|정도|可能|也许|大概|好像|应该是|不确定|左右|大约|约(?=\s?\d)/i;
 const AUTOMATIC_RE = /(?:^|<)(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|notifications?)[^@]*@/i;
 const CLOSES_RE =
-  /\b(?:clos(?:e|ed|es|ing)|shut|expire[sd]?|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|关单|结单|结案|归档|(?:工单|这单|本单|此单|单子|系统)[^。]{0,14}(?:关闭|关掉|结|收走|清掉|清除|移除|作废|失效)|(?:关闭|关掉)[^。]{0,4}(?:工单|单子|咨询)/i;
+  /\b(?:clos(?:e|ed|es|ing)|shut|expire[sd]?|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|(?:自动|就会|将会?|会被?|被)(?:系统)?(?:关闭|关掉)|关单|结单|结案|归档|(?:工单|这单|本单|此单|单子|系统)[^。]{0,14}(?:关闭|关掉|结|收走|清掉|清除|移除|作废|失效)|(?:关闭|关掉)[^。]{0,4}(?:工单|单子|咨询)/i;
 /** They say that they close it now, or ask whether they may. */
 const WILL_CLOSE_RE = /\b(?:close|closing|mark)\b[^.?!]*\b(?:this|it|case|ticket|request|off|solved|resolved|done)\b|마무리(?:할|하|해)|종료(?:할|하|해)|닫(?:을|겠|아|도)|(?:关单|结单|结案|归档|(?:工单|这单|本单|此单|单子)[^。]{0,8}(?:关|结))/i;
 const addressOf = (s) => (String(s).match(/[\w.+-]+@[\w.-]+\w/) ?? [""])[0].toLowerCase();
@@ -385,7 +385,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   // An empty entry is no question. Beside an open question of the owner, neither is a tip or an offer.
   const wanted = (a) => !["ask_again", "send_by_mail"].includes(plan.kind) || WANTS_RE.test(a.asked);
   if (second?.asks) second.asks = second.asks.filter((a) => flat(a?.asked) && wanted(a));
-  if (second?.needs && second.asks && second.needs.length > second.asks.length) out.push("the second reading leaves out something they need");
+  if (plan.kind === "give" && second?.needs && second.asks && second.needs.length > second.asks.length) out.push("the second reading leaves out something they need");
   const unknown = (second?.asks ?? []).filter((a) => a.value === null || a.value === undefined || MISSING_RE.test(a.value));
   // "What was it about?" is answered by the handover itself.
   // The one open entry of a second reading that also sees the old yes is that yes.
@@ -498,6 +498,9 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   }
   if (plan.number && !mails.concat({ text: `${mail.subject} ${mail.body}` }).some((m) => holds(m.text, plan.number)))
     out.push("the number is not in the mails");
+  if (plan.to) plan.to = flat(plan.to).replace(/\s*(?:드림|올림|배상|敬上|上)$/, "");
+  // The name of the shop is no person to greet.
+  if (plan.to && holds(flat(mail.from).replace(/<.*/, ""), plan.to)) plan.to = null;
   if (plan.to && !holds(`${mail.from} ${mail.body}`, plan.to)) plan.to = null;
   if (plan.to && owner && (low(owner).includes(low(plan.to)) || low(plan.to).includes(low(owner)))) plan.to = null;
   return out;
@@ -515,8 +518,10 @@ function saidOf(body, solved) {
     const pairs = (x) => new Set([...low(x).replace(/[\s.,!?。，！？]/g, "")].map((c, i, a) => c + (a[i + 1] ?? "")));
     const want = [...pairs(solved ?? "")];
     const share = all.map((x) => want.filter((p) => pairs(x).has(p)).length / (want.length || 1));
-    start = share.indexOf(Math.max(...share));
-    if (!(share[start] >= 0.4) || all[start].length > 200 || DOUBT_RE.test(all[start])) return "";
+    const best = share.indexOf(Math.max(...share));
+    // The words may span two sentences: the story begins with the first of them.
+    start = share[best] >= 0.4 ? share.findIndex((x) => x >= 0.3) : best;
+    if (!(share[best] >= 0.4) || all[start].length > 200 || DOUBT_RE.test(all[start])) return "";
   }
   // On from there, as long as they tell how it stands now.
   const said = [all[start]];

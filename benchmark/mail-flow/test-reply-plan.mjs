@@ -318,3 +318,19 @@ test("thanks tells how it stands now, and stops before small talk", () => {
   assert.match(r.text, /swapped\. The door opens with your code\.”/);
   assert.doesNotMatch(r.text, /Sorry/);
 });
+
+test("every way to say that the case ends without an answer leads to the request to keep it open", () => {
+  const plan = () => ({ ...no, kind: "give", asks: [{ asked: "order number", value: "SD-41877", mail: "m1", words: "Order SD-41877 confirmed" }] });
+  const at = (body, lang) => run(plan(), { ...no, kind: "give", asks: [{ asked: "it", value: "SD-41877" }] }, { mail: { ...base, body }, mails: [order, asked, beside], lang, owner: "Ada Quill" }).text;
+  for (const body of ["请发订单号。明天17点前没有回复会自动关闭。", "请发订单号。明晚没有收到回信的工单系统会收走。", "请发订单号，不然这单就结了。"]) assert.match(at(body, "zh"), /请不要关闭/);
+  assert.doesNotMatch(at("请发订单号。报名表以后随时可以关掉。", "zh"), /请不要关闭/);
+  assert.match(at("주문번호를 알려 주세요. 내일까지 회신이 없으면 자동으로 닫힙니다.", "ko"), /닫지 말아/);
+  assert.match(at("Which order number? Tickets without an answer are closed at noon.", "en"), /keep this request open/);
+});
+
+test("a shop is not greeted like a person", () => {
+  const plan = (to) => ({ ...no, kind: "thanks", to, solved: "the lamp is repaired" });
+  const at = (to) => run(plan(to), { ...no, kind: "thanks", still_open: null }, { mail: { ...base, from: "종이결 인쇄 <help@shop.example>", body: "Good news, the lamp is repaired. 종이결 인쇄 드림, 도하늘 드림" }, mails: [order, asked, beside], lang: "ko", owner: "김하늘" }).text;
+  assert.match(at("종이결 인쇄 드림"), /^안녕하세요\./);
+  assert.match(at("도하늘 드림"), /^도하늘 님, 안녕하세요/);
+});
