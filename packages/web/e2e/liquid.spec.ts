@@ -911,8 +911,8 @@ for (const [size, width, height, path] of [
         await head.locator("input").first().blur();
         await expect(head).toHaveAttribute("data-low", "");
         // The keyboard brings it back too.
-        await page.keyboard.press("Shift");
-        await head.locator("[data-new]").filter({ visible: true }).focus();
+        await head.locator("[data-when-low] button").focus();
+        await page.keyboard.press("Tab");
         await expect(head).not.toHaveAttribute("data-low");
       }
       if (!dark) {
