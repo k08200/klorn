@@ -786,7 +786,8 @@ test("a phone's tab bar: the list runs behind it, its last row and Send stay fre
   await shot(page, "liquid-list-phone");
 
   // A page left while it still loads reports the cut requests as errors.
-  await page.waitForLoadState("networkidle");
+  // The end of the list asks for the pages of its rows, long after the first quiet.
+  await page.waitForTimeout(1_500);
   await page.goto("/today");
   await page.locator(".ph-primary").first().click();
   await page.locator(".ph-choice").first().click();
