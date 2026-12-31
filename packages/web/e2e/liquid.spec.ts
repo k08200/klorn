@@ -137,6 +137,11 @@ async function contrasts(page: Page, selector: string) {
         left + width <= innerWidth &&
         top + height <= innerHeight;
       if (!seen || !el.textContent?.trim()) return [];
+      // Behind a bar or a card: nobody reads it there.
+      const spots = [0.02, 0.5, 0.98].flatMap((x) =>
+        [0.1, 0.5, 0.9].map((y) => document.elementFromPoint(left + width * x, top + height * y)),
+      );
+      if (!spots.every((at) => at && (el.contains(at) || at.contains(el)))) return [];
       return [
         {
           text: el.textContent.trim().slice(0, 24),
@@ -198,7 +203,7 @@ async function contrasts(page: Page, selector: string) {
 }
 
 const WORDS =
-  ".ph-nav-item > span:first-of-type, .ph-search > span, .ph-strip .ph-name, .ph-strip .ph-topic, .ph-strip .ph-when, .ph-group-label, .ph-choice b, .ph-choice-text, .ph-ask-chip, .ph-primary, .ph-ghost, [data-tab-label]";
+  ".ph-letter-subject, .ph-letter-body p, .ph-question, .ph-why, .ph-nav-item > span:first-of-type, .ph-search > span, .ph-strip .ph-name, .ph-strip .ph-topic, .ph-strip .ph-when, .ph-group-label, .ph-choice b, .ph-choice-text, .ph-ask-chip, .ph-primary, .ph-ghost, [data-tab-label]";
 
 for (const [width, height] of [
   [1655, 875],

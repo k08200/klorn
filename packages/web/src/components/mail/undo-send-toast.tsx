@@ -11,6 +11,8 @@
  * A mail that a restart holds anew comes back with its new time and Undo.
  * When the hold ends the server's answer is read (held-send-result.ts) before
  * anything says "Sent": the provider can still refuse the mail.
+ * A refused mail is back in its window; the copy kept for Home goes when it is
+ * sent from there or closed (lib/unsent-mail.ts).
  * Mounted once by the Mail layout; it reads held-send-store. Drawn at the end
  * of <body>: inside the shell's <main> (z-10) the notification card (z-90)
  * covers it, and the hold runs out before the user can reach Undo. While the
@@ -26,8 +28,10 @@
 import type { HeldSendStatusResponse } from "@klorn/contract";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { apiFetch } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { captureClientError } from "../../lib/sentry";
+import { wordsAreHere } from "../../lib/unsent-mail";
 import { useSlow } from "../../lib/use-slow";
 import { useToast } from "../toast";
 import Button from "../ui/button";
@@ -61,8 +65,20 @@ export function UndoSendToast() {
   const held = useHeldSend();
   const { t } = useT();
   const { toast } = useToast();
+  const kept = useAuth().user?.failedSendKept === true;
   const [now, setNow] = useState(() => Date.now());
   const slow = useSlow(held?.undo === "asking", UNDO_SLOW_MS);
+
+  // Refused: the words go back into their window, which now stands for the mail
+  // that Home would name.
+  const putBack = useCallback(
+    (send: HeldSend) => {
+      if (!send.restore) return;
+      if (kept) wordsAreHere(send.outboxId);
+      send.restore(kept ? send.outboxId : undefined);
+    },
+    [kept],
+  );
 
   const tellResult = useCallback(
     async (send: HeldSend) => {
@@ -88,11 +104,11 @@ export function UndoSendToast() {
         toast(t("mailV3.undoSend.sent"), "success");
       } else if (result === "unknown") toast(t("chat.action.sendUnknown"), "error");
       else if (result === "failed") {
-        send.restore?.();
+        putBack(send);
         toast(t("mailV3.undoSend.notSent"), "error");
       }
     },
-    [t, toast],
+    [t, toast, putBack],
   );
 
   // A countdown while something is held; the toast leaves when the hold ends.
@@ -147,7 +163,7 @@ export function UndoSendToast() {
       send.sent?.();
       toast(t("mailV3.undoSend.tooLate"), "info");
     } else if (result?.kind === "failed") {
-      send.restore?.();
+      putBack(send);
       toast(t("mailV3.undoSend.notSent"), "error");
     } else if (result) toast(t("chat.action.sendUnknown"), "error");
   };

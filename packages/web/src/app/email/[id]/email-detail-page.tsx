@@ -8,6 +8,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import AuthGuard from "../../../components/auth-guard";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { useConfirm } from "../../../components/confirm-dialog";
+import { useGoWithout } from "../../../components/go-without-files";
 import { AddressChoice } from "../../../components/mail/address-choice";
 import { fileRefusalKey, mailFilesProblem } from "../../../components/mail/compose-limits";
 import { holdSend } from "../../../components/mail/held-send-store";
@@ -40,6 +41,7 @@ import { blockMovedExisting } from "../../../lib/sender-blocks";
 import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
+import { settleUnsent } from "../../../lib/unsent-mail";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
 import { useRouteParam } from "../../../lib/use-route-param";
 import { isOffline, sendFailure } from "../../../lib/write-failure";
@@ -272,6 +274,7 @@ function EmailDetailView() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const { confirm } = useConfirm();
+  const mayGoWithout = useGoWithout();
   const id = useRouteParam("id", "/email/");
   const shouldMarkRead = searchParams?.get("markRead") === "true";
   const queue = normalizeEmailQueue(searchParams?.get("queue"));
@@ -605,6 +608,7 @@ function EmailDetailView() {
 
   const sendReplyDraft = async () => {
     if (!id || !email || !draft || sendingDraft) return;
+    if (!draft.files?.length && !(await mayGoWithout(draft.filesLost))) return;
     setSendingDraft(true);
     setError(null);
     setProGate(null);
@@ -625,13 +629,14 @@ function EmailDetailView() {
       );
       // Sent, even if they have left this mail meanwhile: not offered for sending again.
       keepReply(id, null);
+      settleUnsent(authUser?.id, draft.unsentId);
       // MAIL_V3 undo send: the API held it (202); Undo puts the draft back.
       if (mailV3 && isHeldSend(result)) {
         const sent = draft;
         holdSend(result, {
           subject: sent.subject || null,
           // Also when they have gone to another mail, or written more, meanwhile.
-          restore: () => restoreReply(id, sent),
+          restore: (unsentId) => restoreReply(id, { ...sent, unsentId }),
         });
       }
       setDraft(null);
@@ -2195,6 +2200,14 @@ function ReplyDraftBox({
           {t("emailDetail.replyDraft.filesDropped")}
         </p>
       )}
+      {draft?.filesLost?.length && !draft.files?.length ? (
+        <p
+          role="status"
+          className="m-0 mb-3 rounded-control border border-hairline-control px-3 py-2 text-role-body text-ink"
+        >
+          {t("unsent.files", { names: draft.filesLost.join(", ") })}
+        </p>
+      ) : null}
       {replyAll && onRecipientsChange && (
         <ReplyAllFields
           offer={replyAll}

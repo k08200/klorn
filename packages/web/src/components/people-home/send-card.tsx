@@ -4,9 +4,11 @@ import type { SendEmailRequest } from "@klorn/contract";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { SEND_PATH } from "../../app/email/[id]/reply-draft-send";
 import { apiFetch } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { captureClientError } from "../../lib/sentry";
+import { settleUnsent, takeRefused, tieRefused } from "../../lib/unsent-mail";
 import { useConnectedAccounts } from "../../lib/use-connected-accounts";
 import { isAnswerLost, isOffline, isRestarting, sendFailure } from "../../lib/write-failure";
 import { Icon, Icons } from "../icons";
@@ -76,6 +78,7 @@ export function SendCard({
   const { t } = useT();
   const { toast } = useToast();
   const { accounts } = useConnectedAccounts();
+  const { user } = useAuth();
   const [body, setBody] = useState(text);
   const [editing, setEditing] = useState(startEditing);
   const people = usePeopleHome();
@@ -128,10 +131,14 @@ export function SendCard({
         method: "POST",
         body: JSON.stringify(request),
       });
+      settleUnsent(user?.id, takeRefused(sendId));
       if (isHeldSend(result)) {
         holdSend(result, {
           subject: mail.subject || null,
-          restore: onRestored,
+          restore: (unsentId) => {
+            tieRefused(sendId, unsentId);
+            onRestored?.();
+          },
           sent: () => onGone?.(body),
         });
       } else {

@@ -75,86 +75,92 @@ interface User {
   // SHELL_V3. True renders the people-first home and its frame
   // (components/people-home). Undefined (older API) = off.
   peopleHome?: boolean;
+<<<<<<< HEAD
   // Server-driven client flag: the API's LIQUID_GLASS, only ever true on top of
   // PEOPLE_HOME. Looks only (app/liquid.css). Undefined (older API) = off.
-  liquidGlass?: boolean;
+  liquidGlass?: boolean
+=======
+  // Server-driven client flag: the API's FAILED_SEND_KEPT_ENABLED. True shows a
+  // mail that could not be sent on Home. Undefined (older API) = off.
+  failedSendKept?: boolean
+>>>>>>> feat/unsent-on-home
   // Server-driven client flag: the API's PROFILE_PHOTOS_ENABLED,
   // cohort-aware. True shows Settings → Profile photo and asks for
   // senders' photos. Undefined (older API) = off.
-  profilePhotos?: boolean;
-  // Server-driven client flag: the API's ONBOARDING_V2 (productization plan
-  // P8). True renders /onboarding as the multi-provider first run. Undefined
-  // (older API) = off.
-  onboardingV2?: boolean;
-  // Server-driven client flag (productization plan P12, FD-7): true while the
-  // drive and at least one of its sources are on. Shows the Files tab and
-  // Today's recent files. Undefined (older API) = off.
-  files?: boolean;
-  // Server-driven client flag: the API's TEAM_MODE_ENABLED (P12). True offers
-  // "When is everyone free?" to a user with a saved team. Undefined = off.
-  teamMode?: boolean;
-  // Server-driven client flag: the API's SMART_ACTIONS_ENABLED, cohort-aware.
-  // True shows "Draft reply" / "Add to calendar" on the briefing picks and in
-  // the mail reader. Undefined (older API) = off.
-  smartActions?: boolean;
-  // Server-driven client flag: the API's DUE_DIGEST, cohort-aware. True shows
-  // Today's "Due soon" group. Undefined (older API) = off.
-  dueDigest?: boolean;
-  /**
-   * Server-driven client flag (DUE_HORIZON, cohort-aware): with MAIL_V3 the
-   * mail rows show their D-n chip and the reader its deadline line.
-   */
-  dueHorizon?: boolean;
-  // Server-driven client flag: the API's VAULT_EXPORT_ENABLED, cohort-aware.
-  // True offers "Export as markdown" in Settings → Data. Undefined = off.
-  vaultExport?: boolean;
-  // Server-driven client flag: the API's RULES_DSL_ENABLED, cohort-aware.
-  // True shows "Rules as text" in Settings → Lanes. Undefined = off.
-  rulesDsl?: boolean;
-  // Server-driven client flags: the API's MAIL_CLEANUP_ENABLED and
-  // MAIL_SPAM_ACTIONS_ENABLED, cohort-aware. True shows the clean-up actions
-  // (and Report spam / Not spam). Undefined (older API) = off.
-  mailCleanup?: boolean;
-  mailSpamActions?: boolean;
-  // Server-driven client flag: the API's SENDER_BLOCK_ENABLED (with the two
-  // above), cohort-aware. True shows "Block sender…" and Settings → Blocked
-  // senders. Undefined (older API) = off.
-  senderBlock?: boolean;
-  // Server-driven client flag: the API's MAIL_AUTO_TIDY_ENABLED, cohort-aware.
-  // True shows auto-delete in Settings, Home and Mail. Undefined = off.
-  mailAutoTidy?: boolean;
-  // Server-driven client flag: Klorn may have a line of its own about an open
-  // mail (GET /api/email/:id/notes). Undefined (older API) = off.
-  mailNotes?: boolean;
-  // Server-driven client flag: the API's MAIL_CLEANUP_ENABLED and
-  // LIST_UNSUBSCRIBE_ALL_PROVIDERS, cohort-aware (PR5). True confirms an
-  // unsubscribe in a sheet with "also archive existing mail", and offers the
-  // Subscriptions multi-select. Undefined (older API) = off.
-  unsubscribeActions?: boolean;
-  // Server-driven client flag: the API's SLACK_ENABLED, cohort-aware. True
-  // shows the Slack panel in Settings → Integrations. Undefined = off.
-  slack?: boolean;
-  // Server-driven client flag: the API's KAKAO_IMPORT_ENABLED, cohort-aware.
-  // True shows the KakaoTalk import panel in Settings → Integrations.
-  kakaoImport?: boolean;
-  // True when the import is closed to this user but they own an import: the
-  // panel then shows their imports with delete only. Undefined = false.
-  kakaoImportWayOut?: boolean;
-  // Server-driven client flag: the API's TEAMS_ENABLED (Klorn Teams),
-  // cohort-aware. True shows the organization pages in Settings → Team and the
-  // invite accept page. Undefined (older API) = off.
-  teams?: boolean;
-  // Server-driven client flag: the API's TIME_ZONE_TRAVEL_PROMPT, cohort-aware.
-  // True offers "Use device time zone" to a pinned (MANUAL) account whose
-  // device reports another zone. Undefined (older API) = off.
-  timeZoneTravelPrompt?: boolean;
-  // The plan the user actually gets: `plan`, or a Klorn Teams seat derived
-  // from membership (never written to `plan`). Undefined (older API) = `plan`.
-  effectiveTier?: string;
-  // The personal Paddle subscription: status, trial end, whether it renews
-  // (api billing/trial-state.ts). Null when there has never been one;
-  // undefined from an older API.
-  subscription?: SubscriptionSummary | null;
+  profilePhotos?: boolean
+// Server-driven client flag: the API's ONBOARDING_V2 (productization plan
+// P8). True renders /onboarding as the multi-provider first run. Undefined
+// (older API) = off.
+onboardingV2?: boolean;
+// Server-driven client flag (productization plan P12, FD-7): true while the
+// drive and at least one of its sources are on. Shows the Files tab and
+// Today's recent files. Undefined (older API) = off.
+files?: boolean;
+// Server-driven client flag: the API's TEAM_MODE_ENABLED (P12). True offers
+// "When is everyone free?" to a user with a saved team. Undefined = off.
+teamMode?: boolean;
+// Server-driven client flag: the API's SMART_ACTIONS_ENABLED, cohort-aware.
+// True shows "Draft reply" / "Add to calendar" on the briefing picks and in
+// the mail reader. Undefined (older API) = off.
+smartActions?: boolean;
+// Server-driven client flag: the API's DUE_DIGEST, cohort-aware. True shows
+// Today's "Due soon" group. Undefined (older API) = off.
+dueDigest?: boolean;
+/**
+ * Server-driven client flag (DUE_HORIZON, cohort-aware): with MAIL_V3 the
+ * mail rows show their D-n chip and the reader its deadline line.
+ */
+dueHorizon?: boolean;
+// Server-driven client flag: the API's VAULT_EXPORT_ENABLED, cohort-aware.
+// True offers "Export as markdown" in Settings → Data. Undefined = off.
+vaultExport?: boolean;
+// Server-driven client flag: the API's RULES_DSL_ENABLED, cohort-aware.
+// True shows "Rules as text" in Settings → Lanes. Undefined = off.
+rulesDsl?: boolean;
+// Server-driven client flags: the API's MAIL_CLEANUP_ENABLED and
+// MAIL_SPAM_ACTIONS_ENABLED, cohort-aware. True shows the clean-up actions
+// (and Report spam / Not spam). Undefined (older API) = off.
+mailCleanup?: boolean;
+mailSpamActions?: boolean;
+// Server-driven client flag: the API's SENDER_BLOCK_ENABLED (with the two
+// above), cohort-aware. True shows "Block sender…" and Settings → Blocked
+// senders. Undefined (older API) = off.
+senderBlock?: boolean;
+// Server-driven client flag: the API's MAIL_AUTO_TIDY_ENABLED, cohort-aware.
+// True shows auto-delete in Settings, Home and Mail. Undefined = off.
+mailAutoTidy?: boolean;
+// Server-driven client flag: Klorn may have a line of its own about an open
+// mail (GET /api/email/:id/notes). Undefined (older API) = off.
+mailNotes?: boolean;
+// Server-driven client flag: the API's MAIL_CLEANUP_ENABLED and
+// LIST_UNSUBSCRIBE_ALL_PROVIDERS, cohort-aware (PR5). True confirms an
+// unsubscribe in a sheet with "also archive existing mail", and offers the
+// Subscriptions multi-select. Undefined (older API) = off.
+unsubscribeActions?: boolean;
+// Server-driven client flag: the API's SLACK_ENABLED, cohort-aware. True
+// shows the Slack panel in Settings → Integrations. Undefined = off.
+slack?: boolean;
+// Server-driven client flag: the API's KAKAO_IMPORT_ENABLED, cohort-aware.
+// True shows the KakaoTalk import panel in Settings → Integrations.
+kakaoImport?: boolean;
+// True when the import is closed to this user but they own an import: the
+// panel then shows their imports with delete only. Undefined = false.
+kakaoImportWayOut?: boolean;
+// Server-driven client flag: the API's TEAMS_ENABLED (Klorn Teams),
+// cohort-aware. True shows the organization pages in Settings → Team and the
+// invite accept page. Undefined (older API) = off.
+teams?: boolean;
+// Server-driven client flag: the API's TIME_ZONE_TRAVEL_PROMPT, cohort-aware.
+// True offers "Use device time zone" to a pinned (MANUAL) account whose
+// device reports another zone. Undefined (older API) = off.
+timeZoneTravelPrompt?: boolean;
+// The plan the user actually gets: `plan`, or a Klorn Teams seat derived
+// from membership (never written to `plan`). Undefined (older API) = `plan`.
+effectiveTier?: string;
+// The personal Paddle subscription: status, trial end, whether it renews
+// (api billing/trial-state.ts). Null when there has never been one;
+// undefined from an older API.
+subscription?: SubscriptionSummary | null;
 }
 
 interface AuthContextType {

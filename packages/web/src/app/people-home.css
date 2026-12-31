@@ -1453,6 +1453,36 @@
     margin: 4px 0 0 18px;
     list-style: disc;
   }
+  .ph-unsent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 16px 16px 16px 24px;
+    border-radius: 16px;
+    color: var(--ph-warn-ink);
+    background: var(--ph-warn-bg);
+    box-shadow: inset 0 0 0 1.5px var(--ph-warn-edge);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    h2,
+    b {
+      font-weight: 600;
+    }
+    h2 {
+      font-size: 17px;
+      line-height: 28px;
+    }
+    p span {
+      margin-right: 12px;
+    }
+    .ph-ghost {
+      color: inherit;
+    }
+    .ph-second {
+      color: var(--ph-ink);
+    }
+  }
   .ph-event-time {
     width: fit-content;
     margin-bottom: 24px;
