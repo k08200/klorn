@@ -229,6 +229,98 @@ function bareTotal(text: string, digits: string, amount: number): Money | null {
   return { amount, currency: currencies[0] };
 }
 
+/** An amount as digits, whatever stands beside it. */
+const DIGITS =
+  /(?<![\d.,/:-])\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?(?![\d%]|[.,/:-]\d)|(?<![\d.,/:-])\d{1,9}(?:\.\d{1,2})?(?![\d%]|[.,/:-]\d)/gu;
+/** What "total due" weighs. */
+const IN_SO_MANY_WORDS = 4;
+/** "$" alone may be any of the dollars. */
+const DOLLARS = new Set(["USD", "SGD", "HKD", "TWD", "AUD", "CAD", "NZD"]);
+
+export interface NamedTotal extends Money {
+  /** Where in the text it stands, so that it need not be kept as a number. */
+  at: number;
+  length: number;
+}
+
+/**
+ * The total the model names, unless the mail speaks against it. Which of a bill's
+ * amounts is the total is what the model reads well (399 of 399 on made-up bills) and
+ * no list of labels does, so a larger amount beside it is no objection unless the mail
+ * calls that one the total due. It must stand in the mail, in the same currency, and at
+ * least once where its own words do not give it to something else: last month, a
+ * minimum, a limit.
+ */
+export function namedTotal(text: string, stated: string): NamedTotal | null {
+  const digits = stated.match(DIGITS) ?? [];
+  const amounts = findMoney(stated, text).map((one) => one.amount);
+  const all = amounts.length > 0 ? amounts : digits.map((one) => Number(one.replaceAll(",", "")));
+  const [amount] = all;
+  if (all.length !== 1 || !(amount > 0)) return null;
+  const [said, ...others] = currenciesIn(stated);
+  if (others.length > 0) return null;
+
+  // "Total due: $99.00" in so many words, and it names the plan's $40.00: no.
+  const candidates = candidatesIn(text) ?? [];
+  const own = Math.max(0, ...candidates.map((one) => (one.amount === amount ? one.score : 0)));
+  const plain = candidates.some(
+    (one) => one.amount > amount && one.score >= IN_SO_MANY_WORDS && one.score > own + SAME_CLAIM,
+  );
+  if (plain) return null;
+
+  const places: (NamedTotal & { beside: boolean })[] = [];
+  let start = 0;
+  let above = "";
+  for (const raw of text.split("\n")) {
+    const money = findMoney(raw, text);
+    const bare = [...raw.matchAll(DIGITS)].flatMap((match): FoundMoney[] => {
+      const [words] = match;
+      const beside = money.some((one) => one.start <= match.index && match.index < one.end);
+      // "8 members", "12 bales": a small bare number is a count.
+      if (beside || (!/[.,]/.test(words) && amount < 100)) return [];
+      const end = match.index + words.length;
+      return [{ amount: Number(words.replaceAll(",", "")), currency: "", start: match.index, end }];
+    });
+    for (const one of [...money, ...bare]) {
+      if (one.amount !== amount) continue;
+      if (places.length >= MAX_AMOUNTS) return null;
+      // Judged by the words since the last amount before it on its line.
+      const from = Math.max(
+        0,
+        ...[...money, ...bare].map(({ end }) => (end <= one.start ? end : 0)),
+      );
+      if (judge(raw, above, one, from).aside) continue;
+      places.push({
+        amount,
+        currency: one.currency,
+        at: start + one.start,
+        length: one.end - one.start,
+        beside: one.currency !== "",
+      });
+    }
+    start += raw.length + 1;
+    if (raw.trim() !== "") above = raw.trim();
+  }
+  const [place] = [...places.filter(({ beside }) => beside), ...places];
+  if (!place) return null;
+  const written = new Set(places.flatMap(({ beside, currency }) => (beside ? [currency] : [])));
+  if (written.size > 1) return null;
+  const { at, length } = place;
+  if (written.size === 1) {
+    const [currency] = written;
+    const same = !said || said === currency || (said === "USD" && DOLLARS.has(currency));
+    return same ? { amount, currency, at, length } : null;
+  }
+  // No currency beside it: the mail's only one, or the model's where the mail names none.
+  const named = currenciesIn(text);
+  const currency = said && (named.length === 0 || named.includes(said)) ? said : named[0];
+  return currency &&
+    (said || named.length === 1) &&
+    (named.length === 0 || named.includes(currency))
+    ? { amount, currency, at, length }
+    : null;
+}
+
 /** Where in the text a confirmed total stands, so that it need not be kept as a number. */
 export function placeOfTotal(text: string, total: Money): { at: number; length: number } | null {
   const places = [

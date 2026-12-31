@@ -22,7 +22,7 @@ import { stripQuotedReply } from "../judge/v3/due-refine.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import type { CompletionOptions } from "../llm/openai.js";
 import { wrapUntrusted } from "../untrusted.js";
-import { confirmedTotal } from "./bill-total.js";
+import { namedTotal } from "./bill-total.js";
 import { type CouponFacts, type CouponKind, codesIn, statedWorth } from "./coupon-facts.js";
 import { simplified } from "./han-text.js";
 import { findMoney, type Money } from "./money-text.js";
@@ -57,6 +57,10 @@ const HAS_CODE =
 const MAY_BILL =
   /\b(?:bills?|invoices?|statements?|premiums?|dues|rent(?:al)?|due|to\s+pay|payable|charge[sd]?|receipts?|payments?|instal?ments?|maintenance|subscriptions?|plan)\b|청구|명세|고지|요금|관리비|보험료|결제|이용료|사용료|구독|임대료|월세|[가-힣]료(?![가-힣])|납입|납부|영수증|출금|입금|账单|帐单|费|结单|扣款|扣缴|租|应缴|支付|收据|付款/iu;
 const BILL_HEAD_CHARS = 1_500;
+const AMOUNT = /(?<![\d,])\d[\d,]{0,12}\.\d\d\b/;
+/** A mail that lists so many amounts may be a bill without a word for it. */
+const AMOUNTS = /(?<![\d.,/:-])(?:\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d{1,6}\.\d\d)(?![\d%]|[.,/:-]\d)/g;
+const ITEMISED = 4;
 
 export interface ValueHints {
   gift: boolean;
@@ -75,8 +79,8 @@ export function valueHints(mail: ValueMail): ValueHints {
   return {
     gift: MAY_GIVE.test(text) || HAS_CODE.test(text),
     bill:
-      MAY_BILL.test(head) &&
-      (findMoney(text).length > 0 || /(?<![\d,])\d[\d,]{0,12}\.\d\d\b/.test(text)),
+      (head.match(AMOUNTS)?.length ?? 0) >= ITEMISED ||
+      (MAY_BILL.test(head) && (findMoney(text).length > 0 || AMOUNT.test(text))),
   };
 }
 
@@ -139,9 +143,14 @@ export interface MaskedMail {
 }
 
 const LINK = /\bhttps?:\/\/[^\s<>"')\]]+/giu;
-/** What the rules do not read as a code but a shop may: groups of four, "S-0093", "연남-20418". */
+/** What the rules do not read as a code but a shop may: groups of four, "S-0093", "연남-20418",
+ * "별밤-7Q2M-KD". */
 const OTHER_CODES =
-  /(?<![\dA-Za-z-])(?:[A-Z\d]{4}(?:[ -][A-Z\d]{4}){2,4}|[A-Z]-\d{3,}|\p{Script=Hangul}{2,6}-\d{3,})(?![\dA-Za-z-])/gu;
+  /(?<![\dA-Za-z-])(?:[A-Z\d]{4}(?:[ -][A-Z\d]{4}){2,4}|[A-Z]-\d{3,}|(?:[\p{Script=Hangul}\p{Script=Han}]{1,6}|[A-Z\d]{1,8})(?:-(?:[\p{Script=Hangul}\p{Script=Han}]{1,6}|[A-Z\d]{1,8})){1,4})(?![\dA-Za-z\p{Script=Hangul}\p{Script=Han}-])/gu;
+/** Letters and digits joined by "-" are a booking's number too: only beside Hangul or Han. */
+const CODE_BY_ITSELF = /^(?:[A-Z\d]{4}(?:[ -][A-Z\d]{4}){2,4}|[A-Z]-\d{3,})$/;
+const isOtherCode = (code: string) =>
+  /\d/.test(code) && (/[\p{Script=Hangul}\p{Script=Han}]/u.test(code) || CODE_BY_ITSELF.test(code));
 const MONEY_AFTER = /^\s?(?:원|元|円|圆|块|krw|usd|eur)/iu;
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -158,7 +167,7 @@ export function maskMail(mail: Pick<ValueMail, "from" | "subject" | "body">): Ma
   const found = new Set([
     ...labelled,
     ...loose,
-    ...(text.match(OTHER_CODES) ?? []).filter((code) => /\d/.test(code)),
+    ...(text.match(OTHER_CODES) ?? []).filter(isOtherCode),
   ]);
   if (found.size === 0) {
     return { from: mail.from, subject: mail.subject, body: own, codes: [] };
@@ -244,12 +253,19 @@ function codeNumber(value: unknown): number | null {
   return digits ? Number(digits) : null;
 }
 
-/** Copied, or shortened to words that all stand in the mail: "$50 to spend on frames". */
+const EDGES = /[^\p{L}\p{N}$£€¥₩%'-]+/u;
+/**
+ * Copied, or shortened to words that all stand in the mail: "$50 to spend on frames".
+ * Chinese has no spaces, so there a word is what stands between two marks.
+ */
 function pointsAt(value: unknown, own: string): boolean {
   if (standing(value, own) !== null) return true;
-  const words = typeof value === "string" ? comparable(value).split(" ") : [];
-  const mail = new Set(own.split(/[\s,.;:!?()]+/));
-  return words.length > 1 && words.every((word) => mail.has(word));
+  const words = typeof value === "string" ? comparable(value).split(EDGES).filter(Boolean) : [];
+  const mail = new Set(own.split(EDGES));
+  return (
+    words.length > 1 &&
+    words.every((word) => mail.has(word) || (/\p{Script=Han}{2}/u.test(word) && own.includes(word)))
+  );
 }
 
 function giftFrom(
@@ -300,6 +316,9 @@ export function mergeCoupon(
   };
 }
 
+const moneyOf = (total: Money | null): Money | undefined =>
+  total ? { amount: total.amount, currency: total.currency } : undefined;
+
 /** The answer's two parts, each used only as far as the mail bears it out. */
 export function parseValueAnswer(raw: string, mail: MaskedMail, receivedDay: string): ValueAnswer {
   if (raw.length > MAX_ANSWER_CHARS) return UNUSABLE;
@@ -323,7 +342,7 @@ export function parseValueAnswer(raw: string, mail: MaskedMail, receivedDay: str
       bill === null
         ? null
         : isObject(bill) && typeof bill.total === "string" && bill.total.length <= 60
-          ? (confirmedTotal(text, simplified(bill.total)) ?? undefined)
+          ? moneyOf(namedTotal(text, simplified(bill.total)))
           : undefined,
   };
 }
