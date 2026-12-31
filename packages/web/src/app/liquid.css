@@ -135,7 +135,13 @@
 }
 
 /* ── Over everything ── */
-[data-liquid] :is(.ph-menu, #klorn-notices > *, [data-testid="undo-send-toast"] > div) {
+[data-liquid]
+  :is(
+    .ph-menu,
+    #klorn-notices > *,
+    [data-testid="undo-send-toast"] > div,
+    [data-overlay] > [role="dialog"]
+  ) {
   background: var(--lg-thick) !important;
   -webkit-backdrop-filter: var(--lg-blur);
   backdrop-filter: var(--lg-blur);

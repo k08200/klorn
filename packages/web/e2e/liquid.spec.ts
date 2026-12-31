@@ -24,7 +24,11 @@ const PEOPLE = [
 const BODY =
   "안녕하세요.\n\n지난주에 말씀드린 계약서 수정안을 보내드립니다. 지급 조건을 30일에서 45일로 바꾸고 싶습니다. 나머지 조항은 그대로입니다.\n\n오늘 오후 6시까지 답을 주시면 바로 진행하겠습니다.\n\n감사합니다.\n김하늘 드림";
 
-async function open(page: Page, path: string, { glass = true, dark = false } = {}) {
+async function open(
+  page: Page,
+  path: string,
+  { glass = true, dark = false, lang = "ko" as "ko" | "en" } = {},
+) {
   const six = new Date();
   six.setHours(18, 0, 0, 0);
   const items = PEOPLE.map(([id, from, title], i) => ({
@@ -61,6 +65,7 @@ async function open(page: Page, path: string, { glass = true, dark = false } = {
     shellV3: true,
     peopleHome: true,
     liquidGlass: glass,
+    webForward: true,
   };
   const box = mailbox(
     PEOPLE.map(([id, , title]) => listMail(id, title)),
@@ -70,6 +75,20 @@ async function open(page: Page, path: string, { glass = true, dark = false } = {
         return { body: { items, needsYouCount: 5, incomplete: [], generatedAt: "" } };
       }
       if (/^\/api\/email\/e-\d$/.test(call.path)) return { body: mail };
+      // A sent mail waits, so the Undo bar stands.
+      if (call.path === "/api/email/compose" && call.method === "POST") {
+        const sendAt = new Date(Date.now() + 30_000).toISOString();
+        return { status: 202, body: { held: true, outboxId: "h-1", sendAt, delaySeconds: 30 } };
+      }
+      if (call.path === "/api/email/outbox/h-1") {
+        return {
+          body: { outboxId: "h-1", status: "HELD", sendAt: null, errorCode: null, result: null },
+        };
+      }
+      if (call.path === "/api/email/e-1/forward") {
+        const text = { subject: "Fwd: Contract", text: BODY, complete: true };
+        return { body: { ...text, textHash: "a".repeat(64) } };
+      }
       if (/\/next$/.test(call.path)) return { body: { next: null } };
       if (/\/reader-context$/.test(call.path)) {
         return {
@@ -113,7 +132,7 @@ async function open(page: Page, path: string, { glass = true, dark = false } = {
   if (dark) await page.emulateMedia({ colorScheme: "dark" });
   await signIn(page, {
     flags: FLAGS_ON,
-    lang: "ko",
+    lang,
     ...(dark ? { theme: "dark" as const } : {}),
     handler: box.handler,
   });
@@ -333,3 +352,176 @@ test("less glass asked for: solid", async ({ page, browserName }) => {
   const all = await contrasts(page, WORDS);
   expect(all.filter(({ ratio }) => ratio < 4.5)).toEqual([]);
 });
+
+/** What floats: how it is opened, and where it stands. */
+const FLOATS = {
+  menu: {
+    path: "/today",
+    at: ".ph-menu",
+    open: (page: Page) => page.getByTestId("people-account-menu").click(),
+  },
+  notice: { path: "/today", at: "#klorn-notices > *", open: async () => {} },
+  askbar: { path: "/today", at: ".ph-ask", open: async () => {} },
+  sheet: {
+    path: "/email/e-1?markRead=false",
+    at: '[data-overlay] > [role="dialog"]',
+    open: (page: Page) =>
+      page.getByRole("button", { name: "Forward", exact: true }).first().click(),
+  },
+  dialog: {
+    path: "/email",
+    at: '[data-overlay] > [role="dialog"]',
+    open: async (page: Page) => {
+      await write(page);
+      await page
+        .getByRole("dialog", { name: "New message" })
+        .getByRole("button", { name: "Cancel", exact: true })
+        .click();
+    },
+  },
+  undo: {
+    path: "/email",
+    at: '[data-testid="undo-send-toast"] > div',
+    open: async (page: Page) => {
+      await write(page);
+      await page
+        .getByRole("dialog", { name: "New message" })
+        .getByRole("button", { name: "Send", exact: true })
+        .click();
+    },
+  },
+} as const;
+
+async function write(page: Page) {
+  await page.getByRole("button", { name: "Compose", exact: true }).click();
+  const mail = page.getByRole("dialog", { name: "New message" });
+  await mail.getByRole("textbox", { name: "Recipient" }).fill("dana@example.com");
+  await mail.getByRole("textbox", { name: "Subject" }).fill("Renewal");
+  await mail.getByRole("textbox", { name: "Message" }).fill("Friday works.");
+}
+
+/** Every word of its own inside `at`; a switched-off button has no minimum. */
+const wordsIn = (at: string) =>
+  `${at} :is(p, h1, h2, h3, h4, b, span, a, label, legend, button:not(:disabled)):not(:has(> :not(svg)))`;
+
+/**
+ * Behind it only one colour, as bright or as dark as a page can be. Everything
+ * else is taken away, also the shade a dialog lays over the page.
+ */
+async function onlyOver(page: Page, at: string, colour: string) {
+  return page.addStyleTag({
+    content: `
+      :has(${at}) { background: ${colour} !important; }
+      body *:not(:has(${at})):not(${at}):not(${at} *) { opacity: 0 !important; }`,
+  });
+}
+
+for (const [name, float] of Object.entries(FLOATS)) {
+  for (const dark of [false, true]) {
+    test(`${name} ${dark ? "dark" : "light"}: read over the page, over white and over black`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1655, height: 875 });
+      await open(page, float.path, { dark, lang: "en" });
+      await float.open(page);
+      await expect(page.locator(float.at).first()).toBeVisible();
+      await page.waitForTimeout(600);
+      await shot(page, `liquid-${name}-${dark ? "dark" : "light"}`);
+      const words = wordsIn(float.at);
+      const low: unknown[] = [];
+      for (const ground of ["page", "#fff", "#000"]) {
+        const style = ground === "page" ? null : await onlyOver(page, float.at, ground);
+        const all = await contrasts(page, words);
+        expect(all.length).toBeGreaterThan(0);
+        const sorted = [...all].sort((a, b) => a.ratio - b.ratio);
+        console.log(
+          `contrast ${name} ${dark ? "dark" : "light"} over ${ground}, ${all.length} words: ${JSON.stringify(sorted.slice(0, 3))}`,
+        );
+        low.push(...sorted.filter(({ ratio }) => ratio < 4.5).map((one) => ({ ground, ...one })));
+        await style?.evaluate((el) => (el as HTMLElement).remove());
+      }
+      expect(low).toEqual([]);
+    });
+  }
+}
+
+for (const dark of [false, true]) {
+  test(`under the pointer and pressed, ${dark ? "dark" : "light"}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1655, height: 875 });
+    await open(page, "/today", { dark });
+    const low: unknown[] = [];
+    let seen = 0;
+    const look = async (kind: string) => {
+      for (const one of await page.locator(kind).all()) {
+        if (!(await one.isVisible()) || !(await one.isEnabled())) continue;
+        const box = await one.boundingBox();
+        if (!box || box.y + box.height > 875 || box.y < 0) continue;
+        await one.evaluate((el) => el.setAttribute("data-now", ""));
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        for (const state of ["hover", "pressed"]) {
+          await page.mouse.move(x, y);
+          if (state === "pressed") await page.mouse.down();
+          await page.waitForTimeout(250);
+          const found = await contrasts(
+            page,
+            "[data-now]:not(:has(> :not(svg))), [data-now] :not(svg, svg *):not(:has(> :not(svg)))",
+          );
+          seen += found.length;
+          low.push(...found.filter(({ ratio }) => ratio < 4.5).map((f) => ({ kind, state, ...f })));
+          if (state === "pressed") {
+            // Let go beside it, so nothing is clicked.
+            await page.mouse.move(2, 870);
+            await page.mouse.up();
+          }
+        }
+        await one.evaluate((el) => el.removeAttribute("data-now"));
+        // One of each kind is enough.
+        break;
+      }
+    };
+    for (const kind of [
+      '.ph-nav-item:not([aria-current="page"])',
+      '.ph-nav-item[aria-current="page"]',
+      ".ph-search",
+      ".ph-primary",
+      ".ph-ghost",
+      ".ph-ask-chip",
+    ]) {
+      await look(kind);
+    }
+    await page.locator(".ph-primary").first().click();
+    await expect(page.locator(".ph-choice").first()).toBeVisible();
+    for (const kind of [".ph-choice", ".ph-pill", ".ph-second", ".ph-file"]) await look(kind);
+    await page.getByTestId("people-account-menu").click();
+    await look(".ph-menu-item");
+    console.log(`hover and press ${dark ? "dark" : "light"}: ${seen} words measured`);
+    expect(seen).toBeGreaterThan(12);
+    expect(low).toEqual([]);
+  });
+}
+
+for (const less of [false, true]) {
+  test(`a press ${less ? "stays still when less motion is asked for" : "gives a little"}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: less ? "reduce" : "no-preference" });
+    await page.setViewportSize({ width: 1655, height: 875 });
+    await open(page, "/today");
+    const button = page.locator(".ph-primary").first();
+    await button.hover();
+    await page.mouse.down();
+    await page.waitForTimeout(400);
+    const now = await button.evaluate((el) => {
+      const { scale, transitionProperty, transitionDuration } = getComputedStyle(el);
+      return {
+        scale,
+        moves: /scale|all/.test(transitionProperty) && !/^0s$/.test(transitionDuration),
+      };
+    });
+    await page.mouse.move(2, 870);
+    await page.mouse.up();
+    if (less) expect(now.scale).toBe("none");
+    else expect(now).toEqual({ scale: "0.97", moves: true });
+  });
+}
