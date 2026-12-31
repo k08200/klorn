@@ -17,7 +17,7 @@
 #    live API keeps in memory (--api-live), then also what it has in swap (--api-total)
 #  4 the API at a normal pace for --minutes, one line of memory a minute
 #
-# The last line is GO or NO-GO. Exit 0 or 1; 2 when nothing was started.
+# The last two lines: WORST CASE, and GO or NO-GO. Exit 0 or 1; 2 when nothing was started.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 IMAGE='' PEER='' MINUTES=60 API_LIVE=387 API_TOTAL=622 KEEP=''
@@ -52,7 +52,7 @@ TMP=$(mktemp -d); FILLER=; HAD=$(docker images -q --no-trunc | sort -u)
 cleanup() {
 	trap '' INT TERM HUP
 	[ -n "$FILLER" ] && kill "$FILLER" 2>/dev/null
-	docker rm -f klorn-trial-api klorn-trial-db >/dev/null 2>&1
+	docker rm -fv klorn-trial-api klorn-trial-db >/dev/null 2>&1
 	docker volume rm klorn-trial-data >/dev/null 2>&1; docker network rm klorn-trial-net >/dev/null 2>&1
 	if [ -z "$KEEP" ]; then for i in postgres:17 "$IMAGE"; do
 		id=$(docker image inspect -f '{{.Id}}' "$i" 2>/dev/null) && ! grep -q "$id" <<<"$HAD" && docker rmi "$i" >/dev/null 2>&1
@@ -201,6 +201,7 @@ want "$(le $MIN_FREE_MB $LOW)" "at least $MIN_FREE_MB MB stay free for use"
 want "$(le "$(p95 "$TMP/squeeze" " list mail counts all today search ")" $MAX_SQUEEZE_MS)" "95% of every page within $MAX_SQUEEZE_MS ms in the squeeze"
 echo "== 3b the worst: also all it has in swap comes back and stays in use ($API_TOTAL MB). It must live through it; slow is allowed"
 squeeze "$API_TOTAL" back 60
+WORST="WORST CASE: all swapped memory of the API back at once: $LOW MB free, slowest page $(awk '$1=="page"&&$6>m{m=$6} END{printf "%.1f", m/1000}' "$TMP/squeeze") s. An API and the database share this machine during a switch, not for days"
 
 echo "== 4 normal pace, $MINUTES minutes"
 if [ "$MINUTES" -gt 0 ]; then
@@ -225,5 +226,6 @@ read -r st1 al1 < <(steal); echo "  CPU time the host took away: $((100 * (st1 -
 OOMS=$(($(vm oom_kill) - OOM0)); echo "  processes killed for memory: $OOMS"; want "$(le $OOMS 0)" "nothing was killed for memory"
 [ "$(docker inspect -f '{{.State.Running}}{{.State.OOMKilled}}{{.RestartCount}}' klorn-trial-db)" = truefalse0 ] && [ "$(docker inspect -f '{{.State.Running}}' klorn-trial-api)" = true ] && want ok "both still run" || want no "both still run"
 [ -z "$PEER" ] || want "$(le "${rtt:-999}" $MAX_PING_MS)" "ping within $MAX_PING_MS ms"
+echo "$WORST"
 if [ ${#FAILS[@]} = 0 ]; then echo "GO"; exit 0; fi
 echo "NO-GO: $(printf '%s; ' "${FAILS[@]}")"; exit 1

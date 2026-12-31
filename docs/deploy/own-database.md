@@ -10,7 +10,7 @@ is all that applies. Everything here was rehearsed with made-up data only:
 | | b | a |
 |---|---|---|
 | Postgres 17 | the primary: every read and write | the standby: follows it |
-| API | only during and after an update | at home |
+| API | only during an update, then back to a | at home |
 | Reached at | `10.77.0.2:5432` | `10.77.0.1:5432` |
 
 - Both API sides use the same `DATABASE_URL`, also the side on b.
@@ -20,6 +20,11 @@ is all that applies. Everything here was rehearsed with made-up data only:
   only. Oracle's network needs no new rule. TLS and a password on top.
 - Postgres has a hard memory limit and no swap (`compose.yml`), so it cannot push
   out the API. The API needs its swap file.
+
+**An API and the primary share b only during a switch, never for days.** After an
+update the API goes back to a. In the rehearsal they fit together with room to
+spare; but when everything the API had put into swap came back at once, about
+20 MB were left. Klorn still answered, slowly, and had no reserve for anything else.
 
 **The copy on a is asynchronous. If b dies, what was saved in the last moment,
 normally less than a second, can be lost.** Waiting for a at every save would

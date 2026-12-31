@@ -13,7 +13,7 @@ on() { local m=$1; shift; KLORN_DB_DIR=$T/$m KLORN_DB_NAME=rehearse-$m "$@"; }
 BUCKET=''
 cleanup() {
 	[ -z "$BUCKET" ] || kill "$BUCKET" 2>/dev/null || true
-	docker rm -f rehearse-a rehearse-b rehearse-supabase >/dev/null 2>&1 || true
+	docker rm -fv rehearse-a rehearse-b rehearse-supabase >/dev/null 2>&1 || true
 	docker volume rm rehearse-a_data rehearse-b_data >/dev/null 2>&1 || true
 	docker network rm rehearse-a_default rehearse-b_default >/dev/null 2>&1 || true
 	ip addr del $A/32 dev lo 2>/dev/null || true; ip addr del $B/32 dev lo 2>/dev/null || true; rm -rf "$T"
