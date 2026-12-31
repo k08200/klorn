@@ -826,9 +826,33 @@ async function executeRaw(db: FakeDb, hooks: FakeDbHooks, statement: unknown): P
 }
 
 /**
+ * kept-rows.ts asking which of the mails it kept are no longer as they were:
+ * parameters are the keys, their versions, the user and the version of no row.
+ */
+const CHANGED_ROWS_SQL =
+  'SELECT k."key" FROM unnest($1::text[], $2::text[]) AS k("key", "version") ' +
+  'LEFT JOIN "EmailMessage" t ON t."userId" = $3 AND t."gmailId" = k."key" ' +
+  'WHERE COALESCE((extract(epoch FROM t."updatedAt") * 1000)::bigint::text, $4::text) <> k."version"';
+
+async function queryRaw(db: FakeDb, statement: unknown): Promise<Row[]> {
+  const { text, values } = statement as { text?: string; values?: unknown[] };
+  if (typeof text !== "string" || normalisedSql(text) !== CHANGED_ROWS_SQL) {
+    throw new Error(`fake-db: unsupported raw query: ${String(text)}`);
+  }
+  const [keys, versions, userId, absent] = values as [string[], string[], string, string];
+  const versionOf = (key: string) => {
+    const row = (db.tables.emailMessage ?? []).find(
+      (r) => r.userId === userId && r.gmailId === key,
+    );
+    return row ? String((row.updatedAt as Date).getTime()) : absent;
+  };
+  return keys.filter((key, i) => versionOf(key) !== versions[i]).map((key) => ({ key }));
+}
+
+/**
  * A Prisma-client stand-in for `vi.mock("../db.js")`: model accessors plus
  * `$transaction`, in both Prisma forms (batch array of operations, interactive
- * callback), and `$executeRaw` for the statements `executeRaw` knows. Operations run
+ * callback), and the raw statements `executeRaw` and `queryRaw` know. Operations run
  * as they are issued, so this simulates the batch's ordering and failure
  * propagation, not isolation; rollback only with `rollbackOnError`.
  */
@@ -844,6 +868,9 @@ export function fakePrismaClient(
         if (typeof prop !== "string" || prop === "then") return undefined;
         if (prop === "$executeRaw") {
           return (statement: unknown) => executeRaw(getDb(), hooks, statement);
+        }
+        if (prop === "$queryRaw") {
+          return (statement: unknown) => queryRaw(getDb(), statement);
         }
         if (prop === "$transaction") {
           return async (arg: unknown) => {

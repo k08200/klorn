@@ -32,7 +32,7 @@ vi.mock("../mail/attachment-scan-gate.js", () => ({
 }));
 vi.mock("../db.js", () => ({
   // No rows yet: every listed message is new, so its body is downloaded.
-  prisma: { emailMessage: { findMany: async () => [] } },
+  prisma: { emailMessage: { findMany: async () => [] }, $queryRaw: async () => [] },
   db: {},
 }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));

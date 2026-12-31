@@ -35,6 +35,7 @@ import {
 } from "../mail/list-unsubscribe.js";
 import { mailActionsFor } from "../mail/providers/dispatch.js";
 import { enforceSenderBlockOnArrival } from "../mail/sender-block-enforce.js";
+import { RESYNC_SELECT, type StoredMail } from "../mail/stored-mails.js";
 import { reserveAutoUnsubscribe } from "../mail/unsubscribe-quota.js";
 import { isVerificationSubject } from "../mail/verification-code.js";
 import { notifyConversationsUpdated } from "../notify/conversations-updated.js";
@@ -123,25 +124,6 @@ async function storedHtmlMissing(rowId: string): Promise<boolean> {
   return false;
 }
 
-/// The columns a re-sync of a stored message compares, instead of the whole row
-/// (the select names its columns in the SQL, which leaves the API on every pass).
-/// Never the stored HTML: its presence is checked apart (storedHtmlMissing).
-function resyncSelect() {
-  return {
-    id: true,
-    isRead: true,
-    isStarred: true,
-    labels: true,
-    fromAddress: true,
-    snippet: true,
-    listUnsubscribeMailto: true,
-    listUnsubscribeUrl: true,
-    listUnsubscribeOneClick: true,
-    linkedInboxAccountId: true,
-    messageIdHeader: true,
-  } satisfies Prisma.EmailMessageSelect;
-}
-
 function sameStoredValue(stored: unknown, next: unknown): boolean {
   if (Array.isArray(stored) && Array.isArray(next)) {
     return stored.length === next.length && stored.every((value, i) => value === next[i]);
@@ -156,25 +138,13 @@ function changesStoredRow(stored: object, data: Record<string, unknown>): boolea
   return Object.entries(data).some(([column, value]) => !sameStoredValue(row[column], value));
 }
 
-/**
- * Bring the stored row of a message up to date (flags, labels, backfills) and
- * resolve with its id, or null when it has no row. Never creates one: the IMAP
- * poll calls it for a message it listed without its body, and a row deleted in
- * between must not come back empty.
- */
-export async function resyncStoredEmail(
-  userId: string,
+/// The columns a re-sync writes when any of them differs from the stored row.
+async function resyncedColumns(
+  existing: StoredMail,
   email: GmailRawEmail,
-  options: { linkedInboxAccountId?: string | null; refreshBody?: boolean } = {},
-): Promise<string | null> {
-  const existing = await prisma.emailMessage.findUnique({
-    where: { userId_gmailId: { userId, gmailId: email.gmailId } },
-    select: resyncSelect(),
-  });
-
-  if (!existing) return null;
-
-  const resynced = {
+  options: ResyncOptions,
+): Promise<Prisma.EmailMessageUncheckedUpdateInput> {
+  return {
     isRead: email.isRead,
     isStarred: email.isStarred,
     labels: email.labels,
@@ -206,15 +176,60 @@ export async function resyncStoredEmail(
       ? { messageIdHeader: email.messageIdHeader }
       : {}),
   };
+}
+
+interface ResyncOptions {
+  linkedInboxAccountId?: string | null;
+  refreshBody?: boolean;
+  /// The row as storedMails (mail/stored-mails.ts) just read it for the whole
+  /// batch. It only spares the read of a mail that needs no write; a write is
+  /// always decided on a fresh read.
+  stored?: StoredMail;
+}
+
+/// The stored row of a message that a re-sync would leave as it is, or null.
+async function unchangedStored(
+  email: GmailRawEmail,
+  options: ResyncOptions,
+): Promise<StoredMail | null> {
+  const { stored } = options;
+  if (!stored || email.attachments.length > 0) return null;
+  return changesStoredRow(stored, await resyncedColumns(stored, email, options)) ? null : stored;
+}
+
+/**
+ * Bring the stored row of a message up to date (flags, labels, backfills) and
+ * resolve with its id, or null when it has no row. Never creates one: the IMAP
+ * poll calls it for a message it listed without its body, and a row deleted in
+ * between must not come back empty.
+ */
+export async function resyncStoredEmail(
+  userId: string,
+  email: GmailRawEmail,
+  options: ResyncOptions = {},
+): Promise<string | null> {
+  const unchanged = await unchangedStored(email, options);
+  const existing =
+    unchanged ??
+    (await prisma.emailMessage.findUnique({
+      where: { userId_gmailId: { userId, gmailId: email.gmailId } },
+      select: RESYNC_SELECT,
+    }));
+
+  if (!existing) return null;
+
   // Most re-syncs change nothing (the IMAP poll re-reads its window every
   // cycle, the spam sweep every minute). Writing those back cost an UPDATE
   // per message per pass, and returning the whole row made its SQL ~1.7 KB.
-  if (changesStoredRow(existing, resynced)) {
-    await prisma.emailMessage.update({
-      where: { id: existing.id },
-      data: resynced,
-      select: { id: true },
-    });
+  if (!unchanged) {
+    const resynced = await resyncedColumns(existing, email, options);
+    if (changesStoredRow(existing, resynced)) {
+      await prisma.emailMessage.update({
+        where: { id: existing.id },
+        data: resynced,
+        select: { id: true },
+      });
+    }
   }
   if (email.attachments.length > 0) {
     await upsertEmailAttachments({
@@ -258,6 +273,8 @@ export async function persistGmailEmail(
     /// lane come back with it, and run no judge, commitment mining or attachment
     /// analysis — the mail was judged when it first arrived. Never set by a sync.
     restoreEmailId?: string;
+    /// See ResyncOptions.
+    stored?: StoredMail;
   } = {},
 ): Promise<{ emailId: string; isNew: boolean }> {
   const storedId = await resyncStoredEmail(userId, email, options);
