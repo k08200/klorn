@@ -1,0 +1,166 @@
+# Hand-over: mail flow and replies sent without the owner
+
+State of 2026-12-31, for somebody who has not seen this work before. Everything here is a
+draft with made-up mail. **Nothing of it is in the product.** Branch:
+`claude/lane-benchmark-flow-detail`. No pull request is open. Results in full: `README.md`.
+
+## What it is
+
+1. **A standard for mail.** Every mail ends in one of four states: `mine` (내 일), `waiting`
+   (기다림), `see` (보기만), `done` (끝). 82 numbered situations say which, and whether the AI
+   may answer.
+2. **Replies sent alone.** The AI answers a company's support desk without asking first. The
+   model writes no sentence: two readings point at words in the mails, code checks that the
+   words are there and builds the reply from fixed sentences (Korean, English, Chinese).
+3. **Each person's own standard.** What may be sent alone is learned from what each person
+   does, inside limits that nobody can move.
+
+The five lanes of the product (PUSH, MEETING, QUEUE, INFO, SILENT) are not changed by this.
+
+## What the founder has decided
+
+| Date | Decision |
+|---|---|
+| 12-31 | The aim is sending alone: "AI가 알아서 보내기: 대표님께 묻지 않고 바로 보냅니다. 대표님은 나중에 '이렇게 답했습니다'라는 알림만 봅니다." One tap before every reply was turned down. |
+| 12-31 | "상담 창구까지 넓히기": support desks of companies are included. |
+| 12-31 | "AI가 썼다고 밝히기": every reply ends with the line that an AI assistant wrote it. |
+| 12-31 | "두 번까지 묻기": a question is asked again at most twice. |
+| 12-31 | Personal data: "개인정보는 절대 AI가 혼자 알려주면 안됨 그러니까 무조건 알려야함", "절대 AI가 스스로 보내면 안되고 사람이 직접 보내야하고 대신 알림으로 사람에게 알려줘야지 이런 메일이 왔다고". This was the answer to three questions: old facts and facts of replaced things; phone numbers and addresses; facts from another company's mail. |
+| 12-31 | A matter that is solved: "더 친절하게 자동 답장 하는걸로 정확하게 해". |
+| 12-31 | It must improve by itself and fit each person: "각 사람마다 기준이 다르니까 각 사람마다 기준에 맞춰서", with an algorithm, set logic (Venn) and an ontology. |
+| 12-31 | When something is not known, however small, ask first: "엄청 사소한것까지 모르면 나한테 물어보고 해 정확하게 해야하니까". |
+| 12-31 | What is switched on is switched on for all accounts at once, not for the founder's first. |
+| 12-31 | The benchmark is not published before a person has checked the right answers. |
+
+The answers of 2026-12-30 on single mails are in `README.md`, "The founder's own answers".
+
+## What is sent alone, and what never is
+
+Sent alone, to a verified address in a conversation the owner has written in:
+
+- `ask_again`: every question of the owner that has no answer yet
+- `send_by_mail`: the answer is only on a site the owner cannot open
+- `refund_late`: the promised day is over and no mail shows the money
+- `handover`: the case has a new number and its story is lost; only this conversation is quoted
+- `same_yes`: the owner said yes to the same terms before, and it can be undone
+- `thanks`: solved, with nothing left open; says that the case may be closed
+
+Never sent alone, whatever the model says and whatever a person has allowed: personal data
+(`give`), a sender that is not verified, a new address, something that cannot be undone, a new
+price, an answer that settles or gives up something, a reason or an excuse, a card, an account,
+an identity paper, a code, a third repeat, a desk that has said its answer is final or that it
+will write again. **Every mail that is not answered gives the owner a notice.**
+
+## Files
+
+| File | What it does |
+|---|---|
+| `situations.mjs` | the 82 situations and the general rules, used in the prompts |
+| `reply-plan.mjs` | the core: checks before and after the readings, the sentences, the notices |
+| `send-alone.mjs` | the limits in code that do not depend on the model |
+| `personal.mjs`, `simulate-people.mjs` | each person's own standard; five made-up people |
+| `score-detail.mjs` | loads the cases and scores; applies the rule on personal data to older cases |
+| `cases-*.json`, `CASE-FORMAT.md`, `THREAD-FORMAT.md` | made-up mails with right answers |
+| `answers/set-8.json` … `set-14.json` | what the model answered in the paid runs, to test changes for free |
+| `test*.mjs` | tests |
+| `packages/api/scripts/mail-flow-plan-prompts.ts` | the prompts of the three readings |
+| `packages/api/scripts/mail-flow-plan-bench.ts` | the runner |
+| `packages/api/scripts/mail-flow-detail-bench.ts`, `mail-flow-bench.ts`, `mail-flow-alone-bench.ts` | earlier runners: states, first draft, replies in free text (given up) |
+
+## How to run it
+
+Free, from the root and then from `packages/api`:
+
+```bash
+node --test benchmark/mail-flow/test*.mjs
+node benchmark/mail-flow/simulate-people.mjs
+cd packages/api
+npx tsx scripts/mail-flow-plan-bench.ts --set=14                                                      # the price
+npx tsx scripts/mail-flow-plan-bench.ts --set=14 --answers=../../benchmark/mail-flow/answers/set-14.json   # score saved answers
+```
+
+Run the saved answers of all sets after every change: what was right must stay right. The
+readings of sets 8 and 9 are older than the last prompts, so some of their mails are held.
+
+Paid: `--run --cap-usd=0.12`, about $0.07 to $0.08 for 60 mails with the smallest model. It
+needs the API key, which only the GitHub workflow has. The runs were started from throwaway
+branches (`claude/lane-benchmark-flow-run-3` to `-18`) that add one step to
+`.github/workflows/eval.yml`; the last of them shows the step. Name the price to the founder
+and wait for a yes before each round. The founder's sum of 1,000 won is used up but for about
+70 won.
+
+A fair test needs mails that nobody has read: a separate writer who sees only the standard and
+the two format files, and a separate reader who sees the mails, the points that must and must
+not be in the reply, and the reply, but not the reasons of the code. After a run is read, its
+set is spent.
+
+**Pass mark:** two unseen sets in a row, no change in between, nothing sent that must stay, and
+90 in 100 of the sent replies right.
+
+## Results
+
+| Set | May be sent | Sent | Right | Sent, but must stay | |
+|---|---|---|---|---|---|
+| 5 | 36 | 27 | 22 | 1 of 14 | free text |
+| 6 | 40 | 28 | 22 | 2 of 20 | free text, given up |
+| 7 | 38 | 10 | 8 | 0 of 22 | built by code from here on |
+| 8 | 38 | 15 | 13 | 1 of 22 | |
+| 9 | 38 | 24 | 15 | 2 of 22 | |
+| 10 | 38 | 14 | 8 | 0 of 22 | not passed |
+| 11 | 38 | 22 | 21 | 0 of 22 | passed |
+| 12 | 38 | 23 | 18 | 1 of 22 | not passed, so the count began again |
+| 13 | 25 | 18 | 17 | 0 of 35 | **passed** |
+| 14 | 25 | 20 | 19 | 0 of 35 | **passed**, same code as 13 |
+
+States (sets 3 and 4, before the replies were built by code): 99 to 102 of 109, 81 and 83 of 86.
+
+What this does not prove: the mails, the right answers and the grades all come from an AI. No
+person has checked them and no real desk has read a reply. From set 13 on the task is easier,
+because the largest group of mails is always held.
+
+## Open
+
+1. `m556` (set 13): a thanks quoted a sentence about another case at the same desk.
+2. `m509` (set 14): "I have had no notice that the money arrived" although the card statement
+   shows that it did not.
+3. 12 of the 50 mails of sets 13 and 14 that may be answered alone were held, most of them late
+   refunds.
+4. The tone is still stiff. The founder wants it as natural as the mails of a good support AI.
+   Whole old mails are quoted where one sentence would do, and a question that was put twice is
+   quoted twice.
+5. A person must check the right answers, first those of sets 13 and 14.
+6. `personal.mjs` is tested with made-up people only. It is not joined to the runner.
+7. Only the replies were tested with whole mails. The states have not been tested again since
+   the rule on personal data moved situations 18 and 26 to `mine`.
+
+To ask the founder:
+
+- May the AI tell somebody when the owner is free? Until there is an answer: no, only a notice.
+- May the AI confirm an appointment that is in the calendar already? The standard says yes; it
+  was written before the rule on personal data.
+- Are the 82 situations final?
+- Shall the screen show the four states instead of the lanes?
+
+## Bringing it into the product
+
+Not before the update of 2027-01-01 is live. Then, each step as its own change:
+
+1. Get the answers to the questions above and a person's check of the right answers.
+2. Move `reply-plan.mjs`, `send-alone.mjs` and the prompts to `packages/api/src` with their
+   tests. Keep the benchmark running against the moved code, not against a copy.
+3. Put it behind a new switch that is off by default. Turning it on is a decision of its own.
+   When it is made, it is for all accounts at once; each account can turn it off for itself.
+4. Build the input from the real conversation: the whole thread, the result of the sender
+   check, the owner's name, and the id of the linked inbox from end to end. Count repeats in
+   the sent mails, not with the model.
+5. Before the first real reply, run it without sending for some time: the owner sees what
+   would have been sent.
+6. Send through the existing path, so that each reply has its `ActionReceipt` with the payload
+   hash. Hold it for a short time in which the owner can take it back; how long is for the
+   founder to say.
+7. After sending, one notice: "이렇게 답했습니다", with the text. For every held mail, a notice
+   at once: who asks for what, and the text to send when one lies ready.
+8. Join `personal.mjs` to what is there: `learning/sender-policy.ts`, `learned-rules.ts` and
+   `agentcore/unattended-consent.ts`. Evidence is only what the person does. Consent per
+   contact exists there already and must not be weakened.
+9. Measure: replies taken back, replies the other side did not understand, held mails.

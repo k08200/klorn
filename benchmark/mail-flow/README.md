@@ -1,5 +1,7 @@
 # Mail flow benchmark (draft, not published)
 
+Start with `HANDOVER.md`: what is decided, how to run it, what is open.
+
 Scores yes/no questions instead of lanes. One mail walks down the questions of its
 road and ends in one of four states. Nothing in the product uses this yet: Klorn's
 five lanes are unchanged.
