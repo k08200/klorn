@@ -2382,7 +2382,7 @@ const en: Record<string, string> = {
   "aiShare.state.own_limit":
     "You've reached the limit you set. Chat, summaries and drafts are waiting until {when}, or until you change it. Your mail is still being sorted, with the simplest model.",
   "workModels.all": "AI model for everything",
-  "workModels.recommendedAll": "Recommended for each kind of work",
+  "workModels.recommendedAll": "Recommended models",
   "workModels.help": "Bigger models use up your AI limit faster than the recommended ones.",
   "workModels.helpOwnKey": "Bigger models cost more on your key than the recommended ones.",
   "workModels.sortingTested":
@@ -2408,9 +2408,9 @@ const en: Record<string, string> = {
   "ownAiLimit.shareNone": "All of it (no limit of your own)",
   "ownAiLimit.shareOption": "{percent}% of my plan's weekly limit",
   "ownAiLimit.help":
-    "When it is reached, chat, summaries and drafts wait until Monday. Your mail keeps being sorted, with the simplest model.",
+    "When it is reached, chat, summaries and drafts wait until the week starts afresh. Your mail keeps being sorted, with the simplest model.",
   "ownAiLimit.keyHelp":
-    "When it is reached, Klorn stops using your key: chat, summaries and drafts wait until Monday. Your mail keeps being sorted by Klorn's AI, within your plan's limit.",
+    "When it is reached, Klorn stops using your key: chat, summaries and drafts wait until the week starts afresh. Your mail keeps being sorted by Klorn's AI, within your plan's limit.",
   "ownAiLimit.unit": "Count in",
   "ownAiLimit.unit.usd": "Dollars",
   "ownAiLimit.unit.tokens": "Tokens",
@@ -3125,7 +3125,7 @@ const en: Record<string, string> = {
   "byok.title": "Bring your own LLM key",
   "byok.body":
     "By default your mail is classified on Klorn's shared key. Add your own provider key and Klorn routes your mail to your key and quota instead — handy if the shared budget is busy. Keys are stored encrypted (AES-GCM); we never log the plaintext.",
-  "byok.bodyFree": "Klorn classifies your mail on its shared key, within your daily AI allowance.",
+  "byok.bodyFree": "Klorn classifies your mail on its shared key, within your AI limit.",
   "byok.activeModel": "Active model:",
   "byok.usingYourKey": "Using your key",
   "byok.stored": "•••••••• stored",
@@ -4495,7 +4495,7 @@ const en: Record<string, string> = {
   "providerFailure.rateLimited": "{service} is limiting requests right now. Try again in a minute.",
   "providerFailure.unavailable": "{service} is unavailable right now. Try again shortly.",
   "providerFailure.tooManyRequests": "Too many requests right now. Try again in a minute.",
-  "providerFailure.weeklyCap": "This week's AI limit is used up. It starts afresh on Monday.",
+  "providerFailure.weeklyCap": "This week's AI limit is used up. It starts afresh next week.",
   "providerFailure.dailyCap": "Today's AI limit is used up. It resets tomorrow.",
   "providerFailure.serviceUnavailable": "Klorn is briefly unavailable. Try again shortly.",
   "providerFailure.internal": "Something went wrong on our side. Try again shortly.",

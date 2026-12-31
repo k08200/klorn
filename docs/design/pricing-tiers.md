@@ -32,6 +32,35 @@ the product still behaves as described in the code, not here.
 | Autonomous agent | off | on the plan model, runs only on new mail | the chosen model |
 | Manual OCR | images only, small daily count | included | included |
 
+### Limits per account and own keys in code (built, off by default)
+
+Amounts, prices and what is free stay as above; these settings change how a limit
+is counted and shown.
+
+- **Per week** (`AI_WEEKLY_LIMIT_ENABLED`): the limit runs from Monday 00:00 UTC to
+  the next Monday, the same moment for everyone. Default amounts are seven times the
+  daily ones (`WEEKLY_COST_CAP_CENTS`, `FREE_WEEKLY_COST_CAP_CENTS`,
+  `TEAM_SEAT_WEEKLY_COST_CAP_CENTS`). The daily figure stays as the safety brake,
+  times `WEEKLY_LIMIT_DAY_FACTOR` (default 1). Settings → Plan & usage shows one
+  bar: the share used and when it starts afresh.
+- **The account's own limit**: a Klorn admin sets `User.aiWeeklyLimitCents`; it
+  comes before the plan's and the team pool's, and every change is kept in
+  `AiLimitAudit`.
+- **The user's own, lower limit**: a share of what they have, or, for their own
+  key, dollars or tokens a week. When it is reached chat, summaries and drafts wait;
+  sorting goes on in the recommended sorting model within the account's limit.
+- **Sorting's share** (`SORTING_SHARE_PERCENT`, default 0): the part of every limit
+  only mail sorting may use.
+- **Own key**: calls it serves count toward no limit of Klorn's. Only a high daily
+  brake holds them (`LLM_OWN_KEY_DAILY_BRAKE`, default 5000 calls). When the key
+  fails, work goes on on Klorn's key within the plan's limit, and the user is told
+  once (`OWN_KEY_STATUS_ENABLED`).
+- **Model per kind of work** (`AI_MODEL_CHOICE_ENABLED`): one pick for everything and
+  one per kind (sorting, summaries, chat, drafts, agent). What a plan may pick is
+  `modelsForPlan` in `llm/model-catalog.ts`. The pick is what runs. For sorting, the
+  other catalog models failed the recall gate (`eval/README.md`), and the screen
+  says so.
+
 ## Team (company) plan
 
 The company version exists so a whole company can work together through the

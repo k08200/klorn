@@ -46,6 +46,8 @@ export function WorkModelsForm({ view, ownKey }: { view: WorkModels; ownKey: boo
   const [saving, setSaving] = useState(false);
   const { choice, models, work } = view;
   const sorting = work.find((w) => w.kind === "sorting") ?? work[0];
+  // Said out loud above once it matters; otherwise a quiet line at the picker.
+  const sortingNoted = sortsInAnother(view);
   const labelOf = (id: string) => models.find((m) => m.id === id)?.label ?? id;
 
   const save = async (change: Partial<WorkModelChoice>) => {
@@ -70,6 +72,7 @@ export function WorkModelsForm({ view, ownKey }: { view: WorkModels; ownKey: boo
     <div className="rounded-control border border-line-soft bg-surface-raised/70 p-3">
       <Select
         id="work-model-all"
+        className="min-h-11"
         label={t("workModels.all")}
         disabled={saving}
         value={choice.all ?? ""}
@@ -81,7 +84,7 @@ export function WorkModelsForm({ view, ownKey }: { view: WorkModels; ownKey: boo
       <p className="mt-1.5 text-role-caption text-ink-2">
         {t(ownKey ? "workModels.helpOwnKey" : "workModels.help")}
       </p>
-      {sortsInAnother(view) && (
+      {sortingNoted && (
         <p className="mt-2 rounded-control border border-state-warn-line bg-state-warn-bg p-3 text-role-body text-ink">
           {t("workModels.sortingTested", { model: sorting.recommended.label })}
         </p>
@@ -90,7 +93,7 @@ export function WorkModelsForm({ view, ownKey }: { view: WorkModels; ownKey: boo
         <ProFeatureNotice messageKey="proFeature.chatModel" className="mt-2" />
       )}
       <details className="mt-2">
-        <summary className="flex min-h-11 cursor-pointer items-center text-role-body font-medium text-ink">
+        <summary className="cursor-pointer py-3 text-role-body font-medium text-ink">
           {t("workModels.perKind")}
         </summary>
         <div className="mt-1 space-y-4">
@@ -98,6 +101,7 @@ export function WorkModelsForm({ view, ownKey }: { view: WorkModels; ownKey: boo
             <div key={kind.kind}>
               <Select
                 id={`work-model-${kind.kind}`}
+                className="min-h-11"
                 label={t(`workModels.kind.${kind.kind}`)}
                 disabled={saving}
                 value={choice[kind.kind] ?? ""}
@@ -113,7 +117,7 @@ export function WorkModelsForm({ view, ownKey }: { view: WorkModels; ownKey: boo
                 </option>
                 <ModelOptions view={view} kind={kind} ownKey={ownKey} />
               </Select>
-              {kind.kind === "sorting" && (
+              {kind.kind === "sorting" && !sortingNoted && (
                 <p className="mt-1.5 text-role-caption text-ink-2">
                   {t("workModels.sortingTested", { model: kind.recommended.label })}
                 </p>

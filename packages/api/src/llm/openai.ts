@@ -261,10 +261,10 @@ export function dailyCostCapMessageFor(freeCapApplied: boolean): string {
 }
 
 export const WEEKLY_COST_CAP_MESSAGE =
-  "You've used this week's AI limit. It starts afresh on Monday. To go on right now, add your own API key in Settings.";
+  "You've used this week's AI limit. It starts afresh next week. To go on right now, add your own API key in Settings.";
 
 export const WEEKLY_COST_CAP_UPGRADE_MESSAGE =
-  "You've used this week's free AI limit. It starts afresh on Monday. Upgrade to Pro for a higher limit.";
+  "You've used this week's free AI limit. It starts afresh next week. Upgrade to Pro for a higher limit.";
 
 export const OWN_AI_LIMIT_MESSAGE =
   "You've reached the weekly AI limit you set. Your mail is still being sorted. You can change the limit in Settings.";

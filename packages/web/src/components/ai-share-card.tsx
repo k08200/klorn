@@ -36,6 +36,10 @@ export function AiShareCard({ share, heading: Heading }: { share: AiShare; headi
           {t("aiShare.title")}
         </Heading>
       )}
+      {showsBar(share) && (
+        <p className="mt-2 text-role-caption text-ink-2">{t("aiShare.covers")}</p>
+      )}
+      {share.ownKey && <p className="mt-2 text-role-body text-ink-2">{t("aiShare.ownKey")}</p>}
       {keyPercent !== null && (
         <div className="mt-4">
           <ShareBar
@@ -55,10 +59,6 @@ export function AiShareCard({ share, heading: Heading }: { share: AiShare; headi
           {t(stateKey, { when: shareMoment(share.resumesAt ?? share.resetsAt, locale, timeZone) })}
         </p>
       )}
-      {showsBar(share) && (
-        <p className="mt-2 text-role-caption text-ink-2">{t("aiShare.covers")}</p>
-      )}
-      {share.ownKey && <p className="mt-2 text-role-body text-ink-2">{t("aiShare.ownKey")}</p>}
       <OwnAiLimitForm share={share} heading={Heading === "h2" ? "h3" : "h4"} />
     </section>
   );

@@ -296,7 +296,7 @@ export function providerFailureMessage(code: ProviderFailureCode, service: Failu
       return "Today's AI limit is used up. It resets tomorrow.";
     case "WEEKLY_COST_CAP":
     case "WEEKLY_COST_CAP_FREE":
-      return "This week's AI limit is used up. It starts afresh on Monday.";
+      return "This week's AI limit is used up. It starts afresh next week.";
     case "OWN_AI_LIMIT":
       return "The weekly AI limit you set is reached. You can change it in Settings.";
     case "SERVICE_UNAVAILABLE":
