@@ -407,6 +407,7 @@ describePg("sender block on Postgres", () => {
     );
     expect(p.resync).toHaveBeenCalledWith(userId, first.gmailId, null, {
       restoreEmailId: first.id,
+      keepAgain: true,
     });
     const after = await prisma.mailActionBatch.findUniqueOrThrow({ where: { id: day.id } });
     expect(after).toMatchObject({ status: "UNDONE", dayKey: null });
@@ -650,7 +651,10 @@ describePg("sender block on Postgres", () => {
     });
 
     expect(await undoMailBatch(userId, fresh.id)).toMatchObject({ kind: "done", restored: 1 });
-    expect(p.resync).toHaveBeenCalledWith(userId, row.gmailId, null, { restoreEmailId: row.id });
+    expect(p.resync).toHaveBeenCalledWith(userId, row.gmailId, null, {
+      restoreEmailId: row.id,
+      keepAgain: true,
+    });
   });
 
   it("the batch drain never claims or recovers a block's arrival batch", async () => {

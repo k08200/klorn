@@ -1031,12 +1031,53 @@ export function codeTidyOfferOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [CODE_TIDY_OFFER_FLAG, "MAIL_AUTO_TIDY_ENABLED"]);
 }
 
+// Coupons, credits and gifts a mail gave the user, kept on Home with one reminder
+// (mail/kept-coupons.ts). OFF by default (repo doctrine), cohort-capable, read per
+// call. Off: no mail is read for one, no reminder goes out, /api/coupons is a 404
+// and `/me` reports `user.couponKeep: false`.
+export const COUPON_KEEP_FLAG = "COUPON_KEEP_ENABLED";
+export function couponKeepReach(): CohortRestriction {
+  return cohortRestriction([COUPON_KEEP_FLAG]);
+}
+export function couponKeepOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [COUPON_KEEP_FLAG]);
+}
+export function couponKeepLive(): boolean {
+  return flagMode(COUPON_KEEP_FLAG) !== "off";
+}
+
+// "₩84,000 more than last month" above a recurring bill that is clearly higher than
+// the user's own earlier ones (mail/bill-note.ts). OFF by default (repo doctrine),
+// cohort-capable, read per call. Off: no bill is read and no earlier mail is looked up.
+export const BILL_COMPARE_FLAG = "BILL_COMPARE_ENABLED";
+export function billCompareOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [BILL_COMPARE_FLAG]);
+}
+
+export function billCompareLive(): boolean {
+  return flagMode(BILL_COMPARE_FLAG) !== "off";
+}
+
+// One short question to the cheap model about a mail that may hold a coupon or a
+// recurring bill (mail/value-ask.ts), beside the rules of the two switches above. OFF by
+// default (repo doctrine), cohort-capable, read per call. Off: no call, and answers
+// given before are not used. Each call counts into the user's own daily allowance; the
+// measured price is about $0.17 per 1,000 mails asked about.
+export const VALUE_MODEL_READ_FLAG = "VALUE_MODEL_READ_ENABLED";
+export function valueAskOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [VALUE_MODEL_READ_FLAG]);
+}
+/** Whether a new mail may be asked about: the question serves these two only. */
+export function valueAskMayRun(userId: string): boolean {
+  return valueAskOpenTo(userId) && (couponKeepOpenTo(userId) || billCompareOpenTo(userId));
+}
+
 /** Whether an open mail may carry one of Klorn's own lines (mail/mail-notes.ts). */
 export function mailNotesOpenTo(userId: string): boolean {
-  return codeTidyOfferOpenTo(userId);
+  return codeTidyOfferOpenTo(userId) || billCompareOpenTo(userId) || couponKeepOpenTo(userId);
 }
 export function mailNotesLive(): boolean {
-  return flagMode(CODE_TIDY_OFFER_FLAG) !== "off";
+  return flagMode(CODE_TIDY_OFFER_FLAG) !== "off" || billCompareLive() || couponKeepLive();
 }
 
 // "Mark as done" on a Gmail thread in Today's customer replies

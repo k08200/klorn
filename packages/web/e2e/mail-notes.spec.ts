@@ -26,7 +26,24 @@ const CODE_PATH = "/api/notifications/desktop-verification-codes/mail-1";
 const NOTES = "/api/email/mail-1/notes";
 const SETTINGS = "/api/email/tidy/settings";
 
+const BILL = {
+  currency: "KRW",
+  amount: 128100,
+  more: 84000,
+  lastMonth: true,
+  earlier: [
+    { amount: 44100, receivedAt: "2026-11-28T03:00:00Z" },
+    { amount: 41200, receivedAt: "2026-10-29T03:00:00Z" },
+    { amount: 43800, receivedAt: "2026-09-29T03:00:00Z" },
+  ],
+  reason: "전기 사용량이 전월보다 210kWh 늘었습니다.",
+};
+
 interface Server {
+  bill?: unknown;
+  coupon?: unknown;
+  /** The people-first Home. */
+  home?: boolean;
   offer: boolean;
   open: boolean;
   settingsStatus: number;
@@ -44,21 +61,70 @@ const MAIL = {
   attachments: [],
 };
 
+const BILL_MAIL = {
+  from: "한빛전력 <bill@power.example>",
+  senderEmail: "bill@power.example",
+  subject: "[한빛전력] 12월 전기요금 청구서",
+  body: "고객번호 : 0412345678\n청구금액 : 128,100원\n납기일 : 2027년 1월 25일\n전기 사용량이 전월보다 210kWh 늘었습니다.",
+};
+
 function handler(server: Server): Handler {
   const box = mailbox([]);
   return (call) => {
     if (call.path === "/api/auth/me") {
       return {
-        body: { user: { ...signedInUser(FLAGS_ON), mailAutoTidy: true, mailNotes: server.open } },
+        body: {
+          user: {
+            ...signedInUser(FLAGS_ON),
+            mailAutoTidy: true,
+            mailNotes: server.open,
+            ...(server.home ? { shellV3: true, peopleHome: true, entitled: true } : {}),
+          },
+        },
       };
     }
+    if (call.path === "/api/today/needs-you") {
+      const items = [
+        {
+          id: "pushMail:mail-1",
+          kind: "pushMail",
+          sourceId: "mail-1",
+          title: BILL_MAIL.subject,
+          why: "",
+          from: BILL_MAIL.from,
+          tier: "PUSH",
+          inboxAccountId: null,
+          inboxLabel: null,
+          primaryAction: "open",
+          href: "/email/mail-1",
+          at: new Date().toISOString(),
+          overdue: false,
+        },
+      ];
+      return { body: { items, needsYouCount: 1, incomplete: [], generatedAt: "" } };
+    }
+    if (call.path === "/api/email/mail-1/caution") {
+      return { body: { emailId: "mail-1", caution: null } };
+    }
+    if (call.path === "/api/email/waiting-on") return { body: { minDays: 2, items: [] } };
+    if (call.path === "/api/commitments/due-soon") return { body: { items: [] } };
+    if (call.path === "/api/calendar") return { body: { events: [] } };
     if (call.path === CODE_PATH) {
       return {
         body: { code: "004219", expiresAt: new Date(Date.now() + 9 * 60_000).toISOString() },
       };
     }
-    if (call.path === NOTES) return { body: { emailId: "mail-1", offerCodeTidy: server.offer } };
+    if (call.path === NOTES)
+      return {
+        body: {
+          emailId: "mail-1",
+          offerCodeTidy: server.offer,
+          bill: server.bill ?? null,
+          coupon: server.coupon ?? null,
+        },
+      };
     if (call.path === SETTINGS) {
+      if (server.settingsStatus === 200) server.offer = false;
       return server.settingsStatus === 200
         ? { body: { success: true, data: { promotions: false, codes: true } } }
         : { status: server.settingsStatus, body: { error: "no" } };
@@ -68,7 +134,9 @@ function handler(server: Server): Handler {
       const none = { questions: [], senders: [], moved: [], movedLastDay: 0 };
       return { body: { success: true, data: { settings, stoppedAt: null, ...none } } };
     }
-    if (call.path === "/api/email/mail-1") return { body: MAIL };
+    if (call.path === "/api/email/mail-1") {
+      return { body: server.bill ? { ...MAIL, ...BILL_MAIL } : MAIL };
+    }
     return box.handler(call);
   };
 }
@@ -145,3 +213,119 @@ test("a refused switch says so and can be tried again", async ({ page, consoleGu
   await offer.getByRole("button", { name: "Turn on" }).click();
   await expect(offer).toContainText("On. Code mail");
 });
+
+const LINE: Record<Lang, string> = {
+  en: "Worth a look: ₩84,000 more than last month.",
+  ko: "확인해 보세요. 지난달보다 ₩84,000 더 나왔습니다.",
+  zh: "请留意：比上个月多 ₩84,000。",
+};
+
+for (const [lang, theme, size] of [
+  ["en", "light", DESKTOP],
+  ["en", "dark", PHONE],
+  ["ko", "light", PHONE],
+  ["ko", "dark", DESKTOP],
+  ["zh", "light", PHONE],
+] as const) {
+  test(`a higher bill says how much (${lang}, ${theme})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const now = server({ offer: false, bill: BILL });
+    await signIn(page, { flags: FLAGS_ON, handler: handler(now), lang, theme });
+    await page.goto("/email/mail-1");
+    const line = page.getByTestId("higher-bill");
+    await expect(line).toContainText(LINE[lang]);
+    for (const amount of ["₩44,100", "₩41,200", "₩43,800"])
+      await expect(line).toContainText(amount);
+    await expect(line).toContainText(BILL.reason);
+    // It asks for a look and offers nothing to press.
+    await expect(line.getByRole("button")).toHaveCount(0);
+    expect((await lowestContrast(line)).ratio).toBeGreaterThanOrEqual(4.5);
+    expect(await horizontalOverflow(page)).toBe(0);
+    if (SHOTS)
+      await page.screenshot({ path: `${SHOTS}/b-mail-${lang}-${theme}-${size.width}.png` });
+  });
+}
+
+test("a bill whose mail gives no reason shows none", async ({ page }) => {
+  const now = server({
+    offer: false,
+    bill: { ...BILL, currency: "USD", more: 82.5, lastMonth: false, reason: null },
+  });
+  await signIn(page, { flags: FLAGS_ON, handler: handler(now) });
+  await page.goto("/email/mail-1");
+  const line = page.getByTestId("higher-bill");
+  await expect(line).toContainText("$82.50 more than last time.");
+  await expect(line).not.toContainText("The mail says");
+});
+
+for (const [theme, size] of [
+  ["light", DESKTOP],
+  ["dark", PHONE],
+] as const) {
+  test(`the line stands above the bill on Home too (${theme})`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const now = server({ offer: false, bill: BILL, home: true });
+    await signIn(page, { flags: FLAGS_ON, handler: handler(now), lang: "ko", theme });
+    await page.goto("/today");
+    const line = page.getByTestId("higher-bill");
+    await expect(line).toContainText(LINE.ko);
+    expect((await lowestContrast(line)).ratio).toBeGreaterThanOrEqual(4.5);
+    expect(await horizontalOverflow(page)).toBe(0);
+    if (SHOTS) {
+      await line.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${SHOTS}/b-home-ko-${theme}-${size.width}.png` });
+    }
+  });
+}
+
+test("once turned on, it is not offered again on the way back", async ({ page, consoleGuard }) => {
+  // The browser may ask for /favicon.ico, which the site does not have, while the
+  // page's icon tag is swapped by the navigation.
+  consoleGuard.allow(/status of 404/);
+  await signIn(page, { flags: FLAGS_ON, handler: handler(server()) });
+  await page.goto("/code?mail=mail-1");
+  await page.getByTestId("code-tidy-offer").getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByTestId("code-tidy-offer")).toContainText("On. Code mail");
+  // Inside the app: the page is not loaded again.
+  await page.getByRole("link", { name: "Open the mail" }).click();
+  await expect(page.getByRole("heading", { name: "Your sign-in code" })).toBeVisible();
+  await expect(page.getByText("Your code is 004219.")).toBeVisible();
+  await expect(page.getByTestId("code-tidy-offer")).toHaveCount(0);
+});
+
+for (const [lang, theme, size, words] of [
+  ["en", "light", DESKTOP, "You have a coupon from this shop: 10% off"],
+  ["ko", "dark", PHONE, "이 상점에서 받은 쿠폰이 있습니다: 10% 할인"],
+] as const) {
+  test(`a coupon without a last day is said on the shop's mail (${lang})`, async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.setViewportSize(size);
+    const coupon = {
+      id: "c1",
+      emailId: "mail-0",
+      mailHere: true,
+      sender: "Acme",
+      kind: "coupon",
+      percent: 10,
+      amount: null,
+      currency: null,
+      code: "SPRING",
+      lastDay: null,
+    };
+    const now = server({ offer: false, coupon });
+    await signIn(page, { flags: FLAGS_ON, handler: handler(now), lang, theme });
+    await page.goto("/email/mail-1");
+    const note = page.getByTestId("shop-coupon");
+    await expect(note).toContainText(words);
+    await expectTargets(note);
+    expect((await lowestContrast(note)).ratio).toBeGreaterThanOrEqual(4.5);
+    expect(await horizontalOverflow(page)).toBe(0);
+    if (SHOTS)
+      await page.screenshot({ path: `${SHOTS}/a-shop-${lang}-${theme}-${size.width}.png` });
+    await note.getByRole("button").click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("SPRING");
+  });
+}

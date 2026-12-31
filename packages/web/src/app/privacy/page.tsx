@@ -17,6 +17,13 @@ const UNSENT_MAIL_KEPT = {
   zh: "如果您写的邮件未能发送，或 Klorn 无法确认是否已发送，Klorn 会将收件人、主题、正文和附件名称最多保留 30 天，以便您重新发送或丢弃。重新发送或丢弃后会立即删除，删除您的数据时也会一并删除。",
 } as const;
 
+/** Kept coupons and bills (COUPON_KEEP_ENABLED, BILL_COMPARE_ENABLED); times: api log-retention.ts. */
+const GIFTS_AND_BILLS_KEPT = {
+  en: "When a mail gives you a coupon, credit or gift card, or a bill is clearly higher than your last ones, Klorn keeps the sender, what it is worth or the two amounts, and a coupon's code and last day, to show them to you and to remind you before a coupon ends: a bill for 30 days, a coupon for up to a year or, if that is later, until its last day. They are deleted when you delete the mail or report it as spam in Klorn, and with your data; if you had marked one as done, only a one-way fingerprint of the coupon, or the mail's internal id, stays for that time so that it does not come back.",
+  ko: "메일로 쿠폰, 적립금, 상품권을 받았거나 청구 금액이 지난번보다 뚜렷하게 많으면 Klorn은 이를 보여 드리고 쿠폰 기한이 끝나기 전에 알려 드리기 위해 보낸 사람, 혜택 금액이나 두 청구 금액, 쿠폰 코드와 마지막 날을 보관합니다. 청구서는 30일, 쿠폰은 최대 1년 또는 마지막 날이 더 늦으면 그날까지 보관합니다. Klorn에서 그 메일을 삭제하거나 스팸으로 신고하면 바로 삭제되며, 데이터를 삭제할 때도 함께 삭제됩니다. 완료로 표시한 항목은 다시 나타나지 않도록 쿠폰을 되돌려 읽을 수 없는 지문이나 메일의 내부 ID만 같은 기간 동안 남습니다.",
+  zh: "如果邮件送给您优惠券、余额或礼品卡，或账单明显高于之前几次，Klorn 会保留发件人、优惠价值或两次账单金额，以及优惠码和最后有效日，以便向您展示，并在优惠券到期前提醒您：账单保留 30 天，优惠券最多保留一年，若最后有效日更晚则保留到该日。您在 Klorn 中删除该邮件或将其举报为垃圾邮件时，这些内容会立即删除，删除您的数据时也会一并删除；如果您已将其标记为完成，则在同一期限内只保留优惠券的单向指纹或邮件的内部 ID，以免它再次出现。",
+} as const;
+
 const updatedAt = "January 1, 2027";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
@@ -603,6 +610,16 @@ export default function PrivacyPage() {
                 </span>
                 <span lang="zh" className="mt-2 block">
                   {UNSENT_MAIL_KEPT.zh}
+                </span>
+              </li>
+              <li>
+                <strong className="text-ink">Coupons and higher bills.</strong>{" "}
+                {GIFTS_AND_BILLS_KEPT.en}
+                <span lang="ko" className="mt-2 block">
+                  {GIFTS_AND_BILLS_KEPT.ko}
+                </span>
+                <span lang="zh" className="mt-2 block">
+                  {GIFTS_AND_BILLS_KEPT.zh}
                 </span>
               </li>
               <li>
