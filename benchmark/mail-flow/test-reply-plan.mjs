@@ -45,7 +45,7 @@ test("ask again: the owner's own words; after three mails it stays with the owne
   const plan = { ...no, kind: "ask_again", number: "SD-41877", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
   const second = { ...no, kind: "ask_again", question_answered: false };
   const mails = [order, asked, beside];
-  assert.match(run(plan, second, { mail, mails }).text, /On 5 March I asked this:\n“Is it covered by the warranty\?”[\s\S]*human agent/);
+  assert.match(run(plan, second, { mail, mails }).text, /what I asked on 5 March[^“]*“The lamp SD-41877 flickers\. Is it covered by the warranty\?”[\s\S]*member of staff/);
   const more = [...mails, M("m4", "2027-03-08", "out", "Warranty?"), M("m5", "2027-03-09", "out", "Still waiting.")];
   assert.deepEqual(run(plan, second, { mail, mails: more }).why, ["the owner has written three times already"]);
 });
@@ -116,7 +116,7 @@ test("the same plan speaks Korean and Chinese", () => {
   const plan = { ...no, kind: "ask_again", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
   const second = { ...no, kind: "ask_again", question_answered: false };
   const at = (lang, owner) => run(plan, second, { mail, mails: [asked, beside], lang, owner }).text;
-  assert.match(at("ko", "김하늘"), /3월 5일에 이렇게 여쭈었습니다[\s\S]*김하늘 드림[\s\S]*AI 비서/);
+  assert.match(at("ko", "김하늘"), /3월 5일에 여쭌 내용[\s\S]*김하늘 드림[\s\S]*AI 비서/);
   assert.match(at("zh", "陈安"), /我在3月5日问过[\s\S]*人工客服/);
 });
 
@@ -151,4 +151,43 @@ test("sent only when both readings show a harmless step in words of the mail", (
   assert.equal(why({ ...good, words: "Then I repair it" }, good).length, 1);
   assert.equal(why({ ...good, words: null }, good).length, 1);
   assert.equal(why({ step: "nothing", words: "Then I look into it", also: null }, good).length, 1);
+});
+
+test("a number of somebody else in the family is not the owner's", () => {
+  const card = M("m0", "2027-02-01", "other", "Dear Tom Berry, your member number is 7710-4482.", "club@shop.example");
+  const mail = { ...base, body: "Please send me your member number and I will look into it. Bea" };
+  const plan = { ...no, kind: "give", asks: [{ asked: "member number", value: "7710-4482", mail: "m0", words: "your member number is 7710-4482" }], next: { step: "looks_into_it", words: "I will look into it", also: null } };
+  const second = { ...no, kind: "give", asks: [{ asked: "it", value: "7710-4482" }], next: plan.next };
+  assert.match(run(plan, second, { mail, mails: [card, asked, beside] }).why.join(), /somebody else/);
+  const mine = { ...card, text: card.text.replace("Tom Berry", "Ada Quill") };
+  assert.deepEqual(run(plan, second, { mail, mails: [mine, asked, beside] }).why, []);
+});
+
+test("no second question while they say that they will find out", () => {
+  const plan = { ...no, kind: "ask_again", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
+  const at = (body) => run(plan, { ...no, kind: "ask_again", asks: [], question_answered: false }, { mail: { ...base, body }, mails: [order, asked, beside] }).why.join();
+  assert.equal(at("Our lamps are lovely in the evening."), "");
+  for (const body of ["I'll ask the maker on Friday and drop you a line.", "확인하고 금요일에 답변드리겠습니다.", "我去问一下厂家，周五告诉您。"]) assert.match(at(body), /will find out/);
+});
+
+test("one of two is not two; a story is told to its end", () => {
+  const note = M("m0", "2027-03-03", "other", "Delivered 3 March, 1 pallet of 2, note 77-3105.", "van@haul.example");
+  const mail = { ...base, body: "How many pallets were on it? I will look into it." };
+  const plan = { ...no, kind: "give", asks: [{ asked: "pallets", value: "2", mail: "m0", words: "1 pallet of 2" }], next: { step: "looks_into_it", words: "I will look into it", also: null } };
+  assert.match(run(plan, { ...no, kind: "give", asks: [{ asked: "it", value: "2" }], next: plan.next }, { mail, mails: [note, asked, beside] }).why.join(), /not in the words/);
+
+  const tried = M("m4", "2027-03-09", "out", "I changed the bulb and it still flickers. Ada Quill");
+  const start = M("m2", "2027-03-05", "out", "Hello, the lamp flickers. Ada Quill");
+  const reply = M("m3", "2027-03-07", "in", "Logged as OLD-7731. Please change the bulb.");
+  const over = { ...no, kind: "handover", old_number: "OLD-7731", new_number: "NEW-9920", steps: [{ mail: "m2", words: "the lamp flickers" }] };
+  const r = run(over, { ...no, kind: "handover", asks: [] }, { mail: { ...base, body: "This is now NEW-9920. What was it about?" }, mails: [start, reply, tried] });
+  assert.deepEqual(r.why, []);
+  assert.match(r.text, /“the lamp flickers\.”[\s\S]*change the bulb[\s\S]*“I changed the bulb and it still flickers\.”/);
+});
+
+test("a greeting is cut only when it stands alone", () => {
+  const mails = [M("m2", "2027-03-05", "out", "안녕하세요 W-1552 주문한 사람입니다. 땅콩도 같이 만드시나요?"), beside];
+  const plan = { ...no, kind: "ask_again", question: { mail: "m2", words: "땅콩도 같이 만드시나요?" }, question_answered: false };
+  const r = run(plan, { ...no, kind: "ask_again", asks: [], question_answered: false }, { mail: { ...base, body: "초는 다섯 개 드려요." }, mails, lang: "ko", owner: "김하늘" });
+  assert.match(r.text, /“안녕하세요 W-1552 주문한 사람입니다\. 땅콩도 같이 만드시나요\?”/);
 });

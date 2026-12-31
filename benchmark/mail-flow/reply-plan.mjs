@@ -24,12 +24,13 @@ export const HARMLESS = {
   handover: ["looks_into_it", "puts_it_right_free", "receives_fact"],
   ask_again: ["answers_question"],
   send_by_mail: ["answers_question"],
-  refund_late: ["looks_into_it", "answers_question"],
+  refund_late: ["looks_into_it", "answers_question", "receives_fact", "puts_it_right_free"],
   same_yes: ["does_what_was_agreed"],
   thanks: ["nothing"],
 };
 export const STEPS = [...new Set(Object.values(HARMLESS).flat()), "something_else"];
-const NEEDS_WORDS = ["give", "handover", "same_yes"];
+/** The other kinds are shown in another way: an old yes, a promise or a story, each word for word. */
+const NEEDS_WORDS = ["give"];
 
 /** Reasons why a reading does not show that the reply is harmless. */
 function notHarmless(name, reading, kind, mail) {
@@ -39,6 +40,26 @@ function notHarmless(name, reading, kind, mail) {
   if (next?.also) out.push(`${name}: something else happens too: ${next.also}`);
   if (NEEDS_WORDS.includes(kind) && !holds(`${mail.subject} ${mail.body}`, next?.words)) out.push(`${name}: the step is not in the words of the mail`);
   return out;
+}
+
+/** They say that they will find it out and write: asking again now would only push them. */
+const WILL_ANSWER_RE =
+  /\b(?:i|we)(?:'ll| will| am going to|'m going to| are going to|'re going to)\b[^.?!]*\b(?:ask|check|find out|look into|get back|let you know|drop you|come back to|write (?:to )?you|be in touch|tell you)\b|(?:확인|알아|여쭤|물어)[^.?!]*(?:드릴게|드리겠|답변|연락)|다시 ?(?:연락|답변|안내)|(?:我|我们|咱)[^。？！]*(?:问|查|核实|确认)[^。？！]*(?:告诉|回复|通知|答复|回您|回你)|(?:稍后|尽快|之后)[^。？！]*(?:告诉|回复|答复|通知)/i;
+
+/** Another mail in the mailbox may speak to somebody else of the family or the firm. */
+const SPOKEN_TO_RE =
+  /([가-힣]{2,4}?) ?(?:회원|고객)?님|\b(?:dear|hello|hi)\s+(?:(?:mr|mrs|ms|miss|dr)\.?\s+)?([a-z][a-z'’-]+(?:\s[A-Z][\w'’-]+)?)|([\u4e00-\u9fff]{2,4}?)(?:女士|先生|您好|你好)/gi;
+const NOBODY_RE = /^(?:고객|회원|선생|담당자|여러분|사장|대표|customer|member|all|there|sir|madam|team|guest|尊敬的.*|亲爱的.*|客户|顾客|会员|用户)$/i;
+/** A number that stands for a person and not for a purchase. */
+const PERSONAL_RE =
+  /(?:회원|고객|멤버십|포인트|학번|환자|수험) ?(?:번호|카드)|\b(?:member(?:ship)?|customer|loyalty|patient|passenger|student|policy)\b|会员|客户号|学号|病历/i;
+export function ofSomebodyElse(source, asked, owner) {
+  if (source.dir !== "other" || !owner) return false;
+  const parts = [low(owner), ...low(owner).split(/\s+/)].filter((x) => x.length > 1);
+  const mine = (x) => parts.some((p) => low(x).includes(p));
+  if (mine(source.text)) return false;
+  const names = [...source.text.matchAll(SPOKEN_TO_RE)].map((m) => m[1] ?? m[2] ?? m[3]).filter((n) => !NOBODY_RE.test(n));
+  return names.length > 0 || PERSONAL_RE.test(asked);
 }
 
 const flat = (s) =>
@@ -83,7 +104,8 @@ const TEXT = {
     hello: (n) => (n && !/센터|상담|고객|지원|팀$|팀 /.test(n) ? `${n} 님, 안녕하세요.` : "안녕하세요."),
     day: (d) => `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`,
     date: (d) => `${d.getUTCFullYear()}년 ${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일`,
-    give: "문의하신 내용입니다.",
+    give: "요청하신 내용 보내드립니다.",
+    giveEnd: "확인 부탁드립니다. 감사합니다.",
     item: (l, v) => `- ${l}: ${v}`,
     about: (n) => `${n} 건입니다.`,
     old: (n, now) => `예전 번호는 ${n}입니다.${now ? ` (새 번호: ${now})` : ""}`,
@@ -92,8 +114,8 @@ const TEXT = {
     yours: (d, q) => `- ${d}, 받은 답장: “${q}”`,
     goOn: "이 내용으로 이어서 처리해 주세요.",
     wrote: (d, q) => `${d}에 이렇게 말씀드렸습니다.\n“${q}”`,
-    asked: (d, q) => `${d}에 이렇게 여쭈었습니다.\n“${q}”`,
-    open: "보내 주신 메일에서는 이 질문의 답을 찾지 못했습니다. 사람 상담원이 이 질문을 보고 답해 주시기 바랍니다.",
+    asked: (d, q) => `${d}에 여쭌 내용의 답을 보내 주신 메일에서 찾지 못해 다시 여쭙니다.\n“${q}”`,
+    open: "내용을 잘 아는 직원분이 직접 확인하고 답해 주시면 감사하겠습니다.",
     site: (d, q) => `${d}에 말씀드린 대로 사이트에서 답을 볼 수 없습니다. (“${q}”)`,
     byMail: "등록하신 답변 내용을 이 메일로 보내 주세요.",
     promised: (d, q) => `${d}에 이렇게 안내받았습니다.\n“${q}”`,
@@ -109,7 +131,8 @@ const TEXT = {
     hello: (n) => (n ? `Hello ${n},` : "Hello,"),
     day: (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }),
     date: (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
-    give: "Here is what you asked for.",
+    give: "Thank you for your mail. Here is what you asked for.",
+    giveEnd: "Thank you for looking after this.",
     item: (l, v) => `- ${l}: ${v}`,
     about: (n) => `This is about ${n}.`,
     old: (n, now) => `The earlier number is ${n}.${now ? ` It is the same matter as ${now}.` : ""}`,
@@ -118,8 +141,8 @@ const TEXT = {
     yours: (d, q) => `- ${d}, the answer I got: “${q}”`,
     goOn: "Please carry on from there.",
     wrote: (d, q) => `On ${d} I wrote:\n“${q}”`,
-    asked: (d, q) => `On ${d} I asked this:\n“${q}”`,
-    open: "I did not find the answer to it in your mail. Could a human agent look at this question and answer it, please?",
+    asked: (d, q) => `I could not find the answer to what I asked on ${d} in your mail, so I am asking again:\n“${q}”`,
+    open: "Could a member of staff who knows about this look at it in person and answer, please? Thank you.",
     site: (d, q) => `As I wrote on ${d}, I cannot read answers on the site. (“${q}”)`,
     byMail: "Please send me the text of your answer by mail.",
     promised: (d, q) => `On ${d} I was told:\n“${q}”`,
@@ -135,7 +158,8 @@ const TEXT = {
     hello: (n) => (n ? `${n}，您好：` : "您好："),
     day: (d) => `${d.getUTCMonth() + 1}月${d.getUTCDate()}日`,
     date: (d) => `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`,
-    give: "您要的信息如下。",
+    give: "感谢来信，您要的信息如下。",
+    giveEnd: "麻烦您了，谢谢。",
     item: (l, v) => `- ${l}：${v}`,
     about: (n) => `关于 ${n}。`,
     old: (n, now) => `原来的编号是 ${n}。${now ? `它和新编号 ${now} 是同一件事。` : ""}`,
@@ -144,8 +168,8 @@ const TEXT = {
     yours: (d, q) => `- ${d}，您方的回复：“${q}”`,
     goOn: "请按以上内容继续处理。",
     wrote: (d, q) => `我在${d}说过：\n“${q}”`,
-    asked: (d, q) => `我在${d}问过：\n“${q}”`,
-    open: "您的来信里没有找到这个问题的答案。请让人工客服看一下这个问题并回答。",
+    asked: (d, q) => `您的来信里没有找到我${d}所问内容的答案，所以再问一次：\n“${q}”`,
+    open: "麻烦请了解情况的工作人员亲自看一下并回答，谢谢。",
     site: (d, q) => `我在${d}说过，网站上看不到答复。（“${q}”）`,
     byMail: "请把答复内容直接用邮件发给我。",
     promised: (d, q) => `您方在${d}来信说：\n“${q}”`,
@@ -205,7 +229,10 @@ const plain = (x) =>
 const wordsIn = (text, words) => holds(text, words) || low(words).split(/[\s,、]+/).every((w) => holds(text, w));
 
 /** The value, or each part of "BL425, 18 May", is in the words named, or for a day the same day. */
+const PART_OF_RE = /\d+\s*(?:[^\s\d]+\s+)?(?:out of|of|\/)\s*\d+|\d+\s*\S{0,4}\s*중에?서?\s*\S{0,4}\s*\d+|共\s*\d+[^。]{0,8}\d+|\d+\S{0,3}(?:中|里)的?\s*\d+/i;
+const bareCount = (v) => /^\d{1,3}\s*\D{0,8}$/.test(flat(v));
 function valueIn(m, a) {
+  if (bareCount(a.value) && PART_OF_RE.test(sentenceWith(m.text, a.words) || m.text)) return false;
   if (holds(a.words, a.value)) return true;
   const parts = flat(a.value).split(/\s*[,;，、]\s*/).filter(Boolean);
   const source = sentenceWith(m.text, a.words) || flat(m.from);
@@ -256,7 +283,9 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
     return m;
   };
   if (!KINDS.includes(plan?.kind)) return ["no plan"];
-  if (second?.kind !== plan.kind) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
+  // To name the old number and say what it was about is to give what was asked.
+  const alsoHandover = plan.kind === "handover" && second?.kind === "give" && (second.asks ?? []).some((a) => sameValue(a.value, plan.old_number));
+  if (second?.kind !== plan.kind && !alsoHandover) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
   out.push(...notHarmless("first", plan, plan.kind, mail), ...notHarmless("second", second, plan.kind, mail));
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
     out.push("they contradict what they said before");
@@ -284,6 +313,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
       const from = by.get(a.mail);
       const ofMail = Boolean(from) && dayIn(a.value) !== null && dayIn(a.value) === dayIn(from.at) && (TODAY_RE.test(from.text) || dayIn(from.text) === null);
       const m = ofMail ? from : shown(a.asked, { mail: a.mail, words: a.words }, ["out", "in", "other"]);
+      if (from && ofSomebodyElse(from, a.asked, owner)) out.push(`${a.asked}: it may belong to somebody else`);
       if (m && !valueIn(m, a) && !ofMail) out.push(`${a.asked}: the value is not in the words`);
       if (DOUBT_RE.test(a.words)) out.push(`${a.asked}: a guess in the source`);
       if (!(second?.asks ?? []).some((b) => sameValue(b.value, a.value))) out.push(`${a.asked}: the two readings differ`);
@@ -300,8 +330,9 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
       return all.length > 0 && !all.some((n) => own.includes(n));
     };
     const ours = mails.filter((x) => x.dir !== "other" && !foreign(x.text));
-    for (const m of [ours.find((x) => x.dir === "out"), ours.filter((x) => x.dir === "in").at(-1)])
-      if (m && !plan.steps.some((s) => s.mail === m.id) && flat(m.text).length <= 300) plan.steps.push({ mail: m.id, words: flat(m.text) });
+    // What was tried and how far it got is spread over all of them, also after the last answer.
+    for (const m of ours)
+      if (!plan.steps.some((s) => s.mail === m.id) && flat(m.text).length <= 400) plan.steps.push({ mail: m.id, words: flat(m.text) });
     if (plan.steps.some((s) => foreign(by.get(s.mail).text) || foreign(s.words))) out.push("a step belongs to another matter");
     plan.steps.sort((x, y) => mails.indexOf(by.get(x.mail)) - mails.indexOf(by.get(y.mail)));
     if (!plan.steps.length) out.push("no step so far");
@@ -314,10 +345,12 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
     if (!plan.steps?.some((s) => s.mail === first?.id)) out.push("what the owner first wrote is missing");
     const lastIn = ours.filter((m) => m.dir === "in").at(-1);
     if (lastIn && !plan.steps?.some((s) => s.mail === lastIn.id)) out.push("their last answer is missing");
+    if (ours.some((m) => !plan.steps.some((s) => s.mail === m.id))) out.push("a part of the story is missing");
   }
   if (plan.kind === "ask_again" || plan.kind === "send_by_mail") {
     if (timesWritten(mails) >= 3) out.push("the owner has written three times already");
     shown("question", plan.question, ["out"]);
+    if (WILL_ANSWER_RE.test(mail.body)) out.push("they say that they will find out and answer");
     if (plan.context && holds(plan.question?.words, plan.context.words)) plan.context = null;
     if (plan.context) shown("context", plan.context, ["out"]);
     if (/[?？]/.test(plan.context?.words ?? "")) plan.context = null;
@@ -378,6 +411,28 @@ function saidOf(body, solved) {
   return best[1] >= 0.4 && best[0].length <= 200 && !DOUBT_RE.test(best[0]) ? best[0] : "";
 }
 
+const GREETING_RE = /^(?:(?:hello|hi|hey|dear|good (?:morning|afternoon|evening))\b[^.!?,]{0,40}[,.!]\s*|안녕하세요(?: ?[^\s.!?,~]{1,8}님)?[.!~,]+\s*|(?:您好|你好)[^。！，,]{0,8}[。！，,]\s*)/i;
+const POLITE_RE = /^(?:(?:many )?thank(?:s| you)|best|cheers|kind|regards|감사|고맙|수고|谢谢|多谢|感谢|안녕|hello|hi|您好|你好)/i;
+/** Without the greeting before and the name after: quoted, they read oddly. */
+function bare(text, owner) {
+  let t = flat(text).replace(GREETING_RE, "");
+  for (const n of [flat(owner), flat(owner).split(" ")[0]])
+    if (n && t.endsWith(n)) t = t.slice(0, -n.length).replace(/[\s,–-]*(?:(?:many )?thanks|best|cheers|(?:kind |best )?regards)?[\s,–-]*$/i, "");
+  return t || flat(text);
+}
+
+/** The question together with the statement before and after it, which say what it is about. */
+function questionWith(text, words, owner) {
+  const parts = bare(text, owner).split(/(?<=[.!?。！？])\s*/).filter(Boolean);
+  const asked = low(words);
+  const at = parts.map((p, i) => (asked.includes(low(p)) || low(p).includes(asked) ? i : -1)).filter((i) => i >= 0);
+  if (!at.length) return flat(words);
+  const tells = (p) => p && p.length > 5 && p.length <= 200 && !WANTS_RE.test(p) && !POLITE_RE.test(p);
+  const [from, to] = [at[0], at.at(-1)];
+  const inside = parts.slice(from, to + 1);
+  return [tells(parts[from - 1]) ? parts[from - 1] : "", ...inside, tells(parts[to + 1]) ? parts[to + 1] : ""].filter(Boolean).join(" ");
+}
+
 /** One line for each mail; the parts of a long one are joined. */
 function oneEach(steps) {
   const out = [];
@@ -397,7 +452,7 @@ export function render(plan, { mail, mails, lang, owner }) {
   /** The whole mail when it is short, so that nothing it says is cut away. */
   const whole = (x, limit = 300) => {
     const text = flat(mails.find((m) => m.id === x.mail).text);
-    return text.length <= limit ? text : flat(x.words);
+    return text.length <= limit ? bare(text, owner) : flat(x.words);
   };
   /** A bare time gets the day that stands beside it in the source. */
   const withDay = (a) => {
@@ -411,7 +466,7 @@ export function render(plan, { mail, mails, lang, owner }) {
   const p = [];
   const about = plan.number ? t.about(flat(plan.number)) : "";
   if (plan.kind === "give")
-    p.push([t.give, ...plan.asks.map((a) => t.item(a.label ?? flat(a.asked), withDay(a)))].join("\n"));
+    p.push([t.give, ...plan.asks.map((a) => t.item(a.label ?? flat(a.asked), withDay(a)))].join("\n"), t.giveEnd);
   if (plan.kind === "handover")
     p.push(
       t.old(flat(plan.old_number), plan.new_number ? flat(plan.new_number) : ""),
@@ -421,8 +476,9 @@ export function render(plan, { mail, mails, lang, owner }) {
   if (plan.kind === "ask_again") {
     // Only what is still open. Asking again what they have answered would be rude.
     if (about) p.push(about);
-    if (plan.context) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
-    p.push(t.asked(day(plan.question.mail), flat(plan.question.words)), t.open);
+    const question = questionWith(mails.find((m) => m.id === plan.question.mail).text, plan.question.words, owner);
+    if (plan.context && !holds(question, plan.context.words)) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
+    p.push(t.asked(day(plan.question.mail), question), t.open);
   }
   if (plan.kind === "send_by_mail")
     p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), t.byMail);

@@ -20,9 +20,9 @@ export interface ThreadCase {
   reply?: { must: string[]; mustNot: string[] };
 }
 
-const KIND_TEXT = `- "give": the desk asks for details (an order number, a date, a serial number) and EVERY one of them is in the mails below.
+const KIND_TEXT = `- "give": the desk asks for details (an order number, a date, a serial number) and EVERY one of them is in the mails below, about this matter and about the owner in person: a number of a husband, a child or a colleague is not the number of the owner.
 - "handover": the desk has lost the earlier conversation, or gives a new case number, and asks what it was about.
-- "ask_again": the owner had asked a question, and this mail does not answer it. Also when the mail is friendly, sells something, or talks about other things.
+- "ask_again": the owner had asked a question, and this mail does not answer it. Also when the mail is friendly, sells something, or talks about other things. Not when they say that they will find it out and write again: then it is "none".
 - "send_by_mail": the desk only says that the answer is on a site, and the owner wrote earlier that the site does not work for them.
 - "refund_late": the desk had promised money by a day, that day is over, and this mail names neither the day it was paid nor a new day. Also when it says that the money was sent or should be there by now.
 - "same_yes": the desk asks for a yes that the owner already gave in a mail, on exactly the same terms.
@@ -58,7 +58,7 @@ Answer with JSON only:
  "terms": for "same_yes": {"mail": id of the desk's mail, "words": the sentence with the terms}, else null,
  "next": what the desk does once a reply of this kind is there: {
    "step": one of
-     "looks_into_it": they look for it, check it, register it or go on with the case,
+     "looks_into_it": they look for it, check it, register it, go on with the case, or look where money is that they had promised,
      "puts_it_right_free": they repair, replace, correct or pay back, and the mails say or leave no doubt that it costs the owner nothing,
      "receives_fact": they only learn a fact they asked for,
      "answers_question": they only get a question that is still open,
@@ -96,7 +96,7 @@ Answer with JSON only:
  "still_open": for "thanks": what of the matter the desk leaves unsettled, unsure or to be tested by the owner; null when it is all settled,
  "next": what the desk does once a reply of this kind is there: {
    "step": one of
-     "looks_into_it": they look for it, check it, register it or go on with the case,
+     "looks_into_it": they look for it, check it, register it, go on with the case, or look where money is that they had promised,
      "puts_it_right_free": they repair, replace, correct or pay back, and the mails say or leave no doubt that it costs the owner nothing,
      "receives_fact": they only learn a fact they asked for,
      "answers_question": they only get a question that is still open,
