@@ -634,6 +634,19 @@
       padding-inline: 40px !important;
     }
   }
+  /* While notices stand at the bottom (notice-stack.tsx) the page ends above
+     them, so they cover nothing of it. The tab bar's room is part of that. */
+  [data-notices] .ph-sheet-in {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom) + var(--notice-room, 0px));
+  }
+  [data-notices] .ph-sheet main {
+    --main-clear: 0px !important;
+  }
+  @media (width >= 37.5rem) {
+    [data-notices] .ph-sheet-in {
+      padding-bottom: calc(24px + var(--notice-room, 0px));
+    }
+  }
   .ph-pointer {
     position: absolute;
     left: calc(var(--ph-pointer, -100px) - var(--ph-gap) - 12px);

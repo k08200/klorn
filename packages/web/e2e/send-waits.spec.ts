@@ -28,9 +28,9 @@ const LINE = {
   zh: "仍在等待回应。Klorn 可能正在更新。请不要关闭此窗口。",
 };
 const UNDO_LINE = {
-  en: "Klorn is updating. Checking whether the send can still be undone.",
-  ko: "Klorn을 업데이트하는 중이에요. 보내기를 취소할 수 있는지 확인하고 있어요.",
-  zh: "Klorn 正在更新。正在确认是否还能撤销发送。",
+  en: "Klorn may be updating. Checking whether the send can still be undone.",
+  ko: "Klorn이 업데이트 중일 수 있어요. 보내기를 취소할 수 있는지 확인하고 있어요.",
+  zh: "Klorn 可能正在更新。正在确认是否还能撤销发送。",
 };
 const UNKNOWN = /^This email may already have been sent/;
 
