@@ -1,3 +1,4 @@
+import { readableClipboard } from "./support/clipboard";
 import {
   expect,
   expectTargets,
@@ -179,7 +180,7 @@ for (const [lang, theme, size] of [
 }
 
 test("copies the code, opens the rest, and Done takes one away", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await readableClipboard(page, context);
   const api = await signIn(page, { flags: FLAGS_ON, handler: handler(server()) });
   await page.goto("/today");
   const rows = page.getByRole("region", { name: "Coupons to use" });
@@ -229,8 +230,10 @@ for (const lang of ["en", "ko", "zh"] as const) {
   });
 }
 
-test("a refused Done puts it back and says so", async ({ page, consoleGuard }) => {
+test("a refused Done puts it back and says so", async ({ page, consoleGuard, browserName }) => {
   consoleGuard.allow(/status of 503|API 503/);
+  // Firefox hands the same refusal over without its words.
+  if (browserName === "firefox") consoleGuard.allow(/^\[client error\] Error JSHandle@object$/);
   await signIn(page, { flags: FLAGS_ON, handler: handler(server({ closeStatus: 503 })) });
   await page.goto("/today");
   const rows = page.getByRole("region", { name: "Coupons to use" });

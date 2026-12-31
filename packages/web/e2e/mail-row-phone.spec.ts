@@ -37,6 +37,24 @@ const MAILS = [
     snippet: "지난주에 말씀드린 계약서 수정안을 보내드립니다.",
     isRead: false,
   }),
+  // Every chip at once before a long subject.
+  listMail("m-3", "하반기 공급 계약 갱신 조건과 단가표 확인 요청", {
+    from: "박서준 <seojun@example.com>",
+    linkedInboxAccountId: "naver-1",
+    tier: "MEETING",
+    threadCount: 12,
+    snippet: "금요일까지 답을 부탁드립니다.",
+    v3: {
+      policyVersion: "v3.1",
+      rank: null,
+      held: false,
+      threadTurn: "mine_to_reply",
+      reasons: [],
+      due: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+      dueBucket: "thisWeek",
+      dueDays: 3,
+    },
+  }),
 ];
 
 async function open(page: Page, dark: boolean) {
@@ -47,7 +65,7 @@ async function open(page: Page, dark: boolean) {
   );
   const box = mailbox(MAILS, (call) => {
     if (call.path === "/api/auth/me") {
-      const user = { ...signedInUser(FLAGS_ON), mailV3: true, peopleHome: true };
+      const user = { ...signedInUser(FLAGS_ON), mailV3: true, peopleHome: true, dueHorizon: true };
       return { body: { user } };
     }
     if (call.path === "/api/email/inboxes") {
@@ -61,7 +79,7 @@ async function open(page: Page, dark: boolean) {
   });
   await signIn(page, { flags: FLAGS_ON, handler: box.handler, lang: "ko" });
   await page.goto("/email?queue=all");
-  await expect(page.getByTestId("mail-row")).toHaveCount(2);
+  await expect(page.getByTestId("mail-row")).toHaveCount(3);
 }
 
 for (const width of [360, 390]) {
@@ -90,6 +108,12 @@ for (const width of [360, 390]) {
           .getByTestId("row-sender")
           .evaluate((el) => el.scrollWidth - el.clientWidth);
         expect(cut).toBeLessThanOrEqual(0);
+        // Eight letters of a long subject, whatever chips the mail carries.
+        const full = rows.nth(2);
+        await expect(full.getByTestId("due-chip")).toBeVisible();
+        await expect(full).toContainText("12");
+        const subject = await full.getByTestId("row-subject").boundingBox();
+        expect(subject?.width ?? 0).toBeGreaterThanOrEqual(116);
         // Nothing went missing: lane, account, clip, date.
         await expect(long).toContainText("Meeting");
         await expect(long).toContainText("첨부");

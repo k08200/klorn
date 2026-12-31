@@ -1,3 +1,4 @@
+import { readableClipboard } from "./support/clipboard";
 import {
   DESKTOP,
   expect,
@@ -37,7 +38,7 @@ const TEXT: Record<Lang, { title: string; copy: string; copied: string }> = {
 for (const lang of ["en", "ko", "zh"] as const) {
   for (const theme of ["light", "dark"] as const) {
     test(`shows and copies the code (${lang}, ${theme})`, async ({ page, context }) => {
-      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await readableClipboard(page, context);
       await page.setViewportSize(theme === "light" ? DESKTOP : PHONE);
       await signIn(page, { flags: FLAGS_ON, handler: live(), lang, theme });
       await page.goto("/code?mail=mail-1");
