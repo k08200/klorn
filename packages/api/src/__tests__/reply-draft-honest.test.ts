@@ -296,6 +296,20 @@ describe("the ready answers on Home", () => {
     expect(got.choices.map((c) => c.label)).toEqual(["No", "Later"]);
   });
 
+  it("no answer is signed with the product's name", async () => {
+    const body = "No, I can't see the contract. Please send it again.";
+    createCompletion.mockReset();
+    for (const honest of [true, false]) {
+      createCompletion.mockResolvedValueOnce(sheet(`${body}\n\nThanks,\nKlorn`));
+      const got = await writeAnswerSheet({ ...input, honest }, {});
+      expect(got.choices[0].reply).toBe(`${body}\n\nThanks,`);
+      createCompletion.mockResolvedValueOnce(says(`${body}\n\nThanks,\nKlorn`));
+      expect(await writeReplyDraft({ ...mail, attachments: null }, {}, honest)).toBe(
+        `${body}\n\nThanks,`,
+      );
+    }
+  });
+
   it("off, or a rewrite that is not JSON: the first answers stand", async () => {
     const first = "Yes, thank you for the contract.";
     createCompletion.mockReset();

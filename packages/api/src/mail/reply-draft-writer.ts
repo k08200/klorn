@@ -14,6 +14,7 @@ import {
   readAnswerSheet,
 } from "./answer-choices.js";
 import type { AttachmentCandidateProfile } from "./email-attachments.js";
+import { withoutProductSignature } from "./product-signature.js";
 import {
   findUnsupportedClaims,
   honestReplyDraftsEnabled,
@@ -99,7 +100,13 @@ export async function writeReplyDraft(
       options,
     );
     const text = response.choices[0]?.message?.content?.trim() || "";
-    return honest ? withoutTaskNotes(text) : text;
+    return withoutProductSignature(honest ? withoutTaskNotes(text) : text, [
+      input.from,
+      input.subject,
+      input.body,
+      input.intent,
+      input.voiceHint,
+    ]);
   };
   const draft = await ask();
   if (!honest || !draft) return draft;
@@ -150,8 +157,19 @@ export async function writeAnswerSheet(
     );
     return response.choices[0]?.message?.content ?? "";
   };
+  const read = (raw: string): AnswerSheet => {
+    const sheet = readAnswerSheet(raw, input.body);
+    const said = [input.from, input.subject, input.body, input.voiceHint];
+    return {
+      ...sheet,
+      choices: sheet.choices.map((choice) => ({
+        ...choice,
+        reply: withoutProductSignature(choice.reply, said),
+      })),
+    };
+  };
   const raw = await ask();
-  const sheet = readAnswerSheet(raw, input.body);
+  const sheet = read(raw);
   if (!input.honest) return sheet;
 
   const claimsIn = ({ label, reply }: AnswerSheet["choices"][number]) =>
@@ -167,7 +185,7 @@ export async function writeAnswerSheet(
   );
   if (claims.length === 0) return sheet;
   try {
-    const again = readAnswerSheet(
+    const again = read(
       await ask([
         { role: "assistant", content: raw },
         {
@@ -175,7 +193,6 @@ export async function writeAnswerSheet(
           content: rewriteRequest(claims, "Return the whole JSON again, with the same labels."),
         },
       ]),
-      input.body,
     );
     const kept = again.choices.length >= sheet.choices.length ? again : sheet;
     // An answer still caught is not offered, as long as two others remain.

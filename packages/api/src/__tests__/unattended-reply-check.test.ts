@@ -344,6 +344,17 @@ describe("draftGuidelineReply: the unattended drafter", () => {
     expect(createCompletion).toHaveBeenCalledTimes(1);
   });
 
+  it("is not signed with the product's name", async () => {
+    draftThenClean({ reply: "Thank you for the note.\n\nBest,\nKlorn", needsUser: false });
+    const result = await draftGuidelineReply({
+      userId: "u-1",
+      incoming: INCOMING,
+      guideline: GUIDELINE,
+      firstInThread: true,
+    });
+    expect(result).toEqual({ kind: "reply", body: "Thank you for the note.\n\nBest," });
+  });
+
   describe("a mail only the user can answer: Klorn's fixed reply (rule 11, with a saved to-do)", () => {
     const followUpFor = async (incoming: typeof INCOMING) => {
       createCompletion.mockResolvedValueOnce(

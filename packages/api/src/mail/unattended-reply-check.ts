@@ -30,6 +30,7 @@ import { logLlmFailure } from "../llm/report-llm-failure.js";
 import { hasLlmProvider } from "../providers/index.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { generateSmartReply, REPLY_BODY_MAX_CHARS } from "./email-reply.js";
+import { withoutProductSignature } from "./product-signature.js";
 
 /** Longest incoming body an unattended reply is drafted from; longer mail is held. */
 export const UNATTENDED_BODY_MAX_CHARS = REPLY_BODY_MAX_CHARS;
@@ -535,7 +536,13 @@ export async function draftGuidelineReply(
     if (!language || !fixedReplySafeFor(input.incoming)) return held("needs-user");
     return { kind: "reply", body: FOLLOW_UP_REPLIES[language], followUp: language };
   }
-  const reply = answer.reply.trim();
+  const { from, subject, body } = input.incoming;
+  const reply = withoutProductSignature(answer.reply.trim(), [
+    input.guideline,
+    from,
+    subject,
+    body,
+  ]);
   if (!reply) return { kind: "none" };
   onDraft?.(reply);
   if (echoesText(reply, [input.guideline, tone])) return held("echo");
