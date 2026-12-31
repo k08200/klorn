@@ -15,6 +15,7 @@ import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
+import { isTasteUsed } from "../../lib/taste-notice";
 
 const MAIL_STALE_MS = 5 * 60_000;
 const root = [...queryKeys.email.all, "people-home"] as const;
@@ -98,7 +99,7 @@ export function useMeetingQuestions(eventId: string | undefined) {
 
 /** What to say when answers did not come; null when they did, or need a plan. */
 export function answersFailureKey(error: unknown): string | null {
-  if (!error || isEntitlementRefusal(error)) return null;
+  if (!error || isEntitlementRefusal(error) || isTasteUsed(error)) return null;
   return apiErrorStatus(error) === 429 ? "peopleHome.choices.limited" : "peopleHome.choices.failed";
 }
 
@@ -125,7 +126,7 @@ export function useAnswerChoices(
     queryFn: async () => {
       try {
         return await apiFetch<AnswerChoicesResponse>(
-          `${path(emailId)}/answer-choices?lang=${encodeURIComponent(locale)}`,
+          `${path(emailId)}/answer-choices?lang=${encodeURIComponent(locale)}${userOpened ? "&ask=1" : ""}`,
           { method: "POST" },
         );
       } catch (err) {

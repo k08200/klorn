@@ -29,6 +29,11 @@ vi.mock("../auth.js", () => ({
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireAppAccess: async () => {},
   requireEntitled: async () => {},
+  requireTaste: () => async () => {},
+  requirePaidUntilNewPlans: async () => {},
+  requireSendOnNewPlans: async () => {},
+  onlyWhatIsThere: () => false,
+  askedFor: () => true,
 }));
 const executeToolCall = vi.hoisted(() => vi.fn(async () => '{"success":true}'));
 vi.mock("../agentcore/tool-executor.js", () => ({ executeToolCall }));

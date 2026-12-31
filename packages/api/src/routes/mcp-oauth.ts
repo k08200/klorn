@@ -22,7 +22,7 @@
 import type { ApiKeyPermissionWire } from "@klorn/contract";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireEntitled } from "../billing/entitlement-guard.js";
+import { requirePaidUntilNewPlans } from "../billing/entitlement-guard.js";
 import { mcpWriteToolsEnabled } from "../config.js";
 import { prisma } from "../db.js";
 import { issueAuthorizationCode } from "../mcp-oauth/authorization-codes.js";
@@ -38,6 +38,7 @@ import {
 } from "../mcp-oauth/binding-cookie.js";
 import { type ResolveOAuthClientError, resolveOAuthClient } from "../mcp-oauth/clients.js";
 import { type McpOAuthSettings, mcpOAuthSettings } from "../mcp-oauth/config.js";
+import { mcpReadOnlyFor } from "../mcp-oauth/entitlement.js";
 import {
   type AuthorizationRequest,
   parkAuthorization,
@@ -128,11 +129,13 @@ function replyLookupFailure(reply: FastifyReply, error: "not_found" | "wrong_bro
     : reply.code(404).send(NOT_FOUND);
 }
 
-/** What the user may still be granted: read_write only while write tools exist. */
-function grantablePermission(pending: AuthorizationRequest): ApiKeyPermissionWire {
-  return pending.permissionRequested === "read_write" && mcpWriteToolsEnabled()
-    ? "read_write"
-    : "read";
+/** What the user may still be granted: read_write only while write tools exist and the plan has them. */
+async function grantablePermission(
+  pending: AuthorizationRequest,
+  userId: string,
+): Promise<ApiKeyPermissionWire> {
+  const asksToWrite = pending.permissionRequested === "read_write" && mcpWriteToolsEnabled();
+  return asksToWrite && !(await mcpReadOnlyFor(userId)) ? "read_write" : "read";
 }
 
 async function handleView(request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> {
@@ -150,7 +153,7 @@ async function handleView(request: FastifyRequest, reply: FastifyReply): Promise
       operator: found.request.clientOperator,
       redirectHost: found.request.redirectHost,
     },
-    permissionRequested: grantablePermission(found.request),
+    permissionRequested: await grantablePermission(found.request, userId),
     account: { email: user.email },
     consentVersion: CONSENT_VERSION,
   });
@@ -190,7 +193,9 @@ async function handleDecision(
 
   if (!decision.approve) return answer({ error: "access_denied", state: pending.state });
   const permission =
-    decision.permission === "read_write" ? grantablePermission(pending) : ("read" as const);
+    decision.permission === "read_write"
+      ? await grantablePermission(pending, userId)
+      : ("read" as const);
   const code = issueAuthorizationCode({
     userId,
     clientId: pending.clientId,
@@ -209,7 +214,7 @@ async function handleDecision(
 
 export async function mcpOAuthRoutes(app: FastifyInstance): Promise<void> {
   const dark = darkRouteGate(() => mcpOAuthSettings() !== null);
-  const session = [requireAuth, requireEntitled];
+  const session = [requireAuth, requirePaidUntilNewPlans];
   const consentConfig = { rateLimit: CONSENT_RATE_LIMIT };
 
   app.get(

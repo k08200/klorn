@@ -335,6 +335,7 @@ describe("every AttentionItem reader is accounted for", () => {
     "judge/email-lanes.ts",
     "judge/fallback-rejudge.ts",
     "judge/firewall-push.ts", // one mail's open EMAIL item: id, lane and reason (N1 push body)
+    "mail/email-summarize.ts", // EMAIL items by mail id: which mails nobody waits for
     "mail/suspected-fraud.ts", // EMAIL items by mail id: whether one is suspected phishing
     "judge/judge-context.ts",
     "judge/label-correction.ts",

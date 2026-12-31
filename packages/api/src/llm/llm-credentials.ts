@@ -1,16 +1,13 @@
 import { ownKeyLimitReached, ownKeyLimitSelect } from "../billing/own-ai-limit.js";
+import { mayUseOwnKey, modelsOnKlornAi } from "../billing/plan-policy.js";
 import { isEntitled } from "../billing/stripe.js";
+import { plansV2OpenTo } from "../config.js";
 import { decryptOptional } from "../crypto-tokens.js";
 import { prisma } from "../db.js";
 import { effectivePlanCached } from "../org/seat-cache.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import {
-  CURATED_MODEL_IDS,
-  FREE_CHAT_MODEL,
-  isCuratedModel,
-  modelsForPlan,
-} from "./model-catalog.js";
+import { CURATED_MODEL_IDS, FREE_CHAT_MODEL, isCuratedModel } from "./model-catalog.js";
 import { aiModelChoiceOpenTo, readWorkModelChoice, resolveWorkModels } from "./work-models.js";
 
 type UserWithKeys = {
@@ -117,14 +114,28 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
   // a Sonnet/Opus pick stored before (or while subscribed) and any env change
   // leave Free on Haiku. PATCH /api/billing/models refuses new Pro picks.
   // A Klorn Teams seat counts (org/effective-tier.ts, read via org/seat-cache.ts).
-  if (!(await byokEntitled(userId, user))) {
-    return { ...picksFrom(modelsForPlan(false)), userModel: FREE_CHAT_MODEL };
+  //
+  // Under the new plans (billing/plan-policy.ts) an own key works on every plan
+  // and brings every model; Klorn's AI runs the models of the plan.
+  const holder = { userId, plan: await planForAi(userId, user), role: user.role };
+  const planModels = modelsOnKlornAi(holder);
+  // effective-tier: resolved
+  const free = !isEntitled(holder.plan, holder.role ?? undefined);
+  if (free && !(mayUseOwnKey(holder) && (user.anthropicApiKey || user.geminiApiKey))) {
+    return { ...picksFrom(planModels), userModel: FREE_CHAT_MODEL };
   }
+  /** The chat model while Klorn's AI answers. */
+  const onKlornAi = () => {
+    const picks = picksFrom(planModels);
+    if (choiceOpen) return free ? { ...picks, userModel: FREE_CHAT_MODEL } : picks;
+    const allowed = chosenModel !== undefined && planModels.includes(chosenModel);
+    return { ...picks, userModel: allowed ? chosenModel : free ? FREE_CHAT_MODEL : undefined };
+  };
 
   // Past the weekly limit the user set for their own key it is not used:
   // openai.ts makes everything but mail sorting wait.
   if ((user.anthropicApiKey || user.geminiApiKey) && (await ownKeyLimitReached(userId, user))) {
-    return { quotaScope: userId, ...picksFrom(modelsForPlan(true)), ownKeyAtLimit: true };
+    return { quotaScope: userId, ...onKlornAi(), ownKeyAtLimit: true };
   }
 
   const anthropicApiKey = safeDecrypt(user.anthropicApiKey, "anthropicApiKey", userId);
@@ -133,37 +144,35 @@ export async function getUserLlmCredentials(userId: string): Promise<ProviderCre
   const geminiApiKey = safeDecrypt(user.geminiApiKey, "geminiApiKey", userId);
   // On their own key every model of the catalog; else the plan decides. Klorn's
   // key can still stand in for a failing own one, so the plan's list goes along.
-  const planModels = modelsForPlan(true);
   return {
     anthropicApiKey,
     geminiApiKey,
     quotaScope: userId,
-    ...picksFrom(anthropicApiKey ? CURATED_MODEL_IDS : planModels),
-    ...(choiceOpen && anthropicApiKey ? { planModels } : {}),
+    ...(anthropicApiKey ? picksFrom(CURATED_MODEL_IDS) : onKlornAi()),
+    ...((choiceOpen || plansV2OpenTo(userId)) && anthropicApiKey ? { planModels } : {}),
     ...(user.aiKeyFailingSince ? { ownKeyFailing: true } : {}),
   };
 }
 
 /**
- * Whether the user may bring their own key: the effective plan (own plan or a
- * Klorn Teams seat) is entitled. TOTAL like its caller: a failed seat lookup
+ * The plan the user's AI runs on: their own, raised by a Klorn Teams seat. TOTAL like its caller: a failed seat lookup
  * is reported and counts as no seat, never as a throw. This runs on every LLM
  * call, so the seat is read through the short-lived seat cache: a removed
  * seat stops granting BYOK within SEAT_CACHE_TTL_MS (30 s), and a failed
  * lookup is reported once and then counts as no seat for 5 s.
  */
-async function byokEntitled(
+async function planForAi(
   userId: string,
   user: { plan?: string | null; role?: string | null },
-): Promise<boolean> {
+): Promise<string> {
   const role = user.role ?? undefined;
   // Hot path: a seat only ever raises the plan, so an entitled own plan needs
   // no seat lookup.
   // effective-tier: own plan
   const ownPlan = user.plan ?? "FREE";
-  if (isEntitled(ownPlan, role)) return true;
+  if (isEntitled(ownPlan, role)) return ownPlan;
   try {
-    return isEntitled(await effectivePlanCached({ id: userId, plan: ownPlan }), role);
+    return await effectivePlanCached({ id: userId, plan: ownPlan });
   } catch (err) {
     logDbFailure("[BYOK] seat lookup failed — treating the user as seatless", err, {
       ids: { userId },
@@ -172,6 +181,6 @@ async function byokEntitled(
       tags: { scope: "byok.seat-lookup" },
       extra: { userId },
     });
-    return false;
+    return ownPlan;
   }
 }

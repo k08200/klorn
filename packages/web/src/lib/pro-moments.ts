@@ -22,6 +22,13 @@ export function isFreeUser(user: { entitled?: boolean } | null | undefined): boo
   return user?.entitled === false;
 }
 
+/** Drafting is Pro for them. Under the new plans Free drafts a few times a week. */
+export function draftsNeedPro(
+  user: { entitled?: boolean; newFree?: boolean } | null | undefined,
+): boolean {
+  return isFreeUser(user) && user?.newFree !== true;
+}
+
 /** GET /api/billing/status `aiAllowance` (api billing/cost-guard.ts). Cents. */
 export interface AiAllowance {
   usedCents: number;

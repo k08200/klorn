@@ -3,8 +3,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { apiFetch } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { isEntitlementRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
+import { modelNoticeKey, planOfModelKey } from "../lib/model-plan";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
 import {
@@ -41,6 +43,7 @@ export function useWorkModels(): { view: WorkModels | null; loading: boolean } {
 /** One model for all AI work and, folded away, one per kind of work. */
 export function WorkModelsForm({ view, ownKey }: { view: WorkModels; ownKey: boolean }) {
   const { t } = useT();
+  const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
@@ -90,7 +93,7 @@ export function WorkModelsForm({ view, ownKey }: { view: WorkModels; ownKey: boo
         </p>
       )}
       {models.some((m) => !m.allowed) && (
-        <ProFeatureNotice messageKey="proFeature.chatModel" className="mt-2" />
+        <ProFeatureNotice messageKey={modelNoticeKey(user)} className="mt-2" />
       )}
       <details className="mt-2">
         <summary className="cursor-pointer py-3 text-role-body font-medium text-ink">
@@ -142,6 +145,7 @@ function ModelOptions({
   ownKey: boolean;
 }) {
   const { t } = useT();
+  const { user } = useAuth();
   return view.models.map((model) => {
     const times = kind.times[model.id];
     const pace = slowerOrFaster(times);
@@ -151,7 +155,7 @@ function ModelOptions({
       <option key={model.id} value={model.id} disabled={!model.allowed}>
         {model.label}
         {words ? ` · ${words}` : ""}
-        {model.allowed ? "" : ` · ${t("billing.plan.pro.name")}`}
+        {model.allowed ? "" : ` · ${t(planOfModelKey(model.id, user))}`}
       </option>
     );
   });

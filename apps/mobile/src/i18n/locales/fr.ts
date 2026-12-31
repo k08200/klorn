@@ -1454,4 +1454,8 @@ export const fr: Messages = {
   "sidebar.menu.planUsage": "Offre et utilisation",
   "sidebar.menu.help": "Aide",
   "sidebar.menu.logout": "Se déconnecter",
+  "taste.drafts":
+    "Vous avez utilisé les brouillons IA gratuits de cette semaine. Il y en aura de nouveaux lundi prochain. Avec Pro, ils ne sont pas comptés.",
+  "taste.questions":
+    "Vous avez utilisé les questions gratuites de cette semaine. Votre message est resté dans le champ : vous pourrez reposer des questions lundi prochain. Avec Pro, elles ne sont pas comptées.",
 };

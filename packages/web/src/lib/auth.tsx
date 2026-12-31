@@ -35,6 +35,9 @@ interface User {
   // while the API's FREE_OWN_SEND_ENABLED is open to them. Read it through
   // maySendOwnMail (lib/own-send.ts). Undefined (older API) = not known.
   canSendOwnMail?: boolean;
+  // On Free under the plans of 31 Dec 2026: Pro's work a few times a week, the own
+  // AI key and the calendar open. Undefined (older API) = false.
+  newFree?: boolean;
   // Whether to hard-wall the app on entry (pure subscriber-only mode). Always
   // false with the usable free tier — free users get in, bounded by the free
   // daily cost cap. The client shows the full paywall only when this is true.

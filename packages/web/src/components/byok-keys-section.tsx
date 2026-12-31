@@ -5,6 +5,7 @@ import { apiFetch } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { byokLocked, isByokEntitlementRefusal, isEntitlementRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
+import { modelNoticeKey, planOfModelKey } from "../lib/model-plan";
 import { type OwnKeyState, ownKeyView } from "../lib/own-key-state";
 import { captureClientError } from "../lib/sentry";
 import { serverErrorMessage } from "../lib/server-error";
@@ -30,6 +31,8 @@ interface ModelStatus {
   hasAnthropicApiKey: boolean;
   hasGeminiApiKey: boolean;
   availableModels: CuratedModelOption[];
+  /** Under the new plans: the ids this user may pick. Absent = `requiresPro` decides. */
+  allowedModels?: string[];
   selectedModel: string | null;
   /** Whether the stored key works. Null or absent = nothing to say about it. */
   ownKey?: OwnKeyState | null;
@@ -312,9 +315,11 @@ export function ByokKeysSection() {
             // Free talks in Haiku (LOCKED tiers): a Pro pick stored earlier is
             // ignored by the server, so the picker shows what actually answers.
             const pick = status?.selectedModel ?? effective;
-            const pickIsPro = options.some((m) => m.id === pick && m.requiresPro === true);
-            const freeModel = options.find((m) => m.requiresPro !== true)?.id;
-            const shown = locked && pickIsPro ? freeModel : pick;
+            const allowed = status?.allowedModels;
+            const closed = (m: CuratedModelOption) =>
+              allowed ? !allowed.includes(m.id) : locked && m.requiresPro === true;
+            const pickIsClosed = options.some((m) => m.id === pick && closed(m));
+            const shown = pickIsClosed ? options.find((m) => !closed(m))?.id : pick;
             return (
               <div className="rounded-control border border-line-soft bg-surface-raised/70 p-3">
                 <Select
@@ -325,17 +330,19 @@ export function ByokKeysSection() {
                   onChange={(e) => void saveModel(e.target.value)}
                 >
                   {options.map((m) => (
-                    <option key={m.id} value={m.id} disabled={locked && m.requiresPro === true}>
+                    <option key={m.id} value={m.id} disabled={closed(m)}>
                       {m.label} — {modelNote(m, t)}
-                      {m.requiresPro === true ? ` · ${t("billing.plan.pro.name")}` : ""}
+                      {(allowed ? closed(m) : m.requiresPro === true)
+                        ? ` · ${t(planOfModelKey(m.id, user))}`
+                        : ""}
                     </option>
                   ))}
                 </Select>
                 <p className="mt-1 text-role-caption text-ink-dim">
                   {t(locked ? "byok.assistantModelHelpFree" : "byok.assistantModelHelp")}
                 </p>
-                {locked && options.some((m) => m.requiresPro === true) && (
-                  <ProFeatureNotice messageKey="proFeature.chatModel" className="mt-2" />
+                {options.some(closed) && (
+                  <ProFeatureNotice messageKey={modelNoticeKey(user)} className="mt-2" />
                 )}
               </div>
             );

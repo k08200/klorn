@@ -106,8 +106,9 @@ export function workModelView(
   choice: WorkModelChoice,
   pinned: PinnedModels,
   entitled: boolean,
+  /** What the plan, or an own key, may pick (billing/plan-policy.ts). */
+  allowed: readonly string[] = modelsForPlan(entitled),
 ): WorkModelView {
-  const allowed = modelsForPlan(entitled);
   return {
     choice,
     models: CURATED_MODELS.map(({ id, label }) => ({ id, label, allowed: allowed.includes(id) })),

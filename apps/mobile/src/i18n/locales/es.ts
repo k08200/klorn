@@ -1430,4 +1430,8 @@ export const es: Messages = {
   "sidebar.menu.planUsage": "Plan y uso",
   "sidebar.menu.help": "Ayuda",
   "sidebar.menu.logout": "Cerrar sesión",
+  "taste.drafts":
+    "Ya usaste los borradores de IA gratuitos de esta semana. El próximo lunes tendrás más. Con Pro no se cuentan.",
+  "taste.questions":
+    "Ya usaste las preguntas gratuitas de esta semana. Tu mensaje sigue en el cuadro y podrás preguntar de nuevo el próximo lunes. Con Pro no se cuentan.",
 };

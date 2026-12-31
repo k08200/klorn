@@ -12,6 +12,7 @@
 
 import type { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
+import { isOnNewFree } from "../billing/plan-holder.js";
 import {
   billCompareOpenTo,
   couponKeepOpenTo,
@@ -568,6 +569,8 @@ async function autoUnsubscribePromotional(userId: string, url: string): Promise<
   // Fail closed: if the caps cannot be checked, nothing is sent.
   let quota: Awaited<ReturnType<typeof reserveAutoUnsubscribe>>;
   try {
+    // Unsubscribing by itself is not on Free (billing/plan-policy.ts).
+    if (await isOnNewFree(userId)) return;
     quota = await reserveAutoUnsubscribe(userId, url);
   } catch (err) {
     logDbFailure("[FIREWALL] auto-unsubscribe skipped: quota check failed", err);

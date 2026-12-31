@@ -68,7 +68,7 @@ export async function getSenderDossier(
   userId: string,
   senderEmail: string,
   lang: ShippedLanguage,
-  opts: { anyLanguage?: boolean } = {},
+  opts: { anyLanguage?: boolean; storedOnly?: boolean } = {},
 ): Promise<SenderDossier | null> {
   const credentials = await getUserLlmCredentials(userId);
   if (getProviderChain(credentials).length === 0) return null;
@@ -127,6 +127,20 @@ export async function getSenderDossier(
       : null;
   if (cached && current && (opts.anyLanguage || isInLanguage(cached, cached.summary, lang))) {
     return current;
+  }
+  // The page asked by itself for a user whose summaries are counted: say only
+  // that there is something to sum up.
+  if (opts.storedOnly) {
+    return (
+      current ?? {
+        summary: "",
+        openThreads: [],
+        lastPromise: null,
+        emailCount,
+        lastEmailAt: null,
+        fresh: false,
+      }
+    );
   }
 
   const messages = matches.slice(0, HISTORY_LIMIT);

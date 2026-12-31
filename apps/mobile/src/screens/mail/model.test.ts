@@ -368,3 +368,12 @@ describe("mailWriteBlocked (no editor for a mail that could not be sent)", () =>
     expect(mailWriteBlocked(null)).toBe(false);
   });
 });
+
+describe("Free under the new plans", () => {
+  it("may write and send, and hears when the week's AI drafts are used up", () => {
+    expect(mailWriteBlocked({ entitled: false, newFree: true })).toBe(false);
+    expect(mailWriteBlocked({ entitled: false })).toBe(true);
+    const used = new ApiError("http", 403, "x", "x", "WEEKLY_TASTE_USED");
+    expect(draftErrorKey(used)).toBe("taste.drafts");
+  });
+});

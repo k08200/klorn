@@ -142,6 +142,8 @@ export interface EmailDetail {
   summary: string | null;
   keyPoints: string[];
   actionItems: string[];
+  /** Free: the summary is being made now that the mail was opened. */
+  summaryComing?: true;
   sentiment: string | null;
   isRead?: boolean;
   isStarred?: boolean;

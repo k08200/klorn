@@ -5123,6 +5123,27 @@ const en: Record<string, string> = {
   "peopleHome.quiet.none": "No email needs a reply now",
   "peopleHome.menu.members.one": "{count} member",
   "peopleHome.menu.members.many": "{count} members",
+  "taste.used.reply_draft":
+    "You have used this week's {limit} reply drafts. You get new ones on {day}, and with Pro they are not counted.",
+  "taste.used.question":
+    "You have asked this week's {limit} questions. You can ask again on {day}, and with Pro they are not counted.",
+  "taste.used.from_mail":
+    "You have made this week's {limit} events and tasks from a mail. You can make more on {day}, and with Pro they are not counted.",
+  "taste.used.summary":
+    "You have used this week's {limit} long summaries. You get new ones on {day}, and with Pro they are not counted.",
+  "taste.used.bulk":
+    "You have used this week's big tidy-up. The next one is there on {day}, and with Pro you tidy up on any day.",
+  "taste.seePro": "See what Pro does",
+  "taste.usedUp": "Used up for this week.",
+  "taste.summary.thread": "Sum up this conversation",
+  "taste.summary.sender": "Sum up this sender",
+  "taste.summary.making": "Summing up…",
+  "taste.bill.lastMonth": "Higher than last month",
+  "taste.bill.lastTime": "Higher than last time",
+  "taste.bill.note": "This bill is higher than the one before. Pro shows by how much, and why.",
+  "taste.models":
+    "Claude Sonnet comes with Pro and Claude Opus with Max. With your own key you can use every model on any plan.",
+  "billing.plan.max.name": "Max",
 };
 
 export default en;

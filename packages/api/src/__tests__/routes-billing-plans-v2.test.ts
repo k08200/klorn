@@ -18,6 +18,7 @@ vi.mock("../db.js", () => {
     },
     message: { count: async () => 0 },
     tokenUsage: { aggregate: async () => ({ _sum: {} }) },
+    weeklyTaste: { findMany: async () => [] },
     llmCostLedger: { findMany: async () => [], findUnique: async () => null },
   };
   return { prisma, db: prisma };

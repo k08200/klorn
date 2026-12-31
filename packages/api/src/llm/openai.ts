@@ -22,6 +22,7 @@ import { formatLlmFailureFacts, llmFailureFacts } from "./describe-failure.js";
 import { resolveJudgeModel } from "./judge-model-gate.js";
 import { llmCallerFeature } from "./llm-caller.js";
 import { type DispatchFailureTracker, trackDispatchFailures } from "./llm-failure-log.js";
+import { FREE_CHAT_MODEL, modelRequiresPro } from "./model-catalog.js";
 import {
   getProviderCooldownInfo,
   isConnectionError,
@@ -970,8 +971,13 @@ async function createCompletionWithFailover(
     if (!onKlornKey && standsInForOwnKey(chain, i)) {
       // Klorn's key runs what the plan allows, not all the own key could.
       const planModels = options.credentials?.planModels;
-      const wanted =
-        picked && planModels && !planModels.includes(picked) ? pinnedModel : params.model;
+      const outsidePlan = (id: string) =>
+        planModels !== undefined && modelRequiresPro(id) && !planModels.includes(id);
+      const wanted = !outsidePlan(params.model)
+        ? params.model
+        : outsidePlan(pinnedModel)
+          ? FREE_CHAT_MODEL
+          : pinnedModel;
       const allowed = await passKlornKeyGates(wanted, options, costGate);
       if (allowed !== params.model) params = { ...params, model: allowed };
       prebilledCents = estimatePrebillCents(params.model);

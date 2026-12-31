@@ -141,8 +141,16 @@ function ShopCoupon({ coupon }: { coupon: KeptCouponWire }) {
 }
 
 export function MailNotes({ emailId }: { emailId: string }) {
+  const { t } = useT();
   const notes = useMailNotes(emailId);
   if (notes?.bill) return <HigherBillLine bill={notes.bill} />;
+  if (notes?.billWentUp) {
+    return (
+      <section aria-label={t("mailNotes.bill.label")} data-testid="higher-bill" className={NOTE}>
+        <p className="text-role-body text-ink">{t("taste.bill.note")}</p>
+      </section>
+    );
+  }
   if (notes?.coupon) return <ShopCoupon coupon={notes.coupon} />;
   if (!notes?.offerCodeTidy) return null;
   return <CodeTidyOffer key={emailId} />;

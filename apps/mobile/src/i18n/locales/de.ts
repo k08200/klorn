@@ -1462,4 +1462,8 @@ export const de: Messages = {
   "sidebar.menu.planUsage": "Tarif und Nutzung",
   "sidebar.menu.help": "Hilfe",
   "sidebar.menu.logout": "Abmelden",
+  "taste.drafts":
+    "Die kostenlosen KI-Entwürfe dieser Woche sind aufgebraucht. Ab nächstem Montag gibt es neue. Mit Pro werden sie nicht gezählt.",
+  "taste.questions":
+    "Die kostenlosen Fragen dieser Woche sind aufgebraucht. Deine Nachricht steht wieder im Feld, ab nächstem Montag kannst du weiterfragen. Mit Pro werden Fragen nicht gezählt.",
 };

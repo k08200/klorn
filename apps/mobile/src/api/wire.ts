@@ -15,6 +15,8 @@ export interface MeUser {
   plan: string;
   role?: string;
   entitled?: boolean;
+  /** On Free under the plans of 31 Dec 2026: writing and sending are open. */
+  newFree?: boolean;
   paywalled?: boolean;
   /** GET /me only — the user's IANA zone (AutomationConfig.timezone). */
   timezone?: string;

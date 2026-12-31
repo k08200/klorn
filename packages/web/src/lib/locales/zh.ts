@@ -4807,6 +4807,24 @@ const zh: Record<string, string> = {
   "peopleHome.quiet.none": "现在没有需要回复的邮件",
   "peopleHome.menu.members.one": "{count} 人",
   "peopleHome.menu.members.many": "{count} 人",
+  "taste.used.reply_draft":
+    "本周的 {limit} 份回复草稿已用完。{day}会重新开始，使用 Pro 则不计次数。",
+  "taste.used.question": "本周的 {limit} 个提问已用完。{day}可以继续提问，使用 Pro 则不计次数。",
+  "taste.used.from_mail":
+    "本周从邮件创建的 {limit} 个日程和任务已用完。{day}可以继续创建，使用 Pro 则不计次数。",
+  "taste.used.summary": "本周的 {limit} 份长摘要已用完。{day}会重新开始，使用 Pro 则不计次数。",
+  "taste.used.bulk": "本周的批量清理已用过。{day}可以再次使用，使用 Pro 可随时清理。",
+  "taste.seePro": "看看 Pro 能做什么",
+  "taste.usedUp": "本周的次数已用完。",
+  "taste.summary.thread": "总结这段对话",
+  "taste.summary.sender": "总结这位发件人",
+  "taste.summary.making": "正在总结…",
+  "taste.bill.lastMonth": "比上个月高",
+  "taste.bill.lastTime": "比上次高",
+  "taste.bill.note": "这份账单比上一份高。Pro 会告诉你高了多少，以及原因。",
+  "taste.models":
+    "Claude Sonnet 包含在 Pro 中，Claude Opus 包含在 Max 中。使用自己的密钥，任何套餐都能使用所有模型。",
+  "billing.plan.max.name": "Max",
 };
 
 export default zh;

@@ -5109,6 +5109,27 @@ const ko: Record<string, string> = {
   "peopleHome.quiet.none": "지금 답할 메일이 없어요",
   "peopleHome.menu.members.one": "{count}명",
   "peopleHome.menu.members.many": "{count}명",
+  "taste.used.reply_draft":
+    "이번 주 답장 초안 {limit}개를 모두 쓰셨어요. {day}에 다시 채워지고, Pro에서는 개수를 세지 않아요.",
+  "taste.used.question":
+    "이번 주 질문 {limit}개를 모두 쓰셨어요. {day}에 다시 물어보실 수 있고, Pro에서는 개수를 세지 않아요.",
+  "taste.used.from_mail":
+    "이번 주에 메일로 만드는 일정과 할 일 {limit}개를 모두 쓰셨어요. {day}에 다시 만들 수 있고, Pro에서는 개수를 세지 않아요.",
+  "taste.used.summary":
+    "이번 주 긴 요약 {limit}개를 모두 쓰셨어요. {day}에 다시 채워지고, Pro에서는 개수를 세지 않아요.",
+  "taste.used.bulk":
+    "이번 주 한꺼번에 정리하기를 이미 쓰셨어요. {day}에 다시 쓸 수 있고, Pro에서는 언제든 정리할 수 있어요.",
+  "taste.seePro": "Pro가 해 주는 일 보기",
+  "taste.usedUp": "이번 주 몫을 다 쓰셨어요.",
+  "taste.summary.thread": "이 대화 요약하기",
+  "taste.summary.sender": "이 발신자 요약하기",
+  "taste.summary.making": "요약하는 중…",
+  "taste.bill.lastMonth": "지난달보다 올랐어요",
+  "taste.bill.lastTime": "지난번보다 올랐어요",
+  "taste.bill.note": "이 청구서는 지난번보다 올랐어요. Pro는 얼마나, 왜 올랐는지 알려 드려요.",
+  "taste.models":
+    "Claude Sonnet은 Pro에, Claude Opus는 Max에 들어 있어요. 내 키를 쓰면 어느 요금제에서나 모든 모델을 쓸 수 있어요.",
+  "billing.plan.max.name": "Max",
 };
 
 export default ko;

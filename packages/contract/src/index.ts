@@ -36,6 +36,7 @@ export type * from "./mobile-update.js";
 export type * from "./needs-you.js";
 export type * from "./notification-center.js";
 export type * from "./orgs.js";
+export type * from "./plans.js";
 export type * from "./profile-photo.js";
 export type * from "./provider-failure.js";
 export type * from "./providers.js";

@@ -1413,4 +1413,8 @@ export const ja: Messages = {
   "sidebar.menu.planUsage": "プランと使用量",
   "sidebar.menu.help": "ヘルプ",
   "sidebar.menu.logout": "ログアウト",
+  "taste.drafts":
+    "今週の無料の AI 下書きを使い切りました。来週の月曜日にまた使えます。Pro なら回数は数えません。",
+  "taste.questions":
+    "今週の無料の質問を使い切りました。入力した内容はそのまま残っています。来週の月曜日にまた質問できます。Pro なら回数は数えません。",
 };

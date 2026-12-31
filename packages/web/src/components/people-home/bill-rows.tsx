@@ -9,7 +9,8 @@ import { useKeptRows } from "./use-kept-rows";
 
 /**
  * Bills clearly higher than the user's own last ones (BILL_COMPARE_ENABLED), at the
- * quiet end of Home's sheet for two weeks or until Done. Both amounts, no verdict.
+ * quiet end of Home's sheet for two weeks or until Done. Both amounts, no verdict;
+ * on Free under the new plans only that it went up.
  */
 export function BillRows() {
   const { t, locale } = useT();
@@ -27,10 +28,12 @@ export function BillRows() {
             <li key={id} className="ph-kept-row">
               <p className="ph-kept-what">
                 <b>
-                  {t(lastMonth ? "peopleHome.bills.lastMonth" : "peopleHome.bills.lastTime", {
-                    now: moneyWords(amount, currency, locale),
-                    before: moneyWords(previous, currency, locale),
-                  })}
+                  {currency !== undefined && amount !== undefined && previous !== undefined
+                    ? t(lastMonth ? "peopleHome.bills.lastMonth" : "peopleHome.bills.lastTime", {
+                        now: moneyWords(amount, currency, locale),
+                        before: moneyWords(previous, currency, locale),
+                      })
+                    : t(lastMonth ? "taste.bill.lastMonth" : "taste.bill.lastTime")}
                 </b>
                 <span>{sender}</span>
               </p>

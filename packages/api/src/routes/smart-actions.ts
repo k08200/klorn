@@ -33,9 +33,11 @@ import type {
 } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireEntitled } from "../billing/entitlement-guard.js";
+import { requireSendOnNewPlans, requireTaste } from "../billing/entitlement-guard.js";
+import { tasteNotUsed } from "../billing/weekly-taste.js";
 import { SMART_ACTIONS_FLAG, smartActionsLive } from "../config.js";
 import { prisma } from "../db.js";
+import { sendNoRoom, takeSendRoom } from "../mail/free-send-limit.js";
 import {
   type RepeatState,
   replyEnvelopeFor,
@@ -145,7 +147,7 @@ export async function smartActionsRoutes(app: FastifyInstance) {
   app.post(
     "/emails/:id/reply-draft",
     {
-      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireEntitled],
+      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireTaste("reply_draft")],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
       schema: { params: idParams },
     },
@@ -160,8 +162,10 @@ export async function smartActionsRoutes(app: FastifyInstance) {
       const envelope = replyEnvelopeFor(email);
 
       const offered = offeredDraftFor(email);
-      if (offered)
+      if (offered) {
+        await tasteNotUsed(request);
         return { ...envelope, body: offered, source: "proactive" } satisfies SmartReplyDraftWire;
+      }
 
       let body: string | null;
       try {
@@ -179,7 +183,7 @@ export async function smartActionsRoutes(app: FastifyInstance) {
   app.post(
     "/emails/:id/reply",
     {
-      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireEntitled],
+      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireSendOnNewPlans],
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
       schema: { params: idParams, body: sendBody },
     },
@@ -189,14 +193,18 @@ export async function smartActionsRoutes(app: FastifyInstance) {
       const { body, payloadHash } = request.body as { body: string; payloadHash: string };
       if (!body.trim()) return reply.code(400).send({ error: "Missing required field: body" });
 
-      const outcome = await sendReplyToEmail({
-        userId: uid,
-        emailRef: id,
-        body,
-        receipt: "required",
-        route: "smart-reply",
-        expectedPayloadHash: payloadHash,
-      });
+      const taken = await takeSendRoom(request, { recipients: 1, hold: false });
+      if (!taken.ok) return sendNoRoom(reply, taken);
+      const outcome = await taken.room.send(() =>
+        sendReplyToEmail({
+          userId: uid,
+          emailRef: id,
+          body,
+          receipt: "required",
+          route: "smart-reply",
+          expectedPayloadHash: payloadHash,
+        }),
+      );
       switch (outcome.kind) {
         case "not_found":
           return reply.code(404).send(NOT_FOUND);
@@ -248,7 +256,7 @@ export async function smartActionsRoutes(app: FastifyInstance) {
   app.post(
     "/emails/:id/event",
     {
-      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireEntitled],
+      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireTaste("from_mail")],
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
       schema: { params: idParams, body: eventBody },
     },

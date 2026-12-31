@@ -36,12 +36,13 @@ import { linkifyText } from "../../../lib/linkify";
 import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
 import { openExternal } from "../../../lib/native/shell";
 import { maySendOwnMail, sendRefusalOf, sendsOnFree } from "../../../lib/own-send";
-import { isFreeUser } from "../../../lib/pro-moments";
+import { draftsNeedPro } from "../../../lib/pro-moments";
 import { queryKeys } from "../../../lib/query-keys";
 import { blockMovedExisting } from "../../../lib/sender-blocks";
 import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
+import { isTasteUsed } from "../../../lib/taste-notice";
 import { settleUnsent } from "../../../lib/unsent-mail";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
 import { useOwnSend } from "../../../lib/use-own-send";
@@ -260,6 +261,9 @@ function LegacyPlainBody({ body }: { body: string }) {
   );
 }
 
+/** When to look for a summary the server began on this open (Free). */
+const SUMMARY_READ_MS = [4_000, 9_000, 20_000];
+
 export default function EmailDetailPage() {
   return (
     <AuthGuard>
@@ -406,6 +410,30 @@ function EmailDetailView() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // On Free the summary is made when the mail is opened: read it once it is there.
+  const summaryComing = email?.summaryComing === true && !email.summary;
+  useEffect(() => {
+    if (!id || !summaryComing) return;
+    let alive = true;
+    const read = async () => {
+      try {
+        const made = await apiFetch<EmailDetail>(`/api/email/${id}?purpose=summary`);
+        if (!alive || !made.summary) return;
+        const { summary, keyPoints, actionItems, category, sentiment } = made;
+        setEmail(
+          (prev) => prev && { ...prev, summary, keyPoints, actionItems, category, sentiment },
+        );
+      } catch (err) {
+        captureClientError(err, { scope: "email.summary-on-open", id });
+      }
+    };
+    const timers = SUMMARY_READ_MS.map((ms) => window.setTimeout(() => void read(), ms));
+    return () => {
+      alive = false;
+      timers.forEach((timer) => void window.clearTimeout(timer));
+    };
+  }, [id, summaryComing]);
 
   const [summarizing, setSummarizing] = useState(false);
   // On-demand deep re-summary (AI 정리): the server persists richer
@@ -602,6 +630,7 @@ function EmailDetailView() {
         setProGate("reply");
         return;
       }
+      if (isTasteUsed(err)) return;
       captureClientError(err, { scope: "email.reply-draft", id });
       setError(serverErrorMessage(err, t("emailDetail.error.replyDraft")));
     } finally {
@@ -2034,7 +2063,7 @@ function ReplyDraftBox({
   const replyUser = useAuth().user;
   const touchField = replyUser?.mailV2 === true ? " pointer-coarse:text-field" : "";
   // Paid-launch B3: the entry says it is Pro before a Free user clicks it.
-  const draftLabelKey = isFreeUser(replyUser)
+  const draftLabelKey = draftsNeedPro(replyUser)
     ? "proOffer.draftReply"
     : "emailDetail.replyDraft.draftButton";
   const [mode, setMode] = useState<EmailWorkMode>("founder");
@@ -2182,7 +2211,7 @@ function ReplyDraftBox({
                 ? "emailDetail.replyDraft.cannotSend"
                 : !maySendOwnMail(replyUser)
                   ? "ownSend.pro"
-                  : isFreeUser(replyUser) && !sendsOnFree(replyUser)
+                  : draftsNeedPro(replyUser) && !sendsOnFree(replyUser)
                     ? "proOffer.replyDrafts"
                     : "emailDetail.replyDraft.subtitle",
             )}
@@ -2484,43 +2513,100 @@ function SummarizeButton({
   );
 }
 
+interface ThreadBrief {
+  whyNow: string;
+  asks: string[];
+  weOwe: string | null;
+  stance: string | null;
+}
+
+interface SenderDossier {
+  summary: string;
+  openThreads: string[];
+  lastPromise: string | null;
+}
+
+/**
+ * A summary Klorn makes of the thread or the sender. It comes by itself, except on
+ * Free under the new plans: there the API answers `onRequest`, and the person
+ * presses for one of the few a week.
+ */
+function useMadeSummary<T extends object>(
+  emailId: string,
+  kind: "thread-brief" | "sender-dossier",
+) {
+  const { locale } = useT();
+  const [answer, setAnswer] = useState<(T & { onRequest?: boolean }) | null>(null);
+  // FREE while these are Pro. One line says so instead of the panel silently not being there.
+  const [locked, setLocked] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const wanted = `/api/email/${emailId}/${kind}?lang=${locale}`;
+  const shown = useRef(wanted);
+
+  const read = useCallback(async (path: string, asked: boolean) => {
+    try {
+      const next = await apiFetch<T & { onRequest?: boolean }>(asked ? `${path}&ask=1` : path);
+      if (shown.current === path) setAnswer(next);
+    } catch (err) {
+      // Best-effort: a single-message thread or an unreachable mailbox shows
+      // nothing rather than an error the user can do nothing about.
+      if (shown.current === path && isEntitlementRefusal(err)) setLocked(true);
+    }
+  }, []);
+  useEffect(() => {
+    shown.current = wanted;
+    setAnswer(null);
+    setLocked(false);
+    setAsking(false);
+    void read(wanted, false);
+    return () => {
+      shown.current = "";
+    };
+  }, [wanted, read]);
+
+  const ask = async () => {
+    setAsking(true);
+    await read(wanted, true);
+    if (shown.current === wanted) setAsking(false);
+  };
+  return { answer, locked, asking, ask };
+}
+
+function AskForSummary({
+  label,
+  asking,
+  onAsk,
+}: {
+  label: string;
+  asking: boolean;
+  onAsk: () => void;
+}) {
+  const { t } = useT();
+  return (
+    <Button variant="secondary" size="lg" loading={asking} onClick={onAsk} className="self-start">
+      {asking ? t("taste.summary.making") : label}
+    </Button>
+  );
+}
+
 /** Why this message arrived NOW — read from the whole thread, both
  *  directions. Distinct from the dossier: the dossier is who they are, this
  *  is what just happened. Fetching it here also warms the cache the reply
  *  drafter reads. */
 function ThreadBriefCard({ emailId }: { emailId: string }) {
-  const { t, locale } = useT();
-  const [brief, setBrief] = useState<{
-    whyNow: string;
-    asks: string[];
-    weOwe: string | null;
-    stance: string | null;
-  } | null>(null);
-  // FREE: the brief (and the sender dossier beside it) is Pro. One line says
-  // so instead of the panel silently not being there.
-  const [locked, setLocked] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    setBrief(null);
-    setLocked(false);
-    apiFetch<{
-      brief: { whyNow: string; asks: string[]; weOwe: string | null; stance: string | null } | null;
-    }>(`/api/email/${emailId}/thread-brief?lang=${locale}`)
-      .then((d) => {
-        if (alive && d.brief?.whyNow) setBrief(d.brief);
-      })
-      .catch((err) => {
-        // Best-effort: a single-message thread or an unreachable Gmail shows
-        // nothing rather than an error the user can do nothing about.
-        if (alive && isEntitlementRefusal(err)) setLocked(true);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [emailId, locale]);
+  const { t } = useT();
+  const { answer, locked, asking, ask } = useMadeSummary<{ brief: ThreadBrief | null }>(
+    emailId,
+    "thread-brief",
+  );
+  const brief = answer?.brief?.whyNow ? answer.brief : null;
 
   if (locked) return <ProTeaser messageKey="proFeature.threadBrief" />;
+  if (!brief && answer?.onRequest) {
+    return (
+      <AskForSummary label={t("taste.summary.thread")} asking={asking} onAsk={() => void ask()} />
+    );
+  }
   if (!brief) return null;
   return (
     <section className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-4">
@@ -2548,30 +2634,15 @@ function ThreadBriefCard({ emailId }: { emailId: string }) {
 
 /** Relationship context for the sender (dossier) — why this person writes. */
 function SenderContextCard({ emailId }: { emailId: string }) {
-  const { t, locale } = useT();
-  const [dossier, setDossier] = useState<{
-    summary: string;
-    openThreads: string[];
-    lastPromise: string | null;
-  } | null>(null);
+  const { t } = useT();
+  const { answer, asking, ask } = useMadeSummary<SenderDossier>(emailId, "sender-dossier");
+  const dossier = answer?.summary ? answer : null;
 
-  useEffect(() => {
-    let alive = true;
-    setDossier(null);
-    apiFetch<{ summary: string; openThreads: string[]; lastPromise: string | null }>(
-      `/api/email/${emailId}/sender-dossier?lang=${locale}`,
-    )
-      .then((d) => {
-        if (alive && d.summary) setDossier(d);
-      })
-      .catch(() => {
-        // Best-effort context — no history / no provider just shows nothing.
-      });
-    return () => {
-      alive = false;
-    };
-  }, [emailId, locale]);
-
+  if (!dossier && answer?.onRequest) {
+    return (
+      <AskForSummary label={t("taste.summary.sender")} asking={asking} onAsk={() => void ask()} />
+    );
+  }
   if (!dossier) return null;
   return (
     <section className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-4">

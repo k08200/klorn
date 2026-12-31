@@ -12,7 +12,8 @@
 import type { AnswerChoicesResponse, MailCautionResponse } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireEntitled } from "../billing/entitlement-guard.js";
+import { askedFor, onlyWhatIsThere, requireTaste } from "../billing/entitlement-guard.js";
+import { tasteNotUsed } from "../billing/weekly-taste.js";
 import { PEOPLE_HOME_FLAGS, peopleHomeLive, SHELL_V3_FLAGS } from "../config.js";
 import { prisma } from "../db.js";
 import { buildReplyToneHint } from "../learning/reply-tone.js";
@@ -42,7 +43,7 @@ const NO_ANSWERS: AnswerSheet = { question: null, change: null, highlights: [], 
 const langQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { lang: LANG_QUERY_PROPERTY },
+  properties: { lang: LANG_QUERY_PROPERTY, ask: { type: "string", enum: ["1"] } },
 } as const;
 
 /** The flag's own parts, in the order config.ts peopleHomeOpenTo reads them. */
@@ -75,7 +76,7 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
     "/:id/answer-choices",
     {
       onRequest: darkUnlessLive,
-      preHandler: [requireAuth, ...openGates, requireEntitled],
+      preHandler: [requireAuth, ...openGates, requireTaste("reply_draft", askedFor)],
       schema: { querystring: langQuerySchema },
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
@@ -106,16 +107,24 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
         };
       };
 
+      const none = async () => {
+        await tasteNotUsed(request);
+        return answer(NO_ANSWERS, false);
+      };
       // No ready-made answer to a mail that may be a payment scam.
-      if (await mailCautionFor(userId, email)) return answer(NO_ANSWERS, false);
+      if (await mailCautionFor(userId, email)) return none();
       // Nor to a stranger's mail that may be a scam or speaks of what never was.
-      if (holdsAnswers(await secondLookFor(userId, email, true))) return answer(NO_ANSWERS, false);
+      if (holdsAnswers(await secondLookFor(userId, email, true))) return none();
       // Nor to a website form's mail: its sender is not who wrote it.
-      if (await websiteFormFor(userId, email)) return answer(NO_ANSWERS, false);
+      if (await websiteFormFor(userId, email)) return none();
 
       const key = `${userId}:${email.id}:${language}`;
       const hit = cachedAnswerSheet(key);
-      if (hit) return answer(hit, true);
+      if (hit) {
+        await tasteNotUsed(request);
+        return answer(hit, true);
+      }
+      if (onlyWhatIsThere(request)) return answer(NO_ANSWERS, false);
 
       const body = (email.body ?? email.snippet ?? "").slice(0, ANSWER_BODY_CHARS);
       let sheet: AnswerSheet;

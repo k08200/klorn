@@ -7,6 +7,7 @@ import { I18nProvider } from "../lib/i18n";
 import { initSentryClient } from "../lib/sentry";
 import { activeUiLocale, LEGACY_PROFILE_KEY, PROFILE_KEY } from "../lib/ui-locale";
 import { ConfirmProvider } from "./confirm-dialog";
+import { TasteNotice } from "./taste-notice";
 import { ToastProvider } from "./toast";
 
 function makeQueryClient(): QueryClient {
@@ -92,6 +93,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         <ToastProvider>
           <AuthProvider>
             <ConfirmProvider>{children}</ConfirmProvider>
+            <TasteNotice />
           </AuthProvider>
         </ToastProvider>
       </I18nProvider>

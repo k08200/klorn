@@ -337,6 +337,7 @@ export async function automationRoutes(app: FastifyInstance) {
       // still runs in SUGGEST, like the email-action trigger; only an explicit
       // off or a plan without the feature is refused.
       const eligibility = resolveAgentEligibility({
+        userId,
         autonomousAgent: cfg?.autonomousAgent as boolean | null | undefined,
         agentMode: cfg?.agentMode,
         plan: await effectiveTier({ id: userId, plan: user?.plan ?? "FREE" }),

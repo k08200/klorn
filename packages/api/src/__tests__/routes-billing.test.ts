@@ -295,7 +295,7 @@ describe("billing routes", () => {
     // LOCKED tiers: Free chat is Haiku. The PATCH is the write gate; the read
     // path (llm-credentials.ts) ignores a Pro model stored before.
     const { isEntitled } = await import("../billing/stripe.js");
-    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValueOnce(false);
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(false);
     const { prisma } = await import("../db.js");
     const updateMock = prisma.user.update as ReturnType<typeof vi.fn>;
     updateMock.mockClear();
@@ -306,6 +306,7 @@ describe("billing routes", () => {
       headers: auth(),
       payload: { chatModel },
     });
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(true);
     expect(res.statusCode).toBe(403);
     expect(res.json().code).toBe("ENTITLEMENT_REQUIRED");
     expect(updateMock).not.toHaveBeenCalled();
@@ -548,7 +549,7 @@ describe("billing routes", () => {
     // Clients detect an entitlement refusal by `code`, not by the error text —
     // without it the BYOK refusal read as a generic failure (paywall on, FREE).
     const { isEntitled } = await import("../billing/stripe.js");
-    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValueOnce(false);
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(false);
     const { verifyAnthropicKey } = await import("../billing/verify-provider-key.js");
     (verifyAnthropicKey as ReturnType<typeof vi.fn>).mockClear();
     const { prisma } = await import("../db.js");
@@ -561,6 +562,7 @@ describe("billing routes", () => {
       headers: auth(),
       payload: { anthropicApiKey: "sk-ant-api03-test" },
     });
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(true);
     expect(res.statusCode).toBe(403);
     expect(res.json()).toEqual({
       error: "BYOK requires an active subscription",

@@ -8,6 +8,7 @@
  * a mail can never expand into another placeholder.
  */
 
+import { tasteUsedText } from "../billing/taste-words.js";
 import type { ShippedLanguage } from "../shipped-languages.js";
 import type { ChatConfirmOutcome } from "./chat-mail-confirm.js";
 import type { ChatPlanKind, MailActionDraft, MailPlanDraft } from "./chat-mail-plan.js";
@@ -361,6 +362,7 @@ export function telegramOutcomeText(
   outcome: ChatConfirmOutcome,
 ): string {
   const copy: Copy = COPY[language];
+  if (!outcome.ok && outcome.code === "WEEKLY_TASTE_USED") return tasteUsedText("bulk", language);
   if (!outcome.ok) return copy.refused[outcome.code] ?? copy.generic;
   if (outcome.status === 202) return copy.started;
   const data = outcome.data;

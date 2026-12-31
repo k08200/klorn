@@ -42,6 +42,11 @@ vi.mock("../auth.js", async (importOriginal) => ({
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: async () => {},
   requireOwnSend: async () => {},
+  requireTaste: () => async () => {},
+  requirePaidUntilNewPlans: async () => {},
+  requireSendOnNewPlans: async () => {},
+  onlyWhatIsThere: () => false,
+  askedFor: () => true,
 }));
 
 import { signToken } from "../auth.js";

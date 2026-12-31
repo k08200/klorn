@@ -18,6 +18,7 @@
  *     bulk path, with its caps.
  */
 
+import { takeBulkTaste } from "../billing/bulk-taste.js";
 import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { type ChatPlanSource, chatPlanKindOpen, isChatPlanKind } from "./chat-mail-plan.js";
@@ -53,7 +54,7 @@ export type ChatConfirmData =
 
 export type ChatPlanRefusal = {
   ok: false;
-  status: 400 | 404 | 409 | 500;
+  status: 400 | 403 | 404 | 409 | 500;
   code: string;
   error: string;
 };
@@ -85,6 +86,7 @@ interface StoredPlan {
   action: string;
   idsHash: string;
   selector: MailSelector;
+  count: number;
 }
 
 /** The caller's plan of this surface whose kind is open to them now, or null. */
@@ -95,7 +97,7 @@ async function findChatPlan(
 ): Promise<StoredPlan | null> {
   const plan = await prisma.mailActionPlan.findFirst({
     where: { id: planId, userId, source },
-    select: { action: true, idsHash: true, selector: true },
+    select: { action: true, idsHash: true, selector: true, count: true },
   });
   if (!plan || !isChatPlanKind(plan.action) || !chatPlanKindOpen(userId, plan.action)) return null;
   return { ...plan, selector: (plan.selector ?? {}) as MailSelector };
@@ -225,11 +227,20 @@ export async function confirmChatPlan(
   const plan = await findChatPlan(userId, planId, input.source);
   if (!plan) return refusal("NOT_FOUND");
   const idsHash = input.idsHash ?? plan.idsHash;
-  if (isMailAction(plan.action)) {
-    return confirmMail(userId, planId, plan.action, idsHash, input.source);
-  }
   if (plan.action === "block") return confirmBlock(userId, planId, plan, idsHash, input.source);
-  return confirmUnsubscribe(userId, planId, plan, idsHash, input.source);
+  const action = plan.action;
+  const taste = await takeBulkTaste(
+    userId,
+    isMailAction(action)
+      ? { mails: plan.count }
+      : { senders: plan.selector.unsubscribe?.senders.length },
+  );
+  if (!taste.ok) return { ok: false, status: 403, code: taste.body.code, error: taste.body.error };
+  const outcome = isMailAction(action)
+    ? await confirmMail(userId, planId, action, idsHash, input.source)
+    : await confirmUnsubscribe(userId, planId, plan, idsHash, input.source);
+  if (!outcome.ok) await taste.giveBack();
+  return outcome;
 }
 
 /** Cancel the caller's unused chat plan of this surface. */

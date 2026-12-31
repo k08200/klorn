@@ -1,10 +1,12 @@
+import type { TasteKind } from "@klorn/contract";
 import type { FastifyReply, FastifyRequest } from "fastify";
-import { PAYWALL_ENABLED } from "../config.js";
+import { PAYWALL_ENABLED, plansV2OpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { effectiveTier } from "../org/effective-tier.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { canSendOwnMail, markFreeSender } from "./own-send.js";
 import { isEntitled, isHardPaywalled } from "./stripe.js";
+import { takeForRequest } from "./weekly-taste.js";
 
 /** The 403 body for a non-entitled user; run-now reuses it so the shape never forks. */
 export const ENTITLEMENT_REQUIRED_BODY = {
@@ -68,6 +70,50 @@ export async function requireEntitled(request: FastifyRequest, reply: FastifyRep
 }
 
 /**
+ * requireEntitled, until the plans of 31 Dec 2026 are open to the user
+ * (PLANS_V2_ENABLED): from then on Free has it too, uncounted (plan-policy.ts).
+ */
+export async function requirePaidUntilNewPlans(request: FastifyRequest, reply: FastifyReply) {
+  const { userId } = request as unknown as { userId?: string };
+  if (userId && plansV2OpenTo(userId)) return requireAppAccess(request, reply);
+  return requireEntitled(request, reply);
+}
+
+/**
+ * requireEntitled, but under the new plans a Free user has this many a week
+ * (weekly-taste.ts). `asked`: false for a request the page made by itself, which
+ * must not use one up; the route then answers with what is there already.
+ */
+export function requireTaste(kind: TasteKind, asked?: (request: FastifyRequest) => boolean) {
+  return async function tasteGuard(request: FastifyRequest, reply: FastifyReply) {
+    const { userId } = request as unknown as { userId?: string };
+    if (!userId || !plansV2OpenTo(userId)) return requireEntitled(request, reply);
+    const who = await loadPlanRole(request, reply);
+    if (!who || isEntitled(who.tier, who.role)) return;
+    if (asked && !asked(request)) {
+      markUnasked(request);
+      return;
+    }
+    if (!(await takeForRequest(request, reply, userId, kind))) return reply;
+  };
+}
+
+const unasked = new WeakSet<FastifyRequest>();
+function markUnasked(request: FastifyRequest): void {
+  unasked.add(request);
+}
+
+/** A Free user's page asked by itself: answer with what is there, make nothing new. */
+export function onlyWhatIsThere(request: FastifyRequest): boolean {
+  return unasked.has(request);
+}
+
+/** `?ask=1`: the person pressed for it. */
+export function askedFor(request: FastifyRequest): boolean {
+  return (request.query as { ask?: unknown } | undefined)?.ask === "1";
+}
+
+/**
  * Fastify preHandler of the ways to send a mail the user wrote themselves: send,
  * compose, reply and forward, and nothing else. As requireEntitled, but with
  * FREE_OWN_SEND_ENABLED open to them a Free user passes too, marked so that the
@@ -85,6 +131,13 @@ export async function requireOwnSend(request: FastifyRequest, reply: FastifyRepl
     return reply.code(403).send(ENTITLEMENT_REQUIRED_BODY);
   }
   markFreeSender(request);
+}
+
+/** requireOwnSend for a way to send that Free has only had since the new plans. */
+export async function requireSendOnNewPlans(request: FastifyRequest, reply: FastifyReply) {
+  const { userId } = request as unknown as { userId?: string };
+  if (userId && plansV2OpenTo(userId)) return requireOwnSend(request, reply);
+  return requireEntitled(request, reply);
 }
 
 /**

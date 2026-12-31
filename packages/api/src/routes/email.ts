@@ -23,8 +23,15 @@ import type {
 import type { EmailMessage, FeedbackSignal, Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
+import {
+  askedFor,
+  onlyWhatIsThere,
+  requireAppAccess,
+  requirePaidUntilNewPlans,
+  requireTaste,
+} from "../billing/entitlement-guard.js";
 import { planHasFeature } from "../billing/stripe.js";
+import { tasteNotUsed } from "../billing/weekly-taste.js";
 import {
   bulkUnsubscribeEnabled,
   composeV2Enabled,
@@ -83,7 +90,7 @@ import {
   syncRecentCandidateIntakes,
 } from "../mail/email-candidate-intake.js";
 import type { FeedbackRecord } from "../mail/email-label-feedback.js";
-import { summarizeEmailOnDemand } from "../mail/email-summarize.js";
+import { summarizeEmailOnDemand, summarizeOnOpen } from "../mail/email-summarize.js";
 import {
   getEmailThreads,
   reconcileEmails,
@@ -118,7 +125,7 @@ import { replyAllForEmail } from "../mail/reply-all.js";
 import { offeredDraftFor } from "../mail/reply-state.js";
 import { secondLookFor } from "../mail/second-look-read.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
-import { getThreadBrief } from "../mail/thread-brief.js";
+import { cachedThreadBrief, getThreadBrief } from "../mail/thread-brief.js";
 import {
   invalidateTriagePriorities,
   normalizeTriagePriorities,
@@ -821,7 +828,7 @@ export async function emailRoutes(app: FastifyInstance) {
   // Usable free tier: reading mail, syncing, summarizing (cost-capped), rules,
   // triage and reversible actions are core free value, so admit any
   // non-hard-walled user. The Pro compose surface — reply-draft / gmail-draft
-  // in the replies sub-routes — keeps its OWN per-route requireEntitled, so a
+  // in the replies sub-routes — keeps its OWN per-route guard, so a
   // free token still can't generate or write drafts. No-op pre-launch. Applies
   // to the sub-route groups too (same encapsulation context).
   app.addHook("preHandler", requireAppAccess);
@@ -1719,6 +1726,9 @@ export async function emailRoutes(app: FastifyInstance) {
       if (purpose === undefined) {
         noteEmailOutcome(uid, dbEmail.id, "OPENED");
         noteEmailBellRowsRead(uid, dbEmail);
+        if (await summarizeOnOpen(uid, dbEmail, readerLanguage)) {
+          return { ...detail, summaryComing: true };
+        }
       }
       return detail;
     }
@@ -2291,7 +2301,7 @@ export async function emailRoutes(app: FastifyInstance) {
   app.get(
     "/:id/thread-brief",
     {
-      preHandler: [requireAuth, requireEntitled],
+      preHandler: [requireAuth, requireTaste("summary", askedFor)],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -2306,11 +2316,25 @@ export async function emailRoutes(app: FastifyInstance) {
       if (!dbEmail) return reply.code(404).send({ error: "Email not found" });
       // IMAP-sourced mail has no thread id — an honest empty answer beats a
       // 404 the client has to special-case.
-      if (!dbEmail.threadId) return { brief: null };
+      if (!dbEmail.threadId) {
+        await tasteNotUsed(request);
+        return { brief: null };
+      }
+      // The page asked by itself for a user whose summaries are counted: what is
+      // there already, or whether there is a conversation to sum up on request.
+      if (onlyWhatIsThere(request)) {
+        const brief = await cachedThreadBrief(uid, dbEmail.threadId);
+        if (brief) return { brief };
+        const mails = await prisma.emailMessage.count({
+          where: { userId: uid, threadId: dbEmail.threadId },
+        });
+        return { brief: null, onRequest: mails > 1 };
+      }
 
       const brief = await getThreadBrief(uid, dbEmail.threadId, {
         lang: toShippedLanguage(lang),
       });
+      if (!brief.fresh || !brief.whyNow) await tasteNotUsed(request);
       return { brief: brief.whyNow ? brief : null };
     },
   );
@@ -2321,7 +2345,7 @@ export async function emailRoutes(app: FastifyInstance) {
   app.get(
     "/:id/sender-dossier",
     {
-      preHandler: [requireAuth, requireEntitled],
+      preHandler: [requireAuth, requireTaste("summary", askedFor)],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -2338,12 +2362,19 @@ export async function emailRoutes(app: FastifyInstance) {
       if (!sender) return reply.code(404).send({ error: "No sender address" });
 
       try {
-        const dossier = await getSenderDossier(uid, sender, toShippedLanguage(lang));
+        const storedOnly = onlyWhatIsThere(request);
+        const dossier = await getSenderDossier(uid, sender, toShippedLanguage(lang), {
+          storedOnly,
+        });
         if (!dossier) {
           return reply
             .code(503)
             .send({ error: "No AI provider is configured. Add an API key in Settings." });
         }
+        if (storedOnly) {
+          return { ...dossier, onRequest: !dossier.summary && dossier.emailCount > 1 };
+        }
+        if (!dossier.fresh || !dossier.summary) await tasteNotUsed(request);
         return dossier;
       } catch (err) {
         const capped = costCapRefusal(err);
@@ -2374,8 +2405,9 @@ export async function emailRoutes(app: FastifyInstance) {
     {
       // The plugin-level requireAuth hook already covers this route; the
       // explicit pair matches the sibling LLM routes and survives hook
-      // reordering. requireAuth first sets userId for requireEntitled.
-      preHandler: [requireAuth, requireEntitled],
+      // reordering. requireAuth first sets userId for the guard. Under the new
+      // plans Free gets its summary here, when the mail is opened.
+      preHandler: [requireAuth, requirePaidUntilNewPlans],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {

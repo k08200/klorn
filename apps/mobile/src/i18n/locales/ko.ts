@@ -1391,4 +1391,8 @@ export const ko: Messages = {
   "sidebar.menu.planUsage": "요금제 및 사용량",
   "sidebar.menu.help": "도움말",
   "sidebar.menu.logout": "로그아웃",
+  "taste.drafts":
+    "이번 주 무료 AI 초안을 모두 쓰셨어요. 다음 주 월요일에 다시 채워져요. Pro에서는 개수를 세지 않아요.",
+  "taste.questions":
+    "이번 주 무료 질문을 모두 쓰셨어요. 쓰신 내용은 입력창에 그대로 있어요. 다음 주 월요일에 다시 물어보실 수 있고, Pro에서는 개수를 세지 않아요.",
 };

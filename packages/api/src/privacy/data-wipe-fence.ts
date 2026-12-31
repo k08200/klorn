@@ -187,6 +187,8 @@ export const UNFENCED_MODELS: Record<string, string> = {
     "an in-flight Send's claim (mail id + payload hash), released once its receipt is written; that receipt insert is fenced",
   FreeSendSlot:
     "how many people a Free user's mail went to and when, no address and no content; the daily send limit itself, so the wipe keeps the last day",
+  WeeklyTaste:
+    "how often a Free account used a weekly taste, no mail data; the limit itself, so the wipe keeps this week",
   OrgMembership: "organization membership, an account relationship with no mail data",
   AvailabilityGrant: "the free/busy consent the user sets, no mail data; the wipe resets it",
   ContactAutonomyGrant:

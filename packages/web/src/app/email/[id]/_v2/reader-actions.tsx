@@ -25,7 +25,7 @@ import { useLaneName } from "../../../../components/ui/lane-chip";
 import { Menu, type MenuSection } from "../../../../components/ui/menu";
 import { useAuth } from "../../../../lib/auth";
 import { useT } from "../../../../lib/i18n";
-import { isFreeUser } from "../../../../lib/pro-moments";
+import { draftsNeedPro } from "../../../../lib/pro-moments";
 import { CORE_TIERS } from "../../../../lib/tiers";
 import {
   ArchiveIcon,
@@ -263,7 +263,7 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
   // Paid-launch B3: a Free user sees that drafting is Pro before clicking;
   // the click opens the trial offer in the reply area.
   const { user } = useAuth();
-  const draftPro = isFreeUser(user);
+  const draftPro = draftsNeedPro(user);
   const draftLabel = t(draftPro ? "proOffer.draftReply" : "mailV2.reader.draftWithKlorn");
   const forwardBlocked = props.accountNeedsReconnect ? t("forward.reconnect") : null;
   const row = useRef<HTMLDivElement>(null);

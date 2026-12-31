@@ -14,6 +14,7 @@ import { isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
+import { isTasteUsed } from "../../lib/taste-notice";
 import { SendWaiting } from "../mail/send-waiting";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import Button from "../ui/button";
@@ -56,6 +57,9 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
   if (!shown) {
     if (draft.isError) {
       if (isEntitlementRefusal(draft.error)) return <ProFeatureNotice className="mt-2" />;
+      if (isTasteUsed(draft.error)) {
+        return <p className="mt-2 text-role-body text-ink-mid">{t("taste.usedUp")}</p>;
+      }
       return (
         <p className="mt-2 text-state-danger-ink" role="alert">
           {t("smartActions.reply.draftError")}

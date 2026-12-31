@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
+import { nextWeekStart } from "../billing/ai-week.js";
 import {
   applyPlanChange,
   CHANGE_REFUSALS,
@@ -17,6 +18,7 @@ import {
   isPaddleConfigured,
   undoPaddleCancellation,
 } from "../billing/paddle.js";
+import { mayUseOwnKey, modelsOnKlornAi, onNewFree } from "../billing/plan-policy.js";
 import { planPriceId } from "../billing/plan-prices.js";
 import { getUserUsage } from "../billing/quota-limiter.js";
 import {
@@ -29,6 +31,7 @@ import {
   stripe,
 } from "../billing/stripe.js";
 import { verifyAnthropicKey } from "../billing/verify-provider-key.js";
+import { tastesThisWeek } from "../billing/weekly-taste.js";
 import {
   featureOpenTo,
   freeOwnSendOpenTo,
@@ -164,6 +167,7 @@ const WORK_MODEL_USER = {
   role: true,
   chatModel: true,
   aiModels: true,
+  anthropicApiKey: true,
 } as const;
 const WORK_MODEL_FIELDS = ["all", ...WORK_KINDS] as const;
 const workModelSchema = {
@@ -178,8 +182,22 @@ const workModelSchema = {
   },
 };
 
-async function mayPickAll(user: { id: string; plan: string; role: string }): Promise<boolean> {
-  return isEntitled(await effectivePlan({ id: user.id, plan: user.plan }), user.role);
+/** The models the user may pick: the plan's, or with an own key every one (billing/plan-policy.ts). */
+async function modelChoiceOf(user: {
+  id: string;
+  plan: string;
+  role: string;
+  anthropicApiKey: string | null;
+}): Promise<{ entitled: boolean; mayUseKey: boolean; allowed: readonly string[] }> {
+  const plan = await effectivePlan({ id: user.id, plan: user.plan });
+  const holder = { userId: user.id, plan, role: user.role };
+  const mayUseKey = mayUseOwnKey(holder);
+  const onOwnKey = Boolean(user.anthropicApiKey) && mayUseKey;
+  return {
+    mayUseKey,
+    entitled: isEntitled(plan, user.role),
+    allowed: onOwnKey ? CURATED_MODEL_IDS : modelsOnKlornAi(holder),
+  };
 }
 
 export async function billingRoutes(app: FastifyInstance) {
@@ -414,7 +432,9 @@ export async function billingRoutes(app: FastifyInstance) {
     // Count user messages and tokens this billing period (current calendar month)
     const now = new Date();
     const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const [messageCount, tokenAgg, aiAllowance] = await Promise.all([
+    // effective-tier: resolved
+    const newFree = onNewFree({ userId, plan, role: user.role });
+    const [messageCount, tokenAgg, aiAllowance, tastes] = await Promise.all([
       prisma.message.count({
         where: {
           conversation: { userId },
@@ -429,6 +449,8 @@ export async function billingRoutes(app: FastifyInstance) {
       // Only a Free user has a Free allowance: no ledger read for anyone else.
       // effective-tier: resolved
       isEntitled(plan, user.role) ? null : freeAllowanceOrNull(userId),
+      // The weekly tastes of Free under the new plans; null for everyone else.
+      newFree ? tastesThisWeek(userId) : null,
     ]);
 
     return {
@@ -467,6 +489,10 @@ export async function billingRoutes(app: FastifyInstance) {
       aiAllowance,
       // Whether Free includes sending your own mail: a line on the Free plan card.
       freeOwnSend: freeOwnSendOpenTo(userId),
+      // The plans of 31 Dec 2026 are open to the user: the plan screen shows them.
+      plansV2: plansV2OpenTo(userId),
+      tastes,
+      tastesResetAt: tastes ? nextWeekStart(now).toISOString() : null,
     };
   });
 
@@ -502,6 +528,8 @@ export async function billingRoutes(app: FastifyInstance) {
       plan: user.plan,
       activeModel: MODEL,
       availableModels: CURATED_MODELS,
+      // What this user may pick, under the new plans; absent, `requiresPro` decides.
+      ...(plansV2OpenTo(userId) ? { allowedModels: (await modelChoiceOf(user)).allowed } : {}),
       selectedModel: isCuratedModel(user.chatModel) ? user.chatModel : null,
       hasAnthropicApiKey: !!user.anthropicApiKey,
       hasGeminiApiKey: !!user.geminiApiKey,
@@ -525,7 +553,8 @@ export async function billingRoutes(app: FastifyInstance) {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: WORK_MODEL_USER });
     if (!user) return reply.code(404).send({ error: "User not found" });
     const choice = readWorkModelChoice(user.aiModels, user.chatModel);
-    return { workModels: workModelView(choice, PINNED_MODELS, await mayPickAll(user)) };
+    const { entitled, allowed } = await modelChoiceOf(user);
+    return { workModels: workModelView(choice, PINNED_MODELS, entitled, allowed) };
   });
 
   // PUT /api/billing/work-models — the whole choice at once, as the screen shows it.
@@ -540,13 +569,16 @@ export async function billingRoutes(app: FastifyInstance) {
       if (!aiModelChoiceOpenTo(userId)) return reply.code(404).send({ error: "Not available" });
       const user = await prisma.user.findUnique({ where: { id: userId }, select: WORK_MODEL_USER });
       if (!user) return reply.code(404).send({ error: "User not found" });
-      const entitled = await mayPickAll(user);
+      const { entitled, allowed } = await modelChoiceOf(user);
       const choice = request.body;
       const stored = readWorkModelChoice(user.aiModels, user.chatModel);
       // A pick kept from a former plan may stay stored (it is not run); only a
       // new one is refused.
       const refused = WORK_MODEL_FIELDS.some(
-        (field) => !entitled && modelRequiresPro(choice[field]) && choice[field] !== stored[field],
+        (field) =>
+          modelRequiresPro(choice[field]) &&
+          !allowed.includes(choice[field] ?? "") &&
+          choice[field] !== stored[field],
       );
       if (refused) {
         return reply.code(403).send({
@@ -559,7 +591,7 @@ export async function billingRoutes(app: FastifyInstance) {
         data: { aiModels: { ...choice } },
         select: { id: true },
       });
-      return { workModels: workModelView(choice, PINNED_MODELS, entitled) };
+      return { workModels: workModelView(choice, PINNED_MODELS, entitled, allowed) };
     },
   );
 
@@ -613,14 +645,16 @@ export async function billingRoutes(app: FastifyInstance) {
       // (llm-credentials.ts ignores a Pro pick stored before).
       const isSettingKey = typeof anthropicApiKey === "string" && anthropicApiKey.trim().length > 0;
       const isPickingProModel = modelRequiresPro(chatModel);
-      if (
-        (isSettingKey || isPickingProModel) &&
-        !isEntitled(await effectivePlan({ id: userId, plan: user.plan }), user.role)
-      ) {
+      const { allowed, mayUseKey } = await modelChoiceOf(user);
+      // A key saved in the same request already brings its models.
+      const outsidePlan =
+        isPickingProModel && !(isSettingKey && mayUseKey) && !allowed.includes(chatModel ?? "");
+      if ((isSettingKey && !mayUseKey) || outsidePlan) {
         return reply.code(403).send({
-          error: isSettingKey
-            ? "BYOK requires an active subscription"
-            : "This model requires an active subscription",
+          error:
+            isSettingKey && !mayUseKey
+              ? "BYOK requires an active subscription"
+              : "This model requires an active subscription",
           code: "ENTITLEMENT_REQUIRED",
         });
       }

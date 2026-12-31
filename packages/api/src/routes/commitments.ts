@@ -7,7 +7,11 @@
  */
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
+import {
+  requireAppAccess,
+  requirePaidUntilNewPlans,
+  requireTaste,
+} from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
 import { recordFeedback } from "../learning/feedback.js";
 import { getTrustScoresBulk, updateTrustScore } from "../learning/trust-score.js";
@@ -62,7 +66,7 @@ export async function commitmentRoutes(app: FastifyInstance) {
   // Paywall (no-op pre-launch): reading the ledger and triaging the user's own
   // rows (status / title / due, delete) are open to the free tier. The
   // fulfillment-path routes spend LLM money (build / rebuild) or create tasks
-  // (materialize), so each carries its own requireEntitled.
+  // (materialize), so each carries its own guard.
   app.addHook("preHandler", requireAppAccess);
 
   // GET /api/commitments — list, optionally filtered by status
@@ -241,7 +245,7 @@ export async function commitmentRoutes(app: FastifyInstance) {
   // ─── Commitment Fulfillment Paths ─────────────────────────────────────────
 
   // GET /api/commitments/:id/path — get or build the fulfillment plan
-  app.get("/:id/path", { preHandler: requireEntitled }, async (request, reply) => {
+  app.get("/:id/path", { preHandler: requirePaidUntilNewPlans }, async (request, reply) => {
     const userId = getUserId(request);
     const { id } = request.params as { id: string };
     const existing = await getCommitment(id);
@@ -255,7 +259,10 @@ export async function commitmentRoutes(app: FastifyInstance) {
   // POST /api/commitments/:id/path/rebuild — force a fresh plan from LLM
   app.post(
     "/:id/path/rebuild",
-    { preHandler: requireEntitled, config: { rateLimit: { max: 20, timeWindow: "1 minute" } } },
+    {
+      preHandler: requirePaidUntilNewPlans,
+      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
+    },
     async (request, reply) => {
       const userId = getUserId(request);
       const { id } = request.params as { id: string };
@@ -271,7 +278,7 @@ export async function commitmentRoutes(app: FastifyInstance) {
   // POST /api/commitments/:id/path/steps/:index/materialize — create task for one step
   app.post(
     "/:id/path/steps/:index/materialize",
-    { preHandler: requireEntitled },
+    { preHandler: requireTaste("from_mail") },
     async (request, reply) => {
       const userId = getUserId(request);
       const { id, index } = request.params as { id: string; index: string };
@@ -288,14 +295,18 @@ export async function commitmentRoutes(app: FastifyInstance) {
   );
 
   // POST /api/commitments/:id/path/materialize-all — create tasks for all steps
-  app.post("/:id/path/materialize-all", { preHandler: requireEntitled }, async (request, reply) => {
-    const userId = getUserId(request);
-    const { id } = request.params as { id: string };
-    const existing = await getCommitment(id);
-    if (!existing || existing.userId !== userId) {
-      return reply.code(404).send({ error: "Commitment not found" });
-    }
-    const result = await materializeAllSteps(userId, id);
-    return { success: true, ...result };
-  });
+  app.post(
+    "/:id/path/materialize-all",
+    { preHandler: requireTaste("from_mail") },
+    async (request, reply) => {
+      const userId = getUserId(request);
+      const { id } = request.params as { id: string };
+      const existing = await getCommitment(id);
+      if (!existing || existing.userId !== userId) {
+        return reply.code(404).send({ error: "Commitment not found" });
+      }
+      const result = await materializeAllSteps(userId, id);
+      return { success: true, ...result };
+    },
+  );
 }

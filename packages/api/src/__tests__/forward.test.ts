@@ -73,6 +73,11 @@ vi.mock("../learning/contact-engagement.js", () => ({ recordContactEngagement: e
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: vi.fn(async () => {}),
   requireOwnSend: vi.fn(async () => {}),
+  requireTaste: () => async () => {},
+  requirePaidUntilNewPlans: async () => {},
+  requireSendOnNewPlans: async () => {},
+  onlyWhatIsThere: () => false,
+  askedFor: () => true,
 }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 

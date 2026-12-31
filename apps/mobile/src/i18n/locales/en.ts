@@ -1417,6 +1417,10 @@ export const en = {
   "sidebar.menu.planUsage": "Plan & usage",
   "sidebar.menu.help": "Help",
   "sidebar.menu.logout": "Log out",
+  "taste.drafts":
+    "This week's free AI drafts are used up. You get new ones next Monday. With Pro they are not counted.",
+  "taste.questions":
+    "This week's free questions are used up. Your message is back in the box: you can ask again next Monday. With Pro questions are not counted.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

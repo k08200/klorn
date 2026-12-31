@@ -26,10 +26,12 @@ vi.mock("../db.js", () => {
   return { prisma, db: prisma };
 });
 vi.mock("../billing/entitlement-guard.js", () => ({
-  requireEntitled: async (
-    _req: unknown,
-    reply: { code: (n: number) => { send: (b: unknown) => unknown } },
-  ) => (entitled.value ? undefined : reply.code(403).send({ error: "ENTITLEMENT_REQUIRED" })),
+  onlyWhatIsThere: () => false,
+  askedFor: () => true,
+  requireTaste:
+    () =>
+    async (_req: unknown, reply: { code: (n: number) => { send: (b: unknown) => unknown } }) =>
+      entitled.value ? undefined : reply.code(403).send({ error: "ENTITLEMENT_REQUIRED" }),
 }));
 vi.mock("../llm/openai.js", () => ({ createCompletion, DRAFT_MODEL: "test-draft-model" }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));

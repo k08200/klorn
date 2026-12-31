@@ -216,6 +216,7 @@ model User {
   sendReceipts               SendReceipt[]
   sendClaims                 SendClaim[]
   freeSendSlots              FreeSendSlot[]
+  weeklyTastes               WeeklyTaste[]
   learnedRules               LearnedRule[]
   apiKeys                    ApiKey[]
   mcpOAuthGrants             McpOAuthGrant[]
@@ -3015,6 +3016,18 @@ model FreeSendSlot {
   createdAt  DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// What a Free account used of its weekly tastes (billing/weekly-taste.ts,
+/// PLANS_V2_ENABLED): a count per week and kind, no address, no content.
+model WeeklyTaste {
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  week   String // The Monday it began on, "YYYY-MM-DD" UTC (billing/ai-week.ts)
+  kind   String // TasteKind (billing/plan-policy.ts)
+  used   Int
+
+  @@id([userId, week, kind])
 }
 
 /// A standing, user-made decision about whether a sender may reach them.

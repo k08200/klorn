@@ -1,3 +1,4 @@
+import { utcDayKey as dayKeyOf, weekStart } from "./billing/ai-week.js";
 import type { db } from "./db.js";
 import { FREE_SEND_WINDOW_MS } from "./mail/free-send-count.js";
 import { NOT_KLORN_ADDRESS } from "./mail/klorn-mailbox.js";
@@ -126,6 +127,10 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   // last day stays, as the daily AI allowance does: a wipe is not a new limit.
   await tx.freeSendSlot.deleteMany({
     where: { userId, createdAt: { lt: new Date(Date.now() - FREE_SEND_WINDOW_MS) } },
+  });
+  // WeeklyTaste: a count per week, no mail data. This week's stays, for the same reason.
+  await tx.weeklyTaste.deleteMany({
+    where: { userId, week: { lt: dayKeyOf(weekStart(new Date())) } },
   });
   // HeldSend: a message held for its undo window (MAIL_V3): recipient, subject
   // and body until it is sent, then the send outcome.

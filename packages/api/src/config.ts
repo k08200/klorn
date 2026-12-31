@@ -172,7 +172,7 @@ export function featureOpenTo(userId: string, envNames: readonly string[]): bool
 // changes nothing while PAYWALL_ENABLED is off: everyone may send then.
 export const FREE_OWN_SEND_FLAG = "FREE_OWN_SEND_ENABLED";
 export function freeOwnSendOpenTo(userId: string): boolean {
-  return featureOpenTo(userId, [FREE_OWN_SEND_FLAG]);
+  return featureOpenTo(userId, [FREE_OWN_SEND_FLAG]) || plansV2OpenTo(userId);
 }
 
 // The plans of 31 Dec 2026 (docs/design/pricing-tiers.md): the weekly AI amounts per
