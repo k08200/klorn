@@ -80,6 +80,32 @@ describe("with PRICE_REQUEST_WORDS_ENABLED on", () => {
     expect(read(body)).toBeNull();
   });
 
+  it.each([
+    "Can you tell me how much the banner would cost?",
+    "How much would it cost to fix the sign?",
+    "배너 견적 부탁드릴게요.",
+    "봄에 이사하는데 입주청소 견적 부탁드려도 될까요?",
+    "请问你们做横幅多少钱？",
+  ])("still reads %j", (body) => {
+    expect(read(body)).not.toBeNull();
+  });
+
+  // Wanted later, asked of another, for resale, inside a company, software work.
+  it.each([
+    "Hey, can you tell me how much the cake was? Also bring your hat.",
+    "Could you ring the cleaning company and get a quote for the office?",
+    "Could you send me the cost breakdown for the website by 5 PM today?",
+    "Would you be able to share your rates for website design? We partner with agencies to outsource work.",
+    "출장 촬영 비용 정산 금액 오늘 5시까지 알려주세요",
+    "아직 상호를 못 정했어요. 간판은 정해지면 그때 견적 부탁드릴게요.",
+    "한솔상사에 간판 금액 얼마로 말씀하셨어요?",
+    "给恒达那个招牌您最后定的什么价？",
+    "招牌先不急，先不用给我报价。",
+    "想代理你们的招牌，请问价格怎么定？",
+  ])("does not read %j as a customer's request", (body) => {
+    expect(read(body)).toBeNull();
+  });
+
   // The price is not the reader's to name, or has been paid already.
   it.each([
     "Can you get a quote from the printer for the flyers? I need it before Friday.",
@@ -150,6 +176,9 @@ describe("with PRICE_REQUEST_WORDS_ENABLED on", () => {
    * unseen now. First scores, requests found and ordinary mails listed:
    * words-first.json   7 to 46 of 79, 0 to 2 of 153
    * words-second.json  10 to 51 of 70, 0 to 3 of 160
+   * words-third.json   8 to 50 of 80, 0 to 5 of 200
+   * words-fourth.json  9 to 54 of 80, 0 to 1 of 200, and nothing changed after it
+   * words-lookalikes.json was written to learn from, so it has no first score.
    */
   const load = (name: string): RequestCase[] =>
     JSON.parse(
@@ -163,6 +192,9 @@ describe("with PRICE_REQUEST_WORDS_ENABLED on", () => {
   it.each([
     { set: "words-first", found: 60, wrong: 0 },
     { set: "words-second", found: 50, wrong: 0 },
+    { set: "words-third", found: 50, wrong: 0 },
+    { set: "words-fourth", found: 54, wrong: 1 },
+    { set: "words-lookalikes", found: 48, wrong: 1 },
   ])("finds at least $found requests in $set, and lists $wrong other mails", (row) => {
     const cases = load(row.set);
     expect(count(cases, true)).toBeGreaterThanOrEqual(row.found);

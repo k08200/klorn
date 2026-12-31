@@ -25,6 +25,8 @@ const db = vi.hoisted(() => ({
   linkedFindFirst: vi.fn(),
   heldCreate: vi.fn(),
   heldUpdateMany: vi.fn(),
+  /** The Google connection; null = never connected, or removed. */
+  tokenFindFirst: vi.fn(),
   heldFindUnique: vi.fn(),
   heldFindFirst: vi.fn(),
   heldUpdate: vi.fn(async () => ({})),
@@ -60,6 +62,7 @@ vi.mock("../db.js", () => {
       update: vi.fn(async () => ({})),
     },
     linkedInboxAccount: { findFirst: db.linkedFindFirst },
+    userToken: { findFirst: db.tokenFindFirst },
     heldSend: {
       create: db.heldCreate,
       updateMany: db.heldUpdateMany,
@@ -98,7 +101,10 @@ vi.mock("../learning/contact-engagement.js", () => ({
   recordContactEngagement: vi.fn(async () => {}),
 }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
-vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: vi.fn(async () => {}) }));
+vi.mock("../billing/entitlement-guard.js", () => ({
+  requireEntitled: vi.fn(async () => {}),
+  requireOwnSend: vi.fn(async () => {}),
+}));
 vi.mock("../routes/email.js", () => ({ safeAttachmentFilename: (name: string) => name }));
 vi.mock("../mail/send-receipt.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../mail/send-receipt.js")>();
@@ -171,6 +177,7 @@ beforeEach(() => {
   }));
   gmail.sendEmail.mockResolvedValue({ success: true, messageId: "sent-1", threadId: "t-1" });
   db.linkedFindFirst.mockResolvedValue(null);
+  db.tokenFindFirst.mockResolvedValue({ id: "token-1" });
   db.heldCreate.mockResolvedValue({ id: "held-1" });
 });
 
@@ -232,6 +239,44 @@ describe("A1 — /compose sends from the account the user picked", () => {
     const res = await compose({ ...MAIL, linkedInboxAccountId: "x".repeat(200) });
     expect(res.statusCode).toBe(400);
     expect(gmail.sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("the main account without Google connected", () => {
+  beforeEach(() => {
+    db.tokenFindFirst.mockResolvedValue(null);
+  });
+
+  for (const [when, delay] of [
+    ["with time to undo", 10],
+    ["without time to undo", 0],
+  ] as const) {
+    it(`${when}: /send and /compose refuse at once, in words, and nothing is held or sent`, async () => {
+      process.env.MAIL_V3 = "true";
+      storedDelay = delay;
+      for (const res of [await send(MAIL), await compose({ ...MAIL })]) {
+        expect(res.statusCode).toBe(501);
+        expect(res.json()).toMatchObject({ code: "SENDER_NOT_CONNECTED" });
+        expect(res.json().error).toContain("Nothing was sent");
+        expect(res.json().error).not.toMatch(/reconnect/i);
+      }
+      expect(db.heldCreate).not.toHaveBeenCalled();
+      expect(gmail.sendEmail).not.toHaveBeenCalled();
+    });
+  }
+
+  it("asks only for the caller's own connection", async () => {
+    await send(MAIL);
+    expect(db.tokenFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: "user-1", provider: "google" } }),
+    );
+  });
+
+  it("another connected account still sends", async () => {
+    process.env.MAIL_V3 = "true";
+    db.linkedFindFirst.mockResolvedValue({ id: "li-1", provider: "OUTLOOK" });
+    const res = await compose({ ...MAIL, linkedInboxAccountId: "li-1" });
+    expect(res.statusCode).toBe(202);
   });
 });
 

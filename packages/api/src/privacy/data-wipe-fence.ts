@@ -104,6 +104,9 @@ export const FENCED_MODELS = [
   "MailTidyShadow",
   // Auto-tidy senders: a sweep running during a wipe must not re-create them.
   "MailTidySender",
+  // Kept coupons: a mail read during a wipe must not re-create the row.
+  "KeptCoupon",
+  "KeptBill",
   // Profile photo: an upload running during a wipe must not re-create the row.
   "ProfilePhoto",
   "LearnedRule",
@@ -170,7 +173,7 @@ export const UNFENCED_MODELS: Record<string, string> = {
   LlmCostLedger: "the daily spend cap itself",
   LlmUsageLog: "usage counts, no content; the wipe deletes them, new usage must still be recorded",
   AnalyticsEvent:
-    "no mail content. Product analytics are written inline by requests; the background writer (mail/quote-request-model-queue.ts) and the close reasons (mail/customer-reply-closed-log.ts) check the wipe themselves before each write (account-write-check.ts)",
+    "no mail content. Product analytics are written inline by requests; the background writers (mail/quote-request-model-queue.ts, mail/told-totals.ts) and the close reasons (mail/customer-reply-closed-log.ts) check the wipe themselves before each write (account-write-check.ts)",
   PmfResponse: "a survey answer the user typed, not derived from mail",
   StoragePurge: "the stored-object purge queue, written by the wipe itself",
   DataWipe: "the fence's own record",
@@ -180,6 +183,8 @@ export const UNFENCED_MODELS: Record<string, string> = {
     "a rules apply the user made: counts and a text hash, no mail data; the wipe deletes it",
   SendClaim:
     "an in-flight Send's claim (mail id + payload hash), released once its receipt is written; that receipt insert is fenced",
+  FreeSendSlot:
+    "how many people a Free user's mail went to and when, no address and no content; the daily send limit itself, so the wipe keeps the last day",
   OrgMembership: "organization membership, an account relationship with no mail data",
   AvailabilityGrant: "the free/busy consent the user sets, no mail data; the wipe resets it",
   ContactAutonomyGrant:

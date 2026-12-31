@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { apiFetch } from "../lib/api";
 import { isEntitlementRefusal } from "../lib/entitlement";
+import { focusFirst } from "../lib/focus-first";
 import { useT } from "../lib/i18n";
 import { serverErrorMessage } from "../lib/server-error";
 import { ProFeatureNotice } from "./pro-feature-notice";
@@ -112,7 +113,7 @@ export function NewEventModal({
     if (!open) return;
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusTimer = window.setTimeout(() => titleInputRef.current?.focus(), 0);
+    const focusTimer = window.setTimeout(() => focusFirst(titleInputRef.current), 0);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         if (!savingRef.current) closeRef.current();

@@ -20,6 +20,7 @@ import { apiFetch } from "../../../lib/api";
 import { useT } from "../../../lib/i18n";
 import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
+import { writeFailure } from "../../../lib/write-failure";
 import { splitBulkOutcome, undoRequest } from "../mail-undo";
 import { UNDO_NOTICE_SECONDS, useLaneMove } from "../use-lane-move";
 import { postReminder } from "./post-reminder";
@@ -149,7 +150,7 @@ export function useMailActions(list: MailList) {
     const failures = results.filter((result) => result.status === "rejected");
     if (failures.length > 0) {
       captureClientError(failures[0].reason, { scope: "email.v2.archive.undo" });
-      setError(t("mailV2.undo.failed"));
+      setError(writeFailure(failures[0].reason, t("mailV2.undo.failed")));
     } else {
       toast(t("mailV2.undo.restored"), "success");
     }
@@ -215,7 +216,12 @@ export function useMailActions(list: MailList) {
     } catch (err) {
       captureClientError(err, { scope: "email.v2.sync" });
       const message = err instanceof Error ? err.message : "";
-      setError(t(isNotConnected(message) ? "mailV2.sync.notConnected" : "mailV2.sync.failed"));
+      setError(
+        writeFailure(
+          err,
+          t(isNotConnected(message) ? "mailV2.sync.notConnected" : "mailV2.sync.failed"),
+        ),
+      );
     } finally {
       setBusy(null);
     }
@@ -234,7 +240,7 @@ export function useMailActions(list: MailList) {
       toast(t("mailV2.reanalyze.done"), "success");
     } catch (err) {
       captureClientError(err, { scope: "email.v2.reanalyze" });
-      setError(t("mailV2.reanalyze.failed"));
+      setError(writeFailure(err, t("mailV2.reanalyze.failed")));
     } finally {
       setBusy(null);
     }

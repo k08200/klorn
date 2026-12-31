@@ -11,6 +11,10 @@ export interface ForwardDraft {
   note: string;
   /** The attachments left out, by id; every other one goes along. */
   leftOut: readonly string[];
+  /** The mail on Home these words come from (lib/unsent-mail.ts). */
+  unsentId?: string;
+  /** It came back here because it was refused. */
+  refused?: boolean;
 }
 
 export const EMPTY_FORWARD: ForwardDraft = { to: "", cc: "", note: "", leftOut: [] };
@@ -75,6 +79,10 @@ export function subscribeForwardReopen(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
+
+/** Somebody wrote in a forward that has not left. */
+export const forwardDraftsWait = (): boolean =>
+  [...kept.values()].some(({ to, cc, note }) => `${to}${cc}${note}`.trim() !== "");
 
 /** Drop everything (sign-out, tests). */
 export function resetForwardDrafts(): void {

@@ -230,8 +230,9 @@ enum MailV3Rules {
         var id: String { value }
     }
 
+    /// An account mail cannot leave from is not offered.
     static func fromOptions(_ inboxes: [InboxOption]) -> [FromOption] {
-        inboxes.map { inbox in
+        inboxes.filter { $0.canSend != false }.map { inbox in
             let enabled = !inbox.needsReconnect
             return FromOption(
                 value: inbox.selectionValue, title: accountName(inbox), address: inbox.email,

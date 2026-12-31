@@ -100,6 +100,7 @@ export function SettingsNav({
   return (
     <nav
       aria-label={t("settings.nav.label")}
+      data-settings-nav=""
       className="mb-6 md:sticky md:top-6 md:mb-0 md:w-56 md:shrink-0 md:self-start"
     >
       <p className="mb-2 hidden px-3 text-role-head text-ink md:block">{t("settings.title")}</p>

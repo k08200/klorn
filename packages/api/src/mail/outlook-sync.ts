@@ -207,6 +207,8 @@ async function persistOutlookMessage(
 /** The undo of a mail cleanup action: the row comes back under its old id, unjudged. */
 export interface RestoreOptions {
   restoreEmailId?: string;
+  /** Gmail's alone: an Outlook mail has no DMARC verdict, so nothing is kept of it. */
+  keepAgain?: boolean;
 }
 
 function reportPersistFailure(args: OutlookMessageArgs, graphId: string, err: unknown): void {

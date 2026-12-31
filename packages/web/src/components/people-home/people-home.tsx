@@ -11,10 +11,13 @@ import { UndoSendToast } from "../mail/undo-send-toast";
 import { MailTidyNotice } from "../mail-tidy-notice";
 import { TrialEndingBanner } from "../trial-ending-banner";
 import EmptyState from "../ui/empty-state";
+import { BillRows } from "./bill-rows";
+import { CouponRows } from "./coupon-rows";
 import { MailSheet } from "./mail-sheet";
 import { usePeopleHome } from "./people-context";
 import { QuietSheet } from "./quiet-sheet";
 import { useReportScam } from "./report-scam";
+import { UnsentMail } from "./unsent-mail";
 import { WaitingSheet } from "./waiting-sheet";
 
 /** First run with nothing connected, as Today v3 does it. */
@@ -69,6 +72,7 @@ export function PeopleHome() {
         <OpenAwaited />
       </Suspense>
       <div className="ph-banners empty:hidden">
+        <UnsentMail />
         <AlertHealthBanner place="today" />
         <AiAllowanceBanner />
         <TrialEndingBanner />
@@ -78,6 +82,8 @@ export function PeopleHome() {
       {selected?.side === "me" && <MailSheet key={selected.key} person={selected} scam={scam} />}
       {selected?.side === "them" && <WaitingSheet key={selected.key} person={selected} />}
       {!selected && <QuietSheet people={people} />}
+      <BillRows />
+      <CouponRows />
       <UndoSendToast />
     </div>
   );

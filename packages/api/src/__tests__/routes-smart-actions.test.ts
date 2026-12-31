@@ -102,7 +102,10 @@ vi.mock("../learning/contact-engagement.js", () => ({
   recordContactEngagement: vi.fn(async () => {}),
 }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
-vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: entitled }));
+vi.mock("../billing/entitlement-guard.js", () => ({
+  requireEntitled: entitled,
+  requireOwnSend: entitled,
+}));
 vi.mock("../routes/email-replies.js", () => replies);
 vi.mock("../routes/calendar.js", () => calendar);
 // The claim's SQL is proven against real Postgres (smart-reply-send-race-pg.test.ts).

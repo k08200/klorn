@@ -475,3 +475,13 @@ export async function shot(page: Page, name: string): Promise<void> {
   await settle(page);
   await page.screenshot({ path: `${SHOTS_DIR}/${name}.png` });
 }
+
+/** Nothing lies over it: along its height, what is on top is the element itself. */
+export const uncovered = (locator: Locator): Promise<boolean> =>
+  locator.evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return [0.1, 0.5, 0.9].every((part) => {
+      const seen = document.elementFromPoint(left + Math.min(width / 2, 60), top + height * part);
+      return seen !== null && (el.contains(seen) || seen === el);
+    });
+  });

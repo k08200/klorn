@@ -55,6 +55,8 @@ const gmail = vi.hoisted(() => ({
 
 vi.mock("../db.js", () => {
   const prisma = {
+    // Google is connected.
+    userToken: { findFirst: async () => ({ id: "google" }) },
     sendReceipt: { create: db.receiptCreate, updateMany: db.receiptUpdateMany },
     linkedInboxAccount: { findFirst: db.linkedFindFirst },
     emailMessage: {
@@ -90,7 +92,10 @@ vi.mock("../analytics.js", () => ({ recordEvent: vi.fn() }));
 const engagement = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock("../learning/contact-engagement.js", () => ({ recordContactEngagement: engagement }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
-vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: vi.fn(async () => {}) }));
+vi.mock("../billing/entitlement-guard.js", () => ({
+  requireEntitled: vi.fn(async () => {}),
+  requireOwnSend: vi.fn(async () => {}),
+}));
 vi.mock("../routes/email.js", () => ({ safeAttachmentFilename: (name: string) => name }));
 vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: vi.fn(async () => ({})) }));
 vi.mock("../learning/voice-profile-extractor.js", () => ({

@@ -1,8 +1,8 @@
 // Pins packages/web/src/lib/server-error.ts. The web package has no unit-test
-// runner (Playwright e2e only), so its pure helper is exercised from here —
-// the util has no imports, which keeps this cross-package import trivial.
+// runner (Playwright e2e only), so its pure helpers are exercised from here.
 import { describe, expect, it } from "vitest";
 import { serverErrorMessage } from "../../../web/src/lib/server-error";
+import { sendFailure, writeFailure } from "../../../web/src/lib/write-failure";
 
 const FALLBACK = "Could not draft a reply.";
 
@@ -92,5 +92,41 @@ describe("serverErrorMessage", () => {
     const sentence = "a".repeat(300);
     const err = new Error(`API 400: {"error":"  ${sentence}  "}`);
     expect(serverErrorMessage(err, FALLBACK)).toBe(sentence);
+  });
+});
+
+describe("a write while the API restarts, and one whose answer was lost", () => {
+  const RESTARTING = new Error('API 503: {"error":"Klorn is restarting.","code":"RESTARTING"}');
+  const OWN = "Klorn is updating. Nothing was sent or changed. Try again in a minute.";
+  const CHECK_SENT =
+    "This email may already have been sent. Check your Sent folder before trying again.";
+
+  it("says in the screen's own words that nothing began", () => {
+    expect(serverErrorMessage(RESTARTING, FALLBACK)).toBe(OWN);
+    expect(writeFailure(RESTARTING, FALLBACK)).toBe(OWN);
+    expect(sendFailure(RESTARTING, FALLBACK, false)).toBe(OWN);
+  });
+
+  it.each([
+    ["no answer", new TypeError("Failed to fetch")],
+    ["an empty 502", new Error("API 502: ")],
+    ["a 502 with the server's words", new Error('API 502: {"error":"Bad gateway."}')],
+    ["a 504", new Error("API 504: ")],
+    ["a 520 page of a server in between", new Error("API 520: <html></html>")],
+    ["a 503 without words", new Error("API 503: ")],
+  ])("a send is never called unsent after %s", (_label, err) => {
+    expect(sendFailure(err, FALLBACK, false)).toBe(CHECK_SENT);
+  });
+
+  it("without a connection from the start the mail cannot have left", () => {
+    expect(sendFailure(new TypeError("Failed to fetch"), FALLBACK, true)).toBe(
+      "Could not reach the server. Check your connection and try again.",
+    );
+  });
+
+  it("a refusal in the API's own words stays as it is", () => {
+    const refused = new Error('API 400: {"error":"Recipient is not valid."}');
+    expect(sendFailure(refused, FALLBACK, false)).toBe("Recipient is not valid.");
+    expect(writeFailure(refused, FALLBACK)).toBe(FALLBACK);
   });
 });

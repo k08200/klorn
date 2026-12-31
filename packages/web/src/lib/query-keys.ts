@@ -92,6 +92,7 @@ export const queryKeys = {
       inbox?: string;
     }) => ["email", "list", params ?? {}] as const,
     inboxes: () => ["email", "inboxes"] as const,
+    unsent: () => ["email", "unsent"] as const,
     subscriptions: () => ["email", "subscriptions"] as const,
     detail: (id: string) => ["email", "detail", id] as const,
     forward: (id: string) => ["email", "forward", id] as const,

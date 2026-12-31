@@ -69,6 +69,8 @@
     z-index: -1;
     width: 100%;
     height: 900px;
+    /* The blue under the arc goes on to the frame's end, whatever its height. */
+    overflow: visible;
     pointer-events: none;
   }
   .ph-frame:not([data-strip="full"]) .ph-light {
@@ -634,6 +636,28 @@
       padding-inline: 40px !important;
     }
   }
+  /* While notices stand at the bottom (notice-stack.tsx) the page ends above
+     them, so they cover nothing of it. The tab bar's room is part of that.
+     With liquid glass they float over the page instead (liquid.css). */
+  @media (width < 37.5rem) {
+    /* While somebody writes they stand at the top (globals.css). */
+    [data-notices]:not([data-liquid])
+      body:not(:has(.ph-send, textarea:not(:placeholder-shown)))
+      .ph-sheet-in {
+      padding-bottom: calc(74px + env(safe-area-inset-bottom) + var(--notice-room, 0px));
+      main {
+        --main-clear: 0px !important;
+      }
+    }
+  }
+  @media (width >= 37.5rem) {
+    [data-notices]:not([data-liquid]) .ph-sheet-in {
+      padding-bottom: calc(24px + var(--notice-room, 0px));
+    }
+    [data-notices]:not([data-liquid]) .ph-sheet main {
+      --main-clear: 0px !important;
+    }
+  }
   .ph-pointer {
     position: absolute;
     left: calc(var(--ph-pointer, -100px) - var(--ph-gap) - 12px);
@@ -673,7 +697,7 @@
   .ph-mail-head [data-testid="lane-switcher"] > button {
     height: 36px !important;
     padding-inline: 12px !important;
-    border-radius: 12px !important;
+    border-radius: var(--ph-round, 12px) !important;
     font-size: 15px !important;
     color: var(--ph-ink-2) !important;
   }
@@ -685,7 +709,7 @@
   .ph-mail-new {
     flex: none;
     min-height: 44px !important;
-    padding-inline: 8px !important;
+    padding-inline: var(--ph-new-pad, 8px) !important;
     font-size: 15px !important;
     font-weight: 600 !important;
     white-space: nowrap;
@@ -898,6 +922,20 @@
     container-type: inline-size;
     letter-spacing: -0.01em;
   }
+  /* With an offer above it, Home fills what is left: Ask stays in the window. */
+  @media (width >= 37.5rem) {
+    main:has(> .ph-home) {
+      display: flex;
+      flex-direction: column;
+    }
+    main > :not(.ph-home) {
+      flex: none;
+    }
+    main > .ph-home {
+      flex: 1 0 auto;
+      min-height: 0;
+    }
+  }
   .ph-banners {
     display: grid;
     gap: 8px;
@@ -1075,6 +1113,67 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ph-ink-2);
+  }
+
+  /* Kept from mail (higher bills, coupons): the sheet's quiet end. */
+  .ph-kept {
+    /* Over the ask bar's own paper, which would cut the line. */
+    position: relative;
+    z-index: 1;
+    padding: 16px 40px 24px;
+    border-top: 1px solid var(--ph-line);
+    font-size: 15px;
+    line-height: 24px;
+  }
+  .ph-kept h2 {
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    color: var(--ph-ink-2);
+    outline: none;
+  }
+  .ph-kept li + li {
+    border-top: 1px solid var(--ph-line);
+  }
+  .ph-kept-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding-block: 8px;
+  }
+  .ph-kept-what {
+    display: flex;
+    flex: 1 1 280px;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .ph-kept-what span {
+    color: var(--ph-ink-2);
+  }
+  .ph-kept-do {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 0;
+  }
+  .ph-kept-do > :is(.ph-pill, .ph-ghost) {
+    padding-inline: 12px;
+  }
+  .ph-kept > .ph-ghost {
+    margin-left: -12px;
+    padding-inline: 12px;
+  }
+  .ph-kept-code {
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  /* A conversation takes the whole sheet. */
+  .ph-home:has(.ph-talk) .ph-kept {
+    display: none;
   }
 
   .ph-answer {
@@ -1382,6 +1481,20 @@
   .ph-send-box:focus-visible {
     outline: 2px solid var(--ph-on-edge);
   }
+  /* However long the mail gets, Send stays in sight at the pane's end. */
+  .ph-send > .ph-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: -8px -22px -22px;
+    padding: 8px 22px 22px;
+    border-radius: 0 0 14px 14px;
+    background: var(--ph-paper);
+  }
+  /* The line being typed stops above those buttons. */
+  main:has(.ph-send) {
+    scroll-padding-bottom: calc(var(--main-clear, 0px) + 104px) !important;
+  }
   .ph-send-error {
     margin-bottom: 16px;
     font-weight: 600;
@@ -1419,6 +1532,36 @@
   .ph-caution ul {
     margin: 4px 0 0 18px;
     list-style: disc;
+  }
+  .ph-unsent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 16px 16px 16px 24px;
+    border-radius: 16px;
+    color: var(--ph-warn-ink);
+    background: var(--ph-warn-bg);
+    box-shadow: inset 0 0 0 1.5px var(--ph-warn-edge);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    h2,
+    b {
+      font-weight: 600;
+    }
+    h2 {
+      font-size: 17px;
+      line-height: 28px;
+    }
+    p span {
+      margin-right: 12px;
+    }
+    .ph-ghost {
+      color: inherit;
+    }
+    .ph-second {
+      color: var(--ph-ink);
+    }
   }
   .ph-event-time {
     width: fit-content;
@@ -1545,6 +1688,15 @@
   }
   .ph-ask:has(.ph-ask-input:focus-visible)::after {
     outline: 2px solid var(--ph-on-edge);
+  }
+
+  /* While a mail is written the bar waits under it, and covers none of it. */
+  .ph-answer:has(> .ph-answer-main:not([hidden]) > .ph-send) > .ph-ask {
+    position: relative;
+    bottom: auto;
+  }
+  .ph-answer:has(> .ph-answer-main:not([hidden]) > .ph-send) > .ph-ask::before {
+    display: none;
   }
 
   /* ── The conversation in the answer's place ──────────────── */
@@ -1730,7 +1882,7 @@
   }
   .ph-cal-head button {
     min-height: 36px;
-    border-radius: 12px !important;
+    border-radius: var(--ph-round, 12px) !important;
     font-size: 15px !important;
     color: var(--ph-ink-2) !important;
     white-space: nowrap;
@@ -2087,12 +2239,20 @@
     .ph-letter {
       padding: 24px 32px;
     }
+    .ph-kept {
+      padding-inline: 32px;
+    }
     .ph-answer {
       padding: 24px 32px 16px;
     }
     .ph-ask {
       position: relative;
       bottom: auto;
+    }
+    /* Beside a bare question there is room for it: it stays in the window. */
+    .ph-answer:not(:has(.ph-send, .ph-talk, .ph-choice)) > .ph-ask {
+      position: sticky;
+      bottom: 16px;
     }
   }
   @container (max-width: 1100px) {
@@ -2145,8 +2305,15 @@
     .ph-send {
       padding: 12px 16px 16px;
     }
+    .ph-send > .ph-actions {
+      margin: -8px -14px -14px;
+      padding: 8px 14px 14px;
+    }
     .ph-banners {
       padding: 16px 24px;
+    }
+    .ph-kept {
+      padding: 16px 24px 24px;
     }
   }
   @media (width < 37.5rem) {
@@ -2217,6 +2384,10 @@
       flex: 1 1 100%;
       margin-right: 0;
     }
+    /* Send has a line of its own here, so its row is higher. */
+    main:has(.ph-send) {
+      scroll-padding-bottom: calc(var(--main-clear, 0px) + 152px) !important;
+    }
   }
   /* A low, narrow window: smaller faces, so the sheet's button clears the tabs. */
   @media (width < 37.5rem) and (height < 600px) {
@@ -2247,6 +2418,11 @@
 :is(.ph-bell, .ph-phone-bar) button[aria-haspopup],
 :is(.ph-bell, .ph-phone-bar) button[aria-haspopup]:hover {
   color: #fff;
+}
+/* The dot beside it lies on dark blue in both themes: the dark theme's inks. */
+:is(.ph-bell, .ph-phone-bar) span:has(+ button[aria-haspopup]) {
+  --state-ok-ink: #6ee7b7;
+  --ink-dim: #8e8e9a;
 }
 /* Icon-only search in a narrow window: the key hint carries its own display. */
 @media (max-width: 1000px) {

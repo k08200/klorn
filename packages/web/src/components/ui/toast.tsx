@@ -29,7 +29,7 @@ function toastDuration(type: Toast["type"]): number {
 }
 
 const TOAST_REGION =
-  "fixed z-[100] flex flex-col pointer-events-none inset-x-4 items-center bottom-[max(calc(134px+env(safe-area-inset-bottom)),152px)] rail:inset-x-auto rail:items-stretch rail:bottom-6 rail:right-6 rail:pb-safe rail:pr-safe";
+  "fixed z-[100] flex flex-col pointer-events-none inset-x-4 items-center bottom-[calc(max(134px+env(safe-area-inset-bottom),152px)+var(--notice-room,0px))] rail:inset-x-auto rail:items-stretch rail:bottom-[calc(24px+var(--notice-room,0px))] rail:right-6 rail:pb-safe rail:pr-safe";
 // One stack per urgency, errors below. The error stack keeps 8px from the
 // other while it shows something; with the other empty, that margin is at the
 // top of a region anchored at the bottom, where it moves nothing.

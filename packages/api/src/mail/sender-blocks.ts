@@ -32,6 +32,7 @@ import {
   MailActionBusyError,
   MailActionNotStartedError,
   type MailActionSource,
+  UNDO_ITEM_STATUSES,
 } from "./mail-action-ledger.js";
 import {
   consumePlan,
@@ -41,7 +42,7 @@ import {
   releasePlan,
   resolveSelector,
 } from "./mail-action-plan.js";
-import { UNDO_ITEM_STATUSES, undoMailBatch } from "./mail-action-undo.js";
+import { undoMailBatch } from "./mail-action-undo.js";
 import { type ExecuteResult, executeMailAction } from "./mail-actions.js";
 import { isNoReplyAddress } from "./outbound-message.js";
 import { pinnedTierFromRules } from "./pin-match.js";

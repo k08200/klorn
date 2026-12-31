@@ -1260,3 +1260,43 @@ body {
     animation: none;
   }
 }
+
+/* One button for one thing: while the update card stands, its button also
+   brings back a file that is missing (lib/missing-files.ts). */
+body:has([data-update-card]) #klorn-missing-files {
+  display: none !important;
+}
+
+/* The notices at the bottom (notice-stack.tsx). A low window has room for one:
+   the most urgent. */
+@media (height < 700px) {
+  #klorn-notices:has([data-update-card]) > :not([data-update-card]),
+  #klorn-notices:not(:has([data-update-card])) > :not(:last-child) {
+    display: none;
+  }
+}
+/* A low calendar needs its hours: a question can wait, a new version is shown. */
+@media (height < 700px) {
+  body:has(.ph-cal-grid) #klorn-notices:not(:has([data-update-card])) > * {
+    display: none;
+  }
+}
+/* The window of a new mail stands at the bottom right: they stand beside it. */
+@media (width >= 37.5rem) {
+  body:has([data-docked-compose]) #klorn-notices {
+    left: 24px;
+    translate: none;
+  }
+}
+
+/* On a phone they stand where Send is. While somebody writes, or an answer waits
+   to be sent, they go to the top and take no room at the bottom. */
+@media (width < 37.5rem) {
+  body:has(.ph-send, textarea:not(:placeholder-shown)) {
+    --notice-room: 0px;
+    #klorn-notices {
+      top: calc(env(safe-area-inset-top) + 8px);
+      bottom: auto;
+    }
+  }
+}

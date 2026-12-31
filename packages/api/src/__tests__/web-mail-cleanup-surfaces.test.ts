@@ -68,7 +68,8 @@ describe("the reader's Delete button (from 768px)", () => {
     const actions = read("[id]/_v2/reader-actions.tsx");
     const row = functionBody(actions, "ReaderActionsRow");
     expect(row).toMatch(/onClick=\{props\.onDelete\}/);
-    expect(row).toMatch(/sections=\{\[rowMore\]\}/);
+    // Only where the row has no room for the button does More take Delete in.
+    expect(row).toMatch(/sections=\{\[few \? fewMore : rowMore\]\}/);
     // The phone has no such button: its More keeps Delete.
     expect(functionBody(actions, "ReaderPhoneMore")).toMatch(
       /sections=\{\[remind, lanes, more\]\}/,

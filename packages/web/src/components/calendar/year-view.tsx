@@ -39,23 +39,6 @@ export function YearView({
   const [focusKey, setFocusKey] = useState(initialFocus);
   useEffect(() => setFocusKey(initialFocus), [initialFocus]);
   const rootRef = useRef<HTMLDivElement>(null);
-  const [moreBelow, setMoreBelow] = useState(false);
-  const updateMoreBelow = () => {
-    const el = rootRef.current;
-    if (!el) return;
-    const next = el.scrollTop + el.clientHeight < el.scrollHeight - 4;
-    setMoreBelow((prev) => (prev === next ? prev : next));
-  };
-  // Re-check when the box resizes (window, rail, the year's own layout).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: updateMoreBelow reads only the ref and a state setter.
-  useEffect(() => {
-    const el = rootRef.current;
-    if (!el) return;
-    updateMoreBelow();
-    const observer = new ResizeObserver(updateMoreBelow);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [months]);
   const moveFocus = (next: string) => {
     if (next.slice(0, 4) !== year) return;
     setFocusKey(next);
@@ -106,12 +89,12 @@ export function YearView({
   );
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-hairline bg-surface-panel">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-card border border-hairline bg-surface-panel">
       {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow-key navigation between the year's day buttons (roving tabindex); every day is itself a button. */}
       <div
         ref={rootRef}
         onKeyDown={onKeyDown}
-        onScroll={updateMoreBelow}
+        data-cal-scroll
         className="min-h-0 flex-1 overflow-y-auto p-3"
       >
         <ul className="grid grid-cols-1 gap-x-6 gap-y-5 min-[520px]:grid-cols-2 min-[900px]:grid-cols-3 min-[1280px]:grid-cols-4">
@@ -187,14 +170,6 @@ export function YearView({
           })}
         </ul>
       </div>
-      {/* The months below the fold sit in this box's own scroll; a fade at its
-          bottom edge says there is more, and goes once the end is in view. */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-surface-panel to-transparent transition-opacity motion-reduce:transition-none ${
-          moreBelow ? "opacity-100" : "opacity-0"
-        }`}
-      />
     </div>
   );
 }

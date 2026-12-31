@@ -23,6 +23,7 @@ import { INTERACTIVE_TX_OPTIONS, prisma } from "../db.js";
 import { resolveAttentionForEmails } from "../judge/attention-resolve.js";
 import { noteEmailOutcomes } from "../judge/user-outcome.js";
 import { logDbFailure } from "../report-db-failure.js";
+import { dropKeptOfDeleted } from "./kept-rows.js";
 import {
   assertActionClaim,
   LEAVES_INBOX,
@@ -206,6 +207,7 @@ async function commitChunk(
     await applyLocal(db, claim.ids.userId, action, done);
     await claim.finish?.(db, outcomes);
   }, INTERACTIVE_TX_OPTIONS);
+  await dropKeptOfDeleted(claim.ids.userId, done, claim.ids.batchId);
   return done;
 }
 

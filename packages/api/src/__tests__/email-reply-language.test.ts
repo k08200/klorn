@@ -51,6 +51,15 @@ describe("generateSmartReply language handling", () => {
     });
   });
 
+  it("is not signed with the product's name, unless the template says it", async () => {
+    const content = "네, 좋습니다.\n\n감사합니다.\nKlorn 드림";
+    createCompletion.mockResolvedValue({ choices: [{ message: { content } }] });
+    expect(await generateSmartReply("Confirm the meeting", EMAIL)).toBe(
+      "네, 좋습니다.\n\n감사합니다.",
+    );
+    expect(await generateSmartReply("Sign as Klorn", EMAIL)).toBe(content);
+  });
+
   it("instructs the model to reply in the incoming email's language", async () => {
     await generateSmartReply("Confirm the meeting", EMAIL, "user-1");
 

@@ -14,7 +14,7 @@ import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
 import { apiFetch } from "../../../../lib/api";
 import { useAuth } from "../../../../lib/auth";
-import { BILLING_PLANS } from "../../../../lib/billing-plans";
+import { BILLING_PLANS, FREE_OWN_MAIL_KEY } from "../../../../lib/billing-plans";
 import { openBillingPortal } from "../../../../lib/billing-portal";
 import {
   checkoutConfirmationLine,
@@ -58,6 +58,8 @@ interface BillingStatus {
   renewsAt?: string | null;
   /** ISO date access ends when a cancellation is scheduled. */
   cancelAt?: string | null;
+  /** Free includes sending your own mail. Undefined (older API) = no. */
+  freeOwnSend?: boolean;
   /** True when the in-app cancel route can act (Paddle subscription on file). */
   canCancelInApp?: boolean;
 }
@@ -361,7 +363,10 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               )}
 
               <ul className="mb-6 flex-1 space-y-2">
-                {plan.featureKeys.map((fKey) => (
+                {(plan.key === "FREE" && status?.freeOwnSend
+                  ? [...plan.featureKeys, FREE_OWN_MAIL_KEY]
+                  : plan.featureKeys
+                ).map((fKey) => (
                   <li key={fKey} className="flex items-start gap-2 text-role-body text-ink-2">
                     <span aria-hidden="true" className="mt-0.5 text-state-ok-ink">
                       ✓
@@ -424,7 +429,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
         })}
       </div>
 
-      <PlanDetails embedded={embedded} />
+      <PlanDetails embedded={embedded} freeOwnSend={status?.freeOwnSend === true} />
     </div>
   );
 }
@@ -482,7 +487,7 @@ const PLAN_FAQ = [
   { qKey: "billing.faq.paymentMethods.q", aKey: "billing.faq.paymentMethods.a" },
 ];
 
-function PlanDetails({ embedded }: { embedded: boolean }) {
+function PlanDetails({ embedded, freeOwnSend }: { embedded: boolean; freeOwnSend: boolean }) {
   const { t } = useT();
   // One level under the billing heading: h2 on /billing, h3 in Settings.
   const Heading = embedded ? "h3" : "h2";
@@ -500,6 +505,9 @@ function PlanDetails({ embedded }: { embedded: boolean }) {
             <dt className="text-role-body font-semibold text-ink">{t(item.qKey)}</dt>
             <dd className="mt-1.5 text-role-body leading-relaxed text-ink-2">
               {t(item.aKey, { price: PRO_PRICE_WEB })}
+              {freeOwnSend && item.aKey === "billing.faq.freeVsPro.a" && (
+                <> {t("billing.faq.freeVsPro.ownMail")}</>
+              )}
             </dd>
           </div>
         ))}
