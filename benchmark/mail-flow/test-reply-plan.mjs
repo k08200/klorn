@@ -421,6 +421,7 @@ test("the answer lies in another place: the same question is not asked again", (
   const why = (x) => run(plan, { ...second, ...x }, { mail, mails: [asked, beside] }).why;
   assert.deepEqual(why({}), []);
   assert.equal(why({ answer_elsewhere: "It is on your page." }).length, 1);
+  assert.equal(why({ mistaken: "We are sorry that your train was cancelled." }).length, 1);
 });
 
 test("what stays with the owner after set 19: refused, closing soon, half solved", () => {

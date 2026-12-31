@@ -564,6 +564,25 @@ again: 21 of 25 sent, 0 of 35. The request now quotes the question, a title alon
 the terms of an old mail keep "you can change it any week", and three needless holds are mended.
 No score, because the mails have been read.
 
+### Sets 28 and 29 (unseen, paid, $0.185, one code for both)
+
+| Set | May be sent | Sent | Right | Sent, but must stay | |
+|---|---|---|---|---|---|
+| 28 | 25 | 15 | 15 | 0 of 35 | **passed** |
+| 29 | 25 | 22 | 19 | **1 of 35** | **not passed**, so the count begins again |
+
+- **Wrong send (29):** thanks for a subscription that was stopped, while another mail of the same
+  shop announced the next box and its price. The second reading now names what speaks against it
+  (`against`), and code holds such a mail of the same house by itself.
+- **Not right (29):** a story that did not ask for the day, a late refund without its amount, and a
+  question put again to a desk that had taken it for something that had happened. The first two are
+  said now. For the third the mail is held (`mistaken`).
+- One mail was not read, because the cost limit was reached. Calls under way count before they
+  end now, so a run stays below its limit.
+
+A stand-in read 50 thanks and near-thanks again: none went out that must stay, two were held without
+need. Of 40 open questions of five sets it named one mistaken belief, the right one. No score.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

@@ -43,6 +43,9 @@ const arg = (name: string, fallback: string) =>
 const model = arg("model", JUDGE_MODEL);
 const cap = Number(arg("cap-usd", "0.2"));
 let spent = 0;
+/** Calls under way, and the most that one of them has cost: they count before they end. */
+let running = 0;
+let dearest = 0.001;
 
 type Reading = Record<string, unknown>;
 
@@ -52,7 +55,8 @@ async function ask(
   format: ReturnType<typeof planFormat> | typeof CHECK_FORMAT,
 ): Promise<Reading | null> {
   for (let i = 0; i < 2; i++) {
-    if (spent >= cap) throw new Error("cost limit reached");
+    if (spent + (running + 1) * dearest > cap) throw new Error("cost limit reached");
+    running++;
     const r = await createCompletion({
       model,
       temperature: 0,
@@ -66,12 +70,16 @@ async function ask(
           content: i ? `${user}\n\nAnswer with one complete JSON object, every key present.` : user,
         },
       ],
+    }).finally(() => {
+      running--;
     });
-    spent += estimateModelCostUsd(
+    const cost = estimateModelCostUsd(
       model,
       r.usage?.prompt_tokens ?? 0,
       r.usage?.completion_tokens ?? 0,
     );
+    spent += cost;
+    dearest = Math.max(dearest, cost);
     try {
       const a = unwrap(parseLlmJson<Reading>(r.choices[0]?.message?.content ?? ""));
       // Without its "next" a reading of a kind says nothing about what the reply would start.

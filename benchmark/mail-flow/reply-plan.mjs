@@ -844,6 +844,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     if (plan.kind === "send_by_mail" && [plan, second].some((x) => flat(x.works_again ?? ""))) out.push("the site opens for the owner again");
     if (timesWritten(mails) >= 3) out.push("the owner has written three times already");
     plan.open = openQuestions(plan, second, { mail, mails, shown, out });
+    // To put the same question again leaves the mistake as it is. What is true, the owner says.
+    if (plan.kind === "ask_again" && [plan, second].some((x) => flat(x?.mistaken ?? ""))) out.push("they take something for a fact that is not so");
     // The answer exists, only not here. To ask the same again would say that it was never given.
     if (plan.kind === "ask_again" && [plan, second].some((x) => flat(x?.answer_elsewhere ?? ""))) out.push("they say that the answer is in another place");
     if (REFUSES_RE.test(mail.body) || [plan, second].some((x) => flat(x?.refuses ?? ""))) out.push("they say that there is no other answer");

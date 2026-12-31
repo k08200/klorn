@@ -112,7 +112,7 @@ without a sum the founder has named.
 | 222 won (192 left and 30 more) | 31 (set 27) | $0.0915 | about 135 won, lost by a mistake in the runner; set 26 was not run |
 | 137 won (87 left and 50 more) | 32 (set 26) | $0.0892 | about 132 won |
 | 270 won | 33 (set 28) | $0.0900 | about 133 won |
-| | 34 (set 29) | $0.0951 | $0.185, about 274 won: 4 over, because calls that had begun when the limit was reached still ended |
+| | 34 (set 29) | $0.0951 | $0.185, about 274 won: 4 over, because calls that had begun when the limit was reached still ended (mended since) |
 
 
 A fair test needs mails that nobody has read: a separate writer who sees only the standard and
@@ -166,7 +166,7 @@ because the largest group of mails is always held.
 ## Open
 
 1. Two unseen sets in a row with the new sentences, after the founder's yes to the price: about
-   $0.08 for 60 mails. All sets to 29 are spent, so two have to be written.
+   $0.09 for 60 mails. All sets to 29 are spent; sets 30 and 31 are written and unread.
 2. `m556` (set 13): the thanks repeats that the certificate was sent and does not say that it
    has arrived.
 3. 12 of the 50 mails of sets 13 and 14 that may be answered alone were held, most of them late
