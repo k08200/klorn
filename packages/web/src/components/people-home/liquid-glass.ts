@@ -3,11 +3,9 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-/** What floats over the frame's light or over a mail: its edge bends what passes behind. */
+/** What floats over a mail or a list: its edge bends what passes behind. The bars
+    on the blue frame have nothing moving behind them, and there it cost frames. */
 const LENSES = [
-  ".ph-strip",
-  ".ph-nav",
-  ".ph-search",
   '[data-float="back"]',
   '[data-float="ends"]',
   '[data-float="group"]',

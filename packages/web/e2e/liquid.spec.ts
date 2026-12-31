@@ -360,14 +360,14 @@ for (const [width, height] of [
 
 test("the bars bend the light behind them where the browser can", async ({ page, browserName }) => {
   await page.setViewportSize({ width: 1655, height: 875 });
-  await open(page, "/today");
+  await open(page, "/email/e-1?markRead=false");
   const lens = await page
-    .locator(".ph-strip")
+    .locator('[data-float="group"]')
     .evaluate((el) => (el as HTMLElement).style.getPropertyValue("--lg-lens"));
   expect(lens !== "").toBe(browserName === "chromium");
   // What the browser really made of it.
   console.log(
-    `glass in ${browserName}: ${await page.locator(".ph-strip").evaluate((el) => getComputedStyle(el).backdropFilter)}`,
+    `glass in ${browserName}: ${await page.locator('[data-float="group"]').evaluate((el) => getComputedStyle(el, "::before").backdropFilter)}`,
   );
   await shot(page, `liquid-strip-${browserName}`);
 });
