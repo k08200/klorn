@@ -15,6 +15,13 @@ export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_l
 const FROM_CALENDAR = ["offer_times", "confirm_time"];
 
 /** Some answers come wrapped once more: {"value": {...}}, or with a part of them as text. */
+/**
+ * A list that came as a text or an object is a broken answer. One that is missing is not: the model
+ * often leaves out what does not belong to the kind.
+ */
+export const listsHold = (answer, properties) =>
+  Object.entries(properties).every(([k, v]) => v.type !== "array" || answer[k] === undefined || answer[k] === null || Array.isArray(answer[k]));
+
 export function unwrap(x) {
   const y = x && typeof x === "object" && x.kind === undefined && x.value?.kind ? x.value : x;
   if (!y || typeof y !== "object") return y;
@@ -610,21 +617,37 @@ export function choiceText(plan, calendar) {
  * A wish from an earlier mail ("never on Wednesdays") is easily lost when the days are worked out.
  * So the times themselves are held against every mail once more, and only those that fit are offered.
  */
-export function keepChoice(plan, check, { calendar, owner, mail }) {
+export function keepChoice(plan, check, { calendar, owner, mail, mails }) {
   // Without the third reading, an hour that code sees and the first two leave out holds the mail.
   if (plan.unread && !(check?.limits ?? []).some((x) => limitsAnHour(x.words))) return ["an hour that limits them is left out"];
   if (!check && !plan.fresh) return [];
   if (!check?.kind || !Array.isArray(check.fit)) return ["the times were not checked"];
   // The owner by name. The one who writes asks for no time of their own: that is a slip of the reading.
   const who = low(check.whose);
-  const known = who === "owner" || (who.length > 2 && [owner, flat(mail?.from).replace(/<.*/, "")].some((x) => x && low(x).includes(who)));
+  const signed = who.length > 1 && low(mail?.body ?? "").slice(-30).includes(who);
+  const known = who === "owner" || signed || (who.length > 2 && [owner, flat(mail?.from).replace(/<.*/, "")].some((x) => x && low(x).includes(who)));
   if (!known) return ["they ask for the time of somebody else"];
-  if (check.kind !== "open") return ["they name the times to choose from"];
+  // Days are no choice between hours: without two hours in the mail there is nothing to choose from.
+  if (check.kind !== "open" && !(mail && (clockWords(mail.body).match(/\d{1,2}:\d{2}/g) ?? []).length < 2)) return ["they name the times to choose from"];
   // "Two hours at least" stood in an earlier mail and both readings missed it.
   const length = plan.choice[0] ? (plan.choice[0].end - plan.choice[0].start) / 60_000 : 0;
   if (Number(check.minutes) > length) return ["it takes longer than the times that are free"];
   const broken = new Set((check.limits ?? []).flatMap((x) => x.breaks ?? []));
-  plan.slots = pickTimes(plan.choice.filter((_, i) => check.fit.includes(i + 1) && !broken.has(i + 1)), calendar.zone);
+  let fit = plan.choice.filter((_, i) => check.fit.includes(i + 1) && !broken.has(i + 1));
+  // An hour that limits somebody has one good side. Times on both sides of it: the smaller side was overlooked.
+  for (const x of check.limits ?? []) {
+    if (!limitsAnHour(x.words)) continue;
+    const theirs = (x.mail === "new" || (mails ?? []).find((m) => m.id === x.mail)?.dir === "in") && plan.time?.zone && isZone(plan.time.zone) ? plan.time.zone : calendar.zone;
+    for (const [, h, min] of clockWords(x.words).matchAll(/(\d{1,2}):(\d{2})/g)) {
+      const at = [Number(h), Number(h) + 12].filter((y) => y < 24).map((y) => `${String(y).padStart(2, "0")}:${min}`).filter((y) => hourSaid(x.words, y));
+      const hour = at.find((y) => y >= "08:00") ?? at[0];
+      if (!hour) continue;
+      const before = fit.filter((s) => clockIn(s.end, theirs) <= hour);
+      const after = fit.filter((s) => clockIn(s.start, theirs) >= hour);
+      if (before.length && after.length) fit = before.length > after.length ? before : after.length > before.length ? after : [];
+    }
+  }
+  plan.slots = pickTimes(fit, calendar.zone);
   return plan.slots.length ? [] : ["not enough free times that fit what they and the owner have written"];
 }
 const KO_HOUR = { 열한: 11, 열두: 12, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 한: 1, 두: 2, 세: 3, 네: 4, 열: 10 };

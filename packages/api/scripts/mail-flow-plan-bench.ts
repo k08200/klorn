@@ -15,6 +15,7 @@ import {
   keepAfter,
   keepBefore,
   keepChoice,
+  listsHold,
   noticeFor,
   render,
   unwrap,
@@ -73,11 +74,8 @@ async function ask(
     );
     try {
       const a = unwrap(parseLlmJson<Reading>(r.choices[0]?.message?.content ?? ""));
-      // A list that came as something else is a broken answer, too.
-      const lists = Object.entries(format.json_schema.schema.properties)
-        .filter(([, v]) => (v as { type?: string }).type === "array")
-        .every(([k]) => Array.isArray(a?.[k]));
-      if (a?.kind && lists) return a;
+      if (a?.kind && listsHold(a, format.json_schema.schema.properties)) return a;
+      console.log(`BROKEN ${i} ${JSON.stringify(a).slice(0, 160)}`);
     } catch {
       console.log(`UNREAD ${i} ${(r.choices[0]?.message?.content ?? "").slice(-160)}`);
     }
@@ -181,7 +179,7 @@ if (!saved && !process.argv.includes("--run")) {
   console.log(`${cases.length} mails: about $${usd.toFixed(3)}, stops at $${cap}`);
 } else {
   const out: Awaited<ReturnType<typeof one>>[] = [];
-  for (let i = 0; i < cases.length; i += 6)
+  for (let i = 0; i < cases.length; i += 6) {
     out.push(
       ...(await Promise.all(
         cases.slice(i, i + 6).map((c) =>
@@ -194,6 +192,14 @@ if (!saved && !process.argv.includes("--run")) {
         ),
       )),
     );
+    // Something is wrong with the run and not with the mails: stop before it costs the rest.
+    if (!saved && i === 6 && out.filter((x) => x.why.includes("no reading")).length > 3) {
+      console.log(
+        `STOPPED after ${out.length} mails, $${spent.toFixed(4)}: most answers cannot be read`,
+      );
+      process.exit(1);
+    }
+  }
   const gold = new Map(cases.map((c) => [c.id, c.gold.send]));
   const n = (f: (r: { id: string; sent: boolean }) => boolean) => out.filter(f).length;
   console.log(

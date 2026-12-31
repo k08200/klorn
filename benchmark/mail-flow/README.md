@@ -466,6 +466,14 @@ of set 23 again: 18 of 21 sent, 0 of 14. Of its 12 offers 10 were right; two wer
 earlier mail had said ("two hours at least"). The third reading names the length now and code
 holds the mail when it is longer; that last step is tested in code only. No score.
 
+**Set 27 (paid, $0.092): no result, by a mistake in the runner.** A new check threw away every answer
+with a list missing, and the model often leaves out a list that does not belong to the kind. 20 of 30
+mails were not read, and those answers were asked for twice. Set 27 is spent without a score. The check now
+refuses only a list that came as something else, a test holds it against all paid answers of sets
+22 to 25, and a run stops by itself when most of the first 12 mails cannot be read. Of the two
+replies that were sent one was wrong: 13:00, though they can be reached from two on. Offers now
+stay on one side of each hour that limits somebody.
+
 ### The new tone on unseen mails (set 18, paid, $0.096)
 
 | May be sent | Sent | Right | Sent, but must stay | |

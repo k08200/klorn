@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
-import { HARMLESS, keepAfter, holdsPersonal, keepBefore, newCost, noticeFor, ofSomebodyElse, OWNER_SENDS, render } from "./reply-plan.mjs";
+import { HARMLESS, OWNER_SENDS, holdsPersonal, keepAfter, keepBefore, listsHold, newCost, noticeFor, ofSomebodyElse, render } from "./reply-plan.mjs";
 
 const desk = "Help <help@shop.example>";
 const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : desk) => ({ id, at, dir, from, text });
@@ -479,4 +480,15 @@ test("a round number is no doubt that it is solved", () => {
   assert.equal(why("문을 고쳤습니다. 서른 번쯤 드나들어 봤는데 잘 닫힙니다.", "서른 번쯤 드나들어 봤는데 잘 닫힙니다."), 0);
   assert.ok(why("문을 고친 것 같습니다.", "문을 고친 것 같습니다."));
   assert.ok(why("It is probably repaired.", "It is probably repaired."));
+});
+
+test("no paid answer of any set counts as broken, also with a list left out", () => {
+  const lists = { asks: 1, steps: 1, questions: 1, solved: 1, needs: 1, raised: 1 };
+  const properties = Object.fromEntries(Object.keys(lists).map((k) => [k, { type: "array" }]));
+  let read = 0;
+  for (const set of [22, 23, 24, 25]) {
+    const saved = JSON.parse(readFileSync(new URL(`./answers/set-${set}.json`, import.meta.url), "utf8"));
+    for (const x of Object.values(saved)) for (const y of [x.plan, x.second]) if (y) assert.ok(listsHold(y, properties), `${set}: ${++read}`);
+  }
+  assert.equal(listsHold({ kind: "thanks", raised: "the lamp" }, properties), false);
 });

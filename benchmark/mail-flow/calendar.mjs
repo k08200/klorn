@@ -220,7 +220,7 @@ export const weekdaysNamed = (text) => WEEKDAYS.filter(([re]) => re.test(text)).
 export function daysMeant(text, today) {
   const monday = addDays(today, -((weekdayOf(today) + 6) % 7));
   const t = text.replace(/\bday after tomorrow\b/gi, "모레").replace(/大后天|大後天/g, "글피");
-  const near = [[/내일|(?<![가-힣])낼(?![가-힣])|\b(?:tomorrow|tmrw?|tomoz)\b|明天|明儿|明兒/i, 1], [/모레|后天|後天/, 2], [/글피/, 3]].filter(([re]) => re.test(t)).map(([, n]) => n);
+  const near = [[/내일|(?<![가-힣])낼(?![가-힣])|\b(?:tomorrow|tmrw?|tomoz)\b|明天|明儿|明兒|聽日|听日/i, 1], [/모레|后天|後天|後日/, 2], [/글피/, 3]].filter(([re]) => re.test(t)).map(([, n]) => n);
   if (near.length) return [addDays(today, near[0]), addDays(today, near.at(-1))];
   if (/다다음 ?주|\bweek after next\b|下下(?:周|週|星期)/i.test(text)) return [addDays(monday, 14), addDays(monday, 20)];
   if (/다음 ?주|\bnext week\b|下(?:周|週|星期|礼拜|禮拜)/i.test(text)) return [addDays(monday, 7), addDays(monday, 13)];

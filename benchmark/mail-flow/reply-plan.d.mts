@@ -27,7 +27,7 @@ export declare function choiceText(plan: Record<string, unknown>, calendar: unkn
 export declare function keepChoice(
   plan: Record<string, unknown>,
   check: Record<string, unknown> | null,
-  x: { calendar?: unknown; owner?: string; mail?: NewMail },
+  x: { calendar?: unknown; owner?: string; mail?: NewMail; mails?: ThreadMail[] },
 ): string[];
 export declare function holdsPersonal(text: string): boolean;
 export declare function noticeFor(
@@ -35,3 +35,8 @@ export declare function noticeFor(
   why: string[],
   x: { mail: NewMail; lang: string },
 ): string | null;
+/** Every field that the format wants as a list is a list, or was left out. */
+export declare function listsHold(
+  answer: Record<string, unknown>,
+  properties: Record<string, unknown>,
+): boolean;

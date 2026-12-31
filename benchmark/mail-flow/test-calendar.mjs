@@ -390,3 +390,13 @@ test("a time that would say yes to more than a time is for the owner; their own 
   assert.deepEqual(at("本所12楼"), []);
   assert.equal(at("本所9楼").length, 1);
 });
+
+test("an hour that limits somebody: offers stay on one side of it", () => {
+  const calendar = { zone: "Asia/Seoul", events: [] };
+  const choice = freeTimes(calendar, { now, from: "2027-05-10", to: "2027-05-14", all: true });
+  const plan = { kind: "offer_times", fresh: true, choice, time: { zone: null } };
+  const limits = [{ mail: "t1", words: "제가 전화를 받을 수 있는 건 오후 2시부터입니다.", breaks: [] }];
+  const fit = choice.map((s, i) => [clockIn(s.start, "Asia/Seoul"), i + 1]).filter(([c]) => c >= "13:00").map(([, i]) => i);
+  assert.deepEqual(keepChoice(plan, { whose: "owner", kind: "open", limits, fit }, { calendar }), []);
+  assert.ok(plan.slots.every((s) => clockIn(s.start, "Asia/Seoul") >= "14:00"));
+});
