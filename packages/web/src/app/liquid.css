@@ -1,0 +1,205 @@
+/* Liquid glass (LIQUID_GLASS; components/people-home/liquid-glass.ts).
+   Glass is what floats over the page: bars, buttons, menus, notices. A mail's
+   text, long lists and what is typed stay solid. No glass on glass: inside a
+   glass bar a button is only a lighter spot. One set of tokens for all pages.
+   Text on glass keeps 4.5:1 over the brightest and the darkest ground (the
+   fill carries it, not the blur). */
+[data-liquid] {
+  /* Over the blue frame: dark glass, light words, in both themes. */
+  --lg-frame-fill: linear-gradient(180deg, rgb(10 28 92 / 0.5), rgb(7 20 70 / 0.62));
+  --lg-frame-blur: blur(6px) saturate(1.7) brightness(1.04);
+  --lg-frame-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.62), inset 1px 0 0 rgb(255 255 255 / 0.24),
+    inset -1px 0 0 rgb(255 255 255 / 0.18), inset 0 -1px 0 rgb(160 196 255 / 0.42),
+    inset 0 10px 18px -12px rgb(255 255 255 / 0.5), inset 0 -14px 22px -16px rgb(110 170 255 / 0.55),
+    0 14px 34px -10px rgb(2 8 36 / 0.6);
+  --lg-frame-spot: linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.16));
+  --lg-frame-spot-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    0 2px 8px rgb(2 8 36 / 0.3);
+  /* Over the white sheet: light glass with the ground's blue in it. */
+  --lg-fill: linear-gradient(180deg, rgb(255 255 255 / 0.86), rgb(226 237 255 / 0.74));
+  --lg-fill-hover: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(214 229 255 / 0.86));
+  --lg-blur: blur(18px) saturate(1.8);
+  --lg-rim:
+    inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 1px rgb(52 96 196 / 0.2),
+    inset 0 -8px 14px -10px rgb(92 140 255 / 0.4), 0 8px 22px -8px rgb(24 62 160 / 0.3);
+  --lg-spot: rgb(255 255 255 / 0.72);
+  /* Menus and notices carry sentences: thicker. */
+  --lg-thick: linear-gradient(180deg, rgb(255 255 255 / 0.93), rgb(231 240 255 / 0.88));
+  --lg-ground:
+    radial-gradient(70% 46% at 100% 0%, rgb(120 170 255 / 0.34), transparent 70%),
+    radial-gradient(60% 44% at 0% 100%, rgb(96 150 255 / 0.3), transparent 72%),
+    radial-gradient(46% 38% at 78% 92%, rgb(126 214 255 / 0.28), transparent 72%), #f4f8ff;
+  --lg-tint: linear-gradient(180deg, #3f78f5, #1d4fd7 58%, #1a47c4);
+  --lg-tint-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    inset 0 -8px 14px -8px rgb(150 196 255 / 0.6), 0 10px 24px -6px rgb(29 79 215 / 0.5);
+}
+.dark[data-liquid] {
+  --lg-fill: linear-gradient(180deg, rgb(58 72 108 / 0.72), rgb(30 40 68 / 0.76));
+  --lg-fill-hover: linear-gradient(180deg, rgb(74 92 138 / 0.8), rgb(40 54 92 / 0.82));
+  --lg-rim:
+    inset 0 1px 0 rgb(206 224 255 / 0.42), inset 0 0 0 1px rgb(180 206 255 / 0.16),
+    inset 0 -8px 14px -10px rgb(92 140 255 / 0.5), 0 10px 26px -8px rgb(0 0 0 / 0.6);
+  --lg-spot: rgb(150 184 255 / 0.16);
+  --lg-thick: linear-gradient(180deg, rgb(38 48 78 / 0.93), rgb(22 29 50 / 0.94));
+  --lg-ground:
+    radial-gradient(70% 46% at 100% 0%, rgb(44 92 220 / 0.34), transparent 70%),
+    radial-gradient(60% 44% at 0% 100%, rgb(32 72 190 / 0.3), transparent 72%),
+    radial-gradient(46% 38% at 78% 92%, rgb(24 120 170 / 0.24), transparent 72%), #11151f;
+}
+
+/* ── On the blue frame ── */
+[data-liquid] :is(.ph-search, .ph-nav, .ph-strip) {
+  background: var(--lg-frame-fill);
+  -webkit-backdrop-filter: var(--lg-frame-blur);
+  backdrop-filter: var(--lg-lens,) var(--lg-frame-blur);
+  box-shadow: var(--lg-frame-rim);
+}
+[data-liquid] :is(.ph-search, .ph-nav) {
+  height: 48px;
+  border-radius: 24px;
+}
+[data-liquid] .ph-nav {
+  --nav-today: #ffc061;
+  --nav-mail: #a9c9ff;
+  --nav-calendar: #7be8a6;
+  --accent-solid: #ffffff;
+  --accent-solid-ink: #173fb0;
+  color: #fff;
+}
+[data-liquid] .ph-nav-item {
+  height: 40px;
+  border-radius: 20px;
+  transition: background-color 160ms ease-out;
+}
+[data-liquid] .ph-nav-item:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+[data-liquid] .ph-nav-item[aria-current="page"] {
+  background: var(--lg-frame-spot);
+  box-shadow: var(--lg-frame-spot-rim);
+}
+[data-liquid] .ph-search:hover {
+  filter: brightness(1.14);
+}
+[data-liquid] .ph-strip {
+  border-radius: 30px;
+}
+
+/* ── On the sheet ── */
+[data-liquid] .ph-two {
+  background: var(--lg-ground);
+}
+[data-liquid] :is(.ph-choice, .ph-second, .ph-pill, .ph-file) {
+  background: var(--lg-fill);
+  box-shadow: var(--lg-rim);
+}
+[data-liquid] .ph-choice {
+  border-radius: 24px;
+}
+[data-liquid] :is(.ph-primary, .ph-second, .ph-ghost, .ph-pill, .ph-next) {
+  border-radius: 24px;
+}
+[data-liquid] :is(.ph-choice, .ph-second, .ph-pill, .ph-file):hover {
+  background: var(--lg-fill-hover);
+}
+[data-liquid] .ph-primary:not(:disabled) {
+  background: var(--lg-tint);
+  box-shadow: var(--lg-tint-rim);
+}
+[data-liquid] .ph-primary:hover:not(:disabled) {
+  background: var(--lg-tint);
+  filter: brightness(0.94);
+}
+/* The question bar: the page passes behind it. */
+[data-liquid] .ph-ask {
+  border-radius: 28px;
+  background: none;
+}
+[data-liquid] .ph-ask::before {
+  display: none;
+}
+[data-liquid] .ph-ask::after {
+  background: var(--lg-thick);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-rim);
+}
+[data-liquid] .ph-ask-chip {
+  border-radius: 22px;
+  background: var(--lg-spot);
+}
+
+/* ── Over everything ── */
+[data-liquid] :is(.ph-menu, #klorn-notices > *, [data-testid="undo-send-toast"] > div) {
+  background: var(--lg-thick) !important;
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-color: transparent !important;
+  border-radius: 24px !important;
+  box-shadow:
+    var(--lg-rim),
+    0 24px 56px -12px rgb(3 12 50 / 0.36) !important;
+}
+[data-liquid] [data-testid="bottom-tabs"] {
+  border: 0;
+  background: var(--lg-thick);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-radius: 26px 26px 0 0;
+  box-shadow: var(--lg-rim);
+}
+
+@media (width < 37.5rem) {
+  /* The strip lies bare on a phone's blue; the page's width is its glass. */
+  [data-liquid] .ph-strip {
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+/* A press gives a little. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-liquid] :is(.ph-choice, .ph-second, .ph-primary, .ph-pill, .ph-ask-chip, .ph-nav-item) {
+    transition:
+      scale 180ms cubic-bezier(0.2, 1.4, 0.4, 1),
+      filter 160ms ease-out;
+  }
+  [data-liquid]
+    :is(.ph-choice, .ph-second, .ph-primary, .ph-pill, .ph-ask-chip, .ph-nav-item):active {
+    scale: 0.97;
+  }
+}
+
+/* Asked for less glass or more contrast: solid and calm. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-liquid] {
+    --lg-frame-fill: #0b1d5c;
+    --lg-frame-blur: none;
+    --lg-frame-spot: #2a4bb0;
+    --lg-fill: #ffffff;
+    --lg-fill-hover: #e6eeff;
+    --lg-thick: #ffffff;
+    --lg-spot: #e6eeff;
+    --lg-blur: none;
+    --lg-ground: #f4f8ff;
+    --lg-rim: 0 0 0 1.5px #5b76b8;
+    --lg-tint: #1d4fd7;
+  }
+  .dark[data-liquid] {
+    --lg-fill: #1b2438;
+    --lg-fill-hover: #283552;
+    --lg-thick: #1b2438;
+    --lg-spot: #283552;
+    --lg-ground: #11151f;
+    --lg-rim: 0 0 0 1.5px #7f97cf;
+  }
+  [data-liquid] :is(.ph-search, .ph-nav, .ph-strip) {
+    backdrop-filter: none;
+  }
+}

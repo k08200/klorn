@@ -26,6 +26,7 @@ import { Kbd } from "../ui/kbd";
 import WindowsUpdateLine from "../windows-update-line";
 import { AccountMenu } from "./account-menu";
 import { FrameLight } from "./frame-light";
+import { useLiquidGlass } from "./liquid-glass";
 import { PeopleProvider, usePeopleHome } from "./people-context";
 import { PeopleStrip } from "./people-strip";
 
@@ -127,6 +128,7 @@ function Frame({
   const { user } = useAuth();
   const count = usePeopleHome()?.needsYouCount ?? null;
   useTitleBadge(count);
+  useLiquidGlass(user?.liquidGlass === true);
   const phoneReader = isFullScreenReader(pathname, user);
 
   return (

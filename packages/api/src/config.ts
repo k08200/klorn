@@ -1245,6 +1245,15 @@ export function peopleHomeOpenTo(userId: string): boolean {
   return shellV3OpenTo(userId) && featureOpenTo(userId, PEOPLE_HOME_FLAGS);
 }
 
+// Liquid glass (founder, 2026-12-30): the People home's bars, buttons, menus and
+// notices as glass over the blue frame. Looks only; nothing else changes. OFF by
+// default (repo doctrine), and only on top of PEOPLE_HOME; `cohort` opens it only
+// to ROLLOUT_COHORT_USER_IDS. Read per call: a flip needs no redeploy.
+export const LIQUID_GLASS_FLAGS = ["LIQUID_GLASS"] as const;
+export function liquidGlassOpenTo(userId: string): boolean {
+  return peopleHomeOpenTo(userId) && featureOpenTo(userId, LIQUID_GLASS_FLAGS);
+}
+
 // The user's own matters in QUEUE, on the People home (judge/queue-mine.ts): at
 // most five QUEUE mails that wait for the user's answer or decision, below the
 // urgent ones. No lane changes and no model is called. OFF by default (repo
