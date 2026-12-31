@@ -1201,6 +1201,73 @@ test("while somebody writes on a phone the notice stands at the top and takes no
   await shot(page, "run-write-phone-3end");
 });
 
+for (const [width, height] of [
+  [1366, 768],
+  [1920, 1080],
+] as const) {
+  // As it is, and pulled taller by its corner than the room above the notices.
+  for (const tall of [false, true]) {
+    test(`under a notice: the line being written in a reply stays free, ${width}x${height}, ${tall ? "tall" : "as it is"}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await neverAsked(page);
+      await page.route("**/build-mark.json*", (route) =>
+        route.fulfill({ json: { build: "feedfacefeedface" } }),
+      );
+      await open(page, "/email/e-1?markRead=false");
+      const cards = page.locator("#klorn-notices > *").filter({ visible: true });
+      await expect(page.locator("[data-update-card]")).toBeVisible();
+      await expect(page.locator(OFFER)).toBeVisible();
+      const field = page.getByRole("textbox", { name: "답장 본문" });
+      await expect(field).toBeVisible();
+      if (tall)
+        await field.evaluate((el, px) => {
+          el.style.height = `${px}px`;
+        }, height);
+      await field.focus();
+      /** The line the caret is on, in the window; no line here is long enough to wrap. */
+      const line = () =>
+        field.evaluate((el) => {
+          const text = el as HTMLTextAreaElement;
+          const style = getComputedStyle(text);
+          const n = text.value.slice(0, text.selectionStart).split("\n").length;
+          const each = Number.parseFloat(style.lineHeight);
+          const top =
+            text.getBoundingClientRect().top +
+            Number.parseFloat(style.borderTopWidth) +
+            Number.parseFloat(style.paddingTop) -
+            text.scrollTop +
+            (n - 1) * each;
+          const pane = document.querySelector("[data-reader-scroll]") as HTMLElement;
+          return { top, bottom: top + each, from: pane.getBoundingClientRect().top };
+        });
+      const free = async (when: string) => {
+        await page.waitForTimeout(150);
+        const card = Math.min(
+          ...(await cards.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().top))),
+        );
+        const at = await line();
+        expect(at.bottom, `${when}: above the notices`).toBeLessThanOrEqual(card);
+        expect(at.top, `${when}: in the pane`).toBeGreaterThanOrEqual(at.from);
+      };
+      await field.fill("");
+      await field.pressSequentially("첫 줄");
+      await free("the first line");
+      for (let i = 2; i <= 40; i++) {
+        await page.keyboard.press("Enter");
+        await page.keyboard.type(`${i}`);
+        if (i % 6 === 0) await free(`line ${i}`);
+      }
+      await free("the last line");
+      await shot(page, `run-reply-${width}-${tall ? "tall" : "plain"}-end`);
+      for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowUp");
+      await page.keyboard.type("가");
+      await free("a line in the middle");
+    });
+  }
+}
+
 test("a menu opened over the end of the list is whole, and the list keeps its place", async ({
   page,
 }) => {

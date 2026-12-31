@@ -32,13 +32,19 @@ export default function NoticeStack({ children }: { children: ReactNode }) {
     });
     watch.observe(stack);
     // Without liquid glass the page ends above them.
-    const onFocus = ({ target }: FocusEvent) => {
+    const clearOf = (target: EventTarget | null, typing: boolean) => {
       if (!root.hasAttribute("data-liquid") || !root.hasAttribute("data-notices")) return;
-      if (target instanceof Element && target.closest(".ph-sheet")) clearOfNotices(target, stack);
+      if (target instanceof Element && target.closest(".ph-sheet"))
+        clearOfNotices(target, stack, typing);
     };
+    const onFocus = ({ target }: FocusEvent) => clearOf(target, false);
+    // A field grows after what was typed is in it.
+    const onInput = ({ target }: Event) => requestAnimationFrame(() => clearOf(target, true));
     document.addEventListener("focusin", onFocus);
+    document.addEventListener("input", onInput);
     return () => {
       document.removeEventListener("focusin", onFocus);
+      document.removeEventListener("input", onInput);
       watch.disconnect();
       clear();
     };
