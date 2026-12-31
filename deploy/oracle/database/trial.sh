@@ -3,24 +3,24 @@
 # docs/deploy/own-database.md. Made-up data only.
 #
 #   sudo ./trial.sh --image ghcr.io/k08200/klorn-api:prod-<sha> [--peer <private address of the other machine>]
-#                   [--minutes 60] [--api-live 387] [--api-total 622] [--keep-images]
+#                   [--minutes 60] [--api-memory 400] [--api-total 600] [--keep-images]
 #
 # Run it on a machine that serves nobody. It refuses to start beside any other
 # running container, publishes no port, and its network has no way out, so no mail
 # can leave and nobody is called. Everything it makes is named klorn-trial-* and is
 # removed at the end, also after Ctrl-C. It changes no setting of the machine.
 #
-#  1 Postgres under its cap, the API's own migrations, about 210 MB of made-up mail
+#  1 Postgres under its cap, the API's own migrations, about 200 MB of made-up mail
 #  2 dump and restore, timed
 #  3 squeeze: a fresh API holds less than one that has run for days. A stand-in makes up
 #    the difference and touches it all the time while the page mix runs: first what the
-#    live API keeps in memory (--api-live), then also what it has in swap (--api-total)
+#    that one keeps in memory (--api-memory), then also what it has in swap (--api-total)
 #  4 the API at a normal pace for --minutes, one line of memory a minute
 #
 # The last two lines: WORST CASE, and GO or NO-GO. Exit 0 or 1; 2 when nothing was started.
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
-IMAGE='' PEER='' MINUTES=60 API_LIVE=387 API_TOTAL=622 KEEP=''
+IMAGE='' PEER='' MINUTES=60 API_MEMORY=400 API_TOTAL=600 KEEP=''
 CAP=${CAP:-200}                       # MB, the hard limit of Postgres
 EXTRA=${TRIAL_DOCKER_ARGS:-}          # for a rehearsal elsewhere, e.g. "--cgroup-parent=/small"
 
@@ -36,12 +36,12 @@ MAX_CREEP_MB=60                       # Postgres and API together, last ten minu
 none() { echo "NOTHING STARTED: $1" >&2; exit 2; }
 while [ $# -gt 0 ]; do case "$1" in
 	--image) IMAGE=${2:-}; shift 2 ;; --peer) PEER=${2:-}; shift 2 ;;
-	--minutes) MINUTES=${2:-}; shift 2 ;; --api-total) API_TOTAL=${2:-}; shift 2 ;; --api-live) API_LIVE=${2:-}; shift 2 ;;
+	--minutes) MINUTES=${2:-}; shift 2 ;; --api-total) API_TOTAL=${2:-}; shift 2 ;; --api-memory) API_MEMORY=${2:-}; shift 2 ;;
 	--keep-images) KEEP=1; shift ;; *) none "unknown argument $1" ;;
 esac; done
 [ "$(id -u)" = 0 ] || none "run as root"
 [ -n "$IMAGE" ] || none "--image is missing"
-[[ $MINUTES =~ ^[0-9]+$ && $API_TOTAL$API_LIVE =~ ^[0-9]+$ ]] || none "--minutes, --api-live and --api-total are whole numbers"
+[[ $MINUTES =~ ^[0-9]+$ && $API_TOTAL$API_MEMORY =~ ^[0-9]+$ ]] || none "--minutes, --api-memory and --api-total are whole numbers"
 for t in docker python3 awk openssl; do command -v $t >/dev/null || none "$t is not installed"; done
 [ -z "$(docker ps -aq --filter name=klorn-trial-)" ] || none "an earlier trial is still here: docker ps -a --filter name=klorn-trial-"
 others=$(docker ps --format '{{.Names}}')
@@ -126,13 +126,13 @@ import { createHmac, createHash } from "node:crypto";
 const b = (x) => Buffer.from(JSON.stringify(x)).toString("base64url"), iat = 1700000000;
 const T = (i) => { const p = `${b({ alg: "HS256", typ: "JWT" })}.${b({ userId: "user-" + i, email: `person${i}@example.test`, iat, exp: 4000000000 })}`; return `${p}.${createHmac("sha256", process.env.JWT_SECRET).update(p).digest("base64url")}`; };
 const [a, clients, pause] = process.argv.slice(2);
-if (a === "session") { for (let i = 1; i < 20; i++) console.log(`insert into "Device"(id,"userId","tokenHash") values('d${i}','user-${i}','${createHash("sha256").update(T(i)).digest("hex")}'); insert into "UserToken"(id,"userId",provider,"accessToken","updatedAt") values('t${i}','user-${i}','google','made-up',now());`); process.exit(0); }
+if (a === "session") { for (let i = 1; i <= 20; i++) console.log(`insert into "Device"(id,"userId","tokenHash") values('d${i}','user-${i}','${createHash("sha256").update(T(i)).digest("hex")}'); insert into "UserToken"(id,"userId",provider,"accessToken","updatedAt") values('t${i}','user-${i}','google','made-up',now());`); process.exit(0); }
 const pages = { list: "/api/email?tier=QUEUE&threads=1&hideHandled=1", mail: "/api/email/mail-", counts: "/api/email/lane-counts", all: "/api/email?tier=ALL", today: "/api/today/needs-you", search: "/api/email?q=invoice" };
 // Today is asked often, a full search seldom.
 const mix = ["list", "list", "list", "mail", "mail", "mail", "mail", "counts", "counts", "all", "today", "today", "list", "mail", "counts", "mail", "all", "list", "mail", "search"];
 const end = Date.now() + a * 1000, lat = {}, bad = {};
 await Promise.all(Array.from({ length: +clients }, async (_, c) => { let r = c * 7919 + (Date.now() % 1e6) + 1; const rnd = (k) => (r = (r * 48271) % 2147483647) % k;
-  while (Date.now() < end) { const u = rnd(2) ? 1 : 2 + rnd(18), n = mix[rnd(mix.length)], id = 2 * (1 + rnd(4800));
+  while (Date.now() < end) { const u = rnd(2) ? 1 : 2 + rnd(19), n = mix[rnd(mix.length)], id = 2 * (1 + rnd(4800));
     const name = n === "mail" && u !== 1 ? "all" : n, s = performance.now(); let code;
     try { const res = await fetch(`http://127.0.0.1:3001${pages[name]}${name === "mail" ? id : ""}`, { headers: { authorization: `Bearer ${T(u)}`, "x-forwarded-for": `10.1.${rnd(250)}.${rnd(250)}` }, signal: AbortSignal.timeout(30000) }); await res.arrayBuffer(); code = res.status; } catch { code = "none"; }
     if (code !== 200) bad[`${name}:${code}`] = (bad[`${name}:${code}`] ?? 0) + 1; (lat[name] ??= []).push(performance.now() - s);
@@ -195,8 +195,8 @@ while True:
 PY
 API_PID=$(docker top klorn-trial-api -eo pid,comm | awk '$2=="node"||$2=="MainThread"{print $1}' | tail -1)
 run_load 20 1 300 >/dev/null
-echo "== 3a Postgres beside an API as big as the live one is in memory ($API_LIVE MB)"
-squeeze "$API_LIVE" leave 120
+echo "== 3a Postgres beside an API as big as one that ran for days ($API_MEMORY MB)"
+squeeze "$API_MEMORY" leave 120
 want "$(le $MIN_FREE_MB $LOW)" "at least $MIN_FREE_MB MB stay free for use"
 want "$(le "$(p95 "$TMP/squeeze" " list mail counts all today search ")" $MAX_SQUEEZE_MS)" "95% of every page within $MAX_SQUEEZE_MS ms in the squeeze"
 echo "== 3b the worst: also all it has in swap comes back and stays in use ($API_TOTAL MB). It must live through it; slow is allowed"

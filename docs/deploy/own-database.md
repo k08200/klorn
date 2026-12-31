@@ -22,9 +22,7 @@ is all that applies. Everything here was rehearsed with made-up data only:
   out the API. The API needs its swap file.
 
 **An API and the primary share b only during a switch, never for days.** After an
-update the API goes back to a. In the rehearsal they fit together with room to
-spare; but when everything the API had put into swap came back at once, about
-20 MB were left. Klorn still answered, slowly, and had no reserve for anything else.
+update the API goes back to a.
 
 **The copy on a is asynchronous. If b dies, what was saved in the last moment,
 normally less than a second, can be lost.** Waiting for a at every save would

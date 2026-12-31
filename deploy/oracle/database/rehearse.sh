@@ -39,7 +39,7 @@ alter default privileges for role owner_sb in schema public grant all on functio
 Q
 (cd "$API" && DATABASE_URL=$SB npx prisma migrate deploy | tail -1)
 sb -v mails="${1:-2000}" <"$HERE/rehearsal-data.sql"
-# As in the live data: one migration name that stands twice.
+# A migration name may stand twice, after one that was started again.
 sb -c 'insert into "_prisma_migrations" select gen_random_uuid()::text, checksum, finished_at, migration_name, logs, now(), started_at, applied_steps_count from "_prisma_migrations" order by migration_name limit 1'
 
 step "primary on b, standby on a"
