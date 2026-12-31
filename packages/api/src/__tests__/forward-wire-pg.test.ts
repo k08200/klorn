@@ -521,10 +521,13 @@ describePg("a forward from the web, from the route to the wire", () => {
     it("can be tried again when it left at once and was refused", async () => {
       vi.stubEnv("MAIL_V3", "false");
       const s = await seed();
-      const [{ id, ...tokens }] = await prisma.userToken.findMany({ where: { userId: s.user.id } });
-      await prisma.userToken.delete({ where: { id } });
+      const where = { userId: s.user.id };
+      const [{ refreshToken, expiresAt }] = await prisma.userToken.findMany({ where });
+      // Connected, but run out: a removed connection is refused before the send.
+      const data = { refreshToken: null, expiresAt: new Date(0) };
+      await prisma.userToken.updateMany({ where, data });
       expect((await ask(s)).statusCode).toBe(400);
-      await prisma.userToken.create({ data: tokens });
+      await prisma.userToken.updateMany({ where, data: { refreshToken, expiresAt } });
       expect((await ask(s)).statusCode).toBe(200);
       expect(left).toHaveLength(1);
     });
