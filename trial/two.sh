@@ -44,6 +44,15 @@ run(){ local s=$SECONDS; "$@" > /tmp/o 2>&1; R=$?; sed 's/^/   /' /tmp/o; echo "
 is(){ # side commit value
  local x; x=$($W show $K | grep "^$1: "); [[ $x == "$1: ${2:0:9} role=live $K=$3" ]]; }
 
+echo "=== 1b. the front as a word in a file"; served(){ curl -s -m 5 http://localhost/api/health | grep -q "$1"; }; put(){ printf "$1" > front/to; }
+run ./front.sh way file; t "the way is the file" [ "$R $(cat front/to)" = "0 api" ]; t "the users are served" served $A; run ./front.sh way file; t "a second time does nothing" grep -q ALREADY /tmp/o
+t "root's only" [ "$(stat -c '%a %U' front front/to | tr '\n' ' ')" = "700 root 600 root " ]; t "Caddy cannot write it" bash -c '! docker exec klorn-caddy-1 sh -c "echo x > /etc/caddy/front/to" 2>/dev/null'; t "nothing is left beside it" [ "$(ls front)" = to ]
+run ./front.sh 10.9.9.9:3001 $A; t "an unknown side is refused" [ "$R $(cat front/to)" = "1 api" ]; run ./front.sh $BIP:3001 $B; t "the wrong version is refused" [ "$R $(cat front/to)" = "1 api" ]
+for x in '' nowhere 'api ' 'api:30' 'x\ny'; do put "$x"; run ./mend.sh; t "put right: '$x'" [ "$R $(cat front/to)" = "0 api" ]; t "and said" grep -q "PUT RIGHT" /tmp/o; t "users again" served $A; done
+rm -f front/to; run ./mend.sh; t "put right: no file" [ "$R $(cat front/to)" = "0 api" ]; run ./mend.sh; t "a right word is left alone and nothing is said of it" bash -c '! grep -q "PUT RIGHT" /tmp/o'
+put nowhere; mv sides.sh sides.away; printf '#!/bin/bash\necho "a: x role=standby"; echo "b: x role=standby"\n' > sides.sh; chmod 755 sides.sh; run ./mend.sh; t "nobody live: nothing is guessed" [ "$R $(cat front/to)" = "2 nowhere" ]; mv sides.away sides.sh
+(flock 9; sleep 8) 9>sides.lock & sleep 1; run ./mend.sh; t "another order runs: left alone" [ "$(cat front/to)" = nowhere ]; wait $!; run ./front.sh way reload; t "no way back with a wrong word" [ $R = 1 ]; run ./mend.sh; t "put right after it" [ "$R $(cat front/to)" = "0 api" ]
+run ./front.sh way reload; t "the way back: reload" [ $R = 0 ]; t "the Caddyfile names a" grep -qE 'reverse_proxy api:3001' Caddyfile; t "users are served" served $A; run ./front.sh way file; t "and the file again" [ $R = 0 ]
 echo "=== 2. an update, with users"; start; run $W to $B; t "exit 0" [ $R = 0 ]; t "b is live with the new version" is b $B true; fin; t "no request failed for good" [ $? = 0 ]
 echo "=== 3. a switch on both sides, with users"; start; run $W set $K=false; t "exit 0" [ $R = 0 ]; $W show $K > /tmp/s; t "both containers have it" [ "$(grep -c "$K=false" /tmp/s)" = 2 ]; t "one live, one waits" [ "$(grep -c 'role=live' /tmp/s) $(grep -c 'role=standby' /tmp/s)" = "1 1" ]; t "same version on both" [ "$(grep -c bbbbbbbbb /tmp/s)" = 2 ]; fin; t "no request failed for good" [ $? = 0 ]
 echo "=== 4. the way back to the version before, with users"; start; run $W to $A; t "exit 0" [ $R = 0 ]; t "b is live with the old version and the switch stays off" is b $A false; fin; t "no request failed for good" [ $? = 0 ]
@@ -73,5 +82,6 @@ run env KLORN_DIR=/opt/klorn /opt/klorn/mend.sh; t "look: at work, not failed" [
 wait $BG; sed 's/^/   /' /tmp/of; t "the update went through" [ "$(cat /tmp/rf)" = 0 ]; t "nothing is open" bash -c '/opt/klorn/mend.sh | grep -qx none'
 echo "=== 9. nobody is live any more"; X=$(side); [ $X = a ] && docker kill klorn-api-1 >/dev/null || docker kill klornb-api-1 >/dev/null; $W show | sed 's/^/   /'; run $W to $A; t "exit 0" [ $R = 0 ]; t "one is live" [ "$($W show | grep -c role=live)" = 1 ]; curl -s -m 5 http://localhost/api/health | grep -q $A; t "users are served by the old version" [ $? = 0 ]
 [ $bad = 0 ] || for c in klorn-api-1 klornb-api-1; do echo "   --- $c"; docker logs $c 2>&1 | grep -iE 'handover|migrat|error|warm' | tail -12 | cut -c1-220 | sed 's/^/   /'; done
+echo "=== 10. the way back, one whole switch with the reload, with users"; run ./front.sh way reload; t "the way is reload" [ $R = 0 ]; X=$(side); Y=$([ $X = a ] && echo b || echo a); start; run $W to $B; t "exit 0" [ $R = 0 ]; t "$Y is live" [ "$(side)" = $Y ]; t "users get it" served $B; fin; t "no request failed for good" [ $? = 0 ]
 echo "=== BROKEN AND SENT AGAIN, in all: $(cat /tmp/load* | grep -c '"resent"') of $(cat /tmp/load* | grep -c '"path"') requests"
 echo "=== END bad=$bad"; exit $bad
