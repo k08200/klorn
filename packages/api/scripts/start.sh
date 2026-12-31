@@ -32,7 +32,11 @@ database_has_users() {
   node -e '
     const { PrismaClient } = require("@prisma/client");
     const db = new PrismaClient();
-    db.user.findFirst({ select: { id: true } })
+    // As the system (src/db-tenant.ts): row security hides every user otherwise.
+    db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config(${"app.bypass_rls"}, ${"on"}, true)`;
+      return tx.user.findFirst({ select: { id: true } });
+    })
       .then((user) => process.exit(user ? 0 : 3))
       .catch((err) => process.exit(["P1003", "P2021"].includes(err.code ?? err.errorCode) ? 3 : 1));
   '

@@ -74,8 +74,11 @@ export function databaseChecks(
   return {
     user: async () => {
       if (userId === null) throw new Error("no user to warm up for");
-      const { prisma } = await import("../db.js");
-      const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+      // As the system: row security hides every user from a query without a context.
+      const { withSystem } = await import("../db-tenant.js");
+      const user = await withSystem((db) =>
+        db.user.findUnique({ where: { id: userId }, select: { id: true } }),
+      );
       if (!user) throw new Error("the user is not in this database");
     },
     "live-process": async () => {

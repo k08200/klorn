@@ -8,7 +8,9 @@ import { databaseChecks, warmUp, warmUpReads, warmUpUserId } from "../handover/w
 import { buildSchedulerHealthReport } from "../scheduler-heartbeat.js";
 
 const findUser = vi.hoisted(() => vi.fn());
-vi.mock("../db.js", () => ({ prisma: { user: { findUnique: findUser } } }));
+vi.mock("../db-tenant.js", () => ({
+  withSystem: (read: (db: object) => unknown) => read({ user: { findUnique: findUser } }),
+}));
 
 const orders = {
   stopBackground: vi.fn(),
