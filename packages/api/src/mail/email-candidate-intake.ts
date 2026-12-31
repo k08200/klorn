@@ -3,10 +3,12 @@ import crypto from "node:crypto";
 // list response). Re-exported here so intake internals and existing
 // importers keep a single source.
 import type { CandidateIntakeStatus, CandidateIntakeWire } from "@klorn/contract";
+import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import {
   type AttachmentCandidateProfile,
   buildAttachmentCandidateProfile,
+  listCandidateProfilesByEmail,
   listEmailAttachments,
 } from "./email-attachments.js";
 
@@ -90,11 +92,8 @@ export async function syncCandidateIntakeForEmail(input: {
   return upsertCandidateIntakeFromProfile({ ...input, profile });
 }
 
-export async function syncRecentCandidateIntakes(
-  userId: string,
-  limit = 25,
-): Promise<CandidateIntakeView[]> {
-  if (typeof prisma.$queryRaw !== "function") return [];
+export async function syncRecentCandidateIntakes(userId: string, limit = 25): Promise<void> {
+  if (typeof prisma.$queryRaw !== "function") return;
   const rows = await prisma.$queryRaw<Array<{ emailId: string }>>`
     SELECT a."emailId"
     FROM "EmailAttachment" a
@@ -108,25 +107,26 @@ export async function syncRecentCandidateIntakes(
     ORDER BY MAX(e."receivedAt") DESC
     LIMIT ${Math.min(Math.max(limit, 1), 100)}
   `;
-  const synced: CandidateIntakeView[] = [];
-  for (const row of rows) {
-    const intake = await syncCandidateIntakeForEmail({ userId, emailId: row.emailId });
-    if (intake) synced.push(intake);
+  const emailIds = rows.map(({ emailId }) => emailId);
+  const profiles = await listCandidateProfilesByEmail(emailIds, userId);
+  for (const emailId of emailIds) {
+    const profile = profiles[emailId];
+    if (profile) await prisma.$executeRaw(upsertIntakeSql({ userId, emailId, profile }));
   }
-  return synced;
 }
 
-export async function upsertCandidateIntakeFromProfile(input: {
+interface IntakeInput {
   userId: string;
   emailId: string;
   profile: AttachmentCandidateProfile;
-}): Promise<CandidateIntakeView | null> {
-  if (typeof prisma.$queryRaw !== "function") return null;
+}
+
+function upsertIntakeSql(input: IntakeInput): Prisma.Sql {
   const status = intakeStatusFromProfile(input.profile);
   const id = crypto.randomUUID();
   const missingFields = JSON.stringify(input.profile.missingFields);
   const evidenceFiles = JSON.stringify(input.profile.evidenceFiles);
-  const rows = await prisma.$queryRaw<CandidateIntakeRow[]>`
+  return Prisma.sql`
     INSERT INTO "CandidateIntake" (
       "id", "userId", "emailId", "status", "name", "role", "contact", "emailAddress",
       "phone", "summary", "confidence", "missingFields", "evidenceFiles",
@@ -154,12 +154,20 @@ export async function upsertCandidateIntakeFromProfile(input: {
       "missingFields" = EXCLUDED."missingFields",
       "evidenceFiles" = EXCLUDED."evidenceFiles",
       "lastDetectedAt" = NOW(),
-      "updatedAt" = NOW()
+      "updatedAt" = NOW()`;
+}
+
+export async function upsertCandidateIntakeFromProfile(
+  input: IntakeInput,
+): Promise<CandidateIntakeView | null> {
+  if (typeof prisma.$queryRaw !== "function") return null;
+  const rows = await prisma.$queryRaw<CandidateIntakeRow[]>(Prisma.sql`
+    ${upsertIntakeSql(input)}
     RETURNING
       "id", "emailId", "status", "name", "role", "contact", "emailAddress", "phone",
       "summary", "confidence", "missingFields", "evidenceFiles", "notes",
       "lastDetectedAt", "reviewedAt", "createdAt", "updatedAt"
-  `;
+  `);
   return rows[0] ? serializeCandidateIntake(rows[0]) : null;
 }
 

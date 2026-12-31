@@ -151,6 +151,55 @@ function listWhere() {
   return (emailFindMany.mock.calls[0]?.[0] as { where: Record<string, unknown> }).where;
 }
 
+describe("a list that stays open", () => {
+  it("reads its mails once while they are unchanged, and a changed one at once", async () => {
+    userTokenFindFirst.mockResolvedValue(GOOGLE_TOKEN);
+    let changed: string[] = [];
+    queryRaw.mockImplementation(async (sql: unknown) => {
+      const text = (sql as { strings: string[] }).strings.join("?");
+      if (text.includes("unnest")) return changed.map((key) => ({ key }));
+      return text.includes("COUNT(*)") ? [{ total: 2 }] : [{ id: "e2" }, { id: "e1" }];
+    });
+    const at = (ms: number) => ({ updatedAt: new Date(ms) });
+    emailFindMany.mockResolvedValue([dbRow("e1", at(1)), dbRow("e2", at(1))]);
+    const app = await buildApp();
+    const list = async (url: string) => {
+      const res = await app.inject({ method: "GET", url, headers: auth() });
+      return (res.json().emails as { id: string; isRead: boolean }[]).map((e) => [e.id, e.isRead]);
+    };
+    for (let i = 0; i < 3; i += 1) {
+      expect(await list("/api/email?tier=PUSH")).toEqual([
+        ["e2", false],
+        ["e1", false],
+      ]);
+    }
+    expect(emailFindMany).toHaveBeenCalledTimes(1);
+
+    changed = ["e1"];
+    emailFindMany.mockResolvedValue([dbRow("e1", { isRead: true, ...at(2) })]);
+    expect(await list("/api/email?tier=PUSH")).toEqual([
+      ["e2", false],
+      ["e1", true],
+    ]);
+    expect(emailFindMany.mock.calls.at(-1)).toMatchObject([
+      { where: { userId: "user-1", id: { in: ["e1"] } } },
+    ]);
+
+    // The plain list reads which mails there are, with their versions, and the rest from memory.
+    emailFindMany.mockReset();
+    emailFindMany.mockResolvedValueOnce([
+      { id: "e1", ...at(2) },
+      { id: "e2", ...at(1) },
+    ]);
+    expect(await list("/api/email")).toEqual([
+      ["e1", true],
+      ["e2", false],
+    ]);
+    expect(emailFindMany).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+});
+
 describe("GET /api/email?tier= — lane page", () => {
   it("pages the lane by a user-scoped join, newest mail first, and keeps that order", async () => {
     userTokenFindFirst.mockResolvedValue(GOOGLE_TOKEN);

@@ -24,6 +24,7 @@ import { prisma } from "./db.js";
 import { escapeLikePattern } from "./db-like.js";
 import { INTERRUPT_SLOT_ROOT } from "./judge/v3/interrupt-budget.js";
 import { CONSENT_ROLLOUT_DEDUPE_KEY } from "./notify/autonomy-rollout-key.js";
+import { bellPage } from "./notify/bell-page.js";
 import { desktopAlertTag } from "./notify/desktop-alert.js";
 import { meetPushCopy, type PushCopy } from "./notify/kind-push-copy.js";
 import { getUserNotificationLanguage } from "./notify/notification-strings.js";
@@ -96,46 +97,11 @@ export async function getNotifications(
   userId: string,
   options?: { unreadOnly?: boolean; limit?: number },
 ): Promise<NotificationDTO[]> {
-  // Hidden claims (in-flight or cleared unattended-reply locks) and rows the
-  // user cleared are not bell entries.
-  const where: {
-    userId: string;
-    type: { not: string };
-    clearedAt: null;
-    isRead?: boolean;
-  } = {
-    userId,
-    type: { not: HIDDEN_CLAIM_TYPE },
-    clearedAt: null,
-  };
-  if (options?.unreadOnly) where.isRead = false;
-
-  const rows = await (
-    prisma.notification.findMany as (args: unknown) => Promise<Array<Record<string, unknown>>>
-  )({
-    where,
-    orderBy: { createdAt: "desc" },
-    take: options?.limit || 50,
-    // Include linked PendingAction so the drawer knows whether approve/reject is still actionable.
-    include: { pendingAction: { select: { status: true } } },
+  const rows = await bellPage(userId, {
+    unreadOnly: options?.unreadOnly ?? false,
+    limit: options?.limit || 50,
   });
-
-  return rows.map((r: Record<string, unknown>) => {
-    const pa = r.pendingAction as { status?: string } | null | undefined;
-    return {
-      id: r.id as string,
-      type: r.type as string,
-      title: r.title as string,
-      message: r.message as string,
-      isRead: r.isRead as boolean,
-      link: (r.link as string | null) ?? null,
-      conversationId: (r.conversationId as string | null) ?? null,
-      sourceEmailId: (r.sourceEmailId as string | null) ?? null,
-      pendingActionId: (r.pendingActionId as string | null) ?? null,
-      pendingActionStatus: pa?.status ?? null,
-      createdAt: (r.createdAt as Date).toISOString(),
-    };
-  });
+  return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
 }
 
 /**

@@ -29,8 +29,10 @@ import {
   foldLaneCounts,
   listLaneInfoByEmail,
   listLaneTiersByEmail,
+  listV3RowsByEmail,
   pageThreadsInLane,
 } from "../judge/email-lanes.js";
+import { V3_ITEM_SELECT } from "../judge/v3/item-wire.js";
 
 beforeEach(() => {
   findMany.mockReset();
@@ -117,7 +119,7 @@ describe("listLaneInfoByEmail", () => {
     expect(findMany).toHaveBeenCalledTimes(1);
     expect(findMany).toHaveBeenCalledWith({
       where: { userId: "u1", source: "EMAIL", sourceId: { in: ["e1", "e2", "e3", "e4"] } },
-      select: { sourceId: true, tier: true, tierReason: true },
+      select: { sourceId: true, updatedAt: true, tierReason: true, ...V3_ITEM_SELECT },
     });
   });
 
@@ -131,6 +133,49 @@ describe("listLaneInfoByEmail", () => {
     const map = await listLaneInfoByEmail("u1", ["e1"]);
     expect(map.size).toBe(0);
     expect(captureError).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a mail list that stays open", () => {
+  const item = (sourceId: string, tier: string, at: number) => ({
+    sourceId,
+    tier,
+    tierReason: null,
+    status: "OPEN",
+    v3Decision: { basis: "llm" },
+    updatedAt: new Date(at),
+  });
+
+  it("reads the lanes once for the chips and the v3 blocks while they are unchanged", async () => {
+    findMany.mockResolvedValue([item("e1", "PUSH", 1), item("e2", "INFO", 1)]);
+    for (let i = 0; i < 3; i += 1) {
+      expect((await listLaneInfoByEmail("u1", ["e1", "e2", "e3"])).get("e1")?.tier).toBe("PUSH");
+      const v3 = await listV3RowsByEmail("u1", ["e1", "e2", "e3"]);
+      expect(v3.get("e2")).toEqual({
+        tier: "INFO",
+        status: "OPEN",
+        v3Decision: { basis: "llm" },
+      });
+      expect(v3.has("e3")).toBe(false);
+    }
+    expect(findMany).toHaveBeenCalledTimes(1);
+    // Each later read asks which of them changed, the one without a row included.
+    const [check] = rawCalls();
+    expect(check.text).toContain('LEFT JOIN "AttentionItem" t ON t."userId" = ?');
+    expect(check.values).toEqual([["e1", "e2", "e3"], ["1", "1", ""], "u1", ""]);
+    // Another user's list never finds them.
+    await listLaneInfoByEmail("u2", ["e1"]);
+    expect(findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows a lane changed elsewhere on the very next read", async () => {
+    findMany.mockResolvedValue([item("e1", "PUSH", 1), item("e2", "INFO", 1)]);
+    await listLaneInfoByEmail("u1", ["e1", "e2"]);
+    queryRaw.mockResolvedValueOnce([{ key: "e2" }]);
+    findMany.mockResolvedValue([item("e2", "QUEUE", 2)]);
+    const lanes = await listLaneInfoByEmail("u1", ["e1", "e2"]);
+    expect([lanes.get("e1")?.tier, lanes.get("e2")?.tier]).toEqual(["PUSH", "QUEUE"]);
+    expect(findMany.mock.calls.at(-1)).toMatchObject([{ where: { sourceId: { in: ["e2"] } } }]);
   });
 });
 

@@ -11,6 +11,7 @@
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
+import { KeptRows, type RowRef } from "../kept-rows.js";
 import { extractEmailAddress } from "../mail/email-address.js";
 import { cautionedAmong } from "../mail/mail-caution.js";
 import { toShippedLanguage } from "../shipped-languages.js";
@@ -61,10 +62,54 @@ type Row = Omit<QueueMineMail, "reason"> &
     certainFields: string[] | null;
     head: string | null;
     dmarcPass: boolean | null;
+    version: string;
   };
 
+/** Changes with the mail `e` or its facts `f`. */
+const VERSION = Prisma.sql`(extract(epoch FROM e."updatedAt") * 1000)::bigint || ':' ||
+        (extract(epoch FROM f."updatedAt") * 1000)::bigint`;
+const FACTS_JOIN = Prisma.sql`JOIN "AttentionFacts" f
+      ON f."userId" = e."userId" AND f."source" = 'EMAIL' AND f."sourceId" = e."id"`;
+
+/** What the rule says of a mail; null: not the user's own matter. */
+type Ruled = Omit<QueueMineMail, "reason"> & { reason: HomeMineReason | null; version: string };
+
+/** The rule's answer is kept, not the text it read. */
+const ruled = new KeptRows<Ruled>({
+  name: "queue-mine",
+  load: async (userId, ids) => {
+    const rows = await prisma.$queryRaw<Row[]>(Prisma.sql`
+    SELECT e."id", e."subject", e."from", e."receivedAt", e."threadId", e."linkedInboxAccountId",
+      e."dmarcPass", left(e."body", ${HOME_MINE_TEXT_CAP}::int) AS head,
+      f."factsVersion", f."factsSource", f."facts", f."certainFields", f."signals", f."relationship",
+      ${VERSION} AS version
+    FROM "EmailMessage" e
+    ${FACTS_JOIN}
+    WHERE e."userId" = ${userId} AND e."id" = ANY(${ids})`);
+    return rows.map(rule);
+  },
+  keyOf: ({ id }) => id,
+  versionOf: ({ version }) => version,
+});
+
+function rule(row: Row): Ruled {
+  const stored = parseStoredFacts({ ...row, certainFields: row.certainFields ?? [] });
+  const reason =
+    stored.facts &&
+    homeMineReason({
+      facts: stored.facts,
+      signals: stored.signals,
+      relationship: stored.relationship,
+      senderAuthenticated: row.dmarcPass,
+      subject: row.subject,
+      text: row.head ?? "",
+    });
+  const { id, subject, from, receivedAt, threadId, linkedInboxAccountId, version } = row;
+  return { id, subject, from, receivedAt, threadId, linkedInboxAccountId, version, reason };
+}
+
 /**
- * The newest open QUEUE mail with a request in its stored facts, in one read.
+ * The newest open QUEUE mail with a request in its stored facts: ids and versions.
  * The obvious noes are left out here so that their text is never sent: list and
  * copied mail, suspected scams, failed sender checks, mail Klorn answered, and
  * mail a later one in the same conversation speaks for.
@@ -72,13 +117,10 @@ type Row = Omit<QueueMineMail, "reason"> &
 export function queueMineSql(userId: string, now: Date, scope: InboxScope): Prisma.Sql {
   const lane = lanesSql(["QUEUE"]);
   return Prisma.sql`
-    SELECT e."id", e."subject", e."from", e."receivedAt", e."threadId", e."linkedInboxAccountId",
-      e."dmarcPass", left(e."body", ${HOME_MINE_TEXT_CAP}::int) AS head,
-      f."factsVersion", f."factsSource", f."facts", f."certainFields", f."signals", f."relationship"
+    SELECT e."id" AS key, ${VERSION} AS version
     FROM "EmailMessage" e
     ${lane.join}
-    JOIN "AttentionFacts" f
-      ON f."userId" = e."userId" AND f."source" = 'EMAIL' AND f."sourceId" = e."id"
+    ${FACTS_JOIN}
     WHERE e."userId" = ${userId}
       ${lane.predicate}
       ${inboxSql(scope)}
@@ -114,22 +156,13 @@ export async function queueMineMails(
   answered: (mails: readonly QueueMineMail[]) => Promise<ReadonlySet<string>>,
 ): Promise<QueueMineMail[]> {
   if (scope.kind === "unknown") return [];
-  const rows = await prisma.$queryRaw<Row[]>(queueMineSql(userId, now, scope));
-  const mine = rows.flatMap((row): QueueMineMail[] => {
-    const stored = parseStoredFacts({ ...row, certainFields: row.certainFields ?? [] });
-    const reason =
-      stored.facts &&
-      homeMineReason({
-        facts: stored.facts,
-        signals: stored.signals,
-        relationship: stored.relationship,
-        senderAuthenticated: row.dmarcPass,
-        subject: row.subject,
-        text: row.head ?? "",
-      });
-    if (!reason) return [];
-    const { id, subject, from, receivedAt, threadId, linkedInboxAccountId } = row;
-    return [{ id, subject, from, receivedAt, threadId, linkedInboxAccountId, reason }];
+  const refs = await prisma.$queryRaw<RowRef[]>(queueMineSql(userId, now, scope));
+  const mails = await ruled.readAt(userId, refs);
+  const mine = refs.flatMap(({ key }): QueueMineMail[] => {
+    const mail = mails.get(key);
+    if (!mail?.reason) return [];
+    const { version: _version, reason, ...rest } = mail;
+    return [{ ...rest, reason }];
   });
   if (mine.length === 0) return [];
   const senders = mine.map(({ id, from, receivedAt }) => ({

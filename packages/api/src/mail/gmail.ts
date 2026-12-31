@@ -15,6 +15,7 @@ import { Semaphore } from "../semaphore.js";
 import { captureError } from "../sentry.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { findUserEmail } from "./email-lookup.js";
+import { googleTokenRow } from "./google-token-row.js";
 import { type ParsedMailQuery, parseMailQuery, searchLocalMail } from "./mail-local-search.js";
 import {
   type BodyFormat,
@@ -293,9 +294,7 @@ export async function markGoogleTokenForReconnect(
 }
 
 export async function getGoogleConnectionStatus(userId: string): Promise<GoogleConnectionStatus> {
-  const token = await prisma.userToken.findFirst({
-    where: { userId, provider: "google" },
-  });
+  const token = await googleTokenRow(userId);
   const gmailPushConfigured = !!process.env.GMAIL_PUBSUB_TOPIC;
   if (!token) {
     return {
@@ -329,8 +328,7 @@ export async function getGoogleConnectionStatus(userId: string): Promise<GoogleC
 
   const hasRefreshToken = !!token.refreshToken;
   const expired = token.expiresAt ? token.expiresAt.getTime() < Date.now() : false;
-  const watchExpiresAt = (token as unknown as { gmailWatchExpiresAt?: Date | null })
-    .gmailWatchExpiresAt;
+  const watchExpiresAt = token.gmailWatchExpiresAt;
   const gmailPushEnabled = !!(watchExpiresAt && watchExpiresAt.getTime() > Date.now());
 
   return {
@@ -359,9 +357,7 @@ export async function getAuthedClient(
   userId: string,
   options: ClientBuildOptions = {},
 ): Promise<InstanceType<typeof google.auth.OAuth2> | null> {
-  const token = await prisma.userToken.findFirst({
-    where: { userId, provider: "google" },
-  });
+  const token = await googleTokenRow(userId);
 
   if (!token) return null;
 

@@ -27,27 +27,31 @@ const mocks = vi.hoisted(() => ({
   sentInThreads: vi.fn(),
 }));
 
-vi.mock("../db.js", () => ({
-  prisma: {
-    attentionFacts: { findMany: async () => [] },
-    userToken: { findFirst: vi.fn(async () => ({ id: "primary-token" })) },
-    linkedInboxAccount: { findMany: mocks.linkedInboxes },
-    sentMessage: {
-      // When the user last wrote in a Gmail thread is asked apart from the rest.
-      findMany: async (args: { where: { threadId?: unknown } }) =>
-        args.where.threadId ? ((await mocks.sentInThreads(args)) ?? []) : mocks.sentMail(args),
+vi.mock("../db.js", async () => {
+  const { servesMailTexts } = await import("./helpers/mail-texts.js");
+  return {
+    prisma: {
+      attentionFacts: { findMany: async () => [] },
+      userToken: { findFirst: vi.fn(async () => ({ id: "primary-token" })) },
+      linkedInboxAccount: { findMany: mocks.linkedInboxes },
+      sentMessage: {
+        // When the user last wrote in a Gmail thread is asked apart from the rest.
+        findMany: async (args: { where: { threadId?: unknown } }) =>
+          args.where.threadId ? ((await mocks.sentInThreads(args)) ?? []) : mocks.sentMail(args),
+      },
+      emailMessage: {
+        // The body scan (quote-body-scan.ts) asks for ids alone; it is its own mock.
+        findMany: servesMailTexts(async (args: { select?: object }) =>
+          Object.keys(args.select ?? {}).join() === "id"
+            ? ((await mocks.scanBodies(args)) ?? [])
+            : mocks.findRows(args),
+        ),
+        findFirst: mocks.findRow,
+        updateMany: mocks.saveReplies,
+      },
     },
-    emailMessage: {
-      // The body scan (quote-body-scan.ts) asks for ids alone; it is its own mock.
-      findMany: async (args: { select?: object }) =>
-        Object.keys(args.select ?? {}).join() === "id"
-          ? ((await mocks.scanBodies(args)) ?? [])
-          : mocks.findRows(args),
-      findFirst: mocks.findRow,
-      updateMany: mocks.saveReplies,
-    },
-  },
-}));
+  };
+});
 vi.mock("../user-timezone.js", () => ({
   getUserTimeZone: vi.fn(async () => "America/Los_Angeles"),
 }));

@@ -42,6 +42,7 @@ import { suppressedProviderIds } from "./mail-action-ledger.js";
 import { neverArrived } from "./outgoing-mail.js";
 import { noteProviderArchives, type RemovedMail } from "./provider-archives.js";
 import { blockedSenderMatcher } from "./sender-block-enforce.js";
+import { type StoredMail, storedMails } from "./stored-mails.js";
 
 // Reconcile refreshes read/star status with one messages.get per stored email.
 // Bound concurrency so a few-hundred-email mailbox doesn't serialize hundreds of
@@ -206,10 +207,15 @@ async function persistEmailBatch(
   linkedInboxAccountId: string | null,
 ): Promise<number> {
   let newCount = 0;
+  const stored = await storedAmong(userId, emails);
   for (const email of emails) {
     if (neverArrived(email.labels)) continue;
     try {
-      const persisted = await persistGmailEmail(userId, email, { userEmail, linkedInboxAccountId });
+      const persisted = await persistGmailEmail(userId, email, {
+        userEmail,
+        linkedInboxAccountId,
+        stored: stored.get(email.gmailId),
+      });
       if (persisted.isNew) newCount++;
     } catch (err) {
       // console first — captureError is silent without a Sentry DSN (self-host/
@@ -224,6 +230,26 @@ async function persistEmailBatch(
     }
   }
   return newCount;
+}
+
+/**
+ * The stored rows of a batch in one read: the spam sweep lists the same mails every
+ * minute. Best effort: without them each mail is looked up on its own.
+ */
+async function storedAmong(
+  userId: string,
+  emails: readonly GmailRawEmail[],
+): Promise<ReadonlyMap<string, StoredMail>> {
+  if (emails.length < 2) return new Map();
+  try {
+    return await storedMails(
+      userId,
+      emails.map(({ gmailId }) => gmailId),
+    );
+  } catch (err) {
+    logDbFailure("[EMAIL-SYNC] stored rows of a batch not read", err, { ids: { userId } });
+    return new Map();
+  }
 }
 
 /**

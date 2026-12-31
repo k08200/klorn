@@ -41,6 +41,8 @@ import {
   MAX_EVIDENCE_CHARS,
   MAX_OBJECT_CHARS,
 } from "../judge/v3/facts-schema.js";
+import { mailFacts } from "../judge/v3/mail-facts.js";
+import { updatedAtVersion } from "../kept-rows.js";
 import { extractEmailAddress } from "../mail/email-address.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { findDuePhrase } from "./commitment-due.js";
@@ -254,18 +256,24 @@ interface MailDrafts {
 
 /** Each recent mail with asks, and the rows its asks would make. */
 async function loadAskDrafts(userId: string, now: Date): Promise<Map<string, MailDrafts>> {
-  const factsRows = await prisma.attentionFacts.findMany({
+  const refs = await prisma.attentionFacts.findMany({
     where: {
       userId,
       source: "EMAIL",
       factsSource: "llm",
       extractedAt: { gte: new Date(now.getTime() - ASK_LOOKBACK_DAYS * DAY_MS) },
     },
-    select: { sourceId: true, facts: true, v2Tier: true, extractedAt: true },
+    select: { sourceId: true, updatedAt: true },
     orderBy: { extractedAt: "desc" },
     take: FACTS_READ_LIMIT,
   });
-  const withAsks = factsRows.filter((r) => eligibleAsks(r.facts).length > 0);
+  const facts = await mailFacts.readAt(
+    userId,
+    refs.map((ref) => ({ key: ref.sourceId, version: updatedAtVersion(ref) })),
+  );
+  const withAsks = refs
+    .flatMap(({ sourceId }) => facts.get(sourceId) ?? [])
+    .filter((row) => eligibleAsks(row.facts).length > 0);
   const out = new Map<string, MailDrafts>();
   if (withAsks.length === 0) return out;
   const emailIds = withAsks.map((r) => r.sourceId);

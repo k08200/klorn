@@ -23,6 +23,8 @@ const m = vi.hoisted(() => ({
 
 vi.mock("../db.js", () => {
   const prisma = {
+    // No kept row has changed (kept-rows.ts).
+    $queryRaw: async () => [],
     userToken: { findFirst: m.userTokenFindFirst },
     linkedInboxAccount: { findFirst: m.linkedFindFirst, updateMany: m.linkedUpdateMany },
   };

@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ failingModel: "" }));
 
-// Permissive prisma: every model method resolves to [] so all 8 checks no-op
+// Permissive prisma: every model method finds nothing so all 8 checks no-op
 // early — except the one model whose findMany we deliberately fail.
 vi.mock("../db.js", () => {
   const makeModel = (modelName: string) =>
@@ -24,7 +24,8 @@ vi.mock("../db.js", () => {
             if (state.failingModel === modelName && method === "findMany") {
               throw new Error(`boom:${modelName}.${method}`);
             }
-            return [];
+            // Nothing was sent today, or the checks would stop before the read.
+            return modelName === "notification" && method === "findFirst" ? null : [];
           });
         },
       },
