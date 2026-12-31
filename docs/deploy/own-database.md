@@ -1,9 +1,7 @@
 # Our own Postgres on the two VMs
 
-**Status: prepared, not in use.** Until `/opt/klorn-db/` exists on a machine,
-production runs on Supabase and [the credential runbook](../launch/db-credential-runbook.md)
-is all that applies. Everything here was rehearsed with made-up data only:
-`sudo -E deploy/oracle/database/rehearse.sh`.
+**Status: in use since [DATE OF THE MOVE].** Rehearse a change to anything here with
+made-up data first: `sudo -E deploy/oracle/database/rehearse.sh`.
 
 ## What runs where
 
@@ -216,8 +214,8 @@ sudo cp /opt/klorn-db/klorn-db-copy.* /etc/systemd/system/ && sudo systemctl ena
 sudo /opt/klorn-db/copy-out.sh          # by hand, once, on the primary: "COPIED"
 ```
 
-`db-backup.yml` keeps reading Supabase until its secret is taken away; at the
-move switch it off, and let `prod-lag-tripwire.yml` watch the second copy instead.
+`db-backup.yml` read Supabase and is switched off; `prod-lag-tripwire.yml` watches
+the second copy instead (secret `BACKUPS_RUNS_TOKEN`).
 
 Once a quarter restore a copy from GitHub, not from the machine.
 
@@ -263,10 +261,3 @@ On a larger Arm machine (A1):
   `shared_buffers` to a quarter of it, `effective_cache_size` to half,
   `work_mem`, `max_connections`; and `connection_limit` in `DATABASE_URL`.
 - Keep an x86 machine as the place for the copy, not as a standby.
-
-## To change with the move
-
-- `packages/web/src/app/privacy/page.tsx`, `website/dpa`, `website/gdpr` and their
-  `ko` and `zh` copies, `apps/mobile/store-pack/privacy-labels.md`,
-  `docs/oauth-verification/limited-use-disclosure.md`: they name Supabase and Seoul.
-- `CLAUDE.md`, the credential runbook, `oracle-cloud.md`: where production data is.

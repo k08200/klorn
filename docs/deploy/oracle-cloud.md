@@ -2,7 +2,8 @@
 
 Decision (founder, 2026-12-18): move the API (`packages/api`) off Render onto
 an Oracle Cloud Infrastructure (OCI) **Always Free** VM, so that hosting costs
-nothing. The database stays on Supabase, the web app stays on Cloudflare
+nothing. The database followed on [DATE OF THE MOVE]
+([own-database.md](own-database.md)), the web app stays on Cloudflare
 Pages, and the API keeps its name, **`api.klorn.ai`**.
 
 **Status: live since 2026-12-24 11:40 UTC**, on the
@@ -18,7 +19,7 @@ the next deploy. This page is the runbook. The files it uses are in [`deploy/ora
 | API | Render free web service, Singapore | OCI VM.Standard.A1.Flex (Arm), Tokyo; VM.Standard.E2.1.Micro (x86) while A1 capacity is out ([fallback](#fallback-vmstandarde21micro)) |
 | TLS for the API | Render's Cloudflare edge | Caddy on the VM, Let's Encrypt |
 | API image | built by Render from `main` | built and boot-tested by GitHub Actions for arm64 and amd64, each on a native runner, and published as one multi-arch tag; an announced deploy pins a `prod-<sha>` tag on the VM |
-| Database | Supabase, Seoul | unchanged |
+| Database | Supabase, Seoul | our own Postgres on the two VMs ([own-database.md](own-database.md)) |
 | Web app | Cloudflare Pages | unchanged |
 
 Tokyo is closer to the Seoul database than Singapore: roughly 30–35 ms a round
@@ -107,8 +108,9 @@ What to do is in [If the VM was stopped](#if-the-vm-was-stopped).
 - **Account suspension.** Free accounts are sometimes closed with little
   notice, and Oracle may treat an account with no activity for 30 days as
   abandoned. Sign in to the Console once a month.
-- **What a lost VM costs.** No data: the database is Supabase, and nothing on
-  the VM is state but `api.env`. Keep a copy in a password manager. A new
+- **What a lost VM costs.** The database is on both VMs, so one lost VM costs at
+  most its last moment ([own-database.md](own-database.md#if-b-dies)). Otherwise
+  nothing on the VM is state but `api.env`. Keep a copy in a password manager. A new
   VM is about 30 minutes ([Rebuild a lost VM](#rebuild-a-lost-vm)), and Render
   stays as the fallback during the transition
   ([Rollback](#rollback-to-render)).
@@ -532,7 +534,7 @@ Running, this is another fault: start with `sudo /opt/klorn/status.sh`.
 4. The containers start by themselves. Give them 5 minutes, then check
    `/api/health`, `/api/health/ready` and `sudo /opt/klorn/status.sh`.
 
-The database is on Supabase, so no stored data is lost. Background work, such
+No stored data is lost: the disk stays, and the other VM has the database too. Background work, such
 as mail sync, stands still until the API runs again.
 
 **If it does not start** (out of capacity, or the account is suspended): use
