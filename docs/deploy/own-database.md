@@ -38,6 +38,7 @@ In `deploy/oracle/database/`; `setup.sh` puts them into `/opt/klorn-db`.
 |---|---|
 | `trial.sh` | can this machine carry it? made-up data, GO or NO-GO |
 | `setup.sh` | primary, standby, status, promotion, fence |
+| `use-database.sh` | which database the API uses; the way back is one command |
 | `move.sh` | the move, and the way back with all data |
 | `copy-out.sh`, `klorn-db-copy.*` | the nightly encrypted copy |
 | `before-start.sql`, `after-sync.sql` | before an **older** copy serves |
@@ -45,23 +46,33 @@ In `deploy/oracle/database/`; `setup.sh` puts them into `/opt/klorn-db`.
 
 ## Setting up
 
-The line between the machines must answer: `link.sh check` on both.
+1. **The encrypted line**: `link.sh`, steps in
+   [oracle-two-vms.md](oracle-two-vms.md). On a it only adds a network device. It
+   restarts neither Docker nor the API; in the test a download from a running
+   container went on while the line came up. `link.sh check` on a must say `OK`.
+2. **On both**: `sudo apt-get install -y age`, then `sudo ./setup.sh key`. It prints
+   the machine's public key. The private half never leaves the machine.
+3. **On b**: `sudo ./setup.sh primary 10.77.0.2 10.77.0.1`
+4. **From b to a**, the passwords, and **from a to b**, Supabase's address:
 
-```bash
-# b
-sudo ./setup.sh primary 10.77.0.2 10.77.0.1
-# from a: the passwords go through the line, never over a screen
-ssh klorn-b sudo /opt/klorn-db/setup.sh pack | sudo ./setup.sh standby 10.77.0.1 10.77.0.2
-# both
-sudo /opt/klorn-db/setup.sh status        # "copy: streaming" on b
-```
+   ```bash
+   sudo /opt/klorn-db/setup.sh pack <a's public key>          # on b: prints a sealed text
+   sudo ./setup.sh standby 10.77.0.1 10.77.0.2 < pack.txt     # on a, with that text
+   sudo /opt/klorn-db/setup.sh pack-source <b's public key>   # on a: prints a sealed text
+   sudo /opt/klorn-db/setup.sh source < source.txt            # on b, with that text
+   ```
+
+   Only the other machine can open such a text, so it may be copied by hand and may
+   be seen. No machine logs in to the other one for the database, and `move.sh`
+   needs no SSH.
+5. **On both**: `sudo /opt/klorn-db/setup.sh status`. On b it says `copy: streaming`.
+
+The first start on a fetches the Postgres image and copies the database. That
+takes processor time from the API for a minute or two: do it in a quiet hour.
 
 Then the nightly copy (below). A database without a copy outside is not ready.
 
 ## The move
-
-`/opt/klorn-db/source-url` on b holds Supabase's session pooler address (port
-5432), owner root, mode 600. A person puts it there.
 
 | | Step | Check before the next one |
 |---|---|---|
@@ -70,8 +81,8 @@ Then the nightly copy (below). A database without a copy outside is not ready.
 | 3 | Caddy answers "back in a few minutes"; the API still runs and ends its work | a page shows it |
 | 4 | Wait a minute, so that held mails leave. Then stop **every** API, on both machines and anywhere else, and the update timer | `docker ps`; the old host is suspended |
 | 5 | `move.sh to-own` on b | `SAME on both sides`, then `DONE` |
-| 6 | `setup.sh url` on b; put that line into `/opt/klorn/api.env` on **both** machines | the host is `10.77.0.2` on both |
-| 7 | Raise `DB_SIZE_LIMIT_MB` in both files: its default is Supabase's size | |
+| 6 | `use-database.sh own` on **both** machines. It changes one line of `/opt/klorn/api.env`, keeps the old file, shows no value | `use-database.sh status`: `our own`, and the same hash on both |
+| 7 | Set `DB_SIZE_LIMIT_MB` in both files to what the disk allows: the alarm's default is made for Supabase | |
 | 8 | Start the API on a | `/api/health/ready` answers; sign in; a new mail arrives; one mail to yourself leaves once |
 | 9 | Caddy sends users again. `copy-out.sh` once by hand | `COPIED` |
 
@@ -91,6 +102,8 @@ It costs Supabase traffic of about the size of the uncompressed data, once a try
 
 ## The way back to Supabase
 
+After each of these: `use-database.sh back` on both machines, then start the API.
+
 | Situation | Command | What is lost |
 |---|---|---|
 | No API has started on ours yet | `move.sh unlock-supabase` | nothing |
@@ -102,7 +115,7 @@ person's mailbox and is read again; what was sent is in their Sent folder. Lost
 are lanes, corrections, chats, drafts, settings and new accounts since the move.
 A Microsoft mailbox, whose token changes with use, may ask to be connected again.
 
-**Decide within a day.** Until then Supabase stays untouched and read-only.
+**Decide within a day of the move.** Until then Supabase stays untouched and read-only.
 Later the way still exists, but a free project that nobody uses is paused, and
 our data may have outgrown it. Then remove the project and its data for good.
 
@@ -120,8 +133,8 @@ broken line, and two primaries would each take half of the writes.
 
    ```bash
    sudo /opt/klorn-db/setup.sh promote --old-is-off   # prints the last change that arrived
-   sudo /opt/klorn-db/setup.sh url
-   # put the line of /opt/klorn-db/database-url into /opt/klorn/api.env, then
+   cd /opt/klorn && sudo docker compose stop api
+   sudo /opt/klorn-db/use-database.sh own
    cd /opt/klorn && sudo docker compose up -d api
    ```
 

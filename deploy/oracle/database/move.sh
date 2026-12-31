@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Moves all of Klorn's data between Supabase and our own Postgres, in either direction
 # (docs/deploy/own-database.md has the steps around it). Run as root on the machine with
-# the primary. /opt/klorn-db/source-url holds Supabase's session pooler URL (port 5432):
-# a file of root with mode 600, put there by a person, never printed.
+# the primary; it needs no way into the other machine. /opt/klorn-db/source-url holds
+# Supabase's session pooler URL (port 5432), mode 600: "setup.sh source" puts it there.
 #
 #   move.sh check               changes nothing; says what is not ready
 #   move.sh to-own              Supabase -> here. Every API must be stopped
@@ -96,7 +96,7 @@ to-own)
 	[ "$(admin -c "select count(*) from pg_stat_replication where application_name='standby' and state='streaming'")" = 1 ] || undo "the standby is gone"
 	admin -c "comment on database klorn is 'in service since $(date -u +%FT%H:%MZ)'" || undo "could not write the mark"
 	trap - INT TERM HUP
-	say "DONE. Supabase stays read-only and untouched. Next: setup.sh url, that line into api.env on BOTH machines, start the API" ;;
+	say "DONE. Supabase stays read-only and untouched. Next: use-database.sh own on BOTH machines, start the API" ;;
 to-supabase)
 	[ -n "$(served)" ] || stop "ours was never in service"
 	checks || say "(going on: only the points above about reading matter now)"
@@ -133,7 +133,7 @@ to-supabase)
 	[ "$(far_sql -c "select count(*) from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated')")" = 0 ] || undo "public web roles can still reach tables on Supabase"
 	say "RESTORED"; same || undo "the copy is not the same"
 	admin -c "comment on database klorn is null"
-	say "DONE. Ours stays read-only and untouched. Next: Supabase's line into api.env on BOTH machines, start the API" ;;
+	say "DONE. Ours stays read-only and untouched. Next: use-database.sh back on BOTH machines, start the API" ;;
 unlock-supabase) far_lock off && say "Supabase takes writes again. What our own Postgres got since the move is NOT in it" ;;
 *) stop "usage: move.sh check | to-own | to-supabase | unlock-supabase" ;;
 esac

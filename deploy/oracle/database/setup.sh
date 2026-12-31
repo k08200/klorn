@@ -2,17 +2,22 @@
 # Klorn's own Postgres on this machine (docs/deploy/own-database.md). Run as root.
 #
 #   setup.sh primary <address here> <partner>     a new, empty primary
-#   setup.sh pack                                 prints one line for the partner: a SECRET
+#   setup.sh key                                  this machine's PUBLIC key, for the two below
+#   setup.sh pack <public key of the partner>     the passwords, readable by the partner only
 #   setup.sh standby <address here> <partner>     a copy of the partner that follows it;
-#                                                 reads that line from its input
+#                                                 reads the pack from its input
+#   setup.sh pack-source <public key of the partner>   on the machine with the API: Supabase's
+#                                                 address out of the API's settings, sealed
+#   setup.sh source                               on the primary: takes that from its input
 #   setup.sh status                               role, copy, memory, disk
-#   setup.sh url                                  writes the API's DATABASE_URL to
-#                                                 /opt/klorn-db/database-url, prints nothing secret
+#   setup.sh url                                  writes the API's DATABASE_URL, for the primary
+#                                                 of now, to /opt/klorn-db/database-url
 #   setup.sh promote --old-is-off                 this standby becomes the primary
 #   setup.sh fence                                stops this primary and keeps it stopped
 #
-# The passwords are made here, stay in files only root can read, and are never printed,
-# except by "pack", which is meant for a pipe.
+# The passwords are made here and stay in files only root can read. No machine needs to log
+# in to the other: what must cross is sealed (age) with the other's public key, so the text
+# in between may be seen by anybody. A key belongs to one machine and never leaves it.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 DIR=${KLORN_DB_DIR:-/opt/klorn-db}
@@ -33,6 +38,8 @@ files() { # address partner
 	printf 'DB_BIND=%s\nPARTNER=%s\n%s\n' "$1" "$2" "${DB_ENV_EXTRA:-}" >"$DIR/.env"
 	chown 999:999 "$DIR/etc/server.key" "$DIR/etc/server.crt"; chmod 600 "$DIR/etc/server.key"
 }
+seal() { [[ ${1:-} == age1* ]] || stop "say the partner's public key (setup.sh key, over there)"; age -a -r "$1"; }
+open_seal() { age -d -i "$DIR/machine.key" 2>/dev/null | sed -n "s/^$1 //p"; }
 port() { # Oracle's image refuses everything but SSH; and Docker may start before the line is up.
 	[ -z "${NO_PORT_UNIT:-}" ] || return 0
 	echo 'net.ipv4.ip_nonlocal_bind=1' >/etc/sysctl.d/99-klorn-db.conf; sysctl -q -p /etc/sysctl.d/99-klorn-db.conf
@@ -74,9 +81,23 @@ primary)
 	Q
 	sql -d klorn -c 'alter schema public owner to klorn'
 	dc up -d db; wait_up; echo "PRIMARY on $2" ;;
+key)
+	command -v age >/dev/null || stop "age is not installed"
+	install -d -m 755 "$DIR"; [ -s "$DIR/machine.key" ] || (umask 077; age-keygen -o "$DIR/machine.key" 2>/dev/null)
+	age-keygen -y "$DIR/machine.key" ;;
 pack)
 	[ -s "$DIR/copy-password" ] || stop "no primary was made here"
-	echo "$(cat "$DIR/admin-password") $(cat "$DIR/app-password") $(cat "$DIR/copy-password")" ;;
+	echo "pack $(cat "$DIR/admin-password") $(cat "$DIR/app-password") $(cat "$DIR/copy-password")" | seal "${2:-}" ;;
+pack-source)
+	f=${API_ENV_FILE:-/opt/klorn/api.env}
+	[ "$(grep -c '^DATABASE_URL=' "$f")" = 1 ] && ! grep -q '^DATABASE_URL=.*@10\.77\.' "$f" || stop "$f does not have Supabase's address exactly once"
+	# As Compose reads the file: in single quotes everything is literal, elsewhere $ is not.
+	u=$(sed -n 's/^DATABASE_URL=//p' "$f")
+	if [[ $u == \'*\' ]]; then u=${u:1:-1}; else u=${u#\"}; u=${u%\"}; [[ $u != *[\$\\]* ]] || stop "the address has a \$ or a backslash outside single quotes"; fi
+	echo "source $u" | seal "${2:-}" ;;
+source)
+	umask 077; open_seal source >"$DIR/source-url.new" && [ -s "$DIR/source-url.new" ] || { rm -f "$DIR/source-url.new"; stop "that was not sealed for this machine by 'pack-source'"; }
+	mv "$DIR/source-url.new" "$DIR/source-url"; echo "TAKEN: $(sha256sum <"$DIR/source-url" | cut -c1-12)" ;;
 standby)
 	addresses "${2:-}" "${3:-}"
 	if docker volume inspect "${NAME}_data" >/dev/null 2>&1; then
@@ -84,8 +105,8 @@ standby)
 	fi
 	umask 077; install -d -m 755 "$DIR"
 	if [ ! -s "$DIR/copy-password" ]; then
-		read -r a p c || stop "no line from 'setup.sh pack' came in"
-		[ -n "${c:-}" ] || stop "that is not the line from 'setup.sh pack'"
+		read -r a p c < <(open_seal pack) || true
+		[ -n "${c:-}" ] || stop "that was not sealed for this machine by 'pack'"
 		echo "$a" >"$DIR/admin-password"; echo "$p" >"$DIR/app-password"; echo "$c" >"$DIR/copy-password"
 	fi
 	files "$2" "$3"; passfile; port "$2" "$3"
@@ -110,9 +131,13 @@ status)
 	echo "disk free: $(df -Ph "$DIR" | awk 'NR==2{print $4}')" ;;
 url)
 	# shellcheck source=/dev/null
-	at=$(. "$DIR/.env"; echo "$DB_BIND"); [ "$(sql -c 'select pg_is_in_recovery()')" = f ] || stop "this is not the primary"
+	. "$DIR/.env"; at=$DB_BIND
+	if [ "$(sql -c 'select pg_is_in_recovery()')" = t ]; then
+		[ "$(sql -c "select count(*) from pg_stat_wal_receiver where status='streaming'")" = 1 ] || stop "this is a standby and its primary is not there"
+		at=$PARTNER
+	fi
 	(umask 077; printf 'postgresql://klorn:%s@%s:5432/klorn?connection_limit=6&sslmode=require\n' "$(cat "$DIR/app-password")" "$at" >"$DIR/database-url")
-	echo "written: $DIR/database-url (a secret; both API sides use this same line)" ;;
+	echo "written: $DIR/database-url for $at" ;;
 promote)
 	[ "${2:-}" = --old-is-off ] || stop "first make sure that the old primary is OFF (Oracle's console: the instance is stopped), then add --old-is-off"
 	[ "$(sql -c 'select pg_is_in_recovery()')" = t ] || stop "this is no standby"
@@ -121,7 +146,7 @@ promote)
 	! docker exec "$NAME" pg_isready -q -t 5 -h "$p" || stop "$p still answers. Run 'setup.sh fence' there, or stop that machine"
 	echo "last change that arrived here: $(sql -c 'select pg_last_xact_replay_timestamp()')"
 	[ "$(sql -c 'select pg_promote(true, 60)')" = t ] || { echo "NOT PROMOTED" >&2; exit 1; }
-	echo "PRIMARY now. Next: setup.sh url, put the line into api.env on this machine, start the API" ;;
+	echo "PRIMARY now. Next: use-database.sh own, start the API" ;;
 fence)
 	docker update --restart=no "$NAME" >/dev/null; dc stop db; echo "FENCED: stopped, and it stays stopped" ;;
 *) stop "usage: see the head of this file" ;;

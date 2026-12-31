@@ -9,11 +9,11 @@ set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); API=$(cd "$HERE/../../../packages/api" && pwd)
 T=$(mktemp -d); A=10.77.0.1 B=10.77.0.2 SB="postgresql://owner_sb:made-up@127.0.0.1:55439/app?sslmode=disable"
 export NO_PORT_UNIT=1 DB_ENV_EXTRA=$'LOG_DRIVER=json-file\nDB_OOM_SCORE=0'
-on() { local m=$1; shift; KLORN_DB_DIR=$T/$m KLORN_DB_NAME=rehearse-$m "$@"; }
+on() { local m=$1; shift; KLORN_DB_DIR=$T/$m KLORN_DB_NAME=rehearse-$m API_ENV_FILE=$T/api-$m/api.env API_PROJECT=rehearse-api "$@"; }
 BUCKET=''
 cleanup() {
 	[ -z "$BUCKET" ] || kill "$BUCKET" 2>/dev/null || true
-	docker rm -fv rehearse-a rehearse-b rehearse-supabase >/dev/null 2>&1 || true
+	docker rm -fv rehearse-api rehearse-a rehearse-b rehearse-supabase >/dev/null 2>&1 || true
 	docker volume rm rehearse-a_data rehearse-b_data >/dev/null 2>&1 || true
 	docker network rm rehearse-a_default rehearse-b_default >/dev/null 2>&1 || true
 	ip addr del $A/32 dev lo 2>/dev/null || true; ip addr del $B/32 dev lo 2>/dev/null || true; rm -rf "$T"
@@ -44,8 +44,14 @@ sb -c 'insert into "_prisma_migrations" select gen_random_uuid()::text, checksum
 
 step "primary on b, standby on a"
 on b "$HERE/setup.sh" primary $B $A
-on b "$HERE/setup.sh" pack | on a "$HERE/setup.sh" standby $A $B
-(umask 077; echo "$SB" >"$T/b/source-url")
+# No machine logs in to the other. What crosses is sealed, and is kept here to look at.
+KA=$(on a "$HERE/setup.sh" key) KB=$(on b "$HERE/setup.sh" key)
+on b "$HERE/setup.sh" pack "$KA" >"$T/crossed"; on a "$HERE/setup.sh" standby $A $B <"$T/crossed"
+for m in a b; do mkdir -p "$T/api-$m"; (umask 077; printf 'FIRST=1\n# a remark\nDATABASE_URL=\x27%s\x27\nLAST="x = $y"' "$SB" >"$T/api-$m/api.env"); cp -p "$T/api-$m/api.env" "$T/before-$m"; done
+on a "$HERE/setup.sh" pack-source "$KB" >>"$T/crossed"; on a "$HERE/setup.sh" pack-source "$KB" | on b "$HERE/setup.sh" source
+must_fail on b "$HERE/setup.sh" source <"$T/crossed"
+is "$(cat "$T/b/source-url")" "$SB" "b knows where Supabase is"
+is "$(grep -c -e made-up -f <(cat "$T"/b/*-password) "$T/crossed")" 0 "nothing readable crossed"
 own b -c 'show server_version'; on b "$HERE/setup.sh" status; on a "$HERE/setup.sh" status
 
 step "the move is refused while a mail is held"
@@ -58,7 +64,17 @@ on b "$HERE/move.sh" check
 on b "$HERE/move.sh" to-own
 is "$(sb -c 'create table x()' 2>&1 | grep -c read-only)" 1 "Supabase takes no more writes"
 must_fail on b "$HERE/move.sh" to-own
-on b "$HERE/setup.sh" url
+docker run -d --name rehearse-api --label com.docker.compose.project=rehearse-api --label com.docker.compose.service=api postgres:17 sleep 600 >/dev/null
+must_fail on a "$HERE/use-database.sh" own
+docker rm -fv rehearse-api >/dev/null
+for m in a b; do on $m "$HERE/use-database.sh" own | tee -a "$T/said"; on $m "$HERE/use-database.sh" status | tee -a "$T/said"; done
+is "$(on a "$HERE/use-database.sh" status)" "$(on b "$HERE/use-database.sh" status)" "both sides use the same database"
+is "$(diff "$T/before-a" "$T/api-a/api.env" | grep -c '^[<>]')" 2 "one line changed, nothing else"
+is "$(stat -c %a "$T/api-a/api.env" "$T"/a/api-env/* | sort -u)" 600 "the file and its copies are for root only"
+is "$(grep -c -e made-up -e postgresql -f <(cat "$T"/b/*-password) "$T/said")" 0 "no value was shown"
+on a "$HERE/use-database.sh" own
+on a "$HERE/use-database.sh" back; is "$(cmp "$T/before-a" "$T/api-a/api.env" && echo same)" same "and back, byte for byte"
+on a "$HERE/use-database.sh" own
 is "$(stat -c %a "$T/b/database-url")" 600 "the address is readable for root only"
 url() { sed "s/^/DATABASE_URL=/" "$T/$1/database-url" >"$T/env"; docker run --rm --env-file "$T/env" postgres:17 sh -c 'u=$(echo "$DATABASE_URL" | sed "s/connection_limit=[0-9]*&//"); psql "$u" -X -qAt -c "$1"' - "$2"; }
 is "$(url b 'select ssl::text from pg_stat_ssl where pid=pg_backend_pid()')" true "a container of this machine connects, over TLS"
@@ -89,7 +105,7 @@ step "the primary dies, a person promotes the standby"
 must_fail on a "$HERE/setup.sh" promote --old-is-off
 sleep 1; docker kill rehearse-b >/dev/null
 s=$SECONDS; on a "$HERE/setup.sh" promote --old-is-off; echo "took $((SECONDS - s)) s"
-on a "$HERE/setup.sh" url
+on a "$HERE/use-database.sh" own
 is "$(url a "select name from \"User\" where id='user-1'")" "written after the move" "the last write is there"
 
 step "the old primary comes back: it does not start beside the new one"
@@ -101,6 +117,7 @@ own a -c "update \"User\" set name='written on a' where id='user-1'"; sleep 1
 is "$(own b -c "select name from \"User\" where id='user-1'")" "written on a" "the old machine now follows"
 
 step "the way back to Supabase, with everything written since"
+on b "$HERE/setup.sh" url
 cp -p "$T/b/source-url" "$T/a/source-url"
 on a "$HERE/move.sh" to-supabase
 is "$(sb -c "select name from \"User\" where id='user-1'")" "written on a" "the write after the move came along"
