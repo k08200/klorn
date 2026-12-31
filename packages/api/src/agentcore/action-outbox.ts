@@ -46,12 +46,14 @@
 import { createHash } from "node:crypto";
 import { db } from "../db.js";
 import type { ActionReceipt } from "../judge/attention-floor.js";
+import { resolveAttentionForEmails } from "../judge/attention-resolve.js";
 import { isConnectionError, isKeyLimitError } from "../llm/model-fallback.js";
 import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.js";
 import { classifyFailure, failureFacts } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { stableStringify } from "../stable-json.js";
-import { checkAtSend } from "../support-reply/at-send.js";
+import { type AtSend, checkAtSend } from "../support-reply/at-send.js";
+import { closeOpenItems } from "../support-reply/open-items.js";
 import { SupportReplyOutdatedError } from "../support-reply/outdated-error.js";
 import { stripUntrusted } from "../untrusted.js";
 import { pushNotification } from "../websocket.js";
@@ -351,6 +353,7 @@ async function runOutboxAttempt(
   now: Date,
 ): Promise<AttemptOutcome> {
   let result: string;
+  let supportReply: SupportReply | null = null;
   try {
     const receipt = (row.actionReceipt as ActionReceipt | null) ?? null;
     const args = (
@@ -362,11 +365,11 @@ async function runOutboxAttempt(
     // PendingAction.result and the response to the approve route.
     // The approved action this row replays: the executor checks the approval
     // itself before a calendar change (tool-executor.ts, APPROVAL_REQUIRED_TOOLS).
-    const supportReply = await maySendSupportReply(row, args);
+    supportReply = await maySendSupportReply(row, args);
     result = stripUntrusted(
       await executeToolCall(row.userId, row.toolName, args, receipt, {
         approvedActionId: row.pendingActionId,
-        ...(supportReply ? { threadReply: true } : {}),
+        ...(supportReply ? { threadReply: true, closesMatter: supportReply.closesMatter } : {}),
       }),
     );
 
@@ -411,19 +414,33 @@ async function runOutboxAttempt(
     }
   }
   await onOutboxCompleted(row, result);
+  if (supportReply) await closeAnswered(row, supportReply);
   return { kind: "completed", result };
 }
 
+/** The matter on Home follows the reply that went out. The mail is sent: nothing here fails it. */
+async function closeAnswered(row: OutboxRow, sent: SupportReply): Promise<void> {
+  try {
+    if (sent.closesMatter) await closeOpenItems(row.userId, sent.email, "done");
+    // The owner may have written anything: its own mail is answered, and Home reads the rest from it.
+    else await resolveAttentionForEmails(row.userId, [sent.email.id]);
+  } catch (err) {
+    logDbFailure("[OUTBOX] support reply sent, item not resolved", err, { ids: { rowId: row.id } });
+  }
+}
+
+type SupportReply = Extract<AtSend, { kind: "current" }>;
+
 /**
  * A reply that support-reply/ laid ready goes out only while its mail is still the last word of the
- * conversation: looked at now, because the approval may lie a hold or a retry back. True for such a
- * reply, false for every other action (no query). Throws before anything is sent.
+ * conversation: looked at now, because the approval may lie a hold or a retry back. Null for
+ * every other action (no query). Throws before anything is sent.
  */
 async function maySendSupportReply(
   row: OutboxRow,
   args: Record<string, unknown>,
-): Promise<boolean> {
-  if (row.toolName !== "send_email") return false;
+): Promise<SupportReply | null> {
+  if (row.toolName !== "send_email") return null;
   const check = await checkAtSend(row.userId, row.pendingActionId, args);
   if (check.kind === "outdated") throw new SupportReplyOutdatedError();
   if (check.kind === "unknown") {
@@ -431,7 +448,7 @@ async function maySendSupportReply(
       "Not sent yet: Gmail is temporarily not answering. Klorn will try again.",
     );
   }
-  return check.kind === "current";
+  return check.kind === "current" ? check : null;
 }
 
 /** Persist a failed attempt: back to QUEUED with backoff, or DEAD. */

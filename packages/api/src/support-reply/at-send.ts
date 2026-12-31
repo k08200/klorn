@@ -6,13 +6,19 @@
  */
 
 import { prisma } from "../db.js";
-import { conversationState } from "./conversation.js";
+import { sendEmailPayloadHash } from "../judge/attention-floor.js";
+import { conversationState, type DeskEmail } from "./conversation.js";
 import { type ReadyMark, readyMark } from "./store.js";
+
+type AnsweredMail = Pick<
+  DeskEmail,
+  "id" | "gmailId" | "threadId" | "linkedInboxAccountId" | "receivedAt"
+>;
 
 export type AtSend =
   /** Not a reply of this feature. */
   | { kind: "other" }
-  | { kind: "current"; mark: ReadyMark }
+  | { kind: "current"; email: AnsweredMail; closesMatter: boolean }
   | { kind: "outdated" }
   /** Gmail did not answer: not now. */
   | { kind: "unknown" };
@@ -39,16 +45,27 @@ export async function checkAtSend(
 ): Promise<AtSend> {
   const mark = await markOf(userId, pendingActionId, toolArgs);
   if (!mark) return { kind: "other" };
-  const args = toolArgs as { to?: unknown; in_reply_to_email_id?: unknown };
+  const args = toolArgs as Record<"to" | "subject" | "body" | "in_reply_to_email_id", unknown>;
   if (args.to !== mark.to || args.in_reply_to_email_id !== mark.emailId) {
     return { kind: "outdated" };
   }
   const email = await prisma.emailMessage.findFirst({
     where: { id: mark.emailId, userId },
-    select: { id: true, gmailId: true, threadId: true, linkedInboxAccountId: true },
+    select: {
+      id: true,
+      gmailId: true,
+      threadId: true,
+      linkedInboxAccountId: true,
+      receivedAt: true,
+    },
   });
   if (!email) return { kind: "outdated" };
-  const state = await conversationState(userId, email);
-  if (state === "current") return { kind: "current", mark };
+  const state = await conversationState(userId, email, pendingActionId);
+  if (state === "current") {
+    const { to, subject, body } = args as { to: string; subject: string; body: string };
+    // An edited text may say anything: only the one that was checked ends the matter.
+    const closesMatter = mark.closes === sendEmailPayloadHash({ to, subject, body });
+    return { kind: "current", email, closesMatter };
+  }
   return { kind: state === "moved" ? "outdated" : "unknown" };
 }

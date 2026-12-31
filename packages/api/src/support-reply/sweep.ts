@@ -12,14 +12,13 @@
 
 import { isOwnAddress } from "../agentcore/unattended-reply-guards.js";
 import { prisma } from "../db.js";
-import { resolveAttentionForEmails } from "../judge/attention-resolve.js";
+import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 import {
   forbidsAutoResponse,
   parseStoredAutoResponseHeaders,
 } from "../mail/auto-response-headers.js";
 import { parseAddress } from "../mail/email-address.js";
 import { replySubject } from "../mail/reply-subject.js";
-import { setCustomerReplyDone } from "../mail/today-customer-replies.js";
 import { mailLanguage } from "../mail/unattended-reply-check.js";
 import { mailOpenPath } from "../notify/mail-path.js";
 import { resolveNotificationLanguage } from "../notify/notification-strings.js";
@@ -35,10 +34,11 @@ import {
 import { COPY, deskName } from "./copy.js";
 import { isSupportDesk } from "./desk.js";
 import { supportReplyOpenTo, takenKeys } from "./flag.js";
+import { closeOpenItems } from "./open-items.js";
 import { askModel } from "./readings.js";
 import { type NewMail, noticeFor, type ReplyLanguage } from "./rules.js";
 import { consentToSendAlone } from "./send-alone-gate.js";
-import { sendAloneNow } from "./send-now.js";
+import { sendAloneNow, sendWasTried } from "./send-now.js";
 import {
   APPROVALS_LINK,
   claimMail,
@@ -49,6 +49,7 @@ import {
   type Notice,
   settleSilently,
   staleClaims,
+  stillInWork,
 } from "./store.js";
 
 /** "At once" means new mail: what is older than this when the switch opens is left alone. */
@@ -172,8 +173,9 @@ async function take(account: Account, now: Date): Promise<Taken[]> {
   const threads = new Set<string>();
   const candidates = rows.filter((row) => {
     // Only the last mail of a conversation: an older one is out of date already.
-    if (!row.threadId || threads.has(row.threadId)) return false;
-    threads.add(row.threadId);
+    const thread = `${row.linkedInboxAccountId ?? ""}:${row.threadId}`;
+    if (threads.has(thread)) return false;
+    threads.add(thread);
     return !leftAlone.has(row.id) && isSupportDesk(row.from);
   });
   if (candidates.length === 0) return [];
@@ -248,9 +250,7 @@ async function workOff(
         emailId: mail.email.id,
       });
       // The owner is told all the same; if even this fails, the next runs find the claim.
-      await giveNotice(account.userId, mail.claimId, plainNotice(account, mail.email)).catch(
-        (again) => report(again, { userId: account.userId }),
-      );
+      await tellCutOff(account, mail).catch((again) => report(again, { userId: account.userId }));
     }
   }
 }
@@ -299,23 +299,32 @@ async function one(account: Account, taken: Taken, now: Date, ask: Ask): Promise
     },
     ask,
   );
+  // Another process took it for cut off and told the owner: no reply behind their back.
+  if (!(await stillInWork(userId, claimId))) return;
   const to = parseAddress(email.from);
   if (outcome.kind === "held") {
     return giveNotice(userId, claimId, heldNotice(account, email, outcome.notice));
   }
   if (outcome.kind === "ready") {
-    return ready(account, taken, to, outcome, outcome.notice, outcome.points);
+    return ready(account, taken, to, outcome, { notice: outcome.notice, points: outcome.points });
   }
+  const closesMatter = outcome.sent.state === "done";
   const consent = await consentToSendAlone(userId, email, to, loaded.recipientKnown);
   if (consent) {
     const reply = { to, subject: replySubject(email.subject), body: outcome.text };
-    const result = await sendAloneNow(userId, email, reply, consent);
+    const result = await sendAloneNow(userId, email, reply, consent, closesMatter);
     if (result === "moved") return settleSilently(userId, claimId);
     if (result === "sent") return tellSent(account, taken, outcome);
     if (result === "unconfirmed") return tellUnconfirmed(account, taken);
   }
   const notice = COPY[noticeLang].ready(deskName(email.from));
-  return ready(account, taken, to, { text: outcome.forOwner }, notice, []);
+  return ready(
+    account,
+    taken,
+    to,
+    { text: outcome.forOwner },
+    { notice, points: [], closesMatter },
+  );
 }
 
 async function ready(
@@ -323,16 +332,22 @@ async function ready(
   { email, claimId }: Taken,
   to: string,
   reply: Pick<Extract<Outcome, { kind: "ready" }>, "text">,
-  notice: string,
-  points: string[],
+  { notice, points, closesMatter }: { notice: string; points: string[]; closesMatter?: boolean },
 ): Promise<void> {
   // The readings took their time. Gmail not answering is no reason to hide the reply: it is
   // looked at again before it can be sent.
   if ((await conversationState(userId, email)) === "moved") return settleSilently(userId, claimId);
+  const subject = replySubject(email.subject);
+  const body = reply.text;
   await layReady(userId, {
-    mark: { emailId: email.id, to, points },
-    subject: replySubject(email.subject),
-    body: reply.text,
+    mark: {
+      emailId: email.id,
+      to,
+      points,
+      ...(closesMatter ? { closes: sendEmailPayloadHash({ to, subject, body }) } : {}),
+    },
+    subject,
+    body,
     notice,
   });
   await giveNotice(userId, claimId, {
@@ -365,34 +380,18 @@ async function tellSent(
 }
 
 /**
- * Klorn answered it, so it leaves the open list, as after an auto-mode reply; its lane stays. When
- * the matter is over, every mail of the conversation does. Items belong to one mail each: the next
- * mail of the desk brings its own open one, so nothing has to be opened again.
+ * The work on it ended before its notice. Where a send was tried, the reply may be out: the owner
+ * is told so, and never that nobody has answered.
  */
-async function closeOpenItems(userId: string, email: DeskEmail, state: "done" | "waiting") {
-  const over =
-    state === "done" && email.threadId
-      ? await prisma.emailMessage.findMany({
-          where: {
-            userId,
-            threadId: email.threadId,
-            linkedInboxAccountId: email.linkedInboxAccountId,
-            // One that came in this moment is not part of what was closed.
-            receivedAt: { lte: email.receivedAt },
-          },
-          select: { id: true },
-        })
-      : [];
-  await resolveAttentionForEmails(userId, [...new Set([email.id, ...over.map((mail) => mail.id)])]);
-  // Home's waiting people come from these items and from the open customer requests, which have a
-  // "done" of their own: the same one the owner's button writes. It answers false for a mail that
-  // is no such request, and a later mail of theirs is a new one.
-  if (state === "done") await setCustomerReplyDone(userId, email.id, true);
+async function tellCutOff(account: Account, mail: Pick<Taken, "claimId" | "email">): Promise<void> {
+  const { userId } = account;
+  if (await sendWasTried(userId, mail.email.gmailId)) return tellUnconfirmed(account, mail);
+  await giveNotice(userId, mail.claimId, plainNotice(account, mail.email));
 }
 
 async function tellUnconfirmed(
   { userId, noticeLang }: Account,
-  { email, claimId }: Taken,
+  { email, claimId }: Pick<Taken, "claimId" | "email">,
 ): Promise<void> {
   const message = COPY[noticeLang].unconfirmed(deskName(email.from));
   await giveNotice(userId, claimId, {
@@ -433,7 +432,7 @@ async function noticeForCutOff(account: Account, now: Date): Promise<void> {
         })
       : null;
     if (!email) await settleSilently(userId, claim.id);
-    else await giveNotice(userId, claim.id, plainNotice(account, email));
+    else await tellCutOff(account, { claimId: claim.id, email });
   }
 }
 

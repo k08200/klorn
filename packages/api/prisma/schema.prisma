@@ -2910,6 +2910,9 @@ model SentMessage {
   /// The ContactAutonomyGrant an unattended reply relied on (origin
   /// "auto_reply"); null otherwise. Best-effort, like the row itself.
   autonomyGrantId String?
+  /// It ends its matter (support-reply/: thanks for a solved case): no answer is
+  /// waited for, and the conversation up to it is dealt with.
+  closesMatter    Boolean @default(false)
 
   createdAt DateTime @default(now())
 

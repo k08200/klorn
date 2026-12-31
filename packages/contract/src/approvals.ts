@@ -70,6 +70,8 @@ export type ApproveErrorCode =
   | "DRAFT_CHANGED"
   /** 409: the conversation went on after this support reply was written. Nothing ran; it is closed. */
   | "REPLY_OUTDATED"
+  /** 409: a support reply, and the feature is closed again. Nothing ran; it is closed too. */
+  | "SUPPORT_REPLIES_OFF"
   /** 400 / 409: decided before, perhaps by an approval whose answer was lost. */
   | "ACTION_ALREADY_DECIDED"
   /** 502: the answer to the send was lost; it may have gone out. */

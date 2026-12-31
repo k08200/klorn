@@ -28,11 +28,21 @@ const certainlyNotSent = (err: unknown) =>
   err instanceof AutoReplyBlockedByOrgError ||
   (err instanceof AutoReplyNotSentError && err.reason === "unsupported");
 
+/** Whether an unattended reply to this mail was sent or tried. */
+export async function sendWasTried(userId: string, gmailId: string): Promise<boolean> {
+  const row = await prisma.notification.findFirst({
+    where: { userId, dedupeKey: replyLedgerKey(gmailId) },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
 export async function sendAloneNow(
   userId: string,
   email: DeskEmail,
   reply: { to: string; subject: string; body: string },
   consent: Consent,
+  closesMatter: boolean,
 ): Promise<SendResult> {
   // The readings took seconds: look at the conversation again, last.
   const state = await conversationState(userId, email);
@@ -56,7 +66,9 @@ export async function sendAloneNow(
     throw err;
   }
   try {
-    await sendAutoReplyViaFloor(userId, reply.to, reply.subject, reply.body, email.id, consent);
+    await sendAutoReplyViaFloor(userId, reply.to, reply.subject, reply.body, email.id, consent, {
+      closesMatter,
+    });
     return "sent";
   } catch (err) {
     if (certainlyNotSent(err)) return "refused";

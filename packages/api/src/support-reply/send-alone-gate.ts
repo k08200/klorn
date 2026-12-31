@@ -4,7 +4,7 @@
  *
  *   - SUPPORT_REPLY_SEND, the organization, the plan and the pause for everybody
  *     (auto-send-status.ts);
- *   - the account's own mode: AUTO. BASIC says that a person answers;
+ *   - the account's own switch, and its mode: AUTO. BASIC says that a person answers;
  *   - the sender: one plain address, known in this conversation, on an inbox that can send;
  *   - the shared guards (machine and list mail, RFC 3834 headers, own address, one unattended
  *     reply per conversation a day, the daily cap);
@@ -36,8 +36,10 @@ export async function consentToSendAlone(
   if (!isSingleRecipient(to) || !PLAIN_ASCII_ADDRESS.test(to)) return null;
   const config = await prisma.automationConfig.findUnique({
     where: { userId },
-    select: { attentionMode: true },
+    select: { attentionMode: true, supportReplies: true },
   });
+  // Switched off for this account while the mail was read.
+  if (config?.supportReplies === false) return null;
   if (normalizeAttentionMode(config?.attentionMode) !== "AUTO") return null;
   if ((await autoSendStatus(userId)) !== "on") return null;
   const { linkedInboxAccountId } = email;

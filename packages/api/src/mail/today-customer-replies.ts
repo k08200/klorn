@@ -1485,6 +1485,12 @@ export async function setCustomerReplyDone(
   userId: string,
   emailId: string,
   done: boolean,
+  /**
+   * "reply-in-klorn": not the button. A reply that code checked went out for this mail
+   * (support-reply/), which closes a Gmail request like the proof of a reply does, whether or
+   * not the button is open to the user.
+   */
+  by: "by-hand" | "reply-in-klorn" = "by-hand",
 ): Promise<boolean> {
   await loadModelReads(userId);
   const { gmail, imap } = await connectedInboxes(userId);
@@ -1530,7 +1536,7 @@ export async function setCustomerReplyDone(
       }
     }
   }
-  const gmailDone = customerReplyGmailDoneOpenTo(userId);
+  const gmailDone = by === "reply-in-klorn" || customerReplyGmailDoneOpenTo(userId);
   if (!gmail.length || (!gmailDone && !quoteRequestFormsOpenTo(userId))) return false;
   const row = await prisma.emailMessage.findFirst({
     where: {
@@ -1605,7 +1611,7 @@ export async function setCustomerReplyDone(
     userId,
     { userId, id: { in: open }, gmailCustomerReplyVerifiedAt: null },
     now,
-    () => "by-hand",
+    () => by,
   );
   return count > 0;
 }

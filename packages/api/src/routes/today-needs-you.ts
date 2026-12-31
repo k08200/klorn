@@ -356,8 +356,9 @@ interface AnswerableMail {
  * Which of these mails the user answered in Gmail itself: a later mail of theirs
  * in the same thread and account, to that sender. `repliedAt` knows only
  * Klorn's own sends. A forward to somebody else, an unattended reply and an
- * unsubscribe are no answer. The Sent scan brings such a mail in some minutes
- * after it was sent.
+ * unsubscribe are no answer; an unattended reply that ended the matter
+ * (support-reply/) is. The Sent scan brings such a mail in some minutes after
+ * it was sent.
  */
 async function answeredElsewhere(
   userId: string,
@@ -367,11 +368,19 @@ async function answeredElsewhere(
   if (threadIds.length === 0) return new Set();
   const sent = await prisma.sentMessage.findMany({
     where: { userId, threadId: { in: threadIds } },
-    select: { threadId: true, inbox: true, to: true, sentAt: true, origin: true },
+    select: {
+      threadId: true,
+      inbox: true,
+      to: true,
+      sentAt: true,
+      origin: true,
+      closesMatter: true,
+    },
   });
   const byThread = new Map<string, typeof sent>();
   for (const row of sent) {
-    if (!row.threadId || row.origin === "auto_reply" || row.origin === "unsubscribe") continue;
+    if (!row.threadId || row.origin === "unsubscribe") continue;
+    if (row.origin === "auto_reply" && !row.closesMatter) continue;
     byThread.set(row.threadId, [...(byThread.get(row.threadId) ?? []), row]);
   }
   return new Set(

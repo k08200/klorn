@@ -12,7 +12,7 @@ import type { gmail_v1 } from "googleapis";
 import { google } from "googleapis";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
-import { extractEmailAddress } from "../mail/email-address.js";
+import { extractEmailAddress, splitAddressList } from "../mail/email-address.js";
 import { coercePlainBody } from "../mail/email-text.js";
 import { resolveMailClient } from "../mail/gmail.js";
 import { composedText, QUOTE_MESSAGE_FIELDS } from "../mail/gmail-quote-delivery.js";
@@ -103,27 +103,43 @@ export type ConversationState = "current" | "moved" | "unknown";
 /**
  * Is this mail still the last word of its conversation? "moved": the desk wrote again, or the
  * owner answered, here, on the phone or anywhere else. A reply of the owner's that waits out its
- * undo time counts too. Asked right before every send (approval and alone).
+ * undo time counts too, and so does another prepared one they approved. Asked right before every
+ * send (approval and alone).
  */
 export async function conversationState(
   userId: string,
   email: Pick<DeskEmail, "id" | "gmailId" | "threadId" | "linkedInboxAccountId">,
+  /** The approved reply that asks: its own row in the outbox is no other answer. */
+  askedFor?: string,
 ): Promise<ConversationState> {
   const messages = await readThread(userId, email, "id,labelIds,internalDate", STATE_TIMEOUT_MS);
   if (!messages) return "unknown";
   if (messages.at(-1)?.id !== email.gmailId) return "moved";
-  const held = await prisma.heldSend.findFirst({
-    where: {
-      userId,
-      status: { in: ["HELD", "SENDING"] },
-      OR: [
-        { payload: { path: ["emailId"], equals: email.id } },
-        { payload: { path: ["originalEmailId"], equals: email.id } },
-      ],
-    },
-    select: { id: true },
-  });
-  return held ? "moved" : "current";
+  // Either id may name the answered mail.
+  const names = [email.id, email.gmailId];
+  const answers = (column: "payload" | "toolArgs", key: string) =>
+    names.map((name) => ({ [column]: { path: [key], equals: name } }));
+  const [held, approved] = await Promise.all([
+    prisma.heldSend.findFirst({
+      where: {
+        userId,
+        status: { in: ["HELD", "SENDING"] },
+        OR: [...answers("payload", "emailId"), ...answers("payload", "originalEmailId")],
+      },
+      select: { id: true },
+    }),
+    prisma.actionOutbox.findFirst({
+      where: {
+        userId,
+        status: { in: ["QUEUED", "IN_PROGRESS"] },
+        toolName: "send_email",
+        ...(askedFor ? { pendingActionId: { not: askedFor } } : {}),
+        OR: answers("toolArgs", "in_reply_to_email_id"),
+      },
+      select: { id: true },
+    }),
+  ]);
+  return held || approved ? "moved" : "current";
 }
 
 const headerOf = (message: Message, name: string) =>
@@ -174,7 +190,9 @@ export async function loadConversation(
     .slice(0, -1)
     .some((m) =>
       isOut(m)
-        ? ["to", "cc"].some((name) => headerOf(m, name).toLowerCase().includes(sender))
+        ? ["to", "cc"].some((name) =>
+            splitAddressList(headerOf(m, name)).map(extractEmailAddress).includes(sender),
+          )
         : extractEmailAddress(headerOf(m, "from")) === sender,
     );
 

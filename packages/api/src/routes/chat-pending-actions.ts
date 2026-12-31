@@ -135,6 +135,11 @@ const DRAFT_CHANGED = approveError(
   "DRAFT_CHANGED",
 );
 
+const SUPPORT_REPLIES_OFF = approveError(
+  "Support replies are switched off, so this one was not sent.",
+  "SUPPORT_REPLIES_OFF",
+);
+
 const REPLY_OUTDATED = approveError(
   "This conversation went on after the reply was written, so it was not sent.",
   "REPLY_OUTDATED",
@@ -443,6 +448,15 @@ export async function chatRoutes(app: FastifyInstance) {
 
       // A support reply whose conversation went on may not be sent any more: closed, and said so
       // now. "unknown" (Gmail did not answer) goes on; the outbox asks again before it sends.
+      // While the feature is closed nothing of it is sent, and its points to look at are not shown.
+      if (
+        action.toolName === "send_email" &&
+        !supportReplyOpenTo(userId) &&
+        (await markOf(userId, actionId, toolArgs))
+      ) {
+        await closeReady(userId, actionId);
+        return reply.code(409).send(SUPPORT_REPLIES_OFF);
+      }
       if (
         action.toolName === "send_email" &&
         (await checkAtSend(userId, actionId, toolArgs)).kind === "outdated"

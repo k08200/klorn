@@ -112,6 +112,8 @@ export async function sendAutoReplyViaFloor(
   // The per-contact consent this send relies on (epic #1844, unattended-consent.ts):
   // re-checked below, last, and its grant id stamped on the SentMessage.
   consent: Consent,
+  /** `closesMatter`: the reply ends its matter (support-reply/), see tool-executor.ts. */
+  about: { closesMatter?: boolean } = {},
 ): Promise<void> {
   // An organization ceiling (org/ceilings.ts) is re-checked at the floor: the
   // pre-LLM guard already skipped this reply, unless the owner turned
@@ -136,7 +138,7 @@ export async function sendAutoReplyViaFloor(
   const slot = await claimThreadSlotForEmail(userId, inReplyToEmailId, claimedAt);
   if (slot !== "claimed") throw new AutoReplyThreadSlotError(slot);
   try {
-    await sendClaimed(userId, recipient, subject, body, inReplyToEmailId, consent);
+    await sendClaimed(userId, recipient, subject, body, inReplyToEmailId, consent, about);
   } catch (err) {
     if (certainlyNotSent(err)) await giveSlotBack(userId, inReplyToEmailId, claimedAt);
     throw err;
@@ -178,6 +180,7 @@ async function sendClaimed(
   body: string,
   inReplyToEmailId: string,
   consent: Consent,
+  about: { closesMatter?: boolean },
 ): Promise<void> {
   const receipt = mintReceipt({
     action: "send_email",
@@ -205,6 +208,7 @@ async function sendClaimed(
     {
       sentOrigin: "auto_reply",
       ...(consent.kind === "grant" ? { autonomyGrantId: consent.grantId } : {}),
+      ...(about.closesMatter ? { closesMatter: true } : {}),
     },
   );
   assertSendSucceeded(result);

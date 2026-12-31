@@ -21,10 +21,7 @@ import {
   saveFollowUpTodo,
   settleFollowUpAfterFailedSend,
 } from "./agentcore/auto-reply-follow-up.js";
-import {
-  HIDDEN_CLAIM_TYPE,
-  replyLedgerKey,
-} from "./agentcore/auto-reply-ledger-keys.js";
+import { HIDDEN_CLAIM_TYPE, replyLedgerKey } from "./agentcore/auto-reply-ledger-keys.js";
 import {
   AutoReplyNotSentError,
   AutoReplyRefusedError,

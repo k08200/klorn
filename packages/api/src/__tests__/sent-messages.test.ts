@@ -101,6 +101,14 @@ function sent(over: Partial<Parameters<typeof computeWaitingOn>[0][number]> = {}
 describe("computeWaitingOn", () => {
   const opts = { now: NOW, minDays: 2, userEmail: "me@example.com" };
 
+  it("a thread whose latest message ended the matter waits for nothing", () => {
+    const thanks = sent({ gmailId: "s2", closesMatter: true });
+    expect(computeWaitingOn([sent({ sentAt: daysAgo(9) }), thanks], [], opts)).toEqual([]);
+    // Whoever writes again afterwards waits again.
+    const again = sent({ sentAt: daysAgo(2) });
+    expect(computeWaitingOn([thanks, again], [], opts)).toHaveLength(1);
+  });
+
   it("a thread with my message unanswered for minDays is waiting, oldest first", () => {
     const out = computeWaitingOn(
       [sent(), sent({ gmailId: "s2", threadId: "t2", sentAt: daysAgo(10), subject: "Older" })],

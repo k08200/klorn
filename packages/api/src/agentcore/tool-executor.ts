@@ -269,6 +269,8 @@ export interface ExecuteToolCallOptions {
    * case by the conversation. Outside the hashed bytes, like every threading value.
    */
   threadReply?: boolean;
+  /** The reply ends its matter (support-reply/): recorded, so that nobody waits for an answer. */
+  closesMatter?: boolean;
 }
 
 /** In-band refusal for a calendar change with no matching approval; never retried. */
@@ -477,6 +479,7 @@ async function executeToolCallInternal(
               inbox: linkedInboxAccountId ?? "primary",
               origin: opts.sentOrigin ?? "approved",
               ...(opts.autonomyGrantId ? { autonomyGrantId: opts.autonomyGrantId } : {}),
+              ...(opts.closesMatter ? { closesMatter: true } : {}),
             });
           } catch (err) {
             captureDbFailure("[TOOL-EXECUTOR] sent-record failed", err, {

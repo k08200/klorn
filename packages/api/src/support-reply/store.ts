@@ -74,6 +74,15 @@ export async function settleSilently(userId: string, claimId: string): Promise<v
   });
 }
 
+/** False once somebody else ended it: the owner was told that this mail is theirs. */
+export async function stillInWork(userId: string, claimId: string): Promise<boolean> {
+  const row = await prisma.notification.findFirst({
+    where: { id: claimId, userId, message: IN_WORK },
+    select: { id: true },
+  });
+  return row !== null;
+}
+
 export async function claimsSince(userId: string, since: Date): Promise<number> {
   return prisma.notification.count({
     where: {
@@ -164,17 +173,20 @@ export interface ReadyMark {
   to: string;
   /** What the owner should look at before sending, in their language. */
   points: string[];
+  /** The hash of the text that ends the matter (thanks); an edited one no longer matches it. */
+  closes?: string;
 }
 
 export function readyMark(metadata: unknown): ReadyMark | null {
   const mark = (metadata as { supportReply?: unknown } | null)?.supportReply;
   if (!mark || typeof mark !== "object") return null;
-  const { emailId, to, points } = mark as Record<string, unknown>;
+  const { emailId, to, points, closes } = mark as Record<string, unknown>;
   if (typeof emailId !== "string" || !emailId || typeof to !== "string" || !to) return null;
   return {
     emailId,
     to,
     points: Array.isArray(points) ? points.filter((p): p is string => typeof p === "string") : [],
+    ...(typeof closes === "string" ? { closes } : {}),
   };
 }
 
@@ -259,26 +271,44 @@ export async function closeOutdated(userId: string): Promise<number> {
   if (answered.length === 0) return 0;
   const emails = await prisma.emailMessage.findMany({
     where: { userId, id: { in: answered.map((a) => a.emailId) } },
-    select: { id: true, threadId: true, receivedAt: true, repliedAt: true },
+    select: {
+      id: true,
+      threadId: true,
+      linkedInboxAccountId: true,
+      receivedAt: true,
+      repliedAt: true,
+    },
   });
   const threadIds = emails.flatMap((e) => (e.threadId ? [e.threadId] : []));
   const [newer, sent] = await Promise.all([
     prisma.emailMessage.findMany({
       where: { userId, threadId: { in: threadIds } },
-      select: { threadId: true, receivedAt: true },
+      select: { threadId: true, linkedInboxAccountId: true, receivedAt: true },
     }),
     prisma.sentMessage.findMany({
       where: { userId, threadId: { in: threadIds } },
-      select: { threadId: true, sentAt: true },
+      select: { threadId: true, inbox: true, sentAt: true },
     }),
   ]);
   const byId = new Map(emails.map((e) => [e.id, e]));
   const outdated = answered.filter(({ emailId }) => {
     const email = byId.get(emailId);
     if (!email || email.repliedAt) return true;
+    // A Gmail thread id means something only inside its own mailbox.
+    const inbox = email.linkedInboxAccountId;
     return (
-      newer.some((n) => n.threadId === email.threadId && n.receivedAt > email.receivedAt) ||
-      sent.some((s) => s.threadId === email.threadId && s.sentAt > email.receivedAt)
+      newer.some(
+        (n) =>
+          n.threadId === email.threadId &&
+          n.linkedInboxAccountId === inbox &&
+          n.receivedAt > email.receivedAt,
+      ) ||
+      sent.some(
+        (s) =>
+          s.threadId === email.threadId &&
+          s.inbox === (inbox ?? "primary") &&
+          s.sentAt > email.receivedAt,
+      )
     );
   });
   for (const { id } of outdated) await closeReady(userId, id);

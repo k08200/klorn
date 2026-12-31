@@ -71,6 +71,8 @@ export interface SentMessageInput {
    * Written whenever given (create or update); the scan never gives it.
    */
   autonomyGrantId?: string;
+  /** It ends its matter, so nobody waits for an answer. Written like the grant above. */
+  closesMatter?: boolean;
 }
 
 /**
@@ -101,6 +103,7 @@ export async function recordSentMessage(userId: string, input: SentMessageInput)
         // Only Klorn's unattended send passes it; the scan never does, so a
         // scan that won the insert cannot erase it.
         ...(fields.autonomyGrantId ? { autonomyGrantId: fields.autonomyGrantId } : {}),
+        ...(fields.closesMatter ? { closesMatter: true } : {}),
       },
     });
   try {
@@ -341,6 +344,7 @@ export interface SentRow {
   sentAt: Date;
   inbox: string;
   origin?: string | null;
+  closesMatter?: boolean;
 }
 
 export interface ReplyRow {
@@ -356,7 +360,8 @@ const DAY_MS = 86_400_000;
  * sent counts; a thread is waiting when that message is at least `minDays`
  * old and nothing from someone else arrived after it. Notes to myself and
  * my own copies (a CC to self) never count, and neither does a mailto
- * unsubscribe: no list answers one. Oldest wait first.
+ * unsubscribe: no list answers one. A thread whose latest mail of mine ended
+ * the matter (support-reply/) waits for nothing. Oldest wait first.
  */
 export function computeWaitingOn(
   sent: readonly SentRow[],
@@ -373,7 +378,7 @@ export function computeWaitingOn(
   const cutoff = opts.now.getTime() - opts.minDays * DAY_MS;
   const out: WaitingOnItem[] = [];
   for (const row of latestByThread.values()) {
-    if (row.sentAt.getTime() > cutoff) continue;
+    if (row.closesMatter || row.sentAt.getTime() > cutoff) continue;
     const recipient = senderEmail(row.to).toLowerCase();
     if (!recipient || (me && recipient === me)) continue;
     const answered = replies.some(
@@ -420,6 +425,7 @@ export async function isStillWaitingOn(
         sentAt: true,
         inbox: true,
         origin: true,
+        closesMatter: true,
       },
     }),
     prisma.emailMessage.findMany({
@@ -453,6 +459,7 @@ export async function waitingOnThreads(
       sentAt: true,
       inbox: true,
       origin: true,
+      closesMatter: true,
     },
   });
   if (!sent.length) return [];
