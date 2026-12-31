@@ -72,7 +72,7 @@ export function WorkModelsForm({ view, ownKey }: { view: WorkModels; ownKey: boo
   };
 
   return (
-    <div className="rounded-control border border-line-soft bg-surface-raised/70 p-3">
+    <div className="rounded-control border border-hairline bg-surface-app p-3">
       <Select
         id="work-model-all"
         className="min-h-11"

@@ -58,7 +58,7 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
     if (draft.isError) {
       if (isEntitlementRefusal(draft.error)) return <ProFeatureNotice className="mt-2" />;
       if (isTasteUsed(draft.error)) {
-        return <p className="mt-2 text-role-body text-ink-mid">{t("taste.usedUp")}</p>;
+        return <p className="mt-2 text-role-body text-ink-2">{t("taste.usedUp")}</p>;
       }
       return (
         <p className="mt-2 text-state-danger-ink" role="alert">

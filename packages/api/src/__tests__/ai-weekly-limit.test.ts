@@ -121,9 +121,9 @@ describe("checkCostGate", () => {
 
   it("keeps the daily figure as the brake, or as many of them as set", async () => {
     ledger = { [TODAY]: 100 };
-    const strict = await load();
+    const strict = await load({ WEEKLY_LIMIT_DAY_FACTOR: "1" });
     expect(await strict.checkCostGate("u1")).toMatchObject({ allowed: false, period: "day" });
-    const looser = await load({ WEEKLY_LIMIT_DAY_FACTOR: "3" });
+    const looser = await load({ WEEKLY_LIMIT_DAY_FACTOR: "" });
     expect(await looser.checkCostGate("u1")).toMatchObject({ allowed: true, remainingCents: 200 });
   });
 
@@ -135,7 +135,7 @@ describe("checkCostGate", () => {
     expect(trip).not.toHaveBeenCalled();
     account.aiWeeklyLimitCents = 2_100;
     ledger = { [TODAY]: 299 };
-    expect(await checkCostGate("u1")).toMatchObject({ allowed: true, capCents: 300 });
+    expect(await checkCostGate("u1")).toMatchObject({ allowed: true, capCents: 900 });
   });
 
   it("limits an account even where the plan's gate is switched off", async () => {
@@ -198,7 +198,7 @@ describe("the bar", () => {
   });
 
   it("tells a full day from a full week, and a week kept for sorting", async () => {
-    ledger = { [TODAY]: 100 };
+    ledger = { [TODAY]: 300 };
     const { readAiShare } = await load({ SORTING_SHARE_PERCENT: "20" });
     expect(await readAiShare("u1", {}, NOW)).toMatchObject({
       state: "paused_today",

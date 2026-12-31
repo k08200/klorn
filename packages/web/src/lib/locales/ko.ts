@@ -2410,9 +2410,9 @@ const ko: Record<string, string> = {
     "이번 주 무료 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 플랜 및 사용량에서 볼 수 있습니다.",
   "weeklyCap.paid":
     "이번 주 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 플랜 및 사용량에서 볼 수 있습니다.",
-  "dailyCap.free": "오늘 무료 AI 할당량을 모두 사용했습니다. 00:00 UTC에 초기화됩니다.",
+  "dailyCap.free": "오늘 무료 AI 한도를 모두 사용했습니다. 00:00 UTC에 초기화됩니다.",
   "dailyCap.paid":
-    "오늘 AI 할당량을 모두 사용했습니다. 00:00 UTC에 초기화되며, 설정에서 내 모델 키를 추가할 수도 있습니다.",
+    "오늘 AI 한도를 모두 사용했습니다. 00:00 UTC에 초기화되며, 설정에서 내 모델 키를 추가할 수도 있습니다.",
   "proMoment.aiAllowance.title": "오늘의 무료 AI 사용량을 모두 썼습니다",
   "proMoment.aiAllowance.body":
     "어시스턴트와 요약 같은 AI 기능은 {time}까지 멈춥니다. Pro는 하루 AI 사용량이 더 넉넉합니다.",
@@ -3037,7 +3037,7 @@ const ko: Record<string, string> = {
   "imap.icloud.help.before": "Apple ID 비밀번호가 아닙니다. 앱 암호는 다음에서 생성하세요:",
   "imap.icloud.help.link": "account.apple.com → 로그인 및 보안",
   "imap.icloud.help.after":
-    "(Apple ID에 이중 인증이 필요합니다). 암호는 암호화(AES-GCM)해 저장하며 평문은 저장하지 않습니다.",
+    "(Apple ID에 이중 인증이 필요합니다). 암호는 암호화해 저장하며 평문은 저장하지 않습니다.",
   "imap.icloud.connect": "iCloud 메일 연결",
   "imap.naver.title": "네이버 메일",
   "imap.naver.body":
@@ -3107,10 +3107,11 @@ const ko: Record<string, string> = {
   "telegram.expiresAt": "· {time}에 만료",
   "telegram.check": "연결 확인",
   "telegram.newCode": "새 코드",
-  "byok.title": "내 LLM 키 사용",
+  "byok.title": "내 AI 키 사용",
   "byok.body":
-    "기본적으로 메일은 Klorn의 공용 키로 분류됩니다. 내 프로바이더 키를 추가하면 Klorn이 내 메일을 내 키와 할당량으로 처리합니다 — 공용 예산이 붐빌 때 유용합니다. 키는 암호화(AES-GCM)해 저장하며 평문은 절대 기록하지 않습니다.",
-  "byok.bodyFree": "메일은 Klorn의 공용 키로, AI 한도 안에서 분류됩니다.",
+    "요금제에는 Klorn의 AI가 들어 있습니다. 내 키를 넣으면 AI 비용이 요금제 한도 대신 내 키로 결제됩니다. 키는 암호화해 저장합니다.",
+  "byok.aiOnly": "키는 AI 비용만 대신 냅니다. 요금제에 들어 있는 기능은 그대로입니다.",
+  "byok.bodyFree": "요금제 한도 안에서 Klorn의 AI가 메일을 분류합니다.",
   "byok.activeModel": "사용 중인 모델:",
   "byok.usingYourKey": "내 키 사용 중",
   "byok.stored": "•••••••• 저장됨",
@@ -3127,20 +3128,18 @@ const ko: Record<string, string> = {
   "byok.key.next.limit": "한도가 새로 시작되면 Klorn이 알아서 내 키를 다시 씁니다.",
   "byok.anthropicLabel": "Anthropic API 키",
   "byok.anthropicHelp":
-    "Klorn은 Claude로 동작하므로 Anthropic 키 하나로 Klorn이 쓰는 모든 모델을 사용할 수 있습니다. 키는 저장 전에 Anthropic에서 검증됩니다. 키 발급:",
-  "byok.legacy": "레거시",
+    "Anthropic 키 하나면 Klorn이 쓰는 모든 모델을 쓸 수 있습니다. 저장하기 전에 키가 맞는지 확인합니다. 키 만들기:",
+  "byok.legacy": "더 이상 쓰지 않음",
   "byok.geminiRetired":
-    "Gemini 직접 키는 더 이상 지원하지 않습니다 — 무료 등급 키는 일일 할당량이 바닥나면 분류가 조용히 멈춥니다. 삭제하고 Anthropic 키를 사용하세요.",
+    "Gemini 키는 더 이상 쓰지 않습니다. 이 키를 삭제하고 Anthropic 키를 저장하세요.",
   "byok.assistantModel": "어시스턴트 모델",
   "byok.assistantModelHelp":
-    "Claude 모델만 제공합니다 — Klorn 어시스턴트가 대화할 때 쓰는 모델입니다. 메일, 캘린더, 할 일을 다루며 웹을 검색하지 않습니다. 일일 AI 할당량 안에서 동작하며, 위에 내 키를 추가하면 내 할당량을 사용합니다. 메일 방화벽의 분류기는 별도로 조정되므로 영향을 받지 않습니다.",
-  "byok.assistantModelHelpFree":
-    "Claude 모델만 제공합니다 — Klorn 어시스턴트가 대화할 때 쓰는 모델입니다. 메일, 캘린더, 할 일을 다루며 웹을 검색하지 않습니다. 일일 AI 할당량 안에서 동작합니다. 메일 방화벽의 분류기는 별도로 조정되므로 영향을 받지 않습니다.",
-  "byok.error.status": "LLM 키 상태를 불러오지 못했습니다.",
+    "어시스턴트가 답할 때 쓰는 모델입니다. 메일, 캘린더, 할 일을 다루고 웹은 검색하지 않습니다. 메일 분류에는 따로 정한 모델을 씁니다.",
+  "byok.error.status": "키 상태를 불러오지 못했습니다.",
   "byok.error.update": "키를 업데이트하지 못했습니다.",
   "byok.error.model": "모델을 변경하지 못했습니다.",
   "byok.confirmRemove.title": "{provider} 키를 삭제할까요?",
-  "byok.confirmRemove.message": "Klorn이 내 메일에 다시 공용 키를 사용합니다.",
+  "byok.confirmRemove.message": "요금제 한도 안에서 다시 Klorn의 AI가 처리합니다.",
   "byok.confirmRemove.confirm": "키 삭제",
   "subscription.title": "구독",
   "subscription.active": "활성 — Klorn을 응원해 주셔서 감사합니다.",
@@ -5151,7 +5150,7 @@ const ko: Record<string, string> = {
   "taste.bill.lastTime": "지난번보다 올랐어요",
   "taste.bill.note": "이 청구서는 지난번보다 올랐어요. Pro는 얼마나, 왜 올랐는지 알려 드려요.",
   "taste.models":
-    "Claude Sonnet은 Pro에, Claude Opus는 Max에 들어 있어요. 내 키를 쓰면 어느 요금제에서나 모든 모델을 쓸 수 있어요.",
+    "Claude Sonnet은 Pro에, Claude Opus는 Max에 들어 있습니다. 내 키를 쓰면 어느 요금제에서나 모든 모델을 쓸 수 있습니다.",
   "billing.plan.max.name": "Max",
 };
 

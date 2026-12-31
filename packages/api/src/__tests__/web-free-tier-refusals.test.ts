@@ -171,7 +171,8 @@ describe("free-tier copy", () => {
     "dailyCap.free",
     "dailyCap.paid",
     "byok.bodyFree",
-    "byok.assistantModelHelpFree",
+    "byok.assistantModelHelp",
+    "byok.aiOnly",
     "candidates.qualityIssues.oneFailedFree",
     "candidates.qualityIssues.manyFailedFree",
     "calendar.error.delete",
@@ -192,7 +193,7 @@ describe("free-tier copy", () => {
   it("FREE-facing BYOK copy never tells the user to add their own key", () => {
     for (const key of [
       "byok.bodyFree",
-      "byok.assistantModelHelpFree",
+      "byok.assistantModelHelp",
       "candidates.qualityIssues.oneFailedFree",
       "candidates.qualityIssues.manyFailedFree",
     ]) {

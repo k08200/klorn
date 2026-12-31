@@ -126,7 +126,7 @@ function planCaps(free: boolean, weekly: boolean): ResolvedCap {
 
 /**
  * The figures of the plans of 31 Dec 2026 (PLANS_V2_ENABLED): a week's amount
- * per plan, and half of it as the most one day may use.
+ * per plan, and the share of it one day may use (planDayBrakeCents).
  */
 function planCapsV2(plan: string, role: string | null | undefined): ResolvedCap {
   // The own plan on purpose, as in ownPlanCapCents. effective-tier: own plan

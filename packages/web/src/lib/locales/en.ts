@@ -3052,7 +3052,7 @@ const en: Record<string, string> = {
     "This is NOT your Apple ID password. Generate an app-specific password at",
   "imap.icloud.help.link": "account.apple.com → Sign-In and Security",
   "imap.icloud.help.after":
-    "(requires two-factor authentication on your Apple ID). We store it encrypted (AES-GCM), never the plaintext.",
+    "(requires two-factor authentication on your Apple ID). We store it encrypted , never the plaintext.",
   "imap.icloud.connect": "Connect iCloud Mail",
   "imap.naver.title": "Naver Mail",
   "imap.naver.body":
@@ -3122,10 +3122,11 @@ const en: Record<string, string> = {
   "telegram.expiresAt": "· expires at {time}.",
   "telegram.check": "Check connection",
   "telegram.newCode": "New code",
-  "byok.title": "Bring your own LLM key",
+  "byok.title": "Use your own AI key",
   "byok.body":
-    "By default your mail is classified on Klorn's shared key. Add your own provider key and Klorn routes your mail to your key and quota instead — handy if the shared budget is busy. Keys are stored encrypted (AES-GCM); we never log the plaintext.",
-  "byok.bodyFree": "Klorn classifies your mail on its shared key, within your AI limit.",
+    "Klorn's AI is included in your plan. If you add your own key, the AI work is charged to your account with that company instead. The key is stored encrypted.",
+  "byok.aiOnly": "The key pays for the AI only. What your plan includes stays the same.",
+  "byok.bodyFree": "Klorn's AI sorts your mail, within your plan's limit.",
   "byok.activeModel": "Active model:",
   "byok.usingYourKey": "Using your key",
   "byok.stored": "•••••••• stored",
@@ -3141,20 +3142,18 @@ const en: Record<string, string> = {
   "byok.key.next.limit": "Once the limit starts over, Klorn uses your key again by itself.",
   "byok.anthropicLabel": "Anthropic API key",
   "byok.anthropicHelp":
-    "Klorn runs on Claude, so one Anthropic key covers every model it uses. The key is verified with Anthropic before it's stored. Get one at",
-  "byok.legacy": "legacy",
+    "One Anthropic key is enough for every model Klorn uses. Klorn checks it before saving it. Get one at",
+  "byok.legacy": "no longer used",
   "byok.geminiRetired":
-    "Direct Gemini keys are retired — a free-tier key here silently starves classification when its daily quota runs out. Remove it and use an Anthropic key instead.",
+    "Klorn no longer uses Gemini keys. Remove this one and save an Anthropic key instead.",
   "byok.assistantModel": "Assistant model",
   "byok.assistantModelHelp":
-    "Claude models only — this is the model your Klorn assistant talks in. It works on your mail, calendar, and tasks and never searches the web. Runs under your daily AI quota; add your own key above to use your own quota instead. The mail firewall's classifier is tuned separately and is not affected.",
-  "byok.assistantModelHelpFree":
-    "Claude models only — this is the model your Klorn assistant talks in. It works on your mail, calendar, and tasks and never searches the web. Runs under your daily AI allowance. The mail firewall's classifier is tuned separately and is not affected.",
-  "byok.error.status": "Could not load your LLM key status.",
+    "The assistant answers with this model. It works with your mail, calendar and tasks and doesn't search the web. Sorting your mail has its own model.",
+  "byok.error.status": "Could not load the state of your key.",
   "byok.error.update": "Could not update the key.",
   "byok.error.model": "Could not change the model.",
   "byok.confirmRemove.title": "Remove your {provider} key?",
-  "byok.confirmRemove.message": "Klorn falls back to its shared key for your mail.",
+  "byok.confirmRemove.message": "Klorn's AI does the work again, within your plan's limit.",
   "byok.confirmRemove.confirm": "Remove key",
   "subscription.title": "Subscription",
   "subscription.active": "Active — thanks for supporting Klorn.",

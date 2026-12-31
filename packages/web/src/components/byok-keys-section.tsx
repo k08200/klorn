@@ -185,40 +185,41 @@ export function ByokKeysSection() {
   const workModels = useWorkModels();
 
   return (
-    <section className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-5">
+    <section className="panel-elevated rounded-card border border-hairline bg-surface-panel p-5">
       <header className="mb-3">
         <h2 className="text-role-head text-ink">{t("byok.title")}</h2>
-        <p className="mt-1 text-role-body text-ink-mid">
+        <p className="mt-1 text-role-body text-ink-2">
           {t(locked ? "byok.bodyFree" : "byok.body")}
         </p>
+        {!locked && <p className="mt-1 text-role-body text-ink-2">{t("byok.aiOnly")}</p>}
         {status?.activeModel && !workModels.view && (
-          <p className="mt-2 text-role-caption text-ink-dim">
-            {t("byok.activeModel")} <span className="text-ink-mid">{status.activeModel}</span>
+          <p className="mt-2 text-role-caption text-ink-2">
+            {t("byok.activeModel")} <span className="text-ink-2">{status.activeModel}</span>
           </p>
         )}
       </header>
 
       {loading || workModels.loading ? (
-        <div className="text-role-caption text-ink-dim">{t("common.loading")}</div>
+        <div className="text-role-caption text-ink-2">{t("common.loading")}</div>
       ) : (
         <div className="space-y-4">
-          <div className="rounded-control border border-line-soft bg-surface-raised/70 p-3">
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <span className="text-role-body font-medium text-ink">{t(ANTHROPIC.labelKey)}</span>
-              {status?.hasAnthropicApiKey && (
+          <div className="rounded-control border border-hairline bg-surface-app p-3">
+            {status?.hasAnthropicApiKey && (
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-role-body font-medium text-ink">{t(ANTHROPIC.labelKey)}</span>
                 <StatusChip status={key.status} label={t(key.labelKey)} />
-              )}
-            </div>
+              </div>
+            )}
             {/* Before the disabled field, so the reason is read first. */}
             {locked && !status?.hasAnthropicApiKey && (
               <ProFeatureNotice messageKey="proFeature.byok" className="mb-2" />
             )}
             {status?.hasAnthropicApiKey ? (
               <div className="flex items-center justify-between gap-3">
-                <span className="font-mono text-role-mono text-ink-mid">{t("byok.stored")}</span>
+                <span className="font-mono text-role-mono text-ink-2">{t("byok.stored")}</span>
                 <Button
                   variant="danger"
-                  size="sm"
+                  className="min-h-11"
                   onClick={() => void removeKey("anthropic", "Anthropic")}
                   disabled={busy.anthropic}
                   loading={busy.anthropic}
@@ -246,7 +247,7 @@ export function ByokKeysSection() {
                   onClick={saveKey}
                   disabled={locked || busy.anthropic || !inputs.anthropic.trim()}
                   loading={busy.anthropic}
-                  className="shrink-0"
+                  className="min-h-11 shrink-0"
                 >
                   {t("common.save")}
                 </Button>
@@ -265,17 +266,16 @@ export function ByokKeysSection() {
                 </p>
               </div>
             )}
-            <p className="mt-1.5 text-role-caption text-ink-dim">
+            <p className="mt-1.5 text-role-caption text-ink-2">
               {t("byok.anthropicHelp")}{" "}
               <a
                 href={ANTHROPIC.helpUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="underline hover:text-ink-soft"
+                className="flex min-h-11 w-fit items-center underline hover:text-ink"
               >
                 {ANTHROPIC.helpLabel}
               </a>
-              .
             </p>
           </div>
 
@@ -288,10 +288,10 @@ export function ByokKeysSection() {
                 </span>
               </div>
               <div className="flex items-center justify-between gap-3">
-                <span className="text-role-caption text-ink-mid">{t("byok.geminiRetired")}</span>
+                <span className="text-role-caption text-ink-2">{t("byok.geminiRetired")}</span>
                 <Button
                   variant="danger"
-                  size="sm"
+                  className="min-h-11"
                   onClick={() => void removeKey("gemini", "Google Gemini")}
                   disabled={busy.gemini}
                   loading={busy.gemini}
@@ -321,7 +321,7 @@ export function ByokKeysSection() {
             const pickIsClosed = options.some((m) => m.id === pick && closed(m));
             const shown = pickIsClosed ? options.find((m) => !closed(m))?.id : pick;
             return (
-              <div className="rounded-control border border-line-soft bg-surface-raised/70 p-3">
+              <div className="rounded-control border border-hairline bg-surface-app p-3">
                 <Select
                   id="byok-model"
                   label={t("byok.assistantModel")}
@@ -338,9 +338,7 @@ export function ByokKeysSection() {
                     </option>
                   ))}
                 </Select>
-                <p className="mt-1 text-role-caption text-ink-dim">
-                  {t(locked ? "byok.assistantModelHelpFree" : "byok.assistantModelHelp")}
-                </p>
+                <p className="mt-1 text-role-caption text-ink-2">{t("byok.assistantModelHelp")}</p>
                 {options.some(closed) && (
                   <ProFeatureNotice messageKey={modelNoticeKey(user)} className="mt-2" />
                 )}

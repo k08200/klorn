@@ -11,7 +11,7 @@ export function AssistantSection() {
     <>
       <AgentPanel config={config} />
       <RepliesPanel config={config} />
-      {/* Bring your own LLM key */}
+      {/* The user's own AI key */}
       <section className="mb-8">
         <ByokKeysSection />
       </section>

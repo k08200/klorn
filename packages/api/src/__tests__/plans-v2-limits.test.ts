@@ -53,8 +53,8 @@ describe("weekly AI amounts", () => {
     [{ plan: "TEAM" }, 200, false],
     [{ plan: "ENTERPRISE" }, 600, false],
     [{ plan: "FREE", role: "ADMIN" }, 600, false],
-  ])("%o gets %i cents a week, half of it a day", async (account, week, free) => {
-    const day = week / 2;
+  ])("%o gets %i cents a week, three sevenths of it a day", async (account, week, free) => {
+    const day = Math.ceil((week * 3) / 7);
     const fresh = await gate(account);
     expect(fresh).toMatchObject({
       allowed: true,
@@ -66,9 +66,9 @@ describe("weekly AI amounts", () => {
       allowed: false,
       period: "day",
     });
-    const overWeek = await gate(account, { "2026-12-29": day, "2026-12-30": day });
+    const overWeek = await gate(account, { "2026-12-29": day, "2026-12-30": week - day });
     expect(overWeek).toMatchObject({ allowed: false, period: "week", capCents: week });
-    expect(await gate(account, { "2026-12-29": day, "2026-12-30": day - 1 })).toMatchObject({
+    expect(await gate(account, { "2026-12-29": day, "2026-12-30": week - day - 1 })).toMatchObject({
       allowed: true,
       remainingCents: 1,
     });
@@ -85,7 +85,7 @@ describe("weekly AI amounts", () => {
     expect(seat).toMatchObject({ allowed: true, freeCapApplied: false, remainingCents: 300 });
     pool.mockResolvedValue(0);
     const max = await gate({ plan: "MAX" }, { "2026-12-29": 299 }, { TEAMS_ENABLED: "true" });
-    expect(max).toMatchObject({ allowed: true, remainingCents: 300 });
+    expect(max).toMatchObject({ allowed: true, remainingCents: 258 });
   });
 
   it("falls back to Pro's amount when the plan cannot be read", async () => {
@@ -98,7 +98,7 @@ describe("weekly AI amounts", () => {
     db.user.findUnique.mockRejectedValue(new Error("down"));
     db.llmCostLedger.findMany.mockResolvedValue([]);
     const { checkCostGate } = await import("../billing/cost-guard.js");
-    expect(await checkCostGate("u1")).toMatchObject({ capCents: 100, freeCapApplied: false });
+    expect(await checkCostGate("u1")).toMatchObject({ capCents: 86, freeCapApplied: false });
   });
 });
 

@@ -5,6 +5,7 @@ import AuthGuard from "../../components/auth-guard";
 import { useConfirm } from "../../components/confirm-dialog";
 import RetentionDashboard from "../../components/retention-dashboard";
 import { useToast } from "../../components/toast";
+import Button from "../../components/ui/button";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 
@@ -848,15 +849,17 @@ function AiLimitField({
         placeholder="Plan"
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="min-h-11 w-20 rounded border border-line bg-surface-panel px-2 py-1 text-role-caption text-ink focus:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent/25"
+        className="min-h-11 w-20 rounded border border-hairline-control bg-surface-panel px-2 py-1 text-role-caption text-ink focus:outline-none focus-visible:border-accent focus-visible:ring-1 focus-visible:ring-accent/25"
       />
-      <button
+      <Button
         type="submit"
+        variant="secondary"
+        size="sm"
         disabled={value.trim() === stored}
-        className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border border-line px-2 text-role-caption font-medium text-ink disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/35"
+        className="min-h-11 min-w-11"
       >
         Set
-      </button>
+      </Button>
     </form>
   );
 }
@@ -923,7 +926,7 @@ function UserCard({
           </select>
         </label>
       </div>
-      <div className="mt-3 text-role-caption text-ink-mid">
+      <div className="mt-3 text-role-caption text-ink-2">
         <p className="mb-1">AI limit ($/week)</p>
         <AiLimitField user={user} onUpdate={onUpdate} />
       </div>

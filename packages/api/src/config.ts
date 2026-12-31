@@ -1502,8 +1502,8 @@ export const TEAM_SEAT_WEEKLY_COST_CAP_CENTS = intEnv(
 );
 
 // The same amounts with PLANS_V2_ENABLED (founder's decision, 31 Dec 2026), in cents
-// a week. One day may use at most half of a week's amount: the brake against a
-// runaway loop, which leaves a first day room for everything Free includes.
+// a week. One day may use WEEKLY_LIMIT_DAY_FACTOR sevenths of it: the brake against
+// a runaway loop, which leaves a first day room for everything Free includes.
 export const PLAN_WEEKLY_CENTS = {
   FREE: intEnv("PLAN_WEEKLY_CENTS_FREE", 30),
   PRO: intEnv("PLAN_WEEKLY_CENTS_PRO", 200),
@@ -1511,13 +1511,13 @@ export const PLAN_WEEKLY_CENTS = {
   TEAM_SEAT: intEnv("PLAN_WEEKLY_CENTS_TEAM_SEAT", 200),
 } as const;
 export function planDayBrakeCents(weekCents: number): number {
-  return Math.ceil(weekCents / 2);
+  return Math.min(weekCents, Math.ceil((weekCents * WEEKLY_LIMIT_DAY_FACTOR) / 7));
 }
 
 // How many times its daily figure an account may use in one day while the limit
-// is weekly. 1 keeps the daily figure exactly as it is; more lets a busy day
-// borrow from a quiet one, inside the week's limit.
-export const WEEKLY_LIMIT_DAY_FACTOR = Math.max(1, intEnv("WEEKLY_LIMIT_DAY_FACTOR", 1));
+// is weekly. With 1 a single busy day stops the assistant at a low share of the
+// week; 3 lets it borrow from the quiet ones, inside the week's limit.
+export const WEEKLY_LIMIT_DAY_FACTOR = Math.max(1, intEnv("WEEKLY_LIMIT_DAY_FACTOR", 3));
 
 // Slice of the per-user daily cap that ONLY the firewall judge may spend.
 // Chat, agent, briefing and summarize stop at (cap - reserve); the judge may

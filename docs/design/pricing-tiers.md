@@ -41,7 +41,7 @@ is counted and shown.
   the next Monday, the same moment for everyone. Default amounts are seven times the
   daily ones (`WEEKLY_COST_CAP_CENTS`, `FREE_WEEKLY_COST_CAP_CENTS`,
   `TEAM_SEAT_WEEKLY_COST_CAP_CENTS`). The daily figure stays as the safety brake,
-  times `WEEKLY_LIMIT_DAY_FACTOR` (default 1). Settings → Plan & usage shows one
+  times `WEEKLY_LIMIT_DAY_FACTOR` (default 3). Settings → Plan & usage shows one
   bar: the share used and when it starts afresh.
 - **The account's own limit**: a Klorn admin sets `User.aiWeeklyLimitCents`; it
   comes before the plan's and the team pool's, and every change is kept in

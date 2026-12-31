@@ -2851,8 +2851,7 @@ const zh: Record<string, string> = {
   "imap.icloud.passwordLabel": "App 专用密码",
   "imap.icloud.help.before": "这不是你的 Apple ID 密码。请在以下位置生成 App 专用密码：",
   "imap.icloud.help.link": "account.apple.com → 登录与安全",
-  "imap.icloud.help.after":
-    "（需要为 Apple ID 开启双重认证）。我们加密存储（AES-GCM），从不存储明文。",
+  "imap.icloud.help.after": "（需要为 Apple ID 开启双重认证）。我们加密存储，从不存储明文。",
   "imap.icloud.connect": "连接 iCloud 邮件",
   "imap.naver.title": "Naver 邮件",
   "imap.naver.body":
@@ -2917,10 +2916,11 @@ const zh: Record<string, string> = {
   "telegram.expiresAt": "· {time} 过期。",
   "telegram.check": "检查连接",
   "telegram.newCode": "新代码",
-  "byok.title": "使用你自己的 LLM 密钥",
+  "byok.title": "使用我自己的 AI 密钥",
   "byok.body":
-    "默认情况下，你的邮件使用 Klorn 的共享密钥进行分类。添加你自己的服务商密钥后，Klorn 会改用你的密钥和配额处理你的邮件——在共享预算紧张时很有用。密钥加密存储（AES-GCM），我们从不记录明文。",
-  "byok.bodyFree": "你的邮件使用 Klorn 的共享密钥分类，在AI 额度内运行。",
+    "你的方案已包含 Klorn 的 AI。添加自己的密钥后，AI 费用会改由你的密钥账户支付。密钥会加密保存。",
+  "byok.aiOnly": "密钥只负责支付 AI 费用，方案包含的功能不变。",
+  "byok.bodyFree": "Klorn 的 AI 会在方案限额内为你分类邮件。",
   "byok.activeModel": "当前模型：",
   "byok.usingYourKey": "正在使用你的密钥",
   "byok.stored": "•••••••• 已保存",
@@ -2936,20 +2936,17 @@ const zh: Record<string, string> = {
   "byok.key.next.limit": "上限重新开始计算后，Klorn 会自动重新使用你的密钥。",
   "byok.anthropicLabel": "Anthropic API 密钥",
   "byok.anthropicHelp":
-    "Klorn 运行在 Claude 上，因此一个 Anthropic 密钥即可覆盖它使用的所有模型。密钥在保存前会经 Anthropic 验证。获取地址：",
-  "byok.legacy": "旧版",
-  "byok.geminiRetired":
-    "Gemini 直连密钥已停用——免费层密钥在每日配额用尽后会悄无声息地中断分类。请移除它，改用 Anthropic 密钥。",
+    "一个 Anthropic 密钥就能使用 Klorn 用到的所有模型。保存前会先检查密钥是否有效。获取密钥：",
+  "byok.legacy": "已不再使用",
+  "byok.geminiRetired": "Klorn 不再使用 Gemini 密钥。请移除它，改为保存 Anthropic 密钥。",
   "byok.assistantModel": "助手模型",
   "byok.assistantModelHelp":
-    "仅限 Claude 模型——这是 Klorn 助手对话所用的模型。它处理你的邮件、日历和任务，从不搜索网络。在你的每日 AI 配额内运行；在上方添加你自己的密钥即可改用自己的配额。邮件防火墙的分类器单独调校，不受影响。",
-  "byok.assistantModelHelpFree":
-    "仅限 Claude 模型——这是 Klorn 助手对话所用的模型。它处理你的邮件、日历和任务，从不搜索网络。在你的每日 AI 配额内运行。邮件防火墙的分类器单独调校，不受影响。",
-  "byok.error.status": "无法加载你的 LLM 密钥状态。",
+    "助手用这个模型来回答。它处理你的邮件、日历和任务，不搜索网络。邮件分类使用单独的模型。",
+  "byok.error.status": "无法加载密钥状态。",
   "byok.error.update": "无法更新密钥。",
   "byok.error.model": "无法更改模型。",
   "byok.confirmRemove.title": "要移除你的 {provider} 密钥吗？",
-  "byok.confirmRemove.message": "Klorn 将改回使用共享密钥处理你的邮件。",
+  "byok.confirmRemove.message": "Klorn 的 AI 会在方案限额内重新接手。",
   "byok.confirmRemove.confirm": "移除密钥",
   "subscription.title": "订阅",
   "subscription.active": "已生效 — 感谢你对 Klorn 的支持。",

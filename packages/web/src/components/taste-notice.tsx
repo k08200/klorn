@@ -25,7 +25,7 @@ export function TasteNotice() {
       className="pointer-events-none fixed inset-x-4 bottom-[calc(max(134px+env(safe-area-inset-bottom),152px)+var(--notice-room,0px))] z-[125] flex justify-center rail:bottom-[calc(24px+var(--notice-room,0px))]"
     >
       {taste && (
-        <div className="pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-card border border-line bg-surface-panel p-4 shadow-menu">
+        <div className="pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-card border border-hairline bg-surface-panel p-4 shadow-menu">
           <div className="min-w-0 flex-1">
             <p className="text-role-body text-ink [word-break:keep-all]">
               {t(`taste.used.${taste.kind}`, {

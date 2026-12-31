@@ -65,8 +65,8 @@ function AdSenders({
   const hidden = plan.senders.length - shown.length;
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className="mb-2 text-role-caption text-ink-muted">{t("clearAds.senders")}</legend>
-      <ul className="flex flex-col divide-y divide-line-soft rounded-control border border-line">
+      <legend className="mb-2 text-role-caption text-ink-2">{t("clearAds.senders")}</legend>
+      <ul className="flex flex-col divide-y divide-hairline rounded-control border border-hairline">
         {shown.map((sender) => (
           <li key={sender.address} className="flex min-w-0 items-center gap-2 px-3">
             <Checkbox
@@ -76,7 +76,7 @@ function AdSenders({
               description={sender.name ? sender.address : undefined}
               className="min-w-0 flex-1 py-3 [overflow-wrap:anywhere]"
             />
-            <span className="shrink-0 text-role-body tabular-nums text-ink-muted">
+            <span className="shrink-0 text-role-body tabular-nums text-ink-2">
               {number(sender.count)}
             </span>
           </li>
@@ -215,7 +215,7 @@ function ClearAdsSheet({
           </p>
         )}
         {!plan && !error && (
-          <p role="status" className="text-role-body text-ink-muted">
+          <p role="status" className="text-role-body text-ink-2">
             {t("common.loading")}
           </p>
         )}
@@ -223,9 +223,9 @@ function ClearAdsSheet({
         {plan && plan.count > 0 && (
           <>
             <AdSenders plan={plan} leftOut={leftOut} onToggle={toggle} />
-            {plan.more && <p className="text-role-caption text-ink-muted">{t("clearAds.more")}</p>}
+            {plan.more && <p className="text-role-caption text-ink-2">{t("clearAds.more")}</p>}
             {chosen.unsubscribable > 0 && (
-              <div className="flex flex-col gap-1 border-t border-line pt-3">
+              <div className="flex flex-col gap-1 border-t border-hairline pt-3">
                 <Switch
                   checked={unsubscribe}
                   onChange={setUnsubscribe}
@@ -234,7 +234,7 @@ function ClearAdsSheet({
                   disabled={busy}
                   className="min-h-11 w-full justify-between"
                 />
-                <p id="clear-ads-unsubscribe" className="text-role-caption text-ink-muted">
+                <p id="clear-ads-unsubscribe" className="text-role-caption text-ink-2">
                   {t(
                     chosen.unsubscribable === 1
                       ? "clearAds.unsubscribe.one"
