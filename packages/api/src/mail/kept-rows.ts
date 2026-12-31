@@ -11,7 +11,6 @@
  *     auto-tidy moves on its own.
  */
 
-import { billCompareOpenTo, couponKeepOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { COUPON_MARK, markedRow } from "./coupon-mark.js";
@@ -44,7 +43,7 @@ export async function dropKept(
 }
 
 /** What the user is done with, of deleted mails: nothing readable stays of it. */
-async function emptyClosed(userId: string, emailIds: readonly string[]): Promise<void> {
+export async function emptyClosed(userId: string, emailIds: readonly string[]): Promise<void> {
   const where = { userId, emailId: { in: [...emailIds] }, closedAt: { not: null } };
   const coupons = await prisma.keptCoupon.findMany({
     where: { ...where, OR: [{ code: null }, { NOT: { code: { startsWith: COUPON_MARK } } }] },
@@ -63,6 +62,22 @@ async function emptyClosed(userId: string, emailIds: readonly string[]): Promise
       previous: 0,
     },
   });
+}
+
+/** Of mails the user deleted: open rows go, what the user is done with is emptied. */
+export async function dropWithMail(userId: string, emailIds: readonly string[]): Promise<void> {
+  // In this order: one closed in between is emptied.
+  await dropKept(userId, emailIds, { openOnly: true });
+  await emptyClosed(userId, emailIds);
+}
+
+async function anyKept(userId: string, emailIds: readonly string[]): Promise<boolean> {
+  const one = { where: { userId, emailId: { in: [...emailIds] } }, select: { id: true } };
+  const found = await Promise.all([
+    prisma.keptCoupon.findFirst(one),
+    prisma.keptBill.findFirst(one),
+  ]);
+  return found.some((row) => row !== null);
 }
 
 /**
@@ -100,8 +115,9 @@ export const takesKept = (action: string, source: string): boolean =>
 
 /**
  * The user deleted these mails in Klorn, or marked them as spam; `batchId` is the action
- * that did, when it was one on several. No query while nothing is kept for the user.
- * Never rejects: the mails are gone whatever happens here.
+ * that did, when it was one on several. Behind no switch: the rows may be from before it
+ * was closed. Two look-ups by key when nothing is kept of the mails. Never rejects: they
+ * are gone whatever happens here. What it misses, kept-rows-heal.ts finds.
  */
 export async function dropKeptOfDeleted(
   userId: string,
@@ -109,8 +125,8 @@ export async function dropKeptOfDeleted(
   batchId?: string,
 ): Promise<void> {
   if (emailIds.length === 0) return;
-  if (!couponKeepOpenTo(userId) && !billCompareOpenTo(userId)) return;
   try {
+    if (!(await anyKept(userId, emailIds))) return;
     if (batchId) {
       const batch = await prisma.mailActionBatch.findUnique({
         where: { id: batchId },
@@ -118,8 +134,7 @@ export async function dropKeptOfDeleted(
       });
       if (batch && !takesKept(batch.action, batch.source)) return;
     }
-    await dropKept(userId, emailIds, { openOnly: true });
-    await emptyClosed(userId, emailIds);
+    await dropWithMail(userId, emailIds);
   } catch (err) {
     logDbFailure("[KEPT] not removed with its mail", err, { ids: { userId } });
     captureDbFailure("[KEPT] not removed with its mail", err, {

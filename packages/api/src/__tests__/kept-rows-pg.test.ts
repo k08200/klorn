@@ -358,6 +358,42 @@ describe.skipIf(!PG_URL)("a kept row", () => {
       await app.close();
     });
 
+    it("takes them with both switches off too: they may be from before", async () => {
+      const app = await routes();
+      const off = () => {
+        for (const flag of ["COUPON_KEEP", "BILL_COMPARE"]) vi.stubEnv(`${flag}_ENABLED`, "off");
+      };
+      const act = async (id: string, action: "trash" | "spam" | "single") =>
+        action === "single"
+          ? app.inject({ method: "DELETE", url: `/api/email/${id}` })
+          : executeMailAction({
+              userId: user,
+              action,
+              source: "UI",
+              emailIds: [id],
+              explicit: true,
+            });
+      for (const action of ["trash", "spam", "single"] as const) {
+        for (const flag of ["COUPON_KEEP", "BILL_COMPARE"]) vi.stubEnv(`${flag}_ENABLED`, "on");
+        const open = await stored();
+        await keepCouponFrom(user, open.id, mail(), NOW);
+        await keepBill(open.id);
+        off();
+        await act(open.id, action);
+        expect(await kept()).toEqual([0, 0]);
+      }
+      vi.stubEnv("COUPON_KEEP_ENABLED", "on");
+      const done = await stored();
+      await keepCouponFrom(user, done.id, mail(), NOW);
+      await finish((await keepBill(done.id)).id);
+      off();
+      await act(done.id, "trash");
+      expect(await prisma.keptCoupon.findMany({ where: { userId: user } })).toMatchObject([
+        { code: expect.stringMatching(/^fp:/), sender: "" },
+      ]);
+      await app.close();
+    });
+
     it("comes back with an undo", async () => {
       const { row, batchId } = await act("trash");
       back(row, BODY.replace("2027", "2031"));

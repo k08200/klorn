@@ -1,3 +1,4 @@
+import { readableClipboard } from "./support/clipboard";
 import {
   expect,
   expectTargets,
@@ -201,8 +202,14 @@ test("says nothing when it is on already, or not open to the user", async ({ pag
   expect(api.calls.filter((call) => call.path === NOTES)).toEqual([]);
 });
 
-test("a refused switch says so and can be tried again", async ({ page, consoleGuard }) => {
+test("a refused switch says so and can be tried again", async ({
+  page,
+  consoleGuard,
+  browserName,
+}) => {
   consoleGuard.allow(/status of 503|API 503/);
+  // Firefox hands the same refusal over without its words.
+  if (browserName === "firefox") consoleGuard.allow(/^\[client error\] Error JSHandle@object$/);
   const now = server({ settingsStatus: 503 });
   await signIn(page, { flags: FLAGS_ON, handler: handler(now) });
   await page.goto("/code?mail=mail-1");
@@ -301,7 +308,7 @@ for (const [lang, theme, size, words] of [
     page,
     context,
   }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await readableClipboard(page, context);
     await page.setViewportSize(size);
     const coupon = {
       id: "c1",

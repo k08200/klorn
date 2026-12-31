@@ -25,7 +25,7 @@
  * The `brief` variant is Mail's list row (mobile redesign PR3, MB1 "Editorial
  * Brief", LOCKED 2026-11-14): a 34px monogram, the sender 14.5/600 with the
  * paper clip and the time 12.5 on the right; the lane chip and the subject 14.5
- * on one line; then the account chip and why. The chips stand below the sender,
+ * on one line; then deadline, thread size, account and why. The chips stand below the sender,
  * because on a narrow phone they left its name no room. Why is a verified
  * quote in curly quotes, else "Klorn's call · …" in muted ink, else the
  * snippet (`why`, already worded by the caller; plain text only). The leading
@@ -253,7 +253,7 @@ function BriefMeta(props: MailRowProps) {
   );
 }
 
-/** Line 2: the lane, the deadline and the thread's size before the subject. */
+/** Line 2: the lane before the subject, and nothing else: the subject needs its room. */
 function BriefSubject(props: MailRowProps) {
   const { subject, tier, tierPending } = props;
   return (
@@ -264,9 +264,8 @@ function BriefSubject(props: MailRowProps) {
           {tierPending}
         </span>
       )}
-      {props.due}
-      {(props.threadCount ?? 0) > 1 && <ThreadCount count={props.threadCount ?? 0} />}
       <span
+        data-testid="row-subject"
         className={`min-w-0 truncate text-[0.90625rem] leading-5 ${props.unread ? "font-medium text-ink" : "text-ink-soft"}`}
       >
         {subject}
@@ -275,15 +274,18 @@ function BriefSubject(props: MailRowProps) {
   );
 }
 
-/** Line 3: the account, then why the mail is in its lane or its first words. */
+/** Line 3: deadline, thread size and account, then why it is in its lane or its first words. */
 function BriefContent(props: MailRowProps) {
-  const { snippet, why, source } = props;
+  const { snippet, why, source, due } = props;
+  const threads = (props.threadCount ?? 0) > 1 ? props.threadCount : undefined;
   return (
     <>
       <BriefMeta {...props} />
       <BriefSubject {...props} />
-      {(source || why || snippet) && (
+      {(due || threads || source || why || snippet) && (
         <span className="flex min-w-0 items-center gap-1.5">
+          {due}
+          {threads && <ThreadCount count={threads} />}
           {source && <SourceBadge provider={source.provider} nickname={source.nickname} />}
           {why ? (
             <span
