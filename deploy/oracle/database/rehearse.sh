@@ -54,6 +54,15 @@ is "$(cat "$T/b/source-url")" "$SB" "b knows where Supabase is"
 is "$(grep -c -e made-up -f <(cat "$T"/b/*-password) "$T/crossed")" 0 "nothing readable crossed"
 own b -c 'show server_version'; on b "$HERE/setup.sh" status; on a "$HERE/setup.sh" status
 
+step "a whole copy while people go on working"
+(while [ ! -e "$T/enough" ]; do sb -c "update \"User\" set name='busy '||clock_timestamp() where id='user-1'" >/dev/null; sleep 0.1; done) & BUSY=$!
+on b "$HERE/move.sh" try-copy; touch "$T/enough"; wait $BUSY
+is "$(sb -c 'create table y(); drop table y' && echo yes)" yes "Supabase takes writes as before"
+is "$(own b -c "select count(*) from \"User\" where name like 'busy %'")" 1 "the copy holds a moment in the middle of the work"
+is "$(find "$T/b/work" -type f | wc -l)" 0 "nothing readable is left behind"
+sleep 1; is "$(own a -c 'select count(*) from "User"')" "$(sb -c 'select count(*) from "User"')" "the standby has it too"
+on b "$HERE/setup.sh" status
+
 step "the move is refused while a mail is held"
 sb -c "insert into \"HeldSend\"(id,\"userId\",kind,\"sendAt\",\"updatedAt\") values('h1','user-1','reply',now(),now())"
 must_fail on b "$HERE/move.sh" to-own
@@ -66,6 +75,7 @@ sb -c 'create table still_writable(); drop table still_writable'
 on b "$HERE/move.sh" to-own
 is "$(sb -c 'create table x()' 2>&1 | grep -c read-only)" 1 "Supabase takes no more writes"
 must_fail on b "$HERE/move.sh" to-own
+must_fail on b "$HERE/move.sh" try-copy
 docker run -d --name rehearse-api --label com.docker.compose.project=rehearse-api --label com.docker.compose.service=api postgres:17 sleep 600 >/dev/null
 must_fail on a "$HERE/use-database.sh" own
 docker rm -fv rehearse-api >/dev/null
