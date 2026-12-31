@@ -13,6 +13,7 @@ import { fileRefusalKey, mailFilesProblem } from "../../../components/mail/compo
 import { holdSend } from "../../../components/mail/held-send-store";
 import { AttachFilesButton, MailFileList } from "../../../components/mail/mail-files";
 import { isHeldSend, mailV3On, replyFromSuggestion } from "../../../components/mail/mail-v3-model";
+import { SendWaiting } from "../../../components/mail/send-waiting";
 import MailHtmlBody from "../../../components/mail-html-body";
 import { ProFeatureNotice, ProTeaser } from "../../../components/pro-feature-notice";
 import { ProTrialOffer } from "../../../components/pro-trial-offer";
@@ -41,6 +42,7 @@ import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
 import { useRouteParam } from "../../../lib/use-route-param";
+import { isOffline, sendFailure } from "../../../lib/write-failure";
 import {
   BATCH_HANDOFF_PARAMS,
   type BatchHandoff,
@@ -606,6 +608,7 @@ function EmailDetailView() {
     setSendingDraft(true);
     setError(null);
     setProGate(null);
+    const offline = isOffline();
     try {
       // Names the mail it answers, so the API records the reply (reply-draft-send.ts).
       const request = replyDraftSendRequest(
@@ -645,10 +648,7 @@ function EmailDetailView() {
       if (!refusal) captureClientError(err, { scope: "email.reply-draft.send", id });
       const message = refusal
         ? t(refusal)
-        : // No status: the server was never reached, so the address and text are not at fault.
-          apiErrorStatus(err) === null
-          ? t("compose.error.network")
-          : serverErrorMessage(err, t("emailDetail.error.sendReply"));
+        : sendFailure(err, t("emailDetail.error.sendReply"), offline);
       setError(message);
       setSendError(message);
     } finally {
@@ -2345,10 +2345,11 @@ function ReplyDraftBox({
           <div
             className={
               inSheet
-                ? "sticky -bottom-4 -mx-5 -mb-4 flex justify-end border-t border-line-soft bg-surface-elevated px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-                : "flex justify-end"
+                ? "sticky -bottom-4 -mx-5 -mb-4 flex flex-col items-end gap-2 border-t border-line-soft bg-surface-elevated px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                : "flex flex-col items-end gap-2"
             }
           >
+            <SendWaiting sending={sending} />
             <div className="flex flex-wrap justify-end gap-2">
               {gmailDraftUrl && (
                 <a

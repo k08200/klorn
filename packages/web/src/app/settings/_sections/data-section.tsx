@@ -6,6 +6,7 @@ import Button from "../../../components/ui/button";
 import { API_BASE, authHeaders } from "../../../lib/api";
 import { deleteAccountFailureMessage } from "../../../lib/delete-account";
 import { useT } from "../../../lib/i18n";
+import { isRestartingCode, restartingMessage } from "../../../lib/write-failure";
 import { PROFILE_KEY } from "./profile-save-plan";
 import { PANEL, SECTION_TITLE } from "./shared";
 import { VaultExportPanel } from "./vault-export-panel";
@@ -34,7 +35,12 @@ export function DataSection() {
       // profile state) when the server-side delete actually failed.
       if (!res.ok) {
         const body = await res.json().catch(() => ({ error: t("settings.toast.requestFailed") }));
-        toast(body.error || t("settings.toast.deleteWorkspaceFailed"), "error");
+        toast(
+          (isRestartingCode(body.code) && restartingMessage()) ||
+            body.error ||
+            t("settings.toast.deleteWorkspaceFailed"),
+          "error",
+        );
         return;
       }
       localStorage.removeItem(PROFILE_KEY);
@@ -69,7 +75,11 @@ export function DataSection() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({ error: t("settings.toast.requestFailed") }));
-        toast(deleteAccountFailureMessage(body, t), "error");
+        toast(
+          (isRestartingCode(body.code) && restartingMessage()) ||
+            deleteAccountFailureMessage(body, t),
+          "error",
+        );
         return;
       }
       // Wipe local session and leave the app entirely.

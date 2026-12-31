@@ -5,6 +5,10 @@
  * bottom-centre for the hold (10 s by default) with "Sending in 8s · Undo".
  * Undo posts the HeldSend cancel (POST /api/email/outbox/:id/cancel); a 409
  * means the mail already left and the toast says so instead of pretending.
+ * An Undo pressed while the server restarts is carried over it: the toast stays,
+ * says so and asks again until the server can tell (undoAfterRestart). A request
+ * that gets no answer at all says the same, and nothing is asked beside it.
+ * A mail that a restart holds anew comes back with its new time and Undo.
  * When the hold ends the server's answer is read (held-send-result.ts) before
  * anything says "Sent": the provider can still refuse the mail.
  * Mounted once by the Mail layout; it reads held-send-store. Drawn at the end
@@ -24,15 +28,19 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { apiFetch } from "../../lib/api";
 import { useT } from "../../lib/i18n";
 import { captureClientError } from "../../lib/sentry";
+import { useSlow } from "../../lib/use-slow";
 import { useToast } from "../toast";
 import Button from "../ui/button";
 import { OverlayPortal } from "../ui/overlay-portal";
-import { heldSendPath, heldSendResult } from "./held-send-result";
+import { heldSendPath, heldSendResult, undoAfterRestart, undoMustWait } from "./held-send-result";
 import {
   clearHeldSend,
   currentHeldSend,
   type HeldSend,
+  holdAgain,
+  markOwed,
   subscribeHeldSend,
+  updateHeldSend,
 } from "./held-send-store";
 import {
   apiErrorStatus,
@@ -42,6 +50,8 @@ import {
 } from "./mail-v3-model";
 
 const TICK_MS = 250;
+/** An Undo without an answer for this long: the server is away, not refusing. */
+const UNDO_SLOW_MS = 3_000;
 
 function useHeldSend(): HeldSend | null {
   return useSyncExternalStore(subscribeHeldSend, currentHeldSend, () => null);
@@ -52,13 +62,27 @@ export function UndoSendToast() {
   const { t } = useT();
   const { toast } = useToast();
   const [now, setNow] = useState(() => Date.now());
-  const [busy, setBusy] = useState(false);
+  const slow = useSlow(held?.undo === "asking", UNDO_SLOW_MS);
 
   const tellResult = useCallback(
     async (send: HeldSend) => {
-      const result = await heldSendResult(() =>
-        apiFetch<HeldSendStatusResponse>(heldSendPath(send.outboxId)),
-      );
+      let leftAt = send.sendAt;
+      let result: Awaited<ReturnType<typeof heldSendResult>>;
+      markOwed(send.outboxId, true);
+      try {
+        for (;;) {
+          result = await heldSendResult(
+            () => apiFetch<HeldSendStatusResponse>(heldSendPath(send.outboxId)),
+            leftAt,
+          );
+          if (result === null || typeof result === "string") break;
+          // Undo is offered again; the countdown asks once more when it ends.
+          if (holdAgain(send, result.heldUntil)) return;
+          leftAt = result.heldUntil;
+        }
+      } finally {
+        markOwed(send.outboxId, false);
+      }
       if (result === "sent") {
         send.sent?.();
         toast(t("mailV3.undoSend.sent"), "success");
@@ -78,7 +102,7 @@ export function UndoSendToast() {
     const timer = window.setInterval(() => {
       const tick = Date.now();
       setNow(tick);
-      if (undoSecondsLeft(held.sendAt, tick) === 0) {
+      if (!held.undo && undoSecondsLeft(held.sendAt, tick) === 0) {
         window.clearInterval(timer);
         clearHeldSend(held.outboxId);
         void tellResult(held);
@@ -88,7 +112,7 @@ export function UndoSendToast() {
       window.clearInterval(timer);
       // A newer send took the toast: this one's result is still owed.
       const next = currentHeldSend();
-      if (next && next.outboxId !== held.outboxId) {
+      if (next && next.outboxId !== held.outboxId && !held.undo) {
         window.setTimeout(
           () => void tellResult(held),
           undoSecondsLeft(held.sendAt, Date.now()) * 1000,
@@ -99,20 +123,48 @@ export function UndoSendToast() {
 
   if (!held) return null;
   const seconds = undoSecondsLeft(held.sendAt, now);
+  // Only the words change while the first request runs on: its answer decides.
+  const waiting = held.undo === "waiting" || slow;
+
+  const undoLater = async (send: HeldSend) => {
+    updateHeldSend(send.outboxId, { undo: "waiting" });
+    const result = await undoAfterRestart({
+      read: (signal) => apiFetch<HeldSendStatusResponse>(heldSendPath(send.outboxId), { signal }),
+      cancel: () => apiFetch(cancelHeldSendPath(send.outboxId), { method: "POST", body: "{}" }),
+    });
+    if (result?.kind === "held") {
+      toast(t("mailV3.undoSend.stillHeld"), "error");
+      // The button is back, with the time the mail leaves now.
+      const shown = updateHeldSend(send.outboxId, { sendAt: result.sendAt, undo: undefined });
+      if (!shown) void tellResult(send);
+      return;
+    }
+    clearHeldSend(send.outboxId);
+    if (result?.kind === "cancelled") {
+      send.restore?.();
+      toast(t("mailV3.undoSend.cancelled"), "success");
+    } else if (result?.kind === "sent") {
+      send.sent?.();
+      toast(t("mailV3.undoSend.tooLate"), "info");
+    } else if (result?.kind === "failed") {
+      send.restore?.();
+      toast(t("mailV3.undoSend.notSent"), "error");
+    } else if (result) toast(t("chat.action.sendUnknown"), "error");
+  };
 
   const undo = async () => {
-    if (busy) return;
-    setBusy(true);
+    if (held.undo) return;
+    updateHeldSend(held.outboxId, { undo: "asking" });
     let status = 200;
     try {
       await apiFetch(cancelHeldSendPath(held.outboxId), { method: "POST", body: "{}" });
     } catch (err) {
+      if (undoMustWait(err)) return undoLater(held);
       status = apiErrorStatus(err) ?? 0;
       if (cancelOutcome(status) === "failed") {
         captureClientError(err, { scope: "email.v3.undoSend", outboxId: held.outboxId });
       }
     }
-    setBusy(false);
     const outcome = cancelOutcome(status);
     clearHeldSend(held.outboxId);
     if (outcome === "cancelled") {
@@ -134,21 +186,27 @@ export function UndoSendToast() {
         className="pointer-events-none fixed inset-x-0 bottom-[calc(74px+env(safe-area-inset-bottom))] z-[110] flex justify-center px-4 rail:bottom-6 rail:[body:has([data-docked-compose])_&]:bottom-[88px]"
       >
         <div className="pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-control border border-hairline-control bg-surface-elevated py-1 pl-4 pr-1 shadow-menu forced-colors:border-[CanvasText]">
-          <p className="min-w-0 flex-1 truncate text-role-body text-ink">
+          <p
+            className={`min-w-0 flex-1 text-role-body text-ink ${
+              waiting ? "py-1.5 [word-break:keep-all]" : "truncate"
+            }`}
+          >
             <span role="status" className="font-medium">
-              {t("mailV3.undoSend.title")}
+              {t(waiting ? "mailV3.undoSend.waiting" : "mailV3.undoSend.title")}
             </span>
-            <span className="tabular-nums text-ink-3" aria-hidden="true">
-              {" "}
-              · {t("mailV3.undoSend.countdown", { seconds: String(seconds) })}
-            </span>
-            {held.subject && <span className="text-ink-3"> · {held.subject}</span>}
+            {!waiting && (
+              <span className="tabular-nums text-ink-3" aria-hidden="true">
+                {" "}
+                · {t("mailV3.undoSend.countdown", { seconds: String(seconds) })}
+              </span>
+            )}
+            {!waiting && held.subject && <span className="text-ink-3"> · {held.subject}</span>}
           </p>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => void undo()}
-            loading={busy}
+            loading={held.undo !== undefined}
             disabled={seconds === 0}
             className="shrink-0"
           >

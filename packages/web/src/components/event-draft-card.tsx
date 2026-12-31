@@ -14,6 +14,7 @@ import { useT } from "../lib/i18n";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
 import { useDisplayTimeZone } from "../lib/use-time-zone";
+import { trackWrite } from "../lib/writes-in-flight";
 import EventChangeCard, { type EventChangeDraft } from "./event-change-card";
 import Button from "./ui/button";
 
@@ -312,11 +313,13 @@ function EventCreateCard({ draft }: { draft: EventCreateDraft }) {
   const draftZone = draftZoneLine(draft, displayZone);
 
   const save = async (): Promise<EventSaveOutcome> => {
-    const res = await fetch(`${API_BASE}/api/calendar`, {
-      method: "POST",
-      headers: authHeaders(),
-      body: JSON.stringify(createSaveBody(draft)),
-    });
+    const res = await trackWrite(
+      fetch(`${API_BASE}/api/calendar`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(createSaveBody(draft)),
+      }),
+    );
 
     if (res.status === 402 || res.status === 403) return "paywalled";
     if (!res.ok) {

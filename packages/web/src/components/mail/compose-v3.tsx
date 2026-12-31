@@ -25,11 +25,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { apiFetch } from "../../lib/api";
 import { apiErrorField, isEntitlementRefusal } from "../../lib/entitlement";
+import { focusFirst } from "../../lib/focus-first";
 import { useT } from "../../lib/i18n";
 import { isPlainEscape } from "../../lib/modal-stack";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
-import { serverErrorMessage } from "../../lib/server-error";
+import { isOffline, sendFailure } from "../../lib/write-failure";
 import { useConfirm } from "../confirm-dialog";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { useToast } from "../toast";
@@ -55,6 +56,7 @@ import {
   isHeldSend,
   LAST_FROM_STORAGE_KEY,
 } from "./mail-v3-model";
+import { SendWaiting } from "./send-waiting";
 
 const INBOXES_STALE_MS = 5 * 60 * 1000;
 
@@ -130,7 +132,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
 
   useEffect(() => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const timer = window.setTimeout(() => toRef.current?.focus(), 0);
+    const timer = window.setTimeout(() => focusFirst(toRef.current), 0);
     return () => {
       window.clearTimeout(timer);
       opener.current?.focus();
@@ -177,6 +179,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
     setProGated(false);
     const draft: ComposeDraft = { from, to, subject, body, files };
     markComposeDraftSending(draftId, true);
+    const offline = isOffline();
     try {
       const form = new FormData();
       form.append("to", to.trim());
@@ -219,7 +222,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
       const refusal = fileRefusalKey(apiErrorField(err, "code"));
       // Waiting for a turn is no fault: no Sentry event.
       if (!refusal) captureClientError(err, { scope: "email.v3.compose" });
-      const message = refusal ? t(refusal) : serverErrorMessage(err, t("compose.error.network"));
+      const message = refusal ? t(refusal) : sendFailure(err, t("compose.error.network"), offline);
       setError(message);
       if (!mounted.current) toast(message, "error");
     }
@@ -318,6 +321,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
           {error && <ErrorAlert>{error}</ErrorAlert>}
           {proGated && <ProFeatureNotice />}
         </div>
+        <SendWaiting sending={sending} className="px-4 pb-2" />
         <div className="flex items-center justify-between gap-2 border-t border-hairline px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <AttachFilesButton files={files} onChange={setFiles} disabled={sending} />
           <div className="flex items-center gap-2">

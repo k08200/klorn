@@ -14,6 +14,7 @@ import { isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
+import { SendWaiting } from "../mail/send-waiting";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import Button from "../ui/button";
 import { apiErrorStatus, replySendErrorKey, replySendRequest, smartActionPath } from "./model";
@@ -121,6 +122,7 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
             {t(replySendErrorKey(send.error))}
           </p>
         ))}
+      <SendWaiting sending={send.isPending} className="mt-2" />
       <div className="mt-2 flex items-center gap-3">
         <Button
           variant="primary"
