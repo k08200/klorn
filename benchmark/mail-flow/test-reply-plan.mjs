@@ -148,8 +148,8 @@ test("sent only when both readings show a harmless step in words of the mail", (
   assert.equal(why({ ...good, step: "something_else" }, good).length, 1);
   assert.equal(why(good, { ...good, step: "something_else" }).length, 1);
   assert.equal(why(good, { ...good, risks: ["costs"] }).length, 1);
-  assert.equal(why({ ...good, words: "Then I repair it" }, good).length, 1);
-  assert.equal(why({ ...good, words: null }, good).length, 1);
+  assert.equal(why({ ...good, words: null }, good).length, 0);
+  assert.equal(why({ ...good, words: "Then I repair it" }, { ...good, words: null }).length, 1);
   assert.equal(why({ step: "nothing", words: "Then I look into it", risks: [] }, good).length, 1);
 });
 
@@ -269,4 +269,24 @@ test("every question is asked again that has no shown answer, with what it leans
   assert.match(at(all.slice(1)).why.join(), /another question/);
   assert.match(at(all, open.slice(1)).why.join(), /finds a question answered/);
   assert.match(at([{ ...all[0], answer: { mail: "m2", words: "No chicken at all" } }, ...all.slice(1)]).why.join(), /not shown/);
+});
+
+test("no second question when they say that there is no other answer", () => {
+  const plan = { ...no, kind: "ask_again", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
+  const at = (body) => run(plan, { ...no, kind: "ask_again", asks: [], question_answered: false }, { mail: { ...base, body }, mails: [order, asked, beside] }).why.join();
+  for (const body of ["I'm not permitted to pass on more.", "That part is final on our side.", "더 자세한 내용은 알려 드릴 수 없습니다.", "具体原因我们无法透露。"]) assert.match(at(body), /no other answer/);
+});
+
+test("a label is the name of the thing, in the language of the mail", () => {
+  const mail = { ...base, body: "주문번호 하나 주시고, 몇 개인지도 부탁드립니다." };
+  const at = (asked, said) =>
+    run({ ...no, kind: "give", asks: [{ asked, value: "SD-41877", mail: "m1", words: "Order SD-41877 confirmed" }] }, { ...no, kind: "give", asks: [{ asked: said, value: "SD-41877" }] }, { mail, mails: [order, M("m2", "2027-03-05", "out", "Hi."), beside], lang: "ko", owner: "김하늘" });
+  assert.match(at("order number", "주문번호 하나 주시고").text, /- 주문번호: SD-41877/);
+  assert.match(at("thing on the slip", "주문번호 하나 주시고").why.join(), /no clear name/);
+});
+
+test("Chinese for closing: not before the money is there, yes once it is solved", () => {
+  const mails = [asked, beside];
+  const thanks = run({ ...no, kind: "thanks", solved: "标签机修好了" }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body: "标签机修好了，这单我就结了。" }, mails, lang: "zh", owner: "陈安" });
+  assert.match(thanks.text, /可以结了/);
 });

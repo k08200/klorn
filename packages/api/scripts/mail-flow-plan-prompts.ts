@@ -22,7 +22,7 @@ export interface ThreadCase {
 
 const KIND_TEXT = `- "give": the desk asks for details (an order number, a date, a serial number) and EVERY one of them is in the mails below, about this matter and about the owner in person: a number of a husband, a child or a colleague is not the number of the owner.
 - "handover": the desk has lost the earlier conversation, or gives a new case number, and asks what it was about.
-- "ask_again": the owner had asked a question, and this mail does not answer it. Also when the mail is friendly, sells something, or talks about other things. Not when they say that they will find it out and write again: then it is "none".
+- "ask_again": the owner had asked a question, and this mail does not answer it. Also when the mail is friendly, sells something, or talks about other things. Not when they say that they will find it out and write again, or that they cannot or may not say more: then it is "none".
 - "send_by_mail": the desk only says that the answer is on a site, and the owner wrote earlier that the site does not work for them.
 - "refund_late": the desk had promised money by a day, that day is over, and this mail names neither the day it was paid nor a new day. Also when it says that the money was sent or should be there by now.
 - "same_yes": the desk asks for a yes that the owner already gave in a mail, on exactly the same terms.
@@ -44,10 +44,10 @@ Answer with JSON only:
  "kind": one of the kinds,
  "to": the name of the person who wrote the new mail, exactly as they sign, without a title; null when there is none,
  "number": the order or case number of this matter as written in the mails, or null,
- "asks": for "give": [{"asked": a short neutral name of the thing in the language of the new mail ("order number", "purchase date", "number of missing parts"), without "you" or "your", "value": the value alone, but a time together with its day, "mail": id of the mail that holds it, "words": the words there around the value, at most 12 words}]; one entry for each thing asked; [] for the other kinds,
+ "asks": for "give": [{"asked": a short neutral name of the thing in the language of the new mail ("order number", "purchase date", "number of missing parts"), without "you" or "your" and never in another language ("주문번호", "수량", "订单号", "安装日期"), "value": the value alone, but a time together with its day, "mail": id of the mail that holds it, "words": the words there around the value, at most 12 words}]; one entry for each thing asked; [] for the other kinds,
  "old_number", "new_number": for "handover", else null,
  "steps": for "handover": [{"mail": id, "words": the sentence that says what happened}], oldest first: what was wrong as the owner first wrote it, then each thing tried or answered, up to the last answer of the desk; else [],
- "questions": for "ask_again" and "send_by_mail": EVERY question the owner has put in any of their mails, oldest first, also those put without a question mark: [{"mail": id of the owner's mail, "words": the question as they wrote it, "answer": {"mail": id of the later mail that answers it ("new" for the new mail), "words": the words there that answer it or, in a mail of the owner, take it back}; null when nothing answers it. A remark beside the point is no answer}]; else [],
+ "questions": for "ask_again" and "send_by_mail": EVERY question the owner has put in any of their mails, oldest first. Also those put without a question mark, small ones on the side ("could you also change the name on the bill?"), those that a later mail only repeats, and those already answered, each with its answer: [{"mail": id of the owner's mail, "words": the question as they wrote it, "answer": {"mail": id of the later mail that answers it ("new" for the new mail), "words": the words there that answer it or, in a mail of the owner, take it back}; null when nothing answers it. A remark beside the point is no answer}]; else [],
  "context": for "ask_again", when the open questions alone do not say what they are about: {"mail": id of the owner's mail, "words": the one sentence that says it}, else null,
  "site": for "send_by_mail": {"mail": id of the owner's mail, "words": where they say that the site does not work}, else null,
  "promise": for "refund_late": {"mail": id of the desk's mail, "words": the sentence with the day}, else null,
@@ -95,7 +95,7 @@ ${COMMON}
 Answer with JSON only:
 {
  "asks": one entry for each single thing: [{"asked": words of the new mail, "value": the value alone, and null only after you have looked through every earlier mail; for a yes the owner already gave, their yes and its day; null when it is not in the mails}], [] when they need nothing,
- "open": every question of the owner that is still open after the new mail, from step 3, oldest first: [{"mail": id of the owner's mail, "words": the question as they wrote it}]; [] when none,
+ "open": every question of the owner that is still open after the new mail, from step 3, oldest first, also an earlier one that a later mail of the owner repeats in other words: [{"mail": id of the owner's mail, "words": the question as they wrote it}]; [] when none,
  "question_answered": false when a question of the owner is still open after the new mail, true when all are answered, null when they asked nothing,
  "contradiction": when step 4 finds one, what they said before and what they say now, else null,
  "contradicts": true or false, the result of step 4,

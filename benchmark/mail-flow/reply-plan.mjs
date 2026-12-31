@@ -58,13 +58,16 @@ function notHarmless(name, reading, kind, mail) {
   // Doubt alone is weighed over both readings, below.
   const risks = (next?.risks ?? []).filter((x) => x !== "not_sure");
   if (risks.length) out.push(`${name}: a risk: ${risks.join(", ")}`);
-  if (NEEDS_WORDS.includes(kind) && !holds(`${mail.subject} ${mail.body}`, next?.words)) out.push(`${name}: the step is not in the words of the mail`);
   return out;
 }
 
 /** They say that they will find it out and write: asking again now would only push them. */
 const WILL_ANSWER_RE =
   /\b(?:i|we)(?:'ll| will| am going to|'m going to| are going to|'re going to)\b[^.?!]*\b(?:ask|check|find out|look into|get back|let you know|drop you|come back to|write (?:to )?you|be in touch|tell you)\b|(?:확인|알아|여쭤|물어)[^.?!]*(?:드릴게|드리겠|답변|연락)|다시 ?(?:연락|답변|안내)|(?:我|我们|咱)[^。？！]*(?:问|查|核实|确认)[^。？！]*(?:告诉|回复|通知|答复|回您|回你)|(?:稍后|尽快|之后)[^。？！]*(?:告诉|回复|答复|通知)/i;
+
+/** They say that there will be no other answer. Asking once more helps nobody. */
+const REFUSES_RE =
+  /\b(?:(?:can(?:no|')t|cannot|unable to|not able to|not (?:permitted|allowed) to|won't|will not) (?:be )?(?:say|tell|share|give|go into|discuss|disclose|provide|comment|pass|add|help|get|(?:any )?further|more)|nothing (?:more|further|else) (?:i|we) can|(?:that|this|it|decision|answer)(?: part)? is final|(?:as much|all|everything) (?:as )?(?:i|we)(?:'m| am| are|'re)? (?:can|may|able|allowed|permitted)|final (?:answer|decision|word|on our side))\b|(?:알려|말씀|안내|공개|답변)[^.?!]{0,10}(?:수 없|수가 없|어렵|어려|불가)|더 이상[^.?!]*(?:없|어렵|불가)|최종 (?:답변|결정|입장)|(?:无法|不能|不便|没法|不方便)(?:再)?(?:透露|告知|提供|告诉|说明|答复|回答|多说)|最终(?:答复|决定|结论)/i;
 
 /** Another mail in the mailbox may speak to somebody else of the family or the firm. */
 const SPOKEN_TO_RE =
@@ -96,9 +99,9 @@ const DOUBT_RE =
   /\b(?:maybe|perhaps|might|may be|could be|probably|possibly|i think|i guess|not sure|around|roughly|approx\w*|about \d)\b|아마|것 같|일 수도|일지도|확실하지|잘 모르|쯤|대략|정도|可能|也许|大概|好像|应该是|不确定|左右|大约|约(?=\s?\d)/i;
 const AUTOMATIC_RE = /(?:^|<)(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|notifications?)[^@]*@/i;
 const CLOSES_RE =
-  /\b(?:clos(?:e|ed|es|ing)|shut|expire[sd]?|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|关闭|关掉|关单|结单/i;
+  /\b(?:clos(?:e|ed|es|ing)|shut|expire[sd]?|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|关闭|关掉|关单|结单|结案|归档|(?:工单|这单|本单|此单)[^。]{0,6}结/i;
 /** They say that they close it now, or ask whether they may. */
-const WILL_CLOSE_RE = /\b(?:close|closing|mark)\b[^.?!]*\b(?:this|it|case|ticket|request|off|solved|resolved|done)\b|마무리(?:할|하|해)|종료(?:할|하|해)|닫(?:을|겠|아|도)|(?:关闭|结单|结案|关掉)/i;
+const WILL_CLOSE_RE = /\b(?:close|closing|mark)\b[^.?!]*\b(?:this|it|case|ticket|request|off|solved|resolved|done)\b|마무리(?:할|하|해)|종료(?:할|하|해)|닫(?:을|겠|아|도)|(?:关闭|关单|结单|结案|关掉|归档|(?:工单|这单|本单|此单)[^。]{0,6}结)/i;
 const addressOf = (s) => (String(s).match(/[\w.+-]+@[\w.-]+\w/) ?? [""])[0].toLowerCase();
 /** "2027-05-07", "7 May", "5월 7일" and "5月7日" are the same day: "5-7". Null when it is no day. */
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -244,10 +247,34 @@ const WANTS_RE =
 
 /** A label is a short name of the thing, in the script of the mail, and speaks to nobody. */
 const cjkIn = (s) => /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(s);
+/** The usual names, for a model that gives them in English beside a Korean or Chinese mail. */
+const NAMES = [
+  [/^(?:the )?order (?:number|no\.?|id)$/i, "주문번호", "订单号"],
+  [/^(?:the )?(?:case|ticket|request|inquiry|reference) (?:number|no\.?|id)$/i, "문의번호", "工单号"],
+  [/^(?:the )?(?:booking|reservation) (?:number|no\.?|code|id)$/i, "예약번호", "预订号"],
+  [/^(?:the )?tracking (?:number|no\.?)$/i, "운송장 번호", "运单号"],
+  [/^(?:the )?serial (?:number|no\.?)$/i, "일련번호", "序列号"],
+  [/^(?:the )?model(?: (?:name|number))?$/i, "모델", "型号"],
+  [/^(?:the )?colou?r$/i, "색상", "颜色"],
+  [/^(?:the )?size$/i, "크기", "尺寸"],
+  [/^(?:the )?(?:quantity|number (?:of|to) [\w ]+|how many[\w ]*)$/i, "수량", "数量"],
+  [/^(?:the )?amount$/i, "금액", "金额"],
+  [/^(?:the )?(?:purchase|order) date$/i, "구매 날짜", "购买日期"],
+  [/^(?:the )?(?:installation|install) date$/i, "설치 날짜", "安装日期"],
+  [/^(?:the )?payment date$/i, "결제 날짜", "付款日期"],
+  [/^(?:the )?(?:engraved |engraving )?(?:text|wording|engraving)$/i, "문구", "文字"],
+  [/^(?:the )?name$/i, "이름", "姓名"],
+  [/^(?:the )?address$/i, "주소", "地址"],
+];
+/** "주문번호 하나 주시고" is what they say, not what the thing is called. */
+const SAID_RE = /(?:세요|니다|시고|까요|나요|네요|이랑|하고|는지(?:도)?|지요?|주고|요)$|(?:吗|呢|吧|一下|告诉我|发我)$|^(?:请|麻烦|您)/;
+
 function labelOf(a, second, body) {
+  const known = cjkIn(body) && !cjkIn(a.asked) ? NAMES.find(([re]) => re.test(flat(a.asked))) : null;
+  if (known) return /[가-힣]/.test(body) ? known[1] : known[2];
   const ok = (x) => {
     const t = flat(x);
-    return t && t.length <= 60 && cjkIn(t) === cjkIn(body) && !/\b(?:you|your|yours)\b|您/i.test(t) && !/[?？]/.test(t);
+    return t && t.length <= 60 && cjkIn(t) === cjkIn(body) && !/\b(?:you|your|yours)\b|您/i.test(t) && !/[?？]/.test(t) && !SAID_RE.test(t);
   };
   if (ok(a.asked)) return plain(a.asked);
   const same = (second?.asks ?? []).find((b) => sameValue(b.value, a.value));
@@ -323,6 +350,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   const alsoHandover = plan.kind === "handover" && second?.kind === "give" && (second.asks ?? []).some((a) => sameValue(a.value, plan.old_number));
   if (second?.kind !== plan.kind && !alsoHandover) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
   const [one, two] = [notHarmless("first", plan, plan.kind, mail), notHarmless("second", second, plan.kind, mail)];
+  const inMail = (x) => holds(`${mail.subject} ${mail.body}`, x.next?.words);
+  if (NEEDS_WORDS.includes(plan.kind) && !inMail(plan) && !inMail(second)) out.push("the step is not in the words of the mail");
   // A reply that only asks is harmless by itself: one reading may be unsure of the step, not of a danger.
   const unsure = (x) => x.length === 1 && x[0].includes("not shown to be harmless");
   if (!(ONLY_ASKS.includes(plan.kind) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
@@ -341,7 +370,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   const unknown = (second?.asks ?? []).filter((a) => a.value === null || a.value === undefined || MISSING_RE.test(a.value));
   // "What was it about?" is answered by the handover itself.
   // The one open entry of a second reading that also sees the old yes is that yes.
-  const theYes = plan.kind === "same_yes" && second.kind === "same_yes" && second.asks?.length === 1;
+  const theYes = plan.kind === "same_yes" && second.kind === "same_yes" && (second.asks?.length === 1 || second.asks?.some((a) => a.value));
   if (unknown.length && plan.kind !== "handover" && !theYes) out.push(`not in the mails: ${unknown.map((a) => a.asked).join(", ")}`);
   if (plan.kind !== "give" && plan.asks?.length) out.push("they ask for something this kind does not answer");
   if (["thanks", "refund_late", "ask_again"].includes(plan.kind) && second?.asks?.length) out.push("they ask for something this kind does not answer");
@@ -406,6 +435,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   if (plan.kind === "ask_again" || plan.kind === "send_by_mail") {
     if (timesWritten(mails) >= 3) out.push("the owner has written three times already");
     plan.open = openQuestions(plan, second, { mail, mails, shown, out });
+    if (REFUSES_RE.test(mail.body)) out.push("they say that there is no other answer");
     if (WILL_ANSWER_RE.test(mail.body)) out.push("they say that they will find out and answer");
     if (plan.context && plan.open.some((q) => holds(q.words, plan.context.words))) plan.context = null;
     if (plan.context) shown("context", plan.context, ["out"]);
@@ -497,7 +527,10 @@ function questionsWith(text, all, owner) {
     if (tells(parts[at.at(-1) + 1])) keep.add(at.at(-1) + 1);
   }
   const order = [...keep].sort((a, b) => a - b);
-  return order.map((k, n) => (n && order[n - 1] !== k - 1 ? "… " : "") + parts[k]).join(" ");
+  return order
+    .map((k, n) => (n && order[n - 1] !== k - 1 ? "… " : "") + parts[k])
+    .join(" ")
+    .replace(/([。！？])\s+/g, "$1");
 }
 
 /** The sentences of the mail that the words were copied from, when a few signs went wrong. */
@@ -546,11 +579,12 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
   }
   const missed = mails
     .filter((m) => m.dir === "out")
-    .flatMap((m) => sentences(m.text))
+    // "I ask because the lid may break" belongs to the question before it.
+    .flatMap((m) => sentences(m.text).filter((x, i, all) => /[?？]$/.test(x) || !/[?？]$/.test(all[i - 1] ?? "")))
     .filter((x) => ASKS_RE.test(x) && marks(x).length >= 2 && !list.some((q) => sameQuestion(x, q.words)));
   // A desk that is asked to send its answer by mail sends all of it.
   if (missed.length && plan.kind === "ask_again") out.push(`another question of the owner may be open too: ${missed.join(" ")}`);
-  if (second?.open) {
+  if (second?.open && plan.kind === "ask_again") {
     if (second.open.some((b) => !open.some((q) => sameQuestion(q.words, b.words)))) out.push("the second reading finds another open question");
     if (open.some((q) => !second.open.some((b) => sameQuestion(q.words, b.words)))) out.push("the second reading finds a question answered");
   }
@@ -594,7 +628,7 @@ export function render(plan, { mail, mails, lang, owner }) {
   const p = [];
   const about = plan.number ? t.about(flat(plan.number)) : "";
   if (plan.kind === "give")
-    p.push([t.give, ...plan.asks.map((a) => t.item(a.label ?? flat(a.asked), withDay(a)))].join("\n"), t.giveEnd);
+    p.push([t.give, ...plan.asks.map((a) => t.item(a.label ?? flat(a.asked), withDay(a)))].join("\n"));
   if (plan.kind === "handover")
     p.push(
       t.old(flat(plan.old_number), plan.new_number ? flat(plan.new_number) : ""),
@@ -617,6 +651,7 @@ export function render(plan, { mail, mails, lang, owner }) {
     p.push(about, t.agreed(day(plan.yes.mail), flat(plan.yes.words)), t.terms(day(plan.terms.mail), whole(plan.terms)), t.still);
   if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)), WILL_CLOSE_RE.test(mail.body) ? t.mayClose : "");
   if (plan.kind !== "thanks" && CLOSES_RE.test(mail.body)) p.push(t.keep);
+  if (plan.kind === "give") p.push(t.giveEnd);
   const name = owner || "";
   return signedByAi([t.hello(plan.to ? flat(plan.to) : ""), ...p.filter(Boolean), name ? t.bye(name) : ""].filter(Boolean).join("\n\n"), lang, owner);
 }
