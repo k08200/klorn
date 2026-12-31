@@ -109,6 +109,8 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       agentLogs,
       contactAutonomyGrants,
       profilePhoto,
+      keptCoupons,
+      keptBills,
       unsentMails,
     ] = await Promise.all([
       prisma.task.findMany({ where: { userId } }),
@@ -135,6 +137,8 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       // Every approval for unattended replies, revoked ones included (epic #1844).
       listGrants(userId),
       exportProfilePhoto(userId),
+      prisma.keptCoupon.findMany({ where: { userId } }),
+      prisma.keptBill.findMany({ where: { userId } }),
       // Mails that could not be sent, with their text (mail/unsent-mail.ts).
       listUnsentMail(userId),
     ]);
@@ -150,6 +154,8 @@ export function registerCoreRoutes(app: FastifyInstance): void {
       automationConfig,
       agentLogs,
       profilePhoto,
+      keptCoupons,
+      keptBills,
       unsentMails,
       contactAutonomyGrants,
       exportedAt: new Date().toISOString(),

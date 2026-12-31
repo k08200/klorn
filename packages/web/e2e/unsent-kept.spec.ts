@@ -186,6 +186,8 @@ test.describe("beside the card that offers notifications", () => {
     const offer = page.getByRole("dialog", { name: "Enable push notifications" });
     await expect(offer).toBeVisible();
     await expect(page.locator("[data-update-card]")).toBeVisible();
+    // A page left while it still loads reports the cut requests as errors.
+    await page.waitForLoadState("networkidle");
     return offer;
   };
 
@@ -204,6 +206,9 @@ test.describe("beside the card that offers notifications", () => {
     expect(await samePage(page)).toBe(true);
     await page.clock.runFor(120_000);
     await expect.poll(() => samePage(page)).toBe(false);
+    // The person is where they were.
+    await expect(page.getByText("Contract").first()).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/email");
   });
 
   test("not with a new mail open", async ({ page }) => {

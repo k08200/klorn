@@ -22,6 +22,9 @@ const TABLES = [
   "mailActionPlan",
   "mailTidyShadow",
   "mailTidySender",
+  "keptCoupon",
+  "keptBill",
+  "analyticsEvent",
   "mcpOAuthToken",
   "notification",
 ] as const;
@@ -48,6 +51,9 @@ const prismaMock = vi.hoisted(() => {
     mailActionPlan: make(),
     mailTidyShadow: make(),
     mailTidySender: make(),
+    keptCoupon: make(),
+    keptBill: make(),
+    analyticsEvent: make(),
     mcpOAuthToken: make(),
     notification: make(),
   };
@@ -110,6 +116,15 @@ describe("log-retention", () => {
       expect(policy.days).toBeGreaterThanOrEqual(30);
       expect(policy.days).toBeLessThanOrEqual(365);
     }
+  });
+
+  it("takes only the value question's own rows from the analytics table", async () => {
+    await runLogRetentionSweep();
+    expect(prismaMock.analyticsEvent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ event: { in: ["value_ask", "mail_total"] } }),
+      }),
+    );
   });
 
   it("queries each table's expired rows with a strictly-older-than cutoff", async () => {

@@ -115,7 +115,8 @@ export async function syncEmailByGmailId(
   linkedInboxAccountId?: string | null,
   // The undo of a mail cleanup action: re-create the row under its old id with
   // no fresh judge (persistGmailEmail `restoreEmailId`). Omitted = unchanged.
-  options: { restoreEmailId?: string } = {},
+  // `keepAgain`: what was kept of the mail went with it, so it is read for that again.
+  options: { restoreEmailId?: string; keepAgain?: boolean } = {},
 ): Promise<{ synced: number; newCount: number; emailId: string; source: "gmail" }> {
   const linked = linkedInboxAccountId
     ? await getAuthedInboxAccount(userId, linkedInboxAccountId)
@@ -134,6 +135,7 @@ export async function syncEmailByGmailId(
     userEmail: linked?.email ?? null,
     linkedInboxAccountId: linked?.id ?? null,
     ...(options.restoreEmailId ? { restoreEmailId: options.restoreEmailId } : {}),
+    ...(options.keepAgain ? { keepAgain: true } : {}),
   });
   return {
     synced: 1,

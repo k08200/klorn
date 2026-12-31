@@ -18,6 +18,7 @@ import { authRoutes } from "./routes/auth.js";
 import { automationRoutes } from "./routes/automations.js";
 import { autonomyGrantRoutes } from "./routes/autonomy-grants.js";
 import { billingRoutes } from "./routes/billing.js";
+import { billRoutes } from "./routes/bills.js";
 import { caldavCalendarRoutes } from "./routes/caldav-calendar.js";
 import { calendarRoutes } from "./routes/calendar.js";
 import { calendarFreeBusyRoutes } from "./routes/calendar-freebusy.js";
@@ -27,6 +28,7 @@ import { chatMailActionRoutes } from "./routes/chat-mail-actions.js";
 import { chatRoutes } from "./routes/chat-pending-actions.js";
 import { commitmentRoutes } from "./routes/commitments.js";
 import { registerCoreRoutes } from "./routes/core.js";
+import { couponRoutes } from "./routes/coupons.js";
 import { cronRoutes } from "./routes/cron.js";
 import { desktopReceiptRoutes } from "./routes/desktop-receipts.js";
 import { deviceCalendarRoutes } from "./routes/device-calendar.js";
@@ -160,6 +162,10 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(emailRoutes, { prefix: "/api/email" });
   // The mail reader's Schedule panel (SCHEDULING_PANEL, dark while off).
   await app.register(emailSchedulingRoutes, { prefix: "/api/email" });
+  // Coupons kept from mail (COUPON_KEEP_ENABLED, dark while off).
+  await app.register(couponRoutes, { prefix: "/api/coupons" });
+  // Bills higher than usual (BILL_COMPARE_ENABLED, dark while off).
+  await app.register(billRoutes, { prefix: "/api/bills" });
   // Klorn's own lines about an open mail (dark while every part is off).
   await app.register(emailNotesRoutes, { prefix: "/api/email" });
   await app.register(apiKeyRoutes, { prefix: "/api/keys" });
