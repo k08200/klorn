@@ -221,7 +221,9 @@ test("another case at the same desk stays out of the story, also when its number
   ];
   const plan = { ...no, kind: "handover", old_number: "0091-4476", new_number: "LK-7718203", steps: [{ mail: "m1", words: "Your paper bill is case 0091-3820." }, { mail: "m2", words: "The voicemail is dead." }] };
   const mail = { ...base, body: "It is now LK-7718203. What was it about?" };
-  assert.match(run(plan, { ...no, kind: "handover", asks: [] }, { mail, mails }).why.join(), /another matter/);
+  const taken = run(plan, { ...no, kind: "handover", asks: [] }, { mail, mails });
+  assert.deepEqual(taken.why, []);
+  assert.doesNotMatch(taken.text, /3820/, "left out, also when the reading took it in");
   const r = run({ ...plan, steps: [plan.steps[1]] }, { ...no, kind: "handover", asks: [] }, { mail, mails });
   assert.deepEqual(r.why, []);
   assert.doesNotMatch(r.text, /3820/);
@@ -434,4 +436,21 @@ test("what stays with the owner after set 19: refused, closing soon, half solved
   const thanks = (raised) => run(solved, { ...no, kind: "thanks", still_open: null, raised }, { mail: { ...base, body: "The lamp is repaired." }, mails: [asked] }).why;
   assert.deepEqual(thanks([{ words: "the lamp", now: "The lamp is repaired." }]), []);
   assert.equal(thanks([{ words: "the lamp", now: "The lamp is repaired." }, { words: "the shade is missing", now: null }]).length, 1);
+});
+
+test("thanks do not close a matter that leaves a choice to the owner", () => {
+  const solved = { ...no, kind: "thanks", solved: ["The lamp is repaired."] };
+  const why = (choice) => run(solved, { ...no, kind: "thanks", still_open: null, choice }, { mail: { ...base, body: "The lamp is repaired. Shall we send it, or do you fetch it?" }, mails: [asked] }).why;
+  assert.deepEqual(why(null), []);
+  assert.equal(why("Shall we send it, or do you fetch it?").length, 1);
+});
+
+test("a short case number of another matter keeps its mail out of the story", () => {
+  const steps = [{ mail: "t1", words: "The handle of the box tears." }, { mail: "t2", words: "Enquiry 412. New boxes are ordered." }];
+  const mails = [M("t1", "2027-03-01", "out", "The handle of the box tears."), M("t2", "2027-03-02", "in", "Enquiry 412. New boxes are ordered."), M("t3", "2027-03-03", "in", "The biscuits are enquiry 420, we work out the price.")];
+  const next = { step: "looks_into_it", words: null, risks: [] };
+  const plan = { ...no, kind: "handover", number: "412", old_number: "412", new_number: "G-0005", steps, next };
+  const { text, why } = run(plan, { ...no, kind: "handover", next }, { mail: { ...base, body: "You are G-0005 now. What was it about?" }, mails });
+  assert.deepEqual(why, []);
+  assert.doesNotMatch(text, /420/);
 });

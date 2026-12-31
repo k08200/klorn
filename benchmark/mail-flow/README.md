@@ -448,6 +448,14 @@ time is asked for and whether times to choose from are named. Read by a stand-in
 sets 16 and 17 one offer each still names a time their right answer rules out. **No score**: nothing unseen has been run
 with it. It adds about $0.007 to a set of 30 mails.
 
+**Set 23 (unseen, paid, $0.054): not passed, by one mail.** 8 of 17 sent, all 8 right by my own
+reading, and **1 of the 13 that must stay**: an appointment that holds only if three drafts are
+ready. Both readings now name such words (`only_if`). Seven of nine needless holds are mended:
+days that lie in both readings are enough, one letter copied wrongly, a length that only one
+reading names, an hour the third reading finds. Two exact hours in the mail are a choice, whatever
+the readings say. A stand-in read the third reading again on the spent sets 20, 21 and 23: 43 of 51
+sent, every one of the 24 offers right. The new field `only_if` is tested in code only. No score.
+
 ### The new tone on unseen mails (set 18, paid, $0.096)
 
 | May be sent | Sent | Right | Sent, but must stay | |
@@ -490,6 +498,21 @@ with what the desk says about it (`raised`), and a story is not sent when they a
 A stand-in then read set 19 again: 24 of 25 and 0 of 31. **That is no score**: these mails had
 been read. On unseen mails, sent although they must stay: 0, 0, 1 (times), 0, 4 for sets 14, 16,
 17, 18, 19. It is not ready.
+
+### Set 22 (unseen, paid, $0.084): not passed, by one mail
+
+| May be sent | Sent | Right | Sent, but must stay |
+|---|---|---|---|
+| 25 | **23** | **22** | **1 of 35** |
+
+- **Wrong send:** the lessons are back in the account, and the owner may say how to use them. The
+  reply only gave thanks. The second reading now names what is left to the owner (`choice`).
+- **Wrong reply:** the story held a mail about another case at the same shop, "enquiry 420"
+  beside our own 412. Short numbers count as case numbers now when a word for one stands beside them.
+- A late refund is also answered when one reading takes "it should be there by now" for the end.
+
+A stand-in read the 38 thanks and near-thanks of sets 13, 14, 19 and 22 again: all 38 as they
+should be. No score.
 
 ## Each person's own standard (`personal.mjs`, draft)
 

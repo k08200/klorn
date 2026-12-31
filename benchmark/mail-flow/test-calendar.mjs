@@ -135,6 +135,7 @@ function run(kind, time, body, more = {}) {
     ],
   };
   const why = [...keepBefore(c), ...keepAfter(plan, second, c)];
+  if (!why.length && kind === "offer_times") why.push(...keepChoice(plan, null, c));
   return { why, text: why.length ? null : render(plan, c), notice: noticeFor(plan, why, c) };
 }
 
@@ -145,7 +146,10 @@ test("free times: three in the mail, and not a word of what fills the calendar",
   assert.match(r.text, /한국 시간 기준[\s\S]*- 5월 10일\(월\) 오전 9시~10시\n- 5월 12일\(수\) 오후 1시~2시\n- 5월 14일\(금\) 오전 9시~10시/);
   assert.doesNotMatch(r.text, /Hospital|biopsy|Hanbit|floor/);
   assert.match(run("offer_times", { ...ask, zone: "Europe/London", words: "next week" }, "I am in London. When are you free next week?", { lang: "en" }).text, /\(Korean time\)[\s\S]*Monday 10 May, 16:00[^\n]*\(London time: Monday 10 May, 08:00/);
-  assert.match(run("offer_times", ask, "안녕하세요. 다음 주 중에 언제 시간 되세요?", { second: { to: "2027-05-13" } }).why.join(), /differ: to/);
+  assert.match(run("offer_times", ask, "안녕하세요. 다음 주 중에 언제 시간 되세요?", { second: { from: "2027-05-17", to: "2027-05-21" } }).why.join(), /differ: from/);
+  const both = run("offer_times", ask, "안녕하세요. 다음 주 중에 언제 시간 되세요?", { second: { to: "2027-05-13" } });
+  assert.deepEqual(both.why, [], "only the days that lie in both readings");
+  assert.doesNotMatch(both.text, /5월 14일/);
   assert.match(run("offer_times", { ...ask, from: "2027-05-17", to: "2027-05-23" }, "다음 주 중에 언제 시간 되세요?").why.join(), /not the ones they mean/);
   assert.match(run("offer_times", { ...ask, changes: true }, "다음 주 중에 언제 시간 되세요?").why.join(), /move it/);
   assert.match(run("offer_times", ask, "다음 주 중에 언제 시간 되세요?", { mail: { from: "New <new@other.example>" } }).why.join(), /address is new/);
@@ -329,7 +333,7 @@ test("an hour in bare digits, between two hours, and two names for one clock", (
 
 test("offered times are held against every mail by a third reading", () => {
   const calendar = { zone: "Asia/Seoul", events: [] };
-  const plan = { kind: "offer_times", choice: freeTimes(calendar, { now, from: "2027-05-10", to: "2027-05-14", all: true }), time: { zone: null } };
+  const plan = { kind: "offer_times", fresh: true, choice: freeTimes(calendar, { now, from: "2027-05-10", to: "2027-05-14", all: true }), time: { zone: null } };
   assert.ok(plan.choice.length >= 10);
   const n = plan.choice.map((_, i) => i + 1);
   assert.match(choiceText(plan, calendar), /^1\. Monday 10 May, /);
@@ -360,4 +364,18 @@ test("what set 20 showed: a date beside a near word, a range of minutes, a place
   assert.deepEqual(run("confirm_time", { ...time, place: "Hanbit" }, body, { lang: "en", calendar, second: { place: null } }).why, []);
   const moved = "Is Friday 7 May at 16:00 still fine, in our new shop on Carver Street?";
   assert.notEqual(run("confirm_time", { ...time, words: moved, place: "Carver Street" }, moved, { lang: "en", calendar, second: { place: null } }).why.length, 0);
+});
+
+test("an appointment that stands only on a condition is for the owner", () => {
+  const calendar = { zone: "Asia/Seoul", events: [e("2027-05-07T16:00", "2027-05-07T16:30", { with: ["park@hanbit.example"] })] };
+  const body = "Friday 7 May at 16:00 as planned? Only if all three drafts are ready, else we move it.";
+  const time = { words: "Friday 7 May at 16:00", day: "2027-05-07", at: "16:00" };
+  assert.deepEqual(run("confirm_time", time, body, { lang: "en", calendar }).why, []);
+  assert.equal(run("confirm_time", time, body, { lang: "en", calendar, second: { only_if: "Only if all three drafts are ready" } }).why.length, 1);
+});
+
+test("two exact hours in their question are a choice, not a free field", () => {
+  const body = "I come next week. Which suits you: Tuesday at 10:00, Wednesday at 14:00 or Thursday at 16:00? I cannot do others.";
+  const time = { words: "Tuesday at 10:00, Wednesday at 14:00 or Thursday at 16:00", from: "2027-05-10", to: "2027-05-13" };
+  assert.match(run("offer_times", time, body, { lang: "en" }).why.join(), /choose from/);
 });

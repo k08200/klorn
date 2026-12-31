@@ -131,7 +131,8 @@ async function one(c: ThreadCase) {
     check = saved
       ? unwrap(saved[c.id]?.check ?? null)
       : await ask(CHECK_SYSTEM, list, CHECK_FORMAT);
-    if (check || !saved) why.push(...keepChoice(plan, check, ctx));
+    plan.fresh = !saved;
+    why.push(...keepChoice(plan, check, ctx));
   }
   const text = why.length ? null : render(plan, ctx);
   if (text && holdsPersonal(text)) why.push("personal data in the reply: the owner sends it");

@@ -27,7 +27,7 @@ export declare function choiceText(plan: Record<string, unknown>, calendar: unkn
 export declare function keepChoice(
   plan: Record<string, unknown>,
   check: Record<string, unknown> | null,
-  x: { calendar?: unknown },
+  x: { calendar?: unknown; owner?: string; mail?: NewMail },
 ): string[];
 export declare function holdsPersonal(text: string): boolean;
 export declare function noticeFor(

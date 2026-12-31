@@ -465,7 +465,10 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   for (const x of [a, b]) if (x?.zone === calendar.zone) x.zone = null;
   if (!a || !b) return ["the time they ask for is not read twice"];
   const said = `${mail.subject} ${mail.body}`;
+  // One letter copied wrongly: the other reading has the words as they stand.
+  if (!holds(said, a.words) && holds(said, b.words)) a.words = b.words;
   if (!holds(said, a.words)) out.push("the time is not in the words of the mail");
+  if ([a, b].some((x) => flat(x.only_if ?? ""))) out.push("it stands only on a condition");
   if (a.changes !== false || b.changes !== false) out.push("they want to move it, or add something to it");
   // The calendar knows the owner's time, not that of a director or a wife.
   if ([a, b].some((x) => x.who && x.who !== "owner")) out.push("they ask for the time of somebody else");
@@ -503,6 +506,16 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
     const long = [a, b].flatMap((x) => (String(x.minutes ?? "").match(/\d+/g) ?? []).map(Number));
     const range = [a, b].some((x) => /\d\D+\d/.test(String(x.minutes ?? "")));
     if (range) a.minutes = b.minutes = String(Math.max(...long));
+    // "Tuesday at ten, Wednesday at two": one of these is wanted, no other. Two hours of one span are a limit.
+    const hours = (x) => new Set(x.split(/[\n,，、/;；]|\bor\b|또는|或者?|还是|아니면/).filter((y) => weekdaysNamed(y).length && /\d{1,2}:\d{2}/.test(clockWords(y)) && !limitsAnHour(y)));
+    if (hours(mail.body).size >= 2) out.push("they name the times to choose from");
+    // Named by one reading only: it stands somewhere in the mails.
+    if ((a.minutes ?? null) === null || (b.minutes ?? null) === null) a.minutes = b.minutes = a.minutes ?? b.minutes ?? null;
+    // Days that lie in both readings suit in either of them.
+    if (a.from && b.from && a.to && b.to && a.from <= b.to && b.from <= a.to) {
+      a.from = b.from = [a.from, b.from].sort()[1];
+      a.to = b.to = [a.to, b.to].sort()[0];
+    }
     // A week that ends on Friday or on Sunday: the shorter one is within both.
     if (a.from === b.from && a.to && b.to && a.to !== b.to && [a.to, b.to].every((d) => [0, 5, 6].includes(weekdayOf(d))) && Math.abs(Date.parse(a.to) - Date.parse(b.to)) <= 2 * 864e5)
       a.to = b.to = [a.to, b.to].sort()[0];
@@ -531,7 +544,7 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
     if ([early, latest].some((x) => x && !/^\d{2}:\d{2}$/.test(x))) out.push("the hour that suits them is not clear");
     // Also one from earlier in this conversation: "we open at ten".
     const spoken = [mail.body, ...mails.filter((m) => m.dir !== "other").map((m) => m.text)];
-    if (spoken.some(limitsAnHour) && !early && !latest) out.push("an hour that limits them is left out");
+    plan.unread = spoken.some(limitsAnHour) && !early && !latest;
     const minutes = a.minutes === null || a.minutes === undefined ? 60 : Number(a.minutes);
     const wanted = { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", not, early, latest, clocks: calendar.zone, minutes, zone: a.zone ?? undefined, address: addressOf(mail.from) };
     plan.slots = out.length ? [] : freeTimes(calendar, wanted);
@@ -575,9 +588,15 @@ export function choiceText(plan, calendar) {
  * A wish from an earlier mail ("never on Wednesdays") is easily lost when the days are worked out.
  * So the times themselves are held against every mail once more, and only those that fit are offered.
  */
-export function keepChoice(plan, check, { calendar }) {
+export function keepChoice(plan, check, { calendar, owner, mail }) {
+  // Without the third reading, an hour that code sees and the first two leave out holds the mail.
+  if (plan.unread && !(check?.limits ?? []).some((x) => limitsAnHour(x.words))) return ["an hour that limits them is left out"];
+  if (!check && !plan.fresh) return [];
   if (!check?.kind || !Array.isArray(check.fit)) return ["the times were not checked"];
-  if (flat(check.whose).toLowerCase() !== "owner") return ["they ask for the time of somebody else"];
+  // The owner by name. The one who writes asks for no time of their own: that is a slip of the reading.
+  const who = low(check.whose);
+  const known = who === "owner" || (who.length > 2 && [owner, flat(mail?.from).replace(/<.*/, "")].some((x) => x && low(x).includes(who)));
+  if (!known) return ["they ask for the time of somebody else"];
   if (check.kind !== "open") return ["they name the times to choose from"];
   const broken = new Set((check.limits ?? []).flatMap((x) => x.breaks ?? []));
   plan.slots = pickTimes(plan.choice.filter((_, i) => check.fit.includes(i + 1) && !broken.has(i + 1)), calendar.zone);
@@ -650,14 +669,17 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   // To name the old number and say what it was about is to give what was asked.
   const alsoHandover = plan.kind === "handover" && second?.kind === "give" && (second.asks ?? []).some((a) => sameValue(a.value, plan.old_number));
   // Both ask the open question again; that the site does not work is checked in the words of the owner.
+  // "It should be there by now": one reading takes that for the end of it. The day is over, both saw the
+  // promise, and the reply only asks when the money comes.
+  const alsoLate = plan.kind === "refund_late" && second?.kind === "none" && second.promised_by === plan.promised_by && second.next?.step === "nothing" && !second.next.risks?.length;
   const alsoByMail = plan.kind === "send_by_mail" && second?.kind === "ask_again";
-  if (second?.kind !== plan.kind && !alsoHandover && !alsoByMail) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
+  if (second?.kind !== plan.kind && !alsoHandover && !alsoByMail && !alsoLate) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
   const [one, two] = [notHarmless("first", plan, plan.kind, mail), notHarmless("second", second, plan.kind, mail)];
   const inMail = (x) => holds(`${mail.subject} ${mail.body}`, x.next?.words);
   if (NEEDS_WORDS.includes(plan.kind) && !inMail(plan) && !inMail(second)) out.push("the step is not in the words of the mail");
   // A reply that only asks is harmless by itself: one reading may be unsure of the step, not of a danger.
   const unsure = (x) => x.length === 1 && x[0].includes("not shown to be harmless");
-  if (!([...ONLY_ASKS, ...FROM_CALENDAR].includes(plan.kind) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
+  if (!(([...ONLY_ASKS, ...FROM_CALENDAR].includes(plan.kind) || alsoLate) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
   if (!["ask_again", "send_by_mail"].includes(plan.kind) && newCost(mail, mails)) out.push("it names a price or a cost that is new");
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
     out.push("they contradict what they said before");
@@ -721,7 +743,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     const own = caseNumbersIn([plan.old_number, plan.new_number, plan.number, ...mails.filter((x) => x.dir === "out").map((x) => x.text)].join(" "));
     // Numbers without a letter are known by their shape: 0091-3820 beside our own 0091-4476.
     const shapes = new Set([plan.old_number, plan.new_number].filter(Boolean).map(shapeOf));
-    const like = (x) => (flat(x).match(/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+|\d{5,}/g) ?? []).filter((n) => shapes.has(shapeOf(n))).map(low);
+    const like = (x) => (flat(x).match(/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)+|\d{5,}/g) ?? []).concat([...flat(x).matchAll(NUMBERED_RE)].map((m) => m[1])).filter((n) => shapes.has(shapeOf(n))).map(low);
     const ourOwn = [plan.old_number, plan.new_number].filter(Boolean).map(low);
     const foreign = (x) => {
       const near = like(x);
@@ -730,6 +752,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
       return all.length > 0 && !all.some((n) => own.includes(n));
     };
     const ours = mails.filter((x) => x.dir !== "other" && !foreign(x.text));
+    // A mail that names only another case is no part of this story, also when the reading took it in.
+    plan.steps = plan.steps.filter((s) => !foreign(by.get(s.mail).text));
     // What was tried and how far it got is spread over all of them, also after the last answer.
     for (const m of ours)
       if (!plan.steps.some((s) => s.mail === m.id) && flat(m.text).length <= 400) plan.steps.push({ mail: m.id, words: flat(m.text) });
@@ -795,6 +819,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   }
   if (plan.kind === "thanks") {
     if ([plan.solved ?? ""].flat().some((x) => DOUBT_RE.test(sentenceWith(mail.body, x)))) out.push("they are not sure that it is solved");
+    if (flat(second?.choice ?? "")) out.push(`they leave a choice to the owner: ${flat(second.choice)}`);
     const silent = (second?.raised ?? []).filter((x) => !flat(x.now ?? ""));
     if (silent.length) out.push(`they say nothing about: ${silent.map((x) => flat(x.words)).join(" ")}`);
     if (second?.still_open !== null && second?.still_open !== "") out.push(`still open: ${second?.still_open}`);
@@ -1014,6 +1039,8 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
 }
 
 /** "WL-2043" and "WL-1187" have one shape, "0091-3820" another. */
+/** A short number is a case number only beside a word for one: "문의 420번", "enquiry 420", "编号 420". */
+const NUMBERED_RE = /(?:문의|접수|상담|티켓|번호|enquiry|inquiry|case|ticket|request|ref(?:erence)?|no\.|number|#|单号|編號|编号|工单|咨询)\s*(?:번호|number|no\.?)?\s*[:：#]?\s*(\d{3,4})(?!\d)/gi;
 const shapeOf = (n) => low(n).replace(/\d/g, "9");
 
 const NOTICE = {

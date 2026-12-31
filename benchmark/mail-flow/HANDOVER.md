@@ -92,7 +92,7 @@ As one person wants it: add `--people=people.json --account=a1`. The file is
 
 Paid: `--run --cap-usd=0.12`, about $0.10 for 60 mails with the smallest model. It
 needs the API key, which only the GitHub workflow has. The runs were started from throwaway
-branches (`claude/lane-benchmark-flow-run-3` to `-26`) that add one step to
+branches (`claude/lane-benchmark-flow-run-3` to `-28`) that add one step to
 `.github/workflows/eval.yml`; the last of them shows the step. Name the price to the founder
 and wait for a yes before each round. Never start a run
 without a sum the founder has named.
@@ -105,6 +105,8 @@ without a sum the founder has named.
 | | 24 (set 20) | $0, failed before the first call | |
 | | 25 (set 20) | $0.0538 | $0.132, about 195 won |
 | | 26 (set 21) | $0.0541 | $0.186, about 275 won; the rest was not used |
+| 215 won (165 left and 50 more) | 27 (set 23) | $0.0539 | about 80 won |
+| | 28 (set 22) | $0.0844 | $0.138, about 205 won |
 
 
 A fair test needs mails that nobody has read: a separate writer who sees only the standard and
@@ -135,6 +137,8 @@ set is spent.
 | 19 | 25 | 18 | 18 | **4 of 35** | **not passed** |
 | 20 | 17 | 6 | 6 | 0 of 13 | times only; safe, but too few are sent |
 | 21 | 17 | 10 | 4 | **2 of 13** | times only, **not passed**; a third reading was added after it |
+| 22 | 25 | 23 | 22 | **1 of 35** | **not passed**, by one mail |
+| 23 | 17 | 8 | 8 | **1 of 13** | times only, **not passed**, by one mail |
 
 States (sets 3 and 4, before the replies were built by code): 99 to 102 of 109, 81 and 83 of 86.
 
@@ -150,7 +154,7 @@ because the largest group of mails is always held.
 ## Open
 
 1. Two unseen sets in a row with the new sentences, after the founder's yes to the price: about
-   $0.08 for 60 mails. Sets 18 and 19 are spent, so two have to be written.
+   $0.08 for 60 mails. Sets 18, 19 and 22 are spent, so two have to be written.
 2. `m556` (set 13): the thanks repeats that the certificate was sent and does not say that it
    has arrived.
 3. 12 of the 50 mails of sets 13 and 14 that may be answered alone were held, most of them late
@@ -158,7 +162,7 @@ because the largest group of mails is always held.
 4. A person must check the right answers, first those of sets 13 and 14.
 5. Free times and appointments are built (`calendar.mjs`, situations 83 and 84) but have not
    passed: see `README.md`, "Free times and appointments". Two unseen sets are due, about $0.05
-   each (sets 15 to 17, 20 and 21 are spent; the format is `TIMES-FORMAT.md`). In the product the calendar must be read
+   each (sets 15 to 17, 20, 21 and 23 are spent; the format is `TIMES-FORMAT.md`). In the product the calendar must be read
    freshly for each reply, the offered times must be stored (`offered`), and the owner's
    working hours and days off must come from their settings.
 6. `personal.mjs` is joined to the runner and tested with made-up people only. Nothing records
