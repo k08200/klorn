@@ -38,6 +38,7 @@ const kept = (id: string, change: Partial<UnsentMail> = {}): UnsentMail => ({
   subject: `Renewal ${id}`,
   body: `Friday works. ${id}`,
   answersEmailId: null,
+  note: null,
   files: [],
   failedAt: "2026-12-30T20:00:00.000Z",
   keptUntil: "2027-01-29T20:00:00.000Z",
@@ -57,6 +58,7 @@ async function open(
     sent: [] as string[],
     held: false,
     outcome: "REFUSED",
+    linked: [] as object[],
   };
   const detail = {
     ...listMail("e-1", "Contract"),
@@ -91,7 +93,7 @@ async function open(
         needsReconnect: false,
         provider: "GOOGLE",
       };
-      return { body: { inboxes: [primary] } };
+      return { body: { inboxes: [primary, ...server.linked] } };
     }
     if (call.path === "/api/email/unsent") {
       server.asked += 1;
@@ -430,6 +432,43 @@ for (const kind of ["send", "forward"] as const) {
     if (!(await page.getByTestId("people-home").isVisible())) await home.click();
     await expect(page.getByTestId("people-home")).toBeVisible();
     await expect(lines(page)).toHaveCount(0);
+  });
+}
+
+for (const known of [true, false]) {
+  test(`its account cannot send any more, ${known ? "address known" : "not connected"}: said at From`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(CUT_OFF);
+    const server = await open(page, [kept("u-1", { fromInboxId: "in-2" })]);
+    if (known) {
+      server.linked = [
+        {
+          id: "in-2",
+          kind: "linked",
+          email: "shop@example.com",
+          label: null,
+          needsReconnect: false,
+          provider: "GOOGLE",
+          canSend: false,
+        },
+      ];
+    }
+    await page.reload();
+    await button(page, "u-1", "Open").click();
+    const mail = page.getByRole("dialog", { name: "New message" });
+    const said = `${
+      known
+        ? "shop@example.com can no longer send."
+        : "The account it was written with is no longer connected."
+    } This mail will go from me@example.com.`;
+    await expect(mail.getByRole("status").filter({ hasText: "will go from" })).toHaveText(said);
+    await shot(page, `unsent-other-account-${known ? "known" : "gone"}`);
+    // Closed and opened again, it still says so.
+    await mail.getByRole("button", { name: "Close", exact: true }).click();
+    await button(page, "u-1", "Open").click();
+    await expect(mail.getByRole("status").filter({ hasText: "will go from" })).toHaveText(said);
   });
 }
 

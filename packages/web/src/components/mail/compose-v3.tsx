@@ -114,6 +114,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const [cc, setCc] = useState(initial.cc ?? "");
   const [bcc, setBcc] = useState(initial.bcc ?? "");
   const { answers, unsentId, filesLost, refused } = initial;
+  const writtenFrom = initial.writtenFrom ?? initial.from;
   const copies = Boolean(initial.cc || initial.bcc);
   const userId = useAuth().user?.id;
   const [sending, setSending] = useState(false);
@@ -123,9 +124,23 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const opener = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    const more = { cc, bcc, answers, unsentId, filesLost, refused };
+    const more = { writtenFrom, cc, bcc, answers, unsentId, filesLost, refused };
     keepComposeDraft(draftId, { from, to, subject, body, files, ...more });
-  }, [draftId, from, to, subject, body, files, cc, bcc, answers, unsentId, filesLost, refused]);
+  }, [
+    draftId,
+    from,
+    writtenFrom,
+    to,
+    subject,
+    body,
+    files,
+    cc,
+    bcc,
+    answers,
+    unsentId,
+    filesLost,
+    refused,
+  ]);
 
   // An undone send can replace this card while its own request is still running.
   const mounted = useRef(false);
@@ -156,6 +171,15 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const noSender = noSenderKey(inboxes.data?.inboxes);
   const fromUsable =
     !noSender && (options.length === 0 || options.some((o) => o.value === from && !o.disabled));
+  // Its account cannot send any more, so another one took its place: never silently.
+  const now = options.find((option) => option.value === from);
+  const replaced =
+    writtenFrom !== null &&
+    now !== undefined &&
+    !options.some((option) => option.value === writtenFrom);
+  const was = replaced
+    ? accountChips(inboxes.data?.inboxes ?? []).find((chip) => chip.scope === writtenFrom)?.email
+    : null;
   const canSend =
     to.trim() !== "" &&
     subject.trim() !== "" &&
@@ -310,6 +334,12 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             onChange={setFrom}
             disabled={sending}
           />
+          {replaced && (
+            <p role="status" className="m-0 text-role-body text-ink [overflow-wrap:anywhere]">
+              {was ? t("compose.from.was", { account: was }) : t("compose.from.gone")}{" "}
+              {t("compose.from.now", { account: now.email ?? now.label })}
+            </p>
+          )}
           <label className="sr-only" htmlFor={`${titleId}-to`}>
             {t("compose.recipient")}
           </label>

@@ -12,6 +12,8 @@
 export interface ComposeDraft {
   /** The account it is sent from; null = not chosen. */
   from: string | null;
+  /** The account it was written with, once another one had to take its place. */
+  writtenFrom?: string | null;
   to: string;
   subject: string;
   body: string;
