@@ -10,8 +10,8 @@ for (let i = 0; i < Number(windows); i++) { // a window of its own each time: it
   const p = await (await b.createBrowserContext()).newPage(); await p.setBypassCSP(true); await p.goto("https://localhost/api/health");
   await p.evaluate((name, token) => {
     performance.setResourceTimingBufferSize(200000); window.log = []; window.going = true; window.open = 0; let n = 0;
-    const ask = async (path, key) => { const t = Date.now(); window.open++; try { const r = await fetch(path, { method: key ? "POST" : "GET", headers: { authorization: `Bearer ${token}`, ...(key ? { "content-type": "application/json" } : {}) }, body: key ? JSON.stringify({ type: "FACT", key, content: key }) : undefined, signal: AbortSignal.timeout(30000), cache: "no-store" }); await r.text(); log.push({ t, key, path, s: r.status, ms: Date.now() - t }); } catch (e) { log.push({ t, key, path, s: 0, ms: Date.now() - t, e: `${e.name} ${e.message}` }); } window.open--; };
-    const R = ["/api/auth/me", "/api/today/needs-you", "/api/inbox/firewall"]; let r = 0;
+    const ask = async (path, key) => { const t = Date.now(); window.open++; try { const r = await fetch(path, { method: key ? "POST" : "GET", headers: { authorization: `Bearer ${token}`, ...(key ? { "content-type": "application/json" } : {}) }, body: key ? JSON.stringify({ type: "FACT", key, content: key }) : undefined, signal: AbortSignal.timeout(30000), cache: "no-store" }); const x = await r.text(); log.push({ t, key, path, v: path === "/api/health" ? x.match(/[0-9a-f]{40}/)?.[0][0] : undefined, s: r.status, ms: Date.now() - t }); } catch (e) { log.push({ t, key, path, s: 0, ms: Date.now() - t, e: `${e.name} ${e.message}` }); } window.open--; };
+    const R = ["/api/health", "/api/auth/me", "/api/today/needs-you", "/api/inbox/firewall"]; let r = 0;
     window.a = setInterval(() => window.going && ask(R[r++ % R.length]), 300); window.b = setInterval(() => window.going && ask("/api/memories", `${name}-${++n}`), 450);
   }, `${kind}w${i}`, users[i % users.length].token);
   pages.push(p);
