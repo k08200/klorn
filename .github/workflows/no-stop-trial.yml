@@ -1,0 +1,17 @@
+# Trial branch only, never merged: both sides with one order.
+name: Two sides trial
+on:
+  push:
+    branches: [trial/two-sides]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: shellcheck -S warning deploy/oracle/sides.sh deploy/oracle/mend.sh
+      - run: sudo bash trial/two.sh
