@@ -518,3 +518,23 @@ test("more than two: the newest two, the rest on a press", async ({ page }) => {
   await page.getByRole("button", { name: "Show 2 more" }).click();
   await expect(lines(page)).toHaveCount(4);
 });
+
+for (const lang of ["en", "ko", "zh"] as const) {
+  test(`the privacy page says what is kept, ${lang}`, async ({ page }) => {
+    await open(page, [], { lang, on: false });
+    await page.waitForLoadState("networkidle");
+    await page.goto("/privacy");
+    await expect(page.getByText("Last updated: January 1, 2027")).toBeVisible();
+    // The policy is one English page; this sentence stands in all three languages.
+    for (const said of [
+      "If a mail you wrote could not be sent",
+      "작성한 메일을 보내지 못했거나",
+      "如果您写的邮件未能发送",
+    ]) {
+      const sentence = page.getByText(said).last();
+      await sentence.scrollIntoViewIfNeeded();
+      await expect(sentence).toBeInViewport();
+    }
+    await shot(page, `unsent-privacy-${lang}`);
+  });
+}
