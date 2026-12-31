@@ -12,6 +12,7 @@
  */
 
 import { prisma } from "../db.js";
+import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { createCompletion, MODEL } from "../llm/openai.js";
 
@@ -82,7 +83,7 @@ export async function buildPath(userId: string, commitmentId: string): Promise<C
       max_tokens: 600,
       temperature: 0.2,
     },
-    { userId },
+    { userId, credentials: await getUserLlmCredentials(userId) },
   );
 
   const raw = response.choices[0]?.message?.content?.trim() ?? "[]";

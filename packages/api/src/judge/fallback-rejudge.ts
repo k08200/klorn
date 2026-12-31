@@ -27,6 +27,7 @@
 
 import { FALLBACK_REJUDGE_LOOKBACK_DAYS, FALLBACK_REJUDGE_SWEEP } from "../config.js";
 import { prisma } from "../db.js";
+import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { NOT_AGENT_SET } from "./agent-tier.js";
 import { recordEmailDecision } from "./decision-label.js";
@@ -128,6 +129,10 @@ export async function rejudgeFallbackItems(
     .filter((r) => itemBySource.has(r.sourceId) && !llmDecided.has(r.sourceId))
     .slice(0, limit);
 
+  if (targets.length === 0) return summary;
+  // Once for the whole batch: every row is this user's.
+  const credentials = await getUserLlmCredentials(userId);
+
   for (const row of targets) {
     const item = itemBySource.get(row.sourceId);
     if (!item) continue;
@@ -165,7 +170,7 @@ export async function rejudgeFallbackItems(
         },
         userId,
         context,
-        undefined,
+        credentials,
         undefined,
         undefined,
         undefined,

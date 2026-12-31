@@ -9,6 +9,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { calendar_v3 } from "googleapis";
+import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { createCompletion, MODEL } from "../llm/openai.js";
 import { getAuthedClient } from "../mail/gmail.js";
@@ -242,7 +243,7 @@ Keep it concise and actionable. Respond in the same language as the notes.`,
         },
       ],
     },
-    { userId },
+    { userId, credentials: await getUserLlmCredentials(userId) },
   );
 
   const content = response.choices[0]?.message?.content || "{}";

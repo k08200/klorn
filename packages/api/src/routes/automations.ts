@@ -19,6 +19,7 @@ import {
 } from "../learning/auto-reply-guideline.js";
 import { listReplyTonePolicies, normalizeReplyTone } from "../learning/reply-tone.js";
 import { COST_CAP_HTTP_STATUS, costCapRefusal } from "../llm/cost-cap-refusal.js";
+import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { createCompletion, DRAFT_MODEL } from "../llm/openai.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { URGENT_EMAIL_TITLES } from "../notify/notification-strings.js";
@@ -299,7 +300,7 @@ export async function automationRoutes(app: FastifyInstance) {
               { role: "user", content: guideline },
             ],
           },
-          { userId },
+          { userId, credentials: await getUserLlmCredentials(userId) },
         );
         const advice = response.choices[0]?.message?.content?.trim();
         if (!advice) return reply.code(502).send({ error: "No advice produced" });
