@@ -231,7 +231,9 @@ Not before the update of 2027-01-01 is live. Then, each step as its own change:
 6. Send through the existing path, so that each reply has its `ActionReceipt` with the payload
    hash. Hold it for a short time in which the owner can take it back; how long is for the
    founder to say.
-7. After sending, one notice: "이렇게 답했습니다", with the text. For every held mail, a notice
+7. After sending, one notice with the text (`sentNotice`), only when it has really gone out. Thanks:
+   "완료되었습니다" and the matter is done (asked for by the founder on 12-31); the others say that
+   the answer is awaited. For every held mail, a notice
    at once: who asks for what, and the text to send when one lies ready.
 8. Join `personal.mjs` to what is there: `learning/sender-policy.ts`, `learned-rules.ts` and
    `agentcore/unattended-consent.ts`. Evidence is only what the person does. Consent per

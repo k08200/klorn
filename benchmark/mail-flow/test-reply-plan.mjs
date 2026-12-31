@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { decide } from "./personal.mjs";
-import { CONFIRM_KINDS, DRAFT_ACTIONS, HARMLESS, OWNER_CONFIRMS, OWNER_SENDS, holdsPersonal, keepAfter, keepBefore, liesReady, listsHold, lookAt, newCost, noticeFor, ofSomebodyElse, render } from "./reply-plan.mjs";
+import { CONFIRM_KINDS, DRAFT_ACTIONS, HARMLESS, OWNER_CONFIRMS, OWNER_SENDS, holdsPersonal, keepAfter, keepBefore, liesReady, listsHold, lookAt, newCost, noticeFor, ofSomebodyElse, render, sentNotice } from "./reply-plan.mjs";
 
 const desk = "Help <help@shop.example>";
 const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : desk) => ({ id, at, dir, from, text });
@@ -578,4 +578,20 @@ test("a held mail says why, with the figure as it was written, and never tells t
   assert.match(say(["no plan"], "zh", "", { kind: "none", next: { risks: ["costs"] } }), /费用/);
   assert.match(say(["no plan"], "ko", "", { kind: "none", closes_by: "2027-03-21" }), /오늘 확인해 주세요\.$/);
   assert.match(say(["no plan"], "en"), /answer it yourself\.$/);
+});
+
+test("after a reply went out alone: thanks close the matter, the others wait", () => {
+  const at = (kind, lang = "ko") => sentNotice({ kind }, { mail: { from: "바위손 수선실 <help@example.com>" }, lang });
+  assert.deepEqual(at("thanks"), { state: "done", text: "바위손 수선실에서 해결됐다고 알려 와서 AI가 감사 답장을 보냈습니다. 이 일은 완료되었습니다." });
+  assert.match(at("thanks", "en").text, /This matter is done\.$/);
+  assert.match(at("thanks", "zh").text, /已完成/);
+  for (const kind of ["ask_again", "send_by_mail", "refund_late", "handover"])
+    for (const [lang, waits] of [["ko", /기다리는 중/], ["en", /waiting for their answer/], ["zh", /等对方答复/]]) {
+      assert.equal(at(kind, lang).state, "waiting");
+      assert.match(at(kind, lang).text, waits);
+      assert.doesNotMatch(at(kind, lang).text, /완료|is done|已完成/);
+    }
+  // What a person sends, or what has not passed, has no such notice.
+  for (const kind of ["give", "same_yes", "confirm_time", "offer_times"]) assert.equal(at(kind), null);
+  assert.equal(sentNotice(null, { mail: { from: "x" }, lang: "ko" }), null);
 });

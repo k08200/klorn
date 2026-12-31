@@ -37,6 +37,10 @@ export declare function keepChoice(
   x: { calendar?: unknown; owner?: string; mail?: NewMail; mails?: ThreadMail[] },
 ): string[];
 export declare function holdsPersonal(text: string): boolean;
+export declare function sentNotice(
+  plan: { kind: string } | null,
+  ctx: { mail: { from: string }; lang: string },
+): { state: "done" | "waiting"; text: string } | null;
 export declare function noticeFor(
   plan: Record<string, unknown> | null,
   why: string[],

@@ -1299,6 +1299,42 @@ export function noticeFor(plan, why, { mail, lang, now }) {
   return (NOTICE[lang] ?? NOTICE.en)(who, what, why.length === 1);
 }
 
+/** After a reply went out alone: what it did, and whether the matter is over or waits for them. */
+const SENT_NOTICE = {
+  thanks: {
+    ko: (who) => `${who}에서 해결됐다고 알려 와서 AI가 감사 답장을 보냈습니다. 이 일은 완료되었습니다.`,
+    en: (who) => `${who} wrote that it is solved, and the AI has sent your thanks. This matter is done.`,
+    zh: (who) => `${who}告知问题已解决，AI 已回信致谢。这件事已完成。`,
+  },
+  ask_again: {
+    ko: (who) => `${who}의 답장에 빠진 내용이 있어서 AI가 다시 물었습니다. 지금은 답을 기다리는 중입니다.`,
+    en: (who) => `The answer from ${who} left something out, and the AI has asked again. It is waiting for their answer.`,
+    zh: (who) => `${who}的回复有遗漏，AI 已再次询问。现在正在等对方答复。`,
+  },
+  send_by_mail: {
+    ko: (who) => `${who}에 답을 메일로 보내 달라고 AI가 부탁했습니다. 지금은 답을 기다리는 중입니다.`,
+    en: (who) => `The AI has asked ${who} to send the answer by mail. It is waiting for their answer.`,
+    zh: (who) => `AI 已请${who}用邮件发送答复。现在正在等对方答复。`,
+  },
+  refund_late: {
+    ko: (who) => `약속한 날이 지나서 AI가 ${who}에 환불이 언제 되는지 물었습니다. 지금은 답을 기다리는 중입니다.`,
+    en: (who) => `The promised day has passed, and the AI has asked ${who} when the refund will come. It is waiting for their answer.`,
+    zh: (who) => `约定的日期已过，AI 已询问${who}何时退款。现在正在等对方答复。`,
+  },
+  handover: {
+    ko: (who) => `${who}에 예전 문의 번호와 그동안의 내용을 AI가 정리해 보냈습니다. 지금은 답을 기다리는 중입니다.`,
+    en: (who) => `The AI has sent ${who} the old case number and what was said so far. It is waiting for their answer.`,
+    zh: (who) => `AI 已把原来的编号和之前的沟通内容整理后发给${who}。现在正在等对方答复。`,
+  },
+};
+/** Only for a reply that has really gone out; the text itself is shown below it. `done` closes the matter. */
+export function sentNotice(plan, { mail, lang }) {
+  const say = SENT_NOTICE[plan?.kind];
+  if (!say) return null;
+  const who = flat(mail.from).replace(/\s*<.*/, "") || flat(mail.from);
+  return { state: plan.kind === "thanks" ? "done" : "waiting", text: (say[lang] ?? say.en)(who) };
+}
+
 /** A statement of the account after the promised day that says that nothing came in. */
 const NONE_IN_RE = /\b(?:credits?|incoming|deposits?|refunds?)\b[^.\n]{0,20}\bnone\b|\bno (?:credits?|incoming|deposits?|refunds?)\b|(?:입금|환불|취소)[^.\n]{0,8}(?:없음|없습니다|0건)|(?:无|没有)(?:任何)?(?:入账|退款)|(?:入账|退款)[^。\n]{0,4}(?:无|0 ?笔)/i;
 const nothingCame = (plan, mails) => mails.some((m) => m.dir === "other" && m.at >= plan.promised_by && NONE_IN_RE.test(m.text));
