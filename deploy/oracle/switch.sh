@@ -104,4 +104,4 @@ fi
 trap - INT TERM HUP
 c=$(order "$old" POST "/close-connections?overSeconds=$OVER") || say "REPORT: live connections were not moved: $c"
 say "DONE: $new is live. $old waits as the way back; stop it later with stop-old"
-[ $f = 0 ] || { say "LOOK AT IT NOW: Caddy's file was not written"; exit 2; }
+[ $f = 0 ] || { say "LOOK AT IT NOW: see what front.sh said above"; exit 2; }
