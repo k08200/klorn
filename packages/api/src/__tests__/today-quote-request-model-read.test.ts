@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { escapeLikePattern } from "../db-like.js";
 import { resetQuoteBodyScans } from "../mail/quote-body-scan.js";
-import { resetQuoteRequestModelReads } from "../mail/quote-request-model-queue.js";
+import {
+  MAX_READS_PER_DAY,
+  READS_KEPT_FOR_NEW,
+  resetQuoteRequestModelReads,
+} from "../mail/quote-request-model-queue.js";
 import { QUOTE_REQUEST_MODEL_READ_FLAG } from "../mail/quote-request-model-read.js";
 import { resetPersonalMailScans } from "../mail/quote-request-unread.js";
 import { listSenderLabels } from "../mail/sender-labels.js";
@@ -377,6 +381,38 @@ describe("Customers to reply with QUOTE_REQUEST_MODEL_READ_ENABLED", () => {
     expect(
       complete.mock.calls.map(([{ messages }]) => /Mail \w+/.exec(`${messages[1]?.content}`)?.[0]),
     ).toEqual(["Mail newest", "Mail middle", "Mail oldest"]);
+  });
+
+  it("reads a new request within minutes in a mailbox with 2,000 old mails", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: today });
+    try {
+      const old = Array.from({ length: 2_000 }, (_, i) => ({
+        ...row(`old-${i}`, `Mail ${i}`),
+        receivedAt: new Date(+today - (48 * 60 + i) * 60_000),
+      }));
+      const complete = open();
+      mailbox([], old);
+      await listed("user");
+      const forOld = MAX_READS_PER_DAY - READS_KEPT_FOR_NEW;
+      await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(forOld));
+
+      vi.setSystemTime(Date.now() + 120_000);
+      const asked = { ...NO_RULE_READS, receivedAt: new Date() };
+      mailbox([], [asked, ...old]);
+      expect(await afterReading("user")).toEqual(["model"]);
+      expect(complete).toHaveBeenCalledTimes(forOld + 1);
+
+      // With only old mail left and its part used, a search asks for no mail at all.
+      vi.setSystemTime(Date.now() + 120_000);
+      const before = mocks.findRows.mock.calls.filter(([args]) => !isPage(args)).length;
+      await listed("user");
+      await settle();
+      const later = mocks.findRows.mock.calls.filter(([args]) => !isPage(args)).slice(before);
+      expect(later.filter(([args]) => args.where.id?.in?.some((id) => id !== "model"))).toEqual([]);
+      expect(complete).toHaveBeenCalledTimes(forOld + 1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("scans only rows written since the last search", async () => {
