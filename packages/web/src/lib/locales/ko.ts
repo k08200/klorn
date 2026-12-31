@@ -583,6 +583,9 @@ const ko: Record<string, string> = {
   "settings.photo.loading": "사진을 불러오는 중…",
   "settings.photo.alt": "내 프로필 사진",
   "settings.photo.none": "사진이 없습니다. 다른 사람에게는 이름 첫 글자가 보입니다.",
+  "settings.photo.noPlan":
+    "프로필 사진은 Klorn과 계약한 회사에서 쓰는 기능입니다. 지금 이 사진은 아무에게도 보이지 않으며, 삭제할 수 있습니다.",
+  "settings.photo.planOnly": "프로필 사진은 Klorn과 계약한 회사에서 쓰는 기능입니다.",
   "settings.photo.intro": "아래에서 고른 사람에게, 내가 보낸 메일 옆에 보입니다.",
   "settings.photo.choose": "사진 고르기",
   "settings.photo.replace": "사진 바꾸기",
@@ -603,8 +606,9 @@ const ko: Record<string, string> = {
   "settings.photo.sharing.noneHint": "나만 봅니다.",
   "settings.photo.sharing.company": "{company} 사람들만",
   "settings.photo.sharing.companyHint": "내 메일을 받은 회사 동료에게 보입니다.",
-  "settings.photo.sharing.klorn": "Klorn을 쓰는 모든 사람",
-  "settings.photo.sharing.klornHint": "내 메일을 받은 다른 회사 사람에게도 보입니다.",
+  "settings.photo.sharing.klorn": "다른 회사 사람들에게도",
+  "settings.photo.sharing.klornHint":
+    "Klorn과 계약한 다른 회사 사람이 내 메일을 받았을 때도 보입니다.",
   "settings.photo.limit.none": "{company}에서 프로필 사진 공유를 막아 두었습니다.",
   "settings.photo.limit.company": "{company}에서 회사 안에서만 공유하도록 정했습니다.",
   "settings.photo.error.unreadable":
@@ -4201,7 +4205,7 @@ const ko: Record<string, string> = {
   "settings.org.admin.agentCap": "에이전트 모드 상한",
   "settings.org.admin.appliesToAll": "소유자를 포함해 조직의 모든 멤버에게 적용됩니다.",
   "settings.org.photo.label": "멤버의 프로필 사진 공유 범위",
-  "settings.org.photo.klorn": "Klorn을 쓰는 모든 사람까지",
+  "settings.org.photo.klorn": "Klorn과 계약한 다른 회사까지",
   "settings.org.photo.company": "조직 안에서만",
   "settings.org.photo.none": "공유 안 함",
   "settings.org.cap.none": "제한 없음",
