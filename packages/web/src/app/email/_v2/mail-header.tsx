@@ -28,6 +28,7 @@ import {
   type ReactNode,
   type RefObject,
   useEffect,
+  useRef,
   useState,
 } from "react";
 import { useViewName } from "../../../components/mail/use-view-name";
@@ -36,6 +37,7 @@ import { LANE_INK_CLASS, useLaneName } from "../../../components/ui/lane-chip";
 import { Menu, type MenuSection } from "../../../components/ui/menu";
 import { type Segment, SegmentedControl } from "../../../components/ui/segmented-control";
 import { SourceBadge } from "../../../components/ui/source-badge";
+import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
 import { sourceGlyph } from "../../../lib/source-provider";
 import { useMailSubscriptionsAvailable } from "../../../lib/use-mail-subscriptions";
@@ -53,6 +55,7 @@ import {
   type SecondaryFilter,
   type ViewTally,
 } from "./model";
+import { useLowHead } from "./use-low-head";
 
 export const LANE_DOT: Record<LiveTier, string> = {
   PUSH: "bg-tier-push-ink",
@@ -135,6 +138,9 @@ export function MailHeader(props: MailHeaderProps) {
   const subscriptionsAvailable = useMailSubscriptionsAvailable();
   const number = new Intl.NumberFormat(locale);
   const landscape = useMediaQuery(PHONE_LANDSCAPE_QUERY);
+  const head = useRef<HTMLElement>(null);
+  const glass = useAuth().user?.liquidGlass === true && !table && !landscape;
+  const { low, openSearch, props: lowProps } = useLowHead(head, glass);
   // Phone landscape only: the search field opens in the header row.
   const [searchOpen, setSearchOpen] = useState(() => view.search !== "");
   const { searchRef } = props;
@@ -358,7 +364,7 @@ export function MailHeader(props: MailHeaderProps) {
   }
 
   return (
-    <header className="flex flex-col gap-2" data-float="head">
+    <header ref={head} className="flex flex-col gap-2" data-float="head" {...lowProps}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-3 phone-landscape:h-13 phone-landscape:flex-nowrap">
         <h1
           className={`mr-auto shrink-0 text-ink phone-landscape:mr-0 phone-landscape:text-role-title ${
@@ -366,7 +372,21 @@ export function MailHeader(props: MailHeaderProps) {
           } ${searchOpen ? "phone-landscape:hidden" : ""}`}
         >
           {t("nav.mail")}
+          {low && ` · ${viewName(view, Boolean(props.v3))}`}
         </h1>
+        {glass && (
+          <span data-when-low="">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("mail.searchMail")}
+              onClick={openSearch}
+              className={view.search ? "text-accent" : ""}
+            >
+              <SearchIcon />
+            </Button>
+          </span>
+        )}
         {!searchOpen && (
           <select
             aria-label={t("mailV2.lanes.label")}
@@ -396,6 +416,7 @@ export function MailHeader(props: MailHeaderProps) {
         </span>
         {props.v3?.search ? (
           <div
+            data-when-whole=""
             className={`relative max-md:order-last max-md:basis-full ${compact ? "order-last basis-full" : "md:w-80"} ${
               searchOpen
                 ? "phone-landscape:order-none! phone-landscape:min-w-0 phone-landscape:flex-1 phone-landscape:basis-auto!"
@@ -408,6 +429,7 @@ export function MailHeader(props: MailHeaderProps) {
           // biome-ignore lint/a11y/useSemanticElements: <search> is not yet in the JSX types this repo targets; role="search" names the same landmark
           <form
             role="search"
+            data-when-whole=""
             onSubmit={submitSearch}
             className={`relative max-md:order-last max-md:basis-full ${compact ? "order-last basis-full" : "md:w-72"} ${
               searchOpen
@@ -472,6 +494,7 @@ export function MailHeader(props: MailHeaderProps) {
       </div>
 
       <div
+        data-when-whole=""
         className={`flex items-center gap-2 max-md:flex-col max-md:items-stretch max-md:gap-0 phone-landscape:hidden ${compact ? "flex-col items-stretch" : ""}`}
       >
         {props.v3 ? (
@@ -529,7 +552,10 @@ export function MailHeader(props: MailHeaderProps) {
       </div>
       {threads && <p className="text-role-caption text-ink-muted">{t("mailV2.threads.note")}</p>}
       {!threads && props.tally && (
-        <p className="px-1 text-role-caption tabular-nums text-ink-muted phone-landscape:hidden">
+        <p
+          data-when-whole=""
+          className="px-1 text-role-caption tabular-nums text-ink-muted phone-landscape:hidden"
+        >
           <span className="font-medium text-ink-soft">{viewName(view, Boolean(props.v3))}</span>
           {" · "}
           {props.tally.total === 1

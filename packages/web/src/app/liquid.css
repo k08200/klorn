@@ -211,8 +211,14 @@
   );
 }
 [data-liquid] [data-float="head"]::after {
-  inset-inline: -24px;
+  inset: -8px -24px -28px;
   z-index: -2;
+  background: linear-gradient(
+    180deg,
+    var(--ph-paper) 14px,
+    color-mix(in srgb, var(--ph-paper) 93%, transparent) calc(100% - 34px),
+    transparent
+  );
 }
 [data-liquid] [data-float="nav"] {
   isolation: isolate;
@@ -437,8 +443,45 @@
 /* Its own colour is set in a layer with !important, which wins over this file. */
 [data-liquid] .ph-mail-new[data-new] {
   --ph-blue: #fff;
+  --ph-new-pad: 20px;
   text-decoration: none;
   min-width: 104px;
+}
+/* Scrolled: one row, with the search as a sign (use-low-head.ts). */
+[data-liquid] [data-float="head"][data-low]:not(.ph-mail-head) {
+  height: 56px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 28px;
+}
+[data-liquid] [data-float="head"][data-low] [data-when-whole],
+[data-float="head"]:not([data-low]) [data-when-low] {
+  display: none;
+}
+[data-liquid] [data-float="head"][data-low] > div {
+  flex-wrap: nowrap;
+}
+[data-liquid] [data-float="head"][data-low] h1 {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-liquid] [data-float="head"][data-low] button:not([role]) {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-liquid] [data-float="head"][data-low] > div {
+    animation: lg-settle 180ms ease-out;
+  }
+}
+@keyframes lg-settle {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
 }
 /* A row reached by the keyboard comes clear of the head. */
 [data-liquid] [data-triage-row],
@@ -580,6 +623,12 @@
 @media (width < 37.5rem) {
   [data-liquid] [data-docked-compose] {
     margin: 0 8px 8px;
+  }
+}
+@media (width >= 37.5rem) {
+  /* As far from the sheet's side as from the window's foot. */
+  [data-liquid] [data-docked-compose] {
+    right: 44px;
   }
 }
 @media (width < 48rem) {

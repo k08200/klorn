@@ -809,11 +809,13 @@ for (const [size, width, height, path] of [
       await open(page, path, { dark });
       const head = page.locator(HEAD).filter({ visible: true });
       await expect(head).toHaveCount(1);
-      await markWords(page, HEAD);
       const low: unknown[] = [];
       const measure = async (ground: string) => {
+        await markWords(page, HEAD);
         const all = await contrasts(page, BAR_WORDS);
-        expect(all.length).toBeGreaterThan(3);
+        // Drawn together it has the title alone, the rest are signs.
+        const one = (await head.getAttribute("data-low")) !== null;
+        expect(all.length).toBeGreaterThan(one ? 0 : 3);
         const sorted = [...all].sort((a, b) => a.ratio - b.ratio);
         console.log(
           `contrast head ${size} ${dark ? "dark" : "light"} over ${ground}, ${all.length} words: ${JSON.stringify(sorted.slice(0, 3))}`,
@@ -821,12 +823,14 @@ for (const [size, width, height, path] of [
         low.push(...sorted.filter(({ ratio }) => ratio < 4.5).map((one) => ({ ground, ...one })));
       };
       let stays = 0;
-      for (const top of [0, 93, 240, 377]) {
-        await head.evaluate((el, y) => {
+      const scrollTo = (top: number) =>
+        head.evaluate((el, y) => {
           for (let at: Element | null = el; at; at = at.parentElement) {
             if (/auto|scroll/.test(getComputedStyle(at).overflowY)) at.scrollTop = y;
           }
         }, top);
+      for (const top of [0, 93, 240, 377]) {
+        await scrollTo(top);
         await page.waitForTimeout(120);
         const at = await head.evaluate((el) => {
           const { top, height } = el.getBoundingClientRect();
@@ -840,6 +844,8 @@ for (const [size, width, height, path] of [
         expect(at.y).toBe(top);
         if (top === 240) stays = at.from;
         if (top > 240) expect(at.from).toBe(stays);
+        if (size !== "table" && top === 0) expect(at.height).toBeGreaterThan(120);
+        if (size !== "table" && top >= 240) expect(at.height).toBeLessThanOrEqual(58);
         await measure(`rows at ${top}`);
         if (top === 0 || top === 240) {
           await shot(page, `liquid-head-${size}-${dark ? "dark" : "light"}-${top}`);
@@ -855,12 +861,48 @@ for (const [size, width, height, path] of [
         return row.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
       }, HEAD);
       expect(free).toBeGreaterThanOrEqual(-1);
-      for (const ground of ["#fff", "#000"]) {
+      for (const [ground, top] of [
+        ["#fff", 377],
+        ["#000", 377],
+        ["#fff", 0],
+        ["#000", 0],
+      ] as const) {
+        await scrollTo(top);
+        await page.waitForTimeout(250);
         const style = await onlyOver(page, HEAD, ground);
-        await measure(ground);
+        await measure(`${ground} at ${top}`);
         await style.evaluate((el) => (el as HTMLElement).remove());
       }
       expect(low).toEqual([]);
+      if (size !== "table") {
+        await scrollTo(377);
+        await expect(head).toHaveAttribute("data-low", "");
+        const signs = await head.locator("button").evaluateAll((all) =>
+          all
+            .map((el) => el.getBoundingClientRect())
+            .filter(({ width }) => width > 0)
+            .map(({ width, height }) => Math.min(width, height)),
+        );
+        expect(signs).toHaveLength(3);
+        expect(Math.min(...signs)).toBeGreaterThanOrEqual(43.5);
+        // The sign opens the whole head with the field ready; leaving it closes it.
+        const place = () =>
+          page
+            .locator("[data-triage-row]")
+            .nth(12)
+            .evaluate((el) => el.getBoundingClientRect().top);
+        const before = await place();
+        await head.locator("[data-when-low] button").click();
+        await expect(head).not.toHaveAttribute("data-low");
+        await expect(head.locator("input").first()).toBeFocused();
+        expect(Math.abs((await place()) - before)).toBeLessThanOrEqual(1);
+        await head.locator("input").first().blur();
+        await expect(head).toHaveAttribute("data-low", "");
+        // The keyboard brings it back too.
+        await page.keyboard.press("Shift");
+        await head.locator("[data-new]").filter({ visible: true }).focus();
+        await expect(head).not.toHaveAttribute("data-low");
+      }
       if (!dark) {
         const small = await page
           .locator(`${HEAD} [data-new]`)

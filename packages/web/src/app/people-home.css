@@ -704,7 +704,7 @@
   .ph-mail-new {
     flex: none;
     min-height: 44px !important;
-    padding-inline: 8px !important;
+    padding-inline: var(--ph-new-pad, 8px) !important;
     font-size: 15px !important;
     font-weight: 600 !important;
     white-space: nowrap;
