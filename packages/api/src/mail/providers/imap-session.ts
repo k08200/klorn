@@ -818,11 +818,14 @@ export function runAccountTask<T>(
       adjustOutstanding(account.userId, -1);
       resolve(result);
     };
-    waitTimer = setTimeout(() => {
-      if (turn !== "queued") return;
-      turn = "expired";
-      finish(busyFailure(provider));
-    }, patient ? PATIENT_QUEUE_WAIT_MS : TASK_QUEUE_WAIT_MS);
+    waitTimer = setTimeout(
+      () => {
+        if (turn !== "queued") return;
+        turn = "expired";
+        finish(busyFailure(provider));
+      },
+      patient ? PATIENT_QUEUE_WAIT_MS : TASK_QUEUE_WAIT_MS,
+    );
 
     const takeTurn = async (): Promise<void> => {
       if (turn === "expired") return;
