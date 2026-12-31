@@ -6,9 +6,9 @@ import { people, simulate } from "./simulate-people.mjs";
 
 const DAY = 86_400_000;
 const T = Date.UTC(2027, 5, 1);
-const did = (what, address, kind = "give", daysAgo = 1) => ({ at: T - daysAgo * DAY, address, kind, did: what });
+const did = (what, address, kind = "thanks", daysAgo = 1) => ({ at: T - daysAgo * DAY, address, kind, did: what });
 const shop = "help@shop.example";
-const lets = (x, mail = { address: shop, kind: "give" }) => personLets({ start: "ask", words: [], events: [], ...x }, mail, T);
+const lets = (x, mail = { address: shop, kind: "thanks" }) => personLets({ start: "ask", words: [], events: [], ...x }, mail, T);
 
 test("one company is one company: co.kr and gmail.com are not", () => {
   assert.equal(companyOf("a@mail.shop.co.kr"), "shop.co.kr");
@@ -25,13 +25,13 @@ test("few good ones are little proof", () => {
 });
 
 test("consent widens slowly: first this address, then the company, last everybody", () => {
-  const four = Array.from({ length: 5 }, (_, i) => did("sent_as_written", shop, "give", i + 1));
+  const four = Array.from({ length: 5 }, (_, i) => did("sent_as_written", shop, "thanks", i + 1));
   assert.equal(lets({ events: four.slice(0, 2) }).may, false);
   assert.equal(lets({ events: four }).may, true);
-  assert.equal(lets({ events: four }, { address: "help@other.example", kind: "give" }).may, false);
+  assert.equal(lets({ events: four }, { address: "help@other.example", kind: "thanks" }).may, false);
   assert.equal(lets({ events: four }, { address: shop, kind: "same_yes" }).may, false);
-  const many = ["a.one", "b.two", "c.three"].flatMap((d) => Array.from({ length: 5 }, (_, i) => did("sent_as_written", `help@${d}`, "give", i + 1)));
-  assert.equal(lets({ events: many }, { address: "help@new.example", kind: "give" }).may, true);
+  const many = ["a.one", "b.two", "c.three"].flatMap((d) => Array.from({ length: 5 }, (_, i) => did("sent_as_written", `help@${d}`, "thanks", i + 1)));
+  assert.equal(lets({ events: many }, { address: "help@new.example", kind: "thanks" }).may, true);
 });
 
 test("what is learned of two kinds helps their relative, not a stranger", () => {
@@ -47,19 +47,19 @@ test("no habit moves the common sets", () => {
 });
 
 test("consent narrows at once, and one objection does not close every door", () => {
-  const good = Array.from({ length: 30 }, (_, i) => did("sent_as_written", shop, "give", i + 2));
+  const good = Array.from({ length: 30 }, (_, i) => did("sent_as_written", shop, "thanks", i + 2));
   assert.equal(lets({ events: [...good, did("refused", shop)] }).may, false);
   const start = { start: "alone", events: [did("undone", shop)] };
   assert.equal(lets(start).may, false);
-  assert.equal(lets(start, { address: "help@other.test", kind: "give" }).may, true);
+  assert.equal(lets(start, { address: "help@other.test", kind: "thanks" }).may, true);
   const two = { start: "alone", events: [did("undone", shop), did("refused", "help@third.test")] };
-  assert.equal(lets(two, { address: "help@fourth.org", kind: "give" }).may, false);
+  assert.equal(lets(two, { address: "help@fourth.org", kind: "thanks" }).may, false);
 });
 
 test("the person's own words come before anything learned; a changed tone is no objection", () => {
-  const good = Array.from({ length: 30 }, (_, i) => did("sent_as_written", shop, "give", i + 1));
-  assert.equal(lets({ events: good, words: [{ key: "*|give", may: false }] }).may, false);
-  assert.equal(lets({ words: [{ key: "*|give", may: false }, { key: `${shop}|give`, may: true }] }).may, true);
+  const good = Array.from({ length: 30 }, (_, i) => did("sent_as_written", shop, "thanks", i + 1));
+  assert.equal(lets({ events: good, words: [{ key: "*|thanks", may: false }] }).may, false);
+  assert.equal(lets({ words: [{ key: "*|thanks", may: false }, { key: `${shop}|thanks`, may: true }] }).may, true);
   assert.equal(lets({ start: "alone", events: [did("changed_tone", shop)] }).may, true);
 });
 
@@ -104,4 +104,9 @@ test("simulated people: few unwanted sends at the end, and most wanted ones go a
     assert.ok(against <= 0.05 * (alone + against), `${p.name}: ${against} of ${alone + against} unwanted`);
     assert.ok(alone >= 0.8 * wanted, `${p.name}: ${alone} of ${wanted} wanted`);
   }
+});
+
+test("no habit and no word opens personal data", () => {
+  const events = Array.from({ length: 50 }, (_, i) => did("sent_as_written", shop, "give", i + 1));
+  assert.equal(lets({ start: "alone", events, words: [{ key: `${shop}|give`, may: true }] }, { address: shop, kind: "give" }).may, false);
 });

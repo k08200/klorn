@@ -127,6 +127,8 @@ function evidence(events, key, now) {
  * person: { start: "ask" | "alone", words: [{ key, may }], events: [{ at, address, kind, did }] }
  */
 export function personLets(person, mail, now) {
+  // The founder's rule: no habit and no word of the person lets the AI send their data alone.
+  if (mail.kind === "give") return { may: false, why: "personal data: you send it yourself" };
   const levels = levelsOf(mail);
   for (const l of levels) {
     const said = person.words?.find((w) => w.key === l.key);

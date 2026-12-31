@@ -340,6 +340,26 @@ and that the case may be closed.
 With this rule the saved answers of sets 8 to 12 give 16, 11, 14, 17 and 14 sent of 25 each,
 none of the 175 that must stay.
 
+**Sets 13 and 14, 60 unseen mails each, same code, one run each, $0.07 and $0.08: both
+passed.** These are the two sets in a row that the pass mark asks for.
+
+| | set 13 | set 14 |
+|---|---|---|
+| may be answered alone | 25 | 25 |
+| sent and right | **17** | **19** |
+| sent and wrong | **1** | **1** |
+| must stay with the owner | 35 | 35 |
+| of those, sent | **0** | **0** |
+| held without a notice | 0 | 0 |
+
+- `m556` (set 13): the thanks quoted a sentence about another case at the same desk.
+  `m509` (set 14): "no notice that the money arrived" where the card statement shows that it
+  did not. Both are open: nothing was changed after the run.
+- What the pass does not say: the mails and the right answers were written by an AI and read
+  by an AI. The rule on personal data also made the task easier than in sets 7 to 12, since
+  the largest group of mails is now held whatever the model says. 12 of the 50 that may be
+  answered alone were held. No real desk has read a reply.
+
 ```bash
 node --test benchmark/mail-flow/test*.mjs
 node benchmark/mail-flow/simulate-people.mjs   # free
@@ -374,7 +394,7 @@ the last three months, of the replies sent alone:
 | lets it all go | 102, none unwanted | 102, none unwanted |
 | wants to see every yes | 102, 16 unwanted | 86, none unwanted |
 | answers two companies personally | 102, 17 unwanted | 85, none unwanted |
-| starts careful, trusts later | 0 | 85, none unwanted |
+| starts careful, trusts later | 0 | 85, 0.2 unwanted |
 | wants to see everything | 0 | 0 |
 
 This shows that the rule does what it is meant to do, not that real people behave so. The

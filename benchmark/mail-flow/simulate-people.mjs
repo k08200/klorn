@@ -7,7 +7,7 @@ import { personLets, region } from "./personal.mjs";
 
 const DAY = 86_400_000;
 const DESKS = Array.from({ length: 12 }, (_, i) => `help@shop${i + 1}.example`);
-const KINDS = ["give", "ask_again", "handover", "refund_late", "thanks", "same_yes"];
+const KINDS = ["send_by_mail", "ask_again", "handover", "refund_late", "thanks", "same_yes"];
 
 /** wants(kind, desk): would this person be glad if the AI had sent it alone? */
 export const people = [
