@@ -19,6 +19,7 @@ const PG_URL = vi.hoisted(() => {
 const m = vi.hoisted(() => ({
   push: vi.fn(async (..._args: unknown[]) => ({ status: "sent" })),
   trash: vi.fn(async (): Promise<unknown> => ({ success: true })),
+  untrash: vi.fn(async (): Promise<unknown> => ({ success: true })),
   fetchMail: vi.fn(),
 }));
 vi.mock("../notify/push.js", () => ({ sendPushNotification: m.push }));
@@ -29,7 +30,7 @@ vi.mock("../mail/mail-action-runners.js", async (original) => ({
 }));
 vi.mock("../mail/providers/dispatch.js", async (original) => ({
   ...(await original<typeof import("../mail/providers/dispatch.js")>()),
-  mailActionsFor: async () => ({ provider: "GOOGLE", trash: m.trash }),
+  mailActionsFor: async () => ({ provider: "GOOGLE", trash: m.trash, untrash: m.untrash }),
 }));
 vi.mock("../mail/gmail-fetch.js", async (original) => ({
   ...(await original<typeof import("../mail/gmail-fetch.js")>()),
@@ -51,6 +52,7 @@ import {
   keepCouponFrom,
   MAX_OPEN_COUPONS,
   openCoupons,
+  settleCoupon,
   shopCoupon,
   sweepCouponReminders,
 } from "../mail/kept-coupons.js";
@@ -268,13 +270,16 @@ describe.skipIf(!PG_URL)("a kept row", () => {
   });
 
   describe("when its mail leaves Klorn", () => {
+    /** The body of the kept mail, and whether the user is done with what it gave. */
     const act = async (
       action: "trash" | "spam" | "archive",
       source: "UI" | "AUTOMATION" = "UI",
+      { body = BODY, done = false, now = NOW } = {},
     ) => {
-      const row = await stored();
-      await keepCouponFrom(user, row.id, mail(), NOW);
-      await keepBill(row.id);
+      const row = await stored({ body, receivedAt: now });
+      await keepCouponFrom(user, row.id, mail({ body, receivedAt: now }), now);
+      const bill = await keepBill(row.id);
+      if (done) await finish(bill.id, now);
       const result = await executeMailAction({
         userId: user,
         action,
@@ -296,10 +301,43 @@ describe.skipIf(!PG_URL)("a kept row", () => {
       expect(await kept()).toEqual(left);
     });
 
-    it("the single delete takes it too; what is done stays done", async () => {
+    const finish = async (billId: string, now = NOW) => {
+      const [coupon] = await openCoupons(user, now);
+      await closeCoupon(user, coupon.id, now);
+      await closeBill(user, billId);
+    };
+    const routes = async () => {
       const app = Fastify();
       const { registerEmailMutationsRoutes } = await import("../routes/email-mutations.js");
       await app.register(registerEmailMutationsRoutes, { prefix: "/api/email" });
+      return app;
+    };
+    /** The mail as Gmail gives it back for an undo. */
+    const back = (
+      row: { gmailId: string; subject: string },
+      body: string,
+      receivedAt = new Date(),
+    ) =>
+      m.fetchMail.mockResolvedValue({
+        gmailId: row.gmailId,
+        threadId: "t",
+        from: FROM,
+        to: "me@example.test",
+        cc: null,
+        subject: row.subject,
+        snippet: body.slice(0, 80),
+        body,
+        htmlBody: "",
+        labels: ["INBOX"],
+        isRead: true,
+        isStarred: false,
+        receivedAt,
+        attachments: [],
+        dmarcPass: true,
+      });
+
+    it("the single delete takes it too; what is done stays done", async () => {
+      const app = await routes();
       for (const answer of [{ success: true }, { error: "Gmail not connected" }]) {
         const { id } = await stored();
         await keepCouponFrom(user, id, mail(), NOW);
@@ -322,28 +360,149 @@ describe.skipIf(!PG_URL)("a kept row", () => {
 
     it("comes back with an undo", async () => {
       const { row, batchId } = await act("trash");
-      m.fetchMail.mockResolvedValue({
-        gmailId: row.gmailId,
-        threadId: "t",
-        from: FROM,
-        to: "me@example.test",
-        cc: null,
-        subject: row.subject,
-        snippet: BODY.slice(0, 80),
-        body: BODY.replace("2027", "2031"),
-        htmlBody: "",
-        labels: ["INBOX"],
-        isRead: true,
-        isStarred: false,
-        receivedAt: new Date(),
-        attachments: [],
-        dmarcPass: true,
-      });
+      back(row, BODY.replace("2027", "2031"));
       await undoMailBatch(user, batchId);
       expect(await whenIdle("background", 20_000)).toBe(true);
       expect(await openCoupons(user)).toMatchObject([
         { emailId: row.id, mailHere: true, code: "SORRY15" },
       ]);
+    });
+
+    describe("with the user done with it", () => {
+      const CREDIT =
+        "We're sorry for the delay. We've added a $10 store credit to your account. It is valid until January 31, 2027.";
+      const UNDATED = CREDIT.replace(" It is valid until January 31, 2027.", "");
+      const PLAIN = /SORRY15|northwind|"(10|15|40|90)"|:(10|15|40|90)[,}]/i;
+      const rows = async () => ({
+        coupons: await prisma.keptCoupon.findMany({ where: { userId: user } }),
+        bills: await prisma.keptBill.findMany({ where: { userId: user } }),
+      });
+      const given = { trash: "trash", spam: "spam" } as const;
+
+      it.each([
+        ["trash", "a code", BODY],
+        ["spam", "a code", BODY],
+        ["trash", "no code", CREDIT],
+        ["spam", "no code", UNDATED],
+      ] as const)("%s leaves nothing readable of one with %s", async (action, _what, body) => {
+        await act(action, "UI", { body, done: true });
+        const left = await rows();
+        expect(left.coupons).toMatchObject([
+          {
+            address: "",
+            sender: "",
+            kind: "",
+            percent: null,
+            amount: null,
+            currency: null,
+            remindAt: null,
+            code: expect.stringMatching(/^fp:[0-9a-f]{32}$/),
+            // Of a code the day stays: after it the same code is given anew.
+            lastDay: body === BODY ? "2027-01-31" : null,
+          },
+        ]);
+        expect(left.bills).toMatchObject([{ address: null, sender: "", currency: "" }]);
+        expect(JSON.stringify(left)).not.toMatch(PLAIN);
+      });
+
+      it("the single delete leaves nothing readable either, and archiving leaves all", async () => {
+        const app = await routes();
+        const row = await stored();
+        await keepCouponFrom(user, row.id, mail(), NOW);
+        await finish((await keepBill(row.id)).id);
+        await app.inject({ method: "DELETE", url: `/api/email/${row.id}` });
+        expect(JSON.stringify(await rows())).not.toMatch(PLAIN);
+        await app.close();
+        await prisma.keptCoupon.deleteMany({ where: { userId: user } });
+        await act("archive", "UI", { done: true });
+        expect((await rows()).coupons).toMatchObject([
+          { code: "SORRY15", sender: "Northwind Support" },
+        ]);
+      });
+
+      it("it does not come back with the shop's next mail, and another one does", async () => {
+        await act("trash", "UI", { done: true });
+        const again = { from: "Northwind <news@mail.northwind.example>", subject: "Reminder" };
+        expect(await keepCouponFrom(user, "m2", mail(again), NOW)).toBe(false);
+        const undated = BODY.replace("It is valid until January 31, 2027.", "");
+        expect(await keepCouponFrom(user, "m2", mail({ body: undated }), NOW)).toBe(false);
+        expect(await openCoupons(user, NOW)).toEqual([]);
+        const elsewhere = mail({ from: "Klee <hi@klee.example>" });
+        expect(await keepCouponFrom(user, "m3", elsewhere, NOW)).toBe(true);
+        const newCode = mail({ body: BODY.replace("SORRY15", "SORRY16") });
+        expect(await keepCouponFrom(user, "m4", newCode, NOW)).toBe(true);
+        const nextYear = new Date("2027-12-30T03:00:00Z");
+        const later = mail({ body: BODY.replace("2027", "2028"), receivedAt: nextYear });
+        expect(await keepCouponFrom(user, "m5", later, nextYear)).toBe(true);
+      });
+
+      it("without a code, by its worth and last day", async () => {
+        await act("spam", "UI", { body: CREDIT, done: true });
+        expect(await keepCouponFrom(user, "m2", mail({ body: CREDIT }), NOW)).toBe(false);
+        const more = mail({ body: CREDIT.replace("$10", "$25") });
+        expect(await keepCouponFrom(user, "m3", more, NOW)).toBe(true);
+        const longer = mail({ body: CREDIT.replace("January 31", "February 28") });
+        expect(await keepCouponFrom(user, "m4", longer, NOW)).toBe(true);
+      });
+
+      it("without either, a mail from before it was done with; a later one is new", async () => {
+        await act("trash", "UI", { body: UNDATED, done: true });
+        expect(await keepCouponFrom(user, "m2", mail({ body: UNDATED }), NOW)).toBe(false);
+        const later = new Date(NOW.getTime() + 86_400_000);
+        const next = mail({ body: UNDATED, receivedAt: later });
+        expect(await keepCouponFrom(user, "m3", next, later)).toBe(true);
+      });
+
+      it("one user's fingerprint is not another's", async () => {
+        await act("trash", "UI", { done: true });
+        const [first] = (await rows()).coupons;
+        user = randomUUID();
+        users.push(user);
+        await prisma.user.create({ data: { id: user, email: `${user}@example.test` } });
+        await act("trash", "UI", { done: true });
+        expect((await rows()).coupons[0].code).not.toBe(first.code);
+      });
+
+      // An undo reads the mail by the real clock.
+      const far = (body: string) => body.replace("2027", "2031");
+      const forms = [
+        ["a code", far(BODY)],
+        ["no code", far(CREDIT)],
+        ["neither code nor day", UNDATED],
+      ];
+
+      it.each(forms)("an undo of the action does not open one with %s", async (_what, body) => {
+        const now = new Date();
+        const { row, batchId } = await act("trash", "UI", { body, done: true, now });
+        back(row, body, now);
+        await undoMailBatch(user, batchId);
+        expect(await whenIdle("background", 20_000)).toBe(true);
+        expect(await prisma.emailMessage.count({ where: { id: row.id } })).toBe(1);
+        expect([await openCoupons(user), await openBills(user)]).toEqual([[], []]);
+        // Nor does what the model reads there, or fill it again.
+        const read = { kind: "coupon", percent: 20, value: null, code: null } as const;
+        const settled = { ...mail({ body, receivedAt: now }), offer: null };
+        await settleCoupon(user, row.id, settled, { ...read, lastDay: "2031-02-10" }, now);
+        expect(await openCoupons(user)).toEqual([]);
+        expect((await rows()).coupons).toMatchObject([{ sender: "", percent: null }]);
+      });
+
+      it.each(forms)("nor does one of the single delete, with %s", async (_what, body) => {
+        const now = new Date();
+        const app = await routes();
+        const row = await stored({ body, receivedAt: now });
+        await keepCouponFrom(user, row.id, mail({ body, receivedAt: now }), now);
+        await finish((await keepBill(row.id)).id, now);
+        await app.inject({ method: "DELETE", url: `/api/email/${row.id}` });
+        back(row, body, now);
+        const url = `/api/email/${row.gmailId}/delete/undo`;
+        const undone = await app.inject({ method: "POST", url, payload: {} });
+        expect(undone.json()).toMatchObject({ success: true });
+        expect(await whenIdle("background", 20_000)).toBe(true);
+        expect(undone.json().emailId).not.toBe(row.id);
+        expect(await openCoupons(user)).toEqual([]);
+        await app.close();
+      });
     });
   });
 

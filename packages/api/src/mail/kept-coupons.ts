@@ -24,11 +24,17 @@ import type { ShippedLanguage } from "../shipped-languages.js";
 import { addDaysToDateKey, localDateKey, localDateTimeToUtc } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { type CouponFacts, isShopMail, readCoupon } from "./coupon-facts.js";
+import {
+  COUPON_MARK,
+  type CouponIdentity,
+  couponMark,
+  identityOf,
+  sameCoupon,
+  sameShop,
+} from "./coupon-mark.js";
 import { displayNameOf, extractEmailAddress } from "./email-address.js";
 import { showable } from "./kept-rows.js";
-import { ownedDomain } from "./mail-caution.js";
 import { type MailMarkup, readMarkup } from "./mail-markup.js";
-import { isPublicMailboxDomain } from "./public-mailbox-domains.js";
 import { senderBlockFor } from "./sender-block-enforce.js";
 import { isSuspectedFraud } from "./suspected-fraud.js";
 import { mergeCoupon } from "./value-ask.js";
@@ -78,12 +84,15 @@ const usable = (userId: string, today: string) => ({
   OR: [{ lastDay: null }, { lastDay: { gte: today } }],
 });
 
-const same = (a: KeptCoupon, facts: CouponFacts): boolean =>
-  facts.code !== null || a.code !== null
-    ? a.code === facts.code
-    : a.percent === facts.percent &&
-      (a.amount === null ? null : Number(a.amount)) === (facts.value?.amount ?? null) &&
-      a.lastDay === facts.lastDay;
+const identity = (facts: CouponFacts): CouponIdentity => ({
+  code: facts.code,
+  percent: facts.percent,
+  amount: facts.value?.amount ?? null,
+  lastDay: facts.lastDay,
+});
+
+const same = (row: KeptCoupon, address: string, facts: CouponFacts): boolean =>
+  sameShop(row.address, address) && sameCoupon(identityOf(row), identity(facts));
 
 const factsOf = (facts: CouponFacts) => ({
   kind: facts.kind,
@@ -111,32 +120,48 @@ function readRules(mail: ArrivedCouponMail, offer: MailMarkup["offer"], timeZone
 }
 
 /**
- * The user is done with this very coupon, and the shop writes about it again. The code
- * tells, or for one without a code its worth and last day. A code whose last day has
- * passed since is given anew: next year's birthday.
+ * The user is done with this very coupon, and the shop writes about it again, or its mail
+ * is back after an undo. The code tells, or for one without a code its worth and last day;
+ * one with neither is the same only in a mail from before it was closed. A code whose last
+ * day has passed since is given anew: next year's birthday. Of a deleted mail's coupon
+ * only the mark is there (coupon-mark.ts).
  */
 async function isDone(
   userId: string,
   emailId: string,
   address: string,
   facts: CouponFacts,
+  receivedAt: Date,
   today: string,
 ): Promise<boolean> {
-  if (facts.code === null && facts.lastDay === null) return false;
+  const mark = couponMark(userId, address, identity(facts));
+  const usual = facts.code !== null || facts.lastDay !== null;
+  const told =
+    facts.code === null
+      ? [{ code: null, lastDay: facts.lastDay }, { code: mark }]
+      : [facts.code, mark].flatMap((code) => [
+          { code, lastDay: null },
+          { code, lastDay: { gte: today } },
+        ]);
   const rows = await prisma.keptCoupon.findMany({
     where: {
       userId,
-      emailId: { not: emailId },
-      closedAt: { not: null },
-      code: facts.code,
-      ...(facts.code === null
-        ? { lastDay: facts.lastDay }
-        : { OR: [{ lastDay: null }, { lastDay: { gte: today } }] }),
+      OR: [
+        {
+          emailId: { not: emailId },
+          closedAt: usual ? { not: null } : { gte: receivedAt },
+          OR: told,
+        },
+        // This mail's own, back after an undo: whatever is read in it now.
+        { emailId, code: { startsWith: COUPON_MARK } },
+      ],
     },
     orderBy: { createdAt: "desc" },
     take: MAX_OPEN_COUPONS,
   });
-  return rows.some((row) => sameShop(row.address, address) && same(row, facts));
+  return rows.some(
+    (row) => row.emailId === emailId || row.code === mark || same(row, address, facts),
+  );
 }
 
 async function keep(
@@ -165,8 +190,8 @@ async function keep(
   const others = open.filter((row) => row.emailId !== emailId);
   if (!settled && others.length < open.length) return false;
   // A shop's reminder about the coupon it already sent is the same coupon.
-  if (others.some((row) => sameShop(row.address, address) && same(row, facts))) return false;
-  if (await isDone(userId, emailId, address, facts, today)) return false;
+  if (others.some((row) => same(row, address, facts))) return false;
+  if (await isDone(userId, emailId, address, facts, mail.receivedAt, today)) return false;
   if (others.length >= MAX_OPEN_COUPONS) return false;
   const read = { ...factsOf(facts), remindAt: couponRemindAt(facts.lastDay, timeZone, now) };
   await prisma.keptCoupon.upsert({
@@ -251,30 +276,6 @@ export async function openCoupons(userId: string, now = new Date()): Promise<Kep
   return (await showable(userId, rows))
     .sort((a, b) => last(a.lastDay).localeCompare(last(b.lastDay)))
     .map(wire);
-}
-
-/** Mail many shops send through: the same domain is not the same shop. */
-const PLATFORMS = new Set([
-  "amazonses.com",
-  "cafe24.com",
-  "mailchimpapp.net",
-  "paypal.com",
-  "sendgrid.net",
-  "shopifyemail.com",
-  "squareup.com",
-  "stripe.com",
-]);
-
-/** The part of an address one shop owns; null for a domain many senders share. */
-function shopOf(address: string): string | null {
-  const domain = address.slice(address.lastIndexOf("@") + 1).toLowerCase();
-  const owned = ownedDomain(domain);
-  return isPublicMailboxDomain(domain) || PLATFORMS.has(owned) ? null : owned;
-}
-
-function sameShop(one: string, other: string): boolean {
-  const shop = shopOf(one);
-  return one === other || (shop !== null && shop === shopOf(other));
 }
 
 /**

@@ -5,14 +5,16 @@
  *   - Marked as suspected fraud after it was kept: the row is deleted.
  *   - The sender blocked since: not shown and not reminded of. The row stays, so that
  *     it is back when the block goes.
- *   - The mail deleted or marked as spam in Klorn: its row goes with it. A row the user
- *     is done with stays, so that the shop's next mail about it does not bring it back.
- *     Archiving deletes nothing, nor does what auto-tidy moves on its own.
+ *   - The mail deleted or marked as spam in Klorn: its row goes with it. Of one the user
+ *     is done with, only what stops it from coming back stays: a coupon's one-way mark
+ *     (coupon-mark.ts), a bill's mail id. Archiving deletes nothing, nor does what
+ *     auto-tidy moves on its own.
  */
 
 import { billCompareOpenTo, couponKeepOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { COUPON_MARK, markedRow } from "./coupon-mark.js";
 import { matchingBlock } from "./sender-block-match.js";
 import { fraudAmong } from "./suspected-fraud.js";
 
@@ -39,6 +41,28 @@ export async function dropKept(
     prisma.keptCoupon.deleteMany({ where }),
     prisma.keptBill.deleteMany({ where }),
   ]);
+}
+
+/** What the user is done with, of deleted mails: nothing readable stays of it. */
+async function emptyClosed(userId: string, emailIds: readonly string[]): Promise<void> {
+  const where = { userId, emailId: { in: [...emailIds] }, closedAt: { not: null } };
+  const coupons = await prisma.keptCoupon.findMany({
+    where: { ...where, OR: [{ code: null }, { NOT: { code: { startsWith: COUPON_MARK } } }] },
+  });
+  for (const row of coupons) {
+    await prisma.keptCoupon.updateMany({ where: { id: row.id }, data: markedRow(row) });
+  }
+  await prisma.keptBill.updateMany({
+    where,
+    data: {
+      address: null,
+      linkedInboxAccountId: null,
+      sender: "",
+      currency: "",
+      amount: 0,
+      previous: 0,
+    },
+  });
 }
 
 /**
@@ -95,6 +119,7 @@ export async function dropKeptOfDeleted(
       if (batch && !takesKept(batch.action, batch.source)) return;
     }
     await dropKept(userId, emailIds, { openOnly: true });
+    await emptyClosed(userId, emailIds);
   } catch (err) {
     logDbFailure("[KEPT] not removed with its mail", err, { ids: { userId } });
     captureDbFailure("[KEPT] not removed with its mail", err, {

@@ -1113,6 +1113,8 @@ model KeptCoupon {
   percent              Float?
   amount               Decimal?  @db.Decimal(14, 2)
   currency             String?   @db.VarChar(3)
+  /// Of a coupon done with whose mail is deleted only a one-way mark, "fp:…", and the
+  /// text columns are "" (mail/coupon-mark.ts).
   code                 String?   @db.VarChar(40)
   /// YYYY-MM-DD in the user's own calendar; null when the mail names none.
   lastDay              String?   @db.VarChar(10)
