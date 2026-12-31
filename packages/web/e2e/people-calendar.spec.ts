@@ -337,6 +337,17 @@ test("a deadline just after midnight opens in sight", async ({ page }) => {
     .toBe(true);
 });
 
+test("the Now line is right again as soon as the page is seen", async ({ page }) => {
+  const line = page.locator(".ph-cal-now");
+  const top = () => line.evaluate((el) => Number.parseFloat((el as HTMLElement).style.top));
+  await open(page, { events: [], now: new Date(2027, 1, 10, 11, 0) });
+  const before = await top();
+  // The computer slept for two hours; its timers did not run.
+  await page.clock.setFixedTime(new Date(2027, 1, 10, 13, 0));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect.poll(async () => Math.round(((await top()) / before) * 11)).toBe(13);
+});
+
 test("a week with nothing in it opens at nine, and going on does not jump", async ({ page }) => {
   await open(page, { width: 1200, height: 520, events: [], now: new Date(2027, 1, 10, 11, 20) });
   const grid = page.locator(".ph-cal-grid");

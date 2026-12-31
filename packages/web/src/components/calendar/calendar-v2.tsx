@@ -115,12 +115,35 @@ function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] 
   return [ref, width];
 }
 
-function useNow(intervalMs = 60_000): Date {
+/**
+ * The time, new at every full minute, as a clock shows it, and at once when the
+ * page is seen again: a hidden tab or a sleeping computer holds its timers, and
+ * the Now line stood where it was left.
+ */
+function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), intervalMs);
-    return () => window.clearInterval(id);
-  }, [intervalMs]);
+    let id = 0;
+    const next = () => {
+      window.clearTimeout(id);
+      id = window.setTimeout(show, 60_000 - (Date.now() % 60_000));
+    };
+    const show = () => {
+      setNow(new Date());
+      next();
+    };
+    const seen = () => {
+      if (document.visibilityState === "visible") show();
+    };
+    next();
+    document.addEventListener("visibilitychange", seen);
+    window.addEventListener("focus", seen);
+    return () => {
+      window.clearTimeout(id);
+      document.removeEventListener("visibilitychange", seen);
+      window.removeEventListener("focus", seen);
+    };
+  }, []);
   return now;
 }
 
