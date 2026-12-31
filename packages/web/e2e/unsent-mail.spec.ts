@@ -48,7 +48,12 @@ const kept = (id: string, change: Partial<UnsentMail> = {}): UnsentMail => ({
 async function open(
   page: Page,
   mails: UnsentMail[],
-  { lang = "en", on = true, refuse = false }: { lang?: Lang; on?: boolean; refuse?: boolean } = {},
+  {
+    lang = "en",
+    on = true,
+    refuse = false,
+    plan = {},
+  }: { lang?: Lang; on?: boolean; refuse?: boolean; plan?: object } = {},
 ) {
   const server = {
     mails,
@@ -59,6 +64,8 @@ async function open(
     held: false,
     outcome: "REFUSED",
     linked: [] as object[],
+    /** What every send is answered with instead of going out. */
+    no: null as { status: number; body: object } | null,
   };
   const detail = {
     ...listMail("e-1", "Contract"),
@@ -78,6 +85,7 @@ async function open(
     peopleHome: true,
     webForward: true,
     failedSendKept: on,
+    ...plan,
   };
   const box = mailbox([listMail("e-1", "Contract")], (call) => {
     if (call.path === "/api/auth/me") return { body: { user: me } };
@@ -119,6 +127,7 @@ async function open(
     }
     if (/^\/api\/email\/(send|compose|e-1\/forward)$/.test(call.path) && call.method === "POST") {
       server.sent.push(call.path);
+      if (server.no) return server.no;
       if (!server.held) return { body: { success: true, sent: true, messageId: "m-1" } };
       const sendAt = new Date(Date.now() + 2_000).toISOString();
       return { status: 202, body: { held: true, outboxId: "h-1", sendAt, delaySeconds: 2 } };
@@ -536,5 +545,100 @@ for (const lang of ["en", "ko", "zh"] as const) {
       await expect(sentence).toBeInViewport();
     }
     await shot(page, `unsent-privacy-${lang}`);
+  });
+}
+
+/** Free mail (FREE_OWN_SEND_ENABLED) together with the kept mail. */
+const FREE = { plan: "FREE", entitled: false, canSendOwnMail: true };
+const KINDS = {
+  compose: {},
+  send: { answersEmailId: "e-1" },
+  forward: { answersEmailId: "e-1", note: "Please look." },
+} as const;
+const windowOf = (page: Page, kind: keyof typeof KINDS) =>
+  kind === "send"
+    ? page
+        .locator("section, [role=dialog]")
+        .filter({ has: page.getByRole("textbox", { name: "Reply text" }) })
+        .last()
+    : page.getByRole("dialog", { name: kind === "forward" ? "Forward" : "New message" });
+
+for (const kind of ["compose", "send", "forward"] as const) {
+  test(`both on: a Free user sends the kept ${kind} again`, async ({ page }) => {
+    const server = await open(page, [kept("u-1", { kind, ...KINDS[kind] })], { plan: FREE });
+    await button(page, "u-1", "Open").click();
+    const window = windowOf(page, kind);
+    await expect(window.locator("textarea").first()).toHaveValue(
+      kind === "forward" ? "Please look." : "Friday works. u-1",
+    );
+    await window.getByRole("button", { name: /^Send/ }).last().click();
+    await expect.poll(() => server.dropped).toEqual(["u-1"]);
+    expect(server.sent).toHaveLength(1);
+  });
+
+  test(`both on: a full day keeps the ${kind}'s words and drops nothing`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/status of 429/);
+    const server = await open(page, [kept("u-1", { kind, ...KINDS[kind] })], { plan: FREE });
+    server.no = {
+      status: 429,
+      body: {
+        error: "server words",
+        code: "FREE_SEND_LIMIT",
+        limit: 50,
+        opensAt: "2027-01-01T05:04:12.000Z",
+      },
+    };
+    await button(page, "u-1", "Open").click();
+    const window = windowOf(page, kind);
+    const text = window.locator("textarea").first();
+    const words = kind === "forward" ? "Please look." : "Friday works. u-1";
+    await expect(text).toHaveValue(words);
+    await window.getByRole("button", { name: /^Send/ }).last().click();
+    await expect(page.getByText("You can send again later").first()).toBeVisible();
+    await expect(text).toHaveValue(words);
+    // The limit is not a refusal: no "not sent" in the window.
+    await expect(page.getByText("This mail was not sent.")).toHaveCount(0);
+    expect(server.dropped).toEqual([]);
+    await shot(page, `unsent-full-day-${kind}`);
+  });
+}
+
+for (const on of [true, false]) {
+  test(`a new mail on a full day is no unsent mail, both ${on ? "on" : "off"}`, async ({
+    page,
+    consoleGuard,
+  }) => {
+    consoleGuard.allow(/status of 4(03|29)/);
+    // Off: a server that lets nobody on Free send, and says so only when asked.
+    const plan = on ? FREE : { plan: "FREE", entitled: false };
+    const server = await open(page, [], { on, plan });
+    server.no = on
+      ? {
+          status: 429,
+          body: {
+            error: "x",
+            code: "FREE_SEND_LIMIT",
+            limit: 50,
+            opensAt: "2027-01-01T05:04:12.000Z",
+          },
+        }
+      : { status: 403, body: { error: "x", code: "ENTITLEMENT_REQUIRED" } };
+    await page.waitForLoadState("networkidle");
+    await page.goto("/email");
+    await page.getByRole("button", { name: "Compose", exact: true }).click();
+    const mail = windowOf(page, "compose");
+    await mail.getByRole("textbox", { name: "Recipient" }).fill("dana@example.com");
+    await mail.getByRole("textbox", { name: "Subject" }).fill("Renewal");
+    await mail.getByRole("textbox", { name: "Message" }).fill("Friday works.");
+    await mail.getByRole("button", { name: "Send", exact: true }).click();
+    if (on) await expect(mail.getByText("You can send again later")).toBeVisible();
+    else await expect(mail.getByText(/Pro/).first()).toBeVisible();
+    await expect(mail.getByRole("textbox", { name: "Message" })).toHaveValue("Friday works.");
+    await expect(page.getByText("This mail was not sent.")).toHaveCount(0);
+    await expect(lines(page)).toHaveCount(0);
+    if (!on) expect(server.asked).toBe(0);
   });
 }
