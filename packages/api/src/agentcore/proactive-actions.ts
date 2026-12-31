@@ -119,6 +119,7 @@ async function sentReplyWaitToday(userId: string, tz: string, types: string[]): 
   const todayStart = localDayUtcRange(new Date(), tz).gte;
   const existing = await prisma.notification.findFirst({
     where: { userId, type: { in: types }, createdAt: { gte: todayStart } },
+    select: { id: true },
   });
   return existing !== null;
 }
@@ -464,6 +465,7 @@ async function checkDeadlineCountdown(userId: string, tz: string): Promise<void>
  */
 async function checkFollowUpSuggestions(userId: string, tz: string): Promise<void> {
   if (waitDigestOpenTo(userId)) return;
+  if (await sentReplyWaitToday(userId, tz, ["followup"])) return;
   const now = Date.now();
   const rows = await prisma.emailMessage.findMany({
     where: {
@@ -483,7 +485,6 @@ async function checkFollowUpSuggestions(userId: string, tz: string): Promise<voi
   });
   const stale = oneMailPerThread(rows);
   if (stale.length === 0) return;
-  if (await sentReplyWaitToday(userId, tz, ["followup"])) return;
 
   const withContext = await Promise.all(
     stale.map(async (e, i) => ({
