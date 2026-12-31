@@ -817,9 +817,10 @@ export async function flushDueHeldSends(options: { now?: Date } = {}): Promise<n
  * Mark rows cut off mid-send FAILED/OUTCOME_UNKNOWN; they are never resent.
  *
  * Their receipts say UNKNOWN in the same step. A receipt does not name its held
- * row, and needs not: no send runs this long, so one still PENDING was cut off
- * too, whether its mail was held or left at once. A receipt written some
- * seconds after its row was claimed follows with the next sweep.
+ * row, and needs not: one still PENDING this late is as unknown, whether its
+ * mail was held or left at once. A receipt written some seconds after its row
+ * was claimed follows with the next sweep. A send that ends later than this
+ * still says SENT, in its row (settleRow) and in its receipt.
  */
 export async function settleStaleSending(now: Date): Promise<void> {
   const before = new Date(now.getTime() - STALE_SENDING_MS);

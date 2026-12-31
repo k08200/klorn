@@ -12,6 +12,7 @@ vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const { prisma } = await import("../db.js");
 const { settleStaleSending } = await import("../mail/send-queue.js");
+const { settleSendReceipt } = await import("../mail/send-receipt.js");
 const describePg = url ? describe : describe.skip;
 const MINUTE = 60_000;
 
@@ -72,5 +73,12 @@ describePg("receipts of cut-off sends", () => {
       "SENT",
       "REFUSED",
     ]);
+
+    // The cut-off one was only slow: its answer arrives after the sweep.
+    const late = { id: cutOff, receipt: {} } as never;
+    await settleSendReceipt(late, userId, { status: "REFUSED" });
+    expect(await statusOf(cutOff)).toBe("UNKNOWN");
+    await settleSendReceipt(late, userId, { status: "SENT" });
+    expect(await statusOf(cutOff)).toBe("SENT");
   });
 });
