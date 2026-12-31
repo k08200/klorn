@@ -48,6 +48,8 @@ Sent alone, to a verified address in a conversation the owner has written in:
 - `handover`: the case has a new number and its story is lost; only this conversation is quoted
 - `offer_times`: about three free times, when they ask when the owner is free (not passed yet)
 - `thanks`: solved, with nothing left open; says that the case may be closed
+  (asked on 12-31 whether this is a last confirmation too: the founder decided that it stays sent
+  alone; do not ask again)
 
 Written in full, and **always sent by a person** (`OWNER_CONFIRMS`, actions `send`, `edit`, `dismiss`):
 
