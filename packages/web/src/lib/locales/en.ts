@@ -593,6 +593,9 @@ const en: Record<string, string> = {
   "settings.photo.loading": "Loading your photo…",
   "settings.photo.alt": "Your profile photo",
   "settings.photo.none": "You have no photo. People see your initials.",
+  "settings.photo.noPlan":
+    "Profile photos are for companies on a Klorn team plan. Nobody sees this photo now. You can remove it.",
+  "settings.photo.planOnly": "Profile photos are for companies on a Klorn team plan.",
   "settings.photo.intro": "Shown beside your mail to the people you choose below.",
   "settings.photo.choose": "Choose photo",
   "settings.photo.replace": "Change photo",
@@ -613,8 +616,9 @@ const en: Record<string, string> = {
   "settings.photo.sharing.noneHint": "Only you see it.",
   "settings.photo.sharing.company": "Only people at {company}",
   "settings.photo.sharing.companyHint": "When they get mail from you.",
-  "settings.photo.sharing.klorn": "Everyone who uses Klorn",
-  "settings.photo.sharing.klornHint": "People at other companies too, when they get mail from you.",
+  "settings.photo.sharing.klorn": "People at other companies too",
+  "settings.photo.sharing.klornHint":
+    "Anyone whose company is on a Klorn team plan, when they get mail from you.",
   "settings.photo.limit.none": "{company} does not allow sharing profile photos.",
   "settings.photo.limit.company": "{company} allows sharing inside the company only.",
   "settings.photo.error.unreadable":
@@ -4226,7 +4230,7 @@ const en: Record<string, string> = {
   "settings.org.admin.agentCap": "Highest agent mode",
   "settings.org.admin.appliesToAll": "Applies to everyone in the organization, the owner included.",
   "settings.org.photo.label": "How widely members may share their profile photo",
-  "settings.org.photo.klorn": "Everyone who uses Klorn",
+  "settings.org.photo.klorn": "Other companies on a Klorn team plan too",
   "settings.org.photo.company": "Only inside the organization",
   "settings.org.photo.none": "Not at all",
   "settings.org.cap.none": "No limit",

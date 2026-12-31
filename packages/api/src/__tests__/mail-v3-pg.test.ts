@@ -28,8 +28,10 @@ import {
   resolveAccountOperators,
 } from "../mail/mail-local-search.js";
 import { cancelHeldSend, flushHeldSend, holdSend, stopSendQueue } from "../mail/send-queue.js";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 
 const describePg = url ? describe : describe.skip;
+lockHeldSends(url, "shared");
 const NOW = new Date("2026-12-10T09:00:00.000Z");
 const HOUR = 3_600_000;
 

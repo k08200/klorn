@@ -895,7 +895,8 @@ export function teamsOpenTo(userId: string): boolean {
 // Profile photos (src/profile-photo/): a person's own photo, shown beside their
 // proven mail to the people they chose. OFF by default (repo doctrine). Takes
 // the rollout cohort; read per call. The pictures are in the database, so no
-// other flag or service is needed. While closed every route answers the default 404 and `/me` reports `user.profilePhotos: false`.
+// service is needed. Photos are for companies on the team plan, so they also
+// need TEAMS_ENABLED (profile-photo/company.ts). While closed every route answers the default 404 and `/me` reports `user.profilePhotos: false`.
 export const PROFILE_PHOTOS_FLAG = "PROFILE_PHOTOS_ENABLED";
 export function profilePhotosLive(): boolean {
   return flagMode(PROFILE_PHOTOS_FLAG) !== "off";

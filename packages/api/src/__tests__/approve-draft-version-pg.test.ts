@@ -50,8 +50,10 @@ vi.mock("../mail/send-queue.js", () => ({
 import { draftVersion } from "../agentcore/approval-outcome.js";
 import { prisma } from "../db.js";
 import { chatRoutes } from "../routes/chat-pending-actions.js";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 
 const describePg = url ? describe : describe.skip;
+lockHeldSends(url, "shared");
 const DRAFT = { to: "ana@x.example", subject: "Invoice", body: "Paying Friday." };
 
 describePg("approve with the confirmed draft version (Postgres)", () => {

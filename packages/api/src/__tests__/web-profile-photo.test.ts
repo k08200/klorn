@@ -80,8 +80,10 @@ describe("the words", () => {
     const keys = [
       ...Object.values(SHARING_KEYS).flatMap(({ label, hint }) => [label, hint]),
       ...COMPANY_LIMIT_OPTIONS.map(({ key }) => key),
-      ...["PHOTO_INVALID", "SHARING_NEEDS_COMPANY", "rate-limited", null].map(photoErrorKey),
+      ...["PHOTO_INVALID", "COMPANY_PLAN_REQUIRED", "rate-limited", null].map(photoErrorKey),
       "settings.org.visible.photo",
+      "settings.photo.noPlan",
+      "settings.photo.planOnly",
     ];
     for (const words of [en, ko, zh] as Record<string, string>[]) {
       for (const key of keys) expect(words[key], key).toBeTruthy();
