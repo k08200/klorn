@@ -59,10 +59,6 @@ const MAILS = [
 
 async function open(page: Page, dark: boolean) {
   await page.emulateMedia({ colorScheme: dark ? "dark" : "light" });
-  await page.addInitScript(
-    (theme) => localStorage.setItem("klorn-theme", theme),
-    dark ? "dark" : "light",
-  );
   const box = mailbox(MAILS, (call) => {
     if (call.path === "/api/auth/me") {
       const user = { ...signedInUser(FLAGS_ON), mailV3: true, peopleHome: true, dueHorizon: true };
@@ -77,9 +73,11 @@ async function open(page: Page, dark: boolean) {
     }
     return undefined;
   });
-  await signIn(page, { flags: FLAGS_ON, handler: box.handler, lang: "ko" });
+  const theme = dark ? "dark" : "light";
+  await signIn(page, { flags: FLAGS_ON, handler: box.handler, lang: "ko", theme });
   await page.goto("/email?queue=all");
   await expect(page.getByTestId("mail-row")).toHaveCount(3);
+  await expect(page.locator("html.dark")).toHaveCount(dark ? 1 : 0);
 }
 
 for (const width of [360, 390]) {

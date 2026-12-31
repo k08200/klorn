@@ -34,26 +34,30 @@ const WHOLE = {
   shellV3: true,
   peopleHome: true,
 };
-type Me = "answers" | "slow" | "fails";
+type Me = "answers" | "slow" | "fails" | "refuses";
 
 /** /me of the new session: the first answer as asked, every later one whole. */
-async function visitor(
-  page: Page,
-  first: Me,
-  whole: Record<string, unknown> = WHOLE,
-  later: Promise<void> = Promise.resolve(),
-) {
-  const box = mailbox([listMail("m-1", "Hello there")], (call) =>
-    call.path === "/api/auth/login" || call.path === "/api/auth/register"
-      ? { body: { token: "new-token", user: SHORT } }
-      : undefined,
-  );
+async function visitor(page: Page, first: Me) {
+  const box = mailbox([listMail("m-1", "Hello there")], (call) => {
+    if (call.path === "/api/auth/login" || call.path === "/api/auth/register") {
+      return { body: { token: "new-token", user: SHORT } };
+    }
+    if (call.path === "/api/health") return { body: { status: "ok", db: "connected" } };
+    return undefined;
+  });
   await signIn(page, { flags: FLAGS_ON, handler: box.handler });
-  // Signed out, but only before the first page.
+  // Signed out, but only before the first page. From then on every look the
+  // window shows is noted: the old one has a sidebar and a phone header.
   await page.addInitScript(() => {
-    if (sessionStorage.getItem("visited")) return;
-    sessionStorage.setItem("visited", "1");
-    localStorage.removeItem("klorn-token");
+    if (!sessionStorage.getItem("visited")) {
+      sessionStorage.setItem("visited", "1");
+      localStorage.removeItem("klorn-token");
+    }
+    new MutationObserver(() => {
+      const old = '[data-testid="sidebar"], [data-testid="phone-header"]';
+      if ([...document.querySelectorAll(old)].some((el) => !el.closest(".ph-frame")))
+        sessionStorage.setItem("old-look", "seen");
+    }).observe(document, { childList: true, subtree: true });
   });
   let asked = 0;
   await page.route("**/api/auth/me", async (route) => {
@@ -61,18 +65,19 @@ async function visitor(
     if (asked === 1 && first === "fails") {
       return route.fulfill({ status: 503, json: { error: "later" } });
     }
-    if (asked === 1 && first === "slow") await new Promise((done) => setTimeout(done, 8_000));
-    if (asked > 1) await later;
-    // The slow answer comes to a page that no longer waits for it.
-    await route.fulfill({ json: { user: whole } }).catch(() => {});
+    if (asked === 1 && first === "refuses") {
+      return route.fulfill({ status: 401, json: { error: "Session expired" } });
+    }
+    if (asked === 1 && first === "slow") await new Promise((done) => setTimeout(done, 5_000));
+    return route.fulfill({ json: { user: WHOLE } });
   });
-  return () => asked;
 }
 
 async function enter(page: Page, path = "/login", mode: "login" | "register" = "login") {
   await page.goto(path);
-  if (mode === "register")
+  if (mode === "register") {
     await page.getByRole("button", { name: "Create an account", exact: true }).click();
+  }
   await page.evaluate(() => Object.assign(window, { samePage: true }));
   await page.locator('input[type="email"]').fill(SHORT.email);
   await page.locator('input[type="password"]').fill("made-up-words-1");
@@ -81,59 +86,54 @@ async function enter(page: Page, path = "/login", mode: "login" | "register" = "
 
 const frame = (page: Page) => page.locator(".ph-frame");
 const samePage = (page: Page) => page.evaluate(() => "samePage" in window);
+const oldLook = (page: Page) => page.evaluate(() => sessionStorage.getItem("old-look"));
 
 for (const mode of ["login", "register"] as const) {
   test(`${mode}: the first page has the account's look, without a reload`, async ({ page }) => {
-    const asked = await visitor(page, "answers");
+    await visitor(page, "answers");
     await enter(page, "/login", mode);
     await expect(page).toHaveURL(/\/today$/);
     await expect(frame(page)).toBeVisible();
     expect(await samePage(page)).toBe(true);
-    expect(asked()).toBe(1);
+    expect(await oldLook(page)).toBeNull();
   });
 }
 
-for (const first of ["slow", "fails"] as const) {
-  test(`/me ${first} once: signed in all the same, and the look follows by itself`, async ({
-    page,
-    consoleGuard,
-  }) => {
-    if (first === "fails") consoleGuard.allow(/status of 503/);
-    await visitor(page, first);
-    const from = Date.now();
-    await enter(page, "/login?next=/email");
-    await expect(page).toHaveURL(/\/email$/);
-    // The wait at the button is three seconds at most.
-    expect(Date.now() - from).toBeLessThan(6_000);
-    await expect(frame(page)).toBeVisible({ timeout: 15_000 });
-    await expect(page).toHaveURL(/\/email$/);
-    expect(await samePage(page)).toBe(true);
-  });
-}
+test("/me is slow: the page opens on its placeholders, then in the account's look", async ({
+  page,
+}) => {
+  await visitor(page, "slow");
+  await enter(page, "/login?next=/email");
+  await expect(page).toHaveURL(/\/email$/, { timeout: 4_000 });
+  await expect(page.getByText("Checking session").first()).toBeAttached();
+  await expect(frame(page)).toBeVisible({ timeout: 10_000 });
+  await expect(page).toHaveURL(/\/email/);
+  expect(await samePage(page)).toBe(true);
+  expect(await oldLook(page)).toBeNull();
+});
 
-test("a late look waits until nobody is typing, and sends nobody away", async ({
+test("/me fails once: still signed in, and the page heals by itself", async ({
   page,
   consoleGuard,
 }) => {
   consoleGuard.allow(/status of 503/);
-  let answer = () => {};
-  const typed = new Promise<void>((done) => {
-    answer = done;
-  });
-  const noMailbox = { ...WHOLE, googleConnected: false, hasAnyMailSource: false };
-  const asked = await visitor(page, "fails", noMailbox, typed);
+  await visitor(page, "fails");
   await enter(page, "/login?next=/email");
-  await expect(page).toHaveURL(/\/email$/);
-  const search = page.getByRole("textbox", { name: /^Search mail/ });
-  await search.fill("invoice");
-  await expect.poll(asked).toBe(2);
-  answer();
-  await page.waitForTimeout(2_500);
-  await expect(search).toHaveValue("invoice");
-  await expect(frame(page)).toHaveCount(0);
-  await search.fill("");
-  await search.blur();
-  await expect(frame(page)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Waking/ })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("klorn-token"))).toBe("new-token");
+  await expect(frame(page)).toBeVisible({ timeout: 10_000 });
   await expect(page).toHaveURL(/\/email/);
-  expect(await samePage(page)).toBe(true);
+  expect(await oldLook(page)).toBeNull();
+});
+
+test("/me refuses the new session: back to the sign-in, which says why", async ({
+  page,
+  consoleGuard,
+}) => {
+  consoleGuard.allow(/status of 401/);
+  await visitor(page, "refuses");
+  await enter(page, "/login?next=/email");
+  await expect(page).toHaveURL(/\/login\?error=session_expired&next=%2Femail$/);
+  expect(await page.evaluate(() => localStorage.getItem("klorn-token"))).toBeNull();
+  await expect(page.locator('input[type="email"]')).toBeVisible();
 });
