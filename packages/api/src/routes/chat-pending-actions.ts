@@ -43,6 +43,9 @@ import { noteReplyIfSent } from "../judge/user-outcome.js";
 import { recipientFromToolArgs, recordFeedback } from "../learning/feedback.js";
 import { chatSendHoldUntil, scheduleHeldChatSend } from "../mail/send-queue.js";
 import { logDbFailure } from "../report-db-failure.js";
+import { checkAtSend, markOf } from "../support-reply/at-send.js";
+import { supportReplyOpenTo } from "../support-reply/flag.js";
+import { closeReady, readyMark } from "../support-reply/store.js";
 
 /**
  * Mint an ActionReceipt for the about-to-execute floor action. The receipt
@@ -132,11 +135,21 @@ const DRAFT_CHANGED = approveError(
   "DRAFT_CHANGED",
 );
 
+const REPLY_OUTDATED = approveError(
+  "This conversation went on after the reply was written, so it was not sent.",
+  "REPLY_OUTDATED",
+);
+
+/** The anchor message holds what the server knows of a support reply; read only while it is open. */
+const withSupportReply = (userId: string) =>
+  supportReplyOpenTo(userId) ? { message: { select: { metadata: true } } } : {};
+
 interface ListedAction {
   status: string;
   toolName: string;
   toolArgs: unknown;
   result: string | null;
+  message?: { metadata: unknown } | null;
 }
 
 /**
@@ -181,7 +194,9 @@ async function clientFields(userId: string, actions: readonly ListedAction[]) {
     const chosen = sends ? sendInboxOf(action.toolArgs) : null;
     // An answered mail that is gone leaves the account unknown, as it does for the executor.
     const inbox = target ? (inboxOf.get(target) ?? chosen) : (chosen ?? "primary");
+    const mark = sends ? readyMark(action.message?.metadata) : null;
     return {
+      ...(mark ? { supportReply: { points: mark.points } } : {}),
       outcome: approvalOutcome(action),
       draftVersion: draftVersion(action.toolName, action.toolArgs),
       fromInbox: !sends || (target && !answered) ? null : inbox,
@@ -271,6 +286,7 @@ export async function chatRoutes(app: FastifyInstance) {
         result: string | null;
         createdAt: Date;
         conversation?: { id: string; title: string | null } | null;
+        message?: { metadata: unknown } | null;
       };
       const actions = (await db.pendingAction.findMany({
         where: { userId, ...(statusFilter ? { status: statusFilter as ActionStatus } : {}) },
@@ -278,6 +294,7 @@ export async function chatRoutes(app: FastifyInstance) {
         take: 100,
         include: {
           conversation: { select: { id: true, title: true } },
+          ...withSupportReply(userId),
         },
       })) as PendingActionRow[];
       const fields = await clientFields(userId, actions);
@@ -339,10 +356,13 @@ export async function chatRoutes(app: FastifyInstance) {
         reasoning: string | null;
         result: string | null;
         createdAt: Date;
+        message?: { metadata: unknown } | null;
       };
+      const anchor = withSupportReply(userId);
       const actions = (await db.pendingAction.findMany({
         where: { conversationId: id },
         orderBy: { createdAt: "desc" },
+        ...("message" in anchor ? { include: anchor } : {}),
       })) as ActionRow[];
       const fields = await clientFields(userId, actions);
 
@@ -359,7 +379,8 @@ export async function chatRoutes(app: FastifyInstance) {
           } catch {
             // Malformed toolArgs — leave label null
           }
-          return { ...a, targetLabel, ...fields(a) };
+          const { message: _anchor, ...stored } = a;
+          return { ...stored, targetLabel, ...fields(a) };
         }),
       );
 
@@ -419,6 +440,16 @@ export async function chatRoutes(app: FastifyInstance) {
       const isAnotherDraft = (args: unknown) =>
         confirmed !== null && draftVersion(action.toolName, args) !== confirmed;
       if (isAnotherDraft(toolArgs)) return reply.code(409).send(DRAFT_CHANGED);
+
+      // A support reply whose conversation went on may not be sent any more: closed, and said so
+      // now. "unknown" (Gmail did not answer) goes on; the outbox asks again before it sends.
+      if (
+        action.toolName === "send_email" &&
+        (await checkAtSend(userId, actionId, toolArgs)).kind === "outdated"
+      ) {
+        await closeReady(userId, actionId);
+        return reply.code(409).send(REPLY_OUTDATED);
+      }
 
       // Undo send (MAIL_V3, mail/send-queue.ts): a send_email is held for the
       // user's delay — written due at the end of the hold, run then, and
@@ -593,7 +624,10 @@ export async function chatRoutes(app: FastifyInstance) {
     { schema: { params: actionIdParamSchema, body: draftEditBodySchema } },
     async (request, reply) => {
       const userId = getUserId(request);
-      if (!chatDraftEditOpenTo(userId)) return reply.code(404).send({ error: "Not found" });
+      const anyDraft = chatDraftEditOpenTo(userId);
+      if (!anyDraft && !supportReplyOpenTo(userId)) {
+        return reply.code(404).send({ error: "Not found" });
+      }
       const { actionId } = request.params as { actionId: string };
       const edit = request.body as { to?: string; subject?: string; body?: string };
 
@@ -611,6 +645,12 @@ export async function chatRoutes(app: FastifyInstance) {
       const current = (
         typeof action.toolArgs === "string" ? JSON.parse(action.toolArgs) : (action.toolArgs ?? {})
       ) as Record<string, unknown>;
+      // A support reply can always be edited by its owner, and goes to the desk's address only.
+      const supportReply = await markOf(userId, actionId, current);
+      if (!anyDraft && !supportReply) return reply.code(404).send({ error: "Not found" });
+      if (supportReply && edit.to !== undefined && edit.to.trim() !== supportReply.to) {
+        return reply.code(400).send({ error: "This reply goes to the sender of the mail only" });
+      }
       const before = {
         to: typeof current.to === "string" ? current.to : "",
         subject: typeof current.subject === "string" ? current.subject : "",
@@ -629,7 +669,12 @@ export async function chatRoutes(app: FastifyInstance) {
         keptAccount(current),
       );
       if (!validation.ok) return reply.code(400).send({ error: validation.error });
-      const { toolArgs, description } = validation.proposal;
+      const { description } = validation.proposal;
+      const toolArgs = {
+        ...validation.proposal.toolArgs,
+        // The edit changes the words, not what the reply is or which mail it answers.
+        ...(supportReply ? { support_reply: true } : {}),
+      };
       const changed = (["to", "subject", "body"] as const).filter(
         (field) => toolArgs[field] !== before[field],
       );
@@ -641,7 +686,7 @@ export async function chatRoutes(app: FastifyInstance) {
           where: { id: actionId, userId, status: "PENDING" },
           data: {
             toolArgs: toolArgs as unknown as Prisma.InputJsonValue,
-            reasoning: description,
+            ...(supportReply ? {} : { reasoning: description }),
           },
         });
         if (written.count === 0) {
@@ -666,7 +711,7 @@ export async function chatRoutes(app: FastifyInstance) {
       return {
         id: actionId,
         toolArgs,
-        reasoning: changed.length > 0 ? description : action.reasoning,
+        reasoning: changed.length > 0 && !supportReply ? description : action.reasoning,
       };
     },
   );

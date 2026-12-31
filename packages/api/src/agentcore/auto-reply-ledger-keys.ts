@@ -14,15 +14,29 @@
 /** Every claim written today starts with this (rule and auto-mode alike). */
 export const REPLY_LEDGER_PREFIX = "auto-reply:";
 const LEGACY_AUTO_MODE_PREFIX = "auto-mode-reply:";
+/**
+ * A mail of a support desk that support-reply/ has taken (SUPPORT_REPLY). Not a send: the owner
+ * was told, or a reply lies ready for them. Both unattended paths leave such a mail alone, and
+ * the daily cap and the sent-origin labels do not count it.
+ */
+export const SUPPORT_REPLY_PREFIX = "support-reply:";
+
+export function supportReplyKey(gmailId: string): string {
+  return `${SUPPORT_REPLY_PREFIX}${gmailId}`;
+}
 
 /** The key new claims are written under (both paths). */
 export function replyLedgerKey(gmailId: string): string {
   return `${REPLY_LEDGER_PREFIX}${gmailId}`;
 }
 
-/** Every key that reads as "an unattended reply already claimed this mail". */
+/** Every key that says "no unattended reply to this mail any more": answered, or taken. */
 export function replyLedgerKeys(gmailId: string): string[] {
-  return [replyLedgerKey(gmailId), `${LEGACY_AUTO_MODE_PREFIX}${gmailId}`];
+  return [
+    replyLedgerKey(gmailId),
+    `${LEGACY_AUTO_MODE_PREFIX}${gmailId}`,
+    supportReplyKey(gmailId),
+  ];
 }
 
 /**

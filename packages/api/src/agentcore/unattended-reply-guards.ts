@@ -76,7 +76,7 @@ export function isMachineOrListMail(email: ListSignals): boolean {
   return LOOP_PRONE_LOCAL_PART.test(local);
 }
 
-async function isOwnAddress(userId: string, address: string): Promise<boolean> {
+export async function isOwnAddress(userId: string, address: string): Promise<boolean> {
   // The primary Google address can differ from the account email (signed up
   // with Apple, or another address): it is the user's own just the same.
   const [user, linked, tokens] = await Promise.all([

@@ -1730,6 +1730,10 @@ model AutomationConfig {
   autoTidyCodesAt        DateTime?
   /// Three restores in a day turned both off; null once the user turns one on again.
   autoTidyStoppedAt      DateTime?
+  /// Support replies (support-reply/): this account's own switch. On by default, because the
+  /// feature is opened for every account at once (founder, 2026-12-31) and each may opt out;
+  /// read only while SUPPORT_REPLY is open.
+  supportReplies         Boolean   @default(true)
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @updatedAt
 }

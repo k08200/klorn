@@ -16,6 +16,7 @@ import {
   SendOutcomeUnknownError,
 } from "../mail/providers/send-outcome-unknown.js";
 import { classifyFailure, type ProviderFailureCode } from "../public-failure.js";
+import { SupportReplyOutdatedError } from "../support-reply/outdated-error.js";
 import { FloorReceiptRequiredError } from "./floor-receipt-error.js";
 
 /** A tool argument the model got wrong. The message names the parameter, nothing else. */
@@ -100,6 +101,12 @@ function klornWritten(err: unknown): ToolFailure | null {
     return {
       error:
         "Tool refused: the approved action changed or its approval is outdated; it needs approval again.",
+      code: "ACTION_REFUSED",
+    };
+  }
+  if (err instanceof SupportReplyOutdatedError) {
+    return {
+      error: "Not sent: this conversation went on after the reply was written.",
       code: "ACTION_REFUSED",
     };
   }

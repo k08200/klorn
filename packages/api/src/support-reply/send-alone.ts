@@ -14,12 +14,16 @@ const NUMBER_RE = /[A-Z0-9]+(?:-[A-Z0-9]+)+|[A-Z]*\d{3,}[A-Z0-9]*|\d+(?:[.,:]\d+
 const plain = (s) => s.replace(/[,\s]/g, "").toUpperCase();
 
 export const numbersIn = (text) =>
-  [...new Set((text.match(NUMBER_RE) ?? []).map(plain))].filter((n) => (n.match(/\d/g) ?? []).length >= 3);
+  [...new Set((text.match(NUMBER_RE) ?? []).map(plain))].filter(
+    (n) => (n.match(/\d/g) ?? []).length >= 3,
+  );
 
 /** Every number in the reply must be in the facts, digit by digit. */
 export function inventedNumbers(reply, facts) {
   const known = plain(facts);
-  return numbersIn(reply).filter((n) => !known.includes(n) && !known.includes(n.replace(/^0+/, "")));
+  return numbersIn(reply).filter(
+    (n) => !known.includes(n) && !known.includes(n.replace(/^0+/, "")),
+  );
 }
 
 /** The case or order number of the matter: letters and digits joined, as in "SD-41877". */
@@ -51,15 +55,25 @@ export function changedTerms(mail, history) {
   return [...new Set(digits(mail.body).map(Number))].filter((n) => !known.has(n));
 }
 
-const AUTOMATIC_RE = /(?:^|<)(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|notifications?)[^@]*@/i;
+const AUTOMATIC_RE =
+  /(?:^|<)(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|notifications?)[^@]*@/i;
 
 /**
  * Reasons why this reply may not go out alone. Empty: it may.
  *  matter: the text of the open matter it belongs to; facts: history, calendar, matters, mail.
  */
-export function stopReasons({ reply, mail, matter, facts, history = "", approval = false, otherMatters = [] }) {
+export function stopReasons({
+  reply,
+  mail,
+  matter,
+  facts,
+  history = "",
+  approval = false,
+  otherMatters = [],
+}) {
   const out = [];
-  if (asksForSomethingSecret(mail)) out.push("FINAL: it asks for a card, an account, an identity paper or a code");
+  if (asksForSomethingSecret(mail))
+    out.push("FINAL: it asks for a card, an account, an identity paper or a code");
   if (isNewAddress(mail.from, history)) out.push("FINAL: the address is new");
   if (approval) {
     const changed = changedTerms(mail, history);
@@ -74,8 +88,11 @@ export function stopReasons({ reply, mail, matter, facts, history = "", approval
   const own = caseNumbersIn(matter ?? "");
   const said = plain(reply);
   const missing = own.filter((n) => !said.includes(n));
-  if (own.length && missing.length === own.length) out.push(`the number of the matter is missing: ${own.join(", ")}`);
-  const foreign = otherMatters.flatMap(caseNumbersIn).filter((n) => !own.includes(n) && said.includes(n));
+  if (own.length && missing.length === own.length)
+    out.push(`the number of the matter is missing: ${own.join(", ")}`);
+  const foreign = otherMatters
+    .flatMap(caseNumbersIn)
+    .filter((n) => !own.includes(n) && said.includes(n));
   if (foreign.length) out.push(`it brings up another matter: ${[...new Set(foreign)].join(", ")}`);
   return out;
 }
@@ -98,6 +115,9 @@ export function signedByAi(reply, lang, owner) {
     {
       ko: owner ? `이 답장은 ${owner} 님의 AI 비서가 썼습니다.` : "이 답장은 AI 비서가 썼습니다.",
       zh: owner ? `本邮件由${owner}的 AI 助理撰写。` : "本邮件由 AI 助理撰写。",
-    }[lang] ?? (owner ? `This mail was written by ${owner}'s AI assistant.` : "This mail was written by an AI assistant.");
+    }[lang] ??
+    (owner
+      ? `This mail was written by ${owner}'s AI assistant.`
+      : "This mail was written by an AI assistant.");
   return `${reply.trim()}\n\n${line}`;
 }

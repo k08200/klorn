@@ -51,12 +51,15 @@ import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.
 import { classifyFailure, failureFacts } from "../public-failure.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { stableStringify } from "../stable-json.js";
+import { checkAtSend } from "../support-reply/at-send.js";
+import { SupportReplyOutdatedError } from "../support-reply/outdated-error.js";
 import { stripUntrusted } from "../untrusted.js";
 import { pushNotification } from "../websocket.js";
 import { executeToolCall } from "./tool-executor.js";
 import {
   isToolFailureCode,
   type ToolFailureCode,
+  ToolUnavailableError,
   TRANSIENT_TOOL_FAILURE_CODES,
   toolFailure,
   toolFailureText,
@@ -141,6 +144,7 @@ export function isTransientToolError(err: unknown): boolean {
     name === "ActionReceiptMismatchError" ||
     name === "ActionReceiptSchemaError" ||
     name === "ToolValidationError" ||
+    name === "SupportReplyOutdatedError" ||
     // The provider may have delivered it: a retry can send twice.
     name === "SendOutcomeUnknownError"
   ) {
@@ -358,9 +362,11 @@ async function runOutboxAttempt(
     // PendingAction.result and the response to the approve route.
     // The approved action this row replays: the executor checks the approval
     // itself before a calendar change (tool-executor.ts, APPROVAL_REQUIRED_TOOLS).
+    const supportReply = await maySendSupportReply(row, args);
     result = stripUntrusted(
       await executeToolCall(row.userId, row.toolName, args, receipt, {
         approvedActionId: row.pendingActionId,
+        ...(supportReply ? { threadReply: true } : {}),
       }),
     );
 
@@ -406,6 +412,26 @@ async function runOutboxAttempt(
   }
   await onOutboxCompleted(row, result);
   return { kind: "completed", result };
+}
+
+/**
+ * A reply that support-reply/ laid ready goes out only while its mail is still the last word of the
+ * conversation: looked at now, because the approval may lie a hold or a retry back. True for such a
+ * reply, false for every other action (no query). Throws before anything is sent.
+ */
+async function maySendSupportReply(
+  row: OutboxRow,
+  args: Record<string, unknown>,
+): Promise<boolean> {
+  if (row.toolName !== "send_email") return false;
+  const check = await checkAtSend(row.userId, row.pendingActionId, args);
+  if (check.kind === "outdated") throw new SupportReplyOutdatedError();
+  if (check.kind === "unknown") {
+    throw new ToolUnavailableError(
+      "Not sent yet: Gmail is temporarily not answering. Klorn will try again.",
+    );
+  }
+  return check.kind === "current";
 }
 
 /** Persist a failed attempt: back to QUEUED with backoff, or DEAD. */

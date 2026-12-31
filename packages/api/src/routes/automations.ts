@@ -24,6 +24,7 @@ import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { URGENT_EMAIL_TITLES } from "../notify/notification-strings.js";
 import { effectiveTier } from "../org/effective-tier.js";
 import { SHIPPED_LANGUAGES, toShippedLanguage } from "../shipped-languages.js";
+import { supportReplyOpenTo } from "../support-reply/flag.js";
 import { normalizeTimeZone, normalizeTimeZoneMode, parseTimeZoneInput } from "../time-zone.js";
 
 function sanitizeAlwaysAllowedTools(value: unknown): string[] {
@@ -55,6 +56,11 @@ function interruptBudgetFields(userId: string, value: number | null) {
     interruptBudgetDefault: resolveInterruptBudget(process.env),
     interruptBudgetMax: MAX_USER_INTERRUPT_BUDGET,
   };
+}
+
+/** The account's own switch for support replies; absent while the feature is closed to it. */
+function supportReplyFields(userId: string, value: boolean) {
+  return supportReplyOpenTo(userId) ? { supportReplies: value } : {};
 }
 
 export async function automationRoutes(app: FastifyInstance) {
@@ -110,6 +116,7 @@ export async function automationRoutes(app: FastifyInstance) {
       // autoReplyGuideline is null.
       autoReplyGuidelineDefault: DEFAULT_AUTO_REPLY_GUIDELINE,
       ...interruptBudgetFields(userId, config.interruptBudget),
+      ...supportReplyFields(userId, config.supportReplies),
     };
   });
 
@@ -151,6 +158,8 @@ export async function automationRoutes(app: FastifyInstance) {
       "autoReplyGuideline",
       // Only for users under policy v3; ignored like any unknown key otherwise.
       ...(isJudgeV3PolicyEnabled(userId) ? ["interruptBudget"] : []),
+      // Only while the feature is open to the user; ignored otherwise.
+      ...(supportReplyOpenTo(userId) ? ["supportReplies"] : []),
     ];
     const data: Record<string, unknown> = {};
     for (const key of allowed) {
@@ -211,6 +220,10 @@ export async function automationRoutes(app: FastifyInstance) {
       }
     }
 
+    if ("supportReplies" in data && typeof data.supportReplies !== "boolean") {
+      return reply.code(400).send({ error: "Invalid supportReplies" });
+    }
+
     // Validate alwaysAllowedTools — only MEDIUM-risk tools from the whitelist
     // are permitted. Drop unknown or HIGH-risk tool names silently.
     if ("alwaysAllowedTools" in data) {
@@ -262,6 +275,7 @@ export async function automationRoutes(app: FastifyInstance) {
       // autoReplyGuideline is null.
       autoReplyGuidelineDefault: DEFAULT_AUTO_REPLY_GUIDELINE,
       ...interruptBudgetFields(userId, config.interruptBudget),
+      ...supportReplyFields(userId, config.supportReplies),
     };
   });
 

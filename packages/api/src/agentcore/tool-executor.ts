@@ -263,6 +263,12 @@ export interface ExecuteToolCallOptions {
    * when it names an action the user approved (approvedActionMatches).
    */
   approvedActionId?: string;
+  /**
+   * The approved reply belongs in the conversation of the mail it answers, and that mail was named
+   * by the server, not by a model (support-reply/, checked by action-outbox.ts). A desk finds its
+   * case by the conversation. Outside the hashed bytes, like every threading value.
+   */
+  threadReply?: boolean;
 }
 
 /** In-band refusal for a calendar change with no matching approval; never retried. */
@@ -443,7 +449,9 @@ async function executeToolCallInternal(
                 ...(await resolveReplyThreading(actions, userId, source)),
                 autoSubmitted: "auto-replied" as const,
               }
-            : {};
+            : opts.threadReply && source
+              ? await resolveReplyThreading(actions, userId, source)
+              : {};
         const sent = await actions.sendEmail(userId, to, subject, body, [], {
           ...unattendedOptions,
           linkedInboxAccountId,

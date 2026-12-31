@@ -38,6 +38,20 @@ export interface ApprovalClientFields {
   draftVersion: string | null;
   /** The account a mail leaves from: "primary" or a linked inbox id; null when unknown or not a mail. */
   fromInbox: string | null;
+  /**
+   * A reply to a support desk that Klorn wrote and a person sends (SUPPORT_REPLY). Absent on every
+   * other row and while the feature is off.
+   */
+  supportReply?: SupportReplyFields;
+}
+
+/**
+ * The owner sends it, edits it first (`PATCH /api/chat/pending-actions/:id`, subject and body) or
+ * dismisses it (reject). It goes to the desk's own address only.
+ */
+export interface SupportReplyFields {
+  /** What to look at before sending, in the owner's language; shown above the text. */
+  points: string[];
 }
 
 /** Body of `POST /api/chat/pending-actions/:id/approve`. All optional. */
@@ -54,6 +68,8 @@ export interface ApproveActionRequest {
 export type ApproveErrorCode =
   /** 409: the draft is not the one that was shown. Nothing ran. */
   | "DRAFT_CHANGED"
+  /** 409: the conversation went on after this support reply was written. Nothing ran; it is closed. */
+  | "REPLY_OUTDATED"
   /** 400 / 409: decided before, perhaps by an approval whose answer was lost. */
   | "ACTION_ALREADY_DECIDED"
   /** 502: the answer to the send was lost; it may have gone out. */

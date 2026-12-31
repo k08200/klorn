@@ -140,6 +140,7 @@ import { draftReplyForEmailId } from "./routes/email-replies.js";
 import { recordSchedulerTick, registerScheduler } from "./scheduler-heartbeat.js";
 import { createSchedulerLease } from "./scheduler-lease.js";
 import { captureError } from "./sentry.js";
+import { runSupportReplies } from "./support-reply/sweep.js";
 import {
   localDateKey,
   localDayUtcRange,
@@ -1871,6 +1872,12 @@ async function syncLinkedOnlyMailbox(userId: string): Promise<void> {
   }
 }
 
+/** Takes the new mails of support desks; reading and answering them goes on beside the tick. */
+async function startSupportReplies(userId: string, plan: string, role?: string): Promise<void> {
+  const { done } = await runSupportReplies({ userId, plan, role });
+  void track("support-replies", done);
+}
+
 /**
  * The steps that follow a Gmail sync in the primary block, for a user without a
  * primary Google token: summaries (with candidate intake) and the re-judging of
@@ -2255,6 +2262,12 @@ async function runUserCycle(
         // action. Keep the local/Gmail records intact so the user can audit
         // EVE's classification and approve any cleanup later.
 
+        // Mails of support desks (SUPPORT_REPLY, OFF by default; support-reply/sweep.ts).
+        // Before the two unattended paths, which leave a mail alone once it is taken here.
+        // What waits for the model runs beside the tick.
+        progress.step = "support-replies";
+        await startSupportReplies(config.userId, configUserPlan, configUserRole);
+
         // Auto-reply: check rules for newly synced emails (dedup by gmailId)
         // Requires TEAM+ plan for auto-reply
         //
@@ -2534,6 +2547,8 @@ async function runUserCycle(
     if (linkedGoogleUserIds.has(config.userId)) {
       progress.step = "linked-only-mailbox";
       await syncLinkedOnlyMailbox(config.userId);
+      progress.step = "support-replies";
+      await startSupportReplies(config.userId, configUserPlan, configUserRole);
     }
     progress.step = "no-primary-summaries";
     await finishMailWithoutPrimary(config.userId, configUserPlan, configUserRole);
