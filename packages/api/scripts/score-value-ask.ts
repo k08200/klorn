@@ -31,7 +31,6 @@ import {
   valueAskPrompt,
   valueHints,
 } from "../src/mail/value-ask.js";
-import { localDateKey } from "../src/time-zone.js";
 
 interface Mail {
   id: string;
@@ -75,7 +74,8 @@ const bills = load<BillItem>("bill").map((group) => ({
   mails: group.mails.map((mail, i) => ({ ...mail, id: `${group.id}#${i}` })),
 }));
 const all: Mail[] = [...coupons, ...bills.flatMap(({ mails }) => mails)];
-const dayOf = (mail: Mail) => localDateKey(new Date(mail.receivedAt), "Asia/Seoul");
+/** The reader's own day: the sets write the time with the reader's offset. */
+const dayOf = (mail: Mail) => mail.receivedAt.slice(0, 10);
 const hintsOf = (mail: Mail) => valueHints({ ...mail, labels: mail.labels ?? [] });
 const asked = all.filter((mail) => hintsOf(mail).gift || hintsOf(mail).bill);
 
@@ -89,7 +89,7 @@ function tokensOf(text: string, latin: number, cjk: number): number {
   return (text.length - dense) / latin + dense * cjk;
 }
 const promptOf = (mail: Mail) => {
-  const { system, user } = valueAskPrompt(maskMail(mail));
+  const { system, user } = valueAskPrompt(maskMail(mail), dayOf(mail));
   return system + user;
 };
 /** `tool`: what the provider adds for an answer in JSON. */
@@ -100,10 +100,10 @@ const { acceptsForcedToolChoice, THINKING_HEADROOM_TOKENS } = await import(
   "../src/providers/anthropic-native.js"
 );
 const thinking = acceptsForcedToolChoice(model) ? 0 : THINKING_HEADROOM_TOKENS;
-const highOf = (mail: Mail) => priceUsd(mail, 2.5, 1.8, 800, VALUE_ASK_MAX_TOKENS + thinking);
+const highOf = (mail: Mail) => priceUsd(mail, 2.5, 1.8, 1_000, VALUE_ASK_MAX_TOKENS + thinking);
 /** After so many answers the whole price is worked out anew; past the limit, it stops there. */
 const TRIAL = 40;
-const likely = asked.reduce((sum, mail) => sum + priceUsd(mail, 3.6, 1.1, 400, 60), 0);
+const likely = asked.reduce((sum, mail) => sum + priceUsd(mail, 3.6, 1.1, 600, 80), 0);
 const high = asked.reduce((sum, mail) => sum + highOf(mail), 0);
 console.log(
   `${files.coupon ? "set from files" : `set ${SET}`}: ${all.length} mails, ${asked.length} asked about; ${model}: about $${likely.toFixed(3)}, at most $${high.toFixed(3)}`,
