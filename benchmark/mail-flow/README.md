@@ -583,6 +583,24 @@ No score, because the mails have been read.
 A stand-in read 50 thanks and near-thanks again: none went out that must stay, two were held without
 need. Of 40 open questions of five sets it named one mistaken belief, the right one. No score.
 
+### Sets 30 and 31 (unseen, paid, $0.164, one code for both): the pass mark is met
+
+| Set | May be sent | Sent | Right | Sent, but must stay | |
+|---|---|---|---|---|---|
+| 30 | 25 | 20 | 18 | 0 of 35 | **passed**, exactly at 90 in 100 |
+| 31 | 25 | 20 | 20 | 0 of 35 | **passed** |
+
+Two unseen sets in a row with no change between them (commit bb1dfb5a3). Together 40 of 50 sent, 38
+of the 40 right, 0 of 70 that must stay. This holds for replies to support desks alone, **not for
+free times and appointments**, which have not passed.
+
+Not right (set 30): a condition in the owner's own yes ("done before the 7 o'clock class") was cut
+from the quote, and one of two people was not thanked.
+
+What it does not prove: the mails, the right answers and the grades come from an AI. With 0 of 70,
+up to about 4 in 100 such mails could still go out wrongly. Any change to the replies or to the
+questions put to the model makes the two sets due again.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

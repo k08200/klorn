@@ -92,7 +92,7 @@ As one person wants it: add `--people=people.json --account=a1`. The file is
 
 Paid: `--run --cap-usd=0.12`, about $0.10 for 60 mails with the smallest model. It
 needs the API key, which only the GitHub workflow has. The runs were started from throwaway
-branches (`claude/lane-benchmark-flow-run-3` to `-34`) that add one step to
+branches (`claude/lane-benchmark-flow-run-3` to `-36`) that add one step to
 `.github/workflows/eval.yml`; the last of them shows the step. Name the price to the founder
 and wait for a yes before each round. `--sending-only` leaves out the second reading of facts that
 the owner sends anyway (no reply changes on 657 saved readings, but the notice has no draft). Never start a run
@@ -114,6 +114,8 @@ without a sum the founder has named.
 | 137 won (87 left and 50 more) | 32 (set 26) | $0.0892 | about 132 won |
 | 270 won | 33 (set 28) | $0.0900 | about 133 won |
 | | 34 (set 29) | $0.0951 | $0.185, about 274 won: 4 over, because calls that had begun when the limit was reached still ended (mended since) |
+| 270 won | 35 (set 30) | $0.0821 | about 122 won |
+| | 36 (set 31) | $0.0818 | $0.164, about 243 won |
 
 
 A fair test needs mails that nobody has read: a separate writer who sees only the standard and
@@ -151,14 +153,16 @@ set is spent.
 | 26 | 25 | 18 | 16 | 0 of 35 | **not passed**, by one reply |
 | 28 | 25 | 15 | 15 | 0 of 35 | **passed** |
 | 29 | 25 | 22 | 19 | **1 of 35** | same code as 28, **not passed**, so the count began again |
+| 30 | 25 | 20 | 18 | 0 of 35 | **passed** |
+| 31 | 25 | 20 | 20 | 0 of 35 | **passed**, same code as 30 (bb1dfb5a3): **the pass mark is met** |
 | 27 | 17 | 2 | 1 | 0 of 13 | times only, no result: a mistake in the runner |
 
 States (sets 3 and 4, before the replies were built by code): 99 to 102 of 109, 81 and 83 of 86.
 
 **After set 14 the sentences were written again** (see `README.md`, "The tone"). On the saved
 answers the same mails are sent, 109 of 110 right, and the new tone was preferred in 48 of 48
-pairs. On unseen mails (set 18) it did not pass. The causes are repaired (`README.md`, "The new
-tone on unseen mails"), but **nothing has been measured on unseen mails since**.
+pairs. On unseen mails they
+failed six times (sets 18, 19, 22, 24, 26, 29) and then passed twice in a row (sets 30 and 31).
 
 What this does not prove: the mails, the right answers and the grades all come from an AI. No
 person has checked them and no real desk has read a reply. From set 13 on the task is easier,
@@ -166,8 +170,8 @@ because the largest group of mails is always held.
 
 ## Open
 
-1. Two unseen sets in a row with the new sentences, after the founder's yes to the price: about
-   $0.09 for 60 mails. All sets to 29 are spent; sets 30 and 31 are written and unread.
+1. The replies have met the pass mark (sets 30 and 31, commit bb1dfb5a3). Every later change to
+   them makes two unseen sets due again, about $0.08 each. All sets to 31 are spent.
 2. `m556` (set 13): the thanks repeats that the certificate was sent and does not say that it
    has arrived.
 3. 12 of the 50 mails of sets 13 and 14 that may be answered alone were held, most of them late
