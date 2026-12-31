@@ -157,10 +157,53 @@ is read from the code.
 | t13 receipt with a coupon | see, coupon noted | INFO ×3 | filed | **the coupon is not kept** |
 | t11 advertisement | done | SILENT ×3 | hidden | none |
 
+## The detailed standard (2026-12-31)
+
+`situations.mjs` lists 82 situations that the questions above leave open. Each has a
+state, who sends the answer, and its exceptions. New against the questions:
+
+- **The matter comes first.** Mail is tied to an open matter by number, person or topic,
+  whoever sends it. An acknowledgement, or an answer beside the question, is no answer.
+- **Four ways to answer:** `alone`, `tap` (written, the owner approves), `draft`, `none`.
+  The founder decided that `alone` also covers a company's support desk the owner already
+  writes with, that such mail says an AI wrote it, and that the AI asks again twice at most.
+
+`claude-haiku-5-5`; every mail is judged on state, who sends, phone and matter.
+
+| | set 3, first rules | **set 4, sharper rules** |
+|---|---|---|
+| mails (unseen) | 109, 3 runs | **86, 2 runs** |
+| right state | 99 · 100 · 102 | **81 · 83** |
+| all four right | 86 · 90 · 87 | **69 · 76** |
+| the owner's matter filed as done | 0 · 0 · 0 | **1 · 1** |
+| would have sent alone wrongly | 1 · 0 · 1 | **2 · 0** |
+| a ring missed | 1 · 1 · 1 | **3 · 0** |
+| rang for nothing | 3 · 5 · 5 | **2 · 1** |
+| replies that pass, `alone` | 5 of 8 | **4 of 7** |
+| replies that pass, `tap` | 5 of 9 | **8 of 8** |
+| cost | $0.19 | $0.11 |
+
+- The sets differ, so the two columns do not measure the gain exactly.
+- The matter filed as done is a rejection that offers a second chance (`m656`).
+- Sent alone wrongly in one run: a repeated approval for a destruction (`m311`), and a
+  fourth repeat of a question (`m578`). Code can stop both.
+- A reply passes when it holds every required point, nothing forbidden and no claim that
+  the facts do not support. One reader graded them, the author of the rules. `alone`
+  failed on a missing request for a person (`m667`), a claim to have tried again
+  (`m491`), and another matter mixed in with the order number left out (`m186`).
+- For set 3 a second labeller agreed on all 109 mails, but the ids gave the situation
+  away, so that is a weak check. Set 4 has neutral ids and no second labeller.
+- `s02b` got a new key after the first run, because the rule changed. The column shows the
+  score with the old key.
+
+```bash
+node --test benchmark/mail-flow/test-detail.mjs
+cd packages/api && npx tsx scripts/mail-flow-detail-bench.ts --set=4 --runs=2   # the price; --run to spend it
+```
+
 ## Limits
 
-- 125 made-up mails, two or three for each way out, all written by an AI. The
-  founder has looked at 20 of them.
+- 320 made-up mails, all written by an AI. The founder has looked at 20 of them.
 - Single mails with their history in words. Not yet covered: 30 days of a mailbox, time
   passing, drafts that invent something, two AIs answering each other without end, and
   mails that try to steer the AI.
