@@ -90,7 +90,17 @@ interface FormAnswer {
   addressLength?: number;
 }
 /** No, or yes with the place of the asking sentence in ownWords (-1: not found). */
-type Answer = FormAnswer & ({ request: false } | { request: true; at: number; length: number });
+type Answer = FormAnswer &
+  (
+    | { request: false /** The model's answer could not be read. */; unreadable?: true }
+    | {
+        request: true;
+        at: number;
+        length: number;
+        /** Put here by rememberRequest, not by the model. */
+        byRules?: true;
+      }
+  );
 
 interface UserReads {
   answers: Map<string, Answer>;
@@ -134,7 +144,11 @@ function readAnswer(meta: unknown): { emailId: string; answer: Answer } | null {
       ? { addressAt, addressLength }
       : {}),
   };
-  if (request !== true) return { emailId, answer: { ...ofForm, request: false } };
+  if (request !== true) {
+    const { unreadable } = meta as Record<string, unknown>;
+    const doubt = unreadable === true ? { unreadable: true as const } : {};
+    return { emailId, answer: { ...ofForm, request: false, ...doubt } };
+  }
   return {
     emailId,
     answer: {
@@ -238,11 +252,21 @@ export function modelReadRequestIds(userId: string): string[] {
     .reverse();
 }
 
-/** The asking sentence of a mail the model read as a request, else null. */
-function modelReadReason(mail: ModelReadMail, userId: string): string | null {
+/** Whether the model read this mail and said it is no request. An unreadable answer says nothing. */
+export function modelReadSaidNo(userId: string, emailId: string): boolean {
+  if (!quoteRequestModelReadOpenTo(userId)) return false;
+  const answer = ready.get(userId)?.answers.get(emailId);
+  return answer?.request === false && !answer.unreadable;
+}
+
+/**
+ * The asking sentence of a mail the model read as a request, else null.
+ * `modelOnly`: nor where rememberRequest put it there.
+ */
+function modelReadReason(mail: ModelReadMail, userId: string, modelOnly = false): string | null {
   if (!quoteRequestModelReadOpenTo(userId)) return null;
   const answer = ready.get(userId)?.answers.get(mail.id);
-  if (!answer?.request) return null;
+  if (!answer?.request || (modelOnly && answer.byRules)) return null;
   const own = ownWords(mail);
   const quoted = answer.at < 0 ? "" : own.slice(answer.at, answer.at + answer.length);
   return quoted || mail.subject.trim() || cutText(own, 240);
@@ -251,12 +275,13 @@ function modelReadReason(mail: ModelReadMail, userId: string): string | null {
 /**
  * What a customer mail asks for, as Today reads it for one user:
  * classifyCustomerRequest, then price-request-words.ts while
- * PRICE_REQUEST_WORDS_ENABLED is on, and where they find nothing and the flag is open to
+ * PRICE_REQUEST_WORDS_ENABLED is on (`byWords`), and where they find nothing and the flag is open to
  * the user, the model's remembered answer (`byModel`). With the flag closed
  * (or no user) this is classifyCustomerRequest. `chinese`
  * (CUSTOMER_REPLY_CHINESE_ENABLED): a Chinese request the model found gets the
  * deadline it states, and a known customer's Chinese mail that wants an answer
- * by a stated time is a request.
+ * by a stated time is a request. `refused` (price-request-refused.ts): a stored
+ * answer says the mail asks for no price, so its words are not believed.
  */
 export function readCustomerRequestFor(
   row: ModelReadMail,
@@ -265,20 +290,21 @@ export function readCustomerRequestFor(
   quoteOnly: boolean,
   userId?: string,
   chinese = false,
-): (CustomerRequest & { byModel?: true }) | null {
+  refused = false,
+): (CustomerRequest & { byModel?: true; byWords?: true }) | null {
   const text = row.body || row.snippet || row.subject;
   const request = classifyCustomerRequest(text, receivedAt, timeZone, quoteOnly);
   if (request) return request;
-  if (priceRequestWordsOpen()) {
+  if (!refused && priceRequestWordsOpen()) {
     const asked = readPriceRequestMail(
       { subject: row.subject, text },
       receivedAt,
       timeZone,
       chinese,
     );
-    if (asked) return asked;
+    if (asked) return { ...asked, byWords: true };
   }
-  const reason = userId === undefined ? null : modelReadReason(row, userId);
+  const reason = userId === undefined ? null : modelReadReason(row, userId, refused);
   if (reason === null) {
     return chinese && !quoteOnly ? chineseReplyDeadline(text, receivedAt, timeZone) : null;
   }
@@ -383,7 +409,7 @@ export function passOverForModel(userId: string, emailIds: Iterable<string>): vo
  */
 export function rememberRequest(userId: string, emailId: string): void {
   if (!quoteRequestModelReadOpenTo(userId)) return;
-  ready.get(userId)?.answers.set(emailId, { request: true, at: -1, length: 0 });
+  ready.get(userId)?.answers.set(emailId, { request: true, at: -1, length: 0, byRules: true });
 }
 
 /** Hands mails over to be read in the background, in the order given. */
@@ -535,7 +561,12 @@ async function read(
           at: sentence ? ownWords(mail).indexOf(sentence) : -1,
           length: sentence.length,
         }
-      : { ...ofForm, request: false };
+      : {
+          ...ofForm,
+          request: false,
+          // Else a count of "no" could not tell a no from an answer that was lost.
+          ...(sentence === undefined ? { unreadable: true as const } : {}),
+        };
   mine.waiting.delete(mail.id);
   mine.answers.set(mail.id, answer);
   if (mine.answers.size > MAX_ANSWERS_PER_USER) {
@@ -551,8 +582,6 @@ async function read(
           meta: {
             emailId: mail.id,
             ...answer,
-            // Else a count of "no" could not tell a no from an answer that was lost.
-            ...(sentence === undefined ? { unreadable: true } : {}),
             v: mail.form ? formVersion() : version(),
           },
         },

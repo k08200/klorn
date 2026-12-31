@@ -15,8 +15,6 @@ const PG_URL = vi.hoisted(() => {
   if (value) process.env.DATABASE_URL = value;
   return value;
 });
-const money = vi.hoisted(() => vi.fn(async () => true));
-vi.mock("../mail/quote-request-read-room.js", () => ({ moneyForRead: money }));
 vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: async () => ({}) }));
 vi.mock("../notify/push.js", () => ({ sendPushNotification: vi.fn() }));
 
@@ -45,7 +43,12 @@ describe.skipIf(!PG_URL)("the value question", () => {
   const logs: unknown[][] = [];
   let answer: (prompt: string) => unknown = () => ({ gift: null, bill: null });
 
-  const model = async (params: { messages: { content: unknown }[] }) => {
+  const options: Record<string, unknown>[] = [];
+  const model = async (
+    params: { messages: { content: unknown }[] },
+    given: Record<string, unknown>,
+  ) => {
+    options.push(given);
     const prompt = String(params.messages[1].content);
     asked.push(prompt);
     return { choices: [{ message: { content: JSON.stringify(answer(prompt)) } }] };
@@ -110,7 +113,6 @@ describe.skipIf(!PG_URL)("the value question", () => {
     await prisma.user.create({ data: { id: user, email: `${user}@example.test` } });
     asked.length = 0;
     answer = () => ({ gift: null, bill: null });
-    money.mockResolvedValue(true);
     resetValueAsks(model as never, 5);
   });
   afterEach(async () => {
@@ -142,14 +144,15 @@ describe.skipIf(!PG_URL)("the value question", () => {
       subject: "Sorry about your order",
       body: "We're sorry for the delay. Please use code SORRY-15-AB for 15% off your next order. It is valid until January 31, 2031.",
     };
-    money.mockResolvedValue(false);
+    const dayKey = new Date().toISOString().slice(0, 10);
+    await prisma.llmCostLedger.create({ data: { userId: user, dayKey, cents: 100_000 } });
     await arrive(mail);
-    // No money left: the rules' answer stands, and nothing was asked.
+    // Allowance used up: the rules' answer stands, and nothing was asked.
     const [kept] = await openCoupons(user);
     expect(kept).toMatchObject({ percent: 15, code: "SORRY-15-AB" });
     expect(asked).toHaveLength(0);
     await closeCoupon(user, kept.id);
-    money.mockResolvedValue(true);
+    await prisma.llmCostLedger.deleteMany({ where: { userId: user } });
     await arrive(mail);
     expect(asked).toHaveLength(1);
     expect(await openCoupons(user)).toEqual([]);
@@ -187,6 +190,22 @@ describe.skipIf(!PG_URL)("the value question", () => {
     await valueAsksDone();
     expect(asked).toEqual([]);
     expect(await prisma.keptCoupon.count({ where: { userId: user } })).toBe(0);
+  });
+
+  it("counts into the user's own daily allowance, and a spent one is no failure", async () => {
+    answer = () => {
+      throw Object.assign(new Error("spent"), { name: "DailyCostCapExceededError" });
+    };
+    options.length = 0;
+    for (let i = 0; i < 3; i++) await arrive(wash);
+    // Asked for each time: no pause, and no mail marked as asked.
+    expect(asked).toHaveLength(3);
+    expect(await answers()).toEqual([]);
+    for (const given of options) {
+      expect(given).toMatchObject({ userId: user, priority: "background", noWait: true });
+      expect(given).not.toHaveProperty("ownDailyLimit");
+      expect(given).not.toHaveProperty("reserved");
+    }
   });
 
   it("asks only once the mail has its lane, and once more never", async () => {

@@ -1050,7 +1050,8 @@ export function billCompareLive(): boolean {
 // One short question to the cheap model about a mail that may hold a coupon or a
 // recurring bill (mail/value-ask.ts), beside the rules of the two switches above. OFF by
 // default (repo doctrine), cohort-capable, read per call. Off: no call, and answers
-// given before are not used. It costs money: about $0.15 per 1,000 mails asked about.
+// given before are not used. Each call counts into the user's own daily allowance; the
+// measured price is about $0.17 per 1,000 mails asked about.
 export const VALUE_MODEL_READ_FLAG = "VALUE_MODEL_READ_ENABLED";
 export function valueAskOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [VALUE_MODEL_READ_FLAG]);
@@ -1283,6 +1284,26 @@ export function peopleHomeLive(): boolean {
 }
 export function peopleHomeOpenTo(userId: string): boolean {
   return shellV3OpenTo(userId) && featureOpenTo(userId, PEOPLE_HOME_FLAGS);
+}
+
+// The user's own matters in QUEUE, on the People home (judge/queue-mine.ts): at
+// most five QUEUE mails that wait for the user's answer or decision, below the
+// urgent ones. No lane changes and no model is called. OFF by default (repo
+// doctrine), and only on top of PEOPLE_HOME; `cohort` opens it only to
+// ROLLOUT_COHORT_USER_IDS. Read per call: a flip needs no redeploy.
+export const HOME_QUEUE_MINE_FLAGS = ["HOME_QUEUE_MINE_ENABLED"] as const;
+export function homeQueueMineOpenTo(userId: string): boolean {
+  return peopleHomeOpenTo(userId) && featureOpenTo(userId, HOME_QUEUE_MINE_FLAGS);
+}
+
+// Notes above an opened mail about what it says that does not hold when checked
+// (mail/second-look.ts): no such file, no such meeting in the calendar, no such
+// request, an agreement only a stranger knows of, gift cards. Rules only, no
+// model. OFF by default (repo doctrine); `cohort` opens it only to
+// ROLLOUT_COHORT_USER_IDS. Read per call: a flip needs no redeploy.
+export const MAIL_SECOND_LOOK_FLAGS = ["MAIL_SECOND_LOOK_ENABLED"] as const;
+export function mailSecondLookOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, MAIL_SECOND_LOOK_FLAGS);
 }
 
 // "Enter" on a sign-in code notification (Windows and Mac apps): one click types

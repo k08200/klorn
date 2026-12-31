@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   hourLabel,
   mailDeadlines,
+  mailOffers,
   spanTitle,
 } from "../../../web/src/components/calendar/people-week.js";
 import { visibleDays } from "../../../web/src/components/calendar/view-model.js";
+import { clauseLead } from "../../../web/src/lib/people-home.js";
 
 /** The calendar's inside under PEOPLE_HOME (founder design v10, picture 5). */
 
@@ -72,5 +74,41 @@ describe("mail deadlines", () => {
   it("drops what has no readable date", () => {
     expect(one(null)).toBeUndefined();
     expect(one("soon")).toBeUndefined();
+  });
+});
+
+describe("mailOffers", () => {
+  it("places each time a waiting mail offers in the user's day, and skips a broken one", () => {
+    const offers = mailOffers(
+      [
+        {
+          emailId: "e-1",
+          title: "커피챗",
+          name: "이준호",
+          offeredTimes: ["2026-12-28T16:00:00.000Z", "soon"],
+        },
+        { emailId: "e-2", title: "견적", name: "최민지" },
+      ],
+      "Asia/Seoul",
+    );
+    expect(offers).toHaveLength(1);
+    // One in the morning of the next day in Seoul; never red.
+    expect(offers[0]).toMatchObject({
+      emailId: "e-1",
+      dayKey: "2026-12-29",
+      minutes: 60,
+      urgent: false,
+      offer: true,
+    });
+  });
+});
+
+describe("clauseLead", () => {
+  it("keeps a short lead, and cuts a long one at a word", () => {
+    expect(clauseLead("within ")).toBe("within ");
+    const cut = clauseLead(`${"The buyer pays the full price of the goods ".repeat(3)}within `);
+    expect(cut.startsWith("…")).toBe(true);
+    expect(cut.endsWith("within ")).toBe(true);
+    expect(cut.length).toBeLessThanOrEqual(49);
   });
 });

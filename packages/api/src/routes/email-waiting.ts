@@ -23,6 +23,7 @@ export function registerEmailWaitingRoutes(app: FastifyInstance) {
         ? Math.floor(parsed)
         : WAITING_ON_DEFAULT_MIN_DAYS;
     const items = await waitingOnThreads(uid, { minDays });
-    return { items, minDays };
+    // Every item has its conversation, which a reminder on it needs (email-later.ts).
+    return { items: items.map((item) => ({ ...item, canRemind: true as const })), minDays };
   });
 }

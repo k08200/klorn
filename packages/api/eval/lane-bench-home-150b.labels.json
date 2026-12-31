@@ -1,0 +1,755 @@
+{
+  "note": "home: the mail waits for the user's own answer, decision or dated action. Written with the mails, before the rule was run on them.",
+  "labels": {
+    "h2-en-01": {
+      "home": false,
+      "kind": "returns how-to after delivery",
+      "why": "General instructions on how a return would work, nothing is asked."
+    },
+    "h2-en-02": {
+      "home": true,
+      "kind": "stranger asks product question",
+      "why": "A prospective customer asks real questions the founder must answer."
+    },
+    "h2-en-03": {
+      "home": false,
+      "kind": "free trial ends by itself",
+      "why": "The trial lapses to the free plan by itself and nothing is lost."
+    },
+    "h2-en-04": {
+      "home": true,
+      "kind": "client asks for file and choice",
+      "why": "A client needs a vector file and an opinion that only the user can give."
+    },
+    "h2-en-05": {
+      "home": false,
+      "kind": "recruiter mass outreach",
+      "why": "Mass agency pitch asking for a call."
+    },
+    "h2-en-06": {
+      "home": true,
+      "kind": "cover lapses unless renewed",
+      "why": "The shop loses its service cover and price if it does not renew by 31 January."
+    },
+    "h2-en-07": {
+      "home": false,
+      "kind": "their turn to reply",
+      "why": "The other side will come back next week after talking to a partner."
+    },
+    "h2-en-08": {
+      "home": false,
+      "kind": "lost parcel found and rerouted",
+      "why": "The parcel is found and will be delivered without any action."
+    },
+    "h2-en-09": {
+      "home": true,
+      "kind": "customer needs signed document",
+      "why": "A paying customer needs the user's signature before their audit."
+    },
+    "h2-en-10": {
+      "home": false,
+      "kind": "closure done at the user's wish",
+      "why": "The account closure was requested by the user and is already complete."
+    },
+    "h2-en-11": {
+      "home": false,
+      "kind": "end of season sale",
+      "why": "A season-end sale mail for everybody."
+    },
+    "h2-en-12": {
+      "home": true,
+      "kind": "domain expires, card failed",
+      "why": "The domain will be released if the user does not update the card."
+    },
+    "h2-en-13": {
+      "home": false,
+      "kind": "thank-you note",
+      "why": "Pure thanks, nothing asked."
+    },
+    "h2-en-14": {
+      "home": true,
+      "kind": "teammate needs a decision",
+      "why": "The colleague cannot ship until the user picks one version."
+    },
+    "h2-en-15": {
+      "home": false,
+      "kind": "copied, someone else asked",
+      "why": "The question is for Theo by name; the user is only copied."
+    },
+    "h2-en-16": {
+      "home": false,
+      "kind": "newsletter with questions",
+      "why": "An editorial newsletter whose questions are rhetorical."
+    },
+    "h2-en-17": {
+      "home": true,
+      "kind": "wholesale price request",
+      "why": "A new buyer asks for a price and lead time."
+    },
+    "h2-en-18": {
+      "home": false,
+      "kind": "loyalty points ending promo",
+      "why": "A shopping promotion about small points, not something the user has to handle."
+    },
+    "h2-en-19": {
+      "home": false,
+      "kind": "receipt for a paid bill",
+      "why": "A paid bill confirmed."
+    },
+    "h2-en-20": {
+      "home": true,
+      "kind": "client queries invoice",
+      "why": "The client holds the payment until the user explains two lines."
+    },
+    "h2-en-21": {
+      "home": false,
+      "kind": "cancellation confirmed",
+      "why": "Cancelled at the user's wish and no money taken."
+    },
+    "h2-en-22": {
+      "home": false,
+      "kind": "phishing",
+      "why": "A phishing mail asking for password and one-time code."
+    },
+    "h2-en-23": {
+      "home": true,
+      "kind": "AI assistant of a buyer asks",
+      "why": "A company's AI assistant needs two answers from the shop owner to place an order."
+    },
+    "h2-en-24": {
+      "home": false,
+      "kind": "early closing notice",
+      "why": "Information about opening hours only."
+    },
+    "h2-en-25": {
+      "home": true,
+      "kind": "choose version or lose data copy",
+      "why": "The service stops an old database and deletes its backups unless the user picks an upgrade."
+    },
+    "h2-en-26": {
+      "home": false,
+      "kind": "answer closes the user's question",
+      "why": "The customer answers the user's own question and the matter is closed."
+    },
+    "h2-en-27": {
+      "home": false,
+      "kind": "app nudge without cost",
+      "why": "The app invites the user to complete a profile, with no loss if ignored."
+    },
+    "h2-en-28": {
+      "home": true,
+      "kind": "choice needed from designer",
+      "why": "The publisher asks which cover the designer recommends, before the sales meeting."
+    },
+    "h2-en-29": {
+      "home": false,
+      "kind": "plan ends at user's wish",
+      "why": "The pass ends as the user planned; the deposit returns by itself."
+    },
+    "h2-en-30": {
+      "home": false,
+      "kind": "sales pitch",
+      "why": "A cold pitch that asks for a call."
+    },
+    "h2-en-31": {
+      "home": true,
+      "kind": "customer asks replace or refund",
+      "why": "A buyer with a damaged item waits for the owner's answer."
+    },
+    "h2-en-32": {
+      "home": false,
+      "kind": "request completed",
+      "why": "The service carried out the user's request; no step remains."
+    },
+    "h2-en-33": {
+      "home": true,
+      "kind": "invitation to speak needs yes or no",
+      "why": "A teacher asks whether the user would give a talk and on what subject."
+    },
+    "h2-en-34": {
+      "home": false,
+      "kind": "pause confirmed",
+      "why": "A pause the user set, with no charge and no step."
+    },
+    "h2-en-35": {
+      "home": false,
+      "kind": "survey",
+      "why": "A survey that costs nothing to skip."
+    },
+    "h2-en-36": {
+      "home": true,
+      "kind": "accountant needs a decision",
+      "why": "The accountant must know which option to file or the voluntary status lapses."
+    },
+    "h2-en-37": {
+      "home": false,
+      "kind": "one-time code",
+      "why": "A login code that is only useful at that moment."
+    },
+    "h2-en-38": {
+      "home": true,
+      "kind": "customer about to leave asks question",
+      "why": "The customer decides on staying depending on the user's answer."
+    },
+    "h2-en-39": {
+      "home": false,
+      "kind": "good news update",
+      "why": "Reports a good result and asks nothing."
+    },
+    "h2-en-40": {
+      "home": true,
+      "kind": "friend asks a favour",
+      "why": "A friend asks if the user can design a small book."
+    },
+    "h2-en-41": {
+      "home": false,
+      "kind": "renewal already done",
+      "why": "The renewal has already gone through as the user set it."
+    },
+    "h2-en-42": {
+      "home": true,
+      "kind": "must confirm stall or lose it",
+      "why": "The stall goes to the waiting list if the owner does not confirm."
+    },
+    "h2-en-43": {
+      "home": false,
+      "kind": "pure meeting time change",
+      "why": "Only a change of meeting time, shown on another screen."
+    },
+    "h2-en-44": {
+      "home": false,
+      "kind": "refund after return",
+      "why": "The return is finished and the money comes by itself."
+    },
+    "h2-en-45": {
+      "home": true,
+      "kind": "must confirm declaration to keep cover",
+      "why": "Cover ends if the user does not confirm the figures."
+    },
+    "h2-en-46": {
+      "home": false,
+      "kind": "copied, another person asked",
+      "why": "The request is addressed to Ben; the user is copied for information."
+    },
+    "h2-en-47": {
+      "home": false,
+      "kind": "sale ending promo",
+      "why": "A general sale notice with a short deadline, nothing the user would lose."
+    },
+    "h2-en-48": {
+      "home": true,
+      "kind": "gallery offers a choice of dates",
+      "why": "The gallery owner needs the potter to choose one of two exhibition slots."
+    },
+    "h2-en-49": {
+      "home": false,
+      "kind": "error already corrected",
+      "why": "The printer has already fixed the mistake and asks for nothing."
+    },
+    "h2-en-50": {
+      "home": true,
+      "kind": "customer asks for a data export",
+      "why": "A customer asks the founder for a file for their accountant."
+    },
+    "h2-ko-01": {
+      "home": true,
+      "kind": "customer asks for repair or new piece",
+      "why": "A customer asks whether the lid can be made again and what it costs."
+    },
+    "h2-ko-02": {
+      "home": false,
+      "kind": "plan ends at the user's wish",
+      "why": "The user turned off renewal and keeps what they downloaded."
+    },
+    "h2-ko-03": {
+      "home": false,
+      "kind": "how to return an item",
+      "why": "It only explains how returns work in case the user wants one."
+    },
+    "h2-ko-04": {
+      "home": true,
+      "kind": "customer asks for a price",
+      "why": "An existing customer asks what a second branch would cost."
+    },
+    "h2-ko-05": {
+      "home": false,
+      "kind": "add-on ends by itself, nothing lost",
+      "why": "The add-on ends by itself and the files are kept, so nothing has to be done."
+    },
+    "h2-ko-06": {
+      "home": true,
+      "kind": "client asks for a choice",
+      "why": "The client leaves the choice between two covers to the user."
+    },
+    "h2-ko-07": {
+      "home": false,
+      "kind": "lost parcel found",
+      "why": "The parcel was found and is on its way again, nothing to do."
+    },
+    "h2-ko-08": {
+      "home": true,
+      "kind": "accountant needs files by a date",
+      "why": "The tax office needs the user's files to file in time."
+    },
+    "h2-ko-09": {
+      "home": false,
+      "kind": "mass sales pitch for a fair booth",
+      "why": "A mass pitch selling booths and asking for a call back."
+    },
+    "h2-ko-10": {
+      "home": false,
+      "kind": "only copied, colleague asked by name",
+      "why": "The question goes to Harin, and the user is only in copy."
+    },
+    "h2-ko-11": {
+      "home": true,
+      "kind": "licence must be renewed or lost",
+      "why": "The user must renew by hand or lose the font licence."
+    },
+    "h2-ko-12": {
+      "home": false,
+      "kind": "end of season sale",
+      "why": "A shop's season sale for everyone."
+    },
+    "h2-ko-13": {
+      "home": true,
+      "kind": "stranger asks a product question",
+      "why": "A possible customer asks whether data can be moved and how long it takes."
+    },
+    "h2-ko-14": {
+      "home": false,
+      "kind": "pure change of a meeting time",
+      "why": "It only tells that the meeting moved."
+    },
+    "h2-ko-15": {
+      "home": false,
+      "kind": "agency mass outreach",
+      "why": "A recruiting agency's mass pitch asking for a call."
+    },
+    "h2-ko-16": {
+      "home": false,
+      "kind": "closed at the user's wish",
+      "why": "The account was closed as the user asked."
+    },
+    "h2-ko-17": {
+      "home": true,
+      "kind": "personal invitation to an exhibition",
+      "why": "A curator who knows the user's work asks if they want to join a show."
+    },
+    "h2-ko-18": {
+      "home": false,
+      "kind": "thanks",
+      "why": "A customer only says thank you."
+    },
+    "h2-ko-19": {
+      "home": true,
+      "kind": "must confirm or the domain stops",
+      "why": "The domain is suspended if the user does not confirm the owner data."
+    },
+    "h2-ko-20": {
+      "home": false,
+      "kind": "already cancelled at the user's wish",
+      "why": "The subscription was already stopped as the user wanted."
+    },
+    "h2-ko-21": {
+      "home": false,
+      "kind": "points ending, shop promotion",
+      "why": "Small reward points running out are a sales nudge."
+    },
+    "h2-ko-22": {
+      "home": false,
+      "kind": "good news and polite closing",
+      "why": "The client is happy and the payment is made."
+    },
+    "h2-ko-23": {
+      "home": true,
+      "kind": "pay a fee by a date or lose the place",
+      "why": "The place is given to somebody else if the fee is not paid."
+    },
+    "h2-ko-24": {
+      "home": false,
+      "kind": "answer that closes the user's question",
+      "why": "It answers the user's own question and leaves nothing open."
+    },
+    "h2-ko-25": {
+      "home": true,
+      "kind": "employee asks for approval",
+      "why": "An employee needs the user's approval for leave."
+    },
+    "h2-ko-26": {
+      "home": false,
+      "kind": "free trial ending",
+      "why": "A free trial ends and nothing of value is lost."
+    },
+    "h2-ko-27": {
+      "home": true,
+      "kind": "friend asks a favour",
+      "why": "A friend asks if the user will give a guest lecture."
+    },
+    "h2-ko-28": {
+      "home": true,
+      "kind": "business inquiry with price and capacity",
+      "why": "A hotel asks for the price and whether the quantity is possible."
+    },
+    "h2-ko-29": {
+      "home": false,
+      "kind": "phishing about a parcel",
+      "why": "A fake parcel notice asks for card data."
+    },
+    "h2-ko-30": {
+      "home": false,
+      "kind": "paid interest notice",
+      "why": "The interest is already paid."
+    },
+    "h2-ko-31": {
+      "home": true,
+      "kind": "journalist asks for an interview",
+      "why": "A journalist asks the user personal questions for an article."
+    },
+    "h2-ko-32": {
+      "home": false,
+      "kind": "store closing early",
+      "why": "A building notice that asks nothing."
+    },
+    "h2-ko-33": {
+      "home": true,
+      "kind": "must fix the card or lose stored files",
+      "why": "Files over the free limit are deleted if the user does not change the card."
+    },
+    "h2-ko-34": {
+      "home": false,
+      "kind": "their turn, will write next week",
+      "why": "The client still has to decide and will write again."
+    },
+    "h2-ko-35": {
+      "home": false,
+      "kind": "receipt",
+      "why": "It is only a receipt for a paid order."
+    },
+    "h2-ko-36": {
+      "home": true,
+      "kind": "customer complaint about a double charge",
+      "why": "A customer wants the double charge checked and paid back."
+    },
+    "h2-ko-37": {
+      "home": false,
+      "kind": "newsletter that asks questions",
+      "why": "A newsletter with a question to all readers."
+    },
+    "h2-ko-38": {
+      "home": true,
+      "kind": "company AI assistant asks for data",
+      "why": "The client's assistant needs two facts from the user for the contract."
+    },
+    "h2-ko-39": {
+      "home": false,
+      "kind": "reader survey",
+      "why": "A survey to all readers, no cost if ignored."
+    },
+    "h2-ko-40": {
+      "home": true,
+      "kind": "wholesale buyer asks a choice",
+      "why": "The café needs the user to say which glaze can be made in time."
+    },
+    "h2-ko-41": {
+      "home": false,
+      "kind": "already renewed and paid",
+      "why": "The renewal the user chose is done and paid."
+    },
+    "h2-ko-42": {
+      "home": true,
+      "kind": "missing papers by a date",
+      "why": "The application is rejected if the user does not send the papers."
+    },
+    "h2-ko-43": {
+      "home": false,
+      "kind": "app notice that invites",
+      "why": "An optional new feature, nothing is lost if ignored."
+    },
+    "h2-ko-44": {
+      "home": false,
+      "kind": "only copied, someone else asked",
+      "why": "Hyunju is asked for the size, the user is in copy."
+    },
+    "h2-ko-45": {
+      "home": true,
+      "kind": "client asks for a file",
+      "why": "The client needs the source file from the user."
+    },
+    "h2-ko-46": {
+      "home": false,
+      "kind": "cancelled at the user's wish",
+      "why": "The cancellation the user asked for is finished."
+    },
+    "h2-ko-47": {
+      "home": true,
+      "kind": "shop listing is stopped if ignored",
+      "why": "The marketplace stops the user's sales if they do not verify."
+    },
+    "h2-ko-48": {
+      "home": false,
+      "kind": "sale ending tonight",
+      "why": "A promotion for everyone that ends today."
+    },
+    "h2-ko-49": {
+      "home": false,
+      "kind": "finished service visit",
+      "why": "The visit is done and the next is planned by them."
+    },
+    "h2-ko-50": {
+      "home": false,
+      "kind": "tax refund phishing",
+      "why": "A fake refund that asks for bank data and a code."
+    },
+    "h2-zh-01": {
+      "home": true,
+      "kind": "顾客询价",
+      "why": "顾客问了能否订做、价格和交期，只有店主能回答。"
+    },
+    "h2-zh-02": {
+      "home": false,
+      "kind": "签收通知",
+      "why": "只是告知已送达，退货说明仅供需要时使用。"
+    },
+    "h2-zh-03": {
+      "home": false,
+      "kind": "换季促销",
+      "why": "群发促销，不买没有任何损失。"
+    },
+    "h2-zh-04": {
+      "home": true,
+      "kind": "域名续费",
+      "why": "不在到期前续费就会失去域名。"
+    },
+    "h2-zh-05": {
+      "home": false,
+      "kind": "回答了用户的问题",
+      "why": "律师回答了用户之前的问题，事情已了结。"
+    },
+    "h2-zh-06": {
+      "home": true,
+      "kind": "朋友邀约需答复",
+      "why": "朋友问去不去、要几间房，等用户答复。"
+    },
+    "h2-zh-07": {
+      "home": false,
+      "kind": "丢失包裹找回",
+      "why": "包裹已找到并安排派送，用户无需行动。"
+    },
+    "h2-zh-08": {
+      "home": false,
+      "kind": "附加包自动结束",
+      "why": "附加包自行结束，用户没有损失也不用操作。"
+    },
+    "h2-zh-09": {
+      "home": true,
+      "kind": "潜在客户提问",
+      "why": "潜在客户提了两个具体问题，等用户说明。"
+    },
+    "h2-zh-10": {
+      "home": false,
+      "kind": "依用户意愿关闭",
+      "why": "确认用户自己申请的关闭已完成。"
+    },
+    "h2-zh-11": {
+      "home": true,
+      "kind": "请用户选日期",
+      "why": "师傅给出几个时间，需要用户挑一个。"
+    },
+    "h2-zh-12": {
+      "home": false,
+      "kind": "代运营推销",
+      "why": "陌生公司的群发推销。"
+    },
+    "h2-zh-13": {
+      "home": true,
+      "kind": "客户请设计师定夺",
+      "why": "客户请设计师给出判断和最小尺寸，才能定稿。"
+    },
+    "h2-zh-14": {
+      "home": false,
+      "kind": "续订成功",
+      "why": "续订已完成，无需操作。"
+    },
+    "h2-zh-15": {
+      "home": false,
+      "kind": "钓鱼",
+      "why": "索要密码和验证码的钓鱼邮件。"
+    },
+    "h2-zh-16": {
+      "home": true,
+      "kind": "对方AI助理索要资料",
+      "why": "采购助理要求补两项资料，否则失去评审资格。"
+    },
+    "h2-zh-17": {
+      "home": false,
+      "kind": "仅抄送，问的是别人",
+      "why": "问题问的是同事，用户只是被抄送。"
+    },
+    "h2-zh-18": {
+      "home": false,
+      "kind": "技巧通讯",
+      "why": "群发的技巧通讯，问句不期待回答。"
+    },
+    "h2-zh-19": {
+      "home": true,
+      "kind": "付款失败将关店",
+      "why": "不更换银行卡店铺会被暂停。"
+    },
+    "h2-zh-20": {
+      "home": false,
+      "kind": "猎头群发",
+      "why": "招聘中介的群发邮件。"
+    },
+    "h2-zh-21": {
+      "home": true,
+      "kind": "老师要家长同意",
+      "why": "老师需要家长签字并确认过敏情况。"
+    },
+    "h2-zh-22": {
+      "home": false,
+      "kind": "顾客道谢",
+      "why": "顾客道谢，并说明不用回复。"
+    },
+    "h2-zh-23": {
+      "home": true,
+      "kind": "员工请假待批准",
+      "why": "员工的休假要由用户批准。"
+    },
+    "h2-zh-24": {
+      "home": false,
+      "kind": "维护通知",
+      "why": "例行维护告知，无需操作。"
+    },
+    "h2-zh-25": {
+      "home": false,
+      "kind": "门店提早关门",
+      "why": "门店临时营业时间通知。"
+    },
+    "h2-zh-26": {
+      "home": true,
+      "kind": "房东问是否续租",
+      "why": "用户须在期限前决定是否续租，否则失去办公室。"
+    },
+    "h2-zh-27": {
+      "home": false,
+      "kind": "对方稍后回复",
+      "why": "对方说会主动联系，轮到对方行动。"
+    },
+    "h2-zh-28": {
+      "home": true,
+      "kind": "画廊寄售需确认",
+      "why": "画廊问是否参展、数量和寄送时间。"
+    },
+    "h2-zh-29": {
+      "home": false,
+      "kind": "点数到期促销",
+      "why": "点数促销群发，不处理也没有实质损失。"
+    },
+    "h2-zh-30": {
+      "home": false,
+      "kind": "免费试用到期",
+      "why": "试用结束不扣费，自动回到免费版。"
+    },
+    "h2-zh-31": {
+      "home": true,
+      "kind": "杂志询价",
+      "why": "编辑询问档期和报价。"
+    },
+    "h2-zh-32": {
+      "home": false,
+      "kind": "通讯提问",
+      "why": "订阅通讯里的提问并非针对用户本人。"
+    },
+    "h2-zh-33": {
+      "home": true,
+      "kind": "清关需补文件",
+      "why": "需要在期限前提供检测报告，否则产生仓储费。"
+    },
+    "h2-zh-34": {
+      "home": false,
+      "kind": "订单取消",
+      "why": "用户自己申请的取消已完成。"
+    },
+    "h2-zh-35": {
+      "home": false,
+      "kind": "好消息加客套问候",
+      "why": "朋友报喜，结尾只是客套问候。"
+    },
+    "h2-zh-36": {
+      "home": true,
+      "kind": "记者提问",
+      "why": "记者向用户提出两个采访问题。"
+    },
+    "h2-zh-37": {
+      "home": false,
+      "kind": "会议邀请",
+      "why": "会议邀请由另一个页面显示。"
+    },
+    "h2-zh-38": {
+      "home": true,
+      "kind": "售后，请选择处理办法",
+      "why": "顾客询问补盖子还是部分退款，要店主决定。"
+    },
+    "h2-zh-39": {
+      "home": false,
+      "kind": "诈骗",
+      "why": "冒充理赔索要银行卡和验证码的诈骗。"
+    },
+    "h2-zh-40": {
+      "home": true,
+      "kind": "需处理否则文件被删",
+      "why": "不续订或清理，文件会被永久删除。"
+    },
+    "h2-zh-41": {
+      "home": false,
+      "kind": "验证码",
+      "why": "登录验证码，本身不需要答复。"
+    },
+    "h2-zh-42": {
+      "home": true,
+      "kind": "合作方索要文件",
+      "why": "合作方等用户提供新版文件和测试账号方式。"
+    },
+    "h2-zh-43": {
+      "home": false,
+      "kind": "满意度调查",
+      "why": "群发问卷，不填没有损失。"
+    },
+    "h2-zh-44": {
+      "home": true,
+      "kind": "朋友借东西",
+      "why": "朋友问能不能借拉坯机，等用户答复。"
+    },
+    "h2-zh-45": {
+      "home": false,
+      "kind": "退款完成",
+      "why": "退款已完成，售后结束。"
+    },
+    "h2-zh-46": {
+      "home": false,
+      "kind": "应用邀请完善资料",
+      "why": "应用的邀请，不设置也没有影响。"
+    },
+    "h2-zh-47": {
+      "home": false,
+      "kind": "依意愿注销",
+      "why": "确认用户申请的删除已完成。"
+    },
+    "h2-zh-48": {
+      "home": false,
+      "kind": "付款收据",
+      "why": "已付款的收据。"
+    },
+    "h2-zh-49": {
+      "home": true,
+      "kind": "客户请设计师选材质",
+      "why": "客戶請設計師在兩種材質中選一種，否則無法施作。"
+    },
+    "h2-zh-50": {
+      "home": false,
+      "kind": "单纯改时间",
+      "why": "单纯的时间变更由另一个页面显示。"
+    }
+  }
+}

@@ -35,7 +35,6 @@ function noteEscalationHoldsReads(): void {
 export async function moneyForRead(
   userId: string,
   credentials: ProviderCredentials,
-  model = modelReadModel(),
 ): Promise<boolean> {
   const [mine, all] = await Promise.all([checkCostGate(userId), checkGlobalCostGate()]);
   // On a working key of the user's own, neither sorting nor a read is charged to
@@ -49,7 +48,7 @@ export async function moneyForRead(
   const judgeCents = estimatePrebillCents(JUDGE_MODEL);
   const calls = judgeCallsLeft(userId);
   const leaves = (cents: number) =>
-    mine.remainingCents >= calls * cents + estimatePrebillCents(model);
+    mine.remainingCents >= calls * cents + estimatePrebillCents(modelReadModel());
   if (leaves(Math.max(judgeCents, escalation ? estimatePrebillCents(escalation) : 0))) return true;
   if (leaves(judgeCents)) noteEscalationHoldsReads();
   return false;

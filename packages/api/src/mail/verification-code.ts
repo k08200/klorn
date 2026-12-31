@@ -10,11 +10,26 @@ const BEFORE_TERM_ZH = String.raw`(?<![\p{L}\p{N}_])${VALUE}\s*(?:是|为)[^\r\n
 const SINGLE_LINE = new RegExp(String.raw`^\s*${DIGITS}\s*$`, "u");
 const USE_TO_SIGN_IN = new RegExp(String.raw`\buse\s+${DIGITS}\s+to\s+(?:sign|log)\s*in\b`, "giu");
 
+/**
+ * "Your code: 402913", "402913 is your Acme code": the subject is the code and
+ * names no purpose. A shop can write that too, so its body must speak of signing
+ * in or of minutes before the code is read (and the mail tidied).
+ */
+const NOT_A_SIGN_IN = String.raw`(?!(?:[\p{L}\p{N}.&'-]+\s+){0,2}(?:discount|promo\w*|coupon|voucher|gift|order|booking|reservation|tracking|zip|postal|area|country|dress|invit\w*|referral|reward|error|source)\b)`;
+const BARE_CODE = String.raw`your\s+${NOT_A_SIGN_IN}(?:[\p{L}\p{N}.&'-]+\s+){0,3}code`;
+const BARE_SUBJECT = new RegExp(
+  String.raw`(?:\b${BARE_CODE}\b(?:[\s:：#=–-]|\bis\b){1,6}${DIGITS}|${DIGITS}\s+is\s+${BARE_CODE})\s*[.!]?\s*$`,
+  "iu",
+);
+const SIGN_IN_BODY =
+  /\b(?:sign|log)(?:ing)?[ -]?in\b|\bverify\b|\bverification\b|\b\d{1,2}\s*min(?:ute)?s?\b|로그인|인증|\d+\s*분|登录|验证|\d+\s*分钟/iu;
+
 /** How long a code mail is about a live code: it can be copied, then auto-tidy may move it. */
 export const VERIFICATION_CODE_TTL_MS = 10 * 60_000;
 
 export function isVerificationSubject(subject: string): boolean {
-  return SUBJECT_TERM.test(subject.slice(0, 512));
+  const start = subject.slice(0, 512);
+  return SUBJECT_TERM.test(start) || BARE_SUBJECT.test(start);
 }
 
 const digitsOf = (value: string) => value.replace(/\D/g, "");
@@ -26,7 +41,13 @@ export function parseVerificationCode(
   body?: string | null,
 ): string | null {
   if (!isVerificationSubject(subject)) return null;
+  const named = SUBJECT_TERM.test(subject.slice(0, 512));
+  if (!named && !SIGN_IN_BODY.test(`${snippet ?? ""}\n${(body ?? "").slice(0, 4096)}`)) return null;
   const codes = new Set<string>();
+  if (!named) {
+    const bare = BARE_SUBJECT.exec(subject.slice(0, 512));
+    if (bare) codes.add(digitsOf(bare[1] ?? bare[2] ?? ""));
+  }
   for (const field of [subject.slice(0, 512), snippet?.slice(0, 1024), body?.slice(0, 4096)]) {
     if (!field) continue;
     for (const pattern of [

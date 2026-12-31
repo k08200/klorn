@@ -2,7 +2,16 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { isNewer, mayRefreshAlone, servedBuild, watchWindow } from "../lib/app-update";
+import {
+  isNewer,
+  mayRefreshAlone,
+  refreshCosts,
+  servedBuild,
+  watchWindow,
+} from "../lib/app-update";
+import { keptUnsent } from "../lib/unsent-words";
+import { writesInFlight } from "../lib/writes-in-flight";
+import { sendUnsettled, undoPending } from "./mail/held-send-store";
 
 const LOOK_MS = 30_000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -70,23 +79,34 @@ export function useAppUpdate() {
 
   // From the first moment, not from the update on: what was typed before counts too.
   useEffect(() => {
-    const watch = watchWindow(() => queryClient.isMutating() > 0);
+    const watch = watchWindow(
+      () => queryClient.isMutating() > 0 || writesInFlight() || sendUnsettled(),
+    );
     watchRef.current = watch;
-    return watch.stop;
+    // For the reload after a file that cannot be loaded (lib/missing-files.ts).
+    window.klornPageGuard = {
+      keep: () => refreshCosts(watch.state()) || keptUnsent(),
+      unsent: () => watch.unsent() || keptUnsent() || undoPending(),
+      writing: writesInFlight,
+    };
+    return () => {
+      watch.stop();
+      window.klornPageGuard = undefined;
+    };
   }, [queryClient]);
 
   useEffect(() => {
     const timer = setInterval(() => {
       if (!served || refreshedFor() === served) return;
       const now = watchRef.current?.state();
-      if (navigator.onLine && now && mayRefreshAlone(now)) refreshTo(served);
+      if (navigator.onLine && now && mayRefreshAlone(now) && !keptUnsent()) refreshTo(served);
     }, LOOK_MS);
     return () => clearInterval(timer);
   }, [served]);
 
   return {
     served,
-    unsent: () => watchRef.current?.unsent() ?? false,
+    unsent: () => window.klornPageGuard?.unsent() ?? false,
     refresh: () => refreshTo(served),
   };
 }

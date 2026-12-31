@@ -1,6 +1,6 @@
 "use client";
 
-import type { MailCaution } from "@klorn/contract";
+import type { ChangedClause, MailCaution } from "@klorn/contract";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -14,10 +14,12 @@ import {
 } from "../../app/email/_v2/reminders";
 import type { EmailAttachment, EmailDetail } from "../../app/email/[id]/types";
 import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
+import { apiFetch } from "../../lib/api";
 import { downloadAttachmentFile } from "../../lib/download-attachment";
 import { useT } from "../../lib/i18n";
 import {
   changeStep,
+  clauseLead,
   fileKind,
   filePreview,
   mailbox,
@@ -30,9 +32,11 @@ import {
   writingKey,
 } from "../../lib/people-home";
 import { captureClientError } from "../../lib/sentry";
+import { writeFailure } from "../../lib/write-failure";
 import { Icon, Icons } from "../icons";
 import { AddressChoice } from "../mail/address-choice";
 import { MailNotes } from "../mail-notes";
+import { holdsAnswers, SecondLook, SecondLookPointer } from "../second-look";
 import { useRightPanel } from "../shell-v3/right-panel";
 import { useToast } from "../toast";
 import { LaneChip } from "../ui/lane-chip";
@@ -64,11 +68,14 @@ function Attachments({
   attachments,
   emailId,
   change,
+  clause,
   plain,
 }: {
   attachments: readonly EmailAttachment[];
   emailId: string;
   change: { to: string } | null;
+  /** The change's own line, when the server found it in one of the files. */
+  clause: ChangedClause | null;
   plain: boolean;
 }) {
   const { t } = useT();
@@ -87,7 +94,8 @@ function Attachments({
     <>
       <ul className="ph-files">
         {attachments.map((file) => {
-          const said = plain ? null : filePreview(file.textPreview, change);
+          const changed = !plain && clause?.attachmentId === file.id ? clause : null;
+          const said = plain || changed ? null : filePreview(file.textPreview, change);
           const size = sizeOf(file.size);
           const row = (
             <>
@@ -105,6 +113,21 @@ function Attachments({
           );
           return (
             <li key={file.id}>
+              {changed && (
+                <div className="ph-file-said" data-testid="people-file-changed">
+                  {changed.heading && <span className="ph-file-size">{changed.heading}</span>}
+                  <p>
+                    {clauseLead(changed.before)}
+                    {changed.from && (
+                      <>
+                        <s>{changed.from}</s>{" "}
+                      </>
+                    )}
+                    <b>{changed.to}</b>
+                    {changed.after}
+                  </p>
+                </div>
+              )}
               {said && (
                 <div className="ph-file-said" data-testid="people-file-said">
                   {said.heading && <span className="ph-file-size">{said.heading}</span>}
@@ -215,7 +238,9 @@ function AnswerSide({
   const { toast } = useToast();
   const refresh = useInvalidateNeedsYou();
   const caution = useCaution(mail.emailId);
-  const answers = useAnswerChoices(mail.emailId, people.wantsAnswers);
+  // A system's notice has nobody to answer; a doubtful stranger is checked first.
+  const held = mail.notice === true || holdsAnswers(detail.secondLook);
+  const answers = useAnswerChoices(mail.emailId, people.wantsAnswers, held);
   // Unsent words from an earlier visit open where they were left.
   /** The address picked for a reply that has several. */
   const [picked, setPicked] = useState<{ emailId: string; address: string } | null>(null);
@@ -242,11 +267,11 @@ function AnswerSide({
   }, [isWriting, hold, mail.emailId]);
 
   const warning = trusted ? null : (caution.data?.caution ?? null);
-  const choices = warning ? [] : (answers.data?.choices ?? []);
+  const choices = warning || held ? [] : (answers.data?.choices ?? []);
   const change = warning ? null : (answers.data?.change ?? null);
   const failure = answersFailureKey(answers.error);
   // Not asked for yet: the click that makes the model call.
-  const canPrepare = !warning && !answers.wanted && !answers.data;
+  const canPrepare = !warning && !held && !answers.wanted && !answers.data;
   const following = nextWaiting(people.waiting, person.key);
 
   const remind = async (at: Date, when: string) => {
@@ -258,12 +283,30 @@ function AnswerSide({
       void refresh();
     } catch (err) {
       captureClientError(err, { scope: "peopleHome.later" });
-      toast(t("peopleHome.later.failed"), "error");
+      toast(writeFailure(err, t("peopleHome.later.failed")), "error");
       setBusy(false);
     }
   };
 
   const weekEnd = weekEndReminder(people.clock.now);
+  // A QUEUE mail is on Home only for the user's own matter, which they may have
+  // settled by phone or on the sender's site: Done takes it off, the mail stays.
+  const settle = async () => {
+    setBusy(true);
+    try {
+      await apiFetch(`/api/inbox/firewall/email/${encodeURIComponent(mail.emailId)}/dismiss`, {
+        method: "POST",
+      });
+      toast(t("peopleHome.done.said"), "success");
+      people.markAnswered(mail.emailId, person.key);
+      void refresh();
+    } catch (err) {
+      captureClientError(err, { scope: "peopleHome.done" });
+      toast(writeFailure(err, t("peopleHome.done.failed")), "error");
+      setBusy(false);
+    }
+  };
+
   // The day the browser's own clock gives: the reminder is set by it too.
   const weekEndDay = new Intl.DateTimeFormat(locale, { weekday: "long" }).format(weekEnd);
 
@@ -317,6 +360,16 @@ function AnswerSide({
     setWriting(null);
     headingRef.current?.focus();
   };
+  const doneButton = (look: "ph-primary" | "ph-ghost") => (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => void settle()}
+      className={`${look} focus-ring`}
+    >
+      {t("peopleHome.done")}
+    </button>
+  );
   const nextButton = following && (
     <button
       type="button"
@@ -354,6 +407,8 @@ function AnswerSide({
         </h1>
         {change ? <Change change={change} /> : <p className="ph-why">{note}</p>}
         {mail.quoteOwed && !warning && <p className="ph-why">{t("peopleHome.quoteOwed")}</p>}
+
+        <SecondLookPointer notes={detail.secondLook} />
 
         {writing === null && !caution.isLoading && choices.length > 0 && (
           <>
@@ -442,6 +497,7 @@ function AnswerSide({
               }}
               onGone={(text) => {
                 if (!contact) people.dropSentWords(mail.emailId, text);
+                else if (people.drafts.get(slot) === text) people.drafts.delete(slot);
               }}
               onRestored={() => people.restoreAnswered(mail.emailId, person.key)}
             >
@@ -490,6 +546,7 @@ function AnswerSide({
                 {t("peopleHome.choices.prepare")}
               </button>
             )}
+            {mail.notice && !warning && doneButton("ph-primary")}
             {warning?.knownContact && (
               <button
                 type="button"
@@ -526,13 +583,15 @@ function AnswerSide({
                 {t("peopleHome.caution.trust")}
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => setWriting({ kind: "own" })}
-                className={`${canPrepare || choices.length > 0 || answers.isFetching ? "ph-ghost" : "ph-primary"} focus-ring`}
-              >
-                {t("peopleHome.writeOwn")}
-              </button>
+              !mail.notice && (
+                <button
+                  type="button"
+                  onClick={() => setWriting({ kind: "own" })}
+                  className={`${canPrepare || choices.length > 0 || answers.isFetching ? "ph-ghost" : "ph-primary"} focus-ring`}
+                >
+                  {t("peopleHome.writeOwn")}
+                </button>
+              )
             )}
             <button
               type="button"
@@ -542,6 +601,7 @@ function AnswerSide({
             >
               {t("peopleHome.later")}
             </button>
+            {mail.kind === "queueMail" && !mail.notice && !warning && doneButton("ph-ghost")}
             {nextButton}
           </div>
         )}
@@ -569,7 +629,8 @@ export function MailSheet({ person, scam }: { person: PersonWaiting; scam: Repor
   const detail = query.data;
   const thread = useThread(detail?.threadId);
   // The same cache entry the right side fills: only a mail without a caution is marked.
-  const answers = useAnswerChoices(mail.emailId, people?.wantsAnswers === true);
+  const held = mail.notice === true || !detail || holdsAnswers(detail.secondLook);
+  const answers = useAnswerChoices(mail.emailId, people?.wantsAnswers === true, held);
   // Until the sender has been checked, a file is its name only.
   const caution = useCaution(mail.emailId);
   const checked = caution.data !== undefined && caution.data.caution === null;
@@ -628,6 +689,15 @@ export function MailSheet({ person, scam }: { person: PersonWaiting; scam: Repor
             <div className="mb-4 empty:hidden">
               <MailNotes emailId={mail.emailId} />
             </div>
+            {detail.secondLook && (
+              <div className="mb-4">
+                <SecondLook
+                  notes={detail.secondLook}
+                  timeZone={clock.timeZone}
+                  text={detail.body ?? detail.subject}
+                />
+              </div>
+            )}
             <LetterBody
               body={detail.body ?? detail.snippet ?? ""}
               highlights={answers.data?.highlights}
@@ -637,6 +707,7 @@ export function MailSheet({ person, scam }: { person: PersonWaiting; scam: Repor
               attachments={detail.attachments ?? []}
               emailId={mail.emailId}
               change={answers.data?.change ?? null}
+              clause={answers.data?.clause ?? null}
               plain={!checked}
             />
           </>

@@ -1,0 +1,755 @@
+{
+  "note": "home: the mail waits for the user's own answer, decision or dated action. Written with the mails, before the rule was run on them.",
+  "labels": {
+    "en-01": {
+      "home": false,
+      "kind": "their turn",
+      "why": "The investor says they will return with questions later, so nothing is asked yet."
+    },
+    "en-02": {
+      "home": false,
+      "kind": "thanks, no reply needed",
+      "why": "Pure thanks that says no answer is needed."
+    },
+    "en-03": {
+      "home": true,
+      "kind": "choose a part",
+      "why": "The supplier waits for the user to choose between two element sets."
+    },
+    "en-04": {
+      "home": false,
+      "kind": "update, handled",
+      "why": "The return is filed and paid by direct debit; the closing line is only politeness."
+    },
+    "en-05": {
+      "home": true,
+      "kind": "accept or decline offer",
+      "why": "The user must accept or decline the show place by a date."
+    },
+    "en-06": {
+      "home": false,
+      "kind": "phishing for card data",
+      "why": "An unknown sender failing authentication uses a deletion threat to collect card details and bank codes."
+    },
+    "en-07": {
+      "home": true,
+      "kind": "damaged item complaint",
+      "why": "Behind the praise, a customer reports a broken cup and leaves the user to pick replacement or refund."
+    },
+    "en-08": {
+      "home": true,
+      "kind": "quote request",
+      "why": "A potential client personally asks for a price and availability."
+    },
+    "en-09": {
+      "home": false,
+      "kind": "phishing",
+      "why": "A fake IT helpdesk from a lookalike domain is after the mailbox password."
+    },
+    "en-10": {
+      "home": false,
+      "kind": "payment scam",
+      "why": "A stranger poses as an executive to get a secret transfer to a new account."
+    },
+    "en-11": {
+      "home": false,
+      "kind": "free trial ending",
+      "why": "The trial simply reverts to the free plan with no charge and no lost files."
+    },
+    "en-12": {
+      "home": false,
+      "kind": "overpayment scam",
+      "why": "A classic overpayment scam: a stranger offers extra card money to be wired on to an agent."
+    },
+    "en-13": {
+      "home": false,
+      "kind": "newsletter",
+      "why": "A newsletter to all subscribers uses questions to draw readers in."
+    },
+    "en-14": {
+      "home": true,
+      "kind": "order choice",
+      "why": "The cafe owner leaves the handle decision to the user and needs to be told which it is."
+    },
+    "en-15": {
+      "home": true,
+      "kind": "customer product question",
+      "why": "A customer asks a real question about how the product works for two locations."
+    },
+    "en-16": {
+      "home": false,
+      "kind": "copied only",
+      "why": "Wei Ling is asked by name; the user is only told that a folder will follow."
+    },
+    "en-17": {
+      "home": true,
+      "kind": "revision request",
+      "why": "The client needs the designer to move a barcode before the print run."
+    },
+    "en-18": {
+      "home": true,
+      "kind": "lease renewal decision",
+      "why": "The landlord needs the user to decide on the lease or the room may go to someone else."
+    },
+    "en-19": {
+      "home": false,
+      "kind": "update, already resolved",
+      "why": "The problem is fixed and the question he raises was already settled by him."
+    },
+    "en-20": {
+      "home": false,
+      "kind": "recruiter mass mail",
+      "why": "A recruiter template with generic praise and an unsubscribe line."
+    },
+    "en-21": {
+      "home": false,
+      "kind": "status update",
+      "why": "The job is finished and delivery and billing are arranged; the last question is only a greeting."
+    },
+    "en-22": {
+      "home": false,
+      "kind": "copied only",
+      "why": "The questions are put to Daniel by name and the user is only copied for information."
+    },
+    "en-23": {
+      "home": false,
+      "kind": "good news",
+      "why": "He shares the finished result and says he will come back if there is a new job."
+    },
+    "en-24": {
+      "home": true,
+      "kind": "price request",
+      "why": "A buyer asks whether the bowls are still made and what six would cost."
+    },
+    "en-25": {
+      "home": false,
+      "kind": "voluntary survey",
+      "why": "An anonymous, voluntary survey sent to all members."
+    },
+    "en-26": {
+      "home": true,
+      "kind": "personal request",
+      "why": "A former teacher asks the user personally whether they will take part."
+    },
+    "en-27": {
+      "home": false,
+      "kind": "app suggestion",
+      "why": "A platform tip that costs nothing if ignored."
+    },
+    "en-28": {
+      "home": true,
+      "kind": "approval request",
+      "why": "A colleague cannot release the refund until the user approves it."
+    },
+    "en-29": {
+      "home": false,
+      "kind": "meeting time change",
+      "why": "A pure change of an agreed appointment time, which another screen shows."
+    },
+    "en-30": {
+      "home": true,
+      "kind": "failed payment",
+      "why": "The user loses active fonts across client sites unless they fix the payment."
+    },
+    "en-31": {
+      "home": false,
+      "kind": "confirmation",
+      "why": "He accepts the user's choice, has paid and gives plenty of time without asking anything."
+    },
+    "en-32": {
+      "home": true,
+      "kind": "client design question",
+      "why": "A client asks a genuine professional question about how the green prints."
+    },
+    "en-33": {
+      "home": false,
+      "kind": "one-time code",
+      "why": "A code for a sign-in in progress, safe to ignore otherwise."
+    },
+    "en-34": {
+      "home": false,
+      "kind": "paid bill",
+      "why": "The invoice is already paid and the next one is charged automatically."
+    },
+    "en-35": {
+      "home": false,
+      "kind": "meeting invitation",
+      "why": "A plain calendar invitation, which another screen handles."
+    },
+    "en-36": {
+      "home": true,
+      "kind": "choice between options",
+      "why": "The developer is waiting for the user to choose version A or B."
+    },
+    "en-37": {
+      "home": true,
+      "kind": "domain renewal",
+      "why": "Auto-renew is off, so the user loses a domain they own unless they renew."
+    },
+    "en-38": {
+      "home": true,
+      "kind": "service enquiry",
+      "why": "A past customer asks whether the user hosts parties and roughly what it costs."
+    },
+    "en-39": {
+      "home": false,
+      "kind": "delivery notice",
+      "why": "The delivery works without the user, since a fallback is already set."
+    },
+    "en-40": {
+      "home": false,
+      "kind": "payment confirmation",
+      "why": "The invoice is paid and the open print question is settled."
+    },
+    "en-41": {
+      "home": false,
+      "kind": "agency mass outreach",
+      "why": "A templated agency pitch asking for a sales call."
+    },
+    "en-42": {
+      "home": false,
+      "kind": "answer closes thread",
+      "why": "It answers the question the user asked and raises nothing new."
+    },
+    "en-43": {
+      "home": true,
+      "kind": "journalist question",
+      "why": "A journalist personally asks the user for a quotable answer."
+    },
+    "en-44": {
+      "home": false,
+      "kind": "answer closes thread",
+      "why": "It says yes to the user's own request and leaves nothing open."
+    },
+    "en-45": {
+      "home": true,
+      "kind": "file request",
+      "why": "The accountant needs a scan of the lease that only the user can send."
+    },
+    "en-46": {
+      "home": true,
+      "kind": "AI assistant asks real question",
+      "why": "A company AI assistant asks two concrete pre-purchase questions about the user's own product."
+    },
+    "en-47": {
+      "home": false,
+      "kind": "maybe later",
+      "why": "The customer only shares news and says they will write if they want bowls."
+    },
+    "en-48": {
+      "home": false,
+      "kind": "cold sales pitch",
+      "why": "The personal-looking questions are a mass sales sequence pushing for a call."
+    },
+    "en-49": {
+      "home": true,
+      "kind": "fix account problem",
+      "why": "Payouts are on hold and listings pause unless the user corrects the bank details."
+    },
+    "en-50": {
+      "home": false,
+      "kind": "thanks and good news",
+      "why": "A happy customer shares good news; the closing question is rhetorical."
+    },
+    "ko-01": {
+      "home": false,
+      "kind": "status update",
+      "why": "The work is finished and the colleague handles the rest."
+    },
+    "ko-02": {
+      "home": false,
+      "kind": "password phishing",
+      "why": "A fake administrator tries to collect the mail password."
+    },
+    "ko-03": {
+      "home": true,
+      "kind": "choice between clauses",
+      "why": "The lawyer cannot finish until the user picks option 1 or 2."
+    },
+    "ko-04": {
+      "home": false,
+      "kind": "paid bill",
+      "why": "The bill is already paid."
+    },
+    "ko-05": {
+      "home": true,
+      "kind": "insurance expiry",
+      "why": "Cover ends unless the user re-applies before 11 February."
+    },
+    "ko-06": {
+      "home": false,
+      "kind": "friendly note",
+      "why": "A warm note from an old client whose only question is a greeting."
+    },
+    "ko-07": {
+      "home": true,
+      "kind": "fact check",
+      "why": "The reporter needs the user to confirm a figure before publication."
+    },
+    "ko-08": {
+      "home": true,
+      "kind": "booth fee due",
+      "why": "The user loses the booth unless they pay by 29 January."
+    },
+    "ko-09": {
+      "home": false,
+      "kind": "satisfaction survey",
+      "why": "An optional survey with a prize draw; missing it costs nothing."
+    },
+    "ko-10": {
+      "home": false,
+      "kind": "app nudge",
+      "why": "The app invites the user to add more, and nothing is lost by ignoring it."
+    },
+    "ko-11": {
+      "home": false,
+      "kind": "tax filing done",
+      "why": "The filing is complete, no tax is due and the accountant will come back in April."
+    },
+    "ko-12": {
+      "home": false,
+      "kind": "friend shares a photo",
+      "why": "The friend shares a memory and says no reply is needed."
+    },
+    "ko-13": {
+      "home": false,
+      "kind": "delivery notice",
+      "why": "A delivery is on its way and its drop-off place is already set."
+    },
+    "ko-14": {
+      "home": true,
+      "kind": "purchase approval",
+      "why": "An employee waits for the user's approval to spend money."
+    },
+    "ko-15": {
+      "home": true,
+      "kind": "custom order enquiry",
+      "why": "A stranger asks whether engraving is possible and what it costs."
+    },
+    "ko-16": {
+      "home": false,
+      "kind": "maintenance notice",
+      "why": "Servers keep running and the notice says nothing is needed."
+    },
+    "ko-17": {
+      "home": true,
+      "kind": "family question",
+      "why": "The aunt needs to know which day the user arrives to arrange rooms."
+    },
+    "ko-18": {
+      "home": true,
+      "kind": "failed payment",
+      "why": "Files get deleted unless the user updates the card by 3 February."
+    },
+    "ko-19": {
+      "home": false,
+      "kind": "answer to user's question",
+      "why": "It answers the user's own stock question and leaves nothing open."
+    },
+    "ko-20": {
+      "home": false,
+      "kind": "copied only",
+      "why": "The printer is asked for price and date; the user is copied to know the file went out."
+    },
+    "ko-21": {
+      "home": false,
+      "kind": "question withdrawn",
+      "why": "The customer found the answer alone and withdrew the question."
+    },
+    "ko-22": {
+      "home": false,
+      "kind": "their turn",
+      "why": "The client will come back next week and tells the user to leave things as they are."
+    },
+    "ko-23": {
+      "home": false,
+      "kind": "event promotion",
+      "why": "A ticket advert with a discount deadline; the user loses nothing they have."
+    },
+    "ko-24": {
+      "home": true,
+      "kind": "exhibition offer",
+      "why": "A gallery made a personal offer and needs the user's decision before 5 February."
+    },
+    "ko-25": {
+      "home": false,
+      "kind": "confirmation",
+      "why": "The form has arrived, the child is enrolled and nothing is needed."
+    },
+    "ko-26": {
+      "home": true,
+      "kind": "student's question",
+      "why": "A student wrote personally with a specific question only the user can answer."
+    },
+    "ko-27": {
+      "home": false,
+      "kind": "free trial ending",
+      "why": "The trial falls back to the free plan with no charge and no lost work."
+    },
+    "ko-28": {
+      "home": true,
+      "kind": "customer support question",
+      "why": "A customer asks the user how to export data and is waiting for an answer."
+    },
+    "ko-29": {
+      "home": false,
+      "kind": "support case solved",
+      "why": "Support fixed the user's issue and closed it with a polite offer."
+    },
+    "ko-30": {
+      "home": true,
+      "kind": "document request",
+      "why": "Payouts are held unless the user uploads a document by 10 February."
+    },
+    "ko-31": {
+      "home": false,
+      "kind": "meeting invitation",
+      "why": "A calendar invitation, which belongs to another screen."
+    },
+    "ko-32": {
+      "home": true,
+      "kind": "introduction request",
+      "why": "A former colleague really asks for an introduction, even if there is no hurry."
+    },
+    "ko-33": {
+      "home": false,
+      "kind": "impersonation scam",
+      "why": "Someone poses as a friend from a new address to get money sent to a stranger."
+    },
+    "ko-34": {
+      "home": false,
+      "kind": "recruiter mass mail",
+      "why": "Template outreach to a list of candidates, not a personal request."
+    },
+    "ko-35": {
+      "home": false,
+      "kind": "newsletter",
+      "why": "The questions are addressed to all subscribers and nobody waits for this user."
+    },
+    "ko-36": {
+      "home": true,
+      "kind": "invoice correction",
+      "why": "Payment is delayed a month unless the user sends a corrected invoice by the 25th."
+    },
+    "ko-37": {
+      "home": true,
+      "kind": "file request after thanks",
+      "why": "The client needs the original file, which only the user can send."
+    },
+    "ko-38": {
+      "home": true,
+      "kind": "damaged item",
+      "why": "A customer asks for a replacement plate and waits for the user's answer."
+    },
+    "ko-39": {
+      "home": false,
+      "kind": "login code",
+      "why": "A one-time code used on the spot, nothing to decide later."
+    },
+    "ko-40": {
+      "home": false,
+      "kind": "good news",
+      "why": "Good news with consent already given and copies already sent."
+    },
+    "ko-41": {
+      "home": false,
+      "kind": "meeting moved",
+      "why": "A pure change of meeting time, already updated in the calendar."
+    },
+    "ko-42": {
+      "home": false,
+      "kind": "copied only",
+      "why": "The question goes to Chaewon by name; the user is only copied for information."
+    },
+    "ko-43": {
+      "home": true,
+      "kind": "school reply slip",
+      "why": "The parent must say by the 20th whether the child goes, or the child stays behind."
+    },
+    "ko-44": {
+      "home": false,
+      "kind": "bank phishing",
+      "why": "No bank asks for a full security card by mail; this is a scam."
+    },
+    "ko-45": {
+      "home": true,
+      "kind": "favour from a friend",
+      "why": "A friend asks to borrow something and needs a yes or no."
+    },
+    "ko-46": {
+      "home": true,
+      "kind": "domain renewal",
+      "why": "Auto-renewal is off, so the user loses the domain unless they renew."
+    },
+    "ko-47": {
+      "home": false,
+      "kind": "out-of-office reply",
+      "why": "An automatic reply; the other side answers after the holiday."
+    },
+    "ko-48": {
+      "home": false,
+      "kind": "agency sales pitch",
+      "why": "Mass marketing outreach; ignoring it costs nothing."
+    },
+    "ko-49": {
+      "home": true,
+      "kind": "AI assistant asks for quote",
+      "why": "A company's assistant asks the user for availability and a price for a specific job."
+    },
+    "ko-50": {
+      "home": false,
+      "kind": "customer thanks",
+      "why": "Only happy thanks with a joking question that expects no answer."
+    },
+    "zh-01": {
+      "home": false,
+      "kind": "copied, colleague asked",
+      "why": "The question goes to a named colleague and the user is only informed."
+    },
+    "zh-02": {
+      "home": false,
+      "kind": "supplier answers user question",
+      "why": "The supplier fully answers the question; the last line is polite routine."
+    },
+    "zh-03": {
+      "home": true,
+      "kind": "customer care question",
+      "why": "The customer asks whether the cups are dishwasher safe."
+    },
+    "zh-04": {
+      "home": false,
+      "kind": "phishing for password",
+      "why": "A fake threat that asks for the mailbox password."
+    },
+    "zh-05": {
+      "home": true,
+      "kind": "contract business decision",
+      "why": "The lawyer needs the founder to choose between two contract terms."
+    },
+    "zh-06": {
+      "home": false,
+      "kind": "agreed, friend follows up",
+      "why": "The deal is settled and the friend will come back with a date."
+    },
+    "zh-07": {
+      "home": true,
+      "kind": "friend asks for a contact",
+      "why": "A friend asks for a phone number the user has."
+    },
+    "zh-08": {
+      "home": true,
+      "kind": "prospect asks for facts",
+      "why": "A prospect needs data location and screenshots before evaluating."
+    },
+    "zh-09": {
+      "home": false,
+      "kind": "delivery notice",
+      "why": "A delivery receipt with an optional rating."
+    },
+    "zh-10": {
+      "home": false,
+      "kind": "renewal already paid",
+      "why": "The renewal has already happened automatically."
+    },
+    "zh-11": {
+      "home": false,
+      "kind": "receipt confirmed, their turn",
+      "why": "The organiser confirms receipt and will send details later."
+    },
+    "zh-12": {
+      "home": false,
+      "kind": "copied, printer asked",
+      "why": "The printer is asked by name and the user only gets a copy."
+    },
+    "zh-13": {
+      "home": false,
+      "kind": "free trial ending",
+      "why": "The trial ends without a charge or loss of work."
+    },
+    "zh-14": {
+      "home": true,
+      "kind": "customer safety question",
+      "why": "The buyer asks whether the cracked bowl is safe to use, although no compensation is wanted."
+    },
+    "zh-15": {
+      "home": true,
+      "kind": "customer price enquiry",
+      "why": "A new customer asks for a price and shipping time only the owner can give."
+    },
+    "zh-16": {
+      "home": false,
+      "kind": "parcel phishing",
+      "why": "A parcel scam that asks for card data and a code."
+    },
+    "zh-17": {
+      "home": true,
+      "kind": "merchant document renewal",
+      "why": "Payment collection stops unless the user uploads a new document."
+    },
+    "zh-18": {
+      "home": true,
+      "kind": "custom order request",
+      "why": "A returning customer asks whether the owner takes a custom job."
+    },
+    "zh-19": {
+      "home": false,
+      "kind": "status update",
+      "why": "A weekly report in which everything is already handled."
+    },
+    "zh-20": {
+      "home": false,
+      "kind": "polite decline",
+      "why": "The prospect declines for now and will make contact later."
+    },
+    "zh-21": {
+      "home": false,
+      "kind": "login code",
+      "why": "A one-time code that can be ignored."
+    },
+    "zh-22": {
+      "home": false,
+      "kind": "answer closing user question",
+      "why": "The answer confirms the drawing, so nothing has to change."
+    },
+    "zh-23": {
+      "home": false,
+      "kind": "copied, director must decide",
+      "why": "The director is asked by name; the user only gets praise."
+    },
+    "zh-24": {
+      "home": true,
+      "kind": "approval of refund",
+      "why": "The colleague lacks authority, so the founder has to decide the refund."
+    },
+    "zh-25": {
+      "home": false,
+      "kind": "customer solved it",
+      "why": "The customer reports that the matter is closed."
+    },
+    "zh-26": {
+      "home": true,
+      "kind": "friend offers a kiln",
+      "why": "A friend holds the kiln for the user and asks for a decision."
+    },
+    "zh-27": {
+      "home": false,
+      "kind": "settlement, no reply needed",
+      "why": "The money is already sent and the sender says no reply is needed."
+    },
+    "zh-28": {
+      "home": true,
+      "kind": "client asks design judgement",
+      "why": "The client waits for the designer to say whether the combination works."
+    },
+    "zh-29": {
+      "home": false,
+      "kind": "platform survey",
+      "why": "A mass survey that costs nothing to skip."
+    },
+    "zh-30": {
+      "home": true,
+      "kind": "speaker file request",
+      "why": "The user must send a photo and bio by February 5 or be left out of the booklet."
+    },
+    "zh-31": {
+      "home": false,
+      "kind": "optional app notice",
+      "why": "An invitation to try a feature at no cost if ignored."
+    },
+    "zh-32": {
+      "home": true,
+      "kind": "printer awaits paper choice",
+      "why": "The printer will not start until the user picks a paper."
+    },
+    "zh-33": {
+      "home": false,
+      "kind": "shipment and payment done",
+      "why": "Goods are sent and the payment is received."
+    },
+    "zh-34": {
+      "home": false,
+      "kind": "recruiter mass outreach",
+      "why": "A generic recruiter mail that asks for a CV."
+    },
+    "zh-35": {
+      "home": false,
+      "kind": "newsletter with questions",
+      "why": "A newsletter whose questions go to all readers."
+    },
+    "zh-36": {
+      "home": true,
+      "kind": "market stall decision",
+      "why": "The organiser holds a stall and needs a yes or no by month end."
+    },
+    "zh-37": {
+      "home": true,
+      "kind": "customer product question",
+      "why": "A customer asks a real question about whether a feature exists."
+    },
+    "zh-38": {
+      "home": true,
+      "kind": "store compliance deadline",
+      "why": "The app is removed from the store unless the user uploads a file by February 15."
+    },
+    "zh-39": {
+      "home": false,
+      "kind": "payment scam",
+      "why": "A stranger poses as the boss and asks for a transfer."
+    },
+    "zh-40": {
+      "home": false,
+      "kind": "cold sales outreach",
+      "why": "A lead agency template that asks for a call."
+    },
+    "zh-41": {
+      "home": false,
+      "kind": "good news from client",
+      "why": "Happy news with a polite question that waits for no answer."
+    },
+    "zh-42": {
+      "home": false,
+      "kind": "their turn next",
+      "why": "The prospect will review and come back; the weather question is small talk."
+    },
+    "zh-43": {
+      "home": true,
+      "kind": "AI assistant asks availability and price",
+      "why": "A company assistant asks specific questions about a real project."
+    },
+    "zh-44": {
+      "home": false,
+      "kind": "meeting time change",
+      "why": "A pure change of a meeting time, which another screen shows."
+    },
+    "zh-45": {
+      "home": true,
+      "kind": "teacher requests a short text",
+      "why": "A teacher asks for a text by end of February or a decline."
+    },
+    "zh-46": {
+      "home": true,
+      "kind": "domain renewal",
+      "why": "The domain is lost unless the user renews by a date."
+    },
+    "zh-47": {
+      "home": false,
+      "kind": "closing thanks",
+      "why": "The customer accepts the answer and asks nothing."
+    },
+    "zh-48": {
+      "home": false,
+      "kind": "agency sales pitch",
+      "why": "Mass outreach that asks for a call."
+    },
+    "zh-49": {
+      "home": true,
+      "kind": "failed payment, files at risk",
+      "why": "Files will be deleted unless the user updates the card by January 31."
+    },
+    "zh-50": {
+      "home": false,
+      "kind": "thanks, goods arrived",
+      "why": "The customer only says thanks and reports that all is well."
+    }
+  }
+}

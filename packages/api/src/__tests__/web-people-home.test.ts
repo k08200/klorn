@@ -149,6 +149,29 @@ describe("people", () => {
     expect(nextWaiting(people, "me:b@x.com")?.name).toBe("C");
     expect(nextWaiting(people.slice(0, 1), "me:c@x.com")).toBeNull();
   });
+  it("a QUEUE mail of the user's own gets a face below the urgent ones, whatever its date", () => {
+    const people = peopleWaiting(
+      [
+        item({ sourceId: "1" }),
+        item({ sourceId: "2", kind: "queueMail", tier: "QUEUE", from: "Q <q@x.com>" }),
+      ],
+      [{ emailId: "2", dueAt: "2026-12-23T09:00:00Z", dueBucket: "today" }],
+      clock,
+    );
+    expect(people.map((p) => p.name)).toEqual(["A", "Q"]);
+    expect(people[1].mails[0].notice).toBeUndefined();
+    const [notice] = peopleWaiting([item({ kind: "queueMail", primaryAction: "open" })], [], clock);
+    expect(notice.mails[0].notice).toBe(true);
+    const say = (list: typeof people) =>
+      headline(
+        { loading: false, failed: false, incomplete: false, people: list, others: 0 },
+        clock,
+        "en",
+      ).key;
+    expect(say([people[0], notice])).toBe("peopleHome.headline.turn");
+    expect(say([people[0]])).toBe("peopleHome.headline.waiting.one");
+    expect(people[1].mails[0]).toMatchObject({ tier: "QUEUE", dueAt: "2026-12-23T09:00:00Z" });
+  });
   it("counts what is not a person", () => {
     expect(otherNeeds([item({ kind: "approval" }), item({ kind: "account" }), item({})])).toEqual({
       approvals: 1,
@@ -277,6 +300,7 @@ describe("what a mail is about, from its subject", () => {
       ["[외부] 명함 견적 문의드립니다", "명함 견적"],
       ["견적서 요청드립니다", "견적서"],
       ["사진을 보내드립니다", "사진"],
+      ["커피챗 제안드립니다", "커피챗"],
       ["Contract: 30 or 45 days?", "Contract"],
       ["Fwd: Question about pricing", "Pricing"],
       ["Budget numbers for Q1", "Budget numbers"],

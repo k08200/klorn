@@ -62,6 +62,10 @@ const EVENTS = [
 /** One more deadline from mail, for the test that says so. */
 let early: string | null = null;
 
+/** Free on Monday at two; on Thursday beside the call. */
+const OFFERS = [at(1, 11), at(5, 14)];
+let offers = OFFERS;
+
 /** What the calendar holds; each test opens with these unless it says others. */
 let shown = EVENTS;
 
@@ -93,6 +97,12 @@ const handler: Handler = (call) => {
         need("e-1", "박서연", "계약서 수정본, 오늘 확인 가능할까요?", at(0, 18)),
         need("e-2", "정하늘", "면접 가능 시간 회신 요청", at(1, 23, 59)),
         ...(early ? [need("e-6", "한지우", "출고 시간 확인", early)] : []),
+        {
+          ...need("e-5", "이준호", "커피챗 제안드립니다", at(0, 9)),
+          id: "pushMail:e-5",
+          kind: "pushMail",
+          offeredTimes: offers,
+        },
       ],
       incomplete: [],
       generatedAt: NOW.toISOString(),
@@ -117,6 +127,7 @@ const handler: Handler = (call) => {
       ],
     },
     "/api/email/waiting-on": { minDays: 2, items: [] },
+    "/api/email/accounts/health": { accounts: [] },
     "/api/notifications": { notifications: [], unread: 0 },
   };
   if (call.method === "GET" && call.path in fixed) return { body: fixed[call.path] };
@@ -133,11 +144,13 @@ async function open(
     now?: Date;
     events?: typeof EVENTS;
     early?: string;
+    offers?: string[];
   } = {},
 ) {
   const { lang = "ko", theme = "light", width = 1600, height = 900 } = options;
   shown = options.events ?? EVENTS;
   early = options.early ?? null;
+  offers = options.offers ?? OFFERS;
   await page.clock.setFixedTime(options.now ?? NOW);
   await page.setViewportSize({ width, height });
   await signIn(page, { flags: PEOPLE, lang, theme, handler });
@@ -145,6 +158,38 @@ async function open(
   await expect(page.locator(".ph-cal")).toBeVisible();
 }
 const due = (page: Page) => page.getByTestId("calendar-deadline");
+
+for (const [name, options] of [
+  ["ko-1280", {}],
+  ["en-1280-dark", { lang: "en", theme: "dark" }],
+] as const) {
+  test(`the times a mail offers stand as outlines, ${name}`, async ({ page }) => {
+    await open(page, { width: 1280, height: 800, ...options });
+    const offers = page.getByTestId("calendar-offer");
+    await expect(offers).toHaveCount(2);
+    // They are not deadlines, and not events.
+    await expect(due(page)).toHaveCount(3);
+    const free = offers.last();
+    await expect(free).toContainText("커피챗?");
+    await expect(free).toHaveAttribute("aria-label", /이준호/);
+    await expect(free).toHaveAttribute("href", /^\/email\/e-5\?/);
+    // Beside the call at that hour, whose name stays readable.
+    const callBlock = page.locator(".ph-cal-event", { hasText: "고객 통화" });
+    const call = await callBlock.boundingBox();
+    const words = await callBlock.getByText("고객 통화").boundingBox();
+    const beside = await offers.first().boundingBox();
+    const alone = await free.boundingBox();
+    if (!call || !words || !beside || !alone) throw new Error("not drawn");
+    expect(beside.x - call.x).toBeGreaterThan(call.width * 0.45);
+    expect(alone.width).toBeGreaterThan(beside.width);
+    // Its words end before the outline; the time is in its name, not cut in half.
+    expect(words.x + words.width).toBeLessThanOrEqual(beside.x);
+    await expect(callBlock).not.toContainText("11:00");
+    await expect(callBlock).toHaveAttribute("aria-label", /11:00/);
+    await free.scrollIntoViewIfNeeded();
+    await shot(page, `people-calendar-offer-${name}`);
+  });
+}
 
 test("seven days from today, with the deadlines read from mail", async ({ page }) => {
   await open(page);
@@ -229,6 +274,80 @@ test("a week with nothing in it opens at nine, and going on does not jump", asyn
   expect(await top()).toBe(put);
 });
 
+test("two offers at one hour stand side by side, also beside an event", async ({ page }) => {
+  await open(page, {
+    width: 1600,
+    height: 800,
+    // The second begins inside the first and ends after the call, or touches no event.
+    offers: [at(1, 11, 15), at(1, 12), at(5, 14), at(5, 14, 30)],
+  });
+  const offers = page.getByTestId("calendar-offer");
+  await expect(offers).toHaveCount(4);
+  const boxes = await offers.evaluateAll((marks) =>
+    marks
+      .map((mark) => mark.getBoundingClientRect())
+      .map(({ left, right }) => ({ left, right }))
+      .sort((a, b) => a.left - b.left),
+  );
+  // By place: the two beside the call, then the two of the free hour.
+  for (const [first, second] of [boxes.slice(0, 2), boxes.slice(2)]) {
+    expect(first.right).toBeLessThanOrEqual(second.left);
+  }
+  const call = await page.locator(".ph-cal-event", { hasText: "고객 통화" }).boundingBox();
+  if (!call) throw new Error("not drawn");
+  expect(boxes[0].left).toBeGreaterThan(call.x + call.width * 0.45);
+  await shot(page, "people-calendar-offers-two");
+});
+
+test("an offered time before nine opens in sight", async ({ page }) => {
+  await open(page, { width: 1200, height: 520, offers: [at(1, 7)] });
+  const offer = page.getByTestId("calendar-offer");
+  await expect(offer).toHaveCount(1);
+  await expect
+    .poll(() =>
+      offer.evaluate((mark) => {
+        const box = mark.getBoundingClientRect();
+        return mark.contains(document.elementFromPoint(box.left + 20, box.top + 12));
+      }),
+    )
+    .toBe(true);
+});
+
+/** The last thing of a page can be scrolled clear of the bottom bar. */
+for (const path of ["/calendar", "/settings"]) {
+  test(`on the smallest window nothing ends under the bottom bar, ${path}`, async ({ page }) => {
+    await open(page, { width: 466, height: 513 });
+    await page.goto(path);
+    // Settings has no page of its own: it moves on to its first section.
+    if (path === "/settings") await page.waitForURL(/\/settings\/\w+/);
+    const nav = page.getByRole("navigation").filter({ hasText: "어시스턴트" }).last();
+    await expect(nav).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const readGap = () =>
+      page.evaluate(() => {
+        for (const el of document.querySelectorAll("*")) {
+          const flow = getComputedStyle(el).overflowY;
+          if (/auto|scroll/.test(flow)) el.scrollTop = el.scrollHeight;
+        }
+        window.scrollTo(0, document.body.scrollHeight);
+        const bar = [...document.querySelectorAll("nav")].filter(
+          (n) => n.textContent?.includes("어시스턴트") && n.getBoundingClientRect().height > 0,
+        );
+        // The settings' own list of sections has that word too; the bar is the lowest.
+        const top = Math.max(...bar.map((n) => n.getBoundingClientRect().top));
+        const ends = [...document.querySelectorAll("#main a, #main button, #main input")]
+          .filter((e) => !bar.some((n) => n.contains(e)))
+          .map((e) => e.getBoundingClientRect())
+          .filter((r) => r.height > 2 && r.top < innerHeight)
+          .map((r) => r.bottom);
+        return ends.length === 0 ? null : top - Math.max(...ends);
+      });
+    // Settings draws its rows a moment after the network is quiet.
+    await expect.poll(readGap).not.toBeNull();
+    expect((await readGap()) as number).toBeGreaterThanOrEqual(0);
+  });
+}
+
 test("a week on and back; Today returns", async ({ page }) => {
   await open(page);
   const title = page.locator(".ph-cal-title");
@@ -297,6 +416,14 @@ test("a phone's schedule has the deadlines, and New event on the title's row", a
   expect(calendars.y).toBeLessThan(views.y + views.height);
 });
 
+test("a phone's schedule names who offers the time", async ({ page }) => {
+  await open(page, { width: 390, height: 844 });
+  const offer = page.getByRole("link", { name: /이준호님이 제안한 시간/ });
+  await expect(offer).toHaveCount(2);
+  await offer.last().scrollIntoViewIfNeeded();
+  await shot(page, "people-calendar-offer-390");
+});
+
 test("the month lies on the sheet", async ({ page }) => {
   await open(page, { theme: "dark" });
   await page.getByRole("radio", { name: "월", exact: true }).click();
@@ -353,3 +480,56 @@ for (const lang of ["ko", "en"] as const) {
     });
   }
 }
+
+/** The card that offers notifications: it stands over the page and asks nothing now. */
+const PUSH_OFFER = "푸시 알림 켜기";
+
+test.describe("a file of the calendar is missing for a moment", () => {
+  // The worker would fetch the file itself, past the made-up 404.
+  test.use({ serviceWorkers: "block" });
+  for (const asked of [false, true]) {
+    const name = asked ? ", also beside the offer of notifications" : "";
+    test(`coming from Home, it loads itself once more and is whole${name}`, async ({
+      page,
+      consoleGuard,
+    }) => {
+      // The missing file is this test's own doing. Firefox names the error only "Error".
+      consoleGuard.allow(/404 \(Not Found\)|ChunkLoadError|^Error$/);
+      if (asked) {
+        // Nobody has said yes or no yet, as in most browsers; a test browser says no.
+        await page.addInitScript(() =>
+          Object.defineProperty(Notification, "permission", { get: () => "default" }),
+        );
+      }
+      await page.clock.setFixedTime(NOW);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await signIn(page, { flags: PEOPLE, lang: "ko", theme: "light", handler });
+      let missing = true;
+      let lost = 0;
+      let opened = 0;
+      page.on("request", (request) => {
+        if (request.isNavigationRequest()) opened += 1;
+      });
+      await page.route(/\/_next\/static\/chunks\/app\/calendar\/page-[^/]+\.js$/, (route) => {
+        if (!missing) return route.continue();
+        lost += 1;
+        return route.fulfill({ status: 404, contentType: "text/html", body: "<p>Not found</p>" });
+      });
+      await page.goto("/today");
+      await page.locator(".ph-nav").getByRole("link", { name: "캘린더" }).click();
+      await expect.poll(() => lost).toBeGreaterThan(0);
+      if (asked) await expect(page.getByLabel(PUSH_OFFER)).toBeVisible();
+      await page.waitForTimeout(700);
+      await shot(page, "missing-files-calendar-before");
+      missing = false;
+      await expect.poll(() => opened, { timeout: 10_000 }).toBe(2);
+      await expect(page).toHaveURL(/\/calendar/);
+      await expect(page.locator(".ph-cal")).toBeVisible();
+      await expect(page.locator(".ph-cal-event", { hasText: "고객 통화" })).toBeVisible();
+      await expect(page.locator("#klorn-missing-files")).toHaveCount(0);
+      await page.waitForTimeout(3_500);
+      expect(opened).toBe(2);
+      await shot(page, "missing-files-calendar-after");
+    });
+  }
+});

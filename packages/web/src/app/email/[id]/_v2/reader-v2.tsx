@@ -37,6 +37,7 @@ import { MailBrief } from "../../../../components/mail/mail-brief";
 import { useViewName } from "../../../../components/mail/use-view-name";
 import MailHtmlBody from "../../../../components/mail-html-body";
 import { MailNotes } from "../../../../components/mail-notes";
+import { SecondLook } from "../../../../components/second-look";
 import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
 import { ContextMenu } from "../../../../components/ui/context-menu";
@@ -468,6 +469,19 @@ export function ReaderV2(props: ReaderV2Props) {
               quoteLabel={t("mailV3.due.reader.quote")}
             />
           )}
+          <SecondLook
+            notes={current.secondLook}
+            timeZone={timeZone}
+            text={current.body ?? current.subject ?? ""}
+            onWrite={
+              props.v3 && !actions.isDemo && current.canReply !== false
+                ? (words) => {
+                    props.v3?.onUseReply(words);
+                    if (composing) setReplyOpen(true);
+                  }
+                : undefined
+            }
+          />
           <MailNotes emailId={current.id} />
           {props.v3 && (
             <MailBrief

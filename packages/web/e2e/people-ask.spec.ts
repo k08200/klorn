@@ -1,5 +1,5 @@
-import { expect, type Page, test } from "@playwright/test";
-import { shot } from "./support/mail-cleanup";
+import { expect, type Page, type Route, test } from "@playwright/test";
+import { shot, uncovered } from "./support/mail-cleanup";
 
 /**
  * Asking on the People home (founder design v10, picture 4): the answer takes
@@ -31,6 +31,10 @@ interface Server {
   approved: string[];
   /** Times asked for a reminder about the mail. */
   reminders: string[];
+  /** The same about a mail the user sent, by its id. */
+  sentReminders: string[];
+  /** Whether this server takes a reminder on a sent mail. */
+  canRemind: boolean;
   mailsSent: number;
   panelV2: boolean;
   fail: boolean;
@@ -45,6 +49,8 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
     questions: [],
     approved: [],
     reminders: [],
+    sentReminders: [],
+    canRemind: true,
     mailsSent: 0,
     panelV2: true,
     fail: false,
@@ -99,6 +105,7 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
             sentAt: at(5),
             daysWaiting: 5,
             inbox: "naver",
+            ...(server.canRemind && { canRemind: true }),
           },
         ],
       });
@@ -135,6 +142,11 @@ async function open(page: Page, change: Partial<Server> = {}, language = "ko") {
     if (pathname === "/api/email/e1/later" && post) {
       server.reminders.push(request.postDataJSON().remindAt);
       return json({ success: true });
+    }
+    if (pathname === "/api/email/sent/s1/later" && post) {
+      if (server.fail) return json({ error: "x" }, 500);
+      server.sentReminders.push(request.postDataJSON().remindAt);
+      return json({ ok: true });
     }
     if (pathname === "/api/email/e1/caution") return json({ emailId: "e1", caution: null });
     if (pathname === "/api/email/e1") {
@@ -285,6 +297,63 @@ test("the answer comes beside the mail, with the ready mail; only Send sends it"
   await expect(talk(page)).toHaveCount(0);
   await expect(page.locator("#people-question")).toBeVisible();
 });
+
+for (const [width, height] of [
+  [1600, 900],
+  [1366, 768],
+  [390, 844],
+] as const) {
+  test(`Send stays in sight under a reply of ten lines at ${width} x ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const server = await open(page);
+    await page.getByRole("button", { name: "직접 쓰기" }).click();
+    const reply = page.locator(".ph-send-box");
+    const buttons = page.locator(".ph-send .ph-actions");
+    const send = buttons.getByRole("button", { name: "답장 보내기" });
+    for (let line = 1; line <= 10; line += 1) {
+      await reply.pressSequentially(`${line}번째 줄이에요.`);
+      if (line < 10) await reply.press("Enter");
+      await expect(send).toBeInViewport({ ratio: 1 });
+    }
+    // The line just typed is above the buttons, not behind them.
+    await expect
+      .poll(async () => {
+        const text = await reply.boundingBox();
+        const row = await buttons.boundingBox();
+        return text && row ? row.y - (text.y + text.height - 12) : -1;
+      })
+      .toBeGreaterThanOrEqual(0);
+    await shot(page, `people-long-reply-${width}`);
+
+    // Back at the first line it is still there, and nothing lies over it.
+    await page.locator("#people-question").scrollIntoViewIfNeeded();
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await shot(page, `people-long-reply-top-${width}`);
+    const covered = await send.evaluate((button) => {
+      const { left, top, width: w, height: h } = button.getBoundingClientRect();
+      return [0.1, 0.5, 0.9].some((part) => {
+        const hit = document.elementFromPoint(left + w / 2, top + h * part);
+        return !hit || !button.contains(hit);
+      });
+    });
+    expect(covered).toBe(false);
+
+    // The question bar waits under the mail and still takes a question.
+    const bar = page.locator(".ph-ask");
+    const card = await page.getByTestId("people-send-card").boundingBox();
+    const barBox = await bar.boundingBox();
+    if (!card || !barBox) throw new Error("not drawn");
+    expect(barBox.y).toBeGreaterThanOrEqual(card.y + card.height);
+    await bar.scrollIntoViewIfNeeded();
+    await expect(bar).toBeInViewport({ ratio: 1 });
+    await shot(page, `people-long-reply-end-${width}`);
+
+    await send.click();
+    await expect.poll(() => server.mailsSent).toBe(1);
+  });
+}
 
 test("a reply being written survives a question", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -621,5 +690,321 @@ for (const [language, now, ask, chip, due] of [
     await expect(page.getByTestId("people-face").filter({ hasText: "최민지" })).toHaveCount(0);
     expect(server.questions).toHaveLength(1);
     expect(server.mailsSent).toBe(0);
+  });
+}
+
+for (const [language, width, ask, chip] of [
+  ["ko", 1280, "답이 왔어?", "금요일에 다시 알려줘"],
+  ["en", 1280, "Any answer?", "Remind me on Friday"],
+] as const) {
+  test(`someone you wait for: one click sets the reminder, ${language}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 23, 11, 20));
+    await page.setViewportSize({ width, height: 800 });
+    const server = await open(page, {}, language);
+    const face = page.getByTestId("people-face").filter({ hasText: "김도윤" });
+    await face.click();
+    const remind = page.getByRole("button", { name: chip });
+    await expect(box(page)).toBeVisible();
+    await expect(remind).toHaveCount(0);
+    await box(page).fill(ask);
+    await box(page).press("Enter");
+    await expect(remind).toBeInViewport({ ratio: 1 });
+    await shot(page, `people-ask-remind-sent-${language}`);
+    await remind.click();
+    await expect
+      .poll(() => server.sentReminders)
+      .toEqual([new Date(2026, 11, 25, 9).toISOString()]);
+    // They still have not answered, so they stay; nothing was sent.
+    await expect(face).toBeVisible();
+    expect(server.reminders).toEqual([]);
+    expect(server.mailsSent).toBe(0);
+  });
+}
+
+test("no reminder on a sent mail when the server does not offer it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page, { canRemind: false });
+  await page.getByTestId("people-face").filter({ hasText: "김도윤" }).click();
+  await box(page).fill("답이 왔어?");
+  await box(page).press("Enter");
+  await expect(talk(page)).toContainText("아직 안 왔어요");
+  // Said once the answer is there: the button would stand by now.
+  await expect(page.getByRole("status").filter({ hasText: "답변 완료" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /다시 알려줘/ })).toHaveCount(0);
+});
+
+test("the reminder of a sent mail opens the person it waits for", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  await page.goto("/today?waiting=s1");
+  await expect(page.getByTestId("people-face").filter({ hasText: "김도윤" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page).toHaveURL(/\/today$/);
+  // Answered since: Home opens as always.
+  await page.goto("/today?waiting=gone");
+  await expect(page.getByTestId("people-home")).toBeVisible();
+});
+
+test("the reminder opens its person also when both lists arrive at once", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    const real = window.fetch.bind(window);
+    const lists = ["/api/today/needs-you", "/api/email/waiting-on"];
+    const asked = new Map<string, () => void>();
+    let both = false;
+    window.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const list = lists.find((path) => url.includes(path));
+      if (!list || both) return real(input, init);
+      const answer = await real(input, init);
+      const text = await answer.text();
+      await new Promise<void>((go) => {
+        asked.set(list, go);
+        if (asked.size < lists.length) return;
+        both = true;
+        for (const each of asked.values()) each();
+      });
+      return new Response(text, { status: answer.status, headers: answer.headers });
+    };
+  });
+  await open(page);
+  await page.goto("/today?waiting=s1");
+  await expect(page).toHaveURL(/\/today$/);
+  await expect(page.getByTestId("people-face").filter({ hasText: "김도윤" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});
+
+// ── A file of the app that cannot be loaded (src/lib/missing-files.ts) ──
+
+const missingLine = (page: Page) => page.locator("#klorn-missing-files");
+const askForGoneFile = (page: Page) =>
+  page.evaluate(() => {
+    const script = document.createElement("script");
+    script.src = "/_next/static/chunks/0000-gone.js";
+    document.head.append(script);
+  });
+async function markPage(page: Page) {
+  await page.evaluate(() => {
+    (window as { __same?: boolean }).__same = true;
+  });
+}
+const samePage = (page: Page) =>
+  page.evaluate(() => (window as { __same?: boolean }).__same === true);
+
+for (const [width, height] of [
+  [1600, 900],
+  [390, 844],
+] as const) {
+  test(`a missing file never costs a reply being written at ${width}`, async ({ page }) => {
+    // Also in a window older than the release: the site serves another build.
+    await page.route("**/build-mark.json*", (route) =>
+      route.fulfill({ json: { build: "feedfacefeedface" } }),
+    );
+    await page.setViewportSize({ width, height });
+    const server = await open(page);
+    await markPage(page);
+    await page.getByRole("button", { name: "직접 쓰기" }).click();
+    const reply = page.locator(".ph-send-box");
+    await reply.fill("500장에 6만 원이고 사흘 걸려요.");
+    await askForGoneFile(page);
+    // One button for one thing: the line steps aside while the update card stands.
+    const card = page.locator("[data-update-card]");
+    await expect(card).toBeVisible();
+    await expect(missingLine(page)).toHaveCount(1, { timeout: 10_000 });
+    await expect(missingLine(page)).toBeHidden();
+    await shot(page, `missing-files-one-notice-${width}`);
+    await card.getByRole("button", { name: "나중에" }).click();
+    await expect(missingLine(page)).toBeVisible();
+    expect(await samePage(page)).toBe(true);
+    await expect(reply).toHaveValue("500장에 6만 원이고 사흘 걸려요.");
+    const send = page.locator(".ph-send .ph-primary");
+    await expect(send).toBeInViewport({ ratio: 1 });
+    await send.click({ trial: true });
+    await shot(page, `missing-files-draft-${width}`);
+
+    // The words are named before the button lets them go.
+    const reload = missingLine(page).getByRole("button", { name: "다시 불러오기" });
+    await reload.click();
+    await expect(missingLine(page)).toContainText("아직 보내지 않은 글이나 닫아 둔 메일이 있어요");
+    expect(await samePage(page)).toBe(true);
+    await expect(reply).toHaveValue("500장에 6만 원이고 사흘 걸려요.");
+    await shot(page, `missing-files-draft-warned-${width}`);
+    await reload.click();
+    await expect.poll(() => samePage(page).catch(() => true)).toBe(false);
+    expect(server.mailsSent).toBe(0);
+  });
+}
+
+test.describe("the update card on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("stands clear of Send and Back while a reply is written, and a tap sends", async ({
+    page,
+  }) => {
+    await page.route("**/build-mark.json*", (route) =>
+      route.fulfill({ json: { build: "feedfacefeedface" } }),
+    );
+    const server = await open(page);
+    const card = page.locator("[data-update-card]");
+    await expect(card).toBeVisible();
+    // Nothing is written yet: it stands above the bar, as on every page.
+    expect((await card.boundingBox())?.y).toBeGreaterThan(600);
+    await page.getByRole("button", { name: "직접 쓰기" }).tap();
+    await page.locator(".ph-send-box").fill("500장에 6만 원이고 사흘 걸려요.");
+    await expect.poll(async () => (await card.boundingBox())?.y).toBeLessThan(40);
+    await expect(card).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "뒤로", exact: true }).tap({ trial: true });
+    await shot(page, "update-card-phone-reply");
+    await page.locator(".ph-send .ph-primary").tap();
+    await expect.poll(() => server.mailsSent).toBe(1);
+  });
+});
+
+test("a missing file waits for a draft kept while another person is open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  await markPage(page);
+  await page.getByRole("button", { name: "직접 쓰기" }).click();
+  await page.locator(".ph-send-box").fill("500장에 6만 원이고 사흘 걸려요.");
+  await waitingPerson(page).click();
+  await expect(page.locator(".ph-send-box")).toHaveCount(0);
+  await askForGoneFile(page);
+  await expect(missingLine(page)).toBeVisible({ timeout: 10_000 });
+  expect(await samePage(page)).toBe(true);
+  // No field shows the words now, and the button still names them first.
+  await missingLine(page).getByRole("button").click();
+  await expect(missingLine(page)).toContainText("닫아 둔 메일");
+  expect(await samePage(page)).toBe(true);
+  await page.getByTestId("people-face").filter({ hasText: "최민지" }).first().click();
+  await expect(page.locator(".ph-send-box")).toHaveValue("500장에 6만 원이고 사흘 걸려요.");
+});
+
+test("a missing file never interrupts what is being sent", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await open(page);
+  await markPage(page);
+  // Nothing typed: one press, and the server takes its time.
+  let answered = () => {};
+  const answer = new Promise<void>((resolve) => {
+    answered = resolve;
+  });
+  let asked = 0;
+  await page.route("**/api/email/e1/later", async (route) => {
+    asked += 1;
+    await answer;
+    return route.fulfill({ json: { success: true } });
+  });
+  await page.locator(".ph-actions-quiet button[aria-expanded]").click();
+  await page.locator(".ph-later button").first().click();
+  await expect.poll(() => asked).toBe(1);
+  await askForGoneFile(page);
+  await expect(missingLine(page)).toBeVisible({ timeout: 10_000 });
+  expect(await samePage(page)).toBe(true);
+  answered();
+});
+
+/** The API refuses a write in its last seconds; its own words are English. */
+const RESTARTING = {
+  status: 503,
+  json: { error: "Klorn is restarting. Nothing was sent or changed.", code: "RESTARTING" },
+};
+const UPDATING = {
+  ko: "Klorn을 업데이트하는 중이에요. 아무것도 보내거나 바꾸지 않았어요. 1분 뒤 다시 해 주세요.",
+  en: "Klorn is updating. Nothing was sent or changed. Try again in a minute.",
+  zh: "Klorn 正在更新。没有发送或更改任何内容。请一分钟后再试。",
+} as const;
+
+for (const language of ["ko", "en", "zh"] as const) {
+  test(`a reply refused while Klorn updates: own words, text kept, ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const server = await open(page, {}, language);
+    let refuse = true;
+    await page.route("**/api/email/send", (route) =>
+      refuse ? route.fulfill(RESTARTING) : route.fallback(),
+    );
+    const write = { ko: "직접 쓰기", en: "Write my own", zh: "自己写" }[language];
+    await page.getByRole("button", { name: write }).click();
+    const reply = page.locator(".ph-send-box");
+    await reply.fill("500장에 6만 원이에요.");
+    const send = page.locator(".ph-send .ph-primary");
+    await send.click();
+    await expect(page.getByText(UPDATING[language])).toBeVisible();
+    await expect(page.getByText(/restarting/)).toHaveCount(0);
+    await expect(reply).toHaveValue("500장에 6만 원이에요.");
+    await shot(page, `write-restarting-${language}`);
+    expect(server.mailsSent).toBe(0);
+    refuse = false;
+    await send.click();
+    await expect.poll(() => server.mailsSent).toBe(1);
+  });
+}
+
+for (const [name, lose] of [
+  ["a 502", (route: Route) => route.fulfill({ status: 502, body: "" })],
+  ["a lost connection", (route: Route) => route.abort("connectionreset")],
+] as const) {
+  test(`a reply whose answer was lost is never called unsent: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page);
+    await page.route("**/api/email/send", lose);
+    await page.getByRole("button", { name: "직접 쓰기" }).click();
+    const reply = page.locator(".ph-send-box");
+    await reply.fill("500장에 6만 원이에요.");
+    await page.locator(".ph-send .ph-primary").click();
+    await expect(page.getByText(/^메일이 이미 나갔을 수 있어요/)).toBeVisible();
+    await expect(page.getByText(/보내지 않았어요|서버에 연결하지/)).toHaveCount(0);
+    await expect(reply).toHaveValue("500장에 6만 원이에요.");
+    if (name === "a 502") await shot(page, "write-answer-lost-ko");
+  });
+}
+
+for (const [language, size] of [
+  ["ko", { width: 1280, height: 800 }],
+  ["en", { width: 390, height: 844 }],
+] as const) {
+  test(`a reply with no answer yet says that it waits, and leaves once, ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const server = await open(page, {}, language);
+    let answered = () => {};
+    const answer = new Promise<void>((resolve) => {
+      answered = resolve;
+    });
+    let asked = 0;
+    await page.route("**/api/email/send", async (route) => {
+      asked += 1;
+      await answer;
+      return route.fallback();
+    });
+    await page
+      .getByRole("button", { name: { ko: "직접 쓰기", en: "Write my own" }[language] })
+      .click();
+    await page.locator(".ph-send-box").fill("500장에 6만 원이에요.");
+    const send = page.locator(".ph-send .ph-primary");
+    await send.click();
+    const line = page.getByText(
+      {
+        ko: "아직 답을 기다리고 있어요. Klorn이 업데이트 중일 수 있어요. 이 창을 닫지 말아 주세요.",
+        en: "Still waiting for an answer. Klorn may be updating. Please keep this window open.",
+      }[language],
+    );
+    await page.waitForTimeout(3_000);
+    await expect(line).toHaveCount(0);
+    await expect(line).toBeVisible({ timeout: 6_000 });
+    await expect(line).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => uncovered(line)).toBe(true);
+    await expect(send).toBeDisabled();
+    await shot(page, `send-waits-home-${language}`);
+    answered();
+    await expect.poll(() => server.mailsSent).toBe(1);
+    await expect(line).toHaveCount(0);
+    expect(asked).toBe(1);
   });
 }

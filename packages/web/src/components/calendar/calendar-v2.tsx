@@ -29,6 +29,7 @@ import { useAskAbout } from "../../lib/actions/use-ask-about";
 import { isComposingEvent, isTypingTarget } from "../../lib/hotkeys";
 import { useT } from "../../lib/i18n";
 import { safeMeetingHref } from "../../lib/meeting-link";
+import { subjectTopic } from "../../lib/people-topic";
 import { captureClientError } from "../../lib/sentry";
 import { useFillMain } from "../../lib/use-fill-main";
 import { useMediaQuery } from "../../lib/use-media-query";
@@ -76,7 +77,7 @@ import { FindATimePanel } from "./find-a-time/find-a-time-panel";
 import { AgendaView, MonthView } from "./list-views";
 import { formatTime } from "./month-utils";
 import { NlBar } from "./nl-bar";
-import { dueTime, type MailDeadline, mailDeadlines, spanTitle } from "./people-week";
+import { dueTime, type MailDeadline, mailDeadlines, mailOffers, spanTitle } from "./people-week";
 import { layoutDays, overlapCount, type PositionedEvent } from "./time-grid/layout";
 import { TimeGrid } from "./time-grid/time-grid";
 import { joinableSoon } from "./up-next-model";
@@ -497,20 +498,36 @@ export function CalendarV2({ flags }: { flags: CalendarClientFlags }) {
   const deadlines = useMemo(
     () =>
       people
-        ? mailDeadlines(
-            [
-              ...people.waiting.flatMap((person) =>
-                person.mails.map((mail) => ({ ...mail, name: person.name })),
+        ? [
+            ...mailOffers(
+              people.waiting.flatMap((person) =>
+                person.mails.map((mail) => ({
+                  ...mail,
+                  title: subjectTopic(mail.title) ?? mail.title,
+                  name: person.name,
+                })),
               ),
-              ...people.deadlines.map((item) => ({ ...item, name: null })),
-            ],
-            todayKey,
-            timeZone,
-          )
+              timeZone,
+            ),
+            ...mailDeadlines(
+              [
+                ...people.waiting.flatMap((person) =>
+                  person.mails.map((mail) => ({ ...mail, name: person.name })),
+                ),
+                ...people.deadlines.map((item) => ({ ...item, name: null })),
+              ],
+              todayKey,
+              timeZone,
+            ),
+          ]
         : [],
     [people, todayKey, timeZone],
   );
   const deadlineLabel = (item: MailDeadline) => {
+    if (item.offer) {
+      const time = dueTime(item.at, item.minutes ?? 0, locale, timeZone);
+      return t("calendar.v2.offer", { name: item.name ?? "", time, title: item.title });
+    }
     const words = item.name ? t("calendar.v2.due.reply", { name: item.name }) : item.title;
     return item.minutes === null
       ? words
