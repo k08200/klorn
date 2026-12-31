@@ -344,19 +344,44 @@ export async function resolveAccountOperators(
   return { primary, linkedIds };
 }
 
-const ilike = (column: Prisma.Sql, value: string) =>
-  Prisma.sql`${column} ILIKE ${likeContainsPattern(value)}`;
+// ILIKE lowers every character by the database's language rules, for each mail
+// again. Most words do not need that; the answers stay the same
+// (mail-local-search-pg.test.ts tries every character there is).
+/** Korean, Chinese, Japanese, digits and signs: they have no upper and lower case. */
+const NO_CASE =
+  /^[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー\x20-@[-`{-~]+$/u;
+const ASCII = /^[\x20-~]+$/;
+
+/** `column` contains `value`, upper and lower case alike. */
+function containsSql(column: Prisma.Sql, value: string): Prisma.Sql {
+  if (NO_CASE.test(value)) return Prisma.sql`${column} LIKE ${likeContainsPattern(value)}`;
+  if (!ASCII.test(value)) return Prisma.sql`${column} ILIKE ${likeContainsPattern(value)}`;
+  const plain = Prisma.sql`${column} COLLATE "C" ILIKE ${likeContainsPattern(value)}`;
+  // Two letters outside ASCII have an ASCII letter as their lower case: the Turkish
+  // capital I with a dot, and the Kelvin sign. A text with one is asked the old way too.
+  const odd = [/i/i.test(value) ? "\u0130" : "", /k/i.test(value) ? "\u212a" : ""].filter(Boolean);
+  if (odd.length === 0) return plain;
+  const hasOdd = odd.map((v) => Prisma.sql`${column} LIKE ${likeContainsPattern(v)}`);
+  return Prisma.sql`(${plain} OR ((${Prisma.join(hasOdd, " OR ")}) AND ${column} ILIKE ${likeContainsPattern(value)}))`;
+}
+
+const TEXT_COLUMNS = ["subject", "from", "snippet", "body", "summary"].map((c) =>
+  Prisma.raw(`e."${c}"`),
+);
+const FILE_COLUMNS = ["filename", "summary", "contentText"].map((c) => Prisma.raw(`x."${c}"`));
+const anyContains = (columns: Prisma.Sql[], value: string) =>
+  Prisma.join(
+    columns.map((c) => containsSql(c, value)),
+    " OR ",
+  );
 
 /** A free word over the same fields as the list's plain `search=`. */
 function textMatchSql(value: string): Prisma.Sql {
-  const like = likeContainsPattern(value);
   return Prisma.sql`(
-    e."subject" ILIKE ${like} OR e."from" ILIKE ${like} OR e."snippet" ILIKE ${like}
-    OR e."body" ILIKE ${like} OR e."summary" ILIKE ${like}
+    ${anyContains(TEXT_COLUMNS, value)}
     OR EXISTS (
       SELECT 1 FROM "EmailAttachment" x
-      WHERE x."emailId" = e."id"
-        AND (x."filename" ILIKE ${like} OR x."summary" ILIKE ${like} OR x."contentText" ILIKE ${like})
+      WHERE x."emailId" = e."id" AND (${anyContains(FILE_COLUMNS, value)})
     )
   )`;
 }
@@ -368,14 +393,16 @@ function textMatchSql(value: string): Prisma.Sql {
  */
 export function mailQueryConditionsSql(parsed: ParsedMailQuery): Prisma.Sql[] {
   const and: Prisma.Sql[] = [];
-  for (const v of parsed.from) and.push(ilike(Prisma.sql`e."from"`, v));
+  for (const v of parsed.from) and.push(containsSql(Prisma.sql`e."from"`, v));
   for (const v of parsed.to) {
-    and.push(Prisma.sql`(${ilike(Prisma.sql`e."to"`, v)} OR ${ilike(Prisma.sql`e."cc"`, v)})`);
+    and.push(
+      Prisma.sql`(${containsSql(Prisma.sql`e."to"`, v)} OR ${containsSql(Prisma.sql`e."cc"`, v)})`,
+    );
   }
-  for (const v of parsed.subject) and.push(ilike(Prisma.sql`e."subject"`, v));
+  for (const v of parsed.subject) and.push(containsSql(Prisma.sql`e."subject"`, v));
   const textClauses = parsed.text.map((v) =>
     v.startsWith("-") && v.length > 1
-      ? Prisma.sql`NOT (${ilike(Prisma.sql`e."subject"`, v.slice(1))} OR ${ilike(Prisma.sql`e."body"`, v.slice(1))})`
+      ? Prisma.sql`NOT (${containsSql(Prisma.sql`e."subject"`, v.slice(1))} OR ${containsSql(Prisma.sql`e."body"`, v.slice(1))})`
       : textMatchSql(v),
   );
   if (textClauses.length > 0) {
