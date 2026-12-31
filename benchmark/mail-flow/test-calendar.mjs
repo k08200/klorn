@@ -309,3 +309,20 @@ test("an hour named earlier in the conversation still holds", () => {
   assert.deepEqual(r.why, []);
   assert.doesNotMatch(r.text, /오전 9시/);
 });
+
+test("only the owner's own time is given out", () => {
+  const ask = { words: "관장님은 다음 주 언제 시간 되세요?", from: "2027-05-10", to: "2027-05-16" };
+  assert.match(run("offer_times", { ...ask, who: "관장님" }, ask.words).why.join(), /somebody else/);
+  assert.match(run("offer_times", { ...ask, who: "owner" }, ask.words, { second: { who: "관장님" } }).why.join(), /somebody else/);
+  assert.deepEqual(run("offer_times", { ...ask, who: "owner" }, ask.words).why, []);
+});
+
+test("an hour in bare digits, between two hours, and two names for one clock", () => {
+  assert.ok(clockWords("the Tannery on Thursday 22nd at 11, right?").includes("11:00"));
+  assert.doesNotMatch(clockWords("by 22 April at the latest, from 3 people"), /\d:00/);
+  const words = "다음 주 중에 언제 시간 되세요?";
+  const ask = { words, from: "2027-07-14", to: "2027-07-16" };
+  const july = { now: "2027-07-05T11:20:00+09:00" };
+  const body = `${words} 여기 시간으로 아침 8시에서 10시 사이가 좋습니다.`;
+  assert.match(run("offer_times", { ...ask, words, from: "2027-07-12", to: "2027-07-16", zone: "Europe/Lisbon" }, body, { ...july, second: { zone: "Europe/London" } }).why.join(), /^an hour that limits/);
+});

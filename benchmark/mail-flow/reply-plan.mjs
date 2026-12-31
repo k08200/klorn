@@ -424,7 +424,7 @@ const OTHER_WISH_RE =
 const EXCEPT_RE =
   /\b(?:except|apart from|other than|but not|any(?: day)? but|not (?:on )?(?:mon|tues|wednes|thurs|fri)day|(?:can't|cannot|won't) (?:do|make|manage)|(?:i'm|i am|we're) (?:out|away|off|on leave|not in|unavailable))\b|(?:요일|일|내일|모레|오전|오후)(?:은|는|만|엔|에는)?[^.!?]{0,30}(?:빼|제외|안 ?[되돼됩된될]|어렵|어려|꼼짝|불가|못)|(?:除了|不行|不方便|没空|沒空|不在|要出庭|出差|请假|請假)/i;
 /** "After two", "9시부터", "最早九点": a clause that says from or until when they can. */
-const LIMIT_RE = /\b(?:after|from|before|until|till|by|earliest|latest|not before|onwards?|earlier than|later than)\b|이후|부터|넘어|지나|까지|전에|이전|以后|以後|之后|之後|以前|之前|最早|最晚|开始|開始|起|前/i;
+const LIMIT_RE = /\b(?:after|from|before|until|till|by|earliest|latest|not before|onwards?|earlier than|later than)\b|between|이후|부터|사이|넘어|지나|까지|전에|이전|以后|以後|之后|之後|以前|之前|最早|最晚|开始|開始|起|前|之间|之間|到/i;
 const limitsAnHour = (body) =>
   flat(body).split(/[,，.!?。！？;；]\s+|[，。！？；]/).some((x) => {
     const t = clockWords(x);
@@ -467,6 +467,8 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   const said = `${mail.subject} ${mail.body}`;
   if (!holds(said, a.words)) out.push("the time is not in the words of the mail");
   if (a.changes !== false || b.changes !== false) out.push("they want to move it, or add something to it");
+  // The calendar knows the owner's time, not that of a director or a wife.
+  if ([a, b].some((x) => x.who && x.who !== "owner")) out.push("they ask for the time of somebody else");
   // The time itself is often listed once more as what they need.
   const needs = [...(plan.asks ?? []), ...(second?.asks ?? [])].map((x) => flat(x?.asked)).concat(second?.needs ?? []).filter(Boolean);
   if (needs.some((x) => !TIME_NEED_RE.test(x) || THING_RE.test(x)) || OTHER_WISH_RE.test(mail.body)) out.push("they ask for something else too");
@@ -479,6 +481,9 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   };
   if (a.zone && !isZone(a.zone)) out.push("the time zone is not known");
   const same = (k) => (a[k] ?? null) === (b[k] ?? null);
+  // Lisbon and London have one clock in July.
+  const noon = Date.parse(`${a.from ?? a.day ?? now.slice(0, 10)}T12:00Z`);
+  if (a.zone && b.zone && isZone(a.zone) && isZone(b.zone) && clockIn(noon, a.zone) === clockIn(noon, b.zone)) b.zone = a.zone;
   const today = dateIn(Date.parse(now), calendar.zone);
   // "I have you at 3:15" may stand two sentences after "tomorrow".
   const dayWords = dayIn(a.words) || daysMeant(a.words, today) || weekdaysNamed(a.words).length ? a.words : said;
@@ -555,6 +560,7 @@ export function clockWords(words) {
     .replace(new RegExp(`\\b(?:a )?quarter to (${EN}|\\d{1,2})\\b`, "g"), (_, h) => `${(num(h) + 11) % 12 || 12}:45`)
     .replace(new RegExp(`\\b(${EN}) ?(?=o'?clock|[ap]\\.?m\\b|in the (?:morning|afternoon|evening))`, "g"), (_, h) => `${EN_HOUR[h]}:00 `)
     .replace(new RegExp(`\\b(at|for|from|after|before|until|till|by) (${EN})\\b(?! (?:people|of|minutes?|hours?|days?|weeks?))`, "g"), (_, a, h) => `${a} ${EN_HOUR[h]}:00`)
+    .replace(/\b(at|from|after|before|until|till|by|between) (\d{1,2})\b(?![:.]\d|st|nd|rd|th|\d| ?(?:[ap]\.?m|o'?clock|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|people|minutes?|hours?|days?|weeks?|%))/g, "$1 $2:00")
     .replace(/\b(\d{1,2}) ?(?=o'?clock|[ap]\.?m\b)/g, "$1:00 ")
     .replace(/\b(\d{1,2})\.(\d{2})(?=\b(?!\.))/g, "$1:$2")
     .replace(/\b(\d{1,2})h(\d{2})?\b/g, (_, h, m) => `${h}:${m ?? "00"}`)

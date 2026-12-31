@@ -61,6 +61,7 @@ Answer with JSON only:
  "terms": for "same_yes": {"mail": id of the desk's mail, "words": the sentence with the terms}, else null,
  "time": for "offer_times" and "confirm_time", else null: {
    "words": the words of the new mail that name the time they mean, copied exactly, with day and hour when they name them,
+   "who": whose time they ask for: "owner", or the name or role of somebody else, such as "the director", when they want to know when that person is free or comes; a person who only joins the owner does not count,
    "from", "to": for "offer_times" the first and the last day they mean, YYYY-MM-DD, worked out from Today; a week runs from Monday to Sunday, this week from today; null when they name no days,
    "except": for "offer_times" each day within these that does not suit them, YYYY-MM-DD; [] when all do. "Next week, but not on Tuesday" has the Tuesday here,
    "earliest", "latest": for "offer_times" the hour from which, and until which, they can on such a day, HH:MM in 24 hours; null when they do not limit it. "I am free after two" and "I am at my desk from two" both have 14:00 as earliest. Look in the earlier mails of this conversation too, those of the owner included ("come after ten", "we close at five"),
@@ -72,7 +73,7 @@ Answer with JSON only:
    "zone": the other side's time zone, as "Europe/London", when they name it or the place they are in and it differs from the owner's; else null,
    "clock": whose clocks "at", "earliest" and "latest" are on: "owner" or "theirs". When they name an hour twice, once for each side, take the owner's and say "owner",
    "changes": true when they want to move, shorten or cancel it, bring somebody else, or attach a condition; else false
- }. What they ask about the time stands only here. When they want to know a time or whether it stands, and nothing more, "asks" is [] and "needs" is []: the reason for the meeting, a courtesy, or what they will bring is nothing they need from the owner,
+ }. What they ask about the time stands only here. When they want to know a time or whether it stands, and nothing more, "asks" is [] and "needs" is []: the reason for the meeting, a courtesy, or what they will bring is nothing they need from the owner. A second question or wish, however small ("tell me if I need boots"), stands under "asks",
  "next": what the desk does once a reply of this kind is there: {
    "step": one of
      "looks_into_it": they look for it, check it, register it, go on with the case, or look where money is that they had promised,
@@ -124,6 +125,7 @@ Answer with JSON only:
  "still_open": for "thanks": what of THIS matter the desk itself says is not done, not sure, or to be tested by the owner. Another case, an order on its way as a new step, or what you would have liked them to mention is not meant; null when it is settled,
  "time": for "offer_times" and "confirm_time", else null: {
    "words": the words of the new mail that name the time they mean, copied exactly, with day and hour when they name them,
+   "who": whose time they ask for: "owner", or the name or role of somebody else, such as "the director", when they want to know when that person is free or comes; a person who only joins the owner does not count,
    "from", "to": for "offer_times" the first and the last day they mean, YYYY-MM-DD, worked out from Today; a week runs from Monday to Sunday, this week from today; null when they name no days,
    "except": for "offer_times" each day within these that does not suit them, YYYY-MM-DD; [] when all do. "Next week, but not on Tuesday" has the Tuesday here,
    "earliest", "latest": for "offer_times" the hour from which, and until which, they can on such a day, HH:MM in 24 hours; null when they do not limit it. "I am free after two" and "I am at my desk from two" both have 14:00 as earliest. Look in the earlier mails of this conversation too, those of the owner included ("come after ten", "we close at five"),
@@ -135,7 +137,7 @@ Answer with JSON only:
    "zone": the other side's time zone, as "Europe/London", when they name it or the place they are in and it differs from the owner's; else null,
    "clock": whose clocks "at", "earliest" and "latest" are on: "owner" or "theirs". When they name an hour twice, once for each side, take the owner's and say "owner",
    "changes": true when they want to move, shorten or cancel it, bring somebody else, or attach a condition; else false
- }. What they ask about the time stands only here. When they want to know a time or whether it stands, and nothing more, "asks" is [] and "needs" is []: the reason for the meeting, a courtesy, or what they will bring is nothing they need from the owner,
+ }. What they ask about the time stands only here. When they want to know a time or whether it stands, and nothing more, "asks" is [] and "needs" is []: the reason for the meeting, a courtesy, or what they will bring is nothing they need from the owner. A second question or wish, however small ("tell me if I need boots"), stands under "asks",
  "next": what the desk does once a reply of this kind is there: {
    "step": one of
      "looks_into_it": they look for it, check it, register it, go on with the case, or look where money is that they had promised,
@@ -224,6 +226,7 @@ const time = {
   type: "object",
   properties: {
     words: text,
+    who: text,
     from: maybe(text),
     to: maybe(text),
     except: { type: "array", items: text },
@@ -240,6 +243,7 @@ const time = {
   },
   required: [
     "words",
+    "who",
     "from",
     "to",
     "except",
