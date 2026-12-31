@@ -1382,6 +1382,20 @@
   .ph-send-box:focus-visible {
     outline: 2px solid var(--ph-on-edge);
   }
+  /* However long the mail gets, Send stays in sight at the pane's end. */
+  .ph-send > .ph-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: -8px -22px -22px;
+    padding: 8px 22px 22px;
+    border-radius: 0 0 14px 14px;
+    background: var(--ph-paper);
+  }
+  /* The line being typed stops above those buttons. */
+  main:has(.ph-send) {
+    scroll-padding-bottom: calc(var(--main-clear, 0px) + 104px) !important;
+  }
   .ph-send-error {
     margin-bottom: 16px;
     font-weight: 600;
@@ -1545,6 +1559,15 @@
   }
   .ph-ask:has(.ph-ask-input:focus-visible)::after {
     outline: 2px solid var(--ph-on-edge);
+  }
+
+  /* While a mail is written the bar waits under it, and covers none of it. */
+  .ph-answer:has(> .ph-answer-main:not([hidden]) > .ph-send) > .ph-ask {
+    position: relative;
+    bottom: auto;
+  }
+  .ph-answer:has(> .ph-answer-main:not([hidden]) > .ph-send) > .ph-ask::before {
+    display: none;
   }
 
   /* ── The conversation in the answer's place ──────────────── */
@@ -2145,6 +2168,10 @@
     .ph-send {
       padding: 12px 16px 16px;
     }
+    .ph-send > .ph-actions {
+      margin: -8px -14px -14px;
+      padding: 8px 14px 14px;
+    }
     .ph-banners {
       padding: 16px 24px;
     }
@@ -2216,6 +2243,10 @@
     .ph-primary {
       flex: 1 1 100%;
       margin-right: 0;
+    }
+    /* Send has a line of its own here, so its row is higher. */
+    main:has(.ph-send) {
+      scroll-padding-bottom: calc(var(--main-clear, 0px) + 152px) !important;
     }
   }
   /* A low, narrow window: smaller faces, so the sheet's button clears the tabs. */

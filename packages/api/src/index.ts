@@ -15,6 +15,7 @@ import { isDevOrTestEnv } from "./env.js";
 import { originalFrames } from "./error-frames.js";
 import { handleError } from "./error-handler.js";
 import { beforeExit, exitLimitMs, startBackgroundWork } from "./handover/index.js";
+import { closeServer, registerLastSeconds } from "./handover/last-seconds.js";
 import { readStartRole } from "./handover/role.js";
 import { registerJsonBodyParser } from "./json-body-parser.js";
 import { warnRetiredJudgeHealthEnv } from "./judge/judge-fallback-check.js";
@@ -172,6 +173,7 @@ await app.register(cors, {
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   credentials: true,
 });
+registerLastSeconds(app);
 
 // Global rate limiting — 100 requests per minute per client address
 // (security/rate-limit-identity.ts).
@@ -448,12 +450,12 @@ try {
 }
 
 // Graceful shutdown: Render sends SIGTERM on every deploy/restart. Without a
-// handler the process dies mid-request; with one we stop accepting new
-// connections, let in-flight requests finish, and run the onClose hook
+// handler the process dies mid-request; with one we let running sends and
+// sorting end (handover/index.ts), stop accepting new connections, let
+// in-flight requests finish, and run the onClose hook
 // (Prisma disconnect). Explicit exit is required because the scheduler
 // setIntervals would otherwise keep the event loop alive forever, and the
-// hard-exit timer covers held-open WebSocket connections (server.close waits
-// for them). Anything cut off mid-outbox-execution is reclaimed by the
+// hard-exit timer covers what does not end by itself. Anything cut off mid-outbox-execution is reclaimed by the
 // stale-IN_PROGRESS sweep on the next boot.
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
@@ -464,7 +466,7 @@ for (const signal of ["SIGTERM", "SIGINT"] as const) {
     // say which ones this exit cuts off, and give Sentry a moment to ship it.
     const pendingRevokes = reportPendingGoogleRevokes();
     beforeExit()
-      .then(() => app.close())
+      .then(() => closeServer(app))
       .then(() => (pendingRevokes > 0 ? flushSentry(2_000) : undefined))
       .then(() => process.exit(0))
       .catch(() => process.exit(1));

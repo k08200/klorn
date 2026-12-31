@@ -26,6 +26,7 @@ import { useT } from "../../../lib/i18n";
 import { IMAP_PRESETS } from "../../../lib/imap-presets";
 import { providerFailureText } from "../../../lib/provider-failure";
 import { captureClientError } from "../../../lib/sentry";
+import { isRestartingCode, restartingMessage } from "../../../lib/write-failure";
 import { AccountHealthSection } from "./account-health";
 import { PANEL, PRIMARY_BTN, SECTION_TITLE } from "./shared";
 
@@ -69,7 +70,12 @@ export function AccountsSection() {
       // toasted success while the server kept the Google grant.
       if (!res.ok) {
         const body = await res.json().catch(() => ({ error: t("settings.toast.requestFailed") }));
-        toast(body.error || t("settings.toast.googleDisconnectFailed"), "error");
+        toast(
+          (isRestartingCode(body.code) && restartingMessage()) ||
+            body.error ||
+            t("settings.toast.googleDisconnectFailed"),
+          "error",
+        );
         return;
       }
       setGoogleConnected(false);
@@ -92,7 +98,9 @@ export function AccountsSection() {
         const body = await res.json().catch(() => ({ error: t("settings.toast.requestFailed") }));
         toast(
           providerFailureText(t, body, "Gmail") ??
-            (body.error || t("settings.toast.gmailPushEnableFailed")),
+            ((isRestartingCode(body.code) && restartingMessage()) ||
+              body.error ||
+              t("settings.toast.gmailPushEnableFailed")),
           "error",
         );
         return;
@@ -121,7 +129,9 @@ export function AccountsSection() {
         const body = await res.json().catch(() => ({ error: t("settings.toast.requestFailed") }));
         toast(
           providerFailureText(t, body, "Gmail") ??
-            (body.error || t("settings.toast.gmailPushDisableFailed")),
+            ((isRestartingCode(body.code) && restartingMessage()) ||
+              body.error ||
+              t("settings.toast.gmailPushDisableFailed")),
           "error",
         );
         return;

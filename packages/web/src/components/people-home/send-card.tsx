@@ -7,11 +7,12 @@ import { apiFetch } from "../../lib/api";
 import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { captureClientError } from "../../lib/sentry";
-import { serverErrorMessage } from "../../lib/server-error";
 import { useConnectedAccounts } from "../../lib/use-connected-accounts";
+import { isAnswerLost, isOffline, isRestarting, sendFailure } from "../../lib/write-failure";
 import { Icon, Icons } from "../icons";
 import { holdSend } from "../mail/held-send-store";
 import { isHeldSend } from "../mail/mail-v3-model";
+import { SendWaiting } from "../mail/send-waiting";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { useToast } from "../toast";
 import { ProviderMark } from "../ui/provider-mark";
@@ -121,6 +122,7 @@ export function SendCard({
       ...(mail.inReplyToEmailId ? { inReplyToEmailId: mail.inReplyToEmailId } : {}),
       ...(mail.followUpGmailId ? { followUpGmailId: mail.followUpGmailId } : {}),
     };
+    const offline = isOffline();
     try {
       const result = await apiFetch<unknown>(SEND_PATH, {
         method: "POST",
@@ -142,22 +144,13 @@ export function SendCard({
       if (!refused) captureClientError(err, { scope: "peopleHome.send" });
       if (!mounted.current) {
         // The user has moved on: say it where they are now.
-        // 502 = the provider could not say whether it went out.
-        const unknown = apiErrorStatus(err) === 502;
-        toast(
-          unknown
-            ? t("chat.action.sendUnknown")
-            : t("peopleHome.sendFailed", { name: mail.toName }),
-          "error",
-        );
+        const sentence = t("peopleHome.sendFailed", { name: mail.toName });
+        const known = !isRestarting(err) && !isAnswerLost(apiErrorStatus(err));
+        toast(known ? sentence : sendFailure(err, sentence, offline), "error");
       } else if (refused) {
         setNeedsPlan(true);
       } else {
-        setError(
-          apiErrorStatus(err) === null
-            ? t("compose.error.network")
-            : serverErrorMessage(err, t("emailDetail.error.sendReply")),
-        );
+        setError(sendFailure(err, t("emailDetail.error.sendReply"), offline));
       }
     } finally {
       people.endSend(sendId);
@@ -212,6 +205,8 @@ export function SendCard({
       )}
       {needsPlan && <ProFeatureNotice />}
       <div className="ph-actions">
+        {/* In the row that stays in sight: above it, the row would cover the line. */}
+        <SendWaiting sending={sending} className="w-full" />
         <button
           type="button"
           onClick={() => void send()}

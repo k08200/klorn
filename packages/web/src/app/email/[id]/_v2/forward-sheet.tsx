@@ -29,6 +29,7 @@ import {
 } from "../../../../components/mail/forward-draft-store";
 import { holdSend } from "../../../../components/mail/held-send-store";
 import { isHeldSend } from "../../../../components/mail/mail-v3-model";
+import { SendWaiting } from "../../../../components/mail/send-waiting";
 import { ProFeatureNotice } from "../../../../components/pro-feature-notice";
 import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
@@ -339,6 +340,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
           {error && <ErrorAlert>{error}</ErrorAlert>}
           {proGated && <ProFeatureNotice />}
         </div>
+        <SendWaiting sending={sending} />
         <div className="flex justify-end gap-2">
           <Button variant="ghost" disabled={sending} onClick={() => void discard()}>
             {t("common.cancel")}

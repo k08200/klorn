@@ -27,6 +27,7 @@ import { useT } from "../lib/i18n";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
 import { sourceGlyph } from "../lib/source-provider";
+import { writeFailure } from "../lib/write-failure";
 import { Icon, Icons } from "./icons";
 import { usePeopleHome } from "./people-home/people-state";
 import { ProFeatureNotice } from "./pro-feature-notice";
@@ -312,10 +313,13 @@ function ActionCard({
               <ProFeatureNotice className="mt-3" />
             ) : (
               <p role="alert" className="mt-3 text-role-meta text-state-danger-ink">
-                {t(
-                  isSendOutcomeUnknown(decideError)
-                    ? "chat.action.sendUnknown"
-                    : "chat.action.decideFailed",
+                {writeFailure(
+                  decideError,
+                  t(
+                    isSendOutcomeUnknown(decideError)
+                      ? "chat.action.sendUnknown"
+                      : "chat.action.decideFailed",
+                  ),
                 )}
               </p>
             ))}

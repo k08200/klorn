@@ -6,6 +6,12 @@
 # 2. If the database was previously managed by `db push`, only baseline when
 #    the live schema already matches the checked-in Prisma schema.
 # 3. Exec the API server.
+#
+# Steps 1 and 2 are left out only when MIGRATIONS_CHECKED_FOR names the commit
+# this image was built from: whoever starts it has compared the migrations with
+# the database just before, and none was open. Give that value to one start,
+# never write it into a settings file. Anything else (unset, another commit, an
+# image without a commit) migrates as always.
 set -e
 
 cd "$(dirname "$0")/.."
@@ -71,7 +77,9 @@ schema_matches_with_retry() {
   return 2
 }
 
-if ! deploy_with_retry; then
+if [ -n "${MIGRATIONS_CHECKED_FOR:-}" ] && [ "$MIGRATIONS_CHECKED_FOR" = "${GIT_COMMIT_SHA:-}" ]; then
+  echo "[start.sh] migrations were checked for this commit just before the start; not looking again."
+elif ! deploy_with_retry; then
   echo "[start.sh] migrate deploy failed after retries; checking whether existing schema can be baselined..."
 
   if schema_matches_with_retry; then
@@ -96,4 +104,9 @@ fi
 
 DATABASE_URL="$SERVER_DATABASE_URL"
 export DATABASE_URL
+# The production image brings the compiled form of its own files along
+# (Dockerfile.api). Without it, or when it does not fit, Node compiles as always.
+if [ -d .compile-cache ] && [ -f scripts/compile-cache.mjs ]; then
+  exec node --import ./scripts/compile-cache.mjs dist/index.js
+fi
 exec node dist/index.js
