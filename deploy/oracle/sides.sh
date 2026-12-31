@@ -201,7 +201,11 @@ if [ "$1" = to ]; then
 		"$DIR/switch.sh" to "$w" "$commit"; r=$?
 	else
 		at "$(other "$w")" halt
-		take_over "$w" && "$DIR/front.sh" "$(v "$w" AT)" "$commit" && r=0 || r=2
+		# The users first: a side that waits answers them too. After a crash the work
+		# itself has to wait up to two minutes for the old one's name to run out.
+		"$DIR/front.sh" "$(v "$w" AT)" "$commit" || look "$w is healthy, but the users were not sent there"
+		say "the users are served again, $w takes the work next"
+		take_over "$w" && r=0 || r=2
 	fi
 	show
 	exit $r
