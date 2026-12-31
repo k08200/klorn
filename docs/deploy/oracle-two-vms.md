@@ -60,8 +60,8 @@ Once. Nothing here touches the running API, except step 5.
    Free-eligible, same VCN and subnet, same SSH key, default boot volume.
 2. **Bootstrap it**
    ([step 4](oracle-cloud.md#4-bootstrap-the-vm)). On a, copy only the new files
-   to `/opt/klorn`: `front.sh`, `switch.sh`, `link.sh`, `compose.two.yml` and the
-   `Caddyfile`. Write the Caddyfile in place (`cat new > Caddyfile`): it is
+   to `/opt/klorn`: `front.sh`, `switch.sh`, `link.sh`, `sides.sh`, `mend.sh`,
+   `roles.py`, `compose.two.yml` and the `Caddyfile`. Write the Caddyfile in place (`cat new > Caddyfile`): it is
    mounted as a single file, and a replaced one is not seen.
 3. **The line.** One rule in the VCN's security list: UDP, destination port
    51820, source **a's private address with /32**, never `0.0.0.0/0`. Then:
@@ -94,7 +94,11 @@ Once. Nothing here touches the running API, except step 5.
    | `api.env` | `API_WARM_UP_USER_ID`, unless `ROLLOUT_COHORT_USER_IDS` names somebody | the same |
    | `.env` | `COMPOSE_FILE=compose.yml:compose.two.yml` | the same, and `API_BIND=10.77.0.2` |
 
-   a's API has to start once to read them. **That is the last stop.**
+   `sudo python3 /opt/klorn/roles.py first api.env .env` writes a's column and
+   `... roles.py b api.env .env` b's (both in `/opt/klorn`; `check` only looks).
+   a's API has to start once to read them. **That is the last stop.** Once it is
+   healthy, `roles.py after api.env .env` on a: from then on both files say
+   `standby`, and a container that is made anew waits until it is told to work.
 6. **The sides file**, on a, `/opt/klorn/sides`:
 
    ```bash
@@ -115,43 +119,64 @@ Before it: CI and the image for that exact commit are green, and the CI step
 "The old version survives new migrations" did not find a planned stop. A planned
 stop goes the [old way](oracle-cloud.md#deploying).
 
-1. `status` on a. The side that is not live is the one to update.
-2. On that side, start the new version. Never `docker compose up` without `api`
-   at its end: on b that would start a second Caddy.
+On a, in `tmux` or `screen`:
 
-   ```bash
-   cd /opt/klorn
-   sudo docker rm -f klorn-api-1
-   sudo sed -i 's/^API_IMAGE_TAG=.*/API_IMAGE_TAG=prod-<SHA>/' .env
-   sudo docker compose pull -q api && sudo docker compose up -d api
-   ```
+```bash
+sudo /opt/klorn/sides.sh to <SHA>
+```
 
-   Look twice that this is not the live side: `docker rm -f` does not ask.
-   When a is the side that waits, this pull runs beside Caddy, which serves the
-   users. Small or full decides when: see
-   [Operating rules](oracle-cloud.md#operating-rules).
-3. When the container is `healthy`, on a, in `tmux` or `screen`:
+It starts the version on the side that waits, with the migrations it brings,
+waits until that side is healthy, and calls `switch.sh`: warm-up, the background
+work, then the users. At the end it shows what each side really runs. Exit 0:
+done. 1: nothing has changed for the users. **2: look at it now**, with the table
+above.
 
-   ```bash
-   sudo /opt/klorn/switch.sh to <a|b> <SHA>
-   ```
+When a is the side that waits, the image is fetched beside Caddy, which serves the
+users. Small or full decides when: see
+[Operating rules](oracle-cloud.md#operating-rules).
 
-   It checks the target, warms it up, moves the background work and then the
-   users. Exit 0: done. 1: nothing has changed, or all is as before. **2: look at
-   it now**, with the table above.
-4. `status`, and `/api/health` from outside.
-5. Let the old one run for a while: it is the way back. Then
-   `sudo /opt/klorn/switch.sh stop-old`.
+Let the old one run for a while: it is the way back. Then
+`sudo /opt/klorn/switch.sh stop-old`.
 
 ## The way back
 
-While the old one still runs: `sudo /opt/klorn/switch.sh to <the old side> <the
-old commit>`. It is the same switch, also without a stop. After `stop-old`, start
-the old container again (`sudo docker start klorn-api-1`), wait until it is
-healthy, then switch.
+**The version.** While the old one still runs: `sudo /opt/klorn/switch.sh to <the
+old side> <the old commit>`. It is the same switch, also without a stop. After
+`stop-old`, or when the new version does not work any more:
+`sudo /opt/klorn/sides.sh to <the old commit>`. When nobody is live it stops the
+broken side and starts the other one; users get errors until then.
 
-Back to one VM: make a live, stop b, delete `sides` on a, take
+**A switch.** `sudo /opt/klorn/sides.sh set NAME=false`. Never edit one `api.env`
+by hand: the switch would come back with the next change of side. The order writes
+both files, makes both containers anew, one after the other without a stop, and
+asks both what they have. Both sides run the live version afterwards. When the
+other side cannot help, the live one starts again in its place: a short stop, and
+exit 3 says that the other side still has to follow.
+
+```bash
+sudo /opt/klorn/sides.sh show NAME        # what both really have
+```
+
+**Back to one VM:** make a live, stop b, delete `sides` on a, take
 `API_START_ROLE` out of `api.env`, and start a's API once.
+
+## A migration that failed
+
+The new version does not get healthy, `sides.sh to` stops it again and names the
+error. The users notice nothing: the other side goes on. But the mark in the
+database blocks **every** later start, also of the version before. So take it away
+at once, on either VM:
+
+```bash
+sudo /opt/klorn/mend.sh                   # which one: FAILED <name>
+sudo /opt/klorn/mend.sh back <name>       # only if nothing of it is in the database
+sudo /opt/klorn/mend.sh                   # must say: none
+```
+
+Prisma sends a file as one transaction, so nothing of it stays, unless the file
+says `CONCURRENTLY` or has its own `BEGIN` and `COMMIT`. Do not restart anything
+before it says `none`. Then find the reason (most often a lock that somebody held)
+before the version is tried again.
 
 ## After a restart
 
@@ -160,6 +185,8 @@ Back to one VM: make a live, stop b, delete `sides` on a, take
 - **The line restarted on b alone**: no answer for up to half a minute, because
   only a can open it again. It does so by itself; run `link.sh check` again
   before anything else.
+- **A container that is made anew** (`docker compose up`) has a new name and waits,
+  also when it was live. Use `sides.sh`, which gives it the work again.
 - **VM b while it is live**: users get errors until its API is up again. It finds
   its own name in the database and goes on as live.
 - **Caddy**: no change of side.

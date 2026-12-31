@@ -125,7 +125,7 @@ install -m 0644 "$HERE/compose.env.example" "$DEST/compose.env.example"
 install -m 0644 "$HERE/api.env.example" "$DEST/api.env.example"
 install -m 0755 "$HERE/update.sh" "$DEST/update.sh"
 install -m 0755 "$HERE/status.sh" "$DEST/status.sh"
-for f in front.sh switch.sh link.sh; do install -m 0755 "$HERE/$f" "$DEST/$f"; done
+for f in front.sh switch.sh link.sh sides.sh mend.sh roles.py; do install -m 0755 "$HERE/$f" "$DEST/$f"; done
 install -m 0644 "$HERE/compose.two.yml" "$DEST/compose.two.yml"
 install -m 0755 "$HERE/import-env.py" "$DEST/import-env.py"
 [ -f "$DEST/.env" ] || install -m 0644 "$HERE/compose.env.example" "$DEST/.env"
