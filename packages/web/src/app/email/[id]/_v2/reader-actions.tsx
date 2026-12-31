@@ -19,6 +19,7 @@
  */
 
 import type { LiveTier } from "@klorn/contract";
+import { useEffect, useRef, useState } from "react";
 import Button from "../../../../components/ui/button";
 import { useLaneName } from "../../../../components/ui/lane-chip";
 import { Menu, type MenuSection } from "../../../../components/ui/menu";
@@ -205,6 +206,22 @@ const FORWARD_REASON_ID = "reader-forward-reason";
 const ARCHIVE_REASON_ID = "reader-archive-reason";
 const DELETE_REASON_ID = "reader-delete-reason";
 
+/** Below this the glass row keeps Reply, Later and Done; the rest is in More. */
+const FEW_BELOW = 500;
+function useNarrow(ref: React.RefObject<HTMLElement | null>, on: boolean): boolean {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!on || !el) return;
+    const seen = new ResizeObserver(() => {
+      if (el.offsetWidth > 0) setNarrow(el.offsetWidth < FEW_BELOW);
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [ref, on]);
+  return on && narrow;
+}
+
 /**
  * The lane control for the header's lane line (Reader.dc): a chip that opens
  * the five lanes. "Move to lane" never names the current lane on the chip;
@@ -241,28 +258,50 @@ function KeyHint({ k, onAccent = false }: { k: string; onAccent?: boolean }) {
  */
 export function ReaderActionsRow(props: ReaderActionsProps) {
   const { t } = useT();
-  const { remind, rowMore, archiveBlocked, deleteBlocked, idle, hint } = useReaderMenus(props);
+  const { remind, more, rowMore, archiveBlocked, deleteBlocked, idle, hint } =
+    useReaderMenus(props);
   // Paid-launch B3: a Free user sees that drafting is Pro before clicking;
   // the click opens the trial offer in the reply area.
-  const draftPro = isFreeUser(useAuth().user);
+  const { user } = useAuth();
+  const draftPro = isFreeUser(user);
+  const draftLabel = t(draftPro ? "proOffer.draftReply" : "mailV2.reader.draftWithKlorn");
   const forwardBlocked = props.accountNeedsReconnect ? t("forward.reconnect") : null;
+  const row = useRef<HTMLDivElement>(null);
+  const few = useNarrow(row, user?.liquidGlass === true);
+  const fewMore: MenuSection = {
+    ...more,
+    items: [
+      {
+        id: "draft",
+        label: draftLabel,
+        disabled: props.isDemo || props.drafting,
+        onSelect: props.onDraft,
+      },
+      ...more.items,
+    ],
+  };
   return (
     // The row is as wide as the reader column, not the window: below 36rem Forward
     // and Delete show their icons alone and no key is drawn, so it stays one
     // line beside the list. The z-index keeps its menus over the mail (a container
     // is a stacking context). Without Forward the row fits as it is: no container.
-    <div className={`max-rail:hidden ${props.onForward ? "@container relative z-20" : ""}`}>
+    <div
+      ref={row}
+      data-float="row"
+      className={`max-rail:hidden ${props.onForward ? "@container relative z-20" : ""}`}
+    >
       {/* biome-ignore lint/a11y/useSemanticElements: a toolbar groups actions; <menu>/<fieldset> are not that */}
       <div
         role="toolbar"
         aria-label={t("mailV2.reader.actions")}
+        data-float="group"
         className="flex flex-wrap items-center gap-2 @max-xl:gap-1.5"
       >
         <Button variant="primary" title={hint(t("keys.reply"), "R")} onClick={props.onReply}>
           {t("keys.reply")}
           {props.keyboardTriage && <KeyHint k="R" onAccent />}
         </Button>
-        {props.onForward && (
+        {!few && props.onForward && (
           <Button
             variant="secondary"
             className={ICON_WHEN_NARROW}
@@ -275,19 +314,21 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
             <span className={WORD_WHEN_WIDE}>{t("keys.forward")}</span>
           </Button>
         )}
-        {props.onForward && forwardBlocked && (
+        {!few && props.onForward && forwardBlocked && (
           <span id={FORWARD_REASON_ID} className="sr-only">
             {forwardBlocked}
           </span>
         )}
-        <Button
-          variant="secondary"
-          disabled={props.isDemo}
-          loading={props.drafting}
-          onClick={props.onDraft}
-        >
-          {t(draftPro ? "proOffer.draftReply" : "mailV2.reader.draftWithKlorn")}
-        </Button>
+        {!few && (
+          <Button
+            variant="secondary"
+            disabled={props.isDemo}
+            loading={props.drafting}
+            onClick={props.onDraft}
+          >
+            {draftLabel}
+          </Button>
+        )}
         <Menu label={t("mailV2.list.remind")} variant="secondary" sections={[remind]}>
           {t("mailV2.reader.later")}
         </Menu>
@@ -307,19 +348,21 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
             {archiveBlocked}
           </span>
         )}
-        <Button
-          variant="secondary"
-          className={ICON_WHEN_NARROW}
-          icon={<TrashIcon />}
-          title={deleteBlocked ?? t("common.delete")}
-          aria-describedby={deleteBlocked ? DELETE_REASON_ID : undefined}
-          disabled={deleteBlocked !== null || !idle}
-          loading={props.busy === "delete"}
-          onClick={props.onDelete}
-        >
-          <span className={WORD_WHEN_WIDE}>{t("common.delete")}</span>
-        </Button>
-        {deleteBlocked && (
+        {!few && (
+          <Button
+            variant="secondary"
+            className={ICON_WHEN_NARROW}
+            icon={<TrashIcon />}
+            title={deleteBlocked ?? t("common.delete")}
+            aria-describedby={deleteBlocked ? DELETE_REASON_ID : undefined}
+            disabled={deleteBlocked !== null || !idle}
+            loading={props.busy === "delete"}
+            onClick={props.onDelete}
+          >
+            <span className={WORD_WHEN_WIDE}>{t("common.delete")}</span>
+          </Button>
+        )}
+        {!few && deleteBlocked && (
           <span id={DELETE_REASON_ID} className="sr-only">
             {deleteBlocked}
           </span>
@@ -328,7 +371,7 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
           label={t("mailV2.more.label")}
           variant="secondaryIcon"
           align="end"
-          sections={[rowMore]}
+          sections={[few ? fewMore : rowMore]}
         >
           <MoreIcon />
         </Menu>
@@ -355,6 +398,7 @@ export function ReaderBottomBar(props: ReaderActionsProps) {
     <div
       role="toolbar"
       aria-label={t("mailV2.reader.actions")}
+      data-float="bar"
       className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1.4fr_1fr_1fr] gap-2 border-t border-line bg-surface-panel/95 px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-menu rail:hidden backdrop-blur-xl"
     >
       <Button

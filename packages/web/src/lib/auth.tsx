@@ -79,6 +79,9 @@ interface User {
   // SHELL_V3. True renders the people-first home and its frame
   // (components/people-home). Undefined (older API) = off.
   peopleHome?: boolean;
+  // Server-driven client flag: the API's LIQUID_GLASS, only ever true on top of
+  // PEOPLE_HOME. Looks only (app/liquid.css). Undefined (older API) = off.
+  liquidGlass?: boolean;
   // Server-driven client flag: the API's FAILED_SEND_KEPT_ENABLED. True shows a
   // mail that could not be sent on Home. Undefined (older API) = off.
   failedSendKept?: boolean;

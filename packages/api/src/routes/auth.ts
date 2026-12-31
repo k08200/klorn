@@ -54,6 +54,7 @@ import {
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
   keyboardTriageOpenTo,
+  liquidGlassOpenTo,
   mailAutoTidyOpenTo,
   mailCleanupOpenTo,
   mailNotesOpenTo,
@@ -991,6 +992,8 @@ export function authRoutes(app: FastifyInstance) {
           // home only when this is true — the same answer the answer-choices
           // and caution routes give this user.
           peopleHome: peopleHomeOpenTo(user.id),
+          // LIQUID_GLASS on top of PEOPLE_HOME, cohort-aware: looks only.
+          liquidGlass: liquidGlassOpenTo(user.id),
           // PROFILE_PHOTOS_ENABLED for people of a company on the team plan
           // (profile-photo/company.ts): Settings offers the photo, and senders'
           // photos are asked for.

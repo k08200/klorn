@@ -1653,6 +1653,27 @@ describe("GET /api/auth/me", () => {
     await app.close();
   });
 
+  it("reports LIQUID_GLASS as user.liquidGlass: off by default, only on top of PEOPLE_HOME", async () => {
+    const app = await buildApp();
+    const token = await registerAndGetToken(app, "liquid-glass-flag@example.com");
+    const on = async () =>
+      (await app.inject({ method: "GET", url: "/api/auth/me", headers: authHeader(token) })).json()
+        .user.liquidGlass as boolean;
+    const flags = ["UNIFIED_HOME", "SHELL_V3", "PEOPLE_HOME", "LIQUID_GLASS"];
+    try {
+      for (const flag of flags) process.env[flag] = "true";
+      expect(await on()).toBe(true);
+      delete process.env.LIQUID_GLASS;
+      expect(await on()).toBe(false);
+      process.env.LIQUID_GLASS = "true";
+      delete process.env.PEOPLE_HOME;
+      expect(await on()).toBe(false);
+    } finally {
+      for (const flag of flags) delete process.env[flag];
+    }
+    await app.close();
+  });
+
   it("reports PEOPLE_HOME as user.peopleHome: only on top of SHELL_V3", async () => {
     const app = await buildApp();
     const token = await registerAndGetToken(app, "people-home-flag@example.com");

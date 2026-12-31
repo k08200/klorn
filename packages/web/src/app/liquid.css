@@ -1,0 +1,791 @@
+/* Liquid glass (LIQUID_GLASS; components/people-home/liquid-glass.ts).
+   Glass is what floats over the page: bars, buttons, menus, notices. A mail's
+   text, long lists and what is typed stay solid. No glass on glass: inside a
+   glass bar a button is only a lighter spot. One set of tokens for all pages.
+   Text on glass keeps 4.5:1 over the brightest and the darkest ground (the
+   fill carries it, not the blur). */
+[data-liquid] {
+  /* Over the blue frame: dark glass, light words, in both themes. */
+  --lg-frame-fill: linear-gradient(180deg, rgb(10 28 92 / 0.6), rgb(7 20 70 / 0.7));
+  /* The strip lies on the arc of light. Its own arc is soft, so that no line runs
+     through the names; the drawn one ends at its edge. */
+  --lg-strip-fill:
+    radial-gradient(70% 130% at 74% -20%, rgb(104 158 255 / 0.3), rgb(104 158 255 / 0) 72%),
+    linear-gradient(180deg, rgb(8 22 76 / 0.24), rgb(7 20 70 / 0.38)),
+    radial-gradient(
+      90% 210% at 46% 214%,
+      #3a72ea 34%,
+      #2c60d8 46%,
+      #1a3f9f 62%,
+      #0f2873 80%,
+      #0a1c58
+    );
+  --lg-frame-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.62), inset 1px 0 0 rgb(255 255 255 / 0.24),
+    inset -1px 0 0 rgb(255 255 255 / 0.18), inset 0 -1px 0 rgb(160 196 255 / 0.42),
+    inset 0 10px 18px -12px rgb(255 255 255 / 0.5), inset 0 -14px 22px -16px rgb(110 170 255 / 0.55),
+    0 4px 10px -2px rgb(2 8 36 / 0.4);
+  --lg-frame-spot: linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.16));
+  --lg-frame-spot-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    0 2px 8px rgb(2 8 36 / 0.3);
+  /* Over the white sheet: light glass with the ground's blue in it. */
+  --lg-fill: linear-gradient(180deg, rgb(255 255 255 / 0.86), rgb(226 237 255 / 0.74));
+  --lg-fill-hover: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(214 229 255 / 0.86));
+  --lg-blur: blur(18px) saturate(1.8);
+  --lg-rim:
+    inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 1px rgb(52 96 196 / 0.2),
+    inset 0 -8px 14px -10px rgb(92 140 255 / 0.4), 0 8px 22px -8px rgb(24 62 160 / 0.3);
+  --lg-spot: rgb(255 255 255 / 0.72);
+  /* What a mail passes behind: clearly see-through; its words are the darkest ink. */
+  --lg-clear: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(222 234 255 / 0.56));
+  --lg-clear-blur: blur(9px) saturate(1.9);
+  --lg-clear-ink: #0b1430;
+  --lg-field-edge: rgb(29 79 215 / 0.3);
+  --lg-float: 0 12px 32px -8px rgb(12 34 104 / 0.34), 0 2px 8px rgb(12 34 104 / 0.14);
+  /* Menus and notices carry sentences: thicker. */
+  --lg-thick: linear-gradient(180deg, rgb(255 255 255 / 0.93), rgb(231 240 255 / 0.88));
+  --lg-ground:
+    radial-gradient(70% 46% at 100% 0%, rgb(120 170 255 / 0.34), transparent 70%),
+    radial-gradient(60% 44% at 0% 100%, rgb(96 150 255 / 0.3), transparent 72%),
+    radial-gradient(46% 38% at 78% 92%, rgb(126 214 255 / 0.28), transparent 72%), #f4f8ff;
+  /* White words: 4.5:1 at its lightest point too. */
+  --lg-tint: linear-gradient(180deg, #3166ea, #1d4fd7 58%, #1a47c4);
+  --lg-tint-rim:
+    inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 0 0 1px rgb(255 255 255 / 0.18),
+    inset 0 -8px 14px -8px rgb(150 196 255 / 0.6), 0 10px 24px -6px rgb(29 79 215 / 0.5);
+}
+.dark[data-liquid] {
+  --lg-fill: linear-gradient(180deg, rgb(58 72 108 / 0.72), rgb(30 40 68 / 0.76));
+  --lg-fill-hover: linear-gradient(180deg, rgb(74 92 138 / 0.8), rgb(40 54 92 / 0.82));
+  --lg-rim:
+    inset 0 1px 0 rgb(206 224 255 / 0.42), inset 0 0 0 1px rgb(180 206 255 / 0.16),
+    inset 0 -8px 14px -10px rgb(92 140 255 / 0.5), 0 10px 26px -8px rgb(0 0 0 / 0.6);
+  --lg-spot: rgb(150 184 255 / 0.11);
+  --lg-clear: linear-gradient(180deg, rgb(34 46 82 / 0.7), rgb(18 26 50 / 0.74));
+  --lg-clear-ink: #ffffff;
+  --lg-field-edge: rgb(160 190 255 / 0.36);
+  --lg-float: 0 14px 34px -8px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.4);
+  --lg-thick: linear-gradient(180deg, rgb(34 43 71 / 0.94), rgb(22 29 50 / 0.95));
+  --lg-ground:
+    radial-gradient(70% 46% at 100% 0%, rgb(44 92 220 / 0.34), transparent 70%),
+    radial-gradient(60% 44% at 0% 100%, rgb(32 72 190 / 0.3), transparent 72%),
+    radial-gradient(46% 38% at 78% 92%, rgb(24 120 170 / 0.24), transparent 72%), #11151f;
+}
+
+/* ── On the blue frame ── */
+[data-liquid] :is(.ph-search, .ph-nav, .ph-strip) {
+  background: var(--lg-frame-fill);
+  /* Nothing moves behind them: no blur, which is drawn anew with every frame. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--lg-frame-rim);
+}
+[data-liquid] :is(.ph-search, .ph-nav) {
+  height: 48px;
+  border-radius: 24px;
+}
+[data-liquid] .ph-nav {
+  --nav-today: #ffc061;
+  --nav-mail: #a9c9ff;
+  --nav-calendar: #7be8a6;
+  --accent-solid: #ffffff;
+  --accent-solid-ink: #173fb0;
+  color: #fff;
+}
+[data-liquid] .ph-nav-item {
+  height: 40px;
+  border-radius: 20px;
+  transition: background-color 160ms ease-out;
+}
+[data-liquid] .ph-nav-item:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+[data-liquid] .ph-nav-item[aria-current="page"] {
+  background: var(--lg-frame-spot);
+  box-shadow: var(--lg-frame-spot-rim);
+}
+[data-liquid] .ph-search:hover {
+  filter: brightness(1.14);
+}
+[data-liquid] .ph-strip {
+  --ph-frame-ink-2: #e3ecff;
+  border-radius: 30px;
+  background: var(--lg-strip-fill);
+}
+
+/* ── On the sheet ── */
+/* Home's ground is the scroller's own, so it also lies in the scrollbar's room. */
+[data-liquid] .ph-frame[data-strip="full"] #main {
+  background: var(--lg-ground);
+}
+/* A label on that ground keeps its box. */
+[data-liquid] .ph-change-step {
+  color: var(--lg-clear-ink);
+  background: var(--lg-spot);
+  box-shadow: inset 0 0 0 1px rgb(72 112 208 / 0.42);
+}
+[data-liquid] :is(.ph-choice, .ph-second, .ph-pill, .ph-file) {
+  background: var(--lg-fill);
+  box-shadow: var(--lg-rim);
+}
+[data-liquid] .ph-choice {
+  border-radius: 24px;
+}
+[data-liquid] :is(.ph-primary, .ph-second, .ph-ghost, .ph-pill, .ph-next) {
+  border-radius: 24px;
+}
+[data-liquid] :is(.ph-choice, .ph-second, .ph-pill, .ph-file):hover {
+  background: var(--lg-fill-hover);
+}
+[data-liquid] .ph-primary:not(:disabled) {
+  background: var(--lg-tint);
+  box-shadow: var(--lg-tint-rim);
+}
+[data-liquid] .ph-primary:hover:not(:disabled) {
+  background: var(--lg-tint);
+  filter: brightness(0.94);
+}
+/* The question bar: the page passes behind it. */
+[data-liquid] .ph-ask {
+  border-radius: 28px;
+  background: none;
+}
+[data-liquid] .ph-ask::before {
+  display: none;
+}
+[data-liquid] .ph-ask::after {
+  background: var(--lg-clear);
+  -webkit-backdrop-filter: var(--lg-clear-blur);
+  backdrop-filter: var(--lg-clear-blur);
+  box-shadow: var(--lg-rim), var(--lg-float);
+}
+[data-liquid] .ph-ask,
+[data-liquid] .ph-ask-input::placeholder {
+  color: var(--lg-clear-ink);
+}
+
+/* ── Over a mail ──
+   The way back, the actions and a phone's bars float; the mail runs behind them.
+   The glass is drawn by ::before: a menu opened from a bar is then not inside it. */
+[data-liquid]
+  :is(
+    [data-float="back"],
+    [data-float="ends"],
+    [data-float="group"],
+    [data-float="head"],
+    [data-float="bar"],
+    [data-testid="bottom-tabs"]
+  ) {
+  isolation: isolate;
+  border: 0;
+  border-radius: 26px;
+  color: var(--lg-clear-ink);
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+[data-liquid] :is([data-float="back"], [data-float="ends"], [data-float="group"]) {
+  position: relative;
+  pointer-events: auto;
+}
+[data-liquid]
+  :is(
+    [data-float="back"],
+    [data-float="ends"],
+    [data-float="group"],
+    [data-float="head"],
+    [data-float="bar"],
+    [data-testid="bottom-tabs"]
+  )::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--lg-clear);
+  -webkit-backdrop-filter: var(--lg-clear-blur);
+  backdrop-filter: var(--lg-lens,) var(--lg-clear-blur);
+  box-shadow: var(--lg-rim), var(--lg-float);
+}
+/* What runs behind dissolves toward the page's edge, so no half line stands there. */
+[data-liquid] [data-float="nav"]::before,
+[data-liquid] [data-float="head"]::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0 -18px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    var(--ph-paper) 14px,
+    color-mix(in srgb, var(--ph-paper) 82%, transparent) 60%,
+    transparent
+  );
+}
+[data-liquid] [data-float="head"]::after {
+  inset: -8px -24px -28px;
+  z-index: -2;
+  background: linear-gradient(
+    180deg,
+    var(--ph-paper) 14px,
+    color-mix(in srgb, var(--ph-paper) 93%, transparent) calc(100% - 34px),
+    transparent
+  );
+}
+[data-liquid] [data-float="nav"] {
+  isolation: isolate;
+  top: 8px;
+  padding-inline: 12px;
+  background: none;
+  pointer-events: none;
+}
+[data-liquid] [data-float="back"] {
+  padding-inline: 14px 18px;
+}
+@media (width >= 37.5rem) {
+  /* As high as the actions beside them. */
+  [data-liquid] [data-float="back"] {
+    height: 50px;
+  }
+  [data-liquid] [data-float="ends"] {
+    padding: 3px;
+  }
+}
+@media (37.5rem <= width < 87.5rem) {
+  /* One line with the actions: the arrow alone, its words for screen readers. */
+  [data-liquid] [data-float="back"] {
+    width: 50px;
+    justify-content: center;
+    padding: 0;
+  }
+  [data-liquid] [data-float="back"] > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+[data-liquid] [data-float="back"]:hover {
+  color: var(--lg-clear-ink);
+  background: var(--lg-spot);
+}
+[data-liquid] [data-float="back"] * {
+  color: inherit;
+}
+[data-liquid] [data-float="ends"] {
+  display: flex;
+}
+[data-liquid] [data-float="ends"] button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 22px;
+}
+[data-liquid] [data-float] button:not([role], :disabled) {
+  color: var(--lg-clear-ink);
+}
+/* From 600px: one group, over the mail from the start, and it stays there. */
+[data-liquid] [data-float="row"] {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+  order: -1;
+  margin-inline: 54px 98px;
+  pointer-events: none;
+}
+[data-liquid] [data-float="nav"] + article > [data-float="row"] {
+  margin-top: -58px;
+}
+@media (48rem <= width < 87.5rem) {
+  [data-liquid] [data-float="row"] {
+    margin-inline: 38px 82px;
+  }
+}
+[data-liquid] [data-float="group"] {
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+}
+[data-liquid] :is([data-float="group"], [data-float="bar"]) button:not([role]),
+[data-liquid] [data-float="group"] button[aria-haspopup] > span {
+  min-height: 44px;
+  border-color: transparent;
+  border-radius: 23px;
+  background: none;
+}
+[data-liquid] [data-float="group"] button[aria-haspopup]:not(:has(> span)) {
+  min-width: 44px;
+}
+[data-liquid]
+  :is([data-float="group"], [data-float="bar"], [data-float="ends"])
+  button:not([role], :disabled):hover {
+  background: var(--lg-spot);
+}
+[data-liquid] :is([data-float="group"], [data-float="bar"]) > button:first-child:not(:disabled) {
+  color: #fff;
+  background: var(--lg-tint);
+  box-shadow: var(--lg-tint-rim);
+}
+[data-liquid]
+  :is([data-float="group"], [data-float="bar"])
+  > button:first-child:not(:disabled):hover {
+  background: var(--lg-tint);
+  filter: brightness(0.94);
+}
+@media (width >= 87.5rem) {
+  /* Room enough: between the way back and the next mail, on their line. */
+  [data-liquid] [data-float="row"] {
+    width: calc(100% - 344px);
+    margin-inline: auto;
+  }
+  [data-liquid] [data-float="group"] {
+    margin-inline: auto;
+  }
+}
+/* What is reached by keyboard comes to rest below them. */
+[data-liquid] #main:has([data-float="nav"]) {
+  scroll-padding-top: 76px;
+}
+[data-liquid] [role="menu"] {
+  border-color: transparent;
+  border-radius: 18px;
+  background: var(--lg-thick);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-rim), var(--lg-float);
+}
+[data-liquid] [role^="menuitem"] {
+  border-radius: 12px;
+}
+[data-liquid] .ph-menu-line {
+  border-color: var(--lg-field-edge);
+}
+/* The open mail's row, rounded like the rest. */
+[data-liquid] .bg-selected:is([data-testid="mail-row"], .ph-mail-row) {
+  border-radius: 16px;
+  overflow: clip;
+}
+[data-liquid]:not(.dark) .ph-menu .ph-red {
+  color: #a3142e;
+}
+[data-liquid] .ph-ask-chip {
+  border-radius: 22px;
+  background: var(--lg-spot);
+}
+
+/* ── Over the list ──
+   Search, lanes and filters are one glass head; the rows run behind it. */
+[data-liquid] [data-float="head"] {
+  position: sticky;
+  top: 8px;
+  z-index: 31;
+}
+[data-liquid] [data-float="head"]:not(.ph-mail-head) {
+  margin-inline: 8px;
+  padding: 10px 12px;
+}
+[data-liquid] .ph-mail-head[data-float="head"] {
+  min-height: 56px;
+  margin: 8px 24px;
+  padding: 6px 6px 6px 12px;
+  border-radius: 28px;
+}
+[data-liquid]
+  [data-float="head"]
+  :is(
+    h1,
+    p,
+    p *,
+    input,
+    select,
+    label,
+    button:not([role^="menuitem"]),
+    button:not([role^="menuitem"]) *
+  ) {
+  color: var(--lg-clear-ink) !important;
+}
+[data-liquid] [data-float="head"] input::placeholder {
+  color: var(--lg-clear-ink) !important;
+  opacity: 1;
+}
+[data-liquid] [data-float="head"] input,
+[data-liquid] [data-float="head"] select {
+  border-color: var(--lg-field-edge) !important;
+  border-radius: 22px !important;
+  background: var(--lg-spot) !important;
+}
+[data-liquid] [data-float="head"] button[aria-haspopup] > span,
+[data-liquid] [data-float="head"] button:not([role]) {
+  border-radius: 22px;
+}
+[data-liquid] .ph-mail-search:not(:focus-within, [data-used]) input {
+  border-color: transparent !important;
+  background: none !important;
+}
+[data-liquid]
+  [data-float="head"]
+  :is([data-testid="lane-switcher"] > button, button[aria-haspopup]) {
+  border-color: transparent !important;
+  border-radius: 22px !important;
+  background: none;
+}
+[data-liquid]
+  [data-float="head"]
+  :is(
+    [data-testid="lane-switcher"] > button:is(:hover, [aria-checked="true"]),
+    button[aria-haspopup]:is(:hover, [aria-expanded="true"])
+  ) {
+  background: var(--lg-spot) !important;
+}
+[data-liquid] [data-float="head"] [data-testid="lane-switcher"] > [aria-checked="true"] {
+  box-shadow: inset 0 0 0 1px var(--lg-field-edge) !important;
+}
+[data-liquid] [data-float="head"] [data-new]:not(:disabled) {
+  min-width: 44px;
+  min-height: 44px !important;
+  border-radius: 22px;
+  color: #fff !important;
+  background: var(--lg-tint);
+  box-shadow: var(--lg-tint-rim);
+}
+[data-liquid] [data-float="head"] [data-new]:not(:disabled) * {
+  color: inherit !important;
+}
+/* Its own colour is set in a layer with !important, which wins over this file. */
+[data-liquid] .ph-mail-new[data-new] {
+  --ph-blue: #fff;
+  --ph-new-pad: 20px;
+  text-decoration: none;
+  min-width: 104px;
+}
+/* At the top it goes with the rows, and nothing passes behind it. */
+[data-liquid] [data-float="head"][data-away] {
+  position: relative;
+  top: 0;
+}
+[data-liquid] [data-float="head"][data-away]::after {
+  display: none;
+}
+/* Once it is gone: one row, with the search as a sign (use-low-head.ts). */
+[data-liquid] [data-float="head"][data-low]:not(.ph-mail-head) {
+  height: 56px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 28px;
+}
+[data-liquid] [data-float="head"][data-low] [data-when-whole],
+[data-float="head"]:not([data-low]) [data-when-low] {
+  display: none;
+}
+[data-liquid] [data-float="head"][data-low] > div {
+  flex-wrap: nowrap;
+}
+[data-liquid] [data-float="head"][data-low] h1 {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-liquid] [data-float="head"][data-low] button:not([role]) {
+  min-width: 44px;
+  min-height: 44px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-liquid] [data-float="head"][data-low] {
+    animation: lg-arrive 120ms ease-out;
+  }
+  [data-liquid] [data-float="head"][data-low] > div {
+    animation: lg-settle 180ms ease-out;
+  }
+}
+@keyframes lg-arrive {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes lg-settle {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+/* A row reached by the keyboard comes clear of the head. */
+[data-liquid] [data-triage-row],
+[data-liquid] [data-triage-row] a {
+  scroll-margin-top: 80px;
+}
+[data-liquid] .ph-mail [data-triage-row],
+[data-liquid] .ph-mail [data-triage-row] a {
+  scroll-margin-top: 76px;
+}
+/* Little height: the title goes with the page, the rest stays. */
+@media (height < 600px) {
+  [data-liquid] [data-float="head"]:not(.ph-mail-head, [data-away], [data-low]) {
+    top: -48px;
+  }
+}
+@media (orientation: landscape) and (height < 500px) {
+  [data-liquid] [data-float="head"]:not(.ph-mail-head) {
+    top: 4px;
+    padding-block: 0;
+  }
+}
+
+@media (width < 37.5rem) {
+  [data-liquid] [data-float="head"]:not(.ph-mail-head) {
+    gap: 4px;
+    margin-inline: -4px;
+  }
+}
+/* A sheet's foot holds still over what scrolls: the sheet's own colour, no edge. */
+[data-liquid] [data-sheet-foot] {
+  border-color: transparent;
+  border-radius: 0 0 24px 24px;
+  padding-top: 24px;
+  border-width: 0;
+  background: linear-gradient(0deg, var(--lg-foot) calc(100% - 22px), transparent);
+}
+
+/* Long texts are written in a sheet, over a dimmed page: hardly see-through. */
+[data-liquid] [data-overlay] > [role="dialog"] {
+  --lg-foot: #e7f0ff;
+  --lg-thick: linear-gradient(180deg, rgb(251 253 255 / 0.98), var(--lg-foot) 82%);
+}
+.dark[data-liquid] [data-overlay] > [role="dialog"] {
+  --lg-foot: #161d32;
+  --lg-thick: linear-gradient(180deg, rgb(34 43 71 / 0.98), var(--lg-foot) 82%);
+}
+
+/* ── Calendar, Settings, new mail ──
+   The controls are glass; hours, cards and what is typed stay solid. */
+[data-liquid]
+  :is(#main, [data-overlay], [data-docked-compose], #klorn-notices)
+  :is(button, a).bg-accent-solid:not(:disabled) {
+  color: #fff;
+  border-radius: 22px;
+  background: var(--lg-tint);
+  box-shadow: var(--lg-tint-rim);
+}
+[data-liquid]
+  :is(#main, [data-overlay], [data-docked-compose], #klorn-notices)
+  :is(button, a).bg-accent-solid:hover:not(:disabled) {
+  filter: brightness(0.94);
+}
+[data-liquid] .ph-cal-head {
+  /* These two are used there with !important in a layer. */
+  --ph-tint: var(--lg-field-edge);
+}
+[data-liquid] :is(.ph-cal-step, .ph-cal-tools) {
+  padding: 3px;
+  border-radius: 24px;
+  background: var(--lg-fill);
+  box-shadow: var(--lg-rim);
+}
+[data-liquid] .ph-cal-tools {
+  margin-right: -4px;
+}
+[data-liquid] :is(.ph-cal-head, .ph-mail-head) {
+  --ph-round: 22px;
+}
+[data-liquid] .ph-cal-new:not(:disabled) {
+  --ph-blue: #fff;
+  border-radius: 20px !important;
+  background: var(--lg-tint);
+  box-shadow: var(--lg-tint-rim);
+}
+@media (width >= 37.5rem) {
+  [data-liquid] .ph-cal-new {
+    min-width: 104px;
+  }
+}
+@media (width < 37.5rem) {
+  [data-liquid] :is(.ph-cal-step, .ph-cal-tools) {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+}
+[data-liquid] #main:has([data-settings-nav]) {
+  background: var(--lg-ground);
+}
+@media (width >= 48rem) {
+  [data-liquid] [data-settings-nav] {
+    padding: 14px 10px;
+    border-radius: 26px;
+    background: var(--lg-fill);
+    -webkit-backdrop-filter: var(--lg-blur);
+    backdrop-filter: var(--lg-blur);
+    box-shadow: var(--lg-rim), var(--lg-float);
+  }
+}
+[data-liquid] [data-settings-nav] a {
+  border-radius: 22px;
+}
+[data-liquid] [data-settings-nav] a[aria-current="page"] {
+  background: var(--lg-field-edge);
+  color: var(--lg-clear-ink);
+}
+
+/* ── Over everything ── */
+[data-liquid]
+  :is(
+    .ph-menu,
+    #klorn-notices > *,
+    [data-testid="undo-send-toast"] > div,
+    [data-docked-compose],
+    [data-overlay] > [role="dialog"]
+  ) {
+  background: var(--lg-thick) !important;
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  border-color: transparent !important;
+  border-radius: 24px !important;
+  box-shadow:
+    var(--lg-rim),
+    0 24px 56px -12px rgb(3 12 50 / 0.36) !important;
+}
+
+/* What comes up from the bottom floats too: clear of the edges, round all about. */
+@media (width < 37.5rem) {
+  [data-liquid] [data-docked-compose] {
+    margin: 0 8px 8px;
+  }
+}
+@media (width >= 37.5rem) {
+  /* As far from the sheet's side as from the window's foot. */
+  [data-liquid] [data-docked-compose] {
+    right: 44px;
+  }
+}
+@media (width < 48rem) {
+  [data-liquid] [data-overlay] > [role="dialog"].rounded-t-sheet {
+    margin: 0 8px 8px;
+  }
+}
+@media (width < 37.5rem) {
+  /* Capsules with room at the edges; the page runs on behind and below them. */
+  [data-liquid] :is([data-testid="bottom-tabs"], [data-float="bar"]) {
+    inset-inline: 12px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  /* The page's own ground, thinning out above them. */
+  [data-liquid] :is([data-testid="bottom-tabs"], [data-float="bar"])::after {
+    content: "";
+    position: absolute;
+    inset: -32px -12px calc(-8px - env(safe-area-inset-bottom));
+    z-index: -2;
+    pointer-events: none;
+    background: linear-gradient(
+      0deg,
+      var(--lg-edge, var(--ph-paper)) 38%,
+      color-mix(in srgb, var(--lg-edge, var(--ph-paper)) 80%, transparent) 64%,
+      transparent
+    );
+  }
+  [data-liquid]:has(.ph-frame[data-strip="full"]) {
+    --lg-edge: #e6f1ff;
+  }
+  .dark[data-liquid]:has(.ph-frame[data-strip="full"]) {
+    --lg-edge: #122040;
+  }
+  /* Home's mail lies under the answers as a sheet of its own. */
+  [data-liquid] .ph-letter {
+    margin: 8px 12px 20px;
+    border-radius: 24px;
+  }
+  [data-liquid] [data-testid="bottom-tabs"] {
+    padding: 0 4px;
+    border-radius: 31px;
+  }
+  [data-liquid] [data-testid="bottom-tabs"] a {
+    min-height: 54px;
+    margin-block: 4px;
+    padding-block: 4px;
+    border-radius: 27px;
+    color: var(--lg-clear-ink);
+  }
+  [data-liquid] [data-testid="bottom-tabs"] a[aria-current="page"] {
+    background: var(--lg-spot);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.4),
+      0 2px 8px rgb(12 34 104 / 0.16);
+  }
+  [data-liquid] [data-float="bar"] {
+    gap: 4px;
+    padding: 6px;
+    border-radius: 28px;
+  }
+  [data-liquid] .ph-frame:not([data-reader]) #main {
+    --main-clear: calc(78px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--main-clear);
+  }
+  [data-liquid] [data-float="nav"] {
+    top: calc(8px + env(safe-area-inset-top));
+    margin-top: calc(8px + env(safe-area-inset-top));
+    padding: 0 12px;
+  }
+  [data-liquid] #main:has([data-float="nav"]) {
+    scroll-padding-block: 64px 84px;
+  }
+  /* The strip lies bare on a phone's blue; the page's width is its glass. */
+  [data-liquid] .ph-strip {
+    border-radius: 0;
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
+
+/* A press gives a little. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-liquid] :is(.ph-choice, .ph-second, .ph-primary, .ph-pill, .ph-ask-chip, .ph-nav-item) {
+    transition:
+      scale 180ms cubic-bezier(0.2, 1.4, 0.4, 1),
+      filter 160ms ease-out;
+  }
+  [data-liquid]
+    :is(.ph-choice, .ph-second, .ph-primary, .ph-pill, .ph-ask-chip, .ph-nav-item):active {
+    scale: 0.97;
+  }
+}
+
+/* Asked for less glass or more contrast: solid and calm. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  [data-liquid] {
+    --lg-frame-fill: #0b1d5c;
+    --lg-strip-fill: #0b1d5c;
+    --lg-frame-spot: #2a4bb0;
+    --lg-fill: #ffffff;
+    --lg-fill-hover: #e6eeff;
+    --lg-thick: #ffffff;
+    --lg-clear: #ffffff;
+    --lg-clear-blur: none;
+    --lg-spot: #e6eeff;
+    --lg-blur: none;
+    --lg-ground: #f4f8ff;
+    --lg-rim: 0 0 0 1.5px #5b76b8;
+    --lg-tint: #1d4fd7;
+  }
+  [data-liquid] [data-overlay] > [role="dialog"] {
+    --lg-foot: #ffffff;
+    --lg-thick: #ffffff;
+  }
+  .dark[data-liquid] [data-overlay] > [role="dialog"] {
+    --lg-foot: #1b2438;
+    --lg-thick: #1b2438;
+  }
+  .dark[data-liquid] {
+    --lg-fill: #1b2438;
+    --lg-fill-hover: #283552;
+    --lg-thick: #1b2438;
+    --lg-clear: #1b2438;
+    --lg-spot: #283552;
+    --lg-ground: #11151f;
+    --lg-rim: 0 0 0 1.5px #7f97cf;
+  }
+}

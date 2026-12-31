@@ -2378,6 +2378,7 @@ function ReplyDraftBox({
           {/* In the sheet: pinned flush to the bottom edge (-bottom-4 / -mb-4 cancel
               the sheet body's 1rem bottom padding, so no draft text shows below it). */}
           <div
+            data-sheet-foot={inSheet ? "" : undefined}
             className={
               inSheet
                 ? "sticky -bottom-4 -mx-5 -mb-4 flex flex-col items-end gap-2 border-t border-line-soft bg-surface-elevated px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
