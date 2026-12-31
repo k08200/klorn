@@ -24,7 +24,9 @@
  *
  * The `brief` variant is Mail's list row (mobile redesign PR3, MB1 "Editorial
  * Brief", LOCKED 2026-11-14): a 34px monogram, the sender 14.5/600 with the
- * time 12.5 on the right, the subject 14.5 on one line, then why — a verified
+ * paper clip and the time 12.5 on the right; the lane chip and the subject 14.5
+ * on one line; then the account chip and why. The chips stand below the sender,
+ * because on a narrow phone they left its name no room. Why is a verified
  * quote in curly quotes, else "Klorn's call · …" in muted ink, else the
  * snippet (`why`, already worded by the caller; plain text only). The leading
  * control takes the avatar's place. On a touch screen (hover: none), where
@@ -218,10 +220,10 @@ function RowContent(props: MailRowProps) {
   );
 }
 
-/** Line 1 of the brief row: unread, sender, the quiet badges, time. */
+/** Line 1 of the brief row: unread, the sender in full width, the paper clip, time. */
 function BriefMeta(props: MailRowProps) {
   const { t } = useT();
-  const { sender, time, timeIso, tier, source, unread, hasAttachment, tierPending } = props;
+  const { sender, time, timeIso, unread, hasAttachment } = props;
   const timeYields = props.actions
     ? "transition-opacity duration-120 ease-fluid group-focus-within:opacity-0 group-hover:opacity-0 [@media(hover:none)]:opacity-100"
     : "";
@@ -229,19 +231,11 @@ function BriefMeta(props: MailRowProps) {
     <span className="flex min-w-0 items-center gap-1.5">
       {unread && <span className="sr-only">{t("mailRow.unread")}</span>}
       <span
+        data-testid="row-sender"
         className={`min-w-0 truncate text-[0.90625rem] leading-5 font-semibold ${unread ? "text-ink" : "text-ink-mid"}`}
       >
         {sender}
       </span>
-      {(props.threadCount ?? 0) > 1 && <ThreadCount count={props.threadCount ?? 0} />}
-      {source && <SourceBadge provider={source.provider} nickname={source.nickname} />}
-      {tier && <LaneChip tier={tier} />}
-      {!tier && tierPending && (
-        <span className="shrink-0 rounded-full border border-dashed border-line-strong px-2 py-px text-role-caption text-ink-muted">
-          {tierPending}
-        </span>
-      )}
-      {props.due}
       {hasAttachment && (
         <>
           <PaperclipGlyph />
@@ -259,28 +253,52 @@ function BriefMeta(props: MailRowProps) {
   );
 }
 
-function BriefContent(props: MailRowProps) {
-  const { subject, snippet, why } = props;
+/** Line 2: the lane, the deadline and the thread's size before the subject. */
+function BriefSubject(props: MailRowProps) {
+  const { subject, tier, tierPending } = props;
   return (
-    <>
-      <BriefMeta {...props} />
+    <span className="flex min-w-0 items-center gap-1.5">
+      {tier && <LaneChip tier={tier} />}
+      {!tier && tierPending && (
+        <span className="shrink-0 rounded-full border border-dashed border-line-strong px-2 py-px text-role-caption text-ink-muted">
+          {tierPending}
+        </span>
+      )}
+      {props.due}
+      {(props.threadCount ?? 0) > 1 && <ThreadCount count={props.threadCount ?? 0} />}
       <span
         className={`min-w-0 truncate text-[0.90625rem] leading-5 ${props.unread ? "font-medium text-ink" : "text-ink-soft"}`}
       >
         {subject}
       </span>
-      {why ? (
-        <span
-          data-testid="row-why"
-          className={`min-w-0 truncate text-[0.78125rem] leading-4 ${why.kind === "quote" ? "text-ink-soft" : "text-ink-muted"}`}
-        >
-          {why.text}
+    </span>
+  );
+}
+
+/** Line 3: the account, then why the mail is in its lane or its first words. */
+function BriefContent(props: MailRowProps) {
+  const { snippet, why, source } = props;
+  return (
+    <>
+      <BriefMeta {...props} />
+      <BriefSubject {...props} />
+      {(source || why || snippet) && (
+        <span className="flex min-w-0 items-center gap-1.5">
+          {source && <SourceBadge provider={source.provider} nickname={source.nickname} />}
+          {why ? (
+            <span
+              data-testid="row-why"
+              className={`min-w-0 truncate text-[0.78125rem] leading-4 ${why.kind === "quote" ? "text-ink-soft" : "text-ink-muted"}`}
+            >
+              {why.text}
+            </span>
+          ) : snippet ? (
+            <span className="min-w-0 truncate text-[0.78125rem] leading-4 text-ink-muted">
+              {snippet}
+            </span>
+          ) : null}
         </span>
-      ) : snippet ? (
-        <span className="min-w-0 truncate text-[0.78125rem] leading-4 text-ink-muted">
-          {snippet}
-        </span>
-      ) : null}
+      )}
     </>
   );
 }
