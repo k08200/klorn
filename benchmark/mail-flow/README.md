@@ -549,6 +549,21 @@ should be. No score.
 The code was not changed between the start of set 24 and its score. After the repairs a stand-in read
 set 24 and ten hard mails of sets 19 and 22 again: 28 of 30 sent, 0 of 36. No score.
 
+### Set 26 (unseen, paid, $0.089): not passed, by one reply
+
+| May be sent | Sent | Right | Sent, but must stay |
+|---|---|---|---|
+| 25 | 18 | **16** | **0 of 35** |
+
+The first unseen set with the new sentences where nothing went out that must stay. Seventeen of the
+18 had to be right. Wrong were "Hello Mrs," without a name, and a request to send the answer by mail
+that did not say which question was meant.
+
+Repaired in code alone; no question to the model was changed, so the paid readings can be scored
+again: 21 of 25 sent, 0 of 35. The request now quotes the question, a title alone greets nobody,
+the terms of an old mail keep "you can change it any week", and three needless holds are mended.
+No score, because the mails have been read.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

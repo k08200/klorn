@@ -74,7 +74,10 @@ async function ask(
     );
     try {
       const a = unwrap(parseLlmJson<Reading>(r.choices[0]?.message?.content ?? ""));
-      if (a?.kind && listsHold(a, format.json_schema.schema.properties)) return a;
+      // Without its "next" a reading of a kind says nothing about what the reply would start.
+      const whole =
+        !("next" in format.json_schema.schema.properties) || a?.kind === "none" || a?.next;
+      if (a?.kind && whole && listsHold(a, format.json_schema.schema.properties)) return a;
       console.log(`BROKEN ${i} ${JSON.stringify(a).slice(0, 160)}`);
     } catch {
       console.log(`UNREAD ${i} ${(r.choices[0]?.message?.content ?? "").slice(-160)}`);

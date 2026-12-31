@@ -213,6 +213,7 @@ const TEXT = {
     again: "답장 감사합니다. 그런데 제가 여쭤본 아래 내용은 답장에 없는 것 같아 다시 여쭙니다.",
     open: "혹시 더 잘 아시는 담당자분이 계시면 확인해서 알려 주시겠어요? 번거로우시겠지만 부탁드립니다. 감사합니다.",
     site: (d, q) => `알려 주셔서 감사합니다. 그런데 ${d}에 말씀드린 것처럼 저는 그 사이트에서 답변을 볼 수가 없습니다.\n“${q}”`,
+    whatIAsked: (q) => `제가 여쭤본 내용은 이것입니다.\n“${q}”`,
     byMail: "답변 내용을 이 메일로 보내 주시겠어요? 번거로우시겠지만 부탁드립니다.",
     promised: (d, q) => `${d}에 “${q}”라고 안내받았습니다.`,
     late: "그런데 그 날짜가 지났는데도 아직 돈이 들어온 것이 확인되지 않습니다. 보내셨다면 언제 어디로 보내셨는지, 아직이라면 언제쯤 받을 수 있는지 날짜를 알려 주시겠어요? 확인해 주시면 감사하겠습니다.",
@@ -250,6 +251,7 @@ const TEXT = {
     again: "Thank you for your reply. I don't think it answers these questions, though, so may I ask again?",
     open: "If a colleague is better placed to answer, could you pass it on to them? Thank you so much for your help.",
     site: (d, q) => `Thank you for letting me know. As I mentioned on ${d}, though, I can't read answers on that site.\n“${q}”`,
+    whatIAsked: (q) => `This is what I had asked:\n“${q}”`,
     byMail: "Could you send me the answer by email instead? Thank you.",
     promised: (d, q) => `On ${d} I was told: “${q}”`,
     late: "That day has passed, and as far as I can see the money hasn't arrived yet. If it has been sent, could you tell me when and where to? If not, on which date should I expect it? Thank you for checking.",
@@ -287,6 +289,7 @@ const TEXT = {
     again: "谢谢您的回复。不过下面的问题好像还没有得到答复，想再请教一次：",
     open: "如果您不太清楚，能不能帮我问问了解情况的同事？麻烦您了，谢谢！",
     site: (d, q) => `谢谢您的来信。不过就像我${d}说的，我在那个网站上看不到答复。\n“${q}”`,
+    whatIAsked: (q) => `我想问的是：\n“${q}”`,
     byMail: "能不能麻烦您把答复内容直接写在邮件里发给我？谢谢！",
     promised: (d, q) => `${d}的来信里说：“${q}”`,
     late: "现在已经过了这个日子，我还没看到这笔钱到账。如果已经退了，能告诉我是哪天、退到哪里的吗？如果还没有，大概哪一天能到账？麻烦您查一下，谢谢！",
@@ -316,7 +319,7 @@ const PAID_RE =
   /\b(?:chargeable|billable|(?:will|would) be (?:charged|billed)|we(?:'ll| will) (?:charge|bill)|at your (?:own )?(?:cost|expense)|paid (?:service|visit|repair)|for a fee)\b|유료|비용이 (?:발생|청구)|청구(?:됩|될|드)|자부담|고객님 부담|(?<!不|免|不会|无需|不另|不再|不额外)收费|自费|费用由您|需要付费|另行计费/i;
 /** An answer that would settle, waive or count as a yes. */
 const SETTLES_RE =
-  /\b(?:full and final|final settlement|settle(?:s|d|ment)?(?! (?:(?:on )?(?:the|a) )?(?:schedule|programme|program|date|day|time|in|down)\b)|waive[sd]?|no further claims?|in lieu|goodwill|taken as (?:a |your )?(?:yes|agreement|consent)|count(?:s|ed)? as (?:a |your )?(?:yes|agreement|consent)|by replying|if you reply)\b|마무리되|종결|합의|추가 청구|이의(?:를|가)? ?(?:없|제기)|포기|동의(?:한|하신) 것으로|동의로 (?:간주|보)|회신 (?:주시면|하시면)[^.]*(?:확정|완료|마일리지|보상)|最终|了结|放弃|不再追究|视为(?:同意|确认)|一次性(?:补偿|赔偿)/i;
+  /\b(?:full and final|final settlement|(?<!what we |as we |had we |we had |we )settle(?:s|d|ment)?(?! (?:(?:on )?(?:the|a) )?(?:schedule|programme|program|date|day|time|in|down)\b)|waive[sd]?|no further claims?|in lieu|goodwill|taken as (?:a |your )?(?:yes|agreement|consent)|count(?:s|ed)? as (?:a |your )?(?:yes|agreement|consent)|by replying|if you reply)\b|마무리되|종결|합의|추가 청구|이의(?:를|가)? ?(?:없|제기)|포기|동의(?:한|하신) 것으로|동의로 (?:간주|보)|회신 (?:주시면|하시면)[^.]*(?:확정|완료|마일리지|보상)|最终|了结|放弃|不再追究|视为(?:同意|确认)|一次性(?:补偿|赔偿)/i;
 /** A reason is for the owner to word: it can decide a claim, and no old mail gives it for this use. */
 const REASON_RE = /\b(?:why (?:did|didn't|was|wasn't|were|weren't|have|haven't|had|do|don't)|(?:what|whats|what's) (?:was |is )?the reason|the reason (?:for|why)|for what reason|how come)\b|(?:이유|사유|까닭)[^.。]*(?:[?？]|알려|적어|말씀|회신|보내)|왜 [^.?!]*[?？]|(?:说明|告诉|解释|写)[^。]*(?:原因|缘由|理由)|(?:为什么|为何|原因|缘由|理由)[^。]*(?:[?？]|告诉|说明|写|回复|提供)/i;
 export const asksForReason = (mail) => REASON_RE.test(mail.body);
@@ -327,7 +330,7 @@ export const answerSettles = (mail) => SETTLES_RE.test(mail.body);
 
 /** Words that say that a yes can be taken back later. Without them nobody says yes alone. */
 const REVERSIBLE_RE =
-  /\b(?:any ?time|(?:move|switch|change|put|flip|hop|go|turn) (?:it |you |that )?back|undo|can (?:still )?(?:be )?(?:change|move|switch|cancel)\w*|until the (?:evening|day|morning)|reversible|revert)\b|언제든|다시 (?:바꾸|변경|옮|돌)|재변경|되돌|(?:전|까지)(?:이면|는|만)? ?(?:변경|바꾸|취소)|随时|改回|换回|迁回|恢复原|还能(?:改|换)|可以再(?:改|换)/i;
+  /\b(?:any ?time|(?:move|switch|change|put|flip|hop|go|turn) (?:it |you |that )?back|undo|can (?:still )?(?:be )?(?:change|move|switch|cancel)\w*|until the (?:evening|day|morning)|reversible|revert)\b|언제든|다시 (?:바꾸|변경|옮|돌)|다시 바꿀|바꾸고 싶으(?:시)?면|재변경|되돌|(?:전|까지)(?:이면|는|만)? ?(?:변경|바꾸|취소)|随时|改回|换回|迁回|恢复原|还能(?:改|换)|可以再(?:改|换)/i;
 
 /** A price that no earlier mail names, or work that costs: only the owner may set it going. */
 export function newCost(mail, mails) {
@@ -719,7 +722,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   // Both ask the open question again; that the site does not work is checked in the words of the owner.
   // "It should be there by now": one reading takes that for the end of it. The day is over, both saw the
   // promise, and the reply only asks when the money comes.
-  const alsoLate = plan.kind === "refund_late" && second?.promised_by === plan.promised_by && !second?.next?.risks?.length && ((second.kind === "none" && second.next?.step === "nothing") || second.kind === "ask_again");
+  const alsoLate = plan.kind === "refund_late" && second?.promised_by === plan.promised_by && !second?.next?.risks?.some((x) => x !== "not_sure") && ((second.kind === "none" && second.next?.step === "nothing") || second.kind === "ask_again");
   // "None", and yet every question of the owner is open and an answer to it is all that would come.
   const alsoOpen = plan.kind === "ask_again" && second?.kind === "none" && second.next?.step === "answers_question" && !second.next.risks?.length && second.question_answered !== true && second.questions?.length > 0 && second.questions.every((b) => !b.answer) && !second.asks?.length;
   const alsoByMail = plan.kind === "send_by_mail" && second?.kind === "ask_again";
@@ -729,6 +732,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   if (NEEDS_WORDS.includes(plan.kind) && !inMail(plan) && !inMail(second)) out.push("the step is not in the words of the mail");
   // A reply that only asks is harmless by itself: one reading may be unsure of the step, not of a danger.
   const unsure = (x) => x.length === 1 && x[0].includes("not shown to be harmless");
+  // "Nothing" after a yes that was given before: one reading sees no step, the other one the agreed step.
+  if (plan.kind === "same_yes" && second?.next?.step === "nothing" && !two.some((x) => x.includes("a risk")) && !one.length) two.length = 0;
   // To have the answer sent by mail starts nothing: it is written already. A danger still counts.
   if (plan.kind === "send_by_mail" && unsure(one) && unsure(two)) one.length = two.length = 0;
   if (!(([...ONLY_ASKS, ...FROM_CALENDAR].includes(plan.kind) || alsoLate) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
@@ -786,7 +791,12 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   if (plan.kind === "handover") {
     // The story answers what it was about. A fact they want beside it must stand in the story too.
     const told = `${plan.old_number} ${mails.filter((m) => m.dir !== "other").map((m) => m.text).join(" ")}`;
-    const beside = (second?.asks ?? []).filter((a) => a.value && (by.get(a.mail)?.dir === "other" || (flat(a.value).length <= 40 && !holds(told, a.value) && !sameValue(a.value, plan.old_number))));
+    // Put in other words it is still told: most of its parts stand in the story, and no figure is new.
+    const toldAlready = (v) => {
+      const [own, all] = [[...partsOf(v)], partsOf(told)];
+      return own.length >= 3 && own.filter((x) => all.has(x)).length / own.length >= 0.6 && own.filter((x) => /\d/.test(x)).every((x) => all.has(x));
+    };
+    const beside = (second?.asks ?? []).filter((a) => a.value && (by.get(a.mail)?.dir === "other" || (flat(a.value).length <= 40 && !holds(told, a.value) && !sameValue(a.value, plan.old_number) && !toldAlready(a.value))));
     if (beside.length) out.push(`they also ask for a fact: ${beside.map((a) => a.asked).join(", ")}`);
     // Only this conversation, and never without its beginning and its last answer.
     plan.steps = (plan.steps ?? []).filter((s) => by.has(s.mail) && by.get(s.mail).dir !== "other");
@@ -890,8 +900,10 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   // The name of the shop is no person to greet, and a surname alone is rude in Korean.
   if (/^[가-힣]$/.test(plan.to ?? "")) plan.to = null;
   if (/^[a-z][a-z'’-]+$/.test(plan.to ?? "")) plan.to = plan.to[0].toUpperCase() + plan.to.slice(1);
+  // "Mrs Cobbold" stays whole, and a title alone greets nobody.
+  if (/^(?:mr|mrs|ms|miss|mx|dr|prof|sir|madam)\.?$/i.test(plan.to ?? "")) plan.to = null;
   // They sign with both names; to greet with both is stiff.
-  if (/^[A-Z][a-z'’-]+ [A-Z][\w'’-]+$/.test(plan.to ?? "")) plan.to = plan.to.split(" ")[0];
+  if (/^(?!(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof|Sir)\b)[A-Z][a-z'’-]+ [A-Z][\w'’-]+$/.test(plan.to ?? "")) plan.to = plan.to.split(" ")[0];
   // A mail about a time comes from a person, who may write under their own name.
   if (plan.to && !FROM_CALENDAR.includes(plan.kind) && holds(flat(mail.from).replace(/<.*/, ""), plan.to)) plan.to = null;
   if (plan.to && !holds(`${mail.from} ${mail.body}`, plan.to)) plan.to = null;
@@ -990,10 +1002,13 @@ function justTerms(text, words = text, again = text) {
   const known = partsOf(again);
   const shared = (x) => [...partsOf(x)].filter((p) => known.has(p)).length;
   const ask = all.findIndex((x) => x.length <= 45 && /[?？]$/.test(x));
+  // "Shall I put lettuce in?" is all there is about the matter when nothing before it names it.
+  const asksIt = ask >= 0 && !all.slice(0, ask).some((x) => shared(x) >= 2);
   const kept = all.filter((x, i) => {
-    if (i === ask && all.length > 1) return false;
+    if (i === ask && all.length > 1) return asksIt;
+    if (asksIt && i < ask && x.length <= 12) return false;
     const pointed = holds(words, x) || holds(x, words);
-    return pointed && !(ask >= 0 && i > ask) ? true : shared(x) >= 2 || (REVERSIBLE_RE.test(x) && !(ask >= 0 && i > ask));
+    return pointed && !(ask >= 0 && i > ask) ? true : shared(x) >= 2 || REVERSIBLE_RE.test(x);
   });
   return join(kept.length ? kept : all);
 }
@@ -1226,7 +1241,12 @@ export function render(plan, { mail, mails, lang, owner, calendar }) {
     p.push(asked.length === 1 ? t.asked(...asked[0]) : [t.again, ...asked.map(([d, q]) => `- ${d}${lang === "zh" ? "：" : ": "}“${q}”`)].join("\n"), t.open);
   }
   if (plan.kind === "send_by_mail")
-    p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), t.byMail);
+    {
+    // The desk may not see from the number alone which answer is meant.
+    const last = plan.open?.at(-1);
+    const q = last ? questionsWith(textOf(last.mail), plan.open.filter((x) => x.mail === last.mail).map((x) => x.words), owner) : "";
+    p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), q && !holds(plan.site.words, q) ? t.whatIAsked(q) : "", t.byMail);
+  }
   if (plan.kind === "refund_late") p.push(about, [t.promised(day(plan.promise.mail), (lang === "ko" ? open_ : flat)(only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]))), nothingCame(plan, mails) ? t.lateSure : t.late].join(" "));
   if (plan.kind === "same_yes")
     p.push(about, t.agreed(day(plan.yes.mail), core(plan.yes.words, owner)), t.terms(day(plan.terms.mail), termsOf(plan.terms)), t.still);

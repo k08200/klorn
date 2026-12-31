@@ -492,3 +492,15 @@ test("no paid answer of any set counts as broken, also with a list left out", ()
   }
   assert.equal(listsHold({ kind: "thanks", raised: "the lamp" }, properties), false);
 });
+
+test("a title alone greets nobody, and an answer that is to come by mail is named by its question", () => {
+  const solved = (to) => run({ ...no, kind: "thanks", to, solved: ["The lamp is repaired."] }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body: "The lamp is repaired. Mrs Cobbold" }, mails: [asked] }).text;
+  assert.match(solved("Mrs Cobbold"), /^Hello Mrs Cobbold,/);
+  assert.match(solved("Mrs"), /^Hello,/);
+  const mails = [M("m1", "2027-03-05", "out", "The page stays white for me. Must my neighbour sign, too?")];
+  const next = { step: "answers_question", words: null, risks: [] };
+  const plan = { ...no, kind: "send_by_mail", questions: [{ mail: "m1", words: "Must my neighbour sign, too?", answer: null }], site: { mail: "m1", words: "The page stays white for me." }, next };
+  const r = run(plan, { ...no, kind: "send_by_mail", questions: plan.questions, next }, { mail: { ...base, body: "The answer is on your page." }, mails });
+  assert.deepEqual(r.why, []);
+  assert.match(r.text, /what I had asked:\n“[^”]*Must my neighbour sign, too\?”/);
+});
