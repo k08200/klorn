@@ -37,6 +37,7 @@ vi.mock("../auth.js", async (importOriginal) => ({
 }));
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: async () => {},
+  requireOwnSend: async () => {},
   requireAppAccess: async () => {},
 }));
 
@@ -53,6 +54,7 @@ import { digestAttachments } from "../mail/attachment-digest.js";
 import { flushHeldSend } from "../mail/send-queue.js";
 import { emailRoutes } from "../routes/email.js";
 import { registerEmailMutationsRoutes } from "../routes/email-mutations.js";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 
 const created: string[] = [];
 const left: string[] = [];
@@ -117,6 +119,7 @@ const detailOf = async (s: Awaited<ReturnType<typeof seed>>) =>
 const offerOf = async (s: Awaited<ReturnType<typeof seed>>) => (await detailOf(s)).replyAll;
 
 const describePg = url ? describe : describe.skip;
+lockHeldSends(url, "shared");
 
 describePg("a reply to everyone from the web, from the detail to the wire", () => {
   beforeAll(async () => {

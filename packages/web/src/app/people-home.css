@@ -634,6 +634,25 @@
       padding-inline: 40px !important;
     }
   }
+  /* While notices stand at the bottom (notice-stack.tsx) the page ends above
+     them, so they cover nothing of it. The tab bar's room is part of that. */
+  @media (width < 37.5rem) {
+    /* While somebody writes they stand at the top (globals.css). */
+    [data-notices] body:not(:has(.ph-send, textarea:not(:placeholder-shown))) .ph-sheet-in {
+      padding-bottom: calc(74px + env(safe-area-inset-bottom) + var(--notice-room, 0px));
+      main {
+        --main-clear: 0px !important;
+      }
+    }
+  }
+  @media (width >= 37.5rem) {
+    [data-notices] .ph-sheet-in {
+      padding-bottom: calc(24px + var(--notice-room, 0px));
+    }
+    [data-notices] .ph-sheet main {
+      --main-clear: 0px !important;
+    }
+  }
   .ph-pointer {
     position: absolute;
     left: calc(var(--ph-pointer, -100px) - var(--ph-gap) - 12px);
@@ -1494,6 +1513,36 @@
   .ph-caution ul {
     margin: 4px 0 0 18px;
     list-style: disc;
+  }
+  .ph-unsent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 24px;
+    padding: 16px 16px 16px 24px;
+    border-radius: 16px;
+    color: var(--ph-warn-ink);
+    background: var(--ph-warn-bg);
+    box-shadow: inset 0 0 0 1.5px var(--ph-warn-edge);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    h2,
+    b {
+      font-weight: 600;
+    }
+    h2 {
+      font-size: 17px;
+      line-height: 28px;
+    }
+    p span {
+      margin-right: 12px;
+    }
+    .ph-ghost {
+      color: inherit;
+    }
+    .ph-second {
+      color: var(--ph-ink);
+    }
   }
   .ph-event-time {
     width: fit-content;

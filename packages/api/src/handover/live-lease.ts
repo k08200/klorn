@@ -38,6 +38,35 @@ export interface LiveLease {
   heldBySomeone(): Promise<boolean>;
 }
 
+/**
+ * Whether the live process is seen renewing its row in THIS database. An empty
+ * database and another one have no such row, an old copy has one that stands
+ * still. Taking the row (the same time to live, a later end) counts as well.
+ */
+export async function liveProcessSeen(
+  read: () => Promise<Date | null> = readCurrentEnd,
+  waits: { everyMs: number; atMostMs: number } = { everyMs: 2_000, atMostMs: 40_000 },
+): Promise<boolean> {
+  const first = await read();
+  if (first === null) return false;
+  for (let waited = 0; waited < waits.atMostMs; waited += waits.everyMs) {
+    await new Promise((resolve) => setTimeout(resolve, waits.everyMs));
+    const next = await read();
+    if (next !== null && next.getTime() > first.getTime()) return true;
+  }
+  return false;
+}
+
+async function readCurrentEnd(): Promise<Date | null> {
+  const rows = await withSystem(
+    (db) => db.$queryRaw<{ expiresAt: Date }[]>`
+      SELECT "expiresAt" FROM "SchedulerLease"
+      WHERE "name" = ${LIVE_LEASE_NAME} AND "holderId" IS NOT NULL
+        AND "expiresAt" > (clock_timestamp() AT TIME ZONE 'UTC')`,
+  );
+  return rows[0]?.expiresAt ?? null;
+}
+
 interface Row {
   holderId: string | null;
   current: boolean;

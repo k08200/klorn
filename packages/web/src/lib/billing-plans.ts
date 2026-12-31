@@ -19,6 +19,9 @@ export interface PlanDef {
   featureKeys: string[];
 }
 
+/** On the Free card while the API lets Free users send (GET /api/billing/status `freeOwnSend`). */
+export const FREE_OWN_MAIL_KEY = "billing.plan.free.feature.ownMail";
+
 export const BILLING_PLANS: readonly PlanDef[] = [
   {
     key: "FREE",

@@ -165,6 +165,16 @@ export function featureOpenTo(userId: string, envNames: readonly string[]): bool
   return restriction.kind === "only" && restriction.userIds.includes(userId);
 }
 
+// Free users send the mail they wrote themselves: POST /api/email/send, /compose,
+// /:id/reply and /:id/forward, within FREE_OWN_SEND_RECIPIENTS a day
+// (billing/own-send.ts, mail/free-send-limit.ts). Everything that writes text with
+// AI stays Pro. OFF by default (repo doctrine), cohort-capable, read per call. It
+// changes nothing while PAYWALL_ENABLED is off: everyone may send then.
+export const FREE_OWN_SEND_FLAG = "FREE_OWN_SEND_ENABLED";
+export function freeOwnSendOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [FREE_OWN_SEND_FLAG]);
+}
+
 /** Which users a feature reaches: everyone, no one, or only these (the cohort). */
 export type CohortRestriction =
   | { kind: "all" }
@@ -895,7 +905,8 @@ export function teamsOpenTo(userId: string): boolean {
 // Profile photos (src/profile-photo/): a person's own photo, shown beside their
 // proven mail to the people they chose. OFF by default (repo doctrine). Takes
 // the rollout cohort; read per call. The pictures are in the database, so no
-// other flag or service is needed. While closed every route answers the default 404 and `/me` reports `user.profilePhotos: false`.
+// service is needed. Photos are for companies on the team plan, so they also
+// need TEAMS_ENABLED (profile-photo/company.ts). While closed every route answers the default 404 and `/me` reports `user.profilePhotos: false`.
 export const PROFILE_PHOTOS_FLAG = "PROFILE_PHOTOS_ENABLED";
 export function profilePhotosLive(): boolean {
   return flagMode(PROFILE_PHOTOS_FLAG) !== "off";
@@ -1460,7 +1471,7 @@ export const GLOBAL_DAILY_COST_CAP_CENTS = intEnv("GLOBAL_DAILY_COST_CAP_CENTS",
 // Ground-truth usage log (LlmUsageLog, llm-usage.ts). OFF = writes happen
 // (prod default). DB-less contexts (CI eval/canary jobs) set "true" so the
 // fire-and-forget write doesn't warn + Sentry-capture on every LLM call.
-export const LLM_USAGE_LOG_DISABLED = process.env.LLM_USAGE_LOG_DISABLED === "true";
+export const LLM_USAGE_LOG_DISABLED = flagMode("LLM_USAGE_LOG_DISABLED") === "on";
 
 // LLM unit economics (billing/llm-unit-economics.ts): what each feature costs
 // per Free / Pro user-day and whether the Pro price covers it. OFF by default

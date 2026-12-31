@@ -161,6 +161,14 @@ const SCRIPT = `(function () {
     var phone = matchMedia("(max-width: 599px)").matches;
     // Nothing runs, so most likely nothing is drawn: the line is all there is to see.
     var alone = !window.klornPageGuard;
+    // With the other notices once the app runs (notice-stack.tsx), else on its own.
+    function place() {
+      var stack = alone ? null : document.getElementById("klorn-notices");
+      if (stack ? line.parentNode === stack : line.isConnected) return;
+      if (stack) line.style.position = "static";
+      if (stack) line.style.maxWidth = "none";
+      (stack || document.body).append(line);
+    }
     line = document.createElement("div");
     line.id = "klorn-missing-files";
     line.style.cssText =
@@ -209,12 +217,12 @@ const SCRIPT = `(function () {
       }
     };
     line.append(says, button);
-    document.body.append(line);
+    place();
     // Said once it is there, or a screen reader does not hear it.
     setTimeout(function () { says.textContent = text[0]; }, 50);
     // React may draw the whole body anew.
     setInterval(function () {
-      if (!line.isConnected) document.body.append(line);
+      place();
       if (waits && !ask("writing")) {
         waits = false;
         says.textContent = text[warned ? 1 : 0];

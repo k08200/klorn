@@ -3,30 +3,12 @@
 import type { ProfilePhotoResponse } from "@klorn/contract";
 import { profilePhotosOpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { photoCompanyOf } from "./company.js";
 import { ProfilePhotoError } from "./errors.js";
 import { checkPhoto } from "./image-check.js";
 import { readPhotos, removePhoto, savePhoto } from "./photo-store.js";
 import { provenAddressesFor } from "./proven-addresses.js";
-import {
-  type CompanyLimit,
-  effectiveSharing,
-  normalizePhotoSharing,
-  sharingOptions,
-} from "./sharing.js";
-
-async function companyOf(userId: string): Promise<(CompanyLimit & { name: string }) | null> {
-  const membership = await prisma.orgMembership.findUnique({
-    where: { userId },
-    select: { orgId: true, org: { select: { name: true, photoSharing: true } } },
-  });
-  return membership
-    ? {
-        orgId: membership.orgId,
-        name: membership.org.name,
-        limit: membership.org.photoSharing,
-      }
-    : null;
-}
+import { effectiveSharing, normalizePhotoSharing, sharingOptions } from "./sharing.js";
 
 async function imageOf(
   userId: string,
@@ -37,13 +19,20 @@ async function imageOf(
   return (await readPhotos([{ userId, version, contentType }])).get(version) ?? null;
 }
 
+const needsCompany = () =>
+  new ProfilePhotoError(
+    403,
+    "COMPANY_PLAN_REQUIRED",
+    "Profile photos are for companies on a team plan.",
+  );
+
 export async function ownPhotoView(userId: string): Promise<ProfilePhotoResponse> {
   const [row, company, addresses] = await Promise.all([
     prisma.profilePhoto.findUnique({
       where: { userId },
       select: { version: true, contentType: true, sharing: true, sharingOrgId: true },
     }),
-    companyOf(userId),
+    photoCompanyOf(userId),
     provenAddressesFor(userId),
   ]);
   return {
@@ -59,6 +48,7 @@ export async function ownPhotoView(userId: string): Promise<ProfilePhotoResponse
 }
 
 export async function putOwnPhoto(userId: string, body: unknown): Promise<ProfilePhotoResponse> {
+  if (!(await photoCompanyOf(userId))) throw needsCompany();
   await savePhoto(userId, checkPhoto(body));
   return ownPhotoView(userId);
 }
@@ -71,17 +61,16 @@ export async function deleteOwnPhoto(userId: string): Promise<ProfilePhotoRespon
 export async function setOwnSharing(userId: string, value: unknown): Promise<ProfilePhotoResponse> {
   const sharing = normalizePhotoSharing(value);
   if (!sharing) throw new ProfilePhotoError(400, "SHARING_INVALID", "Pick who sees your photo.");
-  const company = await companyOf(userId);
+  const company = await photoCompanyOf(userId);
+  if (!company) throw needsCompany();
   if (!sharingOptions(company).includes(sharing)) {
-    throw company
-      ? new ProfilePhotoError(
-          409,
-          "SHARING_ABOVE_COMPANY_LIMIT",
-          "Your company does not allow sharing this widely.",
-        )
-      : new ProfilePhotoError(409, "SHARING_NEEDS_COMPANY", "You are not in a company.");
+    throw new ProfilePhotoError(
+      409,
+      "SHARING_ABOVE_COMPANY_LIMIT",
+      "Your company does not allow sharing this widely.",
+    );
   }
-  const choice = { sharing, sharingOrgId: company?.orgId ?? null };
+  const choice = { sharing, sharingOrgId: company.orgId };
   await prisma.profilePhoto.createMany({ data: [{ userId, ...choice }], skipDuplicates: true });
   await prisma.profilePhoto.updateMany({ where: { userId }, data: choice });
   return ownPhotoView(userId);
@@ -89,7 +78,8 @@ export async function setOwnSharing(userId: string, value: unknown): Promise<Pro
 
 /**
  * For the member's transparency page: whether people of the organization see
- * this member's photo. Null while photos are closed to the member.
+ * this member's photo. Null while photos are closed to the member or their
+ * organization is not on the team plan.
  */
 export async function photoSharedWithCompany(userId: string): Promise<boolean | null> {
   if (!profilePhotosOpenTo(userId)) return null;
@@ -98,8 +88,9 @@ export async function photoSharedWithCompany(userId: string): Promise<boolean | 
       where: { userId },
       select: { version: true, sharing: true, sharingOrgId: true },
     }),
-    companyOf(userId),
+    photoCompanyOf(userId),
   ]);
+  if (!company) return null;
   return Boolean(row?.version) && effectiveSharing(row, company) !== "NONE";
 }
 

@@ -8,6 +8,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import AuthGuard from "../../../components/auth-guard";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
 import { useConfirm } from "../../../components/confirm-dialog";
+import { useGoWithout } from "../../../components/go-without-files";
 import { AddressChoice } from "../../../components/mail/address-choice";
 import { fileRefusalKey, mailFilesProblem } from "../../../components/mail/compose-limits";
 import { holdSend } from "../../../components/mail/held-send-store";
@@ -34,13 +35,16 @@ import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
 import { openExternal } from "../../../lib/native/shell";
+import { maySendOwnMail, sendRefusalOf, sendsOnFree } from "../../../lib/own-send";
 import { isFreeUser } from "../../../lib/pro-moments";
 import { queryKeys } from "../../../lib/query-keys";
 import { blockMovedExisting } from "../../../lib/sender-blocks";
 import { joinToastParts, type SenderRef, unsubscribeToast } from "../../../lib/sender-unsubscribe";
 import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
+import { settleUnsent } from "../../../lib/unsent-mail";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
+import { useOwnSend } from "../../../lib/use-own-send";
 import { useRouteParam } from "../../../lib/use-route-param";
 import { isOffline, sendFailure } from "../../../lib/write-failure";
 import {
@@ -272,6 +276,7 @@ function EmailDetailView() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
   const { confirm } = useConfirm();
+  const mayGoWithout = useGoWithout();
   const id = useRouteParam("id", "/email/");
   const shouldMarkRead = searchParams?.get("markRead") === "true";
   const queue = normalizeEmailQueue(searchParams?.get("queue"));
@@ -308,6 +313,7 @@ function EmailDetailView() {
   // Which paid action a FREE user just tried (403 ENTITLEMENT_REQUIRED): the
   // upgrade notice renders next to it instead of the server's English refusal.
   const [proGate, setProGate] = useState<"reply" | "summary" | null>(null);
+  const ownSend = useOwnSend();
   const [reanalyzing, setReanalyzing] = useState(false);
   const [ocring, setOcring] = useState(false);
   // What the person wrote or chose; null = untouched. Kept while they read other mail.
@@ -605,6 +611,7 @@ function EmailDetailView() {
 
   const sendReplyDraft = async () => {
     if (!id || !email || !draft || sendingDraft) return;
+    if (!draft.files?.length && !(await mayGoWithout(draft.filesLost))) return;
     setSendingDraft(true);
     setError(null);
     setProGate(null);
@@ -625,13 +632,14 @@ function EmailDetailView() {
       );
       // Sent, even if they have left this mail meanwhile: not offered for sending again.
       keepReply(id, null);
+      settleUnsent(authUser?.id, draft.unsentId);
       // MAIL_V3 undo send: the API held it (202); Undo puts the draft back.
       if (mailV3 && isHeldSend(result)) {
         const sent = draft;
         holdSend(result, {
           subject: sent.subject || null,
           // Also when they have gone to another mail, or written more, meanwhile.
-          restore: () => restoreReply(id, sent),
+          restore: (unsentId) => restoreReply(id, { ...sent, unsentId, refused: true }),
         });
       }
       setDraft(null);
@@ -643,12 +651,11 @@ function EmailDetailView() {
         setProGate("reply");
         return;
       }
-      // Waiting for a turn is no fault: no Sentry event.
+      // Waiting for a turn, or a full day on Free, is no fault: no Sentry event.
       const refusal = fileRefusalKey(apiErrorField(err, "code"));
-      if (!refusal) captureClientError(err, { scope: "email.reply-draft.send", id });
-      const message = refusal
-        ? t(refusal)
-        : sendFailure(err, t("emailDetail.error.sendReply"), offline);
+      const said = refusal ? t(refusal) : ownSend.refusalText(sendRefusalOf(err));
+      if (!said) captureClientError(err, { scope: "email.reply-draft.send", id });
+      const message = said ?? sendFailure(err, t("emailDetail.error.sendReply"), offline);
       setError(message);
       setSendError(message);
     } finally {
@@ -1139,6 +1146,7 @@ function EmailDetailView() {
           email={email}
           loading={loading}
           error={error}
+          errorTitle={error ? ownSend.headingFor(error) : undefined}
           onDismissError={() => setError(null)}
           onRetry={() => void load()}
           reader={reader}
@@ -1251,6 +1259,7 @@ function EmailDetailView() {
                         onSaveGmailDraft={saveGmailDraft}
                         onSend={sendReplyDraft}
                         sendError={error === sendError ? sendError : null}
+                        sendErrorTitle={sendError ? ownSend.headingFor(sendError) : undefined}
                       />
                     </>
                   ),
@@ -1378,7 +1387,7 @@ function EmailDetailView() {
 
       {loading && <LoadingState rows={3} rowHeight="h-20" label={t("emailDetail.loadingLabel")} />}
 
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
 
       {email && (
         <article>
@@ -1487,6 +1496,7 @@ function EmailDetailView() {
             onSaveGmailDraft={saveGmailDraft}
             onSend={sendReplyDraft}
             sendError={error === sendError ? sendError : null}
+            sendErrorTitle={sendError ? ownSend.headingFor(sendError) : undefined}
           />
 
           {email.candidateProfile && (
@@ -1967,6 +1977,7 @@ function ReplyDraftBox({
   onSaveGmailDraft,
   onSend,
   sendError,
+  sendErrorTitle,
   canSend,
   websiteForm,
   presets = "inline",
@@ -2016,6 +2027,7 @@ function ReplyDraftBox({
   onSend: () => void;
   /** Why the last Send failed, while it is still on the page; the sheet shows it at its top. */
   sendError: string | null;
+  sendErrorTitle?: string;
 }) {
   const { t } = useT();
   // MAIL_V2 (P10): fields type at 16px on touch so iOS does not zoom into them.
@@ -2106,6 +2118,8 @@ function ReplyDraftBox({
               count: String(draftAttachmentCount),
             })
           : t("emailDetail.replyDraft.saveGmailDraft")}
+      {/* Free sends the mail itself; the Gmail draft stays Pro, and says so. */}
+      {sendsOnFree(replyUser) && " · Pro"}
     </button>
   );
 
@@ -2166,9 +2180,11 @@ function ReplyDraftBox({
             {t(
               !canSend
                 ? "emailDetail.replyDraft.cannotSend"
-                : isFreeUser(replyUser)
-                  ? "proOffer.replyDrafts"
-                  : "emailDetail.replyDraft.subtitle",
+                : !maySendOwnMail(replyUser)
+                  ? "ownSend.pro"
+                  : isFreeUser(replyUser) && !sendsOnFree(replyUser)
+                    ? "proOffer.replyDrafts"
+                    : "emailDetail.replyDraft.subtitle",
             )}
           </p>
         </div>
@@ -2195,6 +2211,22 @@ function ReplyDraftBox({
           {t("emailDetail.replyDraft.filesDropped")}
         </p>
       )}
+      {draft?.refused && draft.unsentId && (
+        <p
+          role="alert"
+          className="m-0 mb-3 rounded-control border border-hairline-control px-3 py-2 text-role-body font-medium text-ink"
+        >
+          {t("unsent.here")}
+        </p>
+      )}
+      {draft?.filesLost?.length && !draft.files?.length ? (
+        <p
+          role="status"
+          className="m-0 mb-3 rounded-control border border-hairline-control px-3 py-2 text-role-body text-ink"
+        >
+          {t("unsent.files", { names: draft.filesLost.join(", ") })}
+        </p>
+      ) : null}
       {replyAll && onRecipientsChange && (
         <ReplyAllFields
           offer={replyAll}
@@ -2338,7 +2370,10 @@ function ReplyDraftBox({
             </details>
           )}
           {!inSheet && sendError && (
-            <p className="m-0 text-right text-role-body text-state-danger-ink">{sendError}</p>
+            <p className="m-0 text-right text-role-body text-state-danger-ink">
+              {sendErrorTitle && <b className="block font-semibold">{sendErrorTitle}</b>}
+              {sendError}
+            </p>
           )}
           {/* In the sheet: pinned flush to the bottom edge (-bottom-4 / -mb-4 cancel
               the sheet body's 1rem bottom padding, so no draft text shows below it). */}

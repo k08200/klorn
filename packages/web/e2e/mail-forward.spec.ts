@@ -108,8 +108,11 @@ test("F opens the sheet, and is a letter while typing or with the sheet open", a
 test("a lost answer says the mail may have gone, and Send again repeats the same request", async ({
   page,
   consoleGuard,
+  browserName,
 }) => {
   allowServerErrors(consoleGuard);
+  // The same refusal in Firefox's console: it prints no text of an Error.
+  if (browserName === "firefox") consoleGuard.allow(/^\[client error\] Error JSHandle@object$/);
   let tries = 0;
   const api = await openReader(page, true, () => {
     tries += 1;

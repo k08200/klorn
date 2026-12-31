@@ -196,6 +196,7 @@ model User {
   sentMessages               SentMessage[]
   sendReceipts               SendReceipt[]
   sendClaims                 SendClaim[]
+  freeSendSlots              FreeSendSlot[]
   learnedRules               LearnedRule[]
   apiKeys                    ApiKey[]
   mcpOAuthGrants             McpOAuthGrant[]
@@ -2934,7 +2935,7 @@ model SendReceipt {
   receipt           Json // the full ActionReceipt (v, action, inputHash, payloadHash, target, approvedAt, approvedBy)
   inbox             String // "primary" | LinkedInboxAccount id — the account the mail left from
   emailId           String? // the EmailMessage answered: reply, or send with inReplyToEmailId (no FK: the receipt outlives the row)
-  status            String    @default("PENDING") // PENDING | SENT | REFUSED | UNKNOWN
+  status            String    @default("PENDING") // PENDING at first, then SENT | REFUSED | UNKNOWN (no answer after five minutes; a late SENT replaces it)
   providerMessageId String?
   createdAt         DateTime  @default(now())
   completedAt       DateTime?
@@ -2958,6 +2959,23 @@ model SendClaim {
   claimedAt   DateTime @default(now())
 
   @@id([userId, emailId, payloadHash])
+}
+
+/// One mail a Free user wrote and sent, for the daily limit on it
+/// (mail/free-send-limit.ts, FREE_OWN_SEND_ENABLED). Written before the mail is
+/// held or leaves, under a per-user lock; removed when it certainly did not go.
+/// How many people it went to and when, nothing else: no address, no content.
+model FreeSendSlot {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipients Int // To, Cc and Bcc together
+  // The HeldSend this mail waits in (no FK: written first). A held mail that was
+  // cancelled or refused stops counting by that row's own status.
+  heldSendId String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 /// A standing, user-made decision about whether a sender may reach them.
@@ -3872,7 +3890,8 @@ model HeldSend {
   kind                 String
   // The account it leaves from (null = primary), threaded end to end.
   linkedInboxAccountId String?
-  // The exact bytes to send (and, for compose, the attachments, base64).
+  // The exact bytes to send (and, for compose, the attachments, base64). A FAILED
+  // one keeps its text without the files for 30 days (mail/unsent-mail.ts).
   payload              Json?
   status               HeldSendStatus @default(HELD)
   sendAt               DateTime

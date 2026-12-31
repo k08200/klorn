@@ -10,7 +10,14 @@ export const metadata: Metadata = {
   description: "How Klorn handles Gmail, Calendar, and account data.",
 };
 
-const updatedAt = "December 30, 2026";
+/** A mail that could not be sent (FAILED_SEND_KEPT_ENABLED), in the languages the app speaks. */
+const UNSENT_MAIL_KEPT = {
+  en: "If a mail you wrote could not be sent, or Klorn could not confirm that it was, Klorn keeps its recipients, subject, text and the names of its files for up to 30 days, so you can send it again or discard it. It is deleted as soon as you do either, and with your data.",
+  ko: "작성한 메일을 보내지 못했거나 보냈는지 확인하지 못하면 Klorn은 다시 보내거나 버릴 수 있도록 받는 사람, 제목, 본문, 첨부 파일 이름을 최대 30일 동안 보관합니다. 다시 보내거나 버리면 바로 삭제되며, 데이터를 삭제할 때도 함께 삭제됩니다.",
+  zh: "如果您写的邮件未能发送，或 Klorn 无法确认是否已发送，Klorn 会将收件人、主题、正文和附件名称最多保留 30 天，以便您重新发送或丢弃。重新发送或丢弃后会立即删除，删除您的数据时也会一并删除。",
+} as const;
+
+const updatedAt = "January 1, 2027";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
 function slug(title: string): string {
@@ -138,14 +145,16 @@ export default function PrivacyPage() {
                 yourself in Settings; Klorn never takes a photo from Google, your contacts or
                 anywhere else. Your browser cuts it to a small square, and Klorn keeps only that
                 square, without the place, time or camera details a photo file can carry. Klorn also
-                keeps your choice of who may see it: nobody, only people in your company&apos;s
-                Klorn organization, or everyone who uses Klorn. If you belong to an organization,
-                its owner sets the widest choice its members have, and until you choose, people in
-                the organization can see the photo; if you belong to none, nobody else can until you
-                choose. The people allowed see it beside mail they received from an address you have
-                proven to be yours, and only when that mail is verified as coming from it. Klorn
-                does not tell anyone whether an address without a visible photo uses Klorn. You can
-                change the choice, or replace or remove the photo, at any time.
+                keeps your choice of who may see it. Photos are for companies on a Klorn team plan:
+                nobody, only people in your company&apos;s Klorn organization, or also people at
+                other companies on a team plan. The organization&apos;s owner sets the widest choice
+                its members have, and until you choose, only people in the organization can see the
+                photo. If you leave the organization, or its team plan ends, nobody else sees the
+                photo; it stays stored until you remove it or delete your data. The people allowed
+                see it beside mail they received from an address you have proven to be yours, and
+                only when that mail is verified as coming from it. Klorn does not tell anyone
+                whether an address without a visible photo uses Klorn. You can change the choice, or
+                replace or remove the photo, at any time.
               </li>
               <li>
                 Google OAuth tokens needed to connect Gmail and Calendar and run background sync.
@@ -585,6 +594,16 @@ export default function PrivacyPage() {
                 taken every night, only to restore Klorn after a failure, and expires 14 days after
                 it was taken. Data you delete leaves the database at once, and leaves the backups as
                 the copies that hold it expire.
+              </li>
+              <li>
+                <strong className="text-ink">Mail that could not be sent.</strong>{" "}
+                {UNSENT_MAIL_KEPT.en}
+                <span lang="ko" className="mt-2 block">
+                  {UNSENT_MAIL_KEPT.ko}
+                </span>
+                <span lang="zh" className="mt-2 block">
+                  {UNSENT_MAIL_KEPT.zh}
+                </span>
               </li>
               <li>
                 <strong className="text-ink">Operational logs.</strong> Logs are deleted

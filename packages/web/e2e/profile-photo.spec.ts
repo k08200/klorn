@@ -59,7 +59,7 @@ const org = (server: Server) => ({
       used: 1,
       status: null,
       interval: null,
-      active: false,
+      active: true,
       checkoutIntervals: [],
       cancelAt: null,
     },
@@ -72,9 +72,7 @@ const view = (server: Server) => ({
   image: server.image,
   sharing: {
     current: server.sharing,
-    options: server.company
-      ? WIDTH.slice(0, WIDTH.indexOf(server.company.limit) + 1)
-      : ["NONE", "KLORN"],
+    options: server.company ? WIDTH.slice(0, WIDTH.indexOf(server.company.limit) + 1) : [],
     company: server.company,
   },
   addresses: [USER.email, "dana.park@home.example"],
@@ -91,8 +89,8 @@ async function open(
 ): Promise<Server> {
   const server: Server = {
     image: null,
-    sharing: "NONE",
-    company: null,
+    sharing: "COMPANY",
+    company: { name: "Hanbit Foods", limit: "KLORN" },
     uploads: [],
     refuse: null,
     limits: [],
@@ -246,13 +244,30 @@ test("a file that is no picture and a refused save change nothing and say so", a
   await expect(page.getByAltText("Your profile photo")).toBeVisible();
 });
 
-test("without a company only nobody and every Klorn user are offered", async ({ page }) => {
+test("inside a company the three choices are offered, the company first", async ({ page }) => {
   const server = await open(page);
-  await expect(page.getByRole("radio")).toHaveCount(2);
-  await expect(page.getByRole("radio", { name: /Nobody/ })).toBeChecked();
-  await page.getByRole("radio", { name: /Everyone who uses Klorn/ }).check();
+  await expect(page.getByRole("radio")).toHaveCount(3);
+  await expect(page.getByRole("radio", { name: /Only people at Hanbit Foods/ })).toBeChecked();
+  await page.getByRole("radio", { name: /People at other companies too/ }).check();
   await expect(panel(page).getByRole("status")).toHaveText("Saved.");
   expect(server.sharing).toBe("KLORN");
+});
+
+test("a photo left without a company's plan can only be removed", async ({ page }) => {
+  await open(page, {
+    server: {
+      company: null,
+      sharing: "NONE",
+      image: `data:image/png;base64,${(await portrait(page, 64, 64)).toString("base64")}`,
+    },
+  });
+  await expect(panel(page)).toContainText("Nobody sees this photo now");
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Choose photo|Change photo/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Remove photo" }).click();
+  await expect(page.getByAltText("Your profile photo")).toHaveCount(0);
+  await expect(panel(page)).toContainText("Profile photos are for companies on a Klorn team plan.");
+  await expect(panel(page)).not.toContainText("this photo");
 });
 
 test("a company's limit takes the wider choice away and is explained", async ({ page }) => {
@@ -264,7 +279,7 @@ test("a company's limit takes the wider choice away and is explained", async ({ 
   // The owner lowers the limit while this page is open.
   if (server.company) server.company.limit = "COMPANY";
   server.refuse = { status: 409, json: { error: "x", code: "SHARING_ABOVE_COMPANY_LIMIT" } };
-  await page.getByRole("radio", { name: /Everyone who uses Klorn/ }).click();
+  await page.getByRole("radio", { name: /People at other companies too/ }).click();
   await expect(panel(page).getByRole("alert")).toContainText("no longer available");
   await expect(page.getByRole("radio")).toHaveCount(2);
   await expect(panel(page)).toContainText("Hanbit Foods allows sharing inside the company only.");
@@ -297,7 +312,7 @@ for (const locale of ["ko", "en", "zh"] as const) {
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
       await open(page, {
         locale,
-        server: { company: { name: "한빛식품", limit: "COMPANY" }, sharing: "COMPANY" },
+        server: { company: { name: "한빛식품", limit: "KLORN" }, sharing: "COMPANY" },
       });
       const words = LOCALES[locale] as Record<string, string>;
       await expect(panel(page)).toContainText(words["settings.photo.sharing.title"] ?? "?");

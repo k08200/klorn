@@ -31,6 +31,10 @@ interface User {
   // admin). Server-computed; always true while the paywall is off. Gates
   // Pro-only surfaces (e.g. the Settings subscription state).
   entitled?: boolean;
+  // Whether the user may send mail they wrote themselves: paid plans, and Free
+  // while the API's FREE_OWN_SEND_ENABLED is open to them. Read it through
+  // maySendOwnMail (lib/own-send.ts). Undefined (older API) = not known.
+  canSendOwnMail?: boolean;
   // Whether to hard-wall the app on entry (pure subscriber-only mode). Always
   // false with the usable free tier — free users get in, bounded by the free
   // daily cost cap. The client shows the full paywall only when this is true.
@@ -75,8 +79,11 @@ interface User {
   // SHELL_V3. True renders the people-first home and its frame
   // (components/people-home). Undefined (older API) = off.
   peopleHome?: boolean;
+  // Server-driven client flag: the API's FAILED_SEND_KEPT_ENABLED. True shows a
+  // mail that could not be sent on Home. Undefined (older API) = off.
+  failedSendKept?: boolean;
   // Server-driven client flag: the API's PROFILE_PHOTOS_ENABLED,
-  // cohort-aware. True shows Settings → Profile photo and asks for
+  // for people of a company on the team plan. True shows Settings → Profile photo and asks for
   // senders' photos. Undefined (older API) = off.
   profilePhotos?: boolean;
   // Server-driven client flag: the API's ONBOARDING_V2 (productization plan

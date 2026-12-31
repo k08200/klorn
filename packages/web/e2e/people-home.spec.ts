@@ -44,6 +44,8 @@ interface Server {
   sent: unknown[];
   /** Undo send: each reply is held a second, and this is what the server says of it. */
   held?: { status: string; errorCode: string | null };
+  /** An Undo comes in time. */
+  undone?: boolean;
   /** Mails whose answers were asked for: each is a model call. */
   asked: string[];
   /** Resolves when the send may answer, with its status. */
@@ -111,7 +113,9 @@ async function open(
     if (url.pathname === "/api/email/outbox/h-1" && server.held) {
       return json({ outboxId: "h-1", sendAt: null, result: null, ...server.held });
     }
-    if (url.pathname === "/api/email/outbox/h-1/cancel") return json({ error: "late" }, 409);
+    if (url.pathname === "/api/email/outbox/h-1/cancel") {
+      return server.undone ? json({ cancelled: true }) : json({ error: "late" }, 409);
+    }
     if (url.pathname === "/api/email/tidy" && server.tidy) {
       return json({ success: true, data: server.tidy });
     }
@@ -309,6 +313,24 @@ test("a short answer to a quote request does not take the customer away", async 
   await page.getByRole("button", { name: "Send reply" }).click();
   await expect(faces).toHaveCount(1);
   expect(server.sent).toHaveLength(2);
+});
+
+test("the number follows a held reply at once, and Undo brings it back", async ({ page }) => {
+  const server = await open(page);
+  // The server's list names the mail until the reply has left.
+  server.held = { status: "HELD", errorCode: null };
+  server.undone = true;
+  const home = page.locator(".ph-nav").getByRole("link", { name: /^Home/ });
+  await expect(home).toContainText("2");
+  await page.getByRole("button", { name: "Write my own" }).click();
+  await page.getByLabel("Your message").fill("Fine with me.");
+  await page.getByRole("button", { name: "Send reply" }).click();
+  await expect(page.getByTestId("people-face")).toHaveCount(1);
+  await expect(home).toContainText("1", { timeout: 1_000 });
+  await expect(page).toHaveTitle(/1/);
+  await page.getByTestId("undo-send-toast").getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByTestId("people-face")).toHaveCount(2);
+  await expect(home).toContainText("2");
 });
 
 test("a held reply that fails late comes back with its words; one that left does not", async ({

@@ -93,6 +93,8 @@ export interface ReaderV2Props {
   email: EmailDetail | null;
   loading: boolean;
   error: string | null;
+  /** A heading over it, when the sentence has one of its own. */
+  errorTitle?: string;
   onDismissError: () => void;
   onRetry: () => void;
   reader: ReaderContext;
@@ -393,7 +395,10 @@ export function ReaderV2(props: ReaderV2Props) {
           role="alert"
           className="mt-2 flex items-center gap-2 rounded-control border border-state-danger-line bg-state-danger-bg py-1 pl-3 pr-1 text-role-body text-state-danger-ink"
         >
-          <p className="min-w-0 flex-1">{props.error}</p>
+          <p className="min-w-0 flex-1">
+            {props.errorTitle && <b className="block font-semibold">{props.errorTitle}</b>}
+            {props.error}
+          </p>
           <Button variant="ghost" size="sm" onClick={props.onDismissError}>
             {t("mailV2.dismiss")}
           </Button>
@@ -545,6 +550,7 @@ export function ReaderV2(props: ReaderV2Props) {
               open={replyOpen}
               onClose={() => setReplyOpen(false)}
               error={props.error}
+              errorTitle={props.errorTitle}
               onDismissError={props.onDismissError}
               subject={current.subject || t("common.noSubject")}
               original={current.body || current.snippet || null}

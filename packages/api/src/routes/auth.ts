@@ -42,6 +42,7 @@ import {
   requireMailLinkStart,
   SECOND_MAIL_ACCOUNT_REFUSAL,
 } from "../billing/mail-account-entitlement.js";
+import { canSendOwnMail } from "../billing/own-send.js";
 import { isEntitled, isHardPaywalled, isWebCheckoutAvailable } from "../billing/stripe.js";
 import { subscriptionSummary } from "../billing/trial-state.js";
 import {
@@ -61,7 +62,6 @@ import {
   naverLoginEnabled,
   onboardingV2Enabled,
   peopleHomeOpenTo,
-  profilePhotosOpenTo,
   rulesDslOpenTo,
   schedulingPanelOpenTo,
   senderBlockOpenTo,
@@ -102,6 +102,7 @@ import {
   markGoogleTokenForReconnect,
 } from "../mail/gmail.js";
 import { mailV3OpenTo } from "../mail/mail-v3-flag.js";
+import { failedSendKeptFor } from "../mail/unsent-mail.js";
 import { maybeSendWelcomeEmail } from "../notify/welcome-email.js";
 import {
   EMAIL_VERIFY_TOKEN_TTL_MS,
@@ -118,6 +119,7 @@ import { googleSessionFromClient } from "../pim/calendar-providers/google.js";
 import { readSyncTimezone, syncPrimaryCalendarWindow } from "../pim/calendar-sync.js";
 import { dueDigestOpenTo } from "../pim/due-digest-flag.js";
 import { unlinkCalendarAccount } from "../pim/linked-calendar-unlink.js";
+import { profilePhotosShownTo } from "../profile-photo/company.js";
 import { captureDbFailure, dbFailureFacts, logDbFailure } from "../report-db-failure.js";
 import { addressLogTag } from "../security/address-log-tag.js";
 import { clientAddress } from "../security/client-address.js";
@@ -612,6 +614,9 @@ export function authRoutes(app: FastifyInstance) {
           // Include entitled here too (not just /me) so the client paywall guard
           // never sees it undefined at session start and skips the check.
           entitled: isEntitled(tier, user.role),
+          // Whether they may send mail they wrote themselves: what requireOwnSend
+          // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
+          canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
           // Hard-wall only pure subscriber-only mode; with the usable free tier
           // this is always false so free users get into the app.
           paywalled: isHardPaywalled(tier, user.role),
@@ -739,6 +744,9 @@ export function authRoutes(app: FastifyInstance) {
           // Include entitled here too (not just /me) so the client paywall guard
           // never sees it undefined at session start and skips the check.
           entitled: isEntitled(tier, user.role),
+          // Whether they may send mail they wrote themselves: what requireOwnSend
+          // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
+          canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
           // Hard-wall only pure subscriber-only mode; with the usable free tier
           // this is always false so free users get into the app.
           paywalled: isHardPaywalled(tier, user.role),
@@ -813,6 +821,8 @@ export function authRoutes(app: FastifyInstance) {
       // derived from membership (org/effective-tier.ts, never written to
       // User.plan). No query while TEAMS_ENABLED is closed to the user.
       const tier = await effectiveTierOrOwnPlan(user.id, user.plan);
+      // No query while PROFILE_PHOTOS_ENABLED is closed to the user.
+      const photosShown = await profilePhotosShownTo(user.id);
 
       return reply.send({
         user: {
@@ -825,6 +835,9 @@ export function authRoutes(app: FastifyInstance) {
           // / admin). Gates Pro-only capabilities. Always true while
           // PAYWALL_ENABLED is off, so nothing gates pre-launch.
           entitled: isEntitled(tier, user.role),
+          // Whether they may send mail they wrote themselves: what requireOwnSend
+          // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
+          canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
           // Same answer as `plan` unless a Klorn Teams seat raises it.
           effectiveTier: tier,
           // A team seat already covers this user's own paid Pro, which still
@@ -876,6 +889,8 @@ export function authRoutes(app: FastifyInstance) {
           // Forward key only when this is true. The button itself follows each
           // mail's own `canForward`.
           webForward: webForwardOpenTo(user.id),
+          // Mails that could not be sent stay on Home (FAILED_SEND_KEPT_ENABLED).
+          failedSendKept: failedSendKeptFor(user.id),
           // Server-driven client flag (UNIFIED_HOME, productization plan P6):
           // the web makes Today the home and switches to the unified nav only
           // when this is true.
@@ -976,9 +991,10 @@ export function authRoutes(app: FastifyInstance) {
           // home only when this is true — the same answer the answer-choices
           // and caution routes give this user.
           peopleHome: peopleHomeOpenTo(user.id),
-          // PROFILE_PHOTOS_ENABLED, cohort-aware: Settings
-          // offers the photo, and senders' photos are asked for.
-          profilePhotos: profilePhotosOpenTo(user.id),
+          // PROFILE_PHOTOS_ENABLED for people of a company on the team plan
+          // (profile-photo/company.ts): Settings offers the photo, and senders'
+          // photos are asked for.
+          profilePhotos: photosShown,
           // Server-driven client flags (CALENDAR_V2 / SCHEDULING_PANEL,
           // cohort-aware): the web shows the week grid, calendars rail and event
           // composer, and the Find a time / Schedule panels, only when these are
@@ -1027,6 +1043,9 @@ export function authRoutes(app: FastifyInstance) {
           // Include entitled here too (not just /me) so the client paywall guard
           // never sees it undefined at session start and skips the check.
           entitled: isEntitled(tier, user.role),
+          // Whether they may send mail they wrote themselves: what requireOwnSend
+          // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
+          canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
           // Hard-wall only pure subscriber-only mode; with the usable free tier
           // this is always false so free users get into the app.
           paywalled: isHardPaywalled(tier, user.role),

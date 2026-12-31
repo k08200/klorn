@@ -27,6 +27,8 @@ vi.mock("../mail/email-sync.js", () => ({ syncEmailByGmailId: vi.fn() }));
 // for auth to pass; null sessionsInvalidatedAt means not revoked.
 vi.mock("../db.js", () => {
   const prisma = {
+    // Google is connected.
+    userToken: { findFirst: async () => ({ id: "google" }) },
     user: { findUnique: vi.fn(async () => ({ id: "user-1", sessionsInvalidatedAt: null })) },
     device: {
       findUnique: vi.fn(async () => ({ id: "auth-device", userId: "user-1" })),
