@@ -976,18 +976,12 @@ export function authRoutes(app: FastifyInstance) {
           // home only when this is true — the same answer the answer-choices
           // and caution routes give this user.
           peopleHome: peopleHomeOpenTo(user.id),
-<<<<<<< HEAD
           // LIQUID_GLASS on top of PEOPLE_HOME, cohort-aware: looks only.
           liquidGlass: liquidGlassOpenTo(user.id),
-          // PROFILE_PHOTOS_ENABLED, cohort-aware: Settings
-          // offers the photo, and senders' photos are asked for.
-          profilePhotos: profilePhotosOpenTo(user.id),
-=======
           // PROFILE_PHOTOS_ENABLED for people of a company on the team plan
           // (profile-photo/company.ts): Settings offers the photo, and senders'
           // photos are asked for.
           profilePhotos: photosShown,
->>>>>>> feat/unsent-on-home
           // Server-driven client flags (CALENDAR_V2 / SCHEDULING_PANEL,
           // cohort-aware): the web shows the week grid, calendars rail and event
           // composer, and the Find a time / Schedule panels, only when these are
