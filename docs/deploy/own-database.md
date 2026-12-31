@@ -100,6 +100,21 @@ Step 5 by itself:
 
 It costs Supabase traffic of about the size of the uncompressed data, once a try.
 
+## An update without a stop, with the database on b
+
+b is a guest house for the API, not its home. One update is two switches:
+
+1. Start the new version on b, `switch.sh to b`. Users are on b for some minutes.
+2. Stop the old API on a, start the new version there, `switch.sh to a`.
+3. `switch.sh stop-old`: b has its memory and processor back for Postgres.
+
+An API that has just started needs much less memory than one that ran for days,
+so b holds the guest and the database together. If the trial on b says NO-GO, do
+not do this: keep the database on b and update the API on a with its short stop.
+
+Two small machines carry this. They do not carry a failure without a stop, nor
+an API that lives on b.
+
 ## The way back to Supabase
 
 After each of these: `use-database.sh back` on both machines, then start the API.
