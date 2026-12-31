@@ -96,6 +96,10 @@ describe("a gift the model names", () => {
     expect(answered({ ...said, ...wrong }).gift).toMatchObject(want);
   });
 
+  it.each([1, "1", "CODE 1", "[CODE 1]"])("has its code by its mark: %j", (code) => {
+    expect(answered({ ...said, code }).gift?.code).toBe("HBR-7K2M-4418");
+  });
+
   it("is no use without words that stand in the mail, and is over after its last day", () => {
     expect(answered({ ...said, words: "a free car" }).gift).toBeUndefined();
     expect(answered({ ...said, kind: "car" }).gift).toBeUndefined();

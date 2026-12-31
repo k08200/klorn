@@ -188,6 +188,13 @@ function standing(value: unknown, own: string): string | null {
   return words !== "" && own.includes(words) ? value.trim() : null;
 }
 
+/** 1, "1", "CODE 1" or "[CODE 1]": the mark is what the model sees, so it may copy it. */
+function codeNumber(value: unknown): number | null {
+  const text = typeof value === "number" || typeof value === "string" ? String(value) : "";
+  const digits = /^\s*\[?\s*(?:CODE\s*)?(\d{1,2})\s*\]?\s*$/iu.exec(text)?.[1];
+  return digits ? Number(digits) : null;
+}
+
 function giftFrom(
   given: Record<string, unknown>,
   mail: MaskedMail,
@@ -202,11 +209,11 @@ function giftFrom(
   const until = standing(given.until, own);
   const lastDay = until ? lastDayIn(simplified(until), receivedDay) : null;
   if (lastDay !== null && lastDay < receivedDay) return null;
-  const at = typeof given.code === "number" ? given.code : 0;
+  const at = codeNumber(given.code);
   return {
     kind,
     ...(worth ? statedWorth(simplified(worth), simplified(text)) : { percent: null, value: null }),
-    code: Number.isInteger(at) && at > 0 ? (mail.codes[at - 1] ?? null) : null,
+    code: at === null ? null : (mail.codes[at - 1] ?? null),
     lastDay,
   };
 }
