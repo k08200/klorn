@@ -771,6 +771,8 @@ test("a phone's tab bar: the list runs behind it, its last row and Send stay fre
   expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
   await shot(page, "liquid-list-phone");
 
+  // A page left while it still loads reports the cut requests as errors.
+  await page.waitForLoadState("networkidle");
   await page.goto("/today");
   await page.locator(".ph-primary").first().click();
   await page.locator(".ph-choice").first().click();
@@ -844,9 +846,11 @@ for (const [size, width, height, path] of [
         }
       }
       // The next row by keyboard comes clear of the head.
-      const free = await page.locator("[data-triage-row] a").evaluateAll((all, selector) => {
+      await page.keyboard.press("Shift");
+      const free = await page.locator("[data-triage-row] a").evaluateAll(async (all, selector) => {
         const row = all[2] as HTMLElement;
         row.focus();
+        for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
         const head = document.querySelector(selector) as HTMLElement;
         return row.getBoundingClientRect().top - head.getBoundingClientRect().bottom;
       }, HEAD);

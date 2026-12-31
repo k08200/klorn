@@ -67,7 +67,21 @@ export function useLiquidGlass(on: boolean): void {
     if (!on) return;
     const root = document.documentElement;
     root.setAttribute("data-liquid", "");
-    return () => root.removeAttribute("data-liquid");
+    // WebKit leaves the room for the head (scroll-margin) out when a row is
+    // focused, but keeps it when the row is asked into view.
+    let asked = 0;
+    const clear = ({ target }: FocusEvent) => {
+      if (!(target instanceof Element) || !target.closest("[data-triage-row]")) return;
+      if (!target.matches(":focus-visible")) return;
+      cancelAnimationFrame(asked);
+      asked = requestAnimationFrame(() => target.scrollIntoView({ block: "nearest" }));
+    };
+    document.addEventListener("focusin", clear);
+    return () => {
+      cancelAnimationFrame(asked);
+      document.removeEventListener("focusin", clear);
+      root.removeAttribute("data-liquid");
+    };
   }, [on]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: another page has other bars
