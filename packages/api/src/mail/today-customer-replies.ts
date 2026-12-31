@@ -35,6 +35,7 @@ import { priceRequestsRefused } from "./price-request-refused.js";
 import { isImapFamily } from "./providers/error-semantics.js";
 import { quoteBodyMailIds, quoteBodyMatch } from "./quote-body-scan.js";
 import {
+  isOldForModel,
   loadModelReads,
   modelReadForm,
   modelReadRequest,
@@ -42,12 +43,13 @@ import {
   modelReadSettled,
   modelReadsPending,
   modelReadsWanted,
+  modelReadWaits,
   passOverForModel,
   queueModelReads,
   readCustomerRequestFor,
   rememberRequest,
 } from "./quote-request-model-queue.js";
-import { onPageShortlist, personalMailIds } from "./quote-request-unread.js";
+import { onPageShortlist, personalMails } from "./quote-request-unread.js";
 import { listSenderLabels } from "./sender-labels.js";
 import { reportSentError } from "./sent-errors.js";
 import type { SharedUserAccounts } from "./user-accounts.js";
@@ -405,17 +407,20 @@ const senderSelect = {
  */
 async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: string) {
   const wanted = modelReadsWanted(userId);
-  if (!wanted) return;
+  if (!wanted.all) return;
   const { open, byLabel } = mail;
   const formsOpen = quoteRequestFormsOpenTo(userId);
   // Not the Chinese reading: a mail it lists for its answer may ask for a quote
   // too, which only the model tells.
   const reader: Reader = { modelUser: undefined, chinese: false };
-  let left = (await personalMailIds(userId, open)).filter((id) => !modelReadSettled(userId, id));
+  let left = (await personalMails(userId, open))
+    .filter((mail) => wanted.old > 0 || !isOldForModel(mail))
+    .map(({ id }) => id)
+    .filter((id) => !modelReadSettled(userId, id) && !modelReadWaits(userId, id));
   const orderBy = [{ receivedAt: "desc" as const }, { id: "desc" as const }];
   const toAsk: Parameters<typeof queueModelReads>[1][number][] = [];
   const mine = formsOpen ? await loadOwnAddresses(userId) : new Set<string>();
-  for (let page = 0; page < MAX_SEARCH_PAGES && left.length && toAsk.length < wanted; page++) {
+  for (let page = 0; page < MAX_SEARCH_PAGES && left.length && toAsk.length < wanted.all; page++) {
     const ids = left.slice(0, SEARCH_PAGE);
     const senders = await prisma.emailMessage.findMany({
       where: { ...open, id: { in: ids } },
@@ -428,7 +433,13 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
         // An automated sender is among these ids only where forms are read.
         requestSender({ ...row, body: null, snippet: null }, byLabel, formsOpen),
     );
-    const batch = new Set(askable.slice(0, wanted - toAsk.length).map(({ id }) => id));
+    let oldLeft = wanted.old - toAsk.filter(isOldForModel).length;
+    const batch = new Set(
+      askable
+        .filter((row) => !isOldForModel(row) || oldLeft-- > 0)
+        .slice(0, wanted.all - toAsk.length)
+        .map(({ id }) => id),
+    );
     const rows = batch.size
       ? await prisma.emailMessage.findMany({
           where: { userId, id: { in: [...batch] } },
@@ -474,6 +485,8 @@ async function findUnreadForModel(userId: string, mail: CustomerMail, timeZone: 
     const settled = new Set(ids.filter((id) => !kept.has(id)));
     passOverForModel(userId, settled);
     left = left.filter((id) => !settled.has(id) && !batch.has(id));
+    // Newest first: from here on only older mail is left, and its part of the day is used.
+    if (askable.length && !batch.size) break;
   }
   queueModelReads(userId, toAsk);
 }
