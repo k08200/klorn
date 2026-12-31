@@ -150,15 +150,19 @@ async function contrasts(page: Page, selector: string) {
           width,
           height,
           color: getComputedStyle(el).color,
-          // For a failure's text: what it is, where it stands, what lies there.
-          at: `${el.className} ${Math.round(left)},${Math.round(top)} ${Math.round(width)}x${Math.round(height)} on ${spots.map((spot) => `${spot?.tagName}.${spot?.className}`).join(" | ")} fill ${getComputedStyle(el).backgroundImage}`,
+          // For a failure's text: which one it is.
+          at: `${el.tagName} ${el.className}`.slice(0, 60),
         },
       ];
     }),
   );
   const hide = await page.addStyleTag({
-    content: `${selector} , ${selector} * { color: transparent !important; } ${selector} svg { visibility: hidden !important; }`,
+    // Without the fades, or the words are still there when the picture is taken.
+    content: `*, *::before, *::after { transition: none !important; animation: none !important; } ${selector} , ${selector} * { color: transparent !important; } ${selector} svg { visibility: hidden !important; }`,
   });
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   const png = (await page.screenshot()).toString("base64");
   await hide.evaluate((el) => (el as HTMLElement).remove());
   return page.evaluate(
@@ -192,12 +196,22 @@ async function contrasts(page: Page, selector: string) {
           Math.max(1, t.height),
         );
         let worst = 21;
+        let where = "";
         for (let i = 0; i < data.length; i += 4) {
           const ground = light([data[i], data[i + 1], data[i + 2]] as number[]);
           const ratio = (Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05);
-          worst = Math.min(worst, ratio);
+          if (ratio < worst) {
+            worst = ratio;
+            const spot = i / 4;
+            const wide = Math.max(1, Math.trunc(t.width));
+            where = `${spot % wide},${Math.floor(spot / wide)} of ${wide}x${Math.trunc(t.height)} at ${Math.round(t.left)},${Math.round(t.top)} is ${data[i]},${data[i + 1]},${data[i + 2]}`;
+          }
         }
-        return { text: t.text, ratio: Math.round(worst * 100) / 100, at: worst < 4.5 ? t.at : "" };
+        return {
+          text: t.text,
+          ratio: Math.round(worst * 100) / 100,
+          at: worst < 4.5 ? `${t.at} ${where}` : "",
+        };
       });
     },
     { png, texts },
