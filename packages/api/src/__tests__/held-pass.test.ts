@@ -4,7 +4,9 @@ const db = vi.hoisted(() => ({ findMany: vi.fn(), claim: vi.fn() }));
 const bytes = vi.hoisted(() => new Map<string, number>());
 
 vi.mock("../db.js", () => {
-  const prisma = { heldSend: { findMany: db.findMany, updateMany: db.claim } };
+  // Mails of the primary inbox: no line in front of a mailbox (held-line.ts).
+  const heldSend = { findMany: db.findMany, updateMany: db.claim, findUnique: async () => null };
+  const prisma = { heldSend };
   return { prisma, db: prisma };
 });
 vi.mock("../mail/held-files.js", async (importOriginal) => ({
