@@ -172,9 +172,10 @@ export default function PushOnboardingBanner({ inline = false }: { inline?: bool
     );
   }
 
+  // Not a dialog: it asks for nothing now, and an open dialog keeps the window
+  // from loading a new version or a lost file by itself (lib/app-update.ts).
   return (
-    <div
-      role="dialog"
+    <section
       aria-label={t("pushBanner.label")}
       className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[90] w-[min(94vw,420px)] bg-surface-panel border border-line rounded-control shadow-2xl shadow-slate-900/15 px-4 py-3.5 flex items-start gap-3 animate-slide-up pb-safe"
     >
@@ -213,7 +214,7 @@ export default function PushOnboardingBanner({ inline = false }: { inline?: bool
       >
         ×
       </button>
-    </div>
+    </section>
   );
 }
 
