@@ -386,8 +386,11 @@ test("a time that would say yes to more than a time is for the owner; their own 
   const calendar = { zone: "Asia/Shanghai", events: [e("2027-05-07T16:00", "2027-05-07T16:30", { title: "Hanbit 律所", place: "Hanbit 律所12楼", with: ["park@hanbit.example"] })] };
   const body = "We have another post for you, one grade lower. If you are interested, when are you free next week?";
   const ask = { words: "when are you free next week?", from: "2027-05-10", to: "2027-05-14" };
-  assert.deepEqual(run("offer_times", ask, body, { lang: "en", calendar }).why, []);
-  assert.match(run("offer_times", { ...ask, says_yes_to: "another post, one grade lower" }, body, { lang: "en", calendar }).why.join(), /more than a time/);
+  // The phrase alone is enough, also when neither reading names it; without it the reading's word counts.
+  assert.match(run("offer_times", ask, body, { lang: "en", calendar }).why.join(), /more than a time/);
+  const plain = "We have another post for you, one grade lower. When are you free next week?".replace("When", "So when");
+  assert.deepEqual(run("offer_times", ask, plain, { lang: "en", calendar }).why, []);
+  assert.match(run("offer_times", { ...ask, says_yes_to: "another post, one grade lower" }, plain, { lang: "en", calendar }).why.join(), /more than a time/);
   const at = (place) => run("confirm_time", { words: "5月7日16:00", day: "2027-05-07", at: "16:00", place }, `5月7日16:00，${place}，不变吧？`, { lang: "zh", calendar }).why;
   assert.deepEqual(at("本所12楼"), []);
   assert.equal(at("本所9楼").length, 1);
