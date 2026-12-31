@@ -183,7 +183,7 @@ export function SendCard({
           </span>
         )}
       </div>
-      {toldFirst && <ProFeatureNotice id={planId} messageKey="ownSend.pro" />}
+      {toldFirst && <ProFeatureNotice id={planId} messageKey="ownSend.pro" className="mt-4" />}
       {editing ? (
         <>
           <label htmlFor={boxId} className="sr-only">
