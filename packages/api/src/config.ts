@@ -1046,6 +1046,21 @@ export function couponKeepLive(): boolean {
   return flagMode(COUPON_KEEP_FLAG) !== "off";
 }
 
+// The checklist (pim/checklist/): to do, doing, done, with a notification at the time
+// the person set. OFF by default (repo doctrine), cohort-capable, read per call. Off:
+// /api/checklist is a 404, `/me` reports `user.checklist: false`, no task rings, and the
+// old overdue and deadline alerts run as before.
+export const CHECKLIST_FLAG = "CHECKLIST_ENABLED";
+export function checklistReach(): CohortRestriction {
+  return cohortRestriction([CHECKLIST_FLAG]);
+}
+export function checklistOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [CHECKLIST_FLAG]);
+}
+export function checklistLive(): boolean {
+  return flagMode(CHECKLIST_FLAG) !== "off";
+}
+
 // "₩84,000 more than last month" above a recurring bill that is clearly higher than
 // the user's own earlier ones (mail/bill-note.ts). OFF by default (repo doctrine),
 // cohort-capable, read per call. Off: no bill is read and no earlier mail is looked up.

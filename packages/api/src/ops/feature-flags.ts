@@ -189,6 +189,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // couponKeepOpenTo / couponKeepReach (mail/kept-coupons.ts, /me
       // user.couponKeep). True for "true" or "cohort".
       COUPON_KEEP_ENABLED: cohortCapableFlag(env, "COUPON_KEEP_ENABLED"),
+      // Read per request and per scheduler tick by config.ts checklistOpenTo /
+      // checklistReach (pim/checklist/, /me user.checklist). True for "true" or "cohort".
+      CHECKLIST_ENABLED: cohortCapableFlag(env, "CHECKLIST_ENABLED"),
       // Read per request by config.ts codeTidyOfferOpenTo (mail/mail-notes.ts); also
       // needs MAIL_AUTO_TIDY_ENABLED. True for "true" or "cohort".
       CODE_TIDY_OFFER_ENABLED: cohortCapableFlag(env, "CODE_TIDY_OFFER_ENABLED"),
