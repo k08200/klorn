@@ -1197,6 +1197,14 @@ export function unsubscribeActionsOpenTo(userId: string): boolean {
 export function bulkSenderUnsubscribeLive(): boolean {
   return BULK_SENDER_UNSUBSCRIBE_FLAGS.every((name) => flagMode(name) !== "off");
 }
+export function bulkSenderUnsubscribeOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, BULK_SENDER_UNSUBSCRIBE_FLAGS);
+}
+
+/** "Clear all advertising" (mail/clear-ads.ts): part of the new plans, on the clean-up service. */
+export function clearAdsOpenTo(userId: string): boolean {
+  return plansV2OpenTo(userId) && mailCleanupOpenTo(userId);
+}
 
 // Chat mail actions (docs/design/mail-cleanup-actions.md, PR6): the assistant may
 // PROPOSE a clean-up (a plan the user confirms on a card, or with a Telegram

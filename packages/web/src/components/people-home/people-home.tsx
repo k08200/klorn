@@ -7,6 +7,7 @@ import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { AiAllowanceBanner } from "../ai-allowance-banner";
 import { AlertHealthBanner } from "../alert-health-banner";
+import { ClearAdsOnHome } from "../clear-ads";
 import { UndoSendToast } from "../mail/undo-send-toast";
 import { MailTidyNotice } from "../mail-tidy-notice";
 import { TrialEndingBanner } from "../trial-ending-banner";
@@ -84,6 +85,7 @@ export function PeopleHome() {
       {!selected && <QuietSheet people={people} />}
       <BillRows />
       <CouponRows />
+      <ClearAdsOnHome kept />
       <UndoSendToast />
     </div>
   );

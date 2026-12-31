@@ -51,6 +51,7 @@ import {
   billCompareOpenTo,
   calendarV2OpenTo,
   chatMailActionsOpenTo,
+  clearAdsOpenTo,
   couponKeepOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
@@ -951,6 +952,9 @@ export function authRoutes(app: FastifyInstance) {
           // true — the same answers the /api/email/actions routes give.
           mailCleanup: mailCleanupOpenTo(user.id),
           mailSpamActions: mailSpamActionsOpenTo(user.id),
+          // PLANS_V2_ENABLED with MAIL_CLEANUP_ENABLED: "Clear all advertising" in
+          // Mail and on Home, as /api/email/actions/ads answers.
+          clearAds: clearAdsOpenTo(user.id),
           // Server-driven client flag (SENDER_BLOCK_ENABLED with the two above,
           // cohort-aware): the web shows "Block sender…" and Settings →
           // Blocked senders only when this is true — the same answer the

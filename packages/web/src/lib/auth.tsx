@@ -126,6 +126,9 @@ interface User {
   // (and Report spam / Not spam). Undefined (older API) = off.
   mailCleanup?: boolean;
   mailSpamActions?: boolean;
+  // PLANS_V2_ENABLED with MAIL_CLEANUP_ENABLED: "Clear all advertising" in Mail
+  // and on Home. Undefined (older API) = off.
+  clearAds?: boolean;
   // Server-driven client flag: the API's SENDER_BLOCK_ENABLED (with the two
   // above), cohort-aware. True shows "Block sender…" and Settings → Blocked
   // senders. Undefined (older API) = off.

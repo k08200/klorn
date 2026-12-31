@@ -5133,6 +5133,31 @@ const en: Record<string, string> = {
     "You have used this week's {limit} long summaries. You get new ones on {day}, and with Pro they are not counted.",
   "taste.used.bulk":
     "You have used this week's big tidy-up. The next one is there on {day}, and with Pro you tidy up on any day.",
+  "clearAds.title": "Advertising",
+  "clearAds.action": "Clear all advertising",
+  "clearAds.body": "Klorn moves it to your archive. Nothing is deleted, and you can undo it.",
+  "clearAds.found.one": "1 advertising mail",
+  "clearAds.found.oneSender": "{count} advertising mails from 1 sender",
+  "clearAds.found.many": "{count} advertising mails from {senders} senders",
+  "clearAds.senders": "From these senders. Take out any you want to keep.",
+  "clearAds.allSenders": "Show all {count} senders",
+  "clearAds.none": "There is no advertising to clear right now.",
+  "clearAds.more": "One go takes the newest 1,000 mails. Press again afterwards for the rest.",
+  "clearAds.unsubscribe": "Also unsubscribe",
+  "clearAds.unsubscribe.one":
+    "Klorn asks one of these senders to stop writing to you. That can't be undone.",
+  "clearAds.unsubscribe.many":
+    "Klorn asks {count} of these senders to stop writing to you. That can't be undone.",
+  "clearAds.confirm.one": "Archive 1 mail",
+  "clearAds.confirm.many": "Archive {count} mails",
+  "clearAds.unsubscribed.one": "Unsubscribed from 1 sender",
+  "clearAds.unsubscribed.many": "Unsubscribed from {count} senders",
+  "clearAds.notUnsubscribed.one":
+    "1 sender couldn't be unsubscribed. Try it again from Subscriptions.",
+  "clearAds.notUnsubscribed.many":
+    "{count} senders couldn't be unsubscribed. Try them again from Subscriptions.",
+  "clearAds.running":
+    "Klorn is moving them to your archive. You can undo it under Recently cleaned in Mail.",
   "taste.seePro": "See what Pro does",
   "taste.usedUp": "Used up for this week.",
   "taste.summary.thread": "Sum up this conversation",

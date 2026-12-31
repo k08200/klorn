@@ -17,11 +17,12 @@ export function TasteNotice() {
   const timeZone = useDisplayTimeZone();
   const taste = useSyncExternalStore(onTasteNotice, tasteNotice, () => null);
   return (
+    // Above an open sheet, whose button may be what was refused.
     // The live region is there before its text, or it is often not read out.
     <div
       role="status"
       data-testid="taste-notice"
-      className="pointer-events-none fixed inset-x-4 bottom-[calc(max(134px+env(safe-area-inset-bottom),152px)+var(--notice-room,0px))] z-[99] flex justify-center rail:bottom-[calc(24px+var(--notice-room,0px))]"
+      className="pointer-events-none fixed inset-x-4 bottom-[calc(max(134px+env(safe-area-inset-bottom),152px)+var(--notice-room,0px))] z-[125] flex justify-center rail:bottom-[calc(24px+var(--notice-room,0px))]"
     >
       {taste && (
         <div className="pointer-events-auto flex w-full max-w-md items-start gap-2 rounded-card border border-line bg-surface-panel p-4 shadow-menu">

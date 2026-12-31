@@ -617,6 +617,40 @@ export interface BulkUnsubscribeResult {
   archive: SenderArchiveOutcome | null;
 }
 
+/** `GET /api/email/actions/ads` — how much advertising there is; `more` = at least. */
+export interface AdsFound {
+  count: number;
+  senders: number;
+  more: boolean;
+}
+
+/** `POST /api/email/actions/ads/plan` — what "Clear all advertising" would archive. */
+export interface AdsPlan {
+  planId: string;
+  idsHash: string;
+  count: number;
+  /** One press holds the newest 1000; there is more after it. */
+  more: boolean;
+  senders: Array<{
+    address: string;
+    name: string | null;
+    count: number;
+    /** One press can unsubscribe from it too. */
+    unsubscribable: boolean;
+  }>;
+}
+
+/** `POST /api/email/actions/ads/clear` — the archive's answer, and the unsubscribes. */
+export interface ClearAdsResult {
+  batchId: string | null;
+  status: "RUNNING" | "DONE" | "PARTIAL" | "FAILED";
+  requested: number;
+  succeeded: number;
+  failed: Array<{ id: string; code: string }>;
+  unsubscribed: number;
+  unsubscribeFailed: number;
+}
+
 /**
  * `POST /api/email/send` body — a new message, sent with exactly these bytes.
  * `linkedInboxAccountId` picks the account it leaves from: "primary" = the
