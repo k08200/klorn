@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   test as base,
   expect,
@@ -1051,6 +1051,146 @@ for (const [size, width, height] of [
     }
   }
 }
+
+/** A newer version stands at the bottom of Home; `box` in the window. */
+async function homeUnderNotice(page: Page, width: number, height: number) {
+  await page.setViewportSize({ width, height });
+  await neverAsked(page);
+  await page.route("**/build-mark.json*", (route) =>
+    route.fulfill({ json: { build: "feedfacefeedface" } }),
+  );
+  await open(page, "/today");
+  const card = page.locator("[data-update-card]");
+  await expect(card).toBeVisible();
+  const box = async (at: Locator) => {
+    const found = await at.boundingBox();
+    if (!found) throw new Error("not drawn");
+    return { ...found, bottom: found.y + found.height, right: found.x + found.width };
+  };
+  return { card, box };
+}
+
+for (const [width, height] of [
+  [1366, 768],
+  [1920, 1080],
+] as const) {
+  test(`under a notice: a conversation on Home ends above it, ${width}x${height}`, async ({
+    page,
+  }) => {
+    const { card, box } = await homeUnderNotice(page, width, height);
+    const lines = Array.from({ length: 40 }, (_, i) => `${i + 1}번째 줄입니다.`);
+    const said: Record<string, unknown>[] = [];
+    await page.route(/\/api\/chat\//, (route) => {
+      const { pathname } = new URL(route.request().url());
+      const post = route.request().method() === "POST";
+      const json = (body: unknown) => route.fulfill({ json: body });
+      if (pathname.endsWith("/features")) {
+        return json({ panelV2: true, steps: false, sources: true, draftEdit: true });
+      }
+      if (pathname.endsWith("/conversations"))
+        return json(post ? { id: "c-1" } : { conversations: [] });
+      if (pathname.endsWith("/pending-actions")) return json({ actions: [] });
+      if (!post) return json({ messages: said, turnInFlight: false });
+      const createdAt = new Date().toISOString();
+      const content = lines.join("\n\n");
+      said.push(
+        { id: "m-1", role: "USER", content: route.request().postDataJSON().text, createdAt },
+        { id: "m-2", role: "ASSISTANT", content, metadata: null, createdAt },
+      );
+      return json({ reply: content });
+    });
+    await page.reload();
+    await expect(card).toBeVisible();
+    await page.locator(".ph-ask-input").fill("줄마다 알려줘");
+    await page.locator(".ph-ask-input").press("Enter");
+    const talk = page.getByTestId("people-talk");
+    await expect(talk.getByText("40번째 줄입니다.")).toBeAttached();
+    // The column that scrolls, and the mail beside it, run on to the window's edge.
+    const column = page.locator(".ph-answer");
+    for (const side of [column, page.locator(".ph-letter")]) {
+      expect(Math.abs((await box(side)).bottom - height)).toBeLessThanOrEqual(1);
+      expect(await side.evaluate((el) => getComputedStyle(el).maskImage)).toBe("none");
+    }
+    const free = (await box(card)).y - 16;
+    const ask = page.locator(".ph-ask");
+    expect((await box(ask)).bottom).toBeLessThanOrEqual(free);
+    await column.evaluate((el) => {
+      el.scrollTop = el.scrollHeight / 2;
+    });
+    await shot(page, `run-talk-${width}-2middle`);
+    expect((await box(ask)).bottom).toBeLessThanOrEqual(free);
+    await column.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await shot(page, `run-talk-${width}-3end`);
+    const asked = await box(ask);
+    expect(asked.bottom).toBeLessThanOrEqual(free);
+    expect((await box(talk.getByText("40번째 줄입니다."))).bottom).toBeLessThanOrEqual(asked.y);
+  });
+}
+
+for (const [size, width, height] of [
+  ["1366x768", 1366, 768],
+  ["1920x1080", 1920, 1080],
+  ["phone", 390, 844],
+] as const) {
+  test(`under a notice: Send on Home stays free, ${size}`, async ({ page }) => {
+    const { card, box } = await homeUnderNotice(page, width, height);
+    await page.getByRole("button", { name: "답 추천받기" }).click();
+    await page.locator(".ph-choice").first().click();
+    const send = page.locator(".ph-send > .ph-actions");
+    await expect(send).toBeVisible();
+    await page.waitForTimeout(400);
+    for (const place of [0, 0.5, 1]) {
+      await page.locator("#main").evaluate((main, part) => {
+        main.scrollTop = (main.scrollHeight - main.clientHeight) * part;
+      }, place);
+      await page.waitForTimeout(150);
+      await shot(page, `run-send-${size}-${place * 2 + 1}`);
+      const notice = await box(card);
+      for (const button of await send.getByRole("button").all()) {
+        const one = await box(button);
+        const under =
+          one.x < notice.right &&
+          one.right > notice.x &&
+          one.y < notice.bottom &&
+          one.bottom > notice.y;
+        expect(under, `${await button.textContent()} at ${place}`).toBe(false);
+      }
+    }
+    await send.getByRole("button", { name: "답장 보내기" }).click({ trial: true });
+  });
+}
+
+test("while somebody writes on a phone the notice stands at the top and takes no room below, phone", async ({
+  page,
+}) => {
+  const { card, box } = await homeUnderNotice(page, 390, 844);
+  await page.getByRole("button", { name: "직접 쓰기" }).click();
+  const field = page.locator(".ph-send-box");
+  await field.fill("첫 줄입니다.\n둘째 줄입니다.\n셋째 줄입니다.\n지금 쓰는 줄입니다.");
+  await page.waitForTimeout(400);
+  await shot(page, "run-write-phone-1");
+  const notice = await box(card);
+  expect(notice.y).toBeLessThan(60);
+  // Only the tab bar's own room is left at the end.
+  const main = page.locator("#main");
+  expect(await main.evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingBottom))).toBe(
+    78,
+  );
+  const tabs = await box(page.getByTestId("bottom-tabs"));
+  const send = page.getByRole("button", { name: "답장 보내기" });
+  for (const one of [field, send]) {
+    const at = await box(one);
+    expect(at.y).toBeGreaterThanOrEqual(notice.bottom);
+    expect(at.bottom).toBeLessThanOrEqual(tabs.y);
+  }
+  await send.click({ trial: true });
+  await main.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await shot(page, "run-write-phone-3end");
+});
 
 test("a menu opened over the end of the list is whole, and the list keeps its place", async ({
   page,
