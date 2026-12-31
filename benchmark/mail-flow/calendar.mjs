@@ -81,7 +81,7 @@ const PART = { morning: ["00:00", "12:00"], afternoon: ["12:00", "18:00"], eveni
  * Free times to choose from, as spans; [] when fewer than two are free. They lie on different
  * days where that is possible, and in turn before and after noon, so that one of them suits.
  */
-export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any", zone: theirs, count = 3, address = "", not = [], early, latest, clocks }) {
+export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any", zone: theirs, count = 3, address = "", not = [], early, latest, clocks, all = false }) {
   const { zone, hours = HOURS, daysOff = [] } = calendar;
   const start = Date.parse(now) + LEAD;
   const first = from ?? dateIn(start, zone);
@@ -118,6 +118,25 @@ export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any",
     }
     if (slots.length) days.push(slots);
   }
+  if (all) {
+    // Everything to choose from, some of each day: full hours first.
+    const each = Math.max(2, Math.floor(20 / (days.length || 1)));
+    return days.flatMap((s) => [...s.filter((x) => x.whole), ...s.filter((x) => !x.whole)].slice(0, each).sort((x, y) => x.start - y.start)).slice(0, 24).map(({ start: x, end: y }) => ({ start: x, end: y }));
+  }
+  return choose(days, count);
+}
+
+/** Two or three of these, on different days and parts of the day where that can be. */
+export function pickTimes(spans, zone, count = 3) {
+  const days = new Map();
+  for (const x of spans) {
+    const d = dateIn(x.start, zone);
+    const clock = clockIn(x.start, zone);
+    days.set(d, [...(days.get(d) ?? []), { ...x, early: clock < "12:00", whole: clock.endsWith(":00") }]);
+  }
+  return choose([...days.values()], count);
+}
+function choose(days, count) {
   const best = (slots, early) => slots.find((s) => s.early === early && s.whole) ?? slots.find((s) => s.early === early) ?? slots.find((s) => s.whole) ?? slots[0];
   const out = [];
   if (days.length >= count) {
@@ -138,7 +157,7 @@ export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any",
 const plain = (s) => String(s ?? "").toLowerCase().replace(/[\s.,'"“”‘’()（）-]/g, "");
 
 /** "Yours", "the", "앞에서", "您那边": words that point at a place without naming it. */
-const POINTS_RE = /\b(?:the|a|at|in|on|ours?|your?s?|my|mine|here|there|place|house|home)\b|(?<![가-힣])(?:우리|저희|그|이|거기|여기)(?![가-힣])|(?:에서|으로|에|로)(?=\s|$)|您|你|我|们|們|这里|那里|这边|那边|店里|家里|的|在/gi;
+const POINTS_RE = /\b(?:the|a|at|in|on|ours?|your?s?|my|mine|here|there|place|house|home)\b|(?<![가-힣])(?:우리|저희|그|이|거기|여기)(?![가-힣])|(?:에서|으로|에|로)(?=\s|$)|您|你|我|们|們|这里|那里|这边|那边|店里|家里|馆里|館裡|所里|所裡|厂里|廠裡|的|在/gi;
 const OWN_PLACE_RE = /^\s*(?:(?:저희|우리) ?(?:사무실|회사|센터|가게|병원|매장|공방|작업실|연구실)|our (?:office|place|shop|studio|clinic|premises)|(?:我们|我們|我)(?:的)?(?:公司|办公室|辦公室|店里|店裡|工作室|诊所|診所|事务所|事務所))\s*(?:에서|로|으로)?\s*$/i;
 const ROOM_RE = /^(?:상담실|회의실|사무실|진료실|응접실|미팅룸|office|room|meeting|conference|studio|会议室|會議室|办公室|辦公室|接待室)$/i;
 /** Every word that names the place stands in the entry too; north is not south, the 2nd floor not the 3rd. */
@@ -148,6 +167,13 @@ export function samePlace(said, entry) {
   const there = plain(entry);
   // "3층 상담실" is in "맑은샘치과 3층": the kind of room may go unsaid once the rest fits.
   const found = words.filter((w) => there.includes(plain(w)));
+  // "民宿茶室" for "民宿一楼茶室": nothing in it that the entry does not have, in the same order.
+  const [one] = words;
+  if (words.length === 1 && /^[\u4e00-\u9fff\d]{4,}$/.test(one)) {
+    let at = 0;
+    for (const c of there) if (c === one[at]) at++;
+    if (at === one.length) return true;
+  }
   return found.length > 0 && words.every((w) => found.includes(w) || (ROOM_RE.test(w) && found.some((x) => !ROOM_RE.test(x))));
 }
 

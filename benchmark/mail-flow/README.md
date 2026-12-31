@@ -434,6 +434,20 @@ beside a near word ("this week, or else Monday the 24th"), "30 to 40 minutes", "
 place that only one reading took from an earlier mail, an hour named on both clocks. Repaired by
 code; on the same readings 14 of 17 and 0 of 13, which is no score.
 
+**Set 21 (unseen, paid, $0.054): not passed.** 10 of 17 sent and **2 of the 13 that must stay**.
+By my own reading only 4 of the 10 were right. Both yeses to an appointment were right; of the
+eight offers of free times six broke a wish from an earlier mail ("never on Wednesdays",
+"mornings only", "I pick up my son at four") or named a day that was not asked for. The two wrong sends:
+an assistant was asked when the director is free, and three times to choose from were named.
+
+So offers have a **third reading** now (`CHECK_SYSTEM`, `keepChoice`): it sees every mail and up
+to 24 free times, each with its weekday and on both clocks, copies every sentence that limits
+either side, and names the times that break it. Code offers only what is left. It also says whose
+time is asked for and whether times to choose from are named. Read by a stand-in on the spent sets
+16, 17, 20 and 21: 58 of 68 sent, 0 of 52, and in set 21 all eight offers kept to the wishes. In
+sets 16 and 17 one offer each still names a time their right answer rules out. **No score**: nothing unseen has been run
+with it. It adds about $0.007 to a set of 30 mails.
+
 ### The new tone on unseen mails (set 18, paid, $0.096)
 
 | May be sent | Sent | Right | Sent, but must stay | |

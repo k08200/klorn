@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { appointment, clockIn, dateIn, daysMeant, freeTimes, samePlace, toMs, weekdayOf } from "./calendar.mjs";
-import { clockWords, keepAfter, keepBefore, noticeFor, render } from "./reply-plan.mjs";
+import { choiceText, clockWords, keepAfter, keepBefore, keepChoice, noticeFor, render } from "./reply-plan.mjs";
 
 const MIN = 60_000;
 const zone = "Asia/Seoul";
@@ -325,6 +325,27 @@ test("an hour in bare digits, between two hours, and two names for one clock", (
   const july = { now: "2027-07-05T11:20:00+09:00" };
   const body = `${words} 여기 시간으로 아침 8시에서 10시 사이가 좋습니다.`;
   assert.match(run("offer_times", { ...ask, words, from: "2027-07-12", to: "2027-07-16", zone: "Europe/Lisbon" }, body, { ...july, second: { zone: "Europe/London" } }).why.join(), /^an hour that limits/);
+});
+
+test("offered times are held against every mail by a third reading", () => {
+  const calendar = { zone: "Asia/Seoul", events: [] };
+  const plan = { kind: "offer_times", choice: freeTimes(calendar, { now, from: "2027-05-10", to: "2027-05-14", all: true }), time: { zone: null } };
+  assert.ok(plan.choice.length >= 10);
+  const n = plan.choice.map((_, i) => i + 1);
+  assert.match(choiceText(plan, calendar), /^1\. Monday 10 May, /);
+  const check = { whose: "owner", kind: "open", limits: [], fit: n };
+  assert.deepEqual(keepChoice(plan, check, { calendar }), []);
+  assert.equal(plan.slots.length, 3);
+  const monday = n.filter((i) => dateIn(plan.choice[i - 1].start, "Asia/Seoul") === "2027-05-10");
+  keepChoice(plan, { ...check, limits: [{ mail: "t1", words: "never on Mondays", breaks: monday }] }, { calendar });
+  assert.ok(plan.slots.every((s) => dateIn(s.start, "Asia/Seoul") !== "2027-05-10"));
+  for (const x of [null, { ...check, whose: "the director" }, { ...check, kind: "choices" }, { ...check, fit: [1] }]) assert.equal(keepChoice(plan, x, { calendar }).length, 1);
+});
+
+test("a place in Chinese: a part may be left out, but not another floor", () => {
+  assert.ok(samePlace("您民宿茶室", "民宿一楼茶室"));
+  assert.ok(samePlace("馆里三层会议室", "城北图书馆三层会议室"));
+  assert.ok(!samePlace("民宿二楼茶室", "民宿一楼茶室"));
 });
 
 test("what set 20 showed: a date beside a near word, a range of minutes, a place nobody asked about", () => {

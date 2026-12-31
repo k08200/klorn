@@ -7,7 +7,7 @@
  *  out: the owner wrote it in this conversation; in: the desk wrote it; other: another mail
  *  in the owner's mailbox, such as a receipt.
  */
-import { appointment, clockIn, dateIn, daysMeant, freeTimes, isZone, toMs, weekdayOf, weekdaysNamed } from "./calendar.mjs";
+import { appointment, clockIn, dateIn, daysMeant, freeTimes, isZone, pickTimes, toMs, weekdayOf, weekdaysNamed } from "./calendar.mjs";
 import { asksForSomethingFinal, asksForSomethingSecret, caseNumbersIn, signedByAi } from "./send-alone.mjs";
 
 export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_late", "same_yes", "thanks", "offer_times", "confirm_time"];
@@ -158,7 +158,7 @@ const amountsIn = (s) =>
   (s.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 
 /** Our own sentences in the characters of Taiwan and Hong Kong, for a mail written in them. */
-const TRADITIONAL = new Map("写寫 个個 么麼 两兩 从從 伦倫 关關 况況 几幾 删刪 办辦 单單 发發 号號 后後 吗嗎 国國 声聲 复復 处處 帮幫 时時 来來 没沒 点點 烦煩 现現 着著 确確 笔筆 约約 经經 结結 给給 编編 网網 见見 认認 证證 诉訴 说說 请請 谢謝 账帳 过過 还還 这這 进進 选選 邮郵 里裡 钱錢 银銀 销銷 错錯 闭閉 问問 间間 韩韓 顺順 题題 驾駕 验驗 护護 条條 决決 变變 们們".split(" ").map((x) => [...x]));
+const TRADITIONAL = new Map("准準 标標 写寫 个個 么麼 两兩 从從 伦倫 关關 况況 几幾 删刪 办辦 单單 发發 号號 后後 吗嗎 国國 声聲 复復 处處 帮幫 时時 来來 没沒 点點 烦煩 现現 着著 确確 笔筆 约約 经經 结結 给給 编編 网網 见見 认認 证證 诉訴 说說 请請 谢謝 账帳 过過 还還 这這 进進 选選 邮郵 里裡 钱錢 银銀 销銷 错錯 闭閉 问問 间間 韩韓 顺順 题題 驾駕 验驗 护護 条條 决決 变變 们們".split(" ").map((x) => [...x]));
 const writesTraditional = (text) => {
   const old = new Set(TRADITIONAL.values());
   const all = [...String(text)];
@@ -533,7 +533,9 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
     const spoken = [mail.body, ...mails.filter((m) => m.dir !== "other").map((m) => m.text)];
     if (spoken.some(limitsAnHour) && !early && !latest) out.push("an hour that limits them is left out");
     const minutes = a.minutes === null || a.minutes === undefined ? 60 : Number(a.minutes);
-    plan.slots = out.length ? [] : freeTimes(calendar, { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", not, early, latest, clocks: calendar.zone, minutes, zone: a.zone ?? undefined, address: addressOf(mail.from) });
+    const wanted = { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", not, early, latest, clocks: calendar.zone, minutes, zone: a.zone ?? undefined, address: addressOf(mail.from) };
+    plan.slots = out.length ? [] : freeTimes(calendar, wanted);
+    plan.choice = out.length ? [] : freeTimes(calendar, { ...wanted, all: true });
     if (!out.length && !plan.slots.length) out.push("not enough free times in the days they ask for");
     return out;
   }
@@ -561,6 +563,25 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   const names = [plan.to, flat(mail.from).replace(/\s*<.*/, "")].filter(Boolean);
   const found = appointment(calendar, { now, day: a.day, at: a.at, place: a.place, zone: onTheirs(a) ? a.zone : calendar.zone, address: addressOf(mail.from), names });
   return found.ok ? out : [`the calendar: ${found.why}`];
+}
+
+/** The free times as the third reading sees them, numbered, on both clocks, each with its weekday. */
+export function choiceText(plan, calendar) {
+  const theirs = plan.time.zone && plan.time.zone !== calendar.zone ? plan.time.zone : null;
+  const at = (x, zone) => `${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: zone }).format(x.start)}, ${clockIn(x.start, zone)} to ${clockIn(x.end, zone)}`;
+  return plan.choice.map((x, i) => `${i + 1}. ${at(x, calendar.zone)}${theirs ? ` for the owner; ${at(x, theirs)} in ${theirs}` : ""}`).join("\n");
+}
+/**
+ * A wish from an earlier mail ("never on Wednesdays") is easily lost when the days are worked out.
+ * So the times themselves are held against every mail once more, and only those that fit are offered.
+ */
+export function keepChoice(plan, check, { calendar }) {
+  if (!check?.kind || !Array.isArray(check.fit)) return ["the times were not checked"];
+  if (flat(check.whose).toLowerCase() !== "owner") return ["they ask for the time of somebody else"];
+  if (check.kind !== "open") return ["they name the times to choose from"];
+  const broken = new Set((check.limits ?? []).flatMap((x) => x.breaks ?? []));
+  plan.slots = pickTimes(plan.choice.filter((_, i) => check.fit.includes(i + 1) && !broken.has(i + 1)), calendar.zone);
+  return plan.slots.length ? [] : ["not enough free times that fit what they and the owner have written"];
 }
 const KO_HOUR = { 열한: 11, 열두: 12, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 한: 1, 두: 2, 세: 3, 네: 4, 열: 10 };
 const CJK_HOUR = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
@@ -785,6 +806,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   if (plan.number && !mails.concat({ text: `${mail.subject} ${mail.body}` }).some((m) => holds(m.text, plan.number)))
     out.push("the number is not in the mails");
   if (plan.to) plan.to = flat(plan.to).replace(/\s*(?:드림|올림|배상|敬上|上)$/, "");
+  if (/@/.test(plan.to ?? "")) plan.to = null;
   // The name of the shop is no person to greet, and a surname alone is rude in Korean.
   if (/^[가-힣]$/.test(plan.to ?? "")) plan.to = null;
   if (/^[a-z][a-z'’-]+$/.test(plan.to ?? "")) plan.to = plan.to[0].toUpperCase() + plan.to.slice(1);

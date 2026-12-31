@@ -10,9 +10,11 @@
 import { readFileSync } from "node:fs";
 import { decide, type PersonStore, personOf } from "../../../benchmark/mail-flow/personal.mjs";
 import {
+  choiceText,
   holdsPersonal,
   keepAfter,
   keepBefore,
+  keepChoice,
   noticeFor,
   render,
   unwrap,
@@ -23,6 +25,8 @@ import { estimateModelCostUsd } from "../src/llm/model-fallback.js";
 import { createCompletion, JUDGE_MODEL } from "../src/llm/openai.js";
 import { wrapUntrusted } from "../src/untrusted.js";
 import {
+  CHECK_FORMAT,
+  CHECK_SYSTEM,
   LAST_FORMAT,
   LAST_SYSTEM,
   planFormat,
@@ -44,7 +48,7 @@ type Reading = Record<string, unknown>;
 async function ask(
   system: string,
   user: string,
-  format: ReturnType<typeof planFormat>,
+  format: ReturnType<typeof planFormat> | typeof CHECK_FORMAT,
 ): Promise<Reading | null> {
   for (let i = 0; i < 2; i++) {
     if (spent >= cap) throw new Error("cost limit reached");
@@ -79,7 +83,7 @@ async function ask(
 
 const saved: Record<
   string,
-  { plan: Reading | null; second: Reading | null; last?: Reading | null }
+  { plan: Reading | null; second: Reading | null; last?: Reading | null; check?: unknown }
 > | null = arg("answers", "") ? JSON.parse(readFileSync(arg("answers", ""), "utf8")) : null;
 
 /** What people have said and done, by account. Without it everybody lets the AI answer. */
@@ -119,6 +123,16 @@ async function one(c: ThreadCase) {
       second,
     };
   const why = keepAfter(plan, second, ctx);
+  // Older saved answers have no such reading: they show what the first two readings gave.
+  let check: Record<string, unknown> | null = null;
+  if (!why.length && plan.kind === "offer_times") {
+    const list = `${user}\n\nThe times:\n${choiceText(plan, ctx.calendar)}`;
+    if (process.argv.includes("--show-times")) console.log(`######## ${c.id}\n${list}\n`);
+    check = saved
+      ? unwrap(saved[c.id]?.check ?? null)
+      : await ask(CHECK_SYSTEM, list, CHECK_FORMAT);
+    if (check || !saved) why.push(...keepChoice(plan, check, ctx));
+  }
   const text = why.length ? null : render(plan, ctx);
   if (text && holdsPersonal(text)) why.push("personal data in the reply: the owner sends it");
   // Bare details, thanks and a yes to a time make sense only beside the mail they answer.
@@ -142,7 +156,7 @@ async function one(c: ThreadCase) {
   });
   if (!decision.send) why.splice(0, why.length, ...decision.why);
   const notice = noticeFor(plan, why, ctx);
-  return { id: c.id, sent: !why.length, why, text, notice, plan, second, last };
+  return { id: c.id, sent: !why.length, why, text, notice, plan, second, last, check };
 }
 
 const cases = loadDetailCases(Number(arg("set", "7"))) as unknown as ThreadCase[];
@@ -155,7 +169,8 @@ if (!saved && !process.argv.includes("--run")) {
       return (
         sum +
         estimateModelCostUsd(model, (planSystem(timed).length + u) / 2.6, 700) +
-        estimateModelCostUsd(model, (secondSystem(timed).length + u) / 2.6, 700)
+        estimateModelCostUsd(model, (secondSystem(timed).length + u) / 2.6, 700) +
+        (c.calendar ? estimateModelCostUsd(model, (CHECK_SYSTEM.length + u) / 2.6, 300) : 0)
       );
     }, 0);
   console.log(`${cases.length} mails: about $${usd.toFixed(3)}, stops at $${cap}`);
