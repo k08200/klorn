@@ -195,3 +195,21 @@ export function mayReplace(before, after) {
   if (after.right <= before.right) return { take: false, why: "it is not better" };
   return { take: true, why: "nothing lost, more right" };
 }
+
+/** What one account has said and done. An account that nobody knows starts as the product does. */
+export function personOf(store, account, start = "alone") {
+  const own = store?.accounts?.[account];
+  return { start: own?.start ?? store?.start ?? start, words: own?.words ?? [], events: own?.events ?? [] };
+}
+
+/**
+ * The last word on one reply. `why` holds the reasons of the common limits: with a single one
+ * the person is not even asked, so nothing that they said or did can open what is closed for
+ * everybody. Only a reply that passed all of them comes to what this person wants.
+ */
+export function decide({ why, person, address, kind, now }) {
+  if (why.length) return { send: false, why, by: "standard" };
+  const lets = personLets(person, { address, kind }, now);
+  if (lets.may) return { send: true, why: [], by: "person", because: lets.why };
+  return { send: false, why: [`this person wants to see it: ${lets.why}`], by: "person" };
+}

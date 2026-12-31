@@ -48,7 +48,7 @@ test("ask again: the owner's own words; after three mails it stays with the owne
   const plan = { ...no, kind: "ask_again", number: "SD-41877", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
   const second = { ...no, kind: "ask_again", question_answered: false };
   const mails = [order, asked, beside];
-  assert.match(run(plan, second, { mail, mails }).text, /what I asked on 5 March[^“]*“The lamp SD-41877 flickers\. Is it covered by the warranty\?”[\s\S]*member of staff/);
+  assert.match(run(plan, second, { mail, mails }).text, /what I asked on 5 March[^“]*“The lamp SD-41877 flickers\. Is it covered by the warranty\?”[\s\S]*If a colleague is better placed/);
   const more = [...mails, M("m4", "2027-03-08", "out", "Warranty?"), M("m5", "2027-03-09", "out", "Still waiting.")];
   assert.deepEqual(run(plan, second, { mail, mails: more }).why, ["the owner has written three times already"]);
 });
@@ -59,7 +59,7 @@ test("refund late: the day has passed, and no mail names the amount", () => {
   const plan = { ...no, kind: "refund_late", promise: { mail: "m3", words: "Your £129 will be back by 15 March." }, promised_by: "2027-03-15", amount: "129" };
   const second = { ...no, kind: "refund_late", promised_by: "2027-03-15" };
   const mails = [order, asked, promise];
-  assert.match(run(plan, second, { mail, mails }).text, /I was told:[\s\S]*15 March[\s\S]*on which date and to where/);
+  assert.match(run(plan, second, { mail, mails }).text, /I was told: “[^”]*15 March[\s\S]*when and where to/);
   assert.match(run(plan, second, { mail, mails: [...mails, M("m9", "2027-03-14", "other", "Payment in: 129.00")] }).why[0], /later mail names/);
   assert.match(run(plan, second, { mail, mails, now: "2027-03-15T09:00:00Z" }).why[0], /not passed/);
 });
@@ -70,7 +70,7 @@ test("same yes: only on the same terms, and never for something final", () => {
   const plan = { ...no, kind: "same_yes", yes: { mail: "m4", words: "Yes, please move it on 25 March." }, terms: { mail: "m3", words: "We move your data on 25 March at 2:00, free." } };
   const second = { ...no, kind: "same_yes" };
   const mails = [asked, terms, yes];
-  assert.match(run(plan, second, { mails, mail: { ...base, body: "Is 25 March at 2:00 fine for the move?" } }).text, /already agreed/);
+  assert.match(run(plan, second, { mails, mail: { ...base, body: "Is 25 March at 2:00 fine for the move?" } }).text, /Yes, please go ahead\. I replied on/);
   assert.match(run(plan, second, { mails, mail: { ...base, body: "Is 28 March fine for the move?" } }).why[0], /not the ones agreed: 28/);
   assert.ok(run(plan, second, { mails, mail: { ...base, body: "Shall we delete the old copy too?" } }).why.length);
 });
@@ -81,12 +81,12 @@ test("handover: the old number, the first mail and their last answer are all the
   const mails = [M("m2", "2027-03-05", "out", "The lamp SD-41877 flickers. Is it covered?"), M("m3", "2027-03-07", "in", "Case A-55210. Lamps should be dusted weekly.")];
   const plan = { ...no, kind: "handover", old_number: "A-55210", new_number: "F-00318", steps };
   const second = { ...no, kind: "handover" };
-  assert.match(run(plan, second, { mail, mails }).text, /A-55210[\s\S]*F-00318[\s\S]*my mail: “The lamp[\s\S]*the answer I got:/);
+  assert.match(run(plan, second, { mail, mails }).text, /A-55210[\s\S]*F-00318[\s\S]*from me: “The lamp[\s\S]*from your side:/);
   // A later answer about another case is never pulled in.
   const more = [...mails, M("m8", "2027-03-09", "in", "Case B-77310: the brake is repaired.")];
   assert.doesNotMatch(run(plan, second, { mail, mails: more }).text, /B-77310/);
   // What the model leaves out at the beginning or the end is put back by code.
-  assert.match(run({ ...plan, steps: steps.slice(1) }, second, { mail, mails }).text, /my mail: “The lamp/);
+  assert.match(run({ ...plan, steps: steps.slice(1) }, second, { mail, mails }).text, /from me: “The lamp/);
 });
 
 test("thanks quotes what they fixed; the owner is never greeted", () => {
@@ -119,8 +119,8 @@ test("the same plan speaks Korean and Chinese", () => {
   const plan = { ...no, kind: "ask_again", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
   const second = { ...no, kind: "ask_again", question_answered: false };
   const at = (lang, owner) => run(plan, second, { mail, mails: [asked, beside], lang, owner }).text;
-  assert.match(at("ko", "김하늘"), /3월 5일에 여쭌 내용[\s\S]*김하늘 드림[\s\S]*AI 비서/);
-  assert.match(at("zh", "陈安"), /没有找到我3月5日所问[\s\S]*工作人员/);
+  assert.match(at("ko", "김하늘"), /3월 5일에 여쭤본 내용[\s\S]*김하늘 드림[\s\S]*AI 비서/);
+  assert.match(at("zh", "陈安"), /3月5日问的问题好像还没有得到答复[\s\S]*了解情况的同事/);
 });
 
 test("a bare time gets its day, and a Korean label is said from the owner's side", () => {
@@ -246,7 +246,7 @@ test("another question of the owner that is not repeated keeps the mail for them
 test("a solved matter gets a warm thanks that says that it may be closed", () => {
   const at = (body, lang) => run({ ...no, kind: "thanks", solved: "the lamp is repaired" }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body }, mails: [order, asked, beside], lang }).text;
   assert.match(at("Good news, the lamp is repaired."), /Thank you so much[\s\S]*“Good news, the lamp is repaired\.”[\s\S]*feel free to close[\s\S]*lovely day/);
-  assert.match(at("Good news, the lamp is repaired.", "ko"), /정말 감사합니다[\s\S]*마무리해 주셔도 됩니다/);
+  assert.match(at("Good news, the lamp is repaired.", "ko"), /정말 감사합니다[\s\S]*마무리하셔도 됩니다/);
 });
 
 test("every question is asked again that has no shown answer, with what it leans on", () => {
@@ -291,7 +291,7 @@ test("a label is the name of the thing, in the language of the mail", () => {
 test("Chinese for closing: not before the money is there, yes once it is solved", () => {
   const mails = [asked, beside];
   const thanks = run({ ...no, kind: "thanks", solved: "标签机修好了" }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body: "标签机修好了，这单我就结了。" }, mails, lang: "zh", owner: "陈安" });
-  assert.match(thanks.text, /可以结了/);
+  assert.match(thanks.text, /“标签机修好了”[\s\S]*结单没有问题/);
 });
 
 test("a fact of a thing that was replaced, or that is years old, is not passed on", () => {
@@ -325,8 +325,9 @@ test("thanks tells how it stands now, and stops before small talk", () => {
 test("every way to say that the case ends without an answer leads to the request to keep it open", () => {
   const plan = () => ({ ...no, kind: "give", asks: [{ asked: "order number", value: "SD-41877", mail: "m1", words: "Order SD-41877 confirmed" }] });
   const at = (body, lang) => run(plan(), { ...no, kind: "give", asks: [{ asked: "it", value: "SD-41877" }] }, { mail: { ...base, body }, mails: [order, asked, beside], lang, owner: "Ada Quill" }).text;
-  for (const body of ["请发订单号。明天17点前没有回复会自动关闭。", "请发订单号。明晚没有收到回信的工单系统会收走。", "请发订单号，不然这单就结了。"]) assert.match(at(body, "zh"), /请不要关闭/);
-  assert.doesNotMatch(at("请发订单号。报名表以后随时可以关掉。", "zh"), /请不要关闭/);
+  for (const body of ["请发订单号。明天17点前没有回复会自动关闭。", "请发订单号。明晚没有收到回信的工单系统会收走。", "请发订单号，不然这单就结了。"]) assert.match(at(body, "zh"), /麻烦先不要关闭/);
+  assert.doesNotMatch(at("请发订单号。报名表以后随时可以关掉。", "zh"), /不要关闭/);
+  assert.doesNotMatch(at("Which order number? Please keep the windows shut, and our shop is closed on Monday.", "en"), /keep this request open/);
   assert.match(at("주문번호를 알려 주세요. 내일까지 회신이 없으면 자동으로 닫힙니다.", "ko"), /닫지 말아/);
   assert.match(at("Which order number? Tickets without an answer are closed at noon.", "en"), /keep this request open/);
 });
@@ -367,4 +368,24 @@ test("nothing is held in silence", () => {
   assert.match(noticeFor(null, ["no reading"], { mail, lang: "ko" }), /바위손 수선실에서 온 메일에 AI가 답하지 않았습니다/);
   assert.match(noticeFor(null, ["the sender is not verified"], { mail: { ...mail, senderCheck: "fail" }, lang: "ko" }), /정보를 보내지 마시고/);
   assert.equal(noticeFor({ kind: "thanks" }, [], { mail, lang: "ko" }), null);
+});
+
+test("the tone: no greeting, question or name inside a quote, and news instead of 'I close it'", () => {
+  const terms = M("m3", "2027-03-07", "in", "대표님, 배송을 8시로 옮길 수 있습니다. 언제든 다시 바꿀 수 있어요. 진행할까요?");
+  const yes = M("m4", "2027-03-08", "out", "네, 8시로 해 주세요.");
+  const agreed = run({ ...no, kind: "same_yes", yes: { mail: "m4", words: "네, 8시로 해 주세요." }, terms: { mail: "m3", words: terms.text } }, { ...no, kind: "same_yes", asks: [] }, { mail: { ...base, body: "8시로 옮겨도 괜찮으실까요?" }, mails: [asked, terms, yes], lang: "ko", owner: "김하늘" });
+  assert.deepEqual(agreed.why, []);
+  assert.match(agreed.text, /“배송을 8시로 옮길 수 있습니다\. 언제든 다시 바꿀 수 있어요\.”/);
+
+  const at = (body, solved) => run({ ...no, kind: "thanks", solved }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body }, mails: [order, asked, beside] }).text;
+  assert.match(at("The certificate went out this morning. I've marked SC-2291 as sorted. The other quote comes separately.", "I've marked SC-2291 as sorted"), /“The certificate went out this morning\.”/);
+});
+
+test("the money: 'not arrived' when a statement after the day shows nothing, else 'no notice'", () => {
+  const promise = M("m3", "2027-03-01", "in", "Your £40 will be back on your card by 10 March.");
+  const plan = { ...no, kind: "refund_late", promise: { mail: "m3", words: "Your £40 will be back on your card by 10 March." }, promised_by: "2027-03-10", amount: "40" };
+  const at = (...more) => run(plan, { ...no, kind: "refund_late", asks: [], promised_by: "2027-03-10" }, { mail: { ...base, body: "It should be there by now." }, mails: [asked, promise, ...more] }).text;
+  assert.match(at(), /as far as I can see the money hasn't arrived/);
+  assert.match(at(M("m5", "2027-03-15", "other", "Statement 1 to 14 March. Credits: none.", "bank@bank.example")), /has not arrived/);
+  assert.match(at(M("m5", "2027-03-05", "other", "Statement February. Credits: none.", "bank@bank.example")), /as far as I can see the money hasn't arrived/);
 });

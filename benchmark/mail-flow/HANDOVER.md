@@ -27,6 +27,8 @@ The five lanes of the product (PUSH, MEETING, QUEUE, INFO, SILENT) are not chang
 | 12-31 | "두 번까지 묻기": a question is asked again at most twice. |
 | 12-31 | Personal data: "개인정보는 절대 AI가 혼자 알려주면 안됨 그러니까 무조건 알려야함", "절대 AI가 스스로 보내면 안되고 사람이 직접 보내야하고 대신 알림으로 사람에게 알려줘야지 이런 메일이 왔다고". This was the answer to three questions: old facts and facts of replaced things; phone numbers and addresses; facts from another company's mail. |
 | 12-31 | A matter that is solved: "더 친절하게 자동 답장 하는걸로 정확하게 해". |
+| 12-31 | Free times: "알려줘도 될꺼 같긴해 대신 선택지를 3개 정도 주는걸로": the AI may offer about three times alone. |
+| 12-31 | An appointment that is in the calendar already: "이것도 가능함": the AI may confirm it alone. |
 | 12-31 | It must improve by itself and fit each person: "각 사람마다 기준이 다르니까 각 사람마다 기준에 맞춰서", with an algorithm, set logic (Venn) and an ontology. |
 | 12-31 | When something is not known, however small, ask first: "엄청 사소한것까지 모르면 나한테 물어보고 해 정확하게 해야하니까". |
 | 12-31 | What is switched on is switched on for all accounts at once, not for the founder's first. |
@@ -58,7 +60,7 @@ will write again. **Every mail that is not answered gives the owner a notice.**
 | `situations.mjs` | the 82 situations and the general rules, used in the prompts |
 | `reply-plan.mjs` | the core: checks before and after the readings, the sentences, the notices |
 | `send-alone.mjs` | the limits in code that do not depend on the model |
-| `personal.mjs`, `simulate-people.mjs` | each person's own standard; five made-up people |
+| `personal.mjs`, `simulate-people.mjs` | each person's own standard, asked last by the runner; five made-up people |
 | `score-detail.mjs` | loads the cases and scores; applies the rule on personal data to older cases |
 | `cases-*.json`, `CASE-FORMAT.md`, `THREAD-FORMAT.md` | made-up mails with right answers |
 | `answers/set-8.json` … `set-14.json` | what the model answered in the paid runs, to test changes for free |
@@ -81,6 +83,9 @@ npx tsx scripts/mail-flow-plan-bench.ts --set=14 --answers=../../benchmark/mail-
 
 Run the saved answers of all sets after every change: what was right must stay right. The
 readings of sets 8 and 9 are older than the last prompts, so some of their mails are held.
+
+As one person wants it: add `--people=people.json --account=a1`. The file is
+`{"accounts": {"a1": {"start": "alone" or "ask", "words": [{"key": "*|thanks", "may": false}], "events": [{"at", "address", "kind", "did"}]}}}`.
 
 Paid: `--run --cap-usd=0.12`, about $0.07 to $0.08 for 60 mails with the smallest model. It
 needs the API key, which only the GitHub workflow has. The runs were started from throwaway
@@ -114,30 +119,35 @@ set is spent.
 
 States (sets 3 and 4, before the replies were built by code): 99 to 102 of 109, 81 and 83 of 86.
 
+**After set 14 the sentences were written again** (see `README.md`, "The tone"). On the saved
+answers the same mails are sent, 109 of 110 right, and the new tone was preferred in 48 of 48
+pairs. Because the text of every reply has changed, the pass mark is due again before the
+product: two unseen sets in a row, about $0.08 each, $0.16 together.
+
 What this does not prove: the mails, the right answers and the grades all come from an AI. No
 person has checked them and no real desk has read a reply. From set 13 on the task is easier,
 because the largest group of mails is always held.
 
 ## Open
 
-1. `m556` (set 13): a thanks quoted a sentence about another case at the same desk.
-2. `m509` (set 14): "I have had no notice that the money arrived" although the card statement
-   shows that it did not.
+1. Two unseen sets in a row with the new sentences (see above), after the founder's yes to the
+   price.
+2. `m556` (set 13): the thanks repeats that the certificate was sent and does not say that it
+   has arrived.
 3. 12 of the 50 mails of sets 13 and 14 that may be answered alone were held, most of them late
    refunds.
-4. The tone is still stiff. The founder wants it as natural as the mails of a good support AI.
-   Whole old mails are quoted where one sentence would do, and a question that was put twice is
-   quoted twice.
-5. A person must check the right answers, first those of sets 13 and 14.
-6. `personal.mjs` is tested with made-up people only. It is not joined to the runner.
+4. A person must check the right answers, first those of sets 13 and 14.
+5. Free times and appointments are decided and stand in the general rules, but no code offers
+   or confirms them yet and no case tests them. Still to be settled then: hours of the day, how
+   many days ahead, the time zone of the other side. The reply names the free times only, never
+   what fills the others.
+6. `personal.mjs` is joined to the runner and tested with made-up people only. Nothing records
+   yet what a real person does with a reply.
 7. Only the replies were tested with whole mails. The states have not been tested again since
    the rule on personal data moved situations 18 and 26 to `mine`.
 
-To ask the founder:
+To ask the founder, after the update of 2027-01-01:
 
-- May the AI tell somebody when the owner is free? Until there is an answer: no, only a notice.
-- May the AI confirm an appointment that is in the calendar already? The standard says yes; it
-  was written before the rule on personal data.
 - Are the 82 situations final?
 - Shall the screen show the four states instead of the lanes?
 

@@ -4,9 +4,11 @@
  *
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7                  # the price, free
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --answers=f.json # score saved readings, free
+ *   ... --people=people.json --account=a1                            # as this person wants it
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --run --cap-usd=0.2
  */
 import { readFileSync } from "node:fs";
+import { decide, type PersonStore, personOf } from "../../../benchmark/mail-flow/personal.mjs";
 import {
   holdsPersonal,
   keepAfter,
@@ -76,6 +78,12 @@ const saved: Record<
   { plan: Reading | null; second: Reading | null; last?: Reading | null }
 > | null = arg("answers", "") ? JSON.parse(readFileSync(arg("answers", ""), "utf8")) : null;
 
+/** What people have said and done, by account. Without it everybody lets the AI answer. */
+const people: PersonStore | null = arg("people", "")
+  ? JSON.parse(readFileSync(arg("people", ""), "utf8"))
+  : null;
+const account = arg("account", "");
+
 async function one(c: ThreadCase) {
   const owner = c.owner.split(/[,，]/)[0]?.trim() ?? "";
   const ctx = { mail: c.mail, mails: c.mails, now: c.now, lang: c.lang, owner };
@@ -112,6 +120,15 @@ async function one(c: ThreadCase) {
         : await ask(LAST_SYSTEM, wrapUntrusted(text, "email:reply"), LAST_FORMAT);
   if (text && alone && last?.kind !== "clear" && !(saved && !last))
     why.push(`the reply alone is not clear: ${last?.problem ?? "no reading"}`);
+  // First the limits that hold for everybody, and only then this person.
+  const decision = decide({
+    why: [...why],
+    person: personOf(people, account),
+    address: c.mail.from.match(/[\w.+-]+@[\w.-]+\w/)?.[0] ?? c.mail.from,
+    kind: String(plan.kind),
+    now: Date.parse(c.now),
+  });
+  if (!decision.send) why.splice(0, why.length, ...decision.why);
   const notice = noticeFor(plan, why, ctx);
   return { id: c.id, sent: !why.length, why, text, notice, plan, second, last };
 }

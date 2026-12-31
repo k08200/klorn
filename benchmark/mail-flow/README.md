@@ -368,6 +368,28 @@ node benchmark/mail-flow/simulate-people.mjs   # free
 cd packages/api && npx tsx scripts/mail-flow-detail-bench.ts --set=4 --runs=2   # the price; --run to spend it
 ```
 
+### The tone, and learning in the runner (after sets 13 and 14)
+
+The sentences were written again, warmer and shorter: thanks first, a request as a question,
+one quote on its own line without greeting, name or small talk, a question that was put twice
+quoted once where the later one says it all. The checks were not loosened: on the saved answers
+of sets 8 to 14 the same 110 mails are sent as before and none of the 245 that must stay.
+
+- **Tone:** 48 pairs, old and new in random order, one reader who did not know which was which:
+  the new one was better in all 48.
+- **Content:** two separate readers found 109 of 110 right. A first try had cut the quotes too
+  short: better in 45 of 48, but only 96 of 110 right. It was not kept.
+- `m509` is mended by a rule: when a statement of the account after the promised day shows
+  nothing, the reply says that the money has not arrived. `m556` no longer quotes the other
+  case; one reader still misses the word that the certificate has arrived.
+- **Learning:** the runner asks `personal.mjs` last, by account (`--people`, `--account`), and
+  only for a reply that has passed every common limit. Tests hold thirteen of these limits
+  against somebody who has allowed everything.
+
+A few words were changed after this reading ("by email", "on that site", the closing line when
+they have already said that they close the case). These mails are spent, so this is no pass. **Before the product, two unseen sets in a row are
+due again**, about $0.16 together.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

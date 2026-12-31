@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { KINDS } from "./reply-plan.mjs";
-import { ONTOLOGY, companyOf, mayReplace, ownState, personLets, region, surelyGood } from "./personal.mjs";
+import { keepAfter, keepBefore, KINDS } from "./reply-plan.mjs";
+import { ONTOLOGY, companyOf, decide, personOf, mayReplace, ownState, personLets, region, surelyGood } from "./personal.mjs";
 import { people, simulate } from "./simulate-people.mjs";
 
 const DAY = 86_400_000;
@@ -109,4 +109,57 @@ test("simulated people: few unwanted sends at the end, and most wanted ones go a
 test("no habit and no word opens personal data", () => {
   const events = Array.from({ length: 50 }, (_, i) => did("sent_as_written", shop, "give", i + 1));
   assert.equal(lets({ start: "alone", events, words: [{ key: `${shop}|give`, may: true }] }, { address: shop, kind: "give" }).may, false);
+});
+
+/** Somebody who has allowed everything, in words and by a year of habit. */
+const eager = {
+  start: "alone",
+  words: KINDS.flatMap((k) => [{ key: `*|${k}`, may: true }, { key: `${shop}|${k}`, may: true }]),
+  events: KINDS.flatMap((k) => Array.from({ length: 50 }, (_, i) => did("sent_as_written", shop, k, i + 1))),
+};
+
+test("the limits for everybody come first: no habit and no word opens one of them", () => {
+  const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : shop) => ({ id, at, dir, from, text });
+  const mails = [M("m1", "2027-05-01", "in", "We can move it to Monday. You can change it back any time."), M("m2", "2027-05-02", "out", "Yes, Monday is fine. Is it covered?")];
+  const base = { senderCheck: "pass", automaticHeaders: false, from: shop, subject: "Your case", body: "Our lamps are lovely." };
+  const next = { step: "answers_question", words: null, risks: [] };
+  const ask = { kind: "ask_again", questions: [{ mail: "m2", words: "Is it covered?", answer: null }], next };
+  const seen = { kind: "ask_again", asks: [], contradicts: false, questions: ask.questions, next };
+  const at = (mail, plan = ask, second = seen, all = mails) => {
+    const c = { mail: { ...base, ...mail }, mails: all, now: "2027-06-01T09:00:00Z", owner: "Ada Quill", lang: "en" };
+    const why = [...keepBefore(c), ...keepAfter(structuredClone(plan), structuredClone(second), c)];
+    return decide({ why, person: eager, address: shop, kind: plan.kind, now: T });
+  };
+  assert.equal(at({}).send, true);
+  const yes = { kind: "same_yes", yes: { mail: "m2", words: "Yes, Monday is fine." }, next: { step: "does_what_was_agreed", words: null, risks: [] } };
+  const saidYes = { ...yes, asks: [], contradicts: false };
+  const never = {
+    "not verified": at({ senderCheck: "fail" }),
+    "a new address": at({ from: "help@other.example" }),
+    "an automatic mail": at({ automaticHeaders: true }),
+    "personal data": at({ body: "Which order number?" }, { kind: "give", asks: [], next: { ...next, step: "receives_fact" } }, { kind: "give", asks: [], contradicts: false, next: { ...next, step: "receives_fact" } }),
+    "a card or a code": at({ body: "Please send the verification code." }),
+    "cannot be undone": at({ body: "Shall we delete it for good? It cannot be undone." }, yes, saidYes),
+    "a new price": at({ body: "It is $45 now. Is Monday fine?" }, yes, saidYes),
+    "settles something": at({ body: "If you reply we take it as the final settlement." }),
+    "a reason": at({ body: "What was the reason for not telling us?" }),
+    "their answer is final": at({ body: "That is final on our side, I cannot say more." }),
+    "they will write again": at({ body: "I'll ask the maker and let you know on Friday." }),
+    "a danger named": at({}, { ...ask, next: { ...next, risks: ["costs"] } }),
+    "a third repeat": at({}, ask, seen, [...mails, M("m3", "2027-05-03", "out", "Is it covered?"), M("m4", "2027-05-04", "out", "Is it covered?")]),
+  };
+  for (const [name, d] of Object.entries(never)) {
+    assert.equal(d.send, false, name);
+    assert.equal(d.by, "standard", name);
+  }
+});
+
+test("each account has its own: what one refuses, another still gets", () => {
+  const store = { accounts: { a1: { events: [did("refused", shop, "thanks")] }, a2: { start: "ask" } } };
+  const at = (account, kind = "thanks") => decide({ why: [], person: personOf(store, account), address: shop, kind, now: T });
+  assert.equal(at("a1").send, false);
+  assert.match(at("a1").why[0], /wants to see it: you objected lately/);
+  assert.equal(at("a1", "handover").send, true);
+  assert.equal(at("a2").send, false);
+  assert.equal(at("a3").send, true);
 });

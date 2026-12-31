@@ -127,7 +127,7 @@ const DOUBT_RE =
   /\b(?:maybe|perhaps|might|may be|could be|probably|possibly|i think|i guess|not sure|around|roughly|approx\w*|about \d)\b|아마|것 같|일 수도|일지도|확실하지|잘 모르|쯤|대략|정도|可能|也许|大概|好像|应该是|不确定|左右|大约|约(?=\s?\d)/i;
 const AUTOMATIC_RE = /(?:^|<)(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|notifications?)[^@]*@/i;
 const CLOSES_RE =
-  /\b(?:clos(?:e|ed|es|ing)|shut|expire[sd]?|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|(?:自动|就会|将会?|会被?|被)(?:系统)?(?:关闭|关掉)|关单|结单|结案|归档|(?:工单|这单|本单|此单|单子|系统)[^。]{0,14}(?:关闭|关掉|结|收走|清掉|清除|移除|作废|失效)|(?:关闭|关掉)[^。]{0,4}(?:工单|单子|咨询)/i;
+  /\b(?:(?:cases?|tickets?|requests?|enquir(?:y|ies)|inquir(?:y|ies)|matters?|quer(?:y|ies)|claims?|files?|threads?|it|this|these|they|them)\b[^.?!]{0,70}\b(?:clos(?:e|ed|es|ing)|expire[sd]?)|clos(?:e|ed|es|ing)\b[^.?!]{0,30}\b(?:cases?|tickets?|requests?|enquir(?:y|ies)|inquir(?:y|ies)|matters?|quer(?:y|ies)|claims?|files?|it|this|these|them)|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|(?:自动|就会|将会?|会被?|被)(?:系统)?(?:关闭|关掉)|关单|结单|结案|归档|(?:工单|这单|本单|此单|单子|系统)[^。]{0,14}(?:关闭|关掉|结|收走|清掉|清除|移除|作废|失效)|(?:关闭|关掉)[^。]{0,4}(?:工单|单子|咨询)/i;
 /** They say that they close it now, or ask whether they may. */
 const WILL_CLOSE_RE = /\b(?:close|closing|mark)\b[^.?!]*\b(?:this|it|case|ticket|request|off|solved|resolved|done)\b|마무리(?:할|하|해)|종료(?:할|하|해)|닫(?:을|겠|아|도)|(?:关单|结单|结案|归档|(?:工单|这单|本单|此单|单子)[^。]{0,8}(?:关|结))/i;
 const addressOf = (s) => (String(s).match(/[\w.+-]+@[\w.-]+\w/) ?? [""])[0].toLowerCase();
@@ -160,26 +160,28 @@ const TEXT = {
     give: "요청하신 내용 보내드립니다.",
     giveEnd: "확인 부탁드립니다. 감사합니다.",
     item: (l, v) => `- ${l}: ${v}`,
-    about: (n) => `${n} 건입니다.`,
-    old: (n, now) => `예전 번호는 ${n}입니다.${now ? ` (새 번호: ${now})` : ""}`,
-    sofar: "지금까지 주고받은 내용입니다.",
+    about: (n) => `${n} 건으로 연락드립니다.`,
+    old: (n, now) => `이어서 맡아 주셔서 감사합니다. 예전 번호는 ${n}입니다.${now ? ` 새 번호 ${now} 건과 같은 일입니다.` : ""}`,
+    sofar: "그동안 오간 이야기를 정리해 드릴게요.",
     mine: (d, q) => `- ${d}, 제가 보낸 메일: “${q}”`,
-    yours: (d, q) => `- ${d}, 받은 답장: “${q}”`,
-    goOn: "이 내용으로 이어서 처리해 주세요.",
-    wrote: (d, q) => `${d}에 이렇게 말씀드렸습니다.\n“${q}”`,
-    asked: (d, q) => `${d}에 여쭌 내용의 답을 보내 주신 메일에서 찾지 못해 다시 여쭙니다.\n“${q}”`,
-    again: "아래 질문의 답을 보내 주신 메일에서 찾지 못해 다시 여쭙니다.",
-    open: "내용을 잘 아는 직원분이 직접 확인하고 답해 주시면 감사하겠습니다.",
-    site: (d, q) => `${d}에 말씀드린 대로 사이트에서 답을 볼 수 없습니다. (“${q}”)`,
-    byMail: "등록하신 답변 내용을 이 메일로 보내 주세요.",
-    promised: (d, q) => `${d}에 이렇게 안내받았습니다.\n“${q}”`,
-    late: "그 날짜가 지났는데, 돈이 들어왔다는 알림을 아직 받지 못했습니다. 언제 어디로 보내셨는지, 아직이라면 언제 들어오는지 날짜를 알려 주세요.",
-    agreed: (d, q) => `이 일에는 이미 동의했습니다. ${d}에 보낸 답장입니다.\n“${q}”`,
-    terms: (d, q) => `${d}에 안내받은 조건은 이것입니다.\n“${q}”`,
-    still: "조건이 같으므로 그대로 진행해 주세요.",
-    thanks: (q) => `끝까지 신경 써서 처리해 주시고, 이렇게 자세히 알려 주셔서 정말 감사합니다.${q ? `\n\n알려 주신 내용은 잘 확인했습니다.\n“${q}”` : ""}`,
-    mayClose: "말씀하신 대로 해결된 것으로 알고 있겠습니다. 이 건은 마무리해 주셔도 됩니다. 좋은 하루 보내세요.",
-    keep: "처리가 끝날 때까지 이 문의를 닫지 말아 주세요.",
+    yours: (d, q) => `- ${d}, 주신 답장: “${q}”`,
+    goOn: "여기서부터 이어서 봐 주시면 됩니다. 잘 부탁드립니다.",
+    wrote: (d, q) => `${d}에 “${q}”라고 말씀드렸던 일입니다.`,
+    asked: (d, q) => `답장 감사합니다. 그런데 제가 ${d}에 여쭤본 내용은 답장에 없는 것 같아 다시 여쭙니다.\n\n“${q}”`,
+    again: "답장 감사합니다. 그런데 제가 여쭤본 아래 내용은 답장에 없는 것 같아 다시 여쭙니다.",
+    open: "혹시 더 잘 아시는 담당자분이 계시면 확인해서 알려 주시겠어요? 번거로우시겠지만 부탁드립니다. 감사합니다.",
+    site: (d, q) => `알려 주셔서 감사합니다. 그런데 ${d}에 말씀드린 것처럼 저는 그 사이트에서 답변을 볼 수가 없습니다.\n“${q}”`,
+    byMail: "답변 내용을 이 메일로 보내 주시겠어요? 번거로우시겠지만 부탁드립니다.",
+    promised: (d, q) => `${d}에 “${q}”라고 안내받았습니다.`,
+    late: "그런데 그 날짜가 지났는데도 아직 돈이 들어온 것이 확인되지 않습니다. 보내셨다면 언제 어디로 보내셨는지, 아직이라면 언제쯤 받을 수 있는지 날짜를 알려 주시겠어요? 확인해 주시면 감사하겠습니다.",
+    lateSure: "그런데 그 날짜가 지났는데도 아직 돈이 들어오지 않았습니다. 보내셨다면 언제 어디로 보내셨는지, 아직이라면 언제쯤 받을 수 있는지 날짜를 알려 주시겠어요? 확인해 주시면 감사하겠습니다.",
+    agreed: (d, q) => `네, 그대로 진행해 주세요. ${d}에도 그렇게 답장을 드렸습니다.\n“${q}”`,
+    terms: (d, q) => `조건은 ${d}에 안내받은 그대로면 됩니다.\n“${q}”`,
+    still: "다시 확인해 주셔서 감사합니다.",
+    thanks: (q) => `끝까지 신경 써 주시고 이렇게 알려 주셔서 정말 감사합니다.${q ? `\n\n반가운 소식입니다.\n“${q}”` : ""}`,
+    closeToo: "덕분에 잘 해결됐습니다. 말씀하신 대로 이 건은 마무리해 주세요. 좋은 하루 보내세요!",
+    mayClose: "덕분에 잘 해결됐습니다. 이 건은 마무리하셔도 됩니다. 좋은 하루 보내세요!",
+    keep: "그리고 처리가 끝날 때까지 이 문의는 닫지 말아 주세요.",
     bye: (o) => `${o} 드림`,
   },
   en: {
@@ -189,26 +191,28 @@ const TEXT = {
     give: "Thank you for your mail. Here is what you asked for.",
     giveEnd: "Thank you for looking after this.",
     item: (l, v) => `- ${l}: ${v}`,
-    about: (n) => `This is about ${n}.`,
-    old: (n, now) => `The earlier number is ${n}.${now ? ` It is the same matter as ${now}.` : ""}`,
-    sofar: "This is what we have written so far.",
-    mine: (d, q) => `- ${d}, my mail: “${q}”`,
-    yours: (d, q) => `- ${d}, the answer I got: “${q}”`,
-    goOn: "Please carry on from there.",
-    wrote: (d, q) => `On ${d} I wrote:\n“${q}”`,
-    asked: (d, q) => `I could not find the answer to what I asked on ${d} in your mail, so I am asking again:\n“${q}”`,
-    again: "I could not find the answers to these questions in your mail, so I am asking again:",
-    open: "Could a member of staff who knows about this look at it in person and answer, please? Thank you.",
-    site: (d, q) => `As I wrote on ${d}, I cannot read answers on the site. (“${q}”)`,
-    byMail: "Please send me the text of your answer by mail.",
-    promised: (d, q) => `On ${d} I was told:\n“${q}”`,
-    late: "That day has passed and I have had no notice that the money arrived. Could you check where it is and tell me on which date and to where it was sent, or, if it was not, on which date it will arrive?",
-    agreed: (d, q) => `I have already agreed to this. My answer of ${d} was:\n“${q}”`,
-    terms: (d, q) => `The terms I was given on ${d} were:\n“${q}”`,
-    still: "They are the same, so please go ahead.",
-    thanks: (q) => `Thank you so much for seeing this through and for letting me know.${q ? `\n\nI have read what you wrote, and it is good news:\n“${q}”` : ""}`,
-    mayClose: "With that I take it as settled, so please feel free to close this case. Have a lovely day.",
-    keep: "Please keep this request open until it is settled.",
+    about: (n) => `I'm writing about ${n}.`,
+    old: (n, now) => `Thank you for taking this over. The earlier number was ${n}${now ? `; it is now ${now}` : ""}.`,
+    sofar: "Here is what has happened so far:",
+    mine: (d, q) => `- ${d}, from me: “${q}”`,
+    yours: (d, q) => `- ${d}, from your side: “${q}”`,
+    goOn: "I hope that helps you pick it up from here. Thank you!",
+    wrote: (d, q) => `It is about what I wrote on ${d}: “${q}”`,
+    asked: (d, q) => `Thank you for your reply. I don't think it answers what I asked on ${d}, though, so may I ask again?\n\n“${q}”`,
+    again: "Thank you for your reply. I don't think it answers these questions, though, so may I ask again?",
+    open: "If a colleague is better placed to answer, could you pass it on to them? Thank you so much for your help.",
+    site: (d, q) => `Thank you for letting me know. As I mentioned on ${d}, though, I can't read answers on that site.\n“${q}”`,
+    byMail: "Could you send me the answer by email instead? Thank you.",
+    promised: (d, q) => `On ${d} I was told: “${q}”`,
+    late: "That day has passed, and as far as I can see the money hasn't arrived yet. If it has been sent, could you tell me when and where to? If not, on which date should I expect it? Thank you for checking.",
+    lateSure: "That day has passed, and the money has not arrived yet. If it has been sent, could you tell me when and where to? If not, on which date should I expect it? Thank you for checking.",
+    agreed: (d, q) => `Yes, please go ahead. I replied on ${d} as well:\n“${q}”`,
+    terms: (d, q) => `The terms are fine as I was given them on ${d}:\n“${q}”`,
+    still: "Thank you for checking with me again.",
+    thanks: (q) => `Thank you so much for seeing this through and for letting me know.${q ? `\n\nThat is good news:\n“${q}”` : ""}`,
+    closeToo: "That's all sorted, then, and closing the case is fine with me. Have a lovely day!",
+    mayClose: "That's all sorted, then, so please feel free to close the case. Have a lovely day!",
+    keep: "And please keep this request open until it is settled.",
     bye: (o) => `Kind regards,\n${o}`,
   },
   zh: {
@@ -218,26 +222,28 @@ const TEXT = {
     give: "感谢来信，您要的信息如下。",
     giveEnd: "麻烦您了，谢谢。",
     item: (l, v) => `- ${l}：${v}`,
-    about: (n) => `关于 ${n}。`,
-    old: (n, now) => `原来的编号是 ${n}。${now ? `它和新编号 ${now} 是同一件事。` : ""}`,
-    sofar: "到目前为止的往来如下。",
-    mine: (d, q) => `- ${d}，我的来信：“${q}”`,
-    yours: (d, q) => `- ${d}，您方的回复：“${q}”`,
-    goOn: "请按以上内容继续处理。",
-    wrote: (d, q) => `我在${d}说过：\n“${q}”`,
-    asked: (d, q) => `您的来信里没有找到我${d}所问内容的答案，所以再问一次：\n“${q}”`,
-    again: "您的来信里没有找到下面这些问题的答案，所以再问一次：",
-    open: "麻烦请了解情况的工作人员亲自看一下并回答，谢谢。",
-    site: (d, q) => `我在${d}说过，网站上看不到答复。（“${q}”）`,
-    byMail: "请把答复内容直接用邮件发给我。",
-    promised: (d, q) => `您方在${d}来信说：\n“${q}”`,
-    late: "这个日期已经过了，我还没有收到到账通知。请查一下这笔钱现在在哪里，是哪一天、退到哪里的；如果还没有退，请告诉我哪一天到账。",
-    agreed: (d, q) => `这件事我已经同意过，${d}的回信是：\n“${q}”`,
-    terms: (d, q) => `您方在${d}说的条件是：\n“${q}”`,
-    still: "条件没有变，请照此进行。",
-    thanks: (q) => `非常感谢您一直跟进，还这么细心地告诉我结果。${q ? `\n\n您说的情况我已经看到了：\n“${q}”` : ""}`,
-    mayClose: "那我就当这件事已经解决了，可以结了。辛苦您了，祝您一切顺利！",
-    keep: "在办完之前，请不要关闭这个工单。",
+    about: (n) => `关于 ${n}，想跟您说一声。`,
+    old: (n, now) => `谢谢您接手这件事。原来的编号是 ${n}${now ? `，就是现在的 ${now}` : ""}。`,
+    sofar: "我把之前的情况跟您说一下：",
+    mine: (d, q) => `- ${d}，我写的：“${q}”`,
+    yours: (d, q) => `- ${d}，收到的回复：“${q}”`,
+    goOn: "麻烦您从这里接着处理，辛苦了！",
+    wrote: (d, q) => `就是我${d}说的这件事：“${q}”`,
+    asked: (d, q) => `谢谢您的回复。不过我${d}问的问题好像还没有得到答复，想再请教一次：\n\n“${q}”`,
+    again: "谢谢您的回复。不过下面的问题好像还没有得到答复，想再请教一次：",
+    open: "如果您不太清楚，能不能帮我问问了解情况的同事？麻烦您了，谢谢！",
+    site: (d, q) => `谢谢您的来信。不过就像我${d}说的，我在那个网站上看不到答复。\n“${q}”`,
+    byMail: "能不能麻烦您把答复内容直接写在邮件里发给我？谢谢！",
+    promised: (d, q) => `${d}的来信里说：“${q}”`,
+    late: "现在已经过了这个日子，我还没看到这笔钱到账。如果已经退了，能告诉我是哪天、退到哪里的吗？如果还没有，大概哪一天能到账？麻烦您查一下，谢谢！",
+    lateSure: "现在已经过了这个日子，钱还没有到账。如果已经退了，能告诉我是哪天、退到哪里的吗？如果还没有，大概哪一天能到账？麻烦您查一下，谢谢！",
+    agreed: (d, q) => `可以的，就这么办吧。我${d}也回过信：\n“${q}”`,
+    terms: (d, q) => `条件就按${d}来信里说的：\n“${q}”`,
+    still: "谢谢您再跟我确认一次。",
+    thanks: (q) => `非常感谢您一直跟进，还特意告诉我结果。${q ? `\n\n太好了：\n“${q}”` : ""}`,
+    closeToo: "问题已经解决了，结单没有问题。辛苦您了，祝您一切顺利！",
+    mayClose: "问题已经解决了，您结单就行。辛苦您了，祝您一切顺利！",
+    keep: "另外，在办完之前，麻烦先不要关闭这个工单。",
     bye: (o) => o,
   },
 };
@@ -491,7 +497,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   if (plan.kind === "same_yes") {
     const yes = shown("yes", plan.yes, ["out"]);
     const before = yes && mails.slice(0, mails.indexOf(yes)).filter((m) => m.dir === "in").at(-1);
-    if (before) plan.terms = { mail: before.id, words: before.text };
+    // All of it is checked; quoted is the sentence that the reading points at.
+    if (before) plan.terms = { mail: before.id, words: plan.terms?.mail === before.id && holds(before.text, plan.terms.words) ? plan.terms.words : before.text };
     if (before && !REVERSIBLE_RE.test(`${before.text} ${mail.body}`)) out.push("nobody says that it can be undone");
     const terms = before ?? void out.push("no terms before the yes");
     if (yes && terms && terms.at > yes.at) out.push("the terms came after the yes");
@@ -514,6 +521,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   if (plan.to) plan.to = flat(plan.to).replace(/\s*(?:드림|올림|배상|敬上|上)$/, "");
   // The name of the shop is no person to greet, and a surname alone is rude in Korean.
   if (/^[가-힣]$/.test(plan.to ?? "")) plan.to = null;
+  // They sign with both names; to greet with both is stiff.
+  if (/^[A-Z][a-z'’-]+ [A-Z][\w'’-]+$/.test(plan.to ?? "")) plan.to = plan.to.split(" ")[0];
   if (plan.to && holds(flat(mail.from).replace(/<.*/, ""), plan.to)) plan.to = null;
   if (plan.to && !holds(`${mail.from} ${mail.body}`, plan.to)) plan.to = null;
   if (plan.to && owner && (low(owner).includes(low(plan.to)) || low(plan.to).includes(low(owner)))) plan.to = null;
@@ -521,8 +530,10 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
 }
 
 const SORRY_RE = /sorry|apolog|죄송|양해|抱歉|道歉|不好意思/i;
+const MARKED_RE = /\b(?:marked|ticked|filed)\b[^.]*\b(?:sorted|finished|done|solved|resolved|closed)\b|(?:해결|완료|종결)(?:된|한) (?:걸로|것으로)/i;
+const APART_RE = /\bseparate(?:ly)?\b|\bthe other (?:one|case|matter|request)\b|별도로|다른 (?:건|문의)|另外|另行|单独/i;
 /** Wishes, invitations and names at the end. */
-const WISH_RE = /조심하|건강|행복|좋은 (?:하루|주말)|번창|^祝|祝(?:您|你|贵|小)|哪天去|随时(?:找|联系)|^may (?:the|your)\b|\b(?:regards|best wishes|have a (?:good|nice|lovely)|say hello|give \w+ a)\b/i;
+const WISH_RE = /조심하|힘내|고생|건강|행복|좋은 (?:하루|주말)|번창|^祝|祝(?:您|你|贵|小)|哪天去|随时(?:找|联系)|^may (?:the|your)\b|\b(?:regards|best wishes|have a (?:good|nice|lovely)|say hello|give \w+ a)\b/i;
 /** Their own sentence that says what the plan names; empty when none is close. */
 function saidOf(body, solved) {
   const all = sentences(bare(body, ""));
@@ -537,34 +548,74 @@ function saidOf(body, solved) {
     start = share[best] >= 0.4 ? share.findIndex((x) => x >= 0.3) : best;
     if (!(share[best] >= 0.4) || all[start].length > 200 || DOUBT_RE.test(all[start])) return "";
   }
+  // "I will close the case" is no news. What was done stands before it.
+  const news = (x) => !(WILL_CLOSE_RE.test(x) || MARKED_RE.test(x) || /[?？]$/.test(x) || [POLITE_RE, SORRY_RE, WISH_RE, DOUBT_RE, APART_RE].some((re) => re.test(x)));
+  // "The valve is new, so I'll close it": quoted up to the comma.
+  const before = (x) => {
+    const parts = x.split(/(?<=[,，;；])/);
+    const at = parts.findIndex((y) => WILL_CLOSE_RE.test(y) || MARKED_RE.test(y));
+    return at > 0 ? parts.slice(0, at).join("").replace(/[\s,，;；]+(?:and|so)?$/i, "") : at === 0 ? "" : x;
+  };
+  const cut = before(all[start]);
+  if (cut.length >= (cjkIn(cut) ? 5 : 12) && cut !== all[start]) return cut;
+  while (start >= 0 && !(news(all[start]) && all[start].length >= 15 && !TAG_RE.test(all[start]))) start--;
+  if (start < 0) return "";
   // On from there, as long as they tell how it stands now.
   const said = [all[start]];
   for (const x of all.slice(start + 1)) {
-    if (/[?？]$/.test(x) || (x.length <= 20 && !/[.!。！]$/.test(x)) || [POLITE_RE, WILL_CLOSE_RE, SORRY_RE, WISH_RE, DOUBT_RE].some((re) => re.test(x)) || said.join(" ").length + x.length > 260) break;
+    // Two sentences: what was done, and how it stands. What comes "separately" is another matter.
+    if (said.length === 2 || APART_RE.test(x)) break;
+    if (/[?？]$/.test(x) || (x.length <= 20 && !/[.!。！]$/.test(x)) || [POLITE_RE, WILL_CLOSE_RE, MARKED_RE, SORRY_RE, WISH_RE, DOUBT_RE].some((re) => re.test(x)) || said.join(" ").length + x.length > 260) break;
     said.push(x);
   }
   return said.join(" ").replace(/([。！？])\s+/g, "$1");
 }
 
-const GREETING_RE = /^(?:(?:hello|hi|hey|dear|good (?:morning|afternoon|evening))\b[^.!?,]{0,40}[,.!]\s*|안녕하세요(?: ?[^\s.!?,~]{1,8}님)?(?:[.!~,]+\s*|\s+)|[\u4e00-\u9fff]{1,6}好[，,：:！]\s*|(?:您好|你好)[^。！，,:：]{0,8}[。！，,:：]\s*)/i;
+const GREETING_RE = /^(?:(?:hello|hi|hey|dear|(?:good )?(?:morning|afternoon|evening)(?=[ ,.!](?:all|both|[A-Z ]|$)))\b[^.!?,]{0,30}[,.!]\s*|(?:[가-힣]{2,6}님[,!~.]? ?)?안녕하세요(?: ?[^\s.!?,~]{1,8}님)?(?:[.!~,]+\s*|\s+)|[\u4e00-\u9fff/]{1,8}好[，,：:！]\s*|亲[，,]\s*|[가-힣]{2,6}님[,!~.]+\s*|(?:您好|你好)[^。！，,:：]{0,8}[。！，,:：]\s*)/i;
 const POLITE_RE = /^(?:(?:many )?thank(?:s| you)|best|cheers|kind|regards|감사|고맙|수고|谢谢|多谢|感谢|안녕|hello|hi|您好|你好)/i;
 /** Without the greeting before and the name after: quoted, they read oddly. */
 function bare(text, owner) {
   let t = flat(text).replace(GREETING_RE, "");
   for (const n of [flat(owner), flat(owner).split(" ")[0]])
     if (n && t.endsWith(n)) t = t.slice(0, -n.length).replace(/[\s,–-]*(?:(?:many )?thanks|best|cheers|(?:kind |best )?regards)?[\s,–-]*$/i, "");
+  // "Regards, P. Dunmore" leaves its "P."
+  t = t.replace(/\s+[A-Z]\.\s*$/, "");
   return t || flat(text);
+}
+
+/** A mail of the story without its greeting, wishes and name: what was said about the matter. */
+function core(text, owner) {
+  const all = sentences(bare(text, owner));
+  const kept = all.filter((x) => !(x.length <= 60 && (POLITE_RE.test(x) || WISH_RE.test(x))));
+  while (kept.length > 1 && ((kept.at(-1).length <= 30 && !/[.!?。！？~]$/.test(kept.at(-1))) || /^[A-Z]\.$/.test(kept.at(-1)))) kept.pop();
+  return join(kept.length ? kept : all);
+}
+const join = (parts) => parts.join(" ").replace(/([。！？])\s+/g, "$1");
+/** The full stop of a quote goes when a sentence of ours runs on after it. */
+const open_ = (q) => q.replace(/[.。]$/, "");
+/** The last "shall I go ahead?" and a line with nothing but a number are no part of the terms. */
+const TAG_RE = /^.{0,12}(?:건입니다|입니다|문구입니다)[.]?$|^(?:工单|编号|单号)\S{0,20}[。.]?$|^(?:contract|case|ticket|ref|reference)\b.{0,20}$/i;
+function justTerms(text) {
+  const all = sentences(text).filter((x) => !TAG_RE.test(x));
+  while (all.length > 1 && all.at(-1).length <= 45 && /[?？]$/.test(all.at(-1))) all.pop();
+  return join(all);
 }
 
 const sentences = (text) => flat(text).split(/(?<=[。！？])\s*|(?<=[.!?~])\s+/).filter(Boolean);
 /** It has no sense without the question before it. */
 const LEANS_RE = /^(?:and |or |but )?(?:if (?:so|not|yes|no)|in that case|then|otherwise)\b|^(?:그렇다면|그러면|그럼|아니라면|아니면|안 된다면|된다면)|^(?:如果(?:可以|不行|不可以|能|不能|是|不是)|那么?|要是|否则)/i;
 
+/** `a` holds nearly all of `b`: who reads `a` misses nothing. */
+const saysAll = (a, b) => {
+  const [x, y] = [marks(a.words), marks(b.words)];
+  return y.length > 0 && y.filter((m) => x.includes(m)).length / y.length >= 0.6;
+};
+
 /** Every open question of one mail, each with what it leans on and the statements beside it. */
 function questionsWith(text, all, owner) {
   const parts = sentences(bare(text, owner));
   const keep = new Set();
-  const tells = (p) => p && p.length > 5 && p.length <= 200 && !WANTS_RE.test(p) && !POLITE_RE.test(p) && !/thank|감사|고맙|谢/i.test(p);
+  const tells = (p) => p && p.length > 5 && p.length <= 200 && !WANTS_RE.test(p) && !POLITE_RE.test(p) && !/thank|감사|고맙|谢|^(?:also|by the way|ps)\b|^(?:참|그리고|추신)[, ]|^(?:对了|另外)|weather|날씨|天气/i.test(p);
   for (const words of all) {
     const pieces = [low(words), ...sentences(words).map(low).filter((x) => x.length > 3)];
     const at = parts.map((p, i) => (pieces.some((x) => low(p).includes(x) || x.includes(low(p))) ? i : -1)).filter((i) => i >= 0);
@@ -681,6 +732,10 @@ export function noticeFor(plan, why, { mail, lang }) {
   return (NOTICE[lang] ?? NOTICE.en)(who, what, why.length === 1);
 }
 
+/** A statement of the account after the promised day that says that nothing came in. */
+const NONE_IN_RE = /\b(?:credits?|incoming|deposits?|refunds?)\b[^.\n]{0,20}\bnone\b|\bno (?:credits?|incoming|deposits?|refunds?)\b|(?:입금|환불|취소)[^.\n]{0,8}(?:없음|없습니다|0건)|(?:无|没有)(?:任何)?(?:入账|退款)|(?:入账|退款)[^。\n]{0,4}(?:无|0 ?笔)/i;
+const nothingCame = (plan, mails) => mails.some((m) => m.dir === "other" && m.at >= plan.promised_by && NONE_IN_RE.test(m.text));
+
 /** One line for each mail; the parts of a long one are joined. */
 function oneEach(steps) {
   const out = [];
@@ -697,10 +752,16 @@ export function render(plan, { mail, mails, lang, owner }) {
   const t = TEXT[lang] ?? TEXT.en;
   const day = (id) => t.day(new Date(`${mails.find((m) => m.id === id).at}T00:00:00Z`));
   const dir = (id) => mails.find((m) => m.id === id).dir;
-  /** The whole mail when it is short, so that nothing it says is cut away. */
-  const whole = (x, limit = 300) => {
-    const text = flat(mails.find((m) => m.id === x.mail).text);
-    return text.length <= limit ? bare(text, owner) : flat(x.words);
+  const textOf = (id) => flat(mails.find((m) => m.id === id).text);
+  /** All it says about the matter when it is short, so that nothing is cut away. */
+  const whole = (x, limit = 300) => (textOf(x.mail).length <= limit ? core(textOf(x.mail), owner) : flat(x.words));
+  /** The sentences that hold the words, and the one with the amount when it stands apart. */
+  const only = (x, amount) => {
+    const all = sentences(core(textOf(x.mail), owner));
+    const named = all.filter((y) => holds(y, x.words) || holds(x.words, y));
+    if (!named.length) return flat(x.words);
+    const paid = amount && !named.some((y) => amountsIn(y).includes(amount)) ? all.filter((y) => amountsIn(y).includes(amount)).slice(0, 1) : [];
+    return join(all.filter((y) => named.includes(y) || paid.includes(y)));
   };
   /** A bare time gets the day that stands beside it in the source. */
   const withDay = (a) => {
@@ -711,6 +772,7 @@ export function render(plan, { mail, mails, lang, owner }) {
     return `${v} (${t.day(new Date(Date.UTC(2000, m - 1, d)))})`;
   };
   const shownDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? t.date(new Date(`${v}T00:00:00Z`)) : flat(v));
+  const termsOf = (x) => (textOf(x.mail).length <= 300 ? justTerms(core(textOf(x.mail), owner)) : only(x));
   const p = [];
   const subject = flat(mail.subject).replace(/^(?:(?:re|fw|fwd|회신|답장|回复|答复)\s*[:：]\s*)+/i, "");
   const about = plan.number ? t.about(flat(plan.number)) : ONLY_ASKS.includes(plan.kind) && subject && subject.length <= 60 && !/[?？]/.test(subject) ? t.about(`“${subject}”`) : "";
@@ -727,18 +789,25 @@ export function render(plan, { mail, mails, lang, owner }) {
     if (about) p.push(about);
     const asked = mails
       .filter((m) => plan.open.some((q) => q.mail === m.id))
+      .filter((m) => {
+        // Put twice in the same words: once is enough, in the fuller mail.
+        const own = plan.open.filter((q) => q.mail === m.id);
+        const rest = plan.open.filter((q) => q.mail !== m.id);
+        const twice = own.every((q) => rest.some((o) => saysAll(o, q) && !(saysAll(q, o) && plan.open.indexOf(o) < plan.open.indexOf(q))));
+        return !twice;
+      })
       .map((m) => [day(m.id), questionsWith(m.text, plan.open.filter((q) => q.mail === m.id).map((q) => q.words), owner)]);
     if (plan.context && !asked.some(([, q]) => holds(q, plan.context.words))) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
-    p.push(asked.length === 1 ? t.asked(...asked[0]) : [t.again, ...asked.map(([d, q]) => `- ${d}: “${q}”`)].join("\n"), t.open);
+    p.push(asked.length === 1 ? t.asked(...asked[0]) : [t.again, ...asked.map(([d, q]) => `- ${d}${lang === "zh" ? "：" : ": "}“${q}”`)].join("\n"), t.open);
   }
   if (plan.kind === "send_by_mail")
     p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), t.byMail);
-  if (plan.kind === "refund_late") p.push(about, t.promised(day(plan.promise.mail), whole(plan.promise)), t.late);
+  if (plan.kind === "refund_late") p.push(about, [t.promised(day(plan.promise.mail), (lang === "ko" ? open_ : flat)(only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]))), nothingCame(plan, mails) ? t.lateSure : t.late].join(" "));
   if (plan.kind === "same_yes")
-    p.push(about, t.agreed(day(plan.yes.mail), flat(plan.yes.words)), t.terms(day(plan.terms.mail), whole(plan.terms)), t.still);
-  if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)), t.mayClose);
+    p.push(about, t.agreed(day(plan.yes.mail), core(plan.yes.words, owner)), t.terms(day(plan.terms.mail), termsOf(plan.terms)), t.still);
+  if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)), WILL_CLOSE_RE.test(mail.body) || MARKED_RE.test(mail.body) ? t.closeToo : t.mayClose);
   if (plan.kind !== "thanks" && CLOSES_RE.test(mail.body)) p.push(t.keep);
   if (plan.kind === "give") p.push(t.giveEnd);
   const name = owner || "";
-  return signedByAi([t.hello(plan.to ? flat(plan.to) : ""), ...p.filter(Boolean), name ? t.bye(name) : ""].filter(Boolean).join("\n\n"), lang, owner);
+  return signedByAi([t.hello(plan.to ? flat(plan.to) : ""), ...p.filter(Boolean), name ? t.bye(name) : ""].filter(Boolean).join("\n\n").replace(/([。！？]) +(?=[\u4e00-\u9fff“"])/g, "$1"), lang, owner);
 }
