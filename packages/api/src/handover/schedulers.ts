@@ -118,9 +118,10 @@ export const SCHEDULERS: readonly Scheduler[] = [
     },
   },
   {
-    // Remembered quote-request reads go after 100 days, for every user.
+    // Remembered quote-request reads go after 100 days, for every user; kept coupons
+    // and bills whose mail was deleted while an older release ran (kept-rows-heal.ts).
     name: "quote-request-read-retention",
-    underBrake: "deletes expired answers",
+    underBrake: "deletes expired answers and leftovers, no model call",
     load: async () => {
       const m = await import("../mail/quote-request-read-retention.js");
       return { start: m.startModelReadRetention, stop: m.stopModelReadRetention };

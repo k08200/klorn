@@ -23,7 +23,13 @@ import type { InboxProviderName } from "./inbox-credentials.js";
 import { takesKept } from "./kept-rows.js";
 import { INLINE_LIMIT, relabelRows, UNDO_STEP_OF } from "./mail-action-apply.js";
 import { runInBackground, STALE_CLAIM_MS } from "./mail-action-drain.js";
-import { LEAVES_INBOX, MAIL_ACTIONS, type MailAction, settleItems } from "./mail-action-ledger.js";
+import {
+  LEAVES_INBOX,
+  MAIL_ACTIONS,
+  type MailAction,
+  settleItems,
+  UNDO_ITEM_STATUSES,
+} from "./mail-action-ledger.js";
 import { type RunTarget, runProviderStep } from "./mail-action-runners.js";
 
 export type UndoResult =
@@ -53,9 +59,6 @@ interface UndoBatch {
   tookKept: boolean;
   createdAt: Date;
 }
-
-/** The items an undo of their batch would try to bring back. */
-export const UNDO_ITEM_STATUSES = ["DONE", "UNDO_FAILED"];
 
 /** Bring one restored mail's row back under its old id. True when it is back. */
 async function resyncOne(
