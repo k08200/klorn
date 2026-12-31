@@ -34,7 +34,7 @@ import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
 import { openExternal } from "../../../lib/native/shell";
-import { maySendOwnMail, sendRefusalOf } from "../../../lib/own-send";
+import { maySendOwnMail, sendRefusalOf, sendsOnFree } from "../../../lib/own-send";
 import { isFreeUser } from "../../../lib/pro-moments";
 import { queryKeys } from "../../../lib/query-keys";
 import { blockMovedExisting } from "../../../lib/sender-blocks";
@@ -2109,7 +2109,7 @@ function ReplyDraftBox({
             })
           : t("emailDetail.replyDraft.saveGmailDraft")}
       {/* Free sends the mail itself; the Gmail draft stays Pro, and says so. */}
-      {isFreeUser(replyUser) && maySendOwnMail(replyUser) && " · Pro"}
+      {sendsOnFree(replyUser) && " · Pro"}
     </button>
   );
 
@@ -2171,8 +2171,10 @@ function ReplyDraftBox({
               !canSend
                 ? "emailDetail.replyDraft.cannotSend"
                 : !maySendOwnMail(replyUser)
-                  ? "proOffer.replyDrafts"
-                  : "emailDetail.replyDraft.subtitle",
+                  ? "ownSend.pro"
+                  : isFreeUser(replyUser) && !sendsOnFree(replyUser)
+                    ? "proOffer.replyDrafts"
+                    : "emailDetail.replyDraft.subtitle",
             )}
           </p>
         </div>

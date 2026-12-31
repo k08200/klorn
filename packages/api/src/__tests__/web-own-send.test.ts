@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { maySendOwnMail, ownSendRefusal, sendRefusalOf } from "../../../web/src/lib/own-send";
+import {
+  maySendOwnMail,
+  ownSendRefusal,
+  sendRefusalOf,
+  sendsOnFree,
+} from "../../../web/src/lib/own-send";
 import { translations } from "../../../web/src/lib/translate";
 import { FREE_OWN_SEND_RECIPIENTS } from "../mail/free-send-count.js";
 
@@ -11,17 +16,23 @@ const full = {
 };
 const err = (status: number, body: object) => new Error(`API ${status}: ${JSON.stringify(body)}`);
 
-describe("maySendOwnMail", () => {
+describe("who may send", () => {
   it("is the server's answer", () => {
     expect(maySendOwnMail({ entitled: false, canSendOwnMail: true })).toBe(true);
     expect(maySendOwnMail({ entitled: false, canSendOwnMail: false })).toBe(false);
   });
 
-  it("follows `entitled` on an older API, and says nothing while nothing is known", () => {
-    expect(maySendOwnMail({ entitled: false })).toBe(false);
-    expect(maySendOwnMail({ entitled: true })).toBe(true);
-    expect(maySendOwnMail({})).toBe(true);
-    expect(maySendOwnMail(null)).toBe(true);
+  it("an older API does not say, so nothing is told beforehand", () => {
+    for (const user of [{ entitled: false }, { entitled: true }, {}, null]) {
+      expect(maySendOwnMail(user)).toBe(true);
+      expect(sendsOnFree(user)).toBe(false);
+    }
+  });
+
+  it("only a Free user the server lets send sends on Free", () => {
+    expect(sendsOnFree({ entitled: false, canSendOwnMail: true })).toBe(true);
+    expect(sendsOnFree({ entitled: false, canSendOwnMail: false })).toBe(false);
+    expect(sendsOnFree({ entitled: true, canSendOwnMail: true })).toBe(false);
   });
 });
 

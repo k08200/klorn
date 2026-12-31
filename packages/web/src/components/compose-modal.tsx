@@ -84,10 +84,11 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
   const [files, setFiles] = useState<File[]>(initial.files);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Who may not send is told so from the start; a 403 ENTITLEMENT_REQUIRED says it too.
+  // Who may not send is told so before they write; a refused send (403
+  // ENTITLEMENT_REQUIRED) says it next to the button instead.
   const ownSend = useOwnSend();
-  const [refused, setRefused] = useState(false);
-  const proGated = refused || !ownSend.allowed;
+  const [proGated, setProGated] = useState(false);
+  const toldFirst = !ownSend.allowed && !proGated;
   const toInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -245,7 +246,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
 
     setSending(true);
     setError(null);
-    setRefused(false);
+    setProGated(false);
     markComposeDraftSending(draftId, true);
     const failed = (message: string) => {
       markComposeDraftSending(draftId, false);
@@ -280,7 +281,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
         // Expected for a FREE user, not a fault: no Sentry event.
         if (isEntitlementResponse(res.status, payload)) {
           markComposeDraftSending(draftId, false);
-          setRefused(true);
+          setProGated(true);
           setSending(false);
           if (!mounted.current) toast(t("compose.toast.kept"), "info");
           return;
@@ -350,8 +351,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
-            {/* First: whoever cannot send reads it before they write. */}
-            {proGated && <ProFeatureNotice id={`${titleId}-plan`} messageKey="ownSend.pro" />}
+            {toldFirst && <ProFeatureNotice id={`${titleId}-plan`} messageKey="ownSend.pro" />}
             {choosesFrom && (
               <FromPicker options={options} value={from} onChange={setPicked} disabled={sending} />
             )}
@@ -368,7 +368,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
                 id="compose-to"
                 ref={toInputRef}
                 type="email"
-                aria-describedby={proGated ? `${titleId}-plan` : undefined}
+                aria-describedby={toldFirst ? `${titleId}-plan` : undefined}
                 inputMode="email"
                 autoComplete="email"
                 value={to}
@@ -446,6 +446,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
               </p>
             )}
             {error && <ErrorAlert>{error}</ErrorAlert>}
+            {proGated && <ProFeatureNotice />}
           </div>
 
           <SendWaiting sending={sending} className="px-5 pb-3" />

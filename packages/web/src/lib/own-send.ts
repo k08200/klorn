@@ -16,9 +16,17 @@ const UNAVAILABLE = "FREE_SEND_UNAVAILABLE";
 
 type Sender = { entitled?: boolean; canSendOwnMail?: boolean } | null | undefined;
 
-/** An older API does not say; `entitled` is what its send routes ask. Unknown = say nothing. */
+/**
+ * False only when the server said so. An older API does not say: then nothing is
+ * told beforehand, and its refusal of the send is shown as ever.
+ */
 export function maySendOwnMail(user: Sender): boolean {
-  return user?.canSendOwnMail ?? user?.entitled !== false;
+  return user?.canSendOwnMail !== false;
+}
+
+/** On Free, and the server lets them send: what drafts for them stays Pro. */
+export function sendsOnFree(user: Sender): boolean {
+  return user?.entitled === false && user.canSendOwnMail === true;
 }
 
 /** The fields of a refused send that decide what is said. */

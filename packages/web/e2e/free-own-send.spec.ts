@@ -3,9 +3,9 @@ import { expect, type Page, test } from "@playwright/test";
 /**
  * A Free user and the mail they write themselves. The server says who may send
  * (`canSendOwnMail`): with it, Home, a mail, a new mail and Forward send with no
- * Pro notice in the way; without it, the notice stands there before a word is
- * written. A full day (429) is said in words and the text stays. Every API call
- * is mocked.
+ * Pro notice in the way; when it says no, the notice stands there before a word
+ * is written. A server that does not say yet is met as before. A full day (429)
+ * is said in words and the text stays. Every API call is mocked.
  */
 
 const PRO = {
@@ -29,7 +29,9 @@ const PRO = {
 };
 const FREE_OPEN = { ...PRO, plan: "FREE", entitled: false };
 const FREE_CLOSED = { ...FREE_OPEN, canSendOwnMail: false };
-type User = typeof PRO;
+/** What a server from before this says of a Free user. */
+const FREE_OLD_SERVER = { ...FREE_OPEN, canSendOwnMail: undefined };
+type User = Omit<typeof PRO, "canSendOwnMail"> & { canSendOwnMail?: boolean };
 
 const MAIL = {
   id: "e-1",
@@ -141,7 +143,15 @@ async function start(page: Page, user: User, path: string, over = false, lang: L
       "/api/notifications/alert-endpoints": { endpoints: [] },
       "/api/chat/conversations": { conversations: [] },
       "/api/chat/pending-actions": { actions: [] },
-      "/api/billing/status": { plan: user.plan, freeOwnSend: user.canSendOwnMail },
+      "/api/billing/status": {
+        plan: user.plan,
+        planName: "Free",
+        messageCount: 0,
+        messageLimit: 0,
+        tokenUsage: 0,
+        estimatedCost: 0,
+        freeOwnSend: user.canSendOwnMail,
+      },
     };
     return json(fixed[pathname] ?? {});
   });
@@ -157,6 +167,7 @@ interface Way {
   send: (page: Page, lang: Lang) => Promise<void>;
 }
 const SEND = { en: "Send", ko: "보내기", zh: "发送" };
+const ASK = { en: "Send this email?", ko: "이 메일을 보낼까요?", zh: "发送这封邮件？" };
 const composeForm = async (area: ReturnType<Page["locator"]>) => {
   await area.locator('input[type="email"]').fill("dana@example.com");
   await area.locator('input[type="text"]').fill("Hello");
@@ -198,7 +209,8 @@ const WAYS: Record<string, Way> = {
       const dialog = page.getByRole("dialog").filter({ has: page.locator("#compose-to") });
       await composeForm(dialog);
       await dialog.getByRole("button", { name: SEND[lang], exact: true }).click();
-      await page.getByRole("dialog").last().getByRole("button").last().click();
+      const ask = page.getByRole("dialog", { name: ASK[lang] });
+      await ask.getByRole("button", { name: SEND[lang], exact: true }).click();
     },
   },
   Forward: {
@@ -250,11 +262,32 @@ for (const [name, way] of Object.entries(WAYS)) {
       await expect(area.getByText("Sending mail from Klorn is part of Pro.")).toBeVisible();
       const link = notice(area);
       await expect(link).toHaveCount(1);
-      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-      const described = await area.locator("[aria-describedby]").first().getAttribute("aria-describedby");
+      // Once the window has grown to its size: it opens a little smaller.
+      await expect.poll(async () => (await link.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      const described = await area
+        .locator("[aria-describedby]")
+        .first()
+        .getAttribute("aria-describedby");
       await expect(page.locator(`[id="${described}"]`)).toContainText("part of Pro");
       expect(sent).toEqual([]);
     });
+
+    for (const [who, user] of [
+      ["Free, closed", FREE_CLOSED],
+      ["Free, a server that does not say yet", FREE_OLD_SERVER],
+    ] as const) {
+      test(`${who}: a refused send says it by the button, and the words stay`, async ({ page }) => {
+        const sent = await start(page, { ...user, ...way.user }, way.path);
+        const { area, words } = await way.open(page, "en");
+        await expect(notice(area)).toHaveCount(user === FREE_CLOSED ? 1 : 0);
+        await area.locator(words).fill(WORDS);
+        await way.send(page, "en");
+        await expect(area.getByText("This is a Pro feature.")).toBeInViewport();
+        await expect(notice(area)).toHaveCount(1);
+        await expect(area.locator(words)).toHaveValue(WORDS);
+        expect(sent).toHaveLength(1);
+      });
+    }
 
     for (const lang of ["en", "ko", "zh"] as const) {
       test(`Free over the limit (${lang}): the limit and the time are said, the words stay`, async ({
@@ -275,7 +308,10 @@ for (const [name, way] of Object.entries(WAYS)) {
 
 test.describe("a reply in the reader", () => {
   const reply = async (page: Page) => {
-    await page.getByRole("button", { name: /^Reply/ }).first().click();
+    await page
+      .getByRole("button", { name: /^Reply/ })
+      .first()
+      .click();
     const box = page.locator("#email-reply-body");
     await expect(box).toBeVisible();
     return box;
@@ -284,15 +320,23 @@ test.describe("a reply in the reader", () => {
   test("Free, open: sends; only the drafting button says Pro", async ({ page }) => {
     const sent = await start(page, FREE_OPEN, "/email/e-1?markRead=false");
     const box = await reply(page);
-    await expect(page.getByText("Reply drafts you approve and send are part of Pro.")).toHaveCount(0);
+    await expect(page.getByText("Reply drafts you approve and send are part of Pro.")).toHaveCount(
+      0,
+    );
     await expect(page.getByRole("button", { name: "Draft reply · Pro" }).first()).toBeVisible();
     await box.fill(WORDS);
-    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await page.getByRole("button", { name: "Send this reply" }).click();
     await expect.poll(() => sent).toEqual(["/api/email/send"]);
   });
 
   test("Free, closed: told before writing", async ({ page }) => {
     await start(page, FREE_CLOSED, "/email/e-1?markRead=false");
+    await reply(page);
+    await expect(page.getByText("Sending mail from Klorn is part of Pro.")).toBeVisible();
+  });
+
+  test("Free, a server that does not say yet: the line of before", async ({ page }) => {
+    await start(page, FREE_OLD_SERVER, "/email/e-1?markRead=false");
     await reply(page);
     await expect(
       page.getByText("Reply drafts you approve and send are part of Pro."),
@@ -303,17 +347,39 @@ test.describe("a reply in the reader", () => {
     await start(page, FREE_OPEN, "/email/e-1?markRead=false", true);
     const box = await reply(page);
     await box.fill(WORDS);
-    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await page.getByRole("button", { name: "Send this reply" }).click();
     await expect(page.getByRole("alert").filter({ hasText: LIMIT_WORDS.en }).first()).toBeVisible();
     await expect(box).toHaveValue(WORDS);
   });
 });
 
-test("the plan page lists it under Free only while it is open", async ({ page }) => {
-  await start(page, { ...FREE_OPEN, shellV3: false }, "/billing");
-  await expect(page.getByRole("listitem").filter({ hasText: "Send your own mail" })).toHaveCount(1);
-  await expect(page.getByText("Reply drafts you approve and send", { exact: true })).toBeVisible();
-  await start(page, { ...FREE_CLOSED, shellV3: false }, "/billing");
-  await expect(page.getByText("Reply drafts you approve and send", { exact: true })).toBeVisible();
-  await expect(page.getByText("Send your own mail")).toHaveCount(0);
+test("Home, Suggest answers on Free: the refusal says that it is Pro", async ({ page }) => {
+  await start(page, FREE_OPEN, "/today");
+  await page.route("**/api/email/e-1/answer-choices*", (route) =>
+    route.fulfill({ status: 403, json: { error: "x", code: "ENTITLEMENT_REQUIRED" } }),
+  );
+  await expect(page.getByText("This is a Pro feature.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Suggest answers" }).click();
+  await expect(page.getByText("This is a Pro feature.")).toBeVisible();
+  await expect(page.locator('a[href="/billing"]')).toBeVisible();
+  // Their own words still go.
+  await expect(page.getByRole("button", { name: "Write my own" })).toBeVisible();
 });
+
+for (const shellV3 of [false, true]) {
+  const where = shellV3 ? "in Settings" : "on its own page";
+  test(`the plan list, ${where}: names it under Free only while it is open`, async ({ page }) => {
+    const line = page.getByRole("listitem").filter({ hasText: "Send your own mail" });
+    const pro = page.getByRole("listitem").filter({ hasText: "Reply drafts you approve and send" });
+    await start(page, { ...FREE_OPEN, shellV3 }, "/billing");
+    await expect(pro).toHaveCount(1);
+    await expect(line).toHaveCount(1);
+    await expect(page.getByText("to up to 50 people in 24 hours", { exact: false })).toHaveCount(1);
+    for (const user of [FREE_CLOSED, FREE_OLD_SERVER]) {
+      await start(page, { ...user, shellV3 }, "/billing");
+      await expect(pro).toHaveCount(1);
+      await expect(line).toHaveCount(0);
+      await expect(page.getByText("50 people", { exact: false })).toHaveCount(0);
+    }
+  });
+}

@@ -122,8 +122,9 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
   const [draft, setDraft] = useState<ForwardDraft>(() => forwardDraft(email.id));
   const [error, setError] = useState<string | null>(null);
   const ownSend = useOwnSend();
-  const [refused, setRefused] = useState(false);
-  const proGated = refused || !ownSend.allowed;
+  const [proGated, setProGated] = useState(false);
+  // Before they write; a refused send says it next to the button instead.
+  const toldFirst = !ownSend.allowed && !proGated;
   const preview = useQuery({
     queryKey: queryKeys.email.forward(email.id),
     queryFn: () => apiFetch<ForwardPreviewResponse>(forwardPath(email.id)),
@@ -154,7 +155,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
     }
     onSending(true);
     setError(null);
-    setRefused(false);
+    setProGated(false);
     try {
       const result = await apiFetch<unknown>(forwardPath(email.id), {
         method: "POST",
@@ -174,7 +175,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
       onClose();
     } catch (err) {
       if (isEntitlementRefusal(err)) {
-        setRefused(true);
+        setProGated(true);
         return;
       }
       const full = ownSend.refusalText(sendRefusalOf(err));
@@ -216,11 +217,9 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
   };
 
   const errorRef = useRef<HTMLDivElement>(null);
-  const planRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (refused) planRef.current?.scrollIntoView({ block: "nearest" });
-    else if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
-  }, [error, refused]);
+    if (error || proGated) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error, proGated]);
 
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Ctrl/⌘+Enter sends from any field, as in compose
@@ -232,18 +231,13 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
         void send();
       }}
     >
-      {/* First: whoever cannot send reads it before they write. */}
-      {proGated && (
-        <div ref={planRef}>
-          <ProFeatureNotice id={`${ids}-plan`} messageKey="ownSend.pro" />
-        </div>
-      )}
+      {toldFirst && <ProFeatureNotice id={`${ids}-plan`} messageKey="ownSend.pro" />}
       <Field id={`${ids}-to`} label={t("compose.to")}>
         <input
           id={`${ids}-to`}
           ref={toRef}
           type="text"
-          aria-describedby={proGated ? `${ids}-plan` : undefined}
+          aria-describedby={toldFirst ? `${ids}-plan` : undefined}
           inputMode="email"
           autoComplete="email"
           autoCapitalize="none"
@@ -356,6 +350,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
       <div className="sticky -bottom-4 -mx-5 -mb-4 flex flex-col gap-2 border-t border-hairline bg-surface-elevated px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div ref={errorRef} className="empty:hidden">
           {error && <ErrorAlert>{error}</ErrorAlert>}
+          {proGated && <ProFeatureNotice />}
         </div>
         <SendWaiting sending={sending} />
         <div className="flex justify-end gap-2">

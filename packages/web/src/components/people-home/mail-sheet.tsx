@@ -16,6 +16,7 @@ import type { EmailAttachment, EmailDetail } from "../../app/email/[id]/types";
 import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
 import { apiFetch } from "../../lib/api";
 import { downloadAttachmentFile } from "../../lib/download-attachment";
+import { isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import {
   changeStep,
@@ -36,6 +37,7 @@ import { writeFailure } from "../../lib/write-failure";
 import { Icon, Icons } from "../icons";
 import { AddressChoice } from "../mail/address-choice";
 import { MailNotes } from "../mail-notes";
+import { ProFeatureNotice } from "../pro-feature-notice";
 import { holdsAnswers, SecondLook, SecondLookPointer } from "../second-look";
 import { useRightPanel } from "../shell-v3/right-panel";
 import { useToast } from "../toast";
@@ -270,6 +272,7 @@ function AnswerSide({
   const choices = warning || held ? [] : (answers.data?.choices ?? []);
   const change = warning ? null : (answers.data?.change ?? null);
   const failure = answersFailureKey(answers.error);
+  const needsPlan = isEntitlementRefusal(answers.error);
   // Not asked for yet: the click that makes the model call.
   const canPrepare = !warning && !held && !answers.wanted && !answers.data;
   const following = nextWaiting(people.waiting, person.key);
@@ -538,6 +541,7 @@ function AnswerSide({
             </button>
           </div>
         )}
+        {writing === null && !warning && !answers.isFetching && needsPlan && <ProFeatureNotice />}
         {/* Nothing to answer with until the sender has been checked. */}
         {writing === null && !caution.isLoading && (
           <div className="ph-actions ph-actions-quiet">

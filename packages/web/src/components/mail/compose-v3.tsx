@@ -110,8 +110,9 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ownSend = useOwnSend();
-  const [refused, setRefused] = useState(false);
-  const proGated = refused || !ownSend.allowed;
+  const [proGated, setProGated] = useState(false);
+  // Before they write; a refused send says it next to the button instead.
+  const toldFirst = !ownSend.allowed && !proGated;
   const toRef = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
 
@@ -180,7 +181,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
     if (!canSend) return;
     setSending(true);
     setError(null);
-    setRefused(false);
+    setProGated(false);
     const draft: ComposeDraft = { from, to, subject, body, files };
     markComposeDraftSending(draftId, true);
     const offline = isOffline();
@@ -219,7 +220,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
       markComposeDraftSending(draftId, false);
       setSending(false);
       if (isEntitlementRefusal(err)) {
-        setRefused(true);
+        setProGated(true);
         if (!mounted.current) toast(t("compose.toast.kept"), "info");
         return;
       }
@@ -277,8 +278,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
           </Button>
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
-          {/* First: whoever cannot send reads it before they write. */}
-          {proGated && <ProFeatureNotice id={`${titleId}-plan`} messageKey="ownSend.pro" />}
+          {toldFirst && <ProFeatureNotice id={`${titleId}-plan`} messageKey="ownSend.pro" />}
           <FromPicker options={options} value={from} onChange={setFrom} disabled={sending} />
           <label className="sr-only" htmlFor={`${titleId}-to`}>
             {t("compose.recipient")}
@@ -287,7 +287,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             id={`${titleId}-to`}
             ref={toRef}
             type="email"
-            aria-describedby={proGated ? `${titleId}-plan` : undefined}
+            aria-describedby={toldFirst ? `${titleId}-plan` : undefined}
             inputMode="email"
             autoComplete="email"
             value={to}
@@ -327,6 +327,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             </p>
           )}
           {error && <ErrorAlert>{error}</ErrorAlert>}
+          {proGated && <ProFeatureNotice />}
         </div>
         <SendWaiting sending={sending} className="px-4 pb-2" />
         <div className="flex items-center justify-between gap-2 border-t border-hairline px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">

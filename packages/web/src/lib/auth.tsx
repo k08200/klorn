@@ -33,7 +33,7 @@ interface User {
   entitled?: boolean;
   // Whether the user may send mail they wrote themselves: paid plans, and Free
   // while the API's FREE_OWN_SEND_ENABLED is open to them. Read it through
-  // maySendOwnMail (lib/own-send.ts). Undefined (older API) = as `entitled`.
+  // maySendOwnMail (lib/own-send.ts). Undefined (older API) = not known.
   canSendOwnMail?: boolean;
   // Whether to hard-wall the app on entry (pure subscriber-only mode). Always
   // false with the usable free tier — free users get in, bounded by the free

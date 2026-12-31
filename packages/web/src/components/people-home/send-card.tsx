@@ -84,9 +84,9 @@ export function SendCard({
   const sending = people?.sending.has(sendId) === true;
   const [error, setError] = useState<string | null>(null);
   const ownSend = useOwnSend();
-  // The server refused; before that, its answer on the account says it (ownSend).
-  const [refused, setRefused] = useState(false);
-  const needsPlan = refused || !ownSend.allowed;
+  const [needsPlan, setNeedsPlan] = useState(false);
+  // Before they write; a refused send says it next to the button instead.
+  const toldFirst = !ownSend.allowed && !needsPlan;
   const boxRef = useRef<HTMLTextAreaElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
@@ -119,7 +119,7 @@ export function SendCard({
     if (!ready || !people?.beginSend(sendId)) return;
     onDraft(body);
     setError(null);
-    setRefused(false);
+    setNeedsPlan(false);
     const request: SendEmailRequest = {
       to: mail.to,
       subject: mail.subject,
@@ -146,9 +146,9 @@ export function SendCard({
       onSent(isHeldSend(result) ? result.delaySeconds * 1000 + HELD_SEND_MARGIN_MS : 0);
       if (!isHeldSend(result)) onGone?.(body);
     } catch (err) {
-      const planRefused = isEntitlementRefusal(err);
+      const refused = isEntitlementRefusal(err);
       const full = ownSend.refusalText(sendRefusalOf(err));
-      if (!planRefused && !full) captureClientError(err, { scope: "peopleHome.send" });
+      if (!refused && !full) captureClientError(err, { scope: "peopleHome.send" });
       if (!mounted.current && full) {
         toast(full, "error");
       } else if (!mounted.current) {
@@ -156,8 +156,8 @@ export function SendCard({
         const sentence = t("peopleHome.sendFailed", { name: mail.toName });
         const known = !isRestarting(err) && !isAnswerLost(apiErrorStatus(err));
         toast(known ? sentence : sendFailure(err, sentence, offline), "error");
-      } else if (planRefused) {
-        setRefused(true);
+      } else if (refused) {
+        setNeedsPlan(true);
       } else {
         setError(full ?? sendFailure(err, t("emailDetail.error.sendReply"), offline));
       }
@@ -183,8 +183,7 @@ export function SendCard({
           </span>
         )}
       </div>
-      {/* Above the words: whoever cannot send reads it before they write. */}
-      {needsPlan && <ProFeatureNotice id={planId} messageKey="ownSend.pro" />}
+      {toldFirst && <ProFeatureNotice id={planId} messageKey="ownSend.pro" />}
       {editing ? (
         <>
           <label htmlFor={boxId} className="sr-only">
@@ -200,7 +199,7 @@ export function SendCard({
             }}
             placeholder={t("peopleHome.body.placeholder")}
             rows={3}
-            aria-describedby={needsPlan ? planId : undefined}
+            aria-describedby={toldFirst ? planId : undefined}
             readOnly={sending}
             // biome-ignore lint/a11y/noAutofocus: the user just asked to write
             autoFocus
@@ -215,6 +214,7 @@ export function SendCard({
           {error}
         </p>
       )}
+      {needsPlan && <ProFeatureNotice />}
       <div className="ph-actions">
         {/* In the row that stays in sight: above it, the row would cover the line. */}
         <SendWaiting sending={sending} className="w-full" />
