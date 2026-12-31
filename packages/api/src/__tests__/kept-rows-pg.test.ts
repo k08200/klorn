@@ -23,6 +23,7 @@ vi.mock("../db.js", async () => {
 
 import { prisma } from "../db.js";
 import { listLaneInfoByEmail, listV3RowsByEmail } from "../judge/email-lanes.js";
+import { dueInputsFor } from "../judge/v3/due-source.js";
 import { CheckedRows, updatedAtVersion } from "../kept-rows.js";
 import { clearKeptRows } from "../kept-rows-memory.js";
 import { relabelRows } from "../mail/mail-action-apply.js";
@@ -135,5 +136,34 @@ describePg("rows kept in memory (Postgres)", () => {
     expect((await listLaneInfoByEmail(users[0], [id])).get(id)?.tier).toBe("PUSH");
     expect((await listV3RowsByEmail(users[0], [id])).get(id)?.tier).toBe("PUSH");
     expect(findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the facts of listed mail once, and again when the mail was read anew", async () => {
+    const id = await mail();
+    const where = {
+      userId_source_sourceId: { userId: users[0], source: "EMAIL" as const, sourceId: id },
+    };
+    const due = async () => (await dueInputsFor(users[0], [id])).byEmail.get(id)?.ask?.at;
+    expect(await due()).toBeUndefined();
+    const facts = (day: string) => ({ asks: [{ due: `${day}T09:00:00Z`, evidence: "by then" }] });
+    await prisma.attentionFacts.create({
+      data: {
+        userId: users[0],
+        source: "EMAIL",
+        sourceId: id,
+        factsVersion: 1,
+        factsSource: "llm",
+        extractedAt: new Date(),
+        facts: facts("2026-12-17"),
+        evidenceCheck: {},
+      },
+    });
+    const findMany = vi.spyOn(prisma.attentionFacts, "findMany");
+    for (let i = 0; i < 3; i += 1) expect(await due()).toEqual(new Date("2026-12-17T09:00:00Z"));
+    expect(findMany).toHaveBeenCalledTimes(1);
+    await prisma.attentionFacts.update({ where, data: { facts: facts("2026-12-18") } });
+    expect(await due()).toEqual(new Date("2026-12-18T09:00:00Z"));
+    await prisma.attentionFacts.delete({ where });
+    expect(await due()).toBeUndefined();
   });
 });
