@@ -12,12 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [whole, peak5]
-        version: [47029860578c676eca7ffcb7e9d5db4399d1fe0b, 9b4bf75fbdcee7a50befa884b4ed2141529da8bb]
+        part: [round]
+        version: [5b3767553d017e35990703f48a6deb68b829cc79]
+        next: ["", 6d9f4d3248bd019e34a9c9a78ade135673bcd632]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: shellcheck -S warning deploy/oracle/sides.sh deploy/oracle/mend.sh
-      - run: sudo git config --global --add safe.directory "$PWD" && sudo NEWA=${{ matrix.version }} PART=${{ matrix.part }} bash trial/two.sh
+      - run: shellcheck -S warning deploy/oracle/sides.sh deploy/oracle/mend.sh deploy/oracle/round.sh
+      - run: sudo git config --global --add safe.directory "$PWD" && sudo NEWA=${{ matrix.version }} PART=${{ matrix.part }} NEXT=${{ matrix.next }} bash trial/two.sh

@@ -18,7 +18,7 @@ q(){ docker exec -i pg psql -U postgres -d klorn -At -c "$1"; }
 ip addr add $BIP/32 dev lo
 for p in klorn klornb; do docker network create ${p}_default --label com.docker.compose.network=default --label com.docker.compose.project=$p >/dev/null; done
 docker run -d --name pg --network klorn_default -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=klorn $PG >/dev/null; docker run -d --name ai --network klorn_default -v $T/ai.mjs:/ai.mjs:ro node:22-alpine node /ai.mjs >/dev/null; docker network connect klornb_default pg; docker network connect klornb_default ai; sleep 6
-for d in /opt/klorn /opt/klorn-b; do mkdir -p $d; cp deploy/oracle/{Caddyfile,compose.yml,compose.two.yml,front.sh,switch.sh,sides.sh,mend.sh,roles.py} $d/; sed -i 's/"443:443/"127.0.0.1:443:443/' $d/compose.yml; chmod 755 $d/*.sh; done
+for d in /opt/klorn /opt/klorn-b; do mkdir -p $d; cp deploy/oracle/{Caddyfile,compose.yml,compose.two.yml,front.sh,switch.sh,sides.sh,mend.sh,round.sh,roles.py} $d/; sed -i 's/"443:443/"127.0.0.1:443:443/' $d/compose.yml; chmod 755 $d/*.sh; done
 cd /opt/klorn; umask 077
 { envfile klorn | sed 's#/klorn$#/klorn?pgbouncer=false\&connection_limit=10#'; printf 'RATE_LIMIT_ALLOW_IPS=172.16.0.0/12,10.200.0.0/24\nUNIFIED_HOME=true\nSHELL_V3=true\nOPENAI_COMPAT_BASE_URL=http://ai:8080/v1\nOPENAI_COMPAT_MODEL=trial\nPLAYGROUND_NO_KEY_DEMO_ENABLED=true\n%s=true\n' $K; } > api.env; chmod 600 api.env  # GitHub's /opt gives new files wider rights than the umask says
 printf 'API_IMAGE_TAG=prod-%s\nAUTO_UPDATE=off\nAPI_DOMAINS=http://localhost, https://localhost, https://klorn.internal\n' $A > .env; docker compose up -d >/dev/null 2>&1; healthy klorn-api-1 180 || { no "a starts without a role"; docker logs klorn-api-1 2>&1 | tail -5; exit 1; }
@@ -59,6 +59,7 @@ mkdir -p /tmp/shim; printf '#!/bin/bash\nif [[ "$*" == *"cat /etc/caddy/front/to
 put nowhere; (flock 9; sleep 8) 9>sides.lock & sleep 1; run ./mend.sh; t "another order runs: left alone" [ "$(cat front/to)" = nowhere ]; wait $!; run ./front.sh way reload; t "no way back with a wrong word" [ $R = 1 ]; run ./mend.sh; t "put right after it" [ "$R $(cat front/to)" = "0 api" ]
 run ./front.sh way reload; t "the way back: reload" [ $R = 0 ]; t "the Caddyfile names a" grep -qE 'reverse_proxy api:3001' Caddyfile; t "users are served" served $A; run ./front.sh way file; t "and the file again" [ $R = 0 ]
 [[ "${PART:-}" == peak* ]] && . "$T/peak.sh"
+[ "${PART:-}" = round ] && . "$T/round.sh"
 echo "=== 2. an update, with users"; start; run $W to $B; t "exit 0" [ $R = 0 ]; t "b is live with the new version" is b $B true; fin; t "no request failed for good" [ $? = 0 ]
 echo "=== 3. a switch on both sides, with users"; start; run $W set $K=false; t "exit 0" [ $R = 0 ]; $W show $K > /tmp/s; t "both containers have it" [ "$(grep -c "$K=false" /tmp/s)" = 2 ]; t "one live, one waits" [ "$(grep -c 'role=live' /tmp/s) $(grep -c 'role=standby' /tmp/s)" = "1 1" ]; t "same version on both" [ "$(grep -c bbbbbbbbb /tmp/s)" = 2 ]; fin; t "no request failed for good" [ $? = 0 ]
 echo "=== 4. the way back to the version before, with users"; start; run $W to $A; t "exit 0" [ $R = 0 ]; t "b is live with the old version and the switch stays off" is b $A false; fin; t "no request failed for good" [ $? = 0 ]
