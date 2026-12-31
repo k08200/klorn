@@ -57,6 +57,7 @@ starting() {
 	fi
 }
 
+[ -r sides ] || echo "NOTE: only the API on this VM is seen from here, not the one on the other VM" >&2
 found=$(look); [ -n "$found" ] || found=unknown
 if [ "$found" = LOCKED ]; then
 	echo "NOTHING DONE: a migration is at work right now (Prisma holds its lock). Wait and look again"; exit 2
