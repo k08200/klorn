@@ -32,7 +32,7 @@ export interface SubscriptionState {
 
 /** Plans that cost money, and therefore owe the user an explanation when the
  *  page shows no subscription controls at all. */
-const PAID_PLANS = new Set(["PRO", "TEAM", "ENTERPRISE"]);
+const PAID_PLANS = new Set(["PRO", "MAX", "TEAM", "ENTERPRISE"]);
 
 export function isPaidPlan(plan: string | undefined): boolean {
   return Boolean(plan && PAID_PLANS.has(plan));

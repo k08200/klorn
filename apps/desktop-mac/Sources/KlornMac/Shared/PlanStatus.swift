@@ -4,7 +4,7 @@ import Foundation
 /// row reads. Every field is optional: an older server, or a field it stops
 /// sending, degrades the row toward "Free" instead of failing the decode.
 struct BillingPlanWire: Decodable, Sendable, Equatable {
-    /// The account's own plan: FREE | PRO | TEAM | ENTERPRISE.
+    /// The account's own plan: FREE | PRO | MAX | TEAM | ENTERPRISE.
     var plan: String?
     /// The name of the plan the account actually gets ("Free" | "Pro" |
     /// "Team" | "Enterprise"): a Klorn Teams seat or an admin role raises it
@@ -36,7 +36,7 @@ enum PlanRowState: Equatable, Sendable {
     case canceled
 
     /// The server's plan codes and the names `planName` uses for them.
-    private static let paidPlanNames = ["PRO": "Pro", "TEAM": "Team", "ENTERPRISE": "Enterprise"]
+    private static let paidPlanNames = ["PRO": "Pro", "MAX": "Max", "TEAM": "Team", "ENTERPRISE": "Enterprise"]
 
     /// A subscription's status decides first, as on the web (`planAction` in
     /// packages/web/src/lib/subscription.ts): the webhook moves a past_due

@@ -38,6 +38,7 @@ vi.mock("../billing/stripe.js", () => ({
     deviceLimit: 3,
   })),
   PLANS: { PRO: { priceId: "price_pro" }, TEAM: { priceId: "price_team" } },
+  PAID_PLANS: new Set(["PRO", "MAX", "TEAM", "ENTERPRISE"]),
   PLAN_FEATURES: { FREE: new Set(["basic"]) },
   isEntitled: vi.fn(() => true),
   isWebCheckoutAvailable: vi.fn(() => true),

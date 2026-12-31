@@ -634,6 +634,7 @@ function AdminDashboard() {
                         >
                           <option value="FREE">FREE</option>
                           <option value="PRO">PRO</option>
+                          <option value="MAX">MAX</option>
                           <option value="ENTERPRISE">ENTERPRISE</option>
                         </select>
                       </td>
@@ -917,6 +918,7 @@ function UserCard({
           >
             <option value="FREE">FREE</option>
             <option value="PRO">PRO</option>
+            <option value="MAX">MAX</option>
             <option value="ENTERPRISE">ENTERPRISE</option>
           </select>
         </label>

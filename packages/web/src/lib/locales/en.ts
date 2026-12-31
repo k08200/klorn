@@ -4758,6 +4758,7 @@ const en: Record<string, string> = {
   "shellV3.sidebar.team.error": "Couldn't load your team.",
   "shellV3.sidebar.plan.FREE": "Free plan",
   "shellV3.sidebar.plan.PRO": "Pro plan",
+  "shellV3.sidebar.plan.MAX": "Max plan",
   "shellV3.sidebar.plan.TEAM": "Team plan",
   "shellV3.sidebar.plan.ENTERPRISE": "Enterprise plan",
   "shellV3.sidebar.profile.org": "{role} · {org}",

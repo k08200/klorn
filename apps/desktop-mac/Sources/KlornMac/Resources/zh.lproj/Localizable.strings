@@ -1467,6 +1467,7 @@
 "sidebar.v2.retry" = "重试";
 "sidebar.v2.plan.FREE" = "免费套餐";
 "sidebar.v2.plan.PRO" = "Pro 套餐";
+"sidebar.v2.plan.MAX" = "Max 套餐";
 "sidebar.v2.plan.TEAM" = "团队套餐";
 "sidebar.v2.plan.ENTERPRISE" = "企业套餐";
 "sidebar.v2.profile.org" = "%1$@ · %2$@";

@@ -1,0 +1,171 @@
+/** Buying Max and changing between the plans over the routes, with a made-up Paddle. */
+
+import Fastify from "fastify";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const state = vi.hoisted(() => ({ user: {} as Record<string, unknown> }));
+vi.mock("../auth.js", () => ({
+  requireAuth: async () => {},
+  getUserId: () => "u1",
+}));
+vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
+vi.mock("../db.js", () => {
+  const prisma = {
+    user: {
+      findUnique: async () => ({ ...state.user }),
+      update: async (args: { data: Record<string, unknown> }) =>
+        Object.assign(state.user, args.data),
+    },
+    message: { count: async () => 0 },
+    tokenUsage: { aggregate: async () => ({ _sum: {} }) },
+    llmCostLedger: { findMany: async () => [], findUnique: async () => null },
+  };
+  return { prisma, db: prisma };
+});
+
+const calls: Array<{ method: string; path: string; body: Record<string, unknown> | null }> = [];
+let livePrice = "pri_pro";
+let refuse = false;
+
+async function request(method: "GET" | "POST", url: string, payload?: unknown) {
+  vi.resetModules();
+  const { billingRoutes } = await import("../routes/billing.js");
+  const app = Fastify();
+  await app.register(billingRoutes, { prefix: "/api/billing" });
+  const res = await app.inject({
+    method,
+    url: `/api/billing${url}`,
+    ...(payload ? { payload: payload as object } : {}),
+  });
+  await app.close();
+  return res;
+}
+
+beforeEach(() => {
+  calls.length = 0;
+  livePrice = "pri_pro";
+  refuse = false;
+  state.user = {
+    id: "u1",
+    email: "a@example.com",
+    plan: "FREE",
+    role: "USER",
+    paddleSubscriptionId: null,
+    subscriptionStatus: null,
+    subscriptionCancelAt: null,
+  };
+  for (const [name, value] of Object.entries({
+    PAYWALL_ENABLED: "true",
+    PLANS_V2_ENABLED: "true",
+    PADDLE_API_KEY: "key",
+    PADDLE_ENV: "sandbox",
+    PADDLE_PRO_PRICE_ID: "pri_pro",
+    PADDLE_MAX_PRICE_ID: "pri_max",
+  })) {
+    vi.stubEnv(name, value);
+  }
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    const { pathname } = new URL(url);
+    const method = init.method ?? "GET";
+    const body = init.body ? JSON.parse(String(init.body)) : null;
+    calls.push({ method, path: pathname, body });
+    if (pathname === "/transactions") {
+      return Response.json({ data: { checkout: { url: "https://pay.example.test" } } });
+    }
+    if (method === "PATCH" && refuse) {
+      return Response.json({ error: { code: "payment_declined" } }, { status: 400 });
+    }
+    if (method === "PATCH" && !pathname.endsWith("/preview")) livePrice = body.items[0].price_id;
+    return Response.json({
+      data: {
+        status: "active",
+        scheduled_change: null,
+        items: [{ price: { id: livePrice }, quantity: 1 }],
+      },
+    });
+  });
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+const subscribed = (plan: string) =>
+  Object.assign(state.user, {
+    plan,
+    paddleSubscriptionId: "sub_1",
+    subscriptionStatus: "active",
+  });
+
+describe("checkout", () => {
+  it.each([
+    ["PRO", "pri_pro"],
+    ["MAX", "pri_max"],
+  ])("sells %s at its own price", async (plan, price) => {
+    const res = await request("POST", "/checkout", { plan });
+    expect(res.json()).toEqual({ url: "https://pay.example.test" });
+    expect(calls[0].body).toMatchObject({ items: [{ price_id: price, quantity: 1 }] });
+  });
+
+  it.each([
+    [{ PLANS_V2_ENABLED: "false" }],
+    [{ PADDLE_MAX_PRICE_ID: "" }],
+  ])("does not sell Max with %o", async (env) => {
+    for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+    expect((await request("POST", "/checkout", { plan: "MAX" })).statusCode).toBe(400);
+    expect((await request("GET", "/status")).json()).toMatchObject({
+      maxCheckoutAvailable: false,
+      canChangePlan: false,
+    });
+    expect(calls).toEqual([]);
+  });
+
+  it("never opens a second subscription for a Max account", async () => {
+    subscribed("MAX");
+    const res = await request("POST", "/checkout", { plan: "PRO" });
+    expect(res.statusCode).toBe(409);
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("change-plan", () => {
+  it("shows the change first and changes nothing", async () => {
+    subscribed("PRO");
+    const res = await request("POST", "/change-plan", { plan: "MAX", preview: true });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toHaveProperty("dueNow");
+    expect(calls.map((c) => c.path)).toEqual([
+      "/subscriptions/sub_1",
+      "/subscriptions/sub_1/preview",
+    ]);
+    expect(state.user.plan).toBe("PRO");
+  });
+
+  it("changes the plan at Paddle and here", async () => {
+    subscribed("PRO");
+    expect((await request("GET", "/status")).json()).toMatchObject({ canChangePlan: true });
+    expect((await request("POST", "/change-plan", { plan: "MAX" })).json()).toEqual({
+      plan: "MAX",
+    });
+    expect(state.user.plan).toBe("MAX");
+    const again = await request("POST", "/change-plan", { plan: "MAX" });
+    expect(again.statusCode).toBe(409);
+    expect(again.json().code).toBe("SAME_PLAN");
+  });
+
+  it("keeps the plan when the card is refused", async () => {
+    subscribed("PRO");
+    refuse = true;
+    const res = await request("POST", "/change-plan", { plan: "MAX" });
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    expect(state.user.plan).toBe("PRO");
+  });
+
+  it("refuses a plan that is given, not bought, and any other plan name", async () => {
+    state.user.plan = "PRO";
+    expect((await request("POST", "/change-plan", { plan: "MAX" })).json().code).toBe(
+      "NO_SUBSCRIPTION",
+    );
+    expect((await request("POST", "/change-plan", { plan: "ENTERPRISE" })).statusCode).toBe(400);
+  });
+});

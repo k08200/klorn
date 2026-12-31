@@ -26,7 +26,7 @@ import {
 export const PLAN_EXPR = `COALESCE(l."billingPlan", CASE
       WHEN u."role" = 'ADMIN' THEN 'ADMIN'
       WHEN u."plan" = 'PRO' AND u."subscriptionStatus" = 'trialing' THEN 'PRO_TRIAL'
-      WHEN u."plan" IN ('PRO', 'TEAM', 'ENTERPRISE') THEN u."plan"::text
+      WHEN u."plan" IN ('PRO', 'MAX', 'TEAM', 'ENTERPRISE') THEN u."plan"::text
       ELSE 'FREE'
     END)`;
 

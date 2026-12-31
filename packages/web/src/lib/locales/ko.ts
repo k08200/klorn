@@ -4746,6 +4746,7 @@ const ko: Record<string, string> = {
   "shellV3.sidebar.team.error": "팀 정보를 불러오지 못했어요.",
   "shellV3.sidebar.plan.FREE": "무료 요금제",
   "shellV3.sidebar.plan.PRO": "Pro 요금제",
+  "shellV3.sidebar.plan.MAX": "Max 요금제",
   "shellV3.sidebar.plan.TEAM": "팀 요금제",
   "shellV3.sidebar.plan.ENTERPRISE": "엔터프라이즈 요금제",
   "shellV3.sidebar.profile.org": "{role} · {org}",

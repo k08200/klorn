@@ -1,6 +1,14 @@
 import crypto from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
+import {
+  applyPlanChange,
+  CHANGE_REFUSALS,
+  type ChangeablePlan,
+  canChangePlan,
+  planChange,
+  previewPlanChange,
+} from "../billing/change-plan.js";
 import { type FreeAllowance, readFreeAllowance } from "../billing/cost-guard.js";
 import {
   cancelPaddleSubscription,
@@ -9,17 +17,25 @@ import {
   isPaddleConfigured,
   undoPaddleCancellation,
 } from "../billing/paddle.js";
+import { planPriceId } from "../billing/plan-prices.js";
 import { getUserUsage } from "../billing/quota-limiter.js";
 import {
   getEffectivePlan,
   isEntitled,
   isWebCheckoutAvailable,
+  PAID_PLANS,
   PLAN_FEATURES,
   PLANS,
   stripe,
 } from "../billing/stripe.js";
 import { verifyAnthropicKey } from "../billing/verify-provider-key.js";
-import { featureOpenTo, freeOwnSendOpenTo, MOBILE_PURCHASES_FLAGS, TRIAL_DAYS } from "../config.js";
+import {
+  featureOpenTo,
+  freeOwnSendOpenTo,
+  MOBILE_PURCHASES_FLAGS,
+  plansV2OpenTo,
+  TRIAL_DAYS,
+} from "../config.js";
 import { encryptOptional } from "../crypto-tokens.js";
 import { db, prisma } from "../db.js";
 import { CURATED_MODELS, isCuratedModel, modelRequiresPro } from "../llm/model-catalog.js";
@@ -74,7 +90,9 @@ function keyHash(apiKey: string | null | undefined): string | null {
  */
 async function persistOrReportDrift(
   userId: string,
-  data: { subscriptionCancelAt: Date | null; subscriptionRenewsAt: Date | null },
+  data:
+    | { subscriptionCancelAt: Date | null; subscriptionRenewsAt: Date | null }
+    | { plan: ChangeablePlan },
 ): Promise<void> {
   try {
     await prisma.user.update({ where: { id: userId }, data });
@@ -98,15 +116,6 @@ async function persistOrReportDrift(
 const OPEN_SUBSCRIPTION_STATUSES = new Set(["active", "trialing", "past_due", "paused"]);
 
 /**
- * Plans that are already paid for somewhere: a Paddle subscription, the app
- * store (RevenueCat), a legacy Stripe subscription, or a comp / Enterprise
- * agreement. None of them has anything to buy here — a web checkout would be a
- * second charge for the same Pro. The web shows Manage for these
- * (lib/subscription.ts planAction).
- */
-const PAID_PLANS = new Set(["PRO", "TEAM", "ENTERPRISE"]);
-
-/**
  * Whether a new checkout would duplicate an existing subscription. Best
  * effort between checkout and webhook: until Paddle's first event lands there
  * is no row to see, so two checkouts opened in that window both proceed (the
@@ -117,12 +126,23 @@ export function hasOpenSubscription(user: {
   paddleSubscriptionId: string | null;
   subscriptionStatus: string | null;
 }): boolean {
+  // A paid plan is paid for somewhere: a Paddle subscription, the app store
+  // (RevenueCat), a legacy Stripe subscription, or a comp / Enterprise
+  // agreement. None of them has anything to buy here: a web checkout would be a
+  // second charge. The web shows Manage for these (lib/subscription.ts
+  // planAction), and Pro to Max goes through /change-plan.
   if (PAID_PLANS.has(user.plan)) return true;
   return Boolean(
     user.paddleSubscriptionId &&
       user.subscriptionStatus &&
       OPEN_SUBSCRIPTION_STATUSES.has(user.subscriptionStatus),
   );
+}
+
+/** Max can be bought: the new plans are open to the user and it has a price at the provider. */
+function maxOnSaleTo(userId: string): boolean {
+  if (!plansV2OpenTo(userId)) return false;
+  return isPaddleConfigured() ? planPriceId("max") !== null : Boolean(stripe && PLANS.MAX.priceId);
 }
 
 export async function billingRoutes(app: FastifyInstance) {
@@ -136,12 +156,12 @@ export async function billingRoutes(app: FastifyInstance) {
       const userId = getUserId(request);
       // The plan the checkout asks for. effective-tier: not a gate
       const { plan } = request.body as {
-        plan: "PRO";
+        plan: "PRO" | "MAX";
       };
 
-      // Only PRO accepts new checkouts. Legacy TEAM subscriptions keep working
+      // PRO and, once it is on sale, MAX. Legacy TEAM subscriptions keep working
       // via webhook/status routes but cannot be purchased from the UI.
-      if (plan !== "PRO") {
+      if (plan !== "PRO" && !(plan === "MAX" && maxOnSaleTo(userId))) {
         return reply.code(400).send({ error: "Invalid plan" });
       }
 
@@ -166,7 +186,12 @@ export async function billingRoutes(app: FastifyInstance) {
       // return the same { url } contract the web client expects. The trial is
       // configured on the Paddle price itself (dashboard), not passed here.
       if (isPaddleConfigured()) {
-        const url = await createPaddleCheckout({ userId, email: user.email });
+        const priceId = plan === "MAX" ? planPriceId("max") : null;
+        const url = await createPaddleCheckout({
+          userId,
+          email: user.email,
+          ...(priceId ? { priceId } : {}),
+        });
         return { url };
       }
 
@@ -213,6 +238,48 @@ export async function billingRoutes(app: FastifyInstance) {
       });
 
       return { url: session.url };
+    },
+  );
+
+  // POST /api/billing/change-plan — Pro to Max or back, on the subscription the
+  // account already has (billing/change-plan.ts). With { preview: true } nothing
+  // changes: the answer says what is due now and what each month costs then.
+  app.post(
+    "/change-plan",
+    {
+      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+      schema: {
+        body: {
+          type: "object",
+          additionalProperties: false,
+          required: ["plan"],
+          properties: {
+            plan: { type: "string", enum: ["PRO", "MAX"] },
+            preview: { type: "boolean" },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const userId = getUserId(request);
+      // The plan to change to. effective-tier: not a gate
+      const { plan, preview } = request.body as { plan: ChangeablePlan; preview?: boolean };
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { id: true, paddleSubscriptionId: true },
+      });
+      if (!user) return reply.code(404).send({ error: "User not found" });
+      const change = await planChange(user, plan);
+      if (typeof change === "string") {
+        return reply.code(409).send({ error: CHANGE_REFUSALS[change], code: change });
+      }
+      if (preview) return previewPlanChange(change);
+
+      const now = await applyPlanChange(change);
+      // Paddle has changed it. The webhook says the same in a moment; writing it
+      // here spares the user a page that still shows the old plan.
+      if (now) await persistOrReportDrift(userId, { plan: now });
+      return { plan: now ?? plan };
     },
   );
 
@@ -340,6 +407,8 @@ export async function billingRoutes(app: FastifyInstance) {
       // exists for them too (billing-page Manage button, Paddle launch 2026-07-20).
       hasPaddleCustomer: Boolean(user.paddleCustomerId),
       webCheckoutAvailable: isWebCheckoutAvailable(),
+      maxCheckoutAvailable: maxOnSaleTo(userId),
+      canChangePlan: canChangePlan(user),
       // Whether the phone app may offer Pro through the store (off = it shows
       // the plan only, even in a build that carries the RevenueCat keys).
       mobilePurchasesOpen: featureOpenTo(userId, MOBILE_PURCHASES_FLAGS),

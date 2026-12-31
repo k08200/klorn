@@ -163,10 +163,12 @@ export async function sendProWelcomeEmail(
   userId: string,
   subscriptionId: string,
   trialEndsAt: Date | null,
+  plan = "PRO",
 ): Promise<MailSendResult | "noUser"> {
   const row = await prisma.user.findUnique({ where: { id: userId }, select: RECIPIENT_SELECT });
   if (!row) return "noUser";
-  return sendProLifecycleEmail(row.email, buildProWelcomeEmail(recipientOf(row), trialEndsAt), {
+  const mail = buildProWelcomeEmail(recipientOf(row), trialEndsAt, plan);
+  return sendProLifecycleEmail(row.email, mail, {
     idempotencyKey: `welcome-pro/${subscriptionId}`,
   });
 }

@@ -81,11 +81,12 @@ const WINDOWS: ReadonlyArray<Segment<WindowId>> = [
 ];
 
 /** Plans shown as columns, in this order; any other plan in the data follows. */
-const PLAN_ORDER = ["FREE", "PRO", "PRO_TRIAL", "TEAM", "ENTERPRISE", "ADMIN"];
+const PLAN_ORDER = ["FREE", "PRO", "PRO_TRIAL", "MAX", "TEAM", "ENTERPRISE", "ADMIN"];
 const PLAN_LABEL: Record<string, string> = {
   FREE: "Free",
   PRO: "Pro",
   PRO_TRIAL: "Pro trial",
+  MAX: "Max",
   TEAM: "Team",
   ENTERPRISE: "Enterprise",
   ADMIN: "Staff",

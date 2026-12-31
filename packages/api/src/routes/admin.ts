@@ -320,7 +320,7 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!user) return reply.code(404).send({ error: "User not found" });
 
     const data: Record<string, string> = {};
-    if (plan && ["FREE", "PRO", "TEAM", "ENTERPRISE"].includes(plan)) {
+    if (plan && ["FREE", "PRO", "MAX", "TEAM", "ENTERPRISE"].includes(plan)) {
       data.plan = plan;
     }
     if (role && ["USER", "ADMIN"].includes(role)) {

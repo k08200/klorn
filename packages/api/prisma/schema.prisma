@@ -650,6 +650,7 @@ model Device {
 enum Plan {
   FREE
   PRO
+  MAX
   TEAM
   ENTERPRISE
 }

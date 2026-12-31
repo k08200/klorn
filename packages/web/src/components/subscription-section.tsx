@@ -13,7 +13,7 @@ import { useBillingReturn } from "../lib/use-billing-return";
 import { SubscriptionManager, SubscriptionStatusLine } from "./subscription-manager";
 import { useToast } from "./toast";
 
-const PRO_PLANS = new Set(["PRO", "TEAM", "ENTERPRISE"]);
+const PRO_PLANS = new Set(["PRO", "MAX", "TEAM", "ENTERPRISE"]);
 
 // What Pro adds, as the pricing page words it — never a Free feature
 // (sorting, the reasons, push) sold as Pro (lib/pro-value-props.ts).

@@ -4451,6 +4451,7 @@ const zh: Record<string, string> = {
   "shellV3.sidebar.team.error": "无法加载你的团队。",
   "shellV3.sidebar.plan.FREE": "免费套餐",
   "shellV3.sidebar.plan.PRO": "Pro 套餐",
+  "shellV3.sidebar.plan.MAX": "Max 套餐",
   "shellV3.sidebar.plan.TEAM": "团队套餐",
   "shellV3.sidebar.plan.ENTERPRISE": "企业套餐",
   "shellV3.sidebar.profile.org": "{role} · {org}",

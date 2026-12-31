@@ -175,6 +175,21 @@ export function freeOwnSendOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [FREE_OWN_SEND_FLAG]);
 }
 
+// The plans of 31 Dec 2026 (docs/design/pricing-tiers.md): the weekly AI amounts per
+// plan, what Free includes and its weekly tastes (billing/plan-policy.ts), the
+// 14-day trial (billing/pro-trial.ts), Max, and strict plan mapping in the billing
+// webhooks. One switch, so the parts can never contradict each other. OFF by
+// default (repo doctrine), cohort-capable, read per call. It means nothing while
+// PAYWALL_ENABLED is off: everything is open then.
+export const PLANS_V2_FLAG = "PLANS_V2_ENABLED";
+export function plansV2OpenTo(userId: string): boolean {
+  return PAYWALL_ENABLED && featureOpenTo(userId, [PLANS_V2_FLAG]);
+}
+/** Open to anyone at all: for work that is not about one user. */
+export function plansV2Live(): boolean {
+  return PAYWALL_ENABLED && flagMode(PLANS_V2_FLAG) !== "off";
+}
+
 // The user is told when their own AI key stops working: once in the app, and next
 // to the key in Settings (llm/own-key-status.ts). Work goes on on Klorn's key
 // within the plan's limit either way. OFF by default, cohort-capable, read per call.
@@ -1463,7 +1478,7 @@ export const TEAM_SEAT_DAILY_COST_CAP_CENTS = intEnv("TEAM_SEAT_DAILY_COST_CAP_C
 // OFF by default, cohort-capable, read per call.
 export const AI_WEEKLY_LIMIT_FLAG = "AI_WEEKLY_LIMIT_ENABLED";
 export function aiWeeklyLimitOpenTo(userId: string): boolean {
-  return featureOpenTo(userId, [AI_WEEKLY_LIMIT_FLAG]);
+  return featureOpenTo(userId, [AI_WEEKLY_LIMIT_FLAG]) || plansV2OpenTo(userId);
 }
 
 // The plans' weekly amounts in cents: seven days of the daily one unless set.
@@ -1477,6 +1492,19 @@ export const TEAM_SEAT_WEEKLY_COST_CAP_CENTS = intEnv(
   "TEAM_SEAT_WEEKLY_COST_CAP_CENTS",
   TEAM_SEAT_DAILY_COST_CAP_CENTS * 7,
 );
+
+// The same amounts with PLANS_V2_ENABLED (founder's decision, 31 Dec 2026), in cents
+// a week. One day may use at most half of a week's amount: the brake against a
+// runaway loop, which leaves a first day room for everything Free includes.
+export const PLAN_WEEKLY_CENTS = {
+  FREE: intEnv("PLAN_WEEKLY_CENTS_FREE", 30),
+  PRO: intEnv("PLAN_WEEKLY_CENTS_PRO", 200),
+  MAX: intEnv("PLAN_WEEKLY_CENTS_MAX", 600),
+  TEAM_SEAT: intEnv("PLAN_WEEKLY_CENTS_TEAM_SEAT", 200),
+} as const;
+export function planDayBrakeCents(weekCents: number): number {
+  return Math.ceil(weekCents / 2);
+}
 
 // How many times its daily figure an account may use in one day while the limit
 // is weekly. 1 keeps the daily figure exactly as it is; more lets a busy day

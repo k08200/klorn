@@ -24,7 +24,13 @@
  * (org-privacy-guard.test.ts).
  */
 
-import { TEAM_SEAT_DAILY_COST_CAP_CENTS, TEAM_SEAT_WEEKLY_COST_CAP_CENTS } from "../config.js";
+import {
+  PLAN_WEEKLY_CENTS,
+  planDayBrakeCents,
+  plansV2OpenTo,
+  TEAM_SEAT_DAILY_COST_CAP_CENTS,
+  TEAM_SEAT_WEEKLY_COST_CAP_CENTS,
+} from "../config.js";
 import { prisma } from "../db.js";
 import type { TeamSeat } from "../org/effective-tier.js";
 import {
@@ -67,10 +73,14 @@ interface Pool {
   seatCents: number;
 }
 
-function poolFor(period: PoolPeriod, now: Date): Pool {
+function poolFor(userId: string, period: PoolPeriod, now: Date): Pool {
+  const week = PLAN_WEEKLY_CENTS.TEAM_SEAT;
+  const [weekCents, dayCents] = plansV2OpenTo(userId)
+    ? [week, planDayBrakeCents(week)]
+    : [TEAM_SEAT_WEEKLY_COST_CAP_CENTS, TEAM_SEAT_DAILY_COST_CAP_CENTS];
   return period === "week"
-    ? { sinceKey: utcDayKey(weekStart(now)), seatCents: TEAM_SEAT_WEEKLY_COST_CAP_CENTS }
-    : { sinceKey: utcDayKey(now), seatCents: TEAM_SEAT_DAILY_COST_CAP_CENTS };
+    ? { sinceKey: utcDayKey(weekStart(now)), seatCents: weekCents }
+    : { sinceKey: utcDayKey(now), seatCents: dayCents };
 }
 
 /** One organization's seated members' spend in a period: null after a failed read. */
@@ -165,7 +175,7 @@ export async function teamPoolCapCents(
 ): Promise<number | null> {
   const seat = await cachedHeldTeamSeat(userId, now.getTime());
   if (!seat) return null;
-  const { sinceKey, seatCents } = poolFor(period, now);
+  const { sinceKey, seatCents } = poolFor(userId, period, now);
   if (!seat.seatedUserIds.some((id) => id !== userId))
     return poolLeftCents(userId, seat, seatCents, new Map());
   const spent = await seatedSpend(seat, period, sinceKey, now.getTime());

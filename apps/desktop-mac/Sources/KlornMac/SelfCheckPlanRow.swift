@@ -195,6 +195,7 @@ private func planRowMappingChecks() -> [(String, Bool)] {
           state(#"{"plan":"FREE","planName":"Team","subscriptionStatus":"canceled"}"#) == .paid(name: "Team")
               && state(#"{"plan":"PRO","planName":"Pro","subscriptionStatus":null}"#) == .paid(name: "Pro")
               && state(#"{"plan":"FREE","planName":"Enterprise"}"#) == .paid(name: "Enterprise")
+              && state(#"{"plan":"MAX"}"#) == .paid(name: "Max")
               && state(#"{"plan":"ENTERPRISE"}"#) == .paid(name: "Enterprise"))
     check("an unknown status or plan name on FREE stays Free",
           state(#"{"plan":"FREE","planName":"Free","subscriptionStatus":"incomplete"}"#) == .free

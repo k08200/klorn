@@ -14,7 +14,15 @@
  * calls from one user is one read.
  */
 
-export const BILLING_PLANS = ["FREE", "PRO", "PRO_TRIAL", "TEAM", "ENTERPRISE", "ADMIN"] as const;
+export const BILLING_PLANS = [
+  "FREE",
+  "PRO",
+  "PRO_TRIAL",
+  "MAX",
+  "TEAM",
+  "ENTERPRISE",
+  "ADMIN",
+] as const;
 export type BillingPlan = (typeof BILLING_PLANS)[number];
 
 export interface BillingPlanFields {
@@ -27,7 +35,7 @@ export interface BillingPlanFields {
 export function billingPlanOf(user: BillingPlanFields): BillingPlan {
   if (user.role === "ADMIN") return "ADMIN";
   if (user.plan === "PRO") return user.subscriptionStatus === "trialing" ? "PRO_TRIAL" : "PRO";
-  if (user.plan === "TEAM" || user.plan === "ENTERPRISE") return user.plan;
+  if (user.plan === "MAX" || user.plan === "TEAM" || user.plan === "ENTERPRISE") return user.plan;
   return "FREE";
 }
 

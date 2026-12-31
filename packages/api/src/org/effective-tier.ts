@@ -23,7 +23,8 @@ import { teamsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 
-export const TIERS = ["FREE", "PRO", "TEAM", "ENTERPRISE"] as const;
+// In rising order. A seat gives what Pro gives, from a shared amount; MAX is above it.
+export const TIERS = ["FREE", "PRO", "TEAM", "MAX", "ENTERPRISE"] as const;
 export type Tier = (typeof TIERS)[number];
 
 /** The subscription statuses whose seats carry entitlement (and a pooled LLM budget). */
@@ -121,10 +122,9 @@ export async function holdsTeamSeat(userId: string): Promise<boolean> {
   return (await heldTeamSeat(userId)) !== null;
 }
 
-/** A seat never raises these: TEAM is what a seat grants, ENTERPRISE is above it. */
+/** A seat never raises these: TEAM is what a seat grants, the others are above it. */
 export function seatCannotRaise(plan: string): boolean {
-  const own = normalizeTier(plan);
-  return own === "TEAM" || own === "ENTERPRISE";
+  return TIERS.indexOf(normalizeTier(plan)) >= TIERS.indexOf("TEAM");
 }
 
 /**

@@ -26,6 +26,9 @@ import {
   FREE_WEEKLY_COST_CAP_CENTS,
   GLOBAL_DAILY_COST_CAP_CENTS,
   PAYWALL_ENABLED,
+  PLAN_WEEKLY_CENTS,
+  planDayBrakeCents,
+  plansV2OpenTo,
   teamsOpenTo,
   WEEKLY_COST_CAP_CENTS,
   WEEKLY_LIMIT_DAY_FACTOR,
@@ -122,6 +125,23 @@ function planCaps(free: boolean, weekly: boolean): ResolvedCap {
 }
 
 /**
+ * The figures of the plans of 31 Dec 2026 (PLANS_V2_ENABLED): a week's amount
+ * per plan, and half of it as the most one day may use.
+ */
+function planCapsV2(plan: string, role: string | null | undefined): ResolvedCap {
+  // The own plan on purpose, as in ownPlanCapCents. effective-tier: own plan
+  const free = !isEntitled(plan, role ?? undefined);
+  const amount =
+    role === "ADMIN" || plan === "ENTERPRISE" || plan === "MAX"
+      ? PLAN_WEEKLY_CENTS.MAX
+      : plan === "TEAM"
+        ? PLAN_WEEKLY_CENTS.TEAM_SEAT
+        : PLAN_WEEKLY_CENTS[free ? "FREE" : "PRO"];
+  const weekCents = Math.max(0, amount);
+  return { capCents: planDayBrakeCents(weekCents), weekCents, freeCapApplied: free };
+}
+
+/**
  * The account's own weekly limit in place of the plan's. The daily brake stays
  * the plan's, or a seventh of the account's limit where that is more: a limit
  * raised above the plan's could not be reached otherwise.
@@ -158,7 +178,9 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
     // The own plan on purpose: resolveCapCents layers the seat's pool on top.
     // effective-tier: own plan
     const free = PAYWALL_ENABLED && !!user && !isEntitled(user.plan, user.role ?? undefined);
-    const caps = withAccountLimit(planCaps(free, weekly), user?.aiWeeklyLimitCents);
+    const plan =
+      user && plansV2OpenTo(userId) ? planCapsV2(user.plan, user.role) : planCaps(free, weekly);
+    const caps = withAccountLimit(plan, user?.aiWeeklyLimitCents);
     return weekly ? { ...caps, ownSharePercent: user?.aiOwnSharePercent } : caps;
   } catch (err) {
     // Fail OPEN to the normal cap (not closed to the free cap) — a deliberate
@@ -176,7 +198,7 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
       extra: { userId },
     });
   }
-  return planCaps(false, weekly);
+  return plansV2OpenTo(userId) ? planCapsV2("PRO", null) : planCaps(false, weekly);
 }
 
 /**

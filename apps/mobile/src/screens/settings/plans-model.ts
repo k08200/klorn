@@ -26,6 +26,7 @@ const BY_PACKAGE: Record<string, SubscriptionLength> = {
 const PLAN_NAME_KEYS: ReadonlyMap<string, MessageKey> = new Map([
   ["free", "plans.name.free"],
   ["pro", "plans.name.pro"],
+  ["max", "plans.name.max"],
   ["team", "plans.name.team"],
   ["enterprise", "plans.name.enterprise"],
 ]);

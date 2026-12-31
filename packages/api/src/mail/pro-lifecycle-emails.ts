@@ -15,6 +15,7 @@
  */
 
 import { ADVERTISED_PRO_PRICE_WEB } from "../billing/advertised-price.js";
+import { forPlan } from "../billing/plan-words.js";
 import type { NotificationLanguage } from "../notify/notification-strings.js";
 import { escapeHtml, greetingName } from "./email.js";
 
@@ -190,8 +191,17 @@ export function buildTrialEndingEmail(to: Recipient, trialEndsAt: Date): ProLife
 }
 
 /** "Pro is on": what Pro adds and where, plus the trial end when trialing. */
-export function buildProWelcomeEmail(to: Recipient, trialEndsAt: Date | null): ProLifecycleEmail {
-  const copy = LIFECYCLE_COPY[to.language];
+export function buildProWelcomeEmail(
+  to: Recipient,
+  trialEndsAt: Date | null,
+  plan = "PRO",
+): ProLifecycleEmail {
+  const words = LIFECYCLE_COPY[to.language];
+  const copy = {
+    ...words,
+    welcomeSubject: forPlan(words.welcomeSubject, plan),
+    welcomeLead: forPlan(words.welcomeLead, plan),
+  };
   const first = greetingName(to.name, to.email);
   const trialLine = trialEndsAt
     ? copy.welcomeTrial(formatLifecycleMoment(trialEndsAt, to.language, to.timeZone))
