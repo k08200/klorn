@@ -1419,7 +1419,7 @@ export const GLOBAL_DAILY_COST_CAP_CENTS = intEnv("GLOBAL_DAILY_COST_CAP_CENTS",
 // Ground-truth usage log (LlmUsageLog, llm-usage.ts). OFF = writes happen
 // (prod default). DB-less contexts (CI eval/canary jobs) set "true" so the
 // fire-and-forget write doesn't warn + Sentry-capture on every LLM call.
-export const LLM_USAGE_LOG_DISABLED = process.env.LLM_USAGE_LOG_DISABLED === "true";
+export const LLM_USAGE_LOG_DISABLED = flagMode("LLM_USAGE_LOG_DISABLED") === "on";
 
 // LLM unit economics (billing/llm-unit-economics.ts): what each feature costs
 // per Free / Pro user-day and whether the Pro price covers it. OFF by default
