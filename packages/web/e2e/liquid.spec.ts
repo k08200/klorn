@@ -223,6 +223,28 @@ async function contrasts(page: Page, selector: string) {
 const WORDS =
   ".ph-letter-subject, .ph-letter-body p, .ph-question, .ph-why, .ph-nav-item > span:first-of-type, .ph-search > span, .ph-strip .ph-name, .ph-strip .ph-topic, .ph-strip .ph-when, .ph-group-label, .ph-choice b, .ph-choice-text, .ph-ask-chip, .ph-primary, .ph-ghost, [data-tab-label], #main h1, #main button:not(:has(*))";
 
+/** The measurement itself, on colours whose contrast is known (WCAG 2). */
+test("the measurement finds the known answer", async ({ page }) => {
+  await page.setContent(`<style>
+      body { margin: 0; background: #fff; font: 16px sans-serif; }
+      .word { display: block; width: 200px; margin: 20px; padding: 12px; border: 0;
+        text-align: left; transition: color 150ms, background 150ms; }
+    </style>
+    <button class="word" style="color:#767676;background:#fff">good</button>
+    <button class="word" style="color:#777777;background:#fff">bad</button>
+    <button class="word" style="color:#fff;background:#1d4fd7">ground</button>
+    <button class="word" style="color:#fff;background:linear-gradient(90deg,#1d4fd7 14px,#3f78f5 14px)">worst</button>
+    <button class="word" style="color:#fff;background:#1d4fd7">icon <svg width="20" height="20"><rect width="20" height="20" fill="#fff"/></svg></button>`);
+  const found = await contrasts(page, ".none, .word, .last");
+  expect(Object.fromEntries(found.map(({ text, ratio }) => [text, ratio]))).toEqual({
+    good: 4.54,
+    bad: 4.48,
+    ground: 6.66,
+    worst: 4.03,
+    icon: 6.66,
+  });
+});
+
 for (const [width, height] of [
   [1655, 875],
   [390, 844],
