@@ -403,12 +403,11 @@ for (const kind of ["send", "forward"] as const) {
         : page.getByRole("dialog", { name: "Forward" }).locator("textarea").first();
     const words = kind === "send" ? "Friday works. u-1" : "Please look.";
     await expect(text).toHaveValue(words);
-    const send = page
-      .locator("section, [role=dialog]")
-      .filter({ has: text })
-      .last()
-      .getByRole("button", { name: /^Send/ })
-      .last();
+    const window =
+      kind === "forward"
+        ? page.getByRole("dialog", { name: "Forward" })
+        : page.locator("section, [role=dialog]").filter({ has: text }).last();
+    const send = window.getByRole("button", { name: /^Send/ }).last();
     await send.click();
     await expect.poll(() => server.dropped).toEqual(["u-1"]);
     server.mails = [kept("h-1", mail)];
