@@ -123,6 +123,10 @@ for (const worker of ["block", "allow"] as const) {
       await expect.poll(() => whole(page), { timeout: 15_000 }).toBe(true);
       expect(await loads(page)).toBe(2);
       expect(site.looksBefore).toBe(1);
+      // It stays whole, and there is no second reload.
+      await page.waitForTimeout(3_000);
+      expect(await whole(page)).toBe(true);
+      expect(await loads(page)).toBe(2);
       await expect(line(page)).toHaveCount(0);
     });
 
