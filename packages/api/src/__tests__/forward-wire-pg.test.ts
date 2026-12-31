@@ -78,6 +78,7 @@ import { emailRoutes } from "../routes/email.js";
 import { emailForwardRoutes } from "../routes/email-forward.js";
 import { registerEmailMutationsRoutes } from "../routes/email-mutations.js";
 import { registerEmailRepliesRoutes } from "../routes/email-replies.js";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 import { type LocalSmtp, startLocalSmtp } from "./helpers/starttls-smtp.js";
 
 const SUBJECT = "계약서 수정본";
@@ -253,6 +254,7 @@ function hashOfWire(s: Awaited<ReturnType<typeof seed>>, subject: string, mime: 
 }
 
 const describePg = url ? describe : describe.skip;
+lockHeldSends(url, "shared");
 
 describePg("a forward from the web, from the route to the wire", () => {
   beforeAll(async () => {

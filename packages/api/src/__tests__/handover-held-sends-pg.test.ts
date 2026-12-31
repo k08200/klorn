@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 
 // A mail held in the old process at the moment of a hand-over, on real Postgres:
 // the old one drops its timer, the new one reads the row and sends it at its own
@@ -19,6 +20,7 @@ vi.mock("../mail/manual-send.js", () => ({
 }));
 
 const describePg = url ? describe : describe.skip;
+lockHeldSends(url, "alone");
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function newProcess(role: "live" | "standby") {
