@@ -130,6 +130,7 @@ import {
   syncLinkedCalendars,
   syncPrimaryCalendarWindow,
 } from "./pim/calendar-sync.js";
+import { sendChecklistMorning } from "./pim/checklist/morning.js";
 import { enqueueCoAttendance } from "./pim/coattendance/coattendance-job.js";
 import { expireStaleDeviceSources } from "./pim/device-calendar/device-sources.js";
 import { maybeSendDueDigest } from "./pim/due-digest.js";
@@ -1955,6 +1956,11 @@ async function runUserCycle(
     });
   });
   void track("due-digest", maybeSendDueDigest(config.userId, timeZone));
+  // The checklist's morning line (CHECKLIST_ENABLED, OFF by default: no query).
+  void track(
+    "checklist-morning",
+    sendChecklistMorning(config, planHasFeature(configUserPlan, "daily_briefing", configUserRole)),
+  );
 
   // --- Daily Briefing ---
   if (
