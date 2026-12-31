@@ -5,13 +5,15 @@ const [out, stop, rate] = [process.argv[2], process.argv[3], Number(process.argv
 const F = "http://localhost"; const users = JSON.parse(readFileSync("/tmp/tokens.json", "utf8"));
 const put = (o) => appendFileSync(out, `${JSON.stringify(o)}\n`);
 const PATHS = ["/api/health", "/api/auth/me", "/api/today/needs-you", "/api/inbox/customer-replies", "/api/inbox/firewall"];
-async function ask(path, u, init = {}, i = 0) {
+// A kept connection can be closed by the reload in the very moment the next request goes out.
+// A browser sends such a request again on a new connection when no answer had begun; so does this. Counted.
+async function ask(path, u, init = {}, i = 0, again = false) {
   const t = Date.now(); const r = { t, path, m: init.method ?? "GET" };
   try {
     const a = await fetch(F + path, { ...init, signal: AbortSignal.timeout(30000), headers: { authorization: `Bearer ${u.token}`, ...(init.body ? { "content-type": "application/json" } : {}), ...(i % 2 ? { connection: "close" } : {}) } });
     const text = await a.text(); put({ ...r, s: a.status, ms: Date.now() - t, len: text.length, commit: text.match(/[0-9a-f]{40}/)?.[0].slice(0, 8) });
     return a.ok ? text : null;
-  } catch (e) { put({ ...r, s: 0, ms: Date.now() - t, e: e.cause?.code ?? e.name }); return null; }
+  } catch (e) { if (!again && i % 2 === 0 && e.cause?.code === "UND_ERR_SOCKET" && Date.now() - t < 100) { put({ t, resent: path, m: r.m }); return ask(path, u, init, i, true); } put({ ...r, s: 0, ms: Date.now() - t, e: e.cause?.code ?? e.name }); return null; }
 }
 let going = true; const open = new Set();
 const track = (p) => { open.add(p); p.finally(() => open.delete(p)); };
