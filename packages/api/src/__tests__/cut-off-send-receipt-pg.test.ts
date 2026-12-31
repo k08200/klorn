@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 
 // Cut-off sends and their receipts on real Postgres.
 // Skipped unless KLORN_TEST_PG_URL is set (see mail-v3-pg.test.ts).
@@ -14,6 +15,8 @@ const { prisma } = await import("../db.js");
 const { settleStaleSending } = await import("../mail/send-queue.js");
 const { settleSendReceipt } = await import("../mail/send-receipt.js");
 const describePg = url ? describe : describe.skip;
+// It works off every held mail in the database.
+lockHeldSends(url, "alone");
 const MINUTE = 60_000;
 
 describePg("receipts of cut-off sends", () => {
