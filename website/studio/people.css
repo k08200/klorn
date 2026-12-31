@@ -1,7 +1,7 @@
 /* The demo: Klorn's own Home, laid out at the visitor's window width and scaled
    as one piece by people.js. Sizes and colours are those of
    packages/web/src/app/people-home.css: change them together. */
-.ph-frame{--paper:#fff;--side:#f3f7ff;--tint:#eef3fd;--ink:#0d1730;--ink2:#46536d;--blue:#1d4fd7;--edge:#d5e0f5;--line:#e3eaf6;--soft:#c3d3f8;--gap:24px;--px:clamp(24px,4cqw,64px);position:absolute;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;isolation:isolate;overflow:hidden;overflow:clip;pointer-events:auto;transform-origin:0 0;border-radius:24px 24px 0 0;container-type:inline-size;color:var(--ink);font:400 15px/24px Geist,"Pretendard Variable",sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;background:radial-gradient(900px 260px at 25% 26%,#3c78ff80,transparent 72%),linear-gradient(#050b24,#0a2170 22%,#12389f 36%,#1a45c2);box-shadow:0 0 0 1px #ffffff59,0 24px 64px #0a1c5673}
+.ph-frame{--paper:#fff;--side:#f3f7ff;--tint:#eef3fd;--ink:#0d1730;--ink2:#46536d;--blue:#1d4fd7;--edge:#d5e0f5;--line:#e3eaf6;--soft:#c3d3f8;--gap:24px;--px:clamp(24px,4cqw,64px);position:absolute;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;isolation:isolate;overflow:hidden;overflow:clip;pointer-events:auto;transform-origin:0 0;border-radius:24px;container-type:inline-size;color:var(--ink);font:400 15px/24px Geist,"Pretendard Variable",sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere;background:radial-gradient(900px 260px at 25% 26%,#3c78ff80,transparent 72%),linear-gradient(#050b24,#0a2170 22%,#12389f 36%,#1a45c2);box-shadow:0 0 0 1px #ffffff59,0 24px 64px #0a1c5673}
 .ph-frame :is(p,ul){margin:0;padding:0;list-style:none}
 .ph-frame i{font-style:normal}
 .ph-frame b{font-weight:600}
@@ -62,7 +62,7 @@
 .ph-pile i{grid-area:1/1;align-self:end;height:40px;border-radius:12px;background:linear-gradient(#fff,#dce8ff);box-shadow:0 4px 8px #0e286e2e}
 .ph-pile i:nth-child(1){transform:translateY(-16px) scale(.8)}
 .ph-pile i:nth-child(2){transform:translateY(-8px) scale(.9)}
-.ph-sheet{position:relative;flex:1 1 0;min-height:0;margin:var(--gap) var(--gap) 0;border-radius:24px 24px 0 0;background:var(--paper);box-shadow:0 -16px 64px #030c3261}
+.ph-sheet{position:relative;flex:1 1 0;min-height:0;margin:var(--gap);border-radius:24px;background:var(--paper);box-shadow:0 -16px 64px #030c3261}
 .ph-pointer{position:absolute;left:calc(var(--px) + var(--head) + 64px - var(--gap));top:-9px;width:24px;height:24px;border-radius:6px 0 0;background:var(--side);transform:rotate(45deg)}
 .ph-frame{--head:272px}
 .ph-sheet-in{position:relative;height:100%;overflow:hidden;overflow:clip;border-radius:inherit;background:var(--paper);container-type:inline-size}
@@ -117,6 +117,7 @@
 .ph-frame .ph-send-text{margin:16px 0 24px}
 .ph-ask{display:flex;flex:none;align-items:center;gap:8px;min-height:56px;border-radius:16px;color:var(--ink2);background:var(--tint)}
 .ph-frame .ph-ask{margin-top:auto;padding:6px 8px 6px 16px}
+.ph-frame :is(.ph-pick,.ph-write){margin-bottom:16px}
 .ph-ask span{flex:1;white-space:nowrap}
 .ph-ask b{padding:10px 16px;border-radius:12px;font-size:14px;white-space:nowrap;color:var(--ink);background:var(--paper);box-shadow:0 0 0 1px var(--edge)}
 .ph-toast{position:absolute;right:24px;bottom:24px;border-radius:12px;font-size:14px;font-weight:600;color:#0b6b46;background:#ecfdf5;box-shadow:0 0 0 1px #a7e6c8,0 8px 24px #0c226829;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .25s,transform .25s,visibility .25s}
@@ -182,8 +183,12 @@
  .ph-group:first-child li:first-child{width:96px}
  .ph-face-lg{width:64px;height:64px}
  .ph-person-text{font-size:13px;line-height:20px}
- .ph-sheet{margin:0}
+ .ph-sheet{margin:0;border-radius:24px 24px 0 0}
+ /* A phone shows the question and its answers whole; the rest is on the desktop. */
+ .ph-frame :is(.ph-ask,.ph-next){display:none}
+ .ph-answer{padding-block:24px 8px}
  .ph-pointer{left:44px}
 }
+@media(max-width:759px){.ph-frame{border-radius:24px 24px 0 0}}
 @media(max-width:599px){.ph-frame{background:radial-gradient(420px 200px at 20% 21%,#5a91ff6b,transparent 72%),linear-gradient(#050b24,#0c2a86 20%,#1b4bc8 36%)}}
 @media(prefers-reduced-motion:reduce){.ph-frame *{transition:none!important}}
