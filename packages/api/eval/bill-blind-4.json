@@ -1,0 +1,3880 @@
+{
+ "items": [
+  {
+   "id": "en-k01",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "GBP",
+   "kind": "pension statements growing",
+   "mails": [
+    {
+     "from": "Ravensmoor Pensions <statements@ravensmoorpensions.example>",
+     "to": "me@mybox.example",
+     "subject": "Your pension pot at 30 September",
+     "body": "Dear member,\n\nPlan number: RP-448210-C\n\nValue on 31 August            £41,206.77\nYou paid in                      £180.00\nYour employer paid in            £240.00\nTax relief                        £45.00\nInvestment change                £312.40\nCharges                          -£10.30\nValue on 30 September         £41,973.87\n\nYou don't need to do anything. Values go down as well as up.\n\nRavensmoor Pensions, Edinburgh",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-12T08:00:00+01:00"
+    },
+    {
+     "from": "Ravensmoor Pensions <statements@ravensmoorpensions.example>",
+     "to": "me@mybox.example",
+     "subject": "Your pension pot at 31 October",
+     "body": "Dear member,\n\nPlan number: RP-448210-C\n\nValue on 30 September         £41,973.87\nPaid in by you, your employer and tax relief   £465.00\nInvestment change                £701.15\nCharges                          -£10.49\nValue on 31 October           £43,129.53\n\nThinking of retiring before 60? Our guide to early access is on the website.\n\nRavensmoor Pensions, Edinburgh",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-11T08:00:00+00:00"
+    },
+    {
+     "from": "Ravensmoor Pensions <statements@ravensmoorpensions.example>",
+     "to": "me@mybox.example",
+     "subject": "Your pension pot at 31 December",
+     "body": "Dear member,\n\nPlan number: RP-448210-C\nThis statement covers two months because of the holidays.\n\nValue on 31 October           £43,129.53\nTransfer in, former employer  £14,880.00\nPaid in, all sources             £930.00\nInvestment change                £655.20\nCharges                          -£25.12\nValue on 31 December          £59,569.61\n\nPlease check the transfer has arrived as you expected.\n\nRavensmoor Pensions, Edinburgh",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-13T08:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k02",
+   "lang": "en",
+   "higher": true,
+   "last": 130.2,
+   "previous": [
+    79.26,
+    82.65
+   ],
+   "currency": "GBP",
+   "kind": "electricity monthly, UK",
+   "mails": [
+    {
+     "from": "Pennine Spark Energy <bills@penninespark.example>",
+     "to": "me@mybox.example",
+     "subject": "October electricity: £79.26",
+     "body": "Hello,\n\nYour electricity for 1 to 31 October comes to £79.26. We'll take it by Direct Debit on 17 November.\n\nHow we got there\n212 kWh at 27.10p            £57.45\nStanding charge, 31 days at 58.2p   £18.04\nBefore VAT                   £75.49\nVAT at 5%                     £3.77\n\nSeptember's bill was £77.90.\nAccount 6100 4482 19. Meter read by: smart meter.\n\nPennine Spark Energy, Halifax",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-03T07:30:00+00:00"
+    },
+    {
+     "from": "Pennine Spark Energy <bills@penninespark.example>",
+     "to": "me@mybox.example",
+     "subject": "November electricity: £82.65",
+     "body": "Hello,\n\nYour electricity for 1 to 30 November comes to £82.65. We'll take it by Direct Debit on 16 December.\n\nThe working out\n226 kWh at 27.10p            £61.25\nStanding charge, 30 days at 58.2p   £17.46\nBefore VAT                   £78.71\nVAT at 5%                     £3.94\n\nOctober's bill was £79.26.\nAccount 6100 4482 19. Meter read by: smart meter.\n\nClocks have gone back, so do check any timers on your heaters.\n\nPennine Spark Energy, Halifax",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-02T07:30:00+00:00"
+    },
+    {
+     "from": "Pennine Spark Energy <bills@penninespark.example>",
+     "to": "me@mybox.example",
+     "subject": "December electricity: £130.20",
+     "body": "Hello,\n\nYour electricity for 1 to 31 December comes to £130.20. We'll take it by Direct Debit on 18 January.\n\nThe working out\n391 kWh at 27.10p           £105.96\nStanding charge, 31 days at 58.2p   £18.04\nBefore VAT                  £124.00\nVAT at 5%                     £6.20\n\nNovember's bill was £82.65.\nAccount 6100 4482 19. Meter read by: smart meter.\n\nOur phone lines are open again from 8am on weekdays.\n\nPennine Spark Energy, Halifax",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-04T07:30:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k03",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "USD",
+   "kind": "shop orders of different size",
+   "mails": [
+    {
+     "from": "Burnt Sienna Coffee Roasters <orders@burntsiennacoffee.example>",
+     "to": "me@mybox.example",
+     "subject": "Order #8841 is roasting",
+     "body": "Thanks! We roast Wednesdays, so your bags go out Thursday.\n\n1 x Ridgeline Blend, 12 oz      $17.00\nShipping                         $5.50\nTotal charged                   $22.50\n\nGrind: whole bean\nBurnt Sienna Coffee Roasters, Taos, NM",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-20T10:12:00-06:00"
+    },
+    {
+     "from": "Burnt Sienna Coffee Roasters <orders@burntsiennacoffee.example>",
+     "to": "me@mybox.example",
+     "subject": "Order #9127 is roasting",
+     "body": "Thanks for coming back.\n\n2 x Ridgeline Blend, 12 oz      $34.00\nShipping                         $5.50\nTotal charged                   $39.50\n\nGrind: whole bean\nHeads up, we're closed November 26 and 27.\nBurnt Sienna Coffee Roasters, Taos, NM",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-18T16:40:00-07:00"
+    },
+    {
+     "from": "Burnt Sienna Coffee Roasters <orders@burntsiennacoffee.example>",
+     "to": "me@mybox.example",
+     "subject": "Order #9630 is roasting",
+     "body": "That's a lot of coffee. Somebody's getting good presents.\n\n4 x Ridgeline Blend, 12 oz      $68.00\n1 x Hand grinder, walnut        $89.00\n2 x Gift box                     $8.00\nShipping, over $60               $0.00\nTotal charged                  $165.00\n\nIt leaves here tomorrow by two-day mail.\nBurnt Sienna Coffee Roasters, Taos, NM",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-21T09:05:00-07:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k04",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "INR",
+   "kind": "payslips, last with bonus",
+   "mails": [
+    {
+     "from": "Tessellon Infotech Payroll <payroll@tessellon.example>",
+     "to": "me@mybox.example",
+     "subject": "Payslip for October 2026",
+     "body": "Dear employee,\n\nYour salary for October 2026 has been credited.\n\nEmp code            TI-2093\nBasic + HRA         ₹61,500\nSpecial allowance   ₹14,200\nPF                  -₹3,600\nTDS                 -₹3,500\nProfessional tax      -₹200\nNet pay             ₹68,400\n\nThis is a system generated slip and needs no signature.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-30T18:00:00+05:30"
+    },
+    {
+     "from": "Tessellon Infotech Payroll <payroll@tessellon.example>",
+     "to": "me@mybox.example",
+     "subject": "Payslip for November 2026",
+     "body": "Dear employee,\n\nYour salary for November 2026 has been credited.\n\nEmp code            TI-2093\nGross               ₹75,700\nTotal deductions     ₹7,300\nNet pay             ₹68,400\n\nInvestment proofs for tax must be uploaded by 10 January.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-30T18:00:00+05:30"
+    },
+    {
+     "from": "Tessellon Infotech Payroll <payroll@tessellon.example>",
+     "to": "me@mybox.example",
+     "subject": "Payslip for December 2026",
+     "body": "Dear employee,\n\nYour salary for December 2026 has been credited.\n\nEmp code            TI-2093\nGross               ₹75,700\nAnnual performance bonus   ₹35,000\nTotal deductions    ₹13,800\nNet pay             ₹96,900\n\nWishing you and your family a happy new year.\nPayroll Desk, Tessellon Infotech",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-31T18:00:00+05:30"
+    }
+   ]
+  },
+  {
+   "id": "en-k05",
+   "lang": "en",
+   "higher": true,
+   "last": 268.4,
+   "previous": [
+    184.2,
+    191.75,
+    187.1
+   ],
+   "currency": "USD",
+   "kind": "cloud hosting, auto-paid",
+   "mails": [
+    {
+     "from": "Stratacove Cloud <billing@stratacove.example>",
+     "to": "me@mybox.example",
+     "subject": "Stratacove invoice INV-2026-09-55104",
+     "body": "Account: redfern-prod (0042-7718)\nPeriod: Sep 1 - Sep 30, 2026\n\nCompute              $121.40\nBlock storage         $38.60\nData transfer out     $24.20\nTax                    $0.00\nAmount charged       $184.20\n\nCard ending 9021 was charged today. Nothing further is needed.\nMonth-end forecast for October at current usage: $189",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-02T04:00:00+00:00"
+    },
+    {
+     "from": "Stratacove Cloud <billing@stratacove.example>",
+     "to": "me@mybox.example",
+     "subject": "Stratacove invoice INV-2026-10-58863",
+     "body": "Account: redfern-prod (0042-7718)\nPeriod: Oct 1 - Oct 31, 2026\n\nCompute              $126.90\nBlock storage         $39.10\nData transfer out     $25.75\nTax                    $0.00\nAmount charged       $191.75\n\nCard ending 9021 was charged today. Nothing further is needed.\nReserved plans can save up to $46.00 a month on this workload.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-02T04:00:00+00:00"
+    },
+    {
+     "from": "Stratacove Cloud <billing@stratacove.example>",
+     "to": "me@mybox.example",
+     "subject": "Stratacove invoice INV-2026-11-62097",
+     "body": "Account: redfern-prod (0042-7718)\nPeriod: Nov 1 - Nov 30, 2026\n\nCompute              $122.30\nBlock storage         $39.80\nData transfer out     $25.00\nTax                    $0.00\nAmount charged       $187.10\n\nCard ending 9021 was charged today. Nothing further is needed.\nYour card expires 03/2027. Add a new one under Billing.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-02T04:00:00+00:00"
+    },
+    {
+     "from": "Stratacove Cloud <billing@stratacove.example>",
+     "to": "me@mybox.example",
+     "subject": "Stratacove invoice INV-2026-12-65540",
+     "body": "Account: redfern-prod (0042-7718)\nPeriod: Dec 1 - Dec 31, 2026\n\nCompute              $164.80\nBlock storage         $41.25\nData transfer out     $62.35\nTax                    $0.00\nAmount charged       $268.40\n\nCard ending 9021 was charged today. Nothing further is needed.\nTotal billed in 2026: $2,236.15\nYour card expires 03/2027. Add a new one under Billing.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-02T04:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k06",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "GBP",
+   "kind": "broadband price rise letter",
+   "mails": [
+    {
+     "from": "Fellside Broadband <hello@fellsidebroadband.example>",
+     "to": "me@mybox.example",
+     "subject": "Your November bill",
+     "body": "Hi,\n\nFull Fibre 150, 9 November to 8 December: £34.00, VAT included.\nTaken by Direct Debit on or after 16 November.\n\nCustomer number FB20881. Minimum term ends 8 February 2027.\n\nFellside Broadband, Kendal",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-09T09:00:00+00:00"
+    },
+    {
+     "from": "Fellside Broadband <hello@fellsidebroadband.example>",
+     "to": "me@mybox.example",
+     "subject": "Your December bill",
+     "body": "Hi,\n\nFull Fibre 150, 9 December to 8 January: £34.00, VAT included.\nTaken by Direct Debit on or after 16 December.\n\nCustomer number FB20881. Router playing up? Hold the back button for ten seconds.\n\nFellside Broadband, Kendal",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-09T09:00:00+00:00"
+    },
+    {
+     "from": "Fellside Broadband <hello@fellsidebroadband.example>",
+     "to": "me@mybox.example",
+     "subject": "A change to what you pay from March",
+     "body": "Hi,\n\nWe're writing to tell you that the price of Full Fibre 150 will go from £34.00 to £43.50 a month from 9 March 2027. It's the first change since you joined.\n\nYou can leave without a fee if you tell us within 30 days of this email. Or fix at £37.00 for 24 months by ringing us before 8 February.\n\nThis isn't a bill. January's will come on the 9th as normal.\n\nFellside Broadband, Kendal\nCustomer number FB20881",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-06T09:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k07",
+   "lang": "en",
+   "higher": true,
+   "last": 1412.75,
+   "previous": [
+    842.15,
+    798.6,
+    871.3
+   ],
+   "currency": "SGD",
+   "kind": "credit card statement",
+   "mails": [
+    {
+     "from": "Straits Harbour Bank <estatement@straitsharbourbank.example>",
+     "to": "me@mybox.example",
+     "subject": "eStatement: Harbour Platinum Card ending 6614",
+     "body": "Dear Customer,\n\nStatement date            14 OCT 2026\nPrevious balance          S$905.20\nPayment received          S$905.20 CR\nPurchases                 S$842.15\nStatement balance         S$842.15\nMinimum payment           S$50.00\nPayment due date          08 NOV 2026\nCredit limit              S$9,000.00\n\nTo avoid finance charges, please pay the statement balance in full.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-15T07:00:00+08:00"
+    },
+    {
+     "from": "Straits Harbour Bank <estatement@straitsharbourbank.example>",
+     "to": "me@mybox.example",
+     "subject": "eStatement: Harbour Platinum Card ending 6614",
+     "body": "Dear Customer,\n\nStatement date            14 NOV 2026\nPrevious balance          S$842.15\nPayment received          S$842.15 CR\nPurchases                 S$798.60\nStatement balance         S$798.60\nMinimum payment           S$50.00\nPayment due date          09 DEC 2026\nCredit limit              S$9,000.00\n\nBeware of phishing SMS. We never send clickable links.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-15T07:00:00+08:00"
+    },
+    {
+     "from": "Straits Harbour Bank <estatement@straitsharbourbank.example>",
+     "to": "me@mybox.example",
+     "subject": "eStatement: Harbour Platinum Card ending 6614",
+     "body": "Dear Customer,\n\nStatement date            14 DEC 2026\nPrevious balance          S$798.60\nPayment received          S$798.60 CR\nPurchases                 S$871.30\nStatement balance         S$871.30\nMinimum payment           S$50.00\nPayment due date          08 JAN 2027\nCredit limit              S$9,000.00\n\nOur branches close at 1pm on 24 and 31 December.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-15T07:00:00+08:00"
+    },
+    {
+     "from": "Straits Harbour Bank <estatement@straitsharbourbank.example>",
+     "to": "me@mybox.example",
+     "subject": "eStatement: Harbour Platinum Card ending 6614",
+     "body": "Dear Customer,\n\nStatement date            14 JAN 2027\nPrevious balance          S$871.30\nPayment received          S$871.30 CR\nPurchases                 S$1,448.65\nRefund                    S$35.90 CR\nStatement balance         S$1,412.75\nMinimum payment           S$50.00\nPayment due date          08 FEB 2027\nCredit limit              S$9,000.00\n\nTo avoid finance charges, please pay the statement balance in full.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-15T07:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k08",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "EUR",
+   "kind": "reminders of one unpaid bill",
+   "mails": [
+    {
+     "from": "Killary Plumbing & Heating <accounts@killaryplumbing.example>",
+     "to": "me@mybox.example",
+     "subject": "Invoice 3302, boiler service and valve",
+     "body": "Hi,\n\nInvoice for Wednesday's call-out.\n\nAnnual service              €110.00\nZone valve, supplied         €67.14\nVAT at reduced rate          €23.91\nAmount due                  €201.05\n\nPayable within 14 days, IBAN is on the PDF. The old valve is in a bag by the boiler if you want to see it.\n\nThanks,\nNoreen, Killary Plumbing & Heating",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-27T16:15:00+00:00"
+    },
+    {
+     "from": "Killary Plumbing & Heating <accounts@killaryplumbing.example>",
+     "to": "me@mybox.example",
+     "subject": "Reminder: invoice 3302",
+     "body": "Hi,\n\nJust a nudge on invoice 3302 for €201.05, which was due on 11 December. If it crossed in the post, ignore me.\n\nHappy Christmas,\nNoreen",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-18T10:30:00+00:00"
+    },
+    {
+     "from": "Killary Plumbing & Heating <accounts@killaryplumbing.example>",
+     "to": "me@mybox.example",
+     "subject": "Second reminder: invoice 3302",
+     "body": "Hello,\n\nInvoice 3302 dated 27 November is still showing as unpaid, €201.05 in full. It is now over a month late.\n\nWould you be able to settle it this week, or give me a ring on the office number if there's a problem? We can split it in two if that's easier. We haven't added any interest.\n\nRegards,\nNoreen Joyce\nKillary Plumbing & Heating",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-14T10:10:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k09",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "GBP",
+   "kind": "bookkeeper asking about a bill",
+   "mails": [
+    {
+     "from": "Winifred Achebe <winifred@achebebooks.example>",
+     "to": "me@mybox.example",
+     "subject": "Is this gas bill right?",
+     "body": "Hi,\n\nI'm doing your December books and the gas for the workshop looks odd. It's £412.88, and the last three were £166.02, £171.40 and £169.75.\n\nThe bill says \"E\" next to the reading, which means they guessed. Could you go and read the meter for me? It's the grey box behind the paint shelf. Black numbers only, ignore the red ones.\n\nIf it's an estimate I'll ring them and have it redone. Don't pay it until I've come back to you.\n\nI still need the van receipts for November too, please.\n\nWinifred\nAchebe Bookkeeping",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-12T14:20:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k10",
+   "lang": "en",
+   "higher": true,
+   "last": 58.9,
+   "previous": [
+    31.4,
+    30.25
+   ],
+   "currency": "EUR",
+   "kind": "mobile phone, Ireland",
+   "mails": [
+    {
+     "from": "Corrib Mobile <mybill@corribmobile.example>",
+     "to": "me@mybox.example",
+     "subject": "Your Corrib bill is ready to view",
+     "body": "Hi there,\n\nNumber: 08X XXX 4471\nBill date: 5 Nov 2026\n\nSIM Only 40GB                 €25.00\nCalls to 1800/0818 and premium texts   €6.40\nData outside bundle            €0.00\nPlease pay                    €31.40\n(includes VAT of €5.87)\n\nDue 19 Nov by direct debit. Last bill: €30.80.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-05T06:45:00+00:00"
+    },
+    {
+     "from": "Corrib Mobile <mybill@corribmobile.example>",
+     "to": "me@mybox.example",
+     "subject": "Your Corrib bill is ready to view",
+     "body": "Hi there,\n\nNumber: 08X XXX 4471\nBill date: 5 Dec 2026\n\nSIM Only 40GB                 €25.00\nCalls to 1800/0818 and premium texts   €5.25\nData outside bundle            €0.00\nPlease pay                    €30.25\n(includes VAT of €5.66)\n\nDue 19 Dec by direct debit. Last bill: €31.40.\nOff abroad for Christmas? Check roaming rates before you fly.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-05T06:45:00+00:00"
+    },
+    {
+     "from": "Corrib Mobile <mybill@corribmobile.example>",
+     "to": "me@mybox.example",
+     "subject": "Your Corrib bill is ready to view",
+     "body": "Hi there,\n\nNumber: 08X XXX 4471\nBill date: 5 Jan 2027\n\nSIM Only 40GB                 €25.00\nCalls to 1800/0818 and premium texts   €4.10\nRoaming outside EU (Morocco)  €29.80\nPlease pay                    €58.90\n(includes VAT of €11.01)\n\nDue 19 Jan by direct debit. Last bill: €30.25.\nRoaming can be capped or barred from the app.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-05T06:45:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k11",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "AUD",
+   "kind": "corrected electricity bill",
+   "mails": [
+    {
+     "from": "Mallee Power <accounts@malleepower.example>",
+     "to": "me@mybox.example",
+     "subject": "Electricity bill, 8 Oct to 6 Nov",
+     "body": "Account 20 771 334\n\nUsage 318 kWh          $104.94\nSupply, 30 days         $24.24\nGST                     $12.92\nTotal due              $142.10\nPay by 27 Nov 2026\n\nBPAY and card details are on the back page of the attached bill.\nMallee Power, Mildura",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-10T08:20:00+11:00"
+    },
+    {
+     "from": "Mallee Power <accounts@malleepower.example>",
+     "to": "me@mybox.example",
+     "subject": "Electricity bill, 7 Nov to 6 Dec",
+     "body": "Account 20 771 334\n\nUsage 1,023 kWh (estimated)   $337.59\nSupply, 30 days                $24.24\nGST                            $36.18\nTotal due                     $398.01\nPay by 29 Dec 2026\n\nBPAY and card details are on the back page of the attached bill.\nMallee Power, Mildura",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-10T08:20:00+11:00"
+    },
+    {
+     "from": "Mallee Power <accounts@malleepower.example>",
+     "to": "me@mybox.example",
+     "subject": "We got your last bill wrong. Here is the right one",
+     "body": "Account 20 771 334\n\nHello,\n\nThanks for sending the photo of your meter. The bill of 10 December was based on an estimate that was far too high, so please throw it away.\n\nActual usage 343 kWh          $113.19\nSupply, 30 days                $24.24\nGST                            $13.74\nAmended total                 $151.17\n\nIt replaces the $398.01 we asked for. As it's our mistake, you have until 15 January to pay. If you'd already paid the first one, the difference will go back to your bank.\n\nSorry for the scare,\nMallee Power, Mildura",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-22T15:05:00+11:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k12",
+   "lang": "en",
+   "higher": true,
+   "last": 318.9,
+   "previous": [
+    214.35,
+    220.5
+   ],
+   "currency": "AUD",
+   "kind": "water, quarterly",
+   "mails": [
+    {
+     "from": "Hawkesdale Water <noreply@hawkesdalewater.example>",
+     "to": "me@mybox.example",
+     "subject": "Your water and sewerage account",
+     "body": "Property: Lot 7, Banksia Cl\nCustomer ref: 330 118 902\n\nBalance brought forward        $0.00\nWater service charge          $28.40\nSewerage service charge      $101.90\nWater used, 41 kL @ $2.05     $84.05\nAMOUNT PAYABLE               $214.35\nDue date: 4 August 2026\n\nAverage daily use: 451 litres\nNo GST applies to these charges.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-07-14T07:00:00+10:00"
+    },
+    {
+     "from": "Hawkesdale Water <noreply@hawkesdalewater.example>",
+     "to": "me@mybox.example",
+     "subject": "Your water and sewerage account",
+     "body": "Property: Lot 7, Banksia Cl\nCustomer ref: 330 118 902\n\nBalance brought forward        $0.00\nWater service charge          $28.40\nSewerage service charge      $101.90\nWater used, 44 kL @ $2.05     $90.20\nAMOUNT PAYABLE               $220.50\nDue date: 4 November 2026\n\nAverage daily use: 478 litres\nSprinklers: before 10am and after 4pm only from 1 November.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-14T07:00:00+11:00"
+    },
+    {
+     "from": "Hawkesdale Water <noreply@hawkesdalewater.example>",
+     "to": "me@mybox.example",
+     "subject": "Your water and sewerage account",
+     "body": "Property: Lot 7, Banksia Cl\nCustomer ref: 330 118 902\n\nBalance brought forward        $0.00\nWater service charge          $28.40\nSewerage service charge      $101.90\nWater used, 92 kL @ $2.05    $188.60\nAMOUNT PAYABLE               $318.90\nDue date: 4 February 2027\n\nAverage daily use: 1,000 litres\nIf nobody is home and the meter dial still turns, you may have a leak.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-14T07:00:00+11:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k13",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "USD",
+   "kind": "yearly domain bill beside monthly hosting",
+   "mails": [
+    {
+     "from": "Pinecone Webworks <billing@pineconeweb.example>",
+     "to": "me@mybox.example",
+     "subject": "Paid: Starter hosting, November",
+     "body": "Hi! We charged $12.00 to your card ending 7750 for Starter hosting (monthly).\n\nSite: larkandloom.example\nDisk used: 3.1 GB of 10 GB\nReceipt no. PW-31877\n\nThanks for hosting with us.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-01T09:00:00-05:00"
+    },
+    {
+     "from": "Pinecone Webworks <billing@pineconeweb.example>",
+     "to": "me@mybox.example",
+     "subject": "Paid: Starter hosting, December",
+     "body": "Hi! We charged $12.00 to your card ending 7750 for Starter hosting (monthly).\n\nSite: larkandloom.example\nDisk used: 3.2 GB of 10 GB\nReceipt no. PW-32540\n\nMaintenance is planned for December 8, 2 to 4 a.m. Eastern.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T09:00:00-05:00"
+    },
+    {
+     "from": "Pinecone Webworks <billing@pineconeweb.example>",
+     "to": "me@mybox.example",
+     "subject": "Annual renewal: domain + mailbox bundle",
+     "body": "Hi! It's that time of year. The annual bundle for larkandloom.example renews on January 11, 2027.\n\nDomain, 1 year             $21.00\n3 mailboxes, 1 year       $108.00\nPrivacy, 1 year             $0.00\nAnnual total              $129.00\n\nWe'll use the card ending 7750. It's the same price as last year. Your monthly hosting is billed separately and isn't changing.\n\nTurn off auto-renew in Domains if you no longer need it.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-28T09:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k14",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "SGD",
+   "kind": "two contracts, mobile and fibre",
+   "mails": [
+    {
+     "from": "Merlionet <ebill@merlionet.example>",
+     "to": "me@mybox.example",
+     "subject": "Merlionet eBill: Mobile, a/c 7710-02",
+     "body": "Hi,\n\nBill for your mobile line ending 3306.\n\nSIM-Only 80GB         S$28.00\nAdd-ons                S$0.00\nTotal (GST incl.)     S$28.00\nGIRO deduction on 18 Dec 2026",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-03T08:00:00+08:00"
+    },
+    {
+     "from": "Merlionet <ebill@merlionet.example>",
+     "to": "me@mybox.example",
+     "subject": "Merlionet eBill: Fibre Broadband, a/c 9054-11",
+     "body": "Hi,\n\nBill for Fibre 1Gbps at Blk 218, Bishan St 23.\n\nMonthly plan          S$49.90\nMesh router rental     Waived\nTotal (GST incl.)     S$49.90\nGIRO deduction on 24 Dec 2026",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-10T08:00:00+08:00"
+    },
+    {
+     "from": "Merlionet <ebill@merlionet.example>",
+     "to": "me@mybox.example",
+     "subject": "Merlionet eBill: Mobile, a/c 7710-02",
+     "body": "Hi,\n\nBill for your mobile line ending 3306.\n\nSIM-Only 80GB         S$28.00\nAdd-ons                S$0.00\nTotal (GST incl.)     S$28.00\nGIRO deduction on 18 Jan 2027\nData used last month: 61GB",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-03T08:00:00+08:00"
+    },
+    {
+     "from": "Merlionet <ebill@merlionet.example>",
+     "to": "me@mybox.example",
+     "subject": "Merlionet eBill: Fibre Broadband, a/c 9054-11",
+     "body": "Hi,\n\nBill for Fibre 1Gbps at Blk 218, Bishan St 23.\n\nMonthly plan          S$49.90\nMesh router rental     Waived\nTotal (GST incl.)     S$49.90\nGIRO deduction on 25 Jan 2027\nContract ends 9 Oct 2027. Early termination fee today: S$320.00.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-10T08:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k15",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "GBP",
+   "kind": "water, a few percent up",
+   "mails": [
+    {
+     "from": "Tarn & Moss Water <billing@tarnmosswater.example>",
+     "to": "me@mybox.example",
+     "subject": "Water bill no. 11",
+     "body": "For: 3 Quarry Steps\nMetered, 1 to 31 October\n\n11 m³ water           £19.80\nWastewater            £16.50\nFixed charges          £1.90\nTotal due             £38.20\n\nPlease pay by 7 December. VAT isn't charged on household water.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-16T09:30:00+00:00"
+    },
+    {
+     "from": "Tarn & Moss Water <billing@tarnmosswater.example>",
+     "to": "me@mybox.example",
+     "subject": "Water bill no. 12",
+     "body": "For: 3 Quarry Steps\nMetered, 1 to 30 November\n\n11.3 m³ water         £20.34\nWastewater            £16.86\nFixed charges          £1.90\nTotal due             £39.10\n\nPlease pay by 5 January. Lagging outside taps now saves a burst pipe later.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-15T09:30:00+00:00"
+    },
+    {
+     "from": "Tarn & Moss Water <billing@tarnmosswater.example>",
+     "to": "me@mybox.example",
+     "subject": "Water bill no. 13",
+     "body": "For: 3 Quarry Steps\nMetered, 1 to 31 December\n\n11.7 m³ water         £21.06\nWastewater            £17.39\nFixed charges          £1.90\nTotal due             £40.35\n\nPlease pay by 5 February. December last year: £52.60.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-15T09:30:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k16",
+   "lang": "en",
+   "higher": true,
+   "last": 582.5,
+   "previous": [
+    420.0,
+    432.5,
+    420.0
+   ],
+   "currency": "USD",
+   "kind": "pottery studio rent with kiln firings",
+   "mails": [
+    {
+     "from": "Lorna at Mudlark Studios <lorna@mudlarkstudios.example>",
+     "to": "me@mybox.example",
+     "subject": "October, bay 4",
+     "body": "Hi,\n\nOctober for bay 4:\n\nRent, incl. heat and wifi: $395.00\nKiln in September: 2 firings at $12.50, $25.00\n\nSo $420.00 by the 5th please. Check or transfer, both fine.\n\nI'm still holding your $790.00 deposit.\n\nLorna",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-01T09:15:00-04:00"
+    },
+    {
+     "from": "Lorna at Mudlark Studios <lorna@mudlarkstudios.example>",
+     "to": "me@mybox.example",
+     "subject": "November, bay 4",
+     "body": "Hi,\n\nNovember for bay 4:\n\nRent $395.00\nOctober kiln, 3 firings at $12.50: $37.50\n\nThat's $432.50 altogether, by the 5th please.\n\nOpen studio day is the 14th. Sweep your corner!\n\nLorna",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-01T10:02:00-05:00"
+    },
+    {
+     "from": "Lorna at Mudlark Studios <lorna@mudlarkstudios.example>",
+     "to": "me@mybox.example",
+     "subject": "December, bay 4",
+     "body": "Hi,\n\nHere's bay 4 for December. Rent is $395.00 as ever, and you had 2 firings in November at $12.50, so $25.00 on top.\n\n$420.00 in all, by the 5th.\n\nThe front door sticks in the cold, give it a hip.\n\nLorna",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T09:40:00-05:00"
+    },
+    {
+     "from": "Lorna at Mudlark Studios <lorna@mudlarkstudios.example>",
+     "to": "me@mybox.example",
+     "subject": "January, bay 4",
+     "body": "Hi, happy new year,\n\nJanuary for bay 4:\n\nRent $395.00\nDecember kiln, 15 firings at $12.50: $187.50\n\nComes to $582.50, by the 5th please. Check or transfer.\n\nYour deposit with me is still $790.00. There's a box of your test tiles on the back shelf that needs a home.\n\nLorna",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-02T11:20:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k17",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "USD",
+   "kind": "cell phone, lower than before",
+   "mails": [
+    {
+     "from": "Bluestem Wireless <ebill@bluestemwireless.example>",
+     "to": "me@mybox.example",
+     "subject": "Your bill: $72.14 due Dec 12",
+     "body": "Account 554-20918\n\nUnlimited Plus, 1 line       $60.00\nPhone protection              $7.00\nTaxes and fees                $5.14\nAmount due                   $72.14\n\nAutoPay is off. Turn it on and save $5.00 a month.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-20T06:00:00-06:00"
+    },
+    {
+     "from": "Bluestem Wireless <ebill@bluestemwireless.example>",
+     "to": "me@mybox.example",
+     "subject": "Your bill: $72.14 due Jan 12",
+     "body": "Account 554-20918\n\nUnlimited Plus, 1 line       $60.00\nPhone protection              $7.00\nTaxes and fees                $5.14\nAmount due                   $72.14\n\nPayment received Dec 9: $72.14. Thank you!",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-20T06:00:00-06:00"
+    },
+    {
+     "from": "Bluestem Wireless <ebill@bluestemwireless.example>",
+     "to": "me@mybox.example",
+     "subject": "Your bill: $53.92 due Feb 12",
+     "body": "Account 554-20918\n\nBasic 15GB, 1 line           $45.00\nPhone protection              $7.00\nTaxes and fees                $6.92\nAutoPay discount             -$5.00\nAmount due                   $53.92\n\nYou changed plans on Dec 29. You used 11.8 GB, up from 6.3 GB last month.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-20T06:00:00-06:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k18",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "GBP",
+   "kind": "energy fixed direct debit, usage up",
+   "mails": [
+    {
+     "from": "Oakapple Energy <hello@oakappleenergy.example>",
+     "to": "me@mybox.example",
+     "subject": "Your October statement",
+     "body": "Hello,\n\nYou pay a fixed £95.00 a month, all year round.\n\nUsed in October           £71.36\nYour payment, 3 November  £95.00\nAccount balance          £212.90 in credit\n\nNext payment: £95.00 on 3 December. The credit builds in summer and is used up in winter.\n\nOakapple Energy",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-12T08:10:00+00:00"
+    },
+    {
+     "from": "Oakapple Energy <hello@oakappleenergy.example>",
+     "to": "me@mybox.example",
+     "subject": "Your November statement",
+     "body": "Hello,\n\nYou pay a fixed £95.00 a month, all year round.\n\nUsed in November         £118.77\nYour payment, 3 December  £95.00\nAccount balance          £189.13 in credit\n\nNext payment: £95.00 on 4 January.\n\nOakapple Energy",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-12T08:10:00+00:00"
+    },
+    {
+     "from": "Oakapple Energy <hello@oakappleenergy.example>",
+     "to": "me@mybox.example",
+     "subject": "Your December statement",
+     "body": "Hello,\n\nYou pay a fixed £95.00 a month, all year round.\n\nUsed in December         £187.42\nYour payment, 4 January   £95.00\nAccount balance           £96.71 in credit\n\nNext payment: £95.00 on 3 February. We've looked at your year and the amount can stay as it is.\n\nOakapple Energy",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-12T08:10:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k19",
+   "lang": "en",
+   "higher": true,
+   "last": 1650.82,
+   "previous": [
+    1178.82,
+    1178.82
+   ],
+   "currency": "INR",
+   "kind": "fibre internet, India",
+   "mails": [
+    {
+     "from": "Vayulink Fibernet <ebill@vayulink.example>",
+     "to": "me@mybox.example",
+     "subject": "Vayulink e-bill for Nov 2026",
+     "body": "Dear Subscriber,\n\nUser ID: vl_kochi_20417\nPlan: Swift 150 Mbps\nBilling period: 08-11-2026 to 07-12-2026\n\nMonthly charges        Rs. 999.00\nCGST 9%                 Rs. 89.91\nSGST 9%                 Rs. 89.91\nPrevious dues            Rs. 0.00\nNet payable          Rs. 1,178.82\n\nLast date: 18-11-2026. Late fee of Rs. 50 will be charged after that.\nSecurity deposit held: Rs. 2,000.00",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-08T11:00:00+05:30"
+    },
+    {
+     "from": "Vayulink Fibernet <ebill@vayulink.example>",
+     "to": "me@mybox.example",
+     "subject": "Vayulink e-bill for Dec 2026",
+     "body": "Dear Subscriber,\n\nUser ID: vl_kochi_20417\nPlan: Swift 150 Mbps\nBilling period: 08-12-2026 to 07-01-2027\n\nMonthly charges        Rs. 999.00\nCGST 9%                 Rs. 89.91\nSGST 9%                 Rs. 89.91\nPrevious dues            Rs. 0.00\nNet payable          Rs. 1,178.82\n\nLast date: 18-12-2026. Late fee of Rs. 50 will be charged after that.\nSecurity deposit held: Rs. 2,000.00\nPay for 6 months together and get 1 month extra.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-08T11:00:00+05:30"
+    },
+    {
+     "from": "Vayulink Fibernet <ebill@vayulink.example>",
+     "to": "me@mybox.example",
+     "subject": "Vayulink e-bill for Jan 2027",
+     "body": "Dear Subscriber,\n\nUser ID: vl_kochi_20417\nPlan: Swift 150 Mbps\nBilling period: 08-01-2027 to 07-02-2027\n\nMonthly charges      Rs. 1,399.00\nCGST 9%                Rs. 125.91\nSGST 9%                Rs. 125.91\nPrevious dues            Rs. 0.00\nNet payable          Rs. 1,650.82\n\nLast date: 18-01-2027. Late fee of Rs. 50 will be charged after that.\nSecurity deposit held: Rs. 2,000.00\nFor complaints call the local office between 9 am and 8 pm.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-08T11:00:00+05:30"
+    }
+   ]
+  },
+  {
+   "id": "en-k20",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "AUD",
+   "kind": "bond refund, single mail",
+   "mails": [
+    {
+     "from": "Jacaranda Property Rentals <trust@jacarandarentals.example>",
+     "to": "me@mybox.example",
+     "subject": "Bond release, 2/19 Musgrave Rd",
+     "body": "Hi,\n\nThe final inspection went well and the owner has agreed to release your bond.\n\nBond held                        $2,240.00\nLess carpet clean, as agreed      -$165.00\nRefund to you                    $2,075.00\n\nThe money will reach the bank account you nominated within three business days. Rent was paid up to your last day, so there's nothing owing.\n\nPlease return the second garage remote to our Paddington office when you're passing.\n\nGood luck in the new place,\nTamsin\nJacaranda Property Rentals",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-07T12:30:00+10:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k21",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "GBP",
+   "kind": "two quotes from a fencing firm",
+   "mails": [
+    {
+     "from": "Garside Fencing <dale@garsidefencing.example>",
+     "to": "me@mybox.example",
+     "subject": "Quote for the back fence",
+     "body": "Now then,\n\nGood to meet you Saturday. For the back run only, 9 panels with concrete posts:\n\nMaterials      £640.00\nLabour, 2 days £540.00\nAll in       £1,180.00\n\nNo VAT, I'm not registered. Price holds for 30 days.\n\nDale",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-14T18:20:00+00:00"
+    },
+    {
+     "from": "Garside Fencing <dale@garsidefencing.example>",
+     "to": "me@mybox.example",
+     "subject": "Revised quote, back and both sides",
+     "body": "Now then,\n\nAs you asked, here it is with the two sides added, 21 panels and a gate:\n\nMaterials       £1,495.00\nLabour, 4 days  £1,080.00\nAll in          £2,575.00\n\nI'd want £500 when you say yes, for the timber, and the rest when it's up. If you only want the back doing, the first price still stands.\n\nCould start the week of 8 February, weather permitting.\n\nDale",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-05T19:02:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k22",
+   "lang": "en",
+   "higher": true,
+   "last": 39.75,
+   "previous": [
+    28.4,
+    28.4,
+    28.4
+   ],
+   "currency": "GBP",
+   "kind": "pet insurance by direct debit",
+   "mails": [
+    {
+     "from": "Barley Pet Cover <policies@barleypetcover.example>",
+     "to": "me@mybox.example",
+     "subject": "Hetty's October premium",
+     "body": "Hello,\n\nHetty's cover for October is paid: we collected £28.40 today.\n\nPolicy        BPC-60-7718\nPet           Hetty, Border Terrier\nVet fee limit £4,000 a year\nExcess        £110\n\nThe premium includes Insurance Premium Tax of £3.04.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-06T08:00:00+01:00"
+    },
+    {
+     "from": "Barley Pet Cover <policies@barleypetcover.example>",
+     "to": "me@mybox.example",
+     "subject": "Hetty's November premium",
+     "body": "Hello,\n\nHetty's cover for November is paid: we collected £28.40 today.\n\nPolicy        BPC-60-7718\nVet fee limit £4,000 a year\nExcess        £110\n\nThe premium includes Insurance Premium Tax of £3.04. Fireworks upsetting her? Our vet nurses answer the phone all night.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-06T08:00:00+00:00"
+    },
+    {
+     "from": "Barley Pet Cover <policies@barleypetcover.example>",
+     "to": "me@mybox.example",
+     "subject": "Hetty's December premium",
+     "body": "Hello,\n\nHetty's cover for December is paid: we collected £28.40 today.\n\nPolicy        BPC-60-7718\nVet fee limit £4,000 a year\nExcess        £110\n\nThe premium includes Insurance Premium Tax of £3.04. This was the last payment of the policy year, £340.80 in all.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-07T08:00:00+00:00"
+    },
+    {
+     "from": "Barley Pet Cover <policies@barleypetcover.example>",
+     "to": "me@mybox.example",
+     "subject": "Hetty's January premium",
+     "body": "Hello,\n\nHetty's cover for January is paid: we collected £39.75 today.\n\nPolicy        BPC-60-7718 (renewed 1 January)\nVet fee limit £4,000 a year\nExcess        £110\n\nThe premium includes Insurance Premium Tax of £4.26. Hetty turned nine in December, and premiums go up with age. Over the year it adds up to £477.00.\n\nYou can cancel within 14 days of renewal.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-06T08:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k23",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "USD",
+   "kind": "same software, billed in another currency",
+   "mails": [
+    {
+     "from": "Tidepad Notes <receipts@tidepad.example>",
+     "to": "me@mybox.example",
+     "subject": "Receipt from Tidepad, Nov 4",
+     "body": "Tidepad Team, 4 seats, monthly\n\nSubtotal     US$40.00\nTax           US$0.00\nPaid         US$40.00\n\nVisa 1188\nNext renewal: Dec 4, 2026",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-04T02:15:00+00:00"
+    },
+    {
+     "from": "Tidepad Notes <receipts@tidepad.example>",
+     "to": "me@mybox.example",
+     "subject": "Receipt from Tidepad, Dec 4",
+     "body": "Tidepad Team, 4 seats, monthly\n\nSubtotal     US$40.00\nTax           US$0.00\nPaid         US$40.00\n\nVisa 1188\nNext renewal: Jan 4, 2027",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-04T02:15:00+00:00"
+    },
+    {
+     "from": "Tidepad Notes <receipts@tidepad.example>",
+     "to": "me@mybox.example",
+     "subject": "Receipt from Tidepad, Jan 4",
+     "body": "Tidepad Team, 4 seats, monthly\n\nSubtotal     S$52.00\nGST           S$0.00\nPaid         S$52.00\n\nVisa 1188\nNext renewal: Feb 4, 2027\n\nYou now pay in your local currency. S$52.00 is the Singapore price for the same 4 seats, about US$40, and your bank should no longer add a foreign transaction fee.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-04T02:15:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k24",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "EUR",
+   "kind": "donations",
+   "mails": [
+    {
+     "from": "Seal Watch Clare <thanks@sealwatchclare.example>",
+     "to": "me@mybox.example",
+     "subject": "Thank you for your monthly gift",
+     "body": "Dear friend,\n\nYour €15 for November has arrived. It buys about nine kilos of herring.\n\nWe have four pups in the pool at the moment. Turnip is the loud one.\n\nWith thanks,\nSeal Watch Clare, registered charity",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-02T10:00:00+00:00"
+    },
+    {
+     "from": "Seal Watch Clare <thanks@sealwatchclare.example>",
+     "to": "me@mybox.example",
+     "subject": "Thank you for your monthly gift",
+     "body": "Dear friend,\n\nYour €15 for December has arrived, thank you.\n\nTurnip was released at Spanish Point on Thursday and didn't look back once. Two new pups came in after the storm.\n\nWith thanks,\nSeal Watch Clare, registered charity",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T10:00:00+00:00"
+    },
+    {
+     "from": "Seal Watch Clare <thanks@sealwatchclare.example>",
+     "to": "me@mybox.example",
+     "subject": "Thank you for your Christmas gift",
+     "body": "Dear friend,\n\nWhat a lovely surprise. We received your extra gift of €100 last night, on top of your usual €15.\n\nIt will go to the new heat lamps, which cost €240 each. If you gave more than €250 this year, we can reclaim tax on it, and a short form will follow in January.\n\nHappy Christmas from all of us, flippers included.\nSeal Watch Clare, registered charity",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-23T10:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k25",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "INR",
+   "kind": "flat rent, deposit figure goes up",
+   "mails": [
+    {
+     "from": "Shanti Residency Office <office@shantiresidency.example>",
+     "to": "me@mybox.example",
+     "subject": "Rent bill Nov-26, Flat 5C",
+     "body": "Dear Tenant,\n\nRent                      25,000\nMaintenance                3,000\nWater tanker share           500\nTotal for November    Rs. 28,500\n\nDeposit with us       Rs. 1,00,000\nKindly pay by the 5th through UPI or NEFT.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-01T10:00:00+05:30"
+    },
+    {
+     "from": "Shanti Residency Office <office@shantiresidency.example>",
+     "to": "me@mybox.example",
+     "subject": "Rent bill Dec-26, Flat 5C",
+     "body": "Dear Tenant,\n\nRent                      25,000\nMaintenance                3,000\nWater tanker share           900\nTotal for December    Rs. 28,900\n\nDeposit with us       Rs. 1,00,000\nLift will be under service on 6 December from 11 am to 4 pm.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T10:00:00+05:30"
+    },
+    {
+     "from": "Shanti Residency Office <office@shantiresidency.example>",
+     "to": "me@mybox.example",
+     "subject": "Rent bill Jan-27, Flat 5C",
+     "body": "Dear Tenant,\n\nRent                      25,000\nMaintenance                3,000\nWater tanker share           650\nTotal for January     Rs. 28,650\n\nDeposit with us       Rs. 1,50,000 (including Rs. 50,000 received on 20 December for second parking)\nKindly pay by the 5th through UPI or NEFT. Happy New Year.\n\nManager, Shanti Residency, Pune",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-01T10:00:00+05:30"
+    }
+   ]
+  },
+  {
+   "id": "en-k26",
+   "lang": "en",
+   "higher": true,
+   "last": 191.88,
+   "previous": [
+    118.08,
+    118.08
+   ],
+   "currency": "EUR",
+   "kind": "software seats, Ireland",
+   "mails": [
+    {
+     "from": "Harrowgate CRM <finance@harrowgatecrm.example>",
+     "to": "me@mybox.example",
+     "subject": "Invoice HG-10452",
+     "body": "Bill to: Moyglass Joinery Ltd\nVAT no. on file: yes\n\nSales Desk plan, 8 users x €12.00     €96.00\nVAT 23%                               €22.08\nTotal to pay                         €118.08\n\nSEPA debit on 22 November 2026.\nOn yearly billing you would pay €960.00 + VAT for the same 8 users.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-15T05:00:00+00:00"
+    },
+    {
+     "from": "Harrowgate CRM <finance@harrowgatecrm.example>",
+     "to": "me@mybox.example",
+     "subject": "Invoice HG-10977",
+     "body": "Bill to: Moyglass Joinery Ltd\nVAT no. on file: yes\n\nSales Desk plan, 8 users x €12.00     €96.00\nVAT 23%                               €22.08\nTotal to pay                         €118.08\n\nSEPA debit on 22 December 2026.\nOur office is closed from 24 December to 3 January. Chat stays open.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-15T05:00:00+00:00"
+    },
+    {
+     "from": "Harrowgate CRM <finance@harrowgatecrm.example>",
+     "to": "me@mybox.example",
+     "subject": "Invoice HG-11530",
+     "body": "Bill to: Moyglass Joinery Ltd\nVAT no. on file: yes\n\nSales Desk plan, 13 users x €12.00   €156.00\nVAT 23%                               €35.88\nTotal to pay                         €191.88\n\nSEPA debit on 22 January 2027.\nUsers can be added or removed by any admin under Team.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-15T05:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k27",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "USD",
+   "kind": "childcare, same fee, yearly total grows",
+   "mails": [
+    {
+     "from": "Little Acorns Preschool <office@littleacornspre.example>",
+     "to": "me@mybox.example",
+     "subject": "November tuition for Theo",
+     "body": "Good morning,\n\nTuition, 3 days a week    $640.00\nBalance from October        $0.00\nDue by November 6         $640.00\n\nPaid so far in 2026     $6,400.00\n\nPlease label coats. We have eleven identical blue ones.\nMiss Jen",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-02T08:30:00-05:00"
+    },
+    {
+     "from": "Little Acorns Preschool <office@littleacornspre.example>",
+     "to": "me@mybox.example",
+     "subject": "December tuition for Theo",
+     "body": "Good morning,\n\nTuition, 3 days a week    $640.00\nBalance from November       $0.00\nDue by December 7         $640.00\n\nPaid so far in 2026     $7,040.00\n\nWe close at noon on December 23. The sing-along is at 10, bring tissues.\nMiss Jen",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T08:30:00-05:00"
+    },
+    {
+     "from": "Little Acorns Preschool <office@littleacornspre.example>",
+     "to": "me@mybox.example",
+     "subject": "January tuition for Theo, plus your tax letter",
+     "body": "Good morning,\n\nTuition, 3 days a week    $640.00\nBalance from December       $0.00\nDue by January 8          $640.00\n\nFor your taxes: you paid us $7,680.00 in all of 2026. Our EIN is on the attached letter, which your preparer will want for the child care credit.\n\nTheo's boots are in the lost and found.\nMiss Jen",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-04T08:30:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k28",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "AUD",
+   "kind": "savings account statements",
+   "mails": [
+    {
+     "from": "Billabong Mutual <estatements@billabongmutual.example>",
+     "to": "me@mybox.example",
+     "subject": "Bonus Saver statement, October",
+     "body": "Account ending 208\n\nOpening balance        $8,410.55\nDeposits               $1,200.00\nWithdrawals                $0.00\nInterest, 4.60% p.a.      $33.90\nClosing balance        $9,644.45\n\nYou met the bonus rate conditions this month.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-01T06:00:00+10:00"
+    },
+    {
+     "from": "Billabong Mutual <estatements@billabongmutual.example>",
+     "to": "me@mybox.example",
+     "subject": "Bonus Saver statement, November",
+     "body": "Account ending 208\n\nOpening balance        $9,644.45\nDeposits               $1,200.00\nWithdrawals                $0.00\nInterest, 4.60% p.a.      $38.17\nClosing balance       $10,882.62\n\nYou met the bonus rate conditions this month.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T06:00:00+10:00"
+    },
+    {
+     "from": "Billabong Mutual <estatements@billabongmutual.example>",
+     "to": "me@mybox.example",
+     "subject": "Bonus Saver statement, December",
+     "body": "Account ending 208\n\nOpening balance       $10,882.62\nDeposits               $5,700.00\nWithdrawals                $0.00\nInterest, 4.60% p.a.      $51.04\nClosing balance       $16,633.66\n\nNeed your interest for tax? The yearly summary arrives in July.\nBillabong Mutual Ltd, Toowoomba",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-01T06:00:00+10:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k29",
+   "lang": "en",
+   "higher": true,
+   "last": 118.88,
+   "previous": [
+    65.66,
+    63.24
+   ],
+   "currency": "USD",
+   "kind": "natural gas, US",
+   "mails": [
+    {
+     "from": "Copper Basin Gas <customerservice@copperbasingas.example>",
+     "to": "me@mybox.example",
+     "subject": "Gas statement for 1160 Juniper Ave",
+     "body": "Customer 4-88207-1\nService 10/09/26 to 11/09/26\n\n42 therms at $1.18         $49.56\nCustomer charge            $14.50\nCurrent charges            $64.06\nCity tax 2.5%               $1.60\nTotal amount owed          $65.66\n\nDue 12/03/26. A 1.5% late fee applies after that.\nSame month last year: 45 therms",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-12T07:00:00-07:00"
+    },
+    {
+     "from": "Copper Basin Gas <customerservice@copperbasingas.example>",
+     "to": "me@mybox.example",
+     "subject": "Gas statement for 1160 Juniper Ave",
+     "body": "Customer 4-88207-1\nService 11/10/26 to 12/08/26\n\n40 therms at $1.18         $47.20\nCustomer charge            $14.50\nCurrent charges            $61.70\nCity tax 2.5%               $1.54\nTotal amount owed          $63.24\n\nDue 01/04/27. Payment of $65.66 received 11/30/26.\nSame month last year: 58 therms",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-11T07:00:00-07:00"
+    },
+    {
+     "from": "Copper Basin Gas <customerservice@copperbasingas.example>",
+     "to": "me@mybox.example",
+     "subject": "Gas statement for 1160 Juniper Ave",
+     "body": "Customer 4-88207-1\nService 12/09/26 to 01/08/27\n\n86 therms at $1.18        $101.48\nCustomer charge            $14.50\nCurrent charges           $115.98\nCity tax 2.5%               $2.90\nTotal amount owed         $118.88\n\nDue 02/02/27. Payment of $63.24 received 12/29/26.\nSame month last year: 83 therms\nSmell gas? Leave first, then call 911 and us.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-12T07:00:00-07:00"
+    }
+   ]
+  },
+  {
+   "id": "en-k30",
+   "lang": "en",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "USD",
+   "kind": "card statement, limit raised, balance lower",
+   "mails": [
+    {
+     "from": "Juniper Federal Credit Union <cards@juniperfcu.example>",
+     "to": "me@mybox.example",
+     "subject": "Your November card statement",
+     "body": "Rewards Visa ending 5093\n\nNew balance            $1,204.33\nMinimum payment           $35.00\nDue date             12/13/2026\nCredit limit           $6,000.00\nAvailable credit       $4,795.67\n\nRewards earned this month: 1,204 points",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-18T06:30:00-05:00"
+    },
+    {
+     "from": "Juniper Federal Credit Union <cards@juniperfcu.example>",
+     "to": "me@mybox.example",
+     "subject": "Your December card statement",
+     "body": "Rewards Visa ending 5093\n\nNew balance              $968.10\nMinimum payment           $30.00\nDue date             01/12/2027\nCredit limit           $6,000.00\nAvailable credit       $5,031.90\n\nPayment of $1,204.33 posted 12/10. Thank you.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-18T06:30:00-05:00"
+    },
+    {
+     "from": "Juniper Federal Credit Union <cards@juniperfcu.example>",
+     "to": "me@mybox.example",
+     "subject": "Your January card statement, with a higher limit",
+     "body": "Rewards Visa ending 5093\n\nNew balance              $941.76\nMinimum payment           $30.00\nDue date             02/12/2027\nCredit limit          $10,000.00\nAvailable credit       $9,058.24\n\nWe raised your limit from $6,000.00 because you've paid on time for 24 months. If you'd rather keep the old one, call us or stop by a branch.\n\nJuniper Federal Credit Union, federally insured by NCUA",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-18T06:30:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k01",
+   "lang": "ko",
+   "higher": true,
+   "last": 187430,
+   "previous": [
+    96210,
+    98740
+   ],
+   "currency": "KRW",
+   "kind": "city gas winter",
+   "mails": [
+    {
+     "from": "해솔도시가스 <bill@haesol-gas.example>",
+     "to": "me@mybox.example",
+     "subject": "10월분 도시가스 요금 안내",
+     "body": "고객번호 3301-778-2094 / 사용자 문지우\n\n사용기간 10.04 ~ 11.03\n사용량 101㎥ (전월 88㎥)\n기본요금 1,000원\n사용요금 86,464원\n부가가치세 8,746원\n\n청구금액 96,210원\n납부기한 2026년 11월 25일\n\n지난해 같은 달 청구액은 91,380원이었습니다. 계량기 자가검침은 매월 1~4일에 앱으로 입력하실 수 있습니다.\n가스 냄새가 나면 밸브를 잠그고 1544-0000으로 전화하세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-06T09:00:00+09:00"
+    },
+    {
+     "from": "해솔도시가스 <bill@haesol-gas.example>",
+     "to": "me@mybox.example",
+     "subject": "11월분 도시가스 요금 안내",
+     "body": "고객번호 3301-778-2094 / 사용자 문지우\n\n사용기간 11.04 ~ 12.03\n사용량 104㎥ (전월 101㎥)\n기본요금 1,000원\n사용요금 88,764원\n부가가치세 8,976원\n\n청구금액 98,740원\n납부기한 2026년 12월 28일\n\n보일러 연통이 빠지거나 찌그러지지 않았는지 살펴 주세요. 이달부터 안전점검원이 세대를 방문합니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-07T09:00:00+09:00"
+    },
+    {
+     "from": "해솔도시가스 <bill@haesol-gas.example>",
+     "to": "me@mybox.example",
+     "subject": "12월분 도시가스 요금 안내",
+     "body": "고객번호 3301-778-2094 / 사용자 문지우\n\n사용기간 12.04 ~ 01.03\n사용량 198㎥ (전월 104㎥)\n기본요금 1,000원\n사용요금 169,391원\n부가가치세 17,039원\n\n청구금액 187,430원\n납부기한 2027년 1월 25일\n\n지난해 같은 달 청구액은 179,900원이었습니다. 외출할 때는 보일러를 끄지 말고 외출 모드로 두시는 편이 동파를 막는 데 좋습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-07T09:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k02",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "growing savings statement",
+   "mails": [
+    {
+     "from": "새나루저축은행 <notice@saenaru-bank.example>",
+     "to": "me@mybox.example",
+     "subject": "정기적금 11월 납입 내역",
+     "body": "차민호 고객님의 '차곡차곡 적금' 납입이 정상 처리되었습니다.\n\n이번 회차 납입액: 300,000원 (8회차)\n납입 누계: 2,400,000원\n적용 금리: 연 3.6%\n만기일: 2027년 4월 20일\n\n자동이체 계좌 잔액을 미리 확인해 주세요.\n새나루저축은행",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-20T10:00:00+09:00"
+    },
+    {
+     "from": "새나루저축은행 <notice@saenaru-bank.example>",
+     "to": "me@mybox.example",
+     "subject": "정기적금 12월 납입 내역",
+     "body": "차민호 고객님, 이번 달 납입도 잘 마치셨습니다.\n\n이번 회차 납입액: 600,000원 (9회차, 자유 추가분 300,000원 포함)\n납입 누계: 3,000,000원\n적용 금리: 연 3.6%\n만기일: 2027년 4월 20일\n\n연말 세금우대 한도 조회는 앱의 '내 한도' 메뉴에서 하실 수 있습니다.\n새나루저축은행",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-21T10:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k03",
+   "lang": "ko",
+   "higher": true,
+   "last": 148900,
+   "previous": [
+    71500,
+    69800,
+    73200
+   ],
+   "currency": "KRW",
+   "kind": "mobile phone bill",
+   "mails": [
+    {
+     "from": "누리모바일 <e-bill@nurimobile.example>",
+     "to": "me@mybox.example",
+     "subject": "[누리모바일] 9월 이용요금 71,500원",
+     "body": "010-****-4471 고객님, 요금명세서를 보내 드립니다.\n\n이번 달 내실 돈 71,500원\n\n월정액 (데이터 넉넉 59) 59,000\n부가서비스 (휴대폰 안심) 6,000\n부가세 6,500\n소액결제 0\n\n솔뫼은행 계좌에서 10월 21일에 빠져나갑니다.\n약정 할인 만료일은 2027년 9월입니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-12T08:30:00+09:00"
+    },
+    {
+     "from": "누리모바일 <e-bill@nurimobile.example>",
+     "to": "me@mybox.example",
+     "subject": "[누리모바일] 10월 이용요금 69,800원",
+     "body": "010-****-4471 고객님, 10월에 쓰신 요금입니다.\n\n이번 달 내실 돈 69,800원\n\n월정액 (데이터 넉넉 59) 59,000\n부가서비스 (휴대폰 안심) 4,455\n부가세 6,345\n소액결제 0\n\n11월 23일에 자동으로 빠져나갑니다. 안심 서비스는 월중 등급을 바꾸셔서 일할 계산되었습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-12T08:30:00+09:00"
+    },
+    {
+     "from": "누리모바일 <e-bill@nurimobile.example>",
+     "to": "me@mybox.example",
+     "subject": "[누리모바일] 11월 이용요금 73,200원",
+     "body": "010-****-4471 고객님, 11월 명세서가 나왔습니다.\n\n이번 달 내실 돈 73,200원\n\n월정액 (데이터 넉넉 59) 59,000\n부가서비스 (휴대폰 안심) 4,000\n부가통화료 (1588 등) 3,545\n부가세 6,655\n소액결제 0\n\n출금일은 12월 21일입니다. 모바일 명세서를 이용해 주셔서 감사합니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-11T08:30:00+09:00"
+    },
+    {
+     "from": "누리모바일 <e-bill@nurimobile.example>",
+     "to": "me@mybox.example",
+     "subject": "[누리모바일] 12월 이용요금 148,900원",
+     "body": "010-****-4471 고객님, 12월 명세서를 보내 드립니다.\n\n이번 달 내실 돈 148,900원\n\n월정액 (데이터 넉넉 59) 59,000\n부가서비스 (휴대폰 안심) 4,000\n부가통화료 (1588 등) 1,000\n부가세 6,400\n소액결제 78,500\n\n1월 21일 자동 출금 예정입니다. 소액결제 한도는 월 300,000원으로 설정되어 있고 앱에서 낮추실 수 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-12T08:30:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k04",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "shop orders of different size",
+   "mails": [
+    {
+     "from": "찻잎과물 <order@tealeafwater.example>",
+     "to": "me@mybox.example",
+     "subject": "주문이 접수되었습니다 (TW-20931)",
+     "body": "주문해 주셔서 고맙습니다.\n\n보이차 숙차 50g 1개 18,000원\n배송비 3,000원\n결제하신 금액 21,000원\n\n내일 오후에 포장해서 보내 드릴게요.\n찻잎과물",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-02T20:15:00+09:00"
+    },
+    {
+     "from": "찻잎과물 <order@tealeafwater.example>",
+     "to": "me@mybox.example",
+     "subject": "주문이 접수되었습니다 (TW-21388)",
+     "body": "다시 찾아 주셨네요, 고맙습니다.\n\n백자 개완 세트 1개 86,000원\n우롱차 100g 2개 58,000원\n선물 포장 2,000원\n배송비 무료\n결제하신 금액 146,000원\n\n개완은 얇은 자기라 이중 상자에 담습니다. 받는 분 주소가 지난번과 달라 한 번 더 확인 부탁드려요.\n찻잎과물",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-09T21:02:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k05",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "payslips growing with bonus",
+   "mails": [
+    {
+     "from": "청람물산 급여담당 <payroll@cheongnam.example>",
+     "to": "me@mybox.example",
+     "subject": "2026년 11월 급여명세서",
+     "body": "사번 20190412 / 배진우 대리\n\n지급 항목\n기본급 3,100,000\n식대 200,000\n연장수당 148,000\n지급 합계 3,448,000\n\n공제 합계 498,210 (국민연금, 건강보험, 고용보험, 소득세)\n실수령액 2,949,790원\n\n이의가 있으시면 5일 안에 급여담당에게 알려 주세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-25T14:00:00+09:00"
+    },
+    {
+     "from": "청람물산 급여담당 <payroll@cheongnam.example>",
+     "to": "me@mybox.example",
+     "subject": "2026년 12월 급여명세서",
+     "body": "사번 20190412 / 배진우 대리\n\n지급 항목\n기본급 3,100,000\n식대 200,000\n연말 성과급 1,900,000\n지급 합계 5,200,000\n\n공제 합계 913,640\n실수령액 4,286,360원\n\n성과급은 노사 합의에 따라 이번 달에 함께 지급되었습니다. 연말정산 서류는 1월 20일까지 내 주세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-24T14:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k06",
+   "lang": "ko",
+   "higher": true,
+   "last": 412.8,
+   "previous": [
+    231.4,
+    238.15
+   ],
+   "currency": "USD",
+   "kind": "cloud hosting",
+   "mails": [
+    {
+     "from": "Nimbusdeck Korea <invoice@nimbusdeck.example>",
+     "to": "me@mybox.example",
+     "subject": "10월 사용분 인보이스 ND-1010 발행",
+     "body": "안녕하세요, 님버스덱입니다. 10월 클라우드 사용 요금을 알려 드립니다.\n\n프로젝트: tidepool-prod\n서버(vCPU 시간)      USD 142.00\n오브젝트 저장소      USD  31.60\n데이터 전송          USD  46.80\n소계                 USD 220.40\n지원 플랜            USD  11.00\n합계                 USD 231.40\n\n등록하신 해외결제 카드(끝 3009)로 11월 5일에 승인됩니다. 원화 금액은 카드사 환율에 따라 달라집니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-03T06:00:00+09:00"
+    },
+    {
+     "from": "Nimbusdeck Korea <invoice@nimbusdeck.example>",
+     "to": "me@mybox.example",
+     "subject": "11월 사용분 인보이스 ND-1187 발행",
+     "body": "11월 클라우드 사용 요금을 알려 드립니다.\n\n프로젝트: tidepool-prod\n서버(vCPU 시간)      USD 144.20\n오브젝트 저장소      USD  33.15\n데이터 전송          USD  49.80\n소계                 USD 227.15\n지원 플랜            USD  11.00\n합계                 USD 238.15\n\n12월 7일에 카드(끝 3009)로 승인됩니다. 예산 알림은 현재 USD 300으로 설정되어 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-03T06:00:00+09:00"
+    },
+    {
+     "from": "Nimbusdeck Korea <invoice@nimbusdeck.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 사용분 인보이스 ND-1352 발행",
+     "body": "12월 클라우드 사용 요금을 알려 드립니다.\n\n프로젝트: tidepool-prod\n서버(vCPU 시간)      USD 151.30\n오브젝트 저장소      USD  34.90\n데이터 전송          USD 215.60\n소계                 USD 401.80\n지원 플랜            USD  11.00\n합계                 USD 412.80\n\n1월 6일에 카드(끝 3009)로 승인됩니다. 항목별 일일 사용량은 콘솔의 '비용' 화면에서 내려받으실 수 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-04T06:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k07",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "price change to come",
+   "mails": [
+    {
+     "from": "온새미정수기 <care@onsaemi-water.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 렌탈료 출금 안내",
+     "body": "고객님의 정수기 렌탈료 27,900원이 12월 15일에 출금됩니다.\n\n모델: 온새미 S3 (냉·온)\n약정: 60개월 중 22개월째\n다음 필터 교체: 2027년 2월\n\n방문 점검 일정은 담당 매니저가 전화로 조율합니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-10T09:20:00+09:00"
+    },
+    {
+     "from": "온새미정수기 <care@onsaemi-water.example>",
+     "to": "me@mybox.example",
+     "subject": "렌탈료 조정에 관한 사전 안내",
+     "body": "안녕하세요, 온새미정수기입니다.\n\n원자재와 방문 인건비 상승으로 2027년 4월 신규 계약부터 월 렌탈료가 27,900원에서 36,900원으로 바뀝니다.\n\n이미 약정 중이신 고객님은 약정이 끝날 때까지 지금 금액 그대로 이용하시며, 따로 하실 일은 없습니다. 약정 만료 후 재계약하실 때는 그 시점의 요금표가 적용됩니다.\n\n앞으로도 깨끗한 물로 보답하겠습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-08T09:20:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k08",
+   "lang": "ko",
+   "higher": true,
+   "last": 512300,
+   "previous": [
+    318600,
+    309450
+   ],
+   "currency": "KRW",
+   "kind": "officetel maintenance fee",
+   "mails": [
+    {
+     "from": "더채움오피스텔 관리사무소 <office@thechaeum.example>",
+     "to": "me@mybox.example",
+     "subject": "1107호 10월분 관리비 고지",
+     "body": "1107호 입주자님께 10월분 관리비를 고지합니다.\n\n일반관리비  92,000\n청소·경비비  61,400\n승강기유지비  12,800\n세대전기료  88,700\n세대수도료  21,300\n난방비  42,400\n-----------------\n납부하실 금액  318,600원\n납기 내 11월 30일 / 납기 후 325,000원\n\n입금계좌는 엘리베이터 게시판에 있습니다. 분리수거장은 밤 11시에 문을 닫습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-10T11:00:00+09:00"
+    },
+    {
+     "from": "더채움오피스텔 관리사무소 <office@thechaeum.example>",
+     "to": "me@mybox.example",
+     "subject": "1107호 11월분 관리비 고지",
+     "body": "11월분 관리비가 나왔습니다.\n\n일반관리비  92,000\n청소·경비비  61,400\n승강기유지비  12,800\n세대전기료  71,250\n세대수도료  20,900\n난방비  51,100\n-----------------\n납부하실 금액  309,450원\n납기 내 12월 31일 / 납기 후 315,600원\n\n지하 2층 물청소를 12월 19일(토) 오전에 하오니 차량을 옮겨 주세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-10T11:00:00+09:00"
+    },
+    {
+     "from": "더채움오피스텔 관리사무소 <office@thechaeum.example>",
+     "to": "me@mybox.example",
+     "subject": "1107호 12월분 관리비 고지",
+     "body": "12월분 관리비가 나왔습니다.\n\n일반관리비  92,000\n청소·경비비  61,400\n승강기유지비  12,800\n세대전기료  104,600\n세대수도료  22,100\n난방비  149,400\n옥상방수 분담금  70,000\n-----------------\n납부하실 금액  512,300원\n납기 내 2월 1일 / 납기 후 522,500원\n\n옥상 방수공사 분담금은 11월 입주자대표회의에서 의결한 대로 이번 한 번만 부과됩니다. 회의록은 관리사무소에서 보실 수 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-11T11:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k09",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "reminder of same unpaid bill",
+   "mails": [
+    {
+     "from": "맑은샘 수도사업소 <water@malgeunsaem.example>",
+     "to": "me@mybox.example",
+     "subject": "11~12월분 상하수도 요금 고지",
+     "body": "수용가번호 0082-1147\n사용량 31㎥\n\n상수도 19,840원\n하수도 14,260원\n물이용부담금 5,270원\n합계 39,370원\n\n납부기한은 2027년 1월 11일입니다. 가상계좌 또는 앱으로 내실 수 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-28T09:00:00+09:00"
+    },
+    {
+     "from": "맑은샘 수도사업소 <water@malgeunsaem.example>",
+     "to": "me@mybox.example",
+     "subject": "상하수도 요금 미납 안내 (11~12월분)",
+     "body": "수용가번호 0082-1147\n\n위 번호로 고지된 11~12월분 요금이 아직 확인되지 않아 다시 알려 드립니다. 이미 내셨다면 이 메일은 무시하셔도 됩니다.\n\n미납 요금 39,370원\n연체금 1,180원\n1월 말까지 내실 금액 40,550원\n\n두 번 이상 밀리면 단수 예고 대상이 될 수 있습니다. 형편이 어려우시면 분할 납부를 상담해 드립니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-14T09:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k10",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "question about a bill",
+   "mails": [
+    {
+     "from": "유소라 <sora.yu@hanmaeul-coop.example>",
+     "to": "me@mybox.example",
+     "subject": "전기요금 고지서 문의드려요",
+     "body": "안녕하세요, 총무님. 3층 공유주방 쓰는 유소라입니다.\n\n게시판에 붙은 12월 전기요금이 214,000원이던데 11월 121,000원보다 많이 나와서요. 혹시 복도 히터까지 저희 층으로 잡힌 건 아닌지 확인해 주실 수 있을까요?\n\n저희는 12월 마지막 주에 문을 닫아서 거의 안 썼거든요. 계량기 사진이 있으면 보내 주시면 좋겠습니다.\n\n급한 건 아니니 이번 주 안에만 답 주세요. 감사합니다!",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-13T15:18:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k11",
+   "lang": "ko",
+   "higher": true,
+   "last": 1284500,
+   "previous": [
+    742000,
+    768300,
+    715900
+   ],
+   "currency": "KRW",
+   "kind": "credit card statement",
+   "mails": [
+    {
+     "from": "비단카드 <statement@bidancard.example>",
+     "to": "me@mybox.example",
+     "subject": "10월 결제대금 명세",
+     "body": "오하늘 회원님의 이용대금 명세서입니다.\n\n결제일: 10월 25일\n출금 계좌: 다온은행 ****118\n\n일시불 612,000\n할부 (3/6회차) 118,000\n연회비 12,000\n이월 잔액 0\n================\n10월 결제하실 금액: 742,000원\n\n총 이용한도 6,000,000원 / 남은 한도 4,904,000원\n리볼빙은 신청하지 않으셨습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-15T07:00:00+09:00"
+    },
+    {
+     "from": "비단카드 <statement@bidancard.example>",
+     "to": "me@mybox.example",
+     "subject": "11월 결제대금 명세",
+     "body": "오하늘 회원님, 11월분 명세서가 준비되었습니다.\n\n결제일: 11월 25일\n출금 계좌: 다온은행 ****118\n\n일시불 650,300\n할부 (4/6회차) 118,000\n이월 잔액 0\n================\n11월 결제하실 금액: 768,300원\n\n총 이용한도 6,000,000원 / 남은 한도 4,995,700원\n포인트 3,120점은 연말까지 쓰실 수 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-16T07:00:00+09:00"
+    },
+    {
+     "from": "비단카드 <statement@bidancard.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 결제대금 명세",
+     "body": "오하늘 회원님, 이달 명세서를 보내 드립니다.\n\n결제일: 12월 28일 (25일이 공휴일이라 다음 영업일)\n출금 계좌: 다온은행 ****118\n\n일시불 597,900\n할부 (5/6회차) 118,000\n이월 잔액 0\n================\n12월 결제하실 금액: 715,900원\n\n총 이용한도 6,000,000원 / 남은 한도 5,166,100원",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-15T07:00:00+09:00"
+    },
+    {
+     "from": "비단카드 <statement@bidancard.example>",
+     "to": "me@mybox.example",
+     "subject": "1월 결제대금 명세",
+     "body": "오하늘 회원님, 새해 첫 명세서입니다.\n\n결제일: 1월 25일\n출금 계좌: 다온은행 ****118\n\n일시불 1,166,500\n할부 (6/6회차) 118,000\n이월 잔액 0\n================\n1월 결제하실 금액: 1,284,500원\n\n총 이용한도 6,000,000원 / 남은 한도 4,715,500원\n이번 달로 할부 한 건이 끝납니다. 분할 납부로 바꾸시려면 1월 22일까지 신청해 주세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-15T07:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k12",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "corrected bill",
+   "mails": [
+    {
+     "from": "참빛인터넷 <billing@chambit-net.example>",
+     "to": "me@mybox.example",
+     "subject": "1월 청구서",
+     "body": "가입자 번호 CB-55120\n\n기가 인터넷 500M 33,000원\n공유기 임대 2,200원\n설치 출장비 27,500원\n내실 금액 62,700원\n\n자동이체일 1월 20일\n참빛인터넷 요금팀",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-05T10:00:00+09:00"
+    },
+    {
+     "from": "참빛인터넷 <billing@chambit-net.example>",
+     "to": "me@mybox.example",
+     "subject": "1월 청구서를 바로잡습니다",
+     "body": "가입자 번호 CB-55120\n\n어제 보내 드린 청구서에 다른 고객님의 설치 출장비 27,500원이 잘못 들어갔습니다. 확인이 부족했던 점 사과드립니다.\n\n잘못된 금액 62,700원\n바른 금액 35,200원\n\n1월 20일에는 바른 금액만 이체됩니다. 어제 받으신 문서는 버려 주시고, 혹시 이미 입금하셨다면 차액을 3일 안에 돌려 드리겠습니다.\n참빛인터넷 요금팀 구본석",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-06T16:30:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k13",
+   "lang": "ko",
+   "higher": true,
+   "last": 264000,
+   "previous": [
+    165000,
+    165000,
+    176000
+   ],
+   "currency": "KRW",
+   "kind": "practice room rent",
+   "mails": [
+    {
+     "from": "울림합주실 <booking@ullim-room.example>",
+     "to": "me@mybox.example",
+     "subject": "10월 정기대관료 부탁드려요",
+     "body": "밴드 '늦은점심' 여러분 안녕하세요, 울림합주실입니다.\n\n10월은 B룸 매주 화요일 2시간씩, 총 10시간 쓰셨습니다.\n시간당 15,000원 x 10시간 = 150,000원\n부가세 15,000원\n\n165,000원을 11월 5일까지 넣어 주시면 됩니다. 맡겨 두신 보증금 300,000원은 그대로 있습니다.\n\n드럼 의자 나사가 헐거워서 새로 갈았어요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-28T18:00:00+09:00"
+    },
+    {
+     "from": "울림합주실 <booking@ullim-room.example>",
+     "to": "me@mybox.example",
+     "subject": "11월 정기대관료입니다",
+     "body": "안녕하세요, 울림입니다. 11월에도 B룸 10시간이네요.\n\n대관 150,000원 + 부가세 15,000원\n보내 주실 금액은 165,000원, 기한은 12월 5일입니다.\n\n보증금 300,000원 변동 없습니다. 난로는 퇴실하실 때 꼭 꺼 주세요!",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-30T18:00:00+09:00"
+    },
+    {
+     "from": "울림합주실 <booking@ullim-room.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 정기대관료입니다",
+     "body": "연말 공연 잘 봤습니다!\n\n12월은 B룸 10시간에 마이크 추가 대여 10,000원이 있어 공급가 160,000원, 부가세 16,000원입니다.\n보내 주실 금액은 176,000원이고 1월 5일까지 부탁드립니다.\n\n1월 1일은 쉽니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-29T18:00:00+09:00"
+    },
+    {
+     "from": "울림합주실 <booking@ullim-room.example>",
+     "to": "me@mybox.example",
+     "subject": "1월 대관료 먼저 정산드려요",
+     "body": "안녕하세요, 울림입니다. 녹음 준비로 이번 달은 일찍 마감해 달라고 하셔서 오늘까지 쓰신 걸로 계산했습니다.\n\nB룸 16시간 x 15,000원 = 240,000원\n부가세 24,000원\n보내 주실 금액은 264,000원, 기한은 1월 29일입니다.\n\n보증금 300,000원은 계속 보관합니다. 벽 쪽 앰프는 수리 맡겼으니 이번 주는 옆방 것을 쓰세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-19T18:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k14",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "yearly bill next to monthly",
+   "mails": [
+    {
+     "from": "점하나도메인 <pay@jeomhana.example>",
+     "to": "me@mybox.example",
+     "subject": "메일 호스팅 12월 이용료",
+     "body": "상품: 메일 호스팅 (계정 5개)\n이용 기간: 12/1 ~ 12/31\n청구액: 11,000원 (부가세 포함)\n\n카드로 자동 결제되었습니다. 저장 공간은 50GB 중 18GB를 쓰고 계십니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T09:00:00+09:00"
+    },
+    {
+     "from": "점하나도메인 <pay@jeomhana.example>",
+     "to": "me@mybox.example",
+     "subject": "메일 호스팅 1월 이용료",
+     "body": "상품: 메일 호스팅 (계정 5개)\n이용 기간: 1/1 ~ 1/31\n청구액: 11,000원 (부가세 포함)\n\n카드로 자동 결제되었습니다. 새해 복 많이 받으세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-01T09:00:00+09:00"
+    },
+    {
+     "from": "점하나도메인 <pay@jeomhana.example>",
+     "to": "me@mybox.example",
+     "subject": "도메인 1년 연장 결제 안내",
+     "body": "보유하신 도메인 두 개의 연장 시기가 되었습니다.\n\nnabiroof.example   1년  24,200원\nnabi-roof.example  1년  24,200원\n결제 예정 금액 48,400원 (연 1회)\n\n2월 3일에 등록 카드로 결제됩니다. 하나만 연장하시려면 그 전에 관리 화면에서 자동 연장을 꺼 주세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-15T09:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k15",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "two contracts of one sender",
+   "mails": [
+    {
+     "from": "빛고을전기판매 <elec@bitgoeul-power.example>",
+     "to": "me@mybox.example",
+     "subject": "전기요금 청구서 (고객번호 04-2291, 주택용)",
+     "body": "사용장소: 광주 북구 자택\n사용량 243kWh\n전력량요금 및 기본요금 38,910원\n부가세·기금 5,190원\n이번 달 청구 44,100원\n납기 2027.01.05\n\n자동이체 할인은 다음 달부터 반영됩니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-18T08:00:00+09:00"
+    },
+    {
+     "from": "빛고을전기판매 <elec@bitgoeul-power.example>",
+     "to": "me@mybox.example",
+     "subject": "전기요금 청구서 (고객번호 04-7750, 일반용)",
+     "body": "사용장소: 광주 동구 점포 1층\n계약전력 5kW / 사용량 912kWh\n전력량요금 및 기본요금 158,400원\n부가세·기금 21,250원\n이번 달 청구 179,650원\n납기 2027.02.05\n\n간판 조명을 LED로 바꾸실 때 지원금을 신청하실 수 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-18T08:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k16",
+   "lang": "ko",
+   "higher": true,
+   "last": 93600,
+   "previous": [
+    48200,
+    46900
+   ],
+   "currency": "KRW",
+   "kind": "home water bill",
+   "mails": [
+    {
+     "from": "늘푸른시 상하수도과 <sudo@neulpureun-city.example>",
+     "to": "me@mybox.example",
+     "subject": "[수도요금] 2026년 7~8월분",
+     "body": "수용가명 고은별 / 가정용 15mm\n\n지침 전 1,204 / 당 1,242 → 38㎥\n상수도요금 24,700\n하수도요금 17,040\n물이용부담금 6,460\n\n금회 고지금액 48,200원 (전회 45,800원)\n납기 9월 30일\n\n세대 안 배관은 사용자께서 관리하셔야 합니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-09-14T10:00:00+09:00"
+    },
+    {
+     "from": "늘푸른시 상하수도과 <sudo@neulpureun-city.example>",
+     "to": "me@mybox.example",
+     "subject": "[수도요금] 2026년 9~10월분",
+     "body": "수용가명 고은별 / 가정용 15mm\n\n지침 전 1,242 / 당 1,279 → 37㎥\n상수도요금 24,050\n하수도요금 16,560\n물이용부담금 6,290\n\n금회 고지금액 46,900원 (전회 48,200원)\n납기 11월 30일\n\n겨울이 오기 전에 계량기함에 헌 옷을 채워 주세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-16T10:00:00+09:00"
+    },
+    {
+     "from": "늘푸른시 상하수도과 <sudo@neulpureun-city.example>",
+     "to": "me@mybox.example",
+     "subject": "[수도요금] 2026년 11~12월분",
+     "body": "수용가명 고은별 / 가정용 15mm\n\n지침 전 1,279 / 당 1,351 → 72㎥\n상수도요금 48,960\n하수도요금 32,400\n물이용부담금 12,240\n\n금회 고지금액 93,600원 (전회 46,900원)\n납기 2월 1일\n\n모든 수도꼭지를 잠갔는데도 계량기 별침이 돌면 새는 곳이 있다는 뜻입니다. 누수 감면은 수리 영수증을 붙여 신청하세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-14T10:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k17",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "same internet bill each month",
+   "mails": [
+    {
+     "from": "달팽이통신 <pay@dalpaengi-net.example>",
+     "to": "me@mybox.example",
+     "subject": "11월 인터넷·TV 요금",
+     "body": "고객님께서 내실 요금은 41,800원입니다.\n\n인터넷 1기가 38,500원\nTV 베이직 16,500원\n결합 할인 -13,200원\n\n11월 25일 카드 자동결제 / 가입번호 77-0193",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-18T08:00:00+09:00"
+    },
+    {
+     "from": "달팽이통신 <pay@dalpaengi-net.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 인터넷·TV 요금",
+     "body": "고객님께서 내실 요금은 41,800원입니다.\n\n인터넷 1기가 38,500원\nTV 베이직 16,500원\n결합 할인 -13,200원\n\n12월 25일 카드 자동결제 / 가입번호 77-0193\n연말에는 상담 전화가 많아 채팅 상담이 빠릅니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-18T08:00:00+09:00"
+    },
+    {
+     "from": "달팽이통신 <pay@dalpaengi-net.example>",
+     "to": "me@mybox.example",
+     "subject": "1월 인터넷·TV 요금",
+     "body": "고객님께서 내실 요금은 41,800원입니다.\n\n인터넷 1기가 38,500원\nTV 베이직 16,500원\n결합 할인 -13,200원\n\n1월 25일 카드 자동결제 / 가입번호 77-0193\n올해 낸 요금 확인서는 홈페이지에서 뽑으실 수 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-18T08:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k18",
+   "lang": "ko",
+   "higher": true,
+   "last": 396000,
+   "previous": [
+    247500,
+    253000
+   ],
+   "currency": "KRW",
+   "kind": "software seats",
+   "mails": [
+    {
+     "from": "문서샘 정산팀 <tax@munseosaem.example>",
+     "to": "me@mybox.example",
+     "subject": "문서샘 비즈니스 11월 이용료 청구",
+     "body": "귀사의 무궁한 발전을 기원합니다.\n\n공급받는 자: (주)노을건축사사무소\n품목: 비즈니스 요금제 15석 (석당 15,000원)\n공급가액 225,000원\n부가세 22,500원\n\n청구 총액 247,500원\n결제 방법: 계좌이체, 11월 13일까지\n\n전자세금계산서는 입금과 관계없이 월초에 발행됩니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-02T09:30:00+09:00"
+    },
+    {
+     "from": "문서샘 정산팀 <tax@munseosaem.example>",
+     "to": "me@mybox.example",
+     "subject": "문서샘 비즈니스 12월 이용료 청구",
+     "body": "12월 이용료를 청구드립니다.\n\n공급받는 자: (주)노을건축사사무소\n품목: 비즈니스 요금제 15석 (석당 15,000원), 추가 저장소 5,000원\n공급가액 230,000원\n부가세 23,000원\n\n청구 총액 253,000원\n결제 방법: 계좌이체, 12월 14일까지\n\n연간 결제로 바꾸시면 두 달 치를 빼 드립니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T09:30:00+09:00"
+    },
+    {
+     "from": "문서샘 정산팀 <tax@munseosaem.example>",
+     "to": "me@mybox.example",
+     "subject": "문서샘 비즈니스 1월 이용료 청구",
+     "body": "새해 복 많이 받으십시오. 1월 이용료를 청구드립니다.\n\n공급받는 자: (주)노을건축사사무소\n품목: 비즈니스 요금제 23석 (석당 15,000원), 추가 저장소 15,000원\n공급가액 360,000원\n부가세 36,000원\n\n청구 총액 396,000원\n결제 방법: 계좌이체, 1월 15일까지\n\n사용하지 않는 자리는 관리자 화면에서 매월 말일까지 줄이실 수 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-04T09:30:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k19",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "usage higher but total lower",
+   "mails": [
+    {
+     "from": "바람결전력 <bill@baramgyeol.example>",
+     "to": "me@mybox.example",
+     "subject": "11월 전기요금 63,480원",
+     "body": "고객번호 9120-44\n\n사용량 298kWh (전월 305kWh)\n기본요금 1,600원\n전력량요금 54,280원\n부가세 및 기금 7,600원\n\n청구금액 63,480원, 12월 31일 자동이체",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-14T09:00:00+09:00"
+    },
+    {
+     "from": "바람결전력 <bill@baramgyeol.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 전기요금 58,120원",
+     "body": "고객번호 9120-44\n\n사용량 421kWh (전월 298kWh)\n기본요금 1,600원\n전력량요금 79,220원\n다자녀 할인 -16,000원\n지난달 과납 정산 -14,300원\n부가세 및 기금 7,600원\n\n청구금액 58,120원, 2월 1일 자동이체\n\n작년 12월에는 446kWh를 쓰셨습니다. 할인 신청이 접수되어 이번 달부터 반영되었습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-14T09:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k20",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "refund",
+   "mails": [
+    {
+     "from": "이룸렌터카 <settle@irum-rent.example>",
+     "to": "me@mybox.example",
+     "subject": "대여료 결제 완료",
+     "body": "계약번호 IR-6120\n경차 2일 (12/28~12/30)\n대여료 98,000원\n자차보험 24,000원\n결제 122,000원\n\n면허증을 꼭 챙겨 주세요. 인수 장소는 청주공항점입니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-26T12:00:00+09:00"
+    },
+    {
+     "from": "이룸렌터카 <settle@irum-rent.example>",
+     "to": "me@mybox.example",
+     "subject": "계약 IR-6120 환불 처리 결과",
+     "body": "반납 점검이 끝나 정산 결과를 알려 드립니다.\n\n연료 초과 반납 환급 8,000원\n차량 문제로 인한 1일 대여료 환급 49,000원\n현장 예치금 환급 200,000원\n돌려 드릴 금액 257,000원\n\n결제하신 카드로 취소 처리되며 영업일 기준 5일 안에 반영됩니다. 에어컨 고장으로 불편을 드려 죄송했습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-04T12:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k21",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "quotes",
+   "mails": [
+    {
+     "from": "반듯도배 <quote@bandeut-wall.example>",
+     "to": "me@mybox.example",
+     "subject": "거실 도배 견적 (1안)",
+     "body": "어제 방문했던 반듯도배입니다.\n\n거실·주방 합지 기준\n자재비 340,000원\n인건비 420,000원\n견적가 760,000원 (부가세 별도)\n\n공사는 하루면 끝나고, 가구는 저희가 가운데로 모아 비닐을 씌워 드립니다. 견적은 30일간 유효합니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-30T17:10:00+09:00"
+    },
+    {
+     "from": "반듯도배 <quote@bandeut-wall.example>",
+     "to": "me@mybox.example",
+     "subject": "거실 도배 견적 (2안, 실크)",
+     "body": "말씀하신 실크 벽지로 다시 뽑아 보았습니다.\n\n자재비 690,000원\n인건비 560,000원\n견적가 1,250,000원 (부가세 별도)\n\n실크는 이음매가 덜 보이고 물걸레질이 됩니다만 마르는 데 이틀쯤 걸립니다. 1안과 비교해 보시고 천천히 정하세요. 계약 전까지는 비용이 없습니다.\n\n반듯도배 심재철",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-05T10:25:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k22",
+   "lang": "ko",
+   "higher": true,
+   "last": 359700,
+   "previous": [
+    214500,
+    221100,
+    218900
+   ],
+   "currency": "KRW",
+   "kind": "parcel contract monthly",
+   "mails": [
+    {
+     "from": "한걸음택배 강서영업소 <gangseo@hangeoreum-parcel.example>",
+     "to": "me@mybox.example",
+     "subject": "9월 택배 이용대금 청구",
+     "body": "수아네비누 사장님께\n\n9월 집하 78건\n건당 2,500원 → 195,000원\n부가세 19,500원\n\n입금하실 돈은 214,500원입니다. 10월 12일까지 영업소 계좌로 부탁드립니다.\n\n반품 회수 3건은 받는 분이 내셔서 여기 넣지 않았습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-02T14:00:00+09:00"
+    },
+    {
+     "from": "한걸음택배 강서영업소 <gangseo@hangeoreum-parcel.example>",
+     "to": "me@mybox.example",
+     "subject": "10월 택배 이용대금 청구",
+     "body": "수아네비누 사장님께\n\n10월 집하 78건 → 195,000원\n제주 추가운임 2건 6,000원\n부가세 20,100원\n\n입금하실 돈은 221,100원입니다. 11월 12일까지 부탁드립니다. 상자에 '깨짐 주의' 스티커를 붙여 주시면 저희가 따로 싣겠습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-03T14:00:00+09:00"
+    },
+    {
+     "from": "한걸음택배 강서영업소 <gangseo@hangeoreum-parcel.example>",
+     "to": "me@mybox.example",
+     "subject": "11월 택배 이용대금 청구",
+     "body": "수아네비누 사장님께\n\n11월 집하 78건 → 195,000원\n포장 테이프 1묶음 4,000원\n부가세 19,900원\n\n입금하실 돈은 218,900원입니다. 12월 14일까지 부탁드려요. 연말에는 물량이 많으니 오후 3시 전에 내놓아 주세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-02T14:00:00+09:00"
+    },
+    {
+     "from": "한걸음택배 강서영업소 <gangseo@hangeoreum-parcel.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 택배 이용대금 청구",
+     "body": "수아네비누 사장님께\n\n12월 집하 126건 → 315,000원\n제주 추가운임 4건 12,000원\n부가세 32,700원\n\n입금하실 돈은 359,700원입니다. 1월 14일까지 부탁드립니다. 설 전 마지막 집하는 2월 3일(수)이니 미리 준비해 주세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-05T14:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k23",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "USD",
+   "kind": "different currencies",
+   "mails": [
+    {
+     "from": "픽셀항아리 <billing@pixeljar.example>",
+     "to": "me@mybox.example",
+     "subject": "구독 영수증 (11월)",
+     "body": "픽셀항아리 프로를 이용해 주셔서 감사합니다.\n\n요금제: 프로 (월간)\n결제 금액: US$14.00\n결제 수단: 카드 ****7715\n다음 결제: 2026-12-19\n\n영수증 번호 PJ-88120",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-19T03:00:00+09:00"
+    },
+    {
+     "from": "픽셀항아리 <billing@pixeljar.example>",
+     "to": "me@mybox.example",
+     "subject": "구독 영수증 (12월)",
+     "body": "픽셀항아리 프로 구독이 갱신되었습니다.\n\n요금제: 프로 (월간)\n결제 금액: US$14.00\n결제 수단: 카드 ****7715\n다음 결제: 2027-01-19\n\n1월부터 한국 고객님은 원화로 결제됩니다.\n영수증 번호 PJ-91007",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-19T03:00:00+09:00"
+    },
+    {
+     "from": "픽셀항아리 <billing@pixeljar.example>",
+     "to": "me@mybox.example",
+     "subject": "구독 영수증 (1월)",
+     "body": "픽셀항아리 프로 구독이 갱신되었습니다.\n\n요금제: 프로 (월간)\n결제 금액: 19,000원\n결제 수단: 카드 ****7715\n다음 결제: 2027-02-19\n\n이번 달부터 원화로 청구되어 해외결제 수수료가 붙지 않습니다.\n영수증 번호 PJ-94233",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-19T03:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k24",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "donations",
+   "mails": [
+    {
+     "from": "숲을돌보는사람들 <thanks@forestcare.example>",
+     "to": "me@mybox.example",
+     "subject": "11월 정기후원 감사드립니다",
+     "body": "황보람 후원자님\n\n보내 주신 20,000원은 산불 피해지에 심을 어린 참나무 네 그루가 됩니다.\n\n후원 번호 2210-08\n출금일 11월 25일\n\n지난달에는 자원봉사자 41명이 고성에서 돌을 골라냈습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-27T10:00:00+09:00"
+    },
+    {
+     "from": "숲을돌보는사람들 <thanks@forestcare.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 후원 감사드립니다",
+     "body": "황보람 후원자님\n\n정기후원 20,000원에 더해 연말 특별후원 100,000원까지 보내 주셔서 모두 120,000원이 도착했습니다.\n\n특별후원금은 봄에 심을 묘목을 키우는 온실 난방비로 쓰겠습니다. 기부금 영수증은 1월 15일부터 국세청 간소화 서비스에서 조회됩니다.\n\n숲을돌보는사람들 사무국",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-29T10:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k25",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "few percent higher",
+   "mails": [
+    {
+     "from": "포근난방 <heat@pogeun-heat.example>",
+     "to": "me@mybox.example",
+     "subject": "11월분 지역난방 사용료",
+     "body": "세대: 203동 1502호\n\n난방 1.9Gcal\n급탕 5.2㎥\n기본요금 5,010원\n사용요금 109,340원\n부가세 11,430원\n이번에 내실 요금 125,780원\n\n납기일 12월 28일. 관리비와 따로 청구됩니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-09T09:00:00+09:00"
+    },
+    {
+     "from": "포근난방 <heat@pogeun-heat.example>",
+     "to": "me@mybox.example",
+     "subject": "12월분 지역난방 사용료",
+     "body": "세대: 203동 1502호\n\n난방 2.0Gcal\n급탕 5.4㎥\n기본요금 5,010원\n사용요금 114,890원\n부가세 11,990원\n이번에 내실 요금 131,890원\n\n납기일 1월 28일. 거실 밸브를 완전히 잠그면 배관이 얼 수 있으니 조금 열어 두세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-11T09:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k26",
+   "lang": "ko",
+   "higher": true,
+   "last": 168400,
+   "previous": [
+    112700,
+    109900
+   ],
+   "currency": "KRW",
+   "kind": "car insurance monthly by mileage",
+   "mails": [
+    {
+     "from": "굴렁쇠다이렉트 <mycar@gulleongsoe.example>",
+     "to": "me@mybox.example",
+     "subject": "탄 만큼 내는 자동차보험 — 10월 주행분",
+     "body": "증권번호 GR-2026-330918 / 차량 31나 ****\n\n월 기본 보험료 68,000원\n주행 보험료 894km x 50원 = 44,700원\n\n● 10월분 보험료 112,700원\n\n11월 10일, 등록하신 카드에서 결제됩니다. 대인Ⅱ 무한, 대물 5억 원, 자기부담금 200,000원 조건은 그대로입니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-04T07:40:00+09:00"
+    },
+    {
+     "from": "굴렁쇠다이렉트 <mycar@gulleongsoe.example>",
+     "to": "me@mybox.example",
+     "subject": "탄 만큼 내는 자동차보험 — 11월 주행분",
+     "body": "증권번호 GR-2026-330918 / 차량 31나 ****\n\n월 기본 보험료 68,000원\n주행 보험료 838km x 50원 = 41,900원\n\n● 11월분 보험료 109,900원\n\n12월 10일에 카드 결제됩니다. 배터리 방전 시 긴급출동은 연 6회까지 무료이며 현재 1회 쓰셨습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-04T07:40:00+09:00"
+    },
+    {
+     "from": "굴렁쇠다이렉트 <mycar@gulleongsoe.example>",
+     "to": "me@mybox.example",
+     "subject": "탄 만큼 내는 자동차보험 — 12월 주행분",
+     "body": "증권번호 GR-2026-330918 / 차량 31나 ****\n\n월 기본 보험료 68,000원\n주행 보험료 2,008km x 50원 = 100,400원\n\n● 12월분 보험료 168,400원\n\n1월 11일에 카드 결제됩니다. 누적 주행거리는 11,420km이고, 블랙박스 할인은 기본 보험료에 이미 들어 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-05T07:40:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k27",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "deposit higher rent same",
+   "mails": [
+    {
+     "from": "문정빌딩 임대관리 <lease@munjeong-bldg.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 임대료 안내",
+     "body": "4층 402호 임차인 귀하\n\n월 임대료 850,000원\n부가세 85,000원\n납부액 935,000원\n예치 보증금 10,000,000원\n\n매월 5일까지 입금해 주십시오.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T10:00:00+09:00"
+    },
+    {
+     "from": "문정빌딩 임대관리 <lease@munjeong-bldg.example>",
+     "to": "me@mybox.example",
+     "subject": "1월 임대료 안내",
+     "body": "4층 402호 임차인 귀하\n\n월 임대료 850,000원\n부가세 85,000원\n납부액 935,000원\n예치 보증금 15,000,000원\n\n재계약에 따라 증액하신 보증금 5,000,000원은 12월 28일에 입금 확인되었습니다. 월 임대료는 앞으로 2년간 그대로입니다. 계약서 사본은 우편함에 넣어 두었습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-04T10:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k28",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "only yearly cumulative higher",
+   "mails": [
+    {
+     "from": "하람생명 <policy@haram-life.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 보험료 납입 확인",
+     "body": "상품: 든든 실손의료보험\n피보험자: 남궁솔\n\n12월 보험료 38,700원 (정상 납입)\n2026년 납입 누계 464,400원\n\n연말정산용 증명서는 누리집에서 내려받으세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-22T09:00:00+09:00"
+    },
+    {
+     "from": "하람생명 <policy@haram-life.example>",
+     "to": "me@mybox.example",
+     "subject": "1월 보험료 및 지난해 납입 총액",
+     "body": "상품: 든든 실손의료보험\n피보험자: 남궁솔\n\n1월 보험료 38,700원 (1월 20일 출금 완료)\n\n참고로 2026년 한 해 내신 보험료는 464,400원이고, 가입 후 지금까지의 합계는 1,896,300원입니다. 같은 기간 받으신 보험금은 212,000원입니다.\n\n진료비 청구는 진료일로부터 3년 안에 하실 수 있습니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-20T09:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k29",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "last year's price higher",
+   "mails": [
+    {
+     "from": "두레박 정수장비 <as@durebak.example>",
+     "to": "me@mybox.example",
+     "subject": "업소용 제빙기 12월 임대료",
+     "body": "카페 여섯시 점주님\n\n제빙기 50kg급 1대\n월 임대료 121,000원 (부가세 포함)\n납부 방법: CMS 12월 15일\n\n작년까지는 월 154,000원이었으나 장기 이용으로 낮아진 금액입니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-07T13:00:00+09:00"
+    },
+    {
+     "from": "두레박 정수장비 <as@durebak.example>",
+     "to": "me@mybox.example",
+     "subject": "업소용 제빙기 1월 임대료",
+     "body": "카페 여섯시 점주님\n\n제빙기 50kg급 1대\n월 임대료 121,000원 (부가세 포함)\n납부 방법: CMS 1월 15일\n\n지난해 1월 청구액 154,000원 / 새 제품 구입가 2,850,000원\n필터는 석 달에 한 번 무상으로 갈아 드립니다. 다음 방문은 2월 둘째 주입니다.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-07T13:00:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "ko-k30",
+   "lang": "ko",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "KRW",
+   "kind": "minimum payment and limit higher, total lower",
+   "mails": [
+    {
+     "from": "너울카드 <mail@neoulcard.example>",
+     "to": "me@mybox.example",
+     "subject": "12월 청구 예정 안내",
+     "body": "선우진 회원님\n\n12월 20일 결제 예정액 548,200원\n최소 결제 비율 10% 적용 시 54,820원\n이용한도 3,000,000원\n\n결제일 전날까지 계좌에 잔액을 준비해 주세요.",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-08T07:30:00+09:00"
+    },
+    {
+     "from": "너울카드 <mail@neoulcard.example>",
+     "to": "me@mybox.example",
+     "subject": "1월 청구 예정 안내",
+     "body": "선우진 회원님\n\n1월 20일 결제 예정액 431,600원\n최소 결제 비율 30% 적용 시 129,480원\n이용한도 5,000,000원\n\n최소 결제 비율은 회원님 요청으로 이번 달부터 바뀌었습니다. 결제일이 지나면 연체 이자가 붙습니다.\n너울카드 고객센터 1599-0000",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-08T07:30:00+09:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k01",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "pension statements that grow",
+   "mails": [
+    {
+     "from": "颐泰养老保险 <statement@yitai-pension.example>",
+     "to": "me@mybox.example",
+     "subject": "个人养老账户10月对账单",
+     "body": "尊敬的郭女士：\n您的个人养老账户（尾号4417）截至2026年10月31日情况如下：\n期初余额：86,204.13元\n本月缴存：1,000.00元\n投资收益：312.08元\n管理费：－17.24元\n期末余额：87,498.97元\n近一年收益率3.61%。以上数据仅供参考，不构成收益承诺。\n颐泰养老保险股份有限公司",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-06T09:00:00+08:00"
+    },
+    {
+     "from": "颐泰养老保险 <statement@yitai-pension.example>",
+     "to": "me@mybox.example",
+     "subject": "个人养老账户11月对账单",
+     "body": "尊敬的郭女士：\n11月市场回暖，您账户的变动如下，请查阅。\n期初余额：87,498.97元\n本月缴存：1,000.00元\n投资收益：845.20元\n管理费：－17.50元\n期末余额：89,326.67元\n如需调整投资组合，每自然年可免费变更两次。\n颐泰养老保险股份有限公司",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-07T09:00:00+08:00"
+    },
+    {
+     "from": "颐泰养老保险 <statement@yitai-pension.example>",
+     "to": "me@mybox.example",
+     "subject": "个人养老账户12月对账单（含年末补充缴存）",
+     "body": "尊敬的郭女士：\n期初余额：89,326.67元\n本月缴存：1,000.00元\n年末补充缴存：30,000.00元\n投资收益：402.55元\n管理费：－17.87元\n期末余额：120,711.35元\n2026年度缴存凭证可在“税务服务”栏目下载，用于个税申报。\n颐泰养老保险股份有限公司",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-07T09:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k02",
+   "lang": "zh",
+   "higher": true,
+   "last": 209.45,
+   "previous": [
+    112.1,
+    120.95,
+    118
+   ],
+   "currency": "CNY",
+   "kind": "gas bills",
+   "mails": [
+    {
+     "from": "润城燃气 <bill@runcheng-gas.example>",
+     "to": "me@mybox.example",
+     "subject": "9月燃气账单",
+     "body": "户号 3306-88125　户主 *建平\n抄表日期：2026-10-10\n上次读数 1,482　本次读数 1,520\n用气量：38立方米\n第一档单价：2.95元/立方米\n本期应缴：112.10元\n阶梯累计用气：241立方米（第一档上限480立方米）\n缴费截止：10月31日。可到营业厅、银行代扣或网上营业厅缴纳。\n用气安全提醒：外出请关闭表前阀。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-11T08:30:00+08:00"
+    },
+    {
+     "from": "润城燃气 <bill@runcheng-gas.example>",
+     "to": "me@mybox.example",
+     "subject": "10月燃气账单",
+     "body": "户号 3306-88125　户主 *建平\n抄表日期：2026-11-10\n上次读数 1,520　本次读数 1,561\n用气量：41立方米\n第一档单价：2.95元/立方米\n本期应缴：120.95元\n上期已缴：112.10元，谢谢。\n缴费截止：11月30日\n天气转凉，热水器使用增多时请保持通风。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-11T08:30:00+08:00"
+    },
+    {
+     "from": "润城燃气 <bill@runcheng-gas.example>",
+     "to": "me@mybox.example",
+     "subject": "11月燃气账单",
+     "body": "户号 3306-88125　户主 *建平\n抄表日期：2026-12-10\n上次读数 1,561　本次读数 1,601\n用气量：40立方米\n第一档单价：2.95元/立方米\n本期应缴：118.00元\n上期已缴：120.95元\n缴费截止：12月31日\n本月18日上午进行管网检修，东湖片区可能短时降压。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-11T08:30:00+08:00"
+    },
+    {
+     "from": "润城燃气 <bill@runcheng-gas.example>",
+     "to": "me@mybox.example",
+     "subject": "12月燃气账单",
+     "body": "户号 3306-88125　户主 *建平\n抄表日期：2027-01-10\n上次读数 1,601　本次读数 1,672\n用气量：71立方米（去年同月66立方米）\n第一档单价：2.95元/立方米\n本期应缴：209.45元\n上期已缴：118.00元\n缴费截止：1月31日\n新的阶梯周期自1月1日起重新累计。\n入户安检员均佩戴工牌，如有疑问可拨打热线核实。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-11T08:30:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k03",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "TWD",
+   "kind": "savings statements that grow",
+   "mails": [
+    {
+     "from": "綠川銀行 <ebill@luchuan-bank.example>",
+     "to": "me@mybox.example",
+     "subject": "115年11月存款對帳單",
+     "body": "親愛的客戶您好：\n以下為您綜合存款帳戶（末五碼 30217）11 月往來摘要。\n月初餘額　NT$214,630\n存入合計　NT$52,300（薪資轉帳 1 筆）\n支出合計　NT$31,875\n月底餘額　NT$235,055\n活存利息於每年 6 月、12 月結算。\n如有不符，請於收到後 14 日內通知往來分行。\n綠川商業銀行 敬上",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-03T07:20:00+08:00"
+    },
+    {
+     "from": "綠川銀行 <ebill@luchuan-bank.example>",
+     "to": "me@mybox.example",
+     "subject": "115年12月存款對帳單",
+     "body": "親愛的客戶您好：\n歲末年終，感謝您一年來的支持。綜合存款帳戶（末五碼 30217）12 月摘要如下：\n月初餘額　NT$235,055\n存入合計　NT$148,900（薪資轉帳、年終獎金、利息 412 元）\n支出合計　NT$40,210\n月底餘額　NT$343,745\n本行不會以電話要求您提供密碼或驗證碼，請提高警覺。\n綠川商業銀行 敬上",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-05T07:20:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k04",
+   "lang": "zh",
+   "higher": true,
+   "last": 69.76,
+   "previous": [
+    41.42,
+    43.06
+   ],
+   "currency": "SGD",
+   "kind": "mobile phone bills",
+   "mails": [
+    {
+     "from": "蓝湾电信 <ebill@lanwan-tel.example>",
+     "to": "me@mybox.example",
+     "subject": "您的手机账单｜账单日 4 Nov 2026",
+     "body": "梁先生/女士，您好：\n手机号码：8XXX 2749\n配套：乐享120GB（SIM only）\n\n配套月费　　　　　S$38.00\n额外通话/漫游　　　S$0.00\n消费税 9%　　　　　S$3.42\n————————————\n应付总额　　　　　S$41.42\n\n将于11月18日从您的信用卡自动扣款。\n本月已用流量 61.8GB / 120GB",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-04T10:00:00+08:00"
+    },
+    {
+     "from": "蓝湾电信 <ebill@lanwan-tel.example>",
+     "to": "me@mybox.example",
+     "subject": "您的手机账单｜账单日 4 Dec 2026",
+     "body": "梁先生/女士，您好：\n手机号码：8XXX 2749\n配套：乐享120GB（SIM only）\n\n配套月费　　　　　S$38.00\n国际直拨（马来西亚，6分钟）　S$1.50\n消费税 9%　　　　　S$3.56\n————————————\n应付总额　　　　　S$43.06\n\n将于12月18日从您的信用卡自动扣款。\n上月付款 S$41.42 已收到。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-04T10:00:00+08:00"
+    },
+    {
+     "from": "蓝湾电信 <ebill@lanwan-tel.example>",
+     "to": "me@mybox.example",
+     "subject": "您的手机账单｜账单日 4 Jan 2027",
+     "body": "梁先生/女士，新年快乐！\n手机号码：8XXX 2749\n配套：乐享120GB（SIM only）\n\n配套月费　　　　　S$38.00\n数据漫游（日本，12月21日至26日）　S$26.00\n消费税 9%　　　　　S$5.76\n————————————\n应付总额　　　　　S$69.76\n\n将于1月18日从您的信用卡自动扣款。\n上月付款 S$43.06 已收到。\n下次出国前可先订购漫游日票，详情见官网。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-04T10:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k05",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "shop orders of different sizes",
+   "mails": [
+    {
+     "from": "纸上坊文具 <order@zhishangfang.example>",
+     "to": "me@mybox.example",
+     "subject": "订单确认 ZS102377",
+     "body": "您好，订单已收到，48小时内发货。\nA5点阵本 ×2　　36.00元\n0.38黑色中性笔 ×10　　25.00元\n运费　　6.00元\n合计支付：67.00元\n收货人电话尾号：5521\n纸上坊文具",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-23T20:11:00+08:00"
+    },
+    {
+     "from": "纸上坊文具 <order@zhishangfang.example>",
+     "to": "me@mybox.example",
+     "subject": "订单确认 ZS120218",
+     "body": "您好，订单已收到，正在配货。\n2027年手帐本（雾蓝）×1　　89.00元\n和纸胶带 ×3　　27.00元\n满99元包邮\n合计支付：116.00元\n手帐本为预售款，预计12月8日发出。\n纸上坊文具",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-02T12:46:00+08:00"
+    },
+    {
+     "from": "纸上坊文具 <order@zhishangfang.example>",
+     "to": "me@mybox.example",
+     "subject": "订单确认 ZS011290",
+     "body": "您好，感谢再次光顾！\n黄铜活页夹（A5）×1　　268.00元\n补充内页 ×5　　75.00元\n钢笔 F尖 ×1　　159.00元\n运费　　0.00元\n合计支付：502.00元\n需要发票请在7天内到订单页申请。\n春节期间1月31日至2月12日停止发货。\n纸上坊文具",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-12T21:30:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k06",
+   "lang": "zh",
+   "higher": true,
+   "last": 5534.2,
+   "previous": [
+    4352.6,
+    4371.8
+   ],
+   "currency": "CNY",
+   "kind": "rent and fees",
+   "mails": [
+    {
+     "from": "栖木公寓 管家小孟 <guanjia@qimu-apt.example>",
+     "to": "me@mybox.example",
+     "subject": "11月房租及杂费通知（7栋1203）",
+     "body": "您好，11月的费用出来了，麻烦在1日前转到公寓对公账户。\n\n合计：4,352.60元\n\n其中：房租4,000元；物业服务费280元；水电分摊72.60元（水4吨、电86度）。\n押金8,000元在押，不在本次收取范围内。\n转账时请备注房号。小孟",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-26T11:00:00+08:00"
+    },
+    {
+     "from": "栖木公寓 管家小孟 <guanjia@qimu-apt.example>",
+     "to": "me@mybox.example",
+     "subject": "12月房租及杂费通知（7栋1203）",
+     "body": "您好，12月费用如下，请在1日前转账。\n\n合计：4,371.80元\n\n房租4,000元，物业服务费280元，水电分摊91.80元（水5吨、电109度）。\n11月款项4,352.60元已收到，收据放在前台。\n另外电梯本周四下午保养，请走北侧那部。小孟",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-26T11:00:00+08:00"
+    },
+    {
+     "from": "栖木公寓 管家小孟 <guanjia@qimu-apt.example>",
+     "to": "me@mybox.example",
+     "subject": "1月房租及杂费通知（7栋1203）",
+     "body": "您好，元旦快乐！1月的费用请在1日前转账。\n\n合计：5,534.20元\n\n房租4,000元，物业服务费280元，水电分摊104.20元（水5吨、电127度），采暖季供热费1,150元。\n12月款项4,371.80元已收到。\n押金8,000元不变。\n假期前台值班时间为10点到16点。小孟",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-26T11:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k07",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "TWD",
+   "kind": "payslips, last one with bonus",
+   "mails": [
+    {
+     "from": "川岳機電 人事課 <payroll@chuanyue-me.example>",
+     "to": "me@mybox.example",
+     "subject": "薪資單 2026/11",
+     "body": "員工編號：C0418　劉先生\n本薪　　　　　　46,000\n伙食津貼　　　　　3,000\n加班費　　　　　　2,760\n應發合計　　　　51,760\n勞保自付　　　　－1,145\n健保自付　　　　－710\n所得稅　　　　　　　0\n實發金額　　　　49,905\n已於 12/5 匯入您的薪轉帳戶。薪資屬個人機密，請勿與他人討論。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-05T08:00:00+08:00"
+    },
+    {
+     "from": "川岳機電 人事課 <payroll@chuanyue-me.example>",
+     "to": "me@mybox.example",
+     "subject": "薪資單 2026/12（含績效獎金）",
+     "body": "員工編號：C0418　劉先生\n本薪　　　　　　46,000\n伙食津貼　　　　　3,000\n加班費　　　　　　4,140\n第四季績效獎金　　28,000\n應發合計　　　　81,140\n勞保自付　　　　－1,145\n健保自付　　　　－710\n所得稅　　　　　－1,400\n實發金額　　　　77,885\n已於 1/5 匯入薪轉帳戶。特休未休天數請於 1/15 前至系統確認。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-05T08:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k08",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "water bills and a letter on a coming price change",
+   "mails": [
+    {
+     "from": "沅水水务 <notice@yuanshui-water.example>",
+     "to": "me@mybox.example",
+     "subject": "水费通知单（9—10月）",
+     "body": "户号：0720-4456\n用水量：18吨\n自来水费：18×2.30＝41.40元\n污水处理费：18×0.95＝17.10元\n应缴合计：58.50元\n请于10月底前缴清。\n沅水水务集团客服 96555",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-15T09:40:00+08:00"
+    },
+    {
+     "from": "沅水水务 <notice@yuanshui-water.example>",
+     "to": "me@mybox.example",
+     "subject": "水费通知单（11—12月）",
+     "body": "户号：0720-4456\n用水量：17吨\n自来水费：17×2.30＝39.10元\n污水处理费：17×0.95＝16.15元\n应缴合计：55.25元\n请于12月底前缴清。低温天气请给露天水管包上保温棉。\n沅水水务集团客服 96555",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-15T09:40:00+08:00"
+    },
+    {
+     "from": "沅水水务 <notice@yuanshui-water.example>",
+     "to": "me@mybox.example",
+     "subject": "关于调整居民生活用水价格的告知书",
+     "body": "尊敬的用户：\n经听证并报主管部门批准，自2027年3月1日抄表起，居民生活用水第一阶梯价格由每吨2.30元调整为3.05元，污水处理费维持0.95元不变。\n以每月用水9吨的家庭计算，每月约增加支出6.75元。\n低保及特困家庭可申请每月6吨的免费水量。\n本函仅为价格调整告知，不涉及费用收取，您当前没有未缴账单。\n沅水水务集团有限公司",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-08T09:40:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k09",
+   "lang": "zh",
+   "higher": true,
+   "last": 4480,
+   "previous": [
+    3200,
+    3360,
+    3280
+   ],
+   "currency": "HKD",
+   "kind": "band rehearsal studio rent",
+   "mails": [
+    {
+     "from": "鐵皮屋音樂工作室 <admin@tinroof-band.example>",
+     "to": "me@mybox.example",
+     "subject": "9月份Band房租單 (Unit 6B)",
+     "body": "Hi 各位，\n9月份嘅租單如下：\n固定月租　HK$2,800\n夜間冷氣　10小時 x $40 = HK$400\nLocker　包喺月租內\n今期要找：HK$3,200\n按金 HK$5,600 照舊保留。\n請喺10號前過數，FPS 識別碼照舊，過完 send 張收據嚟就得。\n阿輝",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-02T14:00:00+08:00"
+    },
+    {
+     "from": "鐵皮屋音樂工作室 <admin@tinroof-band.example>",
+     "to": "me@mybox.example",
+     "subject": "10月份Band房租單 (Unit 6B)",
+     "body": "Hi，\n收到上個月 HK$3,200，唔該晒。\n10月份：\n固定月租　HK$2,800\n夜間冷氣　14小時 x $40 = HK$560\n今期要找：HK$3,360\n記住走之前熄哂啲 amp，上星期有人漏咗。\n阿輝",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-02T14:00:00+08:00"
+    },
+    {
+     "from": "鐵皮屋音樂工作室 <admin@tinroof-band.example>",
+     "to": "me@mybox.example",
+     "subject": "11月份Band房租單 (Unit 6B)",
+     "body": "Hi，\n11月份計好數：\n固定月租　HK$2,800\n夜間冷氣　12小時 x $40 = HK$480\n今期要找：HK$3,280\n10號前過數就得。鼓皮已經換咗新。\n阿輝",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-02T14:00:00+08:00"
+    },
+    {
+     "from": "鐵皮屋音樂工作室 <admin@tinroof-band.example>",
+     "to": "me@mybox.example",
+     "subject": "12月份Band房租單 (Unit 6B)",
+     "body": "新年快樂！\n12月份：\n固定月租　HK$2,800\n夜間冷氣　42小時 x $40 = HK$1,680\n今期要找：HK$4,480\n上期 HK$3,280 已收。按金 HK$5,600 冇變。\n農曆年初一至初三大廈閂閘，要入嚟拎嘢請早啲講。\n阿輝",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-02T14:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k10",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "reminders of the same unpaid bill",
+   "mails": [
+    {
+     "from": "天线宽带 <service@tianxian-net.example>",
+     "to": "me@mybox.example",
+     "subject": "宽带月账单：12月",
+     "body": "宽带账号：TX5520931\n套餐：500M融合宽带\n月使用费：99.00元\n光猫租金：5.00元\n本期应付：104.00元\n付款期限：12月22日\n感谢使用天线宽带。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-08T09:00:00+08:00"
+    },
+    {
+     "from": "天线宽带 <service@tianxian-net.example>",
+     "to": "me@mybox.example",
+     "subject": "缴费提醒：12月账单尚未付款",
+     "body": "您好，\n您的宽带账号TX5520931，12月账单104.00元已超过付款期限2天，我们尚未收到款项。\n如您刚刚缴费，请忽略本邮件，银行入账可能有一天延迟。\n未缴期间暂不影响上网。\n天线宽带客服",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-24T09:00:00+08:00"
+    },
+    {
+     "from": "天线宽带 <service@tianxian-net.example>",
+     "to": "me@mybox.example",
+     "subject": "第二次提醒：请尽快缴清12月账单",
+     "body": "您好，\n12月账单104.00元仍未付清。若1月12日前没有收到款项，宽带将转为停机保号状态，恢复时无需另付开通费。\n本次不加收滞纳金。\n遇到困难可致电客服申请延期。\n天线宽带客服",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-04T09:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k11",
+   "lang": "zh",
+   "higher": true,
+   "last": 6872.9,
+   "previous": [
+    3268.4,
+    3415.75,
+    3190.22
+   ],
+   "currency": "CNY",
+   "kind": "credit card statements",
+   "mails": [
+    {
+     "from": "恒沙银行信用卡中心 <estatement@hengsha-bank.example>",
+     "to": "me@mybox.example",
+     "subject": "恒沙银行信用卡10月电子账单",
+     "body": "尊敬的马先生：\n卡片：恒沙标准白金卡 尾号 9036\n账单周期：09/18—10/17\n┃ 本期应还款额　CNY 3,268.40\n┃ 最低还款额　　CNY 326.84\n┃ 到期还款日　　2026/11/06\n信用额度　CNY 50,000.00\n上期账单已还清。本期新增积分3,268。\n您可通过手机银行、自动扣款或柜面还款。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-18T06:30:00+08:00"
+    },
+    {
+     "from": "恒沙银行信用卡中心 <estatement@hengsha-bank.example>",
+     "to": "me@mybox.example",
+     "subject": "恒沙银行信用卡11月电子账单",
+     "body": "尊敬的马先生：\n卡片：恒沙标准白金卡 尾号 9036\n账单周期：10/18—11/17\n┃ 本期应还款额　CNY 3,415.75\n┃ 最低还款额　　CNY 341.58\n┃ 到期还款日　　2026/12/07\n信用额度　CNY 50,000.00\n上期还款 CNY 3,268.40，已入账。\n请妥善保管卡片背面的安全码。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-18T06:30:00+08:00"
+    },
+    {
+     "from": "恒沙银行信用卡中心 <estatement@hengsha-bank.example>",
+     "to": "me@mybox.example",
+     "subject": "恒沙银行信用卡12月电子账单",
+     "body": "尊敬的马先生：\n卡片：恒沙标准白金卡 尾号 9036\n账单周期：11/18—12/17\n┃ 本期应还款额　CNY 3,190.22\n┃ 最低还款额　　CNY 319.02\n┃ 到期还款日　　2027/01/06\n信用额度　CNY 50,000.00\n上期还款 CNY 3,415.75，已入账。\n年末积分兑换高峰，礼品发货可能延后。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-18T06:30:00+08:00"
+    },
+    {
+     "from": "恒沙银行信用卡中心 <estatement@hengsha-bank.example>",
+     "to": "me@mybox.example",
+     "subject": "恒沙银行信用卡1月电子账单",
+     "body": "尊敬的马先生：\n卡片：恒沙标准白金卡 尾号 9036\n账单周期：12/18—01/17\n┃ 本期应还款额　CNY 6,872.90\n┃ 最低还款额　　CNY 687.29\n┃ 到期还款日　　2027/02/06\n信用额度　CNY 50,000.00\n上期还款 CNY 3,190.22，已入账。\n还款日恰逢春节假期，建议提前还款。\n账单可分3、6、12期，手续费以申请页面为准。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-18T06:30:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k12",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "HKD",
+   "kind": "flatmate asks about a bill",
+   "mails": [
+    {
+     "from": "Jacky Yip <jackyip@hkpost-mail.example>",
+     "to": "me@mybox.example",
+     "subject": "張電費單係咪計錯？",
+     "body": "喂，\n張電費單放咗喺雪櫃面，今期 $1,206，上期先 $640 咋喎。你有冇印象邊個成日開住暖爐？定係部抽濕機？\n我諗住打去電力公司問下個錶有冇讀錯，賬戶號碼係咪喺你度？搵到send俾我。\n未搞清楚之前我哋兩個都唔好交住先。\nJacky",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-28T22:05:00+08:00"
+    },
+    {
+     "from": "Jacky Yip <jackyip@hkpost-mail.example>",
+     "to": "me@mybox.example",
+     "subject": "Re: 張電費單係咪計錯？",
+     "body": "問咗喇，唔係計錯。\n佢話上期係估計讀數，今期先真係有人嚟睇錶，兩期夾埋計返就啱。\n咁 $1,206 每人 $603，你過俾我，我一次過交。\n另外管理處話下星期洗水缸，星期二朝早冇水。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-30T21:18:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k13",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "wrong bill then corrected to normal amount",
+   "mails": [
+    {
+     "from": "众和物业服务中心 <wuye@zhonghe-pm.example>",
+     "to": "me@mybox.example",
+     "subject": "11月物业费缴费单",
+     "body": "业主您好（12栋502室）：\n建筑面积：96.5平方米\n物业费单价：2.40元/平方米·月\n物业费：231.60元\n公共能耗分摊：14.40元\n应缴金额：246.00元\n请于12月10日前缴纳。\n众和物业服务中心",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T10:20:00+08:00"
+    },
+    {
+     "from": "众和物业服务中心 <wuye@zhonghe-pm.example>",
+     "to": "me@mybox.example",
+     "subject": "12月物业费缴费单",
+     "body": "业主您好（12栋502室）：\n物业费：463.20元\n公共能耗分摊：15.10元\n应缴金额：478.30元\n请于1月10日前缴纳。\n众和物业服务中心",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-01T10:20:00+08:00"
+    },
+    {
+     "from": "众和物业服务中心 <wuye@zhonghe-pm.example>",
+     "to": "me@mybox.example",
+     "subject": "更正：12月物业费缴费单有误，请以本邮件为准",
+     "body": "业主您好（12栋502室）：\n因换用新收费系统，1月1日发出的12月缴费单把物业费重复计算了一次，实在抱歉。\n正确金额如下：\n物业费：231.60元\n公共能耗分摊：15.10元\n应缴金额：246.70元\n前一份478.30元的缴费单作废。若已按该金额付款，多出的部分会在三天内退回。\n众和物业服务中心",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-03T15:45:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k14",
+   "lang": "zh",
+   "higher": true,
+   "last": 886,
+   "previous": [
+    412,
+    438,
+    402
+   ],
+   "currency": "TWD",
+   "kind": "two-monthly water bills",
+   "mails": [
+    {
+     "from": "清溪自來水 <ebill@qingxi-water.example>",
+     "to": "me@mybox.example",
+     "subject": "115年6月水費電子帳單",
+     "body": "用戶水號：K2-07-118834\n用水地址：桃園市○○路 88 巷\n計費期間：4/18～6/17　用水度數 31 度\n基本費　　　　34\n用水費　　　312\n代徵污水費　 66\n應繳總金額　412 元\n繳費期限 115/07/08，已約定帳戶扣繳者免另行繳納。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-06-22T08:10:00+08:00"
+    },
+    {
+     "from": "清溪自來水 <ebill@qingxi-water.example>",
+     "to": "me@mybox.example",
+     "subject": "115年8月水費電子帳單",
+     "body": "用戶水號：K2-07-118834\n計費期間：6/18～8/17　用水度數 33 度\n基本費　　　　34\n用水費　　　332\n代徵污水費　 72\n應繳總金額　438 元\n繳費期限 115/09/08\n前期 412 元業已扣繳成功。颱風季節請預先儲水。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-08-22T08:10:00+08:00"
+    },
+    {
+     "from": "清溪自來水 <ebill@qingxi-water.example>",
+     "to": "me@mybox.example",
+     "subject": "115年10月水費電子帳單",
+     "body": "用戶水號：K2-07-118834\n計費期間：8/18～10/17　用水度數 30 度\n基本費　　　　34\n用水費　　　304\n代徵污水費　 64\n應繳總金額　402 元\n繳費期限 115/11/09\n前期 438 元業已扣繳成功。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-22T08:10:00+08:00"
+    },
+    {
+     "from": "清溪自來水 <ebill@qingxi-water.example>",
+     "to": "me@mybox.example",
+     "subject": "115年12月水費電子帳單",
+     "body": "用戶水號：K2-07-118834\n計費期間：10/18～12/17　用水度數 64 度\n基本費　　　　34\n用水費　　　698\n代徵污水費　154\n應繳總金額　886 元\n繳費期限 116/01/08\n前期 402 元業已扣繳成功。\n您可關閉所有水龍頭後觀察水表指針，若仍轉動，可能有漏水情形，請洽合格水管承裝商。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-22T08:10:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k15",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "yearly bill next to monthly ones",
+   "mails": [
+    {
+     "from": "云帆企业邮箱 <billing@yunfan-mail.example>",
+     "to": "me@mybox.example",
+     "subject": "月度账单：企业邮箱5用户",
+     "body": "账户：木槿花艺工作室\n服务：企业邮箱标准版，5个用户\n周期：2026-11-20至2026-12-19\n单价：12.00元/用户/月\n应付金额：60.00元\n已从账户余额扣除，扣后余额214.00元。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-20T08:00:00+08:00"
+    },
+    {
+     "from": "云帆企业邮箱 <billing@yunfan-mail.example>",
+     "to": "me@mybox.example",
+     "subject": "月度账单：企业邮箱5用户",
+     "body": "账户：木槿花艺工作室\n服务：企业邮箱标准版，5个用户\n周期：2026-12-20至2027-01-19\n应付金额：60.00元\n已从账户余额扣除，扣后余额154.00元。\n12月31日凌晨将升级反垃圾系统，收信可能延迟几分钟。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-20T08:00:00+08:00"
+    },
+    {
+     "from": "云帆企业邮箱 <billing@yunfan-mail.example>",
+     "to": "me@mybox.example",
+     "subject": "年度账单：域名与证书续费",
+     "body": "账户：木槿花艺工作室\n以下为按年计费的项目，与每月邮箱费用分开结算：\n域名 mujin-flower.example 续费一年　79.00元\nSSL证书（单域名）一年　320.00元\n应付金额：399.00元\n付款期限：2027年2月5日\n逾期未续，域名将进入30天赎回期。\n企业邮箱月费照常于每月20日扣除，不受影响。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-08T08:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k16",
+   "lang": "zh",
+   "higher": true,
+   "last": 792,
+   "previous": [
+    495,
+    507
+   ],
+   "currency": "CNY",
+   "kind": "design software seats",
+   "mails": [
+    {
+     "from": "画格协作 <invoice@huage-design.example>",
+     "to": "me@mybox.example",
+     "subject": "画格团队版账单 HG-2611-0457",
+     "body": "团队：北屿工作室\n您好，本月费用已从绑定的对公账户扣款，无需操作。\n\n已扣款 ¥495.00\n\n编辑席位　5 × ¥99.00\n查看席位　11（免费）\n云空间　　已用 64GB / 100GB\n含税（6%）¥28.02\n\n发票将在三个工作日内开出。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-01T00:30:00+08:00"
+    },
+    {
+     "from": "画格协作 <invoice@huage-design.example>",
+     "to": "me@mybox.example",
+     "subject": "画格团队版账单 HG-2612-0461",
+     "body": "团队：北屿工作室\n您好，12月费用扣款成功。\n\n已扣款 ¥507.00\n\n编辑席位　5 × ¥99.00\n云空间扩容 20GB　¥12.00\n查看席位　13（免费）\n含税（6%）¥28.70\n\n新功能：组件库现在支持批量改名。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-01T00:30:00+08:00"
+    },
+    {
+     "from": "画格协作 <invoice@huage-design.example>",
+     "to": "me@mybox.example",
+     "subject": "画格团队版账单 HG-2701-0470",
+     "body": "团队：北屿工作室\n新年好！1月费用扣款成功。\n\n已扣款 ¥792.00\n\n编辑席位　8 × ¥99.00\n云空间　　已用 71GB / 100GB（扩容已取消）\n查看席位　13（免费）\n含税（6%）¥44.83\n\n上月扣款 ¥507.00。如改为按年付费，每席位折合每月 ¥79.00。\n席位由团队管理员增减，次月生效。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-01T00:30:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k17",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "TWD",
+   "kind": "two contracts of one sender",
+   "mails": [
+    {
+     "from": "遠嵐電信 <ebill@yuanlan-tel.example>",
+     "to": "me@mybox.example",
+     "subject": "行動電話帳單通知（0955-XXX-208）",
+     "body": "親愛的客戶您好：\n合約編號：M-5540182（行動）\n資費方案：4G 輕量 399 型\n月租費　　399 元\n市話通話費　 12 元\n本期應繳　411 元\n繳費期限：2026/12/28",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-10T09:30:00+08:00"
+    },
+    {
+     "from": "遠嵐電信 <ebill@yuanlan-tel.example>",
+     "to": "me@mybox.example",
+     "subject": "光纖寬頻帳單通知（新竹市東區）",
+     "body": "親愛的客戶您好：\n合約編號：F-8810733（光纖）\n方案：300M/100M 光纖，合約至 2028/03\n電路費與上網費　 899 元\nWi-Fi 分享器月租　 50 元\n本期應繳　949 元\n繳費期限：2027/01/08\n本合約與您的行動電話分屬不同合約，帳單分開寄送。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-22T09:30:00+08:00"
+    },
+    {
+     "from": "遠嵐電信 <ebill@yuanlan-tel.example>",
+     "to": "me@mybox.example",
+     "subject": "行動電話帳單通知（0955-XXX-208）",
+     "body": "親愛的客戶您好：\n合約編號：M-5540182（行動）\n資費方案：4G 輕量 399 型\n月租費　　399 元\n簡訊費　　　 6 元\n本期應繳　405 元\n繳費期限：2027/01/28\n前期 411 元已於 12/26 收訖。申請合併帳單請洽門市。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-10T09:30:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k18",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "same rent each month, deposit is higher",
+   "mails": [
+    {
+     "from": "房东 柳阿姨 <liuayi.fang@mailcn.example>",
+     "to": "me@mybox.example",
+     "subject": "11月房租",
+     "body": "小郑你好，11月的房租2,300元，老样子1号之前转给我就行。\n水电你自己跟物业交，不用经过我。\n楼下大门密码改了，新的是贴在信箱里那个。\n柳阿姨",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-28T17:00:00+08:00"
+    },
+    {
+     "from": "房东 柳阿姨 <liuayi.fang@mailcn.example>",
+     "to": "me@mybox.example",
+     "subject": "12月房租",
+     "body": "小郑，12月房租2,300元，1号前转我。\n上次那笔收到了。\n窗户漏风的话跟我讲，我找人来打胶。\n柳阿姨",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-28T17:12:00+08:00"
+    },
+    {
+     "from": "房东 柳阿姨 <liuayi.fang@mailcn.example>",
+     "to": "me@mybox.example",
+     "subject": "1月房租，还有续约的事",
+     "body": "小郑，1月房租还是2,300元，1号前给我。\n合同3月到期，你要是续一年，房租不涨，押金还是原来那4,600元，不用再补。\n过年回不回老家？不在的话记得关水阀。\n柳阿姨",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-28T17:05:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k19",
+   "lang": "zh",
+   "higher": true,
+   "last": 2745,
+   "previous": [
+    1860,
+    1920
+   ],
+   "currency": "CNY",
+   "kind": "warehouse storage fees",
+   "mails": [
+    {
+     "from": "通达仓配 结算部 <settle@tongda-wh.example>",
+     "to": "me@mybox.example",
+     "subject": "仓储费对账单 2026年10月（客户T-209）",
+     "body": "溪边陶器 您好：\n\n项目　　　　数量　　单价　　金额\n托盘存储　　62板　　30.00　　1,860.00\n加急出库　　0单　　15.00　　0.00\n本月应付　　　　　　　　　　1,860.00元\n\n另有保证金3,000.00元在押。\n请核对无误后回复“确认”，账期15天。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-03T16:10:00+08:00"
+    },
+    {
+     "from": "通达仓配 结算部 <settle@tongda-wh.example>",
+     "to": "me@mybox.example",
+     "subject": "仓储费对账单 2026年11月（客户T-209）",
+     "body": "溪边陶器 您好：\n\n项目　　　　数量　　单价　　金额\n托盘存储　　64板　　30.00　　1,920.00\n加急出库　　0单　　15.00　　0.00\n本月应付　　　　　　　　　　1,920.00元\n\n10月款1,860.00元已收妥，发票已寄出。\n仓库12月25日盘点，当天暂停出库。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-03T16:10:00+08:00"
+    },
+    {
+     "from": "通达仓配 结算部 <settle@tongda-wh.example>",
+     "to": "me@mybox.example",
+     "subject": "仓储费对账单 2026年12月（客户T-209）",
+     "body": "溪边陶器 您好：\n\n项目　　　　数量　　单价　　金额\n托盘存储　　90板　　30.00　　2,700.00\n加急出库　　3单　　15.00　　45.00\n本月应付　　　　　　　　　　2,745.00元\n\n11月款1,920.00元已收妥。保证金3,000.00元不变。\n春节停仓时间：2月4日至2月12日，请提前备货。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-04T16:10:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k20",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "usage higher but total not, electricity",
+   "mails": [
+    {
+     "from": "西岭供电服务 <dianfei@xiling-power.example>",
+     "to": "me@mybox.example",
+     "subject": "10月电费通知",
+     "body": "户号：51200 77436\n上月用电：212千瓦时\n峰段　140千瓦时×0.62元＝86.80元\n谷段　72千瓦时×0.31元＝22.32元\n本月应交电费：109.12元\n11月20日前交费即可。\n西岭供电服务中心",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-05T08:15:00+08:00"
+    },
+    {
+     "from": "西岭供电服务 <dianfei@xiling-power.example>",
+     "to": "me@mybox.example",
+     "subject": "11月电费通知",
+     "body": "户号：51200 77436\n上月用电：220千瓦时\n峰段　141千瓦时×0.62元＝87.42元\n谷段　79千瓦时×0.31元＝24.49元\n本月应交电费：111.91元\n12月20日前交费即可。\n提示：把热水器定时到夜里加热，可多用谷段电。\n西岭供电服务中心",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-05T08:15:00+08:00"
+    },
+    {
+     "from": "西岭供电服务 <dianfei@xiling-power.example>",
+     "to": "me@mybox.example",
+     "subject": "12月电费通知",
+     "body": "户号：51200 77436\n上月用电：305千瓦时（较上月增加85千瓦时）\n峰段　52千瓦时×0.62元＝32.24元\n谷段　253千瓦时×0.31元＝78.43元\n本月应交电费：110.67元\n1月20日前交费即可。\n西岭供电服务中心",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-05T08:15:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k21",
+   "lang": "zh",
+   "higher": true,
+   "last": 4960,
+   "previous": [
+    2380,
+    2415
+   ],
+   "currency": "TWD",
+   "kind": "cloud hosting bills",
+   "mails": [
+    {
+     "from": "積雲主機 帳務 <billing@jiyun-host.example>",
+     "to": "me@mybox.example",
+     "subject": "帳單 JY-11-08842，應付 NT$2,380",
+     "body": "客戶：山腳下出版社\n計費期間：10/1 – 10/31\n\n虛擬主機 2 vCPU / 4GB　×1　　1,450\n區塊儲存 200GB　　　　　　　 480\n對外流量 112GB × NT$3　　　　 336\n調整（四捨五入）　　　　　　　 1\n未稅小計　　　　　　　　　　2,267\n營業稅 5%　　　　　　　　　　 113\n應付金額　　　　　　　　　　2,380\n\n付款期限：11/20　虛擬帳號請見控制台。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-02T03:00:00+08:00"
+    },
+    {
+     "from": "積雲主機 帳務 <billing@jiyun-host.example>",
+     "to": "me@mybox.example",
+     "subject": "帳單 JY-12-09017，應付 NT$2,415",
+     "body": "客戶：山腳下出版社\n計費期間：11/1 – 11/30\n\n虛擬主機 2 vCPU / 4GB　×1　　1,450\n區塊儲存 200GB　　　　　　　 480\n對外流量 123GB × NT$3　　　　 369\n調整（四捨五入）　　　　　　　 1\n未稅小計　　　　　　　　　　2,300\n營業稅 5%　　　　　　　　　　 115\n應付金額　　　　　　　　　　2,415\n\n前期 NT$2,380 已於 11/18 入帳。\n付款期限：12/20",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-02T03:00:00+08:00"
+    },
+    {
+     "from": "積雲主機 帳務 <billing@jiyun-host.example>",
+     "to": "me@mybox.example",
+     "subject": "帳單 JY-01-09266，應付 NT$4,960",
+     "body": "客戶：山腳下出版社\n計費期間：12/1 – 12/31\n\n虛擬主機 2 vCPU / 4GB　×1　　1,450\n區塊儲存 200GB　　　　　　　 480\n對外流量 931GB × NT$3　　　　2,793\n調整（四捨五入）　　　　　　　 1\n未稅小計　　　　　　　　　　4,724\n營業稅 5%　　　　　　　　　　 236\n應付金額　　　　　　　　　　4,960\n\n前期 NT$2,415 已於 12/19 入帳。\n付款期限：1/20\n可於控制台設定流量告警門檻。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-02T03:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k22",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "HKD",
+   "kind": "electricity a few percent higher",
+   "mails": [
+    {
+     "from": "南島電力 <ebill@namdo-power.example>",
+     "to": "me@mybox.example",
+     "subject": "電費單 10月份",
+     "body": "賬戶號碼：4082 1176 3\n供電地址：柴灣漁灣街\n用電量：286 度\n基本電費　HK$312.40\n燃料調整費　HK$121.60\n應繳總額　HK$434.00\n到期日：29/11/2026",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-12T09:00:00+08:00"
+    },
+    {
+     "from": "南島電力 <ebill@namdo-power.example>",
+     "to": "me@mybox.example",
+     "subject": "電費單 11月份",
+     "body": "賬戶號碼：4082 1176 3\n用電量：279 度\n基本電費　HK$304.80\n燃料調整費　HK$118.70\n應繳總額　HK$423.50\n到期日：29/12/2026\n多謝準時繳付上期電費 HK$434.00。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-12T09:00:00+08:00"
+    },
+    {
+     "from": "南島電力 <ebill@namdo-power.example>",
+     "to": "me@mybox.example",
+     "subject": "電費單 12月份",
+     "body": "賬戶號碼：4082 1176 3\n用電量：294 度（去年同期 351 度）\n基本電費　HK$321.10\n燃料調整費　HK$124.90\n應繳總額　HK$446.00\n到期日：29/1/2027\n多謝準時繳付上期電費 HK$423.50。\n轉用電子賬單的客戶可於門市領取環保袋一個，送完即止。",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-12T09:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k23",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "after-school care bills getting lower",
+   "mails": [
+    {
+     "from": "麦田托管班 <office@maitian-care.example>",
+     "to": "me@mybox.example",
+     "subject": "11月晚托费用通知",
+     "body": "家长您好：\n小宇11月共托管21天，费用如下。\n托管费：21天×45元＝945元\n晚餐：21份×18元＝378元\n合计：1,323元\n请在本周五前交到前台或转账。\n麦田托管班",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-15T10:00:00+08:00"
+    },
+    {
+     "from": "麦田托管班 <office@maitian-care.example>",
+     "to": "me@mybox.example",
+     "subject": "12月晚托费用通知",
+     "body": "家长您好：\n小宇12月请假较多，实际安排18天。\n托管费：18天×45元＝810元\n晚餐：18份×18元＝324元\n合计：1,134元\n流感高发，请给孩子备一只口罩。\n麦田托管班",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-15T10:00:00+08:00"
+    },
+    {
+     "from": "麦田托管班 <office@maitian-care.example>",
+     "to": "me@mybox.example",
+     "subject": "1月晚托费用通知（放寒假，天数减少）",
+     "body": "家长您好：\n1月22日起放寒假，本月只托管14天。\n托管费：14天×45元＝630元\n晚餐：14份×18元＝252元\n合计：882元\n寒假班另行报名，全期2,600元，不参加的不用理会。\n麦田托管班",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-10T10:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k24",
+   "lang": "zh",
+   "higher": true,
+   "last": 388.64,
+   "previous": [
+    246.3,
+    231.85,
+    252.1
+   ],
+   "currency": "CNY",
+   "kind": "EV charging monthly bills",
+   "mails": [
+    {
+     "from": "闪桩充电 <yuejie@shanzhuang-ev.example>",
+     "to": "me@mybox.example",
+     "subject": "9月充电月结账单",
+     "body": "车牌尾号：Q38\n充电次数：7次\n总电量：205.2千瓦时\n电费 164.20元，服务费 92.10元，月卡优惠 －10.00元\n月结金额246.30元，将在10月8日自动从绑定账户扣除。\n如需纸质发票请联系在线客服。\n闪桩充电",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-10-05T07:45:00+08:00"
+    },
+    {
+     "from": "闪桩充电 <yuejie@shanzhuang-ev.example>",
+     "to": "me@mybox.example",
+     "subject": "10月充电月结账单",
+     "body": "车牌尾号：Q38\n充电次数：6次\n总电量：193.6千瓦时\n电费 154.80元，服务费 87.05元，月卡优惠 －10.00元\n月结金额231.85元，将在11月8日自动扣除。\n新开站点：北三环停车楼B2，共12桩。\n闪桩充电",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-05T07:45:00+08:00"
+    },
+    {
+     "from": "闪桩充电 <yuejie@shanzhuang-ev.example>",
+     "to": "me@mybox.example",
+     "subject": "11月充电月结账单",
+     "body": "车牌尾号：Q38\n充电次数：7次\n总电量：209.7千瓦时\n电费 167.80元，服务费 94.30元，月卡优惠 －10.00元\n月结金额252.10元，将在12月8日自动扣除。\n低温时电池充电变慢属正常现象，建议行车后立即充。\n闪桩充电",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-05T07:45:00+08:00"
+    },
+    {
+     "from": "闪桩充电 <yuejie@shanzhuang-ev.example>",
+     "to": "me@mybox.example",
+     "subject": "12月充电月结账单",
+     "body": "车牌尾号：Q38\n充电次数：12次\n总电量：318.9千瓦时\n电费 255.12元，服务费 143.52元，月卡优惠 －10.00元\n月结金额388.64元，将在1月8日自动扣除。\n充满后请及时挪车，超过15分钟按每分钟0.5元收取占位费，本月您没有产生占位费。\n闪桩充电",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-05T07:45:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k25",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "refunds from a travel agency",
+   "mails": [
+    {
+     "from": "远足家旅行 <refund@yuanzujia.example>",
+     "to": "me@mybox.example",
+     "subject": "退款通知：黄山两日游",
+     "body": "您好，\n因天气原因，12月12日黄山两日团取消，门票部分先行退还。\n退款金额：190.00元\n退回方式：原支付账户\n酒店部分等待供应商确认，另行通知。\n远足家旅行 售后",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-16T13:25:00+08:00"
+    },
+    {
+     "from": "远足家旅行 <refund@yuanzujia.example>",
+     "to": "me@mybox.example",
+     "subject": "第二笔退款通知：黄山两日游",
+     "body": "您好，\n供应商已同意全额退房，加上车费，第二笔退款现已提交。\n酒店：560.00元\n往返大巴：180.00元\n退款金额：740.00元\n两次共退930.00元，订单已结清。\n预计1至5个工作日到账，给您添麻烦了。\n远足家旅行 售后",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-29T13:25:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k26",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "TWD",
+   "kind": "renovation quotes",
+   "mails": [
+    {
+     "from": "匠心室內工程 廖師傅 <liao@jiangxin-reno.example>",
+     "to": "me@mybox.example",
+     "subject": "浴室整修估價單（A 方案）",
+     "body": "張小姐您好，\n昨天丈量完，先抓一個基本版給您參考：\n拆除清運　　　 18,000\n防水兩道　　　 22,000\n壁磚地磚連工帶料　58,000\n衛浴設備安裝　 12,000\n估價總計 NT$110,000（未稅）\n設備由您自購。估價單 30 天內有效。\n廖師傅",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-18T19:40:00+08:00"
+    },
+    {
+     "from": "匠心室內工程 廖師傅 <liao@jiangxin-reno.example>",
+     "to": "me@mybox.example",
+     "subject": "浴室整修估價單（B 方案，加乾濕分離）",
+     "body": "張小姐您好，\n照您說的加上玻璃隔間和暖風機，重新估了一份：\n拆除清運　　　 18,000\n防水三道　　　 30,000\n磁磚連工帶料　 66,000\n玻璃隔間　　　 21,000\n暖風機含配電　 19,000\n衛浴設備安裝　 12,000\n估價總計 NT$166,000（未稅）\n兩個方案您比較看看，不急。決定後再談訂金，目前不需要付任何費用。\n廖師傅",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-06T19:40:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k27",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "USD",
+   "kind": "bills in different currencies",
+   "mails": [
+    {
+     "from": "极昼数据备份 <billing@polarday-backup.example>",
+     "to": "me@mybox.example",
+     "subject": "账单 PD-3390（11月）",
+     "body": "账户：hello@xishi-studio.example\n方案：Pro 2TB\n月费：US$45.00\n税费：US$0.00\n应付总额：US$45.00\n已从尾号1188的信用卡扣款。\n极昼数据备份",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-09T05:00:00+08:00"
+    },
+    {
+     "from": "极昼数据备份 <billing@polarday-backup.example>",
+     "to": "me@mybox.example",
+     "subject": "账单 PD-3518（12月），结算币种变更说明",
+     "body": "账户：hello@xishi-studio.example\n方案：Pro 2TB\n月费：US$45.00\n应付总额：US$45.00\n已从尾号1188的信用卡扣款。\n从下个月起，中国大陆客户改为以人民币结算，方案内容不变。\n极昼数据备份",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-09T05:00:00+08:00"
+    },
+    {
+     "from": "极昼数据备份 <billing@polarday-backup.example>",
+     "to": "me@mybox.example",
+     "subject": "账单 PD-3642（1月）",
+     "body": "账户：hello@xishi-studio.example\n方案：Pro 2TB\n月费：CNY 318.00\n应付总额：CNY 318.00（含增值税18.00元）\n已从尾号1188的信用卡扣款。\n可在“账单设置”中填写开票信息，电子发票次日发送。\n极昼数据备份",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-09T05:00:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k28",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "HKD",
+   "kind": "donation receipts",
+   "mails": [
+    {
+     "from": "暖窩流浪動物之家 <thankyou@warmden-shelter.example>",
+     "to": "me@mybox.example",
+     "subject": "多謝您的每月捐款",
+     "body": "親愛的鄭小姐：\n已收到您 11 月份的每月捐款 HK$200，謹此致謝。\n收據編號：WD-11-3095\n本月我們為 14 隻貓狗完成絕育手術，其中三腳貓「阿福」已經找到新家。\n捐款 HK$100 或以上可申請扣稅，年度收據將於四月寄出。\n暖窩流浪動物之家",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-25T11:30:00+08:00"
+    },
+    {
+     "from": "暖窩流浪動物之家 <thankyou@warmden-shelter.example>",
+     "to": "me@mybox.example",
+     "subject": "多謝您的聖誕額外捐款",
+     "body": "親愛的鄭小姐：\n聖誕快樂！除每月的 HK$200 外，我們亦收到您為「冬日暖墊」計劃作出的一次性捐款 HK$1,500。\n收據編號：WD-12-3377\n這筆善款足夠添置 30 張保暖墊，義工已經逐一鋪好。\n開放日定於 1 月 24 日，歡迎來探望牠們。\n暖窩流浪動物之家",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-26T11:30:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k29",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "annual summary after monthly insurance payments",
+   "mails": [
+    {
+     "from": "安和人寿 <service@anhe-life.example>",
+     "to": "me@mybox.example",
+     "subject": "11月保费扣款成功",
+     "body": "尊敬的客户：\n保单号：AH-6602-71853\n险种：安和重疾险（20年缴）\n本期保费：356.00元\n扣款账户：尾号7742\n扣款日：11月10日\n保单持续有效，无需操作。\n安和人寿保险",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-11-10T09:10:00+08:00"
+    },
+    {
+     "from": "安和人寿 <service@anhe-life.example>",
+     "to": "me@mybox.example",
+     "subject": "12月保费扣款成功",
+     "body": "尊敬的客户：\n保单号：AH-6602-71853\n险种：安和重疾险（20年缴）\n本期保费：356.00元\n扣款账户：尾号7742\n今年的免费体检名额请在12月31日前预约。\n安和人寿保险",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-10T09:10:00+08:00"
+    },
+    {
+     "from": "安和人寿 <service@anhe-life.example>",
+     "to": "me@mybox.example",
+     "subject": "2026年度保费缴纳汇总",
+     "body": "尊敬的客户：\n为方便您申报个人所得税，现将您2026年度的缴费情况汇总如下：\n保单号：AH-6602-71853\n缴费次数：12次\n每次保费：356.00元\n全年已缴合计：4,272.00元\n累计已缴（自2022年1月）：21,360.00元\n基本保额：300,000元\n本邮件为缴费证明，不是缴费通知。1月保费仍为356.00元，将于10日扣款。\n安和人寿保险",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2027-01-06T09:10:00+08:00"
+    }
+   ]
+  },
+  {
+   "id": "zh-k30",
+   "lang": "zh",
+   "higher": false,
+   "last": null,
+   "previous": [],
+   "currency": "CNY",
+   "kind": "single first bill, nothing to compare",
+   "mails": [
+    {
+     "from": "康宁街道医院 收费处 <shoufei@kangning-hosp.example>",
+     "to": "me@mybox.example",
+     "subject": "门诊费用清单（12月31日）",
+     "body": "患者：*雨桐　就诊号：OP1231-0826\n科室：骨科\n诊查费　　　　　　　25.00\n右踝MRI平扫　　　 480.00\n护踝支具　　　　　 168.00\n外用药膏2支　　　　 46.40\n费用总额　　　　　 719.40\n医保统筹支付　　－331.20\n个人应付　　　　　 388.20元\n请于离院前或7日内在自助机、窗口完成支付。\nMRI报告1月2日上午可取，复诊时请带上片子。\n康宁街道医院 收费处",
+     "labels": [
+      "INBOX"
+     ],
+     "listUnsubscribe": false,
+     "receivedAt": "2026-12-31T16:55:00+08:00"
+    }
+   ]
+  }
+ ]
+}

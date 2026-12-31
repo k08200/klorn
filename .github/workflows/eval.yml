@@ -93,6 +93,15 @@ on:
         type: choice
         options: ["off", "set-1", "set-2", "picked", "set-3"]
         default: "off"
+      coupon_bill:
+        # Coupons and higher bills by the rules and the one model question
+        # (scripts/score-value-ask.ts) on eval/{coupon,bill}-blind-4.json, made-up
+        # mail, once: about $0.06, stops at $0.16.
+        # Dispatch only; never on a pull request.
+        description: "Score coupons and bills on a made-up set instead of the gate"
+        type: choice
+        options: ["off", "set-4"]
+        default: "off"
   pull_request:
     paths:
       # The classifier now lives under src/judge/ (module slice 7, see
@@ -122,13 +131,13 @@ permissions:
 
 concurrency:
   # Lane-benchmark dispatches with different sets or flags may run side by side.
-  group: eval-${{ github.ref }}-${{ inputs.lane_set }}-${{ inputs.lane_flags }}-${{ inputs.lane_pipelines }}-${{ inputs.reply_drafts }}
+  group: eval-${{ github.ref }}-${{ inputs.lane_set }}-${{ inputs.lane_flags }}-${{ inputs.lane_pipelines }}-${{ inputs.reply_drafts }}-${{ inputs.coupon_bill }}
   cancel-in-progress: true
 
 jobs:
   llm-eval:
     name: LLM judge accuracy — Claude Haiku 5.5 (overall ≥80%, PUSH recall ≥90%, SILENT precision ≥90%)
-    if: github.event_name != 'workflow_dispatch' || (inputs.lane_bench == 'off' && inputs.quote_request == 'off' && inputs.reply_drafts == 'off')
+    if: github.event_name != 'workflow_dispatch' || (inputs.lane_bench == 'off' && inputs.quote_request == 'off' && inputs.reply_drafts == 'off' && inputs.coupon_bill == 'off')
     runs-on: ubuntu-latest
     # The Anthropic secrets are set per step, only on the steps that call the
     # API — never on checkout, setup or install.
@@ -440,3 +449,49 @@ jobs:
             *) args="--set=${SET#set-} --runs=3" ;;
           esac
           npx tsx scripts/reply-draft-bench.ts $args
+
+  # Report-only: the job is red only when it could not run.
+  coupon-bill:
+    name: Coupons and bills — one model question (dispatch only)
+    if: github.event_name == 'workflow_dispatch' && inputs.coupon_bill != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LLM_PROVIDER_ORDER: anthropic
+      DATABASE_URL: "postgresql://eval:eval@localhost:5432/eval"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma types
+        run: cd packages/api && npx prisma generate
+
+      - name: Score
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          set -o pipefail
+          cd packages/api
+          npx tsx scripts/score-value-ask.ts 4 --run --cap-usd=0.16 --answers --save=coupon-bill-answers.json | tee coupon-bill.md
+
+      - name: Report
+        if: always()
+        run: cat packages/api/coupon-bill.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coupon-bill-answers
+          path: packages/api/coupon-bill-answers*.json
+          retention-days: 30
