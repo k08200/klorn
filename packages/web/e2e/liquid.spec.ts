@@ -151,6 +151,19 @@ async function open(
 
 /** The lowest contrast of each text against every pixel really drawn behind it. */
 async function contrasts(page: Page, selector: string) {
+  // Without the fades: neither a colour on its way back from the last measurement
+  // is read, nor are the words still there when the picture is taken.
+  await page.evaluate(() => {
+    if (document.querySelector("[data-still]")) return;
+    const still = document.createElement("style");
+    still.setAttribute("data-still", "");
+    still.textContent =
+      "*, *::before, *::after { transition: none !important; animation: none !important; }";
+    document.head.append(still);
+  });
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
   const texts = await page.locator(selector).evaluateAll((all) =>
     all.flatMap((el) => {
       const range = document.createRange();
@@ -186,8 +199,7 @@ async function contrasts(page: Page, selector: string) {
   // Only the words and their icons: a button keeps its own ground.
   const words = `:is(${selector})`;
   const hide = await page.addStyleTag({
-    // Without the fades, or the words are still there when the picture is taken.
-    content: `*, *::before, *::after { transition: none !important; animation: none !important; } ${words}, ${words} * { color: transparent !important; } ${words} svg { visibility: hidden !important; }`,
+    content: `${words}, ${words} * { color: transparent !important; } ${words} svg { visibility: hidden !important; }`,
   });
   await page.evaluate(
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
@@ -264,6 +276,8 @@ test("the measurement finds the known answer", async ({ page }) => {
     <button class="word" style="color:#fff;background:linear-gradient(90deg,#1d4fd7 14px,#3f78f5 14px)">worst</button>
     <button class="word" style="color:#fff;background:#1d4fd7">icon <svg width="20" height="20"><rect width="20" height="20" fill="#fff"/></svg></button>`);
   const found = await contrasts(page, ".none, .word, .last");
+  // Again at once: the same answer.
+  expect(await contrasts(page, ".none, .word, .last")).toEqual(found);
   expect(Object.fromEntries(found.map(({ text, ratio }) => [text, ratio]))).toEqual({
     good: 4.54,
     bad: 4.48,
@@ -666,9 +680,14 @@ for (const [size, width, height] of SIZES) {
         // On a wide page the answer follows the mail: then back up to its last line.
         const { bottom } = el.getBoundingClientRect();
         if (bottom < innerHeight / 2) {
-          const pane = [...document.querySelectorAll<HTMLElement>("*")].find(
-            (at) => at.contains(el) && /auto|scroll/.test(getComputedStyle(at).overflowY),
-          );
+          const pane = [...document.querySelectorAll<HTMLElement>("*")]
+            .filter(
+              (at) =>
+                at.contains(el) &&
+                at.scrollTop > 0 &&
+                /auto|scroll/.test(getComputedStyle(at).overflowY),
+            )
+            .at(-1);
           pane?.scrollBy(0, bottom - innerHeight / 2);
         }
       });
