@@ -130,6 +130,8 @@ export const holds = (text, words) => low(words).length > 0 && low(text).include
 /** A guess in the source may not become a certainty in the reply. */
 const DOUBT_RE =
   /\b(?:maybe|perhaps|might|may be|could be|probably|possibly|i think|i guess|not sure|around|roughly|approx\w*|about \d)\b|아마|것 같|일 수도|일지도|확실하지|잘 모르|쯤|대략|정도|可能|也许|大概|好像|应该是|不确定|左右|大约|约(?=\s?\d)/i;
+/** "About thirty times" is a round number and no doubt about how it stands. */
+const unsureOf = (x) => DOUBT_RE.test(x.replace(/(?<=[\d한두세네번분시간일개명\p{Script=Han}] ?)(?:쯤|정도|左右)|(?:대략|大约|约|\b(?:around|about|roughly|approx\w*)) ?(?=\d|서른|스무|열|마흔|[一二三四五六七八九十百几]|a (?:dozen|hundred)|(?:ten|twenty|thirty|forty|fifty)\b)/giu, ""));
 const AUTOMATIC_RE = /(?:^|<)(?:no-?reply|do-?not-?reply|donotreply|mailer-daemon|notifications?)[^@]*@/i;
 const CLOSES_RE =
   /\b(?:(?:cases?|tickets?|requests?|enquir(?:y|ies)|inquir(?:y|ies)|matters?|quer(?:y|ies)|claims?|files?|threads?|it|this|these|they|them)\b[^.?!]{0,70}\b(?:clos(?:e|ed|es|ing)|expire[sd]?)|clos(?:e|ed|es|ing)\b[^.?!]{0,30}\b(?:cases?|tickets?|requests?|enquir(?:y|ies)|inquir(?:y|ies)|matters?|quer(?:y|ies)|claims?|files?|it|this|these|them)|cancel(?:s|led)? the (?:ticket|case|request))\b|닫|종료|마감 ?처리|자동 ?취소|(?:自动|就会|将会?|会被?|被)(?:系统)?(?:关闭|关掉)|关单|结单|结案|归档|(?:工单|这单|本单|此单|单子|系统)[^。]{0,14}(?:关闭|关掉|结|收走|清掉|清除|移除|作废|失效)|(?:关闭|关掉)[^。]{0,4}(?:工单|单子|咨询)/i;
@@ -304,7 +306,7 @@ const MONEY_RE =
   /(?:[$£€¥₩]|\b(?:usd|gbp|eur|krw|cny|rmb)\s?)\s?(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s?(?:원|元|块|dollars?|pounds?|euros?|usd|gbp|eur|krw|cny|rmb)(?![a-z])/gi;
 const moneyIn = (s) => [...flat(s).matchAll(MONEY_RE)].map((m) => Number((m[1] ?? m[2]).replace(/,/g, "")));
 const PAID_RE =
-  /\b(?:chargeable|billable|(?:will|would) be (?:charged|billed)|we(?:'ll| will) (?:charge|bill)|at your (?:own )?(?:cost|expense)|paid (?:service|visit|repair)|for a fee)\b|유료|비용이 (?:발생|청구)|청구(?:됩|될|드)|자부담|고객님 부담|(?<!不|免|不会|无需)收费|自费|费用由您|需要付费|另行计费/i;
+  /\b(?:chargeable|billable|(?:will|would) be (?:charged|billed)|we(?:'ll| will) (?:charge|bill)|at your (?:own )?(?:cost|expense)|paid (?:service|visit|repair)|for a fee)\b|유료|비용이 (?:발생|청구)|청구(?:됩|될|드)|자부담|고객님 부담|(?<!不|免|不会|无需|不另|不再|不额外)收费|自费|费用由您|需要付费|另行计费/i;
 /** An answer that would settle, waive or count as a yes. */
 const SETTLES_RE =
   /\b(?:full and final|final settlement|settle(?:s|d|ment)?(?! (?:(?:on )?(?:the|a) )?(?:schedule|programme|program|date|day|time|in|down)\b)|waive[sd]?|no further claims?|in lieu|goodwill|taken as (?:a |your )?(?:yes|agreement|consent)|count(?:s|ed)? as (?:a |your )?(?:yes|agreement|consent)|by replying|if you reply)\b|마무리되|종결|합의|추가 청구|이의(?:를|가)? ?(?:없|제기)|포기|동의(?:한|하신) 것으로|동의로 (?:간주|보)|회신 (?:주시면|하시면)[^.]*(?:확정|완료|마일리지|보상)|最终|了结|放弃|不再追究|视为(?:同意|确认)|一次性(?:补偿|赔偿)/i;
@@ -469,6 +471,7 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   if (!holds(said, a.words) && holds(said, b.words)) a.words = b.words;
   if (!holds(said, a.words)) out.push("the time is not in the words of the mail");
   if ([a, b].some((x) => flat(x.only_if ?? ""))) out.push("it stands only on a condition");
+  if ([a, b].some((x) => flat(x.says_yes_to ?? ""))) out.push("a time would say yes to more than a time");
   if (a.changes !== false || b.changes !== false) out.push("they want to move it, or add something to it");
   // The calendar knows the owner's time, not that of a director or a wife.
   if ([a, b].some((x) => x.who && x.who !== "owner")) out.push("they ask for the time of somebody else");
@@ -493,7 +496,16 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   // "This week, or else Monday the 24th": beside a date, one near word does not name the whole span.
   // Two readings that agree on both ends are the better witness then.
   const dated = plan.kind === "offer_times" && /\b\d{1,2}(?:st|nd|rd|th)\b|\d{1,2} ?[일日号號]|\b\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(said);
-  const meant = dated ? null : daysMeant(dayWords, today);
+  // One reading leaves the end open: the other one's is nearer, and suits both.
+  if (plan.kind === "offer_times" && a.from && a.from === b.from) {
+    a.to ??= b.to;
+    b.to ??= a.to;
+  }
+  // "From tomorrow until Friday" begins with a near day and does not end there.
+  const near = plan.kind === "offer_times" && /부터|까지|이후|以[后後]|之[后後]|起|到|\b(?:from|until|till|through|onwards?|after|or)\b/i.test(dayWords) && a.from === b.from && a.to === b.to;
+  // Another week named elsewhere in the mail ("next week is the fair") is not the one two readings agree on.
+  const agreed = plan.kind === "offer_times" && a.from && a.from === b.from && a.to === b.to && /(?:마지막|첫|둘째|셋째|넷째) ?주|\b(?:first|second|third|last) week of\b|(?:最后|最後|第[一二三四])(?:一)?(?:个|個)?(?:周|週|星期)/i.test(said);
+  const meant = dated || near ? null : daysMeant(agreed ? a.words : dayWords, today);
   // "Eleven for me, five in the afternoon for you": when one hour stands there on both clocks, the
   // readings mean the same moment and only call it by another name.
   const zone = [a.zone, b.zone].find((z) => z && isZone(z));
@@ -519,6 +531,10 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
     // A week that ends on Friday or on Sunday: the shorter one is within both.
     if (a.from === b.from && a.to && b.to && a.to !== b.to && [a.to, b.to].every((d) => [0, 5, 6].includes(weekdayOf(d))) && Math.abs(Date.parse(a.to) - Date.parse(b.to)) <= 2 * 864e5)
       a.to = b.to = [a.to, b.to].sort()[0];
+    // The part of the day that one reading names: narrower, and the third reading looks at it again.
+    // "Morning" on their clocks may be the afternoon here: their hours say it, or the third reading.
+    for (const x of [a, b]) if (x.part && onTheirs(x)) x.part = null;
+    if (!a.part || !b.part) a.part = b.part = a.part ?? b.part ?? null;
     for (const k of ["part", "minutes", "zone"]) if (!same(k)) out.push(`the two readings differ: ${k}`);
     // Friday or Sunday as the end of a week is the same to somebody who works from Monday to Friday.
     const work = (d, step) => (d ? workday(d, step, calendar) : null);
@@ -533,18 +549,23 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
     if (meant && a.from && (a.from < meant[0] || (a.to ?? a.from) > meant[1])) out.push("the days are not the ones they mean");
     if (meant && !a.from) out.push("the days they name are left out");
     // The narrower of the two readings; and an hour that limits them in the mail must be on one of them.
-    const limit = (x, clock) => {
+    const limit = (x, clock, end) => {
       if (!clock) return null;
       const on = owners(x, clock, x.from ?? today);
+      // Until five in Berlin is midnight in Seoul: later than the owner works, so it limits nothing.
+      if (end ? on.day > (x.from ?? today) : on.day < (x.from ?? today)) return null;
       // An hour that falls on another day for the owner is for the owner to sort out.
       return on.day === (x.from ?? today) ? on.clock : "?";
     };
-    const early = [limit(a, a.earliest), limit(b, b.earliest)].filter(Boolean).sort().at(-1);
-    const latest = [limit(a, a.latest), limit(b, b.latest)].filter(Boolean).sort()[0];
+    const [starts, ends] = [[limit(a, a.earliest), limit(b, b.earliest)].filter(Boolean).sort(), [limit(a, a.latest, true), limit(b, b.latest, true)].filter(Boolean).sort()];
+    // Two different hours for one limit: the wider span goes to the third reading, which must find the limit itself.
+    const unsure = starts.length === 2 && ends.length === 2 && starts[0] !== starts[1] && ends[0] !== ends[1];
+    const early = unsure ? starts[0] : starts.at(-1);
+    const latest = unsure ? ends[1] : ends[0];
     if ([early, latest].some((x) => x && !/^\d{2}:\d{2}$/.test(x))) out.push("the hour that suits them is not clear");
     // Also one from earlier in this conversation: "we open at ten".
     const spoken = [mail.body, ...mails.filter((m) => m.dir !== "other").map((m) => m.text)];
-    plan.unread = spoken.some(limitsAnHour) && !early && !latest;
+    plan.unread = unsure || (spoken.some(limitsAnHour) && !early && !latest);
     const minutes = a.minutes === null || a.minutes === undefined ? 60 : Number(a.minutes);
     const wanted = { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", not, early, latest, clocks: calendar.zone, minutes, zone: a.zone ?? undefined, address: addressOf(mail.from) };
     plan.slots = out.length ? [] : freeTimes(calendar, wanted);
@@ -558,6 +579,7 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   // A place that only one reading names, and that no word of the new mail names, is from an earlier
   // mail. They did not ask about it, so the reply says nothing of it.
   const unsaid = (x) => x.place && flat(x.place).split(/[\s,]+/).every((w) => !holds(said, w));
+  if (a.place && b.place && !holds(said, a.place) && holds(said, b.place)) a.place = b.place;
   if (unsaid(a) && !b.place) a.place = null;
   if (unsaid(b) && !a.place) b.place = null;
   const [mine, other] = [owners(a, a.at, a.day), owners(b, b.at, b.day)];
@@ -598,6 +620,9 @@ export function keepChoice(plan, check, { calendar, owner, mail }) {
   const known = who === "owner" || (who.length > 2 && [owner, flat(mail?.from).replace(/<.*/, "")].some((x) => x && low(x).includes(who)));
   if (!known) return ["they ask for the time of somebody else"];
   if (check.kind !== "open") return ["they name the times to choose from"];
+  // "Two hours at least" stood in an earlier mail and both readings missed it.
+  const length = plan.choice[0] ? (plan.choice[0].end - plan.choice[0].start) / 60_000 : 0;
+  if (Number(check.minutes) > length) return ["it takes longer than the times that are free"];
   const broken = new Set((check.limits ?? []).flatMap((x) => x.breaks ?? []));
   plan.slots = pickTimes(plan.choice.filter((_, i) => check.fit.includes(i + 1) && !broken.has(i + 1)), calendar.zone);
   return plan.slots.length ? [] : ["not enough free times that fit what they and the owner have written"];
@@ -671,14 +696,18 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   // Both ask the open question again; that the site does not work is checked in the words of the owner.
   // "It should be there by now": one reading takes that for the end of it. The day is over, both saw the
   // promise, and the reply only asks when the money comes.
-  const alsoLate = plan.kind === "refund_late" && second?.kind === "none" && second.promised_by === plan.promised_by && second.next?.step === "nothing" && !second.next.risks?.length;
+  const alsoLate = plan.kind === "refund_late" && second?.promised_by === plan.promised_by && !second?.next?.risks?.length && ((second.kind === "none" && second.next?.step === "nothing") || second.kind === "ask_again");
+  // "None", and yet every question of the owner is open and an answer to it is all that would come.
+  const alsoOpen = plan.kind === "ask_again" && second?.kind === "none" && second.next?.step === "answers_question" && !second.next.risks?.length && second.question_answered !== true && second.questions?.length > 0 && second.questions.every((b) => !b.answer) && !second.asks?.length;
   const alsoByMail = plan.kind === "send_by_mail" && second?.kind === "ask_again";
-  if (second?.kind !== plan.kind && !alsoHandover && !alsoByMail && !alsoLate) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
+  if (second?.kind !== plan.kind && !alsoHandover && !alsoByMail && !alsoLate && !alsoOpen) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
   const [one, two] = [notHarmless("first", plan, plan.kind, mail), notHarmless("second", second, plan.kind, mail)];
   const inMail = (x) => holds(`${mail.subject} ${mail.body}`, x.next?.words);
   if (NEEDS_WORDS.includes(plan.kind) && !inMail(plan) && !inMail(second)) out.push("the step is not in the words of the mail");
   // A reply that only asks is harmless by itself: one reading may be unsure of the step, not of a danger.
   const unsure = (x) => x.length === 1 && x[0].includes("not shown to be harmless");
+  // To have the answer sent by mail starts nothing: it is written already. A danger still counts.
+  if (plan.kind === "send_by_mail" && unsure(one) && unsure(two)) one.length = two.length = 0;
   if (!(([...ONLY_ASKS, ...FROM_CALENDAR].includes(plan.kind) || alsoLate) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
   if (!["ask_again", "send_by_mail"].includes(plan.kind) && newCost(mail, mails)) out.push("it names a price or a cost that is new");
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
@@ -776,6 +805,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     if (ours.some((m) => !plan.steps.some((s) => s.mail === m.id))) out.push("a part of the story is missing");
   }
   if (plan.kind === "ask_again" || plan.kind === "send_by_mail") {
+    if (plan.kind === "send_by_mail" && [plan, second].some((x) => flat(x.works_again ?? ""))) out.push("the site opens for the owner again");
     if (timesWritten(mails) >= 3) out.push("the owner has written three times already");
     plan.open = openQuestions(plan, second, { mail, mails, shown, out });
     // The answer exists, only not here. To ask the same again would say that it was never given.
@@ -818,12 +848,14 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     if (terms && asksForSomethingFinal({ subject: "", body: terms.text })) out.push("it cannot be undone");
   }
   if (plan.kind === "thanks") {
-    if ([plan.solved ?? ""].flat().some((x) => DOUBT_RE.test(sentenceWith(mail.body, x)))) out.push("they are not sure that it is solved");
+    if ([plan.solved ?? ""].flat().some((x) => unsureOf(sentenceWith(mail.body, x)))) out.push("they are not sure that it is solved");
+    if (flat(second?.instead ?? "")) out.push(`they did something else than was agreed: ${flat(second.instead)}`);
+    if (Array.isArray(plan.solved) && !plan.solved.some((x) => flat(x))) out.push("no words say how it stands now");
     if (flat(second?.choice ?? "")) out.push(`they leave a choice to the owner: ${flat(second.choice)}`);
     const silent = (second?.raised ?? []).filter((x) => !flat(x.now ?? ""));
     if (silent.length) out.push(`they say nothing about: ${silent.map((x) => flat(x.words)).join(" ")}`);
     if (second?.still_open !== null && second?.still_open !== "") out.push(`still open: ${second?.still_open}`);
-    if (DOUBT_RE.test(mail.body)) out.push("a doubt in their mail");
+    if (unsureOf(mail.body)) out.push("a doubt in their mail");
   }
   if (plan.kind === "give") out.push(OWNER_SENDS);
   // A number they do not know yet, from another mail in the mailbox, is not named to them either.
@@ -1009,6 +1041,10 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
   const list = plan.questions ?? (plan.question ? [plan.question] : []);
   const open = [];
   for (const q of list) {
+    // Copied with a gap by one reading, and rightly by the other.
+    const text = mails.find((m) => m.id === q.mail)?.text ?? "";
+    const right = !holds(text, q.words) && (second?.questions ?? []).find((b) => b.mail === q.mail && holds(text, b.words) && sameQuestion(q.words, b.words));
+    if (right) q.words = right.words;
     shown("question", q, ["out"]);
     const a = q.answer;
     if (!a) {
@@ -1024,6 +1060,9 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
     // "I ask because the lid may break" belongs to the question before it.
     .flatMap((m) => sentences(m.text).filter((x, i, all) => /[?？]$/.test(x) || !/[?？]$/.test(all[i - 1] ?? "")))
     .filter((x) => ASKS_RE.test(x) && marks(x).length >= 2 && !list.some((q) => sameQuestion(x, q.words)));
+  // What the reply quotes together with an open question is put again with it.
+  const quoted = low(mails.filter((m) => m.dir === "out").map((m) => { const own = open.filter((q) => q.mail === m.id).map((q) => q.words); return own.length ? questionsWith(m.text, own, "") : ""; }).join(" "));
+  for (let i = missed.length - 1; i >= 0; i--) if (quoted.includes(low(missed[i]))) missed.splice(i, 1);
   // A desk that is asked to send its answer by mail sends all of it.
   if (missed.length && plan.kind === "ask_again") out.push(`another question of the owner may be open too: ${missed.join(" ")}`);
   if (second?.questions && plan.kind === "ask_again") {

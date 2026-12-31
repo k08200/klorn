@@ -73,7 +73,11 @@ async function ask(
     );
     try {
       const a = unwrap(parseLlmJson<Reading>(r.choices[0]?.message?.content ?? ""));
-      if (a?.kind) return a;
+      // A list that came as something else is a broken answer, too.
+      const lists = Object.entries(format.json_schema.schema.properties)
+        .filter(([, v]) => (v as { type?: string }).type === "array")
+        .every(([k]) => Array.isArray(a?.[k]));
+      if (a?.kind && lists) return a;
     } catch {
       console.log(`UNREAD ${i} ${(r.choices[0]?.message?.content ?? "").slice(-160)}`);
     }

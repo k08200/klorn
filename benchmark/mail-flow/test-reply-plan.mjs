@@ -454,3 +454,29 @@ test("a short case number of another matter keeps its mail out of the story", ()
   assert.deepEqual(why, []);
   assert.doesNotMatch(text, /420/);
 });
+
+test("what sets 24 showed: a promise replaced, a site that opens again, a question that is quoted anyway", () => {
+  const thanks = (x, solved = ["A voucher is in your account."]) => run({ ...no, kind: "thanks", solved }, { ...no, kind: "thanks", still_open: null, ...x }, { mail: { ...base, body: "All done. A voucher is in your account." }, mails: [asked] }).why;
+  assert.deepEqual(thanks({}), []);
+  assert.equal(thanks({ instead: "A voucher is in your account." }).length, 1);
+  assert.equal(thanks({}, []).length, 1, "no words say how it stands");
+  const text = "Hello. What I asked is about the pedal. Does TP-3 fit the PX-20?";
+  const mails = [M("m1", "2027-03-05", "out", text)];
+  const q = { mail: "m1", words: "Does TP-3 fit the PX-20?", answer: null };
+  const next = { step: "answers_question", words: null, risks: [] };
+  const again = run({ ...no, kind: "ask_again", questions: [q], next }, { ...no, kind: "ask_again", questions: [q], next }, { mail: { ...base, body: "We are glad that it stands well." }, mails });
+  assert.deepEqual(again.why, []);
+  const site = { mail: "m1", words: "The page does not open for me." };
+  const page = [M("m1", "2027-03-05", "out", "The page does not open for me. Which setting is right?")];
+  const b = { mail: "m1", words: "Which setting is right?", answer: null };
+  const by = (x) => run({ ...no, kind: "send_by_mail", questions: [b], site, next }, { ...no, kind: "send_by_mail", questions: [b], next, ...x }, { mail: { ...base, body: "The answer is on your page." }, mails: page }).why;
+  assert.deepEqual(by({}), []);
+  assert.equal(by({ works_again: "it opens now" }).length, 1);
+});
+
+test("a round number is no doubt that it is solved", () => {
+  const why = (body, solved) => run({ ...no, kind: "thanks", solved: [solved] }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body }, mails: [asked] }).why.length;
+  assert.equal(why("문을 고쳤습니다. 서른 번쯤 드나들어 봤는데 잘 닫힙니다.", "서른 번쯤 드나들어 봤는데 잘 닫힙니다."), 0);
+  assert.ok(why("문을 고친 것 같습니다.", "문을 고친 것 같습니다."));
+  assert.ok(why("It is probably repaired.", "It is probably repaired."));
+});

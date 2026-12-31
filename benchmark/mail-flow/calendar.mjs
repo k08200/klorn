@@ -120,8 +120,11 @@ export function freeTimes(calendar, { now, from, to, minutes = 60, part = "any",
   }
   if (all) {
     // Everything to choose from, some of each day: full hours first.
-    const each = Math.max(2, Math.floor(20 / (days.length || 1)));
-    return days.flatMap((s) => [...s.filter((x) => x.whole), ...s.filter((x) => !x.whole)].slice(0, each).sort((x, y) => x.start - y.start)).slice(0, 24).map(({ start: x, end: y }) => ({ start: x, end: y }));
+    const each = Math.max(3, Math.floor(30 / (days.length || 1)));
+    // Spread over the whole day: somebody may have time only at its end.
+    const spread = (s) => (s.length <= each ? s : Array.from({ length: each }, (_, i) => s[Math.round((i * (s.length - 1)) / (each - 1))]));
+    const some = (s) => (s.filter((x) => x.whole).length >= each ? s.filter((x) => x.whole) : s);
+    return days.flatMap((s) => [...new Set(spread(some(s)))]).slice(0, 42).map(({ start: x, end: y }) => ({ start: x, end: y }));
   }
   return choose(days, count);
 }
@@ -158,7 +161,7 @@ const plain = (s) => String(s ?? "").toLowerCase().replace(/[\s.,'"“”‘’(
 
 /** "Yours", "the", "앞에서", "您那边": words that point at a place without naming it. */
 const POINTS_RE = /\b(?:the|a|at|in|on|ours?|your?s?|my|mine|here|there|place|house|home)\b|(?<![가-힣])(?:우리|저희|그|이|거기|여기)(?![가-힣])|(?:에서|으로|에|로)(?=\s|$)|您|你|我|们|們|这里|那里|这边|那边|店里|家里|馆里|館裡|所里|所裡|厂里|廠裡|的|在/gi;
-const OWN_PLACE_RE = /^\s*(?:(?:저희|우리) ?(?:사무실|회사|센터|가게|병원|매장|공방|작업실|연구실)|our (?:office|place|shop|studio|clinic|premises)|(?:我们|我們|我)(?:的)?(?:公司|办公室|辦公室|店里|店裡|工作室|诊所|診所|事务所|事務所))\s*(?:에서|로|으로)?\s*$/i;
+const OWN_PLACE_RE = /^\s*(?:(?:저희|우리) ?(?:사무실|회사|센터|가게|병원|매장|공방|작업실|연구실)|our (?:office|place|shop|studio|clinic|premises)|(?:我们|我們|我)(?:的)?(?:公司|办公室|辦公室|店里|店裡|工作室|诊所|診所|事务所|事務所)|[本敝](?:所|店|公司|院|馆|館|校))\s*(?:에서|로|으로)?\s*$/i;
 const ROOM_RE = /^(?:상담실|회의실|사무실|진료실|응접실|미팅룸|office|room|meeting|conference|studio|会议室|會議室|办公室|辦公室|接待室)$/i;
 /** Every word that names the place stands in the entry too; north is not south, the 2nd floor not the 3rd. */
 export function samePlace(said, entry) {
@@ -198,6 +201,8 @@ export function appointment(calendar, { now, day, at, place, zone, address, name
   const [found] = theirs;
   if (found.event.status === "tentative") return { ok: false, why: "the entry is not firm yet" };
   // "Our office" is theirs, and the entry names it by the name that stands in its title.
+  // "本所12楼": theirs, and the floor is held against the entry.
+  place = (place ?? "").replace(/^\s*[本敝](?:所|店|公司|院|馆|館|校)(?=.)/, "") || null;
   const own = OWN_PLACE_RE.test(place ?? "") && found.event.title.toLowerCase().split(/[^\p{L}\p{N}]+/u).some((w) => w.length >= 3 && plain(found.event.place ?? "").includes(w));
   if (place && !own && !samePlace(place, found.event.place)) return { ok: false, why: "the place is not the one in the calendar" };
   if (busy.some((b) => b !== found && b.from < found.to && b.to > found.from)) return { ok: false, why: "something else lies over it" };

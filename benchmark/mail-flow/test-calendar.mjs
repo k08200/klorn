@@ -343,7 +343,7 @@ test("offered times are held against every mail by a third reading", () => {
   const monday = n.filter((i) => dateIn(plan.choice[i - 1].start, "Asia/Seoul") === "2027-05-10");
   keepChoice(plan, { ...check, limits: [{ mail: "t1", words: "never on Mondays", breaks: monday }] }, { calendar });
   assert.ok(plan.slots.every((s) => dateIn(s.start, "Asia/Seoul") !== "2027-05-10"));
-  for (const x of [null, { ...check, whose: "the director" }, { ...check, kind: "choices" }, { ...check, fit: [1] }]) assert.equal(keepChoice(plan, x, { calendar }).length, 1);
+  for (const x of [null, { ...check, minutes: 120 }, { ...check, whose: "the director" }, { ...check, kind: "choices" }, { ...check, fit: [1] }]) assert.equal(keepChoice(plan, x, { calendar }).length, 1);
 });
 
 test("a place in Chinese: a part may be left out, but not another floor", () => {
@@ -378,4 +378,15 @@ test("two exact hours in their question are a choice, not a free field", () => {
   const body = "I come next week. Which suits you: Tuesday at 10:00, Wednesday at 14:00 or Thursday at 16:00? I cannot do others.";
   const time = { words: "Tuesday at 10:00, Wednesday at 14:00 or Thursday at 16:00", from: "2027-05-10", to: "2027-05-13" };
   assert.match(run("offer_times", time, body, { lang: "en" }).why.join(), /choose from/);
+});
+
+test("a time that would say yes to more than a time is for the owner; their own place by another word", () => {
+  const calendar = { zone: "Asia/Shanghai", events: [e("2027-05-07T16:00", "2027-05-07T16:30", { title: "Hanbit 律所", place: "Hanbit 律所12楼", with: ["park@hanbit.example"] })] };
+  const body = "We have another post for you, one grade lower. If you are interested, when are you free next week?";
+  const ask = { words: "when are you free next week?", from: "2027-05-10", to: "2027-05-14" };
+  assert.deepEqual(run("offer_times", ask, body, { lang: "en", calendar }).why, []);
+  assert.match(run("offer_times", { ...ask, says_yes_to: "another post, one grade lower" }, body, { lang: "en", calendar }).why.join(), /more than a time/);
+  const at = (place) => run("confirm_time", { words: "5月7日16:00", day: "2027-05-07", at: "16:00", place }, `5月7日16:00，${place}，不变吧？`, { lang: "zh", calendar }).why;
+  assert.deepEqual(at("本所12楼"), []);
+  assert.equal(at("本所9楼").length, 1);
 });

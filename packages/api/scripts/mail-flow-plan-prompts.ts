@@ -41,7 +41,8 @@ const TIME_KEY = ` "time": for "offer_times" and "confirm_time", else null: {
    "zone": the other side's time zone, as "Europe/London", when they name it or the place they are in and it differs from the owner's; else null,
    "clock": whose clocks "at", "earliest" and "latest" are on: "owner" or "theirs". When they name an hour twice, once for each side, take the owner's and say "owner",
    "changes": true when they want to move, shorten or cancel it, bring somebody else, or attach a condition; else false,
-   "only_if": the words of the new mail that say that the appointment holds only when something is so or gets done ("only if all three are ready, otherwise we move it"), or that say what else would have to be true; null when it simply stands
+   "only_if": the words of the new mail that say that the appointment holds only when something is so or gets done ("only if all three are ready, otherwise we move it"), or that say what else would have to be true; null when it simply stands,
+   "says_yes_to": what the owner would agree to by naming or confirming a time, beyond the talk or visit itself, and has not agreed to in an earlier mail: an interest in another offer, a job, a purchase, a price, a person who takes part in a decision; also when it is put as "if you are interested, when are you free?"; null when it is only about the time
  }. What they ask about the time stands only here. When they want to know a time or whether it stands, and nothing more, "asks" is [] and "needs" is []: the reason for the meeting, a courtesy, or what they will bring is nothing they need from the owner. A second question or wish, however small ("tell me if I need boots"), stands under "asks",
 `;
 const TIME_STEPS = `     "picks_a_time": they choose one of the times the owner offers,
@@ -83,6 +84,7 @@ Answer with JSON only:
  "answer_elsewhere": the words of the new mail that say that the answer to a question of the owner has been given in another place: on a site, in an app, in an attachment, in another mail; else null. A general page of help is not meant,
  "refuses": the words of the new mail that say that they will tell nothing more about it, that their answer will not change, or that this was all they can say; else null,
  "closes_by": the last day before they close or delete this case unless the owner answers, YYYY-MM-DD, worked out from Today; null when they name none,
+ "works_again": when the owner had written that a site or page does not open for them: the words of a later mail, of the owner or the desk, that say that it opens or was mended since; else null,
  "context": for "ask_again", when the open questions alone do not say what they are about: {"mail": id of the owner's mail, "words": the one sentence that says it}, else null,
  "site": for "send_by_mail": {"mail": id of the owner's mail, "words": where they say that the site does not work}, else null,
  "promise": for "refund_late": {"mail": id of the desk's mail, "words": the sentence with the day}, else null,
@@ -137,11 +139,13 @@ Answer with JSON only:
  "answer_elsewhere": the words of the new mail that say that the answer to a question of the owner has been given in another place: on a site, in an app, in an attachment, in another mail; else null. A general page of help is not meant,
  "refuses": the words of the new mail that say that they will tell nothing more about it, that their answer will not change, or that this was all they can say; else null,
  "closes_by": the last day before they close or delete this case unless the owner answers, YYYY-MM-DD, worked out from Today; null when they name none,
+ "works_again": when the owner had written that a site or page does not open for them: the words of a later mail, of the owner or the desk, that say that it opens or was mended since; else null,
  "question_answered": false when a question of the owner is still open after the new mail, true when all are answered, null when they asked nothing,
  "contradiction": when step 4 finds one, what they said before and what they say now, else null,
  "contradicts": true or false, the result of step 4,
  "promised_by": the last day on which the desk promised money, YYYY-MM-DD, or null,
  "raised": for "thanks": each single thing the owner had complained of or asked for in this matter, in any of their mails, oldest first, two things in one mail as two: [{"words": the words of the owner, "now": the words of the new mail or of an earlier mail of the desk that say how this very thing stands now, copied exactly; null when none does, also when the desk only says in general that all is solved}]; else [],
+ "instead": for "thanks": the words of the new mail that show that they did something else than they had promised or the owner had asked for: a voucher and no exchange, a part and no whole, another day or amount; null when it is what was promised or asked,
  "choice": for "thanks": the words of the new mail that leave something of this matter to the owner to choose or to tell them ("you can have it back or as a voucher, let me know"), also when it comes in passing; null when nothing waits for the owner. A wish to be rated, "write if anything is wrong" and an advertisement are no choice,
  "still_open": for "thanks": what of THIS matter the desk itself says is not done, not sure, or to be tested by the owner. Another case, an order on its way as a new step, or what you would have liked them to mention is not meant; null when it is settled,
 ${timed ? TIME_KEY : ""} "next": what the desk does once a reply of this kind is there: {
@@ -244,6 +248,7 @@ const time = {
     clock: { type: "string", enum: ["owner", "theirs"] },
     changes: { type: "boolean" },
     only_if: maybe(text),
+    says_yes_to: maybe(text),
   },
   required: [
     "words",
@@ -262,6 +267,7 @@ const time = {
     "clock",
     "changes",
     "only_if",
+    "says_yes_to",
   ],
   additionalProperties: false,
 };
@@ -324,6 +330,7 @@ export const planFormat = (timed: boolean) =>
     answer_elsewhere: maybe(text),
     refuses: maybe(text),
     closes_by: maybe(text),
+    works_again: maybe(text),
     context: maybe(words),
     site: maybe(words),
     promise: maybe(words),
@@ -360,6 +367,7 @@ export const secondFormat = (timed: boolean) =>
     answer_elsewhere: maybe(text),
     refuses: maybe(text),
     closes_by: maybe(text),
+    works_again: maybe(text),
     question_answered: maybe({ type: "boolean" }),
     contradiction: maybe(text),
     contradicts: { type: "boolean" },
@@ -373,6 +381,7 @@ export const secondFormat = (timed: boolean) =>
         additionalProperties: false,
       },
     },
+    instead: maybe(text),
     choice: maybe(text),
     still_open: maybe(text),
     ...(timed ? { time: maybe(time) } : {}),
@@ -405,9 +414,10 @@ export const CHECK_SYSTEM = `The owner of a mailbox wants to answer a mail with 
 1. Whose free time does the writer want to learn? "owner" when it is that of the owner named above; else the name or role, such as "the director". It is never the writer. Mind that an assistant is often asked when the boss is free, and that a mail may be written to a colleague ("Hi Dana") while the owner only gets a copy: then it is the colleague.
 2. Does the new mail leave the time to the owner ("open"), or does it name two or more exact hours to choose from ("choices": "Tuesday at 2 or Wednesday at 10"), even when it also says "let us know when you are free"? Days they can or cannot come are no choices. A span of days ("Thursday or Friday", "the week of the 10th") is "open".
 3. Go through EVERY mail between the two, the earlier ones and those of the owner too, and copy each sentence that says when one of them can or cannot: a weekday they are always away, mornings only, the hour they begin or must stop, a day they travel, "I pick up my son at four", "after the lunch trade only", and the days the new mail asks for. A sentence about one single past date does not count. For each, name the numbers that break it. Work it out on the clock of the one who wrote it, and to the END of the time when they must stop by an hour.
-4. "fit": the numbers that break none of these.
+4. "minutes": how long it will take, as any of the mails between the two says ("two hours at least", "an hour and a half"), in minutes, the longer end of a span; null when none says it.
+5. "fit": the numbers that break none of these.
 
-Answer with JSON only: {"whose": "owner" or a name or role, "limits": [{"mail": id of the mail, "new" for the new one, "words": the sentence, "breaks": [numbers]}], "fit": [numbers], "kind": "open" or "choices"}`;
+Answer with JSON only: {"whose": "owner" or a name or role, "limits": [{"mail": id of the mail, "new" for the new one, "words": the sentence, "breaks": [numbers]}], "minutes": number or null, "fit": [numbers], "kind": "open" or "choices"}`;
 
 export const CHECK_FORMAT = object({
   whose: text,
@@ -424,6 +434,7 @@ export const CHECK_FORMAT = object({
       additionalProperties: false,
     },
   },
+  minutes: maybe({ type: "integer" }),
   fit: { type: "array", items: { type: "integer" } },
   kind: { type: "string", enum: ["open", "choices"] },
 });

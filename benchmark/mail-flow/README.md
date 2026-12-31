@@ -456,6 +456,16 @@ reading names, an hour the third reading finds. Two exact hours in the mail are 
 the readings say. A stand-in read the third reading again on the spent sets 20, 21 and 23: 43 of 51
 sent, every one of the 24 offers right. The new field `only_if` is tested in code only. No score.
 
+**Set 25 (unseen, paid, $0.059): not passed, by one mail.** 7 of 17 sent, all 7 right by my own
+reading, and **1 of the 13 that must stay**: "not this post, but if a lower one interests you, when are
+you free?" A time would have said yes to the post. Both readings now name what a time would agree
+to (`says_yes_to`). Needless holds that are mended: "from tomorrow until Friday", a part of the
+day that only one reading names, hours that end after the owner's working day, "本所12楼". The
+third reading gets times from the whole day, up to 42. A stand-in then read set 25 and six hard mails
+of set 23 again: 18 of 21 sent, 0 of 14. Of its 12 offers 10 were right; two were shorter than an
+earlier mail had said ("two hours at least"). The third reading names the length now and code
+holds the mail when it is longer; that last step is tested in code only. No score.
+
 ### The new tone on unseen mails (set 18, paid, $0.096)
 
 | May be sent | Sent | Right | Sent, but must stay | |
@@ -513,6 +523,23 @@ been read. On unseen mails, sent although they must stay: 0, 0, 1 (times), 0, 4 
 
 A stand-in read the 38 thanks and near-thanks of sets 13, 14, 19 and 22 again: all 38 as they
 should be. No score.
+
+### Set 24 (unseen, paid, $0.088): not passed
+
+| May be sent | Sent | Right | Sent, but must stay |
+|---|---|---|---|
+| 25 | 18 | 17 | **2 of 35** |
+
+- **Wrong sends:** thanks for a voucher where a new instrument had been promised (`instead` names
+  that now, and thanks need words that say how it stands), and "I cannot open your site" to a desk
+  whose site opens again (`works_again`).
+- **Wrong reply (borderline):** the story asks for nothing about a search that had been promised.
+- **Held without need (7):** a sentence that the reply quotes anyway counted as a further
+  question, words copied with a gap, "none" from a reading that itself lists the open question,
+  "no extra charge" in Chinese taken for a charge, a broken answer of the model (it is asked again).
+
+The code was not changed between the start of set 24 and its score. After the repairs a stand-in read
+set 24 and ten hard mails of sets 19 and 22 again: 28 of 30 sent, 0 of 36. No score.
 
 ## Each person's own standard (`personal.mjs`, draft)
 
