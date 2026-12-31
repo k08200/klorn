@@ -50,11 +50,11 @@
   --lg-rim:
     inset 0 1px 0 rgb(206 224 255 / 0.42), inset 0 0 0 1px rgb(180 206 255 / 0.16),
     inset 0 -8px 14px -10px rgb(92 140 255 / 0.5), 0 10px 26px -8px rgb(0 0 0 / 0.6);
-  --lg-spot: rgb(150 184 255 / 0.16);
+  --lg-spot: rgb(150 184 255 / 0.11);
   --lg-clear: linear-gradient(180deg, rgb(34 46 82 / 0.7), rgb(18 26 50 / 0.74));
   --lg-clear-ink: #ffffff;
   --lg-float: 0 14px 34px -8px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.4);
-  --lg-thick: linear-gradient(180deg, rgb(38 48 78 / 0.93), rgb(22 29 50 / 0.94));
+  --lg-thick: linear-gradient(180deg, rgb(34 43 71 / 0.94), rgb(22 29 50 / 0.95));
   --lg-ground:
     radial-gradient(70% 46% at 100% 0%, rgb(44 92 220 / 0.34), transparent 70%),
     radial-gradient(60% 44% at 0% 100%, rgb(32 72 190 / 0.3), transparent 72%),

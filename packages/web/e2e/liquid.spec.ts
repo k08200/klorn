@@ -162,7 +162,8 @@ async function contrasts(page: Page, selector: string) {
         top >= 0 &&
         left + width <= innerWidth &&
         top + height <= innerHeight;
-      if (!seen || !el.textContent?.trim()) return [];
+      // A picture letter has its own colours, and is no word.
+      if (!seen || !/[\p{L}\p{N}]/u.test(el.textContent ?? "")) return [];
       // Behind a bar or a card: nobody reads it there.
       const spots = [0.02, 0.5, 0.98].flatMap((x) =>
         [0.1, 0.5, 0.9].map((y) => document.elementFromPoint(left + width * x, top + height * y)),
@@ -219,9 +220,10 @@ async function contrasts(page: Page, selector: string) {
         context.drawImage(image, 0, 0);
         const { data } = context.getImageData(
           t.left,
-          t.top,
+          // The line's outermost pixel row holds no ink, but the edge of a small badge.
+          t.top + 1,
           Math.max(1, t.width),
-          Math.max(1, t.height),
+          Math.max(1, t.height - 2),
         );
         let worst = 21;
         let where = "";
@@ -549,7 +551,15 @@ const each = (inner: string) =>
   BARS.split(", ")
     .map((bar) => `${bar} ${inner}`)
     .join(", ");
-const BAR_WORDS = each(":is(span, a, button:not(:disabled)):not(:has(> :not(svg)))");
+const BAR_WORDS = "[data-word]";
+/** Marks what holds words of its own in a bar, also beside an icon. */
+const markWords = (page: Page) =>
+  page.locator(BARS).evaluateAll((all) => {
+    for (const el of all.flatMap((bar) => [...bar.querySelectorAll("*")])) {
+      const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim());
+      if (own && !el.matches(":disabled")) el.setAttribute("data-word", "");
+    }
+  });
 const SIZES = [
   ["wide", 1655, 875],
   ["laptop", 1280, 720],
@@ -571,6 +581,7 @@ for (const [size, width, height] of SIZES) {
         all.map((el) => Math.round(el.getBoundingClientRect().top)),
       );
       expect(before.length).toBeGreaterThan(1);
+      await markWords(page);
       const low: unknown[] = [];
       for (const top of [0, 137, 260, 411]) {
         await scrollTo(top);
@@ -648,7 +659,18 @@ for (const [size, width, height] of SIZES) {
       .getByText("마지막 줄입니다.")
       .last()
       .evaluate((el) => {
-        for (let at: Element | null = el; at; at = at.parentElement) at.scrollTop = at.scrollHeight;
+        for (let at: Element | null = el; at; at = at.parentElement) {
+          // Only what a person can scroll.
+          if (/auto|scroll/.test(getComputedStyle(at).overflowY)) at.scrollTop = at.scrollHeight;
+        }
+        // On a wide page the answer follows the mail: then back up to its last line.
+        const { bottom } = el.getBoundingClientRect();
+        if (bottom < innerHeight / 2) {
+          const pane = [...document.querySelectorAll<HTMLElement>("*")].find(
+            (at) => at.contains(el) && /auto|scroll/.test(getComputedStyle(at).overflowY),
+          );
+          pane?.scrollBy(0, bottom - innerHeight / 2);
+        }
       });
     await page.waitForTimeout(150);
     const free = await page
@@ -661,9 +683,13 @@ for (const [size, width, height] of SIZES) {
         range.setEnd(text, (text.textContent ?? "").length);
         const box = range.getBoundingClientRect();
         const on = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-        return { inWindow: box.bottom <= innerHeight, on: on === el || el.contains(on) };
+        const free = on === el || el.contains(on);
+        // For a failure's text: what lies there.
+        const by = free ? "" : `${on?.outerHTML.slice(0, 120)} at ${Math.round(box.top)}`;
+        return { inWindow: box.bottom <= innerHeight, by };
       });
-    expect(free).toEqual({ inWindow: true, on: true });
+    await shot(page, `liquid-end-${size}`);
+    expect(free).toEqual({ inWindow: true, by: "" });
   });
 }
 
