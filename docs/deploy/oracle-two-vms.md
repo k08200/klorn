@@ -95,7 +95,7 @@ Once. Nothing here touches the running API, except step 5.
    `from="10.77.0.1"` before it. Whoever is root on a is then root on b: both
    hold the same secrets anyway.
 5. **Settings.** b gets a's `api.env`, copied from VM to VM and never through a
-   PC or a log. On both, `connection_limit=6` in `DATABASE_URL` (6 + 6 + one
+   PC or a log. On both, `connection_limit=5` in `DATABASE_URL` (5 + 5 + one
    migration + one backup stay under the pooler's 15), and:
 
    | File | a | b |

@@ -2,9 +2,9 @@
 """The settings an update without a stop needs on a VM (docs/deploy/oracle-two-vms.md, step 5).
 Run as root. Prints no value of api.env except the number of connections and the role.
 
-  roles.py first <api.env> <.env>     role live, 6 connections, both compose files: read at the next start
+  roles.py first <api.env> <.env>     role live, 5 connections, both compose files: read at the next start
   roles.py after <api.env> <.env>     role standby, for every start after that one
-  roles.py b     <api.env> <.env>     the second machine: standby, 6 connections, the port on the line only
+  roles.py b     <api.env> <.env>     the second machine: standby, 5 connections, the port on the line only
   roles.py check <api.env> <.env>     says what is there, writes nothing
 """
 import os
@@ -67,7 +67,7 @@ if mode == "check":
     print("connections", found[0][1], "| role", a[role[0]].split("=", 1)[1].strip() if role else "none", "| compose files", len(e[files[0]].split(":")) if files else 1, "| warm-up by", warm[0])
     sys.exit(0)
 if mode != "after":
-    a[at[0]] = re.sub(r"([?&]connection_limit=)\d+", r"\g<1>6", a[at[0]])
+    a[at[0]] = re.sub(r"([?&]connection_limit=)\d+", r"\g<1>5", a[at[0]])
     put(e, "COMPOSE_FILE", "compose.yml:compose.two.yml")
 if mode == "b":
     put(e, "API_BIND", "10.77.0.2")
