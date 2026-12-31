@@ -189,6 +189,19 @@ describe("the setting", () => {
     expect(removed.json().share).toMatchObject({ percent: 50, ownSharePercent: null });
   });
 
+  it("says nothing waits while the user's own key works past Klorn's limit", async () => {
+    used.week = 700;
+    expect((await request("GET")).json().share.state).toBe("used_up");
+    account.anthropicApiKey = "sk-own";
+    expect((await request("GET")).json().share.state).toBe("open");
+    account.aiKeyFailingSince = new Date("2026-12-30T00:00:00.000Z");
+    expect((await request("GET")).json().share.state).toBe("used_up");
+    account.aiKeyFailingSince = null;
+    Object.assign(account, { aiOwnKeyWeeklyCents: 200 });
+    used = { week: 0, keyCents: 200, keyTokens: 0 };
+    expect((await request("GET")).json().share.state).toBe("own_limit");
+  });
+
   it("keeps one unit for the key, never both", async () => {
     account.anthropicApiKey = "sk-own";
     used.keyCents = 100;

@@ -106,8 +106,10 @@ export async function readAiShare(
   const standing = await readWeekStanding(userId, now);
   if (!standing) return null;
   const ownKeyAtLimit = credentials.ownKeyAtLimit === true;
-  const state = stateOf(standing.ordinary, standing.sorting, ownKeyAtLimit);
   const ownKey = Boolean(credentials.anthropicApiKey || credentials.geminiApiKey || ownKeyAtLimit);
+  // A working own key goes on past Klorn's limits, so nothing is waiting.
+  const ownKeyServes = ownKey && !ownKeyAtLimit && !credentials.ownKeyFailing;
+  const state = ownKeyServes ? "open" : stateOf(standing.ordinary, standing.sorting, ownKeyAtLimit);
   return {
     percent: percentOf(standing.usedCents, shownLimitCents(standing)),
     resetsAt: nextWeekStart(now).toISOString(),
