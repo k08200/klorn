@@ -1,5 +1,5 @@
 /**
- * The 82 situations of the detailed standard (2026-12-31): what each kind of mail
+ * The 84 situations of the detailed standard (2026-12-31): what each kind of mail
  * becomes, when the ordinary yes/no questions leave room for doubt. Draft.
  *
  * [id, situation, state, send, rule and exceptions]
@@ -109,6 +109,8 @@ export const GROUPS = {
     [80, "Something the owner owns runs out: a domain, a pass, points", "mine", "none", ""],
     [81, "Turns the owner down and offers another chance", "mine", "draft", "If it only says \"apply again some day\": done, none."],
     [82, "A sign-in code or password reset although the owner did nothing", "see", "none", "Only when the history says so. Warn: do not pass it on."],
+    [83, "Asks when the owner is free, without naming times", "waiting", "alone", "Offer about three free times from the calendar, with the time zone. Never the calendar itself. A stranger, no free time in those days, or a cost: mine, draft."],
+    [84, "Asks whether an appointment stands, naming its day and hour", "waiting", "alone", "Only when the calendar has this very entry with them, firm, at the same time and place, and nothing over it. If anything differs, or they want to move it: mine, draft."],
   ],
 };
 

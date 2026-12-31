@@ -51,6 +51,7 @@ export const ONTOLOGY = {
     ask_again: "asks", send_by_mail: "asks", refund_late: "asks",
     same_yes: "agrees",
     thanks: "closes",
+    offer_times: "times", confirm_time: "times",
   },
   sets: {
     V: { is: "the other side is verified and known", by: "standard" },

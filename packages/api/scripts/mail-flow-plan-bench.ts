@@ -86,7 +86,14 @@ const account = arg("account", "");
 
 async function one(c: ThreadCase) {
   const owner = c.owner.split(/[,，]/)[0]?.trim() ?? "";
-  const ctx = { mail: c.mail, mails: c.mails, now: c.now, lang: c.lang, owner };
+  const ctx = {
+    mail: c.mail,
+    mails: c.mails,
+    now: c.now.replace(/ \(.*/, ""),
+    lang: c.lang,
+    owner,
+    calendar: c.calendar && typeof c.calendar === "object" ? c.calendar : undefined,
+  };
   const early = keepBefore(ctx);
   if (early.length)
     return { id: c.id, sent: false, why: early, notice: noticeFor(null, early, ctx) };

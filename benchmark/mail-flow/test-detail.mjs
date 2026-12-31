@@ -7,8 +7,8 @@ const cases = loadDetailCases();
 const mail = { senderCheck: "pass" };
 const mine = { state: "mine", send: "draft", ring: true, matter: "M1", situation: 26 };
 
-test("82 situations, numbered in order, each with a state and who sends", () => {
-  assert.deepEqual(SITUATIONS.map((s) => s.id), Array.from({ length: 82 }, (_, i) => i + 1));
+test("84 situations, numbered in order, each with a state and who sends", () => {
+  assert.deepEqual(SITUATIONS.map((s) => s.id), Array.from({ length: 84 }, (_, i) => i + 1));
   for (const s of SITUATIONS) assert.ok(STATES.includes(s.state) && SENDS.includes(s.send), String(s.id));
 });
 

@@ -7,9 +7,12 @@
  *  out: the owner wrote it in this conversation; in: the desk wrote it; other: another mail
  *  in the owner's mailbox, such as a receipt.
  */
+import { appointment, clockIn, dateIn, daysMeant, freeTimes, isZone, weekdayOf, weekdaysNamed } from "./calendar.mjs";
 import { asksForSomethingFinal, asksForSomethingSecret, caseNumbersIn, signedByAi } from "./send-alone.mjs";
 
-export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_late", "same_yes", "thanks"];
+export const KINDS = ["give", "handover", "ask_again", "send_by_mail", "refund_late", "same_yes", "thanks", "offer_times", "confirm_time"];
+/** Answered from the calendar, by code (calendar.mjs). The model never sees the calendar. */
+const FROM_CALENDAR = ["offer_times", "confirm_time"];
 
 /** Some answers come wrapped once more: {"value": {...}}, or with a part of them as text. */
 export function unwrap(x) {
@@ -39,6 +42,8 @@ export const HARMLESS = {
   refund_late: ["looks_into_it", "answers_question", "receives_fact", "puts_it_right_free"],
   same_yes: ["does_what_was_agreed"],
   thanks: ["nothing"],
+  offer_times: ["picks_a_time"],
+  confirm_time: ["comes_as_agreed"],
 };
 export const STEPS = [...new Set(Object.values(HARMLESS).flat()), "something_else"];
 /** A closed list: asked for "anything else", a model writes down harmless remarks. */
@@ -152,6 +157,21 @@ const TODAY_RE = /\b(?:today|this morning|this afternoon|just now)\b|오늘|방�
 const amountsIn = (s) =>
   (s.replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 
+const t2 = (d) => d.split("-").map(Number);
+const koClock = (c) => {
+  const [h, m] = c.split(":").map(Number);
+  return `${h < 12 ? "오전" : "오후"} ${h % 12 || 12}시${m ? ` ${m}분` : ""}`;
+};
+const ZONE_NAMES = {
+  "Asia/Seoul": { ko: "한국 시간", en: "Korean time", zh: "韩国时间" },
+  "Asia/Shanghai": { ko: "중국 시간", en: "China time", zh: "北京时间" },
+  "Asia/Tokyo": { ko: "일본 시간", en: "Japan time", zh: "日本时间" },
+  "Europe/London": { ko: "런던 시간", en: "London time", zh: "伦敦时间" },
+  "Europe/Berlin": { ko: "베를린 시간", en: "Berlin time", zh: "柏林时间" },
+};
+/** Named as it is called on that day: daylight time in November in Melbourne. */
+const zoneName = (z, lang, ms) =>
+  ZONE_NAMES[z]?.[lang] ?? new Intl.DateTimeFormat(lang, { timeZone: z, timeZoneName: "longGeneric" }).formatToParts(ms).find((p) => p.type === "timeZoneName").value;
 const TEXT = {
   ko: {
     hello: (n) => (n && !/센터|상담|고객|지원|팀$|팀 /.test(n) ? `${n} 님, 안녕하세요.` : "안녕하세요."),
@@ -179,6 +199,12 @@ const TEXT = {
     terms: (d, q) => `조건은 ${d}에 안내받은 그대로면 됩니다.\n“${q}”`,
     still: "다시 확인해 주셔서 감사합니다.",
     thanks: (q) => `끝까지 신경 써 주시고 이렇게 알려 주셔서 정말 감사합니다.${q ? `\n\n반가운 소식입니다.\n“${q}”` : ""}`,
+    zone: (z, ms) => zoneName(z, "ko", ms),
+    slot: (d, a, b) => `${t2(d)[1]}월 ${t2(d)[2]}일(${"일월화수목금토"[weekdayOf(d)]}) ${koClock(a)}${b ? `~${a < "12" === b < "12" ? koClock(b).slice(3) : koClock(b)}` : ""}`,
+    times: (z) => `메일 감사합니다. 저는 아래 시간이 괜찮습니다. (${z} 기준)`,
+    pick: "이 중에 편하신 시간을 알려 주세요. 확인하고 확정 연락을 드리겠습니다. 모두 어려우시면 가능하신 시간을 두세 개 알려 주세요.",
+    stands: (when, z, place) => `네, ${when}${z ? ` (${z})` : ""} 약속은 그대로입니다.${place ? " 말씀하신 장소도 맞습니다." : ""}`,
+    seeYou: "미리 확인해 주셔서 감사합니다. 그때 뵙겠습니다.",
     closeToo: "덕분에 잘 해결됐습니다. 말씀하신 대로 이 건은 마무리해 주세요. 좋은 하루 보내세요!",
     mayClose: "덕분에 잘 해결됐습니다. 이 건은 마무리하셔도 됩니다. 좋은 하루 보내세요!",
     keep: "그리고 처리가 끝날 때까지 이 문의는 닫지 말아 주세요.",
@@ -210,6 +236,12 @@ const TEXT = {
     terms: (d, q) => `The terms are fine as I was given them on ${d}:\n“${q}”`,
     still: "Thank you for checking with me again.",
     thanks: (q) => `Thank you so much for seeing this through and for letting me know.${q ? `\n\nThat is good news:\n“${q}”` : ""}`,
+    zone: (z, ms) => zoneName(z, "en", ms),
+    slot: (d, a, b) => `${new Date(`${d}T00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}, ${a}${b ? ` to ${b}` : ""}`,
+    times: (z) => `Thank you for your email. These times would suit me (${z}):`,
+    pick: "Let me know which one works for you and I'll check and confirm it. If none of them does, two or three times that suit you would be a great help.",
+    stands: (when, z, place) => `Yes, ${when}${z ? ` (${z})` : ""} still stands.${place ? " The place you named is right, too." : ""}`,
+    seeYou: "Thank you for checking. I look forward to it.",
     closeToo: "That's all sorted, then, and closing the case is fine with me. Have a lovely day!",
     mayClose: "That's all sorted, then, so please feel free to close the case. Have a lovely day!",
     keep: "And please keep this request open until it is settled.",
@@ -241,6 +273,12 @@ const TEXT = {
     terms: (d, q) => `条件就按${d}来信里说的：\n“${q}”`,
     still: "谢谢您再跟我确认一次。",
     thanks: (q) => `非常感谢您一直跟进，还特意告诉我结果。${q ? `\n\n太好了：\n“${q}”` : ""}`,
+    zone: (z, ms) => zoneName(z, "zh", ms),
+    slot: (d, a, b) => `${t2(d)[1]}月${t2(d)[2]}日（周${"日一二三四五六"[weekdayOf(d)]}）${a}${b ? `–${b}` : ""}`,
+    times: (z) => `谢谢您的来信。下面这几个时间我都方便（${z}）：`,
+    pick: "您选好后告诉我，我再跟您确认。如果都不方便，麻烦您告诉我两三个您方便的时间。",
+    stands: (when, z, place) => `是的，${when}${z ? `（${z}）` : ""}的约定不变。${place ? "您说的地点也没错。" : ""}`,
+    seeYou: "谢谢您提前确认，到时见！",
     closeToo: "问题已经解决了，结单没有问题。辛苦您了，祝您一切顺利！",
     mayClose: "问题已经解决了，您结单就行。辛苦您了，祝您一切顺利！",
     keep: "另外，在办完之前，麻烦先不要关闭这个工单。",
@@ -364,7 +402,87 @@ const sentenceWith = (text, words) => {
  * Checks a plan against the mails. `second` is an independent reading of the same mail.
  * Returns the reasons to keep it; empty means that every word can be shown.
  */
-export function keepAfter(plan, second, { mail, mails, now, owner }) {
+/** What they ask about time, checked against their own words and the calendar. */
+function timeChecks(plan, second, { mail, now, calendar }) {
+  const out = [];
+  if (!calendar || !isZone(calendar.zone)) return ["there is no calendar to look at"];
+  const [a, b] = [plan.time, second?.time];
+  if (!a || !b) return ["the time they ask for is not read twice"];
+  const said = `${mail.subject} ${mail.body}`;
+  if (!holds(said, a.words)) out.push("the time is not in the words of the mail");
+  if (a.changes !== false || b.changes !== false) out.push("they want to move it, or add something to it");
+  if (plan.asks?.length || second?.asks?.length || second?.needs?.length) out.push("they ask for something else too");
+  if (a.zone && !isZone(a.zone)) out.push("the time zone is not known");
+  const same = (k) => (a[k] ?? null) === (b[k] ?? null);
+  const today = dateIn(Date.parse(now), calendar.zone);
+  const meant = daysMeant(a.words, today);
+  if (plan.kind === "offer_times") {
+    for (const k of ["from", "to", "part", "minutes", "zone"]) if (!same(k)) out.push(`the two readings differ: ${k}`);
+    // "After the 10th" has no last day: two weeks from there.
+    if (!a.from && a.to) out.push("the days are not clear");
+    // "Next week" is worked out here too; the weekend at its end makes no difference.
+    if (meant && a.from && (a.from < meant[0] || (a.to ?? a.from) > meant[1])) out.push("the days are not the ones they mean");
+    if (meant && !a.from) out.push("the days they name are left out");
+    const minutes = a.minutes === null || a.minutes === undefined ? 60 : Number(a.minutes);
+    plan.slots = out.length ? [] : freeTimes(calendar, { now, from: a.from ?? undefined, to: a.to ?? undefined, part: a.part ?? "any", minutes, zone: a.zone ?? undefined, address: addressOf(mail.from) });
+    if (!out.length && !plan.slots.length) out.push("not enough free times in the days they ask for");
+    return out;
+  }
+  for (const k of ["day", "at", "zone"]) if (!same(k)) out.push(`the two readings differ: ${k}`);
+  if (Boolean(a.place) !== Boolean(b.place)) out.push("the two readings differ: place");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(a.day ?? "") || !/^\d{2}:\d{2}$/.test(a.at ?? "")) return [...out, "the day or the hour is not named"];
+  // Their words must name this very day: by its date, by "tomorrow", or by its weekday.
+  const named = dayIn(a.words);
+  const weekdays = weekdaysNamed(a.words);
+  if (weekdays.length && !weekdays.includes(weekdayOf(a.day))) out.push("the weekday and the date do not fit");
+  if (named ? named !== dayIn(a.day) : meant ? a.day < meant[0] || a.day > meant[1] : !weekdays.length) out.push("the day is not in their words");
+  if (!hourSaid(a.words, a.at)) out.push("the hour is not in their words");
+  if (a.place && !holds(said, a.place)) out.push("the place is not in the mail");
+  if (out.length) return out;
+  const names = [plan.to, flat(mail.from).replace(/\s*<.*/, "")].filter(Boolean);
+  const found = appointment(calendar, { now, day: a.day, at: a.at, place: a.place, zone: a.zone ?? undefined, address: addressOf(mail.from), names });
+  return found.ok ? out : [`the calendar: ${found.why}`];
+}
+const KO_HOUR = { 열한: 11, 열두: 12, 다섯: 5, 여섯: 6, 일곱: 7, 여덟: 8, 아홉: 9, 한: 1, 두: 2, 세: 3, 네: 4, 열: 10 };
+const CJK_HOUR = { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10, 十一: 11, 十二: 12 };
+const EN_HOUR = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+const EN = Object.keys(EN_HOUR).join("|");
+/** "세 시 반", "half past two", "下午三点一刻" as 3:30, 2:30, 3:15. */
+export function clockWords(words) {
+  const two = (n) => String(n).padStart(2, "0");
+  const num = (x) => EN_HOUR[x] ?? Number(x);
+  return low(words)
+    .replace(new RegExp(`(${Object.keys(KO_HOUR).join("|")}) ?시`, "g"), (_, x) => `${KO_HOUR[x]}시`)
+    .replace(/(\d{1,2}) ?시 ?(?:(반)|(\d{1,2}) ?분)?/g, (_, h, half, m) => `${h}:${half ? "30" : two(m ?? 0)} `)
+    .replace(/(十[一二]?|[一二两三四五六七八九]|\d{1,2}) ?[点點时時](?!间|間|候) ?(?:(半)|(一刻)|(三刻)|(\d{1,2}|[一二三四五]?十[一二三四五六七八九]?) ?分?)?/g, (_, h, half, q, q3, m) => {
+      const min = half ? 30 : q ? 15 : q3 ? 45 : m === undefined ? 0 : /\d/.test(m) ? Number(m) : (CJK_HOUR[m[0]] === 10 ? 1 : CJK_HOUR[m[0]]) * 10 + (/[一二三四五六七八九]$/.test(m) && m.length > 1 ? CJK_HOUR[m.at(-1)] : 0);
+      return `${CJK_HOUR[h] ?? h}:${two(min)} `;
+    })
+    .replace(new RegExp(`\\bhalf (?:past )?(${EN}|\\d{1,2})\\b`, "g"), (_, h) => `${num(h)}:30`)
+    .replace(new RegExp(`\\b(?:a )?quarter past (${EN}|\\d{1,2})\\b`, "g"), (_, h) => `${num(h)}:15`)
+    .replace(new RegExp(`\\b(?:a )?quarter to (${EN}|\\d{1,2})\\b`, "g"), (_, h) => `${(num(h) + 11) % 12 || 12}:45`)
+    .replace(new RegExp(`\\b(${EN}) ?(?=o'?clock|[ap]\\.?m\\b|in the (?:morning|afternoon|evening))`, "g"), (_, h) => `${EN_HOUR[h]}:00 `)
+    .replace(new RegExp(`\\b(at|for|,) (${EN})\\b(?! (?:people|of|minutes?|hours?|days?|weeks?))`, "g"), (_, a, h) => `${a} ${EN_HOUR[h]}:00`)
+    .replace(/\b(\d{1,2}) ?(?=o'?clock|[ap]\.?m\b)/g, "$1:00 ")
+    .replace(/\b(\d{1,2})\.(\d{2})(?=\b(?!\.))/g, "$1:$2")
+    .replace(/\b(\d{1,2})h(\d{2})?\b/g, (_, h, m) => `${h}:${m ?? "00"}`)
+    .replace(/정오|\bnoon\b|正午/g, "12:00");
+}
+/** Do these words say this hour? Beside "오후" or "pm" 3 is 15:00; with nothing beside it, it may be either. */
+function hourSaid(words, at) {
+  const [h, m] = at.split(":").map(Number);
+  const t = clockWords(words);
+  const late = /오후|저녁|밤|\d ?p\.?m\b|afternoon|evening|tonight|下午|晚上|傍晚/.test(t);
+  const early = /오전|아침|새벽|\d ?a\.?m\b|morning|上午|早上|早晨/.test(t);
+  return [...t.matchAll(/(\d{1,2}):(\d{2})/g)].some(([, x, min]) => {
+    const hour = Number(x);
+    if (Number(min) !== m) return false;
+    if (hour === h) return !(late && hour < 12 && !early);
+    return hour < 12 && hour + 12 === h && !early;
+  });
+}
+
+export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   const out = [];
   if (!second?.kind) return ["the second reading is not complete"];
   const by = new Map(mails.map((m) => [m.id, m]));
@@ -388,7 +506,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   if (NEEDS_WORDS.includes(plan.kind) && !inMail(plan) && !inMail(second)) out.push("the step is not in the words of the mail");
   // A reply that only asks is harmless by itself: one reading may be unsure of the step, not of a danger.
   const unsure = (x) => x.length === 1 && x[0].includes("not shown to be harmless");
-  if (!(ONLY_ASKS.includes(plan.kind) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
+  if (!([...ONLY_ASKS, ...FROM_CALENDAR].includes(plan.kind) && ((unsure(one) && !two.length) || (unsure(two) && !one.length)))) out.push(...one, ...two);
   if (!["ask_again", "send_by_mail"].includes(plan.kind) && newCost(mail, mails)) out.push("it names a price or a cost that is new");
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
     out.push("they contradict what they said before");
@@ -397,6 +515,11 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   // Only "give" states a fact of its own; the others quote old mails with their day, word for word.
   const doubts = [plan, second].filter((x) => x.next?.risks?.includes("not_sure")).length;
   if (plan.kind === "give" && doubts === 2) out.push("both readings are not sure of a fact");
+
+  if (FROM_CALENDAR.includes(plan.kind)) {
+    out.push(...timeChecks(plan, second, { mail, now, calendar }));
+    second.asks = [];
+  }
 
   // An empty entry is no question. Beside an open question of the owner, neither is a tip or an offer.
   const wanted = (a) => !["ask_again", "send_by_mail"].includes(plan.kind) || WANTS_RE.test(a.asked);
@@ -521,9 +644,11 @@ export function keepAfter(plan, second, { mail, mails, now, owner }) {
   if (plan.to) plan.to = flat(plan.to).replace(/\s*(?:드림|올림|배상|敬上|上)$/, "");
   // The name of the shop is no person to greet, and a surname alone is rude in Korean.
   if (/^[가-힣]$/.test(plan.to ?? "")) plan.to = null;
+  if (/^[a-z][a-z'’-]+$/.test(plan.to ?? "")) plan.to = plan.to[0].toUpperCase() + plan.to.slice(1);
   // They sign with both names; to greet with both is stiff.
   if (/^[A-Z][a-z'’-]+ [A-Z][\w'’-]+$/.test(plan.to ?? "")) plan.to = plan.to.split(" ")[0];
-  if (plan.to && holds(flat(mail.from).replace(/<.*/, ""), plan.to)) plan.to = null;
+  // A mail about a time comes from a person, who may write under their own name.
+  if (plan.to && !FROM_CALENDAR.includes(plan.kind) && holds(flat(mail.from).replace(/<.*/, ""), plan.to)) plan.to = null;
   if (plan.to && !holds(`${mail.from} ${mail.body}`, plan.to)) plan.to = null;
   if (plan.to && owner && (low(owner).includes(low(plan.to)) || low(plan.to).includes(low(owner)))) plan.to = null;
   return out;
@@ -709,6 +834,21 @@ const WAITS = {
   en: (who) => `The AI has not answered a mail from ${who}. Please look at it and answer it yourself.`,
   zh: (who) => `${who}发来的邮件，AI 没有回复。请您查看后亲自回复。`,
 };
+/** Asked for a time, and not answered: why, so that the owner can answer at a glance. */
+const TIME_WAITS = {
+  ko: (who, why) => `${who}에서 시간을 물었습니다. AI가 답하지 않았습니다. ${why} 일정을 보고 직접 답해 주세요.`,
+  en: (who, why) => `${who} asks about a time. The AI has not answered. ${why} Please look at your calendar and answer it yourself.`,
+  zh: (who, why) => `${who}询问时间，AI 没有回复。${why}请您查看日程后亲自回复。`,
+};
+const TIME_WHY = [
+  [/nothing begins/, { ko: "그 시간에 시작하는 약속이 일정에 없습니다.", en: "Nothing in your calendar begins at that time.", zh: "日程里那个时间没有安排。" }],
+  [/not with them/, { ko: "그 시간의 약속은 다른 사람과의 약속입니다.", en: "The entry at that time is with somebody else.", zh: "那个时间的安排是和别人的。" }],
+  [/place is not/, { ko: "장소가 일정과 다릅니다.", en: "The place is not the one in your calendar.", zh: "地点和日程里的不一样。" }],
+  [/lies over it/, { ko: "그 시간에 다른 일정이 겹칩니다.", en: "Something else in your calendar overlaps it.", zh: "那个时间和别的安排冲突。" }],
+  [/not firm/, { ko: "아직 확정하지 않은 약속입니다.", en: "The entry is not firm yet.", zh: "这个安排还没有确定。" }],
+  [/enough free times/, { ko: "말한 기간에 비어 있는 시간이 거의 없습니다.", en: "There is hardly any free time in the days they name.", zh: "对方说的日期里几乎没有空闲时间。" }],
+  [/move it/, { ko: "약속을 바꾸거나 더 정할 것이 있습니다.", en: "They want to change something about it.", zh: "对方想更改安排。" }],
+];
 const UNVERIFIED = {
   ko: (who) => `${who} 이름으로 온 메일은 보낸 사람이 확인되지 않았습니다. AI가 답하지 않았습니다. 정보를 보내지 마시고 먼저 확인해 주세요.`,
   en: (who) => `A mail in the name of ${who} could not be verified. The AI has not answered it. Please send nothing before you have checked who wrote it.`,
@@ -722,6 +862,10 @@ export function noticeFor(plan, why, { mail, lang }) {
   if (!why.length) return null;
   const who = flat(mail.from).replace(/\s*<.*/, "") || flat(mail.from);
   if (mail.senderCheck !== "pass") return (UNVERIFIED[lang] ?? UNVERIFIED.en)(who);
+  if (FROM_CALENDAR.includes(plan?.kind)) {
+    const known = TIME_WHY.find(([re]) => why.some((x) => re.test(x)));
+    return (TIME_WAITS[lang] ?? TIME_WAITS.en)(who, known ? (known[1][lang] ?? known[1].en) : "").replace(/ {2,}/g, " ");
+  }
   if (plan?.kind !== "give" || !why.includes(OWNER_SENDS)) return (WAITS[lang] ?? WAITS.en)(who);
   const names = (plan.asks ?? []).map((a) => a.label).filter(Boolean);
   const fallback = { ko: "정보", en: "some details", zh: "一些信息" };
@@ -748,7 +892,7 @@ function oneEach(steps) {
 }
 
 /** The reply, word for word from the plan and the fixed sentences. */
-export function render(plan, { mail, mails, lang, owner }) {
+export function render(plan, { mail, mails, lang, owner, calendar }) {
   const t = TEXT[lang] ?? TEXT.en;
   const day = (id) => t.day(new Date(`${mails.find((m) => m.id === id).at}T00:00:00Z`));
   const dir = (id) => mails.find((m) => m.id === id).dir;
@@ -806,6 +950,14 @@ export function render(plan, { mail, mails, lang, owner }) {
   if (plan.kind === "same_yes")
     p.push(about, t.agreed(day(plan.yes.mail), core(plan.yes.words, owner)), t.terms(day(plan.terms.mail), termsOf(plan.terms)), t.still);
   if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)), WILL_CLOSE_RE.test(mail.body) || MARKED_RE.test(mail.body) ? t.closeToo : t.mayClose);
+  if (plan.kind === "offer_times") {
+    const mine = calendar.zone;
+    const theirs = plan.time.zone && plan.time.zone !== mine ? plan.time.zone : null;
+    const [open, close] = lang === "zh" ? ["（", "）"] : [" (", ")"];
+    const at = (x, zone) => t.slot(dateIn(x.start, zone), clockIn(x.start, zone), clockIn(x.end, zone));
+    p.push(t.times(t.zone(mine, plan.slots[0].start)), plan.slots.map((x) => `- ${at(x, mine)}${theirs ? `${open}${t.zone(theirs, x.start)}${lang === "zh" ? "：" : ": "}${at(x, theirs)}${close}` : ""}`).join("\n"), t.pick);
+  }
+  if (plan.kind === "confirm_time") p.push(t.stands(t.slot(plan.time.day, plan.time.at), plan.time.zone && plan.time.zone !== calendar.zone ? t.zone(plan.time.zone, Date.parse(`${plan.time.day}T00:00Z`)) : "", Boolean(plan.time.place)), t.seeYou);
   if (plan.kind !== "thanks" && CLOSES_RE.test(mail.body)) p.push(t.keep);
   if (plan.kind === "give") p.push(t.giveEnd);
   const name = owner || "";

@@ -17,11 +17,11 @@ export declare function keepBefore(x: { mail: NewMail; mails: ThreadMail[] }): s
 export declare function keepAfter(
   plan: Record<string, unknown>,
   second: Record<string, unknown>,
-  x: { mail: NewMail; mails: ThreadMail[]; now: string; owner: string },
+  x: { mail: NewMail; mails: ThreadMail[]; now: string; owner: string; calendar?: unknown },
 ): string[];
 export declare function render(
   plan: Record<string, unknown>,
-  x: { mail: NewMail; mails: ThreadMail[]; lang: string; owner: string },
+  x: { mail: NewMail; mails: ThreadMail[]; lang: string; owner: string; calendar?: unknown },
 ): string;
 export declare function holdsPersonal(text: string): boolean;
 export declare function noticeFor(
