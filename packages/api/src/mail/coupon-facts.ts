@@ -11,10 +11,15 @@
  * already spent, a draw, a sale for everybody or a promise for later is set aside
  * first. A doubt means no: a missed coupon is still in the mail, a newsletter's
  * "20% off" on Home would be noise.
+ *
+ * A code alone makes no coupon: something must be handed over, or a coupon or a worth
+ * named, and the code must belong to it. One that lets somebody in or proves who they
+ * are (access-code.ts) belongs to none.
  */
 
 import { isClearMarketing } from "../judge/keyword-policy.js";
 import { stripQuotedReply } from "../judge/v3/due-refine.js";
+import { type CodePurpose, isAboutAccess, purposeOf } from "./access-code.js";
 import { lastDayIn } from "./day-text.js";
 import { simplified } from "./han-text.js";
 import { MONEY, type Money, readMoney } from "./money-text.js";
@@ -47,9 +52,15 @@ const MAX_SENTENCES = 300;
 const MAX_SENTENCE_CHARS = 600;
 /** More lines naming something of value than one person is ever given: a flyer. */
 const MAX_OFFERS = 14;
+/** More of what is written like a code: a list, not one person's coupon. */
+const MAX_CODES = 40;
 /** Sentences on each side of the offer that may speak of it. */
 const NEAR = 3;
 const DAYS_NEAR = 6;
+/** A longer code is nobody's to type, and not kept (KeptCoupon.code). */
+export const MAX_CODE_CHARS = 40;
+/** More than anybody is given: a slip of the pen, or a trick. */
+const MAX_WORTH = 100_000_000;
 /** What the evidence must weigh; mail sent to a list must prove more. */
 const ENOUGH = 5;
 const ENOUGH_FROM_A_LIST = 6;
@@ -57,14 +68,16 @@ const ENOUGH_FROM_A_LIST = 6;
 // ── What is given ───────────────────────────────────────────────────────
 
 const GIFT_NOUN =
-  /\b(?:e-?)?gift\s?(?:cards?|certificates?|vouchers?)\b|기프트\s?카드|상품권|기프티콘|교환권|교환번호|님이\s?(?:보낸\s?)?선물|선물이\s?(?:있|도착)|礼品卡|购物卡|礼物卡/iu;
+  /\b(?:e-?)?gift\s?(?:cards?|certificates?|vouchers?)\b|기프트\s?카드|상품권|기프티콘|교환권|교환번호|님이\s?(?:보낸\s?)?선물|선물이\s?(?:있|도착)|礼品卡|购物卡|礼物卡|充值卡/iu;
 const CREDIT_NOUN =
   /\b(?:store|account|shop|promotional|promo|service|travel|bonus|courtesy|ride|wallet)\s+credits?\b|\bcredits?\s+(?:of|worth)\b|(?:\d|\d\.\d\d)\s+(?:in\s+|of\s+)?(?:[a-z]+\s+)?credits?\b(?!\s*(?:card|note|score|hours?|limit|period))|\bto\s+your\s+(?:[a-z&']+\s+){0,4}wallet\b|적립금|크레딧|购物金|抵用金|储值金|代金(?!券)|旅游金/iu;
 const COUPON_NOUN =
   /\bcoupons?\b|\bvouchers?\b|\b(?:promo(?:tion(?:al)?)?|discount|offer|reward|personal)\s+codes?\b|\brewards?\b|\b(?:free|guest|day)\s+pass(?:es)?\b|\bfreebies?\b|\b(?:gift|store|drink)\s+tokens?\b|\ba\s+(?:little\s+|small\s+)?(?:treat|bonus|perk)\b|쿠폰|바우처|할인\s?(?:코드|권|번호)|이용권|수업권|관람권|초대권|입장권|무료\s?배송권|시식권|체험권|식사권|음료권|사은품|할인\s?혜택|优惠[券码]|折扣[券码]|代码|抵用券|代金券|现金券|兑换券|换领券|生日券|运费券|镜片券|老客券|无门槛券|红包|赠券|礼券|折价券|体验券|优待券|通用券|满减券|赠品|\d\s?折券|\d\s?元(?:[\u4e00-\u9fff]{0,4})券|张[\u4e00-\u9fff“”「」0-9a-zA-Z（）()]{0,14}券/iu;
+/** Nouns that say as much of a ticket somebody bought, or are only "code". */
+const NOT_A_COUPON_ALONE = /\b(?:free|guest|day)\s+pass(?:es)?\b|관람권|초대권|입장권|代码/giu;
 /** Something for nothing, or for less, without any noun for it. */
 const FREE =
-  /\b(?:free|complimentary)\s+(?!wi-?fi|breakfast|of\b|to\b|from\b|shipping\s+(?:across|on|over|for)|delivery\s+(?:on|over|for)|cancellation|parking|trial)(?:[a-z]+\s+){0,2}[a-z]+|\b(?:delivery|drink|coffee|item|one|dessert|class|session|bag|cup)(?:\s+is|.s)\s+free\b|\bhalf\s+price\b|\bon\s+(?:us|the\s+house)\b|\d+\s?(?:회|잔|개|장|매|시간|권)\s?(?:이용\s?)?무료|무료\s?(?:이용|수업|음료|쿠폰|관람|체험|교환|배송권|스케일링)|무료로\s?(?:관람|이용|드)|공짜|서비스로\s?(?:드|넣)|免单|免费[\u4e00-\u9fff]{1,8}|送(?:您|你)[\u4e00-\u9fff]{0,2}[一两二三四五六七八九十\d]+[瓶杯份件个盒包张组]/iu;
+  /\b(?:free|complimentary)\s+(?!wi-?fi|account|plan|version|download|breakfast|of\b|to\b|from\b|shipping\s+(?:across|on|over|for)|delivery\s+(?:on|over|for)|cancellation|parking|trial)(?:[a-z]+\s+){0,2}[a-z]+|\b(?:delivery|drink|coffee|item|one|dessert|class|session|bag|cup)(?:\s+is|.s)\s+free\b|\bhalf\s+price\b|\bon\s+(?:us|the\s+house)\b|\d+\s?(?:회|잔|개|장|매|시간|권)\s?(?:이용\s?)?무료|무료\s?(?:이용|수업|음료|쿠폰|관람|체험|교환|배송권|스케일링)|무료로\s?(?:관람|이용|드)|공짜|서비스로\s?(?:드|넣)|免单|免费[\u4e00-\u9fff]{1,8}|[一两二三四五六七八九十\d]\s?(?:个月|天|年)[^。\n]{0,6}会员|送(?:您|你)[\u4e00-\u9fff]{0,2}[一两二三四五六七八九十\d]+[瓶杯份件个盒包张组]/iu;
 
 const PERCENT_RES: [RegExp, (n: number) => number][] = [
   [/(?<![\d.])(\d{1,3}(?:\.5)?)\s?%\s?(?:off\b|discount\b|할인|쿠폰|折扣|优惠)/iu, (n) => n],
@@ -95,7 +108,7 @@ const MINUS_ZH = /减\s?(\d{1,6})\s?元?/u;
 
 /** It is in the reader's hands already. */
 const HANDED =
-  /\b(?:(?:we|i)(?:.?ve|\s+have)?\s+(?:just\s+|also\s+)?(?:added|credited|issued|applied|put|attached|included|sent|created|given|turned)|(?:has|have)\s+been\s+(?:added|credited|issued|deposited)|was\s+(?:added|credited|issued)|has\s+sent\s+you|sent\s+you|you(?:.?ve|\s+have)\s+(?:just\s+)?(?:received|been\s+given|got)|(?:we|i).?d\s+like\s+to\s+(?:offer|give|send)|please\s+(?:accept|use|enjoy)|here(?:.?s|\s+is|\s+are)\s+(?:a|an|your|the|[^\w\s]?\w{0,3}[^\w\s]?\d+)|(?:is|are)\s+yours|(?:is|are)\s+waiting\s+(?:for\s+you|in)|we.?re\s+giving\s+you|(?:popped|dropped|loaded|tucked|slipped)\s+[^.\n]{0,40}\b(?:in|into|on)\b|enclosed\s+(?:is|you)|take\s+[^.\n]{0,12}\boff\s+your\s+next|have\s+(?:a|one|this|the\s+next)\s+[^.\n]{0,30}\bon\s+us|let\s+us\s+(?:treat|make)|gift\s+from\s+(?:us|all)|(?:his|her|your)\s+(?:present|gift|reward)\b|in\s+your\s+account|in\s+the\s+app\s+already|you\s+will\s+find\s+your|we\s+do\s+have\s+something\s+for\s+you|your\s+(?:next\s+)?(?:[a-z]+\s+){1,3}is\s+(?:free|half\s+price|\d{1,2}%\s+off)|next\s+[a-z]+\s+is\s+half\s+price)\b|(?:발급|지급|적립|발송|제공|등록|충전)(?:해\s?|하여\s?)?(?:드렸|드립|드리|되었|됐|했|완료|두었)|(?:보내|넣어|준비해|준비했|담아|함께|챙겨)\s?(?:드렸|드립|드리|드려|어요|습니다)|(?:계정|쿠폰함|앱|전화번호)[에으로]{1,2}\s?(?:들어갔|들어왔|등록|넣어)|(?:을|를|권|쿠폰|코드|매)\s?(?:드립니다|드려요|드릴게요|드리는)|(?:드리는)[^.\n]{0,14}(?:쿠폰|코드|할인|이용권)|(?:님이|께서)[^.\n]{0,10}(?:보냈|보낸|보내)|선물이\s?(?:도착|있)|드릴게요|전해\s?드|쏩니다|쏠게요|마련했|마련해|(?:为|给|向)(?:您|你)[^。\n]{0,16}(?:发放|存入|赠|送|留|奉上)|(?:补|留)给(?:您|你)|(?:送|赠送|赠与|送给|补给)(?:您|你|了您|了你|下单)|(?:送|附|奉)上(?:一|[1-9])|附上[^。\n]{0,12}[一两二三\d]张|(?:您|你)(?:已)?(?:收到|获得)|(?:已|已经)(?:自动)?(?:发放|存入|放进|到账|入账)|(?:放|存)(?:进|入)(?:您|你)[^。\n]{0,4}(?:账户|帐户|账号|户口)|(?:账户|帐户)(?:里|中)?(?:加入|存入|了)|给你留了|(?:特|奉)送|为您准备|请您收下|回馈(?:您|给您)|给(?:您|你)(?:备|准备)了/iu;
+  /\b(?:(?:we|i)(?:.?ve|\s+have)?\s+(?:just\s+|also\s+)?(?:added|credited|issued|applied|put|attached|included|sent|created|given|turned)|(?:has|have)\s+been\s+(?:added|credited|issued|deposited)|was\s+(?:added|credited|issued)|has\s+sent\s+you|sent\s+you|you(?:.?ve|\s+have)\s+(?:just\s+)?(?:received|been\s+given|got)|(?:we|i).?d\s+like\s+to\s+(?:offer|give|send)|please\s+(?:accept|use|enjoy)|here(?:.?s|\s+is|\s+are)\s+(?:a|an|your|the|[^\w\s]?\w{0,3}[^\w\s]?\d+)|(?:is|are)\s+yours|(?:is|are)\s+waiting\s+(?:for\s+you|in)|we.?re\s+giving\s+you|(?:popped|dropped|loaded|tucked|slipped)\s+[^.\n]{0,40}\b(?:in|into|on)\b|enclosed\s+(?:is|you)|take\s+[^.\n]{0,12}\boff\s+your\s+next|have\s+(?:a|one|this|the\s+next)\s+[^.\n]{0,30}\bon\s+us|let\s+us\s+(?:treat|make)|gift\s+from\s+(?:us|all)|(?:his|her|your)\s+(?:present|gift|reward)\b|in\s+your\s+account|in\s+the\s+app\s+already|you\s+will\s+find\s+your|we\s+do\s+have\s+something\s+for\s+you|your\s+(?:next\s+)?(?:[a-z]+\s+){1,3}is\s+(?:free|half\s+price|\d{1,2}%\s+off)|next\s+[a-z]+\s+is\s+half\s+price|on\s+(?:us|the\s+house))\b|(?:발급|지급|적립|발송|제공|등록|충전)(?:해\s?|하여\s?)?(?:드렸|드립|드리|되었|됐|했|완료|두었)|(?:보내|넣어|준비해|준비했|담아|함께|챙겨)\s?(?:드렸|드립|드리|드려|어요|습니다)|(?:계정|쿠폰함|앱|전화번호)[에으로]{1,2}\s?(?:들어갔|들어왔|등록|넣어)|(?:을|를|권|쿠폰|코드|매)\s?(?:드립니다|드려요|드릴게요|드리는)|(?:드리는)[^.\n]{0,14}(?:쿠폰|코드|할인|이용권)|(?:님이|께서)[^.\n]{0,10}(?:보냈|보낸|보내)|선물이\s?(?:도착|있)|드릴게요|전해\s?드|쏩니다|쏠게요|마련했|마련해|(?:为|给|向|替)(?:您|你)[^。\n]{0,16}(?:发放|存入|赠|送|留|奉上)|(?:补|留)给(?:您|你)|(?:送|赠送|赠与|送给|补给)(?:您|你|了您|了你|下单)|(?:送|附|奉)上(?:一|[1-9])|(?:附|奉|送)上[^。\n]{0,12}[一两二三\d]张|(?:您|你)(?:已)?(?:收到|获得)|(?:已|已经)(?:自动)?(?:发放|存入|放进|到账|入账)|(?:放|存)(?:进|入)(?:您|你)[^。\n]{0,4}(?:账户|帐户|账号|户口)|(?:账户|帐户)(?:里|中)?(?:加入|存入|了)|给你留了|(?:特|奉)送|为您准备|请(?:您|你)?收下|回馈(?:您|给您)|给(?:您|你)(?:备|准备)了/iu;
 /** Why it is this person's: what they did, or what happened to them. */
 const CAUSE =
   /\b(?:receipt\s+(?:for|from)|sorry|apolog\w+|inconvenience|frustrat\w+|hassle|mix-?up|our\s+(?:mistake|fault|slip)|long\s+wait|delay(?:ed)?|let-?down|make\s+up\s+for|let\s+you\s+down|make\s+(?:it\s+up|this\s+right|things\s+right)|goodwill|birthday|turns\s+\d+\s+today|anniversary|one\s+year\s+in|been\s+a\s+(?:year|while)|missed\s+you|welcome\s+back|see\s+you\s+again|(?:\d+(?:st|nd|rd|th)|tenth|fifth)\s+(?:cup|visit|order|coffee)|you\s+hit\s+\d+|loyal(?:ty)?|customer\s+since|regulars?|valued\s+customer|congratulations\s+on|graduat\w+|new\s+(?:home|baby|job)|get\s+well|as\s+promised|as\s+a\s+(?:small\s+)?thank|(?:in\s+)?thanks?\s+for|has\s+sent\s+you|from\s+your\s+friend|thank\s+you\s+for|welcome\s+to|welcome!|for\s+next\s+time|your\s+(?:recent\s+|last\s+|first\s+)?(?:order|purchase|stay|visit|booking|flight|trip|claim|ticket|case|complaint|feedback|review|return|patience|birthday|anniversary|loyalty|delivery)|(?:your\s+friend|\w+)\s+(?:joined|signed\s+up)\s+(?:with|using|through))\b|죄송|미안|사과|불편을?\s?(?:드|끼)|생일|태어난|기념일|축하|환영|가족이\s?되|반가|감사|고맙|(?:도장|시간|회)[^.\n]{0,8}(?:꽉|채우|넘|모으|달성)|달성|다시\s?만나|오랜만|이사\s?도와|늦어|지연|기다리|단골|합격|입학|졸업|개업|돌잔치|님이\s?보낸|주문하신|후원|抱歉|歉意|对不起|过意不去|不便|致歉|补偿|生日|感谢|谢谢|谢意|多谢|欢迎|好久不见|满(?:了)?[一二三五十\d]+年|(?:集|储)(?:齐|满)|满三次|续订|搬新家|久等|延误|延迟|弄错|寄错|发错|心意|周年|乔迁|毕业|老顾客|老朋友|熟客|老客|会员礼|(?:赠)?送(?:了)?(?:您|你)|给(?:您|你)寄来/iu;
@@ -206,7 +219,7 @@ function worthIn(text: string, wholeMail: string): Pick<CouponFacts, "percent" |
   const match = VALUE_THEN_NOUN.exec(text) ?? NOUN_THEN_VALUE.exec(text) ?? INTO_ACCOUNT.exec(text);
   const found = match ? (match[1] ?? match[2]) : undefined;
   const value = found ? readAmount(found, wholeMail) : null;
-  return { percent: null, value: value && value.amount > 0 ? value : null };
+  return { percent: null, value: bounded(value) };
 }
 /**
  * What a few words copied from the mail say it is worth. Two amounts, or an amount
@@ -225,9 +238,12 @@ export function statedWorth(
   }
   if (bare > 0 && bare <= 100) return { percent: bare, value: null };
   const value = amounts[0] ? readAmount(amounts[0], wholeMail) : null;
-  return { percent: null, value: value && value.amount > 0 ? value : null };
+  return { percent: null, value: bounded(value) };
 }
 const HALF = /\bhalf\s+price\b|반값|半价/iu;
+/** An amount that can be kept and shown. */
+const bounded = (value: Money | null): Money | null =>
+  value && value.amount > 0 && value.amount <= MAX_WORTH ? value : null;
 const hasWorth = (worth: Pick<CouponFacts, "percent" | "value">): boolean =>
   worth.percent !== null || worth.value !== null;
 
@@ -245,6 +261,8 @@ function lastDayOf(sentences: readonly string[], at: number, from: string): stri
   const near = sentences
     .map((text, i) => ({ text, away: Math.abs(i - at) }))
     .filter(({ text, away }) => away <= DAYS_NEAR && UNTIL.test(text))
+    // How long a door code or a parcel waits is no coupon's last day.
+    .filter(({ text, away }) => away === 0 || !isAboutAccess(text) || kindOf(text) !== null)
     .sort((a, b) => a.away - b.away);
   for (const { text } of near) {
     const day = lastDayIn(text, from);
@@ -258,6 +276,27 @@ function kindOf(sentence: string): CouponKind | null {
   if (CREDIT_NOUN.test(sentence)) return "credit";
   return COUPON_NOUN.test(sentence) || FREE.test(sentence) ? "coupon" : null;
 }
+
+/** A coupon, a credit or a worth is named: more than "free". */
+const namesValue = (sentence: string, text: string): boolean =>
+  GIFT_NOUN.test(sentence) ||
+  CREDIT_NOUN.test(sentence) ||
+  COUPON_NOUN.test(sentence.replace(NOT_A_COUPON_ALONE, " ")) ||
+  hasWorth(worthIn(sentence, text));
+
+/** What a code beside this sentence can be for: something named, or free and handed over. */
+const givesValue = (sentence: string, text: string): boolean =>
+  namesValue(sentence, text) || (FREE.test(sentence) && HANDED.test(sentence));
+
+/**
+ * What a code found by somebody else (the model) is for, by the words around it, and
+ * whether `words` name a coupon or a worth. `mark`: the code as it stands in the text.
+ */
+export function codePurpose(mark: string, text: string): CodePurpose {
+  const sentences = sentencesOf(text).slice(0, MAX_SENTENCES);
+  return purposeOf(mark, sentences, (one) => givesValue(one, text));
+}
+export const isNamedValue = (words: string, text: string): boolean => namesValue(words, text);
 
 /** The mail is about an order or a payment: where a coupon of the same shop is of use. */
 const ORDER_OR_PAYMENT =
@@ -295,9 +334,18 @@ export function readCoupon(
   if (EVERYONE.test(text) || NOT_YET.test(text) || GONE.test(text) || ABOUT.test(text)) return null;
   const toMany = mail.list || isClearMarketing({ labels: [...mail.labels], subject: mail.subject });
 
+  const written = codesIn(text);
+  const codes = [...new Set([...written.labelled, ...written.loose])];
+  if (codes.length > MAX_CODES) return null;
+  const letsIn = new Set(
+    codes.filter((code) => purposeOf(code, sentences, (one) => givesValue(one, text)) === "access"),
+  );
+  const usable = (found: Iterable<string>) =>
+    new Set([...found].filter((code) => !letsIn.has(code) && code.length <= MAX_CODE_CHARS));
   // A gift card's number often stands below the giver's own words.
-  const far = codesIn(text).labelled;
-  const farCode = far.size === 1 ? [...far][0] : far.size === 0 ? (markup?.code ?? null) : null;
+  const far = usable(written.labelled);
+  const [marked] = usable(markup?.code ? [markup.code] : []);
+  const farCode = far.size === 1 ? [...far][0] : far.size === 0 ? (marked ?? null) : null;
 
   let best: { facts: CouponFacts; score: number } | null = null;
   for (const { at, sentence, kind } of offers) {
@@ -309,8 +357,10 @@ export function readCoupon(
     const around = near.join("\n");
     const { labelled, loose } = codesIn(around);
     // Several codes to choose from is a flyer or a batch.
-    if (labelled.size > 1 || CODE_LIST.test(around)) return null;
-    const code = [...labelled][0] ?? (loose.size === 1 ? [...loose][0] : null) ?? farCode ?? null;
+    const [ofCoupon, unlabelled] = [usable(labelled), usable(loose)];
+    if (ofCoupon.size > 1 || CODE_LIST.test(around)) return null;
+    const code =
+      [...ofCoupon][0] ?? (unlabelled.size === 1 ? [...unlabelled][0] : null) ?? farCode ?? null;
     const own = worthIn(sentence, text);
     const worth = hasWorth(own) ? own : worthIn(around, text);
     const free = FREE.test(sentence);
@@ -318,7 +368,10 @@ export function readCoupon(
     const handed = HANDED.test(sentence) ? 3 : HANDED.test(around) ? 2 : 0;
     const cause = CAUSE.test(around) ? 2 : CAUSE.test(text) ? 1 : 0;
     // An offer nobody handed over and no code goes with, or a list's without a reason.
-    if (handed === 0 && code === null) continue;
+    const named = hasWorth(worth) || namesValue(sentence, text);
+    if (handed === 0 && (code === null || !named)) continue;
+    // "Your free ticket, entry code …": the free thing is what the code lets in to.
+    if (!named && letsIn.size > 0) continue;
     if (toMany && cause === 0) continue;
     const score =
       handed +

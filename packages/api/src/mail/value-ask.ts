@@ -23,7 +23,15 @@ import { parseLlmJson } from "../llm/llm-json.js";
 import type { CompletionOptions } from "../llm/openai.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { confirmedTotal } from "./bill-total.js";
-import { type CouponFacts, type CouponKind, codesIn, statedWorth } from "./coupon-facts.js";
+import {
+  type CouponFacts,
+  type CouponKind,
+  codePurpose,
+  codesIn,
+  isNamedValue,
+  MAX_CODE_CHARS,
+  statedWorth,
+} from "./coupon-facts.js";
 import { simplified } from "./han-text.js";
 import { findMoney, type Money } from "./money-text.js";
 import { type Complete, cutText, MODEL_READ_DEFAULT_MODEL } from "./quote-request-model-read.js";
@@ -265,11 +273,18 @@ function giftFrom(
   const worth = standing(given.worth, own);
   const lastDay = statedDay({ until: given.until, day: given.day }, text, receivedDay);
   if (lastDay !== null && lastDay < receivedDay) return null;
+  const plain = simplified(text);
   const at = codeNumber(given.code);
+  let code = at === null ? null : (mail.codes[at - 1] ?? null);
+  // A code that opens a door or an account is not kept, and alone it gives nothing.
+  if (code !== null && codePurpose(`[CODE ${at}]`, plain) === "access") {
+    if (!worth && !isNamedValue(simplified(String(given.words)), plain)) return null;
+    code = null;
+  }
   return {
     kind,
-    ...(worth ? statedWorth(simplified(worth), simplified(text)) : { percent: null, value: null }),
-    code: at === null ? null : (mail.codes[at - 1] ?? null),
+    ...(worth ? statedWorth(simplified(worth), plain) : { percent: null, value: null }),
+    code: code !== null && code.length > MAX_CODE_CHARS ? null : code,
     lastDay,
   };
 }

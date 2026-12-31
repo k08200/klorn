@@ -92,6 +92,16 @@ describe("the cost of one mail", () => {
     expect(Math.max(...costs)).toBeLessThan(LIMIT_MS);
   });
 
+  it("a mail full of codes, each another", () => {
+    const line = (i: number) =>
+      `Your coupon code ${(i * 7919).toString(36).toUpperCase()}-A${i} is`;
+    for (const separator of [" ", "\n"]) {
+      const body = Array.from({ length: 1_500 }, (_, i) => line(i)).join(separator);
+      expect(cost(all("Thanks for your order: a coupon", body))).toBeLessThan(LIMIT_MS);
+      expect(cost(asked("Thanks for your order: a coupon", body))).toBeLessThan(LIMIT_MS);
+    }
+  });
+
   it.each(HOSTILE)("%j repeated, with and without line breaks", (piece) => {
     for (const unit of [piece, `${piece}\n`]) {
       const body = unit.repeat(20_000).slice(0, 50_000);
