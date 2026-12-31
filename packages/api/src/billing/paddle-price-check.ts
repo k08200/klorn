@@ -22,6 +22,7 @@
 
 import { logDbFailure } from "../report-db-failure.js";
 import { captureError } from "../sentry.js";
+import { expectationForPlanPrice, PLAN_PRICES } from "./plan-prices.js";
 
 /** Minor units per major unit. Paddle returns amounts as integer cents. */
 const CENTS_PER_DOLLAR = 100;
@@ -68,14 +69,16 @@ export interface PriceExpectation {
   cents: number;
   /** The amount as the surface writes it, for messages ("$29.99"). */
   label: string;
-  /** How often it bills: every surface says "per month" or "per year". */
-  interval: "month" | "year";
-  /** The trial every surface promises, in days; null when none is promised (not checked). */
+  /** How often it bills: "per month", "per year", or "once" for a one-time purchase. */
+  interval: "month" | "year" | "once";
+  /** The trial every surface promises, in days; 0 when the price must have none; null: not checked. */
   trialDays: number | null;
   /** The env var that wires this price, named when it is archived. */
   envName: string;
   /** Quantities checkout and seat changes send; the price must allow all of them. Unset: not checked. */
   quantity?: { min: number; max: number };
+  /** Say nothing about a tax mode that leaves the choice to the account. */
+  quiet?: boolean;
 }
 
 /**
@@ -103,6 +106,39 @@ export function comparePaddlePrice(opts: { advertised: string; price: unknown })
     trialDays: EXPECTED_TRIAL_DAYS,
     envName: "PADDLE_PRO_PRICE_ID",
   });
+}
+
+/**
+ * The configured Pro price against what may be sold as Pro right now: what the
+ * pages say, or the reduced price that replaces it (plan-prices.ts).
+ *
+ * The switch from the old price to the new one has two halves that cannot land
+ * in the same second, the setting on the server and the pages. While the pages
+ * still quote the old amount both prices are right, because the new one never
+ * bills above the quote; `note` says that the pages are to follow. Once the
+ * pages quote the new amount, the old price is a mismatch like any other.
+ */
+export function compareProPaddlePrice(opts: {
+  advertised: string;
+  price: unknown;
+}): PriceComparison & { note?: string } {
+  const amount = Number((opts.price as PaddlePriceShape | null)?.unit_price?.amount);
+  const next = PLAN_PRICES.pro;
+  let advertisedCents: number;
+  try {
+    advertisedCents = Math.round(parseAdvertisedAmount(opts.advertised) * CENTS_PER_DOLLAR);
+  } catch {
+    return comparePaddlePrice(opts);
+  }
+  if (amount !== next.cents || advertisedCents < next.cents) return comparePaddlePrice(opts);
+  const result = comparePriceObject(opts.price, expectationForPlanPrice("pro"));
+  if (!result.ok || advertisedCents === next.cents) return result;
+  return {
+    ...result,
+    note:
+      `it is the new ${formatCents(next.cents)} price, without a trial, while the pages ` +
+      `still say ${opts.advertised} and promise ${EXPECTED_TRIAL_DAYS} free days: publish the new pages now`,
+  };
 }
 
 type PaddlePriceShape = {
@@ -155,6 +191,13 @@ function cycleProblems(price: PaddlePriceShape, expected: PriceExpectation): str
   // $29.99 on a yearly cycle, or a null cycle (one-time charge), matches on
   // amount and is still the wrong product.
   const cycle = price.billing_cycle;
+  if (expected.interval === "once") {
+    if (!cycle) return [];
+    return [
+      `Paddle bills every ${String(cycle.frequency)} ${String(cycle.interval)}(s), ` +
+        "but this is sold as a one-time purchase",
+    ];
+  }
   if (!cycle) {
     return [
       `Paddle price has no billing_cycle — it is a one-time charge, but every surface says per ${expected.interval}`,
@@ -175,6 +218,13 @@ function trialProblems(price: PaddlePriceShape, expected: PriceExpectation): str
   // createPaddleCheckout sends only price_id and quantity, so a price without
   // a trial bills immediately while the pages promise seven free days.
   const trial = price.trial_period;
+  if (expected.trialDays === 0) {
+    if (!trial) return [];
+    return [
+      `Paddle price has a trial of ${String(trial.frequency)} ${String(trial.interval)}(s), ` +
+        "but this price must have none: the free days are Klorn's own, before any checkout",
+    ];
+  }
   if (!trial) {
     return [
       `Paddle price has no trial_period, but every price surface promises a ` +
@@ -236,7 +286,7 @@ export function comparePriceObject(raw: unknown, expected: PriceExpectation): Pr
       'Paddle tax_mode is "external" — tax is added on top of the quoted price, ' +
         "so the customer pays more than any page says",
     );
-  } else if (price.tax_mode === "account_setting") {
+  } else if (price.tax_mode === "account_setting" && !expected.quiet) {
     console.log(
       "[PADDLE] price tax_mode is account_setting — inclusive vs exclusive is set " +
         "on the account and cannot be confirmed from the price object",
@@ -324,7 +374,7 @@ export async function checkPaddlePriceMatchesAdvertised(opts: {
   if (body === null) return null;
 
   if (sandbox) {
-    const result = comparePaddlePrice({
+    const result = compareProPaddlePrice({
       advertised: opts.advertised,
       price: (body as { data?: unknown })?.data,
     });
@@ -337,7 +387,7 @@ export async function checkPaddlePriceMatchesAdvertised(opts: {
   }
 
   const price = (body as { data?: unknown })?.data;
-  const result = comparePaddlePrice({ advertised: opts.advertised, price });
+  const result = compareProPaddlePrice({ advertised: opts.advertised, price });
 
   if (!result.ok) {
     const summary = `[PADDLE] advertised price and Paddle price disagree: ${result.problems.join(" | ")}`;
@@ -346,6 +396,8 @@ export async function checkPaddlePriceMatchesAdvertised(opts: {
       tags: { scope: "billing.paddle.price_mismatch" },
       extra: { priceId, advertised: opts.advertised, problems: result.problems },
     });
+  } else if (result.note) {
+    console.warn(`[PADDLE] price ${priceId} is accepted, but ${result.note}.`);
   } else {
     console.log(`[PADDLE] price ${priceId} matches the advertised ${opts.advertised}.`);
   }
@@ -379,7 +431,7 @@ export function checkPaddlePriceEvent(opts: {
   // checkout actually uses can put us in breach of what the pages say.
   if (!priceId || eventPriceId !== priceId) return null;
 
-  const result = comparePaddlePrice({ advertised: opts.advertised, price: opts.data });
+  const result = compareProPaddlePrice({ advertised: opts.advertised, price: opts.data });
   if (!result.ok) {
     const summary =
       `[PADDLE] price ${priceId} was edited and no longer matches the advertised ` +
@@ -389,6 +441,8 @@ export function checkPaddlePriceEvent(opts: {
       tags: { scope: "billing.paddle.price_edited_mismatch" },
       extra: { priceId, advertised: opts.advertised, problems: result.problems },
     });
+  } else if (result.note) {
+    console.warn(`[PADDLE] price ${priceId} was edited and is accepted, but ${result.note}.`);
   } else {
     console.log(`[PADDLE] price ${priceId} was edited and still matches ${opts.advertised}.`);
   }

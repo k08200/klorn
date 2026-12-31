@@ -99,3 +99,27 @@ Founder steps:
 The landing already says $29.99/mo with a 7-day trial (all 3 locales: en,
 ko, zh). Keep the price string, the Paddle price, and `TRIAL_DAYS` in sync —
 three places, one number.
+
+### The prices of the plans of 31 Dec 2026
+
+Pro $19.99 a month, Max $49.99 a month, extra usage $10.00 once
+(`packages/api/src/billing/plan-prices.ts`). None has a trial on the price: the
+free days are Klorn's own, without a card. A script looks at the account and
+makes what is missing. Its first line says whether it speaks to the sandbox or
+to the real account.
+
+```bash
+cd /opt/klorn
+sudo docker compose exec api node packages/api/dist/scripts/paddle-prices.js            # only looks
+sudo docker compose exec api node packages/api/dist/scripts/paddle-prices.js --create   # makes what is missing
+```
+
+It copies tax and quantity from the price in `PADDLE_PRO_PRICE_ID`, never
+changes or archives an existing price, and prints the lines for the server's
+settings at the end. A second run makes nothing. The API key needs to read
+products, prices, notification settings and subscriptions, and to write
+products and prices for `--create`.
+
+Put `PADDLE_PRO_PRICE_ID` on the new price only together with the new pages.
+Move the former id to `PADDLE_PRO_PRICE_IDS_OLD`. The boot check accepts both
+Pro prices while the pages say $29.99, and only $19.99 once they say so.
