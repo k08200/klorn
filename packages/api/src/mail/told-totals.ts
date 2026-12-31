@@ -5,8 +5,8 @@
  *
  * One AnalyticsEvent row per mail and source, under an id made from the mail's, so a
  * look-up is by primary key and a mail is never asked about twice. No amount and no mail
- * text is kept: only where in the mail the total stands and its currency, and it is checked against the
- * mail again each time it is read.
+ * text is kept: only where in the mail the total stands and its currency, and it is
+ * checked against the mail again each time it is read.
  */
 
 import { valueAskOpenTo } from "../config.js";

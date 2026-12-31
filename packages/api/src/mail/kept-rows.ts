@@ -70,6 +70,10 @@ export async function showable<Row extends KeptRow>(
     .map((row) => ({ ...row, mailHere: here.has(row.emailId) }));
 }
 
+/** Whether an action on mails takes what was kept of them: not archiving, nor auto-tidy. */
+export const takesKept = (action: string, source: string): boolean =>
+  (action === "trash" || action === "spam") && source !== "AUTOMATION";
+
 /**
  * The user deleted these mails in Klorn, or marked them as spam; `batchId` is the action
  * that did, when it was one on several. No query while nothing is kept for the user.
@@ -86,9 +90,9 @@ export async function dropKeptOfDeleted(
     if (batchId) {
       const batch = await prisma.mailActionBatch.findUnique({
         where: { id: batchId },
-        select: { source: true },
+        select: { action: true, source: true },
       });
-      if (batch?.source === "AUTOMATION") return;
+      if (batch && !takesKept(batch.action, batch.source)) return;
     }
     await dropKept(userId, emailIds, { openOnly: true });
   } catch (err) {

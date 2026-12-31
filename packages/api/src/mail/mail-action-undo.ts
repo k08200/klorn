@@ -20,6 +20,7 @@ import { prisma } from "../db.js";
 import { track } from "../handover/running-work.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
+import { takesKept } from "./kept-rows.js";
 import { INLINE_LIMIT, relabelRows, UNDO_STEP_OF } from "./mail-action-apply.js";
 import { runInBackground, STALE_CLAIM_MS } from "./mail-action-drain.js";
 import { LEAVES_INBOX, MAIL_ACTIONS, type MailAction, settleItems } from "./mail-action-ledger.js";
@@ -48,6 +49,8 @@ interface UndoBatch {
   id: string;
   userId: string;
   action: MailAction;
+  /** It took what was kept of its mails with them (kept-rows.ts). */
+  tookKept: boolean;
   createdAt: Date;
 }
 
@@ -58,12 +61,11 @@ export const UNDO_ITEM_STATUSES = ["DONE", "UNDO_FAILED"];
 async function resyncOne(
   userId: string,
   target: RestoreTarget,
-  action: MailAction,
+  keepAgain: boolean,
 ): Promise<boolean> {
-  // Trash and spam took what was kept of the mail (kept-rows.ts); archive did not.
   const options = {
     restoreEmailId: target.emailId,
-    ...(action === "archive" ? {} : { keepAgain: true }),
+    ...(keepAgain ? { keepAgain } : {}),
   };
   if (target.provider === "GOOGLE") {
     const { syncEmailByGmailId } = await import("./email-sync.js");
@@ -125,7 +127,7 @@ async function restoreLocal(batch: UndoBatch, restored: RestoreTarget[]): Promis
   let late = 0;
   for (const target of restored) {
     try {
-      if (await resyncOne(batch.userId, target, batch.action)) back.push(target.emailId);
+      if (await resyncOne(batch.userId, target, batch.tookKept)) back.push(target.emailId);
       else late += 1;
     } catch (err) {
       late += 1;
@@ -243,13 +245,21 @@ export async function undoMailBatch(
   const now = options.now ?? new Date();
   const found = await prisma.mailActionBatch.findFirst({
     where: { id: batchId, userId },
-    select: { action: true, status: true, undoneAt: true, undoExpiresAt: true, createdAt: true },
+    select: {
+      action: true,
+      source: true,
+      status: true,
+      undoneAt: true,
+      undoExpiresAt: true,
+      createdAt: true,
+    },
   });
   if (!found) return { kind: "not_found" };
   const batch: UndoBatch = {
     id: batchId,
     userId,
     action: found.action as MailAction,
+    tookKept: takesKept(found.action, found.source),
     createdAt: found.createdAt,
   };
   // An unsubscribe is in the ledger too (unsubscribe-ledger.ts), but nothing undoes it.

@@ -15,7 +15,7 @@ const db = vi.hoisted(() => ({
   attentionItem: { findMany: vi.fn(async () => []) },
   attentionFacts: { findMany: vi.fn(async () => []) },
   sentMessage: { findMany: vi.fn(async () => []), findFirst: vi.fn(async () => null) },
-  emailMessage: { findFirst: vi.fn(async () => null) },
+  emailMessage: { findFirst: vi.fn(async () => null), findMany: vi.fn(async () => []) },
   notification: { create: vi.fn(async (_args: unknown) => ({ id: "n1" })) },
   keptCoupon: {
     findMany: vi.fn(async (): Promise<unknown[]> => []),
@@ -42,6 +42,9 @@ const mail = {
 const row = {
   id: "c1",
   userId: "u1",
+  emailId: "m1",
+  address: "help@northwind.example",
+  linkedInboxAccountId: null,
   sender: "Northwind",
   kind: "coupon",
   percent: 15,

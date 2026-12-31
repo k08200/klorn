@@ -207,9 +207,7 @@ async function commitChunk(
     await applyLocal(db, claim.ids.userId, action, done);
     await claim.finish?.(db, outcomes);
   }, INTERACTIVE_TX_OPTIONS);
-  if (action === "trash" || action === "spam") {
-    await dropKeptOfDeleted(claim.ids.userId, done, claim.ids.batchId);
-  }
+  await dropKeptOfDeleted(claim.ids.userId, done, claim.ids.batchId);
   return done;
 }
 
