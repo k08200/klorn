@@ -303,7 +303,8 @@ test.describe("phone 393×852", () => {
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
 
-  test("swipe left asks for Later, swipe right is Done", async ({ page }) => {
+  test("swipe left asks for Later, swipe right is Done", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "a finger can only be moved over CDP");
     await openList(page);
     const later = page.waitForRequest(
       (req) => req.method() === "POST" && new URL(req.url()).pathname === "/api/email/e-2/later",
@@ -322,7 +323,8 @@ test.describe("phone 393×852", () => {
     expect(JSON.parse(request.postData() ?? "{}")).toMatchObject({ action: "archive" });
   });
 
-  test("with reduced motion a swipe still runs its action", async ({ page }) => {
+  test("with reduced motion a swipe still runs its action", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "a finger can only be moved over CDP");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openList(page);
     const done = page.waitForRequest(
