@@ -7,6 +7,8 @@
 #                                 side is the way back, while that one still runs
 #   switch.sh status              who is live, and where Caddy sends the users
 #   switch.sh stop-old            stops the side that is not live
+#   switch.sh no-dump <a|b>       waits until no backup of the database runs, asked
+#                                 through this side. "to" does it by itself
 #
 # /opt/klorn/sides says how to reach both, e.g.
 #   A_BOX=klorn-api-1  A_AT=api:3001         A_RUN=
@@ -18,6 +20,8 @@ set -uo pipefail
 DIR=${KLORN_DIR:-/opt/klorn}
 WAIT=${STOP_WAIT:-90}
 OVER=${CLOSE_OVER:-10}
+# How long a running backup is waited for. "no": not asked at all.
+DUMP=${DUMP_WAIT:-300}
 # shellcheck source=/dev/null
 . "$DIR/sides" || { echo "NOTHING DONE: no $DIR/sides"; exit 1; }
 say() { echo "$(date -u +%H:%M:%S.%3N) $*"; }
@@ -36,7 +40,38 @@ order() {
 }
 role() { order "$1" GET /role 2>/dev/null | sed -nE 's/.*"role":"([a-z]+)".*/\1/p'; }
 
+# The pooler takes 15 connections: both sides hold theirs during a switch, a backup
+# comes on top. pg_dump cannot be told by its name, because behind the pooler every
+# connection carries the pooler's name. But from start to end it holds a read lock on
+# every table, which nothing else does. So half of all tables in one hand is a backup.
+dump() {
+	local run; run=$(v "$1" RUN)
+	timeout 40 ${run:-env} docker exec -i -w /app/packages/api "$(v "$1" BOX)" node - <<-'JS' 2>/dev/null | grep -xE 'DUMP|free'
+		const { PrismaClient } = require("@prisma/client");
+		const u = new URL(process.env.DATABASE_URL); u.searchParams.set("connection_limit", "1");
+		const p = new PrismaClient({ datasourceUrl: u.href });
+		p.$queryRawUnsafe(`with t as (select c.oid from pg_class c join pg_namespace n on n.oid = c.relnamespace
+		    where n.nspname = 'public' and c.relkind = 'r'),
+		  h as (select count(distinct l.relation) n from pg_locks l join t on t.oid = l.relation
+		    where l.mode = 'AccessShareLock' and l.database = (select oid from pg_database where datname = current_database()) group by l.pid)
+		  select coalesce(max(n), 0) * 2 >= (select count(*) from t) d from h`)
+		  .then((r) => { console.log(r[0].d ? "DUMP" : "free"); process.exit(0); }).catch(() => process.exit(1));
+	JS
+}
+no_dump() {
+	local x s=$SECONDS told=
+	[ "$DUMP" = no ] && return 0
+	while :; do
+		x=$(dump "$1") || x=$(dump "$1") || { echo "NOTHING DONE: the database does not say whether a backup runs"; return 1; }
+		[ "$x" = free ] && return 0
+		[ $((SECONDS - s)) -lt "$DUMP" ] || { echo "NOTHING DONE: a backup still runs after $DUMP s, try again when it has ended"; return 1; }
+		[ -n "$told" ] || { say "WAITING: a backup of the database runs"; told=1; }
+		sleep 5
+	done
+}
+
 case "${1:-}" in
+no-dump) [[ ${2:-} =~ ^[ab]$ ]] || { echo "NOTHING DONE: switch.sh no-dump <a|b>"; exit 1; }; no_dump "$2"; exit $? ;;
 status)
 	for s in a b; do r=$(role $s); echo "$s ($(v $s AT)): ${r:-no answer}"; done
 	echo "users go to: $("$DIR/front.sh" show)"
@@ -53,7 +88,7 @@ stop-old)
 	echo "NOT STOPPED: $old"; exit 1
 	;;
 to) ;;
-*) echo "usage: switch.sh to <a|b> <commit> | status | stop-old"; exit 1 ;;
+*) echo "usage: switch.sh to <a|b> <commit> | status | stop-old | no-dump <a|b>"; exit 1 ;;
 esac
 
 new=${2:-}; commit=${3:-}
@@ -65,6 +100,7 @@ old=$(other "$new")
 [[ $(role "$new") =~ ^(standby|stopped)$ ]] || { say "NOTHING DONE: $new does not wait"; exit 1; }
 [ "$("$DIR/front.sh" show)" = "$(v "$old" AT)" ] || { say "NOTHING DONE: users do not go to $old"; exit 1; }
 "$DIR/front.sh" check "$(v "$new" AT)" "$commit" || exit 1
+no_dump "$old" || exit 1
 # A process that has just started is slow at first. Asked three times at most: each
 # time sorts two made-up mails, and one process may sort 3 a minute and 10 a day.
 for n in 1 2 3; do
