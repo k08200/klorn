@@ -150,6 +150,8 @@ async function contrasts(page: Page, selector: string) {
           width,
           height,
           color: getComputedStyle(el).color,
+          // For a failure's text: what it is, where it stands, what lies there.
+          at: `${el.className} ${Math.round(left)},${Math.round(top)} ${Math.round(width)}x${Math.round(height)} on ${spots.map((spot) => `${spot?.tagName}.${spot?.className}`).join(" | ")} fill ${getComputedStyle(el).backgroundImage}`,
         },
       ];
     }),
@@ -195,7 +197,7 @@ async function contrasts(page: Page, selector: string) {
           const ratio = (Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05);
           worst = Math.min(worst, ratio);
         }
-        return { text: t.text, ratio: Math.round(worst * 100) / 100 };
+        return { text: t.text, ratio: Math.round(worst * 100) / 100, at: worst < 4.5 ? t.at : "" };
       });
     },
     { png, texts },
@@ -203,7 +205,7 @@ async function contrasts(page: Page, selector: string) {
 }
 
 const WORDS =
-  ".ph-letter-subject, .ph-letter-body p, .ph-question, .ph-why, .ph-nav-item > span:first-of-type, .ph-search > span, .ph-strip .ph-name, .ph-strip .ph-topic, .ph-strip .ph-when, .ph-group-label, .ph-choice b, .ph-choice-text, .ph-ask-chip, .ph-primary, .ph-ghost, [data-tab-label]";
+  ".ph-letter-subject, .ph-letter-body p, .ph-question, .ph-why, .ph-nav-item > span:first-of-type, .ph-search > span, .ph-strip .ph-name, .ph-strip .ph-topic, .ph-strip .ph-when, .ph-group-label, .ph-choice b, .ph-choice-text, .ph-ask-chip, .ph-primary, .ph-ghost, [data-tab-label], #main h1, #main button:not(:has(*))";
 
 for (const [width, height] of [
   [1655, 875],
