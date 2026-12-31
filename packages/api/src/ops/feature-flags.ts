@@ -33,7 +33,7 @@ const FALSY = new Set(["false", "0", "off", "no"]);
 
 /** Dynamic env flag as its reading site interprets it. Pure over `env`. */
 export function dynamicFlag(env: NodeJS.ProcessEnv, key: string): boolean {
-  return TRUTHY.has((env[key] ?? "").toLowerCase());
+  return TRUTHY.has((env[key] ?? "").trim().toLowerCase());
 }
 
 export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): FlagsReport {
@@ -332,8 +332,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       HTML_BODY_PRUNE_ENABLED: trueOrOneFlag(env, "HTML_BODY_PRUNE_ENABLED"),
       // The brake of all background work (scheduler-heartbeat.ts), and the pause
       // of the audit clean-up (org/audit-retention.ts).
-      BACKGROUND_AGENTS_DISABLED: trueOrOneFlag(env, "BACKGROUND_AGENTS_DISABLED"),
-      ORG_AUDIT_RETENTION_DISABLED: trueOrOneFlag(env, "ORG_AUDIT_RETENTION_DISABLED"),
+      BACKGROUND_AGENTS_DISABLED: dynamicFlag(env, "BACKGROUND_AGENTS_DISABLED"),
+      ORG_AUDIT_RETENTION_DISABLED: dynamicFlag(env, "ORG_AUDIT_RETENTION_DISABLED"),
     },
     configured: {
       GMAIL_PUBSUB_TOPIC: Boolean(env.GMAIL_PUBSUB_TOPIC),
