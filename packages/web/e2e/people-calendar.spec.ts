@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import {
   expect,
   FLAGS_ON,
@@ -213,6 +213,55 @@ test("seven days from today, with the deadlines read from mail", async ({ page }
   await expect(contract).toHaveAttribute("href", /^\/email\/e-1\?/);
   await shot(page, "people-calendar-ko-1600");
 });
+
+/** The part of a mark that shows: whole, below the days, above the notice. */
+const placeOf = (mark: Locator) =>
+  mark.evaluate((el) => {
+    const words = el.querySelector("span") as HTMLElement;
+    const box = words.getBoundingClientRect();
+    const grid = el.closest(".ph-cal-grid") as HTMLElement;
+    const head = grid.firstElementChild as HTMLElement;
+    const notice = document.querySelector("#klorn-notices > *");
+    const card = notice?.getBoundingClientRect();
+    const on = document.elementFromPoint(box.left + 20, box.top + box.height / 2);
+    return {
+      underDays: box.top >= head.getBoundingClientRect().bottom,
+      inGrid: box.bottom <= Math.min(grid.getBoundingClientRect().bottom, innerHeight),
+      overNotice: !card || card.height === 0 || box.bottom <= card.top,
+      onTop: on === words || words.contains(on),
+    };
+  });
+const IN_SIGHT = { underDays: true, inGrid: true, overNotice: true, onTop: true };
+
+for (const [width, height] of [
+  [1440, 900],
+  [1366, 650],
+  [1366, 520],
+] as const) {
+  for (const asks of [false, true]) {
+    test(`today's deadline is in sight, ${width}x${height}, ${asks ? "with" : "without"} a notice`, async ({
+      page,
+    }) => {
+      // The card that offers notifications stands while they are not decided on.
+      await page.addInitScript(
+        (permission) => {
+          Object.defineProperty(Notification, "permission", { get: () => permission });
+        },
+        asks ? "default" : "denied",
+      );
+      await open(page, { width, height });
+      const mark = due(page).filter({ hasText: "박서연님께 답장" });
+      await expect(mark).toBeVisible();
+      const card = page.locator("#klorn-notices > *");
+      // It comes a little later than the calendar. A low window has no room for it.
+      if (asks) await expect(card.first()).toBeAttached();
+      if (asks && height >= 700) await expect(card.first()).toBeVisible();
+      else await expect(card.filter({ visible: true })).toHaveCount(0);
+      await expect.poll(() => placeOf(mark)).toEqual(IN_SIGHT);
+      await shot(page, `people-calendar-today-${height}-${asks ? "notice" : "plain"}`);
+    });
+  }
+}
 
 for (const height of [900, 520]) {
   test(`a deadline before nine opens in sight, not under the header, ${height}`, async ({

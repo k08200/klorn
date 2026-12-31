@@ -134,8 +134,11 @@ for (const [name, mailV3] of [
     test("a refusal is said at once in words, and the mail stays", async ({
       page,
       consoleGuard,
+      browserName,
     }) => {
       consoleGuard.allow(/501/);
+      // The same refusal in Firefox's console: it prints no text of an Error.
+      if (browserName === "firefox") consoleGuard.allow(/^\[client error\] Error JSHandle@object$/);
       // The connection was removed after the list was read.
       const sent = await write(page, mailV3, [inbox({})], { refuse: true, lang: "ko" });
       await press(page, mailV3);

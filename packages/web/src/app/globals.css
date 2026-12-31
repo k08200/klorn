@@ -1275,6 +1275,12 @@ body:has([data-update-card]) #klorn-missing-files {
     display: none;
   }
 }
+/* A low calendar needs its hours: a question can wait, a new version is shown. */
+@media (height < 700px) {
+  body:has(.ph-cal-grid) #klorn-notices:not(:has([data-update-card])) > * {
+    display: none;
+  }
+}
 /* The window of a new mail stands at the bottom right: they stand beside it. */
 @media (width >= 37.5rem) {
   body:has([data-docked-compose]) #klorn-notices {

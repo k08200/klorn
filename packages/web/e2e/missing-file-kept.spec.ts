@@ -126,13 +126,17 @@ for (const worker of ["block", "allow"] as const) {
       expect(site.askedBefore).toBe(3);
     });
 
-    test("still missing: the line, no reload, and the button heals it later", async ({ page }) => {
+    test("still missing: the line, no reload, and the button heals it later", async ({
+      page,
+      browserName,
+    }) => {
       site.missing = Number.POSITIVE_INFINITY;
       await page.goto(`${site.url}/login`);
       await expect(line(page)).toBeVisible({ timeout: 20_000 });
       await page.waitForTimeout(4_000);
       expect(await loads(page)).toBe(1);
-      expect(site.asked).toBe(3);
+      // Without the worker WebKit may ask once more by itself.
+      expect(browserName === "webkit" && worker === "block" ? [3, 4] : [3]).toContain(site.asked);
 
       site.missing = 0;
       await line(page).getByRole("button", { name: "다시 불러오기" }).click();

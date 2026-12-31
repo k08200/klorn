@@ -230,6 +230,9 @@ export function SendCard({
       )}
       {error && (
         <p role="alert" className="ph-send-error">
+          {ownSend.headingFor(error) && (
+            <b className="block font-semibold">{ownSend.headingFor(error)}</b>
+          )}
           {error}
         </p>
       )}
