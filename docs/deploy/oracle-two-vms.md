@@ -63,6 +63,15 @@ Once. Nothing here touches the running API, except step 5.
    to `/opt/klorn`: `front.sh`, `switch.sh`, `link.sh`, `sides.sh`, `mend.sh`,
    `roles.py`, `compose.two.yml` and the `Caddyfile`. Write the Caddyfile in place (`cat new > Caddyfile`): it is
    mounted as a single file, and a replaced one is not seen.
+
+   Caddy can be told in two ways which side answers. With the Caddyfile alone it
+   has to load it anew at every switch. With the file `front/to` it only reads one
+   word at every request, and no connection is closed. For that, once: put
+   `COMPOSE_FILE=compose.yml:compose.two.yml` in `.env`, make Caddy's container
+   anew inside a stop (`docker compose up -d --no-deps caddy`), then
+   `sudo /opt/klorn/front.sh way file`. The way back at any time, without a stop:
+   `sudo /opt/klorn/front.sh way reload`. After a new Caddyfile the way has to be
+   chosen again, because the file in the repository names VM a.
 3. **The line.** One rule in the VCN's security list: UDP, destination port
    51820, source **a's private address with /32**, never `0.0.0.0/0`. Then:
 
@@ -198,6 +207,9 @@ before the version is tried again.
 - **VM b while it is live**: users get errors until its API is up again. It finds
   its own name in the database and goes on as live.
 - **Caddy**: no change of side.
+- **The word in `front/to` is wrong or missing** (somebody wrote it by hand, a full
+  disk): reads wait, writes get an error. `sudo /opt/klorn/mend.sh` puts back the
+  side that says it is live, and says so. No restart is needed.
 
 ## What was tested, and what was not
 

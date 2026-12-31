@@ -136,7 +136,7 @@ take_over() {
 mark() {
 	local n m r
 	for n in 1 2 3 4; do
-		m=$("$DIR/mend.sh"); r=$?
+		m=$(MEND_FRONT=no "$DIR/mend.sh"); r=$?
 		[ $r = 0 ] && return 0
 		[ $r = 1 ] && break
 		[ $n = 4 ] || sleep 20

@@ -15,8 +15,12 @@
 # in the database or an API is starting. The VM with the public address sees both
 # containers, the other one only its own.
 #
+# On the VM with Caddy it also looks each time at the word that says which side
+# answers the users (front.sh). If it is neither of the two, the side that really
+# holds the work is put back, and that is said.
+#
 # Exit 0: nothing open. 1: a mark is there, or nothing was done.
-# 2: no answer, or something is still at work.
+# 2: no answer, something is still at work, or the users go nowhere.
 set -uo pipefail
 cd "${KLORN_DIR:-/opt/klorn}" || exit 2
 [ "$(id -u)" = 0 ] || { echo "NOTHING DONE: run as root"; exit 1; }
@@ -57,6 +61,11 @@ starting() {
 	fi
 }
 
+if [ -z "${MEND_FRONT:-}" ] && [ -r sides ] && [ -s Caddyfile ]; then
+	f=$(./front.sh mend); r=$?
+	[[ $f == OK* ]] || echo "$f" >&2
+	[ $r != 2 ] || exit 2
+fi
 [ -r sides ] || echo "NOTE: only the API on this VM is seen from here, not the one on the other VM" >&2
 found=$(look); [ -n "$found" ] || found=unknown
 if [ "$found" = LOCKED ]; then
