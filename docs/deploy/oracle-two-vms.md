@@ -66,7 +66,8 @@ Once. Nothing here touches the running API, except step 5.
 
    Caddy can be told in two ways which side answers. With the Caddyfile alone it
    has to load it anew at every switch. With the file `front/to` it only reads one
-   word at every request, and no connection is closed. For that, once: put
+   word at every request, and no connection is closed. For that, once, when
+   `/opt/klorn/sides` is written (it names the two right words): put
    `COMPOSE_FILE=compose.yml:compose.two.yml` in `.env`, make Caddy's container
    anew inside a stop (`docker compose up -d --no-deps caddy`), then
    `sudo /opt/klorn/front.sh way file`. The way back at any time, without a stop:

@@ -58,7 +58,9 @@ if [ "${1:-}" = way ]; then
 	case "${2:-}" in
 	file)
 		[ "$(line)" != "$FILE" ] || { echo "ALREADY: file, users go to $old"; exit 0; }
-		[[ $old == *:3001 ]] || stop "the port must be 3001, it is $old"
+		# Without it no word could be told from a wrong one.
+		[ -r "$DIR/sides" ] || stop "no $DIR/sides yet, it names the two sides"
+		{ [[ $old == *:3001 ]] && known "$old"; } || stop "$old is not one of the two sides with port 3001"
 		word "${old%:3001}" || stop "the word was not written"
 		seen "${old%:3001}" || stop "Caddy does not see the folder: make its container anew with compose.two.yml"
 		load "$FILE" ;;
