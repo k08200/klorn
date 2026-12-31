@@ -3,7 +3,7 @@
 # API's settings file (docs/deploy/own-database.md). Run as root, on a and on b.
 #
 #   use-database.sh own [--force]    our own Postgres, wherever its primary is now
-#   use-database.sh back [--force]   the line as it was before the last "own"
+#   use-database.sh back [--force]   the line as it was before our own came
 #   use-database.sh status           which one it is, and a short hash to compare a with b
 #
 # Neither value is ever shown: hashes only. Everything else in the file stays as it is,
@@ -54,6 +54,8 @@ line = new.readline().rstrip(b"\n")
 for l in old: out.write(line + l[len(l.rstrip(b"\n")):] if l.startswith(b"DATABASE_URL=") else l)
 P
 [ "$(line "$tmp" | hash)" = "$want" ] && [ "$(rest "$tmp")" = "$(rest "$ENV_FILE")" ] || stop "the new file is not what it should be"
-[ "$1" = back ] || line "$ENV_FILE" >"$KEEP/line"
+# "back" means Supabase, also after a promotion or a new password: only a line that is
+# not our own is worth keeping.
+if [ "$1" = own ] && ! grep -q '^DATABASE_URL=.*@10\.77\.' "$ENV_FILE"; then line "$ENV_FILE" >"$KEEP/line"; fi
 chown --reference="$ENV_FILE" "$tmp"; chmod 600 "$tmp"; sync "$tmp"; mv -f "$tmp" "$ENV_FILE"
 echo "CHANGED: line $(line "$ENV_FILE" | hash). The next start of the API uses it"
