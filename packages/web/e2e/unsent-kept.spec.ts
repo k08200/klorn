@@ -189,7 +189,12 @@ test.describe("beside the card that offers notifications", () => {
     return offer;
   };
 
-  test("a quiet window still moves to the new version by itself", async ({ page }) => {
+  test("a quiet window still moves to the new version by itself", async ({
+    page,
+    consoleGuard,
+  }) => {
+    // What the page was still asking for when it loaded again.
+    consoleGuard.allow(/\[client error\]/);
     await offered(page);
     await page.clock.runFor(60_000);
     expect(await samePage(page)).toBe(true);

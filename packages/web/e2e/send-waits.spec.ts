@@ -203,7 +203,9 @@ for (const { name, path, api, user, write, ask } of WAYS) {
     page,
     consoleGuard,
   }) => {
-    consoleGuard.allow(/ERR_CONNECTION_RESET|\[client error\]|Failed to fetch/);
+    consoleGuard.allow(
+      /ERR_CONNECTION_RESET|\[client error\]|Failed to fetch|CORS request did not succeed/,
+    );
     await open(page, path, "en", user);
     const kept = await keep(page, api);
     const scope = await write(page);

@@ -236,6 +236,11 @@ const SCRIPT = `(function () {
     });
     if (failed.length) missing(failed.map(function (entry) { return entry.name; }));
   } else addEventListener("load", function () {
+    // A style that did not come leaves its line in the page without a single rule.
+    var bare = [].filter.call(document.querySelectorAll("link[rel~=stylesheet]"), function (file) {
+      return ours(file.href) && !(file.sheet && file.sheet.cssRules.length);
+    });
+    if (bare.length) missing(bare.map(function (file) { return file.href; }));
     setTimeout(function () {
       if (window.klornPageGuard) return;
       // Which one failed is not told: all the page asked for.

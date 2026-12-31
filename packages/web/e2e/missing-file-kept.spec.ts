@@ -119,7 +119,9 @@ for (const worker of ["block", "allow"] as const) {
       await page.goto(`${site.url}/login`);
       await expect.poll(() => whole(page), { timeout: 20_000 }).toBe(true);
       expect(await loads(page)).toBe(2);
-      expect(site.asked).toBe(3);
+      // Two answers 404, then the file. WebKit asks once more after the reload.
+      expect(site.asked).toBeGreaterThanOrEqual(3);
+      expect(site.asked).toBeLessThanOrEqual(4);
     });
 
     test("still missing: the line, no reload, and the button heals it later", async ({ page }) => {
