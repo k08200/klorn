@@ -20,8 +20,8 @@ for p in klorn klornb; do docker network create ${p}_default --label com.docker.
 docker run -d --name pg --network klorn_default -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=klorn $PG >/dev/null; docker run -d --name ai --network klorn_default -v $T/ai.mjs:/ai.mjs:ro node:22-alpine node /ai.mjs >/dev/null; docker network connect klornb_default pg; docker network connect klornb_default ai; sleep 6
 for d in /opt/klorn /opt/klorn-b; do mkdir -p $d; cp deploy/oracle/{Caddyfile,compose.yml,compose.two.yml,front.sh,switch.sh,sides.sh,mend.sh,roles.py} $d/; chmod 755 $d/*.sh; done
 cd /opt/klorn; umask 077
-{ envfile klorn | sed 's#/klorn$#/klorn?pgbouncer=false\&connection_limit=10#'; printf 'RATE_LIMIT_ALLOW_IPS=172.16.0.0/12\nUNIFIED_HOME=true\nSHELL_V3=true\nOPENAI_COMPAT_BASE_URL=http://ai:8080/v1\nOPENAI_COMPAT_MODEL=trial\nPLAYGROUND_NO_KEY_DEMO_ENABLED=true\n%s=true\n' $K; } > api.env; chmod 600 api.env  # GitHub's /opt gives new files wider rights than the umask says
-printf 'API_IMAGE_TAG=prod-%s\nAUTO_UPDATE=off\nAPI_DOMAINS=http://localhost, https://localhost\n' $A > .env; docker compose up -d >/dev/null 2>&1; healthy klorn-api-1 180 || { no "a starts without a role"; docker logs klorn-api-1 2>&1 | tail -5; exit 1; }
+{ envfile klorn | sed 's#/klorn$#/klorn?pgbouncer=false\&connection_limit=10#'; printf 'RATE_LIMIT_ALLOW_IPS=172.16.0.0/12,10.200.0.0/24\nUNIFIED_HOME=true\nSHELL_V3=true\nOPENAI_COMPAT_BASE_URL=http://ai:8080/v1\nOPENAI_COMPAT_MODEL=trial\nPLAYGROUND_NO_KEY_DEMO_ENABLED=true\n%s=true\n' $K; } > api.env; chmod 600 api.env  # GitHub's /opt gives new files wider rights than the umask says
+printf 'API_IMAGE_TAG=prod-%s\nAUTO_UPDATE=off\nAPI_DOMAINS=http://localhost, https://localhost, https://klorn.internal\n' $A > .env; docker compose up -d >/dev/null 2>&1; healthy klorn-api-1 180 || { no "a starts without a role"; docker logs klorn-api-1 2>&1 | tail -5; exit 1; }
 curl -s http://localhost/api/health >/dev/null; node $T/users.mjs || { no "test users"; exit 1; }; U0=$(node -p "JSON.parse(require('fs').readFileSync('/tmp/tokens.json'))[0].id")
 echo "API_WARM_UP_USER_ID=$U0" >> api.env; sed -i '/^ROLLOUT_COHORT_USER_IDS=/d' api.env
 
@@ -32,7 +32,7 @@ docker compose up -d >/dev/null 2>&1; t "a starts as live" healthy klorn-api-1 1
 (cd /opt/klorn-b && docker compose up -d --no-deps api >/dev/null 2>&1); t "b starts" healthy klornb-api-1 180
 printf 'A_BOX=klorn-api-1\nA_AT=api:3001\nA_RUN=\nB_BOX=klornb-api-1\nB_AT=%s:3001\nB_DIR=/opt/klorn-b\nB_RUN="env LANG=C"\n' $BIP > sides; umask 022
 $W show $K DATABASE_URL | tee /tmp/s | sed 's/^/   /'; t "one live, one waits" [ "$(grep -c 'role=live' /tmp/s) $(grep -c 'role=standby' /tmp/s)" = "1 1" ]; t "a secret is not shown" bash -c '! grep -q postgres /tmp/s && grep -q "DATABASE_URL=set, not a plain word" /tmp/s'
-[ "${PART:-}" != browsers ] || . "$T/h2.sh"
+case "${PART:-}" in reload | file) ;; *) false ;; esac && . "$T/h2.sh"
 cat > /usr/local/bin/docker <<'X'
 #!/bin/bash
 [ "$1" = exec ] && [ -s /tmp/hx ] && [[ " $* " == *" $(cat /tmp/hx) "* ]] && exit 1

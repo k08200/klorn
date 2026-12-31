@@ -1,0 +1,4 @@
+services:
+  caddy:
+    volumes:
+      - ./front:/etc/caddy/front:ro

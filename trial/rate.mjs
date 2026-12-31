@@ -1,0 +1,5 @@
+// rate.mjs <per second> <seconds>: steady reads by HTTPS, prints the times
+import { readFileSync } from "node:fs"; import https from "node:https";
+const [r, s] = process.argv.slice(2).map(Number); const u = JSON.parse(readFileSync("/tmp/tokens.json", "utf8"))[0]; const agent = new https.Agent({ keepAlive: true }); const ms = []; let bad = 0; const all = [];
+for (let i = 0; i < r * s; i++) { all.push(new Promise((d) => { const t = process.hrtime.bigint(); const q = https.request({ host: "localhost", path: i % 2 ? "/api/health" : "/api/auth/me", agent, rejectUnauthorized: false, headers: { authorization: `Bearer ${u.token}` } }, (x) => { x.resume(); x.on("end", () => { if (x.statusCode !== 200) bad++; ms.push(Number(process.hrtime.bigint() - t) / 1e6); d(); }); }); q.on("error", () => { bad++; d(); }); q.end(); })); await new Promise((d) => setTimeout(d, 1000 / r)); }
+await Promise.all(all); ms.sort((a, b) => a - b); const p = (f) => ms[Math.floor(ms.length * f)].toFixed(1); console.log(`${ms.length} answers, ${bad} bad, median ${p(0.5)} ms, p95 ${p(0.95)}, p99 ${p(0.99)}, slowest ${ms.at(-1).toFixed(0)}`); process.exit(0);
