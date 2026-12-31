@@ -95,7 +95,14 @@ const promptOf = (mail: Mail) => {
 /** `tool`: what the provider adds for an answer in JSON. */
 const priceUsd = (mail: Mail, latin: number, cjk: number, tool: number, out: number) =>
   estimateModelCostUsd(model, tokensOf(promptOf(mail), latin, cjk) + tool, out);
-const highOf = (mail: Mail) => priceUsd(mail, 2.5, 1.8, 800, VALUE_ASK_MAX_TOKENS);
+// A model that cannot be made to answer at once thinks first, on top of the answer's limit.
+const { acceptsForcedToolChoice, THINKING_HEADROOM_TOKENS } = await import(
+  "../src/providers/anthropic-native.js"
+);
+const thinking = acceptsForcedToolChoice(model) ? 0 : THINKING_HEADROOM_TOKENS;
+const highOf = (mail: Mail) => priceUsd(mail, 2.5, 1.8, 800, VALUE_ASK_MAX_TOKENS + thinking);
+/** After so many answers the whole price is worked out anew; past the limit, it stops there. */
+const TRIAL = 40;
 const likely = asked.reduce((sum, mail) => sum + priceUsd(mail, 3.6, 1.1, 400, 60), 0);
 const high = asked.reduce((sum, mail) => sum + highOf(mail), 0);
 console.log(
@@ -120,11 +127,14 @@ else if (args.includes("--run")) {
   /** The high price of the calls under way: they count against the limit before they are paid. */
   let underWay = 0;
   let failed = 0;
+  let answered = 0;
+  let tooDear = false;
   const line = [...asked];
   const worker = async () => {
     for (let mail = line.shift(); mail; mail = line.shift()) {
       const most = highOf(mail);
-      if (spent + underWay + most > cap * 1.000001) {
+      if (answered === TRIAL && (spent / answered) * asked.length > cap) tooDear = true;
+      if (tooDear || spent + underWay + most > cap * 1.000001) {
         line.unshift(mail);
         return;
       }
@@ -147,10 +157,11 @@ else if (args.includes("--run")) {
         console.error(`  call failed (${err instanceof Error ? err.name : "Error"})`);
       } finally {
         underWay -= most;
+        answered += 1;
       }
     }
   };
-  await Promise.all(Array.from({ length: 8 }, worker));
+  await Promise.all(Array.from({ length: thinking ? 4 : 8 }, worker));
   const save = option("save");
   if (save) writeFileSync(save, JSON.stringify(raw));
   console.log(`spent $${spent.toFixed(4)}; ${failed} failed, ${line.length} not asked`);
@@ -203,6 +214,7 @@ for (const mail of coupons) {
     notes.push(`MISSED ${mail.id} [${mail.kind}]`);
     continue;
   }
+  add(tally, "whole", facts.code === mail.code && facts.lastDay === mail.expires);
   add(tally, "code", facts.code === mail.code);
   add(tally, "lastDay", facts.lastDay === mail.expires);
   // A missing day sends no reminder; a wrong one misleads.
@@ -251,3 +263,20 @@ for (const group of bills) {
 console.log("COUPON", JSON.stringify(couponTally));
 console.log("BILL", JSON.stringify(billTally));
 console.log(notes.join("\n"));
+if (args.includes("--answers")) {
+  // Made-up mail only: what the model said where there was something to find or it was wrong.
+  const wrong = new Set(notes.map((note) => note.match(/WRONG (\S+)/)?.[1]));
+  for (const mail of coupons) {
+    if (!mail.gives && !wrong.has(mail.id)) continue;
+    const facts = couponOf(mail);
+    console.log(
+      `ANSWER ${mail.id} want ${mail.code}/${mail.expires} got ${facts ? `${facts.code}/${facts.lastDay}` : "none"} :: ${raw[mail.id] ?? "(not asked)"}`,
+    );
+  }
+  for (const group of bills) {
+    if (!group.higher && !wrong.has(group.id)) continue;
+    for (const mail of group.mails) {
+      console.log(`ANSWER ${mail.id} :: ${raw[mail.id] ?? "(not asked)"}`);
+    }
+  }
+}
