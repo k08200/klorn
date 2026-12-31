@@ -7,13 +7,15 @@
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --run --cap-usd=0.2
  */
 import { readFileSync } from "node:fs";
-import { keepAfter, keepBefore, render } from "../../../benchmark/mail-flow/reply-plan.mjs";
+import { keepAfter, keepBefore, render, unwrap } from "../../../benchmark/mail-flow/reply-plan.mjs";
 import { loadDetailCases } from "../../../benchmark/mail-flow/score-detail.mjs";
 import { parseLlmJson } from "../src/llm/llm-json.js";
 import { estimateModelCostUsd } from "../src/llm/model-fallback.js";
 import { createCompletion, JUDGE_MODEL } from "../src/llm/openai.js";
 import {
+  PLAN_FORMAT,
   PLAN_SYSTEM,
+  SECOND_FORMAT,
   SECOND_SYSTEM,
   type ThreadCase,
   threadPrompt,
@@ -27,14 +29,18 @@ let spent = 0;
 
 type Reading = Record<string, unknown>;
 
-async function ask(system: string, user: string): Promise<Reading | null> {
+async function ask(
+  system: string,
+  user: string,
+  format: typeof PLAN_FORMAT,
+): Promise<Reading | null> {
   for (let i = 0; i < 2; i++) {
     if (spent >= cap) throw new Error("cost limit reached");
     const r = await createCompletion({
       model,
       temperature: 0,
       max_tokens: 2500,
-      response_format: { type: "json_object" },
+      response_format: format,
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
@@ -46,8 +52,8 @@ async function ask(system: string, user: string): Promise<Reading | null> {
       r.usage?.completion_tokens ?? 0,
     );
     try {
-      const a = parseLlmJson<Reading>(r.choices[0]?.message?.content ?? "");
-      if (a && typeof a === "object") return a;
+      const a = unwrap(parseLlmJson<Reading>(r.choices[0]?.message?.content ?? ""));
+      if (a?.kind) return a;
     } catch {
       // One more try; after that the mail stays with the owner.
     }
@@ -69,8 +75,11 @@ async function one(c: ThreadCase) {
   if (early.length) return { id: c.id, sent: false, why: early };
   const user = threadPrompt(c);
   const [plan, second] = saved
-    ? [saved[c.id]?.plan ?? null, saved[c.id]?.second ?? null]
-    : await Promise.all([ask(PLAN_SYSTEM, user), ask(SECOND_SYSTEM, user)]);
+    ? [unwrap(saved[c.id]?.plan ?? null), unwrap(saved[c.id]?.second ?? null)]
+    : await Promise.all([
+        ask(PLAN_SYSTEM, user, PLAN_FORMAT),
+        ask(SECOND_SYSTEM, user, SECOND_FORMAT),
+      ]);
   if (!plan || !second) return { id: c.id, sent: false, why: ["no reading"], plan, second };
   const why = keepAfter(plan, second, ctx);
   return {

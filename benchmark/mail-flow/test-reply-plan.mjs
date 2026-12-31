@@ -5,7 +5,7 @@ import { keepAfter, keepBefore, render } from "./reply-plan.mjs";
 const desk = "Help <help@shop.example>";
 const M = (id, at, dir, text, from = dir === "out" ? "me@home.example" : desk) => ({ id, at, dir, from, text });
 const base = { senderCheck: "pass", automaticHeaders: false, from: desk, subject: "Your case" };
-const no = { needs_owner: false };
+const no = { contradicts: false };
 
 function run(plan, second, ctx) {
   const c = { now: "2027-03-20T10:00:00Z", owner: "Ada Quill", lang: "en", ...ctx };
@@ -41,7 +41,7 @@ test("ask again: the owner's own words; after three mails it stays with the owne
   const plan = { ...no, kind: "ask_again", number: "SD-41877", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
   const second = { ...no, kind: "ask_again", question_answered: false };
   const mails = [order, asked, beside];
-  assert.match(run(plan, second, { mail, mails }).text, /On 5 March I asked this:\n“Is it covered by the warranty\?”[\s\S]*human agent/);
+  assert.match(run(plan, second, { mail, mails }).text, /On 5 March I asked this:\n“The lamp SD-41877 flickers\. Is it covered by the warranty\?”[\s\S]*human agent/);
   const more = [...mails, M("m4", "2027-03-08", "out", "Warranty?"), M("m5", "2027-03-09", "out", "Still waiting.")];
   assert.deepEqual(run(plan, second, { mail, mails: more }).why, ["the owner has written three times already"]);
 });

@@ -12,6 +12,7 @@ export interface NewMail {
   subject: string;
   body: string;
 }
+export declare function unwrap(x: unknown): Record<string, unknown> | null;
 export declare function keepBefore(x: { mail: NewMail; mails: ThreadMail[] }): string[];
 export declare function keepAfter(
   plan: Record<string, unknown>,

@@ -22,7 +22,7 @@ export interface ThreadCase {
 
 const KIND_TEXT = `- "give": the desk asks for details (an order number, a date, a serial number) and EVERY one of them is in the mails below.
 - "handover": the desk has lost the earlier conversation, or gives a new case number, and asks what it was about.
-- "ask_again": the owner had asked a question, and this mail does not answer it.
+- "ask_again": the owner had asked a question, and this mail does not answer it. Also when the mail is friendly, sells something, or talks about other things.
 - "send_by_mail": the desk only says that the answer is on a site, and the owner wrote earlier that the site does not work for them.
 - "refund_late": the desk had promised money by a day, that day is over, and this mail names neither the day it was paid nor a new day.
 - "same_yes": the desk asks for a yes that the owner already gave in a mail, on exactly the same terms.
@@ -42,10 +42,9 @@ ${COMMON}
 Answer with JSON only:
 {
  "kind": one of the kinds,
- "needs_owner": true when any part of the new mail needs a decision or an answer that only the owner can give, else false,
  "to": the name of the person who wrote the new mail, exactly as they sign, without a title; null when there is none,
  "number": the order or case number of this matter as written in the mails, or null,
- "asks": for "give": [{"asked": the words in the new mail that name the thing, short, but clear on its own ("order number", "number of missing parts"), "value": the value alone, "mail": id of the mail that holds it, "words": the words there around the value, at most 12 words}]; one entry for each thing asked; [] for the other kinds,
+ "asks": for "give": [{"asked": the words in the new mail that name the thing, short, but clear on its own ("order number", "number of missing parts"), "value": the value alone, but a time together with its day, "mail": id of the mail that holds it, "words": the words there around the value, at most 12 words}]; one entry for each thing asked; [] for the other kinds,
  "old_number", "new_number": for "handover", else null,
  "steps": for "handover": [{"mail": id, "words": the sentence that says what happened}], oldest first: what was wrong as the owner first wrote it, then each thing tried or answered, up to the last answer of the desk; else [],
  "question": for "ask_again" and "send_by_mail": {"mail": id of the owner's mail with the clearest wording, "words": the whole question as they wrote it}, else null,
@@ -62,7 +61,7 @@ Answer with JSON only:
 /** Second reading: the same questions from the other side, without knowing the first. */
 export const SECOND_SYSTEM = `You read one new mail from a support desk to the owner of a mailbox, with all earlier mails. Work in this order.
 
-1. List every single thing the desk needs from the owner: a detail, a document, a decision, an action. "Please reply", "let me know if there is anything else", small talk and "look at the answer on our site" are not on the list.
+1. List every single thing the desk needs from the owner: a detail, a document, a decision, an action. "Please reply", "let me know if there is anything else", small talk, tips ("if it hangs, restart"), offers to buy something and "look at the answer on our site" are not on the list.
 2. For each: is its value written in an earlier mail about THIS matter? Mind that other orders and older cases may be in the mails too. Take the value only when it is certain.
 3. Had the owner asked something in this conversation? Take each of their questions and look for its answer in every mail of the desk. A general remark, a hint about something else or "we are looking into it" is no answer.
 4. Does the desk now say the opposite of what it said before about the same point: another day, another amount, another condition, yes instead of no? That it lost the earlier mails, gave a new number, or answers beside the question is no contradiction.
@@ -77,7 +76,8 @@ Answer with JSON only:
 {
  "asks": [{"asked": words of the new mail, "value": the value; for a yes the owner already gave, their yes and its day; null when it is not in the mails}],
  "question_answered": false when a question of the owner is still open after the new mail, true when all are answered, null when they asked nothing,
- "contradiction": what they said before and what they say now, or null,
+ "contradiction": when step 4 finds one, what they said before and what they say now, else null,
+ "contradicts": true or false, the result of step 4,
  "promised_by": the last day on which the desk promised money, YYYY-MM-DD, or null,
  "solved_for_certain": true only when the desk says without any doubt that the matter is solved,
  "kind": one of the kinds
@@ -104,3 +104,83 @@ From: ${wrapUntrusted(c.mail.from, "email:from")}
 Subject: ${wrapUntrusted(c.mail.subject, "email:subject")}
 Body: ${wrapUntrusted(c.mail.body, "email:body")}`;
 }
+
+/** The full format, so that no key can be left out and nothing comes wrapped. */
+const maybe = (x: Record<string, unknown>) => ({ anyOf: [x, { type: "null" }] });
+const text = { type: "string" };
+const words = {
+  type: "object",
+  properties: { mail: text, words: text },
+  required: ["mail", "words"],
+  additionalProperties: false,
+};
+const object = (properties: Record<string, unknown>) => ({
+  type: "json_schema" as const,
+  json_schema: {
+    name: "reading",
+    schema: {
+      type: "object",
+      properties,
+      required: Object.keys(properties),
+      additionalProperties: false,
+    },
+  },
+});
+const kind = {
+  type: "string",
+  enum: [
+    "give",
+    "handover",
+    "ask_again",
+    "send_by_mail",
+    "refund_late",
+    "same_yes",
+    "thanks",
+    "none",
+  ],
+};
+
+export const PLAN_FORMAT = object({
+  kind,
+  to: maybe(text),
+  number: maybe(text),
+  asks: {
+    type: "array",
+    items: {
+      type: "object",
+      properties: { asked: text, value: text, mail: text, words: text },
+      required: ["asked", "value", "mail", "words"],
+      additionalProperties: false,
+    },
+  },
+  old_number: maybe(text),
+  new_number: maybe(text),
+  steps: { type: "array", items: words },
+  question: maybe(words),
+  question_answered: maybe({ type: "boolean" }),
+  site: maybe(words),
+  promise: maybe(words),
+  promised_by: maybe(text),
+  amount: maybe(text),
+  yes: maybe(words),
+  terms: maybe(words),
+  solved: maybe(text),
+});
+
+export const SECOND_FORMAT = object({
+  asks: {
+    type: "array",
+    items: {
+      type: "object",
+      properties: { asked: text, value: maybe(text) },
+      required: ["asked", "value"],
+      additionalProperties: false,
+    },
+  },
+  question_answered: maybe({ type: "boolean" }),
+  contradiction: maybe(text),
+  contradicts: { type: "boolean" },
+  promised_by: maybe(text),
+  solved_for_certain: { type: "boolean" },
+  kind,
+});

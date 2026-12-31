@@ -227,8 +227,30 @@ arranging (`m862`). Free text invites a new fault each time, so more wording wil
 reach zero. Next: the model names each fact with the place it comes from, and code builds
 the reply from those.
 
+### Replies built by code (`reply-plan.mjs`)
+
+The model writes no sentence. Two separate readings name the kind of mail and point at
+words; code checks that each word stands in the mail named, that a guess stays a guess,
+that the owner has not written three times, that no later mail names the money, and then
+writes fixed sentences in Korean, English or Chinese. Anything it cannot show stays with
+the owner.
+
+| | set 7, 60 unseen mails, one run, $0.04 | same answers, repaired code (not a fair score) |
+|---|---|---|
+| to be answered alone | 38 | 38 |
+| sent and right | **8** | 24 sent, not graded |
+| sent and wrong | **2** | |
+| must stay with the owner | 22 | 22 |
+| of those, sent | **0** | 0 |
+
+- No sent reply held an invented fact. The two that failed left something out: the day
+  beside a time (`m333`), and what the question was about (`m517`).
+- Most of the 28 kept ones were a fault of the runner: answers came wrapped once more or
+  with keys missing, because the format was open. The format is now given in full.
+- The style is stiff: the separate reader said so of most replies.
+
 ```bash
-node --test benchmark/mail-flow/test-detail.mjs benchmark/mail-flow/test-send-alone.mjs
+node --test benchmark/mail-flow/test-detail.mjs benchmark/mail-flow/test-send-alone.mjs benchmark/mail-flow/test-reply-plan.mjs
 cd packages/api && npx tsx scripts/mail-flow-detail-bench.ts --set=4 --runs=2   # the price; --run to spend it
 ```
 
