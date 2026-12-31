@@ -415,7 +415,7 @@ jobs:
         run: |
           set -o pipefail
           cd packages/api
-          npx tsx scripts/mail-flow-plan-bench.ts --run --set=8 --cap-usd | tee mail-flow-detail.txt
+          npx tsx scripts/mail-flow-plan-bench.ts --run --set=8 --cap-usd=0.12 | tee mail-flow-detail.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
