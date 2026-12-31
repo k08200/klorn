@@ -4,7 +4,8 @@
  * user is done with one or its last day has passed, and one reminder before that.
  *
  * Only for a sender proven by DMARC: a "gift" from someone posing as a shop must
- * not get a place on Home. Mail without a verdict (IMAP, Outlook) is not read.
+ * not get a place on Home. Mail without a verdict (IMAP, Outlook) is not read. What
+ * happens to a row when its mail is marked, blocked or deleted: kept-rows.ts.
  *
  * With VALUE_MODEL_READ_ENABLED it is decided once more after the model has read the
  * mail (value-ask-queue.ts): settleCoupon.
@@ -24,15 +25,16 @@ import { addDaysToDateKey, localDateKey, localDateTimeToUtc } from "../time-zone
 import { getUserTimeZone } from "../user-timezone.js";
 import { type CouponFacts, isShopMail, readCoupon } from "./coupon-facts.js";
 import { displayNameOf, extractEmailAddress } from "./email-address.js";
+import { showable } from "./kept-rows.js";
 import { ownedDomain } from "./mail-caution.js";
 import { type MailMarkup, readMarkup } from "./mail-markup.js";
 import { isPublicMailboxDomain } from "./public-mailbox-domains.js";
 import { senderBlockFor } from "./sender-block-enforce.js";
-import { fraudAmong, isSuspectedFraud } from "./suspected-fraud.js";
+import { isSuspectedFraud } from "./suspected-fraud.js";
 import { mergeCoupon } from "./value-ask.js";
 
 const DAY_MS = 86_400_000;
-/** Open coupons a user can have; the next is not kept. Also bounds every read. */
+/** Coupons a user can have to use; the next is not kept. Also bounds every read. */
 export const MAX_OPEN_COUPONS = 50;
 /** A coupon without a last day from older mail (a first sync) is not news. */
 const UNDATED_MAIL_DAYS = 14;
@@ -69,6 +71,13 @@ export function couponRemindAt(lastDay: string | null, timeZone: string, now: Da
   return null;
 }
 
+/** Not done with, and its last day has not passed. */
+const usable = (userId: string, today: string) => ({
+  userId,
+  closedAt: null,
+  OR: [{ lastDay: null }, { lastDay: { gte: today } }],
+});
+
 const same = (a: KeptCoupon, facts: CouponFacts): boolean =>
   facts.code !== null || a.code !== null
     ? a.code === facts.code
@@ -101,6 +110,35 @@ function readRules(mail: ArrivedCouponMail, offer: MailMarkup["offer"], timeZone
   );
 }
 
+/**
+ * The user is done with this very coupon, and the shop writes about it again. The code
+ * tells, or for one without a code its worth and last day. A code whose last day has
+ * passed since is given anew: next year's birthday.
+ */
+async function isDone(
+  userId: string,
+  emailId: string,
+  address: string,
+  facts: CouponFacts,
+  today: string,
+): Promise<boolean> {
+  if (facts.code === null && facts.lastDay === null) return false;
+  const rows = await prisma.keptCoupon.findMany({
+    where: {
+      userId,
+      emailId: { not: emailId },
+      closedAt: { not: null },
+      code: facts.code,
+      ...(facts.code === null
+        ? { lastDay: facts.lastDay }
+        : { OR: [{ lastDay: null }, { lastDay: { gte: today } }] }),
+    },
+    orderBy: { createdAt: "desc" },
+    take: MAX_OPEN_COUPONS,
+  });
+  return rows.some((row) => sameShop(row.address, address) && same(row, facts));
+}
+
 async function keep(
   userId: string,
   emailId: string,
@@ -112,7 +150,8 @@ async function keep(
   settled = false,
 ): Promise<boolean> {
   if (!facts) return false;
-  if (facts.lastDay !== null && facts.lastDay < localDateKey(now, timeZone)) return false;
+  const today = localDateKey(now, timeZone);
+  if (facts.lastDay !== null && facts.lastDay < today) return false;
   const old = now.getTime() - mail.receivedAt.getTime() > UNDATED_MAIL_DAYS * DAY_MS;
   if (facts.lastDay === null && old) return false;
   const address = extractEmailAddress(mail.from);
@@ -120,13 +159,14 @@ async function keep(
   if (await isSuspectedFraud(userId, { ...mail, id: emailId })) return false;
 
   const open = await prisma.keptCoupon.findMany({
-    where: { userId, closedAt: null },
+    where: usable(userId, today),
     take: MAX_OPEN_COUPONS,
   });
   const others = open.filter((row) => row.emailId !== emailId);
   if (!settled && others.length < open.length) return false;
   // A shop's reminder about the coupon it already sent is the same coupon.
-  if (others.some((row) => row.address === address && same(row, facts))) return false;
+  if (others.some((row) => sameShop(row.address, address) && same(row, facts))) return false;
+  if (await isDone(userId, emailId, address, facts, today)) return false;
   if (others.length >= MAX_OPEN_COUPONS) return false;
   const read = { ...factsOf(facts), remindAt: couponRemindAt(facts.lastDay, timeZone, now) };
   await prisma.keptCoupon.upsert({
@@ -135,6 +175,7 @@ async function keep(
       userId,
       emailId,
       address,
+      linkedInboxAccountId: mail.accountId,
       sender: (displayNameOf(mail.from) || address).slice(0, 200),
       ...read,
     },
@@ -186,9 +227,10 @@ export async function settleCoupon(
   return false;
 }
 
-const wire = (row: KeptCoupon): KeptCouponWire => ({
+const wire = (row: KeptCoupon & { mailHere: boolean }): KeptCouponWire => ({
   id: row.id,
   emailId: row.emailId,
+  mailHere: row.mailHere,
   sender: row.sender,
   kind: row.kind as KeptCouponKind,
   percent: row.percent,
@@ -201,20 +243,12 @@ const wire = (row: KeptCoupon): KeptCouponWire => ({
 /** The user's open coupons whose last day has not passed. */
 export async function openCoupons(userId: string, now = new Date()): Promise<KeptCouponWire[]> {
   const rows = await prisma.keptCoupon.findMany({
-    where: { userId, closedAt: null },
+    where: usable(userId, localDateKey(now, await getUserTimeZone(userId))),
     orderBy: { createdAt: "desc" },
     take: MAX_OPEN_COUPONS,
   });
-  if (rows.length === 0) return [];
-  const today = localDateKey(now, await getUserTimeZone(userId));
   const last = (day: string | null) => day ?? "9999";
-  const fraud = await fraudAmong(
-    userId,
-    rows.map((row) => row.emailId),
-  );
-  return rows
-    .filter((row) => !fraud.has(row.emailId))
-    .filter((row) => row.lastDay === null || row.lastDay >= today)
+  return (await showable(userId, rows))
     .sort((a, b) => last(a.lastDay).localeCompare(last(b.lastDay)))
     .map(wire);
 }
@@ -238,6 +272,11 @@ function shopOf(address: string): string | null {
   return isPublicMailboxDomain(domain) || PLATFORMS.has(owned) ? null : owned;
 }
 
+function sameShop(one: string, other: string): boolean {
+  const shop = shopOf(one);
+  return one === other || (shop !== null && shop === shopOf(other));
+}
+
 /**
  * An open coupon without a last day, on another mail of the same shop about an
  * order or a payment: nothing reminds of it, so it is said where it can be used.
@@ -254,17 +293,17 @@ export async function shopCoupon(
 ): Promise<KeptCouponWire | null> {
   if (!couponKeepOpenTo(userId) || mail.dmarcPass !== true || !mail.fromAddress) return null;
   if (!isShopMail(mail.subject, mail.body)) return null;
-  const shop = shopOf(mail.fromAddress);
+  const from = mail.fromAddress;
   const rows = await prisma.keptCoupon.findMany({
     where: { userId, closedAt: null, lastDay: null, emailId: { not: mail.id } },
     orderBy: { createdAt: "desc" },
     take: MAX_OPEN_COUPONS,
   });
-  const row = rows.find(
-    (one) => one.address === mail.fromAddress || (shop !== null && shopOf(one.address) === shop),
+  const [row] = await showable(
+    userId,
+    rows.filter((one) => sameShop(one.address, from)),
   );
-  if (!row || (await fraudAmong(userId, [row.emailId])).size > 0) return null;
-  return wire(row);
+  return row ? wire(row) : null;
 }
 
 /** false when it is not the user's, or not there. Closing twice is fine. */
@@ -342,7 +381,7 @@ async function remind(row: KeptCoupon, now: Date): Promise<boolean> {
   // The server slept through it: nothing left to remind of.
   const today = localDateKey(now, await getUserTimeZone(row.userId));
   if (row.lastDay === null || row.lastDay < today) return false;
-  if ((await fraudAmong(row.userId, [row.emailId])).size > 0) return false;
+  if ((await showable(row.userId, [row])).length === 0) return false;
   const text = couponReminderText(row, await getUserNotificationLanguage(row.userId));
   let bell: { id: string };
   try {

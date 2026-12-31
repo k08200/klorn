@@ -2,6 +2,8 @@
 export interface KeptBillWire {
   id: string;
   emailId: string;
+  /** Klorn still has the bill's mail, so it can be opened. */
+  mailHere: boolean;
   sender: string;
   /** ISO 4217, of both amounts. */
   currency: string;

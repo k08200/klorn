@@ -55,8 +55,16 @@ interface UndoBatch {
 export const UNDO_ITEM_STATUSES = ["DONE", "UNDO_FAILED"];
 
 /** Bring one restored mail's row back under its old id. True when it is back. */
-async function resyncOne(userId: string, target: RestoreTarget): Promise<boolean> {
-  const options = { restoreEmailId: target.emailId };
+async function resyncOne(
+  userId: string,
+  target: RestoreTarget,
+  action: MailAction,
+): Promise<boolean> {
+  // Trash and spam took what was kept of the mail (kept-rows.ts); archive did not.
+  const options = {
+    restoreEmailId: target.emailId,
+    ...(action === "archive" ? {} : { keepAgain: true }),
+  };
   if (target.provider === "GOOGLE") {
     const { syncEmailByGmailId } = await import("./email-sync.js");
     await syncEmailByGmailId(
@@ -117,7 +125,7 @@ async function restoreLocal(batch: UndoBatch, restored: RestoreTarget[]): Promis
   let late = 0;
   for (const target of restored) {
     try {
-      if (await resyncOne(batch.userId, target)) back.push(target.emailId);
+      if (await resyncOne(batch.userId, target, batch.action)) back.push(target.emailId);
       else late += 1;
     } catch (err) {
       late += 1;

@@ -4,8 +4,10 @@ export type KeptCouponKind = "coupon" | "credit" | "gift";
 
 export interface KeptCouponWire {
   id: string;
-  /** The mail it came with; it may have been deleted since. */
+  /** The mail it came with. */
   emailId: string;
+  /** Klorn still has that mail, so it can be opened. */
+  mailHere: boolean;
   sender: string;
   kind: KeptCouponKind;
   /** "15" for 15% off; null when the mail gives an amount, or only a code. */

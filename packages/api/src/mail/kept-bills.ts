@@ -18,9 +18,10 @@ import { workStartedAt } from "../work-context.js";
 import { isBillSubject } from "./bill-facts.js";
 import { higherBill, type OpenBill } from "./bill-note.js";
 import { displayNameOf } from "./email-address.js";
+import { showable } from "./kept-rows.js";
 import { readMarkup } from "./mail-markup.js";
 import { senderBlockFor } from "./sender-block-enforce.js";
-import { fraudAmong, isSuspectedFraud } from "./suspected-fraud.js";
+import { isSuspectedFraud } from "./suspected-fraud.js";
 import { keepMarkupTotal } from "./told-totals.js";
 
 const DAY_MS = 86_400_000;
@@ -55,6 +56,8 @@ async function decide(userId: string, mail: OpenBill): Promise<boolean> {
     create: {
       userId,
       emailId: mail.id,
+      address,
+      linkedInboxAccountId: mail.linkedInboxAccountId,
       sender: (displayNameOf(mail.from) || address).slice(0, 200),
       ...numbers,
     },
@@ -103,21 +106,16 @@ export async function openBills(userId: string, now = new Date()): Promise<KeptB
     orderBy: { createdAt: "desc" },
     take: MAX_SHOWN,
   });
-  const fraud = await fraudAmong(
-    userId,
-    rows.map((row) => row.emailId),
-  );
-  return rows
-    .filter((row) => !fraud.has(row.emailId))
-    .map((row) => ({
-      id: row.id,
-      emailId: row.emailId,
-      sender: row.sender,
-      currency: row.currency,
-      amount: Number(row.amount),
-      previous: Number(row.previous),
-      lastMonth: row.lastMonth,
-    }));
+  return (await showable(userId, rows)).map((row) => ({
+    id: row.id,
+    emailId: row.emailId,
+    mailHere: row.mailHere,
+    sender: row.sender,
+    currency: row.currency,
+    amount: Number(row.amount),
+    previous: Number(row.previous),
+    lastMonth: row.lastMonth,
+  }));
 }
 
 /** false when it is not the user's, or not there. */

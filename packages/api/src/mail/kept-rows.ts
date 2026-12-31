@@ -1,0 +1,101 @@
+/**
+ * What kept coupons (kept-coupons.ts) and higher bills (kept-bills.ts) have in common:
+ * a kept row lives only as long as its mail may be believed and is wanted.
+ *
+ *   - Marked as suspected fraud after it was kept: the row is deleted.
+ *   - The sender blocked since: not shown and not reminded of. The row stays, so that
+ *     it is back when the block goes.
+ *   - The mail deleted or marked as spam in Klorn: its row goes with it. A row the user
+ *     is done with stays, so that the shop's next mail about it does not bring it back.
+ *     Archiving deletes nothing, nor does what auto-tidy moves on its own.
+ */
+
+import { billCompareOpenTo, couponKeepOpenTo } from "../config.js";
+import { prisma } from "../db.js";
+import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
+import { matchingBlock } from "./sender-block-match.js";
+import { fraudAmong } from "./suspected-fraud.js";
+
+export interface KeptRow {
+  id: string;
+  emailId: string;
+  address: string | null;
+  linkedInboxAccountId: string | null;
+}
+
+/** Take away what was kept of these mails. */
+export async function dropKept(
+  userId: string,
+  emailIds: readonly string[],
+  which: { openOnly?: boolean } = {},
+): Promise<void> {
+  if (emailIds.length === 0) return;
+  const where = {
+    userId,
+    emailId: { in: [...emailIds] },
+    ...(which.openOnly ? { closedAt: null } : {}),
+  };
+  await Promise.all([
+    prisma.keptCoupon.deleteMany({ where }),
+    prisma.keptBill.deleteMany({ where }),
+  ]);
+}
+
+/**
+ * The rows that may be shown now, in their order, each with whether Klorn still has its
+ * mail. Three look-ups by key, and none for an empty list.
+ */
+export async function showable<Row extends KeptRow>(
+  userId: string,
+  rows: readonly Row[],
+): Promise<(Row & { mailHere: boolean })[]> {
+  if (rows.length === 0) return [];
+  const emailIds = rows.map((row) => row.emailId);
+  const [fraud, blocks, mails] = await Promise.all([
+    fraudAmong(userId, emailIds),
+    prisma.senderBlock.findMany({
+      where: { userId },
+      select: { scope: true, value: true, linkedInboxAccountId: true },
+    }),
+    prisma.emailMessage.findMany({
+      where: { userId, id: { in: emailIds } },
+      select: { id: true },
+    }),
+  ]);
+  await dropKept(userId, [...fraud]);
+  const here = new Set(mails.map((mail) => mail.id));
+  return rows
+    .filter((row) => !fraud.has(row.emailId))
+    .filter((row) => !matchingBlock(blocks, row.address ?? "", row.linkedInboxAccountId))
+    .map((row) => ({ ...row, mailHere: here.has(row.emailId) }));
+}
+
+/**
+ * The user deleted these mails in Klorn, or marked them as spam; `batchId` is the action
+ * that did, when it was one on several. No query while nothing is kept for the user.
+ * Never rejects: the mails are gone whatever happens here.
+ */
+export async function dropKeptOfDeleted(
+  userId: string,
+  emailIds: readonly string[],
+  batchId?: string,
+): Promise<void> {
+  if (emailIds.length === 0) return;
+  if (!couponKeepOpenTo(userId) && !billCompareOpenTo(userId)) return;
+  try {
+    if (batchId) {
+      const batch = await prisma.mailActionBatch.findUnique({
+        where: { id: batchId },
+        select: { source: true },
+      });
+      if (batch?.source === "AUTOMATION") return;
+    }
+    await dropKept(userId, emailIds, { openOnly: true });
+  } catch (err) {
+    logDbFailure("[KEPT] not removed with its mail", err, { ids: { userId } });
+    captureDbFailure("[KEPT] not removed with its mail", err, {
+      tags: { scope: "kept.mail-deleted" },
+      extra: { userId },
+    });
+  }
+}

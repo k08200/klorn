@@ -263,6 +263,9 @@ export async function persistGmailEmail(
     /// lane come back with it, and run no judge, commitment mining or attachment
     /// analysis — the mail was judged when it first arrived. Never set by a sync.
     restoreEmailId?: string;
+    /// With restoreEmailId: read it for a coupon or a higher bill again, because what
+    /// was kept of it was deleted with it (mail/kept-rows.ts).
+    keepAgain?: boolean;
   } = {},
 ): Promise<{ emailId: string; isNew: boolean }> {
   const storedId = await resyncStoredEmail(userId, email, options);
@@ -351,7 +354,13 @@ export async function persistGmailEmail(
     }
   }
   // A restored mail keeps what it had: no fresh judge, mining or interrupt.
-  if (options.restoreEmailId) return { emailId: createdEmail.id, isNew: true };
+  if (options.restoreEmailId) {
+    if (options.keepAgain) {
+      const accountId = options.linkedInboxAccountId ?? null;
+      void track("keep-from-mail", keepFromMail(userId, createdEmail.id, email, accountId, true));
+    }
+    return { emailId: createdEmail.id, isNew: true };
+  }
   const commitmentText = [email.subject, email.body || email.snippet].filter(Boolean).join("\n\n");
   // Skip commitment mining for promotional/marketing mail: it never carries a
   // personal promise, and its "X will …" copy otherwise becomes a fake ledger
@@ -466,7 +475,13 @@ export async function persistGmailEmail(
     .then((tier) => {
       void track(
         "keep-from-mail",
-        keepFromMail(userId, createdEmail.id, email, options.linkedInboxAccountId ?? null, tier),
+        keepFromMail(
+          userId,
+          createdEmail.id,
+          email,
+          options.linkedInboxAccountId ?? null,
+          tier !== null,
+        ),
       );
       return tier;
     })
@@ -636,11 +651,11 @@ async function keepFromMail(
   emailId: string,
   email: GmailRawEmail,
   accountId: string | null,
-  tier: PocTier | null,
+  hasLane: boolean,
 ): Promise<void> {
   if (billCompareOpenTo(userId)) await startBillKeep(userId, emailId, email, accountId);
   if (couponKeepOpenTo(userId)) await startCouponKeep(userId, emailId, email, accountId);
-  if (tier !== null && valueAskMayRun(userId)) {
+  if (hasLane && valueAskMayRun(userId)) {
     await startValueAsk(userId, emailId, email, accountId);
   }
 }

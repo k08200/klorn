@@ -34,6 +34,8 @@ const DAY_MS = 86_400_000;
 const LOOK_BACK_DAYS = 215;
 export const EARLIER_SCAN = 200;
 export const EARLIER_BODIES = 10;
+/** No bill of a person's: a slip, or a trick. KeptBill holds no more either. */
+const MAX_BILL_AMOUNT = 100_000_000_000;
 
 export interface OpenBill {
   id: string;
@@ -96,7 +98,8 @@ export async function earlierBillMails(userId: string, mail: OpenBill): Promise<
 /** A bill read with what was told of it; null when it is none, or its amount is in doubt. */
 export function readToldBill(mail: BillMail, told: Told): BillFacts | null {
   const { total, refused } = toldTotal(mail, told);
-  return refused ? null : readBill(mail, total);
+  const bill = refused ? null : readBill(mail, total);
+  return bill && bill.amount <= MAX_BILL_AMOUNT ? bill : null;
 }
 
 export async function higherBill(userId: string, mail: OpenBill): Promise<HigherBill | null> {

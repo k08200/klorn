@@ -18,6 +18,7 @@ import { sendEmailPayloadHash } from "../judge/attention-floor.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
 import { digestAttachments, normalizeAttachmentMime } from "../mail/attachment-digest.js";
 import { MAX_MAIL_FILES_BYTES } from "../mail/attachment-turn.js";
+import { dropKeptOfDeleted } from "../mail/kept-rows.js";
 import { closeLeftInboxAttention, removeLeftInboxRow } from "../mail/left-inbox.js";
 import {
   ClientGoneError,
@@ -780,6 +781,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
         // Gmail not connected — just remove from DB
         await prisma.emailMessage.deleteMany({ where: { id: email.id } });
         await closeLeftInboxAttention(uid, email.id);
+        await dropKeptOfDeleted(uid, [email.id]);
         noteEmailOutcome(uid, email.id, "ARCHIVED");
         return { success: true, warning: "Gmail not connected, removed locally only" };
       }
@@ -797,6 +799,7 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
     // mail left the inbox.
     await removeLeftInboxRow(uid, email.id);
     await closeLeftInboxAttention(uid, email.id);
+    await dropKeptOfDeleted(uid, [email.id]);
     noteEmailOutcome(uid, email.id, "ARCHIVED");
     return { success: true };
   });
