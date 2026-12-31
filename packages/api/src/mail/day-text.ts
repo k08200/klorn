@@ -89,10 +89,10 @@ const SAID: [RegExp, Read][] = [
   [/\bend\s+of\s+next\s+month\b/giu, (_m, from) => monthEnd(from, 1)],
   [/\bend\s+of\s+(?:the|this)\s+year\b/giu, (_m, from) => `${from.slice(0, 4)}-12-31`],
   [
-    /(?:(20\d{2})\s?년\s?)?(?<!\d)(\d{1,2})\s?월\s?(?:말(?!씀)|마지막\s?날)/gu,
+    /(?:(20\d{2})\s?년\s?)?(?<!\d)(\d{1,2})\s?월\s?(?:말(?!씀)|마지막\s?날|까지|안에)/gu,
     (m, from) => namedMonthEnd(+m[2], from, m[1] ? +m[1] : undefined),
   ],
-  [/(?:이번\s?달|이달|당월)\s?(?:말|마지막\s?날)/gu, (_m, from) => monthEnd(from, 0)],
+  [/(?:이번\s?달|이달|당월)\s?(?:말(?!씀)|마지막\s?날|안에)/gu, (_m, from) => monthEnd(from, 0)],
   [/다음\s?달\s?(?:말|마지막\s?날)/gu, (_m, from) => monthEnd(from, 1)],
   [/(?:올해|금년)\s?말|연말까지/gu, (_m, from) => `${from.slice(0, 4)}-12-31`],
   [
@@ -166,7 +166,7 @@ const HAN_NUMBER: Record<string, number> = {
 };
 const WORD_NUMBER: Record<string, number> = { one: 1, two: 2, three: 3, six: 6, twelve: 12 };
 const SPAN =
-  /(?<![\d.,])(\d{1,3}|[一两二三四五六七八九十]{1,3}|\b(?:one|two|three|six|twelve))\s?(?:(days?\b)|(weeks?\b|주(?:일|간)?\s?(?:안|이내|내|동안)|(?:周|星期|礼拜)(?:之?内|有效))|(months?\b)|(일)(?:간|\s?(?:이내|동안|내|안)|이\s?지나면|(?<=(?:부터|기간은?)\s?\d{1,3}\s?일)입니다)|(天)(?:内|有效)?|(개월)|(个月)|(years?\b|년(?:간|\s?(?:이내|동안|내|안))|年(?:之?内|有效)))/giu;
+  /(?<![\d.,第这])(\d{1,3}|[一两二三四五六七八九十]{1,3}|\b(?:one|two|three|six|twelve))\s?(?:(days?\b)|(weeks?\b|주(?:일|간)?\s?(?:안|이내|내|동안)|(?:周|星期|礼拜)(?:之?内|有效))|(months?\b)|(일)(?:간|\s?(?:이내|동안|내|안)|이\s?지나면|(?<=(?:부터|기간은?)\s?\d{1,3}\s?일)입니다)|(天)(?:内|有效)?|(개월)|(个月)|(years?\b|년\s?(?:이내|내|안)|年(?:之?内|有效)))/giu;
 
 function countOf(text: string): number {
   if (/^\d+$/.test(text)) return Number(text);
@@ -185,25 +185,46 @@ function monthsLater(from: string, months: number): string {
   return `${end.getUTCFullYear()}-${pad(end.getUTCMonth() + 1)}-${pad(Math.min(day, end.getUTCDate()))}`;
 }
 
+/** "Cleared on 1 February": the day after the last one. */
+const GONE_THEN = /^[^\d\n]{0,10}(?:清零|作废|失效|소멸|사라)/u;
+
+/** Every day `text` names, in order; spans aside. */
+function daysIn(text: string, from: string): string[] {
+  const days = new Set<string>();
+  const gone = new Set<string>();
+  for (const [pattern, read] of [...PATTERNS, ...WRITTEN, ...SAID]) {
+    for (const match of text.matchAll(pattern)) {
+      const key = read(match, from);
+      if (!key) continue;
+      days.add(key);
+      if (GONE_THEN.test(text.slice(match.index + match[0].length))) gone.add(key);
+    }
+  }
+  return [...days].filter((day) => !(gone.has(day) && days.has(addDaysToDateKey(day, -1)))).sort();
+}
+
+/** The one day `text` names in full; null when it names none or several. */
+export function onlyDayIn(text: string, from: string): string | null {
+  const days = daysIn(text, from);
+  return days.length === 1 ? days[0] : null;
+}
+
+/** "Cat, 9 years": in English a span of years only where it says how long something holds. */
+const HOLDS_FOR = /\b(?:within|next|valid|good\s+for|expir\w+)\b/iu;
 /** "a year", "one year from today": people say one without a number. */
 const A_YEAR = /\b(?:for|within)\s+a\s+year\b/iu;
 
 /** The latest day `text` names, counting spans ("within 30 days") from `from`; null if none. Han text simplified. */
 export function lastDayIn(text: string, from: string): string | null {
-  const days: string[] = [];
-  for (const [pattern, read] of [...PATTERNS, ...WRITTEN, ...SAID]) {
-    for (const match of text.matchAll(pattern)) {
-      const key = read(match, from);
-      if (key) days.push(key);
-    }
-  }
-  if (days.length > 0) return days.sort().at(-1) ?? null;
+  const days = daysIn(text, from);
+  if (days.length > 0) return days.at(-1) ?? null;
   const span = [...text.matchAll(SPAN)];
   if (span.length === 0 && A_YEAR.test(text)) return monthsLater(from, 12);
   if (span.length !== 1) return null;
   const [, count, , weeks, months, , , koMonths, zhMonths, years] = span[0];
   const many = countOf(count);
   if (many === 0) return null;
+  if (years && /^y/i.test(years) && !HOLDS_FOR.test(text)) return null;
   if (years) return many <= 5 ? monthsLater(from, many * 12) : null;
   if (months || koMonths || zhMonths) return monthsLater(from, many);
   return addDaysToDateKey(from, many * (weeks ? 7 : 1));

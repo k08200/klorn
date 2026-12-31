@@ -106,12 +106,18 @@ const KINDS: [BillKind, RegExp][] = [
 const ACCOUNT =
   /(?:(?:고객|계약|납부자|전자\s?납부|명세|증권|회선|사용자|세대)\s?번호|\b(?:account|customer|policy|contract|meter|service|subscription)\s*(?:number|no\.?|id|#)|\b(?:account|card|line)\s+ending\s+(?:in|with)|户号|客户(?:编号|号)|用户(?:编号|号)|(?:账户|电话|手机|保单)号码?|卡号|尾号(?:为|是)?|카드\s?(?:번호|끝자리)|휴대폰\s?번호)\s*[:：#]?\s*(?:is\s+)?([0-9A-Z*•xX][0-9A-Z*•xX -]{2,24}[0-9A-Z*•xX])/giu;
 
+/** The end of a card number: often only the card the bill is paid with. */
+const CARD_END = /^(?:尾号|카드|\b(?:card|account|line)\s+ending)/iu;
+
 function accountIn(text: string): string | null | undefined {
-  const found = new Set(
-    [...text.matchAll(ACCOUNT)]
-      .map((match) => match[1].replace(/[\s-]/g, "").toUpperCase())
-      .filter((value) => /\d/.test(value)),
-  );
+  const numbers = [...text.matchAll(ACCOUNT)]
+    .map((match) => ({
+      value: match[1].replace(/[\s-]/g, "").toUpperCase(),
+      card: CARD_END.test(match[0]),
+    }))
+    .filter(({ value }) => /\d/.test(value));
+  const own = numbers.filter(({ card }) => !card);
+  const found = new Set((own.length > 0 ? own : numbers).map(({ value }) => value));
   // Several contracts in one mail: undefined, "do not compare".
   if (found.size > 1) return undefined;
   return [...found][0] ?? null;
@@ -139,11 +145,24 @@ const EARLIER_PAYMENT =
 const METHOD =
   /\bauto-?pay\b|\bdirect\s+debit\b|자동\s?(?:이체|납부|결제)|自动扣(?:款|费)(?!成功)/giu;
 
+/** "10月电费", "9월분": the month a bill is for, not a day in it. */
+const BILL_MONTH =
+  /(?<!\d)(\d{1,2})\s?(?:월\s?(?:분|[가-힣]{0,6}(?:요금|료|비|세)(?![가-힣]))|月[\u4e00-\u9fff]{0,4}(?:费|账单))/gu;
+const billMonths = (text: string) => [...text.matchAll(BILL_MONTH)].map((match) => match[1]);
+
 function saysPaid(subject: string, head: string): boolean {
   if (PAID.test(subject)) return true;
+  const own = billMonths(subject);
+  const another = (line: string) => {
+    const months = billMonths(line);
+    return own.length > 0 && months.length > 0 && !months.some((month) => own.includes(month));
+  };
   return head
     .split("\n")
-    .some((line) => !EARLIER_PAYMENT.test(line) && PAID.test(line.replace(METHOD, " ")));
+    .some(
+      (line) =>
+        !EARLIER_PAYMENT.test(line) && !another(line) && PAID.test(line.replace(METHOD, " ")),
+    );
 }
 
 /** The mail's own words as every amount is read from them: bounded, Han simplified. */

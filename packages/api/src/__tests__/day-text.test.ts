@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lastDayIn } from "../mail/day-text.js";
+import { lastDayIn, onlyDayIn } from "../mail/day-text.js";
 import { simplified } from "../mail/han-text.js";
 
 /** A Wednesday. */
@@ -33,6 +33,12 @@ describe("the last day a mail names", () => {
     ["自发出之日起一年内有效", "2028-01-13"],
     ["請在三週內完成登記", "2027-02-03"],
     ["the end of December 2026", "2026-12-31"],
+    ["6월까지 쓰실 수 있어요", "2027-06-30"],
+    ["이번 달 안에", "2027-01-31"],
+    ["请于 7 月底以前用完", "2027-07-31"],
+    ["valid for one year", "2028-01-13"],
+    // The day it is cleared is not the last one.
+    ["月底前花掉就好，2月1号系统会自动清零", "2027-01-31"],
   ])("%s", (text, day) => {
     expect(read(text)).toBe(day);
   });
@@ -46,7 +52,17 @@ describe("the last day a mail names", () => {
     "이번 주 월요일까지",
     "底薪三千",
     "ratio 3/4 of the price",
+    "Biscuit (cat, 9 years)",
+    "23년 동안 고마웠습니다",
+    "这五天表现很好",
+    "第三天",
+    "version 3.11.12",
   ])("is not guessed from: %s", (text) => {
     expect(read(text)).toBeNull();
+  });
+  it("is the only one when no other is named", () => {
+    expect(onlyDayIn("on 7 March", FROM)).toBe("2027-03-07");
+    expect(onlyDayIn("on 7 March or 8 March", FROM)).toBeNull();
+    expect(onlyDayIn("within 30 days", FROM)).toBeNull();
   });
 });

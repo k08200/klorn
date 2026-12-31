@@ -46,3 +46,22 @@ describe("any other mail", () => {
     expect(line(mail)).toBeNull();
   });
 });
+
+describe("whose bill it is, and whether it is paid", () => {
+  const told = { amount: 191.53, currency: "CNY", recurring: true };
+  const read = (body: string, total: typeof told | null = null) =>
+    readBill({ subject: "11月电费通知单", body }, total);
+
+  it("goes by the customer number, not by the card it is paid with", () => {
+    const body = "户号 33 0106 2847\n应缴电费 186.15元\n将从尾号7715的银行卡扣款";
+    expect(read(body)?.account).toBe("3301062847");
+    expect(read("应缴电费 186.15元\n尾号7715")?.account).toBe("7715");
+    expect(read(`${body}\n户号 44 0106 2847`)).toBeNull();
+  });
+
+  it("is not paid because another month's was", () => {
+    expect(read("应缴电费 191.53元\n10月电费179.15元已扣款成功", told)?.paid).toBe(false);
+    expect(read("11月电费191.53元已扣款成功")?.paid).toBe(true);
+    expect(read("应缴电费 191.53元\n12月10日已扣款成功")?.paid).toBe(true);
+  });
+});

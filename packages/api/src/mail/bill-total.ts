@@ -28,7 +28,10 @@ const SAYS: [number, RegExp][] = [
 ];
 /** Another month's, a part's, a limit's, or money that comes off. */
 const NOT_THIS =
-  /\b(?:previous|prior|last|past|opening|received|minimum|average|sub-?\s?total|estimated?|next|credit(?:s|ed)?|discount(?:s|ed)?|late|overdue|arrears|unpaid|thank\w*|limit|available|remaining|saved?|savings|reward|points?|cover|excess|deductible|before\s+tax|taxable|deposit|refund\w*|per|each|rate|win|prizes?|up\s+to|from)\b|전월|지난|전년|직전|이전|최소|평균|예상|다음|미납|연체|할인|한도|잔액|감면|포인트|적립|공급가|단가|최대|환불|환급|보증금|1인|上期|上月|上个月|上次|去年|最低|平均|预计|下月|下期|优惠|折减|减免|滞纳|欠费|余额|额度|已付|已收|已缴|单价|最高|退款|积分|每/iu;
+  /\b(?:previous|prior|last|past|opening|received|minimum|average|sub-?\s?total|estimated?|next(?!\s+(?:business|working)\s+day)|credit(?:s|ed)?|discount(?:s|ed)?|late|overdue|arrears|unpaid|thank\w*|limit|available|remaining|saved?|savings|reward|points?|cover|excess|deductible|before\s+tax|taxable|deposit|refund\w*|per|each|rate|win|prizes?|up\s+to|from|would|(?:whole|full)\s+year|year(?:ly)?|annual(?:ly)?|so\s+far|to\s+date|after\s+the\s+due\s+date)\b|전월|지난|전년|직전|이전|최소|평균|예상|다음(?!\s?영업일)|미납|연체|할인|한도|잔액|감면|포인트|적립|공급가|단가|최대|환불|환급|보증금|1인|연간|(?<!\d)1년|누적|지금까지|그동안|납기\s?후|기한\s?(?:후|이?\s?지나)|이후|上期|上月|上个月|上次|去年|最低|平均|预计|下月|下期|优惠|折减|减免|滞纳|欠费|余额|额度|已付|已收|已缴|单价|最高|退款|积分|全年|年度|累计|至今|逾期|每/iu;
+/** Said behind an amount: "$1,440 a year", "4,420,000원이 남아 있습니다". */
+const NOT_THIS_AFTER =
+  /^\s*(?:(?:a|per|each)\s+(?:year|annum)\b|\/\s?(?:yr|year)\b|(?:이|가)?\s?남[아은았])/iu;
 const DISCOUNT = /\b(?:credit(?:s|ed)?|discount(?:s|ed)?|saved?)\b|할인|감면|优惠|折减|减免/iu;
 /** Before the amount on its line, or the line above it when the amount stands alone. */
 const LABEL_CHARS = 60;
@@ -56,11 +59,19 @@ interface Candidate extends Money {
 function judge(line: string, above: string, money: FoundMoney, from: number): Candidate {
   const before = line.slice(Math.max(from, money.start - LABEL_CHARS), money.start);
   // "-17,250원" comes off the bill.
-  const minus = /[-−–]\s*$/u.test(before) && !/[\p{L}):]\s*[-–]\s*$/u.test(before);
+  // So does "Reward  –55.0": the dash touches the number and not the word.
+  const minus =
+    /\s[-−–]$/u.test(before) ||
+    (/[-−–]\s*$/u.test(before) && !/[\p{L}):]\s*[-–]\s*$/u.test(before));
   const own = before.replace(/[\s:：|*•.,…(（-]+/gu, " ").trim();
   const label = own === "" && from === 0 ? above.slice(-LABEL_CHARS) : own;
   const taken = { amount: money.amount, currency: money.currency };
-  if (minus || money.amount <= 0 || NOT_THIS.test(label))
+  if (
+    minus ||
+    money.amount <= 0 ||
+    NOT_THIS.test(label) ||
+    NOT_THIS_AFTER.test(line.slice(money.end, money.end + AFTER_CHARS))
+  )
     return { ...taken, score: 0, aside: true, off: minus || DISCOUNT.test(label) };
   let score = weigh(label);
   if (score < 2) {
@@ -169,7 +180,7 @@ export function confirmedTotal(text: string, stated: string): Money | null {
   const candidates = candidatesIn(text) ?? [];
   const named = findMoney(stated, text);
   if (named.length > 1) return null;
-  const digits = named[0] ? null : NUMBER.exec(stated)?.[0];
+  const digits = NUMBER.exec(stated)?.[0];
   const amount = named[0]?.amount ?? (digits ? Number(digits.replaceAll(",", "")) : 0);
   if (!(amount > 0)) return null;
   const standing = candidates.filter((one) => one.amount === amount);
@@ -191,7 +202,7 @@ export function confirmedTotal(text: string, stated: string): Money | null {
 
 const NUMBER = /\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?/u;
 const NUMBERS =
-  /(?<![\d.,/:-])(?:\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d{1,7}\.\d{2})(?![\d%]|[.,/:-]\d)/gu;
+  /(?<![\d.,/:-])(?:\d{1,3}(?:,\d{3})+(?:\.\d{2})?|\d{1,7}\.\d{2})(?![\d%]|[.,/:-]\d|\s?(?:[KMGT]i?B|kWh|kW|m3|㎥|㎡|度)(?![a-z]))/giu;
 /** "Please pay (SGD)  1,323.26": the currency stands apart, and is the only one in the mail. */
 function bareTotal(text: string, digits: string, amount: number): Money | null {
   const currencies = currenciesIn(text);

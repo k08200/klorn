@@ -15,7 +15,7 @@ export interface FoundMoney extends Money {
   end: number;
 }
 
-const NUMBER = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,9}(?:[.,]\d{2})?`;
+const NUMBER = String.raw`\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,9}(?:\.\d{1,2}|,\d{2})?`;
 const BEFORE: Record<string, string> = {
   "₩": "KRW",
   krw: "KRW",

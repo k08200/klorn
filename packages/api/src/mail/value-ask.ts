@@ -24,7 +24,7 @@ import type { CompletionOptions } from "../llm/openai.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { confirmedTotal } from "./bill-total.js";
 import { type CouponFacts, type CouponKind, codesIn, statedWorth } from "./coupon-facts.js";
-import { lastDayIn } from "./day-text.js";
+import { lastDayIn, onlyDayIn } from "./day-text.js";
 import { simplified } from "./han-text.js";
 import { findMoney, type Money } from "./money-text.js";
 import { type Complete, cutText, MODEL_READ_DEFAULT_MODEL } from "./quote-request-model-read.js";
@@ -50,7 +50,7 @@ export interface ValueMail {
 
 /** Deliberately loose: a mail with none of these gives nothing away. */
 const MAY_GIVE =
-  /\b(?:free|complimentary|gifts?|coupons?|vouchers?|credits?|codes?|treat|off|discount\w*|pass(?:es)?|tokens?|rewards?|perks?|bonus|presents?|guests?|tickets?|wallet|extra|on\s+(?:us|the\s+house)|no\s+charge|(?:don.?t|nothing\s+to)\s+pay|sorry|apolog\w+|birthday|anniversary)\b|무료|공짜|쿠폰|바우처|선물|이용권|교환권|상품권|관람권|초대|할인|혜택|적립|크레딧|증정|체험|(?:드립|드려|드릴|드렸)|죄송|생일|券|免费|免单|赠|送|优惠|礼|红包|抵|[\d一二三四五六七八九]\s?折|兑换|充值|储值|代金|抱歉|不好意思|生日/iu;
+  /\b(?:free|complimentary|gifts?|coupons?|vouchers?|credits?|codes?|treat|off|discount\w*|pass(?:es)?|tokens?|rewards?|perks?|bonus|presents?|guests?|tickets?|wallet|extra|on\s+(?:us|the\s+house)|no\s+charge|(?:don.?t|nothing\s+to)\s+pay|sorry|apolog\w+|birthday|anniversary|towards|waive\w*|compensat\w+|goodwill)\b|무료|공짜|쿠폰|바우처|선물|이용권|교환권|상품권|관람권|초대|할인|혜택|적립|크레딧|증정|체험|(?:드립|드려|드릴|드렸)|죄송|생일|교환|보답|한턱|덜\s?받|받지\s?않|券|免费|免单|赠|送|优惠|礼|红包|抵|[\d一二三四五六七八九]\s?折|兑换|充值|储值|代金|抱歉|不好意思|生日|不收|少收|激活码|收下|补偿/iu;
 const MAY_BILL =
   /\b(?:bills?|invoices?|statements?|premiums?|dues|rent(?:al)?|due|to\s+pay|payable|charge[sd]?|receipts?|payments?|instal?ments?|maintenance|subscriptions?|plan)\b|청구|명세|고지|요금|관리비|보험료|결제|이용료|사용료|구독|임대료|월세|납입|납부|영수증|출금|입금|账单|帐单|费|结单|扣款|扣缴|租|应缴|支付|收据|付款/iu;
 const BILL_HEAD_CHARS = 1_500;
@@ -168,6 +168,12 @@ const KINDS: Record<string, CouponKind> = {
   coupon: "coupon",
   credit: "credit",
   "gift card": "gift",
+  // Not among the three it is asked for, but said of a free class or an entry.
+  service: "coupon",
+  voucher: "coupon",
+  ticket: "coupon",
+  pass: "coupon",
+  discount: "coupon",
 };
 const MAX_ANSWER_CHARS = 4_000;
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -195,6 +201,26 @@ function codeNumber(value: unknown): number | null {
   return digits ? Number(digits) : null;
 }
 
+/** "Good until that day": the day stands in the words before. */
+const THAT_DAY = /\b(?:that\s+(?:day|date)|then)\b|그\s?날|그때|当天|当日|那天/iu;
+const BEFORE_CHARS = 200;
+
+/**
+ * The last day by the words the model points at. Words it did not copy exactly count
+ * only when a line of the mail names the same day.
+ */
+function lastDayFrom(until: unknown, text: string, own: string, from: string): string | null {
+  if (typeof until !== "string" || until.length > BEFORE_CHARS) return null;
+  const day = lastDayIn(simplified(until), from);
+  if (standing(until, own) === null) {
+    const lines = simplified(text).split("\n");
+    return day !== null && lines.some((line) => lastDayIn(line, from) === day) ? day : null;
+  }
+  if (day !== null || !THAT_DAY.test(simplified(until))) return day;
+  const at = own.indexOf(comparable(until));
+  return onlyDayIn(simplified(own.slice(Math.max(0, at - BEFORE_CHARS), at)), from);
+}
+
 function giftFrom(
   given: Record<string, unknown>,
   mail: MaskedMail,
@@ -206,8 +232,7 @@ function giftFrom(
   // It must be able to point at what is given.
   if (!kind || standing(given.words, own) === null) return undefined;
   const worth = standing(given.worth, own);
-  const until = standing(given.until, own);
-  const lastDay = until ? lastDayIn(simplified(until), receivedDay) : null;
+  const lastDay = lastDayFrom(given.until, text, own, receivedDay);
   if (lastDay !== null && lastDay < receivedDay) return null;
   const at = codeNumber(given.code);
   return {

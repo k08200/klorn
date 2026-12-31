@@ -108,6 +108,29 @@ describe("a gift the model names", () => {
     expect(answered({ ...said, until: "until 2 January 2027" }, null, past).gift).toBeNull();
   });
 
+  it.each(["0", "9", "HBR-7K2M-4418", "1 or 2", "", 1.5, -1, true])("has no code by %j", (code) => {
+    expect(answered({ ...said, code }).gift?.code).toBeNull();
+  });
+
+  it("is a coupon when the model calls it a service", () => {
+    expect(answered({ ...said, kind: "service" }).gift?.kind).toBe("coupon");
+    expect(answered({ ...said, kind: 3 }).gift).toBeUndefined();
+  });
+
+  it("has the last day its words name, also when they are not copied exactly", () => {
+    const mail = (body: string) => ({ ...GIFT, body: `One free ticket for you.\n${body}` });
+    const lastDay = (body: string, until: string) =>
+      answered({ ...said, worth: null, code: null, until }, null, mail(body)).gift?.lastDay;
+    expect(lastDay("Book by    | 12 March 2027", "Book by 12 March 2027")).toBe("2027-03-12");
+    expect(lastDay("Book by    | 12 March 2027", "Book by 13 March 2027")).toBeNull();
+    expect(
+      lastDay("The show ends on 7 March, and it is good until that day.", "until that day"),
+    ).toBe("2027-03-07");
+    expect(
+      lastDay("Open 2 March and 7 March. It is good until that day.", "good until that day"),
+    ).toBeNull();
+  });
+
   it("has no worth when two amounts compete", () => {
     const mail = { ...GIFT, body: "You get $10 off orders over $50 as our apology." };
     const words = { kind: "coupon", words: "$10 off", until: null, code: null };
@@ -247,5 +270,51 @@ describe("which mails are asked about", () => {
     expect(hints("1월 이용료", "1월은 412,000원입니다.")).toMatchObject({ bill: true });
     expect(hints("Free gift", "A gift", ["SPAM"])).toEqual({ gift: false, bill: false });
     expect(hints("Your sign-in code", "Your code is 123456, free")).toMatchObject({ gift: false });
+  });
+});
+
+describe("the total beside numbers of something else", () => {
+  const total = (text: string, stated: string) =>
+    confirmedTotal(simplified(text), simplified(stated))?.amount ?? null;
+  it.each([
+    [
+      "a yearly sum",
+      "Total charged: $144.00\n12 members would be $1,440.00 a year",
+      "$144.00",
+      144,
+    ],
+    [
+      "a sum so far",
+      "계좌에서 43,870원이 빠져나갑니다\n지금까지 내신 보험료는 모두 2,544,460원",
+      "43,870원",
+      43870,
+    ],
+    [
+      "a price when late",
+      "납기 내 금액 | 183,400원\n납기 후에는 187,060원이 됩니다.",
+      "183,400원",
+      183400,
+    ],
+    [
+      "what is left of a limit",
+      "이번 달 결제하실 금액 742,180원\n한도 6,000,000원 가운데 4,420,000원이 남아 있습니다.",
+      "742,180원",
+      742180,
+    ],
+    [
+      "a reward taken off",
+      "流動電費　1,897.0元\n節電獎勵　–55.0元\n應繳總金額　1,842元",
+      "1,842元",
+      1842,
+    ],
+    ["a unit of use", "항목, 금액(USD)\n전송 1,792GB, 161.30\n합계, 331.72", "331.72 USD", 331.72],
+    ["a year in a date", "2021년 12월 청구 금액 50,000원", "50,000원", 50000],
+  ])("is found beside %s", (_, text, stated, amount) => {
+    expect(total(text, stated)).toBe(amount);
+  });
+  it("is still refused when it is only a part, or in another currency", () => {
+    expect(total("항목, 금액(USD)\n전송 1,792GB, 161.30\n합계, 331.72", "161.30 USD")).toBeNull();
+    expect(total("항목, 금액(USD)\n합계, 331.72", "331.72 EUR")).toBeNull();
+    expect(total("Total due $144.00\nof which seats $96.00", "$96.00")).toBeNull();
   });
 });
