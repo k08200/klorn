@@ -43,6 +43,10 @@ describePg("the look for the right database under row security", () => {
   });
   afterAll(async () => {
     await prisma.$disconnect();
+    // Only what this file made: its user, and its role with the role's grants.
+    await owner.user.deleteMany({ where: { id: userId } });
+    await owner.$executeRawUnsafe(`DROP OWNED BY ${role}`);
+    await owner.$executeRawUnsafe(`DROP ROLE ${role}`);
     await owner.$disconnect();
   });
 
