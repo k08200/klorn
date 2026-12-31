@@ -513,8 +513,17 @@ const workday = (d, step, { hours, daysOff = [] }) => {
   return x;
 };
 const ONLINE_RE = /\b(?:video|online|phone|call|zoom|teams|meet|link)\b|화상|온라인|전화|통화|줌|视频|視訊|視頻|线上|線上|电话|電話/i;
+/** "If it interests you, when are you free?": to name a time says that it does. */
+const INTEREST_RE = /관심(?:이)? ?있으시|생각(?:이)? ?있으시|의향(?:이)? ?있으시|\bif (?:you(?:'re| are|'d be| would be)? ?(?:at all )?(?:interested|keen|tempted|up for it)|(?:it|this|that) (?:interests|appeals|sounds))|(?:感兴趣|感興趣|有兴趣|有興趣|有意向|有意愿|有意願)的?(?:话|話)?/i;
+/** "Hi Dana", and the owner is Niamh, who only gets a copy: then it is Dana's time. */
+const GREETS_RE = /^(?:(?:to|cc|from|date|subject|an):[^\n]*\n+)*\s*(?:(?:dear|hello|hi|hey|good (?:morning|afternoon|evening)|morning)[,\s]+(?:(?:mr|mrs|ms|miss|dr|prof)\.?\s+)?([a-zà-ÿ][\w'’à-ÿ-]+)|([가-힣]{2,4}) 님)/i;
+function greetsSomebodyElse(body, owner) {
+  const m = GREETS_RE.exec(body);
+  const name = m?.[1] ?? m?.[2];
+  return Boolean(name && owner && !NOBODY_RE.test(name) && !/^(?:both|again|folks|guys|friend|friends|neighbou?r|everyone|everybody|from|and)$/i.test(name) && !low(owner).includes(low(name)));
+}
 /** What they ask about time, checked against their own words and the calendar. */
-function timeChecks(plan, second, { mail, mails, now, calendar }) {
+function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
   const out = [];
   if (!calendar || !isZone(calendar.zone)) return ["there is no calendar to look at"];
   const [a, b] = [plan.time, second?.time];
@@ -526,10 +535,10 @@ function timeChecks(plan, second, { mail, mails, now, calendar }) {
   if (!holds(said, a.words) && holds(said, b.words)) a.words = b.words;
   if (!holds(said, a.words)) out.push("the time is not in the words of the mail");
   if ([a, b].some((x) => flat(x.only_if ?? ""))) out.push("it stands only on a condition");
-  if ([a, b].some((x) => flat(x.says_yes_to ?? ""))) out.push("a time would say yes to more than a time");
+  if ([a, b].some((x) => flat(x.says_yes_to ?? "")) || (plan.kind === "offer_times" && INTEREST_RE.test(mail.body))) out.push("a time would say yes to more than a time");
   if (a.changes !== false || b.changes !== false) out.push("they want to move it, or add something to it");
   // The calendar knows the owner's time, not that of a director or a wife.
-  if ([a, b].some((x) => x.who && x.who !== "owner")) out.push("they ask for the time of somebody else");
+  if ([a, b].some((x) => x.who && x.who !== "owner") || greetsSomebodyElse(mail.body, owner)) out.push("they ask for the time of somebody else");
   // The time itself is often listed once more as what they need.
   const needs = [...(plan.asks ?? []), ...(second?.asks ?? [])].map((x) => flat(x?.asked)).concat(second?.needs ?? []).filter(Boolean);
   if (needs.some((x) => !TIME_NEED_RE.test(x) || THING_RE.test(x)) || OTHER_WISH_RE.test(mail.body)) out.push("they ask for something else too");
@@ -830,7 +839,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   if (plan.kind === "give" && doubts === 2) out.push("both readings are not sure of a fact");
 
   if (FROM_CALENDAR.includes(plan.kind)) {
-    out.push(...timeChecks(plan, second, { mail, mails, now, calendar }));
+    out.push(...timeChecks(plan, second, { mail, mails, now, calendar, owner }));
     second.asks = [];
   }
 

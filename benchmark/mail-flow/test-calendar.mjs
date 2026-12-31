@@ -422,3 +422,18 @@ test("one reading slips: another week, a zone left out, their hour already turne
   assert.match(run("offer_times", right, `이달 마지막 주에 갈게요. 다음 주는 바빠요. ${words}`, { second: early }).why.join(), /differ/, "two weeks are named");
   assert.match(run("offer_times", right, words, { second: early }).why.join(), /differ/, "no week is named");
 });
+
+test("a mail that greets somebody else asks for the time of somebody else", () => {
+  const words = "When are you free next week?";
+  const ask = { words, from: "2027-05-10", to: "2027-05-14" };
+  const at = (body, owner) => run("offer_times", ask, `${body}\n${words}`, { owner }).why.join();
+  assert.match(at("To: Dana Whitlock\nCc: Niamh Castellane\n\nHi Dana,", "Niamh Castellane"), /somebody else/);
+  assert.match(at("한지우 님, 안녕하세요.", "김하늘"), /somebody else/);
+  for (const [body, owner] of [["Hi Niamh,", "Niamh Castellane"], ["Dear Ms. Castellane,", "Niamh Castellane"], ["Hi there,", "Niamh Castellane"], ["Hello again,", "Niamh Castellane"], ["하늘 님, 안녕하세요.", "김하늘"], ["Hi Niamh,", ""]]) assert.equal(at(body, owner), "", body);
+});
+
+test("a time that would say yes to an offer is the owner's", () => {
+  const words = "다음 주에 언제 시간 되세요?";
+  for (const body of [`다른 자리도 있습니다. 관심 있으시면 ${words}`, `If you're interested in the smaller unit. ${words}`, `如果您有兴趣的话。${words}`])
+    assert.match(run("offer_times", { words, from: "2027-05-10", to: "2027-05-14" }, body).why.join(), /more than a time/, body);
+});
