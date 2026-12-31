@@ -1156,7 +1156,11 @@ for (const [size, width, height] of [
       for (const button of await send.getByRole("button").all()) {
         // A phone has one column: at its end, with the mail read, Send has gone by
         // under the notice at the top. Coming back to it brings it clear.
-        if (size === "phone" && place === 1) await button.focus();
+        if (size === "phone" && place === 1) {
+          // The key above may have come to it already, and that would be no coming back.
+          await button.blur();
+          await button.focus();
+        }
         const one = await box(button);
         const under =
           one.x < notice.right &&
