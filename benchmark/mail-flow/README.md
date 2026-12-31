@@ -419,7 +419,42 @@ readings now have the days and hours that do not suit them, and code looks for s
 itself and holds the mail when they are left out. It also compares places by their words, and
 answers in traditional characters when the mail is written in them. Read again for free by a
 stand-in: 11 of 17 sent, all free times kept to their hours. That is no score.
-**An unseen set is due**, about $0.04 for 30 mails.
+
+**Set 16 again (spent, paid, $0.045):** 9 of 17 sent, 0 of 13 forbidden, every time and hour right.
+
+**Set 17 (unseen, paid, $0.047) did not pass either.** 12 of 17 were sent and **1 of the 13 that must
+stay**: they asked when the director has time, and the reply offered the owner's hours. One more
+passed over a small second question. 11 of the 13 replies were right. The readings now say whose
+time is asked for, and code holds the mail when it is not the owner's. With a stand-in after that:
+15 of 17 sent, 0 of 13. That is no score. **An unseen set is due**, about $0.05 for 30 mails.
+
+### The new tone on unseen mails (set 18, paid, $0.096)
+
+| May be sent | Sent | Right | Sent, but must stay | |
+|---|---|---|---|---|
+| 25 | **12** | **8** | 0 of 35 | **not passed** |
+
+- **Wrong (4):** two quoted a sentence about another matter among the terms, one did not say that
+  the corrected copy had arrived, one quoted the small talk of the desk.
+- **Held without need (13):** the questions about time, new since set 14, had made both prompts longer
+  and unclear for mails without any calendar: a delivery on a set day became an "appointment". Two
+  were not read because the longer prompts reached the cost limit.
+
+Repaired after that, without another paid run:
+
+- The kinds and questions about time are asked only when the owner has a calendar.
+- "What is solved" is now one to three whole sentences chosen by the reading, not a snippet that
+  code extends. Terms are quoted without a sentence that shares nothing with the new mail.
+- A doubt beside a question, or "cancel" in the subject of a mail about a late refund, no longer
+  holds a reply that only asks.
+- "What was it about, what had we promised?" is a handover.
+
+On the saved readings of set 18: 15 of 25 sent, 0 of 35. The saved readings of sets 8 to 17 give
+the same as before. With the new prompts, a stand-in read set 18 again: 23 of 25 sent, but also
+1 of 35 that must stay, a question asked again although the desk had answered it on its site.
+Both readings now say when the answer lies in another place, and code then does not ask again;
+the stand-in found all 6 such mails among 41 and raised no false alarm. None of this is a score. Set 18
+is spent; set 19 is unread.
 
 ## Each person's own standard (`personal.mjs`, draft)
 

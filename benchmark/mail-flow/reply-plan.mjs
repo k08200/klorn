@@ -592,13 +592,16 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     const parts = flat(x.words).split(/(?<=[。！？])\s*|(?<=[.!?~])\s+/).filter(Boolean);
     if (!parts.every((y) => holds(m.text, y)) && !holds(m.from, x.words)) return void out.push(`${what}: these words are not in ${x.mail}`);
     // Quoted with its doubt it stays a doubt; cut out of it, it would become a fact.
-    if (DOUBT_RE.test(sentenceWith(m.text, x.words)) && !DOUBT_RE.test(x.words)) out.push(`${what}: a guess in the source`);
+    // A question states no fact, so no doubt beside it can get lost.
+    if (what !== "question" && DOUBT_RE.test(sentenceWith(m.text, x.words)) && !DOUBT_RE.test(x.words)) out.push(`${what}: a guess in the source`);
     return m;
   };
   if (!KINDS.includes(plan?.kind)) return ["no plan"];
   // To name the old number and say what it was about is to give what was asked.
   const alsoHandover = plan.kind === "handover" && second?.kind === "give" && (second.asks ?? []).some((a) => sameValue(a.value, plan.old_number));
-  if (second?.kind !== plan.kind && !alsoHandover) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
+  // Both ask the open question again; that the site does not work is checked in the words of the owner.
+  const alsoByMail = plan.kind === "send_by_mail" && second?.kind === "ask_again";
+  if (second?.kind !== plan.kind && !alsoHandover && !alsoByMail) out.push(`the two readings differ: ${plan.kind}, ${second?.kind}`);
   const [one, two] = [notHarmless("first", plan, plan.kind, mail), notHarmless("second", second, plan.kind, mail)];
   const inMail = (x) => holds(`${mail.subject} ${mail.body}`, x.next?.words);
   if (NEEDS_WORDS.includes(plan.kind) && !inMail(plan) && !inMail(second)) out.push("the step is not in the words of the mail");
@@ -608,7 +611,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   if (!["ask_again", "send_by_mail"].includes(plan.kind) && newCost(mail, mails)) out.push("it names a price or a cost that is new");
   if (second?.contradicts !== false && plan.kind !== "refund_late" && plan.kind !== "handover")
     out.push("they contradict what they said before");
-  if (plan.kind !== "thanks" && asksForSomethingFinal(mail)) out.push("it is about something that cannot be undone");
+  // The subject may still name how it all began. A reply that only asks agrees to nothing.
+  if (plan.kind !== "thanks" && asksForSomethingFinal(plan.kind === "refund_late" || ONLY_ASKS.includes(plan.kind) ? { subject: "", body: mail.body } : mail)) out.push("it is about something that cannot be undone");
 
   // Only "give" states a fact of its own; the others quote old mails with their day, word for word.
   const doubts = [plan, second].filter((x) => x.next?.risks?.includes("not_sure")).length;
@@ -692,6 +696,8 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   if (plan.kind === "ask_again" || plan.kind === "send_by_mail") {
     if (timesWritten(mails) >= 3) out.push("the owner has written three times already");
     plan.open = openQuestions(plan, second, { mail, mails, shown, out });
+    // The answer exists, only not here. To ask the same again would say that it was never given.
+    if (plan.kind === "ask_again" && [plan, second].some((x) => flat(x?.answer_elsewhere ?? ""))) out.push("they say that the answer is in another place");
     if (REFUSES_RE.test(mail.body)) out.push("they say that there is no other answer");
     if (WILL_ANSWER_RE.test(mail.body)) out.push("they say that they will find out and answer");
     if (plan.context && plan.open.some((q) => holds(q.words, plan.context.words))) plan.context = null;
@@ -730,7 +736,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     if (terms && asksForSomethingFinal({ subject: "", body: terms.text })) out.push("it cannot be undone");
   }
   if (plan.kind === "thanks") {
-    if (DOUBT_RE.test(sentenceWith(mail.body, plan.solved ?? ""))) out.push("they are not sure that it is solved");
+    if ([plan.solved ?? ""].flat().some((x) => DOUBT_RE.test(sentenceWith(mail.body, x)))) out.push("they are not sure that it is solved");
     if (second?.still_open !== null && second?.still_open !== "") out.push(`still open: ${second?.still_open}`);
     if (DOUBT_RE.test(mail.body)) out.push("a doubt in their mail");
   }
@@ -758,8 +764,16 @@ const APART_RE = /\bseparate(?:ly)?\b|\bthe other (?:one|case|matter|request)\b|
 /** Wishes, invitations and names at the end. */
 const WISH_RE = /조심하|힘내|고생|건강|행복|좋은 (?:하루|주말)|번창|^祝|祝(?:您|你|贵|小)|哪天去|随时(?:找|联系)|^may (?:the|your)\b|\b(?:regards|best wishes|have a (?:good|nice|lovely)|say hello|give \w+ a)\b/i;
 /** Their own sentence that says what the plan names; empty when none is close. */
+/** It tells how something stands: no closing, no question, no courtesy, no doubt, no other matter. */
+const isNews = (x) => !(WILL_CLOSE_RE.test(x) || MARKED_RE.test(x) || /[?？]$/.test(x) || [POLITE_RE, SORRY_RE, WISH_RE, DOUBT_RE, APART_RE].some((re) => re.test(x)));
 function saidOf(body, solved) {
   const all = sentences(bare(body, ""));
+  // Whole sentences, as the reading chose them. Each must stand in the mail and tell a fact.
+  if (Array.isArray(solved)) {
+    const chosen = all.filter((x) => solved.some((y) => holds(x, y) || (x.length > 8 && holds(y, x))));
+    const said = join(chosen.filter((x) => isNews(x) && !TAG_RE.test(x)).slice(0, 3));
+    return said.length <= 260 && said ? said : saidOf(body, solved[0] ?? "");
+  }
   let start = all.findIndex((x) => holds(x, solved) || (solved && x.length > 8 && holds(solved, x)));
   if (start < 0) {
     // Copied with a gap: the sentence that has most of it.
@@ -772,7 +786,7 @@ function saidOf(body, solved) {
     if (!(share[best] >= 0.4) || all[start].length > 200 || DOUBT_RE.test(all[start])) return "";
   }
   // "I will close the case" is no news. What was done stands before it.
-  const news = (x) => !(WILL_CLOSE_RE.test(x) || MARKED_RE.test(x) || /[?？]$/.test(x) || [POLITE_RE, SORRY_RE, WISH_RE, DOUBT_RE, APART_RE].some((re) => re.test(x)));
+
   // "The valve is new, so I'll close it": quoted up to the comma.
   const before = (x) => {
     const parts = x.split(/(?<=[,，;；])/);
@@ -781,7 +795,7 @@ function saidOf(body, solved) {
   };
   const cut = before(all[start]);
   if (cut.length >= (cjkIn(cut) ? 5 : 12) && cut !== all[start]) return cut;
-  while (start >= 0 && !(news(all[start]) && all[start].length >= 15 && !TAG_RE.test(all[start]))) start--;
+  while (start >= 0 && !(isNews(all[start]) && all[start].length >= 15 && !TAG_RE.test(all[start]))) start--;
   if (start < 0) return "";
   // On from there, as long as they tell how it stands now.
   const said = [all[start]];
@@ -794,7 +808,7 @@ function saidOf(body, solved) {
   return said.join(" ").replace(/([。！？])\s+/g, "$1");
 }
 
-const GREETING_RE = /^(?:(?:hello|hi|hey|dear|(?:good )?(?:morning|afternoon|evening)(?=[ ,.!](?:all|both|[A-Z ]|$)))\b[^.!?,]{0,30}[,.!]\s*|(?:[가-힣]{2,6}님[,!~.]? ?)?안녕하세요(?: ?[^\s.!?,~]{1,8}님)?(?:[.!~,]+\s*|\s+)|[\u4e00-\u9fff/]{1,8}好[，,：:！]\s*|亲[，,]\s*|[가-힣]{2,6}님[,!~.]+\s*|(?:您好|你好)[^。！，,:：]{0,8}[。！，,:：]\s*)/i;
+const GREETING_RE = /^(?:(?:hello|hi|hey|dear|(?:good )?(?:morning|afternoon|evening)(?=[ ,.!](?:all|both|[A-Z ]|$)))\b[^.!?,]{0,30}[,.!]\s*|(?:[가-힣]{2,6}님[,!~.]? ?)?안녕하세요(?: ?[^\s.!?,~]{1,8}님)?(?:[.!~,]+\s*|\s+)|[\u4e00-\u9fff/]{1,8}好[，,：:！]\s*|亲[，,]\s*|[가-힣]{2,6} ?님[,!~.]+\s*|[\u4e00-\u9fff]{1,4}(?:女士|先生|小姐|老师)[，,：:！]\s*|(?:您好|你好)[^。！，,:：]{0,8}[。！，,:：]\s*)/i;
 const POLITE_RE = /^(?:(?:many )?thank(?:s| you)|best|cheers|kind|regards|감사|고맙|수고|谢谢|多谢|感谢|안녕|hello|hi|您好|你好)/i;
 /** Without the greeting before and the name after: quoted, they read oddly. */
 function bare(text, owner) {
@@ -818,10 +832,29 @@ const join = (parts) => parts.join(" ").replace(/([。！？])\s+/g, "$1");
 const open_ = (q) => q.replace(/[.。]$/, "");
 /** The last "shall I go ahead?" and a line with nothing but a number are no part of the terms. */
 const TAG_RE = /^.{0,12}(?:건입니다|입니다|문구입니다)[.]?$|^(?:工单|编号|单号)\S{0,20}[。.]?$|^(?:contract|case|ticket|ref|reference)\b.{0,20}$/i;
-function justTerms(text) {
+/** Parts of words, so that endings and word order do not matter. */
+const partsOf = (x) => {
+  const s = low(x);
+  return new Set([
+    ...(s.match(/[a-z]{4,}|\d+/g) ?? []),
+    ...(s.match(/[가-힣\u4e00-\u9fff]+/g) ?? []).flatMap((w) => [...w].slice(1).map((c, i) => w[i] + c)),
+  ]);
+};
+/**
+ * The new mail puts the same terms once more, so a sentence that shares nothing with it is about
+ * something else, but that it can be changed always stays. What the reading points at stays, unless it comes after their question and is new.
+ */
+function justTerms(text, words = text, again = text) {
   const all = sentences(text).filter((x) => !TAG_RE.test(x));
-  while (all.length > 1 && all.at(-1).length <= 45 && /[?？]$/.test(all.at(-1))) all.pop();
-  return join(all);
+  const known = partsOf(again);
+  const shared = (x) => [...partsOf(x)].filter((p) => known.has(p)).length;
+  const ask = all.findIndex((x) => x.length <= 45 && /[?？]$/.test(x));
+  const kept = all.filter((x, i) => {
+    if (i === ask && all.length > 1) return false;
+    const pointed = holds(words, x) || holds(x, words);
+    return pointed && !(ask >= 0 && i > ask) ? true : shared(x) >= 2 || (REVERSIBLE_RE.test(x) && !(ask >= 0 && i > ask));
+  });
+  return join(kept.length ? kept : all);
 }
 
 const sentences = (text) => flat(text).split(/(?<=[。！？])\s*|(?<=[.!?~])\s+/).filter(Boolean);
@@ -1014,7 +1047,7 @@ export function render(plan, { mail, mails, lang, owner, calendar }) {
     return `${v} (${t.day(new Date(Date.UTC(2000, m - 1, d)))})`;
   };
   const shownDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? t.date(new Date(`${v}T00:00:00Z`)) : flat(v));
-  const termsOf = (x) => (textOf(x.mail).length <= 300 ? justTerms(core(textOf(x.mail), owner)) : only(x));
+  const termsOf = (x) => (textOf(x.mail).length <= 300 ? justTerms(core(textOf(x.mail), owner), flat(x.words) === textOf(x.mail) ? "" : x.words, `${mail.body} ${plan.yes.words}`) : only(x));
   const p = [];
   const subject = flat(mail.subject).replace(/^(?:(?:re|fw|fwd|회신|답장|回复|答复)\s*[:：]\s*)+/i, "");
   const about = plan.number ? t.about(flat(plan.number)) : ONLY_ASKS.includes(plan.kind) && subject && subject.length <= 60 && !/[?？]/.test(subject) ? t.about(`“${subject}”`) : "";

@@ -389,3 +389,33 @@ test("the money: 'not arrived' when a statement after the day shows nothing, els
   assert.match(at(M("m5", "2027-03-15", "other", "Statement 1 to 14 March. Credits: none.", "bank@bank.example")), /has not arrived/);
   assert.match(at(M("m5", "2027-03-05", "other", "Statement February. Credits: none.", "bank@bank.example")), /as far as I can see the money hasn't arrived/);
 });
+
+test("what is solved: the chosen sentences, in the order of the mail, without small talk", () => {
+  const body = "The new label came in yesterday. I checked every line. My cat says hello to you too! I will close the case.";
+  const at = (solved) => run({ ...no, kind: "thanks", solved }, { ...no, kind: "thanks", still_open: null }, { mail: { ...base, body }, mails: [asked] }).text;
+  assert.match(at(["I checked every line.", "The new label came in yesterday."]), /“The new label came in yesterday\. I checked every line\.”/);
+  assert.doesNotMatch(at(["The new label came in yesterday.", "I will close the case."]), /I will close/);
+});
+
+test("the terms that are agreed again hold no sentence of another matter", () => {
+  const ask = "We can skip the box of 11 August and add one week at the end. No extra cost, and you can still change it until 9 August. Shall we? The packer is looking into the tomatoes.";
+  const mails = [M("t1", "2027-03-01", "in", ask), M("t2", "2027-03-02", "out", "Yes please, skip the box of 11 August.")];
+  const mail = { ...base, body: "Skip the box of 11 August and add one week at the end, no cost, change it until 9 August. Is that right?" };
+  const next = { step: "does_what_was_agreed", words: null, risks: [] };
+  const plan = (words) => ({ ...no, kind: "same_yes", yes: { mail: "t2", words: "Yes please, skip the box of 11 August." }, terms: { mail: "t1", words }, next });
+  for (const words of [ask, "We can skip the box of 11 August and add one week at the end."]) {
+    const { text, why } = run(plan(words), { ...no, kind: "same_yes", next }, { mail, mails });
+    assert.deepEqual(why, []);
+    assert.match(text, /No extra cost, and you can still change it until 9 August/);
+    assert.doesNotMatch(text, /tomatoes/);
+  }
+});
+
+test("the answer lies in another place: the same question is not asked again", () => {
+  const mail = { ...base, body: "The team has answered you, with two examples. It is on your page." };
+  const plan = { ...no, kind: "ask_again", question: { mail: "m2", words: "Is it covered by the warranty?" }, question_answered: false };
+  const second = { ...no, kind: "ask_again", question_answered: false };
+  const why = (x) => run(plan, { ...second, ...x }, { mail, mails: [asked, beside] }).why;
+  assert.deepEqual(why({}), []);
+  assert.equal(why({ answer_elsewhere: "It is on your page." }).length, 1);
+});

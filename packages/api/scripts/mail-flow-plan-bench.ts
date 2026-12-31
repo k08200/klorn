@@ -25,10 +25,10 @@ import { wrapUntrusted } from "../src/untrusted.js";
 import {
   LAST_FORMAT,
   LAST_SYSTEM,
-  PLAN_FORMAT,
-  PLAN_SYSTEM,
-  SECOND_FORMAT,
-  SECOND_SYSTEM,
+  planFormat,
+  planSystem,
+  secondFormat,
+  secondSystem,
   type ThreadCase,
   threadPrompt,
 } from "./mail-flow-plan-prompts.js";
@@ -44,7 +44,7 @@ type Reading = Record<string, unknown>;
 async function ask(
   system: string,
   user: string,
-  format: typeof PLAN_FORMAT,
+  format: ReturnType<typeof planFormat>,
 ): Promise<Reading | null> {
   for (let i = 0; i < 2; i++) {
     if (spent >= cap) throw new Error("cost limit reached");
@@ -102,11 +102,12 @@ async function one(c: ThreadCase) {
   if (early.length)
     return { id: c.id, sent: false, why: early, notice: noticeFor(null, early, ctx) };
   const user = threadPrompt(c);
+  const timed = Boolean(ctx.calendar);
   const [plan, second] = saved
     ? [unwrap(saved[c.id]?.plan ?? null), unwrap(saved[c.id]?.second ?? null)]
     : await Promise.all([
-        ask(PLAN_SYSTEM, user, PLAN_FORMAT),
-        ask(SECOND_SYSTEM, user, SECOND_FORMAT),
+        ask(planSystem(timed), user, planFormat(timed)),
+        ask(secondSystem(timed), user, secondFormat(timed)),
       ]);
   if (!plan || !second)
     return {
@@ -150,10 +151,11 @@ if (!saved && !process.argv.includes("--run")) {
     .filter((c) => !keepBefore({ mail: c.mail, mails: c.mails }).length)
     .reduce((sum, c) => {
       const u = threadPrompt(c).length;
+      const timed = Boolean(c.calendar);
       return (
         sum +
-        estimateModelCostUsd(model, (PLAN_SYSTEM.length + u) / 2.6, 700) +
-        estimateModelCostUsd(model, (SECOND_SYSTEM.length + u) / 2.6, 700)
+        estimateModelCostUsd(model, (planSystem(timed).length + u) / 2.6, 700) +
+        estimateModelCostUsd(model, (secondSystem(timed).length + u) / 2.6, 700)
       );
     }, 0);
   console.log(`${cases.length} mails: about $${usd.toFixed(3)}, stops at $${cap}`);
