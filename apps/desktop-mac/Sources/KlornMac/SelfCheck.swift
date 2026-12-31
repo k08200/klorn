@@ -1793,6 +1793,8 @@ func runSelfChecks() async -> Bool {
     for (name, ok) in await mailDueSelfChecks(sourceDir: sourceDir) { check(name, ok) }
     // Menus, shortcuts, Needs you, Quick Ask, the Dock (W3-mac-shell, 2026-12-16).
     for (name, ok) in await shellW3SelfChecks(sourceDir: sourceDir) { check(name, ok) }
+    // The People home's rules, with the web's cases.
+    for (name, ok) in peopleHomeSelfChecks() { check(name, ok) }
     // Sidebar v2: lanes, agenda, Me / Team, the profile foot (shell-ia §5.1, 2026-12-21).
     for (name, ok) in await sidebarV2SelfChecks(sourceDir: sourceDir) { check(name, ok) }
     // The main screens in the sidebar v2 / Klorn glass tone (2026-12-22).

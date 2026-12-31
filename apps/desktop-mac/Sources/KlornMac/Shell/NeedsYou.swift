@@ -12,7 +12,7 @@ import Foundation
 /// rather than failing the whole response.
 struct NeedsYouItem: Decodable, Identifiable, Equatable, Sendable {
     enum Kind: String, Sendable, CaseIterable {
-        case replyDeadline, pushMail, meeting, approval, account, unknown
+        case replyDeadline, pushMail, meeting, queueMail, approval, account, unknown
     }
 
     enum Action: String, Sendable, CaseIterable {
@@ -33,9 +33,19 @@ struct NeedsYouItem: Decodable, Identifiable, Equatable, Sendable {
     let href: String
     let at: String?
     let overdue: Bool
+    /// The sender's From header, for the People home's faces; nil from a server without them.
+    var from: String?
+    var tier: Tier?
+    /// false: the mail does not give the deadline's hour, so only the day is said.
+    var dueTimeKnown: Bool?
+    /// Start times the mail offers for a meeting (ISO).
+    var offeredTimes: [String] = []
+    /// Answered already, and the quote they asked for has not gone out.
+    var quoteOwed = false
 
     private enum CodingKeys: String, CodingKey {
         case id, kind, sourceId, title, why, inboxAccountId, inboxLabel, primaryAction, href, at, overdue
+        case from, tier, dueTimeKnown, offeredTimes, quoteStatus
     }
 
     init(
@@ -70,6 +80,12 @@ struct NeedsYouItem: Decodable, Identifiable, Equatable, Sendable {
         href = (try? c.decode(String.self, forKey: .href)) ?? ""
         at = try? c.decodeIfPresent(String.self, forKey: .at)
         overdue = (try? c.decode(Bool.self, forKey: .overdue)) ?? false
+        from = try? c.decodeIfPresent(String.self, forKey: .from)
+        // A lane this build does not know is no lane, not QUEUE.
+        tier = (try? c.decodeIfPresent(String.self, forKey: .tier)).flatMap { Tier(rawValue: $0) }
+        dueTimeKnown = try? c.decodeIfPresent(Bool.self, forKey: .dueTimeKnown)
+        offeredTimes = (try? c.decodeIfPresent([String].self, forKey: .offeredTimes)) ?? []
+        quoteOwed = (try? c.decodeIfPresent(String.self, forKey: .quoteStatus)) == "awaitingQuote"
     }
 }
 
@@ -148,7 +164,7 @@ enum NeedsYouRules {
 
     static func destination(for item: NeedsYouItem) -> NeedsYouDestination {
         switch item.kind {
-        case .replyDeadline, .pushMail, .meeting:
+        case .replyDeadline, .pushMail, .meeting, .queueMail:
             guard !item.sourceId.isEmpty else { return .today }
             return .mail(emailId: item.sourceId, reply: item.primaryAction == .reply)
         case .approval: return .approvals
