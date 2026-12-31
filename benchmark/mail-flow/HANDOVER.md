@@ -94,7 +94,8 @@ Paid: `--run --cap-usd=0.12`, about $0.10 for 60 mails with the smallest model. 
 needs the API key, which only the GitHub workflow has. The runs were started from throwaway
 branches (`claude/lane-benchmark-flow-run-3` to `-34`) that add one step to
 `.github/workflows/eval.yml`; the last of them shows the step. Name the price to the founder
-and wait for a yes before each round. Never start a run
+and wait for a yes before each round. `--sending-only` leaves out the second reading of facts that
+the owner sends anyway (no reply changes on 657 saved readings, but the notice has no draft). Never start a run
 without a sum the founder has named.
 
 | Sum | Run, set | Cost | Used of the sum |

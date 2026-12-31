@@ -4,6 +4,7 @@
  *
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7                  # the price, free
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --answers=f.json # score saved readings, free
+ *   ... --sending-only                                            # no drafts for the owner, cheaper
  *   ... --people=people.json --account=a1                            # as this person wants it
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --run --cap-usd=0.2
  */
@@ -120,12 +121,18 @@ async function one(c: ThreadCase) {
     return { id: c.id, sent: false, why: early, notice: noticeFor(null, early, ctx) };
   const user = threadPrompt(c);
   const timed = Boolean(ctx.calendar);
-  const [plan, second] = saved
-    ? [unwrap(saved[c.id]?.plan ?? null), unwrap(saved[c.id]?.second ?? null)]
-    : await Promise.all([
-        ask(planSystem(timed), user, planFormat(timed)),
-        ask(secondSystem(timed), user, secondFormat(timed)),
-      ]);
+  const plan = saved
+    ? unwrap(saved[c.id]?.plan ?? null)
+    : await ask(planSystem(timed), user, planFormat(timed));
+  // Nobody sends "none", so a second reading changes nothing. Facts are sent by the owner, but the
+  // draft in the notice needs both readings: it is left out only where nothing but sending is measured.
+  const settled =
+    plan?.kind === "none" || (plan?.kind === "give" && process.argv.includes("--sending-only"));
+  const second = saved
+    ? unwrap(saved[c.id]?.second ?? null)
+    : settled
+      ? { kind: plan.kind, skipped: true }
+      : await ask(secondSystem(timed), user, secondFormat(timed));
   if (!plan || !second)
     return {
       id: c.id,
