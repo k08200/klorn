@@ -42,7 +42,10 @@ vi.mock("../mail/sent-messages.js", () => ({ recordSentMessage: vi.fn(async () =
 vi.mock("../learning/contact-engagement.js", () => ({
   recordContactEngagement: vi.fn(async () => {}),
 }));
-vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: vi.fn(async () => {}) }));
+vi.mock("../billing/entitlement-guard.js", () => ({
+  requireEntitled: vi.fn(async () => {}),
+  requireOwnSend: vi.fn(async () => {}),
+}));
 vi.mock("../db.js", () => {
   const prisma = {
     // Google is connected.

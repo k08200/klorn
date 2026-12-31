@@ -251,11 +251,15 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
     // and Delete show their icons alone and no key is drawn, so it stays one
     // line beside the list. The z-index keeps its menus over the mail (a container
     // is a stacking context). Without Forward the row fits as it is: no container.
-    <div className={`max-rail:hidden ${props.onForward ? "@container relative z-20" : ""}`}>
+    <div
+      data-float="row"
+      className={`max-rail:hidden ${props.onForward ? "@container relative z-20" : ""}`}
+    >
       {/* biome-ignore lint/a11y/useSemanticElements: a toolbar groups actions; <menu>/<fieldset> are not that */}
       <div
         role="toolbar"
         aria-label={t("mailV2.reader.actions")}
+        data-float="group"
         className="flex flex-wrap items-center gap-2 @max-xl:gap-1.5"
       >
         <Button variant="primary" title={hint(t("keys.reply"), "R")} onClick={props.onReply}>
@@ -355,6 +359,7 @@ export function ReaderBottomBar(props: ReaderActionsProps) {
     <div
       role="toolbar"
       aria-label={t("mailV2.reader.actions")}
+      data-float="bar"
       className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[1.4fr_1fr_1fr] gap-2 border-t border-line bg-surface-panel/95 px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-menu rail:hidden backdrop-blur-xl"
     >
       <Button

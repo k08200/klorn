@@ -86,6 +86,10 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts composeV2Enabled() and composeV2OpenTo():
       // Cc / Bcc on /api/email/send and GET /api/email/recipients (dark while off).
       COMPOSE_V2_ENABLED: cohortCapableFlag(env, "COMPOSE_V2_ENABLED"),
+      // Read per request by config.ts freeOwnSendOpenTo() (billing/own-send.ts,
+      // /me user.canSendOwnMail): a Free user sends mail they wrote themselves,
+      // within a daily limit. Needs the paywall on to mean anything.
+      FREE_OWN_SEND_ENABLED: cohortCapableFlag(env, "FREE_OWN_SEND_ENABLED"),
       // Read per request by config.ts webForwardOpenTo(): Forward in the web
       // reader. Needs COMPOSE_V2_ENABLED too.
       WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),

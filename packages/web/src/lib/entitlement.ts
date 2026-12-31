@@ -36,7 +36,9 @@ export function apiErrorStatus(err: unknown): number | null {
   return parseApiError(err)?.status ?? null;
 }
 
-function bodyField(body: unknown, field: "code" | "error" | "file"): unknown {
+type BodyField = "code" | "error" | "file" | "limit" | "opensAt";
+
+function bodyField(body: unknown, field: BodyField): unknown {
   if (typeof body !== "object" || body === null) return undefined;
   return (body as Record<string, unknown>)[field];
 }
@@ -62,9 +64,10 @@ export function isAlreadySubscribedRefusal(err: unknown): boolean {
   return parsed?.status === 409 && bodyField(parsed.body, "code") === "ALREADY_SUBSCRIBED";
 }
 
-/** A text field of a refusal's JSON body (its machine-readable `code`, a `file` name), or null. */
-export function apiErrorField(err: unknown, field: "code" | "file"): string | null {
+/** A field of a refusal's JSON body as text (its machine-readable `code`, a `file` name), or null. */
+export function apiErrorField(err: unknown, field: Exclude<BodyField, "error">): string | null {
   const value = bodyField(parseApiError(err)?.body, field);
+  if (typeof value === "number") return String(value);
   return typeof value === "string" ? value : null;
 }
 

@@ -31,6 +31,10 @@ interface User {
   // admin). Server-computed; always true while the paywall is off. Gates
   // Pro-only surfaces (e.g. the Settings subscription state).
   entitled?: boolean;
+  // Whether the user may send mail they wrote themselves: paid plans, and Free
+  // while the API's FREE_OWN_SEND_ENABLED is open to them. Read it through
+  // maySendOwnMail (lib/own-send.ts). Undefined (older API) = not known.
+  canSendOwnMail?: boolean;
   // Whether to hard-wall the app on entry (pure subscriber-only mode). Always
   // false with the usable free tier — free users get in, bounded by the free
   // daily cost cap. The client shows the full paywall only when this is true.

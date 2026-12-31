@@ -24,6 +24,13 @@ const PEOPLE = [
 const BODY =
   "안녕하세요.\n\n지난주에 말씀드린 계약서 수정안을 보내드립니다. 지급 조건을 30일에서 45일로 바꾸고 싶습니다. 나머지 조항은 그대로입니다.\n\n오늘 오후 6시까지 답을 주시면 바로 진행하겠습니다.\n\n감사합니다.\n김하늘 드림";
 
+/** Long enough to pass behind every bar. */
+const LONG = Array.from(
+  { length: 14 },
+  (_, i) =>
+    `${i + 1}. 지급 조건과 납품 일정은 아래와 같습니다. 1차 납품은 1월 12일이고, 2차 납품은 1월 26일입니다. 검수는 납품일부터 닷새 안에 마치고, 문제가 있으면 바로 알려 주시기 바랍니다. 자세한 내용은 붙임 문서를 봐 주세요.`,
+).join("\n\n");
+
 async function open(
   page: Page,
   path: string,
@@ -52,7 +59,7 @@ async function open(
     senderEmail: "haneul@hanbit.example",
     threadId: null,
     cc: null,
-    body: BODY,
+    body: path.startsWith("/email/") ? `${BODY}\n\n${LONG}\n\n마지막 줄입니다.` : BODY,
     renderHtml: null,
     unsubscribe: null,
     attachments: [],
@@ -360,7 +367,7 @@ const FLOATS = {
     at: ".ph-menu",
     open: (page: Page) => page.getByTestId("people-account-menu").click(),
   },
-  notice: { path: "/today", at: "#klorn-notices > *", open: async () => {} },
+  notice: { path: "/email", at: "#klorn-notices > *", open: async () => {} },
   askbar: { path: "/today", at: ".ph-ask", open: async () => {} },
   sheet: {
     path: "/email/e-1?markRead=false",
@@ -404,15 +411,24 @@ async function write(page: Page) {
 const wordsIn = (at: string) =>
   `${at} :is(p, h1, h2, h3, h4, b, span, a, label, legend, button:not(:disabled)):not(:has(> :not(svg)))`;
 
+/** Browsers differ in whether they were ever asked: here the card that asks stands. */
+const neverAsked = (page: Page) =>
+  page.addInitScript(() => {
+    Object.defineProperty(Notification, "permission", { get: () => "default" });
+  });
+
 /**
  * Behind it only one colour, as bright or as dark as a page can be. Everything
  * else is taken away, also the shade a dialog lays over the page.
  */
 async function onlyOver(page: Page, at: string, colour: string) {
+  await page.locator(at).evaluateAll((all) => {
+    for (const el of all) el.setAttribute("data-over", "");
+  });
   return page.addStyleTag({
     content: `
-      :has(${at}) { background: ${colour} !important; }
-      body *:not(:has(${at})):not(${at}):not(${at} *) { opacity: 0 !important; }`,
+      :has([data-over]) { background: ${colour} !important; }
+      body *:not(:has([data-over]), [data-over], [data-over] *) { opacity: 0 !important; }`,
   });
 }
 
@@ -422,6 +438,7 @@ for (const [name, float] of Object.entries(FLOATS)) {
       page,
     }) => {
       await page.setViewportSize({ width: 1655, height: 875 });
+      if (name === "notice") await neverAsked(page);
       await open(page, float.path, { dark, lang: "en" });
       await float.open(page);
       await expect(page.locator(float.at).first()).toBeVisible();
@@ -525,3 +542,169 @@ for (const less of [false, true]) {
     else expect(now).toEqual({ scale: "0.97", moves: true });
   });
 }
+
+const BARS =
+  '[data-float="back"], [data-float="ends"], [data-float="group"], [data-float="bar"], [data-testid="bottom-tabs"]';
+const each = (inner: string) =>
+  BARS.split(", ")
+    .map((bar) => `${bar} ${inner}`)
+    .join(", ");
+const BAR_WORDS = each(":is(span, a, button:not(:disabled)):not(:has(> :not(svg)))");
+const SIZES = [
+  ["wide", 1655, 875],
+  ["laptop", 1280, 720],
+  ["phone", 390, 844],
+] as const;
+
+for (const [size, width, height] of SIZES) {
+  for (const dark of [false, true]) {
+    test(`a mail runs behind its bars, ${size} ${dark ? "dark" : "light"}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, "/email/e-1?markRead=false", { dark });
+      const main = page.locator("#main, .ph-sheet-in [class*='overflow-y-auto']");
+      const scrollTo = (top: number) =>
+        main.evaluateAll((all, y) => {
+          for (const el of all) if (el.querySelector("[data-float]")) el.scrollTop = y;
+        }, top);
+      const bars = page.locator(BARS).filter({ visible: true });
+      const before = await bars.evaluateAll((all) =>
+        all.map((el) => Math.round(el.getBoundingClientRect().top)),
+      );
+      expect(before.length).toBeGreaterThan(1);
+      const low: unknown[] = [];
+      for (const top of [0, 137, 260, 411]) {
+        await scrollTo(top);
+        await page.waitForTimeout(120);
+        const all = await contrasts(page, BAR_WORDS);
+        expect(all.length).toBeGreaterThan(2);
+        const sorted = [...all].sort((a, b) => a.ratio - b.ratio);
+        console.log(
+          `contrast bars ${size} ${dark ? "dark" : "light"} at ${top}, ${all.length} words: ${JSON.stringify(sorted.slice(0, 3))}`,
+        );
+        low.push(...sorted.filter(({ ratio }) => ratio < 4.5).map((one) => ({ top, ...one })));
+        if (top === 0 || top === 260) {
+          await shot(page, `liquid-reader-${size}-${dark ? "dark" : "light"}-${top}`);
+        }
+      }
+      // They stay where they are while the mail moves.
+      const after = await bars.evaluateAll((all) =>
+        all.map((el) => Math.round(el.getBoundingClientRect().top)),
+      );
+      expect(after).toEqual(before);
+      for (const ground of ["#fff", "#000"]) {
+        const style = await onlyOver(page, BARS, ground);
+        const all = await contrasts(page, BAR_WORDS);
+        expect(all.length).toBeGreaterThan(2);
+        const sorted = [...all].sort((a, b) => a.ratio - b.ratio);
+        console.log(
+          `contrast bars ${size} ${dark ? "dark" : "light"} over ${ground}: ${JSON.stringify(sorted.slice(0, 3))}`,
+        );
+        low.push(...sorted.filter(({ ratio }) => ratio < 4.5).map((one) => ({ ground, ...one })));
+        await style.evaluate((el) => (el as HTMLElement).remove());
+      }
+      expect(low).toEqual([]);
+    });
+  }
+
+  test(`the bars of a mail: 44 px, apart from each other, the last line free, ${size}`, async ({
+    page,
+  }) => {
+    await neverAsked(page);
+    await page.setViewportSize({ width, height });
+    await open(page, "/email/e-1?markRead=false");
+    const boxes = (selector: string) =>
+      page.locator(selector).evaluateAll((all) =>
+        all.flatMap((el) => {
+          const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
+          return width > 1 && height > 1
+            ? [
+                {
+                  what: el.textContent?.trim().slice(0, 20),
+                  left,
+                  top,
+                  right,
+                  bottom,
+                  width,
+                  height,
+                },
+              ]
+            : [];
+        }),
+      );
+    const small = (await boxes(each(":is(a, button)"))).filter(
+      (b) => b.width < 43.5 || b.height < 43.5,
+    );
+    expect(small).toEqual([]);
+    const all = await boxes(`${BARS}, #klorn-notices > *`);
+    for (const [i, a] of all.entries()) {
+      for (const b of all.slice(i + 1)) {
+        const apart =
+          a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+        expect(apart, `${JSON.stringify(a)} / ${JSON.stringify(b)}`).toBe(true);
+      }
+    }
+    // The end of the mail comes clear of what stands at the bottom.
+    await page
+      .getByText("마지막 줄입니다.")
+      .last()
+      .evaluate((el) => {
+        for (let at: Element | null = el; at; at = at.parentElement) at.scrollTop = at.scrollHeight;
+      });
+    await page.waitForTimeout(150);
+    const free = await page
+      .getByText("마지막 줄입니다.")
+      .last()
+      .evaluate((el) => {
+        const range = document.createRange();
+        const text = [...el.childNodes].at(-1) as Text;
+        range.setStart(text, Math.max(0, (text.textContent ?? "").length - 4));
+        range.setEnd(text, (text.textContent ?? "").length);
+        const box = range.getBoundingClientRect();
+        const on = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        return { inWindow: box.bottom <= innerHeight, on: on === el || el.contains(on) };
+      });
+    expect(free).toEqual({ inWindow: true, on: true });
+  });
+}
+
+test("a phone's tab bar: the list runs behind it, its last row and Send stay free", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/email");
+  const tabs = page.getByTestId("bottom-tabs");
+  const bar = await tabs.boundingBox();
+  if (!bar) throw new Error("no tab bar");
+  expect(bar.x).toBeGreaterThanOrEqual(8);
+  expect(bar.y + bar.height).toBeLessThanOrEqual(840);
+  await page.locator("#main").evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  const last = await page.locator("#main a").last().boundingBox();
+  if (!last) throw new Error("no row");
+  expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
+  await shot(page, "liquid-list-phone");
+
+  await page.goto("/today");
+  await page.locator(".ph-primary").first().click();
+  await page.locator(".ph-choice").first().click();
+  const send = page.locator(".ph-send .ph-primary").first();
+  await expect(send).toBeVisible();
+  await page.waitForTimeout(400);
+  const box = await send.boundingBox();
+  if (!box) throw new Error("no Send");
+  expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
+  await shot(page, "liquid-send-phone");
+});
+
+test("Home's ground reaches the right edge", async ({ page }) => {
+  await page.setViewportSize({ width: 1655, height: 875 });
+  await open(page, "/today");
+  const grounds = await page.evaluate(() => {
+    const main = document.querySelector("#main") as HTMLElement;
+    const two = document.querySelector(".ph-two") as HTMLElement;
+    return [getComputedStyle(main).backgroundImage, getComputedStyle(two).backgroundImage];
+  });
+  expect(grounds[0]).toContain("radial-gradient");
+  expect(grounds[1]).toBe("none");
+});

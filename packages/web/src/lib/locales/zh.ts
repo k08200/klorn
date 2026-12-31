@@ -1444,6 +1444,7 @@ const zh: Record<string, string> = {
   "billing.plan.free.feature.briefings": "每日简报与邮件分拣",
   "billing.plan.free.feature.mailCalendar": "读取邮件和日历",
   "billing.plan.free.feature.tasksMemory": "任务与记忆",
+  "billing.plan.free.feature.ownMail": "发送自己写的邮件",
   "billing.plan.pro.name": "Pro",
   "billing.plan.pro.period": "/月",
   "billing.plan.pro.trialNote": "7 天免费试用 · 结束前取消则完全不收费",
@@ -1463,6 +1464,7 @@ const zh: Record<string, string> = {
   "billing.faq.freeVsPro.q": "Free 和 Pro 有什么区别？",
   "billing.faq.freeVsPro.a":
     "Free 负责分拣和说明：为任意服务商的一个邮箱账户把邮件分进各个分类，并为每封邮件附上理由，生成晨间简报、读取日历，并在助手中作答，在每日 AI 配额内运行，配额于 UTC 00:00 重置。Pro 增加的是真正产生 AI 费用的部分：由你批准后发送的回复草稿、多个邮箱账户、更高的每日 AI 预算，以及使用你自己的 AI 密钥。",
+  "billing.faq.freeVsPro.ownMail": "自己写的邮件在 Free 中也可以发送，24 小时内最多 50 人。",
   "billing.faq.enterprise.q": "企业版有什么不同？",
   "billing.faq.enterprise.a":
     "每位成员都享有 Pro 的全部功能；如有需要，也可以基于 AGPL-3.0 在你自己的服务器上运行 Klorn。价格正在与首批企业客户一起确定——请联系我们。",
@@ -2196,6 +2198,13 @@ const zh: Record<string, string> = {
   "mailAccount.proGate.body":
     "Free 支持一个邮箱账户，服务商不限。Pro 可连接多个账户。在 Free 上切换账户，请先断开当前账户。",
   "mailAccount.proGate.upgrade": "升级",
+  "ownSend.pro": "从 Klorn 发送邮件属于 Pro。",
+  "ownSend.limitTitle": "稍后可以再次发送",
+  "ownSend.limit":
+    "Free 在 24 小时内最多可以发送给 {limit} 人。这封邮件没有发送。您写的内容仍在，{time} 起可以发送。",
+  "ownSend.limitNoTime":
+    "Free 在 24 小时内最多可以发送给 {limit} 人。这封邮件没有发送。您写的内容仍在。请稍后再试。",
+  "ownSend.unavailable": "这封邮件没有发送。您写的内容仍在。请稍后再试。",
   "proFeature.title": "这是 Pro 功能。",
   "proFeature.upgrade": "升级",
   "proFeature.byok": "使用你自己的模型密钥需要 Pro。",

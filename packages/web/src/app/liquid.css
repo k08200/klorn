@@ -25,6 +25,13 @@
     inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 1px rgb(52 96 196 / 0.2),
     inset 0 -8px 14px -10px rgb(92 140 255 / 0.4), 0 8px 22px -8px rgb(24 62 160 / 0.3);
   --lg-spot: rgb(255 255 255 / 0.72);
+  /* What a mail passes behind: clearly see-through; its words are the darkest ink. */
+  --lg-clear: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(222 234 255 / 0.56));
+  --lg-clear-blur: blur(9px) saturate(1.9);
+  --lg-clear-ink: #0b1430;
+  --lg-float: 0 12px 32px -8px rgb(12 34 104 / 0.34), 0 2px 8px rgb(12 34 104 / 0.14);
+  /* The strip is wide: calmer, so the arc behind it has no corner. */
+  --lg-strip-blur: blur(18px) saturate(1.2);
   /* Menus and notices carry sentences: thicker. */
   --lg-thick: linear-gradient(180deg, rgb(255 255 255 / 0.93), rgb(231 240 255 / 0.88));
   --lg-ground:
@@ -44,6 +51,9 @@
     inset 0 1px 0 rgb(206 224 255 / 0.42), inset 0 0 0 1px rgb(180 206 255 / 0.16),
     inset 0 -8px 14px -10px rgb(92 140 255 / 0.5), 0 10px 26px -8px rgb(0 0 0 / 0.6);
   --lg-spot: rgb(150 184 255 / 0.16);
+  --lg-clear: linear-gradient(180deg, rgb(34 46 82 / 0.7), rgb(18 26 50 / 0.74));
+  --lg-clear-ink: #ffffff;
+  --lg-float: 0 14px 34px -8px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.4);
   --lg-thick: linear-gradient(180deg, rgb(38 48 78 / 0.93), rgb(22 29 50 / 0.94));
   --lg-ground:
     radial-gradient(70% 46% at 100% 0%, rgb(44 92 220 / 0.34), transparent 70%),
@@ -88,11 +98,20 @@
 [data-liquid] .ph-strip {
   --ph-frame-ink-2: #e3ecff;
   border-radius: 30px;
+  -webkit-backdrop-filter: var(--lg-strip-blur);
+  backdrop-filter: var(--lg-lens,) var(--lg-strip-blur);
 }
 
 /* ── On the sheet ── */
-[data-liquid] .ph-two {
+/* Home's ground is the scroller's own, so it also lies in the scrollbar's room. */
+[data-liquid] .ph-frame[data-strip="full"] #main {
   background: var(--lg-ground);
+}
+/* A label on that ground keeps its box. */
+[data-liquid] .ph-change-step {
+  color: var(--lg-clear-ink);
+  background: var(--lg-spot);
+  box-shadow: inset 0 0 0 1px rgb(72 112 208 / 0.42);
 }
 [data-liquid] :is(.ph-choice, .ph-second, .ph-pill, .ph-file) {
   background: var(--lg-fill);
@@ -124,10 +143,156 @@
   display: none;
 }
 [data-liquid] .ph-ask::after {
+  background: var(--lg-clear);
+  -webkit-backdrop-filter: var(--lg-clear-blur);
+  backdrop-filter: var(--lg-clear-blur);
+  box-shadow: var(--lg-rim), var(--lg-float);
+}
+[data-liquid] .ph-ask,
+[data-liquid] .ph-ask-input::placeholder {
+  color: var(--lg-clear-ink);
+}
+
+/* ── Over a mail ──
+   The way back, the actions and a phone's bars float; the mail runs behind them.
+   The glass is drawn by ::before: a menu opened from a bar is then not inside it. */
+[data-liquid]
+  :is(
+    [data-float="back"],
+    [data-float="ends"],
+    [data-float="group"],
+    [data-float="bar"],
+    [data-testid="bottom-tabs"]
+  ) {
+  isolation: isolate;
+  border: 0;
+  border-radius: 26px;
+  color: var(--lg-clear-ink);
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+[data-liquid] :is([data-float="back"], [data-float="ends"], [data-float="group"]) {
+  position: relative;
+  pointer-events: auto;
+}
+[data-liquid]
+  :is(
+    [data-float="back"],
+    [data-float="ends"],
+    [data-float="group"],
+    [data-float="bar"],
+    [data-testid="bottom-tabs"]
+  )::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--lg-clear);
+  -webkit-backdrop-filter: var(--lg-clear-blur);
+  backdrop-filter: var(--lg-lens,) var(--lg-clear-blur);
+  box-shadow: var(--lg-rim), var(--lg-float);
+}
+[data-liquid] [data-float="nav"] {
+  top: 8px;
+  padding-inline: 12px;
+  background: none;
+  pointer-events: none;
+}
+[data-liquid] [data-float="back"] {
+  padding-inline: 14px 18px;
+}
+[data-liquid] [data-float="back"]:hover {
+  color: var(--lg-clear-ink);
+  background: var(--lg-spot);
+}
+[data-liquid] [data-float="back"] * {
+  color: inherit;
+}
+[data-liquid] [data-float="ends"] {
+  display: flex;
+}
+[data-liquid] [data-float="ends"] button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 22px;
+}
+[data-liquid] [data-float] button:not([role], :disabled) {
+  color: var(--lg-clear-ink);
+}
+/* From 600px: one group, over the mail from the start, and it stays there. */
+[data-liquid] [data-float="row"] {
+  position: sticky;
+  top: 60px;
+  z-index: 20;
+  order: -1;
+  pointer-events: none;
+}
+[data-liquid] [data-float="group"] {
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+}
+[data-liquid] :is([data-float="group"], [data-float="bar"]) button:not([role]),
+[data-liquid] [data-float="group"] button[aria-haspopup] > span {
+  min-height: 44px;
+  border-color: transparent;
+  border-radius: 23px;
+  background: none;
+}
+[data-liquid] [data-float="group"] button[aria-haspopup]:not(:has(> span)) {
+  min-width: 44px;
+}
+[data-liquid]
+  :is([data-float="group"], [data-float="bar"], [data-float="ends"])
+  button:not([role], :disabled):hover {
+  background: var(--lg-spot);
+}
+[data-liquid] :is([data-float="group"], [data-float="bar"]) > button:first-child:not(:disabled) {
+  color: #fff;
+  background: var(--lg-tint);
+  box-shadow: var(--lg-tint-rim);
+}
+[data-liquid]
+  :is([data-float="group"], [data-float="bar"])
+  > button:first-child:not(:disabled):hover {
+  background: var(--lg-tint);
+  filter: brightness(0.94);
+}
+@media (width >= 87.5rem) {
+  /* Room enough: between the way back and the next mail, on their line. */
+  [data-liquid] [data-float="row"] {
+    top: 8px;
+    width: calc(100% - 344px);
+    margin-inline: auto;
+  }
+  [data-liquid] [data-float="nav"] + article > [data-float="row"] {
+    margin-top: -52px;
+  }
+  [data-liquid] [data-float="group"] {
+    margin-inline: auto;
+  }
+}
+/* What is reached by keyboard comes to rest below them. */
+[data-liquid] #main:has([data-float="nav"]) {
+  scroll-padding-top: 120px;
+}
+[data-liquid] [role="menu"] {
+  border-color: transparent;
+  border-radius: 18px;
   background: var(--lg-thick);
   -webkit-backdrop-filter: var(--lg-blur);
   backdrop-filter: var(--lg-blur);
-  box-shadow: var(--lg-rim);
+  box-shadow: var(--lg-rim), var(--lg-float);
+}
+[data-liquid] [role^="menuitem"] {
+  border-radius: 12px;
+}
+[data-liquid]:not(.dark) .ph-menu .ph-red {
+  color: #a3142e;
 }
 [data-liquid] .ph-ask-chip {
   border-radius: 22px;
@@ -151,16 +316,47 @@
     var(--lg-rim),
     0 24px 56px -12px rgb(3 12 50 / 0.36) !important;
 }
-[data-liquid] [data-testid="bottom-tabs"] {
-  border: 0;
-  background: var(--lg-thick);
-  -webkit-backdrop-filter: var(--lg-blur);
-  backdrop-filter: var(--lg-blur);
-  border-radius: 26px 26px 0 0;
-  box-shadow: var(--lg-rim);
-}
 
 @media (width < 37.5rem) {
+  /* Capsules with room at the edges; the page runs on behind and below them. */
+  [data-liquid] :is([data-testid="bottom-tabs"], [data-float="bar"]) {
+    inset-inline: 12px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+  [data-liquid] [data-testid="bottom-tabs"] {
+    padding: 0 4px;
+    border-radius: 31px;
+  }
+  [data-liquid] [data-testid="bottom-tabs"] a {
+    min-height: 54px;
+    margin-block: 4px;
+    padding-block: 4px;
+    border-radius: 27px;
+    color: var(--lg-clear-ink);
+  }
+  [data-liquid] [data-testid="bottom-tabs"] a[aria-current="page"] {
+    background: var(--lg-spot);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.4),
+      0 2px 8px rgb(12 34 104 / 0.16);
+  }
+  [data-liquid] [data-float="bar"] {
+    gap: 4px;
+    padding: 6px;
+    border-radius: 28px;
+  }
+  [data-liquid] .ph-frame:not([data-reader]) #main {
+    --main-clear: calc(78px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--main-clear);
+  }
+  [data-liquid] [data-float="nav"] {
+    top: calc(8px + env(safe-area-inset-top));
+    margin-top: calc(8px + env(safe-area-inset-top));
+    padding: 0 12px;
+  }
+  [data-liquid] #main:has([data-float="nav"]) {
+    scroll-padding-block: 64px 84px;
+  }
   /* The strip lies bare on a phone's blue; the page's width is its glass. */
   [data-liquid] .ph-strip {
     border-radius: 0;
@@ -193,6 +389,9 @@
     --lg-fill: #ffffff;
     --lg-fill-hover: #e6eeff;
     --lg-thick: #ffffff;
+    --lg-clear: #ffffff;
+    --lg-clear-blur: none;
+    --lg-strip-blur: none;
     --lg-spot: #e6eeff;
     --lg-blur: none;
     --lg-ground: #f4f8ff;
@@ -203,6 +402,7 @@
     --lg-fill: #1b2438;
     --lg-fill-hover: #283552;
     --lg-thick: #1b2438;
+    --lg-clear: #1b2438;
     --lg-spot: #283552;
     --lg-ground: #11151f;
     --lg-rim: 0 0 0 1.5px #7f97cf;

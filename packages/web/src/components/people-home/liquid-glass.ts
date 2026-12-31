@@ -3,8 +3,17 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-/** Bars on the blue frame: light runs behind them, so their edges can bend it. */
-const LENSES = ".ph-strip, .ph-nav, .ph-search";
+/** What floats over the frame's light or over a mail: its edge bends what passes behind. */
+const LENSES = [
+  ".ph-strip",
+  ".ph-nav",
+  ".ph-search",
+  '[data-float="back"]',
+  '[data-float="ends"]',
+  '[data-float="group"]',
+  '[data-float="bar"]',
+  '[data-testid="bottom-tabs"]',
+].join(",");
 /** How far the edge reaches in, and how strongly it bends (px). */
 const BEZEL = 14;
 const BEND = 46;
@@ -75,16 +84,36 @@ export function useLiquidGlass(on: boolean): void {
         if (lens) draw(lens, target as HTMLElement);
       }
     });
-    document.querySelectorAll<HTMLElement>(LENSES).forEach((el, i) => {
-      const lens = document.createElementNS(SVG, "filter");
-      lens.id = `ph-lens-${i}`;
-      defs.append(lens);
-      lenses.set(el, lens);
-      el.style.setProperty("--lg-lens", `url(#${lens.id})`);
-      resized.observe(el);
-    });
     document.body.append(defs);
+    let made = 0;
+    let asked = 0;
+    const look = () => {
+      asked = 0;
+      for (const [el, lens] of lenses) {
+        if (el.isConnected) continue;
+        resized.unobserve(el);
+        lens.remove();
+        lenses.delete(el);
+      }
+      for (const el of document.querySelectorAll<HTMLElement>(LENSES)) {
+        if (lenses.has(el)) continue;
+        const lens = document.createElementNS(SVG, "filter");
+        lens.id = `ph-lens-${made++}`;
+        defs.append(lens);
+        lenses.set(el, lens);
+        el.style.setProperty("--lg-lens", `url(#${lens.id})`);
+        resized.observe(el);
+      }
+    };
+    look();
+    // An open mail's bars come with the mail, after the page.
+    const added = new MutationObserver(() => {
+      asked ||= requestAnimationFrame(look);
+    });
+    added.observe(document.body, { childList: true, subtree: true });
     return () => {
+      added.disconnect();
+      cancelAnimationFrame(asked);
       resized.disconnect();
       for (const el of lenses.keys()) (el as HTMLElement).style.removeProperty("--lg-lens");
       defs.remove();

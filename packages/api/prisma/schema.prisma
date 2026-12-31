@@ -196,6 +196,7 @@ model User {
   sentMessages               SentMessage[]
   sendReceipts               SendReceipt[]
   sendClaims                 SendClaim[]
+  freeSendSlots              FreeSendSlot[]
   learnedRules               LearnedRule[]
   apiKeys                    ApiKey[]
   mcpOAuthGrants             McpOAuthGrant[]
@@ -2895,6 +2896,23 @@ model SendClaim {
   claimedAt   DateTime @default(now())
 
   @@id([userId, emailId, payloadHash])
+}
+
+/// One mail a Free user wrote and sent, for the daily limit on it
+/// (mail/free-send-limit.ts, FREE_OWN_SEND_ENABLED). Written before the mail is
+/// held or leaves, under a per-user lock; removed when it certainly did not go.
+/// How many people it went to and when, nothing else: no address, no content.
+model FreeSendSlot {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recipients Int // To, Cc and Bcc together
+  // The HeldSend this mail waits in (no FK: written first). A held mail that was
+  // cancelled or refused stops counting by that row's own status.
+  heldSendId String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 /// A standing, user-made decision about whether a sender may reach them.

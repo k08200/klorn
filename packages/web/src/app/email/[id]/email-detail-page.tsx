@@ -35,6 +35,7 @@ import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
 import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
 import { openExternal } from "../../../lib/native/shell";
+import { maySendOwnMail, sendRefusalOf, sendsOnFree } from "../../../lib/own-send";
 import { isFreeUser } from "../../../lib/pro-moments";
 import { queryKeys } from "../../../lib/query-keys";
 import { blockMovedExisting } from "../../../lib/sender-blocks";
@@ -43,6 +44,7 @@ import { captureClientError } from "../../../lib/sentry";
 import { serverErrorMessage } from "../../../lib/server-error";
 import { settleUnsent } from "../../../lib/unsent-mail";
 import { useKeyboardTriage } from "../../../lib/use-hotkeys";
+import { useOwnSend } from "../../../lib/use-own-send";
 import { useRouteParam } from "../../../lib/use-route-param";
 import { isOffline, sendFailure } from "../../../lib/write-failure";
 import {
@@ -311,6 +313,7 @@ function EmailDetailView() {
   // Which paid action a FREE user just tried (403 ENTITLEMENT_REQUIRED): the
   // upgrade notice renders next to it instead of the server's English refusal.
   const [proGate, setProGate] = useState<"reply" | "summary" | null>(null);
+  const ownSend = useOwnSend();
   const [reanalyzing, setReanalyzing] = useState(false);
   const [ocring, setOcring] = useState(false);
   // What the person wrote or chose; null = untouched. Kept while they read other mail.
@@ -648,12 +651,11 @@ function EmailDetailView() {
         setProGate("reply");
         return;
       }
-      // Waiting for a turn is no fault: no Sentry event.
+      // Waiting for a turn, or a full day on Free, is no fault: no Sentry event.
       const refusal = fileRefusalKey(apiErrorField(err, "code"));
-      if (!refusal) captureClientError(err, { scope: "email.reply-draft.send", id });
-      const message = refusal
-        ? t(refusal)
-        : sendFailure(err, t("emailDetail.error.sendReply"), offline);
+      const said = refusal ? t(refusal) : ownSend.refusalText(sendRefusalOf(err));
+      if (!said) captureClientError(err, { scope: "email.reply-draft.send", id });
+      const message = said ?? sendFailure(err, t("emailDetail.error.sendReply"), offline);
       setError(message);
       setSendError(message);
     } finally {
@@ -1383,7 +1385,7 @@ function EmailDetailView() {
 
       {loading && <LoadingState rows={3} rowHeight="h-20" label={t("emailDetail.loadingLabel")} />}
 
-      {error && <ErrorAlert>{error}</ErrorAlert>}
+      {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
 
       {email && (
         <article>
@@ -2111,6 +2113,8 @@ function ReplyDraftBox({
               count: String(draftAttachmentCount),
             })
           : t("emailDetail.replyDraft.saveGmailDraft")}
+      {/* Free sends the mail itself; the Gmail draft stays Pro, and says so. */}
+      {sendsOnFree(replyUser) && " · Pro"}
     </button>
   );
 
@@ -2171,9 +2175,11 @@ function ReplyDraftBox({
             {t(
               !canSend
                 ? "emailDetail.replyDraft.cannotSend"
-                : isFreeUser(replyUser)
-                  ? "proOffer.replyDrafts"
-                  : "emailDetail.replyDraft.subtitle",
+                : !maySendOwnMail(replyUser)
+                  ? "ownSend.pro"
+                  : isFreeUser(replyUser) && !sendsOnFree(replyUser)
+                    ? "proOffer.replyDrafts"
+                    : "emailDetail.replyDraft.subtitle",
             )}
           </p>
         </div>

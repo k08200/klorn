@@ -30,9 +30,11 @@ import { apiErrorField, isEntitlementRefusal } from "../../lib/entitlement";
 import { focusFirst } from "../../lib/focus-first";
 import { useT } from "../../lib/i18n";
 import { isPlainEscape } from "../../lib/modal-stack";
+import { sendRefusalOf } from "../../lib/own-send";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
 import { settleUnsent, wordsAreHere } from "../../lib/unsent-mail";
+import { useOwnSend } from "../../lib/use-own-send";
 import { isOffline, sendFailure } from "../../lib/write-failure";
 import { useConfirm } from "../confirm-dialog";
 import { useGoWithout } from "../go-without-files";
@@ -119,7 +121,10 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   const userId = useAuth().user?.id;
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ownSend = useOwnSend();
   const [proGated, setProGated] = useState(false);
+  // Before they write; a refused send says it next to the button instead.
+  const toldFirst = !ownSend.allowed && !proGated;
   const toRef = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
 
@@ -269,9 +274,10 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
         return;
       }
       const refusal = fileRefusalKey(apiErrorField(err, "code"));
-      // Waiting for a turn is no fault: no Sentry event.
-      if (!refusal) captureClientError(err, { scope: "email.v3.compose" });
-      const message = refusal ? t(refusal) : sendFailure(err, t("compose.error.network"), offline);
+      const said = refusal ? t(refusal) : ownSend.refusalText(sendRefusalOf(err));
+      // Waiting for a turn, or a full day on Free, is no fault: no Sentry event.
+      if (!said) captureClientError(err, { scope: "email.v3.compose" });
+      const message = said ?? sendFailure(err, t("compose.error.network"), offline);
       setError(message);
       if (!mounted.current) toast(message, "error");
     }
@@ -327,6 +333,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
           </p>
         )}
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
+          {toldFirst && <ProFeatureNotice id={`${titleId}-plan`} messageKey="ownSend.pro" />}
           <FromPicker
             options={options}
             none={noSender ? t(noSender) : undefined}
@@ -347,6 +354,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             id={`${titleId}-to`}
             ref={toRef}
             type="email"
+            aria-describedby={toldFirst ? `${titleId}-plan` : undefined}
             inputMode="email"
             autoComplete="email"
             value={to}
@@ -413,7 +421,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
               {t("mailV3.from.reconnect")}
             </p>
           )}
-          {error && <ErrorAlert>{error}</ErrorAlert>}
+          {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
           {proGated && <ProFeatureNotice />}
         </div>
         <SendWaiting sending={sending} className="px-4 pb-2" />

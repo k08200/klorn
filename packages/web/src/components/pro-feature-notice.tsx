@@ -12,13 +12,17 @@ import { useT } from "../lib/i18n";
 export function ProFeatureNotice({
   messageKey = "proFeature.title",
   className = "",
+  id,
 }: {
   messageKey?: string;
   className?: string;
+  /** For a field that is described by this notice. */
+  id?: string;
 }) {
   const { t } = useT();
   return (
     <div
+      id={id}
       role="status"
       className={`rounded-control border border-state-info-line bg-state-info-bg px-3 py-2 ${className}`}
     >

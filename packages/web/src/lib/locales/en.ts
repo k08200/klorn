@@ -1542,6 +1542,7 @@ const en: Record<string, string> = {
   "billing.plan.free.feature.briefings": "Daily briefings and mail triage",
   "billing.plan.free.feature.mailCalendar": "Mail and calendar reading",
   "billing.plan.free.feature.tasksMemory": "Tasks and memory",
+  "billing.plan.free.feature.ownMail": "Send your own mail",
   "billing.plan.pro.name": "Pro",
   "billing.plan.pro.period": "/mo",
   "billing.plan.pro.trialNote": "7-day free trial · cancel anytime before it ends and pay nothing",
@@ -1561,6 +1562,8 @@ const en: Record<string, string> = {
   "billing.faq.freeVsPro.q": "What is the difference between Free and Pro?",
   "billing.faq.freeVsPro.a":
     "Free sorts and explains: Klorn sorts the mail of one mail account on any provider into lanes with the reason on every message, writes the morning briefing, reads your calendar, and answers in the assistant, within a daily AI allowance that resets at 00:00 UTC. Pro adds the parts with a real AI bill behind them: reply drafts you approve and send, more than one mail account, a larger daily AI budget, and your own AI key.",
+  "billing.faq.freeVsPro.ownMail":
+    "Free also sends the mail you write yourself, to up to 50 people in 24 hours.",
   "billing.faq.enterprise.q": "What do companies get?",
   "billing.faq.enterprise.a":
     "Everything in Pro for each person, and Klorn on your own servers under AGPL-3.0 if you need it. Pricing is being set with our first company customers — contact us.",
@@ -2351,6 +2354,14 @@ const en: Record<string, string> = {
   "mailAccount.proGate.body":
     "Free covers one mail account from any provider. Pro connects more than one. To switch accounts on Free, disconnect the current one first.",
   "mailAccount.proGate.upgrade": "Upgrade",
+  "ownSend.pro": "Sending mail from Klorn is part of Pro.",
+  "ownSend.limitTitle": "You can send again later",
+  "ownSend.limit":
+    "On Free you can write to {limit} people in 24 hours. This mail was not sent. Your words are still here, and you can send it from {time}.",
+  "ownSend.limitNoTime":
+    "On Free you can write to {limit} people in 24 hours. This mail was not sent. Your words are still here. Please try again later.",
+  "ownSend.unavailable":
+    "This mail was not sent. Your words are still here. Try again in a moment.",
   "proFeature.title": "This is a Pro feature.",
   "proFeature.upgrade": "Upgrade",
   "proFeature.byok": "Your own model key works on Pro.",

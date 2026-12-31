@@ -41,9 +41,11 @@ import { apiFetch } from "../../../../lib/api";
 import { useAuth } from "../../../../lib/auth";
 import { apiErrorField, isEntitlementRefusal } from "../../../../lib/entitlement";
 import { useT } from "../../../../lib/i18n";
+import { sendRefusalOf } from "../../../../lib/own-send";
 import { queryKeys } from "../../../../lib/query-keys";
 import { captureClientError } from "../../../../lib/sentry";
 import { settleUnsent } from "../../../../lib/unsent-mail";
+import { useOwnSend } from "../../../../lib/use-own-send";
 import { useVisualViewport } from "../../../../lib/use-visual-viewport";
 import { formatBytes } from "../atoms";
 import type { EmailDetail } from "../types";
@@ -122,7 +124,10 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
   const userId = useAuth().user?.id;
   const [draft, setDraft] = useState<ForwardDraft>(() => forwardDraft(email.id));
   const [error, setError] = useState<string | null>(null);
+  const ownSend = useOwnSend();
   const [proGated, setProGated] = useState(false);
+  // Before they write; a refused send says it next to the button instead.
+  const toldFirst = !ownSend.allowed && !proGated;
   const preview = useQuery({
     queryKey: queryKeys.email.forward(email.id),
     queryFn: () => apiFetch<ForwardPreviewResponse>(forwardPath(email.id)),
@@ -176,6 +181,11 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
     } catch (err) {
       if (isEntitlementRefusal(err)) {
         setProGated(true);
+        return;
+      }
+      const full = ownSend.refusalText(sendRefusalOf(err));
+      if (full) {
+        setError(full);
         return;
       }
       captureClientError(err, { scope: "email.v2.forward", id: email.id });
@@ -232,11 +242,13 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
           {t("unsent.here")}
         </p>
       )}
+      {toldFirst && <ProFeatureNotice id={`${ids}-plan`} messageKey="ownSend.pro" />}
       <Field id={`${ids}-to`} label={t("compose.to")}>
         <input
           id={`${ids}-to`}
           ref={toRef}
           type="text"
+          aria-describedby={toldFirst ? `${ids}-plan` : undefined}
           inputMode="email"
           autoComplete="email"
           autoCapitalize="none"
@@ -348,7 +360,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
 
       <div className="sticky -bottom-4 -mx-5 -mb-4 flex flex-col gap-2 border-t border-hairline bg-surface-elevated px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <div ref={errorRef} className="empty:hidden">
-          {error && <ErrorAlert>{error}</ErrorAlert>}
+          {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
           {proGated && <ProFeatureNotice />}
         </div>
         <SendWaiting sending={sending} />

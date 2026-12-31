@@ -42,6 +42,7 @@ import {
   requireMailLinkStart,
   SECOND_MAIL_ACCOUNT_REFUSAL,
 } from "../billing/mail-account-entitlement.js";
+import { canSendOwnMail } from "../billing/own-send.js";
 import { isEntitled, isHardPaywalled, isWebCheckoutAvailable } from "../billing/stripe.js";
 import { subscriptionSummary } from "../billing/trial-state.js";
 import {
@@ -612,6 +613,9 @@ export function authRoutes(app: FastifyInstance) {
           // Include entitled here too (not just /me) so the client paywall guard
           // never sees it undefined at session start and skips the check.
           entitled: isEntitled(tier, user.role),
+          // Whether they may send mail they wrote themselves: what requireOwnSend
+          // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
+          canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
           // Hard-wall only pure subscriber-only mode; with the usable free tier
           // this is always false so free users get into the app.
           paywalled: isHardPaywalled(tier, user.role),
@@ -739,6 +743,9 @@ export function authRoutes(app: FastifyInstance) {
           // Include entitled here too (not just /me) so the client paywall guard
           // never sees it undefined at session start and skips the check.
           entitled: isEntitled(tier, user.role),
+          // Whether they may send mail they wrote themselves: what requireOwnSend
+          // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
+          canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
           // Hard-wall only pure subscriber-only mode; with the usable free tier
           // this is always false so free users get into the app.
           paywalled: isHardPaywalled(tier, user.role),
@@ -827,6 +834,9 @@ export function authRoutes(app: FastifyInstance) {
           // / admin). Gates Pro-only capabilities. Always true while
           // PAYWALL_ENABLED is off, so nothing gates pre-launch.
           entitled: isEntitled(tier, user.role),
+          // Whether they may send mail they wrote themselves: what requireOwnSend
+          // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
+          canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
           // Same answer as `plan` unless a Klorn Teams seat raises it.
           effectiveTier: tier,
           // A team seat already covers this user's own paid Pro, which still
@@ -1030,6 +1040,9 @@ export function authRoutes(app: FastifyInstance) {
           // Include entitled here too (not just /me) so the client paywall guard
           // never sees it undefined at session start and skips the check.
           entitled: isEntitled(tier, user.role),
+          // Whether they may send mail they wrote themselves: what requireOwnSend
+          // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
+          canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
           // Hard-wall only pure subscriber-only mode; with the usable free tier
           // this is always false so free users get into the app.
           paywalled: isHardPaywalled(tier, user.role),

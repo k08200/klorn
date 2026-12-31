@@ -219,6 +219,19 @@ export function TimeGrid<E extends GridEvent>({
       item.minutes === null ? [] : [item.minutes - (item.offer ? 0 : DUE_WORDS_MINUTES)],
     ),
   );
+  // What is still due today must be in sight as well, also when a notice at the
+  // bottom takes room later on. Minutes of the first and the last of them.
+  const ahead = due.flatMap((item) =>
+    item.minutes === null ||
+    item.offer ||
+    item.dayKey !== todayKey ||
+    item.minutes < (nowMinutes(now, item.dayKey, timeZone) ?? 0)
+      ? []
+      : [item.minutes],
+  );
+  const aheadFrom = Math.min(...ahead);
+  const aheadTo = Math.max(...ahead);
+  const headRef = useRef<HTMLDivElement>(null);
   /** Where this grid put itself; null until it has. */
   const placedAt = useRef<number | null>(null);
   useEffect(() => {
@@ -226,25 +239,33 @@ export function TimeGrid<E extends GridEvent>({
     if (!el) return;
     const place = () => {
       if (el.scrollHeight <= el.clientHeight) return;
-      const top = Math.max(
-        0,
-        (Math.min(firstEventMin, firstDueMin) - (isFlat ? FLAT_TOP_ROOM_MINUTES : 30)) *
-          PX_PER_MINUTE,
+      const room = isFlat ? FLAT_TOP_ROOM_MINUTES : 30;
+      let top = Math.max(0, (Math.min(firstEventMin, firstDueMin) - room) * PX_PER_MINUTE);
+      const hours = el.clientHeight - (headRef.current?.offsetHeight ?? 0);
+      // Down as far as the last one due today needs, but never past the first one
+      // due today. Today's win over an early one another day shows.
+      const down = Math.min(
+        Math.min(aheadTo + DUE_WORDS_MINUTES, 1440) * PX_PER_MINUTE - hours,
+        (aheadFrom - DUE_WORDS_MINUTES) * PX_PER_MINUTE,
       );
+      const lower = ahead.length > 0 && down > top;
+      if (lower) top = down;
       if (placedAt.current !== null) {
         // The mail's times can come after the events; a grid the user scrolled stays.
         const untouched = Math.abs(el.scrollTop - placedAt.current) < 1;
-        if (!untouched || firstDueMin >= firstEventMin || top >= placedAt.current) return;
+        const earlier = firstDueMin < firstEventMin && top < placedAt.current;
+        if (!untouched || !(earlier || (lower && top > placedAt.current))) return;
       }
       el.scrollTop = top;
       placedAt.current = el.scrollTop;
     };
     place();
-    if (placedAt.current !== null || typeof ResizeObserver === "undefined") return;
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(place);
     observer.observe(el);
+    if (headRef.current) observer.observe(headRef.current);
     return () => observer.disconnect();
-  }, [firstEventMin, firstDueMin, isFlat]);
+  }, [firstEventMin, firstDueMin, isFlat, ahead.length, aheadFrom, aheadTo]);
 
   const moveFocus = (id: string | undefined) => {
     if (!id) return;
@@ -343,7 +364,7 @@ export function TimeGrid<E extends GridEvent>({
       }
     >
       {/* Day headers and all-day row stay on top while the hours scroll. */}
-      <div className="sticky top-0 z-20 bg-surface-panel">
+      <div ref={headRef} className="sticky top-0 z-20 bg-surface-panel">
         <div
           className={flat ? "ph-cal-days" : "grid border-b border-hairline"}
           style={{ gridTemplateColumns: columns }}

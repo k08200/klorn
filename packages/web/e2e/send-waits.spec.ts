@@ -205,8 +205,14 @@ for (const { name, path, api, user, write, ask } of WAYS) {
   test(`${name}: the wait ends without an answer: look in Sent, the text stays`, async ({
     page,
     consoleGuard,
+    browserName,
   }) => {
     consoleGuard.allow(/ERR_CONNECTION_RESET|\[client error\]|Failed to fetch/);
+    // Firefox's words for the lost answer, seen where no service worker runs.
+    if (browserName === "firefox")
+      consoleGuard.allow(
+        /remote resource at http:\/\/localhost:3001\/api\/email\/(compose|send|e-1\/forward)\. \(Reason: CORS request did not succeed\)\. Status code: \(null\)/,
+      );
     await open(page, path, "en", user);
     const kept = await keep(page, api);
     const scope = await write(page);

@@ -108,10 +108,12 @@ for (const worker of ["block", "allow"] as const) {
     });
     test.afterEach(() => site.stop());
 
-    test("one reload, and the page is whole", async ({ page }) => {
+    test("one reload, and the page is whole", async ({ page, browserName }) => {
       site.missing = 1;
       await page.goto(`${site.url}/login`);
-      await expect.poll(() => site.asked).toBe(1);
+      await expect.poll(() => site.asked).toBeGreaterThan(0);
+      // Without the worker WebKit may ask once more by itself.
+      expect(browserName === "webkit" && worker === "block" ? [1, 2] : [1]).toContain(site.asked);
       await expect.poll(() => whole(page), { timeout: 15_000 }).toBe(true);
       expect(await loads(page)).toBe(2);
       await expect(line(page)).toHaveCount(0);
@@ -126,13 +128,17 @@ for (const worker of ["block", "allow"] as const) {
       expect(site.askedBefore).toBe(3);
     });
 
-    test("still missing: the line, no reload, and the button heals it later", async ({ page }) => {
+    test("still missing: the line, no reload, and the button heals it later", async ({
+      page,
+      browserName,
+    }) => {
       site.missing = Number.POSITIVE_INFINITY;
       await page.goto(`${site.url}/login`);
       await expect(line(page)).toBeVisible({ timeout: 20_000 });
       await page.waitForTimeout(4_000);
       expect(await loads(page)).toBe(1);
-      expect(site.asked).toBe(3);
+      // Without the worker WebKit may ask once more by itself.
+      expect(browserName === "webkit" && worker === "block" ? [3, 4] : [3]).toContain(site.asked);
 
       site.missing = 0;
       await line(page).getByRole("button", { name: "다시 불러오기" }).click();

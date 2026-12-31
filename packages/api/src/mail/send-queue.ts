@@ -204,6 +204,8 @@ function clearTimer(id: string): void {
 
 /** Hold a mail-route send; it leaves at `now + delaySeconds` unless cancelled. */
 export async function holdSend(input: {
+  /** The row's id, when the caller already wrote it down (free-send-limit.ts). */
+  id?: string;
   userId: string;
   kind: Exclude<HeldSendKind, "forward">;
   linkedInboxAccountId: string | null;
@@ -215,6 +217,7 @@ export async function holdSend(input: {
   const sendAt = new Date(now.getTime() + input.delaySeconds * 1000);
   const row = await prisma.heldSend.create({
     data: {
+      ...(input.id ? { id: input.id } : {}),
       userId: input.userId,
       kind: input.kind,
       linkedInboxAccountId: input.linkedInboxAccountId,
@@ -342,6 +345,8 @@ export async function holdForward(input: {
 
 /** Hold a new mail with its files, as `holdSend` holds the rest. */
 export async function holdCompose(input: {
+  /** As holdSend's. */
+  id?: string;
   userId: string;
   linkedInboxAccountId: string | null;
   payload: Omit<HeldComposePayload, "attachments" | "fileBytes">;
@@ -352,9 +357,16 @@ export async function holdCompose(input: {
   const { inPieces, stored } = storedFiles(files);
   const payload: HeldComposePayload = { ...input.payload, ...stored };
   if (!inPieces) {
-    return holdSend({ userId, kind: "compose", linkedInboxAccountId, payload, delaySeconds });
+    return holdSend({
+      id: input.id,
+      userId,
+      kind: "compose",
+      linkedInboxAccountId,
+      payload,
+      delaySeconds,
+    });
   }
-  const id = randomUUID();
+  const id = input.id ?? randomUUID();
   const sendAt = new Date(Date.now() + delaySeconds * 1000);
   await createHeldWithPieces(
     {

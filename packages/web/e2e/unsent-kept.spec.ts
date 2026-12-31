@@ -189,7 +189,16 @@ test.describe("beside the card that offers notifications", () => {
     return offer;
   };
 
-  test("a quiet window still moves to the new version by itself", async ({ page }) => {
+  test("a quiet window still moves to the new version by itself", async ({
+    page,
+    consoleGuard,
+    browserName,
+  }) => {
+    // The reload cuts the list that is being fetched, and these two say so. Firefox
+    // prints no text of an Error; what it is about is pinned by WebKit's line here.
+    if (browserName === "webkit")
+      consoleGuard.allow(/^\[client error\] TypeError: Load failed \{scope: email\.v2\.load,/);
+    if (browserName === "firefox") consoleGuard.allow(/^\[client error\] \S+ JSHandle@object$/);
     await offered(page);
     await page.clock.runFor(60_000);
     expect(await samePage(page)).toBe(true);
