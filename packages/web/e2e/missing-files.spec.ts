@@ -66,6 +66,44 @@ for (const [name, files] of [
   });
 }
 
+/**
+ * As WebKit is: it does not say how a file was answered, and a style's error
+ * comes before the page's inline code listens.
+ */
+const tellsNothing = (page: Page) =>
+  page.addInitScript(() => {
+    Reflect.deleteProperty(PerformanceResourceTiming.prototype, "responseStatus");
+    const early = (event: Event) => {
+      if (event.target instanceof HTMLLinkElement) event.stopImmediatePropagation();
+    };
+    addEventListener("error", early, true);
+  });
+
+test("a style that failed before our own code ran, in a browser that does not tell", async ({
+  page,
+}) => {
+  await tellsNothing(page);
+  await countLoads(page);
+  await lose(page, /\/_next\/static\/css\/[^/]+\.css$/, false);
+  await page.goto("/login");
+  await expect.poll(() => loads(page).catch(() => 0), { timeout: 15_000 }).toBe(2);
+  await expect(email(page)).toBeVisible();
+  await page.waitForTimeout(WAIT_MS + 1_000);
+  expect(await loads(page)).toBe(2);
+  await expect(line(page)).toHaveCount(0);
+});
+
+test("a whole page stays as it is in a browser that does not tell", async ({ page }) => {
+  await tellsNothing(page);
+  await countLoads(page);
+  await page.goto("/login");
+  await expect(email(page)).toBeVisible();
+  // Past the moment such a page is looked at once more.
+  await page.waitForTimeout(12_000);
+  expect(await loads(page)).toBe(1);
+  await expect(line(page)).toHaveCount(0);
+});
+
 test("a file that failed before our own code ran is noticed too", async ({ page }) => {
   await countLoads(page);
   await lose(page, /\/_next\/static\/chunks\/main-app-[^/]+\.js$/, false);

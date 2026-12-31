@@ -12,6 +12,7 @@ import { isAnswerLost, isOffline, isRestarting, sendFailure } from "../../lib/wr
 import { Icon, Icons } from "../icons";
 import { holdSend } from "../mail/held-send-store";
 import { isHeldSend } from "../mail/mail-v3-model";
+import { SendWaiting } from "../mail/send-waiting";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import { useToast } from "../toast";
 import { ProviderMark } from "../ui/provider-mark";
@@ -204,6 +205,8 @@ export function SendCard({
       )}
       {needsPlan && <ProFeatureNotice />}
       <div className="ph-actions">
+        {/* In the row that stays in sight: above it, the row would cover the line. */}
+        <SendWaiting sending={sending} className="w-full" />
         <button
           type="button"
           onClick={() => void send()}

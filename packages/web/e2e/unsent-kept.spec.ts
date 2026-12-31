@@ -173,6 +173,52 @@ test("nothing kept: one press loads", async ({ page }) => {
   await expect.poll(() => samePage(page)).toBe(false);
 });
 
+test.describe("beside the card that offers notifications", () => {
+  /** What the card needs to come: nobody has said yes or no yet. */
+  const offered = async (page: Page) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Notification, "permission", { get: () => "default" });
+      // The browser's own question, not answered.
+      Notification.requestPermission = () => new Promise(() => {});
+    });
+    await page.clock.install();
+    await open(page, "/email", true);
+    const offer = page.getByRole("dialog", { name: "Enable push notifications" });
+    await expect(offer).toBeVisible();
+    await expect(page.locator("[data-update-card]")).toBeVisible();
+    return offer;
+  };
+
+  test("a quiet window still moves to the new version by itself", async ({ page }) => {
+    await offered(page);
+    await page.clock.runFor(60_000);
+    expect(await samePage(page)).toBe(true);
+    await page.clock.runFor(120_000);
+    await expect.poll(() => samePage(page)).toBe(false);
+  });
+
+  test("not with a new mail open", async ({ page }) => {
+    await offered(page);
+    await page.getByRole("button", { name: "Compose", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: "New message" })).toBeVisible();
+    await page.clock.runFor(10 * 60_000);
+    await page.waitForTimeout(500);
+    expect(await samePage(page)).toBe(true);
+  });
+
+  test("not while the card itself is at work", async ({ page }) => {
+    const offer = await offered(page);
+    // The update card lies over it: a click by script, as a key press would do.
+    await offer.getByRole("button", { name: "Enable", exact: true }).evaluate((el) => {
+      (el as HTMLButtonElement).click();
+    });
+    await expect(offer.getByRole("button", { name: "Enabling" })).toBeDisabled();
+    await page.clock.runFor(10 * 60_000);
+    await page.waitForTimeout(500);
+    expect(await samePage(page)).toBe(true);
+  });
+});
+
 test.describe("the update card on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 

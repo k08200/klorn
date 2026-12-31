@@ -534,6 +534,8 @@ const ko: Record<string, string> = {
     "테스트 알림을 보냈지만 기기에서 확인되지 않았습니다. 해당 기기에서 알림이 허용되어 있는지 확인하세요.",
   "write.restarting":
     "Klorn을 업데이트하는 중이에요. 아무것도 보내거나 바꾸지 않았어요. 1분 뒤 다시 해 주세요.",
+  "write.waiting":
+    "아직 답을 기다리고 있어요. Klorn이 업데이트 중일 수 있어요. 이 창을 닫지 말아 주세요.",
   "missingFiles.line": "화면 일부를 불러오지 못했어요.",
   "missingFiles.reload": "다시 불러오기",
   "appUpdate.action": "업데이트",

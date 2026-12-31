@@ -481,42 +481,55 @@ for (const lang of ["ko", "en"] as const) {
   }
 }
 
+/** The card that offers notifications: it stands over the page and asks nothing now. */
+const PUSH_OFFER = "푸시 알림 켜기";
+
 test.describe("a file of the calendar is missing for a moment", () => {
   // The worker would fetch the file itself, past the made-up 404.
   test.use({ serviceWorkers: "block" });
-  test("coming from Home, it loads itself once more and is whole", async ({
-    page,
-    consoleGuard,
-  }) => {
-    // The missing file is this test's own doing.
-    consoleGuard.allow(/404 \(Not Found\)|ChunkLoadError/);
-    await page.clock.setFixedTime(NOW);
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await signIn(page, { flags: PEOPLE, lang: "ko", theme: "light", handler });
-    let missing = true;
-    let lost = 0;
-    let opened = 0;
-    page.on("request", (request) => {
-      if (request.isNavigationRequest()) opened += 1;
+  for (const asked of [false, true]) {
+    const name = asked ? ", also beside the offer of notifications" : "";
+    test(`coming from Home, it loads itself once more and is whole${name}`, async ({
+      page,
+      consoleGuard,
+    }) => {
+      // The missing file is this test's own doing. Firefox names the error only "Error".
+      consoleGuard.allow(/404 \(Not Found\)|ChunkLoadError|^Error$/);
+      if (asked) {
+        // Nobody has said yes or no yet, as in most browsers; a test browser says no.
+        await page.addInitScript(() =>
+          Object.defineProperty(Notification, "permission", { get: () => "default" }),
+        );
+      }
+      await page.clock.setFixedTime(NOW);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await signIn(page, { flags: PEOPLE, lang: "ko", theme: "light", handler });
+      let missing = true;
+      let lost = 0;
+      let opened = 0;
+      page.on("request", (request) => {
+        if (request.isNavigationRequest()) opened += 1;
+      });
+      await page.route(/\/_next\/static\/chunks\/app\/calendar\/page-[^/]+\.js$/, (route) => {
+        if (!missing) return route.continue();
+        lost += 1;
+        return route.fulfill({ status: 404, contentType: "text/html", body: "<p>Not found</p>" });
+      });
+      await page.goto("/today");
+      await page.locator(".ph-nav").getByRole("link", { name: "캘린더" }).click();
+      await expect.poll(() => lost).toBeGreaterThan(0);
+      if (asked) await expect(page.getByLabel(PUSH_OFFER)).toBeVisible();
+      await page.waitForTimeout(700);
+      await shot(page, "missing-files-calendar-before");
+      missing = false;
+      await expect.poll(() => opened, { timeout: 10_000 }).toBe(2);
+      await expect(page).toHaveURL(/\/calendar/);
+      await expect(page.locator(".ph-cal")).toBeVisible();
+      await expect(page.locator(".ph-cal-event", { hasText: "고객 통화" })).toBeVisible();
+      await expect(page.locator("#klorn-missing-files")).toHaveCount(0);
+      await page.waitForTimeout(3_500);
+      expect(opened).toBe(2);
+      await shot(page, "missing-files-calendar-after");
     });
-    await page.route(/\/_next\/static\/chunks\/app\/calendar\/page-[^/]+\.js$/, (route) => {
-      if (!missing) return route.continue();
-      lost += 1;
-      return route.fulfill({ status: 404, contentType: "text/html", body: "<p>Not found</p>" });
-    });
-    await page.goto("/today");
-    await page.locator(".ph-nav").getByRole("link", { name: "캘린더" }).click();
-    await expect.poll(() => lost).toBeGreaterThan(0);
-    await page.waitForTimeout(700);
-    await shot(page, "missing-files-calendar-before");
-    missing = false;
-    await expect.poll(() => opened, { timeout: 10_000 }).toBe(2);
-    await expect(page).toHaveURL(/\/calendar/);
-    await expect(page.locator(".ph-cal")).toBeVisible();
-    await expect(page.locator(".ph-cal-event", { hasText: "고객 통화" })).toBeVisible();
-    await expect(page.locator("#klorn-missing-files")).toHaveCount(0);
-    await page.waitForTimeout(3_500);
-    expect(opened).toBe(2);
-    await shot(page, "missing-files-calendar-after");
-  });
+  }
 });

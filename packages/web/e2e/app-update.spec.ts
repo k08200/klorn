@@ -23,6 +23,9 @@ async function open(page: Page, build: string | null) {
   // Signed out, the chat page still mounts the shell the update card lives in.
   await page.goto("/login");
   await page.waitForLoadState("load");
+  // A test's clock may run far ahead: past ten seconds without the running app,
+  // a page takes its scripts for lost (lib/missing-files.ts).
+  await page.waitForFunction(() => window.klornPageGuard !== undefined);
 }
 const loads = (page: Page) => page.evaluate(() => (window as { __loads?: number }).__loads);
 

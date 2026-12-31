@@ -1,5 +1,5 @@
 import { expect, type Page, type Route, test } from "@playwright/test";
-import { shot } from "./support/mail-cleanup";
+import { shot, uncovered } from "./support/mail-cleanup";
 
 /**
  * Asking on the People home (founder design v10, picture 4): the answer takes
@@ -961,5 +961,50 @@ for (const [name, lose] of [
     await expect(page.getByText(/보내지 않았어요|서버에 연결하지/)).toHaveCount(0);
     await expect(reply).toHaveValue("500장에 6만 원이에요.");
     if (name === "a 502") await shot(page, "write-answer-lost-ko");
+  });
+}
+
+for (const [language, size] of [
+  ["ko", { width: 1280, height: 800 }],
+  ["en", { width: 390, height: 844 }],
+] as const) {
+  test(`a reply with no answer yet says that it waits, and leaves once, ${language}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const server = await open(page, {}, language);
+    let answered = () => {};
+    const answer = new Promise<void>((resolve) => {
+      answered = resolve;
+    });
+    let asked = 0;
+    await page.route("**/api/email/send", async (route) => {
+      asked += 1;
+      await answer;
+      return route.fallback();
+    });
+    await page
+      .getByRole("button", { name: { ko: "직접 쓰기", en: "Write my own" }[language] })
+      .click();
+    await page.locator(".ph-send-box").fill("500장에 6만 원이에요.");
+    const send = page.locator(".ph-send .ph-primary");
+    await send.click();
+    const line = page.getByText(
+      {
+        ko: "아직 답을 기다리고 있어요. Klorn이 업데이트 중일 수 있어요. 이 창을 닫지 말아 주세요.",
+        en: "Still waiting for an answer. Klorn may be updating. Please keep this window open.",
+      }[language],
+    );
+    await page.waitForTimeout(3_000);
+    await expect(line).toHaveCount(0);
+    await expect(line).toBeVisible({ timeout: 6_000 });
+    await expect(line).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => uncovered(line)).toBe(true);
+    await expect(send).toBeDisabled();
+    await shot(page, `send-waits-home-${language}`);
+    answered();
+    await expect.poll(() => server.mailsSent).toBe(1);
+    await expect(line).toHaveCount(0);
+    expect(asked).toBe(1);
   });
 }

@@ -57,6 +57,7 @@ import {
   LAST_FROM_STORAGE_KEY,
   noSenderKey,
 } from "./mail-v3-model";
+import { SendWaiting } from "./send-waiting";
 
 const INBOXES_STALE_MS = 5 * 60 * 1000;
 
@@ -330,6 +331,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
           {error && <ErrorAlert>{error}</ErrorAlert>}
           {proGated && <ProFeatureNotice />}
         </div>
+        <SendWaiting sending={sending} className="px-4 pb-2" />
         <div className="flex items-center justify-between gap-2 border-t border-hairline px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <AttachFilesButton files={files} onChange={setFiles} disabled={sending} />
           <div className="flex items-center gap-2">
