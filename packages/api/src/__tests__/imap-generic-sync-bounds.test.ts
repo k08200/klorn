@@ -47,7 +47,7 @@ vi.mock("../mail/host-resolver.js", () => ({
 }));
 vi.mock("../db.js", () => ({
   // No rows yet: every listed message is new, so its body is downloaded.
-  prisma: { emailMessage: { findMany: async () => [] } },
+  prisma: { emailMessage: { findMany: async () => [] }, $queryRaw: async () => [] },
 }));
 vi.mock("../sentry.js", () => ({
   captureError: (...args: unknown[]) => fake.captureError(...args),

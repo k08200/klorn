@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
+import { Prisma } from "@prisma/client";
 import { attachmentViewOpenTo, pdfViewOpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { CheckedRows } from "../kept-rows.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { createCompletion, MODEL } from "../llm/openai.js";
@@ -97,6 +99,15 @@ interface AttachmentRow {
   category: string | null;
   analysisStatus: string;
   analysisError: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** A mail's attachments as kept: the preview stands for the whole text. */
+interface MailFiles {
+  emailId: string;
+  version: string | undefined;
+  files: { view: EmailAttachmentView; createdAt: Date }[];
 }
 
 interface AttachmentAnalysis {
@@ -158,30 +169,69 @@ function serialize(row: AttachmentRow): EmailAttachmentView {
   };
 }
 
+/** Changes when an attachment of the mail comes, goes or changes; as the SQL below. */
+function filesVersion(rows: readonly AttachmentRow[]): string | undefined {
+  if (rows.some(({ updatedAt }) => !(updatedAt instanceof Date))) return undefined;
+  const parts = rows.map(({ id, updatedAt }) => `${id}:${updatedAt.getTime()}`).sort();
+  return crypto.createHash("md5").update(parts.join(",")).digest("hex");
+}
+
+async function readMailFiles(userId: string, emailIds: string[]): Promise<MailFiles[]> {
+  // userId is part of the WHERE so a caller can never read another user's
+  // attachment bytes (resume text / PII) even if it passes foreign emailIds.
+  const rows = await prisma.$queryRaw<AttachmentRow[]>`
+    SELECT
+      "id", "emailId", "filename", "mimeType", "size", "summary",
+      "contentText", "keyPoints", "extractedFields", "category", "analysisStatus", "analysisError",
+      "createdAt", "updatedAt"
+    FROM "EmailAttachment"
+    WHERE "userId" = ${userId} AND "emailId" = ANY(${emailIds})
+    ORDER BY "createdAt" ASC
+  `;
+  const byMail = new Map<string, AttachmentRow[]>();
+  for (const row of rows) byMail.set(row.emailId, [...(byMail.get(row.emailId) ?? []), row]);
+  return [...byMail].map(([emailId, files]) => ({
+    emailId,
+    version: filesVersion(files),
+    files: files.map((row) => ({ view: serialize(row), createdAt: row.createdAt })),
+  }));
+}
+
+/** Attachments by mail: an open list and every sync ask for the same ones, text and all. */
+const mailFiles = new CheckedRows<MailFiles>({
+  name: "mail-files",
+  table: Prisma.sql`"EmailMessage"`,
+  match: Prisma.sql`t."id" = k."key"`,
+  version: Prisma.sql`(
+        SELECT md5(string_agg(
+          x."id" || ':' || (extract(epoch FROM x."updatedAt") * 1000)::bigint, ','
+          ORDER BY (x."id" || ':' || (extract(epoch FROM x."updatedAt") * 1000)::bigint) COLLATE "C"
+        ))
+        FROM "EmailAttachment" x WHERE x."userId" = t."userId" AND x."emailId" = t."id"
+      )`,
+  load: readMailFiles,
+  keyOf: ({ emailId }) => emailId,
+  versionOf: ({ version }) => version,
+});
+
 export async function listEmailAttachments(
   emailIds: string[],
   userId: string,
 ): Promise<EmailAttachmentView[]> {
   if (emailIds.length === 0) return [];
   if (typeof prisma.$queryRaw !== "function") return [];
-  // userId is part of the WHERE so a caller can never read another user's
-  // attachment bytes (resume text / PII) even if it passes foreign emailIds.
-  const rows = await prisma.$queryRaw<AttachmentRow[]>`
-    SELECT
-      "id", "emailId", "filename", "mimeType", "size", "summary",
-      "contentText", "keyPoints", "extractedFields", "category", "analysisStatus", "analysisError"
-    FROM "EmailAttachment"
-    WHERE "userId" = ${userId} AND "emailId" = ANY(${emailIds})
-    ORDER BY "createdAt" ASC
-  `;
+  const kept = await mailFiles.read(userId, emailIds);
   const view = attachmentViewOpenTo(userId);
   const pdf = pdfViewOpenTo(userId);
-  return rows.map((row) => ({
-    ...serialize(row),
-    ...((view && looksViewable(row)) || (pdf && looksLikePdf(row))
-      ? { canView: true as const }
-      : {}),
-  }));
+  return [...kept.values()]
+    .flatMap(({ files }) => files)
+    .sort((a, b) => a.createdAt?.getTime() - b.createdAt?.getTime())
+    .map(({ view: file }) => ({
+      ...file,
+      ...((view && looksViewable(file)) || (pdf && looksLikePdf(file))
+        ? { canView: true as const }
+        : {}),
+    }));
 }
 
 function buildTextPreview(value: string | null): string | null {

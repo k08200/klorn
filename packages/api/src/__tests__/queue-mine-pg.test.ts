@@ -27,6 +27,7 @@ vi.mock("../db.js", async () => {
 import { prisma } from "../db.js";
 import { queueMineMails, queueMineSql } from "../judge/queue-mine.js";
 import { FACTS_VERSION } from "../judge/v3/facts-schema.js";
+import { clearKeptRows } from "../kept-rows-memory.js";
 import { clearCautions } from "../mail/mail-caution.js";
 import { buildNeedsYou } from "../routes/today-needs-you.js";
 
@@ -141,7 +142,43 @@ describePg("queueMineMails on Postgres", () => {
     expect(await queueMineMails(users[0], now, { kind: "linked", id: "other" }, none)).toEqual([]);
   });
 
-  it("adds five small reads to one Home read, four once the correspondents are known", async () => {
+  it("reads the text of a mail once, and again when the mail or its facts change", async () => {
+    const userId = randomUUID();
+    users.push(userId);
+    await prisma.user.create({ data: { id: userId, email: `${userId}@example.com` } });
+    await mail("mine", { userId });
+    const { id } = await prisma.emailMessage.findFirstOrThrow({ where: { userId } });
+    const read = async () => {
+      sent.length = 0;
+      const found = await queueMineMails(userId, now, { kind: "all" }, none);
+      return [found.length, sent.filter((query) => query.includes('left(e."body"')).length];
+    };
+    expect(await read()).toEqual([1, 1]);
+    expect(await read()).toEqual([1, 0]);
+
+    const facts = { where: { userId, sourceId: id } };
+    const row = await prisma.attentionFacts.findFirstOrThrow(facts);
+    const set = (threadTurn: string) =>
+      prisma.attentionFacts.updateMany({
+        ...facts,
+        data: { facts: { ...(row.facts as object), threadTurn } },
+      });
+    await set("none");
+    expect(await read()).toEqual([0, 1]);
+    expect(await read()).toEqual([0, 0]);
+    await set("mine_to_reply");
+    expect(await read()).toEqual([1, 1]);
+
+    const relate = { sentCount: 0, inboundCount: 0 };
+    await prisma.attentionFacts.updateMany({ ...facts, data: { relationship: relate } });
+    await read();
+    await prisma.emailMessage.update({ where: { id }, data: { body: "As agreed, which date?" } });
+    expect((await read())[1]).toBe(1);
+    await prisma.attentionItem.updateMany({ ...facts, data: { status: "DISMISSED" } });
+    expect(await read()).toEqual([0, 0]);
+  });
+
+  it("adds six small reads to one Home read, four once mail and correspondents are known", async () => {
     const flags = ["UNIFIED_HOME", "SHELL_V3", "PEOPLE_HOME"];
     for (const flag of flags) process.env[flag] = "true";
     const statements = async () => {
@@ -153,14 +190,15 @@ describePg("queueMineMails on Postgres", () => {
       clearCautions();
       await statements();
       clearCautions();
+      clearKeptRows();
       const off = await statements();
       process.env.HOME_QUEUE_MINE_ENABLED = "true";
       const first = await statements();
       const again = await statements();
       expect(off.own).toBe(0);
       expect(first.own).toBe(3);
-      // The mail with its facts; who the senders are (twice); who answered in Gmail.
-      expect([first.reads - off.reads, again.reads - off.reads]).toEqual([5, 4]);
+      // Which mail; its text and facts; who the senders are (twice); who answered in Gmail.
+      expect([first.reads - off.reads, again.reads - off.reads]).toEqual([6, 4]);
     } finally {
       for (const flag of [...flags, "HOME_QUEUE_MINE_ENABLED"]) delete process.env[flag];
     }

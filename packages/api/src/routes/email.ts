@@ -20,7 +20,7 @@ import type {
   V3ItemBlock,
   V3TodayFields,
 } from "@klorn/contract";
-import type { EmailMessage, FeedbackSignal, Prisma } from "@prisma/client";
+import { type EmailMessage, type FeedbackSignal, Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
@@ -57,6 +57,7 @@ import { isDueHorizonOpenTo } from "../judge/v3/due-source.js";
 import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
 import { HELD_WINDOW, heldTodayCutoff } from "../judge/v3/held-today.js";
 import { budgetDayFor } from "../judge/v3/push-budget-gate.js";
+import { CheckedRows, updatedAtVersion } from "../kept-rows.js";
 import { getCachedInteractionNode } from "../learning/interaction-graph.js";
 import {
   getTrustScore,
@@ -809,6 +810,17 @@ const emailDetailQuerySchema = {
 const EMAIL_LIST_OMIT = { body: true, htmlBody: true } as const;
 type EmailListRow = Omit<EmailMessage, keyof typeof EMAIL_LIST_OMIT>;
 
+/** Listed mails by id. An open list asks for the same ones again and again. */
+const listedMails = new CheckedRows<EmailListRow>({
+  name: "mail-list",
+  table: Prisma.sql`"EmailMessage"`,
+  match: Prisma.sql`t."id" = k."key"`,
+  load: (userId, ids) =>
+    prisma.emailMessage.findMany({ where: { userId, id: { in: ids } }, omit: EMAIL_LIST_OMIT }),
+  keyOf: ({ id }) => id,
+  versionOf: updatedAtVersion,
+});
+
 export async function emailRoutes(app: FastifyInstance) {
   // Every email route is private user mail. Gate the whole plugin (including
   // the sub-route groups registered below, which share this encapsulation
@@ -1050,11 +1062,11 @@ export async function emailRoutes(app: FastifyInstance) {
       } else if (inbox && inbox !== "all") {
         where.linkedInboxAccountId = inbox;
       }
-      const listPage = () =>
-        Promise.all([
+      const listPage = async (): Promise<[EmailListRow[], number]> => {
+        const [refs, count] = await Promise.all([
           prisma.emailMessage.findMany({
             where,
-            omit: EMAIL_LIST_OMIT,
+            select: { id: true, updatedAt: true },
             // Mail v2's All view (MAIL_V2 on and `tier=ALL`) breaks a timestamp
             // tie by id, as the lane pages and the reader's previous / next do,
             // so the list and the reader agree on the order. Without the lane
@@ -1066,6 +1078,12 @@ export async function emailRoutes(app: FastifyInstance) {
           }),
           prisma.emailMessage.count({ where }),
         ]);
+        const byId = await listedMails.readAt(
+          uid,
+          refs.map((ref) => ({ key: ref.id, version: updatedAtVersion(ref) })),
+        );
+        return [refs.flatMap(({ id }) => byId.get(id) ?? []), count];
+      };
       // Lane page (MAIL_V2): paged by a join on the lane, so `total` is the
       // lane's own count; the rows are then read by id and put back in the
       // join's order. A failure throws — never the unfiltered list.
@@ -1088,11 +1106,7 @@ export async function emailRoutes(app: FastifyInstance) {
           take: pageSize,
         });
         if (page.ids.length === 0) return [[], page.total];
-        const rows = await prisma.emailMessage.findMany({
-          where: { userId: uid, id: { in: page.ids } },
-          omit: EMAIL_LIST_OMIT,
-        });
-        const byId = new Map(rows.map((row) => [row.id, row]));
+        const byId = await listedMails.read(uid, page.ids);
         return [page.ids.flatMap((id) => byId.get(id) ?? []), page.total];
       };
       // Thread-grouped lane page (`threads=1` with a lane): one row per thread,
@@ -1118,11 +1132,10 @@ export async function emailRoutes(app: FastifyInstance) {
         });
         if (page.rows.length === 0) return [[], page.total];
         for (const row of page.rows) threadCounts.set(row.id, row.threadCount);
-        const rows = await prisma.emailMessage.findMany({
-          where: { userId: uid, id: { in: page.rows.map((row) => row.id) } },
-          omit: EMAIL_LIST_OMIT,
-        });
-        const byId = new Map(rows.map((row) => [row.id, row]));
+        const byId = await listedMails.read(
+          uid,
+          page.rows.map((row) => row.id),
+        );
         return [page.rows.flatMap((row) => byId.get(row.id) ?? []), page.total];
       };
       // MAIL_V3 search page: ids from the operator query, then the rows by id
@@ -1141,11 +1154,7 @@ export async function emailRoutes(app: FastifyInstance) {
           take: pageSize,
         });
         if (page.ids.length === 0) return [[], page.total];
-        const rows = await prisma.emailMessage.findMany({
-          where: { userId: uid, id: { in: page.ids } },
-          omit: EMAIL_LIST_OMIT,
-        });
-        const byId = new Map(rows.map((row) => [row.id, row]));
+        const byId = await listedMails.read(uid, page.ids);
         return [page.ids.flatMap((id) => byId.get(id) ?? []), page.total];
       };
       let pageResult: [[EmailListRow[], number], number];

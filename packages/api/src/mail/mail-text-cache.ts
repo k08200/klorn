@@ -12,7 +12,7 @@
 import { prisma } from "../db.js";
 
 /** Characters kept in all; the least recently used mails go first. */
-const MAX_CHARS = 16_000_000;
+const MAX_CHARS = 12_000_000;
 /** A longer mail is read every time instead of pushing the others out. */
 const MAX_CHARS_PER_MAIL = 1_000_000;
 const IDLE_MS = 60 * 60 * 1000;

@@ -11,6 +11,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { likeContainsPattern } from "../db-like.js";
 import { withStatementTimeout } from "../db-statement-timeout.js";
+import { CheckedRows, updatedAtVersion } from "../kept-rows.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { AGING_REASON_PREFIX } from "./attention-aging.js";
 import { toLiveTier } from "./tiers.js";
@@ -25,6 +26,22 @@ import {
   rankKeyColumnsSql,
 } from "./v3/ranked-sql.js";
 
+type LaneRow = V3ItemRow & { sourceId: string; tierReason: string | null; updatedAt: Date };
+
+/** The attention items of listed mail, by mail id. Every open list asks for the same ones. */
+const laneRows = new CheckedRows<LaneRow>({
+  name: "mail-lane",
+  table: Prisma.sql`"AttentionItem"`,
+  match: Prisma.sql`t."source" = 'EMAIL' AND t."sourceId" = k."key"`,
+  load: (userId, emailIds) =>
+    prisma.attentionItem.findMany({
+      where: { userId, source: "EMAIL", sourceId: { in: emailIds } },
+      select: { sourceId: true, tierReason: true, updatedAt: true, ...V3_ITEM_SELECT },
+    }),
+  keyOf: ({ sourceId }) => sourceId,
+  versionOf: updatedAtVersion,
+});
+
 /**
  * Map each email id on a list page to its normalized lane. Deliberately no
  * `status` filter (briefing.ts precedent): the tier is the classification of
@@ -36,17 +53,10 @@ export async function listLaneTiersByEmail(
 ): Promise<Map<string, LiveTier>> {
   if (emailIds.length === 0) return new Map();
   try {
-    const rows = (await prisma.attentionItem.findMany({
-      where: { userId, source: "EMAIL", sourceId: { in: emailIds } },
-      select: { sourceId: true, tier: true },
-    })) as Array<{ sourceId: string; tier: string | null }>;
-    const laneBySourceId = new Map<string, LiveTier>();
-    for (const row of rows) {
-      // AUTO is retired v1 vocabulary and must never reach a user-facing
-      // chip; toLiveTier folds it into QUEUE, the visible default.
-      laneBySourceId.set(row.sourceId, toLiveTier(row.tier));
-    }
-    return laneBySourceId;
+    const rows = await laneRows.read(userId, emailIds);
+    // AUTO is retired v1 vocabulary and must never reach a user-facing
+    // chip; toLiveTier folds it into QUEUE, the visible default.
+    return new Map([...rows].map(([id, { tier }]) => [id, toLiveTier(tier)]));
   } catch (err) {
     captureDbFailure("[email-lanes] lane lookup failed", err, {
       tags: { scope: "email.lane_lookup" },
@@ -64,8 +74,7 @@ export interface LaneInfo {
 }
 
 /**
- * The chip lookup plus each row's stored lane reason, in the same single
- * batched query. Same fail-soft contract as listLaneTiersByEmail: a failure
+ * The chip lookup plus each row's stored lane reason. Same fail-soft contract as listLaneTiersByEmail: a failure
  * yields an empty map (no chip, no reason), never a 500.
  */
 export async function listLaneInfoByEmail(
@@ -74,14 +83,11 @@ export async function listLaneInfoByEmail(
 ): Promise<Map<string, LaneInfo>> {
   if (emailIds.length === 0) return new Map();
   try {
-    const rows = (await prisma.attentionItem.findMany({
-      where: { userId, source: "EMAIL", sourceId: { in: emailIds } },
-      select: { sourceId: true, tier: true, tierReason: true },
-    })) as Array<{ sourceId: string; tier: string | null; tierReason?: string | null }>;
+    const rows = await laneRows.read(userId, emailIds);
     return new Map(
-      rows.map((row) => [
-        row.sourceId,
-        { tier: toLiveTier(row.tier), reason: row.tierReason ?? null },
+      [...rows].map(([id, { tier, tierReason }]) => [
+        id,
+        { tier: toLiveTier(tier), reason: tierReason ?? null },
       ]),
     );
   } catch (err) {
@@ -104,11 +110,13 @@ export async function listV3RowsByEmail(
 ): Promise<Map<string, V3ItemRow>> {
   if (emailIds.length === 0) return new Map();
   try {
-    const rows = await prisma.attentionItem.findMany({
-      where: { userId, source: "EMAIL", sourceId: { in: emailIds } },
-      select: { sourceId: true, ...V3_ITEM_SELECT },
-    });
-    return new Map(rows.map(({ sourceId, ...row }) => [sourceId, row]));
+    const rows = await laneRows.read(userId, emailIds);
+    return new Map(
+      [...rows].map(([id, { sourceId: _id, tierReason: _reason, updatedAt: _at, ...row }]) => [
+        id,
+        row,
+      ]),
+    );
   } catch (err) {
     captureDbFailure("[email-lanes] v3 lookup failed", err, {
       tags: { scope: "email.v3_lookup" },

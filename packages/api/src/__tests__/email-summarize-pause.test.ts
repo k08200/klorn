@@ -9,25 +9,39 @@ interface Mail {
   summary: string | null;
 }
 let mails: Mail[] = [];
+/** How often the text of any mail was asked for. */
+let textReads = 0;
 vi.mock("../db.js", () => {
   const prisma = {
     user: { findUnique: vi.fn(async () => null) },
     linkedInboxAccount: { findFirst: vi.fn(async () => null), findMany: vi.fn(async () => []) },
     senderLabel: { findMany: vi.fn(async () => []) },
     emailMessage: {
-      findMany: vi.fn(async ({ take }: { take: number }) =>
-        mails
-          .filter((mail) => mail.summary === null)
-          .sort((a, b) => b.receivedAt.getTime() - a.receivedAt.getTime())
-          .slice(0, take)
-          .map((mail) => ({
-            ...mail,
-            from: "a@example.com",
-            subject: mail.id,
-            body: "Hello",
-            labels: [],
-            priority: "NORMAL",
-          })),
+      findMany: vi.fn(
+        async ({
+          take,
+          where,
+          select,
+        }: {
+          take?: number;
+          where: { id?: { in: string[] } };
+          select: { body?: boolean };
+        }) => {
+          if (select.body) textReads += 1;
+          return mails
+            .filter((mail) => mail.summary === null && (where.id?.in.includes(mail.id) ?? true))
+            .sort((a, b) => b.receivedAt.getTime() - a.receivedAt.getTime())
+            .slice(0, take)
+            .map((mail) => ({
+              ...mail,
+              from: "a@example.com",
+              subject: mail.id,
+              ...(select.body ? { body: "Hello" } : {}),
+              labels: [],
+              priority: "NORMAL",
+              updatedAt: mail.receivedAt,
+            }));
+        },
       ),
       update: vi.fn(async ({ where }: { where: { id: string } }) => {
         const mail = mails.find(({ id }) => id === where.id);
@@ -72,6 +86,7 @@ beforeEach(() => {
   vi.setSystemTime(NOON);
   userId = `u${++user}`;
   mails = [];
+  textReads = 0;
   order.length = 0;
   call.mockReset();
   for (let i = 0; i < 10; i++) add(`m${i}`, NOON - (10 - i) * MINUTE);
@@ -112,6 +127,13 @@ describe("summaries after the day's allowance is used up", () => {
     await ticks(120);
     expect(COST_CAP_PAUSE_MS).toBe(30 * MINUTE);
     expect(call).toHaveBeenCalledTimes(5);
+  });
+
+  it("asks for the text of unchanged mail once, however often its summary fails", async () => {
+    call.mockRejectedValue(new Error("not now"));
+    await ticks(5);
+    expect(call).toHaveBeenCalledTimes(50);
+    expect(textReads).toBe(1);
   });
 
   it("holds back neither another user nor a summary the user asks for", async () => {
