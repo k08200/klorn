@@ -1,0 +1,61 @@
+# Support replies: hand-over to the session that finishes the feature
+
+The founder decided on 12-31 that building features is not the work of the benchmark session. Do not
+start from zero: take over branch `claude/lane-benchmark-support-reply`, head `673331be5`, from main
+`5b3767553`. The rules and the pass mark stay with the benchmark session.
+
+## What the founder decided
+
+1. Sent alone, without asking: ask again, ask for the answer by mail, late refund, new case number,
+   thanks. The note about the AI stands at the end.
+2. After it has really gone out, one notice with the text. Thanks: "이 일은 완료되었습니다", and the
+   matter is done on Home, through the state Home already has. The others: the answer is awaited.
+3. Last confirmations are always sent by a person: "이렇게 보낼까요?" with send, edit, do not send.
+4. Personal data is never sent by the AI; the owner is told at once and sends it.
+5. Free times and appointments stay out until they have passed.
+6. Off by default. Switching on is the founder's decision, for all accounts at once.
+
+## What is built
+
+- `packages/api/src/support-reply/`: rules carried over from benchmark `1a3a2ec1c`, sending through the
+  existing ledger, send floor, receipt and consent. A reply that lies ready is a `send_email`
+  PendingAction. The Gmail thread is checked again at approval and when the outbox sends.
+- Notices: bell, open clients, and a phone push with fixed sentences only (no words of the mail or
+  the reply). The owner's switch and quiet hours count.
+- Flags `SUPPORT_REPLY` and `SUPPORT_REPLY_SEND`, both OFF; the second does nothing without the first.
+- One migration, only adding: `AutomationConfig.supportReplies`, default true.
+
+## Checked, and not checked
+
+- By the benchmark session on the head: Biome without errors, API typecheck, 265 tests of the feature.
+  29 tests with Postgres were skipped there.
+- By the builder: those 29 with a real Postgres, parity on sets 30 and 31 word for word (34 alone, 11
+  ready, 75 held), web typecheck, and 3 browser tests before a last small change.
+- **Not run:** `pnpm -r build`, a clean full API suite and the browser tests on the head, the other
+  Postgres suites, anything with a real mailbox or model. The code has not been reviewed as a whole.
+
+## Left to do
+
+- A test that the thanks closes the matter (`sweep.ts`, `setCustomerReplyDone`). On Gmail it acts only
+  while that feature's own flag is open.
+- Home's "waiting on" list (`sent-messages.ts`) has no done state and may still show the desk.
+- Editing needs `UNIFIED_HOME`; the old `/inbox` page has no edit button.
+- A browser test for the settings row.
+- Desks are recognised by address or name only: 113 of 120 mails of the sets. The rest get no notice.
+- Gmail only. Long threads and mails with attachments get a notice without a reply.
+
+## Do not switch `SUPPORT_REPLY_SEND` on yet
+
+In the benchmark every mail came with a short list of the owner's open matters, and the model read it.
+The product has no such list and gives "none". So the pass of sets 30 and 31 does **not** hold for the
+product as built. Two new unseen sets without the list are due; the benchmark session runs them once
+the founder has agreed to the cost. Do not change a reply or a question to the model without asking it.
+
+## Open for the founder
+
+- Consent: as built, a reply goes alone only to a contact that the owner has allowed, and only in the
+  AUTO mode. New desks have no such consent, so nearly everything lies ready.
+- Many real desks mark their mails as automatic; those are held.
+- Free accounts get nothing once the paywall is on.
+- Whether a reply sent alone waits a moment, so that it can be taken back.
+- The wording of titles, settings and cards, in three languages.

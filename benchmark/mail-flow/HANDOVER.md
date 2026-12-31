@@ -4,6 +4,11 @@ State of 2026-12-31, for somebody who has not seen this work before. Everything 
 draft with made-up mail. **Nothing of it is in the product.** Branch:
 `claude/lane-benchmark-flow-detail`. No pull request is open. Results in full: `README.md`.
 
+
+The product feature is finished by another session: see `HANDOVER-FEATURE.md`. **Due before it may send
+alone:** two unseen sets without `openMatters`; all 120 mails of sets 30 and 31 had that list and the
+product has none.
+
 ## What it is
 
 1. **A standard for mail.** Every mail ends in one of four states: `mine` (내 일), `waiting`
