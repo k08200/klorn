@@ -12,7 +12,7 @@ conns(){ nsenter -t $PPID0 -n ss -Htn state established '( sport = :6432 )' | wc
 watch(){ while [ ! -e /tmp/pstop ]; do echo "$(date +%s%3N) $(conns)"; sleep 0.1; done > $1; }
 for d in /opt/klorn /opt/klorn-b; do sed -i -E "s#@pg:5432#@pool:6432#; s#connection_limit=[0-9]+#connection_limit=$N#" $d/api.env; done
 sed -i 's/^API_START_ROLE=.*/API_START_ROLE=live/' api.env; docker compose up -d --no-deps --force-recreate api >/dev/null 2>&1; t "a runs through the pooler" healthy klorn-api-1 180; sed -i 's/^API_START_ROLE=.*/API_START_ROLE=standby/' api.env
-(cd /opt/klorn-b && docker compose up -d --no-deps --force-recreate api >/dev/null 2>&1); t "b runs through the pooler" healthy klornb-api-1 180; run $W show; t "one live, one waits" [ "$(grep -c 'role=live' /tmp/o) $(grep -c 'role=standby' /tmp/o)" = "1 1" ]
+(cd /opt/klorn-b && docker compose up -d --no-deps --force-recreate api >/dev/null 2>&1); t "b runs through the pooler" healthy klornb-api-1 180; for i in $(seq 75); do [ -n "$(side)" ] && break; sleep 2; done; run $W show; t "one live, one waits" [ "$(grep -c 'role=live' /tmp/o) $(grep -c 'role=standby' /tmp/o)" = "1 1" ]
 python3 -c 'import json; print("\n".join(u["token"] for u in json.load(open("/tmp/tokens.json"))))' > /tmp/tok
 heavy(){ node $T/six.mjs http://localhost /tmp/tok $1 worst; }
 one(){ # name, commit, "dump" = a backup starts in the middle

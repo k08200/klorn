@@ -27,7 +27,7 @@ node $T/users.mjs || { no "test users"; exit 1; }; U0=$(node -p "JSON.parse(requ
 echo "API_WARM_UP_USER_ID=$U0" >> api.env; sed -i '/^ROLLOUT_COHORT_USER_IDS=/d' api.env
 
 echo "=== 1. the settings: a gets its role, b is a copy"
-python3 -I roles.py check api.env .env; python3 -I roles.py first api.env .env; t "a: live, 6 connections, both files" [ "$(python3 -I roles.py check api.env .env | cut -d'|' -f1-3)" = "connections 6 | role live | compose files 2 " ]
+python3 -I roles.py check api.env .env; python3 -I roles.py first api.env .env; t "a: live, 5 connections, both files" [ "$(python3 -I roles.py check api.env .env | cut -d'|' -f1-3)" = "connections 5 | role live | compose files 2 " ]
 cp -p api.env /opt/klorn-b/api.env; printf 'API_IMAGE_TAG=prod-%s\nAUTO_UPDATE=off\nAPI_DOMAINS=http://localhost\nCOMPOSE_PROJECT_NAME=klornb\n' $A > /opt/klorn-b/.env; (cd /opt/klorn-b && python3 -I roles.py b api.env .env); t "b: standby" grep -qx API_START_ROLE=standby /opt/klorn-b/api.env
 docker compose up -d >/dev/null 2>&1; t "a starts as live" healthy klorn-api-1 180; python3 -I roles.py after api.env .env; t "a's file says standby now" grep -qx API_START_ROLE=standby api.env; t "file still for root only" [ "$(stat -c %a api.env)" = 600 ]
 (cd /opt/klorn-b && docker compose up -d --no-deps api >/dev/null 2>&1); t "b starts" healthy klornb-api-1 180
