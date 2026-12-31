@@ -38,7 +38,8 @@ install -m 644 "$DIR/checksums.sql" "$W/copy.sql"
 docker exec -i -u postgres "$NAME" bash -s <<'IN' || fail "the dump"
 	set -e
 	exec 3> >(psql -X -q -At -d klorn >/work/copy.snap)
-	echo "begin isolation level repeatable read read only; select pg_export_snapshot();" >&3
+	# It waits while pg_dump works, longer than the 60 s that postgresql.conf allows.
+	echo "set idle_in_transaction_session_timeout=0; begin isolation level repeatable read read only; select pg_export_snapshot();" >&3
 	for _ in $(seq 50); do [ -s /work/copy.snap ] && break; sleep 0.1; done
 	pg_dump -d klorn --schema=public --extension=pg_trgm --no-owner --no-privileges --format=custom --snapshot="$(cat /work/copy.snap)" --file=/work/copy.dump
 	# checksums.sql opens a transaction of its own; here it must stay in ours.

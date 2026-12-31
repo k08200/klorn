@@ -7,6 +7,9 @@
 #   move.sh check               changes nothing; says what is not ready
 #   move.sh lock-test           asks Supabase whether the lock is allowed, in one transaction
 #                               that is rolled back; changes nothing (lock-test.sql)
+#   move.sh try-copy            a whole copy into our own Postgres while Supabase goes on
+#                               serving: one snapshot for the dump and the comparison. Only
+#                               reads there. Says how long each part took and how much came
 #   move.sh to-own              Supabase -> here. Every API must be stopped
 #   move.sh to-supabase         here -> Supabase, with everything written since
 #   move.sh unlock-supabase     lets Supabase take writes again (the quick way back)
@@ -36,7 +39,8 @@ print(f"PGHOST={p.hostname}\nPGPORT={p.port or 5432}\nPGUSER={u.unquote(p.userna
 P
 trap 'rm -f "$DIR/.source-env" "$W"/move.*' EXIT
 APP_PASSWORD=$(cat "$DIR/app-password"); export PGPASSWORD=$APP_PASSWORD
-far() { docker run --rm -i --network "$NET" --memory 150m --env-file "$DIR/.source-env" -v "$W:/work" "${DB_IMAGE:-postgres:17}" "$@"; }
+IMG=$(sed -nE 's/^ *image: \$\{DB_IMAGE:-(.*)\}$/\1/p' "$DIR/compose.yml"); IMG=${DB_IMAGE:-$IMG}; [ -n "$IMG" ] || stop "compose.yml names no image"
+far() { docker run --rm -i --network "$NET" --memory 150m --env-file "$DIR/.source-env" -v "$W:/work" "$IMG" "$@"; }
 far_sql() { far psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 own() { docker exec -i -e PGPASSWORD "$NAME" "$@"; }
 own_sql() { own psql -h 127.0.0.1 -U klorn -d klorn -X -q -At -v ON_ERROR_STOP=1; }
@@ -55,7 +59,11 @@ checks() { # everything that can be known without a change
 	v=$(far_sql -c 'show server_version_num' 2>/dev/null) || { b "Supabase does not answer"; return 1; }
 	[ "${v%????}" -le 17 ] || b "Supabase runs a newer Postgres than ours"
 	[ "$(admin -c "select count(*) from pg_stat_replication where application_name='standby' and state='streaming'")" = 1 ] || b "no standby follows"
-	say "Supabase holds $(far_sql -c 'select pg_size_pretty(pg_database_size(current_database()))'), sorts by $(far_sql -c 'select datcollate from pg_database where datname=current_database()'); ours by $(admin -c "select datcollate from pg_database where datname='klorn'")"
+	say "Supabase holds $(far_sql -c 'select pg_size_pretty(pg_database_size(current_database()))')"
+	# Provider, locale and encoding, and what the search and the dates lean on.
+	v="select datlocprovider::text || ' ' || coalesce(datlocale,'-') || ' ' || lower(replace(datcollate,'-','')) || ' ' || lower(replace(datctype,'-','')) || ' ' || pg_encoding_to_char(encoding) || ' ' || current_setting('default_text_search_config') || ' ' || (select string_agg(x, ' ' order by x) from (values ('a'),('B'),('_c'),('ä'),('Z'),('가'),('-b'),('10'),('9')) w(x)) from pg_database where datname=current_database()"
+	local f o; f=$(far_sql -c "$v"); o=$(admin -d klorn -c "$v")
+	if [ -n "$f" ] && [ "$f" = "$o" ]; then say "sorts and searches alike: $o"; else b "they sort or search differently. Supabase: $f. Ours: $o"; fi
 	[ "$(df -Pm "$DIR" | awk 'NR==2{print $4}')" -gt $((4 * $(far_sql -c 'select pg_database_size(current_database())/1048576') + 3000)) ] || b "too little disk"
 	return $bad
 }
@@ -79,6 +87,40 @@ check)
 	[ $r = 0 ] && say "READY"; exit $r ;;
 lock-test)
 	far_sql <"$DIR/lock-test.sql" || stop "Supabase refused; nothing was changed" ;;
+try-copy)
+	[ -z "$(served)" ] || stop "ours is in service already ($(served)): a copy from Supabase would destroy newer data"
+	checks || stop "see above"; no_client || stop "an API is connected to our Postgres"
+	bad() { say "NO COPY: $1. Supabase was only read, nothing changed there"; exit 1; }
+	trap 'rm -f "$DIR/.source-env" "$W"/move.* "$W"/try.*' EXIT
+	dev=$(ip route get 1.1.1.1 2>/dev/null | sed -nE 's/.* dev ([^ ]+).*/\1/p'); rx() { cat "/sys/class/net/$dev/statistics/rx_bytes" 2>/dev/null || echo 0; }
+	install -m 644 "$DIR/checksums.sql" "$W/try.sql"; r0=$(rx); t0=$SECONDS
+	# The session that exports the snapshot stays open until the dump and the sums are done.
+	far bash -s -- "$DUMP" <<-'IN' || bad "the dump or the sums at Supabase"
+		set -euo pipefail
+		mkfifo /tmp/q; psql -X -q -At -v ON_ERROR_STOP=1 </tmp/q >/work/try.snap & p=$!; exec 3>/tmp/q
+		echo "set idle_in_transaction_session_timeout=0; begin isolation level repeatable read read only; select pg_export_snapshot();" >&3
+		for _ in $(seq 150); do [ -s /work/try.snap ] && break; kill -0 $p; sleep 0.2; done
+		snap=$(head -1 /work/try.snap); [ -n "$snap" ]
+		# shellcheck disable=SC2086
+		pg_dump $1 --snapshot="$snap" --file=/work/move.dump; date +%s >/work/try.dumped
+		grep -vE '^(begin|commit)' /work/try.sql >/work/try.sql2
+		echo '\i /work/try.sql2' >&3; echo 'commit;' >&3; exec 3>&-; wait $p
+		tail -n +2 /work/try.snap >/work/move.far
+	IN
+	now=$(date +%s); sum1=$((now - $(cat "$W/try.dumped"))); dump=$((SECONDS - t0 - sum1))
+	say "DUMPED $(du -m "$W/move.dump" | cut -f1) MB in $dump s, sums at Supabase $sum1 s. This machine received $((($(rx) - r0) / 1048576)) MB meanwhile"
+	chown 999:999 "$W/move.dump"; t0=$SECONDS; own_lock off
+	admin -c 'drop database if exists klorn with (force)' -c 'create database klorn owner klorn' -c 'revoke connect on database klorn from public' -c 'grant connect on database klorn to klorn' &&
+		admin -d klorn -c 'alter schema public owner to klorn' || bad "no empty database here"
+	own pg_restore -l /work/move.dump | toc >"$W/move.toc"; chown 999:999 "$W/move.toc"
+	own pg_restore -h 127.0.0.1 -U klorn -d klorn --no-owner --no-privileges --exit-on-error -L /work/move.toc /work/move.dump || bad "the restore failed"
+	admin -d klorn -c 'vacuum analyze'; rest=$((SECONDS - t0)); say "RESTORED in $rest s"; t0=$SECONDS
+	sums own >"$W/move.own" || bad "the check itself did not run"
+	[ "$(wc -l <"$W/move.far")" -gt 50 ] || bad "the check read too little"
+	diff "$W/move.far" "$W/move.own" >"$W/move.diff" || bad "DIFFERENT: $(grep '^[<>]' "$W/move.diff" | awk '{print $2}' | sort -u | tr '\n' ' ')"
+	sum2=$((SECONDS - t0)); [ "$(admin -c "select count(*) from pg_stat_replication where application_name='standby' and state='streaming'")" = 1 ] || bad "the standby is gone"
+	say "SAME as Supabase at the moment of the snapshot: $(($(wc -l <"$W/move.far") - 8)) tables, $(head -n -8 "$W/move.far" | awk '{s+=$2} END{print s}') rows, every row by checksum; sums here $sum2 s"
+	say "TRIED: a move would hold the API for about $((dump + sum1 + rest + sum2)) s, plus its stop and its start. Not in service, to-own makes it anew" ;;
 to-own)
 	[ -z "$(served)" ] || stop "ours is in service already ($(served)): a copy from Supabase would destroy newer data"
 	checks || stop "see above"
@@ -134,12 +176,17 @@ to-supabase)
 		  if exists (select 1 from pg_roles where rolname=r) then
 		    execute format('revoke all on all tables in schema public from %I', r); execute format('revoke all on all sequences in schema public from %I', r); execute format('revoke all on all functions in schema public from %I', r);
 		  end if; end loop; end $$;
+		-- A new function may be called by everybody, and the web roles are part of that. Not
+		-- so ours; those of an extension (pg_trgm) stay open.
+		do $$ declare f text; begin for f in select p.oid::regprocedure::text from pg_proc p where pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e') loop
+		  execute 'revoke execute on function ' || f || ' from public'; end loop; end $$;
 		analyze;
 	Q
 	[ "$(far_sql -c "select count(*) from information_schema.role_table_grants where table_schema='public' and grantee in ('anon','authenticated')")" = 0 ] || undo "public web roles can still reach tables on Supabase"
+	[ "$(far_sql -c "select count(*) from pg_proc p, pg_roles r where r.rolname in ('anon','authenticated') and pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e') and has_function_privilege(r.oid, p.oid, 'execute')")" = 0 ] || undo "public web roles can still call our functions on Supabase"
 	say "RESTORED"; same || undo "the copy is not the same"
 	admin -c "comment on database klorn is null"
 	say "DONE. Ours stays read-only and untouched. Next: use-database.sh back on BOTH machines, start the API" ;;
 unlock-supabase) far_lock off && say "Supabase takes writes again. What our own Postgres got since the move is NOT in it" ;;
-*) stop "usage: move.sh check | lock-test | to-own | to-supabase | unlock-supabase" ;;
+*) stop "usage: move.sh check | lock-test | try-copy | to-own | to-supabase | unlock-supabase" ;;
 esac

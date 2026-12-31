@@ -24,10 +24,11 @@ must_fail() { if "$@" >"$T/out" 2>&1; then echo "THIS SHOULD HAVE BEEN REFUSED: 
 is() { [ "$1" = "$2" ] || { echo "WRONG: $3: $1, not $2"; exit 1; }; echo "ok: $3"; }
 sb() { docker exec -i -e PGPASSWORD=made-up rehearse-supabase psql -h 127.0.0.1 -U owner_sb -d app -X -qAt -v ON_ERROR_STOP=1 "$@"; }
 own() { docker exec -i -u postgres "rehearse-$1" psql -d klorn -X -qAt -v ON_ERROR_STOP=1 "${@:2}"; }
+IMG=$(sed -nE 's/^ *image: \$\{DB_IMAGE:-(.*)\}$/\1/p' "$HERE/compose.yml"); [[ $IMG == *@sha256:* ]]
 ip addr add $A/32 dev lo; ip addr add $B/32 dev lo
 
 step "a stand-in for Supabase, our migrations, made-up data"
-docker run -d --name rehearse-supabase -p 127.0.0.1:55439:5432 -e POSTGRES_PASSWORD=made-up -e POSTGRES_DB=app postgres:17 >/dev/null
+docker run -d --name rehearse-supabase -p 127.0.0.1:55439:5432 -e POSTGRES_PASSWORD=made-up -e POSTGRES_DB=app -e POSTGRES_INITDB_ARGS="--locale-provider=icu --icu-locale=en-US --locale=en_US.UTF-8" "$IMG" >/dev/null
 for _ in $(seq 60); do docker exec rehearse-supabase pg_isready -q -h 127.0.0.1 && break; sleep 1; done
 docker exec -i rehearse-supabase psql -U postgres -d app -q <<'Q'
 create role anon; create role authenticated; create role service_role bypassrls;
@@ -42,6 +43,19 @@ sb -v mails="${1:-2000}" <"$HERE/rehearsal-data.sql"
 # A migration name may stand twice, after one that was started again.
 sb -c 'insert into "_prisma_migrations" select gen_random_uuid()::text, checksum, finished_at, migration_name, logs, now(), started_at, applied_steps_count from "_prisma_migrations" order by migration_name limit 1'
 
+# Supabase has things of its own beside ours. A comparison must not count them.
+sb <<'Q'
+create schema auth; create type auth.level as enum ('one','two'); create schema storage; create table storage.objects(id int);
+create function storage.touch() returns trigger language plpgsql as 'begin return new; end';
+create trigger touch before update on storage.objects for each row execute function storage.touch();
+alter table storage.objects enable row level security; create policy own on storage.objects using (true); create sequence storage.counter;
+Q
+
+callable() { sb -c "select count(*) from pg_proc p, pg_roles r where r.rolname in ('anon','authenticated') and pronamespace='public'::regnamespace and not exists (select 1 from pg_depend d where d.objid=p.oid and d.deptype='e') and has_function_privilege(r.oid, p.oid, 'execute')"; }
+is "$(callable)" 0 "the web roles may call none of our functions, as on the real one"
+LOOKS="select md5(string_agg(subject, '|' order by subject, id)) || count(*) from \"EmailMessage\"; select count(*), min(id), max(id) from \"EmailMessage\" where subject ilike '%a%'; select count(*) from \"EmailMessage\" where to_tsvector(coalesce(subject,'')) @@ websearch_to_tsquery('the meetings'); select string_agg(name, '|' order by name, id) from \"User\" where name not like 'busy %'"
+sb -c "update \"User\" u set name=v.n from (values (2,'Ärger'),(3,'_x'),(4,'Zoe'),(5,'가나'),(6,'-dash'),(7,'adam'),(8,'10'),(9,'9')) v(i,n) where u.id='user-'||v.i"
+
 step "primary on b, standby on a"
 on b "$HERE/setup.sh" primary $B $A
 # No machine logs in to the other. What crosses is sealed, and is kept here to look at.
@@ -53,6 +67,27 @@ must_fail on b "$HERE/setup.sh" source <"$T/crossed"
 is "$(cat "$T/b/source-url")" "$SB" "b knows where Supabase is"
 is "$(grep -c -e made-up -f <(cat "$T"/b/*-password) "$T/crossed")" 0 "nothing readable crossed"
 own b -c 'show server_version'; on b "$HERE/setup.sh" status; on a "$HERE/setup.sh" status
+
+step "a database that sorts otherwise is refused"
+docker exec -i rehearse-supabase psql -U postgres -q -c "create database other owner owner_sb template template0 locale_provider libc locale 'en_US.UTF-8'"
+cp -p "$T/b/source-url" "$T/url"; sed -i 's#/app#/other#' "$T/b/source-url"
+must_fail on b "$HERE/move.sh" check; grep "they sort or search differently" "$T/out"; cp -p "$T/url" "$T/b/source-url"
+on b "$HERE/move.sh" check | grep "sorts and searches alike: i en-US"
+
+step "a copy that fails leaves no password behind"
+cp "$T/b/checksums.sql" "$T/sums"; echo 'select 1/0;' >>"$T/b/checksums.sql"
+must_fail on b "$T/b/move.sh" try-copy; cp "$T/sums" "$T/b/checksums.sql"
+is "$(find "$T/b" -name '.source-env' | wc -l) $(find "$T/b/work" -type f | wc -l)" "0 0" "neither the address nor data is left behind"
+
+step "a whole copy while people go on working"
+(while [ ! -e "$T/enough" ]; do sb -c "update \"User\" set name='busy '||clock_timestamp() where id='user-1'" >/dev/null; sleep 0.1; done) & BUSY=$!
+on b "$HERE/move.sh" try-copy; touch "$T/enough"; wait $BUSY
+is "$(find "$T/b" -name '.source-env' | wc -l)" 0 "the address with the password is gone"
+is "$(sb -c 'create table y(); drop table y' && echo yes)" yes "Supabase takes writes as before"
+is "$(own b -c "select count(*) from \"User\" where name like 'busy %'")" 1 "the copy holds a moment in the middle of the work"
+is "$(find "$T/b/work" -type f | wc -l)" 0 "nothing readable is left behind"
+sleep 1; is "$(own a -c 'select count(*) from "User"')" "$(sb -c 'select count(*) from "User"')" "the standby has it too"
+on b "$HERE/setup.sh" status
 
 step "the move is refused while a mail is held"
 sb -c "insert into \"HeldSend\"(id,\"userId\",kind,\"sendAt\",\"updatedAt\") values('h1','user-1','reply',now(),now())"
@@ -66,7 +101,9 @@ sb -c 'create table still_writable(); drop table still_writable'
 on b "$HERE/move.sh" to-own
 is "$(sb -c 'create table x()' 2>&1 | grep -c read-only)" 1 "Supabase takes no more writes"
 must_fail on b "$HERE/move.sh" to-own
-docker run -d --name rehearse-api --label com.docker.compose.project=rehearse-api --label com.docker.compose.service=api postgres:17 sleep 600 >/dev/null
+must_fail on b "$HERE/move.sh" try-copy
+is "$(own b -c "$LOOKS")" "$(sb -c "$LOOKS")" "order and search give the same on both"; own b -c "$LOOKS" | tail -2
+docker run -d --name rehearse-api --label com.docker.compose.project=rehearse-api --label com.docker.compose.service=api "$IMG" sleep 600 >/dev/null
 must_fail on a "$HERE/use-database.sh" own
 docker rm -fv rehearse-api >/dev/null
 for m in a b; do on $m "$HERE/use-database.sh" own | tee -a "$T/said"; on $m "$HERE/use-database.sh" status | tee -a "$T/said"; done
@@ -78,7 +115,7 @@ on a "$HERE/use-database.sh" own
 on a "$HERE/use-database.sh" back; is "$(cmp "$T/before-a" "$T/api-a/api.env" && echo same)" same "and back, byte for byte"
 on a "$HERE/use-database.sh" own
 is "$(stat -c %a "$T/b/database-url")" 600 "the address is readable for root only"
-url() { sed "s/^/DATABASE_URL=/" "$T/$1/database-url" >"$T/env"; docker run --rm --env-file "$T/env" postgres:17 sh -c 'u=$(echo "$DATABASE_URL" | sed "s/connection_limit=[0-9]*&//"); psql "$u" -X -qAt -c "$1"' - "$2"; }
+url() { sed "s/^/DATABASE_URL=/" "$T/$1/database-url" >"$T/env"; docker run --rm --env-file "$T/env" "$IMG" sh -c 'u=$(echo "$DATABASE_URL" | sed "s/connection_limit=[0-9]*&//"); psql "$u" -X -qAt -c "$1"' - "$2"; }
 is "$(url b 'select ssl::text from pg_stat_ssl where pid=pg_backend_pid()')" true "a container of this machine connects, over TLS"
 (cd "$API" && DATABASE_URL=$(cat "$T/b/database-url") npx prisma migrate status | grep -i "up to date")
 url b "update \"User\" set name='written after the move' where id='user-1'"
@@ -98,7 +135,10 @@ P
 mkdir "$T/bucket"; python3 "$T/bucket.py" "$T/bucket" & BUCKET=$!
 age-keygen -o "$T/key" 2>/dev/null
 (umask 077; printf 'AGE_RECIPIENT=%s\nUPLOAD_URL=http://127.0.0.1:55440/o/\nLINK_EXPIRES=2099-01-01\n' "$(age-keygen -y "$T/key")" >"$T/b/copy.env")
+# Proven with a limit so short that the dump always takes longer.
+docker exec -u postgres rehearse-b psql -qc "alter database klorn set idle_in_transaction_session_timeout='200ms'"
 on b "$HERE/copy-out.sh"; on b "$HERE/copy-out.sh" check
+docker exec -u postgres rehearse-b psql -qc "alter database klorn reset idle_in_transaction_session_timeout"
 is "$(head -c 21 "$T"/bucket/*.age)" "age-encryption.org/v1" "only the encrypted file left the machine"
 is "$(find "$T/b/work" -type f | wc -l)" 0 "nothing readable is left behind"
 on a "$HERE/copy-out.sh"
@@ -132,6 +172,8 @@ on a "$HERE/move.sh" to-supabase
 on a "$HERE/use-database.sh" back; is "$(cmp "$T/before-a" "$T/api-a/api.env" && echo same)" same "back means Supabase, also after a promotion"
 is "$(sb -c "select name from \"User\" where id='user-1'")" "written on a" "the write after the move came along"
 is "$(sb -c "select count(*) from pg_class c, aclexplode(relacl) a where relnamespace='public'::regnamespace and a.grantee in (select oid from pg_roles where rolname in ('anon','authenticated'))")" 0 "no public role reaches a table"
+is "$(callable)" 0 "and none may call our functions"
+is "$(sb -c "select has_function_privilege('anon', 'similarity(text,text)', 'execute')")" t "those of pg_trgm stay open"
 is "$(own a -c "select name from \"User\" where id='user-1'")" "written on a" "our own data is still there too"
 (cd "$API" && DATABASE_URL=$SB npx prisma migrate status | grep -i "up to date")
 
