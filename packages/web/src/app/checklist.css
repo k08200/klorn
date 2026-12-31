@@ -1,0 +1,463 @@
+/* The checklist (CHECKLIST_ENABLED): its page and its few lines on Home. On the
+   app's own colour tokens, so it stands in every shell; under LIQUID_GLASS what is
+   pressed or floats is glass (--lg-*, liquid.css), and the list and what is typed
+   stay solid. Every control is at least 44px. */
+@layer components {
+  .ck-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 820px;
+    margin-inline: auto;
+    padding: 16px 32px 40px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+  .ck-page h1 {
+    font-size: 28px;
+    line-height: 36px;
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    outline: none;
+  }
+  .ck-back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 4px;
+    min-height: 44px;
+    padding-right: 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .ck-views {
+    align-self: flex-start;
+    max-width: 100%;
+  }
+  .ck-hint,
+  .ck-empty {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-2);
+  }
+  .ck-empty {
+    padding-block: 24px;
+    font-size: 15px;
+  }
+
+  .ck-field {
+    min-height: 44px;
+    min-width: 0;
+    padding: 8px 14px;
+    border: 1px solid var(--hairline-control);
+    border-radius: 12px;
+    /* 16px: an iPhone zooms the page into a smaller field. */
+    font-size: 16px;
+    line-height: 24px;
+    color: var(--ink);
+    background: var(--surface-panel);
+    color-scheme: light;
+  }
+  .dark .ck-field {
+    color-scheme: dark;
+  }
+  .ck-field::placeholder {
+    color: var(--ink-2);
+    opacity: 1;
+  }
+  .ck-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--ink);
+    background: var(--surface-panel);
+    box-shadow: inset 0 0 0 1px var(--hairline-control);
+    cursor: pointer;
+  }
+  .ck-btn:hover {
+    background: var(--hover);
+  }
+  .ck-btn[aria-pressed="true"] {
+    color: var(--accent-solid-ink);
+    background: var(--accent-solid);
+    box-shadow: none;
+  }
+  .ck-primary {
+    color: var(--accent-solid-ink);
+    background: var(--accent-solid);
+    box-shadow: none;
+  }
+  .ck-primary:hover {
+    background: var(--accent-solid-hover);
+  }
+  .ck-do {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ck-add {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+    border-radius: 20px;
+    background: var(--surface-panel);
+    box-shadow: inset 0 0 0 1px var(--hairline);
+  }
+  .ck-add-line {
+    display: flex;
+    gap: 8px;
+  }
+  .ck-add-title {
+    flex: 1 1 auto;
+  }
+  .ck-add-when {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .ck-due {
+    display: flex;
+    flex: 1 1 320px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    min-width: 0;
+  }
+  .ck-due label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 44px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .ck-due .ck-hint {
+    flex: 1 1 100%;
+  }
+
+  .ck-group {
+    display: grid;
+    gap: 4px;
+  }
+  .ck-group > h2,
+  .ck-before > summary {
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 700;
+  }
+  .ck-before > summary {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    border-radius: 12px;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .ck-before[open] > summary > svg {
+    transform: rotate(90deg);
+  }
+  .ck-row {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 8px;
+    padding-block: 8px;
+    border-radius: 12px;
+    outline: none;
+  }
+  .ck-row + .ck-row {
+    border-top: 1px solid var(--hairline);
+    border-radius: 0;
+  }
+  .ck-row:focus-visible,
+  .ck-row[data-opened] {
+    border-radius: 12px;
+    box-shadow: 0 0 0 2px var(--accent-solid);
+  }
+  .ck-suggestions .ck-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ck-tick {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
+    cursor: pointer;
+  }
+  .ck-tick:hover {
+    background: var(--hover);
+  }
+  .ck-box {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--ink-2);
+    border-radius: 8px;
+    color: var(--accent-solid-ink);
+  }
+  /* Being done: half full, besides standing under its own heading. */
+  .ck-box[data-state="doing"] {
+    border-color: var(--accent-solid);
+    background: linear-gradient(90deg, var(--accent-solid) 50%, transparent 50%);
+  }
+  .ck-box[data-state="done"] {
+    border-color: var(--accent-solid);
+    background: var(--accent-solid);
+  }
+  .ck-tick:has(:focus-visible) {
+    outline: 2px solid var(--accent-solid);
+    outline-offset: -2px;
+  }
+  .ck-what {
+    min-width: 0;
+    padding-block: 10px 4px;
+  }
+  .ck-title {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  .ck-row[data-state="done"] .ck-title {
+    font-weight: 400;
+    color: var(--ink-2);
+    text-decoration: line-through;
+  }
+  .ck-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-2);
+  }
+  /* "today" and "tomorrow" come from the browser in small letters. */
+  .ck-meta > span::first-letter {
+    text-transform: uppercase;
+  }
+  .ck-late {
+    font-weight: 600;
+    color: var(--state-danger-ink);
+  }
+  .ck-rings {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ck-mail {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-2);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .ck-mail > svg {
+    flex: none;
+  }
+  .ck-quote {
+    margin-top: 4px;
+    padding-left: 12px;
+    border-left: 2px solid var(--hairline-control);
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink-2);
+  }
+  .ck-side {
+    /* The menu's rows, whatever the density. */
+    --row-h-list: 44px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ck-ask,
+  .ck-edit {
+    display: grid;
+    grid-column: 2 / -1;
+    gap: 8px;
+    padding-block: 4px 8px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .ck-notice {
+    position: sticky;
+    bottom: calc(12px + var(--main-clear, 0px));
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 6px 6px 16px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 20px;
+    background: var(--surface-elevated);
+    box-shadow:
+      0 0 0 1px var(--hairline-control),
+      0 12px 32px -8px rgb(12 34 104 / 0.34);
+  }
+  .ck-notice > p {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .ck-home {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px 40px;
+    border-bottom: 1px solid var(--hairline);
+    overflow-wrap: anywhere;
+  }
+  .ck-home-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .ck-home h2 {
+    font-size: 15px;
+    line-height: 24px;
+    font-weight: 700;
+    outline: none;
+  }
+  .ck-home-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .ck-home .ck-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    margin-left: -10px;
+    padding-block: 0;
+  }
+  .ck-home .ck-row + .ck-row {
+    border-top: 0;
+  }
+  .ck-home .ck-row + .ck-row > .ck-what {
+    border-top: 1px solid var(--hairline);
+  }
+  .ck-home .ck-what {
+    padding-block: 0 6px;
+  }
+  .ck-title-link {
+    display: block;
+    /* 44px to tap on one line, and room for a second one. */
+    padding-block: 10px;
+    margin-bottom: -10px;
+    border-radius: 12px;
+  }
+  /* A conversation takes the whole sheet. */
+  .ph-home:has(.ph-talk) .ck-home {
+    display: none;
+  }
+  /* In a card of the older Today. */
+  .ck-card .ck-home {
+    padding: 8px 18px 12px;
+    border: 1px solid var(--hairline);
+    border-radius: 16px;
+    background: var(--surface-panel);
+  }
+
+  @media (width < 37.5rem) {
+    .ck-page {
+      padding: 4px 16px 24px;
+    }
+    .ck-home {
+      padding: 8px 24px;
+    }
+    .ck-views {
+      align-self: stretch;
+    }
+    .ck-due {
+      gap: 8px;
+    }
+    .ck-due label {
+      flex: 1 1 146px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+    }
+    .ck-due .ck-field {
+      padding-inline: 10px;
+    }
+    .ck-suggestions .ck-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .ck-suggestions .ck-what {
+      padding-bottom: 8px;
+    }
+  }
+  /* The narrowest phones: the words keep the width, the buttons go under them. */
+  @media (width < 22.5rem) {
+    .ck-row[data-state] .ck-side {
+      grid-column: 2 / -1;
+    }
+  }
+}
+
+[data-liquid] .ck-btn {
+  border-radius: 22px;
+  background: var(--lg-fill);
+  box-shadow: var(--lg-rim);
+}
+[data-liquid] .ck-btn:hover {
+  background: var(--lg-fill-hover);
+}
+[data-liquid] :is(.ck-primary, .ck-btn[aria-pressed="true"]) {
+  color: #fff;
+  background: var(--lg-tint) #1d4fd7;
+  box-shadow: var(--lg-tint-rim);
+}
+[data-liquid] :is(.ck-primary, .ck-btn[aria-pressed="true"]):hover {
+  background: var(--lg-tint) #1d4fd7;
+  filter: brightness(0.94);
+}
+[data-liquid] .ck-add {
+  border-radius: 28px;
+  background: var(--lg-fill);
+  box-shadow: var(--lg-rim);
+}
+/* No glass on glass. */
+[data-liquid] .ck-add .ck-btn:not(.ck-primary, [aria-pressed="true"]) {
+  background: var(--lg-spot);
+  box-shadow: inset 0 0 0 1px var(--lg-field-edge);
+}
+[data-liquid] .ck-field {
+  border-color: var(--lg-field-edge);
+  border-radius: 22px;
+}
+[data-liquid] .ck-notice {
+  border-radius: 28px;
+  background: var(--lg-thick);
+  -webkit-backdrop-filter: var(--lg-blur);
+  backdrop-filter: var(--lg-blur);
+  box-shadow: var(--lg-rim), var(--lg-float);
+}

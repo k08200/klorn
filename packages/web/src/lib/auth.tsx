@@ -136,6 +136,9 @@ interface User {
   // Server-driven client flag: the API's COUPON_KEEP_ENABLED, cohort-aware. True
   // shows the kept coupons on Home. Undefined (older API) = off.
   couponKeep?: boolean;
+  // Server-driven client flag: the API's CHECKLIST_ENABLED, cohort-aware. True
+  // shows the checklist. Undefined (older API) = off.
+  checklist?: boolean;
   // Server-driven client flag: the API's BILL_COMPARE_ENABLED, cohort-aware. True
   // shows bills higher than usual on Home. Undefined (older API) = off.
   billCompare?: boolean;
