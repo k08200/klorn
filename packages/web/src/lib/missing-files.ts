@@ -228,6 +228,16 @@ const SCRIPT = `(function () {
       : file instanceof HTMLLinkElement && file.relList.contains("stylesheet") ? file.href : "";
     if (address && ours(address)) missing([address]);
   }, true);
+  // A style that failed before this ran and is not told of either, as in Safari,
+  // leaves its link without a single rule. What cannot be read is not judged.
+  function bare(link) {
+    try { return ours(link.href) && !link.disabled && !(link.sheet && link.sheet.cssRules.length); }
+    catch (e) { return false; }
+  }
+  addEventListener("load", function () {
+    var styles = [].filter.call(document.querySelectorAll("link[rel~=stylesheet]"), bare);
+    if (styles.length) missing(styles.map(function (link) { return link.href; }));
+  });
   // The page's first files are asked for before this runs: some may have failed by now.
   var tells = window.PerformanceResourceTiming && "responseStatus" in PerformanceResourceTiming.prototype;
   if (tells) {
