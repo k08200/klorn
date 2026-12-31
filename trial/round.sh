@@ -17,7 +17,17 @@ if [ "$1 $2" = "compose up" ] && [ "$PWD" = /opt/klorn ] && [[ "$*" == *force-re
 exec /usr/bin/docker "$@"
 X
 chmod 755 /tmp/shim-a; mkdir -p /tmp/sa; cp /tmp/shim-a /tmp/sa/docker; start; run env PATH=/tmp/sa:$PATH $G go $NX; t "exit 3" [ $R = 3 ]; t "last line ON B" ends "ON B: b SERVES THE USERS"; run $G home $NX; t "then home: exit 0" [ $R = 0 ]; t "a serves, b is stopped" home_ok $NX; fin; t "no request failed for good" [ $? = 0 ]
-echo "=== R6. the session is closed in the middle"; setsid bash -c "$G go $A > /tmp/o6 2>&1; echo \$? > /tmp/r6" & sleep 12; pkill -HUP -f "round.sh go" ; pkill -TERM -f "round.sh go"; for i in $(seq 150); do [ -s /tmp/r6 ] && break; sleep 2; done; tail -2 /tmp/o6 | sed 's/^/   /'; t "it goes on to its end" [ "$(cat /tmp/r6)" = 0 ]; t "a serves, b is stopped" home_ok $A
+echo "=== R6. as it is started on a: a unit of its own, the session closed, HUP, INT and TERM to round.sh"
+L=/opt/klorn/round.log; rm -f $L
+unit() { setsid bash -c "systemd-run -q --collect --unit=klorn-round -p UMask=0077 -p StandardOutput=append:$L -p StandardError=append:$L $G $*"; }
+over() { for i in $(seq 400); do systemctl is-active -q klorn-round || return 0; sleep 2; done; return 1; }
+code() { journalctl -q --no-pager -o cat _PID=1 UNIT=klorn-round.service --since "$1" | sed -nE 's/.*Main process exited.*status=([0-9]+).*/\1/p; s/.*Deactivated successfully.*/0/p' | tail -1; }
+T0=$(date '+%F %T'); unit go nonsense; t "it starts" [ $? = 0 ]; over; t "a refused trip ends with 1" [ "$(code "$T0")" = 1 ]; t "and says NOTHING" grep -q "NOTHING: round.sh go" $L
+sleep 2; T0=$(date '+%F %T'); unit go $A; t "the same unit starts again after that" [ $? = 0 ]; sleep 12
+P=$(systemctl show -p MainPID --value klorn-round); t "it is round.sh that gets the signals" grep -qz "^$G\$" /proc/$P/cmdline
+for s in HUP INT TERM; do kill -$s $P; sleep 1; done; t "it still runs" [ "$(systemctl show -p MainPID --value klorn-round)" = $P ]
+over; tail -2 $L | sed 's/^/   /'; t "it goes on to its end: exit 0" [ "$(code "$T0")" = 0 ]; t "the last line says DONE" [ "$(tail -1 $L | cut -d' ' -f2)" = DONE: ]; t "a serves, b is stopped" home_ok $A
+t "the log is for root only" [ "$(stat -c '%a %U' $L)" = "600 root" ]
 echo "=== R7. what a restart of a's container does afterwards"; docker restart -t 150 klorn-api-1 >/dev/null; healthy klorn-api-1 120; sleep 20; t "live again" [ "$(side)" = a ]
 echo "=== R8. two trips at once"; (flock 7; sleep 8) 7>/opt/klorn/round.lock & sleep 1; run $G go $A; t "the second is refused" [ $R = 1 ]; t "it says so" ends "NOTHING: another trip"; wait $!
 echo "=== BROKEN AND SENT AGAIN, in all: $(cat /tmp/load* | grep -c '"resent"') of $(cat /tmp/load* | grep -c '"path"') requests"
