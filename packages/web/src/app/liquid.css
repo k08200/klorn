@@ -10,7 +10,8 @@
   /* The strip lies on the arc of light. Its own arc is soft, so that no line runs
      through the names; the drawn one ends at its edge. */
   --lg-strip-fill:
-    linear-gradient(180deg, rgb(8 22 76 / 0.3), rgb(7 20 70 / 0.42)),
+    radial-gradient(70% 130% at 74% -20%, rgb(104 158 255 / 0.3), rgb(104 158 255 / 0) 72%),
+    linear-gradient(180deg, rgb(8 22 76 / 0.24), rgb(7 20 70 / 0.38)),
     radial-gradient(
       90% 210% at 46% 214%,
       #3a72ea 34%,
@@ -494,8 +495,16 @@
   min-height: 44px;
 }
 @media (prefers-reduced-motion: no-preference) {
+  [data-liquid] [data-float="head"][data-low] {
+    animation: lg-arrive 120ms ease-out;
+  }
   [data-liquid] [data-float="head"][data-low] > div {
     animation: lg-settle 180ms ease-out;
+  }
+}
+@keyframes lg-arrive {
+  from {
+    opacity: 0;
   }
 }
 @keyframes lg-settle {
