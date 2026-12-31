@@ -30,7 +30,8 @@ concurrency:
 env:
   # Set together with BACKUP_READ_URL: the day that link stops working.
   LINK_EXPIRES: ${{ vars.BACKUP_READ_LINK_EXPIRES }}
-  MAX_AGE_HOURS: 60
+  # The copy is made at 03:17 UTC and fetched at 05:43: one missed night is 26.4 hours.
+  MAX_AGE_HOURS: 26
 
 jobs:
   copy:

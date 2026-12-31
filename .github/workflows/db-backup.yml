@@ -1,6 +1,12 @@
 name: DB backup
 
-# Supabase's free plan keeps no backups, so this takes one every night:
+# SWITCHED OFF since the database is our own: the machine with the primary makes the
+# nightly copy itself (deploy/oracle/database/copy-out.sh, docs/deploy/own-database.md).
+# This one reads Supabase. Run now it would put OLD data into the bucket under a new
+# name, and the second copy would take that for the newest. So it has no schedule, and by
+# hand it asks for a word. After a way back to Supabase, revert the commit that wrote this.
+#
+# What it does on Supabase, whose free plan keeps no backups:
 #
 #   1. pg_dump of the public schema (every Klorn table, its policies and
 #      triggers, _prisma_migrations, and pg_trgm, which lives in public) through
@@ -27,13 +33,15 @@ name: DB backup
 # Until the BACKUP_DATABASE_URL secret and the BACKUP_AGE_RECIPIENT variable are
 # set, the job fails. It also fails when only one of the BACKUP_UPLOAD_URL secret
 # and the BACKUP_UPLOAD_LINK_EXPIRES variable is set. A run GitHub drops or
-# delays sends no email, so the prod lag tripwire also fails when the last
-# successful backup is too old.
+# delays sends no email.
 
 on:
-  schedule:
-    - cron: "17 18 * * *" # 03:17 Asia/Seoul
   workflow_dispatch:
+    inputs:
+      production-is-on:
+        description: "Only when production runs on Supabase again: type supabase"
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -55,7 +63,7 @@ env:
 jobs:
   backup:
     # Production credentials: only the default branch's copy of this file runs.
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.production-is-on == 'supabase'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
