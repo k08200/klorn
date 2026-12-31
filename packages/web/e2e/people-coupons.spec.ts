@@ -301,3 +301,14 @@ test("bills closed to the user: nothing is asked", async ({ page }) => {
   await expect(page.getByTestId("people-coupons")).toBeVisible();
   expect(api.calls.filter((call) => call.path === "/api/bills")).toEqual([]);
 });
+
+test("the privacy page says what is kept, how long and when it goes", async ({ page }) => {
+  await page.goto("/privacy");
+  for (const said of [
+    /a bill for 30 days, a coupon for up to a year.*deleted when you delete the mail/,
+    /청구서는 30일, 쿠폰은 최대 1년/,
+    /账单保留 30 天，优惠券最多保留一年/,
+  ]) {
+    await expect(page.getByText(said).last()).toBeVisible();
+  }
+});

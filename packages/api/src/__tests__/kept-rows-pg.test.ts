@@ -506,6 +506,23 @@ describe.skipIf(!PG_URL)("a kept row", () => {
     });
   });
 
+  it("is in the full export, and goes with the workspace reset", async () => {
+    await keepCouponFrom(user, "m1", mail(), NOW);
+    await keepBill("m1");
+    const app = Fastify();
+    const { registerCoreRoutes } = await import("../routes/core.js");
+    registerCoreRoutes(app);
+    const exported = await app.inject({ method: "GET", url: "/api/user/me/export" });
+    expect(exported.json()).toMatchObject({
+      keptCoupons: [{ code: "SORRY15", sender: "Northwind Support", lastDay: "2027-01-31" }],
+      keptBills: [{ sender: "Northwind", amount: "90", previous: "40" }],
+    });
+    const wiped = await app.inject({ method: "DELETE", url: "/api/user/me/data" });
+    expect(wiped.statusCode).toBe(204);
+    expect(await kept()).toEqual([0, 0]);
+    await app.close();
+  });
+
   it("the lines above an open mail obey that mail's fraud check", async () => {
     const older = await stored({ body: BODY.replace("It is valid until January 31, 2027.", "") });
     const undated = mail({ body: older.body });
