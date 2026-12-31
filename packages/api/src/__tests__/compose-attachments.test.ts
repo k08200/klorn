@@ -48,6 +48,8 @@ vi.mock("../billing/entitlement-guard.js", () => ({
 }));
 vi.mock("../db.js", () => {
   const prisma = {
+    // Google is connected.
+    userToken: { findFirst: async () => ({ id: "google" }) },
     user: { findUnique: vi.fn(async () => ({ id: "user-1", sessionsInvalidatedAt: null })) },
     device: {
       findUnique: vi.fn(async () => ({ id: "auth-device", userId: "user-1" })),

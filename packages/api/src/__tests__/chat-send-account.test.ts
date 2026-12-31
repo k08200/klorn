@@ -16,6 +16,8 @@ const store = vi.hoisted(() => ({
   sent: [] as Record<string, unknown>[],
   accounts: [] as Record<string, unknown>[],
   pending: [] as Record<string, unknown>[],
+  /** The Google connections. */
+  tokens: [] as Record<string, unknown>[],
 }));
 
 /** Equality, OR and { in } are all these lookups use. */
@@ -51,6 +53,7 @@ vi.mock("../db.js", () => {
     emailMessage: table(() => store.emails),
     sentMessage: table(() => store.sent),
     linkedInboxAccount: table(() => store.accounts),
+    userToken: table(() => store.tokens),
     pendingAction: {
       ...table(() => store.pending),
       create: vi.fn(async ({ data }: { data: Row }) => {
@@ -159,6 +162,7 @@ beforeEach(() => {
   ];
   store.accounts = [account("work"), account("shop"), account("theirs", { userId: "u2" })];
   store.pending = [];
+  store.tokens = [{ id: "token", userId: "u1", provider: "google" }];
   drafts = [draft];
   refusals = [];
   seen = null;
@@ -279,6 +283,33 @@ describe("the account of a mail prepared in chat", () => {
     // Asked about another mail, the draft follows that one.
     store.sent.push({ ...store.sent[0], threadId: "t-main", inbox: "primary" });
     expect(await ask({ threadId: "t-main" })).toEqual({ ...draft, body: "Softer." });
+  });
+});
+
+describe("a person without Google", () => {
+  beforeEach(() => {
+    store.tokens = [{ id: "token", userId: "u2", provider: "google" }];
+  });
+
+  it("sends a new mail from their first account that can", async () => {
+    store.accounts = [
+      account("closed", { provider: "IMAP", needsReconnect: false }),
+      account("old", { needsReconnect: true }),
+      account("work", { provider: "OUTLOOK", needsReconnect: false }),
+    ];
+    expect(await ask()).toMatchObject({ from_inbox: "work" });
+  });
+
+  it("is told so when no account can, and nothing is prepared", async () => {
+    store.accounts = [account("closed", { provider: "IMAP", needsReconnect: false })];
+    expect(await ask()).toBeUndefined();
+    expect(refusals.at(-1)).toContain("No account that can send mail is connected");
+  });
+
+  it("never answers a mail of the main account from another one", async () => {
+    store.sent.push({ ...store.sent[0], threadId: "t-main", inbox: "primary" });
+    expect(await ask({ threadId: "t-main" })).toBeUndefined();
+    expect(refusals.at(-1)).toContain("Google is not connected");
   });
 });
 

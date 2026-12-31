@@ -35,11 +35,7 @@ import { sendNoRoom, takeSendRoom } from "../mail/free-send-limit.js";
 import { type GmailDraftAttachment, resolveMailClient } from "../mail/gmail.js";
 import { MAIL_V3_FLAGS } from "../mail/mail-v3-flag.js";
 import { formatCalendarFacts, getMeetingContext } from "../mail/meeting-context.js";
-import {
-  canSendFrom,
-  mailActionsFor,
-  SEND_UNSUPPORTED_MESSAGE,
-} from "../mail/providers/dispatch.js";
+import { cannotSendAnswer, canSendFrom, mailActionsFor } from "../mail/providers/dispatch.js";
 import { replyTargetFor } from "../mail/providers/reply-target.js";
 import { knownFileNames } from "../mail/reply-draft-claims.js";
 import { type ReplyDraftInput, writeReplyDraft } from "../mail/reply-draft-writer.js";
@@ -722,7 +718,7 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
         if (form) return reply.code(409).send({ error: websiteFormReplyRefusal(form) });
         if (!(await canSendFrom(uid, answered.linkedInboxAccountId))) {
           // Never a 202 for what cannot leave: a held send would only fail later.
-          return reply.code(501).send({ error: SEND_UNSUPPORTED_MESSAGE });
+          return reply.code(501).send(cannotSendAnswer(answered.linkedInboxAccountId));
         }
         const taken = await takeSendRoom(request, { recipients: 1, hold: true });
         if (!taken.ok) return sendNoRoom(reply, taken);

@@ -43,8 +43,10 @@ import { emailForwardRoutes } from "../routes/email-forward.js";
 import { registerEmailMutationsRoutes } from "../routes/email-mutations.js";
 import { registerEmailRepliesRoutes } from "../routes/email-replies.js";
 import { deleteUserAndAllData } from "../user-deletion.js";
+import { lockHeldSends } from "./helpers/held-sends-lock.js";
 
 const describePg = url ? describe : describe.skip;
+lockHeldSends(url, "shared");
 const DAY = 24 * 3_600_000;
 const SECRET = "the-words-of-the-mail";
 const created: string[] = [];
@@ -52,11 +54,18 @@ let app: FastifyInstance;
 let userId = "";
 let mailId = "";
 
+/** Without it nothing can leave from the primary account. */
+const connectGoogle = (user: string) =>
+  prisma.userToken.create({
+    data: { userId: user, provider: "google", accessToken: "x", refreshToken: "x" },
+  });
+
 async function seedUser(data: { plan?: "FREE" | "PRO"; sendDelaySeconds?: number } = {}) {
   const user = await prisma.user.create({
     data: { email: `free-${randomUUID()}@test.local`, sendDelaySeconds: 0, ...data },
   });
   created.push(user.id);
+  await connectGoogle(user.id);
   const mail = await prisma.emailMessage.create({
     data: {
       userId: user.id,
@@ -379,6 +388,7 @@ describePg("a Free user's own mail", () => {
     await used(3, 30);
     await prisma.$transaction((tx) => purgeUserData(tx as never, userId), { timeout: 30_000 });
     expect(await slots()).toMatchObject([{ recipients: FREE_OWN_SEND_RECIPIENTS }]);
+    await connectGoogle(userId);
     expect((await send()).statusCode).toBe(429);
     await deleteUserAndAllData(userId);
     expect(await slots()).toHaveLength(0);

@@ -31,6 +31,41 @@ if [ -n "$DATABASE_URL" ]; then
   export DATABASE_URL
 fi
 
+# A second process beside a live one (API_START_ROLE=standby) may add a migration,
+# but never fill an empty database: that would be the wrong one, and a server on
+# it answers everything, fast and with nothing in it.
+database_has_users() {
+  node -e '
+    const { PrismaClient } = require("@prisma/client");
+    const db = new PrismaClient();
+    // As the system (src/db-tenant.ts): row security hides every user otherwise.
+    db.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT set_config(${"app.bypass_rls"}, ${"on"}, true)`;
+      return tx.user.findFirst({ select: { id: true } });
+    })
+      .then((user) => process.exit(user ? 0 : 3))
+      .catch((err) => process.exit(["P1003", "P2021"].includes(err.code ?? err.errorCode) ? 3 : 1));
+  '
+}
+if [ "${API_START_ROLE:-}" = "standby" ]; then
+  attempt=1
+  delay=2
+  until database_has_users; do
+    code=$?
+    if [ $code -eq 3 ]; then
+      echo "[start.sh] REFUSED: a second process was started on an empty database. Check DATABASE_URL."
+      exit 1
+    fi
+    if [ $attempt -ge 6 ]; then
+      echo "[start.sh] REFUSED: the database did not answer a second process."
+      exit 1
+    fi
+    sleep $delay
+    delay=$((delay * 2))
+    attempt=$((attempt + 1))
+  done
+fi
+
 deploy_with_retry() {
   attempt=1
   max_attempts=6

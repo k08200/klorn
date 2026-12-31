@@ -180,6 +180,24 @@ const CASUAL_KO =
 const OTHER_MAIL_ZH =
   /退[订訂]|[优優]惠|促[销銷]|限[时時]|特[价價]|折起|新品|[诚誠]邀|免[费費][报報估][价價]|我(?:司|[们們])(?:是|[专專][业業]|提供|主[营營])|(?:附上|附件[为為是]|[请請]查收|奉上|如下).{0,12}[报報][价價]|[报報][价價][^。]{0,8}(?:如下|[请請]查收|附件|有效)|按[您你]的要求|需要的[话話]我|[给給][您你][做出][^，。]{0,3}[报報][价價]|[价價][^，。]{0,3}(?:可以接受|能接受|没问题)|感[谢謝](?:[您你]的)?(?:[询詢]|[来來]|咨|惠)|[发發]票(?!吗|嗎|么)|[账賬帳][单單]|欠款|逾期|付款|已[付支]|收据|保[险險][费費]|[贷貸]款|房租|物[业業][费費]|工[资資]|薪|[应應]聘|[简簡][历歷]|面[试試]|[问問]卷|采[访訪]|[记記]者|[调調][价價]|[涨漲][价價]通知|客[户戶](?:那[边邊])?[问問想要催]|[内內]部|[预預]算表|股[价價票]|我[来來][付出]|我(?:[请請]客|[出付][钱錢])|[转轉][给給]?你|[还還][给給]?你|AA制?|[平分][摊攤]|我那份|一人一半|每人出|[凑湊][钱錢]|各[个個]?部[门門]|[专專]家|[价價]格?(?:合适|合適|可以|行)[吗嗎]|[报報][价價][^，。\n]{0,4}[觉覺]得|在?做[报報][销銷]|[报報][销銷](?:[单單表用]|有)|差旅|明年[^。\n]{0,8}[预預]算|(?:整理|[编編]制|部[门門])[^。\n]{0,6}[预預]算|[点點][击擊]|[扫掃][码碼]|了解更多|查看[详詳]|立即(?:[购購]|下[单單]|[预預][约約]|[领領])|[关關]注我|[订訂][阅閱]|全[场場]|省(?:下)?多少|[发發][给給][您你]的[报報估]|上[周次][^。\n]{0,4}[报報][价價][^。\n]{0,4}(?:看|收到|考)|以便[^。\n]{0,8}[报報][价價]/;
 
+/**
+ * More of another kind, by what the mail is about: a quote wanted later or not
+ * at all, a price somebody else is asked for, a rate for a list of suppliers or
+ * for resale, a sum settled inside a company, an estimate of software work, and
+ * a price named in the past.
+ */
+const OTHER_TALK_EN = any([
+  "\\bno\\s+(?:job|work|project)s?\\s+(?:at\\s+the\\s+moment|yet|right\\s+now|for\\s+now|planned)\\b|\\b(?:no\\s+need|not\\s+asking|don['’]?t\\s+need)\\b.{0,24}\\b(?:quote|price|estimate)\\b|\\bnothing\\s+(?:to\\s+do|needed|for\\s+you\\s+to\\s+do)\\b",
+  "\\b(?:roster|white[-\\s]?label|resell(?:er|ing)?|outsourc\\w*|subcontract\\w*|(?:supplier|vendor|freelancer)\\s+(?:list|pool|database|form)|partner(?:ing)?\\s+with)\\b",
+  "\\b(?:ring|phone|check\\s+with|speak\\s+to|talk\\s+to)\\s+(?:the|our|that|another)\\s+(?:\\S+\\s+){1,3}(?:to|for|and|what|how|about)\\b",
+  "\\b(?:bug|sprint|backlog|story\\s+points?|pull\\s+request|repo|deploy\\w*|refactor\\w*|feature\\s+(?:request|work))\\b|\\bcosts?\\s+breakdown\\b|\\bbreakdown\\s+of\\s+(?:the\\s+)?costs?\\b",
+  "\\bhow\\s*much\\s+(?:the|your|her|his|their|our|my|that|those|it|everything)\\b[^?.!\\n]{0,40}\\b(?:was|were|came\\s+to|(?<!\\b(?:would|will|might|could|may|should|it|to)\\s)cost(?!\\s+to))\\b",
+]);
+const OTHER_TALK_KO =
+  /정산|(?:정해지면|정해지는\s*대로|확정되면|확정되는\s*대로|나중에|그때|추후)[^.?!\n]{0,20}견적|(?:부탁|요청|문의)(?:을|를)?\s*드릴\s*(?:것|거|예정|수도)|(?:봄|여름|가을|겨울|내년|하반기|상반기|다음)\S*\s+다시\s|지금은?\s[^.?!\n]{0,12}(?:안\s*하셔도|하실\s*일|필요\s*없)|(?:견적|가격|비용)\S*\s*(?:지금\s*|아직\s*)?(?:필요\s*없|안\s*주셔도)|(?:업체|가게|회사|거래처|공장|센터|매장|사장님|기사님|업자)(?:에|에서|한테|께)\s[^.?!\n]{0,40}(?:물어|알아|문의해|받아)\s*(?:봐\s*|보고\s*|다\s*)?(?:주|줘)|검토(?:는|를)?\s*(?:해\s*)?보셨|제휴|재판매|리셀|등록만|당장\s*(?:일|건|작업)(?:은|이)?\s*없|(?:작가|업체|협력사|프리랜서)\s*(?:풀|명단|리스트|목록)|(?:얼마|가격|금액|단가|견적|비용)[^.?!\n]{0,14}(?:셨|했|었|았|였|됐|렸|갔|왔|샀|냈)(?:어|나|죠|지|는지|던|더)/;
+const OTHER_TALK_ZH =
+  /先不(?:用|急着|需要)|[现現]在(?:[还還])?不(?:用|需要|要)|[暂暫][时時]?(?:先)?不(?:用|需要|要)|什[么麼]都不用|(?:下半年|明年|春天|夏天|秋天|冬天|以[后後]|到[时時]|定下[来來]|定了)[^，。？\n]{0,6}(?:再|[会會]|要)[^，。\n]{0,6}[您你][^。\n]{0,10}[报報]|[给給][^，。\n您你我]{1,10}打[个個]?[电電][话話]|[问問][问問](?!.{0,2}[您你])|(?:[问問]一下|[联聯][系繫])[^，。\n您你]{0,8}供[应應]商|有[兴興]趣[^。\n]{0,4}(?:回|[联聯]|告)|[给給][您你][发發][^，。\n]{0,8}[报報][价價]|[帮幫][您你](?:重|[设設]|做|改|[优優]|提)|[价價]格?(?:很|非常|也)?(?:[实實]惠|[优優])|代理|[转轉]售|[经經][销銷]|合作[伙夥]伴|[给給][了过過]我?[^，。\n]{0,3}[报報][价價]|[决決]定(?:找|[选選]|用)|(?:另外|[别別]的?|其他)一?家(?:做|了|合作)|(?:最[后後]|之前|[当當][时時]|上次)[^，。？\n]{0,8}(?:定|[报報]|[开開]|[谈談])的|定的(?:什[么麼]|多少)|油[费費]|[会會][计計]|\d+月(?:份)?的[^，。\n]{0,8}[费費]|押金|[退返][^，。\n]{0,3}[给給]我|[读讀]者|引用|[这這]句[话話]/;
+
 /** Asks for a quote by name and by a time, so the mail need not name the work. */
 const QUOTE_BY_NAME_KO =
   /까지\s*견적서?(?:을|를)?\s*(?:좀\s*)?(?:부탁\s*드(?:립니다|려요|릴게요)|(?:보내\s*)?주(?:세요|십시오|실\s*수))/;
@@ -207,10 +225,12 @@ export function ownSentences(all: readonly string[]): readonly string[] {
   return history < 0 ? all : all.slice(0, history);
 }
 
-function rulesFor(text: string): readonly [RegExp, RegExp, RegExp, RegExp, RegExp] {
-  if (HAS_KO.test(text)) return [WORK_KO, OTHER_MAIL_KO, NOT_ASKING_KO, HAND_OVER_KO, HOW_MUCH_KO];
-  if (HAS_ZH.test(text)) return [WORK_ZH, OTHER_MAIL_ZH, NOT_ASKING_ZH, HAND_OVER_ZH, HOW_MUCH_ZH];
-  return [WORK, OTHER_MAIL_EN, NOT_ASKING_EN, handOverEn, howMuchEn];
+function rulesFor(text: string): readonly [RegExp, RegExp, RegExp, RegExp, RegExp, RegExp] {
+  if (HAS_KO.test(text))
+    return [WORK_KO, OTHER_MAIL_KO, OTHER_TALK_KO, NOT_ASKING_KO, HAND_OVER_KO, HOW_MUCH_KO];
+  if (HAS_ZH.test(text))
+    return [WORK_ZH, OTHER_MAIL_ZH, OTHER_TALK_ZH, NOT_ASKING_ZH, HAND_OVER_ZH, HOW_MUCH_ZH];
+  return [WORK, OTHER_MAIL_EN, OTHER_TALK_EN, NOT_ASKING_EN, handOverEn, howMuchEn];
 }
 
 /** The first sentence that asks the reader for a price, or null. */
@@ -222,9 +242,9 @@ export function readPriceRequest(all: readonly string[], subject: string): Price
       ? body
       : [...body, subject.replace(/[?？\s]+$/, "")];
   const text = [subject, ...sentences].join("\n");
-  const [work, other, notAsking, handOver, howMuch] = rulesFor(text);
+  const [work, other, otherTalk, notAsking, handOver, howMuch] = rulesFor(text);
   if (text.length > MAX_OWN_CHARS || SUM_OF_MONEY.test(text)) return null;
-  if (other.test(text) || CASUAL_KO.test(text)) return null;
+  if (other.test(text) || otherTalk.test(text) || CASUAL_KO.test(text)) return null;
   if (!work.test(text) && !sentences.some((line) => QUOTE_BY_NAME_KO.test(line))) return null;
   for (const sentence of sentences) {
     if (notAsking.test(sentence)) continue;

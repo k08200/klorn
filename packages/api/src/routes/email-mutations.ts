@@ -35,11 +35,7 @@ import {
   sendNewMessage,
 } from "../mail/manual-send.js";
 import { checkExtraRecipients } from "../mail/outbound-message.js";
-import {
-  canSendFrom,
-  mailActionsFor,
-  SEND_UNSUPPORTED_MESSAGE,
-} from "../mail/providers/dispatch.js";
+import { cannotSendAnswer, canSendFrom, mailActionsFor } from "../mail/providers/dispatch.js";
 import { imapRefusal, isImapFamily } from "../mail/providers/error-semantics.js";
 import { logProviderSoftFailure } from "../mail/providers/log-soft-failure.js";
 import { SEND_OUTCOME_UNKNOWN_MESSAGE } from "../mail/providers/send-outcome-unknown.js";
@@ -431,12 +427,10 @@ async function composeInTurn(request: FastifyRequest, reply: FastifyReply) {
 
   const recipients = 1 + extra.cc.length + extra.bcc.length;
   // Undo send (MAIL_V3): held with its attachments, then sent by the queue.
+  // Never a 202 for what cannot leave: a held send would only fail later.
+  if (!(await canSendFrom(uid, linkedId))) return reply.code(501).send(cannotSendAnswer(linkedId));
   const delaySeconds = await sendDelayFor(uid);
   if (delaySeconds > 0) {
-    if (!(await canSendFrom(uid, linkedId))) {
-      // Never a 202 for what cannot leave: a held send would only fail later.
-      return reply.code(501).send({ error: SEND_UNSUPPORTED_MESSAGE });
-    }
     const taken = await takeSendRoom(request, { recipients, hold: true });
     if (!taken.ok) return sendNoRoom(reply, taken);
     const { room } = taken;
@@ -596,12 +590,12 @@ export async function registerEmailMutationsRoutes(app: FastifyInstance) {
       const recipients = 1 + extra.cc.length + extra.bcc.length;
       // Undo send (MAIL_V3): held for the user's delay, then sent by the queue
       // through the same code as below. 0 (MAIL_V3 closed: always) = at once.
+      // Never a 202 for what cannot leave: a held send would only fail later.
+      if (!(await canSendFrom(uid, linkedId))) {
+        return reply.code(501).send(cannotSendAnswer(linkedId));
+      }
       const delaySeconds = await sendDelayFor(uid);
       if (delaySeconds > 0) {
-        if (!(await canSendFrom(uid, linkedId))) {
-          // Never a 202 for what cannot leave: a held send would only fail later.
-          return reply.code(501).send({ error: SEND_UNSUPPORTED_MESSAGE });
-        }
         const taken = await takeSendRoom(request, { recipients, hold: true });
         if (!taken.ok) return sendNoRoom(reply, taken);
         const { room } = taken;

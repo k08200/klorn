@@ -298,6 +298,12 @@ export interface InboxOption {
   email: string | null;
   kind: "primary" | "linked";
   needsReconnect: boolean;
+  /**
+   * false = mail cannot leave from it: its provider has no sending, or it is the
+   * primary address of a person who never connected Google. An account that only
+   * needs reconnecting is `true` here. Optional on the wire: an older server sends none.
+   */
+  canSend?: boolean;
   provider: InboxProvider;
   /** Null until the user answers. */
   purpose: InboxPurpose | null;

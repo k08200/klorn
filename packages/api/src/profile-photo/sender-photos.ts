@@ -9,7 +9,8 @@
  *     is not a pass;
  *   - exactly one person has proven to own that address (proven-addresses.ts),
  *     and it is not the asking user;
- *   - that person's choice, under their company's limit, includes this user;
+ *   - both are in a company on the team plan (company.ts), and that person's
+ *     choice, under their company's limit, includes this user;
  *   - the mail carries no caution (mail/mail-caution.ts).
  *
  * Anything else is absent from the answer without a reason, so the answer never
@@ -21,6 +22,7 @@ import { profilePhotosOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { extractEmailAddress } from "../mail/email-address.js";
 import { cautionedAmong } from "../mail/mail-caution.js";
+import { photoCompaniesOf } from "./company.js";
 import { type PhotoRef, readPhotos } from "./photo-store.js";
 import { provenOwnersOf } from "./proven-addresses.js";
 import { mayViewPhoto } from "./sharing.js";
@@ -61,26 +63,21 @@ async function visiblePhotos(
   const visible = new Map<string, PhotoRef>();
   const open = ownerIds.filter((id) => profilePhotosOpenTo(id));
   if (open.length === 0) return visible;
-  const [rows, memberships] = await Promise.all([
-    prisma.profilePhoto.findMany({
-      where: { userId: { in: open }, version: { not: null } },
-      select: {
-        userId: true,
-        contentType: true,
-        version: true,
-        sharing: true,
-        sharingOrgId: true,
-      },
-    }),
-    prisma.orgMembership.findMany({
-      where: { userId: { in: [...open, viewerId] } },
-      select: { userId: true, orgId: true, org: { select: { photoSharing: true } } },
-    }),
-  ]);
-  const companies = new Map(
-    memberships.map((m) => [m.userId, { orgId: m.orgId, limit: m.org.photoSharing }]),
-  );
-  const viewer = { userId: viewerId, orgId: companies.get(viewerId)?.orgId ?? null };
+  const companies = await photoCompaniesOf([...open, viewerId]);
+  const orgId = companies.get(viewerId)?.orgId ?? null;
+  // Outside a company on the plan nobody's photo is shown.
+  if (orgId === null) return visible;
+  const rows = await prisma.profilePhoto.findMany({
+    where: { userId: { in: open }, version: { not: null } },
+    select: {
+      userId: true,
+      contentType: true,
+      version: true,
+      sharing: true,
+      sharingOrgId: true,
+    },
+  });
+  const viewer = { userId: viewerId, orgId };
   for (const row of rows) {
     const { userId, contentType, version } = row;
     if (!contentType || !version) continue;

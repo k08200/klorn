@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  isSendLimit,
   maySendOwnMail,
   ownSendRefusal,
   sendRefusalOf,
@@ -61,6 +62,13 @@ describe("ownSendRefusal", () => {
   it("says that nothing went when the count could not be read", () => {
     const body = { error: "x", code: "FREE_SEND_UNAVAILABLE" };
     expect(ownSendRefusal(sendRefusalOf(err(503, body)), "en", "UTC")).toContain("not sent");
+  });
+
+  it("only the full day is no fault, so only it has a heading of its own", () => {
+    expect(isSendLimit(sendRefusalOf(err(429, full)))).toBe(true);
+    for (const body of [{ code: "FREE_SEND_UNAVAILABLE" }, {}])
+      expect(isSendLimit(sendRefusalOf(err(503, body)))).toBe(false);
+    expect(isSendLimit(null)).toBe(false);
   });
 
   it("leaves every other answer to the caller", () => {

@@ -65,6 +65,11 @@ function opensAtText(opensAt: unknown, locale: UiLocale, timeZone: string): stri
   }
 }
 
+/** A full day on Free: nothing is broken, so it has a heading of its own. */
+export function isSendLimit(refusal: SendRefusal | null): boolean {
+  return refusal?.code === LIMIT;
+}
+
 /** What to say when the daily limit on Free stopped a mail, or null for any other answer. */
 export function ownSendRefusal(
   refusal: SendRefusal | null,
@@ -72,7 +77,7 @@ export function ownSendRefusal(
   timeZone: string,
 ): string | null {
   if (refusal?.code === UNAVAILABLE) return translateIn(locale, "ownSend.unavailable");
-  if (refusal?.code !== LIMIT) return null;
+  if (!refusal || !isSendLimit(refusal)) return null;
   const limit = String(refusal.limit);
   const time = opensAtText(refusal.opensAt, locale, timeZone);
   return time === null

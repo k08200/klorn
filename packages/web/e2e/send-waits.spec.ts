@@ -28,9 +28,9 @@ const LINE = {
   zh: "仍在等待回应。Klorn 可能正在更新。请不要关闭此窗口。",
 };
 const UNDO_LINE = {
-  en: "Klorn is updating. Checking whether the send can still be undone.",
-  ko: "Klorn을 업데이트하는 중이에요. 보내기를 취소할 수 있는지 확인하고 있어요.",
-  zh: "Klorn 正在更新。正在确认是否还能撤销发送。",
+  en: "Klorn may be updating. Checking whether the send can still be undone.",
+  ko: "Klorn이 업데이트 중일 수 있어요. 보내기를 취소할 수 있는지 확인하고 있어요.",
+  zh: "Klorn 可能正在更新。正在确认是否还能撤销发送。",
 };
 const UNKNOWN = /^This email may already have been sent/;
 
@@ -69,6 +69,9 @@ async function open(page: Page, path: string, lang: Lang = "en", user: object = 
     if (call.path === "/api/auth/me") return { body: { user: me } };
     if (call.path === "/api/email/e-1" && call.method === "GET") return { body: mail };
     if (call.path === "/api/email/e-1/next") return { body: { next: null } };
+    if (call.path === "/api/today/needs-you") {
+      return { body: { items: [], needsYouCount: 0, incomplete: [], generatedAt: "" } };
+    }
     if (call.path === "/api/email/e-1/reader-context") return { body: context };
     if (call.path === "/api/email/e-1/forward") {
       return {
@@ -342,3 +345,56 @@ for (const from of ["the update card", "the line for a missing file"] as const) 
     await expect.poll(same).toBe(false);
   });
 }
+
+test("the drafted reply says that it waits, and sends once", async ({ page }) => {
+  await open(page, "/email/e-1?markRead=false", "en", { smartActions: true });
+  await page.route("**/api/smart-actions/emails/e-1/reply-draft", (route) =>
+    route.fulfill({
+      json: {
+        to: "dana@example.com",
+        subject: "Re: Contract",
+        body: "Friday works.",
+        source: "generated",
+      },
+    }),
+  );
+  const kept = await keep(page, "/api/smart-actions/emails/e-1/reply");
+  const row = page.getByRole("group", { name: "Quick actions for this mail" });
+  await row.getByRole("button", { name: "Draft reply" }).click();
+  await expect(row.getByLabel("Your reply")).toHaveValue("Friday works.");
+  await sendIn(row).click();
+  await expect.poll(kept.count).toBe(1);
+  await expect(row.getByText(LINE.en)).toBeVisible({ timeout: 9_000 });
+  await expect(sendIn(row)).toBeDisabled();
+  await shot(page, "send-waits-drafted-reply");
+  await kept.answer({ success: true, receipt: { payloadHash: "b".repeat(64) } });
+  await expect(row.getByText("Sent.")).toBeVisible();
+  await expect(row.getByText(LINE.en)).toHaveCount(0);
+  expect(kept.count()).toBe(1);
+});
+
+test("Update in the account menu waits for a mail on its way", async ({ page }) => {
+  await open(page, "/email", "en", { shellV3: true, peopleHome: true });
+  const kept = await keep(page, "/api/email/compose");
+  const mail = await compose(page);
+  await sendIn(mail).last().click();
+  await expect.poll(kept.count).toBe(1);
+  await page.evaluate(() => {
+    (window as { __same?: boolean }).__same = true;
+  });
+  const same = () =>
+    page.evaluate(() => (window as { __same?: boolean }).__same === true).catch(() => false);
+  await page.getByTestId("people-account-menu").click();
+  const update = page.getByRole("button", { name: "Update Klorn" });
+  const note = page.locator(".ph-menu [role=status]");
+  for (let press = 0; press < 3; press += 1) {
+    await update.click();
+    await expect(note).toHaveText(LINE.en);
+  }
+  await shot(page, "send-waits-menu-update");
+  expect(await same()).toBe(true);
+  await kept.answer({ success: true, messageId: "m-1" });
+  await expect(note).toBeHidden();
+  expect(await same()).toBe(true);
+  expect(kept.count()).toBe(1);
+});

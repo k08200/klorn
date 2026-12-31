@@ -57,6 +57,7 @@ import {
   fromOptions,
   isHeldSend,
   LAST_FROM_STORAGE_KEY,
+  noSenderKey,
 } from "./mail-v3-model";
 import { SendWaiting } from "./send-waiting";
 
@@ -129,9 +130,10 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
     };
   }, []);
 
-  // The default From, once the accounts are known (and only if none is set).
+  // The default From, once the accounts are known: when none is set, or the kept
+  // one is not offered (any more).
   useEffect(() => {
-    if (from !== null || options.length === 0) return;
+    if (options.length === 0 || options.some((option) => option.value === from)) return;
     setFrom(defaultFrom(options, { facet, lastUsed: readLastFrom() }));
   }, [from, options, facet]);
 
@@ -145,7 +147,9 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
   }, []);
 
   const { tooMany, overSize } = mailFilesProblem(files);
-  const fromUsable = options.length === 0 || options.some((o) => o.value === from && !o.disabled);
+  const noSender = noSenderKey(inboxes.data?.inboxes);
+  const fromUsable =
+    !noSender && (options.length === 0 || options.some((o) => o.value === from && !o.disabled));
   const canSend =
     to.trim() !== "" &&
     subject.trim() !== "" &&
@@ -279,7 +283,13 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
         </div>
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-4 py-3">
           {toldFirst && <ProFeatureNotice id={`${titleId}-plan`} messageKey="ownSend.pro" />}
-          <FromPicker options={options} value={from} onChange={setFrom} disabled={sending} />
+          <FromPicker
+            options={options}
+            none={noSender ? t(noSender) : undefined}
+            value={from}
+            onChange={setFrom}
+            disabled={sending}
+          />
           <label className="sr-only" htmlFor={`${titleId}-to`}>
             {t("compose.recipient")}
           </label>
@@ -321,12 +331,12 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             className={`${FIELD} min-h-32 flex-1 resize-none leading-6`}
           />
           <MailFileList files={files} onChange={setFiles} disabled={sending} />
-          {!fromUsable && (
+          {!fromUsable && !noSender && (
             <p className="m-0 text-role-caption text-state-danger-ink">
               {t("mailV3.from.reconnect")}
             </p>
           )}
-          {error && <ErrorAlert>{error}</ErrorAlert>}
+          {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
           {proGated && <ProFeatureNotice />}
         </div>
         <SendWaiting sending={sending} className="px-4 pb-2" />

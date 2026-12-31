@@ -60,7 +60,6 @@ import {
   naverLoginEnabled,
   onboardingV2Enabled,
   peopleHomeOpenTo,
-  profilePhotosOpenTo,
   rulesDslOpenTo,
   schedulingPanelOpenTo,
   senderBlockOpenTo,
@@ -117,6 +116,7 @@ import { googleSessionFromClient } from "../pim/calendar-providers/google.js";
 import { readSyncTimezone, syncPrimaryCalendarWindow } from "../pim/calendar-sync.js";
 import { dueDigestOpenTo } from "../pim/due-digest-flag.js";
 import { unlinkCalendarAccount } from "../pim/linked-calendar-unlink.js";
+import { profilePhotosShownTo } from "../profile-photo/company.js";
 import { captureDbFailure, dbFailureFacts, logDbFailure } from "../report-db-failure.js";
 import { addressLogTag } from "../security/address-log-tag.js";
 import { clientAddress } from "../security/client-address.js";
@@ -818,6 +818,8 @@ export function authRoutes(app: FastifyInstance) {
       // derived from membership (org/effective-tier.ts, never written to
       // User.plan). No query while TEAMS_ENABLED is closed to the user.
       const tier = await effectiveTierOrOwnPlan(user.id, user.plan);
+      // No query while PROFILE_PHOTOS_ENABLED is closed to the user.
+      const photosShown = await profilePhotosShownTo(user.id);
 
       return reply.send({
         user: {
@@ -980,9 +982,10 @@ export function authRoutes(app: FastifyInstance) {
           // home only when this is true — the same answer the answer-choices
           // and caution routes give this user.
           peopleHome: peopleHomeOpenTo(user.id),
-          // PROFILE_PHOTOS_ENABLED, cohort-aware: Settings
-          // offers the photo, and senders' photos are asked for.
-          profilePhotos: profilePhotosOpenTo(user.id),
+          // PROFILE_PHOTOS_ENABLED for people of a company on the team plan
+          // (profile-photo/company.ts): Settings offers the photo, and senders'
+          // photos are asked for.
+          profilePhotos: photosShown,
           // Server-driven client flags (CALENDAR_V2 / SCHEDULING_PANEL,
           // cohort-aware): the web shows the week grid, calendars rail and event
           // composer, and the Find a time / Schedule panels, only when these are

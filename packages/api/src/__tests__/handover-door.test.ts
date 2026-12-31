@@ -2,9 +2,15 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { DOOR_HOST, openDoor } from "../handover/door.js";
+import { liveProcessSeen } from "../handover/live-lease.js";
 import { _resetRoleForTests, manageRole, readStartRole, setRole } from "../handover/role.js";
-import { warmUp, warmUpReads, warmUpUserId } from "../handover/warm-up.js";
+import { databaseChecks, warmUp, warmUpReads, warmUpUserId } from "../handover/warm-up.js";
 import { buildSchedulerHealthReport } from "../scheduler-heartbeat.js";
+
+const findUser = vi.hoisted(() => vi.fn());
+vi.mock("../db-tenant.js", () => ({
+  withSystem: (read: (db: object) => unknown) => read({ user: { findUnique: findUser } }),
+}));
 
 const orders = {
   stopBackground: vi.fn(),
@@ -155,5 +161,70 @@ describe("the speed check", () => {
       ["sort-a-mail", true],
     ]);
     expect(report.ok).toBe(false);
+  });
+
+  it("fails when its user is not in this database: it may be the wrong one", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const today = vi.fn(async () => {});
+    const checked = (seen: boolean, id: string | null = "u1") =>
+      warmUp(
+        { today },
+        databaseChecks(id, async () => seen),
+      );
+    findUser.mockResolvedValue(null);
+    expect((await checked(true)).ok).toBe(false);
+    findUser.mockResolvedValue({ id: "u1" });
+    expect((await checked(true, null)).ok).toBe(false);
+    expect((await checked(false)).ok).toBe(false);
+    expect(today).not.toHaveBeenCalled();
+    const report = await checked(true);
+    expect(report.ok).toBe(true);
+    expect(report.steps.map((step) => step.name)).toEqual(["user", "live-process", "today"]);
+    vi.restoreAllMocks();
+  });
+
+  it("sees the live process only when its row moves", async () => {
+    const waits = { everyMs: 1, atMostMs: 5 };
+    const ends = (...times: (number | null)[]) => {
+      let at = -1;
+      return async () => {
+        at = Math.min(at + 1, times.length - 1);
+        const time = times[at] ?? null;
+        return time === null ? null : new Date(time);
+      };
+    };
+    expect(await liveProcessSeen(ends(1_000, 1_000, 31_000), waits)).toBe(true);
+    expect(await liveProcessSeen(ends(1_000), waits)).toBe(false); // a copy stands still
+    expect(await liveProcessSeen(ends(null), waits)).toBe(false); // empty, or run out
+    expect(await liveProcessSeen(ends(1_000, null), waits)).toBe(false); // it went away
+  });
+
+  const sort = async (statusCode: number) => {
+    const app = { inject: vi.fn(async () => ({ statusCode })) };
+    return warmUp({ "sort-a-mail": warmUpReads(app as never, "u1")["sort-a-mail"] });
+  };
+
+  // Off, used up, no budget known, no answer from the provider: our code ran.
+  it.each([200, 401, 429, 502, 503])("passes a made-up mail answered with %i", async (code) => {
+    const report = await sort(code);
+    expect(report.ok).toBe(true);
+    expect(report.steps[0]).toMatchObject({ name: "sort-a-mail", answered: code });
+  });
+
+  it.each([400, 404, 500])("fails a made-up mail answered with %i", async (code) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await sort(code)).ok).toBe(false);
+    vi.restoreAllMocks();
+  });
+
+  it("does not judge how long the provider takes, only the three reads", async () => {
+    const clock = [0, 9_000, 9_000, 18_000, 0, 9_000, 9_000, 18_000];
+    vi.spyOn(performance, "now").mockImplementation(() => clock.shift() ?? 0);
+    const report = await warmUp({ "sort-a-mail": async () => 200, today: async () => {} });
+    vi.restoreAllMocks();
+    expect(report.steps.map(({ name, ok }) => [name, ok])).toEqual([
+      ["sort-a-mail", true],
+      ["today", false],
+    ]);
   });
 });

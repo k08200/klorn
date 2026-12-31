@@ -14,7 +14,7 @@ import { createLiveLease, type LiveLease } from "./live-lease.js";
 import { type StartRole, setRole } from "./role.js";
 import { runningWork, whenIdle } from "./running-work.js";
 import { startSchedulers, stopSchedulers } from "./schedulers.js";
-import { warmUp, warmUpReads, warmUpUserId } from "./warm-up.js";
+import { databaseChecks, warmUp, warmUpReads, warmUpUserId } from "./warm-up.js";
 
 /** The hard limit of an exit without a role. Below the 30 s the hosts give (docker stop -t 30). */
 export const EXIT_LIMIT_MS = 27_000;
@@ -63,7 +63,7 @@ export async function startBackgroundWork(options: {
   handOver = made;
   await openDoor({
     handOver: made,
-    warmUp: () => warmUp(warmUpReads(app, warmUpUserId())),
+    warmUp: () => warmUp(warmUpReads(app, warmUpUserId()), databaseChecks(warmUpUserId())),
     closeConnections: closeAllClients,
     connections: () => getClientCount(),
   });

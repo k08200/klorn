@@ -30,7 +30,7 @@ import {
 } from "./mail/compose-draft-store";
 import { fileRefusalKey, MAX_MAIL_FILES, MAX_MAIL_FILES_BYTES } from "./mail/compose-limits";
 import { FromPicker } from "./mail/from-picker";
-import { accountChips, dialogFrom, fromOptions } from "./mail/mail-v3-model";
+import { accountChips, dialogFrom, fromOptions, noSenderKey } from "./mail/mail-v3-model";
 import { SendWaiting } from "./mail/send-waiting";
 import { ProFeatureNotice } from "./pro-feature-notice";
 import { useToast } from "./toast";
@@ -211,7 +211,9 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
   // With one account there is nothing to choose, and the server says what is wrong.
   const choosesFrom = options.length > 1;
   const fromOption = options.find((option) => option.value === from);
-  const fromUsable = !choosesFrom || (fromOption !== undefined && !fromOption.disabled);
+  const noSender = noSenderKey(inboxes.data?.inboxes);
+  const fromUsable =
+    !noSender && (!choosesFrom || (fromOption !== undefined && !fromOption.disabled));
   const canSend =
     to.trim().length > 0 &&
     subject.trim().length > 0 &&
@@ -294,6 +296,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
         }
         const message =
           (isRestartingCode(payload?.code) && restartingMessage()) ||
+          (payload?.code === "SENDER_NOT_CONNECTED" && t("mailV3.from.googleOff")) ||
           (isAnswerLost(res.status) && t("chat.action.sendUnknown")) ||
           (payload && typeof payload.error === "string" && payload.error) ||
           t("compose.error.sendFailed", { status: String(res.status) });
@@ -352,10 +355,16 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
 
           <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
             {toldFirst && <ProFeatureNotice id={`${titleId}-plan`} messageKey="ownSend.pro" />}
-            {choosesFrom && (
-              <FromPicker options={options} value={from} onChange={setPicked} disabled={sending} />
+            {(choosesFrom || noSender) && (
+              <FromPicker
+                options={options}
+                none={noSender ? t(noSender) : undefined}
+                value={from}
+                onChange={setPicked}
+                disabled={sending}
+              />
             )}
-            {!fromUsable && (
+            {!fromUsable && !noSender && (
               <p className="m-0 text-role-caption text-state-danger-ink">
                 {t("mailV3.from.reconnect")}
               </p>
@@ -445,7 +454,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
                 })}
               </p>
             )}
-            {error && <ErrorAlert>{error}</ErrorAlert>}
+            {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
             {proGated && <ProFeatureNotice />}
           </div>
 

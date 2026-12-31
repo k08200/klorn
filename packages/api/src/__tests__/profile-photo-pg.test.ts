@@ -16,6 +16,7 @@ import { registerDevice, signToken } from "../auth.js";
 import { prisma } from "../db.js";
 import { handleError } from "../error-handler.js";
 import { clearCautions } from "../mail/mail-caution.js";
+import { profilePhotosShownTo } from "../profile-photo/company.js";
 import { clearPhotoCache, readPhotos } from "../profile-photo/photo-store.js";
 import { registerApiRoutes } from "../register-api-routes.js";
 import { SENDER_PHOTOS_RATE_LIMIT } from "../routes/profile-photo.js";
@@ -33,13 +34,21 @@ interface Session {
   token: string;
 }
 
-async function person(label: string, verified = true): Promise<Session> {
+/** Someone outside any company. */
+async function outsider(label: string, verified = true): Promise<Session> {
   const email = `${label}-${randomUUID()}@${label}.test`;
   const user = await prisma.user.create({ data: { email, name: label, emailVerified: verified } });
   createdUsers.push(user.id);
   const token = signToken({ userId: user.id, email });
   await registerDevice(user.id, token, { deviceType: "web" });
   return { userId: user.id, email, token };
+}
+
+/** Someone in a company of their own on the team plan, which allows every choice. */
+async function person(label: string, verified = true): Promise<Session> {
+  const who = await outsider(label, verified);
+  await company("KLORN", who, []);
+  return who;
 }
 
 function call(who: Session | null, method: string, path: string, payload?: unknown, type?: string) {
@@ -67,12 +76,18 @@ async function share(who: Session, sharing: string) {
   expect(res.statusCode, res.body).toBe(200);
 }
 
+/** Puts these people into one company on the team plan, out of the one they were in. */
 async function company(limit: "NONE" | "COMPANY" | "KLORN", owner: Session, members: Session[]) {
+  await prisma.orgMembership.deleteMany({
+    where: { userId: { in: [owner, ...members].map((who) => who.userId) } },
+  });
   const org = await prisma.organization.create({
     data: {
       name: "Acme",
       slug: `acme-${randomUUID()}`.slice(0, 48),
       photoSharing: limit,
+      subscriptionStatus: "active",
+      seatsPurchased: 2,
       memberships: {
         create: [
           { userId: owner.userId, role: "OWNER" },
@@ -120,7 +135,7 @@ async function photosOf(reader: Session, emailIds: string[], known?: string[]) {
 
 const NOTHING = { photos: {}, images: {} };
 
-/** A person with a photo every Klorn user may see. */
+/** A person with a photo people of other companies may see too. */
 async function publicSender(label = "sender") {
   const sender = await person(label);
   await upload(sender);
@@ -157,7 +172,7 @@ afterAll(async () => {
 });
 
 describePg("the switch", () => {
-  it("answers the default 404 while the flag is off, and needs no other flag", async () => {
+  it("answers the default 404 while the flag is off, and needs no object storage", async () => {
     const who = await person("dark");
     process.env.PROFILE_PHOTOS_ENABLED = "false";
     for (const session of [who, null]) {
@@ -192,15 +207,19 @@ describePg("the person's own photo", () => {
     expect((await call(who, "GET", "")).json()).toEqual({
       hasPhoto: false,
       image: null,
-      sharing: { current: "NONE", options: ["NONE", "KLORN"], company: null },
+      sharing: {
+        current: "COMPANY",
+        options: ["NONE", "COMPANY", "KLORN"],
+        company: { name: "Acme", limit: "KLORN" },
+      },
       addresses: [who.email],
     });
     const res = await call(who, "PUT", "", webp(), "image/webp");
     expect(res.headers["cache-control"]).toBe("private, no-store");
     const view = res.json();
     expect(view.hasPhoto).toBe(true);
-    // A new photo is shared with nobody until the person says so.
-    expect(view.sharing.current).toBe("NONE");
+    // Until the person says otherwise, the company sees it and nobody else.
+    expect(view.sharing.current).toBe("COMPANY");
     const [type, data] = view.image.split(";base64,");
     expect(type).toBe("data:image/webp");
     expect(Buffer.from(data, "base64").includes(PLACE_DATA)).toBe(false);
@@ -262,11 +281,90 @@ describePg("the person's own photo", () => {
 });
 
 describePg("the two levels", () => {
-  it("offers a person without a company no company choice", async () => {
-    const who = await person("solo");
-    const res = await call(who, "PATCH", "/sharing", { sharing: "COMPANY" });
-    expect([res.statusCode, res.json().code]).toEqual([409, "SHARING_NEEDS_COMPANY"]);
-    expect((await call(who, "PATCH", "/sharing", { sharing: "ALL" })).statusCode).toBe(400);
+  it("gives someone outside a company nothing to set, to show or to see", async () => {
+    const solo = await outsider("solo");
+    const shown = await publicSender("shown-to-companies");
+    const view = (await call(solo, "GET", "")).json();
+    expect(view.sharing).toEqual({ current: "NONE", options: [], company: null });
+    const upload = await call(solo, "PUT", "", jpeg(), "image/jpeg");
+    expect([upload.statusCode, upload.json().code]).toEqual([403, "COMPANY_PLAN_REQUIRED"]);
+    for (const sharing of ["NONE", "COMPANY", "KLORN"]) {
+      const res = await call(solo, "PATCH", "/sharing", { sharing });
+      expect([res.statusCode, res.json().code]).toEqual([403, "COMPANY_PLAN_REQUIRED"]);
+    }
+    expect(await prisma.profilePhoto.count({ where: { userId: solo.userId } })).toBe(0);
+    expect(await photosOf(solo, [await mail(solo, shown.email)])).toEqual(NOTHING);
+    const colleague = await person("in-a-company");
+    expect((await call(colleague, "PATCH", "/sharing", { sharing: "ALL" })).statusCode).toBe(400);
+  });
+
+  it("hides a photo set before photos were for companies, and lets its owner remove it", async () => {
+    const reader = await person("later-reader");
+    const early = await outsider("early");
+    await prisma.profilePhoto.create({
+      data: {
+        userId: early.userId,
+        bytes: new Uint8Array(jpeg()),
+        version: randomUUID(),
+        contentType: "image/jpeg",
+        sidePx: 128,
+        sharing: "KLORN",
+      },
+    });
+    const id = await mail(reader, early.email);
+    expect(await photosOf(reader, [id])).toEqual(NOTHING);
+    expect(await profilePhotosShownTo(early.userId)).toBe(true);
+    expect((await call(early, "GET", "")).json()).toMatchObject({
+      hasPhoto: true,
+      sharing: { current: "NONE", company: null },
+    });
+    expect((await call(early, "DELETE", "")).json().hasPhoto).toBe(false);
+    expect(await profilePhotosShownTo(early.userId)).toBe(false);
+  });
+
+  it("follows the company's subscription, on both sides, without touching the photo", async () => {
+    const [owner, colleague, other] = [
+      await person("pays"),
+      await person("works-there"),
+      await person("elsewhere"),
+    ];
+    const orgId = await company("KLORN", owner, [colleague]);
+    await upload(owner);
+    await share(owner, "KLORN");
+    const inside = await mail(colleague, owner.email);
+    const outside = await mail(other, owner.email);
+    const plan = (subscriptionStatus: string | null, id = orgId) =>
+      prisma.organization.update({ where: { id }, data: { subscriptionStatus } });
+    const seen = async () => [
+      Object.keys((await photosOf(colleague, [inside])).photos).length,
+      Object.keys((await photosOf(other, [outside])).photos).length,
+    ];
+    expect(await seen()).toEqual([1, 1]);
+    for (const status of [null, "canceled", "past_due", "paused"]) {
+      await plan(status);
+      expect(await seen(), String(status)).toEqual([0, 0]);
+      expect(await profilePhotosShownTo(colleague.userId)).toBe(false);
+    }
+    await plan("trialing");
+    expect(await seen()).toEqual([1, 1]);
+    // The reader's own company has to be on the plan too.
+    const theirs = await prisma.orgMembership.findUniqueOrThrow({
+      where: { userId: other.userId },
+    });
+    await plan("canceled", theirs.orgId);
+    expect(await seen()).toEqual([1, 0]);
+    // The plan's kill switch closes photos with it.
+    process.env.TEAMS_ENABLED = "false";
+    expect(await seen()).toEqual([0, 0]);
+  });
+
+  it("does not depend on holding a seat: the company is the customer", async () => {
+    const [owner, a, b] = [await person("boss-x"), await person("seat-a"), await person("seat-b")];
+    const orgId = await company("COMPANY", owner, [a, b]);
+    await prisma.organization.update({ where: { id: orgId }, data: { seatsPurchased: 1 } });
+    await upload(a);
+    const id = await mail(b, a.email);
+    expect(Object.keys((await photosOf(b, [id])).photos)).toEqual([id]);
   });
 
   it("shows a colleague the photo by default and nobody outside", async () => {

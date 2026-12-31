@@ -590,6 +590,9 @@ const ko: Record<string, string> = {
   "settings.photo.loading": "사진을 불러오는 중…",
   "settings.photo.alt": "내 프로필 사진",
   "settings.photo.none": "사진이 없습니다. 다른 사람에게는 이름 첫 글자가 보입니다.",
+  "settings.photo.noPlan":
+    "프로필 사진은 Klorn과 계약한 회사에서 쓰는 기능입니다. 지금 이 사진은 아무에게도 보이지 않으며, 삭제할 수 있습니다.",
+  "settings.photo.planOnly": "프로필 사진은 Klorn과 계약한 회사에서 쓰는 기능입니다.",
   "settings.photo.intro": "아래에서 고른 사람에게, 내가 보낸 메일 옆에 보입니다.",
   "settings.photo.choose": "사진 고르기",
   "settings.photo.replace": "사진 바꾸기",
@@ -610,8 +613,9 @@ const ko: Record<string, string> = {
   "settings.photo.sharing.noneHint": "나만 봅니다.",
   "settings.photo.sharing.company": "{company} 사람들만",
   "settings.photo.sharing.companyHint": "내 메일을 받은 회사 동료에게 보입니다.",
-  "settings.photo.sharing.klorn": "Klorn을 쓰는 모든 사람",
-  "settings.photo.sharing.klornHint": "내 메일을 받은 다른 회사 사람에게도 보입니다.",
+  "settings.photo.sharing.klorn": "다른 회사 사람들에게도",
+  "settings.photo.sharing.klornHint":
+    "Klorn과 계약한 다른 회사 사람이 내 메일을 받았을 때도 보입니다.",
   "settings.photo.limit.none": "{company}에서 프로필 사진 공유를 막아 두었습니다.",
   "settings.photo.limit.company": "{company}에서 회사 안에서만 공유하도록 정했습니다.",
   "settings.photo.error.unreadable":
@@ -2331,6 +2335,7 @@ const ko: Record<string, string> = {
     "무료 요금제는 제공업체와 관계없이 메일 계정 하나를 지원합니다. Pro에서는 여러 계정을 연결할 수 있습니다. 무료 요금제에서 계정을 바꾸려면 먼저 현재 계정의 연결을 해제하세요.",
   "mailAccount.proGate.upgrade": "업그레이드",
   "ownSend.pro": "Klorn에서 메일 보내기는 Pro에 포함됩니다.",
+  "ownSend.limitTitle": "조금 뒤에 다시 보낼 수 있어요",
   "ownSend.limit":
     "무료 플랜에서는 24시간 동안 {limit}명에게 보낼 수 있습니다. 이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있으며, {time}부터 보낼 수 있습니다.",
   "ownSend.limitNoTime":
@@ -4218,7 +4223,7 @@ const ko: Record<string, string> = {
   "settings.org.admin.agentCap": "에이전트 모드 상한",
   "settings.org.admin.appliesToAll": "소유자를 포함해 조직의 모든 멤버에게 적용됩니다.",
   "settings.org.photo.label": "멤버의 프로필 사진 공유 범위",
-  "settings.org.photo.klorn": "Klorn을 쓰는 모든 사람까지",
+  "settings.org.photo.klorn": "Klorn과 계약한 다른 회사까지",
   "settings.org.photo.company": "조직 안에서만",
   "settings.org.photo.none": "공유 안 함",
   "settings.org.cap.none": "제한 없음",
@@ -4473,7 +4478,7 @@ const ko: Record<string, string> = {
   "mailV3.undoSend.countdown": "{seconds}초 후",
   "mailV3.undoSend.undo": "실행 취소",
   "mailV3.undoSend.waiting":
-    "Klorn을 업데이트하는 중이에요. 보내기를 취소할 수 있는지 확인하고 있어요.",
+    "Klorn이 업데이트 중일 수 있어요. 보내기를 취소할 수 있는지 확인하고 있어요.",
   "mailV3.undoSend.stillHeld": "보내기를 취소하지 못했어요. 아직 나가지 않았으니 다시 눌러 주세요.",
   "mailV3.undoSend.sent": "보냈어요.",
   "mailV3.undoSend.notSent": "메일을 보내지 못했어요. 나간 메일은 없으니 다시 보내 주세요.",
@@ -4496,6 +4501,10 @@ const ko: Record<string, string> = {
     "추천은 답장 칸에 채워져요. 직접 보내기 전에는 아무것도 보내지 않아요.",
   "mailV3.from.label": "보내는 계정",
   "mailV3.from.none": "보낼 수 있는 계정이 없어요",
+  "mailV3.from.notConnected":
+    "연결된 계정이 없어요. 설정에서 계정을 연결하면 메일을 보낼 수 있어요.",
+  "mailV3.from.googleOff":
+    "구글이 연결되어 있지 않아 이 계정으로는 보낼 수 없어요. 메일은 보내지 않았어요. 다른 계정을 고르거나 설정에서 구글을 연결해 주세요.",
   "mailV3.from.reconnect": "이 계정으로 보내려면 다시 연결해 주세요",
   "mailV3.compose.sendHint": "보내기 (Ctrl/⌘ + Enter)",
   "mailV3.row.doneHint": "완료 (E)",

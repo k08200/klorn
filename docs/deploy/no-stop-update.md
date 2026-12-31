@@ -35,7 +35,7 @@ docker exec <container> node -e 'fetch("http://127.0.0.1:3002/role").then(async 
 | Order | Answer |
 | --- | --- |
 | `GET /role` | role, open connections, what runs now |
-| `POST /warm-up` | 200 when Today, customer replies, the mail list and one made-up mail each took under 3 s the second time |
+| `POST /warm-up` | 200 when this process looks at the live database (its user is there, the live process is seen at work), when Today, customer replies and the mail list each took under 3 s the second time, and when a made-up mail was handled |
 | `POST /stop-background?waitSeconds=90` | 200 once every run has ended |
 | `POST /take-over` | 200 when live. Also the way back |
 | `POST /close-connections?overSeconds=10` | closes the live connections, spread over that time |
@@ -51,6 +51,12 @@ jobs and times, no user and no content.
    minute, 10 a day for one client) apply to the check, which sorts two each
    time: sooner, or more than five times a day, it fails for that reason alone.
    Still not 200: remove the new one, nothing has changed.
+   Seeing the live process takes up to 40 s. For the made-up mail our own code is
+   judged, not the provider: its time does not count, and "used up", "switched
+   off" or no answer from the provider pass. Any other error fails it.
+   With `standby` the start refuses an empty database: it adds a migration, but
+   never builds a database. `user` or `live-process` not ok means a wrong
+   `DATABASE_URL`: do not ask again, look at the setting.
 2. Old: `/stop-background`. **409: give the old one `/take-over` and end here.**
    A run that hangs is never ignored.
 3. New: `/take-over`. Not 200: `/take-over` on the old one and end here.
@@ -99,6 +105,12 @@ same container starts again at once; another one waits those two minutes.
 
 `curl -s https://<api host>/api/health` shows `role` for the process Caddy points
 to, and `/role` shows it for each container. Exactly one must say `live`.
+
+## Two processes on one small machine
+
+It works, but it is not worth it there. In rehearsals both processes together
+used up the memory and lived partly from swap, and pages were several times
+slower while the second one started. Use a second machine.
 
 ## Not covered
 
