@@ -22,6 +22,12 @@ WAIT=${STOP_WAIT:-90}
 OVER=${CLOSE_OVER:-10}
 # How long a running backup is waited for. "no": not asked at all.
 DUMP=${DUMP_WAIT:-300}
+# How long the warm new side may wait for a calm machine before the users come, in
+# seconds. 0: not at all, as on the way back, where the other side is calm.
+CALM=${CALM_WAIT:-0}
+CALM_LOOK=${CALM_LOOK:-30}
+CALM_STEAL=${CALM_STEAL:-15}
+CALM_LOAD=${CALM_LOAD:-1.0}
 # shellcheck source=/dev/null
 . "$DIR/sides" || { echo "NOTHING DONE: no $DIR/sides"; exit 1; }
 say() { echo "$(date -u +%H:%M:%S.%3N) $*"; }
@@ -70,6 +76,28 @@ no_dump() {
 	done
 }
 
+# calm <side>: a start takes a small machine's processor, and the first users would
+# wait for it. Calm is two looks in a row with little steal (time the host did not
+# give) and a low load. Never fails: after CALM seconds the switch goes on anyway.
+calm() {
+	local run x x2 p= good=0 end=$((SECONDS + CALM)) a b c d l
+	run=$(v "$1" RUN)
+	while :; do
+		x=$(timeout 15 ${run:-env} cat /proc/stat /proc/loadavg 2>/dev/null | awk '$1=="cpu"{for(i=2;i<=9;i++)n+=$i; s=$9} NF==5&&$4~"/"{l=$1} END{if(n&&l!="")print n,s,l}')
+		if [ -n "$x" ] && [ -n "$p" ]; then
+			read -r a b _ <<<"$p"; read -r c d l <<<"$x"
+			if x2=$(awk -v n=$((c - a)) -v s=$((d - b)) -v l="$l" -v S="$CALM_STEAL" -v L="$CALM_LOAD" 'BEGIN{if(n<=0)exit 2; q=100*s/n; printf "steal %.0f %% load %s",q,l; exit !(q<S&&l+0<L)}'); then good=$((good + 1)); else good=0; fi
+			say "$1: ${x2:-no figure}"
+			[ $good -ge 2 ] && { say "CALM $1"; return; }
+		else
+			[ -n "$x" ] || good=0
+		fi
+		p=$x
+		[ $((SECONDS + CALM_LOOK)) -le $end ] || { say "REPORT: $1 is not calm after $CALM s, the switch goes on"; return; }
+		sleep "$CALM_LOOK"
+	done
+}
+
 case "${1:-}" in
 no-dump) [[ ${2:-} =~ ^[ab]$ ]] || { echo "NOTHING DONE: switch.sh no-dump <a|b>"; exit 1; }; no_dump "$2"; exit $? ;;
 status)
@@ -109,6 +137,13 @@ for n in 1 2 3; do
 	say "not warm yet: $w"; sleep "${WARM_PAUSE:-65}"
 done
 say "WARM $new"
+if [ "$CALM" -gt 0 ]; then
+	calm "$new"
+	# Minutes have passed: both may have changed.
+	"$DIR/front.sh" check "$(v "$new" AT)" "$commit" || exit 1
+	[[ $(role "$new") =~ ^(standby|stopped)$ ]] || { say "NOTHING DONE: $new does not wait any more"; exit 1; }
+	no_dump "$old" || exit 1
+fi
 
 # From here on until a take-over succeeds, nobody works in the background. Every
 # way out, also Ctrl-C and a lost session, gives the work back first.

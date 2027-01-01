@@ -60,6 +60,7 @@ put nowhere; (flock 9; sleep 8) 9>sides.lock & sleep 1; run ./mend.sh; t "anothe
 run ./front.sh way reload; t "the way back: reload" [ $R = 0 ]; t "the Caddyfile names a" grep -qE 'reverse_proxy api:3001' Caddyfile; t "users are served" served $A; run ./front.sh way file; t "and the file again" [ $R = 0 ]
 [[ "${PART:-}" == peak* ]] && . "$T/peak.sh"
 [ "${PART:-}" = round ] && . "$T/round.sh"
+[ "${PART:-}" = calm ] && . "$T/calm.sh"
 echo "=== 2. an update, with users"; start; run $W to $B; t "exit 0" [ $R = 0 ]; t "b is live with the new version" is b $B true; fin; t "no request failed for good" [ $? = 0 ]
 echo "=== 3. a switch on both sides, with users"; start; run $W set $K=false; t "exit 0" [ $R = 0 ]; $W show $K > /tmp/s; t "both containers have it" [ "$(grep -c "$K=false" /tmp/s)" = 2 ]; t "one live, one waits" [ "$(grep -c 'role=live' /tmp/s) $(grep -c 'role=standby' /tmp/s)" = "1 1" ]; t "same version on both" [ "$(grep -c bbbbbbbbb /tmp/s)" = 2 ]; fin; t "no request failed for good" [ $? = 0 ]
 echo "=== 4. the way back to the version before, with users"; start; run $W to $A; t "exit 0" [ $R = 0 ]; t "b is live with the old version and the switch stays off" is b $A false; fin; t "no request failed for good" [ $? = 0 ]

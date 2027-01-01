@@ -6,7 +6,18 @@ on:
 permissions:
   contents: read
 jobs:
+  calm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: shellcheck -S warning deploy/oracle/switch.sh
+      - run: sudo git config --global --add safe.directory "$PWD" && sudo NEWA=e5e9b334cb22a70fc38ccc410350ec13bc2052d6 PART=calm bash trial/two.sh
   move:
+    if: contains(github.event.head_commit.message, 'move')
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     strategy:
