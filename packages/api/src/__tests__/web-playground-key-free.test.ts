@@ -47,6 +47,7 @@ vi.mock("../judge/poc-judge.js", () => ({ judgeEmail }));
 // the test rather than breaking it — keep it in step with models.ts by hand.
 vi.mock("../llm/openai.js", () => ({ JUDGE_MODEL: "claude-haiku-5-5" }));
 vi.mock("../config.js", () => ({
+  fourStatesForAll: () => false,
   get PLAYGROUND_NO_KEY_DEMO_ENABLED() {
     return configState.demoEnabled;
   },
