@@ -23,6 +23,7 @@
  * prove, label the rest unconfirmed, never paper a clean accuracy % over silence.
  */
 
+import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import type { AttentionSourceName } from "./decision-label.js";
 import { TIERS, type Tier } from "./tiers.js";
@@ -472,6 +473,33 @@ export async function getDecisionDailySummary(
 }
 
 /**
+ * The newest FLEET_METRICS_ROW_CAP decisions, counted by the database: thousands
+ * of them say the same few things, so one row per thing said crosses the wire.
+ * Given back as one object per decision, shared between those alike.
+ * Served by @@index([source, judgedAt]) (userId-less) and
+ * @@index([userId, shownTier, judgedAt]) (per-user).
+ */
+async function readLedger(
+  source: AttentionSourceName,
+  since: Date,
+  userId: string | undefined,
+): Promise<LedgerRow[]> {
+  const ofUser = userId ? Prisma.sql`AND "userId" = ${userId}` : Prisma.empty;
+  const groups = await prisma.$queryRaw<(LedgerRow & { n: number })[]>(Prisma.sql`
+    SELECT "userId", "shownTier", "outcome", "decidedBy", "engagementKind", count(*)::int AS n
+    FROM (
+      SELECT "userId", "shownTier", "outcome", "decidedBy", "engagementKind"
+      FROM "DecisionLabel"
+      WHERE "source" = ${source}::"AttentionSource"
+        AND "judgedAt" >= (${since}::timestamptz AT TIME ZONE 'UTC') ${ofUser}
+      ORDER BY "judgedAt" DESC
+      LIMIT ${FLEET_METRICS_ROW_CAP}
+    ) newest
+    GROUP BY 1, 2, 3, 4, 5`);
+  return groups.flatMap(({ n, ...row }) => new Array<LedgerRow>(n).fill(row));
+}
+
+/**
  * Read one source's ledger (default EMAIL) and compute metrics, optionally for
  * one user. Read-only; safe to call from an admin route. Bounded BOTH by a
  * trailing window (default 90d, capped 365d) AND a hard row cap
@@ -486,25 +514,7 @@ export async function getDecisionMetrics(
     Math.max(1, Math.floor(opts.sinceDays ?? DEFAULT_WINDOW_DAYS)),
   );
   const since = new Date(Date.now() - windowDays * DAY_MS);
-  const rows = (await prisma.decisionLabel.findMany({
-    where: {
-      source: opts.source ?? "EMAIL",
-      judgedAt: { gte: since },
-      ...(opts.userId ? { userId: opts.userId } : {}),
-    },
-    select: {
-      userId: true,
-      shownTier: true,
-      outcome: true,
-      decidedBy: true,
-      engagementKind: true,
-    },
-    // Most-recent-first + a hard row cap so memory is bounded by the cap, not by
-    // ledger volume. Served by @@index([source, judgedAt]) (userId-less) and
-    // @@index([userId, shownTier, judgedAt]) (per-user).
-    orderBy: { judgedAt: "desc" },
-    take: FLEET_METRICS_ROW_CAP,
-  })) as LedgerRow[];
+  const rows = await readLedger(opts.source ?? "EMAIL", since, opts.userId);
 
   if (rows.length === FLEET_METRICS_ROW_CAP) {
     console.warn(

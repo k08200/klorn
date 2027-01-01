@@ -867,10 +867,37 @@ function unjudged(db: FakeDb, values: unknown[]): Row[] {
     .map(({ id }) => ({ id }));
 }
 
+/** judge/decision-metrics.ts counting the newest decisions alike; the user is optional. */
+const LEDGER_SQL =
+  /^SELECT "userId", "shownTier", "outcome", "decidedBy", "engagementKind", count\(\*\)::int AS n FROM \( SELECT .* FROM "DecisionLabel" WHERE "source" = \$1::"AttentionSource" AND "judgedAt" >= \(\$2::timestamptz AT TIME ZONE 'UTC'\) (AND "userId" = \$3 )?ORDER BY "judgedAt" DESC LIMIT \$\d \) newest GROUP BY 1, 2, 3, 4, 5$/;
+
+/** One group per decision: the reader adds them up all the same. */
+function ledger(db: FakeDb, values: unknown[]): Row[] {
+  const [source, since, ...rest] = values as [string, Date, ...unknown[]];
+  const [userId, limit] = rest.length > 1 ? rest : [undefined, rest[0]];
+  const time = (row: Row) => (row.judgedAt as Date).getTime();
+  return (db.tables.decisionLabel ?? [])
+    .filter((r) => r.source === source && time(r) >= since.getTime())
+    .filter((r) => userId === undefined || r.userId === userId)
+    .sort((a, b) => time(b) - time(a))
+    .slice(0, limit as number)
+    .map((r) => ({
+      userId: r.userId,
+      shownTier: r.shownTier,
+      outcome: r.outcome ?? null,
+      decidedBy: r.decidedBy ?? null,
+      engagementKind: r.engagementKind ?? null,
+      n: 1,
+    }));
+}
+
 async function queryRaw(db: FakeDb, statement: unknown): Promise<Row[]> {
   const { text, values } = statement as { text?: string; values?: unknown[] };
   if (typeof text === "string" && normalisedSql(text) === UNJUDGED_SQL) {
     return unjudged(db, values ?? []);
+  }
+  if (typeof text === "string" && LEDGER_SQL.test(normalisedSql(text))) {
+    return ledger(db, values ?? []);
   }
   if (typeof text !== "string" || normalisedSql(text) !== CHANGED_ROWS_SQL) {
     throw new Error(`fake-db: unsupported raw query: ${String(text)}`);
