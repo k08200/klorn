@@ -27,8 +27,10 @@ export default function RefundPolicy() {
         below apply to subscriptions bought on the web.
       </p>
       <p>
-        New subscriptions start with a 7-day free trial. You are not charged during the trial.
-        Cancel before it ends and you are never billed.
+        Every account gets Klorn Pro free once, without a card. Klorn shows you the day it ends.
+        Nothing is charged then: the account becomes Free. A subscription is charged from the day
+        you get it. Subscriptions begun before 1 January 2027 keep the price and the free trial they
+        were sold with.
       </p>
       <ul className="list-disc space-y-2 pl-5">
         <li>

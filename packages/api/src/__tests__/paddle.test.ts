@@ -78,7 +78,39 @@ describe("verifyPaddleSignature", () => {
   });
 });
 
+/** What the transaction says it will charge. */
+const PRO_PRICE = {
+  unit_price: { amount: "1999", currency_code: "USD" },
+  billing_cycle: { interval: "month", frequency: 1 },
+  trial_period: null,
+  tax_mode: "internal",
+  status: "active",
+};
+
 describe("createPaddleCheckout", () => {
+  it.each([
+    ["the former price", { ...PRO_PRICE, unit_price: { amount: "2999", currency_code: "USD" } }],
+    ["a price with a trial", { ...PRO_PRICE, trial_period: { interval: "day", frequency: 7 } }],
+    ["no price at all", undefined],
+  ])("hands out no checkout for %s", async (_name, price) => {
+    process.env.PADDLE_API_KEY = "pdl_test_key";
+    process.env.PADDLE_PRO_PRICE_ID = "pri_123";
+    const url = "https://buy.paddle.com/txn_1";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: true,
+        status: 201,
+        json: async () => ({ data: { items: [{ price }], checkout: { url } } }),
+        text: async () => "",
+      })),
+    );
+    const { createPaddleCheckout } = await import("../billing/paddle.js");
+    await expect(createPaddleCheckout({ userId: "u-1", email: "t@e.com" })).rejects.toThrow(
+      /not what the pages say/,
+    );
+  });
+
   it("POSTs a transaction with the PRO price and userId custom_data, returns the checkout url", async () => {
     process.env.PADDLE_API_KEY = "pdl_test_key";
     process.env.PADDLE_PRO_PRICE_ID = "pri_123";
@@ -86,7 +118,9 @@ describe("createPaddleCheckout", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 201,
-      json: async () => ({ data: { checkout: { url: "https://buy.paddle.com/txn_1" } } }),
+      json: async () => ({
+        data: { items: [{ price: PRO_PRICE }], checkout: { url: "https://buy.paddle.com/txn_1" } },
+      }),
       text: async () => "",
     }));
     vi.stubGlobal("fetch", fetchMock);
@@ -111,7 +145,12 @@ describe("createPaddleCheckout", () => {
     const fetchMock = vi.fn(async () => ({
       ok: true,
       status: 201,
-      json: async () => ({ data: { checkout: { url: "https://sandbox-buy.paddle.com/t" } } }),
+      json: async () => ({
+        data: {
+          items: [{ price: PRO_PRICE }],
+          checkout: { url: "https://sandbox-buy.paddle.com/t" },
+        },
+      }),
       text: async () => "",
     }));
     vi.stubGlobal("fetch", fetchMock);
@@ -146,7 +185,7 @@ describe("createPaddleCheckout", () => {
       vi.fn(async () => ({
         ok: true,
         status: 201,
-        json: async () => ({ data: { checkout: { url: null } } }),
+        json: async () => ({ data: { items: [{ price: PRO_PRICE }], checkout: { url: null } } }),
         text: async () => "",
       })),
     );

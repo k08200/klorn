@@ -49,6 +49,8 @@ export interface ModelReadMail {
   subject: string;
   body: string | null;
   snippet: string | null;
+  /** When it came: a part of the day's reads is kept for new mail. Never told to the model. */
+  receivedAt?: Date;
   /** A website's contact form may have sent it for a visitor: asked with MODEL_READ_FORM_NOTE. */
   form?: true;
   /** From a machine's address or the user's own company: a request only as a form's mail. */

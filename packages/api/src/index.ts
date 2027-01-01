@@ -335,6 +335,7 @@ try {
   reportRolloutCohort([
     "KEYBOARD_TRIAGE",
     "COMPOSE_V2_ENABLED",
+    "PRO_TRIAL_ENABLED",
     "WEB_FORWARD_ENABLED",
     "REPLY_ALL_ENABLED",
     "REPLY_FILES_ENABLED",

@@ -9,7 +9,8 @@
  * time for the whole process.
  *
  * Mail sorting comes first, and a read never takes a call from it. Reads are
- * counted apart (MAX_READS_PER_DAY), not in the user's shared background count;
+ * counted apart (MAX_READS_PER_DAY), not in the user's shared background count,
+ * and a part of the day is kept for new mail (READS_KEPT_FOR_NEW);
  * a read is let through only while the money for the rest of the day's sorting
  * is left after it (quote-request-read-room.ts); and it starts only when the
  * background pacer is idle and never queues in it. What sorting can meet is a
@@ -64,6 +65,14 @@ const FORM_PROMPT_VERSION = 1;
  * a day is caught up on the next.
  */
 export const MAX_READS_PER_DAY = 150;
+/**
+ * Of those, what only mail of the last 24 hours may use, so that a mailbox with
+ * thousands of old mails does not spend the day before a new request comes. New
+ * mail may use what older mail left; in the last hour of the day older mail may
+ * use what is still there.
+ */
+export const READS_KEPT_FOR_NEW = 30;
+const RELEASED_FROM_UTC_HOUR = 23;
 /** Share of the user's per-minute window past which reads wait. */
 const RPM_SHARE = 0.5;
 /** How long a read waits before it looks for an idle pacer again. */
@@ -116,6 +125,8 @@ interface UserReads {
   gone: boolean;
   day: string;
   startedToday: number;
+  /** Of those, mails older than a day. */
+  startedOldToday: number;
   pausedUntil: number;
   /** The last read was held back to keep money for sorting. */
   unpaid: boolean;
@@ -169,6 +180,7 @@ async function load(userId: string): Promise<UserReads> {
     select: { meta: true, createdAt: true },
   });
   const day = utcDay(now);
+  const today = rows.filter(({ createdAt }) => utcDay(+createdAt) === day);
   const mine: UserReads = {
     answers: new Map(),
     waiting: new Map(),
@@ -177,7 +189,9 @@ async function load(userId: string): Promise<UserReads> {
     lastFailed: false,
     gone: false,
     day,
-    startedToday: rows.filter(({ createdAt }) => utcDay(+createdAt) === day).length,
+    startedToday: today.length,
+    startedOldToday: today.filter(({ meta }) => (meta as { old?: unknown } | null)?.old === true)
+      .length,
     pausedUntil: 0,
     unpaid: false,
     searchedAt: 0,
@@ -354,25 +368,40 @@ function roomToday(mine: UserReads): number {
   if (mine.day !== today) {
     mine.day = today;
     mine.startedToday = 0;
+    mine.startedOldToday = 0;
     mine.passedOver.clear();
     mine.failedOnce.clear();
   }
   return Math.max(0, MAX_READS_PER_DAY - mine.startedToday);
 }
 
+/** Of roomToday, what mail older than a day may use. */
+function roomForOld(mine: UserReads): number {
+  const room = roomToday(mine);
+  if (new Date().getUTCHours() >= RELEASED_FROM_UTC_HOUR) return room;
+  const limit = MAX_READS_PER_DAY - READS_KEPT_FOR_NEW;
+  return Math.min(room, Math.max(0, limit - mine.startedOldToday));
+}
+
+/** Whether a mail came more than a day ago. One without a date counts as new. */
+export const isOldForModel = ({ receivedAt }: { receivedAt?: Date }): boolean =>
+  receivedAt !== undefined && Date.now() - receivedAt.getTime() > DAY_MS;
+
 /**
- * How many unread mails to look for now: 0 with the flag closed, the answers
- * not loaded, the day's room used, reads resting, mails still waiting, or a
- * search less than SEARCH_EVERY_MS ago. A positive answer counts as a search.
+ * How many unread mails to look for now, and how many of them may be older than
+ * a day: none with the flag closed, the answers not loaded, the day's room used,
+ * reads resting, or a search less than SEARCH_EVERY_MS ago; only new ones while
+ * mails still wait, so that a new one never waits for the end of a long line. A
+ * positive answer counts as a search.
  */
-export function modelReadsWanted(userId: string): number {
+export function modelReadsWanted(userId: string): { all: number; old: number } {
   const mine = quoteRequestModelReadOpenTo(userId) ? ready.get(userId) : undefined;
   const now = Date.now();
-  if (!mine || mine.waiting.size || now < mine.pausedUntil) return 0;
-  if (now - mine.searchedAt < SEARCH_EVERY_MS) return 0;
-  const room = roomToday(mine);
-  if (room > 0) mine.searchedAt = now;
-  return room;
+  const none = { all: 0, old: 0 };
+  if (!mine || now < mine.pausedUntil || now - mine.searchedAt < SEARCH_EVERY_MS) return none;
+  const all = Math.max(0, roomToday(mine) - mine.waiting.size);
+  if (all > 0) mine.searchedAt = now;
+  return { all, old: mine.waiting.size ? 0 : roomForOld(mine) };
 }
 
 /**
@@ -386,6 +415,10 @@ export function modelReadsPending(userId: string): boolean {
   if (!mine || mine.unpaid || Date.now() < mine.pausedUntil || roomToday(mine) === 0) return false;
   return mine.waiting.size > 0 || mine.searchedAt === 0;
 }
+
+/** Whether a mail is handed over already and waits to be read. */
+export const modelReadWaits = (userId: string, emailId: string): boolean =>
+  ready.get(userId)?.waiting.has(emailId) ?? false;
 
 /** Whether a search has nothing more to do with a mail: answered, or passed over today. */
 export function modelReadSettled(userId: string, emailId: string): boolean {
@@ -412,12 +445,13 @@ export function rememberRequest(userId: string, emailId: string): void {
   ready.get(userId)?.answers.set(emailId, { request: true, at: -1, length: 0, byRules: true });
 }
 
-/** Hands mails over to be read in the background, in the order given. */
+/** Hands mails over to be read in the background: new ones first, else in the order given. */
 export function queueModelReads(userId: string, mails: readonly ModelReadMail[]): void {
   const mine = quoteRequestModelReadOpenTo(userId) ? ready.get(userId) : undefined;
   if (!mine) return;
   const since = workStartedAt();
-  for (const { id, from, subject, body, snippet, form, formOnly, fromOwn, ownAddresses } of mails) {
+  for (const { id, from, subject, body, snippet, receivedAt, ...marks } of mails) {
+    const { form, formOnly, fromOwn, ownAddresses } = marks;
     if (mine.waiting.size >= MAX_READS_PER_DAY) break;
     if (mine.answers.has(id)) continue;
     const text = body === null ? null : cutText(body, MODEL_READ_MAX_CHARS);
@@ -427,7 +461,8 @@ export function queueModelReads(userId: string, mails: readonly ModelReadMail[])
       ...(fromOwn ? { fromOwn } : {}),
       ...(ownAddresses?.length ? { ownAddresses } : {}),
     };
-    const mail = { id, from, subject, body: text, snippet, ...asForm };
+    const when = receivedAt ? { receivedAt } : {};
+    const mail = { id, from, subject, body: text, snippet, ...when, ...asForm };
     mine.waiting.set(id, { mail, since });
   }
   startNext();
@@ -440,6 +475,21 @@ function lookAgainLater(): void {
     startNext();
   }, BUSY_RETRY_MS);
   retry.unref?.();
+}
+
+/**
+ * The mail to read next: the first new one, else the first of the others. Those
+ * are dropped once their part of the day is used; a later Today load finds them.
+ */
+function nextWaiting(mine: UserReads) {
+  let old: { mail: ModelReadMail; since: Date } | undefined;
+  const room = roomForOld(mine);
+  for (const [id, next] of mine.waiting) {
+    if (!isOldForModel(next.mail)) return next;
+    if (room > 0) old ??= next;
+    else mine.waiting.delete(id);
+  }
+  return old;
 }
 
 function startNext(): void {
@@ -460,7 +510,7 @@ function startNext(): void {
     if (rpmUsed >= rpmCap * RPM_SHARE) continue;
     const { active, waiting } = backgroundLlmPacer.load();
     if (active > 0 || waiting > 0) break;
-    const next = mine.waiting.values().next().value;
+    const next = nextWaiting(mine);
     if (!next) continue;
     running = true;
     // To the back of the line: users take turns.
@@ -490,6 +540,7 @@ async function read(
   let sentence: string | null | undefined;
   let ofForm: FormAnswer = {};
   let called = false;
+  const old = isOldForModel(mail);
   try {
     if (!(await accountAllowsWork(userId, since))) {
       // Wiped or deleted by another instance.
@@ -510,6 +561,7 @@ async function read(
       return rest(mine);
     }
     mine.startedToday += 1;
+    if (old) mine.startedOldToday += 1;
     called = true;
     const answered = await modelReadMail(mail, {
       userId,
@@ -526,6 +578,7 @@ async function read(
     if (err instanceof Error && err.name === "PacerBusyError") {
       // Nothing was sent. The mail keeps its place.
       mine.startedToday -= 1;
+      if (old) mine.startedOldToday -= 1;
       lookAgainLater();
       return;
     }
@@ -582,6 +635,7 @@ async function read(
           meta: {
             emailId: mail.id,
             ...answer,
+            ...(old ? { old } : {}),
             v: mail.form ? formVersion() : version(),
           },
         },

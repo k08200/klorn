@@ -171,6 +171,8 @@ interface User {
   // (api billing/trial-state.ts). Null when there has never been one;
   // undefined from an older API.
   subscription?: SubscriptionSummary | null;
+  // The one trial of Pro without a card, while it runs: when it ends (ISO).
+  proTrialEndsAt?: string | null;
 }
 
 interface AuthContextType {
