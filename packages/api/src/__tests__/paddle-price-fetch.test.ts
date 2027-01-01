@@ -37,7 +37,7 @@ function priceBody(over: Record<string, unknown> = {}) {
       tax_mode: "account_setting",
       unit_price: { amount: "2999", currency_code: "USD" },
       billing_cycle: { interval: "month", frequency: 1 },
-      trial_period: { interval: "day", frequency: 7 },
+      trial_period: null,
       ...over,
     },
   };
