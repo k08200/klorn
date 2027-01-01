@@ -1524,6 +1524,21 @@ function yesWord(body) {
 /** The desk knows the address. Repeated in a quote it would only be one more copy of it. */
 const noAddress = (q) => q.replace(/[\w.+-]+@[\w-]+\.[\w.]*\w/g, "[…]");
 
+/** For the long letter (letter.mjs): the whole sentences that hold these words. */
+export const quoted = (text, words, owner) => {
+  const all = sentences(bare(text, owner)).filter((x) => holds(x, words) || (x.length > 8 && holds(words, x)));
+  return join(all.length ? all : [flat(words)]);
+};
+/** Questions of the owner that stand in their mails, each once, the newest wording of it. */
+export function stillOpen(questions, { mails }) {
+  const shown = questions.filter((q) => !q?.answer && mails.some((m) => m.id === q?.mail && m.dir === "out" && holds(m.text, q.words)));
+  const last = shown.filter((q, i) => !shown.slice(i + 1).some((o) => sameQuestion(q.words, o.words)));
+  return last.map((q) => {
+    const m = mails.find((x) => x.id === q.mail);
+    return { at: m.at, quote: quoted(m.text, q.words, "") };
+  });
+}
+
 export function render(plan, { mail, mails, lang, owner, calendar, byOwner = false }) {
   const t = TEXT[lang] ?? TEXT.en;
   const day = (id) => t.day(new Date(`${mails.find((m) => m.id === id).at}T00:00:00Z`));

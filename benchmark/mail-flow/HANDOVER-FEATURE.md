@@ -114,3 +114,13 @@ in the branch: its code refuses both kinds (`NOT_PASSED`).
 7. `SENDER_TRAITS_IN_JUDGE` and `CONTACT_ENGAGEMENT_IN_JUDGE` put more facts into the prompt. Their effect on lanes and cost is not measured.
 8. The founder wants all of it on for every account, with no "off by default" (2027-01-01). A switch that says `false` in the Render dashboard would still win.
 9. No PR was opened for either, and none will be from here.
+
+## Later the same day: what changed for whoever takes it over
+
+- Replies: take **both** commits of `claude/lane-benchmark-reply-growth` (`843701fbe` and the one after it). The second one replaces
+  the 30-day pause: it learns what was wrong and goes on. 430 support-reply tests pass, those on Postgres too. Missing: the
+  question "why not?" after a refusal (`WHY_NOT` in `person.ts`, three languages); without it a refusal counts as "it was not right".
+- The founder does not want learning on the old lanes to be the answer. It belongs to the four states: `learn-states.mjs` is pure and ready
+  to be taken over with them (`stateFor`, `toAsk`, `QUESTION`, `LEARNED`). It needs one table of lessons
+  (account, address, situation, signs, state, time), two ways in (the answer in the notice, a move), and `unsure` from two readings that differ.
+- `letter.mjs` goes with the next version of the reply rules, after a test on unseen mail.

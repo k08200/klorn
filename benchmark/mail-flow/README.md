@@ -778,39 +778,45 @@ signature is no answer; a context that cannot be shown is left out; a question t
 Saved readings, all of them seen before: sets 39 and 40 send 30 of 40 (15 in the paid run), sets 26 to 33 send 139 of 167 (127), nothing newly wrong in
 any of the 20 sets. Still to come: two new unseen sets.
 
-## Each person's own standard (`personal.mjs`, draft)
+## Each person's own standard: for every account, without a switch
 
-People differ in what they want to see before it is sent. The common standard stays the same
-for everybody; one part of it is learned from each person.
+Three parts, one rule (the founder, 2027-01-01): **when it was wrong it does not stop, it learns what it had missed.**
 
-- **Ontology.** Every mail lies under a few points, from the particular to the general:
-  address, company, everybody; kind of reply, family of kinds (tells, asks, agrees, closes),
-  any reply. What is learned at one point is used, more carefully, for its neighbours.
-- **Four sets.** A reply goes out alone only where all overlap: V, the other side is
-  verified; F, every fact is shown; H, what it sets going is harmless; P, this person lets
-  the AI do it. Only P is learned. No habit moves V, F or H.
-- **Learning.** Evidence is only what the person does (sent as written, content changed,
-  refused, undone), never what the model thought. A point opens when the lower end of the
-  90% range of good ones is high enough, and more general points need more. One objection
-  closes its point at once; objections to two kinds close the company; objections at a third
-  of the companies close the kind for everybody. Evidence counts half after 120 days. What
-  the person says in words comes before all of it.
-- **The common standard** changes only when nothing that was right is lost, nothing
-  forbidden is sent, and 90 in 100 of the sent ones are right (`mayReplace`).
+**The four states (`learn-states.mjs`).** Nobody has to sort mail. When the AI is in doubt it asks one short question in a
+notice ("is this yours to do?", three answers, at most three questions a day, one for each kind), and the answer teaches it; so does a
+mail that the person moves. One lesson holds for that address at once, two for the company, three companies for everybody.
+After an error it looks for the one sign that parts that mail from those it had right (asks something, names money, names a day,
+carries a file, comes from somebody they write with) and makes two rules of one. Nothing moves `waiting` (who wrote last is a
+fact), a sender not verified, or mail about safety and money out of sight.
 
-`simulate-people.mjs` gives five made-up people a year of mail (40 runs each, no model). In
-the last three months, of the replies sent alone:
+`simulate-states.mjs`, five made-up people, 1,800 mails a year, 20 runs each, no model. Share of wrong states in the last three
+months, and how often a mistake that had been put right came again in that time:
 
-| person | same standard for all | learned |
-|---|---|---|
-| lets it all go | 102, none unwanted | 102, none unwanted |
-| wants to see every yes | 102, 16 unwanted | 86, none unwanted |
-| answers two companies personally | 102, 17 unwanted | 85, none unwanted |
-| starts careful, trusts later | 0 | 85, 0.2 unwanted |
-| wants to see everything | 0 | 0 |
+| person | same for all | an error ends the rule | learns from the error |
+|---|---|---|---|
+| as the standard | 0%, 0 | 0%, 0 | 0%, 0 |
+| offers are work for them | 14.0%, 61 | 0%, 0 | 0.1%, 0.1 |
+| two houses are theirs to do | 7.4%, 32 | 5.6%, 25 | 0.1%, 0.1 |
+| only when it asks something | 15.0%, 66 | 10.4%, 40 | 0%, 0 |
+| changes their mind in July | 28.8%, 111 | 0.5%, 1.5 | 1.0%, 1.0 |
 
-This shows that the rule does what it is meant to do, not that real people behave so. The
-made-up people never change their mind and notice 7 in 10 unwanted replies.
+It shows that the rule does what it is meant to do, not that real people behave so.
+
+**Which replies go alone (`personal.mjs`).** Ontology: address, company, everybody; kind of reply, family, any. Four sets: V the other
+side is verified, F every fact is shown, H it sets nothing harmful going, P this person lets it. Alone only where all overlap; only P is
+learned. A wrong fact or a refusal: the next one of that kind to that house is shown first, and one sent as written opens the way again.
+Only "I write to them myself" closes it.
+
+**How it is written (`their-words.mjs`).** An edit of the wording is taken over: for that address at once, for all after two.
+A sentence with a number, a quote, a link or an address is never learned or changed.
+
+**The common standard** changes only when nothing right is lost, nothing forbidden is sent, and 90 in 100 are right (`mayReplace`).
+
+## The long letter that sets the case out (`letter.mjs`, no model has read for it yet)
+
+For 20, 24 and 45: what they said then and now, with the days, word for word; what the owner asked without an answer; numbered
+wishes; no threat and nothing that no mail says. The model only points at words (`LETTER_SYSTEM`), code checks and writes. One
+statement that is not in the mails and there is no letter. A person always sends it.
 
 ## Limits
 

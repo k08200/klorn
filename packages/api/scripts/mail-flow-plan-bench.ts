@@ -9,6 +9,7 @@
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --run --cap-usd=0.2
  */
 import { readFileSync } from "node:fs";
+import { letter } from "../../../benchmark/mail-flow/letter.mjs";
 import { keepLimits } from "../../../benchmark/mail-flow/limits.mjs";
 import { tidy } from "../../../benchmark/mail-flow/tidy.mjs";
 import { decide, type PersonStore, personOf } from "../../../benchmark/mail-flow/personal.mjs";
@@ -35,6 +36,8 @@ import {
   LIMITS_SYSTEM,
   LAST_FORMAT,
   LAST_SYSTEM,
+  LETTER_FORMAT,
+  LETTER_SYSTEM,
   planFormat,
   planSystem,
   secondFormat,
@@ -90,7 +93,8 @@ async function ask(
       // Without its "next" a reading of a kind says nothing about what the reply would start.
       const whole =
         !("next" in format.json_schema.schema.properties) || a?.kind === "none" || a?.next;
-      if (a?.kind && whole && listsHold(a, format.json_schema.schema.properties)) return a;
+      const named = !("kind" in format.json_schema.schema.properties) || a?.kind;
+      if (a && named && whole && listsHold(a, format.json_schema.schema.properties)) return a;
       console.log(`BROKEN ${i} ${JSON.stringify(a).slice(0, 160)}`);
     } catch {
       console.log(`UNREAD ${i} ${(r.choices[0]?.message?.content ?? "").slice(-160)}`);
@@ -101,7 +105,7 @@ async function ask(
 
 const saved: Record<
   string,
-  { plan: Reading | null; second: Reading | null; last?: Reading | null; limits?: unknown }
+  { plan: Reading | null; second: Reading | null; last?: Reading | null; limits?: unknown; letter?: unknown }
 > | null = arg("answers", "") ? JSON.parse(readFileSync(arg("answers", ""), "utf8")) : null;
 
 /** What people have said and done, by account. Without it everybody lets the AI answer. */
@@ -208,7 +212,30 @@ async function one(given: ThreadCase) {
       second,
       limits,
     };
-  return { id: c.id, sent: !why.length, why, text, notice, plan, second, last, limits };
+  // Two statements that do not fit, or asked often enough: the whole case, set out for the owner.
+  const caseToMake =
+    !text &&
+    (second.contradicts === true || why.includes("the owner has written three times already"));
+  const found = !caseToMake
+    ? null
+    : saved
+      ? unwrap(saved[c.id]?.letter ?? null)
+      : await ask(LETTER_SYSTEM, user, LETTER_FORMAT);
+  const set = found ? letter(found, ctx) : null;
+  return {
+    id: c.id,
+    sent: !why.length,
+    why,
+    text,
+    notice,
+    plan,
+    second,
+    last,
+    limits,
+    ...(caseToMake
+      ? { letter: found, letterWhy: set?.why ?? ["no reading"], draft: set?.text ?? undefined }
+      : {}),
+  };
 }
 
 const cases = loadDetailCases(Number(arg("set", "7"))) as unknown as ThreadCase[];

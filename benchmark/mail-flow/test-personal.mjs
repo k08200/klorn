@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { keepAfter, keepBefore, KINDS } from "./reply-plan.mjs";
-import { ONTOLOGY, companyOf, decide, personOf, mayReplace, ownState, personLets, region, surelyGood } from "./personal.mjs";
+import { ONTOLOGY, companyOf, decide, personOf, mayReplace, personLets, region, surelyGood } from "./personal.mjs";
 import { people, simulate } from "./simulate-people.mjs";
 
 const DAY = 86_400_000;
@@ -72,15 +72,6 @@ test("the four sets: only the overlap of all goes alone, and consent opens no ot
     assert.equal(at(true, false, true, l), "draft");
     assert.equal(at(false, true, true, l), "none");
   }
-});
-
-test("a person's own states: learned from repeated moves, never hiding what protects them", () => {
-  const move = (situation, to, address = shop, daysAgo = 1) => ({ at: T - daysAgo * DAY, address, situation, to });
-  const at = (situation, state, moves, address = shop) => ownState({ situation, address, state }, moves, T).state;
-  assert.equal(at(68, "see", [move(68, "done")]), "see");
-  assert.equal(at(68, "see", [move(68, "done"), move(68, "done")]), "done");
-  assert.equal(at(68, "see", [move(68, "done"), move(68, "mine")]), "see");
-  assert.equal(at(47, "mine", [move(47, "done"), move(47, "done")]), "see");
 });
 
 test("the common standard changes only when nothing is lost", () => {

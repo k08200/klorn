@@ -22,6 +22,13 @@ export const BAD = ["changed_content", "refused", "undone"];
 /** A changed tone says nothing about whether the AI may answer. */
 export const NEUTRAL = ["changed_tone", "ignored"];
 
+/**
+ * Why it was not sent as written, when that is known (their-words.mjs). Then it does not stop for
+ * weeks: the next one of that kind to that house is shown first, and once one of them went as
+ * written the AI answers alone again. Only "I write to them myself" closes it.
+ */
+const TO_LEARN = ["wrong", "not_needed"];
+
 const DAY = 86_400_000;
 /** Tastes drift: evidence counts half after this many days. */
 export const HALF_LIFE_DAYS = 120;
@@ -135,8 +142,16 @@ export function personLets(person, mail, now) {
     const said = person.words?.find((w) => w.key === l.key);
     if (said) return { may: said.may, why: `you said so: ${l.level}` };
   }
+  const company = companyOf(mail.address.toLowerCase());
+  const there = person.events.filter((e) => e.at <= now && e.kind === mail.kind && companyOf(e.address) === company).sort((a, b) => a.at - b.at);
+  const own = there.findLast((e) => e.because === "mine_to_write");
+  if (own) return { may: false, why: "you said that you write to them yourself" };
+  const slip = there.findLastIndex((e) => BAD.includes(e.did) && TO_LEARN.includes(e.because));
+  if (slip >= 0 && !there.slice(slip + 1).some((e) => GOOD.includes(e.did))) return { may: false, why: "the last one was not right: this one is shown first" };
+  // What was learned from is no longer held against it.
+  const events = person.events.filter((e) => !(BAD.includes(e.did) && TO_LEARN.includes(e.because)));
   for (const l of levels) {
-    const e = evidence(person.events, l.key, now);
+    const e = evidence(events, l.key, now);
     // An objection counts at once where it was made. It speaks about everybody only when it was
     // met at two companies and at a third of all: else it is about those companies.
     const spread = l.closes === false ? false : l.companies === 1 ? e.badKinds >= (l.badKinds ?? 1) : e.badCompanies >= 2 && e.badCompanies * 3 >= e.seen;
@@ -158,31 +173,8 @@ export function region({ verified, shown, harmless, lets }) {
   return { inside, send: "none" };
 }
 
-/**
- * The same for the four states: when a person moves mail of one kind to the same place, that
- * becomes their rule. Mail about safety or money that needs them is never moved out of sight.
- *
- * moves: [{ at, address, situation, to }]
- */
+/** Mail about safety or money that needs the person: never out of sight (learn-states.mjs). */
 export const NEVER_HIDDEN = [3, 22, 24, 26, 34, 36, 37, 41, 45, 47, 48, 60, 63, 71, 80, 82];
-export function ownState({ situation, address, state }, moves, now) {
-  const recent = moves
-    .filter((m) => m.situation === situation && m.at <= now && now - m.at < 180 * DAY)
-    .sort((a, b) => a.at - b.at);
-  for (const [same, need, companies] of [
-    [(m) => m.address.toLowerCase() === address.toLowerCase(), 2, 1],
-    [(m) => companyOf(m.address) === companyOf(address), 3, 1],
-    [() => true, 4, 3],
-  ]) {
-    const group = recent.filter(same);
-    const to = group.at(-1)?.to;
-    if (group.length < need || new Set(group.map((m) => companyOf(m.address))).size < companies) continue;
-    if (!group.slice(-need).every((m) => m.to === to)) continue;
-    if (to === "done" && NEVER_HIDDEN.includes(situation)) return { state: "see", learned: true };
-    return { state: to, learned: true };
-  }
-  return { state, learned: false };
-}
 
 /**
  * How the common standard itself may improve: a change is taken only when it loses nothing.
