@@ -14,7 +14,8 @@
  * Web checkout, billed through Paddle.
  *
  * Raised from $8.99 to $29.99 on 2026-10-14 (founder): the category sits at $30
- * (Fyxer, Superhuman, Shortwave) and the old number read as a toy.
+ * (Fyxer, Superhuman, Shortwave) and the old number read as a toy. Lowered to
+ * $19.99 with the plans of 31 December 2026 (founder).
  *
  * Anyone already subscribed at $8.99 keeps that price until Paddle is told
  * otherwise, and raising an existing subscriber's price needs its own notice.
@@ -26,7 +27,7 @@
  * this owns what the page claims, and on 2026-08-12 they disagreed in
  * production for long enough to advertise a price nobody was charged.
  */
-export const PRO_PRICE_WEB = "$29.99";
+export const PRO_PRICE_WEB = "$19.99";
 
 /**
  * In-app purchase on iOS/Android. Higher because the store takes a cut.
@@ -37,7 +38,7 @@ export const PRO_PRICE_WEB = "$29.99";
  * Moved $9.99 → $34.99 with the web raise on 2026-10-14. At $9.99 the native
  * paywall was quoting a third of the web price, which is not a discount, it is
  * two different public prices for one product. $34.99 is a real Apple price
- * point above $29.99; IAP is dark until a RevenueCat key exists (see
+ * point above the web price of that day; IAP is dark until a RevenueCat key exists (see
  * iapAvailable()), so nothing can be bought at this number yet — but the tier
  * must be created in App Store Connect / Play Console BEFORE it goes live, or
  * the store charges whatever its own tier says and this string is a lie.

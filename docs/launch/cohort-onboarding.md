@@ -55,7 +55,7 @@ correction (`DecisionLabel.outcome`) → `decision-metrics` counts it.
 > you: **when it sorts something wrong, correct it.** That correction is the entire product.
 >
 > 1. Go to **klorn.ai** → **Continue with Google**. You start on the Free plan; Pro is
->    $29.99/month with a 7-day trial, from **Billing**.
+>    $19.99/month, from **Billing**. The first 14 days are free, without a card.
 > 2. Grant Gmail access (it reads to classify, and can act only when you approve — nothing
 >    auto-sends by default).
 > 3. It classifies your recent mail. **Turn on notifications** so you feel a real PUSH.

@@ -137,7 +137,7 @@ export interface CopyLine {
   vars: Record<string, string>;
 }
 
-/** "Pro is $29.99/month after a 7-day free trial…", or the price alone when
+/** "Pro is $19.99/month after an N-day free trial…", or the price alone when
  *  the API grants no trial or did not say. */
 export function trialOfferLine(
   trialDays: number | null,

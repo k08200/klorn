@@ -2,7 +2,7 @@
 
 Two founder-only setup jobs the code cannot do for itself. Both are
 prerequisites for launch claims: "mail appears the second it arrives" and
-"$29.99/mo".
+"$19.99/mo".
 
 ## 1. Gmail realtime push (Pub/Sub)
 
@@ -69,7 +69,7 @@ tier is load-bearing).
 call, so opening any client always pulls — push turns "within a minute" into
 "immediately", it is no longer the only path.
 
-## 2. Paddle billing at $29.99/mo
+## 2. Paddle billing at $19.99 and $49.99/mo
 
 Payment provider is **Paddle** (not Stripe) — `billing/paddle.ts`,
 `routes/webhook.ts`. Paddle confirmed 2026-08-10 that a **sole trader /
@@ -81,7 +81,7 @@ Founder steps:
 1. Sign up as sole trader; submit `klorn.ai` for domain review. Have the
    legal pages reachable from the landing (terms, privacy, refund) — domain
    review checks them.
-2. Create the product + a **$29.99/mo** price. Copy the price id.
+2. Create the prices with the script below. Copy the ids it prints.
 3. Render → klorn-api → `PADDLE_API_KEY`, `PADDLE_PRO_PRICE_ID`,
    `PADDLE_WEBHOOK_SECRET`, `PADDLE_ENV` (`sandbox` first, then
    `production`).
@@ -96,9 +96,8 @@ Founder steps:
    features already follow `user.plan`, and since 2026-10-24 every signup
    starts on FREE.
 
-The landing already says $29.99/mo with a 7-day trial (all 3 locales: en,
-ko, zh). Keep the price string, the Paddle price, and `TRIAL_DAYS` in sync —
-three places, one number.
+The landing says $19.99 and $49.99 a month (all 3 locales: en, ko, zh). Keep the
+price strings and the Paddle prices in sync.
 
 ### The prices of the plans of 31 Dec 2026
 
@@ -121,5 +120,6 @@ products, prices, notification settings and subscriptions, and to write
 products and prices for `--create`.
 
 Put `PADDLE_PRO_PRICE_ID` on the new price only together with the new pages.
-Move the former id to `PADDLE_PRO_PRICE_IDS_OLD`. The boot check accepts both
-Pro prices while the pages say $29.99, and only $19.99 once they say so.
+Move the former id to `PADDLE_PRO_PRICE_IDS_OLD`. The boot check accepts only $19.99
+now that the pages say so. Tick the event `transaction.completed` on the webhook
+before `EXTRA_USAGE_ENABLED` goes on: extra usage is credited by it.

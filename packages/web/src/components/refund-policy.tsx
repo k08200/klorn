@@ -15,9 +15,10 @@ export default function RefundPolicy() {
   return (
     <>
       <p>
-        Klorn Pro is a monthly subscription at {PRO_PRICE_WEB}/month, billed through Paddle. Paddle
-        is the merchant of record for these purchases: Paddle handles the payment, issues the
-        receipt, and appears on your card or bank statement.
+        Klorn Pro is a monthly subscription at {PRO_PRICE_WEB}/month. Klorn Max is a monthly
+        subscription at the price you see on the plan page and again before you pay. Both are billed
+        through Paddle. Paddle is the merchant of record for these purchases: Paddle handles the
+        payment, issues the receipt, and appears on your card or bank statement.
       </p>
       <p>
         Subscriptions bought inside the Klorn app for iPhone, iPad or Android are sold by Apple (App
@@ -27,15 +28,16 @@ export default function RefundPolicy() {
         below apply to subscriptions bought on the web.
       </p>
       <p>
-        New subscriptions start with a 7-day free trial. You are not charged during the trial.
-        Cancel before it ends and you are never billed.
+        Every account gets Klorn Pro free for 14 days, once, without a card. Nothing is charged when
+        the 14 days end: the account becomes Free. A subscription you choose is charged from its
+        first day.
       </p>
       <ul className="list-disc space-y-2 pl-5">
         <li>
           <strong>Cancel anytime, yourself.</strong> Settings &rarr; Subscription, or the Billing
           page, has a &ldquo;Cancel subscription&rdquo; button — no email required. Cancellation
-          stops future renewals; your Pro access continues until the end of the period you already
-          paid for, and you can undo it any time before that date.
+          stops future renewals; your plan continues until the end of the period you already paid
+          for, and you can undo it any time before that date.
         </li>
         <li>
           <strong>14-day refund on a first paid month.</strong> If Klorn is not for you, email us

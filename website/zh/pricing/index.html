@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>定价 — Klorn</title>
-<meta name="description" content="免费分拣邮件，在每日 AI 预算内运行。Klorn Pro 网页版每月 $29.99，提供由你批准后发送的回复草稿。Pro 方案可使用你自己的模型密钥。自托管部署可以使用任意密钥或本地模型。">
+<meta name="description" content="Klorn 免费为你分类邮件，并提醒紧急邮件。Klorn Pro 每月 $19.99，替你写好回复。每个账户都可免费使用 14 天 Pro，无需银行卡。">
 <meta property="og:title" content="定价 — Klorn">
-<meta property="og:description" content="免费分拣邮件，在每日 AI 预算内运行。Klorn Pro 网页版每月 $29.99，提供由你批准后发送的回复草稿。Pro 方案可使用你自己的模型密钥。自托管部署可以使用任意密钥或本地模型。">
+<meta property="og:description" content="Klorn 免费为你分类邮件，并提醒紧急邮件。Klorn Pro 每月 $19.99，替你写好回复。每个账户都可免费使用 14 天 Pro，无需银行卡。">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://klorn.ai/zh/pricing/">
 <meta property="og:locale" content="zh_CN">
@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="定价 — Klorn">
-<meta name="twitter:description" content="免费分拣邮件，在每日 AI 预算内运行。Klorn Pro 网页版每月 $29.99，提供由你批准后发送的回复草稿。Pro 方案可使用你自己的模型密钥。自托管部署可以使用任意密钥或本地模型。">
+<meta name="twitter:description" content="Klorn 免费为你分类邮件，并提醒紧急邮件。Klorn Pro 每月 $19.99，替你写好回复。每个账户都可免费使用 14 天 Pro，无需银行卡。">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
 <link rel="canonical" href="https://klorn.ai/zh/pricing/">
 <link rel="alternate" hreflang="en" href="https://klorn.ai/pricing/">
@@ -26,8 +26,9 @@
 <link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
 <link rel="stylesheet" href="/landing.css">
-<link rel="stylesheet" href="/subpage.css?v=10">
+<link rel="stylesheet" href="/subpage.css?v=13">
 <script src="/site-nav.js?v=10" defer></script>
+<script src="/pro-price.js" defer></script>
 </head>
 <body class="sub" data-page="pricing">
 <a class="skip" href="#main">跳到正文</a>
@@ -53,8 +54,8 @@
 <header class="sub-hero" id="top">
   <div class="wrap">
     <span class="eyebrow">定价</span>
-    <h1>选择适合你的方案</h1>
-    <p class="lead">免费使用邮件分类和晨间简报。升级到 Pro 即可连接多个账户并生成回复草稿。</p>
+    <h1>免费开始，需要时再用 Pro</h1>
+    <p class="lead">免费开始，想用多久就用多久。每个账户先享 14 天 Pro，无需银行卡。</p>
     
     <a class="compare-link" href="#compare">方案对比 ↓</a>
   </div>
@@ -63,41 +64,56 @@
 <section class="sec" id="plans" aria-labelledby="plans-h">
   <div class="wrap">
     <div class="sec-head">
-      <h2 id="plans-h">三种方案</h2>
+      <h2 id="plans-h">Free、Pro 和 Max</h2>
     </div>
     <div class="prices">
       <article class="price">
-        <div class="phead"><span class="plan">Free</span><span class="psub">一个邮箱账户</span></div>
+        <div class="phead"><span class="plan">Free</span><span class="psub">每天都井井有条的邮件</span></div>
         <div class="amt">$0<small>/月</small></div>
-        <p class="pnote">无需信用卡，不会到期。</p>
+        <p class="pnote">无需银行卡，不会到期。</p>
         <ul>
-          <li>五个分类，每封邮件都附理由</li>
-          <li>晨间简报和日历</li>
-          <li>根据你的邮件作答的助手</li>
-          <li>每日 AI 预算</li>
+          <li>为你分类邮件并说明原因</li>
+          <li>提醒紧急邮件，警告诈骗邮件</li>
+          <li>告诉你谁在等回复、谁在询价</li>
+          <li>每天早上为你总结当天</li>
+          <li>把优惠券收在一处</li>
+          <li>发送你写的邮件，管理你的日历</li>
+          <li>每周：10 份 AI 回复草稿、15 个提问、5 个由邮件生成的日程或任务、5 次长对话摘要和 1 次旧邮件批量整理</li>
         </ul>
         <a class="btn btn-2" href="https://app.klorn.ai/login?mode=register">免费开始</a>
       </article>
       <article class="price feat">
-        <div class="phead"><span class="plan">Pro</span><span class="psub">你使用的所有账户</span></div>
-        <div class="amt">$29.99<small>/月</small></div>
-        <p class="pnote">7 天试用。可随时在应用内取消。</p>
+        <div class="phead"><span class="plan">Pro</span><span class="psub">Klorn 来做，你来确认</span></div>
+        <div class="amt" data-pro-price>$19.99<small>/月</small></div>
+        <p class="pnote">免费使用 14 天，无需银行卡。可随时在应用内取消。</p>
         <ul>
-          <li>包含 Free 的全部功能</li>
-          <li>由你批准后发送的回复草稿</li>
-          <li>多个邮箱账户</li>
-          <li>更高的每日 AI 预算</li>
+          <li>Free 的全部功能，不计每周次数</li>
+          <li>替你写好回复。除非你自己开启自动回复，否则每封回复发送前都由你确认</li>
+          <li>开启后自动清理广告邮件</li>
+          <li>一起照看你所有的邮箱、日历和文件</li>
+          <li>遵循你用自己的话写的规则</li>
+          <li>告诉你账单涨了多少、为什么涨</li>
+          <li>所有 AI 模型，由你选择</li>
+          <li>每周多得多的 AI，用量在设置中以 % 显示</li>
         </ul>
-        <a class="btn btn-1" href="https://app.klorn.ai/login?mode=register&amp;next=/billing">开始 Pro 试用</a>
+        <a class="btn btn-1" href="https://app.klorn.ai/login?mode=register">试用 Pro 14 天</a>
       </article>
-      <article class="price org">
-        <div class="phead"><span class="plan">企业版</span><span class="psub">与首批团队共同定价</span></div>
-        <div class="amt amt-ask">面议</div>
-        <p class="pnote">我们正在与首批企业客户一起确定价格——请介绍一下你的团队。</p>
+      <article class="price">
+        <div class="phead"><span class="plan">Max</span><span class="psub">适合邮件多、问题难的人</span></div>
+        <div class="amt" data-max-price>$49.99<small>/月</small></div>
+        <p class="pnote">可随时在应用内取消。</p>
         <ul>
-          <li>每位成员都享有 Pro 的全部功能</li>
-          <li>基于 AGPL-&#8288;3.0，在你自己的服务器上运行</li>
-          <li>为整个团队找出共同的空闲时间，与贵公司一起配置</li>
+          <li>Pro 的全部功能</li>
+          <li>每周 AI 用量是 Pro 的三倍</li>
+        </ul>
+        <a class="btn btn-2" href="https://app.klorn.ai/login?mode=register&amp;next=/billing">选择 Max</a>
+      </article>
+      <article class="price org price-wide">
+        <div class="phead"><span class="plan">公司方案</span><span class="psub">请写邮件告诉我们你的团队情况。</span></div>
+        <ul>
+          <li>每位成员都有 Pro 的全部功能</li>
+          <li>整个团队共享的 AI</li>
+          <li>需要时可在你自己的服务器上运行</li>
         </ul>
         <a class="btn btn-2" href="mailto:k0820086@gmail.com?subject=Klorn%20for%20companies">联系我们</a>
       </article>
@@ -110,39 +126,61 @@
     <div class="sec-head">
       <h2 id="compare-h">逐项对比各方案</h2>
     </div>
+    <fieldset class="plan-pick">
+      <legend>选择要看的方案</legend>
+      <label><input type="radio" name="compare-plan" value="1" checked><span>Free</span></label>
+      <label><input type="radio" name="compare-plan" value="2"><span>Pro</span></label>
+      <label><input type="radio" name="compare-plan" value="3"><span>Max</span></label>
+      <label><input type="radio" name="compare-plan" value="4"><span>公司方案</span></label>
+    </fieldset>
     <div class="table-scroll" tabindex="0" role="region" aria-labelledby="compare-h">
-    <table class="spec">
-      <thead><tr><th></th><th>Free</th><th>Pro</th><th>企业版</th></tr></thead>
+    <table class="spec spec-plans">
+      <thead><tr><th></th><th>Free</th><th>Pro</th><th>Max</th><th>公司方案</th></tr></thead>
       <tbody>
-        <tr><th>公开价格</th><td class="us"><strong>$0</strong>/月，无需信用卡</td><td class="us"><strong>$29.99</strong>/月</td><td class="us"><a href="mailto:k0820086@gmail.com?subject=Klorn%20for%20companies">面议</a></td></tr>
-        <tr><th>邮箱账户</th><td>一个</td><td>你使用的所有账户</td><td>每位成员的所有账户</td></tr>
-        <tr><th>五个分类</th><td>有</td><td>有</td><td>有</td></tr>
-        <tr><th>每封邮件都附理由</th><td>有</td><td>有</td><td>有</td></tr>
-        <tr><th>晨间简报和日历</th><td>有</td><td>有</td><td>有</td></tr>
-        <tr><th>根据你的邮件作答的助手</th><td>有</td><td>有</td><td>有</td></tr>
-        <tr><th>由你批准后发送的回复草稿</th><td>—</td><td>有</td><td>有</td></tr>
-        <tr><th>每日 AI 预算</th><td>较少的预算</td><td>更多的预算</td><td>整个团队共享</td></tr>
-        <tr><th>试用</th><td>—</td><td>7 天</td><td>请联系我们</td></tr>
-        <tr><th>为团队找出共同时间</th><td>—</td><td>—</td><td>与贵公司一起配置</td></tr>
+        <tr><th>价格</th><td class="us"><strong>$0</strong>/月，无需银行卡</td><td class="us"><strong data-pro-price>$19.99</strong>/月</td><td class="us"><strong data-max-price>$49.99</strong>/月</td><td class="us"><a href="mailto:k0820086@gmail.com?subject=Klorn%20for%20companies">写邮件给我们</a></td></tr>
+        <tr><th>邮箱账户</th><td>一个</td><td>你的所有账户</td><td>你的所有账户</td><td>每位成员的所有账户</td></tr>
+        <tr><th>邮件分类并说明原因</th><td>有</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>紧急邮件提醒、诈骗警告</th><td>有</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>谁在等回复、谁在询价</th><td>有</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>每天早上总结当天</th><td>有</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>发送你写的邮件、自己添加日程</th><td>有</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>替你写好的回复</th><td>每周 10 份</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>向助手提问</th><td>每周 15 个</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>由邮件生成的日程和任务</th><td>每周 5 个</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>长对话摘要</th><td>每周 5 次</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>旧邮件批量整理</th><td>每周 1 次</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>自动回复和自动清理</th><td>—</td><td>由你开启</td><td>由你开启</td><td>由你开启</td></tr>
+        <tr><th>用自己的话写的规则</th><td>—</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>上涨的账单</th><td>告诉你涨了</td><td>涨了多少、为什么</td><td>涨了多少、为什么</td><td>涨了多少、为什么</td></tr>
+        <tr><th>每周的 AI</th><td>少量</td><td>多得多</td><td>Pro 的三倍</td><td>团队共享</td></tr>
+        <tr><th>AI 模型</th><td>Claude Haiku</td><td>全部，由你选择</td><td>全部，由你选择</td><td>全部，由你选择</td></tr>
+        <tr><th>使用自己的 AI 密钥</th><td>有</td><td>有</td><td>有</td><td>有</td></tr>
+        <tr><th>为团队找出共同时间</th><td>—</td><td>—</td><td>—</td><td>与贵公司一起配置</td></tr>
       </tbody>
     </table>
     </div>
-    <p class="caveat">企业版的价格正在与首批企业客户一起确定——<a href="mailto:k0820086@gmail.com?subject=Klorn%20for%20companies">请介绍一下你的团队</a>。基于 AGPL-&#8288;3.0 在你自己的服务器上运行 Klorn 的方法，请见<a href="/zh/self-host/">自托管页面</a>。</p>
+    <p class="caveat">公司方案没有固定价格：<a href="mailto:k0820086@gmail.com?subject=Klorn%20for%20companies">请写邮件介绍你的团队</a>。基于 AGPL-&#8288;3.0 在你自己的服务器上运行 Klorn 的方法，请见<a href="/zh/self-host/">自托管页面</a>。</p>
   </div>
 </section>
 
 <section class="sec" id="details" aria-labelledby="details-h">
   <div class="wrap">
     <div class="sec-head">
-      <h2 id="details-h">细则，说清楚</h2>
+      <h2 id="details-h">值得了解</h2>
     </div>
     <div class="prose">
-      <h3>为什么要设每日 AI 预算</h3>
-      <p>把邮件分进各个分类并为每封邮件附上理由，运行成本很低，所以一直免费。起草回复才是真正产生 AI 费用的部分，所以放在 Pro 里。每日 AI 预算让分拣可以保持免费，又不会产生没有上限的账单：当天的 AI 预算用完后，分拣会在不使用 AI 的情况下继续，而不是继续增加费用；失控的循环会被停止，不会计费。</p>
-      <h3>使用你自己的密钥</h3>
-      <p>Pro 方案可以使用你自己的模型密钥：让 Klorn 用你的密钥，而不是我们的。自托管部署可以使用任意密钥或本地模型，运行的是同一个分类器、同样的限制；自托管不是二等方案。</p>
-      <h3>取消</h3>
-      <p>可随时在应用内取消。退款条款见<a href="https://app.klorn.ai/refund">退款政策</a>。价格以美元计。</p>
+      <h3>一周的用量用完了会怎样？</h3>
+      <p>分类、提醒和诈骗警告照常进行。用完的功能会等到新的一周，Klorn 会告诉你是哪一天。你正在写的内容会保留。</p>
+      <h3>14 天免费是怎么回事？</h3>
+      <p>每个账户都可以免费使用一次完整的 Pro，为期 14 天，无需银行卡。结束前两天我们会通知你。之后账户自动变为 Free，不会产生费用。</p>
+      <h3>可以在 Pro 和 Max 之间更换吗？</h3>
+      <p>可以，随时在应用内更换。同意之前你会先看到费用。升级只计算当月剩余的天数。</p>
+      <h3>可以使用哪些 AI 模型？</h3>
+      <p>免费版使用 Claude Haiku。Pro、Max、企业方案以及 14 天的 Pro 期间，你可以为每种工作从所有模型中选择。越强的模型，每周额度用得越快，Klorn 会在每个模型旁边显示快多少。</p>
+      <h3>可以使用我自己的 AI 密钥吗？</h3>
+      <p>可以，所有方案都行。AI 费用由你的密钥支付，你可以选择该密钥提供的任何模型。方案包含的功能不变。如果你自己运行 Klorn，可以使用任意密钥或本地模型。</p>
+      <h3>如何取消？</h3>
+      <p>可随时在应用内取消。在已付费的时间结束前，方案保持不变。退款条款见<a href="https://app.klorn.ai/refund">退款政策</a>。价格以美元计。</p>
     </div>
     <div class="actions actions-left">
       <a class="btn btn-1" href="https://app.klorn.ai/login?mode=register">免费开始</a>
