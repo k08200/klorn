@@ -139,7 +139,7 @@ export function RulesSection() {
         >
           {compiling ? t("settings.rules.compiling") : t("settings.rules.compile")}
         </button>
-        {proGated && <ProFeatureNotice />}
+        {proGated && <ProFeatureNotice messageKey="proFeature.rules" />}
       </div>
 
       {proposals && (

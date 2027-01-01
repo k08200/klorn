@@ -310,7 +310,7 @@ function ActionCard({
         <>
           {decideError &&
             (isEntitlementRefusal(decideError) ? (
-              <ProFeatureNotice className="mt-3" />
+              <ProFeatureNotice messageKey="proFeature.approve" className="mt-3" />
             ) : (
               <p role="alert" className="mt-3 text-role-meta text-state-danger-ink">
                 {writeFailure(

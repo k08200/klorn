@@ -1316,7 +1316,9 @@ function EmailDetailView() {
                     ) : null,
                   analysis: (
                     <>
-                      {proGate === "summary" && <ProFeatureNotice className="mb-3" />}
+                      {proGate === "summary" && (
+                        <ProFeatureNotice messageKey="proFeature.summary" className="mb-3" />
+                      )}
                       <KlornAnalysis
                         quiet
                         summaryInBrief={mailV3}
@@ -1582,7 +1584,7 @@ function EmailDetailView() {
               </section>
             ) : null}
 
-            {proGate === "summary" && <ProFeatureNotice />}
+            {proGate === "summary" && <ProFeatureNotice messageKey="proFeature.summary" />}
             <KlornAnalysis
               email={email}
               onPriorityChange={(priority) =>

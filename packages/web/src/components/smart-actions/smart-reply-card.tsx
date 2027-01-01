@@ -56,7 +56,8 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
   const shown = draft.data;
   if (!shown) {
     if (draft.isError) {
-      if (isEntitlementRefusal(draft.error)) return <ProFeatureNotice className="mt-2" />;
+      if (isEntitlementRefusal(draft.error))
+        return <ProFeatureNotice messageKey="proOffer.replyDrafts" className="mt-2" />;
       if (isTasteUsed(draft.error)) {
         return <p className="mt-2 text-role-body text-ink-2">{t("taste.usedUp")}</p>;
       }
@@ -120,7 +121,7 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
       <p className="mt-2 text-role-caption text-ink-mid">{t("smartActions.reply.approval")}</p>
       {send.isError &&
         (isEntitlementRefusal(send.error) ? (
-          <ProFeatureNotice className="mt-2" />
+          <ProFeatureNotice messageKey="proOffer.replyDrafts" className="mt-2" />
         ) : (
           <p className="mt-2 text-state-danger-ink" role="alert">
             {t(replySendErrorKey(send.error))}

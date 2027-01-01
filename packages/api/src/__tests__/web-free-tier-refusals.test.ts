@@ -168,7 +168,11 @@ const LOCALES = { en, ko, zh } as const;
 
 describe("free-tier copy", () => {
   const NEW_KEYS = [
-    "proFeature.title",
+    "proFeature.approve",
+    "proFeature.calendar",
+    "proFeature.rules",
+    "proFeature.apiKeys",
+    "proFeature.summary",
     "proFeature.upgrade",
     "proFeature.byok",
     "proFeature.drive",

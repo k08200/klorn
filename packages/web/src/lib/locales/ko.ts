@@ -2350,10 +2350,14 @@ const ko: Record<string, string> = {
     "무료 요금제에서는 24시간 동안 {limit}명에게 보낼 수 있습니다. 이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있습니다. 나중에 다시 시도하세요.",
   "ownSend.unavailable":
     "이 메일은 보내지 않았습니다. 쓰신 글은 그대로 있습니다. 잠시 후 다시 시도하세요.",
-  "proFeature.title": "Pro 기능입니다.",
-  "proFeature.upgrade": "업그레이드",
-  "proFeature.byok": "내 모델 키는 Pro에서 사용할 수 있습니다.",
-  "proFeature.drive": "Google Drive 연결은 Pro 기능입니다.",
+  "proFeature.approve": "어시스턴트가 제안한 일을 승인해서 맡기는 것은 Pro에 포함됩니다.",
+  "proFeature.calendar": "Klorn에서 일정을 추가하고 바꾸는 것은 Pro에 포함됩니다.",
+  "proFeature.rules": "말로 쓴 규칙대로 메일을 정리하는 것은 Pro에 포함됩니다.",
+  "proFeature.apiKeys": "다른 앱을 Klorn에 연결하는 것은 Pro에 포함됩니다.",
+  "proFeature.summary": "긴 대화를 요약하는 것은 Pro에 포함됩니다.",
+  "proFeature.upgrade": "Pro 보기",
+  "proFeature.byok": "내 AI 키를 쓰는 것은 Pro에 포함됩니다.",
+  "proFeature.drive": "Google Drive의 파일까지 함께 챙기는 것은 Pro에 포함됩니다.",
   "proFeature.threadBrief":
     "Pro에서는 이 메일이 지금 온 이유와 보낸 사람과의 지난 대화를 함께 보여줍니다.",
   "proFeature.chatModel":

@@ -10,11 +10,12 @@ import { useT } from "../lib/i18n";
  * connect sections keep their own MailAccountProGate.
  */
 export function ProFeatureNotice({
-  messageKey = "proFeature.title",
+  messageKey,
   className = "",
   id,
 }: {
-  messageKey?: string;
+  /** Names the thing that was asked for, as the price page does. */
+  messageKey: string;
   className?: string;
   /** For a field that is described by this notice. */
   id?: string;

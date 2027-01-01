@@ -236,7 +236,7 @@ export function SendCard({
           {error}
         </p>
       )}
-      {needsPlan && <ProFeatureNotice />}
+      {needsPlan && <ProFeatureNotice messageKey="ownSend.pro" />}
       <div className="ph-actions">
         {/* In the row that stays in sight: above it, the row would cover the line. */}
         <SendWaiting sending={sending} className="w-full" />

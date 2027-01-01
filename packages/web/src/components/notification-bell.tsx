@@ -758,7 +758,9 @@ export default function NotificationBell({
                   : {})}
                 className="flex-1 overflow-y-auto overscroll-contain"
               >
-                {approveProGated && <ProFeatureNotice className="m-3" />}
+                {approveProGated && (
+                  <ProFeatureNotice messageKey="proFeature.approve" className="m-3" />
+                )}
                 {notifications.length === 0 ? (
                   <p className="border-t border-line py-8 text-center text-role-body text-ink-dim">
                     {t("notif.empty")}

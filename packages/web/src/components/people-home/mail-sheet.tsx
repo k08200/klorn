@@ -541,7 +541,9 @@ function AnswerSide({
             </button>
           </div>
         )}
-        {writing === null && !warning && !answers.isFetching && needsPlan && <ProFeatureNotice />}
+        {writing === null && !warning && !answers.isFetching && needsPlan && (
+          <ProFeatureNotice messageKey="proOffer.replyDrafts" />
+        )}
         {/* Nothing to answer with until the sender has been checked. */}
         {writing === null && !caution.isLoading && (
           <div className="ph-actions ph-actions-quiet">
