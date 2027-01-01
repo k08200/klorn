@@ -5,6 +5,7 @@
  */
 
 import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
+import { learnedLine } from "./learning-words.js";
 
 type Words = Readonly<Record<"ko" | "en" | "zh", string>>;
 
@@ -369,16 +370,16 @@ const WHY: Readonly<Record<string, Words>> = {
     en: "You said you would do this",
     zh: "这是你答应要做的",
   },
+  said: {
+    ko: "알려 주신 대로 뒀어요",
+    en: "Kept here, as you said",
+    zh: "按你说的放在这里",
+  },
   moved: { ko: "직접 옮겼어요", en: "You moved it here", zh: "由你移到这里" },
   rule: {
     ko: "이 보낸 사람에게 정해 둔 규칙대로 두었어요",
     en: "Your rule for this sender put it here",
     zh: "按你为此发件人设的规则放在这里",
-  },
-  learned: {
-    ko: "전에 옮긴 대로 뒀어요",
-    en: "Placed as you moved it before",
-    zh: "按你之前的移动放在这里",
   },
   closed: { ko: "완료로 표시했어요", en: "You marked it done", zh: "由你标记为完成" },
 };
@@ -390,7 +391,7 @@ const WEEKDAY_LOCALE = { ko: "ko-KR", en: "en-US", zh: "zh-CN" } as const;
 /** null for a reason this version does not know. */
 export function whyLine(reason: string, language?: string | null): string | null {
   const words = Object.hasOwn(WHY, reason) ? WHY[reason] : undefined;
-  return words?.[toShippedLanguage(language)] ?? null;
+  return words?.[toShippedLanguage(language)] ?? learnedLine(reason, language);
 }
 
 /** The owner's own mail got no answer: since when, and what could be done. */
