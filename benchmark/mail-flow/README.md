@@ -699,6 +699,17 @@ consent, "Still good for 2 tomorrow?".
 that must stay. A blind reader found 98 of 101 right; two of the three left out a sentence, which holds the mail now, and
 for the third the key looks wrong (`17-m463`).
 
+### Times set 37 (unseen, paid, $0.090): passed, the first of two
+
+40 mails, all read, code of commit e4a9bf465: of 20 that may be answered 13 were sent, **12 of them right; 0 of the 20
+that must stay**. Of 5 wanted appointment replies 4 lie ready. One more unseen set has to pass **with this very code**.
+
+Not right: a Monday offered to an office whose earlier mail says "Tuesday to Friday, closed on Mondays" (`m150`). Held
+without need: `m906` ("dust has settled" taken for a settlement), `m283` and `m571` (they arrange it for a third person, but
+ask for the owner's time), `m329` ("this Friday or next Monday"), `m864` (two zones read), `m260` (two spans on one
+day), `m632` (not read). These are left as they are until the second set has been run; a change now would begin the
+count anew.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same
