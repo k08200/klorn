@@ -43,7 +43,7 @@ export function sweepPasses(sweep: string) {
         keep(userId, pass);
         return pass;
       } catch (err) {
-        logDbFailure(`[SWEEP-PASS] ${sweep} not read`, err);
+        logDbFailure("[SWEEP-PASS] not read", err, { ids: { sweep } });
         return undefined;
       }
     },
@@ -64,7 +64,7 @@ export function sweepPasses(sweep: string) {
           select: { sweep: true },
         });
       } catch (err) {
-        logDbFailure(`[SWEEP-PASS] ${sweep} not saved`, err);
+        logDbFailure("[SWEEP-PASS] not saved", err, { ids: { sweep } });
       }
     },
 

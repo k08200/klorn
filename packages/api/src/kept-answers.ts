@@ -41,7 +41,7 @@ async function versionOf<T>({ name, versions }: Question<T>): Promise<string | u
     );
     return rows[0]?.version;
   } catch (err) {
-    logDbFailure(`[KEPT-ANSWERS] no version of ${name}`, err);
+    logDbFailure("[KEPT-ANSWERS] no version", err, { ids: { name } });
     return undefined;
   }
 }

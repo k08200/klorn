@@ -867,10 +867,37 @@ function unjudged(db: FakeDb, values: unknown[]): Row[] {
     .map(({ id }) => ({ id }));
 }
 
+/** The acted page of judge/attention-aging.ts; its SQL has a Postgres test. */
+const ACTED_PAGE_START =
+  'WITH page AS ( SELECT "id", "userId", "sourceId" FROM "AttentionItem" ' +
+  `WHERE "status" = 'OPEN' AND "source" = 'EMAIL' `;
+
+function actedPage(db: FakeDb, values: unknown[]): Row[] {
+  const [after, , take, folders] = values as [string | null, string | null, number, string[]];
+  const id = (row: Row) => String(row.id);
+  const page = (db.tables.attentionItem ?? [])
+    .filter((r) => r.status === "OPEN" && r.source === "EMAIL")
+    .filter((r) => after === null || id(r) > after)
+    .sort((a, b) => (id(a) < id(b) ? -1 : 1))
+    .slice(0, take);
+  const live = (item: Row) =>
+    (db.tables.emailMessage ?? []).some(
+      (mail) =>
+        mail.id === item.sourceId &&
+        mail.userId === item.userId &&
+        (mail.labels as string[]).some((label) => folders.includes(label)),
+    );
+  const actedIds = page.filter((item) => !live(item)).map(id);
+  return [{ read: page.length, lastId: page.at(-1)?.id ?? null, actedIds }];
+}
+
 async function queryRaw(db: FakeDb, statement: unknown): Promise<Row[]> {
   const { text, values } = statement as { text?: string; values?: unknown[] };
   if (typeof text === "string" && normalisedSql(text) === UNJUDGED_SQL) {
     return unjudged(db, values ?? []);
+  }
+  if (typeof text === "string" && normalisedSql(text).startsWith(ACTED_PAGE_START)) {
+    return actedPage(db, values ?? []);
   }
   if (typeof text !== "string" || normalisedSql(text) !== CHANGED_ROWS_SQL) {
     throw new Error(`fake-db: unsupported raw query: ${String(text)}`);
