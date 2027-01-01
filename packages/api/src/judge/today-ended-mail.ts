@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
+import { keptAnswer } from "../kept-answers.js";
 import { isVerificationSubject } from "../mail/verification-code.js";
 import { todayEndedMailEnabled } from "../ops/feature-flags.js";
 import { captureDbFailure } from "../report-db-failure.js";
@@ -17,6 +18,7 @@ import { usableDueString } from "./v3/due-source.js";
 
 /** Codes stop working within minutes; an hour leaves room for the slow ones. */
 export const CODE_MAIL_TODAY_MS = 60 * 60_000;
+const HOUR_MS = 60 * 60_000;
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -50,6 +52,41 @@ export function isEndedMail(facts: unknown, subject: string, receivedAt: Date, n
   return allDuesPast(facts.asks, now);
 }
 
+type MaybeEnded = { id: string; subject: string; receivedAt: Date; facts: unknown };
+
+/**
+ * The mail whose facts could say so, from the full hour before `since` on: kept
+ * in memory while none of it changed (kept-answers.ts), for every open app asks
+ * for it each minute.
+ */
+function maybeEndedMail(userId: string, since: Date): Promise<readonly MaybeEnded[]> {
+  const from = new Date(Math.floor(since.getTime() / HOUR_MS) * HOUR_MS);
+  const source = Prisma.sql`
+    FROM "EmailMessage" e
+    JOIN "AttentionFacts" f
+      ON f."userId" = e."userId" AND f."source" = 'EMAIL' AND f."sourceId" = e."id"
+    WHERE e."userId" = ${userId}
+      AND e."receivedAt" >= (${from}::timestamptz AT TIME ZONE 'UTC')
+      AND (
+        f."facts"->'transaction'->>'kind' = 'code'
+        OR (f."facts"->>'kind' = 'promotion' AND f."facts"->'asks' <> '[]'::jsonb)
+      )`;
+  return keptAnswer({
+    userId,
+    name: "maybe-ended-mail",
+    versions: [
+      Prisma.sql`SELECT ${from.toISOString()}::text || COALESCE(string_agg(
+        concat_ws(' ', e."id", e."updatedAt", f."updatedAt"), ',' ORDER BY e."id"), '') ${source}`,
+    ],
+    load: async () => ({
+      whole: true,
+      answer: await prisma.$queryRaw<MaybeEnded[]>(Prisma.sql`
+        SELECT e."id" AS id, e."subject" AS subject, e."receivedAt" AS "receivedAt", f."facts" AS facts
+        ${source}`),
+    }),
+  });
+}
+
 /**
  * The user's ended mail received since `since`. Fail-soft: a failed read is
  * reported and leaves nothing out, it never fails Today. No query while
@@ -58,23 +95,12 @@ export function isEndedMail(facts: unknown, subject: string, receivedAt: Date, n
 export async function endedMailIds(userId: string, since: Date, now: Date): Promise<string[]> {
   if (!todayEndedMailEnabled()) return [];
   try {
-    const rows = await prisma.$queryRaw<
-      Array<{ id: string; subject: string; receivedAt: Date; facts: unknown }>
-    >(
-      Prisma.sql`
-      SELECT e."id" AS id, e."subject" AS subject, e."receivedAt" AS "receivedAt", f."facts" AS facts
-      FROM "EmailMessage" e
-      JOIN "AttentionFacts" f
-        ON f."userId" = e."userId" AND f."source" = 'EMAIL' AND f."sourceId" = e."id"
-      WHERE e."userId" = ${userId}
-        AND e."receivedAt" >= ${since}
-        AND (
-          f."facts"->'transaction'->>'kind' = 'code'
-          OR (f."facts"->>'kind' = 'promotion' AND f."facts"->'asks' <> '[]'::jsonb)
-        )`,
-    );
+    const rows = await maybeEndedMail(userId, since);
     return rows
-      .filter(({ facts, subject, receivedAt }) => isEndedMail(facts, subject, receivedAt, now))
+      .filter(
+        ({ facts, subject, receivedAt }) =>
+          receivedAt >= since && isEndedMail(facts, subject, receivedAt, now),
+      )
       .map(({ id }) => id);
   } catch (err) {
     captureDbFailure("[TODAY] ended mail lookup failed", err, {

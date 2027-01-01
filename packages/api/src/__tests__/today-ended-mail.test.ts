@@ -138,16 +138,18 @@ describe("mail whose moment has passed", () => {
   });
 
   it("answers the ended ids only, and none when the read fails", async () => {
-    mocks.queryRaw.mockResolvedValueOnce([
+    mocks.queryRaw.mockResolvedValueOnce([{ version: "1" }]).mockResolvedValueOnce([
       { id: "ended", subject: "Sale", receivedAt: minutesAgo(9000), facts: offer(PAST) },
       { id: "old-code", subject: CODE_SUBJECT, receivedAt: minutesAgo(90), facts: code() },
       { id: "bought", subject: "Your codes", receivedAt: minutesAgo(90), facts: code() },
       { id: "fresh-code", subject: CODE_SUBJECT, receivedAt: minutesAgo(1), facts: code() },
     ]);
     expect(await endedMailIds("user", minutesAgo(10_000), NOW)).toEqual(["ended", "old-code"]);
-    const { strings } = mocks.queryRaw.mock.calls[0]?.[0] as { strings: string[] };
+    const { strings } = mocks.queryRaw.mock.calls[1]?.[0] as { strings: string[] };
     expect(strings.join("?")).toContain(`e."subject" AS subject`);
-    mocks.queryRaw.mockRejectedValueOnce(new Error("db down"));
+    mocks.queryRaw
+      .mockRejectedValueOnce(new Error("db down"))
+      .mockRejectedValueOnce(new Error("db down"));
     expect(await endedMailIds("user", minutesAgo(10_000), NOW)).toEqual([]);
     expect(mocks.capture).toHaveBeenCalledTimes(1);
   });
