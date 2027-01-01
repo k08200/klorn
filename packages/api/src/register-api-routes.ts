@@ -26,6 +26,7 @@ import { calendarRsvpRoutes } from "./routes/calendar-rsvp.js";
 import { chatConversationRoutes } from "./routes/chat-conversations.js";
 import { chatMailActionRoutes } from "./routes/chat-mail-actions.js";
 import { chatRoutes } from "./routes/chat-pending-actions.js";
+import { checklistRoutes } from "./routes/checklist.js";
 import { commitmentRoutes } from "./routes/commitments.js";
 import { registerCoreRoutes } from "./routes/core.js";
 import { couponRoutes } from "./routes/coupons.js";
@@ -164,6 +165,8 @@ export async function registerApiRoutes(app: FastifyInstance): Promise<void> {
   await app.register(emailSchedulingRoutes, { prefix: "/api/email" });
   // Coupons kept from mail (COUPON_KEEP_ENABLED, dark while off).
   await app.register(couponRoutes, { prefix: "/api/coupons" });
+  // The checklist (CHECKLIST_ENABLED, dark while off).
+  await app.register(checklistRoutes, { prefix: "/api/checklist" });
   // Bills higher than usual (BILL_COMPARE_ENABLED, dark while off).
   await app.register(billRoutes, { prefix: "/api/bills" });
   // Klorn's own lines about an open mail (dark while every part is off).

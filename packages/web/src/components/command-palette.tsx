@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { useAuth } from "../lib/auth";
+import { CHECKLIST_HREF } from "../lib/checklist";
 import {
   ASSISTANT_ACTIVITY,
   ASSISTANT_BRIEFING,
@@ -93,6 +94,15 @@ function LegacyCommandPalette() {
           }))
       : [];
 
+  const checklistCommands: Command[] = user?.checklist
+    ? [
+        {
+          id: "checklist",
+          label: t("checklist.open"),
+          action: () => router.push(CHECKLIST_HREF),
+        },
+      ]
+    : [];
   // UNIFIED_HOME: Today is the first destination and the approval surface is
   // named Approvals; otherwise the list is what it was.
   const homeCommands: Command[] = unifiedHome
@@ -143,6 +153,7 @@ function LegacyCommandPalette() {
 
   const commands: Command[] = [
     ...homeCommands,
+    ...checklistCommands,
     {
       id: "mail",
       label: t("commandPalette.mail"),

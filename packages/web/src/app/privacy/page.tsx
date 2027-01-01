@@ -24,6 +24,13 @@ const GIFTS_AND_BILLS_KEPT = {
   zh: "如果邮件送给您优惠券、余额或礼品卡，或账单明显高于之前几次，Klorn 会保留发件人、优惠价值或两次账单金额，以及优惠码和最后有效日，以便向您展示，并在优惠券到期前提醒您：账单保留 30 天，优惠券最多保留一年，若最后有效日更晚则保留到该日。您在 Klorn 中删除该邮件或将其举报为垃圾邮件时，这些内容会立即删除，删除您的数据时也会一并删除；如果您已将其标记为完成，则在同一期限内只保留优惠券的单向指纹或邮件的内部 ID，以免它再次出现。",
 } as const;
 
+/** The checklist (CHECKLIST_ENABLED). */
+const CHECKLIST_KEPT = {
+  en: "A checklist item keeps its title (which may be the mail's subject), its time and which mail it came from, until you delete it, even if the mail is deleted. It is also deleted with your data.",
+  ko: "체크리스트 항목은 제목(메일 제목일 수 있음), 시간, 어느 메일에서 왔는지를 삭제할 때까지 보관하며, 그 메일을 삭제해도 남습니다. 데이터를 삭제할 때도 함께 삭제됩니다.",
+  zh: "清单中的事项会保留标题（可能是邮件主题）、时间以及来自哪封邮件，直到您将其删除；即使该邮件已被删除也会保留。删除您的数据时也会一并删除。",
+} as const;
+
 const updatedAt = "January 1, 2027";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
@@ -620,6 +627,15 @@ export default function PrivacyPage() {
                 </span>
                 <span lang="zh" className="mt-2 block">
                   {GIFTS_AND_BILLS_KEPT.zh}
+                </span>
+              </li>
+              <li>
+                <strong className="text-ink">Your checklist.</strong> {CHECKLIST_KEPT.en}
+                <span lang="ko" className="mt-2 block">
+                  {CHECKLIST_KEPT.ko}
+                </span>
+                <span lang="zh" className="mt-2 block">
+                  {CHECKLIST_KEPT.zh}
                 </span>
               </li>
               <li>

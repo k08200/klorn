@@ -7,6 +7,7 @@ import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { AiAllowanceBanner } from "../ai-allowance-banner";
 import { AlertHealthBanner } from "../alert-health-banner";
+import { ChecklistBlock } from "../checklist/home-block";
 import { UndoSendToast } from "../mail/undo-send-toast";
 import { MailTidyNotice } from "../mail-tidy-notice";
 import { TrialEndingBanner } from "../trial-ending-banner";
@@ -79,6 +80,7 @@ export function PeopleHome() {
         <MailTidyNotice summary quiet />
         {scam.notice}
       </div>
+      <ChecklistBlock brief={selected !== null && selected !== undefined} />
       {selected?.side === "me" && <MailSheet key={selected.key} person={selected} scam={scam} />}
       {selected?.side === "them" && <WaitingSheet key={selected.key} person={selected} />}
       {!selected && <QuietSheet people={people} />}

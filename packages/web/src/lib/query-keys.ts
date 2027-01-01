@@ -44,6 +44,11 @@ export const queryKeys = {
     all: ["teams"] as const,
     list: () => ["teams", "list"] as const,
   },
+  // The checklist (CHECKLIST_ENABLED).
+  checklist: {
+    all: ["checklist"] as const,
+    list: () => ["checklist", "list"] as const,
+  },
   tasks: {
     all: ["tasks"] as const,
     list: () => ["tasks", "list"] as const,
