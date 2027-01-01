@@ -47,6 +47,7 @@ import { mailFacts } from "../judge/v3/mail-facts.js";
 import { updatedAtVersion } from "../kept-rows.js";
 import { extractEmailAddress } from "../mail/email-address.js";
 import { senderEmail } from "../notify/notification-format.js";
+import { sweepPasses } from "../sweep-pass.js";
 import { findDuePhrase } from "./commitment-due.js";
 import { updateCommitment, upsertCommitment } from "./commitments.js";
 import { dueDigestOpenTo } from "./due-digest-flag.js";
@@ -227,13 +228,13 @@ const lastSyncAt = new Map<string, number>();
 const FULL_PASS_MS = DAY_MS;
 /** Rows written while the last pass ran, or by a server whose clock is a little behind. */
 const PASS_OVERLAP_MS = 10 * 60_000;
-/** The last passes that succeeded, per user. In memory: a new process starts with a full one. */
-const lastPasses = new Map<string, { startedAt: number; fullAt: number }>();
+/** Raise the number when a mail nobody touched would now give other rows. */
+const passes = sweepPasses("ask-commitments:1");
 
-/** Test seam: the cooldown and the last passes are module state. */
+/** Test seam: the cooldown and the kept passes are module state. */
 export function resetAskSyncThrottleForTests(): void {
   lastSyncAt.clear();
-  lastPasses.clear();
+  passes.forgetForTests();
 }
 
 /** syncAskCommitments at most once per user per cooldown; 0 when throttled or off. */
@@ -458,15 +459,14 @@ async function writeMailAsks(
 export async function syncAskCommitments(userId: string, now = new Date()): Promise<number> {
   if (!dueDigestOpenTo(userId)) return 0;
   const startedAt = Date.now();
-  const last = lastPasses.get(userId);
+  const last = await passes.last(userId);
   const full = !last || startedAt - last.fullAt >= FULL_PASS_MS;
   const written = await writeAsks(
     userId,
     await loadAskDrafts(userId, now, full ? undefined : new Date(last.startedAt - PASS_OVERLAP_MS)),
   );
   // Only after it is written: a pass that failed is done again, from where it began.
-  if (lastPasses.size >= SYNC_TRACKED_USERS_MAX) lastPasses.clear();
-  lastPasses.set(userId, { startedAt, fullAt: full ? startedAt : last.fullAt });
+  await passes.note(userId, { startedAt, fullAt: full ? startedAt : last.fullAt });
   return written;
 }
 
