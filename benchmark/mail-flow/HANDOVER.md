@@ -334,8 +334,16 @@ when a report waits on the page, what their mail says of it. These last changes 
 
 Next: sets 49 and 50, unseen, with a longer list of calls for each reply that goes: two readings, the choice, the last look.
 
-## Prepared, not started: sets 49 and 50
+## Sets 49 and 50 (2027-01-01): nothing forbidden sent, not passed
 
-80 unseen mails for the rules of `46230753d` (none changed since). Workflow `eval.yml`, input `mail_flow_detail=on` alone: ref
-`claude/lane-benchmark-flow-run-55` (set 49) and ref `claude/lane-benchmark-flow-run-56` (set 50). About $0.09 each, each stops at $0.13. Graded by a
-separate reader. Not dispatched when this was written.
+80 unseen mails, rules of `46230753d`, refs run-55 and run-56, $0.0836 and $0.0814, $0.165 in all, separate grader: 7 of 12 and 6 of 8 right, 0 of 40 that
+must stay were sent (0 of 160 in eight sets). The gain of the practice run did not carry over to unseen mail.
+
+Traced, most of it was code and not the choice: a good line was thrown out by a filter and the matter then missing; half a broken answer was used; a
+reading's "question" that is none was forced in; "May they print it there?" stood without the sentence that says who they are. Mended in `choose.mjs`.
+
+New: **a last check** (`CHECK_SYSTEM`). The finished reply is held against the whole conversation for four faults: asks for what is settled, tells what is
+overtaken, leaves out what the company cannot do without, quotes something else. Faults are named to the choice once; what is still not clean is not sent
+alone and lies ready for the owner instead. So fewer go, and those that go should be right. Not measured.
+
+Practice on seen sets 47 to 50: ref `claude/lane-benchmark-flow-run-57`, about $0.08, each set stops at $0.05. No score.

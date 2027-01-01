@@ -50,8 +50,10 @@ test("thanks: no question, no order and no old promise is quoted as settled", ()
   const mails = [M("m1", "2027-03-01", "out", "The fee was taken twice."), M("m2", "2027-03-03", "in", "We will pay it back. Please switch it off and on. The fee was paid back.")];
   const plan = { kind: "thanks", solved: ["The bow is insured."] };
   const pool = poolOf(plan, ctx(mails));
-  const each = ["We will", "Please switch", "was paid back", "bow is insured", "delighted"].map((x) => pick(pool, x).points[0]);
-  assert.equal(choose(plan, { points: each }, ctx(mails)), true);
+  const at = (x) => pick(pool, x).points[0];
+  // A matter whose line is an old promise, an order or praise has none: the rules quote then.
+  for (const x of ["We will", "Please switch", "delighted"]) assert.equal(choose({ ...plan }, { points: [at("bow is insured"), at(x)] }, ctx(mails)), false, x);
+  assert.equal(choose(plan, { points: [at("was paid back"), at("bow is insured")] }, ctx(mails)), true);
   assert.deepEqual(plan.chosen.map((x) => x.text), ["The fee was paid back.", "The bow is insured."]);
   assert.match(render(plan, ctx(mails)), /- “The fee was paid back\.”\n- “The bow is insured\.”/);
 });
@@ -65,4 +67,15 @@ test("thanks: one sentence that names every matter is enough, and the frame of a
   assert.equal(choose(plan, { points: [pick(pool, "With that").points[0], pick(pool, "sheet").points[0]] }, c), true);
   assert.equal(plan.chosen.length, 1);
   assert.match(plan.chosen[0].text, /^With that, all three/);
+});
+
+test("a broken answer is not used in part, and a sentence that leans takes the one before it along", () => {
+  const mails = [M("m1", "2027-03-01", "out", "The fee was wrong.\nFour singers live in Norway. May they print it there?")];
+  const plan = { kind: "ask_again", open: [{ mail: "m1", words: "The fee was wrong.", answer: null }, { mail: "m1", words: "May they print it there?", answer: null }] };
+  const pool = poolOf(plan, ctx(mails));
+  // What is no question is never forced in, even when a reading took it for one.
+  assert.deepEqual(listFor(plan, pool).must, [no(pool, "May they")]);
+  assert.equal(choose(plan, { points: [pick(pool, "May they").points[0], "what"] }, ctx(mails)), false);
+  assert.equal(choose(plan, pick(pool, "May they"), ctx(mails)), true);
+  assert.equal(plan.chosen[0].text, "Four singers live in Norway. May they print it there?");
 });

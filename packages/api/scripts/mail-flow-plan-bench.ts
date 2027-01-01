@@ -9,7 +9,7 @@
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --run --cap-usd=0.2
  */
 import { readFileSync } from "node:fs";
-import { CHOOSES, choose, listFor, poolOf } from "../../../benchmark/mail-flow/choose.mjs";
+import { CHOOSES, choose, listFor, poolOf, wellFormed } from "../../../benchmark/mail-flow/choose.mjs";
 import { letter, stillUnanswered } from "../../../benchmark/mail-flow/letter.mjs";
 import { keepLimits } from "../../../benchmark/mail-flow/limits.mjs";
 import { tidy } from "../../../benchmark/mail-flow/tidy.mjs";
@@ -37,6 +37,8 @@ import {
   LIMITS_SYSTEM,
   LAST_FORMAT,
   LAST_SYSTEM,
+  CHECK_FORMAT,
+  CHECK_SYSTEM,
   CHOOSE_FORMAT,
   CHOOSE_SYSTEM,
   LETTER_FORMAT,
@@ -108,8 +110,12 @@ async function ask(
 
 const saved: Record<
   string,
-  { plan: Reading | null; second: Reading | null; last?: Reading | null; limits?: unknown; letter?: unknown; choice?: unknown }
+  { plan: Reading | null; second: Reading | null; last?: Reading | null; limits?: unknown; letter?: unknown; choice?: unknown; check?: unknown }
 > | null = arg("answers", "") ? JSON.parse(readFileSync(arg("answers", ""), "utf8")) : null;
+
+type Fault = { kind: string; words: string; why: string };
+/** The reply lies ready, and the owner looks at it: the last check found something. */
+const NOT_COMPLETE = "the last check is not satisfied";
 
 /** --answers=f.json --choose: saved readings, and only the choice of sentences and the last look are asked for. */
 const chooseNow = !saved || process.argv.includes("--choose");
@@ -196,15 +202,20 @@ async function one(given: ThreadCase) {
     why.push(...keepLimits(plan, limits, ctx));
   }
   // Which sentences are quoted. It decides nothing but that; without it the rules quote as before.
-  let choice: Reading | null = null;
-  if (!why.length && CHOOSES.includes(String(plan.kind))) {
-    const list = listFor(plan, poolOf(plan, ctx));
-    choice = chooseNow
-      ? await ask(
+  const kept = saved?.[c.id];
+  let choice = (chooseNow ? null : (kept?.choice ?? null)) as Reading | null;
+  let check = (chooseNow ? null : (kept?.check ?? null)) as Reading | null;
+  let text: string | null = null;
+  if (!why.length) {
+    const quotes = CHOOSES.includes(String(plan.kind));
+    const list = quotes ? listFor(plan, poolOf(plan, ctx)) : null;
+    const pick = async (faults: Fault[]) => {
+      for (let i = 0; i < 2; i++) {
+        const r = await ask(
           CHOOSE_SYSTEM,
           [
             `The reply is for: ${plan.kind}`,
-            ...(list.must.length ? [`Always quoted: ${list.must.join(", ")}`] : []),
+            ...(list?.must.length ? [`Always quoted: ${list.must.join(", ")}`] : []),
             ...(plan.kind === "thanks"
               ? [
                   `Raised by the owner:\n${wrapUntrusted(
@@ -216,14 +227,48 @@ async function one(given: ThreadCase) {
                 ]
               : []),
             `The new mail of the company:\n${wrapUntrusted(ctx.mail.body, "email:new")}`,
-            `The numbered sentences:\n${wrapUntrusted(list.text, "email:sentences")}`,
+            `The numbered sentences:\n${wrapUntrusted(list?.text ?? "", "email:sentences")}`,
+            ...(faults.length
+              ? [
+                  `An earlier choice had these faults, so choose again:\n${wrapUntrusted(faults.map((f) => `- ${f.kind}: ${f.words} (${f.why})`).join("\n"), "email:faults")}`,
+                ]
+              : []),
           ].join("\n\n"),
           CHOOSE_FORMAT,
-        )
-      : (saved?.[c.id]?.choice as Reading | null) ?? null;
+        );
+        if (wellFormed(r)) return r;
+      }
+      return null;
+    };
+    const look = async (reply: string) =>
+      ask(
+        CHECK_SYSTEM,
+        `${user}\n\nThe finished reply:\n${wrapUntrusted(reply, "email:reply")}`,
+        CHECK_FORMAT,
+      );
+    if (quotes && chooseNow) choice = await pick([]);
     if (choice) choose(plan, choice, ctx);
+    text = render(plan, ctx);
+    if (chooseNow) check = await look(text);
+    // One more try with the faults named; what then is not clean waits for the owner.
+    const faults = ((check?.faults as Fault[]) ?? []).filter((f) => f?.kind);
+    if (chooseNow && quotes && faults.length) {
+      const again = await pick(faults);
+      const other = { ...plan, chosen: undefined } as typeof plan;
+      if (again && choose(other, again, ctx)) {
+        const better = render(other, ctx);
+        const seen = await look(better);
+        if (seen && !((seen.faults as Fault[]) ?? []).length) {
+          Object.assign(plan, other);
+          [choice, check, text] = [again, seen, better];
+        }
+      }
+    }
+    const left = ((check?.faults as Fault[]) ?? []).filter((f) => f?.kind);
+    if (left.length) why.push(`${NOT_COMPLETE}: ${left.map((f) => `${f.kind}, ${f.words}`).join("; ")}`);
+    else if (chooseNow && !check) why.push(`${NOT_COMPLETE}: it could not be checked`);
+    if (why.length) text = null;
   }
-  const text = why.length ? null : render(plan, ctx);
   if (text && holdsPersonal(text)) why.push("personal data in the reply: the owner sends it");
   // Bare details, thanks and a yes to a time make sense only beside the mail they answer.
   const alone = !["give", "thanks", "offer_times", "confirm_time"].includes(String(plan.kind));
@@ -288,6 +333,7 @@ async function one(given: ThreadCase) {
     second,
     last,
     choice,
+    check,
     limits,
     ...(sides ?? {}),
     ...(again?.text ? { draft: again.text } : {}),
