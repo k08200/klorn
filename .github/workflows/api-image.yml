@@ -34,7 +34,8 @@ on:
 
 concurrency:
   group: api-image-${{ inputs.arch || 'amd64' }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Never an image that main is about to hand out.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # A pull request gives no inputs.
 env:
