@@ -66,6 +66,7 @@ export interface PaletteContext {
     mailV2?: boolean;
     mailV3?: boolean;
     files?: boolean;
+    checklist?: boolean;
     role?: string;
   } | null;
   /** The current screen's actions, from the hotkey registry. */

@@ -4,7 +4,6 @@ import {
   maySendOwnMail,
   ownSendRefusal,
   sendRefusalOf,
-  sendsOnFree,
 } from "../../../web/src/lib/own-send";
 import { translations } from "../../../web/src/lib/translate";
 import { FREE_OWN_SEND_RECIPIENTS } from "../mail/free-send-count.js";
@@ -26,14 +25,7 @@ describe("who may send", () => {
   it("an older API does not say, so nothing is told beforehand", () => {
     for (const user of [{ entitled: false }, { entitled: true }, {}, null]) {
       expect(maySendOwnMail(user)).toBe(true);
-      expect(sendsOnFree(user)).toBe(false);
     }
-  });
-
-  it("only a Free user the server lets send sends on Free", () => {
-    expect(sendsOnFree({ entitled: false, canSendOwnMail: true })).toBe(true);
-    expect(sendsOnFree({ entitled: false, canSendOwnMail: false })).toBe(false);
-    expect(sendsOnFree({ entitled: true, canSendOwnMail: true })).toBe(false);
   });
 });
 

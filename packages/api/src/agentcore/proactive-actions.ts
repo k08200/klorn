@@ -17,6 +17,7 @@
  */
 
 import {
+  checklistOpenTo,
   DEADLINE_WARNING_DAYS,
   EOD_HOUR,
   MEETING_PREP_MINUTES,
@@ -309,6 +310,8 @@ async function dailyTaskReminderDue(userId: string, tz: string, now: Date): Prom
 
 /** Alert on tasks that are past their due date */
 async function checkOverdueTasks(userId: string, tz: string): Promise<void> {
+  // The checklist rings at the time set and has its own morning line.
+  if (checklistOpenTo(userId)) return;
   const now = new Date();
   if (!(await dailyTaskReminderDue(userId, tz, now))) return;
 
@@ -415,6 +418,8 @@ async function checkEndOfDayReview(userId: string, tz: string): Promise<void> {
 
 /** Warn about tasks with deadlines approaching in 3 days */
 async function checkDeadlineCountdown(userId: string, tz: string): Promise<void> {
+  // The checklist rings at the time set and has its own morning line.
+  if (checklistOpenTo(userId)) return;
   const now = new Date();
   if (!(await dailyTaskReminderDue(userId, tz, now))) return;
   const warningDate = new Date(now.getTime() + DEADLINE_WARNING_DAYS * 24 * 60 * 60 * 1000);

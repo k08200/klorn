@@ -56,7 +56,7 @@ const REFRESH_TRACKED_USERS_MAX = 10_000;
 const lastRefreshAt = new Map<string, number>();
 const PRIMARY_INBOX = "primary";
 /** Sends that are the user's own: the Sent-folder scan (null), a manual send, an approved draft. */
-const USER_SEND_ORIGINS = ["user", "approved"];
+export const USER_SEND_ORIGINS = ["user", "approved"];
 
 export interface CompletionCandidate {
   id: string;
@@ -269,9 +269,9 @@ async function loadCandidates(userId: string): Promise<CompletionCandidate[]> {
  * rows name their send in the dedupKey). Only under DUE_DIGEST, which is the
  * only writer of such rows: off, no query.
  */
-async function loadPromiseSendIds(
+export async function loadPromiseSendIds(
   userId: string,
-  candidates: readonly CompletionCandidate[],
+  candidates: readonly Pick<CompletionCandidate, "owner" | "threadId">[],
 ): Promise<Set<string>> {
   if (!dueDigestOpenTo(userId) || !candidates.some((c) => c.owner === "USER")) return new Set();
   const rows = await prisma.commitment.findMany({

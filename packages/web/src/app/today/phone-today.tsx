@@ -22,6 +22,7 @@ import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { AiAllowanceBanner } from "../../components/ai-allowance-banner";
 import { AlertHealthBanner } from "../../components/alert-health-banner";
+import { ChecklistBlock } from "../../components/checklist/home-block";
 import { MailTidyNotice } from "../../components/mail-tidy-notice";
 import { TrialEndingBanner } from "../../components/trial-ending-banner";
 import { useLaneName } from "../../components/ui/lane-chip";
@@ -83,6 +84,9 @@ export function PhoneToday({ time, accounts, compact, v3 }: PhoneTodayProps) {
       </header>
       <MailTidyNotice summary />
       <DueSoonGroup accounts={accounts.accounts} />
+      <div className="ck-card empty:hidden">
+        <ChecklistBlock />
+      </div>
       {!v3 && <CustomerReplies time={time} accounts={accounts.accounts} />}
       {!v3 && <AccountAttention accounts={accounts} time={time} />}
       <AlertHealthBanner place="today" />

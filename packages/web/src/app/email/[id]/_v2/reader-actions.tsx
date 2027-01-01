@@ -20,12 +20,12 @@
 
 import type { LiveTier } from "@klorn/contract";
 import { useEffect, useRef, useState } from "react";
+import { useAddMailToChecklist } from "../../../../components/checklist/use-add-mail";
 import Button from "../../../../components/ui/button";
 import { useLaneName } from "../../../../components/ui/lane-chip";
 import { Menu, type MenuSection } from "../../../../components/ui/menu";
 import { useAuth } from "../../../../lib/auth";
 import { useT } from "../../../../lib/i18n";
-import { isFreeUser } from "../../../../lib/pro-moments";
 import { CORE_TIERS } from "../../../../lib/tiers";
 import {
   ArchiveIcon,
@@ -56,8 +56,6 @@ export interface ReaderActionsProps {
   onReplyAll?: () => void;
   /** Absent when this mail cannot be forwarded: nothing is shown then. */
   onForward?: () => void;
-  onDraft: () => void;
-  drafting: boolean;
   onArchive: () => void;
   onDelete: () => void;
   /** MAIL_CLEANUP: the mail's clean-up entries; absent (the lone Delete) while off. */
@@ -133,9 +131,20 @@ function useReaderMenus(props: ReaderActionsProps) {
         },
       ];
 
+  const checklist = useAddMailToChecklist();
   const more: MenuSection = {
     id: "more",
     items: [
+      ...(checklist
+        ? [
+            {
+              id: "checklist",
+              label: t("checklist.mail.add"),
+              disabled: isDemo || checklist.busy,
+              onSelect: () => void checklist.add(email.id),
+            },
+          ]
+        : []),
       ...(props.onReplyAll
         ? [
             {
@@ -252,7 +261,7 @@ function KeyHint({ k, onAccent = false }: { k: string; onAccent?: boolean }) {
 
 /**
  * From 768px: the actions in a row under the header (Reader.dc): Reply as the
- * one primary, then Forward (only when offered), Draft with Klorn, Later, Done
+ * one primary, then Forward (only when offered), Later, Done
  * and Delete as secondary, then the overflow. Done is the archive; Later sets a
  * reminder.
  */
@@ -260,26 +269,10 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
   const { t } = useT();
   const { remind, more, rowMore, archiveBlocked, deleteBlocked, idle, hint } =
     useReaderMenus(props);
-  // Paid-launch B3: a Free user sees that drafting is Pro before clicking;
-  // the click opens the trial offer in the reply area.
   const { user } = useAuth();
-  const draftPro = isFreeUser(user);
-  const draftLabel = t(draftPro ? "proOffer.draftReply" : "mailV2.reader.draftWithKlorn");
   const forwardBlocked = props.accountNeedsReconnect ? t("forward.reconnect") : null;
   const row = useRef<HTMLDivElement>(null);
   const few = useNarrow(row, user?.liquidGlass === true);
-  const fewMore: MenuSection = {
-    ...more,
-    items: [
-      {
-        id: "draft",
-        label: draftLabel,
-        disabled: props.isDemo || props.drafting,
-        onSelect: props.onDraft,
-      },
-      ...more.items,
-    ],
-  };
   return (
     // The row is as wide as the reader column, not the window: below 36rem Forward
     // and Delete show their icons alone and no key is drawn, so it stays one
@@ -318,16 +311,6 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
           <span id={FORWARD_REASON_ID} className="sr-only">
             {forwardBlocked}
           </span>
-        )}
-        {!few && (
-          <Button
-            variant="secondary"
-            disabled={props.isDemo}
-            loading={props.drafting}
-            onClick={props.onDraft}
-          >
-            {draftLabel}
-          </Button>
         )}
         <Menu label={t("mailV2.list.remind")} variant="secondary" sections={[remind]}>
           {t("mailV2.reader.later")}
@@ -371,7 +354,7 @@ export function ReaderActionsRow(props: ReaderActionsProps) {
           label={t("mailV2.more.label")}
           variant="secondaryIcon"
           align="end"
-          sections={[few ? fewMore : rowMore]}
+          sections={[few ? more : rowMore]}
         >
           <MoreIcon />
         </Menu>

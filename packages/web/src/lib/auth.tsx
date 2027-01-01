@@ -136,6 +136,9 @@ interface User {
   // Server-driven client flag: the API's COUPON_KEEP_ENABLED, cohort-aware. True
   // shows the kept coupons on Home. Undefined (older API) = off.
   couponKeep?: boolean;
+  // Server-driven client flag: the API's CHECKLIST_ENABLED, cohort-aware. True
+  // shows the checklist. Undefined (older API) = off.
+  checklist?: boolean;
   // Server-driven client flag: the API's BILL_COMPARE_ENABLED, cohort-aware. True
   // shows bills higher than usual on Home. Undefined (older API) = off.
   billCompare?: boolean;
@@ -168,6 +171,8 @@ interface User {
   // (api billing/trial-state.ts). Null when there has never been one;
   // undefined from an older API.
   subscription?: SubscriptionSummary | null;
+  // The one trial of Pro without a card, while it runs: when it ends (ISO).
+  proTrialEndsAt?: string | null;
 }
 
 interface AuthContextType {

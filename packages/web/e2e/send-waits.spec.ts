@@ -353,7 +353,32 @@ for (const from of ["the update card", "the line for a missing file"] as const) 
 }
 
 test("the drafted reply says that it waits, and sends once", async ({ page }) => {
-  await open(page, "/email/e-1?markRead=false", "en", { smartActions: true });
+  await page.addInitScript(() => localStorage.setItem("klorn-token", "test-token"));
+  await open(page, "/email", "en", { smartActions: true });
+  await page.route("**/api/briefing/today", (route) =>
+    route.fulfill({
+      json: {
+        briefing: {
+          id: "n-1",
+          content: "Today's Top 3\n1. Answer Dana",
+          createdAt: new Date().toISOString(),
+          picks: [{ rank: 1, emailId: "e-1" }],
+        },
+      },
+    }),
+  );
+  await page.route("**/api/briefing/status", (route) =>
+    route.fulfill({
+      json: {
+        push: { state: "delivered", reason: null },
+        automation: { configured: true, enabled: true, briefingTime: "07:00", timezone: "UTC" },
+      },
+    }),
+  );
+  await page.route("**/api/briefing/n-1/top-actions/feedback", (route) =>
+    route.fulfill({ json: { feedback: {} } }),
+  );
+  await page.goto("/assistant/briefing");
   await page.route("**/api/smart-actions/emails/e-1/reply-draft", (route) =>
     route.fulfill({
       json: {

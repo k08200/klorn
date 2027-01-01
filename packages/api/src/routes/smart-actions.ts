@@ -17,15 +17,18 @@
  *   2. Add to calendar → the confirm card → Save.
  *      POST /emails/:id/event-proposal never writes. POST /emails/:id/event
  *      writes only the date, time and title the user confirmed, through the
- *      same create path as POST /api/calendar (Pro), refusing with the existing
+ *      same create path as POST /api/calendar, refusing with the existing
  *      events when one already overlaps unless the user chose to add anyway.
  *
  * While the flag is off every route answers Fastify's default 404 before any
  * auth (darkRouteGate); in cohort mode a user outside it gets the same 404
- * after auth (cohortGate). Lanes never trigger any of this: each call is a tap.
+ * after auth (cohortGate). Every plan may use all of it (requireAppAccess): on
+ * Free the AI is bounded by the free daily allowance and the rate limits below,
+ * and Send by the free daily limit on own mail (mail/free-send-limit.ts). Lanes never trigger any of this: each call is a tap.
  */
 
 import type {
+  SmartActionsOffered,
   SmartEventCreateResponse,
   SmartEventProposalResponse,
   SmartReplyDraftWire,
@@ -33,9 +36,10 @@ import type {
 } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireEntitled } from "../billing/entitlement-guard.js";
+import { requireAppAccess, requireOwnSend } from "../billing/entitlement-guard.js";
 import { SMART_ACTIONS_FLAG, smartActionsLive } from "../config.js";
 import { prisma } from "../db.js";
+import { sendNoRoom, takeSendRoom } from "../mail/free-send-limit.js";
 import {
   type RepeatState,
   replyEnvelopeFor,
@@ -48,6 +52,7 @@ import { validDateKey } from "../pim/commitment-due-calendar.js";
 import {
   MAX_EVENT_MINUTES,
   MIN_EVENT_MINUTES,
+  namesEventTime,
   overlappingEvents,
   proposeEventFromEmail,
 } from "../pim/event-proposal.js";
@@ -145,7 +150,7 @@ export async function smartActionsRoutes(app: FastifyInstance) {
   app.post(
     "/emails/:id/reply-draft",
     {
-      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireEntitled],
+      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireAppAccess],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
       schema: { params: idParams },
     },
@@ -179,7 +184,7 @@ export async function smartActionsRoutes(app: FastifyInstance) {
   app.post(
     "/emails/:id/reply",
     {
-      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireEntitled],
+      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireOwnSend],
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
       schema: { params: idParams, body: sendBody },
     },
@@ -189,14 +194,18 @@ export async function smartActionsRoutes(app: FastifyInstance) {
       const { body, payloadHash } = request.body as { body: string; payloadHash: string };
       if (!body.trim()) return reply.code(400).send({ error: "Missing required field: body" });
 
-      const outcome = await sendReplyToEmail({
-        userId: uid,
-        emailRef: id,
-        body,
-        receipt: "required",
-        route: "smart-reply",
-        expectedPayloadHash: payloadHash,
-      });
+      const taken = await takeSendRoom(request, { recipients: 1, hold: false });
+      if (!taken.ok) return sendNoRoom(reply, taken);
+      const outcome = await taken.room.send(() =>
+        sendReplyToEmail({
+          userId: uid,
+          emailRef: id,
+          body,
+          receipt: "required",
+          route: "smart-reply",
+          expectedPayloadHash: payloadHash,
+        }),
+      );
       switch (outcome.kind) {
         case "not_found":
           return reply.code(404).send(NOT_FOUND);
@@ -220,12 +229,33 @@ export async function smartActionsRoutes(app: FastifyInstance) {
     },
   );
 
+  // GET /api/smart-actions/emails/:id — which buttons this mail gets. Read from
+  // the mail's own words, no model: "Add to calendar" only where it names a day
+  // or a time that is not over when the mail arrives.
+  app.get(
+    "/emails/:id",
+    {
+      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireAppAccess],
+      config: { rateLimit: { max: 120, timeWindow: "1 minute" } },
+      schema: { params: idParams },
+    },
+    async (request, reply) => {
+      const uid = getUserId(request);
+      const { id } = request.params as { id: string };
+      const email = await prisma.emailMessage.findFirst({
+        where: ownEmail(uid, id),
+        select: { subject: true, body: true, receivedAt: true },
+      });
+      if (!email) return reply.code(404).send(NOT_FOUND);
+      return { event: await namesEventTime(uid, email) } satisfies SmartActionsOffered;
+    },
+  );
+
   // POST /api/smart-actions/emails/:id/event-proposal — reads only, never writes.
-  // Open to the free tier like POST /api/calendar/parse-event; the Save is Pro.
   app.post(
     "/emails/:id/event-proposal",
     {
-      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS)],
+      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireAppAccess],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
       schema: { params: idParams },
     },
@@ -248,7 +278,7 @@ export async function smartActionsRoutes(app: FastifyInstance) {
   app.post(
     "/emails/:id/event",
     {
-      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireEntitled],
+      preHandler: [requireAuth, cohortGate(SMART_ACTIONS_FLAGS), requireAppAccess],
       config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
       schema: { params: idParams, body: eventBody },
     },

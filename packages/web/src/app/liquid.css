@@ -4,6 +4,30 @@
    glass bar a button is only a lighter spot. One set of tokens for all pages.
    Text on glass keeps 4.5:1 over the brightest and the darkest ground (the
    fill carries it, not the blur). */
+/* The four states of a matter (mail-state.ts). Words in these colours stand on paper
+   or thick glass: 4.5:1 and more on every paper tint. "Late" is a mark on a state,
+   not a fifth one. */
+:root {
+  --state-mine: #1a45c2;
+  --state-waiting: #0a5c66;
+  --state-see: #45536f;
+  --state-done: #17603a;
+  --state-late: #a81832;
+  /* The second ink on thick glass. */
+  --lg-ink-2: #34425f;
+  /* Motion: a press, the chosen spot moving, a menu, a sheet. */
+  --lg-press: 180ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  --lg-move: 200ms ease-out;
+  --lg-sheet: 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dark {
+  --state-mine: #a9c4ff;
+  --state-waiting: #7fdbe4;
+  --state-see: #c0cadd;
+  --state-done: #86dcab;
+  --state-late: #ffa9b6;
+  --lg-ink-2: #d3dcf0;
+}
 [data-liquid] {
   /* Over the blue frame: dark glass, light words, in both themes. */
   --lg-frame-fill: linear-gradient(180deg, rgb(10 28 92 / 0.6), rgb(7 20 70 / 0.7));
