@@ -288,7 +288,7 @@ for (const [name, way] of Object.entries(WAYS)) {
         await expect(notice(area)).toHaveCount(user === FREE_CLOSED ? 1 : 0);
         await area.locator(words).fill(WORDS);
         await way.send(page, "en");
-        await expect(area.getByText("This is a Pro feature.")).toBeInViewport();
+        await expect(area.getByText("Sending mail from Klorn is part of Pro.")).toBeInViewport();
         await expect(notice(area)).toHaveCount(1);
         await expect(area.locator(words)).toHaveValue(WORDS);
         expect(sent).toHaveLength(1);
@@ -376,9 +376,9 @@ test("Home, Suggest answers on Free: the refusal says that it is Pro", async ({ 
   await page.route("**/api/email/e-1/answer-choices*", (route) =>
     route.fulfill({ status: 403, json: { error: "x", code: "ENTITLEMENT_REQUIRED" } }),
   );
-  await expect(page.getByText("This is a Pro feature.")).toHaveCount(0);
+  await expect(page.getByText("Reply drafts you approve and send are part of Pro.")).toHaveCount(0);
   await page.getByRole("button", { name: "Suggest answers" }).click();
-  await expect(page.getByText("This is a Pro feature.")).toBeVisible();
+  await expect(page.getByText("Reply drafts you approve and send are part of Pro.")).toBeVisible();
   await expect(page.locator('a[href="/billing"]')).toBeVisible();
   // Their own words still go.
   await expect(page.getByRole("button", { name: "Write my own" })).toBeVisible();

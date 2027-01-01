@@ -16,7 +16,6 @@ import type {
   InboxesResponse,
   InboxPurpose,
   LiveTier,
-  MailStateView,
   TrustWire,
   V3ItemBlock,
   V3TodayFields,
@@ -24,13 +23,19 @@ import type {
 import { type EmailMessage, type FeedbackSignal, Prisma } from "@prisma/client";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
+import {
+  askedFor,
+  onlyWhatIsThere,
+  requireAppAccess,
+  requirePaidUntilNewPlans,
+  requireTaste,
+} from "../billing/entitlement-guard.js";
 import { planHasFeature } from "../billing/stripe.js";
+import { tasteNotUsed } from "../billing/weekly-taste.js";
 import {
   bulkUnsubscribeEnabled,
   composeV2Enabled,
   emailListTimingOpenTo,
-  fourStatesOpenTo,
   laneReadsEnabled,
   MULTI_INBOX_SYNC_ENABLED,
   providerInboxSelectorEnabled,
@@ -86,7 +91,7 @@ import {
   syncRecentCandidateIntakes,
 } from "../mail/email-candidate-intake.js";
 import type { FeedbackRecord } from "../mail/email-label-feedback.js";
-import { summarizeEmailOnDemand } from "../mail/email-summarize.js";
+import { summarizeEmailOnDemand, summarizeOnOpen } from "../mail/email-summarize.js";
 import {
   getEmailThreads,
   reconcileEmails,
@@ -121,7 +126,7 @@ import { replyAllForEmail } from "../mail/reply-all.js";
 import { offeredDraftFor } from "../mail/reply-state.js";
 import { secondLookFor } from "../mail/second-look-read.js";
 import { getSenderDossier } from "../mail/sender-dossier.js";
-import { getThreadBrief } from "../mail/thread-brief.js";
+import { cachedThreadBrief, getThreadBrief } from "../mail/thread-brief.js";
 import {
   invalidateTriagePriorities,
   normalizeTriagePriorities,
@@ -129,8 +134,6 @@ import {
 import { unsubscribeFromEmail } from "../mail/unsubscribe-action.js";
 import { recordUnsubscribeIfOpen } from "../mail/unsubscribe-ledger.js";
 import { websiteFormFor } from "../mail/website-form-reply.js";
-import { pageMatters, parseStateView, stateInfoFor } from "../mail-state/read.js";
-import { sentOnly } from "../mail-state/sent-only.js";
 import { noteEmailBellRowsRead } from "../notify/email-bell.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
@@ -157,7 +160,6 @@ import { emailRecipientsRoutes } from "./email-recipients.js";
 import { registerEmailRepliesRoutes } from "./email-replies.js";
 import { registerEmailRulesRoutes } from "./email-rules.js";
 import { registerEmailSenderLabelRoutes } from "./email-sender-labels.js";
-import { registerEmailStateRoutes } from "./email-states.js";
 import { emailSubscriptionsRoutes } from "./email-subscriptions.js";
 import { registerEmailWaitingRoutes } from "./email-waiting.js";
 import { laneThreadsUserLimit, replyIfQueryTimedOut } from "./lane-read-guards.js";
@@ -752,9 +754,6 @@ const listEmailsQuerySchema = {
     category: { type: "string", maxLength: 500 },
     page: { type: "string", maxLength: 500 },
     inbox: { type: "string", maxLength: 500 },
-    // FOUR_STATES_ENABLED: one of the four states, later, unsorted or all; one row per
-    // matter. Ignored while closed to the caller, as an undeclared param was.
-    state: { type: "string", maxLength: 32 },
     // Lane filter (MAIL_V2 or UNIFIED_HOME). Validated in the handler, not
     // here, so that with both off any value is ignored exactly as an
     // undeclared param was.
@@ -841,7 +840,7 @@ export async function emailRoutes(app: FastifyInstance) {
   // Usable free tier: reading mail, syncing, summarizing (cost-capped), rules,
   // triage and reversible actions are core free value, so admit any
   // non-hard-walled user. The Pro compose surface — reply-draft / gmail-draft
-  // in the replies sub-routes — keeps its OWN per-route requireEntitled, so a
+  // in the replies sub-routes — keeps its OWN per-route guard, so a
   // free token still can't generate or write drafts. No-op pre-launch. Applies
   // to the sub-route groups too (same encapsulation context).
   app.addHook("preHandler", requireAppAccess);
@@ -861,7 +860,6 @@ export async function emailRoutes(app: FastifyInstance) {
   registerEmailSenderLabelRoutes(app);
   registerEmailWaitingRoutes(app);
   registerEmailLaterRoutes(app);
-  registerEmailStateRoutes(app);
   await registerEmailBulkRoutes(app);
   registerEmailLaneRoutes(app, { demoRows: () => DEMO_EMAILS });
   // A child plugin (not a register* call) so its dark-route gate wraps only
@@ -884,49 +882,37 @@ export async function emailRoutes(app: FastifyInstance) {
       preHandler: laneThreadsUserLimit(app),
     },
     async (request, reply): Promise<EmailListResponse> => {
-      const {
-        filter,
-        search,
-        q,
-        category,
-        page,
-        inbox,
-        tier,
-        hideHandled,
-        threads,
-        window,
-        state,
-      } = request.query as {
-        state?: string;
-        filter?: string;
-        search?: string;
-        // MAIL_V3: a search with operators (from: to: subject: is: has:attachment
-        // account: lane: after: before: newer_than: older_than: "phrases").
-        q?: string;
-        category?: string;
-        page?: string;
-        // Multi-account: "all"/absent = every inbox, "primary" = the user's own
-        // Google inbox, or a specific LinkedInboxAccount id. Always userId-scoped
-        // below, so a foreign/garbage id yields zero rows — never a cross-user leak.
-        inbox?: string;
-        // One of the five live lanes, or ALL. Honoured only while a lane
-        // reader is on: MAIL_V2 (Mail v2) or UNIFIED_HOME (Today).
-        tier?: string;
-        // OPT-IN ("1" / "true"): leave out mail whose attention item is DISMISSED
-        // (Done) or SNOOZED with a wake-up time still ahead (Later), so a Done on
-        // one device is gone on the others. Absent / "0" / "false" = the list
-        // exactly as before; the web and Mac clients never send it.
-        hideHandled?: string;
-        // OPT-IN ("1" / "true"), lane views only: one row per thread — the
-        // thread's newest message in the view, with `threadCount` — and `total`
-        // counts threads. Without a lane it is ignored (the list as before).
-        threads?: string;
-        // OPT-IN ("today"), lane views only: mail received inside Today's
-        // window (QUEUE's is longer and leaves out aged-out mail). Narrows rows and `total` alike, so Today's header
-        // count and block agree. "held": Today's "Held back" group (QUEUE,
-        // v3 policy only). Absent = every lane view as before.
-        window?: string;
-      };
+      const { filter, search, q, category, page, inbox, tier, hideHandled, threads, window } =
+        request.query as {
+          filter?: string;
+          search?: string;
+          // MAIL_V3: a search with operators (from: to: subject: is: has:attachment
+          // account: lane: after: before: newer_than: older_than: "phrases").
+          q?: string;
+          category?: string;
+          page?: string;
+          // Multi-account: "all"/absent = every inbox, "primary" = the user's own
+          // Google inbox, or a specific LinkedInboxAccount id. Always userId-scoped
+          // below, so a foreign/garbage id yields zero rows — never a cross-user leak.
+          inbox?: string;
+          // One of the five live lanes, or ALL. Honoured only while a lane
+          // reader is on: MAIL_V2 (Mail v2) or UNIFIED_HOME (Today).
+          tier?: string;
+          // OPT-IN ("1" / "true"): leave out mail whose attention item is DISMISSED
+          // (Done) or SNOOZED with a wake-up time still ahead (Later), so a Done on
+          // one device is gone on the others. Absent / "0" / "false" = the list
+          // exactly as before; the web and Mac clients never send it.
+          hideHandled?: string;
+          // OPT-IN ("1" / "true"), lane views only: one row per thread — the
+          // thread's newest message in the view, with `threadCount` — and `total`
+          // counts threads. Without a lane it is ignored (the list as before).
+          threads?: string;
+          // OPT-IN ("today"), lane views only: mail received inside Today's
+          // window (QUEUE's is longer and leaves out aged-out mail). Narrows rows and `total` alike, so Today's header
+          // count and block agree. "held": Today's "Held back" group (QUEUE,
+          // v3 policy only). Absent = every lane view as before.
+          window?: string;
+        };
       const uid = getUserId(request);
       // EMAIL_LIST_TIMING (cohort only): per-phase Server-Timing and one log line,
       // to measure where this list spends its time. Off: no header, no log.
@@ -947,19 +933,6 @@ export async function emailRoutes(app: FastifyInstance) {
           .send({ error: "window can only narrow a lane (tier) view." } as never);
       }
       const laneOnly = lane && lane !== "ALL" ? lane : null;
-      const statesOpen = fourStatesOpenTo(uid);
-      const stateView = statesOpen && state !== undefined ? parseStateView(state) : undefined;
-      if (stateView === null) return reply.code(400).send({ error: "unknown state" } as never);
-      if (stateView && (lane || window !== undefined || hideHandled || q?.trim())) {
-        return reply.code(400).send({
-          error: "state cannot be combined with tier, window, hideHandled or q.",
-        } as never);
-      }
-      if (stateView && !isLanePageFilter(filter)) {
-        return reply
-          .code(400)
-          .send({ error: `filter=${filter} cannot be combined with a state.` } as never);
-      }
       const todayQueue = window === TODAY_WINDOW && laneOnly === "QUEUE";
       const windowCutoff = todayQueue ? todayQueueCutoff : todayPushCutoff;
       const windowNow = new Date();
@@ -1191,36 +1164,18 @@ export async function emailRoutes(app: FastifyInstance) {
         const byId = await listedMails.read(uid, page.ids);
         return [page.ids.flatMap((id) => byId.get(id) ?? []), page.total];
       };
-      // The four states: one row per matter, its newest mail in the view.
-      const statePage = async (view: MailStateView): Promise<[EmailListRow[], number]> => {
-        const page = await pageMatters({
-          userId: uid,
-          view,
-          scope: await resolveInboxScope(uid, inbox),
-          filter,
-          category,
-          search,
-          skip: (pageNum - 1) * pageSize,
-          take: pageSize,
-        });
-        if (page.ids.length === 0) return [[], page.total];
-        const byId = await listedMails.read(uid, page.ids);
-        return [page.ids.flatMap((id) => byId.get(id) ?? []), page.total];
-      };
       let pageResult: [[EmailListRow[], number], number];
       try {
         pageResult = await Promise.all([
-          stateView
-            ? statePage(stateView)
-            : searchQuery !== undefined
-              ? searchPage(searchQuery)
-              : groupByThread && lane
-                ? threadPage(lane)
-                : laneOnly
-                  ? lanePage(laneOnly)
-                  : hideHandledRows
-                    ? lanePage("ALL")
-                    : listPage(),
+          searchQuery !== undefined
+            ? searchPage(searchQuery)
+            : groupByThread && lane
+              ? threadPage(lane)
+              : laneOnly
+                ? lanePage(laneOnly)
+                : hideHandledRows
+                  ? lanePage("ALL")
+                  : listPage(),
           prisma.emailMessage.count({ where: { userId: uid, isRead: false } }),
         ]);
       } catch (err) {
@@ -1230,15 +1185,6 @@ export async function emailRoutes(app: FastifyInstance) {
         throw err;
       }
       const [[emails, total], unreadCount] = pageResult;
-      const sent =
-        stateView && stateView !== "all" && pageNum === 1 && !filter && !category && !search
-          ? await sentOnly(
-              uid,
-              stateView,
-              await resolveInboxScope(uid, inbox),
-              await readerLanguageFor(request, reply, uid),
-            )
-          : [];
       timing.mark("page");
 
       // Map to API format
@@ -1283,9 +1229,6 @@ export async function emailRoutes(app: FastifyInstance) {
       // Mail clean-up PR5 follow-up: the row menu offers Unsubscribe… on list mail.
       // Only while those actions are open to the user; off, the rows are unchanged.
       const unsubscribeOpen = unsubscribeActionsOpenTo(uid);
-      const states = statesOpen
-        ? await stateInfoFor(uid, emails, await readerLanguageFor(request, reply, uid))
-        : null;
       const mapped = emails.map((e) => {
         const actionItems = parseJsonArray(e.actionItems);
         const candidateProfile = candidateProfiles[e.id] ?? null;
@@ -1303,7 +1246,6 @@ export async function emailRoutes(app: FastifyInstance) {
           trust: trustToWire(addr ? trustMap.get(addr) : null),
           tier: laneInfo.get(e.id)?.tier ?? null,
           tierReason: resolveTierReason(laneInfo.get(e.id)?.reason, reasonLanguage),
-          ...(states ? { mailState: states.get(e.id) } : {}),
           ...(groupByThread ? { threadCount: threadCounts.get(e.id) ?? 1 } : {}),
           to: e.to,
           subject: e.subject,
@@ -1361,7 +1303,6 @@ export async function emailRoutes(app: FastifyInstance) {
           unread: unreadCount,
           page: pageNum,
           ...(searchIgnored ? { searchIgnored } : {}),
-          ...(sent.length > 0 ? { sent } : {}),
         };
       }
       timing.mark("map");
@@ -1794,6 +1735,9 @@ export async function emailRoutes(app: FastifyInstance) {
       if (purpose === undefined) {
         noteEmailOutcome(uid, dbEmail.id, "OPENED");
         noteEmailBellRowsRead(uid, dbEmail);
+        if (await summarizeOnOpen(uid, dbEmail, readerLanguage)) {
+          return { ...detail, summaryComing: true };
+        }
       }
       return detail;
     }
@@ -2366,7 +2310,7 @@ export async function emailRoutes(app: FastifyInstance) {
   app.get(
     "/:id/thread-brief",
     {
-      preHandler: [requireAuth, requireEntitled],
+      preHandler: [requireAuth, requireTaste("summary", askedFor)],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -2381,11 +2325,25 @@ export async function emailRoutes(app: FastifyInstance) {
       if (!dbEmail) return reply.code(404).send({ error: "Email not found" });
       // IMAP-sourced mail has no thread id — an honest empty answer beats a
       // 404 the client has to special-case.
-      if (!dbEmail.threadId) return { brief: null };
+      if (!dbEmail.threadId) {
+        await tasteNotUsed(request);
+        return { brief: null };
+      }
+      // The page asked by itself for a user whose summaries are counted: what is
+      // there already, or whether there is a conversation to sum up on request.
+      if (onlyWhatIsThere(request)) {
+        const brief = await cachedThreadBrief(uid, dbEmail.threadId);
+        if (brief) return { brief };
+        const mails = await prisma.emailMessage.count({
+          where: { userId: uid, threadId: dbEmail.threadId },
+        });
+        return { brief: null, onRequest: mails > 1 };
+      }
 
       const brief = await getThreadBrief(uid, dbEmail.threadId, {
         lang: toShippedLanguage(lang),
       });
+      if (!brief.fresh || !brief.whyNow) await tasteNotUsed(request);
       return { brief: brief.whyNow ? brief : null };
     },
   );
@@ -2396,7 +2354,7 @@ export async function emailRoutes(app: FastifyInstance) {
   app.get(
     "/:id/sender-dossier",
     {
-      preHandler: [requireAuth, requireEntitled],
+      preHandler: [requireAuth, requireTaste("summary", askedFor)],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -2413,12 +2371,19 @@ export async function emailRoutes(app: FastifyInstance) {
       if (!sender) return reply.code(404).send({ error: "No sender address" });
 
       try {
-        const dossier = await getSenderDossier(uid, sender, toShippedLanguage(lang));
+        const storedOnly = onlyWhatIsThere(request);
+        const dossier = await getSenderDossier(uid, sender, toShippedLanguage(lang), {
+          storedOnly,
+        });
         if (!dossier) {
           return reply
             .code(503)
             .send({ error: "No AI provider is configured. Add an API key in Settings." });
         }
+        if (storedOnly) {
+          return { ...dossier, onRequest: !dossier.summary && dossier.emailCount > 1 };
+        }
+        if (!dossier.fresh || !dossier.summary) await tasteNotUsed(request);
         return dossier;
       } catch (err) {
         const capped = costCapRefusal(err);
@@ -2449,8 +2414,9 @@ export async function emailRoutes(app: FastifyInstance) {
     {
       // The plugin-level requireAuth hook already covers this route; the
       // explicit pair matches the sibling LLM routes and survives hook
-      // reordering. requireAuth first sets userId for requireEntitled.
-      preHandler: [requireAuth, requireEntitled],
+      // reordering. requireAuth first sets userId for the guard. Under the new
+      // plans Free gets its summary here, when the mail is opened.
+      preHandler: [requireAuth, requirePaidUntilNewPlans],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {

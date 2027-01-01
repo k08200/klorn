@@ -239,7 +239,8 @@ test.describe("the first start", () => {
     });
     // … and Home itself later still.
     await page.route(
-      (url) => url.pathname === "/today",
+      // The static site keeps the data of a page in a file of its own.
+      (url) => url.pathname === "/today" || url.pathname === "/today.txt",
       async (route) => {
         moves();
         await arrived;

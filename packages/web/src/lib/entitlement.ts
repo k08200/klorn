@@ -19,7 +19,7 @@ const LEGACY_BYOK_REFUSAL = "BYOK requires an active subscription";
 const API_ERROR_RE = /^API (\d{3}): /;
 
 /** Status and JSON body of the Error apiFetch throws (`API <status>: <body>`). */
-function parseApiError(err: unknown): { status: number; body: unknown } | null {
+export function parseApiError(err: unknown): { status: number; body: unknown } | null {
   const message = err instanceof Error ? err.message : typeof err === "string" ? err : null;
   if (message === null) return null;
   const match = API_ERROR_RE.exec(message);
@@ -91,6 +91,9 @@ export function isByokEntitlementRefusal(err: unknown): boolean {
  * store. Only an explicit `entitled: false` locks it: the field is true while
  * the paywall is off and absent on an older API, and both keep today's form.
  */
-export function byokLocked(user: { entitled?: boolean } | null | undefined): boolean {
-  return user?.entitled === false;
+export function byokLocked(
+  user: { entitled?: boolean; newFree?: boolean } | null | undefined,
+): boolean {
+  // Under the new plans the own key works on Free too.
+  return user?.entitled === false && user.newFree !== true;
 }

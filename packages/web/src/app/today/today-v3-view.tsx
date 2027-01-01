@@ -23,6 +23,7 @@
 import { useRouter } from "next/navigation";
 import { AiAllowanceBanner } from "../../components/ai-allowance-banner";
 import { AlertHealthBanner } from "../../components/alert-health-banner";
+import { ClearAdsOnHome } from "../../components/clear-ads";
 import { MailTidyNotice } from "../../components/mail-tidy-notice";
 import { PAGE_SHELL } from "../../components/page-shell";
 import { TrialEndingBanner } from "../../components/trial-ending-banner";
@@ -109,6 +110,7 @@ export function TodayV3View() {
     <div className={`${PAGE_SHELL} flex flex-col gap-6`}>
       <TodayV3Header time={time} needsYou={needsYou.data} />
       <MailTidyNotice summary />
+      <ClearAdsOnHome />
       <DueSoonGroup accounts={accounts.accounts} />
       <AlertHealthBanner place="today" />
       <AiAllowanceBanner />

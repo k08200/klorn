@@ -15,7 +15,6 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../lib/auth";
 import { homePath } from "../../../lib/home";
 import { useT } from "../../../lib/i18n";
-import { fourStatesOn } from "../../../lib/mail-state";
 import { type ConnectResult, takeConnectResult } from "../../../lib/onboarding-return";
 import { scrollPageTop } from "../../../lib/scroll-page-top";
 import { useConnectedAccounts } from "../../../lib/use-connected-accounts";
@@ -25,7 +24,6 @@ import { FinishStep } from "./finish-step";
 import { type Step, stepsFor } from "./model";
 import { NameStep } from "./name-step";
 import { ReviewStepV2 } from "./review-step";
-import { StatesReviewStep } from "./states-review-step";
 import { SyncStep } from "./sync-step";
 
 /** Where the accounts are managed; reachable with no mail source attached. */
@@ -108,12 +106,7 @@ export function OnboardingV2() {
             onFixAccount={() => setStep("connect")}
           />
         )}
-        {step === "review" &&
-          (fourStatesOn(user) ? (
-            <StatesReviewStep onContinue={() => setStep("finish")} />
-          ) : (
-            <ReviewStepV2 onContinue={() => setStep("finish")} />
-          ))}
+        {step === "review" && <ReviewStepV2 onContinue={() => setStep("finish")} />}
         {step === "finish" && (
           <FinishStep
             accounts={accounts.accounts}

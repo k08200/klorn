@@ -473,8 +473,8 @@ export function cancelHeldSendPath(outboxId: string): string {
   return `/api/email/outbox/${encodeURIComponent(outboxId)}/cancel`;
 }
 
-export function suggestedRepliesPath(emailId: string): string {
-  return `/api/email/${encodeURIComponent(emailId)}/suggested-replies`;
+export function suggestedRepliesPath(emailId: string, pressed = false): string {
+  return `/api/email/${encodeURIComponent(emailId)}/suggested-replies${pressed ? "?ask=1" : ""}`;
 }
 
 /** The HTTP status in an apiFetch error ("API 409: …"); null for anything else. */

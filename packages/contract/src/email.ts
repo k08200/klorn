@@ -13,7 +13,6 @@
 
 import type { V3ItemBlock, V3TodayFields } from "./attention-v3.js";
 import type { LiveTier, TrustWire } from "./firewall.js";
-import type { MailStateInfo, SentMatter } from "./mail-state.js";
 import type { ProviderFailureCode } from "./provider-failure.js";
 
 export type EmailPriority = "URGENT" | "NORMAL" | "LOW";
@@ -110,8 +109,6 @@ export interface EmailListItem {
    * thread's newest message in the view; absent otherwise.
    */
   threadCount?: number;
-  /** FOUR_STATES_ENABLED, for a user who has it: the state of the mail's matter. */
-  mailState?: MailStateInfo;
   to: string;
   subject: string;
   snippet: string | null;
@@ -172,8 +169,6 @@ export interface EmailListResponse extends V3TodayFields {
    * did not understand and left out of the filter, as typed. Absent otherwise.
    */
   searchIgnored?: string[];
-  /** With `state=`, first page: mail the user wrote first and nobody has answered. */
-  sent?: SentMatter[];
 }
 
 /** Mail in one lane: every message, and the unread ones among them. */
@@ -259,8 +254,6 @@ export interface EmailReaderContextResponse {
   newerId: string | null;
   /** The mail just below this one in that view (older); null at the end. */
   olderId: string | null;
-  /** FOUR_STATES_ENABLED, for a user who has it: the state of the mail's matter. */
-  mailState?: MailStateInfo;
   /**
    * Attention engine v3 decision, for a user under the policy only (attention-v3.ts).
    * Its reasons carry evidence quoted from the mail: render it inert (V3Reason.evidence).
@@ -438,8 +431,6 @@ export interface WaitingOnItemWire {
   daysWaiting: number;
   /** "primary" | linked inbox id — where the live read must go. */
   inbox: string;
-  /** Written first, and no answer in time: with the four states it is the user's own matter again. */
-  late?: true;
   /** `POST /api/email/sent/:gmailId/later` takes this mail. Absent from a server without that route. */
   canRemind?: true;
 }
@@ -624,6 +615,40 @@ export interface BulkUnsubscribeResult {
   ledgerBatchId: string | null;
   /** One archive for every sender that was unsubscribed; null when `alsoArchive` was false. */
   archive: SenderArchiveOutcome | null;
+}
+
+/** `GET /api/email/actions/ads` — how much advertising there is; `more` = at least. */
+export interface AdsFound {
+  count: number;
+  senders: number;
+  more: boolean;
+}
+
+/** `POST /api/email/actions/ads/plan` — what "Clear all advertising" would archive. */
+export interface AdsPlan {
+  planId: string;
+  idsHash: string;
+  count: number;
+  /** One press holds the newest 1000; there is more after it. */
+  more: boolean;
+  senders: Array<{
+    address: string;
+    name: string | null;
+    count: number;
+    /** One press can unsubscribe from it too. */
+    unsubscribable: boolean;
+  }>;
+}
+
+/** `POST /api/email/actions/ads/clear` — the archive's answer, and the unsubscribes. */
+export interface ClearAdsResult {
+  batchId: string | null;
+  status: "RUNNING" | "DONE" | "PARTIAL" | "FAILED";
+  requested: number;
+  succeeded: number;
+  failed: Array<{ id: string; code: string }>;
+  unsubscribed: number;
+  unsubscribeFailed: number;
 }
 
 /**

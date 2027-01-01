@@ -1701,6 +1701,40 @@ export async function sendEmail(
   return { success: true as const, messageId: res.data.id, threadId: res.data.threadId ?? null };
 }
 
+/**
+ * The Drafts folder of this account. A bare address opens whichever account
+ * signed in first in that browser, where the draft is not. `authuser` asks for
+ * this one, as the web app's link to Sent does (people-home/unsent-mail.tsx).
+ */
+function gmailDraftsUrl(address: string | null): string {
+  const account = address ? `?authuser=${encodeURIComponent(address)}` : "";
+  return `https://mail.google.com/mail/${account}#drafts`;
+}
+
+/** The address of the acting Google account. The draft is made: a failed read only costs the link its account. */
+async function googleAddressOf(
+  userId: string,
+  linkedInboxAccountId?: string | null,
+): Promise<string | null> {
+  try {
+    if (linkedInboxAccountId) {
+      const row = await prisma.linkedInboxAccount.findFirst({
+        where: { id: linkedInboxAccountId, userId },
+        select: { email: true },
+      });
+      return row?.email || null;
+    }
+    const token = await prisma.userToken.findFirst({
+      where: { userId, provider: "google" },
+      select: { googleEmail: true },
+    });
+    return token?.googleEmail || null;
+  } catch (err) {
+    logDbFailure("[GMAIL] account of a draft not read", err, { ids: { userId } });
+    return null;
+  }
+}
+
 export async function createEmailDraft(userId: string, draft: CreateDraftInput) {
   const { to, subject, body, threadId, attachments = [], linkedInboxAccountId, reply } = draft;
   if (!looksLikeEmailAddress(to)) return { error: invalidAddressMessage(to) };
@@ -1740,7 +1774,7 @@ export async function createEmailDraft(userId: string, draft: CreateDraftInput) 
     success: true as const,
     draftId: res.data.id,
     messageId: res.data.message?.id,
-    url: "https://mail.google.com/mail/u/0/#drafts",
+    url: gmailDraftsUrl(await googleAddressOf(userId, linkedInboxAccountId)),
   };
 }
 

@@ -18,6 +18,7 @@ const STACK_MAX = 3;
 const PLAN_KEY = {
   FREE: "shellV3.sidebar.plan.FREE",
   PRO: "shellV3.sidebar.plan.PRO",
+  MAX: "shellV3.sidebar.plan.MAX",
   TEAM: "shellV3.sidebar.plan.TEAM",
   ENTERPRISE: "shellV3.sidebar.plan.ENTERPRISE",
 } as const;

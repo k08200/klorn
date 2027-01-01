@@ -321,10 +321,10 @@ describe("GET /api/email?tier= — lane page", () => {
     });
     const page = pageQuery();
     for (const column of ["subject", "from", "snippet", "body", "summary"]) {
-      expect(page.text).toContain(`e."${column}" ILIKE ?`);
+      expect(page.text).toContain(`e."${column}" COLLATE "C" ILIKE ?`);
     }
     for (const column of ["filename", "summary", "contentText"]) {
-      expect(page.text).toContain(`x."${column}" ILIKE ?`);
+      expect(page.text).toContain(`x."${column}" COLLATE "C" ILIKE ?`);
     }
     expect(page.values).toContain("%50\\%\\_off\\\\%");
     expect(page.text).not.toContain("50%");

@@ -19,12 +19,18 @@
  *
  * Privacy: this reads only the cost ledger's integer cents for seated
  * members' ids — no mail, attention items, commitments or calendar — and the
- * figure is used for the gate decision only, never returned to anyone. It
- * lives in billing/, not org/, because org code may touch only the org tables
+ * figure is used for the gate decision; a member is shown only how full the
+ * whole pot is, in steps of five percent (teamPotUse). It lives in billing/, not org/, because org code may touch only the org tables
  * (org-privacy-guard.test.ts).
  */
 
-import { TEAM_SEAT_DAILY_COST_CAP_CENTS } from "../config.js";
+import {
+  PLAN_WEEKLY_CENTS,
+  planDayBrakeCents,
+  plansV2OpenTo,
+  TEAM_SEAT_DAILY_COST_CAP_CENTS,
+  TEAM_SEAT_WEEKLY_COST_CAP_CENTS,
+} from "../config.js";
 import { prisma } from "../db.js";
 import type { TeamSeat } from "../org/effective-tier.js";
 import {
@@ -33,6 +39,7 @@ import {
   SEAT_CACHE_TTL_MS,
 } from "../org/seat-cache.js";
 import { createSharedRead } from "../shared-read.js";
+import { utcDayKey, weekStart } from "./ai-week.js";
 
 /** pricing-tiers.md "anomaly brake": 10x the target stops a runaway loop. */
 export const TEAM_MEMBER_BRAKE_MULTIPLIER = 10;
@@ -54,9 +61,31 @@ const SPEND_TTL_MS = SEAT_CACHE_TTL_MS;
 const FAILURE_TTL_MS = 5_000;
 const SPEND_CACHE_MAX = 1_000;
 
-/** One organization's seated members' spend today: null after a failed read. */
+/**
+ * What a pool runs for: today, or the week so far (cost-guard.ts, while the
+ * limit is weekly). The same arithmetic with the seat's weekly amount.
+ */
+export type PoolPeriod = "day" | "week";
+
+interface Pool {
+  /** The ledger's first day that counts. */
+  sinceKey: string;
+  seatCents: number;
+}
+
+function poolFor(userId: string, period: PoolPeriod, now: Date): Pool {
+  const week = PLAN_WEEKLY_CENTS.TEAM_SEAT;
+  const [weekCents, dayCents] = plansV2OpenTo(userId)
+    ? [week, planDayBrakeCents(week)]
+    : [TEAM_SEAT_WEEKLY_COST_CAP_CENTS, TEAM_SEAT_DAILY_COST_CAP_CENTS];
+  return period === "week"
+    ? { sinceKey: utcDayKey(weekStart(now)), seatCents: weekCents }
+    : { sinceKey: utcDayKey(now), seatCents: dayCents };
+}
+
+/** One organization's seated members' spend in a period: null after a failed read. */
 interface CachedSpend {
-  dayKey: string;
+  sinceKey: string;
   expiresAt: number;
   spent: ReadonlyMap<string, number> | null;
 }
@@ -64,80 +93,123 @@ interface CachedSpend {
 const spendCache = new Map<string, CachedSpend>();
 const sharedSpendRead = createSharedRead<ReadonlyMap<string, number>>();
 
-function utcDayKey(now: Date): string {
-  return now.toISOString().slice(0, 10);
-}
-
-function remember(orgId: string, entry: CachedSpend): void {
-  spendCache.delete(orgId);
+function remember(key: string, entry: CachedSpend): void {
+  spendCache.delete(key);
   if (spendCache.size >= SPEND_CACHE_MAX) {
     const oldest = spendCache.keys().next().value;
     if (oldest !== undefined) spendCache.delete(oldest);
   }
-  spendCache.set(orgId, entry);
+  spendCache.set(key, entry);
 }
 
 /**
- * Today's ledger cents per seated member of the seat's organization. A member
+ * Ledger cents since `sinceKey` per seated member of the seat's organization. A member
  * seated after the read counts at the floor until the next one.
  */
-async function seatedSpendToday(
+async function seatedSpend(
   seat: TeamSeat,
-  dayKey: string,
+  period: PoolPeriod,
+  sinceKey: string,
   now: number,
 ): Promise<ReadonlyMap<string, number> | null> {
-  const cached = spendCache.get(seat.orgId);
-  if (cached && cached.dayKey === dayKey && now < cached.expiresAt) return cached.spent;
-  return sharedSpendRead(`${seat.orgId}:${dayKey}`, () => readSeatedSpend(seat, dayKey, now));
+  const key = `${seat.orgId}:${period}`;
+  const cached = spendCache.get(key);
+  if (cached && cached.sinceKey === sinceKey && now < cached.expiresAt) return cached.spent;
+  return sharedSpendRead(`${key}:${sinceKey}`, () => readSeatedSpend(seat, period, sinceKey, now));
 }
 
 async function readSeatedSpend(
   seat: TeamSeat,
-  dayKey: string,
+  period: PoolPeriod,
+  sinceKey: string,
   now: number,
 ): Promise<ReadonlyMap<string, number>> {
+  const key = `${seat.orgId}:${period}`;
   const rows = await prisma.llmCostLedger
     .groupBy({
       by: ["userId"],
-      where: { userId: { in: [...seat.seatedUserIds] }, dayKey },
-      _sum: { cents: true },
+      where: {
+        userId: { in: [...seat.seatedUserIds] },
+        dayKey: period === "day" ? sinceKey : { gte: sinceKey },
+      },
+      _sum: { cents: true, extraCents: true },
     })
     .catch((err: unknown) => {
-      remember(seat.orgId, { dayKey, expiresAt: now + FAILURE_TTL_MS, spent: null });
+      remember(key, { sinceKey, expiresAt: now + FAILURE_TTL_MS, spent: null });
       throw err;
     });
   const spent: ReadonlyMap<string, number> = new Map(
-    rows.map((row) => [row.userId, row._sum.cents ?? 0]),
+    rows.map((row) => [row.userId, (row._sum.cents ?? 0) - (row._sum.extraCents ?? 0)]),
   );
-  remember(seat.orgId, { dayKey, expiresAt: now + SPEND_TTL_MS, spent });
+  remember(key, { sinceKey, expiresAt: now + SPEND_TTL_MS, spent });
   return spent;
 }
 
 /** What the pool leaves `userId`: the others count at least the floor, all of it under the brake. */
-function poolLeftCents(userId: string, seat: TeamSeat, spent: ReadonlyMap<string, number>): number {
-  const floor = Math.floor(TEAM_SEAT_DAILY_COST_CAP_CENTS * TEAM_MEMBER_FLOOR_SHARE);
+function poolLeftCents(
+  userId: string,
+  seat: TeamSeat,
+  seatCents: number,
+  spent: ReadonlyMap<string, number>,
+): number {
+  const floor = Math.floor(seatCents * TEAM_MEMBER_FLOOR_SHARE);
   const counted = seat.seatedUserIds.reduce(
     (sum, id) => (id === userId ? sum : sum + Math.max(spent.get(id) ?? 0, floor)),
     0,
   );
-  const pool = seat.seatsPurchased * TEAM_SEAT_DAILY_COST_CAP_CENTS;
-  const brake = TEAM_SEAT_DAILY_COST_CAP_CENTS * TEAM_MEMBER_BRAKE_MULTIPLIER;
+  const pool = seat.seatsPurchased * seatCents;
+  const brake = seatCents * TEAM_MEMBER_BRAKE_MULTIPLIER;
   return Math.min(Math.max(0, pool - counted), brake);
 }
 
 /**
- * Today's pooled cap for a seat holder in cents, or null when the user holds
+ * A period's pooled cap for a seat holder in cents, or null when the user holds
  * no paid seat (always null, with no query, while TEAMS_ENABLED is closed to
  * them). A database failure throws once — the caller reports it and falls
  * back — and then reads as "no pool" for FAILURE_TTL_MS.
  */
-export async function teamPoolCapCents(userId: string, now = new Date()): Promise<number | null> {
+export async function teamPoolCapCents(
+  userId: string,
+  now = new Date(),
+  period: PoolPeriod = "day",
+): Promise<number | null> {
   const seat = await cachedHeldTeamSeat(userId, now.getTime());
   if (!seat) return null;
+  const { sinceKey, seatCents } = poolFor(userId, period, now);
   if (!seat.seatedUserIds.some((id) => id !== userId))
-    return poolLeftCents(userId, seat, new Map());
-  const spent = await seatedSpendToday(seat, utcDayKey(now), now.getTime());
-  return spent === null ? null : poolLeftCents(userId, seat, spent);
+    return poolLeftCents(userId, seat, seatCents, new Map());
+  const spent = await seatedSpend(seat, period, sinceKey, now.getTime());
+  return spent === null ? null : poolLeftCents(userId, seat, seatCents, spent);
+}
+
+/** Steps the pot is shown in: with two seats an exact figure would be the other's own use. */
+const POT_STEP_PERCENT = 5;
+
+/** The week's common pot as a seat holder sees it, or null without a seat. */
+export interface TeamPotUse {
+  usedPercent: number;
+  minePercent: number;
+}
+
+export async function teamPotUse(
+  userId: string,
+  mineCents: number,
+  now = new Date(),
+): Promise<TeamPotUse | null> {
+  const seat = await cachedHeldTeamSeat(userId, now.getTime());
+  if (!seat) return null;
+  const { sinceKey, seatCents } = poolFor(userId, "week", now);
+  const pot = seat.seatsPurchased * seatCents;
+  if (pot <= 0) return null;
+  const spent = await seatedSpend(seat, "week", sinceKey, now.getTime());
+  if (spent === null) return null;
+  const all = seat.seatedUserIds.reduce(
+    (sum, id) => sum + (id === userId ? mineCents : (spent.get(id) ?? 0)),
+    0,
+  );
+  const minePercent = Math.min(100, Math.floor((mineCents / pot) * 100));
+  const stepped = Math.floor((all / pot) * (100 / POT_STEP_PERCENT)) * POT_STEP_PERCENT;
+  return { usedPercent: Math.min(100, Math.max(minePercent, stepped)), minePercent };
 }
 
 /** Test seam: forget every cached pool (and the seats it reads). */

@@ -24,6 +24,7 @@
  */
 
 import { buildReplyToneHint } from "../learning/reply-tone.js";
+import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { createCompletion, DRAFT_MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
@@ -341,7 +342,12 @@ async function askCheck(userId: string, system: string, user: string): Promise<s
         { role: "user", content: user },
       ],
     },
-    { userId, priority: "background" as const },
+    {
+      userId,
+      priority: "background" as const,
+      credentials: await getUserLlmCredentials(userId),
+      work: "drafts",
+    },
   );
   return response.choices[0]?.message?.content ?? "";
 }
@@ -519,7 +525,12 @@ export async function draftGuidelineReply(
         { role: "user", content: `Incoming email:\n${incomingBlock(input.incoming)}` },
       ],
     },
-    { userId: input.userId, priority: "background" as const },
+    {
+      userId: input.userId,
+      priority: "background" as const,
+      credentials: await getUserLlmCredentials(input.userId),
+      work: "drafts",
+    },
   );
   let answer: unknown;
   try {

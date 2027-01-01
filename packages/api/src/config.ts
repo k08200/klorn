@@ -172,7 +172,49 @@ export function featureOpenTo(userId: string, envNames: readonly string[]): bool
 // changes nothing while PAYWALL_ENABLED is off: everyone may send then.
 export const FREE_OWN_SEND_FLAG = "FREE_OWN_SEND_ENABLED";
 export function freeOwnSendOpenTo(userId: string): boolean {
-  return featureOpenTo(userId, [FREE_OWN_SEND_FLAG]);
+  return featureOpenTo(userId, [FREE_OWN_SEND_FLAG]) || plansV2OpenTo(userId);
+}
+
+// The plans of 31 Dec 2026 (docs/design/pricing-tiers.md): the weekly AI amounts per
+// plan, what Free includes and its weekly tastes (billing/plan-policy.ts), Max, and
+// strict plan mapping in the billing
+// webhooks. One switch, so the parts can never contradict each other. OFF by
+// default (repo doctrine), cohort-capable, read per call. It means nothing while
+// PAYWALL_ENABLED is off: everything is open then.
+export const PLANS_V2_FLAG = "PLANS_V2_ENABLED";
+export function plansV2OpenTo(userId: string): boolean {
+  return PAYWALL_ENABLED && featureOpenTo(userId, [PLANS_V2_FLAG]);
+}
+/** Open to anyone at all: for work that is not about one user. */
+export function plansV2Live(): boolean {
+  return PAYWALL_ENABLED && flagMode(PLANS_V2_FLAG) !== "off";
+}
+
+// Extra AI usage is for sale to paid plans (billing/extra-usage.ts), only together
+// with the plans above. OFF by default, cohort-capable, read per call.
+export const EXTRA_USAGE_FLAG = "EXTRA_USAGE_ENABLED";
+export function extraUsageOpenTo(userId: string): boolean {
+  return plansV2OpenTo(userId) && featureOpenTo(userId, [EXTRA_USAGE_FLAG]);
+}
+
+// The user is told when their own AI key stops working: once in the app, and next
+// to the key in Settings (llm/own-key-status.ts). Work goes on on Klorn's key
+// within the plan's limit either way. OFF by default, cohort-capable, read per call.
+export const OWN_KEY_STATUS_FLAG = "OWN_KEY_STATUS_ENABLED";
+export function ownKeyStatusOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [OWN_KEY_STATUS_FLAG]);
+}
+
+// Every account gets Pro once for PRO_TRIAL_DAYS days, without a card
+// (billing/pro-trial.ts). OFF by default, cohort-capable, read per call. It means
+// nothing while PAYWALL_ENABLED is off: everything is open then.
+export const PRO_TRIAL_FLAG = "PRO_TRIAL_ENABLED";
+export function proTrialOpenTo(userId: string): boolean {
+  return PAYWALL_ENABLED && PRO_TRIAL_DAYS > 0 && featureOpenTo(userId, [PRO_TRIAL_FLAG]);
+}
+/** Open to anyone at all: for work that is not about one user. */
+export function proTrialLive(): boolean {
+  return PAYWALL_ENABLED && PRO_TRIAL_DAYS > 0 && flagMode(PRO_TRIAL_FLAG) !== "off";
 }
 
 /** Which users a feature reaches: everyone, no one, or only these (the cohort). */
@@ -1174,6 +1216,14 @@ export function unsubscribeActionsOpenTo(userId: string): boolean {
 export function bulkSenderUnsubscribeLive(): boolean {
   return BULK_SENDER_UNSUBSCRIBE_FLAGS.every((name) => flagMode(name) !== "off");
 }
+export function bulkSenderUnsubscribeOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, BULK_SENDER_UNSUBSCRIBE_FLAGS);
+}
+
+/** "Clear all advertising" (mail/clear-ads.ts): part of the new plans, on the clean-up service. */
+export function clearAdsOpenTo(userId: string): boolean {
+  return plansV2OpenTo(userId) && mailCleanupOpenTo(userId);
+}
 
 // Chat mail actions (docs/design/mail-cleanup-actions.md, PR6): the assistant may
 // PROPOSE a clean-up (a plan the user confirms on a card, or with a Telegram
@@ -1316,24 +1366,6 @@ export function homeQueueMineOpenTo(userId: string): boolean {
   return peopleHomeOpenTo(userId) && featureOpenTo(userId, HOME_QUEUE_MINE_FLAGS);
 }
 
-// The four states of a matter in place of the five lanes on every screen (mail-state/):
-// For you / Waiting / To read / Done. On: a new mail is read once more by the cheap model
-// for whose move it is, unless a rule already knows. The lanes stay inside and are not
-// touched. OFF by default (repo doctrine); `cohort` opens it only to
-// ROLLOUT_COHORT_USER_IDS. Read per call: a flip needs no redeploy.
-export const FOUR_STATES_FLAG = "FOUR_STATES_ENABLED";
-export const FOUR_STATES_FLAGS = [FOUR_STATES_FLAG] as const;
-export function fourStatesOpenTo(userId: string): boolean {
-  return featureOpenTo(userId, FOUR_STATES_FLAGS);
-}
-/** For everyone, so the pages before sign-in show them too. */
-export function fourStatesForAll(): boolean {
-  return flagMode(FOUR_STATES_FLAG) === "on";
-}
-export function fourStatesLive(): boolean {
-  return flagMode(FOUR_STATES_FLAG) !== "off";
-}
-
 // Notes above an opened mail about what it says that does not hold when checked
 // (mail/second-look.ts): no such file, no such meeting in the calendar, no such
 // request, an agreement only a stranger knows of, gift cards. Rules only, no
@@ -1420,9 +1452,16 @@ if (process.env.NODE_ENV === "production" && !PAYWALL_ENABLED) {
     "[PAYWALL] PAYWALL_ENABLED is not 'true' — all gated features are FREE. Set it at launch.",
   );
 }
-// Length of the card-required free trial granted by checkout (Stripe
-// trial_period_days; the iOS IAP intro offer mirrors this at launch).
-export const TRIAL_DAYS = intEnv("TRIAL_DAYS", 7);
+// A trial with a card, granted by the Stripe checkout (trial_period_days). None:
+// no price carries a trial, whoever comes to a checkout pays from that day on.
+export const TRIAL_DAYS = intEnv("TRIAL_DAYS", 0);
+// How long the one trial of Pro without a card runs (PRO_TRIAL_ENABLED above). The
+// only place for the number: every text takes it from here or from the end date.
+// The public pages are static, so .github/scripts/set-trial-length.mjs writes them.
+export const PRO_TRIAL_DAYS = intEnv("PRO_TRIAL_DAYS", 14);
+export function checkoutTrialDays(userId: string): number {
+  return proTrialOpenTo(userId) ? 0 : TRIAL_DAYS;
+}
 
 // ── Feedback adaptor ──────────────────────────────────────────────────
 export const FEEDBACK_DISMISS_THRESHOLD = intEnv("FEEDBACK_DISMISS_THRESHOLD", 4);
@@ -1456,8 +1495,12 @@ export const DAILY_COST_CAP_CENTS = intEnv("DAILY_COST_CAP_CENTS", 100);
 // the user is not entitled (free plan). This is the free tier's "daily N emails"
 // limit expressed as cost — ~10¢/day is roughly 50–100 gemini-flash
 // classifications, enough to feel Klorn sort + auto-handle your inbox before
-// the wall. Entitled users (paid/trial/admin) keep DAILY_COST_CAP_CENTS.
+// the wall. Entitled users (paid/admin) keep DAILY_COST_CAP_CENTS.
 export const FREE_DAILY_COST_CAP_CENTS = intEnv("FREE_DAILY_COST_CAP_CENTS", 10);
+
+// The same for an account in its trial of Pro (PRO_TRIAL_ENABLED): above Free, below
+// what a paying account may spend in a day.
+export const TRIAL_DAILY_COST_CAP_CENTS = intEnv("TRIAL_DAILY_COST_CAP_CENTS", 30);
 
 // Klorn Teams seat target (pricing-tiers.md: $0.80 / seat / day, POOLED across
 // the team). A seat holder's daily cap is the pool (seats x this) minus the
@@ -1465,6 +1508,46 @@ export const FREE_DAILY_COST_CAP_CENTS = intEnv("FREE_DAILY_COST_CAP_CENTS", 10)
 // never below their own plan's cap (billing/team-cost-pool.ts). Read only
 // while TEAMS_ENABLED is open to the user.
 export const TEAM_SEAT_DAILY_COST_CAP_CENTS = intEnv("TEAM_SEAT_DAILY_COST_CAP_CENTS", 80);
+
+// The AI limit counted per week (billing/ai-week.ts: Monday 00:00 UTC to Monday
+// 00:00 UTC) instead of per day, the account's own limit an admin can set
+// (billing/account-ai-limit.ts), and one plain bar of the share used
+// (billing/ai-share.ts). The daily figures above stay as the safety brake.
+// OFF by default, cohort-capable, read per call.
+export const AI_WEEKLY_LIMIT_FLAG = "AI_WEEKLY_LIMIT_ENABLED";
+export function aiWeeklyLimitOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, [AI_WEEKLY_LIMIT_FLAG]) || plansV2OpenTo(userId);
+}
+
+// The plans' weekly amounts in cents: seven days of the daily one unless set.
+// 0 = no weekly limit, only the daily figure.
+export const WEEKLY_COST_CAP_CENTS = intEnv("WEEKLY_COST_CAP_CENTS", DAILY_COST_CAP_CENTS * 7);
+export const FREE_WEEKLY_COST_CAP_CENTS = intEnv(
+  "FREE_WEEKLY_COST_CAP_CENTS",
+  FREE_DAILY_COST_CAP_CENTS * 7,
+);
+export const TEAM_SEAT_WEEKLY_COST_CAP_CENTS = intEnv(
+  "TEAM_SEAT_WEEKLY_COST_CAP_CENTS",
+  TEAM_SEAT_DAILY_COST_CAP_CENTS * 7,
+);
+
+// The same amounts with PLANS_V2_ENABLED (founder's decision, 31 Dec 2026), in cents
+// a week. One day may use WEEKLY_LIMIT_DAY_FACTOR sevenths of it: the brake against
+// a runaway loop, which leaves a first day room for everything Free includes.
+export const PLAN_WEEKLY_CENTS = {
+  FREE: intEnv("PLAN_WEEKLY_CENTS_FREE", 30),
+  PRO: intEnv("PLAN_WEEKLY_CENTS_PRO", 200),
+  MAX: intEnv("PLAN_WEEKLY_CENTS_MAX", 600),
+  TEAM_SEAT: intEnv("PLAN_WEEKLY_CENTS_TEAM_SEAT", 200),
+} as const;
+export function planDayBrakeCents(weekCents: number): number {
+  return Math.min(weekCents, Math.ceil((weekCents * WEEKLY_LIMIT_DAY_FACTOR) / 7));
+}
+
+// How many times its daily figure an account may use in one day while the limit
+// is weekly. With 1 a single busy day stops the assistant at a low share of the
+// week; 3 lets it borrow from the quiet ones, inside the week's limit.
+export const WEEKLY_LIMIT_DAY_FACTOR = Math.max(1, intEnv("WEEKLY_LIMIT_DAY_FACTOR", 3));
 
 // Slice of the per-user daily cap that ONLY the firewall judge may spend.
 // Chat, agent, briefing and summarize stop at (cap - reserve); the judge may
@@ -1481,6 +1564,11 @@ export const TEAM_SEAT_DAILY_COST_CAP_CENTS = intEnv("TEAM_SEAT_DAILY_COST_CAP_C
 // a deliberate flip per deploy rather than a behaviour change that arrives
 // with an upgrade. Recommended first value: 25.
 export const JUDGE_BUDGET_RESERVE_CENTS = intEnv("JUDGE_BUDGET_RESERVE_CENTS", 0);
+
+// The same, as a share of the account's own limit instead of a fixed amount
+// (billing/sorting-share.ts). Above 0 it takes the place of the cents above; at
+// most half is ever kept. 0 = OFF. Suggested first value: 20.
+export const SORTING_SHARE_PERCENT = intEnv("SORTING_SHARE_PERCENT", 0);
 
 // Global hard cap across ALL users + system-initiated calls per UTC day, in
 // cents (USD). The per-user gate can't see calls made without a userId
@@ -1602,6 +1690,11 @@ export const LLM_BACKGROUND_RPM_MAX_WAIT_MS = intEnv("LLM_BACKGROUND_RPM_MAX_WAI
 // that foreground gets a reserved 300 even when background has burned its 200.
 export const LLM_USER_FOREGROUND_DAILY_CAP = intEnv("LLM_USER_FOREGROUND_DAILY_CAP", 300);
 export const LLM_USER_BACKGROUND_DAILY_CAP = intEnv("LLM_USER_BACKGROUND_DAILY_CAP", 200);
+// Calls the user's OWN provider key serves cost Klorn nothing and are exempt
+// from the two counts above (pricing-tiers.md). This is their only daily stop,
+// per bucket: a brake against a runaway loop on the user's money, never a plan
+// limit. 5,000 is about 1,250 new mails a day at the judge's ~4 calls each.
+export const LLM_OWN_KEY_DAILY_BRAKE = intEnv("LLM_OWN_KEY_DAILY_BRAKE", 5000);
 // Burst control for background-priority LLM calls (global, not per-user):
 // bound concurrency and pace launches so background work can't slam the
 // provider's own per-minute quota and cool-down-lock interactive calls too.

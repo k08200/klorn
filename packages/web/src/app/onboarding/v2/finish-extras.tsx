@@ -15,15 +15,21 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useWorkModels } from "../../../components/ai-model-card";
+import { AiModelLine } from "../../../components/ai-model-line";
 import Button from "../../../components/ui/button";
 import { shouldOfferPushBanner } from "../../../lib/alert-devices";
 import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
 import { isNativePlatform } from "../../../lib/native/capacitor";
-import { isFreeUser, trialOfferLine } from "../../../lib/pro-moments";
+import { isFreeUser, proOfferLine } from "../../../lib/pro-moments";
 import { captureClientError } from "../../../lib/sentry";
-import { trialEndMoment } from "../../../lib/trial-ending";
-import { useBillingOffer } from "../../../lib/use-billing-offer";
+import {
+  freeTrialBegun,
+  markTrialBannerDismissed,
+  trialEndMoment,
+  trialNoticeId,
+} from "../../../lib/trial-ending";
 import { useDisplayTimeZone } from "../../../lib/use-time-zone";
 import { usePush } from "../../settings/_sections/use-push";
 
@@ -35,14 +41,23 @@ export function PlanNote() {
   const { user } = useAuth();
   const timeZone = useDisplayTimeZone();
   const free = isFreeUser(user);
-  const { trialDays } = useBillingOffer(free);
+  const userId = user?.id;
+  const freeTrialEnd = user?.proTrialEndsAt;
+
+  // This step says that the trial has begun, so Home does not say it again.
+  useEffect(() => {
+    const begun = userId ? freeTrialBegun(freeTrialEnd, new Date()) : null;
+    if (userId && begun) markTrialBannerDismissed(userId, trialNoticeId(begun));
+  }, [userId, freeTrialEnd]);
 
   if (free) {
-    const line = trialOfferLine(trialDays, isNativePlatform());
+    const line = proOfferLine(isNativePlatform());
     return (
       <div className="mt-6">
         <h2 className="text-role-head text-ink">{t("onboardingV2.finish.planTitle")}</h2>
-        <p className="mt-2 text-role-body text-ink-mid">{t("onboardingV2.finish.planFree")}</p>
+        <p className="mt-2 text-role-body text-ink-mid">
+          {t(user?.plansV2 ? "onboardingV2.finish.planFreeV2" : "onboardingV2.finish.planFree")}
+        </p>
         <p className="mt-1 text-role-caption text-ink-mid">{t(line.key, line.vars)}</p>
         <Link href="/billing" className={QUIET_LINK}>
           {t("proOffer.seePro")}
@@ -52,10 +67,8 @@ export function PlanNote() {
   }
 
   const sub = user?.subscription;
-  const trialEnd =
-    sub?.status === "trialing" && sub.trialEndsAt
-      ? trialEndMoment(sub.trialEndsAt, locale, timeZone)
-      : null;
+  const trialEndsAt = sub?.status === "trialing" ? sub.trialEndsAt : freeTrialEnd;
+  const trialEnd = trialEndsAt ? trialEndMoment(trialEndsAt, locale, timeZone) : null;
   const onPro = user?.plan === "PRO" || user?.effectiveTier === "PRO";
   if (!trialEnd && !onPro) return null;
   return (
@@ -66,6 +79,23 @@ export function PlanNote() {
           ? t("onboardingV2.finish.planTrial", { time: trialEnd })
           : t("onboardingV2.finish.planPro")}
       </p>
+      <ModelStep />
+    </div>
+  );
+}
+
+/** Pro opens every model. The recommended one is set, so this can be passed over. */
+function ModelStep() {
+  const { t } = useT();
+  const { view } = useWorkModels();
+  if (!view) return null;
+  return (
+    <div className="mt-4">
+      <h3 className="text-role-body font-semibold text-ink">{t("workModels.choose")}</h3>
+      <p className="mt-1 text-role-body text-ink-mid [word-break:keep-all]">
+        {t("workModels.chooseLater")}
+      </p>
+      <AiModelLine kind="chat" />
     </div>
   );
 }

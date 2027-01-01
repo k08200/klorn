@@ -286,7 +286,7 @@ export async function modelReadMail(
       temperature: 0,
       max_tokens: MODEL_READ_MAX_TOKENS,
     },
-    { ...rest, priority: "background" },
+    { ...rest, priority: "background", work: "sorting" },
   );
   const raw = response.choices[0]?.message?.content ?? "";
   const form = mail.form ? parseFormRead(raw, mail) : undefined;

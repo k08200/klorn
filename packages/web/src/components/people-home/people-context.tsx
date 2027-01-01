@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
+import { useAuth } from "../../lib/auth";
 import {
   type Clock,
   type DeadlineSource,
@@ -53,10 +54,13 @@ interface Picked {
   mailId: string | null;
   /** The user opened it; false when Home opened it by itself (first, or after a send). */
   byUser: boolean;
+  /** They pressed for the answers: on Free only that uses one of the week's. */
+  asked?: boolean;
 }
 
 export function PeopleProvider({ active, children }: { active: boolean; children: ReactNode }) {
   const clock = useClock();
+  const { user } = useAuth();
   const [picked, setPicked] = useState<Picked | null>(null);
   const [held, setHeld] = useState<HeldMail | null>(null);
   // Hidden until this time (ms); a mail put off comes back with its reminder.
@@ -94,8 +98,8 @@ export function PeopleProvider({ active, children }: { active: boolean; children
   // Only for the very mail they opened: another one may have taken its place.
   const wantsAnswers =
     selected?.key === picked?.key &&
-    picked?.byUser === true &&
-    (picked.mailId === null || picked.mailId === openId);
+    (user?.newFree === true ? picked?.asked : picked?.byUser) === true &&
+    (!picked?.mailId || picked.mailId === openId);
 
   const drawnPick = useRef(picked);
   useEffect(() => {
@@ -115,6 +119,7 @@ export function PeopleProvider({ active, children }: { active: boolean; children
             key: selectedKey,
             mailId: openId,
             byUser: now?.key === selectedKey && now.mailId === null && now.byUser,
+            asked: now?.key === selectedKey && now.mailId === null && now.asked,
           },
     );
   }, [settled, selectedKey, openId]);
@@ -130,14 +135,13 @@ export function PeopleProvider({ active, children }: { active: boolean; children
     setPicked({ key, mailId: null, byUser: true });
   }, []);
   const askAnswers = useCallback(
-    () => setPicked((now) => (now ? { ...now, byUser: true } : now)),
+    () => setPicked((now) => (now ? { ...now, byUser: true, asked: true } : now)),
     [],
   );
   const openMail = useCallback(
     (key: string, emailId: string) => setPicked({ key, mailId: emailId, byUser: true }),
     [],
   );
-  const close = useCallback(() => setPicked(null), []);
   const hold = useCallback((next: HeldMail | null) => {
     setHeld(next);
     if (next) {
@@ -242,7 +246,6 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       openId,
       select,
       openMail,
-      close,
       wantsAnswers,
       askAnswers,
       hold,
@@ -267,7 +270,6 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       openId,
       select,
       openMail,
-      close,
       wantsAnswers,
       askAnswers,
       hold,

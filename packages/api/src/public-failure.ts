@@ -29,6 +29,11 @@ const CODE_PRESENCE = {
   RATE_LIMITED: true,
   DAILY_COST_CAP: true,
   DAILY_COST_CAP_FREE: true,
+  WEEKLY_COST_CAP: true,
+  WEEKLY_COST_CAP_FREE: true,
+  OWN_AI_LIMIT: true,
+  WEEKLY_MODEL_TOO_BIG: true,
+  DAILY_COST_CAP_TRIAL: true,
   SERVICE_UNAVAILABLE: true,
   INTERNAL_ERROR: true,
 } as const satisfies Record<ProviderFailureCode, true>;
@@ -290,7 +295,15 @@ export function providerFailureMessage(code: ProviderFailureCode, service: Failu
       return "Too many requests right now. Try again in a minute.";
     case "DAILY_COST_CAP":
     case "DAILY_COST_CAP_FREE":
+    case "DAILY_COST_CAP_TRIAL":
       return "Today's AI limit is used up. It resets tomorrow.";
+    case "WEEKLY_COST_CAP":
+    case "WEEKLY_COST_CAP_FREE":
+      return "This week's AI limit is used up. It starts afresh next week.";
+    case "OWN_AI_LIMIT":
+      return "The weekly AI limit you set is reached. You can change it in Settings.";
+    case "WEEKLY_MODEL_TOO_BIG":
+      return "What is left of your AI limit is too little for the model you chose. Choose a smaller model in Settings to go on.";
     case "SERVICE_UNAVAILABLE":
       return "Klorn is briefly unavailable. Try again shortly.";
     case "INTERNAL_ERROR":

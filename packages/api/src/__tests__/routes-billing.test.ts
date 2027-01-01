@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
 import { signToken } from "../auth.js";
 import { decryptToken } from "../crypto-tokens.js";
+import { CURATED_MODEL_IDS } from "../llm/model-catalog.js";
 
 vi.mock("../mail/email.js", () => ({
   sendVerificationEmail: vi.fn(),
@@ -38,6 +39,7 @@ vi.mock("../billing/stripe.js", () => ({
     deviceLimit: 3,
   })),
   PLANS: { PRO: { priceId: "price_pro" }, TEAM: { priceId: "price_team" } },
+  PAID_PLANS: new Set(["PRO", "MAX", "TEAM", "ENTERPRISE"]),
   PLAN_FEATURES: { FREE: new Set(["basic"]) },
   isEntitled: vi.fn(() => true),
   isWebCheckoutAvailable: vi.fn(() => true),
@@ -218,11 +220,7 @@ describe("billing routes", () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(Array.isArray(body.availableModels)).toBe(true);
-    expect(body.availableModels.map((m: { id: string }) => m.id)).toEqual([
-      "claude-haiku-5-5",
-      "claude-sonnet-5",
-      "claude-opus-4-8",
-    ]);
+    expect(body.availableModels.map((m: { id: string }) => m.id)).toEqual(CURATED_MODEL_IDS);
     // Default mock user's stored model is a legacy id → treated as unset.
     expect(body.selectedModel).toBeNull();
     await app.close();
@@ -294,7 +292,7 @@ describe("billing routes", () => {
     // LOCKED tiers: Free chat is Haiku. The PATCH is the write gate; the read
     // path (llm-credentials.ts) ignores a Pro model stored before.
     const { isEntitled } = await import("../billing/stripe.js");
-    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValueOnce(false);
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(false);
     const { prisma } = await import("../db.js");
     const updateMock = prisma.user.update as ReturnType<typeof vi.fn>;
     updateMock.mockClear();
@@ -305,6 +303,7 @@ describe("billing routes", () => {
       headers: auth(),
       payload: { chatModel },
     });
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(true);
     expect(res.statusCode).toBe(403);
     expect(res.json().code).toBe("ENTITLEMENT_REQUIRED");
     expect(updateMock).not.toHaveBeenCalled();
@@ -343,11 +342,7 @@ describe("billing routes", () => {
       res
         .json()
         .availableModels.map((m: { id: string; requiresPro: boolean }) => [m.id, m.requiresPro]),
-    ).toEqual([
-      ["claude-haiku-5-5", false],
-      ["claude-sonnet-5", true],
-      ["claude-opus-4-8", true],
-    ]);
+    ).toEqual(CURATED_MODEL_IDS.map((id) => [id, id !== "claude-haiku-5-5"]));
     await app.close();
   });
 
@@ -547,7 +542,7 @@ describe("billing routes", () => {
     // Clients detect an entitlement refusal by `code`, not by the error text —
     // without it the BYOK refusal read as a generic failure (paywall on, FREE).
     const { isEntitled } = await import("../billing/stripe.js");
-    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValueOnce(false);
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(false);
     const { verifyAnthropicKey } = await import("../billing/verify-provider-key.js");
     (verifyAnthropicKey as ReturnType<typeof vi.fn>).mockClear();
     const { prisma } = await import("../db.js");
@@ -560,6 +555,7 @@ describe("billing routes", () => {
       headers: auth(),
       payload: { anthropicApiKey: "sk-ant-api03-test" },
     });
+    (isEntitled as ReturnType<typeof vi.fn>).mockReturnValue(true);
     expect(res.statusCode).toBe(403);
     expect(res.json()).toEqual({
       error: "BYOK requires an active subscription",
@@ -889,7 +885,7 @@ describe("POST /api/billing/checkout — one subscription per account", () => {
   // second Paddle subscription: a double charge, and the webhook overwrites
   // paddleSubscriptionId so the first one becomes an orphan nobody can cancel
   // in-app. The route refuses before any provider call.
-  async function checkoutAs(user: Record<string, unknown>) {
+  async function checkoutAs(user: Record<string, unknown>, priceCents: unknown = 1999) {
     const { prisma } = await import("../db.js");
     const { isPaddleConfigured, createPaddleCheckout } = await import("../billing/paddle.js");
     (isPaddleConfigured as ReturnType<typeof vi.fn>).mockReturnValue(true);
@@ -902,7 +898,7 @@ describe("POST /api/billing/checkout — one subscription per account", () => {
       method: "POST",
       url: "/api/billing/checkout",
       headers: auth(),
-      payload: { plan: "PRO" },
+      payload: { plan: "PRO", priceCents },
     });
     await app.close();
     (isPaddleConfigured as ReturnType<typeof vi.fn>).mockReturnValue(false);
@@ -940,8 +936,32 @@ describe("POST /api/billing/checkout — one subscription per account", () => {
       subscriptionStatus: null,
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json().url).toBe("https://buy.paddle.com/txn_1");
+    expect(res.json()).toEqual({ url: "https://buy.paddle.com/txn_1", priceCents: 1999 });
     expect(createPaddleCheckout).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks a page with another price, or none, to come back later and calls no provider", async () => {
+    for (const quoted of [2999, undefined, null, "1999"]) {
+      const { res, createPaddleCheckout } = await checkoutAs(
+        { plan: "FREE", paddleSubscriptionId: null, subscriptionStatus: null },
+        quoted === undefined ? null : quoted,
+      );
+      expect(res.statusCode).toBe(503);
+      expect(res.json().code).toBe("CHECKOUT_NOT_READY");
+      expect(createPaddleCheckout).not.toHaveBeenCalled();
+    }
+  });
+
+  it("answers the same when Paddle refuses the price", async () => {
+    const paddle = await import("../billing/paddle.js");
+    vi.mocked(paddle.createPaddleCheckout).mockRejectedValueOnce(new Error("archived"));
+    const { res } = await checkoutAs({
+      plan: "FREE",
+      paddleSubscriptionId: null,
+      subscriptionStatus: null,
+    });
+    expect(res.statusCode).toBe(503);
+    expect(res.json().code).toBe("CHECKOUT_NOT_READY");
   });
 
   it("allows a checkout when the last subscription is canceled", async () => {

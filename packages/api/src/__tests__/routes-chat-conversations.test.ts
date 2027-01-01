@@ -28,6 +28,11 @@ vi.mock("../agentcore/chat-mail-send.js", () => ({
 const requireAppAccess = vi.fn(async () => {});
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireAppAccess: (...args: unknown[]) => requireAppAccess(...args),
+  requireTaste: () => async () => {},
+  requirePaidUntilNewPlans: async () => {},
+  requireSendOnNewPlans: async () => {},
+  onlyWhatIsThere: () => false,
+  askedFor: () => true,
 }));
 
 const conversationFindMany = vi.fn(async () => []);

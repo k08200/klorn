@@ -41,6 +41,7 @@ import {
 import { capCodeForMessage, capTurnFrom, type DailyCapCode } from "./daily-cap";
 import { queryKeys } from "./query-keys";
 import { captureClientError } from "./sentry";
+import { isTasteUsed, noteTasteRefusal } from "./taste-notice";
 import { activeUiLocale } from "./ui-locale";
 import type { AssistantChatMessage, MessagesResponse } from "./use-assistant-chat";
 import { trackWrite } from "./writes-in-flight";
@@ -153,7 +154,11 @@ async function runPanelTurn(
   } catch (err) {
     // Another tab (or a reconnect) is already answering this conversation:
     // not a failure — the thread polls while the server reports it in flight.
-    if (statusOf(err) !== 409) {
+    if (isTasteUsed(err)) {
+      noteTasteRefusal(err);
+      // Nothing was asked: the words are back in the box.
+      updatePanelSession((prev) => ({ input: prev.input.trim() ? prev.input : text }));
+    } else if (statusOf(err) !== 409) {
       console.error("[CHAT] panel send failed:", err);
       captureClientError(err, { scope: "chat.panel.send" });
       updatePanelSession((prev) => ({

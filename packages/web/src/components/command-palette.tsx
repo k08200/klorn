@@ -14,7 +14,6 @@ import { hotkeyCaps, hotkeyRegistry, liveHotkeys } from "../lib/hotkeys";
 import { useT } from "../lib/i18n";
 import { isApplePlatform } from "../lib/platform";
 import { shellV3On } from "../lib/shell-v3";
-import { stateWordsOn } from "../lib/state-words";
 import { useHotkeys, useKeyboardTriage } from "../lib/use-hotkeys";
 import { useMailSubscriptionsAvailable } from "../lib/use-mail-subscriptions";
 import CommandPaletteV3 from "./shell-v3/command-palette-v3";
@@ -78,12 +77,7 @@ function LegacyCommandPalette() {
   const isMac = isApplePlatform();
   const actionCommands: Command[] =
     triage && open
-      ? liveHotkeys({
-          triage,
-          scopes: hotkeyRegistry.activeScopes(),
-          unifiedHome,
-          states: stateWordsOn(),
-        })
+      ? liveHotkeys({ triage, scopes: hotkeyRegistry.activeScopes(), unifiedHome })
           .filter(({ def }) => def.palette)
           .map(({ def, handler }) => ({
             id: `action-${def.id}`,

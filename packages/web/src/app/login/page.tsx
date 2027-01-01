@@ -25,7 +25,6 @@ import {
 import { isNativeShell } from "../../lib/native/shell";
 import { providerLane } from "../../lib/provider-lane";
 import { loginNextPath } from "../../lib/safe-path";
-import { setPublicStateWords } from "../../lib/state-words";
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -145,8 +144,6 @@ function LoginForm() {
     initialDataUpdatedAt: () => readCachedProviders()?.at,
     staleTime: 5 * 60_000,
   });
-  const publicStates = providersQuery.data?.fourStates === true;
-  useEffect(() => setPublicStateWords(publicStates), [publicStates]);
   // null until mount: see providerLane — the first client render must match
   // the server's, which cannot know this or read the provider cache.
   const [nativeShell, setNativeShell] = useState<boolean | null>(null);

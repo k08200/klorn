@@ -19,6 +19,10 @@ export const TRIAL_ENDING_LEAD_MS = 48 * 60 * 60 * 1000;
 
 export interface TrialEnding {
   endsAt: string;
+  /** The trial without a card (`/me` proTrialEndsAt): nothing is charged, the account becomes Free. */
+  free?: boolean;
+  /** It has just begun, and its end is not near (freeTrialBegun). */
+  begun?: boolean;
   /** Paddle charges at the end (no cancel scheduled). */
   willRenew: boolean;
 }
@@ -36,19 +40,46 @@ export function trialEndingSoon(
   return { endsAt: sub.trialEndsAt, willRenew: sub.willRenew === true };
 }
 
+/** The same for the trial without a card. */
+export function freeTrialEndingSoon(
+  endsAt: string | null | undefined,
+  now: Date,
+): TrialEnding | null {
+  const sub = { status: "trialing", trialEndsAt: endsAt ?? null, willRenew: false };
+  const ending = trialEndingSoon(sub, now);
+  return ending && { ...ending, free: true };
+}
+
+/**
+ * The one notice that the trial without a card has begun: until it is dismissed, or
+ * until the notice of its end takes its place.
+ */
+export function freeTrialBegun(endsAt: string | null | undefined, now: Date): TrialEnding | null {
+  const end = Date.parse(endsAt ?? "");
+  if (!endsAt || !(end - now.getTime() > TRIAL_ENDING_LEAD_MS)) return null;
+  return { endsAt, willRenew: false, free: true, begun: true };
+}
+
+/** What a dismissal holds for: this trial's beginning, or this trial's end. */
+export function trialNoticeId(notice: TrialEnding): string {
+  return notice.begun ? `begun:${notice.endsAt}` : notice.endsAt;
+}
+
 /**
  * The banner's second line. A renewing trial names the web price Paddle will
  * charge — except inside the native app, which names no web price and no
  * outside payment provider (App Store 3.1.1) and only says how to stop it.
  */
 export function trialEndingBodyKey(ending: TrialEnding, native: boolean): string {
+  if (ending.begun) return "proMoment.trialBegun.body";
+  if (ending.free) return "proMoment.trialEnding.free";
   if (!ending.willRenew) return "proMoment.trialEnding.cancelled";
   return native ? "proMoment.trialEnding.renewsNative" : "proMoment.trialEnding.renews";
 }
 
 const DISMISSED_PREFIX = "klorn.proMoment.trialEnding.";
 
-/** The trial end this user dismissed the banner for, or null. Per user: a shared browser. */
+/** The notice (trialNoticeId) this user dismissed last, or null. Per user: a shared browser. */
 export function readTrialBannerDismissed(userId: string): string | null {
   try {
     return localStorage.getItem(DISMISSED_PREFIX + userId);
@@ -58,11 +89,23 @@ export function readTrialBannerDismissed(userId: string): string | null {
   }
 }
 
-export function markTrialBannerDismissed(userId: string, endsAt: string): void {
+export function markTrialBannerDismissed(userId: string, noticeId: string): void {
   try {
-    localStorage.setItem(DISMISSED_PREFIX + userId, endsAt);
+    localStorage.setItem(DISMISSED_PREFIX + userId, noticeId);
   } catch {
     // Storage unavailable: the dismissal holds for this page view only.
+  }
+}
+
+/** "January 15", the day the free days end, in the reader's language and time zone. */
+export function trialEndDay(endsAt: string, locale: string, timeZone: string): string | null {
+  const at = new Date(endsAt);
+  if (Number.isNaN(at.getTime())) return null;
+  const day = { month: "long", day: "numeric" } as const;
+  try {
+    return at.toLocaleDateString(locale, { ...day, timeZone });
+  } catch {
+    return at.toLocaleDateString(locale, { ...day, timeZone: "UTC" });
   }
 }
 

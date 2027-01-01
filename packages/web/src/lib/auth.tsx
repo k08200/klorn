@@ -13,10 +13,8 @@ import { storedAttribution } from "./attribution";
 import { forgetHome, homePath, LEGACY_HOME, rememberHome, signInDestination } from "./home";
 import { browserSessionStorage, hasPendingHandle } from "./link-complete";
 import { clearSensitiveStorage, revokeServerSession } from "./logout-cleanup";
-import { fourStatesOn } from "./mail-state";
 import { isNativePlatform } from "./native/capacitor";
 import { socialSignInDestination, takeSocialNext } from "./social-sign-in";
-import { setUserStateWords } from "./state-words";
 import type { TimeZoneMode } from "./time-zone";
 import { useTimeZoneAutoSync } from "./time-zone-sync";
 import { trackAppOpenOnce } from "./track";
@@ -37,6 +35,9 @@ interface User {
   // while the API's FREE_OWN_SEND_ENABLED is open to them. Read it through
   // maySendOwnMail (lib/own-send.ts). Undefined (older API) = not known.
   canSendOwnMail?: boolean;
+  // On Free under the plans of 31 Dec 2026: Pro's work a few times a week, the own
+  // AI key and the calendar open. Undefined (older API) = false.
+  newFree?: boolean;
   // Whether to hard-wall the app on entry (pure subscriber-only mode). Always
   // false with the usable free tier — free users get in, bounded by the free
   // daily cost cap. The client shows the full paywall only when this is true.
@@ -81,9 +82,6 @@ interface User {
   // SHELL_V3. True renders the people-first home and its frame
   // (components/people-home). Undefined (older API) = off.
   peopleHome?: boolean;
-  // Server-driven client flag: the API's FOUR_STATES_ENABLED. Read through
-  // fourStatesOn (lib/mail-state.ts). Undefined (older API) = off.
-  fourStates?: boolean;
   // Server-driven client flag: the API's LIQUID_GLASS, only ever true on top of
   // PEOPLE_HOME. Looks only (app/liquid.css). Undefined (older API) = off.
   liquidGlass?: boolean;
@@ -128,6 +126,9 @@ interface User {
   // (and Report spam / Not spam). Undefined (older API) = off.
   mailCleanup?: boolean;
   mailSpamActions?: boolean;
+  // PLANS_V2_ENABLED with MAIL_CLEANUP_ENABLED: "Clear all advertising" in Mail
+  // and on Home. Undefined (older API) = off.
+  clearAds?: boolean;
   // Server-driven client flag: the API's SENDER_BLOCK_ENABLED (with the two
   // above), cohort-aware. True shows "Block sender…" and Settings → Blocked
   // senders. Undefined (older API) = off.
@@ -173,6 +174,10 @@ interface User {
   // (api billing/trial-state.ts). Null when there has never been one;
   // undefined from an older API.
   subscription?: SubscriptionSummary | null;
+  // The one trial of Pro without a card, while it runs: when it ends (ISO).
+  proTrialEndsAt?: string | null;
+  // The plans of 31 Dec 2026 are open: their prices and words show (lib/plans-v2.ts).
+  plansV2?: boolean;
 }
 
 interface AuthContextType {
@@ -515,10 +520,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser((current) => (current ? { ...current, timezone: zone, timezoneMode: mode } : current));
   }, []);
   useTimeZoneAutoSync(user, applyTimeZone);
-
-  useEffect(() => {
-    setUserStateWords(user ? fourStatesOn(user) : null);
-  }, [user]);
 
   return (
     <AuthContext.Provider

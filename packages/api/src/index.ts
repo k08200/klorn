@@ -333,8 +333,11 @@ try {
   warnIfKlornDriveQuotaMissing();
   warnOfSwitchesNotUnderstood();
   reportRolloutCohort([
+    "PLANS_V2_ENABLED",
+    "EXTRA_USAGE_ENABLED",
     "KEYBOARD_TRIAGE",
     "COMPOSE_V2_ENABLED",
+    "PRO_TRIAL_ENABLED",
     "WEB_FORWARD_ENABLED",
     "REPLY_ALL_ENABLED",
     "REPLY_FILES_ENABLED",
@@ -362,7 +365,6 @@ try {
     "COUPON_KEEP_ENABLED",
     "BILL_COMPARE_ENABLED",
     "VALUE_MODEL_READ_ENABLED",
-    "FOUR_STATES_ENABLED",
     "CODE_ENTER",
     "CODE_ENTER_MAC",
     "CUSTOMER_REPLY_GMAIL_DONE_ENABLED",
@@ -383,7 +385,7 @@ try {
   // write check reads instead of the database. Always on: the check runs on
   // every fenced write, background agents or not. It starts at listen, NOT in
   // the schedulers' boot timer: it is a safety control, one small read every 30 s,
-  // and an empty snapshot for 30–45 s would leave the first fenced writes to
+  // and an empty snapshot until the first round would leave the first fenced writes to
   // the stale-refresh fallback and the DB trigger alone.
   import("./privacy/data-wipe-fence.js")
     .then(({ startDataWipeRefresh }) => {

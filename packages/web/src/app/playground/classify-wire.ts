@@ -58,21 +58,14 @@ export interface ClassifyWireBody {
   model?: string;
   /** "By 5pm" is the visitor's 5pm, on either path. */
   timeZone?: string;
-  /** The language the reason comes in, where the server gives one in words. */
-  language?: string;
 }
 
-export function classifyRequestBody(
-  request: ClassifyRequest,
-  timeZone?: string,
-  language?: string,
-): ClassifyWireBody {
+export function classifyRequestBody(request: ClassifyRequest, timeZone?: string): ClassifyWireBody {
   const body: ClassifyWireBody = {
     from: request.from.trim(),
     subject: request.subject.trim(),
     snippet: request.body.trim() || undefined,
     ...(timeZone && { timeZone }),
-    ...(language && { language }),
   };
   if (request.mode === "demo") return body;
   return {

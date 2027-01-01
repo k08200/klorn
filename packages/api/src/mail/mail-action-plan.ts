@@ -50,6 +50,8 @@ export interface MailSelector {
    * route's schema has no such property).
    */
   senders?: Array<{ from: string; account: string }>;
+  /** Set only server-side: the plan of "Clear all advertising" (mail/clear-ads.ts). */
+  ads?: true;
   /**
    * Set only server-side, by a chat plan (PR6, mail/chat-mail-propose.ts): what a
    * block plan writes when it is confirmed. selectorSql never reads it, and no

@@ -97,7 +97,7 @@ export async function writeReplyDraft(
   const ask = async (extra: { role: "assistant" | "user"; content: string }[] = []) => {
     const response = await createCompletion(
       { model: DRAFT_MODEL, temperature: 0.25, messages: [...messages, ...extra] },
-      options,
+      { ...options, work: "drafts" },
     );
     const text = response.choices[0]?.message?.content?.trim() || "";
     return withoutProductSignature(honest ? withoutTaskNotes(text) : text, [
@@ -153,13 +153,12 @@ export async function writeAnswerSheet(
         response_format: { type: "json_object" },
         messages: [...messages, ...extra],
       },
-      options,
+      { ...options, work: "drafts" },
     );
     return response.choices[0]?.message?.content ?? "";
   };
   const read = (raw: string): AnswerSheet => {
-    const known = [input.subject, input.calendarFacts, input.threadBrief].filter(Boolean);
-    const sheet = readAnswerSheet(raw, input.body, input.openFields ? known.join("\n") : null);
+    const sheet = readAnswerSheet(raw, input.body);
     const said = [input.from, input.subject, input.body, input.voiceHint];
     return {
       ...sheet,

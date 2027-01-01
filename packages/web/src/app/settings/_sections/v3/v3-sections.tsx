@@ -13,7 +13,6 @@ import Switch from "../../../../components/ui/switch";
 import Tabs from "../../../../components/ui/tabs";
 import { useAuth } from "../../../../lib/auth";
 import { useT } from "../../../../lib/i18n";
-import { fourStatesOn } from "../../../../lib/mail-state";
 import {
   densityV3Enabled,
   setDensity,
@@ -230,7 +229,6 @@ function ShortcutsPanel() {
   const groups = shortcutGroups({
     triage: user?.keyboardTriage === true,
     unifiedHome: user?.unifiedHome === true,
-    states: fourStatesOn(user),
     forward: user?.webForward === true,
   });
   return (

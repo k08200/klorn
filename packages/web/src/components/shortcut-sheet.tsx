@@ -15,7 +15,6 @@
 import { useMemo } from "react";
 import { type HotkeyGroup, hotkeyRegistry, type LiveHotkey, liveHotkeys } from "../lib/hotkeys";
 import { useT } from "../lib/i18n";
-import { stateWordsOn } from "../lib/state-words";
 import { Kbd } from "./ui/kbd";
 import { Sheet } from "./ui/sheet";
 
@@ -51,14 +50,7 @@ export function ShortcutSheet({ open, onClose, unifiedHome = false }: ShortcutSh
   // Read the registry when the sheet opens: handlers mount and unmount with pages.
   const live = useMemo(
     () =>
-      open
-        ? liveHotkeys({
-            triage: true,
-            scopes: hotkeyRegistry.activeScopes(),
-            unifiedHome,
-            states: stateWordsOn(),
-          })
-        : [],
+      open ? liveHotkeys({ triage: true, scopes: hotkeyRegistry.activeScopes(), unifiedHome }) : [],
     [open, unifiedHome],
   );
 

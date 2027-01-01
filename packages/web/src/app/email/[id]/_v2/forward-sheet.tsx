@@ -364,7 +364,7 @@ function ForwardForm({ email, toRef, sending, onSending, onClose }: ForwardFormP
       >
         <div ref={errorRef} className="empty:hidden">
           {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
-          {proGated && <ProFeatureNotice />}
+          {proGated && <ProFeatureNotice messageKey="ownSend.pro" />}
         </div>
         <SendWaiting sending={sending} />
         <div className="flex justify-end gap-2">

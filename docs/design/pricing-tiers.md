@@ -5,6 +5,67 @@ This file is the canonical record. Code catches up through the PRs listed in
 [Implementation order](#implementation-order); until a row says "shipped",
 the product still behaves as described in the code, not here.
 
+## The plans of 31 December 2026 (decided by the founder)
+
+These replace the individual plans, the daily targets and the 7-day trial further
+down. In code behind `PLANS_V2_ENABLED` (extra usage: `EXTRA_USAGE_ENABLED`), both
+off by default. Amounts live in `billing/plan-prices.ts`, what a plan includes in
+`billing/plan-policy.ts`.
+
+| | Free | Pro | Max | Companies |
+|---|---|---|---|---|
+| Price a month | $0 | $19.99 | $49.99 | by email, no list price |
+| AI a week, at list cost | $0.30 | $2.00 | $6.00 | $2.00 a seat, pooled |
+| Models on Klorn's AI | the cheapest (Haiku) | every one, freely chosen | the same | the same |
+| Own AI key | every model of that provider | same | same | same |
+
+- **People see percent**, never dollars or tokens. The week starts Monday 00:00 UTC
+  and is shown in the person's own time zone. One day may use three sevenths of it
+  (`WEEKLY_LIMIT_DAY_FACTOR`).
+- **The former price** ($29.99, the public price from 14 October 2026) stands struck
+  through beside Pro until 31 March 2027 UTC: `FORMER_PRO_PRICE_UNTIL` in the web
+  app and `website/pro-price.js`, compared in CI.
+- **Max starts below its regular price.** $59.99 is what a new Max costs from 1 April
+  2027 (US Pacific); until then it is sold for $49.99, shown with $59.99 struck
+  through and the words "Launch discount", without a date. Never call $59.99 a former
+  price: nobody was charged it. Whoever bought before keeps $49.99. From that day the
+  page shows what the Paddle price behind `PADDLE_MAX_PRICE_ID` costs, so a screen
+  never names one amount while Paddle charges another. The steps for that day:
+  `docs/launch/paywall-flip-runbook.md`.
+- **Models.** A paid plan, a seat and the 14 days of Pro may pick every model in
+  `llm/model-catalog.ts`, for every kind of work; adding one there adds it for all.
+  The weekly amount stays the same, so a stronger model uses it up faster: about 20
+  times as fast as Haiku for Sonnet 5.6, 40 for Opus 5.6, 80 for Fable 5.2. Before a
+  call its highest cost is held against what is left. Chat and drafts then say that a
+  smaller model is needed; background work, an answer already begun and sorting go on
+  in the simplest model. Sorting keeps its reserved share.
+- **An own key** pays for the AI and opens its models on every plan. It adds none of
+  a plan's features.
+
+**Free is a taste, never a wall.** In full: the five lanes with reasons, alerts,
+scam warnings, who waits for an answer, quote requests, coupons, the morning
+briefing, sending mail one wrote, calendar events by hand, single unsubscribes. A
+summary is made when a mail is opened. Each week: 10 reply drafts, 15 questions, 5
+events or tasks from a mail, 5 long summaries, 1 big tidy-up or bulk unsubscribe. A
+bill that went up is mentioned (Pro: by how much and why). MCP reads only. Not on
+Free: automatic replies, the background agent, automatic tidying and unsubscribing, a
+second mail account, linked calendars and Drive, skills, rules in words, MCP writes.
+When a taste is used up, one sentence says what, when it comes back and what Pro
+does; typed text is kept.
+
+**Trial.** Every account gets 14 days of Pro once, without a card, and becomes Free
+by itself; a mail and a banner come two days before. Existing Free accounts get theirs
+when their owner first opens Klorn after the switch, never while they are away. One
+notice says so when it begins. An address that had one gets no second one, also after its
+account was deleted (`TrialClaim`, a keyed hash). No Paddle price carries a trial.
+
+**Extra usage.** $10 once buys $5 of AI at list cost, for paid plans only. It is
+used after the week's amount and lasts until it is used.
+
+**Webhooks.** Paddle, Stripe and RevenueCat map prices through
+`billing/plan-by-price.ts`. An unknown price changes no plan and is reported. A plan
+that was given for free ends with no billing event.
+
 ## Principle
 
 - No user-facing walls. Each plan has an **internal daily LLM target**. The
@@ -20,17 +81,46 @@ the product still behaves as described in the code, not here.
 - BYOK is unchanged: calls served on the user's own key cost Klorn nothing
   and are exempt from targets and brakes.
 
-## Individual plans
+## Individual plans (until PLANS_V2_ENABLED is on)
 
 | | Free | Pro | Higher tier (working name "Max") |
 |---|---|---|---|
-| Price | $0 | $29.99 / month | $99 / month |
+| Price | $0 | $19.99 / month (since 1 Jan 2027; $29.99 before) | $99 / month |
 | Internal LLM target | $0.10 / day | $1.00 / day | $3.00 / day |
 | Monthly ceiling at target | $3 | $30 | $90 |
 | Anomaly brake (10×) | $1 / day | $10 / day | $30 / day |
 | Chat models | Haiku 5.5 | Haiku 5.5, Sonnet 5 | adds Opus |
 | Autonomous agent | off | on the plan model, runs only on new mail | the chosen model |
 | Manual OCR | images only, small daily count | included | included |
+
+### Limits per account and own keys in code (built, off by default)
+
+Amounts, prices and what is free stay as above; these settings change how a limit
+is counted and shown.
+
+- **Per week** (`AI_WEEKLY_LIMIT_ENABLED`): the limit runs from Monday 00:00 UTC to
+  the next Monday, the same moment for everyone. Default amounts are seven times the
+  daily ones (`WEEKLY_COST_CAP_CENTS`, `FREE_WEEKLY_COST_CAP_CENTS`,
+  `TEAM_SEAT_WEEKLY_COST_CAP_CENTS`). The daily figure stays as the safety brake,
+  times `WEEKLY_LIMIT_DAY_FACTOR` (default 3). Settings → Plan & usage shows one
+  bar: the share used and when it starts afresh.
+- **The account's own limit**: a Klorn admin sets `User.aiWeeklyLimitCents`; it
+  comes before the plan's and the team pool's, and every change is kept in
+  `AiLimitAudit`.
+- **The user's own, lower limit**: a share of what they have, or, for their own
+  key, dollars or tokens a week. When it is reached chat, summaries and drafts wait;
+  sorting goes on in the recommended sorting model within the account's limit.
+- **Sorting's share** (`SORTING_SHARE_PERCENT`, default 0): the part of every limit
+  only mail sorting may use.
+- **Own key**: calls it serves count toward no limit of Klorn's. Only a high daily
+  brake holds them (`LLM_OWN_KEY_DAILY_BRAKE`, default 5000 calls). When the key
+  fails, work goes on on Klorn's key within the plan's limit, and the user is told
+  once (`OWN_KEY_STATUS_ENABLED`).
+- **Model per kind of work** (`AI_MODEL_CHOICE_ENABLED`): one pick for everything and
+  one per kind (sorting, summaries, chat, drafts, agent). What a plan may pick is
+  `modelsForPlan` in `llm/model-catalog.ts`. The pick is what runs. For sorting, the
+  other catalog models failed the recall gate (`eval/README.md`), and the screen
+  says so.
 
 ## Team (company) plan
 
@@ -330,7 +420,7 @@ so these rows are the worst case, not the expectation.
 
 | Product | Net to Klorn / month | LLM ceiling / month | Worst-case margin |
 |---|---|---|---|
-| Pro, $29.99 monthly | $27.99 | $30 | −$2.01 |
+| Pro, $29.99 monthly (before 31 December 2026) | $27.99 | $30 | −$2.01 |
 | Max, $99 monthly | $93.55 | $90 | +$3.55 |
 | Team standard, $30 monthly | ≈ $28.00 | $24 | +$4.00 |
 | Team standard, $26 annual | ≈ $24.66 | $24 | +$0.66 |

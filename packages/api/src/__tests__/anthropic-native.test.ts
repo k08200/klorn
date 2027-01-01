@@ -25,6 +25,7 @@ import {
   createAnthropicCompletion,
   DEFAULT_MAX_TOKENS,
   JSON_RESPONSE_TOOL,
+  LONG_THINKING_HEADROOM_TOKENS,
   normalizeAnthropicError,
   readAnthropicCallOptions,
   streamAnthropicCompletion,
@@ -803,8 +804,14 @@ describe("models that reject a forced tool_choice (review fix)", () => {
   it.each([
     "claude-sonnet-5-5",
     "claude-opus-5-5",
+    "claude-sonnet-5-6",
+    "claude-opus-5-6",
     "claude-fable-5-1",
+    "claude-fable-5-2",
     "claude-mythos-5-1",
+    "claude-sonnet-5-6",
+    "claude-opus-5-6",
+    "claude-fable-5-2",
   ])("%s: JSON mode asks for the tool with auto + an instruction, with thinking headroom", (model) => {
     const { body, jsonMode } = buildAnthropicRequest(
       {
@@ -822,9 +829,19 @@ describe("models that reject a forced tool_choice (review fix)", () => {
     expect(acceptsForcedToolChoice(model)).toBe(false);
     expect(jsonMode).toBe(true);
     expect(body.tool_choice).toEqual({ type: "auto" });
-    expect(body.max_tokens).toBe(1024 + THINKING_HEADROOM_TOKENS);
+    expect(body.max_tokens).toBe(1024 + LONG_THINKING_HEADROOM_TOKENS);
     const system = body.system as Array<{ text: string }>;
     expect(system.at(-1)?.text).toContain(JSON_RESPONSE_TOOL);
+  });
+
+  it.each([
+    ["claude-fable-5-2", { effort: "medium" }],
+    ["claude-opus-5-6", undefined],
+    ["claude-haiku-5-5", undefined],
+  ])("%s: thinks at medium, said only where that is not the default", (model, config) => {
+    const messages = [{ role: "user", content: "x" }];
+    const { body } = buildAnthropicRequest({ model: "x", messages } as Loose, model, CACHE_5M);
+    expect(body.output_config).toEqual(config);
   });
 
   it("downgrades a caller's forced choice to auto on those models", () => {

@@ -1247,6 +1247,7 @@ export const zh: Messages = {
   "plans.current": "当前方案",
   "plans.name.free": "免费",
   "plans.name.pro": "Pro",
+  "plans.name.max": "Max",
   "plans.name.team": "团队",
   "plans.name.enterprise": "企业版",
   "plans.renewsOn": "将于 {date} 续订",
@@ -1336,6 +1337,7 @@ export const zh: Messages = {
   "sidebar.team.error": "无法加载你的团队。",
   "sidebar.plan.FREE": "免费套餐",
   "sidebar.plan.PRO": "Pro 套餐",
+  "sidebar.plan.MAX": "Max 套餐",
   "sidebar.plan.TEAM": "团队套餐",
   "sidebar.plan.ENTERPRISE": "企业套餐",
   "sidebar.profile.org": "{role} · {org}",
@@ -1345,4 +1347,7 @@ export const zh: Messages = {
   "sidebar.menu.planUsage": "套餐与用量",
   "sidebar.menu.help": "帮助",
   "sidebar.menu.logout": "退出登录",
+  "taste.drafts": "本周的免费 AI 草稿已用完，下周一会重新开始。使用 Pro 则不计次数。",
+  "taste.questions":
+    "本周的免费提问已用完，你的消息仍在输入框中，下周一可以继续提问。使用 Pro 则不计次数。",
 };

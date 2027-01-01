@@ -176,7 +176,6 @@ export function sseFrame(record: TurnEventRecord): string {
 
 const STEP_KINDS: Record<string, { kind: ChatStepKind; label: string }> = {
   list_emails: { kind: "search", label: "Searched mail" },
-  list_matters: { kind: "search", label: "Looked through your mail" },
   read_email: { kind: "read", label: "Read an email" },
   read_thread: { kind: "read_thread", label: "Read a conversation" },
   list_events: { kind: "calendar", label: "Checked the calendar" },

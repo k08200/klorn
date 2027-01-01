@@ -13,7 +13,6 @@
 import type { FastifyInstance } from "fastify";
 import { getUserId } from "../auth.js";
 import { noteEmailOutcome } from "../judge/user-outcome.js";
-import { noteHandled } from "../mail-state/handled.js";
 import { PUSH_LATER_HOURS } from "../notify/push-later.js";
 import { setMailReminder, setSentMailReminder } from "../pim/mail-reminder.js";
 import { captureDbFailure } from "../report-db-failure.js";
@@ -86,7 +85,6 @@ export function registerEmailLaterRoutes(app: FastifyInstance) {
         // ok means `id` is the user's own EmailMessage id (setMailReminder looks
         // it up by id and userId). A repeat Later is the same signal; first wins.
         noteEmailOutcome(userId, id, "SNOOZED");
-        await noteHandled(userId, id, { laterUntil: remindAt });
         return { ok: true, created: result.created, reminder: result.reminder };
       } catch (err) {
         captureDbFailure("[EMAIL] set reminder (Later) failed", err, {

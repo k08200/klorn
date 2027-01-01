@@ -34,6 +34,7 @@ import { prisma } from "../db.js";
 import { FACTS_VERSION } from "../judge/v3/facts-schema.js";
 import { clearCautions } from "../mail/mail-caution.js";
 import { secondLookFor } from "../mail/second-look-read.js";
+import { allReported, startCount } from "./helpers/sent-statements.js";
 
 const describePg = url ? describe : describe.skip;
 const userId = randomUUID();
@@ -161,13 +162,15 @@ describePg("secondLookFor on Postgres", () => {
   it("closed, it reads nothing; open, an ordinary mail costs one read", async () => {
     const row = await mail("The file is attached. As agreed on the phone.");
     delete process.env.MAIL_SECOND_LOOK_ENABLED;
-    sent.length = 0;
+    await startCount(prisma, sent);
     expect(await kinds(row)).toEqual([]);
+    await allReported(prisma, sent);
     expect(sent).toHaveLength(0);
     process.env.MAIL_SECOND_LOOK_ENABLED = "true";
     const plain = await mail("Lunch was great, thank you.");
-    sent.length = 0;
+    await startCount(prisma, sent);
     expect(await kinds(plain)).toEqual([]);
+    await allReported(prisma, sent);
     expect(sent).toHaveLength(1);
   });
 

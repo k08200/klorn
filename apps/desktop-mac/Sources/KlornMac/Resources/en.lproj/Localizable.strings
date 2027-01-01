@@ -958,12 +958,12 @@
 "tool.label.unknown" = "Action";
 
 /* FREE plan refusals: the upgrade link-out and the assistant's daily allowance (2026-10-30) */
-"plan.upgrade" = "Upgrade to Pro";
+"plan.upgrade" = "See Pro";
 "plan.upgrade.a11yHint" = "Opens the billing page in your browser.";
 "proposals.needsPro" = "Approving needs Klorn Pro. Declining is free.";
 "proposals.sendUnknown" = "This email may already have been sent. Check your Sent folder before trying again.";
-"chat.cap.free" = "You've used today's free AI allowance. It resets at 00:00 UTC.";
-"chat.cap.daily" = "You've used today's AI allowance. It resets at 00:00 UTC.";
+"chat.cap.free" = "You've used the free AI you have for now. Settings on the web shows when it comes back.";
+"chat.cap.daily" = "You've used the AI you have for now. Settings on the web shows when it comes back.";
 "chat.send.failed" = "Couldn't reach Klorn — %@";
 "chat.event.failed" = "Couldn't create the event — %@";
 
@@ -1467,6 +1467,7 @@
 "sidebar.v2.retry" = "Retry";
 "sidebar.v2.plan.FREE" = "Free plan";
 "sidebar.v2.plan.PRO" = "Pro plan";
+"sidebar.v2.plan.MAX" = "Max plan";
 "sidebar.v2.plan.TEAM" = "Team plan";
 "sidebar.v2.plan.ENTERPRISE" = "Enterprise plan";
 "sidebar.v2.profile.org" = "%1$@ · %2$@";

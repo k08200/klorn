@@ -212,7 +212,7 @@ enum SidebarRules {
     // MARK: Profile
 
     enum PlanTier: String, CaseIterable, Sendable {
-        case free = "FREE", pro = "PRO", team = "TEAM", enterprise = "ENTERPRISE"
+        case free = "FREE", pro = "PRO", max = "MAX", team = "TEAM", enterprise = "ENTERPRISE"
     }
 
     /// The line under the user's name at the foot: their role in the

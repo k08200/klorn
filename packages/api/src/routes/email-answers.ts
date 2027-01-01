@@ -12,8 +12,9 @@
 import type { AnswerChoicesResponse, MailCautionResponse } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireEntitled } from "../billing/entitlement-guard.js";
-import { fourStatesOpenTo, PEOPLE_HOME_FLAGS, peopleHomeLive, SHELL_V3_FLAGS } from "../config.js";
+import { askedFor, onlyWhatIsThere, requireTaste } from "../billing/entitlement-guard.js";
+import { tasteNotUsed } from "../billing/weekly-taste.js";
+import { PEOPLE_HOME_FLAGS, peopleHomeLive, SHELL_V3_FLAGS } from "../config.js";
 import { prisma } from "../db.js";
 import { buildReplyToneHint } from "../learning/reply-tone.js";
 import { buildVoicePromptHint } from "../learning/voice-profile-extractor.js";
@@ -42,16 +43,7 @@ const NO_ANSWERS: AnswerSheet = { question: null, change: null, highlights: [], 
 const langQuerySchema = {
   type: "object",
   additionalProperties: false,
-  properties: { lang: LANG_QUERY_PROPERTY },
-} as const;
-
-const answersQuerySchema = {
-  ...langQuerySchema,
-  properties: {
-    ...langQuerySchema.properties,
-    // FOUR_STATES_ENABLED: the client shows "___" as a field and sends nothing that holds one.
-    fields: { type: "string", enum: ["1"] },
-  },
+  properties: { lang: LANG_QUERY_PROPERTY, ask: { type: "string", enum: ["1"] } },
 } as const;
 
 /** The flag's own parts, in the order config.ts peopleHomeOpenTo reads them. */
@@ -84,8 +76,8 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
     "/:id/answer-choices",
     {
       onRequest: darkUnlessLive,
-      preHandler: [requireAuth, ...openGates, requireEntitled],
-      schema: { querystring: answersQuerySchema },
+      preHandler: [requireAuth, ...openGates, requireTaste("reply_draft", askedFor)],
+      schema: { querystring: langQuerySchema },
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -115,18 +107,24 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
         };
       };
 
+      const none = async () => {
+        await tasteNotUsed(request);
+        return answer(NO_ANSWERS, false);
+      };
       // No ready-made answer to a mail that may be a payment scam.
-      if (await mailCautionFor(userId, email)) return answer(NO_ANSWERS, false);
+      if (await mailCautionFor(userId, email)) return none();
       // Nor to a stranger's mail that may be a scam or speaks of what never was.
-      if (holdsAnswers(await secondLookFor(userId, email, true))) return answer(NO_ANSWERS, false);
+      if (holdsAnswers(await secondLookFor(userId, email, true))) return none();
       // Nor to a website form's mail: its sender is not who wrote it.
-      if (await websiteFormFor(userId, email)) return answer(NO_ANSWERS, false);
+      if (await websiteFormFor(userId, email)) return none();
 
-      const { fields } = request.query as { fields?: string };
-      const openFields = fields === "1" && fourStatesOpenTo(userId);
-      const key = `${userId}:${email.id}:${language}${openFields ? ":fields" : ""}`;
+      const key = `${userId}:${email.id}:${language}`;
       const hit = cachedAnswerSheet(key);
-      if (hit) return answer(hit, true);
+      if (hit) {
+        await tasteNotUsed(request);
+        return answer(hit, true);
+      }
+      if (onlyWhatIsThere(request)) return answer(NO_ANSWERS, false);
 
       const body = (email.body ?? email.snippet ?? "").slice(0, ANSWER_BODY_CHARS);
       let sheet: AnswerSheet;
@@ -138,15 +136,7 @@ export function registerEmailAnswerRoutes(app: FastifyInstance) {
           buildReplyToneHint(userId),
         ]);
         sheet = await writeAnswerSheet(
-          {
-            ...context,
-            body,
-            language,
-            voiceHint,
-            toneHint,
-            honest: honestReplyDraftsEnabled(),
-            openFields,
-          },
+          { ...context, body, language, voiceHint, toneHint, honest: honestReplyDraftsEnabled() },
           // The usage ledger's name for these calls, kept when the writer moved out.
           { credentials, userId, feature: "routes/email-answers" },
         );

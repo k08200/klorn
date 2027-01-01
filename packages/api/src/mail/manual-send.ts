@@ -194,7 +194,6 @@ export async function sendNewMessage(input: NewMessageInput): Promise<ManualSend
       sentAt: new Date(),
       inbox: linkedId ?? "primary",
       origin: "user",
-      text: body,
     });
   }
   const response = result as Record<string, unknown>;
@@ -318,7 +317,6 @@ export async function sendComposedMessage(input: ComposedMessageInput): Promise<
       sentAt: new Date(),
       inbox: linkedId ?? "primary",
       origin: "user",
-      text: body,
     });
   }
   const response: Record<string, unknown> = { ...result, attachedCount: attachments.length };

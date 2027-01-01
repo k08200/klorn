@@ -32,7 +32,7 @@ export interface SubscriptionState {
 
 /** Plans that cost money, and therefore owe the user an explanation when the
  *  page shows no subscription controls at all. */
-const PAID_PLANS = new Set(["PRO", "TEAM", "ENTERPRISE"]);
+const PAID_PLANS = new Set(["PRO", "MAX", "TEAM", "ENTERPRISE"]);
 
 export function isPaidPlan(plan: string | undefined): boolean {
   return Boolean(plan && PAID_PLANS.has(plan));
@@ -46,7 +46,7 @@ export function isPaidPlan(plan: string | undefined): boolean {
  *   account to FREE, so `plan` alone would wrongly say "Start trial".
  * - `manage`: a live (active / trialing) or paused subscription, or a paid plan
  *   billed somewhere else (app store, comp, Enterprise agreement).
- * - `startTrial`: no subscription, or the last one is canceled.
+ * - `startTrial` (the "Get Pro" button): no subscription, or the last one is canceled.
  *
  * The API refuses a second checkout for the same statuses (409
  * ALREADY_SUBSCRIBED, api routes/billing.ts), so this and the server agree.
@@ -69,8 +69,13 @@ export function planAction(
 export const PLAN_ACTION_LABEL_KEYS: Record<PlanAction, string> = {
   manage: "billing.manageSubscription",
   updatePayment: "billing.updatePaymentMethod",
-  startTrial: "billing.startTrial",
+  startTrial: "billing.getPro",
 };
+
+/** A finished sentence that names Pro, for the plan the user has (api billing/plan-words.ts). */
+export function forPlan(sentence: string, plan: string | undefined): string {
+  return plan === "MAX" ? sentence.replaceAll("Pro", "Max") : sentence;
+}
 
 /** A cancellation is pending when the provider gave us an end date. */
 export function hasPendingCancel(state: SubscriptionState): boolean {

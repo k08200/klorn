@@ -83,6 +83,7 @@ async function runAgentForActionableEmail(userId: string): Promise<void> {
   // test); only an explicit opt-out or a plan without the agent blocks, and
   // AUTO needs the plan's AUTO mode. SUGGEST never auto-executes any tool.
   const eligibility = resolveAgentEligibility({
+    userId,
     autonomousAgent: config?.autonomousAgent,
     agentMode: config?.agentMode,
     plan: await effectiveTier({ id: userId, plan: user.plan }),

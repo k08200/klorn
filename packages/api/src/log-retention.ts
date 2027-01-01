@@ -43,6 +43,8 @@ export const MCP_WRITE_AUDIT_RETENTION_DAYS = 90;
 export const DATA_EXPORT_AUDIT_RETENTION_DAYS = 90;
 /** Rules DSL apply audit rows (mail/rules-dsl-store.ts): who applied, when, counts. */
 export const RULE_CHANGE_AUDIT_RETENTION_DAYS = 90;
+/** Who set an account's AI limit: a year, for a question that comes up at renewal. */
+export const AI_LIMIT_AUDIT_RETENTION_DAYS = 365;
 /**
  * MCP OAuth token digests, after they expire (step A7). A refresh already drops
  * its own grant's expired tokens (mcp-oauth/grants.ts); this clears what a
@@ -187,6 +189,17 @@ export const LOG_RETENTION_POLICIES: LogRetentionPolicy[] = [
         .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
         .then((rows) => rows.map((r) => r.id)),
     deleteByIds: (ids) => prisma.ruleChangeAudit.deleteMany({ where: { id: { in: ids } } }),
+  },
+  {
+    // Who set an account's AI limit: ids and amounts only.
+    name: "aiLimitAudit",
+    column: "createdAt",
+    days: AI_LIMIT_AUDIT_RETENTION_DAYS,
+    findExpiredIds: (cutoff, take) =>
+      prisma.aiLimitAudit
+        .findMany({ where: { createdAt: { lt: cutoff } }, select: { id: true }, take })
+        .then((rows) => rows.map((r) => r.id)),
+    deleteByIds: (ids) => prisma.aiLimitAudit.deleteMany({ where: { id: { in: ids } } }),
   },
   {
     // Where trash/archive parked a Naver or iCloud message so undo can restore it

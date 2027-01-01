@@ -121,7 +121,7 @@ export function ApiKeysSection() {
         permission={permission}
         onPermissionChange={setPermission}
       />
-      {proGated && <ProFeatureNotice />}
+      {proGated && <ProFeatureNotice messageKey="proFeature.apiKeys" />}
 
       {freshKey && (
         <div className="space-y-2 rounded-control border border-line bg-surface-raised p-3">

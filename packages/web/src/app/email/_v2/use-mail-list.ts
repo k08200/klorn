@@ -124,12 +124,12 @@ export function useMailList(
   held = false,
 ) {
   const queryClient = useQueryClient();
-  const { lane, account, filter, search, state } = view;
+  const { lane, account, filter, search } = view;
   // A stable object per view, so the query key and the callbacks below only
   // change when the view does.
   const key = useMemo(
-    () => v2Keys.list({ lane, account, filter, search, state }, conversations, operators),
-    [lane, account, filter, search, state, conversations, operators],
+    () => v2Keys.list({ lane, account, filter, search }, conversations, operators),
+    [lane, account, filter, search, conversations, operators],
   );
 
   const inboxesQuery = useQuery({
@@ -149,8 +149,6 @@ export function useMailList(
       return apiFetch<EmailLaneCountsResponse>(`/api/email/lane-counts${query}`);
     },
     staleTime: COUNTS_STALE_MS,
-    // The states have numbers of their own (use-state-counts.ts).
-    enabled: state === undefined,
     ...LANE_COUNTS_RETRY,
   });
 
@@ -161,7 +159,7 @@ export function useMailList(
     refetchInterval: LIST_POLL_MS,
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
-      fetchPage({ lane, account, filter, search, state }, pageParam, conversations, operators),
+      fetchPage({ lane, account, filter, search }, pageParam, conversations, operators),
     getNextPageParam: (last) => (last.page * PAGE_SIZE < last.total ? last.page + 1 : undefined),
   });
 

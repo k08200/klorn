@@ -14,7 +14,10 @@
 
 import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
+import { isOnNewFree } from "../billing/plan-holder.js";
 import { isHardPaywalled } from "../billing/stripe.js";
+import { tasteUsedText } from "../billing/taste-words.js";
+import { giveTasteBack, takeTaste } from "../billing/weekly-taste.js";
 import { PAYWALL_ENABLED } from "../config.js";
 import { prisma } from "../db.js";
 import { getUserNotificationLanguage } from "../notify/notification-strings.js";
@@ -230,6 +233,18 @@ export async function handleTelegramChatMessage(input: {
       return;
     }
 
+    const askedAt = new Date();
+    const counted = await isOnNewFree(userId);
+    if (counted && !(await takeTaste(userId, "question", askedAt))) {
+      if (shouldSendNotice(chatId)) {
+        await sendTelegramMessage(
+          chatId,
+          tasteUsedText("question", await telegramLanguageOf(userId)),
+        );
+      }
+      return;
+    }
+
     const conversation = await findOrCreateTelegramConversation(userId);
     const recent = (await prisma.message.findMany({
       where: { conversationId: conversation.id },
@@ -261,6 +276,7 @@ export async function handleTelegramChatMessage(input: {
       // Telegram has no open mail: a proposal names its mails by selector or id.
       mail: { source: "TELEGRAM", currentEmailId: null, conversationId: conversation.id },
     });
+    if (counted && turn.error) await giveTasteBack(userId, "question", askedAt);
     let reply = turn.reply;
     // The card is confirmed in the app, from this stored message: it needs the
     // id POST / PATCH / DELETE /api/calendar key the save on (once only), as

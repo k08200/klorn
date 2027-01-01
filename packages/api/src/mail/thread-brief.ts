@@ -241,6 +241,7 @@ export async function getThreadBrief(
         userId,
         priority: "foreground",
         credentials: await getUserLlmCredentials(userId),
+        work: "summaries",
       },
     );
     const raw = parseLlmJson(response.choices[0]?.message?.content || "{}");

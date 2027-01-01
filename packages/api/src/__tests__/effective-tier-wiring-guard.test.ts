@@ -36,6 +36,11 @@ const GATE_HELPERS = [
   "mcpToolDefs",
   "maybeNudgeFreeDailyLimit",
   "resolveAgentEligibility",
+  "onNewFree",
+  "planIncludes",
+  "modelsOnKlornAi",
+  "mayUseOwnKey",
+  "mcpAccessOf",
 ];
 
 /**
@@ -45,6 +50,7 @@ const GATE_HELPERS = [
 const PLAN_PARAMETER_ONLY = new Set([
   "billing/stripe.ts",
   "billing/own-send.ts",
+  "billing/plan-policy.ts",
   "billing/mail-sync-scope.ts",
   "agentcore/tool-executor.ts",
   "agentcore/agent-eval.ts",
@@ -286,6 +292,11 @@ describe("plan gates read the effective plan", () => {
       // Display only: what Settings says about sending. The scheduler, which
       // decides, resolves the plan the same way.
       "agentcore/auto-send-status.ts",
+      // Free under the new plans: a failed seat lookup counts a taste or keeps the
+      // background work off, which is the narrower answer, never the wider one.
+      "billing/plan-holder.ts",
+      // Display only: what Settings says about the account's AI use.
+      "billing/usage-person.ts",
     ]);
     const users = sources
       .filter(

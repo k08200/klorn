@@ -100,11 +100,7 @@ export type NeedsYouSource = NeedsYouKind;
 export interface NeedsYouResponse {
   /** Ranked: reply deadlines, PUSH mail, MEETING mail, approvals, undated quotes, own QUEUE mail, accounts (shell-ia.md §4.2). */
   items: NeedsYouItem[];
-  /**
-   * The one number: `items.length`. For a user with the four states
-   * (FOUR_STATES_ENABLED) the matters that are theirs, as in Mail; approvals and accounts
-   * stay in `items` and are not counted.
-   */
+  /** The one number: always `items.length`. */
   needsYouCount: number;
   /** Sources that failed; the list and count are then a lower bound. Empty when complete. */
   incomplete: NeedsYouSource[];

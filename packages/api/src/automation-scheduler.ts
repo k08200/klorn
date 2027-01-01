@@ -39,6 +39,7 @@ import { type Consent, type ConsentQuery, consentFor } from "./agentcore/unatten
 import { unattendedReplyBlock } from "./agentcore/unattended-reply-guards.js";
 import { syncsEveryLinkedInbox } from "./billing/mail-sync-scope.js";
 import { isEntitled, planHasFeature } from "./billing/stripe.js";
+import { OPEN_USERS_CHECK_MS } from "./boot-stagger.js";
 import {
   AUTO_REPLY_LINKED_INBOX_ENABLED,
   attentionAgingEnabled,
@@ -101,7 +102,6 @@ import {
   type UnattendedDraft,
 } from "./mail/unattended-reply-check.js";
 import { usableGoogleTokenWhere } from "./mail/usable-google-token.js";
-import { READING_SWEEP_MS, sweepReadings } from "./mail-state/reading-queue.js";
 import { announceConsentRolloutOnce } from "./notify/autonomy-notices.js";
 import { notifyConversationsUpdated } from "./notify/conversations-updated.js";
 import { desktopAlertTag } from "./notify/desktop-alert.js";
@@ -147,11 +147,15 @@ import {
   localMinuteOfDay,
   normalizeTimeZone,
 } from "./time-zone.js";
-import { pushNotification } from "./websocket.js";
+import { openUserIds, pushNotification } from "./websocket.js";
 import { withTimeout } from "./with-timeout.js";
 import { newWork } from "./work-context.js";
 
 let intervalId: ReturnType<typeof setInterval> | null = null;
+let openUsersTimer: ReturnType<typeof setInterval> | null = null;
+let firstRoundTimer: ReturnType<typeof setTimeout> | null = null;
+/** Who had a pass before the first round. */
+const checkedEarly = new Set<string>();
 // Self-overlap guard: true while a tick is mid-flight. The scheduler lease is
 // re-entrant for its holder (this process), so it does NOT stop the scheduler
 // from overlapping ITSELF when a tick runs longer than the interval — this
@@ -191,7 +195,6 @@ let lastAttentionAgingAt = 0;
 let lastOverrideUndoSweepAt = 0;
 let lastAutoTidySweepAt = 0;
 let lastCouponSweepAt = 0;
-let lastReadingSweepAt = 0;
 let lastCodeSweepAt = 0;
 // Own constant on purpose: piggybacking WATCH_RENEWAL_INTERVAL_MS would let
 // a Gmail-quota retune silently change the aging cadence too.
@@ -1286,6 +1289,160 @@ async function runAutomations() {
   }
 }
 
+/**
+ * One pass over the users who have something to do in the background, or over
+ * `only` of them: mail, calendar, summaries. Returns every user seen, or null
+ * when a hand-over ended the pass.
+ */
+async function runUserCycles(only?: string[]): Promise<Set<string> | null> {
+  const BATCH_SIZE = 100;
+  let cursor: string | undefined;
+  // Every active userId seen across ALL batches this run. Used after the loop
+  // to prune the per-user dedup Maps so they don't grow unbounded with users
+  // who were later deleted/disabled (accumulate-then-prune, never per-batch —
+  // a per-batch prune would evict users paginated into other batches).
+  const activeUserIds = new Set<string>();
+
+  for (;;) {
+    const configs = await prisma.automationConfig.findMany({
+      where: {
+        ...(only ? { userId: { in: only } } : {}),
+        OR: [
+          { dailyBriefing: true },
+          { emailAutoClassify: true },
+          { autonomousAgent: true },
+          { phoneEscalationEnabled: true },
+          // A user who enabled ONLY proactive actions still needs a tick.
+          { proactiveActions: true },
+          // Auto-mode users need the sweep even with everything else off.
+          { attentionMode: "AUTO" },
+          // Focus-window users need the block-end digest sweep.
+          { focusWindowEnabled: true },
+        ],
+      },
+      take: BATCH_SIZE,
+      skip: cursor ? 1 : 0,
+      cursor: cursor ? { userId: cursor } : undefined,
+      orderBy: { userId: "asc" },
+    });
+    if (configs.length === 0) break;
+
+    // Fetch user plans for feature gating
+    const configUserIds = configs.map((c) => c.userId);
+    for (const id of configUserIds) activeUserIds.add(id);
+    const automationUsers = await prisma.user.findMany({
+      where: { id: { in: configUserIds } },
+      select: { id: true, plan: true, role: true },
+    });
+    // Keep role alongside plan so planHasFeature's ADMIN bypass works here too
+    // — without it, an ADMIN on a FREE plan would have background jobs
+    // silently suppressed once the paywall locks FREE.
+    // A Klorn Teams seat counts (org/effective-tier.ts): one batch lookup per
+    // batch, none while TEAMS_ENABLED is off. Every gate below reads this map.
+    const plans = await effectivePlansOrOwn(automationUsers);
+    const automationPlanMap = new Map(
+      automationUsers.map((u) => [u.id, { plan: plans.get(u.id) ?? "FREE", role: u.role }]),
+    );
+
+    // Pre-fetch which users have a usable Google token. Abandoned signups
+    // never OAuth-connect, and a dead token (no refresh token, access token
+    // expired) can never sync again until the user reconnects; trying either
+    // on every tick is wasted DB+OAuth lookups and log noise. One query per
+    // batch beats N per-user roundtrips.
+    const googleTokens = await prisma.userToken.findMany({
+      where: usableGoogleTokenWhere(configUserIds, new Date()),
+      select: { userId: true },
+    });
+    const googleConnectedUserIds = new Set(googleTokens.map((t) => t.userId));
+    // Users with a linked Google inbox, for the linked-only sync below (users
+    // WITHOUT a primary token). One query per batch, and none while linked
+    // sync is dark.
+    const linkedGoogleRows = MULTI_INBOX_SYNC_ENABLED
+      ? await prisma.linkedInboxAccount.findMany({
+          where: { userId: { in: configUserIds }, provider: "GOOGLE" },
+          select: { userId: true },
+        })
+      : [];
+    const linkedGoogleUserIds = new Set(linkedGoogleRows.map((r) => r.userId));
+
+    // Users with an IMAP mailbox, for the summaries of those WITHOUT a primary
+    // token (the poll itself is mail/imap-scheduler.ts). One query per batch.
+    const imapRows = await prisma.linkedInboxAccount.findMany({
+      where: { userId: { in: configUserIds }, provider: { in: enabledImapProviderKeys() } },
+      select: { userId: true, provider: true },
+    });
+    const imapUserIds = new Set(
+      imapRows.filter((r) => imapPollOpenTo(r.userId, r.provider)).map((r) => r.userId),
+    );
+
+    const ctx: UserCycleContext = {
+      automationPlanMap,
+      googleConnectedUserIds,
+      linkedGoogleUserIds,
+      imapUserIds,
+    };
+
+    for (const config of configs) {
+      // A hand-over waits for this tick: leave the rest to the next process.
+      if (!mayStartBackgroundWork()) return null;
+      // Bound each user's per-tick work by wall-clock time. One hung Gmail
+      // call (no request timeout in googleapis) would otherwise block every
+      // later user in this serial loop until an OS-level TCP timeout — a
+      // fleet-wide stall from a single bad account. On timeout/throw we log a
+      // signal (console + Sentry) and CONTINUE to the next user. The NORMAL
+      // fast path is unchanged: runUserCycle resolves well under the bound.
+      // runUserCycle already isolates each sub-step (briefing/calendar/email)
+      // in its own try/catch, so this wrapper only catches a top-level hang or
+      // an unexpected escape — never double-logs a benign per-step error.
+      const progress: UserCycleProgress = { step: "start" };
+      try {
+        await withTimeout(
+          // Counted on its own: the timeout stops the wait, not the work.
+          track("user-cycle", runUserCycle(config, ctx, progress)),
+          PER_USER_AUTOMATION_TIMEOUT_MS,
+          config.userId,
+        );
+      } catch (err) {
+        logLlmFailure("[scheduler] user cycle skipped (timeout or error)", err, {
+          ids: { userId: config.userId, step: progress.step },
+        });
+        captureLlmFailure("[scheduler] user cycle skipped (timeout or error)", err, {
+          tags: { scope: "scheduler.user-cycle", step: progress.step },
+          extra: { userId: config.userId },
+        });
+      }
+    }
+    if (configs.length < BATCH_SIZE) break;
+    cursor = configs[configs.length - 1].userId;
+  }
+  return activeUserIds;
+}
+
+/**
+ * Between the start and the first round (boot-stagger.ts): snoozed mail that is
+ * due, and one pass for each user who has Klorn open and has had none yet.
+ */
+async function runForOpenUsers(): Promise<void> {
+  if (schedulerInFlight) return;
+  schedulerInFlight = true;
+  try {
+    await automationLease.runExclusive(async () => {
+      await resurrectSnoozedItems();
+      const open = openUserIds().filter((id) => !checkedEarly.has(id));
+      if (open.length === 0) return;
+      for (const id of open) checkedEarly.add(id);
+      await runUserCycles(open);
+    });
+  } catch (err) {
+    logDbFailure("[AUTOMATION] check before the first round failed", err, { level: "error" });
+    captureDbFailure("[AUTOMATION] check before the first round failed", err, {
+      tags: { scope: "automation.open-users" },
+    });
+  } finally {
+    schedulerInFlight = false;
+  }
+}
+
 /** One scheduler tick's work. Runs only while this process holds the lease. */
 async function runAutomationTick(): Promise<void> {
   try {
@@ -1379,13 +1536,6 @@ async function runAutomationTick(): Promise<void> {
     if (Date.now() - lastCouponSweepAt >= COUPON_SWEEP_INTERVAL_MS) {
       lastCouponSweepAt = Date.now();
       void track("coupon-reminders", sweepCouponReminders());
-    }
-
-    // Mail whose state still has to be read (mail-state/reading-queue.ts). No query while
-    // FOUR_STATES_ENABLED is off; detached, never rejects.
-    if (Date.now() - lastReadingSweepAt >= READING_SWEEP_MS) {
-      lastReadingSweepAt = Date.now();
-      void track("mail-state-sweep", sweepReadings());
     }
 
     // --- Hourly: device calendar sources no device refreshes any more (C6, P4) ---
@@ -1491,125 +1641,8 @@ async function runAutomationTick(): Promise<void> {
       );
     }
 
-    const BATCH_SIZE = 100;
-    let cursor: string | undefined;
-    // Every active userId seen across ALL batches this run. Used after the loop
-    // to prune the per-user dedup Maps so they don't grow unbounded with users
-    // who were later deleted/disabled (accumulate-then-prune, never per-batch —
-    // a per-batch prune would evict users paginated into other batches).
-    const activeUserIds = new Set<string>();
-
-    for (;;) {
-      const configs = await prisma.automationConfig.findMany({
-        where: {
-          OR: [
-            { dailyBriefing: true },
-            { emailAutoClassify: true },
-            { autonomousAgent: true },
-            { phoneEscalationEnabled: true },
-            // A user who enabled ONLY proactive actions still needs a tick.
-            { proactiveActions: true },
-            // Auto-mode users need the sweep even with everything else off.
-            { attentionMode: "AUTO" },
-            // Focus-window users need the block-end digest sweep.
-            { focusWindowEnabled: true },
-          ],
-        },
-        take: BATCH_SIZE,
-        skip: cursor ? 1 : 0,
-        cursor: cursor ? { userId: cursor } : undefined,
-        orderBy: { userId: "asc" },
-      });
-      if (configs.length === 0) break;
-
-      // Fetch user plans for feature gating
-      const configUserIds = configs.map((c) => c.userId);
-      for (const id of configUserIds) activeUserIds.add(id);
-      const automationUsers = await prisma.user.findMany({
-        where: { id: { in: configUserIds } },
-        select: { id: true, plan: true, role: true },
-      });
-      // Keep role alongside plan so planHasFeature's ADMIN bypass works here too
-      // — without it, an ADMIN on a FREE plan would have background jobs
-      // silently suppressed once the paywall locks FREE.
-      // A Klorn Teams seat counts (org/effective-tier.ts): one batch lookup per
-      // batch, none while TEAMS_ENABLED is off. Every gate below reads this map.
-      const plans = await effectivePlansOrOwn(automationUsers);
-      const automationPlanMap = new Map(
-        automationUsers.map((u) => [u.id, { plan: plans.get(u.id) ?? "FREE", role: u.role }]),
-      );
-
-      // Pre-fetch which users have a usable Google token. Abandoned signups
-      // never OAuth-connect, and a dead token (no refresh token, access token
-      // expired) can never sync again until the user reconnects; trying either
-      // on every tick is wasted DB+OAuth lookups and log noise. One query per
-      // batch beats N per-user roundtrips.
-      const googleTokens = await prisma.userToken.findMany({
-        where: usableGoogleTokenWhere(configUserIds, new Date()),
-        select: { userId: true },
-      });
-      const googleConnectedUserIds = new Set(googleTokens.map((t) => t.userId));
-      // Users with a linked Google inbox, for the linked-only sync below (users
-      // WITHOUT a primary token). One query per batch, and none while linked
-      // sync is dark.
-      const linkedGoogleRows = MULTI_INBOX_SYNC_ENABLED
-        ? await prisma.linkedInboxAccount.findMany({
-            where: { userId: { in: configUserIds }, provider: "GOOGLE" },
-            select: { userId: true },
-          })
-        : [];
-      const linkedGoogleUserIds = new Set(linkedGoogleRows.map((r) => r.userId));
-
-      // Users with an IMAP mailbox, for the summaries of those WITHOUT a primary
-      // token (the poll itself is mail/imap-scheduler.ts). One query per batch.
-      const imapRows = await prisma.linkedInboxAccount.findMany({
-        where: { userId: { in: configUserIds }, provider: { in: enabledImapProviderKeys() } },
-        select: { userId: true, provider: true },
-      });
-      const imapUserIds = new Set(
-        imapRows.filter((r) => imapPollOpenTo(r.userId, r.provider)).map((r) => r.userId),
-      );
-
-      const ctx: UserCycleContext = {
-        automationPlanMap,
-        googleConnectedUserIds,
-        linkedGoogleUserIds,
-        imapUserIds,
-      };
-
-      for (const config of configs) {
-        // A hand-over waits for this tick: leave the rest to the next process.
-        if (!mayStartBackgroundWork()) return;
-        // Bound each user's per-tick work by wall-clock time. One hung Gmail
-        // call (no request timeout in googleapis) would otherwise block every
-        // later user in this serial loop until an OS-level TCP timeout — a
-        // fleet-wide stall from a single bad account. On timeout/throw we log a
-        // signal (console + Sentry) and CONTINUE to the next user. The NORMAL
-        // fast path is unchanged: runUserCycle resolves well under the bound.
-        // runUserCycle already isolates each sub-step (briefing/calendar/email)
-        // in its own try/catch, so this wrapper only catches a top-level hang or
-        // an unexpected escape — never double-logs a benign per-step error.
-        const progress: UserCycleProgress = { step: "start" };
-        try {
-          await withTimeout(
-            // Counted on its own: the timeout stops the wait, not the work.
-            track("user-cycle", runUserCycle(config, ctx, progress)),
-            PER_USER_AUTOMATION_TIMEOUT_MS,
-            config.userId,
-          );
-        } catch (err) {
-          logLlmFailure("[scheduler] user cycle skipped (timeout or error)", err, {
-            ids: { userId: config.userId, step: progress.step },
-          });
-          captureLlmFailure("[scheduler] user cycle skipped (timeout or error)", err, {
-            tags: { scope: "scheduler.user-cycle", step: progress.step },
-            extra: { userId: config.userId },
-          });
-        }
-      }
-      if (configs.length < BATCH_SIZE) break;
-      cursor = configs[configs.length - 1].userId;
-    }
+    const activeUserIds = await runUserCycles();
+    if (!activeUserIds) return;
 
     // Reclaim per-user dedup Map entries for users no longer in any automation
     // config (deleted/disabled). Pruned once against the full active set so a
@@ -1920,6 +1953,14 @@ async function finishMailWithoutPrimary(
       tags: { scope: "automation.no-primary-backfill", userId },
     });
   }
+}
+
+async function autoModeStillOn(userId: string): Promise<boolean> {
+  const now = await prisma.automationConfig.findUnique({
+    where: { userId },
+    select: { attentionMode: true },
+  });
+  return normalizeAttentionMode(now?.attentionMode) === "AUTO";
 }
 
 /** Summaries asked for per tick when the sync itself brought nothing new. */
@@ -2373,7 +2414,10 @@ async function runUserCycle(
           tierV2Enabled() &&
           autoModeSendEnabled() &&
           normalizeAttentionMode(config.attentionMode) === "AUTO" &&
-          planHasFeature(configUserPlan, "email_auto_reply", configUserRole)
+          planHasFeature(configUserPlan, "email_auto_reply", configUserRole) &&
+          // `config` was read before the plan: a trial of Pro that began in between
+          // has switched auto mode off (billing/pro-trial-start.ts).
+          (await autoModeStillOn(config.userId))
         ) {
           const guideline = effectiveAutoReplyGuideline(config.autoReplyGuideline);
           // Ordering contracts (dedupe-before-LLM, ledger-before-send,
@@ -2604,24 +2648,38 @@ async function resurrectSnoozedItems(): Promise<void> {
   });
 }
 
-/** Start the automation scheduler */
-export function startAutomationScheduler() {
-  if (intervalId) return;
+/** Start the automation scheduler; the first round over all users comes after `firstRoundMs`. */
+export function startAutomationScheduler(firstRoundMs = 0) {
+  if (intervalId || firstRoundTimer) return;
 
   console.log(
     `[AUTOMATION] Scheduler started (checking every 60s, dbHeartbeat=${DB_HEARTBEAT_ENABLED ? "on" : "off"}, proactive=${PROACTIVE_ACTIONS_ENABLED ? "on" : "off"})`,
   );
   registerScheduler("automation", CHECK_INTERVAL_MS);
 
-  // Run once on start
-  newWork(runAutomations)();
+  const begin = () => {
+    stopWaiting();
+    // Run once on start
+    newWork(runAutomations)();
+    // Then check every minute
+    intervalId = setInterval(newWork(runAutomations), CHECK_INTERVAL_MS);
+  };
+  if (firstRoundMs <= 0) return begin();
+  checkedEarly.clear();
+  openUsersTimer = setInterval(newWork(runForOpenUsers), OPEN_USERS_CHECK_MS);
+  firstRoundTimer = setTimeout(newWork(begin), firstRoundMs);
+}
 
-  // Then check every minute
-  intervalId = setInterval(newWork(runAutomations), CHECK_INTERVAL_MS);
+function stopWaiting() {
+  if (openUsersTimer) clearInterval(openUsersTimer);
+  if (firstRoundTimer) clearTimeout(firstRoundTimer);
+  openUsersTimer = null;
+  firstRoundTimer = null;
 }
 
 /** Stop the automation scheduler */
 export function stopAutomationScheduler() {
+  stopWaiting();
   if (intervalId) {
     clearInterval(intervalId);
     intervalId = null;

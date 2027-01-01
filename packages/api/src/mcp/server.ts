@@ -29,7 +29,10 @@ import { recordRefusedWrite } from "./write-audit.js";
 import { runMcpWriteCall } from "./write-call.js";
 
 /** The credential behind a request: an API key or an OAuth grant (principal.ts). */
-export type McpKeyContext = Pick<McpPrincipal, "keyId" | "permission">;
+export type McpKeyContext = Pick<McpPrincipal, "keyId" | "permission"> & {
+  /** The plan has reading only (mcp-oauth/entitlement.ts). */
+  onlyReads?: boolean;
+};
 
 async function runReadTool(
   userId: string,
@@ -54,7 +57,7 @@ export function buildMcpServer(userId: string, plan: string, key: McpKeyContext)
   const server = new Server({ name: "klorn", version: "1.0.0" }, { capabilities: { tools: {} } });
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: mcpToolDefs(plan, key.permission).map((tool) => ({
+    tools: mcpToolDefs(plan, key.permission, key.onlyReads).map((tool) => ({
       name: tool.function.name,
       description: tool.function.description,
       inputSchema: tool.function.parameters as { type: "object" },
@@ -67,7 +70,9 @@ export function buildMcpServer(userId: string, plan: string, key: McpKeyContext)
     const args = (request.params.arguments ?? {}) as Record<string, unknown>;
     // Fail closed against anything outside the MCP set — including tools
     // that exist elsewhere in the registry (send_email, delete_email).
-    const admitted = mcpToolDefs(plan, key.permission).some((tool) => tool.function.name === name);
+    const admitted = mcpToolDefs(plan, key.permission, key.onlyReads).some(
+      (tool) => tool.function.name === name,
+    );
     if (!admitted) {
       // A refused write is audited best-effort, fire-and-forget: the response
       // is byte-identical to any unknown tool and arrives at the same speed,

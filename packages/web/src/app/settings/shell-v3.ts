@@ -12,3 +12,8 @@ export function shellV3Enabled(user: unknown): boolean {
   if (typeof user !== "object" || user === null) return false;
   return (user as { shellV3?: unknown }).shellV3 === true;
 }
+
+/** The phone's list of settings pages in place of the picker: the grouped nav, with LIQUID_GLASS. */
+export function settingsPagesEnabled(user: unknown): boolean {
+  return shellV3Enabled(user) && (user as { liquidGlass?: unknown }).liquidGlass === true;
+}

@@ -111,7 +111,7 @@ describe("GET /api/email list reads (B1, B2)", () => {
     // The plain list reads which mails; every page takes its rows from listedMails.
     expect(fetches.length).toBe(1);
     expect(fetches[0]).toContain("select: { id: true, updatedAt: true }");
-    expect(handler.match(/listedMails\.read(At)?\(/g)?.length).toBe(5);
+    expect(handler.match(/listedMails\.read(At)?\(/g)?.length).toBe(4);
     const load = ROUTE.match(/const listedMails = [\s\S]*?\n\}\);/)?.[0] ?? "";
     expect(load).toContain(
       "findMany({ where: { userId, id: { in: ids } }, omit: EMAIL_LIST_OMIT })",

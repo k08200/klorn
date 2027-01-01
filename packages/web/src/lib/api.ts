@@ -5,6 +5,7 @@
 import { linkRelayQuery, NATIVE_OAUTH_SCHEME } from "./native/deep-links";
 import { isNativeShell, openExternal, shellKind } from "./native/shell";
 import { safeHttpsUrl } from "./safe-path";
+import { noteTasteRefusal } from "./taste-notice";
 import { activeUiLocale } from "./ui-locale";
 import { trackWrite } from "./writes-in-flight";
 
@@ -222,7 +223,9 @@ export async function apiFetch<T>(
 
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`API ${res.status}: ${body}`);
+    const refused = new Error(`API ${res.status}: ${body}`);
+    noteTasteRefusal(refused);
+    throw refused;
   }
   if (res.status === 204) return undefined as T;
   return res.json();

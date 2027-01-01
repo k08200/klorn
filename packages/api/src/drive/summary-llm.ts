@@ -173,7 +173,7 @@ export async function summariseDriveText(
             { role: "user", content: userPrompt(input) },
           ],
         },
-        { userId: input.userId, credentials, priority: input.priority },
+        { userId: input.userId, credentials, priority: input.priority, work: "summaries" },
       ),
       options.timeoutMs ?? DRIVE_SUMMARY_LLM_TIMEOUT_MS,
     );

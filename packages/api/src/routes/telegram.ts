@@ -172,7 +172,7 @@ async function handleMessage(
   await sendTelegramMessage(
     chatId,
     result.linked
-      ? "Linked. What Klorn rings your phone for now arrives here too."
+      ? "Linked. PUSH-tier interrupts from your Klorn attention firewall will now arrive here."
       : "That link code is invalid or expired. Generate a fresh one from Klorn and try again.",
   );
 }

@@ -1312,6 +1312,7 @@ export const ja: Messages = {
   "plans.current": "現在のプラン",
   "plans.name.free": "無料",
   "plans.name.pro": "Pro",
+  "plans.name.max": "Max",
   "plans.name.team": "チーム",
   "plans.name.enterprise": "エンタープライズ",
   "plans.renewsOn": "{date}に更新されます",
@@ -1402,6 +1403,7 @@ export const ja: Messages = {
   "sidebar.team.error": "チーム情報を読み込めませんでした。",
   "sidebar.plan.FREE": "無料プラン",
   "sidebar.plan.PRO": "Pro プラン",
+  "sidebar.plan.MAX": "Max プラン",
   "sidebar.plan.TEAM": "チームプラン",
   "sidebar.plan.ENTERPRISE": "エンタープライズプラン",
   "sidebar.profile.org": "{role} · {org}",
@@ -1411,4 +1413,8 @@ export const ja: Messages = {
   "sidebar.menu.planUsage": "プランと使用量",
   "sidebar.menu.help": "ヘルプ",
   "sidebar.menu.logout": "ログアウト",
+  "taste.drafts":
+    "今週の無料の AI 下書きを使い切りました。来週の月曜日にまた使えます。Pro なら回数は数えません。",
+  "taste.questions":
+    "今週の無料の質問を使い切りました。入力した内容はそのまま残っています。来週の月曜日にまた質問できます。Pro なら回数は数えません。",
 };

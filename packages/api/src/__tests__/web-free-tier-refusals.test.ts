@@ -104,6 +104,10 @@ describe("dailyCapNotice", () => {
       messageKey: "dailyCap.free",
       upgrade: true,
     });
+    expect(dailyCapNotice("DAILY_COST_CAP_TRIAL")).toEqual({
+      messageKey: "dailyCap.trial",
+      upgrade: false,
+    });
     expect(dailyCapNotice("DAILY_COST_CAP")).toEqual({
       messageKey: "dailyCap.paid",
       upgrade: false,
@@ -164,14 +168,20 @@ const LOCALES = { en, ko, zh } as const;
 
 describe("free-tier copy", () => {
   const NEW_KEYS = [
-    "proFeature.title",
+    "proFeature.approve",
+    "proFeature.calendar",
+    "proFeature.rules",
+    "proFeature.apiKeys",
+    "proFeature.summary",
     "proFeature.upgrade",
     "proFeature.byok",
     "proFeature.drive",
     "dailyCap.free",
+    "dailyCap.trial",
     "dailyCap.paid",
     "byok.bodyFree",
-    "byok.assistantModelHelpFree",
+    "byok.assistantModelHelp",
+    "byok.aiOnly",
     "candidates.qualityIssues.oneFailedFree",
     "candidates.qualityIssues.manyFailedFree",
     "calendar.error.delete",
@@ -192,7 +202,7 @@ describe("free-tier copy", () => {
   it("FREE-facing BYOK copy never tells the user to add their own key", () => {
     for (const key of [
       "byok.bodyFree",
-      "byok.assistantModelHelpFree",
+      "byok.assistantModelHelp",
       "candidates.qualityIssues.oneFailedFree",
       "candidates.qualityIssues.manyFailedFree",
     ]) {
@@ -265,7 +275,7 @@ describe("approval and plan claims (review follow-up)", () => {
   });
 
   it("the paid daily-cap line keeps the own-key unblock; the free one does not offer it", () => {
-    expect(en["dailyCap.paid"]).toMatch(/own model key/);
+    expect(en["dailyCap.paid"]).toMatch(/own AI key/);
     expect(en["dailyCap.free"]).not.toMatch(/key/i);
     for (const [code, table] of Object.entries(LOCALES)) {
       expect(table["dailyCap.paid"], code).not.toBe(table["dailyCap.free"]);

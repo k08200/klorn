@@ -195,15 +195,15 @@ const KO: NotificationCopy = {
       "무료 체험이 시작되었습니다. 체험이 끝나기 전에 결제 화면에서 취소하면 요금이 청구되지 않습니다.",
     welcomeBody: "Pro가 활성화되었습니다. 결제 화면에서 언제든 구독을 관리할 수 있습니다.",
     canceledTitle: "구독이 취소되었습니다",
-    canceledBody: "Klorn Pro 구독이 종료되어 계정이 무료 플랜으로 전환되었습니다.",
+    canceledBody: "Klorn Pro 구독이 종료되어 계정이 무료 요금제로 전환되었습니다.",
     paymentFailedTitle: "결제 실패",
     paymentFailedBody:
       "최근 Klorn Pro 결제가 처리되지 않았습니다. 결제 화면에서 결제 수단을 업데이트하세요.",
     pastDueBody:
-      "Klorn Pro 결제가 처리되지 않아, 결제가 완료될 때까지 계정이 무료 플랜으로 전환되었습니다. 결제 화면에서 결제 수단을 업데이트하면 Pro가 복구됩니다.",
+      "Klorn Pro 결제가 처리되지 않아, 결제가 완료될 때까지 계정이 무료 요금제로 전환되었습니다. 결제 화면에서 결제 수단을 업데이트하면 Pro가 복구됩니다.",
     pausedTitle: "구독이 일시중지되었습니다",
     pausedBody:
-      "Klorn Pro 구독이 일시중지되어 계정이 무료 플랜으로 전환되었습니다. 결제 화면에서 관리하세요.",
+      "Klorn Pro 구독이 일시중지되어 계정이 무료 요금제로 전환되었습니다. 결제 화면에서 관리하세요.",
     storePaymentIssueBody:
       "앱 스토어를 통한 Klorn Pro 결제가 처리되지 않았습니다. Pro를 유지하려면 앱 스토어 계정에서 결제 수단을 업데이트하세요.",
     teamPaymentFailedTitle: "팀 결제 실패",

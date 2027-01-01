@@ -676,7 +676,7 @@ describe("wiring: every new surface is gated, and the old paths are unchanged", 
 
   it("the reader's menu is v3 only and sits on the header, not the mail body", () => {
     const reader = code(read(`${WEB}/app/email/[id]/_v2/reader-v2.tsx`));
-    expect(reader).toMatch(/<ReaderMenu\s+enabled=\{Boolean\(props\.v3\) && !states\}/);
+    expect(reader).toMatch(/<ReaderMenu\s+enabled=\{Boolean\(props\.v3\)\}/);
     expect(reader).toMatch(/if \(!props\.enabled\) return <>\{props\.children\}<\/>;/);
     expect(reader).toMatch(/exclude: \["open"\]/);
   });

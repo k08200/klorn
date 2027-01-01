@@ -8,6 +8,7 @@
  * 4. Incremental sync (only fetch new emails)
  */
 
+import { Prisma } from "@prisma/client";
 import { type gmail_v1, google } from "googleapis";
 import { scopeLinkedInboxes } from "../billing/mail-sync-scope.js";
 import { MULTI_INBOX_SYNC_ENABLED } from "../config.js";
@@ -595,17 +596,26 @@ export async function reconcileLinkedInboxes(
 }
 
 /**
- * The stored rows no longer in the INBOX listing, for the large-INBOX path.
- * Same spam-lane exclusion as the NOT IN query: spam rows are never listed.
+ * The stored rows no longer in the INBOX listing, for the large-INBOX path: the
+ * listing goes over as one array, so its size is not bound by the parameter
+ * limit, and only the rows that left come back. Same spam-lane exclusion as the
+ * NOT IN query: spam rows are never listed.
  */
-function leftInboxOf(
-  stored: readonly (RemovedMail & { labels: string[] | null })[],
-  inboxIds: ReadonlySet<string>,
-): RemovedMail[] {
-  return stored
-    .filter((e) => !inboxIds.has(e.gmailId) && !(e.labels ?? []).includes("SPAM"))
-    .map(({ id, gmailId, receivedAt }) => ({ id, gmailId, receivedAt }));
-}
+const leftLargeInbox = (
+  userId: string,
+  linkedInboxAccountId: string | null,
+  inboxIds: string[],
+  listedFrom: Date,
+): Promise<RemovedMail[]> =>
+  prisma.$queryRaw<RemovedMail[]>(Prisma.sql`
+    SELECT e."id", e."gmailId", e."receivedAt"
+    FROM "EmailMessage" e
+    LEFT JOIN unnest(${inboxIds}::text[]) AS listed("id") ON listed."id" = e."gmailId"
+    WHERE e."userId" = ${userId}
+      AND e."linkedInboxAccountId" IS NOT DISTINCT FROM ${linkedInboxAccountId}::text
+      AND e."syncedAt" < (${listedFrom}::timestamptz AT TIME ZONE 'UTC')
+      AND listed."id" IS NULL
+      AND NOT ('SPAM' = ANY(COALESCE(e."labels", '{}')))`);
 
 /**
  * Core reconcile for ONE inbox scope: the primary account (linkedInboxAccountId =
@@ -665,8 +675,8 @@ async function reconcileInboxScope(
   // Remove DB rows no longer in INBOX. For a normal-sized INBOX, let Postgres do
   // the diff with NOT IN — no need to load the whole mailbox into Node. For a
   // pathologically large INBOX a single NOT IN would exceed the 65535 bind-param
-  // ceiling, so fall back to diffing stored gmailIds in Node and deleting the
-  // (usually tiny) stale set by id, in chunks. No query exceeds INBOX_PARAM_CAP.
+  // ceiling, so the listing goes over as one array and the (usually tiny) stale
+  // set is deleted by id, in chunks. No query exceeds INBOX_PARAM_CAP.
   // CRITICAL: scope every query to THIS account's rows. inboxIdList was built
   // from this account's INBOX, so rows tagged to a DIFFERENT account would all
   // match `gmailId notIn inboxIdList` and be wrongly wiped without this guard.
@@ -700,11 +710,7 @@ async function reconcileInboxScope(
     const res = await prisma.emailMessage.deleteMany({ where: staleWhere });
     removed = res.count;
   } else {
-    const stored = await prisma.emailMessage.findMany({
-      where: { ...scope, ...syncedBeforeListing },
-      select: { id: true, gmailId: true, labels: true, receivedAt: true },
-    });
-    leftInbox = leftInboxOf(stored, inboxIds);
+    leftInbox = await leftLargeInbox(userId, linkedInboxAccountId, inboxIdList, listedFrom);
     const staleIds = leftInbox.map((e) => e.id);
     await resolveAttentionForEmails(userId, staleIds);
     for (let i = 0; i < staleIds.length; i += INBOX_PARAM_CAP) {

@@ -19,6 +19,4 @@ export interface AuthProviderInfo {
 
 export interface AuthProvidersResponse {
   providers: AuthProviderInfo[];
-  /** Everyone is shown mail by its four states: the pages before sign-in say so too. */
-  fourStates?: true;
 }

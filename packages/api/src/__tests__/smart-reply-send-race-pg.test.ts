@@ -29,6 +29,11 @@ vi.mock("../auth.js", async (importOriginal) => ({
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: async () => {},
   requireOwnSend: async () => {},
+  requireTaste: () => async () => {},
+  requirePaidUntilNewPlans: async () => {},
+  requireSendOnNewPlans: async () => {},
+  onlyWhatIsThere: () => false,
+  askedFor: () => true,
 }));
 vi.mock("../mail/providers/dispatch.js", () => ({
   mailActionsFor: async () => ({ sendEmail: provider.sendEmail }),

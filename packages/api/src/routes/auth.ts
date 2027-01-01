@@ -43,6 +43,9 @@ import {
   SECOND_MAIL_ACCOUNT_REFUSAL,
 } from "../billing/mail-account-entitlement.js";
 import { canSendOwnMail } from "../billing/own-send.js";
+import { onNewFree } from "../billing/plan-policy.js";
+import { runningTrialEnd } from "../billing/pro-trial.js";
+import { startTrialOrReport } from "../billing/pro-trial-start.js";
 import { isEntitled, isHardPaywalled, isWebCheckoutAvailable } from "../billing/stripe.js";
 import { subscriptionSummary } from "../billing/trial-state.js";
 import {
@@ -50,9 +53,8 @@ import {
   billCompareOpenTo,
   calendarV2OpenTo,
   chatMailActionsOpenTo,
+  clearAdsOpenTo,
   couponKeepOpenTo,
-  fourStatesForAll,
-  fourStatesOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
   keyboardTriageOpenTo,
@@ -65,6 +67,7 @@ import {
   naverLoginEnabled,
   onboardingV2Enabled,
   peopleHomeOpenTo,
+  plansV2OpenTo,
   rulesDslOpenTo,
   schedulingPanelOpenTo,
   senderBlockOpenTo,
@@ -489,7 +492,7 @@ export function authRoutes(app: FastifyInstance) {
       ...(appleLoginEnabled() ? [{ id: "apple" }] : []),
       ...(naverLoginEnabled() ? [{ id: "naver" }] : []),
     ];
-    return { providers, ...(fourStatesForAll() && { fourStates: true as const }) };
+    return { providers };
   });
 
   // POST /api/auth/register — Create account
@@ -620,6 +623,8 @@ export function authRoutes(app: FastifyInstance) {
           // Whether they may send mail they wrote themselves: what requireOwnSend
           // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
           canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
+          // On Free under the new plans: tastes are counted, own key and calendar open.
+          newFree: onNewFree({ userId: user.id, plan: tier, role: user.role }),
           // Hard-wall only pure subscriber-only mode; with the usable free tier
           // this is always false so free users get into the app.
           paywalled: isHardPaywalled(tier, user.role),
@@ -750,6 +755,8 @@ export function authRoutes(app: FastifyInstance) {
           // Whether they may send mail they wrote themselves: what requireOwnSend
           // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
           canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
+          // On Free under the new plans: tastes are counted, own key and calendar open.
+          newFree: onNewFree({ userId: user.id, plan: tier, role: user.role }),
           // Hard-wall only pure subscriber-only mode; with the usable free tier
           // this is always false so free users get into the app.
           paywalled: isHardPaywalled(tier, user.role),
@@ -823,6 +830,9 @@ export function authRoutes(app: FastifyInstance) {
       // The plan the user actually gets: their own, or a Klorn Teams seat
       // derived from membership (org/effective-tier.ts, never written to
       // User.plan). No query while TEAMS_ENABLED is closed to the user.
+      // The one trial of Pro starts here, when its owner opens Klorn; nothing while
+      // PRO_TRIAL_ENABLED is closed to the user.
+      user.proTrialEndsAt = await startTrialOrReport(user);
       const tier = await effectiveTierOrOwnPlan(user.id, user.plan);
       // No query while PROFILE_PHOTOS_ENABLED is closed to the user.
       const photosShown = await profilePhotosShownTo(user.id);
@@ -841,6 +851,10 @@ export function authRoutes(app: FastifyInstance) {
           // Whether they may send mail they wrote themselves: what requireOwnSend
           // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
           canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
+          // On Free under the new plans: tastes are counted, own key and calendar open.
+          newFree: onNewFree({ userId: user.id, plan: tier, role: user.role }),
+          // The plans of 31 Dec 2026 are open to the user: their prices and words show.
+          plansV2: plansV2OpenTo(user.id),
           // Same answer as `plan` unless a Klorn Teams seat raises it.
           effectiveTier: tier,
           // A team seat already covers this user's own paid Pro, which still
@@ -859,6 +873,8 @@ export function authRoutes(app: FastifyInstance) {
           // renews — for the trial-ending banner and the onboarding plan line
           // (billing/trial-state.ts). Null when there has never been one.
           subscription: subscriptionSummary(user),
+          // The trial of Pro without a card, while it runs (billing/pro-trial.ts).
+          proTrialEndsAt: (tier === "PRO" && runningTrialEnd(user)?.toISOString()) || null,
           // Stored IANA timezone (AutomationConfig.timezone, default
           // "Asia/Seoul"), the same zone the server's briefing/receipt days
           // use. Surfaced so the web client renders calendar/briefing times in
@@ -946,6 +962,9 @@ export function authRoutes(app: FastifyInstance) {
           // true — the same answers the /api/email/actions routes give.
           mailCleanup: mailCleanupOpenTo(user.id),
           mailSpamActions: mailSpamActionsOpenTo(user.id),
+          // PLANS_V2_ENABLED with MAIL_CLEANUP_ENABLED: "Clear all advertising" in
+          // Mail and on Home, as /api/email/actions/ads answers.
+          clearAds: clearAdsOpenTo(user.id),
           // Server-driven client flag (SENDER_BLOCK_ENABLED with the two above,
           // cohort-aware): the web shows "Block sender…" and Settings →
           // Blocked senders only when this is true — the same answer the
@@ -994,8 +1013,6 @@ export function authRoutes(app: FastifyInstance) {
           // home only when this is true — the same answer the answer-choices
           // and caution routes give this user.
           peopleHome: peopleHomeOpenTo(user.id),
-          // FOUR_STATES_ENABLED, cohort-aware: the states of a matter in place of the lanes.
-          fourStates: fourStatesOpenTo(user.id),
           // LIQUID_GLASS on top of PEOPLE_HOME, cohort-aware: looks only.
           liquidGlass: liquidGlassOpenTo(user.id),
           // PROFILE_PHOTOS_ENABLED for people of a company on the team plan
@@ -1053,6 +1070,8 @@ export function authRoutes(app: FastifyInstance) {
           // Whether they may send mail they wrote themselves: what requireOwnSend
           // answers on the send routes. FREE_OWN_SEND_ENABLED opens it on Free.
           canSendOwnMail: canSendOwnMail(user.id, tier, user.role),
+          // On Free under the new plans: tastes are counted, own key and calendar open.
+          newFree: onNewFree({ userId: user.id, plan: tier, role: user.role }),
           // Hard-wall only pure subscriber-only mode; with the usable free tier
           // this is always false so free users get into the app.
           paywalled: isHardPaywalled(tier, user.role),

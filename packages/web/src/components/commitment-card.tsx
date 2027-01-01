@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { apiFetch } from "../lib/api";
+import { isTasteUsed } from "../lib/taste-notice";
 import { useToast } from "./toast";
 
 export interface CommitmentItem {
@@ -105,8 +106,8 @@ export function CommitmentCard({
       );
       setMaterializedSteps((prev) => new Set([...prev, index]));
       toast("Task created.", "success");
-    } catch {
-      toast("Could not create task.", "error");
+    } catch (err) {
+      if (!isTasteUsed(err)) toast("Could not create task.", "error");
     } finally {
       setMaterializingStep(null);
     }
@@ -127,8 +128,8 @@ export function CommitmentCard({
         `${result.taskIds.length} task${result.taskIds.length === 1 ? "" : "s"} created.`,
         "success",
       );
-    } catch {
-      toast("Could not create tasks.", "error");
+    } catch (err) {
+      if (!isTasteUsed(err)) toast("Could not create tasks.", "error");
     } finally {
       setMaterializingStep(null);
     }

@@ -422,7 +422,7 @@ function ComposeCard({ onClose, facet, onRestore }: ComposeV3Props) {
             </p>
           )}
           {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
-          {proGated && <ProFeatureNotice />}
+          {proGated && <ProFeatureNotice messageKey="ownSend.pro" />}
         </div>
         <SendWaiting sending={sending} className="px-4 pb-2" />
         <div className="flex items-center justify-between gap-2 border-t border-hairline px-4 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">

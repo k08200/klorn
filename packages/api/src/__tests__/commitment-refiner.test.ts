@@ -10,6 +10,8 @@ vi.mock("../llm/openai.js", () => ({
   createCompletion: mocks.createCompletion,
 }));
 
+vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: async () => ({}) }));
+
 vi.mock("../sentry.js", () => ({
   captureError: mocks.captureError,
 }));
@@ -338,11 +340,12 @@ describe("commitment LLM refinement", () => {
       userId: "user-1",
       priority: "background",
       credentials,
+      work: "summaries",
       feature: "kakao-import",
     });
   });
 
-  it("keeps the mail prompt and call options as they were: no author line, no keys", async () => {
+  it("keeps the mail prompt as it was, and reads the user's own keys itself", async () => {
     process.env.COMMITMENT_LLM_REFINEMENT = "1";
     mocks.createCompletion.mockResolvedValueOnce({
       choices: [{ message: { content: JSON.stringify({ isCommitment: true }) } }],
@@ -364,6 +367,11 @@ describe("commitment LLM refinement", () => {
     expect(user).not.toContain("Message author:");
     expect(system).not.toContain("Message author");
     expect(system).not.toContain("KAKAO");
-    expect(options).toEqual({ userId: "user-1", priority: "background" });
+    expect(options).toEqual({
+      userId: "user-1",
+      priority: "background",
+      credentials: {},
+      work: "summaries",
+    });
   });
 });

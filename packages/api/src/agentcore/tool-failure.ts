@@ -53,6 +53,11 @@ const CLASSIFICATION: Readonly<Record<ProviderFailureCode, string>> = {
   RATE_LIMITED: "request rate limited",
   DAILY_COST_CAP: "daily AI limit reached",
   DAILY_COST_CAP_FREE: "daily AI limit reached",
+  WEEKLY_COST_CAP: "weekly AI limit reached",
+  WEEKLY_COST_CAP_FREE: "weekly AI limit reached",
+  OWN_AI_LIMIT: "the weekly AI limit the user set is reached",
+  WEEKLY_MODEL_TOO_BIG: "too little of the AI limit is left for the chosen model",
+  DAILY_COST_CAP_TRIAL: "daily AI limit reached",
   SERVICE_UNAVAILABLE: "service temporarily unavailable",
   INTERNAL_ERROR: "internal error",
 };

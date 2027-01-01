@@ -455,7 +455,7 @@ function ComposeDialog({ onClose, facet }: Pick<ComposeModalProps, "onClose" | "
               </p>
             )}
             {error && <ErrorAlert title={ownSend.headingFor(error)}>{error}</ErrorAlert>}
-            {proGated && <ProFeatureNotice />}
+            {proGated && <ProFeatureNotice messageKey="ownSend.pro" />}
           </div>
 
           <SendWaiting sending={sending} className="px-5 pb-3" />

@@ -29,6 +29,7 @@ import {
   Inbox,
   Keyboard,
   ListFilter,
+  Lock,
   MailOpen,
   PanelLeft,
   PanelRight,
@@ -43,7 +44,6 @@ import {
   Star,
   Tag,
   Trash,
-  TriangleAlert,
   Undo2,
   X,
 } from "lucide-react";
@@ -78,7 +78,6 @@ export const Icons = {
   compose: Pencil,
   filter: ListFilter,
   undo: Undo2,
-  warning: TriangleAlert,
   // Generic controls
   add: Plus,
   close: X,
@@ -89,6 +88,7 @@ export const Icons = {
   back: ArrowLeft,
   forwardNav: ArrowRight,
   external: ExternalLink,
+  locked: Lock,
   shortcuts: Keyboard,
 } as const;
 

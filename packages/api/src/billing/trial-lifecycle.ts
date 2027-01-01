@@ -11,9 +11,16 @@
  * keeps it (Resend would refuse it again).
  */
 
+import { plansV2OpenTo, proTrialLive, proTrialOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { type MailSendResult, sendProLifecycleEmail } from "../mail/email.js";
-import { buildProWelcomeEmail, buildTrialEndingEmail } from "../mail/pro-lifecycle-emails.js";
+import {
+  buildFreeTrialBegunEmail,
+  buildFreeTrialEndingEmail,
+  buildProWelcomeEmail,
+  buildTrialEndingEmail,
+  type ProLifecycleEmail,
+} from "../mail/pro-lifecycle-emails.js";
 import { resolveNotificationLanguage } from "../notify/notification-strings.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { normalizeTimeZone } from "../time-zone.js";
@@ -124,17 +131,64 @@ export async function sendTrialEndingReminders(
     take: SWEEP_BATCH,
   });
 
+  const due = rows.flatMap((row) =>
+    row.paddleSubscriptionId && row.subscriptionRenewsAt
+      ? [
+          {
+            row,
+            key: row.paddleSubscriptionId,
+            mail: buildTrialEndingEmail(recipientOf(row), row.subscriptionRenewsAt),
+          },
+        ]
+      : [],
+  );
+  return remindAll([...due, ...(await freeTrialsEnding(now))]);
+}
+
+interface DueReminder {
+  row: RecipientRow;
+  /** What the once-only claim is keyed by: the subscription, or the account. */
+  key: string;
+  mail: ProLifecycleEmail;
+}
+
+/** The trials without a card (pro-trial.ts) that end within the lead, on accounts still Free. */
+async function freeTrialsEnding(now: Date): Promise<DueReminder[]> {
+  if (!proTrialLive()) return [];
+  const rows = await prisma.user.findMany({
+    where: {
+      plan: "FREE",
+      proTrialEndsAt: { gt: now, lte: new Date(now.getTime() + TRIAL_REMINDER_LEAD_MS) },
+    },
+    select: { ...RECIPIENT_SELECT, proTrialEndsAt: true },
+    orderBy: { proTrialEndsAt: "asc" },
+    take: SWEEP_BATCH * 10,
+  });
+  return rows.flatMap((row) =>
+    row.proTrialEndsAt && proTrialOpenTo(row.id)
+      ? [
+          {
+            row,
+            key: `pro:${row.id}`,
+            mail: buildFreeTrialEndingEmail(
+              recipientOf(row),
+              row.proTrialEndsAt,
+              plansV2OpenTo(row.id),
+            ),
+          },
+        ]
+      : [],
+  );
+}
+
+async function remindAll(due: readonly DueReminder[]): Promise<TrialReminderSweep> {
   const tally: TrialReminderSweep = { sent: 0, notSent: 0, errors: 0 };
-  for (const row of rows) {
-    if (!row.paddleSubscriptionId || !row.subscriptionRenewsAt) continue;
-    const trialEndsAt = row.subscriptionRenewsAt;
-    const claimId = `trial-ending:${row.paddleSubscriptionId}`;
+  for (const { row, key, mail } of due) {
+    const claimId = `trial-ending:${key}`;
     try {
       if ((await claim(claimId)) === "taken") continue;
       const result = await sendClaimed(claimId, row.id, () =>
-        sendProLifecycleEmail(row.email, buildTrialEndingEmail(recipientOf(row), trialEndsAt), {
-          idempotencyKey: `trial-ending/${row.paddleSubscriptionId}`,
-        }),
+        sendProLifecycleEmail(row.email, mail, { idempotencyKey: `trial-ending/${key}` }),
       );
       if (result === "sent") tally.sent += 1;
       else tally.notSent += 1;
@@ -151,6 +205,34 @@ export async function sendTrialEndingReminders(
 }
 
 /**
+ * The mail that the trial without a card has begun (pro-trial-start.ts), once per
+ * account. Never throws: the days run whether or not the mail goes out, and the
+ * notice on Home says the same.
+ */
+export async function sendTrialBegunEmail(userId: string, endsAt: Date): Promise<void> {
+  try {
+    const claimId = `trial-begun:${userId}`;
+    const row = await prisma.user.findUnique({ where: { id: userId }, select: RECIPIENT_SELECT });
+    if (!row || (await claim(claimId)) === "taken") return;
+    await sendClaimed(claimId, userId, () =>
+      sendProLifecycleEmail(
+        row.email,
+        buildFreeTrialBegunEmail(recipientOf(row), endsAt, plansV2OpenTo(row.id)),
+        {
+          idempotencyKey: `trial-begun/${userId}`,
+        },
+      ),
+    );
+  } catch (err) {
+    logDbFailure("[BILLING] trial-begun mail failed", err, { ids: { userId } });
+    captureDbFailure("[BILLING] trial-begun mail failed", err, {
+      tags: { scope: "billing.trial-begun" },
+      extra: { userId },
+    });
+  }
+}
+
+/**
  * The welcome-to-Pro mail for a subscription's first activation. The caller
  * (routes/webhook.ts welcomeToProOnce) already holds the once-per-subscription
  * claim, so this sends at most once per subscription id; a failure is logged
@@ -163,10 +245,12 @@ export async function sendProWelcomeEmail(
   userId: string,
   subscriptionId: string,
   trialEndsAt: Date | null,
+  plan = "PRO",
 ): Promise<MailSendResult | "noUser"> {
   const row = await prisma.user.findUnique({ where: { id: userId }, select: RECIPIENT_SELECT });
   if (!row) return "noUser";
-  return sendProLifecycleEmail(row.email, buildProWelcomeEmail(recipientOf(row), trialEndsAt), {
+  const mail = buildProWelcomeEmail(recipientOf(row), trialEndsAt, plan, plansV2OpenTo(userId));
+  return sendProLifecycleEmail(row.email, mail, {
     idempotencyKey: `welcome-pro/${subscriptionId}`,
   });
 }

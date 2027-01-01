@@ -7,8 +7,6 @@ import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { apiErrorStatus, isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
-import { fourStatesOn } from "../../lib/mail-state";
-import { hasOpenField } from "../../lib/open-fields";
 import { sendRefusalOf } from "../../lib/own-send";
 import { captureClientError } from "../../lib/sentry";
 import {
@@ -90,9 +88,7 @@ export function SendCard({
   const { accounts } = useConnectedAccounts();
   const { user } = useAuth();
   const [body, setBody] = useState(text);
-  // A blank only the user can fill: the box opens for it, and nothing goes out with one left.
-  const blank = fourStatesOn(user) && hasOpenField(body);
-  const [editing, setEditing] = useState(startEditing || blank);
+  const [editing, setEditing] = useState(startEditing);
   const people = usePeopleHome();
   const sending = people?.sending.has(sendId) === true;
   const [error, setError] = useState<string | null>(null);
@@ -106,7 +102,7 @@ export function SendCard({
   const boxId = useId();
   const planId = `${boxId}-plan`;
   const account = accounts.find((a) => a.linkedId === mail.accountId);
-  const ready = body.trim().length > 0 && mail.to !== "" && !sending && !blank;
+  const ready = body.trim().length > 0 && mail.to !== "" && !sending;
 
   useEffect(() => {
     mounted.current = true;
@@ -227,7 +223,6 @@ export function SendCard({
       ) : (
         <p className="ph-send-text">{body}</p>
       )}
-      {blank && <p className="ph-hint mt-2">{t("state.reply.missing")}</p>}
       {!error && !sending && isRefused(sendId) && (
         <p role="alert" className="ph-send-error">
           {t("unsent.here")}
@@ -241,7 +236,7 @@ export function SendCard({
           {error}
         </p>
       )}
-      {needsPlan && <ProFeatureNotice />}
+      {needsPlan && <ProFeatureNotice messageKey="ownSend.pro" />}
       <div className="ph-actions">
         {/* In the row that stays in sight: above it, the row would cover the line. */}
         <SendWaiting sending={sending} className="w-full" />

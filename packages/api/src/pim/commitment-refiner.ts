@@ -8,6 +8,7 @@
 
 import type { CommitmentKind, CommitmentOwner, CommitmentSource } from "@prisma/client";
 import { llmFailureName, llmFailureStatus } from "../llm/describe-failure.js";
+import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { type CompletionOptions, createCompletion, MODEL } from "../llm/openai.js";
 import { isDataWipeFenceError } from "../privacy/data-wipe-fence.js";
@@ -136,12 +137,14 @@ function authorLine(input: CommitmentRefinementInput): string {
     : "\nMessage author: COUNTERPARTY (someone else wrote this message: a first-person promise in it is theirs, owner=COUNTERPARTY, never USER)";
 }
 
-function completionOptions(input: CommitmentRefinementInput): CompletionOptions {
+async function completionOptions(input: CommitmentRefinementInput): Promise<CompletionOptions> {
   if (!input.userId) return {};
   return {
     userId: input.userId,
     priority: "background",
-    ...(input.credentials ? { credentials: input.credentials } : {}),
+    // A caller with many messages reads them once; mail and Slack leave it to us.
+    credentials: input.credentials ?? (await getUserLlmCredentials(input.userId)),
+    work: "summaries",
     ...(input.feature ? { feature: input.feature } : {}),
   };
 }
@@ -207,7 +210,7 @@ Rules:
         { role: "user", content: promptFor(input) },
       ],
     },
-    completionOptions(input),
+    await completionOptions(input),
   );
 
   const raw = response.choices[0]?.message?.content || "{}";

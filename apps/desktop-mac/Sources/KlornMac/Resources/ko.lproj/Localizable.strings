@@ -472,7 +472,7 @@
 "compose.sending" = "보내는 중…";
 "compose.cancel" = "취소";
 "compose.missingFields" = "받는 사람, 제목, 본문을 모두 입력해야 합니다.";
-"compose.needsPro" = "메일 발송은 Pro 플랜이 필요합니다.";
+"compose.needsPro" = "메일 발송은 Pro 요금제가 필요합니다.";
 
 /* Assistant dock */
 "assistant.dock.close.a11y" = "어시스턴트 닫기";
@@ -958,12 +958,12 @@
 "tool.label.unknown" = "작업";
 
 /* FREE plan refusals: the upgrade link-out and the assistant's daily allowance (2026-10-30) */
-"plan.upgrade" = "Pro로 업그레이드";
+"plan.upgrade" = "Pro 보기";
 "plan.upgrade.a11yHint" = "브라우저에서 결제 페이지를 엽니다.";
 "proposals.needsPro" = "승인은 Klorn Pro가 필요합니다. 거절은 무료입니다.";
 "proposals.sendUnknown" = "메일이 이미 나갔을 수 있어요. 다시 보내기 전에 보낸편지함을 확인해 주세요.";
-"chat.cap.free" = "오늘의 무료 AI 사용량을 모두 사용했습니다. 00:00 UTC에 초기화됩니다.";
-"chat.cap.daily" = "오늘의 AI 사용량을 모두 사용했습니다. 00:00 UTC에 초기화됩니다.";
+"chat.cap.free" = "지금 쓸 수 있는 무료 AI 사용량을 모두 썼습니다. 언제 다시 되는지는 웹의 설정에서 볼 수 있습니다.";
+"chat.cap.daily" = "지금 쓸 수 있는 AI 사용량을 모두 썼습니다. 언제 다시 되는지는 웹의 설정에서 볼 수 있습니다.";
 "chat.send.failed" = "Klorn에 연결할 수 없습니다 — %@";
 "chat.event.failed" = "일정을 만들지 못했습니다 — %@";
 
@@ -1019,7 +1019,7 @@
 "commitments.needsPro" = "약속한 일 추적은 Klorn Pro가 필요합니다.";
 
 /* Settings ▸ Accounts: the plan row (launch audit B7, 2026-12-08) */
-"plan.row.label" = "플랜";
+"plan.row.label" = "요금제";
 "plan.free" = "무료";
 "plan.trial" = "Pro 무료 체험";
 "plan.trial.endsToday" = "Pro 무료 체험 · 오늘 종료";
@@ -1031,7 +1031,7 @@
 "plan.paused" = "Pro 구독 일시중지됨";
 "plan.canceled" = "무료 · Pro 구독이 종료되었습니다";
 "plan.loading" = "불러오는 중…";
-"plan.loadFailed" = "플랜을 불러오지 못했습니다.";
+"plan.loadFailed" = "요금제를 불러오지 못했습니다.";
 "plan.manage" = "결제 관리";
 
 /* M3/M4 (2026-11-13): assistant toolbar panel, grouped General settings */
@@ -1287,7 +1287,7 @@
 "assistant.v2.empty" = "메일과 일정에 대해 물어보세요.";
 "assistant.v2.error.generic" = "문제가 생겼어요. 다시 시도해 주세요.";
 "assistant.v2.error.offline" = "Klorn에 연결할 수 없어요. 연결을 확인해 주세요.";
-"assistant.v2.error.plan" = "현재 플랜에 포함되지 않아요.";
+"assistant.v2.error.plan" = "현재 요금제에 포함되지 않아요.";
 "assistant.v2.expand" = "펼치기";
 "assistant.v2.history" = "대화 목록";
 "assistant.v2.history.delete" = "삭제";
@@ -1467,6 +1467,7 @@
 "sidebar.v2.retry" = "다시 시도";
 "sidebar.v2.plan.FREE" = "무료 요금제";
 "sidebar.v2.plan.PRO" = "Pro 요금제";
+"sidebar.v2.plan.MAX" = "Max 요금제";
 "sidebar.v2.plan.TEAM" = "팀 요금제";
 "sidebar.v2.plan.ENTERPRISE" = "엔터프라이즈 요금제";
 "sidebar.v2.profile.org" = "%1$@ · %2$@";

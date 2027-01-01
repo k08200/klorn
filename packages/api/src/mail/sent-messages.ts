@@ -24,7 +24,6 @@
  * (archived by a filter) is not seen — a stated limit.
  */
 
-import { fourStatesOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { dueDigestOpenTo } from "../pim/due-digest-flag.js";
@@ -72,8 +71,6 @@ export interface SentMessageInput {
    * Written whenever given (create or update); the scan never gives it.
    */
   autonomyGrantId?: string;
-  /** The words of the mail, read once for the state of its matter and never stored. */
-  text?: string;
 }
 
 /**
@@ -85,7 +82,7 @@ export interface SentMessageInput {
  * was written.
  */
 export async function recordSentMessage(userId: string, input: SentMessageInput): Promise<boolean> {
-  const { origin, inferredOrigin, text, ...rest } = input;
+  const { origin, inferredOrigin, ...rest } = input;
   const fields = { ...rest, to: clampSentField(rest.to), subject: clampSentField(rest.subject) };
   const originField = origin ? { origin } : {};
   const createOrigin = origin ?? inferredOrigin;
@@ -116,26 +113,10 @@ export async function recordSentMessage(userId: string, input: SentMessageInput)
       if (!isUniqueConflict(err)) throw err;
       await upsert();
     }
-    await noteSent(userId, { ...fields, text }, createOrigin);
     return true;
   } catch (err) {
     reportSentError("sent-messages.record", err, userId);
     return false;
-  }
-}
-
-/** A reply that went out passes the matter to the other side (mail-state/matters.ts). */
-async function noteSent(
-  userId: string,
-  mail: Pick<SentMessageInput, "gmailId" | "to" | "threadId" | "inbox" | "sentAt" | "text">,
-  origin: SentOrigin | undefined,
-): Promise<void> {
-  if (!fourStatesOpenTo(userId) || origin === "auto_reply" || origin === "unsubscribe") return;
-  try {
-    const { noteOwnReply } = await import("../mail-state/matters.js");
-    await noteOwnReply(userId, mail);
-  } catch (err) {
-    reportSentError("sent-messages.mail-state", err, userId);
   }
 }
 
@@ -212,8 +193,6 @@ function toScannedRow(item: MailboxItemWire): ScannedRow | null {
     subject: clampSentField(item.subject),
     sentAt,
     inbox: item.inbox,
-    // The start of the new text, HTML-escaped ("I&#39;ll").
-    ...(item.snippet ? { text: decodeEntities(item.snippet) } : {}),
   };
 }
 

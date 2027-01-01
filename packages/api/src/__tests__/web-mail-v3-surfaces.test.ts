@@ -48,7 +48,7 @@ describe("the heading over a search says what it searches", () => {
       /\{viewName\(view, Boolean\(props\.v3\)\)\}/,
     );
     expect(code(read(`${WEB}/app/email/[id]/_v2/reader-v2.tsx`))).toMatch(
-      /: viewName\(view, Boolean\(v3\)\)\}/,
+      /\{viewName\(view, Boolean\(v3\)\)\}/,
     );
     const name = code(read(`${MAIL}/use-view-name.ts`));
     expect(name).toMatch(/operators \? searchScope\(view\) : null/);
@@ -64,7 +64,7 @@ describe("every v3 surface is gated (OFF keeps the v2 Mail as it was)", () => {
     expect(layout).toMatch(/const split = wide && user\?\.mailV2 === true && splitRoute;/);
     expect(layout).toMatch(/className=\{split \? "mail-split flex min-h-0" : "contents"\}/);
     // v3: the SplitPane, and the undo-send toast mounted once for list and reader.
-    expect(layout).toMatch(/<SplitPane[^>]*?\sstorageKey=\{?[^>]*"mail"/);
+    expect(layout).toMatch(/<SplitPane\s+storageKey="mail"/);
     expect(layout).toMatch(/<UndoSendToast \/>/);
   });
 
@@ -115,7 +115,7 @@ describe("every v3 surface is gated (OFF keeps the v2 Mail as it was)", () => {
 
   it("the reader adds the Brief, and the page hands it a held reply, only with v3", () => {
     const reader = code(read(`${WEB}/app/email/[id]/_v2/reader-v2.tsx`));
-    expect(reader).toMatch(/\{props\.v3 && !states && \(\s*<MailBrief/);
+    expect(reader).toMatch(/\{props\.v3 && \(\s*<MailBrief/);
     expect(reader).toMatch(/if \(!props\.v3\) toast\(t\("compose\.toast\.sent"\), "success"\);/);
     const page = code(read(`${WEB}/app/email/[id]/email-detail-page.tsx`));
     expect(page).toMatch(/const mailV3 = mailV3On\(authUser\);/);

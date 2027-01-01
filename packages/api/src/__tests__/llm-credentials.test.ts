@@ -58,6 +58,7 @@ describe("getUserLlmCredentials", () => {
         anthropicApiKey: true,
         geminiApiKey: true,
         chatModel: true,
+        aiKeyFailingSince: true,
         plan: true,
         role: true,
       },

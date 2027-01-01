@@ -36,7 +36,7 @@ const MIN_BRAND_CHARS = 5;
 /** Two-part public suffixes under a country code ("co.kr", "com.au"). */
 const SECOND_LEVEL = new Set(["ac", "co", "com", "edu", "go", "gov", "ne", "net", "or", "org"]);
 
-export const SHARED_MAIL_HOSTS = new Set([
+const SHARED_MAIL_HOSTS = new Set([
   "aol.com",
   "daum.net",
   "gmail.com",

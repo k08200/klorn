@@ -62,7 +62,6 @@ const PAID_KEYS = [
   "billing.enterpriseBilling",
   "billing.contactSales",
   "billing.subtitle",
-  "billing.decisions",
 ];
 
 describe("Pro value props", () => {
@@ -138,10 +137,7 @@ describe("paid copy", () => {
     }
   });
 
-  it("the usage counter says what it counts (chat messages), and the subtitle sells no 'decision limits'", () => {
-    expect(en["billing.decisions"]).toBe("Chat messages");
-    expect(ko["billing.decisions"]).toBe("채팅 메시지");
-    expect(zh["billing.decisions"]).toBe("聊天消息");
+  it("the subtitle sells no 'decision limits'", () => {
     expect(en["billing.subtitle"]).not.toMatch(/decision|team/i);
     expect(ko["billing.subtitle"]).not.toMatch(/결정|팀/);
     expect(zh["billing.subtitle"]).not.toMatch(/决策|团队/);
