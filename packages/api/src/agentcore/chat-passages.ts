@@ -59,7 +59,9 @@ export function passagesOf(text: string, tests: readonly WordTest[], budget: num
   const near = scores.map(
     (score, i) => score + 0.4 * Math.max(scores[i - 1] ?? 0, scores[i + 1] ?? 0),
   );
-  const order = near.map((score, i) => ({ score, i })).sort((a, b) => b.score - a.score || a.i - b.i);
+  const order = near
+    .map((score, i) => ({ score, i }))
+    .sort((a, b) => b.score - a.score || a.i - b.i);
   const taken = new Set<number>();
   let left = budget;
   for (const { score, i } of order) {

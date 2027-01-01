@@ -13,18 +13,14 @@ import type OpenAI from "openai";
 type ChatTool = OpenAI.Chat.Completions.ChatCompletionFunctionTool;
 
 /** Questions code can answer whole. Anything with a "why" or a "should I" is `other`. */
-export const CODE_KINDS = [
-  "calendar",
-  "waiting_for_me",
-  "waiting_for_them",
-  "unread",
-  "count",
-  "find_mail",
-] as const;
+export const CODE_KINDS = ["calendar", "waiting_for_me", "waiting_for_them", "unread"] as const;
 export type CodeKind = (typeof CODE_KINDS)[number];
 
 export const ASK_FILTERS = ["reply", "decide", "pay", "attend", "review", "provide"] as const;
 export type AskFilter = (typeof ASK_FILTERS)[number];
+
+export const PLAN_LANGUAGES = ["en", "ko", "zh"] as const;
+export type PlanLanguage = (typeof PLAN_LANGUAGES)[number];
 
 export interface QuestionPlan {
   /** The whole question is this kind, or `other`. */
@@ -48,6 +44,8 @@ export interface QuestionPlan {
   thinking: boolean;
   /** Something is to be prepared: an event, a mail, a clean-up. */
   prepares: boolean;
+  /** The language the person wrote in; code answers in these only. */
+  language: PlanLanguage | null;
 }
 
 const EMPTY: QuestionPlan = {
@@ -62,6 +60,7 @@ const EMPTY: QuestionPlan = {
   nothing: false,
   thinking: false,
   prepares: false,
+  language: null,
 };
 
 /** When no plan could be made: nothing is ruled out. */
@@ -81,7 +80,7 @@ export const PLAN_TOOL: ChatTool = {
           type: "string",
           enum: [...CODE_KINDS, "other"],
           description:
-            "calendar: only what is in the calendar on given days. waiting_for_me: who waits for an answer from the user. waiting_for_them: whom the user waits for. unread: list unread mail. count: how many mails. find_mail: where a mail is, or list mails. other: everything else, above all when the answer stands inside a mail (when, how much, what did they say) or needs thought.",
+            "calendar: only what is in the calendar on given days. waiting_for_me: who waits for an answer from the user. waiting_for_them: whom the user waits for. unread: list unread mail. other: everything else, above all when a person or a matter is named, when the answer stands inside a mail (when, how much, what did they say), or when it needs thought.",
         },
         words: {
           ...WORD_GROUPS,
@@ -93,12 +92,16 @@ export const PLAN_TOOL: ChatTool = {
           description:
             'People or companies named. One group = one of them in every likely spelling, e.g. ["김민수","민수","Minsu","Min-su Kim"] or ["Acme","에이크미"]. Never the user.',
         },
-        after: { type: "string", description: "First day, YYYY-MM-DD, when the question names a time." },
+        after: {
+          type: "string",
+          description: "First day, YYYY-MM-DD, when the question names a time.",
+        },
         before: { type: "string", description: "Last day, YYYY-MM-DD, inclusive." },
         asks: {
           type: "array",
           items: { type: "string", enum: [...ASK_FILTERS] },
-          description: "Only when the user asks over all mails what is open: to pay, to answer, to decide …",
+          description:
+            "Only when the user asks over all mails what is open: to pay, to answer, to decide …",
         },
         calendar: { type: "boolean", description: "The answer may be in the calendar too." },
         sent: {
@@ -120,8 +123,13 @@ export const PLAN_TOOL: ChatTool = {
           description:
             "true: an event is to be added, changed or deleted, a mail or reply written or sent, or mail cleaned up, blocked, unsubscribed, restored. Unsure: true.",
         },
+        language: {
+          type: "string",
+          enum: [...PLAN_LANGUAGES, "other"],
+          description: "The language of the user's last message.",
+        },
       },
-      required: ["kind", "words", "people", "thinking", "prepares"],
+      required: ["kind", "words", "people", "thinking", "prepares", "language"],
     },
   },
 };
@@ -179,17 +187,24 @@ export function readPlan(raw: unknown): QuestionPlan | null {
     nothing: plan.nothing === true,
     thinking: plan.thinking !== false,
     prepares: plan.prepares !== false,
+    language: PLAN_LANGUAGES.find((l) => l === plan.language) ?? null,
   };
 }
 
 const END = String.raw`[\s?？!.。~요]*$`;
+/** The patterns of each kind stand in the order of PLAN_LANGUAGES. */
 const PLAIN: ReadonlyArray<{ kind: CodeKind; days?: [number, number]; patterns: RegExp[] }> = [
   {
     kind: "calendar",
     days: [0, 0],
     patterns: [
-      new RegExp(String.raw`^(?:what(?:'s| is) on (?:my )?(?:calendar )?today|(?:my )?(?:schedule|calendar|meetings|events) (?:for )?today|today'?s (?:schedule|calendar|meetings|events))${END}`, "i"),
-      new RegExp(String.raw`^오늘\s*(?:내\s*)?(?:일정|스케줄|회의|약속)(?:이|은)?\s*(?:뭐(?:야|지|가?\s*있어|에?)?|있어|알려\s*줘|보여\s*줘)?${END}`),
+      new RegExp(
+        String.raw`^(?:what(?:'s| is) on (?:my )?(?:calendar )?today|(?:my )?(?:schedule|calendar|meetings|events) (?:for )?today|today'?s (?:schedule|calendar|meetings|events))${END}`,
+        "i",
+      ),
+      new RegExp(
+        String.raw`^오늘\s*(?:내\s*)?(?:일정|스케줄|회의|약속)(?:이|은)?\s*(?:뭐(?:야|지|가?\s*있어|에?)?|있어|알려\s*줘|보여\s*줘)?${END}`,
+      ),
       new RegExp(String.raw`^(?:我)?今天(?:的|有什么|有哪些)?(?:日程|安排|会议)(?:是什么)?${END}`),
     ],
   },
@@ -197,23 +212,36 @@ const PLAIN: ReadonlyArray<{ kind: CodeKind; days?: [number, number]; patterns: 
     kind: "calendar",
     days: [1, 1],
     patterns: [
-      new RegExp(String.raw`^(?:what(?:'s| is) on (?:my )?(?:calendar )?tomorrow|(?:my )?(?:schedule|calendar|meetings|events) (?:for )?tomorrow|tomorrow'?s (?:schedule|calendar|meetings|events))${END}`, "i"),
-      new RegExp(String.raw`^내일\s*(?:내\s*)?(?:일정|스케줄|회의|약속)(?:이|은)?\s*(?:뭐(?:야|지|가?\s*있어|에?)?|있어|알려\s*줘|보여\s*줘)?${END}`),
+      new RegExp(
+        String.raw`^(?:what(?:'s| is) on (?:my )?(?:calendar )?tomorrow|(?:my )?(?:schedule|calendar|meetings|events) (?:for )?tomorrow|tomorrow'?s (?:schedule|calendar|meetings|events))${END}`,
+        "i",
+      ),
+      new RegExp(
+        String.raw`^내일\s*(?:내\s*)?(?:일정|스케줄|회의|약속)(?:이|은)?\s*(?:뭐(?:야|지|가?\s*있어|에?)?|있어|알려\s*줘|보여\s*줘)?${END}`,
+      ),
       new RegExp(String.raw`^(?:我)?明天(?:的|有什么|有哪些)?(?:日程|安排|会议)(?:是什么)?${END}`),
     ],
   },
   {
     kind: "waiting_for_me",
     patterns: [
-      new RegExp(String.raw`^(?:who(?:'s| is)? (?:is )?waiting (?:for|on) me|who do i (?:need|have) to (?:reply|answer|respond) to|what do i (?:need|have) to (?:reply|answer|respond) to)${END}`, "i"),
-      new RegExp(String.raw`^(?:누가\s*(?:나(?:를)?|내\s*답장을?|제\s*답장을?)\s*(?:기다려|기다리고\s*있어)|(?:내가\s*)?(?:답장|답)(?:할|해야\s*할|해야\s*하는)\s*(?:메일|사람|거|것)(?:은|이)?\s*(?:뭐(?:야|지|가?\s*있어)?|누구(?:야|지)?|있어|알려\s*줘|보여\s*줘)?)${END}`),
+      new RegExp(
+        String.raw`^(?:who(?:'s| is)? (?:is )?waiting (?:for|on) me|who do i (?:need|have) to (?:reply|answer|respond) to|what do i (?:need|have) to (?:reply|answer|respond) to)${END}`,
+        "i",
+      ),
+      new RegExp(
+        String.raw`^(?:누가\s*(?:나(?:를)?|내\s*답장을?|제\s*답장을?)\s*(?:기다려|기다리고\s*있어)|(?:내가\s*)?(?:답장|답)(?:할|해야\s*할|해야\s*하는)\s*(?:메일|사람|거|것)(?:은|이)?\s*(?:뭐(?:야|지|가?\s*있어)?|누구(?:야|지)?|있어|알려\s*줘|보여\s*줘)?)${END}`,
+      ),
       new RegExp(String.raw`^(?:谁在等我(?:回复)?|我(?:需要|要|该)回复(?:谁|哪些邮件|什么))${END}`),
     ],
   },
 ];
 
 /** A plan without any model, only for a question that is nothing but this. */
-export function plainPlan(question: string, dayKey: (offset: number) => string): QuestionPlan | null {
+export function plainPlan(
+  question: string,
+  dayKey: (offset: number) => string,
+): QuestionPlan | null {
   const text = question.normalize("NFC").trim();
   if (text.length > 60) return null;
   const hit = PLAIN.find(({ patterns }) => patterns.some((p) => p.test(text)));
@@ -221,6 +249,7 @@ export function plainPlan(question: string, dayKey: (offset: number) => string):
   return {
     ...EMPTY,
     kind: hit.kind,
+    language: PLAN_LANGUAGES[hit.patterns.findIndex((p) => p.test(text))],
     calendar: hit.kind === "calendar",
     ...(hit.days ? { after: dayKey(hit.days[0]), before: dayKey(hit.days[1]) } : {}),
   };

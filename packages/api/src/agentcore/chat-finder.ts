@@ -1,12 +1,13 @@
 /**
  * The first half of a chat question with two models (CHAT_FINDER_ENABLED).
  *
- * The cheapest model only FINDS: it searches, looks at the calendar, and names the
- * mails the question needs. It draws no conclusion and writes nothing the person
- * sees. Then the server reads those mails in full, and the person's own model gets
- * them together with the question (chat-material.ts) and answers, in one call when
- * nothing is missing. It may ask for more (LOOK_UP), which goes on with the same
- * search.
+ * Code looks first, in all stored mail, by a plan of the cheapest model (chat-plan.ts,
+ * chat-evidence.ts). Only when that is not enough does the cheapest model search the
+ * mailboxes, here: it names the mails the question needs, draws no conclusion and
+ * writes nothing the person sees. The server reads those mails in full, and the
+ * person's own model gets everything together with the question (chat-material.ts) and
+ * answers, in one call when nothing is missing. It may ask for more (LOOK_UP), which
+ * goes on with the same search.
  *
  * Before, the person's model did every search itself, and each round sent all that
  * was read so far to the dearest model again.

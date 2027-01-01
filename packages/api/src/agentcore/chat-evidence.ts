@@ -15,7 +15,7 @@ import { parseFactsV1 } from "../judge/v3/facts-schema.js";
 import { storedBodyText } from "../mail/mime-text.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { Semaphore } from "../semaphore.js";
-import { addDaysToKey, zonedDayStart } from "../time-zone.js";
+import { addDaysToDateKey, localDateTimeToUtc } from "../time-zone.js";
 import { passagesOf, wordTests } from "./chat-passages.js";
 import type { AskFilter, QuestionPlan } from "./chat-plan.js";
 
@@ -27,7 +27,8 @@ const SCAN_TIMEOUT_MS = 4_000;
 const MAX_HITS = 300;
 /** Mails that come with quotes, and further ones of which only a line is shown. */
 const QUOTED_MAILS = 8;
-const LISTED_MAILS = 12;
+/** With the quoted ones well below MAX_CHAT_SOURCES: a later look-up needs refs too. */
+const LISTED_MAILS = 7;
 const QUOTE_CHARS = 3_600;
 const QUOTE_CHARS_THINKING = 9_000;
 const MAIL_CHARS = 1_600;
@@ -38,12 +39,66 @@ const scans = new Semaphore(2);
 
 /** When only the kind of request is asked for, mails without stored facts are found by these. */
 const ASK_WORDS: Record<AskFilter, readonly string[]> = {
-  pay: ["invoice", "payment due", "amount due", "please pay", "청구서", "납부", "입금", "결제 요청", "付款", "账单", "发票", "缴费"],
-  reply: ["let me know", "please reply", "get back to", "답장", "회신", "답변 부탁", "알려주", "请回复", "回复我", "请告知"],
-  decide: ["please confirm", "approve", "your decision", "확인 부탁", "결정", "승인", "请确认", "决定", "批准"],
+  pay: [
+    "invoice",
+    "payment due",
+    "amount due",
+    "please pay",
+    "청구서",
+    "납부",
+    "입금",
+    "결제 요청",
+    "付款",
+    "账单",
+    "发票",
+    "缴费",
+  ],
+  reply: [
+    "let me know",
+    "please reply",
+    "get back to",
+    "답장",
+    "회신",
+    "답변 부탁",
+    "알려주",
+    "请回复",
+    "回复我",
+    "请告知",
+  ],
+  decide: [
+    "please confirm",
+    "approve",
+    "your decision",
+    "확인 부탁",
+    "결정",
+    "승인",
+    "请确认",
+    "决定",
+    "批准",
+  ],
   attend: ["invitation", "meeting", "join us", "참석", "회의", "초대", "参加", "会议", "邀请"],
-  review: ["please review", "feedback", "take a look", "검토", "피드백", "봐주", "审阅", "请看", "反馈"],
-  provide: ["please send", "attach", "submit", "보내주", "제출", "전달 부탁", "请发", "提交", "请提供"],
+  review: [
+    "please review",
+    "feedback",
+    "take a look",
+    "검토",
+    "피드백",
+    "봐주",
+    "审阅",
+    "请看",
+    "反馈",
+  ],
+  provide: [
+    "please send",
+    "attach",
+    "submit",
+    "보내주",
+    "제출",
+    "전달 부탁",
+    "请发",
+    "提交",
+    "请提供",
+  ],
 };
 
 interface Hit {
@@ -99,9 +154,9 @@ function mailWindow(plan: QuestionPlan, timeZone: string): Prisma.Sql {
   // For a calendar question the days are those of the event, not of the mail.
   const after = plan.calendar ? null : plan.after;
   const before = plan.calendar ? null : plan.before;
-  return Prisma.sql`${after ? Prisma.sql`AND m."receivedAt" >= ${zonedDayStart(after, timeZone)}` : Prisma.empty} ${
+  return Prisma.sql`${after ? Prisma.sql`AND m."receivedAt" >= ${localDateTimeToUtc(after, "00:00", timeZone)}` : Prisma.empty} ${
     before
-      ? Prisma.sql`AND m."receivedAt" < ${zonedDayStart(addDaysToKey(before, 1), timeZone)}`
+      ? Prisma.sql`AND m."receivedAt" < ${localDateTimeToUtc(addDaysToDateKey(before, 1), "00:00", timeZone)}`
       : Prisma.empty
   }`;
 }
@@ -326,7 +381,7 @@ async function knownOf(userId: string, rows: readonly MailRow[]) {
             })),
           }
         : {}),
-      ...(answers[0] ? { userWroteLast: answers[0].sentAt.toISOString() } : {}),
+      ...(answers[0] ? { userLastWrote: answers[0].sentAt.toISOString() } : {}),
     };
   };
 }
@@ -385,9 +440,7 @@ async function withNewestOfThread(userId: string, ranked: readonly Hit[]): Promi
     perThread.set(thread, count + 1);
     best.push(hit);
   }
-  const threads = [
-    ...new Set(best.slice(0, 4).flatMap((h) => (h.threadId ? [h.threadId] : []))),
-  ];
+  const threads = [...new Set(best.slice(0, 4).flatMap((h) => (h.threadId ? [h.threadId] : [])))];
   const last =
     threads.length === 0
       ? []

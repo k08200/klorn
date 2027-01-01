@@ -61,6 +61,9 @@ import {
 } from "../time-zone.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { getUserTimeZone } from "../user-timezone.js";
+import { unfounded } from "./chat-check.js";
+import { codeAnswer } from "./chat-code-answer.js";
+import { findEvidence } from "./chat-evidence.js";
 import {
   ChatFinder,
   FINDER_MODEL,
@@ -92,7 +95,15 @@ import {
   chatMailTools,
   runChatMailTool,
 } from "./chat-mail-tools.js";
-import { chatMaterial } from "./chat-material.js";
+import { chatMaterial, STORED_MAIL } from "./chat-material.js";
+import {
+  OPEN_PLAN,
+  PLAN_PROMPT,
+  PLAN_TOOL,
+  plainPlan,
+  type QuestionPlan,
+  readPlan,
+} from "./chat-plan.js";
 import type { ChatSendContext } from "./chat-send-account.js";
 import { CHAT_SOURCES_PROMPT, ChatSourceCollector, SOURCE_TOOL_NAMES } from "./chat-sources.js";
 import { finishedStep, type StepStart, stepCount, stepFor } from "./chat-turn-events.js";
@@ -130,6 +141,10 @@ export const MAX_LLM_ROUNDS = 8;
 export const MAX_TOOL_CALLS = 24;
 const MAX_COMPLETION_TOKENS = 3000;
 const MAX_FINDER_COMPLETION_TOKENS = 1200;
+const MAX_PLAN_COMPLETION_TOKENS = 900;
+/** Of a long conversation only the newest messages go along whole. */
+const WHOLE_MESSAGES = 6;
+const OLD_MESSAGE_CHARS = 240;
 /** What the newest models take by themselves; the older and the largest would think more. */
 const ANSWER_EFFORT = readEffort(process.env.CHAT_ANSWER_EFFORT) ?? "medium";
 /**
@@ -362,9 +377,10 @@ export function chatSystemPrompt(flags: {
 
 /** In place of WORKING for the model that gets what was found (chat-finder.ts). */
 const ANSWERING = `## Answering from what was found (accuracy first)
-The mails and events for this question were looked up before you and stand in front of it, one JSON object per line: a mail with \`body\` is complete unless \`shortened\` is set, \`notRead\` is a mail of which only one line was seen, \`search\` says what was searched, \`notFound\` what was not there.
+The mails and events for this question were looked up before you and stand in front of it, one JSON object per line: a mail with \`quotes\` shows its fitting passages word for word, and \`more\` that there is more in it; a mail with \`body\` is complete unless \`shortened\` is set, \`notRead\` is a mail of which only one line was seen, \`search\` says what was searched and how many mails fit, \`notFound\` what was not there.
 - Read them closely and answer now. Never judge or quote a \`notRead\` mail from its one line.
-- Something you need is missing (a mail that is not read, the user's own reply, another search)? Call ${LOOK_UP} once, with everything you miss. Never tell the user that you cannot look.
+- "No mail says this" is a good answer when the searches found nothing that does. Say what was searched, and never fill the gap.
+- Something you need is missing (the rest of a mail, one that is not read, the user's own reply, another search)? Call ${LOOK_UP} once, with everything you miss. Never tell the user that you cannot look.
 - Ground every claim in what you were given: name sender and date of each mail you rely on. Keep facts apart from inferences, and mark guesses as guesses ("추정", "likely"). Never invent emails, people, dates or events.
 - Say which inbox a mail is in when it matters, and say plainly what could not be searched or found.
 - Where these rules name list_emails, read_email, read_thread or list_events, that is ${LOOK_UP} for you.
@@ -856,6 +872,31 @@ async function resolveUserZone(userId: string): Promise<string> {
   }
 }
 
+type ChatMessages = OpenAI.Chat.Completions.ChatCompletionMessageParam[];
+
+/** The conversation, its older messages cut to their beginning. Instructions stay whole. */
+function shortHistory(context: ChatMessages): ChatMessages {
+  const turns = context.filter((m) => m.role !== "system").length;
+  let index = 0;
+  return context.map((message) => {
+    if (message.role === "system") return message;
+    index++;
+    const { content } = message;
+    if (turns - index < WHOLE_MESSAGES || typeof content !== "string") return message;
+    if (content.length <= OLD_MESSAGE_CHARS) return message;
+    return { ...message, content: `${content.slice(0, OLD_MESSAGE_CHARS)}…` } as typeof message;
+  });
+}
+
+/** All an answer may take its figures from: what the model read, and the days around today. */
+function basisOf(messages: ChatMessages, now: Date, timeZone: string): string {
+  const today = localDateKey(now, timeZone);
+  return [
+    ...messages.slice(1).map((m) => (typeof m.content === "string" ? m.content : "")),
+    ...Array.from({ length: 16 }, (_, i) => addDaysToDateKey(today, i - 1)),
+  ].join("\n");
+}
+
 function parseArgs(raw: string): Record<string, unknown> {
   try {
     const value: unknown = JSON.parse(raw || "{}");
@@ -1133,14 +1174,17 @@ export async function runChatTurn(opts: {
 
   /** What was found, as the answering model reads it. The mails read in full get their refs first. */
   const materialOf = (found: Found): string | null => {
-    const inFull = (name: string) => name === "read_email" || name === "read_thread";
+    const inFull = (name: string) =>
+      name === "read_email" || name === "read_thread" || name === STORED_MAIL;
     const before = sourceCollector?.size ?? 0;
     const marked = new Map<(typeof found.reads)[number], string>();
     for (const first of [true, false]) {
       for (const read of found.reads) {
         if (inFull(read.name) !== first) continue;
-        const annotated = SOURCE_TOOL_NAMES.has(read.name)
-          ? sourceCollector?.annotate(read.name, read.result)
+        // What the store gave has the shape of a list of mails.
+        const shape = read.name === STORED_MAIL ? "list_emails" : read.name;
+        const annotated = SOURCE_TOOL_NAMES.has(shape)
+          ? sourceCollector?.annotate(shape, read.result)
           : undefined;
         marked.set(read, annotated ?? read.result);
       }
@@ -1237,17 +1281,105 @@ export async function runChatTurn(opts: {
     let lookUps = 0;
     let prepares = true;
     if (chatFinderOpenTo(userId) && (pickModel || finderPaysFor(model))) {
-      const [, ...context] = messages;
-      const searching = new ChatFinder(finderDeps, findingTools(readTools), [
-        { role: "system", content: FINDER_PROMPT },
-        ...context,
-      ]);
+      const now = new Date();
+      const [, ...whole] = messages;
+      const context = shortHistory(whole);
+      const askPlan = async (): Promise<QuestionPlan> => {
+        const response = await createCompletion(
+          {
+            model: FINDER_MODEL,
+            messages: [{ role: "system", content: PLAN_PROMPT }, ...context],
+            tools: [PLAN_TOOL],
+            tool_choice: { type: "function", function: { name: PLAN_TOOL.function.name } },
+            max_tokens: MAX_PLAN_COMPLETION_TOKENS,
+          },
+          { ...completionOptions, useUserModel: false },
+        );
+        await trackTokenUsage(userId, response.usage ?? undefined, FINDER_MODEL);
+        const call = response.choices[0]?.message?.tool_calls?.find((c) => c.type === "function");
+        return (call && readPlan(parseArgs(call.function.arguments))) || OPEN_PLAN;
+      };
+      /** One reading step of the plan: counted like the model's own. */
+      const readStep = async (name: string, args: Record<string, unknown>) =>
+        finderDeps.read(name, args);
       try {
-        const found = await searching.find();
+        const plan =
+          plainPlan(userText, (days) => addDaysToDateKey(localDateKey(now, userZone), days)) ??
+          (await askPlan());
+        if (signal?.aborted) return cancelled();
+        const byCode = await codeAnswer(plan, {
+          userId,
+          timeZone: userZone,
+          now,
+          listEvents: (args) => readStep("list_events", args),
+          cite: (mails) => {
+            if (!sourceCollector) return mails.map(() => "");
+            const marked = JSON.parse(
+              sourceCollector.annotate("list_emails", JSON.stringify({ emails: mails })),
+            ) as { emails: Array<{ ref?: string }> };
+            emit({ type: "sources", data: { items: sourceCollector.snapshot() } });
+            return marked.emails.map((m) => (m.ref ? ` [${m.ref}]` : ""));
+          },
+        }).catch((err) => {
+          logDbFailure("[CHAT] answer by code failed", err, { ids: { userId } });
+          return null;
+        });
+        if (byCode) return finish(byCode);
+
+        const reads: Found["reads"] = [];
+        let enough = plan.nothing;
+        if (!plan.nothing && plan.calendar) {
+          const { after, before } = plan;
+          const args = {
+            ...(after || before ? { start_date: after ?? before, end_date: before ?? after } : {}),
+          };
+          reads.push({ name: "list_events", args, result: await readStep("list_events", args) });
+        }
+        if (!plan.nothing) {
+          const asked = {
+            people: plan.people,
+            words: plan.words,
+            asks: plan.asks,
+            ...(plan.calendar ? {} : { after: plan.after, before: plan.before }),
+          };
+          const named = plan.people.length + plan.words.length + plan.asks.length > 0;
+          if (named || (!plan.calendar && (plan.after || plan.before))) {
+            toolCallCount++;
+            const evidence = await inStep("list_emails", asked, () =>
+              findEvidence(userId, plan, userZone, now).then((e) =>
+                JSON.stringify({ emails: e.mails, total: e.total, enough: e.enough }),
+              ),
+            );
+            toolResultChars += evidence.length;
+            reads.push({ name: STORED_MAIL, args: asked, result: evidence });
+            enough = (parseArgs(evidence) as { enough?: boolean }).enough === true;
+          } else enough = plan.calendar;
+        }
+        const searching = new ChatFinder(finderDeps, findingTools(readTools), [
+          { role: "system", content: FINDER_PROMPT },
+          ...context,
+          ...(reads.length > 0
+            ? [
+                {
+                  role: "user" as const,
+                  content: `Already looked up in the mail Klorn has stored, which may not be all of it. Search for what is missing, in the user's mailboxes:\n${chatMaterial(reads, userText) ?? ""}`,
+                },
+              ]
+            : []),
+        ]);
+        let { thinking } = plan;
+        prepares = plan.prepares;
+        let notFound = "";
+        if (!enough) {
+          const found = await searching.find();
+          reads.push(...found.reads);
+          thinking ||= found.thinking;
+          prepares ||= found.prepares;
+          notFound = found.notFound;
+        }
         finder = searching;
-        if (pickModel) model = found.thinking ? STRONGER_MODEL : FINDER_MODEL;
-        prepares = found.prepares;
-        const material = materialOf(found);
+        if (pickModel) model = thinking ? STRONGER_MODEL : FINDER_MODEL;
+        const material = materialOf({ reads, thinking, prepares, notFound });
         chatTools = answerTools(prepares);
         messages = [
           answerPrompt(prepares),
@@ -1289,7 +1421,18 @@ export async function runChatTurn(opts: {
 
       const toolCalls = message.tool_calls ?? [];
       if (toolCalls.length === 0) {
-        return finish(message.content?.trim() || "…");
+        const reply = message.content?.trim() ?? "";
+        // A figure that stands nowhere: the stronger model answers from the same mails.
+        if (finder && pickModel && model === FINDER_MODEL && model !== STRONGER_MODEL) {
+          const missing = unfounded(reply, basisOf(messages, new Date(), userZone));
+          if (!reply || missing.length > 0) {
+            model = STRONGER_MODEL;
+            answeredBy = model;
+            messages = withoutThinking(messages);
+            continue;
+          }
+        }
+        return finish(reply || "…");
       }
 
       messages.push(message);

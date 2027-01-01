@@ -91,7 +91,7 @@ function withoutQuotes(body: string, known: ReadonlySet<string>): string {
 
 function cleanBody(body: string, keepLinks: boolean): string {
   const text = body
-    .replace(/[\u00ad\u034f\u200b-\u200f\u2060\ufeff]+/g, "")
+    .replace(/(?:\u00ad|\u034f|[\u200b-\u200f]|\u2060|\ufeff)+/g, "")
     .replace(/[ \t\u00a0]+\n/g, "\n")
     .replace(/[ \t\u00a0]{3,}/g, "  ")
     .replace(/\n{3,}/g, "\n\n")
@@ -108,6 +108,31 @@ interface Mail {
   truncated: boolean;
   snippet: string;
   thread: string | null;
+  /** Passages of a mail found in the store, and what is known about it. */
+  found: JsonObject | null;
+}
+
+/** The name under which the evidence of the stored mails is read (chat-evidence.ts). */
+export const STORED_MAIL = "stored_mail";
+const MAX_QUOTES_LISTED = 40;
+const KNOWN_KEYS = [
+  "unread",
+  "userAnswered",
+  "waitsForUser",
+  "asks",
+  "promises",
+  "userLastWrote",
+  "files",
+  "more",
+] as const;
+
+function foundIn(raw: JsonObject): JsonObject | null {
+  const quotes = Array.isArray(raw.quotes) ? raw.quotes.map(textOf).filter(Boolean) : [];
+  const known = Object.fromEntries(
+    KNOWN_KEYS.filter((key) => raw[key] !== undefined).map((key) => [key, raw[key]]),
+  );
+  if (quotes.length === 0 && Object.keys(known).length === 0) return null;
+  return { ...known, ...(quotes.length > 0 ? { quotes: quotes.slice(0, MAX_QUOTES_LISTED) } : {}) };
 }
 
 const DULL_LABELS = /^(?:INBOX|CATEGORY_PERSONAL)$/;
@@ -139,6 +164,7 @@ function toMail(raw: JsonObject, inherited: JsonObject): Mail | null {
     truncated: raw.truncated === true,
     snippet: textOf(raw.snippet).replace(/\s+/g, " ").trim(),
     thread: textOf(raw.threadId) || textOf(inherited.threadId) || null,
+    found: foundIn(raw),
   };
 }
 
@@ -151,6 +177,7 @@ function merge(known: Mail | undefined, mail: Mail): Mail {
     ...longer,
     ...(ref ? { ref } : {}),
     snippet: known.snippet || mail.snippet,
+    found: known.found ?? mail.found,
   };
 }
 
@@ -184,7 +211,7 @@ export function chatMaterial(
   for (const read of reads) {
     const value = parse(read.result);
     const list =
-      read.name === "list_emails"
+      read.name === "list_emails" || read.name === STORED_MAIL
         ? value?.emails
         : read.name === "read_thread"
           ? value?.messages
@@ -199,7 +226,9 @@ export function chatMaterial(
       const mail = isObject(raw) ? toMail(raw, value) : null;
       if (mail) mails.set(mail.id, merge(mails.get(mail.id), mail));
     }
-    if (read.name === "list_emails") {
+    if (read.name === STORED_MAIL) {
+      searches.push({ inStoredMail: read.args, found: value.total ?? "many" });
+    } else if (read.name === "list_emails") {
       searches.push({
         query: read.args.query ?? "",
         found: list.length,
@@ -248,6 +277,8 @@ export function chatMaterial(
   const lines = [
     ...full.map((mail, i) => ({
       ...headOf(mail),
+      // The passages are in the body; what else is known is not.
+      ...(mail.found ? { ...mail.found, quotes: undefined, more: undefined } : {}),
       body: bodies[i].slice(0, limit),
       ...(mail.truncated || bodies[i].length > limit ? { shortened: true } : {}),
     })),
@@ -255,7 +286,13 @@ export function chatMaterial(
       .filter((m) => m.body === null)
       .map((mail) => {
         const { to: _to, cc: _cc, attachments: _files, ...head } = headOf(mail) as JsonObject;
-        return { ...head, notRead: true, snippet: mail.snippet.slice(0, SNIPPET_CHARS) };
+        if (mail.found?.quotes) return { ...head, ...mail.found };
+        return {
+          ...head,
+          ...mail.found,
+          notRead: true,
+          snippet: mail.snippet.slice(0, SNIPPET_CHARS),
+        };
       }),
     ...searches.map((search) => ({ search })),
     ...other,
