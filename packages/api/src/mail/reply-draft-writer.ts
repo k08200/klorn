@@ -6,6 +6,7 @@
 
 import { type CompletionOptions, createCompletion, DRAFT_MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
+import type { ProviderCredentials } from "../providers/index.js";
 import { wrapUntrusted } from "../untrusted.js";
 import {
   type AnswerSheet,
@@ -88,6 +89,17 @@ ${wrapUntrusted((input.body || "").slice(0, 3000), "email:body")}`,
   ];
 }
 
+/**
+ * The model a draft is written by. Free: the one model Free has, whatever
+ * DRAFT_MODEL says and whatever the account picked while it was on Pro. Their
+ * credentials carry it with no key scope (getUserLlmCredentials); every other
+ * plan has a scope, and keeps the pin.
+ */
+export function draftModelFor(credentials: ProviderCredentials | undefined): string {
+  const onFree = credentials?.userModel !== undefined && credentials.quotaScope === undefined;
+  return onFree ? (credentials.userModel as string) : DRAFT_MODEL;
+}
+
 export async function writeReplyDraft(
   input: ReplyDraftInput,
   options: CompletionOptions,
@@ -96,7 +108,11 @@ export async function writeReplyDraft(
   const messages = buildReplyDraftMessages(input, honest);
   const ask = async (extra: { role: "assistant" | "user"; content: string }[] = []) => {
     const response = await createCompletion(
-      { model: DRAFT_MODEL, temperature: 0.25, messages: [...messages, ...extra] },
+      {
+        model: draftModelFor(options.credentials),
+        temperature: 0.25,
+        messages: [...messages, ...extra],
+      },
       options,
     );
     const text = response.choices[0]?.message?.content?.trim() || "";
@@ -148,7 +164,7 @@ export async function writeAnswerSheet(
   const ask = async (extra: { role: "assistant" | "user"; content: string }[] = []) => {
     const response = await createCompletion(
       {
-        model: DRAFT_MODEL,
+        model: draftModelFor(options.credentials),
         temperature: 0.2,
         response_format: { type: "json_object" },
         messages: [...messages, ...extra],

@@ -112,25 +112,44 @@ function suggestedMinutes(details: ParsedEvent | null): number {
   return Math.min(MAX_SUGGESTED_MINUTES, Math.round(minutes / 5) * 5);
 }
 
+const hasClock = (w: EventWhen) => w.time !== null || w.question?.kind === "meridiem";
+
+function readWhens(
+  email: { subject: string; body: string | null; receivedAt: Date },
+  timeZone: string,
+) {
+  const text = `${email.subject}\n\n${email.body ?? ""}`.slice(0, MAX_SCAN_CHARS);
+  const ctx = { referenceDate: email.receivedAt, timeZone };
+  const readings = findDueSpans(text).map((span) => ({
+    span,
+    when: withClockContext(readEventWhen(span.phrase, ctx), text, span),
+  }));
+  return { text, readings };
+}
+
+/** Whether the mail names a day or a clock time not yet over when it arrived. No model. */
+export async function namesEventTime(
+  userId: string,
+  email: { subject: string; body: string | null; receivedAt: Date },
+): Promise<boolean> {
+  const timeZone = await getUserTimeZone(userId);
+  const arrived = new Intl.DateTimeFormat("en-CA", { timeZone }).format(email.receivedAt);
+  return readWhens(email, timeZone).readings.some(({ when }) =>
+    when.date === null ? hasClock(when) : when.date >= arrived,
+  );
+}
+
 /** The proposal for this mail, or null when it names no date or time at all. */
 export async function proposeEventFromEmail(
   userId: string,
   email: { subject: string; body: string | null; receivedAt: Date },
 ): Promise<EventProposal | null> {
-  const text = `${email.subject}\n\n${email.body ?? ""}`.slice(0, MAX_SCAN_CHARS);
-  const spans = findDueSpans(text);
-  if (spans.length === 0) return null;
-
   const timeZone = await getUserTimeZone(userId);
-  const ctx = { referenceDate: email.receivedAt, timeZone };
-  const readings = spans.map((span) => ({
-    span,
-    when: withClockContext(readEventWhen(span.phrase, ctx), text, span),
-  }));
+  const { text, readings } = readWhens(email, timeZone);
+  if (readings.length === 0) return null;
   // "Need your reply today" in the subject is a deadline; "tomorrow at 3pm" in
   // the body is the meeting. Prefer a phrase with a day and a clock time, then
   // one with a clock time, then the first.
-  const hasClock = (w: EventWhen) => w.time !== null || w.question?.kind === "meridiem";
   const { span, when } =
     readings.find(({ when: w }) => w.date !== null && hasClock(w)) ??
     readings.find(({ when: w }) => hasClock(w)) ??

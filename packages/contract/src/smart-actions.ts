@@ -81,6 +81,12 @@ export interface SmartEventProposalWire {
   existing: SmartExistingEventWire[];
 }
 
+/** GET /emails/:id — what this mail can be used for. */
+export interface SmartActionsOffered {
+  /** It names a day or a time to come: "Add to calendar" has something to read. */
+  event: boolean;
+}
+
 export interface SmartEventProposalResponse {
   /** null: the mail names no date or time. */
   proposal: SmartEventProposalWire | null;

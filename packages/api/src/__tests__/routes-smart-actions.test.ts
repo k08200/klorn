@@ -103,7 +103,7 @@ vi.mock("../learning/contact-engagement.js", () => ({
 }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../billing/entitlement-guard.js", () => ({
-  requireEntitled: entitled,
+  requireAppAccess: entitled,
   requireOwnSend: entitled,
 }));
 vi.mock("../routes/email-replies.js", () => replies);
@@ -569,9 +569,10 @@ describe("no send path from a notification", () => {
     }
   });
 
-  it("the smart routes are POST-only, and Send declares body and payloadHash required", () => {
+  it("every smart route that does something is a POST, and Send declares body and payloadHash required", () => {
     const text = files.find((f) => f.path === "routes/smart-actions.ts")?.text ?? "";
-    expect(text).not.toMatch(/app\.(get|put|patch|delete)\(/);
+    expect(text).not.toMatch(/app\.(put|patch|delete)\(/);
+    expect(text.match(/app\.get\(/g)).toHaveLength(1);
     expect(text).toMatch(/required: \["body", "payloadHash"\]/);
   });
 });
@@ -739,7 +740,7 @@ describe("POST /emails/:id/event (Save on the confirm card)", () => {
     expect(calendar.createUserCalendarEvent).toHaveBeenCalledTimes(1);
   });
 
-  it("is Pro-gated like POST /api/calendar", async () => {
+  it("is refused to an account without access to the app", async () => {
     entitled.mockImplementationOnce(async (_req: unknown, reply: never) => {
       (reply as { code: (n: number) => { send: (b: unknown) => void } }).code(402).send({});
     });
