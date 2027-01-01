@@ -958,12 +958,12 @@
 "tool.label.unknown" = "操作";
 
 /* FREE plan refusals: the upgrade link-out and the assistant's daily allowance (2026-10-30) */
-"plan.upgrade" = "查看 Pro";
+"plan.upgrade" = "升级到 Pro";
 "plan.upgrade.a11yHint" = "在浏览器中打开账单页面。";
 "proposals.needsPro" = "批准需要 Klorn Pro。拒绝免费。";
 "proposals.sendUnknown" = "邮件可能已经发出。重试前请先查看已发送邮件。";
-"chat.cap.free" = "目前可用的免费 AI 额度已用完。可在网页版设置中查看何时恢复。";
-"chat.cap.daily" = "目前可用的 AI 额度已用完。可在网页版设置中查看何时恢复。";
+"chat.cap.free" = "今天的免费 AI 额度已用完。将于 00:00 UTC 重置。";
+"chat.cap.daily" = "今天的 AI 额度已用完。将于 00:00 UTC 重置。";
 "chat.send.failed" = "无法连接到 Klorn — %@";
 "chat.event.failed" = "无法创建日程 — %@";
 
@@ -1467,7 +1467,6 @@
 "sidebar.v2.retry" = "重试";
 "sidebar.v2.plan.FREE" = "免费套餐";
 "sidebar.v2.plan.PRO" = "Pro 套餐";
-"sidebar.v2.plan.MAX" = "Max 套餐";
 "sidebar.v2.plan.TEAM" = "团队套餐";
 "sidebar.v2.plan.ENTERPRISE" = "企业套餐";
 "sidebar.v2.profile.org" = "%1$@ · %2$@";

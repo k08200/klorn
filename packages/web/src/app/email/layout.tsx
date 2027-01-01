@@ -38,9 +38,11 @@ import { SplitPane } from "../../components/ui/split-pane";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { mailReaderId } from "../../lib/mail-routes";
+import { fourStatesOn } from "../../lib/mail-state";
 import { peopleHomeOn } from "../../lib/people-home-flag";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { MailV2 } from "./_v2/mail-v2";
+import { StatesMail } from "./_v2/states-mail";
 
 // From the rail step (globals.css, --breakpoint-rail), or on a hinge.
 const SPLIT_QUERY = "(min-width: 37.5rem), (horizontal-viewport-segments: 2)";
@@ -51,6 +53,10 @@ const READER_ROOM_REM = 30;
 /** The v3 list column: 440px by default, 280–640px by drag or arrow keys. */
 const V3_LIST = { defaultSize: 440, min: 280, max: 640 } as const;
 
+/** FOUR_STATES_ENABLED: two panes from 840px, the list 400px wide. */
+const STATES_SPLIT_QUERY = "(min-width: 52.5rem), (horizontal-viewport-segments: 2)";
+const STATES_LIST = { defaultSize: 400, min: 320, max: 560 } as const;
+
 export default function EmailLayout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   if (mailV3On(user)) return <EmailLayoutV3>{children}</EmailLayoutV3>;
@@ -59,15 +65,19 @@ export default function EmailLayout({ children }: { children: ReactNode }) {
 
 function EmailLayoutV3({ children }: { children: ReactNode }) {
   const { t } = useT();
-  const peopleHome = peopleHomeOn(useAuth().user);
+  const { user } = useAuth();
+  const peopleHome = peopleHomeOn(user);
+  // The four states are a list of matters beside the mail, never a table.
+  const states = fourStatesOn(user);
   const pathname = usePathname() ?? "";
-  const wide = useMediaMatch(SPLIT_QUERY);
+  const wide = useMediaMatch(states ? STATES_SPLIT_QUERY : SPLIT_QUERY);
   const selectedId = mailReaderId(pathname);
   const splitRoute = pathname === "/email" || selectedId !== null;
   // The Assistant beside the page can take the room of three columns: then the
   // list folds away beside an open mail, and the empty reader beside the list.
   const assistantBeside = useAssistantBeside();
-  const table = peopleHome && selectedId === null;
+  const table = peopleHome && !states && selectedId === null;
+  const size = states ? STATES_LIST : V3_LIST;
   if (wide === null) return <UndoSendToast />;
   if (!wide || !splitRoute) {
     return (
@@ -80,10 +90,10 @@ function EmailLayoutV3({ children }: { children: ReactNode }) {
   return (
     <div className="mail-split flex min-h-0">
       <SplitPane
-        storageKey="mail"
-        defaultSize={V3_LIST.defaultSize}
-        min={V3_LIST.min}
-        max={V3_LIST.max}
+        storageKey={states ? "mail-states" : "mail"}
+        defaultSize={size.defaultSize}
+        min={size.min}
+        max={size.max}
         label={t("mailV3.split.resize")}
         className="h-full w-full flex-1"
         keepRoom={READER_ROOM_REM}
@@ -96,7 +106,11 @@ function EmailLayoutV3({ children }: { children: ReactNode }) {
               table ? "" : "border-r border-hairline bg-surface-panel"
             }`}
           >
-            <MailV2 pane={{ selectedId, table }} />
+            {states ? (
+              <StatesMail pane={{ selectedId }} />
+            ) : (
+              <MailV2 pane={{ selectedId, table }} />
+            )}
           </section>
         }
         end={

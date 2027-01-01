@@ -50,14 +50,7 @@ vi.mock("../learning/voice-profile-extractor.js", () => ({
 }));
 vi.mock("../learning/reply-tone.js", () => ({ buildReplyToneHint: vi.fn(async () => "") }));
 vi.mock("../mail/sender-dossier.js", () => ({ senderDossierFacts: dossier }));
-vi.mock("../billing/entitlement-guard.js", () => ({
-  requireEntitled: vi.fn(async () => {}),
-  requireTaste: () => async () => {},
-  requirePaidUntilNewPlans: async () => {},
-  requireSendOnNewPlans: async () => {},
-  onlyWhatIsThere: () => false,
-  askedFor: () => true,
-}));
+vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: vi.fn(async () => {}) }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
 const TOKEN = signToken({ userId: "user-1", email: "test@example.com" });

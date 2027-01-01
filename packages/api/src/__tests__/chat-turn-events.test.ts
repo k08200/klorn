@@ -27,14 +27,7 @@ vi.mock("../agentcore/chat-engine.js", () => ({
 vi.mock("../agentcore/chat-mail-send.js", () => ({
   persistSendProposals: vi.fn(async () => ["pa-1"]),
 }));
-vi.mock("../billing/entitlement-guard.js", () => ({
-  requireAppAccess: vi.fn(async () => {}),
-  requireTaste: () => async () => {},
-  requirePaidUntilNewPlans: async () => {},
-  requireSendOnNewPlans: async () => {},
-  onlyWhatIsThere: () => false,
-  askedFor: () => true,
-}));
+vi.mock("../billing/entitlement-guard.js", () => ({ requireAppAccess: vi.fn(async () => {}) }));
 
 const messageCreate = vi.fn(async (_a: unknown) => ({ id: "msg-assistant" }));
 vi.mock("../db.js", () => {

@@ -480,7 +480,6 @@ export function TeamMembers({ view, org }: { view: OrgView; org: OrgState }) {
 const PLAN_KEY = {
   FREE: "sidebar.plan.FREE",
   PRO: "sidebar.plan.PRO",
-  MAX: "sidebar.plan.MAX",
   TEAM: "sidebar.plan.TEAM",
   ENTERPRISE: "sidebar.plan.ENTERPRISE",
 } as const;

@@ -1219,7 +1219,8 @@ export const es: Messages = {
   "accounts.add.inBrowserBody": "Cuando acabes allí, Klorn lo recoge y vuelve aquí.",
   "accounts.add.startFailed": "No se pudo empezar a conectar. Inténtalo de nuevo.",
   "accounts.add.needsPro": "Otra cuenta necesita Pro.",
-  "accounts.betaNote": "Se lee el correo y algunas acciones aún no están disponibles.",
+  "accounts.betaNote":
+    "Se lee el correo y algunas acciones aún no están disponibles.",
   "accounts.reconnectNote":
     "Klorn perdió el acceso a esta cuenta. Reconéctala para seguir sincronizando.",
   "accounts.reconnect": "Reconectar",
@@ -1330,7 +1331,6 @@ export const es: Messages = {
   "plans.current": "Plan actual",
   "plans.name.free": "Gratis",
   "plans.name.pro": "Pro",
-  "plans.name.max": "Max",
   "plans.name.team": "Equipo",
   "plans.name.enterprise": "Enterprise",
   "plans.renewsOn": "Se renueva el {date}",
@@ -1420,7 +1420,6 @@ export const es: Messages = {
   "sidebar.team.error": "No se pudo cargar tu equipo.",
   "sidebar.plan.FREE": "Plan gratuito",
   "sidebar.plan.PRO": "Plan Pro",
-  "sidebar.plan.MAX": "Plan Max",
   "sidebar.plan.TEAM": "Plan Team",
   "sidebar.plan.ENTERPRISE": "Plan Enterprise",
   "sidebar.profile.org": "{role} · {org}",
@@ -1430,8 +1429,4 @@ export const es: Messages = {
   "sidebar.menu.planUsage": "Plan y uso",
   "sidebar.menu.help": "Ayuda",
   "sidebar.menu.logout": "Cerrar sesión",
-  "taste.drafts":
-    "Ya usaste los borradores de IA gratuitos de esta semana. El próximo lunes tendrás más. Con Pro no se cuentan.",
-  "taste.questions":
-    "Ya usaste las preguntas gratuitas de esta semana. Tu mensaje sigue en el cuadro y podrás preguntar de nuevo el próximo lunes. Con Pro no se cuentan.",
 };

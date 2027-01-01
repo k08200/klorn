@@ -2,24 +2,13 @@ import type { FastifyInstance } from "fastify";
 import type Stripe from "stripe";
 import { ADVERTISED_PRO_PRICE_WEB } from "../billing/advertised-price.js";
 import { cancelOrphanSubscription } from "../billing/cancel-orphan-subscription.js";
-import { creditExtraUsage } from "../billing/extra-usage.js";
 import { verifyPaddleSignature } from "../billing/paddle.js";
 import { checkPlanPaddlePriceEvent } from "../billing/paddle-plan-price-check.js";
 import { checkPaddlePriceEvent } from "../billing/paddle-price-check.js";
 import { checkTeamPaddlePriceEvent } from "../billing/paddle-team-price-check.js";
-import {
-  endsPlan,
-  planOfPaddleItems,
-  planOfStoreProduct,
-  planOfStripePrice,
-  planToGrant,
-  soldAsPlan,
-} from "../billing/plan-by-price.js";
-import { forPlan } from "../billing/plan-words.js";
-import { stripe } from "../billing/stripe.js";
+import { PLANS, stripe } from "../billing/stripe.js";
 import { sendProWelcomeEmail } from "../billing/trial-lifecycle.js";
 import { trialEndOf } from "../billing/trial-state.js";
-import { plansV2OpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { getUserNotificationLanguage, notificationCopy } from "../notify/notification-strings.js";
 import { sendPushNotification } from "../notify/push.js";
@@ -95,10 +84,9 @@ export async function webhookRoutes(app: FastifyInstance) {
         case "checkout.session.completed": {
           const session = event.data.object as Stripe.Checkout.Session;
           const userId = session.metadata?.userId;
-          const plan = session.metadata?.plan;
+          const plan = session.metadata?.plan as "PRO" | "TEAM" | undefined;
 
-          // The plan our own checkout wrote there (routes/billing.ts).
-          if (userId && (plan === "PRO" || plan === "MAX" || plan === "TEAM")) {
+          if (userId && plan) {
             await prisma.user.update({
               where: { id: userId },
               data: {
@@ -128,13 +116,12 @@ export async function webhookRoutes(app: FastifyInstance) {
             // the previous `if (user.plan === "FREE")` guard skipped the write
             // for a non-FREE row, so an out-of-order past_due (which set FREE)
             // followed by active could leave a live subscriber wrongly downgraded.
-            const priceId = sub.items?.data?.[0]?.price?.id ?? null;
-            const sold = planOfStripePrice(priceId);
-            const plan = planToGrant({ provider: "stripe", user, sold, price: priceId });
-            if (plan) await prisma.user.update({ where: { id: user.id }, data: { plan } });
+            const priceId = sub.items?.data?.[0]?.price?.id;
+            const plan = priceId && priceId === PLANS.TEAM.priceId ? "TEAM" : "PRO";
+            await prisma.user.update({ where: { id: user.id }, data: { plan } });
           } else {
             // past_due / unpaid / canceled / incomplete_expired → revoke access.
-            if (user.plan !== "FREE" && endsPlan(user, { provider: "stripe" })) {
+            if (user.plan !== "FREE") {
               await prisma.user.update({ where: { id: user.id }, data: { plan: "FREE" } });
             }
             if (sub.status === "past_due" || sub.status === "unpaid") {
@@ -155,10 +142,9 @@ export async function webhookRoutes(app: FastifyInstance) {
           const subscription = event.data.object as Stripe.Subscription;
           const customerId = subscription.customer as string;
 
-          const payers = await prisma.user.findMany({ where: { stripeId: customerId } });
-          const users = payers.filter((user) => endsPlan(user, { provider: "stripe" }));
+          const users = await prisma.user.findMany({ where: { stripeId: customerId } });
           await prisma.user.updateMany({
-            where: { stripeId: customerId, id: { in: users.map((user) => user.id) } },
+            where: { stripeId: customerId },
             data: { plan: "FREE" },
           });
 
@@ -307,7 +293,7 @@ export async function webhookRoutes(app: FastifyInstance) {
           if (orphan === "retry") {
             return reply.code(503).send({ error: "Subscription cancel pending" });
           }
-        } else if (soldAsPlan(mapped, data)) {
+        } else {
           // paddleCustomerId and paddleSubscriptionId are both @unique. If
           // either id is currently recorded on a DIFFERENT account (a
           // subscription moved between accounts, or a mapping drift through
@@ -352,25 +338,12 @@ export async function webhookRoutes(app: FastifyInstance) {
             // period-end cancel is scheduled — the date access ends. Paddle
             // nulls next_billed_at while a cancel is pending, so the two
             // dates are mutually exclusive by construction.
-            const sold = planOfPaddleItems(data.items);
-            const plan = planToGrant({
-              provider: "paddle",
-              user: mapped,
-              sold,
-              price: data.items?.[0]?.price?.id ?? null,
-              stale,
-            });
             await prisma.user.update({
               where: { id: mapped.id },
               data: {
-                ...(plan ? { plan } : {}),
+                plan: "PRO",
                 paddleCustomerId: data.customer_id ?? undefined,
-                // A late event of an earlier subscription does not take the
-                // place of the one that came after it.
-                paddleSubscriptionId:
-                  stale && isNewSubscription && mapped.paddleSubscriptionId
-                    ? undefined
-                    : (data.id ?? undefined),
+                paddleSubscriptionId: data.id ?? undefined,
                 ...detail({
                   subscriptionStatus: data.status,
                   subscriptionRenewsAt: renewsAt,
@@ -378,8 +351,7 @@ export async function webhookRoutes(app: FastifyInstance) {
                 }),
               },
             });
-            // A price nobody knows gave nothing, so there is nothing to welcome to.
-            if (isNewSubscription && data.id && plan) {
+            if (isNewSubscription && data.id) {
               // The trial end from this event itself: a stale (out-of-order)
               // event leaves the stored dates untouched (detail()), so the
               // row may not carry them yet.
@@ -388,17 +360,8 @@ export async function webhookRoutes(app: FastifyInstance) {
                 subscriptionRenewsAt: renewsAt,
                 subscriptionCancelAt: cancelAt,
               });
-              await welcomeToProOnce(mapped.id, data.id, {
-                trialing: data.status === "trialing",
-                trialEndsAt,
-                plan,
-              });
+              await welcomeToProOnce(mapped.id, data.id, data.status === "trialing", trialEndsAt);
             }
-          } else if (!endsPlan(mapped, { provider: "paddle", subscriptionId: data.id })) {
-            // The end of a subscription this account does not live on: an old one,
-            // or one of an account whose plan was given for free. Its plan and the
-            // stored details of the newer subscription stay.
-            console.warn(`[PADDLE] ${data.status} for a subscription that is not the current one`);
           } else {
             // Once per change of status: Paddle sends further
             // subscription.updated events while a subscription stays past_due
@@ -426,8 +389,7 @@ export async function webhookRoutes(app: FastifyInstance) {
               },
             });
             if (notice && isNoticeStatus(data.status)) {
-              const plan = planOfPaddleItems(data.items) ?? "PRO";
-              await notifyStatusChange(mapped.id, data.status, plan);
+              await notifyStatusChange(mapped.id, data.status);
             }
           }
         }
@@ -445,8 +407,6 @@ export async function webhookRoutes(app: FastifyInstance) {
             "/settings/team",
           );
         }
-      } else if (body.event_type === "transaction.completed") {
-        await creditExtraUsage(body.data);
       } else if (body.event_type === "transaction.payment_failed") {
         const customerId = body.data.customer_id;
         const user = customerId
@@ -530,7 +490,7 @@ export async function webhookRoutes(app: FastifyInstance) {
       }
 
       const body = request.body as {
-        event?: { id?: string; type?: string; app_user_id?: string; product_id?: string };
+        event?: { id?: string; type?: string; app_user_id?: string };
       };
       const event = body?.event;
       if (!event?.id || !event?.type || !event?.app_user_id) {
@@ -547,18 +507,12 @@ export async function webhookRoutes(app: FastifyInstance) {
 
       const user = await prisma.user.findUnique({ where: { id: event.app_user_id } });
       if (user) {
-        const product = event.product_id ?? null;
-        if (event.type === "PRODUCT_CHANGE" && plansV2OpenTo(user.id)) {
-          // Only the wish to change: product_id is still the old product, and the
-          // new one comes with its own RENEWAL or INITIAL_PURCHASE when it starts.
-        } else if (RC_GRANT_EVENTS.has(event.type)) {
+        if (RC_GRANT_EVENTS.has(event.type)) {
           // Unconditional (like the Stripe handler) so an out-of-order event
           // can't leave a paying user stuck on FREE.
-          const sold = planOfStoreProduct(product);
-          const plan = planToGrant({ provider: "revenuecat", user, sold, price: product });
-          if (plan) await prisma.user.update({ where: { id: user.id }, data: { plan } });
+          await prisma.user.update({ where: { id: user.id }, data: { plan: "PRO" } });
         } else if (event.type === "EXPIRATION") {
-          if (user.plan !== "FREE" && endsPlan(user, { provider: "revenuecat", product })) {
+          if (user.plan !== "FREE") {
             await prisma.user.update({ where: { id: user.id }, data: { plan: "FREE" } });
           }
         } else if (event.type === "BILLING_ISSUE") {
@@ -595,11 +549,7 @@ function isNoticeStatus(status: string | undefined): status is NoticeStatus {
   return status === "canceled" || status === "past_due" || status === "paused";
 }
 
-async function notifyStatusChange(
-  userId: string,
-  status: NoticeStatus,
-  plan: string,
-): Promise<void> {
+async function notifyStatusChange(userId: string, status: NoticeStatus): Promise<void> {
   const copy = await billingCopyFor(userId);
   const [title, body] =
     status === "canceled"
@@ -607,7 +557,7 @@ async function notifyStatusChange(
       : status === "past_due"
         ? [copy.paymentFailedTitle, copy.pastDueBody]
         : [copy.pausedTitle, copy.pausedBody];
-  await notifyUser(userId, "billing", title, forPlan(body, plan), BILLING_LINK);
+  await notifyUser(userId, "billing", title, body, BILLING_LINK);
 }
 
 /**
@@ -647,7 +597,8 @@ async function billingCopyFor(userId: string) {
 async function welcomeToProOnce(
   userId: string,
   subscriptionId: string,
-  { trialing, trialEndsAt, plan }: { trialing: boolean; trialEndsAt: Date | null; plan: string },
+  trialing: boolean,
+  trialEndsAt: Date | null,
 ): Promise<void> {
   try {
     await prisma.webhookEvent.create({ data: { id: `welcome:${subscriptionId}` } });
@@ -665,8 +616,8 @@ async function welcomeToProOnce(
     await notifyUser(
       userId,
       "billing",
-      forPlan(copy.welcomeTitle, plan),
-      forPlan(trialing ? copy.welcomeTrialBody : copy.welcomeBody, plan),
+      copy.welcomeTitle,
+      trialing ? copy.welcomeTrialBody : copy.welcomeBody,
       BILLING_LINK,
     );
   } catch (err) {
@@ -682,7 +633,7 @@ async function welcomeToProOnce(
   // Not retried: a mail that did not go out is logged where it failed
   // (email.ts), the in-app notice above already went, and the claim stays —
   // the next event for this subscription is not a first activation anyway.
-  sendProWelcomeEmail(userId, subscriptionId, trialEndsAt, plan).catch((err) => {
+  sendProWelcomeEmail(userId, subscriptionId, trialEndsAt).catch((err) => {
     logDbFailure("[PADDLE] welcome mail failed", err, { ids: { userId } });
     captureDbFailure("[PADDLE] welcome mail failed", err, {
       tags: { scope: "paddle.webhook.welcome-mail" },

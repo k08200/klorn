@@ -24,13 +24,6 @@ export type ProviderFailureCode =
   /** Klorn's daily AI budget for the user's plan is spent. */
   | "DAILY_COST_CAP"
   | "DAILY_COST_CAP_FREE"
-  | "DAILY_COST_CAP_TRIAL"
-  /** The same budget counted per week (AI_WEEKLY_LIMIT_ENABLED). */
-  | "WEEKLY_COST_CAP"
-  | "WEEKLY_COST_CAP_FREE"
-  /** The weekly AI limit the user set for themselves is reached. */
-  | "OWN_AI_LIMIT"
-  | "WEEKLY_MODEL_TOO_BIG"
   /** Klorn's own database could not be reached or answered in time: transient. */
   | "SERVICE_UNAVAILABLE"
   /** Anything else: a database fault, a code fault, an unreadable model answer. */

@@ -35,22 +35,13 @@ import {
   settingsSectionsFor,
   withQueryAndFragment,
 } from "../../../web/src/app/settings/sections";
-import { settingsPagesEnabled, shellV3Enabled } from "../../../web/src/app/settings/shell-v3";
+import { shellV3Enabled } from "../../../web/src/app/settings/shell-v3";
 import { HOTKEYS } from "../../../web/src/lib/hotkeys";
 import en from "../../../web/src/lib/locales/en";
 import ko from "../../../web/src/lib/locales/ko";
 import zh from "../../../web/src/lib/locales/zh";
 import { DENSITIES } from "../../../web/src/lib/platform-stamp";
 import { CORE_TIERS } from "../../../web/src/lib/tiers";
-
-describe("settingsPagesEnabled", () => {
-  it("needs the grouped nav and the glass design, each exactly true", () => {
-    expect(settingsPagesEnabled({ shellV3: true, liquidGlass: true })).toBe(true);
-    for (const user of [null, {}, { shellV3: true }, { liquidGlass: true }]) {
-      expect(settingsPagesEnabled(user)).toBe(false);
-    }
-  });
-});
 
 describe("shellV3Enabled", () => {
   it("is on only when the server sends exactly true", () => {
@@ -180,7 +171,7 @@ describe("matchSettingsSections", () => {
     expect(matchSettingsSections("theme", [{ ...sections[2], keywords: "thème" }])).toEqual([
       "appearance",
     ]);
-    const ko = [{ id: "plan" as const, label: "요금제 및 사용량", keywords: "결제, 구독" }];
+    const ko = [{ id: "plan" as const, label: "플랜 및 사용량", keywords: "결제, 구독" }];
     expect(matchSettingsSections("결제", ko)).toEqual(["plan"]);
     expect(matchSettingsSections("구", ko)).toEqual(["plan"]);
   });

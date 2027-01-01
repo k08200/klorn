@@ -30,7 +30,6 @@ import {
   syncCandidateIntakeForEmail,
   syncRecentCandidateIntakes,
 } from "../mail/email-candidate-intake.js";
-import { allReported, startCount } from "./helpers/sent-statements.js";
 
 const describePg = url ? describe : describe.skip;
 const users = [randomUUID(), randomUUID()];
@@ -81,10 +80,9 @@ describePg("attachments kept in memory (Postgres)", () => {
     const c = await file(first, "c.txt", 3);
     const list = async () =>
       (await listEmailAttachments([second, first, bare], users[0])).map((f) => f.filename);
-    await startCount(prisma, sent);
+    sent.length = 0;
     // Over all mails in the order they came, as before.
     for (let i = 0; i < 3; i += 1) expect(await list()).toEqual(["a.txt", "b.txt", "c.txt"]);
-    await allReported(prisma, sent);
     expect(textReads()).toBe(1);
     const [shown] = await listEmailAttachments([first], users[0]);
     expect(shown.textPreview).toMatch(/^First line\nlong text/);
@@ -104,9 +102,8 @@ describePg("attachments kept in memory (Postgres)", () => {
     await syncRecentCandidateIntakes(users[0]);
     const [before] = await listCandidateIntakes({ userId: users[0] });
     expect(before).toMatchObject({ emailId: id, status: "NEEDS_INFO" });
-    await startCount(prisma, sent);
+    sent.length = 0;
     await syncRecentCandidateIntakes(users[0]);
-    await allReported(prisma, sent);
     expect(textReads()).toBe(0);
     const [after] = await listCandidateIntakes({ userId: users[0] });
     expect(after.id).toBe(before.id);

@@ -101,14 +101,9 @@ function writeToolDefs(plan: string) {
   );
 }
 
-/**
- * Tool definitions a key with `permission` may list and call on `plan`.
- * `onlyReads`: Free under the new plans, which reads and has nothing written or
- * stored for it.
- */
-export function mcpToolDefs(plan: string, permission: ApiKeyPermissionWire, onlyReads = false) {
+/** Tool definitions a key with `permission` may list and call on `plan`. */
+export function mcpToolDefs(plan: string, permission: ApiKeyPermissionWire) {
   const read = readToolDefs(plan);
-  if (onlyReads) return read.filter((tool) => isReadOnlyTool(tool.function.name));
   if (permission !== "read_write" || !mcpWriteToolsEnabled()) return read;
   return [...read, ...writeToolDefs(plan)];
 }

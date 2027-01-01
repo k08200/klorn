@@ -15,11 +15,6 @@ vi.mock("../auth.js", () => ({
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireAppAccess: vi.fn(async () => {}),
   requireEntitled: vi.fn(async () => {}),
-  requireTaste: () => async () => {},
-  requirePaidUntilNewPlans: async () => {},
-  requireSendOnNewPlans: async () => {},
-  onlyWhatIsThere: () => false,
-  askedFor: () => true,
 }));
 vi.mock("../judge/attention-mirror.js", () => ({ upsertAttentionForPendingAction: vi.fn() }));
 vi.mock("../agentcore/action-target.js", () => ({ resolveActionTarget: vi.fn(async () => null) }));

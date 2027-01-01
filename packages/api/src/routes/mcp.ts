@@ -14,6 +14,8 @@
 import crypto from "node:crypto";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { isEntitled } from "../billing/stripe.js";
+import { PAYWALL_ENABLED } from "../config.js";
 import { prisma } from "../db.js";
 import { authenticateApiKey } from "../mcp/api-keys.js";
 import { hasServerMark } from "../mcp/credential-mark.js";
@@ -21,7 +23,6 @@ import { bearerToken, type McpPrincipal } from "../mcp/principal.js";
 import { buildMcpServer } from "../mcp/server.js";
 import { authenticateAccessToken } from "../mcp-oauth/access-token.js";
 import { type McpOAuthSettings, mcpOAuthSettings } from "../mcp-oauth/config.js";
-import { mcpAccessOf } from "../mcp-oauth/entitlement.js";
 import { bearerChallenge } from "../mcp-oauth/metadata.js";
 import { tokenKindOf } from "../mcp-oauth/tokens.js";
 import { effectivePlan } from "../org/effective-tier.js";
@@ -134,8 +135,7 @@ export async function mcpRoutes(app: FastifyInstance) {
     // A Klorn Teams seat counts (org/effective-tier.ts); no query while
     // TEAMS_ENABLED is closed to the caller.
     const plan = await effectivePlan({ id: caller.userId, plan: user.plan });
-    const access = mcpAccessOf({ userId: caller.userId, plan, role: user.role });
-    if (access === "none") {
+    if (PAYWALL_ENABLED && !isEntitled(plan, user.role ?? undefined)) {
       return reply.code(403).send({
         error: "An active subscription is required to use this feature.",
         code: "ENTITLEMENT_REQUIRED",
@@ -144,8 +144,7 @@ export async function mcpRoutes(app: FastifyInstance) {
 
     const server = buildMcpServer(caller.userId, plan, {
       keyId: caller.keyId,
-      permission: access === "read" ? "read" : caller.permission,
-      onlyReads: access === "read",
+      permission: caller.permission,
     });
     const transport = new StreamableHTTPServerTransport({
       // Stateless: no session ids, every POST self-contained.

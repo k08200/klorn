@@ -35,7 +35,7 @@ import { notify } from "../../ui/StatusNote";
 import { PRIVACY_URL, SettingsBack, TERMS_URL } from "./parts";
 import { lengthText, planLabel, pricePerText } from "./plans-model";
 
-const PRO_PLANS = new Set(["PRO", "MAX", "TEAM", "BUSINESS", "ENTERPRISE"]);
+const PRO_PLANS = new Set(["PRO", "TEAM", "BUSINESS", "ENTERPRISE"]);
 
 const STORE_NAMES = { ios: "App Store", android: "Google Play" } as const;
 

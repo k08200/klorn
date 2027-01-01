@@ -90,24 +90,6 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // /me user.canSendOwnMail): a Free user sends mail they wrote themselves,
       // within a daily limit. Needs the paywall on to mean anything.
       FREE_OWN_SEND_ENABLED: cohortCapableFlag(env, "FREE_OWN_SEND_ENABLED"),
-      // Read per call by config.ts ownKeyStatusOpenTo() (llm/own-key-status.ts):
-      // the user is told, once, when their own AI key stops working.
-      OWN_KEY_STATUS_ENABLED: cohortCapableFlag(env, "OWN_KEY_STATUS_ENABLED"),
-      // Read per call by config.ts aiWeeklyLimitOpenTo() (billing/cost-guard.ts):
-      // the AI limit per week, an account's own limit, and the bar in Settings.
-      AI_WEEKLY_LIMIT_ENABLED: cohortCapableFlag(env, "AI_WEEKLY_LIMIT_ENABLED"),
-      // Read per call by config.ts plansV2OpenTo(): the plans of 31 Dec 2026
-      // (weekly amounts, Free's weekly tastes, the trial, Max, strict webhooks).
-      PLANS_V2_ENABLED: cohortCapableFlag(env, "PLANS_V2_ENABLED"),
-      // Read per call by config.ts extraUsageOpenTo() (billing/extra-usage.ts):
-      // the sale of extra AI usage. Needs PLANS_V2_ENABLED too.
-      EXTRA_USAGE_ENABLED: cohortCapableFlag(env, "EXTRA_USAGE_ENABLED"),
-      // Read per call by llm/work-models.ts aiModelChoiceOpenTo(): the user picks
-      // the model for every kind of AI work, sorting included.
-      AI_MODEL_CHOICE_ENABLED: cohortCapableFlag(env, "AI_MODEL_CHOICE_ENABLED"),
-      // Read per call by config.ts proTrialOpenTo() (billing/pro-trial.ts): Pro once
-      // for PRO_TRIAL_DAYS days, without a card. Needs the paywall on.
-      PRO_TRIAL_ENABLED: cohortCapableFlag(env, "PRO_TRIAL_ENABLED"),
       // Read per request by config.ts webForwardOpenTo(): Forward in the web
       // reader. Needs COMPOSE_V2_ENABLED too.
       WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),
@@ -251,6 +233,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts homeQueueMineOpenTo (only on top of
       // PEOPLE_HOME; routes/today-needs-you.ts). True for "true" or "cohort".
       HOME_QUEUE_MINE_ENABLED: cohortCapableFlag(env, "HOME_QUEUE_MINE_ENABLED"),
+      // Read per new mail and per request by config.ts fourStatesOpenTo (mail-state/,
+      // /me user.fourStates); paid calls. True for "true" or "cohort".
+      FOUR_STATES_ENABLED: cohortCapableFlag(env, "FOUR_STATES_ENABLED"),
       // Read per opened mail by config.ts mailSecondLookOpenTo
       // (mail/second-look-read.ts). True for "true" or "cohort".
       MAIL_SECOND_LOOK_ENABLED: cohortCapableFlag(env, "MAIL_SECOND_LOOK_ENABLED"),

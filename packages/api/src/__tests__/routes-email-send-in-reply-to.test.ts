@@ -140,11 +140,6 @@ vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: vi.fn(async () => {}),
   requireOwnSend: vi.fn(async () => {}),
-  requireTaste: () => async () => {},
-  requirePaidUntilNewPlans: async () => {},
-  requireSendOnNewPlans: async () => {},
-  onlyWhatIsThere: () => false,
-  askedFor: () => true,
 }));
 vi.mock("../routes/email.js", () => ({ safeAttachmentFilename: (name: string) => name }));
 

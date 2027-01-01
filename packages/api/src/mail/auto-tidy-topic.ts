@@ -75,7 +75,7 @@ export async function sortSender(userId: string, sample: SenderSample): Promise<
       temperature: 0,
       max_tokens: 60,
     },
-    { userId, priority: "background", ...(credentials ? { credentials } : {}), work: "sorting" },
+    { userId, priority: "background", ...(credentials ? { credentials } : {}) },
   );
   const raw = response.choices[0]?.message?.content;
   if (!raw) throw new Error("empty completion content");

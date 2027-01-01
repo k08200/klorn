@@ -10,8 +10,6 @@ export interface MailNotesResponse {
   offerCodeTidy: boolean;
   /** A recurring bill clearly higher than the user's own last ones; null otherwise. */
   bill: HigherBill | null;
-  /** On Free under the new plans, instead of `bill`: it went up, not by how much or why. */
-  billWentUp?: true;
   /** A coupon without a last day this shop gave the user, on its order or payment mail. */
   coupon: KeptCouponWire | null;
 }

@@ -44,11 +44,6 @@ vi.mock("../db.js", () => {
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: vi.fn(async () => {}),
   requireAppAccess: vi.fn(async () => {}),
-  requireTaste: () => async () => {},
-  requirePaidUntilNewPlans: async () => {},
-  requireSendOnNewPlans: async () => {},
-  onlyWhatIsThere: () => false,
-  askedFor: () => true,
 }));
 vi.mock("../mail/rule-compile.js", async (importOriginal) => {
   const original = await importOriginal<typeof import("../mail/rule-compile.js")>();

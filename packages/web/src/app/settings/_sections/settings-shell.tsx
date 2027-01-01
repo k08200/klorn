@@ -7,7 +7,7 @@ import { apiFetch } from "../../../lib/api";
 import { useAuth } from "../../../lib/auth";
 import { captureClientError } from "../../../lib/sentry";
 import { legacyAnchorSection, settingsSectionHref } from "../sections";
-import { settingsPagesEnabled, shellV3Enabled } from "../shell-v3";
+import { shellV3Enabled } from "../shell-v3";
 import { showTeamSection } from "./org/model";
 import { SettingsNav } from "./settings-nav";
 
@@ -58,7 +58,6 @@ export function SettingsShell({ children }: { children: ReactNode }) {
   const teamAvailable = useTeamProbe();
   const { user } = useAuth();
   const v3 = shellV3Enabled(user);
-  const pages = settingsPagesEnabled(user);
   useLegacyAnchorRedirect(pathname, v3);
 
   return (
@@ -68,9 +67,8 @@ export function SettingsShell({ children }: { children: ReactNode }) {
           pathname={pathname}
           showTeam={showTeamSection(teamAvailable, user?.teams)}
           v3={v3}
-          pages={pages}
         />
-        <div className={`min-w-0 flex-1 ${pages ? "md:max-w-[720px]" : ""}`}>{children}</div>
+        <div className="min-w-0 flex-1">{children}</div>
       </div>
     </TeamAvailabilityContext.Provider>
   );

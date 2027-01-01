@@ -25,14 +25,7 @@ vi.mock("../mcp-oauth/clients.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../mcp-oauth/clients.js")>()),
   resolveOAuthClient: resolveOAuthClientMock,
 }));
-vi.mock("../billing/entitlement-guard.js", () => ({
-  requireEntitled: requireEntitledMock,
-  requireTaste: () => async () => {},
-  requirePaidUntilNewPlans: requireEntitledMock,
-  requireSendOnNewPlans: async () => {},
-  onlyWhatIsThere: () => false,
-  askedFor: () => true,
-}));
+vi.mock("../billing/entitlement-guard.js", () => ({ requireEntitled: requireEntitledMock }));
 vi.mock("../db.js", () => {
   const prisma = {
     user: {

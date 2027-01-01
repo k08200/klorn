@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AiShareCard } from "../../../../components/ai-share-card";
 import { PAGE_SHELL } from "../../../../components/page-shell";
 import EmptyState from "../../../../components/ui/empty-state";
 import ErrorAlert from "../../../../components/ui/error-alert";
@@ -11,7 +10,6 @@ import ResponsiveTable from "../../../../components/ui/responsive-table";
 import Tabs from "../../../../components/ui/tabs";
 import { apiFetch } from "../../../../lib/api";
 import { useT } from "../../../../lib/i18n";
-import { useAiShare } from "../../../../lib/use-ai-share";
 import { PLAN_BILLING_ANCHOR, PLAN_USAGE_ANCHOR } from "../../sections";
 
 /** The heading level of a block under the usage heading. */
@@ -178,36 +176,8 @@ interface UsageViewProps {
   embedded?: boolean;
 }
 
-/**
- * What the account has used. The caller provides AuthGuard. While the weekly
- * limit is on for the user this is one bar (AiShareCard); otherwise the
- * dashboard of tokens and estimated cost.
- */
+/** The usage dashboard. The caller provides AuthGuard. */
 export function UsageView({ embedded = false }: UsageViewProps) {
-  const { t } = useT();
-  const { share, person, loading } = useAiShare();
-  if (!share && !loading) return <UsageDashboard embedded={embedded} />;
-  return (
-    <div className={embedded ? "" : PAGE_SHELL}>
-      {embedded ? (
-        <h2 id={PLAN_USAGE_ANCHOR} className="mb-4 scroll-mt-6 text-role-head text-ink">
-          {t("usage.title")}
-        </h2>
-      ) : (
-        <h1 className="mb-4 text-role-page text-ink">{t("usage.title")}</h1>
-      )}
-      {share ? (
-        <div className="max-w-[45rem] rounded-card border border-hairline bg-surface-panel p-5">
-          <AiShareCard share={share} person={person} />
-        </div>
-      ) : (
-        <LoadingState rows={3} />
-      )}
-    </div>
-  );
-}
-
-function UsageDashboard({ embedded }: { embedded: boolean }) {
   const { t } = useT();
   const [period, setPeriod] = useState<UsagePeriod>("month");
   const [usage, setUsage] = useState<UsageResponse | null>(null);

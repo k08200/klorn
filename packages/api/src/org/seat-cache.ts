@@ -16,7 +16,6 @@
  * closed to the user nothing is read or cached.
  */
 
-import { planWithTrial } from "../billing/pro-trial.js";
 import { teamsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { createSharedRead } from "../shared-read.js";
@@ -176,16 +175,14 @@ export async function cachedHeldTeamSeat(
 /**
  * effectivePlan (effective-tier.ts) for the per-LLM-call paths (BYOK on a
  * seat): the same answer, trusted for SEAT_CACHE_TTL_MS. Byte-identical while
- * TEAMS_ENABLED and PRO_TRIAL_ENABLED are closed to the user: the own plan
- * untouched, nothing read. A trial of Pro is read by primary key each time.
+ * TEAMS_ENABLED is closed to the user: the own plan untouched, nothing read.
  */
 export async function effectivePlanCached(
   user: { id: string; plan: string },
   now = Date.now(),
 ): Promise<string> {
-  if (seatCannotRaise(user.plan)) return user.plan;
-  if (teamsOpenTo(user.id) && (await cachedHeldTeamSeat(user.id, now))) return "TEAM";
-  return planWithTrial(user, new Date(now));
+  if (!teamsOpenTo(user.id) || seatCannotRaise(user.plan)) return user.plan;
+  return (await cachedHeldTeamSeat(user.id, now)) ? "TEAM" : user.plan;
 }
 
 /** Test seam: forget every cached seat. */

@@ -61,18 +61,6 @@ export const JSON_RESPONSE_TOOL = "submit_json";
 export const DEFAULT_MAX_TOKENS = 4096;
 /** Extra output budget for adaptive thinking on non-forced calls. */
 export const THINKING_HEADROOM_TOKENS = 2048;
-/** The same for a model that always thinks, and thinks longer. */
-export const LONG_THINKING_HEADROOM_TOKENS = 4096;
-/** Fable thinks at `high` unless told otherwise, which such a budget would cut off. */
-const THINKS_HIGH_BY_DEFAULT = /^claude-(?:fable|mythos)-/i;
-
-/** The most output tokens a call with this cap can be billed for. */
-export function outputBudget(model: string, cap: number): number {
-  const headroom = acceptsForcedToolChoice(model)
-    ? THINKING_HEADROOM_TOKENS
-    : LONG_THINKING_HEADROOM_TOKENS;
-  return cap + headroom;
-}
 /**
  * The original Anthropic content blocks of an assistant turn, attached to the
  * returned OpenAI message under a symbol. Callers that push the message back
@@ -302,11 +290,10 @@ function toTools(tools: unknown): Tool[] {
 /**
  * Models that reject a forced tool_choice ("any" / a named tool) with a 400 —
  * thinking is always on for them. platform.claude.com/docs/en/api/errors,
- * "Forced tool use not supported" (read 2026-10-25; 5.6 and Fable 5.2 from their
- * migration guides, 2026-12-31). Unknown future models are caught reactively by
- * FORCED_TOOL_REJECTED below.
+ * "Forced tool use not supported" (read 2026-10-25). Unknown future models are
+ * caught reactively by FORCED_TOOL_REJECTED below.
  */
-const NO_FORCED_TOOL_MODELS = /^claude-(?:(?:opus|sonnet)-5-[56]|(?:fable|mythos)-5-[12])(?:$|-)/i;
+const NO_FORCED_TOOL_MODELS = /^claude-(?:opus-5-5|sonnet-5-5|fable-5-1|mythos-5-1)(?:$|-)/i;
 const FORCED_TOOL_REJECTED = /tool_choice: type "tool" and "any" are not supported/i;
 
 export function acceptsForcedToolChoice(model: string): boolean {
@@ -423,11 +410,9 @@ export function buildAnthropicRequest(
   const stops = stopSequences(loose.stop);
   const turns = toMessages(messages);
 
-  const effort = options.effort ?? (THINKS_HIGH_BY_DEFAULT.test(model) ? "medium" : null);
-
   const body: MessageCreateParamsNonStreaming = {
     model,
-    max_tokens: forced ? cap : outputBudget(model, cap),
+    max_tokens: forced ? cap : cap + THINKING_HEADROOM_TOKENS,
     messages:
       loose[CACHE_TOOL_RESULTS] === true && options.cacheTtl
         ? cacheLatestToolResults(turns)
@@ -436,7 +421,7 @@ export function buildAnthropicRequest(
     ...(tools.length > 0 ? { tools } : {}),
     ...(toolChoice ? { tool_choice: toolChoice } : {}),
     ...(stops.length > 0 ? { stop_sequences: stops } : {}),
-    ...(effort ? { output_config: { effort } } : {}),
+    ...(options.effort ? { output_config: { effort: options.effort } } : {}),
   };
   return { body, jsonMode };
 }

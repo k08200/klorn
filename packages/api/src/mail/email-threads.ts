@@ -46,20 +46,6 @@ export async function getEmailThreads(
     }
       ? W
       : never,
-    // Every matching mail is read, for the grouping. Only what a row shows: with
-    // the bodies, one request held the whole mailbox in memory.
-    select: {
-      id: true,
-      threadId: true,
-      gmailId: true,
-      from: true,
-      subject: true,
-      snippet: true,
-      summary: true,
-      receivedAt: true,
-      isRead: true,
-      priority: true,
-    },
     orderBy: { receivedAt: "desc" },
   });
 

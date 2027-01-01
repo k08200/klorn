@@ -15,15 +15,8 @@ import type {
 import type { EmailMessage } from "@prisma/client";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import {
-  askedFor,
-  onlyWhatIsThere,
-  requireOwnSend,
-  requirePaidUntilNewPlans,
-  requireTaste,
-} from "../billing/entitlement-guard.js";
+import { requireEntitled, requireOwnSend } from "../billing/entitlement-guard.js";
 import type { CallPriority } from "../billing/quota-limiter.js";
-import { tasteNotUsed } from "../billing/weekly-taste.js";
 import { prisma } from "../db.js";
 import { buildReplyToneHint } from "../learning/reply-tone.js";
 import { buildVoicePromptHint } from "../learning/voice-profile-extractor.js";
@@ -397,8 +390,8 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
     {
       // Pro-only compose: generating a reply draft is the paid "writes your
       // replies" value, so gate it even though the parent email routes are now
-      // open to the free tier. requireAuth first sets userId for the guard.
-      preHandler: [requireAuth, requireTaste("reply_draft")],
+      // open to the free tier. requireAuth first sets userId for requireEntitled.
+      preHandler: [requireAuth, requireEntitled],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -445,7 +438,7 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
   app.post(
     "/:id/reply-options",
     {
-      preHandler: [requireAuth, requireTaste("reply_draft")],
+      preHandler: [requireAuth, requireEntitled],
       config: { rateLimit: { max: 3, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -547,7 +540,7 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
     "/:id/suggested-replies",
     {
       // Closed MAIL_V3 (off, or cohort without this user): the default 404.
-      preHandler: [requireAuth, cohortGate(MAIL_V3_FLAGS), requireTaste("reply_draft", askedFor)],
+      preHandler: [requireAuth, cohortGate(MAIL_V3_FLAGS), requireEntitled],
       config: { rateLimit: { max: 3, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -560,11 +553,7 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
 
       const key = `${uid}:${dbEmail.id}`;
       const hit = cachedSuggestedReplies(key);
-      if (hit) {
-        await tasteNotUsed(request);
-        return { emailId: dbEmail.id, replies: hit, cached: true };
-      }
-      if (onlyWhatIsThere(request)) return { emailId: dbEmail.id, replies: [], cached: false };
+      if (hit) return { emailId: dbEmail.id, replies: hit, cached: true };
 
       const draftContext = await replyDraftContextFor(uid, dbEmail);
       let drafts: string[];
@@ -588,10 +577,10 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
   );
 
   // POST /api/email/:id/gmail-draft
-  // Writing the user's own text into Gmail's drafts: Pro, and Free under the new plans.
+  // Pro-only: writing a draft into Gmail is a compose (email_write) action.
   app.post(
     "/:id/gmail-draft",
-    { preHandler: [requireAuth, requirePaidUntilNewPlans] },
+    { preHandler: [requireAuth, requireEntitled] },
     async (request, reply) => {
       const { id } = request.params as { id: string };
       const uid = getUserId(request);

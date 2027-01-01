@@ -12,10 +12,10 @@
 
 import { Prisma } from "@prisma/client";
 import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigger.js";
-import { isOnNewFree } from "../billing/plan-holder.js";
 import {
   billCompareOpenTo,
   couponKeepOpenTo,
+  fourStatesOpenTo,
   mailAutoTidyOpenTo,
   valueAskMayRun,
 } from "../config.js";
@@ -501,6 +501,7 @@ export async function persistGmailEmail(
           tier !== null,
         ),
       );
+      void track("mail-state-intake", startMailState(userId, createdEmail.id));
       return tier;
     })
     // Sender block (docs/design/mail-cleanup-actions.md, PR4): once the judge
@@ -586,8 +587,6 @@ async function autoUnsubscribePromotional(userId: string, url: string): Promise<
   // Fail closed: if the caps cannot be checked, nothing is sent.
   let quota: Awaited<ReturnType<typeof reserveAutoUnsubscribe>>;
   try {
-    // Unsubscribing by itself is not on Free (billing/plan-policy.ts).
-    if (await isOnNewFree(userId)) return;
     quota = await reserveAutoUnsubscribe(userId, url);
   } catch (err) {
     logDbFailure("[FIREWALL] auto-unsubscribe skipped: quota check failed", err);
@@ -677,6 +676,20 @@ async function keepFromMail(
   if (couponKeepOpenTo(userId)) await startCouponKeep(userId, emailId, email, accountId);
   if (hasLane && valueAskMayRun(userId)) {
     await startValueAsk(userId, emailId, email, accountId);
+  }
+}
+
+/** Whose move it is (mail-state/, FOUR_STATES_ENABLED). Loaded only while on; never rejects. */
+async function startMailState(userId: string, emailId: string): Promise<void> {
+  if (!fourStatesOpenTo(userId)) return;
+  try {
+    const { noteNewMail } = await import("../mail-state/intake.js");
+    await noteNewMail(userId, emailId);
+  } catch (err) {
+    captureDbFailure("[FIREWALL] mail state failed", err, {
+      tags: { scope: "mail-state.intake" },
+      extra: { userId, emailId },
+    });
   }
 }
 

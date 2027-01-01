@@ -189,7 +189,7 @@ Purchases stay off until `MOBILE_PURCHASES_ENABLED` is set on the server:
       Subscriptions → group `Klorn Pro` → product ID `klorn_pro_monthly`, 1
       month. Play Console → Monetise → Subscriptions → product ID
       `klorn_pro_monthly`, one monthly auto-renewing base plan `monthly`. The
-      website's price is $19.99 a month; the store price is yours to set.
+      website's price is $29.99 a month; the store price is yours to set.
 - [ ] **15. RevenueCat.** _(you + PC)_ <https://app.revenuecat.com> → project `Klorn` → add
       the App Store app and the Play Store app (`ai.klorn.app` for both) →
       upload the store keys RevenueCat asks for on each app's page (Apple: an

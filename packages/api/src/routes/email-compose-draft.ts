@@ -14,7 +14,7 @@
 import type { ComposeDraftResponse } from "@klorn/contract";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireTaste } from "../billing/entitlement-guard.js";
+import { requireEntitled } from "../billing/entitlement-guard.js";
 import { COMPOSE_V2_FLAGS } from "../config.js";
 import { buildReplyToneHint } from "../learning/reply-tone.js";
 import { buildVoicePromptHint } from "../learning/voice-profile-extractor.js";
@@ -110,7 +110,7 @@ ${wrapUntrusted(input.body || "(empty)", "compose:body")}`,
         },
       ],
     },
-    { credentials, userId, work: "drafts" },
+    { credentials, userId },
   );
   const draft = parseComposeDraft(response.choices[0]?.message?.content ?? "", input.subject);
   if (!draft) return null;
@@ -155,7 +155,7 @@ export function emailComposeDraftRoutes(opts: {
     app.post(
       "/compose-draft",
       {
-        preHandler: [requireAuth, cohortGate(COMPOSE_V2_FLAGS), requireTaste("reply_draft")],
+        preHandler: [requireAuth, cohortGate(COMPOSE_V2_FLAGS), requireEntitled],
         config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
       },
       async (request, reply) => {

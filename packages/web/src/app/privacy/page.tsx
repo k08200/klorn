@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TIER_NAMES } from "@/lib/tiers";
 
 export const metadata: Metadata = {
   // Self-canonical: collapses the ?lp= / ?utm_* / ?ref= variants klorn.ai
@@ -116,9 +115,9 @@ export default function PrivacyPage() {
           <Section title="What Klorn Does">
             <p>
               Klorn is an AI attention firewall for your email. It reviews Gmail and Calendar
-              context, classifies incoming messages into attention tiers ({TIER_NAMES}), summarizes
-              what matters into daily briefings, and prepares actions — replies, labels, archiving —
-              that touch your mailbox only with your approval, or by a rule you turned on yourself.
+              context, sorts incoming messages by whether they need you, summarizes what matters
+              into daily briefings, and prepares actions — replies, labels, archiving — that touch
+              your mailbox only with your approval, or by a rule you turned on yourself.
             </p>
           </Section>
 

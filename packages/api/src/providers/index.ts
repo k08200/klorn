@@ -38,7 +38,6 @@ import {
   LOCAL_LLM_TIMEOUT_MS,
   llmRequestTimeoutMs,
 } from "../llm/llm-timeout.js";
-import type { WorkModels } from "../llm/work-models.js";
 import {
   RECOMMENDED_ANTHROPIC_MODEL,
   readAnthropicCallOptions,
@@ -128,21 +127,6 @@ export interface ProviderCredentials {
   /** Direct OpenAI key (sk-…/sk-proj-…) → api.openai.com. Playground BYOK. */
   openAiApiKey?: string | null;
   quotaScope?: string | null;
-  /**
-   * The stored key was not working when it was read (llm/own-key-status.ts), so
-   * the first call it serves again clears that. Absent = no trouble known.
-   */
-  /** The user's pick per kind of AI work (llm/work-models.ts); absent = all recommended. */
-  workModels?: WorkModels;
-  /** With an own key: what the plan allows when Klorn's key stands in for it. */
-  planModels?: readonly string[];
-  ownKeyFailing?: boolean;
-  /**
-   * The user's own key has reached the weekly limit its owner set
-   * (billing/own-ai-limit.ts), so it is left out. Mail sorting goes on on Klorn's
-   * key; every other call waits.
-   */
-  ownKeyAtLimit?: boolean;
   /**
    * When true, the provider chain contains ONLY the explicitly supplied
    * visitor keys — never the server's env-level Anthropic/Gemini/compat

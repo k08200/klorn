@@ -49,7 +49,6 @@ Lanes are never icons — a lane is a dot plus its label.
 | Check | `check` | `checkmark` | `Check` |
 | More | `more` | `ellipsis` | `Ellipsis` |
 | Expand | `expand` | `chevron.down` | `ChevronDown` |
-| Needs a higher plan | `locked` | `lock` | `Lock` |
 | Disclosure | `disclosure` | `chevron.right` | `ChevronRight` |
 | Back | `back` | `chevron.backward` / `arrow.left` | `ArrowLeft` |
 | Forward (navigation) | `forwardNav` | `arrow.right` | `ArrowRight` |

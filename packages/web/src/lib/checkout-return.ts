@@ -19,7 +19,7 @@ import { formatBillingDate } from "./subscription";
  *
  * The return url also carries `checkout=done`. The Pro grant arrives by
  * webhook, which can land after the page reloads; without the marker the page
- * showed a FREE plan and the button that starts Pro again to someone who had
+ * showed a FREE plan and "Start 7-day free trial" again to someone who had
  * just paid. With it the page polls /api/billing/status and says what is
  * happening until the subscription shows up.
  */

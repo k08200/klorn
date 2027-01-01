@@ -519,7 +519,7 @@ function DecisionsBody({
         />
 
         {error && <ErrorAlert className="mb-4">{error}</ErrorAlert>}
-        {proGated && <ProFeatureNotice messageKey="proFeature.approve" className="mb-4" />}
+        {proGated && <ProFeatureNotice className="mb-4" />}
 
         {/* 2-column grid — decisions fill the wide column, reply rail on the right. */}
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">

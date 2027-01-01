@@ -303,7 +303,7 @@ export function orgCaption(
  * have one ("Owner · Acme"), else their plan ("Pro plan"). Never the address
  * alone — it heads the menu.
  */
-const PLAN_TIERS = ["FREE", "PRO", "MAX", "TEAM", "ENTERPRISE"] as const;
+const PLAN_TIERS = ["FREE", "PRO", "TEAM", "ENTERPRISE"] as const;
 export type PlanTier = (typeof PLAN_TIERS)[number];
 
 export type ProfileSubtitle =

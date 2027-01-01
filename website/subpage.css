@@ -339,21 +339,3 @@ body.sub{
  .sub .sub-hero .wrap,.sub .prices,.sub .opts,.sub .article,.sub #verification .wrap{animation:arrive .46s cubic-bezier(.2,.7,.25,1) both}
  @keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 }
-/* The former price, struck through beside the price (pro-price.js) */
-.was{font-weight:500;opacity:.86;margin-right:.15em}
-.sub .amt .was{font-size:.5em;letter-spacing:-.02em;margin-right:.1em}
-
-/* The plans side by side on a phone: each row is its question over the three
-   answers, so nothing has to be scrolled sideways. The roles in the markup keep
-   it a table for screen readers although the boxes are grids. */
-.spec-plans thead td{background:#e3eeff}
-@media(max-width:640px){
- .table-scroll .spec.spec-plans{display:block;min-width:0}
- .table-scroll .spec.spec-plans :is(thead,tbody){display:block}
- .table-scroll .spec.spec-plans tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line-2)}
- .table-scroll .spec.spec-plans tbody tr:last-child{border-bottom:0}
- .table-scroll .spec.spec-plans thead td{display:none}
- .table-scroll .spec.spec-plans :is(th,td){border:0;width:auto;min-width:0;padding:10px 4px 10px 10px;overflow-wrap:break-word}
- .table-scroll .spec.spec-plans tbody th{grid-column:1/-1;padding-bottom:0}
- .table-scroll .spec.spec-plans tbody td{padding-top:4px}
-}

@@ -14,7 +14,6 @@ import { type RefObject, useId } from "react";
 import { type AssistantContext, contextKindKey } from "../../lib/chat-context";
 import { useT } from "../../lib/i18n";
 import { useAutosizeTextarea } from "../../lib/use-autosize-textarea";
-import { AiModelLine } from "../ai-model-line";
 import { Icon, Icons } from "../icons";
 import Button from "../ui/button";
 import VoiceButton from "../voice-button";
@@ -160,7 +159,6 @@ export function Composer({
           )}
         </div>
       </div>
-      <AiModelLine kind="chat" />
     </form>
   );
 }

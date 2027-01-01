@@ -26,7 +26,7 @@ import type { CalendarRsvpAnswer, CalendarRsvpStatus } from "@klorn/contract";
 import type { CalendarEvent } from "@prisma/client";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireAppAccess, requirePaidUntilNewPlans } from "../billing/entitlement-guard.js";
+import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
 import { CALENDAR_RSVP_FLAGS, calendarHideDeclinedEnabled, calendarRsvpLive } from "../config.js";
 import { prisma } from "../db.js";
 import { isGoogleAuthError, markGoogleTokenForReconnect } from "../mail/gmail.js";
@@ -166,10 +166,7 @@ export async function calendarRsvpRoutes(app: FastifyInstance) {
 
   app.post(
     "/:id/rsvp",
-    {
-      preHandler: requirePaidUntilNewPlans,
-      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
-    },
+    { preHandler: requireEntitled, config: { rateLimit: { max: 20, timeWindow: "1 minute" } } },
     async (request, reply) => {
       const userId = getUserId(request);
       const answer = parseRsvpAnswer(request.body);

@@ -69,7 +69,6 @@ export async function extractTraitsFromEmails(
       {
         ...(opts.userId ? { userId: opts.userId, priority: "background" as const } : {}),
         ...(opts.credentials ? { credentials: opts.credentials } : {}),
-        work: "sorting",
       },
     );
     const raw = response.choices[0]?.message?.content;

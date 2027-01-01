@@ -39,6 +39,7 @@ import ErrorAlert from "../../components/ui/error-alert";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
+import { fourStatesOn } from "../../lib/mail-state";
 import { modKeyLabel, useIsApplePlatform } from "../../lib/platform";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
@@ -47,6 +48,7 @@ import { formatRelative } from "../../lib/text";
 import { useKeyboardTriage } from "../../lib/use-hotkeys";
 import { MailV2 } from "./_v2/mail-v2";
 import { postReminder } from "./_v2/post-reminder";
+import { StatesMail } from "./_v2/states-mail";
 import { readUndoAccount, undoRequest } from "./mail-undo";
 import { UNDO_NOTICE_SECONDS, useLaneMove } from "./use-lane-move";
 import { TRIAGE_ROW_ATTR, useListTriage } from "./use-list-triage";
@@ -197,7 +199,9 @@ export default function EmailPage() {
 // MAIL_V2 (productization plan P5): the lane-first list, only when the API
 // reports the flag. Anything else renders the list below, unchanged.
 function MailSwitch() {
-  return useAuth().user?.mailV2 === true ? <MailV2 /> : <EmailView />;
+  const { user } = useAuth();
+  if (fourStatesOn(user)) return <StatesMail />;
+  return user?.mailV2 === true ? <MailV2 /> : <EmailView />;
 }
 
 function EmailView() {

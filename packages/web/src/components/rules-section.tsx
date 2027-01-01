@@ -11,14 +11,16 @@
 import type { CompileRulesResponse, TierPinInput, TierPinsListResponse } from "@klorn/contract";
 import { useCallback, useEffect, useState } from "react";
 import { apiFetch } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { isEntitlementRefusal } from "../lib/entitlement";
 import { useT } from "../lib/i18n";
+import { fourStatesOn } from "../lib/mail-state";
 import { captureClientError } from "../lib/sentry";
 import { CORE_TIERS } from "../lib/tiers";
 import { useConfirm } from "./confirm-dialog";
-import { LaneChip } from "./lane-chip";
 import { ProFeatureNotice } from "./pro-feature-notice";
 import { useToast } from "./toast";
+import { LaneChip, useLaneName } from "./ui/lane-chip";
 
 const RULE_TEXT_MAX = 500;
 
@@ -100,6 +102,15 @@ export function RulesSection() {
     }
   };
 
+  const { user } = useAuth();
+  const states = fourStatesOn(user);
+  const laneName = useLaneName();
+  // INFO and SILENT do the same to a matter: one choice, and the one that is set stays.
+  const lanes = (set: string) =>
+    states
+      ? CORE_TIERS.filter((lane) => lane !== (set === "SILENT" ? "INFO" : "SILENT"))
+      : CORE_TIERS;
+
   const deletePin = async (pin: TierPinsListResponse["pins"][number]) => {
     const ok = await confirm({
       title: t("settings.rules.deleteConfirm.title"),
@@ -139,7 +150,7 @@ export function RulesSection() {
         >
           {compiling ? t("settings.rules.compiling") : t("settings.rules.compile")}
         </button>
-        {proGated && <ProFeatureNotice messageKey="proFeature.rules" />}
+        {proGated && <ProFeatureNotice />}
       </div>
 
       {proposals && (
@@ -169,9 +180,9 @@ export function RulesSection() {
                   aria-label={pinLabel(pin)}
                   className="rounded-chip border border-line bg-surface-panel px-2 py-1 text-role-caption text-ink"
                 >
-                  {CORE_TIERS.map((lane) => (
+                  {lanes(pin.tier).map((lane) => (
                     <option key={lane} value={lane}>
-                      {lane}
+                      {states ? laneName(lane) : lane}
                     </option>
                   ))}
                 </select>

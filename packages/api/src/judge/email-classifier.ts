@@ -276,7 +276,6 @@ async function classifyBatchWithLlm(
       {
         ...(userId ? { userId, priority: "background" as const } : {}),
         ...(credentials ? { credentials } : {}),
-        work: "sorting",
       },
     );
 

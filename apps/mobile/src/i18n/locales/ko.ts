@@ -1291,7 +1291,6 @@ export const ko: Messages = {
   "plans.current": "현재 요금제",
   "plans.name.free": "무료",
   "plans.name.pro": "Pro",
-  "plans.name.max": "Max",
   "plans.name.team": "팀",
   "plans.name.enterprise": "엔터프라이즈",
   "plans.renewsOn": "{date}에 갱신돼요",
@@ -1381,7 +1380,6 @@ export const ko: Messages = {
   "sidebar.team.error": "팀 정보를 불러오지 못했어요.",
   "sidebar.plan.FREE": "무료 요금제",
   "sidebar.plan.PRO": "Pro 요금제",
-  "sidebar.plan.MAX": "Max 요금제",
   "sidebar.plan.TEAM": "팀 요금제",
   "sidebar.plan.ENTERPRISE": "엔터프라이즈 요금제",
   "sidebar.profile.org": "{role} · {org}",
@@ -1391,8 +1389,4 @@ export const ko: Messages = {
   "sidebar.menu.planUsage": "요금제 및 사용량",
   "sidebar.menu.help": "도움말",
   "sidebar.menu.logout": "로그아웃",
-  "taste.drafts":
-    "이번 주 무료 AI 초안을 모두 쓰셨어요. 다음 주 월요일에 다시 채워져요. Pro에서는 개수를 세지 않아요.",
-  "taste.questions":
-    "이번 주 무료 질문을 모두 쓰셨어요. 쓰신 내용은 입력창에 그대로 있어요. 다음 주 월요일에 다시 물어보실 수 있고, Pro에서는 개수를 세지 않아요.",
 };

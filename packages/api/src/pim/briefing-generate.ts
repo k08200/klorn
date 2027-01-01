@@ -10,7 +10,6 @@ import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { createCompletion, MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
-import { workModel } from "../llm/work-models.js";
 import { stripUntrusted } from "../untrusted.js";
 import { type BriefingCopy, briefingCopy } from "./briefing-copy.js";
 import {
@@ -118,17 +117,13 @@ export default async function generateBriefing(
       // The usage-ledger feature this call carried while it lived in
       // pim/briefing.ts: llm-caller.ts reads it from the call site's path,
       // and the briefing's cost series must not change name with the file.
-      { credentials, userId, priority: "background", feature: "pim/briefing", work: "summaries" },
+      { credentials, userId, priority: "background", feature: "pim/briefing" },
     );
 
     const raw = response.choices[0]?.message?.content?.trim();
     const answer = raw ? readModelAnswer(raw, refs, copy) : null;
     if (answer) {
-      return {
-        ...answer,
-        llm: { source: "ai", reason: null, model: workModel(credentials, "summaries", MODEL) },
-        quiet: false,
-      };
+      return { ...answer, llm: { source: "ai", reason: null, model: MODEL }, quiet: false };
     }
     const finish = response.choices[0]?.finish_reason ?? "none";
     console.warn(`[BRIEFING] LLM answer unusable for ${userId} — falling back to rule-based view`);

@@ -1250,7 +1250,8 @@ export const de: Messages = {
     "Wenn du dort fertig bist, übernimmt Klorn und kommt hierher zurück.",
   "accounts.add.startFailed": "Verbinden konnte nicht starten. Versuch es noch einmal.",
   "accounts.add.needsPro": "Ein weiteres Konto braucht Pro.",
-  "accounts.betaNote": "Mails werden gelesen, manche Aktionen gibt es noch nicht.",
+  "accounts.betaNote":
+    "Mails werden gelesen, manche Aktionen gibt es noch nicht.",
   "accounts.reconnectNote":
     "Klorn hat den Zugriff auf dieses Konto verloren. Verbinde es neu, damit es synchron bleibt.",
   "accounts.reconnect": "Neu verbinden",
@@ -1362,7 +1363,6 @@ export const de: Messages = {
   "plans.current": "Aktueller Tarif",
   "plans.name.free": "Kostenlos",
   "plans.name.pro": "Pro",
-  "plans.name.max": "Max",
   "plans.name.team": "Team",
   "plans.name.enterprise": "Enterprise",
   "plans.renewsOn": "Verlängert sich am {date}",
@@ -1452,7 +1452,6 @@ export const de: Messages = {
   "sidebar.team.error": "Dein Team konnte nicht geladen werden.",
   "sidebar.plan.FREE": "Kostenloser Tarif",
   "sidebar.plan.PRO": "Tarif Pro",
-  "sidebar.plan.MAX": "Tarif Max",
   "sidebar.plan.TEAM": "Tarif Team",
   "sidebar.plan.ENTERPRISE": "Tarif Enterprise",
   "sidebar.profile.org": "{role} · {org}",
@@ -1462,8 +1461,4 @@ export const de: Messages = {
   "sidebar.menu.planUsage": "Tarif und Nutzung",
   "sidebar.menu.help": "Hilfe",
   "sidebar.menu.logout": "Abmelden",
-  "taste.drafts":
-    "Die kostenlosen KI-Entwürfe dieser Woche sind aufgebraucht. Ab nächstem Montag gibt es neue. Mit Pro werden sie nicht gezählt.",
-  "taste.questions":
-    "Die kostenlosen Fragen dieser Woche sind aufgebraucht. Deine Nachricht steht wieder im Feld, ab nächstem Montag kannst du weiterfragen. Mit Pro werden Fragen nicht gezählt.",
 };

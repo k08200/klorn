@@ -105,11 +105,6 @@ vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: entitled,
   requireOwnSend: entitled,
-  requireTaste: () => entitled,
-  requirePaidUntilNewPlans: entitled,
-  requireSendOnNewPlans: entitled,
-  onlyWhatIsThere: () => false,
-  askedFor: () => true,
 }));
 vi.mock("../routes/email-replies.js", () => replies);
 vi.mock("../routes/calendar.js", () => calendar);

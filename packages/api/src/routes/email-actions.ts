@@ -10,11 +10,6 @@
  *   POST /api/email/actions/plans/:id/cancel
  *   POST /api/email/actions/:batchId/undo
  *   GET  /api/email/actions                    recently cleaned
- *   GET  /api/email/actions/ads                how much advertising there is
- *   POST /api/email/actions/ads/plan           {account?} → who it is from (planId)
- *   POST /api/email/actions/ads/clear          {planId, idsHash, leaveOut, unsubscribe}
- *
- * The three /ads routes also need PLANS_V2_ENABLED (mail/clear-ads.ts).
  *
  * Envelope `{ success, data?, error?, code? }`; `code` is a fixed string. An id
  * that is not the caller's is answered exactly like a missing one (404 for a
@@ -23,17 +18,10 @@
  * unchanged (the Mac app depends on them).
  */
 
-import type { FastifyInstance, FastifyReply, preHandlerAsyncHookHandler } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { takeBulkTaste } from "../billing/bulk-taste.js";
-import {
-  clearAdsOpenTo,
-  MAIL_CLEANUP_FLAGS,
-  mailCleanupLive,
-  mailSpamActionsOpenTo,
-} from "../config.js";
+import { MAIL_CLEANUP_FLAGS, mailCleanupLive, mailSpamActionsOpenTo } from "../config.js";
 import { prisma } from "../db.js";
-import { adsToClear, clearAds, countAds, planAds } from "../mail/clear-ads.js";
 import {
   MAIL_ACTIONS,
   type MailAction,
@@ -51,7 +39,7 @@ import { undoMailBatch } from "../mail/mail-action-undo.js";
 import { executeMailAction, resumeStaleBatches } from "../mail/mail-actions.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { cohortGate } from "./cohort-gate.js";
-import { darkRouteGate, replyRouteNotFound } from "./dark-route-gate.js";
+import { darkRouteGate } from "./dark-route-gate.js";
 
 const MAX_IDS = 100;
 const RECENT_LIMIT = 20;
@@ -120,30 +108,6 @@ const idParams = {
   properties: { id: { type: "string", minLength: 1, maxLength: 64 } },
 } as const;
 
-const accountSchema = { type: "string", minLength: 1, maxLength: 128 } as const;
-
-const adsQuery = {
-  type: "object",
-  additionalProperties: false,
-  properties: { account: accountSchema },
-} as const;
-
-const clearAdsBody = {
-  type: "object",
-  required: ["planId", "idsHash", "leaveOut", "unsubscribe"],
-  additionalProperties: false,
-  properties: {
-    planId: { type: "string", minLength: 1, maxLength: 64 },
-    idsHash: { type: "string", minLength: 64, maxLength: 64 },
-    leaveOut: {
-      type: "array",
-      maxItems: 1000,
-      items: { type: "string", minLength: 1, maxLength: 320 },
-    },
-    unsubscribe: { type: "boolean" },
-  },
-} as const;
-
 const SPAM_ACTIONS: ReadonlySet<MailAction> = new Set(["spam", "not_spam"]);
 
 const MESSAGES: Record<string, string> = {
@@ -173,12 +137,6 @@ function actionOpen(userId: string, action: MailAction): boolean {
 const CHAT_SOURCES: ReadonlySet<MailActionSource> = new Set(["CHAT", "TELEGRAM"]);
 
 async function runPlan(userId: string, planId: string, idsHash: string, reply: FastifyReply) {
-  const plan = await prisma.mailActionPlan.findFirst({
-    where: { id: planId, userId },
-    select: { count: true },
-  });
-  const taste = await takeBulkTaste(userId, { mails: plan?.count });
-  if (!taste.ok) return reply.code(403).send({ success: false, ...taste.body });
   // The flag is checked before the plan is consumed, so a refusal never burns it.
   const run = await confirmPlan(
     userId,
@@ -186,45 +144,9 @@ async function runPlan(userId: string, planId: string, idsHash: string, reply: F
     idsHash,
     (action, source) => !CHAT_SOURCES.has(source) && actionOpen(userId, action),
   );
-  if (!run.ok) {
-    await taste.giveBack();
-    return fail(reply, run.code === "NOT_FOUND" ? 404 : 409, run.code);
-  }
+  if (!run.ok) return fail(reply, run.code === "NOT_FOUND" ? 404 : 409, run.code);
   const result = run.result;
   return reply.code(result.status === "RUNNING" ? 202 : 200).send({ success: true, data: result });
-}
-
-/** The /ads routes are part of the new plans: anyone else gets the default 404. */
-const clearAdsGate: preHandlerAsyncHookHandler = async (request, reply) => {
-  if (!clearAdsOpenTo(getUserId(request))) return replyRouteNotFound(request, reply);
-};
-
-async function runClearAds(
-  userId: string,
-  body: { planId: string; idsHash: string; leaveOut: string[]; unsubscribe: boolean },
-  reply: FastifyReply,
-) {
-  const chosen = await adsToClear(userId, body.planId, body);
-  if (!chosen) return fail(reply, 404, "NOT_FOUND");
-  // One weekly tidy-up on Free, its unsubscribes included.
-  const taste = await takeBulkTaste(userId, {
-    mails: chosen.ids.length,
-    senders: chosen.unsubscribe.length,
-  });
-  if (!taste.ok) return reply.code(403).send({ success: false, ...taste.body });
-  try {
-    const run = await clearAds(userId, body, chosen);
-    if (!run.ok) {
-      await taste.giveBack();
-      return fail(reply, run.code === "NOT_FOUND" ? 404 : 409, run.code);
-    }
-    return reply
-      .code(run.result.status === "RUNNING" ? 202 : 200)
-      .send({ success: true, data: run.result });
-  } catch (err) {
-    await taste.giveBack();
-    throw err;
-  }
 }
 
 /** Per batch, its mails left as UNDO_FAILED by a restore. One query; none for no batches. */
@@ -390,58 +312,6 @@ export async function emailActionRoutes(app: FastifyInstance) {
       const { kind: _kind, ...data } = result;
       return { success: true, data: { batchId: id, ...data } };
     },
-  );
-
-  const adsHandlers = [requireAuth, cohortGate(MAIL_CLEANUP_FLAGS), clearAdsGate];
-
-  app.get(
-    "/ads",
-    {
-      preHandler: adsHandlers,
-      schema: { querystring: adsQuery },
-      config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
-    },
-    async (request, reply) => {
-      const { account } = request.query as { account?: string };
-      const found = await countAds(getUserId(request), account);
-      if (!found) return fail(reply, 404, "NOT_FOUND");
-      return { success: true, data: found };
-    },
-  );
-
-  app.post(
-    "/ads/plan",
-    {
-      preHandler: adsHandlers,
-      schema: { body: adsQuery },
-      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
-    },
-    async (request, reply) => {
-      const { account } = request.body as { account?: string };
-      const plan = await planAds(getUserId(request), account);
-      if (!plan) return fail(reply, 404, "NOT_FOUND");
-      return { success: true, data: plan };
-    },
-  );
-
-  app.post(
-    "/ads/clear",
-    {
-      preHandler: adsHandlers,
-      schema: { body: clearAdsBody },
-      config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
-    },
-    async (request, reply) =>
-      runClearAds(
-        getUserId(request),
-        request.body as {
-          planId: string;
-          idsHash: string;
-          leaveOut: string[];
-          unsubscribe: boolean;
-        },
-        reply,
-      ),
   );
 
   app.get(

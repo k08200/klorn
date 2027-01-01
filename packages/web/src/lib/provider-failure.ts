@@ -15,11 +15,6 @@ const KEYS: Readonly<Record<ProviderFailureCode, string>> = {
   RATE_LIMITED: "providerFailure.tooManyRequests",
   DAILY_COST_CAP: "providerFailure.dailyCap",
   DAILY_COST_CAP_FREE: "providerFailure.dailyCap",
-  WEEKLY_COST_CAP: "providerFailure.weeklyCap",
-  WEEKLY_COST_CAP_FREE: "providerFailure.weeklyCap",
-  OWN_AI_LIMIT: "ownAiLimit.reached",
-  WEEKLY_MODEL_TOO_BIG: "weeklyCap.modelTooBig",
-  DAILY_COST_CAP_TRIAL: "dailyCap.trial",
   SERVICE_UNAVAILABLE: "providerFailure.serviceUnavailable",
   INTERNAL_ERROR: "providerFailure.internal",
 };

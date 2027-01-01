@@ -10,7 +10,6 @@
  */
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { isTasteUsed } from "../../api/client";
 import { qk, useMe } from "../../api/queries";
 import { hk, useChatMessages, useConversations } from "../../api/queries-hub";
 import { type ChatMessageWire, createDraftOf } from "../../api/wire";
@@ -135,7 +134,7 @@ export function ChatThread({
   // be opened meanwhile, and must not show it.
   const [turn, setTurn] = useState<{ text: string; id: string | null } | null>(null);
   const pending = turn && turn.id === activeId ? turn.text : null;
-  const [failedIn, setFailedIn] = useState<{ id: string | null; tasteUsed: boolean } | null>(null);
+  const [failedIn, setFailedIn] = useState<{ id: string | null } | null>(null);
   const failed = failedIn !== null && failedIn.id === activeId;
   // Replies that stopped at the daily allowance in this session, by the server's
   // reply text: the fallback for a server that stores no code on the message.
@@ -195,10 +194,10 @@ export function ChatThread({
         // A mail the reply prepared is on Approvals too.
         queryClient.invalidateQueries({ queryKey: qk.approvals }),
       ]);
-    } catch (err) {
+    } catch {
       // Never eat the user's words: back into the box.
       setInput((prev) => (prev.trim() ? prev : text));
-      setFailedIn({ id, tasteUsed: isTasteUsed(err) });
+      setFailedIn({ id });
     } finally {
       setTurn(null);
     }
@@ -285,7 +284,7 @@ export function ChatThread({
         ) : null}
         {failed ? (
           <p className="form-error" role="alert">
-            {t(failedIn.tasteUsed ? "taste.questions" : "assistant.chat.sendFailed")}
+            {t("assistant.chat.sendFailed")}
           </p>
         ) : null}
       </div>

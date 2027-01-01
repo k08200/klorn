@@ -549,7 +549,6 @@ async function askAboutMail<T>(prompt: string, system: string, by: FollowUp): Pr
         ? { userId: by.userId, priority: "background" as const, reserved: !by.backlog }
         : {}),
       ...(by.credentials ? { credentials: by.credentials } : {}),
-      work: "sorting",
     },
   );
   const raw = response.choices[0]?.message?.content;
@@ -810,7 +809,6 @@ async function extractFeaturesWithLlm(
           // the exact outage this slice exists to prevent.
           ...(userId ? { userId, priority: "background" as const, reserved: !backlog } : {}),
           ...(credentials ? { credentials } : {}),
-          work: "sorting",
         },
       );
 
@@ -1239,10 +1237,6 @@ export async function judgeEmail(
   const shortcut = email.slack ? null : shortCircuitJudgement(email, context);
   if (shortcut) return shortcut;
 
-  // A model the user picked for sorting is a pin like any other: it keys the
-  // cache and is never escalated past.
-  const model = modelOverride ?? credentials?.workModels?.sorting;
-
   const senderFacts = context.senderFacts ?? null;
   const senderTraits = context.senderTraits ?? null;
   const llm = await extractWithDial(
@@ -1252,7 +1246,7 @@ export async function judgeEmail(
     senderFacts,
     senderTraits,
     credentials,
-    model,
+    modelOverride,
     onLlmError,
     language,
     context.userPriorities ?? null,
@@ -1275,7 +1269,7 @@ export async function judgeEmail(
     const features = routineCapUnlessSlack(email, llm.features);
     const decided = decideTier(email, features);
     const scored = { tier: decided.tier, reason: modelReason(llm.reason) || decided.reason };
-    const by = { userId, credentials, modelOverride: model, backlog: options.backlog ?? false };
+    const by = { userId, credentials, modelOverride, backlog: options.backlog ?? false };
     const afterFloors = await alertKeepsPush(
       email,
       context,

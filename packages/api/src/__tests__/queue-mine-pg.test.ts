@@ -30,7 +30,6 @@ import { FACTS_VERSION } from "../judge/v3/facts-schema.js";
 import { clearKeptRows } from "../kept-rows-memory.js";
 import { clearCautions } from "../mail/mail-caution.js";
 import { buildNeedsYou } from "../routes/today-needs-you.js";
-import { allReported, startCount } from "./helpers/sent-statements.js";
 
 const describePg = url ? describe : describe.skip;
 const now = new Date("2026-12-30T12:00:00Z");
@@ -150,9 +149,8 @@ describePg("queueMineMails on Postgres", () => {
     await mail("mine", { userId });
     const { id } = await prisma.emailMessage.findFirstOrThrow({ where: { userId } });
     const read = async () => {
-      await startCount(prisma, sent);
+      sent.length = 0;
       const found = await queueMineMails(userId, now, { kind: "all" }, none);
-      await allReported(prisma, sent);
       return [found.length, sent.filter((query) => query.includes('left(e."body"')).length];
     };
     expect(await read()).toEqual([1, 1]);
@@ -184,9 +182,8 @@ describePg("queueMineMails on Postgres", () => {
     const flags = ["UNIFIED_HOME", "SHELL_V3", "PEOPLE_HOME"];
     for (const flag of flags) process.env[flag] = "true";
     const statements = async () => {
-      await startCount(prisma, sent);
+      sent.length = 0;
       const { items } = await buildNeedsYou(users[0], { kind: "all" }, { now, ownQueue: true });
-      await allReported(prisma, sent);
       return { reads: sent.length, own: items.filter(({ kind }) => kind === "queueMail").length };
     };
     try {

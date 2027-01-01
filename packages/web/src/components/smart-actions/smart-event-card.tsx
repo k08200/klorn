@@ -18,7 +18,6 @@ import { apiFetch } from "../../lib/api";
 import { isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
-import { isTasteUsed } from "../../lib/taste-notice";
 import { EventConfirmFrame, type EventSaveOutcome } from "../event-draft-card";
 import Button from "../ui/button";
 import {
@@ -93,8 +92,6 @@ function ProposalCard({
       return "saved";
     } catch (err) {
       if (isEntitlementRefusal(err)) return "paywalled";
-      // Said by the notice; the event stays on the card as it was filled in.
-      if (isTasteUsed(err)) return "retry";
       const existing = duplicateFromError(err);
       if (existing) {
         update({ existing });

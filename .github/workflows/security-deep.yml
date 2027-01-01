@@ -5,9 +5,7 @@ name: Security Deep
 # published upstream should not block unrelated PRs. But the audit IS blocking
 # on main + the schedule: a red run is the signal that a production
 # dependency has a known vulnerability (Dependabot then raises the fix PR).
-# CodeQL uploads to the Security tab, and its job fails when this run found something
-# new of high or critical severity. That files an issue of its own in the same way,
-# "CodeQL found something new on main", so it does not wait for somebody to open the tab.
+# CodeQL stays upload-only to the Security tab.
 #
 # The audit runs every day (CodeQL weekly): an advisory can land against a
 # lockfile nobody has touched. Nobody reads a push or cron run's result,
@@ -70,8 +68,6 @@ jobs:
     permissions:
       contents: read
       security-events: write
-      # When this run started.
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -92,22 +88,9 @@ jobs:
           # Upload results to Security tab only, no PR comments
           upload: always
 
-      # Says how many, nothing else: logs are public, the Security tab is not. What was
-      # open before this run is not counted again.
-      - name: Nothing new of high severity
-        if: github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          since=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
-          new=$(gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?state=open&ref=refs/heads/main&tool_name=CodeQL&per_page=100" \
-            | jq -r --arg since "$since" '.[] | select(.created_at >= $since and (.rule.security_severity_level | IN("high", "critical"))) | .number' | wc -l)
-          if [ "$new" -gt 0 ]; then echo "::error::New in the Security tab: $new"; exit 1; fi
-
   alert:
-    name: Alert on a failure
-    needs: [audit, codeql]
+    name: Alert on audit failure
+    needs: audit
     # main only: a dispatch on another branch must not file an issue.
     if: failure() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -125,21 +108,11 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       EVENT: ${{ github.event_name }}
       SHA: ${{ github.sha }}
-    strategy:
-      matrix:
-        job: [audit, codeql]
-      # One after the other: both may need the label.
-      max-parallel: 1
-      fail-fast: false
     steps:
-      - name: Open or update its issue
-        if: needs[matrix.job].result == 'failure'
-        env:
-          JOB: ${{ matrix.job }}
+      - name: Open or update the audit issue
         run: |
           set -euo pipefail
           title="Dependency audit failing on main"
-          [ "$JOB" = audit ] || title="CodeQL found something new on main"
 
           # Label names are unique case-insensitively on GitHub.
           has_label="$(gh label list --limit 1000 --json name \
@@ -170,13 +143,6 @@ jobs:
           registry outage. For an advisory, Dependabot usually raises the fix PR; with no
           fixed release yet, add an \`overrides\` entry with an upper bound. Close this
           issue once the audit is green on main; until then, the daily run comments here."
-          [ "$JOB" = audit ] || body="The CodeQL job of Security Deep failed on main.
-
-          - Run: $RUN_URL
-          - Trigger: $EVENT at \`$SHA\`
-
-          Something may be new in the Security tab; look there. If another step failed, the analysis itself did not run. Close
-          this issue once it is fixed or dismissed there."
           url="$(gh issue create --title "$title" --label security --body "$body")"
           echo "Opened $url"
           # Best effort: an organisation owner cannot be assigned, and REST

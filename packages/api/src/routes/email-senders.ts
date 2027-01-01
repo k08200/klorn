@@ -25,7 +25,6 @@
 
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { takeBulkTaste } from "../billing/bulk-taste.js";
 import {
   BULK_SENDER_UNSUBSCRIBE_FLAGS,
   bulkSenderUnsubscribeLive,
@@ -211,10 +210,7 @@ export async function emailSenderRoutes(app: FastifyInstance) {
         if (!sender) return fail(reply, 400, "INVALID_REQUEST");
         senders.push({ sender, linkedInboxAccountId: entry.linkedInboxAccountId });
       }
-      const userId = getUserId(request);
-      const taste = await takeBulkTaste(userId, { senders: senders.length });
-      if (!taste.ok) return reply.code(403).send({ success: false, ...taste.body });
-      const result = await bulkUnsubscribeSenders(userId, senders, {
+      const result = await bulkUnsubscribeSenders(getUserId(request), senders, {
         alsoArchive: body.alsoArchive !== false,
       });
       return { success: true, data: result };

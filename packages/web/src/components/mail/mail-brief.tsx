@@ -22,11 +22,9 @@ import type { LiveTier, SuggestedRepliesResponse } from "@klorn/contract";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { apiFetch } from "../../lib/api";
-import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
-import { isTasteUsed } from "../../lib/taste-notice";
 import Button from "../ui/button";
 import { LANE_INK_CLASS, useLaneName } from "../ui/lane-chip";
 import {
@@ -64,7 +62,7 @@ function readOpen(): boolean {
   }
 }
 
-function useSuggestedReplies(emailId: string, enabled: boolean, pressed: boolean) {
+function useSuggestedReplies(emailId: string, enabled: boolean) {
   return useQuery({
     queryKey: [...queryKeys.email.all, "v3", "suggested-replies", emailId] as const,
     enabled,
@@ -72,7 +70,7 @@ function useSuggestedReplies(emailId: string, enabled: boolean, pressed: boolean
     retry: false,
     queryFn: async () => {
       try {
-        return await apiFetch<SuggestedRepliesResponse>(suggestedRepliesPath(emailId, pressed), {
+        return await apiFetch<SuggestedRepliesResponse>(suggestedRepliesPath(emailId), {
           method: "POST",
           body: "{}",
         });
@@ -125,11 +123,7 @@ function BriefSuggestions({ replies, asked, onAsk, onUseReply }: SuggestionsProp
       </p>
     );
   } else if (status === 403) {
-    body = (
-      <p className="m-0 text-role-meta text-ink-3">
-        {t(isTasteUsed(replies.error) ? "taste.usedUp" : "mailV3.brief.pro")}
-      </p>
-    );
+    body = <p className="m-0 text-role-meta text-ink-3">{t("mailV3.brief.pro")}</p>;
   } else {
     // Nothing asked for yet: one button, so the mail itself stays high on the page.
     return (
@@ -179,7 +173,6 @@ export function MailBrief(props: MailBriefProps) {
   const bodyId = useId();
   const [open, setOpen] = useState(readOpen);
   const [asked, setAsked] = useState(false);
-  const newFree = useAuth().user?.newFree === true;
 
   // Another mail: start over (no replies until asked, or the dwell).
   // biome-ignore lint/correctness/useExhaustiveDependencies: the mail id is the trigger
@@ -187,13 +180,12 @@ export function MailBrief(props: MailBriefProps) {
     setAsked(false);
   }, [emailId]);
   useEffect(() => {
-    // On Free a press asks: only that uses one of the week's drafts.
-    if (!needsReply || isDemo || asked || newFree) return;
+    if (!needsReply || isDemo || asked) return;
     const timer = window.setTimeout(() => setAsked(true), AUTO_SUGGEST_DWELL_MS);
     return () => window.clearTimeout(timer);
-  }, [needsReply, isDemo, asked, newFree]);
+  }, [needsReply, isDemo, asked]);
 
-  const replies = useSuggestedReplies(emailId, asked && !isDemo && open, newFree);
+  const replies = useSuggestedReplies(emailId, asked && !isDemo && open);
   const brief = readerBrief({ summary: props.summary, why: props.why, lane: props.lane });
   if (!brief && isDemo) return null;
 

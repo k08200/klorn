@@ -9,8 +9,6 @@
 
 const DSN = process.env.NEXT_PUBLIC_SENTRY_DSN || "";
 
-import { isTasteUsed } from "./taste-notice";
-
 type SentryModule = Awaited<typeof import("@sentry/browser")>;
 
 let initialized = false;
@@ -37,8 +35,6 @@ export function initSentryClient(): void {
 }
 
 export function captureClientError(error: unknown, context?: Record<string, unknown>): void {
-  // A used-up weekly taste is an answer, said on screen (components/taste-notice.tsx).
-  if (isTasteUsed(error)) return;
   const err = error instanceof Error ? error : new Error(String(error));
   // Always emit a console signal first — Sentry is a no-op when the DSN is
   // unset (the live default: no NEXT_PUBLIC_SENTRY_DSN), so without this every

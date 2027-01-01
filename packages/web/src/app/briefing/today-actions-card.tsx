@@ -10,9 +10,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { apiFetch } from "../../lib/api";
 import { useT } from "../../lib/i18n";
-import { allowanceResetTime, nextAllowanceReset } from "../../lib/pro-moments";
 import { queryKeys } from "../../lib/query-keys";
-import { useDisplayTimeZone } from "../../lib/use-time-zone";
 
 interface TodayActionsResponse {
   sinceUtc: string;
@@ -30,11 +28,7 @@ interface TodayActionsResponse {
 }
 
 export function TodayActionsCard() {
-  const { t, locale } = useT();
-  const timeZone = useDisplayTimeZone();
-  // The API counts from 00:00 UTC, which is the same clock time every day.
-  const time = allowanceResetTime(nextAllowanceReset(new Date()), locale, timeZone);
-  const since = time ? t("todayActions.since", { time }) : "";
+  const { t } = useT();
   const query = useQuery({
     queryKey: queryKeys.briefing.todayActions(),
     queryFn: () => apiFetch<TodayActionsResponse>("/api/automations/today-actions"),
@@ -63,7 +57,7 @@ export function TodayActionsCard() {
       <section className="panel-elevated mb-4 rounded-card border border-line/70 bg-surface-panel p-4">
         <header className="mb-2 flex items-center justify-between">
           <h2 className="text-role-head text-ink">{t("todayActions.title")}</h2>
-          <span className="text-role-caption text-ink-dim">{since}</span>
+          <span className="text-role-caption text-ink-dim">{t("todayActions.since")}</span>
         </header>
         <p className="text-role-caption text-ink-dim">{t("todayActions.idle")}</p>
       </section>
@@ -74,7 +68,7 @@ export function TodayActionsCard() {
     <section className="panel-elevated mb-4 rounded-card border border-line/70 bg-surface-panel p-4">
       <header className="mb-3 flex items-center justify-between">
         <h2 className="text-role-head text-ink">{t("todayActions.title")}</h2>
-        <span className="text-role-caption text-ink-dim">{since}</span>
+        <span className="text-role-caption text-ink-dim">{t("todayActions.since")}</span>
       </header>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

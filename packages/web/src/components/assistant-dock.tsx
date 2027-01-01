@@ -22,7 +22,6 @@ import { type AssistantChatMessage, useAssistantChat } from "../lib/use-assistan
 import { useAutosizeTextarea } from "../lib/use-autosize-textarea";
 import { useMediaQuery } from "../lib/use-media-query";
 import { useVisualViewport } from "../lib/use-visual-viewport";
-import { AiModelLine } from "./ai-model-line";
 import { ChatActionCards } from "./chat-action-cards";
 import { ChatMarkdown } from "./chat-markdown";
 import { DailyCapLine } from "./daily-cap-line";
@@ -342,7 +341,6 @@ export default function AssistantDock({
                 </svg>
               </button>
             </div>
-            <AiModelLine kind="chat" />
           </form>
         </div>
       )}

@@ -74,11 +74,6 @@ vi.mock("../db.js", () => {
 vi.mock("../billing/entitlement-guard.js", () => ({
   requireAppAccess: async () => {},
   requireEntitled: async () => {},
-  requireTaste: () => async () => {},
-  requirePaidUntilNewPlans: async () => {},
-  requireSendOnNewPlans: async () => {},
-  onlyWhatIsThere: () => false,
-  askedFor: () => true,
 }));
 vi.mock("../judge/attention-mirror.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../judge/attention-mirror.js")>()),

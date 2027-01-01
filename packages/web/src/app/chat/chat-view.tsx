@@ -7,7 +7,6 @@
 // chat only proposes, the user's Confirm there runs it.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { AiModelLine } from "../../components/ai-model-line";
 import { ContextChip } from "../../components/assistant/composer";
 import { ChatHistory } from "../../components/assistant/history";
 import { ChatActionCards } from "../../components/chat-action-cards";
@@ -326,7 +325,6 @@ export function ChatView({ hub = false }: { hub?: boolean }) {
           {t("chat.send")}
         </button>
       </form>
-      <AiModelLine kind="chat" className="mt-1" />
     </>
   );
 

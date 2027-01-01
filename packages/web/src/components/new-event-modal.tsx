@@ -309,7 +309,7 @@ export function NewEventModal({
             </div>
 
             {error && <ErrorAlert>{error}</ErrorAlert>}
-            {proGated && <ProFeatureNotice messageKey="proFeature.calendar" />}
+            {proGated && <ProFeatureNotice />}
 
             <div className="flex items-center justify-end gap-2 pt-1">
               <button

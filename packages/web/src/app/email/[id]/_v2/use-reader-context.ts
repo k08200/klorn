@@ -13,6 +13,7 @@ import type {
   EmailReaderContextResponse,
   InboxesResponse,
   LiveTier,
+  MailState,
   ReaderSenderLabel,
 } from "@klorn/contract";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -109,6 +110,27 @@ export function useReaderContext(
     [queryClient, key, emailId],
   );
 
+  /** Optimistic state (FOUR_STATES_ENABLED) for the mail on screen; gives back how to undo it. */
+  const applyState = useCallback(
+    (state: MailState) => {
+      void queryClient.cancelQueries({ queryKey: key }, { revert: false });
+      const before = queryClient.getQueryData<EmailReaderContextResponse>(key);
+      if (before?.mailState) {
+        const mailState = {
+          ...before.mailState,
+          state,
+          why: null,
+          quote: null,
+          dueAt: null,
+          ask: undefined,
+        };
+        queryClient.setQueryData(key, { ...before, mailState });
+      }
+      return () => queryClient.setQueryData(key, before);
+    },
+    [queryClient, key],
+  );
+
   const context = query.data ?? null;
   return {
     view,
@@ -117,6 +139,7 @@ export function useReaderContext(
     pending: active && query.isPending,
     account: context ? rowAccount(context, accounts) : null,
     applyLane,
+    applyState,
     setSenderLabel,
   };
 }

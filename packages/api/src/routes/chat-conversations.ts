@@ -5,7 +5,7 @@
  * #424/#427). One POST = one LLM turn through the Klorn-scoped chat engine
  * (see chat-engine.ts for the tool lockdown). Free tier is admitted
  * (requireAppAccess); calendar writes stay behind POST /api/calendar's
- * own guard — chat only ever produces drafts. With
+ * requireEntitled — chat only ever produces drafts. With
  * CHAT_MAIL_SEND_ENABLED, a turn may also prepare sends / replies: stored as
  * PENDING send_email PendingActions (ids in the reply's
  * metadata.pendingActionIds) that run only through the approve route, which
@@ -57,9 +57,7 @@ import {
 } from "../agentcore/chat-turn-events.js";
 import { isChangeCardValue } from "../agentcore/event-change-kind.js";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireAppAccess, requireTaste } from "../billing/entitlement-guard.js";
-import { tasteNotUsed } from "../billing/weekly-taste.js";
-import { plansV2OpenTo } from "../config.js";
+import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import type { MailActionDraft } from "../mail/chat-mail-plan.js";
@@ -493,12 +491,6 @@ function openEventStream(reply: FastifyReply) {
   };
 }
 
-/** Free asks without counting until the new plans, then this many a week (billing/plan-policy.ts). */
-const takeQuestion = requireTaste("question");
-async function questionGate(request: FastifyRequest, reply: FastifyReply) {
-  if (plansV2OpenTo(getUserId(request))) return takeQuestion(request, reply);
-}
-
 export async function chatConversationRoutes(app: FastifyInstance) {
   app.addHook("preHandler", requireAuth);
   app.addHook("preHandler", requireAppAccess);
@@ -702,10 +694,7 @@ export async function chatConversationRoutes(app: FastifyInstance) {
 
   app.post(
     "/conversations/:id/messages",
-    {
-      preHandler: questionGate,
-      config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
-    },
+    { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } },
     async (request, reply) => {
       const userId = getUserId(request);
       const { id } = request.params as { id: string };
@@ -757,8 +746,6 @@ export async function chatConversationRoutes(app: FastifyInstance) {
           sources: chatSourcesOpenTo(userId),
           changeCards: rendersChangeCards,
         });
-        // A question nobody answered is not one of the week's.
-        if (turn.error) await tasteNotUsed(request);
         const { mailActionDraft } = turn;
         // A client that can't render an edit / delete card gets the old shape:
         // no eventDraft, and the reply says where to confirm.
@@ -801,7 +788,6 @@ export async function chatConversationRoutes(app: FastifyInstance) {
       try {
         handle.emit({ type: "done", data: await run() });
       } catch (err) {
-        await tasteNotUsed(request);
         logDbFailure("[CHAT] streamed turn failed", err, {
           level: "error",
           ids: { conversationId: id },

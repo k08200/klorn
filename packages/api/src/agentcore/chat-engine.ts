@@ -35,8 +35,13 @@ import { costCapRefusal } from "../llm/cost-cap-refusal.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { AGENT_MODEL, createCompletion, type DailyCostCapCode } from "../llm/openai.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
-import { workModel } from "../llm/work-models.js";
 import type { MailActionDraft } from "../mail/chat-mail-plan.js";
+import {
+  CHAT_STATES_PROMPT,
+  chatStateTools,
+  LIST_MATTERS,
+  runListMatters,
+} from "../mail-state/chat-tool.js";
 import {
   type CalendarReadRow,
   readCalendarRows,
@@ -325,6 +330,8 @@ export function chatSystemPrompt(flags: {
   cleanup: boolean;
   /** Tool results carry `S1…` refs to cite (CHAT_SOURCES_ENABLED). */
   sources?: boolean;
+  /** list_matters is offered and mail is spoken of by its four states (FOUR_STATES_ENABLED). */
+  states?: boolean;
 }): string {
   const base = `You are Klorn's assistant. You work ONLY on this user's own Klorn data: their email, their calendar, and their daily briefing.
 
@@ -332,7 +339,8 @@ ${flags.send ? SCOPE_RULES_WITH_SEND : SCOPE_RULES_NO_SEND}
 
 ${CHAT_PROMPT_BODY}`;
   const withSources = flags.sources ? `${base}\n\n${CHAT_SOURCES_PROMPT}` : base;
-  return flags.cleanup ? `${withSources}\n\n${CHAT_MAIL_PROMPT}` : withSources;
+  const withStates = flags.states ? `${withSources}\n\n${CHAT_STATES_PROMPT}` : withSources;
+  return flags.cleanup ? `${withStates}\n\n${CHAT_MAIL_PROMPT}` : withStates;
 }
 
 /** A draft's start/end: all-day as date keys (exclusive end), timed as ISO in the user's zone. */
@@ -817,16 +825,6 @@ export const CANCELLED_REPLY = "Stopped. Ask again whenever you're ready.";
 export const BUDGET_FALLBACK_REPLY =
   "I couldn't finish looking through everything for this message. Ask me to continue, or narrow the question (a sender, a subject, or a date range).";
 
-/**
- * The conversation without the model's thinking, which rides on a symbol
- * (anthropic-native.ts ANTHROPIC_CONTENT) that a copy through JSON leaves out. A
- * thinking block is valid only behind the exact system prompt it was made with,
- * and the closing instruction changes that prompt: newer models answer 400.
- */
-function withoutThinking<T>(messages: T): T {
-  return JSON.parse(JSON.stringify(messages)) as T;
-}
-
 type CompletionOptions = NonNullable<Parameters<typeof createCompletion>[1]>;
 type ChatTool = OpenAI.Chat.Completions.ChatCompletionFunctionTool;
 
@@ -850,7 +848,7 @@ async function closingAnswer(
     const response = await createCompletion(
       {
         model,
-        messages: [...withoutThinking(messages), { role: "system", content: CLOSING_INSTRUCTION }],
+        messages: [...messages, { role: "system", content: CLOSING_INSTRUCTION }],
         tools,
         tool_choice: "none",
         temperature: 0.3,
@@ -932,11 +930,13 @@ export async function runChatTurn(opts: {
   // Empty while CHAT_MAIL_ACTIONS_ENABLED is closed to the user.
   const mailTools = chatMailTools(userId);
   const mailToolNames: ReadonlySet<string> = new Set(mailTools.map((t) => t.function.name));
+  const stateTools = chatStateTools(userId);
   const sendOpen = opts.mailSend === true && chatMailSendOpenTo(userId);
   const allowedTools = new Set<string>([
     ...CHAT_TOOL_NAMES,
     ...CHAT_ONLY_READ_TOOL_NAMES,
     ...mailToolNames,
+    ...stateTools.map((t) => t.function.name),
     ...(sendOpen ? [PROPOSE_SEND_EMAIL] : []),
     ...CHAT_EVENT_CHANGE_TOOL_NAMES,
   ]);
@@ -952,6 +952,7 @@ export async function runChatTurn(opts: {
     UPDATE_EVENT_TOOL,
     DELETE_EVENT_TOOL,
     ...mailTools,
+    ...stateTools,
     ...(sendOpen ? [PROPOSE_SEND_EMAIL_TOOL] : []),
   ];
 
@@ -979,6 +980,7 @@ export async function runChatTurn(opts: {
         send: sendOpen,
         cleanup: mailTools.length > 0,
         sources: sourceCollector !== null,
+        states: stateTools.length > 0,
       }),
     },
     // Its own message, after the stable prompt, so the prompt stays cacheable.
@@ -1071,13 +1073,12 @@ export async function runChatTurn(opts: {
 
   try {
     const credentials = await getUserLlmCredentials(userId);
-    const model = workModel(credentials, "chat", AGENT_MODEL);
+    const model = credentials.userModel ?? AGENT_MODEL;
     const completionOptions = {
       userId,
       priority: "foreground" as const,
       credentials,
       useUserModel: true,
-      work: "chat" as const,
     };
 
     const cacheRounds = chatTurnCacheOpenTo(userId);
@@ -1202,7 +1203,9 @@ export async function runChatTurn(opts: {
                 // Chat's own list_events: Klorn ids the change cards accept.
                 fn.name === "list_events"
                   ? chatListEvents(userId, args, userZone)
-                  : executeToolCall(userId, fn.name, args),
+                  : fn.name === LIST_MATTERS
+                    ? runListMatters(userId, args)
+                    : executeToolCall(userId, fn.name, args),
               ),
             );
             const sourcesBefore = sourceCollector?.size ?? 0;

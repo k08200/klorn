@@ -281,7 +281,7 @@ export function initialsOf(name: string | null | undefined, email: string): stri
  * when they have one, else their plan. Never the address alone — it is in the
  * menu, and a name over its own address says nothing new.
  */
-const PLAN_TIERS = ["FREE", "PRO", "MAX", "TEAM", "ENTERPRISE"] as const;
+const PLAN_TIERS = ["FREE", "PRO", "TEAM", "ENTERPRISE"] as const;
 export type PlanTier = (typeof PLAN_TIERS)[number];
 
 export type ProfileSubtitle =

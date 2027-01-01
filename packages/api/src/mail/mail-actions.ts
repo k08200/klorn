@@ -126,21 +126,17 @@ function failuresOf(outcomes: ReadonlyMap<string, RunOutcome>): ActionFailure[] 
   return [...outcomes].flatMap(([id, outcome]) => (outcome.ok ? [] : [{ id, code: outcome.code }]));
 }
 
-/** One background batch at a time; a small inline run never blocks. */
-export async function hasBackgroundRun(userId: string): Promise<boolean> {
-  const running = await prisma.mailActionBatch.count({
-    where: { userId, status: "RUNNING", requested: { gt: INLINE_LIMIT } },
-  });
-  return running > 0;
-}
-
 /**
- * Refuses a background batch while the user already has one running. The partial
+ * Refuses a background batch while the user already has one running. Only
+ * background-sized batches count: a small inline run never blocks. The partial
  * unique index "MailActionBatch_one_background_run" closes the race between two
  * requests that both pass this check (createBackgroundBatch).
  */
 async function assertNoRunningBatch(userId: string): Promise<void> {
-  if (await hasBackgroundRun(userId)) throw new MailActionBusyError();
+  const running = await prisma.mailActionBatch.count({
+    where: { userId, status: "RUNNING", requested: { gt: INLINE_LIMIT } },
+  });
+  if (running > 0) throw new MailActionBusyError();
 }
 
 const isUniqueViolation = (err: unknown) => (err as { code?: unknown } | null)?.code === "P2002";

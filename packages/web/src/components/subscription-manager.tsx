@@ -7,7 +7,6 @@ import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import {
   formatBillingDate,
-  forPlan,
   hasPendingCancel,
   isPaidPlan,
   PLAN_ACTION_LABEL_KEYS,
@@ -38,7 +37,7 @@ export function SubscriptionStatusLine({ state }: { state: SubscriptionState }) 
     <p
       className={`mt-1.5 text-role-caption ${attention ? "font-medium text-state-warn-ink" : "text-ink-mid"}`}
     >
-      {forPlan(line.date ? t(line.key, { date: line.date }) : t(line.key), state.plan)}
+      {line.date ? t(line.key, { date: line.date }) : t(line.key)}
     </p>
   );
 }
@@ -93,13 +92,10 @@ export function SubscriptionManager({
     if (busy) return;
     const endDate = formatBillingDate(state.cancelAt ?? state.renewsAt, locale);
     const ok = await confirm({
-      title: forPlan(t("billing.cancelConfirm.title"), state.plan),
-      message: forPlan(
-        endDate
-          ? t("billing.cancelConfirm.message", { date: endDate })
-          : t("billing.cancelConfirm.messageNoDate"),
-        state.plan,
-      ),
+      title: t("billing.cancelConfirm.title"),
+      message: endDate
+        ? t("billing.cancelConfirm.message", { date: endDate })
+        : t("billing.cancelConfirm.messageNoDate"),
       confirmLabel: t("billing.cancelConfirm.confirm"),
       // Never "Cancel" here — it would read as confirming the cancellation.
       dismissLabel: t("billing.keepSubscription"),
@@ -115,12 +111,9 @@ export function SubscriptionManager({
       });
       const effective = formatBillingDate(cancelAt, locale);
       toast(
-        forPlan(
-          effective
-            ? t("billing.toast.cancelScheduled", { date: effective })
-            : t("billing.toast.cancelScheduledNoDate"),
-          state.plan,
-        ),
+        effective
+          ? t("billing.toast.cancelScheduled", { date: effective })
+          : t("billing.toast.cancelScheduledNoDate"),
         "success",
       );
       await onChanged();

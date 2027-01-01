@@ -1,4 +1,4 @@
-import { planIncludes } from "../billing/plan-policy.js";
+import { planHasFeature } from "../billing/stripe.js";
 import { type AgentMode, normalizeAgentMode } from "./agent-mode.js";
 
 /**
@@ -10,8 +10,7 @@ import { type AgentMode, normalizeAgentMode } from "./agent-mode.js";
  *   (a missing/null flag means OFF) — the scheduler's proactive loop.
  * - optIn "unless-off": only an explicit `false` blocks, so a user with no
  *   config row still gets the default SUGGEST run — a manual click.
- * - The plan must include `autonomous_agent` (ADMIN bypass via `role`); Free does
- *   not under the new plans (billing/plan-policy.ts).
+ * - The plan must carry `autonomous_agent` (ADMIN bypass via `role`).
  * - AUTO needs `agent_mode_auto`; otherwise it is downgraded to SUGGEST.
  */
 export type AgentEligibility =
@@ -19,7 +18,6 @@ export type AgentEligibility =
   | { ok: false; reason: "AGENT_OFF" | "PLAN_LACKS_AGENT" };
 
 export interface AgentEligibilityInput {
-  userId: string;
   autonomousAgent?: boolean | null;
   agentMode?: unknown;
   /** Effective plan (already resolved for Teams seats). */
@@ -32,15 +30,14 @@ export function resolveAgentEligibility({
   plan,
   ...input
 }: AgentEligibilityInput): AgentEligibility {
-  const { autonomousAgent, role, optIn, userId } = input;
-  const holder = { userId, plan, role };
+  const { autonomousAgent, role, optIn } = input;
   const off = optIn === "explicit" ? autonomousAgent !== true : autonomousAgent === false;
   if (off) return { ok: false, reason: "AGENT_OFF" };
-  if (!planIncludes(holder, "autonomous_agent")) {
+  if (!planHasFeature(plan, "autonomous_agent", role)) {
     return { ok: false, reason: "PLAN_LACKS_AGENT" };
   }
   const requested = normalizeAgentMode(input.agentMode);
   const mode =
-    requested === "AUTO" && !planIncludes(holder, "agent_mode_auto") ? "SUGGEST" : requested;
+    requested === "AUTO" && !planHasFeature(plan, "agent_mode_auto", role) ? "SUGGEST" : requested;
   return { ok: true, mode };
 }

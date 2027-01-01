@@ -19,7 +19,6 @@ import {
 } from "../learning/auto-reply-guideline.js";
 import { listReplyTonePolicies, normalizeReplyTone } from "../learning/reply-tone.js";
 import { COST_CAP_HTTP_STATUS, costCapRefusal } from "../llm/cost-cap-refusal.js";
-import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { createCompletion, DRAFT_MODEL } from "../llm/openai.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { URGENT_EMAIL_TITLES } from "../notify/notification-strings.js";
@@ -300,7 +299,7 @@ export async function automationRoutes(app: FastifyInstance) {
               { role: "user", content: guideline },
             ],
           },
-          { userId, credentials: await getUserLlmCredentials(userId), work: "drafts" },
+          { userId },
         );
         const advice = response.choices[0]?.message?.content?.trim();
         if (!advice) return reply.code(502).send({ error: "No advice produced" });
@@ -337,7 +336,6 @@ export async function automationRoutes(app: FastifyInstance) {
       // still runs in SUGGEST, like the email-action trigger; only an explicit
       // off or a plan without the feature is refused.
       const eligibility = resolveAgentEligibility({
-        userId,
         autonomousAgent: cfg?.autonomousAgent as boolean | null | undefined,
         agentMode: cfg?.agentMode,
         plan: await effectiveTier({ id: userId, plan: user?.plan ?? "FREE" }),

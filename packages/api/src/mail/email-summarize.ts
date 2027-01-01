@@ -6,9 +6,7 @@
  * for the reply signal; must NOT import email-sync.ts (would cycle).
  */
 
-import { isOnNewFree } from "../billing/plan-holder.js";
 import { prisma } from "../db.js";
-import { costCapRefusal } from "../llm/cost-cap-refusal.js";
 import { asEnum, asString, asStringArray } from "../llm/llm-coerce.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
@@ -172,7 +170,7 @@ export async function summarizeEmailOnDemand(
         },
       ],
     },
-    { userId, priority: "foreground", credentials, work: "summaries" },
+    { userId, priority: "foreground", credentials },
   );
 
   const result = parseAiSummary(response.choices[0]?.message?.content || "{}", email.subject);
@@ -184,36 +182,6 @@ export async function summarizeEmailOnDemand(
     needsReply: persisted.needsReply,
     needsReplyReason: persisted.needsReplyReason,
   };
-}
-
-const beingSummarized = new Set<string>();
-
-/**
- * Free under the new plans: the summary is made when the mail is opened, not for
- * every mail that arrives. It is written while the person reads; true = it is on
- * its way. Never throws, and a failure leaves the mail to the next open.
- */
-export async function summarizeOnOpen(
-  userId: string,
-  email: Parameters<typeof summarizeEmailOnDemand>[1] & { summary: string | null },
-  lang: ShippedLanguage,
-): Promise<boolean> {
-  if (email.summary || !(await isOnNewFree(userId).catch(() => false))) return false;
-  if (beingSummarized.has(email.id)) return true;
-  beingSummarized.add(email.id);
-  void summarizeEmailOnDemand(userId, email, lang)
-    .catch((err) => {
-      // The week's AI is used up, or too many at once: expected, and said elsewhere.
-      if (costCapRefusal(err) || (err instanceof Error && err.name === "UserRateLimitedError")) {
-        return;
-      }
-      captureLlmFailure("Summary on open failed", err, {
-        tags: { scope: "email.summary-on-open" },
-        extra: { userId, emailId: email.id },
-      });
-    })
-    .finally(() => beingSummarized.delete(email.id));
-  return true;
 }
 
 /** Same schema/decision rules as the batch prompt, relaxed for a deliberate
@@ -357,37 +325,6 @@ function pauseWhenRefused(userId: string, err: unknown): boolean {
   return true;
 }
 
-/** How much further back to look for mail that may want an answer. */
-const ANSWERABLE_SEARCH = 10;
-const NO_ANSWER_WANTED: ReadonlySet<string> = new Set([
-  "self_sent",
-  "automated_or_low_value_sender",
-]);
-
-/** Mail someone may wait for an answer to: not from a machine, not filed as a record or noise. */
-async function answerableOf<
-  T extends { id: string; from: string; subject: string; labels: string[] },
->(userId: string, mails: readonly T[], userEmail: string | null): Promise<T[]> {
-  const personal = mails.filter(
-    ({ from, subject, labels }) =>
-      !NO_ANSWER_WANTED.has(
-        classifyNeedsReplyFromSignals({ from, subject, labels, userEmail }).reason,
-      ),
-  );
-  if (personal.length === 0) return [];
-  const filed = await prisma.attentionItem.findMany({
-    where: {
-      userId,
-      source: "EMAIL",
-      sourceId: { in: personal.map((mail) => mail.id) },
-      tier: { in: ["SILENT", "INFO"] },
-    },
-    select: { sourceId: true },
-  });
-  const away = new Set(filed.map((item) => item.sourceId));
-  return personal.filter((mail) => !away.has(mail.id));
-}
-
 /**
  * Summarize a batch of emails using LLM.
  * Processes unsummarized emails for a user, received in the last
@@ -408,14 +345,10 @@ export async function summarizeUnsummarizedEmails(
   const credentials = await getUserLlmCredentials(userId);
   if (getProviderChain(credentials).length === 0) return 0;
 
-  // Free under the new plans: summarized when opened. On arrival only what a
-  // person may wait for an answer to, because that list is read off the summary.
-  const answerableOnly = !asked && (await isOnNewFree(userId));
-
   // Rescue every content-bearing shape: legacy rows persisted before the
   // htmlToPlainText fallback have body=null but htmlBody/snippet — the old
   // `body != null` filter stranded them as "not analyzed" forever.
-  const found = await prisma.emailMessage.findMany({
+  const unsummarized = await prisma.emailMessage.findMany({
     where: {
       userId,
       summary: null,
@@ -423,7 +356,7 @@ export async function summarizeUnsummarizedEmails(
       OR: [{ body: { not: null } }, { htmlBody: { not: null } }, { snippet: { not: null } }],
     },
     orderBy: { receivedAt: "desc" },
-    take: answerableOnly ? limit * ANSWERABLE_SEARCH : limit,
+    take: limit,
     select: {
       id: true,
       from: true,
@@ -435,14 +368,11 @@ export async function summarizeUnsummarizedEmails(
       updatedAt: true,
     },
   });
-  if (found.length === 0) return 0;
 
-  const userEmail = await resolveUserEmail(userId);
-  const unsummarized = answerableOnly
-    ? (await answerableOf(userId, found, userEmail)).slice(0, limit)
-    : found;
   if (unsummarized.length === 0) return 0;
   const texts = await readableTexts(userId, unsummarized);
+
+  const userEmail = await resolveUserEmail(userId);
   // One purpose lookup per batch, exact per account: primary + every linked
   // mailbox that appears in this page.
   const primaryPurpose = await resolveInboxPurpose(userId, null);
@@ -731,7 +661,6 @@ async function summarizeEmail(
     {
       ...(userId ? { userId, priority: "background" as const } : {}),
       ...(credentials ? { credentials } : {}),
-      work: "summaries",
     },
   );
 

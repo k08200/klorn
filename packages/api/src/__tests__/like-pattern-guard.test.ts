@@ -109,8 +109,9 @@ describe("Prisma LIKE filters", () => {
     );
     expect([...new Set(rawLike.map((r) => r.path))].sort()).toEqual([
       "agentcore/skill-recorder.ts",
-      // The one place where a searched word becomes SQL, also over attachments.
-      "mail/word-search-sql.ts",
+      "judge/email-lanes.ts",
+      // q= search operators (MAIL_V3): its terms and the attachment join.
+      "mail/mail-local-search.ts",
     ]);
     for (const { path, line, text } of rawLike) {
       const bound = [...line.matchAll(/\bI?LIKE\s+\$\{([^}]*)\}/g)].map((m) => m[1].trim());

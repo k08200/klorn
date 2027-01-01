@@ -40,7 +40,7 @@ WITH win AS (
     COALESCE(l."billingPlan", CASE
       WHEN u."role" = 'ADMIN' THEN 'ADMIN'
       WHEN u."plan" = 'PRO' AND u."subscriptionStatus" = 'trialing' THEN 'PRO_TRIAL'
-      WHEN u."plan" IN ('PRO', 'MAX', 'TEAM', 'ENTERPRISE') THEN u."plan"::text
+      WHEN u."plan" IN ('PRO', 'TEAM', 'ENTERPRISE') THEN u."plan"::text
       ELSE 'FREE'
     END) AS plan,
     date_trunc('day', l."createdAt") AS day,
@@ -85,7 +85,7 @@ WITH win AS (
     COALESCE(l."billingPlan", CASE
       WHEN u."role" = 'ADMIN' THEN 'ADMIN'
       WHEN u."plan" = 'PRO' AND u."subscriptionStatus" = 'trialing' THEN 'PRO_TRIAL'
-      WHEN u."plan" IN ('PRO', 'MAX', 'TEAM', 'ENTERPRISE') THEN u."plan"::text
+      WHEN u."plan" IN ('PRO', 'TEAM', 'ENTERPRISE') THEN u."plan"::text
       ELSE 'FREE'
     END) AS plan,
     date_trunc('day', l."createdAt") AS day,
@@ -113,7 +113,7 @@ SELECT days AS window_days, plan,
 FROM ud GROUP BY days, plan
 ORDER BY days, plan;
 
--- 3. Pro margin. Net price = $19.99 - 5% - $0.50 (Paddle) = $18.49 a month
+-- 3. Pro margin. Net price = $29.99 - 5% - $0.50 (Paddle) = $27.99 a month
 --    (keep in step with ADVERTISED_PRO_PRICE_WEB). "observed" scales each Pro
 --    user's real spend in the window to 30 days.
 WITH win AS (
@@ -128,7 +128,7 @@ WITH win AS (
     COALESCE(l."billingPlan", CASE
       WHEN u."role" = 'ADMIN' THEN 'ADMIN'
       WHEN u."plan" = 'PRO' AND u."subscriptionStatus" = 'trialing' THEN 'PRO_TRIAL'
-      WHEN u."plan" IN ('PRO', 'MAX', 'TEAM', 'ENTERPRISE') THEN u."plan"::text
+      WHEN u."plan" IN ('PRO', 'TEAM', 'ENTERPRISE') THEN u."plan"::text
       ELSE 'FREE'
     END) AS plan,
     date_trunc('day', l."createdAt") AS day,

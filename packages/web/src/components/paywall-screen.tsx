@@ -8,7 +8,7 @@ import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { iapAvailable, restoreNativePurchases, startNativePurchase } from "../lib/native/iap";
 import { proPrice } from "../lib/pricing";
-import { useProCheckout } from "../lib/use-pro-checkout";
+import { startProCheckout } from "../lib/pro-checkout";
 import { useToast } from "./toast";
 
 const VALUE_PROPS = [
@@ -37,10 +37,25 @@ export default function PaywallScreen() {
   // Web is cheaper (no store cut) — both values live in lib/pricing.ts.
   const price = proPrice(native);
 
-  // This account already has a subscription (maybe past_due): /billing is where
-  // it is managed. In the Tauri shell the checkout opens in the system browser;
-  // coming back rereads /me (AuthProvider), which lifts this screen.
-  const checkout = useProCheckout(() => window.location.assign("/billing"));
+  const startWebTrial = async () => {
+    if (loading) return;
+    setLoading(true);
+    // In the Tauri shell the checkout opens in the system browser; coming back
+    // rereads /me (AuthProvider), which lifts this screen once Pro is there.
+    const outcome = await startProCheckout();
+    if (outcome === "navigating") return;
+    if (outcome === "alreadySubscribed") {
+      // This account already has a subscription (maybe past_due) — /billing is
+      // where it is managed, so go there instead of a dead end.
+      toast(t("billing.error.alreadySubscribed"), "info");
+      window.location.assign("/billing");
+      return;
+    }
+    if (outcome === "external") toast(t("billing.external.checkoutOpened"), "info");
+    if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
+    if (outcome === "failed") toast(t("subscription.toast.checkoutFailed"), "error");
+    setLoading(false);
+  };
 
   // The entitlement is granted server-side by the RevenueCat webhook, which can
   // lag a second or two after the purchase. Poll /me until it lands (≤ ~8s)
@@ -136,15 +151,11 @@ export default function PaywallScreen() {
           ) : (
             <button
               type="button"
-              onClick={native ? startAppPurchase : () => void checkout.start()}
-              disabled={loading || checkout.busy}
+              onClick={native ? startAppPurchase : startWebTrial}
+              disabled={loading}
               className="flex min-h-12 w-full items-center justify-center rounded-control bg-accent-solid text-role-label font-semibold text-accent-solid-ink transition active:bg-accent-solid-hover disabled:opacity-50"
             >
-              {checkout.busy
-                ? checkout.busyLabel
-                : loading
-                  ? t("subscription.starting")
-                  : t("billing.getPro")}
+              {loading ? t("subscription.starting") : t("paywall.startTrial")}
             </button>
           )}
           {native && iapReady && (
@@ -158,7 +169,7 @@ export default function PaywallScreen() {
             </button>
           )}
           <p className="mt-3 text-center text-role-caption text-ink-dim">
-            {t("proOffer.priceLine", { price })}
+            {t("subscription.trialTerms", { price })}
           </p>
         </div>
 

@@ -6,17 +6,7 @@
 
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { readAiShare } from "../billing/ai-share.js";
-import {
-  canLimitOwnKey,
-  OWN_LIMIT_BOUNDS,
-  type OwnLimitChange,
-  setOwnAiLimit,
-} from "../billing/own-ai-limit.js";
-import { readUsagePerson } from "../billing/usage-person.js";
-import { aiWeeklyLimitOpenTo } from "../config.js";
 import { db, prisma } from "../db.js";
-import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 
 // Per-route rate limit config
 const rateLimitConfig = { config: { rateLimit: { max: 60, timeWindow: "1 minute" } } };
@@ -37,64 +27,8 @@ const usageQuerySchema = {
   },
 } as const;
 
-const { sharePercent, usd, tokens } = OWN_LIMIT_BOUNDS;
-const ownKeyLimitSchema = (unit: string, bounds: { min: number; max: number }) => ({
-  type: "object",
-  additionalProperties: false,
-  required: ["unit", "amount"],
-  properties: {
-    unit: { const: unit },
-    amount: { type: "integer", minimum: bounds.min, maximum: bounds.max },
-  },
-});
-const ownLimitSchema = {
-  type: "object",
-  additionalProperties: false,
-  minProperties: 1,
-  properties: {
-    sharePercent: {
-      type: ["integer", "null"],
-      minimum: sharePercent.min,
-      maximum: sharePercent.max,
-    },
-    ownKey: {
-      anyOf: [{ type: "null" }, ownKeyLimitSchema("usd", usd), ownKeyLimitSchema("tokens", tokens)],
-    },
-  },
-} as const;
-
-/** `person`: what this kind of account is told about its use (billing/usage-person.ts). */
-async function shareAnswer(userId: string) {
-  const credentials = await getUserLlmCredentials(userId);
-  const share = await readAiShare(userId, credentials);
-  return { share, person: share ? await readUsagePerson(userId, share.ownKey) : null };
-}
-
 export async function tokenUsageRoutes(app: FastifyInstance) {
   app.addHook("preHandler", requireAuth);
-
-  // GET /api/usage/share — this week's share of the AI limit (billing/ai-share.ts).
-  // `share: null` = the weekly limit is not on for this user.
-  app.get("/share", rateLimitConfig, async (request) => {
-    return shareAnswer(getUserId(request));
-  });
-
-  // PATCH /api/usage/limit — the weekly limit the user sets for themselves
-  // (billing/own-ai-limit.ts), lower than what they have. null removes it.
-  app.patch<{ Body: OwnLimitChange }>(
-    "/limit",
-    { ...rateLimitConfig, schema: { body: ownLimitSchema } },
-    async (request, reply) => {
-      const userId = getUserId(request);
-      // Off for the user: say so rather than keep a setting nothing reads.
-      if (!aiWeeklyLimitOpenTo(userId)) return reply.code(404).send({ error: "Not available" });
-      if (request.body.ownKey && !canLimitOwnKey()) {
-        return reply.code(409).send({ error: "Use of your own key is not measured here" });
-      }
-      await setOwnAiLimit(userId, request.body);
-      return shareAnswer(userId);
-    },
-  );
 
   // GET /api/usage — Overall usage stats for the current user
   app.get(

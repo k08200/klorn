@@ -410,9 +410,7 @@ function CalendarEventDetail({ id }: { id: string }) {
             </div>
           </div>
 
-          {deleteError === "pro" && (
-            <ProFeatureNotice messageKey="proFeature.calendar" className="mt-3" />
-          )}
+          {deleteError === "pro" && <ProFeatureNotice className="mt-3" />}
           {deleteError === "failed" && (
             <ErrorAlert className="mt-3">{t("calendar.error.delete")}</ErrorAlert>
           )}

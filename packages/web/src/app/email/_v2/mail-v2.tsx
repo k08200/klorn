@@ -46,7 +46,6 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BlockSenderSheet } from "../../../components/block-sender-sheet";
-import { ClearAdsInMail } from "../../../components/clear-ads";
 import { ComposeModal } from "../../../components/compose-modal";
 import { ComposeV3 } from "../../../components/mail/compose-v3";
 import { LaneSwitcher } from "../../../components/mail/lane-switcher";
@@ -654,14 +653,6 @@ export function MailV2({ pane }: { pane?: MailPane } = {}) {
         />
 
         <MailTidyNotice className={pane && !table ? "mx-4" : ""} />
-        {filter !== "threads" && (
-          <ClearAdsInMail
-            account={account}
-            blocked={isDemo}
-            onDone={(result) => cleanup.track("archive", result, t("clearAds.title"))}
-            className={pane && !table ? "mx-4" : ""}
-          />
-        )}
 
         <section aria-label={t("nav.mail")} aria-busy={list.loading}>
           {list.loading ? (

@@ -214,7 +214,7 @@ describe("DUE_HORIZON stage SD wiring (source pins)", () => {
   it("the reader shows the line only under MAIL_V3 with user.dueHorizon", () => {
     const reader = read("app/email/[id]/_v2/reader-v2.tsx");
     expect(reader).toContain(
-      "const dueLine = props.v3?.due ? dueLineFor(reader.context?.v3, t, locale, timeZone) : null;",
+      "props.v3?.due && !states ? dueLineFor(reader.context?.v3, t, locale, timeZone) : null;",
     );
     const detail = read("app/email/[id]/email-detail-page.tsx");
     expect(detail).toContain("due: authUser?.dueHorizon === true,");

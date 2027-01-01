@@ -9,10 +9,7 @@
 import type { ApiKeyPermissionWire, ApiKeyWire } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import {
-  ENTITLEMENT_REQUIRED_BODY,
-  requirePaidUntilNewPlans,
-} from "../billing/entitlement-guard.js";
+import { requireEntitled } from "../billing/entitlement-guard.js";
 import { mcpWriteToolsEnabled } from "../config.js";
 import { prisma } from "../db.js";
 import {
@@ -22,7 +19,6 @@ import {
   mintApiKey,
 } from "../mcp/api-keys.js";
 import { listKeyActivity } from "../mcp/key-activity.js";
-import { mcpReadOnlyFor } from "../mcp-oauth/entitlement.js";
 import { darkRouteGate } from "./dark-route-gate.js";
 
 const MAX_NAME_CHARS = 60;
@@ -125,13 +121,13 @@ export async function apiKeyRoutes(app: FastifyInstance) {
     },
   );
 
-  // Minting is paid until the new plans, where Free reads over MCP: a key's ONLY use is POST /api/mcp, which refuses
+  // Minting is paid: a key's ONLY use is POST /api/mcp, which refuses
   // non-entitled owners (routes/mcp.ts), so a free key would be dead on
   // arrival. Listing and revoking stay open so a downgraded user can clean up.
   app.post(
     "/",
     {
-      preHandler: [requireAuth, requirePaidUntilNewPlans],
+      preHandler: [requireAuth, requireEntitled],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {
@@ -147,9 +143,6 @@ export async function apiKeyRoutes(app: FastifyInstance) {
       const choice = chooseNewKeyPermission(permission, mcpWriteToolsEnabled());
       if (!choice.ok) {
         return reply.code(400).send({ error: choice.error, code: choice.code });
-      }
-      if (choice.permission === "read_write" && (await mcpReadOnlyFor(uid))) {
-        return reply.code(403).send(ENTITLEMENT_REQUIRED_BODY);
       }
       const active = await prisma.apiKey.count({ where: { userId: uid, revokedAt: null } });
       if (active >= MAX_ACTIVE_KEYS) {

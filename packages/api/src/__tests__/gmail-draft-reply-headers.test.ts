@@ -162,29 +162,6 @@ beforeEach(() => {
   m.messagesSend.mockResolvedValue({ data: { id: "s1", threadId: "t1" } });
 });
 
-describe("the link to the drafts folder", () => {
-  it("opens the account the draft is in, linked or primary", async () => {
-    m.linkedFindFirst.mockResolvedValue({ accessToken: "AT2", email: "work+a@corp.com" });
-    m.userTokenFindFirst.mockResolvedValue({ accessToken: "AT", googleEmail: "me@example.com" });
-    expect(await createEmailDraft("u1", { ...BASE, linkedInboxAccountId: "acct-1" })).toMatchObject(
-      { url: "https://mail.google.com/mail/?authuser=work%2Ba%40corp.com#drafts" },
-    );
-    expect(m.linkedFindFirst).toHaveBeenLastCalledWith(
-      expect.objectContaining({ where: { id: "acct-1", userId: "u1" } }),
-    );
-    expect(await createEmailDraft("u1", BASE)).toMatchObject({
-      url: "https://mail.google.com/mail/?authuser=me%40example.com#drafts",
-    });
-  });
-
-  it("never fails a draft that was made because the address is not known", async () => {
-    expect(await createEmailDraft("u1", BASE)).toMatchObject({
-      success: true,
-      url: "https://mail.google.com/mail/#drafts",
-    });
-  });
-});
-
 describe("createEmailDraft reply headers", () => {
   it("adds In-Reply-To and References to the draft MIME next to the threadId", async () => {
     const result = await createEmailDraft("u1", {

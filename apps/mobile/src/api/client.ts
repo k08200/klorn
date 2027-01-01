@@ -76,11 +76,6 @@ export function isEntitlementRefusal(err: unknown): boolean {
   return isApiError(err) && err.status === 403 && err.serverCode === ENTITLEMENT_REQUIRED;
 }
 
-/** 403 of a Free account whose week of this is used up (api billing/weekly-taste.ts). */
-export function isTasteUsed(err: unknown): boolean {
-  return isApiError(err) && err.status === 403 && err.serverCode === "WEEKLY_TASTE_USED";
-}
-
 export interface ApiClientOptions {
   baseUrl: string;
   getToken: () => string | null;

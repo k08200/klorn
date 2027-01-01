@@ -1243,7 +1243,8 @@ export const fr: Messages = {
   "accounts.add.inBrowserBody": "Une fois terminé, Klorn prend le relais et revient ici.",
   "accounts.add.startFailed": "Impossible de lancer la connexion. Réessayez.",
   "accounts.add.needsPro": "Un compte de plus nécessite Pro.",
-  "accounts.betaNote": "Les e-mails sont lus, certaines actions ne sont pas encore disponibles.",
+  "accounts.betaNote":
+    "Les e-mails sont lus, certaines actions ne sont pas encore disponibles.",
   "accounts.reconnectNote":
     "Klorn n'a plus accès à ce compte. Reconnectez-le pour continuer la synchronisation.",
   "accounts.reconnect": "Reconnecter",
@@ -1354,7 +1355,6 @@ export const fr: Messages = {
   "plans.current": "Offre actuelle",
   "plans.name.free": "Gratuit",
   "plans.name.pro": "Pro",
-  "plans.name.max": "Max",
   "plans.name.team": "Équipe",
   "plans.name.enterprise": "Entreprise",
   "plans.renewsOn": "Renouvelée le {date}",
@@ -1444,7 +1444,6 @@ export const fr: Messages = {
   "sidebar.team.error": "Impossible de charger votre équipe.",
   "sidebar.plan.FREE": "Offre gratuite",
   "sidebar.plan.PRO": "Offre Pro",
-  "sidebar.plan.MAX": "Offre Max",
   "sidebar.plan.TEAM": "Offre Team",
   "sidebar.plan.ENTERPRISE": "Offre Enterprise",
   "sidebar.profile.org": "{role} · {org}",
@@ -1454,8 +1453,4 @@ export const fr: Messages = {
   "sidebar.menu.planUsage": "Offre et utilisation",
   "sidebar.menu.help": "Aide",
   "sidebar.menu.logout": "Se déconnecter",
-  "taste.drafts":
-    "Vous avez utilisé les brouillons IA gratuits de cette semaine. Il y en aura de nouveaux lundi prochain. Avec Pro, ils ne sont pas comptés.",
-  "taste.questions":
-    "Vous avez utilisé les questions gratuites de cette semaine. Votre message est resté dans le champ : vous pourrez reposer des questions lundi prochain. Avec Pro, elles ne sont pas comptées.",
 };

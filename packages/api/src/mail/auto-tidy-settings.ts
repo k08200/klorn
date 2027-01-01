@@ -4,7 +4,6 @@
  * MAIL_AUTO_TIDY_ENABLED, so a closed flag costs no query.
  */
 
-import { isOnNewFree, newFreeAmong } from "../billing/plan-holder.js";
 import { mailAutoTidyOpenTo, mailAutoTidyReach } from "../config.js";
 import { prisma } from "../db.js";
 
@@ -28,7 +27,7 @@ const SELECT = {
   autoTidyStoppedAt: true,
 } as const;
 
-/** Users who turned this rule on and whose plan has it, with when. Empty, without a query, while the flag is off. */
+/** Users who turned this rule on, with when. Empty, without a query, while the flag is off. */
 export async function usersTidying(rule: TidyRule): Promise<{ userId: string; since: Date }[]> {
   const reach = mailAutoTidyReach();
   if (reach.kind === "none") return [];
@@ -41,9 +40,7 @@ export async function usersTidying(rule: TidyRule): Promise<{ userId: string; si
     orderBy: { userId: "asc" },
     take: USERS_PER_SWEEP,
   });
-  const without = await newFreeAmong(rows.map((row) => row.userId));
   return rows.flatMap((row) => {
-    if (without.has(row.userId)) return [];
     const since = rule === "promotions" ? row.autoTidyPromotionsAt : row.autoTidyCodesAt;
     // A switch with no start would reach mail from before it: leave that user alone.
     return since ? [{ userId: row.userId, since }] : [];
@@ -52,7 +49,7 @@ export async function usersTidying(rule: TidyRule): Promise<{ userId: string; si
 
 export async function promotionTidyOn(userId: string): Promise<boolean> {
   if (!mailAutoTidyOpenTo(userId)) return false;
-  return (await tidySettings(userId)).promotions && !(await isOnNewFree(userId));
+  return (await tidySettings(userId)).promotions;
 }
 
 export async function tidySettings(userId: string): Promise<TidyState> {

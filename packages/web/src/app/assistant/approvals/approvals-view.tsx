@@ -76,9 +76,7 @@ export function ApprovalsView() {
           {approvals.failed && (
             <BlockError message={t("today.approvals.error")} onRetry={approvals.retry} />
           )}
-          {approvals.proGated && (
-            <ProFeatureNotice messageKey="proFeature.approve" className="mb-3" />
-          )}
+          {approvals.proGated && <ProFeatureNotice className="mb-3" />}
           {settled && (
             <ApprovalList models={models} approving={approvals.approving} decisions={decisions} />
           )}

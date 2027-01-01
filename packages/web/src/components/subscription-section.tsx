@@ -1,23 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { iapAvailable, restoreNativePurchases, startNativePurchase } from "../lib/native/iap";
 import { proPrice } from "../lib/pricing";
+import { startProCheckout } from "../lib/pro-checkout";
 import { PRO_VALUE_PROPS } from "../lib/pro-value-props";
 import { planAction, subscriptionStatusLine, useSubscriptionState } from "../lib/subscription";
-import { trialEndMoment } from "../lib/trial-ending";
 import { useBillingReturn } from "../lib/use-billing-return";
-import { useProCheckout } from "../lib/use-pro-checkout";
-import { useDisplayTimeZone } from "../lib/use-time-zone";
-import { ProWebPrice } from "./pro-price";
 import { SubscriptionManager, SubscriptionStatusLine } from "./subscription-manager";
 import { useToast } from "./toast";
 
-const PRO_PLANS = new Set(["PRO", "MAX", "TEAM", "ENTERPRISE"]);
+const PRO_PLANS = new Set(["PRO", "TEAM", "ENTERPRISE"]);
 
 // What Pro adds, as the pricing page words it — never a Free feature
 // (sorting, the reasons, push) sold as Pro (lib/pro-value-props.ts).
@@ -43,8 +39,6 @@ export function SubscriptionSection() {
   } = useSubscriptionState(Boolean(user) && !native);
   // Back from a checkout or portal the system browser had (Tauri shell).
   useBillingReturn(() => void reloadSubscription());
-  const checkout = useProCheckout(() => void reloadSubscription());
-  const timeZone = useDisplayTimeZone();
 
   if (!user) return null;
   const isPro = PRO_PLANS.has(user.plan) || user.role === "ADMIN";
@@ -60,9 +54,21 @@ export function SubscriptionSection() {
   // undefined (older API) is treated as available (deploy-skew safe).
   const webCheckoutReady = user.webCheckoutAvailable !== false;
   const price = proPrice(native);
-  const freeUntil = user.proTrialEndsAt
-    ? trialEndMoment(user.proTrialEndsAt, locale, timeZone)
-    : null;
+
+  const startWebTrial = async () => {
+    if (loading) return;
+    setLoading(true);
+    const outcome = await startProCheckout();
+    if (outcome === "navigating") return;
+    if (outcome === "alreadySubscribed") {
+      toast(t("billing.error.alreadySubscribed"), "info");
+      await reloadSubscription();
+    }
+    if (outcome === "external") toast(t("billing.external.checkoutOpened"), "info");
+    if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
+    if (outcome === "failed") toast(t("subscription.toast.checkoutFailed"), "error");
+    setLoading(false);
+  };
 
   const startAppPurchase = async () => {
     if (loading) return;
@@ -106,9 +112,7 @@ export function SubscriptionSection() {
         {showSubscription ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-role-head text-ink">
-                Klorn {t(user.plan === "MAX" ? "billing.plan.max.name" : "billing.plan.pro.name")}
-              </p>
+              <p className="text-role-head text-ink">Klorn Pro</p>
               {/* The provider's own line when there is one — "Free trial ·
                   first charge on {date}", a renewal, a pending cancel or a
                   payment problem — instead of a flat "Active" for all. */}
@@ -135,39 +139,17 @@ export function SubscriptionSection() {
               <SubscriptionManager state={subscription} onChanged={reloadSubscription} />
             )}
           </div>
-        ) : user.plansV2 && !native ? (
-          // The new plans have their own screen, with the prices and the buttons.
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-role-head text-ink">
-                {t(user.proTrialEndsAt ? "billing.plan.pro.name" : "billing.plan.free.name")}
-              </p>
-              <p className="mt-0.5 text-role-body text-ink-2">
-                {t("proOffer.priceLine", { price: proPrice(false) })}
-              </p>
-            </div>
-            <Link
-              href="/billing"
-              className="focus-ring inline-flex min-h-11 items-center rounded-control border border-hairline-control px-4 text-role-label font-medium text-ink hover:bg-hover"
-            >
-              {t("taste.seePro")}
-            </Link>
-          </div>
         ) : (
           <div>
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-role-head text-ink">Klorn Pro</p>
               <p className="text-role-body text-ink-mid">
-                <span className="text-role-title font-bold text-ink">
-                  {native ? price : <ProWebPrice />}
-                </span>
+                <span className="text-role-title font-bold text-ink">{price}</span>
                 {t("billing.plan.pro.period")}
               </p>
             </div>
             <p className="mt-1 text-role-caption text-ink-dim">
-              {freeUntil
-                ? t("billing.trial.note", { time: freeUntil })
-                : t("proOffer.priceLine", { price })}
+              {t("subscription.trialTerms", { price })}
             </p>
             <ul className="mt-4 space-y-2">
               {VALUE_PROPS.map((prop) => (
@@ -201,17 +183,13 @@ export function SubscriptionSection() {
             ) : (
               <button
                 type="button"
-                onClick={native ? startAppPurchase : () => void checkout.start()}
+                onClick={native ? startAppPurchase : startWebTrial}
                 // Web: wait for the subscription state — a past_due account
                 // looks FREE until it arrives.
-                disabled={loading || checkout.busy || (!native && !subscriptionLoaded)}
+                disabled={loading || (!native && !subscriptionLoaded)}
                 className="glow-primary ease-strong mt-5 flex min-h-11 w-full items-center justify-center rounded-control bg-accent-solid text-role-label font-semibold text-accent-solid-ink transition duration-150 hover:bg-accent-solid-hover active:scale-[0.97] disabled:opacity-50"
               >
-                {checkout.busy
-                  ? checkout.busyLabel
-                  : loading
-                    ? t("subscription.starting")
-                    : t("billing.getPro")}
+                {loading ? t("subscription.starting") : t("billing.startTrial")}
               </button>
             )}
           </div>

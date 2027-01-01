@@ -272,7 +272,6 @@ async function completeWith(
     ...(options.userId && options.reserved ? { reserved: options.reserved } : {}),
     ...(options.credentials ? { credentials: options.credentials } : {}),
     ...(options.noWait ? { noWait: true } : {}),
-    work: "sorting",
     onServed: (s) => {
       served = s;
     },

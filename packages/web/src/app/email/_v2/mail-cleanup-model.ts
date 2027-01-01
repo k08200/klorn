@@ -401,7 +401,6 @@ export function failureKey(failures: readonly ActionFailure[]): string {
 }
 
 const ERROR_KEYS: Record<string, string> = {
-  WEEKLY_TASTE_USED: "taste.usedUp",
   NOT_NARROWED: "mailClean.error.notNarrowed",
   PUBLIC_DOMAIN: "mailClean.error.publicDomain",
   INVALID_SELECTOR: "mailClean.error.invalid",

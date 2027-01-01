@@ -14,8 +14,6 @@
 
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { ENTITLEMENT_REQUIRED_BODY } from "../billing/entitlement-guard.js";
-import { isOnNewFree } from "../billing/plan-holder.js";
 import { MAIL_AUTO_TIDY_FLAG, mailAutoTidyLive } from "../config.js";
 import {
   chooseSender,
@@ -68,15 +66,10 @@ export async function mailTidyRoutes(app: FastifyInstance) {
       schema: { body: settingsBody },
       config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
     },
-    async (request, reply) => {
-      const userId = getUserId(request);
-      const change = request.body as Partial<TidySettings>;
-      // Turning it off is always possible; tidying by itself is not on Free.
-      if ((change.promotions || change.codes) && (await isOnNewFree(userId))) {
-        return reply.code(403).send({ success: false, ...ENTITLEMENT_REQUIRED_BODY });
-      }
-      return { success: true, data: await setTidySettings(userId, change) };
-    },
+    async (request) => ({
+      success: true,
+      data: await setTidySettings(getUserId(request), request.body as Partial<TidySettings>),
+    }),
   );
 
   app.post(

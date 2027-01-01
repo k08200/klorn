@@ -32,7 +32,6 @@ import {
 import { capCodeForMessage, capTurnFrom, type DailyCapCode } from "./daily-cap";
 import { queryKeys } from "./query-keys";
 import { captureClientError } from "./sentry";
-import { isTasteUsed } from "./taste-notice";
 
 export interface ConversationSummary {
   id: string;
@@ -141,8 +140,7 @@ async function runTurn(
     // Never eat the user's words: put the failed message back in the box.
     updateChatSession((prev) => ({
       input: prev.input.trim() ? prev.input : text,
-      // A used-up week is no failure: the notice says it.
-      sendError: !isTasteUsed(err),
+      sendError: true,
     }));
     onSendError?.();
     // The server may have stored the message before failing: show what it has.

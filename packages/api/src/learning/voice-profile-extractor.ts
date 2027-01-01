@@ -283,12 +283,7 @@ Return exactly this JSON shape:
       // Same credential path as every other surface: the paid-plan BYOK check
       // and decrypt-failure fallback live there (getUserLlmCredentials is
       // total — it never throws).
-      {
-        credentials: await getUserLlmCredentials(userId),
-        userId,
-        priority: "background",
-        work: "drafts",
-      },
+      { credentials: await getUserLlmCredentials(userId), userId, priority: "background" },
     );
 
     const raw = res.choices[0]?.message?.content || "";

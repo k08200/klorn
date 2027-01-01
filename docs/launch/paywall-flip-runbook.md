@@ -40,9 +40,9 @@ price). The other active billing mechanism is the per-user daily LLM cost cap.
 
 | # | Decision | Where it lands |
 |---|----------|----------------|
-| D1 | **Final price — LOWERED 2027-01-01: `$19.99` web; `$34.99` native unchanged** (web was `$29.99` from 2026-10-14, `$8.99` before). The web number's single source of truth is `packages/web/src/lib/pricing.ts` (`PRO_PRICE_WEB`); quote it from there, never inline. UI copy reads it from `pricing.ts`. The payment provider price/offering must charge exactly these amounts. | Provider dashboard price/offering (UI already aligned) |
+| D1 | **Final price — RAISED 2026-10-14: `$29.99` web / `$34.99` native** (was `$8.99`/`$9.99`, live-verified 2026-08-22). The web number's single source of truth is `packages/web/src/lib/pricing.ts` (`PRO_PRICE_WEB`); quote it from there, never inline. UI copy reads it from `pricing.ts`. The payment provider price/offering must charge exactly these amounts. | Provider dashboard price/offering (UI already aligned) |
 | D2 | **Free-tier daily AI budget.** `FREE_DAILY_COST_CAP_CENTS` (default 10¢/day) bounds free-user COGS once the paywall is on. | Render env |
-| D3 | **Trial length.** No price carries a trial. Every account gets Pro once for `PRO_TRIAL_DAYS` (default 14), without a card, while `PRO_TRIAL_ENABLED` is on; `TRIAL_DAILY_COST_CAP_CENTS` bounds its AI. The public pages say the default: `.github/scripts/set-trial-length.mjs` changes both. | API env |
+| D3 | **Trial length.** `TRIAL_DAYS` (default 7) drives the Stripe path and the paywall copy; on Paddle the trial lives on the price itself — keep both at 7 days. | Render env + Paddle price |
 | D4 | **Web payment provider — DECIDED 2026-07-06: Paddle** (merchant of record — Paddle is the legal seller, so no Korean business registration is needed; individual/sole-trader onboarding with identity verification only). The integration is fully coded and inert until `PADDLE_*` env is set. Stripe code remains as the dormant alternative for a future entity. | Paddle account (founder) + `PADDLE_*` env on Render |
 
 ## 1. Provider setup (no user impact — do any time before flip)
@@ -51,8 +51,9 @@ price). The other active billing mechanism is the per-user daily LLM cost cap.
 1. Sign up at paddle.com as an individual/sole trader (identity + product/domain
    review; approval can take a few days — start early). A sandbox account is
    separate and instant; use it for the end-to-end test first.
-2. Create the Pro product + recurring Price at the D1 amount (`$19.99`/mo),
-   **without a trial** on it.
+2. Create the Pro product + recurring Price at the D1 amount (`$29.99`/mo) with
+   a **7-day trial configured on the price** (the code does not pass a trial —
+   Paddle applies the price's own trial).
 3. Checkout settings → set the **default payment link** domain (app.klorn.ai).
    Without it Paddle returns no checkout URL and `/api/billing/checkout` fails
    loud with a message saying exactly this.
@@ -129,7 +130,7 @@ issue and no app change will fix it.
 
 **RevenueCat (iOS/Android IAP)**
 1. Create the RevenueCat project, attach the App Store / Play apps, and create
-   the offering matching D1 pricing (no intro offer).
+   the offering matching D1 pricing (with the intro offer mirroring `TRIAL_DAYS`).
 2. Add a webhook → `https://<api-host>/api/webhook/revenuecat` with a generated
    shared secret in the Authorization header.
 3. Set `REVENUECAT_WEBHOOK_AUTH` (same secret) on Render.
@@ -202,7 +203,7 @@ On Render (API service), set — in one deploy:
 ```
 PAYWALL_ENABLED=true
 FREE_DAILY_COST_CAP_CENTS=10   # or D2 value
-PRO_TRIAL_ENABLED=true         # the free days, D3
+TRIAL_DAYS=7                   # or D3 value
 ```
 
 Also delete `BETA_AUTO_PRO_ENABLED` and `BETA_AUTO_PRO_LIMIT` from the Render

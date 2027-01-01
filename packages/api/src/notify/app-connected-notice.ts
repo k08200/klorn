@@ -43,14 +43,18 @@ export const APP_CONNECTED_COPY: Record<NotificationLanguage, AppConnectedCopy> 
     title: (app) => `${app} is now connected to Klorn`,
     body: (canWrite) =>
       `It can read your mail and calendar through Klorn.${
-        canWrite ? " It can also mark mail read, create reply drafts and change lanes." : ""
+        canWrite
+          ? " It can also mark mail read, create reply drafts and change how mail is sorted."
+          : ""
       } If you didn't connect it, disconnect it in the Klorn web app, under Settings → Integrations.`,
   },
   ko: {
     title: (app) => `${app} 앱이 Klorn에 연결됐어요`,
     body: (canWrite) =>
       `이제 이 앱이 Klorn을 통해 메일과 캘린더를 읽을 수 있어요.${
-        canWrite ? " 메일을 읽음으로 표시하고, 답장 초안을 만들고, 레인을 바꿀 수도 있어요." : ""
+        canWrite
+          ? " 메일을 읽음으로 표시하고, 답장 초안을 만들고, 메일 분류를 바꿀 수도 있어요."
+          : ""
       } 직접 연결한 게 아니라면 Klorn 웹 앱의 설정 → 연동에서 연결을 해제하세요.`,
   },
   zh: {

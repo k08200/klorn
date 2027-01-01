@@ -312,6 +312,7 @@ export async function sendReplyToEmail(input: ReplySendInput): Promise<ReplySend
       sentAt: new Date(),
       inbox: dbEmail.linkedInboxAccountId ?? "primary",
       origin: "user",
+      text: body,
     });
     // A reply that promises something ("I'll send it Thursday") is a new
     // commitment the user owes (DUE_DIGEST; off: no query). Never rejects.

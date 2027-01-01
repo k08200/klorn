@@ -143,11 +143,6 @@ vi.mock("../billing/entitlement-guard.js", () => ({
   requireEntitled: vi.fn(async () => {}),
   requireOwnSend: vi.fn(async () => {}),
   requireAppAccess: vi.fn(async () => {}),
-  requireTaste: () => async () => {},
-  requirePaidUntilNewPlans: async () => {},
-  requireSendOnNewPlans: async () => {},
-  onlyWhatIsThere: () => false,
-  askedFor: () => true,
 }));
 vi.mock("../mail/list-unsubscribe.js", async (importOriginal) => {
   const original = await importOriginal<typeof import("../mail/list-unsubscribe.js")>();

@@ -66,8 +66,6 @@ export function senderUnsubscribeErrorKey(err: unknown): string {
       return "senderUnsubscribe.error.noInfo";
     case "NOT_FOUND":
       return "senderUnsubscribe.error.notFound";
-    case "WEEKLY_TASTE_USED":
-      return "taste.usedUp";
     case "CANNOT_SEND":
       return "senderUnsubscribe.error.cannotSend";
     case "RECIPIENT_CHANGED":

@@ -426,11 +426,6 @@ export async function dropAllClients(graceMs = 1_000): Promise<void> {
   for (const ws of wss.clients) ws.terminate();
 }
 
-/** Everybody who has Klorn open somewhere, once each. */
-export function openUserIds(): string[] {
-  return [...new Set([...clients.values()].map((client) => client.userId))];
-}
-
 /** Get count of connected clients */
 export function getClientCount(userId?: string): number {
   if (!userId) return clients.size;

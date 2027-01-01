@@ -73,7 +73,7 @@ From [klorn.ai/pricing](https://klorn.ai/pricing/):
 | Plan | Price | Mailboxes |
 | --- | --- | --- |
 | **Free** | $0 | One mailbox |
-| **Pro** | $19.99 a month (USD). Every account starts with 14 days of Pro, free and without a card | More than one; each mailbox is connected separately |
+| **Pro** | $29.99 a month (USD), with a 7-day trial | More than one; each mailbox is connected separately |
 
 AI that runs on Klorn's key has a daily spending limit for each account, and Free accounts get a smaller one ([`cost-guard.ts`](packages/api/src/billing/cost-guard.ts)). The limit resets at 00:00 UTC. Until then, sorting falls back to keyword rules. If you save your own API key, calls past the limit run on your key alone.
 

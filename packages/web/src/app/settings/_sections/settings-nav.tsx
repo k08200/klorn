@@ -2,12 +2,10 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { Icon, Icons } from "../../../components/icons";
 import Button from "../../../components/ui/button";
 import { useT } from "../../../lib/i18n";
 import {
   matchSettingsSections,
-  SETTINGS_INDEX,
   SETTINGS_SECTIONS,
   SETTINGS_V3_GROUPS,
   type SettingsSectionId,
@@ -47,20 +45,15 @@ function Chevron({ open }: { open: boolean }) {
  * SHELL_V3 (`v3`): the sections are grouped (You · Mail & AI · Workspace,
  * shell-ia.md §6.1) and a search field above them narrows the list to the
  * sections whose name or contents match.
- *
- * `pages`: on a phone the list is a page of its own at `/settings`, in paper
- * cards, and every other page has a link back to it in place of the picker.
  */
 export function SettingsNav({
   pathname,
   showTeam,
   v3 = false,
-  pages = false,
 }: {
   pathname: string;
   showTeam: boolean;
   v3?: boolean;
-  pages?: boolean;
 }) {
   const { t } = useT();
   const [open, setOpen] = useState(false);
@@ -83,8 +76,6 @@ export function SettingsNav({
   const current = offered.find((id) => settingsSectionHref(id) === pathname);
   const currentLabel = current ? t(sectionLabelKey(current)) : t("settings.title");
 
-  const list = pages && pathname === SETTINGS_INDEX;
-
   const link = (id: SettingsSectionId) => {
     const href = settingsSectionHref(id);
     const active = href === pathname;
@@ -98,10 +89,9 @@ export function SettingsNav({
             active
               ? "bg-selected font-medium text-accent-deep"
               : "text-ink-2 hover:bg-hover hover:text-ink"
-          } ${list ? "max-md:min-h-13 max-md:justify-between max-md:rounded-none max-md:px-4 max-md:text-role-body max-md:text-ink" : ""}`}
+          }`}
         >
           {t(sectionLabelKey(id))}
-          {list && <Icon icon={Icons.disclosure} size={16} className="text-ink-3 md:hidden" />}
         </Link>
       </li>
     );
@@ -111,38 +101,23 @@ export function SettingsNav({
     <nav
       aria-label={t("settings.nav.label")}
       data-settings-nav=""
-      className={`mb-6 md:sticky md:top-6 md:mb-0 ${pages ? "md:w-60" : "md:w-56"} md:shrink-0 md:self-start`}
+      className="mb-6 md:sticky md:top-6 md:mb-0 md:w-56 md:shrink-0 md:self-start"
     >
-      {list ? (
-        <h1 className="mb-2 px-1 text-role-head text-ink">{t("settings.title")}</h1>
-      ) : (
-        <p className="mb-2 hidden px-3 text-role-head text-ink md:block">{t("settings.title")}</p>
-      )}
-      {pages && !list && (
-        <Link
-          href={SETTINGS_INDEX}
-          className="focus-ring -ml-1 inline-flex min-h-11 items-center gap-1 rounded-control pr-3 text-role-label text-accent-deep md:hidden"
-        >
-          <Icon icon={Icons.back} size={20} />
-          {t("settings.title")}
-        </Link>
-      )}
-      {!pages && (
-        <Button
-          variant="secondary"
-          aria-expanded={open}
-          aria-controls={LIST_ID}
-          onClick={() => setOpen((value) => !value)}
-          className="w-full md:hidden"
-        >
-          <span className="min-w-0 flex-1 truncate text-left">
-            <span className="sr-only">{t("settings.nav.label")}: </span>
-            {currentLabel}
-          </span>
-          <Chevron open={open} />
-        </Button>
-      )}
-      <div id={LIST_ID} className={`${list || open ? "mt-2" : "hidden"} md:mt-0 md:block`}>
+      <p className="mb-2 hidden px-3 text-role-head text-ink md:block">{t("settings.title")}</p>
+      <Button
+        variant="secondary"
+        aria-expanded={open}
+        aria-controls={LIST_ID}
+        onClick={() => setOpen((value) => !value)}
+        className="w-full md:hidden"
+      >
+        <span className="min-w-0 flex-1 truncate text-left">
+          <span className="sr-only">{t("settings.nav.label")}: </span>
+          {currentLabel}
+        </span>
+        <Chevron open={open} />
+      </Button>
+      <div id={LIST_ID} className={`${open ? "mt-2" : "hidden"} md:mt-0 md:block`}>
         {v3 ? (
           <>
             <search className="mb-3 block">
@@ -176,14 +151,7 @@ export function SettingsNav({
                   >
                     {t(group.labelKey)}
                   </p>
-                  <ul
-                    aria-labelledby={headingId}
-                    className={
-                      list
-                        ? "max-md:divide-y max-md:divide-hairline max-md:overflow-hidden max-md:rounded-[20px] max-md:border max-md:border-hairline max-md:bg-surface-panel md:space-y-1"
-                        : "space-y-1"
-                    }
-                  >
+                  <ul aria-labelledby={headingId} className="space-y-1">
                     {ids.map(link)}
                   </ul>
                 </div>

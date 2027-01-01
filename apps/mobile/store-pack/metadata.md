@@ -23,7 +23,7 @@ Grounded in the repo:
 
 Rules this copy follows: no "only / first / unique / best" claims, no numbers
 that cannot be checked, no price (the store shows the price from the
-subscription product itself; the landing's Pro price is $19.99/mo on `main`,
+subscription product itself; the landing's Pro price is $29.99/mo on `main`,
 but App Store / Play prices are set per storefront in the consoles), and no
 feature that is dark in production.
 

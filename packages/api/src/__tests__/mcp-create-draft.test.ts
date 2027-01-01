@@ -68,7 +68,7 @@ function fakeActions(provider = "GOOGLE", overrides: ActionOverrides = {}) {
       success: true,
       draftId: "draft-1",
       messageId: "msg-1",
-      url: "https://mail.google.com/mail/?authuser=me%40example.com#drafts",
+      url: "https://mail.google.com/mail/u/0/#drafts",
     })),
     getReplyHeaders: vi.fn(async () => ({
       messageId: "<orig@mail.example>",

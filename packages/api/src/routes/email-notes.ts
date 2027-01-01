@@ -7,7 +7,6 @@
 import type { MailNotesResponse } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { isOnNewFree } from "../billing/plan-holder.js";
 import { mailNotesLive, mailNotesOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { mailNotesFor } from "../mail/mail-notes.js";
@@ -47,9 +46,7 @@ export async function emailNotesRoutes(app: FastifyInstance) {
         },
       });
       if (!mail) return reply.code(404).send({ error: "Email not found" } as never);
-      const notes = await mailNotesFor(userId, mail);
-      if (notes.bill === null || !(await isOnNewFree(userId))) return notes;
-      return { ...notes, bill: null, billWentUp: true };
+      return mailNotesFor(userId, mail);
     },
   );
 }

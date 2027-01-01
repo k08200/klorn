@@ -27,6 +27,7 @@ import { type db, INTERACTIVE_TX_OPTIONS, prisma } from "./db.js";
 import { forgetModelReads } from "./mail/quote-request-model-queue.js";
 import { forgetThreadChecks } from "./mail/today-customer-replies.js";
 import { forgetValueAsks } from "./mail/value-ask-queue.js";
+import { forgetReadings } from "./mail-state/reading-queue.js";
 import { handOverOrgBeforeAccountDeletion } from "./org/account-deletion.js";
 import { DATA_WIPE_FENCE_MS, rememberDataWipe } from "./privacy/data-wipe-fence.js";
 import { purgeUserData, revokeUserAccess } from "./purge-user-data.js";
@@ -65,6 +66,7 @@ export async function deleteUserAndAllData(userId: string): Promise<void> {
   // after the deletion, for what a Today load queued in between.
   forgetModelReads(userId);
   forgetValueAsks(userId);
+  forgetReadings(userId);
   forgetThreadChecks(userId);
   await purgeUserObjects(userId);
   const grants = await googleGrantsBeforeRemoval(userId);
@@ -82,6 +84,7 @@ export async function deleteUserAndAllData(userId: string): Promise<void> {
   ]);
   forgetModelReads(userId);
   forgetValueAsks(userId);
+  forgetReadings(userId);
   forgetThreadChecks(userId);
   // The account is gone: revoke its Google grants at Google (best effort, with
   // retries, not awaited, so Google's latency never holds the request).
@@ -182,6 +185,7 @@ export async function purgeAllUserData(userId: string): Promise<DataWipeOutcome>
   rememberDataWipe(userId, { purgedAt: null, fenceUntil: null });
   forgetModelReads(userId);
   forgetValueAsks(userId);
+  forgetReadings(userId);
   forgetThreadChecks(userId);
   // Access is cut off in Klorn; revoke the grants at Google too (best effort,
   // with retries, not awaited: the purge must not wait on Google).
@@ -239,6 +243,7 @@ export async function finishDataWipe(userId: string): Promise<FinishOutcome> {
   rememberDataWipe(userId, stamped);
   forgetModelReads(userId);
   forgetValueAsks(userId);
+  forgetReadings(userId);
   forgetThreadChecks(userId);
   return "purged";
 }

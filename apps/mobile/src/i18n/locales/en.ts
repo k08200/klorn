@@ -1209,7 +1209,8 @@ export const en = {
   "accounts.add.inBrowserBody": "When you're done there, Klorn picks it up and comes back here.",
   "accounts.add.startFailed": "Couldn't start connecting. Try again.",
   "accounts.add.needsPro": "Another account needs Pro.",
-  "accounts.betaNote": "Mail is read, and some actions aren't available yet.",
+  "accounts.betaNote":
+    "Mail is read, and some actions aren't available yet.",
   "accounts.reconnectNote": "Klorn lost access to this account. Reconnect it to keep it in sync.",
   "accounts.reconnect": "Reconnect",
   "accounts.disconnect.button": "Disconnect",
@@ -1317,7 +1318,6 @@ export const en = {
   "plans.current": "Current plan",
   "plans.name.free": "Free",
   "plans.name.pro": "Pro",
-  "plans.name.max": "Max",
   "plans.name.team": "Team",
   "plans.name.enterprise": "Enterprise",
   "plans.renewsOn": "Renews on {date}",
@@ -1407,7 +1407,6 @@ export const en = {
   "sidebar.team.error": "Couldn't load your team.",
   "sidebar.plan.FREE": "Free plan",
   "sidebar.plan.PRO": "Pro plan",
-  "sidebar.plan.MAX": "Max plan",
   "sidebar.plan.TEAM": "Team plan",
   "sidebar.plan.ENTERPRISE": "Enterprise plan",
   "sidebar.profile.org": "{role} · {org}",
@@ -1417,10 +1416,6 @@ export const en = {
   "sidebar.menu.planUsage": "Plan & usage",
   "sidebar.menu.help": "Help",
   "sidebar.menu.logout": "Log out",
-  "taste.drafts":
-    "This week's free AI drafts are used up. You get new ones next Monday. With Pro they are not counted.",
-  "taste.questions":
-    "This week's free questions are used up. Your message is back in the box: you can ask again next Monday. With Pro questions are not counted.",
 } as const satisfies Record<string, string>;
 
 export type MessageKey = keyof typeof en;

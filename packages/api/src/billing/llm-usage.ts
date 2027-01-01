@@ -135,32 +135,6 @@ export function estimatePrebillCents(model: string): number {
   );
 }
 
-/** UTF-8 bytes per token: about three, in English and in Korean alike. */
-const BYTES_PER_TOKEN = 3;
-/** An attached picture or page, whatever its size in base64. */
-const TOKENS_PER_ATTACHMENT = 5000;
-
-/**
- * The most a call can cost, before it is made: its whole text, and every output
- * token it may use. For a dear model one request can be a tenth of a week, so
- * openai.ts holds this against what is left of the week instead of finding out
- * afterwards.
- */
-export function estimateCallCents(
-  model: string,
-  call: { text: string; maxOutputTokens: number },
-): number {
-  let attachments = 0;
-  const text = call.text.replace(/data:[a-z0-9.+/-]+;[^"\\]*/gi, () => {
-    attachments += 1;
-    return "";
-  });
-  const prompt = Math.ceil(Buffer.byteLength(text) / BYTES_PER_TOKEN);
-  return usdToFractionalCents(
-    estimateModelCostUsd(model, prompt + attachments * TOKENS_PER_ATTACHMENT, call.maxOutputTokens),
-  );
-}
-
 /**
  * Post-call settlement: once a response carries real token counts, charge
  * the cost ledgers the difference between the actual model cost and what

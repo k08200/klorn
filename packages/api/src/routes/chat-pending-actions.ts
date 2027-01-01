@@ -29,13 +29,8 @@ import type { ChatSendContext } from "../agentcore/chat-send-account.js";
 import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js";
 import { isUndoProposal } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
-import {
-  requireAppAccess,
-  requireEntitled,
-  requireOwnSend,
-  requirePaidUntilNewPlans,
-} from "../billing/entitlement-guard.js";
-import { PAYWALL_ENABLED, plansV2OpenTo } from "../config.js";
+import { requireAppAccess, requireEntitled } from "../billing/entitlement-guard.js";
+import { PAYWALL_ENABLED } from "../config.js";
 import { db, INTERACTIVE_TX_OPTIONS, prisma } from "../db.js";
 import {
   type ActionReceipt,
@@ -46,7 +41,6 @@ import {
 import { upsertAttentionForPendingAction } from "../judge/attention-mirror.js";
 import { noteReplyIfSent } from "../judge/user-outcome.js";
 import { recipientFromToolArgs, recordFeedback } from "../learning/feedback.js";
-import { sendNoRoom, takeSendRoom } from "../mail/free-send-limit.js";
 import { chatSendHoldUntil, scheduleHeldChatSend } from "../mail/send-queue.js";
 import { logDbFailure } from "../report-db-failure.js";
 
@@ -233,11 +227,7 @@ const RETIRED_AGENT_MAIL_TOOL =
  * why, not a Pro wall. The name is read from the caller's OWN row only, so
  * another user's id cannot borrow the exemption. Pre-launch it is a no-op like
  * requireEntitled, with no extra read.
- *
- * Under the new plans (PLANS_V2_ENABLED) Free also approves what it may do by
- * hand: a mail within its daily send limit, and an event.
  */
-const EVENT_TOOLS: ReadonlySet<string> = new Set(["create_event", "delete_event"]);
 async function requireEntitledUnlessRetiredProposal(request: FastifyRequest, reply: FastifyReply) {
   if (!PAYWALL_ENABLED) return;
   const { actionId } = request.params as { actionId: string };
@@ -246,18 +236,7 @@ async function requireEntitledUnlessRetiredProposal(request: FastifyRequest, rep
     select: { toolName: true },
   });
   if (isUndoProposal(own?.toolName) || isRetiredAgentMailTool(own?.toolName)) return;
-  if (own?.toolName && plansV2OpenTo(getUserId(request))) {
-    if (own.toolName === "send_email") return requireOwnSend(request, reply);
-    if (EVENT_TOOLS.has(own.toolName)) return requirePaidUntilNewPlans(request, reply);
-  }
   return requireEntitled(request, reply);
-}
-
-/** How many people a proposed mail goes to. */
-function recipientsOf(toolArgs: Record<string, unknown>): number {
-  const lists = [toolArgs.to, toolArgs.cc, toolArgs.bcc];
-  const all = lists.flatMap((list) => (Array.isArray(list) ? list : String(list ?? "").split(",")));
-  return Math.max(1, all.filter((address) => String(address).trim() !== "").length);
 }
 
 export async function chatRoutes(app: FastifyInstance) {
@@ -441,13 +420,6 @@ export async function chatRoutes(app: FastifyInstance) {
         confirmed !== null && draftVersion(action.toolName, args) !== confirmed;
       if (isAnotherDraft(toolArgs)) return reply.code(409).send(DRAFT_CHANGED);
 
-      // Only a marked Free sender takes room (billing/own-send.ts).
-      const taken = await takeSendRoom(request, {
-        recipients: recipientsOf(toolArgs),
-        hold: false,
-      });
-      if (!taken.ok) return sendNoRoom(reply, taken);
-
       // Undo send (MAIL_V3, mail/send-queue.ts): a send_email is held for the
       // user's delay — written due at the end of the hold, run then, and
       // cancellable until then. null (MAIL_V3 closed: always) = run now, as before.
@@ -517,12 +489,10 @@ export async function chatRoutes(app: FastifyInstance) {
         // Interactive form required (the claim's count gates the enqueue); pool-sized options per #845.
         claimed = await prisma.$transaction(claim, INTERACTIVE_TX_OPTIONS);
       } catch (err) {
-        await taken.room.giveBack();
         if (err instanceof DraftChangedError) return reply.code(409).send(DRAFT_CHANGED);
         throw err;
       }
       if (!claimed) {
-        await taken.room.giveBack();
         return reply
           .code(409)
           .send(

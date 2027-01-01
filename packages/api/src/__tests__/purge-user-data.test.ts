@@ -156,11 +156,9 @@ describe("purgeUserData covers every user-scoped model (schema-driven guard)", (
   // Rows that stay with the account on a data wipe, each for a reason. A new
   // model with a userId must be purged or listed here, or this test fails.
   const KEPT_WITH_ACCOUNT: Record<string, string> = {
-    extraUsagePurchase: "extra AI usage the kept account paid for: a transaction id and an amount",
     userIdentity: "sign-in methods: deleting them locks the user out of the kept account",
     storagePurge: "the durable queue that deletes the user's stored objects: must survive",
     apiKey: "revoked (updateMany), never deleted, so audit rows keep their key",
-    aiLimitAudit: "who set the limit the kept account still has: ids and amounts, no content",
     dataWipe: "the data-wipe fence's record: it must outlive the purge it describes",
     klornAddress:
       "the account's Klorn address: deleting it would let the handle be issued again (L5)",

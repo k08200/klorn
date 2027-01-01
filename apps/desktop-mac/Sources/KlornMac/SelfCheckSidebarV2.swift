@@ -262,7 +262,7 @@ private func sidebarV2StringChecks(_ check: (String, Bool) -> Void, sourceDir: U
         "sidebar.v2.accounts.manage", "sidebar.v2.accounts.open", "sidebar.v2.accounts.closed", "sidebar.v2.team.members", "sidebar.v2.team.you", "sidebar.v2.team.owner",
         "sidebar.v2.team.member", "sidebar.v2.team.sharing", "sidebar.v2.team.notSharing", "sidebar.v2.team.invite",
         "sidebar.v2.team.settings", "sidebar.v2.team.privacy", "sidebar.v2.team.error", "sidebar.v2.retry",
-        "sidebar.v2.plan.FREE", "sidebar.v2.plan.PRO", "sidebar.v2.plan.MAX", "sidebar.v2.plan.TEAM", "sidebar.v2.plan.ENTERPRISE",
+        "sidebar.v2.plan.FREE", "sidebar.v2.plan.PRO", "sidebar.v2.plan.TEAM", "sidebar.v2.plan.ENTERPRISE",
         "sidebar.v2.profile.org", "sidebar.v2.profile.menu.a11y", "sidebar.v2.menu.planUsage", "sidebar.v2.menu.help",
     ]
     check("strings: every sidebar v2 key is in every catalogue",

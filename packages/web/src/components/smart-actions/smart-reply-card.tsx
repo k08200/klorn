@@ -14,7 +14,6 @@ import { isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
-import { isTasteUsed } from "../../lib/taste-notice";
 import { SendWaiting } from "../mail/send-waiting";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import Button from "../ui/button";
@@ -56,11 +55,7 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
   const shown = draft.data;
   if (!shown) {
     if (draft.isError) {
-      if (isEntitlementRefusal(draft.error))
-        return <ProFeatureNotice messageKey="proOffer.replyDrafts" className="mt-2" />;
-      if (isTasteUsed(draft.error)) {
-        return <p className="mt-2 text-role-body text-ink-2">{t("taste.usedUp")}</p>;
-      }
+      if (isEntitlementRefusal(draft.error)) return <ProFeatureNotice className="mt-2" />;
       return (
         <p className="mt-2 text-state-danger-ink" role="alert">
           {t("smartActions.reply.draftError")}
@@ -121,7 +116,7 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
       <p className="mt-2 text-role-caption text-ink-mid">{t("smartActions.reply.approval")}</p>
       {send.isError &&
         (isEntitlementRefusal(send.error) ? (
-          <ProFeatureNotice messageKey="proOffer.replyDrafts" className="mt-2" />
+          <ProFeatureNotice className="mt-2" />
         ) : (
           <p className="mt-2 text-state-danger-ink" role="alert">
             {t(replySendErrorKey(send.error))}

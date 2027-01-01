@@ -37,15 +37,6 @@ export const PLANS = {
     tokenLimit: 10_000_000,
     deviceLimit: 3,
   },
-  // Above Pro: more AI a week and the largest model (billing/plan-policy.ts).
-  MAX: {
-    name: "Max",
-    priceId: process.env.STRIPE_MAX_PRICE_ID || "",
-    testLimit: 500,
-    messageLimit: 6000,
-    tokenLimit: 30_000_000,
-    deviceLimit: 3,
-  },
   TEAM: {
     name: "Team",
     priceId: process.env.STRIPE_TEAM_PRICE_ID || "",
@@ -143,34 +134,67 @@ const FREE_FEATURES: FeatureKey[] = PAYWALL_ENABLED
       "pattern_learning",
     ];
 
-// Every paid plan has every paid feature. They differ in the amount of AI and in
-// the models. TEAM is also what a Klorn Teams seat resolves to (org/effective-tier.ts).
-const PAID_FEATURES: readonly FeatureKey[] = [
-  "email_read",
-  "email_write",
-  "calendar_read",
-  "calendar_create",
-  "calendar_write",
-  "autonomous_agent",
-  "agent_mode_auto",
-  "daily_briefing",
-  "email_auto_classify",
-  "email_auto_reply",
-  "pattern_learning",
-  "web_search",
-  "write_document",
-  "slack",
-  "notion",
-  "meeting_tools",
-  "multi_account",
-];
-
 export const PLAN_FEATURES: Record<string, Set<FeatureKey>> = {
   FREE: new Set<FeatureKey>(FREE_FEATURES),
-  PRO: new Set(PAID_FEATURES),
-  MAX: new Set(PAID_FEATURES),
-  TEAM: new Set(PAID_FEATURES),
-  ENTERPRISE: new Set(PAID_FEATURES),
+  // PRO now includes every paid feature (TEAM tier merged in). TEAM key retained
+  // only for existing subscribers on the legacy price; new signups go to PRO.
+  PRO: new Set<FeatureKey>([
+    "email_read",
+    "email_write",
+    "calendar_read",
+    "calendar_create",
+    "calendar_write",
+    "autonomous_agent",
+    "agent_mode_auto",
+    "daily_briefing",
+    "email_auto_classify",
+    "email_auto_reply",
+    "pattern_learning",
+    "web_search",
+    "write_document",
+    "slack",
+    "notion",
+    "meeting_tools",
+    "multi_account",
+  ]),
+  TEAM: new Set<FeatureKey>([
+    "email_read",
+    "email_write",
+    "calendar_read",
+    "calendar_create",
+    "calendar_write",
+    "autonomous_agent",
+    "agent_mode_auto",
+    "daily_briefing",
+    "email_auto_classify",
+    "email_auto_reply",
+    "pattern_learning",
+    "web_search",
+    "write_document",
+    "slack",
+    "notion",
+    "meeting_tools",
+    "multi_account",
+  ]),
+  ENTERPRISE: new Set<FeatureKey>([
+    "email_read",
+    "email_write",
+    "calendar_read",
+    "calendar_create",
+    "calendar_write",
+    "autonomous_agent",
+    "agent_mode_auto",
+    "daily_briefing",
+    "email_auto_classify",
+    "email_auto_reply",
+    "pattern_learning",
+    "web_search",
+    "write_document",
+    "slack",
+    "notion",
+    "meeting_tools",
+    "multi_account",
+  ]),
 };
 
 /** Check if a plan has a specific feature. ADMIN role bypasses all gates. */
@@ -181,12 +205,9 @@ export function planHasFeature(plan: string, feature: FeatureKey, role?: string)
   return features.has(feature);
 }
 
-/** Every plan above Free, bought or given by an admin. */
-export const PAID_PLANS: ReadonlySet<string> = new Set(["PRO", "MAX", "TEAM", "ENTERPRISE"]);
-
 /**
  * True if the user may use any paid feature — i.e. is on a paid/trialing/comped
- * plan (PRO/MAX/TEAM/ENTERPRISE), or is an admin. The single gate behind BYOK and
+ * plan (PRO/TEAM/ENTERPRISE), or is an admin. The single gate behind BYOK and
  * other subscriber-only capabilities. When the paywall is OFF (pre-launch) this
  * is always true, so nothing is gated until launch flips PAYWALL_ENABLED.
  * Comped accounts work for free: an admin sets `plan` to a paid tier from
@@ -195,7 +216,7 @@ export const PAID_PLANS: ReadonlySet<string> = new Set(["PRO", "MAX", "TEAM", "E
 export function isEntitled(plan: string, role?: string): boolean {
   if (!PAYWALL_ENABLED) return true;
   if (role === "ADMIN") return true;
-  return PAID_PLANS.has(plan);
+  return plan === "PRO" || plan === "TEAM" || plan === "ENTERPRISE";
 }
 
 /**

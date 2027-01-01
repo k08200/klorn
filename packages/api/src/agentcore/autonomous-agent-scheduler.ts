@@ -192,7 +192,6 @@ async function runAgentTick() {
       // Opt-in is explicit here: a missing flag means OFF (classify-only default).
       // effective-tier: resolved (userPlanMap holds effectivePlansOrOwn)
       const eligibility = resolveAgentEligibility({
-        userId: cfg.userId as string,
         autonomousAgent: cfg.autonomousAgent as boolean | null | undefined,
         agentMode: cfg.agentMode,
         plan: userEntry?.plan || "FREE",

@@ -4,7 +4,7 @@
  * receipt hash, and the Subscriptions read rates. No React, no DOM.
  */
 import type { EmailListItem, FirewallResponse, InboxOption, LiveTier } from "@klorn/contract";
-import { isApiError, isEntitlementRefusal, isTasteUsed } from "../../api/client";
+import { isApiError, isEntitlementRefusal } from "../../api/client";
 import type { EmailSubscriptionWire } from "../../api/wire";
 import type { MessageKey } from "../../i18n";
 import { senderLabel } from "./lane-sheet-model";
@@ -133,8 +133,6 @@ export function draftErrorKey(err: unknown): MessageKey {
   if (isApiError(err) && err.isOffline) return "reader.draft.offline";
   if (isApiError(err) && err.status === 429) return "reader.draft.rateLimited";
   if (isEntitlementRefusal(err)) return PRO_REFUSAL_KEY;
-  // Without the plans link: leaving would drop the mail being written.
-  if (isTasteUsed(err)) return "taste.drafts";
   return "reader.draft.unavailable";
 }
 
@@ -144,10 +142,8 @@ export function draftErrorKey(err: unknown): MessageKey {
  * refused on send. Absent (an older server, the paywall off) or still loading
  * means "not blocked"; the 403 on send stays the backstop.
  */
-export function mailWriteBlocked(
-  user: { entitled?: boolean; newFree?: boolean } | null | undefined,
-): boolean {
-  return user?.entitled === false && user.newFree !== true;
+export function mailWriteBlocked(user: { entitled?: boolean } | null | undefined): boolean {
+  return user?.entitled === false;
 }
 
 /** The server names the missing connection in words only ("Gmail not connected."). */

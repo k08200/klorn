@@ -81,7 +81,7 @@ export function NeedsYouReview(props: NeedsYouReviewProps) {
         description={t("today.needsYou.review.body")}
       >
         <div className="flex flex-col gap-3">
-          {approvals.proGated && <ProFeatureNotice messageKey="proFeature.approve" />}
+          {approvals.proGated && <ProFeatureNotice />}
           {approvals.loading && <LinesSkeleton lines={4} label={t("today.approvals.loading")} />}
           {approvals.failed && (
             <BlockError message={t("today.approvals.error")} onRetry={approvals.retry} />

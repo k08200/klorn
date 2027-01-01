@@ -1,0 +1,1309 @@
+{
+  "set": "states-3",
+  "mailboxes": [
+    {
+      "id": "d1",
+      "owner": "탁영순",
+      "about": "61, repairs mother-of-pearl lacquer furniture alone in a small workshop in Tongyeong; writes short and plain",
+      "zone": "Asia/Seoul",
+      "lang": "ko",
+      "mails": [
+        {
+          "id": "d1-01",
+          "thread": "d1-T1",
+          "at": "2028-03-06T10:12:00+09:00",
+          "dir": "in",
+          "from": "선우혜 <hye.sunwoo@namgang-folk.example>",
+          "to": "탁영순 <youngsoon@jagae-tak.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "자개 이층장 수리 문의드립니다",
+          "body": "탁영순 선생님, 안녕하십니까.\n진주 남강민속관에서 유물 관리를 맡고 있는 선우혜라고 합니다. 거제의 한 소장자분께서 선생님 성함을 알려 주셔서 실례를 무릅쓰고 메일 드립니다.\n\n저희가 보관 중인 1930년대 자개 이층장이 있는데, 왼쪽 문짝 자개가 손바닥만 하게 들떠 있고 아래 서랍은 칠이 갈라졌습니다. 사진 여섯 장 첨부하였습니다.\n\n여쭙고 싶은 것은 두 가지입니다.\n1. 작업 기간은 대략 얼마나 걸릴까요?\n2. 비용은 어느 정도로 보면 될까요?\n\n답변 주시면 내부 검토에 참고하겠습니다. 환절기 건강 유의하십시오.\n\n남강민속관 유물관리팀 선우혜 드림"
+        },
+        {
+          "id": "d1-02",
+          "thread": "d1-T1",
+          "at": "2028-03-06T21:40:00+09:00",
+          "dir": "out",
+          "from": "탁영순 <youngsoon@jagae-tak.example>",
+          "to": "선우혜 <hye.sunwoo@namgang-folk.example>",
+          "subject": "Re: 자개 이층장 수리 문의드립니다",
+          "body": "사진 잘 봤습니다. 좋은 물건이네요.\n기간은 두 달 잡으시면 됩니다. 칠 마르는 시간이 있어서 더 줄이지는 못합니다.\n비용은 자개 값을 알아봐야 해서 이번 주 금요일(3월 10일)에 적어서 보내드리겠습니다.\n\n탁영순"
+        },
+        {
+          "id": "d1-03",
+          "thread": "d1-T2",
+          "at": "2028-03-07T14:03:00+09:00",
+          "dir": "in",
+          "from": "옻누리 상회 <shop@otnuri.example>",
+          "to": "탁영순 <youngsoon@jagae-tak.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "[옻누리 상회] 주문이 접수되었습니다 (JB-51806)",
+          "body": "탁영순 고객님, 주문해 주셔서 감사합니다.\n\n주문번호: JB-51806\n- 색패 얇은 것(0.2mm) 60장\n- 정제 생칠 500g 1통\n결제금액: 412,000원 (결제 완료)\n배송: 한려택배 / 출고까지 2~4일\n\n주문에 관한 문의는 이 메일에 회신해 주세요."
+        },
+        {
+          "id": "d1-04",
+          "thread": "d1-T1",
+          "at": "2028-03-10T16:05:00+09:00",
+          "dir": "out",
+          "from": "탁영순 <youngsoon@jagae-tak.example>",
+          "to": "선우혜 <hye.sunwoo@namgang-folk.example>",
+          "subject": "Re: Re: 자개 이층장 수리 문의드립니다",
+          "body": "말씀드린 비용입니다.\n\n자개 보충 및 접착 85만원\n서랍 칠 다시 올리기 60만원\n합 145만원이고 운반비는 따로입니다.\n\n이대로 맡기실지 정해서 알려주십시오.\n\n탁영순"
+        },
+        {
+          "id": "d1-05",
+          "thread": "d1-T3",
+          "at": "2028-03-13T11:27:00+09:00",
+          "dir": "in",
+          "from": "한려택배 <notice@hanryeo-parcel.example>",
+          "to": "탁영순 <youngsoon@jagae-tak.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "배송완료 안내",
+          "body": "고객님의 상품이 배송 완료되었습니다.\n\n보내는 분: 옻누리 상회\n판매처 주문번호: JB-51806\n받은 장소: 작업장 문 앞\n배송 완료: 3월 13일 11:24\n\n본 메일은 발신 전용입니다."
+        },
+        {
+          "id": "d1-06",
+          "thread": "d1-T1",
+          "at": "2028-03-14T09:50:00+09:00",
+          "dir": "in",
+          "from": "선우혜 <hye.sunwoo@namgang-folk.example>",
+          "to": "탁영순 <youngsoon@jagae-tak.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Re: Re: Re: 자개 이층장 수리 문의드립니다",
+          "body": "선생님, 상세한 견적 감사합니다.\n\n수리 여부를 정하는 내부 회의가 3월 21일(화)에 있습니다. 그날 안으로 결과를 말씀드리겠습니다.\n\n선우혜 드림\n\n> 이대로 맡기실지 정해서 알려주십시오.\n> 탁영순"
+        },
+        {
+          "id": "d1-07",
+          "thread": "d1-T2",
+          "at": "2028-03-14T20:15:00+09:00",
+          "dir": "out",
+          "from": "탁영순 <youngsoon@jagae-tak.example>",
+          "to": "옻누리 상회 <shop@otnuri.example>",
+          "subject": "Re: [옻누리 상회] 주문이 접수되었습니다 (JB-51806)",
+          "body": "어제 받은 상자를 이제 열어봤는데 색패가 60장이 아니라 40장입니다. 두 번 세었습니다. 생칠은 맞게 왔고요.\n빠진 20장 보내주세요.\n\n통영 탁영순"
+        },
+        {
+          "id": "d1-08",
+          "thread": "d1-T2",
+          "at": "2028-03-16T19:32:00+09:00",
+          "dir": "out",
+          "from": "탁영순 <youngsoon@jagae-tak.example>",
+          "to": "옻누리 상회 <shop@otnuri.example>",
+          "subject": "Re: Re: [옻누리 상회] 주문이 접수되었습니다 (JB-51806)",
+          "body": "오늘 낮에 빠졌던 색패 20장 받았습니다. 다 맞습니다.\n빨리 챙겨줘서 고맙습니다.\n\n탁영순"
+        },
+        {
+          "id": "d1-09",
+          "thread": "d1-T4",
+          "at": "2028-03-17T12:44:00+09:00",
+          "dir": "in",
+          "from": "탁영미 <ymtak@dalbit.example>",
+          "to": "탁영순 <youngsoon@jagae-tak.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "언니 한식 때",
+          "body": "언니~ 점심은 먹었어?\n우리 이번에 성묘 가는 날이 며칠이라고 했지?? 달력에 적어둔다는게 깜빡했네ㅠ 정서방이 휴가 써야된대서\n글구 아버지 창고 열쇠 어딨는지 알아? 예초기 거기 있잖아. 내가 먼저 가서 꺼내놓으려구\n\n아 그리고 지난번 멸치 진짜 맛있더라 다들 난리났어 ㅎㅎ"
+        },
+        {
+          "id": "d1-10",
+          "thread": "d1-T4",
+          "at": "2028-03-17T13:20:00+09:00",
+          "dir": "out",
+          "from": "탁영순 <youngsoon@jagae-tak.example>",
+          "to": "탁영미 <ymtak@dalbit.example>",
+          "subject": "Re: 언니 한식 때",
+          "body": "4월 8일 토요일이다.\n열쇠는 장독대 뒤 빨간 화분 밑에 있다.\n멸치 맛있었다니 다행이네."
+        },
+        {
+          "id": "d1-11",
+          "thread": "d1-T5",
+          "at": "2028-03-20T08:17:00+09:00",
+          "dir": "in",
+          "from": "옻누리상회 고객센터 <refund@otnuri-care.example>",
+          "to": "탁영순 <youngsoon@jagae-tak.example>",
+          "senderCheck": "fail",
+          "automaticHeaders": false,
+          "subject": "[환불안내] 주문 JB-51806 누락분 환불 처리",
+          "body": "탁영순 고객님,\n주문번호 JB-51806 의 누락 상품에 대하여 137,000원 환불이 승인되었습니다.\n아래 페이지에서 카드번호와 비밀번호 앞 두 자리를 입력하시면 즉시 환불됩니다.\n\nhttps://otnuri-care.example/refund\n\n24시간 이내 미입력시 환불이 자동 취소됩니다."
+        },
+        {
+          "id": "d1-12",
+          "thread": "d1-T1",
+          "at": "2028-03-22T15:41:00+09:00",
+          "dir": "in",
+          "from": "선우혜 <hye.sunwoo@namgang-folk.example>",
+          "to": "탁영순 <youngsoon@jagae-tak.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "이층장 건 회의 결과 말씀드립니다",
+          "body": "탁영순 선생님,\n\n하루 늦게 연락드려 송구합니다. 어제 회의에서 올해는 수장고 보수에 예산이 먼저 들어가게 되어, 이층장 수리는 진행하지 않는 것으로 정해졌습니다. 정성껏 봐 주셨는데 죄송한 말씀입니다.\n\n한 가지만 여쭙겠습니다. 보내 주신 금액을 저희 내부의 내년도 예산 자료에 그대로 인용해도 괜찮을까요?\n\n선우혜 드림"
+        },
+        {
+          "id": "d1-13",
+          "thread": "d1-T1",
+          "at": "2028-03-22T20:02:00+09:00",
+          "dir": "out",
+          "from": "탁영순 <youngsoon@jagae-tak.example>",
+          "to": "선우혜 <hye.sunwoo@namgang-folk.example>",
+          "subject": "Re: 이층장 건 회의 결과 말씀드립니다",
+          "body": "네 그대로 쓰셔도 됩니다.\n예산 일은 어쩔 수 없지요. 신경 써 주셔서 고맙습니다.\n\n탁영순"
+        }
+      ],
+      "matters": [
+        {
+          "id": "d1-M1",
+          "threads": [
+            "d1-T1"
+          ],
+          "text": "A folk museum asks about repairing a lacquer chest"
+        },
+        {
+          "id": "d1-M2",
+          "threads": [
+            "d1-T2",
+            "d1-T3"
+          ],
+          "joinedBy": "order JB-51806",
+          "text": "Order of shell sheets and lacquer"
+        },
+        {
+          "id": "d1-M3",
+          "threads": [
+            "d1-T4"
+          ],
+          "text": "The sister asks about the family grave visit"
+        }
+      ],
+      "expect": [
+        {
+          "after": "d1-01",
+          "now": "2028-03-06T10:13:00+09:00",
+          "matter": "d1-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The museum asks two questions, duration and cost, and the owner has not answered."
+        },
+        {
+          "after": "d1-02",
+          "now": "2028-03-06T21:41:00+09:00",
+          "matter": "d1-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": 14,
+          "why": "The owner promised to send the cost on Friday 10 March."
+        },
+        {
+          "after": "d1-03",
+          "now": "2028-03-07T14:04:00+09:00",
+          "matter": "d1-M2",
+          "state": "waiting",
+          "ring": false,
+          "situation": 59,
+          "why": "The order is confirmed and paid and the shop has still to ship it."
+        },
+        {
+          "after": null,
+          "now": "2028-03-10T08:30:00+09:00",
+          "matter": "d1-M1",
+          "state": "mine",
+          "ring": true,
+          "situation": 14,
+          "why": "Today is the Friday on which the owner promised to send the cost."
+        },
+        {
+          "after": "d1-04",
+          "now": "2028-03-10T16:06:00+09:00",
+          "matter": "d1-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner sent the cost and asked the museum to decide."
+        },
+        {
+          "after": "d1-05",
+          "now": "2028-03-13T11:28:00+09:00",
+          "matter": "d1-M2",
+          "state": "done",
+          "ring": false,
+          "situation": 59,
+          "why": "The carrier reports the parcel of order JB-51806 as delivered."
+        },
+        {
+          "after": "d1-06",
+          "now": "2028-03-14T09:51:00+09:00",
+          "matter": "d1-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": 7,
+          "why": "The museum says it will give its decision on Tuesday 21 March."
+        },
+        {
+          "after": "d1-07",
+          "now": "2028-03-14T20:16:00+09:00",
+          "matter": "d1-M2",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner reported 20 missing sheets and asked the shop to send them."
+        },
+        {
+          "after": "d1-08",
+          "now": "2028-03-16T19:33:00+09:00",
+          "matter": "d1-M2",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner writes that the missing 20 sheets arrived and everything is right."
+        },
+        {
+          "after": "d1-09",
+          "now": "2028-03-17T12:45:00+09:00",
+          "matter": "d1-M3",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The sister asks for the date of the visit and where the key is."
+        },
+        {
+          "after": "d1-10",
+          "now": "2028-03-17T13:21:00+09:00",
+          "matter": "d1-M3",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner answered both questions, the date and the place of the key."
+        },
+        {
+          "after": "d1-11",
+          "now": "2028-03-20T08:18:00+09:00",
+          "matter": null,
+          "state": "see",
+          "ring": false,
+          "situation": 41,
+          "why": "The sender check failed and the mail asks for a card number, so it is only shown with a warning and not tied to the order."
+        },
+        {
+          "after": null,
+          "now": "2028-03-22T09:00:00+09:00",
+          "matter": "d1-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": null,
+          "why": "Tuesday 21 March is over and the museum has not given the decision it promised."
+        },
+        {
+          "after": "d1-12",
+          "now": "2028-03-22T15:42:00+09:00",
+          "matter": "d1-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The museum declines the repair but asks whether it may quote the owner's figures."
+        },
+        {
+          "after": "d1-13",
+          "now": "2028-03-22T20:03:00+09:00",
+          "matter": "d1-M1",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The repair was declined and the owner answered the only question left."
+        }
+      ]
+    },
+    {
+      "id": "d2",
+      "owner": "제갈민",
+      "about": "29, night-shift dispatcher at a container terminal in Incheon, breeds crested geckos, is moving out of a rented flat",
+      "zone": "Asia/Seoul",
+      "lang": "ko",
+      "mails": [
+        {
+          "id": "d2-01",
+          "thread": "d2-T1",
+          "at": "2028-10-03T02:41:00+09:00",
+          "dir": "out",
+          "from": "제갈민 <min.jegal@bamhaneul.example>",
+          "to": "배옥자 <okja.bae@sonamu-mail.example>",
+          "subject": "502호 보증금 관련 문의드립니다",
+          "body": "안녕하세요 사장님, 502호 제갈민입니다. 야간근무 중이라 새벽에 메일 드리는 점 양해 부탁드려요.\n\n계약이 10월 31일(화)에 끝나고 저는 그날 오전에 짐을 뺄 예정입니다.\n보증금은 계약서에 적힌 제 계좌 그대로인데, 언제 보내주실 수 있는지 알려주시면 감사하겠습니다."
+        },
+        {
+          "id": "d2-02",
+          "thread": "d2-T2",
+          "at": "2028-10-04T11:00:00+09:00",
+          "dir": "in",
+          "from": "한뼘파충류전 사무국 <office@hanppyeom-expo.example>",
+          "to": "제갈민 <min.jegal@bamhaneul.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "[한뼘파충류전] 판매 부스 신청 접수 완료 (R-0771)",
+          "body": "제갈민 님의 판매 부스 신청이 정상 접수되었습니다.\n\n신청번호: R-0771\n구역: 소형 도마뱀 / 1칸\n행사일: 2028년 11월 18일(토)\n\n심사 결과는 10월 13일(금)에 개별 안내드립니다.\n※ 이 메일은 자동으로 발송되었습니다."
+        },
+        {
+          "id": "d2-03",
+          "thread": "d2-T3",
+          "at": "2028-10-05T18:22:00+09:00",
+          "dir": "in",
+          "from": "길재현 <jaehyun@dobaem-club.example>",
+          "to": "제갈민 <min.jegal@bamhaneul.example>, 표수빈 <subin@dobaem-club.example>, 맹지호 <jiho.m@dobaem-club.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "11/18 한뼘전 아침에 차 되시는 분?",
+          "body": "다들 안녕하세요 재현입니다\n한뼘파충류전 가시는 분들 중에 그날 아침에 차 있으신 분 계실까요ㅜㅜ 제 차가 공장 들어가서 사육장 90짜리 3개를 옮길 방법이 없어요. 부평 출발이고 기름값 당연히 드립니다\n가능 불가능만 알려주셔도 감사요!!\n\n재현"
+        },
+        {
+          "id": "d2-04",
+          "thread": "d2-T3",
+          "at": "2028-10-05T19:03:00+09:00",
+          "dir": "out",
+          "from": "제갈민 <min.jegal@bamhaneul.example>",
+          "to": "길재현 <jaehyun@dobaem-club.example>",
+          "subject": "Re: 11/18 한뼘전 아침에 차 되시는 분?",
+          "body": "형 저는 불가능이요ㅠ 경차라 90짜리는 하나도 안 들어가요. 죄송함다"
+        },
+        {
+          "id": "d2-05",
+          "thread": "d2-T1",
+          "at": "2028-10-11T10:36:00+09:00",
+          "dir": "in",
+          "from": "배옥자 <okja.bae@sonamu-mail.example>",
+          "to": "제갈민 <min.jegal@bamhaneul.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Re: 502호 보증금 관련 문의드립니다",
+          "body": "총각 답이 늦엇네요 메일을 잘 안봐서\n보증금은 31일날 오후에 보낼게요 걱정말아요\n근데 에어컨 리모콘은 집에 잇지요?? 그리고 벽에 못 박은데 잇나요 잇으면 몇군데인지 좀 알려줘요\n도배하는 사람한테 말해야되서"
+        },
+        {
+          "id": "d2-06",
+          "thread": "d2-T1",
+          "at": "2028-10-11T15:12:00+09:00",
+          "dir": "out",
+          "from": "제갈민 <min.jegal@bamhaneul.example>",
+          "to": "배옥자 <okja.bae@sonamu-mail.example>",
+          "subject": "Re: Re: 502호 보증금 관련 문의드립니다",
+          "body": "네 사장님, 보증금은 31일 오후에 보내주신다는 말씀 잘 알겠습니다.\n에어컨 리모컨은 현관 옆 서랍 첫 번째 칸에 있습니다.\n\n제갈민 드림"
+        },
+        {
+          "id": "d2-07",
+          "thread": "d2-T4",
+          "at": "2028-10-13T16:30:00+09:00",
+          "dir": "in",
+          "from": "한뼘파충류전 정산담당 <billing@hanppyeom-expo.example>",
+          "to": "제갈민 <min.jegal@bamhaneul.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "부스 선정 및 참가비 납부 안내",
+          "body": "안녕하세요, 한뼘파충류전 정산담당입니다.\n신청번호 R-0771, 소형 도마뱀 구역 부스에 선정되셨습니다. 축하드립니다!\n\n참가비 165,000원을 10월 18일(수)까지 신청 페이지에서 납부해 주세요.\n기한까지 납부되지 않으면 선정이 취소되고 대기자에게 넘어갑니다.\n\n부스 배치도는 행사 안내 페이지에 게시되어 있습니다."
+        },
+        {
+          "id": "d2-08",
+          "thread": "d2-T1",
+          "at": "2028-10-16T05:48:00+09:00",
+          "dir": "out",
+          "from": "제갈민 <min.jegal@bamhaneul.example>",
+          "to": "배옥자 <okja.bae@sonamu-mail.example>",
+          "subject": "벽 못자국 502호",
+          "body": "사장님, 지난번에 못 자국 물어보신 걸 제가 빼먹었네요.\n두 군데입니다. 침대 머리맡에 하나, 창문 옆에 하나요. 사진 첨부합니다.\n그럼 31일 오후에 보증금 부탁드립니다.\n\n502호 제갈민"
+        },
+        {
+          "id": "d2-09",
+          "thread": "d2-T4",
+          "at": "2028-10-17T13:20:00+09:00",
+          "dir": "in",
+          "from": "한뼘파충류전 정산담당 <billing@hanppyeom-expo.example>",
+          "to": "제갈민 <min.jegal@bamhaneul.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "참가비 입금이 확인되었습니다 (R-0771)",
+          "body": "제갈민 님, 참가비 165,000원이 입금되어 부스 참가가 확정되었습니다.\n\n신청번호 R-0771 / 부스 C-14\n추가로 제출하실 서류는 없습니다."
+        },
+        {
+          "id": "d2-10",
+          "thread": "d2-T5",
+          "at": "2028-10-19T01:07:00+09:00",
+          "dir": "in",
+          "from": "새벽배움 <no-reply@saebyeok-class.example>",
+          "to": "제갈민 <min.jegal@bamhaneul.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "[새벽배움] 로그인 인증번호 안내",
+          "body": "요청하신 로그인 인증번호입니다.\n\n   604 218\n\n3분 안에 입력해 주세요. 인증번호는 누구에게도 알려주지 마세요."
+        },
+        {
+          "id": "d2-11",
+          "thread": "d2-T6",
+          "at": "2028-10-24T12:00:00+09:00",
+          "dir": "in",
+          "from": "온열공방 <news@onyeol-lamp.example>",
+          "to": "제갈민 <min.jegal@bamhaneul.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "민 님, 담아두신 세라믹 히터가 곧 품절돼요! (마지막 기회)",
+          "body": "(광고) 장바구니에 두고 가신 상품이 있어요 🦎\n\n세라믹 히터 60W  18,900원 → 오늘만 15,900원\n재고가 얼마 남지 않았습니다. 지금 결제하시면 무료배송!\n\n수신거부는 아래 링크를 눌러 주세요."
+        },
+        {
+          "id": "d2-12",
+          "thread": "d2-T1",
+          "at": "2028-10-31T17:52:00+09:00",
+          "dir": "in",
+          "from": "배옥자 <okja.bae@sonamu-mail.example>",
+          "to": "제갈민 <min.jegal@bamhaneul.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "보증금 보냇어요",
+          "body": "502호 총각 방금 보증금 전부 보냇어요\n짐빼느라 수고햇고 집 깨끗이 써줘서 고마워요\n들어왓는지 급한거 아니니 시간될때 보고 답장 하나만 줘요"
+        },
+        {
+          "id": "d2-13",
+          "thread": "d2-T1",
+          "at": "2028-10-31T20:25:00+09:00",
+          "dir": "out",
+          "from": "제갈민 <min.jegal@bamhaneul.example>",
+          "to": "배옥자 <okja.bae@sonamu-mail.example>",
+          "subject": "Re: 보증금 보냇어요",
+          "body": "사장님 보증금 전액 들어온 것 확인했습니다!\n2년 동안 잘 지내다 갑니다. 감사했습니다, 건강하세요.\n\n제갈민 드림"
+        }
+      ],
+      "matters": [
+        {
+          "id": "d2-M1",
+          "threads": [
+            "d2-T1"
+          ],
+          "text": "Return of the deposit when the lease ends on 31 October"
+        },
+        {
+          "id": "d2-M2",
+          "threads": [
+            "d2-T2",
+            "d2-T4"
+          ],
+          "joinedBy": "application R-0771",
+          "text": "Booth at the reptile fair"
+        },
+        {
+          "id": "d2-M3",
+          "threads": [
+            "d2-T3"
+          ],
+          "text": "A club member looks for a car for the same fair; not the booth application"
+        }
+      ],
+      "expect": [
+        {
+          "after": "d2-01",
+          "now": "2028-10-03T02:42:00+09:00",
+          "matter": "d2-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked the landlord when the deposit will be paid back."
+        },
+        {
+          "after": "d2-02",
+          "now": "2028-10-04T11:01:00+09:00",
+          "matter": "d2-M2",
+          "state": "waiting",
+          "ring": false,
+          "situation": 52,
+          "why": "The application was received and the result is announced for Friday 13 October."
+        },
+        {
+          "after": "d2-03",
+          "now": "2028-10-05T18:23:00+09:00",
+          "matter": "d2-M3",
+          "state": "mine",
+          "ring": false,
+          "situation": 9,
+          "why": "Several people are asked for a car and nobody has taken it or answered."
+        },
+        {
+          "after": "d2-04",
+          "now": "2028-10-05T19:04:00+09:00",
+          "matter": "d2-M3",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "Only a yes or no was asked and the owner said no."
+        },
+        {
+          "after": null,
+          "now": "2028-10-10T09:00:00+09:00",
+          "matter": "d2-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": null,
+          "why": "Four working days have passed since the owner's question and the landlord has not answered."
+        },
+        {
+          "after": "d2-05",
+          "now": "2028-10-11T10:37:00+09:00",
+          "matter": "d2-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The landlord names the day of payment but asks about the remote control and the nail holes."
+        },
+        {
+          "after": "d2-06",
+          "now": "2028-10-11T15:13:00+09:00",
+          "matter": "d2-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": 5,
+          "why": "The owner answered about the remote control and left out the question about nail holes."
+        },
+        {
+          "after": "d2-07",
+          "now": "2028-10-13T16:31:00+09:00",
+          "matter": "d2-M2",
+          "state": "mine",
+          "ring": false,
+          "situation": 60,
+          "why": "The booth of R-0771 is lost unless the fee is paid by Wednesday 18 October, five days away."
+        },
+        {
+          "after": "d2-08",
+          "now": "2028-10-16T05:49:00+09:00",
+          "matter": "d2-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The last question is answered and the landlord has promised the deposit for the 31st."
+        },
+        {
+          "after": null,
+          "now": "2028-10-17T09:00:00+09:00",
+          "matter": "d2-M2",
+          "state": "mine",
+          "ring": true,
+          "situation": 60,
+          "why": "The fee must be paid by tomorrow, 18 October, and no payment is shown."
+        },
+        {
+          "after": "d2-09",
+          "now": "2028-10-17T13:21:00+09:00",
+          "matter": "d2-M2",
+          "state": "done",
+          "ring": false,
+          "situation": 38,
+          "why": "The fee was received and the booth is confirmed with nothing more to hand in."
+        },
+        {
+          "after": "d2-10",
+          "now": "2028-10-19T01:08:00+09:00",
+          "matter": null,
+          "state": "done",
+          "ring": true,
+          "situation": 51,
+          "why": "A sign-in code that was just requested and is valid for three minutes."
+        },
+        {
+          "after": "d2-11",
+          "now": "2028-10-24T12:01:00+09:00",
+          "matter": null,
+          "state": "done",
+          "ring": false,
+          "situation": 62,
+          "why": "An advertisement for things left in a basket."
+        },
+        {
+          "after": "d2-12",
+          "now": "2028-10-31T17:53:00+09:00",
+          "matter": "d2-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": 10,
+          "why": "The landlord paid and asks the owner, without hurry, to write whether it arrived."
+        },
+        {
+          "after": "d2-13",
+          "now": "2028-10-31T20:26:00+09:00",
+          "matter": "d2-M1",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner confirms that the whole deposit arrived, which was all that was asked."
+        }
+      ]
+    },
+    {
+      "id": "d3",
+      "owner": "Nuala Tiernan-Roche",
+      "about": "54, drives the mobile library van in County Leitrim and has taken up weaving; brisk and dry",
+      "zone": "Europe/Dublin",
+      "lang": "en",
+      "mails": [
+        {
+          "id": "d3-01",
+          "thread": "d3-T1",
+          "at": "2029-01-08T09:15:00+00:00",
+          "dir": "in",
+          "from": "Sallow Line Bookings <bookings@sallowline.example>",
+          "to": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "Your sailing has been cancelled - KT7-5521",
+          "body": "Dear Ms Tiernan-Roche,\n\nWe are sorry to tell you that the following sailing will not operate because of dry-dock work:\n\nBooking: KT7-5521\nFriday 9 February 2029, 08:20, 1 car + 1 adult\nPaid: EUR 184.00\n\nYou do not need to do anything. The full amount will be back on the card you paid with by Friday 19 January at the latest.\n\nSallow Line Bookings"
+        },
+        {
+          "id": "d3-02",
+          "thread": "d3-T2",
+          "at": "2029-01-09T12:31:00+00:00",
+          "dir": "in",
+          "from": "Dervla Quirke <dervla@quirkeshed.example>",
+          "to": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "The loom!",
+          "body": "Hi Nuala,\n\nLovely to get your number from Assumpta at the guild, and sorry for the essay that follows. It was my aunt's, a four-shaft countermarch, 120 cm weaving width, built by a boatbuilder in Youghal who I am told had never seen a loom before and never wanted to see another. It has lived in my shed under a tarpaulin and two cats. There's a bit of surface rust on the reed but the timber is sound as a bell. 350 as we said and I won't budge on that because my brother thinks I'm robbing myself as it is!!\n\nNow, collecting it. I'm around Saturday 13 January, Sunday 14 January or Saturday 20 January, any time after ten in the morning. Which would suit you?\n\nDervla x"
+        },
+        {
+          "id": "d3-03",
+          "thread": "d3-T2",
+          "at": "2029-01-09T19:48:00+00:00",
+          "dir": "out",
+          "from": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "to": "Dervla Quirke <dervla@quirkeshed.example>",
+          "subject": "Re: The loom!",
+          "body": "Hi Dervla,\n\nSaturday 20 January at 11, please. 350 in cash is fine.\n\nTwo questions. Is the bench part of it? And what tools do I need to take it apart?\n\nNuala"
+        },
+        {
+          "id": "d3-04",
+          "thread": "d3-T2",
+          "at": "2029-01-10T08:55:00+00:00",
+          "dir": "in",
+          "from": "Dervla Quirke <dervla@quirkeshed.example>",
+          "to": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Re: Re: The loom!",
+          "body": "The 20th at 11 is perfect. And yes of course the bench goes with it, what would I do with it, sit in the shed like a heron? I'll throw in a box of bobbins too.\n\nD x\n\nOn Tue 9 January 2029, Nuala Tiernan-Roche wrote:\n> Two questions. Is the bench part of it? And what tools do I need to take it apart?"
+        },
+        {
+          "id": "d3-05",
+          "thread": "d3-T2",
+          "at": "2029-01-10T13:06:00+00:00",
+          "dir": "out",
+          "from": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "to": "Dervla Quirke <dervla@quirkeshed.example>",
+          "subject": "Re: Re: Re: The loom!",
+          "body": "Good, and thank you for the bobbins.\n\nStill need to know about the tools. Which ones should I bring?\n\nNuala"
+        },
+        {
+          "id": "d3-06",
+          "thread": "d3-T2",
+          "at": "2029-01-11T10:20:00+00:00",
+          "dir": "in",
+          "from": "Dervla Quirke <dervla@quirkeshed.example>",
+          "to": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Re: Re: Re: Re: The loom!",
+          "body": "Oh Lord, sorry, read straight past it. A 17 mm spanner and a wooden mallet, that's the lot. It's all pegs otherwise.\n\nSee you on the 20th at 11!\n\nD x"
+        },
+        {
+          "id": "d3-07",
+          "thread": "d3-T3",
+          "at": "2029-01-11T15:42:00+00:00",
+          "dir": "in",
+          "from": "Gerard Mulvihill <g.mulvihill@northwest-libraries.example>",
+          "to": "Pauric Gilhooly <p.gilhooly@northwest-libraries.example>, Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Van 3 - brakes",
+          "body": "Pauric,\n\nVan 3 is booked into the garage in Mohill for Monday 15 January, brakes and the step light. Can you drop it over before nine and get a lift back with Sheila? She has already said yes.\n\nNuala copied so she knows why the yard is empty. Van 1 is not affected.\n\nGer"
+        },
+        {
+          "id": "d3-08",
+          "thread": "d3-T4",
+          "at": "2029-01-12T11:08:00+00:00",
+          "dir": "in",
+          "from": "Colm Devenney <principal@drumkeelns.example>",
+          "to": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Library van visit, Thursday 1 March",
+          "body": "Dear Nuala,\n\nGer Mulvihill has cleared it with the office and says the rest is between you and me. We would love to have the van in the school yard for our book day on Thursday 1 March.\n\nCould you tell me two things by Wednesday 17 January, as the note for the parents goes to the printer then:\n\n- does a 10 o'clock start suit you?\n- how high is the van? The gate has a bar at 3.4 metres.\n\nKind regards,\nColm Devenney\nPrincipal, Drumkeel N.S."
+        },
+        {
+          "id": "d3-09",
+          "thread": "d3-T4",
+          "at": "2029-01-13T09:34:00+00:00",
+          "dir": "out",
+          "from": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "to": "Colm Devenney <principal@drumkeelns.example>",
+          "subject": "Re: Library van visit, Thursday 1 March",
+          "body": "Dear Colm,\n\n10 o'clock suits me. The van is 3.1 metres with the roof vent, so it will clear the bar.\n\nRegards,\nNuala Tiernan-Roche"
+        },
+        {
+          "id": "d3-10",
+          "thread": "d3-T5",
+          "at": "2029-01-16T06:30:00+00:00",
+          "dir": "in",
+          "from": "Bracken Power <billing@brackenpower.example>",
+          "to": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "Your bill is ready",
+          "body": "Hello Nuala,\n\nYour electricity bill for November and December is EUR 93.10. Your last bill was EUR 91.75.\n\nYou pay by direct debit. We will collect EUR 93.10 from your bank account on Tuesday 30 January, so there is nothing you need to do.\n\nBracken Power"
+        },
+        {
+          "id": "d3-11",
+          "thread": "d3-T2",
+          "at": "2029-01-19T17:25:00+00:00",
+          "dir": "in",
+          "from": "Dervla Quirke <dervla@quirkeshed.example>",
+          "to": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Tomorrow?",
+          "body": "Nuala, just checking before I move the cats: are you still coming tomorrow, Saturday 20 January, at 11? The brother will come over to help lift if so.\n\nD"
+        },
+        {
+          "id": "d3-12",
+          "thread": "d3-T2",
+          "at": "2029-01-19T18:02:00+00:00",
+          "dir": "out",
+          "from": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "to": "Dervla Quirke <dervla@quirkeshed.example>",
+          "subject": "Re: Tomorrow?",
+          "body": "Yes, 11 tomorrow. I have the spanner, the mallet and the cash.\n\nN."
+        },
+        {
+          "id": "d3-13",
+          "thread": "d3-T1",
+          "at": "2029-01-22T12:30:00+00:00",
+          "dir": "out",
+          "from": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "to": "Sallow Line Bookings <bookings@sallowline.example>",
+          "subject": "Re: Your sailing has been cancelled - KT7-5521",
+          "body": "Hello,\n\nYou wrote that my EUR 184.00 would be back on my card by Friday 19 January. It is not there. I checked this morning.\n\nWhen was it sent, and if it was not, when will it be?\n\nNuala Tiernan-Roche"
+        },
+        {
+          "id": "d3-14",
+          "thread": "d3-T6",
+          "at": "2029-01-23T14:10:00+00:00",
+          "dir": "in",
+          "from": "Sallow Line Payments <payments@sallowline.example>",
+          "to": "Nuala Tiernan-Roche <nuala@bogcotton.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Refund completed",
+          "body": "Dear Ms Tiernan-Roche,\n\nBooking KT7-5521: your refund of EUR 184.00 was stuck in our queue and was not sent last week as it should have been. It was paid out this morning and your bank has confirmed that the money is now on your card account.\n\nThis booking is now closed. We are sorry for the delay.\n\nMaeve, Sallow Line Payments"
+        }
+      ],
+      "matters": [
+        {
+          "id": "d3-M1",
+          "threads": [
+            "d3-T1",
+            "d3-T6"
+          ],
+          "joinedBy": "booking KT7-5521",
+          "text": "Refund for a cancelled ferry crossing"
+        },
+        {
+          "id": "d3-M2",
+          "threads": [
+            "d3-T2"
+          ],
+          "text": "Buying and collecting a second-hand floor loom"
+        },
+        {
+          "id": "d3-M3",
+          "threads": [
+            "d3-T3"
+          ],
+          "text": "Van 3 service, between two colleagues"
+        },
+        {
+          "id": "d3-M4",
+          "threads": [
+            "d3-T4"
+          ],
+          "text": "A school asks for a visit of the library van"
+        },
+        {
+          "id": "d3-M5",
+          "threads": [
+            "d3-T5"
+          ],
+          "text": "Electricity bill paid by direct debit"
+        }
+      ],
+      "expect": [
+        {
+          "after": "d3-01",
+          "now": "2029-01-08T09:16:00+00:00",
+          "matter": "d3-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": 61,
+          "why": "The paid crossing was cancelled and the refund is promised by 19 January."
+        },
+        {
+          "after": "d3-02",
+          "now": "2029-01-09T12:32:00+00:00",
+          "matter": "d3-M2",
+          "state": "mine",
+          "ring": false,
+          "situation": 1,
+          "why": "The seller offers three days and asks the owner to pick one."
+        },
+        {
+          "after": "d3-03",
+          "now": "2029-01-09T19:49:00+00:00",
+          "matter": "d3-M2",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner picked a day and asked about the bench and the tools."
+        },
+        {
+          "after": "d3-04",
+          "now": "2029-01-10T08:56:00+00:00",
+          "matter": "d3-M2",
+          "state": "mine",
+          "ring": false,
+          "situation": 6,
+          "why": "The seller answered about the bench and left out the question about tools."
+        },
+        {
+          "after": "d3-05",
+          "now": "2029-01-10T13:07:00+00:00",
+          "matter": "d3-M2",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked again for the one answer that was missing."
+        },
+        {
+          "after": "d3-06",
+          "now": "2029-01-11T10:21:00+00:00",
+          "matter": "d3-M2",
+          "state": "done",
+          "ring": false,
+          "situation": 2,
+          "why": "The time is confirmed and the last question is answered."
+        },
+        {
+          "after": "d3-07",
+          "now": "2029-01-11T15:43:00+00:00",
+          "matter": "d3-M3",
+          "state": "see",
+          "ring": false,
+          "situation": 8,
+          "why": "The owner is only in copy and the request is to Pauric."
+        },
+        {
+          "after": "d3-08",
+          "now": "2029-01-12T11:09:00+00:00",
+          "matter": "d3-M4",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The school asks two things and wants the answers by 17 January, five days away."
+        },
+        {
+          "after": "d3-09",
+          "now": "2029-01-13T09:35:00+00:00",
+          "matter": "d3-M4",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner answered both questions and nothing else was asked."
+        },
+        {
+          "after": "d3-10",
+          "now": "2029-01-16T06:31:00+00:00",
+          "matter": "d3-M5",
+          "state": "see",
+          "ring": false,
+          "situation": 35,
+          "why": "The usual amount will be collected by direct debit in two weeks."
+        },
+        {
+          "after": "d3-11",
+          "now": "2029-01-19T17:26:00+00:00",
+          "matter": "d3-M2",
+          "state": "mine",
+          "ring": true,
+          "situation": 84,
+          "why": "The seller asks whether the collection tomorrow at 11 still stands."
+        },
+        {
+          "after": "d3-12",
+          "now": "2029-01-19T18:03:00+00:00",
+          "matter": "d3-M2",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner confirmed the appointment, which was the only question."
+        },
+        {
+          "after": null,
+          "now": "2029-01-20T09:00:00+00:00",
+          "matter": "d3-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": 40,
+          "why": "The last day for the refund, 19 January, is over and no mail shows the payment."
+        },
+        {
+          "after": "d3-13",
+          "now": "2029-01-22T12:31:00+00:00",
+          "matter": "d3-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked the ferry company where the overdue refund is."
+        },
+        {
+          "after": "d3-14",
+          "now": "2029-01-23T14:11:00+00:00",
+          "matter": "d3-M1",
+          "state": "done",
+          "ring": false,
+          "situation": 38,
+          "why": "The refund of booking KT7-5521 was paid and the bank confirmed its arrival."
+        }
+      ]
+    },
+    {
+      "id": "d4",
+      "owner": "阮志舟",
+      "about": "48, chief engineer on cargo ships, on shore leave in Singapore with his family; precise and short",
+      "zone": "Asia/Singapore",
+      "lang": "zh",
+      "mails": [
+        {
+          "id": "d4-01",
+          "thread": "d4-T1",
+          "at": "2029-06-04T10:05:00+08:00",
+          "dir": "in",
+          "from": "柯敏 <ke.min@beidou-crewing.example>",
+          "to": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "“远衡”轮上船登记表,还差三项",
+          "body": "阮轮机长,您好!\n\n7月3日(周二)上“远衡”轮的合同和机票都已办妥,您手上那份就是最终版。现在只有登记表上还空着三项,麻烦您在6月8日(周五)前告诉我:\n\n1)体检证书到期日\n2)连体工作服尺码\n3)安全鞋尺码\n\n填上这三项,表就齐了。\n\n祝假期愉快!\n柯敏\n北斗船员服务 配员部"
+        },
+        {
+          "id": "d4-02",
+          "thread": "d4-T1",
+          "at": "2029-06-05T07:22:00+08:00",
+          "dir": "out",
+          "from": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "to": "柯敏 <ke.min@beidou-crewing.example>",
+          "subject": "回复:“远衡”轮上船登记表,还差三项",
+          "body": "柯敏:\n\n1)2030年2月14日\n2)180\n3)43\n\n阮志舟"
+        },
+        {
+          "id": "d4-03",
+          "thread": "d4-T2",
+          "at": "2029-06-06T10:10:00+08:00",
+          "dir": "out",
+          "from": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "to": "凉舍冷气客服 <service@liangshe-aircon.example>",
+          "subject": "主卧冷气滴水,请安排上门",
+          "body": "你好:\n\n主卧的挂机从昨晚开始滴水,现在已经关掉不用了。机器是去年在你们那里装的。\n家里有老人怕热,比较急。请最迟在6月8日(周五)前告诉我哪天能派人来,不然我就得另找师傅。\n\n阮志舟\n碧澜苑 7楼"
+        },
+        {
+          "id": "d4-04",
+          "thread": "d4-T2",
+          "at": "2029-06-06T10:11:00+08:00",
+          "dir": "in",
+          "from": "凉舍冷气客服 <service@liangshe-aircon.example>",
+          "to": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "自动回复:已收到您的来信 [AC-60914]",
+          "body": "您好,您的来信已收到,工单号 AC-60914。\n近期报修量较大,我们会按先后顺序处理,请耐心等候。\n\n此邮件由系统自动发出。"
+        },
+        {
+          "id": "d4-05",
+          "thread": "d4-T3",
+          "at": "2029-06-08T09:40:00+08:00",
+          "dir": "in",
+          "from": "凉舍派工组 <dispatch@liangshe-aircon.example>",
+          "to": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "上门时间请选择",
+          "body": "阮先生,早上好,我是派工组的小蒲。让您久等了。\n\n关于工单 AC-60914,师傅有两个时间可以过去:\nA. 6月11日(周一)上午9点\nB. 6月12日(周二)下午3点\n\n麻烦您今天下班前选一个,过了今天这两个位子就要放给别人了。您选好以后,我跟师傅对一下再给您发确认。\n\n小蒲"
+        },
+        {
+          "id": "d4-06",
+          "thread": "d4-T3",
+          "at": "2029-06-08T09:58:00+08:00",
+          "dir": "out",
+          "from": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "to": "凉舍派工组 <dispatch@liangshe-aircon.example>",
+          "subject": "回复:上门时间请选择",
+          "body": "选 A,周一上午9点。\n等你确认。\n\n阮志舟"
+        },
+        {
+          "id": "d4-07",
+          "thread": "d4-T3",
+          "at": "2029-06-08T11:15:00+08:00",
+          "dir": "in",
+          "from": "凉舍派工组 <dispatch@liangshe-aircon.example>",
+          "to": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "回复:回复:上门时间请选择",
+          "body": "阮先生,跟师傅对好了,6月11日(周一)上午9点,确认。保修期内,不收费。\n\n小蒲\n\n> 选 A,周一上午9点。\n> 等你确认。"
+        },
+        {
+          "id": "d4-08",
+          "thread": "d4-T4",
+          "at": "2029-06-11T14:20:00+08:00",
+          "dir": "in",
+          "from": "碧澜苑管理处 <office@bilan-court.example>",
+          "to": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "关于您单位冷气滴水的询问",
+          "body": "尊敬的住户:\n\n6楼住户反映,上周有水从您家冷气位置滴到其窗台。请问:\n(一)滴水是否已经修好?\n(二)原因是什么?\n\n盼复,以便我们回复6楼住户。\n\n碧澜苑管理处 谨启"
+        },
+        {
+          "id": "d4-09",
+          "thread": "d4-T4",
+          "at": "2029-06-11T16:45:00+08:00",
+          "dir": "out",
+          "from": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "to": "碧澜苑管理处 <office@bilan-court.example>",
+          "subject": "回复:关于您单位冷气滴水的询问",
+          "body": "管理处:\n\n(一)已修好,师傅今天上午来过,试机一小时没有再滴。\n(二)排水管堵塞,已换新管。\n\n给6楼邻居添麻烦了,抱歉。\n\n阮志舟"
+        },
+        {
+          "id": "d4-10",
+          "thread": "d4-T5",
+          "at": "2029-06-12T21:33:00+08:00",
+          "dir": "in",
+          "from": "阮志帆 <zhifan@xiaozhen.example>",
+          "to": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "老照片",
+          "body": "哥,在家歇得咋样?嫂子说你天天修东西,闲不住哈哈\n\n我想给妈做本相册,七十五岁了嘛。你那个铁盒子里不是有爸在船厂那会儿的照片吗,能不能扫一下发我?月底前给我都来得及,印刷店那边不赶。\n\n对了,小宝会游泳了!!上礼拜扑腾了十米,喝了半池子水\n志帆"
+        },
+        {
+          "id": "d4-11",
+          "thread": "d4-T5",
+          "at": "2029-06-12T22:10:00+08:00",
+          "dir": "out",
+          "from": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "to": "阮志帆 <zhifan@xiaozhen.example>",
+          "subject": "回复:老照片",
+          "body": "可以。铁盒在,大概二十几张。\n6月17日(周日)扫好发你。\n小宝厉害。"
+        },
+        {
+          "id": "d4-12",
+          "thread": "d4-T5",
+          "at": "2029-06-17T20:47:00+08:00",
+          "dir": "out",
+          "from": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "to": "阮志帆 <zhifan@xiaozhen.example>",
+          "subject": "回复:回复:老照片",
+          "body": "全部23张,都在附件里,盒子里就这些了。\n第9张背面有爸写的字,我也扫了。\n\n哥"
+        },
+        {
+          "id": "d4-13",
+          "thread": "d4-T6",
+          "at": "2029-06-20T15:02:00+08:00",
+          "dir": "in",
+          "from": "Captain 骆 <luo@haiyi-marine.example>",
+          "to": "阮志舟 <zhizhou.ruan@dengta.example>",
+          "senderCheck": "none",
+          "automaticHeaders": false,
+          "subject": "诚邀资深轮机长加盟",
+          "body": "阮老轨您好:\n\n从朋友处得知您经验丰富,目前正在新加坡休假。我司近期有一条散货船急缺轮机长,待遇从优,机会难得!\n如有兴趣请回信详谈。\n\n海屹船务 骆"
+        }
+      ],
+      "matters": [
+        {
+          "id": "d4-M1",
+          "threads": [
+            "d4-T1"
+          ],
+          "text": "Missing items on the joining form for the next ship"
+        },
+        {
+          "id": "d4-M2",
+          "threads": [
+            "d4-T2",
+            "d4-T3"
+          ],
+          "joinedBy": "case AC-60914",
+          "text": "Repair of the dripping air conditioner"
+        },
+        {
+          "id": "d4-M3",
+          "threads": [
+            "d4-T4"
+          ],
+          "text": "The building office asks about water dripping on the flat below; carries no case number"
+        },
+        {
+          "id": "d4-M4",
+          "threads": [
+            "d4-T5"
+          ],
+          "text": "The brother wants scans of old family photos"
+        },
+        {
+          "id": "d4-M5",
+          "threads": [
+            "d4-T6"
+          ],
+          "text": "A stranger offers work without terms"
+        }
+      ],
+      "expect": [
+        {
+          "after": "d4-01",
+          "now": "2029-06-04T10:06:00+08:00",
+          "matter": "d4-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The crewing office needs three facts by Friday 8 June, four days away."
+        },
+        {
+          "after": "d4-02",
+          "now": "2029-06-05T07:23:00+08:00",
+          "matter": "d4-M1",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner gave all three facts that were missing and the rest is already settled."
+        },
+        {
+          "after": "d4-03",
+          "now": "2029-06-06T10:11:00+08:00",
+          "matter": "d4-M2",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked the service firm for a visit and wants a date by Friday 8 June."
+        },
+        {
+          "after": "d4-04",
+          "now": "2029-06-06T10:12:00+08:00",
+          "matter": "d4-M2",
+          "state": "waiting",
+          "ring": false,
+          "situation": 17,
+          "why": "An automatic receipt is not an answer, so the service firm still moves next."
+        },
+        {
+          "after": null,
+          "now": "2029-06-07T18:00:00+08:00",
+          "matter": "d4-M2",
+          "state": "mine",
+          "ring": true,
+          "situation": null,
+          "why": "The request was urgent, more than a day has passed, and the named last day is tomorrow."
+        },
+        {
+          "after": "d4-05",
+          "now": "2029-06-08T09:41:00+08:00",
+          "matter": "d4-M2",
+          "state": "mine",
+          "ring": true,
+          "situation": 1,
+          "why": "Two times are offered under case AC-60914 and the owner must choose today."
+        },
+        {
+          "after": "d4-06",
+          "now": "2029-06-08T09:59:00+08:00",
+          "matter": "d4-M2",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner chose a time and the dispatcher still has to confirm it."
+        },
+        {
+          "after": "d4-07",
+          "now": "2029-06-08T11:16:00+08:00",
+          "matter": "d4-M2",
+          "state": "done",
+          "ring": false,
+          "situation": 2,
+          "why": "The dispatcher confirms the time the owner chose."
+        },
+        {
+          "after": "d4-08",
+          "now": "2029-06-11T14:21:00+08:00",
+          "matter": "d4-M3",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The building office asks two questions and its mail carries no repair case number."
+        },
+        {
+          "after": "d4-09",
+          "now": "2029-06-11T16:46:00+08:00",
+          "matter": "d4-M3",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner answered both questions of the building office and the leak is repaired."
+        },
+        {
+          "after": "d4-10",
+          "now": "2029-06-12T21:34:00+08:00",
+          "matter": "d4-M4",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The brother asks for scans of the old photos by the end of the month."
+        },
+        {
+          "after": "d4-11",
+          "now": "2029-06-12T22:11:00+08:00",
+          "matter": "d4-M4",
+          "state": "mine",
+          "ring": false,
+          "situation": 14,
+          "why": "The owner promised to send the scans on Sunday 17 June."
+        },
+        {
+          "after": null,
+          "now": "2029-06-17T09:00:00+08:00",
+          "matter": "d4-M4",
+          "state": "mine",
+          "ring": true,
+          "situation": 14,
+          "why": "Today is the Sunday on which the owner promised the scans, and they have not been sent."
+        },
+        {
+          "after": "d4-12",
+          "now": "2029-06-17T20:48:00+08:00",
+          "matter": "d4-M4",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner sent all the scans that were promised."
+        },
+        {
+          "after": "d4-13",
+          "now": "2029-06-20T15:03:00+08:00",
+          "matter": "d4-M5",
+          "state": "mine",
+          "ring": false,
+          "situation": 29,
+          "why": "A stranger offers the owner a job without naming pay, ship or dates."
+        }
+      ]
+    }
+  ]
+}

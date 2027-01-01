@@ -17,7 +17,7 @@
  * background call, so it adds nothing to what a user can cost in a day. It has a small
  * share of that to itself, VALUE_ASK_DAILY_CENTS, so that chat and summaries keep the
  * rest; when either is used up, the rules go on alone. Sorting keeps its share: the
- * judge's reserve (billing/sorting-share.ts), or without one the second half of the
+ * judge's reserve (JUDGE_BUDGET_RESERVE_CENTS), or without one the second half of the
  * day's allowance.
  *
  * Nobody waits for one user: a user has at most MAX_WAITING_PER_USER mails in line, a
@@ -32,8 +32,12 @@ import { AsyncResource } from "node:async_hooks";
 import { checkCostGate } from "../billing/cost-guard.js";
 import { estimatePrebillCents } from "../billing/llm-usage.js";
 import { getUserUsage } from "../billing/quota-limiter.js";
-import { sortingShareOn } from "../billing/sorting-share.js";
-import { billCompareOpenTo, couponKeepOpenTo, valueAskOpenTo } from "../config.js";
+import {
+  billCompareOpenTo,
+  couponKeepOpenTo,
+  JUDGE_BUDGET_RESERVE_CENTS,
+  valueAskOpenTo,
+} from "../config.js";
 import { prisma } from "../db.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
@@ -248,7 +252,7 @@ const NOTHING_SENT = new Set([...ALLOWANCE_SPENT, "PacerBusyError"]);
 
 /** With a reserve the gates of the call itself hold back what is the judge's. */
 async function leavesRoomForSorting(userId: string): Promise<boolean> {
-  if (sortingShareOn()) return true;
+  if (JUDGE_BUDGET_RESERVE_CENTS > 0) return true;
   const { backgroundDailyUsed, backgroundDailyCap } = getUserUsage(userId);
   if (backgroundDailyUsed >= backgroundDailyCap / 2) return false;
   const { allowed, usedCents, capCents } = await checkCostGate(userId);
