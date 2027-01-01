@@ -40,6 +40,7 @@
 import { Prisma } from "@prisma/client";
 import { attentionAgingEnabled } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { NOT_AGENT_SET } from "./agent-tier.js";
 
@@ -142,6 +143,7 @@ async function resolveActedElsewhere(now: Date): Promise<number> {
   let canWrap = actedScanCursor !== undefined;
   try {
     for (let page = 0; page < ACTED_SCAN_MAX_PAGES; page++) {
+      endIfStopping();
       const result = await resolveActedPage(now, actedScanCursor);
       resolved += result.resolved;
       if (result.full) {

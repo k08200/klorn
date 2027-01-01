@@ -24,6 +24,7 @@
  * text, address or id.
  */
 
+import { endIfBrokenOff } from "../../handover/stop-signal.js";
 import { isDataWipeFenceError } from "../../privacy/data-wipe-fence.js";
 import type { ProviderCredentials } from "../../providers/index.js";
 import { captureError } from "../../sentry.js";
@@ -158,6 +159,8 @@ export async function extractFactsForDecision(
   });
   try {
     const result = await Promise.race([work, deadline]);
+    // Broken off by a stop, not read without facts: the mail is judged again.
+    if (result.status !== "ok") endIfBrokenOff();
     if (outcomeKind(result) !== "stored") log("no facts", result);
     if (result.status === "timeout") void work.then((late) => log("late facts", late));
     return result;

@@ -12,6 +12,7 @@
 
 import { cohortRestriction, KAKAO_IMPORT_FLAGS } from "../config.js";
 import { INTERACTIVE_TX_OPTIONS, prisma } from "../db.js";
+import { endIfStopping, isBackgroundStopped } from "../handover/stop-signal.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import type { CommitmentIngestionResult } from "../pim/commitment-ingestion.js";
 import { isBackgroundAgentsDisabled } from "../scheduler-heartbeat.js";
@@ -135,6 +136,7 @@ async function extractAll(claim: KakaoClaim, clock: () => number): Promise<Total
   let totals = NO_TOTALS;
   let checkNext = false;
   for (const [index, message] of messages.entries()) {
+    endIfStopping();
     const remaining = KAKAO_MAX_CANDIDATES_PER_IMPORT - spentCandidates(totals);
     const overTime = clock() - startedAt > KAKAO_PROCESS_TIME_BUDGET_MS;
     if (remaining <= 0 || overTime || totals.consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
@@ -159,6 +161,7 @@ async function extractAll(claim: KakaoClaim, clock: () => number): Promise<Total
       totals = added(totals, result);
       checkNext = result.candidatesFound > 0;
     } catch (err) {
+      if (isBackgroundStopped(err)) throw err;
       report("kakao-import.message", err);
       totals = failed(totals);
     }
@@ -209,6 +212,23 @@ async function settle(claim: KakaoClaim, totals: Totals | null): Promise<void> {
   if (deleted) await deleteKakaoImportCommitments(claim.userId, claim.importId);
 }
 
+/** Ended by a stop: the next process reads it again, and what was kept is a duplicate there. */
+async function handBack(claim: KakaoClaim): Promise<void> {
+  try {
+    await prisma.kakaoImport.updateMany({
+      where: {
+        id: claim.importId,
+        userId: claim.userId,
+        status: "PROCESSING",
+        claimedAt: claim.claimedAt,
+      },
+      data: { status: "PENDING", claimedAt: null },
+    });
+  } catch (err) {
+    report("kakao-import.hand-back", err);
+  }
+}
+
 /** Process one claimed import. Never throws: a failure is recorded on the row. */
 export async function processKakaoImport(
   claim: KakaoClaim,
@@ -218,6 +238,7 @@ export async function processKakaoImport(
   try {
     totals = await extractAll(claim, clock);
   } catch (err) {
+    if (isBackgroundStopped(err)) return await handBack(claim);
     report("kakao-import.process", err);
   }
   try {

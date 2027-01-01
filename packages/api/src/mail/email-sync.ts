@@ -13,6 +13,7 @@ import { type gmail_v1, google } from "googleapis";
 import { scopeLinkedInboxes } from "../billing/mail-sync-scope.js";
 import { MULTI_INBOX_SYNC_ENABLED } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfBrokenOff, endIfStopping, isBackgroundStopped } from "../handover/stop-signal.js";
 import { resolveAttentionForEmails } from "../judge/attention-resolve.js";
 import { persistGmailEmail } from "../judge/email-firewall.js";
 import { spamIntakeEnabled } from "../ops/feature-flags.js";
@@ -212,6 +213,8 @@ async function persistEmailBatch(
   let newCount = 0;
   const stored = await storedAmong(userId, emails);
   for (const email of emails) {
+    // Ends the sync before the watermark moves: the next process reads the rest again.
+    endIfStopping();
     if (neverArrived(email.labels)) continue;
     try {
       const persisted = await persistGmailEmail(userId, email, {
@@ -431,6 +434,7 @@ export async function syncSpamLane(userId: string): Promise<number> {
     const kept = await withoutSuppressed(userId, raw);
     return await persistEmailBatch(userId, kept, await resolveUserEmail(userId), null);
   } catch (err) {
+    if (isBackgroundStopped(err)) throw err;
     const msg = err instanceof Error ? err.message : String(err);
     if (!/not connected/i.test(msg)) {
       logDbFailure("[MAIL-SYNC] spam lane failed", err, { ids: { userId } });
@@ -511,6 +515,7 @@ export async function syncLinkedInboxesForUser(userId: string): Promise<{ newCou
   const primaryEmail = primaryToken ? (user.email ?? "").trim().toLowerCase() : null;
   let newCount = 0;
   for (const inbox of linked) {
+    endIfStopping();
     if (primaryEmail !== null && inbox.email.trim().toLowerCase() === primaryEmail) continue;
     try {
       const r = await syncEmails(userId, 20, undefined, {
@@ -574,6 +579,7 @@ export async function reconcileLinkedInboxes(
   let removed = 0;
   let updated = 0;
   for (const account of linked) {
+    endIfStopping();
     try {
       const gmail = google.gmail({ version: "v1", auth: account.client });
       const r = await reconcileInboxScope(userId, gmail, account.id);
@@ -640,6 +646,7 @@ async function reconcileInboxScope(
   let pageToken: string | undefined;
   try {
     do {
+      endIfStopping();
       const res = await gmail.users.messages.list({
         userId: "me",
         labelIds: ["INBOX"],
@@ -783,6 +790,7 @@ async function refreshReadStatus(
   const results = await sem.all<number>(
     rows.map((row) => async () => {
       const { gmailId } = row;
+      endIfStopping();
       try {
         const detail = await gmail.users.messages.get({
           userId: "me",
@@ -804,6 +812,7 @@ async function refreshReadStatus(
       } catch (err) {
         // Deleted between list and get — expected race, skip silently.
         if (isGoogleNotFoundError(err)) return 0;
+        endIfBrokenOff();
         // Anything else (transient 429/5xx under parallelism, a DB hiccup): skip
         // this one message so a single failure doesn't sink the whole reconcile,
         // but leave a signal — a bare swallow here would hide a quota or

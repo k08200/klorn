@@ -10,6 +10,13 @@ import {
   UserRateLimitedError,
 } from "../billing/quota-limiter.js";
 import {
+  BackgroundStoppedError,
+  isBackgroundStopped,
+  type StopOrder,
+  stopOrder,
+  untilBrokenOff,
+} from "../handover/stop-signal.js";
+import {
   getProviderChain,
   type Provider,
   type ProviderCredentials,
@@ -178,6 +185,8 @@ export interface CompletionOptions {
    * other value is ignored and the gates run.
    */
   _gated?: { userKeyOnly: boolean };
+  /** Internal: the stop this call's work obeys, read once: the pacer runs it elsewhere. */
+  _stop?: StopOrder;
 }
 
 /**
@@ -611,12 +620,25 @@ export async function createCompletion(
   | AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>
 > {
   const failures = trackDispatchFailures();
+  // A stop breaks off background work's call, also while it waits for its turn.
+  const stop = options._stop ?? stopOrder();
+  if (stop?.signal.aborted) throw new BackgroundStoppedError();
   try {
-    return await createCompletionWithFailover(params, withCallerFeature(options), failures);
+    const call = withCallerFeature(stop ? { ...options, _stop: stop } : options);
+    return await untilBrokenOff(createCompletionWithFailover(params, call, failures), stop);
   } catch (err) {
     failures.settleUnrecovered();
     throw err;
   }
+}
+
+/** The request limits of a call, with the stop its work obeys. Throws once that has come. */
+function requestUnderStop(options: CompletionOptions): CompletionOptions["request"] {
+  const stop = options._stop?.signal;
+  if (!stop) return options.request;
+  if (stop.aborted) throw new BackgroundStoppedError();
+  const own = options.request?.signal;
+  return { ...options.request, signal: own ? AbortSignal.any([own, stop]) : stop };
 }
 
 async function createCompletionWithFailover(
@@ -738,11 +760,13 @@ async function createCompletionWithFailover(
       effectiveParams = rest as typeof effectiveParams;
     }
     let result: Result;
+    const request = requestUnderStop(options);
     try {
-      result = (await (options.request
-        ? provider.call(effectiveParams as typeof params, model, options.request)
+      result = (await (request
+        ? provider.call(effectiveParams as typeof params, model, request)
         : provider.call(effectiveParams as typeof params, model))) as Result;
     } catch (err) {
+      if (options._stop?.signal.aborted) throw new BackgroundStoppedError();
       recordDispatchFailure(failures, provider, model, err, playgroundOnly);
       throw err;
     }
@@ -804,6 +828,8 @@ async function createCompletionWithFailover(
     try {
       return await call(provider, model);
     } catch (err) {
+      // Broken off by a stop: no other provider is asked and none is at fault.
+      if (isBackgroundStopped(err)) throw err;
       lastError = err;
 
       // Playground: surface the raw provider error immediately (so the visitor
@@ -886,8 +912,11 @@ export async function createVisionCompletion(
   options: CompletionOptions = {},
 ): Promise<OpenAI.Chat.Completions.ChatCompletion> {
   const failures = trackDispatchFailures();
+  const stop = options._stop ?? stopOrder();
+  if (stop?.signal.aborted) throw new BackgroundStoppedError();
   try {
-    return await createVisionCompletionWithFailover(params, withCallerFeature(options), failures);
+    const call = withCallerFeature(stop ? { ...options, _stop: stop } : options);
+    return await untilBrokenOff(createVisionCompletionWithFailover(params, call, failures), stop);
   } catch (err) {
     failures.settleUnrecovered();
     throw err;
@@ -956,11 +985,13 @@ async function createVisionCompletionWithFailover(
   ): Promise<OpenAI.Chat.Completions.ChatCompletion> => {
     let result: OpenAI.Chat.Completions.ChatCompletion;
     try {
-      result = (await provider.call(
-        { ...params, stream: false },
-        model,
-      )) as OpenAI.Chat.Completions.ChatCompletion;
+      const request = requestUnderStop(options);
+      const body = { ...params, stream: false as const };
+      result = (await (request
+        ? provider.call(body, model, request)
+        : provider.call(body, model))) as OpenAI.Chat.Completions.ChatCompletion;
     } catch (err) {
+      if (options._stop?.signal.aborted) throw new BackgroundStoppedError();
       recordDispatchFailure(failures, provider, model, err, playgroundOnly);
       throw err;
     }
@@ -1000,6 +1031,7 @@ async function createVisionCompletionWithFailover(
     try {
       return await callVisionProvider(provider, model);
     } catch (err) {
+      if (isBackgroundStopped(err)) throw err;
       lastError = err;
       // Budget / availability errors → fail over to the next provider.
       if (isKeyLimitError(err)) {

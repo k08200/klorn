@@ -17,6 +17,7 @@
 import type { ChatCompletion } from "openai/resources/chat/completions";
 import { usdToFractionalCents } from "../billing/cents.js";
 import type { CallPriority } from "../billing/quota-limiter.js";
+import { endIfBrokenOff } from "../handover/stop-signal.js";
 import { llmFailureStatus } from "../llm/describe-failure.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
@@ -180,6 +181,7 @@ export async function summariseDriveText(
     if (answer === TIMED_OUT) return { ok: false, code: "llm-unavailable" };
     response = answer;
   } catch (err) {
+    endIfBrokenOff();
     return failureOf(err);
   }
   let summary: string | null;

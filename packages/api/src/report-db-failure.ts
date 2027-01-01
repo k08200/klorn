@@ -20,7 +20,9 @@
  * it; put ids in `ids` / `extra` (db-failure-redaction-guard.test.ts holds
  * every call to a string literal).
  */
+
 import { dbFailureFacts, formatDbFailureFacts } from "./db-failure-facts.js";
+import { isBackgroundStopped } from "./handover/stop-signal.js";
 import {
   captureFailureFacts,
   type FailureLogOptions,
@@ -32,6 +34,7 @@ export { type DbFailureFacts, dbFailureFacts, formatDbFailureFacts } from "./db-
 
 /** One console line: `<label> (reminderId=r1): PrismaClientValidationError, model=…, message 812 chars`. */
 export function logDbFailure(label: string, err: unknown, options: FailureLogOptions = {}): void {
+  if (isBackgroundStopped(err)) return;
   logFailureFacts(label, formatDbFailureFacts(dbFailureFacts(err)), options);
 }
 

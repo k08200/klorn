@@ -13,8 +13,10 @@
  *              background work until it is told to take over (door.ts).
  * Any other value refuses the start: a typo must not give two live processes.
  *
- * No imports: work-context.ts and the mail queue read it.
+ * Imports only the stop signal it raises: work-context.ts and the mail queue read it.
  */
+
+import { askToStop, endStopping } from "./stop-signal.js";
 
 export type StartRole = "live" | "standby";
 /**
@@ -46,6 +48,8 @@ export function setRole(next: Role): void {
   if (next === role) return;
   role = next;
   since = Date.now();
+  if (next === "stopping") askToStop();
+  else endStopping();
 }
 
 /** Null while API_START_ROLE is unset. */
@@ -62,5 +66,6 @@ export function mayStartBackgroundWork(): boolean {
 export function _resetRoleForTests(): void {
   managed = false;
   role = "live";
+  endStopping();
   since = Date.now();
 }

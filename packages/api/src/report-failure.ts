@@ -7,7 +7,9 @@
  * Each reporter decides which facts are safe for its kind of failure; this
  * module only formats the line and builds the Sentry event.
  */
+
 import { originalFrames } from "./error-frames.js";
+import { isBackgroundStopped } from "./handover/stop-signal.js";
 import { isDataWipeFenceError } from "./privacy/data-wipe-fence-error.js";
 import { captureError } from "./sentry.js";
 
@@ -64,7 +66,7 @@ export function captureFailureFacts(
   facts: Readonly<{ errorName: string }>,
   context: FailureSentryContext,
 ): void {
-  if (isDataWipeFenceError(err)) return;
+  if (isDataWipeFenceError(err) || isBackgroundStopped(err)) return;
   const reported = new Error(`${label} (${facts.errorName})`);
   const frames = originalFrames(err);
   if (frames !== null) reported.stack = `Error: ${reported.message}\n${frames}`;

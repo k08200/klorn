@@ -25,6 +25,7 @@
 
 import { withSystem } from "../db-tenant.js";
 import { track } from "../handover/running-work.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import {
   markSchedulerDisabled,
@@ -82,6 +83,7 @@ export async function purgeExpiredOrgAuditEvents(
   const cutoff = orgAuditCutoff(now);
   let deleted = 0;
   for (let batch = 0; batch < maxBatches; batch++) {
+    endIfStopping();
     const page = await purgePage(cutoff, batchSize);
     deleted += page.deleted;
     if (page.found < batchSize) return { deleted, complete: true };

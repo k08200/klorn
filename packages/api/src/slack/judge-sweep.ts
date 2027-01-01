@@ -27,6 +27,7 @@
 
 import { cohortRestriction, SLACK_FLAGS } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { isBackgroundAgentsDisabled } from "../scheduler-heartbeat.js";
 import { extractSlackCommitments } from "./commitments.js";
@@ -320,6 +321,7 @@ export async function judgeReadySlackEpisodes(now: Date = new Date()): Promise<n
   });
   let claimed = 0;
   for (const episode of ready) {
+    endIfStopping();
     if (!(await claim(episode.id, now))) continue;
     claimed += 1;
     await judgeOrQueue(episode, now);

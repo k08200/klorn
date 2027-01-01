@@ -13,6 +13,7 @@
  */
 
 import { prisma } from "../db.js";
+import { endIfBrokenOff, endIfStopping, isBackgroundStopped } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { markLinkedInboxForReconnect } from "./gmail.js";
 import {
@@ -47,6 +48,7 @@ export async function syncOutlookAccountsForUser(
 
   const total: OutlookSyncAggregate = { fetched: 0, inserted: 0, classified: 0, errors: 0 };
   for (const row of rows) {
+    endIfStopping();
     if (!row.email) continue;
     try {
       const accessToken = await resolveAccessToken(userId, row);
@@ -99,6 +101,8 @@ export async function syncOutlookAccountsForUser(
         },
       });
     } catch (err) {
+      endIfBrokenOff();
+      if (isBackgroundStopped(err)) throw err;
       total.errors += 1;
       await recordSyncError(userId, row.id, "error");
       // console first — captureError is a no-op without a Sentry DSN.

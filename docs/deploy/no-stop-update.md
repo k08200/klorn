@@ -36,7 +36,7 @@ docker exec <container> node -e 'fetch("http://127.0.0.1:3002/role").then(async 
 | --- | --- |
 | `GET /role` | role, open connections, what runs now |
 | `POST /warm-up` | 200 when this process looks at the live database (its user is there, the live process is seen at work), when Today, customer replies and the mail list each took under 3 s the second time, and when a made-up mail was handled |
-| `POST /stop-background?waitSeconds=90` | 200 once every run has ended |
+| `POST /stop-background?waitSeconds=90` | 200 once every run has ended: a run ends at the next mail or user, and a send that has begun is finished |
 | `POST /take-over` | 200 when live. Also the way back |
 | `POST /close-connections?overSeconds=10` | closes the live connections, spread over that time |
 

@@ -21,6 +21,7 @@
 
 import { cohortRestriction, DRIVE_SUMMARY_FLAGS } from "../config.js";
 import { track } from "../handover/running-work.js";
+import { endIfStopping, isBackgroundStopped } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { newWork } from "../work-context.js";
@@ -59,6 +60,7 @@ async function runSafely(lease: SummaryLease, now: Date): Promise<SummaryRunOutc
   try {
     return await runClaimedSummary(lease, { priority: "background", now });
   } catch (err) {
+    if (isBackgroundStopped(err)) throw err;
     console.error("[DRIVE] summary run failed; the row is retried after its lease");
     captureDbFailure("[DRIVE] summary run failed", err, {
       tags: { scope: "drive.summary.sweep" },
@@ -94,6 +96,7 @@ async function sweepDue(clock: () => Date): Promise<SummarySweepResult> {
   const start = clock();
   await pruneSummaryUsage(start);
   for (const row of await pickDue(start)) {
+    endIfStopping();
     if (result.runs >= DRIVE_SUMMARY_BATCH) break;
     const now = clock();
     const lease = await claimSummary(row, now);

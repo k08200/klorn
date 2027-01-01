@@ -16,6 +16,7 @@
 
 import { withSystem } from "../db-tenant.js";
 import { track } from "../handover/running-work.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { newWork } from "../work-context.js";
@@ -36,6 +37,7 @@ export async function deleteExpiredModelReads(now = new Date(), batch = BATCH): 
   const createdAt = { lt: new Date(now.getTime() - MODEL_READ_KEEP_DAYS * DAY_MS) };
   let deleted = 0;
   for (let page = 0; page < MAX_BATCHES_PER_RUN; page++) {
+    endIfStopping();
     const found = await withSystem(async (tx) => {
       const rows = await tx.analyticsEvent.findMany({
         where: { event, createdAt },

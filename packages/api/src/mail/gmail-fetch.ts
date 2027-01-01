@@ -6,6 +6,7 @@
  */
 
 import { type gmail_v1, google } from "googleapis";
+import { endIfBrokenOff, endIfStopping, untilBrokenOff } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { Semaphore } from "../semaphore.js";
 import { extractAttachmentContentIsolated } from "./attachment-extract-isolated.js";
@@ -307,11 +308,11 @@ async function extractAttachmentsFromPayload(
           data = attachment.data.data || "";
         }
         if (data) {
-          contentText = (
-            await extractAttachmentContentIsolated(decodeBase64Url(data), filename, mimeType)
-          ).text;
+          const read = extractAttachmentContentIsolated(decodeBase64Url(data), filename, mimeType);
+          contentText = (await untilBrokenOff(read)).text;
         }
       } catch {
+        endIfBrokenOff();
         contentText = null;
       }
     }
@@ -439,6 +440,7 @@ async function fetchMessageDetails(
   const sem = new Semaphore(GMAIL_FETCH_CONCURRENCY);
   const fetched = await sem.all<GmailRawEmail | null>(
     ids.map((id) => async () => {
+      endIfStopping();
       try {
         const detail = await gmail.users.messages.get({
           userId: "me",
@@ -447,6 +449,8 @@ async function fetchMessageDetails(
         });
         return await parseGmailMessageDetail(gmail, id, detail.data);
       } catch (err) {
+        // A mail left unread for a stop must not count as seen: no watermark moves past it.
+        endIfBrokenOff();
         // Deleted between list and get — expected race, skip silently.
         if (isGoogleNotFoundError(err)) return null;
         // Auth failure must abort the whole batch so the caller can flag a

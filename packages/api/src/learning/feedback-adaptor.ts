@@ -26,6 +26,7 @@
  */
 
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { remember } from "./memory.js";
 
@@ -243,6 +244,7 @@ export async function runFeedbackAdaptationForAllUsers(): Promise<void> {
       select: { userId: true },
     });
     for (const { userId } of configs) {
+      endIfStopping();
       try {
         await runFeedbackAdaptation(userId);
       } catch (err) {

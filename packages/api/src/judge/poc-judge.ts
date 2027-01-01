@@ -19,6 +19,7 @@
  */
 
 import { featureOpenTo, flagMode } from "../config.js";
+import { endIfBrokenOff } from "../handover/stop-signal.js";
 import { type LearnedRule, matchLearnedRules } from "../learning/learned-rules.js";
 import { getEffectiveThresholds } from "../learning/ontology-overrides.js";
 import {
@@ -578,6 +579,7 @@ async function phishingScore(
     }
     return asUnitInterval(phishing);
   } catch (err) {
+    endIfBrokenOff();
     console.warn(`[JUDGE] phishing check failed: ${formatLlmFailureFacts(llmFailureFacts(err))}`);
     return null;
   }
@@ -602,6 +604,7 @@ async function saysSomethingIsHeld(email: ClassifiableEmail, by: FollowUp): Prom
       alertStateFrom(await askAboutMail(`${prompt}${NOT_A_PARCEL}`, ALERT_SYSTEM, by)) === "held"
     );
   } catch (err) {
+    endIfBrokenOff();
     console.warn(`[JUDGE] alert question failed: ${formatLlmFailureFacts(llmFailureFacts(err))}`);
     return false;
   }
@@ -845,6 +848,8 @@ async function extractFeaturesWithLlm(
       if (cacheable) setCachedJudgeFeatures(cacheKey, result);
       return result;
     } catch (err) {
+      // Broken off by a stop: no answer, and no reason for the keyword lane.
+      endIfBrokenOff();
       // Surface WHY in plain logs — captureError is a no-op without a
       // Sentry DSN (e.g. CI), which made eval fallbacks undiagnosable.
       // The facts reach through the exhausted-chain wrapper to its cause for

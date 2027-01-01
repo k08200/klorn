@@ -22,6 +22,7 @@
 
 import { prisma } from "./db.js";
 import { track } from "./handover/running-work.js";
+import { endIfStopping } from "./handover/stop-signal.js";
 import { MAIL_ACTION_RETENTION_DAYS } from "./mail/mail-action-ledger.js";
 import { MOVED_MESSAGE_RETENTION_DAYS } from "./mail/providers/imap-moved.js";
 import { MAIL_TOTAL_EVENT, TOLD_TOTAL_KEEP_DAYS, VALUE_ASK_EVENT } from "./mail/told-totals.js";
@@ -365,6 +366,7 @@ async function sweepTable(
   const cutoff = retentionCutoff(policy.days, now);
   let deleted = 0;
   for (;;) {
+    endIfStopping();
     const ids = await policy.findExpiredIds(cutoff, batchSize);
     if (ids.length === 0) break;
     const { count } = await policy.deleteByIds(ids);

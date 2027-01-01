@@ -17,6 +17,7 @@
 
 import { prisma } from "../db.js";
 import { likeContainsPattern } from "../db-like.js";
+import { endIfBrokenOff, endIfStopping } from "../handover/stop-signal.js";
 import { createCompletion, MODEL } from "../llm/openai.js";
 import { logDbFailure } from "../report-db-failure.js";
 
@@ -241,6 +242,7 @@ async function generateSkillName(seq: ToolSequence, userId?: string): Promise<st
     const name = res.choices[0]?.message?.content?.trim().slice(0, 40);
     if (name && name.length > 2) return name;
   } catch {
+    endIfBrokenOff();
     // fall through
   }
 
@@ -275,6 +277,7 @@ export async function detectSkillsForAllUsers(): Promise<void> {
       select: { userId: true },
     });
     for (const { userId } of configs) {
+      endIfStopping();
       try {
         await detectAndProposeSkills(userId);
       } catch (err) {
