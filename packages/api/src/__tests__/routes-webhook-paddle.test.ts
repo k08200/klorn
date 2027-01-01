@@ -109,6 +109,11 @@ vi.mock("../db.js", () => {
 
 const SECRET = "pdl_ntfset_test";
 const USER_ID = "11111111-1111-4111-8111-111111111111";
+const PRO_ITEMS = [{ price: { id: "pri_pro" }, quantity: 1 }];
+
+beforeEach(() => {
+  vi.stubEnv("PADDLE_PRO_PRICE_ID", "pri_pro");
+});
 
 function sign(rawBody: string): string {
   const ts = Math.floor(Date.now() / 1000);
@@ -140,6 +145,7 @@ function subscriptionEvent(
       status: "active",
       customer_id: "ctm_1",
       custom_data: { userId: USER_ID },
+      items: PRO_ITEMS,
       ...overrides,
     },
   });
@@ -155,6 +161,7 @@ async function post(app: Awaited<ReturnType<typeof buildApp>>, body: string, sig
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   processedEvent = null;
   userUpdates.length = 0;
   userDetaches.length = 0;
@@ -223,6 +230,7 @@ describe("POST /api/webhook/paddle", () => {
           status: "canceled",
           customer_id: "ctm_1",
           custom_data: { userId: USER_ID },
+          items: PRO_ITEMS,
         },
       }),
     );
@@ -246,6 +254,7 @@ describe("POST /api/webhook/paddle", () => {
           status: "past_due",
           customer_id: "ctm_1",
           custom_data: { userId: USER_ID },
+          items: PRO_ITEMS,
         },
       }),
     );
@@ -327,6 +336,7 @@ describe("POST /api/webhook/paddle", () => {
           status: "active",
           customer_id: "ctm_1",
           custom_data: { userId: USER_ID },
+          items: PRO_ITEMS,
           next_billed_at: null,
           scheduled_change: { action: "cancel", effective_at: "2026-09-21T00:00:00Z" },
         },
@@ -355,6 +365,7 @@ describe("POST /api/webhook/paddle", () => {
           status: "canceled",
           customer_id: "ctm_1",
           custom_data: { userId: USER_ID },
+          items: PRO_ITEMS,
         },
       }),
     );
