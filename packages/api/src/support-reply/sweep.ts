@@ -35,7 +35,7 @@ import { COPY, deskName } from "./copy.js";
 import { isSupportDesk } from "./desk.js";
 import { supportReplyOpenTo, takenKeys } from "./flag.js";
 import { closeOpenItems } from "./open-items.js";
-import { personLetsItGo } from "./person.js";
+import { learnedOf } from "./person.js";
 import { askModel } from "./readings.js";
 import { type NewMail, noticeFor, type ReplyLanguage } from "./rules.js";
 import { consentToSendAlone } from "./send-alone-gate.js";
@@ -306,16 +306,19 @@ async function one(account: Account, taken: Taken, now: Date, ask: Ask): Promise
   if (outcome.kind === "held") {
     return giveNotice(userId, claimId, heldNotice(account, email, outcome.notice));
   }
+  const learned = await learnedOf(userId);
+  const own = (text: string) => learned.say(text, { address: to, lang });
   if (outcome.kind === "ready") {
-    return ready(account, taken, to, outcome, { notice: outcome.notice, points: outcome.points });
+    const reply = { text: own(outcome.text), reply: outcome.reply, lang };
+    return ready(account, taken, to, reply, { notice: outcome.notice, points: outcome.points });
   }
   const closesMatter = outcome.sent.state === "done";
   const consent = await consentToSendAlone(userId, email, to, loaded.recipientKnown);
-  if (consent && (await personLetsItGo(userId, to, outcome.reply))) {
-    const reply = { to, subject: replySubject(email.subject), body: outcome.text };
+  if (consent && learned.letsGo(to, outcome.reply)) {
+    const reply = { to, subject: replySubject(email.subject), body: own(outcome.text) };
     const result = await sendAloneNow(userId, email, reply, consent, closesMatter);
     if (result === "moved") return settleSilently(userId, claimId);
-    if (result === "sent") return tellSent(account, taken, outcome);
+    if (result === "sent") return tellSent(account, taken, { ...outcome, text: reply.body });
     if (result === "unconfirmed") return tellUnconfirmed(account, taken);
   }
   const notice = COPY[noticeLang].ready(deskName(email.from));
@@ -323,7 +326,7 @@ async function one(account: Account, taken: Taken, now: Date, ask: Ask): Promise
     account,
     taken,
     to,
-    { text: outcome.forOwner, reply: outcome.reply },
+    { text: own(outcome.forOwner), reply: outcome.reply, lang },
     { notice, points: [], closesMatter },
   );
 }
@@ -332,7 +335,7 @@ async function ready(
   { userId, noticeLang }: Account,
   { email, claimId }: Taken,
   to: string,
-  reply: Pick<Extract<Outcome, { kind: "ready" }>, "text" | "reply">,
+  reply: { text: string; reply: string; lang: string },
   { notice, points, closesMatter }: { notice: string; points: string[]; closesMatter?: boolean },
 ): Promise<void> {
   // The readings took their time. Gmail not answering is no reason to hide the reply: it is
@@ -346,6 +349,8 @@ async function ready(
       to,
       points,
       reply: reply.reply,
+      text: body,
+      lang: reply.lang,
       ...(closesMatter ? { closes: sendEmailPayloadHash({ to, subject, body }) } : {}),
     },
     subject,
