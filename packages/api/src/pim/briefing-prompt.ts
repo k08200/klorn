@@ -37,6 +37,7 @@ Answer with one JSON object with exactly these keys:
 4. If the calendar is light, suggest a useful focus block in "other".
 5. Omit meta: never say "I received data", "there are no events" or "good morning".
 6. Plain sentences only: no markdown, no headings, no lists inside a field.
+7. The lane names (PUSH, MEETING, QUEUE, INFO, SILENT) are for you alone: never write one, and never write "lane".
 
 ## Example answer
 {"signal":"The Alpha Capital follow-up has to land before the 3 PM partner call — everything else bends around that.","picks":[{"mail":"m2","action":"Reply to Alpha Capital this morning","reason":"the follow-up ties directly to tomorrow's meeting and is approval-ready","quote":"could you confirm the terms by 2pm today"},{"mail":"m5","action":"Approve the Vercel security fix","reason":"the open deployment task depends on it","quote":"action required before Friday"}],"connected":["The Vercel security email and the open deployment task are the same risk."],"other":["No other meeting needs prep.","The remaining mail can wait until the afternoon."]}`;

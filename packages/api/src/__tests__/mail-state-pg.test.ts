@@ -38,6 +38,7 @@ import { signToken } from "../auth.js";
 import { prisma } from "../db.js";
 import { dismissAttentionItem } from "../judge/attention-dismiss.js";
 import { backfillStates, resetBackfill } from "../mail-state/backfill.js";
+import { chatStateTools, runListMatters } from "../mail-state/chat-tool.js";
 import { noteNewMail } from "../mail-state/intake.js";
 import { withRule } from "../mail-state/learned.js";
 import { noteOwnReply } from "../mail-state/matters.js";
@@ -367,6 +368,21 @@ describePg("the four states on Postgres", () => {
     await prisma.emailRule.deleteMany({ where: { userId } });
     await pin("MEETING");
     expect(await rule(settled("see"))).toMatchObject({ state: "mine", reason: "rule" });
+  });
+
+  it("the assistant reads the same lists and numbers", async () => {
+    const id = await arrives({}, says(1, "mine", "tap"));
+    const other = await user();
+    const said = JSON.parse(await runListMatters(userId, { state: "mine" }));
+    expect(said).toMatchObject({ state: "mine", total: 1, counts: await counts() });
+    expect(said.emails).toHaveLength(1);
+    expect(said.emails[0]).toMatchObject({ id, why: expect.any(String) });
+    expect(said.emails[0].subject).toContain("<untrusted_content");
+    expect(JSON.parse(await runListMatters(other, { state: "mine" })).total).toBe(0);
+    expect(JSON.parse(await runListMatters(userId, { state: "PUSH" }))).toHaveProperty("error");
+    expect(chatStateTools(userId)).toHaveLength(1);
+    vi.stubEnv("FOUR_STATES_ENABLED", "false");
+    expect(chatStateTools(userId)).toEqual([]);
   });
 
   it("the reader walks the same list", async () => {
