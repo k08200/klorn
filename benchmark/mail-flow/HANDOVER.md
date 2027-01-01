@@ -313,3 +313,9 @@ in traditional characters is written 關於 and 回覆. A separate reader then r
 the last of these changes. **They were mended on these very mails, so this is no score.** No decision changed in any set.
 
 Next: sets 47 and 48, unseen.
+
+## Prepared, not started: sets 47 and 48
+
+80 unseen mails for the rules of `8cb0d14d9` (none changed since). Workflow `eval.yml`, input `mail_flow_detail=on` alone: ref
+`claude/lane-benchmark-flow-run-52` (set 47) and ref `claude/lane-benchmark-flow-run-53` (set 48). About $0.08 each, each stops at $0.13. Graded by a
+separate reader. Not dispatched when this was written.
