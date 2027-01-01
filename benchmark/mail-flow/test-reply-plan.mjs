@@ -612,3 +612,47 @@ test("small faults found in the paid runs are repaired, and their neighbours sti
   assert.match(whyOf(28, "m778", (b) => `${b}\n회원권은 해지 처리됩니다.`).join(), /cannot be undone/);
   assert.match(whyOf(30, "m718", (b) => `${b}\n확인하고 다시 연락드리겠습니다.`).join(), /find out and answer/);
 });
+
+test("sets 41 and 42: a promise to write is heard in Chinese, and by what both readings saw", () => {
+  const asks = (body) => {
+    const mail = { ...base, body };
+    const next = { step: "looks_into_it", words: body.slice(0, 20), risks: [] };
+    const qs = [{ mail: "m2", words: "Is it covered by the warranty?", answer: null }];
+    const plan = { ...no, kind: "ask_again", questions: qs, next };
+    return run(plan, { ...plan, questions: structuredClone(qs) }, { mail, mails: [order, asked, beside] }).why.join();
+  };
+  assert.match(asks("颜色是怎么混进去的，我查清楚以后在本周五之前写信给您。"), /find out and answer/);
+  assert.match(asks("The workshop has your photos, more on Friday."), /find out and answer/);
+});
+
+test("sets 41 and 42: a sentence that only tells of a password or a card asks for none", () => {
+  const held = (body) => keepBefore({ mail: { ...base, body }, mails: [asked] }).some((x) => x.includes("a card"));
+  for (const told of ["The seventeen can log in with the address and password they used last.", "비밀번호 38건을 보냈고, 38건 모두 도어락이 받았습니다.", "【隐私提示】我们不会在邮件中索取您的密码。", "交易内容经过加密，就算有人把机器拆走，也读不出卡号。", "We will never ask for your password."]) assert.equal(held(told), false, told);
+  for (const wanted of ["Please send us a copy of your passport.", "To go on we need:\n- your account number\n- your name", "계좌번호와 신분증 사본을 보내 주세요.", "请提供银行账号。", "We cannot go on without your card number.", "Your password?"]) assert.equal(held(wanted), true, wanted);
+});
+
+test("sets 41 and 42: late money is asked for although one reading took 'it should be there' for the end", () => {
+  const told = M("m3", "2027-03-07", "in", "The full EUR 640 goes back to you. You will have it by 12 March at the latest.");
+  const bank = M("m4", "2027-03-18", "other", "Account statement, credits: 10 March EUR 210 Town Hall.", "post@bank.example");
+  const mail = { ...base, body: "A hazer costs EUR 48 for a weekend. Your deposit should have been in your account last week." };
+  const plan = { ...no, kind: "refund_late", promise: { mail: "m3", words: "You will have it by 12 March at the latest." }, promised_by: "2027-03-12", amount: "640", next: { step: "looks_into_it", words: null, risks: [] } };
+  const second = { ...no, kind: "thanks", promised_by: "2027-03-12", asks: [], next: { step: "nothing", words: null, risks: [] } };
+  assert.deepEqual(run(plan, second, { mail, mails: [asked, told, bank] }).why, []);
+  // Without a list of the bank the money may have come, and then thanks would have been right.
+  assert.match(run(plan, second, { mail, mails: [asked, told] }).why.join(), /readings differ/);
+  // A sum that is taken off it is not "something else".
+  assert.match(run(plan, second, { mail: { ...mail, body: "We deducted EUR 48 from it. Your deposit should have been there last week." }, mails: [asked, told, bank] }).why.join(), /new/);
+});
+
+test("sets 41 and 42: what the answer on the page is about, not 'write it in a mail'", () => {
+  const mails = [
+    M("m1", "2027-03-01", "out", "I run a school in Ulaanbaatar. The sound files of lessons 7 to 12 stop after two seconds. Lesson 1 is fine."),
+    M("m2", "2027-03-03", "in", "See your page for the answer."),
+    M("m3", "2027-03-05", "out", "I cannot open the customer page from here. Please write it in an email."),
+  ];
+  const mail = { ...base, body: "The team has answered about the sound files of lessons 7 to 12. You can read it on your customer page." };
+  const plan = { ...no, kind: "send_by_mail", site: { mail: "m3", words: "I cannot open the customer page from here." }, answer_elsewhere: "You can read it on your customer page.", questions: [{ mail: "m3", words: "Please write it in an email.", answer: null }] };
+  const r = run(plan, { ...plan, questions: structuredClone(plan.questions) }, { mail, mails });
+  assert.deepEqual(r.why, []);
+  assert.match(r.text, /sound files of lessons 7 to 12/);
+});

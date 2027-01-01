@@ -29,7 +29,14 @@ export const asksForSomethingFinal = (mail) => FINAL_RE.test(`${mail.subject}\n$
 /** They want something that identifies or pays for the owner: a card, an account, an identity paper, a code. */
 const SECRET_RE =
   /\b(?:card (?:number|details)|cvc|cvv|iban|account number|bank details|passport|driving licen[cs]e|driver'?s licen[cs]e|identity (?:card|document)|\bid card\b|social security|password|pass ?code|one-time code|verification code)\b|카드\s?번호|계좌\s?번호|주민등록|신분증|여권|운전면허|비밀번호|인증\s?번호|卡号|银行账[号户]|身份证|护照|驾照|密码|验证码/i;
-export const asksForSomethingSecret = (mail) => SECRET_RE.test(`${mail.subject}\n${mail.body}`);
+/** A whole sentence that only tells something ("38 codes were sent", "we never ask for your password") asks for nothing. */
+const ASKS_FOR_RE =
+  /[?？:：]|\b(?:please|kindly|could|would you|can you|send|provide|give|reply|confirm|tell us|tell me|enter|fill|attach|upload|need|needs|needed|require[ds]?|must|have to|without|let us|submit|verify|show)\b|주세요|주시|주십|부탁|바랍|바라|필요|보내 ?주|알려|입력|제출|첨부|없이|없으면|있어야|해야|확인(?!되|했|됐)|请|請|麻烦|麻煩|提供|发给|发来|发一|發|需要|须|必须|告诉|填|上传|没有|凭|出示|核实|核对/i;
+const NEVER_ASKS_RE = /\b(?:never|not|won't|don't)\b[^.?!]{0,30}\bask\b|(?:묻지|요구하지|요청하지) ?않|(?:不会|不會|绝不|絕不)[^。]{0,16}(?:索取|索要|要求|询问|詢問)/i;
+const tellsOnly = (x) => NEVER_ASKS_RE.test(x) || (x.length > 20 && /[.。!！~]\s*$/.test(x) && !ASKS_FOR_RE.test(x));
+export const asksForSomethingSecret = (mail) =>
+  SECRET_RE.test(`${mail.subject}\n${mail.body}`) &&
+  `${mail.subject}\n${mail.body}`.split(/\n+|(?<=[。！？])|(?<=[.!?])\s+/).filter((x) => !tellsOnly(x)).some((x) => SECRET_RE.test(x));
 
 const addressesIn = (s) => (s.match(/[\w.+-]+@[\w.-]+\w/g) ?? []).map((a) => a.toLowerCase());
 /** Earlier mail names addresses, and this one is not among them. */

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { letter } from "./letter.mjs";
+import { letter, stillUnanswered } from "./letter.mjs";
 
 const M = (id, at, dir, text) => ({ id, at, dir, from: dir === "out" ? "me@home.example" : "Help <help@desk.example>", text });
 const mails = [
@@ -47,4 +47,26 @@ test("open questions alone are enough, in three languages, and it threatens with
 test("a name or a number that no mail holds is left out", () => {
   const { text } = at({ to: "Mallory", number: "9999", points: [goesOn], questions: [] });
   assert.match(text, /^Hello,\n\nWhat I have been told/);
+});
+
+test("asked three times: the days are counted, each question once by day, and a way out is asked for", () => {
+  const asks = [
+    M("t1", "2027-03-01", "out", "Hello. Why is there a fee of $12 on my bill?"),
+    M("t2", "2027-03-03", "in", "Bills are sent on the first of each month."),
+    M("t3", "2027-03-05", "out", "Thank you. Why was I charged a fee of $12?"),
+    M("t4", "2027-03-08", "in", "You can pay by card."),
+    M("t5", "2027-03-10", "out", "What is the fee of $12 for? Nobody has told me."),
+  ];
+  const questions = [q("t1", "Why is there a fee of $12 on my bill?"), q("t3", "Why was I charged a fee of $12?"), q("t5", "What is the fee of $12 for?")];
+  const { text } = stillUnanswered({ questions, to: "Bea", number: "4417" }, { mail, mails: asks, lang: "en", owner: "Ada Quill" });
+  assert.match(text, /I asked the following 3 times \(1 March, 5 March, 10 March\)/);
+  assert.match(text, /by which day I will have the answer/);
+  assert.equal(stillUnanswered({ questions: questions.slice(0, 2) }, { mail, mails: asks.slice(0, 4), lang: "en", owner: "Ada" }).text, null);
+});
+
+test("the same figure on both sides is no contradiction, and a question was never settled", () => {
+  const same = { kind: "differs", then: q("t1", "You pay $2,900 as usual."), now: q("new", "It was booked with $2,900."), by: null };
+  const two = [M("t1", "2027-03-01", "in", "You pay $2,900 as usual. Bea")];
+  assert.equal(at({ points: [same], questions: [] }, { mails: two, mail: { ...mail, body: "It was booked with $2,900. Bea" } }).text, null);
+  assert.equal(at({ points: [{ ...goesOn, then: q("t2", "Can my old files be downloaded after that day?") }], questions: [] }).text, null);
 });

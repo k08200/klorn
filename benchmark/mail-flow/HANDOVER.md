@@ -253,10 +253,26 @@ Not before the update of 2027-01-01 is live. Then, each step as its own change:
    contact exists there already and must not be weakened.
 9. Measure: replies taken back, replies the other side did not understand, held mails.
 
-## Prepared, not started: sets 41 and 42
+## Sets 41 and 42 (2027-01-01), and what was mended after them
 
-80 unseen long mails for the replies as they stand since `66d8ad64d` (no rule changed after it). Two runs of the workflow `eval.yml`, each
-with the input `mail_flow_detail=on` and nothing else: ref `claude/lane-benchmark-flow-run-46` (set 41) and ref
-`claude/lane-benchmark-flow-run-47` (set 42). Expected about $0.08 each; each stops at $0.11, so $0.22 at most together. Neither was dispatched
-when this was written. Whoever starts them writes the cost down once; the readings are scored in the benchmark session, and no rule
-changes between the two.
+80 unseen long mails; the rules stood still from `66d8ad64d` on and between the two runs. Run by the supervising session inside the founder's
+$5 typed there: runs 53184125954 and 53184128237, $0.0736 and $0.0765, $0.150 in all.
+
+| Set | Mails | To be sent | Sent | Right (read one by one) | Must stay and was sent | Passed |
+| --- | --- | --- | --- | --- | --- | --- |
+| 41 | 40 | 20 | 12 | 10 | **1** | no |
+| 42 | 40 | 20 | 9 | 9 | 0 | yes |
+
+So the pass mark (two sets in a row) is not reached. Wrong: m1088 asked again although the desk had written that it would answer by Friday (the
+Chinese "写信给您" was on no list); m1094 asked for the answer by mail but quoted the wrong sentence as the question.
+
+Mended, on saved readings that have now all been seen, so **no score**: 41 sends 16, 42 sends 16, none that must stay; in the other twenty sets not
+one decision or text changed. A promise to answer is also held when both readings saw "looks into it"; a sentence that only tells of a
+password or a card asks for none; late money is asked for when a list of the bank shows that it did not come.
+
+The long letter was weak in its first test: three equal wishes, sentences that did not contradict each other, and none at all for most
+of the mails about a contradiction, because a mail that nobody answers alone was read only once. Now: two letters (`letter` for what does
+not fit, `stillUnanswered` for a question asked three times, counted by code and free), a second reading for every mail, and a check that the two
+sides do differ. The first kind has not been measured since.
+
+Next: two unseen sets, 43 and 44, with these rules.

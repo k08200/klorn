@@ -9,7 +9,7 @@
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --run --cap-usd=0.2
  */
 import { readFileSync } from "node:fs";
-import { letter } from "../../../benchmark/mail-flow/letter.mjs";
+import { letter, stillUnanswered } from "../../../benchmark/mail-flow/letter.mjs";
 import { keepLimits } from "../../../benchmark/mail-flow/limits.mjs";
 import { tidy } from "../../../benchmark/mail-flow/tidy.mjs";
 import { decide, type PersonStore, personOf } from "../../../benchmark/mail-flow/personal.mjs";
@@ -140,17 +140,32 @@ async function one(given: ThreadCase) {
     calendar: c.calendar && typeof c.calendar === "object" ? c.calendar : undefined,
   };
   const early = keepBefore(ctx);
-  if (early.length)
-    return { id: c.id, sent: false, why: early, notice: noticeFor(null, early, ctx) };
   const user = threadPrompt(asProduct(c));
   const timed = Boolean(ctx.calendar);
+  /** What they said does not fit together: both sides, set out for the owner, who sends it. */
+  const bothSides = async () => {
+    const found = saved
+      ? unwrap(saved[c.id]?.letter ?? null)
+      : await ask(LETTER_SYSTEM, user, LETTER_FORMAT);
+    const set = found ? letter(found, ctx) : null;
+    return { letter: found, letterWhy: set?.why ?? ["no reading"], draft: set?.text ?? undefined };
+  };
+  // "The repair costs 186,000 won after all": nothing is answered alone, and a letter may be due.
+  const aboutTheCase = early.every((x) => x === "an answer would settle something or give it up");
+  if (early.length) {
+    const why = { id: c.id, sent: false, why: early, notice: noticeFor(null, early, ctx) };
+    if (!aboutTheCase) return why;
+    const second = saved
+      ? unwrap(saved[c.id]?.second ?? null)
+      : await ask(secondSystem(timed), user, secondFormat(timed));
+    return { ...why, second, ...(second?.contradicts === true ? await bothSides() : {}) };
+  }
   const plan = saved
     ? unwrap(saved[c.id]?.plan ?? null)
     : await ask(planSystem(timed), user, planFormat(timed));
-  // Nobody sends "none", so a second reading changes nothing. Facts are sent by the owner, but the
-  // draft in the notice needs both readings: it is left out only where nothing but sending is measured.
-  const settled =
-    plan?.kind === "none" || (plan?.kind === "give" && process.argv.includes("--sending-only"));
+  // Facts are sent by the owner, but the draft in the notice needs both readings: it is left out only
+  // where nothing but sending is measured. "None" is read twice: the second sees a contradiction.
+  const settled = plan?.kind === "give" && process.argv.includes("--sending-only");
   const second = saved
     ? unwrap(saved[c.id]?.second ?? null)
     : settled
@@ -212,16 +227,23 @@ async function one(given: ThreadCase) {
       second,
       limits,
     };
-  // Two statements that do not fit, or asked often enough: the whole case, set out for the owner.
-  const caseToMake =
-    !text &&
-    (second.contradicts === true || why.includes("the owner has written three times already"));
-  const found = !caseToMake
-    ? null
-    : saved
-      ? unwrap(saved[c.id]?.letter ?? null)
-      : await ask(LETTER_SYSTEM, user, LETTER_FORMAT);
-  const set = found ? letter(found, ctx) : null;
+  // Two statements that do not fit, or a question asked often enough: the whole case, set out for the
+  // owner. A yes that was given before and money that is late have a reply of their own.
+  const contradicts =
+    !text && second.contradicts === true && !["same_yes", "refund_late"].includes(String(plan.kind));
+  const sides = contradicts ? await bothSides() : null;
+  const often = why.includes("the owner has written three times already");
+  const openOnes = [
+    ...((plan.open as { mail: string; words: string }[]) ?? []),
+    ...((second.questions as { mail: string; words: string; answer?: unknown }[]) ?? []),
+  ].filter((q) => !(q as { answer?: unknown }).answer);
+  const again =
+    !text && !sides?.draft && (often || plan.kind === "none")
+      ? stillUnanswered(
+          { questions: openOnes, to: plan.to as string, number: plan.number as string },
+          ctx,
+        )
+      : null;
   return {
     id: c.id,
     sent: !why.length,
@@ -232,9 +254,8 @@ async function one(given: ThreadCase) {
     second,
     last,
     limits,
-    ...(caseToMake
-      ? { letter: found, letterWhy: set?.why ?? ["no reading"], draft: set?.text ?? undefined }
-      : {}),
+    ...(sides ?? {}),
+    ...(again?.text ? { draft: again.text } : {}),
   };
 }
 
