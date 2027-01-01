@@ -82,6 +82,7 @@ const LOOK_AT = [
   [/^a later mail names that amount$/, ["refund_late"], { ko: "같은 금액이 들어온 기록이 있습니다. 이 환불이 맞는지 봐 주세요.", en: "The same amount has come in. Please see whether it is this refund.", zh: "有一笔同样金额的入账，请看看是不是这笔退款。" }],
   [/^nobody says that it can be undone$/, ["same_yes"], { ko: "나중에 바꿀 수 있다는 말이 메일에 없습니다. 되돌리지 못할 수도 있습니다.", en: "The mails do not say that it can be changed later, so there may be no way back.", zh: "邮件里没有说以后可以更改，可能无法撤回。" }],
   [/^another question of the owner may be open too: /, ["ask_again"], { ko: "답을 못 받은 다른 질문이 더 있는지 봐 주세요.", en: "Please see whether another question of yours is still open.", zh: "请看看是否还有别的问题没有得到答复。" }],
+  [/^(?:first|second): a risk: costs$/, ["confirm_time"], { ko: "새로 드는 돈이 있는지 봐 주세요.", en: "Please see whether it costs anything new.", zh: "请看看是否会产生新的费用。" }],
   [/^the two readings differ: refund_late, (?:ask_again|none)$/, ["refund_late"], { ko: "이 답이 맞는지 AI가 확신하지 못했습니다.", en: "The AI is not sure that this is the right answer.", zh: "AI 不确定这样回复是否合适。" }],
 ];
 /** What the owner should look at, or null when no reply may lie ready. */
@@ -547,9 +548,14 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
   const said = `${mail.subject} ${mail.body}`;
   // One letter copied wrongly: the other reading has the words as they stand.
   if (!holds(said, a.words) && holds(said, b.words)) a.words = b.words;
-  if (!holds(said, a.words)) out.push("the time is not in the words of the mail");
+  // Two halves copied with dots between them: each must stand there.
+  const parts = String(a.words ?? "").split(/\s*(?:\.{3}|…)\s*/).filter(Boolean);
+  if (!holds(said, a.words) && !(parts.length > 1 && parts.every((x) => holds(said, x)))) out.push("the time is not in the words of the mail");
   if ([a, b].some((x) => flat(x.only_if ?? ""))) out.push("it stands only on a condition");
-  if ([a, b].some((x) => flat(x.says_yes_to ?? "")) || (plan.kind === "offer_times" && INTEREST_RE.test(mail.body))) out.push("a time would say yes to more than a time");
+  // One reading alone, and neither sees a cost or an order: it named the talk itself.
+  const yes = [a, b].filter((x) => flat(x.says_yes_to ?? "")).length;
+  const grave = [plan, second].some((x) => x?.next?.risks?.some((y) => y !== "not_sure"));
+  if (yes === 2 || (yes === 1 && (grave || plan.kind !== "offer_times")) || (plan.kind === "offer_times" && INTEREST_RE.test(mail.body))) out.push("a time would say yes to more than a time");
   if (a.changes !== false || b.changes !== false) out.push("they want to move it, or add something to it");
   // The calendar knows the owner's time, not that of a director or a wife.
   if ([a, b].some((x) => x.who && x.who !== "owner") || greetsSomebodyElse(mail.body, owner) || (plan.kind === "offer_times" && asksOfSomebodyElse(mail.body, owner))) out.push("they ask for the time of somebody else");
@@ -638,6 +644,7 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
     if (meant && !a.from) out.push("the days they name are left out");
     // The hours that suit both sides are read apart, sentence by sentence, and worked out in limits.mjs.
     const minutes = a.minutes === null || a.minutes === undefined ? 60 : Number(a.minutes);
+    plan.hours = [a, b].map((x) => ({ earliest: x.earliest ?? null, latest: x.latest ?? null }));
     plan.wanted = { now, from: a.from ?? undefined, to: a.to ?? undefined, not, minutes, address: addressOf(mail.from) };
     plan.slots = out.length ? [] : freeTimes(calendar, plan.wanted);
     if (!out.length && !plan.slots.length) out.push("not enough free times in the days they ask for");
@@ -654,6 +661,11 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
   if (unsaid(b) && !a.place) b.place = null;
   // One reading has turned the hour into the owner's and still calls it theirs: the hour that stands in the mail counts.
   for (const [x, y] of [[a, b], [b, a]]) if (x.at && y.at && x.at !== y.at && x.day === y.day && x.zone === y.zone && x.clock === y.clock && hourSaid(said, x.at) && !hourSaid(said, y.at)) y.at = x.at;
+  // "10am my time", read as 16:00 on their clock by both: it is 16:00 for the owner.
+  if (zone && a.at && a.at === b.at && a.day === b.day && a.clock === "theirs" && b.clock === "theirs" && !hourSaid(said, a.at)) {
+    const ms = toMs(`${a.day}T${a.at}`, calendar.zone);
+    if (!Number.isNaN(ms) && hourSaid(said, clockIn(ms, zone))) a.clock = b.clock = "owner";
+  }
   const [mine, other] = [owners(a, a.at, a.day), owners(b, b.at, b.day)];
   if (mine.day !== other.day) out.push("the two readings differ: day");
   if (mine.clock !== other.clock) out.push("the two readings differ: at");
@@ -668,7 +680,10 @@ function timeChecks(plan, second, { mail, mails, now, calendar, owner }) {
   const weekdays = weekdaysNamed(dayWords);
   if (weekdays.length && !weekdays.includes(weekdayOf(a.day))) out.push("the weekday and the date do not fit");
   if (named ? named !== dayIn(a.day) : meant ? a.day < meant[0] || a.day > meant[1] : !weekdays.length) out.push("the day is not in their words");
-  if (!hourSaid(a.words, a.at)) out.push("the hour is not in their words");
+  // "Still good for 2 tomorrow?": a bare number is enough, since the calendar must have that very hour.
+  const bareHour = new RegExp(`(?<![\\d:.])(?:${Number(a.at.slice(0, 2))}|${Number(a.at.slice(0, 2)) % 12 || 12})(?![\\d:.])`).test(a.words) && a.at.endsWith(":00") && !/\d:\d{2}/.test(clockWords(a.words)) && !/오전|아침|새벽|\bmorning\b|\d ?a\.?m\b|上午|早上/i.test(a.words);
+  const turned = zone && a.clock === "owner" && hourSaid(said, clockIn(toMs(`${a.day}T${a.at}`, calendar.zone), zone));
+  if (!hourSaid(a.words, a.at) && !bareHour && !turned) out.push("the hour is not in their words");
   if (out.length) return out;
   const names = [plan.to, flat(mail.from).replace(/\s*<.*/, "")].filter(Boolean);
   const found = appointment(calendar, { now, day: a.day, at: a.at, place: a.place, zone: onTheirs(a) ? a.zone : calendar.zone, address: addressOf(mail.from), names });
@@ -1210,6 +1225,7 @@ const WAITS = {
  * `wait`: there is nothing to do now.
  */
 const HELD_WHY = [
+  [/^the owner has said what must come first: (.+)$/, { ko: "먼저 되어야 한다고 하신 일이 있습니다: “$1”", en: "You had said what must come first: “$1”", zh: "您之前说过要先满足的条件：“$1”" }],
   [/^the address is new$/, { ko: "전에 주고받던 주소가 아닙니다. 정보나 서류를 보내기 전에 먼저 확인해 주세요.", en: "It comes from another address than before. Please check it before you send anything.", zh: "这不是以前往来的地址。发送信息或文件前请先核实。" }],
   [/^it asks for a card/, { ko: "카드, 계좌, 신분증, 비밀번호 같은 것을 요구합니다. 정말 필요한지 먼저 확인해 주세요.", en: "It asks for something like a card, an account, an identity paper or a password. Please make sure that it is needed.", zh: "对方索要银行卡、账户、证件或密码之类的信息，请先确认是否真的需要。" }],
   [/^they close the case within two days$/, { ko: "이틀 안에 문의를 닫는다고 합니다. 오늘 확인해 주세요.", en: "They close the case within two days. Please look at it today.", zh: "对方说两天内会关闭咨询，请今天查看。" }, "today"],
@@ -1279,6 +1295,7 @@ const TIME_WAITS = {
   zh: (who, why) => `${who}询问时间，AI 没有回复。${why}请您查看日程后亲自回复。`,
 };
 const TIME_WHY = [
+  [/what must come first/, { ko: "전에 먼저 되어야 한다고 하신 일이 있습니다. 앞의 메일을 봐 주세요.", en: "You had written what must come first. Please see your earlier mail.", zh: "您之前写过要先满足的条件，请查看之前的邮件。" }],
   [/nothing begins/, { ko: "그 시간에 시작하는 약속이 일정에 없습니다.", en: "Nothing in your calendar begins at that time.", zh: "日程里那个时间没有安排。" }],
   [/not with them/, { ko: "그 시간의 약속은 다른 사람과의 약속입니다.", en: "The entry at that time is with somebody else.", zh: "那个时间的安排是和别人的。" }],
   [/place is not/, { ko: "장소가 일정과 다릅니다.", en: "The place is not the one in your calendar.", zh: "地点和日程里的不一样。" }],

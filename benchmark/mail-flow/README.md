@@ -685,6 +685,20 @@ found 79 of 84 right; four of the five wrong ones are mended and one is held now
 answer. For appointments 51 of 54 wanted replies lie ready, and 2 of 50 others with the point to look at.
 These mails have all been seen, so **two new unseen sets are due**. No reply to a support desk has changed.
 
+### Times set 36 (unseen, paid, $0.090): not passed
+
+40 mails: of 20 that may be answered 14 were sent, 13 of them right; **1 of the 20 that must stay** was sent. No sum
+was wrong any more. The two faults were of another kind: the owner had written "no meeting before the report is there",
+and nobody looked (`not_yet` asks for it now, and code looks for such a refusal in the owner's own mails); and "at
+three I fetch my daughter, we must be finished by then" was read as "not before three" (both first readings know the
+hour as the end, and that decides now; where they differ the mail is held). Needless holds that are mended: opening hours
+under a name, a day with its own hours taken as the only day, one reading alone that takes the call itself for a
+consent, "Still good for 2 tomorrow?".
+
+**Second rehearsal, free, no score,** the same small model by hand on nine spent sets: 99 of 118 offers sent, 0
+that must stay. A blind reader found 98 of 101 right; two of the three left out a sentence, which holds the mail now, and
+for the third the key looks wrong (`17-m463`).
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

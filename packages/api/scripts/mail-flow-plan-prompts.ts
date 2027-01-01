@@ -425,12 +425,13 @@ export const LIMITS_SYSTEM = `Somebody asks the owner of a mailbox for a time to
    "from", "until": the hours it speaks of, HH:MM in 24 hours; null for a side that is open. Think of a working day: "at five" is 17:00,
    "days": the weekdays or dates it speaks of, as "tue" or "2027-05-04"; [] when it holds for every day,
    "clock": "theirs" when the hours are on the clock of the other side and that side lives in another time zone, else "owner".
-   Examples: "I leave the office at five": can true, until 17:00. "I am never in before ten": can false, until 10:00. "After two is fine": can true, from 14:00. "Lunch is from twelve to one, then I do not answer": can false, from 12:00, until 13:00. "Mornings are best": can true, until 12:00. "I teach in the afternoons": can false, from 12:00. "Tuesdays I am at the hospital": can false, days ["tue"]. "Any day but Friday": can false, days ["fri"]. "I come online at nine": can true, from 09:00.
+   Examples: "I leave the office at five": can true, until 17:00. "At three I fetch my daughter, so we must be done by then": can true, until 15:00. "I am never in before ten": can false, until 10:00. "After two is fine": can true, from 14:00. "Lunch is from twelve to one, then I do not answer": can false, from 12:00, until 13:00. "Mornings are best": can true, until 12:00. "I teach in the afternoons": can false, from 12:00. "Tuesdays I am at the hospital": can false, days ["tue"]. "Any day but Friday": can false, days ["fri"]. "I come online at nine": can true, from 09:00.
    When the new mail only points back ("not on my sister's days", "the hours I mentioned"), the earlier sentence is the entry. A sentence about one single day that is over, about how long it takes, or that only asks for a time in some week is no entry.
 3. "minutes": how long it will take, as any of the mails between the two says ("two hours at least", "forty or fifty minutes"), in minutes, the longer end of a span; null when none says it.
-4. "zone": the time zone of the other side as "Europe/London" when a mail names it or the city they are in and it differs from the owner's; else null.
+4. "not_yet": the words of the OWNER, in any earlier mail, that say what must happen or arrive before they meet or talk ("send me the report first, before that we need not meet", "let us talk once I have the corrected bill"), when no mail shows that it has happened; null when there is no such condition or it is met. A plan is no condition: "after the holiday let us talk", "once the samples are ready I will show you", "when you have time" are null, all the more when the new mail says that it is ready.
+5. "zone": the time zone of the other side as "Europe/London" when a mail names it or the city they are in and it differs from the owner's; else null.
 
-Answer with JSON only: {"whose": "owner" or a name or role, "limits": [{"mail": "", "words": "", "can": true, "from": null, "until": null, "days": [], "clock": "owner"}], "minutes": number or null, "zone": null, "kind": "limits"}`;
+Answer with JSON only: {"whose": "owner" or a name or role, "limits": [{"mail": "", "words": "", "can": true, "from": null, "until": null, "days": [], "clock": "owner"}], "minutes": number or null, "not_yet": null, "zone": null, "kind": "limits"}`;
 
 export const LIMITS_FORMAT = object({
   whose: text,
@@ -452,6 +453,7 @@ export const LIMITS_FORMAT = object({
     },
   },
   minutes: maybe({ type: "integer" }),
+  not_yet: maybe(text),
   zone: maybe(text),
   kind: { type: "string", enum: ["limits"] },
 });

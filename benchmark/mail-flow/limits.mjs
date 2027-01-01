@@ -4,7 +4,7 @@
  * sets 34 and 35 the model found the sentences and then named the wrong ones of 25 numbered times.
  */
 import { clockIn, dateIn, freeTimes, pickTimes, weekdayOf, weekdaysNamed, zoneNamed } from "./calendar.mjs";
-import { clockWords, hourSaid, limitsAnHour } from "./reply-plan.mjs";
+import { clockWords, dayIn, hourSaid, limitsAnHour } from "./reply-plan.mjs";
 
 const flat = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 const bare = (s) => flat(s).toLowerCase().replace(/[\s.,!?~'"“”‘’。，！？、:：()（）-]/g, "");
@@ -36,7 +36,20 @@ const LENGTHS = [
   [/一个?多(?:钟头|小时)|一個?多(?:鐘頭|小時)|한 ?시간 ?(?:조금 )?(?:넘게|이상)|(?:a bit|a little|just) over an hour/i, () => 90],
 ];
 
+/** "Reception open 9.00 – 16.30", "상담 평일 08:00~17:00": a line under a name, and no word on when they can talk. */
+const OPENING_RE = /^(?!.*(?:\bI\b|\bwe\b|저는|저희|제가|我|咱)).*(?:\bopen\b|hours|reception|lines|상담|영업|운영|매일|평일|营业|營業|服务时间|服務時間|周[一二三四五六日]至).*\d{1,2}[:.]\d{2} ?(?:-|–|—|~|to|至|到) ?\d{1,2}[:.]\d{2}/i;
+/** The owner has said what must come first: no meeting before the report is there. */
+const FIRST_RE = /\b(?:no|not|won't|don't|can't|cannot|nothing)\b[^.!?]*\b(?:meet|meeting|talk|call|sit down|see you|visit)\w*\b[^.!?]*\b(?:until|before|unless)\b|\b(?:until|before|unless)\b[^.!?]*\b(?:no|not|won't|don't|can't|cannot|there is no point)\b[^.!?]*\b(?:meet|talk|call|visit)|(?:오기|받기|나오기|보기|확인하기|정해지기|되기) ?전(?:에|까지)(?:는|은)?[^.!?]*(?:만나|뵙|통화|미팅|약속|이야기)[^.!?]*(?:않|안 |못|어렵|없)|(?:之前|以前|前)[^。！？]*(?:不(?:必|用|要|会|會|想|见|見|谈|談|安排)|别|別|免)[^。！？]*|(?:见面|見面|通话|通話|约|約)[^。！？]*(?:不必|不用|先不)/i;
+/** Words that make one thing wait for another, for what the reading names as a condition. */
+const CONDITION_RE = /먼저|우선|전에는|전까지|전에 ?(?:만|뵙|통화)|받(?:으면|은 (?:뒤|후|다음)|고 나서)|\b(?:first|before|until|unless|once (?:i|we) (?:have|get|receive|see)|only (?:when|if|after))\b|先(?!生)|之前|以前|前不|收到[^。]{0,12}(?:再|后|後)/i;
+/** Words that make a part of the day the only one, or no good. */
+const HALF_DAY_RE = /만 |만\b|뿐|밖에|못|안 ?(?:되|돼|됩)|어렵|어려|늘 |항상|마다|\b(?:only|never|always|every|can't|cannot|won't|no use|no good|hopeless|teach|tied)\b|只|固定|都有|都在|不行|不方便|没空|沒空|没法|沒法/i;
+const GREETING_RE = /\bgood (?:morning|afternoon|evening)\b|\bthis (?:morning|afternoon|evening)\b|좋은 (?:아침|저녁)|早安|晚安|早上好|下午好|晚上好|昨晚|今早|어젯밤|오늘 아침/gi;
+const MUST_RE = /반드시|꼭|야 ?(?:해|합|돼|됩)|마감|\b(?:must|have to|has to|deadline|due|need to|needs to)\b|一定|必须|必須|务必|務必|死线|死線|截止/i;
+const clean = (s) => s.replace(/三十一/g, "31").replace(/三十/g, "30").replace(/二十([一二三四五六七八九])/g, (_, d) => `2${"一二三四五六七八九".indexOf(d) + 1}`).replace(/二十/g, "20").replace(/十([一二三四五六七八九])/g, (_, d) => `1${"一二三四五六七八九".indexOf(d) + 1}`).replace(/十/g, "10").replace(/[一二三四五六七八九](?=[月日号號])/g, (d) => String("一二三四五六七八九".indexOf(d) + 1));
+
 const nextDay = (day, n) => (day ? new Date(Date.parse(`${day}T00:00Z`) + n * 864e5).toISOString().slice(0, 10) : null);
+const ONLY_RE = /\bonly\b|\bjust\b|만 |만\b|뿐|밖에|只|僅|仅/i;
 const ASKS_WHEN_RE = /언제|몇 ?시|\bwhen\b|\bwhat time\b|什么时候|什麼時候|哪天|何时|何時|几点|幾點/i;
 const CANNOT_RE = /안 ?(?:되|돼|됩|된)|못|어렵|어려|힘들|빼|제외|피해|말고|외근|휴무|쉬|출장|없|\b(?:not|no|never|except|but|away|off|out|busy|can't|cannot|won't|unavailable|hopeless)\b|n't\b|不|没|沒|除|别|別|休|出差|外出|忙/i;
 const LAST_DAY_RE = /전에|전까지|마감|\b(?:before|deadline|due|by)\b|之前|以前|前|死线|死線|截止/i;
@@ -87,6 +100,12 @@ export function keepLimits(plan, reading, { calendar, owner, mail, mails = [] })
   const signed = who.length > 1 && low(mail?.body).slice(-40).includes(who);
   if (!(who === "owner" || signed || (who.length > 2 && [owner, flat(mail?.from).replace(/<.*/, "")].some((x) => x && low(x).includes(who))))) return ["they ask for the time of somebody else"];
 
+  // What the owner has made a condition is not lifted by offering times.
+  // "After the holiday let us talk" is a plan and no condition: the words must make something come first.
+  const named = flat(reading.not_yet ?? "");
+  const waits = (CONDITION_RE.test(named) && named) || mails.filter((m) => m.dir === "out").flatMap((m) => sentencesOf(m.text)).find((s) => FIRST_RE.test(s) && !/\d{1,2} ?(?:[:시点點时時]|[ap]m)|\b(?:noon|\d{1,2})\b/i.test(clockWords(s)));
+  if (waits) return [`the owner has said what must come first: ${waits}`];
+
   const theirs = [plan.time?.zone, reading.zone].map(zoneNamed).find((z) => z && z !== calendar.zone) ?? null;
   const limits = reading.limits.filter((x) => x && (x.from || x.until || x.days?.length));
   if (hoursToChooseFrom(mail.body, reading.limits) >= 2) return ["they name the times to choose from"];
@@ -103,8 +122,12 @@ export function keepLimits(plan, reading, { calendar, owner, mail, mails = [] })
   };
   for (const { text, id } of talk)
     for (const s of sentencesOf(text)) {
+      if (OPENING_RE.test(s)) continue;
       const always = id !== "new" && weekdaysNamed(s).length && EVERY_WEEK_RE.test(s);
-      if ((limitsTheDay(s) || always) && !read(s, id)) return ["an hour that limits them is left out"];
+      // "Mother can only go out in the afternoon", "it goes to print on Monday the 30th".
+      const half = PARTS.slice(0, 3).some(([re]) => re.test(s.replace(GREETING_RE, " "))) && HALF_DAY_RE.test(s);
+      const due = id !== "new" && LAST_DAY_RE.test(s) && MUST_RE.test(s) && (dayIn(clean(s)) || weekdaysNamed(s).length);
+      if ((limitsTheDay(s) || always || half || due) && !read(s, id)) return ["an hour that limits them is left out"];
     }
 
   const rules = [];
@@ -114,6 +137,16 @@ export function keepLimits(plan, reading, { calendar, owner, mail, mails = [] })
     // "Before that I cannot": the hour stands in the sentence before it.
     const around = talk.map((m) => m.text).join("\n");
     if (![from, until].every((h) => HOUR.test(h) && (allows(words, h) || sentencesOf(around).some((s) => limitsTheDay(s) && allows(s, h)))) || from >= until) return ["the hour that suits them is not clear"];
+    // "By 15:00 we must be finished" is easily turned round. Where both first readings name this very hour
+    // as the end (or the beginning), they are right; where only one does, nobody knows.
+    const sides = ["earliest", "latest"].map((k) => (plan.hours ?? []).filter((t) => t?.[k] && [from, until].includes(t[k])).length);
+    const says = until !== "24:00" && from === "00:00" ? (x.can === false ? 0 : 1) : from !== "00:00" && until === "24:00" ? (x.can === false ? 1 : 0) : null;
+    if (says !== null && !x.days?.length && sides[1 - says] > 0 && sides[says] === 0) {
+      if (sides[1 - says] < 2) return ["the hour that suits them is not clear"];
+      const hour = until !== "24:00" ? until : from;
+      rules.push({ from: says ? hour : "00:00", until: says ? "24:00" : hour, days: [], can: true, zone: x.clock === "theirs" && theirs ? theirs : calendar.zone });
+      continue;
+    }
     const days = (x.days ?? []).map((d) => low(d).slice(0, /^\d/.test(d) ? 10 : 3));
     if (days.some((d) => !DAYS.includes(d) && !/^\d{4}-\d{2}-\d{2}$/.test(d))) return ["the days are not clear"];
     // "Thursday and Friday I am in town, when may I come?" is no day on which they cannot.
@@ -121,7 +154,7 @@ export function keepLimits(plan, reading, { calendar, owner, mail, mails = [] })
     const within = days.some((d) => (/^\d/.test(d) ? asked(d) : [0, 1, 2, 3, 4, 5, 6].map((n) => nextDay(plan.wanted.from, n)).some((y) => y && asked(y) && DAYS[weekdayOf(y)] === d)));
     if (x.can === false && within && x.mail === "new" && ASKS_WHEN_RE.test(x.words) && !CANNOT_RE.test(x.words)) return ["the days are not clear"];
     const only = days.length === 1 && /^\d/.test(days[0]) && LAST_DAY_RE.test(words);
-    rules.push({ from: only && x.can === false ? "00:00" : from, until, days, last: only, can: x.can !== false, zone: x.clock === "theirs" && theirs ? theirs : calendar.zone });
+    rules.push({ from: only && x.can === false ? "00:00" : from, until, days, last: only, fresh: x.mail === "new" && !ONLY_RE.test(x.words), can: x.can !== false, zone: x.clock === "theirs" && theirs ? theirs : calendar.zone });
   }
   const onDay = (r, date) => !r.days.length || r.days.includes(date) || r.days.includes(DAYS[weekdayOf(date)]);
   const at = (slot, zone) => {
@@ -132,7 +165,8 @@ export function keepLimits(plan, reading, { calendar, owner, mail, mails = [] })
     const x = at(slot, r.zone);
     return x.start >= r.from && x.end <= r.until;
   };
-  const only = rules.filter((r) => r.can && r.days.length);
+  const only = rules.filter((r) => r.can && r.days.length && r.from === "00:00" && r.until === "24:00" && !r.fresh);
+  const own = rules.filter((r) => r.can && r.days.length && (r.from !== "00:00" || r.until !== "24:00"));
   const last = rules.filter((r) => !r.can && r.last);
   const suits = (slot) =>
     rules.every((r) => {
@@ -143,14 +177,14 @@ export function keepLimits(plan, reading, { calendar, owner, mail, mails = [] })
     // "Thursday or Friday" and "mornings": the day must be one that suits them, and where a sentence
     // names hours for that day ("Monday from two, Tuesday until noon") one of these must fit as well.
     (!only.length || only.some((r) => onDay(r, at(slot, r.zone).date))) &&
-    ((theDays) => !theDays.length || theDays.some((r) => inside(r, slot)))(only.filter((r) => (r.from !== "00:00" || r.until !== "24:00") && onDay(r, at(slot, r.zone).date))) &&
+    ((theDays) => !theDays.length || theDays.some((r) => inside(r, slot)))(own.filter((r) => onDay(r, at(slot, r.zone).date))) &&
     // "It must be done before Monday the 30th": that day and everything after it.
     last.every((r) => `${at(slot, r.zone).date}T${at(slot, r.zone).end}` <= `${r.days[0]}T${r.from}`);
 
   const said = [mail.body, ...talk.slice(1).map((m) => m.text)].flatMap((t) => LENGTHS.map(([re, n]) => { const m = re.exec(t); return m ? n(m) : 0; }));
   const minutes = Math.max(plan.wanted.minutes, Number(reading.minutes) || 0, ...said);
-  const named = rules.some((r) => r.can && r.zone === theirs && r.until > "20:00");
-  const free = freeTimes(calendar, { ...plan.wanted, minutes, zone: theirs ?? undefined, evenings: named, every: true });
+  const late = rules.some((r) => r.can && r.zone === theirs && r.until > "20:00");
+  const free = freeTimes(calendar, { ...plan.wanted, minutes, zone: theirs ?? undefined, evenings: late, every: true });
   plan.time.zone = theirs;
   plan.slots = pickTimes(free.filter(suits), calendar.zone);
   return plan.slots.length ? [] : ["not enough free times that fit what they and the owner have written"];
