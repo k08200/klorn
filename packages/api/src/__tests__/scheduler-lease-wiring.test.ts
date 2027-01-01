@@ -194,6 +194,8 @@ describe("schedulers take each tick through the scheduler lease", () => {
     await until(() => m.dbCalls.includes("pendingAction.findMany"));
     scheduler.stopAutonomousAgent();
     await Promise.all(m.ticks);
+    // The tick catches its own errors: that it got as far as the settings says it ran.
+    expect(m.dbCalls).toContain("automationConfig.findMany");
   });
 
   it("automation: a granted lease runs the tick inside it", async () => {
