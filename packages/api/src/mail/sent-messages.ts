@@ -127,7 +127,7 @@ export async function recordSentMessage(userId: string, input: SentMessageInput)
 /** A reply that went out passes the matter to the other side (mail-state/matters.ts). */
 async function noteSent(
   userId: string,
-  mail: Pick<SentMessageInput, "threadId" | "inbox" | "sentAt" | "text">,
+  mail: Pick<SentMessageInput, "gmailId" | "to" | "threadId" | "inbox" | "sentAt" | "text">,
   origin: SentOrigin | undefined,
 ): Promise<void> {
   if (!fourStatesOpenTo(userId) || origin === "auto_reply" || origin === "unsubscribe") return;

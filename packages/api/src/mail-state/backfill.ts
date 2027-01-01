@@ -14,10 +14,10 @@ import { parseStoredFacts } from "../judge/v3/facts-store.js";
 import { fraudAmong } from "../mail/suspected-fraud.js";
 import { accountAllowsWork } from "../privacy/account-write-check.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import { lockMatters, threadKeyOf } from "./matters.js";
+import { lockMatters, noteOwnReply, threadKeyOf } from "./matters.js";
 import { referenceNumbers } from "./refs.js";
 import { THREAD_KEY } from "./state-sql.js";
-import { storedState } from "./stored.js";
+import { ANSWERED_DAYS, storedState } from "./stored.js";
 
 const BATCH = 100;
 /** The newest conversations; what is older than these is in All mail. */
@@ -56,7 +56,31 @@ export async function backfillStates(userId: string, now = new Date()): Promise<
     written += made;
     if (made === 0) break;
   }
-  return written;
+  return written + (await firstMails(userId, now));
+}
+
+/** Mail the user wrote first, from before the states: nothing says that it asked something. */
+async function firstMails(userId: string, now: Date): Promise<number> {
+  const rows = await prisma.$queryRaw<
+    Array<{ gmailId: string; threadId: string; to: string; inbox: string; sentAt: Date }>
+  >(Prisma.sql`
+    SELECT DISTINCT ON (s."inbox", s."threadId")
+           s."gmailId", s."threadId", s."to", s."inbox", s."sentAt"
+    FROM "SentMessage" s
+    WHERE s."userId" = ${userId} AND s."threadId" IS NOT NULL
+      AND s."sentAt" > ${new Date(now.getTime() - ANSWERED_DAYS * 86_400_000)}
+      AND COALESCE(s."origin", 'user') IN ('user', 'approved')
+      AND NOT EXISTS (
+        SELECT 1 FROM "MailMatterThread" mt
+        WHERE mt."userId" = s."userId" AND mt."threadKey" =
+          (CASE s."inbox" WHEN 'primary' THEN '' ELSE s."inbox" END) || ':' || s."threadId")
+      AND NOT EXISTS (
+        SELECT 1 FROM "EmailMessage" e
+        WHERE e."userId" = s."userId" AND e."threadId" = s."threadId")
+    ORDER BY s."inbox", s."threadId", s."sentAt" DESC
+    LIMIT ${BATCH}`);
+  for (const row of rows) await noteOwnReply(userId, row);
+  return rows.length;
 }
 
 /** The last mail of each conversation that has no matter, the newest first. */

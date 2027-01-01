@@ -48,7 +48,7 @@ import {
   takeBackLearned,
   withRule,
 } from "../mail-state/learned.js";
-import { noteOwnReply } from "../mail-state/matters.js";
+import { moveMatter, noteOwnReply } from "../mail-state/matters.js";
 import { readingsDone, resetReadings, sweepReadings } from "../mail-state/reading-queue.js";
 import { emailRoutes } from "../routes/email.js";
 import { buildNeedsYou } from "../routes/today-needs-you.js";
@@ -330,7 +330,10 @@ describePg("the four states on Postgres", () => {
       expect(moved.json().info).not.toHaveProperty("ask");
       expect(moved.json().undoToken).toEqual(expect.any(String));
       const matter = await prisma.mailMatter.findFirst({ where: { userId, lastEmailId: id } });
-      expect(matter).toMatchObject({ movedTo: state, movedReason: expect.stringMatching(/^unsure\|/) });
+      expect(matter).toMatchObject({
+        movedTo: state,
+        movedReason: expect.stringMatching(/^unsure\|/),
+      });
     }
     const sure = await arrives({}, says(1, "mine", "tap"));
     const row = (await list("mine")).emails.find((one) => one.id === sure)?.mailState;
@@ -385,19 +388,80 @@ describePg("the four states on Postgres", () => {
   });
 
   it("mail the user wrote first waits in the number, the list and on Home alike", async () => {
-    await sends({ gmailId: "first", sentAt: ago(24 * 8) });
+    await sends({ gmailId: "first", sentAt: ago(1), text: "장소를 빌릴 수 있을까요?" });
+    await sends({ gmailId: "old", sentAt: ago(24 * 9), text: "가격을 알려 주세요." });
     await sends({ to: "me@else.example", threadId: null });
     await sends({ origin: "unsubscribe" });
     const thread = `t-${randomUUID()}`;
     await arrives({ thread, at: ago(3) }, says(1, "mine", "tap"));
     await sends({ gmailId: "promise", threadId: thread, text: "내일까지 보내드리겠습니다." });
-    expect(await counts()).toMatchObject({ mine: 1, waiting: 1 });
+    expect(await counts()).toMatchObject({ mine: 2, waiting: 1 });
     const waiting = await list("waiting");
-    expect(waiting.sent?.map(({ gmailId }) => gmailId)).toEqual(["first"]);
-    expect(waiting.sent?.[0].why).toMatch(/부터 답이 없어요/);
-    expect((await list("mine")).sent).toBeUndefined();
+    expect(waiting.sent).toMatchObject([
+      {
+        gmailId: "first",
+        mailState: { state: "waiting", why: "물어봤어요. 답을 기다리는 중이에요" },
+      },
+    ]);
+    const late = (await list("mine")).sent;
+    expect(late).toMatchObject([{ gmailId: "old", mailState: { state: "mine" } }]);
+    expect(late?.[0].mailState.why).toMatch(/부터 답이 없어요/);
     const home = (await call("GET", "/waiting-on")).json().items as { gmailId: string }[];
-    expect(home.map(({ gmailId }) => gmailId)).toEqual(["first"]);
+    expect(home).toMatchObject([{ gmailId: "old", late: true }, { gmailId: "first" }]);
+    expect(home[1]).not.toHaveProperty("late");
+    // Put away by hand, and back.
+    const id = late?.[0].id as string;
+    const moved = await call("POST", `/${encodeURIComponent(id)}/state`, { state: "done" });
+    expect(moved.json(), moved.body).toMatchObject({ ok: true, info: { state: "done" } });
+    expect(await counts()).toMatchObject({ mine: 1, waiting: 1, done: 1 });
+    await call("POST", `/${encodeURIComponent(id)}/state/undo`, moved.json());
+    expect(await counts()).toMatchObject({ mine: 2, waiting: 1, done: 0 });
+    const other = await user();
+    expect(await moveMatter(other, id, { state: "done" })).toEqual({ ok: false });
+  });
+
+  it("an answer to a mail written first is the same matter", async () => {
+    const thread = `t-${randomUUID()}`;
+    await sends({ threadId: thread, sentAt: ago(5), text: "내일까지 견적을 보낼게요." });
+    expect(await counts()).toMatchObject({ mine: 1, waiting: 0 });
+    await arrives({ thread, at: ago(2), body: "네, 감사합니다!" }, says(11, "done"));
+    // Thanked for it, and still not done.
+    expect(await counts()).toMatchObject({ mine: 1, waiting: 0, done: 0 });
+    await sends({ threadId: thread, sentAt: ago(1), text: "견적입니다. 어떠신지 알려 주세요." });
+    expect(await counts()).toMatchObject({ mine: 0, waiting: 1, done: 0 });
+  });
+
+  it("thanks do not close what was asked, and a day named by them is waited for", async () => {
+    const thread = `t-${randomUUID()}`;
+    const first = await arrives({ thread, at: ago(9) }, says(1, "mine", "tap"));
+    await sends({ threadId: thread, sentAt: ago(8), text: "몇 시까지 여나요?" });
+    await arrives({ thread, at: ago(7), body: "고맙습니다!" }, says(11, "done"));
+    expect(await counts()).toMatchObject({ waiting: 1, done: 0 });
+    await arrives(
+      { thread, at: ago(6), body: "감사합니다. 표는 모레까지 보내드리겠습니다." },
+      says(11, "done"),
+    );
+    expect(await counts()).toMatchObject({ waiting: 1, done: 0 });
+    const row = await prisma.mailMatterThread.findFirst({
+      where: { userId, threadKey: `:${thread}` },
+      include: { matter: true },
+    });
+    expect(row?.matter).toMatchObject({ state: "waiting", reason: "owed" });
+    expect(Number(row?.matter.comesBackAt)).toBeGreaterThan(Date.now() + 24 * HOUR);
+    expect(first).toBeTruthy();
+  });
+
+  it("another company joins an order by a number of its own kind, and never closes it", async () => {
+    const order = { thread: "shop", at: ago(4), body: "주문번호 KX-48213 접수" };
+    await arrives(order, says(59, "waiting"));
+    const pay = {
+      thread: "card",
+      at: ago(3),
+      from: "pay@card.example",
+      body: "주문번호 KX-48213 결제",
+    };
+    await arrives(pay, says(38, "done"));
+    expect(await counts()).toMatchObject({ waiting: 1, done: 0 });
   });
 
   it("the version is another one only when something changed", async () => {

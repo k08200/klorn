@@ -172,7 +172,7 @@ export interface EmailListResponse extends V3TodayFields {
    * did not understand and left out of the filter, as typed. Absent otherwise.
    */
   searchIgnored?: string[];
-  /** `state=waiting`, first page: mail the user wrote first and nobody has answered. */
+  /** With `state=`, first page: mail the user wrote first and nobody has answered. */
   sent?: SentMatter[];
 }
 
@@ -438,6 +438,8 @@ export interface WaitingOnItemWire {
   daysWaiting: number;
   /** "primary" | linked inbox id — where the live read must go. */
   inbox: string;
+  /** Written first, and no answer in time: with the four states it is the user's own matter again. */
+  late?: true;
   /** `POST /api/email/sent/:gmailId/later` takes this mail. Absent from a server without that route. */
   canRemind?: true;
 }

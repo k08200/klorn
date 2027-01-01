@@ -365,6 +365,26 @@ const WHY: Readonly<Record<string, Words>> = {
   },
   later: { ko: "나중에 다시 보여 드려요", en: "Comes back later", zh: "稍后再提醒你" },
   delivered: { ko: "배송이 끝났어요", en: "Delivered", zh: "已送达" },
+  left: {
+    ko: "아직 하실 일이 남아 있어요",
+    en: "Something is still left for you to do",
+    zh: "还有需要你处理的事",
+  },
+  owed: {
+    ko: "상대가 보내 주기로 했어요. 기다리는 중이에요",
+    en: "They said it is coming; waiting for it",
+    zh: "对方说会发来，正在等",
+  },
+  asked: {
+    ko: "물어봤어요. 답을 기다리는 중이에요",
+    en: "You asked; waiting for their answer",
+    zh: "已询问，正在等对方回复",
+  },
+  late: {
+    ko: "기다리던 소식이 아직 없어요. 물어볼까요?",
+    en: "No news yet of what you are waiting for. Ask?",
+    zh: "等的消息还没有来，要问一下吗？",
+  },
   promised: {
     ko: "직접 하겠다고 한 일이에요",
     en: "You said you would do this",

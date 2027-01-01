@@ -81,7 +81,7 @@ export async function runListMatters(
     },
   });
   const states = await stateInfoFor(userId, mails, language);
-  const unanswered = view === "waiting" ? await sentOnly(userId, EVERY_ACCOUNT, language) : [];
+  const unanswered = await sentOnly(userId, query.view, EVERY_ACCOUNT, language);
   const byId = new Map(mails.map((mail) => [mail.id, mail]));
   const emails = page.ids.flatMap((id) => {
     const mail = byId.get(id);
@@ -103,7 +103,7 @@ export async function runListMatters(
   });
   return JSON.stringify({
     state: view,
-    total: counts[view],
+    total: page.total + unanswered.length,
     counts,
     emails,
     ...(unanswered.length > 0
@@ -112,7 +112,7 @@ export async function runListMatters(
             to: wrapUntrusted(mail.to, "email:to"),
             subject: wrapUntrusted(mail.subject, "email:subject"),
             sent: mail.sentAt,
-            why: mail.why,
+            why: mail.mailState.why,
           })),
         }
       : {}),

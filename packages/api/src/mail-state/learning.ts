@@ -240,4 +240,5 @@ export function parseLearnedReason(
 }
 
 /** The situation behind a reason, learned or not. */
-export const kindOf = (reason: string): string => parseLearnedReason(reason)?.kind ?? reason;
+export const kindOf = (reason: string): string =>
+  parseLearnedReason(reason)?.kind ?? (reason === "unread" ? "unsure" : reason);

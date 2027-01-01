@@ -1231,9 +1231,10 @@ export async function emailRoutes(app: FastifyInstance) {
       }
       const [[emails, total], unreadCount] = pageResult;
       const sent =
-        stateView === "waiting" && pageNum === 1 && !filter && !category && !search
+        stateView && stateView !== "all" && pageNum === 1 && !filter && !category && !search
           ? await sentOnly(
               uid,
+              stateView,
               await resolveInboxScope(uid, inbox),
               await readerLanguageFor(request, reply, uid),
             )

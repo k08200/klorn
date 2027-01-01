@@ -5,6 +5,7 @@
  *
  *   KLORN_TEST_PG_URL=postgresql://…@127.0.0.1/… npx tsx scripts/mail-state-bench.ts \
  *     --sets=/path/states-1a.json,/path/states-1b.json [--export=/path/requests.jsonl]
+ *   … --expected           as if the model read every mail as the set has it: what the code alone gets wrong
  *   … --run [--runs=2] [--cap-usd=0.25] [--out=/path/answers.json]
  *
  * Without --run it costs nothing: it counts the calls, prices them and can write every request
@@ -55,6 +56,7 @@ interface Judged extends Expected {
 const arg = (name: string, fallback = "") =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? fallback;
 const RUN = process.argv.includes("--run");
+const EXPECTED = !RUN && process.argv.includes("--expected");
 const RUNS = RUN ? Number(arg("runs", "1")) : 1;
 const CAP_USD = Number(arg("cap-usd", "0.25"));
 if (!(RUNS > 0) || !(CAP_USD > 0)) throw new Error("bad --runs or --cap-usd");
@@ -94,13 +96,16 @@ if (exportTo) writeFileSync(exportTo, "");
 const LETTERS_PER_TOKEN = 2.8;
 const ANSWER_TOKENS = 250;
 
+/** What a run without the model answers for the mail at hand. */
+let reading: object = { state: "mine", situation: 1 };
+
 resetReadings(async (params) => {
   calls += 1;
   if (exportTo) appendFileSync(exportTo, `${JSON.stringify(params)}\n`);
   if (!RUN) {
     const letters = params.messages.reduce((sum, { content }) => sum + String(content).length, 0);
     spentUsd += estimateModelCostUsd(params.model, letters / LETTERS_PER_TOKEN, ANSWER_TOKENS);
-    return { choices: [{ message: { content: '{"state":"mine","situation":1}' } }] };
+    return { choices: [{ message: { content: JSON.stringify(reading) } }] };
   }
   if (spentUsd >= CAP_USD) {
     stopped = true;
@@ -198,6 +203,15 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
             receivedAt: at,
           },
         });
+        const known = box.expect.find((one) => one.after === mail.id);
+        if (EXPECTED && known) {
+          reading = {
+            situation: known.situation,
+            state: known.state,
+            send: "none",
+            ring: known.ring,
+          };
+        }
         await noteNewMail(userId, id);
         await readingsDone();
       }
@@ -227,7 +241,7 @@ for (let run = 1; run <= RUNS && !stopped; run++) {
   const judged: Judged[] = [];
   for (const box of boxes) judged.push(...(await readBox(box)));
   everything.push(judged);
-  if (!RUN) break;
+  if (!RUN && !EXPECTED) break;
   const wrong = judged.filter((one) => one.given !== one.state);
   const hidden = judged.filter(
     (one) => one.state === "mine" && (one.given === "done" || one.given === "see"),

@@ -147,9 +147,9 @@ export async function readStates(
           OR e."receivedAt" >= (now() AT TIME ZONE 'UTC') - make_interval(days => ${UNSORTED_DAYS}::int))
       GROUP BY 1
       UNION ALL
-      SELECT 'waiting', COUNT(*)::int, concat_ws('.', 'sent', COUNT(*),
-             (extract(epoch FROM MAX(sent."sentAt")) * 1000)::bigint)
-      FROM (${sentOnlySql(userId, scope)}) sent`),
+      SELECT ${SHOWN_STATE}, COUNT(*)::int, concat_ws('.', 'sent', COUNT(*),
+             (extract(epoch FROM MAX(mm."updatedAt")) * 1000)::bigint)
+      ${sentOnlySql(userId, scope)} GROUP BY 1`),
   );
   for (const { state, matters } of rows) counts[state] += Number(matters);
   const version = rows.map(({ state, matters, stamp }) => `${state}${matters}.${stamp}`).sort();
@@ -177,7 +177,7 @@ const PILES: Readonly<Record<string, "ads" | "parcels">> = {
   s73: "ads",
 };
 
-function infoOf(
+export function infoOf(
   matter: MailMatter,
   mails: number,
   now: Date,
@@ -199,7 +199,9 @@ function infoOf(
   return {
     state,
     why: silent
-      ? silentSince(matter.sentAt ?? matter.lastMailAt, timeZone, language)
+      ? matter.sentAt
+        ? silentSince(matter.sentAt, timeZone, language)
+        : whyLine("late", language)
       : whyLine(later ? "later" : matter.reason, language),
     quote: mine && !silent ? matter.quote : null,
     dueAt: dueAt?.toISOString() ?? null,

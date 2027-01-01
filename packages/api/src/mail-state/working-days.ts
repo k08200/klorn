@@ -8,6 +8,10 @@ import {
 /** How long an answer may take before the matter is the owner's again (HANDOVER-STATES.md 8). */
 export const ANSWER_DAYS = 3;
 
+/** The next working morning after a day somebody named for something to come. */
+export const morningAfter = (day: Date, timeZone: string): Date =>
+  afterWorkingDays(day, timeZone, 1);
+
 /**
  * When the user asks again: the working day before the last day a mail named, the next
  * working day when it was urgent or that day is too near, else after ANSWER_DAYS.

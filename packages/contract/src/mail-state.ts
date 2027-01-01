@@ -50,6 +50,8 @@ export interface MailStateInfo {
 
 /** A mail the user wrote first and nobody has answered: it waits, though no mail came in. */
 export interface SentMatter {
+  /** "sent:" and the gmailId: what `POST /api/email/:id/state` takes for it. */
+  id: string;
   gmailId: string;
   to: string;
   subject: string;
@@ -57,7 +59,7 @@ export interface SentMatter {
   sentAt: string;
   /** "primary" or a linked inbox id. */
   inbox: string;
-  why: string | null;
+  mailState: MailStateInfo;
 }
 
 /** What a list and a search can be asked for: one state, or `all` mail whatever its state. */
