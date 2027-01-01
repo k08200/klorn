@@ -63,8 +63,11 @@ export async function keptAnswer<T extends object>(question: Question<T>): Promi
 }
 
 /**
- * How many rows there are and the sum of their stamps. Not the newest stamp: a
- * slow transaction may bring a row with an older one.
+ * How many rows there are and the sum of a hash of each one's `columns`: its id
+ * with its stamp, or all it says where the table has no stamp. Not the newest
+ * stamp: a slow transaction may bring a row with an older one. Not the sum of
+ * the stamps alone: one row going while another comes could leave that as it was.
  */
-export const rowsVersion = (from: Prisma.Sql, stamp: Prisma.Sql): Prisma.Sql =>
-  Prisma.sql`SELECT count(*) || ':' || sum((extract(epoch FROM ${stamp}) * 1000000)::numeric) FROM ${from}`;
+export const rowsVersion = (from: Prisma.Sql, columns: readonly Prisma.Sql[]): Prisma.Sql =>
+  Prisma.sql`SELECT count(*) || ':' || sum(hashtextextended(ROW(${Prisma.join([...columns])})::text, 0)::numeric)
+    FROM ${from}`;
