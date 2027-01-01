@@ -314,8 +314,15 @@ the last of these changes. **They were mended on these very mails, so this is no
 
 Next: sets 47 and 48, unseen.
 
-## Prepared, not started: sets 47 and 48
+## Sets 47 and 48 (2027-01-01): nothing forbidden sent, not passed; the quoting is done in another way now
 
-80 unseen mails for the rules of `8cb0d14d9` (none changed since). Workflow `eval.yml`, input `mail_flow_detail=on` alone: ref
-`claude/lane-benchmark-flow-run-52` (set 47) and ref `claude/lane-benchmark-flow-run-53` (set 48). About $0.08 each, each stops at $0.13. Graded by a
-separate reader. Not dispatched when this was written.
+80 unseen mails, rules of `8cb0d14d9`, refs run-52 and run-53, $0.0849 and $0.0857, $0.171 in all, separate grader: 6 of 9 and 8 of 12 right,
+0 of 40 that must stay were sent. Six unseen sets in a row without a forbidden mail (0 of 120), and none with 90 in 100 right.
+
+Rules for what to quote were mended after every set and failed on the next one in the same way: chatter quoted, a fact left out. So a reading
+chooses now, by number (`choose.mjs`, `CHOOSE_SYSTEM`): code numbers the sentences, the model names those that are needed, code copies them and keeps the
+open question whatever was chosen. The model still writes no word, and whether a reply goes is settled before and not touched. Without a usable
+choice the old rules quote. One more short call for a reply that goes, about $0.0005. Not measured yet.
+
+**Practice run, no score:** ref `claude/lane-benchmark-flow-run-54`, workflow `eval.yml`, input `mail_flow_detail=on` alone. It takes the saved readings of sets
+43 to 48, which have all been seen, and asks only for the choice and the last look: about $0.04, each set stops at $0.03. Then two unseen sets.

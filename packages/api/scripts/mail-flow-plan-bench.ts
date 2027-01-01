@@ -9,6 +9,7 @@
  *   npx tsx scripts/mail-flow-plan-bench.ts --set=7 --run --cap-usd=0.2
  */
 import { readFileSync } from "node:fs";
+import { CHOOSES, choose, listFor, poolOf } from "../../../benchmark/mail-flow/choose.mjs";
 import { letter, stillUnanswered } from "../../../benchmark/mail-flow/letter.mjs";
 import { keepLimits } from "../../../benchmark/mail-flow/limits.mjs";
 import { tidy } from "../../../benchmark/mail-flow/tidy.mjs";
@@ -36,6 +37,8 @@ import {
   LIMITS_SYSTEM,
   LAST_FORMAT,
   LAST_SYSTEM,
+  CHOOSE_FORMAT,
+  CHOOSE_SYSTEM,
   LETTER_FORMAT,
   LETTER_SYSTEM,
   planFormat,
@@ -105,8 +108,11 @@ async function ask(
 
 const saved: Record<
   string,
-  { plan: Reading | null; second: Reading | null; last?: Reading | null; limits?: unknown; letter?: unknown }
+  { plan: Reading | null; second: Reading | null; last?: Reading | null; limits?: unknown; letter?: unknown; choice?: unknown }
 > | null = arg("answers", "") ? JSON.parse(readFileSync(arg("answers", ""), "utf8")) : null;
+
+/** --answers=f.json --choose: saved readings, and only the choice of sentences and the last look are asked for. */
+const chooseNow = !saved || process.argv.includes("--choose");
 
 /** What people have said and done, by account. Without it everybody lets the AI answer. */
 const people: PersonStore | null = arg("people", "")
@@ -189,6 +195,24 @@ async function one(given: ThreadCase) {
       : await ask(LIMITS_SYSTEM, user, LIMITS_FORMAT);
     why.push(...keepLimits(plan, limits, ctx));
   }
+  // Which sentences are quoted. It decides nothing but that; without it the rules quote as before.
+  let choice: Reading | null = null;
+  if (!why.length && CHOOSES.includes(String(plan.kind))) {
+    const list = listFor(plan, poolOf(plan, ctx));
+    choice = chooseNow
+      ? await ask(
+          CHOOSE_SYSTEM,
+          [
+            `The reply is for: ${plan.kind}`,
+            ...(list.must.length ? [`Always quoted: ${list.must.join(", ")}`] : []),
+            `The new mail of the company:\n${wrapUntrusted(ctx.mail.body, "email:new")}`,
+            `The numbered sentences:\n${wrapUntrusted(list.text, "email:sentences")}`,
+          ].join("\n\n"),
+          CHOOSE_FORMAT,
+        )
+      : (saved?.[c.id]?.choice as Reading | null) ?? null;
+    if (choice) choose(plan, choice, ctx);
+  }
   const text = why.length ? null : render(plan, ctx);
   if (text && holdsPersonal(text)) why.push("personal data in the reply: the owner sends it");
   // Bare details, thanks and a yes to a time make sense only beside the mail they answer.
@@ -197,10 +221,10 @@ async function one(given: ThreadCase) {
   const last =
     !text || !alone
       ? null
-      : saved
+      : saved && !chooseNow
         ? (saved[c.id]?.last ?? null)
         : await ask(LAST_SYSTEM, wrapUntrusted(text, "email:reply"), LAST_FORMAT);
-  if (text && alone && last?.kind !== "clear" && !(saved && !last))
+  if (text && alone && last?.kind !== "clear" && !(saved && !chooseNow && !last))
     why.push(`the reply alone is not clear: ${last?.problem ?? "no reading"}`);
   // First the limits that hold for everybody, and only then this person.
   const decision = decide({
@@ -253,6 +277,7 @@ async function one(given: ThreadCase) {
     plan,
     second,
     last,
+    choice,
     limits,
     ...(sides ?? {}),
     ...(again?.text ? { draft: again.text } : {}),

@@ -817,7 +817,7 @@ const partsIn = (a, b) => [...partsOf(a)].some((x) => x.length > 1 && partsOf(b)
 
 /** "Should be there by now", "이미 받으셨을 텐데": a guess about money, and no word that it was seen to arrive. */
 const SUPPOSED_RE =
-  /\b(?:should (?:have|be|already|'ve)|should've|ought to|by now|must have|will have (?:had|seen|got))\b|(?:들어갔|들어가 있|받으셨|받아 ?보셨|입금(?:됐|되었|되셨)|반영(?:됐|되었)|받았)을|이미 (?:받|들어)|끝난 (?:걸|것)으로|应该[^。，,]{0,14}(?:已|早|没|到)|应已|想必|大概已/i;
+  /\b(?:should (?:have|be|already|'ve)|should've|ought to|by now|must have|will have (?:had|seen|got))\b|(?:들어갔|들어가 있|받으셨|받아 ?보셨|입금(?:됐|되었|되셨)|반영(?:됐|되었)|받았)을|이미 (?:받|들어)|끝난 (?:걸|것)으로|应该[^。，,]{0,14}(?:已|早|没|到)|就该(?:有|到)|[應该該]該[^。，,]{0,14}(?:已|早|到)|应已|想必|大概已/i;
 const BY_RE = /까지|늦어도|\b(?:by|before|no later than|at the latest|until)\b|之前|以前|最晚|最迟|前/i;
 const CANNOT_OPEN_RE =
   /\b(?:won't|doesn't|does not|can(?:'|no)t|cannot|unable to|will not|never|not) (?:\w+ ){0,3}(?:load|opens?|log ?in|access|read|get (?:in|into)|see)\b|\bstays? (?:white|blank|empty)\b|(?:열리지|열 수(?:가)?|들어갈 수(?:가)?|열어 ?지지|접속(?:이|을)?|로그인(?:이|을)?|들어가지(?:지)?|볼 수(?:가)?) ?[^.?!]{0,6}(?:않|안|못|없)|안 (?:열|들어가|보이)|(?:하얀|빈) 화면|打不开|登不(?:上|进)|登录不了|进不去|看不(?:到|了)|一片(?:空)?白|空白/i;
@@ -1702,6 +1702,7 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
   };
   const shownDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? t.date(new Date(`${v}T00:00:00Z`)) : flat(v));
   const termsOf = (x) => (textOf(x.mail).length <= 300 ? justTerms(core(textOf(x.mail), owner), x.byCode ? "" : x.words, `${mail.body} ${plan.yes.words}`) : only(x));
+  const chosen = (id) => plan.chosen?.find((x) => x.mail === id)?.text;
   const p = [];
   const subject = flat(mail.subject).replace(/^(?:(?:re|fw|fwd|회신|답장|回复|答复)\s*[:：]\s*)+/i, "");
   const about = plan.number ? t.about(flat(plan.number)) : ONLY_ASKS.includes(plan.kind) && subject && subject.length <= 60 && !/[?？]/.test(subject) ? t.about(`“${lang === "zh" ? subject.replace(/^(?:关于|關於)\s*/, "") : subject}”`) : "";
@@ -1710,7 +1711,7 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
   if (plan.kind === "handover")
     p.push(
       t.old(flat(plan.old_number), plan.new_number ? flat(plan.new_number) : ""),
-      [t.sofar, ...oneEach(plan.steps).map((s) => (dir(s.mail) === "out" ? t.mine : t.yours)(day(s.mail), told(s)))].join("\n"),
+      [t.sofar, ...oneEach(plan.steps).filter((s) => !plan.chosen || chosen(s.mail)).map((s) => (dir(s.mail) === "out" ? t.mine : t.yours)(day(s.mail), chosen(s.mail) ?? told(s)))].join("\n"),
       t.goOn,
     );
   if (plan.kind === "ask_again") {
@@ -1725,21 +1726,22 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
         const twice = own.every((q) => rest.some((o) => saysAll(o, q) && !(saysAll(q, o) && plan.open.indexOf(o) < plan.open.indexOf(q))));
         return !twice;
       })
-      .map((m) => [day(m.id), questionsWith(m.text, plan.open.filter((q) => q.mail === m.id).map((q) => q.words), owner, takenUp(mails, m.id))]);
-    if (plan.context && !asked.some(([, q]) => holds(q, plan.context.words) || sentences(plan.context.words).some((x) => x.length > 12 && holds(q, x)))) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
+      .map((m) => [day(m.id), chosen(m.id) ?? questionsWith(m.text, plan.open.filter((q) => q.mail === m.id).map((q) => q.words), owner, takenUp(mails, m.id))]);
+    if (plan.context && !plan.chosen && !asked.some(([, q]) => holds(q, plan.context.words) || sentences(plan.context.words).some((x) => x.length > 12 && holds(q, x)))) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
     p.push(asked.length === 1 ? t.asked(...asked[0]) : [t.again, ...asked.map(([d, q]) => `- ${d}${lang === "zh" ? "：" : ": "}“${q}”`)].join("\n"), t.open);
   }
   if (plan.kind === "send_by_mail")
     {
     // The desk may not see from the number alone which answer is meant.
     const last = plan.open?.at(-1);
-    const q = last ? questionsWith(textOf(last.mail), plan.open.filter((x) => x.mail === last.mail).map((x) => x.words), owner) : "";
+    const q = plan.chosen ? plan.chosen.map((x) => x.text).join(" … ") : last ? questionsWith(textOf(last.mail), plan.open.filter((x) => x.mail === last.mail).map((x) => x.words), owner) : "";
     p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), q && !holds(plan.site.words, q) ? t.whatIAsked(q) : plan.about ? t.thatAnswer(plan.about) : "", t.byMail);
   }
   if (plan.kind === "refund_late") p.push(about, [t.promised(day(plan.promise.mail), (lang === "ko" ? open_ : flat)(only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]))), sumNamed(plan, mails, only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]), t), nothingCame(plan, mails) ? t.lateSure : t.late].filter(Boolean).join(" "));
   if (plan.kind === "same_yes")
     p.push(yesWord(mail.body) ? t.word(yesWord(mail.body)) : "", about, t.agreed(day(plan.yes.mail), core(plan.yes.words, owner)), t.terms(day(plan.terms.mail), termsOf(plan.terms)), t.still);
-  if (plan.kind === "thanks") p.push(about, plan.settled?.length > 1 ? t.allDone(plan.settled.map((x) => `- “${noAddress(x)}”`).join("\n")) : t.thanks(noAddress(saidOf(mail.body, plan.solved))), WILL_CLOSE_RE.test(mail.body) || MARKED_RE.test(mail.body) ? t.closeToo : t.mayClose);
+  const points = plan.chosen && plan.kind === "thanks" ? plan.chosen.map((x) => x.text) : plan.settled;
+  if (plan.kind === "thanks") p.push(about, points?.length === 1 && plan.chosen ? t.thanks(noAddress(points[0])) : points?.length > 1 ? t.allDone(points.map((x) => `- “${noAddress(x)}”`).join("\n")) : t.thanks(noAddress(saidOf(mail.body, plan.solved))), WILL_CLOSE_RE.test(mail.body) || MARKED_RE.test(mail.body) ? t.closeToo : t.mayClose);
   if (plan.kind === "offer_times") {
     const mine = calendar.zone;
     const theirs = plan.time.zone && plan.time.zone !== mine ? plan.time.zone : null;
