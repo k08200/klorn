@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { ADVERTISED_PRO_PRICE_WEB } from "../billing/advertised-price.js";
 import {
+  buildFreeTrialBegunEmail,
+  buildFreeTrialEndingEmail,
   buildProWelcomeEmail,
   buildTrialEndingEmail,
   formatLifecycleMoment,
@@ -35,7 +37,8 @@ describe("buildTrialEndingEmail", () => {
     const when = formatLifecycleMoment(END, lang, "Asia/Seoul");
     expect(mail.subject).toContain(when);
     expect(mail.text).toContain(when);
-    expect(mail.text).toContain(ADVERTISED_PRO_PRICE_WEB);
+    // Only the former price was sold with a trial, so that is what such a trial charges.
+    expect(mail.text).toContain("$29.99");
     expect(mail.text).toContain(BILLING);
     expect(mail.html).toContain(`href="${BILLING}"`);
     expect(mail.text).toContain("Paddle");
@@ -54,6 +57,20 @@ describe("buildTrialEndingEmail", () => {
   it("puts no line break in a subject (header safety)", () => {
     for (const lang of LANGS) {
       expect(buildTrialEndingEmail(recipient(lang), END).subject).not.toMatch(/[\r\n]/);
+    }
+  });
+});
+
+describe("the trial without a card", () => {
+  it.each(LANGS)("says until when, and no price or length, at both ends (%s)", (lang) => {
+    const when = formatLifecycleMoment(END, lang, "Asia/Seoul");
+    for (const build of [buildFreeTrialBegunEmail, buildFreeTrialEndingEmail]) {
+      const mail = build(recipient(lang), END);
+      expect(mail.text).toContain(when);
+      expect(mail.text).toContain(BILLING);
+      expect(mail.text.replaceAll(when, "")).not.toMatch(
+        /\$|\d+\s?(days|일|天)|14|30|pause|멈춰 두|暂停/,
+      );
     }
   });
 });
@@ -100,6 +117,8 @@ describe("lifecycle copy", () => {
       const all = [
         buildTrialEndingEmail(recipient(lang), END),
         buildProWelcomeEmail(recipient(lang), END),
+        buildFreeTrialBegunEmail(recipient(lang), END),
+        buildFreeTrialEndingEmail(recipient(lang), END),
       ]
         .map((m) => `${m.subject}\n${m.text}`)
         .join("\n");
