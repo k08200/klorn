@@ -25,6 +25,7 @@
  */
 
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { NOT_AGENT_SET } from "../judge/agent-tier.js";
 import { buildJudgeContext } from "../judge/judge-context.js";
 import { judgeEmail } from "../judge/poc-judge.js";
@@ -159,6 +160,7 @@ export async function runCorrectionEval(
 
   const pairs: EvalPair[] = [];
   for (const override of labelled) {
+    endIfStopping();
     const email = emailsById.get(override.sourceId);
     if (!email) continue;
 

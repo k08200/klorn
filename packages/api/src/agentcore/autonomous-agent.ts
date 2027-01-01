@@ -32,6 +32,7 @@ import { trackTokenUsage } from "../billing/token-usage.js";
 import { AGENT_MAX_CONTEXT_ITEMS, AGENT_MAX_TOOLS_PER_LOOP } from "../config.js";
 import { db, prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
+import { endIfStopping, finishAlways, isBackgroundStopped } from "../handover/stop-signal.js";
 import { isFloorAction } from "../judge/attention-floor.js";
 import { upsertAttentionForPendingAction } from "../judge/attention-mirror.js";
 import { recipientFromToolArgs, recordFeedback } from "../learning/feedback.js";
@@ -644,6 +645,7 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
     let completed = true;
 
     for (let i = 0; i < 3; i++) {
+      endIfStopping();
       const response = await createCompletion(
         {
           model: agentModelForUser,
@@ -1333,7 +1335,7 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
             continue;
           }
 
-          result = await executeToolCall(userId, fnName, args);
+          result = await finishAlways(() => executeToolCall(userId, fnName, args));
           if (isToolError(result)) completed = false;
 
           // After successful send_email, optionally mark original email as read in Gmail.
@@ -1517,6 +1519,8 @@ Silently ignore. The user does not want a push every time a newsletter arrives o
       `[AGENT] Cycle for ${userId} completed in ${elapsed}ms (${toolCallCount} tool calls)`,
     );
   } catch (err) {
+    // Not remembered as seen: the next process looks at it again.
+    if (isBackgroundStopped(err)) return;
     const elapsed = Date.now() - startTime;
     const errName = err instanceof Error ? err.name : "";
     // Expected back-pressure from the quota/cost guards — these are NOT bugs.

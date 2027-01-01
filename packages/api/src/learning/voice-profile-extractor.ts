@@ -18,6 +18,7 @@
 import { google } from "googleapis";
 import { decryptToken } from "../crypto-tokens.js";
 import { prisma } from "../db.js";
+import { endIfBrokenOff, endIfStopping } from "../handover/stop-signal.js";
 import {
   asBoundedNumber,
   asEnum,
@@ -30,6 +31,7 @@ import { parseLlmJson } from "../llm/llm-json.js";
 import { createCompletion, MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
 import { isAutoSubmitted, readGmailAutoResponseHeaders } from "../mail/auto-response-headers.js";
+import { endReadsOnStop } from "../mail/google-reads.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { remember } from "./memory.js";
 
@@ -168,10 +170,12 @@ async function fetchSentMailBodies(userId: string): Promise<string[]> {
   });
   if (!token?.refreshToken) return [];
 
-  const oauth2 = new google.auth.OAuth2(
-    process.env.GOOGLE_CLIENT_ID || "",
-    process.env.GOOGLE_CLIENT_SECRET || "",
-    process.env.GOOGLE_REDIRECT_URI || "",
+  const oauth2 = endReadsOnStop(
+    new google.auth.OAuth2(
+      process.env.GOOGLE_CLIENT_ID || "",
+      process.env.GOOGLE_CLIENT_SECRET || "",
+      process.env.GOOGLE_REDIRECT_URI || "",
+    ),
   );
 
   let refreshToken: string;
@@ -217,6 +221,8 @@ async function fetchSentMailBodies(userId: string): Promise<string[]> {
     }),
   );
 
+  // A sample cut short by a stop is not the user's style.
+  endIfBrokenOff();
   return bodies
     .filter((r): r is PromiseFulfilledResult<string | null> => r.status === "fulfilled")
     .map((r) => r.value)
@@ -331,6 +337,7 @@ export async function extractVoiceProfilesForAllUsers(): Promise<void> {
       select: { userId: true },
     });
     for (const { userId } of tokens) {
+      endIfStopping();
       try {
         await extractVoiceProfile(userId);
       } catch (err) {

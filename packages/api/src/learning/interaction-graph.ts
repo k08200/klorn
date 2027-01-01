@@ -21,6 +21,7 @@
  */
 
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { displayNameOf, isPlainAddress, parseAddress } from "../mail/email-address.js";
 import { orgDomainOf } from "../mail/public-mail-domains.js";
 import { countCalendarRows } from "../pim/calendar-read.js";
@@ -224,6 +225,7 @@ export async function buildInteractionGraphsForAllUsers(): Promise<void> {
       select: { userId: true },
     });
     for (const { userId } of configs) {
+      endIfStopping();
       try {
         await buildAndCacheGraph(userId);
       } catch (err) {

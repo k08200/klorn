@@ -13,6 +13,7 @@
 
 import { decryptToken } from "../crypto-tokens.js";
 import { prisma } from "../db.js";
+import { endIfStopping, isBackgroundStopped } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { captureError } from "../sentry.js";
 import { notifyLinkedInboxReconnect } from "./gmail.js";
@@ -231,6 +232,7 @@ export async function syncImapAccountsForUser(
 
   const total: ImapSyncAggregate = { fetched: 0, inserted: 0, classified: 0, errors: 0 };
   for (const row of rows) {
+    endIfStopping();
     // Connection-boundary guards shared with the flag actions (imap-connection
     // .ts): a row without credentials is half-migrated or hand-edited — skipped
     // silently (it surfaces as needsReconnect through the UI), never thrown; a
@@ -297,6 +299,8 @@ export async function syncImapAccountsForUser(
         });
       }
     } catch (err) {
+      // Ended for a stop: no failure of this mailbox.
+      if (isBackgroundStopped(err)) throw err;
       total.errors += 1;
       await handlePollFailure(err, {
         provider,

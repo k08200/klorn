@@ -24,6 +24,14 @@
  */
 
 import { listUnsubscribeAllOpenTo } from "../config.js";
+import {
+  BackgroundStoppedError,
+  endIfBrokenOff,
+  endIfStopping,
+  isBackgroundStopped,
+  openCallSignal,
+  untilBrokenOff,
+} from "../handover/stop-signal.js";
 import { persistGmailEmail, resyncStoredEmail } from "../judge/email-firewall.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import {
@@ -298,8 +306,9 @@ async function attachmentsOf(
     const parts = collectImapAttachmentParts(msg.headers, text, { complete });
     // Remembered only when there is nothing to store: stored rows answer the lookup.
     if (parts.length === 0) rememberAttachmentScan(args.userId, stableId);
-    return await imapRawAttachments(parts);
+    return await untilBrokenOff(imapRawAttachments(parts));
   } catch (err) {
+    endIfBrokenOff();
     // Not stableId: it embeds the mailbox address.
     logDbFailure("[imap] attachments skipped", err, {
       ids: { logScope: args.provider.logScope, uid: msg.uid },
@@ -373,9 +382,15 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
     accountId: args.linkedInboxAccountId,
   });
 
+  // This session only reads: a stop may close it, and the next poll lists the window again.
+  const stop = openCallSignal();
+  const endSession = () => client.close();
+  stop?.addEventListener("abort", endSession, { once: true });
+
   try {
-    await client.connect();
-    const lock = await client.getMailboxLock("INBOX");
+    endIfStopping();
+    await untilBrokenOff(client.connect());
+    const lock = await untilBrokenOff(client.getMailboxLock("INBOX"));
     try {
       if (args.linkedInboxAccountId) {
         // Steps B2 and B2b, imap-poll-guards.ts: record the INBOX UIDVALIDITY, or,
@@ -395,7 +410,7 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
         // that reuses an old UID would be deduped into the stale row.
         if (gate === "hold") return { ...result, held: true };
       }
-      const status = await client.status("INBOX", { messages: true });
+      const status = await untilBrokenOff(client.status("INBOX", { messages: true }));
       const totalMessages = status.messages ?? 0;
       if (totalMessages === 0) {
         return result;
@@ -412,6 +427,7 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
       };
 
       const persistOne = async (uid: number, persist: () => Promise<boolean>): Promise<void> => {
+        endIfStopping();
         try {
           // `isNew` from the persist result replaces the old "created in the
           // last 60s" heuristic: a slow tick can no longer double-judge, and
@@ -422,6 +438,7 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
             result.classified += 1;
           }
         } catch (err) {
+          if (isBackgroundStopped(err)) throw err;
           result.errors += 1;
           // console first: captureError is a no-op without a Sentry DSN, so in
           // dev/self-host a persist failure would drop this email from triage
@@ -503,6 +520,8 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
       lock.release();
     }
   } catch (err) {
+    // Closed for a stop, not by the server.
+    if (isBackgroundStopped(err) || stop?.aborted) throw new BackgroundStoppedError();
     result.errors += 1;
     const userHost = args.provider.hostPolicy === "user-supplied";
     // console first — captureError is silent without a Sentry DSN (self-host/dev).
@@ -521,7 +540,10 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
     // Every exit path closes the session: the empty-mailbox early return, a
     // failed connect or fetch, and success. Without this a failed poll left
     // its socket to imapflow's 5-minute inactivity timeout.
-    await endImapSession(client);
+    stop?.removeEventListener("abort", endSession);
+    // A slow server's goodbye holds no stop up.
+    if (stop?.aborted) client.close();
+    else await endImapSession(client);
   }
 
   return result;

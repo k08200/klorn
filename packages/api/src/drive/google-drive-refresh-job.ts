@@ -28,6 +28,7 @@
 
 import { cohortRestriction, GOOGLE_DRIVE_FLAGS } from "../config.js";
 import { track } from "../handover/running-work.js";
+import { endIfStopping, isBackgroundStopped } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { newWork } from "../work-context.js";
@@ -64,6 +65,7 @@ async function refreshSafely(
   try {
     return await refreshGoogleDriveAccount(account.userId, account.id, now);
   } catch (err) {
+    if (isBackgroundStopped(err)) throw err;
     console.error(`[GOOGLE-DRIVE] refresh of drive account ${account.id} failed; due again`);
     captureDbFailure("[GOOGLE-DRIVE] refresh of a drive account failed", err, {
       tags: { scope: "drive.google.refresh.account" },
@@ -83,6 +85,7 @@ async function sweepDue(clock: () => Date): Promise<RefreshSweepResult> {
   );
   const outcomes: Array<AccountRefreshOutcome | "failed"> = [];
   for (const account of due) {
+    endIfStopping();
     // A flip off mid-sweep stops it at the next account.
     if (!googleDriveRoutesEnabled()) break;
     const outcome = await refreshSafely(account, clock());

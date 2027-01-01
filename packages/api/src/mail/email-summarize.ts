@@ -7,6 +7,7 @@
  */
 
 import { prisma } from "../db.js";
+import { endIfBrokenOff, endIfStopping } from "../handover/stop-signal.js";
 import { asEnum, asString, asStringArray } from "../llm/llm-coerce.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
@@ -398,6 +399,7 @@ export async function summarizeUnsummarizedEmails(
   let count = 0;
 
   for (const email of unsummarized) {
+    endIfStopping();
     // Another batch of this user may have met the limit meanwhile.
     if (!asked && isPaused(userId)) break;
     const text = texts.get(email.id);
@@ -418,6 +420,7 @@ export async function summarizeUnsummarizedEmails(
       await persistSummaryResult(email, result, userEmail);
       count++;
     } catch (err) {
+      endIfBrokenOff();
       const refused = pauseWhenRefused(userId, err);
       // The daily cost cap is expected back-pressure, not a per-email failure:
       // re-throw it so the scheduler's classify catch treats it as the cap

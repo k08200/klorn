@@ -14,6 +14,7 @@
  * it; put ids and names in `extra` (llm-failure-redaction-guard.test.ts holds
  * every call to a string literal).
  */
+import { isBackgroundStopped } from "../handover/stop-signal.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import {
   captureFailureFacts,
@@ -35,6 +36,7 @@ export function logLlmFailure(
   err: unknown,
   options: LlmFailureLogOptions = {},
 ): void {
+  if (isBackgroundStopped(err)) return;
   logFailureFacts(label, formatLlmFailureFacts(llmFailureFacts(err)), options);
 }
 

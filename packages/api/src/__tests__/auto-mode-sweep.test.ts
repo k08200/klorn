@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
@@ -17,6 +17,8 @@ import {
   AutoReplyThreadSlotError,
   FollowUpNotSavedError,
 } from "../agentcore/auto-reply-refusals.js";
+import { _resetRoleForTests, setRole } from "../handover/role.js";
+import { isBackgroundStopped, stoppable } from "../handover/stop-signal.js";
 import type { UnattendedDraft } from "../mail/unattended-reply-check.js";
 import { captureError } from "../sentry.js";
 import { callText, exhaustedOverQuotingError, LLM_CANARY } from "./helpers/canary.js";
@@ -778,5 +780,55 @@ describe("autoModeReplyFailureReporter", () => {
       }),
     );
     expect(callText(vi.mocked(captureError))).not.toContain(LLM_CANARY);
+  });
+});
+
+describe("a stop during the sweep", () => {
+  const two = async () => [
+    { id: "item-1", sourceId: "row-1" },
+    { id: "item-2", sourceId: "row-2" },
+  ];
+  const sweepUntilStopped = (deps: AutoModeSweepDeps) =>
+    stoppable(() => runAutoModeSweep("u-1", "guide", deps)).then(
+      () => false,
+      (err) => isBackgroundStopped(err),
+    );
+
+  beforeEach(() => {
+    resetAutoModeDraftAttempts();
+    _resetRoleForTests();
+  });
+  afterEach(() => _resetRoleForTests());
+
+  it("finishes and notes the reply that has begun, and begins no other", async () => {
+    const resolved: string[] = [];
+    const send = vi.fn(async () => {
+      setRole("stopping");
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    const { deps } = makeDeps({
+      findCandidates: two,
+      send,
+      resolveItem: async (id) => {
+        resolved.push(id);
+      },
+    });
+    expect(await sweepUntilStopped(deps)).toBe(true);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(resolved).toEqual(["item-1"]);
+  });
+
+  it("claims and sends nothing when the stop comes during the draft", async () => {
+    const send = vi.fn(async () => {});
+    const writeLedger = vi.fn(async () => ({ id: "l-1" }));
+    const { deps } = makeDeps({ findCandidates: two, send, writeLedger });
+    const { draftReply } = deps;
+    deps.draftReply = (...args) => {
+      setRole("stopping");
+      return draftReply(...args);
+    };
+    await sweepUntilStopped(deps);
+    expect(writeLedger).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 });

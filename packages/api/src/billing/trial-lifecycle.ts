@@ -12,6 +12,7 @@
  */
 
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { type MailSendResult, sendProLifecycleEmail } from "../mail/email.js";
 import { buildProWelcomeEmail, buildTrialEndingEmail } from "../mail/pro-lifecycle-emails.js";
 import { resolveNotificationLanguage } from "../notify/notification-strings.js";
@@ -126,6 +127,7 @@ export async function sendTrialEndingReminders(
 
   const tally: TrialReminderSweep = { sent: 0, notSent: 0, errors: 0 };
   for (const row of rows) {
+    endIfStopping();
     if (!row.paddleSubscriptionId || !row.subscriptionRenewsAt) continue;
     const trialEndsAt = row.subscriptionRenewsAt;
     const claimId = `trial-ending:${row.paddleSubscriptionId}`;

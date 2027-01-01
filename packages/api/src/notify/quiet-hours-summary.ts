@@ -51,6 +51,7 @@
 import { HIDDEN_CLAIM_TYPE } from "../agentcore/auto-reply-ledger-keys.js";
 import { slackOpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { stampDecisionRang } from "../judge/decision-label.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { SLACK_NOTIFICATION_TYPE, SLACK_ROW_KEY_PREFIX } from "../slack/push-strings.js";
@@ -131,6 +132,7 @@ export async function sendQuietHoursSummaries(now: Date = new Date()): Promise<n
   });
   let rung = 0;
   for (const config of configs) {
+    endIfStopping();
     try {
       if (await summarizeHeldMail(config, now)) rung++;
     } catch (err) {

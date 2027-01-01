@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { attachmentViewOpenTo, pdfViewOpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfBrokenOff } from "../handover/stop-signal.js";
 import { CheckedRows } from "../kept-rows.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
@@ -748,6 +749,7 @@ async function analyzeAttachmentRows(
       `;
       analyzed++;
     } catch (err) {
+      endIfBrokenOff();
       // analysisError is shown on the attachment card and in the file
       // exports: a code and facts, never the provider's text or a
       // SyntaxError's quote of the model's answer (public-failure.ts).

@@ -35,6 +35,7 @@
 import { createHash } from "node:crypto";
 import { type CommitmentKind, Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { toLiveTier } from "../judge/tiers.js";
 import { usableDueString } from "../judge/v3/due-source.js";
 import {
@@ -474,7 +475,10 @@ async function writeAsks(userId: string, drafts: ReadonlyMap<string, MailDrafts>
   if (drafts.size === 0) return 0;
   const state = await loadLedgerState(userId, drafts);
   let written = 0;
-  for (const entry of drafts.values()) written += await writeMailAsks(userId, entry, state);
+  for (const entry of drafts.values()) {
+    endIfStopping();
+    written += await writeMailAsks(userId, entry, state);
+  }
   return written;
 }
 

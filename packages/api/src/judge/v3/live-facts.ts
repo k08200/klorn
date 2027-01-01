@@ -24,6 +24,7 @@
  * text, address or id.
  */
 
+import { endIfBrokenOff, isBackgroundStopped } from "../../handover/stop-signal.js";
 import { isDataWipeFenceError } from "../../privacy/data-wipe-fence.js";
 import type { ProviderCredentials } from "../../providers/index.js";
 import { captureError } from "../../sentry.js";
@@ -114,6 +115,8 @@ async function settle(work: () => Promise<LiveFactsResult>, userId: string, emai
     if (BUDGET_ERRORS.has(name)) return { status: "budget" } as const;
     // A data wipe in progress rejected the write: expected, not an incident.
     if (isDataWipeFenceError(err)) return { status: "error" } as const;
+    // Broken off by a stop: no fault. The caller ends, and the mail is taken again.
+    if (isBackgroundStopped(err)) return { status: "error" } as const;
     console.warn("[judge-v3] live facts failed:", name);
     captureError(new Error(`judge-v3 live facts failed: ${name}`), {
       tags: { scope: "judge-v3-live-facts" },
@@ -158,6 +161,8 @@ export async function extractFactsForDecision(
   });
   try {
     const result = await Promise.race([work, deadline]);
+    // Broken off by a stop, not read without facts: the mail is judged again.
+    if (result.status !== "ok") endIfBrokenOff();
     if (outcomeKind(result) !== "stored") log("no facts", result);
     if (result.status === "timeout") void work.then((late) => log("late facts", late));
     return result;

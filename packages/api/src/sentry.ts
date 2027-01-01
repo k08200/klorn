@@ -23,6 +23,7 @@
  */
 
 import * as Sentry from "@sentry/node";
+import { isBackgroundStopped } from "./handover/stop-signal.js";
 import { isDataWipeFenceError } from "./privacy/data-wipe-fence-error.js";
 import {
   scrubSentryBreadcrumb,
@@ -197,6 +198,8 @@ export function captureError(
   // stale work for a wiped account fails every write it tries. The callers
   // still log it.
   if (isDataWipeFenceError(error)) return;
+  // Ended for a stop, and taken again by the next process: no fault either.
+  if (isBackgroundStopped(error)) return;
 
   const err = error instanceof Error ? error : new Error(String(error));
 

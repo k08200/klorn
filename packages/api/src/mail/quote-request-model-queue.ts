@@ -34,6 +34,7 @@ import { getUserUsage } from "../billing/quota-limiter.js";
 import { prisma } from "../db.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
+import { isBackgroundStopped, stoppable } from "../handover/stop-signal.js";
 import { backgroundLlmPacer } from "../llm/background-pacer.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
 import { accountAllowsWork, writeUnlessWiped } from "../privacy/account-write-check.js";
@@ -516,7 +517,10 @@ function startNext(): void {
     // To the back of the line: users take turns.
     ready.delete(userId);
     ready.set(userId, mine);
-    void track("quote-read", read(userId, mine, next)).finally(() => {
+    void track(
+      "quote-read",
+      stoppable(() => read(userId, mine, next)),
+    ).finally(() => {
       running = false;
       startNext();
     });
@@ -575,6 +579,8 @@ async function read(
     sentence = answered.sentence;
     ofForm = formAnswer(mail, answered.form);
   } catch (err) {
+    // Ended by a stop: no failure of this mail. The next Today load finds it again.
+    if (isBackgroundStopped(err)) return;
     if (err instanceof Error && err.name === "PacerBusyError") {
       // Nothing was sent. The mail keeps its place.
       mine.startedToday -= 1;

@@ -45,6 +45,7 @@ import { flagMode } from "../config.js";
 import { db, prisma } from "../db.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
+import { finishAlways } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { newWork } from "../work-context.js";
 import { SMALL_MAIL_BYTES, takeAttachmentTurn } from "./attachment-turn.js";
@@ -187,7 +188,7 @@ function scheduleTimer(id: string, sendAt: Date, run: () => Promise<unknown>): v
   if (existing) clearTimeout(existing);
   const timer = setTimeout(() => {
     timers.delete(id);
-    void track("held-send", run()).catch((err) => {
+    void track("held-send", finishAlways(run)).catch((err) => {
       logDbFailure("[SEND-QUEUE] held send flush failed", err, { level: "error", ids: { id } });
     });
   }, wait);

@@ -7,6 +7,7 @@
  */
 
 import type { CommitmentKind, CommitmentOwner, CommitmentSource } from "@prisma/client";
+import { endIfBrokenOff } from "../handover/stop-signal.js";
 import { llmFailureName, llmFailureStatus } from "../llm/describe-failure.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { type CompletionOptions, createCompletion, MODEL } from "../llm/openai.js";
@@ -245,6 +246,7 @@ export async function maybeRefineCommitmentCandidateWithLlm(
   try {
     return await refineCommitmentCandidateWithLlm(input);
   } catch (err) {
+    endIfBrokenOff();
     reportRefinementFailure(err, input);
     return null;
   }
