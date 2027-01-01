@@ -130,6 +130,8 @@ const SEES_CLEARED: Record<string, { reads: number; why: string }> = {
     reads: 1,
     why: "a desk's mail taken once stays taken, and an answered one is not answered again",
   },
+  "support-reply/store.ts#stillInWork": { reads: 1, why: "is this claim still ours" },
+  "support-reply/send-now.ts#sendWasTried": { reads: 1, why: "was a reply to this mail tried" },
   "support-reply/store.ts#claimsSince": { reads: 1, why: "daily limit on mails read by the model" },
   "support-reply/store.ts#staleClaims": {
     reads: 1,
