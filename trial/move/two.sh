@@ -33,6 +33,7 @@ Q
 
 docker run --rm --network net -e DATABASE_URL="$S" --entrypoint sh $I -c 'cd packages/api && npx prisma migrate deploy --schema prisma/schema.prisma' 2>&1 | tail -2
 [ "$(sb -c 'select count(*) from "_prisma_migrations" where finished_at is not null')" -gt 200 ] && ok "the tables are there" || { no "no tables"; exit 1; }
+sb -v mails=1500 <"$DBT/rehearsal-data.sql" >/dev/null && ok "made-up mails"
 
 step "a logs in to b"
 systemctl start ssh; useradd -m -s /bin/bash line; echo 'line ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/line; install -d -m 700 -o line /home/line/.ssh
@@ -93,7 +94,6 @@ J=$(a curl -s -m 20 -H 'content-type: application/json' -d "{\"email\":\"t0@exam
 TOK=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["token"])' "$J") UID0=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["user"]["id"])' "$J") || { no "a user: $J"; a docker logs --tail 20 klorn-api-1; exit 1; }
 enc() { a docker exec klorn-api-1 node -e "import('/app/packages/api/dist/crypto-tokens.js').then(m=>{console.log('ENC '+m.encryptToken('$1'));process.exit(0)})" | sed -n 's/^ENC //p'; }
 sb -c "insert into \"UserToken\"(id,\"userId\",provider,\"accessToken\",\"refreshToken\",\"expiresAt\",\"updatedAt\") values('k1','$UID0','google','$(enc at)','$(enc rt)',now()+interval '9 days',now())"
-sb -v mails=1500 <"$DBT/rehearsal-data.sql" >/dev/null && ok "made-up mails"
 
 send() { a curl -s -m "${2:-20}" -o /tmp/send -w '%{http_code}' -H "authorization: Bearer $TOK" -H 'content-type: application/json' -d "{\"to\":\"friend@example.org\",\"subject\":\"$1\",\"body\":\"x\"}" http://localhost/api/email/send; }
 count() { curl -s http://10.88.0.9:8081/count | grep -cx "$1"; }
