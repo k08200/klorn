@@ -1,0 +1,1523 @@
+{
+  "set": "states-6",
+  "mailboxes": [
+    {
+      "id": "g5",
+      "owner": "손미례",
+      "about": "Auctioneer at a fishing port market in Sacheon, 47, up at three every morning, lives in an older flat",
+      "zone": "Asia/Seoul",
+      "lang": "ko",
+      "mails": [
+        {
+          "id": "g5-01",
+          "thread": "g5-T1",
+          "at": "2028-10-16T11:20:00+09:00",
+          "dir": "out",
+          "from": "손미례 <mirye.son@samcheon-mail.example>",
+          "to": "한려맨션 관리사무소 <office@hallyeo-mansion.example>",
+          "subject": "1103호 베란다 천장 물자국",
+          "body": "안녕하세요 1103호입니다.\n베란다 천장 에어컨 배관 옆으로 물자국이 생겼어요. 손바닥 두 개만 합니다. 만져보면 축축하고요.\n급한 건 아닌데 한번 봐주셔야 할 것 같습니다. 언제쯤 와서 보실 수 있을까요? 저는 새벽에 나가서 낮 12시면 집에 있습니다.\n\n손미례"
+        },
+        {
+          "id": "g5-02",
+          "thread": "g5-T1",
+          "at": "2028-10-17T10:05:00+09:00",
+          "dir": "in",
+          "from": "한려맨션 관리사무소 <office@hallyeo-mansion.example>",
+          "to": "손미례 <mirye.son@samcheon-mail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "RE: 1103호 베란다 천장 물자국",
+          "body": "1103호 입주민님 안녕하세요, 관리사무소입니다.\n사진 없이 말씀만 들어서는 윗집 배관인지 공용 배관인지 알 수가 없어 1203호 세대와 먼저 통화를 해보려고 합니다. 1203호가 출장이 잦으셔서요.\n확인해서 10월 20일(금)까지 방문 날짜를 알려드리겠습니다.\n\n한려맨션 관리사무소 / 평일 09:00~18:00"
+        },
+        {
+          "id": "g5-03",
+          "thread": "g5-T2",
+          "at": "2028-10-18T13:31:00+09:00",
+          "dir": "in",
+          "from": "수산유통교육원 <edu@fishtrade-edu.example>",
+          "to": "손미례 <mirye.son@samcheon-mail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "[수산유통교육원] 경매사 보수교육 신청이 접수되었습니다",
+          "body": "손미례 님, 2028년도 하반기 경매사 보수교육 신청이 접수되었습니다.\n\n접수번호: EDU-28-5571\n과정: 보수교육 8시간 (통영)\n교육일: 2028년 11월 15일(수)\n\n신청 내용 확인 후 수강 확정 여부를 다시 안내드립니다.\n본 메일은 발신 전용입니다."
+        },
+        {
+          "id": "g5-04",
+          "thread": "g5-T3",
+          "at": "2028-10-19T14:48:00+09:00",
+          "dir": "in",
+          "from": "노경식 <ks.noh@samcheon-auction.example>",
+          "to": "손미례 <mirye.son@samcheon-mail.example>, 배동환 <dh.bae@samcheon-auction.example>, 임수진 <sj.lim@samcheon-auction.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "11월 근무표",
+          "body": "다들 수고 많으십니다. 11월 근무표 올립니다.\n\n1~2주 새벽조: 손미례, 배동환\n3~4주 새벽조: 노경식, 임수진\n11월 23일(목)은 정기 휴장\n\n지난주 회의 때 말한 그대로고 바뀐 건 없습니다. 참고만 하세요.\n노경식 드림"
+        },
+        {
+          "id": "g5-05",
+          "thread": "g5-T3",
+          "at": "2028-10-19T15:10:00+09:00",
+          "dir": "out",
+          "from": "손미례 <mirye.son@samcheon-mail.example>",
+          "to": "노경식 <ks.noh@samcheon-auction.example>",
+          "subject": "RE: 11월 근무표",
+          "body": "네 봤습니다 이대로 나갈게요~"
+        },
+        {
+          "id": "g5-06",
+          "thread": "g5-T1",
+          "at": "2028-10-23T12:40:00+09:00",
+          "dir": "out",
+          "from": "손미례 <mirye.son@samcheon-mail.example>",
+          "to": "한려맨션 관리사무소 <office@hallyeo-mansion.example>",
+          "subject": "RE: RE: 1103호 베란다 천장 물자국",
+          "body": "소장님, 금요일까지 날짜 주신다고 하셨는데 연락이 없어서요. 1203호하고는 통화 되셨나요?\n물자국은 조금 더 커졌습니다.\n\n> 확인해서 10월 20일(금)까지 방문 날짜를 알려드리겠습니다."
+        },
+        {
+          "id": "g5-07",
+          "thread": "g5-T4",
+          "at": "2028-10-23T16:02:00+09:00",
+          "dir": "in",
+          "from": "수산유통교육원 <edu@fishtrade-edu.example>",
+          "to": "손미례 <mirye.son@samcheon-mail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "[수산유통교육원] 증명사진 등록 안내 (EDU-28-5571)",
+          "body": "손미례 님 안녕하세요.\n접수번호 EDU-28-5571 신청 건을 확인하였으나 수료증에 들어갈 증명사진이 등록되어 있지 않습니다.\n\n교육원 누리집 > 나의 신청 > 사진 등록에서 3x4 사진 1매를 10월 31일(화)까지 올려 주시면 수강이 확정됩니다. 기한이 지나면 신청이 취소될 수 있습니다.\n\n수산유통교육원 교육운영팀"
+        },
+        {
+          "id": "g5-08",
+          "thread": "g5-T1",
+          "at": "2028-10-24T09:30:00+09:00",
+          "dir": "in",
+          "from": "한려맨션 관리사무소 <office@hallyeo-mansion.example>",
+          "to": "손미례 <mirye.son@samcheon-mail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "RE: RE: RE: 1103호 베란다 천장 물자국",
+          "body": "죄송합니다, 제가 연락드린다는 걸 놓쳤습니다.\n1203호와 통화했고 세대 안에는 새는 데가 없다고 합니다. 복도 쪽 공용 배관으로 보고 10월 26일(목) 오전에 설비 기사님을 불러 두었습니다. 작업은 복도 점검구에서 하니 댁에 안 계셔도 됩니다. 끝나면 말씀드리겠습니다.\n\n관리소장 구본석"
+        },
+        {
+          "id": "g5-09",
+          "thread": "g5-T5",
+          "at": "2028-10-25T20:14:00+09:00",
+          "dir": "in",
+          "from": "다온도서관 <noreply@daon-library.example>",
+          "to": "손미례 <mirye.son@samcheon-mail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "[다온도서관] 인증번호 안내",
+          "body": "인증번호 [ 407716 ]\n\n회원증 재발급 화면에 5분 안에 입력해 주세요.\n요청하신 적이 없다면 이 메일은 무시하셔도 됩니다."
+        },
+        {
+          "id": "g5-10",
+          "thread": "g5-T1",
+          "at": "2028-10-26T15:22:00+09:00",
+          "dir": "in",
+          "from": "한려맨션 관리사무소 <office@hallyeo-mansion.example>",
+          "to": "손미례 <mirye.son@samcheon-mail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "1103호 배관 작업 완료",
+          "body": "1103호 입주민님, 오늘 오전 작업 마쳤습니다.\n공용 배관 이음새 고무가 삭아서 새던 것이고 새것으로 갈았습니다. 물 틀어놓고 한 시간 지켜봤는데 더 안 샙니다. 비용은 관리비 공용분에서 처리하니 따로 내실 것 없습니다.\n천장 얼룩은 마르면 옅어질 겁니다.\n\n구본석"
+        },
+        {
+          "id": "g5-11",
+          "thread": "g5-T1",
+          "at": "2028-10-26T17:45:00+09:00",
+          "dir": "out",
+          "from": "손미례 <mirye.son@samcheon-mail.example>",
+          "to": "한려맨션 관리사무소 <office@hallyeo-mansion.example>",
+          "subject": "RE: 1103호 배관 작업 완료",
+          "body": "소장님 고생하셨습니다. 들어와서 보니 벌써 말라가네요. 기사님께도 감사하다고 전해주세요."
+        },
+        {
+          "id": "g5-12",
+          "thread": "g5-T6",
+          "at": "2028-10-27T06:58:00+09:00",
+          "dir": "in",
+          "from": "배송안내센터 <notice@parcel-kr-check.example>",
+          "to": "손미례 <mirye.son@samcheon-mail.example>",
+          "senderCheck": "fail",
+          "automaticHeaders": false,
+          "subject": "고객님의 물품이 보류중 입니다",
+          "body": "고객님 배송지 주소 불일치로 물품이 보류중 입니다.\n금일 24시까지 아래에서 주소 확인 및 재배송료 890원 결제 바랍니다. 미확인시 반송처리 됩니다.\n\nhttp://parcel-kr-check.example/a7"
+        },
+        {
+          "id": "g5-13",
+          "thread": "g5-T7",
+          "at": "2028-10-30T10:11:00+09:00",
+          "dir": "in",
+          "from": "수산유통교육원 <edu@fishtrade-edu.example>",
+          "to": "손미례 <mirye.son@samcheon-mail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "[수산유통교육원] 수강 확정 (EDU-28-5571)",
+          "body": "손미례 님, 사진 등록이 확인되어 수강이 확정되었습니다.\n\n접수번호: EDU-28-5571\n일시: 2028년 11월 15일(수) 09:00~18:00\n장소: 통영 교육장 2층\n준비물: 없음 (교재 현장 배부, 중식 제공)\n\n더 제출하실 서류는 없습니다."
+        },
+        {
+          "id": "g5-14",
+          "thread": "g5-T8",
+          "at": "2028-11-01T21:37:00+09:00",
+          "dir": "in",
+          "from": "손지영 <jjy0412@onnuri-mail.example>",
+          "to": "손미례 <mirye.son@samcheon-mail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "큰아버지 제사",
+          "body": "언니 나 지영이\n이번에 큰아버지 제사 11월 12일(일) 맞지? 몇시까지 가면 돼?\n그리고 전은 누가 부쳐? 작년처럼 언니 혼자 다 하지 말고ㅠㅠ 내가 좀 해갈까 싶어서\n준호는 시험이라 이번엔 못 가"
+        },
+        {
+          "id": "g5-15",
+          "thread": "g5-T8",
+          "at": "2028-11-02T12:55:00+09:00",
+          "dir": "out",
+          "from": "손미례 <mirye.son@samcheon-mail.example>",
+          "to": "손지영 <jjy0412@onnuri-mail.example>",
+          "subject": "RE: 큰아버지 제사",
+          "body": "맞아 12일. 여섯시까지만 와.\n전은 이번에 시장 반찬집에 맞췄어 돈도 다 냈고. 그러니까 아무것도 해오지 말고 몸만 와라. 준호는 시험 잘 보라 하고"
+        },
+        {
+          "id": "g5-16",
+          "thread": "g5-T1",
+          "at": "2028-11-03T13:08:00+09:00",
+          "dir": "out",
+          "from": "손미례 <mirye.son@samcheon-mail.example>",
+          "to": "한려맨션 관리사무소 <office@hallyeo-mansion.example>",
+          "subject": "다시 물이 샙니다 (1103호)",
+          "body": "소장님 1103호예요.\n어젯밤 비 오고 나서 베란다 천장 같은 자리가 또 젖었습니다. 이번엔 창틀 쪽으로도 번졌어요. 지난주에 가신 이음새 말고 다른 데가 있는 것 같은데 다시 좀 봐주시겠어요? 사진 두 장 붙입니다.\n\n손미례"
+        }
+      ],
+      "matters": [
+        {
+          "id": "g5-M1",
+          "threads": [
+            "g5-T1"
+          ],
+          "text": "Water stain and drip on the balcony ceiling, handled by the building office"
+        },
+        {
+          "id": "g5-M2",
+          "threads": [
+            "g5-T2",
+            "g5-T4",
+            "g5-T7"
+          ],
+          "joinedBy": "접수번호 EDU-28-5571",
+          "text": "Registration for the yearly refresher course for auctioneers"
+        },
+        {
+          "id": "g5-M3",
+          "threads": [
+            "g5-T3"
+          ],
+          "text": "November rota of the market"
+        },
+        {
+          "id": "g5-M4",
+          "threads": [
+            "g5-T8"
+          ],
+          "text": "Cousin asks about the memorial rite for the father"
+        }
+      ],
+      "expect": [
+        {
+          "after": "g5-01",
+          "now": "2028-10-16T11:22:00+09:00",
+          "matter": "g5-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked when somebody can look at the ceiling and the office has not answered yet."
+        },
+        {
+          "after": "g5-02",
+          "now": "2028-10-17T10:07:00+09:00",
+          "matter": "g5-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": 7,
+          "why": "The office said it will name a visiting day by Friday 20 October."
+        },
+        {
+          "after": "g5-03",
+          "now": "2028-10-18T13:33:00+09:00",
+          "matter": "g5-M2",
+          "state": "waiting",
+          "ring": false,
+          "situation": 52,
+          "why": "The application was only received and the school will say whether the place is confirmed."
+        },
+        {
+          "after": "g5-04",
+          "now": "2028-10-19T14:50:00+09:00",
+          "matter": "g5-M3",
+          "state": "see",
+          "ring": false,
+          "situation": null,
+          "why": "The rota is sent for information, says that nothing changed and asks for nothing."
+        },
+        {
+          "after": "g5-05",
+          "now": "2028-10-19T15:12:00+09:00",
+          "matter": "g5-M3",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner accepted the rota and nobody has anything left to do."
+        },
+        {
+          "after": null,
+          "now": "2028-10-23T09:00:00+09:00",
+          "matter": "g5-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": null,
+          "why": "Friday 20 October is over and the office has not named a day."
+        },
+        {
+          "after": "g5-06",
+          "now": "2028-10-23T12:42:00+09:00",
+          "matter": "g5-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked the office again and it is their turn."
+        },
+        {
+          "after": "g5-07",
+          "now": "2028-10-23T16:04:00+09:00",
+          "matter": "g5-M2",
+          "state": "mine",
+          "ring": false,
+          "situation": null,
+          "why": "The school needs a photo from the owner by 31 October before it confirms the place."
+        },
+        {
+          "after": "g5-08",
+          "now": "2028-10-24T09:32:00+09:00",
+          "matter": "g5-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": 7,
+          "why": "The office has booked a plumber for Thursday, needs nothing from the owner and will report afterwards."
+        },
+        {
+          "after": "g5-09",
+          "now": "2028-10-25T20:16:00+09:00",
+          "matter": null,
+          "state": "done",
+          "ring": true,
+          "situation": 51,
+          "why": "A code for the card page that is open now and is of no use afterwards."
+        },
+        {
+          "after": "g5-10",
+          "now": "2028-10-26T15:24:00+09:00",
+          "matter": "g5-M1",
+          "state": "done",
+          "ring": false,
+          "situation": 28,
+          "why": "The office reports that the pipe is repaired, watched and costs nothing."
+        },
+        {
+          "after": "g5-11",
+          "now": "2028-10-26T17:47:00+09:00",
+          "matter": "g5-M1",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner only thanks the office for the finished repair."
+        },
+        {
+          "after": "g5-12",
+          "now": "2028-10-27T07:00:00+09:00",
+          "matter": null,
+          "state": "see",
+          "ring": false,
+          "situation": null,
+          "why": "The sender check failed and the mail asks for a card payment behind a link."
+        },
+        {
+          "after": "g5-13",
+          "now": "2028-10-30T10:13:00+09:00",
+          "matter": "g5-M2",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The photo has arrived, the place is confirmed and nothing more has to be handed in."
+        },
+        {
+          "after": "g5-14",
+          "now": "2028-11-01T21:39:00+09:00",
+          "matter": "g5-M4",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The cousin asks when to come and who makes the food."
+        },
+        {
+          "after": "g5-15",
+          "now": "2028-11-02T12:57:00+09:00",
+          "matter": "g5-M4",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner answered both questions and the food is already ordered and paid."
+        },
+        {
+          "after": "g5-16",
+          "now": "2028-11-03T13:10:00+09:00",
+          "matter": "g5-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The leak is back and the owner has asked the office to look again."
+        }
+      ]
+    },
+    {
+      "id": "g6",
+      "owner": "Odile Kowalchuk",
+      "about": "Flight dispatcher for a small charter airline in Thompson, Manitoba, 34, rents, has an old diabetic dog, learns sign language",
+      "zone": "America/Winnipeg",
+      "lang": "en",
+      "mails": [
+        {
+          "id": "g6-01",
+          "thread": "g6-T1",
+          "at": "2029-02-05T18:22:00-05:00",
+          "dir": "out",
+          "from": "Odile Kowalchuk <odile.k@northmail.example>",
+          "to": "Marge Lindqvist <marge@spruceandpaw.example>",
+          "subject": "boarding for Pickle, March",
+          "body": "Hi Marge,\n\nGot your name from Tess at the hangar. I'm away March 9 to 16 and looking for a spot for my dog. Pickle, 11, beagle cross, lazy, fine with other dogs, not fine with cats.\n\nThree things:\n- do you have room that week?\n- what do you charge per night?\n- he's diabetic and gets insulin morning and evening. Are you OK giving needles?\n\nThanks!\nOdile"
+        },
+        {
+          "id": "g6-02",
+          "thread": "g6-T2",
+          "at": "2029-02-06T05:02:00-05:00",
+          "dir": "in",
+          "from": "Prairielink Mobile <billing@prairielink.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "Your February bill is ready",
+          "body": "Hi Odile,\n\nInvoice PL-660318\nAmount: $61.95 (same as last month)\nWe'll charge your card on file on Monday, February 12. There's nothing you need to do.\n\nPrairielink Mobile\nPlease don't reply to this message, this mailbox isn't monitored."
+        },
+        {
+          "id": "g6-03",
+          "thread": "g6-T1",
+          "at": "2029-02-07T21:40:00-05:00",
+          "dir": "in",
+          "from": "Marge Lindqvist <marge@spruceandpaw.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Re: boarding for Pickle, March",
+          "body": "Hello Odile! Any friend of Tess's. Yes I have room that week, only got two others booked in. It's $38 a night and that includes walks, I don't do extras. No cats here since Biscuit passed. He sounds like a sweetheart\n\nMarge\nSpruce & Paw\nSent from my tablet"
+        },
+        {
+          "id": "g6-04",
+          "thread": "g6-T3",
+          "at": "2029-02-07T22:15:00-05:00",
+          "dir": "in",
+          "from": "Ray Fontaine <ray@fontainerentals.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "windows",
+          "body": "Odile, new windows are in for your unit finally. Crew can do the morning of Tuesday February 20, Wednesday February 21 or Thursday February 22, takes em about 3 hrs and somebody has to be there. Tell me which one you want and I'll check with the crew and confirm.\nRay"
+        },
+        {
+          "id": "g6-05",
+          "thread": "g6-T1",
+          "at": "2029-02-07T22:31:00-05:00",
+          "dir": "out",
+          "from": "Odile Kowalchuk <odile.k@northmail.example>",
+          "to": "Marge Lindqvist <marge@spruceandpaw.example>",
+          "subject": "Re: Re: boarding for Pickle, March",
+          "body": "That all sounds great, and sorry about Biscuit.\n\nThe one thing I still need to know is the insulin: two small needles a day, 7 and 7, with food. Is that something you're comfortable doing? If not no hard feelings, I'd just have to find someone who is.\n\nOdile\n\n> It's $38 a night and that includes walks"
+        },
+        {
+          "id": "g6-06",
+          "thread": "g6-T3",
+          "at": "2029-02-08T07:05:00-05:00",
+          "dir": "out",
+          "from": "Odile Kowalchuk <odile.k@northmail.example>",
+          "to": "Ray Fontaine <ray@fontainerentals.example>",
+          "subject": "Re: windows",
+          "body": "Wednesday the 21st please, I'm off shift that day."
+        },
+        {
+          "id": "g6-07",
+          "thread": "g6-T4",
+          "at": "2029-02-09T10:48:00-05:00",
+          "dir": "in",
+          "from": "Continuing Studies <constudies@northpines-college.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "ASL 2, winter evening section",
+          "body": "Dear Odile,\n\nThank you for registering for ASL 2 (Tuesday evenings, starting March 20). At the moment we have five registrations and need seven for the section to go ahead.\n\nWe will let you know by Friday, February 16 whether it runs. You have not been charged, and there is nothing further we need from you in the meantime.\n\nHannah Oduya\nContinuing Studies, North Pines College"
+        },
+        {
+          "id": "g6-08",
+          "thread": "g6-T3",
+          "at": "2029-02-09T16:20:00-05:00",
+          "dir": "in",
+          "from": "Ray Fontaine <ray@fontainerentals.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Re: Re: windows",
+          "body": "Wed the 21st is good with the crew, they will be there 9 am. They bring everything and take the old ones away."
+        },
+        {
+          "id": "g6-09",
+          "thread": "g6-T5",
+          "at": "2029-02-12T06:12:00-05:00",
+          "dir": "in",
+          "from": "Prairielink Mobile <billing@prairielink.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "We couldn't process your payment",
+          "body": "Hi Odile,\n\nThe payment of $61.95 for invoice PL-660318 didn't go through. Your card was declined by the issuer.\n\nWe'll try the same card again on Friday, February 16. If your card has expired or been replaced, please update it in My Account before then. Your service is not affected.\n\nPrairielink Mobile"
+        },
+        {
+          "id": "g6-10",
+          "thread": "g6-T1",
+          "at": "2029-02-13T20:03:00-05:00",
+          "dir": "in",
+          "from": "Marge Lindqvist <marge@spruceandpaw.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Re: Re: Re: boarding for Pickle, March",
+          "body": "Oh my goodness I thought I answered this, it was sitting in my drafts. YES I can do the needles, Biscuit was diabetic for six years so I am an old hand. 7 and 7 is fine.\n\nI've written Pickle in the book for March 9 to 16. You can pay when you pick him up.\n\nMarge"
+        },
+        {
+          "id": "g6-11",
+          "thread": "g6-T6",
+          "at": "2029-02-14T11:36:00-05:00",
+          "dir": "in",
+          "from": "Desmond Achebe <d.achebe@nickelbeltair.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "sat 17 + my headset",
+          "body": "Hey O,\n\ntwo things\n1) any chance you could take my shift this coming saturday (17th)? my brother's in town. totally ok if not, Priya said she'd do it if you can't\n2) did I leave my headset at your desk? the grey one w/ the tape on it\n\ndes"
+        },
+        {
+          "id": "g6-12",
+          "thread": "g6-T6",
+          "at": "2029-02-14T12:04:00-05:00",
+          "dir": "out",
+          "from": "Odile Kowalchuk <odile.k@northmail.example>",
+          "to": "Desmond Achebe <d.achebe@nickelbeltair.example>",
+          "subject": "Re: sat 17 + my headset",
+          "body": "Can't do Saturday sorry, I've got plans. Go with Priya.\n\nHeadset: yes, and it's already in your pigeonhole. I put it there this morning. That tape is a health hazard.\n\nO."
+        },
+        {
+          "id": "g6-13",
+          "thread": "g6-T1",
+          "at": "2029-02-14T12:10:00-05:00",
+          "dir": "out",
+          "from": "Odile Kowalchuk <odile.k@northmail.example>",
+          "to": "Marge Lindqvist <marge@spruceandpaw.example>",
+          "subject": "Re: Re: Re: Re: boarding for Pickle, March",
+          "body": "Wonderful, thank you so much Marge!! That's a load off."
+        },
+        {
+          "id": "g6-14",
+          "thread": "g6-T7",
+          "at": "2029-02-15T09:27:00-05:00",
+          "dir": "in",
+          "from": "Thompson Signers <hello@thompsonsigners.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "ASL practice night: different room",
+          "body": "Hi all,\n\nJust so nobody wanders the halls: our ASL practice night next Thursday, February 22 is in Room B, not the gallery. Same time, 7 pm. Drop in as always, no need to tell us if you're coming or not.\n\nSee you there,\nColette & Jim"
+        },
+        {
+          "id": "g6-15",
+          "thread": "g6-T8",
+          "at": "2029-02-16T06:10:00-05:00",
+          "dir": "in",
+          "from": "Prairielink Mobile <billing@prairielink.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "Payment received, thank you",
+          "body": "Hi Odile,\n\nWe received your payment of $61.95 for invoice PL-660318 on February 16. Your balance is $0.00.\n\nPrairielink Mobile"
+        },
+        {
+          "id": "g6-16",
+          "thread": "g6-T3",
+          "at": "2029-02-16T14:52:00-05:00",
+          "dir": "in",
+          "from": "Ray Fontaine <ray@fontainerentals.example>",
+          "to": "Odile Kowalchuk <odile.k@northmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "windows AGAIN",
+          "body": "Odile sorry, crew's truck is in the shop and they can't make the 21st after all. They can do Monday February 26 or Tuesday February 27, 9 am both. Which one? I'll lock it in with them once I hear from you.\nRay"
+        },
+        {
+          "id": "g6-17",
+          "thread": "g6-T3",
+          "at": "2029-02-16T15:30:00-05:00",
+          "dir": "out",
+          "from": "Odile Kowalchuk <odile.k@northmail.example>",
+          "to": "Ray Fontaine <ray@fontainerentals.example>",
+          "subject": "Re: windows AGAIN",
+          "body": "No problem. Tuesday the 27th works better, I'm on nights the 25th. Let me know once they've said yes so I can move my sleep around.\n\nOdile"
+        }
+      ],
+      "matters": [
+        {
+          "id": "g6-M1",
+          "threads": [
+            "g6-T1"
+          ],
+          "text": "Boarding for the dog Pickle in March"
+        },
+        {
+          "id": "g6-M2",
+          "threads": [
+            "g6-T2",
+            "g6-T5",
+            "g6-T8"
+          ],
+          "joinedBy": "invoice PL-660318",
+          "text": "Phone bill for February"
+        },
+        {
+          "id": "g6-M3",
+          "threads": [
+            "g6-T3"
+          ],
+          "text": "Window replacement in the rented flat"
+        },
+        {
+          "id": "g6-M4",
+          "threads": [
+            "g6-T4"
+          ],
+          "text": "College course ASL 2, whether the section runs"
+        },
+        {
+          "id": "g6-M5",
+          "threads": [
+            "g6-T6"
+          ],
+          "text": "Colleague asks for a shift swap and a headset"
+        },
+        {
+          "id": "g6-M6",
+          "threads": [
+            "g6-T7"
+          ],
+          "text": "Practice evening of the sign language group"
+        }
+      ],
+      "expect": [
+        {
+          "after": "g6-01",
+          "now": "2029-02-05T18:24:00-05:00",
+          "matter": "g6-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked the boarder three questions and has no answer yet."
+        },
+        {
+          "after": "g6-02",
+          "now": "2029-02-06T05:04:00-05:00",
+          "matter": "g6-M2",
+          "state": "see",
+          "ring": false,
+          "situation": 35,
+          "why": "The usual amount will be charged automatically on 12 February."
+        },
+        {
+          "after": "g6-03",
+          "now": "2029-02-07T21:42:00-05:00",
+          "matter": "g6-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": 6,
+          "why": "Marge answered on room and price but left out the insulin question."
+        },
+        {
+          "after": "g6-04",
+          "now": "2029-02-07T22:17:00-05:00",
+          "matter": "g6-M3",
+          "state": "mine",
+          "ring": false,
+          "situation": 1,
+          "why": "The landlord offers three mornings and asks the owner to pick one."
+        },
+        {
+          "after": "g6-05",
+          "now": "2029-02-07T22:33:00-05:00",
+          "matter": "g6-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked again about the one point that was left out."
+        },
+        {
+          "after": "g6-06",
+          "now": "2029-02-08T07:07:00-05:00",
+          "matter": "g6-M3",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner picked a day and the landlord said he would check with the crew and confirm."
+        },
+        {
+          "after": "g6-07",
+          "now": "2029-02-09T10:50:00-05:00",
+          "matter": "g6-M4",
+          "state": "waiting",
+          "ring": false,
+          "situation": 7,
+          "why": "The college will say by Friday 16 February whether the course runs."
+        },
+        {
+          "after": "g6-08",
+          "now": "2029-02-09T16:22:00-05:00",
+          "matter": "g6-M3",
+          "state": "done",
+          "ring": false,
+          "situation": 2,
+          "why": "The landlord confirmed the day the owner chose."
+        },
+        {
+          "after": "g6-09",
+          "now": "2029-02-12T06:14:00-05:00",
+          "matter": "g6-M2",
+          "state": "mine",
+          "ring": false,
+          "situation": 36,
+          "why": "The charge was declined and the card has to be checked before the next try on 16 February."
+        },
+        {
+          "after": null,
+          "now": "2029-02-13T09:00:00-05:00",
+          "matter": "g6-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": null,
+          "why": "Three working days have passed since the owner asked again about the insulin."
+        },
+        {
+          "after": "g6-10",
+          "now": "2029-02-13T20:05:00-05:00",
+          "matter": "g6-M1",
+          "state": "done",
+          "ring": false,
+          "situation": 2,
+          "why": "Marge will give the insulin and has booked the dog for the dates the owner asked for."
+        },
+        {
+          "after": "g6-11",
+          "now": "2029-02-14T11:38:00-05:00",
+          "matter": "g6-M5",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The colleague asks for a shift swap and about a headset."
+        },
+        {
+          "after": "g6-12",
+          "now": "2029-02-14T12:06:00-05:00",
+          "matter": "g6-M5",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner declined the swap, which Priya takes, and the headset is already handed back."
+        },
+        {
+          "after": "g6-13",
+          "now": "2029-02-14T12:12:00-05:00",
+          "matter": "g6-M1",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner only says thanks for a booking that stands."
+        },
+        {
+          "after": "g6-14",
+          "now": "2029-02-15T09:29:00-05:00",
+          "matter": "g6-M6",
+          "state": "see",
+          "ring": false,
+          "situation": null,
+          "why": "The group only tells everybody about another room and wants no answer."
+        },
+        {
+          "after": "g6-15",
+          "now": "2029-02-16T06:12:00-05:00",
+          "matter": "g6-M2",
+          "state": "done",
+          "ring": false,
+          "situation": 38,
+          "why": "The second try went through and the bill is paid."
+        },
+        {
+          "after": "g6-16",
+          "now": "2029-02-16T14:54:00-05:00",
+          "matter": "g6-M3",
+          "state": "mine",
+          "ring": false,
+          "situation": 1,
+          "why": "The agreed day fell through and the landlord asks the owner to choose between two new ones."
+        },
+        {
+          "after": "g6-17",
+          "now": "2029-02-16T15:32:00-05:00",
+          "matter": "g6-M3",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner chose Tuesday and the landlord still has to confirm it with the crew."
+        },
+        {
+          "after": null,
+          "now": "2029-02-19T09:00:00-05:00",
+          "matter": "g6-M4",
+          "state": "mine",
+          "ring": false,
+          "situation": null,
+          "why": "Friday 16 February is over and the college has not said whether the course runs."
+        }
+      ]
+    },
+    {
+      "id": "g7",
+      "owner": "Bevan Rutledge",
+      "about": "Retired ferry engineer in Picton, 68, rebuilds a clinker dinghy, treasurer of the croquet club",
+      "zone": "Pacific/Auckland",
+      "lang": "en",
+      "mails": [
+        {
+          "id": "g7-01",
+          "thread": "g7-T1",
+          "at": "2029-03-05T08:15:00+13:00",
+          "dir": "out",
+          "from": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "to": "Harbour Chandlery <orders@harbourchandlery.example>",
+          "subject": "copper nails",
+          "body": "Good morning,\n\nWould you please send me 2 kg of 50 mm square copper boat nails and the roves to suit, same as I had off you last winter. On my account, and to the usual address.\n\nIf you have changed supplier and they're not the same gauge please say so before you post anything.\n\nRegards\nBevan Rutledge"
+        },
+        {
+          "id": "g7-02",
+          "thread": "g7-T1",
+          "at": "2029-03-06T15:41:00+13:00",
+          "dir": "in",
+          "from": "Harbour Chandlery <orders@harbourchandlery.example>",
+          "to": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "RE: copper nails",
+          "body": "Hi Bevan\n\nSame supplier, same gauge, no worries. Your order number is CN-2207.\nThe nails went in the courier bag today. Roves we're clean out of, next lot lands in the week of 19 March and I'll send yours on that same week in a second bag. All on the account.\n\nHow's the boat coming along?! Send us a photo one day.\n\nCheers\nKirsty"
+        },
+        {
+          "id": "g7-03",
+          "thread": "g7-T2",
+          "at": "2029-03-07T10:09:00+13:00",
+          "dir": "in",
+          "from": "Philippa Wray <philippa@wrayaccounts.example>",
+          "to": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Croquet club accounts",
+          "body": "Dear Bevan\n\nI've made a start on the club's books for the year. All very tidy, as ever. To finish I need two things from you:\n\n1. the bank statement to 28 February\n2. the receipts folder for the new mower\n\nAny time before Friday 23 March suits me, the AGM isn't until April.\n\nKind regards\nPhilippa\n\nPhilippa Wray\nWray Accounts, High Street"
+        },
+        {
+          "id": "g7-04",
+          "thread": "g7-T2",
+          "at": "2029-03-07T17:30:00+13:00",
+          "dir": "out",
+          "from": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "to": "Philippa Wray <philippa@wrayaccounts.example>",
+          "subject": "Re: Croquet club accounts",
+          "body": "Philippa,\n\nRight you are. The bank only does paper statements for the club so I have to go over to Blenheim for it. I'll do that on Thursday 15 March and bring you the statement and the mower folder the same afternoon.\n\nBevan"
+        },
+        {
+          "id": "g7-05",
+          "thread": "g7-T3",
+          "at": "2029-03-08T07:12:00+13:00",
+          "dir": "out",
+          "from": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "to": "Imogen Rutledge <immy.r@tidepool.example>",
+          "subject": "18!",
+          "body": "Happy birthday Immy. Eighteen, good grief. Your card is in the letterbox already, I had it posted early for once.\n\nHave a grand day, don't bother writing back, go and enjoy yourself.\n\nLove Grandad"
+        },
+        {
+          "id": "g7-06",
+          "thread": "g7-T4",
+          "at": "2029-03-08T13:25:00+13:00",
+          "dir": "in",
+          "from": "Southern Parcels <tracking@southernparcels.example>",
+          "to": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "Delivered: parcel 1 of 2, CN-2207",
+          "body": "Your parcel has been delivered.\n\nSender: Harbour Chandlery\nSender's reference: CN-2207\nParcel: 1 of 2\nLeft: front porch, 1.18 pm\n\nParcel 2 of 2: not yet received from sender."
+        },
+        {
+          "id": "g7-07",
+          "thread": "g7-T5",
+          "at": "2029-03-09T19:48:00+13:00",
+          "dir": "in",
+          "from": "Jean Abernethy <jean.a@waitohicroquet.example>",
+          "to": "Tipene Marsh <tipene@marshturf.example>, Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "Lawn 2, drainage",
+          "body": "Hello Tipene,\n\nThe committee is happy with your price of $1,150 for the drainage on lawn 2. Could you let me know which week in April you could start? I'll make sure the gate is unlocked.\n\nI've put Bevan, our treasurer, in copy so that he knows the figure. Nothing for you to do yet, Bevan.\n\nJean Abernethy\nSecretary"
+        },
+        {
+          "id": "g7-08",
+          "thread": "g7-T6",
+          "at": "2029-03-12T06:30:00+13:00",
+          "dir": "in",
+          "from": "Harbour Chandlery News <news@news.harbourchandlery.example>",
+          "to": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "Haul-out season is here: 20% off antifoul",
+          "body": "THE LOCKER: our monthly newsletter\n\n* 20% off all antifouling until the end of the month\n* New in: merino beanies, four colours\n* Kirsty's tip: rinse your rollers in salt water first\n* Winter hours start in May\n\nYou get this because you are a customer. Unsubscribe here."
+        },
+        {
+          "id": "g7-09",
+          "thread": "g7-T2",
+          "at": "2029-03-13T20:11:00+13:00",
+          "dir": "out",
+          "from": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "to": "Philippa Wray <philippa@wrayaccounts.example>",
+          "subject": "Re: Croquet club accounts",
+          "body": "Philippa,\n\nChange of plan I'm afraid. The ute failed its warrant and won't be back on the road till the weekend, so Thursday is off. I'll go to Blenheim on Monday 19 March instead and you'll have both the statement and the folder that afternoon. Still inside your date I think.\n\nBevan\n\nOn Wed, 7 Mar 2029, Philippa Wray wrote:\n> Any time before Friday 23 March suits me"
+        },
+        {
+          "id": "g7-10",
+          "thread": "g7-T7",
+          "at": "2029-03-15T02:44:00+13:00",
+          "dir": "in",
+          "from": "Customer Security <secure@kowhai-bank-alerts.example>",
+          "to": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "senderCheck": "fail",
+          "automaticHeaders": false,
+          "subject": "Your access has been limited",
+          "body": "Dear Customer,\n\nUnusual activity was found on your account and access has been limited. To restore it confirm your card number and PIN within 12 hours:\n\nhttp://kowhai-bank-alerts.example/restore\n\nFailure to do so will result in permanent closure."
+        },
+        {
+          "id": "g7-11",
+          "thread": "g7-T8",
+          "at": "2029-03-19T08:50:00+13:00",
+          "dir": "out",
+          "from": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "to": "Eye Clinic Bookings <eyeclinic@soundseye.example>",
+          "subject": "Appointment Thursday 22 March, B. Rutledge",
+          "body": "Good morning,\n\nI am booked in with you on Thursday 22 March at 10.40 am to have the pressure looked at and the drops put in to widen the pupils.\n\n(a) Do I take my ordinary morning drops before I come in on the day, or leave them off?\n(b) May I drive home afterwards? If not my wife will bring me, she has the day free.\n\nI need to know by Thursday morning, please.\n\nBevan Rutledge"
+        },
+        {
+          "id": "g7-12",
+          "thread": "g7-T8",
+          "at": "2029-03-19T08:51:00+13:00",
+          "dir": "in",
+          "from": "Eye Clinic Bookings <eyeclinic@soundseye.example>",
+          "to": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "Automatic reply: Appointment Thursday 22 March, B. Rutledge",
+          "body": "Thank you for your email. The bookings team has received your message. We are experiencing high volumes and will reply as soon as we can."
+        },
+        {
+          "id": "g7-13",
+          "thread": "g7-T2",
+          "at": "2029-03-19T16:35:00+13:00",
+          "dir": "out",
+          "from": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "to": "Philippa Wray <philippa@wrayaccounts.example>",
+          "subject": "Re: Croquet club accounts",
+          "body": "Philippa,\n\nFor the record: statement to 28 February and the mower folder both handed to your young man at the front desk at ten past three today. He checked them off against your list and said that was everything you needed.\n\nBevan"
+        },
+        {
+          "id": "g7-14",
+          "thread": "g7-T8",
+          "at": "2029-03-21T14:20:00+13:00",
+          "dir": "in",
+          "from": "Eye Clinic Bookings <eyeclinic@soundseye.example>",
+          "to": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "RE: Appointment Thursday 22 March, B. Rutledge",
+          "body": "Hi Bevan,\n\nSorry for the wait. (a) Take your morning drops tomorrow just as you always do. (b) No driving for about four hours afterwards, so yes, let your wife bring you.\n\nSee you tomorrow at 10.40.\n\nAna, clinic nurse"
+        },
+        {
+          "id": "g7-15",
+          "thread": "g7-T8",
+          "at": "2029-03-21T14:58:00+13:00",
+          "dir": "out",
+          "from": "Bevan Rutledge <bevan.rutledge@soundsmail.example>",
+          "to": "Eye Clinic Bookings <eyeclinic@soundseye.example>",
+          "subject": "Re: RE: Appointment Thursday 22 March, B. Rutledge",
+          "body": "Much obliged, Ana. B.R."
+        }
+      ],
+      "matters": [
+        {
+          "id": "g7-M1",
+          "threads": [
+            "g7-T1",
+            "g7-T4"
+          ],
+          "joinedBy": "order CN-2207",
+          "text": "Copper nails and roves for the dinghy"
+        },
+        {
+          "id": "g7-M2",
+          "threads": [
+            "g7-T2"
+          ],
+          "text": "Papers for the review of the croquet club accounts"
+        },
+        {
+          "id": "g7-M3",
+          "threads": [
+            "g7-T5"
+          ],
+          "text": "Lawn contractor for the croquet club, owner only in copy"
+        },
+        {
+          "id": "g7-M4",
+          "threads": [
+            "g7-T8"
+          ],
+          "text": "Questions before the eye appointment"
+        }
+      ],
+      "expect": [
+        {
+          "after": "g7-01",
+          "now": "2029-03-05T08:17:00+13:00",
+          "matter": "g7-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner placed an order and the shop has to send it."
+        },
+        {
+          "after": "g7-02",
+          "now": "2029-03-06T15:43:00+13:00",
+          "matter": "g7-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": 59,
+          "why": "The nails are on their way and the shop will send the roves in the week of 19 March."
+        },
+        {
+          "after": "g7-03",
+          "now": "2029-03-07T10:11:00+13:00",
+          "matter": "g7-M2",
+          "state": "mine",
+          "ring": false,
+          "situation": 18,
+          "why": "The reviewer needs a statement and a folder from the owner before 23 March."
+        },
+        {
+          "after": "g7-04",
+          "now": "2029-03-07T17:32:00+13:00",
+          "matter": "g7-M2",
+          "state": "mine",
+          "ring": false,
+          "situation": 14,
+          "why": "The owner promised to bring both papers on 15 March."
+        },
+        {
+          "after": "g7-05",
+          "now": "2029-03-08T07:14:00+13:00",
+          "matter": null,
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "A birthday wish that asks for nothing and says that no reply is needed."
+        },
+        {
+          "after": "g7-06",
+          "now": "2029-03-08T13:27:00+13:00",
+          "matter": "g7-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": 59,
+          "why": "Only the first of two parcels has come and the roves are still to follow."
+        },
+        {
+          "after": "g7-07",
+          "now": "2029-03-09T19:50:00+13:00",
+          "matter": "g7-M3",
+          "state": "see",
+          "ring": false,
+          "situation": 8,
+          "why": "The owner is only in copy and the text says that he has nothing to do."
+        },
+        {
+          "after": "g7-08",
+          "now": "2029-03-12T06:32:00+13:00",
+          "matter": null,
+          "state": "done",
+          "ring": false,
+          "situation": 72,
+          "why": "A shop newsletter with offers, and nothing is lost by ignoring it."
+        },
+        {
+          "after": "g7-09",
+          "now": "2029-03-13T20:13:00+13:00",
+          "matter": "g7-M2",
+          "state": "mine",
+          "ring": false,
+          "situation": 14,
+          "why": "The owner moved his promise to 19 March and still has to bring both papers."
+        },
+        {
+          "after": "g7-10",
+          "now": "2029-03-15T02:46:00+13:00",
+          "matter": null,
+          "state": "see",
+          "ring": false,
+          "situation": null,
+          "why": "The sender check failed and the mail asks for a card number and a PIN."
+        },
+        {
+          "after": "g7-11",
+          "now": "2029-03-19T08:52:00+13:00",
+          "matter": "g7-M4",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner put two questions to the clinic and it has not answered."
+        },
+        {
+          "after": "g7-12",
+          "now": "2029-03-19T08:53:00+13:00",
+          "matter": "g7-M4",
+          "state": "waiting",
+          "ring": false,
+          "situation": 17,
+          "why": "An automatic receipt is not an answer, so the clinic still has to reply."
+        },
+        {
+          "after": "g7-13",
+          "now": "2029-03-19T16:37:00+13:00",
+          "matter": "g7-M2",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "Both papers were handed over and checked off, so nothing is open."
+        },
+        {
+          "after": null,
+          "now": "2029-03-21T08:00:00+13:00",
+          "matter": "g7-M4",
+          "state": "mine",
+          "ring": true,
+          "situation": null,
+          "why": "The clinic has not answered and the appointment for which the owner needs to know is tomorrow."
+        },
+        {
+          "after": "g7-14",
+          "now": "2029-03-21T14:22:00+13:00",
+          "matter": "g7-M4",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The nurse answered both questions, and the wife is free to drive as the owner wrote."
+        },
+        {
+          "after": "g7-15",
+          "now": "2029-03-21T15:00:00+13:00",
+          "matter": "g7-M4",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner only says thanks for a full answer."
+        }
+      ]
+    },
+    {
+      "id": "g8",
+      "owner": "阮美恆",
+      "about": "Court interpreter for Vietnamese in Taoyuan, 41, one daughter in primary school, rents a flat",
+      "zone": "Asia/Taipei",
+      "lang": "zh-Hant",
+      "mails": [
+        {
+          "id": "g8-01",
+          "thread": "g8-T1",
+          "at": "2029-05-07T10:26:00+08:00",
+          "dir": "out",
+          "from": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "to": "刑事科 書記官 高振維 <cw.kao@taoxi-court.example>",
+          "subject": "4/17 庭期通譯費",
+          "body": "高書記官您好：\n\n我是越南語通譯阮美恆。想請教兩件事：\n\n一、4月17日下午第七法庭的通譯費，到今天還沒有入帳，請問什麼時候會撥款？\n二、當天交通費的高鐵票根，我只交了影本，是否需要補正本？\n\n謝謝您。\n阮美恆 敬上"
+        },
+        {
+          "id": "g8-02",
+          "thread": "g8-T2",
+          "at": "2029-05-08T17:12:00+08:00",
+          "dir": "in",
+          "from": "三年四班 導師 羅雅文 <yawen.lo@hemei-school.example>",
+          "to": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "校外教學調查",
+          "body": "各位家長好：\n\n六月的校外教學地點是大溪的豆干工廠和老街。麻煩回信告訴我兩件事：\n1. 孩子是否參加\n2. 有沒有食物過敏（午餐是合菜）\n\n另外，紙本同意書今天已發給孩子，請簽名後讓孩子帶回。以上都請在5/18(五)前完成，謝謝大家！\n\n羅雅文"
+        },
+        {
+          "id": "g8-03",
+          "thread": "g8-T1",
+          "at": "2029-05-09T09:40:00+08:00",
+          "dir": "in",
+          "from": "刑事科 書記官 高振維 <cw.kao@taoxi-court.example>",
+          "to": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "RE: 4/17 庭期通譯費",
+          "body": "阮通譯您好：\n交通費部分影本即可，您當天交的單據已經齊全，不必補件。\n\n書記官 高振維\n\n-----原始郵件-----\n二、當天交通費的高鐵票根，我只交了影本，是否需要補正本？"
+        },
+        {
+          "id": "g8-04",
+          "thread": "g8-T2",
+          "at": "2029-05-09T21:03:00+08:00",
+          "dir": "out",
+          "from": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "to": "三年四班 導師 羅雅文 <yawen.lo@hemei-school.example>",
+          "subject": "RE: 校外教學調查",
+          "body": "羅老師好，\n\n佳穎會參加。她對蝦子過敏，蟹還好，其他都可以吃。\n同意書我昨晚簽好了，她今天早上應該已經交到您桌上，聯絡簿上有看到您蓋的收件章。\n\n佳穎媽媽"
+        },
+        {
+          "id": "g8-05",
+          "thread": "g8-T1",
+          "at": "2029-05-09T21:20:00+08:00",
+          "dir": "out",
+          "from": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "to": "刑事科 書記官 高振維 <cw.kao@taoxi-court.example>",
+          "subject": "RE: RE: 4/17 庭期通譯費",
+          "body": "高書記官您好：\n單據的部分了解了，謝謝。\n那4月17日的通譯費預計哪一天會撥下來呢？再麻煩您幫我查一下。\n\n阮美恆"
+        },
+        {
+          "id": "g8-06",
+          "thread": "g8-T2",
+          "at": "2029-05-10T07:55:00+08:00",
+          "dir": "in",
+          "from": "三年四班 導師 羅雅文 <yawen.lo@hemei-school.example>",
+          "to": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "RE: RE: 校外教學調查",
+          "body": "收到，蝦子我記下來了，會請餐廳另外準備。謝謝佳穎媽媽！"
+        },
+        {
+          "id": "g8-07",
+          "thread": "g8-T1",
+          "at": "2029-05-11T15:08:00+08:00",
+          "dir": "in",
+          "from": "刑事科 書記官 高振維 <cw.kao@taoxi-court.example>",
+          "to": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "RE: RE: RE: 4/17 庭期通譯費",
+          "body": "阮通譯您好：\n已向會計室查詢，您的款項在這一批，5/18(五)以前會匯入您原本登記的帳戶，不用另外提供資料。\n造成不便請見諒。\n\n高振維"
+        },
+        {
+          "id": "g8-08",
+          "thread": "g8-T3",
+          "at": "2029-05-14T12:33:00+08:00",
+          "dir": "in",
+          "from": "房東 卓先生 <cho.rent@lantern-mail.example>",
+          "to": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "冷氣",
+          "body": "阮小姐\n你說客廳冷氣不冷 我找了師傅 5/24(四)下午去修\n那天我會帶鑰匙陪他進去 你照常上班就好 不用請假\n費用我出\n卓"
+        },
+        {
+          "id": "g8-09",
+          "thread": "g8-T4",
+          "at": "2029-05-14T16:47:00+08:00",
+          "dir": "in",
+          "from": "譯橋服務 曾小姐 <tseng@yiqiao-service.example>",
+          "to": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "senderCheck": "none",
+          "automaticHeaders": false,
+          "subject": "請問有意願接醫院陪同翻譯嗎",
+          "body": "阮小姐您好：\n\n我們是譯橋服務，聽新住民中心的朋友提到您越南語口譯很有經驗。我們近期有醫院陪診的翻譯需求，想邀請您一起合作，不知道您有沒有興趣？\n\n細節可以再聊，期待您的回覆。\n\n曾小姐"
+        },
+        {
+          "id": "g8-10",
+          "thread": "g8-T5",
+          "at": "2029-05-15T09:18:00+08:00",
+          "dir": "out",
+          "from": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "to": "涼爽家冷氣清洗 <service@liangshuang-ac.example>",
+          "subject": "分離式冷氣清洗詢價",
+          "body": "您好，\n\n我媽媽家在中壢，有兩台分離式冷氣要洗，大概三年沒洗了，都裝在一般高度。想請問：\n一台多少錢？六月第一週的上午有沒有空檔？\n\n阮小姐"
+        },
+        {
+          "id": "g8-11",
+          "thread": "g8-T4",
+          "at": "2029-05-15T09:31:00+08:00",
+          "dir": "out",
+          "from": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "to": "譯橋服務 曾小姐 <tseng@yiqiao-service.example>",
+          "subject": "RE: 請問有意願接醫院陪同翻譯嗎",
+          "body": "曾小姐您好，謝謝您的邀請。我目前只接法院的案子，醫院的部分就不參與了，祝順利。 阮美恆"
+        },
+        {
+          "id": "g8-12",
+          "thread": "g8-T5",
+          "at": "2029-05-16T11:02:00+08:00",
+          "dir": "in",
+          "from": "涼爽家冷氣清洗 <service@liangshuang-ac.example>",
+          "to": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": false,
+          "subject": "RE: 分離式冷氣清洗詢價",
+          "body": "阮小姐您好～\n分離式一台 2,200 元，兩台一起洗算 4,000 元，含防霉。\n六月第一週上午還有兩個時段：\n・6/5(二) 09:30\n・6/7(四) 09:30\n請問您要哪一個？選好跟我們說，我們排好師傅會再回信確認喔！\n\n涼爽家 小葉"
+        },
+        {
+          "id": "g8-13",
+          "thread": "g8-T6",
+          "at": "2029-05-17T08:00:00+08:00",
+          "dir": "in",
+          "from": "好日子生活館 <edm@goodday-living.example>",
+          "to": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "【最後倒數】涼感寢具 2 件 7 折，只到週日",
+          "body": "夏天熱到睡不著？\n涼感床包、冰絲枕套任選 2 件 7 折，滿千再折百！\n\n※ 活動只到本週日，售完為止。\n若不想再收到本訊息，請點此取消訂閱。"
+        },
+        {
+          "id": "g8-14",
+          "thread": "g8-T5",
+          "at": "2029-05-17T12:20:00+08:00",
+          "dir": "out",
+          "from": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "to": "涼爽家冷氣清洗 <service@liangshuang-ac.example>",
+          "subject": "RE: RE: 分離式冷氣清洗詢價",
+          "body": "那就 6/7(四) 早上九點半，兩台一起洗。師傅排好了再麻煩回信跟我說一聲。"
+        },
+        {
+          "id": "g8-15",
+          "thread": "g8-T7",
+          "at": "2029-05-18T22:41:00+08:00",
+          "dir": "in",
+          "from": "雲櫃 帳號安全 <no-reply@yungui-drive.example>",
+          "to": "阮美恆 <meiheng.nguyen@taoyuan-post.example>",
+          "senderCheck": "pass",
+          "automaticHeaders": true,
+          "subject": "您的帳號在新裝置上登入",
+          "body": "阮美恆 您好：\n\n您的雲櫃帳號剛剛在一台從未使用過的裝置上登入。\n\n時間：2029/5/18(五) 22:39\n裝置：Windows 電腦\n地點：高雄市（約略位置）\n\n如果是您本人，不需要做任何事。如果不是，請立即從 App 的「設定 > 安全」登出該裝置並更換密碼。"
+        }
+      ],
+      "matters": [
+        {
+          "id": "g8-M1",
+          "threads": [
+            "g8-T1"
+          ],
+          "text": "Interpreter fee for the hearing of 17 April"
+        },
+        {
+          "id": "g8-M2",
+          "threads": [
+            "g8-T2"
+          ],
+          "text": "School trip of the daughter"
+        },
+        {
+          "id": "g8-M3",
+          "threads": [
+            "g8-T3"
+          ],
+          "text": "Air conditioner in the rented flat, repaired by the landlord"
+        },
+        {
+          "id": "g8-M4",
+          "threads": [
+            "g8-T4"
+          ],
+          "text": "Stranger asks for interpreting in hospitals"
+        },
+        {
+          "id": "g8-M5",
+          "threads": [
+            "g8-T5"
+          ],
+          "text": "Cleaning of the air conditioners in the mother's house"
+        },
+        {
+          "id": "g8-M6",
+          "threads": [
+            "g8-T7"
+          ],
+          "text": "Sign-in to the cloud drive from a new device"
+        }
+      ],
+      "expect": [
+        {
+          "after": "g8-01",
+          "now": "2029-05-07T10:28:00+08:00",
+          "matter": "g8-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked the court clerk two questions and has no answer yet."
+        },
+        {
+          "after": "g8-02",
+          "now": "2029-05-08T17:14:00+08:00",
+          "matter": "g8-M2",
+          "state": "mine",
+          "ring": false,
+          "situation": 79,
+          "why": "The teacher asks the parents for two answers and a signed form by 18 May."
+        },
+        {
+          "after": "g8-03",
+          "now": "2029-05-09T09:42:00+08:00",
+          "matter": "g8-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": 6,
+          "why": "The clerk answered on the ticket stubs but said nothing about when the fee is paid."
+        },
+        {
+          "after": "g8-04",
+          "now": "2029-05-09T21:05:00+08:00",
+          "matter": "g8-M2",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner gave both answers and the signed form has already reached the teacher."
+        },
+        {
+          "after": "g8-05",
+          "now": "2029-05-09T21:22:00+08:00",
+          "matter": "g8-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked again for the payment date that was left out."
+        },
+        {
+          "after": "g8-06",
+          "now": "2029-05-10T07:57:00+08:00",
+          "matter": "g8-M2",
+          "state": "done",
+          "ring": false,
+          "situation": 11,
+          "why": "The teacher noted the allergy, takes care of it and says thanks."
+        },
+        {
+          "after": "g8-07",
+          "now": "2029-05-11T15:10:00+08:00",
+          "matter": "g8-M1",
+          "state": "waiting",
+          "ring": false,
+          "situation": 7,
+          "why": "The clerk says that the fee will be paid by Friday 18 May."
+        },
+        {
+          "after": "g8-08",
+          "now": "2029-05-14T12:35:00+08:00",
+          "matter": "g8-M3",
+          "state": "waiting",
+          "ring": false,
+          "situation": 7,
+          "why": "The landlord will come with a repairman on 24 May and needs nothing from the owner."
+        },
+        {
+          "after": "g8-09",
+          "now": "2029-05-14T16:49:00+08:00",
+          "matter": "g8-M4",
+          "state": "mine",
+          "ring": false,
+          "situation": 29,
+          "why": "A stranger offers work and names neither pay nor hours nor place."
+        },
+        {
+          "after": "g8-10",
+          "now": "2029-05-15T09:20:00+08:00",
+          "matter": "g8-M5",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner asked the cleaning firm for a price and a date and waits for the answer."
+        },
+        {
+          "after": "g8-11",
+          "now": "2029-05-15T09:33:00+08:00",
+          "matter": "g8-M4",
+          "state": "done",
+          "ring": false,
+          "situation": null,
+          "why": "The owner declined the offer and leaves nothing open."
+        },
+        {
+          "after": "g8-12",
+          "now": "2029-05-16T11:04:00+08:00",
+          "matter": "g8-M5",
+          "state": "mine",
+          "ring": false,
+          "situation": 1,
+          "why": "The firm offers two mornings and asks the owner to choose."
+        },
+        {
+          "after": "g8-13",
+          "now": "2029-05-17T08:02:00+08:00",
+          "matter": null,
+          "state": "done",
+          "ring": false,
+          "situation": 72,
+          "why": "Bulk advertising of a shop, and nothing is lost by ignoring it."
+        },
+        {
+          "after": "g8-14",
+          "now": "2029-05-17T12:22:00+08:00",
+          "matter": "g8-M5",
+          "state": "waiting",
+          "ring": false,
+          "situation": null,
+          "why": "The owner chose a morning and the firm said it will confirm once a worker is assigned."
+        },
+        {
+          "after": "g8-15",
+          "now": "2029-05-18T22:43:00+08:00",
+          "matter": "g8-M6",
+          "state": "mine",
+          "ring": true,
+          "situation": 47,
+          "why": "Somebody signed in from a device never used before and only the owner can say whether it was her."
+        },
+        {
+          "after": null,
+          "now": "2029-05-21T09:00:00+08:00",
+          "matter": "g8-M1",
+          "state": "mine",
+          "ring": false,
+          "situation": null,
+          "why": "Friday 18 May is over and no mail shows that the fee was paid."
+        }
+      ]
+    }
+  ]
+}
