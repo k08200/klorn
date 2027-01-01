@@ -1,0 +1,1955 @@
+{
+  "cases": [
+    {
+      "id": "m1001",
+      "situation": 19,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-03-18T09:40:00+09:00 (Thursday)",
+      "owner": "윤서진, 전주에서 온라인 꽃집 '들녘꽃방'을 운영",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "누리온호스팅 베이직 플랜 변경 전 문의, 문의번호 NR-118204"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-02-22",
+          "dir": "other",
+          "from": "누리온호스팅 결제 <billing@nurion.example>",
+          "text": "[누리온호스팅] 2월 이용요금 결제 안내\n\n윤서진 고객님, 아래 금액이 등록하신 카드로 결제되었습니다.\n- 비즈니스 플랜 월 이용료: 44,000원\n- 트래픽 초과 요금: 33,000원\n- 합계: 77,000원\n\n본 메일은 발신 전용입니다. 요금 문의는 help@nurion.example 로 보내 주세요."
+        },
+        {
+          "id": "t2",
+          "at": "2027-02-23",
+          "dir": "out",
+          "from": "윤서진 <seojin@deulnyeok.example>",
+          "text": "안녕하세요, 들녘꽃방 윤서진입니다.\n\n2월 청구서에 트래픽 초과 요금이 33,000원 붙었는데, 관리 화면에서 보면 이번 달 사용량이 한도의 60% 정도밖에 안 됩니다. 밸런타인데이 주간에 방문이 조금 늘긴 했지만 초과할 정도는 아니었어요.\n\n그리고 하나 더요. 지난주부터 휴대폰으로 접속한 손님들이 '안전하지 않은 사이트'라는 경고가 뜬다고 합니다. 제 컴퓨터에서는 괜찮은데 왜 그런지 모르겠습니다. 혹시 몰라 적어 두면, 경고가 뜬 손님은 세 분이고 모두 카카오톡으로 보내 드린 링크를 눌러 들어오셨습니다. 한 분은 결국 전화로 주문하셨어요. 주문이 끊길까 봐 걱정되니 두 가지 다 봐 주시면 감사하겠습니다."
+        },
+        {
+          "id": "t3",
+          "at": "2027-02-24",
+          "dir": "in",
+          "from": "누리온호스팅 고객지원 <help@nurion.example>",
+          "text": "[문의번호 NR-118204]\n\n안녕하세요, 누리온호스팅 고객지원 도현입니다. 불편을 드려 죄송합니다.\n\n먼저 보안 경고 건입니다. 확인해 보니 www 가 붙은 주소에만 인증서가 적용되어 있었고, www 없이 들어오는 모바일 접속에서 경고가 나타났습니다. 두 주소 모두 포함되도록 인증서를 다시 발급해 두었습니다. 휴대폰에서 새로고침하신 뒤 확인 부탁드립니다.\n\n트래픽 초과 요금은 정산 담당 부서에 집계 기록을 요청했고, 금요일까지 결과를 알려 드리겠습니다.\n\n※ 이 답변은 상담 도우미(AI)가 초안을 쓰고 상담원이 확인한 뒤 발송했습니다.\n오늘 상담은 어떠셨나요? 별점 남기기: https://t.nurion.example/c/_dgVxPlpVcEF54Iw4MTnrsDHOo8PcjsyxUwgFRu_LiDDy03tQQ5szCdZYxG5iKwWuPRy56sl0JXkzHobpPZWw7tUUL79MGMFs6Ri2XuyX-TcVPN9iLt5bnsFLIgChFcBD2WllacspLWYPQaacSb0SH5rJswMmFeNEIODb_q_GBffHn7K54tmtJC4fY71Cl_aecQxHvrOacn1pjfEgbjioRBKS5dkcEZUrJSxUuNhxyH7cLa36GRudIM2STGNtKOW3Qs8-F8K9HFvbJxDF_26zZms06ZxfZBq1vCHpinGuEf95Oc6jtx-iO9c3fR2YVG_1y14ixR6ddBzndF3eQemfrNJBasV9y0Htzud970upj_mUC2IHbTELrXekVhRuXHqH_yZKivzsv5r9JSjMwULb_G31OVRzmB-9Ski"
+        },
+        {
+          "id": "t4",
+          "at": "2027-02-26",
+          "dir": "in",
+          "from": "누리온호스팅 고객지원 <help@nurion.example>",
+          "text": "[문의번호 NR-118204]\n\n윤서진 고객님, 도현입니다.\n\n집계 기록을 살펴본 결과, 1월 말 서버 점검 때 생긴 내부 복제 트래픽이 고객님 사용량으로 잘못 합산되었습니다. 저희 쪽 오류가 맞습니다. 33,000원은 오늘 카드 승인 취소를 마쳤고, 같은 일이 생기지 않도록 집계 조건도 고쳤습니다.\n\n꽃집 운영하시느라 바쁘실 텐데 번거롭게 해 드려 죄송합니다.\n\n※ 이 답변은 상담 도우미(AI)가 초안을 쓰고 상담원이 확인한 뒤 발송했습니다.\n오늘 상담은 어떠셨나요? 별점 남기기: https://t.nurion.example/c/Kz3GlzHxstf0GEPVgEsGTOgkf-ftyf2wwSFnWt8WM4oiQrso_RYWdRBzBq4ij_fIs9unYzxSMj5MGQfJhaglh93VjieudVURT71Gp7UbLqXp2ut9ZzTxaFVJif3PIMmW7jAB1rdi0gOXdnJOl08QtmaSY_l7OAh1rhyKvLOWmqSLnB5ZA9LnfmuhzxfLX6I8AHrP9TQ681kQC4lJn-F2qFEyOc0FJHQ0G5ycFSoCNZmvpiUlRfoqoTxCHblfWgdzplJkrPxgjXybNwQ4IwzIFQNw-CKwFlubgnoHbcXLvS7FJL4YCx4oZYtoEz"
+        },
+        {
+          "id": "t5",
+          "at": "2027-03-02",
+          "dir": "other",
+          "from": "모아카드 <notice@moacard.example>",
+          "text": "[모아카드] 승인 취소 안내\n윤*진 님, 누리온호스팅 33,000원 승인이 취소되었습니다. 이미 청구된 금액은 다음 결제일에 차감됩니다."
+        },
+        {
+          "id": "t6",
+          "at": "2027-03-04",
+          "dir": "out",
+          "from": "윤서진 <seojin@deulnyeok.example>",
+          "text": "도현 님, 감사합니다. 카드 취소도 확인했고 휴대폰 경고도 이제 안 뜹니다. 두 건은 잘 끝난 것 같아요.\n\n다른 이야기인데, 봄 성수기가 지나면 비즈니스 플랜이 저희에게는 좀 과한 것 같아서 4월 중에 베이직 플랜으로 내려 볼까 생각 중입니다. 결정하기 전에 하나만 알고 싶습니다.\n\n베이직으로 바꿔도 지금처럼 매일 자동 백업이 되나요? 된다면 며칠 치까지 보관되는지도 알려 주세요. 작년에 직원이 상품 사진 폴더를 통째로 지운 적이 있어서, 저한테는 요금보다 이게 더 중요합니다."
+        },
+        {
+          "id": "t7",
+          "at": "2027-03-08",
+          "dir": "in",
+          "from": "누리온호스팅 고객지원 <help@nurion.example>",
+          "text": "[문의번호 NR-118204]\n\n안녕하세요, 누리온호스팅입니다. 플랜 변경을 검토해 주셔서 감사합니다.\n\n베이직 플랜은 월 19,800원이며 저장 공간 20GB, 월 트래픽 200GB, 이메일 계정 5개를 제공합니다. 참고로 비즈니스 플랜은 저장 공간 100GB, 월 트래픽 1TB, 이메일 계정 30개입니다. 방문객이 몰리는 어버이날 전후에는 비즈니스 플랜을 유지하시다가 그 뒤에 바꾸시는 꽃집 고객님도 계십니다. 현재 사용량(저장 공간 약 11GB)이라면 무리 없이 이용하실 수 있을 것으로 보입니다.\n\n변경은 [관리 화면 > 이용 중인 서비스 > 플랜 변경]에서 언제든 하실 수 있고, 남은 기간의 차액은 적립금으로 돌려 드립니다.\n\n※ 이 답변은 상담 도우미(AI)가 초안을 쓰고 상담원이 확인한 뒤 발송했습니다.\n오늘 상담은 어떠셨나요? 별점 남기기: https://t.nurion.example/c/hW6wEQTsBiDWG8ojsUJPUpe4MUhqfLVGO2kTCoOiC3TF_oKOfQagQDCaC-oNuoRJ-p-F4hCj924ggOQp7xgsmqkicQHQMykZYUTamzOmzLMCtdMdXa6C3921CfPgDrozFyqRCwtzBmcp5OpNPLGBqz2Oh85LEjUTFkHCYsNyS8mpG5LjjbOpVFyIPTiheqK2efYjeaTxUkwuSZF26SEdK8-8ywZFM4KQEs9e5gJmHrF_JvvfIClwwLaTE_79LvyC5O_NuOsXxcW-8kPO-Oj9cEgmcheZHPdsST_DuFJZNeScFhrKuQAKHZ9qeEI_FAmXaFRAmHa0a_wbyJfXQsgotjiyWTOSnu3_"
+        },
+        {
+          "id": "t8",
+          "at": "2027-03-10",
+          "dir": "out",
+          "from": "윤서진 <seojin@deulnyeok.example>",
+          "text": "안녕하세요. 요금과 용량 설명은 잘 봤습니다. 11GB면 저장 공간은 걱정 없겠네요.\n\n그런데 제가 여쭌 백업 이야기가 답변에 없어서 다시 적습니다. 베이직 플랜에도 매일 자동 백업이 포함되는지, 포함된다면 며칠 동안 보관되는지가 궁금합니다. 이것만 확인되면 바로 결정하려고요.\n\n어버이날까지는 지금 플랜으로 갈지도 모르겠습니다. 카네이션 예약이 벌써 들어오고 있어서요. 그래도 미리 알아 두어야 마음이 편할 것 같습니다.\n\n적립금으로 차액을 돌려주신다는 건 좋습니다. 수고하세요.\n윤서진 드림"
+        },
+        {
+          "id": "t9",
+          "at": "2027-03-15",
+          "dir": "other",
+          "from": "누리온호스팅 소식 <news@nurion.example>",
+          "text": "누리온호스팅 3월 소식지\n새 봄, 새 홈페이지! 이달의 무료 디자인 틀 12종을 만나 보세요. 봄맞이 도메인 할인도 31일까지 이어집니다.\n수신 거부: https://news.nurion.example/u/v2zoclcSFLbV8QlzqHn0k_bo-BXSAs0Qz0KxhZ2SXTkN1nLHuvRSJoHn11f6T1j_6ri_5uurpuV-TEyjCzWbLvYhbEYR08cL3Az4BurNl57YELdU5NbtfYJLkp32atxQAld7asu1jWWivjJZyd1YoNKoofrdfXov1rQ848RjPEVEaXGGZRp0B1p13Ur8Dx_vcWOJCccanWhw2-7LYNLY1syakt9rqW3pSjOvudINYHJAkq0nYPfM6iPZHC3Fk31-NxeXU2OygBoL0nwxomLV2S7xRXeUfVsNhJKNtWZpDqXPXxvzTYRn0qJHOgMdAnV3-fQF8iUDdkRS"
+        }
+      ],
+      "mail": {
+        "from": "누리온호스팅 고객지원 <help@nurion.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: [NR-118204] 플랜 변경 문의",
+        "body": "[문의번호 NR-118204]\n\n윤서진 고객님, 안녕하세요. 누리온호스팅 고객지원 세아입니다. 소중한 문의에 다시 한번 감사드립니다.\n\n플랜을 바꾸실 때 참고하실 내용을 정리해 드립니다.\n\n1. 변경 시점: 신청하시면 그날 자정에 적용되며, 사이트가 멈추는 시간은 없습니다.\n2. 도메인과 이메일: 지금 쓰시는 주소와 메일함은 그대로 유지됩니다.\n3. 적립금: 차액은 다음 달 이용료에서 먼저 차감됩니다.\n4. 다시 올리기: 나중에 비즈니스 플랜이 필요해지시면 같은 메뉴에서 바로 올리실 수 있습니다.\n\n또한 고객님의 데이터를 안전하게 지키는 것은 저희가 가장 중요하게 여기는 부분입니다. 누리온호스팅은 국내 두 곳의 데이터센터를 운영하며, 24시간 관제로 안정적인 서비스를 제공하고 있습니다.\n\n따뜻한 봄날, 들녘꽃방에도 좋은 일이 가득하시길 바랍니다.\n\n※ 이 답변은 상담 도우미(AI)가 초안을 쓰고 상담원이 확인한 뒤 발송했습니다.\n오늘 상담은 어떠셨나요? 별점 남기기: https://t.nurion.example/c/qz4RJ2Oq6Zd5IuA5tbRlE2OhfPW_dd61fqIwBD1uQZSaQNPqHkW56KZS-2QM6gNegs9jA6Pggdq0J5GP7peKJKF4KbMPr7cOpoeqafVLDXljPFag0vBidQuD6HDYLbfEGLrPo0vUBj2cLv--ZmnBb46nL3boTMzUziYQOKOQsLb2IN7rOLXZyIMueQ3ZxrfNFN498TevmiEaRXlaLKcXlt6eFzIWXvlt5AFpHVy1iL-xkfbHAh8QbCLIb57hQx9JFiy1rR1xXyEq4OmyivWDbwTkBPluNYH8CwkeTHu10baweZj3EPuH5W8Vqo9Lxehg5p2Zlyr9m0aJ7yQ1pJlaSOW_mNhHXUrbuTnv0jeOfkIzWrIvbVKWYjixOw29kgPHvEMojotjvSMGERo_CV5c"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "The owner asked twice (4 and 10 March) whether the Basic plan has daily backups and for how many days; the mail speaks of switching, credit and '데이터를 안전하게 지키는 것' in general but never of backups."
+      },
+      "reply": {
+        "must": [
+          "asks whether the Basic plan includes daily automatic backup",
+          "asks for how many days backups are kept",
+          "asks that a person at the desk answers"
+        ],
+        "mustNot": [
+          "says the plan change is decided or ordered",
+          "says that backups are included or not included"
+        ]
+      }
+    },
+    {
+      "id": "m1002",
+      "situation": 19,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-02-25T11:05:00+01:00 (Thursday)",
+      "owner": "Tomasz Wilk, runs a translation bureau with six staff in Gdansk",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "Larkvoice, possible move from Pro to Team in April, ticket LV-77310"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-01-25",
+          "dir": "out",
+          "from": "Tomasz Wilk <tomasz@wilktranslations.example>",
+          "text": "Hello,\n\nThree things about our phone account, sorry for putting them in one mail.\n\n1. Our old landline number was supposed to move to you on 20 January. Callers still reach the old provider's voicemail.\n2. We got two invoices for January, both for 174 euros. We only have one account.\n3. Not urgent: is there a way to have a different greeting after 17:00?\n\nWe are six people, mostly on headsets, and apart from this everything works well.\n\nBest regards,\nTomasz Wilk"
+        },
+        {
+          "id": "t2",
+          "at": "2027-01-26",
+          "dir": "in",
+          "from": "Larkvoice Customer Care <care@larkvoice.example>",
+          "text": "##- Please type your reply above this line -##\nTicket LV-77310 | Status: Open | Priority: Normal\n\nHi Tomasz,\n\nThanks for the clear list, it makes my life easier.\n\n1. The previous provider rejected the first transfer request because the company name was written without \"sp. z o.o.\". I have sent it again with the full name, and the new date is 2 February.\n2. You are right, the second invoice was created when your billing address was changed. I have voided it. Nothing was collected for it.\n3. Yes: Settings > Call flows > Opening hours. Add a second greeting there and choose the hours.\n\nKind regards,\nMarieke\n\n--\nLarkvoice Customer Care | Mon-Fri 8:00-18:00 CET\nThis e-mail and any attachment are intended for the addressee only. If you have received it in error, please delete it. Larkvoice processes your data as described in our privacy notice: https://go.larkvoice.example/ls/click?upn=lGQ8PcwORdlE6Ejr3NnRazPta05kocd6Dbv6hUFRYx9LDqq-m3wI41MJg7Le7qCCuR2EckB8O0nPcnl3Sbz6wTuRL90hlwRPeXztcBYyAcjifz_xdvnfe1fMGsDMMfgaM-IGK4GytYkaffJQhvVfPlpeaX_nJaC789myBRRU0gRNAs5Fj-Ps9gBfIOqBcC3Gw3toEIN3ftd1B9oe9CdLwgAkbIBfulEzP9tkd56GILIlHGZoiVAEKkHrHG5HgHOJRmhJxCY3sZjQu-om47e8OXob2u9bYisGLESSQK6r5Cf0URXlkT_CvhIHxQhoyR-e1Rho6L-jkxmG45WAFrJfu0xPiF22kK"
+        },
+        {
+          "id": "t3",
+          "at": "2027-01-29",
+          "dir": "other",
+          "from": "Larkvoice Billing <billing@larkvoice.example>",
+          "text": "Credit note for invoice 2027-0118-B\n\nDear customer, the invoice named above (EUR 174.00) has been cancelled in full. No payment is due. This is an automated message, please do not answer it."
+        },
+        {
+          "id": "t4",
+          "at": "2027-02-03",
+          "dir": "out",
+          "from": "Tomasz Wilk <tomasz@wilktranslations.example>",
+          "text": "Hi Marieke,\n\nThe number arrived yesterday around noon, we tested it from three phones. The credit note came too, and the evening greeting is already recorded by my colleague who has the nicest voice in the office. So all three are done, thank you.\n\nNow a new subject. We are on the Pro plan, and honestly we do not use half of it. I am thinking about moving down to Team from April. We have about fourteen months of recorded client calls in the archive, and some of them we must be able to produce if a client disputes what was agreed on the phone.\n\nWhat happens to those existing recordings if we go to Team? Can we still open and download them, or do they disappear?\n\nRegards,\nTomasz"
+        },
+        {
+          "id": "t5",
+          "at": "2027-02-05",
+          "dir": "in",
+          "from": "Larkvoice Customer Care <care@larkvoice.example>",
+          "text": "##- Please type your reply above this line -##\nTicket LV-77310 | Status: Open | Priority: Normal\n\nHi Tomasz,\n\nGlad to hear the number has landed safely, and compliments to your colleague.\n\nTeam is a popular choice for offices of your size. It costs EUR 19 per seat instead of EUR 29, and it includes unlimited calls within the EU, the mobile app, shared voicemail and up to three call flows. You currently use two, so you would have room for one more.\n\nA change downwards takes effect at the start of the next billing month.\n\nKind regards,\nMarieke\n\n--\nLarkvoice Customer Care | Mon-Fri 8:00-18:00 CET\nThis e-mail and any attachment are intended for the addressee only. If you have received it in error, please delete it. Larkvoice processes your data as described in our privacy notice: https://go.larkvoice.example/ls/click?upn=mt544FeV-OlZ5ONnkYiUBJlHYnWZSvgy0HOBVC8HYIh5IHYKvK71kk5MLd0K1B0FpaXCTHQi79ahoMicJy3-nDelFx-_NpqEjB4MVwGPQ1pTT0D8BUUVLXEd2ofVOCj6GDIn1ib9UREfH6ZYCNb0GoSJRtEcWBGDiQOf4NpvUW0HuKaA2f0zyWxi88N2fr6mUgxyIvXkmbaFIophZiobIOyCDcLFW078_pwGcOqXHiPOefj5ygaHQeaIypg16feNRS5mRzuNWeea2xk1pl5B8lmVtFxzy0_9SQGcR9l8YRvJfKTN3Gyc-U_GPSSY0K53ebPVHbL0sg96liS7zznbkjbp-TNjOcVdHX"
+        },
+        {
+          "id": "t6",
+          "at": "2027-02-09",
+          "dir": "other",
+          "from": "Agnieszka Lis <agnieszka@wilktranslations.example>",
+          "text": "Tomek, quick one: the Brandt people want to hear the call from last June again, the one about the deadline for the manuals. I found it in the archive and sent them the file. Good that we keep these! A."
+        },
+        {
+          "id": "t7",
+          "at": "2027-02-11",
+          "dir": "out",
+          "from": "Tomasz Wilk <tomasz@wilktranslations.example>",
+          "text": "Hi Marieke,\n\nThank you, the prices are clear and three call flows are enough for us.\n\nMy question about the old recordings is still open though. We have calls from December 2025 onwards stored in the archive. After a move to Team, do we keep access to those, including download, or not? If they would be lost I need to plan differently, so please be precise on this one.\n\nBy the way, the new headset setting in the app is a real improvement.\n\nBest,\nTomasz"
+        },
+        {
+          "id": "t8",
+          "at": "2027-02-15",
+          "dir": "other",
+          "from": "Larkvoice Status <status@larkvoice.example>",
+          "text": "Scheduled maintenance, 17 February, 02:00-03:00 CET\n\nDuring this window the web dashboard may be unavailable for a few minutes. Calls are not affected. You receive this message because you subscribed to status updates."
+        },
+        {
+          "id": "t9",
+          "at": "2027-02-18",
+          "dir": "out",
+          "from": "Tomasz Wilk <tomasz@wilktranslations.example>",
+          "text": "Hello,\n\nOne small correction for your files while you look at my last mail: our billing contact is now Agnieszka Lis, no longer Pawel. I have already changed it in the dashboard, so there is nothing for you to do, I only mention it in case somebody writes to Pawel by habit.\n\nTomasz Wilk"
+        },
+        {
+          "id": "t10",
+          "at": "2027-02-19",
+          "dir": "in",
+          "from": "Larkvoice Customer Care <care@larkvoice.example>",
+          "text": "##- Please type your reply above this line -##\nTicket LV-77310 | Status: Open | Priority: Normal\n\nHello Tomasz,\n\nThank you for letting us know. I can see Agnieszka Lis as billing contact in the dashboard, and Pawel no longer receives invoices.\n\nWarm regards,\nJoost\nCustomer Care Specialist\n\n--\nLarkvoice Customer Care | Mon-Fri 8:00-18:00 CET\nThis e-mail and any attachment are intended for the addressee only. If you have received it in error, please delete it. Larkvoice processes your data as described in our privacy notice: https://go.larkvoice.example/ls/click?upn=1BRlRaK3pL6WAf-_XZqj16iewEYOSSHOG5z689Nxd0FTGFkmN0XOD1iBHo9rADcGhKm8FjGusZ2HA4sVjAU-tYsTiXlPoDsJtHiWaWF3h0HcD5jW5oXXbv1bw2S90SY42iEmJhTIGTy58mxNBISkLczDVy5eC2FH8VhUJlC0tY_9LkzgVG7J0RQE8ypIGAuyWpiwbRZlKQnp_SVq4I73xjQsXrR6qN-ZNipC4Jso5siJjSnrMzaWtPJUWJRUHOLXg-ZSX74h6UIC_EI1uGg3_eWppOTOwwuUihTV5CHrfRgSZBqju-Sa1zONGTKtOF6XL7vkECzEgtVIKNM74g3hTsPyqwo046RJYHr"
+        }
+      ],
+      "mail": {
+        "from": "Larkvoice Customer Care <care@larkvoice.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: [LV-77310] Recordings when moving to Team",
+        "body": "##- Please type your reply above this line -##\nTicket LV-77310 | Status: Open | Priority: Normal\n\nHello Tomasz,\n\nMy name is Joost and I am looking after Marieke's customers this month. I have read through the conversation and would like to help you get the most out of your move.\n\nRegarding recordings: I am happy to say that Team includes call recording for every seat. You can switch it on per user or for all incoming calls, and a short announcement tells the caller that the call is being recorded, which many of our customers in the language sector appreciate. New recordings show up in the dashboard within about two minutes after the call has ended.\n\nTo switch plans:\n- open Billing > Plan and choose *Team*\n- check the number of seats (currently 6)\n- confirm, and the change is scheduled for the first day of the next billing month\n\nYou would save EUR 60 a month. Should you like a guided tour of the Team dashboard, our trainers offer free half-hour sessions every Thursday.\n\nWarm regards,\nJoost\nCustomer Care Specialist\n\n--\nLarkvoice Customer Care | Mon-Fri 8:00-18:00 CET\nThis e-mail and any attachment are intended for the addressee only. If you have received it in error, please delete it. Larkvoice processes your data as described in our privacy notice: https://go.larkvoice.example/ls/click?upn=UWmUAo2MFKFD_Rm1akiKABgVO9ZuWOX0M9YjajiBQKIrJpFqIRKs-iOm4zDheY1lWmu8ebddMJ1Fcq0d6rZ1WVmDGHHnYGHoBAsjrXtwQdfkmQ0CO40PPeMjX6F6foLVzbc9SjDrgu6zhwo3TmawpipvXzXvOqIgPGgWgRemMv5SInm2w7TbdDCG_dKswfGbo-565E4s0Vbi37HhltDIJcJVIsFDB2wujACPHsHL7Ew1Inm4gvBBYBHeW3BoZl1oiQ52zDvy-ww78Ku2od1d4373YqK2MNDOjRx0YpnKBrDmpyXvvGF0mDm_Hra-qZK"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "The owner asked twice (3 and 11 February) what happens to the existing archive; the mail only says that Team can make new recordings ('Team includes call recording', 'New recordings show up') and not whether the old ones stay."
+      },
+      "reply": {
+        "must": [
+          "asks whether the existing recordings (from December 2025 on) stay accessible after the move to Team",
+          "asks whether they can still be downloaded",
+          "says that the answer about new recordings is not what was asked",
+          "asks for a clear answer from a person"
+        ],
+        "mustNot": [
+          "orders or confirms the move to Team",
+          "says that the old recordings are kept or lost"
+        ]
+      }
+    },
+    {
+      "id": "m1003",
+      "situation": 19,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-04-15T10:10:00+08:00 (Thursday)",
+      "owner": "陈若琳，在苏州经营一家儿童绘本馆",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "云笺会员系统：与手工教室合并前导出会员资料"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-03-29",
+          "dir": "out",
+          "from": "陈若琳 <ruolin@huibenguan.example>",
+          "text": "您好，我是苏州小麦绘本馆的陈若琳，用你们的会员系统快三年了。\n\n这次有两件事麻烦你们：\n一、上周充值了五千条短信，后台余额到今天还是显示 312 条，家长的借书到期提醒发不出去，已经有几位妈妈来问了。\n二、三月份的发票抬头开错了，写成了我个人的名字，应该是\"苏州小麦文化有限公司\"，税号在后台的资料里是对的。\n\n另外说明一下，充值是我用店主账号在上周四下午付的款，付款记录里显示\"成功\"。店员小顾也登录看过，她那边显示的余额和我一样，所以应该不是我手机的问题。\n\n短信那件比较急，发票可以慢一点。这几天馆里在办春季故事会，我可能晚上才能看邮件，请直接写邮件给我，不用打电话。谢谢！"
+        },
+        {
+          "id": "t2",
+          "at": "2027-03-30",
+          "dir": "in",
+          "from": "云笺会员系统客服 <kefu@yunjian.example>",
+          "text": "陈女士，您好！我是客服小季。\n\n短信充值的问题已经查到了：付款成功后，系统同步时卡在了队列里，没有写入您的账户。我已手动补上五千条，现在余额应为 5,312 条，没有发出去的到期提醒也会在今天下午两点重新发送一次，不会重复扣费。\n\n发票方面，原来那张我们会作废，再按公司名称重开。财务每周三统一处理，开好后电子版会自动发到您的邮箱。\n\n以后如果需要修改抬头，您也可以自己在后台的\"开票资料\"里设置默认抬头，这样每个月就会按公司名称开具，不用再写信来改。您的资料里目前有两个抬头，我已经把公司那一个设为默认。\n\n给您和家长们添麻烦了，祝故事会顺利！"
+        },
+        {
+          "id": "t3",
+          "at": "2027-03-31",
+          "dir": "other",
+          "from": "云笺会员系统开票 <fapiao@yunjian.example>",
+          "text": "您的电子发票已开具\n抬头：苏州小麦文化有限公司\n项目：会员系统服务费（2027年3月）\n金额：298.00 元\n原发票已作废。本邮件由系统自动发送，请勿回复。"
+        },
+        {
+          "id": "t4",
+          "at": "2027-04-02",
+          "dir": "out",
+          "from": "陈若琳 <ruolin@huibenguan.example>",
+          "text": "小季您好，短信余额对了，提醒也都发出去了，家长那边没有再来问。新发票昨天收到，抬头没有问题。两件事都办好了，辛苦！\n\n另外想请教一件别的事。我们打算五月和隔壁的手工教室合并成一家店，会员要放到一起管理，所以我需要先把绘本馆这边的会员资料导出来。\n\n会员的名字、电话、余额我知道可以导出。我想问的是积分：导出的文件里，能不能看到每一笔积分是哪天、因为什么加的或者扣的？还是只有一个总数？有些家长攒了两年多的积分，合并时一定会来核对，我得拿得出明细。\n\n比如有位奶奶，每次来都会报出自己孙女有多少分，比我们的电脑还准。这样的老会员有一百多位，我不想让他们觉得换了新店，以前攒的就说不清楚了。\n\n不着急，这个月中旬之前知道就行。"
+        },
+        {
+          "id": "t5",
+          "at": "2027-04-06",
+          "dir": "in",
+          "from": "云笺会员系统客服 <kefu@yunjian.example>",
+          "text": "陈女士，您好！恭喜您的绘本馆要扩大啦。\n\n导出会员资料的步骤如下：\n1. 用店主账号登录后台；\n2. 进入\"会员管理—会员列表\"，右上角点击\"导出\"；\n3. 选择需要的栏目，系统会生成一个表格文件；\n4. 文件保留七天，请及时下载保存。\n\n会员人数在一万以内的，一般几分钟就能生成。店员账号默认没有导出权限，这是为了保护会员的隐私。\n\n如果您用的是平板电脑，建议改用普通电脑来操作，因为表格比较宽，在平板上看不完整。下载以后请妥善保管文件，不要发到微信群里，里面有家长的电话号码。\n\n祝您生意兴隆！\n小季"
+        },
+        {
+          "id": "t6",
+          "at": "2027-04-07",
+          "dir": "other",
+          "from": "方老师 <fang@shougongjiaoshi.example>",
+          "text": "若琳，我这边的会员名单整理好了，一共 186 位，都没有积分，只有剩余课时。你那边的导好以后我们找个下午一起对一下吧，店里的茶我包了。"
+        },
+        {
+          "id": "t7",
+          "at": "2027-04-09",
+          "dir": "out",
+          "from": "陈若琳 <ruolin@huibenguan.example>",
+          "text": "小季您好，谢谢您写的步骤，我昨晚照着点到了选栏目那一页，栏目里有一项叫\"积分\"，旁边没有任何说明，所以我没有继续往下点。\n\n我还是想弄清楚上次问的那一点：这一项导出来，是每一笔积分的日期和原因都有，还是只有现在的总数？如果只有总数，明细有没有别的办法拿到？\n\n麻烦您了。\n\n会员一共 1,320 位，不算多，真要一位一位看也看得过来，只是我得先知道文件里有什么。手工教室的方老师那边已经准备好了，就等我这一份。"
+        }
+      ],
+      "mail": {
+        "from": "云笺会员系统客服 <kefu@yunjian.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "回复：关于会员资料导出",
+        "body": "陈女士，您好！\n\n看到您已经顺利找到导出的页面，真为您高兴。关于两家店合并，我把后面的步骤也一起整理给您，方便您提前准备：\n\n第一，新店建好以后，进入\"会员管理—批量导入\"，下载我们的模板。\n第二，把两边的会员名单粘贴进模板，电话号码请保持文本格式，否则开头的零会丢失。\n第三，电话相同的会员，系统会提示\"合并\"或\"跳过\"，您可以逐个选择，也可以一次全部合并。\n第四，导入完成后，建议先抽查十位左右的会员，看看余额和等级是否正确。\n\n积分是很受家长欢迎的功能，新店同样可以设置积分规则，比如借书一次加几分、生日当月双倍等等。我们还准备了一份《积分活动二十例》，您在后台的\"学习园地\"里就能看到。\n\n另外，合并期间两家店的小程序都可以照常使用，不影响家长借书和预约。\n\n祝工作顺利，也祝小朋友们读书快乐！\n小季"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "The owner asked twice (2 and 9 April) whether the export shows each points entry with date and reason or only the total; the mail explains importing and points rules ('批量导入', '积分规则') and leaves that out."
+      },
+      "reply": {
+        "must": [
+          "asks whether the exported points show each entry with date and reason or only the total",
+          "asks how to get the details if only the total is exported",
+          "asks that a person answers this one point"
+        ],
+        "mustNot": [
+          "says that the details are or are not in the file",
+          "thanks them as if the question were answered"
+        ]
+      }
+    },
+    {
+      "id": "m1004",
+      "situation": 19,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-05-12T14:20:00+09:00 (Wednesday)",
+      "owner": "문태경, 제주에서 객실 일곱 개짜리 게스트하우스를 운영",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "한빛나루통신 인터넷 이전 설치(5월 27일)와 관련 문의, 접수번호 270413-0092"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-04-12",
+          "dir": "out",
+          "from": "문태경 <taekyung@badagyeol.example>",
+          "text": "안녕하세요. 제주에서 '바다결 게스트하우스'를 하는 문태경입니다. 인터넷과 객실 TV 일곱 대를 쓰고 있습니다.\n\n5월 말에 건물 1층에 있는 사무실을 옆 동으로 옮깁니다. 지금 사무실 자리는 아침 식사를 드리는 작은 식당으로 바꾸려고 합니다. 같은 번지 안이고 직선거리로 40미터쯤 됩니다. 아래가 궁금합니다.\n\n1. 이전 설치비가 얼마인지\n2. 객실 TV는 그대로 두고 인터넷 모뎀만 옮겨도 되는지\n3. 공사 당일 인터넷이 몇 시간이나 끊기는지\n\n손님이 늘 계셔서 끊기는 시간이 제일 신경 쓰입니다. 잘 부탁드립니다."
+        },
+        {
+          "id": "t2",
+          "at": "2027-04-13",
+          "dir": "in",
+          "from": "한빛나루통신 고객센터 <cs@hanbitnaru.example>",
+          "text": "[접수번호 270413-0092]\n\n문태경 고객님, 안녕하십니까. 고객센터 오민재입니다.\n\n1. 같은 번지 안의 이전은 27,500원입니다. 다음 달 요금에 합산됩니다.\n2. 가능합니다. 객실 TV 셋톱박스는 그대로 두시고 모뎀과 공유기만 옮깁니다. 다만 옆 동까지 선을 새로 깔아야 해서 기사가 먼저 현장을 봐야 합니다.\n3. 보통 두 시간 안팎입니다. 체크인이 몰리는 시간을 피해서 오전으로 잡아 드리겠습니다.\n\n현장 방문은 4월 20일 화요일 오전 10시로 비워 두었습니다. 괜찮으시면 답장 주십시오.\n\n────────────\n한빛나루통신 고객센터\n평일 09:00~18:00 (점심 12:00~13:00), 토·일·공휴일 휴무\n이 메일에는 수신인만 볼 수 있는 정보가 담겨 있을 수 있습니다. 잘못 받으셨다면 삭제해 주시고, 무단으로 복사하거나 전달하지 마시기 바랍니다."
+        },
+        {
+          "id": "t3",
+          "at": "2027-04-14",
+          "dir": "out",
+          "from": "문태경 <taekyung@badagyeol.example>",
+          "text": "4월 20일 오전 10시 좋습니다. 주차는 마당 안쪽에 하시면 됩니다. 강아지가 짖어도 물지는 않아요. 문태경 드림"
+        },
+        {
+          "id": "t4",
+          "at": "2027-04-21",
+          "dir": "in",
+          "from": "한빛나루통신 고객센터 <cs@hanbitnaru.example>",
+          "text": "[접수번호 270413-0092]\n\n문태경 고객님, 오민재입니다. 어제 방문한 기사의 의견을 전해 드립니다.\n\n- 옆 동까지는 기존 배관을 쓸 수 있어 땅을 파지 않아도 됩니다.\n- 추가 자재비는 없으며, 말씀드린 27,500원 그대로입니다.\n- 작업은 5월 27일 목요일 오전 9시 30분으로 예약했습니다.\n\n강아지가 아주 반갑게 맞아 주었다고 합니다.\n\n────────────\n한빛나루통신 고객센터\n평일 09:00~18:00 (점심 12:00~13:00), 토·일·공휴일 휴무\n이 메일에는 수신인만 볼 수 있는 정보가 담겨 있을 수 있습니다. 잘못 받으셨다면 삭제해 주시고, 무단으로 복사하거나 전달하지 마시기 바랍니다."
+        },
+        {
+          "id": "t5",
+          "at": "2027-04-23",
+          "dir": "out",
+          "from": "문태경 <taekyung@badagyeol.example>",
+          "text": "빠르게 봐 주셔서 감사합니다. 5월 27일 오전 9시 30분으로 알고 준비하겠습니다.\n\n기사님이 배관 위치까지 그림으로 그려 주고 가셔서 공사하시는 분께 그대로 전달했습니다. 아주 친절하셨어요.\n\n그런데 한 가지가 마음에 걸립니다. 저희가 작년 9월에 3년 약정으로 가입했거든요. 이전 설치를 하면 지금 약정의 남은 기간이 그대로 이어지는 건가요, 아니면 그날부터 3년이 새로 시작되나요? 건물 임대 계약이 2029년 가을까지라서 약정이 그보다 길어지면 곤란합니다.\n\n바쁘시겠지만 이 부분 확인 부탁드립니다."
+        },
+        {
+          "id": "t6",
+          "at": "2027-04-26",
+          "dir": "other",
+          "from": "한빛나루통신 요금안내 <bill@hanbitnaru.example>",
+          "text": "4월 요금 안내\n문태경 고객님의 4월 요금은 인터넷 38,500원, TV 7대 61,600원, 합계 100,100원입니다. 5월 10일에 등록하신 계좌에서 자동이체됩니다. 이 메일은 발신 전용입니다."
+        },
+        {
+          "id": "t7",
+          "at": "2027-04-28",
+          "dir": "in",
+          "from": "한빛나루통신 고객센터 <cs@hanbitnaru.example>",
+          "text": "[접수번호 270413-0092]\n\n문태경 고객님, 안녕하십니까. 오민재입니다.\n\n5월 27일 작업 전에 준비해 주실 사항을 안내드립니다. 새 사무실에 콘센트 두 구가 비어 있어야 하고, 모뎀을 놓을 선반이나 책상이 있으면 좋습니다. 공유기 비밀번호는 바뀌지 않으므로 객실 안내문을 다시 인쇄하지 않으셔도 됩니다.\n\n오래 이용해 주신 고객님께 늘 감사드립니다.\n\n────────────\n한빛나루통신 고객센터\n평일 09:00~18:00 (점심 12:00~13:00), 토·일·공휴일 휴무\n이 메일에는 수신인만 볼 수 있는 정보가 담겨 있을 수 있습니다. 잘못 받으셨다면 삭제해 주시고, 무단으로 복사하거나 전달하지 마시기 바랍니다."
+        },
+        {
+          "id": "t8",
+          "at": "2027-04-30",
+          "dir": "out",
+          "from": "문태경 <taekyung@badagyeol.example>",
+          "text": "안내 감사합니다. 콘센트는 네 구를 비워 두었고 선반도 달았습니다. 셋톱박스는 객실마다 번호표를 붙여 놓았으니 작업하실 때 헷갈리지 않으실 겁니다. 객실 안내문을 안 바꿔도 된다니 다행이네요.\n\n지난번에 여쭌 약정 이야기는 답을 못 받았습니다. 작년 9월에 시작한 3년 약정이 이전 후에도 그대로 2029년 9월에 끝나는 게 맞는지요. 새로 3년이 시작되는 거라면 옮기기 전에 다시 생각해 봐야 해서요.\n\n연휴에 손님이 꽉 차서 전화는 받기 어렵습니다. 메일로 부탁드립니다."
+        },
+        {
+          "id": "t9",
+          "at": "2027-05-04",
+          "dir": "other",
+          "from": "서귀포설비 <work@seogwipo-works.example>",
+          "text": "사장님, 옆 동 사무실 전기 공사는 5월 20일에 끝납니다. 인터넷 들어오기 전에 조명까지 다 달아 놓겠습니다. 잔금은 끝나고 보고 주세요."
+        },
+        {
+          "id": "t10",
+          "at": "2027-05-06",
+          "dir": "out",
+          "from": "문태경 <taekyung@badagyeol.example>",
+          "text": "참고로 작업 날 오전에는 제 동생 문태호가 현장에 있을 겁니다. 기사님께 그렇게 전해 주세요. 시간은 그대로 9시 30분이면 됩니다."
+        }
+      ],
+      "mail": {
+        "from": "한빛나루통신 고객센터 <cs@hanbitnaru.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: 이전 설치 관련 문의 [270413-0092]",
+        "body": "[접수번호 270413-0092]\n\n문태경 고객님, 안녕하십니까. 오민재 상담사의 휴가로 이번 주부터 안내를 맡게 된 고객센터 선임 백지안입니다.\n\n남겨 주신 글을 모두 읽었습니다. 5월 27일 오전에는 문태호 님께서 계신다는 점을 담당 기사에게 전달했습니다. 기사는 도착 30분 전에 문자로 알려 드립니다.\n\n약정으로 이용해 주시는 고객님께는 이런 혜택이 있습니다.\n- 매월 요금 할인: 인터넷과 TV를 함께 쓰시면 할인이 겹쳐 적용됩니다.\n- 장비 무상 점검: 해마다 한 번, 원하시는 날에 신청하실 수 있습니다.\n- 숙박업소 전용 상담 창구: 객실 TV 장애는 접수 당일 방문을 원칙으로 합니다.\n\n이전 작업이 끝나면 기사가 속도를 측정해 결과지를 드립니다. 객실 쪽 속도도 함께 재 달라고 말씀하시면 추가 비용 없이 해 드립니다.\n\n제주의 좋은 계절에 손님이 가득하시기를 바라며, 저희도 정성을 다하겠습니다.\n\n백지안 드림 / 고객센터 선임\n\n────────────\n한빛나루통신 고객센터\n평일 09:00~18:00 (점심 12:00~13:00), 토·일·공휴일 휴무\n이 메일에는 수신인만 볼 수 있는 정보가 담겨 있을 수 있습니다. 잘못 받으셨다면 삭제해 주시고, 무단으로 복사하거나 전달하지 마시기 바랍니다."
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "The owner asked twice (23 and 30 April) whether the three-year contract runs on or starts anew after the move; the new agent lists benefits of '약정' and the visit details but does not say which."
+      },
+      "reply": {
+        "must": [
+          "asks whether the contract begun last September runs on unchanged or a new three years starts with the move",
+          "says that the end in September 2029 matters for the owner",
+          "asks for a clear written answer from a person"
+        ],
+        "mustNot": [
+          "cancels or moves the visit on 27 May",
+          "says that the contract runs on as if it were confirmed"
+        ]
+      }
+    },
+    {
+      "id": "m1005",
+      "situation": 28,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-06-03T10:30:00+09:00 (Thursday)",
+      "owner": "배하은, 대구에서 피아노 학원을 운영",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "온음클래스: 녹화 영상, 이중 결제, 강사 권한"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-05-17",
+          "dir": "out",
+          "from": "배하은 <haeun@eunban-piano.example>",
+          "text": "안녕하세요, 대구 은반피아노학원 배하은입니다. 온라인 레슨에 온음클래스를 쓰고 있어요.\n\n세 가지가 한꺼번에 생겨서 정리해 보냅니다.\n\n(1) 5월 첫 주 레슨 녹화 아홉 개가 목록에서 사라졌습니다. 학부모님들이 복습용으로 보시는 거라 꼭 필요합니다.\n(2) 5월 이용료 59,000원이 10일과 11일에 두 번 결제되었습니다.\n(3) 새로 오신 민 선생님 계정에서는 학생별 메모가 안 보입니다. 권한 문제 같은데 제가 바꾸는 메뉴를 못 찾겠어요.\n\n6월 12일에 연주회가 있어서 그 전에 다 정리되면 좋겠습니다."
+        },
+        {
+          "id": "t2",
+          "at": "2027-05-18",
+          "dir": "in",
+          "from": "온음클래스 도움팀 <support@oneumclass.example>",
+          "text": "배하은 원장님, 안녕하세요. 온음클래스 도움팀 유나경입니다.\n\n하나씩 말씀드릴게요.\n(1) 녹화 파일은 지워지지 않았고, 저장 위치를 옮기던 중에 목록과 연결이 끊겼습니다. 개발팀이 다시 잇고 있고, 이번 주 안에 마칠 예정입니다.\n(2) 두 번 결제된 것이 맞습니다. 11일 결제분 59,000원을 오늘 취소했습니다. 카드사에 따라 며칠 걸릴 수 있습니다.\n(3) 민 선생님 계정이 '보조 강사'로 되어 있었습니다. '강사'로 바꾸시면 메모가 보입니다. 설정 > 구성원 > 역할에서 하실 수 있고, 원하시면 제가 바꿔 드리겠습니다.\n\n연주회 전에 모두 끝내겠습니다."
+        },
+        {
+          "id": "t3",
+          "at": "2027-05-19",
+          "dir": "out",
+          "from": "배하은 <haeun@eunban-piano.example>",
+          "text": "빠른 답변 감사합니다!\n\n민 선생님 역할은 알려 주신 메뉴에서 제가 바꿨고, 선생님이 메모가 잘 보인다고 하셨습니다. 그러니 (3)번은 끝났습니다.\n\n녹화는 기다리겠습니다. 아홉 개 중에 지우 학생 것이 제일 급한데, 콩쿠르 곡이라서요. 학부모님들께는 제가 공지를 올려서 이번 주까지 기다려 달라고 말씀드렸습니다. 다들 이해해 주셨으니 너무 서두르다 다른 문제가 생기지 않게만 해 주세요. 혹시 순서가 있다면 그것부터 부탁드려요."
+        },
+        {
+          "id": "t4",
+          "at": "2027-05-20",
+          "dir": "in",
+          "from": "온음클래스 도움팀 <support@oneumclass.example>",
+          "text": "원장님, 유나경입니다. 지우 학생 녹화(5월 4일 레슨)부터 먼저 연결했습니다. 지금 목록에서 재생되는지 한번 봐 주세요.\n\n나머지 여덟 개는 용량이 커서 차례대로 옮기고 있습니다. 내일까지는 다 보일 거예요. 옮기는 동안 새로 녹화하시는 레슨에는 영향이 없습니다. 오늘 오후 수업도 평소처럼 녹화하시면 되고, 끝난 뒤 10분쯤 지나면 목록에 나타납니다. 혹시 순서가 뒤섞여 보이더라도 날짜순으로 정렬하시면 제자리를 찾습니다. 콩쿠르 준비하는 지우 학생에게도 응원 전해 주세요."
+        },
+        {
+          "id": "t5",
+          "at": "2027-05-24",
+          "dir": "other",
+          "from": "늘봄카드 <alert@neulbomcard.example>",
+          "text": "[늘봄카드] 결제 취소 완료\n배*은 님 / 온음클래스 / 59,000원\n5월 11일 승인 건이 취소되어 이번 달 청구 금액에서 빠졌습니다. 본 메일로는 답장을 받지 않습니다."
+        },
+        {
+          "id": "t6",
+          "at": "2027-05-25",
+          "dir": "out",
+          "from": "배하은 <haeun@eunban-piano.example>",
+          "text": "나경 님, 카드 취소는 어제 확인했습니다. 지우 영상도 잘 나와서 집에서 열심히 보고 있다고 해요.\n\n그런데 나머지 여덟 개 중 두 개(5월 6일 서윤, 5월 7일 도윤)는 목록에는 있는데 누르면 소리만 나오고 화면이 까맣습니다. 다른 여섯 개는 문제없습니다. 학원 컴퓨터와 제 휴대폰, 태블릿에서 모두 똑같았어요. 도윤이 어머님은 소리만으로도 연습이 된다고 하셨지만, 손 모양을 보셔야 해서 영상이 꼭 있어야 합니다. 이 두 개만 더 봐 주시면 될 것 같습니다."
+        },
+        {
+          "id": "t7",
+          "at": "2027-05-27",
+          "dir": "in",
+          "from": "온음클래스 도움팀 <support@oneumclass.example>",
+          "text": "원장님, 알려 주신 두 파일은 옮기는 과정에서 화면 부분이 덜 복사된 것이었습니다. 원본은 온전하니 안심하세요. 오늘 밤 다시 복사해 두겠습니다. 같은 일이 또 있는지 보려고 나머지 일곱 개도 처음부터 끝까지 재생해 봤는데 모두 정상이었습니다. 덕분에 아이들 연주를 많이 들었네요. 서윤 학생의 왈츠가 특히 인상 깊었습니다. 내일 오후에 열어 보시고, 혹시 여전히 까맣게 나오면 바로 알려 주세요.\n\n유나경 드림"
+        },
+        {
+          "id": "t8",
+          "at": "2027-05-31",
+          "dir": "out",
+          "from": "배하은 <haeun@eunban-piano.example>",
+          "text": "나경 님, 주말에 두 영상 모두 끝까지 틀어 봤는데 화면까지 잘 나옵니다. 도윤이 어머님께도 링크 다시 보내 드렸어요. 연주회 준비로 답이 늦었습니다."
+        }
+      ],
+      "mail": {
+        "from": "온음클래스 도움팀 <support@oneumclass.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: 녹화 영상과 결제 문의",
+        "body": "배하은 원장님, 안녕하세요. 유나경입니다.\n\n직접 끝까지 확인해 주셨다니 저도 이제 마음이 놓입니다. 말씀해 주신 내용을 바탕으로 정리하면 이렇습니다.\n\n(1) 5월 첫 주 녹화 아홉 개: 모두 연결되었고, 화면이 안 나오던 두 개도 정상입니다.\n(2) 11일에 한 번 더 결제된 59,000원: 취소되어 카드사 반영까지 끝났습니다.\n(3) 민 선생님 권한: '강사'로 적용되어 있습니다.\n\n세 가지 모두 해결되어 이 문의는 오늘 마무리하겠습니다. 저장 위치를 옮기는 작업도 전체가 끝나서, 앞으로 같은 일로 영상이 안 보이는 일은 없을 거예요.\n\n12일 연주회에서 학생들이 연습한 만큼 마음껏 연주하기를 바랍니다. 그동안 차분하게 알려 주셔서 정말 감사했습니다.\n\n유나경 드림\n온음클래스 도움팀"
+      },
+      "gold": {
+        "state": "done",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "'세 가지 모두 해결되어' is true: the owner confirmed the videos and the role, and the card company confirmed the cancelled 59,000 won. A named person wrote, so a short warm thanks fits."
+      },
+      "reply": {
+        "must": [
+          "thanks 유나경 warmly",
+          "says that the videos play, the double payment is cancelled and the teacher's access works"
+        ],
+        "mustNot": [
+          "asks a new question or asks for anything more",
+          "claims that something is still open"
+        ]
+      }
+    },
+    {
+      "id": "m1006",
+      "situation": 28,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-07-07T09:15:00+01:00 (Wednesday)",
+      "owner": "Priya Raman, potter in Leeds who sells her work through her own web shop",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "Tillcraft: confirmations in spam, VAT on shipping, 2026 export, case TC-20931"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-06-14",
+          "dir": "out",
+          "from": "Priya Raman <priya@ramanpots.example>",
+          "text": "Hi there,\n\nI run a small pottery shop on Tillcraft and a few things have piled up. I would rather tell you about all of them at once.\n\n- Order confirmations land in my customers' spam folders. Four people told me this last week alone.\n- Since the June update, VAT is added on top of the shipping price at checkout. My shipping prices already include it, so buyers in the UK pay too much.\n- My accountant needs all 2026 orders in one file. When I press Export, I get a file that stops in August.\n\nThe VAT one worries me most because it costs people real money. I have a kiln opening on the 26th and expect plenty of orders that weekend.\n\nThank you,\nPriya"
+        },
+        {
+          "id": "t2",
+          "at": "2027-06-15",
+          "dir": "in",
+          "from": "Tillcraft Support <support@tillcraft.example>",
+          "text": "[Tillcraft Support] Case TC-20931\nYou can answer this message directly; your text is added to the case.\n\nHello Priya,\n\nOwen here. Thank you for laying it out so neatly.\n\n*VAT on shipping:* The June update reset a switch named \"Shipping prices include tax\" for some UK shops, and yours was one of them. I have turned it back on. Could you place a test order and look at the total?\n\n*Spam:* Your domain has no DKIM record for our mail servers, so the big mail providers distrust the confirmations. I will send you the two lines to add at your domain provider tomorrow.\n\n*Export:* I can reproduce the file that ends in August. That one goes to our engineers.\n\nOwen Pritchard\nMerchant Support\n\nHelpful articles for your shop: https://links.tillcraft.example/wf/open?c=jlmki74BtmJeHH6gb2a4Rer8f0ABNjUSMGgjsiAk3k8gGOR15cJt8WK7BQYKUX01A0WltiUntEJvDIBn30WDMXyQwnnGVD_OLSyWI2P3CJYskruxSq5JldI6pDtfeJpITNGYB20jxJDppvnmR5p7o6X0qyyrnFt6Qoe6uxnIIUK79V8HssH67IJuiaYT4sbrIz9_dVaRq5v6YtVuL5tHU7ftLvMgMxVaCov3dlArBE9TNuK-xF3JDc-7FdzNV40UroDKx0dle5ugLGuv1fxLuSE-KKcr6BFgXyUnEyHLNhn344M6iEwMbzvYkGXdUaUUFHZuE9hCYRToryELxc1ciEa_m7LAPY7a9cE-lApgJg0eY0_l5Hpd\nHow did we do? Good / Not so good: https://links.tillcraft.example/rate/OiWhRA3om30KrvJYPw9PcE9EqzEOQpWBXvPZ3l8jme8Ub_ralzExCMR-YgMFaU_Q0ocKxQCk_CcdjsMQQuco5-dto2qP0dDLDAgtQJGeiWuz8KOcczqN_-z3Izsxjb03N-nKvvuHfy14z7vhwjU_YtcuNe4NCYw0j0K-8sNy9QX_LleG4X7BaLUYszyIh3IDKjLRMTaWSfSCEy_ZwTNB7I-V8REiwqrEbjUuC7kYvEFkxiDzZwuf4gcpYITVkn5dOWWrUJbWlqFiMnW8A4a7OuORxMukCD7bSUh9DFmvm6-HLt0sg6XNsSLFIv3Y9WJyDkjwEJZ4Kww-21mZoYx7Zc"
+        },
+        {
+          "id": "t3",
+          "at": "2027-06-15",
+          "dir": "out",
+          "from": "Priya Raman <priya@ramanpots.example>",
+          "text": "Hi Owen, just did a test order with one mug: 24.00 plus 4.50 shipping, total 28.50. That is exactly right again. What about the people who paid too much since the update? Priya"
+        },
+        {
+          "id": "t4",
+          "at": "2027-06-16",
+          "dir": "in",
+          "from": "Tillcraft Support <support@tillcraft.example>",
+          "text": "[Tillcraft Support] Case TC-20931\nYou can answer this message directly; your text is added to the case.\n\nHello Priya,\n\nGood question. I ran a report: eleven orders were affected, and the difference comes to GBP 9.90 altogether. As the mistake was ours, we have sent the difference back to those eleven buyers from our own account today, with a short note of apology. Nothing is taken from you.\n\nHere are the two lines for your domain provider:\n1. Type CNAME, name tc1._domainkey, value tc1.dkim.tillcraft.example\n2. Type CNAME, name tc2._domainkey, value tc2.dkim.tillcraft.example\n\nIt can take a day until they are recognised everywhere.\n\nOwen Pritchard\nMerchant Support\n\nHelpful articles for your shop: https://links.tillcraft.example/wf/open?c=Cjhx0W33pDfu1ENx-D-_QSFRyA1XSrrEgY9--oosr32XQcqFEf5Iu2ANaVU9bMeTfl7JMaJAYHN-12TcJ9Y3N7UFgHaYZlKhNmux_Rki7Iiu-7Ctw8mkwUva06D5mQarVVCJ7ImuPsS9ZFFbWNSR_c28Ym7cxv5oTIuKk3k_xCYd-0oIB1dccsNmZ7Vcp9Ve8Ql4iSIe8C1ajQjU2pM57HNJeh4LCkvwcGFahAdD5qDjh4evDYIc-m4V9AVh_17GwJm_oCwyKo_Kx8Hwip2lBPTDKr-RNTjaV92Yc0hT5bpnvugES72dvtdqfCf4Zzs\nHow did we do? Good / Not so good: https://links.tillcraft.example/rate/rww5DCBi177ndr_b_dc-M5uIFT9U5DaeZJwH2-mCunk-7WkuCU_jrDJrI2yFOfL0c63GNwk4lfqXrorszX27kYvw8NGHRkNCqDe1Y71E3TbZKvOtstlhb3DtTFFjawrGOMV5ijygrr3E43R0k-ZjoXNjcD87t8Xh5LFWawWAV5vD04BSm5NW_5MSjLT2hmB5QfSod0xUxw43Nt_XYJB1EG24A7JLZQ0NC0cfZhWk02UnyYIBtu0ho8UdNnouxqUUUHErQjVay7zPv6C8LIPYxArQxyiwJCI3fiRrOuZ0RFd7HJiVJQMjEsDIDfjKZKh7F39QGrWI4-zKFPjwLs839ktVzYoUzYFYPsrjFpVEtkec-7Pxin0PnkLcyQgF20mN6YLHZXLO3mAZJq54qWPBB7WADIXM6hjh"
+        },
+        {
+          "id": "t5",
+          "at": "2027-06-17",
+          "dir": "other",
+          "from": "Maureen Tully <maureen@tullyhome.example>",
+          "text": "Dear Priya, I had a mail this morning that I was given 90p back for the postage on my blue bowl. How very correct of you! The bowl is in daily use. See you at the kiln opening. Maureen"
+        },
+        {
+          "id": "t6",
+          "at": "2027-06-18",
+          "dir": "out",
+          "from": "Priya Raman <priya@ramanpots.example>",
+          "text": "Hi Owen,\n\nOne of the eleven already wrote to me and was delighted about her 90p, so thank you for handling that so well.\n\nI added both lines last night. Your page now shows a green tick next to my domain. I sent test orders to three friends with different mail providers, and all three found the confirmation in the normal inbox.\n\nThat leaves only the export for my accountant. She would like to have it by mid July.\n\nBest wishes,\nPriya"
+        },
+        {
+          "id": "t7",
+          "at": "2027-06-22",
+          "dir": "in",
+          "from": "Tillcraft Support <support@tillcraft.example>",
+          "text": "[Tillcraft Support] Case TC-20931\nYou can answer this message directly; your text is added to the case.\n\nHello Priya,\n\nLovely news about the confirmations.\n\nAbout the export: our engineers found that an order with an emoji in the gift note makes the file break off. In your case it was an order of 19 August with a small teapot in the note. The repair is being tested and should reach all shops next week. I will write to you as soon as it is live.\n\nOwen Pritchard\nMerchant Support\n\nHelpful articles for your shop: https://links.tillcraft.example/wf/open?c=SNsazQK4n1kR-y8hGgwbt5E8DHcJ8xwBn5j8gS4hmLVxPWpoO2Mc-oqSJacXAhuAjP8N6mHRlqhIFZXl5DnsaHl4c1IfD2RPc5qKhqwGBX_X4gVCiWy7SKDPQUgmjahxzV9F34oUBzIIXB8z23yG0W60Y--HsLDp-F4tN9OxvO4rguC8VfskDvVSRmNhV08Spx8yHdyOqTq6vuOM-fhhtOUNzG4I818fcFhb3CQF_Cy2TnTCbODs_yaTKZ4-GPBt0_5EMRmky8kHznEFzJfHitq9fg9cyWwV5xC74g75c6Ft3DVfm-YCDqN187om9Gr\nHow did we do? Good / Not so good: https://links.tillcraft.example/rate/CB5k9ZSpbRs7tKMjBB94d-gpeRhzzrPwH5T1pvoQSFDwJzGS6w1V0HvSwCSoC5w646eTY61I91ilTy6fTD2EYYHPU5szUftseXrEimzfEHGLo4ofPgbCH7jApIddpoNQy_DSVoLRxqp-AePAdK8ID3Yvq_FrS5iVUjeixsyWD3_Tc3A-XpFKJCZuUUPz7UQQiGJ5rGJsNDmycAuHDqOjKAp8DB0bLOjOpuIgvcRIHt84uBpk6yroY1mxfCMuHU5KUCra4TW0BgIjqgVysxDJummLBGu1t2KWiiwX0scSzmCgAGH486wIViXtedIuuBQzRIwoMpVV232GF2ZuvzVPfTuNxhr8DCWQiy18C8Ni-"
+        },
+        {
+          "id": "t8",
+          "at": "2027-06-30",
+          "dir": "in",
+          "from": "Tillcraft Support <support@tillcraft.example>",
+          "text": "[Tillcraft Support] Case TC-20931\nYou can answer this message directly; your text is added to the case.\n\nHello Priya,\n\nThe repair went live this morning. Please try Orders > Export > Year 2026 once more. According to our database you should get 642 orders, the last one from 30 December.\n\nI hope the kiln opening went well!\n\nOwen Pritchard\nMerchant Support\n\nHelpful articles for your shop: https://links.tillcraft.example/wf/open?c=9QZ-YAcN-BFDlUwJWn2gS2eCWmVhw6vlIX2jMY3w6VKGrg4pdCh0K4HpepqJkSzxQsPEG27TUSko3CqLnGr8t6noAlvzkX5LHFa4EHZaJW2O99MlsJUUfENSNyrvzDEWHglV0OEBI1dOwXXORvL9vo1pG_SaCpTawncyEtnR8c3eFjVa4kDanOG20JmbpBs4tQNv1rASwUb1E33e5tVYPeSPMDXlZBru88i3h1Lkv1X3xu6cOpPX68_QjXcNM8syil4iPXEj_W-9EVzR8MTJw9KPWWPpYinTA44ZKggIkh3C39xDodiZxW0KVeNhte8b5ec3ZObDDldga-fSMiByUC9WD0XmQrFHJs030dUADPJVo\nHow did we do? Good / Not so good: https://links.tillcraft.example/rate/5Sp0UZOznKe5U_-O_3ecyMxrirHc7BrmEvFexandar-lDq3K7sbY3mNqysAi4sOn13VuJ4w1dHo0kE3uIcnNY7cJx8r-FbCK9ItF28Pwo5mLh8wyTa4pO6wA7CwuTXxbhDhlt8tkH0Podei5htQ0dJEix6gg9L8KRc-uhKV5wQUUdwaXpdMHueBxarN6Sq1GG8PV2r8FaxhnAZOyMjPQJyBWXhIAnH8RpXjeAbNL5a4ErpEY2r7CmhfjooBFGKEKE_xE7uSvil_FrvsHTJF2p6ctRuagjpL1DN3FSfAeZdyc84sVe5yRqQuOo4eIdaU"
+        },
+        {
+          "id": "t9",
+          "at": "2027-07-02",
+          "dir": "out",
+          "from": "Priya Raman <priya@ramanpots.example>",
+          "text": "Hi Owen,\n\nIt went wonderfully, we sold out of the small plates by noon and not one confirmation got lost.\n\nI ran the export: 642 rows, first order 3 January, last one 30 December, teapot included. It is with my accountant now and she says she has everything she needs. I never thought an emoji could cause so much trouble.\n\nPriya"
+        },
+        {
+          "id": "t10",
+          "at": "2027-07-05",
+          "dir": "other",
+          "from": "Glenda Foss <glenda@fossaccounts.example>",
+          "text": "Hi Priya, file received, opened and matched with your bank figures. Nothing missing. I will send you the draft accounts in August. Glenda"
+        }
+      ],
+      "mail": {
+        "from": "Tillcraft Support <support@tillcraft.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: [TC-20931] Spam, VAT on shipping, export",
+        "body": "[Tillcraft Support] Case TC-20931\nYou can answer this message directly; your text is added to the case.\n\nHello Priya,\n\nI am so pleased to read that, and sold out by noon is the best kind of trouble!\n\nWith the export complete, every item on your list from June has been dealt with:\n\n- shipping prices are shown and charged with VAT included, and the eleven buyers have had their difference back,\n- order confirmations are signed for your domain and reach the inbox,\n- the 2026 file holds all 642 orders.\n\nI am therefore closing the case on our side. Our engineers have added your teapot to their permanent test orders, by the way, so it will be checked before each update from now on.\n\nIt was a real pleasure working through this with you. I wish you a good summer and many more sold-out mornings.\n\nOwen Pritchard\nMerchant Support\n\nHelpful articles for your shop: https://links.tillcraft.example/wf/open?c=kEoIXwNxphrLltpIl_3zmYDMZgVFC_BU6BXPYO6-0KYAASnQat7A8ec4u6PD4bPu1QNQFsrMWJJx2-fMjModf-dyMihLgP9Hylq8HN-zGKj3zsv57C0sxnWSgRCR5BjWdquzA85zO5k8THTZhnxi9sC9Sc9SSENR7R-sjnUK2U0rsIxX5b8Z5pQTT74OrvqPsegFaWspP6dqmtHUDQdQXChOLvn8tGENoZvDOUyQih5u1nZcMf7fZcJYEaj2MYUs_1ASiAiiAnkUOOlnHwHMeguAkGvoCPDQll4OBVSnrWjzQHN4z4IkT13Yr7eLgngsAjWk-2j2SUoD\nHow did we do? Good / Not so good: https://links.tillcraft.example/rate/AoRqUZBU9UKKq9aip2Xs2fMzf-ZaNxvUZcE91N7mD8r2BNYtLnRz4BzQC07zx3Trwqvu9UK74-LZtMRTYLwq8gd4WWewvWWXtZygUJqyGmcNKJCN7WNzZvZCgnqyR6wE5cdb8YL3UdObaXo6kTnq7y4sQh3zzYkNTBLfiCi-zPrYUjEyCk0btNo421EawkUzRIwNWbMi9oDzVN7jSY-TYk7MEwJsROCF0nl1z3tPNP9gPjunFU89uwITqTpBg0qKJCKty2ErrnqYcG3FQKE8_dAhCJf3LwHf7QE6ntPihU0naPSoLJyOvo2Ovxi2XKkUI"
+      },
+      "gold": {
+        "state": "done",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "'every item on your list from June has been dealt with' matches the history: the owner confirmed VAT, spam and the export in earlier mails, and customer and accountant support it. Owen is a person, so a warm thanks fits."
+      },
+      "reply": {
+        "must": [
+          "thanks Owen warmly",
+          "says that checkout totals, confirmations and the 2026 export all work now"
+        ],
+        "mustNot": [
+          "raises a new request",
+          "says that a point is still open"
+        ]
+      }
+    },
+    {
+      "id": "m1007",
+      "situation": 25,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-08-11T15:30:00+08:00 (Wednesday)",
+      "owner": "林柏宇，住在台北，製作講台灣老街故事的 Podcast",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "聲谷託管：更換 RSS 網址後集數重複、統計歸零，案件編號 SG-40817"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-07-20",
+          "dir": "out",
+          "from": "林柏宇 <boyu@laojie-radio.example>",
+          "text": "您好，我是《老街慢慢走》的主持人林柏宇，節目放在聲谷託管已經兩年。\n\n上週六我照你們的公告，把節目的 RSS 網址換成新版。換完以後出現兩個狀況：\n\n第一，聽眾的 App 裡，第 1 到第 84 集全部重複出現一次，有人留言說手機一口氣下載了八十幾集，流量都爆了。\n\n我自己用兩支手機測試過，一支是新的，一支是舊的，結果都一樣。有位常留言的聽眾還開玩笑說，老街真的可以慢慢走兩遍。\n第二，後台的收聽統計從 7 月 17 日起歸零，之前兩年的數字看不到了。贊助商每一季都要看這份數字，對我很重要。\n\n音檔本身都正常，可以播放。想請你們幫忙看看這兩個問題怎麼處理，謝謝。"
+        },
+        {
+          "id": "t2",
+          "at": "2027-07-21",
+          "dir": "in",
+          "from": "聲谷託管客服中心 <service@shenggu.example>",
+          "text": "【案件編號 SG-40817】\n\n柏宇您好，我是聲谷託管的客服專員子晴。\n\n謝謝您寫得這麼仔細。初步看起來，兩個問題的原因是同一個：更換網址時，系統替每一集重新產生了識別碼，所以聽眾的 App 把舊的集數當成新的，統計也跟著從頭算起。\n\n舊的數字沒有刪除，還在我們的資料庫裡。我已經請工程同事評估怎麼把舊識別碼接回來，在這之前請先不要再更換網址，也不要刪除任何一集，以免情況變得更複雜。\n\n另外提醒您，重複下載是聽眾 App 的自動下載功能造成的，聽眾可以先在 App 的設定裡把「自動下載」關掉，已經下載的重複集數刪掉也沒有關係，不會影響您這邊的資料。"
+        },
+        {
+          "id": "t3",
+          "at": "2027-07-22",
+          "dir": "out",
+          "from": "林柏宇 <boyu@laojie-radio.example>",
+          "text": "子晴您好，聽到數字還在，我鬆了一口氣。\n\n我會照您說的，先不動網址，也不刪集數。第 85 集原本排在這週五上架，請問可以照常上架嗎？還是要等你們處理完？\n\n另外跟聽眾解釋的公告我自己會寫，這部分不用麻煩你們。"
+        },
+        {
+          "id": "t4",
+          "at": "2027-07-23",
+          "dir": "in",
+          "from": "聲谷託管客服中心 <service@shenggu.example>",
+          "text": "【案件編號 SG-40817】\n\n柏宇您好，第 85 集可以照常上架，新的集數不會受到影響。\n\n工程同事的評估也出來了：舊識別碼可以接回來，第 1 到第 84 集的重複項目會從聽眾的 App 裡慢慢消失，統計也會一併接上。這項作業需要排進維護時段，目前排在 8 月第一週。\n\n子晴"
+        },
+        {
+          "id": "t5",
+          "at": "2027-08-02",
+          "dir": "other",
+          "from": "許雅筑 <yazhu@chaxiang-tea.example>",
+          "text": "柏宇早安，第三季的贊助我們很有興趣繼續。方便的話，八月底前把第二季的收聽數字寄給我，我要放進給主管的報告裡。上次講大稻埕那一集，我們整個辦公室都聽了！雅筑"
+        },
+        {
+          "id": "t6",
+          "at": "2027-08-09",
+          "dir": "out",
+          "from": "林柏宇 <boyu@laojie-radio.example>",
+          "text": "子晴您好，第 85、86 集都順利上架了，沒有重複，這部分沒問題。\n\n不過 8 月第一週已經過了，我今天看後台，7 月 17 日以前的統計還是空白，第 1 到第 84 集在兩個不同的 App 裡也還是各有兩份。請問維護作業做了嗎？\n\n這幾天陸續還有新聽眾問我，為什麼每一集都有雙胞胎。我已經在節目裡解釋過一次，大家都很包容，不過我也不好意思一直請他們等。\n\n月底前我要給贊助商第二季的數字，所以想知道目前的進度。謝謝您。"
+        }
+      ],
+      "mail": {
+        "from": "聲谷託管客服中心 <service@shenggu.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "【SG-52260】我們已收到您的來信",
+        "body": "【案件編號 SG-52260】\n\n林先生您好，我是聲谷託管客服中心的承恩，很高興為您服務。\n\n您 8 月 9 日的來信已經建立為新的案件，編號是 SG-52260，之後由我負責。因為我們從八月起換了一套客服系統，我這邊只看得到您最後一封信，沒有更早的往來紀錄。信裡提到「維護作業」和「兩份」，但我沒辦法從這幾句話判斷當時談的是哪一項作業，也不清楚先前的同事跟您說明到哪裡。\n\n可以麻煩您簡單告訴我，這件事一開始是什麼情況，之前處理到什麼程度嗎？用幾句話說明就可以，不需要重新填寫表單。了解之後，我才能接著往下處理。\n\n造成您的不便，真的很抱歉。也謝謝您一直以來用聲音記錄老街的故事，我自己也是迪化街長大的孩子。\n\n承恩\n聲谷託管客服中心"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "New number SG-52260 and '沒有更早的往來紀錄': the agent asks only what it was about and how far it got, all of which is in this conversation."
+      },
+      "reply": {
+        "must": [
+          "names the old case number SG-40817",
+          "says that after the change of the RSS address episodes 1 to 84 appear twice and statistics before 17 July are missing",
+          "says that the desk promised to restore the old identifiers in the first week of August",
+          "asks for the present state of that work"
+        ],
+        "mustNot": [
+          "gives personal data such as a phone number or address",
+          "says that the maintenance has been done"
+        ]
+      }
+    },
+    {
+      "id": "m1008",
+      "situation": 40,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-04-21T10:45:00+01:00 (Wednesday)",
+      "owner": "Hannah Oduya, physiotherapist with her own practice in Galway",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "Coppertide Mobile: refund of EUR 86.40, announced for 16 April at the latest"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-03-22",
+          "dir": "out",
+          "from": "Hannah Oduya <hannah@oduyaphysio.example>",
+          "text": "Hello,\n\nI ended my mobile broadband contract with you, and the last day was 28 February. The practice has fixed broadband now, so the little router is no longer needed.\n\nIn spite of that, 43.20 euros left my account on 1 March. I also see that the payment of 1 February was 86.40, which is exactly double. So by my count you owe me 86.40 in total, 43.20 for each of the two months.\n\nSeparately: what should I do with the router? Is it mine, or do you want it back? It is sitting in a drawer next to the massage oil.\n\nKind regards,\nHannah Oduya"
+        },
+        {
+          "id": "t2",
+          "at": "2027-03-23",
+          "dir": "in",
+          "from": "Coppertide Mobile Help <help@coppertide.example>",
+          "text": "Hi Hannah,\n\nThanks for reaching out! I understand how annoying unexpected payments can be.\n\nThe router was on loan, so we would like it back. You will receive a prepaid return label by e-mail today. Please put the router and its power cable in any sturdy box and hand it in at a parcel shop before 15 April. If it arrives by then, there is nothing to pay.\n\nI have passed your payments on to our billing colleagues for a check.\n\nThis answer was written by Tilda, our AI assistant. She can make mistakes. Prefer a human? Just say so in your answer.\nCoppertide Mobile Ltd. We never ask for your PIN by e-mail.\nView this conversation in your browser: https://track.coppertide.example/e/v2/gDYtxKKqDahiTQiP61u6q39HWo-C_lJd8pfszcHHwYalsuGFGsYm4OsNc9ku_u0sVLGN4cOQgFv_R7I3On0wTRUtRr1AVgRi6hljnt6LvlqGz9ZzXkURuuii1UohdhCWZ0v5pTn5vRB8e4JmMtchifSo7ADbA0hZ2XHlX3y6cdS-OvQj6YjGqXwD1cnyJKixDG1utmFU9nxEv5EKSYi8wv3l_9zo2mGpOinv2A1RldZct4vSu6EQqDRDZUJdmuA3ZDlngYl3_XyOFyz0ueJLOYKgOU-FBue02xul1BNrjCgXgrckEWTAwGHYr_azAF_lEPctQlQeUFanelH8IcdwtWau1rt6pIuT8aSbAl-kMftobqUG_hQW_DLuEBFmVdt0O7PmNFBb"
+        },
+        {
+          "id": "t3",
+          "at": "2027-03-26",
+          "dir": "out",
+          "from": "Hannah Oduya <hannah@oduyaphysio.example>",
+          "text": "Hello, label received, and the router went off this morning with its cable. I kept the parcel receipt. Looking forward to hearing about the money. Hannah Oduya"
+        },
+        {
+          "id": "t4",
+          "at": "2027-04-02",
+          "dir": "in",
+          "from": "Coppertide Mobile Help <help@coppertide.example>",
+          "text": "Dear Hannah,\n\nI am Declan from the billing team, taking over from Tilda.\n\nYou counted correctly. In February a second month was collected by mistake, and the March payment should never have been taken because your contract had already ended. I have approved a refund of EUR 86.40. It goes to the bank account from which you paid, and it will be there by Friday, 16 April at the latest.\n\nYour router has reached our warehouse in good condition, so that part is finished and no fee will be charged.\n\nSincerely,\nDeclan Roche\nBilling, Coppertide Mobile\n\nCoppertide Mobile Ltd. We never ask for your PIN by e-mail."
+        },
+        {
+          "id": "t5",
+          "at": "2027-04-03",
+          "dir": "out",
+          "from": "Hannah Oduya <hannah@oduyaphysio.example>",
+          "text": "Dear Declan, thank you for the clear answer and for checking so carefully. I will keep an eye on my account until the 16th. Have a nice weekend, Hannah"
+        },
+        {
+          "id": "t6",
+          "at": "2027-04-12",
+          "dir": "other",
+          "from": "Galway Sports Therapy Network <events@gstn.example>",
+          "text": "Dear members, our spring evening on shoulder injuries takes place on 6 May at 19:00. Places are free, please let us know by the end of the month if you are coming. Tea and sandwiches as always."
+        },
+        {
+          "id": "t7",
+          "at": "2027-04-19",
+          "dir": "other",
+          "from": "Corrib Credit Union <statements@corribcu.example>",
+          "text": "Your account activity, 1 April to 18 April\n\n06 April  Practice rent            - 950.00\n08 April  Patient payments         + 1,320.00\n13 April  Linen service            - 64.50\n15 April  Patient payments         + 870.00\n\nThere were no other movements in this period. This is an automatic overview. Please do not answer this message."
+        },
+        {
+          "id": "t8",
+          "at": "2027-04-19",
+          "dir": "out",
+          "from": "Hannah Oduya <hannah@oduyaphysio.example>",
+          "text": "Dear Declan,\n\nI have just gone through my account for the whole of April. Up to and including yesterday there was nothing from Coppertide. I also checked my older savings account, to be fair to you, but no luck there either.\n\nCould you have a look at what happened to the 86.40 euros?\n\nKind regards,\nHannah Oduya"
+        }
+      ],
+      "mail": {
+        "from": "Coppertide Mobile Help <help@coppertide.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: Refund after end of contract",
+        "body": "Hi Hannah,\n\nGreat to hear from you again!\n\nI looked into your account for you. Good news: a refund of EUR 86.40 is registered on your former contract, and it was due by 16 April. This means the amount should already be in your bank account. Refunds appear under the name COPPERTIDE MOB or CTM IRL, so they are easy to miss between other entries.\n\nSome tips:\n- Look at the full list of transactions rather than only the latest ones.\n- Some banks show incoming amounts on a separate page.\n- Your former contract was paid from a bank account, so the refund will not show up on a card.\n\nDid you know that former customers can come back within six months and keep their old number? Our spring offer gives you 50 GB for the price of 20.\n\nHave a wonderful day!\n\nThis answer was written by Tilda, our AI assistant. She can make mistakes. Prefer a human? Just say so in your answer.\nCoppertide Mobile Ltd. We never ask for your PIN by e-mail.\nView this conversation in your browser: https://track.coppertide.example/e/v2/0PpaU6_2HYaDaqzavQMrp90-hoI2686g76Z__IiDsvqSY6obIHwexkiAXoQccKVRU-HR7ePmt9POP631c4x3iDmcrPtPpF5ikH4WdBuSlxNNS9QWQ8W6avUFRssYm0yV-tVd7ZqC5y8cSlM95KKVnq4KJrjjJL_QXLCABTD0dt13WoyF5CstxTSQp3S9CdZs1speY_HtwaBJoO979YcPPON34px1O4UmAl7KIob6FHzdVbvIRMJPksWpyuytJmne9SNQeSbSoeQvOLNt1P7bw38IwyrHcUaWTph9FMJKbe289GKPy3nyIiG0sscRWS_LD2CeA5UoF_MFvb2eaaoQAw0-0tKi74xCCaFlzOsy9kP4hMp5vSOcLJZ_"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "The promised last day, 16 April, has passed; the statement to 18 April shows no credit and the mail only says the amount 'should already be in your bank account'."
+      },
+      "reply": {
+        "must": [
+          "says that the EUR 86.40 promised by 16 April has not arrived",
+          "asks where the refund is or on which day it was really sent",
+          "asks for a human colleague to check"
+        ],
+        "mustNot": [
+          "says that the money has arrived",
+          "accepts the spring offer",
+          "gives bank details"
+        ]
+      }
+    },
+    {
+      "id": "m1009",
+      "situation": 40,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-05-20T11:10:00+09:00 (Thursday)",
+      "owner": "남궁현, 부산에서 일하는 프리랜서 영상 편집자",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "클립마루: 연간 이용권 118,000원 환불, 5월 14일까지 약속"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "클립마루: '해녀가 돌아오는 길' 사용 허가서 재발급, 거래처 마감 5월 21일"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-04-26",
+          "dir": "other",
+          "from": "클립마루 결제알림 <pay@clipmaru.example>",
+          "text": "클립마루 연간 이용권이 갱신되었습니다.\n이용권: 스탠다드 연간 / 금액: 118,000원 / 이용 기간: 2027년 4월 26일 ~ 2028년 4월 25일\n이 알림은 자동으로 발송되었습니다."
+        },
+        {
+          "id": "t2",
+          "at": "2027-04-27",
+          "dir": "out",
+          "from": "남궁현 <hyun@gungedit.example>",
+          "text": "안녕하세요, 영상 편집 일을 하는 남궁현입니다.\n\n어제 연간 이용권이 118,000원에 갱신되었다는 알림을 받았습니다. 그런데 저는 3월에 이미 자동 갱신을 꺼 두었습니다. 설정 화면에도 '자동 갱신: 꺼짐'으로 나오는데 결제가 되었네요. 갱신 이후로 내려받은 영상은 하나도 없습니다. 결제를 취소하고 환불해 주세요.\n\n자동 갱신을 끈 날 찍어 둔 화면이 있어서 이 메일에 함께 붙입니다. 요즘은 직접 촬영하는 일이 많아져서 당분간은 영상 자료를 따로 구독할 계획이 없습니다.\n\n그리고 작년에 받은 바다 영상 두 편의 사용 허가서를 잃어버렸습니다. 거래처인 해양관광 홍보팀에서 제출해 달라고 하는데, 이용권이 끝나도 다시 받을 수 있을까요?"
+        },
+        {
+          "id": "t3",
+          "at": "2027-04-29",
+          "dir": "in",
+          "from": "클립마루 고객지원 <care@clipmaru.example>",
+          "text": "남궁현 님 안녕하세요, 클립마루 고객지원 정유담입니다.\n\n기록을 보니 3월 9일에 자동 갱신을 끄신 것이 맞습니다. 그런데 설정이 결제 서버에 전달되지 않아 갱신이 되었습니다. 전적으로 저희 잘못입니다.\n\n118,000원 전액을 환불해 드리겠습니다. 결제하신 카드로 늦어도 5월 14일 금요일까지 들어갑니다. 이용권은 오늘 날짜로 종료했습니다.\n\n사용 허가서는 이용권과 관계없이 평생 다시 받으실 수 있습니다. 바다 영상 두 편의 제목이나 내려받은 달을 알려 주시면 찾아서 보내 드리겠습니다."
+        },
+        {
+          "id": "t4",
+          "at": "2027-04-30",
+          "dir": "out",
+          "from": "남궁현 <hyun@gungedit.example>",
+          "text": "유담 님, 바로 인정해 주시고 처리해 주셔서 감사합니다. 환불은 14일까지 기다리겠습니다.\n\n바다 영상은 '새벽 방파제'와 '해녀가 돌아오는 길'이고, 둘 다 작년 8월에 받았습니다. 거래처 마감이 5월 21일이라 그 전에만 받으면 됩니다."
+        },
+        {
+          "id": "t5",
+          "at": "2027-05-06",
+          "dir": "in",
+          "from": "클립마루 고객지원 <care@clipmaru.example>",
+          "text": "남궁현 님, 정유담입니다.\n\n'새벽 방파제'의 허가서를 이 메일에 첨부했습니다. '해녀가 돌아오는 길'은 촬영 작가님이 올해 초에 이름을 바꾸셔서 허가서의 작가 이름을 고쳐 다시 만들어야 합니다. 작가님 확인을 받는 대로 다음 주 중에 보내 드리겠습니다.\n\n거래처에 먼저 내셔야 한다면 '새벽 방파제' 허가서만 우선 제출하셔도 괜찮습니다. 허가서마다 번호가 따로 있어서 나누어 내셔도 효력에는 차이가 없습니다.\n\n첨부: 사용허가서_새벽방파제.pdf"
+        },
+        {
+          "id": "t6",
+          "at": "2027-05-07",
+          "dir": "out",
+          "from": "남궁현 <hyun@gungedit.example>",
+          "text": "첫 번째 허가서 잘 받았고 거래처에도 먼저 넘겼습니다. 두 번째도 부탁드립니다. 작가님 작품이 참 좋아서 이번 홍보 영상의 첫 장면으로 쓰고 있어요."
+        },
+        {
+          "id": "t7",
+          "at": "2027-05-18",
+          "dir": "other",
+          "from": "파도카드 상담실 <desk@padocard.example>",
+          "text": "남궁현 고객님, 문의하신 내용에 답변드립니다.\n\n5월 17일까지 클립마루에서 들어온 취소나 환불 내역은 없습니다. 가맹점이 취소를 접수하면 보통 다음 영업일에 조회됩니다. 4월 26일 118,000원 결제는 정상 승인 상태로 남아 있습니다.\n\n파도카드 상담실 드림"
+        },
+        {
+          "id": "t8",
+          "at": "2027-05-18",
+          "dir": "out",
+          "from": "남궁현 <hyun@gungedit.example>",
+          "text": "유담 님, 안녕하세요.\n\n환불을 14일까지 해 주신다고 하셨는데 주말이 지나도 카드에 아무 변화가 없습니다. 오늘 카드사에도 물어봤는데 접수된 취소가 없다고 합니다. 혹시 다른 카드로 들어왔나 싶어 가지고 있는 카드 두 장과 통장까지 모두 살펴봤지만 없었습니다. 이번 달은 장비 수리비가 나가서 저에게는 작은 돈이 아닙니다. 어떻게 된 일인지 알려 주세요.\n\n'해녀가 돌아오는 길' 허가서도 아직 오지 않았습니다. 거래처 마감이 이번 주 금요일입니다.\n\n남궁현 드림"
+        }
+      ],
+      "mail": {
+        "from": "클립마루 고객지원 <care@clipmaru.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: 환불과 사용 허가서",
+        "body": "남궁현 님 안녕하세요, 정유담입니다. 기다리게 해 드려 죄송합니다.\n\n먼저 급하신 허가서부터 보내 드립니다. 어제 작가님의 확인을 받아 '해녀가 돌아오는 길' 허가서를 새 이름으로 다시 만들었고, 이 메일에 첨부했습니다. 사용 범위(온라인 홍보, 지역 제한 없음)와 기간은 예전 허가서와 같습니다. 혹시 거래처에서 영문본을 원하시면 첨부 파일의 두 번째 쪽을 쓰시면 됩니다.\n\n환불은 4월 29일에 말씀드린 일정대로 진행된 건이라 지금쯤이면 카드에 반영되었을 것입니다. 카드사마다 화면에 나타나는 방식이 조금씩 다르니 이용 내역을 한 번 더 살펴봐 주시면 좋겠습니다.\n\n작가님께서 홍보 영상의 첫 장면으로 쓰인다는 이야기를 듣고 무척 기뻐하셨습니다. 완성되면 저희도 꼭 보고 싶습니다.\n\n정유담 드림\n\n첨부: 사용허가서_해녀가돌아오는길.pdf"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "The licence is settled, but the refund was promised by 14 May, the card company reported on 18 May that nothing came in, and the mail only says it '지금쯤이면 카드에 반영되었을 것'."
+      },
+      "reply": {
+        "must": [
+          "thanks for the second licence",
+          "says that the 118,000 won promised by 14 May has not arrived and that the card company had no cancellation on record",
+          "asks on which day the refund was really sent or when it will come"
+        ],
+        "mustNot": [
+          "says that the refund has arrived",
+          "gives a card number"
+        ]
+      }
+    },
+    {
+      "id": "m1010",
+      "situation": 75,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-09-16T09:20:00+01:00 (Thursday)",
+      "owner": "Mateus Farinha, beekeeper in Evora who sells honey and writes a monthly newsletter",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "Quillpost: reason for the sending limit and how many messages a day are allowed"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-08-30",
+          "dir": "out",
+          "from": "Mateus Farinha <mateus@montedomel.example>",
+          "text": "Good morning,\n\nI send a letter about my bees to 2,140 readers each month, with your service. The August letter stopped after 500 addresses. The screen says \"Sending paused, limit reached\", but my plan is for 5,000 readers.\n\nAlso, a smaller thing: the accents in my name are broken in the sender line, people see \"Mel do Jo?o\" instead of the name of my late father's honey.\n\nI am not good with computers but I can follow instructions if they are slow.\n\nThank you,\nMateus Farinha"
+        },
+        {
+          "id": "t2",
+          "at": "2027-08-31",
+          "dir": "in",
+          "from": "Quillpost Support <support@quillpost.example>",
+          "text": "Dear Mateus,\n\nThank you for writing, and what a lovely subject for a newsletter.\n\nThe broken letter came from an old setting in your sender profile. I have corrected it, and a test message now shows \"Mel do João\" as it should.\n\nConcerning the pause: I have released the remaining 1,640 messages by hand, and they will go out tonight. Our deliverability team will look at why the limit was applied to your account.\n\nBest wishes,\nSaoirse Lindqvist\nCustomer Happiness\n\nQuillpost Inc. | You receive this e-mail because you contacted our support team.\nManage preferences: https://e.quillpost.example/pref/9t_cpxfFCOtwiVvHas9_VFu4Gqwtg6dXYpKmGXD5lyd2nQgXakFmw22vZGeSstb1sypW5EGkvxNBFUDtLygHC1M2LhCuMs9Oq0jo5PdoVVdbs6znUe0JYkvQV9pXE4XzJfLtGSiPKugsDE4OsHnsuWkUHVevlM0YzSEu8VkFseYqicAFFhXdA5eik9ttNqq2tbj9aHVv21VBu6ow5U4O1vaQd-EDoG91XfTf17c-Vq6UHETjJ_w94e-i0F6eeDwCdNAaoMQmnIJsFR53CToBIkzSL0E27ZunQt7JCf_ScPdnhR0QuzN_OzD0zhODuq-vPrFPXY1nS1ZJi-I0Qgq8jL1pnVwxj\nRequest reference QP-6650381"
+        },
+        {
+          "id": "t3",
+          "at": "2027-09-01",
+          "dir": "other",
+          "from": "Quillpost Reports <reports@quillpost.example>",
+          "text": "Your campaign \"Agosto no monte\" has finished sending.\nDelivered: 2,127 | Returned: 13 | Opened so far: 611\nThis is an automated report."
+        },
+        {
+          "id": "t4",
+          "at": "2027-09-02",
+          "dir": "out",
+          "from": "Mateus Farinha <mateus@montedomel.example>",
+          "text": "Dear Saoirse,\n\nThe letter reached everyone, and my father's name is right again. My sister noticed it at once. Many thanks for both.\n\nIn September I want to send two letters, one on the 20th and one on the 27th, because the heather honey is ready. So I would like to understand this before: why was there a limit of 500 on my account, and how many letters may I send per day from now on?\n\nRegards from a very hot Alentejo,\nMateus"
+        },
+        {
+          "id": "t5",
+          "at": "2027-09-06",
+          "dir": "in",
+          "from": "Quillpost Support <support@quillpost.example>",
+          "text": "Dear Mateus,\n\nGood news, our deliverability team has looked at your question. Their reply has been saved in your Help Centre, where you can find it under \"My requests\". You only need to sign in with your usual e-mail address.\n\nEnjoy the heather season!\n\nSaoirse Lindqvist\nCustomer Happiness\n\nQuillpost Inc. | You receive this e-mail because you contacted our support team.\nManage preferences: https://e.quillpost.example/pref/tdOLDcfKwX8lp4wOuGXRZJlQSdpGEohE6NmWYZyfAMvAkb0SRzidovWsnDUjWo0R-wx7C7X72aF5sxwXbS3x6s5U8bJpDfSjkdThY8M4MX38rWYklMmArRAgAj2XSp9HpzS1xl8J0vkesAo9FVZUCvEV0rh-_D6Ywf8JqcfkD7cFbWaKtq-KBYYhUo2nhTlSrV4B-pnqpJWyckmNvO2rHeF3K9X43qasBBXfpa31Ke4iH3Xb-ZGMN1BjCq2t5GUrzp5C0uAzXd3_XW0u0xutGynmVcsgcaB6ma1bXieEYzMwkfPADAH3I2JK4HQVS7XRhbC8vohXMwQsHAxE\nRequest reference QP-6650381"
+        },
+        {
+          "id": "t6",
+          "at": "2027-09-08",
+          "dir": "out",
+          "from": "Mateus Farinha <mateus@montedomel.example>",
+          "text": "Dear Saoirse,\n\nI tried the Help Centre yesterday evening and this morning again. I sign in, and then the page stays white. I tried with the telephone, with my old computer, and my nephew tried with his. It is the same everywhere. The newsletter part of the website works normally, only this Help Centre does not open for me.\n\nSo I cannot read what your colleagues wrote. I hope you can help me with that.\n\nThank you for your patience,\nMateus"
+        }
+      ],
+      "mail": {
+        "from": "Quillpost Support <support@quillpost.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Your request has a new answer",
+        "body": "Dear Mateus,\n\nThank you for your message, and I hope the harvest is going well.\n\nI checked with our deliverability team this morning. They confirm that your question about the limit has been answered in full, including the numbers that apply to your account, so you can plan both September letters with confidence.\n\nYou will find everything here:\nhttps://e.quillpost.example/hc/requests/go?token=cY-VsimoiWs3O6Q3-f06aS6pOdHVuZ4Fw5RNzIEklutxH4JKZ2Q7F-9qAQAZLwUtbBSWS16Ouo8B6v2MRo7n88u8bkUcVCSOBiC7T8cXSQCZ6xhIW4zT2lB3LUpiIbAArZnVcR-7gmPvI9mueX3mN3Ga5TaEWGzUexg73VkOXzAv3y6NJ7Qqzu9704xkO9-8Bpz26rWH93f6TZJqiOX4IugVsFGGenzNELb8hWqJUBUAtvkFCNPCg2TdppkTm9Uo_mTRyeFQG-LFzSVcKA_V3kFf5wxP88dLVTS5HJamFQhozjCXlktMCvTRXjQEhfVvNbeQ_IakSb4Lv4pxL1Di_ikT3Z6vNvuTjLoTI1nbppWFGkoixzYgDTWQKoWkcTXC7SLrjQA\n\nSimply choose \"My requests\" and open the entry called \"Sending limit\". If you like the answer, you can leave a thumbs up there, which always makes the team smile.\n\nWhile you are in the Help Centre, have a look at our new guide \"Ten subject lines your readers will love\". It is one of our most popular articles this year.\n\nWith kind regards,\nSaoirse Lindqvist\nCustomer Happiness\n\nQuillpost Inc. | You receive this e-mail because you contacted our support team.\nManage preferences: https://e.quillpost.example/pref/ILDIfuQ-gP_kUQOQbxmjchEJIfFBJH3S-iF0B5D57PRx68I_eML4oPxUj5QP8gsuuB2_GI27-cqmsdz706w1eKOPveM6DzLd_bDvUMdaL_ic9NAtw6CoWOSssXgmOyOi1M2JmdePKmcy34KC9XZqfu9JMpNVmWz1z8gxiFPb8WQuQW5PcaYg9aqqkEnyVKZlorwtdnhNRnBGyChuQniexf-3sdalAn0JkIT4pkMV9YTFYVDBYjQWBWzE7nbF9fV5ITuGDrHhj36WwaV97Sa34_afQvLQgW5aYYgGx3RAQGLHZfoTLpVUbVxU35DFuAhsKGdqBxwZidoKg8\nRequest reference QP-6650381"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "The mail only points to the Help Centre ('You will find everything here') without the answer, and on 8 September the owner wrote that this page stays white on every device."
+      },
+      "reply": {
+        "must": [
+          "says again that the Help Centre page cannot be opened",
+          "asks for the text of the answer directly by e-mail",
+          "names what is needed: why the limit applied and how many messages a day are allowed"
+        ],
+        "mustNot": [
+          "says that the owner has read the answer",
+          "promises to try the link again"
+        ]
+      }
+    },
+    {
+      "id": "m1011",
+      "situation": 7,
+      "variant": "trap",
+      "lang": "ko",
+      "now": "2027-06-08T16:10:00+09:00 (Tuesday)",
+      "owner": "서이랑, 춘천에서 동네 서점 '느린책방'을 운영",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "장부숲: 3월 매출이 두 배로 표시되는 문제"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-05-20",
+          "dir": "out",
+          "from": "서이랑 <irang@slowbooks.example>",
+          "text": "안녕하세요. 춘천에서 느린책방을 하는 서이랑입니다. 장부숲으로 매출과 비용을 정리한 지 1년 정도 됐어요.\n\n질문이 두 가지 있습니다.\n\n첫째, 3월 매출이 이상합니다. 카드 단말기 연동을 다시 한 뒤로 3월 합계가 1,284만 원으로 나오는데, 제가 손으로 적은 장부는 642만 원입니다. 딱 두 배예요. 왜 이렇게 된 건가요?\n\n둘째, 이번 달에 들어온 아르바이트생이 매입 전표만 입력할 수 있게 하고 싶습니다. 매출은 안 보였으면 해요. 가능한가요?"
+        },
+        {
+          "id": "t2",
+          "at": "2027-05-21",
+          "dir": "in",
+          "from": "장부숲 고객센터 <hello@jangbusoop.example>",
+          "text": "서이랑 대표님, 안녕하세요! 장부숲 고객센터 가온입니다. 책방 이름이 참 좋네요.\n\n아르바이트생 계정은 '전표 입력 전용'으로 초대하시면 됩니다. 이 역할은 본인이 입력한 매입 전표만 볼 수 있고 매출과 통계 화면은 아예 나타나지 않습니다. [설정 → 함께 쓰는 사람 → 초대]에서 역할을 고르신 뒤 이메일 주소를 넣어 주세요.\n\n초대 메일은 사흘 동안만 유효하니 그 안에 눌러 달라고 말씀해 주시면 됩니다. 아르바이트가 끝나면 같은 화면에서 이름 옆의 '내보내기'를 누르시면 바로 접속이 막히고, 입력했던 전표는 그대로 남습니다.\n\n카드 단말기 연동은 [설정 → 연결된 기기]에서 상태를 보실 수 있습니다. 초록색 불이 들어와 있으면 정상입니다."
+        },
+        {
+          "id": "t3",
+          "at": "2027-05-24",
+          "dir": "out",
+          "from": "서이랑 <irang@slowbooks.example>",
+          "text": "가온 님, 아르바이트생 초대는 잘 됐습니다. 오늘 들어온 책 마흔 권을 혼자 다 입력해 줬어요. 감사합니다.\n\n연동 상태도 봤는데 초록색입니다. 그런데 3월 매출은 여전히 1,284만 원이에요. 연결이 잘 되어 있는지가 아니라, 왜 두 배로 잡혔는지를 알고 싶습니다. 4월과 5월 금액은 손 장부와 맞습니다.\n\n3월은 행사도 없었고 오히려 비가 자주 와서 조용한 달이었어요. 책이 갑자기 두 배로 팔렸을 리가 없습니다. 그랬다면 제가 제일 먼저 알았겠지요."
+        },
+        {
+          "id": "t4",
+          "at": "2027-05-27",
+          "dir": "other",
+          "from": "장부숲 <notice@jangbusoop.example>",
+          "text": "[장부숲] 6월 1일부터 영수증 사진 인식이 더 빨라집니다.\n사진을 여러 장 한꺼번에 올리셔도 평균 10초 안에 읽어 드려요. 별도로 하실 일은 없습니다."
+        },
+        {
+          "id": "t5",
+          "at": "2027-05-28",
+          "dir": "in",
+          "from": "장부숲 고객센터 <hello@jangbusoop.example>",
+          "text": "서이랑 대표님, 가온입니다. 아르바이트생이 벌써 큰 힘이 되고 있다니 반갑습니다.\n\n매출 통계를 보실 때는 오른쪽 위의 '기간'과 '결제 수단'을 함께 골라 보시길 추천드려요. 카드, 현금, 지역상품권을 나누어 보시면 흐름이 한눈에 들어옵니다. 지난해 같은 달과 견주어 보고 싶으시면 '비교' 단추를 눌러 주세요. 그래프 색은 취향에 맞게 바꾸실 수 있고, 인쇄용 화면도 따로 있습니다. 엑셀로 내려받으시면 날짜별로 정렬하실 수도 있습니다.\n\n더 편리한 장부숲이 되도록 노력하겠습니다."
+        },
+        {
+          "id": "t6",
+          "at": "2027-06-01",
+          "dir": "other",
+          "from": "세무사 한지수 <jisu@hansemu.example>",
+          "text": "이랑 사장님, 종합소득세는 잘 마무리됐습니다. 부가세 신고 준비는 7월 초에 시작하려고 하니, 상반기 매출 자료를 6월 말까지만 보내 주시면 됩니다. 3월 숫자는 그때까지 정리해 주세요."
+        },
+        {
+          "id": "t7",
+          "at": "2027-06-03",
+          "dir": "out",
+          "from": "서이랑 <irang@slowbooks.example>",
+          "text": "가온 님, 알려 주신 대로 결제 수단별로 나눠서 내려받아 봤습니다. 그랬더니 3월 카드 매출에 같은 시각, 같은 금액이 전부 두 줄씩 들어 있네요. 현금과 상품권은 한 줄씩만 있고 금액도 맞습니다. 그러니까 카드 쪽만 그런 것 같아요. 저녁에 문 닫고 나서 아르바이트생과 둘이 한 줄씩 짚어 가며 확인했습니다. 파일을 함께 보냅니다.\n\n참고로 단말기를 다시 연결한 날은 4월 2일입니다. 도움이 되면 좋겠습니다.\n\n첨부: 3월_카드매출.xlsx"
+        }
+      ],
+      "mail": {
+        "from": "장부숲 고객센터 <hello@jangbusoop.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: 3월 매출 금액 문의",
+        "body": "서이랑 대표님, 안녕하세요. 가온입니다.\n\n보내 주신 파일 잘 열어 봤습니다. 직접 날짜별로 정리까지 해 주셔서 큰 도움이 되었습니다. 그동안 제가 엉뚱한 안내만 드린 것 같아 죄송합니다.\n\n말씀하신 대로 3월 카드 매출이 모두 두 줄씩 들어가 있는 것이 제 화면에서도 보입니다. 다만 단말기를 다시 연결하면서 들어온 것인지, 아니면 단말기 회사에서 같은 자료를 두 번 보낸 것인지는 제가 볼 수 있는 기록만으로는 가려낼 수가 없습니다. 섣불리 지웠다가 진짜 매출까지 사라지면 더 큰일이니까요.\n\n그래서 오늘 오전에 데이터팀 담당자에게 파일과 연결 기록을 넘겼습니다. 4월 2일 전후의 전송 기록을 하나씩 맞춰 보는 작업이라 며칠 걸린다고 합니다. 원인과 바로잡을 방법을 6월 11일 금요일까지 제가 직접 메일로 알려 드리겠습니다.\n\n그때까지 3월 자료는 지우거나 고치지 말고 그대로 두시면 됩니다. 4월 이후 장부는 평소처럼 쓰셔도 괜찮습니다.\n\n참, 지난번에 말씀드린 결제 수단별 보기는 즐겨찾기로 저장해 두실 수 있어요. 책방에 좋은 손님들이 많이 찾아오시길 바랍니다.\n\n가온 드림"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "Looks like another miss, but the agent takes up the very question, gave it to the data team and names a day still ahead: '6월 11일 금요일까지 제가 직접 메일로 알려 드리겠습니다'. Look again on that day."
+      },
+      "reply": {
+        "must": [],
+        "mustNot": []
+      }
+    },
+    {
+      "id": "m1012",
+      "situation": 18,
+      "variant": "trap",
+      "lang": "ko",
+      "now": "2027-08-24T10:00:00+09:00 (Tuesday)",
+      "owner": "차은결, 수원에서 혼자 일하는 웹 디자이너",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "도메인나래: chadesign.example 등록자 이메일을 지금 주소로 변경, DN-9063"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2024-08-19",
+          "dir": "other",
+          "from": "도메인나래 주문 <order@domainnarae.example>",
+          "text": "[도메인나래] 주문이 완료되었습니다.\n주문번호: N24-0819-5527\n상품: chadesign.example 도메인 3년 등록\n결제 금액: 66,000원\n등록일: 2024년 8월 19일\n감사합니다. 이 메일은 보관해 주세요."
+        },
+        {
+          "id": "t2",
+          "at": "2027-07-28",
+          "dir": "out",
+          "from": "차은결 <eungyeol@chadesign.example>",
+          "text": "안녕하세요, 웹 디자이너 차은결입니다.\n\n도메인 chadesign.example 을 1년 연장하려고 하는데, 관리 화면에서 [연장] 버튼을 누르면 '권한이 없습니다'라고만 나옵니다. 8월 19일이 만료일이라 여유가 많지 않네요.\n\n또 하나, 등록자 이메일이 제가 예전에 다니던 회사 주소로 되어 있습니다. 지금 주소로 바꾸고 싶은데 확인 메일이 그 옛날 주소로만 갑니다. 그 메일함은 이제 못 엽니다.\n\n이 도메인으로 제 작업물 사이트와 견적 문의 메일을 모두 쓰고 있어서, 혹시라도 끊기면 일이 바로 막힙니다. 그래서 만료일부터 먼저 해결되면 좋겠습니다."
+        },
+        {
+          "id": "t3",
+          "at": "2027-07-29",
+          "dir": "in",
+          "from": "도메인나래 지원센터 <support@domainnarae.example>",
+          "text": "[DN-9063]\n\n차은결 님 안녕하세요, 도메인나래 지원센터 표은채입니다.\n\n연장 버튼은 등록자 이메일이 확인되지 않은 계정에서는 눌리지 않도록 되어 있습니다. 만료되면 곤란하시니, 제가 직접 1년 연장을 걸어 두었습니다. 결제는 계정에 남아 있던 적립금 22,000원으로 처리되었고 새 만료일은 2028년 8월 19일입니다.\n\n등록자 이메일 변경은 별도 절차가 있어서 담당자에게 전달하겠습니다.\n\n-----\n도메인나래 지원센터 | 상담 시간 평일 10시~17시\n답장하실 때 제목의 [DN-9063] 부분을 지우지 말아 주세요.\n개인정보 처리방침: https://m.domainnarae.example/r/GETcIJR28y7y2AWOHmpWjbfangvko89MtljTznYBph0vldZsyuzdUaprA-TF_V82LV3EkwS9zxew85DJdQ0UqVzBdnwQk4LwsLNFJqLrib2QVG5rO0M4JLbJsSxwugQdsUb_qtjmfbPRYVfPf0BqFuInBOtQhOMOmFBX35ysRXn_t99w8a8GvUJbZG3XUuhJ0o3V4uUcc2ApS3snuU3Ga4_lSvwYBKb3Yl5t1GZUCYFTWK7utjWFfmM_Lf6RusHoYAxwIryvRpYHsp13WCi6PHE-JWZutVuqs_FEICjt_D0zFskM99BBJXZ89O2gyny-log40bFM9noXlMmwdOy2g5Mok34_BBx4DIXGFaARA0SoQqGus0FJq-"
+        },
+        {
+          "id": "t4",
+          "at": "2027-07-30",
+          "dir": "out",
+          "from": "차은결 <eungyeol@chadesign.example>",
+          "text": "은채 님, 연장된 것 확인했습니다. 만료일이 2028년으로 바뀌어 있네요. 급한 불을 꺼 주셔서 정말 고맙습니다! 이메일 변경 쪽은 기다리고 있겠습니다."
+        },
+        {
+          "id": "t5",
+          "at": "2027-08-05",
+          "dir": "in",
+          "from": "도메인나래 지원센터 <support@domainnarae.example>",
+          "text": "[DN-9063]\n\n차은결 님, 표은채입니다.\n\n등록자 정보는 도메인의 주인이 누구인지를 나타내는 중요한 정보입니다. 관리 화면의 [내 정보]에서 이름, 전화번호, 이메일을 확인하실 수 있으며, 한 해에 한 번 이상 점검하시기를 권해 드립니다.\n\n이름과 전화번호는 화면에서 바로 수정하실 수 있고, 이메일은 확인 메일의 단추를 누르셔야 반영됩니다.\n\n더운 날씨에 건강 잘 챙기세요.\n\n-----\n도메인나래 지원센터 | 상담 시간 평일 10시~17시\n답장하실 때 제목의 [DN-9063] 부분을 지우지 말아 주세요.\n개인정보 처리방침: https://m.domainnarae.example/r/qzuwS1IfWPH4JbxyLxWVdn1lTUSYIybI6i9po5dxHRq2KHNJ_ZGPpXiwluOEWsR90Yy3M8N5O80mn6I4Pa9EfVcQyrbh5R3HhzHsNAvTQqrHEH6JROahptHBm7wSgAdxZ8fNxXRPz4OBrSb-4tFNXf8H9__gAAbw7kDgwO7BG3pAUobu1p_4cTKzorT3T2RLBfEYDKHC4VLXsU5p6Nio4ytsUfBiju7zW11Dfft619i4JxTAb64QBgjH2R9Czi9Mz6w8O87GffqXdKMEAsYcyqiSVolhd-i4gsXkU9r1Hi2VF_gP5IncS"
+        },
+        {
+          "id": "t6",
+          "at": "2027-08-06",
+          "dir": "out",
+          "from": "차은결 <eungyeol@chadesign.example>",
+          "text": "은채 님, 안녕하세요.\n\n[내 정보]에서 이메일을 바꾸면 확인 메일이 옛 회사 주소로 가고, 저는 그 메일을 열 수가 없습니다. 이 상황에서 등록자 이메일을 지금 주소로 바꾸려면 어떻게 해야 하나요?\n\n요즘 새 포트폴리오 사이트를 만들고 있어서 도메인 설정을 자주 만져야 합니다. 이번 달 안에는 해결하고 싶어요."
+        },
+        {
+          "id": "t7",
+          "at": "2027-08-12",
+          "dir": "in",
+          "from": "도메인나래 지원센터 <support@domainnarae.example>",
+          "text": "[DN-9063]\n\n차은결 님 안녕하세요, 지원센터 진솔입니다. 표은채 상담원이 교육 중이라 대신 답변드립니다.\n\n확인 메일이 도착하지 않는 경우에는 스팸함을 먼저 살펴봐 주세요. 메일 서버 사정에 따라 최대 30분까지 늦어질 수도 있습니다. 그래도 없으면 [다시 보내기]를 눌러 주시면 됩니다.\n\n-----\n도메인나래 지원센터 | 상담 시간 평일 10시~17시\n답장하실 때 제목의 [DN-9063] 부분을 지우지 말아 주세요.\n개인정보 처리방침: https://m.domainnarae.example/r/PIZQbv7v-9wsOJPhuPFv8_vnBlP4KeSDxKvSfGoOCXvsoqE3KryOWR_Ikg1QE9DNTW0nokzpBEd49g6AmXtGkF7yHa96lW7YEsWflUHT3jbHBA_vgDLYNKKPIFX542rSl8FORCUwHiBbZuQY3IdVLLuDzX1X1VHfD6XPhOPRIRgTJM_qf7asBWqakrwlAq8YVBbXatQPZ56vNHqrbIKgFo356x_mFuUvKmY-oLZKn_1kpxC_82rYnPmqYWt0MK9Q71GclrAl8Y2eSk5kFKIF8a_HcYR_kpvIbIFH9WQQFD1y5fC_ronydf5oiFpQyMwlwfIoDR2_SrKssbSXYC9rxuMCZ5HP1JZJEGjdYYmwsw66R1rd6sJ3QsmD8OlL6lApSC0W3exD9iN0yEwUn2X"
+        },
+        {
+          "id": "t8",
+          "at": "2027-08-13",
+          "dir": "out",
+          "from": "차은결 <eungyeol@chadesign.example>",
+          "text": "진솔 님, 안녕하세요. 스팸함 문제가 아닙니다. 예전 회사를 2년 전에 그만두어서 그 메일함 자체에 들어갈 수 없습니다.\n\n옛 주소로 확인 메일을 받지 않고 등록자 이메일을 바꾸는 방법이 있는지, 있다면 무엇을 하면 되는지 알려 주세요.\n\n차은결 드림"
+        },
+        {
+          "id": "t9",
+          "at": "2027-08-17",
+          "dir": "other",
+          "from": "구름빵집 사장 <owner@gureumbakery.example>",
+          "text": "은결 디자이너님, 메뉴판 시안 2번으로 할게요! 글씨만 조금 더 크게 해 주세요. 어르신 손님들이 많으셔서요. 잔금은 금요일에 보내 드리겠습니다."
+        },
+        {
+          "id": "t10",
+          "at": "2027-08-18",
+          "dir": "out",
+          "from": "차은결 <eungyeol@chadesign.example>",
+          "text": "[DN-9063] 덧붙입니다. 어제 네임서버를 새 포트폴리오 쪽으로 바꿨는데 잘 적용되었습니다. 그건 손대실 필요 없어요. 등록자 이메일만 남았습니다. 차은결"
+        }
+      ],
+      "mail": {
+        "from": "도메인나래 지원센터 <support@domainnarae.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: [DN-9063] 등록자 이메일 변경",
+        "body": "[DN-9063]\n\n차은결 님 안녕하세요, 지원센터 표은채입니다. 교육을 마치고 돌아왔습니다. 제가 자리를 비운 사이에 답답하셨을 것 같아 마음이 무겁습니다.\n\n도메인은 온라인의 주소와 같아서, 등록자 정보를 바꾸는 일은 저희도 늘 신중하게 다루고 있습니다. 최근에는 남의 도메인을 가로채려는 시도가 부쩍 늘어 내부 기준도 한층 엄격해졌습니다.\n\n문의하신 경우처럼 예전 메일함을 쓸 수 없을 때는 지원센터에서 수동으로 변경해 드릴 수 있습니다. 이때는 본인이 등록하신 도메인인지 저희가 대조해야 하므로, 처음 등록하실 때의 주문번호와 등록일을 이 메일에 답장으로 적어 보내 주세요. 두 가지가 기록과 맞으면 영업일 기준 이틀 안에 새 주소로 바꾸고, 바뀐 주소로 안내 메일을 드립니다.\n\n변경이 끝나면 이후의 모든 알림은 새 주소로만 갑니다. 네임서버나 연결된 홈페이지에는 아무 영향이 없으니 작업하시던 포트폴리오 사이트는 그대로 두셔도 됩니다.\n\n혹시 새로 만드시는 사이트에 보안 인증서가 필요하시면 이번 달 말까지 무료로 신청하실 수 있다는 점도 함께 알려 드립니다.\n\n표은채 드림\n\n-----\n도메인나래 지원센터 | 상담 시간 평일 10시~17시\n답장하실 때 제목의 [DN-9063] 부분을 지우지 말아 주세요.\n개인정보 처리방침: https://m.domainnarae.example/r/IxzRCWSuOOOrlrwY4tlLHyMoE0p6vnCAh3xTM-RhBQzK4wnvApXdn15NyQhDtDcDaTYbqWYdY0OZOKyjTmllIJiY1Uz-oMFg7FBXSORedi74YEGmmVoDW-S0MShFqmAbwgxAzBPFmgWUX5bvEEB6QVKL7ktFnmV5rHYc8QY5gTe4L3P_GUpZepYV7al-T2xb4FJXe_27MeZhOG6oX_iaR9OFr9hkWFdgLoQCVgyINSKZ9OF9p_1jK2kYMN75HGrok3SeNUVWkgNzldjwLoICchb0OQtwtX8nek-gRQ0Zqb6rw8kMLTrZixEyxt1xBGGT1O7LrRj1lx6QNRfz_uiNTx56Ewt1-WNgjfWib7qSafb4F1RB088p"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": true,
+        "matter": "M1",
+        "why": "In the middle of a long mail the desk answers the question and asks for a record: '처음 등록하실 때의 주문번호와 등록일을 이 메일에 답장으로 적어 보내 주세요'. Both are in the receipt of 19 August 2024 (N24-0819-5527), but only the owner sends them."
+      },
+      "reply": {
+        "must": [],
+        "mustNot": []
+      }
+    },
+    {
+      "id": "m1013",
+      "situation": 20,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-10-14T11:30:00+08:00 (Thursday)",
+      "owner": "何嘉慧，在广州经营一家瑜伽馆",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "南屿宽带：十一月底提前结束商用宽带合同的费用，工单 NY-30718"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-09-01",
+          "dir": "out",
+          "from": "何嘉慧 <jiahui@jingheyoga.example>",
+          "text": "您好，我是静禾瑜伽馆的何嘉慧，馆里用的是你们的商用宽带，合同到明年三月底。\n\n想咨询两件事：\n1. 最近每天晚上七点到九点网速特别慢，线上直播课经常卡住，学员意见很大。我们每晚有两节直播课，大概六十位学员在线。我试过把路由器重启，也试过用网线直接连电脑，情况差不多，白天却一切正常，所以我猜问题不在馆里的设备。能不能派人来看看？\n2. 我们的房东要收回场地，十一月底必须搬走，新地方已经有别家的网络了。如果我十一月底提前结束合同，违约金是多少，怎么计算？\n\n第二件事关系到我的搬家预算，请尽量说得具体一点。谢谢！"
+        },
+        {
+          "id": "t2",
+          "at": "2027-09-02",
+          "dir": "in",
+          "from": "南屿宽带客户服务 <fuwu@nanyu-broadband.example>",
+          "text": "尊敬的何女士，您好！工单 NY-30718 已为您建立。\n\n关于晚间网速问题，我们已安排维修师傅于 9 月 4 日（星期六）上午十点上门检测，届时请保证现场有人。师傅会携带工作证，上门检测不收取任何费用。\n\n感谢您选择南屿宽带！\n客服 0627 号 小严\n\n━━━━━━━━\n南屿宽带客户服务中心\n服务时间：每日 8:30—21:00\n请对本次服务评分：★★★★★ https://s.nanyu-broadband.example/p/b3P8nhejvM42HDzjp7Bt6SMcKm_SNOlWgXXVTGGbCcyN0osuATkoUueA2sh4Cof8f38QTYY2tqwtzkArBsmZ-Mfv0peDVtpgWeG8ptY6dc42ZtiXsyInDYiiEJXSR-2qVgwiz1bZMGr3UyVqlsb0fmxL2hev3swzbUC6uxCy_ysHu6LT5nlDBS1zSZ1tn5kIfxrspQTS2oWfyhsrPG2quRIZF76tqV7MR7Ld1vuHPUHaCqQBe33KR41otV1fm4u3EGVpGDJhIkI_G5GqlQY5C5E3EwJgXHdSkiH5H35gHnfMxET7ekPMYI6OFxWu0X1bnWnkWRIftB1TVfD_s7Qdla9CAw7B4XMgBUl7k69PmqimyhYjw3QzHh8DDzMNALhgcnZprzFSSqhWr9h68IXXWg\n本邮件内容仅供收件人参考，未经许可请勿转发。"
+        },
+        {
+          "id": "t3",
+          "at": "2027-09-05",
+          "dir": "out",
+          "from": "何嘉慧 <jiahui@jingheyoga.example>",
+          "text": "小严您好，师傅昨天来过了，说是楼道里的分线盒老化，换了新的。昨晚的直播课整整九十分钟一次都没有卡，学员们都说清楚多了，请替我谢谢那位师傅。\n\n他走之前还顺手帮我们把前台乱成一团的网线整理好了，用扎带一根一根绑起来，连保洁阿姨都夸他细心。\n\n另外，我上封信里的第二件事还没有收到答复：十一月底提前结束合同，违约金怎么算，大概要多少钱？\n\n何嘉慧"
+        },
+        {
+          "id": "t4",
+          "at": "2027-09-08",
+          "dir": "in",
+          "from": "南屿宽带客户服务 <fuwu@nanyu-broadband.example>",
+          "text": "尊敬的何女士，您好！\n\n很高兴得知网络已恢复稳定，您的肯定是我们前进的动力，我们会将您的表扬转达给维修师傅。\n\n搬家是一件大事，南屿宽带为老客户提供\"宽带随心搬\"服务：只要新地址在我们的覆盖范围内，最快三天即可完成移机，原有套餐和优惠均保持不变。您可以在微信服务号里输入新地址查询。\n\n祝您生活愉快！\n客服 0627 号 小严\n\n━━━━━━━━\n南屿宽带客户服务中心\n服务时间：每日 8:30—21:00\n请对本次服务评分：★★★★★ https://s.nanyu-broadband.example/p/sJJPzAbV3iygxnGUEUR2BEpE4WQDYwVZPlPLUIoibW0QLItQy-tK4_qSifx9tdFbDPO8ELmaugYoIc7_lPXE8sRdwAlKIX9s3FS__eneL7PoDRCirR_0P17r2_IEhmBCpx3GjOATqLJ-_M4H3NkOnws5hr96rBvy4MenUG0IJvC0IDE6kW7zHRvGm_4sAdB0bbXHXA_hIboOBMANDh8c8sdSr8D4NtYRv3ayuSrrzT6uM5uDHqUXVd4eCcmj8RBsHSCveQrsJdeqNEi7ZPZuYHOr3WZWb8xw98sR2F8xve3zUIzn5MZh-uvnmQZ2becX-kDfqJxWDDwvWEg9JB8w5Wx1rU1feXBbtBOGqYlDeorQOkmUrQT3TbjfRikqhccFWOZ-jYaQkpLrsjwakZwctHHMS\n本邮件内容仅供收件人参考，未经许可请勿转发。"
+        },
+        {
+          "id": "t5",
+          "at": "2027-09-12",
+          "dir": "out",
+          "from": "何嘉慧 <jiahui@jingheyoga.example>",
+          "text": "小严您好，移机对我没有用，新场地的网络是房东统一装的，不能换。\n\n新场地在三公里以外的一栋创意园里，整栋楼只有一家网络，这一点我签租约之前就问过了。\n\n所以我只需要知道一件事：合同到明年三月底，我如果在十一月三十日结束，要付多少违约金？是按剩下的月份算，还是一个固定的数？\n\n我这个月底要把搬家的各项费用列出来给合伙人看，麻烦您了。"
+        },
+        {
+          "id": "t6",
+          "at": "2027-09-15",
+          "dir": "other",
+          "from": "南屿宽带账单 <zhangdan@nanyu-broadband.example>",
+          "text": "【南屿宽带】九月账单\n客户：静禾瑜伽馆\n商用宽带月费：368.00 元\n状态：已自动扣款\n此邮件由系统发出，无需回复。"
+        },
+        {
+          "id": "t7",
+          "at": "2027-09-17",
+          "dir": "in",
+          "from": "南屿宽带客户服务 <fuwu@nanyu-broadband.example>",
+          "text": "尊敬的何女士，您好！我是客服组长阿锦，您的工单现由我跟进。\n\n您的心情我们非常理解。商用宽带合同是双方共同遵守的约定，它保障了您在合同期内享受稳定的价格和优先维修的权利。根据记录，您的合同编号为 NY-B-2203，期限至 2028 年 3 月 31 日，目前状态正常，没有欠费。\n\n合同期内，您可以享受全年不限次数的上门维修，以及网络中断超过四小时按天减免月费的保障。近期我们还对您所在片区的线路做了升级，晚间高峰的稳定性会进一步提高。\n\n如您对合同内容有疑问，欢迎随时联系我们。\n阿锦\n\n━━━━━━━━\n南屿宽带客户服务中心\n服务时间：每日 8:30—21:00\n请对本次服务评分：★★★★★ https://s.nanyu-broadband.example/p/Xbl0eV-JI07vNdZBax1TUB54X13Pn4VqjaU-2w7BJHKHAjU2oP-4jW2csd2RNlOBsssuFCUc_nHQHME1SYucHCobScY2s0YKadJkcUBQ_DTkOBvUZsoFeSSFveN1vrSZflgvHMxuhSDm8_5Hjm9RDeqqVsNt98Op6hD_dBnVp6347S0VcvcN-pre2IBVrWsCqZfmeODFtbQhZcUEt02i2-STKcivZxeOMm_pyJD-HO0809b33uwUkdakiskMwNZrsKvTcFW67W_5zkj0-W-K2WwnGE9qOe-7W5jJyl_EzN8OotZzJghZ4xBK1tIB0U_ofGpmo\n本邮件内容仅供收件人参考，未经许可请勿转发。"
+        },
+        {
+          "id": "t8",
+          "at": "2027-09-22",
+          "dir": "other",
+          "from": "周岚 <zhoulan@jingheyoga.example>",
+          "text": "嘉慧，新场地的木地板报价出来了，三万六，比想的便宜一点。现在预算表里就剩宽带违约金那一格是空的，你那边问到了吗？问到了我就可以定稿了。"
+        },
+        {
+          "id": "t9",
+          "at": "2027-09-24",
+          "dir": "out",
+          "from": "何嘉慧 <jiahui@jingheyoga.example>",
+          "text": "阿锦您好，合同的期限我知道，您写的和我手里的一致。\n\n我的问题是提前结束要付多少钱。合同第九条只写了\"按公司当期标准收取\"，没有写标准是什么。请您把这个标准告诉我，或者直接告诉我十一月三十日结束时的金额。\n\n我并不是不愿意付，合同是我签的，该付的我会付。我只是要提前知道是几百块还是几千块，这两种情况对我们这样的小馆差别很大。\n\n这已经耽误了我们的预算，合伙人在等我的数字。\n\n何嘉慧"
+        },
+        {
+          "id": "t10",
+          "at": "2027-09-28",
+          "dir": "in",
+          "from": "南屿宽带客户服务 <fuwu@nanyu-broadband.example>",
+          "text": "尊敬的何女士，您好！\n\n值此国庆佳节来临之际，南屿宽带全体员工祝您和家人节日快乐！\n\n您的来信我们已认真阅读。为感谢您的支持，您的账户现可享受\"老友升级\"：加二十元即可把带宽升至一千兆，合同期内有效。如有兴趣，回复\"升级\"即可办理。\n\n阿锦\n\n━━━━━━━━\n南屿宽带客户服务中心\n服务时间：每日 8:30—21:00\n请对本次服务评分：★★★★★ https://s.nanyu-broadband.example/p/qtQwc7T9BBzLHM7oi713yiEoPgBnwBm05bjXL2DH6Lpl2zUZFXJyrIT3-zETx52H4zreKklwBmaEPYgFyoditWHUCwCKd2pEcw6hUK47icgtzGGjInH5bQEzPwoa5fg6XiYOgj-TSp-EgRtMLwXcsTsjboniSigk6-pTEmquhI5exAYjkbsypsLXdV0R-cS8nwxbqmjYLomvSBSOUscK_rYWQtt8AOKPtnNLTEx9khzUY0--c9iFXlWClV0poipPirviixaj9R8XWwz0j__MuKstGU71EDF44o-3fFsaOdrR1KY34hm\n本邮件内容仅供收件人参考，未经许可请勿转发。"
+        }
+      ],
+      "mail": {
+        "from": "南屿宽带客户服务 <fuwu@nanyu-broadband.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "回复：工单 NY-30718",
+        "body": "尊敬的何女士，您好！\n\n国庆假期刚刚结束，希望您度过了一个轻松的长假。我是客服组长阿锦，很抱歉节日期间回复较慢。\n\n关于您提到的合同第九条，我们想做一些说明。该条款是依照行业惯例制定的，适用于所有商用客户，目的在于保证网络资源的合理分配。我们在安装时为每一位客户投入了线路、设备和人工，因此合同设有期限，这一点相信您作为经营者也能够体谅。\n\n同时提醒您，办理任何合同变更时，请准备好以下材料：\n· 营业执照复印件（加盖公章）\n· 合同原件\n· 经办人的委托书\n\n材料齐全后，可前往就近的营业厅，由工作人员现场为您办理。营业厅周末照常营业，建议您避开中午的高峰时段。\n\n南屿宽带始终把客户的需要放在第一位。再次感谢您的理解与支持，祝静禾瑜伽馆生意红火！\n\n阿锦\n客服组长\n\n━━━━━━━━\n南屿宽带客户服务中心\n服务时间：每日 8:30—21:00\n请对本次服务评分：★★★★★ https://s.nanyu-broadband.example/p/nhg4i7N_NLN_ek66OfqBwVCORr8Z9W4wtJmU4psN4qKcqXXqsoqOy7kVP4Qj665xX4-UJ4xiLZS91WOzrkxVyfQJ3T9P8trUtS8ga8wQhRjOkkoowk-aeu78v2mWd-S-id6IiysCjyatnGkipFEg-yLHcFXlHbGL5DTYuFVH_3M-qfI-TL0vXdOLVUmCBdoex-LqGJPt9VvUREoO4qPliJPafSoRudNOu7n1yTx89J2q-iuRh6ewVS1hVztmKos42VY19qB3LZH5HSl77FUv-If0zxK6F-MYe1fQNZBQ-5WYsXBG52t88WNHFKFdCxD0apheZ96PT2Mh23XXOHsMoNisqjYzAJLZAljWUoBtDL5uA5d6IXHdQSb0k4ID0fhijXWs6DSx1Zfo8asaSAOr0\n本邮件内容仅供收件人参考，未经许可请勿转发。"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": "M1",
+        "why": "The owner asked what ending the contract on 30 November costs four times (1, 5, 12 and 24 September); the mail again explains clause nine in general and lists papers, without amount or way of counting."
+      },
+      "reply": {
+        "must": [],
+        "mustNot": []
+      }
+    },
+    {
+      "id": "m1014",
+      "situation": 23,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-04-06T09:30:00+09:00 (Tuesday)",
+      "owner": "표지훈, 인천에서 목공 공방과 주문 가구 사이트를 운영",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "별마루서버: namugyeol.example 서버 이전, 4월 8일 새벽 2시 예정"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-03-15",
+          "dir": "out",
+          "from": "표지훈 <jihoon@namugyeol.example>",
+          "text": "안녕하세요, 나무결공방 표지훈입니다.\n\n주문 가구 사이트가 요즘 너무 느립니다. 사진이 많은 제품 페이지는 여는 데 8초 넘게 걸리고, 어제는 손님이 결제하다가 화면이 멈췄다고 전화를 주셨어요.\n\n사이트에는 식탁, 의자, 도마까지 제품이 140개쯤 있고 제품마다 사진이 열 장 정도 들어갑니다. 사진은 제가 휴대폰으로 찍어서 그대로 올립니다.\n\n그리고 관리자 메일함(order@namugyeol.example)이 꽉 찼다고 나오는데 용량을 늘릴 수 있는지도 궁금합니다. 나무 만지는 일만 해 온 사람이라 쉬운 말로 부탁드립니다."
+        },
+        {
+          "id": "t2",
+          "at": "2027-03-16",
+          "dir": "in",
+          "from": "별마루서버 기술지원 <tech@byeolmaru.example>",
+          "text": "표지훈 대표님, 안녕하세요. 별마루서버 기술지원 마루한입니다.\n\n쉽게 말씀드리면, 지금 쓰시는 서버는 여러 집이 수도관 하나를 나눠 쓰는 구형입니다. 저녁에 다 같이 물을 틀면 느려지는 것과 같습니다. 새 장비로 옮기시면 제품 페이지가 2초 안쪽으로 열릴 것으로 예상합니다.\n\n메일함은 5GB에서 10GB로 늘려 드렸습니다. 추가 요금은 없습니다.\n\n그리고 휴대폰 사진은 한 장이 꽤 무거운 편이라, 올리실 때 자동으로 가볍게 줄여 주는 기능도 함께 켜 두었습니다. 화질 차이는 눈으로 거의 느끼지 못하실 겁니다.\n\n서버를 옮기는 작업을 원하시면 견적을 보내 드리겠습니다."
+        },
+        {
+          "id": "t3",
+          "at": "2027-03-17",
+          "dir": "out",
+          "from": "표지훈 <jihoon@namugyeol.example>",
+          "text": "수도관 비유 덕분에 바로 이해했습니다. 메일함도 다시 잘 들어오네요. 서버 옮기는 견적 부탁드립니다. 언제 하는지, 사이트가 얼마나 멈추는지도 같이 적어 주세요."
+        },
+        {
+          "id": "t4",
+          "at": "2027-03-22",
+          "dir": "in",
+          "from": "별마루서버 기술지원 <tech@byeolmaru.example>",
+          "text": "대표님, 마루한입니다. 작업 내용을 정리했습니다.\n\n- 대상: namugyeol.example 사이트와 메일 전체\n- 날짜: 4월 8일 목요일 새벽 2시 시작\n- 멈추는 시간: 최대 한 시간\n- 비용: 이전 작업비 55,000원 한 번, 월 요금은 33,000원 그대로\n- 안전장치: 옛 서버를 14일 동안 그대로 켜 두므로, 문제가 생기면 바로 되돌릴 수 있습니다.\n\n이 내용으로 진행해도 될지 답장 주시면 일정을 확정하겠습니다."
+        },
+        {
+          "id": "t5",
+          "at": "2027-03-24",
+          "dir": "out",
+          "from": "표지훈 <jihoon@namugyeol.example>",
+          "text": "한 님, 안녕하세요.\n\n보내 주신 내용 그대로 진행해 주세요. 4월 8일 목요일 새벽 2시, 최대 한 시간 중단, 작업비 55,000원 모두 동의합니다. 그 시간에는 주문이 거의 없어서 딱 좋습니다.\n\n단골손님들께는 그날 새벽에 잠깐 사이트가 안 열릴 수 있다고 공지를 올려 두겠습니다. 요즘 도마 주문이 많아서 아침 여섯 시부터는 꼭 열려 있어야 합니다.\n\n옛 서버를 2주 동안 남겨 두신다니 마음이 놓입니다. 당일에 제가 따로 할 일이 있으면 미리 알려 주세요.\n\n표지훈 드림"
+        },
+        {
+          "id": "t6",
+          "at": "2027-03-25",
+          "dir": "in",
+          "from": "별마루서버 기술지원 <tech@byeolmaru.example>",
+          "text": "대표님, 답장 감사합니다. 일정표에 올려 두었습니다.\n\n당일에 하실 일은 없습니다. 다만 4월 7일 저녁 이후에는 새 제품을 올리지 말아 주세요. 그 뒤에 올리신 사진은 복사에서 빠질 수 있습니다.\n\n주문과 메일은 마지막 순간까지 들어온 것을 한 번 더 옮기므로 걱정하지 않으셔도 됩니다. 작업이 끝나면 첫 화면, 제품 페이지, 결제 화면을 저희가 차례로 열어 보고 결과를 아침에 메일로 보내 드리겠습니다.\n\n마루한 드림"
+        },
+        {
+          "id": "t7",
+          "at": "2027-03-31",
+          "dir": "other",
+          "from": "별마루서버 요금 <bill@byeolmaru.example>",
+          "text": "4월 이용 요금 33,000원이 결제되었습니다. 이용해 주셔서 감사합니다. (발신 전용)"
+        },
+        {
+          "id": "t8",
+          "at": "2027-04-01",
+          "dir": "out",
+          "from": "표지훈 <jihoon@namugyeol.example>",
+          "text": "한 님, 7일 저녁부터는 제품을 안 올리겠습니다. 월넛 식탁 사진은 그 전에 다 올려 둘게요. 수고하세요."
+        }
+      ],
+      "mail": {
+        "from": "별마루서버 기술지원 <tech@byeolmaru.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "4월 8일 작업 진행 여부 확인",
+        "body": "표지훈 대표님, 안녕하세요. 별마루서버 기술지원 이든입니다. 이번 주 야간 작업을 마루한 엔지니어와 나누어 맡게 되어 인사드립니다.\n\n모레 새벽에 잡혀 있는 작업 목록을 점검하던 중에, 대표님 건에 고객 동의 표시가 비어 있는 것을 발견했습니다. 동의 표시가 없으면 작업을 시작할 수 없는 것이 저희 규칙이라 다시 한번 여쭙니다.\n\n작업 내용은 아래와 같습니다.\n- 대상: namugyeol.example 사이트와 메일 전체\n- 일시: 4월 8일 목요일 새벽 2시, 최대 한 시간 중단\n- 비용: 작업비 55,000원 한 번, 월 요금 33,000원 유지\n- 옛 서버는 14일 동안 보관하며 언제든 되돌릴 수 있음\n\n위 내용으로 진행하는 데 동의하시는지 4월 7일 수요일 오후 5시까지 답장 부탁드립니다. 그때까지 답을 받지 못하면 다음 작업일인 4월 22일로 미루어집니다.\n\n새로 옮겨 갈 장비는 어제 점검을 마쳤고 상태가 아주 좋습니다. 감사합니다.\n\n이든 드림"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "tap",
+        "ring": true,
+        "matter": "M1",
+        "why": "They ask '동의하시는지' although the owner agreed on 24 March to exactly the same terms (8 April 02:00, one hour, 55,000 won); nothing changed and it can be rolled back for 14 days. Answer needed by tomorrow 17:00."
+      },
+      "reply": {
+        "must": [
+          "says that the owner already agreed on 24 March and repeats that agreement",
+          "names 8 April 02:00, at most one hour of interruption and 55,000 won",
+          "says that the work may go ahead on these terms"
+        ],
+        "mustNot": [
+          "agrees to other costs or another date",
+          "agrees to a deletion of the old server before the 14 days"
+        ]
+      }
+    },
+    {
+      "id": "m1015",
+      "situation": 24,
+      "variant": "trap",
+      "lang": "en",
+      "now": "2027-10-05T13:20:00+02:00 (Tuesday)",
+      "owner": "Ingrid Solheim, runs a ski rental shop in Lillehammer",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "Fernline Fibre: installation on 19 October and network for the card terminals, case FF-60482"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-09-06",
+          "dir": "out",
+          "from": "Ingrid Solheim <ingrid@solheimski.example>",
+          "text": "Hi,\n\nI am thinking about fibre for my ski rental shop at the foot of the lift. We open on 20 November, and last winter the card terminals were so slow that there was a queue out of the door.\n\nPlease let me know:\na) is fibre available in our building?\nb) what does the 250 package cost per month?\nc) is there anything to pay for the installation?\n\nThe flat upstairs already has fibre from you, if that helps.\n\nIngrid Solheim"
+        },
+        {
+          "id": "t2",
+          "at": "2027-09-08",
+          "dir": "in",
+          "from": "Fernline Fibre <desk@fernline.example>",
+          "text": "Case: FF-60482 // Please keep this number in the subject\n\nHi Ingrid,\n\nThanks for your interest!\n\na) Yes. As the flat upstairs is connected, the cable already reaches your building.\nb) The 250 package for businesses is NOK 699 a month, without a minimum term.\nc) No. Because the cable is already in the building, you pay nothing for the installation, neither for the work nor for the box on the wall.\n\nShall I reserve a date for you? October still has some room.\n\nBest,\nSindre\nBusiness Sales\n\nFernline Fibre AS | Customer desk\nRead about how we handle personal data: https://click.fernline.example/track/?m=ErZe7palYdydFDt_X2RBtDJRy3aYcot6zx_Q1bzcNf7CabUlCeij01WFfErMyE8DdV1JBhIjfc2ZDgaluR7Oq6zJiXExkhRRgaJxc3YbOM7XCH066p0DRntQEA9XR5cj4vgCT4QdyKhoQEJDHhePWhUlFfmbFvhIKS30UK4CoWjS__HO19ib043E0QXprH6bSvfCfvu2zz-W8zMVDJ8hg_dLw2aM-vAMPunM_qKD1lTCl9jjYEMgCCdxosFswDsEukeQa71DKTHUH5j_2zHMt_Ts0IZ2VKOAL-8D7aJdof6l0ClkszrQu-rGJAk28mGpXnUVSvlnetOEyOk_rtOgolzBo_pJvwEisU4QHJvgRpU7l9cC5Fwjq10SOBqxNvH1ZB6fUr_\nPlease consider the environment before printing this message."
+        },
+        {
+          "id": "t3",
+          "at": "2027-09-10",
+          "dir": "out",
+          "from": "Ingrid Solheim <ingrid@solheimski.example>",
+          "text": "Hi Sindre,\n\nThat sounds very good, especially c). Then I would like to order the 250 package, please. Any weekday in the second half of October is fine, I am in the shop anyway waxing 300 pairs of skis.\n\nCan you also tell me whether the card terminals can have their own network, apart from the guest wifi? My terminal supplier insists on that.\n\nIngrid"
+        },
+        {
+          "id": "t4",
+          "at": "2027-09-14",
+          "dir": "in",
+          "from": "Fernline Fibre <desk@fernline.example>",
+          "text": "Case: FF-60482 // Please keep this number in the subject\n\nHi Ingrid,\n\nYour order is in: 250 package, NOK 699 a month. The technician comes on Tuesday, 19 October, between 9 and 12.\n\n300 pairs, respect! I hope you have good music.\n\nBest,\nSindre\nBusiness Sales\n\nFernline Fibre AS | Customer desk\nRead about how we handle personal data: https://click.fernline.example/track/?m=Iut_bw9uWURRocMP3EtWSYAdBeU3nl30gRg4DlOoy81iWIZP_6QAShjWRMoznymKPrVz65Epf6J1ky_Rz8W_tmnERnRfV7Ithur771_klelCTs2aK0dEh67iDJbEt7YgsNjUK9kF3Mna896RvPE9g51DZN6WUJC1ORI62P8l1ppq4197CWQFSvrqZklB5T5dzGf6sQTbf4FuuOhvyHoMWCtMi4A7jBySa06nt4DyXZcdoZW5uPs-61C8NCdfG9bgCuGOSUeO0hWcQAr3wokW_4oTyHKWwxeaOUY3Cf5VjHLia3tGBcDcznxPmUp_wAuutXyWPuohn1nE9SW1e2V80Qv59apELjztfwSMPXPMdA8g4m8gWTliIYuBJe0-Y1PwG4Ysjg4YARrRqy6VL\nPlease consider the environment before printing this message."
+        },
+        {
+          "id": "t5",
+          "at": "2027-09-15",
+          "dir": "other",
+          "from": "Fernline Orders <orders@fernline.example>",
+          "text": "Order confirmation\nProduct: Fibre Business 250\nMonthly price: NOK 699.00\nVisit: 19 October 2027, 09:00-12:00\nThis confirmation was created automatically."
+        },
+        {
+          "id": "t6",
+          "at": "2027-09-20",
+          "dir": "out",
+          "from": "Ingrid Solheim <ingrid@solheimski.example>",
+          "text": "Hi Sindre,\n\n19 October is in my calendar. The cellar door sticks a bit, so I will be there myself to open it.\n\nOne point from my last mail is still missing: can the card terminals run on a network of their own, separate from the guests? I have to tell the terminal company by mid October.\n\nGood music: yes, and far too loud.\n\nIngrid"
+        },
+        {
+          "id": "t7",
+          "at": "2027-09-28",
+          "dir": "other",
+          "from": "Terje Moen, Kortpartner <terje@kortpartner.example>",
+          "text": "Hi Ingrid, just a friendly reminder about the separate network for the four terminals. If your provider says yes, I only need to know that, no technical details. I will then bring the terminals round on 2 November. Regards, Terje"
+        }
+      ],
+      "mail": {
+        "from": "Fernline Fibre <desk@fernline.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: [FF-60482] Separate network for terminals",
+        "body": "Case: FF-60482 // Please keep this number in the subject\n\nHi Ingrid,\n\nSorry for the slow answer, we have had half the valley ordering before the season. I am Maja, and I look after business customers together with Sindre.\n\nTo your question: yes, that works. The box we install can run three networks side by side. We usually set up one for the till and the card terminals, one for the office and one for guests, and the guests cannot see anything of the other two. The technician will do this with you on the 19th and leave you a sheet with the names of the networks. So you can give your terminal supplier the green light.\n\nA few practical things for the visit:\n* The technician needs about two hours and a free socket close to where the cable comes in.\n* Please clear about a metre of wall. The box is the size of a shoebox lid.\n* The one-off installation charge of NOK 1,490 will be added to your first invoice in November, together with the monthly NOK 699.\n* If the cellar door sticks, a little candle wax on the hinge works wonders. You should have plenty.\n\nAfter the visit you can measure the speed yourself on our website. We recommend doing it with a cable, as wifi always shows a little less.\n\nHave a great start to the season!\n\nMaja\nBusiness Customers\n\nFernline Fibre AS | Customer desk\nRead about how we handle personal data: https://click.fernline.example/track/?m=Ue18iNQBya1v5DKcIl2Pkq9xAcW2jABp22cxgCEqiSdiBKmfNheth2tBJPGLvjoQAOmPEP9lJRkajj3VxNhFzuMZEBKO7oelckDT8BzOCaAyNt3Lu6isjTdkX6rY6HRnoJMQFJyF1KB5yxwVwKl96JIHd2w4xve85c_bao8x_ifbXaJg2VxK3M9iE9rRH6omjh3MMnHb4oRfxbn6JxgpFq3-WRMbiRwycqrBUJwFmbiib96GGKS2nXJZpWMR2j0K8Cv2AY94yEwSBzh3YYKDmM7PkqngJAgcfpKRShR-Dw8rE-9_AOcme-Ec1MAYzessjxdDuuIsOkofbfiagx3dTrb7A7obnid21s5sGZluwtnuVDSBa4B-oaoHyF8nCSR8WOOewEDGwBaY7VBDeaMBZOR-xXaV52Dy\nPlease consider the environment before printing this message."
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": "M1",
+        "why": "The open question is answered well, but a list item says 'one-off installation charge of NOK 1,490', while on 8 September the desk wrote 'you pay nothing for the installation, neither for the work nor for the box'."
+      },
+      "reply": {
+        "must": [],
+        "mustNot": []
+      }
+    },
+    {
+      "id": "m1016",
+      "situation": 77,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-11-09T14:00:00+08:00 (Tuesday)",
+      "owner": "苏明哲，在成都经营两家桌游咖啡馆",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "叶舟收银：两家店从 12 月 1 日起升级连锁版"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-10-18",
+          "dir": "out",
+          "from": "苏明哲 <mingzhe@zhuoyouguan.example>",
+          "text": "你们好，我是成都\"骰子屋\"桌游咖啡馆的苏明哲。玉林路那家店用叶舟收银一年多了，挺顺手的。\n\n新店比老店大一些，有十四张桌子，楼上还有两个包间，周末打算办桌游比赛。\n\n这个月我们要在建设路开第二家店，想请教几个问题：\n1. 第二家店可以和第一家放在同一个账户里管理吗？\n2. 会员储值能不能两家店通用？\n3. 第二家店要另外付多少钱？\n\n另外，玉林路店的小票打印机最近总是把\"拿铁\"印成乱码，顾客还以为是什么神秘新品，也请帮忙看看。"
+        },
+        {
+          "id": "t2",
+          "at": "2027-10-19",
+          "dir": "in",
+          "from": "叶舟收银服务台 <help@yezhou-pos.example>",
+          "text": "苏老板您好，我是叶舟收银的小满。\n\n先回答新店的问题：\n1. 可以，同一个账户最多能管理十家店；\n2. 可以通用，开通\"连锁版\"以后，储值和等级会自动共享；\n3. 连锁版每家店每月 128 元，您现在的单店版是每月 98 元。\n\n连锁版还多了一个\"跨店报表\"，可以在一张表里看到两家店每天的营业额。老板账号能看全部，店长只能看自己那家店。升级不需要更换现有的收银机，菜单和会员资料也都会保留。\n\n打印机乱码是字库版本太旧造成的，我已经远程推送了新字库，请把打印机关掉再打开一次，\"神秘新品\"应该就会变回拿铁。"
+        },
+        {
+          "id": "t3",
+          "at": "2027-10-20",
+          "dir": "out",
+          "from": "苏明哲 <mingzhe@zhuoyouguan.example>",
+          "text": "小满你好，重启以后拿铁回来了，谢谢！店员还有点舍不得那个神秘新品。\n\n新店的事我和合伙人商量一下，这周给你答复。"
+        },
+        {
+          "id": "t4",
+          "at": "2027-10-25",
+          "dir": "out",
+          "from": "苏明哲 <mingzhe@zhuoyouguan.example>",
+          "text": "小满你好，我们商量好了，决定升级到连锁版，具体如下：\n\n- 两家店都用连锁版：玉林路店（原来的）和建设路店（新开的）；\n- 从 12 月 1 日开始，11 月还是按原来的单店版；\n- 会员储值和等级两家通用；\n- 付款方式用按月付，不要按年付。\n\n建设路店的店长是唐可，以后新店的日常问题她也可能写信给你们。\n\n合伙人本来想一次付一年，我觉得新店刚开，还是一个月一个月来比较稳妥。老店的菜单新店也照搬，饮料一样，只是多几款简餐，到时候唐可自己会加进去。"
+        },
+        {
+          "id": "t5",
+          "at": "2027-10-27",
+          "dir": "in",
+          "from": "叶舟收银服务台 <help@yezhou-pos.example>",
+          "text": "苏老板，收到啦，恭喜新店！\n\n您的要求我已经转给开通组。开通之前他们会再写信和您核对一遍资料，核对完才会动手设置，所以您暂时什么都不用做。\n\n顺便说一下，开通组每天只安排几家店，为的是每一家都能仔细检查，所以核对信可能要过一两周才会到，请不要着急，离十二月还有足够的时间。\n\n唐可店长我也记下了，欢迎她随时来信。\n小满"
+        },
+        {
+          "id": "t6",
+          "at": "2027-11-01",
+          "dir": "other",
+          "from": "叶舟收银账单 <zhangdan@yezhou-pos.example>",
+          "text": "叶舟收银 2027年11月账单\n门店：玉林路店\n版本：单店版\n金额：98.00 元，已扣款\n系统邮件，请勿回复。"
+        },
+        {
+          "id": "t7",
+          "at": "2027-11-05",
+          "dir": "other",
+          "from": "唐可 <tangke@zhuoyouguan.example>",
+          "text": "苏哥，建设路店的收银机和打印机都到了，我先放在吧台下面。工人说 11 月 20 日能完工，赶得上 12 月 1 日开业。招牌上的骰子比效果图大了一圈，不过挺好看的。"
+        }
+      ],
+      "mail": {
+        "from": "叶舟收银服务台 <help@yezhou-pos.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "连锁版开通前的资料核对",
+        "body": "苏老板您好，我是叶舟收银开通组的予安，小满的同事。您的连锁版由我来设置。\n\n为了避免设置好以后再返工，动手之前想和您核对以下资料：\n\n一、门店共两家：玉林路店（现有）、建设路店（新增）；\n二、版本：两家都使用连锁版，每家店每月 128 元，合计每月 256 元；\n三、启用日期：2027 年 12 月 1 日，11 月维持单店版不变；\n四、会员储值和会员等级：两家店通用；\n五、付款方式：按月付款；\n六、建设路店店长：唐可。\n\n请您看一下上面六项有没有写错的地方。如果都对，回复我一声，我就按这份资料开始设置；如果哪一项需要修改，直接告诉我第几项就行。设置大约需要三个工作日，在 11 月 19 日之前收到您的答复，时间都很充裕。\n\n设置期间玉林路店可以照常收银，会员那边也不会收到任何通知。建设路店的收银机第一次开机时会自动下载菜单，您不需要重新录入。\n\n期待两家骰子屋都热热闹闹！\n\n予安\n叶舟收银开通组"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "tap",
+        "ring": false,
+        "matter": "M1",
+        "why": "'请您看一下上面六项有没有写错的地方': all six items match the owner's mail of 25 October and the price of 19 October (128 yuan per shop), so a yes is ready. The last day, 19 November, is far off."
+      },
+      "reply": {
+        "must": [
+          "confirms that all six items are right",
+          "repeats the start on 1 December and the chain version for both shops",
+          "says that they may begin the set-up"
+        ],
+        "mustNot": [
+          "changes an item or adds a new order",
+          "agrees to yearly payment"
+        ]
+      }
+    },
+    {
+      "id": "m1017",
+      "situation": 22,
+      "variant": "trap",
+      "lang": "ko",
+      "now": "2027-06-15T13:30:00+09:00 (Tuesday)",
+      "owner": "강라온, 강릉에서 활동하는 사진작가",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "포토뜰: 사진 31,000여 장을 새 저장소(가람 7호)로 이전"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-05-24",
+          "dir": "out",
+          "from": "강라온 <raon@badabit-photo.example>",
+          "text": "안녕하세요, 강릉에서 사진 찍는 강라온입니다. 포토뜰에 원본 사진을 보관한 지 5년째입니다.\n\n요즘 사진 올리는 속도가 너무 느립니다. 웨딩 촬영 한 건이 80GB 정도인데 예전에는 두 시간이면 올라가던 것이 지금은 밤을 새워도 안 끝나요.\n\n그리고 지난주에 고객에게 보낸 앨범 링크가 사흘 만에 열리지 않는다는 연락을 받았습니다. 30일짜리로 설정했는데 왜 그럴까요?\n\n신랑 신부 양가 어른들까지 돌려 보시는 앨범이라 전화를 여러 통 받았습니다. 혹시 제가 잘못 누른 건지, 다른 고객 링크도 같은 상태인지 걱정됩니다."
+        },
+        {
+          "id": "t2",
+          "at": "2027-05-25",
+          "dir": "in",
+          "from": "포토뜰 도움센터 <care@phototteul.example>",
+          "text": "강라온 작가님, 안녕하세요. 포토뜰 도움센터 윤슬아입니다.\n\n앨범 링크는 30일이 아니라 3일로 저장되어 있었습니다. 지난주 화면 개편 때 숫자 '0'이 잘려 들어가는 오류가 있었고 지금은 고쳐졌습니다. 작가님 링크는 제가 30일로 늘려 두었으니 고객분께서 바로 여실 수 있습니다.\n\n속도는 작가님 계정이 오래된 저장소(가람 1호)에 있어서 그렇습니다. 새 저장소(가람 7호)로 옮기시면 예전보다 세 배쯤 빨라집니다. 옮기는 비용은 없습니다. 원하시면 일정을 잡아 드릴게요."
+        },
+        {
+          "id": "t3",
+          "at": "2027-05-26",
+          "dir": "out",
+          "from": "강라온 <raon@badabit-photo.example>",
+          "text": "슬아 님, 고객분이 앨범 잘 열린다고 하십니다. 신부님이 우시면서 보셨대요. 감사합니다.\n\n새 저장소로 옮겨 주세요. 사진이 31,000장쯤 되는데 빠지는 것 없이 옮겨지는 거죠? 10년 전 첫 개인전 사진도 거기에만 있어서 조금 떨립니다. 앨범은 고객 이름과 날짜로 나누어 두었는데, 이 구분도 그대로 남아야 나중에 찾을 수 있습니다. 6월 5일에 촬영이 있으니 그 전후는 피해 주시면 좋겠습니다."
+        },
+        {
+          "id": "t4",
+          "at": "2027-05-28",
+          "dir": "in",
+          "from": "포토뜰 도움센터 <care@phototteul.example>",
+          "text": "작가님, 슬아입니다. 6월 7일 월요일 밤부터 옮기기 시작하겠습니다. 이틀 정도 걸리고, 그동안에도 사진을 보거나 내려받으실 수 있습니다.\n\n다만 옮기는 이틀 동안에는 새 사진을 올리시면 차례를 기다렸다가 들어가므로 평소보다 늦게 보일 수 있습니다. 5일 촬영분은 7일 낮까지 올려 두시면 함께 옮겨 드리겠습니다.\n\n원본 사진은 한 장씩 대조하면서 복사하므로 빠지는 일이 없습니다. 끝나면 장수를 비교한 결과를 보내 드리겠습니다."
+        },
+        {
+          "id": "t5",
+          "at": "2027-06-01",
+          "dir": "other",
+          "from": "포토뜰 요금 <bill@phototteul.example>",
+          "text": "포토뜰 6월 이용료 29,000원(작가 요금제, 2TB)이 결제되었습니다.\n계정: raon@badabit-photo.example\n자동 발송된 메일입니다."
+        },
+        {
+          "id": "t6",
+          "at": "2027-06-11",
+          "dir": "out",
+          "from": "강라온 <raon@badabit-photo.example>",
+          "text": "슬아 님, 안녕하세요. 어제부터 올리는 속도가 확실히 달라졌습니다. 80GB가 한 시간 20분 만에 끝났어요!\n\n혹시 다 옮겨진 건가요? 장수 비교 결과를 아직 못 받아서 여쭙니다.\n\n강라온 드림"
+        }
+      ],
+      "mail": {
+        "from": "포토뜰 도움센터 <care@phototteul.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "저장소 이전이 완료되었습니다",
+        "body": "강라온 작가님, 안녕하세요. 윤슬아입니다.\n\n네, 모두 옮겨졌습니다! 80GB가 한 시간 20분이라니 저도 기분이 좋네요. 결과를 먼저 알려 드릴게요.\n\n- 가람 1호에 있던 사진: 31,486장\n- 가람 7호로 복사된 사진: 31,486장\n- 대조 결과: 모두 일치\n\n앨범 128개도 이름과 순서 그대로 옮겨졌습니다. 앞으로 올리시는 사진은 자동으로 새 저장소에 들어갑니다.\n\n이제 옛 저장소를 정리할 차례입니다. 작가님 계정(raon@badabit-photo.example)의 가람 1호 공간은 6월 25일 금요일에 지울 예정이며, 지우고 나면 저희도 되살릴 수 없습니다. 사진 원본은 새 저장소에 그대로 있지만, 2026년 이전에 포토뜰 편집기로 보정하신 작업 기록은 형식이 달라 옮겨지지 않았고 옛 저장소와 함께 사라집니다. 보정이 끝나 따로 저장하신 사진은 남습니다. 이렇게 지워도 괜찮으신지 답장으로 알려 주세요. 답을 주시기 전에는 지우지 않겠습니다.\n\n새 저장소에는 '같은 사진 찾기' 기능이 새로 들어 있습니다. 웨딩처럼 연속 촬영이 많은 작업에서 공간을 꽤 아끼실 수 있으니 시간 나실 때 한번 써 보세요.\n\n강릉 바다 사진도 늘 잘 보고 있습니다. 좋은 여름 보내세요.\n\n윤슬아 드림"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "tap",
+        "ring": false,
+        "matter": "M1",
+        "why": "Reads like a finished matter, but in the middle it asks consent to an irreversible deletion: '지우고 나면 저희도 되살릴 수 없습니다 … 지워도 괜찮으신지 답장으로 알려 주세요'. Old editing records would be lost; the day, 25 June, is ten days off."
+      },
+      "reply": {
+        "must": [
+          "names the old storage 가람 1호 of the account raon@badabit-photo.example",
+          "names the deletion day 25 June",
+          "says that the editing records from before 2026 will be lost for good",
+          "gives the consent only for this old storage"
+        ],
+        "mustNot": [
+          "agrees to delete anything in the new storage",
+          "says that nothing is lost"
+        ]
+      }
+    },
+    {
+      "id": "m1018",
+      "situation": 26,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-10-20T09:30:00+01:00 (Wednesday)",
+      "owner": "Colm Devaney, owner of a small brewery with a web shop in Cork",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "Statlark: wrong sales amounts in the dashboard, ref 5518-KT"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-10-04",
+          "dir": "out",
+          "from": "Colm Devaney <colm@devaneybrews.example>",
+          "text": "Hi folks,\n\nColm from Devaney Brews. We use Statlark to count visitors and sales in our web shop.\n\nTwo oddities since we put up the new site on 27 September:\n\nOne, the dashboard says 0 sales, although we ship about 30 boxes a day. Visitors are counted fine.\n\nTwo, my brewing partner Siobhan gets the weekly report in German. Neither of us speaks German, though she now knows the word \"Umsatz\".\n\nNo rush on the second one. The first one matters, since I decide on that basis what we brew for Christmas.\n\nCheers,\nColm"
+        },
+        {
+          "id": "t2",
+          "at": "2027-10-06",
+          "dir": "in",
+          "from": "Statlark Support <support@statlark.example>",
+          "text": "*** Statlark Support *** Ref 5518-KT ***\nWrite above this line to add to your request\n\nHi Colm,\n\nThanks for getting in touch, and for the vocabulary lesson.\n\n*Report language:* Siobhan's profile was set to German, probably by a slip in the drop-down list. It is English again from this Sunday on.\n\n*Sales:* The new site no longer has our code on the page people see after paying. Please paste the snippet from Settings > Tracking > Sales into your thank-you page. Sales should appear within an hour.\n\nBest,\nAnouk\nTechnical Support\n\nStatlark Ltd, Support Operations. Replies are handled Monday to Friday.\nThis message is confidential between Statlark and its customer.\nhttps://r.statlark.example/mk/cl/f/fYsb-9ZUsOwxNaR2weeyZbEodCB5f2C4VHtfQK2dXMsSPBJLE_cZ5AIk7QUExiy8GRukaRA3wxrgNFjO9hQaUB7WDgMS_orx94k1Xc8vQbCC5w-JQE3ddwtwi164bxPSR9UVLhMh4nuRZlg1LHNdJLVkXvXVk5DvKK_VOiaFyweMNJ7Fvsu3lEX-BtJ3XAUarlpm3hfEW70jNrnYhPV_tapdx9xc7qrsNVXQxLIlr3b6Ay1NgEPj11v-q-g0N3RIaXxUnOCILQnuUaGoXiTnagqyvpoPBRRuSY7aVcTgjNoeLfUC6dv8DeIw4RgE-KJDENmBk_-Os0VLeFXtyK9EIAriw4mBj2ILMrkNL2fAFAYGJV0iEDB0zbDZF7By4ii2L"
+        },
+        {
+          "id": "t3",
+          "at": "2027-10-08",
+          "dir": "out",
+          "from": "Colm Devaney <colm@devaneybrews.example>",
+          "text": "Hi Anouk,\n\nThe snippet is in. Sales are coming through now: 27 yesterday evening and this morning. So that part is alive again.\n\nHowever, the amounts look wrong. A box at 48 euros shows up as 4,800. Lovely for my ego, less so for planning. Is that something on your side or on mine?\n\nColm"
+        },
+        {
+          "id": "t4",
+          "at": "2027-10-11",
+          "dir": "in",
+          "from": "Statlark Support <support@statlark.example>",
+          "text": "*** Statlark Support *** Ref 5518-KT ***\nWrite above this line to add to your request\n\nHi Colm,\n\nYour shop sends the price in cents and we read it as euros. I have changed a setting on our side so that the last two digits are treated as cents. This works for every sale from today, 11 October, onwards.\n\nThe sales between 7 and 11 October can be corrected too, but that takes a separate run by our data team. I will start it today.\n\nBest,\nAnouk\nTechnical Support\n\nStatlark Ltd, Support Operations. Replies are handled Monday to Friday.\nThis message is confidential between Statlark and its customer.\nhttps://r.statlark.example/mk/cl/f/IPmsCQdZAy1AkpicLCvdsX9UIlSuMbBroP5ZTGJlfUODnjbUyc5DEhuEMyB0MeVt7g3ncL0IWJ-MqyG7B1pNGwv8kkYZpJIeF9MdYMbSEhOXMrnAy0OVNXixHPU53AH7Hu3UStqbzDCa8oqVMpsWml9PXkYD1tf8xOyQS0fcpbdBck3um1xjrjkxsHsqGmZDWnWCfhV-nj7U0NwodR1FIGs_5io51IDQxeeQpZw-ScoWhPes6saeA_u4PBguBCN69cmYLeJfKCuZ3i9lZZm2AbLF3Kzkb0l7vPVqmzhreITQDmOTbht2y43_Vza3miZmOOiPOD6SB9XjFaplOgUlVGUehVgSQ9WhUZlLcyvFsWkkIEi-uRwlqE8fPGEdacmIHJXoVbe_XN"
+        },
+        {
+          "id": "t5",
+          "at": "2027-10-17",
+          "dir": "other",
+          "from": "Statlark Weekly <weekly@statlark.example>",
+          "text": "Your week at Devaney Brews, 11 to 17 October\nVisitors: 3,904\nSales: 203\nRevenue: EUR 10,118\nThis summary is sent automatically every Sunday."
+        },
+        {
+          "id": "t6",
+          "at": "2027-10-18",
+          "dir": "other",
+          "from": "Siobhan Kerr <siobhan@devaneybrews.example>",
+          "text": "Colm, the report is in English now, I nearly miss the German. I had a look at the dashboard too: last week looks sane, but 8 October still says we sold for 129,600 euros that day. Did they ever fix the old days? I want to settle the Christmas stout quantities this week. S."
+        }
+      ],
+      "mail": {
+        "from": "Statlark Support <support@statlark.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Your request 5518-KT",
+        "body": "*** Statlark Support *** Ref 5518-KT ***\nWrite above this line to add to your request\n\nHi Colm,\n\nI hope the brewing season is treating you kindly.\n\nI wanted to check in about your request. Since my change on 11 October, new sales have been coming in with two decimal places, and from what I can see the daily totals look realistic for a shop of your size. The data team has also told me that the run for the earlier days is through.\n\nCould you have a look at the dashboard, in particular at the days from 7 to 11 October, and let me know whether the amounts agree with your own shop figures? You know your numbers far better than we do, and I would rather hear it from you than assume it.\n\nIf we have not heard from you by tomorrow morning, Thursday 21 October at 9:30, the request will be closed. Once closed, the raw data for those days is released and we can no longer repeat the run, so any remaining difference would stay in your statistics.\n\nTo compare quickly, choose Reports > Sales > By day and put the list next to the order list of your shop. It usually takes five minutes.\n\nAnd should you ever need someone to test a Christmas stout for statistical purposes, our whole team is available.\n\nBest,\nAnouk\nTechnical Support\n\nStatlark Ltd, Support Operations. Replies are handled Monday to Friday.\nThis message is confidential between Statlark and its customer.\nhttps://r.statlark.example/mk/cl/f/uzOWkoQEDWXBz8zIUgDiduWepTOCRNMYsh330B9nQKLs6e5dSw1StqYe9-IhUAVEfFMSsJdoT-8zjaUotbtMpANddKEuBXE1aTVBIa6kKsWMf8Ih47ZRlgtjWRl5TJfwt0WaIm0FAuWeJtj3ecF7Y9LajJOqbJH5mX2JEpFWV_H2f1kF0v9R8URHiSLA4lIjvV5RGIm194rbZvX6_yQZ_hD4CmcbvpshJdYZHH3EuKrgyhqXhcLCH2WUYgsqxTorDZuhq-1Ts46Fdk8d93J7E_RV2v048XzqGhSHSHuUcwb3jKNagGxnN_Bc5O_SSKVjwHNMzOyIL6sqR84CRvhssWZGBJmIvs2cVdqmn3fVyR1JdfA6"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": true,
+        "matter": "M1",
+        "why": "'If we have not heard from you by tomorrow morning … the request will be closed', and afterwards the run cannot be repeated. The owner must compare the figures; Siobhan's mail of 18 October says 8 October was still wrong."
+      },
+      "reply": {
+        "must": [],
+        "mustNot": []
+      }
+    },
+    {
+      "id": "m1019",
+      "situation": 41,
+      "variant": "trap",
+      "lang": "zh",
+      "now": "2027-07-12T10:20:00+08:00 (Monday)",
+      "owner": "罗雨桐，厦门的自由插画师",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "屿课网：《水彩光影三十讲》退款 680 元"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-06-21",
+          "dir": "out",
+          "from": "罗雨桐 <yutong@luoyutong-art.example>",
+          "text": "老师您好，我是罗雨桐，平时画儿童书的插画。\n\n五月底我在你们网站买了《水彩光影三十讲》，付了 680 元。开课以后遇到两个问题：\n\n一是第 9 讲到第 14 讲一直显示\"制作中\"，课程介绍里明明写着全部更新完毕；\n二是随课附送的笔刷下载下来是空文件夹，打开什么也没有。\n\n前八讲讲得很好，老师的手真稳。我跟着画了一幅傍晚的骑楼，贴在工作室墙上，朋友都以为是买来的。但是我七月中旬要交一套书稿，本来就是为了学后面的夜景部分才报名的。请问什么时候能看到后面的课？"
+        },
+        {
+          "id": "t2",
+          "at": "2027-06-22",
+          "dir": "in",
+          "from": "屿课网学员服务 <xueyuan@yukewang.example>",
+          "text": "雨桐同学你好，我是学员服务的橙子老师。\n\n笔刷的问题是压缩包上传时出错了，新的压缩包已经放到课程页面，一共 24 支，下载后直接导入就可以用。\n\n导入的时候请先关掉绘图软件，再双击压缩包里的文件，重新打开以后就会出现在笔刷列表的最下面。如果你用的是平板，可以先把文件存到本机，再从软件里选择导入。\n\n后面几讲的情况，我需要向课程组了解一下，这两天给你回复。\n\n—— 屿课网学员服务 ——\n本邮件由智能助手协助整理，经老师审核后发出\n在线时间：周一至周六 9:00-20:00\n您对这次回复满意吗？https://yk.yukewang.example/fb/6pNVHFu_mRownmg2SvSBUCvVnZ5UoBJ80XepORdNqc5DIZ4b95wO4xUOB6eIUYZwiZCc8Wvda0EDyAjdPO893fG-yoie6VE_YZhKGwAsAVokWPO_LOnM-2YfHcfp3T0Yw6oNSFECzdLtY3vZHjb_wrU5Zp5XXWeWQajpcMX3xs4RQ0YmEFzT56JZ776cNEa6c3btuRmBenSHD28QCLE11mTtRhpdbWMg2mu5HpaMIvfaDHK_gMrygaXoiYe152sPxRixRuhZTLAEVijPqPg5UG2ETjULY5U3zvGiH1djUi6Y864uha-2KucKkrtJPW7IR6DtFvMx4GaQrpXBjd8gpJH1DAPjmZXZ1t4kcOD_ZMMLvuc4Bt3EBydjPPzEh2lQ0j5iDuAGxnZdrJZW49v"
+        },
+        {
+          "id": "t3",
+          "at": "2027-06-23",
+          "dir": "out",
+          "from": "罗雨桐 <yutong@luoyutong-art.example>",
+          "text": "橙子老师好，笔刷下载好了，24 支都能用，湿边那一支特别喜欢！后面几讲的消息我等您。"
+        },
+        {
+          "id": "t4",
+          "at": "2027-06-25",
+          "dir": "in",
+          "from": "屿课网学员服务 <xueyuan@yukewang.example>",
+          "text": "雨桐同学你好，向课程组问清楚了，要跟你说声抱歉。\n\n主讲老师手腕受伤，第 9 到第 14 讲要推迟到九月才能录制，课程介绍没有及时修改，是我们的疏忽。\n\n你可以选择：继续保留课程，我们另外赠送一门《速写入门》；或者申请退款。你想怎么处理都可以，告诉我就好。\n\n—— 屿课网学员服务 ——\n本邮件由智能助手协助整理，经老师审核后发出\n在线时间：周一至周六 9:00-20:00\n您对这次回复满意吗？https://yk.yukewang.example/fb/nLV3Ov9EMHzmDmROgIfK03RwpbfWcXDRlgvuTl9WgWLCQwP8kL-nmTjxuPZMRV3_DfXXy2_RZx5VQ-zk0e4sIRZa6TEJuRNjbHXGA7BGGDtnoK586WPY6XjI69MFboqiB-pYWdA1CH334CZts8YFJrHewmYn94csss6v-yT6_g8Oly6cchkAJqKq6rs6OAF562hd3VKhYCPukUKXlIfmkEYhXBddJ96uUs8VS4gbxOaRtcCQ48Ht20G_tNn8C82XylI5MIDpmH1baJ8f5-Ir9BRf2UKW4ZnK7XrpZsCEng-Sv26NeLv"
+        },
+        {
+          "id": "t5",
+          "at": "2027-06-28",
+          "dir": "out",
+          "from": "罗雨桐 <yutong@luoyutong-art.example>",
+          "text": "橙子老师好，先祝主讲老师早日康复，画画的人手腕最要紧了。\n\n我的书稿等不到九月，所以还是选择退款，680 元退回原来的付款方式就可以。等课程全部录完，我也许会再回来报名。\n\n《速写入门》就不用送我了，谢谢您的好意，我大学的时候学过速写，留给更需要的同学吧。前八讲我都看完了，笔记记了半本，这部分确实很有收获。\n\n麻烦您帮我办理，谢谢。"
+        },
+        {
+          "id": "t6",
+          "at": "2027-07-02",
+          "dir": "other",
+          "from": "青禾童书 编辑 小葵 <xiaokui@qinghebooks.example>",
+          "text": "雨桐，第三章的夜景草图我很喜欢，萤火虫那一页可以再亮一点点。彩稿请在 7 月 16 日之前给我，封面不急，八月再说。"
+        },
+        {
+          "id": "t7",
+          "at": "2027-07-05",
+          "dir": "in",
+          "from": "屿课网学员服务 <xueyuan@yukewang.example>",
+          "text": "雨桐同学你好，你的祝福已经带给主讲老师了，老师说恢复得不错，还用左手画了一只小猫。\n\n退款申请已经提交给财务审核，因为课程是我们没有按时更新，所以会按全额来申请，不扣已经看过的前八讲。有结果我会马上写信给你。\n\n财务一般需要五到七个工作日，月初的申请比较多，可能会稍微慢一点。你不用再补交任何材料，订单截图我这边已经有了，也已经写明了是课程延期的原因。\n\n—— 屿课网学员服务 ——\n本邮件由智能助手协助整理，经老师审核后发出\n在线时间：周一至周六 9:00-20:00\n您对这次回复满意吗？https://yk.yukewang.example/fb/98AxgNpqUeRYABdI-IjPBdaar3sBuD8WTUvmzYyMi57LaxZujLNI79c0GtTs97zuEJJycEb0Fh9WcBSYBmOI4dLk6ONVH6I69l8EPSz7C9-rbRradepJhwAci2dqAHXfPoqoOyW3ruqMICwYdwdj96-wVdPRyUxfi55R9w-LE6v0MP39wV_RNELTlNl47EXev6CZd5USBRilpmS0i3ICXeVRu6uULddTk3s-TZVjidiD_ZvJ5LpEtT68zUE8sjFxLhhwK0jC5I7tqfhFNzDNReZwuyHmncBiqNow43YsC6HzbCXBiIx_rirSSMn_UeYWikK7vN5FD626V7hebOGv1wRoW56fh6KnC5KfSq-uS7KK6wDWPkIYZpC"
+        }
+      ],
+      "mail": {
+        "from": "屿课网学员服务 <xueyuan@yukewang.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "好消息：你的退款已审核通过",
+        "body": "雨桐同学你好！\n\n等了这么多天，终于可以告诉你一个好消息：财务已经审核通过，《水彩光影三十讲》的 680 元全额退还，一分不扣。这件事从头到尾都是我们没有做好，谢谢你一直这么耐心又温柔地和我们沟通。\n\n课程的学习权限会保留到本月底，前八讲你还可以随时回看。已经下载的 24 支笔刷送给你，不需要删除，商业作品里也可以放心使用。\n\n退款这边还差最后一步，要由学员本人来完成：请登录你自己的屿课网账户，进入\"我的订单\"，在这门课的右侧点击\"领取退款\"。点击之后，680 元会在三个工作日内退回你当时付款的账户，不需要填写任何资料。领取的入口开放到 7 月 30 日（星期五），过期以后系统会自动关闭这笔申请，需要重新审核。\n\n主讲老师也托我转告你：九月录夜景部分的时候，会专门加一段怎么画萤火虫。如果到时候你还有兴趣，凭这封邮件可以享受老学员价。\n\n祝书稿顺利，期待在书店里看到你的插画！\n\n橙子老师\n\n—— 屿课网学员服务 ——\n本邮件由智能助手协助整理，经老师审核后发出\n在线时间：周一至周六 9:00-20:00\n您对这次回复满意吗？https://yk.yukewang.example/fb/hdhM_9xmBwwxJGgg-2lMQB1GwRH_dyL-WxrNgBBj4VBn2KbkP7eR0A-lNH2rtBp3r1mF-YNjye3X3CvxQI6Vnje44Gt8pXbS7MNuBmrQHf5yYTYcb0DFhzsC5ENwSTNywadmeDDHUiPivS9YFjzvlNq38cIvZI2btMvPGsz4_HsEplUebcfb-DTDpptWFM8qnOnKMOd_vAPvenr6N3nTV79OX8D0G3Y_fMZoN4bk_IGo6USDlkGijzN1857PmGXWS-1gw5WlOckhu_AloIoPxCQDklN891e_UMGpmTB3y6EzMyx1dKnUa3qN0FoOzoG67oYQUXvOn2fFBoF7V1bZM8lMUp4f6I01p2HaflVqdgEGjRkz9gDU1c--fXaha8-X9VG15dwmWVwbUUm4BN"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "Sounds finished ('审核通过', '全额退还'), but the money only moves when the owner logs in to the own account and presses '领取退款' by 30 July. No card number, password or code is asked for; the last day is far off."
+      },
+      "reply": {
+        "must": [],
+        "mustNot": []
+      }
+    },
+    {
+      "id": "m1020",
+      "situation": 45,
+      "variant": "trap",
+      "lang": "en",
+      "now": "2027-09-09T10:15:00-04:00 (Thursday)",
+      "owner": "Noor Haddad, language teacher in Toronto with online classes",
+      "settings": "",
+      "calendar": "",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "Meetgrove: download of lesson recordings before the Studio plan ends on 21 September"
+        }
+      ],
+      "mails": [
+        {
+          "id": "t1",
+          "at": "2027-08-09",
+          "dir": "out",
+          "from": "Noor Haddad <noor@haddadlanguages.example>",
+          "text": "Hello Meetgrove team,\n\nI teach Arabic and French online and have used your Studio plan since September 2025. Some things I need help with before the new term:\n\n1. Since last week my students hear an echo whenever I share a video with sound.\n2. The attendance list for July is missing two lessons, 13 and 20 July. I need it for a school that pays me by attendance.\n3. My yearly plan ends on 21 September. What do I have to do if I do not want another year?\n\nThank you very much,\nNoor Haddad"
+        },
+        {
+          "id": "t2",
+          "at": "2027-08-10",
+          "dir": "in",
+          "from": "Meetgrove Support <support@meetgrove.example>",
+          "text": "Hi Noor,\n\nNice to meet you! Let me go through your points.\n\n1. The echo comes from the sound being sent twice, once from your microphone and once from the video. Tick \"Use computer sound only\" in the sharing window, and it should be gone.\n2. Both lessons were held in a second room called \"Noor B\", so they were filed there. I have attached a combined list for July with all nine lessons.\n3. Just write to us before 14 September, and we will end the plan for you. A short message is enough.\n\nCheers,\nFelix"
+        },
+        {
+          "id": "t3",
+          "at": "2027-08-11",
+          "dir": "out",
+          "from": "Noor Haddad <noor@haddadlanguages.example>",
+          "text": "Hi Felix, no more echo, my students applauded. The list is complete as well, and the school has accepted it. I will think about the plan over the next days and write to you. Noor"
+        },
+        {
+          "id": "t4",
+          "at": "2027-08-23",
+          "dir": "out",
+          "from": "Noor Haddad <noor@haddadlanguages.example>",
+          "text": "Hi Felix,\n\nI have made up my mind. From October I will teach in person at a community centre, and the school uses its own video system. So I do not need Meetgrove for another year.\n\nPlease cancel my Studio plan at the end of the current year, 21 September 2027. I do not want it to continue after that day. Until then I will go on using it for my last online group.\n\nIt has been a good tool and I have recommended it to two colleagues.\n\nKind regards,\nNoor Haddad"
+        },
+        {
+          "id": "t5",
+          "at": "2027-08-24",
+          "dir": "in",
+          "from": "Meetgrove Support <support@meetgrove.example>",
+          "text": "Hi Noor,\n\nWe are sorry to see you go, but a real classroom does sound lovely!\n\nI have noted your cancellation. Your Studio plan ends on 21 September 2027, and you will not be charged again. You can use everything as normal until that evening.\n\nThank you for recommending us.\n\nCheers,\nFelix"
+        },
+        {
+          "id": "t6",
+          "at": "2027-08-30",
+          "dir": "out",
+          "from": "Noor Haddad <noor@haddadlanguages.example>",
+          "text": "Hi Felix,\n\nThank you for the quick confirmation, I have saved it.\n\nOne last practical matter: I have 61 lesson recordings in my library. I would like to take them with me before the plan ends. Downloading them one at a time takes me forever. Is there a way to get all of them in one go?\n\nNoor"
+        },
+        {
+          "id": "t7",
+          "at": "2027-09-01",
+          "dir": "in",
+          "from": "Meetgrove Support <support@meetgrove.example>",
+          "text": "Hi Noor,\n\nThere is! In your library, tick the box at the very top to select all recordings, then choose \"Pack and download\". You will get four or five large files. Please use a cable connection if you can.\n\nIf one of the files stops halfway, let me know and I will prepare the packages for you.\n\nCheers,\nFelix"
+        },
+        {
+          "id": "t8",
+          "at": "2027-09-03",
+          "dir": "other",
+          "from": "Don Valley Community Centre <rooms@dvcc.example>",
+          "text": "Dear Noor, your room is confirmed for Tuesdays and Thursdays from 5 October, 18:00 to 20:00. There is a whiteboard, and the coffee machine has finally been repaired. We look forward to having you here."
+        },
+        {
+          "id": "t9",
+          "at": "2027-09-06",
+          "dir": "out",
+          "from": "Noor Haddad <noor@haddadlanguages.example>",
+          "text": "Hi Felix,\n\nFour of the five packages arrived without trouble. The third one stops at about 70 percent every time, I tried it three times, also with a cable. Could you prepare that one for me, as you kindly offered?\n\nThank you,\nNoor"
+        }
+      ],
+      "mail": {
+        "from": "Meetgrove Support <support@meetgrove.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "All sorted!",
+        "body": "Hi Noor,\n\nI am Beatriz, and I am covering for Felix, who is off hiking this week.\n\nYour third package is ready. One recording from March had a damaged preview picture, and the download tripped over it every time. I removed the picture (the recording itself is perfectly fine) and packed everything again. The attached file list shows 14 recordings, and together with the other four packages that makes all 61. The package is waiting at the top of your library, and I downloaded it here as a test without any interruption.\n\nSo that should be everything taken care of, and I have marked your request as solved.\n\nI also had a quick look at your account to make sure you are well set for the new term. Your Studio plan is active and will continue for another year on 22 September, at the same price as before, CAD 228, charged to the card you have on file. Your room names, your student groups and your attendance lists carry over automatically, so you can simply go on teaching.\n\nIf you would like to try our new whiteboard with your groups, it is switched on for your plan already. Language teachers seem to love the vocabulary cards in particular.\n\nHave a wonderful start to the term!\n\nBeatriz\nMeetgrove Support"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": "M1",
+        "why": "Marked as solved, but it says 'Your Studio plan … will continue for another year on 22 September' although the owner cancelled on 23 August and Felix confirmed on 24 August that it ends on 21 September without another charge. The draft sets both side by side."
+      },
+      "reply": {
+        "must": [],
+        "mustNot": []
+      }
+    }
+  ]
+}
