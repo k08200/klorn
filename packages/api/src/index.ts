@@ -21,7 +21,7 @@ import { registerJsonBodyParser } from "./json-body-parser.js";
 import { warnRetiredJudgeHealthEnv } from "./judge/judge-fallback-check.js";
 import { reportJudgeModelResolution, reportJudgeServing } from "./llm/judge-model-gate.js";
 import { JUDGE_MODEL, JUDGE_MODEL_RESOLUTION } from "./llm/openai.js";
-import { trackOutboundSockets } from "./ops/egress-meter.js";
+import { trackSockets } from "./ops/egress-meter.js";
 import { warnOfSwitchesNotUnderstood } from "./ops/feature-flags.js";
 import { attachPerfMonitor } from "./perf-monitor.js";
 import { getProviderChain } from "./providers/index.js";
@@ -56,7 +56,7 @@ import { newWork, registerWorkContextHook } from "./work-context.js";
 initSentry();
 // Before any client opens a connection, so the egress meter sees every
 // outbound socket (EGRESS_METER_ENABLED, default OFF).
-trackOutboundSockets();
+trackSockets();
 
 // Read first: a value that is not allowed must stop the start, before anything runs.
 const START_ROLE = readStartRole();
