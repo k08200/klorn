@@ -92,8 +92,8 @@ jobs:
           # Upload results to Security tab only, no PR comments
           upload: always
 
-      # Names the rule and the alert's number, never the place or the text: logs are
-      # public. What was open before this run is not counted again.
+      # Says how many, nothing else: logs are public, the Security tab is not. What was
+      # open before this run is not counted again.
       - name: Nothing new of high severity
         if: github.ref == 'refs/heads/main'
         env:
@@ -102,8 +102,8 @@ jobs:
           set -euo pipefail
           since=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .run_started_at)
           new=$(gh api --paginate "repos/$GITHUB_REPOSITORY/code-scanning/alerts?state=open&ref=refs/heads/main&tool_name=CodeQL&per_page=100" \
-            | jq -r --arg since "$since" '.[] | select(.created_at >= $since and (.rule.security_severity_level | IN("high", "critical"))) | "#\(.number) \(.rule.id)"')
-          if [ -n "$new" ]; then echo "::error::New in the Security tab: $(tr '\n' ' ' <<<"$new")"; exit 1; fi
+            | jq -r --arg since "$since" '.[] | select(.created_at >= $since and (.rule.security_severity_level | IN("high", "critical"))) | .number' | wc -l)
+          if [ "$new" -gt 0 ]; then echo "::error::New in the Security tab: $new"; exit 1; fi
 
   alert:
     name: Alert on a failure
@@ -175,8 +175,7 @@ jobs:
           - Run: $RUN_URL
           - Trigger: $EVENT at \`$SHA\`
 
-          The last step names what is new of high or critical severity; the Security tab
-          shows the place. If another step failed, the analysis itself did not run. Close
+          Something may be new in the Security tab; look there. If another step failed, the analysis itself did not run. Close
           this issue once it is fixed or dismissed there."
           url="$(gh issue create --title "$title" --label security --body "$body")"
           echo "Opened $url"
