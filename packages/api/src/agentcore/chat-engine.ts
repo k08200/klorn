@@ -1352,7 +1352,17 @@ export async function runChatTurn(opts: {
             );
             toolResultChars += evidence.length;
             reads.push({ name: STORED_MAIL, args: asked, result: evidence });
-            enough = (parseArgs(evidence) as { enough?: boolean }).enough === true;
+            const { enough: all, emails } = parseArgs(evidence) as {
+              enough?: boolean;
+              emails?: Array<{ id?: string }>;
+            };
+            enough = all === true;
+            // Of the person's own mails only the time is stored: the conversation has their words.
+            const best = emails?.[0]?.id;
+            if (plan.sent && best) {
+              const args = { email_id: best };
+              reads.push({ name: "read_thread", args, result: await readStep("read_thread", args) });
+            }
           } else enough = plan.calendar;
         }
         const searching = new ChatFinder(finderDeps, findingTools(readTools), [
