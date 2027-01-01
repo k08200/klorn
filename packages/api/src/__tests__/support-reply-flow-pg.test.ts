@@ -560,6 +560,32 @@ describePg("support replies, end to end (Postgres)", () => {
     });
   });
 
+  it("lays the next one ready too after the owner refused one, and sends again elsewhere", async () => {
+    const row = caseOf("alone", "refund_late");
+    vi.stubEnv("SUPPORT_REPLY_SEND", "");
+    const first = await arrive(row);
+    await sweep(row, first.now);
+    const [action] = await listed();
+    const refused = await app.inject({
+      method: "POST",
+      url: `/api/chat/pending-actions/${action.id}/reject`,
+      payload: {},
+    });
+    expect(refused.statusCode).toBe(200);
+
+    vi.stubEnv("SUPPORT_REPLY_SEND", "true");
+    const second = await arrive(row, { grant: false });
+    await sweep(row, second.now);
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(await waiting()).toHaveLength(1);
+
+    // Another house: what was refused there says nothing here.
+    const other = caseOf("alone", "thanks");
+    const third = await arrive(other);
+    await sweep(other, third.now);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
   it("lays ready what it would have sent, while only the feature is on", async () => {
     vi.stubEnv("SUPPORT_REPLY_SEND", "");
     const row = caseOf("alone", "refund_late");

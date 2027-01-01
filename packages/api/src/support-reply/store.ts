@@ -173,6 +173,8 @@ export interface ReadyMark {
   to: string;
   /** What the owner should look at before sending, in their language. */
   points: string[];
+  /** The kind of reply: what the owner does with it is learned from (person.ts). */
+  reply?: string;
   /** The hash of the text that ends the matter (thanks); an edited one no longer matches it. */
   closes?: string;
 }
@@ -180,13 +182,14 @@ export interface ReadyMark {
 export function readyMark(metadata: unknown): ReadyMark | null {
   const mark = (metadata as { supportReply?: unknown } | null)?.supportReply;
   if (!mark || typeof mark !== "object") return null;
-  const { emailId, to, points, closes } = mark as Record<string, unknown>;
+  const { emailId, to, points, closes, reply } = mark as Record<string, unknown>;
   if (typeof emailId !== "string" || !emailId || typeof to !== "string" || !to) return null;
   return {
     emailId,
     to,
     points: Array.isArray(points) ? points.filter((p): p is string => typeof p === "string") : [],
     ...(typeof closes === "string" ? { closes } : {}),
+    ...(typeof reply === "string" ? { reply } : {}),
   };
 }
 

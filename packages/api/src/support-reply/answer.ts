@@ -5,8 +5,8 @@
  * last reading of the finished text. Pure but for `ask`; it sends and stores nothing.
  *
  * Left out on purpose: free times and appointments (`timed` is always false, and both kinds are
- * refused here as well) and the per-person standard (personal.mjs): who may be answered without
- * the owner is decided by the consent Klorn already has (send-gate.ts).
+ * refused here as well). Who may be answered without the owner is decided by the consent Klorn
+ * already has (send-alone-gate.ts) and by what this person lets go (person.ts).
  */
 
 import { wrapUntrusted } from "../untrusted.js";
@@ -65,12 +65,21 @@ export type Outcome =
    */
   | {
       kind: "alone";
+      /** The kind of reply, for what the person lets go alone (person.ts). */
+      reply: string;
       text: string;
       forOwner: string;
       sent: { state: "done" | "waiting"; text: string };
     }
   /** Written in full; a person sends it, edits it first or leaves it. */
-  | { kind: "ready"; why: string[]; text: string; points: string[]; notice: string }
+  | {
+      kind: "ready";
+      reply: string;
+      why: string[];
+      text: string;
+      points: string[];
+      notice: string;
+    }
   /** No reply. The owner is told why. */
   | { kind: "held"; why: string[]; notice: string };
 
@@ -120,12 +129,19 @@ async function decide(x: DeskMail, ask: Ask): Promise<Outcome> {
     // Belt and braces: only a kind on the list goes without the owner.
     const sent = sentNotice(plan, { mail: x.mail, lang: x.noticeLang });
     if (!sent || !SENT_ALONE.has(plan.kind)) return held(x, null, ["this kind is not sent alone"]);
-    return { kind: "alone", text, forOwner: render(plan, { ...x, byOwner: true }), sent };
+    return {
+      kind: "alone",
+      reply: String(plan.kind),
+      text,
+      forOwner: render(plan, { ...x, byOwner: true }),
+      sent,
+    };
   }
   const points = lookAt(plan, why, x.noticeLang);
   if (!liesReady(why) && !points) return held(x, plan, why);
   return {
     kind: "ready",
+    reply: String(plan.kind),
     why,
     text: render(plan, { ...x, byOwner: true }),
     points: points ?? [],

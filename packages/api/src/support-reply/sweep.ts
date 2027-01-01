@@ -35,6 +35,7 @@ import { COPY, deskName } from "./copy.js";
 import { isSupportDesk } from "./desk.js";
 import { supportReplyOpenTo, takenKeys } from "./flag.js";
 import { closeOpenItems } from "./open-items.js";
+import { personLetsItGo } from "./person.js";
 import { askModel } from "./readings.js";
 import { type NewMail, noticeFor, type ReplyLanguage } from "./rules.js";
 import { consentToSendAlone } from "./send-alone-gate.js";
@@ -310,7 +311,7 @@ async function one(account: Account, taken: Taken, now: Date, ask: Ask): Promise
   }
   const closesMatter = outcome.sent.state === "done";
   const consent = await consentToSendAlone(userId, email, to, loaded.recipientKnown);
-  if (consent) {
+  if (consent && (await personLetsItGo(userId, to, outcome.reply))) {
     const reply = { to, subject: replySubject(email.subject), body: outcome.text };
     const result = await sendAloneNow(userId, email, reply, consent, closesMatter);
     if (result === "moved") return settleSilently(userId, claimId);
@@ -322,7 +323,7 @@ async function one(account: Account, taken: Taken, now: Date, ask: Ask): Promise
     account,
     taken,
     to,
-    { text: outcome.forOwner },
+    { text: outcome.forOwner, reply: outcome.reply },
     { notice, points: [], closesMatter },
   );
 }
@@ -331,7 +332,7 @@ async function ready(
   { userId, noticeLang }: Account,
   { email, claimId }: Taken,
   to: string,
-  reply: Pick<Extract<Outcome, { kind: "ready" }>, "text">,
+  reply: Pick<Extract<Outcome, { kind: "ready" }>, "text" | "reply">,
   { notice, points, closesMatter }: { notice: string; points: string[]; closesMatter?: boolean },
 ): Promise<void> {
   // The readings took their time. Gmail not answering is no reason to hide the reply: it is
@@ -344,6 +345,7 @@ async function ready(
       emailId: email.id,
       to,
       points,
+      reply: reply.reply,
       ...(closesMatter ? { closes: sendEmailPayloadHash({ to, subject, body }) } : {}),
     },
     subject,
