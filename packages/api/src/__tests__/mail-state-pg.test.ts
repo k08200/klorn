@@ -310,6 +310,32 @@ describePg("the four states on Postgres", () => {
     expect(await after("서류를 보내 주세요.", "서류를 첨부했습니다.", 21)).toBe("waiting");
   });
 
+  it("what an own reply leaves open is read, kept, and never over the user's own move", async () => {
+    const reply = async (answer: object | string, text = "뒷문이 열려 있습니다.") => {
+      const thread = `t-${randomUUID()}`;
+      const body = "어느 문으로 가나요? 차는 어디에 세우나요?";
+      const id = await arrives({ thread, at: ago(3), body }, says(79, "mine", "draft"));
+      resetReadings(async () => ({
+        choices: [
+          { message: { content: typeof answer === "string" ? answer : JSON.stringify(answer) } },
+        ],
+      }));
+      await noteOwnReply(userId, { threadId: thread, inbox: "primary", sentAt: ago(1), text });
+      await readingsDone();
+      return id;
+    };
+    const point = (by: string, now: string) => ({ by, what: "차 세울 곳", now });
+    const left = await reply({ points: [point("owner", "open")], next: "owner", words: "" });
+    expect(await stateOf(left)).toBe("mine");
+    const kept = await prisma.mailMatter.findFirstOrThrow({ where: { userId, lastEmailId: left } });
+    expect(kept.open).toEqual([{ by: "owner", what: "차 세울 곳" }]);
+    const over = { points: [point("owner", "answered")], next: "nobody", words: "뒷문이 열려" };
+    expect(await stateOf(await reply(over))).toBe("done");
+    // Words that stand nowhere, no answer at all: the rules' place stands.
+    expect(await stateOf(await reply({ ...over, words: "주차장" }))).toBe("waiting");
+    expect(await stateOf(await reply("nothing"))).toBe("waiting");
+  });
+
   it("the same thread id in two accounts is two matters, and a reply moves its own", async () => {
     const work = await account();
     const thread = "same-thread";
@@ -320,6 +346,17 @@ describePg("the four states on Postgres", () => {
     await noteOwnReply(userId, { threadId: thread, inbox: work, sentAt: new Date() });
     expect(await counts(work)).toMatchObject({ mine: 0, waiting: 1 });
     expect(await counts("primary")).toMatchObject({ mine: 1, waiting: 0 });
+  });
+
+  it("the plain list, kept in memory while nothing changes, shows a move at once", async () => {
+    const id = await arrives({}, says(1, "mine", "tap"));
+    const shown = async () =>
+      (await call("GET", "?page=1")).json().emails.find((one: { id: string }) => one.id === id)
+        ?.mailState?.state;
+    expect(await shown()).toBe("mine");
+    expect(await shown()).toBe("mine");
+    await call("POST", `/${id}/state`, { state: "waiting" });
+    expect(await shown()).toBe("waiting");
   });
 
   it("a hand move and its undo, on the older clients' item as well", async () => {
@@ -387,7 +424,7 @@ describePg("the four states on Postgres", () => {
     expect((await answered(79, "네, 그런데 몇 시인가요?")).state).toBe("waiting");
   });
 
-  it("asks again the working day before the day a mail named, and after one when urgent", async () => {
+  it("asks again after three working days, sooner before a day a mail named or when urgent", async () => {
     const back = async (data: object) => {
       const thread = `t-${randomUUID()}`;
       const id = await arrives({ thread, at: ago(3) }, says(1, "mine", "tap"));
@@ -396,11 +433,12 @@ describePg("the four states on Postgres", () => {
       const matter = await prisma.mailMatter.findFirst({ where: { userId, lastEmailId: id } });
       return Number(matter?.comesBackAt) - Date.now();
     };
-    const due = new Date(Date.now() + 20 * 24 * HOUR);
-    const named = await back({ dueAt: due });
-    expect(named).toBeGreaterThan(15 * 24 * HOUR);
-    expect(named).toBeLessThan(20 * 24 * HOUR);
-    expect(await back({ ring: true })).toBeLessThan(await back({}));
+    const inDays = (days: number) => ({ dueAt: new Date(Date.now() + days * 24 * HOUR) });
+    const usual = await back({});
+    expect(await back(inDays(2))).toBeLessThan(usual);
+    // A day far off is no reason to wait longer than usual.
+    expect(Math.abs((await back(inDays(20))) - usual)).toBeLessThan(HOUR);
+    expect(await back({ ring: true })).toBeLessThan(usual);
   });
 
   it("mail the user wrote first waits in the number, the list and on Home alike", async () => {

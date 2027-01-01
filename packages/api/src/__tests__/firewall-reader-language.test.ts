@@ -60,7 +60,7 @@ vi.mock("../auth.js", () => ({
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../mail/gmail.js", () => ({ ensureFreshGmailWatch: vi.fn(async () => {}) }));
 vi.mock("../learning/trust-score.js", () => ({
-  getTrustScoresBulk: vi.fn(async () => new Map()),
+  readTrustScores: vi.fn(async () => new Map()),
 }));
 
 const { firewallRoutes } = await import("../routes/firewall.js");

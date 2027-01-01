@@ -316,7 +316,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setGoogleNeedsReconnect(data.user.googleNeedsReconnect ?? false);
           // Older API without the field: fall back to googleConnected so the
           // guard behaves exactly as before this field existed.
-          setHasMailSource(data.user.hasAnyMailSource ?? data.user.googleConnected ?? false);
+          // A Google grant that died is an account to reconnect, not a missing one: its
+          // mail is still here to read.
+          setHasMailSource(
+            (data.user.hasAnyMailSource ?? data.user.googleConnected ?? false) ||
+              data.user.googleNeedsReconnect === true,
+          );
           // Retention analytics: an authenticated session bootstrapped = the
           // user opened the app. Fires once per browser session (DAU signal).
           trackAppOpenOnce();

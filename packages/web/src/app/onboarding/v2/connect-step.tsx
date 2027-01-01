@@ -152,7 +152,7 @@ export function ConnectStep(props: ConnectStepProps) {
   };
 
   return (
-    <section aria-labelledby="onboarding-connect-title">
+    <section aria-labelledby="onboarding-connect-title" data-testid="onboarding-connect">
       <h1
         id="onboarding-connect-title"
         tabIndex={-1}

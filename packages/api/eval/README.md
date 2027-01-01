@@ -35,7 +35,7 @@ and gates nothing yet.
 - One run: `pnpm eval:lanes --pipeline=keyword|v2|v3 --run=1 --out=<file>`
   (`keyword` needs no provider key; `v2` and `v3` need the eval env in the
   script header). Report: `pnpm eval:lanes:report --dir=<dir of run files>`.
-- In CI: `gh workflow run eval.yml --ref <branch> -f lane_bench=smoke|full`
+- In CI: `gh workflow run eval-by-hand.yml --ref <branch> -f lane_bench=smoke|full`
   (dispatch only; `full` is about 5,600 Haiku calls, about $1.6).
 - Metrics: `src/eval-v3/metrics.ts` (`summarizeLanes`): per-lane precision /
   recall / F1, confusion matrix, cost-weighted error, the 0–100 Lane Score,

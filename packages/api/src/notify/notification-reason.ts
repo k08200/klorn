@@ -26,6 +26,7 @@ import { buildEvidenceHaystack, verifyEvidence } from "../judge/v3/evidence.js";
 import { FACTS_BODY_CAP } from "../judge/v3/facts-prompt.js";
 import { MAX_EVIDENCE_CHARS } from "../judge/v3/facts-schema.js";
 import { toV3ItemRow, V3_ITEM_SELECT, type V3ItemRow, v3ItemWire } from "../judge/v3/item-wire.js";
+import { dropIdle, keep, keptRow, touch } from "../kept-rows-memory.js";
 import { plainLine } from "./mail-push-content.js";
 
 /** The item columns a reason is built from. */
@@ -74,14 +75,21 @@ export function notificationReason(input: {
   evidence: string | null;
   mail: ReasonMailText | null;
   language: string;
+  /** What verifiedQuote gave for this evidence and mail, where it is known. */
+  quote?: VerifiedQuote | null;
 }): NotificationReason | null {
   const text = plainLine(
     resolveTierReason(input.tierReason, input.language),
     TIER_REASON_MAX_CHARS,
   );
-  const quote = verifiedQuote(input.evidence, input.mail);
+  const quote = input.quote === undefined ? verifiedQuote(input.evidence, input.mail) : input.quote;
   if (quote) return { text: text || quote.quote, verified: true, ...quote };
   return text ? { text, verified: false } : null;
+}
+
+interface VerifiedQuote {
+  quote: string;
+  quoteIn: "subject" | "body";
 }
 
 /**
@@ -89,10 +97,7 @@ export function notificationReason(input: {
  * format characters) runs first, so a quote is never shown that is not in the
  * mail as the user would read it.
  */
-function verifiedQuote(
-  evidence: string | null,
-  mail: ReasonMailText | null,
-): { quote: string; quoteIn: "subject" | "body" } | null {
+function verifiedQuote(evidence: string | null, mail: ReasonMailText | null): VerifiedQuote | null {
   if (!evidence || !mail) return null;
   const quote = plainLine(evidence, MAX_EVIDENCE_CHARS);
   if (!quote) return null;
@@ -109,6 +114,8 @@ export interface MailForReason {
   subject: string | null;
   body?: string | null;
   snippet?: string | null;
+  /** EmailMessage.updatedAt: a quote checked in the body is then not checked again. */
+  updatedAt?: Date;
 }
 
 /**
@@ -131,7 +138,13 @@ export async function reasonsForMail(
       if (evidence) evidenceOf.set(mail.id, evidence);
     }
   }
-  const bodies = await loadBodies(userId, mails, evidenceOf);
+  const proven = knownQuotes(userId, mails, evidenceOf);
+  const bodies = await loadBodies(
+    userId,
+    mails.filter(({ id }) => !proven.has(id)),
+    evidenceOf,
+  );
+  keepQuotes(userId, mails, evidenceOf, bodies);
   const reasons = new Map<string, NotificationReason | null>();
   for (const mail of mails) {
     const item = items.get(mail.id);
@@ -146,27 +159,77 @@ export async function reasonsForMail(
         evidence: evidenceOf.get(mail.id) ?? null,
         mail: { subject: mail.subject, body: bodyText(mail, bodies) },
         language: opts.language,
+        quote: proven.get(mail.id),
       }),
     );
   }
   return reasons;
 }
 
+/**
+ * What the check of a quote in a mail's body gave, kept in memory while the mail
+ * is as it was: the bell asks for the same reasons every minute, and a body is the
+ * largest part of a mail.
+ */
+const quoteName = (userId: string, mailId: string, evidence: string) =>
+  `quote\n${userId}\n${mailId}\n${evidence}`;
+
+function knownQuotes(
+  userId: string,
+  mails: readonly MailForReason[],
+  evidenceOf: ReadonlyMap<string, string>,
+): Map<string, VerifiedQuote | null> {
+  const now = Date.now();
+  dropIdle(now);
+  const known = new Map<string, VerifiedQuote | null>();
+  for (const { id, body, updatedAt } of mails) {
+    const evidence = evidenceOf.get(id);
+    if (!evidence || !updatedAt || body !== undefined) continue;
+    const name = quoteName(userId, id, evidence);
+    const entry = keptRow(name);
+    if (entry?.version !== String(updatedAt.getTime())) continue;
+    touch(name, entry, now);
+    known.set(id, entry.row as VerifiedQuote | null);
+  }
+  return known;
+}
+
+function keepQuotes(
+  userId: string,
+  mails: readonly MailForReason[],
+  evidenceOf: ReadonlyMap<string, string>,
+  bodies: ReadonlyMap<string, LoadedBody>,
+): void {
+  for (const mail of mails) {
+    const evidence = evidenceOf.get(mail.id);
+    const row = bodies.get(mail.id);
+    // Written between the two reads: checked again next time.
+    if (!evidence || !row || !mail.updatedAt) continue;
+    const version = mail.updatedAt.getTime();
+    if (row.updatedAt?.getTime() !== version) continue;
+    const quote = verifiedQuote(evidence, { subject: mail.subject, body: bodyText(mail, bodies) });
+    keep(quoteName(userId, mail.id, evidence), String(version), quote, Date.now());
+  }
+}
+
 /** The body as the facts extractor saw it: the body, else the snippet. */
-function bodyText(
-  mail: MailForReason,
-  loaded: ReadonlyMap<string, { body: string | null; snippet: string | null }>,
-): string | null {
+function bodyText(mail: MailForReason, loaded: ReadonlyMap<string, LoadedBody>): string | null {
   const row = mail.body !== undefined ? mail : (loaded.get(mail.id) ?? null);
   if (!row) return null;
   return row.body?.trim() ? row.body : (row.snippet ?? null);
+}
+
+interface LoadedBody {
+  body: string | null;
+  snippet: string | null;
+  updatedAt: Date;
 }
 
 async function loadBodies(
   userId: string,
   mails: readonly MailForReason[],
   evidenceOf: ReadonlyMap<string, string>,
-): Promise<Map<string, { body: string | null; snippet: string | null }>> {
+): Promise<Map<string, LoadedBody>> {
   const ids = mails
     .filter((m) => m.body === undefined && evidenceOf.has(m.id))
     .filter((m) => {
@@ -178,7 +241,7 @@ async function loadBodies(
   if (ids.length === 0) return new Map();
   const rows = await prisma.emailMessage.findMany({
     where: { userId, id: { in: ids } },
-    select: { id: true, body: true, snippet: true },
+    select: { id: true, body: true, snippet: true, updatedAt: true },
   });
-  return new Map(rows.map((r) => [r.id, { body: r.body, snippet: r.snippet }]));
+  return new Map(rows.map(({ id, ...row }) => [id, row]));
 }

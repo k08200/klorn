@@ -19,8 +19,15 @@ import { getUserTimeZone } from "../user-timezone.js";
 import { certainState } from "./certain.js";
 import { endsByWord, type Finding } from "./finished.js";
 import { mayAsk, withLearned, withRule } from "./learned.js";
-import { applyReading, arrive } from "./matters.js";
-import { HISTORY_MAILS, OPEN_MATTERS, type StateInput } from "./prompt.js";
+import { applyReading, arrive, beforeOf } from "./matters.js";
+import { type Point, storedPoints } from "./points.js";
+import {
+  HISTORY_MAILS,
+  OPEN_MATTERS,
+  type OwnInput,
+  type Stands,
+  type StateInput,
+} from "./prompt.js";
 import { referenceNumbers } from "./refs.js";
 import type { SenderCheck } from "./settle.js";
 import { firstAsk } from "./stored.js";
@@ -75,6 +82,7 @@ export async function settleMatter(
   mail: StateMail,
   settled: Finding,
   source: "model" | "rule",
+  open: readonly Point[] | null = null,
 ): Promise<boolean> {
   let final: Finding = settled.keeps
     ? settled
@@ -99,6 +107,7 @@ export async function settleMatter(
   const written = await applyReading(userId, matterId, mail, {
     ...final,
     source,
+    open,
     ...(final.state === "mine" ? ask : {}),
   });
   if (written && final.ring && final.reason !== "caution") {
@@ -150,7 +159,13 @@ const STATE_WORDS = {
 } as const satisfies Record<MailState, string>;
 
 /** The earlier mail of the matter: what came in, and the day and subject of what went out. */
-async function historyOf(userId: string, matter: MailMatter, mail: StateMail) {
+async function historyOf(
+  userId: string,
+  matter: MailMatter,
+  mail: { id: string; receivedAt: Date },
+  /** The user's own mail that is being read: not part of what came before it. */
+  sentAt?: Date,
+) {
   const threads = await prisma.mailMatterThread.findMany({
     where: { userId, matterId: matter.id },
     select: { threadKey: true },
@@ -176,7 +191,7 @@ async function historyOf(userId: string, matter: MailMatter, mail: StateMail) {
     prisma.sentMessage.findMany({
       where: {
         userId,
-        sentAt: { lte: mail.receivedAt },
+        sentAt: sentAt ? { lt: sentAt } : { lte: mail.receivedAt },
         OR: ids.map(({ account, threadId }) => ({ inbox: account ?? "primary", threadId })),
       },
       orderBy: { sentAt: "desc" },
@@ -229,6 +244,29 @@ async function openMattersOf(userId: string, matter: MailMatter) {
   });
 }
 
+/** An open matter as it stood, with what was open in it; null for any other. */
+export const standsOf = (
+  before: { state: string } | null,
+  { open }: Pick<MailMatter, "open">,
+): Stands | null =>
+  before?.state === "mine" || before?.state === "waiting"
+    ? { state: before.state, open: storedPoints(open) }
+    : null;
+
+/** What the model is given about a mail of the user's own. */
+export async function ownInputFor(
+  userId: string,
+  matter: MailMatter,
+  mail: { sentAt: Date; to: string; subject: string; text: string },
+  stands: Stands | null,
+): Promise<OwnInput> {
+  const [timeZone, history] = await Promise.all([
+    getUserTimeZone(userId),
+    historyOf(userId, matter, { id: "", receivedAt: mail.sentAt }, mail.sentAt),
+  ]);
+  return { ...mail, timeZone, history, stands };
+}
+
 /** Everything the model is given about a mail; scripts/mail-state-bench.ts builds the same. */
 export async function stateInputFor(
   userId: string,
@@ -254,6 +292,7 @@ export async function stateInputFor(
     owner: { name: user?.name ?? null, address: linked?.email ?? user?.email ?? null },
     history,
     matters,
+    stands: standsOf(beforeOf(matter).before, matter),
     senderCheck: senderCheckOf(mail),
     automatic: isList(mail) || (headers !== null && forbidsAutoResponse(headers)),
     from: mail.from,

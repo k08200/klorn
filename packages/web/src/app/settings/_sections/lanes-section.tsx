@@ -4,6 +4,7 @@ import { useState } from "react";
 import { RulesSection } from "../../../components/rules-section";
 import { useT } from "../../../lib/i18n";
 import { BlockedSendersPanel } from "./blocked-senders-panel";
+import { LearnedPanel } from "./learned-panel";
 import { MailTidyPanel } from "./mail-tidy-panel";
 import { RulesDslPanel } from "./rules-dsl-panel";
 import { PANEL, SECTION_TITLE } from "./shared";
@@ -19,6 +20,8 @@ export function LanesSection() {
       <div className={`${PANEL} p-5`}>
         <RulesSection key={rulesVersion} />
       </div>
+      {/* What the four states learned (FOUR_STATES_ENABLED): renders nothing unless /me opens it. */}
+      <LearnedPanel />
       {/* Auto-delete (MAIL_AUTO_TIDY_ENABLED): renders nothing unless /me opens it. */}
       <MailTidyPanel />
       {/* Rules as text (RULES_DSL_ENABLED): renders nothing unless /me opens it. */}

@@ -9,9 +9,9 @@
 import type { EmailLaneCounts, LiveTier } from "@klorn/contract";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
-import { likeContainsPattern } from "../db-like.js";
 import { withStatementTimeout } from "../db-statement-timeout.js";
 import { CheckedRows, updatedAtVersion } from "../kept-rows.js";
+import { textMatchSql } from "../mail/word-search-sql.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { AGING_REASON_PREFIX } from "./attention-aging.js";
 import { toLiveTier } from "./tiers.js";
@@ -240,16 +240,7 @@ export function isLanePageFilter(filter: string | undefined): boolean {
 /** The same fields as the list's Prisma search (emailSearchOr in routes/email.ts). */
 function searchSql(search: string | undefined): Prisma.Sql {
   if (!search) return Prisma.empty;
-  const like = likeContainsPattern(search);
-  return Prisma.sql`AND (
-    e."subject" ILIKE ${like} OR e."from" ILIKE ${like} OR e."snippet" ILIKE ${like}
-    OR e."body" ILIKE ${like} OR e."summary" ILIKE ${like}
-    OR EXISTS (
-      SELECT 1 FROM "EmailAttachment" x
-      WHERE x."emailId" = e."id"
-        AND (x."filename" ILIKE ${like} OR x."summary" ILIKE ${like} OR x."contentText" ILIKE ${like})
-    )
-  )`;
+  return Prisma.sql`AND ${textMatchSql(search)}`;
 }
 
 /** What narrows any list of mail, whatever it is a list of (also mail-state/read.ts). */

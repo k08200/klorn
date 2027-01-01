@@ -161,14 +161,14 @@ describe("the standard's answers in the product", () => {
     }
   });
 
-  it("is word for word the one that was measured", () => {
+  it("is word for word the one that was last measured: changed words need a new score", () => {
     const table = JSON.stringify(GROUPS);
     expect(Object.values(GROUPS).flat()).toHaveLength(84);
     expect(createHash("sha256").update(table).digest("hex")).toMatchInlineSnapshot(
       `"3f6f1123679b43865db1d589d7e2d5669bf67a46a4f8cb085e5029aff6317121"`,
     );
     expect(createHash("sha256").update(STATE_SYSTEM).digest("hex")).toMatchInlineSnapshot(
-      `"beea31dbbd33c1277c8299b2916ee410bf22e7916ce7aaae6f28a0a036da87c7"`,
+      `"6667e1ab8827ecea804c723ce55b9b119e8a136d93c8b8d53590c92764904711"`,
     );
   });
 

@@ -1,12 +1,23 @@
 "use client";
 
-import type { EmailListItem } from "@klorn/contract";
+import type { EmailListItem, MailState, SentMatter } from "@klorn/contract";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { senderName } from "../../app/email/_v2/model";
 import { useT } from "../../lib/i18n";
-import { cameWords, dueWords, lateWords, STATE_NAME_KEY, type Words } from "../../lib/mail-state";
-import type { Clock } from "../../lib/people-home";
+import {
+  cameWords,
+  dueWords,
+  faceColour,
+  lateWords,
+  STATE_NAME_KEY,
+  type Words,
+} from "../../lib/mail-state";
+import { type Clock, mailbox, recipients } from "../../lib/people-home";
+import { faceLetters } from "../../lib/person-mail";
+import { Icon, Icons } from "../icons";
+import { Menu } from "../ui/menu";
+import { useStateItems } from "./matter-actions";
 import { StateFace } from "./state-face";
 import { StateGlyph } from "./state-glyph";
 
@@ -104,6 +115,59 @@ export function MatterRow({
       </Link>
       {pick}
       {actions && <div className="ms-row-actions">{actions}</div>}
+    </div>
+  );
+}
+
+/** A mail the user wrote first and nobody has answered; it opens with "ask again" ready. */
+export function SentRow({
+  mail,
+  clock,
+  onMove,
+}: {
+  mail: SentMatter;
+  clock: Clock;
+  onMove: (state: MailState) => void;
+}) {
+  const { t, locale } = useT();
+  const stateItems = useStateItems();
+  const { name } = mailbox(recipients(mail.to)[0] ?? mail.to);
+  const { state } = mail.mailState;
+  const row = (
+    <>
+      <span aria-hidden="true" className="ms-face" style={{ background: faceColour(name) }}>
+        {faceLetters(name, true)}
+      </span>
+      <span className="ms-row-text">
+        <span className="ms-row-top">
+          <b>{name}</b>
+          <time dateTime={mail.sentAt}>{cameWords(mail.sentAt, locale, clock)}</time>
+        </span>
+        <span className="ms-row-subject">{mail.subject || t("mailV2.noSubject")}</span>
+        <StateLine email={mail} clock={clock} />
+      </span>
+    </>
+  );
+  return (
+    <div className="ms-row ms-row-sent" data-testid="sent-row">
+      {state === "mine" || state === "waiting" ? (
+        <Link
+          href={`/today?waiting=${encodeURIComponent(mail.gmailId)}`}
+          className="ms-row-link focus-ring"
+        >
+          {row}
+        </Link>
+      ) : (
+        <div className="ms-row-link">{row}</div>
+      )}
+      <Menu
+        label={`${mail.subject || t("mailV2.noSubject")}: ${t("state.move")}`}
+        variant="icon"
+        align="end"
+        sections={[stateItems(state, onMove)]}
+      >
+        <Icon icon={Icons.more} size={20} />
+      </Menu>
     </div>
   );
 }

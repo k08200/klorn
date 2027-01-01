@@ -24,8 +24,10 @@
  * (archived by a filter) is not seen — a stated limit.
  */
 
+import { Prisma } from "@prisma/client";
 import { fourStatesOpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { keptAnswer, rowsVersion } from "../kept-answers.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { dueDigestOpenTo } from "../pim/due-digest-flag.js";
 import { ingestUserReplyPromise } from "../pim/reply-promise.js";
@@ -127,7 +129,10 @@ export async function recordSentMessage(userId: string, input: SentMessageInput)
 /** A reply that went out passes the matter to the other side (mail-state/matters.ts). */
 async function noteSent(
   userId: string,
-  mail: Pick<SentMessageInput, "gmailId" | "to" | "threadId" | "inbox" | "sentAt" | "text">,
+  mail: Pick<
+    SentMessageInput,
+    "gmailId" | "to" | "subject" | "threadId" | "inbox" | "sentAt" | "text"
+  >,
   origin: SentOrigin | undefined,
 ): Promise<void> {
   if (!fourStatesOpenTo(userId) || origin === "auto_reply" || origin === "unsubscribe") return;
@@ -456,14 +461,53 @@ export async function isStillWaitingOn(
 export const WAITING_ON_DEFAULT_MIN_DAYS = 2;
 const WAITING_ON_WINDOW_DAYS = 30;
 
-/** Two queries (sent rows in the window, replies in those threads) + the rule. */
-export async function waitingOnThreads(
-  userId: string,
-  opts: { minDays?: number; now?: Date } = {},
-): Promise<WaitingOnItem[]> {
-  const now = opts.now ?? new Date();
-  const minDays = opts.minDays ?? WAITING_ON_DEFAULT_MIN_DAYS;
-  const since = new Date(now.getTime() - WAITING_ON_WINDOW_DAYS * DAY_MS);
+interface WaitingRows {
+  sent: SentRow[];
+  replies: ReplyRow[];
+  userEmail: string | null;
+}
+
+/**
+ * What I sent since `since` and what came in those threads. Open apps ask every
+ * minute, so it is read again only when one of the rows is another
+ * (kept-answers.ts). Sent rows have no time of change: all they say is compared.
+ */
+const waitingRows = (userId: string, since: Date): Promise<WaitingRows> => {
+  const from = Prisma.sql`(${since}::timestamptz AT TIME ZONE 'UTC')`;
+  const sent = Prisma.sql`"SentMessage" s WHERE s."userId" = ${userId} AND s."sentAt" >= ${from}
+    AND s."threadId" IS NOT NULL`;
+  return keptAnswer<WaitingRows>({
+    userId,
+    name: "waiting-on",
+    versions: [
+      Prisma.sql`SELECT ${since.toISOString()}::text`,
+      rowsVersion(sent, [
+        Prisma.sql`s."gmailId"`,
+        Prisma.sql`s."threadId"`,
+        Prisma.sql`s."to"`,
+        Prisma.sql`s."subject"`,
+        Prisma.sql`s."sentAt"`,
+        Prisma.sql`s."inbox"`,
+        Prisma.sql`s."origin"`,
+      ]),
+      rowsVersion(
+        Prisma.sql`"EmailMessage" e WHERE e."userId" = ${userId} AND e."receivedAt" >= ${from}
+          AND e."threadId" IN (SELECT s."threadId" FROM ${sent})`,
+        [
+          Prisma.sql`e."id"`,
+          Prisma.sql`e."threadId"`,
+          Prisma.sql`e."receivedAt"`,
+          Prisma.sql`e."from"`,
+        ],
+      ),
+      Prisma.sql`SELECT "email" FROM "User" WHERE "id" = ${userId}`,
+    ],
+    load: async () => ({ whole: true, answer: await readWaitingRows(userId, since) }),
+  });
+};
+
+/** Two queries: sent rows in the window, replies in those threads. */
+async function readWaitingRows(userId: string, since: Date): Promise<WaitingRows> {
   const sent = await prisma.sentMessage.findMany({
     where: { userId, sentAt: { gte: since }, threadId: { not: null } },
     select: {
@@ -476,7 +520,7 @@ export async function waitingOnThreads(
       origin: true,
     },
   });
-  if (!sent.length) return [];
+  if (!sent.length) return { sent, replies: [], userEmail: null };
   const threadIds = [...new Set(sent.map((s) => s.threadId).filter((t): t is string => !!t))];
   const [replies, user] = await Promise.all([
     prisma.emailMessage.findMany({
@@ -485,5 +529,22 @@ export async function waitingOnThreads(
     }),
     prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
   ]);
-  return computeWaitingOn(sent, replies, { now, minDays, userEmail: user?.email ?? null });
+  return { sent, replies, userEmail: user?.email ?? null };
+}
+
+/** The rule over the last WAITING_ON_WINDOW_DAYS days. */
+export async function waitingOnThreads(
+  userId: string,
+  opts: { minDays?: number; now?: Date } = {},
+): Promise<WaitingOnItem[]> {
+  const now = opts.now ?? new Date();
+  const minDays = opts.minDays ?? WAITING_ON_DEFAULT_MIN_DAYS;
+  const since = now.getTime() - WAITING_ON_WINDOW_DAYS * DAY_MS;
+  // From the start of that day, so that the rows are the same all day long.
+  const rows = await waitingRows(userId, new Date(Math.floor(since / DAY_MS) * DAY_MS));
+  return computeWaitingOn(
+    rows.sent.filter(({ sentAt }) => sentAt.getTime() >= since),
+    rows.replies.filter(({ receivedAt }) => receivedAt !== null && receivedAt.getTime() >= since),
+    { now, minDays, userEmail: rows.userEmail },
+  );
 }

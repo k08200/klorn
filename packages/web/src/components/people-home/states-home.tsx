@@ -88,6 +88,33 @@ function MineRows({ people }: { people: PeopleState }) {
   );
 }
 
+/** On a phone the faces above are the list: here only what they cannot say. */
+function PhoneRest({ people }: { people: PeopleState }) {
+  const { t, locale } = useT();
+  const count = people.needsYouCount ?? 0;
+  const shown =
+    people.waiting.reduce((sum, { mails }) => sum + mails.length, 0) +
+    people.awaited.flatMap(({ sent }) => sent).filter((mail) => mail.late === true).length;
+  if (people.failed) {
+    return (
+      <div role="alert" className="sh-failed">
+        <p>{t("peopleHome.quiet.failed")}</p>
+        <Button variant="secondary" onClick={people.retry}>
+          {t("common.tryAgain")}
+        </Button>
+      </div>
+    );
+  }
+  if (people.loading || count <= shown) return null;
+  return (
+    <Link href={MAIL_HREF} onClick={() => preselectMailState("mine")} className="sh-see focus-ring">
+      <StateGlyph state="mine" />
+      {`${t(STATE_NAME_KEY.mine)} ${new Intl.NumberFormat(locale).format(count)} · ${t("state.group.all")}`}
+      <Icon icon={Icons.disclosure} size={16} />
+    </Link>
+  );
+}
+
 /** "To read 8", at the quiet end: nothing there asks for anything. */
 function SeeOnly() {
   const { t, locale } = useT();
@@ -103,8 +130,8 @@ function SeeOnly() {
 }
 
 /**
- * Home with the four states (FOUR_STATES_ENABLED). On a phone: what is mine, the day, the
- * quiet end. In a wide window the faces above already list the people, so the day stands
+ * Home with the four states (FOUR_STATES_ENABLED). On a phone: under the faces the day and
+ * the quiet end. In a wide window the faces above already list the people, so the day stands
  * beside the open mail and its answer. Someone the user waits for opens in both.
  */
 export function StatesHome({ people, scam }: { people: PeopleState; scam: ReportScam }) {
@@ -136,7 +163,11 @@ export function StatesHome({ people, scam }: { people: PeopleState; scam: Report
   return (
     <div className="sh" data-open={open !== null || undefined}>
       {day}
-      <div className="sh-main">{open ?? <MineRows people={people} />}</div>
+      {wide ? (
+        <div className="sh-main">{open ?? <MineRows people={people} />}</div>
+      ) : (
+        <PhoneRest people={people} />
+      )}
       {!open && <SeeOnly />}
     </div>
   );

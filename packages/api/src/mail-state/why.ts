@@ -380,6 +380,7 @@ const WHY: Readonly<Record<string, Words>> = {
     en: "You have to pay this yourself",
     zh: "这笔钱需要你自己付",
   },
+  over: { ko: "이야기가 끝났어요", en: "This is settled", zh: "这件事已经结束" },
   owed: {
     ko: "상대가 보내 주기로 했어요. 기다리는 중이에요",
     en: "They said it is coming; waiting for it",

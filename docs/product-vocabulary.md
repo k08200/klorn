@@ -83,6 +83,30 @@ Updated 2026-12-31: added **Coupons to use** (behind `COUPON_KEEP_ENABLED`) and
 | **Bills higher than usual** | Recurring bills clearly higher than the user's own last ones, also when already paid automatically: this amount and the one before, for two weeks or until **Done**. It asks for a look; it never says why unless the mail does. In Korean 평소보다 많이 나온 청구서, in Chinese 比平时高的账单. | The quiet end of Home's sheet, and a line above the open mail; behind `BILL_COMPARE_ENABLED` (default OFF) | A warning of fraud, a payment, a lane, or part of **the one number**. |
 | **Account name** | The user's own short name for one connected mail account ("Work", "Naver"), at most 24 characters. Asked once at first run, edited in Settings → Accounts. With none set the account goes by its Gmail local part, or by its provider's name. | First run ("Name your accounts", `SHELL_V3`), Settings → Accounts → "Account names", and wherever the account is shown | An account switcher, or a colour tag. Labels only (README §2.1). |
 
+## The four states: the shown words
+
+Behind `FOUR_STATES_ENABLED` (default OFF, on top of `PEOPLE_HOME`) nobody is shown a lane. Every mail
+belongs to a matter, and a matter stands in one of four states. They are not
+the lanes under other names: a state says whose turn it is, and it changes when
+mail goes out as well as when it comes in.
+
+| State (API) | English | Korean | Chinese | It means |
+| --- | --- | --- | --- | --- |
+| `mine` | For you | 내 일 | 需要我处理 | The user answers or acts. A promise they made keeps it here, with its day. When in doubt, it is here. |
+| `waiting` | Waiting | 기다림 | 等待中 | The user did their part. It comes back to `mine` when no answer came in time. |
+| `see` | To read | 보기만 | 仅供查看 | Nothing to do. Also mail with a warning about its sender. |
+| `done` | Done | 끝 | 已完成 | Finished, on evidence, never by silence, and always to be taken back. |
+
+- **One number**: matters in `mine`. Home, Mail and every badge show the same.
+- "Later" and "Not sorted yet" are small groups beside the four and in none of their numbers.
+- Whether the phone rings is a separate decision and is never read off the state.
+- The lanes below stay in the database, the API, code, the search syntax and the rule language, for alerts
+  and the calendar. Words typed for them in a search or a rule keep working.
+- Words the states replaced are not shown to anyone who has the states: Push,
+  Meeting, Queue, Info, Silent, and 지금 확인, 약속, 시간 날 때, 참고, 조용히 as names of a place.
+- A **lesson** is what one move teaches about later mail. Settings → Rules lists
+  them as "What Klorn learned" (Klorn이 배운 것, Klorn 学到的). Forgetting one is a no for good.
+
 ## The lanes
 
 Exactly five, fixed. Never invent a sixth, and never rename one. The

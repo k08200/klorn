@@ -27,7 +27,7 @@ import {
   useMatterSections,
   useStateItems,
 } from "../../../components/mail-state/matter-actions";
-import { MatterRow } from "../../../components/mail-state/matter-row";
+import { MatterRow, SentRow } from "../../../components/mail-state/matter-row";
 import { StateBar } from "../../../components/mail-state/state-bar";
 import "../../mail-states.css";
 import { useToast } from "../../../components/toast";
@@ -539,7 +539,7 @@ export function StatesMail({ pane }: { pane?: { selectedId: string | null } } = 
   } else {
     body = (
       <>
-        {ordered.length === 0 && piled.piles.length === 0 && (
+        {ordered.length === 0 && piled.piles.length === 0 && list.sent.length === 0 && (
           <Empty view={view} counts={counts} onState={toState} onClear={clear} />
         )}
         {groups.map((group) => (
@@ -552,6 +552,19 @@ export function StatesMail({ pane }: { pane?: { selectedId: string | null } } = 
             <Rows rows={group.rows} context={context} />
           </section>
         ))}
+        {list.sent.length > 0 && (
+          <ul className="ms-rows">
+            {list.sent.map((mail) => (
+              <li key={mail.gmailId}>
+                <SentRow
+                  mail={mail}
+                  clock={clock}
+                  onMove={(to) => mover.move([{ id: mail.id, subject: mail.subject }], to)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
         {piled.piles.map((pile) => (
           <Pile key={pile.id} id={pile.id} rows={pile.rows} context={context} />
         ))}

@@ -1878,8 +1878,7 @@ const en: Record<string, string> = {
   "emailDetail.replyDraft.replace.message": "Klorn's text will take the place of your own.",
   "emailDetail.replyDraft.replace.confirm": "Replace",
   "emailDetail.replyDraft.replace.keep": "Keep mine",
-  "emailDetail.analysis.notAnalyzed":
-    "Klorn has not analyzed this email yet. Sync, then check again shortly.",
+  "emailDetail.analysis.notAnalyzed": "Klorn has not read this email yet. It will soon.",
   "emailDetail.analysis.title": "Klorn judgment",
   "emailDetail.analysis.keyPoints": "Key points",
   "emailDetail.analysis.summarize": "AI Summary",
@@ -5103,6 +5102,7 @@ const en: Record<string, string> = {
   "state.home.sorting.lead": "Not sorted yet:",
   "state.home.sorting": "{count}",
   "state.home.see": "{count} to read",
+  "state.home.sentToday": "Sent today",
   "state.home.pile": "{count} to read",
   "state.empty.mine": "Nothing needs you right now",
   "state.empty.waiting": "You are not waiting for an answer",
@@ -5138,6 +5138,17 @@ const en: Record<string, string> = {
   "keys.state.waiting": "Move to Waiting",
   "keys.state.see": "Move to To read",
   "keys.state.done": "Move to Done",
+  "state.learned.notThis": "Not this time",
+  "state.learned.title": "What Klorn learned",
+  "state.learned.body":
+    "Move a mail, and the next one like it goes there too. What you make Klorn forget never starts again by itself.",
+  "state.learned.empty": "Nothing yet. Move a mail once and it shows here.",
+  "state.learned.about": "Mail like this: {about}",
+  "state.learned.unsure": "Mail Klorn could not decide about",
+  "state.learned.forget": "Forget",
+  "state.learned.forgotten": "Forgotten. This mail is no longer placed by itself.",
+  "state.learned.failed": "That did not work. Please try again.",
+  "state.learned.loadFailed": "The list could not be loaded.",
   "state.review.kept": "Kept as it is",
 };
 

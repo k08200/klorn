@@ -24,6 +24,7 @@ import { promisedDay } from "./finished.js";
 import { lessonOf } from "./learned.js";
 import { kindOf } from "./learning.js";
 import { isUrgent, type OwnWords, questionsIn, readOwnWords, thanksIn } from "./own-words.js";
+import type { Point } from "./points.js";
 import type { SenderCheck, Settled } from "./settle.js";
 import { ANSWERED_DAYS } from "./stored.js";
 import { afterWorkingDays, answerDue, morningAfter } from "./working-days.js";
@@ -68,6 +69,8 @@ export interface Reading extends Settled {
   keeps?: true;
   quote?: string | null;
   dueAt?: Date | null;
+  /** What it leaves open; null when that was not read. */
+  open?: readonly Point[] | null;
 }
 
 const day = (value: unknown) => (typeof value === "string" ? new Date(value) : null);
@@ -83,6 +86,10 @@ function readingColumns(reading: Reading) {
     dueAt: reading.state === "mine" ? (reading.dueAt ?? null) : null,
   };
 }
+
+const openColumn = ({ open }: Pick<Reading, "open">) => ({
+  open: open?.length ? (open as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+});
 
 /** Letters and digits, or long: nobody else's order has it by chance. */
 const isStrong = (ref: string): boolean =>
@@ -271,18 +278,26 @@ export async function applyReading(
               : day(before.comesBackAt),
           pending: false,
           tries: 0,
+          ...openColumn(reading),
           undo: Prisma.DbNull,
         },
       });
       return count > 0;
     }
   }
-  const comesBackAt =
+  let comesBackAt =
     reading.state === "waiting" ? await expectedBy(userId, mail, reading.reason) : null;
+  // "We got your mail" is no answer: the user's own patience runs on.
+  if (comesBackAt && kindOf(reading.reason) === "s17") {
+    const matter = await prisma.mailMatter.findFirst({ where });
+    const set = matter && day(beforeOf(matter).before?.comesBackAt);
+    if (set && set < comesBackAt) comesBackAt = set;
+  }
   const { count } = await prisma.mailMatter.updateMany({
     where,
     data: {
       ...readingColumns(reading),
+      ...openColumn(reading),
       comesBackAt,
       sentAt: null,
       pending: false,
@@ -384,6 +399,7 @@ export async function noteOwnReply(
     text?: string;
     gmailId?: string;
     to?: string;
+    subject?: string;
   },
 ): Promise<void> {
   if (!mail.threadId) return;
@@ -398,7 +414,13 @@ export async function noteOwnReply(
   });
   const matter = thread?.matter;
   if (!matter && mail.gmailId && mail.to) {
-    await openOwnMatter(userId, threadKey, { ...mail, gmailId: mail.gmailId, to: mail.to });
+    const made = await openOwnMatter(userId, threadKey, {
+      ...mail,
+      gmailId: mail.gmailId,
+      to: mail.to,
+    });
+    // What it asks for, it waits for. One that asks nothing may be all there is to say.
+    if (made?.reason === "wrote") await readOwnMail(userId, made.id, mail, { before: null });
   }
   if (!matter || mail.sentAt < matter.lastMailAt || matter.reason === "caution") return;
   // The scan of the Sent folder records the same mail again.
@@ -414,7 +436,8 @@ export async function noteOwnReply(
   const answered = words && !opens && !first && (await bodyOf(userId, matter.lastEmailId));
   const asked = answered ? questionsIn(answered) : 0;
   const after = afterOwnWords(matter, { text: mail.text, words, first, asked });
-  if (!after) return;
+  const read = () => readOwnMail(userId, matter.id, mail, { before: matter });
+  if (!after) return await read();
   await prisma.mailMatter.updateMany({
     where: { id: matter.id, userId, lastEmailId: matter.lastEmailId },
     data: {
@@ -434,6 +457,24 @@ export async function noteOwnReply(
       undo: Prisma.DbNull,
       undoToken: null,
     },
+  });
+  await read();
+}
+
+/** The rules have placed it; what it leaves open is read in the background (own-reading.ts). */
+async function readOwnMail(
+  userId: string,
+  matterId: string,
+  { sentAt, text, to, subject }: { sentAt: Date; text?: string; to?: string; subject?: string },
+  { before }: { before: MailMatter | null },
+): Promise<void> {
+  if (!text?.trim()) return;
+  const { queueOwnMail } = await import("./reading-queue.js");
+  queueOwnMail({
+    userId,
+    matterId,
+    mail: { sentAt, text, to: to ?? "", subject: subject ?? "" },
+    before,
   });
 }
 
@@ -457,9 +498,9 @@ async function openOwnMatter(
     sentAt: Date;
     text?: string;
   },
-): Promise<void> {
+): Promise<MailMatter | null> {
   const address = senderEmail(mail.to.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)[0]);
-  if (!address || Date.now() - mail.sentAt.getTime() > OPENS_FOR_MS) return;
+  if (!address || Date.now() - mail.sentAt.getTime() > OPENS_FOR_MS) return null;
   const linkedInboxAccountId = mail.inbox === "primary" ? null : mail.inbox;
   const [user, linked, came] = await Promise.all([
     prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
@@ -475,24 +516,26 @@ async function openOwnMatter(
       select: { id: true },
     }),
   ]);
-  if (came || [user?.email, linked?.email].some((own) => own?.toLowerCase() === address)) return;
+  if (came || [user?.email, linked?.email].some((own) => own?.toLowerCase() === address)) {
+    return null;
+  }
   const timeZone = await getUserTimeZone(userId);
   const words = mail.text ? readOwnWords(mail.text, mail.sentAt, timeZone) : null;
   const fresh = { state: "new", reason: "new", dueAt: null };
   const after = afterOwnWords(fresh, { text: mail.text, words, first: true });
-  if (!after) return;
+  if (!after) return null;
   // A mail that asks nothing is not asked about again; its wait ends by itself (sent-only.ts).
   const comesBackAt =
     after.state === "waiting" && words?.kind === "asks"
       ? answerDue(mail.sentAt, timeZone, { ring: isUrgent(mail.text ?? ""), dueAt: after.dueAt })
       : null;
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     await lockMatters(tx, userId);
     const known = await tx.mailMatterThread.findUnique({
       where: { userId_threadKey: { userId, threadKey } },
     });
-    if (known) return;
-    await tx.mailMatter.create({
+    if (known) return null;
+    return tx.mailMatter.create({
       data: {
         ...after,
         userId,

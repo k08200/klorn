@@ -13,6 +13,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../lib/auth";
+import { markConnectSkipped } from "../../../lib/connect-skipped";
 import { homePath } from "../../../lib/home";
 import { useT } from "../../../lib/i18n";
 import { fourStatesOn } from "../../../lib/mail-state";
@@ -80,6 +81,7 @@ export function OnboardingV2() {
     // The legacy home sends a user with no mail source straight back here, so
     // without Today a skip lands on the accounts page instead.
     const destination = connected || user?.unifiedHome === true ? homePath(user) : ACCOUNTS_ROUTE;
+    if (!connected) markConnectSkipped();
     window.location.assign(destination);
   };
 

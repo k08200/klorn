@@ -181,6 +181,7 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   await tx.attentionFacts.deleteMany(scope);
   await tx.learnedRule.deleteMany(scope);
   await tx.calibrationSnapshot.deleteMany(scope);
+  await tx.sweepPass.deleteMany(scope);
   await tx.devicePushToken.deleteMany(scope);
   await tx.device.deleteMany(scope);
   await tx.pushDeliveryLog.deleteMany(scope);

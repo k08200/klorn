@@ -20,12 +20,15 @@ export function StateCard({
   clock,
   blockedReason,
   onMove,
+  onNotThis,
 }: {
   info: MailStateInfo;
   clock: Clock;
   /** Why it cannot be moved (demo mail); null when it can. */
   blockedReason: string | null;
   onMove: (state: MailState) => void;
+  /** Takes back what earlier moves did to this mail. */
+  onNotThis: () => void;
 }) {
   const { t, locale } = useT();
   const stateItems = useStateItems();
@@ -70,6 +73,11 @@ export function StateCard({
         )}
       </div>
       {info.why && !info.caution && <p className="ms-card-why">{info.why}</p>}
+      {info.learned && blockedReason === null && (
+        <Button variant="secondary" onClick={onNotThis} className="mt-3 min-h-11">
+          {t("state.learned.notThis")}
+        </Button>
+      )}
       {info.quote && (
         <figure className="ms-card-quote">
           <blockquote>{info.quote}</blockquote>
@@ -80,7 +88,12 @@ export function StateCard({
         <fieldset className="ms-card-ask" disabled={blockedReason !== null}>
           <legend>{t("state.ask")}</legend>
           {MAIL_STATES.map((state) => (
-            <Button key={state} variant="secondary" onClick={() => onMove(state)}>
+            <Button
+              key={state}
+              variant="secondary"
+              onClick={() => onMove(state)}
+              className="min-h-11"
+            >
               <StateGlyph state={state} size={16} />
               {t(STATE_NAME_KEY[state])}
             </Button>

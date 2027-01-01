@@ -7,7 +7,9 @@
 
 import type { MailState } from "@klorn/contract";
 import { DELIVERED, NOT_DELIVERED } from "./certain.js";
+import { leavesByItself, owesMoney, paidIn, TO_PAY } from "./money.js";
 import { asksSomething, dayAhead, plainWords, promisesIn, sentencesOf } from "./own-words.js";
+import { type PointsAnswer, turnOf } from "./points.js";
 import type { Settled } from "./settle.js";
 
 export interface Standing {
@@ -24,6 +26,8 @@ export interface Evidence {
   timeZone: string;
   /** It joined the matter by its number alone and comes from another company. */
   outsider: boolean;
+  /** What the mail leaves open (points.ts); null when that was not read. */
+  points?: PointsAnswer | null;
 }
 
 /** A finding over the model's `done`; `keeps` leaves the matter as it stood. */
@@ -42,7 +46,6 @@ const SHIPPING =
   /배송|택배|발송|출고|배달|주문|도착|\b(?:ship|deliver|parcel|package|tracking|courier|orders?\b)|物流|快递|快遞|包裹|发货|發貨|配送|订单|訂單|[货貨]/iu;
 /** A payment went through: it settles what was to be paid, and no order or question. */
 const PAID = "s38";
-const TO_PAY = new Set(["pay", "s60", "s34", "s35", "s36", "s37", "s39", "s41"]);
 /** Money that was to come back: it has. */
 const TO_GET = new Set(["s40", "s61", "owed"]);
 /** An answer to the user's own mail that only thanks; what they asked is still unanswered. */
@@ -73,23 +76,50 @@ const left = (reason: string, state: "mine" | "waiting"): Finding => ({
   ring: false,
 });
 
-/** Money that leaves by itself: nobody has to pay it. */
-const BY_ITSELF =
-  /자동\s?(?:이체|결제|납부|출금|청구|갱신|충전)|(?:출금|인출|이체|결제)(?:될|됩니다|돼요|\s?(?:예정|일|계좌|카드))|\bauto(?:matic(?:ally)?|-?pay|-?renew\w*)\b|\b(?:direct debit|(?:will|going to) be (?:charged|debited|taken|deducted|collected|withdrawn|billed)|we(?:(?:'|’)ll| will) (?:charge|debit|take|collect))\b|自动|自動|扣款|扣费|扣費|代扣/iu;
-/** The user is the one who pays, by a day or else. */
-const TO_BE_PAID =
-  /(?:까지|기한|마감)[^.!?\n]{0,30}(?:결제|입금|납부|송금|이체)(?:해|하)|(?:결제|입금|납부|송금)(?:해\s?주|하셔야|하시면|되지\s?않|하지\s?않)|납부\s?기한|미납|\b(?:payment (?:is )?due|amount due|due (?:date|by|on|upon)|please (?:pay|remit)|pay (?:online|by|before|at|within|now|via)|(?:unless|until) (?:you pay|paid|payment))\b|[请請](?:于|於|在)?[^。！？\n]{0,20}(?:缴|繳|付款|支付|汇款|匯款|转账|轉帳)|(?:缴费|繳費|付款|缴纳|繳納)(?:期限|截止)|逾期/iu;
-
 /**
  * A bill the user has to pay is theirs, also when the model took it for one that is debited:
  * "only to read" needs the words that the money leaves by itself.
  */
 function checkPayment(settled: Settled, { subject, body }: Evidence): Finding {
   const text = `${subject}\n${body}`;
-  return BY_ITSELF.test(text) && !TO_BE_PAID.test(text) ? settled : left("pay", "mine");
+  return leavesByItself(text) ? settled : left("pay", "mine");
 }
 
+/** What the points say, over the state the situation gave; then the guards of `done`. */
 export function checkFinished(settled: Settled, evidence: Evidence): Finding {
+  const { before, body, points, outsider } = evidence;
+  const open = before?.state === "mine" || before?.state === "waiting";
+  if (!points || settled.reason === "caution") return guard(settled, evidence, false);
+  const turn = turnOf(points, body);
+  // Finished by its situation, and something is left all the same.
+  if (
+    settled.state === "done" &&
+    !OVER.has(settled.reason) &&
+    (turn === "mine" || turn === "waiting")
+  ) {
+    return turn === "mine" ? left("left", "mine") : left("owed", "waiting");
+  }
+  if (!open || turn === null || outsider || turn === settled.state) {
+    return guard(settled, evidence, turn === "done");
+  }
+  const own =
+    before.state === "mine" && (before.reason === "promised" || owesMoney(before.reason, ""));
+  if (turn === "mine") {
+    const reason = before.state === "mine" ? "still" : "s79";
+    return {
+      state: "mine",
+      reason: settled.state === "mine" ? settled.reason : reason,
+      ring: settled.ring,
+    };
+  }
+  // What the user promised or has to pay does not pass to others by their word alone.
+  if (own) return guard(settled, evidence, false);
+  if (turn === "waiting") return left("owed", "waiting");
+  return guard({ state: "done", reason: "over", ring: false }, evidence, true);
+}
+
+/** `sure`: the mail's own words say that nobody has anything left to do. */
+function guard(settled: Settled, evidence: Evidence, sure: boolean): Finding {
   if (settled.state === "see" && LEAVES.has(settled.reason)) return checkPayment(settled, evidence);
   if (settled.state !== "done" || OVER.has(settled.reason)) return settled;
   const { before, subject, body, at, timeZone, outsider } = evidence;
@@ -104,7 +134,11 @@ export function checkFinished(settled: Settled, evidence: Evidence): Finding {
   // A receipt comes from whoever took the money, so it may close a bill of somebody else.
   const paid = settled.reason === PAID && before !== null && TO_PAY.has(before.reason);
   if (open && outsider && !paid) return keep();
-  if (open && settled.reason === PAID && !paid && !TO_GET.has(before.reason)) return keep();
+  if (open && !sure && settled.reason === PAID && !paid && !TO_GET.has(before.reason))
+    return keep();
+  // A bill is settled by the money, not by kind words.
+  const bill = before?.state === "mine" && before.reason === "pay";
+  if (bill && settled.reason !== PAID && !paidIn(body)) return keep();
   // What the user promised is done when they did it, not when somebody thanks them for it.
   if (before?.state === "mine" && before.reason === "promised") return keep();
 
@@ -114,12 +148,19 @@ export function checkFinished(settled: Settled, evidence: Evidence): Finding {
   const ahead = sentences.filter((one) => dayAhead(one, at, timeZone) !== null);
   if (ahead.some((one) => YOURS.test(one) && !THEIRS.test(one) && !NOTHING_LEFT.test(one)))
     return left("left", "mine");
+  // The words say it is over: what only sounds like a question or a promise does not count.
+  if (sure) return settled;
   if (talk && sentences.some(asksSomething)) return left("left", "mine");
   const owed = talk
     ? promisesIn(sentences.join("\n"))
     : ahead.filter((one) => THEIRS.test(one) && !HAPPENED.test(one));
   if (owed.length > 0) return left("owed", "waiting");
-  if (settled.reason === THANKS && before?.state === "waiting" && !ANSWERED.has(before.reason)) {
+  if (
+    !sure &&
+    settled.reason === THANKS &&
+    before?.state === "waiting" &&
+    !ANSWERED.has(before.reason)
+  ) {
     return keep();
   }
   return settled;

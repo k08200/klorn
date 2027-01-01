@@ -37,9 +37,10 @@ function deriveStep(
   googleConnected: boolean | null,
   hasMailSource: boolean | null,
   syncStatus: string,
+  googleNeedsReconnect: boolean,
 ): Step {
-  // No mail source at all → the connect gate.
-  if (!googleConnected && !hasMailSource) return 1;
+  // No mail source at all, or one to reconnect → the connect gate.
+  if (!googleConnected && (!hasMailSource || googleNeedsReconnect)) return 1;
   // Mail via IMAP only (e.g. Naver connected in Settings): there is no Google
   // init-sync to wait for — land on review; the IMAP poll fills it server-side.
   if (!googleConnected) return 3;
@@ -50,12 +51,17 @@ function deriveStep(
 }
 
 function OnboardingFlow() {
-  const { user, googleConnected, hasMailSource, initSync } = useAuth();
+  const { user, googleConnected, googleNeedsReconnect, hasMailSource, initSync } = useAuth();
   const router = useRouter();
   const [manualStep, setManualStep] = useState<Step | null>(null);
   const [connecting, setConnecting] = useState(false);
 
-  const derivedStep = deriveStep(googleConnected, hasMailSource, initSync.status);
+  const derivedStep = deriveStep(
+    googleConnected,
+    hasMailSource,
+    initSync.status,
+    googleNeedsReconnect,
+  );
   const step = manualStep ?? derivedStep;
 
   // Auto-advance from syncing → review when sync finishes

@@ -35,7 +35,7 @@ const ko: Record<string, string> = {
   "nav.home": "홈",
   "nav.earlyAccess": "얼리 액세스",
   "nav.getStarted": "시작하기",
-  "reconnect.googleExpired": "Google 연결이 만료됐습니다 — Gmail·캘린더 동기화가 멈췄어요.",
+  "reconnect.googleExpired": "Google 연결이 끊겼어요. 새 메일과 일정이 들어오지 않아요.",
   "reconnect.googleAction": "Google 다시 연결",
   "reconnect.googleExpiredTitle": "Google 연결이 만료됐습니다.",
   "reconnect.googleExpiredBody":
@@ -1864,8 +1864,7 @@ const ko: Record<string, string> = {
   "emailDetail.replyDraft.replace.message": "직접 쓰신 글이 지워지고 Klorn이 쓴 글이 들어가요.",
   "emailDetail.replyDraft.replace.confirm": "바꾸기",
   "emailDetail.replyDraft.replace.keep": "내 글 그대로 두기",
-  "emailDetail.analysis.notAnalyzed":
-    "Klorn이 아직 이 메일을 분석하지 않았어요. 동기화 후 다시 확인해 주세요.",
+  "emailDetail.analysis.notAnalyzed": "Klorn이 아직 이 메일을 읽지 않았어요. 곧 읽어요.",
   "emailDetail.analysis.title": "Klorn 판단",
   "emailDetail.analysis.keyPoints": "핵심 포인트",
   "emailDetail.analysis.summarize": "AI 정리",
@@ -5088,6 +5087,7 @@ const ko: Record<string, string> = {
   "state.home.sorting.lead": "아직 정리 전인 메일이",
   "state.home.sorting": "{count}통 있어요",
   "state.home.see": "보기만 {count}개",
+  "state.home.sentToday": "오늘 보냄",
   "state.home.pile": "{count}개",
   "state.empty.mine": "지금 할 일이 없어요",
   "state.empty.waiting": "기다리는 답이 없어요",
@@ -5123,6 +5123,17 @@ const ko: Record<string, string> = {
   "keys.state.waiting": "기다림으로 옮기기",
   "keys.state.see": "보기만으로 옮기기",
   "keys.state.done": "끝으로 옮기기",
+  "state.learned.notThis": "이번엔 아니에요",
+  "state.learned.title": "Klorn이 배운 것",
+  "state.learned.body":
+    "메일을 옮기시면 다음에 오는 비슷한 메일도 그곳에 둡니다. 잊게 하면 저절로 다시 시작하지 않아요.",
+  "state.learned.empty": "아직 배운 것이 없어요. 메일을 한 번 옮기면 여기에 보여요.",
+  "state.learned.about": "이런 메일: {about}",
+  "state.learned.unsure": "Klorn이 판단하기 어려웠던 메일",
+  "state.learned.forget": "잊기",
+  "state.learned.forgotten": "잊었어요. 앞으로 이 메일은 저절로 옮기지 않아요.",
+  "state.learned.failed": "바꾸지 못했어요. 다시 해 주세요.",
+  "state.learned.loadFailed": "목록을 불러오지 못했어요.",
   "state.review.kept": "그대로 두었어요",
 };
 

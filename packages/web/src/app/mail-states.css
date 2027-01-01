@@ -223,6 +223,20 @@
     width: 100%;
     padding: 11px 16px 0;
   }
+  .ms-row-sent {
+    display: flex;
+    align-items: center;
+  }
+  .ms-row-sent .ms-row-link {
+    flex: 1 1 0%;
+    min-width: 0;
+  }
+  .ms-row-sent button:not([role]) {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    margin-right: 8px;
+  }
   .ms-row-link:focus-visible {
     outline-offset: -3px;
     border-radius: 16px;
@@ -295,6 +309,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* Its question stands whole: it is what the user can do next. */
+  .ms-row-sent .ms-row-why-text {
+    white-space: normal;
+    word-break: keep-all;
   }
   /* The box that picks a row lies over its face. */
   .ms-pick {

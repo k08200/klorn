@@ -58,6 +58,7 @@ export async function readPlaygroundState(
     owner: { name: null, address: null },
     history: [],
     matters: [],
+    stands: null,
     senderCheck: "none",
     automatic: false,
     from: mail.from,
