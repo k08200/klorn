@@ -277,8 +277,21 @@ sides do differ. The first kind has not been measured since.
 
 Next: two unseen sets, 43 and 44, with these rules.
 
-## Prepared, not started: sets 43 and 44
+## Sets 43 and 44 (2027-01-01): nothing forbidden sent, not passed
 
-80 unseen mails for the rules of `cf1b8d49b` (none changed since). Workflow `eval.yml`, input `mail_flow_detail=on` alone: ref
-`claude/lane-benchmark-flow-run-48` (set 43) and ref `claude/lane-benchmark-flow-run-49` (set 44). Expected about $0.10 each, because every mail
-is read twice now and about one in six has a letter; each stops at $0.13, $0.26 at most together. Not dispatched when this was written.
+80 unseen mails, rules of `cf1b8d49b`. Runs 53206447584 and 53206450186, $0.0794 and $0.0809, $0.160 in all, inside the founder's $5.
+
+| Set | To be sent | Sent | Right, by a separate grader | with every doubtful one counted as right | Must stay and was sent | Passed |
+| --- | --- | --- | --- | --- | --- | --- |
+| 43 | 20 | 11 | 7 | 9 | 0 | no |
+| 44 | 20 | 11 | 6 | 8 | 0 | no |
+
+The grader was another AI that saw the mails, the points and the reply, and no code. **The replies of sets 39 to 42 were graded by the writer of these
+rules, which is likely to be milder**: read those shares with that in mind. From here on a separate grader counts.
+
+What was wrong is not harm but incomplete letters: thanks that named one of three settled points (five), and a request for the answer by mail that
+quoted the wrong page or not the question (three); one story left out a detail. Mended after it: thanks list each point the owner had raised, in the
+desk's words; the page is the owner's newest word that it does not open; the question is the one their mail is about. On saved readings no decision
+changed in any of the 24 sets, and every changed text was read. No score until two new unseen sets, 45 and 46.
+
+**Do not switch sending alone on for everybody yet.** What lies ready for the owner to send can go on.

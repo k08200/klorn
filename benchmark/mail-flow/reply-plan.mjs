@@ -262,6 +262,8 @@ const TEXT = {
     open: "혹시 더 잘 아시는 담당자분이 계시면 확인해서 알려 주시겠어요? 번거로우시겠지만 부탁드립니다. 감사합니다.",
     site: (d, q) => `알려 주셔서 감사합니다. 그런데 ${d}에 말씀드린 것처럼 저는 그 사이트에서 답변을 볼 수가 없습니다.\n“${q}”`,
     whatIAsked: (q) => `제가 여쭤본 내용은 이것입니다.\n“${q}”`,
+    thatAnswer: (q) => `이번 메일에서 말씀하신 이 내용입니다.\n“${q}”`,
+    allDone: (list) => `끝까지 신경 써 주시고 이렇게 알려 주셔서 정말 감사합니다.\n\n이제 모두 이렇게 정리된 것으로 알고 있겠습니다.\n${list}`,
     byMail: "답변 내용을 이 메일로 보내 주시겠어요? 번거로우시겠지만 부탁드립니다.",
     promised: (d, q) => `${d}에 “${q}”라고 안내받았습니다.`,
     late: "그런데 그 날짜가 지났는데도 아직 돈이 들어온 것이 확인되지 않습니다. 보내셨다면 언제 어디로 보내셨는지, 아직이라면 언제쯤 받을 수 있는지 날짜를 알려 주시겠어요? 확인해 주시면 감사하겠습니다.",
@@ -302,6 +304,8 @@ const TEXT = {
     open: "If a colleague is better placed to answer, could you pass it on to them? Thank you so much for your help.",
     site: (d, q) => `Thank you for letting me know. As I mentioned on ${d}, though, I can't read answers on that site.\n“${q}”`,
     whatIAsked: (q) => `This is what I had asked:\n“${q}”`,
+    thatAnswer: (q) => `I mean what your mail speaks of:\n“${q}”`,
+    allDone: (list) => `Thank you so much for seeing this through and for letting me know.\n\nSo this is how it all stands now:\n${list}`,
     byMail: "Could you send me the answer by email instead? Thank you.",
     promised: (d, q) => `On ${d} I was told: “${q}”`,
     late: "That day has passed, and as far as I can see the money hasn't arrived yet. If it has been sent, could you tell me when and where to? If not, on which date should I expect it? Thank you for checking.",
@@ -342,6 +346,8 @@ const TEXT = {
     open: "如果您不太清楚，能不能帮我问问了解情况的同事？麻烦您了，谢谢！",
     site: (d, q) => `谢谢您的来信。不过就像我${d}说的，我在那个网站上看不到答复。\n“${q}”`,
     whatIAsked: (q) => `我想问的是：\n“${q}”`,
+    thatAnswer: (q) => `就是您这封邮件里提到的内容：\n“${q}”`,
+    allDone: (list) => `非常感谢您一直跟进，还特意告诉我结果。\n\n那么这几件事现在都办好了：\n${list}`,
     byMail: "能不能麻烦您把答复内容直接写在邮件里发给我？谢谢！",
     promised: (d, q) => `${d}的来信里说：“${q}”`,
     late: "现在已经过了这个日子，我还没看到这笔钱到账。如果已经退了，能告诉我是哪天、退到哪里的吗？如果还没有，大概哪一天能到账？麻烦您查一下，谢谢！",
@@ -814,7 +820,7 @@ const SUPPOSED_RE =
   /\b(?:should (?:have|be|already|'ve)|should've|ought to|by now|must have|will have (?:had|seen|got))\b|(?:들어갔|들어가 있|받으셨|받아 ?보셨|입금(?:됐|되었|되셨)|반영(?:됐|되었)|받았)을|이미 (?:받|들어)|끝난 (?:걸|것)으로|应该[^。，,]{0,14}(?:已|早|没|到)|应已|想必|大概已/i;
 const BY_RE = /까지|늦어도|\b(?:by|before|no later than|at the latest|until)\b|之前|以前|最晚|最迟|前/i;
 const CANNOT_OPEN_RE =
-  /\b(?:won't|doesn't|does not|can(?:'|no)t|cannot|unable to|will not|never|not) (?:\w+ ){0,3}(?:load|opens?|log ?in|access|get (?:in|into)|see)\b|\bstays? (?:white|blank|empty)\b|(?:열리지|열 수(?:가)?|열어 ?지지|접속(?:이|을)?|로그인(?:이|을)?|들어가지(?:지)?|볼 수(?:가)?) ?[^.?!]{0,6}(?:않|안|못|없)|안 (?:열|들어가|보이)|(?:하얀|빈) 화면|打不开|登不(?:上|进)|登录不了|进不去|看不(?:到|了)|一片(?:空)?白|空白/i;
+  /\b(?:won't|doesn't|does not|can(?:'|no)t|cannot|unable to|will not|never|not) (?:\w+ ){0,3}(?:load|opens?|log ?in|access|read|get (?:in|into)|see)\b|\bstays? (?:white|blank|empty)\b|(?:열리지|열 수(?:가)?|열어 ?지지|접속(?:이|을)?|로그인(?:이|을)?|들어가지(?:지)?|볼 수(?:가)?) ?[^.?!]{0,6}(?:않|안|못|없)|안 (?:열|들어가|보이)|(?:하얀|빈) 화면|打不开|登不(?:上|进)|登录不了|进不去|看不(?:到|了)|一片(?:空)?白|空白/i;
 /** A sample, a tip or a balance to look at is not where the answer lies. Anything else may be. */
 const ASIDE_RE = /\b(?:samples?|examples|tips|ideas|blog|newsletter|catalog(?:ue)?|gallery|balance)\b|사례|예시|샘플|보시려면|보기$|样(?:品|片|张)|技巧|十例|园地|余额/i;
 const atAnotherPlace = (x) => {
@@ -1043,12 +1049,15 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     if (plan.kind === "send_by_mail") {
       shown("site", plan.site, ["out"]);
       // "Please write it in a mail" is no question of its own: the answer wanted is the one to what came before.
-      const real = plan.open.filter((q) => !BY_MAIL_RE.test(q.words) || /[?？]/.test(q.words));
-      if (plan.open.length && !real.length) {
-        const found = whatItWasAbout(mail, mails, plan);
-        if (found) plan.open = [found];
-        else out.push("it is not clear which answer is meant");
-      } else plan.open = real;
+      plan.site = shutPage(mails) ?? plan.site;
+      const real = plan.open.filter((q) => !BY_MAIL_RE.test(q.words) && !CANNOT_OPEN_RE.test(q.words));
+      const found = real.length ? null : whatItWasAbout(mail, mails, plan);
+      plan.open = real.length ? oneMail(real, mail, mails, plan) : found ? [found] : [];
+      if (!plan.open.length) {
+        const { told, at } = whereItLies(mail, plan);
+        plan.about = at < 0 ? "" : join(told.slice(Math.max(0, at - 1), at + 1));
+        if (!plan.about || plan.about.length > 260) out.push("it is not clear which answer is meant");
+      }
     }
   }
   if (plan.kind === "refund_late") {
@@ -1081,6 +1090,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     if (terms && asksForSomethingFinal({ subject: "", body: terms.text })) out.push("it cannot be undone");
   }
   if (plan.kind === "thanks") {
+    plan.settled = settledPoints(second?.raised, { mail, mails });
     if ([plan.solved ?? ""].flat().some((x) => unsureOf(sentenceWith(mail.body, x)))) out.push("they are not sure that it is solved");
     if (flat(second?.against ?? "")) out.push(`another mail speaks against it: ${flat(second.against)}`);
     // The same house writes about the next charge or parcel after the owner had asked: only they can tell.
@@ -1235,6 +1245,7 @@ const saysAll = (a, b) => {
 };
 
 /** Every open question of one mail, each with what it leans on and the statements beside it. */
+const SWITCHES_RE = /^(?:another|also|i also|one more|separately|by the way|secondly|그리고 (?:하나|또)|또 |한편|하나 더|별개로|另外|还有|還有|再|对了|第[二三四])/i;
 /** A question beside the open one that the desk has taken up since: put again it would be rude. */
 const takenUp = (mails, id) => (p) => ASKS_RE.test(p) && mails.slice(mails.findIndex((m) => m.id === id) + 1).some((m) => m.dir === "in" && speaksOf(m.text, p, p));
 function questionsWith(text, all, owner, done = () => false) {
@@ -1248,8 +1259,9 @@ function questionsWith(text, all, owner, done = () => false) {
     let from = at[0];
     while (from > 0 && LEANS_RE.test(parts[from])) from--;
     for (let k = from; k <= at.at(-1); k++) keep.add(k);
-    if (tells(parts[from - 1])) keep.add(from - 1);
-    if (tells(parts[at.at(-1) + 1])) keep.add(at.at(-1) + 1);
+    // "Another thing": what stood before it was another matter.
+    if (tells(parts[from - 1]) && !SWITCHES_RE.test(parts[from])) keep.add(from - 1);
+    if (tells(parts[at.at(-1) + 1]) && !SWITCHES_RE.test(parts[at.at(-1) + 1])) keep.add(at.at(-1) + 1);
   }
   const order = [...keep].sort((a, b) => a - b);
   return order
@@ -1352,15 +1364,54 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
   return open;
 }
 
-const BY_MAIL_RE = /(?:메일|이메일)(?:로|에| ?본문)|\b(?:by|in an?|in the|via) (?:e-?)?mail\b|邮件|電郵|郵件/i;
+/** Where they say that the answer lies, with the sentence before it, which names the matter. */
+function whereItLies(mail, { answer_elsewhere }) {
+  const told = sentences(mail.body);
+  return { told, at: told.findIndex((x) => holds(x, answer_elsewhere) || (x.length > 8 && holds(answer_elsewhere ?? "", x))) };
+}
+/** The owner's newest words that the page does not open: about reading, not about paying. */
+function shutPage(mails) {
+  for (const m of mails.filter((x) => x.dir === "out").reverse()) {
+    const all = sentences(m.text).filter((x) => CANNOT_OPEN_RE.test(x) && !/\bpay(?:ment|ing)?\b|결제|付款|支付/i.test(x));
+    const words = all.find((x) => /site|page|portal|area|\bweb|log ?in|페이지|사이트|누리집|로그인|센터|마당|网|頁|页|中心|登[录入]/i.test(x)) ?? all[0];
+    if (words && words.length <= 260) return { mail: m.id, words };
+  }
+  return null;
+}
+/** The questions of the one mail that their words are about; the newest when they name none. */
+function oneMail(real, mail, mails, plan) {
+  const { told, at } = whereItLies(mail, plan);
+  const theirs = partsOf(at < 0 ? mail.body : told.slice(Math.max(0, at - 1), at + 1).join(" "));
+  const n = (id) => Math.max(...real.filter((q) => q.mail === id).map((q) => [...partsOf(q.words)].filter((p) => theirs.has(p)).length));
+  const ids = [...new Set(real.map((q) => q.mail))].sort((a, b) => n(b) - n(a) || mails.findIndex((m) => m.id === b) - mails.findIndex((m) => m.id === a));
+  return real.filter((q) => q.mail === ids[0]);
+}
+const BY_MAIL_RE = /(?:메일|이메일)(?:로|에| ?본문)|\b(?:by|in an?|in the|via|into an?) (?:e-?)?mail\b|邮件|電郵|郵件/i;
+const PRAISE_RE = /박수|고생|덕분|applau|cheer|delighted|pleasure|贴在|高兴|辛苦/i;
+/** What the owner had raised, each with the desk's own words on how it stands, from the newest mail that says so. */
+function settledPoints(raised, { mail, mails }) {
+  const desk = [mail.body, ...mails.filter((m) => m.dir === "in").map((m) => m.text).reverse()];
+  const out = [];
+  for (const { now } of raised ?? []) {
+    const text = flat(now ?? "") && desk.find((x) => holds(x, now));
+    if (!text) return [];
+    const whole = sentences(text).filter((x) => holds(x, now));
+    // An entry of a list is quoted alone, without its neighbours.
+    const LIST = /\s[·•-]\s/;
+    const say = whole.length === 1 && whole[0].length <= 130 && !LIST.test(whole[0]) ? whole[0] : flat(now);
+    const line = say.replace(/^(?:[-·•*]+|\d+[.)]|[①-⑨])\s*/, "");
+    if (line.length > 200 || LIST.test(line) || PRAISE_RE.test(line) || /[?？]$/.test(line)) return [];
+    if (!out.some((x) => holds(x, line) || holds(line, x))) out.push(line);
+  }
+  return out.length <= 5 ? out : [];
+}
+
 /** The sentence of the owner that shares most with their mail: what the answer on the page is about. */
 function whatItWasAbout(mail, mails, { site, answer_elsewhere }) {
-  // Where they say that the answer lies, with the sentence before it, which names the matter.
-  const told = sentences(mail.body);
-  const at = told.findIndex((x) => holds(x, answer_elsewhere) || holds(answer_elsewhere ?? "", x));
+  const { told, at } = whereItLies(mail, { answer_elsewhere });
   const theirs = partsOf(at < 0 ? "" : told.slice(Math.max(0, at - 1), at + 1).join(" "));
-  const all = mails.filter((m) => m.dir === "out").flatMap((m) => sentences(bare(m.text, "")).filter((x) => x.length >= 8 && !holds(x, site?.words) && !BY_MAIL_RE.test(x) && !CANNOT_OPEN_RE.test(x)).map((words) => ({ mail: m.id, words, n: [...partsOf(words)].filter((p) => theirs.has(p)).length })));
-  const best = all.reduce((a, b) => (b.n > (a?.n ?? 2) ? b : a), null);
+  const all = mails.filter((m) => m.dir === "out").flatMap((m) => sentences(bare(m.text, "")).filter((x) => x.length >= 8 && !/[:：]|\d\.$/.test(x) && !holds(x, site?.words) && !BY_MAIL_RE.test(x) && !CANNOT_OPEN_RE.test(x)).map((words) => ({ mail: m.id, words, n: [...partsOf(words)].filter((p) => theirs.has(p)).length })));
+  const best = all.reduce((a, b) => (b.n > (a?.n ?? 3) ? b : a), null);
   return best && { mail: best.mail, words: best.words, answer: null };
 }
 
@@ -1618,7 +1669,7 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
   if (plan.kind === "handover")
     p.push(
       t.old(flat(plan.old_number), plan.new_number ? flat(plan.new_number) : ""),
-      [t.sofar, ...oneEach(plan.steps).map((s) => (dir(s.mail) === "out" ? t.mine : t.yours)(day(s.mail), whole(s)))].join("\n"),
+      [t.sofar, ...oneEach(plan.steps).map((s) => (dir(s.mail) === "out" ? t.mine : t.yours)(day(s.mail), whole(s, dir(s.mail) === "out" ? 500 : 300)))].join("\n"),
       t.goOn,
     );
   if (plan.kind === "ask_again") {
@@ -1642,12 +1693,12 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
     // The desk may not see from the number alone which answer is meant.
     const last = plan.open?.at(-1);
     const q = last ? questionsWith(textOf(last.mail), plan.open.filter((x) => x.mail === last.mail).map((x) => x.words), owner) : "";
-    p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), q && !holds(plan.site.words, q) ? t.whatIAsked(q) : "", t.byMail);
+    p.push(about, t.site(day(plan.site.mail), flat(plan.site.words)), q && !holds(plan.site.words, q) ? t.whatIAsked(q) : plan.about ? t.thatAnswer(plan.about) : "", t.byMail);
   }
   if (plan.kind === "refund_late") p.push(about, [t.promised(day(plan.promise.mail), (lang === "ko" ? open_ : flat)(only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]))), sumNamed(plan, mails, only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]), t), nothingCame(plan, mails) ? t.lateSure : t.late].filter(Boolean).join(" "));
   if (plan.kind === "same_yes")
     p.push(yesWord(mail.body) ? t.word(yesWord(mail.body)) : "", about, t.agreed(day(plan.yes.mail), core(plan.yes.words, owner)), t.terms(day(plan.terms.mail), termsOf(plan.terms)), t.still);
-  if (plan.kind === "thanks") p.push(about, t.thanks(noAddress(saidOf(mail.body, plan.solved))), WILL_CLOSE_RE.test(mail.body) || MARKED_RE.test(mail.body) ? t.closeToo : t.mayClose);
+  if (plan.kind === "thanks") p.push(about, plan.settled?.length > 1 ? t.allDone(plan.settled.map((x) => `- “${noAddress(x)}”`).join("\n")) : t.thanks(noAddress(saidOf(mail.body, plan.solved))), WILL_CLOSE_RE.test(mail.body) || MARKED_RE.test(mail.body) ? t.closeToo : t.mayClose);
   if (plan.kind === "offer_times") {
     const mine = calendar.zone;
     const theirs = plan.time.zone && plan.time.zone !== mine ? plan.time.zone : null;

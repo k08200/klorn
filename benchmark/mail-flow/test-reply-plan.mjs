@@ -656,3 +656,24 @@ test("sets 41 and 42: what the answer on the page is about, not 'write it in a m
   assert.deepEqual(r.why, []);
   assert.match(r.text, /sound files of lessons 7 to 12/);
 });
+
+test("sets 43 and 44: thanks name every point that was settled, and the page is the one that does not open", () => {
+  const mails = [M("m1", "2027-03-01", "out", "1. Receipts come out blank. 2. I was charged twice."), M("m2", "2027-03-03", "in", "We look into it.")];
+  const body = "I have been through our records. - Receipts: no faults since 5 March. - Fee: the second charge was paid back. Everybody here applauded. The case is closed now. Bea";
+  const raised = [{ words: "Receipts come out blank.", now: "Receipts: no faults since 5 March." }, { words: "I was charged twice.", now: "Fee: the second charge was paid back." }];
+  const plan = { ...no, kind: "thanks", solved: ["Everybody here applauded."] };
+  const r = run(plan, { ...no, kind: "thanks", raised, still_open: null }, { mail: { ...base, body }, mails });
+  assert.deepEqual(r.why, []);
+  assert.match(r.text, /- “Receipts: no faults since 5 March\.”\n- “Fee: the second charge was paid back\.”/);
+  assert.doesNotMatch(r.text, /applauded/);
+  const asks = [
+    M("m1", "2027-03-01", "out", "My cousin paid because your payment page would not load. If somebody presses the SOS button, who pays for the rescue?"),
+    M("m2", "2027-03-03", "in", "See the customer area."),
+    M("m3", "2027-03-05", "out", "I cannot open the customer area from Nepal. Please write it in an email."),
+  ];
+  const mail = { ...base, body: "We have answered your question on the SOS button and the cost of a rescue. You can read it in your customer area." };
+  const by = { ...no, kind: "send_by_mail", site: { mail: "m1", words: "your payment page would not load" }, answer_elsewhere: "You can read it in your customer area.", questions: [{ mail: "m1", words: "If somebody presses the SOS button, who pays for the rescue?", answer: null }, { mail: "m3", words: "Please write it in an email.", answer: null }] };
+  const s = run(by, { ...by, questions: structuredClone(by.questions), site: { ...by.site } }, { mail, mails: asks });
+  assert.deepEqual(s.why, []);
+  assert.match(s.text, /on 5 March[\s\S]*I cannot open the customer area from Nepal[\s\S]*who pays for the rescue/);
+});
