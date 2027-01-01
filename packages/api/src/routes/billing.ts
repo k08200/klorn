@@ -204,13 +204,19 @@ async function modelChoiceOf(user: {
   plan: string;
   role: string;
   anthropicApiKey: string | null;
-}): Promise<{ entitled: boolean; mayUseKey: boolean; allowed: readonly string[] }> {
+}): Promise<{
+  entitled: boolean;
+  mayUseKey: boolean;
+  onOwnKey: boolean;
+  allowed: readonly string[];
+}> {
   const plan = await effectivePlan({ id: user.id, plan: user.plan });
   const holder = { userId: user.id, plan, role: user.role };
   const mayUseKey = mayUseOwnKey(holder);
   const onOwnKey = Boolean(user.anthropicApiKey) && mayUseKey;
   return {
     mayUseKey,
+    onOwnKey,
     entitled: isEntitled(plan, user.role),
     allowed: onOwnKey ? CURATED_MODEL_IDS : modelsOnKlornAi(holder),
   };
@@ -609,8 +615,10 @@ export async function billingRoutes(app: FastifyInstance) {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: WORK_MODEL_USER });
     if (!user) return reply.code(404).send({ error: "User not found" });
     const choice = readWorkModelChoice(user.aiModels, user.chatModel);
-    const { entitled, allowed } = await modelChoiceOf(user);
-    return { workModels: workModelView(choice, PINNED_MODELS, entitled, allowed) };
+    const { entitled, allowed, onOwnKey } = await modelChoiceOf(user);
+    return {
+      workModels: { ...workModelView(choice, PINNED_MODELS, entitled, allowed), ownKey: onOwnKey },
+    };
   });
 
   // PUT /api/billing/work-models — the whole choice at once, as the screen shows it.
@@ -625,7 +633,7 @@ export async function billingRoutes(app: FastifyInstance) {
       if (!aiModelChoiceOpenTo(userId)) return reply.code(404).send({ error: "Not available" });
       const user = await prisma.user.findUnique({ where: { id: userId }, select: WORK_MODEL_USER });
       if (!user) return reply.code(404).send({ error: "User not found" });
-      const { entitled, allowed } = await modelChoiceOf(user);
+      const { entitled, allowed, onOwnKey } = await modelChoiceOf(user);
       const choice = request.body;
       const stored = readWorkModelChoice(user.aiModels, user.chatModel);
       // A pick kept from a former plan may stay stored (it is not run); only a
@@ -647,7 +655,12 @@ export async function billingRoutes(app: FastifyInstance) {
         data: { aiModels: { ...choice } },
         select: { id: true },
       });
-      return { workModels: workModelView(choice, PINNED_MODELS, entitled, allowed) };
+      return {
+        workModels: {
+          ...workModelView(choice, PINNED_MODELS, entitled, allowed),
+          ownKey: onOwnKey,
+        },
+      };
     },
   );
 

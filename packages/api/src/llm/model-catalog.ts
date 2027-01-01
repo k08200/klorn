@@ -1,3 +1,11 @@
+export type ModelStrength =
+  | "quick"
+  | "everyday"
+  | "everydayEarlier"
+  | "hard"
+  | "hardEarlier"
+  | "hardest";
+
 /**
  * The only models a user may select, and the one place they are named: Settings,
  * the checks on what is saved, the plans and an own key all read this list, so a
@@ -23,6 +31,8 @@
 export interface CuratedModel {
   id: string;
   label: string;
+  /** What it is good at; the clients have the words (`workModels.good.*`). */
+  good: ModelStrength;
   note: string;
   /**
    * A paid-plan model (LOCKED tiers, docs/design/pricing-tiers.md: Free runs
@@ -40,36 +50,42 @@ export const CURATED_MODELS: ReadonlyArray<CuratedModel> = [
   {
     id: FREE_CHAT_MODEL,
     label: "Claude Haiku 5.5",
+    good: "quick",
     note: "Anthropic — fastest",
     requiresPro: false,
   },
   {
     id: "claude-sonnet-5-6",
     label: "Claude Sonnet 5.6",
+    good: "everyday",
     note: "Anthropic — balanced",
     requiresPro: true,
   },
   {
     id: "claude-sonnet-5",
     label: "Claude Sonnet 5",
+    good: "everydayEarlier",
     note: "Anthropic — balanced, earlier version",
     requiresPro: true,
   },
   {
     id: "claude-opus-5-6",
     label: "Claude Opus 5.6",
+    good: "hard",
     note: "Anthropic — for hard questions, pricier",
     requiresPro: true,
   },
   {
     id: "claude-opus-4-8",
     label: "Claude Opus 4.8",
+    good: "hardEarlier",
     note: "Anthropic — for hard questions, earlier version",
     requiresPro: true,
   },
   {
     id: "claude-fable-5-2",
     label: "Claude Fable 5.2",
+    good: "hardest",
     note: "Anthropic — strongest, priciest",
     requiresPro: true,
   },

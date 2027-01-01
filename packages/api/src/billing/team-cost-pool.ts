@@ -19,8 +19,8 @@
  *
  * Privacy: this reads only the cost ledger's integer cents for seated
  * members' ids — no mail, attention items, commitments or calendar — and the
- * figure is used for the gate decision only, never returned to anyone. It
- * lives in billing/, not org/, because org code may touch only the org tables
+ * figure is used for the gate decision; a member is shown only how full the
+ * whole pot is, in steps of five percent (teamPotUse). It lives in billing/, not org/, because org code may touch only the org tables
  * (org-privacy-guard.test.ts).
  */
 
@@ -180,6 +180,36 @@ export async function teamPoolCapCents(
     return poolLeftCents(userId, seat, seatCents, new Map());
   const spent = await seatedSpend(seat, period, sinceKey, now.getTime());
   return spent === null ? null : poolLeftCents(userId, seat, seatCents, spent);
+}
+
+/** Steps the pot is shown in: with two seats an exact figure would be the other's own use. */
+const POT_STEP_PERCENT = 5;
+
+/** The week's common pot as a seat holder sees it, or null without a seat. */
+export interface TeamPotUse {
+  usedPercent: number;
+  minePercent: number;
+}
+
+export async function teamPotUse(
+  userId: string,
+  mineCents: number,
+  now = new Date(),
+): Promise<TeamPotUse | null> {
+  const seat = await cachedHeldTeamSeat(userId, now.getTime());
+  if (!seat) return null;
+  const { sinceKey, seatCents } = poolFor(userId, "week", now);
+  const pot = seat.seatsPurchased * seatCents;
+  if (pot <= 0) return null;
+  const spent = await seatedSpend(seat, "week", sinceKey, now.getTime());
+  if (spent === null) return null;
+  const all = seat.seatedUserIds.reduce(
+    (sum, id) => sum + (id === userId ? mineCents : (spent.get(id) ?? 0)),
+    0,
+  );
+  const minePercent = Math.min(100, Math.floor((mineCents / pot) * 100));
+  const stepped = Math.floor((all / pot) * (100 / POT_STEP_PERCENT)) * POT_STEP_PERCENT;
+  return { usedPercent: Math.min(100, Math.max(minePercent, stepped)), minePercent };
 }
 
 /** Test seam: forget every cached pool (and the seats it reads). */

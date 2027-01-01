@@ -12,8 +12,13 @@
 
 import { featureOpenTo } from "../config.js";
 import type { ProviderCredentials } from "../providers/index.js";
-import { CURATED_MODELS, FREE_CHAT_MODEL, isCuratedModel, modelsForPlan } from "./model-catalog.js";
-import { estimateModelCostUsd } from "./model-fallback.js";
+import {
+  CURATED_MODELS,
+  FREE_CHAT_MODEL,
+  isCuratedModel,
+  type ModelStrength,
+  modelsForPlan,
+} from "./model-catalog.js";
 
 export const AI_MODEL_CHOICE_FLAG = "AI_MODEL_CHOICE_ENABLED";
 export function aiModelChoiceOpenTo(userId: string): boolean {
@@ -85,21 +90,11 @@ export type PinnedModels = Record<WorkKind, string>;
 export interface WorkModelView {
   choice: WorkModelChoice;
   /** The models the user may pick; the others need a higher plan. */
-  models: Array<{ id: string; label: string; allowed: boolean }>;
+  models: Array<{ id: string; label: string; good: ModelStrength; allowed: boolean }>;
   work: Array<{
     kind: WorkKind;
     recommended: { id: string; label: string };
-    /** Per model id, how many times as fast as the cheapest model it uses up the limit. */
-    times: Record<string, number>;
   }>;
-}
-
-/** Every catalog price has one ratio of input to output, so any mix gives the same factor. */
-const SAMPLE_CALL = { input: 10_000, output: 1_000 };
-
-function timesOf(model: string): number {
-  const cost = (id: string) => estimateModelCostUsd(id, SAMPLE_CALL.input, SAMPLE_CALL.output);
-  return Math.round((cost(model) / cost(FREE_CHAT_MODEL)) * 10) / 10;
 }
 
 export function workModelView(
@@ -111,14 +106,18 @@ export function workModelView(
 ): WorkModelView {
   return {
     choice,
-    models: CURATED_MODELS.map(({ id, label }) => ({ id, label, allowed: allowed.includes(id) })),
+    models: CURATED_MODELS.map(({ id, label, good }) => ({
+      id,
+      label,
+      good,
+      allowed: allowed.includes(id),
+    })),
     work: WORK_KINDS.map((kind) => {
       const conversational = kind === "chat" || kind === "agent";
       const id = conversational && !entitled ? FREE_CHAT_MODEL : pinned[kind];
       return {
         kind,
         recommended: { id, label: CURATED_MODELS.find((m) => m.id === id)?.label ?? id },
-        times: Object.fromEntries(CURATED_MODELS.map((m) => [m.id, timesOf(m.id)])),
       };
     }),
   };

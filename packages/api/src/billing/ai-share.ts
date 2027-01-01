@@ -33,12 +33,13 @@ export interface AiShare {
   resetsAt: string;
   /**
    * open: everything runs.
+   * smaller_only: the strong models are used up; the smallest goes on answering.
    * own_limit: the limit the user set is reached; all but sorting waits.
    * paused_today: a lot was used today, so all but sorting waits until `resumesAt`.
    * sorting_only: what is left this week is kept for mail sorting.
    * used_up: nothing is left; mail is sorted by simple rules.
    */
-  state: "open" | "own_limit" | "paused_today" | "sorting_only" | "used_up";
+  state: "open" | "smaller_only" | "own_limit" | "paused_today" | "sorting_only" | "used_up";
   /** Only with paused_today: next 00:00 UTC. */
   resumesAt: string | null;
   /** The user's own AI key is connected; what runs on it is not in `percent`. */

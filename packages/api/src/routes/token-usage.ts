@@ -13,6 +13,7 @@ import {
   type OwnLimitChange,
   setOwnAiLimit,
 } from "../billing/own-ai-limit.js";
+import { readUsagePerson } from "../billing/usage-person.js";
 import { aiWeeklyLimitOpenTo } from "../config.js";
 import { db, prisma } from "../db.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
@@ -62,14 +63,20 @@ const ownLimitSchema = {
   },
 } as const;
 
+/** `person`: what this kind of account is told about its use (billing/usage-person.ts). */
+async function shareAnswer(userId: string) {
+  const credentials = await getUserLlmCredentials(userId);
+  const share = await readAiShare(userId, credentials);
+  return { share, person: share ? await readUsagePerson(userId, share.ownKey) : null };
+}
+
 export async function tokenUsageRoutes(app: FastifyInstance) {
   app.addHook("preHandler", requireAuth);
 
   // GET /api/usage/share — this week's share of the AI limit (billing/ai-share.ts).
   // `share: null` = the weekly limit is not on for this user.
   app.get("/share", rateLimitConfig, async (request) => {
-    const userId = getUserId(request);
-    return { share: await readAiShare(userId, await getUserLlmCredentials(userId)) };
+    return shareAnswer(getUserId(request));
   });
 
   // PATCH /api/usage/limit — the weekly limit the user sets for themselves
@@ -85,7 +92,7 @@ export async function tokenUsageRoutes(app: FastifyInstance) {
         return reply.code(409).send({ error: "Use of your own key is not measured here" });
       }
       await setOwnAiLimit(userId, request.body);
-      return { share: await readAiShare(userId, await getUserLlmCredentials(userId)) };
+      return shareAnswer(userId);
     },
   );
 
