@@ -68,6 +68,17 @@ After that the rules are frozen. A change to a reply, a check or a question make
 - Whether a reply sent alone waits a moment, so that it can be taken back.
 - The wording of titles, settings and cards, in three languages.
 
+## Coming, not to be carried over yet
+
+`tidy.mjs` and the changes named in the README under "What real support mail has" are written and tested with made-up
+mail, but have not met the pass mark. When they have, `tidy({ mail, mails })` belongs right after the conversation is
+loaded, before the first check and the prompts, and its result is what both see. The checks before every send must use it too.
+
+Two limits of the branch are worth a look with real mail: a conversation is left unread when one mail has more than
+6,000 signs (some desks repeat the whole history in every mail, without the marks of a quote), and a desk that marks its mails as automatic is held.
+
+`personal.mjs` (what each person lets the AI send, learned from what they do) is not in the branch.
+
 ## Free times and appointments, for a later step
 
 They met the pass mark on 2027-01-02 (sets 37 and 38, rules of commit `e4a9bf465`, frozen like the others). They are not

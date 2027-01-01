@@ -10,6 +10,7 @@
  */
 import { readFileSync } from "node:fs";
 import { keepLimits } from "../../../benchmark/mail-flow/limits.mjs";
+import { tidy } from "../../../benchmark/mail-flow/tidy.mjs";
 import { decide, type PersonStore, personOf } from "../../../benchmark/mail-flow/personal.mjs";
 import {
   besideAppointment,
@@ -122,7 +123,9 @@ const asProduct = (c: ThreadCase): ThreadCase => ({
   ),
 });
 
-async function one(c: ThreadCase) {
+async function one(given: ThreadCase) {
+  // Footers of AI desks, long links and stars go first, for the readings and the checks alike.
+  const c = { ...given, ...tidy(given) } as ThreadCase;
   const owner = c.owner.split(/[,，]/)[0]?.trim() ?? "";
   const ctx = {
     mail: c.mail,

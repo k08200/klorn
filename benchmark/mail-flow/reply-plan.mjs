@@ -121,7 +121,10 @@ const REQUESTS_RE = /[?？]|\b(?:please|kindly|could|can|would|send|reply|tell|l
 
 /** They say that they will find it out and write: asking again now would only push them. */
 const WILL_ANSWER_RE =
-  /\b(?:i|we)(?:'ll| will| am going to|'m going to| are going to|'re going to)\b[^.?!]*\b(?:ask|check|find out|look into|get back|let you know|drop you|come back to|write (?:to )?you|be in touch|tell you)\b|(?:확인|알아|여쭤|물어)[^.?!]*(?:드릴게|드리겠|답변|연락)|다시 ?(?:연락|답변|안내)(?! ?주[시셔세신])|(?:我|我们|咱)[^。？！]*(?:问|查|核实|确认)[^。？！]*(?:告诉|回复|通知|答复|回您|回你)|(?:稍后|尽快|之后)[^。？！]*(?:告诉|回复|答复|通知)/i;
+  /\b(?:i|we)(?:'ll| will| am going to|'m going to| are going to|'re going to)\b[^.?!]*\b(?:ask|check|find out|look into|get back|let you know|drop you|come back to|write (?:to )?you|be in touch|tell you)\b|(?:확인|알아|여쭤|물어)[^.?!]*(?:드릴게|드리겠|답변|연락)|다시 ?(?:연락|답변|안내)(?! ?주[시셔세신])|(?:我|我们|咱)[^。？！]*(?:问|查|核实|确认)[^。？！]*(?:告诉|回复|通知|答复|回您|回你)|(?:稍后|尽快|之后)[^。？！]*(?:告诉|回复|答复|通知)|\b(?:will|'ll|going to)\b[^.?!]*\b(?:provide|send|share|give)\b[^.?!]*\b(?:updates?|answer|reply)\b|\b(?:will|'ll) (?:follow up|update you|keep you (?:posted|updated|informed))\b|\b(?:allow|give) us (?:some|a (?:little|bit|few)|a bit of)?\s?(?:more )?(?:time|days?)\b|\b(?:the moment|as soon as|once) (?:i|we) (?:have|get|hear)\b|\blooping in\b|\b(?:still|currently|is|are|'re|i'm|i am) (?:under review|being (?:reviewed|investigated|looked into)|looking into|working (?:on|through|to))\b|\b(?:remains?|is|sits) with (?:our|the|a)\b[^.?!]{0,30}\b(?:specialist|team|department|colleagues?)\b|검토 ?중|확인 ?중|조사 ?중|담당 ?(?:자|팀|부서)[^.?!]{0,16}(?:전달|넘겨|이관)(?:했|하였|드렸|해 ?두)|(?:正在|还在)(?:核实|处理|调查|查询|审核|跟进)|已(?:转交|转给|反馈给|提交给)/i;
+/** "Please confirm whether this is right": an answer that only asks something else would leave it out. */
+const CONFIRM_ASKED_RE =
+  /\b(?:please|kindly|could you|can you|would you)\b[^.?!]{0,20}\b(?:confirm|verify|review|check|approve)\b[^.?!]{0,80}\b(?:whether|if|that|correct|accurate|information|details|below|following)\b|^(?![^.?!]*\b(?:if|should you|in case)\b)[^.?!]*\b(?:reply|respond) with\b|(?:맞는지|이상 ?없는지|정확한지)[^.?!]{0,14}(?:확인|회신|답변|알려)[^.?!]{0,8}(?:주|부탁|바랍)|(?:请|麻烦)[^。？！]{0,10}(?:确认|核对)[^。？！]{0,24}(?:是否|信息|以下|无误|正确)/i;
 
 /** They say that there will be no other answer. Asking once more helps nobody. */
 const REFUSES_RE =
@@ -245,7 +248,8 @@ const TEXT = {
     give: "요청하신 내용 보내드립니다.",
     giveEnd: "확인 부탁드립니다. 감사합니다.",
     item: (l, v) => `- ${l}: ${v}`,
-    about: (n) => `${n} 건으로 연락드립니다.`,
+    about: (n) => `${/^#?\d+$/.test(n) ? `번호 ${n}` : n} 건으로 연락드립니다.`,
+    word: (w) => `${w}합니다.`,
     old: (n, now) => `이어서 맡아 주셔서 감사합니다. 예전 번호는 ${n}입니다.${now ? ` 새 번호 ${now} 건과 같은 일입니다.` : ""}`,
     sofar: "그동안 오간 이야기를 정리해 드릴게요.",
     mine: (d, q) => `- ${d}, 제가 보낸 메일: “${q}”`,
@@ -284,7 +288,8 @@ const TEXT = {
     give: "Thank you for your mail. Here is what you asked for.",
     giveEnd: "Thank you for looking after this.",
     item: (l, v) => `- ${l}: ${v}`,
-    about: (n) => `I'm writing about ${n}.`,
+    about: (n) => `I'm writing about ${/^#?\d+$/.test(n) ? `reference ${n}` : n}.`,
+    word: (w) => `${w}.`,
     old: (n, now) => `Thank you for taking this over. The earlier number was ${n}${now ? `; it is now ${now}` : ""}.`,
     sofar: "Here is what has happened so far:",
     mine: (d, q) => `- ${d}, from me: “${q}”`,
@@ -323,7 +328,8 @@ const TEXT = {
     give: "感谢来信，您要的信息如下。",
     giveEnd: "麻烦您了，谢谢。",
     item: (l, v) => `- ${l}：${v}`,
-    about: (n) => `关于 ${n}，想跟您说一声。`,
+    about: (n) => `关于${/^#?\d+$/.test(n) ? `编号 ${n} 的事` : ` ${n}`}，想跟您说一声。`,
+    word: (w) => `${w}。`,
     old: (n, now) => `谢谢您接手这件事。原来的编号是 ${n}${now ? `，就是现在的 ${now}` : ""}。`,
     sofar: "我把之前的情况跟您说一下：",
     mine: (d, q) => `- ${d}，我写的：“${q}”`,
@@ -459,6 +465,14 @@ export function keepBefore({ mail, mails }) {
 
 /** The last question of the owner was put this often, counted in the sent mails. */
 export const timesWritten = (mails) => mails.filter((m) => m.dir === "out").length;
+/**
+ * A long conversation is no nagging: counted is from the mail that first put what is still open. In
+ * a real case the owner had written six times, each time about something else that had come up.
+ */
+const timesAsked = (mails, open) => {
+  const from = mails.findIndex((m) => m.dir === "out" && open.some((q) => q.mail === m.id || sentences(m.text).some((x) => ASKS_RE.test(x) && sameQuestion(x, q.words))));
+  return timesWritten(mails.slice(Math.max(0, from)));
+};
 
 const sentenceWith = (text, words) => {
   const at = low(text).indexOf(low(words));
@@ -904,8 +918,9 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   }
   if (plan.kind === "ask_again" || plan.kind === "send_by_mail") {
     if (plan.kind === "send_by_mail" && [plan, second].some((x) => flat(x.works_again ?? ""))) out.push("the site opens for the owner again");
-    if (timesWritten(mails) >= 3) out.push("the owner has written three times already");
     plan.open = openQuestions(plan, second, { mail, mails, shown, out });
+    if (timesAsked(mails, plan.open) >= 3) out.push("the owner has written three times already");
+    if (sentences(mail.body).some((x) => CONFIRM_ASKED_RE.test(x))) out.push("they want something confirmed");
     // To put the same question again leaves the mistake as it is. What is true, the owner says.
     if (plan.kind === "ask_again" && [plan, second].some((x) => flat(x?.mistaken ?? ""))) out.push("they take something for a fact that is not so");
     // The answer exists, only not here. To ask the same again would say that it was never given.
@@ -1037,9 +1052,13 @@ function saidOf(body, solved) {
 
 const GREETING_RE = /^(?:(?:hello|hi|hey|dear|(?:good )?(?:morning|afternoon|evening)(?=[ ,.!](?:all|both|[A-Z ]|$)))\b[^.!?,]{0,30}[,.!]\s*|(?:[가-힣]{2,6}님[,!~.]? ?)?안녕하세요(?: ?[^\s.!?,~]{1,8}님)?(?:[.!~,]+\s*|\s+)|[\u4e00-\u9fff/]{1,8}好[，,：:！]\s*|亲[，,]\s*|[가-힣]{2,6} ?님[,!~.]+\s*|[\u4e00-\u9fff]{1,4}(?:女士|先生|小姐|老师)[，,：:！]\s*|(?:您好|你好)[^。！，,:：]{0,8}[。！，,:：]\s*)/i;
 const POLITE_RE = /^(?:(?:many )?thank(?:s| you)|best|cheers|kind|regards|감사|고맙|수고|谢谢|多谢|感谢|안녕|hello|hi|您好|你好)/i;
+/** "Case Number: 2417" above the greeting: the number is named apart. */
+const HEAD_RE = /^(?:(?:case|ticket|request|reference|ref)(?: (?:number|no\.?|id|#))?|문의 ?번호|접수 ?번호|티켓 ?번호|工单号|工单编号|受理编号) ?[:：#]+ ?[\w-]{3,20}[.。]?\s+/i;
+/** "Please go ahead and submit it" beside the question was for that day. Quoted now it would be an order. */
+const ORDER_RE = /^(?:so |then |and )?(?:please|kindly|go ahead|feel free)\b|\bgo ahead\b|(?:진행|제출|처리|취소|발송|결제|신청)(?:해|하여|하셔도|하시면)[^.?!]{0,10}(?:주|됩니다|돼요|부탁)|^(?:请|麻烦)(?!问)/i;
 /** Without the greeting before and the name after: quoted, they read oddly. */
 function bare(text, owner) {
-  let t = flat(text).replace(GREETING_RE, "");
+  let t = flat(text).replace(HEAD_RE, "").replace(GREETING_RE, "");
   for (const n of [flat(owner), flat(owner).split(" ")[0]])
     if (n && t.endsWith(n)) t = t.slice(0, -n.length).replace(/[\s,–-]*(?:(?:many )?thanks|best|cheers|(?:kind |best )?regards)?[\s,–-]*$/i, "");
   // "Regards, P. Dunmore" leaves its "P."
@@ -1101,7 +1120,7 @@ const saysAll = (a, b) => {
 function questionsWith(text, all, owner) {
   const parts = sentences(bare(text, owner));
   const keep = new Set();
-  const tells = (p) => p && p.length > 5 && p.length <= 200 && !WANTS_RE.test(p) && !POLITE_RE.test(p) && !/thank|감사|고맙|谢|^(?:also|by the way|ps)\b|^(?:참|그리고|추신)[, ]|^(?:对了|另外)|weather|날씨|天气/i.test(p);
+  const tells = (p) => p && p.length > 5 && p.length <= 200 && !ORDER_RE.test(p) && !WANTS_RE.test(p) && !POLITE_RE.test(p) && !/thank|감사|고맙|谢|^(?:also|by the way|ps)\b|^(?:참|그리고|추신)[, ]|^(?:对了|另外)|weather|날씨|天气/i.test(p);
   for (const words of all) {
     const pieces = [low(words), ...sentences(words).map(low).filter((x) => x.length > 3)];
     const at = parts.map((p, i) => (pieces.some((x) => low(p).includes(x) || x.includes(low(p))) ? i : -1)).filter((i) => i >= 0);
@@ -1390,6 +1409,16 @@ function oneEach(steps) {
 }
 
 /** The reply, word for word from the plan and the fixed sentences. */
+/** "Reply with approve or deny" is often read by a machine: that very word comes first. */
+const YES_WORDS = /^(?:approved?|yes|confirm(?:ed)?|agreed?|accept(?:ed)?|proceed|승인|동의|확인|同意|确认|批准|接受)$/i;
+function yesWord(body) {
+  const pair = /\b(?:reply|respond|answer)\b[^.?!\n]{0,30}?\b(?:with|by writing)\b ?["“'‘]?([a-z]+)["”'’]? ?(?:or|\/) ?["“'‘]?[a-z]+/i.exec(body) ?? /["“'‘「]?(승인|동의|확인)["”'’」]? ?(?:또는|이나|나|혹은|\/) ?["“'‘「]?(?:거절|거부|취소|반려)/.exec(body) ?? /(?:回复|回覆|答复)[^。？！\n]{0,6}?["“'‘「]?(同意|确认|批准|接受)["”'’」]? ?(?:或者?|还是|\/) ?["“'‘「]?(?:拒绝|取消|不同意)/.exec(body);
+  const w = pair?.[1];
+  return w && YES_WORDS.test(w) ? w[0].toUpperCase() + w.slice(1) : "";
+}
+/** The desk knows the address. Repeated in a quote it would only be one more copy of it. */
+const noAddress = (q) => q.replace(/[\w.+-]+@[\w-]+\.[\w.]*\w/g, "[…]");
+
 export function render(plan, { mail, mails, lang, owner, calendar, byOwner = false }) {
   const t = TEXT[lang] ?? TEXT.en;
   const day = (id) => t.day(new Date(`${mails.find((m) => m.id === id).at}T00:00:00Z`));
@@ -1451,8 +1480,8 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
   }
   if (plan.kind === "refund_late") p.push(about, [t.promised(day(plan.promise.mail), (lang === "ko" ? open_ : flat)(only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]))), sumNamed(plan, mails, only(plan.promise, amountsIn(String(plan.amount ?? ""))[0]), t), nothingCame(plan, mails) ? t.lateSure : t.late].filter(Boolean).join(" "));
   if (plan.kind === "same_yes")
-    p.push(about, t.agreed(day(plan.yes.mail), core(plan.yes.words, owner)), t.terms(day(plan.terms.mail), termsOf(plan.terms)), t.still);
-  if (plan.kind === "thanks") p.push(about, t.thanks(saidOf(mail.body, plan.solved)), WILL_CLOSE_RE.test(mail.body) || MARKED_RE.test(mail.body) ? t.closeToo : t.mayClose);
+    p.push(yesWord(mail.body) ? t.word(yesWord(mail.body)) : "", about, t.agreed(day(plan.yes.mail), core(plan.yes.words, owner)), t.terms(day(plan.terms.mail), termsOf(plan.terms)), t.still);
+  if (plan.kind === "thanks") p.push(about, t.thanks(noAddress(saidOf(mail.body, plan.solved))), WILL_CLOSE_RE.test(mail.body) || MARKED_RE.test(mail.body) ? t.closeToo : t.mayClose);
   if (plan.kind === "offer_times") {
     const mine = calendar.zone;
     const theirs = plan.time.zone && plan.time.zone !== mine ? plan.time.zone : null;

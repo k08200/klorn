@@ -728,6 +728,26 @@ Held without need in set 38 (left as it is): "first half of the week" counted on
 that nothing will be decided taken for a consent (`m344`), two zones of one name (`m127`), hours already turned round by
 the reading (`m890`), and two where little was free (`m702`, `m377`).
 
+### What real support mail has and the test mail lacked (2027-01-01, free, not yet tested on unseen mail)
+
+The made-up conversations had 3 mails of about 170 signs each, at most 5 mails. Real ones run to a
+dozen mails of 1,500 signs, with footers, links and changing case numbers. Held against such mail
+by hand (the readings written by a person, the checks and the text by the code), the rules needed this:
+
+- `tidy.mjs` runs first, before the readings and the checks. It takes out known lines whole: "generated with AI,
+  can make mistakes" was read as a doubt, the digits of a long link as sums of money. Everything else stays to be read,
+  also below such a line.
+- "Will provide an update shortly", "looping in", "remains with our specialist": they are at it, so nobody is pushed.
+- "Kindly confirm whether this is correct": a reply that only asks the owner's own question would leave it out.
+- "Please go ahead and submit it" beside an open question is not quoted again. Weeks later it would be an order.
+- Three times is counted from the mail that first put the open question, not over the whole conversation.
+- "Reply with approve or deny": that word comes first. Such a yes is still sent by a person only.
+- A quote leaves out "Case Number: ..." and mail addresses; a bare number is called "reference ...".
+
+With the saved readings of sets 32, 33, 37 and 38 every reply stays the same, word for word, and so do those of the 14 sets
+from 10 to 31 that `look` compares, but for the word before a number (9 replies). **The rules that passed are still those of `cdae95379` and `e4a9bf465`.**
+These changes need two new unseen sets, with long conversations like the real ones, before they are carried over.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same
@@ -764,6 +784,7 @@ made-up people never change their mind and notice 7 in 10 unwanted replies.
 
 ## Limits
 
+- Until 2027-01-01 the test mails were shorter and tidier than real ones (see the section on real support mail).
 - 320 made-up mails, all written by an AI. The founder has looked at 20 of them.
 - Single mails with their history in words. Not yet covered: 30 days of a mailbox, time
   passing, drafts that invent something, two AIs answering each other without end, and
