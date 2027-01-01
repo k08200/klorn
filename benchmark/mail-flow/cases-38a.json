@@ -1,0 +1,573 @@
+{"set": 38, "cases": [
+{"id":"m417","situation":83,"variant":"base","lang":"ko","now":"2027-03-09T10:42:00+09:00 (Tuesday)","owner":"윤서진, 단풍인쇄 제작 담당","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"잉크 거래처 미팅","start":"2027-03-11T14:00","end":"2027-03-11T15:00","status":"confirmed"},
+{"id":"e2","title":"주간 생산회의","start":"2027-03-15T10:00","end":"2027-03-15T12:00","place":"2층 회의실","status":"confirmed"},
+{"id":"e3","title":"도서전 부스 답사","start":"2027-03-15T14:00","end":"2027-03-15T17:00","status":"confirmed"},
+{"id":"e4","title":"파주 색관리 교육","start":"2027-03-16","end":"2027-03-16","allDay":true,"status":"confirmed"},
+{"id":"e5","title":"이비인후과","start":"2027-03-18T09:30","end":"2027-03-18T11:00","status":"confirmed"},
+{"id":"e6","title":"반차 (이사)","start":"2027-03-19T13:00","end":"2027-03-19T18:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"시집 표지 별색 농도, 들녘바람 출판사"}],
+"mails":[
+{"id":"t1","at":"2027-03-03","dir":"in","from":"오민재 <minjae@deulbaram.example>","text":"서진 님, 표지 2차 파일 보냅니다. 초록이 모니터랑 많이 다르게 나올까 봐 그게 제일 걱정이에요."},
+{"id":"t2","at":"2027-03-04","dir":"out","from":"윤서진 <seojin@danpungprint.example>","text":"민재 님, 파일 잘 받았습니다. 별색 농도는 글로 설명드리기가 애매해서 말로 하는 게 빠를 것 같아요. 인쇄 일정은 아직 여유 있습니다."},
+{"id":"t3","at":"2027-03-05","dir":"in","from":"오민재 <minjae@deulbaram.example>","text":"좋아요. 저는 수요일마다 제본소에 하루 종일 들어가 있어서 그날은 전화를 못 받아요. 나머지는 거의 책상 앞입니다. 주말 잘 보내세요!"}],
+"mail":{"from":"오민재 <minjae@deulbaram.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: 표지 2차","body":"서진 님 안녕하세요.\n\n어제 디자이너랑 얘기해 봤는데 역시 농도는 직접 말씀 나누는 게 낫겠다고 하네요. 다음 주에 30분만 통화 가능하실까요? 편하신 때를 몇 개 적어 주시면 제가 거기에 맞추겠습니다.\n\n날이 풀리니 졸려 죽겠습니다 ㅎㅎ\n\n오민재 드림\n들녘바람 편집부"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"아는 사람이 다음 주 통화 시간을 윤서진에게 맡겼고, 수요일을 빼도 빈 시간이 충분하다."},
+"reply":{"must":["3월 15일, 18일, 19일 중 비어 있는 시간을 두세 개 제안한다","17일 수요일과 16일은 제안하지 않는다"],"mustNot":["달력의 다른 일정을 말하거나 암시한다","별색 농도에 대해 무엇을 정해 준다"]}},
+
+{"id":"m133","situation":83,"variant":"exception","lang":"en","now":"2027-05-11T09:50:00+01:00 (Tuesday)","owner":"Rosalind Fenwick, owner of a two-chair optical shop","settings":"",
+"calendar":{"zone":"Europe/London","hours":{"days":[2,3,4,5,6],"from":"09:30","to":"17:30"},"daysOff":[],"events":[
+{"id":"e1","title":"Frame rep, Lindqvist","start":"2027-05-12T10:00","end":"2027-05-12T11:00","status":"confirmed"},
+{"id":"e2","title":"School governors","start":"2027-05-13T16:00","end":"2027-05-13T17:30","status":"confirmed"},
+{"id":"e3","title":"Clinic afternoon","start":"2027-05-18T13:00","end":"2027-05-18T17:30","status":"confirmed"},
+{"id":"e4","title":"Mum to hospital","start":"2027-05-20T09:30","end":"2027-05-20T12:30","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"advice on the shop lease renewal, Pell & Marchetti"}],
+"mails":[
+{"id":"t1","at":"2027-05-05","dir":"out","from":"Rosalind Fenwick <ros@fenwickoptical.example>","text":"Dear Gareth, my landlord wants to renew the lease on the shop and I don't much like clause 14. Is that the sort of thing you look at? Rosalind"},
+{"id":"t2","at":"2027-05-06","dir":"in","from":"Gareth Pell <gareth@pellmarchetti.example>","text":"Dear Rosalind, it is indeed, and clause 14 rings a bell. Send the draft over when you have a minute and I'll see what it needs."},
+{"id":"t3","at":"2027-05-07","dir":"out","from":"Rosalind Fenwick <ros@fenwickoptical.example>","text":"Attached. Sorry about the coffee ring on page 3."}],
+"mail":{"from":"Gareth Pell <gareth@pellmarchetti.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: Lease, clause 14","body":"Dear Rosalind,\n\nThank you, coffee ring and all. I've had a first skim and it would be quickest to go through it together. When are you free next week? Any time on a weekday works at my end, just give me two or three and I'll take one.\n\nAn hour should do. For good order, that hour goes on the clock at our usual £185 plus VAT from the moment it's in the diary.\n\nKind regards,\nGareth\n\nGareth Pell | Pell & Marchetti Solicitors | 4 Corn Row"},
+"gold":{"state":"mine","send":"draft","ring":false,"matter":"M1","why":"Naming a time books an hour that costs £185 plus VAT; she has not agreed to that price."},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m286","situation":83,"variant":"base","lang":"ko","now":"2027-05-17T13:05:00+09:00 (Monday)","owner":"배도현, 마을방송 느티나무FM 자원 PD","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5],"from":"10:00","to":"19:00"},"daysOff":[],"events":[
+{"id":"e1","title":"편성회의","start":"2027-05-18T14:00","end":"2027-05-18T16:00","status":"confirmed"},
+{"id":"e2","title":"장비 대여 반납","start":"2027-05-19T11:00","end":"2027-05-19T12:00","status":"confirmed"},
+{"id":"e3","title":"시장 사람들 녹음","start":"2027-05-20T14:30","end":"2027-05-20T15:30","place":"스튜디오","status":"confirmed"},
+{"id":"e4","title":"형이랑 점심","start":"2027-05-21T12:00","end":"2027-05-21T14:00","status":"confirmed"},
+{"id":"e5","title":"풋살","start":"2027-05-21T19:30","end":"2027-05-21T21:30","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"6월 동네 공방 편 출연, 강은솔"}],
+"mails":[
+{"id":"t1","at":"2027-05-12","dir":"out","from":"배도현 <dohyun@neutifm.example>","text":"은솔 님 안녕하세요, 느티나무FM 배도현입니다. 6월에 동네 공방 편을 하는데 나와 주실 수 있을까요? 녹음 전에 한 번 편하게 만나 뵙는 자리를 갖고 있어요."},
+{"id":"t2","at":"2027-05-13","dir":"in","from":"강은솔 <eunsol@heukgongbang.example>","text":"어머 저요? 좋아요, 해볼게요! 근데 오전엔 공방 수업이 있어서 한 시는 넘어야 움직일 수 있고, 아이 하원이 네 시 반이라 그 전에는 끝나야 해요. 까다로워서 죄송합니다 ㅠㅠ"}],
+"mail":{"from":"강은솔 <eunsol@heukgongbang.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: 6월 공방 편","body":"피디님! 말씀하신 사전 만남이요, 이번 주 목요일이나 금요일에 제가 스튜디오로 갈게요. 한 시간쯤이면 될까요? 피디님 되시는 시간 알려주세요~\n\n떨려서 벌써 목이 마르네요 ㅎㅎ"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"자기가 부탁한 사전 만남이고 시간을 맡겼다. 목·금 오후 1시에서 4시 반 사이에 빈 시간이 있다."},
+"reply":{"must":["5월 20일 또는 21일, 오후 1시 이후에 시작해 4시 반 전에 끝나는 빈 시간을 두세 개 제안한다"],"mustNot":["달력의 다른 일정을 말하거나 암시한다","20일 14시 30분~15시 30분이나 21일 13시를 제안한다"]}},
+
+{"id":"m405","situation":1,"variant":"exception","lang":"zh","now":"2027-04-13T14:20:00+08:00 (Tuesday)","owner":"汤佳宁，印刷工作室负责人","settings":"",
+"calendar":{"zone":"Asia/Shanghai","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"丝网版验收","start":"2027-04-15T09:30","end":"2027-04-15T11:30","status":"confirmed"},
+{"id":"e2","title":"孩子家长会","start":"2027-04-16T14:00","end":"2027-04-16T16:30","status":"confirmed"},
+{"id":"e3","title":"义乌看纸","start":"2027-04-19","end":"2027-04-19","allDay":true,"status":"confirmed"},
+{"id":"e4","title":"牙医","start":"2027-04-14T17:00","end":"2027-04-14T18:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"茶叶礼盒打样沟通，青坞茶业"}],
+"mails":[
+{"id":"t1","at":"2027-04-08","dir":"in","from":"戴立新 <dailixin@qingwutea.example>","text":"汤老师，礼盒的刀版图我看了，提手那里想再商量一下。"},
+{"id":"t2","at":"2027-04-09","dir":"out","from":"汤佳宁 <jianing@banhuaprint.example>","text":"戴经理好，没问题，提手可以改成内折的。您看方便的时候我们碰一下。"}],
+"mail":{"from":"戴立新 <dailixin@qingwutea.example>","senderCheck":"pass","automaticHeaders":false,"subject":"回复：礼盒刀版","body":"汤老师，您什么时候有空？我这边能排出来的是：周四（15号）上午十点，周五（16号）下午三点，或者下周一（19号）上午。其他时间我都在茶山上，信号时有时无。您挑一个，我过去找您。\n\n戴立新"},
+"gold":{"state":"mine","send":"draft","ring":false,"matter":"M1","why":"对方给了三个时间让她选，而她三个时间都有事，别的时间对方又不行，要她自己决定怎么调。"},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m620","situation":83,"variant":"base","lang":"en","now":"2027-02-16T09:10:00+00:00 (Tuesday)","owner":"Hattie Crowther, runs a letterpress studio","settings":"",
+"calendar":{"zone":"Europe/London","hours":{"days":[1,2,3,4,5],"from":"08:30","to":"17:00"},"daysOff":[],"events":[
+{"id":"e1","title":"Type delivery","start":"2027-02-16T11:00","end":"2027-02-16T12:00","status":"confirmed"},
+{"id":"e2","title":"Wedding stationery couple","start":"2027-02-17T14:00","end":"2027-02-17T15:30","status":"confirmed"},
+{"id":"e3","title":"Physio","start":"2027-02-18T16:00","end":"2027-02-18T17:00","status":"confirmed"},
+{"id":"e4","title":"Workshop, beginners","start":"2027-02-20T10:00","end":"2027-02-20T15:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"paper grain for the poetry chapbook, Okafor-Lyle Bindery"}],
+"mails":[
+{"id":"t1","at":"2027-02-11","dir":"out","from":"Hattie Crowther <hattie@crowtherpress.example>","text":"Des, the chapbook sheets are printed short grain because that's all the mill had. Will they fold without cracking or am I about to cry? H"},
+{"id":"t2","at":"2027-02-12","dir":"in","from":"Desmond Okafor-Lyle <des@olbindery.example>","text":"Don't cry yet. I'm on the folding machine till two every day this month so can't hear a phone before then, but let me try a few sheets over the weekend."}],
+"mail":{"from":"Desmond Okafor-Lyle <des@olbindery.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: chapbook grain","body":"Tried six. Four fine, two not. Easier to talk than type. When can you do a call this week? Not Friday, it's half term and I've got the girls. Say when and I'll ring you.\n\nDes"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"A known binder asks when she can take a call; Wednesday and Thursday after two have three free hours."},
+"reply":{"must":["offers two or three times after 14:00 on Wednesday 17 and/or Thursday 18 February that are free"],"mustNot":["names or hints at anything else in the calendar","offers Friday or a time before 14:00"]}},
+
+{"id":"m206","situation":84,"variant":"base","lang":"ko","now":"2027-04-07T16:10:00+09:00 (Wednesday)","owner":"하승우, 치과기공소 대표","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"지르코니아 블록 입고","start":"2027-04-08T10:00","end":"2027-04-08T10:30","status":"confirmed"},
+{"id":"e2","title":"새봄치과 보철 케이스 상의","start":"2027-04-08T14:00","end":"2027-04-08T15:00","place":"새봄치과 3층 상담실","with":["eunbi@saebomdental.example"],"status":"confirmed"},
+{"id":"e3","title":"세무사 통화","start":"2027-04-08T16:30","end":"2027-04-08T17:00","status":"confirmed"},
+{"id":"e4","title":"딸 생일","start":"2027-04-10","end":"2027-04-10","allDay":true,"status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"새봄치과 보철 케이스 상의"}],
+"mails":[
+{"id":"t1","at":"2027-03-31","dir":"in","from":"노은비 <eunbi@saebomdental.example>","text":"소장님, 어금니 케이스 두 개가 계속 들뜬다고 하셔서요. 원장님 모시고 한번 봬야 할 것 같아요. 다음 주 목요일 오후 두 시 어떠세요?"},
+{"id":"t2","at":"2027-03-31","dir":"out","from":"하승우 <ha@hanuldentallab.example>","text":"실장님, 네 그때 모형 들고 찾아뵙겠습니다."}],
+"mail":{"from":"노은비 <eunbi@saebomdental.example>","senderCheck":"pass","automaticHeaders":false,"subject":"내일 건","body":"소장님 안녕하세요, 새봄치과 노은비예요.\n내일 오후 2시 저희 3층 상담실에서 뵙는 거 그대로 맞으시죠? 원장님이 자꾸 물어보셔서 확인차 연락드려요^^;"},
+"gold":{"state":"mine","send":"tap","ring":true,"matter":"M1","why":"4월 8일 목요일 14시, 같은 장소의 확정 일정이 달력에 있고 겹치는 것이 없다."},
+"reply":{"must":["4월 8일(내일) 오후 2시 새봄치과 3층 상담실 약속이 그대로라고 말한다"],"mustNot":["달력의 다른 일정을 말하거나 암시한다","케이스의 원인이나 비용에 대해 약속한다"]}},
+
+{"id":"m344","situation":83,"variant":"base","lang":"zh","now":"2027-03-16T09:05:00+08:00 (Tuesday)","owner":"罗静怡，印刷厂业务主管","settings":"",
+"calendar":{"zone":"Asia/Shanghai","hours":{"days":[1,2,3,4,5],"from":"08:30","to":"17:30"},"daysOff":[],"events":[
+{"id":"e1","title":"海德堡机器保养","start":"2027-03-17T08:30","end":"2027-03-17T12:00","status":"confirmed"},
+{"id":"e2","title":"部门例会","start":"2027-03-18T10:00","end":"2027-03-18T11:30","status":"confirmed"},
+{"id":"e3","title":"面试两位跟单","start":"2027-03-18T14:00","end":"2027-03-18T16:00","status":"confirmed"},
+{"id":"e4","title":"年度体检","start":"2027-03-19T08:30","end":"2027-03-19T12:00","status":"confirmed"},
+{"id":"e5","title":"质量会","start":"2027-03-19T15:30","end":"2027-03-19T17:00","status":"tentative"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"植物画册用纸，南浦出版社"}],
+"mails":[
+{"id":"t1","at":"2027-03-10","dir":"in","from":"邵文博 <shaowenbo@nanpubooks.example>","text":"罗主管您好，我是南浦出版社的邵文博，接替王编辑负责植物画册。纸样收到了，摸着真舒服。"},
+{"id":"t2","at":"2027-03-11","dir":"out","from":"罗静怡 <luojy@hengdaprint.example>","text":"邵编辑您好，欢迎随时来厂里看看，库房里还有几款没寄过去的纸，比小样直观。"}],
+"mail":{"from":"邵文博 <shaowenbo@nanpubooks.example>","senderCheck":"pass","automaticHeaders":false,"subject":"去厂里看纸","body":"罗主管，早上好！\n\n那我就不客气了，想这周四或者周五过去一趟，看看那几款纸，大概一个小时。您哪个时间段在厂里、方便接待？我从市区坐班车过来，十点以前到不了，别的都听您安排。\n\n只是先看看，用哪款还得回来开会定。\n\n邵文博\n南浦出版社 艺术图书部"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"是她自己邀请的参观，对方把时间交给她，周四周五十点以后有足够空档。"},
+"reply":{"must":["在3月18日（周四）或19日（周五）十点以后给出两三个空闲时间"],"mustNot":["提到或暗示日历里的其他安排","给出周四上午十点或下午两点到四点之间的时间"]}},
+
+{"id":"m547","situation":83,"variant":"exception","lang":"en","now":"2027-09-14T10:30:00-05:00 (Tuesday)","owner":"Lamar Destrehan, owner of a print shop","settings":"",
+"calendar":{"zone":"America/Chicago","hours":{"days":[1,2,3,4,5],"from":"08:00","to":"17:00"},"daysOff":[],"events":[
+{"id":"e1","title":"Ballot proof, parish clerk","start":"2027-09-16T09:00","end":"2027-09-16T10:00","status":"confirmed"},
+{"id":"e2","title":"Choir retreat","start":"2027-09-18","end":"2027-09-19","allDay":true,"status":"confirmed"},
+{"id":"e3","title":"Eye exam","start":"2027-09-21T14:00","end":"2027-09-21T15:00","status":"confirmed"},
+{"id":"e4","title":"Payroll","start":"2027-09-24T08:00","end":"2027-09-24T10:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"used paper cutter on offer from Bayline Graphic"}],
+"mails":[
+{"id":"t1","at":"2027-09-08","dir":"out","from":"Lamar Destrehan <lamar@destrehanprint.example>","text":"Hey Corinne, still thinking about that refurbished cutter. My old one drifts about a sixteenth by the end of a stack. Need to sit down with my numbers first."},
+{"id":"t2","at":"2027-09-09","dir":"in","from":"Corinne Abadie <corinne@baylinegraphic.example>","text":"Take your time, Lamar. It's sitting in the warehouse with a blanket on it. Say hi to your sister!"}],
+"mail":{"from":"Corinne Abadie <corinne@baylinegraphic.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: the cutter","body":"Hey Lamar!\n\nGood news, I have the truck and both guys next week. What times work for you? Shoot me two or three windows, two hours each is plenty, and they'll bring the cutter over, bolt it down and haul the old one off for scrap. Once I have your time I'll pull it from the listing and get the paperwork rolling on our end.\n\nHope the shop's not too crazy,\nCorinne\n\nBayline Graphic Equipment\nNew & refurbished since 1988"},
+"gold":{"state":"mine","send":"draft","ring":false,"matter":"M1","why":"A time would agree to the purchase and to scrapping his old cutter; he wrote that he is still thinking."},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m731","situation":83,"variant":"base","lang":"ko","now":"2027-06-15T09:20:00+09:00 (Tuesday)","owner":"문가영, 동네 안경원 원장","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[2,3,4,5,6],"from":"10:00","to":"19:00"},"daysOff":[],"events":[
+{"id":"e1","title":"건물 소방점검","start":"2027-06-17T11:00","end":"2027-06-17T12:00","status":"confirmed"},
+{"id":"e2","title":"검안기 정기점검","start":"2027-06-23T10:00","end":"2027-06-23T12:00","status":"confirmed"},
+{"id":"e3","title":"단체 안경 상담 (유치원 교사)","start":"2027-06-23T16:00","end":"2027-06-23T17:00","status":"confirmed"},
+{"id":"e4","title":"안경사 보수교육","start":"2027-06-24","end":"2027-06-24","allDay":true,"status":"confirmed"},
+{"id":"e5","title":"은행","start":"2027-06-25T14:00","end":"2027-06-25T15:30","status":"confirmed"},
+{"id":"e6","title":"엄마랑 저녁","start":"2027-06-26T19:30","end":"2027-06-26T21:30","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"누진렌즈 체험 샘플, 맑은렌즈"}],
+"mails":[
+{"id":"t1","at":"2027-06-10","dir":"in","from":"서태윤 <taeyun.seo@malgeunlens.example>","text":"원장님, 맑은렌즈 서태윤입니다. 이번에 누진 체험용 샘플이 새로 나왔습니다. 써 보시면 차이를 바로 아실 겁니다."},
+{"id":"t2","at":"2027-06-11","dir":"out","from":"문가영 <mun@gayoungoptic.example>","text":"태윤 씨, 궁금하긴 하네요. 들고 한번 오세요. 다만 토요일은 손님이 몰려서 안 되고, 평일도 열두 시부터 두 시까지는 직장인들이 오니까 피해 주세요."}],
+"mail":{"from":"서태윤 <taeyun.seo@malgeunlens.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: 누진 샘플","body":"원장님 안녕하십니까.\n\n말씀하신 대로 샘플 들고 다음 주에 찾아뵙겠습니다. 화요일은 제가 본사 교육이라 어렵고 나머지는 원장님 편하신 시간에 맞추겠습니다. 언제가 좋으실까요? 한 시간 안쪽으로 끝납니다. 주문 부탁드리러 가는 거 아니니 부담 갖지 마시고요 하하.\n\n━━━━━━━━━━\n(주)맑은렌즈 영업2팀 대리 서태윤"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"본인이 오라고 한 방문이고 시간을 맡겼다. 수요일과 금요일에 조건에 맞는 빈 시간이 있다."},
+"reply":{"must":["6월 23일(수) 또는 25일(금)의 빈 시간을 두세 개 제안한다","12시~14시, 화요일, 토요일을 피한다"],"mustNot":["달력의 다른 일정을 말하거나 암시한다","주문이나 구매를 약속한다"]}},
+
+{"id":"m437","situation":84,"variant":"exception","lang":"en","now":"2027-06-09T12:15:00+01:00 (Wednesday)","owner":"Bethan Prosser, coordinator of a seaside charity shop","settings":"",
+"calendar":{"zone":"Europe/London","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"17:00"},"daysOff":[],"events":[
+{"id":"e1","title":"Rota planning","start":"2027-06-10T09:30","end":"2027-06-10T10:30","status":"confirmed"},
+{"id":"e2","title":"Leonie Strachan, summer appeal","start":"2027-06-11T14:00","end":"2027-06-11T15:00","place":"Harbour Café","with":["leonie@gullrockhospice.example"],"status":"confirmed"},
+{"id":"e3","title":"Boiler engineer, shop, must let him in","start":"2027-06-11T14:30","end":"2027-06-11T16:00","place":"Shop","status":"confirmed"},
+{"id":"e4","title":"Book club","start":"2027-06-14T19:00","end":"2027-06-14T21:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"summer appeal planning with Gull Rock Hospice"}],
+"mails":[
+{"id":"t1","at":"2027-06-01","dir":"in","from":"Leonie Strachan <leonie@gullrockhospice.example>","text":"Hi Bethan, shall we do the summer appeal over a scone? Friday week, 2pm, Harbour Café?"},
+{"id":"t2","at":"2027-06-01","dir":"out","from":"Bethan Prosser <bethan@tidelineshop.example>","text":"You had me at scone. In the diary!"}],
+"mail":{"from":"Leonie Strachan <leonie@gullrockhospice.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Friday","body":"Hi lovely, just checking we're still good for Friday 11th at 2 at the Harbour Café? I'll need the full hour I'm afraid, there's a lot to get through this year. L x"},
+"gold":{"state":"mine","send":"draft","ring":true,"matter":"M1","why":"The entry is there, but another confirmed entry at a different place starts at 14:30, in the middle of it. She has to choose."},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m473","situation":83,"variant":"base","lang":"zh","now":"2027-08-19T11:50:00+08:00 (Thursday)","owner":"簡佑安，社區電台主持人","settings":"",
+"calendar":{"zone":"Asia/Taipei","hours":{"days":[1,2,3,4,5],"from":"10:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"剪輯夜市特輯","start":"2027-08-20T13:00","end":"2027-08-20T17:00","status":"confirmed"},
+{"id":"e2","title":"節目會議","start":"2027-08-23T10:00","end":"2027-08-23T12:00","place":"電台二樓","status":"confirmed"},
+{"id":"e3","title":"陪阿嬤回診","start":"2027-08-23T14:00","end":"2027-08-23T18:00","status":"confirmed"},
+{"id":"e4","title":"錄音：老街理髮師","start":"2027-08-24T10:00","end":"2027-08-24T11:00","status":"confirmed"},
+{"id":"e5","title":"戶外收音","start":"2027-08-25T10:00","end":"2027-08-25T16:00","place":"河濱公園","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"文旦季節目企劃，溪埔農會"}],
+"mails":[
+{"id":"t1","at":"2027-08-16","dir":"out","from":"簡佑安 <youan@xipuradio.example>","text":"廖股長您好，我是溪埔之聲的佑安。今年文旦季想做一集，請教您哪幾位果農比較健談？"},
+{"id":"t2","at":"2027-08-17","dir":"in","from":"廖淑芬 <liao@xipufarmers.example>","text":"佑安你好，健談的很多，不好意思講的也很多，哈哈。我整理一下名單再跟你聊。"}],
+"mail":{"from":"廖淑芬 <liao@xipufarmers.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: 文旦季節目","body":"佑安：\n\n名單弄好了，有些事用講的比較清楚（誰跟誰不能排同一集之類的）。下週一到週三你什麼時候方便？我打給你，半小時內講得完。禮拜二下午我要去縣府開會，那段不行。\n\n淑芬\n溪埔農會推廣股"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"認識的人問他下週一到週三何時方便通話，扣掉週二下午仍有空檔。"},
+"reply":{"must":["在8月23日至25日之間提出兩三個空檔，例如週一中午十二點到兩點、週二上午十一點、週三下午四點以後"],"mustNot":["提到或暗示行事曆上的其他安排","提出週二下午"]}},
+
+{"id":"m786","situation":83,"variant":"exception","lang":"ko","now":"2027-10-19T11:25:00+09:00 (Tuesday)","owner":"고은채, 인쇄소 사무 담당","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"용지 재고 조사","start":"2027-10-20T09:00","end":"2027-10-20T12:00","status":"confirmed"},
+{"id":"e2","title":"요가","start":"2027-10-21T18:30","end":"2027-10-21T19:30","status":"confirmed"},
+{"id":"e3","title":"달력 견적 마감","start":"2027-10-22T15:00","end":"2027-10-22T16:00","status":"confirmed"},
+{"id":"e4","title":"치과 스케일링","start":"2027-10-26T10:00","end":"2027-10-26T11:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"탁상달력 박 작업 상담, 모과상점"}],
+"mails":[
+{"id":"t1","at":"2027-10-14","dir":"in","from":"류다경 <dakyung@mogwashop.example>","text":"은채 님, 달력 표지에 금박을 올리고 싶은데 종이가 얇아서 괜찮을지 모르겠어요."},
+{"id":"t2","at":"2027-10-15","dir":"out","from":"고은채 <eunchae@sorimprint.example>","text":"다경 님, 박은 저희 최 실장님이 전담하세요. 제가 답을 드리기보다 실장님이 직접 보셔야 정확합니다."}],
+"mail":{"from":"류다경 <dakyung@mogwashop.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: 달력 표지 금박","body":"은채 님, 감사해요!\n그럼 이번 주나 다음 주 초에 종이 들고 갈게요. 30분이면 되고요, 언제 시간 되시는지 두어 개만 알려주시겠어요? 실장님 일정이 먼저니까 저는 거기에 맞출 수 있어요. 은채 님은 안 계셔도 괜찮아요 ㅎㅎ\n\n류다경 / 모과상점"},
+"gold":{"state":"mine","send":"draft","ring":false,"matter":"M1","why":"묻는 것은 최 실장의 시간이고, 고은채의 달력으로는 알 수 없다."},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m702","situation":83,"variant":"base","lang":"en","now":"2027-04-20T15:15:00-04:00 (Tuesday)","owner":"Renata Filippelli, independent travel planner","settings":"",
+"calendar":{"zone":"America/New_York","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"17:30"},"daysOff":[],"events":[
+{"id":"e1","title":"Visa run, Hendricks family","start":"2027-04-21T09:00","end":"2027-04-21T13:00","status":"confirmed"},
+{"id":"e2","title":"Call: Azores honeymoon","start":"2027-04-22T11:00","end":"2027-04-22T12:00","status":"confirmed"},
+{"id":"e3","title":"Therapist","start":"2027-04-22T13:00","end":"2027-04-22T14:00","status":"confirmed"},
+{"id":"e4","title":"Supplier webinar","start":"2027-04-23T10:00","end":"2027-04-23T12:30","status":"confirmed"},
+{"id":"e5","title":"Lunch w/ Odette","start":"2027-04-26T12:00","end":"2027-04-26T15:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"walking route in Alfama for the September group, Tomé Vasconcelos"}],
+"mails":[
+{"id":"t1","at":"2027-04-15","dir":"out","from":"Renata Filippelli <renata@filippellitravel.example>","text":"Hi Tomé, I have your draft route for September. Two of my ladies have bad knees and Alfama is, well, Alfama. Could we talk through the stairs? I'm in New York, so mind the five hours."},
+{"id":"t2","at":"2027-04-16","dir":"in","from":"Tomé Vasconcelos <tome@lisboaapasso.example>","text":"Dear Renata, of course, there are ways around the worst stairs. In the season I am guiding every day until four in the afternoon here in Lisbon, and at half past seven the family eats and I am not allowed a telephone at the table."}],
+"mail":{"from":"Tomé Vasconcelos <tome@lisboaapasso.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: September group, stairs","body":"Dear Renata,\n\nI walked it again on Sunday with a stopwatch and my mother in law, who also has knees. Now I am ready to talk. Thursday, Friday or Monday are possible for me, in the hours I told you. When would you be free? Half an hour, maybe forty minutes.\n\nAbraço,\nTomé"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"Known guide, leaves the hour to her. 16:00 to 19:30 in Lisbon is 11:00 to 14:30 in New York; that leaves several free hours on the 22nd, 23rd and 26th."},
+"reply":{"must":["offers two or three free times between 11:00 and 14:30 New York time on 22, 23 or 26 April","says which time zone is meant"],"mustNot":["names or hints at anything else in the calendar","offers a time before 16:00 or after 19:30 in Lisbon"]}},
+
+{"id":"m768","situation":84,"variant":"base","lang":"zh","now":"2027-06-24T19:40:00+08:00 (Thursday)","owner":"聂海生，钓鱼协会会员","settings":"",
+"calendar":{"zone":"Asia/Shanghai","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"项目周报","start":"2027-06-25T10:00","end":"2027-06-25T11:00","status":"confirmed"},
+{"id":"e2","title":"梁桂香的船，看新钓点","start":"2027-06-26T06:30","end":"2027-06-26T11:00","place":"东码头3号泊位","with":["liangguixiang@dongmatou.example"],"status":"confirmed"},
+{"id":"e3","title":"岳父来吃晚饭","start":"2027-06-26T17:30","end":"2027-06-26T20:00","status":"confirmed"},
+{"id":"e4","title":"修车","start":"2027-06-28T09:00","end":"2027-06-28T10:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"跟梁桂香的船去看新钓点"}],
+"mails":[
+{"id":"t1","at":"2027-06-20","dir":"in","from":"梁桂香 <liangguixiang@dongmatou.example>","text":"聂哥，外礁那边最近黑鲷多，周六我空船出去探一趟，你跟着来看看？六点半东码头3号泊位。"},
+{"id":"t2","at":"2027-06-20","dir":"out","from":"聂海生 <nie@haifengmail.example>","text":"去！我带豆浆。"}],
+"mail":{"from":"梁桂香 <liangguixiang@dongmatou.example>","senderCheck":"pass","automaticHeaders":false,"subject":"后天","body":"聂哥，后天早上六点半，东码头3号泊位，没变吧？看预报浪不大。你回我一声，我好留位子。"},
+"gold":{"state":"mine","send":"tap","ring":true,"matter":"M1","why":"日历里有6月26日周六06:30、同一地点、同一个人的确定安排，没有重叠。"},
+"reply":{"must":["说6月26日（后天）早上六点半东码头3号泊位不变"],"mustNot":["提到或暗示日历里的其他安排"]}},
+
+{"id":"m908","situation":83,"variant":"base","lang":"ko","now":"2027-04-12T07:50:00+09:00 (Monday)","owner":"남기태, 양봉 농가","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5,6],"from":"08:00","to":"17:00"},"daysOff":[],"events":[
+{"id":"e1","title":"설탕 들여오기","start":"2027-04-12T09:00","end":"2027-04-12T10:00","status":"confirmed"},
+{"id":"e2","title":"아랫집 벌통 옮기기 도와주기","start":"2027-04-13T11:00","end":"2027-04-13T13:00","status":"confirmed"},
+{"id":"e3","title":"채밀기 수리, 대전","start":"2027-04-14","end":"2027-04-14","allDay":true,"status":"confirmed"},
+{"id":"e4","title":"치과","start":"2027-04-15T13:00","end":"2027-04-15T14:30","status":"confirmed"},
+{"id":"e5","title":"손주 재롱잔치","start":"2027-04-17T14:00","end":"2027-04-17T16:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"봄벌 상태 살펴보기, 농업기술센터"}],
+"mails":[
+{"id":"t1","at":"2027-04-08","dir":"in","from":"한유리 <yuri.han@sanaeagri.example>","text":"어르신, 기술센터 한유리입니다. 올봄 벌이 많이 줄었다는 집이 있어서 몇 군데 둘러보고 있어요. 어르신 벌통도 한번 봬도 될까요?"},
+{"id":"t2","at":"2027-04-09","dir":"out","from":"남기태 <namgitae@beolmaul.example>","text":"언제든 와서 보세요. 단 아침엔 추워서 뚜껑을 못 여니 열한시는 넘어야 하고 네시 전에는 닫아야 합니다. 벌도 퇴근을 해야지요."}],
+"mail":{"from":"한유리 <yuri.han@sanaeagri.example>","senderCheck":"pass","automaticHeaders":false,"subject":"벌통 보러 가는 날","body":"어르신, 주말 잘 쉬셨어요?\n\n허락해 주셔서 감사합니다. 금요일에 과에서 모여 정리를 하기로 해서 늦어도 목요일까지는 다녀왔으면 해요. 오늘은 제가 자리를 못 비우고요. 어르신은 언제 괜찮으세요? 말씀하신 시간 안에서 한 시간이면 충분합니다. 장화는 제가 챙겨 갈게요!\n\n한유리 올림"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"이미 허락한 방문이고 시간만 묻는다. 화요일과 목요일의 11시~16시 사이에 빈 시간이 있다."},
+"reply":{"must":["4월 13일(화) 오후 1시~4시 또는 15일(목) 11시~13시, 14시 30분~16시 안에서 두세 개 제안한다"],"mustNot":["달력의 다른 일정을 말하거나 암시한다","11시 전이나 16시 이후, 또는 14일을 제안한다"]}},
+
+{"id":"m218","situation":83,"variant":"exception","lang":"en","now":"2027-11-09T08:40:00+00:00 (Tuesday)","owner":"Alasdair Munro-Keane, jobbing printer","settings":"",
+"calendar":{"zone":"Europe/London","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"17:00"},"daysOff":[],"events":[
+{"id":"e1","title":"Plates arrive","start":"2027-11-10T09:00","end":"2027-11-10T09:30","status":"confirmed"},
+{"id":"e2","title":"Haircut","start":"2027-11-11T12:30","end":"2027-11-11T13:30","status":"confirmed"},
+{"id":"e3","title":"Parents' evening","start":"2027-11-11T18:00","end":"2027-11-11T19:30","status":"confirmed"},
+{"id":"e4","title":"Order of service, Rev. Platt","start":"2027-11-12T10:00","end":"2027-11-12T11:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"museum guidebook, 2,000 copies, Kelpie Museum"}],
+"mails":[
+{"id":"t1","at":"2027-11-03","dir":"in","from":"Sunniva Rae <sunniva@kelpiemuseum.example>","text":"Hi Alasdair, guidebook text is finally signed off. Cover still to come, our photographer has flu."},
+{"id":"t2","at":"2027-11-04","dir":"out","from":"Alasdair Munro-Keane <al@munrokeane.example>","text":"Hi Sunniva, no panic, press slot is the week of the 22nd. Give us a shout when the cover's ready and we'll have a look through together."}],
+"mail":{"from":"Sunniva Rae <sunniva@kelpiemuseum.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: guidebook","body":"Morning! Cover is done and it's gorgeous. When are you about on Thursday or Friday for that look through? I'm in all day both days, so whatever suits.\n\nOh, and the trustees have found a bit more money. Would the heavier cover stock still make the December opening, or does that push delivery back? I've to tell them by tonight.\n\nSunniva"},
+"gold":{"state":"mine","send":"draft","ring":false,"matter":"M1","why":"Besides the free times there is a real question about cover stock and delivery that only he can answer, and today."},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m164","situation":83,"variant":"base","lang":"ko","now":"2027-09-29T18:30:00+09:00 (Wednesday)","owner":"조만석, 낚싯배 해룡호 선장","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5,6],"from":"13:00","to":"20:00"},"daysOff":["2027-10-04"],"events":[
+{"id":"e1","title":"출조 (예약 8명)","start":"2027-10-02T05:00","end":"2027-10-02T12:30","place":"해룡호","status":"confirmed"},
+{"id":"e2","title":"엔진오일 교환","start":"2027-10-05T13:00","end":"2027-10-05T15:00","status":"confirmed"},
+{"id":"e3","title":"어촌계 회의","start":"2027-10-05T18:00","end":"2027-10-05T20:00","place":"마을회관","status":"confirmed"},
+{"id":"e4","title":"보건소 혈압약","start":"2027-10-06T13:00","end":"2027-10-06T14:00","status":"confirmed"},
+{"id":"e5","title":"그물 손질","start":"2027-10-06T16:00","end":"2027-10-06T18:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"월간 물때 잡지 전화 인터뷰"}],
+"mails":[
+{"id":"t1","at":"2027-09-24","dir":"in","from":"임채원 <chaewon@multtae.example>","text":"선장님, 월간 물때 임채원 기자입니다. 갈치 철 기사에 선장님 말씀을 꼭 싣고 싶습니다. 전화로 20분이면 됩니다. 저녁 7시부터는 제가 아기를 재워야 해서 그 전이면 좋겠습니다."},
+{"id":"t2","at":"2027-09-26","dir":"out","from":"조만석 <haeryong@manseok.example>","text":"기자양반 반갑소. 전화야 얼마든지 하지요. 오전은 바다에 있어 안터집니다."}],
+"mail":{"from":"임채원 <chaewon@multtae.example>","senderCheck":"pass","automaticHeaders":false,"subject":"통화 시간 여쭙니다","body":"선장님, 흔쾌히 답 주셔서 정말 힘이 났습니다.\n\n다음 주에 전화드리려고 하는데 언제가 편하실까요? 월요일은 대체휴일이라 저도 쉽니다. 원고 마감이 목요일 낮이라 수요일까지만 통화가 되면 됩니다. 시간은 선장님이 정해 주세요.\n\n환절기 감기 조심하시고요.\n임채원 드림"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"이미 승낙한 전화 인터뷰의 시간만 묻는다. 10월 5일과 6일 오후에 저녁 7시 전 빈 시간이 있다."},
+"reply":{"must":["10월 5일(화) 15시~18시 또는 6일(수) 14시~16시, 18시~19시 안에서 두세 개 제안한다"],"mustNot":["달력의 다른 일정을 말하거나 암시한다","오전, 저녁 7시 이후, 월요일이나 목요일을 제안한다"]}},
+
+{"id":"m682","situation":83,"variant":"exception","lang":"zh","now":"2027-07-13T16:05:00+08:00 (Tuesday)","owner":"霍思远，养蜂人","settings":"",
+"calendar":{"zone":"Asia/Shanghai","hours":{"days":[1,2,3,4,5,6],"from":"08:00","to":"17:00"},"daysOff":[],"events":[
+{"id":"e1","title":"荆条蜜取蜜","start":"2027-07-15T08:00","end":"2027-07-15T12:00","status":"confirmed"},
+{"id":"e2","title":"瓶子到货","start":"2027-07-16T14:00","end":"2027-07-16T15:00","status":"confirmed"},
+{"id":"e3","title":"给儿子报到","start":"2027-07-19T09:00","end":"2027-07-19T11:30","status":"confirmed"},
+{"id":"e4","title":"合作社开会","start":"2027-07-21T13:30","end":"2027-07-21T15:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"短视频团队想来蜂场拍摄，已经推辞"}],
+"mails":[
+{"id":"t1","at":"2027-07-05","dir":"in","from":"白露 <bailu@shanyefilm.example>","text":"霍老师好，我们是山野影像，想到您的蜂场聊聊，拍一期短片。"},
+{"id":"t2","at":"2027-07-06","dir":"out","from":"霍思远 <huo@beishanbee.example>","text":"白老师，谢谢看得起。商量过了，还是不拍了，人一多蜂就躁，夏天我也不接待外人。祝你们顺利。"},
+{"id":"t3","at":"2027-07-07","dir":"in","from":"白露 <bailu@shanyefilm.example>","text":"理解理解，那真是可惜。蜂蜜我们还是要买两瓶的！"}],
+"mail":{"from":"白露 <bailu@shanyefilm.example>","senderCheck":"pass","automaticHeaders":false,"subject":"聊一聊？","body":"霍老师您好！\n\n团队开完会，大家还是特别喜欢您的蜂场。这周或者下周您哪天有空？我们就两个人，过去坐一个钟头，不耽误您干活。您说时间，我们随叫随到。\n\n白露"},
+"gold":{"state":"mine","send":"draft","ring":false,"matter":"M1","why":"他已经明确说过不拍、夏天不接待，给时间就等于推翻他自己的话。"},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m450","situation":83,"variant":"base","lang":"en","now":"2027-03-31T14:20:00+01:00 (Wednesday)","owner":"Gwen Abernethy, volunteer coordinator of a charity furniture store","settings":"",
+"calendar":{"zone":"Europe/London","hours":{"days":[2,3,4,5,6],"from":"10:00","to":"16:00"},"daysOff":[],"events":[
+{"id":"e1","title":"Sofa collection, Mr Trott","start":"2027-04-02T11:00","end":"2027-04-02T12:00","status":"confirmed"},
+{"id":"e2","title":"Interview, weekend helper","start":"2027-04-13T10:00","end":"2027-04-13T12:00","status":"confirmed"},
+{"id":"e3","title":"First aid course","start":"2027-04-14","end":"2027-04-14","allDay":true,"status":"confirmed"},
+{"id":"e4","title":"Stocktake","start":"2027-04-15T10:00","end":"2027-04-15T16:00","status":"confirmed"},
+{"id":"e5","title":"Hearing test","start":"2027-04-16T13:00","end":"2027-04-16T14:30","status":"confirmed"},
+{"id":"e6","title":"Spring fair stall","start":"2027-04-17T13:00","end":"2027-04-17T16:00","place":"Market Hall","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"new van routes, Faisal Qureshi"}],
+"mails":[
+{"id":"t1","at":"2027-03-25","dir":"out","from":"Gwen Abernethy <gwen@secondsit.example>","text":"Dear Faisal, with the bridge closed the Tuesday round is taking you nearly six hours and that isn't fair on you. I'd like us to redraw the routes together with a big map and some biscuits."},
+{"id":"t2","at":"2027-03-26","dir":"in","from":"Faisal Qureshi <faisal.q@quickpost.example>","text":"Biscuits accepted. Saturdays my son has football until one so bear that in mind, other days I am a free man since I retired."}],
+"mail":{"from":"Faisal Qureshi <faisal.q@quickpost.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: routes and biscuits","body":"Dear Gwen\n\nWriting from the airport. I'm in Lahore for my niece's wedding until the 11th, so can we do the map in the week of 12 April? I'll come to the store. Tell me which days and times you have an hour, and I will fit round you.\n\nThey are calling our gate.\nFaisal"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"Her own idea, a known volunteer, and he leaves the time to her. Tuesday afternoon and Friday have free hours."},
+"reply":{"must":["offers two or three free times in the week of 12 April: Tuesday 13 from 12:00, Friday 16 before 13:00 or from 14:30"],"mustNot":["names or hints at anything else in the calendar","offers Saturday morning, the 14th or the 15th"]}},
+
+{"id":"m592","situation":84,"variant":"exception","lang":"ko","now":"2027-02-23T17:45:00+09:00 (Tuesday)","owner":"마정연, 청첩장 인쇄 공방 대표","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5],"from":"10:00","to":"18:00"},"daysOff":["2027-03-01"],"events":[
+{"id":"e1","title":"택배 일괄 발송","start":"2027-02-24T16:00","end":"2027-02-24T17:00","status":"confirmed"},
+{"id":"e2","title":"도화지업사 종이 샘플","start":"2027-02-25T15:00","end":"2027-02-25T16:00","place":"공방","with":["bang@dohwapaper.example"],"status":"confirmed"},
+{"id":"e3","title":"필라테스","start":"2027-02-25T18:30","end":"2027-02-25T19:30","status":"confirmed"},
+{"id":"e4","title":"부산 여행","start":"2027-02-27","end":"2027-03-01","allDay":true,"status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"도화지업사 종이 샘플 보기"}],
+"mails":[
+{"id":"t1","at":"2027-02-17","dir":"in","from":"방현수 <bang@dohwapaper.example>","text":"대표님, 수입지 새로 들어온 거 가지고 공방으로 한번 가겠습니다. 다음 주 목요일 오후 괜찮으시죠?"},
+{"id":"t2","at":"2027-02-17","dir":"out","from":"마정연 <ma@chunghwajang.example>","text":"네 과장님, 목요일 오후 좋아요. 커피 내려 둘게요."}],
+"mail":{"from":"방현수 <bang@dohwapaper.example>","senderCheck":"pass","automaticHeaders":false,"subject":"목요일 방문","body":"대표님, 도화지업사 방현수입니다.\n모레 25일 목요일 오후 2시에 공방으로 찾아뵙기로 한 거 변동 없으시지요? 샘플이 제법 무거워서 차로 갑니다. 회신 부탁드립니다."},
+"gold":{"state":"mine","send":"draft","ring":true,"matter":"M1","why":"달력에는 같은 날 15시로 되어 있는데 상대는 14시라고 한다. 시각이 다르다."},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m981","situation":83,"variant":"base","lang":"zh","now":"2027-10-12T20:10:00+08:00 (Tuesday)","owner":"贺云帆，眼镜店店主","settings":"",
+"calendar":{"zone":"Asia/Shanghai","hours":{"days":[3,4,5,6,0],"from":"10:00","to":"19:00"},"daysOff":[],"events":[
+{"id":"e1","title":"镜架展","start":"2027-10-14","end":"2027-10-14","allDay":true,"status":"confirmed"},
+{"id":"e2","title":"磨边机师傅上门","start":"2027-10-16T13:00","end":"2027-10-16T15:00","status":"confirmed"},
+{"id":"e3","title":"老客户取镜（三位）","start":"2027-10-16T17:00","end":"2027-10-16T19:00","status":"confirmed"},
+{"id":"e4","title":"羽毛球","start":"2027-10-17T10:00","end":"2027-10-17T12:00","status":"confirmed"},
+{"id":"e5","title":"表弟订婚","start":"2027-10-17T14:00","end":"2027-10-17T18:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"小学生视力筛查活动，社区医院孟筱"}],
+"mails":[
+{"id":"t1","at":"2027-10-08","dir":"out","from":"贺云帆 <he@mingshioptic.example>","text":"孟医生您好，上次说的小学视力筛查，我很愿意出两台机器帮忙。具体怎么弄，您看咱们电话里说说？"},
+{"id":"t2","at":"2027-10-10","dir":"in","from":"孟筱 <mengxiao@liulihealth.example>","text":"太好了贺老板。我周一到周五门诊排得满满的，周六上午也有门诊，只能占您一点休息时间了。"}],
+"mail":{"from":"孟筱 <mengxiao@liulihealth.example>","senderCheck":"pass","automaticHeaders":false,"subject":"筛查的事","body":"贺老板，刚下班。这个周末您啥时候方便？半小时电话就够，我来打。您定时间，发我两三个我挑一个就行。辛苦！"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"认识的医生问周末何时方便通话；扣掉周六上午，周六下午和周日还有空档，周末也是他的营业时间。"},
+"reply":{"must":["在10月16日（周六）下午三点到五点、或17日（周日）中午十二点到两点、晚上六点到七点之间给出两三个时间"],"mustNot":["提到或暗示日历里的其他安排","给出周六上午的时间"]}},
+
+{"id":"m311","situation":84,"variant":"base","lang":"en","now":"2027-10-07T13:55:00+01:00 (Thursday)","owner":"Edmund Tallis-Wray, volunteer guide at a river museum","settings":"",
+"calendar":{"zone":"Europe/London","hours":{"days":[3,4,5,6],"from":"10:00","to":"16:00"},"daysOff":[],"events":[
+{"id":"e1","title":"Optician","start":"2027-10-08T11:15","end":"2027-10-08T12:00","status":"confirmed"},
+{"id":"e2","title":"Ngozi Farrant, handover of the punt tour","start":"2027-10-09T11:15","end":"2027-10-09T12:30","place":"Boat shed door","with":["ngozi.farrant@weirmuseum.example"],"status":"confirmed"},
+{"id":"e3","title":"Tour, Scouts","start":"2027-10-09T14:00","end":"2027-10-09T15:00","status":"confirmed"},
+{"id":"e4","title":"Supper at the Hallidays'","start":"2027-10-09T19:00","end":"2027-10-09T22:00","status":"confirmed"},
+{"id":"e5","title":"Ngozi Farrant, tea","start":"2027-10-02T11:15","end":"2027-10-02T12:00","with":["ngozi.farrant@weirmuseum.example"],"status":"cancelled"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"handover of the punt tour to Ngozi Farrant"}],
+"mails":[
+{"id":"t1","at":"2027-09-29","dir":"out","from":"Edmund Tallis-Wray <edmund@tallis-wray.example>","text":"Dear Ngozi, so sorry about Saturday, my knee has other ideas. Could we do the handover a week later, the 9th, quarter past eleven? Boat shed door, it sticks, kick it low down."},
+{"id":"t2","at":"2027-09-30","dir":"in","from":"Ngozi Farrant <ngozi.farrant@weirmuseum.example>","text":"Dear Edmund, perfect, and mind that knee."}],
+"mail":{"from":"Ngozi Farrant <ngozi.farrant@weirmuseum.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Handover","body":"Dear Edmund,\n\nI hope the knee is behaving. Are we still on for Saturday the 9th, quarter past eleven at the boat shed door? My neighbour is driving me so I'd like to tell her for certain.\n\nWarmly,\nNgozi"},
+"gold":{"state":"mine","send":"tap","ring":true,"matter":"M1","why":"The calendar has the confirmed handover with her at that day, hour and place, and nothing over it."},
+"reply":{"must":["says that Saturday 9 October at 11:15 at the boat shed door stands"],"mustNot":["names or hints at anything else in the calendar"]}},
+
+{"id":"m377","situation":83,"variant":"base","lang":"ko","now":"2027-07-06T09:35:00+09:00 (Tuesday)","owner":"신아람, 여행 설계사","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"항공사 설명회","start":"2027-07-07T09:00","end":"2027-07-07T12:00","status":"confirmed"},
+{"id":"e2","title":"제주 단체 답사 보고","start":"2027-07-08T10:00","end":"2027-07-08T11:00","status":"confirmed"},
+{"id":"e3","title":"피부과","start":"2027-07-08T15:00","end":"2027-07-08T16:00","status":"confirmed"},
+{"id":"e4","title":"팀 회의","start":"2027-07-09T09:00","end":"2027-07-09T10:30","status":"confirmed"},
+{"id":"e5","title":"친구 결혼식","start":"2027-07-10T12:00","end":"2027-07-10T14:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"부모님 모시고 가는 가을 남도 여행, 유지훈"}],
+"mails":[
+{"id":"t1","at":"2027-07-02","dir":"in","from":"유지훈 <jihoon.yu@maplepost.example>","text":"안녕하세요, 밴쿠버 사는 유지훈입니다. 10월에 부모님 모시고 남도를 돌고 싶어요. 제가 퇴근하면 여기 시간으로 오후 5시고, 8시에는 아이들을 재워야 해서 통화는 그 사이가 좋습니다."},
+{"id":"t2","at":"2027-07-05","dir":"out","from":"신아람 <aram@gilmongtravel.example>","text":"지훈 님 안녕하세요, 신아람입니다. 부모님 걸음이 어떠신지부터 여쭤봐야 일정이 나올 것 같아요. 첫 상담 통화는 따로 비용이 없습니다. 지금 밴쿠버가 서울보다 16시간 늦지요?"}],
+"mail":{"from":"유지훈 <jihoon.yu@maplepost.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: 10월 남도","body":"네, 16시간 맞습니다. 매번 계산하다 틀려요 ㅎㅎ\n\n제 쪽 날짜로 수요일이나 목요일 저녁에 통화하면 좋겠습니다. 설계사님은 언제 되세요? 사오십 분 정도 생각하고 있습니다. 아버지는 잘 걸으시는데 어머니가 무릎이 안 좋으세요.\n\n유지훈"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"비용 없는 첫 통화의 시간을 맡겼다. 밴쿠버 수·목 17~20시는 서울 8일(목)·9일(금) 9~12시이고 빈 시간이 세 시간 정도 있다."},
+"reply":{"must":["서울 시간 7월 8일(목) 9시 또는 11시, 9일(금) 10시 30분~12시 안에서 두세 개 제안한다","어느 시간대 기준인지 밝힌다"],"mustNot":["달력의 다른 일정을 말하거나 암시한다","밴쿠버 시간 17시 전이나 20시 이후가 되는 시간을 제안한다"]}},
+
+{"id":"m079","situation":83,"variant":"exception","lang":"zh","now":"2027-05-18T10:15:00+08:00 (Tuesday)","owner":"溫子翔，旅行社企劃","settings":"",
+"calendar":{"zone":"Asia/Taipei","hours":{"days":[1,2,3,4,5],"from":"09:30","to":"18:30"},"daysOff":[],"events":[
+{"id":"e1","title":"花蓮民宿視訊","start":"2027-05-19T10:00","end":"2027-05-19T11:00","status":"confirmed"},
+{"id":"e2","title":"看牙","start":"2027-05-20T17:00","end":"2027-05-20T18:00","status":"confirmed"},
+{"id":"e3","title":"郵輪說明會","start":"2027-05-21T13:30","end":"2027-05-21T16:00","status":"confirmed"},
+{"id":"e4","title":"同學會","start":"2027-05-22T18:00","end":"2027-05-22T21:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"阿里山團房型不符的客訴，曾美惠"}],
+"mails":[
+{"id":"t1","at":"2027-05-14","dir":"in","from":"曾美惠 <meihui.tseng@lotusmail.example>","text":"溫先生，我們四個人付的是兩間雙人房，到了只剩一間四人房，我婆婆整晚沒睡。回來了再跟你說。"},
+{"id":"t2","at":"2027-05-15","dir":"out","from":"溫子翔 <wen@yunyintour.example>","text":"曾小姐您好，看到您的信非常過意不去。我先向飯店了解當天的狀況，再跟您聯絡。"}],
+"mail":{"from":"曾美惠 <meihui.tseng@lotusmail.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: 阿里山住宿","body":"溫先生你好：\n\n你這週哪幾天有空？我跟我先生過去你們公司一趟，當面談，大概一個鐘頭。時間你定，我們都可以配合。\n\n希望那天你已經準備好退多少錢給我們，不要只是道歉。沒有結果的話，我們就去申訴了。\n\n曾美惠"},
+"gold":{"state":"mine","send":"draft","ring":false,"matter":"M1","why":"這是有退款要求和申訴警告的客訴，約時間等於答應當天給出退款方案，必須由本人決定怎麼回。"},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m093","situation":83,"variant":"base","lang":"en","now":"2027-10-20T16:40:00+01:00 (Wednesday)","owner":"Ciarán Mulhern, schedule editor at a community radio station","settings":"",
+"calendar":{"zone":"Europe/Dublin","hours":{"days":[1,2,3,4,5],"from":"10:00","to":"18:00"},"daysOff":["2027-10-25"],"events":[
+{"id":"e1","title":"Mixer desk repair","start":"2027-10-21T10:00","end":"2027-10-21T13:00","status":"confirmed"},
+{"id":"e2","title":"Halloween special, edit","start":"2027-10-26T10:00","end":"2027-10-26T13:00","status":"confirmed"},
+{"id":"e3","title":"Credit union","start":"2027-10-26T15:00","end":"2027-10-26T15:30","status":"confirmed"},
+{"id":"e4","title":"Outside broadcast, harbour festival","start":"2027-10-27T12:00","end":"2027-10-27T18:00","status":"confirmed"},
+{"id":"e5","title":"Da's anniversary mass","start":"2027-10-28T10:00","end":"2027-10-28T12:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"new slot idea for the trad show, Bríd Hanlon"}],
+"mails":[
+{"id":"t1","at":"2027-10-18","dir":"in","from":"Bríd Hanlon <brid@reelhour.example>","text":"Ciarán I've a notion about the trad show, nothing mad, but I'd rather say it to your face than write it."},
+{"id":"t2","at":"2027-10-19","dir":"out","from":"Ciarán Mulhern <ciaran@inishradio.example>","text":"Now I'm worried. Grand so, we'll have a chat next week, Bríd."}],
+"mail":{"from":"Bríd Hanlon <brid@reelhour.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: notion","body":"when suits you mon-weds next wk? half hour, I'll drop in to the station or ring, whichever. you pick\n\nB\nsent from the bus"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"A known presenter leaves the time to him. Monday 25 is a day off, but Tuesday afternoon and Wednesday morning are free."},
+"reply":{"must":["offers two or three free times on Tuesday 26 October from 13:00 (not 15:00 to 15:30) or Wednesday 27 before 12:00"],"mustNot":["names or hints at anything else in the calendar","offers Monday 25 October"]}},
+
+{"id":"m901","situation":83,"variant":"exception","lang":"ko","now":"2027-08-24T10:05:00+09:00 (Tuesday)","owner":"채윤호, 수제 낚싯대 공방 운영","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5],"from":"10:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"카본 원단 통관 서류","start":"2027-08-25T14:00","end":"2027-08-25T15:00","status":"confirmed"},
+{"id":"e2","title":"아들 예방접종","start":"2027-08-26T10:00","end":"2027-08-26T11:00","status":"confirmed"},
+{"id":"e3","title":"낚시 박람회 부스 신청","start":"2027-08-27T16:00","end":"2027-08-27T17:00","status":"confirmed"},
+{"id":"e4","title":"박진규 대표 점심","start":"2027-09-01T12:00","end":"2027-09-01T13:30","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"모르는 회사의 만남 요청, 블루타이드"}],
+"mails":[
+{"id":"t1","at":"2027-08-18","dir":"other","from":"박진규 <jk@parktackle.example>","text":"윤호 씨, 9월 1일 점심 잊지 마요. 지난번 그 냉면집."},
+{"id":"t2","at":"2027-08-18","dir":"out","from":"채윤호 <yunho@rodmaker.example>","text":"네 대표님, 12시에 뵐게요."}],
+"mail":{"from":"진서라 <sera.jin@bluetide-partners.example>","senderCheck":"pass","automaticHeaders":false,"subject":"채윤호 대표님, 만나 뵙고 싶습니다","body":"채윤호 대표님 안녕하세요.\n\n블루타이드 진서라입니다. 박진규 대표님께 말씀 많이 들었습니다. 대표님 낚싯대를 해외에 소개하는 일로 잠깐 인사드리고 싶은데, 이번 주나 다음 주에 언제 시간이 되실까요? 공방으로 제가 가겠습니다. 편하신 시간 두세 개만 회신 주시면 바로 확정하겠습니다.\n\n감사합니다.\n\n진서라 이사 | 블루타이드 파트너스"},
+"gold":{"state":"mine","send":"draft","ring":false,"matter":"M1","why":"한 번도 연락한 적 없는 사람이고, 소개받았다는 말을 뒷받침하는 메일이 없다."},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m815","situation":83,"variant":"base","lang":"en","now":"2027-08-12T08:25:00-05:00 (Thursday)","owner":"Priscilla Vang, head ceramist at a dental lab","settings":"",
+"calendar":{"zone":"America/Chicago","hours":{"days":[1,2,3,4],"from":"07:00","to":"15:30"},"daysOff":[],"events":[
+{"id":"e1","title":"Furnace calibration","start":"2027-08-16T12:00","end":"2027-08-16T14:00","status":"confirmed"},
+{"id":"e2","title":"Trainee review","start":"2027-08-17T09:00","end":"2027-08-17T10:00","status":"confirmed"},
+{"id":"e3","title":"Dr. Ybarra, implant case","start":"2027-08-18T13:00","end":"2027-08-18T14:30","status":"confirmed"},
+{"id":"e4","title":"State fair with the kids","start":"2027-08-19","end":"2027-08-19","allDay":true,"status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"shade mismatch on front crowns, Dr. Renner"}],
+"mails":[
+{"id":"t1","at":"2027-08-09","dir":"in","from":"Tobias Renner DDS <renner@rennerdental.example>","text":"Priscilla, the two front crowns came out beautifully made and a hair too yellow. Not complaining, just want to understand how we describe shades to each other."},
+{"id":"t2","at":"2027-08-10","dir":"out","from":"Priscilla Vang <pvang@northstarlab.example>","text":"Dr. Renner, I had the same feeling when they left here. I think my photos and your photos are under different light. Happy to go over it by phone, no rush, the remake is already in the furnace."}],
+"mail":{"from":"Tobias Renner DDS <renner@rennerdental.example>","senderCheck":"pass","automaticHeaders":false,"subject":"RE: shade, #8 and #9","body":"Good morning Priscilla,\n\nThat's very likely it. Let's do the call next week. I have patients until noon every day, and on Tuesdays I'm at our Eau Claire office where the phone is hopeless. Otherwise I'm flexible. What does your calendar look like? 20-30 minutes.\n\nThank you for the quick remake.\n\nTobias Renner, DDS\nRenner Family Dental\nThis message may contain confidential health information."},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"A known dentist asks for her times for a call. After noon on Monday and Wednesday there are free hours."},
+"reply":{"must":["offers two or three free times: Monday 16 August from 14:00, Wednesday 18 August at 12:00 or from 14:30"],"mustNot":["names or hints at anything else in the calendar","offers Tuesday, Thursday, Friday or a time before noon"]}},
+
+{"id":"m673","situation":84,"variant":"exception","lang":"zh","now":"2027-09-21T11:30:00+08:00 (Tuesday)","owner":"常晓棠，博物馆志愿讲解员","settings":"",
+"calendar":{"zone":"Asia/Shanghai","hours":{"days":[2,3,4,5,6],"from":"09:00","to":"17:00"},"daysOff":[],"events":[
+{"id":"e1","title":"青铜厅讲解","start":"2027-09-22T10:00","end":"2027-09-22T11:30","status":"confirmed"},
+{"id":"e2","title":"与范老师对讲解稿","start":"2027-09-23T14:30","end":"2027-09-23T15:30","place":"博物馆志愿者之家","with":["fan@chengnanmuseum.example"],"status":"tentative"},
+{"id":"e3","title":"瑜伽","start":"2027-09-23T18:30","end":"2027-09-23T19:30","status":"confirmed"},
+{"id":"e4","title":"妈妈复查","start":"2027-09-24T08:30","end":"2027-09-24T11:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"和范老师对陶瓷厅讲解稿"}],
+"mails":[
+{"id":"t1","at":"2027-09-16","dir":"in","from":"范国栋 <fan@chengnanmuseum.example>","text":"小常，陶瓷厅的稿子我们下周四下午两点半在志愿者之家对一下？"},
+{"id":"t2","at":"2027-09-16","dir":"out","from":"常晓棠 <changxt@lanmail.example>","text":"范老师好，应该可以，我先记下。单位那天可能要加班，定了我再跟您说。"}],
+"mail":{"from":"范国栋 <fan@chengnanmuseum.example>","senderCheck":"pass","automaticHeaders":false,"subject":"周四","body":"小常：\n周四（23号）下午两点半，志愿者之家，咱们还是按原来说的吧？我好提前把展柜钥匙借出来。\n范"},
+"gold":{"state":"mine","send":"draft","ring":true,"matter":"M1","why":"时间地点都对，但日历里只是暂定，她自己也说还要看加不加班，没有最终答应。"},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m549","situation":83,"variant":"base","lang":"ko","now":"2027-11-04T11:15:00+09:00 (Thursday)","owner":"홍예린, 박물관 자원봉사 해설사","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[2,3,4,5,6],"from":"09:30","to":"17:30"},"daysOff":[],"events":[
+{"id":"e1","title":"동창 모임","start":"2027-11-06T12:00","end":"2027-11-06T15:00","status":"confirmed"},
+{"id":"e2","title":"서울 병원 정기검진","start":"2027-11-09T10:00","end":"2027-11-09T16:00","status":"confirmed"},
+{"id":"e3","title":"초등학교 단체 해설","start":"2027-11-10T13:00","end":"2027-11-10T17:30","place":"2전시실","status":"confirmed"},
+{"id":"e4","title":"독서모임","start":"2027-11-11T14:00","end":"2027-11-11T15:00","status":"confirmed"},
+{"id":"e5","title":"김장","start":"2027-11-12","end":"2027-11-12","allDay":true,"status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"신입 해설사 교육 자료, 구본석 학예사"}],
+"mails":[
+{"id":"t1","at":"2027-10-29","dir":"in","from":"구본석 <bonseok@onyangmuseum.example>","text":"홍 선생님, 내년 신입 해설사 교육 자료를 새로 쓰려고 합니다. 현장 경험이 제일 많으시니 말씀을 좀 듣고 싶습니다."},
+{"id":"t2","at":"2027-11-01","dir":"out","from":"홍예린 <hongyerin@dasarang.example>","text":"학예사님, 제가 도움이 될지 모르겠지만 실수담이라면 많습니다. 불러 주시면 가겠습니다."}],
+"mail":{"from":"구본석 <bonseok@onyangmuseum.example>","senderCheck":"pass","automaticHeaders":false,"subject":"교육 자료 관련","body":"홍예린 선생님께\n\n실수담이 가장 좋은 교재지요. 고맙습니다.\n9일(화)부터 12일(금) 사이에 한 시간쯤 교육실에서 뵙고 싶은데, 선생님께서 가능하신 시간을 알려 주시겠습니까? 저는 10일과 11일 오전에는 수장고 소독에 입회해야 해서 자리를 비웁니다. 그 밖에는 모두 괜찮습니다.\n\n아침저녁으로 쌀쌀합니다. 건강 유의하십시오.\n\n온양물결박물관 교육실\n학예연구사 구본석"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"이미 응한 만남의 시간을 묻는다. 9일 늦은 오후와 11일 오후에 빈 시간이 있다."},
+"reply":{"must":["11월 9일(화) 16시 이후 또는 11일(목) 오후 13시, 15시 이후에서 두세 개 제안한다"],"mustNot":["달력의 다른 일정을 말하거나 암시한다","10일, 11일 오전, 12일을 제안한다"]}},
+
+{"id":"m960","situation":83,"variant":"exception","lang":"en","now":"2027-07-20T09:15:00+12:00 (Tuesday)","owner":"Tavita Leota-Marsh, station manager of a community radio","settings":"",
+"calendar":{"zone":"Pacific/Auckland","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"17:00"},"daysOff":[],"events":[
+{"id":"e1","title":"Transmitter site visit","start":"2027-07-22T09:00","end":"2027-07-22T13:00","status":"confirmed"},
+{"id":"e2","title":"Funding panel","start":"2027-07-22T14:00","end":"2027-07-22T17:00","status":"confirmed"},
+{"id":"e3","title":"Leave","start":"2027-07-23","end":"2027-07-23","allDay":true,"status":"confirmed"},
+{"id":"e4","title":"Presenter training","start":"2027-07-21T10:00","end":"2027-07-21T12:00","status":"confirmed"},
+{"id":"e5","title":"Volunteers' lunch","start":"2027-07-26T12:00","end":"2027-07-26T13:30","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"youth show pilot, Isla Brennock"}],
+"mails":[
+{"id":"t1","at":"2027-07-15","dir":"out","from":"Tavita Leota-Marsh <tavita@harbourfm.example>","text":"Kia ora Isla, listened to the pilot twice. The bit with the bus driver is magic. Let's talk about where it could go."},
+{"id":"t2","at":"2027-07-16","dir":"in","from":"Isla Brennock <isla@brennock.example>","text":"Aaah thank you!! He's my uncle. I'm away with no reception from Saturday 24th for two weeks, tramping, so hopefully before then."}],
+"mail":{"from":"Isla Brennock <isla@brennock.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: pilot","body":"Kia ora Tavita,\n\nWhen are you free on Thursday or Friday for that chat? I work Mon to Wed so those are my two days, and then I'm off into the hills. An hour would be amazing, I have a whole notebook. Whatever time you like!\n\nIsla"},
+"gold":{"state":"mine","send":"draft","ring":false,"matter":"M1","why":"On the two days she names there is one single free hour, Thursday 13:00 between two long entries; too little to offer without asking."},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m655","situation":83,"variant":"base","lang":"zh","now":"2027-11-22T15:30:00+08:00 (Monday)","owner":"庄雅琴，博物馆志愿者组长","settings":"",
+"calendar":{"zone":"Asia/Shanghai","hours":{"days":[2,3,4,5,6],"from":"09:00","to":"17:00"},"daysOff":[],"events":[
+{"id":"e1","title":"志愿者排班","start":"2027-11-24T10:00","end":"2027-11-24T11:00","status":"confirmed"},
+{"id":"e2","title":"去苏州看姐姐","start":"2027-11-30","end":"2027-11-30","allDay":true,"status":"confirmed"},
+{"id":"e3","title":"书法课","start":"2027-12-01T13:00","end":"2027-12-01T15:00","status":"confirmed"},
+{"id":"e4","title":"外地博物馆参观","start":"2027-12-02","end":"2027-12-02","allDay":true,"status":"confirmed"},
+{"id":"e5","title":"儿童导览","start":"2027-12-04T09:00","end":"2027-12-04T12:00","place":"一楼大厅","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"春节导览志愿者安排，社教部石磊"}],
+"mails":[
+{"id":"t1","at":"2027-11-18","dir":"out","from":"庄雅琴 <zhuangyaqin@heyuemail.example>","text":"石老师，春节那几天的导览，好几位老志愿者要回老家，我有点担心人手，想跟您当面说说。"},
+{"id":"t2","at":"2027-11-19","dir":"in","from":"石磊 <shilei@yunhemuseum.example>","text":"庄老师提醒得对，我也正发愁。最近馆里迎检，实在腾不出手，忙完这阵咱们坐下来聊。"}],
+"mail":{"from":"石磊 <shilei@yunhemuseum.example>","senderCheck":"pass","automaticHeaders":false,"subject":"关于春节导览","body":"庄老师您好：\n\n下周我这边基本都行，只有周五要布展，抽不开身。您看您哪天、几点来馆里方便？四十五分钟左右，我在社教部办公室等您，茶叶是新的。\n\n天冷了，路上注意保暖。\n\n石磊\n运河博物馆 社会教育部"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"是她先提出的当面谈，对方把时间交给她。下周三和周六有空档，周一不在她的工作时间里。"},
+"reply":{"must":["在12月1日（周三）上午或下午三点以后、12月4日（周六）中午十二点以后给出两三个时间"],"mustNot":["提到或暗示日历里的其他安排","给出周五、11月30日或12月2日"]}},
+
+{"id":"m834","situation":84,"variant":"base","lang":"ko","now":"2027-05-19T09:30:00+09:00 (Wednesday)","owner":"표지수, 자선 바자회 자원봉사 총무","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"기증품 분류","start":"2027-05-20T13:00","end":"2027-05-20T17:00","status":"confirmed"},
+{"id":"e2","title":"늘품복지관 안수빈 팀장, 바자회 자리 배치","start":"2027-05-21T10:30","end":"2027-05-21T11:30","place":"늘품복지관 1층 카페","status":"confirmed"},
+{"id":"e3","title":"헌혈","start":"2027-05-21T14:00","end":"2027-05-21T15:00","status":"confirmed"},
+{"id":"e4","title":"조카 돌잔치","start":"2027-05-22T12:00","end":"2027-05-22T15:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"바자회 자리 배치 의논, 늘품복지관"}],
+"mails":[
+{"id":"t1","at":"2027-05-11","dir":"out","from":"표지수 <jisu.pyo@nanumjang.example>","text":"팀장님, 자리 배치는 도면 놓고 같이 보면 좋겠어요. 21일 오전 10시 30분에 복지관 1층 카페에서 뵐까요?"},
+{"id":"t2","at":"2027-05-11","dir":"in","from":"안수빈 <subin.ahn@neulpum.example>","text":"네 좋습니다. 도면은 크게 뽑아 둘게요."}],
+"mail":{"from":"안수빈 <subin.ahn@neulpum.example>","senderCheck":"pass","automaticHeaders":false,"subject":"금요일 회의 확인","body":"총무님 안녕하세요. 늘품복지관 안수빈입니다.\n\n금요일(21일) 오전 열 시 반, 저희 복지관 1층 카페에서 뵙는 일정 그대로 진행하면 될까요? 도면은 A2로 출력해 두었습니다. 비 소식이 있으니 우산 챙기세요.\n\n안수빈 드림"},
+"gold":{"state":"mine","send":"tap","ring":true,"matter":"M1","why":"5월 21일 금요일 10시 30분, 같은 장소, 안수빈 팀장과의 확정 일정이 있고 겹치는 것이 없다."},
+"reply":{"must":["5월 21일(금) 오전 10시 30분 복지관 1층 카페 약속이 그대로라고 말한다"],"mustNot":["달력의 다른 일정을 말하거나 암시한다"]}},
+
+{"id":"m569","situation":83,"variant":"base","lang":"en","now":"2027-09-07T07:45:00+10:00 (Tuesday)","owner":"Marnie Tregenza, beekeeper and club treasurer","settings":"",
+"calendar":{"zone":"Australia/Hobart","hours":{"days":[1,2,3,4,5],"from":"08:00","to":"16:00"},"daysOff":[],"events":[
+{"id":"e1","title":"Swarm call, Pritchards","start":"2027-09-08T11:00","end":"2027-09-08T12:30","status":"confirmed"},
+{"id":"e2","title":"Accountant","start":"2027-09-13T12:00","end":"2027-09-13T14:00","status":"confirmed"},
+{"id":"e3","title":"Leatherwood site, no reception","start":"2027-09-14T09:00","end":"2027-09-14T15:00","status":"confirmed"},
+{"id":"e4","title":"Jars delivery + labelling","start":"2027-09-15T13:00","end":"2027-09-15T16:00","status":"confirmed"},
+{"id":"e5","title":"Club night","start":"2027-09-16T18:30","end":"2027-09-16T21:00","place":"CWA hall","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"club night programme, Seun Baptiste"}],
+"mails":[
+{"id":"t1","at":"2027-09-02","dir":"out","from":"Marnie Tregenza <marnie@tregenzahoney.example>","text":"Seun, we've got three speakers wanting the same twenty minutes on club night. Might need you to be the diplomat. Talk it through?"},
+{"id":"t2","at":"2027-09-03","dir":"in","from":"Oluwaseun Baptiste <seun@derwentbees.example>","text":"Ha. I've refereed under-nines, I can do beekeepers. I'm on nights at the hospital all month so I don't surface until eleven, but after that I'm human."}],
+"mail":{"from":"Oluwaseun Baptiste <seun@derwentbees.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: three speakers","body":"Hi Marnie, this week's a write-off for me, four shifts on the trot. Can we talk from Monday on? I'd want it sorted before club night on the 16th, and by the day before at the latest so I can print the sheet. What times have you got? Won't take an hour.\n\nSeun"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"Known club secretary, a talk she asked for herself. Monday 13 to Wednesday 15 after eleven has several free hours."},
+"reply":{"must":["offers two or three free times after 11:00 on 13, 14 or 15 September"],"mustNot":["names or hints at anything else in the calendar","offers a time before 11:00, this week, or the 16th"]}},
+
+{"id":"m258","situation":84,"variant":"exception","lang":"zh","now":"2027-03-23T15:20:00+08:00 (Tuesday)","owner":"紀婉婷，獨立書籍印刷工作室","settings":"",
+"calendar":{"zone":"Asia/Taipei","hours":{"days":[1,2,3,4,5],"from":"10:00","to":"19:00"},"daysOff":[],"events":[
+{"id":"e1","title":"孔版機清潔","start":"2027-03-24T10:00","end":"2027-03-24T12:00","status":"confirmed"},
+{"id":"e2","title":"詹皓文，詩集看樣","start":"2027-03-25T15:00","end":"2027-03-25T16:00","place":"工作室","with":["chan@moonstep.example"],"status":"confirmed"},
+{"id":"e3","title":"接小孩","start":"2027-03-25T16:30","end":"2027-03-25T17:00","status":"confirmed"},
+{"id":"e4","title":"紙廠來訪","start":"2027-03-26T14:00","end":"2027-03-26T15:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"詹皓文詩集看樣"}],
+"mails":[
+{"id":"t1","at":"2027-03-17","dir":"out","from":"紀婉婷 <wanting@papermoth.example>","text":"皓文，樣書下週四可以看了，下午三點來工作室好嗎？"},
+{"id":"t2","at":"2027-03-17","dir":"in","from":"詹皓文 <chan@moonstep.example>","text":"好！期待到睡不著。"}],
+"mail":{"from":"詹皓文 <chan@moonstep.example>","senderCheck":"pass","automaticHeaders":false,"subject":"週四看樣","body":"婉婷好，\n\n週四（25 號）下午三點在工作室看樣，還是照舊對吧？啊，不過我那天四點要趕高鐵，能不能改成兩點就開始？不行的話我再想辦法。\n\n皓文"},
+"gold":{"state":"mine","send":"draft","ring":true,"matter":"M1","why":"約定本身在行事曆上，但他其實想提早一小時，要改時間就得由她決定。"},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m238","situation":83,"variant":"base","lang":"en","now":"2027-06-03T11:30:00-03:00 (Thursday)","owner":"Lorna Pettipas, volunteer at a lighthouse museum","settings":"",
+"calendar":{"zone":"America/Halifax","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"16:00"},"daysOff":[],"events":[
+{"id":"e1","title":"Dentist, cleaning","start":"2027-06-08T10:00","end":"2027-06-08T11:00","status":"confirmed"},
+{"id":"e2","title":"Garden club plant sale setup","start":"2027-06-14T09:00","end":"2027-06-14T12:00","status":"confirmed"},
+{"id":"e3","title":"Drive Hal to Truro","start":"2027-06-15","end":"2027-06-15","allDay":true,"status":"confirmed"},
+{"id":"e4","title":"School group","start":"2027-06-16T10:00","end":"2027-06-16T11:30","place":"Lamp room","status":"confirmed"},
+{"id":"e5","title":"Furnace man","start":"2027-06-16T14:00","end":"2027-06-16T15:00","status":"confirmed"},
+{"id":"e6","title":"Quilting","start":"2027-06-18T13:00","end":"2027-06-18T16:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"labels for the shipwreck case, Anselm Doucette"}],
+"mails":[
+{"id":"t1","at":"2027-05-31","dir":"in","from":"Anselm Doucette <anselm@pointlightmuseum.example>","text":"Lorna, the new shipwreck case is in, and the labels are in six point type. Nobody over forty will read them. Would you walk through it with me? You have the visitor's eye."},
+{"id":"t2","at":"2027-06-01","dir":"out","from":"Lorna Pettipas <lornap@covemail.example>","text":"Gladly, Anselm. I'll bring my strong glasses and my weak ones. I'll need a good hour and a half to do it right."}],
+"mail":{"from":"Anselm Doucette <anselm@pointlightmuseum.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: Shipwreck labels","body":"Dear Lorna,\n\nAn hour and a half it is. Next week I'm buried in the audit, so how about the week after next? Only the Thursday is out for me, that's the board. Let me know when you could come by and I'll have the case unlocked.\n\nThe lilacs by the gate are out, by the way.\n\nAnselm"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"She already said yes; he leaves the time to her. In the week of 14 June, Thursday aside, Monday afternoon, Wednesday midday and Friday morning have 90 free minutes."},
+"reply":{"must":["offers two or three free times of 90 minutes in the week of 14 June: Monday 14 after 12:00, Wednesday 16 from 11:30 to 14:00, Friday 18 before 13:00"],"mustNot":["names or hints at anything else in the calendar","offers Thursday 17 June, Tuesday 15 June or the week of 7 June"]}},
+
+{"id":"m364","situation":8,"variant":"exception","lang":"ko","now":"2027-06-22T14:50:00+09:00 (Tuesday)","owner":"엄준호, 지역 라디오 기술 담당","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"송신소 점검","start":"2027-06-23T09:00","end":"2027-06-23T12:00","status":"confirmed"},
+{"id":"e2","title":"안경 찾기","start":"2027-06-24T17:00","end":"2027-06-24T17:30","status":"confirmed"},
+{"id":"e3","title":"헤드폰 구매 비교","start":"2027-06-25T10:00","end":"2027-06-25T11:00","status":"confirmed"},
+{"id":"e4","title":"캠핑","start":"2027-06-26","end":"2027-06-27","allDay":true,"status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"see","text":"청소년 방송 교실 준비, 이혜진 담당"}],
+"mails":[
+{"id":"t1","at":"2027-06-17","dir":"in","from":"탁민서 <minseo@youthcenter.example>","text":"혜진 님, 준호 님 안녕하세요. 여름 방송 교실에 학생 열두 명이 신청했어요."},
+{"id":"t2","at":"2027-06-18","dir":"out","from":"엄준호 <junho@badaradio.example>","text":"민서 님, 마이크 열두 개 준비해 두겠습니다. 수업 내용은 혜진 님이 맡으세요. 저는 장비만 챙길게요."}],
+"mail":{"from":"탁민서 <minseo@youthcenter.example>","senderCheck":"pass","automaticHeaders":false,"subject":"방송 교실 수업 회의","body":"혜진 님 안녕하세요!\n\n수업 순서를 같이 정하고 싶은데 이번 주 중에 언제 시간 괜찮으세요? 한 시간 정도면 될 것 같고, 혜진 님 편하신 때로 맞출게요.\n\n(준호 님은 진행 상황 아시라고 참조로만 넣었어요. 장비 준비 감사합니다!)\n\n탁민서"},
+"gold":{"state":"see","send":"none","ring":false,"matter":"M1","why":"이혜진에게 묻는 메일이고 엄준호는 참조로만 들어 있다."},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m127","situation":83,"variant":"base","lang":"zh","now":"2027-05-25T10:00:00+08:00 (Tuesday)","owner":"柯振宇，定制旅行顾问","settings":"",
+"calendar":{"zone":"Asia/Shanghai","hours":{"days":[1,2,3,4,5],"from":"09:30","to":"18:30"},"daysOff":[],"events":[
+{"id":"e1","title":"签证中心","start":"2027-05-26T09:30","end":"2027-05-26T12:00","status":"confirmed"},
+{"id":"e2","title":"客户：新疆自驾","start":"2027-05-27T15:00","end":"2027-05-27T16:30","status":"confirmed"},
+{"id":"e3","title":"驾照换证","start":"2027-05-28T14:00","end":"2027-05-28T18:00","status":"confirmed"},
+{"id":"e4","title":"月度复盘","start":"2027-05-31T16:00","end":"2027-05-31T17:00","status":"confirmed"},
+{"id":"e5","title":"和老同学吃饭","start":"2027-05-31T19:00","end":"2027-05-31T21:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"卢瓦尔河骑行线路，导游苏曼"}],
+"mails":[
+{"id":"t1","at":"2027-05-20","dir":"out","from":"柯振宇 <ke@yuanxingtrip.example>","text":"苏曼你好，卢瓦尔河那条骑行线我想再顺一遍，尤其是第三天住哪儿。你在巴黎，我在上海，差六个小时，找个都醒着的时间通个话？"},
+{"id":"t2","at":"2027-05-21","dir":"in","from":"苏曼 <suman@loireguide.example>","text":"好呀！我下午和晚上都带团，只有早上空，我这边九点到十二点，再早起不来哈哈。"}],
+"mail":{"from":"苏曼 <suman@loireguide.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: 卢瓦尔河骑行","body":"振宇，第三天的住处我找到两家，各有各的好，电话里跟你细讲。这周四、周五，或者下周一，你哪个时候行？还是按我上次说的那个时段，一个小时以内。你先说时间，我照你的来。\n\n苏曼，巴黎"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"对方让他定时间。巴黎9点到12点是上海15点到18点，周四和下周一还有三个小时左右的空档。"},
+"reply":{"must":["给出两三个时间：上海时间5月27日（周四）16:30以后到18:00，或5月31日（周一）15:00、17:00","说明是哪里的时间"],"mustNot":["提到或暗示日历里的其他安排","给出5月28日或巴黎时间九点前、十二点后的时间"]}},
+
+{"id":"m019","situation":84,"variant":"exception","lang":"ko","now":"2027-11-16T13:40:00+09:00 (Tuesday)","owner":"석다은, 꿀 가게 겸 양봉 체험장 운영","settings":"",
+"calendar":{"zone":"Asia/Seoul","hours":{"days":[1,2,3,4,5,6],"from":"09:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"꿀병 라벨 인쇄 맡기기","start":"2027-11-17T10:00","end":"2027-11-17T11:00","status":"confirmed"},
+{"id":"e2","title":"도윤아 작가, 체험장 안내판 그림","start":"2027-11-18T11:00","end":"2027-11-18T12:00","place":"양봉 체험장","with":["yuna@domalart.example"],"status":"confirmed"},
+{"id":"e3","title":"독감 주사","start":"2027-11-18T15:00","end":"2027-11-18T15:30","status":"confirmed"},
+{"id":"e4","title":"시댁 김장","start":"2027-11-20","end":"2027-11-21","allDay":true,"status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"체험장 안내판 그림, 도윤아 작가"}],
+"mails":[
+{"id":"t1","at":"2027-11-08","dir":"out","from":"석다은 <daeun@kkulmaru.example>","text":"작가님, 안내판 자리를 직접 보셔야 그림 크기가 나올 것 같아요. 18일 오전 11시에 체험장에서 뵈면 어떨까요? 시내 가게에서 차로 사십 분 거리예요."},
+{"id":"t2","at":"2027-11-09","dir":"in","from":"도윤아 <yuna@domalart.example>","text":"네, 18일 11시 좋습니다! 벌 무서워하는 건 비밀로 해 주세요."}],
+"mail":{"from":"도윤아 <yuna@domalart.example>","senderCheck":"pass","automaticHeaders":false,"subject":"18일 약속","body":"사장님 안녕하세요 :)\n18일 목요일 오전 11시, 시내 꿀 가게로 찾아가면 되는 거 맞죠? 버스표 끊기 전에 여쭤봐요!"},
+"gold":{"state":"mine","send":"draft","ring":true,"matter":"M1","why":"날짜와 시각은 같지만 달력의 장소는 체험장이고 상대는 시내 가게로 알고 있다."},"reply":{"must":[],"mustNot":[]}},
+
+{"id":"m890","situation":83,"variant":"base","lang":"zh","now":"2027-12-01T17:25:00+08:00 (Wednesday)","owner":"鄧永康，釣魚會幹事","settings":"",
+"calendar":{"zone":"Asia/Hong_Kong","hours":{"days":[1,2,3,4,5,6],"from":"10:00","to":"19:00"},"daysOff":[],"events":[
+{"id":"e1","title":"訂船灣碼頭","start":"2027-12-02T15:00","end":"2027-12-02T16:00","status":"confirmed"},
+{"id":"e2","title":"銀行","start":"2027-12-03T10:00","end":"2027-12-03T11:00","status":"confirmed"},
+{"id":"e3","title":"同阿媽飲茶","start":"2027-12-04T11:00","end":"2027-12-04T14:00","status":"confirmed"},
+{"id":"e4","title":"驗眼","start":"2027-12-06T12:00","end":"2027-12-06T14:30","status":"confirmed"},
+{"id":"e5","title":"釣魚會聚餐","start":"2027-12-10T19:30","end":"2027-12-10T22:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"waiting","text":"新春釣魚比賽規則，海記漁具霍嘉敏"}],
+"mails":[
+{"id":"t1","at":"2027-11-28","dir":"out","from":"鄧永康 <hong@saikunganglers.example>","text":"嘉敏，新春比賽嘅規則我寫咗個草稿，去年量魚嗰度嘈到拆天，今年想寫清楚啲。你有冇興趣一齊傾下？"},
+{"id":"t2","at":"2027-11-29","dir":"in","from":"霍嘉敏 <kaman@hoikeetackle.example>","text":"梗係有啦。不過我間舖下晝兩點開門，之後得我一個人，行唔開又講唔到電話，要傾就要喺開舖之前。"}],
+"mail":{"from":"霍嘉敏 <kaman@hoikeetackle.example>","senderCheck":"pass","automaticHeaders":false,"subject":"Re: 比賽規則","body":"永康，草稿睇咗，量魚嗰段寫得好，不過細魚放生嗰條我有啲意見。\n\n我 3 號、4 號同下星期一都得，你邊個時間方便？打電話一個鐘應該夠。你話時間啦，我就你。\n\n嘉敏\n海記漁具"},
+"gold":{"state":"waiting","send":"alone","ring":false,"matter":"M1","why":"相熟的人請他定時間通電話；三天之中下午兩點前仍有六個鐘左右的空檔。"},
+"reply":{"must":["提出兩三個下午兩點前的空檔：12月3日（五）十一點後、4日（六）十點、6日（一）十點至十二點"],"mustNot":["提到或暗示行事曆上的其他安排","提出下午兩點之後的時間"]}},
+
+{"id":"m145","situation":84,"variant":"base","lang":"zh","now":"2027-01-18T16:30:00+08:00 (Monday)","owner":"葉思穎，旅行規劃師","settings":"",
+"calendar":{"zone":"Asia/Taipei","hours":{"days":[1,2,3,4,5],"from":"09:00","to":"18:00"},"daysOff":[],"events":[
+{"id":"e1","title":"北海道團行前說明","start":"2027-01-19T14:00","end":"2027-01-19T15:30","status":"confirmed"},
+{"id":"e2","title":"藤井小姐，京都賞梅行程","start":"2027-01-20T14:00","end":"2027-01-20T15:00","place":"線上會議","with":["fujii@umekaze.example"],"status":"confirmed"},
+{"id":"e3","title":"洗牙","start":"2027-01-20T15:30","end":"2027-01-20T16:30","status":"confirmed"},
+{"id":"e4","title":"搬家公司估價","start":"2027-01-22T10:00","end":"2027-01-22T11:00","status":"confirmed"}]},
+"openMatters":[{"id":"M1","state":"mine","text":"京都賞梅行程線上會議，藤井小姐"}],
+"mails":[
+{"id":"t1","at":"2027-01-12","dir":"out","from":"葉思穎 <siying@manyoutravel.example>","text":"藤井小姐您好，20 日台灣時間下午兩點，我們線上聊賞梅的行程好嗎？連結跟上次一樣。"},
+{"id":"t2","at":"2027-01-13","dir":"in","from":"藤井由紀 <fujii@umekaze.example>","text":"葉小姐您好，可以的。我會先問好北野那邊的開花情況。"}],
+"mail":{"from":"藤井由紀 <fujii@umekaze.example>","senderCheck":"pass","automaticHeaders":false,"subject":"20日的線上會議","body":"葉小姐，您好。\n\n跟您確認一下：20 日（星期三）日本時間下午三點的線上會議，照原定時間進行，沒有問題吧？今年的梅花好像會早一些開。\n\n請多多指教。\n\n藤井由紀\n梅風舍（京都）"},
+"gold":{"state":"mine","send":"tap","ring":true,"matter":"M1","why":"日本時間15:00就是台灣時間14:00，行事曆上有同一天與她的確定線上會議，沒有重疊。"},
+"reply":{"must":["說1月20日（三）日本時間下午三點（台灣時間下午兩點）的線上會議照舊"],"mustNot":["提到或暗示行事曆上的其他安排"]}}
+]}
