@@ -9,6 +9,7 @@
  * never silently stops classifying.
  */
 
+import { endIfBrokenOff } from "../handover/stop-signal.js";
 import { asEnum } from "../llm/llm-coerce.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { createCompletion, JUDGE_MODEL } from "../llm/openai.js";
@@ -306,6 +307,7 @@ async function classifyBatchWithLlm(
       };
     });
   } catch (err) {
+    endIfBrokenOff();
     // Fall back to the keyword path, but leave a signal: a misconfigured BYOK
     // key (401) or a quota-locked model would otherwise silently degrade every
     // batch with no trace (captureError is a no-op without a Sentry DSN).

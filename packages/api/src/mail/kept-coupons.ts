@@ -17,6 +17,7 @@ import type { KeptCouponKind, KeptCouponWire } from "@klorn/contract";
 import type { KeptCoupon } from "@prisma/client";
 import { couponKeepOpenTo, couponKeepReach } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { getUserNotificationLanguage } from "../notify/notification-strings.js";
 import { sendPushNotification } from "../notify/push.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
@@ -432,6 +433,7 @@ export async function sweepCouponReminders(now = new Date()): Promise<number> {
       take: REMINDERS_PER_SWEEP,
     });
     for (const row of due) {
+      endIfStopping();
       try {
         if (await remind(row, now)) sent += 1;
       } catch (err) {

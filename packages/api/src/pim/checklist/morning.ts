@@ -15,6 +15,7 @@
 
 import { checklistOpenTo } from "../../config.js";
 import { prisma } from "../../db.js";
+import { stopOrder } from "../../handover/stop-signal.js";
 import { isInMorningWindow, MORNING_WINDOW_END_HOUR } from "../../notify/morning-window.js";
 import { sendPushNotification } from "../../notify/push.js";
 import { captureDbFailure } from "../../report-db-failure.js";
@@ -162,6 +163,8 @@ export async function sendChecklistMornings(
     const today = await withSomethingToday(people, now);
     const one = async (person: Person) => {
       const { userId, day } = person;
+      // The next process sends the lines not begun; those begun are finished.
+      if (stopOrder()?.asked.aborted) return;
       const briefed = today.get(userId);
       let outcome: MorningOutcome = "nothing";
       if (briefed === false && briefingStillToCome(person, person.zone, now)) outcome = "waiting";

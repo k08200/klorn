@@ -5,6 +5,7 @@
  * the public surface.
  */
 
+import { endIfBrokenOff } from "../handover/stop-signal.js";
 import { describeLlmFailure } from "../llm/describe-failure.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
@@ -78,6 +79,8 @@ export default async function generateBriefing(
 ): Promise<GeneratedBriefing> {
   const ctx = await userBriefingContext(userId, now);
   const data = await gatherBriefingData(userId, ctx.todayKey, now);
+  // Data read while a stop broke its calls off is not the day.
+  endIfBrokenOff();
   const copy = briefingCopy(ctx.lang);
 
   const quietKind = quietMorningKind(data);
@@ -129,6 +132,8 @@ export default async function generateBriefing(
     console.warn(`[BRIEFING] LLM answer unusable for ${userId} — falling back to rule-based view`);
     return fallback(raw ? "unusable answer" : `empty content (finish_reason=${finish})`);
   } catch (err) {
+    // Ended by a stop: the next process writes this briefing.
+    endIfBrokenOff();
     // LLM provider exhausted, rate-limited, or otherwise unreachable.
     // Fall back to the deterministic signal summary so the user still
     // gets a useful briefing instead of an error or empty screen.

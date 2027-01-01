@@ -20,6 +20,7 @@ import {
 } from "../config.js";
 import { prisma } from "../db.js";
 import { track } from "../handover/running-work.js";
+import { endIfBrokenOff, endIfStopping, finishAlways, stoppable } from "../handover/stop-signal.js";
 import { engagementKindOf } from "../learning/sender-policy.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
@@ -361,13 +362,16 @@ export async function persistGmailEmail(
       attachments: email.attachments,
     });
     if (!options.restoreEmailId) {
-      analyzePendingEmailAttachments(userId, email.attachments.length).catch((err) => {
-        logLlmFailure("[FIREWALL] attachment analysis failed", err);
-        captureLlmFailure("[FIREWALL] attachment analysis failed", err, {
-          tags: { scope: "email_attachment.analysis" },
-          extra: { userId, emailId: createdEmail.id, gmailId: email.gmailId },
-        });
-      });
+      // Not waited for by a stop, and asked for once: these two run to their end.
+      finishAlways(() => analyzePendingEmailAttachments(userId, email.attachments.length)).catch(
+        (err) => {
+          logLlmFailure("[FIREWALL] attachment analysis failed", err);
+          captureLlmFailure("[FIREWALL] attachment analysis failed", err, {
+            tags: { scope: "email_attachment.analysis" },
+            extra: { userId, emailId: createdEmail.id, gmailId: email.gmailId },
+          });
+        },
+      );
     }
   }
   // A restored mail keeps what it had: no fresh judge, mining or interrupt.
@@ -387,24 +391,26 @@ export async function persistGmailEmail(
     commitmentText.trim() &&
     !isClearMarketing({ labels: email.labels, subject: email.subject })
   ) {
-    extractAndUpsertCommitmentsFromText({
-      userId,
-      sourceType: "EMAIL",
-      sourceId: createdEmail.id,
-      threadId: email.threadId,
-      text: commitmentText,
-      contextTitle: email.subject,
-      referenceDate: email.receivedAt,
-      senderEmail: email.from,
-      // First-person text in this email belongs to its author: only when the
-      // user sent it to themselves does "I'll…" mean the user owes it.
-      senderIsUser:
-        userEmail != null && normalizedFromAddress(email.from) === userEmail.toLowerCase(),
-      // Whether that From can be believed: only with the domain's DMARC pass
-      // is the mail the user's own words (Commitment.madeBy).
-      senderAuthenticated: dmarcPassColumn(email).dmarcPass === true,
-      listUnsubscribe: email.hasListUnsubscribe === true,
-    }).catch((err) => {
+    finishAlways(() =>
+      extractAndUpsertCommitmentsFromText({
+        userId,
+        sourceType: "EMAIL",
+        sourceId: createdEmail.id,
+        threadId: email.threadId,
+        text: commitmentText,
+        contextTitle: email.subject,
+        referenceDate: email.receivedAt,
+        senderEmail: email.from,
+        // First-person text in this email belongs to its author: only when the
+        // user sent it to themselves does "I'll…" mean the user owes it.
+        senderIsUser:
+          userEmail != null && normalizedFromAddress(email.from) === userEmail.toLowerCase(),
+        // Whether that From can be believed: only with the domain's DMARC pass
+        // is the mail the user's own words (Commitment.madeBy).
+        senderAuthenticated: dmarcPassColumn(email).dmarcPass === true,
+        listUnsubscribe: email.hasListUnsubscribe === true,
+      }),
+    ).catch((err) => {
       captureLlmFailure("[FIREWALL] email commitment ingestion failed", err, {
         tags: { scope: "commitment.email_ingestion" },
         extra: { userId, emailId: createdEmail.id, gmailId: email.gmailId },
@@ -420,23 +426,26 @@ export async function persistGmailEmail(
   // safety net that re-judges any email left without one.
   void track(
     "sort-new-mail",
-    judgeAndMirrorEmail(
-      userId,
-      {
-        id: createdEmail.id,
-        gmailId: email.gmailId,
-        from: email.from,
-        subject: email.subject,
-        snippet: email.snippet,
-        body: email.body,
-        labels: email.labels,
-        receivedAt: email.receivedAt,
-        hasListUnsubscribe: email.hasListUnsubscribe,
-        linkedInboxAccountId: options.linkedInboxAccountId ?? null,
-      },
-      undefined,
-      undefined,
-      { liveRaw: email },
+    // Ended by a stop like a tick, whoever asked for the sync: nobody waits for it here.
+    stoppable(() =>
+      judgeAndMirrorEmail(
+        userId,
+        {
+          id: createdEmail.id,
+          gmailId: email.gmailId,
+          from: email.from,
+          subject: email.subject,
+          snippet: email.snippet,
+          body: email.body,
+          labels: email.labels,
+          receivedAt: email.receivedAt,
+          hasListUnsubscribe: email.hasListUnsubscribe,
+          linkedInboxAccountId: options.linkedInboxAccountId ?? null,
+        },
+        undefined,
+        undefined,
+        { liveRaw: email },
+      ),
     ),
   )
     .then((tier) => {
@@ -509,17 +518,19 @@ export async function persistGmailEmail(
     // user; never rejects. Every provider persists here, so this is the one
     // enforcement point (a restored or re-synced row returned above).
     .then((tier) =>
-      enforceSenderBlockOnArrival(
-        userId,
-        {
-          emailId: createdEmail.id,
-          providerMessageId: email.gmailId,
-          from: email.from,
-          labels: email.labels,
-          isStarred: email.isStarred === true,
-          linkedInboxAccountId: options.linkedInboxAccountId ?? null,
-        },
-        tier,
+      finishAlways(() =>
+        enforceSenderBlockOnArrival(
+          userId,
+          {
+            emailId: createdEmail.id,
+            providerMessageId: email.gmailId,
+            from: email.from,
+            labels: email.labels,
+            isStarred: email.isStarred === true,
+            linkedInboxAccountId: options.linkedInboxAccountId ?? null,
+          },
+          tier,
+        ),
       ),
     );
 
@@ -983,6 +994,7 @@ async function v3PlanFor(
     });
     return { written: judgementUnderPlan(judgement, plan), v3: plan.v3, push: plan.push };
   } catch (err) {
+    endIfBrokenOff();
     logLlmFailure("[FIREWALL] v3 plan failed; writing the v2 lane (ids in Sentry extra)", err);
     captureLlmFailure("[FIREWALL] v3 plan failed; writing the v2 lane (ids in Sentry extra)", err, {
       tags: { scope: "judge-v3-plan" },
@@ -1152,6 +1164,7 @@ export async function backfillEmailAttentionItems(userId: string): Promise<numbe
 
   let done = 0;
   for (const email of unjudged) {
+    endIfStopping();
     try {
       await judgeAndMirrorEmail(userId, email, llmCredentials, reasonLanguage);
       done++;

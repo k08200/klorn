@@ -19,6 +19,7 @@ import type { MailTidySender, Prisma } from "@prisma/client";
 import { mailAutoTidyReach } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
+import { endIfBrokenOff, endIfStopping, finishAlways } from "../handover/stop-signal.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { contextReader } from "./auto-tidy-context.js";
 import { DAY_MS, moveToTrash, notInLedger, reportTidyFailure, roomLeft } from "./auto-tidy-move.js";
@@ -161,6 +162,7 @@ async function sortNewSender(
       update: {},
     });
   } catch (err) {
+    endIfBrokenOff();
     // Unsorted: its mail stays. The provider's error can quote mail, so facts only.
     sortFailed(key, now);
     logLlmFailure("[AUTO-TIDY] sorting a sender failed", err);
@@ -274,7 +276,10 @@ export async function tidyPromotions(userId: string, since: Date, now: Date): Pr
     .filter((match) => goes(match, senders.get(match.address), opened))
     .slice(0, await roomLeft(userId, now));
   let moved = 0;
-  for (const { mail } of targets) if (await moveToTrash(userId, mail, "promotion")) moved += 1;
+  for (const { mail } of targets) {
+    endIfStopping();
+    if (await finishAlways(() => moveToTrash(userId, mail, "promotion"))) moved += 1;
+  }
   return moved;
 }
 
@@ -286,6 +291,7 @@ export async function sweepPromotions(now = new Date()): Promise<void> {
   sweeping = true;
   try {
     for (const { userId, since } of await usersTidying("promotions")) {
+      endIfStopping();
       try {
         const moved = await tidyPromotions(userId, since, now);
         if (moved > 0) console.log(`[AUTO-TIDY] promotions moved=${moved}`);

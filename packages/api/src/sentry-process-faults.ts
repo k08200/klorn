@@ -59,7 +59,12 @@ export const UNCAUGHT_EXCEPTION_INTEGRATION = "OnUncaughtException";
 export const UNHANDLED_REJECTION_INTEGRATION = "OnUnhandledRejection";
 
 /** The SDK's own `ignore` defaults: an aborted Vercel AI SDK stream is not a fault. */
-const IGNORED_REJECTION_NAMES = new Set(["AI_NoOutputGeneratedError", "AbortError"]);
+const IGNORED_REJECTION_NAMES = new Set([
+  "AI_NoOutputGeneratedError",
+  "AbortError",
+  // Ended for a stop (handover/stop-signal.ts): no fault.
+  "BackgroundStoppedError",
+]);
 /** The SDK's flush budget before exit when `shutdownTimeout` is unset. */
 const DEFAULT_SHUTDOWN_TIMEOUT_MS = 2_000;
 /** Exit code after an uncaught exception: Node's, and the SDK's. */

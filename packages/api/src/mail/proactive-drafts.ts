@@ -29,6 +29,7 @@
 import { isEntitled } from "../billing/stripe.js";
 import { PAYWALL_ENABLED } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfStopping, isBackgroundStopped } from "../handover/stop-signal.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { effectivePlan } from "../org/effective-tier.js";
 
@@ -189,7 +190,7 @@ async function draftOne(
   try {
     draft = (await draftFor(userId, emailId))?.trim();
   } catch (err) {
-    if (!isBackPressure(err)) throw err;
+    if (!isBackPressure(err) && !isBackgroundStopped(err)) throw err;
     // Nothing was generated: hand back the mail and the slot.
     await prisma.emailMessage.updateMany({
       where: { id: emailId, userId, proactiveDraftAt: now },
@@ -212,6 +213,7 @@ async function sweep(userId: string, draftFor: DraftBuilder, now: Date): Promise
   if (!(await entitledForDrafts(userId))) return 0;
   let written = 0;
   for (const emailId of targets) {
+    endIfStopping();
     try {
       const outcome = await draftOne(userId, emailId, draftFor, now);
       if (outcome === "written") written += 1;

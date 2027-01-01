@@ -23,6 +23,7 @@ import { HIDDEN_CLAIM_TYPE, REPLY_CLAIM_ROWS } from "./agentcore/auto-reply-ledg
 import { pushPresentationOpenTo } from "./config.js";
 import { prisma } from "./db.js";
 import { escapeLikePattern } from "./db-like.js";
+import { endIfStopping } from "./handover/stop-signal.js";
 import { INTERRUPT_SLOT_ROOT } from "./judge/v3/interrupt-budget.js";
 import { CONSENT_ROLLOUT_DEDUPE_KEY } from "./notify/autonomy-rollout-key.js";
 import { bellPage } from "./notify/bell-page.js";
@@ -263,6 +264,7 @@ async function checkUpcomingMeetings() {
     const now = Date.now();
 
     for (const { userId } of usersWithGoogle) {
+      endIfStopping();
       // Check if user has meetingAutoJoin enabled. One column, not the row:
       // this runs every minute for every Google user.
       const config = await prisma.automationConfig.findUnique({

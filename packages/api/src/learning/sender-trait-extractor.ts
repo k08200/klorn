@@ -1,4 +1,5 @@
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { asString, asUnitInterval } from "../llm/llm-coerce.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import { parseLlmJson } from "../llm/llm-json.js";
@@ -228,6 +229,7 @@ export async function extractSenderTraitsForAllUsers(): Promise<void> {
   const users = await prisma.user.findMany({ select: { id: true } });
   const summaries: TraitRunSummary[] = [];
   for (const u of users) {
+    endIfStopping();
     try {
       summaries.push(await extractSenderTraitsForUser(u.id));
     } catch (err) {
@@ -236,6 +238,7 @@ export async function extractSenderTraitsForAllUsers(): Promise<void> {
       captureLlmFailure(label, err, { tags: { scope: "sender-traits.batch", userId: u.id } });
     }
   }
+  endIfStopping();
   // One line per weekly run, success or not — the store sat empty for weeks
   // with zero log evidence; absence of this line now means the job never ran.
   const { line, degraded } = summarizeTraitRuns(summaries);

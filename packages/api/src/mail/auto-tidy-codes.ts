@@ -11,6 +11,7 @@
 import { mailAutoTidyReach } from "../config.js";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
+import { endIfStopping, finishAlways } from "../handover/stop-signal.js";
 import { contextReader } from "./auto-tidy-context.js";
 import { DAY_MS, moveToTrash, notInLedger, reportTidyFailure, roomLeft } from "./auto-tidy-move.js";
 import type { TidyContext } from "./auto-tidy-rule.js";
@@ -89,7 +90,10 @@ export async function tidyCodes(userId: string, since: Date, now: Date): Promise
     .filter((mail) => !protects(contextOf(mail)))
     .slice(0, await roomLeft(userId, now));
   let moved = 0;
-  for (const mail of targets) if (await moveToTrash(userId, mail, "code")) moved += 1;
+  for (const mail of targets) {
+    endIfStopping();
+    if (await finishAlways(() => moveToTrash(userId, mail, "code"))) moved += 1;
+  }
   return moved;
 }
 
@@ -101,6 +105,7 @@ export async function sweepCodeMail(now = new Date()): Promise<void> {
   sweeping = true;
   try {
     for (const { userId, since } of await usersTidying("codes")) {
+      endIfStopping();
       try {
         const moved = await tidyCodes(userId, since, now);
         if (moved > 0) console.log(`[AUTO-TIDY] codes moved=${moved}`);

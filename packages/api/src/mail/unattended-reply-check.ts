@@ -23,6 +23,7 @@
  * enforced by the check either way, so a guideline cannot lift them.
  */
 
+import { endIfBrokenOff } from "../handover/stop-signal.js";
 import { buildReplyToneHint } from "../learning/reply-tone.js";
 import { parseLlmJson } from "../llm/llm-json.js";
 import { createCompletion, DRAFT_MODEL } from "../llm/openai.js";
@@ -384,6 +385,7 @@ async function modelCheck(input: {
       ),
     ]);
   } catch (err) {
+    endIfBrokenOff();
     // Facts only: the provider's error can quote the mail.
     logLlmFailure("[UNATTENDED-REPLY] reply check failed", err, {
       ids: { userId: input.userId },

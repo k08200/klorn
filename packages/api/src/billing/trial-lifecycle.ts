@@ -13,6 +13,7 @@
 
 import { proTrialLive, proTrialOpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { type MailSendResult, sendProLifecycleEmail } from "../mail/email.js";
 import {
   buildFreeTrialBegunEmail,
@@ -180,6 +181,7 @@ async function freeTrialsEnding(now: Date): Promise<DueReminder[]> {
 async function remindAll(due: readonly DueReminder[]): Promise<TrialReminderSweep> {
   const tally: TrialReminderSweep = { sent: 0, notSent: 0, errors: 0 };
   for (const { row, key, mail } of due) {
+    endIfStopping();
     const claimId = `trial-ending:${key}`;
     try {
       if ((await claim(claimId)) === "taken") continue;

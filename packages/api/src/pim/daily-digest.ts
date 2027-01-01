@@ -33,6 +33,7 @@
  */
 
 import { prisma } from "../db.js";
+import { endIfStopping, stopOrder, waitOrStop } from "../handover/stop-signal.js";
 import { isScreenerEnabled, listPendingScreener } from "../judge/screener.js";
 import { type MailSendResult, sendDigestEmail } from "../mail/email.js";
 import { evaluateNotificationGate } from "../notify/notification-prefs.js";
@@ -263,6 +264,8 @@ export async function sendDailyDigests(
   let sent = 0;
   const failed: PendingDigest[] = [];
   for (const user of users) {
+    // The digests already claimed still get their last try below.
+    if (stopOrder()?.asked.aborted) break;
     try {
       if (!user.email) continue;
 
@@ -312,7 +315,9 @@ export async function sendDailyDigests(
       });
     }
   }
-  return sent + (await retryFailedDigests(failed, dayKey, deps));
+  sent += await retryFailedDigests(failed, dayKey, deps);
+  endIfStopping();
+  return sent;
 }
 
 /**
@@ -326,13 +331,15 @@ async function retryFailedDigests(
   dayKey: string,
   deps: DigestSweepDeps,
 ): Promise<number> {
-  const sleep = deps.sleep ?? wait;
+  const sleep = deps.sleep ?? waitOrStop;
   const clock = deps.clock ?? (() => new Date());
   let pending = failed;
   let sent = 0;
   for (const delay of DIGEST_RETRY_DELAYS_MS) {
     if (pending.length === 0) return sent;
     await sleep(delay);
+    // Shorter stops: the last try is now, this day is claimed and nobody takes it again.
+    const last = stopOrder()?.asked.aborted === true;
     if (dayKeyUtc(clock()) !== dayKey) break;
     const stillFailing: PendingDigest[] = [];
     for (const digest of pending) {
@@ -341,6 +348,7 @@ async function retryFailedDigests(
       else if (result === "failed") stillFailing.push(digest);
     }
     pending = stillFailing;
+    if (last) break;
   }
   if (pending.length > 0) {
     console.warn(`[DIGEST] ${pending.length} digest(s) for ${dayKey} not delivered — dropped`);

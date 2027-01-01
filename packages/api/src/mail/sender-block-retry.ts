@@ -26,6 +26,7 @@
 import type { Prisma } from "@prisma/client";
 import { cohortRestriction, SENDER_BLOCK_FLAGS, senderBlockLive } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfStopping, finishAlways } from "../handover/stop-signal.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import type { InboxProviderName } from "./inbox-credentials.js";
@@ -245,8 +246,9 @@ export async function retryBlockedMoves(now = new Date()): Promise<number> {
     const stopAt = Date.now() + RETRY_BUDGET_MS;
     for (const item of items) {
       if (Date.now() > stopAt) break;
+      endIfStopping();
       try {
-        if (await retryOne(item, now)) moved += 1;
+        if (await finishAlways(() => retryOne(item, now))) moved += 1;
       } catch (err) {
         logDbFailure("[SENDER-BLOCK] retry of a move failed", err, {
           ids: { userId: item.userId, batchId: item.batchId, emailId: item.emailId },

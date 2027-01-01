@@ -12,6 +12,7 @@
  * - Only ever requests graph.microsoft.com, with the ids path-encoded.
  */
 
+import { endIfBrokenOff, untilBrokenOff, withStop } from "../handover/stop-signal.js";
 import { extractAttachmentContentIsolated } from "./attachment-extract-isolated.js";
 import { cleanAttachmentFilename, cleanMimeType } from "./attachment-names.js";
 import { isReadableEmailAttachment, MAX_EXTRACTABLE_BYTES } from "./email-attachment-text.js";
@@ -78,7 +79,7 @@ export async function fetchOutlookAttachmentBytes(
   maxBytes: number,
   stop?: AbortSignal,
 ): Promise<OutlookBytesResult> {
-  const limit = AbortSignal.timeout(GRAPH_TIMEOUT_MS);
+  const limit = withStop(AbortSignal.timeout(GRAPH_TIMEOUT_MS));
   const res = await fetch(
     `${attachmentsUrl(graphMessageId)}/${encodeURIComponent(attachmentId)}/$value`,
     {
@@ -136,8 +137,10 @@ async function readableText(
       MAX_EXTRACTABLE_BYTES,
     );
     if (!("bytes" in result)) return null;
-    return (await extractAttachmentContentIsolated(result.bytes, row.filename, row.mimeType)).text;
+    const read = extractAttachmentContentIsolated(result.bytes, row.filename, row.mimeType);
+    return (await untilBrokenOff(read)).text;
   } catch {
+    endIfBrokenOff();
     return null; // Gmail's contract: the row stays, without text
   }
 }
@@ -153,7 +156,7 @@ export async function listOutlookAttachments(
   const params = new URLSearchParams({ $select: "id,name,contentType,size,isInline" });
   const res = await fetch(`${attachmentsUrl(graphMessageId)}?${params.toString()}`, {
     headers: graphHeaders(accessToken),
-    signal: AbortSignal.timeout(GRAPH_TIMEOUT_MS),
+    signal: withStop(AbortSignal.timeout(GRAPH_TIMEOUT_MS)),
   });
   if (!res.ok) {
     await res.body?.cancel().catch(() => undefined);

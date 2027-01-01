@@ -12,6 +12,7 @@
  */
 
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { isStillWaitingOn } from "../mail/sent-messages.js";
 import { sendPushNotification } from "../notify/push.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
@@ -198,6 +199,7 @@ export async function deliverDueReminders(userId?: string): Promise<{
 
   let delivered = 0;
   for (const reminder of dueReminders) {
+    endIfStopping();
     if (await deliverReminder(reminder)) delivered++;
   }
 

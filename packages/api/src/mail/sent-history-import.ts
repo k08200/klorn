@@ -40,6 +40,7 @@
 import { google } from "googleapis";
 import { featureOpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfBrokenOff, endIfStopping, isBackgroundStopped } from "../handover/stop-signal.js";
 import { getAuthedClient, getAuthedInboxClient } from "./gmail.js";
 import { reportSentError } from "./sent-errors.js";
 import { fetchHeaders, type HistoryRow, listMissing } from "./sent-history-fetch.js";
@@ -107,6 +108,7 @@ export async function importSentHistory(
     const deadline = Date.now() + (opts.deadlineMs ?? RUN_DEADLINE_MS);
     return await importNextBatch(userId, now, deadline);
   } catch (err) {
+    if (isBackgroundStopped(err)) return 0;
     pausedUntil.set(userId, now + FAILURE_PAUSE_MS);
     reportSentError("sent-history.import", err, userId);
     return 0;
@@ -157,6 +159,7 @@ async function importNextBatch(userId: string, now: number, deadline: number): P
     return 0;
   }
   for (const inbox of inboxes) {
+    endIfStopping();
     // A paused, failing or unusable inbox must not stall the ones after it.
     const key = inboxKey(userId, inbox);
     if (pausedUntil.has(key)) continue;
@@ -165,6 +168,7 @@ async function importNextBatch(userId: string, now: number, deadline: number): P
       if (!auth) continue;
       return await importInboxBatch(userId, inbox, auth, now, deadline);
     } catch (err) {
+      if (isBackgroundStopped(err)) throw err;
       // A listing or token failure (a dead grant's invalid_grant) is this inbox's.
       pausedUntil.set(key, now + FAILURE_PAUSE_MS);
       reportSentError("sent-history.inbox", err, userId);
@@ -196,6 +200,7 @@ async function importInboxBatch(
     );
   }
   const fetched = await fetchHeaders(gmail, inbox, listing.missing, deadline);
+  endIfBrokenOff();
   for (const id of fetched.countedIds) countFailedAttempt(key, id);
   if (fetched.transientError) {
     // Gmail or the grant, not the message: wait, and count nothing.

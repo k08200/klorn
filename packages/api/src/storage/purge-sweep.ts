@@ -30,6 +30,7 @@
 
 import { objectStorageEnabled } from "../config.js";
 import { track } from "../handover/running-work.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { captureError } from "../sentry.js";
@@ -111,6 +112,7 @@ async function sweepDue(): Promise<PurgeSweepResult> {
   const { runPurgePass } = await import("./durable-purge.js");
   const result: PurgeSweepResult = { state: "ran", passes: 0, done: 0, failed: 0 };
   for (const userId of await duePurges(new Date(), PURGE_SWEEP_BATCH)) {
+    endIfStopping();
     const pass = await runPurgePass(userId);
     result.passes += 1;
     if (pass.outcome === "done") result.done += 1;

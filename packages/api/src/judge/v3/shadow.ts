@@ -10,6 +10,7 @@
  */
 
 import { db } from "../../db.js";
+import { isBackgroundStopped } from "../../handover/stop-signal.js";
 import { getUserLlmCredentials } from "../../llm/llm-credentials.js";
 import type { GmailRawEmail } from "../../mail/gmail-fetch.js";
 import { isAuthenticatedSender, type MailAuthentication } from "../../mail/klorn-inbound-map.js";
@@ -289,6 +290,8 @@ export async function runFactsShadow(
   } catch (err) {
     if (err instanceof Error && err.name === PACER_BUSY_ERROR) return countOutcome("pacer_busy");
     if (err instanceof Error && BUDGET_STOP_ERRORS.has(err.name)) return countOutcome("stopped");
+    // Broken off by a stop: no fault.
+    if (isBackgroundStopped(err)) return countOutcome("stopped");
     // Name and ids only: a DB or provider message can echo values.
     const name = err instanceof Error ? err.name : "unknown";
     console.warn("[judge-v3] facts shadow failed:", name);

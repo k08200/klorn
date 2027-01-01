@@ -34,6 +34,7 @@
 
 import type { DriveSummaryErrorCode } from "@klorn/contract";
 import type { CallPriority } from "../billing/quota-limiter.js";
+import { isBackgroundStopped } from "../handover/stop-signal.js";
 import { captureDbFailure } from "../report-db-failure.js";
 import { StorageError } from "../storage/errors.js";
 import type { DriveProviderEnabledMap } from "./drive-scope.js";
@@ -296,6 +297,8 @@ export async function runClaimedSummary(
   try {
     return await summariseSource(ctx, source);
   } catch (err) {
+    // No failed try: the row is due again once its lease ends.
+    if (isBackgroundStopped(err)) throw err;
     captureDbFailure("[DRIVE] summary run failed", err, {
       tags: { scope: "drive.summary.run" },
       extra: { userId: row.userId },

@@ -42,6 +42,7 @@ import {
   V3_FACTS_USER_DAILY_MAX,
 } from "../../config.js";
 import { db } from "../../db.js";
+import { isBackgroundStopped } from "../../handover/stop-signal.js";
 import { backgroundLlmPacer, type PacerLoad } from "../../llm/background-pacer.js";
 import { getUserLlmCredentials } from "../../llm/llm-credentials.js";
 import type { AutoResponseHeaders } from "../../mail/auto-response-headers.js";
@@ -674,6 +675,8 @@ export const prismaFactsAllMailDeps: FactsAllMailDeps = {
   },
   log: (line) => console.log(line),
   report(err, userId, emailId) {
+    // Broken off by a stop: no fault. The sweep takes the mail again.
+    if (isBackgroundStopped(err)) return;
     // Name and ids only: a DB or provider message can echo values.
     const name = err instanceof Error ? err.name : "unknown";
     console.warn("[judge-v3] facts-all-mail failed:", name);

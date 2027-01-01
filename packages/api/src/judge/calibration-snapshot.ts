@@ -24,6 +24,7 @@
  */
 
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 // Type-only: the implementation is dynamically imported in the Sunday
 // branch so the daily snapshot path never loads the LLM provider stack.
 import type { CorrectionEvalPayload } from "../learning/correction-eval.js";
@@ -336,6 +337,7 @@ export async function runDailyCalibrationSnapshots(
     })) as Array<{ userId: string }>;
 
     for (const { userId } of page) {
+      endIfStopping();
       try {
         if (!counted.has(userId)) {
           await snapshotUserCalibration(userId, now);

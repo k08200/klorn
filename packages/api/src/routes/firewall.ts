@@ -39,6 +39,7 @@ import { KEYBOARD_TRIAGE_FLAGS, keyboardTriageEnabled } from "../config.js";
 import { prisma } from "../db.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
+import { stoppable } from "../handover/stop-signal.js";
 import { dismissEmailAttention, snoozeEmailAttention } from "../judge/attention-by-email.js";
 import { dismissAttentionItem } from "../judge/attention-dismiss.js";
 import {
@@ -331,7 +332,7 @@ function healStaleAttentionItem(
       });
     }
   };
-  void track("firewall-heal", heal());
+  void track("firewall-heal", stoppable(heal));
 }
 
 const firewallGraphQuerySchema = {
@@ -384,7 +385,11 @@ export async function firewallList(
   // is no second path — mail simply stops with no in-app signal (observed
   // 2026-08-04 → 08-10). Opening the app now always pulls. Debounced 60 s
   // per user inside the helper; never blocks or fails this response.
-  if (!readOnly) void track("opened-app-sync", ensureRecentMailSync(userId));
+  if (!readOnly)
+    void track(
+      "opened-app-sync",
+      stoppable(() => ensureRecentMailSync(userId)),
+    );
 
   const rows = await firewallRows(userId, policyUser);
   // NEWEST FIRST inside every lane. Priority ordering here buried today's

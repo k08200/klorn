@@ -27,6 +27,14 @@ const provider = vi.hoisted(() => ({
   /** The next outcomes, by step; a step without one succeeds. */
   outcome: {} as Record<string, { ok: boolean; code?: string; restoredMessageId?: string }>,
   resynced: [] as unknown[][],
+  /** Set: the process dies in the move, after it landed or before it was sent. */
+  dies: null as { landed: boolean; now: () => void } | null,
+  inTrash: new Set<string>(),
+}));
+vi.mock("../mail/gmail-label-actions.js", async (original) => ({
+  ...(await original<typeof import("../mail/gmail-label-actions.js")>()),
+  readGmailLabels: async (_userId: string, id: string) =>
+    provider.inTrash.has(id) ? ["TRASH"] : ["INBOX"],
 }));
 vi.mock("../mail/mail-action-runners.js", async (original) => ({
   ...(await original<typeof import("../mail/mail-action-runners.js")>()),
@@ -34,8 +42,8 @@ vi.mock("../mail/mail-action-runners.js", async (original) => ({
     _userId: string,
     step: string,
     targets: { emailId: string; providerMessageId: string; linkedInboxAccountId: string | null }[],
-  ) =>
-    new Map(
+  ) => {
+    const outcomes = new Map(
       targets.map((target) => {
         provider.steps.push({
           step,
@@ -44,7 +52,15 @@ vi.mock("../mail/mail-action-runners.js", async (original) => ({
         });
         return [target.emailId, provider.outcome[step] ?? { ok: true }];
       }),
-    ),
+    );
+    const death = provider.dies;
+    if (!death) return outcomes;
+    provider.dies = null;
+    if (death.landed) for (const target of targets) provider.inTrash.add(target.providerMessageId);
+    death.now();
+    // Nothing after this line ever runs in that process.
+    return new Promise<typeof outcomes>(() => {});
+  },
 }));
 vi.mock("../mail/email-sync.js", async (original) => ({
   ...(await original<typeof import("../mail/email-sync.js")>()),
@@ -64,6 +80,7 @@ import { tidyPromotions } from "../mail/auto-tidy.js";
 import { tidyCodes } from "../mail/auto-tidy-codes.js";
 import { restoreTidied, tidyOverview } from "../mail/auto-tidy-review.js";
 import { setTidySettings, tidySettings } from "../mail/auto-tidy-settings.js";
+import { recoverStaleMailActions, STALE_CLAIM_MS } from "../mail/mail-action-drain.js";
 import { purgeAllUserData } from "../user-deletion.js";
 
 beforeEach(() => {
@@ -251,6 +268,37 @@ describePg("auto-tidy shadow on Postgres", () => {
     });
     await promotion(userId, "deals@a.example");
     expect(await sweep(userId)).toBe(0);
+  });
+
+  it.each([
+    ["promotions", "landed", true],
+    ["promotions", "not sent yet", false],
+    ["codes", "landed", true],
+    ["codes", "not sent yet", false],
+  ] as const)("%s: a move cut in the middle (%s) is never sent again, and its note ends true", async (rule, _moment, landed) => {
+    const userId = await newUser();
+    const code = { subject: "Your verification code: 123456", labels: ["INBOX"] };
+    const id = await promotion(userId, "deals@a.example", rule === "codes" ? code : {});
+    const run = () =>
+      rule === "codes"
+        ? tidyCodes(userId, SINCE, new Date())
+        : tidyPromotions(userId, SINCE, new Date());
+    await new Promise<void>((now, failed) => {
+      provider.dies = { landed, now };
+      run().then(() => failed(new Error("the sweep never reached the move")), failed);
+    });
+
+    // The next process sweeps at once, and again after the dead one's claim ran out.
+    expect(await run()).toBe(0);
+    await recoverStaleMailActions(new Date(Date.now() + STALE_CLAIM_MS + 60_000));
+    expect(await run()).toBe(0);
+    expect(provider.steps).toHaveLength(1);
+
+    // In Trash: noted as moved, so it can be brought back. Not in Trash: it stays in the list.
+    const item = await prisma.mailActionItem.findFirstOrThrow({ where: { userId } });
+    expect(item.status).toBe(landed ? "DONE" : "FAILED");
+    expect(await left(userId)).toEqual(landed ? [] : [id]);
+    expect((await tidyOverview(userId)).moved).toHaveLength(landed ? 1 : 0);
   });
 
   it("a refused move is never tried again, by either sweep", async () => {
