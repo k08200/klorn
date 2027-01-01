@@ -42,6 +42,7 @@ import { isEntitled, planHasFeature } from "./billing/stripe.js";
 import {
   AUTO_REPLY_LINKED_INBOX_ENABLED,
   attentionAgingEnabled,
+  checklistOpenTo,
   deviceCalendarEnabled,
   keyboardTriageEnabled,
   linkedCalendarSyncEnabled,
@@ -130,7 +131,7 @@ import {
   syncLinkedCalendars,
   syncPrimaryCalendarWindow,
 } from "./pim/calendar-sync.js";
-import { sendChecklistMorning } from "./pim/checklist/morning.js";
+import { type MorningConfig, sendChecklistMornings } from "./pim/checklist/morning.js";
 import { enqueueCoAttendance } from "./pim/coattendance/coattendance-job.js";
 import { expireStaleDeviceSources } from "./pim/device-calendar/device-sources.js";
 import { maybeSendDueDigest } from "./pim/due-digest.js";
@@ -1490,6 +1491,7 @@ async function runAutomationTick(): Promise<void> {
     // who were later deleted/disabled (accumulate-then-prune, never per-batch —
     // a per-batch prune would evict users paginated into other batches).
     const activeUserIds = new Set<string>();
+    const mornings: MorningConfig[] = [];
 
     for (;;) {
       const configs = await prisma.automationConfig.findMany({
@@ -1562,6 +1564,15 @@ async function runAutomationTick(): Promise<void> {
         imapRows.filter((r) => imapPollOpenTo(r.userId, r.provider)).map((r) => r.userId),
       );
 
+      for (const config of configs) {
+        if (!checklistOpenTo(config.userId)) continue;
+        const user = automationPlanMap.get(config.userId);
+        mornings.push({
+          ...config,
+          briefingOnPlan: planHasFeature(user?.plan ?? "FREE", "daily_briefing", user?.role),
+        });
+      }
+
       const ctx: UserCycleContext = {
         automationPlanMap,
         googleConnectedUserIds,
@@ -1617,6 +1628,10 @@ async function runAutomationTick(): Promise<void> {
         if (!activeUserIds.has(userId)) map.delete(userId);
       }
     }
+
+    // The checklist's morning line (CHECKLIST_ENABLED, OFF by default: no query). One
+    // query for everybody, and none outside their mornings. Detached; never rejects.
+    void track("checklist-morning", sendChecklistMornings(mornings));
 
     // Gate the once-per-day / once-per-week jobs below so they fire once, not on
     // every 60s tick. In-memory is fine: a restart re-running an idempotent job
@@ -1964,11 +1979,6 @@ async function runUserCycle(
     });
   });
   void track("due-digest", maybeSendDueDigest(config.userId, timeZone));
-  // The checklist's morning line (CHECKLIST_ENABLED, OFF by default: no query).
-  void track(
-    "checklist-morning",
-    sendChecklistMorning(config, planHasFeature(configUserPlan, "daily_briefing", configUserRole)),
-  );
 
   // --- Daily Briefing ---
   if (

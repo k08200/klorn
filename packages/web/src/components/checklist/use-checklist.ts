@@ -15,15 +15,13 @@ import { dueSoonKey } from "../../app/today/use-due-soon";
 import { needsYouRootKey } from "../../app/today/use-needs-you";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { withItem } from "../../lib/checklist";
+import { untilClockChanges, withItem } from "../../lib/checklist";
 import { useT } from "../../lib/i18n";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
 import { useToast } from "../toast";
 
 const BASE = "/api/checklist";
-/** Late and today change with the clock, and a notification's Done from another device. */
-const POLL_MS = 60_000;
 
 const itemUrl = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
 const json = (method: string, body: unknown) => ({ method, body: JSON.stringify(body) });
@@ -43,7 +41,10 @@ export function useChecklist() {
     queryKey,
     queryFn: () => apiFetch<ChecklistResponse>(BASE),
     enabled,
-    refetchInterval: enabled ? POLL_MS : false,
+    // No polling: once when the clock changes what the list says. Everything else
+    // comes with a change made here, new mail, or the return to this tab.
+    refetchInterval: ({ state }) =>
+      enabled && state.data ? untilClockChanges(state.data, new Date()) : false,
     refetchIntervalInBackground: false,
   });
 

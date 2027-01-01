@@ -11,6 +11,7 @@ import {
   inView,
   onClock,
   openCount,
+  untilClockChanges,
 } from "../../../web/src/lib/checklist";
 import { goEntries } from "../../../web/src/lib/palette/sources/go";
 
@@ -101,5 +102,38 @@ describe("the command palette", () => {
       goEntries({ ...ctx, user }).some((entry) => entry.id === "go.checklist");
     expect(has({ checklist: true })).toBe(true);
     expect(has({})).toBe(false);
+  });
+});
+
+describe("when an open list asks again", () => {
+  // 14:30:20 in Seoul.
+  const now = new Date("2027-01-05T05:30:20Z");
+  const list = (...items: ChecklistItem[]) => ({
+    items,
+    suggestions: [],
+    timeZone: "Asia/Seoul",
+    today: TODAY,
+  });
+  const at = (hours: number, minutes: number, seconds: number) =>
+    ((hours * 60 + minutes) * 60 + seconds) * 1000;
+
+  it("only at the next time on it, else when the day is over", () => {
+    const due = (date: string, time: string | null) => ({ due: { date, time } });
+    expect(untilClockChanges(list(), now)).toBe(at(9, 29, 45));
+    expect(
+      untilClockChanges(
+        list(
+          item("past", due(TODAY, "09:00")),
+          item("done", { ...due(TODAY, "14:45"), state: "done" }),
+          item("day", due(TODAY, null)),
+          item("other day", due("2027-01-06", "14:31")),
+          item("next", due(TODAY, "15:00")),
+        ),
+        now,
+      ),
+    ).toBe(at(0, 29, 45));
+    expect(
+      untilClockChanges(list(item("later", { remindAt: "2027-01-05T05:40:20.000Z" })), now),
+    ).toBe(at(0, 10, 5));
   });
 });

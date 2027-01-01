@@ -51,6 +51,8 @@ export function homeItems(items: readonly ChecklistItem[]): ChecklistItem[] {
 }
 
 const DAY_MS = 86_400_000;
+/** The server's turn first: it rings, then the list says so. */
+const SETTLE_MS = 5_000;
 const wall = (date: string, time = "12:00") => new Date(`${date}T${time}:00Z`);
 
 export function addDays(date: string, days: number): string {
@@ -113,6 +115,27 @@ export function dueFromFields(date: string, time: string, now: ChecklistDue): Ch
   if (date) return { date, time: time || null };
   if (!time) return null;
   return { date: time > (now.time ?? "") ? now.date : addDays(now.date, 1), time };
+}
+
+/**
+ * How long until the clock alone changes what the list says: an item's time comes, its
+ * notification goes out, or the day is over. There is nothing to ask before that.
+ */
+export function untilClockChanges(list: ChecklistResponse, now: Date): number {
+  const clock = onClock(now.toISOString(), list.timeZone);
+  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const sinceMinute = now.getTime() % 60_000;
+  const until = (minute: number) =>
+    (minute - minutes(clock.time ?? "00:00")) * 60_000 - sinceMinute;
+  const open = list.items.filter((item) => item.state !== "done");
+  const waits = [
+    until(24 * 60),
+    ...open.flatMap(({ due }) =>
+      due?.time && due.date === clock.date ? [until(minutes(due.time))] : [],
+    ),
+    ...open.flatMap(({ remindAt }) => (remindAt ? [Date.parse(remindAt) - now.getTime()] : [])),
+  ];
+  return Math.min(...waits.filter((ms) => ms > 0)) + SETTLE_MS;
 }
 
 /** The list with one item changed, added or (null) taken away. */

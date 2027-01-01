@@ -117,8 +117,8 @@ describe.skipIf(!PG_URL)("checklist notifications", () => {
       where: { userId: id },
       data: { timezone: "Europe/Berlin" },
     });
-    expect(await reanchorZone({ userId: id })).toBe(1);
-    expect(await reanchorZone({ userId: id })).toBe(0);
+    expect(await reanchorZone(id)).toBe(1);
+    expect(await reanchorZone(id)).toBe(0);
     // Nine in Seoul has passed; nine in Berlin is 08:00 UTC.
     expect(await ringUser(id, at("2027-01-06T00:00:00Z"))).toBe(false);
     expect(await ringUser(id, at("2027-01-06T08:00:00Z"))).toBe(true);
@@ -127,7 +127,7 @@ describe.skipIf(!PG_URL)("checklist notifications", () => {
       where: { userId: id },
       data: { timezone: "America/New_York" },
     });
-    await reanchorZone({ userId: id });
+    await reanchorZone(id);
     expect(await ringUser(id, at("2027-01-06T14:00:00Z"))).toBe(false);
     expect(pushed()).toHaveLength(1);
     expect((await prisma.task.findUniqueOrThrow({ where: { id: item.id } })).dueLocal).toBe(

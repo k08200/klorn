@@ -18,7 +18,7 @@ import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { pushNotification } from "../websocket.js";
 import { newWork } from "../work-context.js";
-import { nextRingBefore, ringDueItems } from "./checklist/ring.js";
+import { ringDueItems } from "./checklist/ring.js";
 import { mailReminderEmailId, mailReminderSentId, sentMailPath } from "./mail-reminder.js";
 
 let intervalId: ReturnType<typeof setInterval> | null = null;
@@ -223,8 +223,8 @@ async function ringChecklist(): Promise<void> {
   if (ringing) return;
   ringing = true;
   try {
-    await ringDueItems();
-    const next = await nextRingBefore(new Date(Date.now() + CHECK_INTERVAL_MS));
+    const now = new Date();
+    const { next } = await ringDueItems(now, new Date(now.getTime() + CHECK_INTERVAL_MS));
     if (ringTimer) clearTimeout(ringTimer);
     ringTimer = null;
     if (next && intervalId) {

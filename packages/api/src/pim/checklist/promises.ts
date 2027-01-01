@@ -78,8 +78,22 @@ async function addMissing(userId: string, now: Date): Promise<void> {
   });
 }
 
+const FOLLOW: Prisma.TaskWhereInput = {
+  OR: [
+    { status: { not: "DONE" }, commitment: { is: { status: "DONE" } } },
+    { status: "DONE", commitment: { is: { status: "OPEN" } } },
+    { commitment: { is: { status: "DISMISSED" } } },
+  ],
+};
+
 /** Items whose promise was settled, reopened or dismissed somewhere else follow it. */
 export async function followPromises(userId: string, now: Date): Promise<void> {
+  // One small read when all is well, as it nearly always is.
+  const behind = await prisma.task.findFirst({
+    where: { userId, ...FOLLOW },
+    select: { id: true },
+  });
+  if (!behind) return;
   await prisma.task.updateMany({
     where: { userId, status: { not: "DONE" }, commitment: { is: { status: "DONE" } } },
     data: { status: "DONE", doneAt: now },

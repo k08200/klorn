@@ -1248,7 +1248,7 @@ model Task {
 
   @@index([userId, status, dueDate])
   // Two partial indexes live in the migration only (20270101010000_checklist):
-  // Task_remind_due_idx (the ring sweep) and Task_open_local_idx (the zone sweep).
+  // Task_remind_due_idx (the ring sweep).
 }
 
 enum TaskArea {

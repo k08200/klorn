@@ -33,9 +33,8 @@ ALTER TABLE "Task"
 -- CreateIndex
 CREATE UNIQUE INDEX "Task_commitmentId_key" ON "Task"("commitmentId");
 
--- CreateIndex: partial, so each sweep reads only the rows it may act on.
+-- CreateIndex: partial, so the sweep reads only the rows it may act on.
 CREATE INDEX "Task_remind_due_idx" ON "Task"("remindAt") WHERE "remindAt" IS NOT NULL AND "status" <> 'DONE';
-CREATE INDEX "Task_open_local_idx" ON "Task"("userId") WHERE "status" <> 'DONE' AND ("dueLocal" IS NOT NULL OR "remindLocal" IS NOT NULL);
 
 -- AddForeignKey
 ALTER TABLE "Task" ADD CONSTRAINT "Task_commitmentId_fkey" FOREIGN KEY ("commitmentId") REFERENCES "Commitment"("id") ON DELETE SET NULL ON UPDATE CASCADE;

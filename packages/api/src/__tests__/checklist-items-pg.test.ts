@@ -30,9 +30,10 @@ import {
 } from "../pim/checklist/items.js";
 import {
   briefingStillToCome,
+  type MorningConfig,
   notInBriefing,
   resetMorningMemoryForTests,
-  sendChecklistMorning,
+  sendChecklistMornings,
 } from "../pim/checklist/morning.js";
 import { syncPromiseItems } from "../pim/checklist/promises.js";
 import { ringUser } from "../pim/checklist/ring.js";
@@ -340,6 +341,10 @@ describe.skipIf(!PG_URL)("checklist items", () => {
   describe("the morning line", () => {
     const today = (time: string | null = null) => ({ date: "2027-01-05", time });
 
+    type Config = Omit<MorningConfig, "briefingOnPlan">;
+    const morning = async (config: Config, now = NOW) =>
+      (await sendChecklistMornings([{ ...config, briefingOnPlan: true }], now)).get(config.userId);
+
     it("goes out once for today, in the morning, and not for other days or finished items", async () => {
       const { id, config } = await user();
       await addItem(id, { title: "Send the quote", due: today() }, NOW);
@@ -348,12 +353,15 @@ describe.skipIf(!PG_URL)("checklist items", () => {
       const done = await addItem(id, { title: "Finished", due: today() }, NOW);
       await changeItem(id, done?.id ?? "", { state: "done" }, NOW);
       const midnight = new Date("2027-01-04T15:01:00Z");
-      expect(await sendChecklistMorning(config, true, midnight)).toBe("not_due");
+      expect(await morning(config, midnight)).toBeUndefined();
+      // A second server at the same moment.
+      vi.resetModules();
+      const other = await import("../pim/checklist/morning.js");
       const both = await Promise.all([
-        sendChecklistMorning(config, true, NOW),
-        sendChecklistMorning(config, true, NOW),
+        morning(config),
+        other.sendChecklistMornings([{ ...config, briefingOnPlan: true }], NOW),
       ]);
-      expect(both.sort()).toEqual(["already", "sent"]);
+      expect([both[0], both[1].get(id)].filter((outcome) => outcome === "sent")).toHaveLength(1);
       expect(push).toHaveBeenCalledTimes(1);
       expect(push.mock.calls[0][1]).toMatchObject({
         title: "2 things to do today",
@@ -361,7 +369,7 @@ describe.skipIf(!PG_URL)("checklist items", () => {
         url: "/today/checklist",
       });
       resetMorningMemoryForTests();
-      expect(await sendChecklistMorning(config, true, NOW)).toBe("already");
+      expect(await morning(config)).toBe("nothing");
     });
 
     it("says only what the briefing does not, and waits for a briefing still to come", async () => {
@@ -370,7 +378,7 @@ describe.skipIf(!PG_URL)("checklist items", () => {
         briefingTime: "09:00",
       });
       await addItem(id, { title: "Send the quote", due: today() }, NOW);
-      expect(await sendChecklistMorning(config, true, NOW)).toBe("waiting");
+      expect(await morning(config)).toBe("waiting");
       await prisma.note.create({
         data: {
           userId: id,
@@ -379,18 +387,21 @@ describe.skipIf(!PG_URL)("checklist items", () => {
           content: "Two calls today. **Send the  quote** before noon.",
         },
       });
-      expect(await sendChecklistMorning(config, true, NOW)).toBe("nothing");
+      expect(await morning(config)).toBe("nothing");
       expect(push).not.toHaveBeenCalled();
       await addItem(id, { title: "Call the bank", due: today() }, NOW);
       resetMorningMemoryForTests();
-      expect(await sendChecklistMorning(config, true, NOW)).toBe("sent");
+      expect(await morning(config)).toBe("sent");
       expect(push.mock.calls[0][1]).toMatchObject({ body: "Call the bank" });
     });
 
     it("does not wait for a briefing that is off, not on the plan, late, or missed", () => {
-      const nine = { dailyBriefing: true, briefingTime: "09:00" };
+      const nine = { dailyBriefing: true, briefingOnPlan: true, briefingTime: "09:00" };
       expect(briefingStillToCome(nine, "Asia/Seoul", NOW)).toBe(true);
       expect(briefingStillToCome({ ...nine, dailyBriefing: false }, "Asia/Seoul", NOW)).toBe(false);
+      expect(briefingStillToCome({ ...nine, briefingOnPlan: false }, "Asia/Seoul", NOW)).toBe(
+        false,
+      );
       expect(briefingStillToCome({ ...nine, briefingTime: "18:00" }, "Asia/Seoul", NOW)).toBe(
         false,
       );
@@ -409,7 +420,7 @@ describe.skipIf(!PG_URL)("checklist items", () => {
         dueText: "5pm",
       });
       expect(await maybeSendDueDigest(id, "Asia/Seoul", NOW)).toBe("off");
-      expect(await sendChecklistMorning(config, true, NOW)).toBe("sent");
+      expect(await morning(config)).toBe("sent");
       expect(push.mock.calls[0][1]).toMatchObject({ body: "Answer Dana" });
     });
   });

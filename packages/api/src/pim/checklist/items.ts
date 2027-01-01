@@ -190,7 +190,7 @@ async function toItems(rows: readonly Row[], reader: Reader): Promise<ChecklistI
 
 export async function listChecklist(userId: string, now = new Date()): Promise<ChecklistResponse> {
   await syncPromiseItems(userId, now);
-  await reanchorZone({ userId });
+  await reanchorZone(userId);
   await maybeRefreshCompletionSuggestions(userId, now.getTime());
   const reader = await readerOf(userId, now);
   const [open, done, suggestions] = await Promise.all([
