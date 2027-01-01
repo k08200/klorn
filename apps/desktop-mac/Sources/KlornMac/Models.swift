@@ -1440,6 +1440,8 @@ struct CalendarEventWire: Codable, Sendable, Identifiable, Hashable {
     var readOnly: Bool?
     /// The linked account's email (`sourceLabel`), on a linked event only.
     var sourceLabel: String?
+    /// How many people the invite lists; nil when unknown or from an older server.
+    var attendeeCount: Int?
 }
 
 /// False for a linked calendar's event: Klorn holds read access there only, and the

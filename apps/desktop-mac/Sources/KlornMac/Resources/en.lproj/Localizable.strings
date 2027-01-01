@@ -349,6 +349,8 @@
 /* Meeting <-> calendar cross-reference (2026-08-13) */
 "meeting.alternatives" = "Both free: %@";
 "meeting.banner.soon" = "In %d min";
+"meeting.banner.person" = "1 person";
+"meeting.banner.people" = "%d people";
 "banner.action.reply" = "Reply";
 "banner.action.later" = "Later";
 "banner.action.done" = "Done";
