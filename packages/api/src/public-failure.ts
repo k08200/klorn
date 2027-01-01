@@ -33,6 +33,7 @@ const CODE_PRESENCE = {
   WEEKLY_COST_CAP_FREE: true,
   OWN_AI_LIMIT: true,
   WEEKLY_MODEL_TOO_BIG: true,
+  DAILY_COST_CAP_TRIAL: true,
   SERVICE_UNAVAILABLE: true,
   INTERNAL_ERROR: true,
 } as const satisfies Record<ProviderFailureCode, true>;
@@ -294,6 +295,7 @@ export function providerFailureMessage(code: ProviderFailureCode, service: Failu
       return "Too many requests right now. Try again in a minute.";
     case "DAILY_COST_CAP":
     case "DAILY_COST_CAP_FREE":
+    case "DAILY_COST_CAP_TRIAL":
       return "Today's AI limit is used up. It resets tomorrow.";
     case "WEEKLY_COST_CAP":
     case "WEEKLY_COST_CAP_FREE":

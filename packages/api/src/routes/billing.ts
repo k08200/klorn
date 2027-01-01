@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import type { PlanExtra } from "@klorn/contract";
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
 import { nextWeekStart } from "../billing/ai-week.js";
 import {
@@ -22,7 +22,7 @@ import {
   undoPaddleCancellation,
 } from "../billing/paddle.js";
 import { mayUseOwnKey, modelsOnKlornAi, onNewFree } from "../billing/plan-policy.js";
-import { planPriceId } from "../billing/plan-prices.js";
+import { PLAN_PRICES, planPriceId } from "../billing/plan-prices.js";
 import { runningTrialEnd } from "../billing/pro-trial.js";
 import { getUserUsage } from "../billing/quota-limiter.js";
 import {
@@ -222,6 +222,25 @@ async function modelChoiceOf(user: {
   };
 }
 
+/** No checkout now: page, server and price disagree, or Paddle failed. Nothing is charged. */
+function checkoutNotReady(
+  reply: FastifyReply,
+  err?: unknown,
+  what?: { userId: string; item: string },
+) {
+  if (what) {
+    logDbFailure("[BILLING] checkout refused", err, { ids: { userId: what.userId } });
+    captureDbFailure("[BILLING] checkout refused", err, {
+      tags: { scope: "billing.checkout.paddle" },
+      extra: what,
+    });
+  }
+  return reply.code(503).send({
+    error: "The checkout is being updated. Please reload the page in a few minutes.",
+    code: "CHECKOUT_NOT_READY",
+  });
+}
+
 export async function billingRoutes(app: FastifyInstance) {
   // All billing routes require authentication
   app.addHook("preHandler", requireAuth);
@@ -232,10 +251,10 @@ export async function billingRoutes(app: FastifyInstance) {
     async (request, reply) => {
       const userId = getUserId(request);
       // The plan the checkout asks for. effective-tier: not a gate
-      const { plan, shownCents } = request.body as {
+      const { plan, priceCents } = request.body as {
         plan: "PRO" | "MAX";
-        /** The Max price the page showed, in cents. */
-        shownCents?: number;
+        /** What the buyer was shown, in cents. */
+        priceCents?: unknown;
       };
 
       // PRO and, once it is on sale, MAX. Legacy TEAM subscriptions keep working
@@ -262,27 +281,35 @@ export async function billingRoutes(app: FastifyInstance) {
 
       // Paddle (merchant of record) is the web provider when configured; the
       // Stripe path below stays as the alternative for a future entity. Both
-      // return the same { url } contract the web client expects. The trial is
-      // configured on the Paddle price itself (dashboard), not passed here.
+      // return the same { url } contract the web client expects.
+      //
+      // The pages, this server and the price id change one after the other. Until
+      // all three agree nobody can buy: a page that quotes another price than
+      // this server (or an older one, which names none and promised free days)
+      // is asked to try again in a few minutes, and so is a buyer whose price at
+      // Paddle is archived or charges something else.
       if (isPaddleConfigured()) {
-        const priceId = plan === "MAX" ? planPriceId("max") : null;
-        // Never charge another amount than the page showed: a page left open
-        // over the change of the Max price is told the new one instead.
-        if (priceId && shownCents !== undefined) {
+        if (plan === "MAX") {
+          // Never charge another amount than the page showed: a page left open
+          // over the change of the Max price is told the new one instead.
           const cents = await maxPriceCents({ fresh: true });
-          if (cents !== null && cents !== shownCents) {
+          if (cents === null) return checkoutNotReady(reply);
+          if (cents !== priceCents) {
             return reply.code(409).send({
               error: "The price has changed. Look at it again before you buy.",
               code: "PRICE_CHANGED",
             });
           }
+        } else if (priceCents !== PLAN_PRICES.pro.cents) {
+          return checkoutNotReady(reply);
         }
-        const url = await createPaddleCheckout({
-          userId,
-          email: user.email,
-          ...(priceId ? { priceId } : {}),
-        });
-        return { url };
+        try {
+          const sell = plan === "MAX" ? "max" : "pro";
+          const url = await createPaddleCheckout({ userId, email: user.email, sell });
+          return { url, priceCents };
+        } catch (err) {
+          return checkoutNotReady(reply, err, { userId, item: plan });
+        }
       }
 
       const planConfig = PLANS[plan];
@@ -319,7 +346,7 @@ export async function billingRoutes(app: FastifyInstance) {
         customer: customerId,
         line_items: [{ price: planConfig.priceId, quantity: 1 }],
         // Card-required free trial: Stripe collects the card now, charges nothing
-        // until day TRIAL_DAYS, then auto-converts (none with PLANS_V2_ENABLED). The card requirement (and one
+        // until day TRIAL_DAYS, then auto-converts (none with PRO_TRIAL_ENABLED). The card requirement (and one
         // trial per customer) is what makes this the high-conversion model and
         // blocks re-signup trial farming on web.
         subscription_data: trialDays > 0 ? { trial_period_days: trialDays } : undefined,
@@ -349,7 +376,11 @@ export async function billingRoutes(app: FastifyInstance) {
           .code(409)
           .send({ error: "Extra usage is not on sale for this account.", code: "NOT_ON_SALE" });
       }
-      return { url: await extraUsageCheckoutUrl(user) };
+      try {
+        return { url: await extraUsageCheckoutUrl(user) };
+      } catch (err) {
+        return checkoutNotReady(reply, err, { userId: user.id, item: "extra" });
+      }
     },
   );
 

@@ -295,6 +295,8 @@ describe("plan gates read the effective plan", () => {
       // Free under the new plans: a failed seat lookup counts a taste or keeps the
       // background work off, which is the narrower answer, never the wider one.
       "billing/plan-holder.ts",
+      // Display only: what Settings says about the account's AI use.
+      "billing/usage-person.ts",
     ]);
     const users = sources
       .filter(

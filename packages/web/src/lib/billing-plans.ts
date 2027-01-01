@@ -15,7 +15,6 @@ export interface PlanDef {
   periodKey: string | null;
   /** null = no limit line (companies: the daily AI allowance applies there too). */
   limitKey: string | null;
-  trialNoteKey: string | null;
   featureKeys: string[];
 }
 
@@ -30,7 +29,6 @@ export const BILLING_PLANS: readonly PlanDef[] = [
     priceKey: null,
     periodKey: null,
     limitKey: "billing.plan.free.limit",
-    trialNoteKey: null,
     // What FREE keeps with the paywall on (api billing/stripe.ts FREE_TASTER).
     featureKeys: [
       "billing.plan.free.feature.oneAccount",
@@ -46,9 +44,6 @@ export const BILLING_PLANS: readonly PlanDef[] = [
     price: PRO_PRICE_WEB,
     priceKey: null,
     periodKey: "billing.plan.pro.period",
-    // Trial length is configured on the Paddle price (founder decision,
-    // 2026-08-13) — keep this line in sync with the Paddle dashboard.
-    trialNoteKey: "billing.plan.pro.trialNote",
     limitKey: "billing.plan.pro.limit",
     // The pricing page's Pro list (lib/pro-value-props.ts). The larger daily
     // AI budget is the limit line above, so it is not repeated as a bullet.
@@ -64,7 +59,6 @@ export const BILLING_PLANS: readonly PlanDef[] = [
     priceKey: "billing.plan.enterprise.price",
     periodKey: null,
     limitKey: null,
-    trialNoteKey: null,
     // "For companies", as the pricing page words it: nothing beyond Pro for
     // each person and running it yourself (AGPL-3.0) — no SLA, no custom work.
     featureKeys: [

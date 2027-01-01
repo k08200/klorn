@@ -6,11 +6,9 @@
  * - B1: the daily AI allowance is used up → one banner on Today / Inbox, once
  *   per allowance day (GET /api/billing/status `aiAllowance`).
  * - B3: "Draft reply · Pro" in the reader opens the offer instead of a refusal.
- * - B4: the second-mailbox gate offers the trial directly.
+ * - B4: the second-mailbox gate offers Pro directly.
  *
- * The offer line quotes the price from lib/pricing.ts and the trial length the
- * API's checkout grants (`trialDays`, api config TRIAL_DAYS); nothing here
- * hard-codes either. Free of React and Next imports so packages/api can test
+ * The offer line quotes the price from lib/pricing.ts. Free of React and Next imports so packages/api can test
  * it (the web package has no unit-test runner).
  */
 
@@ -127,36 +125,14 @@ export function allowanceResetTime(
   }
 }
 
-/** GET /api/billing/status `trialDays`: a whole number of days, or null. */
-export function parseTrialDays(raw: unknown): number | null {
-  return typeof raw === "number" && Number.isInteger(raw) && raw >= 0 ? raw : null;
-}
-
 export interface CopyLine {
   key: string;
   vars: Record<string, string>;
 }
 
-/** "Pro is $19.99/month after an N-day free trial…", or the price alone when
- *  the API grants no trial or did not say. */
-export function trialOfferLine(
-  trialDays: number | null,
-  native: boolean,
-  newPlans = false,
-): CopyLine {
-  const price = proPrice(native, newPlans);
-  if (trialDays && trialDays > 0) {
-    return { key: "proOffer.trialLine", vars: { price, days: String(trialDays) } };
-  }
-  return { key: "proOffer.priceLine", vars: { price } };
-}
-
-/** The trial button names the trial only when there is one. */
-export function startTrialLabel(trialDays: number | null): CopyLine {
-  if (trialDays && trialDays > 0) {
-    return { key: "proOffer.startTrial", vars: { days: String(trialDays) } };
-  }
-  return { key: "proFeature.upgrade", vars: {} };
+/** "Pro is …/month. Cancel anytime." No price carries a trial: whoever comes to a checkout pays. */
+export function proOfferLine(native: boolean): CopyLine {
+  return { key: "proOffer.priceLine", vars: { price: proPrice(native) } };
 }
 
 /**
@@ -165,7 +141,7 @@ export function startTrialLabel(trialDays: number | null): CopyLine {
  * the server says web checkout is not configured; an older API that does not
  * say keeps the button.
  */
-export function canStartWebTrial(opts: {
+export function canStartWebCheckout(opts: {
   native: boolean;
   webCheckoutAvailable: boolean | undefined;
 }): boolean {

@@ -17,8 +17,8 @@ import {
   FORMER_PRO_PRICE,
   formerProPrice,
   MAX_PRICE_WEB,
-  NEW_PRO_PRICE_WEB,
   PRO_PRICE_NATIVE,
+  PRO_PRICE_WEB,
   proPrice,
 } from "../../../web/src/lib/pricing.js";
 import { FREE_WEEKLY_TASTES } from "../billing/plan-policy.js";
@@ -28,11 +28,11 @@ const cents = (price: string) => Math.round(Number(price.slice(1)) * 100);
 
 describe("the prices", () => {
   it("are the ones Paddle is held to", () => {
-    expect(cents(NEW_PRO_PRICE_WEB)).toBe(PLAN_PRICES.pro.cents);
+    expect(cents(PRO_PRICE_WEB)).toBe(PLAN_PRICES.pro.cents);
     expect(cents(MAX_PRICE_WEB)).toBe(PLAN_PRICES.max.cents);
     expect(cents(FORMER_PRO_PRICE)).toBe(OLD_PRO_PRICE_CENTS);
-    expect(proPrice(false, true)).toBe(NEW_PRO_PRICE_WEB);
-    expect(proPrice(true, true)).toBe(PRO_PRICE_NATIVE);
+    expect(proPrice(false)).toBe(PRO_PRICE_WEB);
+    expect(proPrice(true)).toBe(PRO_PRICE_NATIVE);
   });
 
   it("show the former one until the last second of 31 March 2027, UTC", () => {

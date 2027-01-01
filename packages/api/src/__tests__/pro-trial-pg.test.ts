@@ -27,8 +27,9 @@ vi.mock("../mail/email.js", async (original) => ({
 import { billingPlanForUser, resetBillingPlanCache } from "../billing/billing-plan.js";
 import { checkCostGate } from "../billing/cost-guard.js";
 import { TRIAL_USED } from "../billing/pro-trial.js";
-import { startTrialIfDue } from "../billing/pro-trial-start.js";
+import { startTrialIfDue, startTrialOrReport } from "../billing/pro-trial-start.js";
 import { sendTrialEndingReminders } from "../billing/trial-lifecycle.js";
+import { PRO_TRIAL_DAYS, TRIAL_DAILY_COST_CAP_CENTS } from "../config.js";
 import { prisma } from "../db.js";
 import { effectivePlan, effectivePlans } from "../org/effective-tier.js";
 import { effectivePlanCached } from "../org/seat-cache.js";
@@ -50,30 +51,36 @@ const stored = async (id: string) =>
 
 describePg("the trial of Pro", () => {
   beforeEach(() => {
-    vi.stubEnv("PLANS_V2_ENABLED", "true");
+    vi.stubEnv("PRO_TRIAL_ENABLED", "true");
     mail.sent = [];
     resetBillingPlanCache();
   });
   afterEach(() => vi.unstubAllEnvs());
   afterAll(async () => {
     await prisma.webhookEvent.deleteMany({
-      where: { id: { in: created.map((id) => `trial-ending:pro:${id}`) } },
+      where: {
+        id: { in: created.flatMap((id) => [`trial-ending:pro:${id}`, `trial-begun:${id}`]) },
+      },
     });
     await prisma.user.deleteMany({ where: { id: { in: created } } });
     await prisma.$disconnect();
   });
 
-  it("gives 14 days of everything Pro has, and then the account is Free by itself", async () => {
+  it("gives the free days of everything Pro has, and then the account is Free by itself", async () => {
     const user = await account();
     const now = new Date();
     const end = await startTrialIfDue(user, now);
-    expect(end?.getTime()).toBe(now.getTime() + 14 * DAY);
+    expect(end?.getTime()).toBe(now.getTime() + PRO_TRIAL_DAYS * DAY);
     const me = { id: user.id, plan: "FREE" };
     expect(await effectivePlan(me)).toBe("PRO");
     expect(await effectivePlanCached(me)).toBe("PRO");
     expect((await effectivePlans([me])).get(user.id)).toBe("PRO");
     expect(await billingPlanForUser(user.id)).toBe("PRO_TRIAL");
-    expect(await checkCostGate(user.id)).toMatchObject({ freeCapApplied: false, capCents: 86 });
+    expect(await checkCostGate(user.id)).toMatchObject({
+      trialCapApplied: true,
+      freeCapApplied: false,
+      capCents: TRIAL_DAILY_COST_CAP_CENTS,
+    });
 
     await prisma.user.update({
       where: { id: user.id },
@@ -83,7 +90,7 @@ describePg("the trial of Pro", () => {
     expect(await effectivePlan(me)).toBe("FREE");
     expect((await effectivePlans([me])).get(user.id)).toBe("FREE");
     expect(await billingPlanForUser(user.id)).toBe("FREE");
-    expect(await checkCostGate(user.id)).toMatchObject({ freeCapApplied: true, capCents: 13 });
+    expect(await checkCostGate(user.id)).toMatchObject({ freeCapApplied: true });
   });
 
   it("starts once, also when two requests start it together", async () => {
@@ -91,7 +98,7 @@ describePg("the trial of Pro", () => {
     const now = new Date();
     const [a, b] = await Promise.all([startTrialIfDue(user, now), startTrialIfDue(user, now)]);
     expect(a).toEqual(b);
-    expect(a?.getTime()).toBe(now.getTime() + 14 * DAY);
+    expect(a?.getTime()).toBe(now.getTime() + PRO_TRIAL_DAYS * DAY);
     const later = new Date(now.getTime() + 30 * DAY);
     const again = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(await startTrialIfDue(again, later)).toEqual(a);
@@ -123,13 +130,49 @@ describePg("the trial of Pro", () => {
     await sendTrialEndingReminders();
     expect(await stored(away.id)).toBeNull();
     const back = new Date(Date.now() + 40 * DAY);
-    expect((await startTrialIfDue(away, back))?.getTime()).toBe(back.getTime() + 14 * DAY);
+    expect((await startTrialIfDue(away, back))?.getTime()).toBe(
+      back.getTime() + PRO_TRIAL_DAYS * DAY,
+    );
+  });
+
+  it("writes once that it has begun, with the end date and nothing to pay", async () => {
+    const user = await account();
+    const end = await startTrialOrReport(user);
+    const again = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
+    await startTrialOrReport(again);
+    await startTrialOrReport(user);
+    await vi.waitFor(() => expect(mail.sent.filter((m) => m.to === user.email)).toHaveLength(1));
+    await new Promise((done) => setTimeout(done, 200));
+    const sent = mail.sent.filter((m) => m.to === user.email);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].text).toContain(String(end?.getUTCFullYear()));
+    expect(sent[0].text).toContain("nothing is charged");
+  });
+
+  it("starts at the next opening after the database failed in the middle of a start", async () => {
+    const user = await account();
+    // The address is claimed first, then the account is written: fail between the two.
+    const fail = `trial_fail_${RUN}`;
+    await prisma.$executeRawUnsafe(
+      `CREATE FUNCTION ${fail}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'gone'; END $$`,
+    );
+    try {
+      await prisma.$executeRawUnsafe(
+        `CREATE TRIGGER ${fail} BEFORE UPDATE ON "User" FOR EACH ROW WHEN (OLD."id" = '${user.id}') EXECUTE FUNCTION ${fail}()`,
+      );
+      expect(await startTrialOrReport(user)).toBeNull();
+      expect(await stored(user.id)).toBeNull();
+    } finally {
+      await prisma.$executeRawUnsafe(`DROP FUNCTION ${fail}() CASCADE`);
+    }
+    expect((await startTrialOrReport(user))?.getTime()).toBeGreaterThan(Date.now());
+    expect(await effectivePlan({ id: user.id, plan: "FREE" })).toBe("PRO");
   });
 
   it("starts only where the flag is open", async () => {
     const mine = await account();
     const other = await account();
-    vi.stubEnv("PLANS_V2_ENABLED", "cohort");
+    vi.stubEnv("PRO_TRIAL_ENABLED", "cohort");
     vi.stubEnv("ROLLOUT_COHORT_USER_IDS", mine.id);
     expect(await startTrialIfDue(mine)).not.toBeNull();
     expect(await startTrialIfDue(other)).toBeNull();
@@ -138,7 +181,7 @@ describePg("the trial of Pro", () => {
   it("does nothing, and stops a running one, while the flag is off", async () => {
     const user = await account();
     await startTrialIfDue(user);
-    vi.stubEnv("PLANS_V2_ENABLED", "");
+    vi.stubEnv("PRO_TRIAL_ENABLED", "");
     expect(await effectivePlan({ id: user.id, plan: "FREE" })).toBe("FREE");
     const next = await account();
     expect(await startTrialIfDue(next)).toBeNull();

@@ -2,7 +2,7 @@
 
 Founder-stated goals: demo video first; Google OAuth verification so anyone
 can log in and use it; multi-account (2–3 inboxes) with 2+ accounts paid;
-pricing $19.99 Pro, $49.99 Max; more providers (iCloud, Naver, …); mobile "coming
+pricing $29.99 (was $8.99); more providers (iCloud, Naver, …); mobile "coming
 soon"; then promotion. This file sequences that against the actual state of
 the repo and adds the missing pieces. Decisions marked LOCKED are the
 founder's; PENDING ones block only their own step, nothing upstream.
@@ -74,8 +74,8 @@ Google token.
   connecting a SECOND one needs Pro (`multi_account`). Every connect route asks
   `packages/api/src/billing/mail-account-entitlement.ts`; inert while
   PAYWALL_ENABLED=false.
-- Price since 2026-12-31: `$19.99`/mo Pro, `$49.99`/mo Max on the web. Before that,
-  from 2026-10-14: `$29.99`/mo web, `$34.99`/mo native (was `$8.99`/`$9.99`,
+- Price LOWERED 2027-01-01 to `$19.99`/mo web; free days of Pro without a card
+  (`PRO_TRIAL_ENABLED`) instead of a trial at Paddle. Before that, RAISED 2026-10-14: `$29.99`/mo web, `$34.99`/mo native (was `$8.99`/`$9.99`,
   decided 2026-08-10). The category sits at $30 and no one had subscribed yet. The
   single source of truth is `packages/web/src/lib/pricing.ts`; an annual tier
   (~$79/yr) is still open. Paddle live checkout was verified end-to-end with a
@@ -138,7 +138,7 @@ margin improves as the fallback chain (cheap paid SKUs) absorbs spillover.
       stores a second mailbox credential and was absent entirely).
       Terms and the refund policy hold up: the refund text derives the price
       from `PRO_PRICE_WEB` rather than restating it, covers Paddle as merchant
-      of record, the free days without a card, self-cancel, the 14-day first-month refund
+      of record, the 7-day trial, self-cancel, the 14-day first-month refund
       and Korean withdrawal rights. Its "Cancel subscription in Settings"
       claim is conditional on `canCancel`, which is true for exactly the
       web/Paddle subscribers the policy addresses — the founder's own account

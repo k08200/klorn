@@ -1,5 +1,5 @@
 /**
- * The 14 days of Pro every account gets once, without a card (PLANS_V2_ENABLED).
+ * The free days of Pro (PRO_TRIAL_DAYS) every account gets once, without a card (PRO_TRIAL_ENABLED).
  *
  * Like a Klorn Teams seat it is derived, never written to User.plan, which the
  * billing providers write: User.proTrialEndsAt is the only record, so the trial
@@ -11,7 +11,7 @@
  * (a paying account, or an address that had its trial on another account).
  */
 
-import { plansV2OpenTo } from "../config.js";
+import { proTrialOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 
 export const TRIAL_USED = new Date(0);
@@ -24,7 +24,7 @@ interface TrialFields {
 
 /** When the running trial ends; null when none runs or the own plan is a paid one. */
 export function runningTrialEnd(user: TrialFields, now = new Date()): Date | null {
-  if (user.plan !== "FREE" || !plansV2OpenTo(user.id)) return null;
+  if (user.plan !== "FREE" || !proTrialOpenTo(user.id)) return null;
   const end = user.proTrialEndsAt;
   return end && end > now ? end : null;
 }
@@ -34,7 +34,7 @@ export async function planWithTrial(
   user: { id: string; plan: string },
   now = new Date(),
 ): Promise<string> {
-  if (user.plan !== "FREE" || !plansV2OpenTo(user.id)) return user.plan;
+  if (user.plan !== "FREE" || !proTrialOpenTo(user.id)) return user.plan;
   const row = await prisma.user.findUnique({
     where: { id: user.id },
     select: { proTrialEndsAt: true },
@@ -47,7 +47,7 @@ export async function onTrialAmong(
   users: readonly { id: string; plan: string }[],
   now = new Date(),
 ): Promise<string[]> {
-  const ids = users.filter((u) => u.plan === "FREE" && plansV2OpenTo(u.id)).map((u) => u.id);
+  const ids = users.filter((u) => u.plan === "FREE" && proTrialOpenTo(u.id)).map((u) => u.id);
   if (ids.length === 0) return [];
   const rows = await prisma.user.findMany({
     where: { id: { in: ids }, proTrialEndsAt: { gt: now } },

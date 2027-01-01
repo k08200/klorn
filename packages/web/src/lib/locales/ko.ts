@@ -1470,20 +1470,24 @@ const ko: Record<string, string> = {
   "billing.subscriptionActive": "구독이 활성화되었습니다.",
   "billing.checkoutCanceled": "결제가 취소되었습니다.",
   "billing.currentPlan": "현재 요금제",
+  "billing.trialPlan": "Pro 무료 기간 · {date}까지",
   "billing.aboutCostThisMonth": "이번 달 약 {amount}",
   "billing.manageSubscription": "구독 관리",
-  "billing.decisions": "채팅 메시지",
-  "billing.tokens": "토큰",
   "billing.viewDetailedUsage": "자세한 사용량 보기",
   "billing.recommended": "추천",
   "billing.includedWithEveryPlan": "모든 요금제에 포함됨",
   "billing.contactSales": "문의하기",
+  "billing.getPro": "Pro 시작하기",
+  "billing.checkout.notReady":
+    "결제 화면을 바꾸는 중입니다. 결제된 금액은 없습니다. 몇 분 뒤 페이지를 새로 고치고 다시 시도해 주세요.",
+  "billing.checkout.later": "몇 분 뒤 다시 시도해 주세요",
+  "billing.priceWas": "이전 가격 {price}, 지금 가격",
+  "billing.trial.note":
+    "{time}까지 무료입니다. 그 전에 Pro를 시작하면 시작한 날부터 월 요금이 청구됩니다.",
   "billing.subscriptionComingSoon": "구독 기능 준비 중",
-  "billing.startTrial": "Pro 시작하기",
-  "billing.planDetailsHeading": "요금제 상세",
+  "billing.planDetailsHeading": "플랜 상세",
   "billing.error.loadStatus": "결제 상태를 불러오지 못했습니다.",
   "billing.error.unsafeRedirect": "안전하지 않은 결제 리디렉션 URL입니다.",
-  "billing.error.checkoutFailed": "결제 세션을 생성하지 못했습니다.",
   "billing.error.portalFailed": "결제 포털을 열지 못했습니다.",
   "billing.external.checkoutOpened":
     "브라우저에서 결제 화면을 열었습니다. 끝나면 이곳으로 돌아오세요.",
@@ -1526,31 +1530,33 @@ const ko: Record<string, string> = {
   "billing.toast.resumed": "구독이 다시 유지됩니다 — 결제는 기존대로 진행됩니다.",
   "billing.error.resumeFailed": "구독을 다시 유지하지 못했습니다. 다시 시도해 주세요.",
   "billing.plan.free.name": "무료",
-  "billing.plan.free.limit": "일일 AI 할당량 (00:00 UTC 초기화)",
+  "billing.plan.free.limit": "매일 새로 시작하는 AI 사용량",
   "billing.plan.free.feature.oneAccount": "어느 서비스든 첫 메일 계정 연결",
-  "billing.plan.free.feature.briefings": "데일리 브리핑과 메일 트리아지",
+  "billing.plan.free.feature.briefings": "아침 브리핑과 메일 정리",
   "billing.plan.free.feature.mailCalendar": "메일과 캘린더 읽기",
   "billing.plan.free.feature.tasksMemory": "할 일과 메모리",
   "billing.plan.free.feature.ownMail": "직접 쓴 메일 보내기",
   "billing.plan.pro.name": "Pro",
   "billing.plan.pro.period": "/월",
-  "billing.plan.pro.trialNote": "시작하는 날부터 결제됩니다. 앱에서 언제든 해지할 수 있습니다.",
-  "billing.plan.pro.limit": "더 넉넉한 일일 AI 할당량 (00:00 UTC 초기화)",
+  "billing.plan.pro.limit": "더 넉넉한 하루 AI 사용량",
   "billing.plan.pro.feature.everythingFree": "무료 요금제의 모든 기능에 더해:",
   "billing.plan.pro.feature.replyDrafts": "승인 후 보내는 답장 초안",
   "billing.plan.pro.feature.moreAccounts": "메일 계정 여러 개",
   "billing.plan.pro.feature.aiBudget": "더 넉넉한 하루 AI 사용량",
   "billing.plan.pro.feature.byok": "내 AI 키로도 사용 가능",
   "billing.plan.enterprise.name": "회사용",
-  "billing.plan.enterprise.price": "가격 문의",
+  "billing.plan.enterprise.price": "이메일로 문의",
   "billing.plan.enterprise.feature.everythingPro": "구성원마다 Pro의 모든 기능",
   "billing.plan.enterprise.feature.selfHost": "AGPL-3.0으로 자체 서버에서 운영",
-  "billing.faq.trial.q": "언제 결제되나요?",
-  "billing.faq.trial.a":
-    'Pro는 시작하는 날부터 월 {price}입니다. "구독 관리"에서 언제든 해지할 수 있고, 이미 결제한 달이 끝날 때까지 Pro를 그대로 쓸 수 있습니다.',
+  "billing.faq.charge.q": "결제는 언제 되나요?",
+  "billing.faq.charge.a":
+    "Pro를 시작한 날 {price}가 결제되고, 해지할 때까지 한 달에 한 번 결제됩니다.",
+  "billing.faq.trialEnd.q": "Pro 무료 기간이 끝나면 어떻게 되나요?",
+  "billing.faq.trialEnd.a":
+    "카드를 받지 않았으므로 요금은 청구되지 않습니다. 계정은 저절로 무료 요금제로 바뀝니다. 메일 분류와 아침 브리핑은 계속되고, 답장 초안과 자동 답장은 멈춥니다. 삭제되는 것은 없습니다.",
   "billing.faq.freeVsPro.q": "무료와 Pro의 차이는 무엇인가요?",
   "billing.faq.freeVsPro.a":
-    "무료는 분류하고 설명합니다: 어느 서비스든 메일 계정 하나의 메일을 레인으로 나누고 메일마다 이유를 표시하며, 아침 브리핑을 쓰고, 캘린더를 읽고, 어시스턴트에서 답합니다. 일일 AI 할당량 안에서 동작하며 할당량은 00:00 UTC에 초기화됩니다. Pro에는 실제 AI 비용이 드는 기능이 더해집니다: 승인 후 보내는 답장 초안, 메일 계정 여러 개, 더 넉넉한 하루 AI 사용량, 내 AI 키 사용.",
+    "무료는 메일을 정리하고 설명합니다: 어느 서비스든 메일 계정 하나의 메일을 정리하고 메일마다 이유를 표시하며, 아침 브리핑을 쓰고, 캘린더를 읽고, 어시스턴트에서 답합니다. 하루 AI 사용량 안에서 동작하며, 사용량은 매일 새로 시작합니다. Pro에는 실제 AI 비용이 드는 기능이 더해집니다: 승인 후 보내는 답장 초안, 메일 계정 여러 개, 더 넉넉한 하루 AI 사용량, 내 AI 키 사용.",
   "billing.faq.freeVsPro.ownMail":
     "직접 쓴 메일은 무료 요금제에서도 24시간에 50명까지 보낼 수 있습니다.",
   "billing.faq.enterprise.q": "회사용은 무엇이 다른가요?",
@@ -2391,18 +2397,17 @@ const ko: Record<string, string> = {
     "이번 주 무료 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 요금제 및 사용량에서 볼 수 있습니다.",
   "weeklyCap.paid":
     "이번 주 AI 한도를 모두 사용했습니다. 새로 시작되는 때는 설정 → 요금제 및 사용량에서 볼 수 있습니다.",
-  "dailyCap.free": "오늘 무료 AI 한도를 모두 사용했습니다. 00:00 UTC에 초기화됩니다.",
+  "dailyCap.free": "오늘 무료 AI 사용량을 다 썼습니다. {time}에 다시 시작됩니다.",
+  "dailyCap.trial":
+    "오늘 쓸 수 있는 Pro 무료 기간의 AI 사용량을 다 써서, AI는 내일까지 쉽니다. 메일 분류는 계속됩니다.",
   "dailyCap.paid":
-    "오늘 AI 한도를 모두 사용했습니다. 00:00 UTC에 초기화되며, 설정에서 내 모델 키를 추가할 수도 있습니다.",
+    "오늘 AI 사용량을 다 썼습니다. {time}에 다시 시작됩니다. 설정에서 내 AI 키를 추가하면 바로 이어서 쓸 수 있습니다.",
   "proMoment.aiAllowance.title": "오늘의 무료 AI 사용량을 모두 썼습니다",
   "proMoment.aiAllowance.body":
     "어시스턴트와 요약 같은 AI 기능은 {time}까지 멈춥니다. Pro는 하루 AI 사용량이 더 넉넉합니다.",
   "proMoment.aiAllowance.bodyNoTime":
-    "어시스턴트와 요약 같은 AI 기능은 사용량이 초기화되는 00:00 UTC까지 멈춥니다. Pro는 하루 AI 사용량이 더 넉넉합니다.",
-  "proOffer.trialLine":
-    "Pro는 {days}일 무료 체험 후 월 {price}입니다. 체험이 끝나기 전에 해지하면 결제되지 않습니다.",
+    "어시스턴트와 요약 같은 AI 기능은 내일 다시 시작됩니다. Pro는 하루 AI 사용량이 더 넉넉합니다.",
   "proOffer.priceLine": "Pro는 월 {price}입니다. 언제든 해지할 수 있습니다.",
-  "proOffer.startTrial": "{days}일 무료 체험 시작",
   "proOffer.starting": "결제 화면을 여는 중…",
   "proOffer.seePro": "Pro에 포함된 기능 보기",
   "proOffer.draftReply": "답장 초안 · Pro",
@@ -2415,7 +2420,7 @@ const ko: Record<string, string> = {
   "proMoment.trialEnding.cancelled":
     "해지가 예약되어 있습니다. 그때 Pro 기능이 종료되며 요금은 청구되지 않습니다.",
   "proMoment.trialBegun.title": "{time}까지 Pro를 무료로 쓸 수 있습니다",
-  "proMoment.trialBegun.titleNoTime": "14일 동안 Pro를 무료로 쓸 수 있습니다",
+  "proMoment.trialBegun.titleNoTime": "지금 Pro를 무료로 쓰고 있습니다",
   "proMoment.trialBegun.body":
     "모든 계정에 한 번 드립니다. 카드는 필요 없고 요금도 청구되지 않습니다. 이후에는 다시 무료 요금제로 돌아갑니다.",
   "proMoment.trialEnding.free":
@@ -3131,7 +3136,6 @@ const ko: Record<string, string> = {
   "subscription.title": "구독",
   "subscription.active": "활성 — Klorn을 응원해 주셔서 감사합니다.",
   "subscription.restore": "구매 복원",
-  "subscription.trialTerms": "월 {price}. 언제든 해지할 수 있습니다.",
   "subscription.starting": "시작하는 중...",
   "subscription.toast.checkoutFailed": "결제를 시작하지 못했습니다. 다시 시도해 주세요.",
   "subscription.toast.unavailable": "지금은 구독을 이용할 수 없습니다.",
@@ -3140,7 +3144,6 @@ const ko: Record<string, string> = {
   "paywall.title": "Klorn Pro 시작하기",
   "paywall.body":
     "Klorn Pro는 AI 이메일 방화벽입니다 — 무엇이 나에게 도달할지 분류합니다. 자동 답장을 켜지 않았다면 Klorn이 보내는 메일은 먼저 내 승인을 기다립니다.",
-  "paywall.startTrial": "Pro 시작하기",
   "paywall.refunds": "환불",
   "paywall.valueProp.interrupt": "정말 중요한 메일에만 방해받기",
   "paywall.valueProp.noise":
@@ -3710,7 +3713,7 @@ const ko: Record<string, string> = {
   "briefingPage.delivery.settings": "설정",
   "todayActions.loading": "오늘의 활동을 불러오는 중…",
   "todayActions.title": "오늘 Klorn이 한 일",
-  "todayActions.since": "UTC 자정 이후",
+  "todayActions.since": "{time} 이후",
   "todayActions.idle":
     "오늘은 아직 결정할 것도 실행할 것도 없습니다. 메일이 동기화되거나 결정 카드가 생기면 여기에 요약이 표시됩니다.",
   "todayActions.stat.executed": "실행됨",

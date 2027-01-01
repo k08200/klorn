@@ -6,7 +6,13 @@
 
 import Fastify from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseWorkModels, slowerOrFaster } from "../../../web/src/lib/work-models";
+import {
+  mainPick,
+  parseWorkModels,
+  pickFor,
+  QUESTION_KINDS,
+  RECOMMENDED,
+} from "../../../web/src/lib/work-models";
 
 const HAIKU = "claude-haiku-5-5";
 const SONNET = "claude-sonnet-5";
@@ -194,7 +200,7 @@ describe("the setting", () => {
     return res;
   }
 
-  it("shows every kind, the recommended model and how much faster the others are", async () => {
+  it("shows every kind and its recommended model", async () => {
     const view = (await request("GET")).json().workModels;
     expect(view.work.map((w: { kind: string }) => w.kind)).toEqual([
       "sorting",
@@ -205,15 +211,6 @@ describe("the setting", () => {
     ]);
     expect(view.work[0]).toMatchObject({
       recommended: { id: HAIKU, label: "Claude Haiku 5.5" },
-      // MODEL_RATES: $0.10, $2 and $5 a million tokens in; out in the same ratio.
-      times: {
-        [HAIKU]: 1,
-        [SONNET]: 20,
-        [OPUS]: 50,
-        "claude-sonnet-5-6": 20,
-        "claude-opus-5-6": 40,
-        "claude-fable-5-2": 80,
-      },
     });
     expect(parseWorkModels({ workModels: view })).toEqual(view);
   });
@@ -247,11 +244,17 @@ describe("the setting", () => {
   });
 });
 
-describe("the words beside a model", () => {
-  it("say faster, slower or nothing", () => {
-    expect(slowerOrFaster(20)).toBe("faster");
-    expect(slowerOrFaster(0.5)).toBe("slower");
-    expect(slowerOrFaster(1)).toBeNull();
-    expect(slowerOrFaster(undefined)).toBeNull();
+describe("the one pick of the main list", () => {
+  it("sets questions, drafts and assistant work, and leaves sorting as it was", () => {
+    const choice = pickFor(NONE, QUESTION_KINDS, OPUS);
+    expect(choice).toEqual({ ...NONE, chat: OPUS, drafts: OPUS, agent: OPUS });
+    expect(mainPick(choice)).toBe(OPUS);
+    expect(mainPick(NONE)).toBe(RECOMMENDED);
+  });
+
+  it("is none of them once a kind was set apart, and keeps an old pick for everything", () => {
+    expect(mainPick({ ...NONE, chat: OPUS })).toBeNull();
+    const choice = pickFor({ ...NONE, all: SONNET }, QUESTION_KINDS, RECOMMENDED);
+    expect(choice).toEqual({ ...NONE, sorting: SONNET, summaries: SONNET });
   });
 });

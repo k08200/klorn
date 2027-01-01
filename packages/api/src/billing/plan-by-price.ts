@@ -5,8 +5,8 @@
  *
  * With PLANS_V2_ENABLED there are two plans to buy, and the rule is: an event
  * about a price Klorn does not know changes no plan, up or down, and is
- * reported. While the flag is closed to the user there is only Pro to buy and an
- * unknown price still means Pro, exactly as before, but it is reported too.
+ * reported. While the flag is closed to the user there is only Pro to buy, so an
+ * unknown price on a store or Stripe event still means Pro, and is reported.
  */
 
 import { plansV2OpenTo } from "../config.js";
@@ -70,6 +70,23 @@ function reportUnknown(provider: BillingProvider, userId: string, price: string 
   });
 }
 
+/**
+ * Whether a Paddle subscription event is about something Klorn sells as a plan.
+ * An event about any other price changes nothing at all and is reported. A
+ * subscription the account already holds always counts, whatever its price: it
+ * was taken once, and a forgotten PADDLE_PRO_PRICE_IDS_OLD must not take the plan
+ * from somebody who pays.
+ */
+export function soldAsPlan(
+  holder: { id: string; paddleSubscriptionId: string | null },
+  event: { id?: string; items?: ReadonlyArray<{ price?: { id?: string } | null }> | null },
+): boolean {
+  if (event.id && holder.paddleSubscriptionId === event.id) return true;
+  if (planOfPaddleItems(event.items)) return true;
+  reportUnknown("paddle", holder.id, event.items?.[0]?.price?.id ?? null);
+  return false;
+}
+
 /** The billing fields an event is judged against. */
 export interface PayerRow {
   id: string;
@@ -99,8 +116,11 @@ export function planToGrant(opts: {
   stale?: boolean;
 }): SoldPlan | null {
   const { provider, user, sold } = opts;
-  if (!sold) reportUnknown(provider, user.id, opts.price);
-  if (!plansV2OpenTo(user.id)) return sold ?? "PRO";
+  const newPlans = plansV2OpenTo(user.id);
+  // Before the new plans only a subscription the account holds gets here unknown
+  // from Paddle (soldAsPlan), and it stays Pro: nothing to report.
+  if (!sold && (newPlans || provider !== "paddle")) reportUnknown(provider, user.id, opts.price);
+  if (!newPlans) return sold ?? "PRO";
   // The plan that was bought, never an entitlement. effective-tier: not a gate
   if (!sold || (opts.stale && PAID_PLANS.has(user.plan))) return null;
   // Two providers for one account: a renewal in the app store must not lower

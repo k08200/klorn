@@ -81,7 +81,20 @@ beforeEach(() => {
       });
     }
     if (pathname === "/transactions") {
-      return Response.json({ data: { checkout: { url: "https://pay.example.test" } } });
+      const id = body.items[0].price_id;
+      const price = {
+        id,
+        status: "active",
+        unit_price: {
+          amount: { pri_max: maxAmount, pri_extra: "1000" }[id as string] ?? "1999",
+          currency_code: "USD",
+        },
+        billing_cycle: id === "pri_extra" ? null : { interval: "month", frequency: 1 },
+        trial_period: null,
+      };
+      return Response.json({
+        data: { items: [{ price }], checkout: { url: "https://pay.example.test" } },
+      });
     }
     if (method === "PATCH" && refuse) {
       return Response.json({ error: { code: "payment_declined" } }, { status: 400 });
@@ -110,12 +123,21 @@ const subscribed = (plan: string) =>
 
 describe("checkout", () => {
   it.each([
-    ["PRO", "pri_pro"],
-    ["MAX", "pri_max"],
-  ])("sells %s at its own price", async (plan, price) => {
-    const res = await request("POST", "/checkout", { plan });
-    expect(res.json()).toEqual({ url: "https://pay.example.test" });
-    expect(calls[0].body).toMatchObject({ items: [{ price_id: price, quantity: 1 }] });
+    ["PRO", "pri_pro", 1999],
+    ["MAX", "pri_max", 4999],
+  ])("sells %s at its own price", async (plan, price, priceCents) => {
+    const res = await request("POST", "/checkout", { plan, priceCents });
+    expect(res.json()).toEqual({ url: "https://pay.example.test", priceCents });
+    expect(calls.find((c) => c.path === "/transactions")?.body).toMatchObject({
+      items: [{ price_id: price, quantity: 1 }],
+    });
+  });
+
+  it("opens no checkout for a price Paddle charges differently from the plan", async () => {
+    maxAmount = "4499";
+    const res = await request("POST", "/checkout", { plan: "MAX", priceCents: 4499 });
+    expect(res.statusCode).toBe(503);
+    expect(res.json().code).toBe("CHECKOUT_NOT_READY");
   });
 
   it.each([
@@ -133,8 +155,8 @@ describe("checkout", () => {
 
   it("never charges another Max price than the page showed", async () => {
     expect((await request("GET", "/status")).json()).toMatchObject({ maxPriceCents: 4999 });
-    const buy = () => request("POST", "/checkout", { plan: "MAX", shownCents: 4999 });
-    expect((await buy()).json()).toEqual({ url: "https://pay.example.test" });
+    const buy = () => request("POST", "/checkout", { plan: "MAX", priceCents: 4999 });
+    expect((await buy()).json()).toEqual({ url: "https://pay.example.test", priceCents: 4999 });
     maxAmount = "5999";
     calls.length = 0;
     const late = await buy();

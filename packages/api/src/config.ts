@@ -176,8 +176,8 @@ export function freeOwnSendOpenTo(userId: string): boolean {
 }
 
 // The plans of 31 Dec 2026 (docs/design/pricing-tiers.md): the weekly AI amounts per
-// plan, what Free includes and its weekly tastes (billing/plan-policy.ts), the
-// 14-day trial (billing/pro-trial.ts), Max, and strict plan mapping in the billing
+// plan, what Free includes and its weekly tastes (billing/plan-policy.ts), Max, and
+// strict plan mapping in the billing
 // webhooks. One switch, so the parts can never contradict each other. OFF by
 // default (repo doctrine), cohort-capable, read per call. It means nothing while
 // PAYWALL_ENABLED is off: everything is open then.
@@ -203,6 +203,18 @@ export function extraUsageOpenTo(userId: string): boolean {
 export const OWN_KEY_STATUS_FLAG = "OWN_KEY_STATUS_ENABLED";
 export function ownKeyStatusOpenTo(userId: string): boolean {
   return featureOpenTo(userId, [OWN_KEY_STATUS_FLAG]);
+}
+
+// Every account gets Pro once for PRO_TRIAL_DAYS days, without a card
+// (billing/pro-trial.ts). OFF by default, cohort-capable, read per call. It means
+// nothing while PAYWALL_ENABLED is off: everything is open then.
+export const PRO_TRIAL_FLAG = "PRO_TRIAL_ENABLED";
+export function proTrialOpenTo(userId: string): boolean {
+  return PAYWALL_ENABLED && PRO_TRIAL_DAYS > 0 && featureOpenTo(userId, [PRO_TRIAL_FLAG]);
+}
+/** Open to anyone at all: for work that is not about one user. */
+export function proTrialLive(): boolean {
+  return PAYWALL_ENABLED && PRO_TRIAL_DAYS > 0 && flagMode(PRO_TRIAL_FLAG) !== "off";
 }
 
 /** Which users a feature reaches: everyone, no one, or only these (the cohort). */
@@ -1440,15 +1452,15 @@ if (process.env.NODE_ENV === "production" && !PAYWALL_ENABLED) {
     "[PAYWALL] PAYWALL_ENABLED is not 'true' — all gated features are FREE. Set it at launch.",
   );
 }
-// Length of the card-required free trial granted by checkout (Stripe
-// trial_period_days). None: the price on sale since the plans of 31 Dec 2026 has no
-// trial on it, so no page may promise one.
+// A trial with a card, granted by the Stripe checkout (trial_period_days). None:
+// no price carries a trial, whoever comes to a checkout pays from that day on.
 export const TRIAL_DAYS = intEnv("TRIAL_DAYS", 0);
-// The trial of Pro without a card, once per account (billing/pro-trial.ts), only
-// with PLANS_V2_ENABLED. The checkout then has no trial of its own.
+// How long the one trial of Pro without a card runs (PRO_TRIAL_ENABLED above). The
+// only place for the number: every text takes it from here or from the end date.
+// The public pages are static, so .github/scripts/set-trial-length.mjs writes them.
 export const PRO_TRIAL_DAYS = intEnv("PRO_TRIAL_DAYS", 14);
 export function checkoutTrialDays(userId: string): number {
-  return plansV2OpenTo(userId) ? 0 : TRIAL_DAYS;
+  return proTrialOpenTo(userId) ? 0 : TRIAL_DAYS;
 }
 
 // ── Feedback adaptor ──────────────────────────────────────────────────
@@ -1483,8 +1495,12 @@ export const DAILY_COST_CAP_CENTS = intEnv("DAILY_COST_CAP_CENTS", 100);
 // the user is not entitled (free plan). This is the free tier's "daily N emails"
 // limit expressed as cost — ~10¢/day is roughly 50–100 gemini-flash
 // classifications, enough to feel Klorn sort + auto-handle your inbox before
-// the wall. Entitled users (paid/trial/admin) keep DAILY_COST_CAP_CENTS.
+// the wall. Entitled users (paid/admin) keep DAILY_COST_CAP_CENTS.
 export const FREE_DAILY_COST_CAP_CENTS = intEnv("FREE_DAILY_COST_CAP_CENTS", 10);
+
+// The same for an account in its trial of Pro (PRO_TRIAL_ENABLED): above Free, below
+// what a paying account may spend in a day.
+export const TRIAL_DAILY_COST_CAP_CENTS = intEnv("TRIAL_DAILY_COST_CAP_CENTS", 30);
 
 // Klorn Teams seat target (pricing-tiers.md: $0.80 / seat / day, POOLED across
 // the team). A seat holder's daily cap is the pool (seats x this) minus the

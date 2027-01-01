@@ -1,8 +1,8 @@
 /**
- * Starts the trial of Pro (pro-trial.ts) at the first /me while PLANS_V2_ENABLED is
+ * Starts the trial of Pro (pro-trial.ts) at the first /me while PRO_TRIAL_ENABLED is
  * open: for a new account right after sign-up, for a Free account that existed
  * before when its owner next opens Klorn. Nothing starts it for somebody who is
- * away, so nobody's 14 days run out unseen.
+ * away, so nobody's free days run out unseen.
  *
  * Once per account, and once per address: the address, brought to one spelling,
  * is kept as a keyed hash in TrialClaim, which outlives the account. Deleting an
@@ -13,11 +13,12 @@
 
 import { createHmac } from "node:crypto";
 import { resolveEffectiveJwtSecret } from "../auth.js";
-import { PRO_TRIAL_DAYS, plansV2OpenTo } from "../config.js";
+import { PRO_TRIAL_DAYS, proTrialOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { withSystem } from "../db-tenant.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { TRIAL_USED } from "./pro-trial.js";
+import { sendTrialBegunEmail } from "./trial-lifecycle.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -53,8 +54,7 @@ export interface TrialCandidate {
 function due(user: TrialCandidate): boolean {
   return (
     user.proTrialEndsAt === null &&
-    PRO_TRIAL_DAYS > 0 &&
-    plansV2OpenTo(user.id) &&
+    proTrialOpenTo(user.id) &&
     user.role !== "ADMIN" &&
     user.emailVerified
   );
@@ -84,8 +84,29 @@ export async function startTrialIfDue(
       skipDuplicates: true,
     });
     const value = count === 1 ? ends : TRIAL_USED;
+    if (count === 1) await askAgainBeforeSending(tx, user.id);
     await tx.user.update({ where: { id: user.id }, data: { proTrialEndsAt: value } });
     return value;
+  });
+}
+
+/**
+ * What lets Klorn send mail by itself outlives the plan that allowed it: auto mode
+ * and the automatic reply rules. Both start switched off, so that nobody is answered
+ * in the owner's name because of a yes from an earlier Pro. They can be switched on
+ * again at once. Whom the owner approved stays, and counts only once they are.
+ */
+async function askAgainBeforeSending(
+  tx: Parameters<Parameters<typeof withSystem>[0]>[0],
+  userId: string,
+): Promise<void> {
+  await tx.automationConfig.updateMany({
+    where: { userId, attentionMode: "AUTO" },
+    data: { attentionMode: "BASIC" },
+  });
+  await tx.emailRule.updateMany({
+    where: { userId, actionType: "AUTO_REPLY", isActive: true },
+    data: { isActive: false },
   });
 }
 
@@ -100,7 +121,12 @@ async function store(user: TrialCandidate, value: Date): Promise<Date> {
 /** startTrialIfDue for /me: a failure is reported and the account shows as it is. */
 export async function startTrialOrReport(user: TrialCandidate): Promise<Date | null> {
   try {
-    return await startTrialIfDue(user);
+    const endsAt = await startTrialIfDue(user);
+    // Begun by this very request: the mail goes out behind it, never in its way.
+    if (user.proTrialEndsAt === null && endsAt && endsAt > new Date()) {
+      void sendTrialBegunEmail(user.id, endsAt);
+    }
+    return endsAt;
   } catch (err) {
     logDbFailure("[BILLING] trial start failed", err, { ids: { userId: user.id } });
     captureDbFailure("[BILLING] trial start failed", err, {

@@ -58,7 +58,7 @@ model User {
   aiKeyFailingSince          DateTime?
   aiKeyFailure               String?
   aiKeyNoticeAt              DateTime?
-  /// When the one trial of Pro ends (billing/pro-trial.ts, PLANS_V2_ENABLED).
+  /// When the one trial of Pro ends (billing/pro-trial.ts, PRO_TRIAL_ENABLED).
   /// null = never had one; 1970 = used up without having run.
   proTrialEndsAt             DateTime?
   /// What is left of the extra usage the account bought, in US cents of AI at

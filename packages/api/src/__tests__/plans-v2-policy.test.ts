@@ -181,7 +181,7 @@ describe("what runs by itself", () => {
   it("summaries on arrival: on Free only of mail someone may wait for an answer to", async () => {
     const mail = (id: string, from: string) => ({
       ...{ id, from, subject: id, labels: [], priority: "NORMAL", linkedInboxAccountId: null },
-      ...{ body: `body of ${id}`, htmlBody: null, snippet: null },
+      ...{ body: `body of ${id}`, htmlBody: null, snippet: null, updatedAt: new Date(0) },
     });
     state.mails = [
       mail("news", "noreply@shop.example"),

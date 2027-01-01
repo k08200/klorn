@@ -29,8 +29,8 @@ import {
   formerProPrice,
   MAX_PRICE_WEB,
   maxPrice,
-  NEW_PRO_PRICE_WEB,
   PRO_PRICE_NATIVE,
+  PRO_PRICE_WEB,
 } from "../../../../lib/pricing";
 import { trialEndMoment } from "../../../../lib/trial-ending";
 import { PLANS_ANCHOR } from "../../../../lib/usage-person";
@@ -54,6 +54,8 @@ export interface PlanCardsProps {
   maxPriceCents: number | null;
   /** A checkout was just finished and its webhook is on its way: nothing may be bought twice. */
   waiting: boolean;
+  /** What the buy buttons say while a checkout opens or rests; null = they are free. */
+  opening: string | null;
   onBuy: (plan: "PRO" | "MAX", shownCents?: number) => void;
   onPortal: () => void;
   onChanged: () => Promise<void> | void;
@@ -130,7 +132,7 @@ function priceOf(card: PersonalPlan, native: boolean, maxPriceCents: number | nu
     return { price, struck: regular, heard: "" };
   }
   if (native) return { price: PRO_PRICE_NATIVE, struck: null, heard: "" };
-  return { price: NEW_PRO_PRICE_WEB, struck: formerProPrice(now), heard: "plans.priceWas" };
+  return { price: PRO_PRICE_WEB, struck: formerProPrice(now), heard: "plans.priceWas" };
 }
 
 function Price({
@@ -237,6 +239,7 @@ function CardAction({
   end,
   next,
   waiting,
+  opening,
   maxPriceCents,
   onBuy,
   onPortal,
@@ -270,12 +273,12 @@ function CardAction({
       variant={next ? "primary" : "secondary"}
       size="lg"
       className="min-h-12 w-full"
-      disabled={waiting}
+      disabled={waiting || opening !== null}
       onClick={() =>
         card === "MAX" ? onBuy(card, maxPrice(maxPriceCents, new Date()).cents) : onBuy(card)
       }
     >
-      {waiting ? t("billing.checkout.confirming") : t("plans.buy", { plan })}
+      {waiting ? t("billing.checkout.confirming") : (opening ?? t("plans.buy", { plan }))}
     </Button>
   );
 }

@@ -59,6 +59,8 @@ export const OLD_PRO_PRICES_ENV = "PADDLE_PRO_PRICE_IDS_OLD";
 
 /** What Pro cost before, on every price in PADDLE_PRO_PRICE_IDS_OLD. */
 export const OLD_PRO_PRICE_CENTS = 2999;
+/** The same as a mail says it. Only the former price ever had a trial, so a trial that ends is charged this. */
+export const OLD_PRO_PRICE = "$29.99";
 
 /**
  * Max is sold at its launch price until 1 April 2027, midnight US Pacific. From

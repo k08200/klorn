@@ -239,6 +239,7 @@ interface CallGate {
 export type DailyCostCapCode =
   | "DAILY_COST_CAP"
   | "DAILY_COST_CAP_FREE"
+  | "DAILY_COST_CAP_TRIAL"
   | "WEEKLY_COST_CAP"
   | "WEEKLY_COST_CAP_FREE"
   | "OWN_AI_LIMIT"
@@ -275,6 +276,10 @@ export const DAILY_COST_CAP_MESSAGE =
 export const DAILY_COST_CAP_UPGRADE_MESSAGE =
   "You've used today's free AI quota. It resets at 00:00 UTC. Upgrade to Pro for a higher daily limit.";
 
+/** In the trial of Pro: nothing to buy and no key to add, only the wait. */
+export const DAILY_COST_CAP_TRIAL_MESSAGE =
+  "The AI rests until tomorrow (00:00 UTC): you've used today's share of your free Pro days. Your mail goes on being sorted.";
+
 export function dailyCostCapMessageFor(freeCapApplied: boolean): string {
   return freeCapApplied ? DAILY_COST_CAP_UPGRADE_MESSAGE : DAILY_COST_CAP_MESSAGE;
 }
@@ -303,17 +308,21 @@ function ownLimitError(): DailyCostCapExceededError {
 
 /** The per-user cap refusal: message and code follow the limit that was reached. */
 function perUserCapError(
-  freeCapApplied: boolean,
+  gate: { freeCapApplied?: boolean; trialCapApplied?: boolean },
   period: "day" | "week" = "day",
 ): DailyCostCapExceededError {
+  const free = gate.freeCapApplied === true;
   if (period === "week") {
-    return freeCapApplied
+    return free
       ? new DailyCostCapExceededError(WEEKLY_COST_CAP_UPGRADE_MESSAGE, "WEEKLY_COST_CAP_FREE")
       : new DailyCostCapExceededError(WEEKLY_COST_CAP_MESSAGE, "WEEKLY_COST_CAP");
   }
+  if (gate.trialCapApplied) {
+    return new DailyCostCapExceededError(DAILY_COST_CAP_TRIAL_MESSAGE, "DAILY_COST_CAP_TRIAL");
+  }
   return new DailyCostCapExceededError(
-    dailyCostCapMessageFor(freeCapApplied),
-    freeCapApplied ? "DAILY_COST_CAP_FREE" : "DAILY_COST_CAP",
+    dailyCostCapMessageFor(free),
+    free ? "DAILY_COST_CAP_FREE" : "DAILY_COST_CAP",
   );
 }
 
@@ -371,7 +380,7 @@ async function enforceCostGates(
       // per-user and global pre-bills below are skipped for userKeyAvailable.
       if (userKeyAvailable) return { userKeyOnly: true, model };
       if (gate.ownLimitReached && !reserved) throw ownLimitError();
-      throw perUserCapError(gate.freeCapApplied === true, gate.period);
+      throw perUserCapError(gate, gate.period);
     }
     // Only sorting is let in past the user's own limit (cost-guard.ts linesFor).
     if (gate.ownLimitReached && !userKeyAvailable) served = economyModel(model);
@@ -394,7 +403,7 @@ async function enforceCostGates(
       });
       if (usage?.overCap) {
         if (usage.ownLimitReached) throw ownLimitError();
-        throw perUserCapError(gate.freeCapApplied === true, usage.period);
+        throw perUserCapError(gate, usage.period);
       }
     }
   }

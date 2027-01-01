@@ -13,6 +13,7 @@ import {
   planOfStoreProduct,
   planOfStripePrice,
   planToGrant,
+  soldAsPlan,
 } from "../billing/plan-by-price.js";
 import { forPlan } from "../billing/plan-words.js";
 import { stripe } from "../billing/stripe.js";
@@ -306,7 +307,7 @@ export async function webhookRoutes(app: FastifyInstance) {
           if (orphan === "retry") {
             return reply.code(503).send({ error: "Subscription cancel pending" });
           }
-        } else {
+        } else if (soldAsPlan(mapped, data)) {
           // paddleCustomerId and paddleSubscriptionId are both @unique. If
           // either id is currently recorded on a DIFFERENT account (a
           // subscription moved between accounts, or a mapping drift through

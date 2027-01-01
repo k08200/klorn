@@ -3,7 +3,7 @@
 -- "User"."proTrialEndsAt": when it ends; null = never had one. "TrialClaim": the
 -- addresses that had one, as keyed hashes (no address can be read from them), kept
 -- when the account is deleted so that signing up again gives no second trial.
--- Written only while PLANS_V2_ENABLED is on, which is off by default.
+-- Written only while PRO_TRIAL_ENABLED is on, which is off by default.
 --
 -- EXPAND ONLY: a nullable column without a default (no table rewrite) and a new,
 -- empty table nothing reads yet; the previous release never touches either. ALTER

@@ -7,6 +7,7 @@ import { AiModelCard } from "../../../../components/ai-model-card";
 import { AiShareCard } from "../../../../components/ai-share-card";
 import { PaddleLoader } from "../../../../components/paddle-loader";
 import { PAGE_SHELL } from "../../../../components/page-shell";
+import { ProWebPrice } from "../../../../components/pro-price";
 import { CardSkeleton } from "../../../../components/skeleton";
 import {
   SubscriptionManager,
@@ -28,27 +29,33 @@ import {
 import { useT } from "../../../../lib/i18n";
 import { isNativePlatform } from "../../../../lib/native/capacitor";
 import { PRO_PRICE_WEB } from "../../../../lib/pricing";
-import { startProCheckout } from "../../../../lib/pro-checkout";
 import {
   PLAN_ACTION_LABEL_KEYS,
   type PlanAction,
   planAction,
   toSubscriptionState,
 } from "../../../../lib/subscription";
+import { trialEndDay, trialEndMoment } from "../../../../lib/trial-ending";
 import { MODEL_ANCHOR } from "../../../../lib/usage-person";
 import { useAiShare } from "../../../../lib/use-ai-share";
 import { useBillingReturn } from "../../../../lib/use-billing-return";
+import { useProCheckout } from "../../../../lib/use-pro-checkout";
+import { useDisplayTimeZone } from "../../../../lib/use-time-zone";
 import { PLAN_BILLING_ANCHOR, PLAN_USAGE_ANCHOR } from "../../sections";
 import { PlanAnswers, PlanCards, TrialLine } from "./plans-v2";
+
+/** The plan as the cards below call it. */
+function planName({ plan, planName }: BillingStatus, t: (key: string) => string): string {
+  if (plan === "FREE") return t("billing.plan.free.name");
+  if (plan === "TEAM" || plan === "ENTERPRISE") return t("billing.plan.enterprise.name");
+  return planName;
+}
 
 interface BillingStatus {
   plan: string;
   planName: string;
-  // The API also sends messageLimit / tokenLimit. Nothing enforces them (the
-  // real bound is the daily AI allowance, api billing/cost-guard.ts), so the
-  // page shows what was used and no limit.
-  messageCount: number;
-  tokenUsage: number;
+  // The API also sends counts of messages and tokens, and limits nobody enforces:
+  // none of it says anything to a person, so the page leaves it out.
   estimatedCost: number;
   stripeId: string | null;
   /** True when the account has a Paddle customer record (manageable via portal). */
@@ -82,12 +89,6 @@ interface BillingStatus {
  * ~30 s schedule ran out first. The trial button stays hidden in all three.
  */
 type CheckoutConfirm = "idle" | "pending" | "confirmed" | "slow";
-
-function formatTokens(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(0)}K`;
-  return String(n);
-}
 
 /** Round to cents; sub-cent spend reads "< $0.01" instead of a noisy $0.0001. */
 function formatUsd(amount: number): string {
@@ -209,25 +210,15 @@ function BillingContent({ embedded }: { embedded: boolean }) {
     return () => cancelPoll.current?.();
   }, [checkoutReturn, confirmCheckout]);
 
-  async function handleUpgrade(plan: "PRO" | "MAX" = "PRO", shownCents?: number) {
-    const outcome = await startProCheckout(plan, shownCents);
-    if (outcome === "navigating") return;
-    if (outcome === "alreadySubscribed") {
-      // This page was showing a stale state: show the subscription instead.
-      toast(t("billing.error.alreadySubscribed"), "info");
-      void loadStatus();
-      return;
-    }
-    if (outcome === "priceChanged") {
-      // The page was open while the price changed: show the new one first.
-      toast(t("billing.error.priceChanged"), "info");
-      void loadStatus();
-      return;
-    }
-    if (outcome === "external") toast(t("billing.external.checkoutOpened"), "info");
-    if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
-    if (outcome === "failed") toast(t("billing.error.checkoutFailed"), "error");
-  }
+  // A stale page: show the subscription, or the new price, instead.
+  const checkout = useProCheckout(() => void loadStatus());
+  const timeZone = useDisplayTimeZone();
+  const freeUntil = status?.proTrialEndsAt
+    ? trialEndMoment(status.proTrialEndsAt, locale, timeZone)
+    : null;
+  const freeUntilDay = status?.proTrialEndsAt
+    ? trialEndDay(status.proTrialEndsAt, locale, timeZone)
+    : null;
 
   async function openPortal() {
     if (portalBusy) return;
@@ -319,7 +310,9 @@ function BillingContent({ embedded }: { embedded: boolean }) {
                 {t("billing.currentPlan")}
               </p>
               <p className="mt-1 text-role-title text-ink">
-                {status.planName === "Free" ? t("billing.plan.free.name") : status.planName}
+                {freeUntilDay
+                  ? t("billing.trialPlan", { date: freeUntilDay })
+                  : planName(status, t)}
               </p>
               <SubscriptionStatusLine state={toSubscriptionState(status)} />
               {!aiShare.person && <TrialLine endsAt={status.proTrialEndsAt ?? null} />}
@@ -330,26 +323,8 @@ function BillingContent({ embedded }: { embedded: boolean }) {
             <SubscriptionManager state={toSubscriptionState(status)} onChanged={loadStatus} />
           </div>
 
-          {/* Usage so far this month, with no limit: the plan's monthly
-              decision/token figures were never enforced. What does bound AI
-              use is the daily allowance (api billing/cost-guard.ts), which no
-              endpoint reports yet. */}
           {!newPlans && (
             <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-role-body text-ink-2">
-              <span>
-                {t("billing.decisions")}{" "}
-                <span className="font-medium text-ink tabular-nums">
-                  {status.messageCount.toLocaleString()}
-                </span>
-              </span>
-              {plainUsage && (
-                <span>
-                  {t("billing.tokens")}{" "}
-                  <span className="font-medium text-ink tabular-nums">
-                    {formatTokens(status.tokenUsage)}
-                  </span>
-                </span>
-              )}
               {plainUsage && status.estimatedCost > 0 && (
                 <span className="tabular-nums">
                   {t("billing.aboutCostThisMonth", { amount: formatUsd(status.estimatedCost) })}
@@ -395,7 +370,8 @@ function BillingContent({ embedded }: { embedded: boolean }) {
           trialEndsAt={status.proTrialEndsAt ?? null}
           maxPriceCents={status.maxPriceCents ?? null}
           waiting={awaitingCheckout}
-          onBuy={(plan, shownCents) => void handleUpgrade(plan, shownCents)}
+          opening={checkout.busy ? checkout.busyLabel : null}
+          onBuy={(plan, shownCents) => void checkout.start(plan, shownCents)}
           onPortal={() => void openPortal()}
           onChanged={async () => {
             await loadStatus();
@@ -408,7 +384,8 @@ function BillingContent({ embedded }: { embedded: boolean }) {
         <>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {BILLING_PLANS.map((plan) => {
-              const isCurrent = status?.plan === plan.key;
+              // In the free days of Pro neither card is "the" plan: Pro says until when.
+              const isCurrent = !freeUntil && status?.plan === plan.key;
               return (
                 <div
                   key={plan.key}
@@ -427,7 +404,13 @@ function BillingContent({ embedded }: { embedded: boolean }) {
                   )}
                   <p className="mb-1 text-role-head text-ink">{t(plan.nameKey)}</p>
                   <p className="mb-1 text-role-title text-ink tabular-nums">
-                    {plan.priceKey ? t(plan.priceKey) : plan.price}
+                    {plan.priceKey ? (
+                      t(plan.priceKey)
+                    ) : plan.key === "PRO" ? (
+                      <ProWebPrice />
+                    ) : (
+                      plan.price
+                    )}
                     <span className="text-role-body text-ink-2">
                       {plan.periodKey ? t(plan.periodKey) : ""}
                     </span>
@@ -435,9 +418,9 @@ function BillingContent({ embedded }: { embedded: boolean }) {
                   {plan.limitKey && (
                     <p className="mb-1 text-role-body text-ink-2">{t(plan.limitKey)}</p>
                   )}
-                  {plan.trialNoteKey ? (
+                  {plan.key === "PRO" && freeUntil ? (
                     <p className="mb-4 text-role-caption font-medium text-state-ok-ink">
-                      {t(plan.trialNoteKey)}
+                      {t("billing.trial.note", { time: freeUntil })}
                     </p>
                   ) : (
                     <div className="mb-4" />
@@ -495,8 +478,12 @@ function BillingContent({ embedded }: { embedded: boolean }) {
                     // trial button until we know. Same height keeps the card still.
                     <div aria-hidden="true" className="min-h-11" />
                   ) : action === "startTrial" ? (
-                    <Button variant="primary" onClick={() => void handleUpgrade()}>
-                      {t(PLAN_ACTION_LABEL_KEYS.startTrial)}
+                    <Button
+                      variant="primary"
+                      disabled={checkout.busy}
+                      onClick={() => void checkout.start()}
+                    >
+                      {checkout.busy ? checkout.busyLabel : t(PLAN_ACTION_LABEL_KEYS.startTrial)}
                     </Button>
                   ) : hasPortal ? (
                     <Button variant="primary" onClick={openPortal} disabled={portalBusy}>
@@ -510,7 +497,11 @@ function BillingContent({ embedded }: { embedded: boolean }) {
             })}
           </div>
 
-          <PlanDetails embedded={embedded} freeOwnSend={status?.freeOwnSend === true} />
+          <PlanDetails
+            embedded={embedded}
+            freeOwnSend={status?.freeOwnSend === true}
+            onTrial={freeUntil !== null}
+          />
         </>
       )}
     </div>
@@ -562,17 +553,28 @@ function DetailedUsageLink({ embedded }: { embedded: boolean }) {
  * Factual plan/trial explanations under the cards. Copy rules: measured
  * claims only, numbers must match the Paddle price configuration and the
  * plan cards (lib/billing-plans.ts) — no marketing language. Keys resolve via t() in
- * PlanDetails; the trial answer interpolates PRO_PRICE_WEB as {price}.
+ * PlanDetails; the answers interpolate PRO_PRICE_WEB as {price}.
  */
 const PLAN_FAQ = [
-  { qKey: "billing.faq.trial.q", aKey: "billing.faq.trial.a" },
+  { qKey: "billing.faq.charge.q", aKey: "billing.faq.charge.a" },
   { qKey: "billing.faq.freeVsPro.q", aKey: "billing.faq.freeVsPro.a" },
   { qKey: "billing.faq.enterprise.q", aKey: "billing.faq.enterprise.a" },
   { qKey: "billing.faq.manage.q", aKey: "billing.faq.manage.a" },
   { qKey: "billing.faq.paymentMethods.q", aKey: "billing.faq.paymentMethods.a" },
 ];
 
-function PlanDetails({ embedded, freeOwnSend }: { embedded: boolean; freeOwnSend: boolean }) {
+/** Only while the free days of Pro run. */
+const TRIAL_FAQ = { qKey: "billing.faq.trialEnd.q", aKey: "billing.faq.trialEnd.a" };
+
+function PlanDetails({
+  embedded,
+  freeOwnSend,
+  onTrial,
+}: {
+  embedded: boolean;
+  freeOwnSend: boolean;
+  onTrial: boolean;
+}) {
   const { t } = useT();
   // One level under the billing heading: h2 on /billing, h3 in Settings.
   const Heading = embedded ? "h3" : "h2";
@@ -582,7 +584,7 @@ function PlanDetails({ embedded, freeOwnSend }: { embedded: boolean; freeOwnSend
         {t("billing.planDetailsHeading")}
       </Heading>
       <dl className="space-y-4">
-        {PLAN_FAQ.map((item) => (
+        {(onTrial ? [TRIAL_FAQ, ...PLAN_FAQ] : PLAN_FAQ).map((item) => (
           <div
             key={item.qKey}
             className="panel-elevated rounded-card border border-hairline bg-surface-panel p-5"

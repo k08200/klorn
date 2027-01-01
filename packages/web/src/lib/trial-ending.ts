@@ -65,11 +65,6 @@ export function trialNoticeId(notice: TrialEnding): string {
   return notice.begun ? `begun:${notice.endsAt}` : notice.endsAt;
 }
 
-/** Whole days left of a trial, the last one counted as 1; 0 once it is over. */
-export function trialDaysLeft(endsAt: string, now: Date): number {
-  return Math.max(0, Math.ceil((Date.parse(endsAt) - now.getTime()) / 86_400_000)) || 0;
-}
-
 /**
  * The banner's second line. A renewing trial names the web price Paddle will
  * charge — except inside the native app, which names no web price and no
@@ -99,6 +94,18 @@ export function markTrialBannerDismissed(userId: string, noticeId: string): void
     localStorage.setItem(DISMISSED_PREFIX + userId, noticeId);
   } catch {
     // Storage unavailable: the dismissal holds for this page view only.
+  }
+}
+
+/** "January 15", the day the free days end, in the reader's language and time zone. */
+export function trialEndDay(endsAt: string, locale: string, timeZone: string): string | null {
+  const at = new Date(endsAt);
+  if (Number.isNaN(at.getTime())) return null;
+  const day = { month: "long", day: "numeric" } as const;
+  try {
+    return at.toLocaleDateString(locale, { ...day, timeZone });
+  } catch {
+    return at.toLocaleDateString(locale, { ...day, timeZone: "UTC" });
   }
 }
 

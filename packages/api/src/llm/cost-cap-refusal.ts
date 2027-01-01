@@ -4,6 +4,7 @@ import type { DailyCostCapCode } from "./openai.js";
 const CODES: Readonly<Record<DailyCostCapCode, true>> = {
   DAILY_COST_CAP: true,
   DAILY_COST_CAP_FREE: true,
+  DAILY_COST_CAP_TRIAL: true,
   WEEKLY_COST_CAP: true,
   WEEKLY_COST_CAP_FREE: true,
   OWN_AI_LIMIT: true,

@@ -42,7 +42,7 @@ export async function extraUsageCheckoutUrl(user: { id: string; email: string })
   return createPaddleCheckout({
     userId: user.id,
     email: user.email,
-    priceId: planPriceId("extra") ?? undefined,
+    sell: "extra",
     kind: EXTRA_USAGE_KIND,
   });
 }

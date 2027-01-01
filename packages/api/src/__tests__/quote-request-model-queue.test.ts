@@ -60,6 +60,7 @@ import {
   modelReadSettled,
   modelReadsWanted,
   queueModelReads,
+  READS_KEPT_FOR_NEW,
   readCustomerRequestFor,
   resetQuoteRequestModelReads,
   SEARCH_EVERY_MS,
@@ -200,7 +201,7 @@ describe("the quote-request model read", () => {
     await vi.advanceTimersByTimeAsync(BUSY_RETRY_MS);
     expect(readMail("m1")).toMatchObject({ byModel: true });
     vi.setSystemTime(Date.now() + 120_000);
-    expect(modelReadsWanted(USER)).toBe(MAX_READS_PER_DAY - 1);
+    expect(modelReadsWanted(USER).all).toBe(MAX_READS_PER_DAY - 1);
   });
 
   it("runs one read at a time", async () => {
@@ -240,7 +241,7 @@ describe("the quote-request model read", () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(mocks.money).toHaveBeenCalledTimes(1);
     expect(complete).not.toHaveBeenCalled();
-    expect(modelReadsWanted(USER)).toBe(0);
+    expect(modelReadsWanted(USER).all).toBe(0);
     // The mail is not blamed: it is looked for again after the rest.
     expect(modelReadSettled(USER, "m0")).toBe(false);
   });
@@ -264,7 +265,7 @@ describe("the quote-request model read", () => {
 
     const after = model(no);
     await start(after);
-    expect(modelReadsWanted(USER)).toBe(0);
+    expect(modelReadsWanted(USER).all).toBe(0);
     queueModelReads(USER, [mail("one-more")]);
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(after).not.toHaveBeenCalled();
@@ -280,7 +281,7 @@ describe("the quote-request model read", () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
     expect(complete).toHaveBeenCalledTimes(2);
     expect(readMail("m0")).toBeNull();
-    expect(modelReadsWanted(USER)).toBe(0);
+    expect(modelReadsWanted(USER).all).toBe(0);
     expect(mocks.stored).toHaveLength(0);
   });
 
@@ -294,7 +295,7 @@ describe("the quote-request model read", () => {
     const bad = { ...mail("bad"), subject: "Bad" };
     /** One search: what Today would hand over, the bad mail first. */
     const search = async (...ids: string[]) => {
-      expect(modelReadsWanted(USER)).toBeGreaterThan(0);
+      expect(modelReadsWanted(USER).all).toBeGreaterThan(0);
       queueModelReads(
         USER,
         [bad, ...ids.map(mail)].filter(({ id }) => !modelReadSettled(USER, id)),
@@ -312,7 +313,7 @@ describe("the quote-request model read", () => {
     expect(complete).toHaveBeenCalledTimes(4);
     // Tried again the next day.
     vi.setSystemTime(new Date("2026-12-08T00:01:00Z"));
-    expect(modelReadsWanted(USER)).toBe(MAX_READS_PER_DAY);
+    expect(modelReadsWanted(USER).all).toBe(MAX_READS_PER_DAY);
     expect(modelReadSettled(USER, "bad")).toBe(false);
   });
 
@@ -324,7 +325,7 @@ describe("the quote-request model read", () => {
     /** One Today load: hands over what is still unread, newest first, as the search does. */
     const load = async () => {
       vi.setSystemTime(Date.now() + SEARCH_EVERY_MS);
-      const room = modelReadsWanted(USER);
+      const room = modelReadsWanted(USER).all;
       const before = complete.mock.calls.length;
       const unread = backlog.filter(({ id }) => !modelReadSettled(USER, id)).slice(0, room);
       queueModelReads(USER, unread);
@@ -406,7 +407,7 @@ describe("the quote-request model read", () => {
     const complete = model(yes);
     await start(complete, "other");
     queueModelReads("other", [mail("m1")]);
-    expect(modelReadsWanted("other")).toBe(0);
+    expect(modelReadsWanted("other").all).toBe(0);
     expect(mocks.findEvents).not.toHaveBeenCalled();
     expect(complete).not.toHaveBeenCalled();
     expect(readMail("m1", "other")).toBeNull();
@@ -470,9 +471,91 @@ describe("the quote-request model read", () => {
     const complete = model(yes);
     await start(complete);
     queueModelReads(USER, [mail("m1")]);
-    expect(modelReadsWanted(USER)).toBe(0);
+    expect(modelReadsWanted(USER).all).toBe(0);
     expect(complete).not.toHaveBeenCalled();
     await loadModelReads(USER);
-    expect(modelReadsWanted(USER)).toBe(MAX_READS_PER_DAY);
+    expect(modelReadsWanted(USER).all).toBe(MAX_READS_PER_DAY);
+  });
+});
+
+describe("the part of the day kept for new mail", () => {
+  const NOW = new Date("2026-12-07T15:00:00Z");
+  const HOUR = 3_600_000;
+  const OLD_ROOM = MAX_READS_PER_DAY - READS_KEPT_FOR_NEW;
+  const from = (prefix: string, n: number, ageHours: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      ...mail(`${prefix}${i}`),
+      receivedAt: new Date(Date.now() - ageHours * HOUR),
+    }));
+  const read = async (complete: { mock: { calls: unknown[] } }, calls: number) => {
+    await vi.waitFor(() => expect(complete.mock.calls).toHaveLength(calls));
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(complete.mock.calls).toHaveLength(calls);
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+  });
+
+  it("leaves room for a request that comes after a mailbox full of old mail", async () => {
+    const complete = model(yes);
+    await start(complete);
+    expect(modelReadsWanted(USER)).toEqual({ all: MAX_READS_PER_DAY, old: OLD_ROOM });
+    queueModelReads(USER, from("old", MAX_READS_PER_DAY, 48));
+    await read(complete, OLD_ROOM);
+
+    vi.setSystemTime(Date.now() + SEARCH_EVERY_MS);
+    expect(modelReadsWanted(USER)).toEqual({ all: READS_KEPT_FOR_NEW, old: 0 });
+    queueModelReads(USER, from("new", 1, 0));
+    await read(complete, OLD_ROOM + 1);
+    expect(modelReadRequestIds(USER)[0]).toBe("new0");
+  });
+
+  it("reads a new mail before the old ones that wait already", async () => {
+    let free = () => {};
+    const first = new Promise<void>((resolve) => {
+      free = resolve;
+    });
+    const complete = vi.fn(async (..._args: unknown[]) => {
+      if (complete.mock.calls.length === 1) await first;
+      return { choices: [{ message: { content: yes } }] };
+    });
+    await start(complete);
+    queueModelReads(USER, from("old", 5, 48));
+    await vi.waitFor(() => expect(complete).toHaveBeenCalledTimes(1));
+    vi.setSystemTime(Date.now() + SEARCH_EVERY_MS);
+    // Only new ones are looked for while mails wait.
+    expect(modelReadsWanted(USER)).toEqual({ all: MAX_READS_PER_DAY - 6, old: 0 });
+    queueModelReads(USER, from("new", 1, 0));
+    free();
+    await read(complete, 6);
+    expect(modelReadRequestIds(USER).toReversed().slice(0, 2)).toEqual(["old0", "new0"]);
+  });
+
+  it("lets new mail use what older mail left", async () => {
+    const complete = model(no);
+    await start(complete);
+    queueModelReads(USER, from("new", MAX_READS_PER_DAY, 1));
+    await read(complete, MAX_READS_PER_DAY);
+  });
+
+  it("gives the rest to older mail in the last hour of the day", async () => {
+    const complete = model(no);
+    await start(complete);
+    queueModelReads(USER, from("old", MAX_READS_PER_DAY, 48));
+    await read(complete, OLD_ROOM);
+    vi.setSystemTime(new Date("2026-12-07T23:00:00Z"));
+    expect(modelReadsWanted(USER)).toEqual({ all: READS_KEPT_FOR_NEW, old: READS_KEPT_FOR_NEW });
+    queueModelReads(USER, from("rest", READS_KEPT_FOR_NEW + 5, 48));
+    await read(complete, MAX_READS_PER_DAY);
+  });
+
+  it("knows after a restart how many old ones were read, and says no more of them", async () => {
+    await start(model(no));
+    queueModelReads(USER, [...from("old", 3, 48), ...from("new", 2, 1)]);
+    await vi.waitFor(() => expect(mocks.stored).toHaveLength(5));
+    expect(mocks.stored.filter(({ meta }) => meta.old === true)).toHaveLength(3);
+    expect(JSON.stringify(mocks.stored)).not.toContain("receivedAt");
+    await start(model(no));
+    expect(modelReadsWanted(USER)).toEqual({ all: MAX_READS_PER_DAY - 5, old: OLD_ROOM - 3 });
   });
 });

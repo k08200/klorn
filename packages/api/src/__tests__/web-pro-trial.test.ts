@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   freeTrialBegun,
   freeTrialEndingSoon,
-  trialDaysLeft,
+  trialEndDay,
   trialEndingBodyKey,
   trialNoticeId,
 } from "../../../web/src/lib/trial-ending.js";
@@ -26,7 +26,7 @@ describe("the end of the trial without a card", () => {
   });
 
   it("is announced once when it begins, and the end is a notice of its own", () => {
-    const begun = freeTrialBegun(inHours(14 * 24), NOW);
+    const begun = freeTrialBegun(inHours(200), NOW);
     expect(begun && trialEndingBodyKey(begun, false)).toBe("proMoment.trialBegun.body");
     expect(freeTrialBegun(inHours(48), NOW)).toBeNull();
     for (const none of [null, undefined, "nonsense", inHours(-1)]) {
@@ -36,10 +36,11 @@ describe("the end of the trial without a card", () => {
     expect(begun && trialNoticeId(begun)).not.toBe(ending && trialNoticeId(ending));
   });
 
-  it("counts the last day as one", () => {
-    expect(trialDaysLeft(inHours(14 * 24), NOW)).toBe(14);
-    expect(trialDaysLeft(inHours(1), NOW)).toBe(1);
-    expect(trialDaysLeft(inHours(-1), NOW)).toBe(0);
-    expect(trialDaysLeft("nonsense", NOW)).toBe(0);
+  it("names the last day in the reader's own zone", () => {
+    const end = "2027-01-14T20:00:00.000Z";
+    expect(trialEndDay(end, "ko-KR", "Asia/Seoul")).toBe("1월 15일");
+    expect(trialEndDay(end, "en-US", "America/New_York")).toBe("January 14");
+    expect(trialEndDay(end, "en-US", "Not/AZone")).toBe("January 14");
+    expect(trialEndDay("nonsense", "en-US", "UTC")).toBeNull();
   });
 });

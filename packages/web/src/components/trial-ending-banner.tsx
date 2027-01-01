@@ -16,7 +16,7 @@ import { useEffect, useId, useState } from "react";
 import { useAuth } from "../lib/auth";
 import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
-import { PRO_PRICE_WEB } from "../lib/pricing";
+import { FORMER_PRO_PRICE } from "../lib/pricing";
 import {
   freeTrialBegun,
   freeTrialEndingSoon,
@@ -69,14 +69,15 @@ export function TrialEndingBanner({ className = "" }: { className?: string }) {
         {trialNoticeTitle(ending, time, t)}
       </h2>
       <p className="mt-1 text-role-meta text-ink">
-        {t(trialEndingBodyKey(ending, isNativePlatform()), { price: PRO_PRICE_WEB })}
+        {/* Only the former price had a trial at Paddle, so a trial that renews is charged it. */}
+        {t(trialEndingBodyKey(ending, isNativePlatform()), { price: FORMER_PRO_PRICE })}
       </p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/billing"
           className="focus-ring inline-flex min-h-11 items-center rounded-control text-role-label text-accent-deep underline"
         >
-          {t(ending.free ? "taste.seePro" : "proMoment.trialEnding.manage")}
+          {t(ending.free ? "proOffer.seePro" : "proMoment.trialEnding.manage")}
         </Link>
         <Button variant="ghost" size="lg" onClick={dismiss}>
           {t("common.dismiss")}

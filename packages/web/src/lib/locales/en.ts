@@ -1482,20 +1482,24 @@ const en: Record<string, string> = {
   "billing.subscriptionActive": "Subscription is active.",
   "billing.checkoutCanceled": "Checkout was canceled.",
   "billing.currentPlan": "Current plan",
+  "billing.trialPlan": "Pro, free until {date}",
   "billing.aboutCostThisMonth": "About {amount} this month",
   "billing.manageSubscription": "Manage subscription",
-  "billing.decisions": "Chat messages",
-  "billing.tokens": "Tokens",
   "billing.viewDetailedUsage": "View detailed usage",
   "billing.recommended": "Recommended",
   "billing.includedWithEveryPlan": "Included with every plan",
   "billing.contactSales": "Contact us",
+  "billing.getPro": "Get Pro",
+  "billing.checkout.notReady":
+    "The checkout is being updated. Nothing was charged. Please reload the page and try again in a few minutes.",
+  "billing.checkout.later": "Try again in a few minutes",
+  "billing.priceWas": "Was {price}, now",
+  "billing.trial.note":
+    "Free for you until {time}. If you get Pro before then, the monthly price starts that day.",
   "billing.subscriptionComingSoon": "Subscription coming soon",
-  "billing.startTrial": "Get Pro",
   "billing.planDetailsHeading": "Plan details",
   "billing.error.loadStatus": "Could not load billing status.",
   "billing.error.unsafeRedirect": "Unsafe billing redirect URL.",
-  "billing.error.checkoutFailed": "Could not create checkout session.",
   "billing.error.portalFailed": "Could not open billing portal.",
   "billing.external.checkoutOpened":
     "Checkout opened in your browser. Come back here when you're done.",
@@ -1539,31 +1543,32 @@ const en: Record<string, string> = {
   "billing.toast.resumed": "Subscription resumed — billing continues as before.",
   "billing.error.resumeFailed": "Could not resume the subscription. Please try again.",
   "billing.plan.free.name": "Free",
-  "billing.plan.free.limit": "A daily AI allowance (resets 00:00 UTC)",
+  "billing.plan.free.limit": "AI use that starts afresh every day",
   "billing.plan.free.feature.oneAccount": "First mail account on any provider",
-  "billing.plan.free.feature.briefings": "Daily briefings and mail triage",
+  "billing.plan.free.feature.briefings": "Morning briefing and sorted mail",
   "billing.plan.free.feature.mailCalendar": "Mail and calendar reading",
   "billing.plan.free.feature.tasksMemory": "Tasks and memory",
   "billing.plan.free.feature.ownMail": "Send your own mail",
   "billing.plan.pro.name": "Pro",
   "billing.plan.pro.period": "/mo",
-  "billing.plan.pro.trialNote": "You pay from today. Cancel anytime, in the app.",
-  "billing.plan.pro.limit": "A higher daily AI allowance (resets 00:00 UTC)",
+  "billing.plan.pro.limit": "More AI use every day",
   "billing.plan.pro.feature.everythingFree": "Everything in Free, plus:",
   "billing.plan.pro.feature.replyDrafts": "Reply drafts you approve and send",
   "billing.plan.pro.feature.moreAccounts": "More than one mail account",
   "billing.plan.pro.feature.aiBudget": "A larger daily AI budget",
   "billing.plan.pro.feature.byok": "Bring your own AI key",
   "billing.plan.enterprise.name": "For companies",
-  "billing.plan.enterprise.price": "Let's talk",
+  "billing.plan.enterprise.price": "Contact us by email",
   "billing.plan.enterprise.feature.everythingPro": "Everything in Pro, for each person",
   "billing.plan.enterprise.feature.selfHost": "Run it on your own servers, under AGPL-3.0",
-  "billing.faq.trial.q": "When do I pay?",
-  "billing.faq.trial.a":
-    'Pro costs {price} a month from the day you start it. Cancel anytime from "Manage subscription": you keep Pro until the end of the month you paid for.',
+  "billing.faq.charge.q": "When do I pay?",
+  "billing.faq.charge.a": "{price} on the day you get Pro, then once a month until you cancel.",
+  "billing.faq.trialEnd.q": "What happens when my free days of Pro end?",
+  "billing.faq.trialEnd.a":
+    "Nothing is charged, and you never gave a card. Your account becomes Free by itself. Klorn goes on sorting your mail and writing the morning briefing; reply drafts and automatic replies stop. Nothing is deleted.",
   "billing.faq.freeVsPro.q": "What is the difference between Free and Pro?",
   "billing.faq.freeVsPro.a":
-    "Free sorts and explains: Klorn sorts the mail of one mail account on any provider into lanes with the reason on every message, writes the morning briefing, reads your calendar, and answers in the assistant, within a daily AI allowance that resets at 00:00 UTC. Pro adds the parts with a real AI bill behind them: reply drafts you approve and send, more than one mail account, a larger daily AI budget, and your own AI key.",
+    "Free sorts and explains: Klorn sorts the mail of one mail account on any provider with the reason on every message, writes the morning briefing, reads your calendar, and answers in the assistant, within a daily amount of AI that starts afresh every day. Pro adds the parts with a real AI bill behind them: reply drafts you approve and send, more than one mail account, a larger daily AI budget, and your own AI key.",
   "billing.faq.freeVsPro.ownMail":
     "Free also sends the mail you write yourself, to up to 50 people in 24 hours.",
   "billing.faq.enterprise.q": "What do companies get?",
@@ -2409,18 +2414,17 @@ const en: Record<string, string> = {
     "You've used this week's free AI limit. Settings → Plan & usage shows when it starts afresh.",
   "weeklyCap.paid":
     "You've used this week's AI limit. Settings → Plan & usage shows when it starts afresh.",
-  "dailyCap.free": "You've used today's free AI allowance. It resets at 00:00 UTC.",
+  "dailyCap.free": "You've used today's free AI. It starts again at {time}.",
+  "dailyCap.trial":
+    "The AI rests until tomorrow: today's share of your free Pro days is used up. Your mail goes on being sorted.",
   "dailyCap.paid":
-    "You've used today's AI allowance. It resets at 00:00 UTC, or you can add your own model key in Settings.",
+    "You've used today's AI. It starts again at {time}. To go on right now, add your own AI key in Settings.",
   "proMoment.aiAllowance.title": "Today's free AI allowance is used up",
   "proMoment.aiAllowance.body":
     "AI features such as the assistant and summaries pause until {time}. Pro has a larger daily AI budget.",
   "proMoment.aiAllowance.bodyNoTime":
-    "AI features such as the assistant and summaries pause until the allowance resets at 00:00 UTC. Pro has a larger daily AI budget.",
-  "proOffer.trialLine":
-    "Pro is {price}/month after a {days}-day free trial. Cancel before the trial ends and you pay nothing.",
+    "AI features such as the assistant and summaries start again tomorrow. Pro has more AI use every day.",
   "proOffer.priceLine": "Pro is {price}/month. Cancel anytime.",
-  "proOffer.startTrial": "Start {days}-day free trial",
   "proOffer.starting": "Opening checkout…",
   "proOffer.seePro": "See what Pro adds",
   "proOffer.draftReply": "Draft reply · Pro",
@@ -2434,7 +2438,7 @@ const en: Record<string, string> = {
   "proMoment.trialEnding.cancelled":
     "Your cancellation is set: Pro features stop then and you won't be charged.",
   "proMoment.trialBegun.title": "You have Pro free until {time}",
-  "proMoment.trialBegun.titleNoTime": "You have Pro free for 14 days",
+  "proMoment.trialBegun.titleNoTime": "You have Pro free for now",
   "proMoment.trialBegun.body":
     "Every account gets this once. No card is needed and nothing is charged. After that your account is Free again.",
   "proMoment.trialEnding.free":
@@ -3145,7 +3149,6 @@ const en: Record<string, string> = {
   "subscription.title": "Subscription",
   "subscription.active": "Active — thanks for supporting Klorn.",
   "subscription.restore": "Restore purchase",
-  "subscription.trialTerms": "{price}/month. Cancel anytime.",
   "subscription.starting": "Starting...",
   "subscription.toast.checkoutFailed": "Could not start checkout. Please try again.",
   "subscription.toast.unavailable": "Subscriptions aren't available right now.",
@@ -3154,7 +3157,6 @@ const en: Record<string, string> = {
   "paywall.title": "Get Klorn Pro",
   "paywall.body":
     "Klorn Pro is your AI email firewall — it sorts what reaches you. Mail Klorn sends waits for your approval, unless you turn on automatic replies.",
-  "paywall.startTrial": "Get Pro",
   "paywall.refunds": "Refunds",
   "paywall.valueProp.interrupt": "Only get interrupted by mail that actually matters",
   "paywall.valueProp.noise":
@@ -3719,7 +3721,7 @@ const en: Record<string, string> = {
   "briefingPage.delivery.settings": "Settings",
   "todayActions.loading": "Loading today's activity…",
   "todayActions.title": "What Klorn did today",
-  "todayActions.since": "Since UTC midnight",
+  "todayActions.since": "Since {time}",
   "todayActions.idle":
     "Nothing to decide and nothing to run yet today. When a mail sync or decision card lands, a summary appears here.",
   "todayActions.stat.executed": "Executed",
@@ -5255,7 +5257,8 @@ const en: Record<string, string> = {
   "usagePerson.limit.used_up": "This week’s AI is used up",
   "usagePerson.limit.sorting_only": "What is left this week is kept for sorting",
   "usagePerson.limit.smaller_only": "This week’s strong models are used up",
-  "usagePerson.limit.smaller": "Klorn goes on answering with {model} until {when}. Sorting and alerts go on too.",
+  "usagePerson.limit.smaller":
+    "Klorn goes on answering with {model} until {when}. Sorting and alerts go on too.",
   "usagePerson.limit.smaller.model": "a smaller model",
   "usagePerson.limit.smaller.ways": "To use strong models now",
   "usagePerson.limit.own_limit": "You reached the limit you set",

@@ -3,7 +3,7 @@ import { redactQuotaKey } from "../llm/openai.js";
 
 describe("redactQuotaKey", () => {
   it("strips a user UUID after :user: so chat errors do not leak the inbox owner", () => {
-    expect(redactQuotaKey("anthropic:user:82e753f2-3e5e-4b73-8473-2a6e7c649a3f")).toBe(
+    expect(redactQuotaKey("anthropic:user:00000000-0000-4000-8000-000000000001")).toBe(
       "anthropic:user",
     );
     expect(redactQuotaKey("gemini:user:abc123")).toBe("gemini:user");

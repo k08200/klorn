@@ -3,7 +3,8 @@
  *
  * A turn over the per-user daily cost cap answers with `errorCode`:
  * DAILY_COST_CAP_FREE for a free user on the free allowance (the line offers
- * the upgrade), DAILY_COST_CAP for everyone else (no upsell to someone who
+ * the upgrade), DAILY_COST_CAP_TRIAL for an account in its trial of Pro (only the
+ * wait), DAILY_COST_CAP for everyone else (no upsell to someone who
  * already pays); the WEEKLY pair says the same of the limit counted per week,
  * OWN_AI_LIMIT of the one the user set for themselves, and WEEKLY_MODEL_TOO_BIG that
  * the rest of the week is too little for the model they chose.
@@ -14,6 +15,7 @@
 
 export type DailyCapCode =
   | "DAILY_COST_CAP_FREE"
+  | "DAILY_COST_CAP_TRIAL"
   | "DAILY_COST_CAP"
   | "WEEKLY_COST_CAP_FREE"
   | "WEEKLY_COST_CAP"
@@ -27,6 +29,7 @@ export interface DailyCapNotice {
 
 const NOTICES: Record<DailyCapCode, DailyCapNotice> = {
   DAILY_COST_CAP_FREE: { messageKey: "dailyCap.free", upgrade: true },
+  DAILY_COST_CAP_TRIAL: { messageKey: "dailyCap.trial", upgrade: false },
   DAILY_COST_CAP: { messageKey: "dailyCap.paid", upgrade: false },
   WEEKLY_COST_CAP_FREE: { messageKey: "weeklyCap.free", upgrade: true },
   WEEKLY_COST_CAP: { messageKey: "weeklyCap.paid", upgrade: false },

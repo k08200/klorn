@@ -104,6 +104,10 @@ describe("dailyCapNotice", () => {
       messageKey: "dailyCap.free",
       upgrade: true,
     });
+    expect(dailyCapNotice("DAILY_COST_CAP_TRIAL")).toEqual({
+      messageKey: "dailyCap.trial",
+      upgrade: false,
+    });
     expect(dailyCapNotice("DAILY_COST_CAP")).toEqual({
       messageKey: "dailyCap.paid",
       upgrade: false,
@@ -169,6 +173,7 @@ describe("free-tier copy", () => {
     "proFeature.byok",
     "proFeature.drive",
     "dailyCap.free",
+    "dailyCap.trial",
     "dailyCap.paid",
     "byok.bodyFree",
     "byok.assistantModelHelp",
@@ -266,7 +271,7 @@ describe("approval and plan claims (review follow-up)", () => {
   });
 
   it("the paid daily-cap line keeps the own-key unblock; the free one does not offer it", () => {
-    expect(en["dailyCap.paid"]).toMatch(/own model key/);
+    expect(en["dailyCap.paid"]).toMatch(/own AI key/);
     expect(en["dailyCap.free"]).not.toMatch(/key/i);
     for (const [code, table] of Object.entries(LOCALES)) {
       expect(table["dailyCap.paid"], code).not.toBe(table["dailyCap.free"]);

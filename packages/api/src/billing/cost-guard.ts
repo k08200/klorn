@@ -29,6 +29,7 @@ import {
   PLAN_WEEKLY_CENTS,
   planDayBrakeCents,
   plansV2OpenTo,
+  TRIAL_DAILY_COST_CAP_CENTS,
   teamsOpenTo,
   WEEKLY_COST_CAP_CENTS,
   WEEKLY_LIMIT_DAY_FACTOR,
@@ -64,6 +65,8 @@ export interface CostGateResult {
   ownLimitReached?: boolean;
   /** Only the share kept for sorting is left: sorting goes on, in the simplest model. */
   sortingShareOnly?: boolean;
+  /** True when the cap in force is that of the trial of Pro (billing/pro-trial.ts). */
+  trialCapApplied?: boolean;
   reason?: string;
 }
 
@@ -82,6 +85,7 @@ interface ResolvedCap {
   ownSharePercent?: number | null;
   /** Extra usage the account bought and has left (extra-usage.ts), in cents. */
   extraCents?: number;
+  trialCapApplied?: boolean;
 }
 
 /**
@@ -111,12 +115,14 @@ async function resolveCapCents(userId: string): Promise<ResolvedCap> {
   }
   if (pool === null) return own;
   // A seat holder is entitled: the upgrade nudge never applies to them.
+  const capCents = Math.max(own.capCents, pool);
   return {
-    capCents: Math.max(own.capCents, pool),
+    capCents,
     weekCents: own.weekCents > 0 ? Math.max(own.weekCents, weekPool ?? 0) : 0,
     freeCapApplied: false,
     ownSharePercent: own.ownSharePercent,
     extraCents: own.extraCents,
+    ...(own.trialCapApplied && capCents === own.capCents ? { trialCapApplied: true } : {}),
   };
 }
 
@@ -128,6 +134,17 @@ function planCaps(free: boolean, weekly: boolean): ResolvedCap {
     capCents: day * WEEKLY_LIMIT_DAY_FACTOR,
     weekCents: Math.max(0, free ? FREE_WEEKLY_COST_CAP_CENTS : WEEKLY_COST_CAP_CENTS),
     freeCapApplied: free,
+  };
+}
+
+/** The trial of Pro before those plans: its own daily cap, and seven of them in a week. */
+function trialCaps(weekly: boolean): ResolvedCap {
+  const day = TRIAL_DAILY_COST_CAP_CENTS;
+  return {
+    capCents: weekly ? day * WEEKLY_LIMIT_DAY_FACTOR : day,
+    weekCents: weekly ? day * DAYS_IN_WEEK : 0,
+    freeCapApplied: false,
+    trialCapApplied: true,
   };
 }
 
@@ -179,23 +196,19 @@ async function ownPlanCapCents(userId: string): Promise<ResolvedCap> {
       select: {
         plan: true,
         role: true,
+        proTrialEndsAt: true,
         ...(weekly
-          ? {
-              aiWeeklyLimitCents: true,
-              aiOwnSharePercent: true,
-              proTrialEndsAt: true,
-              extraUsageCents: true,
-            }
+          ? { aiWeeklyLimitCents: true, aiOwnSharePercent: true, extraUsageCents: true }
           : {}),
       },
     });
     // The own plan on purpose: resolveCapCents layers the seat's pool on top.
     // effective-tier: own plan
     const free = PAYWALL_ENABLED && !!user && !isEntitled(user.plan, user.role ?? undefined);
-    const plan =
-      user && plansV2OpenTo(userId)
-        ? planCapsV2(runningTrialEnd({ ...user, id: userId }) ? "PRO" : user.plan, user.role)
-        : planCaps(free, weekly);
+    const onTrial = free && runningTrialEnd({ ...user, id: userId }) !== null;
+    let plan: ResolvedCap;
+    if (user && plansV2OpenTo(userId)) plan = planCapsV2(onTrial ? "PRO" : user.plan, user.role);
+    else plan = onTrial ? trialCaps(weekly) : planCaps(free, weekly);
     const caps = withAccountLimit(plan, user?.aiWeeklyLimitCents);
     if (!weekly) return caps;
     const extraCents = user ? usableExtraCents(user) : 0;
@@ -356,7 +369,7 @@ function reportTrip(userId: string, caps: ResolvedCap, line: Line): void {
 /** What the gate says, without telling anyone. */
 function assess(caps: ResolvedCap, spent: Spent, reserved: boolean | undefined) {
   const lines = linesFor(caps, spent, reserved);
-  const { freeCapApplied } = caps;
+  const { freeCapApplied, trialCapApplied } = caps;
   if (lines.length === 0) {
     const result: CostGateResult = {
       allowed: true,
@@ -377,6 +390,7 @@ function assess(caps: ResolvedCap, spent: Spent, reserved: boolean | undefined) 
     usedCents,
     capCents,
     freeCapApplied,
+    ...(trialCapApplied ? { trialCapApplied } : {}),
     ...(caps.weekCents > 0 ? { period } : {}),
     ...(own > 0 && spent.week >= own ? { ownLimitReached: true } : {}),
     ...(reserved && caps.weekCents > 0 && linesFor(caps, spent, false).some((l) => roomIn(l) <= 0)

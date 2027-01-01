@@ -139,7 +139,7 @@ export function seatCannotRaise(plan: string): boolean {
  * comes back untouched (not normalized) and nothing is queried, so every gate
  * answers exactly what it answered before seats existed. Personal Pro plus a
  * seat resolves to TEAM, the higher of the two (TIERS order). A Free account in
- * its trial of Pro resolves to PRO; nothing is queried while PLANS_V2_ENABLED is
+ * its trial of Pro resolves to PRO; nothing is queried while PRO_TRIAL_ENABLED is
  * closed to the user.
  */
 export async function effectivePlan(user: { id: string; plan: string }): Promise<string> {
@@ -174,7 +174,7 @@ async function seatedAcross(mine: readonly MembershipWithOrg[]): Promise<Set<str
 
 /**
  * effectivePlan for many users (schedulers, pattern learning): user id → plan.
- * No query while TEAMS_ENABLED and PLANS_V2_ENABLED are closed to every user;
+ * No query while TEAMS_ENABLED and PRO_TRIAL_ENABLED are closed to every user;
  * otherwise at most three however many users there are (the running trials, the
  * memberships, then the rosters of the organizations still billing seats).
  */

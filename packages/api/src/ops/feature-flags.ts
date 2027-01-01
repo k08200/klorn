@@ -105,6 +105,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per call by llm/work-models.ts aiModelChoiceOpenTo(): the user picks
       // the model for every kind of AI work, sorting included.
       AI_MODEL_CHOICE_ENABLED: cohortCapableFlag(env, "AI_MODEL_CHOICE_ENABLED"),
+      // Read per call by config.ts proTrialOpenTo() (billing/pro-trial.ts): Pro once
+      // for PRO_TRIAL_DAYS days, without a card. Needs the paywall on.
+      PRO_TRIAL_ENABLED: cohortCapableFlag(env, "PRO_TRIAL_ENABLED"),
       // Read per request by config.ts webForwardOpenTo(): Forward in the web
       // reader. Needs COMPOSE_V2_ENABLED too.
       WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),

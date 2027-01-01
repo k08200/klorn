@@ -11,10 +11,11 @@
  * keeps it (Resend would refuse it again).
  */
 
-import { plansV2Live, plansV2OpenTo } from "../config.js";
+import { plansV2OpenTo, proTrialLive, proTrialOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { type MailSendResult, sendProLifecycleEmail } from "../mail/email.js";
 import {
+  buildFreeTrialBegunEmail,
   buildFreeTrialEndingEmail,
   buildProWelcomeEmail,
   buildTrialEndingEmail,
@@ -153,7 +154,7 @@ interface DueReminder {
 
 /** The trials without a card (pro-trial.ts) that end within the lead, on accounts still Free. */
 async function freeTrialsEnding(now: Date): Promise<DueReminder[]> {
-  if (!plansV2Live()) return [];
+  if (!proTrialLive()) return [];
   const rows = await prisma.user.findMany({
     where: {
       plan: "FREE",
@@ -161,17 +162,19 @@ async function freeTrialsEnding(now: Date): Promise<DueReminder[]> {
     },
     select: { ...RECIPIENT_SELECT, proTrialEndsAt: true },
     orderBy: { proTrialEndsAt: "asc" },
-    // The existing Free accounts all start together, so they also end together:
-    // a small batch would run out of hours before everyone was told.
     take: SWEEP_BATCH * 10,
   });
   return rows.flatMap((row) =>
-    row.proTrialEndsAt && plansV2OpenTo(row.id)
+    row.proTrialEndsAt && proTrialOpenTo(row.id)
       ? [
           {
             row,
             key: `pro:${row.id}`,
-            mail: buildFreeTrialEndingEmail(recipientOf(row), row.proTrialEndsAt),
+            mail: buildFreeTrialEndingEmail(
+              recipientOf(row),
+              row.proTrialEndsAt,
+              plansV2OpenTo(row.id),
+            ),
           },
         ]
       : [],
@@ -199,6 +202,34 @@ async function remindAll(due: readonly DueReminder[]): Promise<TrialReminderSwee
     }
   }
   return tally;
+}
+
+/**
+ * The mail that the trial without a card has begun (pro-trial-start.ts), once per
+ * account. Never throws: the days run whether or not the mail goes out, and the
+ * notice on Home says the same.
+ */
+export async function sendTrialBegunEmail(userId: string, endsAt: Date): Promise<void> {
+  try {
+    const claimId = `trial-begun:${userId}`;
+    const row = await prisma.user.findUnique({ where: { id: userId }, select: RECIPIENT_SELECT });
+    if (!row || (await claim(claimId)) === "taken") return;
+    await sendClaimed(claimId, userId, () =>
+      sendProLifecycleEmail(
+        row.email,
+        buildFreeTrialBegunEmail(recipientOf(row), endsAt, plansV2OpenTo(row.id)),
+        {
+          idempotencyKey: `trial-begun/${userId}`,
+        },
+      ),
+    );
+  } catch (err) {
+    logDbFailure("[BILLING] trial-begun mail failed", err, { ids: { userId } });
+    captureDbFailure("[BILLING] trial-begun mail failed", err, {
+      tags: { scope: "billing.trial-begun" },
+      extra: { userId },
+    });
+  }
 }
 
 /**

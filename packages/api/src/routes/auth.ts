@@ -831,7 +831,7 @@ export function authRoutes(app: FastifyInstance) {
       // derived from membership (org/effective-tier.ts, never written to
       // User.plan). No query while TEAMS_ENABLED is closed to the user.
       // The one trial of Pro starts here, when its owner opens Klorn; nothing while
-      // PLANS_V2_ENABLED is closed to the user.
+      // PRO_TRIAL_ENABLED is closed to the user.
       user.proTrialEndsAt = await startTrialOrReport(user);
       const tier = await effectiveTierOrOwnPlan(user.id, user.plan);
       // No query while PROFILE_PHOTOS_ENABLED is closed to the user.

@@ -176,7 +176,7 @@ export async function cachedHeldTeamSeat(
 /**
  * effectivePlan (effective-tier.ts) for the per-LLM-call paths (BYOK on a
  * seat): the same answer, trusted for SEAT_CACHE_TTL_MS. Byte-identical while
- * TEAMS_ENABLED and PLANS_V2_ENABLED are closed to the user: the own plan
+ * TEAMS_ENABLED and PRO_TRIAL_ENABLED are closed to the user: the own plan
  * untouched, nothing read. A trial of Pro is read by primary key each time.
  */
 export async function effectivePlanCached(

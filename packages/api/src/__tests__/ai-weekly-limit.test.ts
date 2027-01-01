@@ -15,10 +15,11 @@ vi.mock("../db.js", () => ({ prisma: db, db }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../billing/cost-trip-alert.js", () => ({ notifyCostCapTrip: trip }));
 
-import { parseAiShare, shareStateKey, showsBar } from "../../../web/src/lib/ai-share";
+import { parseAiShare } from "../../../web/src/lib/ai-share";
 import en from "../../../web/src/lib/locales/en";
 import ko from "../../../web/src/lib/locales/ko";
 import zh from "../../../web/src/lib/locales/zh";
+import { showsWeek } from "../../../web/src/lib/usage-person";
 import { nextWeekStart, weekStart } from "../billing/ai-week.js";
 
 /** A Thursday. */
@@ -216,19 +217,18 @@ describe("the bar", () => {
     const { readAiShare } = await load();
     const share = parseAiShare(await readAiShare("u1", { anthropicApiKey: "k" }, NOW));
     expect(share).toMatchObject({ ownKey: true, percent: 0 });
-    expect(share && showsBar(share)).toBe(false);
+    expect(share && showsWeek(share, null)).toBe(false);
   });
 
   it("is refused by the web when it is junk, and worded in every language", () => {
     for (const junk of [null, {}, { percent: 120, resetsAt: TODAY, state: "open" }]) {
       expect(parseAiShare(junk)).toBeNull();
     }
-    const keys = (["own_limit", "paused_today", "sorting_only", "used_up"] as const).map(
-      shareStateKey,
-    );
+    const states = ["smaller_only", "own_limit", "paused_today", "sorting_only", "used_up"];
+    const keys = states.map((state) => `usagePerson.limit.${state}`);
     for (const locale of [en, ko, zh]) {
-      for (const key of [...keys, "aiShare.title", "aiShare.resets", "weeklyCap.free"]) {
-        expect(locale[key ?? ""], String(key)).toBeTruthy();
+      for (const key of [...keys, "weeklyCap.free"]) {
+        expect(locale[key], key).toBeTruthy();
       }
     }
   });
