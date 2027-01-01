@@ -164,12 +164,13 @@ async function open(
 const said = (page: Page) => page.getByTestId("people-file-said");
 
 test("the file says how it begins, then where the change stands", async ({ page }) => {
-  // A plan whose answers wait for a click shows both states.
+  // A plan without ready answers shows the first state, one with them the second.
   await open(page, { asks: true });
   // The picture has no words, so only the contract says something.
   await expect(said(page)).toHaveCount(1);
   await expect(said(page)).toContainText("물품 공급 계약서");
-  await page.getByRole("button", { name: "답 추천받기" }).click();
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await open(page, {});
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("지급일을 45일로 바꿀까요?");
   await expect(said(page)).toContainText("물품을 받은 날부터 45일 안에");
   await expect(said(page).locator("b")).toHaveText("45일");

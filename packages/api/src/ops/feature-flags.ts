@@ -90,6 +90,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // /me user.canSendOwnMail): a Free user sends mail they wrote themselves,
       // within a daily limit. Needs the paywall on to mean anything.
       FREE_OWN_SEND_ENABLED: cohortCapableFlag(env, "FREE_OWN_SEND_ENABLED"),
+      // Read per call by config.ts proTrialOpenTo() (billing/pro-trial.ts): Pro once
+      // for PRO_TRIAL_DAYS days, without a card. Needs the paywall on.
+      PRO_TRIAL_ENABLED: cohortCapableFlag(env, "PRO_TRIAL_ENABLED"),
       // Read per request by config.ts webForwardOpenTo(): Forward in the web
       // reader. Needs COMPOSE_V2_ENABLED too.
       WEB_FORWARD_ENABLED: cohortCapableFlag(env, "WEB_FORWARD_ENABLED"),
@@ -189,6 +192,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // couponKeepOpenTo / couponKeepReach (mail/kept-coupons.ts, /me
       // user.couponKeep). True for "true" or "cohort".
       COUPON_KEEP_ENABLED: cohortCapableFlag(env, "COUPON_KEEP_ENABLED"),
+      // Read per request and per scheduler tick by config.ts checklistOpenTo /
+      // checklistReach (pim/checklist/, /me user.checklist). True for "true" or "cohort".
+      CHECKLIST_ENABLED: cohortCapableFlag(env, "CHECKLIST_ENABLED"),
       // Read per request by config.ts codeTidyOfferOpenTo (mail/mail-notes.ts); also
       // needs MAIL_AUTO_TIDY_ENABLED. True for "true" or "cohort".
       CODE_TIDY_OFFER_ENABLED: cohortCapableFlag(env, "CODE_TIDY_OFFER_ENABLED"),

@@ -18,9 +18,9 @@ export interface ProValueProp {
 }
 
 export const PRO_VALUE_PROPS: readonly ProValueProp[] = [
-  // The reply drafter and the send it ends in are both Pro.
-  { key: "billing.plan.pro.feature.replyDrafts", capability: "email_write" },
   { key: "billing.plan.pro.feature.moreAccounts", capability: "multi_account" },
   { key: "billing.plan.pro.feature.aiBudget", capability: "larger_ai_budget" },
+  // Reply drafts are in every plan; these two writes stay with Pro.
+  { key: "billing.plan.pro.feature.guestsGmail", capability: "email_write" },
   { key: "billing.plan.pro.feature.byok", capability: "byok" },
 ];

@@ -19,6 +19,7 @@ export type * from "./auth-providers.js";
 export type * from "./briefing.js";
 export type * from "./calendar.js";
 export type * from "./chat.js";
+export type * from "./checklist.js";
 export type * from "./connected-apps.js";
 export type * from "./coupons.js";
 export type * from "./customer-replies.js";

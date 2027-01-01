@@ -271,7 +271,7 @@ describe("weekly report: language and the Free value line", () => {
     expect(noteContent()).toContain(
       "This week you replied to or archived 4 emails Klorn put in PUSH.",
     );
-    expect(noteContent()).toMatch(/Pro adds reply drafts you approve and send/);
+    expect(noteContent()).toMatch(/Pro adds more than one mail account/);
     const notif = state.notifications[0] as { data: { message: string } };
     expect(notif.data.message).toBe(noteContent());
     expect(pushBody()).not.toMatch(/Pro/);

@@ -321,7 +321,10 @@ export function registerEmailLaneRoutes(
       let neighbours: Awaited<ReturnType<typeof neighbourEmailIdsInLane>>;
       try {
         if (q?.trim() && mailV3OpenTo(uid)) {
-          const parsed = parseMailQuery(q, new Date(), { listOperators: true });
+          const parsed = parseMailQuery(q, new Date(), {
+            listOperators: true,
+            states: statesOpen,
+          });
           const accounts =
             parsed.accounts.length > 0 ? await resolveAccountOperators(uid, parsed.accounts) : null;
           neighbours = await neighbourMailSearchIds({

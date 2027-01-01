@@ -24,7 +24,7 @@ the product still behaves as described in the code, not here.
 
 | | Free | Pro | Higher tier (working name "Max") |
 |---|---|---|---|
-| Price | $0 | $29.99 / month | $99 / month |
+| Price | $0 | $19.99 / month (since 1 Jan 2027; $29.99 before) | $99 / month |
 | Internal LLM target | $0.10 / day | $1.00 / day | $3.00 / day |
 | Monthly ceiling at target | $3 | $30 | $90 |
 | Anomaly brake (10×) | $1 / day | $10 / day | $30 / day |

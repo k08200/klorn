@@ -76,7 +76,12 @@
     clip-path: inset(50%);
   }
   .ms-search {
+    position: relative;
     padding: 0 12px 4px;
+  }
+  /* What opens from it lies over the bar of the states; closed, it scrolls under it. */
+  .ms-search:has([aria-expanded="true"]) {
+    z-index: 33;
   }
 
   /* ── The four states ── */

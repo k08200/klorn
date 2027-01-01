@@ -10,7 +10,7 @@ import { addDaysToDateKey, localDateKey } from "../time-zone.js";
 import { DELIVERED, NOT_DELIVERED } from "./certain.js";
 import { leavesByItself, owesMoney, paidIn, TO_PAY } from "./money.js";
 import { asksSomething, dayAhead, plainWords, promisesIn, sentencesOf } from "./own-words.js";
-import { type PointsAnswer, turnOf } from "./points.js";
+import { type PointsAnswer, standsIn, turnOf } from "./points.js";
 import { isDoubt, type Settled } from "./settle.js";
 
 export interface Standing {
@@ -101,9 +101,10 @@ const LAST_DAY =
 const STANDS = "s84";
 
 /** It asks something of the user, and the last day it names is today or tomorrow. */
-function isPressing(reason: string, { subject, body, at, timeZone }: Evidence): boolean {
+function isPressing(reason: string, { subject, body, at, timeZone, points }: Evidence): boolean {
   const text = `${subject}\n${plainWords(body)}`;
-  if (!asksSomething(text)) return false;
+  const owes = points?.open.some(({ by }) => by === "owner");
+  if (!owes && !asksSomething(text)) return false;
   const tomorrow = addDaysToDateKey(localDateKey(at, timeZone), 1);
   return sentencesOf(text).some((one) => {
     const names = (reason === STANDS || LAST_DAY.test(one)) && !THEIRS.test(one);
@@ -112,12 +113,65 @@ function isPressing(reason: string, { subject, body, at, timeZone }: Evidence): 
   });
 }
 
+const UNDER_REVIEW = "s52";
+const IS_REPLY = /^\s*(?:re|aw|sv|fwd?|회신|답장|전달|回复|回覆|答复|转发|轉發)\s*[:：]/iu;
+
+/** A notice often says it in its subject alone; the subject of a reply is an older mail's. */
+const saidInSubject = (points: PointsAnswer, { subject }: Evidence): boolean =>
+  points.next === "nobody" &&
+  points.open.length === 0 &&
+  !IS_REPLY.test(subject) &&
+  standsIn(points.words, subject);
+
+const NOT_NEEDED =
+  /\b(?:off the hook|never\s?mind|no (?:longer|need)|(?:don(?:'|’)?t|do not) (?:need|have to|bother)|already (?:have|got|found)|(?:got|have) (?:everything|all))\b|(?:않으셔도|안 하셔도|안 보내)|(?:필요|것)[은는이가도]?\s?없|이미\s?(?:있|받|구했|찾)|不用|不必|不需要|無需|无需|已(?:经|經)有/iu;
+
+/**
+ * Whoever was promised something gives it up. It takes both: the reading says so of every
+ * point, and the mail says in its own words that it is not needed. Money is never given up so.
+ */
+const isReleased = (
+  points: PointsAnswer,
+  turn: ReturnType<typeof turnOf>,
+  { before, outsider, body }: Evidence,
+): boolean =>
+  turn === "done" &&
+  before?.state === "mine" &&
+  before.reason === "promised" &&
+  !outsider &&
+  points.released &&
+  NOT_NEEDED.test(plainWords(body)) &&
+  !asksSomething(plainWords(body));
+
+/** Not an answer yet, by the table: nothing was passed over. */
+const NO_ANSWER_YET = new Set(["s7", "s12", "s17", "s19", "s25", "s40", "s52", "s59", "s76"]);
+const CONFIRMS = "s2";
+
+/**
+ * The user asked, the other side answered something else, and announces nothing: a question
+ * that is still open was passed over, and nobody works on it. It has to be asked again.
+ */
+function isPassedOver(settled: Settled, points: PointsAnswer, evidence: Evidence): boolean {
+  const { before, outsider, body } = evidence;
+  return (
+    before?.state === "waiting" &&
+    before.reason === "asked" &&
+    !outsider &&
+    settled.state !== "mine" &&
+    !NO_ANSWER_YET.has(settled.reason) &&
+    (points.closed > 0 || settled.reason === CONFIRMS) &&
+    !sentencesOf(plainWords(body)).some(announces)
+  );
+}
+
 /** What the points say, over the state the situation gave; then the guards of `done`. */
 function byPoints(settled: Settled, evidence: Evidence): Finding {
   const { before, body, points, outsider } = evidence;
   const open = before?.state === "mine" || before?.state === "waiting";
   if (!points || settled.reason === "caution") return guard(settled, evidence, false);
-  const turn = turnOf(points, body);
+  const turn = turnOf(points, body) ?? (saidInSubject(points, evidence) ? "done" : null);
+  if (isReleased(points, turn, evidence)) return { state: "done", reason: "over", ring: false };
+  if (turn === "waiting" && isPassedOver(settled, points, evidence)) return left("s6", "mine");
   // Finished by its situation, and something is left all the same.
   if (
     settled.state === "done" &&
@@ -143,6 +197,8 @@ function byPoints(settled: Settled, evidence: Evidence): Finding {
   const sure = settled.state === "mine" && !isDoubt(settled.reason);
   if (turn === "done" && asksSomething(plainWords(body))) return guard(settled, evidence, false);
   if (turn === "waiting" && sure) return settled;
+  // Under review: every point may be answered, and the word they wait for is still to come.
+  if (turn === "done" && settled.reason === UNDER_REVIEW) return settled;
   // What the user promised or has to pay does not pass to others by their word alone.
   if (own) return guard(settled, evidence, false);
   if (turn === "waiting") return left("owed", "waiting");
@@ -200,8 +256,28 @@ function guard(settled: Settled, evidence: Evidence, sure: boolean): Finding {
 /** Waiting only for a word back on what the user wrote: thanks are that word. */
 const ANSWERED = new Set(["sent", "wrote"]);
 
-/** The last day ahead on which the other side said something comes; null when it names none. */
+/** The first last day ahead that a mail gives the user for something; null when it gives none. */
+export function lastDayIn(text: string, at: Date, timeZone: string): Date | null {
+  const days = sentencesOf(plainWords(text)).flatMap((one) =>
+    LAST_DAY.test(one) && !THEIRS.test(one) ? (dayAhead(one, at, timeZone) ?? []) : [],
+  );
+  return days.sort((a, b) => a.getTime() - b.getTime())[0] ?? null;
+}
+
+/** The other side says that something is still to come, or that they will do something. */
+const announces = (sentence: string): boolean =>
+  THEIRS.test(sentence) || promisesIn(sentence).length > 0;
+
+/**
+ * The last day ahead on which the other side said something comes; null when it names none.
+ * A day they promise something for goes before one the mail is only about.
+ */
 export function promisedDay(text: string, at: Date, timeZone: string): Date | null {
-  const days = sentencesOf(plainWords(text)).flatMap((one) => dayAhead(one, at, timeZone) ?? []);
-  return days.sort((a, b) => b.getTime() - a.getTime())[0] ?? null;
+  const dated = sentencesOf(plainWords(text)).flatMap((one) => {
+    const day = dayAhead(one, at, timeZone);
+    return day ? [{ day, promised: announces(one) }] : [];
+  });
+  const promised = dated.filter((one) => one.promised);
+  const days = (promised.length > 0 ? promised : dated).map(({ day }) => day.getTime());
+  return days.length > 0 ? new Date(Math.max(...days)) : null;
 }

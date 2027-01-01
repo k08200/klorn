@@ -52,8 +52,15 @@ export const DELIVERY_STATES = [
 ] as const;
 export type DeliveryState = (typeof DELIVERY_STATES)[number];
 
-/** The notification action buttons Klorn sends (decision N1). */
-export const RECEIPT_ACTIONS = ["reply", "later", "copy"] as const;
+/** The notification action buttons Klorn sends (decision N1; the checklist's three). */
+export const RECEIPT_ACTIONS = [
+  "reply",
+  "later",
+  "copy",
+  "task-done",
+  "task-hour",
+  "task-tomorrow",
+] as const;
 export type ReceiptAction = (typeof RECEIPT_ACTIONS)[number];
 
 /**

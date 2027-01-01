@@ -449,6 +449,15 @@ export async function upsertAttentionForTask(task: TaskLike, now = Date.now()): 
   }
 }
 
+/** The queue mirror of one of `userId`'s tasks that was deleted. */
+export async function deleteAttentionForTask(taskId: string, userId: string): Promise<void> {
+  try {
+    await prisma.attentionItem.deleteMany({ where: { userId, source: "TASK", sourceId: taskId } });
+  } catch (err) {
+    logDbFailure("[attention-mirror] deleteAttentionForTask failed", err, { ids: { taskId } });
+  }
+}
+
 /**
  * Bulk-delete every AttentionItem belonging to a user. Used by user data
  * deletion flows that wipe per-source tables but not the User row itself

@@ -131,8 +131,9 @@ function mineGroup(email: EmailListItem, clock: Clock): string {
 }
 
 function dayGroup(email: EmailListItem, clock: Clock): string {
-  const days = -daysFromToday(new Date(email.date), clock);
-  if (Number.isNaN(days)) return "before";
+  const came = new Date(email.date);
+  if (Number.isNaN(came.getTime())) return "before";
+  const days = -daysFromToday(came, clock);
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
   return days <= WEEK_DAYS ? "lastWeek" : "before";

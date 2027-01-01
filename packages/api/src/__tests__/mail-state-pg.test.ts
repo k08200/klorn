@@ -786,6 +786,24 @@ describePg("the four states on Postgres", () => {
     });
   });
 
+  it("a search takes the words of the states and those of the lanes", async () => {
+    vi.stubEnv("MAIL_V3", "true");
+    const mine = await arrives({ tier: "PUSH" }, says(1, "mine", "tap"));
+    const see = await arrives({ tier: "INFO", subject: "소식" }, says(33, "see"));
+    const found = async (q: string) => {
+      const answered = (await call("GET", `?q=${encodeURIComponent(q)}`)).json();
+      return { ids: answered.emails.map((one: { id: string }) => one.id), ...answered };
+    };
+    for (const q of ['state:"내 일"', "상태:내일", 'state:"for you"', "state:mine", "lane:push"]) {
+      expect(await found(q), q).toMatchObject({ ids: [mine], total: 1, searchIgnored: [] });
+    }
+    expect((await found("state:보기만 소식")).ids).toEqual([see]);
+    expect((await found('state:"需要我处理" state:see')).total).toBe(2);
+    expect((await found("state:somewhere")).searchIgnored).toEqual(["state:somewhere"]);
+    const next = await call("GET", `/${see}/reader-context?q=${encodeURIComponent("state:mine")}`);
+    expect(next.json()).toMatchObject({ newerId: null, olderId: mine });
+  });
+
   it("closed: no route, no state on a row, nothing read or written", async () => {
     vi.stubEnv("FOUR_STATES_ENABLED", "false");
     const id = await arrives({}, says(1, "mine", "tap"));

@@ -301,9 +301,9 @@ test("picking an answer sends nothing; Send sends what is on screen and opens th
   ]);
 });
 
-test("a plan without written answers keeps the button, and nothing is asked", async ({ page }) => {
+test("a plan without ready answers offers a draft, and nothing is asked", async ({ page }) => {
   const { asked } = await open(page, { ...USER, plan: "FREE", entitled: false, peopleHome: true });
-  await expect(page.getByRole("button", { name: "Suggest answers" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Draft reply" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Contract");
   expect(asked).toEqual([]);
 });
@@ -667,7 +667,7 @@ for (const [alerts, permission] of [
     await page.setViewportSize({ width: 480, height: 520 });
     // Without ready answers the button is what the mail offers.
     await open(page, { ...USER, plan: "FREE", entitled: false, peopleHome: true });
-    const button = page.getByRole("button", { name: "Suggest answers" });
+    const button = page.getByRole("button", { name: "Draft reply" });
     await expect(button).toBeVisible();
     const above = async () => {
       const box = await button.boundingBox();

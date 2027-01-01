@@ -76,6 +76,20 @@ const CAUTION: Settled = { state: "see", reason: "caution", ring: false };
 /** The matter was the owner's, and this mail does not change that. */
 const STILL: Settled = { state: "mine", reason: "still", ring: false };
 
+const WAITS: ReadonlySet<number> = new Set(
+  Object.values(GROUPS)
+    .flat()
+    .flatMap(([id, , state]) => (state === "waiting" ? [id] : [])),
+);
+
+const isTheirTurn = (situation: number, { points, send }: StateAnswer) =>
+  WAITS.has(situation) &&
+  send === "none" &&
+  points &&
+  points.closed > 0 &&
+  points.next !== "owner" &&
+  !points.open.some(({ by }) => by === "owner");
+
 export function settleAnswer(answer: StateAnswer | null, context: SettleContext): Settled {
   if (context.senderCheck === "fail" || context.suspicious) return CAUTION;
   const situation = answer?.situation ?? 0;
@@ -95,6 +109,11 @@ export function settleAnswer(answer: StateAnswer | null, context: SettleContext)
   // Bulk advertising opens nothing and is over as it comes, also from a sender nobody checked.
   if (ADVERTS.has(situation) && answer.state !== "mine" && context.automatic && !context.before) {
     return { state: "done", reason: "s72", ring: false };
+  }
+  // Everything of the owner's is done, and its situation is one of waiting: an application that
+  // came in is no decision on it.
+  if (answer.state === "done" && !allowed.has("done") && isTheirTurn(situation, answer)) {
+    return { state: "waiting", reason, ring: false };
   }
   // A state its situation does not know is a guess, and the owner's is the safe side of one.
   if (answer.state !== "mine" && !allowed.has(answer.state)) return DOUBT;

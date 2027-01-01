@@ -66,13 +66,8 @@ afterEach(() => {
 });
 
 describe("the Pro price during the change", () => {
-  it("accepts the old price while the pages quote it, and no longer after that", () => {
-    const old = price(2999, WEEK);
-    expect(compareProPaddlePrice({ advertised: "$29.99", price: old })).toEqual({
-      ok: true,
-      problems: [],
-    });
-    const late = compareProPaddlePrice({ advertised: "$19.99", price: old });
+  it("accepts the old price no longer: dearer than the pages, and with a trial", () => {
+    const late = compareProPaddlePrice({ advertised: "$19.99", price: price(2999, WEEK) });
     expect(late.ok).toBe(false);
     expect(late.problems.join()).toContain("charges more than");
   });

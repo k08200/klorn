@@ -63,7 +63,11 @@ export async function readOwn(
       undoToken: null,
     },
     data: {
-      open: answer.open.length ? (answer.open as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+      // What the user gave up waiting for is not open when the matter wakes again.
+      open:
+        answer.open.length && state !== "done"
+          ? (answer.open as unknown as Prisma.InputJsonValue)
+          : Prisma.DbNull,
       ...(state && state !== ruled.state ? placed(state, mail, timeZone) : {}),
     },
   });

@@ -6,6 +6,7 @@ import { verifyPaddleSignature } from "../billing/paddle.js";
 import { checkPlanPaddlePriceEvent } from "../billing/paddle-plan-price-check.js";
 import { checkPaddlePriceEvent } from "../billing/paddle-price-check.js";
 import { checkTeamPaddlePriceEvent } from "../billing/paddle-team-price-check.js";
+import { soldAsPro } from "../billing/sold-as-pro.js";
 import { PLANS, stripe } from "../billing/stripe.js";
 import { sendProWelcomeEmail } from "../billing/trial-lifecycle.js";
 import { trialEndOf } from "../billing/trial-state.js";
@@ -293,7 +294,7 @@ export async function webhookRoutes(app: FastifyInstance) {
           if (orphan === "retry") {
             return reply.code(503).send({ error: "Subscription cancel pending" });
           }
-        } else {
+        } else if (soldAsPro(mapped, data)) {
           // paddleCustomerId and paddleSubscriptionId are both @unique. If
           // either id is currently recorded on a DIFFERENT account (a
           // subscription moved between accounts, or a mapping drift through

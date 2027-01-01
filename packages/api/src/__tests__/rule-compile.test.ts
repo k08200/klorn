@@ -22,6 +22,7 @@ vi.mock("../llm/llm-credentials.js", () => ({
 }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
+import { stateWords } from "../../../web/src/lib/state-words/index.js";
 import { compileRuleText } from "../mail/rule-compile.js";
 import { captureError } from "../sentry.js";
 import { callText, LLM_CANARY, NON_JSON_REPLY } from "./helpers/canary.js";
@@ -47,6 +48,30 @@ describe("compileRuleText", () => {
       pins: [{ scope: "sender", value: "boss@acme.com", tier: "PUSH" }],
       unsupported: [],
     });
+  });
+
+  it("knows the words on screen of whoever sees mail by its four states, and only then", async () => {
+    llmReturns({
+      pins: [{ scope: "domain", value: "acme.com", tier: "INFO" }],
+      unsupported: ["x@y.com은 끝"],
+    });
+    const asked = async () => {
+      const out = await compileRuleText("u1", "acme.com은 전부 보기만, x@y.com은 끝");
+      expect(out?.pins).toEqual([{ scope: "domain", value: "acme.com", tier: "INFO" }]);
+      return String(createCompletionMock.mock.lastCall?.[0].messages[0].content);
+    };
+    expect(await asked()).not.toContain("보기만");
+    vi.stubEnv("FOUR_STATES_ENABLED", "true");
+    const open = await asked();
+    vi.unstubAllEnvs();
+    // Every word a rule is shown with, in each language.
+    for (const locale of ["ko", "en", "zh"] as const) {
+      for (const lane of ["PUSH", "MEETING", "QUEUE", "INFO"]) {
+        const word = stateWords[locale][`lane.name.${lane}`];
+        const line = open.split("\n").find((one) => one.endsWith(`: ${lane}`));
+        expect(line?.toLowerCase(), `${locale} ${lane}`).toContain(`"${word.toLowerCase()}"`);
+      }
+    }
   });
 
   it("rejects a pin whose entity does not appear in the text (hallucination guard)", async () => {

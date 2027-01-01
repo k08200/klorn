@@ -43,6 +43,7 @@ import { OPEN_USERS_CHECK_MS } from "./boot-stagger.js";
 import {
   AUTO_REPLY_LINKED_INBOX_ENABLED,
   attentionAgingEnabled,
+  checklistOpenTo,
   deviceCalendarEnabled,
   keyboardTriageEnabled,
   linkedCalendarSyncEnabled,
@@ -132,6 +133,7 @@ import {
   syncLinkedCalendars,
   syncPrimaryCalendarWindow,
 } from "./pim/calendar-sync.js";
+import { type MorningConfig, sendChecklistMornings } from "./pim/checklist/morning.js";
 import { enqueueCoAttendance } from "./pim/coattendance/coattendance-job.js";
 import { expireStaleDeviceSources } from "./pim/device-calendar/device-sources.js";
 import { maybeSendDueDigest } from "./pim/due-digest.js";
@@ -1304,6 +1306,7 @@ async function runUserCycles(only?: string[]): Promise<Set<string> | null> {
   // who were later deleted/disabled (accumulate-then-prune, never per-batch —
   // a per-batch prune would evict users paginated into other batches).
   const activeUserIds = new Set<string>();
+  const mornings: MorningConfig[] = [];
 
   for (;;) {
     const configs = await prisma.automationConfig.findMany({
@@ -1377,6 +1380,16 @@ async function runUserCycles(only?: string[]): Promise<Set<string> | null> {
       imapRows.filter((r) => imapPollOpenTo(r.userId, r.provider)).map((r) => r.userId),
     );
 
+    for (const config of configs) {
+      if (!checklistOpenTo(config.userId)) continue;
+      const user = automationPlanMap.get(config.userId);
+      mornings.push({
+        ...config,
+        // effective-tier: resolved (automationPlanMap holds effectivePlansOrOwn)
+        briefingOnPlan: planHasFeature(user?.plan ?? "FREE", "daily_briefing", user?.role),
+      });
+    }
+
     const ctx: UserCycleContext = {
       automationPlanMap,
       googleConnectedUserIds,
@@ -1417,6 +1430,10 @@ async function runUserCycles(only?: string[]): Promise<Set<string> | null> {
     if (configs.length < BATCH_SIZE) break;
     cursor = configs[configs.length - 1].userId;
   }
+
+  // The checklist's morning line (CHECKLIST_ENABLED, OFF by default: no query). One
+  // query for everybody, and none outside their mornings. Detached; never rejects.
+  if (!only) void track("checklist-morning", sendChecklistMornings(mornings));
   return activeUserIds;
 }
 
@@ -1965,6 +1982,14 @@ async function finishMailWithoutPrimary(
   }
 }
 
+async function autoModeStillOn(userId: string): Promise<boolean> {
+  const now = await prisma.automationConfig.findUnique({
+    where: { userId },
+    select: { attentionMode: true },
+  });
+  return normalizeAttentionMode(now?.attentionMode) === "AUTO";
+}
+
 /** Summaries asked for per tick when the sync itself brought nothing new. */
 const SUMMARY_FLOOR = 10;
 
@@ -2416,7 +2441,10 @@ async function runUserCycle(
           tierV2Enabled() &&
           autoModeSendEnabled() &&
           normalizeAttentionMode(config.attentionMode) === "AUTO" &&
-          planHasFeature(configUserPlan, "email_auto_reply", configUserRole)
+          planHasFeature(configUserPlan, "email_auto_reply", configUserRole) &&
+          // `config` was read before the plan: a trial of Pro that began in between
+          // has switched auto mode off (billing/pro-trial-start.ts).
+          (await autoModeStillOn(config.userId))
         ) {
           const guideline = effectiveAutoReplyGuideline(config.autoReplyGuideline);
           // Ordering contracts (dedupe-before-LLM, ledger-before-send,

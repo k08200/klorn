@@ -1193,7 +1193,10 @@ export async function emailRoutes(app: FastifyInstance) {
       // in its order. Operators it did not understand ride back as `searchIgnored`.
       let searchIgnored: string[] | undefined;
       const searchPage = async (query: string): Promise<[EmailListRow[], number]> => {
-        const parsed = parseMailQuery(query, new Date(), { listOperators: true });
+        const parsed = parseMailQuery(query, new Date(), {
+          listOperators: true,
+          states: statesOpen,
+        });
         searchIgnored = parsed.ignored;
         const page = await pageMailSearchIds({
           userId: uid,
@@ -2584,7 +2587,14 @@ export async function emailRoutes(app: FastifyInstance) {
 
     const email = await prisma.emailMessage.findFirst({
       where: { userId, OR: [{ id }, { gmailId: id }] },
-      select: { id: true, subject: true, actionItems: true, receivedAt: true },
+      select: {
+        id: true,
+        subject: true,
+        actionItems: true,
+        receivedAt: true,
+        threadId: true,
+        linkedInboxAccountId: true,
+      },
     });
     if (!email) return reply.code(404).send({ error: "Email not found" });
 
@@ -2611,7 +2621,11 @@ export async function emailRoutes(app: FastifyInstance) {
     const skipped: Array<{ title: string; reason: string; existingTaskId?: string }> = [];
     for (const item of toCreate) {
       const title = String(item).slice(0, 250);
-      const result = await createTask(userId, title);
+      const result = await createTask(userId, title, undefined, undefined, undefined, {
+        emailId: email.id,
+        threadId: email.threadId,
+        linkedInboxAccountId: email.linkedInboxAccountId,
+      });
       if (result.success) {
         tasks.push({ id: result.task.id, title: result.task.title });
       } else if (result.reason === "duplicate") {

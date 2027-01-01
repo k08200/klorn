@@ -133,18 +133,28 @@ function notificationTag(id) {
 const MAIL_ACTIONS = ["copy", "reply", "later"];
 const MAX_ACTIONS = 2;
 
-function mailActions(raw) {
+// A checklist item that is due offers Done, In 1 hour and Tomorrow, in that order:
+// a browser with room for two shows the first two, and the item itself has all three.
+const TASK_ACTIONS = ["task-done", "task-hour", "task-tomorrow"];
+const TASK_ACTIONS_MAX = 3;
+
+function taskActionRoom() {
+  const room = self.Notification?.maxActions;
+  return typeof room === "number" ? Math.min(room, TASK_ACTIONS_MAX) : MAX_ACTIONS;
+}
+
+function knownActions(raw, known, max) {
   if (!Array.isArray(raw)) return undefined;
   const actions = raw
     .filter(
       (a) =>
         a &&
-        MAIL_ACTIONS.includes(a.action) &&
+        known.includes(a.action) &&
         typeof a.title === "string" &&
         a.title.length > 0 &&
         a.title.length <= 40,
     )
-    .slice(0, MAX_ACTIONS)
+    .slice(0, max)
     .map((a) => ({ action: a.action, title: a.title }));
   return actions.length > 0 ? actions : undefined;
 }
@@ -199,7 +209,9 @@ self.addEventListener("push", (event) => {
       badge: "/badge-96.png",
       // Reply / Later on a notification about one mail (decision N1). The
       // server sends them only for a lane-tagged mail push.
-      actions: mailActions(data.actions),
+      actions:
+        knownActions(data.taskActions, TASK_ACTIONS, taskActionRoom()) ??
+        knownActions(data.actions, MAIL_ACTIONS, MAX_ACTIONS),
       tag: notificationTag(data.bellNotificationId),
       data: {
         url: data.url || "/chat",
@@ -209,6 +221,8 @@ self.addEventListener("push", (event) => {
         copyUrl: data.copyUrl || null,
         laterUrl: data.laterUrl || null,
         laterToken: data.laterToken || null,
+        taskUrl: data.taskUrl || null,
+        taskToken: data.taskToken || null,
       },
     };
   } catch (err) {
@@ -240,19 +254,32 @@ function openOrFocus(url) {
 // is the credential (the SW has no session); it names exactly one mail of one
 // user. Whenever the request cannot be made or fails, open the mail instead,
 // so the tap is never silently lost.
-async function remindLater(data, fallbackUrl) {
-  if (!data.laterUrl || !data.laterToken || !(await isTrustedActionUrl(data.laterUrl))) {
+function remindLater(data, fallbackUrl) {
+  return actInBackground(data.laterUrl, { token: data.laterToken }, fallbackUrl);
+}
+
+// Done / In 1 hour / Tomorrow on a checklist item, likewise with its own token.
+// Open tabs are told, so the list there is not a step behind.
+async function changeTask(data, action, fallbackUrl) {
+  await actInBackground(data.taskUrl, { token: data.taskToken, action }, fallbackUrl);
+  for (const c of await self.clients.matchAll({ type: "window" })) {
+    c.postMessage({ type: "conversations-updated" });
+  }
+}
+
+async function actInBackground(url, body, fallbackUrl) {
+  if (!url || !body.token || !(await isTrustedActionUrl(url))) {
     return openOrFocus(fallbackUrl);
   }
   try {
-    const res = await fetch(data.laterUrl, {
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: data.laterToken }),
+      body: JSON.stringify(body),
     });
     if (!res.ok) return openOrFocus(fallbackUrl);
   } catch (err) {
-    console.warn("[SW] Later failed:", err);
+    console.warn("[SW] Notification action failed:", err);
     return openOrFocus(fallbackUrl);
   }
 }
@@ -267,12 +294,17 @@ self.addEventListener("notificationclick", (event) => {
 
   // An action button (Copy code / Reply / Later) is "actioned" on the delivery lifecycle,
   // a tap on the notification itself "clicked" (opened).
-  const receipt = MAIL_ACTIONS.includes(event.action)
+  const receipt = [...MAIL_ACTIONS, ...TASK_ACTIONS].includes(event.action)
     ? sendPushReceipt(data, "actioned", event.action)
     : sendPushReceipt(data, "clicked");
 
   if (event.action === "later") {
     event.waitUntil(Promise.all([receipt, remindLater(data, url)]));
+    return;
+  }
+
+  if (TASK_ACTIONS.includes(event.action)) {
+    event.waitUntil(Promise.all([receipt, changeTask(data, event.action, url)]));
     return;
   }
 
