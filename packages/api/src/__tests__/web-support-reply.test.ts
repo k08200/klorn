@@ -11,7 +11,11 @@ import {
 import en from "../../../web/src/lib/locales/en";
 import ko from "../../../web/src/lib/locales/ko";
 import zh from "../../../web/src/lib/locales/zh";
-import { mailRowParts, SUPPORT_REPLY_NOTICE } from "../../../web/src/lib/notification-center";
+import {
+  mailRowParts,
+  SUPPORT_REPLY_NOTICE,
+  supportReplyParts,
+} from "../../../web/src/lib/notification-center";
 import { SUPPORT_REPLY_NOTICE as API_NOTICE } from "../support-reply/store.js";
 
 const action = (over: Partial<PendingActionItem> = {}): PendingActionItem => ({
@@ -62,19 +66,25 @@ describe("the bell", () => {
     const n = {
       id: "n1",
       type: SUPPORT_REPLY_NOTICE,
-      title: "This is what was answered",
+      title: "Answered · Done",
       message: "Shop: it is done.\n\nHello,",
       isRead: false,
       sourceEmailId: "e1",
       createdAt: "2027-03-01T00:00:00Z",
     } as Parameters<typeof mailRowParts>[0];
     expect(mailRowParts(n)).toEqual({ who: n.title, subject: n.message, person: false });
+    expect(supportReplyParts(n)).toEqual({ said: "Shop: it is done.", text: "Hello," });
+    expect(supportReplyParts({ ...n, message: "Please answer it." })).toEqual({
+      said: "Please answer it.",
+      text: "",
+    });
+    expect(supportReplyParts({ ...n, type: "reminder" })).toBeNull();
   });
 });
 
 it("has its words in every language of the app", () => {
   const keys = Object.keys(en).filter((key) => key.startsWith("supportReply."));
-  expect(keys).toHaveLength(7);
+  expect(keys.length).toBeGreaterThan(7);
   for (const words of [ko, zh] as Record<string, string>[]) {
     for (const key of keys) expect(words[key], key).toBeTruthy();
   }

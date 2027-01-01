@@ -19,6 +19,7 @@ import {
   reasonLine,
   rowLane,
   SUPPORT_REPLY_NOTICE,
+  supportReplyParts,
 } from "../../lib/notification-center";
 import { notificationLinkTarget } from "../../lib/notification-target";
 import { formatRelativeIntl } from "../../lib/text";
@@ -148,7 +149,8 @@ function RowActions(props: NotificationRowProps) {
 function MetaLine({ n, lazy }: { n: CenterNotification; lazy?: string | null }) {
   const { t } = useT();
   const laneName = useLaneName();
-  const lane = rowLane(n.lane);
+  // A support reply says itself what became of the mail.
+  const lane = n.type === SUPPORT_REPLY_NOTICE ? null : rowLane(n.lane);
   const where = lazy ?? null;
   if (!lane && !where) return null;
   return (
@@ -169,6 +171,7 @@ export function NotificationRow(props: NotificationRowProps) {
   const { n, onOpen } = props;
   const { t, locale } = useT();
   const { who, subject, person } = mailRowParts(n);
+  const reply = supportReplyParts(n);
   const reason = reasonLine(n.reason);
   const actions = RowActions(props);
   const meta = MetaLine({ n, lazy: props.deliveredLabel });
@@ -197,13 +200,13 @@ export function NotificationRow(props: NotificationRowProps) {
               {formatRelativeIntl(n.createdAt, locale, t("notifCenter.justNow"))}
             </span>
           </span>
-          {/* A support reply is told with its whole text: what was sent, or why it was not. */}
+          {/* Of a support reply the whole sentence: what was done, or why nothing was. */}
           <span
             className={`block text-role-meta text-ink ${
-              n.type === SUPPORT_REPLY_NOTICE ? "whitespace-pre-line break-words" : "truncate"
+              reply ? "whitespace-pre-line break-words [word-break:keep-all]" : "truncate"
             }`}
           >
-            {subject}
+            {reply ? reply.said : subject}
           </span>
           {reason && (
             <span className="mt-0.5 block line-clamp-2 text-role-meta text-ink-soft">
@@ -213,6 +216,15 @@ export function NotificationRow(props: NotificationRowProps) {
             </span>
           )}
         </button>
+        {reply?.text && (
+          // Above the row's own link, which covers the whole row.
+          <details className="relative z-10 w-fit max-w-full text-role-meta text-ink">
+            <summary className="focus-ring flex min-h-11 w-fit cursor-pointer items-center rounded-chip text-accent-deep">
+              {t("supportReply.sentText")}
+            </summary>
+            <p className="whitespace-pre-line break-words pb-2">{reply.text}</p>
+          </details>
+        )}
         {(actions || meta) && (
           <div className="mt-1 flex min-h-6.5 items-center gap-2">
             {meta}

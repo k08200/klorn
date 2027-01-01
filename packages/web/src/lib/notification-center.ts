@@ -193,6 +193,13 @@ export interface RowParts {
 /** Notification.type of support replies (api support-reply/store.ts). */
 export const SUPPORT_REPLY_NOTICE = "support_reply";
 
+/** What was done, and the mail that went out if one did: the server puts an empty line between. */
+export function supportReplyParts(n: CenterNotification): { said: string; text: string } | null {
+  if (n.type !== SUPPORT_REPLY_NOTICE) return null;
+  const [said, ...text] = n.message.split("\n\n");
+  return { said, text: text.join("\n\n") };
+}
+
 export function mailRowParts(n: CenterNotification): RowParts {
   if (n.sourceEmailId && n.type !== SUPPORT_REPLY_NOTICE) {
     const match = MAIL_MESSAGE.exec(n.message.trim());

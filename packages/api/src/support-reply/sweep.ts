@@ -368,7 +368,7 @@ async function tellSent(
   { sent, text }: Extract<Outcome, { kind: "alone" }>,
 ): Promise<void> {
   await giveNotice(userId, claimId, {
-    title: COPY[noticeLang].sentTitle,
+    title: COPY[noticeLang].sentTitle[sent.state],
     message: `${sent.text}\n\n${text}`,
     push: sent.text,
     link: mailOpenPath(email.id),
