@@ -297,12 +297,24 @@ async function maybeMergeWeeklyCorrectionEval(userId: string, now: Date): Promis
   });
 }
 
+/** Who has a snapshot of this UTC day already: a server that starts again counts nobody twice. */
+async function countedOn(dayKey: string): Promise<Set<string>> {
+  const rows = await prisma.calibrationSnapshot.findMany({
+    where: { dayKey },
+    select: { userId: true },
+  });
+  return new Set(rows.map(({ userId }) => userId));
+}
+
 /**
- * Snapshot every user with attention items in the current window. Called
- * once per UTC day by the automation scheduler. Per-user failures are
- * captured and skipped — one broken user must not stop the rest.
+ * Snapshot every user with attention items in the current window who has none of
+ * today. Called once per UTC day and after every start by the automation
+ * scheduler. Per-user failures are captured and skipped — one broken user must
+ * not stop the rest. `dayCounted`: an earlier run had begun this day's count.
  */
-export async function runDailyCalibrationSnapshots(now: Date = new Date()): Promise<void> {
+export async function runDailyCalibrationSnapshots(
+  now: Date = new Date(),
+): Promise<{ dayCounted: boolean }> {
   const since = new Date(now.getTime() - WINDOW_DAYS * DAY_MS);
   // schema.tier/groupBy: unknown-cast so Prisma's generated types don't narrow
   // the paginated groupBy args away (same pattern as fetchRows above).
@@ -311,6 +323,7 @@ export async function runDailyCalibrationSnapshots(now: Date = new Date()): Prom
   };
 
   const isSundayUtc = now.getUTCDay() === 0;
+  const counted = await countedOn(now.toISOString().slice(0, 10));
   let processed = 0;
   // Page the active-user set so fleet scale never loads every userId at once.
   for (let skip = 0; ; skip += CALIBRATION_USER_BATCH) {
@@ -324,7 +337,10 @@ export async function runDailyCalibrationSnapshots(now: Date = new Date()): Prom
 
     for (const { userId } of page) {
       try {
-        await snapshotUserCalibration(userId, now);
+        if (!counted.has(userId)) {
+          await snapshotUserCalibration(userId, now);
+          processed += 1;
+        }
         if (isSundayUtc) await maybeMergeWeeklyCorrectionEval(userId, now);
       } catch (err) {
         // The weekly correction eval runs the judge, so this block is an LLM path.
@@ -334,11 +350,11 @@ export async function runDailyCalibrationSnapshots(now: Date = new Date()): Prom
         });
       }
     }
-    processed += page.length;
     if (page.length < CALIBRATION_USER_BATCH) break;
   }
 
   if (processed > 0) {
     console.log(`[CALIBRATION] Daily snapshots written for ${processed} user(s)`);
   }
+  return { dayCounted: counted.size > 0 };
 }

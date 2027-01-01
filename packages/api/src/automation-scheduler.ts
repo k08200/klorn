@@ -1760,25 +1760,26 @@ async function runAutomationTick(): Promise<void> {
     // trend the product KPI instead of waiting for a manual CLI run.
     if (lastCalibrationSnapshotDate !== todayUtc) {
       lastCalibrationSnapshotDate = todayUtc;
-      void track(
-        "calibration-snapshot",
-        import("./judge/calibration-snapshot.js")
-          .then(({ runDailyCalibrationSnapshots }) => runDailyCalibrationSnapshots())
-          .catch((err) => {
-            logDbFailure("[AUTOMATION] Calibration snapshot failed", err);
-            captureDbFailure("[AUTOMATION] Calibration snapshot failed", err, {
-              tags: { scope: "automation.calibration-snapshot" },
-            });
-          }),
-      );
+      const snapshots = import("./judge/calibration-snapshot.js")
+        .then(({ runDailyCalibrationSnapshots }) => runDailyCalibrationSnapshots())
+        .catch((err) => {
+          logDbFailure("[AUTOMATION] Calibration snapshot failed", err);
+          captureDbFailure("[AUTOMATION] Calibration snapshot failed", err, {
+            tags: { scope: "automation.calibration-snapshot" },
+          });
+        });
+      void track("calibration-snapshot", snapshots);
       // --- Daily: ontology write-side proposals ---
       // Turn the same override ledger into advisory threshold-change proposals
       // (the read/write ontology's write side). Best-effort: never throws, never
       // mutates the classifier — proposals are applied by a human via a code PR.
+      // It reads the whole ledger, so a start later in the day does not repeat it.
       void track(
         "ontology-proposals-store",
-        import("./learning/ontology-proposals-store.js")
-          .then(({ recomputeOntologyProposalsSafe }) => recomputeOntologyProposalsSafe())
+        Promise.all([import("./learning/ontology-proposals-store.js"), snapshots])
+          .then(([{ recomputeOntologyProposalsSafe }, run]) =>
+            run?.dayCounted ? undefined : recomputeOntologyProposalsSafe(),
+          )
           .catch((err) => {
             logDbFailure("[AUTOMATION] Ontology proposal recompute failed", err);
             captureDbFailure("[AUTOMATION] Ontology proposal recompute failed", err, {
