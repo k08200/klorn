@@ -171,6 +171,9 @@ async function runOneTick() {
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
   scheduler.stopAutomationScheduler();
+  // Work begun beside the tick goes on after it: the next test must not see its calls.
+  const { runningWork } = await import("../handover/running-work.js");
+  await vi.waitFor(() => expect(runningWork()).toEqual([]), { timeout: 20_000 });
 }
 
 /** Arrange one user: plan, whether a primary Google token exists, and their linked Google rows. */

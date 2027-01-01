@@ -46,7 +46,7 @@ function expectNoSecret(payload: string): void {
 }
 
 beforeAll(() => {
-  capture = initCapturingSentry(buildSentryInitOptions(TEST_SENTRY_DSN, "test"));
+  capture = initCapturingSentry(buildSentryInitOptions(TEST_SENTRY_DSN, "test", 1));
 });
 
 beforeEach(() => {
@@ -95,6 +95,13 @@ describe("Sentry init options", () => {
 });
 
 describe("Sentry wiring (real SDK, captured envelopes)", () => {
+  it("leaves Prisma's engine without tracing, under which it prepares each statement again", () => {
+    // Where @prisma/client looks for a tracing helper when it starts its engine.
+    const keys = Object.keys(globalThis).filter((key) => key.endsWith("PRISMA_INSTRUMENTATION"));
+    expect(Sentry.getClient()?.getIntegrationByName("Prisma")).toEqual({ name: "Prisma" });
+    expect(keys).toEqual([]);
+  });
+
   it("an error event carries no credential from its message, extra, tags or breadcrumbs", async () => {
     Sentry.addBreadcrumb({
       category: "fetch",

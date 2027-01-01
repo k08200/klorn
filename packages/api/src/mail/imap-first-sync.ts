@@ -17,6 +17,7 @@
 
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
+import { stoppable } from "../handover/stop-signal.js";
 import { notifyConversationsUpdated } from "../notify/conversations-updated.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { isBackgroundAgentsDisabled } from "../scheduler-heartbeat.js";
@@ -30,7 +31,10 @@ export function startFirstImapSync(
   rowId: string,
 ): boolean {
   if (isBackgroundAgentsDisabled() || !mayStartBackgroundWork()) return false;
-  void track("imap-first-sync", syncImapAccountsForUser(userId, provider, { rowId }))
+  void track(
+    "imap-first-sync",
+    stoppable(() => syncImapAccountsForUser(userId, provider, { rowId })),
+  )
     .then((result) => {
       if (result && result.inserted > 0) notifyConversationsUpdated(userId);
     })

@@ -19,6 +19,7 @@ import { PATTERN_ANALYSIS_HOURS as CFG_PATTERN_HOURS, PATTERN_MIN_OCCURRENCES } 
 import { db, prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { effectivePlansOrOwn } from "../org/effective-tier.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
@@ -607,6 +608,7 @@ async function runPatternAnalysisForAllUsers() {
       }
     }
 
+    endIfStopping();
     // Attention priority decay — run every 6h tick for all users
     await amplifyStaleAttentionItems().catch((err) =>
       logDbFailure("[PATTERN] Priority decay failed", err),
@@ -615,7 +617,9 @@ async function runPatternAnalysisForAllUsers() {
     // Weekly jobs (Sunday only) — avoid running on every 6h tick
     if (new Date().getDay() === 0) {
       await detectSkillsForAllUsers();
+      endIfStopping();
       await runFeedbackAdaptationForAllUsers();
+      endIfStopping();
       await buildInteractionGraphsForAllUsers().catch((err) =>
         logDbFailure("[PATTERN] Interaction graph batch failed", err),
       );

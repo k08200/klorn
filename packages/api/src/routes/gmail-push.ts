@@ -27,6 +27,7 @@ import { prisma } from "../db.js";
 import { verifyGoogleOidcToken } from "../google-oidc.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
+import { stoppable } from "../handover/stop-signal.js";
 import { syncEmails } from "../mail/email-sync.js";
 import { getAuthedInboxClient, registerGmailWatch, stopGmailWatch } from "../mail/gmail.js";
 import { createSingleFlight } from "../mail/sync-single-flight.js";
@@ -279,7 +280,11 @@ export async function gmailPushRoutes(app: FastifyInstance) {
       );
     }
     for (const { key, userId, sync } of targets) {
-      runSyncAndNotify(userId, key, pushSyncs.run(key, sync));
+      runSyncAndNotify(
+        userId,
+        key,
+        pushSyncs.run(key, () => stoppable(sync)),
+      );
     }
     // A mailbox whose client lookup threw (database down) still answers 500, so
     // Pub/Sub redelivers, but only after the healthy mailboxes have started.

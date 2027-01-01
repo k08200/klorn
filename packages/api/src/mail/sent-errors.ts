@@ -5,6 +5,7 @@
  * carry the error's name and code only.
  */
 
+import { isBackgroundStopped } from "../handover/stop-signal.js";
 import { isDataWipeFenceError } from "../privacy/data-wipe-fence.js";
 import { captureError } from "../sentry.js";
 
@@ -23,6 +24,7 @@ export function errorName(err: unknown): string {
  * and the wrapper below would hide it from captureError's own fence filter.
  */
 export function reportSentError(scope: string, err: unknown, userId: string): void {
+  if (isBackgroundStopped(err)) return;
   const name = errorName(err);
   const code = errorCode(err);
   console.warn(`[SENT] ${scope} failed:`, name, code ?? "");

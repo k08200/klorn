@@ -14,6 +14,7 @@
  */
 
 import type { ChatCompletionCreateParamsNonStreaming } from "openai/resources/chat/completions";
+import { endIfBrokenOff } from "../../handover/stop-signal.js";
 import { parseLlmJson } from "../../llm/llm-json.js";
 import { estimateModelCostUsd } from "../../llm/model-fallback.js";
 import { type CompletionOptions, createCompletion, JUDGE_MODEL } from "../../llm/openai.js";
@@ -297,6 +298,7 @@ async function fetchAnswer(
     try {
       return await callModel(prompt, options);
     } catch (err) {
+      endIfBrokenOff();
       if (err instanceof Error && BUDGET_STOP_ERRORS.has(err.name)) throw err;
       failures.push(failureNote(attempt, err));
       if (err instanceof Error && NO_RETRY_ERRORS.has(err.name)) return null;
@@ -517,13 +519,14 @@ async function askSafely(
   if (options.abandoned?.()) return unchanged;
   const msLeft = options.refineUntil === undefined ? null : options.refineUntil - Date.now();
   if (msLeft !== null && msLeft <= 0) return unchanged;
-  const asking = ask().catch(
-    (err: unknown): Refined => ({
+  const asking = ask().catch((err: unknown): Refined => {
+    endIfBrokenOff();
+    return {
       facts,
       unanswered: true,
       usage: err instanceof EmptyAnswerError ? err.usage : null,
-    }),
-  );
+    };
+  });
   return msLeft === null ? asking : withinTime(asking, msLeft, unchanged);
 }
 

@@ -16,6 +16,7 @@
 
 import { prisma } from "../db.js";
 import { track } from "../handover/running-work.js";
+import { stoppable } from "../handover/stop-signal.js";
 import type { PocTier } from "../judge/poc-judge.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
 import { effectiveTier } from "../org/effective-tier.js";
@@ -62,7 +63,7 @@ export function scheduleAgentForActionableEmail(userId: string, tier: PocTier): 
   const later = new Promise<void>((resolve) => setImmediate(resolve));
   void track(
     "agent-for-mail",
-    later.then(() => runAgentForActionableEmail(userId)),
+    later.then(() => stoppable(() => runAgentForActionableEmail(userId))),
   ).catch((err) => {
     logLlmFailure("[AGENT] Immediate trigger failed", err, { ids: { userId } });
   });

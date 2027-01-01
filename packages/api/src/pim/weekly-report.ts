@@ -22,6 +22,7 @@
 
 import { isEntitled } from "../billing/stripe.js";
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { normalizeTier, TIERS, type Tier } from "../judge/tiers.js";
 import {
   type NotificationLanguage,
@@ -273,6 +274,7 @@ export async function sendWeeklySignalReports(now: Date = new Date()): Promise<n
 
   let sent = 0;
   for (const { userId } of active) {
+    endIfStopping();
     try {
       const recipient = recipients.get(userId) ?? PLAIN_RECIPIENT;
       if (await deliverWeeklyReport(userId, recipient, week, now)) sent++;

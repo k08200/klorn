@@ -22,6 +22,12 @@
  * - outlook.body-content-type="text": text bodies, no HTML stripping needed.
  */
 
+import {
+  endIfBrokenOff,
+  endIfStopping,
+  isBackgroundStopped,
+  withStop,
+} from "../handover/stop-signal.js";
 import { persistGmailEmail } from "../judge/email-firewall.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import {
@@ -123,6 +129,7 @@ async function attachmentsOf(
     if (rows.length === 0) rememberAttachmentScan(args.userId, stableId);
     return rows;
   } catch (err) {
+    endIfBrokenOff();
     // Not stableId: it embeds the mailbox address.
     logDbFailure("[outlook-sync] attachments skipped", err, {
       ids: { userId: args.userId, messageId: msg.id },
@@ -282,6 +289,7 @@ export async function syncOutlookInbox(args: OutlookSyncArgs): Promise<OutlookSy
   let url = args.cursor && isGraphLink(args.cursor) ? args.cursor : initialDeltaUrl();
 
   for (let page = 0; page < maxPages; page++) {
+    endIfStopping();
     const res = await fetch(url, {
       headers: {
         authorization: `Bearer ${args.accessToken}`,
@@ -289,7 +297,7 @@ export async function syncOutlookInbox(args: OutlookSyncArgs): Promise<OutlookSy
       },
       // A hung Graph call would stall the whole tick (and overlapping ticks
       // are what make the concurrent-refresh race real) — fail fast instead.
-      signal: AbortSignal.timeout(30_000),
+      signal: withStop(AbortSignal.timeout(30_000)),
     });
     if (res.status === 401 || res.status === 403) {
       result.authFailed = true;
@@ -315,6 +323,7 @@ export async function syncOutlookInbox(args: OutlookSyncArgs): Promise<OutlookSy
       // Deletions/moves-out surface as @removed entries — Klorn keeps past
       // mail (AttentionItem/DecisionLabel reference it), so skip them.
       if (!msg.id || msg["@removed"] !== undefined) continue;
+      endIfStopping();
       result.fetched += 1;
       try {
         const persisted = await persistOutlookMessage(args, { ...msg, id: msg.id });
@@ -323,6 +332,7 @@ export async function syncOutlookInbox(args: OutlookSyncArgs): Promise<OutlookSy
           result.classified += 1;
         }
       } catch (err) {
+        if (isBackgroundStopped(err)) throw err;
         result.errors += 1;
         reportPersistFailure(args, msg.id, err);
       }

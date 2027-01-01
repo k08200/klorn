@@ -23,6 +23,7 @@
  */
 
 import * as Sentry from "@sentry/node";
+import { isBackgroundStopped } from "./handover/stop-signal.js";
 import { isDataWipeFenceError } from "./privacy/data-wipe-fence-error.js";
 import {
   scrubSentryBreadcrumb,
@@ -71,37 +72,70 @@ const V10_DATA_COLLECTION_BASELINE = {
   stackFrameVariables: false,
 } satisfies Sentry.NodeOptions["dataCollection"];
 
-const PRODUCTION_TRACE_RATE = 0.1;
-const DEFAULT_TRACE_RATE = 1.0;
-
-/** Span names of the SDK's default Prisma integration (`prisma:client:*`, `prisma:engine:*`). */
-const PRISMA_SPAN_PREFIX = "prisma:";
-
-type TracesSampler = NonNullable<Sentry.NodeOptions["tracesSampler"]>;
-
 /**
- * The sampler runs only for a span that starts a trace. Inside a request a
- * Prisma span is a child and follows the request's decision. In the scheduler
- * there is no request, so each query started a trace of its own and 10% of
- * them were sent as separate transactions: outbound traffic, one per query.
- * Those never start a trace now. Everything else keeps the old rate and an
- * incoming trace keeps its own decision, as with `tracesSampleRate`.
+ * The share of requests reported as performance traces, 0 to 1. Without the
+ * setting there are none: no span is made and none is sent, only errors are.
+ * Background work started by a traced request follows that request's decision for
+ * as long as it runs, so turn it on for a look, not for good.
  */
-function traceSamplerFor(env: string): TracesSampler {
-  const rate = env === "production" ? PRODUCTION_TRACE_RATE : DEFAULT_TRACE_RATE;
-  return (context) =>
-    context.name.startsWith(PRISMA_SPAN_PREFIX) ? 0 : context.inheritOrSampleWith(rate);
+export function traceRate(env: NodeJS.ProcessEnv = process.env): number {
+  const rate = Number(env.SENTRY_TRACE_RATE?.trim() || 0);
+  return rate > 0 && rate <= 1 ? rate : 0;
+}
+
+/** What may go to Sentry in one minute, whatever goes wrong. */
+export const MAX_REPORTS_PER_MINUTE = 30;
+const MAX_REPORTED_CHARS_PER_MINUTE = 1_000_000;
+const MINUTE_MS = 60_000;
+
+/** The SDK's own notes on an event are not sent, and may point back at themselves. */
+const sentChars = (event: object) =>
+  JSON.stringify(event, (key, value) => (key === "sdkProcessingMetadata" ? undefined : value))
+    .length;
+
+/** Lets a minute's first reports through; says so once when it holds one back. */
+function minuteCeiling() {
+  let startedAt = Number.NEGATIVE_INFINITY;
+  let reports = 0;
+  let chars = 0;
+  let said = false;
+  return <E extends object>(event: E): E | null => {
+    const now = Date.now();
+    if (now - startedAt >= MINUTE_MS) {
+      startedAt = now;
+      reports = 0;
+      chars = 0;
+      said = false;
+    }
+    const size = sentChars(event);
+    if (reports < MAX_REPORTS_PER_MINUTE && chars + size <= MAX_REPORTED_CHARS_PER_MINUTE) {
+      reports++;
+      chars += size;
+      return event;
+    }
+    if (!said) console.warn("[SENTRY] too many reports this minute: the rest stay in this log");
+    said = true;
+    return null;
+  };
 }
 
 /**
  * The options `initSentry` passes to `Sentry.init`. Exported so
  * sentry-wiring.test.ts can run the real SDK with exactly these options.
  */
-export function buildSentryInitOptions(dsn: string, env: string): Sentry.NodeOptions {
+export function buildSentryInitOptions(
+  dsn: string,
+  env: string,
+  tracesSampleRate = 0,
+): Sentry.NodeOptions {
+  const errorsPerMinute = minuteCeiling();
+  const tracesPerMinute = minuteCeiling();
   return {
     dsn,
     environment: env,
-    tracesSampler: traceSamplerFor(env),
+    // Left out, not 0: with a rate of 0 the SDK still wraps the database, HTTP and
+    // Fastify, and passes a trace's decision on.
+    ...(tracesSampleRate > 0 ? { tracesSampleRate } : {}),
     // @sentry/node 11 streams spans by default. In that mode
     // `beforeSendTransaction` never runs, and `beforeSendSpan` receives a
     // different shape (`name`/`attributes`), so the span scrub below would
@@ -120,6 +154,10 @@ export function buildSentryInitOptions(dsn: string, env: string): Sentry.NodeOpt
       // skips data-wipe fence rejections and cost-cap refusals; keep that the
       // only path, as in v10.
       Sentry.fastifyIntegration({ shouldHandleError: () => false }),
+      // In place of the SDK's integration of this name (a default once there is a
+      // trace rate), which turns on tracing inside Prisma's engine: it then prepares
+      // nearly every statement again instead of once per connection.
+      { name: "Prisma" },
       // In place of the SDK's defaults of the same names, which send and print
       // the raw error (message and cause): a missing `.catch` on a Prisma call
       // would put the call's arguments in Sentry and the platform log. These
@@ -132,19 +170,19 @@ export function buildSentryInitOptions(dsn: string, env: string): Sentry.NodeOpt
     // scrubbing one of them is what let a BYOK Gemini key ride out on a
     // breadcrumb and a span while `beforeSend` looked clean. The logic lives
     // in security/sentry-scrub.ts so it can be tested without a DSN.
-    beforeSend: (event) => scrubSentryErrorEvent(event),
+    beforeSend: (event) => errorsPerMinute(scrubSentryErrorEvent(event)),
     beforeBreadcrumb: (breadcrumb) => scrubSentryBreadcrumb(breadcrumb),
     // A callback not wrapped in withStaticSpan is never invoked under the
     // static lifecycle.
     beforeSendSpan: Sentry.withStaticSpan((span) => scrubSentrySpan(span)),
-    beforeSendTransaction: (event) => scrubSentryTransaction(event),
+    beforeSendTransaction: (event) => tracesPerMinute(scrubSentryTransaction(event)),
   };
 }
 
 export function initSentry(): void {
   if (!DSN || initialized) return;
 
-  Sentry.init(buildSentryInitOptions(DSN, ENV));
+  Sentry.init(buildSentryInitOptions(DSN, ENV, traceRate()));
 
   initialized = true;
   console.log(`[SENTRY] Initialized (env=${ENV})`);
@@ -160,6 +198,8 @@ export function captureError(
   // stale work for a wiped account fails every write it tries. The callers
   // still log it.
   if (isDataWipeFenceError(error)) return;
+  // Ended for a stop, and taken again by the next process: no fault either.
+  if (isBackgroundStopped(error)) return;
 
   const err = error instanceof Error ? error : new Error(String(error));
 

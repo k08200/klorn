@@ -27,6 +27,7 @@
 
 import { FALLBACK_REJUDGE_LOOKBACK_DAYS, FALLBACK_REJUDGE_SWEEP } from "../config.js";
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { NOT_AGENT_SET } from "./agent-tier.js";
 import { recordEmailDecision } from "./decision-label.js";
@@ -129,6 +130,7 @@ export async function rejudgeFallbackItems(
     .slice(0, limit);
 
   for (const row of targets) {
+    endIfStopping();
     const item = itemBySource.get(row.sourceId);
     if (!item) continue;
     try {

@@ -3,6 +3,7 @@ import { type gmail_v1, google } from "googleapis";
 import { MULTI_INBOX_SYNC_ENABLED } from "../config.js";
 import { decryptOptional, decryptToken, encryptOptional, encryptToken } from "../crypto-tokens.js";
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { getUserLlmCredentials } from "../llm/llm-credentials.js";
 import {
   ensureGmailReconnectNotification,
@@ -15,6 +16,7 @@ import { Semaphore } from "../semaphore.js";
 import { captureError } from "../sentry.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { findUserEmail } from "./email-lookup.js";
+import { endReadsOnStop } from "./google-reads.js";
 import { googleTokenRow } from "./google-token-row.js";
 import { type ParsedMailQuery, parseMailQuery, searchLocalMail } from "./mail-local-search.js";
 import {
@@ -69,7 +71,7 @@ export interface GoogleConnectionStatus {
 }
 
 export function getOAuth2Client(): InstanceType<typeof google.auth.OAuth2> {
-  return new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET, REDIRECT_URI);
+  return endReadsOnStop(new google.auth.OAuth2(CLIENT_ID, CLIENT_SECRET, REDIRECT_URI));
 }
 
 export function getAuthUrl(userId?: string) {
@@ -2192,6 +2194,7 @@ export async function renewExpiringGmailWatches(): Promise<{ renewed: number; fa
   let renewed = 0;
   let failed = 0;
   for (const t of tokens) {
+    endIfStopping();
     const result = await registerGmailWatch(t.userId);
     if ("error" in result) {
       console.warn(`[GMAIL-WATCH] Renew failed for ${t.userId}: ${describeWatchFailure(result)}`);
@@ -2230,6 +2233,7 @@ export async function renewExpiringGmailWatches(): Promise<{ renewed: number; fa
       select: { id: true, userId: true },
     });
     for (const row of linked) {
+      endIfStopping();
       const result = await registerLinkedInboxWatch(row.userId, row.id);
       if ("error" in result) {
         console.warn(

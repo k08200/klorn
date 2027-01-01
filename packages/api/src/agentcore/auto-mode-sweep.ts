@@ -17,6 +17,7 @@
  * caller already decided the sweep should run.
  */
 
+import { endIfBrokenOff, endIfStopping, finishAlways } from "../handover/stop-signal.js";
 import { captureLlmFailure } from "../llm/report-llm-failure.js";
 import { parseAddress } from "../mail/email-address.js";
 import type { UnattendedDraft } from "../mail/unattended-reply-check.js";
@@ -244,6 +245,7 @@ export async function runAutoModeSweep(
   const candidates = await deps.findCandidates(userId, since, AUTO_MODE_CANDIDATES_PER_TICK);
   let drafts = 0;
   for (const item of candidates) {
+    endIfStopping();
     if (drafts >= AUTO_MODE_MAX_PER_TICK) break;
     // Known no-grant: skip silently (logged once, when it was decided).
     if ((skipUntil.get(item.id) ?? 0) > deps.now()) continue;
@@ -335,65 +337,70 @@ export async function runAutoModeSweep(
       // Race guard mirroring the rule sweep: the LLM took seconds — skip if
       // the source row vanished (delete/reconcile).
       if (!(await deps.emailStillExists(email.id))) continue;
-      // Ledger BEFORE send — deliberately. The unique dedupeKey is the
-      // cross-tick concurrency lock: an unattended DOUBLE-send is worse
-      // than a missed one.
-      const ledger = await deps.writeLedger(
-        userId,
-        email.gmailId,
-        toAddr,
-        consent,
-        draft.followUp !== undefined,
-      );
-      if (!ledger) continue;
-      // "I'll get back to you" only with the user's to-do saved first (rule 11).
-      let followUp: { id: string } | null = null;
-      if (draft.followUp) {
+      endIfStopping();
+      // Claimed, sent and noted as one: from here on a stop waits for it.
+      await finishAlways(async () => {
+        // Ledger BEFORE send — deliberately. The unique dedupeKey is the
+        // cross-tick concurrency lock: an unattended DOUBLE-send is worse
+        // than a missed one.
+        const ledger = await deps.writeLedger(
+          userId,
+          email.gmailId,
+          toAddr,
+          consent,
+          draft.followUp !== undefined,
+        );
+        if (!ledger) return;
+        // "I'll get back to you" only with the user's to-do saved first (rule 11).
+        let followUp: { id: string } | null = null;
+        if (draft.followUp) {
+          try {
+            followUp = await deps.saveFollowUp(
+              userId,
+              {
+                id: email.id,
+                gmailId: email.gmailId,
+                threadId: email.threadId,
+                subject: email.subject,
+              },
+              toAddr,
+            );
+          } catch (saveErr) {
+            // Not sent: the ledger says so, and the mail stays in the queue.
+            await deps.markLedgerFailed(
+              ledger.id,
+              toAddr,
+              email.gmailId,
+              new FollowUpNotSavedError(),
+            );
+            throw saveErr;
+          }
+        }
         try {
-          followUp = await deps.saveFollowUp(
-            userId,
-            {
-              id: email.id,
-              gmailId: email.gmailId,
-              threadId: email.threadId,
-              subject: email.subject,
-            },
-            toAddr,
-          );
-        } catch (saveErr) {
-          // Not sent: the ledger says so, and the mail stays in the queue.
-          await deps.markLedgerFailed(
-            ledger.id,
-            toAddr,
-            email.gmailId,
-            new FollowUpNotSavedError(),
-          );
-          throw saveErr;
+          await deps.send(userId, toAddr, `Re: ${email.subject}`, draft.body, email.id, consent);
+        } catch (sendErr) {
+          // The ledger must not lie: rewrite it as a failure record so the
+          // user is never told a reply went out when it didn't. No retry
+          // (at-most-once holds); the item stays OPEN for the human lane.
+          try {
+            await deps.markLedgerFailed(ledger.id, toAddr, email.gmailId, sendErr);
+          } finally {
+            // Settled even when the failure record itself fails.
+            if (followUp) await deps.dropFollowUp(followUp.id, sendErr);
+          }
+          // The conversation's one reply for 24h was taken meanwhile (another
+          // mail in the same thread, this tick): an expected skip, not an error.
+          if (sendErr instanceof AutoReplyThreadSlotError) {
+            deps.warn(`[AUTOMATION] auto-mode skip (thread-slot ${sendErr.reason}): ${item.id}`);
+            return;
+          }
+          throw sendErr;
         }
-      }
-      try {
-        await deps.send(userId, toAddr, `Re: ${email.subject}`, draft.body, email.id, consent);
-      } catch (sendErr) {
-        // The ledger must not lie: rewrite it as a failure record so the
-        // user is never told a reply went out when it didn't. No retry
-        // (at-most-once holds); the item stays OPEN for the human lane.
-        try {
-          await deps.markLedgerFailed(ledger.id, toAddr, email.gmailId, sendErr);
-        } finally {
-          // Settled even when the failure record itself fails.
-          if (followUp) await deps.dropFollowUp(followUp.id, sendErr);
-        }
-        // The conversation's one reply for 24h was taken meanwhile (another
-        // mail in the same thread, this tick): an expected skip, not an error.
-        if (sendErr instanceof AutoReplyThreadSlotError) {
-          deps.warn(`[AUTOMATION] auto-mode skip (thread-slot ${sendErr.reason}): ${item.id}`);
-          continue;
-        }
-        throw sendErr;
-      }
-      // Klorn handled it — resolve the item so the queue stays clean.
-      await deps.resolveItem(item.id);
+        // Klorn handled it — resolve the item so the queue stays clean.
+        await deps.resolveItem(item.id);
+      });
     } catch (err) {
+      endIfBrokenOff();
       // Counted like an empty draft: a mail whose draft, check or lookup keeps
       // failing is tried AUTO_MODE_MAX_DRAFT_ATTEMPTS times, not every tick.
       autoModeDraftAttempts.set(item.id, (autoModeDraftAttempts.get(item.id) ?? 0) + 1);

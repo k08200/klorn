@@ -41,6 +41,7 @@ import {
 import { prisma } from "../db.js";
 import { mayStartBackgroundWork } from "../handover/role.js";
 import { track } from "../handover/running-work.js";
+import { isBackgroundStopped, stoppable } from "../handover/stop-signal.js";
 import { backgroundLlmPacer } from "../llm/background-pacer.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
 import { accountAllowsWork } from "../privacy/account-write-check.js";
@@ -212,7 +213,10 @@ async function ask(
   const { rpmUsed, rpmCap } = getUserUsage(userId);
   const { active, waiting: inLine } = backgroundLlmPacer.load();
   if (rpmUsed >= rpmCap * RPM_SHARE || active > 0 || inLine > 0) return "busy";
-  return track("value-ask", askNow(userId, mail, since, stopped));
+  return track(
+    "value-ask",
+    stoppable(() => askNow(userId, mail, since, stopped)),
+  );
 }
 
 /** Two in a row stop their own user; those of several users make everybody wait a little. */
@@ -291,6 +295,8 @@ async function askNow(
     failingUsers.clear();
   } catch (err) {
     if (err instanceof Error && err.name === "PacerBusyError") return "busy";
+    // Broken off by a stop: not asked, and no failure.
+    if (isBackgroundStopped(err)) return null;
     // The day's allowance is used up: nothing was sent, and nothing is wrong.
     if (err instanceof Error && ALLOWANCE_SPENT.has(err.name)) return null;
     // Class and status only: no mail, no address, no code.

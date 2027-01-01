@@ -29,6 +29,7 @@
 
 import { prisma } from "../db.js";
 import { track } from "../handover/running-work.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import {
   markSchedulerDisabled,
@@ -198,6 +199,7 @@ export async function runHtmlBodyPruneSweep(
   let after: { createdAt: Date; id: string } | null = null;
   try {
     for (let round = 0; ; round++) {
+      endIfStopping();
       if (round >= MAX_ROUNDS) {
         console.warn(
           `[HTML-PRUNE] stopped at the ${MAX_ROUNDS}-page ceiling; cursor not advancing`,

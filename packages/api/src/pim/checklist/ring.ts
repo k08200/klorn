@@ -28,6 +28,7 @@ import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { checklistOpenTo, checklistReach } from "../../config.js";
 import { prisma } from "../../db.js";
+import { stopOrder } from "../../handover/stop-signal.js";
 import { sendPushNotification } from "../../notify/push.js";
 import { isWithinQuietHours, lastEndedQuietWindow } from "../../notify/quiet-hours.js";
 import { captureDbFailure, logDbFailure } from "../../report-db-failure.js";
@@ -264,6 +265,8 @@ export async function ringDueItems(now = new Date(), until = now): Promise<Sweep
 
 /** One user's failure must not cost the others theirs. */
 async function ringSafely(userId: string, now: Date, settings: Settings): Promise<boolean> {
+  // The next process rings for those not begun.
+  if (stopOrder()?.asked.aborted) return false;
   try {
     return await ringUser(userId, now, settings);
   } catch (err) {

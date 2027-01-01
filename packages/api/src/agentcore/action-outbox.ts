@@ -45,6 +45,7 @@
 
 import { createHash } from "node:crypto";
 import { db } from "../db.js";
+import { endIfStopping, finishAlways } from "../handover/stop-signal.js";
 import type { ActionReceipt } from "../judge/attention-floor.js";
 import { isConnectionError, isKeyLimitError } from "../llm/model-fallback.js";
 import { SendOutcomeUnknownError } from "../mail/providers/send-outcome-unknown.js";
@@ -590,8 +591,9 @@ export async function drainActionOutbox(now: Date = new Date()): Promise<{
   let claimed = 0;
 
   for (const row of due) {
+    endIfStopping();
     try {
-      const outcome = await claimAndRunOutboxRow(row, now);
+      const outcome = await finishAlways(() => claimAndRunOutboxRow(row, now));
       if (outcome.kind === "lost") continue; // raced with the inline path / another worker
       claimed++;
       if (outcome.kind === "completed") completed++;

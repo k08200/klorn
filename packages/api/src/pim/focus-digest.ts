@@ -11,6 +11,7 @@
  */
 
 import { prisma } from "../db.js";
+import { endIfStopping } from "../handover/stop-signal.js";
 import { isUserInFocusBlock } from "../notify/notification-prefs.js";
 import { sendPushNotification } from "../notify/push.js";
 import { logDbFailure } from "../report-db-failure.js";
@@ -46,6 +47,7 @@ export async function sendFocusWindowDigests(now: Date = new Date()): Promise<nu
   const ended = dedupeCalendarEvents(endedRows);
   let sent = 0;
   for (const event of ended) {
+    endIfStopping();
     try {
       // Back-to-back blocks: stay quiet until the LAST one ends.
       if (await isUserInFocusBlock(event.userId, now)) continue;
