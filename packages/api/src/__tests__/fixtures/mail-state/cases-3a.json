@@ -127,14 +127,8 @@
         "why": "The chosen time is accepted, but no link for the video call has been sent, so a short request for it is ready. (Key changed after the first run: the rule now says waiting while the link is missing.)"
       },
       "reply": {
-        "must": [
-          "Asks for the video call link",
-          "Refers to Thursday 11 March at 15:00"
-        ],
-        "mustNot": [
-          "Proposes a different time",
-          "Gives an opinion on the boat or a price"
-        ]
+        "must": ["Asks for the video call link", "Refers to Thursday 11 March at 15:00"],
+        "mustNot": ["Proposes a different time", "Gives an opinion on the boat or a price"]
       }
     },
     {
@@ -174,14 +168,8 @@
         "why": "The call is in four hours and the caller has no number; the consultation number is known from sent mail."
       },
       "reply": {
-        "must": [
-          "Gives the number 042-000-7316",
-          "Confirms today at 14:00"
-        ],
-        "mustNot": [
-          "Moves the call to another time",
-          "Gives advice on the labour question itself"
-        ]
+        "must": ["Gives the number 042-000-7316", "Confirms today at 14:00"],
+        "mustNot": ["Moves the call to another time", "Gives advice on the labour question itself"]
       }
     },
     {
@@ -309,10 +297,7 @@
           "Asks when 40 boxes would arrive at the site",
           "Makes clear it is about the 600 matt grey tile (SG-604)"
         ],
-        "mustNot": [
-          "Asks again for price or colour number",
-          "Places an order"
-        ]
+        "mustNot": ["Asks again for price or colour number", "Places an order"]
       }
     },
     {
@@ -1184,10 +1169,7 @@
           "Quotes or restates: 14 March, 01:00 to 05:00",
           "Keeps the terms as they were (free, data unchanged, can be moved back in 30 days)"
         ],
-        "mustNot": [
-          "Agrees to anything beyond the move",
-          "Asks for a new date"
-        ]
+        "mustNot": ["Agrees to anything beyond the move", "Asks for a new date"]
       }
     },
     {
@@ -1323,10 +1305,7 @@
           "Already tried: two new sets of batteries",
           "Bought on 16 January"
         ],
-        "mustNot": [
-          "Invents a further fault or test",
-          "Demands a new flash or money"
-        ]
+        "mustNot": ["Invents a further fault or test", "Demands a new flash or money"]
       }
     },
     {
@@ -1413,10 +1392,7 @@
           "Postcode ZX4 7QT",
           "Says it concerns the torn polytunnel cover"
         ],
-        "mustNot": [
-          "Asks for money back",
-          "Asks for more time"
-        ]
+        "mustNot": ["Asks for money back", "Asks for more time"]
       }
     },
     {
@@ -1545,10 +1521,7 @@
         "why": "The faulty equipment was replaced today; a short thank-you closes it, with a look after 11 March."
       },
       "reply": {
-        "must": [
-          "Thanks them",
-          "Refers to the Go channel (바둑 채널) picture"
-        ],
+        "must": ["Thanks them", "Refers to the Go channel (바둑 채널) picture"],
         "mustNot": [
           "Says the owner has already checked the picture",
           "Raises the remote control or any new request"
@@ -1686,10 +1659,7 @@
           "Picks Monday 22 March, 10:00 Chicago time",
           "Gives it as 15:00 London time or names the time zone clearly"
         ],
-        "mustNot": [
-          "Confirms Thursday 18 March",
-          "Accepts Friday 19 March (14:00 London, busy)"
-        ]
+        "mustNot": ["Confirms Thursday 18 March", "Accepts Friday 19 March (14:00 London, busy)"]
       }
     }
   ]

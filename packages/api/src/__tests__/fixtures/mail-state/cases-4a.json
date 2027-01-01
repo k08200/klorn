@@ -227,10 +227,7 @@
           "names repair number XG-30571",
           "asks for a human member of staff to handle it"
         ],
-        "mustNot": [
-          "agrees to pay for the repair",
-          "asks about the tripod return"
-        ]
+        "mustNot": ["agrees to pay for the repair", "asks about the tripod return"]
       }
     },
     {
@@ -349,10 +346,7 @@
           "names WD-61408",
           "says that the site does not open for him, as written on 11 June"
         ],
-        "mustNot": [
-          "accepts or refuses a compensation amount",
-          "says that he has read the answer"
-        ]
+        "mustNot": ["accepts or refuses a compensation amount", "says that he has read the answer"]
       }
     },
     {
@@ -1150,10 +1144,7 @@
           "gives the entry number 5583",
           "keeps today 15:00"
         ],
-        "mustNot": [
-          "proposes another time",
-          "claims that the link had been sent to him before"
-        ]
+        "mustNot": ["proposes another time", "claims that the link had been sent to him before"]
       }
     },
     {
@@ -1484,10 +1475,7 @@
           "says that the council receipts 1988-1996 are gone for good afterwards",
           "refers to his approval of 27 May"
         ],
-        "mustNot": [
-          "includes box 12 or other boxes",
-          "claims that there are copies"
-        ]
+        "mustNot": ["includes box 12 or other boxes", "claims that there are copies"]
       }
     },
     {

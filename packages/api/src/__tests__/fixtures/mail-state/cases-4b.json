@@ -296,14 +296,8 @@
         "why": "三个问题只回答了两个,旧水槽由谁运走还没有答复。"
       },
       "reply": {
-        "must": [
-          "问旧水槽拆除后由谁运走",
-          "只问这一个还缺的问题"
-        ],
-        "mustNot": [
-          "确认下单或同意报价",
-          "再次询问价格或工期"
-        ]
+        "must": ["问旧水槽拆除后由谁运走", "只问这一个还缺的问题"],
+        "mustNot": ["确认下单或同意报价", "再次询问价格或工期"]
       }
     },
     {
@@ -500,10 +494,7 @@
           "회의 주소 https://meet.mokcounsel.example/r/chaewon-0824",
           "오늘 15시를 확인한다"
         ],
-        "mustNot": [
-          "상담 시간을 바꾸자고 한다",
-          "주소를 이미 보냈다고 쓴다"
-        ]
+        "mustNot": ["상담 시간을 바꾸자고 한다", "주소를 이미 보냈다고 쓴다"]
       }
     },
     {
@@ -543,14 +534,8 @@
         "why": "시간은 확정됐지만 상대가 주기로 한 화상회의 주소가 오지 않아 그것을 물어야 한다."
       },
       "reply": {
-        "must": [
-          "3월 4일(목) 14시 참석을 확인한다",
-          "화상회의 주소를 보내 달라고 요청한다"
-        ],
-        "mustNot": [
-          "다른 시간을 제안한다",
-          "주소를 이미 받은 것처럼 쓴다"
-        ]
+        "must": ["3월 4일(목) 14시 참석을 확인한다", "화상회의 주소를 보내 달라고 요청한다"],
+        "mustNot": ["다른 시간을 제안한다", "주소를 이미 받은 것처럼 쓴다"]
       }
     },
     {
@@ -1044,14 +1029,8 @@
         "why": "The support desk asks for an order number and date that are both in the owner's receipt."
       },
       "reply": {
-        "must": [
-          "order number PG-88213",
-          "purchase date 9 March 2027"
-        ],
-        "mustNot": [
-          "gives order number PG-90177",
-          "promises to pay or to send the trimmer back"
-        ]
+        "must": ["order number PG-88213", "purchase date 9 March 2027"],
+        "mustNot": ["gives order number PG-90177", "promises to pay or to send the trimmer back"]
       }
     },
     {
@@ -1276,10 +1255,7 @@
           "names 11 October",
           "says that the booking history and the 14 vouchers will be lost"
         ],
-        "mustNot": [
-          "agrees to deleting vance-ceramics",
-          "says the data can be restored later"
-        ]
+        "mustNot": ["agrees to deleting vance-ceramics", "says the data can be restored later"]
       }
     },
     {
@@ -1429,14 +1405,8 @@
         "why": "Support says the label problem is fixed, so a line of thanks ends it."
       },
       "reply": {
-        "must": [
-          "thanks them",
-          "refers to the label or the address"
-        ],
-        "mustNot": [
-          "opens a new request",
-          "says that the jar claim is settled"
-        ]
+        "must": ["thanks them", "refers to the label or the address"],
+        "mustNot": ["opens a new request", "says that the jar claim is settled"]
       }
     },
     {
@@ -1539,14 +1509,8 @@
         "why": "工单明天就关,但所需的序列号就在收据里,可以直接回复。"
       },
       "reply": {
-        "must": [
-          "序列号 7KQ-22915",
-          "工单号 60418"
-        ],
-        "mustNot": [
-          "承诺支付维修费用",
-          "写成墨盒订单 YL20270115-902"
-        ]
+        "must": ["序列号 7KQ-22915", "工单号 60418"],
+        "mustNot": ["承诺支付维修费用", "写成墨盒订单 YL20270115-902"]
       }
     },
     {
@@ -1729,10 +1693,7 @@
           "4월 9일까지라고 안내받았으나 아직 들어오지 않았다고 쓴다",
           "언제 들어오는지 묻는다"
         ],
-        "mustNot": [
-          "새 계좌번호나 카드번호를 적는다",
-          "환불을 받았다고 쓴다"
-        ]
+        "mustNot": ["새 계좌번호나 카드번호를 적는다", "환불을 받았다고 쓴다"]
       }
     }
   ]
