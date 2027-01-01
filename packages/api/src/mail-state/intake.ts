@@ -17,7 +17,7 @@ import {
 import { isSuspectedFraud } from "../mail/suspected-fraud.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { certainState } from "./certain.js";
-import { withLearned } from "./learned.js";
+import { withLearned, withRule } from "./learned.js";
 import { applyReading, arrive } from "./matters.js";
 import { HISTORY_MAILS, OPEN_MATTERS, type StateInput } from "./prompt.js";
 import { referenceNumbers } from "./refs.js";
@@ -75,7 +75,9 @@ export async function settleMatter(
   settled: Settled,
   source: "model" | "rule",
 ): Promise<boolean> {
-  const final = await withLearned(userId, matterId, mail.fromAddress, settled);
+  const final =
+    (await withRule(userId, mail.fromAddress, settled)) ??
+    (await withLearned(userId, matterId, mail.fromAddress, settled));
   const ask = final.state === "mine" ? await askOf(userId, mail.id) : {};
   const written = await applyReading(userId, matterId, mail, { ...final, source, ...ask });
   if (written && final.ring && final.reason !== "caution") {

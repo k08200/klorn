@@ -39,6 +39,7 @@ import { prisma } from "../db.js";
 import { dismissAttentionItem } from "../judge/attention-dismiss.js";
 import { backfillStates, resetBackfill } from "../mail-state/backfill.js";
 import { noteNewMail } from "../mail-state/intake.js";
+import { withRule } from "../mail-state/learned.js";
 import { noteOwnReply } from "../mail-state/matters.js";
 import { readingsDone, resetReadings, sweepReadings } from "../mail-state/reading-queue.js";
 import { emailRoutes } from "../routes/email.js";
@@ -337,6 +338,35 @@ describePg("the four states on Postgres", () => {
     expect(await backfillStates(userId)).toBe(0);
     expect(asked).toHaveLength(0);
     expect(await counts()).toMatchObject({ mine: 2, unsorted: 1, see: 1, done: 0 });
+  });
+
+  it("a rule for a sender decides, but never hides a warning or finishes a matter", async () => {
+    const pin = (actionValue: string) =>
+      prisma.emailRule.create({
+        data: {
+          userId,
+          name: actionValue,
+          actionType: "PIN_TIER",
+          actionValue,
+          conditions: { from: ["known@sender.example"] },
+          updatedAt: new Date(),
+        },
+      });
+    const settled = (state: "mine" | "see" | "done", reason = "s1") => ({
+      state,
+      reason,
+      ring: true,
+    });
+    await pin("SILENT");
+    const rule = (from: ReturnType<typeof settled>) =>
+      withRule(userId, "known@sender.example", from);
+    expect(await rule(settled("mine"))).toEqual({ state: "see", reason: "rule", ring: false });
+    expect(await rule(settled("done"))).toEqual({ ...settled("done"), ring: false });
+    expect(await rule(settled("see", "caution"))).toBeNull();
+    expect(await withRule(userId, "other@sender.example", settled("mine"))).toBeNull();
+    await prisma.emailRule.deleteMany({ where: { userId } });
+    await pin("MEETING");
+    expect(await rule(settled("see"))).toMatchObject({ state: "mine", reason: "rule" });
   });
 
   it("the reader walks the same list", async () => {

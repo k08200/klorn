@@ -360,6 +360,11 @@ const WHY: Readonly<Record<string, Words>> = {
   later: { ko: "나중에 다시 보여 드려요", en: "Comes back later", zh: "稍后再提醒你" },
   delivered: { ko: "배송이 끝났어요", en: "Delivered", zh: "已送达" },
   moved: { ko: "직접 옮겼어요", en: "You moved it here", zh: "由你移到这里" },
+  rule: {
+    ko: "이 보낸 사람에게 정해 둔 규칙대로 두었어요",
+    en: "Your rule for this sender put it here",
+    zh: "按你为此发件人设的规则放在这里",
+  },
   learned: {
     ko: "전에 옮긴 대로 뒀어요",
     en: "Placed as you moved it before",
