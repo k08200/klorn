@@ -15,6 +15,7 @@ import { scheduleAgentForActionableEmail } from "../agentcore/email-action-trigg
 import {
   billCompareOpenTo,
   couponKeepOpenTo,
+  fourStatesOpenTo,
   mailAutoTidyOpenTo,
   valueAskMayRun,
 } from "../config.js";
@@ -278,11 +279,11 @@ export async function persistGmailEmail(
     /// lane come back with it, and run no judge, commitment mining or attachment
     /// analysis — the mail was judged when it first arrived. Never set by a sync.
     restoreEmailId?: string;
+    /// See ResyncOptions.
+    stored?: StoredMail;
     /// With restoreEmailId: read it for a coupon or a higher bill again, because what
     /// was kept of it was deleted with it (mail/kept-rows.ts).
     keepAgain?: boolean;
-    /// See ResyncOptions.
-    stored?: StoredMail;
   } = {},
 ): Promise<{ emailId: string; isNew: boolean }> {
   const storedId = await resyncStoredEmail(userId, email, options);
@@ -500,6 +501,7 @@ export async function persistGmailEmail(
           tier !== null,
         ),
       );
+      void track("mail-state-intake", startMailState(userId, createdEmail.id));
       return tier;
     })
     // Sender block (docs/design/mail-cleanup-actions.md, PR4): once the judge
@@ -674,6 +676,20 @@ async function keepFromMail(
   if (couponKeepOpenTo(userId)) await startCouponKeep(userId, emailId, email, accountId);
   if (hasLane && valueAskMayRun(userId)) {
     await startValueAsk(userId, emailId, email, accountId);
+  }
+}
+
+/** Whose move it is (mail-state/, FOUR_STATES_ENABLED). Loaded only while on; never rejects. */
+async function startMailState(userId: string, emailId: string): Promise<void> {
+  if (!fourStatesOpenTo(userId)) return;
+  try {
+    const { noteNewMail } = await import("../mail-state/intake.js");
+    await noteNewMail(userId, emailId);
+  } catch (err) {
+    captureDbFailure("[FIREWALL] mail state failed", err, {
+      tags: { scope: "mail-state.intake" },
+      extra: { userId, emailId },
+    });
   }
 }
 

@@ -68,6 +68,8 @@ export async function dismissAttentionItem(
     if (email?.from) {
       await recordContactEngagement(userId, extractEmailAddress(email.from), "dismiss");
     }
+    const { noteHandled } = await import("../mail-state/handled.js");
+    await noteHandled(userId, existing.sourceId, { state: "done" });
   }
 
   return { ok: true };

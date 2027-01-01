@@ -1316,6 +1316,24 @@ export function homeQueueMineOpenTo(userId: string): boolean {
   return peopleHomeOpenTo(userId) && featureOpenTo(userId, HOME_QUEUE_MINE_FLAGS);
 }
 
+// The four states of a matter in place of the five lanes on every screen (mail-state/):
+// For you / Waiting / To read / Done. On: a new mail is read once more by the cheap model
+// for whose move it is, unless a rule already knows. The lanes stay inside and are not
+// touched. OFF by default (repo doctrine); `cohort` opens it only to
+// ROLLOUT_COHORT_USER_IDS. Read per call: a flip needs no redeploy.
+export const FOUR_STATES_FLAG = "FOUR_STATES_ENABLED";
+export const FOUR_STATES_FLAGS = [FOUR_STATES_FLAG] as const;
+export function fourStatesOpenTo(userId: string): boolean {
+  return featureOpenTo(userId, FOUR_STATES_FLAGS);
+}
+/** For everyone, so the pages before sign-in show them too. */
+export function fourStatesForAll(): boolean {
+  return flagMode(FOUR_STATES_FLAG) === "on";
+}
+export function fourStatesLive(): boolean {
+  return flagMode(FOUR_STATES_FLAG) !== "off";
+}
+
 // Notes above an opened mail about what it says that does not hold when checked
 // (mail/second-look.ts): no such file, no such meeting in the calendar, no such
 // request, an agreement only a stranger knows of, gift cards. Rules only, no

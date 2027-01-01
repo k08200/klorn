@@ -97,7 +97,7 @@ export interface ShortcutGroupRows {
  * Entries that share a label (`?` and ⌘/ both open help) merge into one row.
  */
 export function shortcutGroups(
-  ctx: Pick<HotkeyContext, "triage" | "unifiedHome"> & { forward: boolean },
+  ctx: Pick<HotkeyContext, "triage" | "unifiedHome" | "states"> & { forward: boolean },
   table: readonly HotkeyDef[] = HOTKEYS,
 ): ShortcutGroupRows[] {
   const { forward, ...rest } = ctx;

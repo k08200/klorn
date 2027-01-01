@@ -46,7 +46,13 @@ import { isRetiredAgentMailTool } from "../agentcore/retired-agent-mail-tools.js
 import { isUndoProposal } from "../agentcore/undo-proposal.js";
 import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
-import { homeQueueMineOpenTo, peopleHomeOpenTo, SHELL_V3_FLAGS, shellV3Live } from "../config.js";
+import {
+  fourStatesOpenTo,
+  homeQueueMineOpenTo,
+  peopleHomeOpenTo,
+  SHELL_V3_FLAGS,
+  shellV3Live,
+} from "../config.js";
 import { prisma } from "../db.js";
 import {
   type InboxScope,
@@ -63,6 +69,7 @@ import { listAccountHealth } from "../mail/account-health.js";
 import { extractEmailAddress, splitAddressList } from "../mail/email-address.js";
 import { customerThreadKey, todayCustomerReplies } from "../mail/today-customer-replies.js";
 import { readUserAccounts, type SharedUserAccounts } from "../mail/user-accounts.js";
+import { type HomeMatter, homeMatters } from "../mail-state/home.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { mailsWithPendingReminder } from "../pim/mail-reminder.js";
 import { captureDbFailure } from "../report-db-failure.js";
@@ -515,6 +522,36 @@ async function queueMineCandidates(
     }));
 }
 
+/**
+ * FOUR_STATES_ENABLED: what is the user's, as Mail's first list has it. The lanes, the
+ * deadlines and the quote requests do not add rows of their own then, so that the number on
+ * Home, in Mail and on the badge is one.
+ */
+function matterCandidates(matters: readonly HomeMatter[], now: Date): RankedCandidate[] {
+  return matters.map(({ info, ...mail }) => {
+    const dated = info.dueAt !== null;
+    return {
+      group: dated ? ("datedDeadline" as const) : ("pushMail" as const),
+      threadKey: customerThreadKey(mail),
+      item: makeItem(dated ? "replyDeadline" : "pushMail", mail.id, {
+        title: mail.subject || mail.from,
+        why: info.why ?? "",
+        inboxAccountId: mail.linkedInboxAccountId,
+        primaryAction: "open",
+        href: `/email/${encodeURIComponent(mail.id)}`,
+        at: info.dueAt ?? mail.receivedAt.toISOString(),
+        ...(info.dueTimeKnown === false ? { dueTimeKnown: false as const } : {}),
+        from: mail.from,
+        overdue: isPast(info, now),
+      }),
+    };
+  });
+}
+
+/** A day without an hour is over when the day is: its time is stored as the day's end. */
+const isPast = ({ dueAt }: Pick<HomeMatter["info"], "dueAt">, now: Date) =>
+  dueAt !== null && Date.parse(dueAt) < now.getTime();
+
 /** "send_email" → "Send email": a readable fallback title for a proposal. */
 function toolTitle(toolName: string): string {
   const words = toolName.replace(/[_-]+/g, " ").trim();
@@ -691,6 +728,8 @@ export async function buildNeedsYou(
   // Read once for all that need them; whoever gets nothing reads for itself.
   const shared = readUserAccounts(userId).catch(() => undefined);
   const reminders = putOffMails(userId);
+  const states = fourStatesOpenTo(userId);
+  let mine: number | null = null;
   // Everything is read at once: nothing here waits for the account list, which
   // only names the rows' accounts. Without it rows still carry their ids.
   const [accounts, customLabels, putOff, ...groups] = await Promise.all([
@@ -707,18 +746,28 @@ export async function buildNeedsYou(
     ),
     customLabelsOf(userId, shared),
     reminders,
-    settle("replyDeadline", userId, incomplete, () =>
-      replyDeadlineCandidates(userId, now, scope, shared, (ids) => {
-        for (const id of ids) answered.add(id);
-      }),
-    ),
-    settle("pushMail", userId, incomplete, () =>
-      laneCandidates(userId, "PUSH", now, scope, language),
-    ),
-    settle("meeting", userId, incomplete, () =>
-      laneCandidates(userId, "MEETING", now, scope, language),
-    ),
-    ownQueue && homeQueueMineOpenTo(userId)
+    states
+      ? settle("pushMail", userId, incomplete, async () => {
+          const { matters, count } = await homeMatters(userId, scope, language);
+          mine = count;
+          return matterCandidates(matters, now);
+        })
+      : settle("replyDeadline", userId, incomplete, () =>
+          replyDeadlineCandidates(userId, now, scope, shared, (ids) => {
+            for (const id of ids) answered.add(id);
+          }),
+        ),
+    states
+      ? []
+      : settle("pushMail", userId, incomplete, () =>
+          laneCandidates(userId, "PUSH", now, scope, language),
+        ),
+    states
+      ? []
+      : settle("meeting", userId, incomplete, () =>
+          laneCandidates(userId, "MEETING", now, scope, language),
+        ),
+    !states && ownQueue && homeQueueMineOpenTo(userId)
       ? // Reported when it fails, never named in `incomplete`: these rows are an
         // extra, and an error line on Home for them would be worse than none.
         settle("queueMail", userId, new Set(), () =>
@@ -730,7 +779,8 @@ export async function buildNeedsYou(
   const peopleOpen = peopleHomeOpenTo(userId);
   const candidates = groups
     .flat()
-    .filter(({ item }) => !(MAIL_GROUPS.has(item.kind) && putOff.has(item.sourceId)))
+    // A matter that was put off is in "later" by itself.
+    .filter(({ item }) => states || !(MAIL_GROUPS.has(item.kind) && putOff.has(item.sourceId)))
     .filter(
       ({ item }) => !(MAIL_GROUPS.has(item.kind) && answered.has(item.sourceId) && peopleOpen),
     );
@@ -741,7 +791,7 @@ export async function buildNeedsYou(
   const order: NeedsYouKind[] = ["replyDeadline", "pushMail", "meeting", "approval", "account"];
   return {
     items,
-    needsYouCount: items.length,
+    needsYouCount: states ? (mine ?? 0) : items.length,
     incomplete: order.filter((kind) => incomplete.has(kind)),
     generatedAt: now.toISOString(),
   };

@@ -31,6 +31,7 @@ export type * from "./inbox-summary.js";
 export type * from "./kept-bills.js";
 export type * from "./lane-beside.js";
 export type * from "./mail-notes.js";
+export type * from "./mail-state.js";
 export type * from "./meeting-prep.js";
 export type * from "./mobile-update.js";
 export type * from "./needs-you.js";

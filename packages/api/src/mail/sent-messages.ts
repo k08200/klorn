@@ -24,6 +24,7 @@
  * (archived by a filter) is not seen — a stated limit.
  */
 
+import { fourStatesOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { dueDigestOpenTo } from "../pim/due-digest-flag.js";
@@ -113,10 +114,26 @@ export async function recordSentMessage(userId: string, input: SentMessageInput)
       if (!isUniqueConflict(err)) throw err;
       await upsert();
     }
+    await noteSent(userId, fields, createOrigin);
     return true;
   } catch (err) {
     reportSentError("sent-messages.record", err, userId);
     return false;
+  }
+}
+
+/** A reply that went out passes the matter to the other side (mail-state/matters.ts). */
+async function noteSent(
+  userId: string,
+  mail: Pick<SentMessageInput, "threadId" | "inbox" | "sentAt">,
+  origin: SentOrigin | undefined,
+): Promise<void> {
+  if (!fourStatesOpenTo(userId) || origin === "auto_reply" || origin === "unsubscribe") return;
+  try {
+    const { noteOwnReply } = await import("../mail-state/matters.js");
+    await noteOwnReply(userId, mail);
+  } catch (err) {
+    reportSentError("sent-messages.mail-state", err, userId);
   }
 }
 

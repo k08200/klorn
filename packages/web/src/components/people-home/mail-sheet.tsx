@@ -15,9 +15,11 @@ import {
 import type { EmailAttachment, EmailDetail } from "../../app/email/[id]/types";
 import { useInvalidateNeedsYou } from "../../app/today/use-needs-you";
 import { apiFetch } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { downloadAttachmentFile } from "../../lib/download-attachment";
 import { isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
+import { fourStatesOn } from "../../lib/mail-state";
 import {
   changeStep,
   clauseLead,
@@ -238,6 +240,7 @@ function AnswerSide({
 }) {
   const { t, locale } = useT();
   const { toast } = useToast();
+  const { user } = useAuth();
   const refresh = useInvalidateNeedsYou();
   const caution = useCaution(mail.emailId);
   // A system's notice has nobody to answer; a doubtful stranger is checked first.
@@ -315,10 +318,11 @@ function AnswerSide({
 
   // A reply deadline's own reason is written by the server in English only.
   const when = mail.kind === "replyDeadline" ? whenWords(mail, locale, people.clock) : null;
-  const reason =
-    mail.kind === "replyDeadline"
-      ? t(when?.key ?? "peopleHome.when.noDeadline", when?.vars)
-      : mail.why;
+  const due =
+    mail.kind === "replyDeadline" ? t(when?.key ?? "peopleHome.when.noDeadline", when?.vars) : null;
+  // With the states the reason comes in the user's language and stands beside the day.
+  const states = fourStatesOn(user);
+  const reason = states ? [due, mail.why].filter(Boolean).join(" · ") : (due ?? mail.why);
   const note = warning ? t("peopleHome.caution.body") : reason;
 
   const question = warning
@@ -370,7 +374,7 @@ function AnswerSide({
       onClick={() => void settle()}
       className={`${look} focus-ring`}
     >
-      {t("peopleHome.done")}
+      {t(states ? "state.name.done" : "peopleHome.done")}
     </button>
   );
   const nextButton = following && (
@@ -605,7 +609,10 @@ function AnswerSide({
             >
               {t("peopleHome.later")}
             </button>
-            {mail.kind === "queueMail" && !mail.notice && !warning && doneButton("ph-ghost")}
+            {(states || mail.kind === "queueMail") &&
+              !mail.notice &&
+              !warning &&
+              doneButton("ph-ghost")}
             {nextButton}
           </div>
         )}
@@ -624,6 +631,7 @@ function AnswerSide({
 
 /** One person who waits: their mail on the left, the answer on the right. */
 export function MailSheet({ person, scam }: { person: PersonWaiting; scam: ReportScam }) {
+  const { user } = useAuth();
   const { t, locale } = useT();
   const people = usePeopleHome();
   const panel = useRightPanel();
@@ -665,7 +673,7 @@ export function MailSheet({ person, scam }: { person: PersonWaiting; scam: Repor
           emailId={mail.emailId}
           note={detail?.senderEmail ?? person.address}
           time={detail ? words(detail.date) : null}
-          tag={mail.tier && <LaneChip tier={mail.tier} />}
+          tag={!fourStatesOn(user) && mail.tier && <LaneChip tier={mail.tier} />}
         />
         <h2 className="ph-letter-subject">{mail.title}</h2>
         {query.isLoading && (

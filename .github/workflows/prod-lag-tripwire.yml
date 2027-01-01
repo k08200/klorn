@@ -37,6 +37,8 @@ on:
 
 permissions:
   contents: read
+  # backup-freshness reads the DB backup workflow's runs.
+  actions: read
 
 concurrency:
   group: prod-lag-tripwire
@@ -104,38 +106,28 @@ jobs:
           fi
           echo "OK: within threshold (${LAG_HOURS}h) — it waits for the next planned update."
 
-  # The machine with the database makes the nightly copy, and the private repository
-  # klorn-backups fetches it and fails when it finds none of that night
-  # (deploy/backup/second-copy.yml). A run that GitHub drops or delays says nothing,
-  # so this one asks when the last good fetch was. BACKUPS_RUNS_TOKEN is a fine-grained
-  # token for that one repository with "Actions: read" and nothing else. The files it
-  # could fetch with that are encrypted.
+  # A scheduled run that GitHub drops or delays sends no failure email, so the
+  # nightly backup (db-backup.yml) can stop without anyone hearing. Until the
+  # first backup succeeds, that job's own nightly failures are the alarm.
   backup-freshness:
-    name: Last copy of the database outside Oracle is recent
+    name: Last successful DB backup is recent
     runs-on: ubuntu-latest
     env:
-      GH_TOKEN: ${{ secrets.BACKUPS_RUNS_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
       MAX_AGE_HOURS: 36
     steps:
-      - name: Check the last good fetch
+      - name: Check the last successful backup
         run: |
           set -euo pipefail
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::The secret BACKUPS_RUNS_TOKEN is missing: nobody watches the backup."
-            exit 1
-          fi
-          last=$(gh run list --repo "${{ github.repository_owner }}/klorn-backups" --workflow second-copy.yml \
-            --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty') || {
-            echo "::error::The runs of the second copy could not be read. Has the token ended?"
-            exit 1
-          }
+          last=$(gh run list --repo "${{ github.repository }}" --workflow db-backup.yml \
+            --status success --limit 1 --json createdAt --jq '.[0].createdAt // empty')
           if [ -z "$last" ]; then
-            echo "::error::No second copy of the database was ever made."
-            exit 1
+            echo "::notice::No successful DB backup yet; db-backup.yml reports its own failures."
+            exit 0
           fi
           age_hours=$(( ( $(date -u +%s) - $(date -u -d "$last" +%s) ) / 3600 ))
           if [ "$age_hours" -gt "$MAX_AGE_HOURS" ]; then
-            echo "::error::The last second copy is ${age_hours}h old (limit ${MAX_AGE_HOURS}h). See docs/launch/db-credential-runbook.md."
+            echo "::error::The last successful DB backup is ${age_hours}h old (limit ${MAX_AGE_HOURS}h)."
             exit 1
           fi
-          echo "Last second copy: ${age_hours}h ago."
+          echo "Last successful DB backup: ${age_hours}h ago."

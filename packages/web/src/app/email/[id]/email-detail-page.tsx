@@ -1,6 +1,11 @@
 "use client";
 
-import type { EmailUnsubscribeResponse, ReplyAllWire, WebsiteFormSource } from "@klorn/contract";
+import type {
+  EmailUnsubscribeResponse,
+  MailState,
+  ReplyAllWire,
+  WebsiteFormSource,
+} from "@klorn/contract";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -33,8 +38,10 @@ import { apiErrorField, apiErrorStatus, isEntitlementRefusal } from "../../../li
 import { textWait } from "../../../lib/hotkeys";
 import { useT } from "../../../lib/i18n";
 import { linkifyText } from "../../../lib/linkify";
+import { fourStatesOn } from "../../../lib/mail-state";
 import { hapticSuccess, hapticWarning } from "../../../lib/native/haptics";
 import { openExternal } from "../../../lib/native/shell";
+import { hasOpenField } from "../../../lib/open-fields";
 import { maySendOwnMail, sendRefusalOf, sendsOnFree } from "../../../lib/own-send";
 import { isFreeUser } from "../../../lib/pro-moments";
 import { queryKeys } from "../../../lib/query-keys";
@@ -62,10 +69,12 @@ import {
   readBatchHandoff,
   writeBatchHandoff,
 } from "../_v2/mail-cleanup-model";
+import { patchStates } from "../_v2/patch-states";
 import { postReminder } from "../_v2/post-reminder";
 import { REMINDER_LABEL_KEYS } from "../_v2/reminders";
 import { QUICK_LATER } from "../_v2/row-action-sheet";
 import { undoBatches } from "../_v2/use-mail-cleanup";
+import { useStateMove } from "../_v2/use-state-move";
 import { readUndoAccount, UNDO_ACCOUNT_PARAM, undoRequest, writeUndoAccount } from "../mail-undo";
 import { useLaneMove } from "../use-lane-move";
 import { ForwardSheet } from "./_v2/forward-sheet";
@@ -611,6 +620,11 @@ function EmailDetailView() {
 
   const sendReplyDraft = async () => {
     if (!id || !email || !draft || sendingDraft) return;
+    // Something is still the owner's to decide: it never goes out half filled.
+    if (states && hasOpenField(draft.body)) {
+      setError(t("state.reply.missing"));
+      return;
+    }
     if (!draft.files?.length && !(await mayGoWithout(draft.filesLost))) return;
     setSendingDraft(true);
     setError(null);
@@ -1044,6 +1058,25 @@ function EmailDetailView() {
     onError: setError,
     onSettled: refreshList,
   });
+  const states = fourStatesOn(authUser);
+  const { applyState } = reader;
+  const showMove = useCallback(
+    (ids: ReadonlySet<string>, state: MailState) => {
+      const undoLists = patchStates(queryClient, ids, state);
+      const undoReader = applyState(state);
+      return () => {
+        undoReader();
+        undoLists();
+      };
+    },
+    [queryClient, applyState],
+  );
+  const stateMove = useStateMove({ apply: showMove, onError: setError, onSettled: refreshList });
+  const moveToState = (state: MailState) => {
+    if (!email) return;
+    const kept = reader.context?.mailState?.state === state;
+    stateMove.move([{ id: email.id, subject: email.subject ?? "" }], state, kept);
+  };
   const isDemoMail = Boolean(email?.id.startsWith("demo-"));
   useDetailTriage({
     active: keyboardTriage && !mailV2,
@@ -1087,7 +1120,10 @@ function EmailDetailView() {
     newerId: reader.context?.newerId ?? null,
     open: openInReader,
     back: () => leave("/email"),
-    archive: () => void doneFromV2Reader(),
+    archive: () => (states ? moveToState("done") : void doneFromV2Reader()),
+    states: states
+      ? { undo: stateMove.notice ? () => void stateMove.undo() : null, move: moveToState }
+      : undefined,
     forward: reader.account?.needsReconnect ? null : forward.open,
     laneMove,
     undoLastAction: undoNotice ? () => void undoLastAction() : null,
@@ -1159,6 +1195,7 @@ function EmailDetailView() {
           reminderBusy={reminderBusy !== null}
           keyboardTriage={keyboardTriage}
           laneMove={laneMove}
+          states={states ? { mover: stateMove, move: moveToState } : null}
           undo={{ notice: undoNotice, onUndo: undoLastAction, onDismiss: dismissUndoNotice }}
           onOpen={openInReader}
           onReply={focusReplyEntry}
@@ -1289,7 +1326,7 @@ function EmailDetailView() {
                       {proGate === "summary" && <ProFeatureNotice className="mb-3" />}
                       <KlornAnalysis
                         quiet
-                        summaryInBrief={mailV3}
+                        summaryInBrief={mailV3 && !states}
                         email={email}
                         onReplyStateChange={doneFeedback.onReplyStateChange}
                         onPriorityChange={(priority) =>
@@ -2478,7 +2515,12 @@ function SummarizeButton({
   const { t } = useT();
   if (!onSummarize) return null;
   return (
-    <Button variant="chip" onClick={onSummarize} disabled={summarizing} className="ml-auto">
+    <Button
+      variant="chip"
+      onClick={onSummarize}
+      disabled={summarizing}
+      className="ml-auto shrink-0 whitespace-nowrap"
+    >
       {summarizing ? t("emailDetail.analysis.summarizing") : t("emailDetail.analysis.summarize")}
     </Button>
   );

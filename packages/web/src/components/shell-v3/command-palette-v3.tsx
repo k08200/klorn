@@ -15,6 +15,7 @@ import {
   paletteSections,
 } from "../../lib/palette";
 import { isApplePlatform } from "../../lib/platform";
+import { stateWordsOn } from "../../lib/state-words";
 import { useHotkeys, useKeyboardTriage } from "../../lib/use-hotkeys";
 import { useMailSubscriptionsAvailable } from "../../lib/use-mail-subscriptions";
 import { useToast } from "../toast";
@@ -76,6 +77,7 @@ export default function CommandPaletteV3() {
         triage,
         scopes: hotkeyRegistry.activeScopes(),
         unifiedHome: user?.unifiedHome === true,
+        states: stateWordsOn(),
       })
         .filter(({ def }) => def.palette)
         .map(({ def, handler }) => ({

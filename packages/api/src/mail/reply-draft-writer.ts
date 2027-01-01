@@ -158,7 +158,8 @@ export async function writeAnswerSheet(
     return response.choices[0]?.message?.content ?? "";
   };
   const read = (raw: string): AnswerSheet => {
-    const sheet = readAnswerSheet(raw, input.body);
+    const known = [input.subject, input.calendarFacts, input.threadBrief].filter(Boolean);
+    const sheet = readAnswerSheet(raw, input.body, input.openFields ? known.join("\n") : null);
     const said = [input.from, input.subject, input.body, input.voiceHint];
     return {
       ...sheet,

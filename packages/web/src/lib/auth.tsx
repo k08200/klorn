@@ -13,8 +13,10 @@ import { storedAttribution } from "./attribution";
 import { forgetHome, homePath, LEGACY_HOME, rememberHome, signInDestination } from "./home";
 import { browserSessionStorage, hasPendingHandle } from "./link-complete";
 import { clearSensitiveStorage, revokeServerSession } from "./logout-cleanup";
+import { fourStatesOn } from "./mail-state";
 import { isNativePlatform } from "./native/capacitor";
 import { socialSignInDestination, takeSocialNext } from "./social-sign-in";
+import { setUserStateWords } from "./state-words";
 import type { TimeZoneMode } from "./time-zone";
 import { useTimeZoneAutoSync } from "./time-zone-sync";
 import { trackAppOpenOnce } from "./track";
@@ -79,6 +81,9 @@ interface User {
   // SHELL_V3. True renders the people-first home and its frame
   // (components/people-home). Undefined (older API) = off.
   peopleHome?: boolean;
+  // Server-driven client flag: the API's FOUR_STATES_ENABLED. Read through
+  // fourStatesOn (lib/mail-state.ts). Undefined (older API) = off.
+  fourStates?: boolean;
   // Server-driven client flag: the API's LIQUID_GLASS, only ever true on top of
   // PEOPLE_HOME. Looks only (app/liquid.css). Undefined (older API) = off.
   liquidGlass?: boolean;
@@ -510,6 +515,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser((current) => (current ? { ...current, timezone: zone, timezoneMode: mode } : current));
   }, []);
   useTimeZoneAutoSync(user, applyTimeZone);
+
+  useEffect(() => {
+    setUserStateWords(user ? fourStatesOn(user) : null);
+  }, [user]);
 
   return (
     <AuthContext.Provider

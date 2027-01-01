@@ -37,13 +37,16 @@ interface Scan {
 const scans = new Map<string, Scan>();
 
 /**
- * Ids of the mails a person wrote to the user, newest first: neither an
+ * The mails a person wrote to the user, newest first: neither an
  * automated sender nor one of the user's own addresses, unless website forms are
  * read for the user. `open` is the filter of
  * Today's page query (owner, window, unanswered, connected mailbox, no bulk
  * mail). An id may be stale, so the caller fetches by id with `open` again.
  */
-export async function personalMailIds(userId: string, open: object): Promise<string[]> {
+export async function personalMails(
+  userId: string,
+  open: object,
+): Promise<{ id: string; receivedAt: Date }[]> {
   const startedAt = Date.now();
   const known = scans.get(userId);
   const last = known && startedAt < known.rebuildAt ? known : undefined;
@@ -76,7 +79,7 @@ export async function personalMailIds(userId: string, open: object): Promise<str
     const oldest = scans.keys().next().value;
     if (oldest !== undefined) scans.delete(oldest);
   }
-  return newest.map(([id]) => id);
+  return newest.map(([id, at]) => ({ id, receivedAt: new Date(at) }));
 }
 
 const names = (text: string | null, terms: readonly string[]) => {

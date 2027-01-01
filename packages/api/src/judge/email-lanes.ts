@@ -252,6 +252,17 @@ function searchSql(search: string | undefined): Prisma.Sql {
   )`;
 }
 
+/** What narrows any list of mail, whatever it is a list of (also mail-state/read.ts). */
+export function listFiltersSql(query: {
+  filter?: string;
+  category?: string;
+  search?: string;
+}): Prisma.Sql {
+  return Prisma.sql`${(query.filter && LANE_PAGE_FILTERS.get(query.filter)) || Prisma.empty}
+      ${query.category ? Prisma.sql`AND e."category" = ${query.category}` : Prisma.empty}
+      ${searchSql(query.search)}`;
+}
+
 /**
  * Mail the user already handled: its attention item is DISMISSED (Done), or
  * SNOOZED (Later) with a wake-up time still ahead. A snooze whose time has
@@ -473,9 +484,7 @@ function laneFromSql(query: LaneViewQuery): Prisma.Sql {
     WHERE e."userId" = ${query.userId}
       ${predicate}
       ${inboxSql(query.scope)}
-      ${(query.filter && LANE_PAGE_FILTERS.get(query.filter)) || Prisma.empty}
-      ${query.category ? Prisma.sql`AND e."category" = ${query.category}` : Prisma.empty}
-      ${searchSql(query.search)}
+      ${listFiltersSql(query)}
       ${query.hideHandled ? HANDLED_EXCLUSION : Prisma.empty}
       ${query.receivedSince ? Prisma.sql`AND e."receivedAt" >= ${query.receivedSince}` : Prisma.empty}
       ${query.hideAgedOut && query.lane !== "ALL" ? AGED_OUT_EXCLUSION : Prisma.empty}

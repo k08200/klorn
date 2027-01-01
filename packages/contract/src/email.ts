@@ -13,6 +13,7 @@
 
 import type { V3ItemBlock, V3TodayFields } from "./attention-v3.js";
 import type { LiveTier, TrustWire } from "./firewall.js";
+import type { MailStateInfo } from "./mail-state.js";
 import type { ProviderFailureCode } from "./provider-failure.js";
 
 export type EmailPriority = "URGENT" | "NORMAL" | "LOW";
@@ -109,6 +110,8 @@ export interface EmailListItem {
    * thread's newest message in the view; absent otherwise.
    */
   threadCount?: number;
+  /** FOUR_STATES_ENABLED, for a user who has it: the state of the mail's matter. */
+  mailState?: MailStateInfo;
   to: string;
   subject: string;
   snippet: string | null;
@@ -254,6 +257,8 @@ export interface EmailReaderContextResponse {
   newerId: string | null;
   /** The mail just below this one in that view (older); null at the end. */
   olderId: string | null;
+  /** FOUR_STATES_ENABLED, for a user who has it: the state of the mail's matter. */
+  mailState?: MailStateInfo;
   /**
    * Attention engine v3 decision, for a user under the policy only (attention-v3.ts).
    * Its reasons carry evidence quoted from the mail: render it inert (V3Reason.evidence).

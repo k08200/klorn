@@ -137,6 +137,7 @@ export function PeopleProvider({ active, children }: { active: boolean; children
     (key: string, emailId: string) => setPicked({ key, mailId: emailId, byUser: true }),
     [],
   );
+  const close = useCallback(() => setPicked(null), []);
   const hold = useCallback((next: HeldMail | null) => {
     setHeld(next);
     if (next) {
@@ -241,6 +242,7 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       openId,
       select,
       openMail,
+      close,
       wantsAnswers,
       askAnswers,
       hold,
@@ -265,6 +267,7 @@ export function PeopleProvider({ active, children }: { active: boolean; children
       openId,
       select,
       openMail,
+      close,
       wantsAnswers,
       askAnswers,
       hold,

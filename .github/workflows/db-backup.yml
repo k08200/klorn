@@ -1,12 +1,6 @@
 name: DB backup
 
-# SWITCHED OFF since the database is our own: the machine with the primary makes the
-# nightly copy itself (deploy/oracle/database/copy-out.sh, docs/deploy/own-database.md).
-# This one reads Supabase. Run now it would put OLD data into the bucket under a new
-# name, and the second copy would take that for the newest. So it has no schedule, and by
-# hand it asks for a word. After a way back to Supabase, revert the commit that wrote this.
-#
-# What it does on Supabase, whose free plan keeps no backups:
+# Supabase's free plan keeps no backups, so this takes one every night:
 #
 #   1. pg_dump of the public schema (every Klorn table, its policies and
 #      triggers, _prisma_migrations, and pg_trgm, which lives in public) through
@@ -33,15 +27,13 @@ name: DB backup
 # Until the BACKUP_DATABASE_URL secret and the BACKUP_AGE_RECIPIENT variable are
 # set, the job fails. It also fails when only one of the BACKUP_UPLOAD_URL secret
 # and the BACKUP_UPLOAD_LINK_EXPIRES variable is set. A run GitHub drops or
-# delays sends no email.
+# delays sends no email, so the prod lag tripwire also fails when the last
+# successful backup is too old.
 
 on:
+  schedule:
+    - cron: "17 18 * * *" # 03:17 Asia/Seoul
   workflow_dispatch:
-    inputs:
-      production-is-on:
-        description: "Only when production runs on Supabase again: type supabase"
-        type: string
-        required: true
 
 permissions:
   contents: read
@@ -63,7 +55,7 @@ env:
 jobs:
   backup:
     # Production credentials: only the default branch's copy of this file runs.
-    if: github.ref == 'refs/heads/main' && inputs.production-is-on == 'supabase'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
@@ -119,35 +111,88 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
         run: |
+          fail() { echo "::error::$1 (output withheld from this public log)."; exit 1; }
           pg_dump --version
-          pg_dump "$DATABASE_URL" --schema=public --extension=pg_trgm \
-            --no-owner --no-privileges --format=custom --file=klorn.dump 2> dump.err \
-            || { echo "::error::pg_dump failed (its output is withheld from this public log)."; exit 1; }
-          test -s klorn.dump || { echo "::error::pg_dump wrote an empty file."; exit 1; }
+          # One session holds the snapshot, so mail and all other tables show the
+          # same moment. It also reads the mail itself.
+          coproc HOLD { psql "$DATABASE_URL" -XqAt -v ON_ERROR_STOP=1 2>> dump.err; }
+          hold=$HOLD_PID; exec {to}>&"${HOLD[1]}" {from}<&"${HOLD[0]}"
+          eval "exec ${HOLD[1]}>&-"
+          ask() { echo "$1" >&"$to" && read -r -t 900 answer <&"$from" || fail "The database did not answer"; }
+          ask "SET statement_timeout = 0; SET idle_in_transaction_session_timeout = 0; BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; SELECT pg_export_snapshot();"
+          [[ "$answer" =~ ^[0-9A-F]+-[0-9A-F]+-[0-9]+$ ]] || fail "No snapshot"
+          pg_dump "$DATABASE_URL" --snapshot="$answer" --schema=public --extension=pg_trgm \
+            --exclude-table-data='public."EmailMessage"' \
+            --no-owner --no-privileges --format=custom --file=rest.dump 2>> dump.err < /dev/null \
+            || fail "pg_dump failed"
+          test -s rest.dump || fail "pg_dump wrote an empty file"
+
+          # The HTML of a mail its Gmail account can still serve stays out and is
+          # marked as cleared, so the reader fetches it again. The same rule as
+          # packages/api/src/mail/html-body-prune.ts. All other HTML is kept.
+          again="((m.\"linkedInboxAccountId\" IS NULL AND EXISTS (SELECT 1 FROM public.\"UserToken\" t WHERE t.\"userId\" = m.\"userId\" AND t.provider = 'google' AND t.\"refreshToken\" IS NOT NULL)) OR EXISTS (SELECT 1 FROM public.\"LinkedInboxAccount\" l WHERE l.id = m.\"linkedInboxAccountId\" AND l.\"userId\" = m.\"userId\" AND l.provider::text = 'GOOGLE' AND NOT l.\"needsReconnect\"))"
+          columns="FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'EmailMessage' AND is_generated = 'NEVER'"
+          ask "SELECT string_agg(quote_ident(column_name), ', ' ORDER BY ordinal_position) $columns;"
+          names=$answer
+          ask "SELECT string_agg('m.' || quote_ident(column_name), ', ' ORDER BY ordinal_position) $columns;"
+          values=$answer
+          case "$values" in *'m."htmlBody", m."htmlBodyPrunedAt"'*|*'m."htmlBody"'*'m."htmlBodyPrunedAt"'*) ;; *) fail "The mail table has changed" ;; esac
+          values=${values/'m."htmlBody"'/"CASE WHEN $again THEN NULL ELSE m.\"htmlBody\" END"}
+          values=${values/'m."htmlBodyPrunedAt"'/"CASE WHEN m.\"htmlBody\" IS NOT NULL AND $again THEN now() AT TIME ZONE 'UTC' ELSE m.\"htmlBodyPrunedAt\" END"}
+          echo "\\copy (SELECT $values FROM public.\"EmailMessage\" m) TO 'mail.copy'" >&"$to"
+          # What the restored copy must match. Worked out in the database.
+          sums="count(*), coalesce(sum(hashtextextended(m.id || coalesce(m.body, '') || m.subject || m.\"receivedAt\"::text, 0)), 0)"
+          ask "SELECT concat_ws(' ', $sums, count(m.\"htmlBody\") FILTER (WHERE NOT $again), coalesce(sum(hashtextextended(m.\"htmlBody\", 0)) FILTER (WHERE NOT $again), 0), count(*) FILTER (WHERE m.\"htmlBody\" IS NOT NULL AND $again OR m.\"htmlBodyPrunedAt\" IS NOT NULL)) FROM public.\"EmailMessage\" m;"
+          echo "$answer" > mail.want
+          echo "SELECT concat_ws(' ', $sums, count(m.\"htmlBody\"), coalesce(sum(hashtextextended(m.\"htmlBody\", 0)), 0), count(m.\"htmlBodyPrunedAt\")) FROM public.\"EmailMessage\" m" > mail.sql
+          echo "\\copy public.\"EmailMessage\" ($names) FROM 'mail.copy'" > mail.load
+          test -f mail.copy || fail "The mail was not read"
+          exec {to}>&-
+          wait "$hold" || fail "The mail was not read"
 
       - name: Restore into a throwaway Postgres 17
         env:
           DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
         run: |
+          fail() { echo "::error::$1 (output withheld from this public log)."; exit 1; }
           # A schema-only dump re-creates "public", which every database already
           # has; leave that one entry out and stop on any other error.
-          pg_restore --list klorn.dump 2> restore.err | grep -v -E '^[0-9]+; [0-9]+ [0-9]+ SCHEMA - public ' > restore.toc \
-            || { echo "::error::Could not read the dump's table of contents."; exit 1; }
+          contents() {
+            pg_restore --list "$1" 2>> restore.err | grep -v -E '^[0-9]+; [0-9]+ [0-9]+ SCHEMA - public ' > restore.toc \
+              || fail "Could not read the dump's table of contents"
+          }
+          contents rest.dump
+          # The mail goes in after the other rows and before the keys that check it.
+          for section in pre-data data post-data; do
+            pg_restore --no-owner --no-privileges --exit-on-error --use-list=restore.toc --section="$section" \
+              --dbname="$RESTORE_URL" rest.dump 2>> restore.err || fail "The dump did not restore"
+            [ "$section" != data ] || psql "$RESTORE_URL" -Xq -v ON_ERROR_STOP=1 -f mail.load > /dev/null 2>> restore.err \
+              || fail "The mail did not restore"
+          done
+          # The file that is kept is a plain dump of that copy, and is restored once
+          # more: what is checked below is what a restore from the backup gives.
+          pg_dump "$RESTORE_URL" --schema=public --extension=pg_trgm \
+            --no-owner --no-privileges --format=custom --file=klorn.dump 2>> restore.err || fail "The copy could not be dumped"
+          psql "$RESTORE_URL" -Xq -c 'CREATE DATABASE proof' 2>> restore.err || fail "No second database"
+          PROOF_URL="${RESTORE_URL%/*}/proof"
+          contents klorn.dump
           pg_restore --no-owner --no-privileges --exit-on-error --use-list=restore.toc \
-            --dbname="$RESTORE_URL" klorn.dump 2>> restore.err \
-            || { echo "::error::The dump did not restore (pg_restore output withheld from this public log)."; exit 1; }
+            --dbname="$PROOF_URL" klorn.dump 2>> restore.err || fail "The backup did not restore"
           # Shape checks only: the log is public, so print verdicts, never counts.
           # Runs inside $(...): the message goes to stderr (the log), and the
           # failed substitution fails the assignment, which ends the step.
-          q() { psql "$1" -Atc "$2" 2>> restore.err || { echo "::error::A restore check query failed." >&2; return 1; }; }
+          q() { psql "$1" -XAtc "$2" 2>> restore.err || { echo "::error::A restore check query failed." >&2; return 1; }; }
           live_tables=$(q "$DATABASE_URL" "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
-          restored_tables=$(q "$RESTORE_URL" "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
+          restored_tables=$(q "$PROOF_URL" "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
           live_migrations=$(q "$DATABASE_URL" 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL')
-          restored_migrations=$(q "$RESTORE_URL" 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL')
-          has_users=$(q "$RESTORE_URL" 'SELECT EXISTS (SELECT 1 FROM "User")')
+          restored_migrations=$(q "$PROOF_URL" 'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL')
+          has_users=$(q "$PROOF_URL" 'SELECT EXISTS (SELECT 1 FROM "User")')
+          mail=$(q "$PROOF_URL" "$(cat mail.sql)")
           [ "$live_tables" = "$restored_tables" ] || { echo "::error::Restored table set differs from production."; exit 1; }
           [ "$live_migrations" = "$restored_migrations" ] || { echo "::error::Restored migration history differs from production."; exit 1; }
           [ "$has_users" = "t" ] || { echo "::error::Restored database has no account rows."; exit 1; }
+          [ "$mail" = "$(cat mail.want)" ] || { echo "::error::Restored mail differs from production."; exit 1; }
+          rm -f rest.dump mail.copy mail.want mail.sql mail.load
           echo "Restore check passed."
 
       - name: Encrypt

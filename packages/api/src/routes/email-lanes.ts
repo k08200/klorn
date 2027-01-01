@@ -14,7 +14,7 @@ import type {
 } from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId } from "../auth.js";
-import { laneReadsEnabled, mailV2Enabled } from "../config.js";
+import { fourStatesOpenTo, laneReadsEnabled, mailV2Enabled } from "../config.js";
 import { prisma } from "../db.js";
 import {
   countEmailsByLane,
@@ -47,6 +47,7 @@ import {
 import { hasAnyMailSource } from "../mail/mail-source.js";
 import { mailV3OpenTo } from "../mail/mail-v3-flag.js";
 import { labelableDomain, senderLabelEntriesFor } from "../mail/sender-labels.js";
+import { neighbourMatters, parseStateView, stateInfoFor } from "../mail-state/read.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { captureDbFailure } from "../report-db-failure.js";
@@ -81,6 +82,8 @@ const readerContextQuerySchema = {
     // covers every lane. It then decides previous / next alone; tier, filter and
     // search beside it are for a server that does not know it.
     q: { type: "string", maxLength: 500 },
+    // FOUR_STATES_ENABLED: the list of one state the mail was opened from.
+    state: { type: "string", maxLength: 32 },
     // The client's UI language for the reason (request-language.ts).
     lang: LANG_QUERY_PROPERTY,
   },
@@ -249,7 +252,8 @@ export function registerEmailLaneRoutes(
     async (request, reply): Promise<EmailReaderContextResponse> => {
       const uid = getUserId(request);
       const { id } = request.params as { id: string };
-      const { tier, inbox, filter, search, q } = request.query as {
+      const { tier, inbox, filter, search, q, state } = request.query as {
+        state?: string;
         tier?: string;
         inbox?: string;
         filter?: string;
@@ -285,6 +289,7 @@ export function registerEmailLaneRoutes(
           category: true,
           labels: true,
           linkedInboxAccountId: true,
+          threadId: true,
         },
       });
       if (!email) return reply.code(404).send({ error: "Email not found" } as never);
@@ -310,6 +315,9 @@ export function registerEmailLaneRoutes(
         resolveInboxScope(uid, inbox),
         dueSortedAt ? readerDueInputs(uid, email.id) : undefined,
       ]);
+      const statesOpen = fourStatesOpenTo(uid);
+      const stateView = statesOpen ? parseStateView(state) : null;
+      const states = statesOpen ? await stateInfoFor(uid, [email], language) : null;
       let neighbours: Awaited<ReturnType<typeof neighbourEmailIdsInLane>>;
       try {
         if (q?.trim() && mailV3OpenTo(uid)) {
@@ -321,6 +329,15 @@ export function registerEmailLaneRoutes(
             parsed,
             accounts,
             inbox: scope,
+            emailId: email.id,
+          });
+        } else if (stateView) {
+          neighbours = await neighbourMatters({
+            userId: uid,
+            view: stateView,
+            scope,
+            filter,
+            search: search?.trim() || undefined,
             emailId: email.id,
           });
         } else {
@@ -345,6 +362,7 @@ export function registerEmailLaneRoutes(
         // No AttentionItem yet: the mail is shown, but no lane is claimed.
         tier: item ? toLiveTier(item.tier) : null,
         tierReason: item ? resolveTierReason(item.tierReason, language) : null,
+        ...(states ? { mailState: states.get(email.id) } : {}),
         linkedInboxAccountId: email.linkedInboxAccountId,
         ...facts,
         ...neighbours,

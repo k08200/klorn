@@ -101,6 +101,7 @@ import {
   type UnattendedDraft,
 } from "./mail/unattended-reply-check.js";
 import { usableGoogleTokenWhere } from "./mail/usable-google-token.js";
+import { READING_SWEEP_MS, sweepReadings } from "./mail-state/reading-queue.js";
 import { announceConsentRolloutOnce } from "./notify/autonomy-notices.js";
 import { notifyConversationsUpdated } from "./notify/conversations-updated.js";
 import { desktopAlertTag } from "./notify/desktop-alert.js";
@@ -190,6 +191,7 @@ let lastAttentionAgingAt = 0;
 let lastOverrideUndoSweepAt = 0;
 let lastAutoTidySweepAt = 0;
 let lastCouponSweepAt = 0;
+let lastReadingSweepAt = 0;
 let lastCodeSweepAt = 0;
 // Own constant on purpose: piggybacking WATCH_RENEWAL_INTERVAL_MS would let
 // a Gmail-quota retune silently change the aging cadence too.
@@ -1377,6 +1379,13 @@ async function runAutomationTick(): Promise<void> {
     if (Date.now() - lastCouponSweepAt >= COUPON_SWEEP_INTERVAL_MS) {
       lastCouponSweepAt = Date.now();
       void track("coupon-reminders", sweepCouponReminders());
+    }
+
+    // Mail whose state still has to be read (mail-state/reading-queue.ts). No query while
+    // FOUR_STATES_ENABLED is off; detached, never rejects.
+    if (Date.now() - lastReadingSweepAt >= READING_SWEEP_MS) {
+      lastReadingSweepAt = Date.now();
+      void track("mail-state-sweep", sweepReadings());
     }
 
     // --- Hourly: device calendar sources no device refreshes any more (C6, P4) ---

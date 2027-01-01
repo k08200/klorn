@@ -10,8 +10,7 @@
 #   link.sh down                                   takes the line away for good
 #
 # The private key is made here, stays in its own file and is never printed.
-# Needs no stop of the API: nothing here restarts Docker, also not the installation
-# (NEEDRESTART_SUSPEND). Open port: UDP 51820 on b, for a's private address only.
+# Open port: UDP 51820 on b, for a's private address only.
 set -euo pipefail
 DIR=${KLORN_WG_DIR:-/etc/wireguard}
 KEY=$DIR/klorn.key
@@ -22,7 +21,7 @@ stop() { echo "NOTHING DONE: $1" >&2; exit 1; }
 
 case "${1:-}" in
 key)
-	command -v wg >/dev/null || { apt-get update -q; NEEDRESTART_SUSPEND=1 DEBIAN_FRONTEND=noninteractive apt-get install -y -q wireguard-tools; } >&2
+	command -v wg >/dev/null || { apt-get update -q; DEBIAN_FRONTEND=noninteractive apt-get install -y -q wireguard-tools; } >&2
 	install -d -m 700 "$DIR"
 	[ -s "$KEY" ] || (umask 077; wg genkey >"$KEY")
 	wg pubkey <"$KEY"

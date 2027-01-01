@@ -1,8 +1,0 @@
-[Unit]
-Description=Klorn database: nightly encrypted copy
-[Timer]
-# Before the pick-up by the private repository (deploy/backup/second-copy.yml).
-OnCalendar=*-*-* 03:17:00 UTC
-Persistent=true
-[Install]
-WantedBy=timers.target

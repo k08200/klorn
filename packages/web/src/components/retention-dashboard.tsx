@@ -92,7 +92,7 @@ export default function RetentionDashboard() {
               hint="7-day avg"
             />
             <Stat
-              label="PUSH open rate"
+              label="Notification open rate"
               value={pct(data.engagement.pushOpenRate)}
               hint="opened / delivered"
             />

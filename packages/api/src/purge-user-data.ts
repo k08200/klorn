@@ -159,6 +159,8 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   await tx.mailTidyShadow.deleteMany(scope);
   // MailTidySender: the senders whose bulk mail auto-tidy deletes, keeps or asks about.
   await tx.mailTidySender.deleteMany(scope);
+  // MailMatter: the state of each conversation, with words of the mail; its threads go with it.
+  await tx.mailMatter.deleteMany(scope);
   // KeptCoupon: coupons read from the user's mail, codes included.
   await tx.keptCoupon.deleteMany(scope);
   await tx.keptBill.deleteMany(scope);

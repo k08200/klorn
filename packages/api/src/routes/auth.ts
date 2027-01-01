@@ -51,6 +51,8 @@ import {
   calendarV2OpenTo,
   chatMailActionsOpenTo,
   couponKeepOpenTo,
+  fourStatesForAll,
+  fourStatesOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
   keyboardTriageOpenTo,
@@ -487,7 +489,7 @@ export function authRoutes(app: FastifyInstance) {
       ...(appleLoginEnabled() ? [{ id: "apple" }] : []),
       ...(naverLoginEnabled() ? [{ id: "naver" }] : []),
     ];
-    return { providers };
+    return { providers, ...(fourStatesForAll() && { fourStates: true as const }) };
   });
 
   // POST /api/auth/register — Create account
@@ -992,6 +994,8 @@ export function authRoutes(app: FastifyInstance) {
           // home only when this is true — the same answer the answer-choices
           // and caution routes give this user.
           peopleHome: peopleHomeOpenTo(user.id),
+          // FOUR_STATES_ENABLED, cohort-aware: the states of a matter in place of the lanes.
+          fourStates: fourStatesOpenTo(user.id),
           // LIQUID_GLASS on top of PEOPLE_HOME, cohort-aware: looks only.
           liquidGlass: liquidGlassOpenTo(user.id),
           // PROFILE_PHOTOS_ENABLED for people of a company on the team plan

@@ -93,6 +93,13 @@ on:
         type: choice
         options: ["off", "set-1", "set-2", "picked", "set-3"]
         default: "off"
+      mail_states:
+        # The four states on made-up mailboxes (scripts/mail-state-bench.ts), two runs:
+        # about $0.12, stops at $0.30. Dispatch only; never on a pull request.
+        description: "Measure the four states instead of the gate"
+        type: choice
+        options: ["off", "on"]
+        default: "off"
   pull_request:
     paths:
       # The classifier now lives under src/judge/ (module slice 7, see
@@ -128,7 +135,7 @@ concurrency:
 jobs:
   llm-eval:
     name: LLM judge accuracy — Claude Haiku 5.5 (overall ≥80%, PUSH recall ≥90%, SILENT precision ≥90%)
-    if: github.event_name != 'workflow_dispatch' || (inputs.lane_bench == 'off' && inputs.quote_request == 'off' && inputs.reply_drafts == 'off')
+    if: github.event_name != 'workflow_dispatch' || (inputs.lane_bench == 'off' && inputs.quote_request == 'off' && inputs.reply_drafts == 'off' && inputs.mail_states == 'off')
     runs-on: ubuntu-latest
     # The Anthropic secrets are set per step, only on the steps that call the
     # API — never on checkout, setup or install.
@@ -440,3 +447,43 @@ jobs:
             *) args="--set=${SET#set-} --runs=3" ;;
           esac
           npx tsx scripts/reply-draft-bench.ts $args
+
+  # Report-only: the job is red only when it could not run.
+  mail-states:
+    name: Four states on made-up mailboxes (dispatch only)
+    if: github.event_name == 'workflow_dispatch' && inputs.mail_states == 'on'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LLM_PROVIDER_ORDER: anthropic
+      DATABASE_URL: "postgresql://eval:eval@localhost:5432/eval"
+      KLORN_TEST_PG_URL: "postgresql://eval:eval@localhost:5432/eval"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - run: pnpm install --frozen-lockfile
+      - run: cd packages/api && npx prisma generate
+      - name: Database
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -qc "CREATE ROLE eval SUPERUSER LOGIN PASSWORD 'eval'" -c "CREATE DATABASE eval OWNER eval"
+          cd packages/api && npx prisma migrate deploy > /dev/null
+      - name: Measure
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_WORKSPACE_ID: ${{ secrets.ANTHROPIC_WORKSPACE_ID }}
+        run: |
+          set -o pipefail
+          cd packages/api
+          npx tsx scripts/mail-state-bench.ts --sets=eval/states-1a.json,eval/states-1b.json --run --runs=2 --cap-usd=0.30 --out=mail-states.json | tee mail-states.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: mail-states
+          path: packages/api/mail-states.*
+          retention-days: 30

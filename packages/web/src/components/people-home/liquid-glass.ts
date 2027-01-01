@@ -24,9 +24,12 @@ const SVG = "http://www.w3.org/2000/svg";
  * it (webkit.org/b/245510); there the glass keeps its rim, blur and colour.
  */
 function bends(): boolean {
-  const { userAgentData } = navigator as Navigator & {
+  const { userAgentData, deviceMemory, hardwareConcurrency } = navigator as Navigator & {
     userAgentData?: { brands?: { brand: string }[] };
+    deviceMemory?: number;
   };
+  // A weak machine keeps the blur and leaves the bending out.
+  if ((deviceMemory ?? 8) <= 4 || (hardwareConcurrency || 8) <= 4) return false;
   return userAgentData?.brands?.some(({ brand }) => brand === "Chromium") === true;
 }
 

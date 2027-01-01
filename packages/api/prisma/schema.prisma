@@ -217,6 +217,8 @@ model User {
   mailTidyShadows            MailTidyShadow[]
   mailTidySenders            MailTidySender[]
   keptCoupons                KeptCoupon[]
+  mailMatters                MailMatter[]
+  mailMatterThreads          MailMatterThread[]
   keptBills                  KeptBill[]
   profilePhoto               ProfilePhoto?
 }
@@ -1096,6 +1098,70 @@ model MailTidySender {
 
   @@unique([userId, address])
   @@index([lastMailAt]) // the retention sweep's range scan
+}
+
+/// One matter and its state (mail-state/, FOUR_STATES_ENABLED): whose move it is. A
+/// matter is one conversation of one mail account, or several joined by the same order or
+/// case number. A mail has no state of its own; it shows the one of its matter.
+model MailMatter {
+  id                   String    @id @default(uuid())
+  userId               String
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The connected account of its last mail; null for the primary one.
+  linkedInboxAccountId String?
+  /// new (not read yet) | mine | waiting | see | done
+  state                String    @db.VarChar(8)
+  /// model | rule | reply | user
+  source               String    @db.VarChar(8)
+  /// A key of mail-state/why.ts.
+  reason               String    @db.VarChar(24)
+  /// Words of the mail that say so.
+  quote                String?   @db.VarChar(300)
+  dueAt                DateTime?
+  /// Waiting on the user's own mail: when it went out, and when the matter is theirs again.
+  sentAt               DateTime?
+  comesBackAt          DateTime?
+  /// Put off by the user until then.
+  laterUntil           DateTime?
+  /// The model said its last mail is worth ringing for (settle.ts).
+  ring                 Boolean   @default(false)
+  /// Order and case numbers its mails name (mail-state/refs.ts).
+  refs                 String[]
+  /// The sender of its last mail, lowercased.
+  address              String?
+  lastEmailId          String
+  lastMailAt           DateTime
+  /// Its last mail still has to be read by the model, and how often that failed.
+  pending              Boolean   @default(false)
+  tries                Int       @default(0)
+  /// Where the user put it by hand, and the reason it had then: what later mail learns from.
+  movedTo              String?   @db.VarChar(8)
+  movedReason          String?   @db.VarChar(24)
+  /// The columns the last hand move replaced, for its undo.
+  undo                 Json?
+  undoToken            String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  threads MailMatterThread[]
+  // MailMatter_refs_idx (GIN) and MailMatter_pending_idx (partial) live in the migration alone.
+
+  @@index([userId, state, lastMailAt])
+  @@index([userId, address])
+}
+
+/// The conversations of a matter. threadKey = account id, ":", provider thread id
+/// (mail-state/matters.ts threadKeyOf); the id is unique inside one mailbox only.
+model MailMatterThread {
+  id        String     @id @default(uuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  threadKey String
+  matterId  String
+  matter    MailMatter @relation(fields: [matterId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, threadKey])
+  @@index([matterId])
 }
 
 /// A coupon, credit or gift a mail gave the user (mail/kept-coupons.ts), kept so it

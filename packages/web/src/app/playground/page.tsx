@@ -35,6 +35,7 @@ import {
 } from "./models";
 import { ResultCard } from "./result-card";
 import { type PlaygroundSample, SAMPLES, sampleIn } from "./samples";
+import { StateLegend, StateResult, usePublicStates } from "./state-result";
 import { useClassify } from "./use-classify";
 import { useProviderKey } from "./use-provider-key";
 
@@ -50,6 +51,7 @@ function prefersReducedMotion(): boolean {
 
 export default function PlaygroundPage() {
   const { t, locale } = useT();
+  const states = usePublicStates();
   const first = SAMPLES.en[0];
   const [draft, setDraft] = useState<EmailDraft>({
     from: first.from,
@@ -271,10 +273,14 @@ export default function PlaygroundPage() {
                 )}
               </ErrorAlert>
             )}
-            {!result && <LaneLegend />}
+            {!result && (states ? <StateLegend /> : <LaneLegend />)}
             {result &&
               ("engine" in result ? (
-                <FactsCard ref={headingRef} result={result} />
+                result.engine === "states" ? (
+                  <StateResult ref={headingRef} result={result} />
+                ) : (
+                  <FactsCard ref={headingRef} result={result} />
+                )
               ) : (
                 <ResultCard ref={headingRef} result={result} />
               ))}

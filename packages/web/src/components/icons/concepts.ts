@@ -43,6 +43,7 @@ import {
   Star,
   Tag,
   Trash,
+  TriangleAlert,
   Undo2,
   X,
 } from "lucide-react";
@@ -77,6 +78,7 @@ export const Icons = {
   compose: Pencil,
   filter: ListFilter,
   undo: Undo2,
+  warning: TriangleAlert,
   // Generic controls
   add: Plus,
   close: X,

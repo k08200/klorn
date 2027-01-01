@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TIER_NAMES } from "@/lib/tiers";
 
 export const metadata: Metadata = {
   // Self-canonical: collapses the ?lp= / ?utm_* / ?ref= variants klorn.ai
@@ -24,8 +23,7 @@ const GIFTS_AND_BILLS_KEPT = {
   zh: "如果邮件送给您优惠券、余额或礼品卡，或账单明显高于之前几次，Klorn 会保留发件人、优惠价值或两次账单金额，以及优惠码和最后有效日，以便向您展示，并在优惠券到期前提醒您：账单保留 30 天，优惠券最多保留一年，若最后有效日更晚则保留到该日。您在 Klorn 中删除该邮件或将其举报为垃圾邮件时，这些内容会立即删除，删除您的数据时也会一并删除；如果您已将其标记为完成，则在同一期限内只保留优惠券的单向指纹或邮件的内部 ID，以免它再次出现。",
 } as const;
 
-// Set to the day of the database move before this is merged.
-const updatedAt = "[DATE OF THE MOVE]";
+const updatedAt = "January 1, 2027";
 
 /** Stable, URL-safe anchor id so the TOC links line up with each section. */
 function slug(title: string): string {
@@ -117,9 +115,9 @@ export default function PrivacyPage() {
           <Section title="What Klorn Does">
             <p>
               Klorn is an AI attention firewall for your email. It reviews Gmail and Calendar
-              context, classifies incoming messages into attention tiers ({TIER_NAMES}), summarizes
-              what matters into daily briefings, and prepares actions — replies, labels, archiving —
-              that touch your mailbox only with your approval, or by a rule you turned on yourself.
+              context, sorts incoming messages by whether they need you, summarizes what matters
+              into daily briefings, and prepares actions — replies, labels, archiving — that touch
+              your mailbox only with your approval, or by a rule you turned on yourself.
             </p>
           </Section>
 
@@ -651,25 +649,23 @@ export default function PrivacyPage() {
               scoped to your account, transport is TLS-encrypted, and your Google user data is
               stored only in Klorn&apos;s own database and its encrypted backups — it is not shared
               with analytics or advertising services. Klorn&apos;s infrastructure sub-processors are
-              Oracle Cloud (hosting of the API and of Klorn&apos;s own Postgres database, and
-              storage of its nightly encrypted backups, Tokyo, ap-tokyo-1), Render (the previous API
-              host in Singapore, which still answers requests sent to its old address until it is
-              retired), Supabase (the previous database host in Seoul, which keeps the copy from the
-              day of the move until it is deleted), Cloudflare (web application hosting: Cloudflare
-              Pages, static hosting and CDN for app.klorn.ai), GitHub (a second copy of the nightly
-              backups in a private repository, kept for 5 days: the files are encrypted before they
-              leave Klorn&apos;s own server, and the key to read them is never stored on GitHub) and
-              Sentry (error reporting: when something fails, a report that can include the failing
-              request's context is sent there so it can be diagnosed); they store and transmit data
-              solely to operate Klorn. Paddle acts as merchant of record for paid subscriptions and
-              receives only billing details — never mail content. Resend delivers Klorn&apos;s own
-              outgoing email (address verification, password reset, invitations, and the daily
-              digest where it is enabled) and therefore receives your address and the contents of
-              those messages. Because the digest lists who your filed mail came from, those sender
-              addresses pass through Resend; the messages themselves never do. Apple (APNs) and
-              Google (Firebase Cloud Messaging) deliver push notifications to devices you register.
-              RevenueCat manages subscriptions bought in the mobile app and receives only purchase
-              records and your Klorn account id.
+              Oracle Cloud (API hosting, Tokyo, ap-tokyo-1), Render (the previous API host in
+              Singapore, which still answers requests sent to its old address until it is retired),
+              Cloudflare (web application hosting: Cloudflare Pages, static hosting and CDN for
+              app.klorn.ai), Supabase (managed Postgres database, hosted in Seoul, ap-northeast-2),
+              and GitHub (storage of the nightly database backups: the database is copied to a
+              temporary GitHub runner, encrypted there, and only the encrypted file is kept; the key
+              to read it is never stored on GitHub) and Sentry (error reporting: when something
+              fails, a report that can include the failing request's context is sent there so it can
+              be diagnosed); they store and transmit data solely to operate Klorn. Paddle acts as
+              merchant of record for paid subscriptions and receives only billing details — never
+              mail content. Resend delivers Klorn&apos;s own outgoing email (address verification,
+              password reset, invitations, and the daily digest where it is enabled) and therefore
+              receives your address and the contents of those messages. Because the digest lists who
+              your filed mail came from, those sender addresses pass through Resend; the messages
+              themselves never do. Apple (APNs) and Google (Firebase Cloud Messaging) deliver push
+              notifications to devices you register. RevenueCat manages subscriptions bought in the
+              mobile app and receives only purchase records and your Klorn account id.
             </p>
             <p>
               Avoid connecting accounts that contain information you are not comfortable using with
