@@ -95,7 +95,7 @@ async function readOne({ userId, matterId, since }: Job): Promise<void> {
     const context = {
       senderCheck: senderCheckOf(mail),
       suspicious: await isSuspectedFraud(userId, mail),
-      before: standing?.state === "mine" ? ("mine" as const) : null,
+      before: standing?.state ?? null,
     };
     if (context.senderCheck === "fail" || context.suspicious) {
       await settleMatter(userId, matterId, mail, settleAnswer(null, context), "rule");
@@ -135,7 +135,8 @@ async function readOne({ userId, matterId, since }: Job): Promise<void> {
       return;
     }
     if (!(await accountAllowsWork(userId, since))) return;
-    const finding = checkFinished(settleAnswer(answer, context), {
+    const settled = settleAnswer(answer, { ...context, automatic: input.automatic });
+    const finding = checkFinished(settled, {
       before: standing,
       subject: mail.subject,
       body: textOf(mail),

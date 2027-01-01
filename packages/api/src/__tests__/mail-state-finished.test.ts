@@ -46,3 +46,45 @@ describe("done needs evidence", () => {
     expect(said(38, "환불이 입금되었습니다.", waits("s40"))).toBe("done s38");
   });
 });
+
+describe("only to read, or to be paid", () => {
+  const see: Settled = { state: "see", reason: "s35", ring: false };
+  it.each([
+    ["see", "Your plan renews on May 20. We will charge the card on file."],
+    ["see", "5월 15일에 등록하신 계좌에서 출금될 예정입니다."],
+    ["see", "本期费用将于5月20日自动扣款。"],
+    ["mine", "Invoice 88: total $90. Payment due May 20, online or by phone."],
+    ["mine", "5월 20일까지 입금해 주셔야 자리가 확정됩니다."],
+    ["mine", "请于5月20日前缴费，逾期将取消名额。"],
+    ["mine", "이번 달 청구 금액 41,000원"],
+  ] as const)("%s: %s", (state, body) => {
+    const evidence = {
+      before: null,
+      subject: "",
+      body,
+      at,
+      timeZone: "Asia/Seoul",
+      outsider: false,
+    };
+    expect(checkFinished(see, evidence).state).toBe(state);
+  });
+});
+
+describe("a booking that is no parcel", () => {
+  const done: Settled = { state: "done", reason: "s59", ring: false };
+  it.each([
+    ["done", "The hall is yours on Saturday 15 May, nothing to sign."],
+    ["waiting", "Your order is confirmed. Tracking follows."],
+    ["done", "您的包裹已完成配送。"],
+  ] as const)("%s: %s", (state, body) => {
+    const evidence = {
+      before: null,
+      subject: "",
+      body,
+      at,
+      timeZone: "Asia/Seoul",
+      outsider: false,
+    };
+    expect(checkFinished(done, evidence).state).toBe(state);
+  });
+});

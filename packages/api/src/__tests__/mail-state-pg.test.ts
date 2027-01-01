@@ -293,6 +293,23 @@ describePg("the four states on Postgres", () => {
     expect(await stateOf(id)).toBe("waiting");
   });
 
+  it("an own reply that leaves nothing open ends it, and anything unsure waits", async () => {
+    const after = async (body: string, text: string, situation = 79) => {
+      const thread = `t-${randomUUID()}`;
+      const id = await arrives({ thread, at: ago(3), body }, says(situation, "mine", "draft"));
+      await noteOwnReply(userId, { threadId: thread, inbox: "primary", sentAt: ago(1), text });
+      return stateOf(id);
+    };
+    const one = "어느 문으로 들어가나요?";
+    expect(await after(one, "뒷문이 열려 있습니다. 번호는 문 옆에 붙여 두었습니다.")).toBe("done");
+    expect(await after(one, "뒷문이 열려 있습니다. 도착하시면 알려 주세요.")).toBe("waiting");
+    expect(await after(one, "아직 정하지 못했습니다.")).toBe("waiting");
+    expect(await after(one, "확인해 보고 내일 알려 줄게.")).toBe("mine");
+    expect(await after(`${one} 차는 어디에 세우나요?`, "뒷문이 열려 있습니다.")).toBe("waiting");
+    // A form goes on at the other side, and a bill is not paid by words.
+    expect(await after("서류를 보내 주세요.", "서류를 첨부했습니다.", 21)).toBe("waiting");
+  });
+
   it("the same thread id in two accounts is two matters, and a reply moves its own", async () => {
     const work = await account();
     const thread = "same-thread";

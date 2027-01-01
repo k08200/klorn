@@ -38,6 +38,8 @@ export interface SettleContext {
   suspicious: boolean;
   /** The matter's state before this mail; null for a new one. */
   before: MailState | null;
+  /** Headers of an automatic or a list mail. */
+  automatic?: boolean;
 }
 
 const STATE_WORD = /\b(mine|waiting|see|done)\b/g;
@@ -59,6 +61,9 @@ const RINGS_WHEN_DONE = new Set([50, 51]);
 /** Rings by the table's own word, whatever the model said. */
 const ALWAYS_RINGS = new Set([3, 37, 47, 48]);
 
+/** A sales mail; sent to a list it is advertising, whatever its subject claims. */
+const ADVERTS = new Set([33, 72]);
+
 /** Reasons that say Klorn could not decide: the owner is asked, and the answer is kept. */
 export const isDoubt = (reason: string): boolean =>
   reason === "unsure" || reason === "unread" || reason === "doubt";
@@ -72,11 +77,23 @@ export function settleAnswer(answer: StateAnswer | null, context: SettleContext)
   if (context.senderCheck === "fail" || context.suspicious) return CAUTION;
   const situation = answer?.situation ?? 0;
   const allowed = ALLOWED.get(situation);
+  // What already waited goes on waiting, whatever situation the mail was put in.
+  if (answer?.state === "waiting" && context.before === "waiting" && answer.send === "none") {
+    return {
+      state: "waiting",
+      reason: allowed?.has("waiting") ? `s${situation}` : "owed",
+      ring: false,
+    };
+  }
   if (!answer?.state || !allowed) return DOUBT;
+  const reason = `s${situation}`;
+  // Bulk advertising opens nothing and is over as it comes, also from a sender nobody checked.
+  if (ADVERTS.has(situation) && answer.state !== "mine" && context.automatic && !context.before) {
+    return { state: "done", reason: "s72", ring: false };
+  }
   // A state its situation does not know is a guess, and the owner's is the safe side of one.
   if (answer.state !== "mine" && !allowed.has(answer.state)) return DOUBT;
 
-  const reason = `s${situation}`;
   const mine = { state: "mine" as const, reason, ring: answer.ring || ALWAYS_RINGS.has(situation) };
   switch (answer.state) {
     case "mine":

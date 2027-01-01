@@ -307,7 +307,15 @@ describe("own words", () => {
     ["confirms", "Sounds good, see you then."],
     ["confirms", "好的，谢谢！"],
     [null, "네, 좋습니다. 그런데 가격이 조금 높네요."],
-    [null, "자료를 첨부했습니다."],
+    [null, "아직 정하지 못했습니다."],
+    [null, "I don't know yet, I'll be there on Monday anyway."],
+    ["tells", "자료를 첨부했습니다."],
+    ["tells", "Gate 4 is the right one. No need to write back."],
+    ["tells", "停车场在后门，直接开进来就行。"],
+    ["promise", "의자는 창고에 있어. 토요일에 가서 꺼내 줄게."],
+    ["asks", "도착하면 사진 좀 보내줘"],
+    ["asks", "Send me the new plan once it is out."],
+    ["tells", "챙겨줘서 고마웠어. 잘 도착했어"],
     [null, "그날 기다리겠습니다."],
   ] as const)("%s: %s", (expected, text) => expect(kind(text)).toBe(expected));
   it("keeps the day a promise names", () => {

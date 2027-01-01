@@ -11,22 +11,28 @@ import { ownReplyText, promiseCandidates } from "../pim/reply-promise.js";
 export type OwnWords =
   | { kind: "promise"; quote: string; dueAt: Date | null }
   | { kind: "asks"; dueAt: Date | null }
-  | { kind: "confirms" };
+  | { kind: "confirms" }
+  /** It tells the other side something, and leaves nothing open that rules can see. */
+  | { kind: "tells" };
 
 const ASKS =
-  /[?？]|주세요|주십시오|주시(?:겠|면|기)|주실\s?수|부탁|궁금|여쭙|바랍니다|바라요|\b(?:please|(?:could|can|would|will) you|let me know|tell me|i(?:'|’)?d like to (?:know|ask))\b|请|請|麻烦|麻煩|能否|[吗嗎]|告诉我|告訴我/iu;
+  /[?？]|주세요|주십시오|주시(?:겠|면|기)|주실\s?수|부탁|궁금|여쭙|바랍니다|바라요|[가-힣]\s?줘(?![가-힣])|[가-힣]\s?주라(?![가-힣])|줄래|\b(?:please|(?:could|can|would|will) you|let me know|tell me|send me|get back to me|i(?:'|’)?d like to (?:know|ask))\b|请|請|麻烦|麻煩|能否|盼复|盼覆|[吗嗎]|告诉我|告訴我/iu;
 /** Said in every mail, and nothing is asked by it. */
 const COURTESY =
   /잘\s?부탁[^.!?\n]*|[^.!?\n]{0,40}(?:궁금|문의|필요|도움|불편)[^.!?\n]{0,20}(?:으시면|하시면|시면)[^.!?\n]*|(?:조심히|편하게|편히|즐거운|좋은|행복한|따뜻한)[^.!?\n]{0,30}(?:주세요|바랍니다|되세요)|(?:답장|회신|답변)[^.!?\n]{0,12}(?:않으셔도|안 하셔도|하지 마|필요 없)[^.!?\n]*|\b(?:please )?(?:let (?:me|us) know|contact (?:me|us)|reach out|get in touch|reply|write)\b[^.!?\n]{0,20}\bif (?:you|there|anything)\b[^.!?\n]*|\bif you (?:have|need) any\b[^.!?\n]*|\bplease (?:disregard|ignore|do not (?:reply|respond)|don(?:'|’)?t (?:reply|hesitate)|feel free|find (?:attached|enclosed))\b[^.!?\n]*|(?:如有|若有|有任何)[^。！？\n]*|请多(?:多)?(?:关照|指教)|請多(?:多)?(?:關照|指教)|[请請]勿[^。！？\n]*|[请請](?:见谅|見諒|谅解|諒解|放心)|양해[^.!?\n]*(?:부탁|바랍니다|주세요|주시)[^.!?\n]*|\bplease (?:accept (?:my|our) apolog|understand|excuse)[^.!?\n]*/giu;
 /** Something handed over or done for the other side: more endings than the ledger's own. */
 const WILL_DO =
-  /(?:드리겠습니다|드릴게요|드릴께요|보내겠습니다|보낼게요|보낼께요|(?:제출|송금|입금|처리|정리|작성|검토|완료|발송|전달|공유|반납|환불)(?:하겠습니다|할게요|할께요))|[我](?:会|會|将|將|今天|明天|这周|這週|下周|下週)[^。！？!?\n]{0,40}(?:发|發|寄|给|給|交|提供|回复|回覆|完成|付)/u;
+  /(?:드리겠습니다|보내겠습니다|(?:드릴|줄|보낼|올릴|부칠|넣을|돌려놓을|알아볼|확인해\s?볼|찾아볼|물어볼)[게께]|(?:제출|송금|입금|처리|정리|작성|검토|완료|발송|전달|공유|반납|환불|확인|준비|연락)(?:하겠습니다|할[게께]))|[我](?:会|會|将|將|今天|明天|这周|這週|下周|下週)[^。！？!?\n]{0,40}(?:发|發|寄|给|給|交|提供|回复|回覆|完成|付)/u;
 /** Said like a promise, and nothing is owed: thanks, a choice made, being there. */
 const NOTHING_OWED =
-  /감사\s?드리|인사\s?드리|(?:으로|로)\s?(?:하겠습니다|할게요)|참석|방문|기다리|뵙|찾아가|\bI(?:'|’)?(?:ll| will) (?:be (?:there|waiting)|see you|wait|take|go with|attend|come|join)\b/iu;
+  /감사\s?드리|인사\s?드리|(?:으로|로)\s?(?:하겠습니다|할게요)|참석|방문|기다리|맞이|모시|뵙|찾아가|\bI(?:'|’)?(?:ll| will) (?:be (?:there|waiting)|see you|wait|take|go with|attend|come|join)\b/iu;
 const YES =
   /^(?:(?:네|예|넵|좋습니다|좋아요|괜찮습니다|알겠습니다|확인했습니다|확인하였습니다|감사합니다|고맙습니다)(?![가-힣])|(?:yes|yep|ok|okay|sure|confirmed|got it|noted|thanks|thank you|sounds good|perfect|great|see you)\b|好的|好[，,。！!]|收到|谢谢|謝謝|没问题|沒問題|可以|知道了)/iu;
 const BUT = /하지만|그런데|다만|\b(?:but|however|except|although)\b|不过|不過|但/iu;
+
+/** Not settled by the writer's own word: not decided, not known, or something still expected. */
+const HOLDS =
+  /아직|나중에|모르겠|몰라|글쎄|고민|생각해\s?보|기다리(?:겠|고|는)|못\s?(?:정|했|찾|받|구)|필요(?:합니다|해요?|한데)|\b(?:not (?:yet|sure|decided)|(?:have|has)(?:n(?:'|’)t| not)|don(?:'|’)?t know|later|unsure|(?:i(?:'|’)m|am|still) waiting|i(?:'|’)?ll wait|(?:i|we) (?:still |also )?need|looking forward to (?:your|hear)|hope to hear)\b|还没|還沒|尚未|还不|還不|不确定|不確定|[等候](?:你|您)的?(?:回|消息)|期待(?:您|你)的?(?:回|答)/iu;
 
 const MOST_BARE = 160;
 
@@ -71,6 +77,21 @@ const firstDay = (sentences: readonly string[], at: Date, timeZone: string): Dat
     .flatMap((sentence) => dayAhead(sentence, at, timeZone) ?? [])
     .sort((a, b) => a.getTime() - b.getTime())[0] ?? null;
 
+/** "…, or that one?" belongs to the question before it. */
+const OTHER_CHOICE = /^\s*(?:or\b|아니면|혹은|还是|還是|或者)/iu;
+/** How many things a mail asks, as far as question marks tell. */
+export const questionsIn = (text: string): number =>
+  (plainWords(text).match(/[^?？.!。！\n]*[?？]+/gu) ?? []).filter((one) => !OTHER_CHOICE.test(one))
+    .length;
+
+const THANKS = /감사|고마|고맙|\b(?:thanks|thank you)\b|谢|謝/iu;
+export const thanksIn = (text: string): boolean => THANKS.test(plainWords(text));
+
+/** The user calls it urgent: the next working day is late already. */
+const URGENT =
+  /긴급|시급|(?<![가-힣])급(?:하|해|합|히)|최대한\s?빨리|\burgent|\basap\b|\bas soon as (?:possible|you)|\bright away\b|紧急|緊急|急[用需]|尽快|盡快|马上|馬上/iu;
+export const isUrgent = (text: string): boolean => URGENT.test(plainWords(text));
+
 /** Null when nothing can be said for certain: the other side is then waited for. */
 export function readOwnWords(text: string, sentAt: Date, timeZone: string): OwnWords | null {
   const own = plainWords(text);
@@ -84,6 +105,7 @@ export function readOwnWords(text: string, sentAt: Date, timeZone: string): OwnW
   const sentences = sentencesOf(own);
   if (ASKS.test(own)) return { kind: "asks", dueAt: firstDay(sentences, sentAt, timeZone) };
   if (promised.length > 0) return { kind: "promise", quote: promised[0], dueAt: null };
-  const bare = own.length <= MOST_BARE && !BUT.test(own);
-  return bare && sentences.some((sentence) => YES.test(sentence)) ? { kind: "confirms" } : null;
+  if (BUT.test(own) || HOLDS.test(own)) return null;
+  const yes = own.length <= MOST_BARE && sentences.some((sentence) => YES.test(sentence));
+  return { kind: yes ? "confirms" : "tells" };
 }

@@ -22,8 +22,8 @@ import { senderEmail } from "../notify/notification-format.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { promisedDay } from "./finished.js";
 import { lessonOf } from "./learned.js";
-import { kindOf, packLesson, unpackLesson } from "./learning.js";
-import { type OwnWords, readOwnWords } from "./own-words.js";
+import { kindOf } from "./learning.js";
+import { isUrgent, type OwnWords, questionsIn, readOwnWords, thanksIn } from "./own-words.js";
 import type { SenderCheck, Settled } from "./settle.js";
 import { ANSWERED_DAYS } from "./stored.js";
 import { afterWorkingDays, answerDue, morningAfter } from "./working-days.js";
@@ -264,7 +264,11 @@ export async function applyReading(
           reason: before.reason,
           source: before.source,
           sentAt: day(before.sentAt),
-          comesBackAt: day(before.comesBackAt),
+          // They wrote, so the silence starts again.
+          comesBackAt:
+            before.state === "waiting" && before.comesBackAt
+              ? ((await expectedBy(userId, mail, "s7")) ?? day(before.comesBackAt))
+              : day(before.comesBackAt),
           pending: false,
           tries: 0,
           undo: Prisma.DbNull,
@@ -310,6 +314,12 @@ const REPLY_REOPENS = new Set(["s15", "s56", "s58", "s81"]);
 const A_YES_ENDS = new Set(["s2", "s8", "s9", "s10", "s11", "s16", "s68", "s79", "s84"]);
 /** An answer to choices: the other side still says which one it is. */
 const A_YES_ANSWERS = new Set(["s1", "s3", "s4", "s5", "s6", "s13", "s83"]);
+/**
+ * A question or a promise between people: the user's answer, or the thing promised, ends it
+ * when it asks and promises nothing. Elsewhere (a form, a proof, an approval, an appeal) the
+ * other side works on with what it got.
+ */
+const AN_ANSWER_ENDS = new Set([...A_YES_ENDS, "s5", "s14", "s24", "s29", "s30", "promised"]);
 
 const SORROW = "s16";
 
@@ -318,7 +328,13 @@ interface Sent {
   words: OwnWords | null;
   /** It opens its conversation. */
   first: boolean;
+  /** How many things the mail it answers asked. */
+  asked?: number;
 }
+
+const bodyOf = async (userId: string, id: string): Promise<string | null> =>
+  (await prisma.emailMessage.findFirst({ where: { id, userId }, select: { body: true } }))?.body ??
+  null;
 
 /** What a mail of the user's own makes of a matter; null leaves it as it is. */
 function afterOwnWords(matter: Pick<MailMatter, "state" | "reason" | "dueAt">, mail: Sent) {
@@ -337,13 +353,20 @@ function afterOwnWords(matter: Pick<MailMatter, "state" | "reason" | "dueAt">, m
   // Kind words to somebody in trouble ask for nothing back.
   // An appointment said yes to stands in the calendar.
   const settled = !asks && (reason === "s84" || (reason === SORROW && mail.text !== undefined));
-  if (words?.kind !== "confirms" && !settled) return waiting;
-  if (settled || A_YES_ENDS.has(reason) || matter.state === "see") {
+  const tells = words?.kind === "tells";
+  if (words?.kind !== "confirms" && !tells && !settled) return waiting;
+  // Turned down, and the user only thanks for the word: it is over as it was.
+  if (matter.state === "done" && mail.text && thanksIn(mail.text)) return null;
+  const ends = tells ? AN_ANSWER_ENDS : A_YES_ENDS;
+  // Several things were asked, and no rule can tell whether each has its answer: it waits.
+  const unsure = (mail.asked ?? 0) > 1 && reason !== "promised";
+  if (settled || (!unsure && (ends.has(reason) || matter.state === "see"))) {
     return { state: "done", reason: "answered", quote: null, dueAt: null };
   }
   if (matter.state === "waiting") return null;
+  if (tells) return waiting;
   // A bill or a form is not done by saying yes to it.
-  return matter.state === "mine" && /^s\d+$/.test(reason) && !A_YES_ANSWERS.has(reason)
+  return matter.state === "mine" && /^(?:s\d+|pay)$/.test(reason) && !A_YES_ANSWERS.has(reason)
     ? null
     : waiting;
 }
@@ -388,7 +411,9 @@ export async function noteOwnReply(
   // The user moved it after this mail went out.
   if (matter.source === "user" && matter.updatedAt > mail.sentAt) return;
   const first = isSentId(matter.lastEmailId);
-  const after = afterOwnWords(matter, { text: mail.text, words, first });
+  const answered = words && !opens && !first && (await bodyOf(userId, matter.lastEmailId));
+  const asked = answered ? questionsIn(answered) : 0;
+  const after = afterOwnWords(matter, { text: mail.text, words, first, asked });
   if (!after) return;
   await prisma.mailMatter.updateMany({
     where: { id: matter.id, userId, lastEmailId: matter.lastEmailId },
@@ -398,7 +423,10 @@ export async function noteOwnReply(
       sentAt: mail.sentAt,
       comesBackAt:
         after.state === "waiting"
-          ? answerDue(mail.sentAt, timeZone, { ring: matter.ring, dueAt: after.dueAt })
+          ? answerDue(mail.sentAt, timeZone, {
+              ring: matter.ring || isUrgent(mail.text ?? ""),
+              dueAt: after.dueAt,
+            })
           : null,
       laterUntil: null,
       pending: false,
@@ -456,7 +484,7 @@ async function openOwnMatter(
   // A mail that asks nothing is not asked about again; its wait ends by itself (sent-only.ts).
   const comesBackAt =
     after.state === "waiting" && words?.kind === "asks"
-      ? answerDue(mail.sentAt, timeZone, { ring: false, dueAt: after.dueAt })
+      ? answerDue(mail.sentAt, timeZone, { ring: isUrgent(mail.text ?? ""), dueAt: after.dueAt })
       : null;
   await prisma.$transaction(async (tx) => {
     await lockMatters(tx, userId);

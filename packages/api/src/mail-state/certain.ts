@@ -29,9 +29,9 @@ const PERSONAL =
 const OFFER =
   /\(광고\)|\[광고\]|할인|쿠폰|세일|특가|무료\s*체험|\d\s*% ?(?:off|할인)|\b(?:sale|discount|coupon|promo code|free trial)\b|折扣|优惠|促销|特价/iu;
 export const DELIVERED =
-  /\b(?:has been|was|is) delivered\b|\bdelivered\b\s*[:!.]|배송\s?(?:이\s?)?완료|배달\s?(?:이\s?)?완료|已(?:签收|送达)|派送成功/iu;
+  /\b(?:has been|was|is) delivered\b|\bdelivered\b\s*[:!.]|배송\s?(?:이\s?)?완료|배달\s?(?:이\s?)?완료|已(?:经|經)?(?:签收|簽收|送达|送達|妥投)|已?完成(?:配送|派送)|派送成功/iu;
 export const NOT_DELIVERED =
-  /\b(?:could not|couldn't|cannot|unable|failed|not|attempted|will be|to be)\b[^.\n]{0,40}\bdeliver|미배송|배송\s?(?:실패|지연|예정)|未能|派送失败|延误/iu;
+  /\b(?:could not|couldn't|cannot|unable|failed|not|attempted|will be|to be)\b[^.\n]{0,40}\bdeliver|미배송|배송\s?(?:실패|지연|예정)|未能|派送失[败敗]|延[误誤]/iu;
 
 const state = (state: MailState, reason: string, ring = false): Settled => ({
   state,

@@ -375,6 +375,11 @@ const WHY: Readonly<Record<string, Words>> = {
     en: "Something is still left for you to do",
     zh: "还有需要你处理的事",
   },
+  pay: {
+    ko: "직접 내야 하는 돈이에요",
+    en: "You have to pay this yourself",
+    zh: "这笔钱需要你自己付",
+  },
   owed: {
     ko: "상대가 보내 주기로 했어요. 기다리는 중이에요",
     en: "They said it is coming; waiting for it",

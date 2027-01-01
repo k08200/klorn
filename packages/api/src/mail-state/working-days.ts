@@ -13,8 +13,8 @@ export const morningAfter = (day: Date, timeZone: string): Date =>
   afterWorkingDays(day, timeZone, 1);
 
 /**
- * When the user asks again: the working day before the last day a mail named, the next
- * working day when it was urgent or that day is too near, else after ANSWER_DAYS.
+ * When the user asks again: the next working day when it was urgent, the working day before
+ * the last day a mail named (the next one when that is too near), else after ANSWER_DAYS.
  */
 export function answerDue(
   sentAt: Date,
@@ -22,11 +22,12 @@ export function answerDue(
   matter: { dueAt: Date | null; ring: boolean },
 ): Date {
   const next = afterWorkingDays(sentAt, timeZone, 1);
+  if (matter.ring) return next;
   if (matter.dueAt && matter.dueAt > sentAt) {
     const before = workingDayBefore(matter.dueAt, timeZone);
     return before > next ? before : next;
   }
-  return matter.ring ? next : afterWorkingDays(sentAt, timeZone);
+  return afterWorkingDays(sentAt, timeZone);
 }
 
 function workingDayBefore(due: Date, timeZone: string): Date {
