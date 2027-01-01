@@ -19,38 +19,48 @@ export interface PlanLine {
 /** The weekly tastes of Free, as the card counts them (api FREE_WEEKLY_TASTES). */
 export const WEEKLY_TASTES = { drafts: "10", questions: "15", fromMail: "5", summaries: "5" };
 
-export const PLAN_LINES: Readonly<Record<PersonalPlan | "COMPANY", readonly PlanLine[]>> = {
+/** The first SHOWN_LINES stand on the card, the others under "See everything". */
+export const PLAN_LINES: Readonly<Record<PersonalPlan, readonly PlanLine[]>> = {
   FREE: [
     { key: "plans.free.sorts" },
     { key: "plans.free.alerts" },
     { key: "plans.free.waiting" },
     { key: "plans.free.morning" },
-    { key: "plans.free.coupons", needs: "coupons" },
+    { key: "plans.free.weeklyAsk" },
+    { key: "plans.free.weeklyMore" },
     { key: "plans.free.byHand" },
-    { key: "plans.free.weekly" },
+    { key: "plans.free.coupons", needs: "coupons" },
   ],
   PRO: [
     { key: "plans.pro.everything" },
+    { key: "plans.pro.models" },
     { key: "plans.pro.drafts" },
-    { key: "plans.pro.tidies", needs: "auto_tidy" },
     { key: "plans.pro.accounts" },
+    { key: "plans.pro.tidies", needs: "auto_tidy" },
     { key: "plans.pro.rules" },
     { key: "plans.pro.bills", needs: "bills" },
-    { key: "plans.pro.models" },
-    { key: "plans.pro.ai" },
   ],
-  MAX: [{ key: "plans.max.everything" }, { key: "plans.max.ai" }],
-  COMPANY: [
-    { key: "plans.company.everything" },
-    { key: "plans.company.shared" },
-    { key: "plans.company.selfHost" },
+  MAX: [
+    { key: "plans.pro.models" },
+    { key: "plans.max.more" },
+    { key: "plans.max.strong" },
+    { key: "plans.max.everything" },
   ],
 };
+export const SHOWN_LINES = 4;
 
-export function linesOf(plan: PersonalPlan | "COMPANY", extras: readonly string[]): string[] {
+/** The weekly AI of the two paid plans against Pro (api plan-policy: 200 and 600 cents). */
+export const AI_TIMES: Readonly<Partial<Record<PersonalPlan, number>>> = { PRO: 1, MAX: 3 };
+
+export function linesOf(plan: PersonalPlan, extras: readonly string[]): string[] {
   return PLAN_LINES[plan]
     .filter((line) => !line.needs || extras.includes(line.needs))
     .map((line) => line.key);
+}
+
+/** The next plan up: its card stands first on a phone and has the one coloured button. */
+export function nextPlanUp(own: string): PersonalPlan | null {
+  return own === "FREE" ? "PRO" : own === "PRO" ? "MAX" : null;
 }
 
 export interface PlanStanding {

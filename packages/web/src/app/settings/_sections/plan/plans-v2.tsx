@@ -2,25 +2,27 @@
 
 /**
  * The plans of 31 December 2026 on the billing screen (PLANS_V2_ENABLED): the
- * cards with their prices, what Free used this week, the running trial, and the
- * answers below. What each card says and does: lib/plans-v2.ts.
+ * cards with their prices, the running trial, and the answers below. What each card says and does: lib/plans-v2.ts.
  */
 
 import type { PlanChangePreview } from "@klorn/contract";
 import { useState } from "react";
 import { useConfirm } from "../../../../components/confirm-dialog";
+import { Icon, Icons } from "../../../../components/icons";
 import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
 import { apiFetch } from "../../../../lib/api";
 import { useT } from "../../../../lib/i18n";
 import {
+  AI_TIMES,
   type CardEnd,
   cardEnd,
   changeSentence,
   linesOf,
+  nextPlanUp,
   type PersonalPlan,
   type PlanStanding,
-  parseTastes,
+  SHOWN_LINES,
   WEEKLY_TASTES,
 } from "../../../../lib/plans-v2";
 import {
@@ -30,8 +32,8 @@ import {
   NEW_PRO_PRICE_WEB,
   PRO_PRICE_NATIVE,
 } from "../../../../lib/pricing";
-import { tasteDay } from "../../../../lib/taste-notice";
 import { trialEndMoment } from "../../../../lib/trial-ending";
+import { PLANS_ANCHOR } from "../../../../lib/usage-person";
 import { useDisplayTimeZone } from "../../../../lib/use-time-zone";
 
 const CONTACT = "mailto:k0820086@gmail.com?subject=Klorn%20for%20companies";
@@ -42,7 +44,7 @@ const NAME_KEYS: Record<PersonalPlan, string> = {
 };
 const CARDS: readonly PersonalPlan[] = ["FREE", "PRO", "MAX"];
 const QUIET_END =
-  "flex min-h-11 items-center justify-center rounded-control px-3 text-center text-role-body font-medium";
+  "flex min-h-12 items-center justify-center rounded-control px-3 text-center text-role-body font-medium";
 
 export interface PlanCardsProps {
   standing: PlanStanding;
@@ -58,17 +60,21 @@ export interface PlanCardsProps {
 }
 
 export function PlanCards(props: PlanCardsProps) {
+  const { t } = useT();
   const { standing } = props;
   // On the phone Max cannot be bought, so only someone who has it sees it.
   const cards = CARDS.filter((c) => c !== "MAX" || !standing.native || standing.own === "MAX");
   return (
     <>
+      <h3 id={PLANS_ANCHOR} className="mb-4 scroll-mt-6 text-role-head text-ink">
+        {t("plans.heading")}
+      </h3>
       <ul className="grid list-none grid-cols-1 gap-4 p-0 lg:grid-cols-3">
         {cards.map((card) => (
           <PlanCard key={card} card={card} {...props} />
         ))}
       </ul>
-      <CompanyCard />
+      <CompanyRow />
     </>
   );
 }
@@ -78,30 +84,38 @@ function PlanCard({ card, ...props }: PlanCardsProps & { card: PersonalPlan }) {
   const timeZone = useDisplayTimeZone();
   const { standing, trialEndsAt } = props;
   const end = cardEnd(card, standing);
+  const next = card === nextPlanUp(standing.own);
+  const mine = end === "current";
   const trialUntil =
     card === "PRO" && standing.onTrial && trialEndsAt
       ? trialEndMoment(trialEndsAt, locale, timeZone)
       : null;
+  const amount = t(`plans.amount.${card.toLowerCase()}`);
   return (
     <li
       data-plan={card}
-      className={`panel-elevated flex min-w-0 flex-col rounded-card border bg-surface-panel p-5 ${
-        end === "current" || trialUntil ? "border-accent" : "border-hairline"
-      }`}
+      className={`flex min-w-0 flex-col rounded-card border bg-surface-panel p-5 ${
+        next ? "border-2 border-accent-solid" : "border-hairline"
+      } ${mine ? "max-lg:order-last" : ""}`}
     >
-      <h3 className="text-role-head text-ink">{t(NAME_KEYS[card])}</h3>
+      <h4 className="text-role-title text-ink">{t(NAME_KEYS[card])}</h4>
       <p className="mt-0.5 text-role-body text-ink-2 [word-break:keep-all]">
         {t(`plans.${card.toLowerCase()}.for`)}
       </p>
-      <Price card={card} standing={standing} maxPriceCents={props.maxPriceCents} />
-      {trialUntil && (
-        <p className="mt-2 text-role-body font-medium text-accent-deeper">
-          {t("plans.trial.card", { date: trialUntil })}
-        </p>
-      )}
-      <Lines keys={linesOf(card, props.extras)} />
+      {/* On a phone the plan there is needs no second telling: it is at the top of the page. */}
+      <div className={mine ? "max-lg:hidden" : ""}>
+        <Price card={card} standing={standing} maxPriceCents={props.maxPriceCents} />
+        {trialUntil && (
+          <p className="mt-2 text-role-body font-medium text-accent-deeper">
+            {t("plans.trial.card", { date: trialUntil })}
+          </p>
+        )}
+        <p className="mt-4 text-role-body font-bold text-ink [word-break:keep-all]">{amount}</p>
+        <AiAmount times={AI_TIMES[card]} />
+        <Lines keys={linesOf(card, props.extras)} />
+      </div>
       <div className="mt-auto pt-5">
-        <CardAction card={card} end={end} {...props} />
+        <CardAction card={card} end={end} next={next} {...props} />
       </div>
     </li>
   );
@@ -113,7 +127,7 @@ function priceOf(card: PersonalPlan, native: boolean, maxPriceCents: number | nu
   if (card === "FREE") return { price: "$0", struck: null, heard: "" };
   if (card === "MAX") {
     const { price, regular } = maxPrice(maxPriceCents, now);
-    return { price, struck: regular, heard: "plans.priceRegular" };
+    return { price, struck: regular, heard: "" };
   }
   if (native) return { price: PRO_PRICE_NATIVE, struck: null, heard: "" };
   return { price: NEW_PRO_PRICE_WEB, struck: formerProPrice(now), heard: "plans.priceWas" };
@@ -134,15 +148,20 @@ function Price({
   // Whoever bought Max at the launch price keeps it, so the price for new buyers is not theirs.
   if (standing.own === "MAX" && card === "MAX" && price !== MAX_PRICE_WEB) return null;
   return (
-    <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-role-title text-ink tabular-nums">
+    <p className="mt-4 flex flex-wrap items-baseline gap-x-2 text-2xl font-bold text-ink tabular-nums">
       {struck && (
         <>
-          <span className="sr-only">{t(heard, { price: struck })}</span>
-          <s aria-hidden="true" className="text-role-head font-normal text-ink-2">
+          {heard && <span className="sr-only">{t(heard, { price: struck })}</span>}
+          <s
+            aria-hidden={heard ? "true" : undefined}
+            className="text-role-body font-normal text-ink-2"
+          >
             {struck}
           </s>
         </>
       )}
+      {/* $59.99 was never charged, so no word calls it a former or a regular price. */}
+      {struck && card === "MAX" && <span className="sr-only">{t("plans.launch")},</span>}
       <span>
         {price}
         {card !== "FREE" && (
@@ -150,21 +169,62 @@ function Price({
         )}
       </span>
       {struck && card === "MAX" && (
-        <span className="text-role-body font-medium text-accent-deeper">{t("plans.launch")}</span>
+        <span aria-hidden="true" className="text-role-body font-medium text-accent-deeper">
+          {t("plans.launch")}
+        </span>
       )}
     </p>
   );
 }
 
+const MOST_TIMES = Math.max(...Object.values(AI_TIMES));
+
+/** The amount as a picture: one part of three, or all three. The line above says it in words. */
+function AiAmount({ times }: { times: number | undefined }) {
+  const { t } = useT();
+  if (!times) return null;
+  return (
+    <div aria-hidden="true" className="mt-2 flex items-center gap-3">
+      <div className="grid flex-1 grid-cols-3 gap-1">
+        {Array.from({ length: MOST_TIMES }, (_, i) => i).map((part) => (
+          <span
+            key={part}
+            className={`h-2.5 rounded-full ${part < times ? "bg-accent-solid" : "bg-pressed"}`}
+          />
+        ))}
+      </div>
+      <span className="text-role-body font-semibold text-ink tabular-nums">
+        {t("plans.amount.times", { times: String(times) })}
+      </span>
+    </div>
+  );
+}
+
 function Lines({ keys }: { keys: readonly string[] }) {
+  const { t } = useT();
+  const rest = keys.slice(SHOWN_LINES);
+  return (
+    <>
+      <LineList keys={keys.slice(0, SHOWN_LINES)} />
+      {rest.length > 0 && (
+        <details>
+          <summary className="focus-ring mt-1 inline-flex min-h-11 cursor-pointer items-center rounded-control text-role-body font-medium text-accent-deeper">
+            {t("plans.all")}
+          </summary>
+          <LineList keys={rest} />
+        </details>
+      )}
+    </>
+  );
+}
+
+function LineList({ keys }: { keys: readonly string[] }) {
   const { t } = useT();
   return (
     <ul className="mt-4 space-y-2">
       {keys.map((key) => (
         <li key={key} className="flex items-start gap-2 text-role-body text-ink">
-          <span aria-hidden="true" className="text-state-ok-ink">
-            ✓
-          </span>
+          <Icon icon={Icons.check} size={20} className="text-state-ok-ink" />
           <span className="min-w-0 [word-break:keep-all]">{t(key, WEEKLY_TASTES)}</span>
         </li>
       ))}
@@ -175,20 +235,17 @@ function Lines({ keys }: { keys: readonly string[] }) {
 function CardAction({
   card,
   end,
+  next,
   waiting,
   maxPriceCents,
   onBuy,
   onPortal,
   onChanged,
-}: PlanCardsProps & { card: PersonalPlan; end: CardEnd }) {
+}: PlanCardsProps & { card: PersonalPlan; end: CardEnd; next: boolean }) {
   const { t } = useT();
   const plan = t(NAME_KEYS[card]);
   if (end === "current") {
-    return (
-      <p className={`${QUIET_END} border border-accent text-accent-deeper`}>
-        {t("billing.currentPlan")}
-      </p>
-    );
+    return <p className={`${QUIET_END} bg-hover text-ink`}>{t("plans.mine")}</p>;
   }
   if (end === "included" || end === "soon") {
     return (
@@ -198,19 +255,21 @@ function CardAction({
     );
   }
   if (end === "none" || card === "FREE") return null;
-  if (end === "change") return <ChangeButton plan={card} name={plan} onChanged={onChanged} />;
+  if (end === "change") {
+    return <ChangeButton plan={card} name={plan} next={next} onChanged={onChanged} />;
+  }
   if (end === "portal") {
     return (
-      <Button variant="secondary" size="lg" className="w-full" onClick={onPortal}>
+      <Button variant="secondary" size="lg" className="min-h-12 w-full" onClick={onPortal}>
         {t("billing.updatePaymentMethod")}
       </Button>
     );
   }
   return (
     <Button
-      variant={card === "PRO" ? "primary" : "secondary"}
+      variant={next ? "primary" : "secondary"}
       size="lg"
-      className="w-full"
+      className="min-h-12 w-full"
       disabled={waiting}
       onClick={() =>
         card === "MAX" ? onBuy(card, maxPrice(maxPriceCents, new Date()).cents) : onBuy(card)
@@ -225,10 +284,12 @@ function CardAction({
 function ChangeButton({
   plan,
   name,
+  next,
   onChanged,
 }: {
   plan: "PRO" | "MAX";
   name: string;
+  next: boolean;
   onChanged: () => Promise<void> | void;
 }) {
   const { t, locale } = useT();
@@ -265,9 +326,9 @@ function ChangeButton({
 
   return (
     <Button
-      variant="secondary"
+      variant={next ? "primary" : "secondary"}
       size="lg"
-      className="w-full"
+      className="min-h-12 w-full"
       loading={busy}
       onClick={() => void change()}
     >
@@ -276,29 +337,19 @@ function ChangeButton({
   );
 }
 
-function CompanyCard() {
+/** Companies have no price: one row and a letter to write. */
+function CompanyRow() {
   const { t } = useT();
   return (
-    <section
-      aria-labelledby="company-plan"
-      className="panel-elevated mt-4 flex flex-col gap-4 rounded-card border border-hairline bg-surface-panel p-5 lg:flex-row lg:items-center lg:justify-between"
-    >
-      <div className="min-w-0">
-        <h3 id="company-plan" className="text-role-head text-ink">
-          {t("plans.company.name")}
-        </h3>
-        <p className="mt-0.5 text-role-body text-ink-2 [word-break:keep-all]">
-          {t("plans.company.for")}
-        </p>
-        <Lines keys={linesOf("COMPANY", [])} />
-      </div>
+    <p className="mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-card border border-hairline bg-surface-panel px-5 py-2 text-role-body text-ink">
+      {t("plans.company.ask")}
       <a
         href={CONTACT}
-        className="focus-ring inline-flex min-h-11 shrink-0 items-center justify-center rounded-control border border-hairline-control px-5 text-role-label font-medium text-ink hover:bg-hover"
+        className="focus-ring inline-flex min-h-11 items-center rounded-control font-medium text-accent-deeper underline underline-offset-4"
       >
         {t("billing.contactSales")}
       </a>
-    </section>
+    </p>
   );
 }
 
@@ -312,45 +363,6 @@ export function TrialLine({ endsAt }: { endsAt: string | null }) {
     <p className="mt-1.5 text-role-body text-ink-2 [word-break:keep-all]">
       {t("plans.trial.now", { date })}
     </p>
-  );
-}
-
-/** What a Free account used of its weekly tastes, and the day they start afresh. */
-export function TastesThisWeek({
-  tastes,
-  resetsAt,
-}: {
-  tastes: unknown;
-  resetsAt: string | null | undefined;
-}) {
-  const { t, locale } = useT();
-  const timeZone = useDisplayTimeZone();
-  const rows = parseTastes(tastes);
-  if (rows.length === 0) return null;
-  return (
-    <section aria-labelledby="tastes-heading" className="mt-5 border-t border-hairline pt-4">
-      <h3 id="tastes-heading" className="text-role-body font-semibold text-ink">
-        {t("plans.tastes.title")}
-      </h3>
-      <dl className="mt-2 grid gap-x-8 gap-y-1 sm:grid-cols-2">
-        {rows.map((taste) => (
-          <div key={taste.kind} className="flex items-baseline justify-between gap-3 py-1">
-            <dt className="text-role-body text-ink-2">{t(`plans.tastes.${taste.kind}`)}</dt>
-            <dd className="shrink-0 text-role-body text-ink tabular-nums">
-              {t("plans.tastes.used", { used: String(taste.used), limit: String(taste.limit) })}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {resetsAt && !Number.isNaN(Date.parse(resetsAt)) && (
-        <p className="mt-2 text-role-body text-ink-2">
-          {t("plans.tastes.again", { day: tasteDay(resetsAt, locale, timeZone) })}
-        </p>
-      )}
-      <p className="mt-1 text-role-body text-ink-2 [word-break:keep-all]">
-        {t("plans.tastes.and")}
-      </p>
-    </section>
   );
 }
 
@@ -373,19 +385,23 @@ export function PlanAnswers({ embedded, native }: { embedded: boolean; native: b
       <Heading id="plan-details-heading" className="mb-4 text-role-head text-ink">
         {t("billing.planDetailsHeading")}
       </Heading>
-      <dl className="space-y-4">
+      <div className="divide-y divide-hairline rounded-card border border-hairline bg-surface-panel px-5">
         {answers.map((key) => (
-          <div
-            key={key}
-            className="panel-elevated rounded-card border border-hairline bg-surface-panel p-5"
-          >
-            <dt className="text-role-body font-semibold text-ink">{t(`${key}.q`)}</dt>
-            <dd className="mt-1.5 text-role-body leading-relaxed text-ink-2 [word-break:keep-all]">
+          <details key={key} className="group">
+            <summary className="focus-ring flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-control py-3 text-role-body font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              {t(`${key}.q`)}
+              <Icon
+                icon={Icons.expand}
+                size={20}
+                className="shrink-0 text-ink-2 group-open:rotate-180"
+              />
+            </summary>
+            <p className="pb-4 text-role-body leading-relaxed text-ink-2 [word-break:keep-all]">
               {t(`${key}.a`)}
-            </dd>
-          </div>
+            </p>
+          </details>
         ))}
-      </dl>
+      </div>
     </section>
   );
 }

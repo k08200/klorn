@@ -185,7 +185,7 @@ interface UsageViewProps {
  */
 export function UsageView({ embedded = false }: UsageViewProps) {
   const { t } = useT();
-  const { share, loading } = useAiShare();
+  const { share, person, loading } = useAiShare();
   if (!share && !loading) return <UsageDashboard embedded={embedded} />;
   return (
     <div className={embedded ? "" : PAGE_SHELL}>
@@ -197,7 +197,9 @@ export function UsageView({ embedded = false }: UsageViewProps) {
         <h1 className="mb-4 text-role-page text-ink">{t("usage.title")}</h1>
       )}
       {share ? (
-        <AiShareCard share={share} heading={embedded ? "h3" : "h2"} />
+        <div className="max-w-[45rem] rounded-card border border-hairline bg-surface-panel p-5">
+          <AiShareCard share={share} person={person} />
+        </div>
       ) : (
         <LoadingState rows={3} />
       )}

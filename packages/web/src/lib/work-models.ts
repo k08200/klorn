@@ -1,10 +1,14 @@
 /**
  * The model per kind of AI work (GET and PUT /api/billing/work-models): one pick
- * for everything and one per kind. No React here: packages/api tests this file.
+ * for questions, drafts and the assistant's work, and one per kind. No React here:
+ * packages/api tests this file.
  */
 
 export const WORK_KINDS = ["sorting", "summaries", "chat", "drafts", "agent"] as const;
 export type WorkKind = (typeof WORK_KINDS)[number];
+
+/** What the main list sets: work somebody asks for, and not each mail that comes in. */
+export const QUESTION_KINDS: readonly WorkKind[] = ["chat", "drafts", "agent"];
 
 /** Klorn's own model for a kind, whatever the pick for everything is. */
 export const RECOMMENDED = "recommended";
@@ -15,15 +19,20 @@ export const RECOMMENDED = "recommended";
  */
 export type WorkModelChoice = Record<"all" | WorkKind, string | null>;
 
+export interface AiModel {
+  id: string;
+  label: string;
+  /** A word for what it is good at (`workModels.good.*`). */
+  good?: string;
+  allowed: boolean;
+}
+
 export interface WorkModels {
   choice: WorkModelChoice;
-  models: Array<{ id: string; label: string; allowed: boolean }>;
-  work: Array<{
-    kind: WorkKind;
-    recommended: { id: string; label: string };
-    /** Per model id, how many times as fast as the cheapest model (Haiku) it uses up the limit. */
-    times: Record<string, number>;
-  }>;
+  models: AiModel[];
+  work: Array<{ kind: WorkKind; recommended: { id: string; label: string } }>;
+  /** The AI runs on the user's own key: a stronger model costs them more. */
+  ownKey?: boolean;
 }
 
 /** Null while the choice is not open to the user, and for an answer this page cannot read. */
@@ -35,15 +44,28 @@ export function parseWorkModels(answer: unknown): WorkModels | null {
   return known ? (raw as WorkModels) : null;
 }
 
-/** Whether a model uses up the limit faster or slower than the cheapest one. */
-export function slowerOrFaster(times: number | undefined): "faster" | "slower" | null {
-  if (times === undefined || times === 1) return null;
-  return times > 1 ? "faster" : "slower";
+/** What a kind runs in by choice: a model id, or RECOMMENDED. */
+export function pickOf(choice: WorkModelChoice, kind: WorkKind): string {
+  return choice[kind] ?? choice.all ?? RECOMMENDED;
 }
 
-/** Whether mail is sorted in another model than the recommended one. */
-export function sortsInAnother({ choice, work }: WorkModels): boolean {
-  const recommended = work.find((w) => w.kind === "sorting")?.recommended.id;
-  const picked = choice.sorting ?? choice.all;
-  return picked !== null && picked !== RECOMMENDED && picked !== recommended;
+/** The one pick of the main list; null when its kinds were set apart. */
+export function mainPick(choice: WorkModelChoice): string | null {
+  const [first, ...others] = QUESTION_KINDS.map((kind) => pickOf(choice, kind));
+  return others.every((pick) => pick === first) ? first : null;
 }
+
+/** The whole choice with `kinds` set to `pick`; every other kind keeps what it runs in. */
+export function pickFor(
+  choice: WorkModelChoice,
+  kinds: readonly WorkKind[],
+  pick: string,
+): WorkModelChoice {
+  const picks = WORK_KINDS.map((kind) => {
+    const next = kinds.includes(kind) ? pick : pickOf(choice, kind);
+    return [kind, next === RECOMMENDED ? null : next];
+  });
+  return { ...Object.fromEntries(picks), all: null } as WorkModelChoice;
+}
+
+export const isEarlier = ({ good }: AiModel): boolean => good?.endsWith("Earlier") === true;

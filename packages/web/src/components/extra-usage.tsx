@@ -6,6 +6,7 @@ import { useT } from "../lib/i18n";
 import { isNativePlatform } from "../lib/native/capacitor";
 import { EXTRA_USAGE_PRICE } from "../lib/pricing";
 import { startExtraUsageCheckout } from "../lib/pro-checkout";
+import { EXTRA_USAGE_ANCHOR } from "../lib/usage-person";
 import { useToast } from "./toast";
 import Button from "./ui/button";
 
@@ -14,7 +15,7 @@ import Button from "./ui/button";
  * buys more. In shares of the account's own week, never in money or tokens but
  * for its price. The phone app shows what is left and sells nothing here.
  */
-export function ExtraUsage({ share, heading: Heading }: { share: AiShare; heading: "h3" | "h4" }) {
+export function ExtraUsage({ share }: { share: AiShare }) {
   const { t } = useT();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -34,8 +35,8 @@ export function ExtraUsage({ share, heading: Heading }: { share: AiShare; headin
   }
 
   return (
-    <div className="mt-5 border-t border-hairline pt-4">
-      <Heading className="text-role-body font-medium text-ink">{t("extraUsage.title")}</Heading>
+    <div id={EXTRA_USAGE_ANCHOR} className="scroll-mt-6 border-t border-hairline pt-4">
+      <h3 className="text-role-body font-medium text-ink">{t("extraUsage.title")}</h3>
       <p className="mt-1 text-role-body text-ink">{t(...leftoverOf(extra))}</p>
       <p className="mt-1 text-role-caption text-ink-2">{t("extraUsage.how")}</p>
       {forSale && (

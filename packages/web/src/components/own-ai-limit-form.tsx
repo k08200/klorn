@@ -11,11 +11,17 @@ import {
 } from "../lib/ai-share";
 import { apiFetch } from "../lib/api";
 import { useT } from "../lib/i18n";
+import { openWhenLinked } from "../lib/open-when-linked";
+import { money } from "../lib/plans-v2";
 import { queryKeys } from "../lib/query-keys";
 import { captureClientError } from "../lib/sentry";
+import { OWN_LIMIT_ANCHOR } from "../lib/usage-person";
+import { Icon, Icons } from "./icons";
 import { useToast } from "./toast";
 import Button from "./ui/button";
 import { Input, Select } from "./ui/input";
+
+const openAtAnchor = openWhenLinked(OWN_LIMIT_ANCHOR);
 
 type OwnLimitChange = { sharePercent: number | null } | { ownKey: OwnKeyLimit | null };
 
@@ -23,14 +29,8 @@ type OwnLimitChange = { sharePercent: number | null } | { ownKey: OwnKeyLimit | 
  * The weekly limit the user sets for themselves: a share of what they have, or,
  * with their own AI key, dollars or tokens a week on that key.
  */
-export function OwnAiLimitForm({
-  share,
-  heading: Heading,
-}: {
-  share: AiShare;
-  heading: "h3" | "h4";
-}) {
-  const { t } = useT();
+export function OwnAiLimitForm({ share }: { share: AiShare }) {
+  const { t, locale } = useT();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
@@ -39,7 +39,7 @@ export function OwnAiLimitForm({
     if (saving) return;
     setSaving(true);
     try {
-      const answer = await apiFetch<{ share?: unknown }>("/api/usage/limit", {
+      const answer = await apiFetch<{ share?: unknown; person?: unknown }>("/api/usage/limit", {
         method: "PATCH",
         body: JSON.stringify(change),
       });
@@ -56,9 +56,25 @@ export function OwnAiLimitForm({
 
   // An own key whose use is not measured here cannot be limited.
   if (share.ownKey && !share.ownKeyUse) return null;
+  const keyLimit = share.ownKeyUse?.limit;
+  const now = keyLimit
+    ? keyLimit.unit === "usd"
+      ? money(keyLimit.amount, "USD", locale)
+      : `${keyLimit.amount.toLocaleString(locale)} ${t("ownAiLimit.unit.tokens")}`
+    : share.ownSharePercent && !share.ownKey
+      ? `${share.ownSharePercent}%`
+      : null;
   return (
-    <div className="mt-5 border-t border-hairline pt-4">
-      <Heading className="text-role-body font-semibold text-ink">{t("ownAiLimit.title")}</Heading>
+    <details
+      id={OWN_LIMIT_ANCHOR}
+      ref={openAtAnchor}
+      className="group scroll-mt-6 border-t border-hairline"
+    >
+      <summary className="focus-ring flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-control text-role-body text-ink [&::-webkit-details-marker]:hidden">
+        {t("ownAiLimit.title")}
+        <span className="ml-auto text-ink-2">{now ?? t("ownAiLimit.none")}</span>
+        <Icon icon={Icons.expand} size={20} className="text-ink-2 group-open:rotate-180" />
+      </summary>
       {share.ownKeyUse ? (
         <OwnKeyFields stored={share.ownKeyUse.limit} saving={saving} onSave={save} />
       ) : (
@@ -85,7 +101,7 @@ export function OwnAiLimitForm({
       <p className="mt-2 text-role-caption text-ink-2">
         {t(share.ownKeyUse ? "ownAiLimit.keyHelp" : "ownAiLimit.help")}
       </p>
-    </div>
+    </details>
   );
 }
 

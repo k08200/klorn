@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { AiModelCard } from "../../../../components/ai-model-card";
+import { AiShareCard } from "../../../../components/ai-share-card";
 import { PaddleLoader } from "../../../../components/paddle-loader";
 import { PAGE_SHELL } from "../../../../components/page-shell";
 import { CardSkeleton } from "../../../../components/skeleton";
@@ -33,10 +35,11 @@ import {
   planAction,
   toSubscriptionState,
 } from "../../../../lib/subscription";
+import { MODEL_ANCHOR } from "../../../../lib/usage-person";
 import { useAiShare } from "../../../../lib/use-ai-share";
 import { useBillingReturn } from "../../../../lib/use-billing-return";
 import { PLAN_BILLING_ANCHOR, PLAN_USAGE_ANCHOR } from "../../sections";
-import { PlanAnswers, PlanCards, TastesThisWeek, TrialLine } from "./plans-v2";
+import { PlanAnswers, PlanCards, TrialLine } from "./plans-v2";
 
 interface BillingStatus {
   plan: string;
@@ -71,8 +74,6 @@ interface BillingStatus {
   maxCheckoutAvailable?: boolean;
   maxPriceCents?: number | null;
   canChangePlan?: boolean;
-  tastes?: unknown;
-  tastesResetAt?: string | null;
 }
 
 /**
@@ -258,7 +259,11 @@ function BillingContent({ embedded }: { embedded: boolean }) {
 
   return (
     <div className={billingFrameClass(embedded)}>
-      <BillingHeader embedded={embedded} newPlans={newPlans} />
+      {newPlans && embedded ? (
+        <div id={PLAN_BILLING_ANCHOR} className="scroll-mt-6" />
+      ) : (
+        <BillingHeader embedded={embedded} newPlans={newPlans} />
+      )}
 
       {success && (
         <div className="mb-6 rounded-control border border-state-ok-line bg-state-ok-bg p-4 text-role-body text-state-ok-ink">
@@ -300,13 +305,15 @@ function BillingContent({ embedded }: { embedded: boolean }) {
       )}
 
       {!loading && status && (
-        <div className="panel-elevated mb-8 rounded-card border border-hairline bg-surface-panel p-5">
+        <div
+          className={`mb-6 rounded-card border border-hairline bg-surface-panel p-5 ${newPlans ? "max-w-[45rem]" : "panel-elevated"}`}
+        >
           {/* Identity on the left, actions on the right. The renewal line
               sits under the plan name because it is a fact ABOUT the plan,
               not a caption for the buttons — floated up next to them it read
               as an orphan. The month-to-date cost moved down to the usage
               grid, where the other spend numbers live. */}
-          <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
               <p className="text-role-caption font-semibold uppercase tracking-wider text-ink-3 [:lang(ko)_&]:tracking-wide">
                 {t("billing.currentPlan")}
@@ -315,7 +322,7 @@ function BillingContent({ embedded }: { embedded: boolean }) {
                 {status.planName === "Free" ? t("billing.plan.free.name") : status.planName}
               </p>
               <SubscriptionStatusLine state={toSubscriptionState(status)} />
-              <TrialLine endsAt={status.proTrialEndsAt ?? null} />
+              {!aiShare.person && <TrialLine endsAt={status.proTrialEndsAt ?? null} />}
             </div>
             {/* Portal + in-app cancel. Renders nothing inside the native app
                 (App Store anti-steering 3.1.1) and nothing for an account
@@ -327,29 +334,49 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               decision/token figures were never enforced. What does bound AI
               use is the daily allowance (api billing/cost-guard.ts), which no
               endpoint reports yet. */}
-          <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-role-body text-ink-2">
-            <span>
-              {t("billing.decisions")}{" "}
-              <span className="font-medium text-ink tabular-nums">
-                {status.messageCount.toLocaleString()}
-              </span>
-            </span>
-            {plainUsage && (
+          {!newPlans && (
+            <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-role-body text-ink-2">
               <span>
-                {t("billing.tokens")}{" "}
+                {t("billing.decisions")}{" "}
                 <span className="font-medium text-ink tabular-nums">
-                  {formatTokens(status.tokenUsage)}
+                  {status.messageCount.toLocaleString()}
                 </span>
               </span>
-            )}
-            {plainUsage && status.estimatedCost > 0 && (
-              <span className="tabular-nums">
-                {t("billing.aboutCostThisMonth", { amount: formatUsd(status.estimatedCost) })}
-              </span>
-            )}
-            <DetailedUsageLink embedded={embedded} />
-          </div>
-          <TastesThisWeek tastes={status.tastes} resetsAt={status.tastesResetAt} />
+              {plainUsage && (
+                <span>
+                  {t("billing.tokens")}{" "}
+                  <span className="font-medium text-ink tabular-nums">
+                    {formatTokens(status.tokenUsage)}
+                  </span>
+                </span>
+              )}
+              {plainUsage && status.estimatedCost > 0 && (
+                <span className="tabular-nums">
+                  {t("billing.aboutCostThisMonth", { amount: formatUsd(status.estimatedCost) })}
+                </span>
+              )}
+              <DetailedUsageLink embedded={embedded} />
+            </div>
+          )}
+          {newPlans && (
+            <div id={PLAN_USAGE_ANCHOR} className="mt-5 scroll-mt-6 border-t border-hairline pt-5">
+              {aiShare.share && <AiShareCard share={aiShare.share} person={aiShare.person} />}
+              {aiShare.failed && (
+                <p className="flex flex-wrap items-center gap-x-3 text-role-body text-ink-2">
+                  {t("usagePerson.failed")}
+                  <Button variant="secondary" className="min-h-11" onClick={aiShare.retry}>
+                    {t("today.retry")}
+                  </Button>
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {newPlans && status && (
+        <div id={MODEL_ANCHOR} className="mb-8 max-w-[45rem] scroll-mt-6 empty:hidden">
+          <AiModelCard />
         </div>
       )}
 

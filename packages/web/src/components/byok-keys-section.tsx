@@ -10,13 +10,13 @@ import { type OwnKeyState, ownKeyView } from "../lib/own-key-state";
 import { captureClientError } from "../lib/sentry";
 import { serverErrorMessage } from "../lib/server-error";
 import { formatBillingDate } from "../lib/subscription";
+import { useWorkModels } from "./ai-model-card";
 import { useConfirm } from "./confirm-dialog";
 import { ProFeatureNotice } from "./pro-feature-notice";
 import Button from "./ui/button";
 import ErrorAlert from "./ui/error-alert";
 import { Input, Select } from "./ui/input";
 import StatusChip from "./ui/status-chip";
-import { useWorkModels, WorkModelsForm } from "./work-models-form";
 
 interface CuratedModelOption {
   id: string;
@@ -300,9 +300,6 @@ export function ByokKeysSection() {
                 </Button>
               </div>
             </div>
-          )}
-          {workModels.view && (
-            <WorkModelsForm view={workModels.view} ownKey={status?.hasAnthropicApiKey === true} />
           )}
           {(() => {
             if (workModels.view) return null;

@@ -29,6 +29,7 @@ import {
   Inbox,
   Keyboard,
   ListFilter,
+  Lock,
   MailOpen,
   PanelLeft,
   PanelRight,
@@ -87,6 +88,7 @@ export const Icons = {
   back: ArrowLeft,
   forwardNav: ArrowRight,
   external: ExternalLink,
+  locked: Lock,
   shortcuts: Keyboard,
 } as const;
 

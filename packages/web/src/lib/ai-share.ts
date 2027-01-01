@@ -4,7 +4,14 @@
  * it (the web package has no unit-test runner).
  */
 
-export type AiShareState = "open" | "own_limit" | "paused_today" | "sorting_only" | "used_up";
+/** smaller_only: the strong models are used up; the smallest goes on answering. */
+export type AiShareState =
+  | "open"
+  | "smaller_only"
+  | "own_limit"
+  | "paused_today"
+  | "sorting_only"
+  | "used_up";
 
 export interface AiShare {
   percent: number;
@@ -40,6 +47,7 @@ export interface OwnKeyUse {
 
 const STATES: Readonly<Record<AiShareState, true>> = {
   open: true,
+  smaller_only: true,
   own_limit: true,
   paused_today: true,
   sorting_only: true,
@@ -115,19 +123,6 @@ export function shareMoment(iso: string, locale: string, timeZone: string): stri
     // An unknown zone name: the browser's own zone rather than nothing.
     return new Date(iso).toLocaleString(locale, options);
   }
-}
-
-/** The line under the bar when something waits; null while everything runs. */
-export function shareStateKey(state: AiShareState): string | null {
-  return state === "open" ? null : `aiShare.state.${state}`;
-}
-
-/**
- * With the user's own key nothing may run on Klorn's, and an empty bar would
- * read as "no use at all": then only the sentence about the key is shown.
- */
-export function showsBar(share: AiShare): boolean {
-  return !share.ownKey || share.percent > 0;
 }
 
 /** The shares offered for a limit of one's own, and the one in force if it is another. */
