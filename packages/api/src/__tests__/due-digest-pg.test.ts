@@ -281,13 +281,17 @@ describePg("DUE_DIGEST against real Postgres", () => {
     // Nothing changed: no mail is read, so a row that is gone is not missed.
     await prisma.commitment.deleteMany({ where: { userId } });
     expect(await syncAskCommitments(userId)).toBe(0);
+    // Nor after the server has started again: when it last looked is stored.
+    resetAskSyncThrottleForTests();
+    expect(await syncAskCommitments(userId)).toBe(0);
 
     // The user moves the silent mail up: only its item was written.
     await prisma.attentionItem.update({ where: { id: silent.item.id }, data: { tier: "QUEUE" } });
     expect(await syncAskCommitments(userId)).toBe(1);
     expect(await titles()).toEqual(["send the price list"]);
 
-    // The mail is read again and asks for something else.
+    // The mail is read again and asks for something else, while the server is down.
+    resetAskSyncThrottleForTests();
     await prisma.attentionFacts.update({
       where: { id: silent.facts.id },
       data: { facts: ask("send the contract") },
