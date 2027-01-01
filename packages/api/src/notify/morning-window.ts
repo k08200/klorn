@@ -11,7 +11,7 @@
 
 import { prisma } from "../db.js";
 import { localDateKey, localMinuteOfDay } from "../time-zone.js";
-import { isWithinQuietHours, lastEndedQuietWindow } from "./quiet-hours.js";
+import { isWithinQuietHours, lastEndedQuietWindow, type QuietHoursConfig } from "./quiet-hours.js";
 
 const MINUTES_PER_HOUR = 60;
 const MS_PER_MINUTE = 60_000;
@@ -29,8 +29,7 @@ const WINDOW_MS = (WINDOW_END_MINUTE - WINDOW_START_MINUTE) * MS_PER_MINUTE;
  * reminder, not drop it. Before the window opens nothing is read.
  */
 export async function inMorningWindow(userId: string, tz: string, now: Date): Promise<boolean> {
-  const minute = localMinuteOfDay(now, tz);
-  if (minute < WINDOW_START_MINUTE) return false;
+  if (localMinuteOfDay(now, tz) < WINDOW_START_MINUTE) return false;
   const row = await prisma.automationConfig.findUnique({
     where: { userId },
     select: { quietHoursStart: true, quietHoursEnd: true },
@@ -39,6 +38,13 @@ export async function inMorningWindow(userId: string, tz: string, now: Date): Pr
     quietHoursStart: row?.quietHoursStart ?? null,
     quietHoursEnd: row?.quietHoursEnd ?? null,
   };
+  return isInMorningWindow(quiet, tz, now);
+}
+
+/** The same for a caller that has the user's quiet hours already. Reads nothing. */
+export function isInMorningWindow(quiet: QuietHoursConfig, tz: string, now: Date): boolean {
+  const minute = localMinuteOfDay(now, tz);
+  if (minute < WINDOW_START_MINUTE) return false;
   if (isWithinQuietHours(now, quiet, tz)) return false;
   if (minute < WINDOW_END_MINUTE) return true;
   const ended = lastEndedQuietWindow(now, quiet, tz);

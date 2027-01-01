@@ -20,6 +20,7 @@
 
 import type { LiveTier } from "@klorn/contract";
 import { useEffect, useRef, useState } from "react";
+import { useAddMailToChecklist } from "../../../../components/checklist/use-add-mail";
 import Button from "../../../../components/ui/button";
 import { useLaneName } from "../../../../components/ui/lane-chip";
 import { Menu, type MenuSection } from "../../../../components/ui/menu";
@@ -133,9 +134,20 @@ function useReaderMenus(props: ReaderActionsProps) {
         },
       ];
 
+  const checklist = useAddMailToChecklist();
   const more: MenuSection = {
     id: "more",
     items: [
+      ...(checklist
+        ? [
+            {
+              id: "checklist",
+              label: t("checklist.mail.add"),
+              disabled: isDemo || checklist.busy,
+              onSelect: () => void checklist.add(email.id),
+            },
+          ]
+        : []),
       ...(props.onReplyAll
         ? [
             {

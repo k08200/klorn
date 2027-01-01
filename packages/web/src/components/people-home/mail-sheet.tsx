@@ -34,6 +34,7 @@ import {
 } from "../../lib/people-home";
 import { captureClientError } from "../../lib/sentry";
 import { writeFailure } from "../../lib/write-failure";
+import { useAddMailToChecklist } from "../checklist/use-add-mail";
 import { Icon, Icons } from "../icons";
 import { AddressChoice } from "../mail/address-choice";
 import { MailNotes } from "../mail-notes";
@@ -276,6 +277,7 @@ function AnswerSide({
   // Not asked for yet: the click that makes the model call.
   const canPrepare = !warning && !held && !answers.wanted && !answers.data;
   const following = nextWaiting(people.waiting, person.key);
+  const checklist = useAddMailToChecklist();
 
   const remind = async (at: Date, when: string) => {
     setBusy(true);
@@ -605,6 +607,16 @@ function AnswerSide({
             >
               {t("peopleHome.later")}
             </button>
+            {checklist && !warning && (
+              <button
+                type="button"
+                disabled={checklist.busy}
+                onClick={() => void checklist.add(mail.emailId)}
+                className="ph-ghost focus-ring"
+              >
+                {t("checklist.mail.add")}
+              </button>
+            )}
             {mail.kind === "queueMail" && !mail.notice && !warning && doneButton("ph-ghost")}
             {nextButton}
           </div>

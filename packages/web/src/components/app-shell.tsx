@@ -121,6 +121,7 @@ function isAppShellRoute(pathname: string): boolean {
 // UNIFIED_HOME vocabulary: the approvals page is "Approvals", not a queue.
 function currentSectionLabelKey(pathname: string, unified: boolean): string {
   if (pathname === "/today") return "nav.v2.today";
+  if (pathname === "/today/checklist") return "checklist.name";
   if (pathname === "/assistant" || pathname.startsWith("/assistant/")) return "nav.assistant";
   if (pathname === "/inbox" || pathname.startsWith("/inbox/")) {
     return unified ? "nav.v2.approvals" : "nav.decisionQueue";

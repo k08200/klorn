@@ -52,6 +52,7 @@ import {
   billCompareOpenTo,
   calendarV2OpenTo,
   chatMailActionsOpenTo,
+  checklistOpenTo,
   couponKeepOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
@@ -964,6 +965,9 @@ export function authRoutes(app: FastifyInstance) {
           mailNotes: mailNotesOpenTo(user.id),
           // COUPON_KEEP_ENABLED: Home shows the kept coupons, as /api/coupons answers.
           couponKeep: couponKeepOpenTo(user.id),
+          // CHECKLIST_ENABLED: the checklist on Home, its page and "Add to checklist"
+          // on a mail, as /api/checklist answers.
+          checklist: checklistOpenTo(user.id),
           // BILL_COMPARE_ENABLED: Home shows the higher bills, as /api/bills answers.
           billCompare: billCompareOpenTo(user.id),
           // Server-driven client flag (MAIL_CLEANUP_ENABLED and
