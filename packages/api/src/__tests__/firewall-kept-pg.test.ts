@@ -284,6 +284,34 @@ describe.skipIf(!url)("the firewall list kept in memory (Postgres)", () => {
     }
   });
 
+  it("two servers: neither shows an older list than the other gave", async () => {
+    const server = async () => {
+      vi.resetModules();
+      const { firewallList: read } = await import("../routes/firewall.js");
+      return async () => {
+        const { tiers } = await read(userId, { reasonLanguage: "en", readOnly: true });
+        return Object.entries(tiers)
+          .flatMap(([lane, rows]) => rows.map(({ title }) => `${lane} ${title}`))
+          .sort();
+      };
+    };
+    const [a, b] = [await server(), await server()];
+    const first = await mail("First");
+    // Both hold the list; one serves for a while, then the other again.
+    for (const read of [a, b]) expect(await read()).toEqual(["PUSH First"]);
+    await mail("Second");
+    await prisma.attentionItem.updateMany({
+      where: { userId, sourceId: first.id },
+      data: { tier: "INFO" },
+    });
+    for (const read of [b, a]) expect(await read()).toEqual(["INFO First", "PUSH Second"]);
+    await prisma.attentionItem.updateMany({
+      where: { userId, sourceId: first.id },
+      data: { status: "RESOLVED" },
+    });
+    for (const read of [a, b, a]) expect(await read()).toEqual(["PUSH Second"]);
+  });
+
   it("sees a change that another connection commits late", async () => {
     const early = await mail("Early");
     await list();
