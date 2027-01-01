@@ -25,7 +25,9 @@ order() { # POST to the door of a's API that only this machine reaches
 		fetch(`http://127.0.0.1:3002${process.argv[2]}`, { method: "POST" }).then((r) => process.exit(r.status === 200 ? 0 : 1)).catch(() => process.exit(1));
 	JS
 }
-role() { ./switch.sh status 2>/dev/null | sed -nE 's/^a .*: ([a-z ]+)$/\1/p'; }
+role() { # asked at a alone: b may be gone
+	docker exec "$A_BOX" node -e 'fetch("http://127.0.0.1:3002/role").then((r)=>r.text()).then(console.log).catch(()=>process.exit(1))' 2>/dev/null | sed -nE 's/.*"role":"([a-z]+)".*/\1/p'
+}
 runs() { [ "$(docker inspect -f '{{.State.Running}}' "$A_BOX" 2>/dev/null)" = true ]; }
 take_over() { local i; for ((i = 0; i < 24; i++)); do order /take-over && [ "$(role)" = live ] && return 0; sleep 5; done; return 1; }
 start_a() { # with the settings as they are; Caddy points at a all the time
@@ -112,7 +114,7 @@ if [ -n "${late:-}" ]; then
 	say "TOO LONG: $LIMIT s. The copy is ended"
 	r=''; gone=
 	for n in $(seq 24); do
-		b systemctl stop $UNIT; x=$(state) || [ -n "$x" ] || { sleep 5; [ "$n" -ge 6 ] && break; continue; }
+		b systemctl stop $UNIT; x=$(state) || [ -n "$x" ] || { sleep 5; [ "$n" -ge 3 ] && break; continue; }
 		case $(head -1 <<<"$x") in inactive | failed | unknown) gone=1; r=$(sed -nE 's/^END ([0-9]+)$/\1/p' <<<"$x"); break ;; esac
 		sleep 5
 	done
