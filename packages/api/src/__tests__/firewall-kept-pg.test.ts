@@ -98,6 +98,9 @@ describe.skipIf(!url)("the firewall list kept in memory (Postgres)", () => {
   const rowReads = () =>
     asked.filter((sql) => /^SELECT/.test(sql) && !/md5\(|count\(|COUNT\(/.test(sql));
 
+  /** The client reports its queries a moment after they ran. */
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 50));
+
   beforeEach(async () => {
     if (!url) return;
     clearKeptRows();
@@ -116,8 +119,10 @@ describe.skipIf(!url)("the firewall list kept in memory (Postgres)", () => {
     const { id } = await mail("Offer");
     await facts(id, { kind: "person", asks: [] });
     const first = await list();
+    await settled();
     asked.length = 0;
     expect(await list()).toEqual(first);
+    await settled();
     expect(
       rowReads().filter((sql) => /"(AttentionItem|EmailMessage|AttentionFacts)"/.test(sql)),
     ).toEqual([]);
@@ -128,8 +133,10 @@ describe.skipIf(!url)("the firewall list kept in memory (Postgres)", () => {
     await mail("Two");
     await list();
     await prisma.emailMessage.update({ where: { id: changed.id }, data: { isRead: true } });
+    await settled();
     asked.length = 0;
     await list();
+    await settled();
     const snippets = asked.filter((sql) => /"snippet"/.test(sql));
     expect(snippets).toHaveLength(1);
     expect(snippets[0]).toMatch(/"id" = \$|"id" IN \(\$\d+\)/);

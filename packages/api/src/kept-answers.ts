@@ -7,6 +7,7 @@
  * any process is seen by the next read. In memory only (kept-rows-memory.ts).
  */
 
+import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./db.js";
 import { drop, dropIdle, keep, keptRow, touch } from "./kept-rows-memory.js";
@@ -61,6 +62,10 @@ export async function keptAnswer<T extends object>(question: Question<T>): Promi
   else drop(name);
   return answer;
 }
+
+/** What a question asks for beside its user, short enough for its `name`. */
+export const questionKey = (asked: unknown): string =>
+  createHash("sha256").update(JSON.stringify(asked)).digest("base64url");
 
 /**
  * How many rows there are and the sum of a hash of each one's `columns`: its id

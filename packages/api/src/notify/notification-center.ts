@@ -27,7 +27,6 @@
  * bounds the read to the (userId, createdAt) index.
  */
 
-import { createHash } from "node:crypto";
 import type {
   DeliveredState,
   DeliveryChannelName,
@@ -43,7 +42,7 @@ import { toLiveTier } from "../judge/tiers.js";
 import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
 import { isShownHeld, toV3ItemRow } from "../judge/v3/item-wire.js";
 import { interruptBudgetStatus } from "../judge/v3/push-budget-gate.js";
-import { keptAnswer, rowsVersion } from "../kept-answers.js";
+import { keptAnswer, questionKey, rowsVersion } from "../kept-answers.js";
 import { DEFAULT_TIME_ZONE } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import type { DesktopApp } from "./alert-endpoints.js";
@@ -124,7 +123,7 @@ async function loadMailContext(
   const ids = Prisma.sql`ANY(${[...emailIds]}::text[])`;
   const { itemRows, mailRows } = await keptAnswer({
     userId,
-    name: `bell-mail:${createHash("sha256").update(JSON.stringify(emailIds)).digest("base64url")}`,
+    name: `bell-mail:${questionKey(emailIds)}`,
     versions: [
       rowsVersion(
         Prisma.sql`"AttentionItem" i

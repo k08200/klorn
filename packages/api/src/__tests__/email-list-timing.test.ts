@@ -104,7 +104,7 @@ describe("GET /api/email list reads (B1, B2)", () => {
   it("never reads the full bodies for a list page: every row fetch omits them", () => {
     expect(ROUTE).toContain("const EMAIL_LIST_OMIT = { body: true, htmlBody: true } as const;");
     const handler = ROUTE.slice(
-      ROUTE.indexOf("const listPage = async ()"),
+      ROUTE.indexOf("const readPage = () =>"),
       ROUTE.indexOf("const [[emails, total], unreadCount] = pageResult;"),
     );
     const fetches = handler.match(/prisma\.emailMessage\.findMany\(\{[\s\S]*?\}\)/g) ?? [];
