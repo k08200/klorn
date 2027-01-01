@@ -8,9 +8,11 @@ import {
   destinationOf,
   egressLine,
   egressMeterEnabled,
+  LOUD_MINUTE_BYTES,
+  loudMinuteLine,
   parseProcNetDev,
   takeDestinationBytes,
-  trackOutboundSockets,
+  trackSockets,
 } from "../ops/egress-meter.js";
 
 const PROC_NET_DEV = `Inter-|   Receive                                                |  Transmit
@@ -82,6 +84,8 @@ describe("egress meter by destination", () => {
       llm: { sent: 2_000_000, received: 500_000 },
       sentry: { sent: 0, received: 0 },
       mail: { sent: 0, received: 0 },
+      answers: { sent: 300_000, received: 100_000 },
+      websockets: { sent: 100_000, received: 100_000 },
       other: { sent: 100_000, received: 100_000 },
     };
     expect(
@@ -91,7 +95,21 @@ describe("egress meter by destination", () => {
         bytes,
       ),
     ).toBe(
-      "[EGRESS] by destination, sent/received MB: google 1.0/4.0, llm 2.0/0.5, sentry 0.0/0.0, mail 0.0/0.0, other 0.1/0.1, rest 1.9/5.4",
+      "[EGRESS] by destination, sent/received MB: google 1.0/4.0, llm 2.0/0.5, sentry 0.0/0.0, mail 0.0/0.0, answers 0.3/0.1, websockets 0.1/0.1, other 0.1/0.1, rest 1.5/5.2",
+    );
+  });
+
+  it("names the receivers of a minute at once only when it sent much", () => {
+    const counter = new DestinationCounter();
+    const line = Object.assign(new EventEmitter(), { bytesWritten: 1_000_000, bytesRead: 0 });
+    counter.add(line as unknown as Socket, "answers");
+    counter.turnInto(line as unknown as Socket, "websockets");
+    line.bytesWritten = 9_000_000;
+    const bytes = counter.take();
+    const start = { rxBytes: 0, txBytes: 0 };
+    expect(loudMinuteLine(start, { rxBytes: 0, txBytes: LOUD_MINUTE_BYTES }, bytes)).toBeNull();
+    expect(loudMinuteLine(start, { rxBytes: 0, txBytes: 10_000_000 }, bytes)).toMatch(
+      /^\[EGRESS\] loud minute, by destination.* answers 1\.0\/0\.0, websockets 8\.0\/0\.0,.* rest 1\.0\/0\.0$/,
     );
   });
 
@@ -99,7 +117,7 @@ describe("egress meter by destination", () => {
     const server = createServer((_req, res) => res.end("x".repeat(5000)));
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const port = (server.address() as AddressInfo).port;
-    trackOutboundSockets({ EGRESS_METER_ENABLED: "true" });
+    trackSockets({ EGRESS_METER_ENABLED: "true" });
     const before = takeDestinationBytes();
     expect(before).not.toBeNull();
     await new Promise<void>((resolve, reject) => {
@@ -112,7 +130,9 @@ describe("egress meter by destination", () => {
     });
     server.close();
     await new Promise((r) => setTimeout(r, 50));
-    const other = takeDestinationBytes()?.other;
+    const taken = takeDestinationBytes();
+    expect(taken?.answers.sent).toBeGreaterThan(5000);
+    const other = taken?.other;
     expect(other?.received).toBeGreaterThan(5000);
     expect(other?.sent).toBeGreaterThan(0);
   });
