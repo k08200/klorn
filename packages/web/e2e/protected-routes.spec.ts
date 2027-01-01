@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const PROTECTED_ROUTES = ["/chat", "/calendar", "/email", "/settings", "/billing"];
+const PROTECTED_ROUTES = ["/inbox", "/chat", "/calendar", "/email", "/settings", "/billing"];
 
 const LEGACY_PROTECTED_ROUTES = [
   ["/dashboard", "/inbox"],
@@ -33,16 +33,7 @@ test.describe("Protected routes", () => {
 
   test("admin route is gated even more strictly", async ({ page }) => {
     await page.goto("/admin");
-    await page.waitForTimeout(1500);
-    const body = await page.locator("body").textContent();
-    // Should show either login or "Admin access required" message
-    const gated =
-      body?.includes("Admin access required") ||
-      body?.includes("Sign in") ||
-      (await page
-        .locator('input[type="email"]')
-        .isVisible()
-        .catch(() => false));
-    expect(gated).toBeTruthy();
+    await expect(page.locator('input[type="email"]')).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
   });
 });

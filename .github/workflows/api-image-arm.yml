@@ -20,7 +20,7 @@ concurrency:
 jobs:
   arm64:
     name: arm64
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'
+    if: github.event.workflow_run.conclusion == 'success'
     uses: ./.github/workflows/api-image.yml
     permissions:
       contents: read
