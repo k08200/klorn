@@ -12,8 +12,10 @@
 #                               reads there. Says how long each part took and how much came
 #   move.sh to-own              Supabase -> here. Every API must be stopped
 #   move.sh to-supabase         here -> Supabase, with everything written since
+#   move.sh last-check          after to-own, before an API starts on ours; changes nothing
 #   move.sh unlock-supabase     lets Supabase take writes again (the quick way back)
 #
+# "alone" behind check, to-own or last-check: no standby is needed, it joins later.
 # Exit 0: done and compared. 1: the old side is as it was and may serve again.
 # 2: LOOK AT IT NOW.
 set -uo pipefail
@@ -40,7 +42,7 @@ P
 trap 'rm -f "$DIR/.source-env" "$W"/move.*' EXIT
 APP_PASSWORD=$(cat "$DIR/app-password"); export PGPASSWORD=$APP_PASSWORD
 IMG=$(sed -nE 's/^ *image: \$\{DB_IMAGE:-(.*)\}$/\1/p' "$DIR/compose.yml"); IMG=${DB_IMAGE:-$IMG}; [ -n "$IMG" ] || stop "compose.yml names no image"
-far() { docker run --rm -i --network "$NET" --memory 150m --env-file "$DIR/.source-env" -v "$W:/work" "$IMG" "$@"; }
+far() { docker run --rm -i --init --network "$NET" --memory 150m --env-file "$DIR/.source-env" -v "$W:/work" "$IMG" "$@"; }
 far_sql() { far psql -X -q -At -v ON_ERROR_STOP=1 "$@"; }
 own() { docker exec -i -e PGPASSWORD "$NAME" "$@"; }
 own_sql() { own psql -h 127.0.0.1 -U klorn -d klorn -X -q -At -v ON_ERROR_STOP=1; }
@@ -58,7 +60,8 @@ checks() { # everything that can be known without a change
 	[ "$(admin -c 'select pg_is_in_recovery()' 2>/dev/null)" = f ] || { b "our own Postgres does not answer as primary"; return 1; }
 	v=$(far_sql -c 'show server_version_num' 2>/dev/null) || { b "Supabase does not answer"; return 1; }
 	[ "${v%????}" -le 17 ] || b "Supabase runs a newer Postgres than ours"
-	[ "$(admin -c "select count(*) from pg_stat_replication where application_name='standby' and state='streaming'")" = 1 ] || b "no standby follows"
+	[ "$(admin -c "select count(*) from pg_stat_replication where application_name='standby' and state='streaming'")" = 1 ] ||
+		if [ "$1" = alone ]; then say "no standby follows, on purpose: it joins later"; else b "no standby follows"; fi
 	say "Supabase holds $(far_sql -c 'select pg_size_pretty(pg_database_size(current_database()))')"
 	# Provider, locale and encoding, and what the search and the dates lean on.
 	v="select datlocprovider::text || ' ' || coalesce(datlocale,'-') || ' ' || lower(replace(datcollate,'-','')) || ' ' || lower(replace(datctype,'-','')) || ' ' || pg_encoding_to_char(encoding) || ' ' || current_setting('default_text_search_config') || ' ' || (select string_agg(x, ' ' order by x) from (values ('a'),('B'),('_c'),('ä'),('Z'),('가'),('-b'),('10'),('9')) w(x)) from pg_database where datname=current_database()"
@@ -82,14 +85,14 @@ toc() { grep -v -E '^[0-9]+; [0-9]+ [0-9]+ SCHEMA - public '; }
 
 case "${1:-}" in
 check)
-	checks; r=$?; [ -z "$(served)" ] || { say "NOT READY: ours is in service already ($(served))"; r=1; }
+	checks "${2:-}"; r=$?; [ -z "$(served)" ] || { say "NOT READY: ours is in service already ($(served))"; r=1; }
 	far_sql <"$DIR/open-work.sql" | open_work || say "(right now this is still open; it must be empty when the API has stopped)"
 	[ $r = 0 ] && say "READY"; exit $r ;;
 lock-test)
 	far_sql <"$DIR/lock-test.sql" || stop "Supabase refused; nothing was changed" ;;
 try-copy)
 	[ -z "$(served)" ] || stop "ours is in service already ($(served)): a copy from Supabase would destroy newer data"
-	checks || stop "see above"; no_client || stop "an API is connected to our Postgres"
+	checks alone || stop "see above"; no_client || stop "an API is connected to our Postgres"
 	bad() { say "NO COPY: $1. Supabase was only read, nothing changed there"; exit 1; }
 	trap 'rm -f "$DIR/.source-env" "$W"/move.* "$W"/try.*' EXIT
 	dev=$(ip route get 1.1.1.1 2>/dev/null | sed -nE 's/.* dev ([^ ]+).*/\1/p'); rx() { cat "/sys/class/net/$dev/statistics/rx_bytes" 2>/dev/null || echo 0; }
@@ -118,12 +121,12 @@ try-copy)
 	sums own >"$W/move.own" || bad "the check itself did not run"
 	[ "$(wc -l <"$W/move.far")" -gt 50 ] || bad "the check read too little"
 	diff "$W/move.far" "$W/move.own" >"$W/move.diff" || bad "DIFFERENT: $(grep '^[<>]' "$W/move.diff" | awk '{print $2}' | sort -u | tr '\n' ' ')"
-	sum2=$((SECONDS - t0)); [ "$(admin -c "select count(*) from pg_stat_replication where application_name='standby' and state='streaming'")" = 1 ] || bad "the standby is gone"
+	sum2=$((SECONDS - t0))
 	say "SAME as Supabase at the moment of the snapshot: $(($(wc -l <"$W/move.far") - 8)) tables, $(head -n -8 "$W/move.far" | awk '{s+=$2} END{print s}') rows, every row by checksum; sums here $sum2 s"
 	say "TRIED: a move would hold the API for about $((dump + sum1 + rest + sum2)) s, plus its stop and its start. Not in service, to-own makes it anew" ;;
 to-own)
 	[ -z "$(served)" ] || stop "ours is in service already ($(served)): a copy from Supabase would destroy newer data"
-	checks || stop "see above"
+	checks "${2:-}" || stop "see above"
 	far_sql <"$DIR/open-work.sql" | open_work || stop "the work above is not finished. Start the API again, let it finish, stop it, and come back"
 	undo() { far_lock off && say "AS BEFORE: Supabase takes writes again, start the API on it. $1" && exit 1; say "LOOK AT IT NOW: Supabase is still read-only: move.sh unlock-supabase"; exit 2; }
 	trap 'undo interrupted' INT TERM HUP
@@ -141,13 +144,13 @@ to-own)
 	own pg_restore -h 127.0.0.1 -U klorn -d klorn --no-owner --no-privileges --exit-on-error -L /work/move.toc /work/move.dump || undo "the restore failed"
 	admin -d klorn -c 'vacuum analyze'; say "RESTORED"
 	same || undo "the copy is not the same"
-	[ "$(admin -c "select count(*) from pg_stat_replication where application_name='standby' and state='streaming'")" = 1 ] || undo "the standby is gone"
+	[ "${2:-}" = alone ] || [ "$(admin -c "select count(*) from pg_stat_replication where application_name='standby' and state='streaming'")" = 1 ] || undo "the standby is gone"
 	admin -c "comment on database klorn is 'in service since $(date -u +%FT%H:%MZ)'" || undo "could not write the mark"
 	trap - INT TERM HUP
 	say "DONE. Supabase stays read-only and untouched. Next: use-database.sh own on BOTH machines, start the API" ;;
 to-supabase)
 	[ -n "$(served)" ] || stop "ours was never in service"
-	checks || say "(going on: only the points above about reading matter now)"
+	checks alone || say "(going on: only the points above about reading matter now)"
 	no_client || stop "an API is still connected to our Postgres"
 	own_sql <"$DIR/open-work.sql" | open_work || stop "the work above is not finished. Start the API again, let it finish, stop it, and come back"
 	undo() { own_lock off; far_lock on; say "AS BEFORE: our own Postgres takes writes again, start the API on it. $1"; exit 1; }
@@ -187,6 +190,17 @@ to-supabase)
 	say "RESTORED"; same || undo "the copy is not the same"
 	admin -c "comment on database klorn is null"
 	say "DONE. Ours stays read-only and untouched. Next: use-database.sh back on BOTH machines, start the API" ;;
+last-check) # between to-own and the first start of an API on ours; changes nothing
+	n() { say "NOT YET: $1"; exit 1; }
+	[[ $(served) == in\ service* ]] || n "ours has no mark, to-own did not say DONE"
+	[ "$(admin -c 'select pg_is_in_recovery()')" = f ] || n "ours is no primary"
+	[ "$(own_sql <<<'show default_transaction_read_only')" = off ] || n "ours takes no writes"
+	no_client || n "an API is connected to ours already"
+	[ "$(far_sql -c 'show default_transaction_read_only')" = on ] || n "Supabase still takes writes"
+	own_sql <"$DIR/open-work.sql" | open_work || n "the work above is not finished"
+	if [ "${2:-}" = alone ]; then say "no standby, on purpose"
+	else [ "$(admin -c "select count(*) from pg_stat_replication where application_name='standby' and state='streaming'")" = 1 ] || n "no standby follows"; fi
+	say "READY TO START: ours is the one primary and takes writes, Supabase only reads, no open work" ;;
 unlock-supabase) far_lock off && say "Supabase takes writes again. What our own Postgres got since the move is NOT in it" ;;
-*) stop "usage: move.sh check | lock-test | try-copy | to-own | to-supabase | unlock-supabase" ;;
+*) stop "usage: move.sh check | lock-test | try-copy | to-own | last-check | to-supabase | unlock-supabase" ;;
 esac

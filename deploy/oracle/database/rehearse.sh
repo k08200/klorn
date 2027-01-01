@@ -89,6 +89,16 @@ is "$(find "$T/b/work" -type f | wc -l)" 0 "nothing readable is left behind"
 sleep 1; is "$(own a -c 'select count(*) from "User"')" "$(sb -c 'select count(*) from "User"')" "the standby has it too"
 on b "$HERE/setup.sh" status
 
+step "without the standby: a try goes, the move needs the word"
+docker stop rehearse-a >/dev/null; for _ in $(seq 30); do [ "$(own b -c 'select count(*) from pg_stat_replication')" = 0 ] && break; sleep 1; done
+must_fail on b "$HERE/move.sh" check; grep "no standby follows" "$T/out"
+on b "$HERE/move.sh" check alone | grep "on purpose"
+on b "$HERE/move.sh" try-copy | tee "$T/out"; grep -q "^.* TRIED" "$T/out"
+must_fail on b "$HERE/move.sh" last-check alone
+on a "$HERE/setup.sh" url | grep "for $B"
+docker stop rehearse-b >/dev/null; must_fail on a "$HERE/setup.sh" url; docker start rehearse-b >/dev/null; for _ in $(seq 60); do own b -c 'select 1' >/dev/null 2>&1 && break; sleep 1; done
+docker start rehearse-a >/dev/null; for _ in $(seq 60); do [ "$(own b -c "select count(*) from pg_stat_replication where state='streaming'")" = 1 ] && break; sleep 1; done
+
 step "the move is refused while a mail is held"
 sb -c "insert into \"HeldSend\"(id,\"userId\",kind,\"sendAt\",\"updatedAt\") values('h1','user-1','reply',now(),now())"
 must_fail on b "$HERE/move.sh" to-own
@@ -100,6 +110,7 @@ on b "$HERE/move.sh" lock-test
 sb -c 'create table still_writable(); drop table still_writable'
 on b "$HERE/move.sh" to-own
 is "$(sb -c 'create table x()' 2>&1 | grep -c read-only)" 1 "Supabase takes no more writes"
+on b "$HERE/move.sh" last-check; must_fail on b "$HERE/move.sh" check alone
 must_fail on b "$HERE/move.sh" to-own
 must_fail on b "$HERE/move.sh" try-copy
 is "$(own b -c "$LOOKS")" "$(sb -c "$LOOKS")" "order and search give the same on both"; own b -c "$LOOKS" | tail -2

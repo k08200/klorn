@@ -134,7 +134,12 @@ status)
 url)
 	# shellcheck source=/dev/null
 	. "$DIR/.env"; at=$DB_BIND
-	if [ "$(sql -c 'select pg_is_in_recovery()')" = t ]; then
+	if [ "$(docker inspect -f '{{.State.Running}}' "$NAME" 2>/dev/null)" != true ]; then
+		# The copy here is switched off. The partner must say itself that it is the primary.
+		i=$(sed -nE 's/^ *image: \$\{DB_IMAGE:-(.*)\}$/\1/p' "$DIR/compose.yml"); PGPASSWORD=$(cat "$DIR/app-password"); export PGPASSWORD
+		[ "$(docker run --rm --network host -e PGPASSWORD "$i" psql "host=$PARTNER user=klorn dbname=klorn sslmode=require connect_timeout=8" -X -qAtc 'select pg_is_in_recovery()')" = f ] || stop "nothing runs here, and $PARTNER is no primary that answers"
+		at=$PARTNER
+	elif [ "$(sql -c 'select pg_is_in_recovery()')" = t ]; then
 		[ "$(sql -c "select count(*) from pg_stat_wal_receiver where status='streaming'")" = 1 ] || stop "this is a standby and its primary is not there"
 		at=$PARTNER
 	fi
