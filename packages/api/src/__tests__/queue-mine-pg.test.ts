@@ -194,6 +194,8 @@ describePg("queueMineMails on Postgres", () => {
       await statements();
       clearCautions();
       clearKeptRows();
+      // What Home keeps without the switch is kept before the count begins.
+      await statements();
       const off = await statements();
       process.env.HOME_QUEUE_MINE_ENABLED = "true";
       const first = await statements();
