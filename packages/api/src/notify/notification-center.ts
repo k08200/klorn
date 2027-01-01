@@ -27,6 +27,7 @@
  * bounds the read to the (userId, createdAt) index.
  */
 
+import { createHash } from "node:crypto";
 import type {
   DeliveredState,
   DeliveryChannelName,
@@ -34,6 +35,7 @@ import type {
   NotificationDelivery,
   NotificationRow,
 } from "@klorn/contract";
+import { Prisma } from "@prisma/client";
 import { HIDDEN_CLAIM_TYPE } from "../agentcore/auto-reply-ledger-keys.js";
 import type { NotificationDTO } from "../background.js";
 import { prisma } from "../db.js";
@@ -41,6 +43,7 @@ import { toLiveTier } from "../judge/tiers.js";
 import { isJudgeV3PolicyEnabled } from "../judge/v3/flags.js";
 import { isShownHeld, toV3ItemRow } from "../judge/v3/item-wire.js";
 import { interruptBudgetStatus } from "../judge/v3/push-budget-gate.js";
+import { keptAnswer, rowsVersion } from "../kept-answers.js";
 import { DEFAULT_TIME_ZONE } from "../time-zone.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import type { DesktopApp } from "./alert-endpoints.js";
@@ -65,6 +68,7 @@ interface CenterMail {
   receivedAt: Date;
   needsReply: boolean;
   repliedAt: Date | null;
+  updatedAt: Date;
 }
 
 export interface EnrichOptions {
@@ -85,7 +89,7 @@ export async function enrichNotifications(
     items.size > 0
       ? await reasonsForMail(
           userId,
-          [...mails.values()].map((m) => ({ id: m.id, subject: m.subject })),
+          [...mails.values()].map(({ id, subject, updatedAt }) => ({ id, subject, updatedAt })),
           items,
           { language: await opts.language(), now, policyUser: isJudgeV3PolicyEnabled(userId) },
         )
@@ -116,6 +120,34 @@ async function loadMailContext(
   emailIds: readonly string[],
 ): Promise<{ items: Map<string, CenterItem>; mails: Map<string, CenterMail> }> {
   if (emailIds.length === 0) return { items: new Map(), mails: new Map() };
+  // Every open client asks for the same page each minute (kept-answers.ts).
+  const ids = Prisma.sql`ANY(${[...emailIds]}::text[])`;
+  const { itemRows, mailRows } = await keptAnswer({
+    userId,
+    name: `bell-mail:${createHash("sha256").update(JSON.stringify(emailIds)).digest("base64url")}`,
+    versions: [
+      rowsVersion(
+        Prisma.sql`"AttentionItem" i
+          WHERE i."userId" = ${userId} AND i."source" = 'EMAIL' AND i."sourceId" = ${ids}`,
+        [Prisma.sql`i."id"`, Prisma.sql`i."updatedAt"`],
+      ),
+      rowsVersion(Prisma.sql`"EmailMessage" e WHERE e."userId" = ${userId} AND e."id" = ${ids}`, [
+        Prisma.sql`e."id"`,
+        Prisma.sql`e."updatedAt"`,
+      ]),
+    ],
+    load: async () => ({ whole: true, answer: await readMailContext(userId, emailIds) }),
+  });
+  const mails = new Map(mailRows.map((m) => [m.id, m]));
+  // An item counts only beside the user's own mail row.
+  const items = new Map(itemRows.filter((i) => mails.has(i.sourceId)).map((i) => [i.sourceId, i]));
+  return { items, mails };
+}
+
+async function readMailContext(
+  userId: string,
+  emailIds: readonly string[],
+): Promise<{ itemRows: CenterItem[]; mailRows: CenterMail[] }> {
   const [itemRows, mailRows] = await Promise.all([
     prisma.attentionItem.findMany({
       where: { userId, source: "EMAIL", sourceId: { in: [...emailIds] } },
@@ -123,15 +155,17 @@ async function loadMailContext(
     }),
     prisma.emailMessage.findMany({
       where: { userId, id: { in: [...emailIds] } },
-      select: { id: true, subject: true, receivedAt: true, needsReply: true, repliedAt: true },
+      select: {
+        id: true,
+        subject: true,
+        receivedAt: true,
+        needsReply: true,
+        repliedAt: true,
+        updatedAt: true,
+      },
     }),
   ]);
-  const mails = new Map(mailRows.map((m) => [m.id, m]));
-  // An item counts only beside the user's own mail row.
-  const items = new Map(
-    itemRows.filter((i) => mails.has(i.sourceId)).map((i) => [i.sourceId, i as CenterItem]),
-  );
-  return { items, mails };
+  return { itemRows: itemRows as CenterItem[], mailRows };
 }
 
 function groupInput(
