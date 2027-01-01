@@ -803,7 +803,10 @@ describe("models that reject a forced tool_choice (review fix)", () => {
   it.each([
     "claude-sonnet-5-5",
     "claude-opus-5-5",
+    "claude-sonnet-5-6",
+    "claude-opus-5-6",
     "claude-fable-5-1",
+    "claude-fable-5-2",
     "claude-mythos-5-1",
   ])("%s: JSON mode asks for the tool with auto + an instruction, with thinking headroom", (model) => {
     const { body, jsonMode } = buildAnthropicRequest(

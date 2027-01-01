@@ -293,7 +293,7 @@ function toTools(tools: unknown): Tool[] {
  * "Forced tool use not supported" (read 2026-10-25). Unknown future models are
  * caught reactively by FORCED_TOOL_REJECTED below.
  */
-const NO_FORCED_TOOL_MODELS = /^claude-(?:opus-5-5|sonnet-5-5|fable-5-1|mythos-5-1)(?:$|-)/i;
+const NO_FORCED_TOOL_MODELS = /^claude-(?:(?:opus|sonnet)-5-[56]|(?:fable|mythos)-5-[12])(?:$|-)/i;
 const FORCED_TOOL_REJECTED = /tool_choice: type "tool" and "any" are not supported/i;
 
 export function acceptsForcedToolChoice(model: string): boolean {
