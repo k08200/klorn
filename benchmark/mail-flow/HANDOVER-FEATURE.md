@@ -77,7 +77,12 @@ loaded, before the first check and the prompts, and its result is what both see.
 Two limits of the branch are worth a look with real mail: a conversation is left unread when one mail has more than
 6,000 signs (some desks repeat the whole history in every mail, without the marks of a quote), and a desk that marks its mails as automatic is held.
 
-`personal.mjs` (what each person lets the AI send, learned from what they do) is not in the branch.
+`personal.mjs` (what each person lets the AI send, learned from what they do) is attached on `claude/lane-benchmark-reply-growth`,
+made from `feat/support-replies` at `d45439c43`: one commit, `843701fbe`, to take over as it is. It has no switch of its own and works for
+every account (the founder, 2027-01-01: "절대 뭐 기본은 꺼짐 이딴건 없음"). It only narrows; consent for the contact stays before it.
+
+Learning of the lanes is on `claude/lane-benchmark-self-growth`, made from `main`: rules learned from a person's corrections act by
+themselves and stop at the first objection, and the three learning switches are on by default.
 
 ## Free times and appointments, for a later step
 

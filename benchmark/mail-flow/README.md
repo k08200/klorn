@@ -775,7 +775,7 @@ reading saw, now over, while they only suppose that the money came, is asked for
 there; an answer on a page the owner cannot open is asked for by mail; an advertisement of the same house speaks against nothing; a
 signature is no answer; a context that cannot be shown is left out; a question the desk has taken up is not quoted again.
 
-Saved readings, all of them seen before: sets 39 and 40 send 30 of 40 (15 in the paid run), sets 26 to 33 send 119 of 142 (107), nothing newly wrong in
+Saved readings, all of them seen before: sets 39 and 40 send 30 of 40 (15 in the paid run), sets 26 to 33 send 139 of 167 (127), nothing newly wrong in
 any of the 20 sets. Still to come: two new unseen sets.
 
 ## Each person's own standard (`personal.mjs`, draft)
