@@ -20,10 +20,14 @@ import { shouldOfferPushBanner } from "../../../lib/alert-devices";
 import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
 import { isNativePlatform } from "../../../lib/native/capacitor";
-import { isFreeUser, trialOfferLine } from "../../../lib/pro-moments";
+import { isFreeUser, proOfferLine } from "../../../lib/pro-moments";
 import { captureClientError } from "../../../lib/sentry";
-import { trialEndMoment } from "../../../lib/trial-ending";
-import { useBillingOffer } from "../../../lib/use-billing-offer";
+import {
+  freeTrialBegun,
+  markTrialBannerDismissed,
+  trialEndMoment,
+  trialNoticeId,
+} from "../../../lib/trial-ending";
 import { useDisplayTimeZone } from "../../../lib/use-time-zone";
 import { usePush } from "../../settings/_sections/use-push";
 
@@ -35,10 +39,17 @@ export function PlanNote() {
   const { user } = useAuth();
   const timeZone = useDisplayTimeZone();
   const free = isFreeUser(user);
-  const { trialDays } = useBillingOffer(free);
+  const userId = user?.id;
+  const freeTrialEnd = user?.proTrialEndsAt;
+
+  // This step says that the trial has begun, so Home does not say it again.
+  useEffect(() => {
+    const begun = userId ? freeTrialBegun(freeTrialEnd, new Date()) : null;
+    if (userId && begun) markTrialBannerDismissed(userId, trialNoticeId(begun));
+  }, [userId, freeTrialEnd]);
 
   if (free) {
-    const line = trialOfferLine(trialDays, isNativePlatform());
+    const line = proOfferLine(isNativePlatform());
     return (
       <div className="mt-6">
         <h2 className="text-role-head text-ink">{t("onboardingV2.finish.planTitle")}</h2>
@@ -52,10 +63,8 @@ export function PlanNote() {
   }
 
   const sub = user?.subscription;
-  const trialEnd =
-    sub?.status === "trialing" && sub.trialEndsAt
-      ? trialEndMoment(sub.trialEndsAt, locale, timeZone)
-      : null;
+  const trialEndsAt = sub?.status === "trialing" ? sub.trialEndsAt : freeTrialEnd;
+  const trialEnd = trialEndsAt ? trialEndMoment(trialEndsAt, locale, timeZone) : null;
   const onPro = user?.plan === "PRO" || user?.effectiveTier === "PRO";
   if (!trialEnd && !onPro) return null;
   return (
