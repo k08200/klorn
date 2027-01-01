@@ -2,7 +2,7 @@
  * Claude pricing in the cost ledgers.
  *
  * Rates are Anthropic's list prices (platform.claude.com/docs/en/about-claude/
- * pricing, read 2026-10-24). Two things the old table got wrong for the
+ * pricing, read 2027-01-01). Two things the old table got wrong for the
  * current family: Haiku 5.5 was priced as Haiku 4.5 (10x over), which at
  * ~1,100 calls/day trips the $1/day cap ten times too early; and prompt-cache
  * reads/writes were billed as ordinary input, so a cache-heavy workload was
@@ -43,7 +43,15 @@ describe("resolveModelRateUsdPerMTok — Claude family", () => {
     ["claude-haiku-4-5", 1, 5],
     ["claude-sonnet-5-5", 2, 10],
     ["anthropic/claude-sonnet-4-6", 3, 15],
+    ["claude-sonnet-5-6", 2, 10],
     ["claude-opus-5-5", 4, 20],
+    // Without a row of its own it took Opus 5's and was billed above
+    // its price against people's limits.
+    ["claude-opus-5-6", 4, 20],
+    ["anthropic/claude-opus-5.6", 4, 20],
+    ["claude-fable-5-2", 8, 40],
+    ["claude-mythos-5-2", 8, 40],
+    ["claude-fable-5", 10, 50],
     ["claude-fable-5-1", 10, 50],
     // Review fix: no Mythos row meant the $3/$15 default (3.3x under-billed).
     ["claude-mythos-5-1", 10, 50],
@@ -90,9 +98,21 @@ describe("estimateModelCostUsd — prompt caching", () => {
     expect(cost).toBeCloseTo((600 * 0.1 * 1.25 + 400 * 0.1 * 2) / M, 12);
   });
 
-  it("uses Sonnet 5.5's 0.05x read multiplier", () => {
-    const cost = estimateModelCostUsd("claude-sonnet-5-5", 1000, 0, { readTokens: 1000 });
-    expect(cost).toBeCloseTo((1000 * 2 * 0.05) / M, 12);
+  // $ per million tokens read from the cache, as the price list names it.
+  it.each([
+    ["claude-sonnet-5-5", 0.1],
+    ["claude-sonnet-5-6", 0.1],
+    ["claude-opus-5-5", 0.2],
+    ["claude-opus-5-6", 0.2],
+    ["claude-opus-5", 0.5],
+    ["claude-fable-5-1", 0.25],
+    ["claude-fable-5-2", 0.2],
+    ["claude-mythos-5-1", 0.25],
+    ["claude-mythos-5-2", 0.2],
+    ["claude-fable-5", 1],
+  ])("reads %s from the cache at $%s", (model, perMTok) => {
+    const cost = estimateModelCostUsd(model, 1000, 0, { readTokens: 1000 });
+    expect(cost).toBeCloseTo((1000 * perMTok) / M, 12);
   });
 
   it("keeps billing a non-Claude model's cached tokens as full input (unchanged behaviour)", () => {
