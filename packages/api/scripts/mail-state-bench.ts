@@ -6,6 +6,8 @@
  *   KLORN_TEST_PG_URL=postgresql://…@127.0.0.1/… npx tsx scripts/mail-state-bench.ts \
  *     --sets=/path/states-1a.json,/path/states-1b.json [--export=/path/requests.jsonl]
  *   … --expected           as if the model read every mail as the set has it: what the code alone gets wrong
+ *   … --expected --answers=/path/said.json   the same, with what a model once said of some mails
+ *                          ({"<mail id>": {…}}): what the code makes of it now
  *   … --run [--runs=2] [--cap-usd=0.25] [--out=/path/answers.json]
  *
  * Without --run it costs nothing: it counts the calls, prices them and can write every request
@@ -102,6 +104,9 @@ const ANSWER_TOKENS = 250;
 let said = "";
 
 /** What a run without the model answers for the mail at hand. */
+const recorded: Record<string, object> = arg("answers")
+  ? JSON.parse(readFileSync(arg("answers"), "utf8"))
+  : {};
 let reading: object = { state: "mine", situation: 1 };
 
 /** The points of a perfect reading: one open point for whoever has to move. */
@@ -188,7 +193,7 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
       }
       if (mail.dir === "out") {
         const known = box.expect.find((one) => one.after === mail.id);
-        if (EXPECTED && known) reading = pointsFor(known.state, mail.body);
+        if (EXPECTED && known) reading = recorded[mail.id] ?? pointsFor(known.state, mail.body);
         await recordSentMessage(userId, {
           gmailId: mail.id,
           threadId: mail.thread,
@@ -226,7 +231,7 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
         });
         const known = box.expect.find((one) => one.after === mail.id);
         if (EXPECTED && known) {
-          reading = {
+          reading = recorded[mail.id] ?? {
             situation: known.situation,
             state: known.state,
             send: "none",

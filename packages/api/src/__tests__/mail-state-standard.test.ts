@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { certainState } from "../mail-state/certain.js";
 import { readOwnWords } from "../mail-state/own-words.js";
+import { parsePoints } from "../mail-state/points.js";
 import { parseStateAnswer, STATE_SYSTEM, statePrompt } from "../mail-state/prompt.js";
 import { referenceNumbers } from "../mail-state/refs.js";
 import { type SenderCheck, type StateAnswer, settleAnswer } from "../mail-state/settle.js";
@@ -112,6 +113,21 @@ describe("harm lines", () => {
     }
   });
 
+  it("an application that came in waits for its decision, whatever the answer calls it", () => {
+    const answer = (by: "owner" | "them", now: string) => ({
+      situation: 52,
+      state: "done" as const,
+      send: "none" as const,
+      ring: false,
+      matter: null,
+      why: "",
+      points: parsePoints({ points: [{ by, what: "the form", now }], words: "" }),
+    });
+    const context = { senderCheck: "pass" as const, suspicious: false, before: null };
+    expect(settleAnswer(answer("owner", "answered"), context).state).toBe("waiting");
+    expect(settleAnswer(answer("owner", "open"), context).state).toBe("mine");
+  });
+
   it("a thank-you, an advert or a receipt never closes what waits for the owner", () => {
     for (const situation of [11, 33, 46, 51, 62, 68, 69, 72, 73, 74]) {
       for (const state of ["done", "see"] as const) {
@@ -168,7 +184,7 @@ describe("the standard's answers in the product", () => {
       `"3f6f1123679b43865db1d589d7e2d5669bf67a46a4f8cb085e5029aff6317121"`,
     );
     expect(createHash("sha256").update(STATE_SYSTEM).digest("hex")).toMatchInlineSnapshot(
-      `"39d82de9c54ac46dace4184d46398afd9c04e99abc05ba7d1fa274498ff21042"`,
+      `"b2d32062b56aaf062129e7bc6fd7aac1b5aa4abb3ccfcfbc49c9da39dc9fecc4"`,
     );
   });
 

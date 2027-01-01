@@ -30,6 +30,7 @@ const POINTS_RULES = `Then list the points of this matter, one for each separate
 - "answered": the new mail gives the answer, or the thing was sent, paid, received or done. An answer in plain words counts, also a short one, also a no.
 - "withdrawn": whoever asked gives it up, or it has no use any more because the matter fell through.
 - "open": everything else, also "I will look", "later", a part of an answer, and something announced for a day that has not come.
+- Lines that begin with ">" are quoted from an earlier mail. They ask nothing new.
 - Thanks, greetings, kind wishes, an appointment that both agreed on, an offer to help "if you have questions" and things the other side does anyway without being waited for are no points. Nor is what the other side then does with an answer it was given: once it has all it asked for, nobody waits for it.
 - What the owner asks back is a point of "them". A question the new mail asks, and anything it tells the owner to do, is a new point of "owner", also in a matter that was settled.
 "next" is who has to move now: "owner" when one of their points is open, else "them" when one of theirs is open, else "nobody". When you are not sure that something is settled, it is open.
@@ -220,9 +221,13 @@ const SENDS = new Set<unknown>(["alone", "tap", "draft", "none"]);
 function parseObject(content: string): Record<string, unknown> | null {
   try {
     const raw: unknown = parseLlmJson(content);
-    return typeof raw === "object" && raw !== null && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : null;
+    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+    const said = raw as Record<string, unknown>;
+    // Now and then the whole answer comes inside one field of its own.
+    const inner = Object.keys(said).length === 1 ? Object.values(said)[0] : null;
+    return typeof inner === "object" && inner !== null && !Array.isArray(inner)
+      ? (inner as Record<string, unknown>)
+      : said;
   } catch {
     return null;
   }

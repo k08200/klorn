@@ -8,7 +8,7 @@
 
 import type { MailState } from "@klorn/contract";
 import { owesMoney, paidIn } from "./money.js";
-import { holdsIn, type OwnWords, plainWords, questionsIn } from "./own-words.js";
+import { freesThem, holdsIn, type OwnWords, plainWords, questionsIn } from "./own-words.js";
 
 export interface Point {
   /** Who has to answer or do it. */
@@ -21,6 +21,8 @@ export interface PointsAnswer {
   open: Point[];
   /** How many it says are answered or withdrawn. */
   closed: number;
+  /** There were points of the user's, and every one of them was given up by whoever asked. */
+  released: boolean;
   next: "owner" | "them" | "nobody";
   /** Copied from the mail. */
   words: string;
@@ -39,7 +41,8 @@ const pointOf = (raw: unknown): (Point & { now: unknown }) | null => {
 
 /** null: nothing that can be used, and the rules alone decide. */
 export function parsePoints(said: Record<string, unknown>): PointsAnswer | null {
-  if (!NEXT.has(said.next) || !Array.isArray(said.points)) return null;
+  if (!Array.isArray(said.points)) return null;
+  if (said.points.length === 0 && !NEXT.has(said.next)) return null;
   const points = said.points.slice(0, MOST_POINTS).map(pointOf);
   // One that cannot be read might be the one still open.
   if (points.includes(null)) return null;
@@ -47,10 +50,14 @@ export function parsePoints(said: Record<string, unknown>): PointsAnswer | null 
     .flatMap((one) => one ?? [])
     .filter(({ now }) => now !== "answered" && now !== "withdrawn")
     .map(({ by, what }) => ({ by, what }));
+  const owned = points.filter((one) => one?.by === "owner");
+  // Left out, it is what the points say: one of theirs or of the user's that is open.
+  const turn = open.some(({ by }) => by === "owner") ? "owner" : open.length ? "them" : "nobody";
   return {
     open,
     closed: points.length - open.length,
-    next: said.next as PointsAnswer["next"],
+    released: owned.length > 0 && owned.every((one) => one?.now === "withdrawn"),
+    next: NEXT.has(said.next) ? (said.next as PointsAnswer["next"]) : turn,
     words: typeof said.words === "string" ? said.words.trim().slice(0, 300) : "",
   };
 }
@@ -96,6 +103,7 @@ export function afterOwnReading(
   // Their word stands until they did it, whatever a reading says.
   if (words?.kind === "promise") return null;
   const asks = words?.kind === "asks";
+  const nothingWaited = !asks && answer.next !== "owner" && freesThem(text);
   const owes = answer.open.some(({ by }) => by === "owner");
   const over = answer.next === "nobody" && answer.open.length === 0;
   // The rules see nothing open in it either, and what was asked is accounted for: one of several
@@ -103,7 +111,7 @@ export function afterOwnReading(
   const plain =
     (words?.kind === "tells" || words?.kind === "confirms") &&
     answer.closed >= Math.min(2, questionsIn(lastMail));
-  const turn = over && plain ? "done" : turnOf(answer, text);
+  const turn = (over && plain) || (nothingWaited && !owes) ? "done" : turnOf(answer, text);
   // Whoever asks back waits for the answer. And theirs is only what it names as theirs.
   if (turn === "mine") return asks ? "waiting" : owes ? "mine" : null;
   if (turn !== "done") return turn;

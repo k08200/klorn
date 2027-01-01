@@ -8,9 +8,15 @@ import {
 /** How long an answer may take before the matter is the owner's again (HANDOVER-STATES.md 8). */
 export const ANSWER_DAYS = 3;
 
+/**
+ * When a matter is the user's again: before anybody looks at their mail. It is a place in the
+ * list and rings nothing, so it may be early; at nine the first look of the day came too soon.
+ */
+const MORNING = "06:00";
+
 /** The morning after a day somebody named for something to come, a Saturday as well. */
 export const morningAfter = (day: Date, timeZone: string): Date =>
-  localDateTimeToUtc(addDaysToDateKey(localDateKey(day, timeZone), 1), "09:00", timeZone);
+  localDateTimeToUtc(addDaysToDateKey(localDateKey(day, timeZone), 1), MORNING, timeZone);
 
 /**
  * When the user asks again: the next working day when it was urgent, after ANSWER_DAYS
@@ -36,7 +42,7 @@ function workingDayBefore(due: Date, timeZone: string): Date {
     key = addDaysToDateKey(key, -1);
     day = localDayOfWeek(localDateTimeToUtc(key, "12:00", timeZone), timeZone);
   }
-  return localDateTimeToUtc(key, "09:00", timeZone);
+  return localDateTimeToUtc(key, MORNING, timeZone);
 }
 
 /** The morning after `days` whole working days, Saturdays and Sundays left out. */
@@ -47,5 +53,5 @@ export function afterWorkingDays(from: Date, timeZone: string, days = ANSWER_DAY
     const day = localDayOfWeek(localDateTimeToUtc(key, "12:00", timeZone), timeZone);
     if (day !== 0 && day !== 6) left -= 1;
   }
-  return localDateTimeToUtc(key, "09:00", timeZone);
+  return localDateTimeToUtc(key, MORNING, timeZone);
 }

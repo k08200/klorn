@@ -20,7 +20,7 @@ import { prisma } from "../db.js";
 import { ownedDomain, SHARED_MAIL_HOSTS } from "../mail/mail-caution.js";
 import { senderEmail } from "../notify/notification-format.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import { promisedDay } from "./finished.js";
+import { lastDayIn, promisedDay } from "./finished.js";
 import { lessonOf } from "./learned.js";
 import { kindOf } from "./learning.js";
 import { isUrgent, type OwnWords, questionsIn, readOwnWords, thanksIn } from "./own-words.js";
@@ -288,7 +288,13 @@ export async function applyReading(
   let comesBackAt =
     reading.state === "waiting" ? await expectedBy(userId, mail, reading.reason) : null;
   // "We got your mail" is no answer: the user's own patience runs on.
-  if (comesBackAt && kindOf(reading.reason) === "s17") {
+  // Unless they name the day on which they come.
+  const named = promisedDay(
+    mail.body?.trim() || mail.snippet || "",
+    mail.receivedAt,
+    await getUserTimeZone(userId),
+  );
+  if (comesBackAt && !named && kindOf(reading.reason) === "s17") {
     const matter = await prisma.mailMatter.findFirst({ where });
     const set = matter && day(beforeOf(matter).before?.comesBackAt);
     if (set && set < comesBackAt) comesBackAt = set;
@@ -429,13 +435,22 @@ export async function noteOwnReply(
   const words = mail.text ? readOwnWords(mail.text, mail.sentAt, timeZone) : null;
   // Thanks for a solved case do not open it again, and what the user closed stays closed.
   const opens = words?.kind === "promise" || words?.kind === "asks";
-  if (matter.state === "done" && !REPLY_REOPENS.has(kindOf(matter.reason)) && !opens) return;
+  if (matter.state === "done" && !REPLY_REOPENS.has(kindOf(matter.reason)) && !opens) {
+    // Neither thanks nor a yes: it may say that something is wrong after all, and is read.
+    const more = words?.kind !== "confirms" && mail.text && !thanksIn(mail.text);
+    if (more && matter.source !== "user")
+      await readOwnMail(userId, matter.id, mail, { before: matter });
+    return;
+  }
   // The user moved it after this mail went out.
   if (matter.source === "user" && matter.updatedAt > mail.sentAt) return;
   const first = isSentId(matter.lastEmailId);
-  const answered = words && !opens && !first && (await bodyOf(userId, matter.lastEmailId));
-  const asked = answered ? questionsIn(answered) : 0;
-  const after = afterOwnWords(matter, { text: mail.text, words, first, asked });
+  const answered = first ? null : await bodyOf(userId, matter.lastEmailId);
+  const asked = answered && words && !opens ? questionsIn(answered) : 0;
+  // The day they gave still counts while the user waits for a word on it.
+  const dueAt =
+    matter.dueAt ?? (answered ? lastDayIn(answered, matter.lastMailAt, timeZone) : null);
+  const after = afterOwnWords({ ...matter, dueAt }, { text: mail.text, words, first, asked });
   const read = () => readOwnMail(userId, matter.id, mail, { before: matter });
   if (!after) return await read();
   await prisma.mailMatter.updateMany({
