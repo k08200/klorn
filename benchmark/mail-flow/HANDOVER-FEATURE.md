@@ -102,3 +102,15 @@ in the branch: its code refuses both kinds (`NOT_PASSED`).
 - The tests were about people the owner knows, in a conversation they have written in, not only support desks. Who may be
   answered alone there is the founder's to decide; so far they have allowed about three free times.
 - Three calls a mail, about $0.0022 (3.3 won).
+
+## Short hand-over of the learning (2027-01-01, asked for by the supervising session)
+
+1. Measured on unseen mail: nothing. Neither commit has met real or unseen corrections. `personal.mjs` was simulated with five made-up people.
+2. Lanes, `910c33fae` and `ba8175c59`: take both. The second is a Postgres test from a correction to the lane of a new sender.
+3. Replies, `843701fbe`: 428 support-reply tests pass, the Postgres ones too. The rest of the suite was not run there.
+4. Red: `attachment-extract-isolated.test.ts` (heap), only while three parts of the suite run at once. Alone 9 of 9 pass.
+5. Three older tests were changed: two now switch engagement facts off, one leaves the daily learning job out.
+6. Look at before shipping: word rules (five mails, three senders), whose numbers are a judgement and not a measurement.
+7. `SENDER_TRAITS_IN_JUDGE` and `CONTACT_ENGAGEMENT_IN_JUDGE` put more facts into the prompt. Their effect on lanes and cost is not measured.
+8. The founder wants all of it on for every account, with no "off by default" (2027-01-01). A switch that says `false` in the Render dashboard would still win.
+9. No PR was opened for either, and none will be from here.
