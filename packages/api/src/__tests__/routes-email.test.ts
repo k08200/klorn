@@ -146,7 +146,7 @@ describe("email routes (demo mode)", () => {
     vi.mocked(prisma.linkedInboxAccount.findFirst).mockResolvedValueOnce({
       id: "li-icloud",
     } as never);
-    vi.mocked(prisma.emailMessage.findMany).mockResolvedValueOnce([
+    const rows = [
       {
         id: "imap-1",
         gmailId: "icloud:42",
@@ -169,7 +169,11 @@ describe("email routes (demo mode)", () => {
         sentiment: null,
         needsReply: false,
       },
-    ] as never);
+    ];
+    // Which mails, then their rows.
+    vi.mocked(prisma.emailMessage.findMany)
+      .mockResolvedValueOnce(rows as never)
+      .mockResolvedValueOnce(rows as never);
     vi.mocked(prisma.emailMessage.count).mockResolvedValueOnce(1);
     const app = await buildApp();
     const res = await app.inject({ method: "GET", url: "/api/email", headers: auth() });
@@ -241,7 +245,9 @@ describe("email routes (demo mode)", () => {
       vi.mocked(prisma.linkedInboxAccount.findFirst).mockResolvedValueOnce({
         id: "li-icloud",
       } as never);
-      vi.mocked(prisma.emailMessage.findMany).mockResolvedValueOnce(rows as never);
+      vi.mocked(prisma.emailMessage.findMany)
+        .mockResolvedValueOnce(rows as never)
+        .mockResolvedValueOnce(rows as never);
       vi.mocked(prisma.emailMessage.count).mockResolvedValueOnce(2);
       const app = await buildApp();
       const res = await app.inject({ method: "GET", url: "/api/email", headers: auth() });

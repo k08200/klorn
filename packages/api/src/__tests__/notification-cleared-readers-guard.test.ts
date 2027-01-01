@@ -19,7 +19,7 @@
  *   - a SEES_CLEARED entry no longer matches (stale entries hide new reads);
  *   - the model is reached some way the scan cannot see: the delegate aliased
  *     or passed around, a relation `include`/`select` of notifications, or raw
- *     SQL naming the table.
+ *     SQL naming the table without `"clearedAt" IS NULL`.
  *
  * A new read that must see cleared rows (a dedupe look-back, a ledger, a
  * retention sweep, the data export) goes in SEES_CLEARED with the reason.
@@ -366,15 +366,14 @@ function isRelationRead(node: ts.Node): boolean {
   return ts.isPropertyAssignment(holder) && ["include", "select"].includes(propName(holder.name));
 }
 
-function isRawNotificationSql(node: ts.Node): boolean {
+/** Raw SQL on the table: does the statement itself leave cleared rows out? null: no such SQL. */
+function rawSqlHidesCleared(node: ts.Node): boolean | null {
   const raw = (expr: ts.Expression) => /\$queryRaw(Unsafe)?$/.test(expr.getText());
-  if (ts.isTaggedTemplateExpression(node) && raw(node.tag)) {
-    return node.template.getText().includes('"Notification"');
-  }
-  if (ts.isCallExpression(node) && raw(node.expression)) {
-    return node.arguments.some((arg) => arg.getText().includes('"Notification"'));
-  }
-  return false;
+  const isTemplate = ts.isTaggedTemplateExpression(node) && raw(node.tag);
+  const isCall = ts.isCallExpression(node) && raw(node.expression);
+  if (!isTemplate && !isCall) return null;
+  const sql = node.getText();
+  return sql.includes('"Notification"') ? /"clearedAt" IS NULL\b/.test(sql) : null;
 }
 
 /** What a `<client>.notification` delegate is used for: a read call, a write, or else its name. */
@@ -401,7 +400,11 @@ function scanSource({ path, text }: Source): Scan {
     `${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`;
   walk(file, (node) => {
     if (isRelationRead(node)) unreadable.push(`${where(node)} relation read`);
-    if (isRawNotificationSql(node)) unreadable.push(`${where(node)} raw SQL`);
+    const rawHides = rawSqlHidesCleared(node);
+    if (rawHides === false) unreadable.push(`${where(node)} raw SQL`);
+    if (rawHides) {
+      reads.push({ key: `${path}#${enclosingName(node)}`, where: where(node), hides: true });
+    }
     if (isHiddenDelegate(node)) unreadable.push(`${where(node)} delegate out of sight`);
     if (!isNotificationDelegate(node)) return;
     const use = delegateUse(node);
@@ -539,6 +542,14 @@ describe("the scan catches bad readers (self-test)", () => {
     ]);
   });
 
+  it("accepts raw SQL that leaves cleared rows out", () => {
+    const scan = fixture(
+      'export const viaSql = () => prisma.$queryRaw(Prisma.sql`SELECT * FROM "Notification" WHERE "clearedAt" IS NULL`);',
+    );
+    expect(scan.unreadable).toEqual([]);
+    expect(scan.reads).toEqual([{ key: "fixture.ts#viaSql", where: "fixture.ts:1", hides: true }]);
+  });
+
   it("accepts clearedAt: null, isRead: false, a local where object, a hiding helper and a cast", () => {
     const scan = fixture(
       [
@@ -575,7 +586,7 @@ describe("bell readers leave cleared rows out", () => {
   it("the bell list, delivery view, today-actions card and engagement stats filter", () => {
     const hiding = new Set(allReads.filter((read) => read.hides).map((read) => read.key));
     for (const key of [
-      "background.ts#getNotifications",
+      "notify/bell-page.ts#bellPage",
       "notify/notification-center.ts#notificationDelivery",
       "routes/automations.ts#automationRoutes",
       "routes/admin.ts#adminRoutes",

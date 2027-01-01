@@ -18,6 +18,7 @@ import { loadOwnAddresses } from "../pim/coattendance/coattendance-store.js";
 import { classifyCustomerRequest } from "./customer-reply-deadline.js";
 import { extractEmailAddress, splitAddressList } from "./email-address.js";
 import { resolveMailClient } from "./gmail.js";
+import { mailTexts } from "./mail-text-cache.js";
 import { loadModelReads, modelReadForm, modelReadRequestIds } from "./quote-request-model-queue.js";
 import { ownWords } from "./quote-request-model-read.js";
 import { reportSentError } from "./sent-errors.js";
@@ -80,12 +81,15 @@ export async function websiteForms(
         to: true,
         cc: true,
         subject: true,
-        body: true,
         snippet: true,
-        htmlBody: true,
+        updatedAt: true,
       },
     });
-    for (const { id, to, cc, subject, snippet, ...mail } of rows) {
+    const texts = await mailTexts(userId, rows, { html: true });
+    for (const { id, from, to, cc, subject, snippet } of rows) {
+      const text = texts.get(id);
+      if (!text) continue;
+      const mail = { from, ...text };
       const lists = [...splitAddressList(to), ...splitAddressList(cc ?? "")];
       const sentTo = new Set(lists.map(extractEmailAddress).filter(Boolean));
       const byRule = readWebsiteForm(mail, { mine, sentTo });

@@ -26,6 +26,7 @@ import { captureDbFailure } from "../../report-db-failure.js";
 import { DEFAULT_TIME_ZONE, normalizeTimeZone } from "../../time-zone.js";
 import { toLiveTier } from "../tiers.js";
 import { cleanText, isAbsoluteIsoDateTime, MAX_EVIDENCE_CHARS } from "./facts-schema.js";
+import { mailFacts } from "./mail-facts.js";
 
 export const DUE_HORIZON_FLAG = "DUE_HORIZON";
 
@@ -156,10 +157,7 @@ export async function dueInputsFor(
   try {
     const [config, facts, mails] = await Promise.all([
       prisma.automationConfig.findUnique({ where: { userId }, select: { timezone: true } }),
-      prisma.attentionFacts.findMany({
-        where: { userId, source: "EMAIL", sourceId: { in: ids } },
-        select: { sourceId: true, facts: true },
-      }),
+      mailFacts.read(userId, ids),
       prisma.emailMessage.findMany({
         where: { userId, id: { in: ids } },
         select: { id: true, threadId: true, linkedInboxAccountId: true },
@@ -201,7 +199,7 @@ export async function dueInputsFor(
       commitments,
       new Map(sources.map((s) => [s.id, s.linkedInboxAccountId])),
     );
-    const askBySource = new Map(facts.map((f) => [f.sourceId, earliestAskDue(f.facts)]));
+    const askBySource = new Map([...facts].map(([id, row]) => [id, earliestAskDue(row.facts)]));
     const byEmail = new Map<string, DueInputs>(
       mails.map((m) => [
         m.id,

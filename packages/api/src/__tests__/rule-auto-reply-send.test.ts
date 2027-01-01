@@ -99,6 +99,15 @@ function matches(row: Record<string, unknown>, where: Where): boolean {
 
 vi.mock("../db.js", () => ({
   prisma: {
+    // The bell (notify/bell-page.ts; bell-page-pg.test.ts proves the SQL): never as it was.
+    $queryRaw: vi.fn(async ({ text, values }: { text: string; values: unknown[] }) => {
+      expect(text).toContain(`n."type" <> $2 AND n."clearedAt" IS NULL`);
+      const [userId, hidden] = values;
+      const shown = store.rows.filter((r) => r.userId === userId && r.type !== hidden);
+      return shown
+        .filter((r) => !r.clearedAt)
+        .map((r) => ({ createdAt: new Date(), ...r, version: crypto.randomUUID() }));
+    }),
     notification: {
       create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         store.log.push("notification.create");

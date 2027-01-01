@@ -27,6 +27,7 @@ vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../mail/mail-actions.js", () => ({ executeMailAction }));
 
 import { sweepCodeMail, tidyCodes } from "../mail/auto-tidy-codes.js";
+import { clearMailTexts } from "../mail/mail-text-cache.js";
 
 const NOW = new Date("2026-12-24T12:00:00Z");
 const SINCE = new Date("2026-12-20T00:00:00Z");
@@ -38,6 +39,7 @@ const row = (id: string, subject: string, body = "") => ({
   subject,
   snippet: null,
   body,
+  updatedAt: NOW,
 });
 const facts = (sourceId: string, over: Record<string, unknown>) => ({
   sourceId,
@@ -66,6 +68,7 @@ const judged = (rows: unknown[]) =>
 const trashed = () => executeMailAction.mock.calls.flatMap(([input]) => input.emailIds);
 
 beforeEach(() => {
+  clearMailTexts();
   vi.unstubAllEnvs();
   vi.stubEnv("MAIL_AUTO_TIDY_ENABLED", "");
   for (const model of Object.values(db)) {
@@ -103,6 +106,27 @@ describe("code mail", () => {
       source: "AUTOMATION",
       tidied: { reason: "code" },
     });
+  });
+
+  it("reads the text of a mail once while it is unchanged, and not of one already moved", async () => {
+    const stays = row("stays", "Your verification code", "Open the app.");
+    db.emailMessage.findMany.mockResolvedValue([row("moved", "Your code: 123456"), stays]);
+    db.mailActionItem.findMany.mockResolvedValue([
+      { providerMessageId: "g-moved", restoredMessageId: null },
+    ]);
+    const textReads = () =>
+      db.emailMessage.findMany.mock.calls
+        .map(([args]) => args as { where: { id?: { in: string[] } }; select: { body?: boolean } })
+        .filter(({ select }) => select.body)
+        .map(({ where }) => where.id?.in);
+    for (let i = 0; i < 3; i += 1) expect(await tidyCodes("u1", SINCE, NOW)).toBe(0);
+    expect(textReads()).toEqual([["stays"]]);
+
+    db.emailMessage.findMany.mockResolvedValue([
+      { ...stays, body: "Your code is 654321", updatedAt: new Date(NOW.getTime() + 1) },
+    ]);
+    expect(await tidyCodes("u1", SINCE, NOW)).toBe(1);
+    expect(trashed()).toEqual(["stays"]);
   });
 
   it.each([

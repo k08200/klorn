@@ -40,29 +40,32 @@ vi.mock("../privacy/account-write-check.js", () => ({
   accountAllowsWork: async () => true,
   writeUnlessWiped: async () => true,
 }));
-vi.mock("../db.js", () => ({
-  prisma: {
-    userToken: { findFirst: async () => ({ id: "primary-token" }) },
-    linkedInboxAccount: { findMany: mocks.linkedInboxes },
-    sentMessage: { findMany: mocks.sentMessages },
-    analyticsEvent: { findMany: async () => [], create: async () => ({}) },
-    emailMessage: {
-      findMany: async (args: Args) => {
-        mocks.queries.push(args);
-        const keys = Object.keys(args.select ?? {}).join();
-        if (keys === "id") return [];
-        const byId = args.where.id;
-        const ids = typeof byId === "object" ? byId.in : undefined;
-        if (ids) return mocks.rows.filter(({ id }) => ids.includes(id));
-        if (args.where.threadId) return mocks.rows.filter(({ id }) => !byId || id === byId);
-        // The page query names none of these mails; the search for unread mail sees all.
-        return args.take === 26 ? [] : mocks.rows;
+vi.mock("../db.js", async () => {
+  const { servesMailTexts } = await import("./helpers/mail-texts.js");
+  return {
+    prisma: {
+      userToken: { findFirst: async () => ({ id: "primary-token" }) },
+      linkedInboxAccount: { findMany: mocks.linkedInboxes },
+      sentMessage: { findMany: mocks.sentMessages },
+      analyticsEvent: { findMany: async () => [], create: async () => ({}) },
+      emailMessage: {
+        findMany: servesMailTexts(async (args: Args) => {
+          mocks.queries.push(args);
+          const keys = Object.keys(args.select ?? {}).join();
+          if (keys === "id") return [];
+          const byId = args.where.id;
+          const ids = typeof byId === "object" ? byId.in : undefined;
+          if (ids) return mocks.rows.filter(({ id }) => ids.includes(id));
+          if (args.where.threadId) return mocks.rows.filter(({ id }) => !byId || id === byId);
+          // The page query names none of these mails; the search for unread mail sees all.
+          return args.take === 26 ? [] : mocks.rows;
+        }),
+        findFirst: async ({ where }: Args) => mocks.rows.find(({ id }) => id === where.id) ?? null,
+        updateMany: mocks.updateMany,
       },
-      findFirst: async ({ where }: Args) => mocks.rows.find(({ id }) => id === where.id) ?? null,
-      updateMany: mocks.updateMany,
     },
-  },
-}));
+  };
+});
 vi.mock("../user-timezone.js", () => ({ getUserTimeZone: async () => "America/Los_Angeles" }));
 vi.mock("../mail/sender-labels.js", () => ({ listSenderLabels: vi.fn() }));
 vi.mock("../mail/gmail.js", () => ({ resolveMailClient: async () => ({}) }));

@@ -56,7 +56,7 @@ vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 import { summarizeUnsummarizedEmails } from "../mail/email-summarize.js";
 
 beforeEach(() => {
-  findMany.mockClear();
+  findMany.mockReset().mockResolvedValue([]);
   update.mockClear();
   createCompletion.mockClear();
 });
@@ -74,9 +74,10 @@ describe("summarizeUnsummarizedEmails rescue", () => {
   });
 
   it("feeds the projected htmlBody text to the model for html-only rows", async () => {
-    findMany.mockResolvedValueOnce([
+    findMany.mockResolvedValue([
       {
         id: "e1",
+        updatedAt: new Date(),
         from: "a@b.c",
         subject: "Confirm",
         body: null,

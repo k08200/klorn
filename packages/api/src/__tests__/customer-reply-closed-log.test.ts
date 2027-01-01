@@ -11,25 +11,30 @@ const mocks = vi.hoisted(() => ({
   message: vi.fn(),
 }));
 
-vi.mock("../db.js", () => ({
-  prisma: {
-    userToken: { findFirst: async () => (mocks.provider === "GOOGLE" ? { id: "token" } : null) },
-    linkedInboxAccount: {
-      findMany: async () =>
-        mocks.provider === "GOOGLE" ? [] : [{ id: "imap-box", provider: mocks.provider }],
+vi.mock("../db.js", async () => {
+  const { servesMailTexts } = await import("./helpers/mail-texts.js");
+  return {
+    prisma: {
+      userToken: { findFirst: async () => (mocks.provider === "GOOGLE" ? { id: "token" } : null) },
+      linkedInboxAccount: {
+        findMany: async () =>
+          mocks.provider === "GOOGLE" ? [] : [{ id: "imap-box", provider: mocks.provider }],
+      },
+      sentMessage: { findMany: async () => mocks.sentMail },
+      emailMessage: {
+        findMany: servesMailTexts(
+          async (args: { select?: object; where?: { gmailQuoteManualDueAt?: unknown } }) =>
+            Object.keys(args.select ?? {}).join() === "id" || args.where?.gmailQuoteManualDueAt
+              ? []
+              : mocks.rows,
+        ),
+        findFirst: async () => mocks.rows[0] ?? null,
+        updateMany: mocks.updateMany,
+        updateManyAndReturn: mocks.updateManyAndReturn,
+      },
     },
-    sentMessage: { findMany: async () => mocks.sentMail },
-    emailMessage: {
-      findMany: async (args: { select?: object; where?: { gmailQuoteManualDueAt?: unknown } }) =>
-        Object.keys(args.select ?? {}).join() === "id" || args.where?.gmailQuoteManualDueAt
-          ? []
-          : mocks.rows,
-      findFirst: async () => mocks.rows[0] ?? null,
-      updateMany: mocks.updateMany,
-      updateManyAndReturn: mocks.updateManyAndReturn,
-    },
-  },
-}));
+  };
+});
 vi.mock("../privacy/account-write-check.js", () => ({
   writeUnlessWiped: async (_user: string, _since: Date, write: (tx: object) => unknown) =>
     write({ analyticsEvent: { createMany: mocks.createMany } }),

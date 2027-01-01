@@ -84,6 +84,8 @@ vi.mock("../db.js", () => {
       findFirst: vi.fn(async () => null),
       updateMany: vi.fn(async () => ({ count: 0 })),
     },
+    // No kept row has changed (kept-rows.ts).
+    $queryRaw: async () => [],
     userToken: {
       findFirst: vi.fn(async () => ({
         id: "t1",

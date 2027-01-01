@@ -58,6 +58,7 @@ import type { ImapProviderConfig } from "./imap-providers.js";
 import { liveUidValidity } from "./imap-uidvalidity.js";
 import { classifyVerifyFailure, type VerifyFailure } from "./imap-verify-failure.js";
 import { MAX_STORED_BODY_CHARS, snippetFromBody } from "./stored-mail-text.js";
+import type { StoredMail } from "./stored-mails.js";
 
 interface VerifyArgs {
   provider: ImapProviderConfig;
@@ -311,7 +312,11 @@ async function attachmentsOf(
  * One message whose body was not downloaded: its row already has it, so only the
  * flags and the envelope's backfills are written. A row deleted meanwhile stays gone.
  */
-async function resyncListed(args: SyncArgs, msg: ImapFetchMessage): Promise<void> {
+async function resyncListed(
+  args: SyncArgs,
+  msg: ImapFetchMessage,
+  stored: StoredMail,
+): Promise<void> {
   const listed = { uid: msg.uid, envelope: msg.envelope, flags: msg.flags };
   const [email, options] = toPersistCall(
     args,
@@ -320,7 +325,7 @@ async function resyncListed(args: SyncArgs, msg: ImapFetchMessage): Promise<void
     [],
     false,
   );
-  await resyncStoredEmail(args.userId, email, options);
+  await resyncStoredEmail(args.userId, email, { ...options, stored });
 }
 
 /** One downloaded message, through the shared persist path. True when it is a new row. */
@@ -454,9 +459,10 @@ export async function syncImapInbox(args: SyncArgs): Promise<SyncResult> {
 
       // Read and star changes first, while the listed flags are fresh.
       for (const msg of listed) {
-        if (!flagsOnly.has(msg.uid)) continue;
+        const stored = flagsOnly.get(msg.uid);
+        if (!stored) continue;
         await persistOne(msg.uid, async () => {
-          await resyncListed(args, msg);
+          await resyncListed(args, msg, stored);
           return false;
         });
       }

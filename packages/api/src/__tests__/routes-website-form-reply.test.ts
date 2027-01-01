@@ -20,11 +20,12 @@ vi.mock("../auth.js", () => ({
   getUserId: () => "user-1",
   resolveEffectiveJwtSecret: () => "test-secret",
 }));
-vi.mock("../db.js", () => {
+vi.mock("../db.js", async () => {
+  const { servesMailTexts } = await import("./helpers/mail-texts.js");
   const prisma = {
     emailMessage: {
       findFirst: mocks.findFirst,
-      findMany: mocks.findMany,
+      findMany: servesMailTexts(mocks.findMany),
       updateMany: async () => ({ count: 1 }),
     },
     sentMessage: { upsert: async () => ({}) },
