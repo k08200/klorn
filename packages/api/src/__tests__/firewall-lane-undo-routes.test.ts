@@ -27,7 +27,7 @@ vi.mock("../billing/entitlement-guard.js", () => ({ requireAppAccess: vi.fn(asyn
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../mail/activity-sync.js", () => ({ ensureRecentMailSync: vi.fn(async () => {}) }));
 vi.mock("../mail/gmail.js", () => ({ ensureFreshGmailWatch: vi.fn(async () => {}) }));
-vi.mock("../learning/trust-score.js", () => ({ readTrustScores: vi.fn(async () => new Map()) }));
+vi.mock("../learning/trust-score.js", () => ({ readTrustRows: vi.fn(async () => new Map()) }));
 
 const { firewallRoutes } = await import("../routes/firewall.js");
 

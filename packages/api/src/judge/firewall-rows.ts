@@ -9,7 +9,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { keptAnswer, rowsVersion } from "../kept-answers.js";
-import { readTrustScores, type TrustScoreResult } from "../learning/trust-score.js";
+import { readTrustRows, type TrustScoreRow } from "../learning/trust-score.js";
 import {
   accountFactsSelect,
   attachmentLookupWhere,
@@ -90,7 +90,7 @@ export interface FirewallRows {
   /** null: could not be read, as for the other nullable parts. */
   linkedAccounts: Map<string, LinkedAccountFact> | null;
   withAttachment: Set<string> | null;
-  trust: Map<string, TrustScoreResult>;
+  trust: Map<string, TrustScoreRow>;
   /** Mails sent to an address. */
   replied: Map<string, number> | null;
   companyDomains: string[];
@@ -288,7 +288,7 @@ async function load(
         });
         return new Set(groups.map((g) => g.emailId));
       }),
-      orElse("trust", new Map<string, TrustScoreResult>(), () => readTrustScores(userId, senders)),
+      orElse("trust", new Map<string, TrustScoreRow>(), () => readTrustRows(userId, senders)),
       // Reply history of the senders ("replied N times" / "first contact"). null
       // also nulls repliedCount: rowSignalFor treats a missing fact as no claim.
       orElse("rowSignals", null, async () => {
