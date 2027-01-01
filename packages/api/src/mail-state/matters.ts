@@ -494,7 +494,6 @@ const KEPT_FOR_UNDO = [
   "laterUntil",
   "pending",
   "movedTo",
-  "movedReason",
 ] as const;
 
 async function matterOfMail(
@@ -544,20 +543,6 @@ async function matterOfMail(
   return matter;
 }
 
-/** What a move of this matter teaches: its situation and the signs of its last mail. */
-async function taughtBy(userId: string, matter: MailMatter): Promise<string | null> {
-  // The reason is that of the mail before, until the new one was read.
-  if (matter.pending) return null;
-  // Moved again: about the same mail, and the later word counts.
-  const before = matter.source === "user" ? unpackLesson(matter.movedReason) : null;
-  if (before) return packLesson(before.kind, Date.now(), before.signs);
-  const mail = await prisma.emailMessage.findFirst({
-    where: { id: matter.lastEmailId, userId },
-    select: { fromAddress: true, subject: true, body: true, snippet: true },
-  });
-  return mail ? lessonOf(userId, matter.reason, mail) : null;
-}
-
 export type MoveResult = { ok: true; undoToken: string | null } | { ok: false };
 
 /**
@@ -584,16 +569,24 @@ export async function moveMatter(
     stays = !late;
   }
   // The mail itself is only read for a move that teaches: a move is the user's, whatever it says.
-  const lesson = learn ? await taughtBy(userId, matter) : null;
+  // The reason is that of the mail before, until the new one was read.
+  const lesson =
+    learn && !matter.pending && "state" in to
+      ? await lessonOf(userId, matter.lastEmailId, matter.reason)
+      : null;
   // Left where it is, it changes nothing; said of it in an answer, it teaches all the same.
   if (stays && (!lesson || matter.source === "user")) return { ok: true, undoToken: null };
   const undoToken = randomUUID();
-  const undo = Object.fromEntries(KEPT_FOR_UNDO.map((name) => [name, matter[name]]));
+  const lessonId = lesson && randomUUID();
+  const undo = {
+    ...Object.fromEntries(KEPT_FOR_UNDO.map((name) => [name, matter[name]])),
+    lessonId,
+  };
   const moved =
     "laterUntil" in to
       ? { laterUntil: to.laterUntil }
       : stays
-        ? { source: "user", reason: "said", movedTo: to.state, movedReason: lesson }
+        ? { source: "user", reason: "said", movedTo: to.state }
         : {
             state: to.state,
             source: "user",
@@ -602,11 +595,17 @@ export async function moveMatter(
             comesBackAt: null,
             pending: false,
             ...(to.state === "mine" ? {} : { dueAt: null }),
-            ...(lesson ? { movedTo: to.state, movedReason: lesson } : {}),
+            ...(lesson ? { movedTo: to.state } : {}),
           };
-  const { count } = await prisma.mailMatter.updateMany({
-    where: { id: matter.id, userId, updatedAt: matter.updatedAt },
-    data: { ...moved, undo: undo as Prisma.InputJsonValue, undoToken },
+  const count = await prisma.$transaction(async (tx) => {
+    const done = await tx.mailMatter.updateMany({
+      where: { id: matter.id, userId, updatedAt: matter.updatedAt },
+      data: { ...moved, undo: undo as Prisma.InputJsonValue, undoToken },
+    });
+    if (done.count > 0 && lesson && lessonId && "state" in to) {
+      await tx.mailStateLesson.create({ data: { ...lesson, id: lessonId, state: to.state } });
+    }
+    return done.count;
   });
   if (count > 0) return { ok: true, undoToken };
   // Something else changed it in the same moment: look again, once.
@@ -631,10 +630,12 @@ export async function undoMove(userId: string, emailId: string, token?: string):
       laterUntil: day(kept.laterUntil),
       pending: kept.pending === true,
       movedTo: (kept.movedTo as string | null) ?? null,
-      movedReason: (kept.movedReason as string | null) ?? null,
       undo: Prisma.DbNull,
       undoToken: null,
     },
   });
+  if (count > 0 && typeof kept.lessonId === "string") {
+    await prisma.mailStateLesson.deleteMany({ where: { id: kept.lessonId, userId } });
+  }
   return count > 0;
 }

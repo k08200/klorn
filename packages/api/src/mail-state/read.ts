@@ -17,6 +17,7 @@ import { withStatementTimeout } from "../db-statement-timeout.js";
 import { type InboxScope, inboxSql, listFiltersSql } from "../judge/email-lanes.js";
 import { wordsStateHour } from "../judge/v3/due-clock.js";
 import { getUserTimeZone } from "../user-timezone.js";
+import { parseLearnedReason } from "./learning.js";
 import { threadKeyOf } from "./matters.js";
 import { sentOnlySql } from "./sent-only.js";
 import { isDoubt } from "./settle.js";
@@ -210,6 +211,7 @@ export function infoOf(
     caution: matter.reason === "caution",
     source: matter.source as MailStateSource,
     ...(mine && isDoubt(matter.reason) ? { ask: true as const } : {}),
+    ...(state !== "later" && parseLearnedReason(matter.reason) ? { learned: true as const } : {}),
     ...(pile ? { pile } : {}),
     mails,
   };

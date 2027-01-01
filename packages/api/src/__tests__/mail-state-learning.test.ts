@@ -4,14 +4,16 @@ import {
   type JudgedMail,
   kindOf,
   type Lesson,
+  type Level,
   learnedFor,
   learnedReason,
-  packLesson,
+  packSigns,
   parseLearnedReason,
   type Signs,
+  type Stop,
   signsOf,
   toAsk,
-  unpackLesson,
+  unpackSigns,
 } from "../mail-state/learning.js";
 import { learnedLine, questionFor } from "../mail-state/learning-words.js";
 import { whyLine } from "../mail-state/why.js";
@@ -35,6 +37,7 @@ const mail = (over: Partial<JudgedMail> = {}): JudgedMail => ({
   senderCheck: "pass",
   ring: false,
   open: false,
+  guarded: false,
   ...over,
 });
 const to = (over: Partial<JudgedMail>, lessons: Lesson[]) =>
@@ -106,9 +109,66 @@ describe("what the user's own moves teach", () => {
 
   it("closing what was theirs to do does not say that it was nothing to do", () => {
     expect(to({}, [lesson({ state: "done" }), lesson({ state: "done" })])).toBeNull();
-    expect(to({ state: "see" }, [lesson({ state: "done" })])).toBe("done");
-    expect(to({ state: "see", senderCheck: "none" }, [lesson({ state: "done" })])).toBeNull();
+    const twice = [lesson({ state: "done" }), lesson({ state: "done" })];
+    expect(to({ state: "see" }, twice)).toBe("done");
+    expect(to({ state: "see", senderCheck: "none" }, twice)).toBeNull();
     expect(to({ state: "see" }, [lesson({ state: "waiting" })])).toBeNull();
+  });
+
+  it("done takes twice as much as any other place, at every point", () => {
+    const done = (n: number, address = (i: number) => `${i}@shop.example`) =>
+      Array.from({ length: n }, (_, i) => lesson({ state: "done", address: address(i) }));
+    const see = { state: "see" } as const;
+    expect(
+      to(
+        see,
+        done(1, () => "news@shop.example"),
+      ),
+    ).toBeNull();
+    expect(to(see, done(3))).toBeNull();
+    expect(to(see, done(4))).toBe("done");
+    expect(
+      to(
+        see,
+        done(5, (i) => `a@shop${i}.example`),
+      ),
+    ).toBeNull();
+    expect(
+      to(
+        see,
+        done(6, (i) => `a@shop${i}.example`),
+      ),
+    ).toBe("done");
+  });
+
+  it("codes, changed accounts and look-alike addresses are never put aside", () => {
+    expect(to({ guarded: true }, [lesson(), lesson()])).toBeNull();
+    expect(to({ guarded: true, state: "see" }, [lesson({ state: "mine" })])).toBe("mine");
+  });
+
+  it("after a no a lesson never starts by itself again", () => {
+    const ended = (level: Level, over = {}): Stop => ({
+      level,
+      address: "news@shop.example",
+      kind: "s79",
+      state: "see",
+      ...over,
+    });
+    const find = (stop: Stop, lessons: Lesson[], over: Partial<JudgedMail> = {}) =>
+      learnedFor(mail(over), lessons, NOW, [stop])?.state ?? null;
+    const many = Array.from({ length: 9 }, () => lesson());
+    expect(find(ended("address"), many)).toBeNull();
+    // Nor by way of the company or of everybody, while others keep what they have.
+    const others = ["a", "b", "c"].map((name) => lesson({ address: `x@${name}.example` }));
+    expect(find(ended("address"), others)).toBeNull();
+    expect(find(ended("address"), others, { address: "y@new.example" })).toBe("see");
+    expect(find(ended("everybody"), others, { address: "y@new.example" })).toBeNull();
+    expect(find(ended("everybody"), others, { address: "x@a.example" })).toBe("see");
+    expect(find(ended("company"), [lesson({ address: "b@shop.example" }), ...many])).toBe("see");
+    // Another kind, and another place, are other lessons.
+    expect(find(ended("address", { kind: "s31" }), many)).toBe("see");
+    const back = [lesson({ state: "mine" })];
+    expect(find(ended("address"), back, { state: "see" })).toBe("mine");
   });
 
   it("an undecided mail: after two answers, and for that address only", () => {
@@ -125,14 +185,8 @@ describe("what the user's own moves teach", () => {
 });
 
 describe("what is kept and said", () => {
-  it("a lesson fits its column and comes back whole", () => {
-    const signs = { asks: true, money: false, day: true, knows: true };
-    for (const kind of ["s84", "unsure"]) {
-      const packed = packLesson(kind, NOW, signs);
-      expect(packed.length).toBeLessThanOrEqual(24);
-      expect(unpackLesson(packed)).toEqual({ kind, at: NOW, signs });
-    }
-    for (const bad of [null, "s79", "closed", "s79|zz|9"]) expect(unpackLesson(bad)).toBeNull();
+  it("the signs of a lesson come back whole", () => {
+    for (let bits = 0; bits < 16; bits += 1) expect(packSigns(unpackSigns(bits))).toBe(bits);
   });
 
   it("a learned reason keeps the kind and says why in three languages", () => {

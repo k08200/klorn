@@ -162,6 +162,8 @@ export async function purgeUserData(tx: PurgeTx, userId: string): Promise<void> 
   // MailMatter: the state of each conversation, with words of the mail.
   await tx.mailMatterThread.deleteMany(scope);
   await tx.mailMatter.deleteMany(scope);
+  // MailStateLesson: what the user's own moves taught, with the senders' addresses.
+  await tx.mailStateLesson.deleteMany(scope);
   // KeptCoupon: coupons read from the user's mail, codes included.
   await tx.keptCoupon.deleteMany(scope);
   await tx.keptBill.deleteMany(scope);

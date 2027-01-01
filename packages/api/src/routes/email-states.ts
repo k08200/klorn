@@ -4,7 +4,12 @@
  * The list and the reader take `state` on their own routes (email.ts, email-lanes.ts).
  */
 
-import type { MailState, MailStateCountsResponse, MailStateMoveResponse } from "@klorn/contract";
+import type {
+  LearnedThingsResponse,
+  MailState,
+  MailStateCountsResponse,
+  MailStateMoveResponse,
+} from "@klorn/contract";
 import type { FastifyInstance } from "fastify";
 import { getUserId } from "../auth.js";
 import { FOUR_STATES_FLAGS, fourStatesLive } from "../config.js";
@@ -12,6 +17,12 @@ import { prisma } from "../db.js";
 import { resolveInboxScope } from "../judge/email-lanes.js";
 import { startBackfill } from "../mail-state/backfill.js";
 import { attentionFollows } from "../mail-state/handled.js";
+import {
+  forgetLearned,
+  learnAgain,
+  learnedThings,
+  takeBackLearned,
+} from "../mail-state/learned.js";
 import { isSentId, moveMatter, undoMove } from "../mail-state/matters.js";
 import { readStates, stateInfoFor } from "../mail-state/read.js";
 import { sentMatterOf } from "../mail-state/sent-only.js";
@@ -50,6 +61,16 @@ const undoBodySchema = {
   required: ["undoToken"],
   additionalProperties: false,
   properties: { undoToken: { type: "string", format: "uuid" } },
+} as const;
+
+const learnedBodySchema = {
+  type: "object",
+  required: ["address", "kind"],
+  additionalProperties: false,
+  properties: {
+    address: { type: "string", minLength: 1, maxLength: 320 },
+    kind: { type: "string", pattern: "^(?:s\\d{1,3}|unsure)$" },
+  },
 } as const;
 
 const COUNTS_RATE_LIMIT = { max: 120, timeWindow: "1 minute" } as const;
@@ -118,6 +139,67 @@ export function registerEmailStateRoutes(app: FastifyInstance) {
       const info = (await stateInfoFor(userId, [mail], language)).get(id);
       if (!info) return reply.code(404).send({ error: "Email not found" } as never);
       return { ok: true, info, undoToken: moved.undoToken };
+    },
+  );
+
+  app.get(
+    "/states/learned",
+    {
+      onRequest: dark,
+      preHandler: closed,
+      schema: { querystring: langQuerySchema },
+      config: { rateLimit: COUNTS_RATE_LIMIT },
+    },
+    async (request, reply): Promise<LearnedThingsResponse> => {
+      const userId = getUserId(request);
+      const language = await readerLanguageFor(request, reply, userId);
+      return { things: await learnedThings(userId, language) };
+    },
+  );
+
+  for (const [path, change] of [
+    ["forget", forgetLearned],
+    ["restore", learnAgain],
+  ] as const) {
+    app.post(
+      `/states/learned/${path}`,
+      {
+        onRequest: dark,
+        preHandler: closed,
+        schema: { body: learnedBodySchema },
+        config: { rateLimit: MOVE_RATE_LIMIT },
+      },
+      async (request, reply) => {
+        const which = request.body as { address: string; kind: string };
+        if (await change(getUserId(request), which)) return { ok: true };
+        return reply.code(404).send({ error: "Nothing like that was learned." });
+      },
+    );
+  }
+
+  app.post(
+    "/:id/state/not-this",
+    {
+      onRequest: dark,
+      preHandler: closed,
+      schema: { params: paramsSchema, querystring: langQuerySchema },
+      config: { rateLimit: MOVE_RATE_LIMIT },
+    },
+    async (request, reply): Promise<MailStateMoveResponse> => {
+      const userId = getUserId(request);
+      const { id } = request.params as { id: string };
+      const mail = await mailOf(userId, id);
+      if (!mail) return reply.code(404).send({ error: "Email not found" } as never);
+      if (!(await takeBackLearned(userId, id))) {
+        return reply.code(409).send({ error: "No earlier move placed this mail." } as never);
+      }
+      const language = await readerLanguageFor(request, reply, userId);
+      const info = (await stateInfoFor(userId, [mail], language)).get(id);
+      if (!info) return reply.code(404).send({ error: "Email not found" } as never);
+      if (info.state === "mine" || info.state === "see") {
+        await attentionFollows(userId, id, info.state);
+      }
+      return { ok: true, info, undoToken: null };
     },
   );
 

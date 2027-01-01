@@ -107,6 +107,7 @@ export const FENCED_MODELS = [
   // The four states: a mail read during a wipe must not re-create its matter.
   "MailMatter",
   "MailMatterThread",
+  "MailStateLesson",
   // Kept coupons: a mail read during a wipe must not re-create the row.
   "KeptCoupon",
   "KeptBill",

@@ -6,7 +6,9 @@
  * word at the nearest point holds, and a sign that parts the mails it had right from the one it
  * had wrong (asks something, names money, names a day, comes from somebody the person writes to)
  * makes two rules of one. What holds at one sender says nothing of the others, until it was seen
- * at the same company twice, or at three companies.
+ * at the same company twice, or at three companies. "Done" takes twice as much.
+ *
+ * A no to what was learned stops it for good: it never starts by itself again.
  *
  * What nothing here moves: a warning, mail that rings, `waiting` (a fact: who wrote last), and a
  * matter that is still open with the person. Mail about safety or money never leaves sight, and
@@ -40,9 +42,19 @@ export interface JudgedMail {
   ring: boolean;
   /** An earlier mail of this matter is still the person's to do. */
   open: boolean;
+  /** A sign-in code, a changed bank account, or an address made to look like a known one. */
+  guarded: boolean;
 }
 
 export type Level = "address" | "company" | "everybody";
+/** The user's no to what was learned, at the sender, the company or for everybody. */
+export interface Stop {
+  level: Level;
+  address: string;
+  kind: string;
+  state: MailState;
+}
+
 export interface Learned {
   state: "mine" | "see" | "done";
   level: Level;
@@ -100,6 +112,31 @@ const POINTS = [
   { level: "company", need: 2, houses: 1 },
   { level: "everybody", need: 3, houses: 3 },
 ] as const;
+/** "Done" is the quietest: it takes twice as much as any other place. */
+const weightOf = (state: MailState): number => (state === "done" ? 2 : 1);
+const WIDTH: Readonly<Record<Level, number>> = { address: 0, company: 1, everybody: 2 };
+
+/** Whether a no of the user's stands against this state for this mail at this point. */
+const stopped = (
+  stops: readonly Stop[],
+  mail: { address: string; kind: string },
+  state: MailState,
+  level: Level,
+): boolean =>
+  stops.some(
+    (stop) =>
+      stop.kind === mail.kind &&
+      stop.state === state &&
+      WIDTH[stop.level] <= WIDTH[level] &&
+      (stop.level === "everybody" ||
+        (stop.level === "address"
+          ? stop.address === mail.address
+          : companyOf(stop.address) === companyOf(mail.address))),
+  );
+
+/** The lessons that still count: none the user has said no to at its own sender. */
+export const standing = <T extends Lesson>(lessons: readonly T[], stops: readonly Stop[]): T[] =>
+  lessons.filter((one) => !stopped(stops, one, one.state, "address"));
 
 function saysAt(
   point: (typeof POINTS)[number],
@@ -121,12 +158,13 @@ function saysAt(
   const sure = statesOf(group) === 1;
   // At a company or for everybody, moves that go both ways say nothing.
   if (!sure && point.level !== "address") return null;
-  if (group.length < point.need) return null;
+  const need = point.need * weightOf(last.state);
+  if (group.length < need) return null;
   if (new Set(group.map(({ address }) => companyOf(address))).size < point.houses) return null;
   const weight = group
     .filter(({ state }) => state === last.state)
     .reduce((sum, { at }) => sum + 0.5 ** ((now - at) / HALF_LIFE_MS), 0);
-  if (weight < point.need / 4) return null;
+  if (weight < need / 4) return null;
   return {
     state: last.state as Learned["state"],
     level: point.level,
@@ -138,12 +176,12 @@ function saysAt(
 
 /** Whether what was learned may take this mail further out of sight than the standard has it. */
 function mayQuiet(mail: JudgedMail, found: NonNullable<ReturnType<typeof saysAt>>): boolean {
-  if (mail.open || NEVER_HIDDEN.has(mail.kind)) return false;
+  if (mail.open || mail.guarded || NEVER_HIDDEN.has(mail.kind)) return false;
   if (mail.signs.knows && (found.level !== "address" || found.state === "done")) return false;
   // As settle.ts: nothing of a sender that was not checked is finished.
   if (found.state === "done" && mail.senderCheck !== "pass") return false;
   const same = found.group.filter(({ state }) => state === found.state);
-  const need = mail.kind === "unsure" ? 2 : 1;
+  const need = (mail.kind === "unsure" ? 2 : 1) * weightOf(found.state);
   const lastTwo = found.group.slice(-2).every(({ state }) => state === found.state);
   if (same.length < need || (!found.sure && !lastTwo)) return false;
   // It asks, names money or a day, and none of the mails moved before did: not the same mail.
@@ -157,10 +195,11 @@ export function learnedFor(
   mail: JudgedMail,
   lessons: readonly Lesson[],
   now: number,
+  stops: readonly Stop[] = [],
 ): Learned | null {
   if (!teaches(mail.kind) || mail.senderCheck === "fail") return null;
   if (mail.ring || mail.state === "waiting") return null;
-  const own = lessons
+  const own = standing(lessons, stops)
     .filter(
       ({ kind, state, at }) =>
         kind === mail.kind &&
@@ -174,7 +213,7 @@ export function learnedFor(
   const points = mail.kind === "unsure" ? POINTS.slice(0, 1) : POINTS;
   for (const point of points) {
     const found = saysAt(point, own, mail, now);
-    if (!found) continue;
+    if (!found || stopped(stops, mail, found.state, point.level)) continue;
     if (found.state === mail.state) return null;
     if (RANK[found.state] < RANK[mail.state] && !mayQuiet(mail, found)) return null;
     return { state: found.state, level: found.level, sign: found.sign };
@@ -200,23 +239,15 @@ export function toAsk<T extends { address: string }>(
     .slice(0, Math.max(0, ASKS_A_DAY - askedToday));
 }
 
-/** What a move keeps of the mail it was about, in the 24 characters of `movedReason`. */
-export function packLesson(kind: string, at: number, signs: Signs): string {
-  const bits = SIGNS.reduce((sum, sign, i) => sum + (signs[sign] ? 2 ** i : 0), 0);
-  return `${kind}|${at.toString(36)}|${bits.toString(36)}`;
-}
+/** The signs in one number, as a lesson keeps them. */
+export const packSigns = (signs: Signs): number =>
+  SIGNS.reduce((sum, sign, i) => sum + (signs[sign] ? 2 ** i : 0), 0);
 
-export function unpackLesson(
-  packed: string | null,
-): { kind: string; at: number; signs: Signs } | null {
-  const [, kind, at, bits] = packed?.match(/^(s\d+|unsure)\|([0-9a-z]{6,9})\|([0-9a-f])$/) ?? [];
-  if (!kind || !at || !bits) return null;
-  const sum = Number.parseInt(bits, 36);
-  const signs = Object.fromEntries(
-    SIGNS.map((sign, i) => [sign, (sum & (2 ** i)) !== 0]),
-  ) as Record<Sign, boolean>;
-  return { kind, at: Number.parseInt(at, 36), signs };
-}
+export const unpackSigns = (packed: number): Signs =>
+  Object.fromEntries(SIGNS.map((sign, i) => [sign, (packed & (2 ** i)) !== 0])) as Record<
+    Sign,
+    boolean
+  >;
 
 const LEVEL_LETTER = { address: "a", company: "c", everybody: "e" } as const;
 const SIGN_LETTER = { asks: "q", money: "m", day: "d", knows: "k" } as const;
@@ -239,6 +270,9 @@ export function parseLearnedReason(
   };
 }
 
+/** Not read, or read as finished while something in the mail speaks against it. */
+const DOUBTS = new Set(["unread", "left", "doubt"]);
+
 /** The situation behind a reason, learned or not. */
 export const kindOf = (reason: string): string =>
-  parseLearnedReason(reason)?.kind ?? (reason === "unread" ? "unsure" : reason);
+  parseLearnedReason(reason)?.kind ?? (DOUBTS.has(reason) ? "unsure" : reason);

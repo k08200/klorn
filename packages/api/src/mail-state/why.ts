@@ -365,6 +365,11 @@ const WHY: Readonly<Record<string, Words>> = {
   },
   later: { ko: "나중에 다시 보여 드려요", en: "Comes back later", zh: "稍后再提醒你" },
   delivered: { ko: "배송이 끝났어요", en: "Delivered", zh: "已送达" },
+  doubt: {
+    ko: "끝난 일 같은데, 아직 남은 일이 있어 보여요",
+    en: "It reads as finished, but something still seems open",
+    zh: "看起来已经结束，但好像还有没做完的事",
+  },
   left: {
     ko: "아직 하실 일이 남아 있어요",
     en: "Something is still left for you to do",

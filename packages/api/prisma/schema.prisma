@@ -219,6 +219,7 @@ model User {
   keptCoupons                KeptCoupon[]
   mailMatters                MailMatter[]
   mailMatterThreads          MailMatterThread[]
+  mailStateLessons           MailStateLesson[]
   keptBills                  KeptBill[]
   profilePhoto               ProfilePhoto?
 }
@@ -1134,9 +1135,8 @@ model MailMatter {
   /// Its last mail still has to be read by the model, and how often that failed.
   pending              Boolean   @default(false)
   tries                Int       @default(0)
-  /// Where the user put it by hand, and the reason it had then: what later mail learns from.
+  /// Where the user put it by hand.
   movedTo              String?   @db.VarChar(8)
-  movedReason          String?   @db.VarChar(24)
   /// The columns the last hand move replaced, for its undo.
   undo                 Json?
   undoToken            String?
@@ -1148,6 +1148,27 @@ model MailMatter {
 
   @@index([userId, state, lastMailAt])
   @@index([userId, address])
+}
+
+/// What one move by hand teaches about later mail (mail-state/learned.ts), or, with `stops`,
+/// the user's no to what was learned: it then never starts by itself again.
+model MailStateLesson {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The mail that was moved; the last move of one mail counts. Null on a stop.
+  emailId   String?
+  address   String
+  /// The situation ("s79") or "unsure".
+  kind      String   @db.VarChar(8)
+  state     String   @db.VarChar(8)
+  /// What the mail had: asks, money, a day, a known sender (learning.ts SIGNS), as bits.
+  signs     Int      @default(0) @db.SmallInt
+  /// address | company | everybody: where the lesson ended, seen from `address`.
+  stops     String?  @db.VarChar(9)
+  createdAt DateTime @default(now())
+
+  @@index([userId, kind, createdAt])
 }
 
 /// The conversations of a matter. threadKey = account id, ":", provider thread id

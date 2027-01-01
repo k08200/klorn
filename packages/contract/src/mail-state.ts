@@ -39,9 +39,11 @@ export interface MailStateInfo {
   source: MailStateSource;
   /**
    * Klorn could not decide and asks the owner once. The answer is an ordinary move, `mine`
-   * included: it is stored with what was in doubt (MailMatter.movedTo, movedReason).
+   * included, and teaches where the next one like it belongs.
    */
   ask?: true;
+  /** Placed here by the user's earlier moves: `POST /api/email/:id/state/not-this` ends that. */
+  learned?: true;
   /** Mail of which a list shows one line for all: adverts, and parcels on their way. */
   pile?: "ads" | "parcels";
   /** How many mails the matter holds. */
@@ -60,6 +62,24 @@ export interface SentMatter {
   /** "primary" or a linked inbox id. */
   inbox: string;
   mailState: MailStateInfo;
+}
+
+/** One thing the user's own moves taught, as Settings lists it. */
+export interface LearnedThing {
+  address: string;
+  /** With `address`, what `POST /api/email/states/learned/forget` and `/restore` take. */
+  kind: string;
+  /** What kind of mail it is about, in the reader's language. */
+  about: string | null;
+  /** Where such mail now goes. */
+  state: MailState;
+  /** ISO. */
+  at: string;
+}
+
+/** `GET /api/email/states/learned` */
+export interface LearnedThingsResponse {
+  things: LearnedThing[];
 }
 
 /** What a list and a search can be asked for: one state, or `all` mail whatever its state. */

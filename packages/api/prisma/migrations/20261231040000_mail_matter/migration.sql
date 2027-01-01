@@ -1,7 +1,7 @@
 -- The four states of a matter (src/mail-state/, FOUR_STATES_ENABLED): whose move it is,
--- and which conversations belong to it.
+-- which conversations belong to it, and what the user's own moves teach.
 --
--- EXPAND ONLY: two new empty tables with their indexes. Safe to apply ahead of the code:
+-- EXPAND ONLY: three new empty tables with their indexes. Safe to apply ahead of the code:
 -- the previous release never reads or writes them. lock_timeout covers the short lock each
 -- foreign key takes on "User".
 -- Rollback: revert the code; the tables can stay.
@@ -34,7 +34,6 @@ CREATE TABLE "MailMatter" (
     "pending" BOOLEAN NOT NULL DEFAULT false,
     "tries" INTEGER NOT NULL DEFAULT 0,
     "movedTo" VARCHAR(8),
-    "movedReason" VARCHAR(24),
     "undo" JSONB,
     "undoToken" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -83,3 +82,30 @@ CREATE POLICY "MailMatterThread_tenant_isolation" ON "MailMatterThread" USING ("
 CREATE POLICY "MailMatterThread_system_bypass" ON "MailMatterThread" USING (current_setting('app.bypass_rls', true) = 'on');
 
 CREATE TRIGGER "MailMatterThread_data_wipe_fence" BEFORE INSERT ON "MailMatterThread" FOR EACH ROW EXECUTE FUNCTION public.klorn_data_wipe_fence();
+
+-- CreateTable
+CREATE TABLE "MailStateLesson" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "emailId" TEXT,
+    "address" TEXT NOT NULL,
+    "kind" VARCHAR(8) NOT NULL,
+    "state" VARCHAR(8) NOT NULL,
+    "signs" SMALLINT NOT NULL DEFAULT 0,
+    "stops" VARCHAR(9),
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "MailStateLesson_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE INDEX "MailStateLesson_userId_kind_createdAt_idx" ON "MailStateLesson"("userId", "kind", "createdAt");
+
+-- AddForeignKey
+ALTER TABLE "MailStateLesson" ADD CONSTRAINT "MailStateLesson_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "MailStateLesson" ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "MailStateLesson_tenant_isolation" ON "MailStateLesson" USING ("userId" = current_setting('app.current_user_id', true));
+CREATE POLICY "MailStateLesson_system_bypass" ON "MailStateLesson" USING (current_setting('app.bypass_rls', true) = 'on');
+
+CREATE TRIGGER "MailStateLesson_data_wipe_fence" BEFORE INSERT ON "MailStateLesson" FOR EACH ROW EXECUTE FUNCTION public.klorn_data_wipe_fence();

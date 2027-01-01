@@ -18,7 +18,7 @@ import { isSuspectedFraud } from "../mail/suspected-fraud.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { certainState } from "./certain.js";
 import { endsByWord, type Finding } from "./finished.js";
-import { withLearned, withRule } from "./learned.js";
+import { mayAsk, withLearned, withRule } from "./learned.js";
 import { applyReading, arrive } from "./matters.js";
 import { HISTORY_MAILS, OPEN_MATTERS, type StateInput } from "./prompt.js";
 import { referenceNumbers } from "./refs.js";
@@ -91,6 +91,10 @@ export async function settleMatter(
   // What was read of the mail itself asks something of the user by a day still ahead.
   if (closes && ask?.dueAt && ask.dueAt > mail.receivedAt) {
     final = { state: "mine", reason: "left", ring: false };
+  }
+  // Read as finished, and the mail speaks against it: worth a question.
+  if (final.reason === "left" && source === "model" && (await mayAsk(userId, mail.fromAddress))) {
+    final = { ...final, reason: "doubt" };
   }
   const written = await applyReading(userId, matterId, mail, {
     ...final,

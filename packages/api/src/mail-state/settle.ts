@@ -60,7 +60,8 @@ const RINGS_WHEN_DONE = new Set([50, 51]);
 const ALWAYS_RINGS = new Set([3, 37, 47, 48]);
 
 /** Reasons that say Klorn could not decide: the owner is asked, and the answer is kept. */
-export const isDoubt = (reason: string): boolean => reason === "unsure" || reason === "unread";
+export const isDoubt = (reason: string): boolean =>
+  reason === "unsure" || reason === "unread" || reason === "doubt";
 
 const DOUBT: Settled = { state: "mine", reason: "unsure", ring: false };
 const CAUTION: Settled = { state: "see", reason: "caution", ring: false };

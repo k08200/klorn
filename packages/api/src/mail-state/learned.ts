@@ -1,27 +1,33 @@
 /**
  * What the user's own moves teach (learning.ts), read from and written to their matters. For
- * every user, whichever of their accounts the mail is in. A move keeps what it was about in
- * `movedReason`, so the next mail is judged by it even after the matter went on.
+ * every user, whichever of their accounts the mail is in. Each move is a row of its own
+ * (MailStateLesson), so that the next mail is judged by it even after the matter went on.
  */
 
-import type { MailState } from "@klorn/contract";
+import type { LearnedThing, MailState } from "@klorn/contract";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { escapeLikePattern } from "../db-like.js";
 import { lookupPinnedTier } from "../judge/judge-context.js";
 import { writtenTo } from "../judge/v3/relationship.js";
+import { resemblesCorrespondent, saysPaymentChanged } from "../mail/mail-caution.js";
+import { isVerificationSubject, parseVerificationCode } from "../mail/verification-code.js";
 import {
+  ASKS_A_DAY,
   companyOf,
   kindOf,
   type Lesson,
+  type Level,
   learnedFor,
   learnedReason,
-  packLesson,
+  packSigns,
   parseLearnedReason,
+  type Stop,
   signsOf,
+  standing,
   teaches,
   toAsk,
-  unpackLesson,
+  unpackSigns,
 } from "./learning.js";
 import { type MailQuestion, questionFor } from "./learning-words.js";
 import type { SenderCheck, Settled } from "./settle.js";
@@ -55,33 +61,73 @@ async function knows(userId: string, address: string): Promise<boolean> {
 const signsOfMail = async (userId: string, address: string, mail: TaughtMail) =>
   signsOf(mail.subject, mail.body?.trim() || mail.snippet || "", await knows(userId, address));
 
-/** What a move of this mail teaches, for `movedReason`; null when it teaches nothing. */
+/** What a move of this mail teaches; null when it teaches nothing. */
 export async function lessonOf(
   userId: string,
+  emailId: string,
   reason: string,
-  mail: TaughtMail,
-): Promise<string | null> {
+): Promise<Omit<Prisma.MailStateLessonUncheckedCreateInput, "state"> | null> {
+  const mail = await prisma.emailMessage.findFirst({
+    where: { id: emailId, userId },
+    select: { fromAddress: true, subject: true, body: true, snippet: true },
+  });
+  if (!mail?.fromAddress) return null;
+  const about = { userId, emailId, address: mail.fromAddress };
+  // Moved again: still about what the mail was, and the later word counts.
+  const before = await prisma.mailStateLesson.findFirst({
+    where: { userId, emailId, stops: null },
+    orderBy: { createdAt: "desc" },
+  });
+  if (before) return { ...about, kind: before.kind, signs: before.signs };
   const kind = kindOf(reason);
-  if (!mail.fromAddress || !teaches(kind)) return null;
-  return packLesson(kind, Date.now(), await signsOfMail(userId, mail.fromAddress, mail));
+  if (!teaches(kind)) return null;
+  return { ...about, kind, signs: packSigns(await signsOfMail(userId, mail.fromAddress, mail)) };
 }
 
-async function lessonsOf(userId: string, kind?: string): Promise<Lesson[]> {
-  const rows = await prisma.mailMatter.findMany({
-    where: {
-      userId,
-      movedTo: { not: null },
-      address: { not: null },
-      ...(kind ? { movedReason: { startsWith: escapeLikePattern(`${kind}|`) } } : {}),
-    },
-    orderBy: { updatedAt: "desc" },
-    take: LESSONS,
-    select: { address: true, movedTo: true, movedReason: true },
+interface Taught {
+  lessons: Lesson[];
+  stops: Stop[];
+}
+
+/** The user's lessons, the newest first and one for each mail, with what they said no to. */
+async function taughtBy(userId: string, kind?: string): Promise<Taught> {
+  const where = { userId, ...(kind ? { kind } : {}) };
+  const [rows, stops] = await Promise.all([
+    prisma.mailStateLesson.findMany({
+      where: { ...where, stops: null },
+      orderBy: { createdAt: "desc" },
+      take: LESSONS,
+    }),
+    prisma.mailStateLesson.findMany({ where: { ...where, stops: { not: null } } }),
+  ]);
+  const seen = new Set<string | null>();
+  const lessons = rows.flatMap((row) => {
+    if (seen.has(row.emailId)) return [];
+    seen.add(row.emailId);
+    const { address, kind, createdAt } = row;
+    const state = row.state as MailState;
+    return [{ at: createdAt.getTime(), address, kind, signs: unpackSigns(row.signs), state }];
   });
-  return rows.flatMap(({ address, movedTo, movedReason }) => {
-    const known = unpackLesson(movedReason);
-    return known && address ? [{ ...known, address, state: movedTo as MailState }] : [];
-  });
+  return {
+    lessons,
+    stops: stops.map(({ address, kind, state, stops: level }) => ({
+      address,
+      kind,
+      state: state as MailState,
+      level: level as Level,
+    })),
+  };
+}
+
+/** Mail no lesson may put out of sight: codes, changed accounts, look-alike addresses. */
+async function isGuarded(userId: string, address: string, mail: TaughtMail): Promise<boolean> {
+  const text = mail.body?.trim() || mail.snippet || "";
+  return (
+    isVerificationSubject(mail.subject) ||
+    parseVerificationCode(mail.subject, mail.snippet, mail.body) !== null ||
+    saysPaymentChanged(`${mail.subject}\n${text}`) ||
+    (await resemblesCorrespondent(userId, address))
+  );
 }
 
 /** Where the user's own moves put this mail, or what was settled when they say nothing. */
@@ -92,38 +138,29 @@ export async function withLearned(
   settled: Settled,
 ): Promise<Settled> {
   const address = mail.fromAddress;
-  if (!address || !teaches(settled.reason) || settled.ring) return settled;
-  const lessons = await lessonsOf(userId, settled.reason);
+  const kind = kindOf(settled.reason);
+  if (!address || !teaches(kind) || settled.ring) return settled;
+  const { lessons, stops } = await taughtBy(userId, kind);
   if (lessons.length === 0) return settled;
-  const [signs, matter] = await Promise.all([
+  const [signs, guarded, matter] = await Promise.all([
     signsOfMail(userId, address, mail),
+    isGuarded(userId, address, mail),
     prisma.mailMatter.findFirst({ where: { id: matterId, userId }, select: { state: true } }),
   ]);
-  const learned = learnedFor(
-    {
-      address,
-      kind: settled.reason,
-      state: settled.state,
-      signs,
-      senderCheck: mail.senderCheck,
-      ring: settled.ring,
-      // arrive() leaves a matter that was the user's with them until it is settled.
-      open: matter?.state === "mine",
-    },
-    lessons,
-    Date.now(),
-  );
+  const judged = {
+    address,
+    kind,
+    state: settled.state,
+    signs,
+    senderCheck: mail.senderCheck,
+    ring: settled.ring,
+    // arrive() leaves a matter that was the user's with them until it is settled.
+    open: matter?.state === "mine",
+    guarded,
+  };
+  const learned = learnedFor(judged, lessons, Date.now(), stops);
   if (!learned) return settled;
-  return { state: learned.state, reason: learnedReason(learned, settled.reason), ring: false };
-}
-
-export interface LearnedThing {
-  address: string;
-  kind: string;
-  /** What kind of mail it is about, in the reader's language. */
-  about: string | null;
-  state: MailState;
-  at: Date;
+  return { state: learned.state, reason: learnedReason(learned, kind), ring: false };
 }
 
 /** Everything the user taught, one line per sender and kind, the newest first. */
@@ -131,34 +168,41 @@ export async function learnedThings(
   userId: string,
   language: string | null,
 ): Promise<LearnedThing[]> {
+  const { lessons, stops } = await taughtBy(userId);
   const newest = new Map<string, LearnedThing>();
-  for (const { address, kind, state, at } of (await lessonsOf(userId)).sort(
-    (a, b) => b.at - a.at,
-  )) {
+  for (const { address, kind, state, at } of standing(lessons, stops)) {
     const key = `${address} ${kind}`;
-    if (!newest.has(key)) {
-      newest.set(key, { address, kind, about: whyLine(kind, language), state, at: new Date(at) });
-    }
+    if (state === "waiting" || newest.has(key)) continue;
+    const about = whyLine(kind, language);
+    newest.set(key, { address, kind, about, state, at: new Date(at).toISOString() });
   }
   return [...newest.values()];
 }
 
-/** Forgets what was taught about one kind of mail of these senders. Returns how many moves. */
+/** Forgets what was taught about one kind of mail of a sender. Returns whether there was any. */
 export async function forgetLearned(
   userId: string,
-  kind: string,
-  of: (address: string) => boolean,
-): Promise<number> {
-  const rows = await prisma.mailMatter.findMany({
-    where: { userId, movedReason: { startsWith: escapeLikePattern(`${kind}|`) } },
-    select: { id: true, address: true },
+  { address, kind }: { address: string; kind: string },
+): Promise<boolean> {
+  const { lessons, stops } = await taughtBy(userId, kind);
+  const states = new Set(
+    standing(lessons, stops).flatMap((one) => (one.address === address ? [one.state] : [])),
+  );
+  await prisma.mailStateLesson.createMany({
+    data: [...states].map((state) => ({ userId, address, kind, state, stops: "address" })),
   });
-  const ids = rows.flatMap(({ id, address }) => (address && of(address) ? [id] : []));
-  const { count } = await prisma.mailMatter.updateMany({
-    where: { userId, id: { in: ids } },
-    data: { movedTo: null, movedReason: null },
+  return states.size > 0;
+}
+
+/** The undo of forgetLearned: the lessons were kept, only the no goes. */
+export async function learnAgain(
+  userId: string,
+  { address, kind }: { address: string; kind: string },
+): Promise<boolean> {
+  const { count } = await prisma.mailStateLesson.deleteMany({
+    where: { userId, address, kind, stops: "address" },
   });
-  return count;
+  return count > 0;
 }
 
 const STANDARD = new Map(
@@ -169,7 +213,7 @@ const STANDARD = new Map(
 
 /**
  * "Not like this": the mail goes back to where the common standard has it, and what put it here
- * is forgotten. False when this mail is not where it is because something was learned.
+ * never does so again. False when this mail is not where it is because something was learned.
  */
 export async function takeBackLearned(userId: string, emailId: string): Promise<boolean> {
   const matter = await prisma.mailMatter.findFirst({
@@ -177,27 +221,44 @@ export async function takeBackLearned(userId: string, emailId: string): Promise<
   });
   const learned = matter && parseLearnedReason(matter.reason);
   if (!matter?.address || !learned) return false;
-  const { address } = matter;
+  const { address, state } = matter;
   const { kind, level } = learned;
-  const { count } = await prisma.mailMatter.updateMany({
-    where: { id: matter.id, userId, updatedAt: matter.updatedAt },
-    data: {
-      // The mail is not read again, so nothing is called finished.
-      state: (STANDARD.get(kind) ?? "mine") === "mine" ? "mine" : "see",
-      reason: kind,
-      undo: Prisma.DbNull,
-      undoToken: null,
-    },
+  return prisma.$transaction(async (tx) => {
+    const { count } = await tx.mailMatter.updateMany({
+      where: { id: matter.id, userId, updatedAt: matter.updatedAt },
+      data: {
+        // The mail is not read again, so nothing is called finished.
+        state: (STANDARD.get(kind) ?? "mine") === "mine" ? "mine" : "see",
+        reason: kind,
+        undo: Prisma.DbNull,
+        undoToken: null,
+      },
+    });
+    if (count === 0) return false;
+    await tx.mailStateLesson.create({ data: { userId, address, kind, state, stops: level } });
+    return true;
   });
-  if (count === 0) return false;
-  await forgetLearned(userId, kind, (other) =>
-    level === "address"
-      ? other === address
-      : level === "company"
-        ? companyOf(other) === companyOf(address)
-        : true,
-  );
-  return true;
+}
+
+/**
+ * Whether to ask about a mail that reads as finished and is not: one per sender and a few a
+ * day, counted with the other doubts and with what was answered today.
+ */
+export async function mayAsk(userId: string, address: string | null): Promise<boolean> {
+  if (!address) return false;
+  const since = new Date(Date.now() - 86_400_000);
+  const [open, answered] = await Promise.all([
+    prisma.mailMatter.findMany({
+      where: { userId, reason: { in: ["unsure", "doubt"] }, lastMailAt: { gte: since } },
+      take: 50,
+      select: { address: true },
+    }),
+    prisma.mailStateLesson.count({
+      where: { userId, kind: "unsure", stops: null, createdAt: { gte: since } },
+    }),
+  ]);
+  const senders = new Set(open.map((one) => one.address));
+  return !senders.has(address) && senders.size + answered < ASKS_A_DAY;
 }
 
 const ASK_WITHIN_MS = 2 * 86_400_000;
@@ -215,7 +276,7 @@ export async function questionsToAsk(
     where: {
       userId,
       state: "mine",
-      reason: "unsure",
+      reason: { in: ["unsure", "doubt"] },
       pending: false,
       movedTo: null,
       laterUntil: null,

@@ -330,10 +330,9 @@ describePg("the four states on Postgres", () => {
       expect(moved.json().info).not.toHaveProperty("ask");
       expect(moved.json().undoToken).toEqual(expect.any(String));
       const matter = await prisma.mailMatter.findFirst({ where: { userId, lastEmailId: id } });
-      expect(matter).toMatchObject({
-        movedTo: state,
-        movedReason: expect.stringMatching(/^unsure\|/),
-      });
+      expect(matter).toMatchObject({ movedTo: state });
+      const taught = await prisma.mailStateLesson.findMany({ where: { userId, emailId: id } });
+      expect(taught).toMatchObject([{ kind: "unsure", state }]);
     }
     const sure = await arrives({}, says(1, "mine", "tap"));
     const row = (await list("mine")).emails.find((one) => one.id === sure)?.mailState;
@@ -637,10 +636,59 @@ describePg("the four states on Postgres", () => {
     expect(await learnedThings(userId, "ko")).toEqual([]);
     expect(await takeBackLearned(userId, next)).toBe(false);
     expect((await info(await arrives(plain, says(79, "mine", "draft"))))?.state).toBe("mine");
+    // It never starts by itself again, however often the same is done by hand.
+    for (let i = 0; i < 3; i += 1) {
+      await put(await arrives(plain, says(79, "mine", "draft")), "see");
+    }
+    expect((await info(await arrives(plain, says(79, "mine", "draft"))))?.state).toBe("mine");
+  });
+
+  it("the list of what was learned: in words, forgotten and back, each for its own user", async () => {
     await put(await arrives(plain, says(79, "mine", "draft")), "see");
+    const learned = async () => (await call("GET", "/states/learned")).json().things;
+    const which = { address: "jian@lunchbox.example", kind: "s79" };
+    expect(await learned()).toMatchObject([{ ...which, about: "내 답이 필요해요", state: "see" }]);
+    const next = await arrives(plain, says(79, "mine", "draft"));
+    expect(await info(next)).toMatchObject({ state: "see", learned: true });
     const other = await user();
-    expect(await forgetLearned(other, "s79", () => true)).toBe(0);
-    expect(await forgetLearned(userId, "s79", () => true)).toBe(1);
+    expect(await forgetLearned(other, which)).toBe(false);
+    expect((await call("POST", "/states/learned/forget", which)).statusCode).toBe(200);
+    expect((await call("POST", "/states/learned/forget", which)).statusCode).toBe(404);
+    expect(await learned()).toEqual([]);
+    expect((await info(await arrives(plain, says(79, "mine", "draft"))))?.state).toBe("mine");
+    expect((await call("POST", "/states/learned/restore", which)).statusCode).toBe(200);
+    expect(await learned()).toHaveLength(1);
+    expect((await info(await arrives(plain, says(79, "mine", "draft"))))?.state).toBe("see");
+    const back = await call("POST", `/${next}/state/not-this`);
+    expect(back.json()).toMatchObject({ ok: true, info: { state: "mine" } });
+    expect(back.json().info).not.toHaveProperty("learned");
+    expect((await call("POST", `/${next}/state/not-this`)).statusCode).toBe(409);
+  });
+
+  it("every move of one matter teaches, and a code or a changed account stays in sight", async () => {
+    const thread = `t-${randomUUID()}`;
+    await put(await arrives({ ...plain, thread, at: ago(5) }, says(79, "mine", "draft")), "see");
+    await put(await arrives({ ...plain, thread, at: ago(4) }, says(31, "mine", "tap")), "see");
+    expect(await learnedThings(userId, "ko")).toHaveLength(2);
+    // Of somebody known for a while: of a stranger this is a warning, and never learned from.
+    const from = "pay@known-house.example";
+    await arrives({ ...plain, from, at: ago(24 * 30) }, says(68, "see"));
+    const bank = { ...plain, from, body: "입금 계좌가 변경되었습니다." };
+    await put(await arrives(bank, says(79, "mine", "draft")), "see");
+    expect((await info(await arrives(bank, says(79, "mine", "draft"))))?.state).toBe("mine");
+  });
+
+  it("a finished mail with something left is asked about, a few a day", async () => {
+    const left = "저희 쪽 일은 마쳤습니다. 서명본을 내일까지 보내 주세요.";
+    const asked = [];
+    for (const name of ["a", "a", "b", "c", "d"]) {
+      const from = `x@${name}-house.example`;
+      const id = await arrives({ from, body: left, at: ago(1) }, says(11, "done"));
+      asked.push(await info(id));
+    }
+    expect(asked.map((one) => one?.state)).toEqual(Array(5).fill("mine"));
+    expect(asked.map((one) => one?.ask === true)).toEqual([true, false, true, true, false]);
+    expect(await questionsToAsk(userId, 0, "ko")).toHaveLength(3);
   });
 
   it("the undo of a move also takes back what it taught", async () => {

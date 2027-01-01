@@ -204,6 +204,12 @@ function wroteToLately(userId: string): Promise<readonly string[]> {
   });
 }
 
+/** An address made to look like one the user writes to, whoever it is and however long known. */
+export async function resemblesCorrespondent(userId: string, sender: string): Promise<boolean> {
+  const wroteTo = await wroteToLately(userId);
+  return cautionFor({ sender, text: "", hasHistory: false, wroteTo }) !== null;
+}
+
 /** `column` holds exactly this address: alone, or in angle brackets after a name. */
 const exactly = (address: string) => [
   { equals: escapeLikePattern(address), mode: "insensitive" as const },
