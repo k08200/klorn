@@ -20,7 +20,6 @@ import PushRegister from "../components/push-register";
 import PwaPrompts from "../components/pwa-prompts";
 import SkipLink from "../components/skip-link";
 import ServiceWorkerRegister from "../components/sw-register";
-import { GLASS_STAMP } from "../lib/glass-effect";
 import { missingFilesScript } from "../lib/missing-files";
 import { densityV3Enabled, platformStampScript } from "../lib/platform-stamp";
 import "./globals.css";
@@ -110,11 +109,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html:
               '(function(){try{var m=matchMedia("(prefers-color-scheme: dark)");var f=function(){var t=localStorage.getItem("klorn-theme");document.documentElement.classList.toggle("dark",t==="dark"||(t!=="light"&&m.matches))};f();m.addEventListener("change",f)}catch(e){}})()',
           }}
-        />
-        {/* Less glass, before first paint for the same reason (lib/glass-effect.ts). */}
-        <script
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: static, no interpolation
-          dangerouslySetInnerHTML={{ __html: GLASS_STAMP }}
         />
         {/* Stamp data-shell / data-os / data-density before first paint, for
             the same reason (Design System v3). */}

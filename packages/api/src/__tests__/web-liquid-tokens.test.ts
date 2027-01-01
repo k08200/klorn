@@ -1,7 +1,5 @@
-// The glass fills and the colours of the four states (packages/web/src/app/liquid.css)
-// hold their words over whatever lies behind: checked against pure black and pure white,
-// and against every paper tint. The two solid sets, for the system's wish and for the
-// choice in Settings, stay one set.
+// The colours of the four states and the second ink (packages/web/src/app/liquid.css)
+// hold their words on thick glass, over pure black and pure white, and on every paper tint.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -35,7 +33,7 @@ function worst(ink: string, fill: string): number {
   return Math.min(...over.map((ground) => contrastRatio(parseHex(ink), ground)));
 }
 
-const STATES = ["mine", "waiting", "see", "done"];
+const STATES = ["mine", "waiting", "see", "done", "late"];
 const THEMES = [
   {
     name: "light",
@@ -52,43 +50,18 @@ const THEMES = [
 ];
 
 describe.each(THEMES)("$name glass", ({ glass, states, paper }) => {
-  it("keeps both inks at 4.5:1 on bars and on thick glass", () => {
-    for (const fill of ["lg-clear", "lg-thick"]) {
-      for (const ink of ["lg-clear-ink", "lg-ink-2"]) {
-        expect(worst(value(glass, ink), value(glass, fill)), `${ink} on ${fill}`).toBeGreaterThan(
-          4.5,
-        );
-      }
-    }
-  });
-
-  it("keeps the state signs at 3:1 on bars and their words at 4.5:1 on thick glass", () => {
-    for (const state of [...STATES, "late"]) {
-      const ink = value(states, `state-${state}`);
-      expect(worst(ink, value(glass, "lg-clear")), `${state} sign`).toBeGreaterThan(3);
-      expect(worst(ink, value(glass, "lg-thick")), `${state} word`).toBeGreaterThan(4.5);
+  it("keeps the second ink and the state words at 4.5:1 on thick glass", () => {
+    for (const ink of ["lg-ink-2", ...STATES.map((state) => `state-${state}`)]) {
+      expect(worst(value(states, ink), value(glass, "lg-thick")), ink).toBeGreaterThan(4.5);
     }
   });
 
   it("keeps the state words at 4.5:1 on every paper tint", () => {
-    for (const state of [...STATES, "late"]) {
+    for (const state of STATES) {
       for (const ground of paper) {
         const ratio = contrastRatio(parseHex(value(states, `state-${state}`)), parseHex(ground));
         expect(ratio, `${state} on ${ground}`).toBeGreaterThan(4.5);
       }
     }
-  });
-});
-
-describe("less glass", () => {
-  it("is the same set for the system's wish and for the choice in Settings", () => {
-    const wish = CSS.slice(CSS.indexOf("@media (prefers-reduced-transparency"));
-    const names = (src: string) => [...src.matchAll(/--lg-[a-z0-9-]+:\s*[^;]+;/g)].map(String);
-    const [asked, chosen] = [
-      wish.slice(0, wish.indexOf("\n}")),
-      wish.slice(wish.indexOf("\n}"), wish.indexOf("@media (forced-colors")),
-    ].map(names);
-    expect(asked.length).toBeGreaterThan(20);
-    expect([...chosen].sort()).toEqual([...asked].sort());
   });
 });

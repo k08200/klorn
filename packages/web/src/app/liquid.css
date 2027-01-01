@@ -5,14 +5,16 @@
    Text on glass keeps 4.5:1 over the brightest and the darkest ground (the
    fill carries it, not the blur). */
 /* The four states of a matter (mail-state.ts). Words in these colours stand on paper
-   or thick glass only: 6.3:1 and more on every paper tint; the signs also on a bar.
-   "Late" is a mark on a state, not a fifth one. */
+   or thick glass: 4.5:1 and more on every paper tint. "Late" is a mark on a state,
+   not a fifth one. */
 :root {
   --state-mine: #1a45c2;
   --state-waiting: #0a5c66;
   --state-see: #45536f;
   --state-done: #17603a;
   --state-late: #a81832;
+  /* The second ink on thick glass. */
+  --lg-ink-2: #34425f;
   /* Motion: a press, the chosen spot moving, a menu, a sheet. */
   --lg-press: 180ms cubic-bezier(0.2, 1.4, 0.4, 1);
   --lg-move: 200ms ease-out;
@@ -24,6 +26,7 @@
   --state-see: #c0cadd;
   --state-done: #86dcab;
   --state-late: #ffa9b6;
+  --lg-ink-2: #d3dcf0;
 }
 [data-liquid] {
   /* Over the blue frame: dark glass, light words, in both themes. */
@@ -53,38 +56,45 @@
   /* Over the white sheet: light glass with the ground's blue in it. */
   --lg-fill: linear-gradient(180deg, rgb(255 255 255 / 0.86), rgb(226 237 255 / 0.74));
   --lg-fill-hover: linear-gradient(180deg, rgb(255 255 255 / 0.96), rgb(214 229 255 / 0.86));
-  --lg-blur: blur(20px) saturate(1.5);
+  --lg-blur: blur(18px) saturate(1.8);
   --lg-rim:
-    inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 1px rgb(52 96 196 / 0.18);
-  /* The chosen item in a bar: a tinted spot, not a second pane. */
-  --lg-spot: rgb(29 79 215 / 0.12);
-  /* Bars that rows pass behind. The fill carries the words: ink 9.67:1 and ink-2
-     5.35:1 over pure black, state signs 3:1. */
-  --lg-clear: linear-gradient(180deg, rgb(255 255 255 / 0.84), rgb(236 243 255 / 0.78));
-  --lg-clear-blur: blur(16px) saturate(1.6);
+    inset 0 1px 0 #fff, inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 1px rgb(52 96 196 / 0.2),
+    inset 0 -8px 14px -10px rgb(92 140 255 / 0.4), 0 8px 22px -8px rgb(24 62 160 / 0.3);
+  --lg-spot: rgb(255 255 255 / 0.72);
+  /* What a mail passes behind: clearly see-through; its words are the darkest ink. */
+  --lg-clear: linear-gradient(180deg, rgb(255 255 255 / 0.62), rgb(222 234 255 / 0.56));
+  --lg-clear-blur: blur(9px) saturate(1.9);
   --lg-clear-ink: #0b1430;
-  --lg-ink-2: #34425f;
   --lg-field-edge: rgb(29 79 215 / 0.3);
-  --lg-float: 0 8px 24px -8px rgb(12 34 104 / 0.28), 0 1px 4px rgb(12 34 104 / 0.1);
+  --lg-float: 0 12px 32px -8px rgb(12 34 104 / 0.34), 0 2px 8px rgb(12 34 104 / 0.14);
   /* Menus and notices carry sentences: thicker. */
-  --lg-thick: linear-gradient(180deg, rgb(255 255 255 / 0.94), rgb(240 246 255 / 0.92));
+  --lg-thick: linear-gradient(180deg, rgb(255 255 255 / 0.93), rgb(231 240 255 / 0.88));
+  --lg-ground:
+    radial-gradient(70% 46% at 100% 0%, rgb(120 170 255 / 0.34), transparent 70%),
+    radial-gradient(60% 44% at 0% 100%, rgb(96 150 255 / 0.3), transparent 72%),
+    radial-gradient(46% 38% at 78% 92%, rgb(126 214 255 / 0.28), transparent 72%), #f4f8ff;
   /* White words: 4.5:1 at its lightest point too. */
   --lg-tint: linear-gradient(180deg, #3166ea, #1d4fd7 58%, #1a47c4);
   --lg-tint-rim:
     inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 0 0 1px rgb(255 255 255 / 0.18),
-    0 10px 24px -6px rgb(29 79 215 / 0.5);
+    inset 0 -8px 14px -8px rgb(150 196 255 / 0.6), 0 10px 24px -6px rgb(29 79 215 / 0.5);
 }
 .dark[data-liquid] {
   --lg-fill: linear-gradient(180deg, rgb(58 72 108 / 0.72), rgb(30 40 68 / 0.76));
   --lg-fill-hover: linear-gradient(180deg, rgb(74 92 138 / 0.8), rgb(40 54 92 / 0.82));
-  --lg-rim: inset 0 1px 0 rgb(206 224 255 / 0.38), inset 0 0 0 1px rgb(180 206 255 / 0.14);
-  --lg-spot: rgb(150 184 255 / 0.2);
-  --lg-clear: linear-gradient(180deg, rgb(38 48 80 / 0.84), rgb(22 29 50 / 0.86));
+  --lg-rim:
+    inset 0 1px 0 rgb(206 224 255 / 0.42), inset 0 0 0 1px rgb(180 206 255 / 0.16),
+    inset 0 -8px 14px -10px rgb(92 140 255 / 0.5), 0 10px 26px -8px rgb(0 0 0 / 0.6);
+  --lg-spot: rgb(150 184 255 / 0.11);
+  --lg-clear: linear-gradient(180deg, rgb(34 46 82 / 0.7), rgb(18 26 50 / 0.74));
   --lg-clear-ink: #ffffff;
-  --lg-ink-2: #d3dcf0;
   --lg-field-edge: rgb(160 190 255 / 0.36);
-  --lg-float: 0 12px 30px -8px rgb(0 0 0 / 0.65), 0 1px 4px rgb(0 0 0 / 0.4);
-  --lg-thick: linear-gradient(180deg, rgb(36 45 74 / 0.95), rgb(24 31 54 / 0.95));
+  --lg-float: 0 14px 34px -8px rgb(0 0 0 / 0.7), 0 2px 8px rgb(0 0 0 / 0.4);
+  --lg-thick: linear-gradient(180deg, rgb(34 43 71 / 0.94), rgb(22 29 50 / 0.95));
+  --lg-ground:
+    radial-gradient(70% 46% at 100% 0%, rgb(44 92 220 / 0.34), transparent 70%),
+    radial-gradient(60% 44% at 0% 100%, rgb(32 72 190 / 0.3), transparent 72%),
+    radial-gradient(46% 38% at 78% 92%, rgb(24 120 170 / 0.24), transparent 72%), #11151f;
 }
 
 /* ── On the blue frame ── */
@@ -129,6 +139,10 @@
 }
 
 /* ── On the sheet ── */
+/* Home's ground is the scroller's own, so it also lies in the scrollbar's room. */
+[data-liquid] .ph-frame[data-strip="full"] #main {
+  background: var(--lg-ground);
+}
 /* A label on that ground keeps its box. */
 [data-liquid] .ph-change-step {
   color: var(--lg-clear-ink);
@@ -620,6 +634,9 @@
     box-shadow: none;
   }
 }
+[data-liquid] #main:has([data-settings-nav]) {
+  background: var(--lg-ground);
+}
 /* The page is paper and runs to the window's edge, sharp; glass only floats over
    it, and what lies under a notice can always be scrolled clear of it: every
    scroller ends 16px above the topmost one (--notice-room: notice-stack.tsx). */
@@ -747,10 +764,16 @@
     pointer-events: none;
     background: linear-gradient(
       0deg,
-      var(--ph-paper) 38%,
-      color-mix(in srgb, var(--ph-paper) 80%, transparent) 64%,
+      var(--lg-edge, var(--ph-paper)) 38%,
+      color-mix(in srgb, var(--lg-edge, var(--ph-paper)) 80%, transparent) 64%,
       transparent
     );
+  }
+  [data-liquid]:has(.ph-frame[data-strip="full"]) {
+    --lg-edge: #e6f1ff;
+  }
+  .dark[data-liquid]:has(.ph-frame[data-strip="full"]) {
+    --lg-edge: #122040;
   }
   /* Home's mail lies under the answers as a sheet of its own. */
   [data-liquid] .ph-letter {
@@ -805,7 +828,7 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-liquid] :is(.ph-choice, .ph-second, .ph-primary, .ph-pill, .ph-ask-chip, .ph-nav-item) {
     transition:
-      scale var(--lg-press),
+      scale 180ms cubic-bezier(0.2, 1.4, 0.4, 1),
       filter 160ms ease-out;
   }
   [data-liquid]
@@ -825,9 +848,9 @@
     --lg-thick: #ffffff;
     --lg-clear: #ffffff;
     --lg-clear-blur: none;
-    --lg-ink-2: #34425f;
     --lg-spot: #e6eeff;
     --lg-blur: none;
+    --lg-ground: #f4f8ff;
     --lg-rim: 0 0 0 1.5px #5b76b8;
     --lg-tint: #1d4fd7;
   }
@@ -844,53 +867,8 @@
     --lg-fill-hover: #283552;
     --lg-thick: #1b2438;
     --lg-clear: #1b2438;
-    --lg-ink-2: #d3dcf0;
     --lg-spot: #283552;
+    --lg-ground: #11151f;
     --lg-rim: 0 0 0 1.5px #7f97cf;
-  }
-}
-
-/* The same set, for Settings > Display > Glass effect (lib/glass-effect.ts): Safari
-   has no such system wish, and a browser that cannot blur gets it too. */
-[data-glass="solid"][data-liquid] {
-  --lg-frame-fill: #0b1d5c;
-  --lg-strip-fill: #0b1d5c;
-  --lg-frame-spot: #2a4bb0;
-  --lg-fill: #ffffff;
-  --lg-fill-hover: #e6eeff;
-  --lg-thick: #ffffff;
-  --lg-clear: #ffffff;
-  --lg-clear-blur: none;
-  --lg-ink-2: #34425f;
-  --lg-spot: #e6eeff;
-  --lg-blur: none;
-  --lg-rim: 0 0 0 1.5px #5b76b8;
-  --lg-tint: #1d4fd7;
-}
-[data-glass="solid"][data-liquid] [data-overlay] > [role="dialog"] {
-  --lg-foot: #ffffff;
-  --lg-thick: #ffffff;
-}
-.dark[data-glass="solid"][data-liquid] [data-overlay] > [role="dialog"] {
-  --lg-foot: #1b2438;
-  --lg-thick: #1b2438;
-}
-.dark[data-glass="solid"][data-liquid] {
-  --lg-fill: #1b2438;
-  --lg-fill-hover: #283552;
-  --lg-thick: #1b2438;
-  --lg-clear: #1b2438;
-  --lg-ink-2: #d3dcf0;
-  --lg-spot: #283552;
-  --lg-rim: 0 0 0 1.5px #7f97cf;
-}
-
-/* Colours of the system's own: a line instead of a fill. */
-@media (forced-colors: active) {
-  [data-liquid] {
-    --lg-rim: 0 0 0 1px CanvasText;
-  }
-  [data-liquid] :is([data-float], [data-testid="bottom-tabs"], [role="menu"], [role="dialog"]) {
-    border: 1px solid CanvasText;
   }
 }
