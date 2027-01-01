@@ -218,7 +218,7 @@ export function stateRequest(input: StateInput): ChatCompletionCreateParamsNonSt
 const STATES = new Set<unknown>(["mine", "waiting", "see", "done"]);
 const SENDS = new Set<unknown>(["alone", "tap", "draft", "none"]);
 
-function parseObject(content: string): Record<string, unknown> | null {
+export function parseObject(content: string): Record<string, unknown> | null {
   try {
     const raw: unknown = parseLlmJson(content);
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;

@@ -9,6 +9,7 @@
  *  - a wipe or a deleted account: nothing more is asked or written for the user.
  */
 
+import type { MailMatter } from "@prisma/client";
 import { checkCostGate } from "../billing/cost-guard.js";
 import { getUserUsage } from "../billing/quota-limiter.js";
 import { fourStatesLive, fourStatesOpenTo, JUDGE_BUDGET_RESERVE_CENTS } from "../config.js";
@@ -20,12 +21,23 @@ import type { Complete } from "../mail/quote-request-model-read.js";
 import { isSuspectedFraud } from "../mail/suspected-fraud.js";
 import { accountAllowsWork } from "../privacy/account-write-check.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import { checkFinished } from "./finished.js";
-import { readMail, senderCheckOf, settleMatter, stateInputFor, textOf } from "./intake.js";
+import { checkFinished, type Finding } from "./finished.js";
+import {
+  readMail,
+  type StateMail,
+  senderCheckOf,
+  settleMatter,
+  stateInputFor,
+  textOf,
+  wholeInputFor,
+} from "./intake.js";
 import { beforeOf } from "./matters.js";
 import { isFresh, type OwnJob, readOwn } from "./own-reading.js";
-import { ownRequest, parseOwnAnswer, parseStateAnswer, stateRequest } from "./prompt.js";
-import { settleAnswer } from "./settle.js";
+import type { Point } from "./points.js";
+import { parseStateAnswer, stateRequest } from "./prompt.js";
+import { type SettleContext, settleAnswer } from "./settle.js";
+import { needsFloor, readingMode } from "./whole.js";
+import { comesBack, readWhole, throughFloor } from "./whole-reading.js";
 
 export const MAX_TRIES = 3;
 const MAX_WAITING = 200;
@@ -113,10 +125,13 @@ async function readOne({ userId, matterId, since }: Job): Promise<void> {
       return;
     }
     if (!(await leavesRoomForSorting(userId))) return await backInLine(userId, matterId);
-    const input = await stateInputFor(userId, matter, mail);
-    let content: string;
+    const read =
+      readingMode() === "whole"
+        ? () => wholeFinding(userId, matter, mail, context)
+        : () => tableFinding(userId, matter, mail, context, outsider);
+    let found: Found | null;
     try {
-      content = await answerTo(userId, stateRequest(input));
+      found = await read();
     } catch (err) {
       // Nothing was sent and nothing is wrong: it waits for the next sweep.
       if (err instanceof Error && ALLOWANCE_SPENT.has(err.name)) {
@@ -127,23 +142,13 @@ async function readOne({ userId, matterId, since }: Job): Promise<void> {
       await failed(userId, matterId, mail);
       return;
     }
-    const answer = parseStateAnswer(content);
-    if (!answer) {
+    if (!found) {
       await failed(userId, matterId, mail);
       return;
     }
     if (!(await accountAllowsWork(userId, since))) return;
-    const settled = settleAnswer(answer, { ...context, automatic: input.automatic });
-    const finding = checkFinished(settled, {
-      before: standing,
-      subject: mail.subject,
-      body: textOf(mail),
-      at: mail.receivedAt,
-      timeZone: input.timeZone,
-      outsider,
-      points: answer.points,
-    });
-    await settleMatter(userId, matterId, mail, finding, "model", answer.points?.open ?? null);
+    const { finding, open, read: dated } = found;
+    await settleMatter(userId, matterId, mail, finding, "model", open, dated);
   } catch (err) {
     logDbFailure("[MAIL-STATE] mail not read", err, { ids: { userId, matterId } });
     captureDbFailure("[MAIL-STATE] mail not read", err, {
@@ -153,13 +158,68 @@ async function readOne({ userId, matterId, since }: Job): Promise<void> {
   }
 }
 
+interface Found {
+  finding: Finding;
+  open: readonly Point[] | null;
+  read?: { quote: string | null; dueAt: Date | null; comesBackAt: Date | null };
+}
+type Asked = [userId: string, matter: MailMatter, mail: StateMail, context: SettleContext];
+
+/** By the table of situations and the rules after it. null: no answer that can be used. */
+async function tableFinding(
+  ...[userId, matter, mail, context, outsider]: [...Asked, boolean]
+): Promise<Found | null> {
+  const input = await stateInputFor(userId, matter, mail);
+  const answer = parseStateAnswer(await answerTo(userId, stateRequest(input)));
+  if (!answer) return null;
+  const settled = settleAnswer(answer, { ...context, automatic: input.automatic });
+  const finding = checkFinished(settled, {
+    before: beforeOf(matter).before,
+    subject: mail.subject,
+    body: textOf(mail),
+    at: mail.receivedAt,
+    timeZone: input.timeZone,
+    outsider,
+    points: answer.points,
+  });
+  const open = answer.points?.open ?? null;
+  if (readingMode() !== "floor" || finding.keeps || !needsFloor(finding)) return { finding, open };
+  const whole = await wholeInputFor(userId, matter, mail);
+  const first = { ...finding, open: [], quote: null, day: null, promised: false };
+  const checked = await throughFloor(first, whole, (request) => answerTo(userId, request));
+  if (checked === first) return { finding, open };
+  return { finding: stateOf(checked), open: checked.open };
+}
+
+/** By one reading of the whole conversation (whole.ts). */
+async function wholeFinding(...[userId, matter, mail, context]: Asked): Promise<Found | null> {
+  const input = await wholeInputFor(userId, matter, mail);
+  const verdict = await readWhole(input, (request) => answerTo(userId, request));
+  if (!verdict) return null;
+  if (verdict.reason === "caution") {
+    return { finding: settleAnswer(null, { ...context, suspicious: true }), open: null };
+  }
+  const waited = beforeOf(matter).before?.comesBackAt;
+  return {
+    finding: stateOf(verdict),
+    open: verdict.open,
+    read: {
+      quote: verdict.quote,
+      dueAt: verdict.state === "mine" ? verdict.day : null,
+      comesBackAt: comesBack(verdict, input, waited ? new Date(waited) : null),
+    },
+  };
+}
+
+const stateOf = ({ state, reason, ring }: Finding): Finding => ({ state, reason, ring });
+
 /** One try: whatever goes wrong, the place the rules gave stands. */
 async function readOwnOne(job: OwnJob): Promise<void> {
   const { userId, matterId } = job;
   try {
     if (!fourStatesOpenTo(userId) || !(await accountAllowsWork(userId, new Date()))) return;
     if (!(await leavesRoomForSorting(userId))) return;
-    await readOwn(job, async (input) => parseOwnAnswer(await answerTo(userId, ownRequest(input))));
+    await readOwn(job, (request) => answerTo(userId, request));
   } catch (err) {
     if (err instanceof Error && ALLOWANCE_SPENT.has(err.name)) return;
     logLlmFailure("[MAIL-STATE] own mail not read", err);

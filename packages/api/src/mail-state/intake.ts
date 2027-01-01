@@ -17,6 +17,7 @@ import {
 import { isSuspectedFraud } from "../mail/suspected-fraud.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { certainState } from "./certain.js";
+import { ownMailsOf } from "./conversation.js";
 import { endsByWord, type Finding } from "./finished.js";
 import { mayAsk, withLearned, withRule } from "./learned.js";
 import { applyReading, arrive, beforeOf } from "./matters.js";
@@ -31,6 +32,7 @@ import {
 import { referenceNumbers } from "./refs.js";
 import type { SenderCheck } from "./settle.js";
 import { firstAsk } from "./stored.js";
+import type { WholeInput } from "./whole.js";
 
 export const MAIL_COLUMNS = {
   id: true,
@@ -83,6 +85,8 @@ export async function settleMatter(
   settled: Finding,
   source: "model" | "rule",
   open: readonly Point[] | null = null,
+  /** The one reading (whole.ts) has the day and the words already. */
+  read?: { quote: string | null; dueAt: Date | null; comesBackAt: Date | null },
 ): Promise<boolean> {
   let final: Finding = settled.keeps
     ? settled
@@ -93,9 +97,11 @@ export async function settleMatter(
         { ...mail, senderCheck: senderCheckOf(mail) },
         settled,
       )));
-  const closes = final.state === "done" && source === "model" && endsByWord(final.reason);
+  const closes = !read && final.state === "done" && source === "model" && endsByWord(final.reason);
   const ask =
-    !final.keeps && (final.state === "mine" || closes) ? await askOf(userId, mail.id) : null;
+    !final.keeps && !read && (final.state === "mine" || closes)
+      ? await askOf(userId, mail.id)
+      : null;
   // What was read of the mail itself asks something of the user by a day still ahead.
   if (closes && ask?.dueAt && ask.dueAt > mail.receivedAt) {
     final = { state: "mine", reason: "left", ring: false };
@@ -109,6 +115,7 @@ export async function settleMatter(
     source,
     open,
     ...(final.state === "mine" ? ask : {}),
+    ...read,
   });
   if (written && final.ring && final.reason !== "caution") {
     const { ringForState } = await import("./ring.js");
@@ -158,13 +165,18 @@ const STATE_WORDS = {
   done: "done",
 } as const satisfies Record<MailState, string>;
 
+/** A subject that answers or passes on, in the three languages and as other programs write it. */
+const REPLY = /^\s*(?:re|fwd?|aw|wg|sv|답장|회신|전달|回复|回覆|答复|转发|轉寄)\s*[:：]/iu;
+
 /** The earlier mail of the matter: what came in, and the day and subject of what went out. */
 async function historyOf(
   userId: string,
   matter: MailMatter,
-  mail: { id: string; receivedAt: Date },
+  mail: { id: string; receivedAt: Date; subject?: string },
   /** The user's own mail that is being read: not part of what came before it. */
   sentAt?: Date,
+  /** Asks the mailbox for the words of the user's own mails; they are kept nowhere. */
+  withWords = false,
 ) {
   const threads = await prisma.mailMatterThread.findMany({
     where: { userId, matterId: matter.id },
@@ -196,9 +208,17 @@ async function historyOf(
       },
       orderBy: { sentAt: "desc" },
       take: HISTORY_MAILS,
-      select: { subject: true, sentAt: true },
+      select: { gmailId: true, subject: true, sentAt: true },
     }),
   ]);
+  const until = sentAt ?? mail.receivedAt;
+  // A mail that opens its conversation has nothing before it, and costs no request.
+  const goesBack = came.length + went.length > 0 || REPLY.test(mail.subject ?? "");
+  const own =
+    withWords && goesBack
+      ? (await ownMailsOf(userId, ids)).filter(({ id, at }) => id !== mail.id && at <= until)
+      : [];
+  const fetched = new Set(own.map(({ id }) => id));
   return [
     ...came.map((row) => ({
       at: row.receivedAt,
@@ -207,13 +227,22 @@ async function historyOf(
       subject: row.subject,
       text: textOf(row),
     })),
-    ...went.map((row) => ({
-      at: row.sentAt,
+    ...own.map(({ at, subject, text }) => ({
+      at,
       by: "owner" as const,
       from: "",
-      subject: row.subject,
-      text: null,
+      subject,
+      text: text || null,
     })),
+    ...went
+      .filter(({ gmailId }) => !fetched.has(gmailId))
+      .map((row) => ({
+        at: row.sentAt,
+        by: "owner" as const,
+        from: "",
+        subject: row.subject,
+        text: null,
+      })),
   ]
     .sort((a, b) => a.at.getTime() - b.at.getTime())
     .slice(-HISTORY_MAILS);
@@ -273,15 +302,8 @@ export async function stateInputFor(
   matter: MailMatter,
   mail: StateMail,
 ): Promise<StateInput> {
-  const [timeZone, user, linked, history, matters] = await Promise.all([
-    getUserTimeZone(userId),
-    prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } }),
-    mail.linkedInboxAccountId
-      ? prisma.linkedInboxAccount.findFirst({
-          where: { id: mail.linkedInboxAccountId, userId },
-          select: { email: true },
-        })
-      : null,
+  const [{ timeZone, owner }, history, matters] = await Promise.all([
+    ownerOf(userId, mail.linkedInboxAccountId),
     historyOf(userId, matter, mail),
     openMattersOf(userId, matter),
   ]);
@@ -289,7 +311,7 @@ export async function stateInputFor(
   return {
     receivedAt: mail.receivedAt,
     timeZone,
-    owner: { name: user?.name ?? null, address: linked?.email ?? user?.email ?? null },
+    owner,
     history,
     matters,
     stands: standsOf(beforeOf(matter).before, matter),
@@ -301,4 +323,70 @@ export async function stateInputFor(
     subject: mail.subject,
     body: textOf(mail),
   };
+}
+
+/** What the one reading is given (whole.ts) about an incoming mail. */
+export async function wholeInputFor(
+  userId: string,
+  matter: MailMatter,
+  mail: StateMail,
+): Promise<WholeInput> {
+  const { owner, timeZone } = await ownerOf(userId, mail.linkedInboxAccountId);
+  const headers = parseStoredAutoResponseHeaders(mail.autoResponseHeaders);
+  return {
+    at: mail.receivedAt,
+    timeZone,
+    owner,
+    history: await historyOf(userId, matter, mail, undefined, true),
+    stands: standsOf(beforeOf(matter).before, matter),
+    own: false,
+    senderCheck: senderCheckOf(mail),
+    automatic: isList(mail) || (headers !== null && forbidsAutoResponse(headers)),
+    from: mail.from,
+    to: mail.to,
+    cc: mail.cc,
+    subject: mail.subject,
+    body: textOf(mail),
+  };
+}
+
+/** The same about a mail of the user's own. */
+export async function wholeOwnInputFor(
+  userId: string,
+  matter: MailMatter,
+  mail: { id?: string; sentAt: Date; to: string; subject: string; text: string },
+  stands: Stands | null,
+): Promise<WholeInput> {
+  const { owner, timeZone } = await ownerOf(userId, matter.linkedInboxAccountId);
+  const at = { id: mail.id ?? "", receivedAt: mail.sentAt, subject: mail.subject };
+  return {
+    at: mail.sentAt,
+    timeZone,
+    owner,
+    history: await historyOf(userId, matter, at, mail.sentAt, true),
+    stands,
+    own: true,
+    senderCheck: "pass",
+    automatic: false,
+    from: [owner.name, owner.address].filter(Boolean).join(", ") || "the owner",
+    to: mail.to,
+    cc: null,
+    subject: mail.subject,
+    body: mail.text,
+  };
+}
+
+async function ownerOf(userId: string, linkedInboxAccountId: string | null) {
+  const [timeZone, user, linked] = await Promise.all([
+    getUserTimeZone(userId),
+    prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } }),
+    linkedInboxAccountId
+      ? prisma.linkedInboxAccount.findFirst({
+          where: { id: linkedInboxAccountId, userId },
+          select: { email: true },
+        })
+      : null,
+  ]);
+  const address = linked?.email ?? user?.email ?? null;
+  return { timeZone, owner: { name: user?.name ?? null, address } };
 }

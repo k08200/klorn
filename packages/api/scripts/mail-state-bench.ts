@@ -10,6 +10,8 @@
  *                          ({"<mail id>": {…}}): what the code makes of it now
  *   … --run [--runs=2] [--cap-usd=0.25] [--out=/path/answers.json]
  *
+ * --reading=rules|floor|whole picks how mail is read (MAIL_STATE_READING, mail-state/whole.ts).
+ *
  * Without --run it costs nothing: it counts the calls, prices them and can write every request
  * out. With --run it needs a key, asks the model, scores, and stops before the next call once
  * the cap is spent. It makes and deletes users of its own, so it refuses any database that is
@@ -72,10 +74,14 @@ if (!["127.0.0.1", "localhost", "[::1]"].includes(URL.canParse(url) ? new URL(ur
 process.env.NODE_ENV ??= "test";
 process.env.DATABASE_URL = url;
 process.env.FOUR_STATES_ENABLED = "true";
+const READING = arg("reading", "rules");
+if (!["rules", "floor", "whole"].includes(READING)) throw new Error("bad --reading");
+process.env.MAIL_STATE_READING = READING;
 
 const { prisma } = await import("../src/db.js");
 const { noteNewMail } = await import("../src/mail-state/intake.js");
 const { threadKeyOf } = await import("../src/mail-state/matters.js");
+const { resetOwnMails } = await import("../src/mail-state/conversation.js");
 const { readingsDone, resetReadings } = await import("../src/mail-state/reading-queue.js");
 const { recordSentMessage } = await import("../src/mail/sent-messages.js");
 const { estimateModelCostUsd } = await import("../src/llm/model-fallback.js");
@@ -119,13 +125,32 @@ const pointsFor = (state: string, body: string) => {
   };
 };
 
+/** What a perfect reader says to the questions of whole.ts. */
+const wholeAnswer = (state: string, ring: boolean, body: string) => ({
+  ...pointsFor(state, body),
+  points: pointsFor(state, body).points.map((one) => ({
+    ...one,
+    quote: body.trim().split("\n")[0].slice(0, 80),
+    day: null,
+  })),
+  state,
+  alarm: ring,
+  trap: false,
+});
+const NOTHING_LEFT = { owner: null, them: null };
+
+/** The bench has no mailbox: the set's own sent mails stand in for it. */
+let sent: Array<{ thread: string; id: string; at: Date; subject: string; text: string }> = [];
+resetOwnMails(async (_userId, { threadId }) => sent.filter(({ thread }) => thread === threadId));
+
 resetReadings(async (params) => {
   calls += 1;
+  const floor = String(params.messages[0].content).startsWith("A mail is about to be put away");
   if (exportTo) appendFileSync(exportTo, `${JSON.stringify(params)}\n`);
   if (!RUN) {
     const letters = params.messages.reduce((sum, { content }) => sum + String(content).length, 0);
     spentUsd += estimateModelCostUsd(params.model, letters / LETTERS_PER_TOKEN, ANSWER_TOKENS);
-    return { choices: [{ message: { content: JSON.stringify(reading) } }] };
+    return { choices: [{ message: { content: JSON.stringify(floor ? NOTHING_LEFT : reading) } }] };
   }
   if (spentUsd >= CAP_USD) {
     stopped = true;
@@ -136,7 +161,7 @@ resetReadings(async (params) => {
     const { prompt_tokens = 0, completion_tokens = 0 } = answer.usage ?? {};
     // Full price: what the provider's cache saves comes off this.
     spentUsd += estimateModelCostUsd(params.model, prompt_tokens, completion_tokens);
-    said = answer.choices[0]?.message?.content ?? "";
+    said += `${said && " || "}${answer.choices[0]?.message?.content ?? ""}`;
     return answer;
   } catch (err) {
     failures += 1;
@@ -173,6 +198,7 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
     data: { email: own, name: box.owner },
   });
   await prisma.automationConfig.create({ data: { userId, timezone: box.zone } as never });
+  sent = [];
   try {
     const judged: Judged[] = [];
     const judge = async (expected: Expected, thread: string | undefined) =>
@@ -192,8 +218,21 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
         await judge(expected, threadOf(box, expected, at));
       }
       if (mail.dir === "out") {
+        sent.push({
+          thread: mail.thread,
+          id: mail.id,
+          at,
+          subject: mail.subject,
+          text: mail.body,
+        });
         const known = box.expect.find((one) => one.after === mail.id);
-        if (EXPECTED && known) reading = recorded[mail.id] ?? pointsFor(known.state, mail.body);
+        if (EXPECTED && known) {
+          reading =
+            recorded[mail.id] ??
+            (READING === "whole"
+              ? wholeAnswer(known.state, false, mail.body)
+              : pointsFor(known.state, mail.body));
+        }
         await recordSentMessage(userId, {
           gmailId: mail.id,
           threadId: mail.thread,
@@ -231,13 +270,16 @@ async function readBox(box: Mailbox): Promise<Judged[]> {
         });
         const known = box.expect.find((one) => one.after === mail.id);
         if (EXPECTED && known) {
-          reading = recorded[mail.id] ?? {
-            situation: known.situation,
-            state: known.state,
-            send: "none",
-            ring: known.ring,
-            ...pointsFor(known.state, mail.body),
-          };
+          const whole = READING === "whole" && wholeAnswer(known.state, known.ring, mail.body);
+          reading =
+            recorded[mail.id] ??
+            (whole || {
+              situation: known.situation,
+              state: known.state,
+              send: "none",
+              ring: known.ring,
+              ...pointsFor(known.state, mail.body),
+            });
         }
         await noteNewMail(userId, id);
         await readingsDone();
