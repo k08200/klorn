@@ -84,8 +84,29 @@ export async function startTrialIfDue(
       skipDuplicates: true,
     });
     const value = count === 1 ? ends : TRIAL_USED;
+    if (count === 1) await askAgainBeforeSending(tx, user.id);
     await tx.user.update({ where: { id: user.id }, data: { proTrialEndsAt: value } });
     return value;
+  });
+}
+
+/**
+ * What lets Klorn send mail by itself outlives the plan that allowed it: auto mode
+ * and the automatic reply rules. Both start switched off, so that nobody is answered
+ * in the owner's name because of a yes from an earlier Pro. They can be switched on
+ * again at once. Whom the owner approved stays, and counts only once they are.
+ */
+async function askAgainBeforeSending(
+  tx: Parameters<Parameters<typeof withSystem>[0]>[0],
+  userId: string,
+): Promise<void> {
+  await tx.automationConfig.updateMany({
+    where: { userId, attentionMode: "AUTO" },
+    data: { attentionMode: "BASIC" },
+  });
+  await tx.emailRule.updateMany({
+    where: { userId, actionType: "AUTO_REPLY", isActive: true },
+    data: { isActive: false },
   });
 }
 

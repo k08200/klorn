@@ -1956,6 +1956,14 @@ async function finishMailWithoutPrimary(
   }
 }
 
+async function autoModeStillOn(userId: string): Promise<boolean> {
+  const now = await prisma.automationConfig.findUnique({
+    where: { userId },
+    select: { attentionMode: true },
+  });
+  return normalizeAttentionMode(now?.attentionMode) === "AUTO";
+}
+
 /** Summaries asked for per tick when the sync itself brought nothing new. */
 const SUMMARY_FLOOR = 10;
 
@@ -2407,7 +2415,10 @@ async function runUserCycle(
           tierV2Enabled() &&
           autoModeSendEnabled() &&
           normalizeAttentionMode(config.attentionMode) === "AUTO" &&
-          planHasFeature(configUserPlan, "email_auto_reply", configUserRole)
+          planHasFeature(configUserPlan, "email_auto_reply", configUserRole) &&
+          // `config` was read before the plan: a trial of Pro that began in between
+          // has switched auto mode off (billing/pro-trial-start.ts).
+          (await autoModeStillOn(config.userId))
         ) {
           const guideline = effectiveAutoReplyGuideline(config.autoReplyGuideline);
           // Ordering contracts (dedupe-before-LLM, ledger-before-send,
