@@ -71,14 +71,38 @@ describe("starting and stopping", () => {
 
   it("starts each once, stops each, and starts it again on the way back", async () => {
     const a = fake("a");
-    await startSchedulers({ brake: false, schedulers: [a] });
-    await startSchedulers({ brake: false, schedulers: [a] });
+    await startSchedulers({ brake: false, firstRoundMs: 0, schedulers: [a] });
+    await startSchedulers({ brake: false, firstRoundMs: 0, schedulers: [a] });
     expect(a.start).toHaveBeenCalledTimes(1);
     stopSchedulers();
     expect(a.stop).toHaveBeenCalledTimes(1);
-    await startSchedulers({ brake: false, schedulers: [a] });
+    await startSchedulers({ brake: false, firstRoundMs: 0, schedulers: [a] });
     expect(a.start).toHaveBeenCalledTimes(2);
     stopSchedulers();
+  });
+
+  it("starts each at its time, and none whose time had not come when the stop came", async () => {
+    vi.useFakeTimers();
+    try {
+      const soon = { ...fake("soon"), startAfterMs: () => 0 };
+      const between = { ...fake("between"), startAfterMs: (ms: number) => ms - 30_000 };
+      const later = fake("later");
+      const schedulers = [soon, between, later];
+      await startSchedulers({ brake: false, firstRoundMs: 60_000, schedulers });
+      expect(soon.start).toHaveBeenCalledWith(60_000);
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(between.start).toHaveBeenCalledTimes(1);
+      expect(later.start).not.toHaveBeenCalled();
+      stopSchedulers();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(later.start).not.toHaveBeenCalled();
+      await startSchedulers({ brake: false, firstRoundMs: 60_000, schedulers });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(later.start).toHaveBeenCalledTimes(1);
+      stopSchedulers();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not start one that was still loading when the stop came", async () => {
@@ -90,7 +114,11 @@ describe("starting and stopping", () => {
       });
       return { start: slow.start, stop: slow.stop };
     };
-    const starting = startSchedulers({ brake: false, schedulers: [{ name: "slow", load }] });
+    const starting = startSchedulers({
+      brake: false,
+      firstRoundMs: 0,
+      schedulers: [{ name: "slow", load }],
+    });
     stopSchedulers();
     loaded();
     await starting;
@@ -101,7 +129,7 @@ describe("starting and stopping", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     const good = fake("good");
     const broken = { name: "broken", load: () => Promise.reject(new Error("no module")) };
-    await startSchedulers({ brake: false, schedulers: [broken, good] });
+    await startSchedulers({ brake: false, firstRoundMs: 0, schedulers: [broken, good] });
     expect(good.start).toHaveBeenCalledTimes(1);
     stopSchedulers();
     vi.restoreAllMocks();
@@ -110,7 +138,7 @@ describe("starting and stopping", () => {
   it("starts only what is marked under the brake", async () => {
     const model = fake("model");
     const purge = fake("purge", "deletes");
-    await startSchedulers({ brake: true, schedulers: [model, purge] });
+    await startSchedulers({ brake: true, firstRoundMs: 0, schedulers: [model, purge] });
     expect(model.start).not.toHaveBeenCalled();
     expect(purge.start).toHaveBeenCalledTimes(1);
     stopSchedulers();
@@ -131,7 +159,7 @@ describe("starting and stopping", () => {
         const timeout = vi.spyOn(globalThis, "setTimeout");
         const clear = vi.spyOn(globalThis, "clearInterval");
         const clearT = vi.spyOn(globalThis, "clearTimeout");
-        start();
+        start(0);
         const made = [...interval.mock.results, ...timeout.mock.results].map((r) => r.value);
         stop();
         const cleared = [...clear.mock.calls, ...clearT.mock.calls].map(([t]) => t);

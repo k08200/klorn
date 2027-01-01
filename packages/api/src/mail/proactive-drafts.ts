@@ -49,7 +49,6 @@ export function proactiveDraftDailyCap(): number {
 export const PROACTIVE_DRAFT_PER_SWEEP = 2;
 export const PROACTIVE_DRAFT_RECENCY_MS = 6 * 60 * 60 * 1000;
 export const PROACTIVE_DRAFT_BACKOFF_MS = 15 * 60 * 1000;
-const PUSH_WINDOW = 50;
 /** "CALL" is the retired v1 name normalizeTier folds into PUSH on read. */
 const PUSH_TIERS = ["PUSH", "CALL"];
 
@@ -129,21 +128,16 @@ async function entitledForDrafts(userId: string): Promise<boolean> {
   );
 }
 
-/** Fresh, unanswered, never-attempted PUSH mail that needs a reply — newest first. */
+/**
+ * Fresh, unanswered, never-attempted PUSH mail that needs a reply, newest first.
+ * The mail is asked first: this runs on every sync tick, and "none in the last six
+ * hours" is an empty answer, where the open PUSH items were sent over every time.
+ * The mail read has no row limit, so a pile of QUEUE mail cannot crowd out a PUSH one.
+ */
 async function findTargets(userId: string, now: Date): Promise<string[]> {
-  // PUSH first: it is the narrow side, so a pile of QUEUE mail that also
-  // needs a reply can never crowd the PUSH ones out of a window.
-  const pushRows = await prisma.attentionItem.findMany({
-    where: { userId, source: "EMAIL", status: "OPEN", tier: { in: PUSH_TIERS } },
-    select: { sourceId: true },
-    orderBy: { surfacedAt: "desc" },
-    take: PUSH_WINDOW,
-  });
-  if (!pushRows.length) return [];
   const emails = await prisma.emailMessage.findMany({
     where: {
       userId,
-      id: { in: pushRows.map((row) => row.sourceId) },
       needsReply: true,
       repliedAt: null,
       proactiveDraftAt: null,
@@ -151,9 +145,23 @@ async function findTargets(userId: string, now: Date): Promise<string[]> {
     },
     select: { id: true },
     orderBy: { receivedAt: "desc" },
-    take: PROACTIVE_DRAFT_PER_SWEEP,
   });
-  return emails.map((email) => email.id);
+  if (!emails.length) return [];
+  const pushRows = await prisma.attentionItem.findMany({
+    where: {
+      userId,
+      source: "EMAIL",
+      sourceId: { in: emails.map((email) => email.id) },
+      status: "OPEN",
+      tier: { in: PUSH_TIERS },
+    },
+    select: { sourceId: true },
+  });
+  const push = new Set(pushRows.map((row) => row.sourceId));
+  return emails
+    .filter((email) => push.has(email.id))
+    .slice(0, PROACTIVE_DRAFT_PER_SWEEP)
+    .map((email) => email.id);
 }
 
 type DraftOutcome = "written" | "empty" | "taken" | "capReached" | "backPressure";

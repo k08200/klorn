@@ -8,6 +8,7 @@
  */
 
 import { startBackgroundAgent, stopBackgroundAgent } from "../background.js";
+import { firstRoundDelayMs } from "../boot-stagger.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { track } from "./running-work.js";
 
@@ -18,8 +19,14 @@ interface Scheduler {
    * for model calls, and these only delete what has expired.
    */
   underBrake?: string;
-  load: () => Promise<{ start: () => unknown; stop: () => void }>;
+  /** When to start it, given when the first round is due. Left out: then (boot-stagger.ts). */
+  startAfterMs?: (firstRoundMs: number) => number;
+  load: () => Promise<{ start: (firstRoundMs: number) => unknown; stop: () => void }>;
 }
+
+const atOnce = () => 0;
+/** These wait 30 s from their start to their first check. */
+const waitsByItself = (firstRoundMs: number) => firstRoundMs - 30_000;
 
 export const SCHEDULERS: readonly Scheduler[] = [
   {
@@ -34,7 +41,9 @@ export const SCHEDULERS: readonly Scheduler[] = [
     },
   },
   {
+    // A reminder that fell due during the restart is late already.
     name: "reminder",
+    startAfterMs: atOnce,
     load: async () => {
       const m = await import("../pim/reminder-scheduler.js");
       return { start: m.startReminderScheduler, stop: m.stopReminderScheduler };
@@ -43,6 +52,8 @@ export const SCHEDULERS: readonly Scheduler[] = [
   {
     // Daily briefing, mail sorting.
     name: "automation",
+    // Until the first round it looks after those who have Klorn open.
+    startAfterMs: atOnce,
     load: async () => {
       const m = await import("../automation-scheduler.js");
       return { start: m.startAutomationScheduler, stop: m.stopAutomationScheduler };
@@ -64,6 +75,7 @@ export const SCHEDULERS: readonly Scheduler[] = [
   {
     // Every 5 minutes per connected user: Naver always, iCloud behind its flag.
     name: "imap",
+    startAfterMs: waitsByItself,
     load: async () => {
       const m = await import("../mail/imap-scheduler.js");
       return { start: m.startImapScheduler, stop: m.stopImapScheduler };
@@ -72,6 +84,7 @@ export const SCHEDULERS: readonly Scheduler[] = [
   {
     // Flag-gated per tick; dark while OUTLOOK_INBOX_ENABLED is off.
     name: "outlook",
+    startAfterMs: waitsByItself,
     load: async () => {
       const m = await import("../mail/outlook-scheduler.js");
       return { start: m.startOutlookScheduler, stop: m.stopOutlookScheduler };
@@ -189,32 +202,49 @@ export const SCHEDULERS: readonly Scheduler[] = [
 ];
 
 const started = new Map<string, () => void>();
+const waiting = new Set<NodeJS.Timeout>();
 /** Raised by every stop, so a scheduler still loading then does not start after it. */
 let round = 0;
 
-/** Starts every scheduler that is not running. One that fails to load leaves the others. */
+/**
+ * Starts every scheduler that is not running, each at its time. One that fails
+ * to load leaves the others.
+ */
 export async function startSchedulers(options: {
   brake: boolean;
+  firstRoundMs?: number;
   schedulers?: readonly Scheduler[];
 }): Promise<void> {
   const mine = round;
+  const firstRoundMs = options.firstRoundMs ?? firstRoundDelayMs();
+  console.log(`[STARTUP] first round of the background work in ${firstRoundMs / 1000}s`);
+  const startOne = async ({ name, load }: Scheduler) => {
+    try {
+      const { start, stop } = await load();
+      if (mine !== round || started.has(name)) return;
+      started.set(name, stop);
+      await start(firstRoundMs);
+    } catch (err) {
+      logDbFailure("[STARTUP] scheduler failed to start", err, {
+        level: "error",
+        ids: { scheduler: name },
+      });
+      captureDbFailure("[STARTUP] scheduler failed to start", err, {
+        tags: { context: `startup:${name}` },
+      });
+    }
+  };
   await Promise.all(
-    (options.schedulers ?? SCHEDULERS).map(async ({ name, underBrake, load }) => {
-      if (options.brake && !underBrake) return;
-      try {
-        const { start, stop } = await load();
-        if (mine !== round || started.has(name)) return;
-        started.set(name, stop);
-        await start();
-      } catch (err) {
-        logDbFailure("[STARTUP] scheduler failed to start", err, {
-          level: "error",
-          ids: { scheduler: name },
-        });
-        captureDbFailure("[STARTUP] scheduler failed to start", err, {
-          tags: { context: `startup:${name}` },
-        });
-      }
+    (options.schedulers ?? SCHEDULERS).map((scheduler) => {
+      if (options.brake && !scheduler.underBrake) return undefined;
+      const afterMs = scheduler.startAfterMs?.(firstRoundMs) ?? firstRoundMs;
+      if (afterMs <= 0) return startOne(scheduler);
+      const timer = setTimeout(() => {
+        waiting.delete(timer);
+        void startOne(scheduler);
+      }, afterMs);
+      waiting.add(timer);
+      return undefined;
     }),
   );
 }
@@ -222,6 +252,8 @@ export async function startSchedulers(options: {
 /** Clears every scheduler's timers. A run under way goes on (running-work.ts). */
 export function stopSchedulers(): void {
   round += 1;
+  for (const timer of waiting) clearTimeout(timer);
+  waiting.clear();
   for (const stop of started.values()) stop();
   started.clear();
 }

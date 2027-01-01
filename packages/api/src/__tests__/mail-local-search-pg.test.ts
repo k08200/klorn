@@ -17,6 +17,7 @@ const url = vi.hoisted(() => {
 });
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 
+import { pageEmailIdsInLane } from "../judge/email-lanes.js";
 import { mailQueryConditionsSql } from "../mail/mail-local-search.js";
 
 const describePg = url ? describe : describe.skip;
@@ -188,6 +189,17 @@ describePg("search words (Postgres)", () => {
       const now = await found(mailQueryConditionsSql(parsed({ text: [word] })));
       expect(now, `text ${word}`).toEqual(await found([oldText(word)]));
       hits += now.length;
+      // The lists' plain `search=` goes the same way (judge/email-lanes.ts).
+      const lane = await pageEmailIdsInLane({
+        userId,
+        scope: { kind: "all" },
+        lane: "QUEUE",
+        search: word,
+        skip: 0,
+        take: 10_000,
+      });
+      expect([...lane.ids].sort(), `list ${word}`).toEqual([...now].sort());
+      expect(lane.total, `list total ${word}`).toBe(now.length);
       expect(
         await found(mailQueryConditionsSql(parsed({ from: [word], subject: [] }))),
         `from ${word}`,

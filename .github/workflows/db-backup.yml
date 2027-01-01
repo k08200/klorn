@@ -27,7 +27,7 @@ name: DB backup
 # Until the BACKUP_DATABASE_URL secret and the BACKUP_AGE_RECIPIENT variable are
 # set, the job fails. It also fails when only one of the BACKUP_UPLOAD_URL secret
 # and the BACKUP_UPLOAD_LINK_EXPIRES variable is set. A run GitHub drops or
-# delays sends no email, so the prod lag tripwire also fails when the last
+# delays sends no email, so backup-is-recent.yml fails when the last
 # successful backup is too old.
 
 on:

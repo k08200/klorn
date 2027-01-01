@@ -4,16 +4,10 @@
 # live in mobile-release.yml; nothing here needs a secret.
 name: Mobile
 
+# Not again after the merge: what people install is built and checked by the release
+# workflow, from its tag.
 on:
   pull_request:
-    branches: [main]
-    paths:
-      - "apps/mobile/**"
-      - "packages/contract/**"
-      - ".github/workflows/mobile.yml"
-      - "packages/web/scripts/mobile-shell-routes.mjs"
-      - "packages/web/scripts/cloudflare-pages-rules.mjs"
-  push:
     branches: [main]
     paths:
       - "apps/mobile/**"
