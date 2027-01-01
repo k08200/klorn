@@ -8,6 +8,29 @@ test.describe("Authentication", () => {
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   });
 
+  for (const [width, height] of [
+    [375, 812],
+    [768, 1024],
+  ] as const) {
+    test(`fits ${width}x${height}, and a finger can press its actions`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/login");
+      const email = page.locator('input[type="email"]');
+      await expect(email).toBeInViewport({ ratio: 1 });
+      for (const action of [
+        page.getByRole("link", { name: "Continue with Google" }),
+        page.getByRole("button", { name: "Sign in", exact: true }),
+      ]) {
+        await expect(action).toBeVisible();
+        expect((await action.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+      }
+      const wider = await page.evaluate(
+        () => (document.scrollingElement?.scrollWidth ?? 0) - window.innerWidth,
+      );
+      expect(wider).toBeLessThanOrEqual(0);
+    });
+  }
+
   test("shows register mode toggle", async ({ page }) => {
     await page.goto("/login");
     const toggle = page.getByRole("button", { name: "Create an account" });
