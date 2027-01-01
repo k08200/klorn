@@ -263,6 +263,30 @@ interface MailDrafts {
   drafts: AskDraft[];
 }
 
+const utc = (at: Date) => Prisma.sql`(${at}::timestamptz AT TIME ZONE 'UTC')`;
+
+/**
+ * Facts of mail with a fact, item or mail row written since `since`. The columns
+ * hold UTC without a zone; a bare `::timestamp` would turn the instant into the
+ * session's time zone.
+ */
+export const changedFactRefs = (userId: string, extractedSince: Date, since: Date): Prisma.Sql =>
+  Prisma.sql`
+    SELECT f."sourceId", f."updatedAt"
+    FROM "AttentionFacts" f
+    LEFT JOIN "AttentionItem" i
+      ON i."userId" = f."userId" AND i."source" = f."source" AND i."sourceId" = f."sourceId"
+    LEFT JOIN "EmailMessage" e ON e."id" = f."sourceId" AND e."userId" = f."userId"
+    WHERE f."userId" = ${userId}
+      AND f."source" = 'EMAIL'
+      AND f."factsSource" = 'llm'
+      AND f."extractedAt" >= ${utc(extractedSince)}
+      AND (f."updatedAt" >= ${utc(since)}
+        OR i."updatedAt" >= ${utc(since)}
+        OR e."updatedAt" >= ${utc(since)})
+    ORDER BY f."extractedAt" DESC
+    LIMIT ${FACTS_READ_LIMIT}`;
+
 /**
  * The facts of recent mail a pass looks at. With `since`, only mail whose facts,
  * item (lane, status) or row was written since then: for the others the last pass
@@ -275,19 +299,9 @@ async function factRefs(
 ): Promise<{ sourceId: string; updatedAt: Date }[]> {
   const extractedSince = new Date(now.getTime() - ASK_LOOKBACK_DAYS * DAY_MS);
   if (since) {
-    return prisma.$queryRaw<{ sourceId: string; updatedAt: Date }[]>(Prisma.sql`
-      SELECT f."sourceId", f."updatedAt"
-      FROM "AttentionFacts" f
-      LEFT JOIN "AttentionItem" i
-        ON i."userId" = f."userId" AND i."source" = f."source" AND i."sourceId" = f."sourceId"
-      LEFT JOIN "EmailMessage" e ON e."id" = f."sourceId" AND e."userId" = f."userId"
-      WHERE f."userId" = ${userId}
-        AND f."source" = 'EMAIL'
-        AND f."factsSource" = 'llm'
-        AND f."extractedAt" >= ${extractedSince}
-        AND (f."updatedAt" >= ${since} OR i."updatedAt" >= ${since} OR e."updatedAt" >= ${since})
-      ORDER BY f."extractedAt" DESC
-      LIMIT ${FACTS_READ_LIMIT}`);
+    return prisma.$queryRaw<{ sourceId: string; updatedAt: Date }[]>(
+      changedFactRefs(userId, extractedSince, since),
+    );
   }
   return prisma.attentionFacts.findMany({
     where: {

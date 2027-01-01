@@ -38,7 +38,11 @@ vi.mock("../websocket.js", async (importOriginal) => ({
 import { registerDevice, signToken } from "../auth.js";
 import { prisma } from "../db.js";
 import { handleError } from "../error-handler.js";
-import { resetAskSyncThrottleForTests, syncAskCommitments } from "../pim/ask-commitments.js";
+import {
+  changedFactRefs,
+  resetAskSyncThrottleForTests,
+  syncAskCommitments,
+} from "../pim/ask-commitments.js";
 import { maybeSendDueDigest, resetDueDigestMemoryForTests } from "../pim/due-digest.js";
 import { resetDueStateThrottleForTests, resolveHandledInKlorn } from "../pim/due-soon.js";
 import { registerApiRoutes } from "../register-api-routes.js";
@@ -189,6 +193,37 @@ describePg("DUE_DIGEST against real Postgres", () => {
       where: { userId, source: "COMMITMENT", sourceId: rows[0].id },
     });
     expect(mirror?.tier ?? "SILENT").toBe("SILENT");
+  });
+
+  it.each([
+    "UTC",
+    "Asia/Seoul",
+    "America/New_York",
+  ])("what changed is found by the same clock in a session at %s", async (zone) => {
+    const { userId } = await newUser();
+    const mail = await newMail(userId);
+    const { updatedAt } = await prisma.attentionFacts.create({
+      data: {
+        userId,
+        source: "EMAIL",
+        sourceId: mail.id,
+        factsVersion: 1,
+        factsSource: "llm",
+        extractedAt: new Date(),
+        facts: {},
+        evidenceCheck: {},
+      },
+    });
+    const extractedSince = new Date(Date.now() - HOUR);
+    const found = (since: Date) =>
+      prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT set_config('TimeZone', ${zone}, true)`;
+        return tx.$queryRaw<unknown[]>(changedFactRefs(userId, extractedSince, since));
+      });
+    expect(await found(new Date(updatedAt.getTime() - 60_000))).toEqual([
+      { sourceId: mail.id, updatedAt },
+    ]);
+    expect(await found(new Date(Date.now() + 60_000))).toEqual([]);
   });
 
   it("after the first pass only changed mail is read: a new lane, a new ask; once a day all of it", async () => {
