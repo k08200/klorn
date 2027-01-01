@@ -6,11 +6,12 @@
  */
 
 import type { MailState } from "@klorn/contract";
+import { addDaysToDateKey, localDateKey } from "../time-zone.js";
 import { DELIVERED, NOT_DELIVERED } from "./certain.js";
 import { leavesByItself, owesMoney, paidIn, TO_PAY } from "./money.js";
 import { asksSomething, dayAhead, plainWords, promisesIn, sentencesOf } from "./own-words.js";
 import { type PointsAnswer, turnOf } from "./points.js";
-import type { Settled } from "./settle.js";
+import { isDoubt, type Settled } from "./settle.js";
 
 export interface Standing {
   state: MailState;
@@ -85,8 +86,34 @@ function checkPayment(settled: Settled, { subject, body }: Evidence): Finding {
   return leavesByItself(text) ? settled : left("pay", "mine");
 }
 
-/** What the points say, over the state the situation gave; then the guards of `done`. */
+/** The state and the ring of a mail that was read: the points, the guards, then the last day. */
 export function checkFinished(settled: Settled, evidence: Evidence): Finding {
+  const finding = byPoints(settled, evidence);
+  const acts = finding.state === "mine" && settled.state === "mine" && !isDoubt(settled.reason);
+  return acts && !finding.ring && isPressing(settled.reason, evidence)
+    ? { ...finding, ring: true }
+    : finding;
+}
+
+const LAST_DAY =
+  /까지|전에|이내|안에|안으로|\b(?:by|before|until|no later than|deadline|due)\b|[之以]?前|截止|[之以]内/iu;
+/** Whether an appointment stands has to be said before it, without a last day in words. */
+const STANDS = "s84";
+
+/** It asks something of the user, and the last day it names is today or tomorrow. */
+function isPressing(reason: string, { subject, body, at, timeZone }: Evidence): boolean {
+  const text = `${subject}\n${plainWords(body)}`;
+  if (!asksSomething(text)) return false;
+  const tomorrow = addDaysToDateKey(localDateKey(at, timeZone), 1);
+  return sentencesOf(text).some((one) => {
+    const names = (reason === STANDS || LAST_DAY.test(one)) && !THEIRS.test(one);
+    const day = names ? dayAhead(one, at, timeZone) : null;
+    return day !== null && localDateKey(day, timeZone) <= tomorrow;
+  });
+}
+
+/** What the points say, over the state the situation gave; then the guards of `done`. */
+function byPoints(settled: Settled, evidence: Evidence): Finding {
   const { before, body, points, outsider } = evidence;
   const open = before?.state === "mine" || before?.state === "waiting";
   if (!points || settled.reason === "caution") return guard(settled, evidence, false);
@@ -112,6 +139,10 @@ export function checkFinished(settled: Settled, evidence: Evidence): Finding {
       ring: settled.ring,
     };
   }
+  // The mail itself asks for something: it is not over, and by its situation it may be the user's.
+  const sure = settled.state === "mine" && !isDoubt(settled.reason);
+  if (turn === "done" && asksSomething(plainWords(body))) return guard(settled, evidence, false);
+  if (turn === "waiting" && sure) return settled;
   // What the user promised or has to pay does not pass to others by their word alone.
   if (own) return guard(settled, evidence, false);
   if (turn === "waiting") return left("owed", "waiting");

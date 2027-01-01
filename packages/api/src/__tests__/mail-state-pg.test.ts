@@ -331,8 +331,9 @@ describePg("the four states on Postgres", () => {
     expect(kept.open).toEqual([{ by: "owner", what: "차 세울 곳" }]);
     const over = { points: [point("owner", "answered")], next: "nobody", words: "뒷문이 열려" };
     expect(await stateOf(await reply(over))).toBe("done");
-    // Words that stand nowhere, no answer at all: the rules' place stands.
-    expect(await stateOf(await reply({ ...over, words: "주차장" }))).toBe("waiting");
+    // Words that stand nowhere where the rules doubt, no answer at all: their place stands.
+    const unsure = "뒷문이 열려 있는데 차는 아직 모르겠습니다.";
+    expect(await stateOf(await reply({ ...over, words: "주차장" }, unsure))).toBe("waiting");
     expect(await stateOf(await reply("nothing"))).toBe("waiting");
   });
 

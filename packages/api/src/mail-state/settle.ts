@@ -70,6 +70,7 @@ const ADVERTS = new Set([33, 72]);
 export const isDoubt = (reason: string): boolean =>
   reason === "unsure" || reason === "unread" || reason === "doubt";
 
+const LEFT_OUT = 6;
 const DOUBT: Settled = { state: "mine", reason: "unsure", ring: false };
 const CAUTION: Settled = { state: "see", reason: "caution", ring: false };
 /** The matter was the owner's, and this mail does not change that. */
@@ -80,7 +81,9 @@ export function settleAnswer(answer: StateAnswer | null, context: SettleContext)
   const situation = answer?.situation ?? 0;
   const allowed = ALLOWED.get(situation);
   // What already waited goes on waiting, whatever situation the mail was put in.
-  if (answer?.state === "waiting" && context.before === "waiting" && answer.send === "none") {
+  // But for an answer that left something out: that has to be asked again.
+  const goesOn = context.before === "waiting" && situation !== LEFT_OUT;
+  if (answer?.state === "waiting" && goesOn && answer.send === "none") {
     return {
       state: "waiting",
       reason: allowed?.has("waiting") ? `s${situation}` : "owed",
@@ -101,7 +104,9 @@ export function settleAnswer(answer: StateAnswer | null, context: SettleContext)
     case "mine":
       return mine;
     case "waiting":
-      return answer.send === "none" ? { state: "waiting", reason, ring: false } : mine;
+      return answer.send === "none" && situation !== LEFT_OUT
+        ? { state: "waiting", reason, ring: false }
+        : mine;
     case "done": {
       if (context.before === "mine" && !ENDS_IT.has(situation)) return STILL;
       if (context.senderCheck !== "pass") return { state: "see", reason, ring: false };

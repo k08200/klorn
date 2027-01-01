@@ -168,7 +168,7 @@ describe("the standard's answers in the product", () => {
       `"3f6f1123679b43865db1d589d7e2d5669bf67a46a4f8cb085e5029aff6317121"`,
     );
     expect(createHash("sha256").update(STATE_SYSTEM).digest("hex")).toMatchInlineSnapshot(
-      `"6667e1ab8827ecea804c723ce55b9b119e8a136d93c8b8d53590c92764904711"`,
+      `"39d82de9c54ac46dace4184d46398afd9c04e99abc05ba7d1fa274498ff21042"`,
     );
   });
 
