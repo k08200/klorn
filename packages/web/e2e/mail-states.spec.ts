@@ -11,6 +11,7 @@ import {
   test,
 } from "./support/mail-cleanup";
 import { NOW, STATES_ON, statesBox, TIME_ZONE } from "./support/mail-states";
+import { openPlayground } from "./support/playground";
 
 /** Mail with the four states: every API call is mocked, with made-up mail. */
 
@@ -393,5 +394,161 @@ test.describe("Home", () => {
         await shot(page, `states-home-${width}-${lang}-dark`);
       });
     }
+  }
+});
+
+const LANES = /\b(?:PUSH|MEETING|QUEUE|INFO|SILENT|Push|Queue|Silent)\b|레인|지금 확인|시간 날 때/;
+
+test.describe("Moving on a phone", () => {
+  test.use({ hasTouch: true });
+  for (const lang of ["ko", "en", "zh"] as const) {
+    test(`the menu of an open mail offers the four, each to the finger, in ${lang}`, async ({
+      page,
+    }) => {
+      await open(page, { lang, path: "/email/lunch?state=mine", ready: "state-card" });
+      await page.getByTestId("state-card").locator("button[aria-haspopup]").first().click();
+      const items = page.getByRole("menuitemradio");
+      await expect(items).toHaveCount(4);
+      for (const item of await items.all()) {
+        const box = await item.boundingBox();
+        expect(box?.height).toBeGreaterThanOrEqual(44);
+        expect((box?.x ?? 0) + (box?.width ?? 999)).toBeLessThanOrEqual(390);
+      }
+      await expect(page.getByText(LANES)).toHaveCount(0);
+      await shot(page, `states-move-menu-390-${lang}`);
+      await items.nth(1).click();
+      await expect(page.locator(".toast, [role=status]").first()).toBeAttached();
+      await shot(page, `states-move-toast-390-${lang}`);
+    });
+  }
+});
+
+test.describe("Search", () => {
+  test("is narrowed by a state, with the word on screen", async ({ page }) => {
+    const mock = await open(page, { width: 1280, height: 860, path: "/email?q=견적" });
+    const asked = () =>
+      mock.calls
+        .filter((call) => call.path === "/api/email")
+        .map((call) => new URLSearchParams(call.search).get("q"));
+    await page.getByRole("button", { name: "상태" }).click();
+    await expect(page.getByRole("menuitemradio")).toHaveText([
+      "전체",
+      "내 일",
+      "기다림",
+      "보기만",
+      "끝",
+    ]);
+    await shot(page, "states-search-menu-1280");
+    await page.getByRole("menuitemradio", { name: "내 일" }).click();
+    await expect(page.getByRole("combobox")).toHaveValue('견적 state:"내 일"');
+    await expect.poll(() => asked().at(-1)).toBe('견적 state:"내 일"');
+    await expect(page.getByText(LANES)).toHaveCount(0);
+  });
+});
+
+const INBOX = {
+  id: "primary",
+  kind: "primary",
+  email: "me@example.com",
+  label: null,
+  provider: "GOOGLE",
+  color: null,
+  needsReconnect: false,
+  health: { status: "ok" },
+};
+
+test.describe("The first run", () => {
+  for (const width of [390, 1280]) {
+    test(`shows the four states at every step, at ${width}px`, async ({ page }) => {
+      const mock = await open(page, {
+        width,
+        path: "/onboarding",
+        user: { onboardingV2: true },
+        ready: "onboarding-connect",
+        handler: (call) => {
+          if (call.path === "/api/providers/available") {
+            return { body: { providers: [{ provider: "GOOGLE", kind: "oauth" }] } };
+          }
+          if (call.path === "/api/email/inboxes") {
+            return { body: { inboxes: [INBOX], companyDomains: [], priorities: null } };
+          }
+          return undefined;
+        },
+      });
+      const next = () => page.getByRole("button", { name: /계속/ }).first().click();
+      const clean = () => expect(page.getByText(LANES)).toHaveCount(0);
+      await clean();
+      await next();
+      await expect(page.getByText("내가 답하거나 처리할 일이에요.")).toBeVisible();
+      await clean();
+      await shot(page, `states-first-name-${width}`);
+      await next();
+      await expect(page.locator("#onboarding-sync-title")).toBeVisible();
+      await clean();
+      await shot(page, `states-first-sync-${width}`);
+      await next();
+      await expect(page.locator("#onboarding-review-title")).toBeVisible();
+      await expect(page.getByText("수량을 정해서 답하면 돼요")).toBeVisible();
+      await clean();
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      await shot(page, `states-first-review-${width}`);
+      expect(mock.calls.some((call) => call.path.includes("firewall"))).toBe(false);
+    });
+  }
+});
+
+test.describe("The try without an account", () => {
+  for (const [width, lang, name] of [
+    [390, "ko", "내 일"],
+    [1280, "ko", "내 일"],
+    [390, "en", "For you"],
+    [390, "zh", "需要我处理"],
+  ] as const) {
+    test(`answers by a state at ${width}px in ${lang}`, async ({ page }) => {
+      const sent: unknown[] = [];
+      await page.setViewportSize({ width, height: 844 });
+      await page.addInitScript(
+        (value) => localStorage.setItem("klorn-profile", value),
+        JSON.stringify({ language: lang }),
+      );
+      await page.route("**/api/**", (route) => {
+        const path = new URL(route.request().url()).pathname;
+        if (path === "/api/auth/providers") return route.fulfill({ json: { fourStates: true } });
+        if (path === "/api/playground/classify") {
+          return route.fulfill({
+            json: {
+              engine: "states",
+              state: "mine",
+              why: { ko: "수량을 정해서 답하면 돼요", en: "Pick a quantity", zh: "请选定数量" }[
+                lang
+              ],
+              rings: false,
+              model: "claude-haiku-5-5",
+            },
+          });
+        }
+        if (path === "/api/playground/feedback") {
+          sent.push(route.request().postDataJSON());
+          return route.fulfill({ json: { ok: true } });
+        }
+        return route.fulfill({ status: 401, json: { error: "signed out" } });
+      });
+      await openPlayground(page);
+      await expect(page.getByText(name).first()).toBeVisible();
+      await expect(page.getByText(LANES)).toHaveCount(0);
+      await shot(page, `states-try-${width}-${lang}-before`);
+      await page
+        .getByRole("button", { name: /^(?:이 메일 분류|Sort this email|分类这封邮件)/ })
+        .first()
+        .click();
+      await expect(page.getByRole("heading", { name })).toBeFocused();
+      await expect(page.getByText(LANES)).toHaveCount(0);
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      await shot(page, `states-try-${width}-${lang}`);
+      const others = page.getByRole("button", { name: /^(?:기다림|Waiting|等待中)$/ });
+      await others.click();
+      await expect.poll(() => sent).toHaveLength(1);
+      expect(sent[0]).toMatchObject({ predictedState: "mine", correctState: "waiting" });
+    });
   }
 });
