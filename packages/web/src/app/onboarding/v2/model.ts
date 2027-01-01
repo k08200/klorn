@@ -117,6 +117,7 @@ function tileAction(
 function tileNotes(available: ProviderAvailability, action: TileAction): string[] {
   const notes: string[] = [];
   if (available.readOnly) notes.push("onboardingV2.tile.readOnly");
+  else if (available.canSend === false) notes.push("onboardingV2.tile.noSend");
   // A second Google account is a linked inbox: its mail, not its calendar.
   if (available.provider === "GOOGLE" && action === "add") {
     notes.push("onboardingV2.tile.google.addNote");

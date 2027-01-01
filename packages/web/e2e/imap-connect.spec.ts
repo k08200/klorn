@@ -54,7 +54,11 @@ for (const language of ["en", "ko", "zh"] as const) {
   test(`${language}: a wrong app password is explained in plain words`, async ({ page }) => {
     const words = LOCALES[language] as Record<string, string>;
     await open(page, language);
-    await expect(page.getByText(words["imap.naver.help.before"])).toBeVisible();
+    for (const step of [1, 2, 3]) {
+      await expect(
+        page.getByRole("listitem").filter({ hasText: words[`imap.naver.help.step${step}`] }),
+      ).toBeVisible();
+    }
     for (const provider of ["naver", "icloud"]) {
       await page.locator(`#${provider}-email`).fill(`me@example.com`);
       await page.locator(`#${provider}-password`).fill("not-an-app-password");

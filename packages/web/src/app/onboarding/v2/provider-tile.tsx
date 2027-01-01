@@ -62,7 +62,7 @@ export function ProviderTileCard({ tile, busy, disabled, onAction }: ProviderTil
           </h2>
           <p className="text-role-body text-ink-mid">{t(tile.scopeKey)}</p>
           {tile.noteKeys.map((key) => (
-            <p key={key} className="mt-1 text-role-caption text-ink-muted">
+            <p key={key} className="mt-2 text-role-body text-ink">
               {t(key)}
             </p>
           ))}

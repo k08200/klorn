@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Language choice for a signed-out visitor, who has no Settings to open. The
+ * Language choice for a signed-out visitor (sign-in, sign-up, playground), who has no Settings to open. The
  * pick is kept where Settings keeps it (ui-locale.ts), so sign-in and the app
  * follow it. Signed in, Settings is the one place to choose, so this is absent.
  */

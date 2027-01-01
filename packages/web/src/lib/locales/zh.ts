@@ -2616,7 +2616,10 @@ const zh: Record<string, string> = {
   "onboardingV2.tile.naver.scope": "Naver 邮箱，使用应用密码连接。",
   "onboardingV2.tile.icloud.scope": "iCloud 邮件，使用 App 专用密码连接。",
   "onboardingV2.tile.preset.scope": "邮件，使用应用密码连接。",
-  "onboardingV2.tile.readOnly": "目前为只读。回复、归档和标记已读请在该邮箱自己的应用中进行。",
+  "onboardingV2.tile.readOnly":
+    "这些邮件在 Klorn 中只能阅读，不能回复。回复、归档和标记已读请在该邮箱自己的应用中进行。",
+  "onboardingV2.tile.noSend":
+    "这些邮件可以在 Klorn 中阅读，但不能从 Klorn 回复。请在该邮箱自己的应用中回复。",
   "onboardingV2.health.connected": "已连接",
   "onboardingV2.health.syncing": "同步中",
   "onboardingV2.health.reconnect": "需要重新连接",
@@ -2807,8 +2810,10 @@ const zh: Record<string, string> = {
   "imap.naver.emailLabel": "Naver 邮箱地址",
   "imap.naver.passwordLabel": "应用密码（애플리케이션 비밀번호）",
   "imap.naver.passwordPlaceholder": "Naver 为邮件应用生成的密码",
-  "imap.naver.help.before":
-    "1. 在 Naver 邮箱设置中开启 IMAP/SMTP。2. 在 Naver 账号安全设置中开启两步验证。3. 在那里创建应用密码并填入此处。Naver 登录密码无法使用。",
+  "imap.naver.help.step1": "在 Naver 邮箱设置中开启 IMAP/SMTP。",
+  "imap.naver.help.step2": "在 Naver 账号安全设置中开启两步验证。",
+  "imap.naver.help.step3": "在那里创建应用密码并填入上方。",
+  "imap.naver.help.before": "Naver 登录密码无法使用。",
   "imap.naver.help.link": "Naver 帮助",
   "imap.naver.help.after": "。Klorn 会加密保存，从不存储明文。",
   "imap.naver.advancedHost": "高级：IMAP 主机",

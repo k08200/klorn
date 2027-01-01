@@ -94,6 +94,15 @@ describe("availableProviders", () => {
     }
   });
 
+  it("says an answer can leave only where sending is on", () => {
+    const base = { icloudInbox: true, genericImap: true, imapActions: true };
+    expect(find(base, "GOOGLE")?.canSend).toBe(true);
+    expect(find(base, "NAVER")?.canSend).toBe(false);
+    expect(find({ ...base, imapSend: true }, "NAVER")?.canSend).toBe(true);
+    expect(find({ ...base, imapSend: true }, "ICLOUD")?.canSend).toBe(true);
+    expect(find({ ...base, imapSend: true }, "IMAP")?.canSend).toBe(false);
+  });
+
   it("does not count send for generic IMAP, which never sends", () => {
     const base = { genericImap: true };
     expect(find({ ...base, imapSend: true }, "IMAP")?.readOnly).toBe(true);
@@ -120,6 +129,7 @@ describe("availableProviders", () => {
         provider,
         calendar: false,
         readOnly: true,
+        canSend: false,
         additionalAccounts: true,
       });
       expect(find({ imapPresets: true, imapSend: true }, provider)?.readOnly).toBe(false);
@@ -205,6 +215,7 @@ describe("GET /api/providers/available", () => {
       expect(Object.keys(provider).sort()).toEqual([
         "additionalAccounts",
         "calendar",
+        "canSend",
         "provider",
         "readOnly",
       ]);

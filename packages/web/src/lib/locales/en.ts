@@ -2790,7 +2790,9 @@ const en: Record<string, string> = {
   "onboardingV2.tile.icloud.scope": "iCloud Mail, with an app-specific password.",
   "onboardingV2.tile.preset.scope": "Mail, with an app password.",
   "onboardingV2.tile.readOnly":
-    "Read-only for now. Reply, archive and mark as read in the provider's own app.",
+    "You can read this mail in Klorn, but not answer it from Klorn. Reply, archive and mark as read in the provider's own app.",
+  "onboardingV2.tile.noSend":
+    "You can read this mail in Klorn, but not answer it from Klorn. Reply in the provider's own app.",
   "onboardingV2.health.connected": "Connected",
   "onboardingV2.health.syncing": "Syncing",
   "onboardingV2.health.reconnect": "Needs reconnect",
@@ -3002,8 +3004,10 @@ const en: Record<string, string> = {
   "imap.naver.emailLabel": "Naver email",
   "imap.naver.passwordLabel": "App password (애플리케이션 비밀번호)",
   "imap.naver.passwordPlaceholder": "the one Naver generates for mail apps",
-  "imap.naver.help.before":
-    "1. In Naver Mail settings, turn on IMAP/SMTP. 2. In your Naver account security, turn on two-step verification. 3. There, create an app password and enter it here. Your Naver password will not work.",
+  "imap.naver.help.step1": "In Naver Mail settings, turn on IMAP/SMTP.",
+  "imap.naver.help.step2": "In your Naver account security, turn on two-step verification.",
+  "imap.naver.help.step3": "There, create an app password and enter it above.",
+  "imap.naver.help.before": "Your Naver password will not work.",
   "imap.naver.help.link": "Naver help",
   "imap.naver.help.after": ". Klorn stores it encrypted, never the plaintext.",
   "imap.naver.advancedHost": "Advanced: IMAP host",

@@ -2778,7 +2778,9 @@ const ko: Record<string, string> = {
   "onboardingV2.tile.icloud.scope": "iCloud 메일. 앱 암호로 연결합니다.",
   "onboardingV2.tile.preset.scope": "메일. 앱 비밀번호로 연결합니다.",
   "onboardingV2.tile.readOnly":
-    "현재는 읽기 전용입니다. 답장, 보관, 읽음 표시는 해당 메일 서비스에서 하세요.",
+    "이 메일은 Klorn에서 읽을 수만 있고, 답장은 보낼 수 없습니다. 답장, 보관, 읽음 표시는 원래 쓰던 메일 앱에서 하세요.",
+  "onboardingV2.tile.noSend":
+    "이 메일은 Klorn에서 읽을 수 있지만, 답장은 보낼 수 없습니다. 답장은 원래 쓰던 메일 앱에서 하세요.",
   "onboardingV2.health.connected": "연결됨",
   "onboardingV2.health.syncing": "동기화 중",
   "onboardingV2.health.reconnect": "재연결 필요",
@@ -2987,8 +2989,10 @@ const ko: Record<string, string> = {
   "imap.naver.emailLabel": "네이버 이메일",
   "imap.naver.passwordLabel": "애플리케이션 비밀번호",
   "imap.naver.passwordPlaceholder": "네이버에서 메일 앱용으로 만든 비밀번호",
-  "imap.naver.help.before":
-    "1. 네이버 메일 환경설정에서 IMAP/SMTP를 사용함으로 바꾸세요. 2. 네이버 계정 보안설정에서 2단계 인증을 켜세요. 3. 그 화면에서 애플리케이션 비밀번호를 만들어 여기에 넣으세요. 네이버 로그인 비밀번호로는 연결되지 않습니다.",
+  "imap.naver.help.step1": "네이버 메일 환경설정에서 IMAP/SMTP를 사용함으로 바꾸세요.",
+  "imap.naver.help.step2": "네이버 계정 보안설정에서 2단계 인증을 켜세요.",
+  "imap.naver.help.step3": "그 화면에서 애플리케이션 비밀번호를 만들어 위에 넣으세요.",
+  "imap.naver.help.before": "네이버 로그인 비밀번호로는 연결되지 않습니다.",
   "imap.naver.help.link": "네이버 고객센터",
   "imap.naver.help.after": ". Klorn은 이를 암호화해 저장하며 평문은 저장하지 않습니다.",
   "imap.naver.advancedHost": "고급: IMAP 호스트",
