@@ -5,6 +5,7 @@
  */
 
 import { type ShippedLanguage, toShippedLanguage } from "../shipped-languages.js";
+import { learnedLine } from "./learning-words.js";
 
 type Words = Readonly<Record<"ko" | "en" | "zh", string>>;
 
@@ -346,6 +347,11 @@ const WHY: Readonly<Record<string, Words>> = {
     zh: "不亲自处理会有损失",
   },
   open: { ko: "아직 답하지 않은 메일이에요", en: "Not answered yet", zh: "还没有回复" },
+  wrote: {
+    ko: "메일을 보냈어요. 답을 기다리는 중이에요",
+    en: "You wrote; waiting for their answer",
+    zh: "已发出，正在等对方回复",
+  },
   sent: {
     ko: "답장을 보냈어요. 답을 기다리는 중이에요",
     en: "You replied; waiting for their answer",
@@ -359,16 +365,41 @@ const WHY: Readonly<Record<string, Words>> = {
   },
   later: { ko: "나중에 다시 보여 드려요", en: "Comes back later", zh: "稍后再提醒你" },
   delivered: { ko: "배송이 끝났어요", en: "Delivered", zh: "已送达" },
+  left: {
+    ko: "아직 하실 일이 남아 있어요",
+    en: "Something is still left for you to do",
+    zh: "还有需要你处理的事",
+  },
+  owed: {
+    ko: "상대가 보내 주기로 했어요. 기다리는 중이에요",
+    en: "They said it is coming; waiting for it",
+    zh: "对方说会发来，正在等",
+  },
+  asked: {
+    ko: "물어봤어요. 답을 기다리는 중이에요",
+    en: "You asked; waiting for their answer",
+    zh: "已询问，正在等对方回复",
+  },
+  late: {
+    ko: "기다리던 소식이 아직 없어요. 물어볼까요?",
+    en: "No news yet of what you are waiting for. Ask?",
+    zh: "等的消息还没有来，要问一下吗？",
+  },
+  promised: {
+    ko: "직접 하겠다고 한 일이에요",
+    en: "You said you would do this",
+    zh: "这是你答应要做的",
+  },
+  said: {
+    ko: "알려 주신 대로 뒀어요",
+    en: "Kept here, as you said",
+    zh: "按你说的放在这里",
+  },
   moved: { ko: "직접 옮겼어요", en: "You moved it here", zh: "由你移到这里" },
   rule: {
     ko: "이 보낸 사람에게 정해 둔 규칙대로 두었어요",
     en: "Your rule for this sender put it here",
     zh: "按你为此发件人设的规则放在这里",
-  },
-  learned: {
-    ko: "전에 옮긴 대로 뒀어요",
-    en: "Placed as you moved it before",
-    zh: "按你之前的移动放在这里",
   },
   closed: { ko: "완료로 표시했어요", en: "You marked it done", zh: "由你标记为完成" },
 };
@@ -380,7 +411,7 @@ const WEEKDAY_LOCALE = { ko: "ko-KR", en: "en-US", zh: "zh-CN" } as const;
 /** null for a reason this version does not know. */
 export function whyLine(reason: string, language?: string | null): string | null {
   const words = Object.hasOwn(WHY, reason) ? WHY[reason] : undefined;
-  return words?.[toShippedLanguage(language)] ?? null;
+  return words?.[toShippedLanguage(language)] ?? learnedLine(reason, language);
 }
 
 /** The owner's own mail got no answer: since when, and what could be done. */

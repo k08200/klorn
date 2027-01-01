@@ -455,8 +455,7 @@ async function laneCandidates(
       : new Map<string, string[]>(),
   ]);
   const kind: NeedsYouKind = lane === "PUSH" ? "pushMail" : "meeting";
-  const fallbackWhy =
-    lane === "PUSH" ? "Klorn put this in PUSH: it needs you now." : "A meeting request.";
+  const fallbackWhy = lane === "PUSH" ? "It needs you now." : "A meeting request.";
   // PEOPLE_HOME: a mail the user answered leaves the list. The sync-time
   // `needsReply` never clears on a reply, so without this it stayed. So does a
   // customer's request that is closed: its quote went out, or the user said done.

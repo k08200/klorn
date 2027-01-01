@@ -20,7 +20,9 @@ import type { Complete } from "../mail/quote-request-model-read.js";
 import { isSuspectedFraud } from "../mail/suspected-fraud.js";
 import { accountAllowsWork } from "../privacy/account-write-check.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
-import { readMail, senderCheckOf, settleMatter, stateInputFor } from "./intake.js";
+import { checkFinished } from "./finished.js";
+import { readMail, senderCheckOf, settleMatter, stateInputFor, textOf } from "./intake.js";
+import { beforeOf } from "./matters.js";
 import { parseStateAnswer, stateRequest } from "./prompt.js";
 import { settleAnswer } from "./settle.js";
 
@@ -89,10 +91,11 @@ async function readOne({ userId, matterId, since }: Job): Promise<void> {
     });
     const mail = matter && (await readMail(userId, matter.lastEmailId));
     if (!matter || !mail) return;
+    const { before: standing, outsider } = beforeOf(matter);
     const context = {
       senderCheck: senderCheckOf(mail),
       suspicious: await isSuspectedFraud(userId, mail),
-      before: matter.state === "mine" ? ("mine" as const) : null,
+      before: standing?.state === "mine" ? ("mine" as const) : null,
     };
     if (context.senderCheck === "fail" || context.suspicious) {
       await settleMatter(userId, matterId, mail, settleAnswer(null, context), "rule");
@@ -132,7 +135,15 @@ async function readOne({ userId, matterId, since }: Job): Promise<void> {
       return;
     }
     if (!(await accountAllowsWork(userId, since))) return;
-    await settleMatter(userId, matterId, mail, settleAnswer(answer, context), "model");
+    const finding = checkFinished(settleAnswer(answer, context), {
+      before: standing,
+      subject: mail.subject,
+      body: textOf(mail),
+      at: mail.receivedAt,
+      timeZone: input.timeZone,
+      outsider,
+    });
+    await settleMatter(userId, matterId, mail, finding, "model");
   } catch (err) {
     logDbFailure("[MAIL-STATE] mail not read", err, { ids: { userId, matterId } });
     captureDbFailure("[MAIL-STATE] mail not read", err, {

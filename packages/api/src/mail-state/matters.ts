@@ -18,9 +18,15 @@ import type { MailMatter } from "@prisma/client";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { ownedDomain, SHARED_MAIL_HOSTS } from "../mail/mail-caution.js";
+import { senderEmail } from "../notify/notification-format.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import { isDoubt, type SenderCheck, type Settled } from "./settle.js";
-import { afterWorkingDays } from "./working-days.js";
+import { promisedDay } from "./finished.js";
+import { lessonOf } from "./learned.js";
+import { kindOf, packLesson, unpackLesson } from "./learning.js";
+import { type OwnWords, readOwnWords } from "./own-words.js";
+import type { SenderCheck, Settled } from "./settle.js";
+import { ANSWERED_DAYS } from "./stored.js";
+import { afterWorkingDays, answerDue, morningAfter } from "./working-days.js";
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
@@ -58,10 +64,13 @@ export interface Arrival extends MailKey {
 /** What is known about a mail: its state, and the words and the day behind it. */
 export interface Reading extends Settled {
   source: "model" | "rule";
+  /** The mail changes nothing: the matter stands where it stood before it. */
+  keeps?: true;
   quote?: string | null;
   dueAt?: Date | null;
 }
 
+const day = (value: unknown) => (typeof value === "string" ? new Date(value) : null);
 const cut = (text: string | null | undefined, max: number) => text?.trim().slice(0, max) || null;
 
 function readingColumns(reading: Reading) {
@@ -75,6 +84,39 @@ function readingColumns(reading: Reading) {
   };
 }
 
+/** Letters and digits, or long: nobody else's order has it by chance. */
+const isStrong = (ref: string): boolean =>
+  (ref.length >= 6 && /[A-Z]/.test(ref)) || ref.replace(/\D/g, "").length >= 8;
+
+/** How the matter stood before a mail that still has to be read. */
+interface Before {
+  state: MailState;
+  reason: string;
+  source: string;
+  sentAt: string | null;
+  comesBackAt: string | null;
+}
+
+/** Kept in `undo` from the arrival of a mail until it is read; no hand move has it then. */
+export function beforeOf(matter: MailMatter): { before: Before | null; outsider: boolean } {
+  const kept = matter.pending
+    ? (matter.undo as { before?: Before; outsider?: boolean } | null)
+    : null;
+  const before =
+    kept?.before ??
+    (matter.state === "mine"
+      ? {
+          state: "mine",
+          reason: matter.reason,
+          source: matter.source,
+          sentAt: null,
+          comesBackAt: null,
+        }
+      : null);
+  return { before: before as Before | null, outsider: kept?.outsider === true };
+}
+
+/** By the number alone: of the same sender, or a number so long that it can only be this one. */
 async function joinedByNumber(tx: Tx, userId: string, mail: Arrival): Promise<MailMatter | null> {
   if (mail.senderCheck !== "pass" || mail.refs.length === 0) return null;
   const named = await tx.mailMatter.findMany({
@@ -87,7 +129,12 @@ async function joinedByNumber(tx: Tx, userId: string, mail: Arrival): Promise<Ma
     orderBy: { lastMailAt: "desc" },
     take: 10,
   });
-  return named.find((matter) => sameSender(matter.address, mail.address)) ?? null;
+  const strong = mail.refs.filter(isStrong);
+  return (
+    named.find((matter) => sameSender(matter.address, mail.address)) ??
+    named.find((matter) => matter.refs.some((ref) => strong.includes(ref))) ??
+    null
+  );
 }
 
 export interface Arrived {
@@ -143,18 +190,34 @@ export async function arrive(userId: string, mail: Arrival): Promise<Arrived> {
       });
       return { matter: known, before };
     }
+    const outsider = !thread && !sameSender(matter.address, mail.address);
+    const standing = {
+      outsider,
+      ...(matter.state === "new"
+        ? {}
+        : {
+            before: {
+              state: matter.state,
+              reason: matter.reason,
+              source: matter.source,
+              sentAt: matter.sentAt?.toISOString() ?? null,
+              comesBackAt: matter.comesBackAt?.toISOString() ?? null,
+            },
+          }),
+    };
     const updated = await tx.mailMatter.update({
       where: { id: matter.id, userId },
       data: {
         refs,
-        address: mail.address,
+        ...(outsider ? {} : { address: mail.address }),
         linkedInboxAccountId: mail.linkedInboxAccountId,
         lastEmailId: mail.id,
         lastMailAt: mail.receivedAt,
         pending: true,
         tries: 0,
         laterUntil: null,
-        undo: Prisma.DbNull,
+        // A mail before it that was never read: what stood before that one still counts.
+        undo: matter.state === "new" && matter.pending && matter.undo ? matter.undo : standing,
         undoToken: null,
         ring: false,
         ...(matter.state === "mine" ? {} : { state: "new", source: "rule", reason: "new" }),
@@ -165,7 +228,19 @@ export async function arrive(userId: string, mail: Arrival): Promise<Arrived> {
 }
 
 /** Somebody promised an answer: when it is late, the matter is the owner's to ask again. */
-const ANSWER_DUE = new Set(["s7", "s12", "s17", "s76"]);
+const ANSWER_DUE = new Set(["s7", "s12", "s17", "s76", "owed"]);
+
+/** When the user looks again for what they wait for: after the day it was to come. */
+async function expectedBy(
+  userId: string,
+  mail: { receivedAt: Date; body?: string | null; snippet?: string | null },
+  reason: string,
+): Promise<Date | null> {
+  const timeZone = await getUserTimeZone(userId);
+  const named = promisedDay(mail.body?.trim() || mail.snippet || "", mail.receivedAt, timeZone);
+  if (named) return morningAfter(named, timeZone);
+  return ANSWER_DUE.has(reason) ? afterWorkingDays(mail.receivedAt, timeZone) : null;
+}
 
 /**
  * Writes what a mail means, unless a newer mail came or the user moved the matter meanwhile.
@@ -174,21 +249,41 @@ const ANSWER_DUE = new Set(["s7", "s12", "s17", "s76"]);
 export async function applyReading(
   userId: string,
   matterId: string,
-  mail: { id: string; receivedAt: Date },
+  mail: { id: string; receivedAt: Date; body?: string | null; snippet?: string | null },
   reading: Reading,
 ): Promise<boolean> {
+  const where = { id: matterId, userId, lastEmailId: mail.id, pending: true };
+  if (reading.keeps) {
+    const matter = await prisma.mailMatter.findFirst({ where });
+    const before = matter && beforeOf(matter).before;
+    if (before) {
+      const { count } = await prisma.mailMatter.updateMany({
+        where,
+        data: {
+          state: before.state,
+          reason: before.reason,
+          source: before.source,
+          sentAt: day(before.sentAt),
+          comesBackAt: day(before.comesBackAt),
+          pending: false,
+          tries: 0,
+          undo: Prisma.DbNull,
+        },
+      });
+      return count > 0;
+    }
+  }
   const comesBackAt =
-    reading.state === "waiting" && ANSWER_DUE.has(reading.reason)
-      ? afterWorkingDays(mail.receivedAt, await getUserTimeZone(userId))
-      : null;
+    reading.state === "waiting" ? await expectedBy(userId, mail, reading.reason) : null;
   const { count } = await prisma.mailMatter.updateMany({
-    where: { id: matterId, userId, lastEmailId: mail.id, pending: true },
+    where,
     data: {
       ...readingColumns(reading),
       comesBackAt,
       sentAt: null,
       pending: false,
       tries: 0,
+      undo: Prisma.DbNull,
     },
   });
   return count > 0;
@@ -211,10 +306,62 @@ export async function noteAsk(
 /** Ended matters a reply opens again: it asks for another chance. */
 const REPLY_REOPENS = new Set(["s15", "s56", "s58", "s81"]);
 
-/** A mail of the user's own went out in this conversation: the other side moves next. */
+/** Situations a bare "yes, fine" settles; an appointment then stands in the calendar. */
+const A_YES_ENDS = new Set(["s2", "s8", "s9", "s10", "s11", "s16", "s68", "s79", "s84"]);
+/** An answer to choices: the other side still says which one it is. */
+const A_YES_ANSWERS = new Set(["s1", "s3", "s4", "s5", "s6", "s13", "s83"]);
+
+const SORROW = "s16";
+
+interface Sent {
+  text?: string;
+  words: OwnWords | null;
+  /** It opens its conversation. */
+  first: boolean;
+}
+
+/** What a mail of the user's own makes of a matter; null leaves it as it is. */
+function afterOwnWords(matter: Pick<MailMatter, "state" | "reason" | "dueAt">, mail: Sent) {
+  const { words } = mail;
+  const reason = kindOf(matter.reason);
+  if (words?.kind === "promise") {
+    return { state: "mine", reason: "promised", quote: cut(words.quote, 300), dueAt: words.dueAt };
+  }
+  const asks = words?.kind === "asks";
+  const waiting = {
+    state: "waiting",
+    reason: asks ? "asked" : mail.first ? "wrote" : "sent",
+    quote: null,
+    dueAt: matter.dueAt ?? (asks ? words.dueAt : null),
+  };
+  // Kind words to somebody in trouble ask for nothing back.
+  // An appointment said yes to stands in the calendar.
+  const settled = !asks && (reason === "s84" || (reason === SORROW && mail.text !== undefined));
+  if (words?.kind !== "confirms" && !settled) return waiting;
+  if (settled || A_YES_ENDS.has(reason) || matter.state === "see") {
+    return { state: "done", reason: "answered", quote: null, dueAt: null };
+  }
+  if (matter.state === "waiting") return null;
+  // A bill or a form is not done by saying yes to it.
+  return matter.state === "mine" && /^s\d+$/.test(reason) && !A_YES_ANSWERS.has(reason)
+    ? null
+    : waiting;
+}
+
+/**
+ * A mail of the user's own went out in this conversation: the other side moves next, unless
+ * its words (never stored, own-words.ts) promise something or only say yes.
+ */
 export async function noteOwnReply(
   userId: string,
-  mail: { threadId: string | null; inbox: string; sentAt: Date },
+  mail: {
+    threadId: string | null;
+    inbox: string;
+    sentAt: Date;
+    text?: string;
+    gmailId?: string;
+    to?: string;
+  },
 ): Promise<void> {
   if (!mail.threadId) return;
   const threadKey = threadKeyOf({
@@ -227,31 +374,111 @@ export async function noteOwnReply(
     include: { matter: true },
   });
   const matter = thread?.matter;
+  if (!matter && mail.gmailId && mail.to) {
+    await openOwnMatter(userId, threadKey, { ...mail, gmailId: mail.gmailId, to: mail.to });
+  }
   if (!matter || mail.sentAt < matter.lastMailAt || matter.reason === "caution") return;
   // The scan of the Sent folder records the same mail again.
   if (matter.sentAt && mail.sentAt <= matter.sentAt) return;
+  const timeZone = await getUserTimeZone(userId);
+  const words = mail.text ? readOwnWords(mail.text, mail.sentAt, timeZone) : null;
   // Thanks for a solved case do not open it again, and what the user closed stays closed.
-  if (matter.state === "done" && !REPLY_REOPENS.has(matter.reason)) return;
+  const opens = words?.kind === "promise" || words?.kind === "asks";
+  if (matter.state === "done" && !REPLY_REOPENS.has(kindOf(matter.reason)) && !opens) return;
   // The user moved it after this mail went out.
   if (matter.source === "user" && matter.updatedAt > mail.sentAt) return;
-  // Confirming an appointment ends it: it stands in the calendar.
-  const confirms = matter.reason === "s84";
+  const first = isSentId(matter.lastEmailId);
+  const after = afterOwnWords(matter, { text: mail.text, words, first });
+  if (!after) return;
   await prisma.mailMatter.updateMany({
     where: { id: matter.id, userId, lastEmailId: matter.lastEmailId },
     data: {
-      state: confirms ? "done" : "waiting",
+      ...after,
       source: "reply",
-      reason: confirms ? "answered" : "sent",
-      quote: null,
-      dueAt: null,
       sentAt: mail.sentAt,
-      comesBackAt: confirms ? null : afterWorkingDays(mail.sentAt, await getUserTimeZone(userId)),
+      comesBackAt:
+        after.state === "waiting"
+          ? answerDue(mail.sentAt, timeZone, { ring: matter.ring, dueAt: after.dueAt })
+          : null,
       laterUntil: null,
       pending: false,
       ring: false,
       undo: Prisma.DbNull,
       undoToken: null,
     },
+  });
+}
+
+/** The id of a matter without a mail that came in: "sent:" and the id of the mail that went out. */
+const SENT_ID = "sent:";
+export const sentId = (gmailId: string): string => `${SENT_ID}${gmailId}`;
+export const isSentId = (id: string): boolean => id.startsWith(SENT_ID);
+
+/** Older mail of the user's own waits for nobody any more, as far as anyone can tell. */
+const OPENS_FOR_MS = ANSWERED_DAYS * 86_400_000;
+
+/** A mail the user wrote first makes its matter as it goes out. */
+async function openOwnMatter(
+  userId: string,
+  threadKey: string,
+  mail: {
+    gmailId: string;
+    threadId: string | null;
+    to: string;
+    inbox: string;
+    sentAt: Date;
+    text?: string;
+  },
+): Promise<void> {
+  const address = senderEmail(mail.to.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)[0]);
+  if (!address || Date.now() - mail.sentAt.getTime() > OPENS_FOR_MS) return;
+  const linkedInboxAccountId = mail.inbox === "primary" ? null : mail.inbox;
+  const [user, linked, came] = await Promise.all([
+    prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
+    linkedInboxAccountId
+      ? prisma.linkedInboxAccount.findFirst({
+          where: { id: linkedInboxAccountId, userId },
+          select: { email: true },
+        })
+      : null,
+    // Its mails are here and still without a state: backfill.ts gives them theirs.
+    prisma.emailMessage.findFirst({
+      where: { userId, threadId: mail.threadId, linkedInboxAccountId },
+      select: { id: true },
+    }),
+  ]);
+  if (came || [user?.email, linked?.email].some((own) => own?.toLowerCase() === address)) return;
+  const timeZone = await getUserTimeZone(userId);
+  const words = mail.text ? readOwnWords(mail.text, mail.sentAt, timeZone) : null;
+  const fresh = { state: "new", reason: "new", dueAt: null };
+  const after = afterOwnWords(fresh, { text: mail.text, words, first: true });
+  if (!after) return;
+  // A mail that asks nothing is not asked about again; its wait ends by itself (sent-only.ts).
+  const comesBackAt =
+    after.state === "waiting" && words?.kind === "asks"
+      ? answerDue(mail.sentAt, timeZone, { ring: false, dueAt: after.dueAt })
+      : null;
+  await prisma.$transaction(async (tx) => {
+    await lockMatters(tx, userId);
+    const known = await tx.mailMatterThread.findUnique({
+      where: { userId_threadKey: { userId, threadKey } },
+    });
+    if (known) return;
+    await tx.mailMatter.create({
+      data: {
+        ...after,
+        userId,
+        linkedInboxAccountId,
+        source: "reply",
+        address,
+        refs: [],
+        lastEmailId: sentId(mail.gmailId),
+        lastMailAt: mail.sentAt,
+        sentAt: mail.sentAt,
+        comesBackAt,
+        threads: { create: { userId, threadKey } },
+      },
+    });
   });
 }
 
@@ -275,6 +502,9 @@ async function matterOfMail(
   emailId: string,
   { make = false }: { make?: boolean } = {},
 ): Promise<MailMatter | null> {
+  if (isSentId(emailId)) {
+    return prisma.mailMatter.findFirst({ where: { userId, lastEmailId: emailId } });
+  }
   const mail = await prisma.emailMessage.findFirst({
     where: { id: emailId, userId },
     select: {
@@ -314,6 +544,20 @@ async function matterOfMail(
   return matter;
 }
 
+/** What a move of this matter teaches: its situation and the signs of its last mail. */
+async function taughtBy(userId: string, matter: MailMatter): Promise<string | null> {
+  // The reason is that of the mail before, until the new one was read.
+  if (matter.pending) return null;
+  // Moved again: about the same mail, and the later word counts.
+  const before = matter.source === "user" ? unpackLesson(matter.movedReason) : null;
+  if (before) return packLesson(before.kind, Date.now(), before.signs);
+  const mail = await prisma.emailMessage.findFirst({
+    where: { id: matter.lastEmailId, userId },
+    select: { fromAddress: true, subject: true, body: true, snippet: true },
+  });
+  return mail ? lessonOf(userId, matter.reason, mail) : null;
+}
+
 export type MoveResult = { ok: true; undoToken: string | null } | { ok: false };
 
 /**
@@ -333,33 +577,33 @@ export async function moveMatter(
 ): Promise<MoveResult> {
   const matter = await matterOfMail(userId, emailId, { make: true });
   if (!matter) return { ok: false };
-  // "Mine" said of a mail in doubt is an answer, though nothing moves.
-  const answers = learn && isDoubt(matter.reason);
-  if ("state" in to && matter.state === to.state && matter.laterUntil === null && !answers) {
+  let stays = false;
+  if ("state" in to && matter.state === to.state && matter.laterUntil === null) {
     const late =
       matter.state === "waiting" && matter.comesBackAt && matter.comesBackAt <= new Date();
-    if (!late) return { ok: true, undoToken: null };
+    stays = !late;
   }
+  // The mail itself is only read for a move that teaches: a move is the user's, whatever it says.
+  const lesson = learn ? await taughtBy(userId, matter) : null;
+  // Left where it is, it changes nothing; said of it in an answer, it teaches all the same.
+  if (stays && (!lesson || matter.source === "user")) return { ok: true, undoToken: null };
   const undoToken = randomUUID();
   const undo = Object.fromEntries(KEPT_FOR_UNDO.map((name) => [name, matter[name]]));
   const moved =
     "laterUntil" in to
       ? { laterUntil: to.laterUntil }
-      : {
-          state: to.state,
-          source: "user",
-          reason,
-          laterUntil: null,
-          comesBackAt: null,
-          pending: false,
-          ...(to.state === "mine" ? {} : { dueAt: null }),
-          ...(learn
-            ? {
-                movedTo: to.state,
-                movedReason: matter.source === "user" ? matter.movedReason : matter.reason,
-              }
-            : {}),
-        };
+      : stays
+        ? { source: "user", reason: "said", movedTo: to.state, movedReason: lesson }
+        : {
+            state: to.state,
+            source: "user",
+            reason,
+            laterUntil: null,
+            comesBackAt: null,
+            pending: false,
+            ...(to.state === "mine" ? {} : { dueAt: null }),
+            ...(lesson ? { movedTo: to.state, movedReason: lesson } : {}),
+          };
   const { count } = await prisma.mailMatter.updateMany({
     where: { id: matter.id, userId, updatedAt: matter.updatedAt },
     data: { ...moved, undo: undo as Prisma.InputJsonValue, undoToken },
@@ -368,8 +612,6 @@ export async function moveMatter(
   // Something else changed it in the same moment: look again, once.
   return retry ? moveMatter(userId, emailId, to, { learn, reason, retry: false }) : { ok: false };
 }
-
-const day = (value: unknown) => (typeof value === "string" ? new Date(value) : null);
 
 /** Takes the last hand move back. False when it is not the last one any more. */
 export async function undoMove(userId: string, emailId: string, token?: string): Promise<boolean> {

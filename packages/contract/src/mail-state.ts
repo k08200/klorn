@@ -48,6 +48,20 @@ export interface MailStateInfo {
   mails: number;
 }
 
+/** A mail the user wrote first and nobody has answered: it waits, though no mail came in. */
+export interface SentMatter {
+  /** "sent:" and the gmailId: what `POST /api/email/:id/state` takes for it. */
+  id: string;
+  gmailId: string;
+  to: string;
+  subject: string;
+  /** ISO. */
+  sentAt: string;
+  /** "primary" or a linked inbox id. */
+  inbox: string;
+  mailState: MailStateInfo;
+}
+
 /** What a list and a search can be asked for: one state, or `all` mail whatever its state. */
 export type MailStateView = ShownMailState | "all";
 
@@ -57,6 +71,8 @@ export type MailStateCounts = Record<ShownMailState, number>;
 /** `GET /api/email/states?inbox=` */
 export interface MailStateCountsResponse {
   counts: MailStateCounts;
+  /** Another value when something in these lists changed: only then read a list again. */
+  version: string;
 }
 
 /** `POST /api/email/:id/state` with `{ state }`: moves the whole matter. */

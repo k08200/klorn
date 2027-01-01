@@ -12,8 +12,9 @@ import { prisma } from "../db.js";
 import { resolveInboxScope } from "../judge/email-lanes.js";
 import { startBackfill } from "../mail-state/backfill.js";
 import { attentionFollows } from "../mail-state/handled.js";
-import { moveMatter, undoMove } from "../mail-state/matters.js";
-import { countMatters, stateInfoFor } from "../mail-state/read.js";
+import { isSentId, moveMatter, undoMove } from "../mail-state/matters.js";
+import { readStates, stateInfoFor } from "../mail-state/read.js";
+import { sentMatterOf } from "../mail-state/sent-only.js";
 import { LANG_QUERY_PROPERTY, readerLanguageFor } from "../notify/request-language.js";
 import { cohortGate } from "./cohort-gate.js";
 import { darkRouteGate } from "./dark-route-gate.js";
@@ -79,7 +80,7 @@ export function registerEmailStateRoutes(app: FastifyInstance) {
       const scope = await resolveInboxScope(userId, inbox);
       startBackfill(userId);
       try {
-        return { counts: await countMatters(userId, scope) };
+        return await readStates(userId, scope);
       } catch (err) {
         if (replyIfQueryTimedOut(err, reply)) return reply as never;
         throw err;
@@ -99,7 +100,14 @@ export function registerEmailStateRoutes(app: FastifyInstance) {
       const userId = getUserId(request);
       const { id } = request.params as { id: string };
       const { state } = request.body as { state: MailState };
-      const mail = await mailOf(userId, id);
+      const mail = isSentId(id) ? null : await mailOf(userId, id);
+      if (isSentId(id)) {
+        const moved = await moveMatter(userId, id, { state });
+        const language = await readerLanguageFor(request, reply, userId);
+        const sent = moved.ok && (await sentMatterOf(userId, id, language));
+        if (!moved.ok || !sent) return reply.code(404).send({ error: "Email not found" } as never);
+        return { ok: true, info: sent.mailState, undoToken: moved.undoToken };
+      }
       if (!mail) return reply.code(404).send({ error: "Email not found" } as never);
       const moved = await moveMatter(userId, id, { state }, { learn: true });
       if (!moved.ok) {
@@ -125,11 +133,12 @@ export function registerEmailStateRoutes(app: FastifyInstance) {
       const userId = getUserId(request);
       const { id } = request.params as { id: string };
       const { undoToken } = request.body as { undoToken: string };
-      const mail = await mailOf(userId, id);
-      if (!mail) return reply.code(404).send({ error: "Email not found" });
+      const mail = isSentId(id) ? null : await mailOf(userId, id);
+      if (!mail && !isSentId(id)) return reply.code(404).send({ error: "Email not found" });
       if (!(await undoMove(userId, id, undoToken))) {
         return reply.code(409).send({ error: "This move can no longer be taken back." });
       }
+      if (!mail) return { ok: true };
       const info = (await stateInfoFor(userId, [mail], null)).get(id);
       await attentionFollows(userId, id, info?.state ?? "mine");
       return { ok: true };

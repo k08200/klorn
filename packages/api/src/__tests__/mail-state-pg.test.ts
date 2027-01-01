@@ -37,11 +37,18 @@ import type { EmailListResponse, MailState, MailStateCounts } from "@klorn/contr
 import { signToken } from "../auth.js";
 import { prisma } from "../db.js";
 import { dismissAttentionItem } from "../judge/attention-dismiss.js";
+import { recordSentMessage, type SentMessageInput } from "../mail/sent-messages.js";
 import { backfillStates, resetBackfill } from "../mail-state/backfill.js";
 import { chatStateTools, runListMatters } from "../mail-state/chat-tool.js";
 import { noteNewMail } from "../mail-state/intake.js";
-import { withRule } from "../mail-state/learned.js";
-import { noteOwnReply } from "../mail-state/matters.js";
+import {
+  forgetLearned,
+  learnedThings,
+  questionsToAsk,
+  takeBackLearned,
+  withRule,
+} from "../mail-state/learned.js";
+import { moveMatter, noteOwnReply } from "../mail-state/matters.js";
 import { readingsDone, resetReadings, sweepReadings } from "../mail-state/reading-queue.js";
 import { emailRoutes } from "../routes/email.js";
 import { buildNeedsYou } from "../routes/today-needs-you.js";
@@ -323,11 +330,150 @@ describePg("the four states on Postgres", () => {
       expect(moved.json().info).not.toHaveProperty("ask");
       expect(moved.json().undoToken).toEqual(expect.any(String));
       const matter = await prisma.mailMatter.findFirst({ where: { userId, lastEmailId: id } });
-      expect(matter).toMatchObject({ movedTo: state, movedReason: "unsure" });
+      expect(matter).toMatchObject({
+        movedTo: state,
+        movedReason: expect.stringMatching(/^unsure\|/),
+      });
     }
     const sure = await arrives({}, says(1, "mine", "tap"));
     const row = (await list("mine")).emails.find((one) => one.id === sure)?.mailState;
     expect(row).not.toHaveProperty("ask");
+  });
+
+  const sends = (over: Partial<SentMessageInput>) =>
+    recordSentMessage(userId, {
+      gmailId: `out-${randomUUID()}`,
+      threadId: `t-${randomUUID()}`,
+      to: "Garam <garam@hall.example>",
+      subject: "장소 문의",
+      sentAt: new Date(),
+      inbox: "primary",
+      origin: "user",
+      ...over,
+    });
+  const answered = async (situation: number, text: string) => {
+    const thread = `t-${randomUUID()}`;
+    const id = await arrives({ thread, at: ago(3) }, says(situation, "mine", "tap"));
+    await sends({ threadId: thread, sentAt: ago(1), text });
+    const info = (await list("all")).emails.find((one) => one.id === id)?.mailState;
+    return info ?? expect.fail("no state");
+  };
+
+  it("what the user promises stays theirs, with its day", async () => {
+    const info = await answered(1, "내일까지 시안을 보내드리겠습니다.");
+    expect(info).toMatchObject({ state: "mine", quote: "내일까지 시안을 보내드리겠습니다." });
+    expect(Date.parse(info.dueAt ?? "")).toBeGreaterThan(Date.now());
+  });
+
+  it("a bare yes ends a question, never a bill", async () => {
+    expect((await answered(79, "네, 좋습니다. 감사합니다.")).state).toBe("done");
+    expect((await answered(36, "네, 확인했습니다.")).state).toBe("mine");
+    expect((await answered(79, "네, 그런데 몇 시인가요?")).state).toBe("waiting");
+  });
+
+  it("asks again the working day before the day a mail named, and after one when urgent", async () => {
+    const back = async (data: object) => {
+      const thread = `t-${randomUUID()}`;
+      const id = await arrives({ thread, at: ago(3) }, says(1, "mine", "tap"));
+      await prisma.mailMatter.updateMany({ where: { userId, lastEmailId: id }, data });
+      await sends({ threadId: thread, text: "수량은 몇 개까지 되나요?" });
+      const matter = await prisma.mailMatter.findFirst({ where: { userId, lastEmailId: id } });
+      return Number(matter?.comesBackAt) - Date.now();
+    };
+    const due = new Date(Date.now() + 20 * 24 * HOUR);
+    const named = await back({ dueAt: due });
+    expect(named).toBeGreaterThan(15 * 24 * HOUR);
+    expect(named).toBeLessThan(20 * 24 * HOUR);
+    expect(await back({ ring: true })).toBeLessThan(await back({}));
+  });
+
+  it("mail the user wrote first waits in the number, the list and on Home alike", async () => {
+    await sends({ gmailId: "first", sentAt: ago(1), text: "장소를 빌릴 수 있을까요?" });
+    await sends({ gmailId: "old", sentAt: ago(24 * 9), text: "가격을 알려 주세요." });
+    await sends({ to: "me@else.example", threadId: null });
+    await sends({ origin: "unsubscribe" });
+    const thread = `t-${randomUUID()}`;
+    await arrives({ thread, at: ago(3) }, says(1, "mine", "tap"));
+    await sends({ gmailId: "promise", threadId: thread, text: "내일까지 보내드리겠습니다." });
+    expect(await counts()).toMatchObject({ mine: 2, waiting: 1 });
+    const waiting = await list("waiting");
+    expect(waiting.sent).toMatchObject([
+      {
+        gmailId: "first",
+        mailState: { state: "waiting", why: "물어봤어요. 답을 기다리는 중이에요" },
+      },
+    ]);
+    const late = (await list("mine")).sent;
+    expect(late).toMatchObject([{ gmailId: "old", mailState: { state: "mine" } }]);
+    expect(late?.[0].mailState.why).toMatch(/부터 답이 없어요/);
+    const home = (await call("GET", "/waiting-on")).json().items as { gmailId: string }[];
+    expect(home).toMatchObject([{ gmailId: "old", late: true }, { gmailId: "first" }]);
+    expect(home[1]).not.toHaveProperty("late");
+    // Put away by hand, and back.
+    const id = late?.[0].id as string;
+    const moved = await call("POST", `/${encodeURIComponent(id)}/state`, { state: "done" });
+    expect(moved.json(), moved.body).toMatchObject({ ok: true, info: { state: "done" } });
+    expect(await counts()).toMatchObject({ mine: 1, waiting: 1, done: 1 });
+    await call("POST", `/${encodeURIComponent(id)}/state/undo`, moved.json());
+    expect(await counts()).toMatchObject({ mine: 2, waiting: 1, done: 0 });
+    const other = await user();
+    expect(await moveMatter(other, id, { state: "done" })).toEqual({ ok: false });
+  });
+
+  it("an answer to a mail written first is the same matter", async () => {
+    const thread = `t-${randomUUID()}`;
+    await sends({ threadId: thread, sentAt: ago(5), text: "내일까지 견적을 보낼게요." });
+    expect(await counts()).toMatchObject({ mine: 1, waiting: 0 });
+    await arrives({ thread, at: ago(2), body: "네, 감사합니다!" }, says(11, "done"));
+    // Thanked for it, and still not done.
+    expect(await counts()).toMatchObject({ mine: 1, waiting: 0, done: 0 });
+    await sends({ threadId: thread, sentAt: ago(1), text: "견적입니다. 어떠신지 알려 주세요." });
+    expect(await counts()).toMatchObject({ mine: 0, waiting: 1, done: 0 });
+  });
+
+  it("thanks do not close what was asked, and a day named by them is waited for", async () => {
+    const thread = `t-${randomUUID()}`;
+    const first = await arrives({ thread, at: ago(9) }, says(1, "mine", "tap"));
+    await sends({ threadId: thread, sentAt: ago(8), text: "몇 시까지 여나요?" });
+    await arrives({ thread, at: ago(7), body: "고맙습니다!" }, says(11, "done"));
+    expect(await counts()).toMatchObject({ waiting: 1, done: 0 });
+    await arrives(
+      { thread, at: ago(6), body: "감사합니다. 표는 모레까지 보내드리겠습니다." },
+      says(11, "done"),
+    );
+    expect(await counts()).toMatchObject({ waiting: 1, done: 0 });
+    const row = await prisma.mailMatterThread.findFirst({
+      where: { userId, threadKey: `:${thread}` },
+      include: { matter: true },
+    });
+    expect(row?.matter).toMatchObject({ state: "waiting", reason: "owed" });
+    expect(Number(row?.matter.comesBackAt)).toBeGreaterThan(Date.now() + 24 * HOUR);
+    expect(first).toBeTruthy();
+  });
+
+  it("another company joins an order by a number of its own kind, and never closes it", async () => {
+    const order = { thread: "shop", at: ago(4), body: "주문번호 KX-48213 접수" };
+    await arrives(order, says(59, "waiting"));
+    const pay = {
+      thread: "card",
+      at: ago(3),
+      from: "pay@card.example",
+      body: "주문번호 KX-48213 결제",
+    };
+    await arrives(pay, says(38, "done"));
+    expect(await counts()).toMatchObject({ waiting: 1, done: 0 });
+  });
+
+  it("the version is another one only when something changed", async () => {
+    const id = await arrives({ thread: "v", at: ago(3) }, says(1, "mine", "tap"));
+    const version = async () => (await call("GET", "/states")).json().version as string;
+    const first = await version();
+    expect(await version()).toBe(first);
+    await prisma.emailMessage.update({ where: { id }, data: { isRead: true } });
+    const read = await version();
+    expect(read).not.toBe(first);
+    await prisma.mailMatter.updateMany({ where: { userId }, data: { quote: "다른 말" } });
+    expect(await version()).not.toBe(read);
   });
 
   it("another user's mail cannot be moved or seen", async () => {
@@ -400,6 +546,128 @@ describePg("the four states on Postgres", () => {
     expect(chatStateTools(userId)).toHaveLength(1);
     vi.stubEnv("FOUR_STATES_ENABLED", "false");
     expect(chatStateTools(userId)).toEqual([]);
+  });
+
+  const put = async (id: string, state: MailState) => {
+    const moved = await call("POST", `/${id}/state?lang=ko`, { state });
+    expect(moved.statusCode, moved.body).toBe(200);
+    return moved.json();
+  };
+  const info = async (id: string) =>
+    (await list("all")).emails.find((one) => one.id === id)?.mailState;
+  const plain = { body: "이번 주 소식을 전합니다." };
+  const price = { body: "3만 원을 내셔야 합니다." };
+
+  it("one move teaches, a wrong guess teaches the difference, and both stay right", async () => {
+    await put(await arrives(plain, says(79, "mine", "draft")), "see");
+    const next = await arrives(plain, says(79, "mine", "draft"));
+    expect(await info(next)).toMatchObject({
+      state: "see",
+      why: "전에 이 보낸 사람의 메일을 옮긴 대로 뒀어요",
+    });
+    // It names money, which no mail moved before did: not put away by guess.
+    const bill = await arrives(price, says(79, "mine", "draft"));
+    expect((await info(bill))?.state).toBe("mine");
+    await put(bill, "mine");
+    expect((await info(await arrives(price, says(79, "mine", "draft"))))?.state).toBe("mine");
+    expect((await info(await arrives(plain, says(79, "mine", "draft"))))?.state).toBe("see");
+    // Another sender is not touched by it.
+    const other = await arrives({ ...plain, from: "a@other.example" }, says(79, "mine", "draft"));
+    expect((await info(other))?.state).toBe("mine");
+  });
+
+  it("a learned place that was wrong is right from the next mail on", async () => {
+    await put(await arrives(plain, says(79, "mine", "draft")), "see");
+    const wrong = await arrives(plain, says(79, "mine", "draft"));
+    expect((await info(wrong))?.state).toBe("see");
+    await put(wrong, "mine");
+    expect((await info(await arrives(plain, says(79, "mine", "draft"))))?.state).toBe("mine");
+  });
+
+  it("new mail in an old matter does not make an older move the last word", async () => {
+    const thread = `t-${randomUUID()}`;
+    await put(await arrives({ ...plain, thread, at: ago(9) }, says(79, "mine", "draft")), "see");
+    await put(await arrives({ ...plain, at: ago(8) }, says(79, "mine", "draft")), "mine");
+    await arrives({ ...plain, thread, at: ago(7) }, says(79, "mine", "draft"));
+    expect((await info(await arrives(plain, says(79, "mine", "draft"))))?.state).toBe("mine");
+  });
+
+  it("never by itself: what is still open, what rings, safety, and finishing what was theirs", async () => {
+    await put(await arrives(plain, says(79, "mine", "draft")), "see");
+    const thread = `t-${randomUUID()}`;
+    await arrives({ ...price, thread, at: ago(3) }, says(1, "mine", "tap"));
+    const open = await arrives({ ...plain, thread, at: ago(2) }, says(79, "mine", "draft"));
+    expect((await info(open))?.state).toBe("mine");
+    expect((await info(await arrives(plain, says(79, "mine", "draft", true))))?.state).toBe("mine");
+    await put(await arrives(plain, says(80, "mine", "draft")), "see");
+    expect((await info(await arrives(plain, says(80, "mine", "draft"))))?.state).toBe("mine");
+    await put(await arrives(plain, says(53, "mine", "draft")), "done");
+    expect((await info(await arrives(plain, says(53, "mine", "draft"))))?.state).toBe("mine");
+  });
+
+  it("asks about what it could not decide, and learns from the answer", async () => {
+    const first = await arrives(plain, says(999, "mine"));
+    const asks = await questionsToAsk(userId, 0, "ko");
+    expect(asks).toMatchObject([
+      { emailId: first, text: "lunchbox.example에서 온 메일, 직접 하실 일인가요?" },
+    ]);
+    expect(await questionsToAsk(userId, 3, "ko")).toEqual([]);
+    await put(first, "see");
+    await put(await arrives(plain, says(999, "mine")), "see");
+    expect((await info(await arrives(plain, says(999, "mine"))))?.state).toBe("see");
+    expect(await questionsToAsk(userId, 0, "ko")).toEqual([]);
+    // "Mine" of a mail that is there already is an answer too, and can be taken back.
+    const mine = await arrives({ ...plain, from: "b@other.example" }, says(999, "mine"));
+    const said = await put(mine, "mine");
+    expect(said).toMatchObject({ info: { state: "mine", why: "알려 주신 대로 뒀어요" } });
+    expect(said.undoToken).toBeTruthy();
+    expect(await questionsToAsk(userId, 0, "ko")).toEqual([]);
+    await call("POST", `/${mine}/state/undo`, { undoToken: said.undoToken });
+    expect(await questionsToAsk(userId, 0, "ko")).toHaveLength(1);
+  });
+
+  it("what was learned is listed, forgotten, and taken back from a mail", async () => {
+    await put(await arrives(plain, says(79, "mine", "draft")), "see");
+    expect(await learnedThings(userId, "ko")).toMatchObject([
+      { address: "jian@lunchbox.example", kind: "s79", about: "내 답이 필요해요", state: "see" },
+    ]);
+    const next = await arrives(plain, says(79, "mine", "draft"));
+    expect(await takeBackLearned(userId, next)).toBe(true);
+    expect(await info(next)).toMatchObject({ state: "mine", why: "내 답이 필요해요" });
+    expect(await learnedThings(userId, "ko")).toEqual([]);
+    expect(await takeBackLearned(userId, next)).toBe(false);
+    expect((await info(await arrives(plain, says(79, "mine", "draft"))))?.state).toBe("mine");
+    await put(await arrives(plain, says(79, "mine", "draft")), "see");
+    const other = await user();
+    expect(await forgetLearned(other, "s79", () => true)).toBe(0);
+    expect(await forgetLearned(userId, "s79", () => true)).toBe(1);
+  });
+
+  it("the undo of a move also takes back what it taught", async () => {
+    const id = await arrives(plain, says(79, "mine", "draft"));
+    const moved = await put(id, "see");
+    await call("POST", `/${id}/state/undo`, { undoToken: moved.undoToken });
+    expect((await info(await arrives(plain, says(79, "mine", "draft"))))?.state).toBe("mine");
+  });
+
+  it("a person the user writes to: never finished, and never by what holds for others", async () => {
+    await prisma.sentMessage.create({
+      data: {
+        userId,
+        gmailId: `s-${randomUUID()}`,
+        to: "Min <min@lunchbox.example>",
+        subject: "s",
+        sentAt: ago(50),
+        inbox: "primary",
+      },
+    });
+    for (const from of ["x@lunchbox.example", "y@lunchbox.example"]) {
+      await put(await arrives({ ...plain, from }, says(79, "mine", "draft")), "see");
+    }
+    const of = async (from: string) =>
+      (await info(await arrives({ ...plain, from }, says(79, "mine", "draft"))))?.state;
+    expect(await of("z@lunchbox.example")).toBe("see");
+    expect(await of("min@lunchbox.example")).toBe("mine");
   });
 
   it("the reader walks the same list", async () => {

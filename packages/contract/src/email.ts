@@ -13,7 +13,7 @@
 
 import type { V3ItemBlock, V3TodayFields } from "./attention-v3.js";
 import type { LiveTier, TrustWire } from "./firewall.js";
-import type { MailStateInfo } from "./mail-state.js";
+import type { MailStateInfo, SentMatter } from "./mail-state.js";
 import type { ProviderFailureCode } from "./provider-failure.js";
 
 export type EmailPriority = "URGENT" | "NORMAL" | "LOW";
@@ -172,6 +172,8 @@ export interface EmailListResponse extends V3TodayFields {
    * did not understand and left out of the filter, as typed. Absent otherwise.
    */
   searchIgnored?: string[];
+  /** With `state=`, first page: mail the user wrote first and nobody has answered. */
+  sent?: SentMatter[];
 }
 
 /** Mail in one lane: every message, and the unread ones among them. */
@@ -436,6 +438,8 @@ export interface WaitingOnItemWire {
   daysWaiting: number;
   /** "primary" | linked inbox id — where the live read must go. */
   inbox: string;
+  /** Written first, and no answer in time: with the four states it is the user's own matter again. */
+  late?: true;
   /** `POST /api/email/sent/:gmailId/later` takes this mail. Absent from a server without that route. */
   canRemind?: true;
 }

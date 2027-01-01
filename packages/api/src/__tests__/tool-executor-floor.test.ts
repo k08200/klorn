@@ -291,6 +291,7 @@ describe("executeToolCall — floor enforcement for send_email", () => {
         sentAt: expect.any(Date),
         inbox: "primary",
         origin: "approved",
+        text: args.body,
       });
     });
 

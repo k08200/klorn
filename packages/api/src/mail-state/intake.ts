@@ -17,11 +17,12 @@ import {
 import { isSuspectedFraud } from "../mail/suspected-fraud.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { certainState } from "./certain.js";
+import { endsByWord, type Finding } from "./finished.js";
 import { withLearned, withRule } from "./learned.js";
 import { applyReading, arrive } from "./matters.js";
 import { HISTORY_MAILS, OPEN_MATTERS, type StateInput } from "./prompt.js";
 import { referenceNumbers } from "./refs.js";
-import type { SenderCheck, Settled } from "./settle.js";
+import type { SenderCheck } from "./settle.js";
 import { firstAsk } from "./stored.js";
 
 export const MAIL_COLUMNS = {
@@ -72,14 +73,30 @@ export async function settleMatter(
   userId: string,
   matterId: string,
   mail: StateMail,
-  settled: Settled,
+  settled: Finding,
   source: "model" | "rule",
 ): Promise<boolean> {
-  const final =
-    (await withRule(userId, mail.fromAddress, settled)) ??
-    (await withLearned(userId, matterId, mail.fromAddress, settled));
-  const ask = final.state === "mine" ? await askOf(userId, mail.id) : {};
-  const written = await applyReading(userId, matterId, mail, { ...final, source, ...ask });
+  let final: Finding = settled.keeps
+    ? settled
+    : ((await withRule(userId, mail.fromAddress, settled)) ??
+      (await withLearned(
+        userId,
+        matterId,
+        { ...mail, senderCheck: senderCheckOf(mail) },
+        settled,
+      )));
+  const closes = final.state === "done" && source === "model" && endsByWord(final.reason);
+  const ask =
+    !final.keeps && (final.state === "mine" || closes) ? await askOf(userId, mail.id) : null;
+  // What was read of the mail itself asks something of the user by a day still ahead.
+  if (closes && ask?.dueAt && ask.dueAt > mail.receivedAt) {
+    final = { state: "mine", reason: "left", ring: false };
+  }
+  const written = await applyReading(userId, matterId, mail, {
+    ...final,
+    source,
+    ...(final.state === "mine" ? ask : {}),
+  });
   if (written && final.ring && final.reason !== "caution") {
     const { ringForState } = await import("./ring.js");
     await ringForState(userId, mail);

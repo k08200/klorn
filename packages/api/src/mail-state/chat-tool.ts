@@ -10,6 +10,7 @@ import { prisma } from "../db.js";
 import { getUserNotificationLanguage } from "../notify/notification-strings.js";
 import { wrapUntrusted } from "../untrusted.js";
 import { countMatters, pageMatters, stateInfoFor } from "./read.js";
+import { sentOnly } from "./sent-only.js";
 
 export const LIST_MATTERS = "list_matters";
 
@@ -80,6 +81,7 @@ export async function runListMatters(
     },
   });
   const states = await stateInfoFor(userId, mails, language);
+  const unanswered = await sentOnly(userId, query.view, EVERY_ACCOUNT, language);
   const byId = new Map(mails.map((mail) => [mail.id, mail]));
   const emails = page.ids.flatMap((id) => {
     const mail = byId.get(id);
@@ -99,5 +101,20 @@ export async function runListMatters(
       },
     ];
   });
-  return JSON.stringify({ state: view, total: page.total, counts, emails });
+  return JSON.stringify({
+    state: view,
+    total: page.total + unanswered.length,
+    counts,
+    emails,
+    ...(unanswered.length > 0
+      ? {
+          written_by_user_and_unanswered: unanswered.slice(0, take).map((mail) => ({
+            to: wrapUntrusted(mail.to, "email:to"),
+            subject: wrapUntrusted(mail.subject, "email:subject"),
+            sent: mail.sentAt,
+            why: mail.mailState.why,
+          })),
+        }
+      : {}),
+  });
 }
