@@ -81,8 +81,9 @@ describe("what production sends (real SDK, captured envelopes)", () => {
     await new Promise((resolve) => server.close(resolve));
     await Sentry.flush(FLUSH_MS);
 
-    expect(capture.sent()).not.toContain('"type":"transaction"');
-    expect(capture.sent()).toBe("");
+    // Where a release is known, the SDK also sends its small count of requests.
+    expect(capture.sent()).not.toMatch(/"type":"(?:transaction|span|event)"/);
+    expect(capture.sent()).not.toContain("prisma:");
   });
 
   it("wraps neither the database nor the requests", () => {
