@@ -1,0 +1,364 @@
+/**
+ * The four states on a real Postgres, through the real routes: one number on every screen,
+ * the owner's matter never filed as done by what comes in, old mail without a model call, a
+ * hand move with its undo, and each connected account for itself. The model and the phone are
+ * faked. Skipped unless KLORN_TEST_PG_URL points at a database with every migration applied.
+ */
+
+import { randomUUID } from "node:crypto";
+import Fastify, { type FastifyInstance } from "fastify";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+const url = vi.hoisted(() => {
+  const value = process.env.KLORN_TEST_PG_URL;
+  if (value) process.env.DATABASE_URL = value;
+  return value;
+});
+vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
+vi.mock("../llm/llm-credentials.js", () => ({ getUserLlmCredentials: async () => null }));
+vi.mock("../auth.js", async (original) => ({
+  ...(await original<typeof import("../auth.js")>()),
+  requireAuth: async () => {},
+}));
+vi.mock("../billing/entitlement-guard.js", () => ({
+  requireEntitled: async () => {},
+  requireOwnSend: async () => {},
+  requireAppAccess: async () => {},
+}));
+const phone = vi.hoisted(() => ({ rang: [] as string[] }));
+vi.mock("../judge/firewall-push.js", async (original) => ({
+  ...(await original<typeof import("../judge/firewall-push.js")>()),
+  pushForFirewallEmail: async (_userId: string, mail: { id: string }) => {
+    phone.rang.push(mail.id);
+  },
+}));
+
+import type { EmailListResponse, MailState, MailStateCounts } from "@klorn/contract";
+import { signToken } from "../auth.js";
+import { prisma } from "../db.js";
+import { dismissAttentionItem } from "../judge/attention-dismiss.js";
+import { backfillStates, resetBackfill } from "../mail-state/backfill.js";
+import { noteNewMail } from "../mail-state/intake.js";
+import { noteOwnReply } from "../mail-state/matters.js";
+import { readingsDone, resetReadings, sweepReadings } from "../mail-state/reading-queue.js";
+import { emailRoutes } from "../routes/email.js";
+import { buildNeedsYou } from "../routes/today-needs-you.js";
+
+const describePg = url ? describe : describe.skip;
+const HOUR = 3_600_000;
+const created: string[] = [];
+let app: FastifyInstance;
+let userId: string;
+let asked: string[] = [];
+let answer: string | Error = "";
+
+const says = (situation: number, state: MailState, send = "none", ring = false) =>
+  JSON.stringify({ why: "", situation, matter: null, state, send, ring });
+const ago = (hours: number) => new Date(Date.now() - hours * HOUR);
+
+async function user() {
+  const { id } = await prisma.user.create({
+    data: { email: `states-${randomUUID()}@test.local` },
+  });
+  created.push(id);
+  // Without a connected account the list answers that there is none.
+  await prisma.userToken.create({
+    data: { userId: id, provider: "google", accessToken: "x" } as never,
+  });
+  return id;
+}
+
+async function account(owner = userId) {
+  const { id } = await prisma.linkedInboxAccount.create({
+    data: { userId: owner, provider: "GOOGLE", email: `${randomUUID()}@work.example` } as never,
+  });
+  return id;
+}
+
+interface Mail {
+  thread?: string;
+  account?: string | null;
+  from?: string;
+  subject?: string;
+  body?: string;
+  at?: Date;
+  pass?: boolean | null;
+  labels?: string[];
+  list?: boolean;
+  tier?: string;
+  owner?: string;
+}
+async function mail(over: Mail = {}) {
+  const from = over.from ?? "jian@lunchbox.example";
+  const at = over.at ?? ago(1);
+  const { id } = await prisma.emailMessage.create({
+    data: {
+      userId: over.owner ?? userId,
+      gmailId: `gm-${randomUUID()}`,
+      linkedInboxAccountId: over.account ?? null,
+      threadId: over.thread ?? `t-${randomUUID()}`,
+      from: `Someone <${from}>`,
+      fromAddress: from,
+      to: "me@test.local",
+      subject: over.subject ?? "도시락 견적",
+      body: over.body ?? "수량을 알려 주세요.",
+      dmarcPass: over.pass === undefined ? true : over.pass,
+      listUnsubscribeUrl: over.list ? "https://store.example/u" : null,
+      labels: over.labels ?? ["INBOX"],
+      receivedAt: at,
+      createdAt: at,
+    },
+  });
+  await prisma.attentionItem.create({
+    data: {
+      userId: over.owner ?? userId,
+      source: "EMAIL",
+      sourceId: id,
+      type: "DECISION",
+      title: "t",
+      tier: (over.tier ?? "QUEUE") as never,
+      status: "OPEN",
+      surfacedAt: at,
+    } as never,
+  });
+  return id;
+}
+
+/** A new mail as the sync brings it, read to the end. */
+async function arrives(over: Mail, says: string | Error) {
+  answer = says;
+  const id = await mail(over);
+  await noteNewMail(over.owner ?? userId, id);
+  await readingsDone();
+  return id;
+}
+
+const call = (method: "GET" | "POST", path: string, payload?: object) =>
+  app.inject({
+    method,
+    url: `/api/email${path}`,
+    headers: {
+      authorization: `Bearer ${signToken({ userId, email: "me@test.local" } as never)}`,
+      "accept-language": "ko",
+    },
+    ...(payload ? { payload } : {}),
+  });
+async function counts(inbox = ""): Promise<MailStateCounts> {
+  const answered = await call("GET", `/states${inbox && `?inbox=${inbox}`}`);
+  expect(answered.statusCode, answered.body).toBe(200);
+  return answered.json().counts;
+}
+async function list(state: string, more = "") {
+  const answered = await call("GET", `?state=${state}${more}`);
+  expect(answered.statusCode, answered.body).toBe(200);
+  return answered.json() as EmailListResponse;
+}
+const stateOf = async (id: string) =>
+  (await list("all")).emails.find((one) => one.id === id)?.mailState?.state;
+const needsYou = () => buildNeedsYou(userId, { kind: "all" } as never, { language: "ko" });
+
+describePg("the four states on Postgres", () => {
+  beforeAll(async () => {
+    vi.stubEnv("FOUR_STATES_ENABLED", "true");
+    app = Fastify();
+    await app.register(emailRoutes, { prefix: "/api/email" });
+    await app.ready();
+  });
+  beforeEach(async () => {
+    vi.stubEnv("FOUR_STATES_ENABLED", "true");
+    vi.stubEnv("MAIL_V2", "true");
+    asked = [];
+    phone.rang = [];
+    resetBackfill();
+    resetReadings((async (body: { messages: Array<{ content: unknown }> }) => {
+      asked.push(JSON.stringify(body.messages));
+      if (answer instanceof Error) throw answer;
+      return { choices: [{ message: { content: answer } }] };
+    }) as never);
+    // The sweep is everyone's: what an earlier test left is not this one's.
+    await prisma.mailMatter.deleteMany({ where: { userId: { in: created } } });
+    userId = await user();
+  });
+  afterEach(() => vi.unstubAllEnvs());
+  afterAll(async () => {
+    await app?.close();
+    await prisma.user.deleteMany({ where: { id: { in: created } } });
+  });
+
+  it("what is the owner's stays theirs, whatever comes after it", async () => {
+    const thread = `t-${randomUUID()}`;
+    await arrives({ thread, at: ago(5) }, says(1, "mine", "tap"));
+    for (const [n, later] of [
+      says(33, "done"),
+      says(72, "done"),
+      says(69, "see"),
+      "no json",
+    ].entries()) {
+      const id = await arrives({ thread, at: ago(4 - n) }, later);
+      expect(await stateOf(id), later).toBe("mine");
+      expect((await counts()).done).toBe(0);
+    }
+  });
+
+  it("three failed readings leave the mail with the owner, and until then it is not sorted", async () => {
+    const id = await arrives({}, new Error("down"));
+    expect(await stateOf(id)).toBe("unsorted");
+    expect(await counts()).toMatchObject({ unsorted: 1, see: 0, done: 0 });
+    for (const minutes of [10, 20]) {
+      await sweepReadings(new Date(Date.now() + minutes * 60_000));
+      await readingsDone();
+    }
+    expect(asked).toHaveLength(3);
+    expect(await stateOf(id)).toBe("mine");
+    expect((await list("mine")).emails[0]?.mailState?.why).toBeTruthy();
+  });
+
+  it("a spent allowance leaves it unsorted, however often", async () => {
+    const spent = Object.assign(new Error("cap"), { name: "DailyCostCapExceededError" });
+    const id = await arrives({}, spent);
+    for (let round = 1; round <= 5; round += 1) {
+      await sweepReadings(new Date(Date.now() + round * HOUR));
+      await readingsDone();
+    }
+    expect(await stateOf(id)).toBe("unsorted");
+  });
+
+  it("a sender that failed the check is only shown, never rings and is not read", async () => {
+    const id = await arrives({ pass: false }, says(47, "mine", "none", true));
+    expect(asked).toHaveLength(0);
+    expect(phone.rang).toEqual([]);
+    expect((await list("see")).emails[0]).toMatchObject({
+      id,
+      mailState: { state: "see", caution: true },
+    });
+  });
+
+  it("rings apart from the state", async () => {
+    const urgent = await arrives({}, says(47, "mine", "none", true));
+    await arrives({}, says(1, "mine", "tap"));
+    expect(phone.rang).toEqual([urgent]);
+  });
+
+  it("an advert is done without a model call, a bill among the adverts is read", async () => {
+    const ad = { labels: ["INBOX", "CATEGORY_PROMOTIONS"], list: true, from: "shop@store.example" };
+    await arrives({ ...ad, subject: "겨울 할인 30%", body: "이번 주말까지" }, says(72, "done"));
+    expect(asked).toHaveLength(0);
+    await arrives(
+      { ...ad, subject: "할인 마감", body: "청구 금액을 확인해 주세요" },
+      says(37, "mine"),
+    );
+    expect(asked).toHaveLength(1);
+    expect(await counts()).toMatchObject({ mine: 1, done: 1 });
+  });
+
+  it("one number: Mail, Home and the list agree, one per matter", async () => {
+    const thread = `t-${randomUUID()}`;
+    await arrives({ thread, at: ago(3) }, says(1, "mine", "tap"));
+    await arrives({ thread, at: ago(2) }, says(1, "mine", "tap"));
+    await arrives({ tier: "SILENT" }, says(1, "mine", "tap"));
+    await arrives({ tier: "PUSH" }, says(68, "see"));
+    const mine = await list("mine");
+    const home = await needsYou();
+    expect((await counts()).mine).toBe(2);
+    expect(mine.total).toBe(2);
+    expect(mine.emails).toHaveLength(2);
+    expect(home.needsYouCount).toBe(2);
+    // The account that cannot be read stands in the list and is not in the number.
+    const ofMail = home.items.filter(({ kind }) => kind !== "account");
+    expect(ofMail.map(({ sourceId }) => sourceId)).toEqual(mine.emails.map(({ id }) => id));
+  });
+
+  it("an own reply makes it wait, and silence brings it back with the day", async () => {
+    const thread = `t-${randomUUID()}`;
+    const id = await arrives({ thread, at: ago(240) }, says(1, "mine", "tap"));
+    await noteOwnReply(userId, { threadId: thread, inbox: "primary", sentAt: ago(1) });
+    expect(await stateOf(id)).toBe("waiting");
+    const at = new Date(Date.now() - 24 * HOUR);
+    await prisma.mailMatter.updateMany({
+      where: { userId },
+      data: { sentAt: ago(200), comesBackAt: at },
+    });
+    expect(await counts()).toMatchObject({ mine: 1, waiting: 0 });
+    expect((await list("mine")).emails[0]?.mailState?.why).toMatch(/부터 답이 없어요/);
+    await noteOwnReply(userId, { threadId: thread, inbox: "primary", sentAt: new Date() });
+    expect(await stateOf(id)).toBe("waiting");
+  });
+
+  it("the same thread id in two accounts is two matters, and a reply moves its own", async () => {
+    const work = await account();
+    const thread = "same-thread";
+    await arrives({ thread }, says(1, "mine", "tap"));
+    await arrives({ thread, account: work }, says(1, "mine", "tap"));
+    expect((await counts()).mine).toBe(2);
+    expect((await counts(work)).mine).toBe(1);
+    await noteOwnReply(userId, { threadId: thread, inbox: work, sentAt: new Date() });
+    expect(await counts(work)).toMatchObject({ mine: 0, waiting: 1 });
+    expect(await counts("primary")).toMatchObject({ mine: 1, waiting: 0 });
+  });
+
+  it("a hand move and its undo, on the older clients' item as well", async () => {
+    const id = await arrives({}, says(1, "mine", "tap"));
+    const moved = await call("POST", `/${id}/state?lang=ko`, { state: "done" });
+    expect(moved.json()).toMatchObject({ ok: true, info: { state: "done" } });
+    const item = () => prisma.attentionItem.findFirstOrThrow({ where: { userId, sourceId: id } });
+    expect((await item()).status).toBe("DISMISSED");
+    expect(await counts()).toMatchObject({ mine: 0, done: 1 });
+    const undone = await call("POST", `/${id}/state/undo`, { undoToken: moved.json().undoToken });
+    expect(undone.statusCode, undone.body).toBe(200);
+    expect((await item()).status).toBe("OPEN");
+    expect(await counts()).toMatchObject({ mine: 1, done: 0 });
+    const again = await call("POST", `/${id}/state/undo`, { undoToken: randomUUID() });
+    expect(again.statusCode).toBe(409);
+  });
+
+  it("another user's mail cannot be moved or seen", async () => {
+    const other = await user();
+    const id = await arrives({ owner: other }, says(1, "mine", "tap"));
+    expect((await call("POST", `/${id}/state`, { state: "done" })).statusCode).toBe(404);
+    expect((await counts()).mine).toBe(0);
+  });
+
+  it("Done in an older client ends the matter, and new mail opens it again", async () => {
+    const thread = `t-${randomUUID()}`;
+    const id = await arrives({ thread, at: ago(3) }, says(1, "mine", "tap"));
+    const item = await prisma.attentionItem.findFirstOrThrow({ where: { userId, sourceId: id } });
+    await dismissAttentionItem(userId, item.id);
+    expect(await stateOf(id)).toBe("done");
+    const next = await arrives({ thread, at: ago(1) }, says(1, "mine", "tap"));
+    expect(await stateOf(next)).toBe("mine");
+  });
+
+  it("old mail gets its state without a model, and never done by guess", async () => {
+    await mail({ tier: "PUSH", at: ago(48) });
+    await mail({ tier: "MEETING", at: ago(48) });
+    await mail({ tier: "QUEUE", at: ago(48) });
+    await mail({ tier: "PUSH", at: ago(48), pass: false });
+    expect(await backfillStates(userId)).toBe(4);
+    expect(await backfillStates(userId)).toBe(0);
+    expect(asked).toHaveLength(0);
+    expect(await counts()).toMatchObject({ mine: 2, unsorted: 1, see: 1, done: 0 });
+  });
+
+  it("the reader walks the same list", async () => {
+    const ids = [];
+    for (const hours of [3, 2, 1]) ids.push(await arrives({ at: ago(hours) }, says(68, "see")));
+    const [old, middle, recent] = ids;
+    const context = await call("GET", `/${middle}/reader-context?state=see`);
+    expect(context.json()).toMatchObject({
+      newerId: recent,
+      olderId: old,
+      mailState: { state: "see" },
+    });
+  });
+
+  it("closed: no route, no state on a row, nothing read or written", async () => {
+    vi.stubEnv("FOUR_STATES_ENABLED", "false");
+    const id = await arrives({}, says(1, "mine", "tap"));
+    expect(asked).toHaveLength(0);
+    expect(await prisma.mailMatter.count({ where: { userId } })).toBe(0);
+    expect((await call("GET", "/states")).statusCode).toBe(404);
+    expect((await call("POST", `/${id}/state`, { state: "done" })).statusCode).toBe(404);
+    const plain = await call("GET", "?state=mine");
+    expect(plain.json().emails[0]).not.toHaveProperty("mailState");
+  });
+});

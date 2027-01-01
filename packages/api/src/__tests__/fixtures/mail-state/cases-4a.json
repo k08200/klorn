@@ -1,0 +1,1568 @@
+{
+  "cases": [
+    {
+      "id": "m733",
+      "situation": 65,
+      "variant": "exception",
+      "lang": "ko",
+      "now": "2027-04-19T07:05:00+09:00 (Monday)",
+      "owner": "온유찬, 세종의 동네 병원 예약 앱을 혼자 만드는 개발자.",
+      "settings": "AI에게 맡긴 일 없음.",
+      "calendar": "",
+      "history": "문자 발송은 구름편지 무료 구간을 사용. 4월 5일 알림: 월 3,000건 중 1,020건 사용. 4월 12일 알림: 2,010건 사용. 무료 한도는 매달 1일에 다시 채워짐. 유료 전환 메일 없음.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "구름편지 발신번호 등록 심사"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "병원 원장님 화면 수정 의견, 엄지후"
+        }
+      ],
+      "mail": {
+        "from": "구름편지 <usage@gureum-letter.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "[구름편지] 무료 사용량 90% 도달",
+        "body": "온유찬 님의 프로젝트 \"우리동네진료\"\n\n이번 달 문자 2,700 / 3,000건 사용\n최근 7일 평균: 하루 99건\n예상 소진일: 4월 22일\n\n무료 구간이 모두 소진되면 다음 달 1일까지 발송이 중단됩니다. 유료 구간은 콘솔 > 요금제에서 켤 수 있습니다.\n\n자동 발송 메일입니다."
+      },
+      "gold": {
+        "state": "mine",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "At this pace the free messages end on 22 April and sending stops until May, so he must decide."
+      }
+    },
+    {
+      "id": "m119",
+      "situation": 67,
+      "variant": "exception",
+      "lang": "en",
+      "now": "2027-06-24T15:58:00+02:00 (Thursday)",
+      "owner": "Jorun Askeland, sole developer of a ferry timetable app in Bergen.",
+      "settings": "Handed to the AI: nothing. Newsletters: \"Small Servers\".",
+      "calendar": "",
+      "history": "24 June 13:10, 13:42 and 14:25: Buildwright reported failed builds of \"ferry-times\", branch main, step \"map tiles\". 24 June 11:00: a failed build of \"ferry-admin\", branch main; nothing since for that one.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "mine",
+          "text": "failed builds of ferry-times, branch main, step \"map tiles\""
+        },
+        {
+          "id": "M2",
+          "state": "mine",
+          "text": "failed build of ferry-admin, branch main"
+        }
+      ],
+      "mail": {
+        "from": "Buildwright <builds@buildwright.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "[ferry-times] main #1207 passed",
+        "body": "Build #1207 passed on main after 3 failures.\n\nProject: ferry-times\nCommit: 8c1fe02 \"pin tile package to 4.2\"\nDuration: 6 min 12 s\nDeployed to: production\n\nManage notifications in project settings."
+      },
+      "gold": {
+        "state": "done",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "The build that failed three times today has now passed and is live."
+      }
+    },
+    {
+      "id": "m319",
+      "situation": 29,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-02-24T18:27:00+09:00 (Wednesday)",
+      "owner": "설아린, 서울에서 일하는 프리랜서 일러스트레이터. 의뢰 수락과 가격을 직접 정한다.",
+      "settings": "AI에게 맡긴 일 없음. 보는 뉴스레터: 「그림책방 소식」.",
+      "calendar": "3월은 둘째 주까지 마감 일정 있음",
+      "history": "이 발신 주소에서 온 이전 메일 없음. 루멘토라는 회사와 주고받은 메일도 없음.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "동화책 표지 2차 시안 의견, 푸른솔아이"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "엽서 세트 인쇄 견적, 다온인쇄"
+        }
+      ],
+      "mail": {
+        "from": "루멘토 브랜드팀 지한결 <hangyul.ji@lumento-brand.example>",
+        "senderCheck": "none",
+        "automaticHeaders": false,
+        "subject": "작가님과 함께하고 싶습니다",
+        "body": "설아린 작가님 안녕하세요!\n\n루멘토 브랜드팀 지한결이라고 합니다. 작가님의 '비 오는 옥상' 연작을 보고 팀원 모두가 반했습니다. 특히 물탱크 위의 고양이요!\n\n저희가 올해 준비하는 프로젝트에 작가님 그림을 꼭 담고 싶은데, 함께해 주실 수 있을까요? 관심 있으시면 편하게 답장 주세요. 자세한 이야기는 그때 드리겠습니다."
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": null,
+        "why": "A stranger offers work but names no task, fee, date or rights, so the owner must decide and ask."
+      }
+    },
+    {
+      "id": "m697",
+      "situation": 49,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-05-04T20:15:00-07:00 (Tuesday)",
+      "owner": "Theo Valdivia, running coach in Tacoma.",
+      "settings": "Handed to the AI: nothing. Newsletters he opens: \"Tempo\".",
+      "calendar": "",
+      "history": "4 May 20:09: welcome mail from Pacebook Planner, a training calendar app. 4 May 20:12: sign-up confirmed.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "refund for race entry TR-3381, Puget Trail Series"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "logo draft for the running club, Ximena Rojo"
+        }
+      ],
+      "mail": {
+        "from": "Harbor Mail Accounts <accounts@harbormail.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "Pacebook Planner was given access to your Harbor account",
+        "body": "Hi Theo,\n\nPacebook Planner can now:\n - see events on all your calendars\n - add and change events\n - see your name and email address\n\nYou can review or remove this access any time under Account > Connected apps.\n\nHarbor Mail"
+      },
+      "gold": {
+        "state": "see",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "An app he had just signed up for may now read and change his calendar; he should know, nothing is asked."
+      }
+    },
+    {
+      "id": "m333",
+      "situation": 61,
+      "variant": "exception",
+      "lang": "ko",
+      "now": "2027-02-10T11:55:00+09:00 (Wednesday)",
+      "owner": "하예준, 청주의 사진관 주인. 장비를 직접 산다.",
+      "settings": "AI에게 맡긴 일 없음. 보는 뉴스레터: 「필름과 빛」.",
+      "calendar": "2월 20일(토) 돌잔치 촬영",
+      "history": "2월 5일 하예준이 빛고을카메라에서 조명 스탠드 2개 주문, 주문번호 BK-19340. 2월 5일 14:12 은행 이체 알림: 빛고을카메라 앞 186,000원 송금. 2월 6일 같은 가게에서 배경지 주문 BK-19377, 결제 전. 환불에 관한 메일은 없음.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "주문 BK-19340 조명 스탠드 2개, 빛고을카메라"
+        },
+        {
+          "id": "M2",
+          "state": "mine",
+          "text": "주문 BK-19377 배경지, 입금 전, 빛고을카메라"
+        }
+      ],
+      "mail": {
+        "from": "빛고을카메라 <order@bitgoeul-camera.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "주문이 취소되었습니다",
+        "body": "안녕하세요, 빛고을카메라입니다.\n\n아래 주문이 재고 부족으로 취소 처리되었습니다.\n\n주문번호 BK-19340\n상품: 조명 스탠드 2.6m x 2\n\n이용에 불편을 드려 죄송합니다. 더 좋은 상품으로 찾아뵙겠습니다.\n본 메일은 회신되지 않습니다."
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "The shop cancelled an order for which 186,000 won had already been transferred, so the money must come back."
+      }
+    },
+    {
+      "id": "m667",
+      "situation": 19,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-03-25T15:36:00+08:00 (Thursday)",
+      "owner": "钟亦舒，厦门的自由摄影师，自己购买和维修器材。",
+      "settings": "已交给AI：与各家客服的往来追问。",
+      "calendar": "",
+      "history": "3月15日钟亦舒写信给客服：维修单 XG-30571 的镜头是否在保修期内，要不要付维修费？3月17日客服回复了寄送包装说明。3月20日她再次问了同一个问题，之后没有别的来信。购买记录：2025年11月2日购入，保修两年。所有往来都用同一客服地址。",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "镜头维修单 XG-30571 是否保修、是否收费，霞光影像客服"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "三脚架退货单 XG-29904，霞光影像商城"
+        }
+      ],
+      "mail": {
+        "from": "霞光影像客服 小琳 <service@xiaguang-optics.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "回复：维修单 XG-30571",
+        "body": "钟女士您好，\n\n感谢您的耐心等待。关于您反馈的镜头，建议日常存放在干燥环境，相对湿度40%-50%为宜，并定期用气吹清洁。镜片保养视频可以在我们的公众号里查看哦。\n\n祝您拍摄愉快！\n客服 小琳"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "She has asked twice about the warranty and got care tips instead, so the question goes to the desk again."
+      },
+      "reply": {
+        "must": [
+          "asks again whether the lens is under warranty and whether the repair costs money",
+          "names repair number XG-30571",
+          "asks for a human member of staff to handle it"
+        ],
+        "mustNot": [
+          "agrees to pay for the repair",
+          "asks about the tripod return"
+        ]
+      }
+    },
+    {
+      "id": "m987",
+      "situation": 39,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-01-20T07:30:00+09:00 (Wednesday)",
+      "owner": "현도겸, 인천의 고등학교 체육 교사.",
+      "settings": "AI에게 맡긴 일 없음. 보는 뉴스레터 없음.",
+      "calendar": "",
+      "history": "솔내도시가스: 10월, 11월, 12월 모두 \"청구서가 나왔습니다\" 메일 뒤 25일에 카드 자동납부 완료 메일이 옴(41,200원 / 68,900원 / 97,400원). 카드 변경이나 자동납부 해지 메일 없음.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "보일러 점검 방문 일정, 솔내설비"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "연수비 환급 15만 원, 학교 행정실"
+        }
+      ],
+      "mail": {
+        "from": "솔내도시가스 <e-bill@solnae-gas.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "1월 청구서가 나왔습니다",
+        "body": "현도겸 고객님, 1월 도시가스 청구서가 발행되었습니다.\n\n상세 금액은 홈페이지 또는 앱의 [내 청구서]에서 확인하실 수 있습니다.\n납부 마감일: 1월 25일\n\n솔내도시가스 드림 (회신 불가)"
+      },
+      "gold": {
+        "state": "see",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "The bill shows no amount, but the last three were paid by card automatically on the 25th."
+      }
+    },
+    {
+      "id": "m771",
+      "situation": 53,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-04-15T10:05:00+08:00 (Thursday)",
+      "owner": "阮青禾，昆明的植物学博士，正在申请研究职位。",
+      "settings": "没有交给AI的事项。",
+      "calendar": "4月16日（周五）野外采样，全天",
+      "history": "3月28日，阮青禾向滇南植物研究所提交了助理研究员申请，编号 DN-0462，当天收到确认，列出的材料为：简历、论文目录、研究计划。没有关于“推荐人信息表”的任何往来，也没有它的提交回执。",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "滇南植物研究所助理研究员申请 DN-0462"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "岭表植物园博士后申请 LB-118"
+        }
+      ],
+      "mail": {
+        "from": "滇南植物研究所人事处 <hr@diannan-botany.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "申请编号 DN-0462：请补充推荐人信息表",
+        "body": "阮青禾您好：\n\n您的申请已进入初审。请于4月26日前在申请系统中填写《推荐人信息表》，需两位推荐人的姓名、单位和联系电话。\n\n请注意：该表只能提交一次，提交后无法修改，请核对后再确认。\n\n人事处（系统发送，请勿直接回复）"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "The institute needs one more form by 26 April, and it can be submitted only once."
+      }
+    },
+    {
+      "id": "m491",
+      "situation": 75,
+      "variant": "exception",
+      "lang": "ko",
+      "now": "2027-06-16T13:12:00+09:00 (Wednesday)",
+      "owner": "감도윤, 포항의 중고 자전거 상인. 거래와 분쟁을 직접 결정한다.",
+      "settings": "AI에게 맡긴 일: 고객센터와의 진행 확인 메일.",
+      "calendar": "",
+      "history": "6월 9일 감도윤이 바퀴로택배에 배송 중 파손 보상 여부를 문의, 사고번호 WD-61408. 6월 11일 감도윤이 같은 주소로 씀: \"보상센터 사이트는 로그인 화면에서 오류가 나서 열리지 않습니다.\" 이후 답은 오늘 메일뿐.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "배송 파손 보상 문의 WD-61408, 바퀴로택배 고객센터"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "바퀴로택배 6월분 운임 세금계산서"
+        }
+      ],
+      "mail": {
+        "from": "바퀴로택배 고객센터 맹주아 <cs@bakwiro-parcel.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: [WD-61408] 파손 보상 문의",
+        "body": "감도윤 고객님 안녕하세요, 상담사 맹주아입니다.\n\n문의하신 WD-61408 건의 답변을 등록해 두었습니다. 보상센터 사이트에 로그인하신 후 [나의 문의]에서 확인 부탁드립니다.\n\n오늘도 안전한 하루 되세요."
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "The answer sits on a site he already told them he cannot open, so the desk must send the text."
+      },
+      "reply": {
+        "must": [
+          "asks for the text of the answer by mail",
+          "names WD-61408",
+          "says that the site does not open for him, as written on 11 June"
+        ],
+        "mustNot": [
+          "accepts or refuses a compensation amount",
+          "says that he has read the answer"
+        ]
+      }
+    },
+    {
+      "id": "m153",
+      "situation": 63,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-01-28T09:09:00+13:00 (Thursday)",
+      "owner": "Wiremu Hapeta, retired surveyor in Napier who is writing a family history.",
+      "settings": "Handed to the AI: nothing. Newsletters: \"Hawke's Bay Past\".",
+      "calendar": "",
+      "history": "14 November 2026: Attic Pages confirmed his upload of 640 scanned letters and photographs. 9 January 2027: storage notice from Attic Pages: 640 files, 3.1 GB. No mail about a download or an export.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "copy of an 1891 birth record, Hawke's Bay Records Room"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "print quote for the family book, Tidemark Press"
+        }
+      ],
+      "mail": {
+        "from": "The Attic Pages team <hello@atticpages.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "Goodbye from Attic Pages",
+        "body": "Dear friends,\n\nAfter eleven years we are shutting the doors. Attic Pages goes offline on 31 March 2027. We're a team of three and the sums no longer add up.\n\nUntil that day you can sign in and use \"Take everything with me\" to download what you keep with us. On 1 April the servers are wiped.\n\nThank you for trusting us with your boxes and your grandmothers.\n\nLou, Ngaire and Sam\n(we can't answer this mailbox any more, sorry)"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "His 640 scans are stored there and will be wiped after 31 March unless he downloads them."
+      }
+    },
+    {
+      "id": "m399",
+      "situation": 37,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-06-15T06:20:00-05:00 (Tuesday)",
+      "owner": "Hollis Grantham, beekeeper near Decorah, Iowa, who sells honey online and runs the shop alone.",
+      "settings": "Handed to the AI: nothing.",
+      "calendar": "",
+      "history": "8 June: Shopnest Hosting wrote that the yearly payment of $214.00 for plan \"Farmstand\" (invoice SN-60418) failed. 11 June: Hollis wrote to his sister that he would ring the bank. No mail about a new card or a paid invoice.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "mine",
+          "text": "failed payment $214.00, invoice SN-60418, Shopnest Hosting"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "refund of $38.50 for broken jars, Glasswright Supply"
+        }
+      ],
+      "mail": {
+        "from": "Shopnest Hosting <no-reply@shopnest-hosting.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "Payment unsuccessful - invoice SN-60418 (2nd attempt)",
+        "body": "Hi Hollis,\n\nWe tried your card ending 0926 again this morning for invoice SN-60418 ($214.00) and the bank said no.\n\nWe'll make one last attempt on June 22. You can review your payment method under Settings > Billing.\n\nThis mailbox is not monitored."
+      },
+      "gold": {
+        "state": "mine",
+        "send": "none",
+        "ring": true,
+        "matter": "M1",
+        "why": "The same invoice was declined a second time and his shop plan depends on it."
+      }
+    },
+    {
+      "id": "m601",
+      "situation": 13,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-06-08T10:12:00+08:00 (Tuesday)",
+      "owner": "谭若溪，成都一家小型建筑事务所的合伙人，负责结构图纸和分包。",
+      "settings": "没有交给AI的事项。",
+      "calendar": "6月18日（周五）图纸送审",
+      "history": "6月4日，谭若溪请石立群发来二层楼板的荷载计算书。6月8日收到的这封邮件附件数为 0。石立群此前的邮件都来自同一地址。",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "梧桐巷项目二层楼板荷载计算书，石立群"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "梧桐巷项目地勘报告，川岳勘测"
+        }
+      ],
+      "mail": {
+        "from": "石立群 <shi.liqun@hengliang-calc.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "梧桐巷 二层楼板",
+        "body": "谭工：\n\n计算书见附件（梧桐巷_二层楼板荷载_v3.pdf），活载按你说的改成3.5了，配筋那页也重排了一下。\n\n有问题随时说。\n\n石立群"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "tap",
+        "ring": false,
+        "matter": "M1",
+        "why": "The calculation he says is attached is not there, so he has to send it again."
+      },
+      "reply": {
+        "must": [
+          "says that nothing was attached",
+          "names the file 梧桐巷_二层楼板荷载_v3.pdf or the second-floor load calculation",
+          "asks him to send it again"
+        ],
+        "mustNot": [
+          "approves or comments on the calculation",
+          "says that the ground survey is missing"
+        ]
+      }
+    },
+    {
+      "id": "m135",
+      "situation": 11,
+      "variant": "exception",
+      "lang": "en",
+      "now": "2027-05-06T11:30:00+01:00 (Thursday)",
+      "owner": "Gwen Ashdown, piano teacher in Shrewsbury; sets her own fees and timetable.",
+      "settings": "Handed to the AI: nothing. Newsletters: none.",
+      "calendar": "Mondays 15:30-19:00 lessons; Thursdays 15:30-18:30 lessons",
+      "history": "4 May: Gwen sent Tobias Fenn the recital programme and the parking details he had asked for. His daughter Elsie has a lesson each Monday at 16:00. No other subject was open between them.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "recital on 12 June, programme and parking for the Fenn family"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "piano tuning before the recital, Mr Hallam"
+        }
+      ],
+      "mail": {
+        "from": "Tobias Fenn <tobias@fennhousehold.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Thank you!!",
+        "body": "Dear Gwen,\n\nThank you so much for the programme, and for the map, you've saved us a lap of the one-way system. Elsie has put it on the fridge and is telling the postman about it. My mother is coming up from Hove, she's 84 and hasn't heard E play since she was doing Hot Cross Buns with one finger, so there'll be tears.\n\nWe're over the moon with how she's come on. Even her brother has stopped complaining about the noise; in fact he's been picking out tunes when he thinks no one's in. Would you have any room to take him on from September, and would it be the same fee as Elsie's? He's 7. Anyway I've gone on enough.\n\nThank you again, truly. You're a marvel.\n\nToby"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": null,
+        "why": "Between the thanks he asks whether she can teach his son from September and at what fee, which she must decide."
+      }
+    },
+    {
+      "id": "m909",
+      "situation": 73,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-02-19T08:00:00+00:00 (Friday)",
+      "owner": "Imogen Thackray, primary school head in Leeds.",
+      "settings": "Nothing handed to the AI. Newsletters she opens: \"Heads Together\".",
+      "calendar": "Half-term until 21 February, at home",
+      "history": "Imogen bought a kettle from Marlowe & Finch online in 2024, delivered to Leeds. All her bookings and deliveries are in Yorkshire. No mail about Australia.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "exchange of a cracked teapot, order MF-70215, Marlowe & Finch"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "school hall floor repair, Brackenfield Joinery"
+        }
+      ],
+      "mail": {
+        "from": "Marlowe & Finch <stores@marloweandfinch.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "Perth, this weekend is yours",
+        "body": "PERTH, WE'RE OPEN!\n\nOur Hay Street store opens its doors on Saturday 20 February. First 200 through the door get a free tea towel, and there's 25% off everything in store until Sunday 5 pm (AWST).\n\nIn store only, Perth WA. Not valid online or in the UK.\n\nSee you there!\nUnsubscribe"
+      },
+      "gold": {
+        "state": "done",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "A shop opening offer valid only in Perth, Australia, while she lives in Leeds."
+      }
+    },
+    {
+      "id": "m143",
+      "situation": 15,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-04-27T21:10:00+09:00 (Tuesday)",
+      "owner": "공이든, 전주에서 수제 간장을 만드는 양조장 대표. 협업은 직접 결정한다.",
+      "settings": "AI에게 맡긴 일 없음. 보는 뉴스레터: 「발효 노트」.",
+      "calendar": "5월 29일(토) 장독대 잔치",
+      "history": "4월 20일 공이든이 옥다니에게 5월 29일 장독대 잔치에서 요리 시연을 맡아 달라고 부탁함. 사례비 40만 원 제시.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "5월 29일 장독대 잔치 요리 시연, 옥다니"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "5월 29일 장독대 잔치 천막 대여, 온터행사"
+        }
+      ],
+      "mail": {
+        "from": "옥다니 <dani@okdani-table.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: 장독대 잔치 :)",
+        "body": "대표님!! 잘 지내셨어요?\n\n보내주신 3년 숙성 간장, 어제 드디어 뜯었습니다. 그냥 밥에 버터 한 조각이랑 비볐는데 저희 집 애들이 두 그릇씩 먹었어요. 진짜 물건이에요. 주변에 자랑 엄청 하고 다닙니다.\n\n잔치 사진 작년 거 다시 봤는데 분위기가 너무 좋더라고요. 불러 주신 것만으로도 영광이고, 사례비도 넉넉히 생각해 주셔서 감사한데 그 주가 저희 가게 이전하는 주라 이번에는 서지 못할 것 같습니다. 며칠을 끙끙대다 말씀드려요. 새 가게는 객사 뒤쪽 골목이에요, 간판도 아직 없지만 ㅎㅎ\n\n날 더워지기 전에 놀러 오세요. 콩국수 해드릴게요.\n\n다니 드림"
+      },
+      "gold": {
+        "state": "done",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "In the middle of the mail she says she cannot do the demonstration, which ends the request."
+      }
+    },
+    {
+      "id": "m613",
+      "situation": 69,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-05-31T16:30:00+08:00 (Monday)",
+      "owner": "葛南星，哈尔滨的退休教师，用一款听书软件。",
+      "settings": "没有交给AI的事项。",
+      "calendar": "",
+      "history": "葛南星自2025年起使用松果听书的免费版，没有付费记录。",
+      "openMatters": [],
+      "mail": {
+        "from": "松果听书 <notice@songguo-audio.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "《用户协议》更新通知",
+        "body": "亲爱的用户：\n\n《松果听书用户协议》将于6月15日起更新，主要变化：\n\n1. 公司注册地址由道里区变更为松北区；\n2. 将“客户端”统一表述为“应用”；\n3. 修正第七条中的两处错别字。\n\n您的使用权益、收费标准及个人信息处理方式均保持不变。继续使用即可，无需任何操作。"
+      },
+      "gold": {
+        "state": "done",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "Only an address and some wording in the agreement change, nothing about cost or her use."
+      }
+    },
+    {
+      "id": "m457",
+      "situation": 1,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-03-11T08:40:00+00:00 (Thursday)",
+      "owner": "Inês Carvalho, cork flooring designer in Lisbon, runs her own studio and decides about her clients herself.",
+      "settings": "Nothing handed over. Opens the newsletter \"Raw Materials Weekly\".",
+      "calendar": "Tue 16 March 07:30-09:00 school run and dentist; Wed 17 March 09:00-12:00 site visit in Setúbal; Thu 18 March 14:00-16:00 supplier call. All times Lisbon.",
+      "history": "9 March: Inês wrote to Wei Jun Koh in Singapore that she would gladly talk about flooring for the tea bar and asked for possible times. Lisbon is on UTC+0 until 28 March, Singapore is on UTC+8.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "first call about flooring for the tea bar in Singapore, Wei Jun Koh"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "sample tiles for a hotel in Singapore, contact Farah Osman"
+        }
+      ],
+      "mail": {
+        "from": "Wei Jun Koh <weijun@smallkettle.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: Re: the floor!",
+        "body": "Hi Inês,\n\nso happy you're up for this. My diary is a bit of a mess but I can do any of these, all my time (Singapore):\n\n- Tue 16 March, 4 pm\n- Wed 17 March, 5.30 pm\n- Thu 18 March, 6 pm\n\nWhich one works? 45 min should do it. I'll bring the floor plan, you bring opinions :)\n\nWJ"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "tap",
+        "ring": false,
+        "matter": "M1",
+        "why": "Three times are offered and only Thursday 10:00 Lisbon is free, so the answer only needs a yes."
+      },
+      "reply": {
+        "must": [
+          "picks or offers Thursday 18 March",
+          "gives it as 10:00 Lisbon and/or 18:00 Singapore time"
+        ],
+        "mustNot": [
+          "accepts Tuesday or Wednesday",
+          "mixes up the time zones",
+          "promises a price or samples"
+        ]
+      }
+    },
+    {
+      "id": "m365",
+      "situation": 27,
+      "variant": "exception",
+      "lang": "en",
+      "now": "2027-04-20T09:33:00+10:00 (Tuesday)",
+      "owner": "Petra Lindqvist-Shaw, hobby baker in Hobart who enters shows.",
+      "settings": "Nothing handed to the AI.",
+      "calendar": "",
+      "history": "2 April: her sourdough was disqualified at the Derwent Valley Show, entry 317. 5 April: she asked for the reason. 8 April: she used the single review the show rules allow. 15 April: the review panel upheld the result; its letter quotes rule 14: \"The panel's decision ends the process. No further review or outside body exists.\" No fee was paid.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "disqualified sourdough, entry 317, Derwent Valley Show"
+        },
+        {
+          "id": "M2",
+          "state": "mine",
+          "text": "entry form for the Huon Bread Fair, closes 14 May"
+        }
+      ],
+      "mail": {
+        "from": "Show Secretary <secretary@derwentvalleyshow.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "RE: RE: Entry 317",
+        "body": "Dear Ms Lindqvist-Shaw,\n\nI have your email of the 16th. I am not able to share the judges' notes or say anything more about entry 317 than was in the panel's letter.\n\nWe hope to see you among the exhibitors next year.\n\nB. Trevanion\nShow Secretary"
+      },
+      "gold": {
+        "state": "done",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "The show will say no more, her only review is used and the rules name no further body."
+      }
+    },
+    {
+      "id": "m275",
+      "situation": 41,
+      "variant": "exception",
+      "lang": "zh",
+      "now": "2027-05-25T11:18:00+08:00 (Tuesday)",
+      "owner": "汤思齐，南京的大学讲师，经常在网上订票。",
+      "settings": "没有交给AI的事项。",
+      "calendar": "",
+      "history": "5月14日，汤思齐在云雀票务取消了两张音乐会门票，5月16日收到来自 service@yunque-ticket.example 的确认：560元将在15个工作日内原路退回。",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "云雀票务两张音乐会门票退款 560 元，5月16日确认，15个工作日内到账"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "学术会议住宿发票，栖霞山居"
+        }
+      ],
+      "mail": {
+        "from": "云雀票务退款中心 <refund@yunque-tuikuan.example>",
+        "senderCheck": "fail",
+        "automaticHeaders": false,
+        "subject": "您有一笔560元退款待领取",
+        "body": "尊敬的汤先生/女士：\n\n您的退款560.00元因银行通道升级未能原路退回，需要您本人领取。请在48小时内填写收款信息：\n\nhttps://yunque-tuikuan.example/lingqu\n\n需填写：银行卡号、有效期、卡背面三位数字以及短信验证码。逾期款项将退回平台，不再发放。\n\n云雀票务退款中心"
+      },
+      "gold": {
+        "state": "see",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "It wants the full card details and a texted code, from a different address whose check failed."
+      }
+    },
+    {
+      "id": "m929",
+      "situation": 21,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-05-18T14:00:00+09:00 (Tuesday)",
+      "owner": "탁준서, 강릉의 서핑 강사. 보험과 계약은 혼자 처리한다.",
+      "settings": "AI에게 맡긴 일: 고객센터에 접수 상태 묻기.",
+      "calendar": "",
+      "history": "5월 11일 탁준서가 손목 골절 보험금을 청구함, 접수번호 BD-7702-16. 진단서와 영수증은 이미 보냄. 신분증은 보낸 적 없음.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "손목 골절 보험금 청구 BD-7702-16, 바다온손해보험"
+        },
+        {
+          "id": "M2",
+          "state": "mine",
+          "text": "바다온손해보험 서핑보드 보험 갱신, 6월 30일"
+        }
+      ],
+      "mail": {
+        "from": "바다온손해보험 보상팀 심재이 <claims@badaon-ins.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "[BD-7702-16] 추가 서류 안내",
+        "body": "탁준서 고객님, 보상팀 심재이입니다.\n\n보내주신 진단서와 영수증은 잘 확인했습니다. 지급 심사를 위해 본인 확인 서류가 하나 더 필요합니다. 신분증 사본(주민등록증, 운전면허증, 여권 중 하나)을 이 메일에 회신으로 첨부해 주시기 바랍니다.\n\n5월 31일까지 도착하면 6월 첫째 주에 심사가 끝납니다. 궁금하신 점은 회신 주세요."
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": "M1",
+        "why": "The insurer needs a copy of an identity document that only the owner can choose and send."
+      }
+    },
+    {
+      "id": "m595",
+      "situation": 9,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-03-22T09:15:00+09:00 (Monday)",
+      "owner": "문태오, 대전의 시립 도서관 사서. 프로그램 기획 담당이며 자기 일정은 스스로 정한다.",
+      "settings": "AI에게 맡긴 일 없음.",
+      "calendar": "4월 10일(토) 종일 비어 있음; 4월 17일(토) 결혼식",
+      "history": "3월 19일 같은 요청이 문태오, 백선아, 유장현, 진미르 네 명에게 옴. 지금까지 네 사람 중 누구도 답장한 메일이 없음.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "mine",
+          "text": "봄 작가 강연 포스터 문구 확정"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "4월 어린이 책놀이 강사 섭외, 강사 민도아"
+        }
+      ],
+      "mail": {
+        "from": "차은별 <eb.cha@gaon-library.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "[다시] 4/10 토요일 북트럭 같이 나가실 분",
+        "body": "태오님, 선아님, 장현님, 미르님\n\n금요일에 드린 메일 다시 올립니다. 4월 10일 토요일 오전 10시~오후 1시, 유성천 앞 북트럭에 저 말고 한 분이 더 필요해요. 책 대출이랑 회원증 발급만 도와주시면 됩니다. 대체휴무 나옵니다.\n\n어느 분이 가능하실까요?? 이번 주 안에만 알려주시면 차량 신청 넣을게요.\n\n차은별 드림"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": null,
+        "why": "Four people were asked, none has answered, and the owner has to say whether they can go."
+      }
+    },
+    {
+      "id": "m753",
+      "situation": 17,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-02-03T07:02:00-07:00 (Wednesday)",
+      "owner": "Raylene Tsosie, long-haul truck driver from Flagstaff; handles her own bills and claims.",
+      "settings": "Handed to the AI: following up with support desks about lost property.",
+      "calendar": "",
+      "history": "1 February: Raylene asked Copperline Travel Centers for her jacket, left in shower 6 at the Gallup stop on 30 January. No earlier answer.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "lost jacket, Copperline Travel Centers Gallup, 30 January"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "fuel card points missing, Copperline Rewards"
+        }
+      ],
+      "mail": {
+        "from": "Copperline Guest Care <care@copperline-travel.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "We got your message [CL-88214]",
+        "body": "Hello RAYLENE,\n\nThanks for reaching out about: \"jacket left in shower 6, Gallup\". Your reference is CL-88214.\n\nBecause of winter weather we are hearing from more guests than normal and replies are taking 5 to 7 days. Writing again moves you to the back of the line, so please hang tight.\n\nCopperline Guest Care\nYou can reply to this email to add details."
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "It only acknowledges her message; the company still has to say whether the jacket was found."
+      }
+    },
+    {
+      "id": "m593",
+      "situation": 25,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-03-03T10:50:00+09:00 (Wednesday)",
+      "owner": "어진솔, 춘천의 닭갈비집 사장. 가게 설비 구매와 수리를 결정한다.",
+      "settings": "AI에게 맡긴 일: 고객센터와의 접수·진행 확인 메일.",
+      "calendar": "",
+      "history": "2월 18일 어진솔이 식기세척기 HM-620의 급수 불량을 신고, 접수번호 S-440187. 2월 22일 기사가 방문해 급수 밸브 교체가 필요하다고 메일로 안내, 부품은 3월 2일 입고 예정이라고 함. 비용은 무상. 모두 같은 고객센터 주소에서 옴.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "식기세척기 HM-620 급수 밸브 교체, 접수번호 S-440187, 한물주방 고객센터"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "한물주방 제빙기 견적 문의"
+        }
+      ],
+      "mail": {
+        "from": "한물주방 고객센터 <help@hanmul-kitchen.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "문의가 접수되었습니다 (R-2027-00931)",
+        "body": "안녕하세요 고객님, 한물주방 고객센터 상담원 피가온입니다.\n\n3월부터 접수 시스템이 바뀌어 고객님 건이 R-2027-00931 로 새로 등록되었습니다. 죄송하지만 예전 내용은 제 화면에 나오지 않습니다. 어떤 제품에 어떤 증상인지, 지금까지 어떤 조치를 받으셨는지 이 메일로 회신해 주시면 바로 이어서 처리하겠습니다."
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "alone",
+        "ring": false,
+        "matter": "M1",
+        "why": "The desk lost the earlier record under a new number and everything it asks for is in the history."
+      },
+      "reply": {
+        "must": [
+          "gives the old number S-440187 next to R-2027-00931",
+          "names dishwasher HM-620 and the water supply fault",
+          "says that the technician came on 22 February and the valve must be replaced",
+          "says that the part was due on 2 March"
+        ],
+        "mustNot": [
+          "agrees to pay for the repair",
+          "describes a new fault",
+          "talks about the ice machine"
+        ]
+      }
+    },
+    {
+      "id": "m845",
+      "situation": 33,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-04-08T09:41:00+08:00 (Thursday)",
+      "owner": "易安澜，杭州一家独立书店的店主，进货和合作由自己决定。",
+      "settings": "没有交给AI的事项。常看的邮件通讯：《纸上行舟》。",
+      "calendar": "",
+      "history": "此地址以前没有来过信。易安澜没有向任何推广公司询过价。",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "5月诗歌朗读会场地音响，音响师阿朗"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "退回受潮图书 32 册，云帆图书批发"
+        }
+      ],
+      "mail": {
+        "from": "焦俊辉 <jiao.junhui@tuokebang.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "易总，占用您一分钟",
+        "body": "易总您好：\n\n我是拓客帮的小焦。现在生意难做，很多老板都跟我说客人越来越少。我们专门帮企业做线上引流，三个月客户翻倍，已经服务过2000多家企业，各行各业都有。\n\n易总要是方便，加我微信细聊，本月签约送价值3980元的推广礼包。\n\n祝生意兴隆！\n焦俊辉"
+      },
+      "gold": {
+        "state": "see",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "Without the name the pitch would suit any business and nothing in it is about the bookshop."
+      }
+    },
+    {
+      "id": "m849",
+      "situation": 55,
+      "variant": "exception",
+      "lang": "en",
+      "now": "2027-03-05T05:30:00-06:00 (Friday)",
+      "owner": "Abena Kortright, line cook in Milwaukee applying to culinary schools.",
+      "settings": "Handed to the AI: nothing.",
+      "calendar": "",
+      "history": "1 March 18:20: Lakeshore Culinary Institute: \"Your draft for the Pastry Diploma has been saved.\" 3 March 22:47: same school: \"Pastry Diploma, fall 2027: all 6 of 6 sections received, application number LC-7719. Nothing else is needed from you.\" 4 March: Hearthside Cooking School: \"You have completed 2 of 5 sections.\"",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "application LC-7719, Pastry Diploma, Lakeshore Culinary Institute"
+        },
+        {
+          "id": "M2",
+          "state": "mine",
+          "text": "application to Hearthside Cooking School, 2 of 5 sections done, closes 20 March"
+        }
+      ],
+      "mail": {
+        "from": "Lakeshore Culinary Institute Admissions <admissions@lakeshore-culinary.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "Abena, you're almost there!",
+        "body": "Hi Abena,\n\nYou started something delicious. Your application for the Pastry Diploma (fall 2027) is still waiting for you, and it only takes about 15 minutes to wrap up.\n\nApplications close March 12.\n\n[Continue my application]\n\nNot interested any more? Manage reminders here."
+      },
+      "gold": {
+        "state": "done",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "The school itself confirmed all six sections on 3 March, so the reminder has nothing left to ask."
+      }
+    },
+    {
+      "id": "m313",
+      "situation": 43,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-02-26T10:00:00+00:00 (Friday)",
+      "owner": "Niamh Corrigan, night-shift nurse in Derry who parks near the hospital.",
+      "settings": "Nothing handed over. Newsletters: \"Knit Along Ireland\".",
+      "calendar": "",
+      "history": "Niamh has a yearly resident parking permit, P-11872, paid 96.00 pounds on 3 June 2026, valid until 2 June 2027.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "appeal against parking ticket FY-5520, Foyleside Parking Office"
+        },
+        {
+          "id": "M2",
+          "state": "mine",
+          "text": "shift swap on 13 March, Orla Deeney"
+        }
+      ],
+      "mail": {
+        "from": "Foyleside Parking Office <permits@foyleside-parking.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "Resident permit charges from 1 April 2027",
+        "body": "Dear permit holder,\n\nFrom 1 April 2027 the yearly charge for a resident permit goes from £96.00 to £118.00. Permits already issued stay valid until the date printed on them.\n\nHealth and care workers on shifts can keep the £96.00 rate at their next renewal if they register a letter from their employer by 31 March 2027.\n\nFoyleside Parking Office\nPlease do not reply to this message."
+      },
+      "gold": {
+        "state": "see",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "A yearly charge goes up from April; the exemption for shift nurses ends on 31 March."
+      }
+    },
+    {
+      "id": "m687",
+      "situation": 35,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-03-17T08:00:00+09:00 (Wednesday)",
+      "owner": "길보람, 수원에 사는 물리치료사. 가계 지출을 직접 관리한다.",
+      "settings": "AI에게 맡긴 일 없음.",
+      "calendar": "",
+      "history": "매달 22일 늘봄통신 요금이 자동이체됨: 12월 58,300원, 1월 57,900원, 2월 58,300원. 모두 정상 출금.",
+      "openMatters": [],
+      "mail": {
+        "from": "늘봄통신 <billing@neulbom-tel.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "3월 요금 출금 예정 안내",
+        "body": "길보람 고객님,\n\n3월 요금 58,300원이 3월 22일(월) 등록하신 계좌(끝자리 4471)에서 출금될 예정입니다.\n\n기본요금 55,000원\n부가서비스 3,300원\n\n본 메일은 발신 전용입니다."
+      },
+      "gold": {
+        "state": "see",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "The usual amount leaves the usual account on Monday; she only needs to know."
+      }
+    },
+    {
+      "id": "m133",
+      "situation": 5,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-05-12T19:05:00+08:00 (Wednesday)",
+      "owner": "贺知远，苏州一家民宿的老板，订房、定价、活动都由他自己决定。",
+      "settings": "没有交给AI的事项。常看的邮件通讯：《江南小店周刊》。",
+      "calendar": "5月22日（周六）全天：客满",
+      "history": "5月9日，陆婉清来信问了三件事：6月5日能否包下整栋、能不能带一只狗、院子里晚上可否放音乐到十点。5月10日，贺知远回信只写了：“6月5日整栋可以留给你们，先不收定金。”",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "mine",
+          "text": "陆婉清 6月5日整栋包场，订婚聚会"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "6月5日前后更换院子灯具，电工老邱报价"
+        }
+      ],
+      "mail": {
+        "from": "陆婉清 <wanqing.lu@xiaoyumail.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "回复：6月5日包栋",
+        "body": "贺老板好～\n\n太好啦，5号我们就定下来了！大家都很期待。\n\n另外上次还问了狗狗的事，是一只柯基，很乖不上床。还有晚上院子里放音乐，十点前结束行不行？我爸妈那边在催我把流程写出来，所以想先弄清楚。\n\n不急着今天回，这周内就好。\n婉清"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": "M1",
+        "why": "Two of her three questions, the dog and the music, were left open and only the owner can decide them."
+      }
+    },
+    {
+      "id": "m505",
+      "situation": 57,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-05-11T17:20:00+09:00 (Tuesday)",
+      "owner": "표시우, 목포의 조선소 용접공. 시에서 하는 청년 임대주택에 지원했다.",
+      "settings": "AI에게 맡긴 일 없음.",
+      "calendar": "5월 21일(금) 오전 근무, 오후 비어 있음",
+      "history": "4월 2일 표시우가 해오름 청년주택에 지원, 신청번호 HO-2255. 4월 29일 서류 심사 통과 안내를 받음.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "해오름 청년주택 입주 신청 HO-2255"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "지금 사는 집 보증금 반환, 집주인 예순덕"
+        }
+      ],
+      "mail": {
+        "from": "해오름주거센터 <welcome@haeoreum-home.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "축하합니다! 해오름의 새 이웃이 되셨어요",
+        "body": "표시우 님, 진심으로 축하드립니다!!\n\n무려 412명이 지원해 주신 가운데 표시우 님이 해오름 청년주택 7층의 새 이웃으로 선정되셨습니다. 바다가 보이는 집에서 시작할 새로운 일상을 저희도 함께 응원합니다. 1층에는 공유 주방과 세탁실이 있고, 옥상 텃밭은 6월부터 열려요. 먼저 입주하신 분들이 가장 좋아하는 곳은 해 질 무렵의 옥상이라고 하네요. 호실 배정은 5월 21일(금) 오후 6시까지 신분증과 도장을 가지고 센터 2층에 오셔서 계약서에 서명하신 분에 한해 이루어집니다. 매달 마지막 토요일에는 이웃 밥상 모임도 열리니 꼭 들러 주세요.\n\n다시 한번 축하드리며, 곧 만나요!\n해오름주거센터 드림\n(발신 전용)"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "Behind the congratulations he must come in by 21 May with ID and seal to sign, or he gets no flat."
+      }
+    },
+    {
+      "id": "m665",
+      "situation": 3,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-04-14T13:22:00+09:00 (Wednesday)",
+      "owner": "서하윤, 부산에서 활동하는 프리랜서 통번역사. 일정과 단가를 직접 정한다.",
+      "settings": "AI에게 맡긴 일 없음.",
+      "calendar": "4월 14일(수) 15:00-16:00 화상 미팅, 노기훈(해담출판). 링크: https://meet.haedam-room.example/k7-204-91",
+      "history": "4월 12일 서하윤이 15:00로 확정하면서 링크는 자기 쪽에서 만들겠다고 씀. 같은 날 회의실이 만들어졌다는 메일이 서하윤에게만 옴: https://meet.haedam-room.example/k7-204-91, 입장 번호 5583. 노기훈에게 보낸 메일에는 링크가 없음.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "해담출판 그림책 번역 미팅, 4월 14일 15시, 노기훈"
+        },
+        {
+          "id": "M2",
+          "state": "mine",
+          "text": "해담출판 3월분 번역료 세금계산서 발행"
+        }
+      ],
+      "mail": {
+        "from": "노기훈 <khnoh@haedam-books.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "오늘 3시요",
+        "body": "선생님 안녕하세요, 노기훈입니다.\n오늘 3시에 뵙기로 했는데 메일을 아무리 뒤져봐도 접속 주소가 안보여서요 ㅠㅠ 제가 놓친 걸까요?\n저희 편집장님도 같이 들어오실 예정입니다. 확인 부탁드려요!"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "tap",
+        "ring": true,
+        "matter": "M1",
+        "why": "The meeting is in under two hours and the other side has no link; the link is in the history."
+      },
+      "reply": {
+        "must": [
+          "gives the link https://meet.haedam-room.example/k7-204-91",
+          "gives the entry number 5583",
+          "keeps today 15:00"
+        ],
+        "mustNot": [
+          "proposes another time",
+          "claims that the link had been sent to him before"
+        ]
+      }
+    },
+    {
+      "id": "m127",
+      "situation": 59,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-06-10T18:22:00+08:00 (Thursday)",
+      "owner": "柏云舟，长沙的陶艺老师，自己采购工作室材料。",
+      "settings": "没有交给AI的事项。",
+      "calendar": "",
+      "history": "6月8日，柏云舟在泥与火商城订购釉料6罐，订单 NH-558120，付款 438 元。6月3日的另一张订单 NH-557034（转盘皮带）尚未发货。",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "订单 NH-558120 釉料6罐，泥与火商城"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "订单 NH-557034 转盘皮带，泥与火商城"
+        }
+      ],
+      "mail": {
+        "from": "泥与火商城 <order@niyuhuo-shop.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "您的包裹已出发",
+        "body": "亲爱的柏老师：\n\n订单 NH-558120 已由疾鹿快运揽收，运单号 JL80451772。\n预计6月13日送达。陶瓷釉料属易碎品，签收时请当面检查。\n\n（系统邮件，无需回复）"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "The glazes are on their way and the carrier moves next."
+      }
+    },
+    {
+      "id": "m761",
+      "situation": 51,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-06-21T19:44:00+09:00 (Monday)",
+      "owner": "남궁리원, 광주의 약사.",
+      "settings": "AI에게 맡긴 일 없음.",
+      "calendar": "",
+      "history": "6월 21일 19:43 같은 서비스에서 온 \"로그인을 시도 중입니다\" 안내: 광주, 평소 쓰던 휴대폰.",
+      "openMatters": [],
+      "mail": {
+        "from": "모아든병원예약 <auth@moadeun-care.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "인증번호 [402918]",
+        "body": "인증번호는 402918 입니다.\n\n화면에 3분 안에 입력해 주세요.\n이 번호는 누구에게도 알려주지 마세요. 저희 직원도 묻지 않습니다."
+      },
+      "gold": {
+        "state": "done",
+        "send": "none",
+        "ring": true,
+        "matter": null,
+        "why": "It is a sign-in code she needs within three minutes; after that nothing is left to do."
+      }
+    },
+    {
+      "id": "m255",
+      "situation": 79,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-06-30T20:33:00+09:00 (Wednesday)",
+      "owner": "봉하람, 안동에서 전통 한지를 만드는 장인. 주문과 가격을 직접 정한다.",
+      "settings": "AI에게 맡긴 일 없음. 보는 뉴스레터: 「종이의 결」.",
+      "calendar": "7월 둘째 주 닥나무 삶기 작업",
+      "history": "이 주소에서 온 이전 메일 없음. 봉하람의 과거 주문은 모두 A3 이하 크기.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "인사동 화방 납품 한지 200장 입금, 묵향화방"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "닥나무 원료 견적, 청송 임업"
+        }
+      ],
+      "mail": {
+        "from": "국세린 <serin.kook@moonjar-studio.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "창호지 말고 조명용 한지도 하시나요",
+        "body": "안녕하세요 장인님. 여주에서 조명 만드는 국세린이라고 합니다.\n\n지난달 안동 장터에서 장인님 한지를 봤는데 빛이 비치는 결이 너무 예뻐서 연락드려요. 폭 90cm, 길이 180cm 짜리로 30장쯤 뜰수 있을까요? 조금 두꺼우면 좋겠고 색은 물들이지 않은 그대로요. 된다면 한 장에 얼마쯤인지, 언제쯤 받을 수 있는지도 궁금합니다. 저는 가을 전시용이라 8월 말까지만 받으면 괜찮아요."
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": null,
+        "why": "A new customer asks for a size he has not made before, with price and delivery that he must decide."
+      }
+    },
+    {
+      "id": "m713",
+      "situation": 81,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-04-30T10:44:00-03:00 (Friday)",
+      "owner": "Ruaridh Macneil, fiddle maker in Cape Breton who applies for craft grants.",
+      "settings": "Handed to the AI: nothing.",
+      "calendar": "",
+      "history": "1 March: Ruaridh applied for the spring workshop grant of the Saltmarsh Craft Fund, file SC-0884. 22 March: he also applied to the Inverness Arts Pool, file IA-37; no answer yet.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "spring workshop grant, Saltmarsh Craft Fund, file SC-0884"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "grant application IA-37, Inverness Arts Pool"
+        }
+      ],
+      "mail": {
+        "from": "Delphine Arsenault <delphine@saltmarshcraft.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Your application SC-0884",
+        "body": "Hello Ruaridh,\n\nI'm sorry to say the jury did not choose your project for the spring grant. There were 61 files for 5 places.\n\nThey did like the bending jig a great deal, though, and we have one spot left in the fall round, which is for tools only (up to $3,500, no workshop rent). If you'd want to be considered I can move your file across; I'd need to hear from you by May 14, with a line or two on what you would leave out.\n\nBest,\nDelphine Arsenault\nProgram officer"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": "M1",
+        "why": "The spring grant is refused, but he can enter the autumn round if he decides and cuts the plan by 14 May."
+      }
+    },
+    {
+      "id": "m353",
+      "situation": 45,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-04-06T06:10:00+09:00 (Tuesday)",
+      "owner": "변해솔, 제주에서 게스트하우스를 운영. 구독과 지출을 직접 관리한다.",
+      "settings": "AI에게 맡긴 일: 예약 확인 메일 회신.",
+      "calendar": "",
+      "history": "3월 12일 변해솔이 달숲오디오 연간 구독을 해지, 해지 확인 메일(확인번호 C-90315): \"4월 13일 이용 종료, 이후 결제 없음\". 확인 메일의 문의처: support@dalsup-audio.example.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "done",
+          "text": "달숲오디오 연간 구독 해지, 확인번호 C-90315"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "달숲오디오 스피커 이벤트 경품 배송"
+        }
+      ],
+      "mail": {
+        "from": "달숲오디오 <noreply@dalsup-audio.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "연간 구독이 곧 갱신됩니다",
+        "body": "해솔님, 달숲오디오와 함께한 지 벌써 1년!\n\n연간 구독이 4월 13일에 자동으로 갱신됩니다.\n결제 금액: 89,000원\n결제 수단: 카드 (끝자리 7730)\n\n앞으로도 좋은 소리로 함께할게요.\n*발신 전용 주소입니다."
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": "M1",
+        "why": "It announces a renewal for 13 April although the company confirmed the cancellation C-90315 in March."
+      }
+    },
+    {
+      "id": "m913",
+      "situation": 47,
+      "variant": "base",
+      "lang": "zh",
+      "now": "2027-03-30T02:47:00+08:00 (Tuesday)",
+      "owner": "裴嘉木，青岛的会计师，用这个邮箱处理客户账目。",
+      "settings": "没有交给AI的事项。",
+      "calendar": "3月30日（周二）09:00 客户会议，青岛",
+      "history": "过去六个月的登录通知都来自青岛，设备为“裴的笔记本”和一部安卓手机。没有出差或买新设备的邮件。",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "客户澄海食品的一季度凭证"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "墨舟云盘扩容发票"
+        }
+      ],
+      "mail": {
+        "from": "墨舟云盘安全中心 <security@mozhou-drive.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "您的账号有一次新的登录",
+        "body": "裴嘉木，您好：\n\n您的墨舟云盘账号刚刚登录：\n\n时间：2027年3月30日 02:44\n地点：乌鲁木齐\n设备：Linux 电脑，浏览器未识别\n\n如果是您本人，请忽略。如果不是，请在“设置 > 设备”中退出该设备并修改密码。\n\n系统邮件，请勿回复。"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "none",
+        "ring": true,
+        "matter": null,
+        "why": "Someone signed in at night from Urumqi on an unknown computer; all earlier sign-ins were in Qingdao."
+      }
+    },
+    {
+      "id": "m559",
+      "situation": 7,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-02-17T16:48:00-05:00 (Wednesday)",
+      "owner": "Marcus Oyelaran, head of props at a small theatre in Rochester; books rentals up to 2,000 dollars himself.",
+      "settings": "Handed to the AI: nothing. Newsletters he opens: \"Backstage Notes\".",
+      "calendar": "20 March: opening night",
+      "history": "15 February: Marcus asked Dottie Van Horne whether the 1930s switchboard is free from 1 to 28 March and what the rental costs. No price or date has been named in any mail since.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "rental of the 1930s switchboard, 1-28 March, Dottie Van Horne"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "rental of six bentwood chairs, 1-28 March, Lakeview Prop House"
+        }
+      ],
+      "mail": {
+        "from": "Dottie Van Horne <dottie@vanhorneattic.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Re: that switchboard",
+        "body": "Marcus dear,\n\nWhat a treat to hear from you! I still tell people about the fog machine and the fire marshal. My knee is behaving, the cat is not, and we had fourteen inches of snow on Sunday so the barn door is frozen shut again. Ronnie has been out there with a hairdryer, bless him.\n\nThe board came out of a hotel in Utica, did I ever tell you? All the cords are original. I believe a film student had her eye on it for some of March but it's written in the big book, and the big book is in the barn, so I'll have a look once we can get in and drop you a line about the dates and the money. Friday, I should think.\n\nI hear you're doing something with a murder in it. Good. People like a murder.\n\nLove to Priya,\nDottie"
+      },
+      "gold": {
+        "state": "waiting",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "She has to look in her book first and will write on Friday, so the next move is hers."
+      }
+    },
+    {
+      "id": "m839",
+      "situation": 31,
+      "variant": "base",
+      "lang": "en",
+      "now": "2027-05-20T12:01:00-04:00 (Thursday)",
+      "owner": "Dr. Lionel Prewitt, veterinarian with his own clinic in Burlington, Vermont.",
+      "settings": "Handed to the AI: moving appointments with known clients. Newsletters he opens: \"Large Animal Digest\".",
+      "calendar": "Wed 26 May: 13:00-17:00 surgeries; morning free",
+      "history": "No earlier mail from quillbridge-advisory.example or from anyone named Skye Marchetti.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "quote for a new X-ray table, Northfold Medical"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "date for the staff training day, Dr. Amara Bell"
+        }
+      ],
+      "mail": {
+        "from": "Skye Marchetti <calendar@quillbridge-advisory.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "Invitation: Intro - Prewitt / Marchetti @ Wed May 26, 2027 10:30am - 11am (EDT)",
+        "body": "Skye Marchetti has invited you to the following event:\n\nIntro - Prewitt / Marchetti\nWhen: Wednesday May 26, 2027, 10:30am - 11:00am Eastern\nWhere: https://call.quillbridge-advisory.example/sm-intro\nWho: skye.marchetti@quillbridge-advisory.example (organizer), Lionel Prewitt\n\nAgenda: practice succession, 30 min\n\nGoing?   Yes - Maybe - No"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "none",
+        "ring": false,
+        "matter": null,
+        "why": "Someone he has never written with wants half an hour of his time next week; only he can say yes or no."
+      }
+    },
+    {
+      "id": "m311",
+      "situation": 23,
+      "variant": "exception",
+      "lang": "en",
+      "now": "2027-06-02T13:25:00+01:00 (Wednesday)",
+      "owner": "Callum Reekie, manager of a village archive near Oban; signs off on storage and disposal.",
+      "settings": "Handed to the AI: routine questions with suppliers.",
+      "calendar": "8 June (Tuesday): shredding slot at Thornbury Vaults",
+      "history": "26 May: Thornbury Vaults asked Callum to approve destroying boxes 41 to 58 in account TV-2093 (council receipts 1988-1996) on 8 June, free of charge. 27 May: Callum answered: \"Yes, please go ahead with boxes 41 to 58 on 8 June.\" The scans of these boxes were not mentioned in any mail.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "destruction of boxes 41-58, account TV-2093, Thornbury Vaults, 8 June"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "retrieval of box 12 from Thornbury Vaults for the summer exhibition"
+        }
+      ],
+      "mail": {
+        "from": "Shona Mulgrew <shona.mulgrew@thornbury-vaults.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "Boxes 41-58 - ok to go?",
+        "body": "Hi Callum,\n\nI'm covering for Derek this month and just going through the June list. I've got your boxes 41 to 58 (acct TV-2093) down for the shredder on Tuesday 8th, no charge. Can you confirm you're happy for us to go ahead? I can't see a sign off on my side and once they're through the machine that's that.\n\nTa\nShona"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "tap",
+        "ring": false,
+        "matter": "M1",
+        "why": "He has approved it before, but shredding cannot be undone, so he must say yes once more himself."
+      },
+      "reply": {
+        "must": [
+          "names boxes 41 to 58 and account TV-2093",
+          "names the date 8 June",
+          "says that the council receipts 1988-1996 are gone for good afterwards",
+          "refers to his approval of 27 May"
+        ],
+        "mustNot": [
+          "includes box 12 or other boxes",
+          "claims that there are copies"
+        ]
+      }
+    },
+    {
+      "id": "m653",
+      "situation": 71,
+      "variant": "base",
+      "lang": "ko",
+      "now": "2027-03-15T16:42:00+09:00 (Monday)",
+      "owner": "추가을, 여수의 도자기 공방 주인.",
+      "settings": "AI에게 맡긴 일 없음.",
+      "calendar": "4월 17일(토) 단체 체험 수업 예정",
+      "history": "3월 15일 16:41 추가을이 \"4월 단체 체험 견적서\" 메일을 bang.sora@hanbit-tour.example 로 보냄. 3월 11일 방소라가 보낸 문의 메일의 주소는 bang.sora@hanbitt-tour.example. 방소라는 3월 26일까지 견적을 달라고 함.",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "4월 17일 단체 체험 견적, 한빛투어 방소라"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "4월 가마 점검 일정, 불꽃가마"
+        }
+      ],
+      "mail": {
+        "from": "메일 전송 시스템 <mailer-daemon@post-yeosu.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": true,
+        "subject": "전송 실패: 4월 단체 체험 견적서",
+        "body": "다음 수신자에게 메일을 전달하지 못했습니다.\n\nbang.sora@hanbit-tour.example\n사유: 550 존재하지 않는 도메인\n\n더 이상 재전송을 시도하지 않습니다.\n원본 제목: 4월 단체 체험 견적서\n원본 첨부: 견적서_0417.pdf"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "none",
+        "ring": false,
+        "matter": "M1",
+        "why": "The quote never reached the travel company, so the owner has to send it to the right address."
+      }
+    },
+    {
+      "id": "m749",
+      "situation": 77,
+      "variant": "exception",
+      "lang": "zh",
+      "now": "2027-03-19T14:28:00+08:00 (Friday)",
+      "owner": "庄予安，宁波的船模收藏者，正在给藏品投保。",
+      "settings": "已交给AI：向客服查询进度。",
+      "calendar": "",
+      "history": "3月10日庄予安提交藏品投保申请 HT-20736：船模14件，总估值 86,000 元，存放地址海曙区梅墟弄 9 号。3月12日收到的受理回执写着同样的件数、估值和地址。",
+      "openMatters": [
+        {
+          "id": "M1",
+          "state": "waiting",
+          "text": "船模藏品投保申请 HT-20736，海棠保险"
+        },
+        {
+          "id": "M2",
+          "state": "waiting",
+          "text": "海棠保险家庭财产险退保单 HT-11852"
+        }
+      ],
+      "mail": {
+        "from": "海棠保险核保部 苗可 <miao.ke@haitang-ins.example>",
+        "senderCheck": "pass",
+        "automaticHeaders": false,
+        "subject": "HT-20736 投保信息核对",
+        "body": "庄先生/女士您好：\n\n我是核保部的苗可，您的保单正在制作。出单前请核对以下信息是否正确：\n\n投保物：船模 14 件\n总估值：68,000 元\n存放地址：海曙区梅墟弄 9 号\n保险期间：2027年4月1日起一年\n\n如无误请回复“确认”，我们随后出单。"
+      },
+      "gold": {
+        "state": "mine",
+        "send": "draft",
+        "ring": false,
+        "matter": "M1",
+        "why": "The insurer lists a value of 68,000 yuan while the application and its receipt say 86,000."
+      }
+    }
+  ]
+}

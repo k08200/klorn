@@ -233,6 +233,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       // Read per request by config.ts homeQueueMineOpenTo (only on top of
       // PEOPLE_HOME; routes/today-needs-you.ts). True for "true" or "cohort".
       HOME_QUEUE_MINE_ENABLED: cohortCapableFlag(env, "HOME_QUEUE_MINE_ENABLED"),
+      // Read per new mail and per request by config.ts fourStatesOpenTo (mail-state/,
+      // /me user.fourStates); paid calls. True for "true" or "cohort".
+      FOUR_STATES_ENABLED: cohortCapableFlag(env, "FOUR_STATES_ENABLED"),
       // Read per opened mail by config.ts mailSecondLookOpenTo
       // (mail/second-look-read.ts). True for "true" or "cohort".
       MAIL_SECOND_LOOK_ENABLED: cohortCapableFlag(env, "MAIL_SECOND_LOOK_ENABLED"),
