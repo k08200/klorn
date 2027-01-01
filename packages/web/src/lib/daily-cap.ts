@@ -3,13 +3,14 @@
  *
  * A turn over the per-user daily cost cap answers with `errorCode`:
  * DAILY_COST_CAP_FREE for a free user on the free allowance (the line offers
- * the upgrade), DAILY_COST_CAP for everyone else (no upsell to someone who
+ * the upgrade), DAILY_COST_CAP_TRIAL for an account in its trial of Pro (only the
+ * wait), DAILY_COST_CAP for everyone else (no upsell to someone who
  * already pays). The reply itself is the server's English sentence, so the
  * bubble that carries it renders the localized line instead. A turn without
  * the field (an older API) renders exactly as before.
  */
 
-export type DailyCapCode = "DAILY_COST_CAP_FREE" | "DAILY_COST_CAP";
+export type DailyCapCode = "DAILY_COST_CAP_FREE" | "DAILY_COST_CAP_TRIAL" | "DAILY_COST_CAP";
 
 export interface DailyCapNotice {
   messageKey: string;
@@ -18,11 +19,12 @@ export interface DailyCapNotice {
 
 const NOTICES: Record<DailyCapCode, DailyCapNotice> = {
   DAILY_COST_CAP_FREE: { messageKey: "dailyCap.free", upgrade: true },
+  DAILY_COST_CAP_TRIAL: { messageKey: "dailyCap.trial", upgrade: false },
   DAILY_COST_CAP: { messageKey: "dailyCap.paid", upgrade: false },
 };
 
 function isDailyCapCode(value: unknown): value is DailyCapCode {
-  return value === "DAILY_COST_CAP_FREE" || value === "DAILY_COST_CAP";
+  return typeof value === "string" && Object.hasOwn(NOTICES, value);
 }
 
 export function dailyCapNotice(code: unknown): DailyCapNotice | null {

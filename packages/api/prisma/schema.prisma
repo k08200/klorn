@@ -49,6 +49,9 @@ model User {
   anthropicApiKey            String?
   /// Legacy BYOK slot, encrypted: clear-only, no new writes.
   geminiApiKey               String?
+  /// When the one trial of Pro ends (billing/pro-trial.ts, PRO_TRIAL_ENABLED).
+  /// null = never had one; 1970 = used up without having run.
+  proTrialEndsAt             DateTime?
   // Naver IMAP connection (Korean ICP support).
   // OAuth is intentionally skipped — Naver issues a separate "외부 메일
   // 가져오기 비밀번호" the user generates in their Naver settings; we
@@ -2977,6 +2980,13 @@ model FreeSendSlot {
   createdAt  DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// An address that had its trial of Pro, as a keyed hash (billing/pro-trial-start.ts).
+/// Belongs to no user: it outlives the account, so a new sign-up gets no second one.
+model TrialClaim {
+  key       String   @id
+  createdAt DateTime @default(now())
 }
 
 /// A standing, user-made decision about whether a sender may reach them.
