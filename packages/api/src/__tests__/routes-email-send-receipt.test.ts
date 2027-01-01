@@ -75,6 +75,7 @@ vi.mock("../learning/contact-engagement.js", () => ({
 }));
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../billing/entitlement-guard.js", () => ({
+  requireAppAccess: vi.fn(async () => {}),
   requireEntitled: vi.fn(async () => {}),
   requireOwnSend: vi.fn(async () => {}),
 }));

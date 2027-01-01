@@ -12,17 +12,21 @@ import { useId, useState } from "react";
 import { apiFetch } from "../../lib/api";
 import { isEntitlementRefusal } from "../../lib/entitlement";
 import { useT } from "../../lib/i18n";
+import { ownSendRefusal, sendRefusalOf } from "../../lib/own-send";
 import { queryKeys } from "../../lib/query-keys";
 import { captureClientError } from "../../lib/sentry";
+import { useDisplayTimeZone } from "../../lib/use-time-zone";
 import { SendWaiting } from "../mail/send-waiting";
 import { ProFeatureNotice } from "../pro-feature-notice";
 import Button from "../ui/button";
+import { draftTomorrowKey } from "./draft-failure";
 import { apiErrorStatus, replySendErrorKey, replySendRequest, smartActionPath } from "./model";
 
 const RECEIPT_PREFIX_CHARS = 12;
 
 export function SmartReplyCard({ emailId }: { emailId: string }) {
-  const { t } = useT();
+  const { t, locale } = useT();
+  const timeZone = useDisplayTimeZone();
   const bodyId = useId();
   const [edited, setEdited] = useState<string | null>(null);
 
@@ -48,7 +52,9 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
         void draft.refetch();
         return;
       }
-      if (!isEntitlementRefusal(err)) captureClientError(err);
+      // A plan's answer or a full day is no fault: nothing to report.
+      if (isEntitlementRefusal(err) || sendRefusalOf(err).code) return;
+      captureClientError(err);
     },
   });
 
@@ -58,7 +64,7 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
       if (isEntitlementRefusal(draft.error)) return <ProFeatureNotice className="mt-2" />;
       return (
         <p className="mt-2 text-state-danger-ink" role="alert">
-          {t("smartActions.reply.draftError")}
+          {t(draftTomorrowKey(draft.error) ?? "smartActions.reply.draftError")}
         </p>
       );
     }
@@ -70,6 +76,8 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
   }
 
   const body = edited ?? shown.body;
+  // A full day on Free: when it goes on, in the words every other Send uses.
+  const sendLimit = ownSendRefusal(sendRefusalOf(send.error), locale, timeZone);
 
   if (send.isSuccess) {
     return (
@@ -116,10 +124,10 @@ export function SmartReplyCard({ emailId }: { emailId: string }) {
       <p className="mt-2 text-role-caption text-ink-mid">{t("smartActions.reply.approval")}</p>
       {send.isError &&
         (isEntitlementRefusal(send.error) ? (
-          <ProFeatureNotice className="mt-2" />
+          <ProFeatureNotice messageKey="ownSend.pro" className="mt-2" />
         ) : (
           <p className="mt-2 text-state-danger-ink" role="alert">
-            {t(replySendErrorKey(send.error))}
+            {sendLimit ?? t(replySendErrorKey(send.error))}
           </p>
         ))}
       <SendWaiting sending={send.isPending} className="mt-2" />

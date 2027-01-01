@@ -50,6 +50,9 @@ default OFF; `design/profile-photos.md`).
 Updated 2026-12-31: added **Coupons to use** (behind `COUPON_KEEP_ENABLED`) and
 **Bills higher than usual** (behind `BILL_COMPARE_ENABLED`), both default OFF.
 
+Updated 2026-12-31: added **Checklist** (behind `CHECKLIST_ENABLED`, default OFF;
+`design/checklist.md`).
+
 ## The nouns
 
 | Term | Means | Where it appears | Never means |
@@ -81,6 +84,7 @@ Updated 2026-12-31: added **Coupons to use** (behind `COUPON_KEEP_ENABLED`) and
 | **Profile photo** | A person's own photo, uploaded by them in Settings and shown beside their proven mail to the people they chose: **Nobody**, **Only people at {company}** or **People at other companies too** (companies on the team plan). Exists only inside a company on the team plan. The organization's owner sets the widest choice (`photoSharing`). Behind `PROFILE_PHOTOS_ENABLED` (default OFF). In Korean 프로필 사진. | Settings → Profile & sign-in; Settings → Team (the owner's limit); a sender's face on Home, in an open mail and in the mail table | A company logo, a photo taken from Google, contacts or Gravatar, or a sign that a sender without one is not on Klorn. Never shown on a sender that is not proven or beside a caution. |
 | **Coupons to use** | The coupons, credits and gift cards a mail gave to this user (an apology, a birthday, a return), kept so they are not forgotten once the mail is settled: what it is worth, who gave it, the code to copy and the last day, with one reminder before it. **Done** takes one away for good; deleting its mail does too, archiving does not. A code that opens a door or an account is none. In Korean 쓸 수 있는 쿠폰, in Chinese 可用的优惠券. | The quiet end of Home's sheet, only when there is one; behind `COUPON_KEEP_ENABLED` (default OFF) | A shop's offer to everybody (never kept), a lane, a to-do, or part of **the one number**. |
 | **Bills higher than usual** | Recurring bills clearly higher than the user's own last ones, also when already paid automatically: this amount and the one before, for two weeks or until **Done**. It asks for a look; it never says why unless the mail does. In Korean 평소보다 많이 나온 청구서, in Chinese 比平时高的账单. | The quiet end of Home's sheet, and a line above the open mail; behind `BILL_COMPARE_ENABLED` (default OFF) | A warning of fraud, a payment, a lane, or part of **the one number**. |
+| **Checklist** | What the person has to do, is doing and has done: **To do** / **Doing** / **Done** (해야 할 일 / 하는 중 / 끝낸 일; 待办 / 进行中 / 完成), seen as **Today**, **Work** or **All**. Each item is **Work** or **Personal**. A confirmed promise is one item, not two. **Found in your mail** are suggestions: they are not on the checklist until the person adds them. Klorn never ticks an item; it asks "Is this done?". In Korean 체크리스트, in Chinese 清单. | Home (a few lines at the top) and its own page `/today/checklist`; "Add to checklist" on a mail | **Needs you** (what waits in mail and approvals, and the one number badge: checklist items are not in it), a lane, or a list shared with colleagues. |
 | **Account name** | The user's own short name for one connected mail account ("Work", "Naver"), at most 24 characters. Asked once at first run, edited in Settings → Accounts. With none set the account goes by its Gmail local part, or by its provider's name. | First run ("Name your accounts", `SHELL_V3`), Settings → Accounts → "Account names", and wherever the account is shown | An account switcher, or a colour tag. Labels only (README §2.1). |
 
 ## The four states: the shown words

@@ -74,7 +74,8 @@ Google token.
   connecting a SECOND one needs Pro (`multi_account`). Every connect route asks
   `packages/api/src/billing/mail-account-entitlement.ts`; inert while
   PAYWALL_ENABLED=false.
-- Price RAISED 2026-10-14: `$29.99`/mo web, `$34.99`/mo native (was `$8.99`/`$9.99`,
+- Price LOWERED 2027-01-01 to `$19.99`/mo web; free days of Pro without a card
+  (`PRO_TRIAL_ENABLED`) instead of a trial at Paddle. Before that, RAISED 2026-10-14: `$29.99`/mo web, `$34.99`/mo native (was `$8.99`/`$9.99`,
   decided 2026-08-10). The category sits at $30 and no one had subscribed yet. The
   single source of truth is `packages/web/src/lib/pricing.ts`; an annual tier
   (~$79/yr) is still open. Paddle live checkout was verified end-to-end with a

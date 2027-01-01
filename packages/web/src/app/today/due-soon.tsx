@@ -44,7 +44,8 @@ interface DueSoonGroupProps {
 
 export function DueSoonGroup({ accounts, layout }: DueSoonGroupProps) {
   const { user } = useAuth();
-  const enabled = user?.dueDigest === true;
+  // With the checklist its rows are items there: the same promise is not shown twice.
+  const enabled = user?.dueDigest === true && user.checklist !== true;
   const { t } = useT();
   const query = useDueSoon(enabled);
   const handled = useMarkDueSoonHandled();

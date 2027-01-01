@@ -15,7 +15,7 @@ import type {
 import type { EmailMessage } from "@prisma/client";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { getUserId, requireAuth } from "../auth.js";
-import { requireEntitled, requireOwnSend } from "../billing/entitlement-guard.js";
+import { requireAppAccess, requireEntitled, requireOwnSend } from "../billing/entitlement-guard.js";
 import type { CallPriority } from "../billing/quota-limiter.js";
 import { prisma } from "../db.js";
 import { buildReplyToneHint } from "../learning/reply-tone.js";
@@ -388,10 +388,9 @@ export async function registerEmailRepliesRoutes(app: FastifyInstance) {
   app.post(
     "/:id/reply-draft",
     {
-      // Pro-only compose: generating a reply draft is the paid "writes your
-      // replies" value, so gate it even though the parent email routes are now
-      // open to the free tier. requireAuth first sets userId for requireEntitled.
-      preHandler: [requireAuth, requireEntitled],
+      // Every plan: on Free the free daily allowance bounds it, and the draft is
+      // written by the smallest model (draftModelFor).
+      preHandler: [requireAuth, requireAppAccess],
       config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
     },
     async (request, reply) => {

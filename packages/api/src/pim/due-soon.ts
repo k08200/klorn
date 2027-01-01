@@ -23,6 +23,7 @@
 
 import type { DueSoonItem, DueSoonOrigin } from "@klorn/contract";
 import type { CommitmentStatus } from "@prisma/client";
+import { checklistOpenTo } from "../config.js";
 import { prisma } from "../db.js";
 import { AGING_REASON_PREFIX } from "../judge/attention-aging.js";
 import { DUE_SOON_MS, dueBucket } from "../judge/v3/due-bucket.js";
@@ -100,7 +101,7 @@ function threadKeyOf(row: DueSoonRow): string | null {
  * mail's, or one long past due when Klorn first read it (createdAt, when the
  * row was made from it). Never a promise or a hand-made row.
  */
-function neverOwed(row: DueSoonRow): boolean {
+export function neverOwed(row: DueSoonRow): boolean {
   if (originOf(row.dedupKey) !== "ask") return false;
   return isVerificationSubject(row.mail?.subject ?? "") || readLate(row);
 }
@@ -310,6 +311,8 @@ const RESOLVE_LIMIT = 200;
  * repair are not the user and close nothing; Later only hides the row. A promise the user
  * wrote (madeBy USER) is left alone: its mail is only where it was said, and
  * replying in Klorn closes that mail at the very moment the promise is made.
+ * With the checklist open to the user nothing is closed: the row is asked about
+ * instead ("Is this done?").
  * Returns how many it closed.
  */
 export async function resolveHandledInKlorn(userId: string, now = new Date()): Promise<number> {
@@ -351,6 +354,14 @@ export async function resolveHandledInKlorn(userId: string, now = new Date()): P
   for (const row of open) {
     const itemStatus = closed.get(row.sourceId as string);
     if (!itemStatus || repaired.has(row.sourceId as string)) continue;
+    // With the checklist nothing is ticked off by itself: the closed mail only asks.
+    if (checklistOpenTo(userId)) {
+      await prisma.commitment.updateMany({
+        where: { id: row.id, userId, status: "OPEN", completionSuggestedAt: null },
+        data: { completionSuggestedAt: now },
+      });
+      continue;
+    }
     await writeCommitmentReceipt({
       userId,
       action: "commitment_resolved_in_klorn",

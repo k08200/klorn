@@ -38,7 +38,6 @@ export interface PeopleState extends People {
    * model call, so the mail Home opens by itself waits for a click.
    */
   wantsAnswers: boolean;
-  askAnswers: () => void;
   /** Keep this mail open while the user writes (null: they stopped). */
   hold: (held: HeldMail | null) => void;
   /**

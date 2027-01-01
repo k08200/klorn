@@ -12,10 +12,10 @@ import {
 } from "./support/mail-cleanup";
 
 /**
- * The reader's More menu beside the mail list. At 1280 px the action row can
- * wrap, and More is then the first button of the second line: a menu lined up
- * with its right side opened under the list, where nothing in it could be
- * clicked. Every API call is mocked.
+ * The reader's More menu beside the mail list. The action row fits on one line
+ * there; with longer words it can wrap, and More is then the first button of the
+ * second line: a menu lined up with its right side opened under the list, where
+ * nothing in it could be clicked. Every API call is mocked.
  */
 
 const MAIL = {
@@ -28,7 +28,7 @@ const MAIL = {
   attachments: [],
 };
 
-/** The shell and mail everyone has in production: their shortcut hints make the row wrap. */
+/** The shell and mail everyone has in production: with their shortcut hints. */
 const USER = { ...signedInUser(FLAGS_ON), shellV3: true, mailV3: true };
 
 const NAMES: Record<Lang, { row: string; more: string }> = {
@@ -69,11 +69,13 @@ async function openMore(page: Page, lang: Lang) {
   const row = page.getByRole("toolbar", { name: NAMES[lang].row });
   const more = row.getByRole("button", { name: NAMES[lang].more, exact: true });
   await expect(more).toBeVisible();
-  // Fonts differ between machines: where 1280 px still holds the row, take the
-  // next narrower window that wraps it.
-  for (let width = 1280; !(await isWrapped(row, more)); width -= 20) {
-    if (width < 1160) throw new Error("the action row never wrapped");
-    await page.setViewportSize({ width, height: 800 });
+  expect(await isWrapped(row, more), "one line beside the list").toBe(false);
+  // Longer words, or a larger font: less room for the same buttons.
+  for (let width = 520; !(await isWrapped(row, more)); width -= 20) {
+    if (width < 120) throw new Error("the action row never wrapped");
+    await row.evaluate((el, px) => {
+      el.style.maxWidth = `${px}px`;
+    }, width);
   }
   await more.click();
   const menu = page.getByRole("menu", { name: NAMES[lang].more });

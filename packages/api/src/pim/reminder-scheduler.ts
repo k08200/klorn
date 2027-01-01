@@ -6,6 +6,9 @@
  * 2. Creates Notification records in DB
  * 3. Pushes real-time notifications via WebSocket
  * 4. Updates reminder status to SENT
+ *
+ * The checklist's notifications (checklist/ring.ts) run in the same loop, and once
+ * more on the second for an item due before the next pass.
  */
 
 import { prisma } from "../db.js";
@@ -15,6 +18,7 @@ import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
 import { recordSchedulerTick, registerScheduler } from "../scheduler-heartbeat.js";
 import { pushNotification } from "../websocket.js";
 import { newWork } from "../work-context.js";
+import { ringDueItems } from "./checklist/ring.js";
 import { mailReminderEmailId, mailReminderSentId, sentMailPath } from "./mail-reminder.js";
 
 let intervalId: ReturnType<typeof setInterval> | null = null;
@@ -210,6 +214,35 @@ async function checkDueReminders() {
   }
 }
 
+let ringTimer: ReturnType<typeof setTimeout> | null = null;
+let ringing = false;
+
+/** The checklist's due items now, then a timer for the next one before the next pass. */
+async function ringChecklist(): Promise<void> {
+  // A pass still running (a slow push service) covers this one: the next is 30 s away.
+  if (ringing) return;
+  ringing = true;
+  try {
+    const now = new Date();
+    const { next } = await ringDueItems(now, new Date(now.getTime() + CHECK_INTERVAL_MS));
+    if (ringTimer) clearTimeout(ringTimer);
+    ringTimer = null;
+    if (next && intervalId) {
+      ringTimer = setTimeout(newWork(ringChecklist), Math.max(0, next.getTime() - Date.now()) + 50);
+      ringTimer.unref?.();
+    }
+  } catch (err) {
+    logDbFailure("[CHECKLIST] sweep failed", err, { level: "error" });
+    captureDbFailure("[CHECKLIST] sweep failed", err, { tags: { scope: "checklist.sweep" } });
+  } finally {
+    ringing = false;
+  }
+}
+
+async function checkEverything(): Promise<void> {
+  await Promise.all([checkDueReminders(), ringChecklist()]);
+}
+
 /** Start the reminder scheduler */
 export function startReminderScheduler() {
   if (intervalId) return; // already running
@@ -217,11 +250,11 @@ export function startReminderScheduler() {
   console.log("[REMINDER] Scheduler started (checking every 30s)");
   registerScheduler("reminder", CHECK_INTERVAL_MS);
 
-  // Run immediately on start
-  newWork(checkDueReminders)();
-
   // Then check periodically
-  intervalId = setInterval(newWork(checkDueReminders), CHECK_INTERVAL_MS);
+  intervalId = setInterval(newWork(checkEverything), CHECK_INTERVAL_MS);
+
+  // Run immediately on start
+  newWork(checkEverything)();
 }
 
 /** Stop the reminder scheduler */
@@ -229,6 +262,8 @@ export function stopReminderScheduler() {
   if (intervalId) {
     clearInterval(intervalId);
     intervalId = null;
+    if (ringTimer) clearTimeout(ringTimer);
+    ringTimer = null;
     console.log("[REMINDER] Scheduler stopped");
   }
 }

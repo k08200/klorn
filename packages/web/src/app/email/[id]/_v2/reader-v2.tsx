@@ -21,8 +21,7 @@
  * bottom segment instead of inline (reply-composer.tsx, PR4).
  *
  * MAIL_V3 (`v3`, redesign 2026-12 mail.md §7.3 / §12 W3): the Brief sits on
- * top of the message — summary, why this lane, suggested replies — and a
- * suggestion fills the reply box (never sends). A held reply is announced by
+ * top of the message — summary, why this lane. A held reply is announced by
  * the undo-send toast, so the sheet's own "Sent" toast stays quiet. Absent
  * while the flag is off.
  */
@@ -40,6 +39,7 @@ import { MailNotes } from "../../../../components/mail-notes";
 import { PreparedReply } from "../../../../components/mail-state/prepared-reply";
 import { StateCard } from "../../../../components/mail-state/state-card";
 import { SecondLook } from "../../../../components/second-look";
+import { SmartActionsRow } from "../../../../components/smart-actions/smart-actions-row";
 import { useToast } from "../../../../components/toast";
 import Button from "../../../../components/ui/button";
 import { ContextMenu } from "../../../../components/ui/context-menu";
@@ -49,9 +49,11 @@ import { Skeleton, SkeletonGroup } from "../../../../components/ui/skeleton";
 import { mailLink } from "../../../../lib/actions/ask-about";
 import { mailMenuSections } from "../../../../lib/actions/mail-menu";
 import { openAssistant } from "../../../../lib/assistant-ask";
+import { useAuth } from "../../../../lib/auth";
 import { useT } from "../../../../lib/i18n";
 import { linkifyText } from "../../../../lib/linkify";
 import { STATE_MOVED_KEY, STATE_NAME_KEY } from "../../../../lib/mail-state";
+import { isFreeUser } from "../../../../lib/pro-moments";
 import { useDisplayTimeZone } from "../../../../lib/use-time-zone";
 import { pushWhy } from "../../../today/brief-model";
 import { BackIcon, ChevronDownIcon, ChevronUpIcon } from "../../_v2/icons";
@@ -116,7 +118,7 @@ export interface ReaderV2Props {
   onReplyAll: (() => void) | null;
   /** Opens Forward; null when this mail cannot be forwarded. */
   onForward: (() => void) | null;
-  /** Ask Klorn for a reply draft (the reply box's own Draft action). */
+  /** "Draft reply": Klorn's draft goes into the reply box. */
   onDraft: () => void;
   drafting: boolean;
   /** Bumped by each sent reply; the phone sheet / folded dock closes on it. */
@@ -328,6 +330,7 @@ function Notices({ laneMove, states, undo, busy, keyboardTriage }: ReaderV2Props
 
 export function ReaderV2(props: ReaderV2Props) {
   const { emailId, email, reader, slots, laneMove } = props;
+  const { user } = useAuth();
   const { t, locale } = useT();
   const timeZone = useDisplayTimeZone();
   // While the next mail loads, `email` is still the previous one: never dress
@@ -376,6 +379,10 @@ export function ReaderV2(props: ReaderV2Props) {
       laneMove.move({ id: current.id, subject: current.subject || null, tier }, lane);
     }
   };
+  const draft = () => {
+    if (composing) setReplyOpen(true);
+    props.onDraft();
+  };
   const actions = current && {
     email: current,
     tier,
@@ -385,12 +392,6 @@ export function ReaderV2(props: ReaderV2Props) {
     accountNeedsReconnect: reader.account?.needsReconnect === true,
     keyboardTriage: props.keyboardTriage,
     onReply: composing ? () => setReplyOpen(true) : props.onReply,
-    onDraft: composing
-      ? () => {
-          setReplyOpen(true);
-          props.onDraft();
-        }
-      : props.onDraft,
     onReplyAll: props.onReplyAll
       ? () => {
           if (composing) setReplyOpen(true);
@@ -398,7 +399,6 @@ export function ReaderV2(props: ReaderV2Props) {
         }
       : undefined,
     onForward: props.onForward ?? undefined,
-    drafting: props.drafting,
     onArchive: props.onArchive,
     onDelete: props.onDelete,
     mailEntries: props.mailEntries,
@@ -411,6 +411,9 @@ export function ReaderV2(props: ReaderV2Props) {
     onMoveLane: moveLane,
     states: states ? { current: matter?.state ?? null, move: states.move } : undefined,
   };
+  // The answers to choose from are Pro; without them everybody has "Draft reply".
+  const answerable = actions !== null && !actions.isDemo && current?.canReply !== false;
+  const prepared = matter?.state === "mine" && answerable && !isFreeUser(user);
   const writeReply = (text: string) => {
     props.v3?.onUseReply(text);
     if (composing) setReplyOpen(true);
@@ -511,9 +514,14 @@ export function ReaderV2(props: ReaderV2Props) {
               onNotThis={() => void states.mover.notThis(current.id)}
             />
           )}
-          {matter?.state === "mine" && !actions.isDemo && current.canReply !== false && (
-            <PreparedReply key={current.id} emailId={current.id} onUse={writeReply} />
-          )}
+          {prepared && <PreparedReply key={current.id} emailId={current.id} onUse={writeReply} />}
+          <SmartActionsRow
+            emailId={current.id}
+            onDraft={prepared ? undefined : draft}
+            calendarOnly={prepared}
+            drafting={props.drafting}
+            disabled={actions.isDemo}
+          />
           {dueLine && (
             <ReaderDueLine
               line={dueLine}
@@ -536,18 +544,7 @@ export function ReaderV2(props: ReaderV2Props) {
           />
           <MailNotes emailId={current.id} />
           {props.v3 && !states && (
-            <MailBrief
-              emailId={current.id}
-              summary={current.summary}
-              why={briefWhy}
-              lane={tier}
-              needsReply={current.needsReply === true}
-              isDemo={actions.isDemo}
-              onUseReply={(text) => {
-                props.v3?.onUseReply(text);
-                if (composing) setReplyOpen(true);
-              }}
-            />
+            <MailBrief summary={current.summary} why={briefWhy} lane={tier} />
           )}
 
           {/* Columns by the reader's own width (the split view makes it narrower

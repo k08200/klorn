@@ -122,7 +122,8 @@ export function useAnswerChoices(
   // The server keeps them for hours, so coming back costs no second call. A
   // suspicious mail is never read for answers unasked.
   const byItself = user?.entitled === true && caution.data?.caution === null;
-  const enabled = !held && (userOpened || byItself);
+  // Free has no ready answers: "Draft reply" writes one there instead.
+  const enabled = !held && user?.entitled !== false && (userOpened || byItself);
   const query = useQuery({
     queryKey: ["people-home", "answers", emailId, locale],
     queryFn: async () => {

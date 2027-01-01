@@ -29,6 +29,7 @@ const CODE_PRESENCE = {
   RATE_LIMITED: true,
   DAILY_COST_CAP: true,
   DAILY_COST_CAP_FREE: true,
+  DAILY_COST_CAP_TRIAL: true,
   SERVICE_UNAVAILABLE: true,
   INTERNAL_ERROR: true,
 } as const satisfies Record<ProviderFailureCode, true>;
@@ -290,6 +291,7 @@ export function providerFailureMessage(code: ProviderFailureCode, service: Failu
       return "Too many requests right now. Try again in a minute.";
     case "DAILY_COST_CAP":
     case "DAILY_COST_CAP_FREE":
+    case "DAILY_COST_CAP_TRIAL":
       return "Today's AI limit is used up. It resets tomorrow.";
     case "SERVICE_UNAVAILABLE":
       return "Klorn is briefly unavailable. Try again shortly.";

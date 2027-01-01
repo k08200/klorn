@@ -30,6 +30,7 @@ import { getUserId, requireAuth } from "../auth.js";
 import { requireAppAccess } from "../billing/entitlement-guard.js";
 import { prisma } from "../db.js";
 import { upsertAttentionForCommitment } from "../judge/attention-mirror.js";
+import { promiseChanged } from "../pim/checklist/promises.js";
 import { writeCommitmentReceipt } from "../pim/commitment-receipts.js";
 import { updateCommitment } from "../pim/commitments.js";
 import { DUE_DIGEST_FLAGS, dueDigestLive } from "../pim/due-digest-flag.js";
@@ -212,6 +213,7 @@ export async function dueSoonRoutes(app: FastifyInstance) {
       },
     });
     await upsertAttentionForCommitment(restored);
+    await promiseChanged(userId, restored.id);
     const response: DueSoonHandledResponse = {
       id: restored.id,
       status: restored.status,

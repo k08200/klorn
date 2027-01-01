@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { PaddleLoader } from "../../../../components/paddle-loader";
 import { PAGE_SHELL } from "../../../../components/page-shell";
+import { ProWebPrice } from "../../../../components/pro-price";
 import { CardSkeleton } from "../../../../components/skeleton";
 import {
   SubscriptionManager,
@@ -26,14 +27,16 @@ import {
 import { useT } from "../../../../lib/i18n";
 import { isNativePlatform } from "../../../../lib/native/capacitor";
 import { PRO_PRICE_WEB } from "../../../../lib/pricing";
-import { startProCheckout } from "../../../../lib/pro-checkout";
 import {
   PLAN_ACTION_LABEL_KEYS,
   type PlanAction,
   planAction,
   toSubscriptionState,
 } from "../../../../lib/subscription";
+import { trialEndMoment } from "../../../../lib/trial-ending";
 import { useBillingReturn } from "../../../../lib/use-billing-return";
+import { useProCheckout } from "../../../../lib/use-pro-checkout";
+import { useDisplayTimeZone } from "../../../../lib/use-time-zone";
 import { PLAN_BILLING_ANCHOR, PLAN_USAGE_ANCHOR } from "../../sections";
 
 interface BillingStatus {
@@ -62,6 +65,8 @@ interface BillingStatus {
   freeOwnSend?: boolean;
   /** True when the in-app cancel route can act (Paddle subscription on file). */
   canCancelInApp?: boolean;
+  /** The one trial of Pro without a card, while it runs: when it ends (ISO). */
+  proTrialEndsAt?: string | null;
 }
 
 /**
@@ -193,19 +198,12 @@ function BillingContent({ embedded }: { embedded: boolean }) {
     return () => cancelPoll.current?.();
   }, [checkoutReturn, confirmCheckout]);
 
-  async function handleUpgrade() {
-    const outcome = await startProCheckout();
-    if (outcome === "navigating") return;
-    if (outcome === "alreadySubscribed") {
-      // This page was showing a stale state: show the subscription instead.
-      toast(t("billing.error.alreadySubscribed"), "info");
-      void loadStatus();
-      return;
-    }
-    if (outcome === "external") toast(t("billing.external.checkoutOpened"), "info");
-    if (outcome === "unsafe") toast(t("billing.error.unsafeRedirect"), "error");
-    if (outcome === "failed") toast(t("billing.error.checkoutFailed"), "error");
-  }
+  // A stale page: show the subscription instead.
+  const checkout = useProCheckout(() => void loadStatus());
+  const timeZone = useDisplayTimeZone();
+  const freeUntil = status?.proTrialEndsAt
+    ? trialEndMoment(status.proTrialEndsAt, locale, timeZone)
+    : null;
 
   async function openPortal() {
     if (portalBusy) return;
@@ -327,7 +325,8 @@ function BillingContent({ embedded }: { embedded: boolean }) {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         {BILLING_PLANS.map((plan) => {
-          const isCurrent = status?.plan === plan.key;
+          // In the free days of Pro neither card is "the" plan: Pro says until when.
+          const isCurrent = !freeUntil && status?.plan === plan.key;
           return (
             <div
               key={plan.key}
@@ -346,7 +345,13 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               )}
               <p className="mb-1 text-role-head text-ink">{t(plan.nameKey)}</p>
               <p className="mb-1 text-role-title text-ink tabular-nums">
-                {plan.priceKey ? t(plan.priceKey) : plan.price}
+                {plan.priceKey ? (
+                  t(plan.priceKey)
+                ) : plan.key === "PRO" ? (
+                  <ProWebPrice />
+                ) : (
+                  plan.price
+                )}
                 <span className="text-role-body text-ink-2">
                   {plan.periodKey ? t(plan.periodKey) : ""}
                 </span>
@@ -354,9 +359,9 @@ function BillingContent({ embedded }: { embedded: boolean }) {
               {plan.limitKey && (
                 <p className="mb-1 text-role-body text-ink-2">{t(plan.limitKey)}</p>
               )}
-              {plan.trialNoteKey ? (
+              {plan.key === "PRO" && freeUntil ? (
                 <p className="mb-4 text-role-caption font-medium text-state-ok-ink">
-                  {t(plan.trialNoteKey)}
+                  {t("billing.trial.note", { time: freeUntil })}
                 </p>
               ) : (
                 <div className="mb-4" />
@@ -414,8 +419,12 @@ function BillingContent({ embedded }: { embedded: boolean }) {
                 // trial button until we know. Same height keeps the card still.
                 <div aria-hidden="true" className="min-h-11" />
               ) : action === "startTrial" ? (
-                <Button variant="primary" onClick={() => void handleUpgrade()}>
-                  {t(PLAN_ACTION_LABEL_KEYS.startTrial)}
+                <Button
+                  variant="primary"
+                  disabled={checkout.busy}
+                  onClick={() => void checkout.start()}
+                >
+                  {checkout.busy ? checkout.busyLabel : t(PLAN_ACTION_LABEL_KEYS.startTrial)}
                 </Button>
               ) : hasPortal ? (
                 <Button variant="primary" onClick={openPortal} disabled={portalBusy}>
@@ -429,7 +438,11 @@ function BillingContent({ embedded }: { embedded: boolean }) {
         })}
       </div>
 
-      <PlanDetails embedded={embedded} freeOwnSend={status?.freeOwnSend === true} />
+      <PlanDetails
+        embedded={embedded}
+        freeOwnSend={status?.freeOwnSend === true}
+        onTrial={freeUntil !== null}
+      />
     </div>
   );
 }
@@ -477,17 +490,28 @@ function DetailedUsageLink({ embedded }: { embedded: boolean }) {
  * Factual plan/trial explanations under the cards. Copy rules: measured
  * claims only, numbers must match the Paddle price configuration and the
  * plan cards (lib/billing-plans.ts) — no marketing language. Keys resolve via t() in
- * PlanDetails; the trial answer interpolates PRO_PRICE_WEB as {price}.
+ * PlanDetails; the answers interpolate PRO_PRICE_WEB as {price}.
  */
 const PLAN_FAQ = [
-  { qKey: "billing.faq.trial.q", aKey: "billing.faq.trial.a" },
+  { qKey: "billing.faq.charge.q", aKey: "billing.faq.charge.a" },
   { qKey: "billing.faq.freeVsPro.q", aKey: "billing.faq.freeVsPro.a" },
   { qKey: "billing.faq.enterprise.q", aKey: "billing.faq.enterprise.a" },
   { qKey: "billing.faq.manage.q", aKey: "billing.faq.manage.a" },
   { qKey: "billing.faq.paymentMethods.q", aKey: "billing.faq.paymentMethods.a" },
 ];
 
-function PlanDetails({ embedded, freeOwnSend }: { embedded: boolean; freeOwnSend: boolean }) {
+/** Only while the free days of Pro run. */
+const TRIAL_FAQ = { qKey: "billing.faq.trialEnd.q", aKey: "billing.faq.trialEnd.a" };
+
+function PlanDetails({
+  embedded,
+  freeOwnSend,
+  onTrial,
+}: {
+  embedded: boolean;
+  freeOwnSend: boolean;
+  onTrial: boolean;
+}) {
   const { t } = useT();
   // One level under the billing heading: h2 on /billing, h3 in Settings.
   const Heading = embedded ? "h3" : "h2";
@@ -497,7 +521,7 @@ function PlanDetails({ embedded, freeOwnSend }: { embedded: boolean; freeOwnSend
         {t("billing.planDetailsHeading")}
       </Heading>
       <dl className="space-y-4">
-        {PLAN_FAQ.map((item) => (
+        {(onTrial ? [TRIAL_FAQ, ...PLAN_FAQ] : PLAN_FAQ).map((item) => (
           <div
             key={item.qKey}
             className="panel-elevated rounded-card border border-hairline bg-surface-panel p-5"

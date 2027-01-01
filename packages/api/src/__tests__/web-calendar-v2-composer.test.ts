@@ -308,6 +308,9 @@ describe("event composer", () => {
 
   it("explains a refused write", () => {
     const api = (s: number, body = "{}") => new Error(`API ${s}: ${body}`);
+    expect(writeErrorKey(new Error('API 403: {"code":"ENTITLEMENT_REQUIRED"}'))).toBe(
+      "proFeature.guests",
+    );
     expect(writeErrorKey(api(409, '{"code":"INVITE_PAYLOAD_MISMATCH"}'))).toBe(
       "calendar.v2.error.inviteMismatch",
     );

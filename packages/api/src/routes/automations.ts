@@ -23,6 +23,7 @@ import { createCompletion, DRAFT_MODEL } from "../llm/openai.js";
 import { captureLlmFailure, logLlmFailure } from "../llm/report-llm-failure.js";
 import { URGENT_EMAIL_TITLES } from "../notify/notification-strings.js";
 import { effectiveTier } from "../org/effective-tier.js";
+import { zoneChanged } from "../pim/checklist/zone.js";
 import { SHIPPED_LANGUAGES, toShippedLanguage } from "../shipped-languages.js";
 import { normalizeTimeZone, normalizeTimeZoneMode, parseTimeZoneInput } from "../time-zone.js";
 
@@ -222,6 +223,7 @@ export async function automationRoutes(app: FastifyInstance) {
       create: { userId, ...data },
       update: data,
     });
+    if ("timezone" in data) await zoneChanged(userId);
 
     const configAny = config as Record<string, unknown>;
     return {

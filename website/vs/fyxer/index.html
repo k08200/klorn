@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Klorn vs Fyxer — an open-source, self-hosted alternative</title>
-<meta name="description" content="Fyxer drafts replies for you. Klorn decides what reaches you at all — five lanes, corrections that become rules, your own model key. Open source, self-hostable, $29.99/mo.">
+<meta name="description" content="Fyxer drafts replies for you. Klorn decides what reaches you at all — mail sorted by what it needs from you, corrections that become rules, your own model key. Open source, self-hostable, $19.99/mo.">
 <meta property="og:title" content="Klorn vs Fyxer — an open-source, self-hosted alternative">
-<meta property="og:description" content="Fyxer drafts replies for you. Klorn decides what reaches you at all — five lanes, corrections that become rules, your own model key. Open source, self-hostable, $29.99/mo.">
+<meta property="og:description" content="Fyxer drafts replies for you. Klorn decides what reaches you at all — mail sorted by what it needs from you, corrections that become rules, your own model key. Open source, self-hostable, $19.99/mo.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://klorn.ai/vs/fyxer/">
 <meta property="og:locale" content="en_US">
@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Klorn vs Fyxer — an open-source, self-hosted alternative">
-<meta name="twitter:description" content="Fyxer drafts replies for you. Klorn decides what reaches you at all — five lanes, corrections that become rules, your own model key. Open source, self-hostable, $29.99/mo.">
+<meta name="twitter:description" content="Fyxer drafts replies for you. Klorn decides what reaches you at all — mail sorted by what it needs from you, corrections that become rules, your own model key. Open source, self-hostable, $19.99/mo.">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
 <link rel="canonical" href="https://klorn.ai/vs/fyxer/">
 <link rel="alternate" hreflang="en" href="https://klorn.ai/vs/fyxer/">
@@ -24,10 +24,11 @@
 <link rel="alternate" hreflang="x-default" href="https://klorn.ai/vs/fyxer/">
 <link rel="preload" as="font" type="font/woff2" href="/fonts/geist-var.woff2" crossorigin>
 <link rel="stylesheet" href="/landing.css">
-<link rel="stylesheet" href="/subpage.css?v=10">
+<link rel="stylesheet" href="/subpage.css?v=11">
 <link rel="icon" href="/brand/favicon.svg?v=matte2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png?v=matte2">
 <script src="/site-nav.js?v=10" defer></script>
+<script src="/pro-price.js" defer></script>
 </head>
 <body class="sub" data-page="vs">
 <a class="skip" href="#main">Skip to content</a>
@@ -59,13 +60,13 @@
   <table>
     <thead><tr><th>Axis</th><th>Klorn</th><th>Fyxer</th></tr></thead>
     <tbody>
-      <tr><th>What it produces</th><td class="us">One classification per email, into five lanes — with the reason attached</td><td>A drafted reply in your writing style, plus inbox categories and meeting notes</td></tr>
+      <tr><th>What it produces</th><td class="us">What each email needs from you — with the reason attached</td><td>A drafted reply in your writing style, plus inbox categories and meeting notes</td></tr>
       <tr><th>Why it decided that</th><td class="us">Shown on every row. Move the row and the correction becomes training signal</td><td>Not surfaced</td></tr>
       <tr><th>Acting unattended</th><td class="us">Approval-gated by default. Unattended replies only in AUTO mode, under guidelines you write, and every send writes a receipt pinning a payload hash</td><td>Drafts are prepared for your review</td></tr>
       <tr><th>Source &amp; hosting</th><td class="us"><strong>AGPL-3.0, self-hostable end to end</strong></td><td>Closed, cloud only</td></tr>
       <tr><th>Your own model key</th><td class="us"><strong>Yes — bring your own key, or run a local model</strong></td><td>Not offered</td></tr>
       <tr><th>AI spend</th><td class="us"><strong>Daily AI budget per plan. A runaway loop is stopped, not billed</strong></td><td>Included in the subscription</td></tr>
-      <tr><th>Published price</th><td class="us"><strong><a href="/pricing/">$29.99/mo</a></strong></td><td>$30/user/mo Starter · $50 Professional</td></tr>
+      <tr><th>Published price</th><td class="us"><strong><a href="/pricing/"><span data-pro-price>$19.99</span>/mo</a></strong></td><td>$30/user/mo Starter · $50 Professional</td></tr>
     </tbody>
   </table>
   </div>
@@ -74,7 +75,7 @@
   <p>Fyxer's pitch is an executive assistant, and it is priced and built like one — reply drafting in your voice, and a notetaker that joins Google Meet and Teams calls. Klorn does not join your calls. If what you want is someone to write the reply, that is the product built for it.</p>
 
   <h2>Where the difference actually shows</h2>
-  <p>A drafting assistant is judged on the reply. An attention firewall is judged on the mail you never saw. That second one only works if you can audit it — which is why every Klorn decision carries the reason it was made, and why moving a message to a different lane feeds back as a correction rather than a one-off override.</p>
+  <p>A drafting assistant is judged on the reply. An attention firewall is judged on the mail you never saw. That second one only works if you can audit it — which is why every Klorn decision carries the reason it was made, and why sorting a message differently feeds back as a correction rather than a one-off override.</p>
   <p>The same logic runs the outbound side. Send, permanent delete and forward-external cannot ride on classifier confidence: each one requires a receipt minted at approval time that pins a hash of the exact payload, verified again at execution. If anything drifted in between, the action is refused.</p>
 
   <div class="not">
@@ -128,7 +129,7 @@
       <a href="mailto:k0820086@gmail.com">Contact</a></nav>
   </div>
   <div class="wrap foot-base">
-    <span>© 2026 Klorn · AGPLv3</span>
+    <span>© 2027 Klorn · AGPLv3</span>
     <span class="langsw"><a href="/vs/fyxer/" lang="en" aria-current="true">EN</a><i aria-hidden="true">·</i><a href="/ko/vs/fyxer/" lang="ko">KO</a></span>
   </div>
 </footer>

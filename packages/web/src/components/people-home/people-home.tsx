@@ -9,6 +9,7 @@ import { useT } from "../../lib/i18n";
 import { fourStatesOn } from "../../lib/mail-state";
 import { AiAllowanceBanner } from "../ai-allowance-banner";
 import { AlertHealthBanner } from "../alert-health-banner";
+import { ChecklistBlock } from "../checklist/home-block";
 import { UndoSendToast } from "../mail/undo-send-toast";
 import { MailTidyNotice } from "../mail-tidy-notice";
 import { TrialEndingBanner } from "../trial-ending-banner";
@@ -89,6 +90,7 @@ export function PeopleHome() {
         <MailTidyNotice summary quiet />
         {scam.notice}
       </div>
+      <ChecklistBlock brief={selected !== null && selected !== undefined} />
       {states && <StatesHome people={people} scam={scam} />}
       {!states && selected?.side === "me" && (
         <MailSheet key={selected.key} person={selected} scam={scam} />

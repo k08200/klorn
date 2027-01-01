@@ -19,7 +19,8 @@
  *   - a SEES_CLEARED entry no longer matches (stale entries hide new reads);
  *   - the model is reached some way the scan cannot see: the delegate aliased
  *     or passed around, a relation `include`/`select` of notifications, or raw
- *     SQL naming the table without `"clearedAt" IS NULL`.
+ *     SQL naming the table without `"clearedAt" IS NULL` in a function that is
+ *     not listed in SEES_CLEARED (there it is counted as a read).
  *
  * A new read that must see cleared rows (a dedupe look-back, a ledger, a
  * retention sweep, the data export) goes in SEES_CLEARED with the reason.
@@ -135,6 +136,10 @@ const SEES_CLEARED: Record<string, { reads: number; why: string }> = {
   "judge/v3/push-budget-gate.ts#interruptBudgetStatus": { reads: 1, why: "interrupt budget" },
   "mail/sent-origin-classifier.ts#loadClaimEvidence": { reads: 1, why: "reply-claim ledger" },
   "notify/quiet-hours-summary.ts#windowClaimed": { reads: 1, why: "summary at-most-once claim" },
+  "pim/checklist/morning.ts#withSomethingToday": {
+    reads: 1,
+    why: "raw SQL: the morning line's once-a-day claim",
+  },
   "notify/autonomy-notices.ts#consentRolloutNoted": {
     reads: 1,
     why: "consent rollout notice at-most-once claim",
@@ -401,9 +406,10 @@ function scanSource({ path, text }: Source): Scan {
   walk(file, (node) => {
     if (isRelationRead(node)) unreadable.push(`${where(node)} relation read`);
     const rawHides = rawSqlHidesCleared(node);
-    if (rawHides === false) unreadable.push(`${where(node)} raw SQL`);
-    if (rawHides) {
-      reads.push({ key: `${path}#${enclosingName(node)}`, where: where(node), hides: true });
+    if (rawHides !== null) {
+      const key = `${path}#${enclosingName(node)}`;
+      if (rawHides || key in SEES_CLEARED) reads.push({ key, where: where(node), hides: rawHides });
+      else unreadable.push(`${where(node)} raw SQL`);
     }
     if (isHiddenDelegate(node)) unreadable.push(`${where(node)} delegate out of sight`);
     if (!isNotificationDelegate(node)) return;
