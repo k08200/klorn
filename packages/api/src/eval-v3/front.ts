@@ -9,8 +9,13 @@
  */
 
 import type { ClassifiableEmail } from "../judge/email-classifier.js";
-import { isClearMarketing, looksUrgent } from "../judge/keyword-policy.js";
-import { canShortCircuit, EMPTY_JUDGE_CONTEXT, type JudgeContext } from "../judge/poc-judge.js";
+import { isClearMarketing } from "../judge/keyword-policy.js";
+import {
+  canShortCircuit,
+  EMPTY_JUDGE_CONTEXT,
+  type JudgeContext,
+  learnedRuleHolds,
+} from "../judge/poc-judge.js";
 import type { Tier } from "../judge/tiers.js";
 import { matchLearnedRules } from "../learning/learned-rules.js";
 
@@ -44,7 +49,7 @@ export function deterministicFront(
   const prior = context.senderPrior;
   if (prior && canShortCircuit(prior, email)) return { tier: prior.tier, source: "sender-prior" };
   const rule = matchLearnedRules(email, context.learnedRules ?? []);
-  if (rule && (rule.tier === "PUSH" || !looksUrgent(email))) {
+  if (rule && learnedRuleHolds(rule, email, context)) {
     return { tier: rule.tier, source: "learned-rule" };
   }
   return null;

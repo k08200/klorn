@@ -11,14 +11,11 @@
 
 import {
   AUTO_REPLY_LINKED_INBOX_ENABLED,
-  CONTACT_ENGAGEMENT_IN_JUDGE,
   FALLBACK_REJUDGE_SWEEP,
-  LEARNED_RULES_IN_JUDGE,
   LLM_USAGE_LOG_DISABLED,
   MULTI_INBOX_SYNC_ENABLED,
   PAYWALL_ENABLED,
   PLAYGROUND_NO_KEY_DEMO_ENABLED,
-  SENDER_TRAITS_IN_JUDGE,
 } from "../config.js";
 
 export interface FlagsReport {
@@ -42,9 +39,9 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
   // `DB_HEARTBEAT`/`SENTRY` vars that nothing reads, 2026-07-20.)
   return {
     importTime: {
-      SENDER_TRAITS_IN_JUDGE,
-      LEARNED_RULES_IN_JUDGE,
-      CONTACT_ENGAGEMENT_IN_JUDGE,
+      SENDER_TRAITS_IN_JUDGE: defaultOnFlag(env, "SENDER_TRAITS_IN_JUDGE"),
+      LEARNED_RULES_IN_JUDGE: defaultOnFlag(env, "LEARNED_RULES_IN_JUDGE"),
+      CONTACT_ENGAGEMENT_IN_JUDGE: defaultOnFlag(env, "CONTACT_ENGAGEMENT_IN_JUDGE"),
       FALLBACK_REJUDGE_SWEEP,
       MULTI_INBOX_SYNC_ENABLED,
       AUTO_REPLY_LINKED_INBOX_ENABLED,
@@ -407,7 +404,8 @@ export function switchesNotUnderstood(env: NodeJS.ProcessEnv = process.env): str
   const isOn = { ...importTime, ...dynamic };
   const names = Object.keys(isOn);
   const noWord = Object.fromEntries(names.map((name) => [name, "?"])) as NodeJS.ProcessEnv;
-  const onByDefault = collectFeatureFlags(noWord).dynamic;
+  const noneSet = collectFeatureFlags(noWord);
+  const onByDefault = { ...noneSet.importTime, ...noneSet.dynamic };
   return names.filter((name) => {
     const word = (env[name] ?? "").trim().toLowerCase();
     if (word === "" || FALSY.has(word)) return false;

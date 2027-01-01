@@ -10,11 +10,11 @@
  * they have never seen before.
  *
  * A `LearnedRule` is that generalisation, mined from repeated manual overrides
- * (learned-rule-mining.ts) and — like a threshold proposal — only ever applied
- * after human approval (deterministic-floor doctrine: every decision the
- * firewall makes from learned state must be reviewable and reversible). This
- * file is the deterministic matcher the classifier will consult; it scores an
- * email against a set of already-APPROVED rules and never calls a model.
+ * (learned-rule-mining.ts). It acts once the evidence is broad enough and stops
+ * at the person's first objection (learned-rule-policy.ts); each one keeps the
+ * corrections it came from, so every decision stays reviewable and reversible.
+ * This file is the deterministic matcher the classifier consults; it scores an
+ * email against the user's APPLIED rules and never calls a model.
  *
  * Kept pure (no DB, no Date.now) so the rule semantics can be unit-tested in
  * isolation, exactly like proposeThresholdAdjustments.
@@ -64,7 +64,33 @@ const SUBJECT_STOPWORDS: ReadonlySet<string> = new Set([
   "please",
   "reply",
   "regarding",
+  "안내",
+  "안녕하세요",
+  "관련",
+  "확인",
+  "요청",
+  "문의",
+  "회신",
+  "답장",
+  "답변",
+  "전달",
+  "부탁드립니다",
+  "드립니다",
+  "감사합니다",
+  "입니다",
+  "관련하여",
+  "通知",
+  "回复",
+  "回覆",
+  "转发",
+  "您好",
+  "你好",
+  "关于",
+  "關於",
 ]);
+
+/** A word of Korean keeps its meaning without the particle: "견적서를" is "견적서". */
+const PARTICLE_RE = /(?<=[가-힣]{2})(?:을|를|은|는|이|가|의|에|와|과|도|로|으로|에서)$/;
 
 /** sender-domain beats subject-keyword: a domain match is the stronger signal. */
 const PATTERN_PRECEDENCE: Record<RulePattern, number> = {
@@ -86,15 +112,18 @@ export function domainOfAddress(from: string): string | null {
 }
 
 /**
- * Normalise a subject into deduped keyword tokens: lowercase, split on non-
- * alphanumerics, then drop tokens that are short, purely numeric, or stopwords.
+ * Normalise a subject into deduped keyword tokens: lowercase, split into words of
+ * Latin letters and digits, of Hangul and of Han characters, then drop tokens that are
+ * short, purely numeric, or stopwords. Chinese has no spaces, so a run is kept whole.
  * Same tokeniser used by mining and matching so a rule mined from a subject
  * matches that same subject.
  */
 export function subjectTokens(subject: string): string[] {
   const seen = new Set<string>();
-  for (const raw of subject.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
-    if (raw.length < MIN_TOKEN_LEN) continue;
+  for (const word of subject.toLowerCase().match(/[a-z0-9]+|[가-힣]{2,}|[\u4e00-\u9fff]{2,}/g) ??
+    []) {
+    const raw = word.replace(PARTICLE_RE, "");
+    if (/^[a-z0-9]/.test(raw) && raw.length < MIN_TOKEN_LEN) continue;
     if (/^\d+$/.test(raw)) continue;
     if (SUBJECT_STOPWORDS.has(raw)) continue;
     seen.add(raw);

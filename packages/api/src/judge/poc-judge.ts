@@ -1178,13 +1178,11 @@ function shortCircuitJudgement(
     };
   }
 
-  // Learned rule (context) — a generalising rule mined from repeated overrides
-  // and APPLIED by a human, covering senders the exact prior has never seen.
-  // Sits BELOW the sender-prior (exact match wins) and ABOVE the LLM. Reuses
-  // canShortCircuit's urgency guard: a SILENT/QUEUE rule must not bury an urgent
-  // email, so urgent content defers to the LLM; a PUSH rule skips the guard.
+  // Learned rule (context) — a generalising rule mined from the person's own
+  // corrections, covering senders the exact prior has never seen. Sits BELOW
+  // the sender-prior (exact match wins) and ABOVE the LLM.
   const rule = matchLearnedRules(email, context.learnedRules ?? []);
-  if (rule && (rule.tier === "PUSH" || !looksUrgent(email))) {
+  if (rule && learnedRuleHolds(rule, email, context)) {
     return {
       tier: rule.tier,
       reason: `Learned rule — ${rule.pattern} "${rule.value}" → ${rule.tier}`,
@@ -1194,6 +1192,19 @@ function shortCircuitJudgement(
   }
 
   return null;
+}
+
+/**
+ * A learned rule must not bury urgent mail, nor mail of somebody the person writes with, or of
+ * their house: those go to the LLM. A PUSH rule buries nothing.
+ */
+export function learnedRuleHolds(
+  rule: LearnedRule,
+  email: ClassifiableEmail,
+  context: JudgeContext,
+): boolean {
+  if (rule.tier === "PUSH") return true;
+  return !looksUrgent(email) && !((context.senderFacts?.engagement?.importance ?? 0) > 0);
 }
 
 /**

@@ -10,6 +10,12 @@ const emailFindMany = vi.hoisted(() => vi.fn());
 const getTrustScoreMock = vi.hoisted(() => vi.fn());
 const getCachedNodeMock = vi.hoisted(() => vi.fn());
 
+// What the person reads and answers has its own test (judge-context-read-behavior, -engagement-flip).
+vi.mock("../config.js", async (original) => ({
+  ...(await original<typeof import("../config.js")>()),
+  CONTACT_ENGAGEMENT_IN_JUDGE: false,
+}));
+
 vi.mock("../db.js", () => ({
   db: {
     attentionItem: { findMany: attentionFindMany },

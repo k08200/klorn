@@ -36,9 +36,10 @@ Production flag state readable from the repo (`render.yaml`):
 `JUDGE_MODEL=claude-haiku-5-5` (`:81-82`), `JUDGE_INCLUDE_BODY=true`
 (`:114-115`). `TIER_V2_ENABLED` defaults ON (`ops/feature-flags.ts:207-209`).
 `JUDGE_V3_POLICY`, `JUDGE_V3_SHADOW`, `V3_FACTS_ALL_MAIL`,
-`JUDGE_TIME_ANCHOR`, `CI_NOISE_SILENT_FLOOR`, `LEARNED_RULES_IN_JUDGE`,
-`SENDER_TRAITS_IN_JUDGE`, `CONTACT_ENGAGEMENT_IN_JUDGE` default OFF and are
-not set in `render.yaml`; the Render dashboard may differ and cannot be read
+`JUDGE_TIME_ANCHOR`, `CI_NOISE_SILENT_FLOOR` default OFF;
+`LEARNED_RULES_IN_JUDGE`, `SENDER_TRAITS_IN_JUDGE` and
+`CONTACT_ENGAGEMENT_IN_JUDGE` default ON since 2027-01 (founder's decision). None is
+set in `render.yaml`; the Render dashboard may differ and cannot be read
 from here. So: **production behaviour = v2 with the 5-lane rule and the body
 in the prompt; v3 decides only for the rollout cohort.**
 
@@ -53,7 +54,7 @@ First match returns; the LLM is not called.
 | 0 | Pin | the user pinned this sender (`PIN_TIER` rule; exact address beats exact domain) | the pinned lane | `:952-959`, `judge/judge-context.ts:621-644`, `mail/pin-match.ts:26-66` |
 | 1 | Marketing fast-path | Gmail `CATEGORY_PROMOTIONS` label, **or** the subject matches `unsubscribe`, `view (this email) in (your) browser`, `[광고]`, `[알림]`, `(광고)`, `수신거부`, `무료 체험`, `할인 쿠폰` | `SILENT` | `:961-969`, `judge/keyword-policy.ts:26-45` |
 | 2 | Sender prior | ≥2 manual moves of this sender's mail, all to the same lane, each ≤60 days old, among the sender's 10 newest mails; only a prior of `PUSH` or `QUEUE` may short-circuit; a `QUEUE` prior is skipped when the mail contains an urgency word | the prior's lane | `:971-979`, `:818-822`, `judge/judge-context.ts:236-245`, `learning/sender-policy.ts:146-170` |
-| 3 | Learned rule (`LEARNED_RULES_IN_JUDGE`, OFF) | an applied rule matches the sender domain or a subject keyword; a non-PUSH rule is skipped on urgency words | the rule's lane | `:986-994`, `learning/learned-rules.ts:109-133` |
+| 3 | Learned rule (`LEARNED_RULES_IN_JUDGE`, ON) | an applied rule matches the sender domain or a subject keyword; a non-PUSH rule is skipped on urgency words and for people the user writes with. It starts by itself and stops at the first objection (`learning/learned-rule-policy.ts`) | the rule's lane | `:986-994`, `learning/learned-rules.ts:109-133` |
 
 ### 2.2 The LLM stage (`judge/poc-judge.ts:452-477, 565-709`)
 
@@ -236,7 +237,7 @@ The benchmark measures the lane **before** the budget: the budget answers
 | Pin | `PIN_TIER` rule per address or domain; rank 0 in v2, precedence in v3. A sender block and the screener's BLOCK are pins to `SILENT`. | `judge/judge-context.ts:621-644`; `mail/sender-blocks.ts:336-337`; `judge/screener.ts:141-157` |
 | Sender prior | From the user's own manual moves only; short-circuits to `PUSH` or `QUEUE` only. | `learning/sender-policy.ts:146-170` |
 | Correction few-shots | Up to 5 past manual moves in the v2 prompt, ranked same sender, same domain, recency (or embedding similarity). | `judge/judge-context.ts:115-138, 183-229` |
-| Learned rules (OFF) | Applied rules on sender domain or subject keyword. | `learning/learned-rules.ts:109-133` |
+| Learned rules (ON) | Applied rules on sender domain or subject keyword. | `learning/learned-rules.ts:109-133` |
 | Threshold overrides | Approved proposals may move the v2 thresholds. | `learning/ontology-overrides.ts:30-111` |
 | Gmail label drag (OFF) | Dragging a `Klorn/*` label in Gmail becomes a manual move. | `judge/label-correction.ts:43-71` |
 | Agent set-tier | A connected agent may set one of the five lanes; refused on a manual override. | `judge/agent-tier.ts:19-41`; `mcp/set-tier.ts:158-180` |

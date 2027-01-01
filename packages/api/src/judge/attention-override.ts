@@ -14,6 +14,7 @@ import type { LiveTier } from "@klorn/contract";
 import { Prisma } from "@prisma/client";
 import { keyboardTriageOpenTo } from "../config.js";
 import { prisma } from "../db.js";
+import { learnSoon } from "../learning/learned-rule-store.js";
 import { logDbFailure } from "../report-db-failure.js";
 import { CLEAR_AGENT_TIER } from "./agent-tier.js";
 import type { AttentionSourceName } from "./decision-label.js";
@@ -169,6 +170,7 @@ async function applyOverride(
     }),
   ]);
 
+  if (existing.source === "EMAIL") learnSoon(userId);
   if (!undoToken) return { ok: true, tier };
   return {
     ok: true,

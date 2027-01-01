@@ -401,7 +401,7 @@ const ENGAGEMENT_DISMISS_FACT_THRESHOLD = 3;
 /**
  * Learned contact-engagement from the interaction graph — how much the user
  * actually engages with this sender (measured outbound replies/sends, minus
- * dismisses). Flag-gated (CONTACT_ENGAGEMENT_IN_JUDGE, default off); a SOFT
+ * dismisses). Flag-gated (CONTACT_ENGAGEMENT_IN_JUDGE, default on); a SOFT
  * grounding fact for the LLM's senderTrust, never a hard tier decision.
  * Cache-only read (never rebuilds).
  */
@@ -469,7 +469,7 @@ async function fetchCommitmentFact(
 
 /**
  * Extracted sender traits for judge grounding (Phase 3b). Flag-gated
- * (SENDER_TRAITS_IN_JUDGE, default off) and fail-soft in its OWN try/catch:
+ * (SENDER_TRAITS_IN_JUDGE, default on) and fail-soft in its OWN try/catch:
  * a trait-query error logs a signal and returns [] rather than bubbling to the
  * outer catch, so a trait outage never costs the correction loop.
  */
@@ -566,7 +566,7 @@ async function fetchReadBehaviorFact(
 
 /**
  * APPLIED learned rules for judge short-circuiting (Slice 4). Flag-gated
- * (LEARNED_RULES_IN_JUDGE, default off) and fail-soft in its OWN try/catch: a
+ * (LEARNED_RULES_IN_JUDGE, default on) and fail-soft in its OWN try/catch: a
  * rule-query error logs a signal and returns [] rather than bubbling to the
  * outer catch, so a rule outage never costs the correction loop. Returns ALL
  * the user's APPLIED rules; the per-email match runs in poc-judge.

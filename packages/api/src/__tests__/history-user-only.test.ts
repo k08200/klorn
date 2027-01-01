@@ -13,6 +13,11 @@ import { createFakeDb, type FakeDb } from "./helpers/fake-db.js";
 const dbHolder = vi.hoisted(() => ({ current: null as unknown }));
 const createCompletionMock = vi.hoisted(() => vi.fn());
 
+// Whether mail was read is no verdict of the model; it has its own test.
+vi.mock("../config.js", async (original) => ({
+  ...(await original<typeof import("../config.js")>()),
+  CONTACT_ENGAGEMENT_IN_JUDGE: false,
+}));
 vi.mock("../db.js", async () => {
   const { fakePrismaClient } = await import("./helpers/fake-db.js");
   const prisma = fakePrismaClient(() => dbHolder.current as FakeDb);

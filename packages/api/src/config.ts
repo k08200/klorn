@@ -69,28 +69,25 @@ export const TRUST_MOSTLY_RELIABLE_THRESHOLD = floatEnv("TRUST_MOSTLY_RELIABLE_T
 // a recent pattern of misses.
 export const TRUST_HALF_LIFE_DAYS = intEnv("TRUST_HALF_LIFE_DAYS", 60);
 
-// ── Sender traits in judge (Phase 3b) ─────────────────────────────────
-// Inject extracted SenderTrait facts into the judge prompt. OFF by default:
-// flip only after sender-trait extraction has been measured (coverage + low
-// conflict + evidence eyeball) so the classifier isn't grounded on unvalidated
-// facts. The synthetic eval set has no traits, so this never affects the eval
-// gate; the live guardrail is decision-metrics drift.
-export const SENDER_TRAITS_IN_JUDGE = process.env.SENDER_TRAITS_IN_JUDGE === "true";
+// ── What the judge has learned about each person ──────────────────────
+// ON for every account (founder's decision, 2027-01-01). Each is still one
+// switch that turns it off without a deploy: set it to "false". The synthetic
+// eval set has no history of anybody, so none of them affects the eval gate; the
+// live guardrail is decision-metrics drift.
+const unlessSwitchedOff = (name: string): boolean =>
+  !["false", "0", "off", "no"].includes((process.env[name] ?? "").trim().toLowerCase());
 
-// Let APPLIED learned rules (learned-rule-store.ts) short-circuit the judge for
-// emails they generalise to. OFF by default: a rule only fires once a human has
-// APPLIED it, but the flag is the single kill-switch for the whole read path so
-// a misbehaving rule can be cut without a deploy. The synthetic eval set has no
-// APPLIED rules, so this never affects the eval gate.
-export const LEARNED_RULES_IN_JUDGE = process.env.LEARNED_RULES_IN_JUDGE === "true";
+// Facts about a sender, extracted from their mail (sender-trait-store.ts): soft
+// facts in the prompt, never a lane by themselves.
+export const SENDER_TRAITS_IN_JUDGE = unlessSwitchedOff("SENDER_TRAITS_IN_JUDGE");
 
-// Ground the judge's senderTrust on the LEARNED contact-engagement graph — how
-// much the user actually engages with this sender (outbound replies +, dismisses
-// −), measured from real actions. OFF by default: it's a SOFT prompt fact for the
-// LLM to weigh, never a hard tier override (buildPrior's short-circuit is
-// untouched). The synthetic eval set has no engagement history, so this never
-// affects the eval gate — the live guardrail is decision-metrics drift.
-export const CONTACT_ENGAGEMENT_IN_JUDGE = process.env.CONTACT_ENGAGEMENT_IN_JUDGE === "true";
+// Rules learned from the person's own corrections (learned-rule-policy.ts)
+// decide mail they generalise to. The first objection stops a rule.
+export const LEARNED_RULES_IN_JUDGE = unlessSwitchedOff("LEARNED_RULES_IN_JUDGE");
+
+// How much the person really deals with this sender (replies +, dismisses −,
+// mail read): a soft fact for senderTrust, never a hard lane.
+export const CONTACT_ENGAGEMENT_IN_JUDGE = unlessSwitchedOff("CONTACT_ENGAGEMENT_IN_JUDGE");
 
 // Self-heal provider-outage residue: re-judge recent keyword-fallback
 // decisions (human-untouched, still OPEN) through the real judge once the

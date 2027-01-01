@@ -86,3 +86,11 @@ describe("matchLearnedRules", () => {
     expect(hit).toEqual(r1);
   });
 });
+
+describe("subjectTokens in Korean and Chinese", () => {
+  it("finds the word whatever particle follows, and drops what every subject has", () => {
+    expect(subjectTokens("견적서를 보내드립니다 관련 안내")).toContain("견적서");
+    expect(subjectTokens("견적서 안내")).toEqual(["견적서"]);
+    expect(subjectTokens("关于 发票")).toEqual(["发票"]);
+  });
+});

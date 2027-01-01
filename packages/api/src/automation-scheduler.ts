@@ -1734,11 +1734,10 @@ async function runAutomationTick(): Promise<void> {
       );
     }
 
-    // --- Weekly: Learned-rule recompute (Sunday only) ---
-    // Mine each user's repeated manual overrides into generalising rules
-    // (learned-rule-store.ts). Rules are written OPEN (advisory) — the
-    // classifier reads only APPLIED rules, so this never changes classification.
-    if (isSunday && lastLearnedRuleDate !== todayUtc) {
+    // --- Daily: learned rules ---
+    // Every account learns a few seconds after each correction (learnSoon); this
+    // catches up on what a restart lost (learned-rule-store.ts).
+    if (lastLearnedRuleDate !== todayUtc) {
       lastLearnedRuleDate = todayUtc;
       void track(
         "learned-rule-store",

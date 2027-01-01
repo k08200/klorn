@@ -86,6 +86,10 @@ vi.mock("../pim/weekly-report.js", () => ({ sendWeeklySignalReports: vi.fn(async
 vi.mock("../judge/calibration-snapshot.js", () => ({
   runDailyCalibrationSnapshots: vi.fn(async () => {}),
 }));
+vi.mock("../learning/learned-rule-store.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../learning/learned-rule-store.js")>()),
+  recomputeLearnedRulesForAllUsers: vi.fn(async () => {}),
+}));
 vi.mock("../learning/ontology-proposals-store.js", () => ({
   recomputeOntologyProposalsSafe: vi.fn(async () => {}),
 }));

@@ -1001,7 +1001,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
 
   // POST /api/admin/learned-rules/recompute — re-mine this user's rules from
-  // their override ledger on demand (the weekly job also does this).
+  // their override ledger on demand (each correction and the daily job do this too).
   app.post("/learned-rules/recompute", async (request) => {
     const userId = getUserId(request);
     return recomputeLearnedRules(userId);
