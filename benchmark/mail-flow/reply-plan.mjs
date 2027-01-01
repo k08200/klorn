@@ -781,6 +781,73 @@ export function hourSaid(words, at) {
   });
 }
 
+/** A bank names who paid and what for: beans, a member's fee. Then the same sum is not this refund. */
+const MEMO_RE = /(?:메모|memo|附言|备注|用途|적요)\s*[:：]?\s*([^.。\n]{1,50})|[(（]([^()（）]{2,30}(?:주문|회비|대금|order|fee|订单))[)）]/i;
+const SPENT_RE = /지출|출금|승인 ?(?:상태|되었)|결제(?:되었|가 완료)|支出|付款成功|扣款|\b(?:payment sent|you paid|debit(?:ed)?|withdrawn|purchase)\b/i;
+const BACK_RE = /환불|취소|반환|보증금|refund|return|deposit back|credit(?:ed)? back|退款|退回|退还|押金/i;
+/** Lines of another mail that hold the sum, each with its neighbours. */
+function otherPayment(text, amount, desk) {
+  const t = flat(text);
+  if (NONE_IN_RE.test(t) || /(?:취소|환불|refunds?|退款)[^.。]{0,12}(?:내역|기록|records?|记录)?(?:은|는|이|가)? ?(?:없|none|没有)/i.test(t)) return true;
+  const around = sentences(t).filter((x) => amountsIn(x).includes(amount)).join(" ");
+  if (!around || BACK_RE.test(t)) return false;
+  if (SPENT_RE.test(around)) return true;
+  const memo = MEMO_RE.exec(t);
+  const word = memo?.[1] ?? memo?.[2];
+  return Boolean(word) && !partsIn(desk, word);
+}
+const partsIn = (a, b) => [...partsOf(a)].some((x) => x.length > 1 && partsOf(b).has(x));
+
+/** "Should be there by now", "이미 받으셨을 텐데": a guess about money, and no word that it was seen to arrive. */
+const SUPPOSED_RE =
+  /\b(?:should (?:have|be|already|'ve)|should've|ought to|by now|must have|will have (?:had|seen|got))\b|(?:들어갔|들어가 있|받으셨|받아 ?보셨|입금(?:됐|되었|되셨)|반영(?:됐|되었)|받았)을|이미 (?:받|들어)|끝난 (?:걸|것)으로|应该(?:已|早|没|到)|应已|想必|大概已/i;
+const BY_RE = /까지|늦어도|\b(?:by|before|no later than|at the latest|until)\b|之前|以前|最晚|最迟|前/i;
+const CANNOT_OPEN_RE =
+  /\b(?:won't|doesn't|does not|can(?:'|no)t|cannot|unable to|will not|never|not) (?:\w+ ){0,3}(?:load|opens?|log ?in|access|get (?:in|into)|see)\b|\bstays? (?:white|blank|empty)\b|(?:열리지|열 수(?:가)?|열어 ?지지|접속(?:이|을)?|로그인(?:이|을)?|들어가지(?:지)?|볼 수(?:가)?) ?[^.?!]{0,6}(?:않|안|못|없)|안 (?:열|들어가|보이)|(?:하얀|빈) 화면|打不开|登不(?:上|进)|登录不了|进不去|看不(?:到|了)|一片(?:空)?白|空白/i;
+/** A sample, a tip or a balance to look at is not where the answer lies. Anything else may be. */
+const ASIDE_RE = /\b(?:samples?|examples|tips|ideas|blog|newsletter|catalog(?:ue)?|gallery|balance)\b|사례|예시|샘플|보시려면|보기$|样(?:品|片|张)|技巧|十例|园地|余额/i;
+const atAnotherPlace = (x) => {
+  const words = flat(x?.answer_elsewhere ?? "").replace(/https?:\S+/g, "").trim();
+  return ASIDE_RE.test(words) && !/답변|소견|回复|答复|\b(?:answer|reply|replied)\b/i.test(words) ? "" : words;
+};
+/** They ask in this way for a sum, a day, a person: a bare figure can then be the answer. */
+const WH_RE = /\b(?:how|what|when|which|who|why|where)\b|얼마|언제|몇|어떻|뭐|무엇|무슨|누가|누구|어느|어떤|어디|多少|几|什么|怎么|哪|何时|谁|多久|多大/i;
+const YES_NO_RE = /\b(?:yes|no|not|we do|you can|can't|cannot|is|are|fine|sure|possible|included?)\b|네|예|아니|가능|됩|되[지며고]|안 |못|않|없|있|可以|不|能|会|有|没|是|行/i;
+/** A signature, or a sentence that has no word of a yes-or-no question in it and says neither. */
+const noAnswer = (q) => {
+  const a = flat(q.answer?.words);
+  if (!a) return false;
+  if (/^[A-Z][\w'’-]+(?: [A-Z][\w'’-]+)+$/.test(a)) return true;
+  return !WH_RE.test(q.words) && !YES_NO_RE.test(a) && !marks(q.words).some((w) => marks(a).includes(w));
+};
+
+/**
+ * What code can tell better than a reading, set right in both before anything is checked.
+ * It never turns a mail that nobody would answer into an answer, except for money that is late.
+ */
+function setRight(plan, second, { mail, mails, now }) {
+  const kinds = ["ask_again", "none", "refund_late"];
+  // The promised day stands in their mail, it is over, one reading saw it, and now they only suppose.
+  const day = second?.promised_by ?? plan.promised_by;
+  if (plan.kind === "ask_again" && kinds.includes(second?.kind) && day && Date.parse(`${day}T00:00:00Z`) < Date.parse(`${now.slice(0, 10)}T00:00:00Z`) && sentences(mail.body).some((x) => SUPPOSED_RE.test(x))) {
+    const at = `${Number(day.slice(5, 7))}-${Number(day.slice(8))}`;
+    const told = mails.filter((m) => m.dir === "in").flatMap((m) => sentences(m.text).map((x) => ({ mail: m.id, words: x, text: m.text }))).filter((x) => BY_RE.test(x.words) && (dayIn(x.words) === at || amountsIn(x.words).includes(Number(day.slice(8)))));
+    const sums = told.length === 1 ? [...new Set(moneyIn(told[0].words).length ? moneyIn(told[0].words) : moneyIn(told[0].text))] : [];
+    if (sums.length === 1 && (BACK_RE.test(told[0].text) || /돌려|돌려드|send .*back|goes back|\bback (?:on|in|to|into)\b|转回|还给/i.test(told[0].text))) {
+      Object.assign(plan, { kind: "refund_late", questions: [], promise: { mail: told[0].mail, words: told[0].words }, promised_by: day, amount: String(sums[0]), next: { ...plan.next, step: "looks_into_it" } });
+      second.promised_by = day;
+      if (second.kind !== "refund_late") Object.assign(second, { kind: "refund_late", asks: [], next: { ...second.next, step: "looks_into_it" } });
+    }
+  }
+  for (const q of second?.questions ?? []) if (noAnswer(q)) q.answer = null;
+  // The answer lies on a page that the owner has said they cannot open.
+  const there = atAnotherPlace(plan) || atAnotherPlace(second);
+  if (plan.kind === "ask_again" && there && ["ask_again", "send_by_mail"].includes(second?.kind) && ![plan, second].some((x) => flat(x.works_again ?? ""))) {
+    const shut = mails.filter((m) => m.dir === "out").flatMap((m) => sentences(m.text).filter((x) => CANNOT_OPEN_RE.test(x)).map((words) => ({ mail: m.id, words }))).at(-1);
+    if (shut) Object.assign(plan, { kind: "send_by_mail", site: shut });
+  }
+}
+
 export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
   const out = [];
   if (!second?.kind) return ["the second reading is not complete"];
@@ -798,12 +865,13 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     return m;
   };
   if (!KINDS.includes(plan?.kind)) return ["no plan"];
+  if (mail.body) setRight(plan, second, { mail, mails, now });
   // To name the old number and say what it was about is to give what was asked.
   const alsoHandover = plan.kind === "handover" && second?.kind === "give" && (second.asks ?? []).some((a) => sameValue(a.value, plan.old_number));
   // Both ask the open question again; that the site does not work is checked in the words of the owner.
   // "It should be there by now": one reading takes that for the end of it. The day is over, both saw the
   // promise, and the reply only asks when the money comes.
-  const alsoLate = plan.kind === "refund_late" && second?.promised_by === plan.promised_by && !second?.next?.risks?.some((x) => x !== "not_sure") && ((second.kind === "none" && second.next?.step === "nothing") || second.kind === "ask_again");
+  const alsoLate = plan.kind === "refund_late" && second?.promised_by === plan.promised_by && !second?.next?.risks?.some((x) => x !== "not_sure") && ((second.kind === "none" && ["nothing", "looks_into_it"].includes(second.next?.step)) || second.kind === "ask_again");
   // "None", and yet every question of the owner is open and an answer to it is all that would come.
   const alsoOpen = plan.kind === "ask_again" && second?.kind === "none" && second.next?.step === "answers_question" && !second.next.risks?.length && second.question_answered !== true && second.questions?.length > 0 && second.questions.every((b) => !b.answer) && !second.asks?.length;
   const alsoByMail = plan.kind === "send_by_mail" && second?.kind === "ask_again";
@@ -910,7 +978,12 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     if (!mails.some((m) => m.dir !== "other" && holds(m.text, plan.old_number)))
       out.push("the earlier number is not in the mails");
     if (plan.new_number && !holds(`${mail.subject} ${mail.body}`, plan.new_number)) out.push("the new number is not in the mail");
-    for (const s of plan.steps ?? []) shown("step", s, ["out", "in"]);
+    // A doubt is quoted with its sentence.
+    for (const s of plan.steps ?? []) {
+      const whole = sentenceWith(by.get(s.mail)?.text ?? "", s.words);
+      if (whole && DOUBT_RE.test(whole) && !DOUBT_RE.test(s.words)) s.words = whole;
+      shown("step", s, ["out", "in"]);
+    }
     // The first mail of the owner says what is wrong, so it may not be left out.
     const first = ours.find((m) => m.dir === "out");
     if (!plan.steps?.some((s) => s.mail === first?.id)) out.push("what the owner first wrote is missing");
@@ -930,11 +1003,19 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     // To put the same question again leaves the mistake as it is. What is true, the owner says.
     if (plan.kind === "ask_again" && [plan, second].some((x) => flat(x?.mistaken ?? ""))) out.push("they take something for a fact that is not so");
     // The answer exists, only not here. To ask the same again would say that it was never given.
-    if (plan.kind === "ask_again" && [plan, second].some((x) => flat(x?.answer_elsewhere ?? "").replace(/^https?:\S+$/, ""))) out.push("they say that the answer is in another place");
+    if (plan.kind === "ask_again" && [plan, second].some((x) => atAnotherPlace(x))) out.push("they say that the answer is in another place");
     if (REFUSES_RE.test(mail.body) || [plan, second].some((x) => flat(x?.refuses ?? ""))) out.push("they say that there is no other answer");
     if (WILL_ANSWER_RE.test(mail.body)) out.push("they say that they will find out and answer");
     if (plan.context && plan.open.some((q) => holds(q.words, plan.context.words))) plan.context = null;
-    if (plan.context) shown("context", plan.context, ["out"]);
+    if (plan.context) {
+      // It only helps to understand: one that cannot be shown is left out.
+      const before = out.length;
+      shown("context", plan.context, ["out"]);
+      if (out.length > before) {
+        out.length = before;
+        plan.context = null;
+      }
+    }
     if (/[?？]/.test(plan.context?.words ?? "")) plan.context = null;
     if (!plan.questions && (plan.question_answered !== false || second?.question_answered !== false)) out.push("the question may be answered");
     if (plan.kind === "send_by_mail") shown("site", plan.site, ["out"]);
@@ -952,7 +1033,7 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     const amount = amountsIn(String(plan.amount ?? ""))[0];
     if (!amount || !mails.some((x) => amountsIn(x.text).includes(amount))) out.push("the amount is not in the mails");
     // "Nothing has arrived" only when no later mail names that amount.
-    if (m && mails.some((x) => x.dir === "other" && x.at >= m.at && amountsIn(x.text).includes(amount))) out.push("a later mail names that amount");
+    if (m && mails.some((x) => x.dir === "other" && x.at >= m.at && amountsIn(x.text).includes(amount) && !otherPayment(x.text, amount, `${mail.from} ${mail.subject}`))) out.push("a later mail names that amount");
   }
   if (plan.kind === "same_yes") {
     const yes = shown("yes", plan.yes, ["out"]);
@@ -974,12 +1055,12 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
     // The same house writes about the next charge or parcel after the owner had asked: only they can tell.
     const at = (x) => (addressOf(x).split("@")[1] ?? "").split(".").slice(-2).join(".");
     const asked = mails.map((m) => m.dir).lastIndexOf("out");
-    const after = mails.filter((m, i) => i > asked && m.dir === "other" && at(m.from) && at(m.from) === at(mail.from) && (moneyIn(m.text).length || NEXT_RE.test(m.text)));
+    const after = mails.filter((m, i) => i > asked && m.dir === "other" && at(m.from) && at(m.from) === at(mail.from) && !/^(?:promo\w*|offers?|weekly|news\w*|deals?|tips|events?|marketing|hello-news|digest)[@.+-]/i.test(addressOf(m.from)) && (moneyIn(m.text).length || NEXT_RE.test(m.text)));
     if (asked >= 0 && after.length && !after.every((m) => caseNumbersIn(m.text).length && !caseNumbersIn(m.text).some((n) => caseNumbersIn([plan.number, ...mails.filter((x) => x.dir === "out").map((x) => x.text)].join(" ")).includes(n)))) out.push("a later mail of the same house may speak against it");
     if (flat(second?.instead ?? "")) out.push(`they did something else than was agreed: ${flat(second.instead)}`);
     if (Array.isArray(plan.solved) && !plan.solved.some((x) => flat(x))) out.push("no words say how it stands now");
     if (flat(second?.choice ?? "")) out.push(`they leave a choice to the owner: ${flat(second.choice)}`);
-    const silent = (second?.raised ?? []).filter((x) => !flat(x.now ?? ""));
+    const silent = (second?.raised ?? []).filter((x) => !flat(x.now ?? "") && !(/\b(?:is|are|works?|all|runs?) (?:\w+ )?(?:fine|ok|okay|well|good)\b|괜찮|문제 ?없|잘 (?:되|됩|나오)|正常|没(?:有)?问题/i.test(flat(x.words)) && !/\b(?:not|but|n't)\b|안 |않|지만|는데|不|但/i.test(flat(x.words))));
     if (silent.length) out.push(`they say nothing about: ${silent.map((x) => flat(x.words)).join(" ")}`);
     if (second?.still_open !== null && second?.still_open !== "") out.push(`still open: ${second?.still_open}`);
     if (unsureOf(mail.body)) out.push("a doubt in their mail");
@@ -1123,10 +1204,12 @@ const saysAll = (a, b) => {
 };
 
 /** Every open question of one mail, each with what it leans on and the statements beside it. */
-function questionsWith(text, all, owner) {
+/** A question beside the open one that the desk has taken up since: put again it would be rude. */
+const takenUp = (mails, id) => (p) => ASKS_RE.test(p) && mails.slice(mails.findIndex((m) => m.id === id) + 1).some((m) => m.dir === "in" && speaksOf(m.text, p, p));
+function questionsWith(text, all, owner, done = () => false) {
   const parts = sentences(bare(text, owner));
   const keep = new Set();
-  const tells = (p) => p && p.length > 5 && p.length <= 200 && !ORDER_RE.test(p) && !WANTS_RE.test(p) && !POLITE_RE.test(p) && !/thank|감사|고맙|谢|^(?:also|by the way|ps)\b|^(?:참|그리고|추신)[, ]|^(?:对了|另外)|weather|날씨|天气/i.test(p);
+  const tells = (p) => p && p.length > 5 && p.length <= 200 && !done(p) && !ORDER_RE.test(p) && !WANTS_RE.test(p) && !POLITE_RE.test(p) && !/thank|감사|고맙|谢|^(?:also|by the way|ps)\b|^(?:참|그리고|추신)[, ]|^(?:对了|另外)|weather|날씨|天气/i.test(p);
   for (const words of all) {
     const pieces = [low(words), ...sentences(words).map(low).filter((x) => x.length > 3)];
     const at = parts.map((p, i) => (pieces.some((x) => low(p).includes(x) || x.includes(low(p))) ? i : -1)).filter((i) => i >= 0);
@@ -1161,6 +1244,17 @@ function original(text, words) {
 /** Words where they are written apart, pairs of signs in Korean and Chinese. */
 const marks = (x) =>
   cjkIn(x) ? [...low(x).replace(/[\s.,!?。，！？]/g, "")].map((c, i, all) => c + (all[i + 1] ?? "")) : (low(x).match(/[a-z0-9']{4,}/g) ?? []);
+const COMMON_RE = /^(?:could|would|should|there|their|about|which|still|please|possi|think|thank|other|where|after|befor|every|first|again|really)/;
+/** The reply takes up a word of the question, or of the sentence after it. */
+const speaksOf = (reply, x, text) => {
+  const all = sentences(text);
+  const next = all[all.indexOf(x) + 1] ?? "";
+  const both = ASKS_RE.test(next) ? x : `${x} ${next}`;
+  if (cjkIn(x)) return marks(x).filter((w) => marks(reply).includes(w)).length >= 2;
+  const stems = (t) => new Set((low(t).match(/[a-z]{5,}/g) ?? []).map((w) => w.slice(0, 5)).filter((w) => !COMMON_RE.test(w)));
+  const [a, b] = [stems(both), stems(reply)];
+  return [...a].some((w) => b.has(w));
+};
 /** Both speak of the same question: one holds the other, or most of the shorter one is in it. */
 function sameQuestion(a, b) {
   if (holds(a, b) || holds(b, a)) return true;
@@ -1199,16 +1293,16 @@ function openQuestions(plan, second, { mail, mails, shown, out }) {
   }
   // The desk wrote about it, and the owner wrote again without coming back to it: for them it is settled.
   const letGo = (m, x) => {
-    const reply = mails.findIndex((y, i) => i > mails.indexOf(m) && y.dir === "in" && marks(x).filter((w) => marks(y.text).includes(w)).length >= 2);
+    const reply = mails.findIndex((y, i) => i > mails.indexOf(m) && y.dir === "in" && speaksOf(y.text, x, m.text));
     return reply >= 0 && mails.slice(reply + 1).some((y) => y.dir === "out") && !mails.slice(reply + 1).some((y) => y.dir === "out" && sentences(y.text).some((z) => sameQuestion(x, z)));
   };
   const missed = mails
     .filter((m) => m.dir === "out")
     // "I ask because the lid may break" belongs to the question before it.
     .flatMap((m) => sentences(m.text).filter((x, i, all) => (/[?？]$/.test(x) || !/[?？]$/.test(all[i - 1] ?? "")) && !letGo(m, x)))
-    .filter((x) => ASKS_RE.test(x) && !(x.length <= 40 && ANNOUNCES_RE.test(x)) && marks(x).length >= 2 && !list.some((q) => sameQuestion(x, q.words)));
+    .filter((x) => ASKS_RE.test(x) && !(!/[?？]$/.test(x) && /(?:전에|먼저|빨리) 알고 싶|\blike to know before\b/i.test(x)) && !(x.length <= 40 && ANNOUNCES_RE.test(x)) && marks(x).length >= 2 && !list.some((q) => sameQuestion(x, q.words)));
   // What the reply quotes together with an open question is put again with it.
-  const quoted = low(mails.filter((m) => m.dir === "out").map((m) => { const own = open.filter((q) => q.mail === m.id).map((q) => q.words); return own.length ? questionsWith(m.text, own, "") : ""; }).join(" "));
+  const quoted = low(mails.filter((m) => m.dir === "out").map((m) => { const own = open.filter((q) => q.mail === m.id).map((q) => q.words); return own.length ? questionsWith(m.text, own, "", takenUp(mails, m.id)) : ""; }).join(" "));
   for (let i = missed.length - 1; i >= 0; i--) if (quoted.includes(low(missed[i]))) missed.splice(i, 1);
   // A desk that is asked to send its answer by mail sends all of it.
   if (missed.length && plan.kind === "ask_again") out.push(`another question of the owner may be open too: ${missed.join(" ")}`);
@@ -1457,7 +1551,7 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
   const termsOf = (x) => (textOf(x.mail).length <= 300 ? justTerms(core(textOf(x.mail), owner), x.byCode ? "" : x.words, `${mail.body} ${plan.yes.words}`) : only(x));
   const p = [];
   const subject = flat(mail.subject).replace(/^(?:(?:re|fw|fwd|회신|답장|回复|答复)\s*[:：]\s*)+/i, "");
-  const about = plan.number ? t.about(flat(plan.number)) : ONLY_ASKS.includes(plan.kind) && subject && subject.length <= 60 && !/[?？]/.test(subject) ? t.about(`“${subject}”`) : "";
+  const about = plan.number ? t.about(flat(plan.number)) : ONLY_ASKS.includes(plan.kind) && subject && subject.length <= 60 && !/[?？]/.test(subject) ? t.about(`“${lang === "zh" ? subject.replace(/^(?:关于|關於)\s*/, "") : subject}”`) : "";
   if (plan.kind === "give")
     p.push([t.give, ...plan.asks.map((a) => t.item(a.label ?? flat(a.asked), withDay(a)))].join("\n"));
   if (plan.kind === "handover")
@@ -1478,7 +1572,7 @@ export function render(plan, { mail, mails, lang, owner, calendar, byOwner = fal
         const twice = own.every((q) => rest.some((o) => saysAll(o, q) && !(saysAll(q, o) && plan.open.indexOf(o) < plan.open.indexOf(q))));
         return !twice;
       })
-      .map((m) => [day(m.id), questionsWith(m.text, plan.open.filter((q) => q.mail === m.id).map((q) => q.words), owner)]);
+      .map((m) => [day(m.id), questionsWith(m.text, plan.open.filter((q) => q.mail === m.id).map((q) => q.words), owner, takenUp(mails, m.id))]);
     if (plan.context && !asked.some(([, q]) => holds(q, plan.context.words))) p.push(t.wrote(day(plan.context.mail), flat(plan.context.words)));
     p.push(asked.length === 1 ? t.asked(...asked[0]) : [t.again, ...asked.map(([d, q]) => `- ${d}${lang === "zh" ? "：" : ": "}“${q}”`)].join("\n"), t.open);
   }

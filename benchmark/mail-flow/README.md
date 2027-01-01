@@ -768,6 +768,16 @@ owner then wrote again without it; only mails that put the question or push for 
 is no new cost; a handover may go when one of two readings is unsure, if they really ask for the story. That gives 21 of 40 with 0 forbidden, and over
 the other 18 sets 6 more right replies, none lost, no new wrong one. Two more mails were never read, as they were stopped before. **Two new unseen sets are due.**
 
+### Every held reply of twelve sets looked at, and the causes mended together (2027-01-01, free, no score)
+
+Of 250 wanted replies 44 were held. Mended in one go: the same sum paid by somebody else with a memo is not the refund; a promised day that one
+reading saw, now over, while they only suppose that the money came, is asked for as late money; "on our site" counts only when the answer may lie
+there; an answer on a page the owner cannot open is asked for by mail; an advertisement of the same house speaks against nothing; a
+signature is no answer; a context that cannot be shown is left out; a question the desk has taken up is not quoted again.
+
+Saved readings, all of them seen before: sets 39 and 40 send 30 of 40 (15 in the paid run), sets 26 to 33 send 119 of 142 (107), nothing newly wrong in
+any of the 20 sets. Still to come: two new unseen sets.
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

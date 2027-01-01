@@ -119,3 +119,44 @@ test("lines of the house at the end are no demand and no settlement", () => {
   assert.equal(tidyText("已完成。\n组委会保留对活动安排的最终解释权。"), "已完成。");
   for (const x of ["We never ask for your password, but this time we need it.", "비밀번호를 알려 주세요.", "请告诉我们您的密码。"]) assert.equal(tidyText(x), x);
 });
+
+const late = { kind: "refund_late", asks: [], promise: { mail: "t1", words: "Your £210 is back on your card by 10 March." }, promised_by: "2027-03-10", amount: "210", next: { step: "looks_into_it", risks: [] } };
+const lateToo = { ...no, kind: "refund_late", promised_by: "2027-03-10", next: { step: "looks_into_it", risks: [] } };
+const promised = M("t1", "2027-03-01", "in", "Your £210 is back on your card by 10 March.");
+const bank = (text) => ({ id: "t2", at: "2027-03-12", dir: "other", from: "alerts@bank.example", text });
+
+test("the same sum for something else is not the refund; the same sum without a word on it may be", () => {
+  const at = (text) => run(late, lateToo, "It should be with you by now.", [promised, bank(text)]).why.join();
+  for (const x of ["Deposit of £210 from FERN CAFE, memo: January beans.", "Payment sent: £210 to Blue Props.", "No refunds on your card until 12 March. The purchase of £210 stands."]) assert.equal(at(x), "", x);
+  for (const x of ["£210 credited.", "Refund of £210 from PAYLINE.", "Deposit of £210, memo: Help refund"]) assert.match(at(x), /a later mail names that amount/, x);
+});
+
+test("one reading saw the promised day, and they only suppose: it is asked for as money that is late", () => {
+  const q = "Is there any news on my refund?";
+  const mails = [promised, M("t2", "2027-03-15", "out", q)];
+  const second = { ...askToo(q, "t2"), promised_by: "2027-03-10" };
+  const { why, text } = run(ask(q, "t2"), second, "That should be in your account by now.", mails);
+  assert.deepEqual(why, []);
+  assert.match(text, /On 1 March I was told: “Your £210 is back on your card by 10 March\.”/);
+  // They have paid it today, or the day is still ahead: no such mail.
+  assert.doesNotMatch(run(ask(q, "t2"), second, "We sent it today.", mails).text, /I was told/);
+  assert.doesNotMatch(run(ask(q, "t2"), second, "That should be in your account by now.", mails, "2027-03-09T10:00:00Z").text, /I was told/);
+});
+
+test("the answer lies on a page that the owner cannot open: it is asked for by mail", () => {
+  const q = "What is the roaming charge for?";
+  const body = "Billing has answered you. You can read it in the portal.";
+  const there = { answer_elsewhere: "You can read it in the portal." };
+  const at = (more) => run({ ...ask(q), ...there }, { ...askToo(q), ...there }, body, [M("t1", "2027-03-01", "out", `${q}${more}`)]);
+  assert.match(at(" The portal won't load for me at all.").text, /can't read answers on that site[\s\S]*by email instead/);
+  assert.ok(at("").why.length, "they can open it: then they read it there");
+  // A tip to look at is not the answer.
+  const tip = { answer_elsewhere: "Have a look at the samples on our site" };
+  assert.deepEqual(run({ ...ask(q), ...tip }, { ...askToo(q), ...tip }, "We scan slides too.", [M("t1", "2027-03-01", "out", q)]).why, []);
+});
+
+test("an answered question beside the open one is not put again", () => {
+  const open = "Is the time that you are closed added to my pass?";
+  const mails = [M("t1", "2027-03-01", "out", `I wonder who takes the lesson on Monday. ${open}`), M("t2", "2027-03-02", "in", "Nora takes the Monday lesson."), M("t3", "2027-03-09", "out", `One thing is left: ${open}`)];
+  assert.doesNotMatch(run({ ...ask(open), questions: [...ask(open).questions, ...ask(open, "t3").questions] }, askToo(open), "The works are nearly done.", mails).text, /I wonder/);
+});
