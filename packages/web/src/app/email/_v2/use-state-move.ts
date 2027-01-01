@@ -81,6 +81,24 @@ export function useStateMove({ apply, onError, onSettled }: StateMoveOptions) {
     [apply, onError, onSettled, t],
   );
 
+  /** "Not this time": what the user's earlier moves did to this mail, taken back for good. */
+  const notThis = useCallback(
+    async (id: string) => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        await apiFetch(`/api/email/${encodeURIComponent(id)}/state/not-this`, { method: "POST" });
+      } catch (err) {
+        captureClientError(err, { scope: "email.state.notThis" });
+        onError(serverErrorMessage(err, t("state.move.failed")));
+      } finally {
+        setBusy(false);
+        onSettled();
+      }
+    },
+    [busy, onError, onSettled, t],
+  );
+
   const undo = useCallback(async () => {
     if (!sent.current || busy) return;
     setBusy(true);
@@ -103,7 +121,7 @@ export function useStateMove({ apply, onError, onSettled }: StateMoveOptions) {
     }
   }, [busy, onError, onSettled, t]);
 
-  return { notice, busy, move, undo, hold: setHeld, dismiss: () => setNotice(null) };
+  return { notice, busy, move, notThis, undo, hold: setHeld, dismiss: () => setNotice(null) };
 }
 
 export type StateMove = ReturnType<typeof useStateMove>;

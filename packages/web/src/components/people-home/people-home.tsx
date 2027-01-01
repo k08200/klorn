@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { useRefreshOnNewMail } from "../../app/today/use-today-data";
 import { useAuth } from "../../lib/auth";
+import { connectSkipped } from "../../lib/connect-skipped";
 import { useT } from "../../lib/i18n";
 import { fourStatesOn } from "../../lib/mail-state";
 import { AiAllowanceBanner } from "../ai-allowance-banner";
@@ -52,9 +53,14 @@ export function PeopleHome() {
   const people = usePeopleHome();
   const scam = useReportScam(people);
   useRefreshOnNewMail();
+  const noAccount = hasMailSource === false;
+  useEffect(() => {
+    if (noAccount && !connectSkipped()) router.replace(CONNECT_HREF);
+  }, [noAccount, router]);
 
   if (!people) return null;
-  if (hasMailSource === false) {
+  if (noAccount) {
+    if (!connectSkipped()) return null;
     return (
       <EmptyState
         title={t("today.connect.title")}
@@ -63,6 +69,7 @@ export function PeopleHome() {
           label: t("today.connect.action"),
           onClick: () => router.push(CONNECT_HREF),
         }}
+        headingLevel="h2"
         className="m-10"
       />
     );

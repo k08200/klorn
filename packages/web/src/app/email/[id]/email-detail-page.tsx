@@ -1324,17 +1324,21 @@ function EmailDetailView() {
                   analysis: (
                     <>
                       {proGate === "summary" && <ProFeatureNotice className="mb-3" />}
-                      <KlornAnalysis
-                        quiet
-                        summaryInBrief={mailV3 && !states}
-                        email={email}
-                        onReplyStateChange={doneFeedback.onReplyStateChange}
-                        onPriorityChange={(priority) =>
-                          setEmail((prev) => (prev ? { ...prev, priority } : prev))
-                        }
-                        onSummarize={summarize}
-                        summarizing={summarizing}
-                      />
+                      {/* Under a warning nothing offers to sum the mail up. */}
+                      {reader.context?.mailState?.caution !== true && (
+                        <KlornAnalysis
+                          quiet
+                          placed={Boolean(reader.context?.mailState)}
+                          summaryInBrief={mailV3 && !states}
+                          email={email}
+                          onReplyStateChange={doneFeedback.onReplyStateChange}
+                          onPriorityChange={(priority) =>
+                            setEmail((prev) => (prev ? { ...prev, priority } : prev))
+                          }
+                          onSummarize={summarize}
+                          summarizing={summarizing}
+                        />
+                      )}
                     </>
                   ),
                   context: (
@@ -2642,6 +2646,7 @@ function KlornAnalysis({
   summarizing,
   quiet = false,
   summaryInBrief = false,
+  placed = false,
   onReplyStateChange,
 }: {
   email: EmailDetail;
@@ -2658,6 +2663,8 @@ function KlornAnalysis({
   quiet?: boolean;
   /** MAIL_V3: the Brief on top of the mail shows the summary; this card does not repeat it. */
   summaryInBrief?: boolean;
+  /** Its state card says where it stands: "not read yet" below that would contradict it. */
+  placed?: boolean;
 }) {
   const { t } = useT();
   const hasAnything =
@@ -2706,6 +2713,7 @@ function KlornAnalysis({
     );
   }
 
+  if (!hasAnything && placed) return null;
   if (!hasAnything) {
     return (
       <section className="panel-elevated rounded-card border border-line/70 bg-surface-panel p-4">

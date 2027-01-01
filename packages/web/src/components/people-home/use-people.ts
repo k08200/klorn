@@ -93,7 +93,10 @@ export function usePeople(
       waiting,
       // With the states, whoever did not answer in time is the user's own matter again.
       awaited: peopleAwaited(waitingOn.data?.items ?? []).filter(
-        ({ address }) => !states || !waiting.some((person) => person.address === address),
+        ({ address, sent }) =>
+          !states ||
+          sent.some((mail) => mail.late === true) ||
+          !waiting.some((person) => person.address === address),
       ),
       deadlines: states ? [] : looseDeadlines(due, waiting),
       others: otherNeeds(items),

@@ -13,6 +13,7 @@ import { isApplePlatform } from "../../lib/platform";
 import { RAIL_UP_QUERY } from "../../lib/shell-breakpoints";
 import { isNavItemActive, type ShellNavItem, shellV3Nav } from "../../lib/shell-v3";
 import { useMediaQuery } from "../../lib/use-media-query";
+import GoogleReconnectBanner from "../google-reconnect-banner";
 import { Icon, Icons } from "../icons";
 import IosInstallHint from "../ios-install-hint";
 import NotificationBell from "../notification-bell";
@@ -172,6 +173,7 @@ function Frame({
                   phoneReader ? READER_CLEARANCE : MAIN_CLEARANCE
                 }`}
               >
+                <GoogleReconnectBanner inline />
                 {user && (pathname === homePath(user) || pathname.startsWith("/settings")) && (
                   <>
                     <IosInstallHint />

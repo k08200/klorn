@@ -201,7 +201,54 @@ const LUNCH_ANSWERS = [
   },
 ];
 
-export function statesBox(extra?: Handler) {
+/** Placed by an earlier move of the user's. */
+const LEARNED = {
+  state: "see" as const,
+  why: "전에 이 보낸 사람의 메일을 옮긴 대로 뒀어요",
+  learned: true as const,
+};
+
+/** Asked three working days ago, and nothing came: the user's own matter again. */
+export const SENT_LATE = {
+  id: "sent:sent-late",
+  gmailId: "sent-late",
+  to: "문가온 <gaon@chairs.example>",
+  subject: "의자 서른 개 빌리는 값",
+  sentAt: at("2026-12-28", "10:00"),
+  inbox: "primary",
+  mailState: {
+    state: "mine" as const,
+    why: "월요일부터 답이 없어요. 다시 물어볼까요?",
+    quote: null,
+    dueAt: null,
+    missed: false,
+    caution: false,
+    source: "reply" as const,
+    mails: 1,
+  },
+};
+
+/** Written by the user first: no mail came in, so it is no row of the list. */
+const SENT_FIRST = {
+  id: "sent:sent-first",
+  gmailId: "sent-first",
+  to: "오하늘 <haneul@print.example>",
+  subject: "현수막 크기와 가격 문의",
+  sentAt: at(TODAY, "09:40"),
+  inbox: "primary",
+  mailState: {
+    state: "waiting" as const,
+    why: "물어봤어요. 답을 기다리는 중이에요",
+    quote: null,
+    dueAt: null,
+    missed: false,
+    caution: false,
+    source: "reply" as const,
+    mails: 1,
+  },
+};
+
+export function statesBox(extra?: Handler, { late = false } = {}) {
   const rows = ROWS.map(([id, name, address, subject, date, lines]) =>
     listMail(id, subject, {
       from: `${name} <${address}>`,
@@ -224,6 +271,14 @@ export function statesBox(extra?: Handler) {
       ask: true,
     }),
   });
+  const placed = listMail("placed", "이번 달 소식", {
+    from: "가온서점 <news@gaon.example>",
+    senderEmail: "news@gaon.example",
+    date: at(TODAY, "08:30"),
+    tier: "QUEUE",
+    mailState: info(LEARNED),
+  });
+  const byAddress = [...rows, doubt, placed];
   const undo = new Map<string, () => void>();
   const stateOf = (row: Record<string, unknown>) => (row.mailState as MailStateInfo).state;
   const handler: Handler = (call) => {
@@ -232,12 +287,16 @@ export function statesBox(extra?: Handler) {
     if (call.path === "/api/email" && call.method === "GET") {
       const state = new URLSearchParams(call.search).get("state") ?? "all";
       const emails = rows.filter((row) => state === "all" || stateOf(row) === state);
-      return { body: { emails, source: "gmail", total: emails.length, unread: 0, page: 1 } };
+      const sent = state === "waiting" ? [SENT_FIRST] : state === "mine" && late ? [SENT_LATE] : [];
+      const first = { sent };
+      return {
+        body: { emails, source: "gmail", total: emails.length, unread: 0, page: 1, ...first },
+      };
     }
     if (call.path === "/api/email/states") {
-      const counts = { mine: 0, waiting: 0, see: 0, done: 0, later: 0, unsorted: 0 };
+      const counts = { mine: late ? 1 : 0, waiting: 1, see: 0, done: 0, later: 0, unsorted: 0 };
       for (const row of rows) counts[stateOf(row)] += 1;
-      return { body: { counts } };
+      return { body: { counts, version: JSON.stringify(counts) } };
     }
     if (call.path === "/api/today/needs-you") {
       const items = rows
@@ -263,7 +322,7 @@ export function statesBox(extra?: Handler) {
       return {
         body: {
           items,
-          needsYouCount: items.length,
+          needsYouCount: items.length + (late ? 1 : 0),
           incomplete: [],
           generatedAt: NOW.toISOString(),
         },
@@ -279,7 +338,12 @@ export function statesBox(extra?: Handler) {
         daysWaiting: 1,
         inbox: "primary",
       };
-      return { body: { items: [sent], total: 1 } };
+      const first = { ...SENT_FIRST, threadId: "t-first", daysWaiting: 0 };
+      const old = { ...SENT_LATE, threadId: "t-late", daysWaiting: 4, late: true };
+      return { body: { items: [...(late ? [old] : []), sent, first], minDays: 0 } };
+    }
+    if (call.path === "/api/email/live/sent-first") {
+      return { body: { data: { body: "3미터짜리는 얼마인가요?", snippet: null } } };
     }
     if (call.path === "/api/email/live/sent-venue") {
       return { body: { data: { body: "2월 첫째 주에 쓸 수 있을까요?", snippet: null } } };
@@ -307,7 +371,7 @@ export function statesBox(extra?: Handler) {
     // One mail per conversation here, so no thread panel.
     if (call.path.startsWith("/api/email/thread/")) return { body: { messages: [] } };
     const part = call.path.match(/^\/api\/email\/([^/]+)(?:\/([a-z-]+))?$/);
-    const mail = part && [...rows, doubt].find((entry) => entry.id === part[1]);
+    const mail = part && byAddress.find((entry) => entry.id === part[1]);
     if (mail && part[2] === undefined && call.method === "GET") {
       return {
         body: {
@@ -354,8 +418,25 @@ export function statesBox(extra?: Handler) {
         },
       };
     }
+    if (call.path === "/api/email/rules/pins") return { body: { pins: [] } };
+    if (call.path === "/api/email/senders/blocks") return { body: { blocks: [] } };
+    if (call.path === "/api/email/states/learned") {
+      const things = [
+        ["news@gaon.example", "s68", "읽기만 하면 돼요", "see"],
+        ["office@long-name-of-a-company.example", "s79", "내 답이 필요해요", "mine"],
+        ["notice@club.example", "unsure", null, "done"],
+      ].map(([address, kind, about, state]) => ({ address, kind, about, state, at: TODAY }));
+      return { body: { things } };
+    }
+    if (/^\/api\/email\/states\/learned\/(forget|restore)$/.test(call.path)) {
+      return { body: { ok: true } };
+    }
+    if (call.path === "/api/email/placed/state/not-this") {
+      placed.mailState = info({ state: "mine", why: "내 답이 필요해요" });
+      return { body: { ok: true, info: placed.mailState, undoToken: null } };
+    }
     const move = call.path.match(/^\/api\/email\/([^/]+)\/state(\/undo)?$/);
-    const row = move && [...rows, doubt].find((entry) => entry.id === move[1]);
+    const row = move && byAddress.find((entry) => entry.id === move[1]);
     if (!row || call.method !== "POST") return undefined;
     if (move[2]) {
       undo.get(String((call.body as { undoToken: string }).undoToken))?.();

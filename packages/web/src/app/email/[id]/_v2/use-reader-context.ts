@@ -123,6 +123,7 @@ export function useReaderContext(
           quote: null,
           dueAt: null,
           ask: undefined,
+          learned: undefined,
         };
         queryClient.setQueryData(key, { ...before, mailState });
       }

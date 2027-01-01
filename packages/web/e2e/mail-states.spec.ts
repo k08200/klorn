@@ -1,9 +1,11 @@
 import type { Page } from "@playwright/test";
 import {
   expect,
+  type Handler,
   horizontalOverflow,
   type Lang,
   shot,
+  signedInUser,
   signIn,
   type Theme,
   test,
@@ -24,12 +26,21 @@ async function open(
     path?: string;
     /** What stands on the screen once it is ready. */
     ready?: string;
+    user?: Record<string, unknown>;
+    handler?: Handler;
+    late?: boolean;
   } = {},
 ) {
   const { width = 390, height = 844, lang = "ko", theme = "light", path = "/email" } = options;
   await page.setViewportSize({ width, height });
   await page.clock.setFixedTime(NOW);
-  const box = statesBox();
+  const box = statesBox(
+    (call) =>
+      options.user && call.path === "/api/auth/me"
+        ? { body: { user: { ...signedInUser(STATES_ON), ...options.user } } }
+        : options.handler?.(call),
+    { late: options.late },
+  );
   const mock = await signIn(page, { flags: STATES_ON, lang, theme, handler: box.handler });
   await page.goto(path);
   await page.addStyleTag({ content: "nextjs-portal { display: none }" });
@@ -39,6 +50,25 @@ async function open(
   return mock;
 }
 const rows = (page: Page) => page.getByTestId("matter-row");
+/** Every word on a face stands whole, inside its face. */
+async function nothingCut(page: Page) {
+  const cut = await page
+    .getByTestId("people-face")
+    .evaluateAll((faces) =>
+      faces.flatMap((face) =>
+        [...face.querySelectorAll<HTMLElement>(".ph-person-text > span")]
+          .filter(
+            (line) =>
+              line.scrollWidth > line.clientWidth + 1 ||
+              line.scrollHeight > line.clientHeight + 1 ||
+              line.getBoundingClientRect().bottom >
+                (face.closest(".ph-strip")?.getBoundingClientRect().bottom ?? 0),
+          )
+          .map((line) => line.textContent),
+      ),
+    );
+  expect(cut).toEqual([]);
+}
 const state = (page: Page, name: RegExp) => page.getByRole("radio", { name });
 
 test("opens on what is mine, late first, with the reason on every row", async ({ page }) => {
@@ -123,6 +153,20 @@ for (const lang of ["ko", "en", "zh"] as const) {
   }
 }
 
+test("mail written first and unanswered stands under Waiting, in the number too", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(state(page, /기다림/)).toHaveAccessibleName(/3/);
+  await state(page, /기다림/).click();
+  await expect(rows(page)).toHaveCount(2);
+  const sent = page.getByTestId("sent-row");
+  await expect(sent).toContainText("물어봤어요");
+  await shot(page, "states-waiting-390");
+  await sent.first().click();
+  await expect(page.getByRole("article", { name: /오하늘/ })).toBeVisible({ timeout: 20_000 });
+});
+
 test("the list stands beside the mail from 840px", async ({ page }) => {
   await open(page, { width: 1280, height: 860 });
   await shot(page, "states-mail-1280");
@@ -184,6 +228,7 @@ test("a mail in doubt warns first and has no reply ready", async ({ page }) => {
   await openMail(page, "fake");
   await expect(page.getByTestId("state-card")).toContainText("링크를 누르지 마세요");
   await expect(page.getByTestId("prepared-reply")).toHaveCount(0);
+  await expect(page.getByText(/AI 정리|아직 이 메일을/)).toHaveCount(0);
   await shot(page, "states-open-caution-390");
 });
 
@@ -197,6 +242,7 @@ test("a mail Klorn could not decide asks once, with the four states as buttons",
   for (const button of await question.getByRole("button").all()) {
     expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
   }
+  await expect(page.getByText("아직 이 메일을 읽지 않았어요")).toHaveCount(0);
   await shot(page, "states-open-ask-390");
   await question.getByRole("button", { name: "내 일" }).click();
   await expect(page.getByText("그대로 두었어요")).toBeVisible();
@@ -205,16 +251,110 @@ test("a mail Klorn could not decide asks once, with the four states as buttons",
   await expect(question).toBeVisible();
 });
 
+test("a mail placed by an earlier move says so, and is taken back for good", async ({ page }) => {
+  const mock = await openMail(page, "placed");
+  const card = page.getByTestId("state-card");
+  await expect(card).toContainText("전에 이 보낸 사람의 메일을 옮긴 대로 뒀어요");
+  const no = card.getByRole("button", { name: "이번엔 아니에요" });
+  expect((await no.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await shot(page, "states-open-learned-390");
+  await no.click();
+  await expect(card).toContainText("내 답이 필요해요");
+  await expect(no).toHaveCount(0);
+  expect(mock.calls.some(({ path }) => path.endsWith("/state/not-this"))).toBe(true);
+});
+
+for (const width of [390, 1280]) {
+  test(`Settings lists what was learned, each to forget and back, at ${width}px`, async ({
+    page,
+  }) => {
+    await open(page, { width, path: "/settings/lanes", ready: "learned-panel" });
+    const things = page.getByTestId("learned-thing");
+    await expect(things).toHaveCount(3);
+    await expect(things.first()).toContainText("이런 메일: 읽기만 하면 돼요");
+    await expect(things.first()).toContainText("보기만");
+    await expect(things.last()).toContainText("Klorn이 판단하기 어려웠던 메일");
+    await page.getByTestId("learned-panel").scrollIntoViewIfNeeded();
+    expect(await horizontalOverflow(page)).toBe(0);
+    await shot(page, `states-learned-${width}`);
+    await things.first().getByRole("button", { name: /잊기/ }).click();
+    await expect(things.first()).toContainText("잊었어요");
+    await things
+      .first()
+      .getByRole("button", { name: /되돌리기/ })
+      .click();
+    await expect(things.first()).toContainText("이런 메일");
+  });
+}
+
+test.describe("Without a working account", () => {
+  const providers: Handler = (call) =>
+    call.path === "/api/providers/available"
+      ? { body: { providers: [{ provider: "GOOGLE", kind: "oauth" }] } }
+      : undefined;
+
+  test("a new person is led to connecting, and nobody is said to wait or not", async ({ page }) => {
+    await open(page, {
+      path: "/today",
+      user: { hasAnyMailSource: false, googleConnected: false, onboardingV2: true },
+      handler: providers,
+      ready: "onboarding-connect",
+    });
+    await expect(page).toHaveURL(/\/onboarding/);
+    await expect(page.getByText(/PUSH|MEETING|QUEUE|레인/)).toHaveCount(0);
+    await expect(page.getByText("내 일, 기다림, 보기만, 끝")).toBeVisible();
+    await shot(page, "states-connect-390");
+    await page.getByRole("button", { name: "나중에 하기" }).click();
+    await expect(page.getByRole("heading", { name: "첫 계정을 연결하세요" })).toBeVisible();
+    await expect(page.getByTestId("people-headline")).toHaveCount(0);
+  });
+
+  test("a lost Google connection keeps the mail and asks to reconnect", async ({ page }) => {
+    await open(page, {
+      path: "/today",
+      user: { hasAnyMailSource: false, googleConnected: false, googleNeedsReconnect: true },
+      ready: "people-home",
+    });
+    const banner = page.getByTestId("google-reconnect-banner");
+    await expect(banner).toContainText("다시 연결");
+    await expect(banner).toBeInViewport();
+    await expect(page.getByText("첫 계정을 연결하세요")).toHaveCount(0);
+    await expect(page.getByTestId("people-face")).toHaveCount(6);
+    await shot(page, "states-home-reconnect-390");
+    await page.goto("/email");
+    await expect(rows(page).first()).toBeVisible();
+  });
+});
+
 test.describe("Home", () => {
+  test("who did not answer in time is mine again, in the same number", async ({ page }) => {
+    await open(page, { path: "/today", ready: "people-home", late: true });
+    await expect(page.getByTestId("people-headline")).toContainText("내 일 5개 있어요");
+    const mine = page.locator(".ph-group").first();
+    await expect(mine.getByTestId("people-face")).toHaveCount(5);
+    await expect(mine).toContainText("문가온");
+    await page.goto("/email");
+    const sent = page.getByTestId("sent-row");
+    await expect(sent).toContainText("다시 물어볼까요?");
+    await expect(state(page, /내 일/)).toContainText("5");
+    await shot(page, "states-mail-late-390");
+  });
+
   const home = (page: Page, width = 390, lang: Lang = "ko", theme: Theme = "light") =>
     open(page, { width, height: 844, lang, theme, path: "/today", ready: "people-home" });
 
-  test("says the number of Mail, with its first rows and the day under them", async ({ page }) => {
+  test("says the number of Mail once: the faces are the list, the day is under them", async ({
+    page,
+  }) => {
     await home(page);
     await expect(page.getByTestId("people-headline")).toContainText("내 일 4개 있어요");
-    await expect(page.getByRole("heading", { name: "내 일 4" })).toBeVisible();
-    await expect(rows(page)).toHaveCount(3);
-    await expect(rows(page).first()).toContainText("한도윤");
+    await expect(page.getByTestId("people-face")).toHaveCount(6);
+    await expect(rows(page)).toHaveCount(0);
+    for (const subject of ["사무실 열쇠 돌려받기", "봄 행사 도시락 견적"]) {
+      await expect(page.getByText(subject)).toHaveCount(1);
+    }
+    await nothingCut(page);
+    await expect(page.locator(".ph-reason").first()).toHaveCSS("color", "rgb(227, 236, 255)");
     await expect(page.getByText("한강 산책").last()).toBeVisible();
     await expect(page.locator("main").getByText("보기만 8개")).toBeVisible();
     expect(await horizontalOverflow(page)).toBe(0);
@@ -230,7 +370,6 @@ test.describe("Home", () => {
     await page.getByTestId("people-face").filter({ hasText: "이가람" }).click();
     await expect(page.getByRole("article", { name: /이가람/ })).toBeVisible();
     await page.locator(".sh-back").click();
-    await expect(rows(page).first()).toBeVisible();
     await page.getByTestId("people-face").filter({ hasText: "서지안" }).click();
     await expect(page).toHaveURL(/\/email\/lunch/, { timeout: 20_000 });
   });
@@ -240,14 +379,16 @@ test.describe("Home", () => {
     await expect(page.locator(".ph-letter-subject")).toHaveText("사무실 열쇠 돌려받기");
     await expect(page.locator(".sh-day")).toContainText("가족 저녁");
     await expect(page.getByText(/Queue|QUEUE|시간 날 때/)).toHaveCount(0);
+    await nothingCut(page);
     await shot(page, "states-home-1280");
   });
 
   for (const lang of ["en", "zh"] as const) {
-    for (const width of [360, 390]) {
+    for (const width of [360, 390, 1280]) {
       test(`nothing is cut at ${width} in ${lang}`, async ({ page }) => {
         await home(page, width, lang, "dark");
-        await expect(rows(page)).toHaveCount(3);
+        await expect(page.getByTestId("people-face")).toHaveCount(6);
+        await nothingCut(page);
         expect(await horizontalOverflow(page)).toBe(0);
         await shot(page, `states-home-${width}-${lang}-dark`);
       });

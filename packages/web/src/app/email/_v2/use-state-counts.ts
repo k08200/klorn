@@ -10,9 +10,9 @@ import { type AccountScope, ALL_ACCOUNTS } from "./model";
 
 const STALE_MS = 30_000;
 
-/** Null while they are not known: a screen then shows no number, never 0. */
-export function useStateCounts(account: AccountScope, enabled = true): MailStateCounts | null {
-  const query = useQuery({
+/** `pollMs`: how often a screen asks whether anything changed. */
+export function useStates(account: AccountScope, enabled = true, pollMs: number | false = false) {
+  return useQuery({
     // Under `email.all`: whatever refreshes the lists refreshes the numbers.
     queryKey: [...queryKeys.email.all, "states", "counts", account],
     queryFn: () => {
@@ -21,6 +21,11 @@ export function useStateCounts(account: AccountScope, enabled = true): MailState
     },
     staleTime: STALE_MS,
     enabled,
+    refetchInterval: pollMs,
   });
-  return query.data?.counts ?? null;
+}
+
+/** Null while they are not known: a screen then shows no number, never 0. */
+export function useStateCounts(account: AccountScope, enabled = true): MailStateCounts | null {
+  return useStates(account, enabled).data?.counts ?? null;
 }

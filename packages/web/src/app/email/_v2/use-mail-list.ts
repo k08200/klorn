@@ -14,6 +14,7 @@ import type {
   EmailThreadListResponse,
   EmailThreadRow,
   InboxesResponse,
+  SentMatter,
 } from "@klorn/contract";
 import {
   type InfiniteData,
@@ -21,7 +22,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { withConversations } from "../../../components/mail/mail-v3-model";
 import { operatorSearchPath } from "../../../components/mail/search-model";
 import { apiFetch } from "../../../lib/api";
@@ -29,11 +30,14 @@ import { currentCounts, LANE_COUNTS_RETRY } from "../../../lib/lane-counts-query
 import { queryKeys } from "../../../lib/query-keys";
 import { captureClientError } from "../../../lib/sentry";
 import { type AccountOption, accountOptions, type ListView, listRequestPath } from "./model";
+import { useStates } from "./use-state-counts";
 
 /** Matches the API's page size; a full page means there may be another. */
 const PAGE_SIZE = 50;
 /** Safety net behind the WebSocket: refetch while the tab is visible. */
 const LIST_POLL_MS = 30_000;
+/** A list read together with its numbers is not read again for them. */
+const SAME_READ_MS = 5_000;
 const COUNTS_STALE_MS = 30_000;
 const INBOXES_STALE_MS = 5 * 60 * 1000;
 
@@ -47,6 +51,7 @@ interface ListPage {
   page: number;
   /** MAIL_V3 search: operators the server did not understand. */
   searchIgnored: string[];
+  sent?: SentMatter[];
 }
 
 type ListData = InfiniteData<ListPage, number>;
@@ -54,6 +59,7 @@ type ListData = InfiniteData<ListPage, number>;
 const NO_PAGES: ListPage[] = [];
 const NO_INBOXES: InboxesResponse["inboxes"] = [];
 const NO_IGNORED: string[] = [];
+const NO_SENT: SentMatter[] = [];
 
 /** Under `queryKeys.email.all`, so every existing invalidation reaches v2 too. */
 const v2Keys = {
@@ -103,6 +109,7 @@ async function fetchPage(
       total: data.total,
       page,
       searchIgnored: data.searchIgnored ?? NO_IGNORED,
+      sent: data.sent,
     };
   } catch (err) {
     captureClientError(err, { scope: "email.v2.load", lane: view.lane, page });
@@ -158,12 +165,26 @@ export function useMailList(
   const listQuery = useInfiniteQuery({
     queryKey: key,
     enabled: !waiting,
-    refetchInterval: LIST_POLL_MS,
+    // With the states the numbers are asked for, and the list only when they say so.
+    refetchInterval: state === undefined ? LIST_POLL_MS : false,
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
       fetchPage({ lane, account, filter, search, state }, pageParam, conversations, operators),
     getNextPageParam: (last) => (last.page * PAGE_SIZE < last.total ? last.page + 1 : undefined),
   });
+
+  const states = useStates(account, state !== undefined, LIST_POLL_MS);
+  const version = states.data?.version;
+  const seen = useRef<string | undefined>(undefined);
+  const { refetch, dataUpdatedAt, isFetching } = listQuery;
+  const listBehind = !isFetching && dataUpdatedAt < states.dataUpdatedAt - SAME_READ_MS;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new version is the one signal
+  useEffect(() => {
+    if (version === undefined || version === seen.current) return;
+    const first = seen.current === undefined;
+    seen.current = version;
+    if (!first && listBehind) void refetch();
+  }, [version]);
 
   // New mail is announced over the WebSocket (NotificationBell bridges it to
   // this window event): refetch the list and the counts, no manual sync.
@@ -207,6 +228,8 @@ export function useMailList(
     threads: useMemo(() => pages.flatMap((page) => page.threads), [pages]),
     total: pages[pages.length - 1]?.total ?? 0,
     searchIgnored: pages[0]?.searchIgnored ?? NO_IGNORED,
+    /** Mail the user wrote first and nobody has answered (`state=waiting`). */
+    sent: pages[0]?.sent ?? NO_SENT,
     isDemo: pages[0]?.source === "demo",
     needsConnection: pages[0]?.needsConnection === true,
     loading: waiting || listQuery.isLoading,

@@ -508,6 +508,7 @@ export function ReaderV2(props: ReaderV2Props) {
               clock={{ now: new Date(), timeZone }}
               blockedReason={actions.isDemo ? t("keys.reason.demo") : null}
               onMove={states.move}
+              onNotThis={() => void states.mover.notThis(current.id)}
             />
           )}
           {matter?.state === "mine" && !actions.isDemo && current.canReply !== false && (
