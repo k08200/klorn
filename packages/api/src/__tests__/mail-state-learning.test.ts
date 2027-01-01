@@ -149,6 +149,7 @@ describe("what is kept and said", () => {
     }
     expect(learnedLine("s79", "ko")).toBeNull();
     expect(kindOf("s79")).toBe("s79");
+    expect(kindOf("unread")).toBe("unsure");
   });
 
   it("reads the signs in Korean, English and Chinese", () => {

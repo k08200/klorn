@@ -92,8 +92,9 @@ export async function withLearned(
   settled: Settled,
 ): Promise<Settled> {
   const address = mail.fromAddress;
-  if (!address || !teaches(settled.reason) || settled.ring) return settled;
-  const lessons = await lessonsOf(userId, settled.reason);
+  const kind = kindOf(settled.reason);
+  if (!address || !teaches(kind) || settled.ring) return settled;
+  const lessons = await lessonsOf(userId, kind);
   if (lessons.length === 0) return settled;
   const [signs, matter] = await Promise.all([
     signsOfMail(userId, address, mail),
@@ -102,7 +103,7 @@ export async function withLearned(
   const learned = learnedFor(
     {
       address,
-      kind: settled.reason,
+      kind,
       state: settled.state,
       signs,
       senderCheck: mail.senderCheck,
@@ -114,7 +115,7 @@ export async function withLearned(
     Date.now(),
   );
   if (!learned) return settled;
-  return { state: learned.state, reason: learnedReason(learned, settled.reason), ring: false };
+  return { state: learned.state, reason: learnedReason(learned, kind), ring: false };
 }
 
 export interface LearnedThing {
@@ -215,7 +216,7 @@ export async function questionsToAsk(
     where: {
       userId,
       state: "mine",
-      reason: "unsure",
+      reason: { in: ["unsure", "unread"] },
       pending: false,
       movedTo: null,
       laterUntil: null,

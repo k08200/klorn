@@ -1326,6 +1326,10 @@ export const FOUR_STATES_FLAGS = [FOUR_STATES_FLAG] as const;
 export function fourStatesOpenTo(userId: string): boolean {
   return featureOpenTo(userId, FOUR_STATES_FLAGS);
 }
+/** For everyone, so the pages before sign-in show them too. */
+export function fourStatesForAll(): boolean {
+  return flagMode(FOUR_STATES_FLAG) === "on";
+}
 export function fourStatesLive(): boolean {
   return flagMode(FOUR_STATES_FLAG) !== "off";
 }

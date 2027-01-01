@@ -1073,7 +1073,9 @@ function EmailDetailView() {
   );
   const stateMove = useStateMove({ apply: showMove, onError: setError, onSettled: refreshList });
   const moveToState = (state: MailState) => {
-    if (email) stateMove.move([{ id: email.id, subject: email.subject ?? "" }], state);
+    if (!email) return;
+    const kept = reader.context?.mailState?.state === state;
+    stateMove.move([{ id: email.id, subject: email.subject ?? "" }], state, kept);
   };
   const isDemoMail = Boolean(email?.id.startsWith("demo-"));
   useDetailTriage({
@@ -1119,7 +1121,9 @@ function EmailDetailView() {
     open: openInReader,
     back: () => leave("/email"),
     archive: () => (states ? moveToState("done") : void doneFromV2Reader()),
-    states: states ? { undo: stateMove.notice ? () => void stateMove.undo() : null } : undefined,
+    states: states
+      ? { undo: stateMove.notice ? () => void stateMove.undo() : null, move: moveToState }
+      : undefined,
     forward: reader.account?.needsReconnect ? null : forward.open,
     laneMove,
     undoLastAction: undoNotice ? () => void undoLastAction() : null,

@@ -13,8 +13,10 @@ import { storedAttribution } from "./attribution";
 import { forgetHome, homePath, LEGACY_HOME, rememberHome, signInDestination } from "./home";
 import { browserSessionStorage, hasPendingHandle } from "./link-complete";
 import { clearSensitiveStorage, revokeServerSession } from "./logout-cleanup";
+import { fourStatesOn } from "./mail-state";
 import { isNativePlatform } from "./native/capacitor";
 import { socialSignInDestination, takeSocialNext } from "./social-sign-in";
+import { setUserStateWords } from "./state-words";
 import type { TimeZoneMode } from "./time-zone";
 import { useTimeZoneAutoSync } from "./time-zone-sync";
 import { trackAppOpenOnce } from "./track";
@@ -513,6 +515,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser((current) => (current ? { ...current, timezone: zone, timezoneMode: mode } : current));
   }, []);
   useTimeZoneAutoSync(user, applyTimeZone);
+
+  useEffect(() => {
+    setUserStateWords(user ? fourStatesOn(user) : null);
+  }, [user]);
 
   return (
     <AuthContext.Provider

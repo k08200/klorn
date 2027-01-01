@@ -8,9 +8,15 @@
  * reason while the mail has no lane yet.
  */
 
-import type { LiveTier } from "@klorn/contract";
-import { type HotkeyHandler, LANE_HOTKEY_ORDER, laneHotkeyId } from "../../../../lib/hotkeys";
+import type { LiveTier, MailState } from "@klorn/contract";
+import {
+  type HotkeyHandler,
+  LANE_HOTKEY_ORDER,
+  laneHotkeyId,
+  stateHotkeyId,
+} from "../../../../lib/hotkeys";
 import { useT } from "../../../../lib/i18n";
+import { MAIL_STATES } from "../../../../lib/mail-state";
 import { useHotkeys } from "../../../../lib/use-hotkeys";
 import type { useLaneMove } from "../../use-lane-move";
 import { focusReplyEntry } from "../use-detail-triage";
@@ -30,8 +36,8 @@ interface UseReaderTriageOptions {
   /** Opens Forward; null when this mail cannot be forwarded (the key is then not mounted). */
   forward: (() => void) | null;
   laneMove: ReturnType<typeof useLaneMove>;
-  /** FOUR_STATES_ENABLED: the lanes are not shown, so their keys are not mounted. */
-  states?: { undo: (() => void) | null };
+  /** FOUR_STATES_ENABLED: 1–4 move the mail to a state, and no key to a lane is mounted. */
+  states?: { undo: (() => void) | null; move: (state: MailState) => void };
   /** The reader's own undo (after archive / delete), when its notice is up. */
   undoLastAction: (() => void) | null;
   /**
@@ -59,6 +65,14 @@ export function useReaderTriage(options: UseReaderTriageOptions): void {
         disabledReason: () =>
           options.blockedReason ?? (tier ? null : t("keys.reason.notClassified")),
       },
+    ]),
+  );
+
+  const { states } = options;
+  const stateHandlers = Object.fromEntries(
+    (states ? MAIL_STATES : []).map((state): [string, HotkeyHandler] => [
+      stateHotkeyId(state),
+      { run: () => states?.move(state), disabledReason: () => options.blockedReason },
     ]),
   );
 
@@ -93,7 +107,7 @@ export function useReaderTriage(options: UseReaderTriageOptions): void {
             ? null
             : t("keys.reason.nothingToUndo"),
       },
-      ...(options.states ? {} : laneHandlers),
+      ...(states ? stateHandlers : laneHandlers),
       ...extraHandlers,
     },
     mounted,

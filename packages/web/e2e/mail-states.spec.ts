@@ -186,3 +186,71 @@ test("a mail in doubt warns first and has no reply ready", async ({ page }) => {
   await expect(page.getByTestId("prepared-reply")).toHaveCount(0);
   await shot(page, "states-open-caution-390");
 });
+
+test("a mail Klorn could not decide asks once, with the four states as buttons", async ({
+  page,
+}) => {
+  await openMail(page, "doubt");
+  const card = page.getByTestId("state-card");
+  const question = card.getByRole("group", { name: "이 메일은 어디에 두면 될까요?" });
+  await expect(question.getByRole("button")).toHaveText(["내 일", "기다림", "보기만", "끝"]);
+  for (const button of await question.getByRole("button").all()) {
+    expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  await shot(page, "states-open-ask-390");
+  await question.getByRole("button", { name: "내 일" }).click();
+  await expect(page.getByText("그대로 두었어요")).toBeVisible();
+  await expect(question).toHaveCount(0);
+  await page.getByRole("button", { name: "되돌리기" }).click();
+  await expect(question).toBeVisible();
+});
+
+test.describe("Home", () => {
+  const home = (page: Page, width = 390, lang: Lang = "ko", theme: Theme = "light") =>
+    open(page, { width, height: 844, lang, theme, path: "/today", ready: "people-home" });
+
+  test("says the number of Mail, with its first rows and the day under them", async ({ page }) => {
+    await home(page);
+    await expect(page.getByTestId("people-headline")).toContainText("내 일 4개 있어요");
+    await expect(page.getByRole("heading", { name: "내 일 4" })).toBeVisible();
+    await expect(rows(page)).toHaveCount(3);
+    await expect(rows(page).first()).toContainText("한도윤");
+    await expect(page.getByText("한강 산책").last()).toBeVisible();
+    await expect(page.locator("main").getByText("보기만 8개")).toBeVisible();
+    expect(await horizontalOverflow(page)).toBe(0);
+    await shot(page, "states-home-390");
+    await page.locator("main").getByText("보기만 8개").click();
+    await expect(state(page, /보기만/)).toBeChecked();
+  });
+
+  test("a face opens the mail on a phone, and someone waited for opens in place", async ({
+    page,
+  }) => {
+    await home(page);
+    await page.getByTestId("people-face").filter({ hasText: "이가람" }).click();
+    await expect(page.getByRole("article", { name: /이가람/ })).toBeVisible();
+    await page.locator(".sh-back").click();
+    await expect(rows(page).first()).toBeVisible();
+    await page.getByTestId("people-face").filter({ hasText: "서지안" }).click();
+    await expect(page).toHaveURL(/\/email\/lunch/, { timeout: 20_000 });
+  });
+
+  test("in a wide window the day stands beside the open mail", async ({ page }) => {
+    await home(page, 1280);
+    await expect(page.locator(".ph-letter-subject")).toHaveText("사무실 열쇠 돌려받기");
+    await expect(page.locator(".sh-day")).toContainText("가족 저녁");
+    await expect(page.getByText(/Queue|QUEUE|시간 날 때/)).toHaveCount(0);
+    await shot(page, "states-home-1280");
+  });
+
+  for (const lang of ["en", "zh"] as const) {
+    for (const width of [360, 390]) {
+      test(`nothing is cut at ${width} in ${lang}`, async ({ page }) => {
+        await home(page, width, lang, "dark");
+        await expect(rows(page)).toHaveCount(3);
+        expect(await horizontalOverflow(page)).toBe(0);
+        await shot(page, `states-home-${width}-${lang}-dark`);
+      });
+    }
+  }
+});

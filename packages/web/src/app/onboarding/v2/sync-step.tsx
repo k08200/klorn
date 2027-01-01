@@ -16,6 +16,7 @@ import { SourceBadge } from "../../../components/ui/source-badge";
 import { useAuth } from "../../../lib/auth";
 import type { ConnectedAccount } from "../../../lib/connected-accounts";
 import { useT } from "../../../lib/i18n";
+import { fourStatesOn } from "../../../lib/mail-state";
 import { sourceGlyph } from "../../../lib/source-provider";
 import { CORE_TIERS } from "../../../lib/tiers";
 import {
@@ -59,7 +60,7 @@ interface SyncStepProps {
 
 export function SyncStep({ accounts, onContinue, onFixAccount }: SyncStepProps) {
   const { t, locale } = useT();
-  const { retryInitSync } = useAuth();
+  const { retryInitSync, user } = useAuth();
   const progress = useSyncProgress(accounts);
   const rows = progress.accounts.map((entry) => entry.row);
   const settled = syncSettled(rows);
@@ -105,7 +106,9 @@ export function SyncStep({ accounts, onContinue, onFixAccount }: SyncStepProps) 
         ))}
       </ul>
 
-      {progress.lanes && <LaneTotals lanes={progress.lanes} format={(v) => number.format(v)} />}
+      {progress.lanes && !fourStatesOn(user) && (
+        <LaneTotals lanes={progress.lanes} format={(v) => number.format(v)} />
+      )}
 
       <div className="mt-8 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-3">
         {!settled && !waited && (

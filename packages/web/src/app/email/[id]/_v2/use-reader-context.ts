@@ -116,7 +116,14 @@ export function useReaderContext(
       void queryClient.cancelQueries({ queryKey: key }, { revert: false });
       const before = queryClient.getQueryData<EmailReaderContextResponse>(key);
       if (before?.mailState) {
-        const mailState = { ...before.mailState, state, why: null, quote: null, dueAt: null };
+        const mailState = {
+          ...before.mailState,
+          state,
+          why: null,
+          quote: null,
+          dueAt: null,
+          ask: undefined,
+        };
         queryClient.setQueryData(key, { ...before, mailState });
       }
       return () => queryClient.setQueryData(key, before);

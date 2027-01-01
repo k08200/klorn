@@ -20,7 +20,11 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { usdToFractionalCents } from "../billing/cents.js";
-import { DEMO_DAILY_BUDGET_CENTS, PLAYGROUND_NO_KEY_DEMO_ENABLED } from "../config.js";
+import {
+  DEMO_DAILY_BUDGET_CENTS,
+  fourStatesForAll,
+  PLAYGROUND_NO_KEY_DEMO_ENABLED,
+} from "../config.js";
 import { judgeEmail } from "../judge/poc-judge.js";
 import { TIERS } from "../judge/tiers.js";
 import { judgeV3LivePolicyVersion } from "../judge/v3/flags.js";
@@ -34,9 +38,11 @@ import type { SortFailure, VisitorModel } from "../judge/v3/playground-own-key.j
 import { asksDeadline } from "../judge/v3/policy.js";
 import { JUDGE_MODEL } from "../llm/openai.js";
 import { logLlmFailure } from "../llm/report-llm-failure.js";
+import { readPlaygroundState } from "../mail-state/playground.js";
 import type { ProviderCredentials } from "../providers/index.js";
 import { clientAddressBucket } from "../security/client-address.js";
 import { redactCredentials } from "../security/credential-redaction.js";
+import { SHIPPED_LANGUAGES } from "../shipped-languages.js";
 import { countPlaygroundTry, playgroundOutcome } from "./playground-daily-count.js";
 import {
   _resetDemoBudget,
@@ -107,18 +113,28 @@ export const classifyBodySchema = {
     // The browser's IANA zone, so "by 5pm" means the visitor's 5pm. Read only
     // by the facts path, which falls back to UTC (and says so) for a bad one.
     timeZone: { type: "string", maxLength: 200 },
+    // The language of the reason, under the four states only.
+    language: { type: "string", enum: [...SHIPPED_LANGUAGES] },
   },
 } as const;
+
+const STATES = ["mine", "waiting", "see", "done"] as const;
 
 const feedbackBodySchema = {
   type: "object",
   additionalProperties: false,
-  required: ["predictedTier", "correctTier"],
+  // One of the two pairs: a lane, or a state (FOUR_STATES_ENABLED).
+  anyOf: [
+    { required: ["predictedTier", "correctTier"] },
+    { required: ["predictedState", "correctState"] },
+  ],
   properties: {
     // Content is accepted but only its length is recorded — never the text.
     subject: { type: "string", maxLength: 998 },
     predictedTier: { type: "string", enum: [...TIERS] },
     correctTier: { type: "string", enum: [...TIERS] },
+    predictedState: { type: "string", enum: [...STATES] },
+    correctState: { type: "string", enum: [...STATES] },
     model: { type: "string", maxLength: 120 },
     source: { type: "string", maxLength: 40 },
   },
@@ -144,12 +160,15 @@ interface ClassifyBody {
   apiKey?: string;
   model?: string;
   timeZone?: string;
+  language?: string;
 }
 
 interface FeedbackBody {
   subject?: string;
-  predictedTier: string;
-  correctTier: string;
+  predictedTier?: string;
+  correctTier?: string;
+  predictedState?: string;
+  correctState?: string;
   model?: string;
   source?: string;
 }
@@ -198,6 +217,10 @@ function demoFactsReserve(deadlineQuestion: boolean): number {
     ? usdToFractionalCents(DEMO_FACTS_CALL_EST_USD * playgroundFactsMaxCalls(true))
     : DEMO_FACTS_COST_FRACTIONAL_CENTS;
 }
+// One state reading at its worst (mail-state/prompt.ts): ~4,500 tokens of standard, written to
+// the cache at $0.125, ~6,000 of a 4,000-char Korean or Chinese mail, and the full
+// 1,500-token answer ≈ $0.0019. One call, never repeated.
+const DEMO_STATE_COST_FRACTIONAL_CENTS = usdToFractionalCents(0.002);
 // Wall 1's ledger, bounded (playground-demo-ledger.ts): previous-day entries
 // expire, and at the cap the least recently seen 1% are dropped. The cap
 // (50,000, ~10.6 MB measured) is 40x the 1,250 calls a day the default budget
@@ -255,6 +278,21 @@ async function replyWithFacts(
   });
 }
 
+/** The demo on the four states. No answer → 502, never a guess. */
+async function replyWithState(reply: FastifyReply, body: ClassifyBody) {
+  const { verdict, failure } = await readPlaygroundState(factsInput(body), {
+    language: body.language,
+  });
+  if (verdict) return reply.code(200).send(verdict);
+  if (failure?.kind === "provider") {
+    logLlmFailure("[PLAYGROUND_DEMO] state reading failed", failure.error);
+  }
+  return reply.code(502).send({
+    error: "The demo model didn't run — try again in a minute, or use your own API key.",
+    byokAvailable: true,
+  });
+}
+
 async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, body: ClassifyBody) {
   if (!PLAYGROUND_NO_KEY_DEMO_ENABLED) {
     // Feature dark (the default): behave as the old key-required playground.
@@ -268,12 +306,17 @@ async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, bod
   if (!takeDemoIpSlot(clientAddressBucket(request))) {
     return reply.code(429).send({ error: "demo_rate_limited", byokAvailable: true });
   }
-  const useFacts = isPlaygroundFactsEnabled();
+  const states = fourStatesForAll();
+  const useFacts = !states && isPlaygroundFactsEnabled();
   // Read once per sort: the reserve and the sort must agree on the extra call.
   const deadlineQuestion = useFacts && asksDeadline(judgeV3LivePolicyVersion());
   // Defense 2 — pre-charge one sort against what the day has spent, restarts included.
   const chargedDay = takeDemoBudget(
-    useFacts ? demoFactsReserve(deadlineQuestion) : DEMO_CLASSIFY_COST_FRACTIONAL_CENTS,
+    states
+      ? DEMO_STATE_COST_FRACTIONAL_CENTS
+      : useFacts
+        ? demoFactsReserve(deadlineQuestion)
+        : DEMO_CLASSIFY_COST_FRACTIONAL_CENTS,
     DEMO_DAILY_BUDGET_CENTS,
   );
   if (!chargedDay) {
@@ -281,6 +324,7 @@ async function handleNoKeyDemo(request: FastifyRequest, reply: FastifyReply, bod
   }
 
   try {
+    if (states) return await replyWithState(reply, body);
     if (useFacts) return await replyWithFacts(reply, body, chargedDay, deadlineQuestion);
 
     const result = await judgeEmail(
@@ -376,16 +420,18 @@ function takeOwnKeyPlace(client: string): (() => void) | null {
   };
 }
 
-/** The visitor's key and model through the same facts, policy and question as the key-free sort. */
+/** The visitor's key and model through the same reading, or the same facts, policy and question as the key-free sort. */
 async function replyWithOwnKeyFacts(
   reply: FastifyReply,
   body: ClassifyBody,
   visitor: VisitorModel,
 ) {
-  const { verdict, failure } = await judgePlaygroundFacts(factsInput(body), {
-    deadlineQuestion: asksDeadline(judgeV3LivePolicyVersion()),
-    visitor,
-  });
+  const { verdict, failure } = fourStatesForAll()
+    ? await readPlaygroundState(factsInput(body), { language: body.language, visitor })
+    : await judgePlaygroundFacts(factsInput(body), {
+        deadlineQuestion: asksDeadline(judgeV3LivePolicyVersion()),
+        visitor,
+      });
   if (verdict) return reply.code(200).send(verdict);
   const { status, body: answer } = ownKeyFailure(failure, visitor.model);
   return reply.code(status).send(answer);
@@ -437,7 +483,7 @@ export function playgroundRoutes(app: FastifyInstance) {
       let llmError: string | undefined;
 
       try {
-        if (isPlaygroundFactsEnabled()) {
+        if (fourStatesForAll() || isPlaygroundFactsEnabled()) {
           const model = body.model ?? JUDGE_MODEL;
           const leave = takeOwnKeyPlace(clientAddressBucket(request));
           if (!leave) return reply.code(429).send({ error: "own_key_busy" });
@@ -518,7 +564,8 @@ export function playgroundRoutes(app: FastifyInstance) {
       const fbModel = sanitizeForLog(body.model ?? "?");
       const fbSource = sanitizeForLog(body.source ?? "?");
       console.log(
-        `[PLAYGROUND_FEEDBACK] predicted=${body.predictedTier} correct=${body.correctTier} ` +
+        `[PLAYGROUND_FEEDBACK] predicted=${body.predictedState ?? body.predictedTier} ` +
+          `correct=${body.correctState ?? body.correctTier} ` +
           `model=${fbModel} source=${fbSource} subjectLen=${body.subject?.length ?? 0}`,
       );
       return reply.code(200).send({ ok: true });

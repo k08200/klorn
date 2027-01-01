@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { MAIL_HREF, preselectMailLane } from "../../app/today/mail-link";
+import { ALL_ACCOUNTS } from "../../app/email/_v2/model";
+import { useStateCounts } from "../../app/email/_v2/use-state-counts";
+import { MAIL_HREF, preselectMailLane, preselectMailState } from "../../app/today/mail-link";
 import { eventPhase, orderEvents } from "../../app/today/model";
 import { useLaneMail, useTodayEvents } from "../../app/today/use-today-data";
+import { useAuth } from "../../lib/auth";
 import { TODAY_HOME } from "../../lib/home";
 import { useT } from "../../lib/i18n";
+import { fourStatesOn, STATE_NAME_KEY } from "../../lib/mail-state";
 import {
   type HomePerson,
   headline,
@@ -20,12 +24,37 @@ import {
   whenWords,
 } from "../../lib/people-home";
 import { ACCOUNTS_SETTINGS_HREF, PHONE_QUERY } from "../../lib/shell-v3";
+import { useMediaQuery } from "../../lib/use-media-query";
 import { Icon, Icons } from "../icons";
 import { Face } from "./face";
 import { type PeopleState, usePeopleHome } from "./people-context";
 
 /** Faces before "N more", which opens the rest in place. */
 const FACES = { waiting: 4, awaited: 2 } as const;
+
+/**
+ * The number Mail shows for what is mine, and the badge: one number everywhere. Nothing is
+ * said to be missing while mail still waits to be read.
+ */
+function statesHeadline(
+  { needsYouCount, loading, failed, incomplete, others }: PeopleState,
+  unsorted: number,
+) {
+  const count = `${needsYouCount ?? 0}`;
+  if (loading) return { key: "peopleHome.headline.loading", count, topic: undefined };
+  if (failed || incomplete || needsYouCount === null) {
+    return { key: "peopleHome.headline.unknown", count, topic: undefined };
+  }
+  const checks = others.approvals + others.accounts;
+  if (needsYouCount === 0 && checks > 0) {
+    return { key: "peopleHome.headline.check", count: `${checks}`, topic: undefined };
+  }
+  if (needsYouCount === 0 && unsorted > 0) {
+    return { key: "state.home.sorting", count: `${unsorted}`, topic: undefined };
+  }
+  const key = needsYouCount === 0 ? "none" : needsYouCount === 1 ? "one" : "many";
+  return { key: `state.home.${key}`, count, topic: undefined };
+}
 
 /** The open person stays on the strip even when they are past the last face. */
 function facesOf<P extends HomePerson>(people: readonly P[], limit: number, openKey?: string): P[] {
@@ -153,7 +182,9 @@ function Tiles({ people, compact }: { people: PeopleState; compact: boolean }) {
   const { t, locale } = useT();
   const { clock, deadlines, others } = people;
   const calendar = useTodayEvents(clock.now, clock.timeZone, true);
-  const queue = useLaneMail("QUEUE", true);
+  const states = fourStatesOn(useAuth().user);
+  const queue = useLaneMail("QUEUE", !states);
+  const see = useStateCounts(ALL_ACCOUNTS, states)?.see ?? 0;
   const next = orderEvents(calendar.events).find((event) => {
     const phase = eventPhase(event, clock.now);
     return phase === "now" || phase === "upcoming";
@@ -172,7 +203,7 @@ function Tiles({ people, compact }: { people: PeopleState; compact: boolean }) {
       locale,
       clock,
     );
-  const queued = queue.loading || queue.failed ? 0 : queue.total;
+  const queued = states ? see : queue.loading || queue.failed ? 0 : queue.total;
   return (
     <>
       {others.approvals > 0 && (
@@ -221,7 +252,7 @@ function Tiles({ people, compact }: { people: PeopleState; compact: boolean }) {
       )}
       {queued > 0 && (
         <Tile
-          group={t("lane.name.QUEUE")}
+          group={t(states ? STATE_NAME_KEY.see : "lane.name.QUEUE")}
           tile={
             <span className="ph-pile">
               <span />
@@ -229,10 +260,10 @@ function Tiles({ people, compact }: { people: PeopleState; compact: boolean }) {
               <span />
             </span>
           }
-          title={t("peopleHome.queue", { count: String(queued) })}
-          note={t("peopleHome.queue.note")}
+          title={t(states ? "state.home.pile" : "peopleHome.queue", { count: String(queued) })}
+          note={states ? null : t("peopleHome.queue.note")}
           href={MAIL_HREF}
-          onClick={() => preselectMailLane("QUEUE")}
+          onClick={() => (states ? preselectMailState("see") : preselectMailLane("QUEUE"))}
         />
       )}
     </>
@@ -258,7 +289,11 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
     faces?.[FACES.waiting - 1]?.focus();
   }, [all]);
   const ready = people !== null;
-  const openKey = compact ? undefined : people?.selected?.key;
+  const states = fourStatesOn(useAuth().user);
+  const phone = useMediaQuery(PHONE_QUERY);
+  const shown = states && phone ? people?.wantsAnswers : !compact;
+  const unsorted = useStateCounts(ALL_ACCOUNTS, states)?.unsorted ?? 0;
+  const openKey = shown ? people?.selected?.key : undefined;
 
   // The sheet's pointer sits under the open face, wherever the strip scrolled it.
   // biome-ignore lint/correctness/useExhaustiveDependencies: openKey and the lists move the open face
@@ -312,12 +347,20 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
 
   if (!people) return null;
   const { waiting, awaited, clock, others } = people;
-  const title = headline(
-    { ...people, people: waiting, others: others.approvals + others.accounts },
-    clock,
-    locale,
-  );
+  const title = states
+    ? statesHeadline(people, unsorted)
+    : headline(
+        { ...people, people: waiting, others: others.approvals + others.accounts },
+        clock,
+        locale,
+      );
   const open = (key: string) => {
+    // On a phone a matter opens as it does from Mail's list.
+    const person = states && phone ? waiting.find((one) => one.key === key) : undefined;
+    if (person) {
+      router.push(`/email/${encodeURIComponent(person.mails[0].emailId)}?state=mine`);
+      return;
+    }
     people.select(key);
     if (pathname !== TODAY_HOME) router.push(TODAY_HOME);
   };
@@ -357,7 +400,11 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
   const hidden = waiting.length - room;
 
   return (
-    <div className="ph-crowd" data-compact={compact || undefined}>
+    <div
+      className="ph-crowd"
+      data-compact={compact || undefined}
+      data-empty={(states && waiting.length + awaited.length === 0) || undefined}
+    >
       <p className="ph-headline" data-testid="people-headline">
         <span className="ph-headline-lead">{t(`${title.key}.lead`)}</span>{" "}
         <span>{t(title.key, { count: title.count, topic: title.topic ?? "" })}</span>
@@ -368,7 +415,13 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
           {waiting.length > 0 && (
             <div className="ph-group">
               <p className="ph-group-label">
-                {t(needsDeed(waiting) ? "peopleHome.group.turn" : "peopleHome.group.waiting")}
+                {t(
+                  states
+                    ? STATE_NAME_KEY.mine
+                    : needsDeed(waiting)
+                      ? "peopleHome.group.turn"
+                      : "peopleHome.group.waiting",
+                )}
               </p>
               <ul className="ph-faces">
                 {facesOf(waiting, room, openKey).map(waitingFace)}
@@ -396,7 +449,9 @@ export function PeopleStrip({ compact }: { compact: boolean }) {
           )}
           {awaited.length > 0 && (
             <div className="ph-group">
-              <p className="ph-group-label">{t("peopleHome.group.awaited")}</p>
+              <p className="ph-group-label">
+                {t(states ? STATE_NAME_KEY.waiting : "peopleHome.group.awaited")}
+              </p>
               <ul className="ph-faces">
                 {facesOf(awaited, FACES.awaited, openKey).map(awaitedFace)}
               </ul>

@@ -51,6 +51,7 @@ import {
   calendarV2OpenTo,
   chatMailActionsOpenTo,
   couponKeepOpenTo,
+  fourStatesForAll,
   fourStatesOpenTo,
   INIT_SYNC_EMAIL_COUNT,
   kakaoImportOpenTo,
@@ -488,7 +489,7 @@ export function authRoutes(app: FastifyInstance) {
       ...(appleLoginEnabled() ? [{ id: "apple" }] : []),
       ...(naverLoginEnabled() ? [{ id: "naver" }] : []),
     ];
-    return { providers };
+    return { providers, ...(fourStatesForAll() && { fourStates: true as const }) };
   });
 
   // POST /api/auth/register — Create account

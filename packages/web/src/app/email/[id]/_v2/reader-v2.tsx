@@ -283,7 +283,7 @@ function Notices({ laneMove, states, undo, busy, keyboardTriage }: ReaderV2Props
     return (
       <UndoBar
         raised
-        title={t(STATE_MOVED_KEY[moved.notice.state])}
+        title={t(moved.notice.kept ? "state.review.kept" : STATE_MOVED_KEY[moved.notice.state])}
         detail={moved.notice.subject ?? undefined}
         undoLabel={t("state.undo")}
         busy={moved.busy}

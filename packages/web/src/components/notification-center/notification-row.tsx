@@ -10,7 +10,9 @@
  * be model output and is never parsed as HTML or markdown.
  */
 
+import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
+import { fourStatesOn } from "../../lib/mail-state";
 import {
   type CenterNotification,
   isAgentTitle,
@@ -146,8 +148,10 @@ function RowActions(props: NotificationRowProps) {
 
 function MetaLine({ n, lazy }: { n: CenterNotification; lazy?: string | null }) {
   const { t } = useT();
+  const { user } = useAuth();
   const laneName = useLaneName();
-  const lane = rowLane(n.lane);
+  // With the four states a notice stands for itself: its reason says why it came.
+  const lane = fourStatesOn(user) ? null : rowLane(n.lane);
   const where = lazy ?? null;
   if (!lane && !where) return null;
   return (

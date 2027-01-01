@@ -5,6 +5,7 @@ import { Suspense, useEffect } from "react";
 import { useRefreshOnNewMail } from "../../app/today/use-today-data";
 import { useAuth } from "../../lib/auth";
 import { useT } from "../../lib/i18n";
+import { fourStatesOn } from "../../lib/mail-state";
 import { AiAllowanceBanner } from "../ai-allowance-banner";
 import { AlertHealthBanner } from "../alert-health-banner";
 import { UndoSendToast } from "../mail/undo-send-toast";
@@ -17,6 +18,7 @@ import { MailSheet } from "./mail-sheet";
 import { usePeopleHome } from "./people-context";
 import { QuietSheet } from "./quiet-sheet";
 import { useReportScam } from "./report-scam";
+import { StatesHome } from "./states-home";
 import { UnsentMail } from "./unsent-mail";
 import { WaitingSheet } from "./waiting-sheet";
 
@@ -45,7 +47,7 @@ function OpenAwaited() {
  */
 export function PeopleHome() {
   const { t } = useT();
-  const { hasMailSource } = useAuth();
+  const { hasMailSource, user } = useAuth();
   const router = useRouter();
   const people = usePeopleHome();
   const scam = useReportScam(people);
@@ -66,6 +68,7 @@ export function PeopleHome() {
     );
   }
   const { selected } = people;
+  const states = fourStatesOn(user);
   return (
     <div className="ph-home" data-testid="people-home">
       <Suspense fallback={null}>
@@ -79,9 +82,14 @@ export function PeopleHome() {
         <MailTidyNotice summary quiet />
         {scam.notice}
       </div>
-      {selected?.side === "me" && <MailSheet key={selected.key} person={selected} scam={scam} />}
-      {selected?.side === "them" && <WaitingSheet key={selected.key} person={selected} />}
-      {!selected && <QuietSheet people={people} />}
+      {states && <StatesHome people={people} scam={scam} />}
+      {!states && selected?.side === "me" && (
+        <MailSheet key={selected.key} person={selected} scam={scam} />
+      )}
+      {!states && selected?.side === "them" && (
+        <WaitingSheet key={selected.key} person={selected} />
+      )}
+      {!states && !selected && <QuietSheet people={people} />}
       <BillRows />
       <CouponRows />
       <UndoSendToast />

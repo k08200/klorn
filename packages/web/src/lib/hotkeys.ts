@@ -19,6 +19,7 @@
  *    modal.
  */
 
+import { MAIL_STATES } from "./mail-state";
 import { CORE_TIERS } from "./tiers";
 
 /**
@@ -49,6 +50,8 @@ export interface HotkeyContext {
    * Today, and `g a` means Assistant instead of the decision queue.
    */
   unifiedHome?: boolean;
+  /** FOUR_STATES_ENABLED for this person: 1–4 move between the states, no key to a lane. */
+  states?: boolean;
 }
 
 export interface HotkeyDef {
@@ -121,15 +124,40 @@ export const LANE_HOTKEY_ORDER = CORE_TIERS;
 
 export const laneHotkeyId = (lane: (typeof LANE_HOTKEY_ORDER)[number]) => `lane.${lane}`;
 
+/** An entry that exists on only one side of FOUR_STATES_ENABLED. */
+const sorting = (def: DefInput, states: boolean): HotkeyDef => {
+  const base = triage(def);
+  return { ...base, enabled: (ctx) => base.enabled(ctx) && (ctx.states === true) === states };
+};
+
+export const stateHotkeyId = (state: (typeof MAIL_STATES)[number]) => `state.${state}`;
+
+const stateDefs: HotkeyDef[] = MAIL_STATES.map((state, index) =>
+  sorting(
+    {
+      id: stateHotkeyId(state),
+      keys: String(index + 1),
+      scopes: MAIL,
+      labelKey: `keys.state.${state}`,
+      group: "lane",
+      palette: true,
+    },
+    true,
+  ),
+);
+
 const laneDefs: HotkeyDef[] = LANE_HOTKEY_ORDER.map((lane, index) =>
-  triage({
-    id: laneHotkeyId(lane),
-    keys: String(index + 1),
-    scopes: MAIL,
-    labelKey: `keys.lane.${lane}`,
-    group: "lane",
-    palette: true,
-  }),
+  sorting(
+    {
+      id: laneHotkeyId(lane),
+      keys: String(index + 1),
+      scopes: MAIL,
+      labelKey: `keys.lane.${lane}`,
+      group: "lane",
+      palette: true,
+    },
+    false,
+  ),
 );
 
 export const HOTKEYS: readonly HotkeyDef[] = [
@@ -261,24 +289,31 @@ export const HOTKEYS: readonly HotkeyDef[] = [
   }),
 
   ...laneDefs,
+  ...stateDefs,
 
   // `[` / `]` move the lane FILTER (the switcher), not the mail (MAIL_V3,
   // mail.md §7.2; platform §6.2 `lane.filter.prev/next`). Grouped under
   // navigate: the "lane" group is the five moves 1–5, never more.
-  triage({
-    id: "lane.filter.prev",
-    keys: "[",
-    scopes: LIST,
-    labelKey: "keys.laneFilter.prev",
-    group: "navigate",
-  }),
-  triage({
-    id: "lane.filter.next",
-    keys: "]",
-    scopes: LIST,
-    labelKey: "keys.laneFilter.next",
-    group: "navigate",
-  }),
+  sorting(
+    {
+      id: "lane.filter.prev",
+      keys: "[",
+      scopes: LIST,
+      labelKey: "keys.laneFilter.prev",
+      group: "navigate",
+    },
+    false,
+  ),
+  sorting(
+    {
+      id: "lane.filter.next",
+      keys: "]",
+      scopes: LIST,
+      labelKey: "keys.laneFilter.next",
+      group: "navigate",
+    },
+    false,
+  ),
 
   // B4 (chat-assistant.md §12): hand the mail on screen to the Assistant
   // panel. No key of its own — the palette and the context menus reach it.

@@ -211,6 +211,19 @@ export function statesBox(extra?: Handler) {
       mailState: info(lines),
     }),
   );
+  /** Opened by its address only, so that the lists keep their numbers. */
+  const doubt = listMail("doubt", "지난번 그 건", {
+    from: "오세린 <serin@studio.example>",
+    senderEmail: "serin@studio.example",
+    date: at(TODAY, "09:20"),
+    tier: "QUEUE",
+    mailState: info({
+      state: "mine",
+      why: "확실하지 않아서 내 일에 뒀어요",
+      quote: "그 건은 지난번 말씀하신 대로 하겠습니다.",
+      ask: true,
+    }),
+  });
   const undo = new Map<string, () => void>();
   const stateOf = (row: Record<string, unknown>) => (row.mailState as MailStateInfo).state;
   const handler: Handler = (call) => {
@@ -226,10 +239,75 @@ export function statesBox(extra?: Handler) {
       for (const row of rows) counts[stateOf(row)] += 1;
       return { body: { counts } };
     }
+    if (call.path === "/api/today/needs-you") {
+      const items = rows
+        .filter((row) => stateOf(row) === "mine")
+        .map((row) => {
+          const { dueAt, dueTimeKnown, why } = row.mailState as MailStateInfo;
+          return {
+            id: `replyDeadline:${row.id}`,
+            kind: "replyDeadline",
+            sourceId: row.id,
+            title: row.subject,
+            why,
+            from: row.from,
+            inboxAccountId: null,
+            inboxLabel: null,
+            primaryAction: "open",
+            href: `/email/${row.id}`,
+            at: dueAt,
+            ...(dueTimeKnown === false ? { dueTimeKnown } : {}),
+            overdue: dueAt !== null && Date.parse(dueAt) < NOW.getTime(),
+          };
+        });
+      return {
+        body: {
+          items,
+          needsYouCount: items.length,
+          incomplete: [],
+          generatedAt: NOW.toISOString(),
+        },
+      };
+    }
+    if (call.path === "/api/email/waiting-on") {
+      const sent = {
+        gmailId: "sent-venue",
+        threadId: "t-venue",
+        to: "이가람 <garam@hall.example>",
+        subject: "2월 모임 장소 문의",
+        sentAt: at(YESTERDAY, "11:40"),
+        daysWaiting: 1,
+        inbox: "primary",
+      };
+      return { body: { items: [sent], total: 1 } };
+    }
+    if (call.path === "/api/email/live/sent-venue") {
+      return { body: { data: { body: "2월 첫째 주에 쓸 수 있을까요?", snippet: null } } };
+    }
+    if (call.path === "/api/calendar") {
+      const event = (id: string, title: string, start: string, end: string) => ({
+        id,
+        title,
+        startTime: at(TODAY, start),
+        endTime: at(TODAY, end),
+        allDay: false,
+        location: null,
+        meetingLink: null,
+        color: null,
+      });
+      return {
+        body: {
+          events: [
+            event("walk", "한강 산책", "13:00", "14:00"),
+            event("dinner", "가족 저녁", "18:30", "20:00"),
+          ],
+        },
+      };
+    }
     // One mail per conversation here, so no thread panel.
     if (call.path.startsWith("/api/email/thread/")) return { body: { messages: [] } };
     const part = call.path.match(/^\/api\/email\/([^/]+)(?:\/([a-z-]+))?$/);
-    const mail = part && rows.find((entry) => entry.id === part[1]);
+    const mail = part && [...rows, doubt].find((entry) => entry.id === part[1]);
     if (mail && part[2] === undefined && call.method === "GET") {
       return {
         body: {
@@ -277,7 +355,7 @@ export function statesBox(extra?: Handler) {
       };
     }
     const move = call.path.match(/^\/api\/email\/([^/]+)\/state(\/undo)?$/);
-    const row = move && rows.find((entry) => entry.id === move[1]);
+    const row = move && [...rows, doubt].find((entry) => entry.id === move[1]);
     if (!row || call.method !== "POST") return undefined;
     if (move[2]) {
       undo.get(String((call.body as { undoToken: string }).undoToken))?.();

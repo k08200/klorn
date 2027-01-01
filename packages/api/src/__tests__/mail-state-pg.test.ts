@@ -38,6 +38,7 @@ import { signToken } from "../auth.js";
 import { prisma } from "../db.js";
 import { dismissAttentionItem } from "../judge/attention-dismiss.js";
 import { backfillStates, resetBackfill } from "../mail-state/backfill.js";
+import { chatStateTools, runListMatters } from "../mail-state/chat-tool.js";
 import { noteNewMail } from "../mail-state/intake.js";
 import {
   forgetLearned,
@@ -318,6 +319,26 @@ describePg("the four states on Postgres", () => {
     expect(again.statusCode).toBe(409);
   });
 
+  it("a mail in doubt asks once, and every answer is kept with the doubt", async () => {
+    for (const state of ["mine", "see"] as const) {
+      const id = await arrives({}, JSON.stringify({ state: "done", situation: 1 }));
+      const asked = (await list("mine")).emails.find((one) => one.id === id)?.mailState;
+      expect(asked).toMatchObject({ state: "mine", ask: true });
+      const moved = await call("POST", `/${id}/state`, { state });
+      expect(moved.json().info).toMatchObject({ state, source: "user" });
+      expect(moved.json().info).not.toHaveProperty("ask");
+      expect(moved.json().undoToken).toEqual(expect.any(String));
+      const matter = await prisma.mailMatter.findFirst({ where: { userId, lastEmailId: id } });
+      expect(matter).toMatchObject({
+        movedTo: state,
+        movedReason: expect.stringMatching(/^unsure\|/),
+      });
+    }
+    const sure = await arrives({}, says(1, "mine", "tap"));
+    const row = (await list("mine")).emails.find((one) => one.id === sure)?.mailState;
+    expect(row).not.toHaveProperty("ask");
+  });
+
   it("another user's mail cannot be moved or seen", async () => {
     const other = await user();
     const id = await arrives({ owner: other }, says(1, "mine", "tap"));
@@ -495,6 +516,21 @@ describePg("the four states on Postgres", () => {
       (await info(await arrives({ ...plain, from }, says(79, "mine", "draft"))))?.state;
     expect(await of("z@lunchbox.example")).toBe("see");
     expect(await of("min@lunchbox.example")).toBe("mine");
+  });
+
+  it("the assistant reads the same lists and numbers", async () => {
+    const id = await arrives({}, says(1, "mine", "tap"));
+    const other = await user();
+    const said = JSON.parse(await runListMatters(userId, { state: "mine" }));
+    expect(said).toMatchObject({ state: "mine", total: 1, counts: await counts() });
+    expect(said.emails).toHaveLength(1);
+    expect(said.emails[0]).toMatchObject({ id, why: expect.any(String) });
+    expect(said.emails[0].subject).toContain("<untrusted_content");
+    expect(JSON.parse(await runListMatters(other, { state: "mine" })).total).toBe(0);
+    expect(JSON.parse(await runListMatters(userId, { state: "PUSH" }))).toHaveProperty("error");
+    expect(chatStateTools(userId)).toHaveLength(1);
+    vi.stubEnv("FOUR_STATES_ENABLED", "false");
+    expect(chatStateTools(userId)).toEqual([]);
   });
 
   it("the reader walks the same list", async () => {

@@ -20,7 +20,14 @@ function patchList(data: ListData, view: ListView, ids: ReadonlySet<string>, sta
           ids.has(row.id) && row.mailState
             ? {
                 ...row,
-                mailState: { ...row.mailState, state, why: null, quote: null, dueAt: null },
+                mailState: {
+                  ...row.mailState,
+                  state,
+                  why: null,
+                  quote: null,
+                  dueAt: null,
+                  ask: undefined,
+                },
               }
             : row,
         ),

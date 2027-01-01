@@ -17,6 +17,11 @@ export function fourStatesOn(user: FourStatesUser | null | undefined): boolean {
   return user?.fourStates === true && peopleHomeOn(user);
 }
 
+/** One of the four: not put off, not unread by Klorn. */
+export function isMailState(value: unknown): value is MailState {
+  return (MAIL_STATES as readonly unknown[]).includes(value);
+}
+
 /** In the order every screen shows them. */
 export const MAIL_STATES: readonly MailState[] = ["mine", "waiting", "see", "done"];
 

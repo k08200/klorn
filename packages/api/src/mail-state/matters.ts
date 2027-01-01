@@ -21,7 +21,7 @@ import { ownedDomain, SHARED_MAIL_HOSTS } from "../mail/mail-caution.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { lessonOf } from "./learned.js";
 import { kindOf, packLesson, unpackLesson } from "./learning.js";
-import type { SenderCheck, Settled } from "./settle.js";
+import { isDoubt, type SenderCheck, type Settled } from "./settle.js";
 import { afterWorkingDays } from "./working-days.js";
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -357,8 +357,9 @@ export async function moveMatter(
   }
   // The mail itself is only read for a move that teaches: a move is the user's, whatever it says.
   const lesson = learn ? await taughtBy(userId, matter) : null;
-  // Left where it is, it changes nothing; said of it in an answer, it teaches all the same.
-  if (stays && (!lesson || matter.source === "user")) return { ok: true, undoToken: null };
+  // Left where it is, nothing moves; "mine" said of it, in doubt or not, is an answer.
+  const answers = learn && matter.source !== "user" && (lesson || isDoubt(matter.reason));
+  if (stays && !answers) return { ok: true, undoToken: null };
   const undoToken = randomUUID();
   const undo = Object.fromEntries(KEPT_FOR_UNDO.map((name) => [name, matter[name]]));
   const moved =
