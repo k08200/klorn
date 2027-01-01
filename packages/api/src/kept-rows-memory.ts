@@ -4,7 +4,7 @@
  */
 
 /** Estimated bytes kept in all; the least recently used rows go first. */
-const MAX_BYTES = 12_000_000;
+const MAX_BYTES = 24_000_000;
 /** A larger row is read every time instead of pushing the others out. */
 const MAX_BYTES_PER_ROW = 500_000;
 /** What an entry costs beside its row. */
@@ -29,11 +29,17 @@ export function drop(name: string) {
   bytes -= entry.bytes;
 }
 
-export function keep(name: string, version: string, row: unknown, now: number) {
+export function keep(
+  name: string,
+  version: string,
+  row: unknown,
+  now: number,
+  maxBytes = MAX_BYTES_PER_ROW,
+) {
   drop(name);
   // Two bytes a character: what a string with Korean or Chinese in it takes.
   const size = ENTRY_BYTES + 2 * (JSON.stringify(row ?? null).length + name.length);
-  if (size > MAX_BYTES_PER_ROW) return;
+  if (size > maxBytes) return;
   kept.set(name, { version, row, bytes: size, usedAt: now });
   bytes += size;
   for (const oldest of kept.keys()) {
