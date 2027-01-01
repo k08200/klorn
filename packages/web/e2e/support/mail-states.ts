@@ -226,6 +226,71 @@ export function statesBox(extra?: Handler) {
       for (const row of rows) counts[stateOf(row)] += 1;
       return { body: { counts } };
     }
+    if (call.path === "/api/today/needs-you") {
+      const items = rows
+        .filter((row) => stateOf(row) === "mine")
+        .map((row) => {
+          const { dueAt, dueTimeKnown, why } = row.mailState as MailStateInfo;
+          return {
+            id: `replyDeadline:${row.id}`,
+            kind: "replyDeadline",
+            sourceId: row.id,
+            title: row.subject,
+            why,
+            from: row.from,
+            inboxAccountId: null,
+            inboxLabel: null,
+            primaryAction: "open",
+            href: `/email/${row.id}`,
+            at: dueAt,
+            ...(dueTimeKnown === false ? { dueTimeKnown } : {}),
+            overdue: dueAt !== null && Date.parse(dueAt) < NOW.getTime(),
+          };
+        });
+      return {
+        body: {
+          items,
+          needsYouCount: items.length,
+          incomplete: [],
+          generatedAt: NOW.toISOString(),
+        },
+      };
+    }
+    if (call.path === "/api/email/waiting-on") {
+      const sent = {
+        gmailId: "sent-venue",
+        threadId: "t-venue",
+        to: "이가람 <garam@hall.example>",
+        subject: "2월 모임 장소 문의",
+        sentAt: at(YESTERDAY, "11:40"),
+        daysWaiting: 1,
+        inbox: "primary",
+      };
+      return { body: { items: [sent], total: 1 } };
+    }
+    if (call.path === "/api/email/live/sent-venue") {
+      return { body: { data: { body: "2월 첫째 주에 쓸 수 있을까요?", snippet: null } } };
+    }
+    if (call.path === "/api/calendar") {
+      const event = (id: string, title: string, start: string, end: string) => ({
+        id,
+        title,
+        startTime: at(TODAY, start),
+        endTime: at(TODAY, end),
+        allDay: false,
+        location: null,
+        meetingLink: null,
+        color: null,
+      });
+      return {
+        body: {
+          events: [
+            event("walk", "한강 산책", "13:00", "14:00"),
+            event("dinner", "가족 저녁", "18:30", "20:00"),
+          ],
+        },
+      };
+    }
     // One mail per conversation here, so no thread panel.
     if (call.path.startsWith("/api/email/thread/")) return { body: { messages: [] } };
     const part = call.path.match(/^\/api\/email\/([^/]+)(?:\/([a-z-]+))?$/);

@@ -31,6 +31,8 @@ export interface PeopleState extends People {
   /** `focus`: the control that was used goes away, so focus moves to the new heading. */
   select: (key: string, options?: { focus?: boolean }) => void;
   openMail: (key: string, emailId: string) => void;
+  /** Nobody is picked any more: Home shows what it shows by itself. */
+  close: () => void;
   /**
    * The user opened this mail or asked for its answers. Preparing answers is a
    * model call, so the mail Home opens by itself waits for a click.

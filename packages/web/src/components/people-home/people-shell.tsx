@@ -71,7 +71,11 @@ function TopBar({ needsYouCount }: { needsYouCount: number | null }) {
             className="ph-nav-item focus-ring"
           >
             <Icon icon={Icons[item.icon]} size={20} className={navTone(item.icon)} />
-            <span>{t(item.icon === "mail" && !fourStatesOn(user) ? "peopleHome.nav.mail" : item.labelKey)}</span>
+            <span>
+              {t(
+                item.icon === "mail" && !fourStatesOn(user) ? "peopleHome.nav.mail" : item.labelKey,
+              )}
+            </span>
             {item.needsYou && <NeedsYouBadge count={needsYouCount} />}
           </Link>
         ))}

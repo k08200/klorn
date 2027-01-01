@@ -619,6 +619,90 @@
     background: var(--ph-paper);
   }
 
+  /* ── Home ── */
+  .sh,
+  .sh-open {
+    padding: 16px 16px 24px;
+    font-size: 15px;
+    line-height: 22px;
+    color: var(--ph-ink);
+  }
+  .sh {
+    display: grid;
+    gap: 32px;
+  }
+  /* Read first what is mine; the day comes after it. */
+  .sh-main {
+    order: -1;
+    min-width: 0;
+  }
+  .sh-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+  }
+  .sh-head h2 {
+    font-size: 17px;
+    line-height: 24px;
+    font-weight: 600;
+  }
+  .sh-more,
+  .sh-see {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    border-radius: 12px;
+    font-weight: 500;
+    color: var(--ph-blue);
+  }
+  .sh-see {
+    gap: 8px;
+    color: var(--ph-ink-2);
+  }
+  /* The rows lie on Mail's edges: their own side space is the page's here. */
+  .sh .ms-rows {
+    margin-inline: -16px;
+  }
+  .sh-none {
+    padding-block: 12px;
+    color: var(--ph-ink-2);
+  }
+  .sh-failed {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    padding-block: 12px;
+  }
+  @media (width >= 70rem) {
+    .sh {
+      flex: 1 1 auto;
+      grid-template-columns: 380px minmax(0, 1fr);
+      gap: 0;
+      padding: 0;
+    }
+    .sh-day {
+      padding: 24px;
+      border-right: 1px solid var(--ph-line);
+    }
+    .sh-main {
+      order: 0;
+      display: flex;
+      flex-direction: column;
+      /* The mail and its answer fold by the room they have, not by the window's. */
+      container-type: inline-size;
+    }
+    .sh-main > section {
+      margin: 16px 32px 0;
+    }
+    .sh > .sh-see {
+      grid-column: 2;
+      margin: 0 32px 24px;
+    }
+  }
+
   /* Without faces above it, the sheet begins right under the bar. */
   @media (width < 37.5rem) {
     .ph-frame[data-strip="none"]:has(.ms-mail) .ph-phone-bar {
@@ -711,7 +795,7 @@
   content: none !important;
 }
 /* Rows run on under the glass bar at the foot, whole: no fade (founder, 2027-01-01). */
-:root:has(.ms-mail, .ms-open) :is([data-testid="bottom-tabs"], [data-float="bar"])::after {
+:root:has(.ms-mail, .ms-open, .sh) :is([data-testid="bottom-tabs"], [data-float="bar"])::after {
   content: none !important;
 }
 /* One pill: the button around it is only the 44 px to press. */
@@ -735,4 +819,15 @@
   border-color: transparent !important;
   box-shadow: none !important;
   cursor: not-allowed;
+}
+/* On paper a card is a line and no shadow; on a phone the page itself is the card. */
+.sh .sh-day > section {
+  box-shadow: none;
+}
+@media (width < 70rem) {
+  .sh .sh-day > section {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
 }
