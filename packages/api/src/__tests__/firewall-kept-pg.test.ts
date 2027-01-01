@@ -303,6 +303,34 @@ describe.skipIf(!url)("the firewall list kept in memory (Postgres)", () => {
     expect(rowReads().filter((sql) => /"(AttentionItem|ContactTrustScore)"/.test(sql))).toEqual([]);
   });
 
+  it("drops the item of a calendar event that was deleted", async () => {
+    const event = await prisma.calendarEvent.create({
+      data: {
+        userId,
+        title: "Planning",
+        provider: "GOOGLE",
+        externalId: randomUUID(),
+        sourceKey: "primary",
+        startTime: new Date(),
+        endTime: new Date(Date.now() + 3_600_000),
+      },
+    });
+    await prisma.attentionItem.create({
+      data: {
+        userId,
+        source: "CALENDAR_EVENT",
+        sourceId: event.id,
+        type: "MEETING_PREP",
+        title: "Planning",
+        tier: "PUSH",
+      },
+    });
+    const shown = async () => JSON.stringify(await list()).includes("Planning");
+    expect(await shown()).toBe(true);
+    await prisma.calendarEvent.delete({ where: { id: event.id } });
+    expect(await shown()).toBe(false);
+  });
+
   it("keeps users and inboxes apart", async () => {
     await mail("Mine");
     await mail("Mine, second account", { linkedInboxAccountId: linked });
