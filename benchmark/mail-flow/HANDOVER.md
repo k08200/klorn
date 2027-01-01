@@ -295,3 +295,9 @@ desk's words; the page is the owner's newest word that it does not open; the que
 changed in any of the 24 sets, and every changed text was read. No score until two new unseen sets, 45 and 46.
 
 **Do not switch sending alone on for everybody yet.** What lies ready for the owner to send can go on.
+
+## Prepared, not started: sets 45 and 46
+
+80 unseen mails for the rules of `10e11b4a4` (none changed since). Workflow `eval.yml`, input `mail_flow_detail=on` alone: ref
+`claude/lane-benchmark-flow-run-50` (set 45) and ref `claude/lane-benchmark-flow-run-51` (set 46). About $0.08 each, each stops at $0.13. Graded by a
+separate reader. Not dispatched when this was written.
