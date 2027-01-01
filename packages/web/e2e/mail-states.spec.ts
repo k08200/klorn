@@ -187,6 +187,24 @@ test("a mail in doubt warns first and has no reply ready", async ({ page }) => {
   await shot(page, "states-open-caution-390");
 });
 
+test("a mail Klorn could not decide asks once, with the four states as buttons", async ({
+  page,
+}) => {
+  await openMail(page, "doubt");
+  const card = page.getByTestId("state-card");
+  const question = card.getByRole("group", { name: "이 메일은 어디에 두면 될까요?" });
+  await expect(question.getByRole("button")).toHaveText(["내 일", "기다림", "보기만", "끝"]);
+  for (const button of await question.getByRole("button").all()) {
+    expect((await button.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+  await shot(page, "states-open-ask-390");
+  await question.getByRole("button", { name: "내 일" }).click();
+  await expect(page.getByText("그대로 두었어요")).toBeVisible();
+  await expect(question).toHaveCount(0);
+  await page.getByRole("button", { name: "되돌리기" }).click();
+  await expect(question).toBeVisible();
+});
+
 test.describe("Home", () => {
   const home = (page: Page, width = 390, lang: Lang = "ko", theme: Theme = "light") =>
     open(page, { width, height: 844, lang, theme, path: "/today", ready: "people-home" });

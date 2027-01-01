@@ -1073,7 +1073,9 @@ function EmailDetailView() {
   );
   const stateMove = useStateMove({ apply: showMove, onError: setError, onSettled: refreshList });
   const moveToState = (state: MailState) => {
-    if (email) stateMove.move([{ id: email.id, subject: email.subject ?? "" }], state);
+    if (!email) return;
+    const kept = reader.context?.mailState?.state === state;
+    stateMove.move([{ id: email.id, subject: email.subject ?? "" }], state, kept);
   };
   const isDemoMail = Boolean(email?.id.startsWith("demo-"));
   useDetailTriage({

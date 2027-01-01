@@ -4804,6 +4804,7 @@ const zh: Record<string, string> = {
   "state.card": "这封邮件的状态",
   "state.card.move": "{state}。移到其他状态",
   "state.card.fromMail": "来自邮件",
+  "state.ask": "这封邮件该放在哪里？",
   "state.caution": "无法确认发件人。请不要点击链接或回复。",
   "state.reply.title": "准备好的回复",
   "state.reply.choose": "选择回复",

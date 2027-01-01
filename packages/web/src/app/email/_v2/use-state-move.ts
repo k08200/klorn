@@ -20,6 +20,8 @@ export interface StateMoveNotice {
   /** What was moved: the subject of one, null for several. */
   subject: string | null;
   count: number;
+  /** It stands there already: the answer to "where does this mail belong?". */
+  kept: boolean;
 }
 
 type Moved = { id: string; undoToken: string | null };
@@ -46,7 +48,7 @@ export function useStateMove({ apply, onError, onSettled }: StateMoveOptions) {
   }, [notice, held, busy]);
 
   const move = useCallback(
-    (emails: readonly Pick<EmailListItem, "id" | "subject">[], state: MailState) => {
+    (emails: readonly Pick<EmailListItem, "id" | "subject">[], state: MailState, kept = false) => {
       if (emails.length === 0) return;
       const restore = apply(new Set(emails.map((email) => email.id)), state);
       setHeld(false);
@@ -54,6 +56,7 @@ export function useStateMove({ apply, onError, onSettled }: StateMoveOptions) {
         state,
         subject: emails.length === 1 ? emails[0].subject || null : null,
         count: emails.length,
+        kept,
       });
       const run = async (): Promise<Moved[]> => {
         const moved: Moved[] = [];

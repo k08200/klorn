@@ -5100,6 +5100,7 @@ const ko: Record<string, string> = {
   "state.card": "이 메일의 상태",
   "state.card.move": "{state}. 다른 상태로 옮기기",
   "state.card.fromMail": "메일에서",
+  "state.ask": "이 메일은 어디에 두면 될까요?",
   "state.caution": "보낸 사람을 확인할 수 없어요. 링크를 누르거나 답하지 마세요.",
   "state.reply.title": "준비한 답장",
   "state.reply.choose": "답 고르기",

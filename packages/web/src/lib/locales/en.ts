@@ -5115,6 +5115,7 @@ const en: Record<string, string> = {
   "state.card": "Where this stands",
   "state.card.move": "{state}. Move it",
   "state.card.fromMail": "From the mail",
+  "state.ask": "Where does this mail belong?",
   "state.caution": "The sender could not be checked. Do not open links or answer.",
   "state.reply.title": "A reply, ready for you",
   "state.reply.choose": "Choose an answer",

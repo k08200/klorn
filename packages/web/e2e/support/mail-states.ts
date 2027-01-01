@@ -211,6 +211,19 @@ export function statesBox(extra?: Handler) {
       mailState: info(lines),
     }),
   );
+  /** Opened by its address only, so that the lists keep their numbers. */
+  const doubt = listMail("doubt", "지난번 그 건", {
+    from: "오세린 <serin@studio.example>",
+    senderEmail: "serin@studio.example",
+    date: at(TODAY, "09:20"),
+    tier: "QUEUE",
+    mailState: info({
+      state: "mine",
+      why: "확실하지 않아서 내 일에 뒀어요",
+      quote: "그 건은 지난번 말씀하신 대로 하겠습니다.",
+      ask: true,
+    }),
+  });
   const undo = new Map<string, () => void>();
   const stateOf = (row: Record<string, unknown>) => (row.mailState as MailStateInfo).state;
   const handler: Handler = (call) => {
@@ -294,7 +307,7 @@ export function statesBox(extra?: Handler) {
     // One mail per conversation here, so no thread panel.
     if (call.path.startsWith("/api/email/thread/")) return { body: { messages: [] } };
     const part = call.path.match(/^\/api\/email\/([^/]+)(?:\/([a-z-]+))?$/);
-    const mail = part && rows.find((entry) => entry.id === part[1]);
+    const mail = part && [...rows, doubt].find((entry) => entry.id === part[1]);
     if (mail && part[2] === undefined && call.method === "GET") {
       return {
         body: {
@@ -342,7 +355,7 @@ export function statesBox(extra?: Handler) {
       };
     }
     const move = call.path.match(/^\/api\/email\/([^/]+)\/state(\/undo)?$/);
-    const row = move && rows.find((entry) => entry.id === move[1]);
+    const row = move && [...rows, doubt].find((entry) => entry.id === move[1]);
     if (!row || call.method !== "POST") return undefined;
     if (move[2]) {
       undo.get(String((call.body as { undoToken: string }).undoToken))?.();

@@ -3,9 +3,10 @@
 import type { MailState, MailStateInfo } from "@klorn/contract";
 import { useId } from "react";
 import { useT } from "../../lib/i18n";
-import { dueWords, lateWords, STATE_NAME_KEY, type Words } from "../../lib/mail-state";
+import { dueWords, lateWords, MAIL_STATES, STATE_NAME_KEY, type Words } from "../../lib/mail-state";
 import type { Clock } from "../../lib/people-home";
 import { Icon, Icons } from "../icons";
+import Button from "../ui/button";
 import { Menu } from "../ui/menu";
 import { useStateItems } from "./matter-actions";
 import { StateGlyph } from "./state-glyph";
@@ -74,6 +75,17 @@ export function StateCard({
           <blockquote>{info.quote}</blockquote>
           <figcaption>{t("state.card.fromMail")}</figcaption>
         </figure>
+      )}
+      {info.ask && (
+        <fieldset className="ms-card-ask" disabled={blockedReason !== null}>
+          <legend>{t("state.ask")}</legend>
+          {MAIL_STATES.map((state) => (
+            <Button key={state} variant="secondary" onClick={() => onMove(state)}>
+              <StateGlyph state={state} size={16} />
+              {t(STATE_NAME_KEY[state])}
+            </Button>
+          ))}
+        </fieldset>
       )}
     </section>
   );

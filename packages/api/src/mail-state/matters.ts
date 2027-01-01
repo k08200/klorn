@@ -19,7 +19,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { ownedDomain, SHARED_MAIL_HOSTS } from "../mail/mail-caution.js";
 import { getUserTimeZone } from "../user-timezone.js";
-import type { SenderCheck, Settled } from "./settle.js";
+import { isDoubt, type SenderCheck, type Settled } from "./settle.js";
 import { afterWorkingDays } from "./working-days.js";
 
 type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
@@ -333,7 +333,9 @@ export async function moveMatter(
 ): Promise<MoveResult> {
   const matter = await matterOfMail(userId, emailId, { make: true });
   if (!matter) return { ok: false };
-  if ("state" in to && matter.state === to.state && matter.laterUntil === null) {
+  // "Mine" said of a mail in doubt is an answer, though nothing moves.
+  const answers = learn && isDoubt(matter.reason);
+  if ("state" in to && matter.state === to.state && matter.laterUntil === null && !answers) {
     const late =
       matter.state === "waiting" && matter.comesBackAt && matter.comesBackAt <= new Date();
     if (!late) return { ok: true, undoToken: null };

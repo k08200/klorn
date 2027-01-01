@@ -511,6 +511,19 @@
     line-height: 18px;
     color: var(--ph-ink-2);
   }
+  .ms-card-ask {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 0;
+    border: 0;
+  }
+  .ms-card-ask legend {
+    margin-bottom: 8px;
+    font-size: 15px;
+    line-height: 22px;
+  }
   .ms-card-caution {
     display: flex;
     gap: 8px;

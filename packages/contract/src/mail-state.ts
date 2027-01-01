@@ -37,6 +37,11 @@ export interface MailStateInfo {
   /** `see` with a warning: the sender is not who they say, or that is in doubt. */
   caution: boolean;
   source: MailStateSource;
+  /**
+   * Klorn could not decide and asks the owner once. The answer is an ordinary move, `mine`
+   * included: it is stored with what was in doubt (MailMatter.movedTo, movedReason).
+   */
+  ask?: true;
   /** Mail of which a list shows one line for all: adverts, and parcels on their way. */
   pile?: "ads" | "parcels";
   /** How many mails the matter holds. */

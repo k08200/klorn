@@ -18,6 +18,7 @@ import { type InboxScope, inboxSql, listFiltersSql } from "../judge/email-lanes.
 import { wordsStateHour } from "../judge/v3/due-clock.js";
 import { getUserTimeZone } from "../user-timezone.js";
 import { threadKeyOf } from "./matters.js";
+import { isDoubt } from "./settle.js";
 import { MATTER_JOIN, MATTER_KEY, SHOWN_STATE, stateSql, UNSORTED_DAYS } from "./state-sql.js";
 import { silentSince, whyLine } from "./why.js";
 
@@ -189,6 +190,7 @@ function infoOf(
     missed: state === "done" && matter.reason === "s56",
     caution: matter.reason === "caution",
     source: matter.source as MailStateSource,
+    ...(mine && isDoubt(matter.reason) ? { ask: true as const } : {}),
     ...(pile ? { pile } : {}),
     mails,
   };

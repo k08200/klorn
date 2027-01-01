@@ -313,6 +313,23 @@ describePg("the four states on Postgres", () => {
     expect(again.statusCode).toBe(409);
   });
 
+  it("a mail in doubt asks once, and every answer is kept with the doubt", async () => {
+    for (const state of ["mine", "see"] as const) {
+      const id = await arrives({}, JSON.stringify({ state: "done", situation: 1 }));
+      const asked = (await list("mine")).emails.find((one) => one.id === id)?.mailState;
+      expect(asked).toMatchObject({ state: "mine", ask: true });
+      const moved = await call("POST", `/${id}/state`, { state });
+      expect(moved.json().info).toMatchObject({ state, source: "user" });
+      expect(moved.json().info).not.toHaveProperty("ask");
+      expect(moved.json().undoToken).toEqual(expect.any(String));
+      const matter = await prisma.mailMatter.findFirst({ where: { userId, lastEmailId: id } });
+      expect(matter).toMatchObject({ movedTo: state, movedReason: "unsure" });
+    }
+    const sure = await arrives({}, says(1, "mine", "tap"));
+    const row = (await list("mine")).emails.find((one) => one.id === sure)?.mailState;
+    expect(row).not.toHaveProperty("ask");
+  });
+
   it("another user's mail cannot be moved or seen", async () => {
     const other = await user();
     const id = await arrives({ owner: other }, says(1, "mine", "tap"));
