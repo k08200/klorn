@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Klorn 对比 SaneBox — 邮件头规则与阅读邮件内容</title>
-<meta name="description" content="SaneBox 依据邮件头信号把邮件移入文件夹。Klorn 阅读邮件内容，把它分进五个分类之一，并将日程类邮件与你的日历核对。开源，可自托管。">
+<meta name="description" content="SaneBox 依据邮件头信号把邮件移入文件夹。Klorn 阅读邮件内容，按它需要你做什么来分拣，并将日程类邮件与你的日历核对。开源，可自托管。">
 <meta property="og:title" content="Klorn 对比 SaneBox — 邮件头规则与阅读邮件内容">
-<meta property="og:description" content="SaneBox 依据邮件头信号把邮件移入文件夹。Klorn 阅读邮件内容，把它分进五个分类之一，并将日程类邮件与你的日历核对。开源，可自托管。">
+<meta property="og:description" content="SaneBox 依据邮件头信号把邮件移入文件夹。Klorn 阅读邮件内容，按它需要你做什么来分拣，并将日程类邮件与你的日历核对。开源，可自托管。">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://klorn.ai/zh/vs/sanebox/">
 <meta property="og:locale" content="zh_CN">
@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Klorn 对比 SaneBox — 邮件头规则与阅读邮件内容">
-<meta name="twitter:description" content="SaneBox 依据邮件头信号把邮件移入文件夹。Klorn 阅读邮件内容，把它分进五个分类之一，并将日程类邮件与你的日历核对。开源，可自托管。">
+<meta name="twitter:description" content="SaneBox 依据邮件头信号把邮件移入文件夹。Klorn 阅读邮件内容，按它需要你做什么来分拣，并将日程类邮件与你的日历核对。开源，可自托管。">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
 <link rel="canonical" href="https://klorn.ai/zh/vs/sanebox/">
 <link rel="alternate" hreflang="en" href="https://klorn.ai/vs/sanebox/">
@@ -60,7 +60,7 @@
   <table>
     <thead><tr><th>对比项</th><th>Klorn</th><th>SaneBox</th></tr></thead>
     <tbody>
-      <tr><th>如何判断</th><td class="us">阅读邮件，为四项特征打分，再由确定性规则映射到某个分类</td><td>基于邮件头和元数据信号（发件人、主题、日期）的行为学习</td></tr>
+      <tr><th>如何判断</th><td class="us">阅读邮件，为四项特征打分，再由确定性规则判断它需要你做什么</td><td>基于邮件头和元数据信号（发件人、主题、日期）的行为学习</td></tr>
       <tr><th>为什么这样判断</th><td class="us"><strong>每一行都会显示</strong></td><td>不显示——你只能从邮件落在哪里去推断</td></tr>
       <tr><th>是否读取正文</th><td class="us">是。正因如此才能给出解释</td><td><strong>否——只看邮件头和元数据</strong></td></tr>
       <tr><th>如何更正</th><td class="us">把邮件移走；两次一致的更正会让该发件人的分类固定下来</td><td>在文件夹之间拖动；它会从移动中学习</td></tr>
@@ -72,11 +72,11 @@
   </div>
 
   <h2>坦白说：在隐私表述上，SaneBox 更有力</h2>
-  <p>“我们从不读你的邮件”只有一句话，不需要任何限定，而 Klorn 说不出这句话。要把邮件分进某个分类并说明理由，就必须阅读邮件内容。如果只看邮件头的过滤对你来说已经足够，那就是实实在在的优势，我们不会去辩解掉它。</p>
+  <p>“我们从不读你的邮件”只有一句话，不需要任何限定，而 Klorn 说不出这句话。要按邮件需要你做什么来分拣并说明理由，就必须阅读邮件内容。如果只看邮件头的过滤对你来说已经足够，那就是实实在在的优势，我们不会去辩解掉它。</p>
   <p>Klorn 提供的是结构上的保障，而不是措辞上的：整个技术栈都是 AGPL-3.0 且可自托管；你可以让它使用你自己的模型密钥或本地模型，这样邮件正文永远不会离开你的机器；每次分类都与产生它的确切字节的哈希绑定。简单来说，<strong>读你邮件的服务器可以归你所有</strong>——这句话比 SaneBox 的长，但可以核实。</p>
 
   <h2>读取正文带来了什么</h2>
-  <p>邮件头信号无法区分一封日程请求和一封提到日期的新闻简报。Klorn 会把日程类邮件送进专门的分类，并与你的日历核对——提议的时间段、是否冲突，以及经核实双方都空闲的最早时间段。这不是质量上的差别，而是系统被允许看到哪些信息的差别。</p>
+  <p>邮件头信号无法区分一封日程请求和一封提到日期的新闻简报。Klorn 会识别日程类邮件，并与你的日历核对——提议的时间段、是否冲突，以及经核实双方都空闲的最早时间段。这不是质量上的差别，而是系统被允许看到哪些信息的差别。</p>
 
   <div class="not">
     <p><strong>我们没有声称的。</strong>我们没有在 Klorn 和 SaneBox 之间做过正面的准确率测试。这里对 SaneBox 做法的描述，以该厂商的公开说明为准。</p>

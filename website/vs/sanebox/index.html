@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Klorn vs SaneBox — header rules versus reading the mail</title>
-<meta name="description" content="SaneBox moves mail into folders using header signals. Klorn reads the message, sorts it into five lanes, and cross-checks scheduling mail against your calendar. Open source and self-hostable.">
+<meta name="description" content="SaneBox moves mail into folders using header signals. Klorn reads the message, sorts it by what it needs from you, and cross-checks scheduling mail against your calendar. Open source and self-hostable.">
 <meta property="og:title" content="Klorn vs SaneBox — header rules versus reading the mail">
-<meta property="og:description" content="SaneBox moves mail into folders using header signals. Klorn reads the message, sorts it into five lanes, and cross-checks scheduling mail against your calendar. Open source and self-hostable.">
+<meta property="og:description" content="SaneBox moves mail into folders using header signals. Klorn reads the message, sorts it by what it needs from you, and cross-checks scheduling mail against your calendar. Open source and self-hostable.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://klorn.ai/vs/sanebox/">
 <meta property="og:locale" content="en_US">
@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Klorn vs SaneBox — header rules versus reading the mail">
-<meta name="twitter:description" content="SaneBox moves mail into folders using header signals. Klorn reads the message, sorts it into five lanes, and cross-checks scheduling mail against your calendar. Open source and self-hostable.">
+<meta name="twitter:description" content="SaneBox moves mail into folders using header signals. Klorn reads the message, sorts it by what it needs from you, and cross-checks scheduling mail against your calendar. Open source and self-hostable.">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
 <link rel="canonical" href="https://klorn.ai/vs/sanebox/">
 <link rel="alternate" hreflang="en" href="https://klorn.ai/vs/sanebox/">
@@ -60,7 +60,7 @@
   <table>
     <thead><tr><th>Axis</th><th>Klorn</th><th>SaneBox</th></tr></thead>
     <tbody>
-      <tr><th>How it decides</th><td class="us">Reads the message, scores four features, then a deterministic rule maps them to a lane</td><td>Behavioural learning on header and metadata signals — sender, subject, date</td></tr>
+      <tr><th>How it decides</th><td class="us">Reads the message, scores four features, then a deterministic rule decides what the mail needs from you</td><td>Behavioural learning on header and metadata signals — sender, subject, date</td></tr>
       <tr><th>Why it decided that</th><td class="us"><strong>Shown on every row</strong></td><td>Not shown — you infer it from where mail landed</td></tr>
       <tr><th>Reads the body</th><td class="us">Yes. That is what buys the explanation</td><td><strong>No — headers and metadata only</strong></td></tr>
       <tr><th>Correcting it</th><td class="us">Move the row; two matching corrections make that sender deterministic</td><td>Drag between folders; it learns from the move</td></tr>
@@ -72,11 +72,11 @@
   </div>
 
   <h2>The honest part: SaneBox has the stronger privacy sentence</h2>
-  <p>&ldquo;We never read your mail&rdquo; is one sentence, it needs no qualifier, and Klorn cannot say it. Sorting mail into a lane with a stated reason requires reading the message. If header-only filtering is enough for you, that is a real advantage and we are not going to argue it away.</p>
+  <p>&ldquo;We never read your mail&rdquo; is one sentence, it needs no qualifier, and Klorn cannot say it. Sorting mail by what it needs from you, with a stated reason, requires reading the message. If header-only filtering is enough for you, that is a real advantage and we are not going to argue it away.</p>
   <p>What Klorn offers instead is structural rather than rhetorical: the whole stack is AGPL-3.0 and self-hostable, you can point it at your own model key or a local model so message text never leaves your machine, and every classification is bound to a hash of the exact bytes that produced it. The short version is that <strong>you can own the server that reads your mail</strong> — a longer sentence than SaneBox's, and a checkable one.</p>
 
   <h2>What reading the body buys</h2>
-  <p>Header signals cannot tell a scheduling request from a newsletter that mentions a date. Klorn routes scheduling mail into its own lane and cross-checks it against your calendar — the proposed slot, whether it clashes, and the first slots verified free for both sides. That is not a difference of quality; it is a difference of what information the system is allowed to see.</p>
+  <p>Header signals cannot tell a scheduling request from a newsletter that mentions a date. Klorn recognizes scheduling mail and cross-checks it against your calendar — the proposed slot, whether it clashes, and the first slots verified free for both sides. That is not a difference of quality; it is a difference of what information the system is allowed to see.</p>
 
   <div class="not">
     <p><strong>What we are not claiming.</strong> No head-to-head accuracy test between Klorn and SaneBox has been run. SaneBox's approach is described here as the vendor describes it publicly.</p>

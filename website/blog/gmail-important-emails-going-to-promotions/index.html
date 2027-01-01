@@ -111,7 +111,7 @@
 
   <h2>Why this keeps happening</h2>
   <p>Every fix above is a correction with no explanation attached. Gmail never tells you <em>why</em> a message was judged promotional — bulk headers? sender reputation? an unsubscribe link in the footer? — so you can't predict the next miss, only react to it. And your corrections train a model you can't inspect, which is why the same class of mistake returns with each new sender.</p>
-  <p>This is the specific gap <a href="/">Klorn</a> was built for: every message gets exactly one lane <em>with the reason attached</em> ("clear marketing", "you reply to this sender"), moving a misfiled row is itself the training signal, and two identical corrections make that sender's lane deterministic — the model is skipped entirely from then on. Nothing learned can ever silently hide a sender: learned rules may promote mail to visible lanes, never bury it. Misclassification doesn't disappear; it becomes visible, explainable and correctable instead.</p>
+  <p>This is the specific gap <a href="/">Klorn</a> was built for: every message is sorted by what it needs from you <em>with the reason attached</em> ("clear marketing", "you reply to this sender"), moving a misfiled row is itself the training signal, and two identical corrections make that sender's place deterministic — the model is skipped entirely from then on. Nothing learned can ever silently hide a sender: learned rules may make mail more visible, never bury it. Misclassification doesn't disappear; it becomes visible, explainable and correctable instead.</p>
   <div class="actions actions-left"><a class="btn btn-1" href="https://app.klorn.ai/login?mode=register">Try Klorn free</a></div>
   </article>
 

@@ -67,7 +67,7 @@
   <p>LM Studio and vLLM are the same shape — point the base URL at their server. Full walkthrough: <a href="/self-host/">the self-hosting guide</a>.</p>
 
   <h2>What you give up: consistency, not safety</h2>
-  <p>Smaller local models score the four features less consistently than frontier ones — expect more mail landing one lane away from where you'd put it. What you do <em>not</em> give up is the safety shape, because it never depended on the model: the deterministic rule still decides, uncertainty still degrades to the visible queue, and the CI-enforced invariant — urgent mail is never silently hidden — holds regardless of what's scoring. Even with <strong>no model at all</strong>, a keyword floor still classifies; on the committed eval set that path scores 82.1% overall with urgent recall down to 46.2% — degraded mode costs you the interrupt, never the message.</p>
+  <p>Smaller local models score the four features less consistently than frontier ones — expect more mail landing one step away from where you'd put it. What you do <em>not</em> give up is the safety shape, because it never depended on the model: the deterministic rule still decides, uncertainty still keeps the mail visible, and the CI-enforced invariant — urgent mail is never silently hidden — holds regardless of what's scoring. Even with <strong>no model at all</strong>, a keyword floor still classifies; on the committed eval set that path scores 82.1% overall with urgent recall down to 46.2% — degraded mode costs you the interrupt, never the message.</p>
 
   <h2>Don't trust your model. Measure it.</h2>
   <p>The eval set ships in the repo, and the harness treats a local endpoint like any other provider — so instead of guessing whether your model is good enough:</p>

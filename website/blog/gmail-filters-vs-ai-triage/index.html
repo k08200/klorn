@@ -79,8 +79,8 @@
   <p>The framing error is making one mechanism do both jobs — perceiving the message <em>and</em> deciding what happens. Split them and each side does what it's good at:</p>
   <ul>
     <li>The <strong>model perceives</strong>: it reads the mail and scores a few features — confidence, sender trust, reversibility, urgency. Generalizes to novel senders, never decides anything.</li>
-    <li>A <strong>rule decides</strong>: a small deterministic policy maps those scores to exactly one outcome. Auditable, unit-tested, and it fails in a declared direction — in <a href="/">Klorn</a>'s case, uncertainty degrades to a visible queue, never to the hidden lane, and that's a CI-enforced test rather than an intention.</li>
-    <li><strong>Your corrections</strong> close the loop the way filters never did: moving a row is the training signal, two identical corrections make that sender deterministic (the model is skipped), and learned behaviour can promote senders to visible lanes but can never bury one.</li>
+    <li>A <strong>rule decides</strong>: a small deterministic policy maps those scores to exactly one outcome. Auditable, unit-tested, and it fails in a declared direction — in <a href="/">Klorn</a>'s case, uncertainty keeps the mail where you can see it, never hidden, and that's a CI-enforced test rather than an intention.</li>
+    <li><strong>Your corrections</strong> close the loop the way filters never did: moving a row is the training signal, two identical corrections make that sender deterministic (the model is skipped), and learned behaviour can make senders more visible but can never bury one.</li>
   </ul>
   <p>How the perception half is chosen isn't a vibe either — we benchmark it across models with a committed eval set anyone can re-run: <a href="/blog/which-llm-is-best-for-email-classification/">the six-model bake-off</a>. Rules where rules win, a model where a model wins, and a visible seam between them.</p>
   <div class="actions actions-left"><a class="btn btn-1" href="https://app.klorn.ai/login?mode=register">Try Klorn free</a></div>

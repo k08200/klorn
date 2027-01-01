@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Klorn vs SaneBox — 헤더 룰 대 본문 읽기</title>
-<meta name="description" content="SaneBox는 헤더 신호로 메일을 폴더에 옮깁니다. Klorn은 메일을 읽고 다섯 레인으로 분류한 뒤 일정 메일은 캘린더와 교차검증합니다. 오픈소스·셀프호스트 가능.">
+<meta name="description" content="SaneBox는 헤더 신호로 메일을 폴더에 옮깁니다. Klorn은 메일을 읽고 무엇이 필요한지 나눈 뒤 일정 메일은 캘린더와 교차검증합니다. 오픈소스·셀프호스트 가능.">
 <meta property="og:title" content="Klorn vs SaneBox — 헤더 룰 대 본문 읽기">
-<meta property="og:description" content="SaneBox는 헤더 신호로 메일을 폴더에 옮깁니다. Klorn은 메일을 읽고 다섯 레인으로 분류한 뒤 일정 메일은 캘린더와 교차검증합니다. 오픈소스·셀프호스트 가능.">
+<meta property="og:description" content="SaneBox는 헤더 신호로 메일을 폴더에 옮깁니다. Klorn은 메일을 읽고 무엇이 필요한지 나눈 뒤 일정 메일은 캘린더와 교차검증합니다. 오픈소스·셀프호스트 가능.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://klorn.ai/ko/vs/sanebox/">
 <meta property="og:locale" content="ko_KR">
@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Klorn vs SaneBox — 헤더 룰 대 본문 읽기">
-<meta name="twitter:description" content="SaneBox는 헤더 신호로 메일을 폴더에 옮깁니다. Klorn은 메일을 읽고 다섯 레인으로 분류한 뒤 일정 메일은 캘린더와 교차검증합니다. 오픈소스·셀프호스트 가능.">
+<meta name="twitter:description" content="SaneBox는 헤더 신호로 메일을 폴더에 옮깁니다. Klorn은 메일을 읽고 무엇이 필요한지 나눈 뒤 일정 메일은 캘린더와 교차검증합니다. 오픈소스·셀프호스트 가능.">
 <meta name="twitter:image" content="https://klorn.ai/brand/og-image.png?v=k3">
 <link rel="canonical" href="https://klorn.ai/ko/vs/sanebox/">
 <link rel="alternate" hreflang="en" href="https://klorn.ai/vs/sanebox/">
@@ -60,7 +60,7 @@
   <table>
     <thead><tr><th>축</th><th>Klorn</th><th>SaneBox</th></tr></thead>
     <tbody>
-      <tr><th>판단 방식</th><td class="us">메일을 읽고 네 개 피처를 채점한 뒤, 결정론적 규칙이 레인으로 매핑</td><td>헤더·메타데이터 신호(발신자·제목·날짜) 기반 행동 학습</td></tr>
+      <tr><th>판단 방식</th><td class="us">메일을 읽고 네 개 피처를 채점한 뒤, 결정론적 규칙이 그 메일에 무엇이 필요한지 정함</td><td>헤더·메타데이터 신호(발신자·제목·날짜) 기반 행동 학습</td></tr>
       <tr><th>왜 그렇게 판단했나</th><td class="us"><strong>모든 행에 표시</strong></td><td>표시하지 않음 — 어디에 떨어졌는지로 추측</td></tr>
       <tr><th>본문을 읽나</th><td class="us">읽습니다. 그게 설명을 가능하게 하는 대가입니다</td><td><strong>안 읽습니다 — 헤더·메타데이터만</strong></td></tr>
       <tr><th>교정 방법</th><td class="us">행을 옮깁니다. 같은 교정이 두 번이면 그 발신자는 결정론적으로 고정됩니다</td><td>폴더 간 드래그. 그 이동에서 학습합니다</td></tr>
@@ -72,11 +72,11 @@
   </div>
 
   <h2>정직하게 — 프라이버시 문장은 SaneBox가 더 강합니다</h2>
-  <p>&ldquo;우리는 당신 메일을 읽지 않습니다&rdquo;는 한 문장이고, 단서가 필요 없고, Klorn은 이 문장을 쓸 수 없습니다. 이유를 붙여 레인으로 분류하려면 메일을 읽어야 하기 때문입니다. 헤더만으로 충분하다면 그건 진짜 강점이고, 우리는 그걸 말로 덮지 않겠습니다.</p>
+  <p>&ldquo;우리는 당신 메일을 읽지 않습니다&rdquo;는 한 문장이고, 단서가 필요 없고, Klorn은 이 문장을 쓸 수 없습니다. 무엇이 필요한 메일인지 이유를 붙여 나누려면 메일을 읽어야 하기 때문입니다. 헤더만으로 충분하다면 그건 진짜 강점이고, 우리는 그걸 말로 덮지 않겠습니다.</p>
   <p>Klorn이 대신 내놓는 답은 수사가 아니라 구조입니다. 스택 전체가 AGPL-3.0이고 셀프호스트가 가능하며, 자기 모델 키나 로컬 모델을 물리면 메일 본문이 기기 밖으로 나가지 않습니다. 그리고 모든 판정은 그 판정을 만든 정확한 바이트의 해시에 묶여 있습니다. 요약하면 <strong>당신 메일을 읽는 서버를 당신이 소유할 수 있다</strong>는 것입니다. SaneBox의 문장보다 길지만, 확인해볼 수 있는 문장입니다.</p>
 
   <h2>본문을 읽어서 얻는 것</h2>
-  <p>헤더 신호로는 일정 조율 요청과 날짜가 언급된 뉴스레터를 구분할 수 없습니다. Klorn은 일정 메일을 별도 레인으로 보내고 캘린더와 교차검증합니다 — 제안된 시간, 충돌 여부, 그리고 양쪽 모두 비어 있는 것으로 확인된 첫 슬롯까지. 이건 품질 차이가 아니라 <strong>시스템이 무엇을 볼 수 있게 허용됐는가</strong>의 차이입니다.</p>
+  <p>헤더 신호로는 일정 조율 요청과 날짜가 언급된 뉴스레터를 구분할 수 없습니다. Klorn은 일정 메일을 알아보고 캘린더와 교차검증합니다 — 제안된 시간, 충돌 여부, 그리고 양쪽 모두 비어 있는 것으로 확인된 첫 슬롯까지. 이건 품질 차이가 아니라 <strong>시스템이 무엇을 볼 수 있게 허용됐는가</strong>의 차이입니다.</p>
 
   <div class="not">
     <p><strong>주장하지 않는 것.</strong> Klorn과 SaneBox를 맞붙인 정확도 테스트는 한 적이 없습니다. SaneBox의 방식은 벤더가 공개적으로 설명하는 그대로 옮겼습니다.</p>
