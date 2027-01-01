@@ -31,6 +31,9 @@ create role anon; create role authenticated; create role owner_sb login bypassrl
 alter database app owner to owner_sb; grant all on schema public to owner_sb; grant set on parameter session_replication_role to owner_sb;
 Q
 
+docker run --rm --network net -e DATABASE_URL="$S" --entrypoint sh $I -c 'cd packages/api && npx prisma migrate deploy --schema prisma/schema.prisma' 2>&1 | tail -2
+[ "$(sb -c 'select count(*) from "_prisma_migrations" where finished_at is not null')" -gt 200 ] && ok "the tables are there" || { no "no tables"; exit 1; }
+
 step "a logs in to b"
 systemctl start ssh; useradd -m -s /bin/bash line; echo 'line ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/line; install -d -m 700 -o line /home/line/.ssh
 a sh -c 'mkdir -p -m 700 /root/.ssh; ssh-keygen -q -t ed25519 -N "" -f /root/.ssh/k; cat /root/.ssh/k.pub' >/home/line/.ssh/authorized_keys; chown line /home/line/.ssh/authorized_keys; chmod 600 /home/line/.ssh/authorized_keys
