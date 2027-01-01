@@ -101,14 +101,14 @@ function input(overrides: Partial<UnitEconomicsInput> = {}): UnitEconomicsInput 
 }
 
 describe("price arithmetic", () => {
-  it("parses the advertised price and nets Paddle's 5% + $0.50 (pricing-tiers.md: $27.99)", () => {
-    expect(priceToCents("$29.99")).toBe(2999);
+  it("parses the advertised price and nets Paddle's 5% + $0.50 (pricing-tiers.md: $18.49)", () => {
+    expect(priceToCents("$19.99")).toBe(1999);
     expect(priceToCents("$30")).toBe(3000);
-    expect(netOfPaymentFee(2999)).toBe(2799);
+    expect(netOfPaymentFee(1999)).toBe(1849);
   });
 
   it("fails loudly on a price it cannot read", () => {
-    expect(() => priceToCents("29.99 USD")).toThrow(/unrecognized price/);
+    expect(() => priceToCents("19.99 USD")).toThrow(/unrecognized price/);
   });
 });
 
@@ -154,15 +154,15 @@ describe("buildUnitEconomicsReport", () => {
   it("says whether the Pro price covers the p90 Pro user", () => {
     const { proMargin, pricing } = buildUnitEconomicsReport(input());
     expect(pricing).toEqual({
-      proListMonthlyUsd: 29.99,
-      proNetMonthlyUsd: 27.99,
+      proListMonthlyUsd: 19.99,
+      proNetMonthlyUsd: 18.49,
       paymentFee: "5% + $0.50",
     });
     expect(proMargin).toMatchObject({
-      listMonthlyUsd: 29.99,
-      netMonthlyUsd: 27.99,
-      breakevenUsdPerDay: 0.933,
-      everyDay: { meanUsd: 18.99, p90Usd: 12.99, maxUsd: -2.01 },
+      listMonthlyUsd: 19.99,
+      netMonthlyUsd: 18.49,
+      breakevenUsdPerDay: 0.6163,
+      everyDay: { meanUsd: 9.49, p90Usd: 3.49, maxUsd: -11.51 },
       coversP90: true,
     });
   });
@@ -186,13 +186,13 @@ describe("buildUnitEconomicsReport", () => {
       },
     ]);
 
-    // A p90 Pro user-day of $1 is $30 a month: over the $27.99 net.
+    // A p90 Pro user-day of $1 is $30 a month: over the $18.49 net.
     const losing = buildUnitEconomicsReport(
       input({ planDays: [planDay("PRO", 10, 3, 1)], alertCentsPerUserDay: 0 }),
     );
     expect(losing.proMargin?.coversP90).toBe(false);
     expect(losing.alerts).toEqual([
-      { kind: "pro-margin", p90MonthlyCostUsd: 30, netMonthlyUsd: 27.99 },
+      { kind: "pro-margin", p90MonthlyCostUsd: 30, netMonthlyUsd: 18.49 },
     ]);
   });
 
@@ -215,7 +215,7 @@ describe("buildUnitEconomicsReport", () => {
     );
     expect(report.proMargin).toBeNull();
     expect(report.plans.PRO_TRIAL.monthObserved).toBeNull();
-    expect(report.pricing.proNetMonthlyUsd).toBe(27.99);
+    expect(report.pricing.proNetMonthlyUsd).toBe(18.49);
   });
 
   it("is all zeros, not NaN, on an empty window", () => {
