@@ -365,7 +365,9 @@ for (const shellV3 of [false, true]) {
   const where = shellV3 ? "in Settings" : "on its own page";
   test(`the plan list, ${where}: names it under Free only while it is open`, async ({ page }) => {
     const line = page.getByRole("listitem").filter({ hasText: "Send your own mail" });
-    const pro = page.getByRole("listitem").filter({ hasText: "Reply drafts you approve and send" });
+    const pro = page
+      .getByRole("listitem")
+      .filter({ hasText: "Inviting guests, and saving drafts into Gmail" });
     await start(page, { ...FREE_OPEN, shellV3 }, "/billing");
     await expect(pro).toHaveCount(1);
     await expect(line).toHaveCount(1);

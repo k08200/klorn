@@ -75,21 +75,21 @@ describe("Pro value props", () => {
 
   it("match the pricing page's Pro list, in order", () => {
     expect(PRO_VALUE_KEYS.map((k) => en[k])).toEqual([
-      "Reply drafts you approve and send",
       "More than one mail account",
       "A larger daily AI budget",
+      "Inviting guests, and saving drafts into Gmail",
       "Bring your own AI key",
     ]);
     expect(PRO_VALUE_KEYS.map((k) => ko[k])).toEqual([
-      "승인 후 보내는 답장 초안",
       "메일 계정 여러 개",
       "더 넉넉한 하루 AI 사용량",
+      "다른 사람 초대, Gmail에 초안 저장",
       "내 AI 키로도 사용 가능",
     ]);
     expect(PRO_VALUE_KEYS.map((k) => zh[k])).toEqual([
-      "由你批准后发送的回复草稿",
       "多个邮箱账户",
       "更高的每日 AI 预算",
+      "邀请他人，以及把草稿保存到 Gmail",
       "可使用你自己的 AI 密钥",
     ]);
   });
@@ -115,6 +115,16 @@ describe("Pro value props", () => {
 });
 
 describe("paid copy", () => {
+  it("reply drafts are listed under Free, and sold by no paid line", () => {
+    expect(planByKey("FREE").featureKeys).toContain("billing.plan.free.feature.replyDrafts");
+    const DRAFTS = /repl(y|ies)|답장|回复/i;
+    for (const [code, table] of Object.entries(LOCALES)) {
+      for (const key of PAID_KEYS.filter((k) => k !== "billing.faq.freeVsPro.a")) {
+        expect(table[key], `${code} ${key}`).not.toMatch(DRAFTS);
+      }
+    }
+  });
+
   it("every paid line exists in en, ko and zh", () => {
     for (const [code, table] of Object.entries(LOCALES)) {
       for (const key of PAID_KEYS) expect(table[key], `${code} ${key}`).toBeTruthy();

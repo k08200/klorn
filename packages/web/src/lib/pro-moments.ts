@@ -5,7 +5,7 @@
  *
  * - B1: the daily AI allowance is used up → one banner on Today / Inbox, once
  *   per allowance day (GET /api/billing/status `aiAllowance`).
- * - B3: "Draft reply · Pro" in the reader opens the offer instead of a refusal.
+ * - B3: a paid action in the reader opens the offer instead of a refusal.
  * - B4: the second-mailbox gate offers Pro directly.
  *
  * The offer line quotes the price from lib/pricing.ts. Free of React and Next imports so packages/api can test

@@ -69,7 +69,7 @@ export function ProOfferActions({
 }
 
 /**
- * A Pro feature a Free user reached for (the reply drafter): one sentence on
+ * A paid action the account does not have: one sentence on
  * what Pro adds, then the offer. The sentence is announced politely when it
  * appears; the actions are not part of the live region.
  */

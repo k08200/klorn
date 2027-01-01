@@ -34,9 +34,9 @@ Prep (founder, ~1 h):
    (`MOBILE_PURCHASES_ENABLED` on, keys in the build), so the
    reviewer can test the purchase with their sandbox account (the RevenueCat
    webhook grants Pro for sandbox purchases too — `routes/webhook.ts` does not
-   filter by environment). Reply drafts and sending need Pro
-   ("Writing and sending mail needs a Pro plan."); if purchases are
-   closed, put the demo account on Pro instead, or the reply path is
+   filter by environment). Reply drafts and your own events work on Free,
+   and so does sending while `FREE_OWN_SEND_ENABLED` is on; if it is off and
+   purchases are closed, put the demo account on Pro instead, or sending is
    locked.
 5. Install the TestFlight / internal-track build on a clean device, sign in
    with the demo account and walk the test path below once. Make sure at
@@ -118,7 +118,7 @@ Edit the notes to match the build before pasting:
 
   ```
   PURCHASES
-  This version sells nothing. The app contains the RevenueCat SDK for a future subscription; it is switched off on our server and is not contacted. The demo account has our Pro plan, set by us, so you can also see replies and event creation. Accounts on the Free plan read and sort mail.
+  This version sells nothing. The app contains the RevenueCat SDK for a future subscription; it is switched off on our server and is not contacted. The demo account has our Pro plan, set by us, so you can also see several mail accounts and guests on events. Accounts on the Free plan sort mail, draft replies and create their own events.
   ```
 - **Notification actions**: a mail push now carries the email id and the
   `KLORN_PUSH_MAIL` category, so long-press Reply / Later / Not urgent / Done work on iOS. They

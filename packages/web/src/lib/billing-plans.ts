@@ -33,6 +33,7 @@ export const BILLING_PLANS: readonly PlanDef[] = [
     featureKeys: [
       "billing.plan.free.feature.oneAccount",
       "billing.plan.free.feature.briefings",
+      "billing.plan.free.feature.replyDrafts",
       "billing.plan.free.feature.mailCalendar",
       "billing.plan.free.feature.tasksMemory",
     ],
