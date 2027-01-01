@@ -328,14 +328,12 @@ test.describe("a reply in the reader", () => {
     return box;
   };
 
-  test("Free, open: sends; only the drafting button says Pro", async ({ page }) => {
+  test("Free, open: drafts and sends, and nothing says Pro", async ({ page }) => {
     const sent = await start(page, FREE_OPEN, "/email/e-1?markRead=false");
     const box = await reply(page);
-    await expect(page.getByText("Reply drafts you approve and send are part of Pro.")).toHaveCount(
-      0,
-    );
-    await expect(page.getByRole("button", { name: "Draft reply · Pro" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Draft reply", exact: true })).toHaveCount(1);
     await box.fill(WORDS);
+    await expect(page.locator("main").getByText(/\bPro\b/)).toHaveCount(0);
     await page.getByRole("button", { name: "Send this reply" }).click();
     await expect.poll(() => sent).toEqual(["/api/email/send"]);
   });
@@ -344,14 +342,6 @@ test.describe("a reply in the reader", () => {
     await start(page, FREE_CLOSED, "/email/e-1?markRead=false");
     await reply(page);
     await expect(page.getByText("Sending mail from Klorn is part of Pro.")).toBeVisible();
-  });
-
-  test("Free, a server that does not say yet: the line of before", async ({ page }) => {
-    await start(page, FREE_OLD_SERVER, "/email/e-1?markRead=false");
-    await reply(page);
-    await expect(
-      page.getByText("Reply drafts you approve and send are part of Pro."),
-    ).toBeVisible();
   });
 
   for (const mailV2 of [true, false]) {
@@ -369,19 +359,6 @@ test.describe("a reply in the reader", () => {
       await expect(box).toHaveValue(WORDS);
     });
   }
-});
-
-test("Home, Suggest answers on Free: the refusal says that it is Pro", async ({ page }) => {
-  await start(page, FREE_OPEN, "/today");
-  await page.route("**/api/email/e-1/answer-choices*", (route) =>
-    route.fulfill({ status: 403, json: { error: "x", code: "ENTITLEMENT_REQUIRED" } }),
-  );
-  await expect(page.getByText("This is a Pro feature.")).toHaveCount(0);
-  await page.getByRole("button", { name: "Suggest answers" }).click();
-  await expect(page.getByText("This is a Pro feature.")).toBeVisible();
-  await expect(page.locator('a[href="/billing"]')).toBeVisible();
-  // Their own words still go.
-  await expect(page.getByRole("button", { name: "Write my own" })).toBeVisible();
 });
 
 for (const shellV3 of [false, true]) {

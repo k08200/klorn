@@ -113,14 +113,15 @@ async function openReader(page: Page) {
 
 const replyButton = (page: Page) =>
   page.getByRole("toolbar", { name: "메일 작업" }).getByRole("button", { name: "답장" });
+/** The one way to a draft: over the mail, not in the reply box. */
+const draftButton = (page: Page) => page.getByRole("button", { name: "답장 초안", exact: true });
 const sheet = (page: Page) => page.getByRole("dialog", { name: "답장" });
 const draftBox = (page: Page) => sheet(page).getByRole("textbox", { name: "답장 본문" });
 const sendButton = (page: Page) => sheet(page).getByRole("button", { name: "이 답장 보내기" });
 
 async function openSheetWithDraft(page: Page) {
-  await replyButton(page).click();
+  await draftButton(page).click();
   await expect(sheet(page)).toBeVisible();
-  await sheet(page).getByRole("button", { name: "답장 초안 작성" }).click();
   await expect(draftBox(page)).toHaveValue(DRAFT.body);
 }
 
@@ -149,7 +150,7 @@ test.describe("phone reply sheet (393 × 852)", () => {
   }) => {
     await openReader(page);
     // The phone reader has no inline reply box: Reply is the way in.
-    await expect(page.getByRole("button", { name: "답장 초안 작성" })).toHaveCount(0);
+    await expect(page.locator("#email-reply-body")).toHaveCount(0);
     await replyButton(page).click();
     await expect(sheet(page)).toBeVisible();
     await expect(sheet(page).getByTestId("sheet-handle")).toBeVisible();
@@ -257,14 +258,14 @@ test.describe("phone reply sheet (393 × 852)", () => {
     ).toBeVisible();
   });
 
-  test("closing keeps the draft and returns focus to Reply", async ({ page }) => {
+  test("closing keeps the draft and returns focus to what opened it", async ({ page }) => {
     await openReader(page);
     await openSheetWithDraft(page);
     const edited = `${DRAFT.body}\nKept after closing.`;
     await draftBox(page).fill(edited);
     await page.keyboard.press("Escape");
     await expect(sheet(page)).toBeHidden();
-    await expect(replyButton(page)).toBeFocused();
+    await expect(draftButton(page)).toBeFocused();
     await replyButton(page).click();
     await expect(draftBox(page)).toHaveValue(edited);
     await sheet(page).getByRole("button", { name: "닫기" }).click();
@@ -337,7 +338,8 @@ test.describe("rail width (700 × 900)", () => {
 
   test("the reply box stays inline; no sheet", async ({ page }) => {
     await openReader(page);
-    await expect(page.getByRole("button", { name: "답장 초안 작성" })).toBeVisible();
+    await expect(page.locator("#email-reply-body")).toBeVisible();
+    await expect(draftButton(page)).toHaveCount(1);
     // Firefox and WebKit have not been asked about notifications: that card is no sheet.
     await expect(page.locator('[role="dialog"]:not(#klorn-notices *)')).toHaveCount(0);
   });
@@ -386,7 +388,7 @@ test.describe("half-folded (two vertical segments, 412 × 915, hinge at 445–47
       .getByRole("heading", { level: 1, name: "Contract renewal" })
       .boundingBox();
     expect((heading?.y ?? 0) + (heading?.height ?? 0)).toBeLessThanOrEqual(HINGE_TOP);
-    await composer.getByRole("button", { name: "답장 초안 작성" }).click();
+    await draftButton(page).click();
     await expect(composer.getByRole("textbox", { name: "답장 본문" })).toHaveValue(DRAFT.body);
     const send = await composer.getByRole("button", { name: "이 답장 보내기" }).boundingBox();
     expect(send?.y ?? 0).toBeGreaterThanOrEqual(HINGE_BOTTOM);
