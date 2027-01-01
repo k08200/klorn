@@ -11,6 +11,7 @@
  * corrupt value) degrades to "no context", never an error.
  */
 
+import { isStateView } from "../../../lib/mail-state";
 import {
   ALL_ACCOUNTS,
   isLaneView,
@@ -35,7 +36,7 @@ export const NO_LIST_CONTEXT: ListView = {
 /** A stored value as a list view; anything malformed falls back field by field. */
 export function parseListContext(raw: unknown): ListView {
   if (!raw || typeof raw !== "object") return NO_LIST_CONTEXT;
-  const { lane, account, filter, search } = raw as Record<string, unknown>;
+  const { lane, account, filter, search, state } = raw as Record<string, unknown>;
   return {
     lane: isLaneView(lane) ? lane : NO_LIST_CONTEXT.lane,
     account: typeof account === "string" && account ? account : ALL_ACCOUNTS,
@@ -43,6 +44,7 @@ export function parseListContext(raw: unknown): ListView {
       ? (filter as SecondaryFilter)
       : "none",
     search: typeof search === "string" ? search.slice(0, SEARCH_MAX) : "",
+    ...(isStateView(state) ? { state } : {}),
   };
 }
 
@@ -66,8 +68,8 @@ function write(key: string, value: string | null): void {
 }
 
 export function saveListContext(view: ListView): void {
-  const { lane, account, filter, search } = view;
-  write(CONTEXT_KEY, JSON.stringify({ lane, account, filter, search }));
+  const { lane, account, filter, search, state } = view;
+  write(CONTEXT_KEY, JSON.stringify({ lane, account, filter, search, state }));
 }
 
 export function loadListContext(): ListView {

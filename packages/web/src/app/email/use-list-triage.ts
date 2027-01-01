@@ -24,7 +24,8 @@ interface UseListTriageOptions {
   archiveBlockedReason: (email: EmailListItem) => string | null;
   /** null when lanes can be changed, otherwise why not (demo data). */
   laneBlockedReason: () => string | null;
-  moveLane: (email: EmailListItem, tier: LiveTier) => void;
+  /** Absent: no key moves a mail to a lane (FOUR_STATES_ENABLED). */
+  moveLane?: (email: EmailListItem, tier: LiveTier) => void;
   undo: () => void;
   canUndo: boolean;
   /** The action to undo is still running: Z says so instead of "nothing to undo". */
@@ -108,12 +109,13 @@ export function useListTriage(options: UseListTriageOptions): {
     disabledReason: noCursor,
   });
 
+  const { moveLane } = options;
   const laneHandlers = Object.fromEntries(
-    LANE_HOTKEY_ORDER.map((lane): [string, HotkeyHandler] => [
+    (moveLane ? LANE_HOTKEY_ORDER : []).map((lane): [string, HotkeyHandler] => [
       laneHotkeyId(lane),
       {
         run: () => {
-          if (current && current.tier !== lane) options.moveLane(current, lane);
+          if (current && current.tier !== lane) moveLane?.(current, lane);
         },
         disabledReason: () =>
           noCursor() ??

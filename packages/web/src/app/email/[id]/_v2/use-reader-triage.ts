@@ -30,6 +30,8 @@ interface UseReaderTriageOptions {
   /** Opens Forward; null when this mail cannot be forwarded (the key is then not mounted). */
   forward: (() => void) | null;
   laneMove: ReturnType<typeof useLaneMove>;
+  /** FOUR_STATES_ENABLED: the lanes are not shown, so their keys are not mounted. */
+  states?: { undo: (() => void) | null };
   /** The reader's own undo (after archive / delete), when its notice is up. */
   undoLastAction: (() => void) | null;
   /**
@@ -82,13 +84,16 @@ export function useReaderTriage(options: UseReaderTriageOptions): void {
       "mail.reply": { run: focusReplyEntry },
       "mail.undo": {
         run: () => {
-          if (laneMove.notice) void laneMove.undo();
+          if (options.states?.undo) options.states.undo();
+          else if (laneMove.notice) void laneMove.undo();
           else options.undoLastAction?.();
         },
         disabledReason: () =>
-          laneMove.notice || options.undoLastAction ? null : t("keys.reason.nothingToUndo"),
+          options.states?.undo || laneMove.notice || options.undoLastAction
+            ? null
+            : t("keys.reason.nothingToUndo"),
       },
-      ...laneHandlers,
+      ...(options.states ? {} : laneHandlers),
       ...extraHandlers,
     },
     mounted,

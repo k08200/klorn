@@ -79,6 +79,9 @@ interface User {
   // SHELL_V3. True renders the people-first home and its frame
   // (components/people-home). Undefined (older API) = off.
   peopleHome?: boolean;
+  // Server-driven client flag: the API's FOUR_STATES_ENABLED. Read through
+  // fourStatesOn (lib/mail-state.ts). Undefined (older API) = off.
+  fourStates?: boolean;
   // Server-driven client flag: the API's LIQUID_GLASS, only ever true on top of
   // PEOPLE_HOME. Looks only (app/liquid.css). Undefined (older API) = off.
   liquidGlass?: boolean;

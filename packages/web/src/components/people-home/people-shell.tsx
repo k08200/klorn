@@ -8,6 +8,7 @@ import { useAuth } from "../../lib/auth";
 import { homePath, TODAY_HOME } from "../../lib/home";
 import { useT } from "../../lib/i18n";
 import { isFullScreenReader } from "../../lib/mail-routes";
+import { fourStatesOn } from "../../lib/mail-state";
 import { isApplePlatform } from "../../lib/platform";
 import { RAIL_UP_QUERY } from "../../lib/shell-breakpoints";
 import { isNavItemActive, type ShellNavItem, shellV3Nav } from "../../lib/shell-v3";
@@ -70,7 +71,7 @@ function TopBar({ needsYouCount }: { needsYouCount: number | null }) {
             className="ph-nav-item focus-ring"
           >
             <Icon icon={Icons[item.icon]} size={20} className={navTone(item.icon)} />
-            <span>{t(item.icon === "mail" ? "peopleHome.nav.mail" : item.labelKey)}</span>
+            <span>{t(item.icon === "mail" && !fourStatesOn(user) ? "peopleHome.nav.mail" : item.labelKey)}</span>
             {item.needsYou && <NeedsYouBadge count={needsYouCount} />}
           </Link>
         ))}
@@ -91,6 +92,8 @@ const MAIN_CLEARANCE =
   "[--main-clear:calc(62px+env(safe-area-inset-bottom))] rail:[--main-clear:env(safe-area-inset-bottom)] pb-(--main-clear) max-rail:scroll-pb-[calc(62px+env(safe-area-inset-bottom))]";
 const READER_CLEARANCE = "[--main-clear:env(safe-area-inset-bottom)] pb-(--main-clear)";
 
+const isCalendar = (pathname: string) => pathname.startsWith("/calendar");
+
 /** Where the strip shows: whole on Home, low on Mail and Calendar, not elsewhere. */
 function stripFor(pathname: string): "full" | "compact" | null {
   if (pathname === TODAY_HOME) return "full";
@@ -105,10 +108,14 @@ function stripFor(pathname: string): "full" | "compact" | null {
  * AppShell only while `peopleHomeOn(user)`; otherwise ShellV3 is unchanged.
  */
 export default function PeopleShell(props: { sectionLabel: string; children: ReactNode }) {
-  const strip = stripFor(usePathname());
+  const pathname = usePathname();
+  const people = stripFor(pathname);
+  // Mail with the four states shows who waits in its own list: no row of faces above it.
+  const states = fourStatesOn(useAuth().user) && !isCalendar(pathname);
+  const strip = people === "compact" && states ? null : people;
   return (
     <RightPanelProvider>
-      <PeopleProvider active={strip !== null}>
+      <PeopleProvider active={people !== null}>
         <Frame {...props} strip={strip} />
       </PeopleProvider>
     </RightPanelProvider>
