@@ -252,3 +252,11 @@ Not before the update of 2027-01-01 is live. Then, each step as its own change:
    `agentcore/unattended-consent.ts`. Evidence is only what the person does. Consent per
    contact exists there already and must not be weakened.
 9. Measure: replies taken back, replies the other side did not understand, held mails.
+
+## Prepared, not started: sets 41 and 42
+
+80 unseen long mails for the replies as they stand since `66d8ad64d` (no rule changed after it). Two runs of the workflow `eval.yml`, each
+with the input `mail_flow_detail=on` and nothing else: ref `claude/lane-benchmark-flow-run-46` (set 41) and ref
+`claude/lane-benchmark-flow-run-47` (set 42). Expected about $0.08 each; each stops at $0.11, so $0.22 at most together. Neither was dispatched
+when this was written. Whoever starts them writes the cost down once; the readings are scored in the benchmark session, and no rule
+changes between the two.
