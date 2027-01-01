@@ -37,6 +37,7 @@
  * over a few ticks instead of one giant query.
  */
 
+import { Prisma } from "@prisma/client";
 import { attentionAgingEnabled } from "../config.js";
 import { prisma } from "../db.js";
 import { captureDbFailure, logDbFailure } from "../report-db-failure.js";
@@ -83,10 +84,31 @@ export function _resetActedScanCursorForTests(): void {
   actedScanCursor = undefined;
 }
 
-/** The user acted elsewhere: the row is gone, or the mail left every folder Klorn reads. */
-function actedElsewhere(labels: string[] | undefined): boolean {
-  if (!labels) return true;
-  return !READ_FOLDERS.some((folder) => labels.includes(folder));
+/**
+ * One acted-path page, compared with its mail inside the database: of a page of
+ * open items only the ids come back whose mail is gone, or left every folder
+ * Klorn reads. An item reads only its own user's row, never another user's row
+ * that happens to carry the id.
+ */
+async function readActedPage(after: string | undefined) {
+  const [page] = await prisma.$queryRaw<
+    { read: number; lastId: string | null; actedIds: string[] }[]
+  >(Prisma.sql`
+    WITH page AS (
+      SELECT "id", "userId", "sourceId" FROM "AttentionItem"
+      WHERE "status" = 'OPEN' AND "source" = 'EMAIL'
+        AND (${after ?? null}::text IS NULL OR "id" > ${after ?? null}::text)
+      ORDER BY "id" LIMIT ${ACTED_SCAN_PAGE}
+    )
+    SELECT
+      (SELECT count(*)::int FROM page) AS "read",
+      (SELECT max("id") FROM page) AS "lastId",
+      ARRAY(
+        SELECT p."id" FROM page p
+        LEFT JOIN "EmailMessage" e ON e."id" = p."sourceId" AND e."userId" = p."userId"
+        WHERE NOT (COALESCE(e."labels", '{}') && ${[...READ_FOLDERS]}::text[])
+      ) AS "actedIds"`);
+  return page ?? { read: 0, lastId: null, actedIds: [] };
 }
 
 /** One acted-path page. Returns how many it resolved and the last id it read. */
@@ -94,31 +116,7 @@ async function resolveActedPage(
   now: Date,
   after: string | undefined,
 ): Promise<{ resolved: number; lastId: string | undefined; full: boolean }> {
-  const items = await prisma.attentionItem.findMany({
-    where: { status: "OPEN", source: "EMAIL", ...(after ? { id: { gt: after } } : {}) },
-    select: { id: true, userId: true, sourceId: true },
-    orderBy: { id: "asc" },
-    take: ACTED_SCAN_PAGE,
-  });
-  if (items.length === 0) return { resolved: 0, lastId: undefined, full: false };
-
-  const emails = await prisma.emailMessage.findMany({
-    // userId scope carried even though EMAIL sourceIds are uuid PKs with no
-    // cross-user collision — same "every sweep query is scoped" invariant
-    // the reconcile path keeps on principle (email-sync.ts).
-    where: {
-      id: { in: items.map((i) => i.sourceId) },
-      userId: { in: [...new Set(items.map((i) => i.userId))] },
-    },
-    select: { id: true, userId: true, labels: true },
-  });
-  // Keyed by (user, mail): an item reads only its own user's row, never another
-  // user's row that happens to carry the id.
-  const labelsOf = new Map(emails.map((e) => [`${e.userId}:${e.id}`, e.labels]));
-  const actedIds = items
-    .filter((item) => actedElsewhere(labelsOf.get(`${item.userId}:${item.sourceId}`)))
-    .map((item) => item.id);
-
+  const { read, lastId, actedIds } = await readActedPage(after);
   let resolved = 0;
   if (actedIds.length > 0) {
     const { count } = await prisma.attentionItem.updateMany({
@@ -127,7 +125,7 @@ async function resolveActedPage(
     });
     resolved = count;
   }
-  return { resolved, lastId: items.at(-1)?.id, full: items.length === ACTED_SCAN_PAGE };
+  return { resolved, lastId: lastId ?? undefined, full: read === ACTED_SCAN_PAGE };
 }
 
 /**

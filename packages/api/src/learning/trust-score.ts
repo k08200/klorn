@@ -60,6 +60,19 @@ function isStale(lastUpdatedAt: Date | null | undefined): boolean {
 
 // ─── Write ───────────────────────────────────────────────────────────────────
 
+/** The senders' scores, by address. Throws when they cannot be read. */
+export async function readTrustScores(
+  userId: string,
+  contactEmails: string[],
+): Promise<Map<string, TrustScoreResult>> {
+  const emails = contactEmails.map((e) => e.toLowerCase().trim()).filter(Boolean);
+  if (emails.length === 0) return new Map();
+  const rows = await prisma.contactTrustScore.findMany({
+    where: { userId, contactEmail: { in: emails } },
+  });
+  return new Map(rows.map((row) => [row.contactEmail, computeResult(row)]));
+}
+
 /**
  * Record one commitment outcome for a counterparty.
  * Call this when a COUNTERPARTY-owned commitment transitions to DONE.
@@ -124,18 +137,8 @@ export async function getTrustScoresBulk(
   userId: string,
   contactEmails: string[],
 ): Promise<Map<string, TrustScoreResult>> {
-  const emails = contactEmails.map((e) => e.toLowerCase().trim()).filter(Boolean);
-  if (emails.length === 0) return new Map();
-
   try {
-    const rows = await prisma.contactTrustScore.findMany({
-      where: { userId, contactEmail: { in: emails } },
-    });
-    const map = new Map<string, TrustScoreResult>();
-    for (const row of rows) {
-      map.set(row.contactEmail, computeResult(row));
-    }
-    return map;
+    return await readTrustScores(userId, contactEmails);
   } catch {
     return new Map();
   }

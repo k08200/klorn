@@ -100,6 +100,12 @@ function dbRow(id: string, overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
+/** Lane queries: every raw one but the version of the plain page (kept-answers.ts). */
+const laneQueries = () =>
+  queryRaw.mock.calls.filter(
+    ([sql]) => !(sql as { strings: string[] }).strings.join("").includes("md5("),
+  );
+
 beforeEach(() => {
   userTokenFindFirst.mockReset();
   userTokenFindFirst.mockResolvedValue(null);
@@ -158,7 +164,7 @@ describe("GET /api/email — default unchanged", () => {
       const res = await app.inject({ method: "GET", url: `/api/email${query}`, headers: auth() });
       expect(res.statusCode).toBe(200);
     }
-    expect(queryRaw).not.toHaveBeenCalled();
+    expect(laneQueries()).toEqual([]);
     for (const [args] of emailFindMany.mock.calls) {
       expect((args as { where: Record<string, unknown> }).where).toEqual({ userId: "user-1" });
       expect((args as { orderBy: unknown }).orderBy).toEqual({ receivedAt: "desc" });

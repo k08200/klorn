@@ -112,6 +112,12 @@ function threadPage(rows: Array<{ id: string; threadCount: number }>, total = ro
   });
 }
 
+/** Lane queries: every raw one but the version of the plain page (kept-answers.ts). */
+const laneQueries = () =>
+  queryRaw.mock.calls.filter(
+    ([sql]) => !(sql as { strings: string[] }).strings.join("").includes("md5("),
+  );
+
 beforeEach(() => {
   userTokenFindFirst.mockReset();
   userTokenFindFirst.mockResolvedValue(GOOGLE_TOKEN);
@@ -211,7 +217,7 @@ describe("GET /api/email?threads=1", () => {
     const app = await buildApp();
     const res = await app.inject({ method: "GET", url: "/api/email?threads=1", headers: auth() });
     expect(res.statusCode).toBe(200);
-    expect(queryRaw).not.toHaveBeenCalled();
+    expect(laneQueries()).toEqual([]);
     expect(emailFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { userId: "user-1" }, orderBy: { receivedAt: "desc" } }),
     );
@@ -229,7 +235,7 @@ describe("GET /api/email?threads=1", () => {
       headers: auth(),
     });
     expect(res.statusCode).toBe(200);
-    expect(queryRaw).not.toHaveBeenCalled();
+    expect(laneQueries()).toEqual([]);
     expect(res.json().emails[0]).not.toHaveProperty("threadCount");
     await app.close();
   });

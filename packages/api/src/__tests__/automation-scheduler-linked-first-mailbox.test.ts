@@ -316,8 +316,16 @@ describe("before the first round over all users", () => {
       expect(m.calls.map((c) => c.key)).toContain("attentionItem.updateMany");
       await vi.advanceTimersByTimeAsync(40_000);
       expect(checked()).toEqual([USER]);
+      const released = () => m.calls.filter((c) => c.key === "lease:released").length;
+      const before = released();
       await vi.advanceTimersByTimeAsync(5_000);
       await vi.waitFor(() => expect(checked()).toContain(AWAY));
+      // The round goes on after this mail check: the next test must not see its calls.
+      const { runningWork } = await import("../handover/running-work.js");
+      await vi.waitFor(() => {
+        expect(released()).toBeGreaterThan(before);
+        expect(runningWork()).toEqual([]);
+      });
     } finally {
       scheduler.stopAutomationScheduler();
     }

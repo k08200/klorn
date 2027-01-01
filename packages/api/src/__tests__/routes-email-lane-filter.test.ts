@@ -102,6 +102,12 @@ function dbRow(id: string, overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
+/** Lane queries: every raw one but the version of the plain page (kept-answers.ts). */
+const laneQueries = () =>
+  queryRaw.mock.calls.filter(
+    ([sql]) => !(sql as { strings: string[] }).strings.join("").includes("md5("),
+  );
+
 beforeEach(() => {
   userTokenFindFirst.mockReset();
   userTokenFindFirst.mockResolvedValue(null);
@@ -380,7 +386,7 @@ describe("GET /api/email?tier= — lane page", () => {
     const app = await buildApp();
     await app.inject({ method: "GET", url: "/api/email?tier=ALL", headers: auth() });
     await app.inject({ method: "GET", url: "/api/email", headers: auth() });
-    expect(queryRaw).not.toHaveBeenCalled();
+    expect(laneQueries()).toEqual([]);
     for (const [args] of emailFindMany.mock.calls) {
       expect((args as { where: Record<string, unknown> }).where).toEqual({ userId: "user-1" });
     }
@@ -469,7 +475,7 @@ describe("GET /api/email?tier= — lane page", () => {
       { userId: "user-1" },
       { userId: "user-1", linkedInboxAccountId: "linked-9", isRead: false },
     ]);
-    expect(queryRaw).not.toHaveBeenCalled();
+    expect(laneQueries()).toEqual([]);
     // Only the source check (userId-only) runs — no per-inbox scope lookup.
     expect(linkedInboxFindFirst).not.toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ id: expect.anything() }) }),

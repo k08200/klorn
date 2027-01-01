@@ -100,7 +100,7 @@ vi.mock("../auth.js", () => ({
 vi.mock("../sentry.js", () => ({ captureError: vi.fn() }));
 vi.mock("../mail/gmail.js", () => ({ ensureFreshGmailWatch: vi.fn(async () => {}) }));
 vi.mock("../learning/trust-score.js", () => ({
-  getTrustScoresBulk: vi.fn(async () => new Map()),
+  readTrustScores: vi.fn(async () => new Map()),
 }));
 vi.mock("../judge/poc-judge.js", () => ({
   judgeEmail: vi.fn(() => {
