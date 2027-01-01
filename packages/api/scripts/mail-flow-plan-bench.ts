@@ -205,6 +205,16 @@ async function one(given: ThreadCase) {
           [
             `The reply is for: ${plan.kind}`,
             ...(list.must.length ? [`Always quoted: ${list.must.join(", ")}`] : []),
+            ...(plan.kind === "thanks"
+              ? [
+                  `Raised by the owner:\n${wrapUntrusted(
+                    ((second.raised as { words: string }[]) ?? [])
+                      .map((x) => `- ${x.words}`)
+                      .join("\n") || "(not listed: see the mails)",
+                    "email:raised",
+                  )}`,
+                ]
+              : []),
             `The new mail of the company:\n${wrapUntrusted(ctx.mail.body, "email:new")}`,
             `The numbered sentences:\n${wrapUntrusted(list.text, "email:sentences")}`,
           ].join("\n\n"),

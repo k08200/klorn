@@ -819,7 +819,7 @@ const partsIn = (a, b) => [...partsOf(a)].some((x) => x.length > 1 && partsOf(b)
 const SUPPOSED_RE =
   /\b(?:should (?:have|be|already|'ve)|should've|ought to|by now|must have|will have (?:had|seen|got))\b|(?:들어갔|들어가 있|받으셨|받아 ?보셨|입금(?:됐|되었|되셨)|반영(?:됐|되었)|받았)을|이미 (?:받|들어)|끝난 (?:걸|것)으로|应该[^。，,]{0,14}(?:已|早|没|到)|就该(?:有|到)|[應该該]該[^。，,]{0,14}(?:已|早|到)|应已|想必|大概已/i;
 const BY_RE = /까지|늦어도|\b(?:by|before|no later than|at the latest|until)\b|之前|以前|最晚|最迟|前/i;
-const CANNOT_OPEN_RE =
+export const CANNOT_OPEN_RE =
   /\b(?:won't|doesn't|does not|can(?:'|no)t|cannot|unable to|will not|never|not) (?:\w+ ){0,3}(?:load|opens?|log ?in|access|read|get (?:in|into)|see)\b|\bstays? (?:white|blank|empty)\b|(?:열리지|열 수(?:가)?|들어갈 수(?:가)?|열어 ?지지|접속(?:이|을)?|로그인(?:이|을)?|들어가지(?:지)?|볼 수(?:가)?) ?[^.?!]{0,6}(?:않|안|못|없)|안 (?:열|들어가|보이)|(?:하얀|빈) 화면|打不开|登不(?:上|进)|登录不了|进不去|看不(?:到|了)|一片(?:空)?白|空白/i;
 /** A sample, a tip or a balance to look at is not where the answer lies. Anything else may be. */
 const ASIDE_RE = /\b(?:samples?|examples|tips|ideas|blog|newsletter|catalog(?:ue)?|gallery|balance)\b|사례|예시|샘플|보시려면|보기$|样(?:品|片|张)|技巧|十例|园地|余额/i;
@@ -1050,6 +1050,9 @@ export function keepAfter(plan, second, { mail, mails, now, owner, calendar }) {
       shown("site", plan.site, ["out"]);
       // "Please write it in a mail" is no question of its own: the answer wanted is the one to what came before.
       plan.site = shutPage(mails) ?? plan.site;
+      const lies = whereItLies(mail, plan);
+      const there = lies.at < 0 ? "" : join(lies.told.slice(Math.max(0, lies.at - 1), lies.at + 1));
+      plan.there = there.length <= 260 ? there : "";
       const real = plan.open.filter((q) => !BY_MAIL_RE.test(q.words) && !CANNOT_OPEN_RE.test(q.words));
       const found = real.length ? null : whatItWasAbout(mail, mails, plan);
       plan.open = real.length ? oneMail(real, mail, mails, plan) : found ? [found] : [];
@@ -1393,10 +1396,10 @@ function oneMail(real, mail, mails, plan) {
   const ids = [...new Set(real.map((q) => q.mail))].sort((a, b) => n(b) - n(a) || mails.findIndex((m) => m.id === b) - mails.findIndex((m) => m.id === a));
   return real.filter((q) => q.mail === ids[0]);
 }
-const BY_MAIL_RE = /(?:메일|이메일)(?:로|에| ?본문)|\b(?:by|in an?|in the|via|into an?) (?:e-?)?mail\b|邮件|電郵|郵件/i;
+export const BY_MAIL_RE = /(?:메일|이메일)(?:로|에| ?본문)|\b(?:by|in an?|in the|via|into an?) (?:e-?)?mail\b|邮件|電郵|郵件/i;
 /** A point is settled when its line says that something was done or is right now; that a ring does not rust is a fact beside it. */
 const DONE_RE = /정상|끝[났내]|끝났|완료|마쳤|마침|바로잡|고쳤|고침|고쳐|복구|취소|환불|환급|돌려|도착|보냈|보내 ?드렸|발송|없습니다|없었|바뀌|바뀐|바꿔|바꿨|정정|맞[습는]|되어 있|됐|되었|연결|적용|확정|입고|발행|들어갔|찍혔|찍혀|울리|남아 있|옮겨|\b(?:done|fixed|cured|replaced|moved|restored|refunded|paid|back|sent|shipped|arrived|attached|finished|settled|sorted|changed|corrected|removed|gone|live|closed|cancelled|confirmed|signed|booked|taken (?:off|out)|in the book|holds?|has its|is with you|as always|is yours|no (?:faults?|errors?)|nothing|all|now|works?|right|makes)\b|已|好了|完|没有再|沒有再|没再|正常|更正|改|退|换|換|收到|寄出|上线|上線|入库|入庫|办妥|辦妥|关闭|關閉/i;
-const SUMMARY_RE = /(?:두|세|네|다섯|[2-9]) ?가지(?:가|는|를)? ?(?:이제 |오늘로 )?(?:모두|다|전부)|모두 (?:끝|마무리|해결|정리)|\b(?:all|both)(?: of)?(?: (?:two|three|four|five|your|the|points?))+\b[^.]*\b(?:finished|done|settled|closed|sorted)\b|(?:[两兩二三四五几幾])(?:件|个|個|项|項)[^。]{0,8}(?:都|全)/i;
+export const SUMMARY_RE = /(?:두|세|네|다섯|[2-9]) ?가지(?:가|는|를)? ?(?:이제 |오늘로 )?(?:모두|다|전부)|모두 (?:끝|마무리|해결|정리)|\b(?:all|both)(?: of)?(?: (?:two|three|four|five|your|the|points?))+\b[^.]*\b(?:finished|done|settled|closed|sorted)\b|(?:[两兩二三四五几幾])(?:件|个|個|项|項)[^。]{0,8}(?:都|全)/i;
 const PRAISE_RE = /말씀은|읽어 드렸|박수|고생|덕분|applau|cheer|delighted|pleasure|贴在|高兴|辛苦/i;
 /** What the owner had raised, each with the desk's own words on how it stands, from the newest mail that says so. */
 function settledPoints(raised, { mail, mails }) {

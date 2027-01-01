@@ -47,10 +47,22 @@ test("a story needs its beginning and the last word of the company", () => {
 });
 
 test("thanks: no question, no order and no old promise is quoted as settled", () => {
-  const mails = [M("m1", "2027-03-01", "out", "The fee was taken twice."), M("m2", "2027-03-03", "in", "We will pay it back. Please switch it off and on. The fee was paid back today.")];
+  const mails = [M("m1", "2027-03-01", "out", "The fee was taken twice."), M("m2", "2027-03-03", "in", "We will pay it back. Please switch it off and on. The fee was paid back.")];
   const plan = { kind: "thanks", solved: ["The bow is insured."] };
   const pool = poolOf(plan, ctx(mails));
-  assert.equal(choose(plan, pick(pool, "We will", "Please switch", "paid back today", "bow is insured"), ctx(mails)), true);
-  assert.deepEqual(plan.chosen.map((x) => x.text), ["The fee was paid back today.", "The bow is insured."]);
-  assert.match(render(plan, ctx(mails)), /- “The fee was paid back today\.”\n- “The bow is insured\.”/);
+  const each = ["We will", "Please switch", "was paid back", "bow is insured", "delighted"].map((x) => pick(pool, x).points[0]);
+  assert.equal(choose(plan, { points: each }, ctx(mails)), true);
+  assert.deepEqual(plan.chosen.map((x) => x.text), ["The fee was paid back.", "The bow is insured."]);
+  assert.match(render(plan, ctx(mails)), /- “The fee was paid back\.”\n- “The bow is insured\.”/);
+});
+
+test("thanks: one sentence that names every matter is enough, and the frame of a mail is never offered", () => {
+  const body = "Case 55-0831 · Help desk\nWith that, all three of your points are finished: the tax is corrected, row F has ten seats, and the payout is with you.\nThe tax sheet is attached.\nUnsubscribe: https://x.example/u";
+  const c = { ...ctx([M("m1", "2027-03-01", "out", "Three things are wrong.")]), mail: { ...mail, body } };
+  const plan = { kind: "thanks", solved: [] };
+  const pool = poolOf(plan, c);
+  assert.ok(!pool.some((x) => /0831|https/.test(x.text)));
+  assert.equal(choose(plan, { points: [pick(pool, "With that").points[0], pick(pool, "sheet").points[0]] }, c), true);
+  assert.equal(plan.chosen.length, 1);
+  assert.match(plan.chosen[0].text, /^With that, all three/);
 });

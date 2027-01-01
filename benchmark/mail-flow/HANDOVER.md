@@ -326,3 +326,10 @@ choice the old rules quote. One more short call for a reply that goes, about $0.
 
 **Practice run, no score:** ref `claude/lane-benchmark-flow-run-54`, workflow `eval.yml`, input `mail_flow_detail=on` alone. It takes the saved readings of sets
 43 to 48, which have all been seen, and asks only for the choice and the last look: about $0.04, each set stops at $0.03. Then two unseen sets.
+
+**The practice run** (run-54, $0.0311): of the same 62 replies a separate grader found 54 right (87 in 100), 42 when the rules quoted. Seen mails, so no
+score. Of the eight wrong ones five were thanks that quoted how it came about, an apology or a mail header. After it: thanks take one line for each matter the
+owner had raised, or the one sentence that names them all; the frame of a mail is never offered; a request for the answer by mail quotes the question or,
+when a report waits on the page, what their mail says of it. These last changes have only been tried on the saved choices.
+
+Next: sets 49 and 50, unseen, with a longer list of calls for each reply that goes: two readings, the choice, the last look.

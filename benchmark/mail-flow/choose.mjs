@@ -7,12 +7,12 @@
  * question always stays, and when the choice does not hold up the rules of reply-plan.mjs quote as before.
  * Whether a reply goes at all is settled before this and is not touched by it.
  */
-import { holds } from "./reply-plan.mjs";
+import { ASKS_RE, BY_MAIL_RE, CANNOT_OPEN_RE, SUMMARY_RE, holds } from "./reply-plan.mjs";
 
 const flat = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
 export const CHOOSES = ["ask_again", "send_by_mail", "handover", "thanks"];
 /** So many signs of quotes, at most; Korean and Chinese say the same in fewer. */
-const MOST = { ask_again: 900, send_by_mail: 900, handover: 3200, thanks: 1100 };
+const MOST = { ask_again: 1500, send_by_mail: 1500, handover: 4500, thanks: 1300 };
 const cjk = (s) => /[぀-ヿ一-鿿가-힯]/.test(s);
 
 /** Line by line, so that an entry of a list stays one entry; its number and dot are not quoted. */
@@ -23,6 +23,10 @@ export function pieces(text) {
     .map((x) => x.trim())
     .filter((x) => x.length >= 2 && /[\p{L}\p{N}]/u.test(x));
 }
+
+/** What a mail program or a desk puts around a mail: a line with a link, "reply above this line", a case number alone. */
+const FRAME_RE = /https?:\/\/|<link>|unsubscribe|수신(?:을|거부)|발신 ?전용|(?:above|over) (?:this|the)[^.]{0,20} line|이 줄 위|此行之上|以上填写|@[\w-]+\.|\b(?:opening|office) hours\b|운영 ?시간|상담 ?시간|服务时间|服務時間/i;
+const isFrame = (x) => FRAME_RE.test(x) || (x.length < 60 && !/[.!?。！？~]$/.test(x) && /(?:^|[\s·|#:：【\[])[A-Z0-9][A-Z0-9/-]*\d{3,}/i.test(x) && !/[다요]$/.test(x)) || /^[^.!?。！？]{0,50}(?:[·|｜]|님$|드림$|올림$)[^.!?。！？]{0,40}$/.test(x);
 
 /** The sentences to choose from, numbered over all mails. */
 export function poolOf(plan, { mail, mails }) {
@@ -36,7 +40,11 @@ export function poolOf(plan, { mail, mails }) {
   if (!from) return [];
   const all = mails.filter(from).concat(plan.kind === "thanks" ? [{ id: "new", dir: "in", at: "", text: mail.body }] : []);
   let n = 0;
-  return all.flatMap((m) => pieces(m.text).map((text) => ({ n: ++n, mail: m.id, dir: m.dir, at: m.at, text })));
+  // Numbered before anything is left out, so that a number always means the same sentence.
+  const every = all.flatMap((m) => pieces(m.text).map((text) => ({ n: ++n, mail: m.id, dir: m.dir, at: m.at, text })));
+  // For thanks: what stood in older mails is often overtaken by now.
+  const last = new Set(["new", ...mails.filter((x) => x.dir === "in").slice(-2).map((x) => x.id)]);
+  return every.filter((x) => !isFrame(x.text) && (plan.kind !== "thanks" || last.has(x.mail)));
 }
 
 /** The list as the model sees it. `must`: the numbers of the open question. */
@@ -57,6 +65,9 @@ const mustOf = (plan, pool) =>
     : [];
 
 const ORDERS_RE = /주세요|주십시오|\bplease\b|^请|^請|麻烦您|麻煩您/i;
+/** Courtesy, the closing of the case, how it came about: nothing that stands as it is now. */
+const BESIDE_RE = /죄송|사과|덕분|감사|고맙|고생|축하|기쁘|마음|(?:하실|해 ?주실|하셔야 할) (?:일|것)[은이]? ?(?:더 ?)?없|마무리 ?(?:해 ?두|했|지었)|마감했|완료 ?처리|마친 것으로|닫아 ?두|종료하|앞으로는|까닭|원인[은이]|찾았습니다|\b(?:sorry|apolog|thank|glad|pleasure|delighted|naturally|nothing (?:for you|you (?:need|have)|left for you|more (?:for you )?to do)|i (?:have|'ve) (?:marked|closed)|closing (?:the|this) case|you do not need|nothing left|ticket away|closing it|next (?:choir|customer|client|time))\b|\b(?:because|so that)\b|抱歉|道歉|谢谢|謝謝|感谢|感謝|辛苦|高兴|高興|(?:不需要|不用|无需|無需)(?:您)?再|结案|結案|归档|歸檔|疏忽|以后|以後|改进|改進|原因(?:就)?是|建议|建議|到时候|到時候/i;
+const TODAY_RE = /오늘|오전|오후|방금|\b(?:today|this (?:morning|afternoon)|just now)\b|今天|今早|刚刚|剛剛/i;
 const LATER_RE = /겠습니다|드릴게|예정|\b(?:will|'ll|going to)\b|[将將]|准备|準備/i;
 
 /**
@@ -65,10 +76,19 @@ const LATER_RE = /겠습니다|드릴게|예정|\b(?:will|'ll|going to)\b|[将�
  */
 export function choose(plan, reading, { mail, mails }) {
   const pool = poolOf(plan, { mail, mails });
-  const said = (reading?.points ?? []).flatMap((p) => p?.numbers ?? []).map(Number);
+  // For thanks each matter has one line: the first that can stand.
+  const stands = (x) => x && !/[?？]$/.test(x.text) && !ORDERS_RE.test(x.text) && !BESIDE_RE.test(x.text) && !(x.mail !== "new" && (LATER_RE.test(x.text) || TODAY_RE.test(x.text)));
+  const said = (reading?.points ?? []).flatMap((p) => {
+    const numbers = (p?.numbers ?? []).map(Number);
+    return plan.kind === "thanks" ? numbers.filter((n) => stands(pool.find((x) => x.n === n))).slice(0, 1) : numbers;
+  });
   let keep = pool.filter((x) => said.includes(x.n));
-  if (plan.kind === "thanks") keep = keep.filter((x) => !/[?？]$/.test(x.text) && !ORDERS_RE.test(x.text) && !(x.mail !== "new" && LATER_RE.test(x.text)));
+  // A matter that no line can speak for: the list would leave it out.
+  if (plan.kind === "thanks" && said.length < (reading?.points ?? []).filter((p) => p?.numbers?.length).length && said.length < 2) return false;
   if (!keep.length) return false;
+  // "All three are finished: the tax is corrected, row F has ten seats, the payout is with you" says it all.
+  const whole = plan.kind === "thanks" && keep.find((x) => (SUMMARY_RE.test(x.text) || /^정리하면|\bthe (?:two|three|four) things\b/i.test(x.text)) && (x.text.match(/[,，、;；:：]/g) ?? []).length >= 2);
+  if (whole) keep = [whole];
   const must = mustOf(plan, pool);
   keep = pool.filter((x) => keep.includes(x) || must.includes(x.n));
   const size = keep.reduce((sum, x) => sum + x.text.length * (cjk(x.text) ? 2.5 : 1), 0);
@@ -80,7 +100,20 @@ export function choose(plan, reading, { mail, mails }) {
     // How it began and where the company left it: without these the story helps nobody.
     for (const id of [first, lastIn]) if (id && !keep.some((x) => x.mail === id)) return false;
   }
-  if (plan.kind === "send_by_mail" && plan.site) keep = keep.filter((x) => !holds(plan.site.words, x.text));
+  if (plan.kind === "send_by_mail" && plan.site) {
+    // Every reason why it does not open belongs to the reason, the rest to the question.
+    keep = keep.filter((x) => !holds(plan.site.words, x.text));
+    // That it should come by mail is said by the fixed sentence. A mail that asks nothing else is not quoted.
+    keep = keep.filter((x) => !BY_MAIL_RE.test(x.text) && !(x.mail === plan.site.mail && CANNOT_OPEN_RE.test(x.text)));
+    const asks = new Set(keep.filter((x) => ASKS_RE.test(x.text) || /알려 ?주|말씀해|let me know|tell me|告诉|告訴|请问|請問|알면 됩니다|궁금|need to know|想知道/i.test(x.text)).map((x) => x.mail));
+    keep = keep.filter((x) => asks.has(x.mail));
+    if (!keep.length && plan.there) {
+      // A result waits there and no question of theirs: what their own mail says of it is named.
+      plan.open = [];
+      plan.about = plan.there;
+      return true;
+    }
+  }
   if (!keep.length) return false;
   const ids = [...new Set(keep.map((x) => x.mail))];
   plan.chosen = plan.kind === "thanks"
