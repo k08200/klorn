@@ -13,9 +13,14 @@ export const RECOMMENDED_ANTHROPIC_MODEL = "claude-haiku-5-5";
  * Set on the params of a call whose conversation is sent again with more
  * appended (a tool loop): the adapter then marks its latest tool result for
  * the prompt cache, so the next round re-reads it at the cached price. A
- * symbol, so JSON.stringify keeps it out of any other provider's body.
+ * symbol, so JSON.stringify keeps it out of any other provider's body. With
+ * "all" the end of the conversation is marked whatever it is: for a first call
+ * that carries much and is surely followed by another.
  */
 export const CACHE_TOOL_RESULTS: unique symbol = Symbol.for("klorn.anthropic.cache-tool-results");
+
+/** The effort of this one call, in place of ANTHROPIC_EFFORT. A symbol as above. */
+export const CALL_EFFORT: unique symbol = Symbol.for("klorn.anthropic.effort");
 
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 export type AnthropicEffort = (typeof EFFORTS)[number];
@@ -32,6 +37,11 @@ export interface AnthropicCallOptions {
   readonly forceJsonTool?: boolean;
 }
 
+export function readEffort(value: unknown): AnthropicEffort | null {
+  const effort = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return (EFFORTS as readonly string[]).includes(effort) ? (effort as AnthropicEffort) : null;
+}
+
 /**
  * Env knobs, validated so a typo degrades to the default instead of 400ing
  * every call: ANTHROPIC_PROMPT_CACHE=false, ANTHROPIC_CACHE_TTL=1h,
@@ -44,10 +54,9 @@ export function readAnthropicCallOptions(
     (env.ANTHROPIC_PROMPT_CACHE ?? "").trim().toLowerCase(),
   );
   const ttl = (env.ANTHROPIC_CACHE_TTL ?? "").trim().toLowerCase();
-  const effort = (env.ANTHROPIC_EFFORT ?? "").trim().toLowerCase();
   return {
     cacheTtl: off ? null : ttl === "1h" ? "1h" : "5m",
-    effort: (EFFORTS as readonly string[]).includes(effort) ? (effort as AnthropicEffort) : null,
+    effort: readEffort(env.ANTHROPIC_EFFORT),
     forceJsonTool: (env.ANTHROPIC_JSON_TOOL_CHOICE ?? "").trim().toLowerCase() !== "auto",
   };
 }

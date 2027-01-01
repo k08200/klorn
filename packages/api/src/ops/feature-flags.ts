@@ -296,6 +296,8 @@ export function collectFeatureFlags(env: NodeJS.ProcessEnv = process.env): Flags
       CHAT_DRAFT_EDIT_ENABLED: cohortCapableFlag(env, "CHAT_DRAFT_EDIT_ENABLED"),
       CHAT_SOURCES_ENABLED: cohortCapableFlag(env, "CHAT_SOURCES_ENABLED"),
       CHAT_STEPS_ENABLED: cohortCapableFlag(env, "CHAT_STEPS_ENABLED"),
+      CHAT_FINDER_ENABLED: cohortCapableFlag(env, "CHAT_FINDER_ENABLED"),
+      CHAT_AUTO_MODEL_ENABLED: cohortCapableFlag(env, "CHAT_AUTO_MODEL_ENABLED"),
       CHAT_TURN_CACHE_ENABLED: cohortCapableFlag(env, "CHAT_TURN_CACHE_ENABLED"),
       KLORN_MAILBOX_ENABLED: cohortCapableFlag(env, "KLORN_MAILBOX_ENABLED"),
       CONTEXT_MEETING_PREP_ENABLED: cohortCapableFlag(env, "CONTEXT_MEETING_PREP_ENABLED"),

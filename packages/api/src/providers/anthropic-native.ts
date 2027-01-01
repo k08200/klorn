@@ -45,7 +45,12 @@ import type {
   UserMessageParam,
 } from "@anthropic-ai/sdk/resources/messages";
 import type OpenAI from "openai";
-import { type AnthropicCallOptions, CACHE_TOOL_RESULTS } from "./anthropic-config.js";
+import {
+  type AnthropicCallOptions,
+  CACHE_TOOL_RESULTS,
+  CALL_EFFORT,
+  readEffort,
+} from "./anthropic-config.js";
 
 export {
   type AnthropicCallOptions,
@@ -82,6 +87,7 @@ interface LooseMessage {
 }
 interface LooseParams {
   [CACHE_TOOL_RESULTS]?: unknown;
+  [CALL_EFFORT]?: unknown;
   messages: LooseMessage[];
   max_tokens?: unknown;
   max_completion_tokens?: unknown;
@@ -239,13 +245,13 @@ function toMessages(messages: LooseMessage[]): Turn[] {
  * Mark the last tool result as the end of the cached prefix. A first round has
  * none and stays unmarked, so a turn that calls no tool pays no write premium.
  * Always the 5-minute TTL: the next round follows within seconds, and this
- * text is mail.
+ * text is mail. `any` marks the last block whatever it is.
  */
-function cacheLatestToolResults(turns: Turn[]): Turn[] {
+function cacheLatestToolResults(turns: Turn[], any: boolean): Turn[] {
   const last = turns.at(-1);
   if (last?.role !== "user" || !Array.isArray(last.content)) return turns;
   const block = last.content.at(-1);
-  if (block?.type !== "tool_result") return turns;
+  if (!block || (block.type !== "tool_result" && !(any && block.type === "text"))) return turns;
   const marked = { ...block, cache_control: { type: "ephemeral" as const } };
   return [...turns.slice(0, -1), { ...last, content: [...last.content.slice(0, -1), marked] }];
 }
@@ -410,18 +416,21 @@ export function buildAnthropicRequest(
   const stops = stopSequences(loose.stop);
   const turns = toMessages(messages);
 
+  const cache = loose[CACHE_TOOL_RESULTS];
+  const effort = readEffort(loose[CALL_EFFORT]) ?? options.effort;
+
   const body: MessageCreateParamsNonStreaming = {
     model,
     max_tokens: forced ? cap : cap + THINKING_HEADROOM_TOKENS,
     messages:
-      loose[CACHE_TOOL_RESULTS] === true && options.cacheTtl
-        ? cacheLatestToolResults(turns)
+      (cache === true || cache === "all") && options.cacheTtl
+        ? cacheLatestToolResults(turns, cache === "all")
         : turns,
     ...(system.length > 0 ? { system } : {}),
     ...(tools.length > 0 ? { tools } : {}),
     ...(toolChoice ? { tool_choice: toolChoice } : {}),
     ...(stops.length > 0 ? { stop_sequences: stops } : {}),
-    ...(options.effort ? { output_config: { effort: options.effort } } : {}),
+    ...(effort ? { output_config: { effort } } : {}),
   };
   return { body, jsonMode };
 }
