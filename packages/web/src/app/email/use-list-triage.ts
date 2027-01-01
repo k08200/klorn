@@ -7,10 +7,16 @@
  * undo, compose and search are the page's existing entry points, passed in.
  */
 
-import type { EmailListItem, LiveTier } from "@klorn/contract";
+import type { EmailListItem, LiveTier, MailState } from "@klorn/contract";
 import { type Dispatch, type SetStateAction, useEffect, useRef, useState } from "react";
-import { type HotkeyHandler, LANE_HOTKEY_ORDER, laneHotkeyId } from "../../lib/hotkeys";
+import {
+  type HotkeyHandler,
+  LANE_HOTKEY_ORDER,
+  laneHotkeyId,
+  stateHotkeyId,
+} from "../../lib/hotkeys";
 import { useT } from "../../lib/i18n";
+import { MAIL_STATES } from "../../lib/mail-state";
 import { useHotkeys } from "../../lib/use-hotkeys";
 
 interface UseListTriageOptions {
@@ -26,6 +32,8 @@ interface UseListTriageOptions {
   laneBlockedReason: () => string | null;
   /** Absent: no key moves a mail to a lane (FOUR_STATES_ENABLED). */
   moveLane?: (email: EmailListItem, tier: LiveTier) => void;
+  /** FOUR_STATES_ENABLED: 1–4 move the mail to a state. */
+  moveState?: (email: EmailListItem, state: MailState) => void;
   undo: () => void;
   canUndo: boolean;
   /** The action to undo is still running: Z says so instead of "nothing to undo". */
@@ -125,6 +133,16 @@ export function useListTriage(options: UseListTriageOptions): {
     ]),
   );
 
+  const { moveState } = options;
+  const stateHandlers = Object.fromEntries(
+    (moveState ? MAIL_STATES : []).map((state): [string, HotkeyHandler] => [
+      stateHotkeyId(state),
+      onCurrent((email) => {
+        if (email.mailState?.state !== state) moveState?.(email, state);
+      }),
+    ]),
+  );
+
   const extra = options.extra ?? {};
   // Changing mail needs the same rule as Done: demo data and a running action refuse.
   const onCurrentChange = (run: (email: EmailListItem) => void): HotkeyHandler => ({
@@ -190,6 +208,7 @@ export function useListTriage(options: UseListTriageOptions): {
       "mail.compose": { run: options.compose },
       "mail.search": { run: options.focusSearch },
       ...laneHandlers,
+      ...stateHandlers,
       ...extraHandlers,
     },
     active,

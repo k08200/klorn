@@ -1119,7 +1119,9 @@ function EmailDetailView() {
     open: openInReader,
     back: () => leave("/email"),
     archive: () => (states ? moveToState("done") : void doneFromV2Reader()),
-    states: states ? { undo: stateMove.notice ? () => void stateMove.undo() : null } : undefined,
+    states: states
+      ? { undo: stateMove.notice ? () => void stateMove.undo() : null, move: moveToState }
+      : undefined,
     forward: reader.account?.needsReconnect ? null : forward.open,
     laneMove,
     undoLastAction: undoNotice ? () => void undoLastAction() : null,

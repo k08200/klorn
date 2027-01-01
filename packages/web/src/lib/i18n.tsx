@@ -1,7 +1,15 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import { stateWordsOn, subscribeStateWords } from "./state-words";
 import { translateIn, translations } from "./translate";
 import { activeUiLocale, LEGACY_PROFILE_KEY, PROFILE_KEY, type UiLocale } from "./ui-locale";
 
@@ -102,9 +110,12 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     setLocaleState(l);
   }, []);
 
+  // The words change with what the signed-in user is shown (lib/state-words).
+  const states = useSyncExternalStore(subscribeStateWords, stateWordsOn, () => false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: translateIn reads it itself
   const t = useCallback(
     (key: string, vars?: Record<string, string>): string => translateIn(locale, key, vars),
-    [locale],
+    [locale, states],
   );
 
   return <I18nContext.Provider value={{ locale, setLocale, t }}>{children}</I18nContext.Provider>;

@@ -8,8 +8,11 @@
  * changed later in Settings → Accounts.
  */
 
+import { StateMeanings } from "../../../components/mail-state/state-meanings";
 import { LaneChip } from "../../../components/ui/lane-chip";
+import { useAuth } from "../../../lib/auth";
 import { useT } from "../../../lib/i18n";
+import { fourStatesOn } from "../../../lib/mail-state";
 import { CORE_TIERS } from "../../../lib/tiers";
 import { AccountLabelsForm } from "../../settings/_sections/v3/account-labels-form";
 
@@ -19,6 +22,7 @@ interface NameStepProps {
 
 export function NameStep({ onContinue }: NameStepProps) {
   const { t } = useT();
+  const states = fourStatesOn(useAuth().user);
   return (
     <section aria-labelledby="onboarding-name-title">
       <h1 id="onboarding-name-title" tabIndex={-1} className="text-role-page text-ink outline-none">
@@ -31,9 +35,25 @@ export function NameStep({ onContinue }: NameStepProps) {
           onDone={onContinue}
           submitLabel={t("firstRun.name.continue")}
           secondary={{ label: t("firstRun.name.skip"), onClick: onContinue }}
-          footer={<LanesNote />}
+          footer={states ? <StatesNote /> : <LanesNote />}
         />
       </div>
+    </section>
+  );
+}
+
+/** The four states, one line each (FOUR_STATES_ENABLED). */
+function StatesNote() {
+  const { t } = useT();
+  return (
+    <section
+      aria-labelledby="onboarding-states-title"
+      className="rounded-card border border-hairline-control bg-surface-panel p-4"
+    >
+      <h2 id="onboarding-states-title" className="text-role-head text-ink">
+        {t("state.first.title")}
+      </h2>
+      <StateMeanings className="mt-3" />
     </section>
   );
 }

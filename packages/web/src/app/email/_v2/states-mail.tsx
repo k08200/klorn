@@ -398,6 +398,7 @@ export function StatesMail({ pane }: { pane?: { selectedId: string | null } } = 
     archive: (email) => on.move([email], "done"),
     archiveBlockedReason: () => (isDemo ? t("keys.reason.demo") : null),
     laneBlockedReason: () => null,
+    moveState: (email, to) => on.move([email], to),
     undo: () => {
       if (mover.notice) void mover.undo();
       else if (actions.archived) void actions.undoArchive();
