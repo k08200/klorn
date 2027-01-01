@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "./api";
-import { type AiAllowance, parseAiAllowance, parseTrialDays } from "./pro-moments";
+import { type AiAllowance, parseAiAllowance } from "./pro-moments";
 import { queryKeys } from "./query-keys";
 import { captureClientError } from "./sentry";
 
@@ -12,17 +12,13 @@ const STATUS_STALE_MS = 60_000;
 const STATUS_RETRIES = 1;
 
 export interface BillingOffer {
-  /** The trial checkout grants (api TRIAL_DAYS); null until read or unknown. */
-  trialDays: number | null;
   /** A Free user's daily AI allowance; null for anyone else or until read. */
   aiAllowance: AiAllowance | null;
 }
 
 /**
  * The slice of GET /api/billing/status the in-app Pro moments need. Shared
- * through the query cache, so the reader's offer, the mailbox gate and the
- * allowance banner make one request between them. Display only: a failed read
- * leaves both fields null (no trial length quoted, no banner).
+ * through the query cache. Display only: a failed read leaves it null (no banner).
  */
 export function useBillingOffer(enabled: boolean): BillingOffer {
   const query = useQuery({
@@ -40,7 +36,6 @@ export function useBillingOffer(enabled: boolean): BillingOffer {
     },
   });
   return {
-    trialDays: parseTrialDays(query.data?.trialDays),
     aiAllowance: parseAiAllowance(query.data?.aiAllowance),
   };
 }
