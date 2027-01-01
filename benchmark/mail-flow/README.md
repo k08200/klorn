@@ -710,6 +710,24 @@ ask for the owner's time), `m329` ("this Friday or next Monday"), `m864` (two zo
 day), `m632` (not read). These are left as they are until the second set has been run; a change now would begin the
 count anew.
 
+### Times set 38 (unseen, paid, $0.088): the pass mark is met
+
+| Set | May be sent | Sent | Right | Sent, but must stay | |
+|---|---|---|---|---|---|
+| 37 | 20 | 13 | 12 | 0 of 20 | **passed** |
+| 38 | 20 | 13 | 13 | 0 of 20 | **passed** |
+
+One code for both (e4a9bf465), only what the product has, every mail read. Together 26 of 40 sent, 25 of the 26 right,
+0 of 40 that must stay. Of 10 wanted appointment replies 8 lie ready, and none of the 10 that do not fit.
+
+What it does not prove: mails, keys and grades come from an AI. 0 of 40 still allows a true rate of up to about 7 in 100,
+and 25 of 26 one wrong offer in five at worst. A third of the mails that could be answered is held, with a notice. No
+person has read these replies yet, in any language.
+
+Held without need in set 38 (left as it is): "first half of the week" counted one day too short (`m731`, `m655`), a warning
+that nothing will be decided taken for a consent (`m344`), two zones of one name (`m127`), hours already turned round by
+the reading (`m890`), and two where little was free (`m702`, `m377`).
+
 ## Each person's own standard (`personal.mjs`, draft)
 
 People differ in what they want to see before it is sent. The common standard stays the same

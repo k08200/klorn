@@ -25,7 +25,7 @@ two sets for a result that counts, so about 330 won at most. No run before the f
 **Free times, for the record.** Set 34: 12 offers sent, 12 right, 0 of 20 that must stay: passed. Set 35: 6 sent, 3 right,
 0 of 20: not passed, since the model did sums wrongly; code does them now. Set 36: 15 sent, 13 right, 1 of 20 that must
 stay: not passed (a condition of the owner's own was overlooked). Set 37: 13 sent, 12 right, 0 of 20:
-passed. One more set must pass with the same code.
+passed. Set 38: 13 sent, 13 right, 0 of 20: passed. **The pass mark is met**; the rules are those of e4a9bf465.
 
 ## Seven questions, answered
 

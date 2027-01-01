@@ -12,7 +12,7 @@ start from zero: take over branch `claude/lane-benchmark-support-reply`, head `6
    matter is done on Home, through the state Home already has. The others: the answer is awaited.
 3. Last confirmations are always sent by a person: "이렇게 보낼까요?" with send, edit, do not send.
 4. Personal data is never sent by the AI; the owner is told at once and sends it.
-5. Free times and appointments stay out until they have passed.
+5. Free times and appointments have passed since (sets 37 and 38); see the last section. They come after this feature, behind a flag of their own.
 6. Off by default. Switching on is the founder's decision, for all accounts at once.
 
 ## What is built
@@ -67,3 +67,22 @@ After that the rules are frozen. A change to a reply, a check or a question make
 - Free accounts get nothing once the paywall is on.
 - Whether a reply sent alone waits a moment, so that it can be taken back.
 - The wording of titles, settings and cards, in three languages.
+
+## Free times and appointments, for a later step
+
+They met the pass mark on 2027-01-02 (sets 37 and 38, rules of commit `e4a9bf465`, frozen like the others). They are not
+in the branch: its code refuses both kinds (`NOT_PASSED`).
+
+- `offer_times` is sent alone, `confirm_time` always lies ready for a person, with `besideAppointment` beside it.
+- Files: `calendar.mjs`, `limits.mjs`, the calendar parts of `reply-plan.mjs`, and in `mail-flow-plan-prompts.ts` the timed
+  prompts and `LIMITS_SYSTEM`. `mail-flow-plan-bench.ts`, `one()`, has the order: checks, two readings with `timed` true,
+  checks, for `offer_times` the third reading and `keepLimits`, the finished text. No last reading for these two kinds.
+- **With `timed` true the two readings get other questions than in the version for support desks.** The support replies
+  passed with `timed` false. So ask the timed questions only where a time is asked for (and decide that by code or a reading
+  of its own), or test the support replies anew.
+- It needs the owner's time zone, working hours with the days of the week, days off, and every calendar entry with place and
+  guests. Without working hours that the owner has set, nothing may be offered: a default would offer evenings or Saturdays.
+- Free times already offered to somebody else are kept for three days (`offered`): the product has to store them.
+- The tests were about people the owner knows, in a conversation they have written in, not only support desks. Who may be
+  answered alone there is the founder's to decide; so far they have allowed about three free times.
+- Three calls a mail, about $0.0022 (3.3 won).

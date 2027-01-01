@@ -51,7 +51,7 @@ Sent alone, to a verified address in a conversation the owner has written in:
 - `send_by_mail`: the answer is only on a site the owner cannot open
 - `refund_late`: the promised day is over and no mail shows the money
 - `handover`: the case has a new number and its story is lost; only this conversation is quoted
-- `offer_times`: about three free times, when they ask when the owner is free (not passed yet)
+- `offer_times`: about three free times, when they ask when the owner is free (passed on sets 37 and 38)
 - `thanks`: solved, with nothing left open; says that the case may be closed
   (asked on 12-31 whether this is a last confirmation too: the founder decided that it stays sent
   alone; do not ask again)
@@ -59,7 +59,7 @@ Sent alone, to a verified address in a conversation the owner has written in:
 Written in full, and **always sent by a person** (`OWNER_CONFIRMS`, actions `send`, `edit`, `dismiss`):
 
 - `same_yes`: the owner said yes to the same terms before, and it can be undone
-- `confirm_time`: a yes to an appointment that stands in the calendar (not passed yet). The owner sees
+- `confirm_time`: a yes to an appointment that stands in the calendar (measured with sets 37 and 38). The owner sees
   the calendar entry and any condition beside it (`besideAppointment`)
 
 Neither learning nor what a person has allowed lifts this. A reply that a person sends has no line
@@ -120,7 +120,7 @@ As one person wants it: add `--people=people.json --account=a1`. The file is
 
 Paid: `--run --cap-usd=0.12`, about $0.10 for 60 mails with the smallest model. It
 needs the API key, which only the GitHub workflow has. The runs were started from throwaway
-branches (`claude/lane-benchmark-flow-run-3` to `-42`) that add one step to
+branches (`claude/lane-benchmark-flow-run-3` to `-43`) that add one step to
 `.github/workflows/eval.yml`; the last of them shows the step. Name the price to the founder
 and wait for a yes before each round. `--sending-only` leaves out the second reading of facts that
 the owner sends anyway (no reply changes on 657 saved readings, but the notice has no draft). Never start a run
@@ -148,6 +148,7 @@ without a sum the founder has named.
 | 240 won | 39 (set 34), 40 (35) | $0.0799, $0.0801 | $0.160, about 237 won |
 | 300 won (typed by the founder in this session on 12-31, as was the 240 before) | 41 (set 36) | $0.0900 | about 133 won; 167 left; stopped, since set 36 did not pass |
 | | 42 (set 37) | $0.0896 | $0.180, about 266 won; 34 left |
+| 150 won | 43 (set 38) | $0.0884 | about 131 won |
 
 
 A fair test needs mails that nobody has read: a separate writer who sees only the standard and
