@@ -77,7 +77,7 @@ export async function settleMatter(
 ): Promise<boolean> {
   const final =
     (await withRule(userId, mail.fromAddress, settled)) ??
-    (await withLearned(userId, matterId, mail.fromAddress, settled));
+    (await withLearned(userId, matterId, { ...mail, senderCheck: senderCheckOf(mail) }, settled));
   const ask = final.state === "mine" ? await askOf(userId, mail.id) : {};
   const written = await applyReading(userId, matterId, mail, { ...final, source, ...ask });
   if (written && final.ring && final.reason !== "caution") {

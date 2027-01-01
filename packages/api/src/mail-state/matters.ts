@@ -19,6 +19,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db.js";
 import { ownedDomain, SHARED_MAIL_HOSTS } from "../mail/mail-caution.js";
 import { getUserTimeZone } from "../user-timezone.js";
+import { lessonOf } from "./learned.js";
+import { kindOf, packLesson, unpackLesson } from "./learning.js";
 import type { SenderCheck, Settled } from "./settle.js";
 import { afterWorkingDays } from "./working-days.js";
 
@@ -231,11 +233,11 @@ export async function noteOwnReply(
   // The scan of the Sent folder records the same mail again.
   if (matter.sentAt && mail.sentAt <= matter.sentAt) return;
   // Thanks for a solved case do not open it again, and what the user closed stays closed.
-  if (matter.state === "done" && !REPLY_REOPENS.has(matter.reason)) return;
+  if (matter.state === "done" && !REPLY_REOPENS.has(kindOf(matter.reason))) return;
   // The user moved it after this mail went out.
   if (matter.source === "user" && matter.updatedAt > mail.sentAt) return;
   // Confirming an appointment ends it: it stands in the calendar.
-  const confirms = matter.reason === "s84";
+  const confirms = kindOf(matter.reason) === "s84";
   await prisma.mailMatter.updateMany({
     where: { id: matter.id, userId, lastEmailId: matter.lastEmailId },
     data: {
@@ -314,6 +316,20 @@ async function matterOfMail(
   return matter;
 }
 
+/** What a move of this matter teaches: its situation and the signs of its last mail. */
+async function taughtBy(userId: string, matter: MailMatter): Promise<string | null> {
+  // The reason is that of the mail before, until the new one was read.
+  if (matter.pending) return null;
+  // Moved again: about the same mail, and the later word counts.
+  const before = matter.source === "user" ? unpackLesson(matter.movedReason) : null;
+  if (before) return packLesson(before.kind, Date.now(), before.signs);
+  const mail = await prisma.emailMessage.findFirst({
+    where: { id: matter.lastEmailId, userId },
+    select: { fromAddress: true, subject: true, body: true, snippet: true },
+  });
+  return mail ? lessonOf(userId, matter.reason, mail) : null;
+}
+
 export type MoveResult = { ok: true; undoToken: string | null } | { ok: false };
 
 /**
@@ -333,31 +349,33 @@ export async function moveMatter(
 ): Promise<MoveResult> {
   const matter = await matterOfMail(userId, emailId, { make: true });
   if (!matter) return { ok: false };
+  let stays = false;
   if ("state" in to && matter.state === to.state && matter.laterUntil === null) {
     const late =
       matter.state === "waiting" && matter.comesBackAt && matter.comesBackAt <= new Date();
-    if (!late) return { ok: true, undoToken: null };
+    stays = !late;
   }
+  // The mail itself is only read for a move that teaches: a move is the user's, whatever it says.
+  const lesson = learn ? await taughtBy(userId, matter) : null;
+  // Left where it is, it changes nothing; said of it in an answer, it teaches all the same.
+  if (stays && (!lesson || matter.source === "user")) return { ok: true, undoToken: null };
   const undoToken = randomUUID();
   const undo = Object.fromEntries(KEPT_FOR_UNDO.map((name) => [name, matter[name]]));
   const moved =
     "laterUntil" in to
       ? { laterUntil: to.laterUntil }
-      : {
-          state: to.state,
-          source: "user",
-          reason,
-          laterUntil: null,
-          comesBackAt: null,
-          pending: false,
-          ...(to.state === "mine" ? {} : { dueAt: null }),
-          ...(learn
-            ? {
-                movedTo: to.state,
-                movedReason: matter.source === "user" ? matter.movedReason : matter.reason,
-              }
-            : {}),
-        };
+      : stays
+        ? { source: "user", reason: "said", movedTo: to.state, movedReason: lesson }
+        : {
+            state: to.state,
+            source: "user",
+            reason,
+            laterUntil: null,
+            comesBackAt: null,
+            pending: false,
+            ...(to.state === "mine" ? {} : { dueAt: null }),
+            ...(lesson ? { movedTo: to.state, movedReason: lesson } : {}),
+          };
   const { count } = await prisma.mailMatter.updateMany({
     where: { id: matter.id, userId, updatedAt: matter.updatedAt },
     data: { ...moved, undo: undo as Prisma.InputJsonValue, undoToken },
