@@ -505,6 +505,10 @@ const CACHE_WRITE_1H_MULTIPLIER = 2;
 
 /** Read from cache = 10% of base input on most Claude models. */
 const CLAUDE_CACHE_READ = 0.1;
+/** Opus and Sonnet 5.5 and 5.6. */
+const CLAUDE_CACHE_READ_5_5 = 0.05;
+/** Fable and Mythos 5.1 and 5.2. */
+const CLAUDE_CACHE_READ_FABLE = 0.025;
 
 /**
  * Model-family pricing table. Matched case-insensitively: EVERY substring in
@@ -529,7 +533,7 @@ const MODEL_RATES: ReadonlyArray<{ match: readonly string[]; rate: ModelRateUsdP
   { match: ["gemini", "flash"], rate: { input: 0.3, output: 2.5 } },
   { match: ["gemini", "pro"], rate: { input: 1.25, output: 10 } },
   { match: ["gemma"], rate: { input: 0.1, output: 0.4 } },
-  // Claude: Anthropic list prices read 2026-10-24
+  // Claude: Anthropic list prices read 2027-01-01
   // (platform.claude.com/docs/en/about-claude/pricing). Ids are matched with
   // dots folded to dashes, so the native `claude-haiku-5-5` and the
   // vendor-prefixed `anthropic/claude-haiku-5.5` hit the same row. Specific
@@ -545,25 +549,51 @@ const MODEL_RATES: ReadonlyArray<{ match: readonly string[]; rate: ModelRateUsdP
     },
   },
   { match: ["claude", "haiku"], rate: { input: 1, output: 5, cacheRead: CLAUDE_CACHE_READ } },
-  // 5.6 and Fable 5.2: same page, read 2026-12-31.
-  { match: ["claude", "sonnet-5-6"], rate: { input: 2, output: 10, cacheRead: 0.05 } },
-  { match: ["claude", "sonnet-5-5"], rate: { input: 2, output: 10, cacheRead: 0.05 } },
-  // Sonnet 5 ($2/$10) and Opus 4.5–5 ($5/$25), same 2026-10-24 list-price
+  {
+    match: ["claude", "sonnet-5-6"],
+    rate: { input: 2, output: 10, cacheRead: CLAUDE_CACHE_READ_5_5 },
+  },
+  {
+    match: ["claude", "sonnet-5-5"],
+    rate: { input: 2, output: 10, cacheRead: CLAUDE_CACHE_READ_5_5 },
+  },
+  // Sonnet 5 ($2/$10) and Opus 4.5–5 ($5/$25), same list-price
   // read. They used to ride their (higher) family rows while they were served
   // through the retired proxy lane; on the native Claude API they bill at list
   // price. Cache reads keep the family's 10% (no distinct rate recorded).
   { match: ["claude", "sonnet-5"], rate: { input: 2, output: 10, cacheRead: CLAUDE_CACHE_READ } },
   { match: ["claude", "sonnet"], rate: { input: 3, output: 15, cacheRead: CLAUDE_CACHE_READ } },
-  { match: ["claude", "opus-5-6"], rate: { input: 4, output: 20, cacheRead: 0.05 } },
-  { match: ["claude", "opus-5-5"], rate: { input: 4, output: 20, cacheRead: 0.05 } },
+  {
+    match: ["claude", "opus-5-6"],
+    rate: { input: 4, output: 20, cacheRead: CLAUDE_CACHE_READ_5_5 },
+  },
+  {
+    match: ["claude", "opus-5-5"],
+    rate: { input: 4, output: 20, cacheRead: CLAUDE_CACHE_READ_5_5 },
+  },
   { match: ["claude", "opus-5"], rate: { input: 5, output: 25, cacheRead: CLAUDE_CACHE_READ } },
   { match: ["claude", "opus-4-8"], rate: { input: 5, output: 25, cacheRead: CLAUDE_CACHE_READ } },
   { match: ["claude", "opus-4-7"], rate: { input: 5, output: 25, cacheRead: CLAUDE_CACHE_READ } },
   { match: ["claude", "opus-4-6"], rate: { input: 5, output: 25, cacheRead: CLAUDE_CACHE_READ } },
   { match: ["claude", "opus-4-5"], rate: { input: 5, output: 25, cacheRead: CLAUDE_CACHE_READ } },
   { match: ["claude", "opus"], rate: { input: 15, output: 75, cacheRead: CLAUDE_CACHE_READ } },
-  { match: ["claude", "fable-5-2"], rate: { input: 8, output: 40, cacheRead: 0.025 } },
+  {
+    match: ["claude", "fable-5-2"],
+    rate: { input: 8, output: 40, cacheRead: CLAUDE_CACHE_READ_FABLE },
+  },
+  {
+    match: ["claude", "fable-5-1"],
+    rate: { input: 10, output: 50, cacheRead: CLAUDE_CACHE_READ_FABLE },
+  },
   { match: ["claude", "fable"], rate: { input: 10, output: 50, cacheRead: CLAUDE_CACHE_READ } },
+  {
+    match: ["claude", "mythos-5-2"],
+    rate: { input: 8, output: 40, cacheRead: CLAUDE_CACHE_READ_FABLE },
+  },
+  {
+    match: ["claude", "mythos-5-1"],
+    rate: { input: 10, output: 50, cacheRead: CLAUDE_CACHE_READ_FABLE },
+  },
   { match: ["claude", "mythos"], rate: { input: 10, output: 50, cacheRead: CLAUDE_CACHE_READ } },
   { match: ["gpt", "mini"], rate: { input: 0.6, output: 2.4 } },
   { match: ["gpt", "nano"], rate: { input: 0.1, output: 0.4 } },
